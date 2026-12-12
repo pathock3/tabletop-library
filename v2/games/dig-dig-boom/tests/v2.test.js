@@ -8,15 +8,15 @@ const { DigDigBoomGame: G, TL, Match } = L;
 const OLD = scriptsOf(read('games/dig-dig-boom/index.html')), NEW = scriptsOf(read('v2/games/dig-dig-boom/index.html'));
 const RULES = ['data', 'engine', 'dig', 'board', 'run', 'ai', 'ui'];
 
-test('same rules: the cards, rules, computer opponents and card screens are the old version\'s, byte for byte (so its tests cover v2 too)', () => {
-  for (const id of RULES) assert.equal(NEW[id], OLD[id], id);
-  assert.deepEqual(Object.keys(NEW).sort(), Object.keys(OLD).sort(), 'the same scripts');
-});
-
-test('the game screen differs from the old one only in the lines migrate.json lists', () => {
+test('same rules: every script is the old version\'s, byte for byte, apart from the lines migrate.json lists (so the old tests cover v2 too)', () => {
   const cfg = JSON.parse(read('v2/games/dig-dig-boom/migrate.json'));
-  let solo = OLD.solo; for (const e of cfg.edits) solo = solo.split(e.find).join(e.replace);
-  assert.equal(NEW.solo, solo);
+  assert.deepEqual(Object.keys(NEW).sort(), Object.keys(OLD).sort(), 'the same scripts');
+  for (const id of Object.keys(OLD)) {
+    let want = OLD[id]; for (const e of cfg.edits.filter(e => e.script === id)) want = want.split(e.find).join(e.replace);
+    assert.equal(NEW[id], want, id);
+  }
+  const edited = new Set(cfg.edits.map(e => e.script));
+  for (const id of RULES.filter(id => id !== 'dig')) assert.ok(!edited.has(id), id + ' is unchanged');          // the one rules fix is in the Dig (see NOTES.md)
 });
 
 test('saves: everything v2 keeps in the browser (games, bests, tips, names) is under tl2-dig-dig-boom', () => {
@@ -32,21 +32,19 @@ const deep = (s, seat, moves, rng) => {
   if (wait.length && r < 0.3) return rng.pick(wait);
   return mine.length && r < 0.95 ? rng.pick(mine) : rng.pick(moves);
 };
-// The old version can stop in the final round: when one opponent overtakes another that was waiting in the lead, the one that was
-// leading still thinks it leads (only the opponent that moved has its view of the Leaderboard brought up to date), so both wait,
-// and the end of the round stops with "the AI could not finish its Dig". Noted in NOTES.md; v2 keeps the old rules as they are.
-const KNOWN = /the AI could not finish its Dig/;
-
+// The old version can stop in the final round: nobody can bank then, so a Mine that only goes round in a loop (a lone Boomerang,
+// or Echo with Rewind Tape) never reaches a Monster and the round never ends. v2 ends such a Dig after 40 cards in a row with no Monster
+// (NOTES.md). Seeds 16 and 66 are games where that happens.
 test('fuzz: whole games of four rounds against the three computer opponents, random choices for you, random order of moves', () => {
-  let steps = 0, done = 0, known = 0;
-  for (let seed = 1; seed <= 24; seed++) {
-    try {
-      const r = TL.playRandom(G, { seed, choose: deep, maxSteps: 30000,
-        check: m => { const ids = [...m.deck, ...m.trash, ...Object.values(m.runs).flatMap(r => r.owned)].map(c => c.uid); assert.equal(new Set(ids).size, ids.length, 'no Booster card twice'); } });
-      assert.ok(r.over && r.result && r.result.winner); steps += r.steps; done++;
-    } catch (e) { if (KNOWN.test(e.message)) known++; else throw e; }
+  let steps = 0, looped = 0;
+  for (const seed of [...Array.from({ length: 24 }, (_, i) => i + 1), 66]) {
+    let saw = false;
+    const r = TL.playRandom(G, { seed, choose: deep, maxSteps: 30000,
+      check: m => { if (Object.values(m.runs).some(run => run.dig && run.dig.over && run.dig.over.looped)) saw = true; const ids = [...m.deck, ...m.trash, ...Object.values(m.runs).flatMap(r => r.owned)].map(c => c.uid); assert.equal(new Set(ids).size, ids.length, 'no Booster card twice'); } });
+    assert.ok(r.over && r.result && r.result.winner, 'seed ' + seed + ' finished'); steps += r.steps;
+    if (saw) looped++;
   }
-  assert.ok(done >= 20, done + ' of 24 games finished (' + known + ' stopped on the known final-round issue)');
+  assert.ok(looped >= 2, 'the games that used to stop (seeds 16 and 66) now end: ' + looped);
   assert.ok(steps > 2500, 'many moves were played: ' + steps);
 });
 

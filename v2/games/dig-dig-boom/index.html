@@ -2261,6 +2261,13 @@ const Dig = (() => {
   }
   function dig(st) {
     if (!can(st).dig) return false;
+    // (v2 fix: in the last round nobody can bank, so a Mine that only goes round in a loop, such as a lone Boomerang or Echo with Rewind Tape,
+    //  would never reach a Monster and the round could never end. After 40 cards in a row with no Monster, the Dig ends and keeps its number.)
+    if (st.board && st.board.final) {
+      const fl = st.flags;
+      if (fl.loopMon !== st.monstersDug || fl.loopAt === undefined) { fl.loopMon = st.monstersDug; fl.loopAt = st.digs; }
+      else if (st.digs - fl.loopAt >= 40) { const s = score(st); st.over = { kind: 'bank', looped: true, ...s, seq: ++overSeq }; log(st, 'sys', `Your Mine only goes round in a loop, so your Dig ends here: you keep ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true; }
+    }
     st.digs++; st.hit = null;
     st.flags.lastOutcome = undefined; let c = st.mine.shift(); st.known = Math.max(0, st.known - 1);
     if (!c) { c = peekBonus(st); st.bonusNext = null; st.beyond++; log(st, 'dig', `Your Mine is empty — a ${c.name} appears`); }

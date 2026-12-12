@@ -35,6 +35,11 @@
    "script": "solo",
    "find": "  if (cfg.main) { window.DigDigBoomPlay = api; restore(); render(); }",
    "replace": "  if (cfg.main) window.V2Game = { S, undoReady, stop: stopClocks, put() { S.undo = null; S.undos = []; restore(true); render(); } };          // (v2: what hooks.js needs)\n  if (cfg.main) { window.DigDigBoomPlay = api; restore(); render(); }"
+  },
+  {
+   "script": "dig",
+   "find": "  function dig(st) {\n    if (!can(st).dig) return false;\n",
+   "replace": "  function dig(st) {\n    if (!can(st).dig) return false;\n    // (v2 fix: in the last round nobody can bank, so a Mine that only goes round in a loop, such as a lone Boomerang or Echo with Rewind Tape,\n    //  would never reach a Monster and the round could never end. After 40 cards in a row with no Monster, the Dig ends and keeps its number.)\n    if (st.board && st.board.final) {\n      const fl = st.flags;\n      if (fl.loopMon !== st.monstersDug || fl.loopAt === undefined) { fl.loopMon = st.monstersDug; fl.loopAt = st.digs; }\n      else if (st.digs - fl.loopAt >= 40) { const s = score(st); st.over = { kind: 'bank', looped: true, ...s, seq: ++overSeq }; log(st, 'sys', `Your Mine only goes round in a loop, so your Dig ends here: you keep ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true; }\n    }\n"
   }
  ]
 }
