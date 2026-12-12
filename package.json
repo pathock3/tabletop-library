@@ -8,5 +8,8 @@
     "test:quick": "node tools/test-quick.js",
     "build": "node tools/build.js",
     "simulate": "node games/fossil-frenzy/tools/simulate.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.135.0"
   }
 }
