@@ -12,7 +12,7 @@
   main { max-width: 560px; padding: 32px 20px; }
   h1 { font-size: 26px; margin: 0 0 8px; }
   p { color: #cdbca8; }
-  button { font: 600 17px/1 inherit; padding: 14px 22px; border-radius: 12px; border: 0; background: #d98c3a; color: #1b130e; cursor: pointer; }
+  button { font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1; padding: 14px 22px; border-radius: 12px; border: 0; background: #d98c3a; color: #1b130e; cursor: pointer; }
   ol { padding-left: 22px; } li { margin: 6px 0; } .ok { color: #7fd99a; } .bad { color: #ff8a7a; } .wait { color: #cdbca8; }
   a { color: #f0b66b; }
 </style>
@@ -42,6 +42,10 @@
       const l1 = line('Making an invite…');
       host = await TL.net.invite({ by: 'check' });
       l1.textContent = 'Invite made (' + host.code.length + ' characters in the link).'; l1.className = 'ok';
+      const sdp = (await TL.net.unpack(host.code)).sdp, kinds = {};
+      (sdp.match(/a=candidate:[^\r\n]*/g) || []).forEach(c => { const k = (/ typ (\w+)/.exec(c) || [])[1] || '?'; kinds[k] = (kinds[k] || 0) + 1; });
+      const found = Object.keys(kinds).map(k => kinds[k] + ' ' + ({ host: 'local', srflx: 'public (from STUN)', relay: 'relay' }[k] || k)).join(', ');
+      line(found ? 'Addresses found: ' + found + '.' : 'No addresses found: this network or browser blocks direct connections.', kinds.srflx ? 'ok' : 'bad');
       const l2 = line('Answering it as the other player…');
       guest = await TL.net.join(host.code, { by: 'check guest' });
       l2.textContent = 'Reply made (' + guest.code.length + ' characters).'; l2.className = 'ok';
@@ -58,7 +62,8 @@
       line('A large game went across and arrived whole.', 'ok');
       line('All good: online play should work on this device (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s).', 'ok');
     } catch (e) {
-      line('Problem: ' + e.message + '. Online play may not work on this network; sending a game as a link still works.', 'bad');
+      const st = c => c && c.pc ? c.pc.iceConnectionState + '/' + c.pc.connectionState : '?';
+      line('Problem: ' + e.message + ' (connection state: ' + st(host) + ', ' + st(guest) + '). Online play may not work on this network; sending a game as a link still works.', 'bad');
     } finally {
       try { host && host.close(); } catch (e) { /* done */ }
       try { guest && guest.close(); } catch (e) { /* done */ }
