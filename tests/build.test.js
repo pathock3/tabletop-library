@@ -14,6 +14,9 @@ const build = (env = {}) => {
 const read = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
 const stamp = html => html.match(/<meta name="build" content="([^"]*)">/)[1];
 const games = fs.readdirSync(path.join(root, 'games')).filter(d => fs.existsSync(path.join(root, 'games', d, 'index.html')));
+// v2, the new engine (beta): its homepage and the games moved onto it
+const v2Games = fs.existsSync(path.join(root, 'v2', 'games')) ? fs.readdirSync(path.join(root, 'v2', 'games')).filter(d => fs.existsSync(path.join(root, 'v2', 'games', d, 'index.html'))) : [];
+const v2Pages = [...(fs.existsSync(path.join(root, 'v2', 'index.html')) ? ['v2/index.html'] : []), ...v2Games.map(g => `v2/games/${g}/index.html`)];
 
 test('build: the library page and every game are built, each stamped with commit, date and branch', () => {
   const dir = build({ WORKERS_CI_COMMIT_SHA: 'abcdef1234567', WORKERS_CI_BRANCH: 'claude/test-branch' });
@@ -32,7 +35,7 @@ test('build: only the pages and the icons are published (no tests, docs or tools
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => (e.isDirectory() ? walk(path.join(d, e.name)) : files.push(path.relative(dir, path.join(d, e.name)))));
   walk(dir);
   const icons = fs.readdirSync(path.join(root, 'assets')).filter(f => f.endsWith('.png'));
-  assert.deepEqual(files.sort(), ['index.html', '_redirects', '_headers', path.join('games', 'loaded-blackjack', 'index.html'), ...icons.map(f => path.join('assets', f)), ...games.map(g => path.join('games', g, 'index.html'))].sort(), '(the extra files are the redirect from the old Loaded Blackjack address and the cache rule)');
+  assert.deepEqual(files.sort(), ['index.html', '_redirects', '_headers', path.join('games', 'loaded-blackjack', 'index.html'), ...icons.map(f => path.join('assets', f)), ...games.map(g => path.join('games', g, 'index.html')), ...v2Pages.map(p => path.normalize(p))].sort(), '(the extra files are the redirect from the old Loaded Blackjack address and the cache rule)');
 });
 
 test('icons: every page has a Home Screen / Favorites icon that exists, and the page title is the Home Screen name', () => {
@@ -73,4 +76,19 @@ test('build: the old Loaded Blackjack address redirects to Stackjack', () => {
 
 test('build: pages are always revalidated, so a reopened app shows the latest deploy', () => {
   const dir = build(); assert.match(read(dir, '_headers'), /\/\*\s+Cache-Control: no-cache/);
+});
+
+test('build: each v2 page is published as one file, with the engine files it uses pasted in', () => {
+  const dir = build({ WORKERS_CI_COMMIT_SHA: 'abcdef1234567', WORKERS_CI_BRANCH: 'claude/test-branch' });
+  for (const rel of v2Pages) {
+    const out = read(dir, rel), src = fs.readFileSync(path.join(root, rel), 'utf8');
+    assert.match(stamp(out), /^abcdef1 · /, rel);
+    assert.doesNotMatch(out, /<script src=/, rel + ': nothing left to fetch');
+    for (const [, s] of src.matchAll(/<script src="([^"]+)"><\/script>/g)) assert.ok(out.includes(fs.readFileSync(path.join(root, path.dirname(rel), s), 'utf8')), rel + ': ' + s + ' is pasted in');
+  }
+  for (const g of v2Games) {
+    const html = read(dir, `v2/games/${g}/index.html`);
+    const href = html.match(/<link rel="apple-touch-icon" href="([^"]+)">/)[1];
+    assert.ok(fs.existsSync(path.join(dir, 'v2', 'games', g, href)), g + ': its icon is found');
+  }
 });

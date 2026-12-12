@@ -1,0 +1,17 @@
+{
+  "note": "The old pages as they were when v2 started (main at 6ede7af). v2 must never change them; the homepage only gains its one link. If an old game is changed on purpose, update its line here.",
+  "pages": {
+    "index.html": "ad827f815338d8037d341a42758b90fa1788b7dbd6ed8b286a70323b1d5e8b7a",
+    "games/advanced-counting/index.html": "836a769461665822809f901e0dcd5f169873b77c6b3207768f770db4e04d795b",
+    "games/dig-dig-boom/index.html": "f5321bc4be327bac60f9288a170f5d0b3ee65c55700e09509c6e24f4e57bd33e",
+    "games/fossil-frenzy/index.html": "4a74d4672692342b5a09672f7e8bc1a5713af202479d0ff4b1fe61aaf24e3a1b",
+    "games/kingslayer/index.html": "801bf308b86c0514cd928a0faa401e513fc98b7e97193e236695d4191f66b203",
+    "games/mini-roll-writes/index.html": "20217170e2da30ef79d9d4f28a06f0f91356fa5795806052a2aaafc55192a0e0",
+    "games/omg-babies/index.html": "61fdfce490db4b2242de20c9710237e62b9ac13fd3cce29ebc92faae076e3292",
+    "games/one-more/index.html": "9940323ef77a2335891c85b67b8b7171bdcc2e2ac90d17fdeb144814a634c433",
+    "games/pokemon-roll/index.html": "a5ac6ecebcc02926a3477dd88007c3d826511eac5fb91bb04649f32deaf6920e",
+    "games/stackjack/index.html": "2121c7fd9e49e3b57c3d83b858b2132516473eb397cdd963ad1c6c49fb220e52",
+    "games/this-means-war/index.html": "6a7ca27cbabb203475d5be8525c6a07dd27e1f419aeec801902682de626a9a06",
+    "games/thrift-shop/index.html": "a807f33bdf99e024ae6b21eef617f2f0bb59141a8574657b169761337db35ea4"
+  }
+}

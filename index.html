@@ -465,7 +465,7 @@ const LIBRARY = {
     <header><h1>🎲 ${esc(L.name)}</h1><p class="tag">${esc(L.tagline)}</p></header>
     <div class="case">${rows.map(r => `<ul class="shelf">${r.map(boxHTML).join('')}</ul><div class="plank"></div>`).join('')}</div>
     <section class="about" aria-label="${esc(L.about.heading)}"><h2>${esc(L.about.heading)}</h2>${L.about.lines.map(t => `<p>${esc(t)}</p>`).join('')}<p>${esc(L.about.contact.lead)}<br><a href="mailto:${esc(L.about.contact.email)}">${esc(L.about.contact.email)}</a></p></section>
-    <footer>Version ${esc(BUILD)}</footer>`; };
+    <footer><a href="v2/index.html" style="display:inline-block;margin-bottom:10px;color:var(--accent);font-size:16px;font-weight:700">Try the new engine (beta)</a><br>Version ${esc(BUILD)}</footer>`; };
   draw(); let lastPer = perRow(); addEventListener('resize', () => { if (perRow() !== lastPer) { lastPer = perRow(); draw(); } });
 
   // Tapping a box flies into its art, quickly, and arrives in the game.

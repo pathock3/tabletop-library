@@ -21,13 +21,29 @@ const label = [sha, date, branch && branch !== 'main' ? 'preview: ' + branch : '
 const gamesDir = path.join(root, 'games');
 const games = fs.existsSync(gamesDir) ? fs.readdirSync(gamesDir).filter(d => fs.existsSync(path.join(gamesDir, d, 'index.html'))).sort() : [];
 const pages = ['index.html', ...games.map(g => path.join('games', g, 'index.html'))];
+// v2 (the new engine, in beta): its homepage and each game moved onto it
+const v2Dir = path.join(root, 'v2');
+const v2Games = fs.existsSync(path.join(v2Dir, 'games')) ? fs.readdirSync(path.join(v2Dir, 'games')).filter(d => fs.existsSync(path.join(v2Dir, 'games', d, 'index.html'))).sort() : [];
+const v2Pages = [...(fs.existsSync(path.join(v2Dir, 'index.html')) ? [path.join('v2', 'index.html')] : []), ...v2Games.map(g => path.join('v2', 'games', g, 'index.html'))];
+// A v2 page points at the shared engine files (<script src="../../engine/core.js">) so there is one copy to edit;
+// the published page has them pasted in, so it is still one file that works offline, like the old games.
+function inlineScripts(rel, html) {
+  return html.replace(/<script src="([^"]+\.js)"><\/script>/g, (tag, src) => {
+    const file = path.normalize(path.join(path.dirname(path.join(root, rel)), src));
+    if (path.relative(v2Dir, file).startsWith('..')) throw new Error(rel + ': ' + src + ' is outside v2/');
+    const js = fs.readFileSync(file, 'utf8');
+    if (/<\/script/i.test(js)) throw new Error(src + ' contains "</script", which would end the pasted script early');
+    return '<script data-from="' + src.replace(/^(\.\.\/)+/, '') + '">\n' + js + '</script>';
+  });
+}
 
 // the output folder is emptied first: never let that be the repo or one of its parents
 const rel0 = path.relative(out, root);
 if (rel0 === '' || !rel0.startsWith('..')) throw new Error('Refusing to build into ' + out + ': it is the repository or contains it');
 fs.rmSync(out, { recursive: true, force: true });
-for (const rel of pages) {
-  const html = fs.readFileSync(path.join(root, rel), 'utf8');
+for (const rel of pages.concat(v2Pages)) {
+  let html = fs.readFileSync(path.join(root, rel), 'utf8');
+  if (v2Pages.includes(rel)) html = inlineScripts(rel, html);
   if (!html.includes('content="__BUILD__"')) throw new Error(rel + ' is missing the <meta name="build" content="__BUILD__"> placeholder');
   fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true });
   fs.writeFileSync(path.join(out, rel), html.replace('content="__BUILD__"', () => 'content="' + label + '"'));
@@ -47,4 +63,4 @@ const assets = path.join(root, 'assets');
 const icons = fs.existsSync(assets) ? fs.readdirSync(assets).filter(f => f.endsWith('.png')) : [];
 fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
 for (const f of icons) fs.copyFileSync(path.join(assets, f), path.join(out, 'assets', f));
-console.log('built', pages.length, 'pages and', icons.length, 'icons into', path.relative(root, out) || '.', '—', label);
+console.log('built', pages.length, 'pages,', v2Pages.length, 'v2 pages and', icons.length, 'icons into', path.relative(root, out) || '.', '—', label);
