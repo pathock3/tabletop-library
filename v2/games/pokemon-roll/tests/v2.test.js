@@ -1,0 +1,68 @@
+// Pokémon Roll! on the new engine: the same rules as the old version, its own saves, and whole random campaigns.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { read, scriptsOf, loadGame } = require('../../../tests/helpers');
+const L = loadGame('pokemon-roll', ['data', 'engine', 'bots'], ['Engine', 'GAME_DATA', 'Bots', 'PokemonRollGame', 'TL']);
+const { PokemonRollGame: G, TL } = L;
+
+const OLD = scriptsOf(read('games/pokemon-roll/index.html')), NEW = scriptsOf(read('v2/games/pokemon-roll/index.html'));
+
+test('same rules: the data, rules and computer opponent are the old version\'s, byte for byte (so its tests cover v2 too)', () => {
+  for (const id of ['data', 'engine', 'bots']) assert.equal(NEW[id], OLD[id], id);
+  assert.deepEqual(Object.keys(NEW).sort(), Object.keys(OLD).sort(), 'the same scripts');
+});
+
+test('the screen differs from the old one only in the lines migrate.json lists', () => {
+  const cfg = JSON.parse(read('v2/games/pokemon-roll/migrate.json'));
+  let ui = OLD.ui; for (const e of cfg.edits) ui = ui.split(e.find).join(e.replace);
+  assert.equal(NEW.ui, ui);
+});
+
+test('saves: everything v2 keeps in the browser (games, Pokédex, records, settings) is under tl2-pokemon-roll', () => {
+  const keys = NEW.ui.match(/'[a-z0-9-]*pokemon-roll[a-z0-9-]*'/g);
+  assert.equal(keys.length, 12);
+  keys.forEach(k => assert.match(k, /^'tl2-pokemon-roll/));
+  assert.doesNotMatch(read('v2/games/pokemon-roll/hooks.js'), /'pokemon-roll-/);
+});
+
+test('fuzz: whole campaigns, short and long, every computer level, random places on the map and random computer-level choices in battle', () => {
+  let steps = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const r = TL.playRandom(G, { seed, size: seed % 3 ? 'short' : 'long', ai: ['easy', 'normal', 'master'][seed % 3], maxSteps: 200000,
+      check: s => { assert.ok(s.coll.length >= 1, 'the player always has a card'); assert.equal(new Set(s.coll.map(c => c.uid)).size, s.coll.length, 'no card twice'); } });
+    assert.ok(r.over && r.result.winners[0] === 0); steps += r.steps;
+  }
+  assert.ok(steps > 3000, 'many moves were played: ' + steps);
+});
+
+test('fair Undo: a roll, a draw or a shuffle counts as something shown, and plenty of moves show nothing', () => {
+  let s = TL.newGame(G, { seed: 42 });
+  s = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter: GAME_DATA_starter() } } }).state;
+  let saw = { shown: 0, quiet: 0 };
+  for (let i = 0; i < 400 && !G.isOver(s); i++) {
+    const mv = TL.legalMoves(G, s, 0)[0], r = TL.apply(G, s, 0, mv);
+    assert.ok(r.ok, JSON.stringify(mv) + ' ' + r.error);
+    if (G.reveals(s, r.state)) saw.shown++; else saw.quiet++;
+    s = r.state;
+  }
+  assert.ok(saw.shown > 10 && saw.quiet > 10, JSON.stringify(saw));
+  const a = G.copy(s), b = G.copy(s); L.Engine.rnd(b);
+  assert.equal(G.reveals(a, b), true);
+  assert.equal(G.reveals(a, G.copy(a)), false);
+});
+function GAME_DATA_starter() { return L.GAME_DATA.starters[0].key; }
+
+test('a save leaves out when it was saved and which of the five slots it is in, and loads back the same game', () => {
+  const s = TL.newGame(G, { seed: 7, starter: L.GAME_DATA.starters[1].key }); s.at = 123; s.slot = 3;
+  const e = G.encode(s);
+  assert.equal('at' in e, false); assert.equal('slot' in e, false);
+  assert.deepEqual(G.decode(JSON.parse(JSON.stringify(e))), JSON.parse(JSON.stringify(e)));
+});
+
+test('a move the engine refuses is a refusal, not a crash', () => {
+  const s = TL.newGame(G, { seed: 9 });
+  const r = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter: 'nobody' } } });
+  assert.equal(r.ok, false);
+  const r2 = TL.apply(G, TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter: GAME_DATA_starter() } } }).state, 0, { move: 'act', args: { a: { t: 'go', node: 'no-such-place' } } });
+  assert.equal(r2.ok, false);
+});
