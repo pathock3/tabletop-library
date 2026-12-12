@@ -30,7 +30,7 @@
       g.slot = cur && cur.seed === g.seed && cur.starter === g.starter ? cur.slot : null;          // the same game stays in its own slot
       V.stop();
       Object.assign(P.ui, { busy: false, menu: false, help: false, coll: false, settings: false, play: null, tip: null, toast: '' });
-      P.setG(Engine.repair(g));          // (shows the table, saves, and lets the computer move if it is its turn)
+      V.put(Engine.repair(g));          // (shows the table, saves, and lets the computer move if it is its turn; a card Undo took back is not put down again by itself)
     },
     info(text) {
       const g = parse(text).game, over = g.phase === 'won';

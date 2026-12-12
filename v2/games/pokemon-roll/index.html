@@ -4292,7 +4292,8 @@ const trainerFg = {
   let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G && ui.screen === 'play' && G.phase === 'map') render(); }, 120); });
   render();
   window.__deckPile = (l, w) => deckPile(l, { pw: w, count: 9 }); window.__pokemonRoll = { popSprite: (c, r) => attachLoop(c, true, 'test:' + Math.random(), performance.now()), card, noDecision, setSeed(x) { ui.seed = x; render(); }, fitCards, short, abText, recordResult, get G() { return G; }, setG(x) { G = x; ui.screen = 'play'; resetSel(); save(); drive(); }, ui, A, render, act, get set() { return set; } };
-  window.V2Game = { drive, resetSel, stop: () => { clearTimeout(ui.nt); } };          // (v2: what hooks.js needs to put back a game)
+  window.V2Game = { drive, stop: () => { clearTimeout(ui.nt); },          // (v2: what hooks.js needs to put back a game;
+    put(g) { G = g; ui.screen = 'play'; resetSel(); ui.noAuto = true; save(); drive(); } };          // a card taken back by Undo stays in your hand)
 })();
 
 </script>
