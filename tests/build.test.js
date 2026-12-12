@@ -16,7 +16,7 @@ const stamp = html => html.match(/<meta name="build" content="([^"]*)">/)[1];
 const games = fs.readdirSync(path.join(root, 'games')).filter(d => fs.existsSync(path.join(root, 'games', d, 'index.html')));
 // v2, the new engine (beta): its homepage and the games moved onto it
 const v2Games = fs.existsSync(path.join(root, 'v2', 'games')) ? fs.readdirSync(path.join(root, 'v2', 'games')).filter(d => fs.existsSync(path.join(root, 'v2', 'games', d, 'index.html'))) : [];
-const v2Pages = [...(fs.existsSync(path.join(root, 'v2', 'index.html')) ? ['v2/index.html'] : []), ...v2Games.map(g => `v2/games/${g}/index.html`)];
+const v2Pages = [...['index.html', 'check/index.html'].filter(f => fs.existsSync(path.join(root, 'v2', f))).map(f => 'v2/' + f), ...v2Games.map(g => `v2/games/${g}/index.html`)];
 
 test('build: the library page and every game are built, each stamped with commit, date and branch', () => {
   const dir = build({ WORKERS_CI_COMMIT_SHA: 'abcdef1234567', WORKERS_CI_BRANCH: 'claude/test-branch' });
