@@ -1,6 +1,20 @@
 # Tabletop Library v2: audit and engine spec
 
-Status: **revised draft for Patrick's approval (Phase 1, second version).** Nothing is built yet. Revised 2026-12-12 on branch `claude/v2-toolkit`.
+Status: **Phase 2 pilot built (2026-12-12), waiting for Patrick's feedback.** Branch `claude/v2-toolkit`.
+
+## What the pilot actually built (read this first)
+
+Patrick approved the plan with the seven suggested decisions and chose the pilot games: One More…, Torn Treasure (`fossil-frenzy`), Pokémon Roll! and Dig Dig BOOM!. Where the pilot differs from the plan below, the pilot is right:
+- **The global is `TL`**, not `Engine`, because several games already have their own `Engine`. So it's `TL.defineGame`, `TL.History`, `TL.attach`, and so on.
+- **Each pilot game is its old page, copied** by `v2/tools/migrate.js`, with its rule scripts byte for byte the same and a few listed edits (`migrate.json`). A small `hooks.js` connects it to the toolkit (`TL.attach`), which gives it Undo, online play, watching and play-by-link from the game's own saves. A `game.js` wraps the rules in `TL.defineGame` so the tests can play whole random games. Rewriting each game's screens onto the core is later work, game by game, only where it helps.
+- **Built so far:** `engine/core.js`, `store.js`, `net.js`, `table.js`, the v2 shelf, the connection check page, and the build step. The modules in 3.6, the CSV loading and the template folder are not built yet.
+- A game can keep **its own Undo** (Dig Dig BOOM! does) and can move the toolkit's buttons per screen. See the top of `engine/table.js`.
+- Rules for coding sessions are in `v2/CLAUDE.md`; each game's differences and known limits are in its `NOTES.md`.
+
+---
+
+The original plan follows.
+
 
 What changed from the first draft, after Patrick's reply:
 - **One engine for everything.** All eleven games are now in scope, including Thrift Shop (real time), Dig Dig BOOM! and Pokémon Roll!.

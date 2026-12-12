@@ -63,3 +63,7 @@ The primary target is the iPad **in portrait**, opened from the home screen as a
 - Page is locked in games: no scrolling or rubber-banding (the help panel scrolls internally). Taps register instantly. (The library's shelf may scroll.)
 - Any judgment call is listed in the game's in-game How to Play panel and in its `DECISIONS.md`.
 - Information discipline: bots receive a public view of the game (`Engine.publicView`) — never hidden tile values.
+
+## The new section: /v2
+
+The new engine and the games moved onto it live in `v2/` and are published at `/v2/`. Its rules are in `v2/CLAUDE.md` and its plan in `v2/SPEC.md`. In short: the old games and pages here stay exactly as they are (a test checks it byte for byte), a game moved to v2 is worked on there from then on, and `npm run test:v2` must pass after any change to `v2/engine/`.

@@ -20,7 +20,12 @@
      privateTurns        true: what the player whose turn it is sees is private (a memory game's peek)
      hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the
                          screen while someone else takes a private turn)
-     dock                where the buttons sit: { x: 'left' | 'right', y: 'top' | 'bottom' }
+     dock                where the buttons sit: { x: 'left' | 'right', y: 'top' | 'bottom' }, or a function giving that (asked again at each redraw,
+                         so the buttons can move off whatever this screen needs)
+     undo                the game's own Undo, used instead of the toolkit's when nobody is connected (optional):
+                         { can(mode), run(mode), why(mode), fairText, playtestText }; mode is 'fair' or 'playtest'.
+                         fairText / playtestText replace the menu's descriptions of the two modes.
+     historyMax          how many snapshots Undo keeps (optional; default 400)
    ===================================================================== */
 (function (root) {
   'use strict';
