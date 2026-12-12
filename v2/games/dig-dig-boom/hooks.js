@@ -22,7 +22,7 @@
     id: 'dig-dig-boom',
     title: 'Dig Dig BOOM!',
     online: false,
-    dock: { x: 'left', y: 'bottom' },
+    dock: () => (V.S.panel === 'dig' ? { x: 'right', y: 'bottom' } : { x: 'left', y: 'top' }),          // (the free corner: at the table, bottom right; on the Prep and Leaderboard screens, top left)
     historyMax: 60,          // (a whole table of four is a big save; Undo is the game's own, so only watching uses these)
     isSave: k => k === KEY,
     inGame: playing,
@@ -39,6 +39,8 @@
       return { game: 'ddb:' + m.rounds + ':' + Object.keys(m.runs).join(','), turn: over ? -1 : 0, humans: [0], names: ['You'], over };
     },
     undo: {
+      fairText: 'Take back your last step in a Dig. Your opponents keep digging.',
+      playtestText: 'Go back step after step through the Dig you are in. Your opponents keep digging.',
       can: () => playing() && V.undoReady(),
       run: () => P().act('undo'),
       why(mode) {

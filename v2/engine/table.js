@@ -136,6 +136,7 @@
       const inGame = (() => { try { return !!h.inGame(); } catch (e) { return false; } })();
       const s = S.session, inf = curInfo();
       dock.hidden = !(inGame || s);
+      if (typeof h.dock === 'function') { let d = null; try { d = h.dock(); } catch (e) { d = null; } d = d || {}; dock.dataset.x = d.x || 'left'; dock.dataset.y = d.y || 'bottom'; }          // (a game whose free corner moves from screen to screen)
       const u = $('.tl-undo'), r = $('.tl-redo');
       const can = own() ? ownCan() : hist.undoTarget(S.mode, mine) >= 0;
       u.classList.toggle('off', !can); u.hidden = !!(s && s.role === 'watcher');
@@ -220,8 +221,8 @@
       const name = i => (inf && inf.names && inf.names[i]) || 'Player ' + (i + 1);
       if (kind === 'menu') {
         const undoOpts = s && s.role === 'watcher' ? '' : `<h3>Undo</h3>
-          <label class="tl-opt"><input type="radio" name="tl-mode" value="fair" ${S.mode === 'fair' ? 'checked' : ''}><div><b>Fair play</b><span>Take back your own moves in your turn, as long as nothing hidden was shown and nobody has played since.</span></div></label>
-          <label class="tl-opt"><input type="radio" name="tl-mode" value="playtest" ${S.mode === 'playtest' ? 'checked' : ''}><div><b>Playtest</b><span>Undo and redo anything, back through the whole game. Dice and cards come out the same again.</span></div></label>`;
+          <label class="tl-opt"><input type="radio" name="tl-mode" value="fair" ${S.mode === 'fair' ? 'checked' : ''}><div><b>Fair play</b><span>${esc((h.undo && h.undo.fairText) || 'Take back your own moves in your turn, as long as nothing hidden was shown and nobody has played since.')}</span></div></label>
+          <label class="tl-opt"><input type="radio" name="tl-mode" value="playtest" ${S.mode === 'playtest' ? 'checked' : ''}><div><b>Playtest</b><span>${esc((h.undo && h.undo.playtestText) || 'Undo and redo anything, back through the whole game. Dice and cards come out the same again.')}</span></div></label>`;
         const online = s ? `<h3>${s.role === 'watcher' ? 'Watching' : s.role === 'host' && s.watchOnly ? 'Being watched' : 'Online'}</h3>
           <p>${s.role === 'watcher' ? 'You are watching ' + esc(s.peerName || 'someone') + ' play.' : s.role === 'guest' ? 'You are playing ' + esc(s.peerName || 'someone') + ' online.' : esc(s.conns.length + ' connected: ' + s.conns.map(c => c.peerName || 'someone').join(', '))}</p>
           <button data-tl="stop">${s.role === 'host' ? 'Stop sharing this game' : 'Leave'}</button>
