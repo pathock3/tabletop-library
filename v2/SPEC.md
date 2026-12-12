@@ -1,109 +1,128 @@
-# Tabletop Library v2: audit and toolkit spec
+# Tabletop Library v2: audit and engine spec
 
-Status: **draft for Patrick's approval (Phase 1).** Nothing is built yet. Written 2026-12-12 on branch `claude/v2-toolkit`.
+Status: **revised draft for Patrick's approval (Phase 1, second version).** Nothing is built yet. Revised 2026-12-12 on branch `claude/v2-toolkit`.
 
-The goal: games share code so a prototype is fast to build and change. The old games stay exactly as they are; v2 is a new section of the same site (`/v2/`) built on a shared toolkit extracted from the existing games.
+What changed from the first draft, after Patrick's reply:
+- **One engine for everything.** All eleven games are now in scope, including Thrift Shop (real time), Dig Dig BOOM! and Pokémon Roll!.
+- **Undo for every game**, built into the core.
+- **Real time** is part of the core, not a reason to leave a game out.
+- I read **your unbuilt designs** in the Games folder and Shadow Academy, and designed for what they need (Part 2).
+- **Standard board game concepts** that aren't in any game yet are added as modules (3.6).
+- **Online play and a watch link**, at no cost and with no hosting change (Part 4). Anything that would cost money or add a server is in **Someday** (Part 7).
+- The "two games must need it" rule is loosened. Every piece is now tagged with why it's in: **[G]** two or more existing games use it, **[D]** an unbuilt design needs it, **[S]** a standard board game concept.
+
+The goal is unchanged: games share code so a prototype is fast to build and change. The old games stay exactly as they are. v2 is a new section of the same site (`/v2/`).
 
 ---
 
-## Part 1: Audit
+## Part 1: Audit of the existing games
 
 ### 1.1 How the site is built and deployed
 
 - **Stack:** plain HTML, CSS and JavaScript. No framework, no npm dependencies, no bundler. Each game is one self-contained `games/<id>/index.html` with named script blocks (`data`, `engine`, `bots`, `ui`, …). Art is code-drawn SVG or base64 inside the file. Sound, where there is any, is generated with WebAudio.
 - **Build:** `npm run build` = `npm test`, then `tools/build.js`, which copies `index.html` and every `games/*/index.html` into `_site/` and stamps commit · date · branch into each page. It publishes nothing else (a test checks the exact file list).
-- **Hosting:** Cloudflare Workers Builds (static assets, `wrangler.jsonc`). `main` is the live site: `https://tabletop-library.patrick-blim-hockberger.workers.dev/`. **Every other branch gets its own preview address automatically**, with `/` in the branch name turned into `-`. So this work, on branch `claude/v2-toolkit`, will be at `https://claude-v2-toolkit-tabletop-library.patrick-blim-hockberger.workers.dev/v2/` once the build publishes `/v2`. A failing test fails the build and the previous version stays up.
-- **Tests:** Node's built-in test runner (Node 22). Each game's `tests/load.js` pulls the script blocks out of its `index.html` and runs them in Node. Browser tests use Playwright and skip themselves when it is missing (as on Cloudflare and in GitHub CI).
-- **Baseline today:** `npm run test:quick` passes 712 of 721. The 9 failures are Dig Dig BOOM!'s two-player browser tests (`duel-ui.test.js`), which need a Chromium this container doesn't have. That is the environment, not a bug in the game. (The quick runner includes that file because its name doesn't match the "skip browser files" pattern.)
+- **Hosting:** Cloudflare Workers Builds, static files only (`wrangler.jsonc`). `main` is the live site: `https://tabletop-library.patrick-blim-hockberger.workers.dev/`. **Every other branch gets its own preview address automatically**, with `/` in the branch name turned into `-`. This work, on `claude/v2-toolkit`, will be at `https://claude-v2-toolkit-tabletop-library.patrick-blim-hockberger.workers.dev/v2/` once the build publishes `/v2`. A failing test fails the build and the previous version stays up.
+- **Tests:** Node's built-in test runner (Node 22). Each game's `tests/load.js` pulls the script blocks out of its `index.html` and runs them in Node. Browser tests use Playwright and skip themselves when it is missing.
+- **Baseline today:** `npm run test:quick` passes 712 of 721. The 9 failures are Dig Dig BOOM!'s two-player browser tests, which need a Chromium this container doesn't have. That is the environment, not a bug in the game.
 
 ### 1.2 The games
 
-| Game | Size | Kind | Who plays | Engine style | Save / resume | Hidden info | Data | Fit for the toolkit |
-|---|---|---|---|---|---|---|---|---|
-| Mini Roll & Writes | 74 KB | 4 small dice games | vs computer or Pass & Play | A | no | yes (Battleship targets, Lie die), hand-off screen | in code | **Excellent** |
-| OMG Babies! | 47 KB | dice + goal cards | 1 human + 1–7 bots | A | no | no | 30 goals, 40 names in code | **Excellent** |
-| Kingslayer | 91 KB | negotiation, cards | 1 human + 3–9 bots | A | no | yes (`viewFor`) | 17 cards, ravens in code | **Excellent** |
-| One More… | 107 KB | push-your-luck deck | Pass & Play 2–6, bots | B | yes | no | counts in code | **Good** |
-| Stackjack | 136 KB | card game, drafts, market | humans and bots, hand-off | A | yes | yes, hand-off screen | wild cards in code | **Good** |
-| This Means WAR! | 172 KB | hex-board war game | vs computer or Pass & Play | A | yes | yes, cover screen | cards, factions in code (from a sheet) | **Good** (keeps its hex board and its own undo) |
-| Torn Treasure (Fossil Frenzy) | 196 KB | memory, hex layout | Pass & Play 2–4, campaign vs bots | B | yes | peeks are private | in code | **Good** |
-| Advanced Counting | 76 KB | solo timed memory climb | 1 player | B | profiles and records | no | levels in code | **Light** (uses only the page shell, storage and randomness) |
-| Pokémon Roll! | 1.56 MB (1 MB is sprites) | dice + cards campaign | 1 player vs computer | A | save slots | no | cards from a sheet tab, embedded | **Fits, but heavy** and still changing (V6 cards, Nov 22) |
-| Thrift Shop | 185 KB | **real-time** 90-second scramble | 1 human + 1–7 bots | A | no | yes | CSV from the sheet, synced by a script | **Poor**: real time |
-| Dig Dig BOOM! | 558 KB | deckbuilder, campaign, duel | 1–2 players | own | yes | — | cards from the sheet, embedded | **Poor**: its own architecture |
+| Game | Size | Kind | Who plays | Engine style | Save | Hidden info | Undo today |
+|---|---|---|---|---|---|---|---|
+| Mini Roll & Writes | 74 KB | 4 small dice games | vs computer, Pass & Play | A | no | yes, hand-off screen | no |
+| OMG Babies! | 47 KB | dice + goal cards | 1 human + 1–7 bots | A | no | no | no |
+| Kingslayer | 91 KB | negotiation, cards | 1 human + 3–9 bots | A | no | yes | no |
+| One More… | 107 KB | push-your-luck deck | Pass & Play 2–6, bots | B | yes | no | no |
+| Stackjack | 136 KB | cards, drafting, market | humans and bots | A | yes | yes, hand-off screen | no |
+| This Means WAR! | 172 KB | hex-board war game | vs computer, Pass & Play | A | yes | yes, cover screen | **yes** |
+| Torn Treasure (Fossil Frenzy) | 196 KB | memory on a hex layout, campaign | Pass & Play 2–4, bots | B | yes | private peeks | no |
+| Advanced Counting | 76 KB | solo timed memory climb | 1 player | B | profiles | no | no |
+| Pokémon Roll! | 1.56 MB (1 MB sprites) | dice + cards campaign | 1 player vs computer | A | save slots | no | no |
+| Thrift Shop | 185 KB | **real-time** 90-second scramble, drag and drop | 1 human + 1–7 bots | A | no | yes | partial (put pieces back) |
+| Dig Dig BOOM! | 558 KB | deckbuilder, campaign, duel | 1–2 players | own | yes | yes | **yes** |
 
-**Engine style A** (seven games): the whole game state is one plain object; randomness lives inside it as a number (`s.rng`), so the state can be copied, saved and replayed; `newGame(opts)`, `apply(s, action)` returning `{ ok }` or an error, `pending(s)` (whose move it is), `viewFor(s, seat)` (what one player may see). This is already very close to boardgame.io's model.
+**Engine style A** (seven games): the whole game state is one plain object, randomness lives inside it as a number (`s.rng`), so the state can be copied, saved and replayed. `newGame(opts)`, `apply(s, action)` returning `{ ok }` or an error, `pending(s)` (whose move it is), `viewFor(s, seat)` (what one player may see).
 
-**Engine style B** (three games, the oldest): randomness is a closure outside the state, the game is driven by named methods (`peek`, `draw`, `save`, `endTurn`), and saving needs a separate `serialize`/`restore`. One More was built by copying Fossil Frenzy's structure.
+**Engine style B** (three oldest games): randomness lives outside the state, the game is driven by named methods (`peek`, `draw`, `endTurn`), and saving needs a separate `serialize`/`restore`.
 
-### 1.3 Which games are most alike
+**Thrift Shop's engine already has no clock in it.** The screen runs a 100 ms tick, passes elapsed time in, and schedules bot moves. That's exactly the shape the v2 real-time design uses (3.4), so Thrift Shop moves over without changing how it plays.
 
-1. **Mini Roll & Writes, OMG Babies! and Kingslayer** are nearly the same skeleton: the same random-number line, the same `clone`, `apply` with a `switch` on the action type, `pending`, `viewFor`, the same storage helper with a per-game prefix, the same `act()` → `render()` → `drive()` loop in the UI (`drive` schedules the computer's next move after a delay).
-2. **Stackjack and This Means WAR!** are the same style, larger, with hand-off screens.
-3. **Fossil Frenzy and One More** are each other's twins in the older style (One More was cloned from it).
-4. Pokémon Roll! is style A at a much larger scale.
+**Dig Dig BOOM!** has its own design: a phrase book that turns card text into effects, runs, duels and landscape scaling. In v2 the phrase book becomes the shared **effects** module (3.6) instead of a reason to leave the game out.
 
-### 1.4 Code that is repeated
+### 1.3 Code that is repeated
 
-| Repeated piece | Where | Notes |
+| Repeated piece | Where |
+|---|---|
+| Seeded random numbers (mulberry32) and shuffle | all 11 |
+| `esc()`, storage wrapper with a key prefix, build stamp, library back link, `data-act` taps | all 11 |
+| `apply` / `pending` / `viewFor` engine shape, with a phase check in every case | 7 |
+| Computer turn driver (plays the bot's next move after a short pause) | every game with bots |
+| Menu sheet, How to play, first-time tips, "Teach me how to play" | most games |
+| Pass-the-iPad cover screen | 5 |
+| Save / resume with a version check | 6 |
+| WebAudio blips | 4 |
+| Card data from a sheet | 3 (Thrift Shop, Pokémon Roll!, DDB) |
+| `tests/load.js` and bot-vs-bot simulation tools | 11 and 5 |
+| Drag and drop | 3 (Thrift Shop, Pokémon Roll!, DDB) |
+| Hex grid maths | 2 (This Means WAR!, Fossil Frenzy) |
+| Undo | 2 (This Means WAR!, DDB) |
+| Landscape fixed-stage scaling | 2 (Thrift Shop, DDB) |
+| Campaign / progress between sessions | 3 (Fossil Frenzy, Pokémon Roll!, DDB) |
+
+**The rules are different in every game, but the scaffolding around them is the same code written eleven times.** That scaffolding is the core.
+
+### 1.4 Notes versus code
+
+Every judgment call already made is logged in each game's `DECISIONS.md`. Differences I noticed so far are deliberate and logged (for example, OMG Babies! is 2–8 players in the rulebook but 1 human against computer parents in the app). I'll check each game's rulebook line by line when I migrate it, and batch any contradictions into one message.
+
+---
+
+## Part 2: Your unbuilt designs
+
+I read every design in Games › Designs (On the Shelf, Playable, Incomplete) that has no game on the site yet, plus Shadow Academy's rules. What each one needs from the engine:
+
+| Design | What it is | What it needs |
 |---|---|---|
-| Seeded random numbers (mulberry32) | **all 11** | Identical formula everywhere; two styles (inside the state vs a closure). |
-| Shuffle | 8 | Same Fisher–Yates loop. |
-| `esc()` for HTML text | all 11 | |
-| Storage wrapper with a key prefix | all 11 | Each prefix chosen by hand (`kingslayer-`, `omgbabies-`, `thriftshop26-`, …). |
-| Build stamp in the page and in How to play | all 11 | |
-| Link back to the library (`?from=library`) | all 11 | |
-| `data-act` tap handling (one listener, a table of actions) | all 11 | |
-| `apply` / `pending` / `viewFor` engine shape | 7 | Each re-checks the phase in every case (`if (s.phase !== 'x') return err('phase')`). |
-| Computer turn driver (a timer that plays the computer's next move after a short pause) | every game with computer players | Written separately each time (`drive()` in Mini R&W, Kingslayer, One More, Stackjack, Pokémon). |
-| Menu sheet, How to play with judgment calls, first-time tips, "Teach me how to play" | most games | OWNER-PREFERENCES.md asks for the same menu every time. |
-| Pass-the-iPad cover screen | 5 (Fossil, Mini R&W, Stackjack, War, DDB) | Written separately each time. |
-| Save / resume with a version check | 6 | Fossil, One More, Stackjack, War, Pokémon, DDB. |
-| WebAudio blips | 4 | Advanced Counting, Fossil, One More, Mini R&W. |
-| Card data from a sheet | 3+ | Thrift Shop (CSV + validating importer), Pokémon Roll, DDB (embedded). |
-| `tests/load.js` | all 11 | Near-identical copies. |
-| Bot-vs-bot simulation tools | 5 | Fossil, One More, Stackjack, Kingslayer, DDB. |
+| **Rummy Remix** | contract rummy, 6 hands | standard 52-card decks with jokers (1–3 decks by player count), sets and runs checker, multi-hand match with running score, "Bang!" out-of-turn claim of a discard |
+| **PIVOT** | open-contract rummy | same sets/runs checker, contracts table, once-per-game wild token, "everyone gets one more turn" ending |
+| **Treasures of Time** | auction + set collection | **live open auction** (anyone bids any time), two-card auction queue, personal bid decks, hand limit, set scoring (best two per era, drop lowest era), wild assigned to a set |
+| **GLADIATORS (but monsters)** | auction, then battle | the same live auction, trick-taking-style battle with an element cycle, player elimination |
+| **Definitive Ranking** | party ranking game | **typed text answers**, veto chains open to every player with rising costs, pooled coins, 2–10 players, no winner |
+| **Blockzilla** | abstract placement | **square and hex boards** (6×6 to 10×10), largest connected area, tiebreak by next area, best-of series, tap-to-confirm placement |
+| **Mountaineering** | push-your-luck climb | path/track board, drawing a die blind from a bag, dice with their own result tables, checkpoints, solo play |
+| **Triathlon** | race deckbuilder circuit | draw 3 keep 1 drafting by tier, building a race deck with a 60-second limit, draw 3 play 1, three-leg race track, speed/fatigue tokens, multi-race circuit, turn order by reverse standings |
+| **Space Jam ("Dice Jam")** | 2-player dice basketball | tiered decks, ladder of 5 levels, players swap roles, **simultaneous hidden dice**, **24-second shot clock** with a timeout rule, halftime |
+| **Dice Heroes** | 3-on-3 dice battler | custom-face dice per hero, one shared reroll, small grid with rows and columns, damage types, block/heal/buffs, floors and bosses, loot "draw 2 keep 1" |
+| **Ultimate Wizard Duel** | dice + deckbuilder duel | Yahtzee-style keep and reroll, six energy types with conversion, market of 7–10 cards, 5×5 board with floor that breaks, **hidden position** (decoys, reveal when casting), 2–6 players |
+| **Egyptian Dice / Pharaoh** | dice-card engine | each die is a card mapping faces to effects, assign dice to slots one at a time, devotion currency, market tiers, trash and upgrade, swapping during the other player's turn, acts with carry-over |
+| **Capital** | engine builder race to 100 | market of 15 refilled at once, tableau by colour with limits, triggers by turn step, discount bin, turn order by wealth, "finish the round" ending |
+| **Deck Quest** | co-op campaign deckbuilder | **co-op against the game**, one player can run two heroes, darkness meter adding monsters each turn, shop market, unspent points lost, story cards, **save between acts** |
+| **Shadow Academy** | deckbuilder duel / 2v2 | draw/discard/trash piles, supply piles plus a **private pool market** per player, typed energy with conversion, creatures on the field, **counters during the other player's turn**, gear on creatures, **teams (2v2)**, building your own pool deck before play |
+| **Dino Snacks** | memory + movement | square grid movement and pushing, **private peeks**, memory matching, carrying capacity, asymmetric dinos, power-ups |
+| **Monster Hunting Competition** | memory matching | face-down token grid, matches of 2–3 |
+| **Flip Wizard** | real-time memory duel | **60-second memorise timer**, both players flipping at the same time, row/column rules, health, handicap across games |
+| **Survivor dice game** | push your luck | custom dice that lock (skulls), stop any time, reward table |
 
-In short: **the rules code is different in every game, but the scaffolding around it (randomness, state handling, saving, the page shell, menus, hand-offs, bot pacing, tests) is the same code written eleven times.** That scaffolding is the toolkit.
-
-### 1.5 Games that don't fit well
-
-- **Thrift Shop**: the heart of the game is a 90-second real-time race against bots on timers. The toolkit is built around one move at a time. Leave unmigrated (your brief says the same). Its sheet importer is the model for the toolkit's CSV piece.
-- **Dig Dig BOOM!**: 558 KB with its own design (a phrase book that turns card text into effects, runs, duels, landscape scaling), 11 test files including a 150 KB browser test, and an active branch of its own (`claude/ddb-v2-7-1`). Migrating it would be a rewrite of the flagship for little gain. Leave unmigrated.
-- **Pokémon Roll!**: fits in principle, but it is large and still changing every few weeks. I suggest migrating it last, and only if you still want to then.
-- **Advanced Counting**: a solo puzzle with a clock and no opponents. It would use only the shell, storage and randomness. Cheap to migrate, small benefit.
-
-### 1.6 Notes versus code
-
-I read the Drive rulebooks for One More…, Mini Roll & Writes and OMG Babies!, and checked the Games folder for every game's notes (rulebooks, design docs and card sheets exist for all of them except Stackjack, whose source doc the repo names but I couldn't find by title). Every judgment call already made is logged in each game's `DECISIONS.md` (from 20 lines for Mini R&W to 190 for Pokémon Roll!). Differences I noticed so far are deliberate and logged, for example: OMG Babies! is 2–8 players in the rulebook but 1 human against computer parents in the app; Mini R&W's 3+ player variants aren't built. I'll check each game's rulebook line by line when I migrate it, and batch any contradictions into one message as you asked.
-
----
-
-## Part 2: Ideas from boardgame.io
-
-boardgame.io describes a game as plain data plus functions. Worth borrowing:
-
-- **Moves are small named functions that change the state.** `moves: { roll(s, args, ctx) { … } }` instead of one long `switch`. A move returns nothing when it worked, or a reason when it's not allowed.
-- **Moves are all-or-nothing.** If a move is refused halfway through, the state is put back as it was. (Some games do this by hand for one move today, e.g. Thrift Shop's `place`.)
-- **Phases list which moves are allowed.** `phases: { morning: { moves: ['newBaby', 'daycare', 'deepClean', 'toAfternoon'] } }` removes the repeated "wrong phase" checks, and the toolkit can tell the UI which moves are possible right now.
-- **`playerView`** = our existing `viewFor`: each seat sees a filtered copy. Bots and hand-off screens use it.
-- **Randomness inside the state** (our style A already does this): the same seed and the same moves always give the same game. That makes saving, replays and bug reports ("seed 1234, these 17 moves") trivial.
-- **Auto-generated bots from a list of legal moves.** boardgame.io asks each game to list its possible moves and then plays randomly (or searches). We'll do the random part: it powers the automated tests and later the balance reports.
-- **A log of moves.** Kept with the save, it gives replays and lets undo be added later without changing games.
-
-Not borrowed: its online multiplayer server and lobby, React bindings, plugin system, Immer, and "stages" (more machinery than these games use).
+What that adds up to, beyond what the existing games already do:
+1. **Out-of-turn actions** (Bang!, vetoes, counters, live bids, swaps during another turn) are common in your designs. The core has to allow "who may act now" to be more than one player, and let a move interrupt.
+2. **Timers** show up in five designs and two existing games.
+3. **Teams and co-op** (Shadow Academy 2v2, Deck Quest).
+4. **Personal decks and markets** (deckbuilding) in six designs.
+5. **Boards**: square grids in four designs, hexes in Blockzilla and two existing games, a track in two.
+6. **Auctions** in three designs.
+7. **Campaigns and carry-over** in five designs and three existing games.
+8. **Many of these are best with each person on their own device** (Definitive Ranking at 10 players, Flip Wizard and the live auctions with several humans at once). That's a strong reason for the online play in Part 4.
 
 ---
 
-## Part 3: The toolkit spec
+## Part 3: The engine
 
 ### 3.1 Principles
 
-1. **Extracted, not invented.** Every piece starts as code copied out of your games and generalised just enough to serve two of them.
-2. **A piece goes in only when a second game needs it**, and it is added when that second game is migrated, not in advance.
-3. **A toolkit, not an engine.** Each piece is optional. A game loads only what it uses and keeps its rules, bots, art and screens in its own folder.
-4. **A game never changes the toolkit just for itself.** If a game needs something different, it does it in its own folder.
-5. **Same simplicity as today**: plain JavaScript, no framework, no npm packages, every published game still one file that works offline.
+1. **One core, many modules.** Every v2 game uses the core. Modules are optional, and a game loads only what it uses.
+2. **Extracted first.** Pieces start as code copied out of your games and generalised. Where a design or a standard concept needs something no game has yet, it's written fresh, tagged **[D]** or **[S]**, and covered by tests.
+3. **A game never edits the engine just for itself.** If a game needs something unusual, it does it in its own folder, or the engine gains an option that's documented and tested.
+4. **Same simplicity as today:** plain JavaScript, no framework, no npm packages, every published game still one file that works offline.
 
 ### 3.2 Where things live
 
@@ -113,148 +132,231 @@ v2/
   CLAUDE.md               rules for future coding sessions (the root CLAUDE.md points here)
   README.md               how to start a new game from the template
   SPEC.md                 this document
-  kit/                    the toolkit: plain .js files, one global namespace (Kit.rng, Kit.cards, …)
-    core.js  cards.js  dice.js  csv.js  store.js  bots.js  shell.js  shell.css  sound.js
+  engine/
+    core.js               game definition, moves, turns, phases, time, undo, log, random, views
+    net.js                online play and watch links
+    store.js  bots.js  shell.js  shell.css  sound.js  csv.js
+    modules/              cards, dice, board, tokens, auction, effects, scoring, campaign, …
   games/<id>/
-    index.html            the game: its own data, rules, bots and screens, plus <script src="../../kit/….js">
-    data/*.csv            numbers and cards you can edit in a spreadsheet (where the game has tables)
+    index.html            the game: its own data, rules, bots and screens, plus <script src> to the engine
+    data/*.csv            numbers and cards you can edit in a spreadsheet
     NOTES.md              rulings, differences from the old version, bugs found in the old version
-    tests/                parity tests, the random-bot test, game-specific tests
+    tests/
   template/               a starter game that already runs (see README)
-  tests/                  toolkit tests, the build test for v2, the "every v2 game" runner
+  tests/                  engine tests, module tests, the v2 build test, the "every v2 game" runner
 ```
 
 The old `games/` folder, its tests and the old homepage stay as they are (apart from the one link).
 
 ### 3.3 The build: one small addition, not a new build step
 
-Today the build copies and stamps pages. v2 needs it to do one more thing: **when it copies a v2 page, paste the toolkit files and the game's CSV files into it**, so every published v2 game is still a single offline file, exactly like the old games.
+When the build copies a v2 page, it **pastes in the engine files and the game's CSV**, so every published v2 game is still one offline file, like the old games. In the repo, a v2 game points to the shared files, so there's one copy of the engine to edit. About 40 lines added to `tools/build.js`. No bundler, no packages. A new test proves **every old page comes out of the build byte-for-byte as before**, except the homepage with its one link.
 
-- In the repo, a v2 game points to the shared files (`<script src="../../kit/core.js">`, CSV next to it). That keeps one copy of the toolkit, and future sessions edit one place.
-- When published, each page is self-contained. Nothing is fetched at run time.
-- No bundler, no npm packages, no transpiling: about 40 lines added to `tools/build.js`.
-- A new test proves that **every old page comes out of the build byte-for-byte as before**, except the homepage with its one link.
+### 3.4 The core (every game)
 
-Without this, `/v2` wouldn't be published at all (the build only copies `index.html` and `games/*/index.html`).
-
-### 3.4 The pieces
-
-Each line says which existing games the piece is taken from. All are small; most are under 150 lines.
-
-**`core.js`: the game definition** (from the style-A engines; required by every v2 game)
 ```js
-const Game = Kit.defineGame({
+const Game = Engine.defineGame({
   id: 'omg-babies', version: 1,
-  setup(opts, rng) { return { …initial state… } },          // rng is seeded; its position is stored in the state
-  moves: { roll(s, args, ctx) { … }, buy(s, { slot }, ctx) { … return 'cost' /* refused */ } },
-  phases: { morning: { moves: ['newBaby', 'daycare', 'deepClean', 'toAfternoon'] }, afternoon: { … } },  // optional
-  pending(s) { return { seat: s.turn } },                   // whose move it is
-  viewFor(s, seat) { … },                                    // optional: what one seat may see
-  legalMoves(s, seat) { … },                                 // list of possible moves, used by the random bot and the tests
+  seats: { min: 2, max: 8, teams: false },
+  setup(opts, ctx) { return { …initial state… } },        // ctx.random is seeded; its position lives in the state
+  moves: {
+    roll(s, args, ctx) { … },                              // return nothing if it worked, or a reason if not allowed
+    bid: { run(s, { amount }, ctx) { … }, anytime: true },  // may be made out of turn
+  },
+  phases: { morning: { moves: ['newBaby', 'daycare', 'toAfternoon'] }, afternoon: { … } },
+  active(s) { return [s.turn] },                            // who may act now: one seat, several, or everyone
+  viewFor(s, seat) { … },                                   // what one seat (or a watcher) may see
+  legalMoves(s, seat) { … },                                // used by the random bot, the tests and the UI
+  timers: { shotClock: { onExpire(s, ctx) { … } } },        // optional
   isOver(s) { … }, result(s) { … },
 });
-// Game.newGame(opts) · Game.apply(s, move) → { ok } or { ok:false, error } · Game.pending · Game.viewFor · Game.legal(s)
 ```
-- `apply` is all-or-nothing, checks the phase, appends to the move log, and keeps the random-number position in the state.
-- The engine API keeps the names your games already use (`newGame`, `apply`, `pending`, `viewFor`), so the **old version's engine tests can run unchanged against the v2 version**. That's the proof that a migrated game plays by the same rules.
-- Also: `Kit.rng` (the mulberry32 every game already uses: `next`, `int`, `pick`, `shuffle`, `chance`), `Kit.clone`, turn-order helpers (next seat, order by score) where two games share them.
 
-**`cards.js`: piles, decks, hands, discard** (from One More, Kingslayer, Stackjack, OMG Babies)
-Piles are plain arrays of card ids in the state (so they save and copy for free): `draw(s, pile, n)`, `shuffleInto`, `reshuffle(discard → deck)`, `deal`, `refill(row, deck)`, `move(card, from, to)`, face-up/face-down flags where a game needs them.
+**Moves.** Small named functions, as in boardgame.io. Each move is all-or-nothing: if it's refused halfway, the state goes back as it was. Phases list which moves are allowed, so games stop repeating "wrong phase" checks. **[G]** The engine keeps the names your style-A games already use (`newGame`, `apply`, `pending`, `viewFor`), so **the old version's engine tests can run unchanged against the v2 version**, which proves a migrated game plays by the same rules.
 
-**`dice.js`** (from Mini R&W, OMG Babies, Pokémon Roll, Fossil)
-`roll(s, sides)`, `rollMany`, keep-some-and-reroll, counting sets ("3 of a kind"), dice with custom faces (OMG Babies' Learn/Move/Social/Diaper/Rest/Play).
+**Who may act.** `active(s)` returns one seat (normal turns), several (simultaneous choices, everyone building a deck), or everyone (real time). Moves marked `anytime` can be made out of turn: Bang!, vetoes, counters, live bids, swaps. **Response windows**: after a move, a game can open a short window ("anyone may veto"), which closes when everyone has passed or its timer runs out. **[G]** Kingslayer's negotiation, **[D]** Rummy Remix, PIVOT, Definitive Ranking, Shadow Academy, Egyptian Dice.
 
-**`csv.js`: data you edit in a spreadsheet** (generalised from Thrift Shop's `sheet-lib.js`)
-- One CSV per table in `games/<id>/data/`. Columns are found **by header name**, so you can reorder or add columns.
-- Each game declares its columns and types once (`number`, `text`, `list`, `yes/no`, `one of …`). Errors are loud and name the row and column ("cards.csv row 14, Joy: 'x' is not a number"), in the tests and on screen.
-- In the repo, Node tests read the CSV straight from disk. The build pastes it into the page.
-- Thrift Shop's existing Google Sheets sync script already turns sheet tabs into CSV files, so importing from Google Sheets later is that script, generalised. Nothing in v2 needs to change for it.
+**Randomness.** Seeded, stored in the state **[G, all 11]**. Same seed and same moves give the same game, so saves, replays, bug reports, undo and online play all fall out of it.
 
-**`store.js`: saving** (from Fossil, One More, Stackjack, War, Pokémon)
-- Storage keys are prefixed `tl2-<game id>-` automatically, so **v2 can never touch an old game's saves or settings** (they share one browser storage on the same site).
-- **Auto-save after every move**, resume on load (survives Safari closing or reloading the tab). A save from a different game version is set aside with a quiet note rather than crashing.
-- Settings, first-time-tips-seen, records.
+**Time and real time.** **[G]** Thrift Shop, Advanced Counting **[D]** Space Jam, Flip Wizard, Triathlon, Treasures of Time, GLADIATORS
+- The engine never reads the clock. The screen stamps each move with the time since the game started, and passes time in as it goes by (Thrift Shop's design today).
+- Deadlines live in the state (`s.timers`). When time passes a deadline, the game's `onExpire` runs as if it were a move (the shot clock assigns your unassigned dice; the memorise timer flips the cards).
+- Bots in real time get their own think-times by difficulty, run by the bot driver.
+- Opening the menu pauses the clock in a local game. Online, pausing pauses for everyone.
+- Because time is just another input in the log, the random-bot tests can run real-time games at full speed, and a recorded game replays exactly.
+- On one iPad, real-time games with several humans at once need a split layout the game provides, or one device each (Part 4).
 
-**`bots.js`: computer players** (from the `drive()` loops)
-- Runs the computer's move at a human pace, pauses while a menu or hand-off is open.
-- `Kit.bots.random`: picks a random legal move. Each game's own smart bots stay in its folder and plug into the same driver.
+**Undo.** **[G]** This Means WAR!, DDB, extended to every game, as you asked.
+- Every v2 game gets an **Undo** button and the menu item. It takes back your last action, and any bot moves that followed it.
+- Undo works by keeping a snapshot before each move, so games don't write undo code.
+- **Undo can't be used to fish for a better roll.** The random generator's position is part of the snapshot, so if you undo a roll and roll again, you get the same result. Undo fixes a mis-tap; it doesn't change luck.
+- **Strict (default):** you can undo back to the start of your own turn, as long as nobody else has acted since and the action didn't show anyone else something hidden (a game marks those moves as final, e.g. a peek that the table saw, or a card revealed to an opponent).
+- **Playtest mode (a setting):** unlimited undo and redo, in solo and vs-computer games. Handy when you're testing rules.
+- **Online:** undoing after the other player has acted asks them first ("Patrick wants to take back his last move").
+- **Real time:** you can take back your own last action if the game says it's still possible (putting a piece back in Thrift Shop). The clock keeps running.
 
-**`shell.js` + `shell.css`: the iPad page** (from every game's UI, following OWNER-PREFERENCES.md)
-- Locked page (no scrolling or rubber-banding), safe area under the status bar, 44 pt minimum buttons, portrait 820 × 1180 first.
-- `data-act` tap handling, `render()` on change, toast messages.
-- **One in-game menu**: How to play (with the judgment calls), settings, sound, new game, back to the library; the build stamp.
-- **First-time tips** and "Teach me how to play".
-- **Pass-the-iPad screen**: when the next seat to act differs from the one who last saw the screen and the game has hidden information, the shell covers the table ("Pass to Emily · Tap when ready") before showing that seat's view.
-- The game supplies its own screens and art; the shell only frames them.
+**Views and secrets.** `viewFor(s, seat)` gives each seat only what it may see **[G]**. There's also a **watcher** view, which sees only public information, or one player's view when that player chooses (Part 4). Private peeks, hidden positions, hidden markets and screens behind which dice are rolled are all just "what's in that seat's view" **[G]** Fossil, Kingslayer **[D]** Dino Snacks, Wizard Duel, Shadow Academy, Space Jam.
 
-**`sound.js`** (from four games): the small WebAudio blips, with the sound on/off setting.
+**Move log.** Every move is logged with its seat and time. The log drives auto-save, undo, replays, watch links, online play, bug reports ("seed 1234, these 17 moves") and the later balance reports.
 
-**Test harness** (from the eleven `load.js` copies, plus the existing simulation tools)
-- Loads the toolkit and a game's scripts into Node.
-- `fuzz(Game, { seeds: 200, players: [2, 3, 4] })`: bots play complete games choosing random legal moves; the test fails on any error, any illegal state the game declares (`check(s)`), or a game that never ends. It returns winners and game lengths, which is all the later balance reports need.
+**Seats, teams, co-op, solo.** Seats can be humans on this device, humans on other devices, or bots. Teams share a score or health **[D]** Shadow Academy 2v2. Co-op games play against the game itself, with the game's own automatic turns **[D]** Deck Quest. One person can control two seats **[D]** Deck Quest, Fossil's campaign. Solo games are just one seat **[G]** Advanced Counting, Pokémon Roll!. Player elimination **[D]** GLADIATORS.
 
-**Not in the toolkit (yet):**
-- **Undo**: today only This Means WAR! has it (plus DDB, which isn't migrating), so by your two-games rule it stays in War's folder. The move log makes it easy to add later.
-- **Drag-and-drop**: only Thrift Shop, Pokémon Roll! and DDB use dragging; none of them is early in the plan.
-- **Hex boards**: Fossil and War both use hexes. If the shared part is real when the second of them is migrated, hex math moves into the kit then.
-- **Landscape fixed-stage scaling** (Thrift Shop, DDB): not migrating.
+**Matches.** A match can be several games or hands with running scores, best-of series, circuits with multipliers, a handicap for the last winner, and turn order set by standings **[D]** Rummy Remix, Triathlon, Blockzilla, Flip Wizard, Space Jam, **[G]** One More.
 
-### 3.5 Libraries
+### 3.5 Shared pieces around the core
 
-**None.** The random generator is already your own code in all eleven games, and nothing on the migration path needs drag-and-drop. If that changes I'll ask first.
+**`store.js`: saving** **[G]** Storage keys are prefixed `tl2-<game id>-`, so v2 can never touch an old game's saves. **Auto-save after every move**, resume on load (survives Safari closing the tab). A save from a different game version is set aside with a quiet note. Settings, tips seen, records, and campaign progress.
 
-### 3.6 Migrating a game
+**`bots.js`: computer players** **[G]** Runs bots at a human pace in turn-based games and on think-times in real time. Pauses while a menu or hand-off is open. `random` (any legal move) comes with the engine. Each game's own smart bots stay in its folder and plug into the same driver. Easy/Medium/Hard as OWNER-PREFERENCES asks.
 
-1. Copy the game to `v2/games/<id>/`, then replace its scaffolding with toolkit pieces. Rules, bots, art and screens stay its own.
+**`shell.js` + `shell.css`: the iPad page** **[G]**
+- Locked page, safe areas, 44 pt buttons, portrait 820 × 1180 first, and **landscape fixed-stage scaling** for games that want it (Thrift Shop, DDB).
+- `data-act` taps, `render()` on change, toasts, **drag and drop** with a tap alternative (Thrift Shop, Pokémon Roll!, DDB, and Blockzilla's tap-to-confirm).
+- One in-game menu: How to play, settings, sound, undo, new game, invite/watch (Part 4), back to the library, build stamp.
+- First-time tips and "Teach me how to play".
+- **Pass-the-iPad screen** when the next seat differs from the one who last saw the screen and the game has hidden information. For simultaneous secret choices on one device, the shell collects each seat's choice behind its own cover, then reveals.
+- **Text entry** for games that need typed answers **[D]** Definitive Ranking.
+- A timer display that games can place.
+
+**`sound.js`** **[G]** WebAudio blips with the sound setting.
+
+**`csv.js`: data you edit in a spreadsheet** **[G]** generalised from Thrift Shop's `sheet-lib.js`. One CSV per table, columns found by header name, each column typed once (`number`, `text`, `list`, `yes/no`, `one of …`). Loud errors that name the row and column, in the tests and on screen. The build pastes CSV into the page. Thrift Shop's sync script already turns sheet tabs into CSV, so importing from Google Sheets later is that script, generalised.
+
+**Test harness** **[G]** from the eleven `load.js` copies. `fuzz(Game, { seeds: 200, seats: [2, 3, 4] })` plays complete games with random legal moves, at random times for real-time games, with random undos and random out-of-turn moves thrown in. It fails on any error, any illegal state the game declares, or a game that never ends.
+
+### 3.6 Modules
+
+Each module is plain functions over plain state, so it saves, copies, undoes and goes online for free.
+
+| Module | What it does | Why |
+|---|---|---|
+| **cards** | piles of card ids: draw, deal, discard, reshuffle, trash, move, face up/down, hand limits, peeking at the top | [G] One More, Kingslayer, Stackjack, OMG Babies, Pokémon, DDB |
+| **cards: standard deck** | 52 cards with jokers, several decks shuffled together, suits/colours/ranks, ace high or low | [G] Stackjack [D] Rummy Remix, PIVOT |
+| **cards: melds** | check sets and runs (same colour, aces high/low, wilds, once-per-game wilds) | [D] Rummy Remix, PIVOT [S] rummy family |
+| **cards: personal decks** | each seat's own draw, discard and trash; draw five; clean up; build or edit a deck before play | [G] DDB [D] Shadow Academy, Deck Quest, Triathlon, GLADIATORS, Treasures of Time, Wizard Duel |
+| **cards: market** | a face-up row refilled from a deck, tiers, private markets per seat, a discount bin | [G] Stackjack, DDB [D] Capital, Shadow Academy, Deck Quest, Wizard Duel, Egyptian Dice |
+| **cards: drafting** | draw N keep 1, plus pick-and-pass | [G] Stackjack [D] Triathlon, Space Jam, Dice Heroes [S] pick-and-pass drafting |
+| **cards: tricks** | play to a trick, follow suit, trumps, compare, winner leads | [D] GLADIATORS [S] trick-taking |
+| **dice** | roll, custom faces, keep and reroll (Yahtzee style), shared reroll pools, dice that lock, counting patterns, dice drawn from a bag, a die as a card that maps faces to effects | [G] Mini R&W, OMG Babies, Pokémon, Fossil [D] Survivor, Mountaineering, Wizard Duel, Dice Heroes, Egyptian Dice, Space Jam |
+| **tokens** | counters and resource pools by type, conversion rates, shared and pooled resources, once-per-game tokens, supply limits | [G] Thrift Shop, Pokémon, DDB [D] Shadow Academy, Wizard Duel, Triathlon, Definitive Ranking, PIVOT |
+| **board: grids** | square and hex grids, neighbours, distance, paths, movement, pushing, blocked or destroyed cells, connected areas and their sizes | [G] This Means WAR!, Fossil [D] Blockzilla, Dino Snacks, Wizard Duel, Dice Heroes, Flip Wizard |
+| **board: tracks** | a numbered track or path with spaces, checkpoints, laps, legs | [D] Mountaineering, Triathlon [S] score tracks, race games |
+| **board: places** | named spaces that pieces or workers occupy, with limits | [S] worker placement, area control |
+| **auction** | live open bidding, once-around, sealed bids, ties, pay with up to N cards, an auction queue | [D] Treasures of Time, GLADIATORS [S] auctions |
+| **secret choices** | everyone picks in secret, then reveal together; votes | [G] Mini R&W (Lie die) [D] Space Jam, Dice Heroes [S] simultaneous selection, voting |
+| **effects** | card text to effects through a phrase book; triggers (start of turn, on buy, on reveal, during another player's turn); lasting modifiers and statuses | [G] DDB's phrase book, Pokémon [D] Shadow Academy, Capital, Deck Quest, Wizard Duel, Dice Heroes |
+| **scoring** | sets (best N per set, drop the lowest), majorities, tiebreak chains, connected areas, end triggers ("everyone gets one more turn", "finish the round") | [G] Stackjack, Thrift Shop, OMG Babies [D] Treasures of Time, PIVOT, Blockzilla, Capital |
+| **campaign** | progress kept between sessions: unlocks, levels or ladders, a deck you carry from act to act, story cards | [G] Fossil, Pokémon, DDB [D] Deck Quest, Dice Heroes, Space Jam, Pharaoh, Triathlon |
+| **memory** | face-down grid, private peeks, flip-and-match, memorise phase | [G] Fossil, Advanced Counting [D] Monster Hunting, Dino Snacks, Flip Wizard |
+| **tiles** | placing tiles with edges that must match, rotation | [S] tile placement |
+| **roles** | asymmetric player powers and hidden roles | [G] This Means WAR! factions, Kingslayer [D] Dino Snacks, Egyptian Dice [S] variable player powers, hidden roles |
+
+Modules tagged only **[S]** (pick-and-pass, places, tiles, part of roles) have no game using them yet. I'd build them in Phase 4, each with tests and a short guide, and no playable game, since you'll author the games.
+
+Not added, as too specific to be "standard": polyomino puzzles, rondels, legacy stickers, programming-style movement. Easy to add later if a design needs them.
+
+### 3.7 Libraries
+
+**None.** Everything above, including online play (Part 4), uses only what Safari and Chrome already have built in.
+
+---
+
+## Part 4: Online play and watching, at no cost
+
+### 4.1 Recommended: browser-to-browser play
+
+The two browsers talk directly to each other over WebRTC, which Safari and Chrome have built in. The site stays static files on Cloudflare exactly as now.
+
+**Inviting your brother-in-law:**
+1. You tap **Invite** in the game. It makes an invite link, and you text it to him.
+2. He opens it. His browser makes a reply link, and he texts it back.
+3. You open his reply link, and the game connects. From then on you both just play.
+
+Two texts per session is the price of having no server. It's clunky but it works.
+
+**How it works.** Your device runs the game (it's the "host"). His device sends his moves; yours checks them, applies them, and sends him his own view. The move log keeps both sides in step. If the connection drops (Safari closed, screen locked too long), both sides keep their auto-save, and you reconnect with a new invite.
+
+**Watching a playtest.** The playtester taps **Let someone watch** and chooses what the watcher sees: only what the whole table sees, or exactly what the player sees (their hand too). They text you the link; you text back the reply link; then you see their game live, read-only. You can join partway through: the watcher gets the log so far and catches up.
+
+**Real time online** (Thrift Shop with your brother-in-law, live auctions): moves arrive in a fraction of a second, which is fine for 90-second rounds and bidding.
+
+**What it depends on, plainly:**
+- **No cost, no accounts, no hosting change.** Nothing on your Cloudflare account changes.
+- **On the same Wi-Fi**, it needs nothing outside the two devices.
+- **Across the internet**, each browser asks a public "STUN" server for its own internet address. Cloudflare runs one that its documentation calls free and unlimited (`stun.cloudflare.com`). I'll confirm in the pilot that it needs no sign-up.
+- **Some networks block direct connections** (some phone carriers and strict work or school Wi-Fi). On those, the invite won't connect. Fixing that needs a relay server, which is in Someday (Part 7).
+- **Hidden information is kept from the guest but not from the host.** The host's device holds the whole game, so someone who knows how could peek. Fine for family games and playtests.
+- iPad Safari may drop the connection if the page sits in the background too long while you're texting the reply link. I'll test this in the pilot and make reconnecting quick.
+
+### 4.2 Fallback that always works: play by link
+
+For turn-based games, after your move the game makes a link holding the game so far (the seed and the moves, compressed). You text it; they open it, move, and text one back. It needs no connection at all, so it works on any network and needs no one online at the same time. Hidden information is in the link, so it's on the honour system. The same link works as a **replay link** for watching a game afterwards, with step and play controls.
+
+### 4.3 What changes in the games
+
+Nothing per game. Online play, watching, replays and play-by-link all run on the core's move log and views, so every v2 game gets them. Games with lots of players at once (Definitive Ranking, live auctions) will be best this way.
+
+---
+
+## Part 5: Migrating a game
+
+1. Copy the game to `v2/games/<id>/`, then replace its scaffolding with the engine. Rules, bots, art and screens stay its own.
 2. Move its tables (cards, goals, levels) into CSV where that helps you edit numbers.
-3. **Parity:** run the old version's engine tests against the v2 version. Where a test needs adjusting (for example, a different function name), the change is listed in the game's `NOTES.md`.
-4. Add the random-bot test.
+3. **Parity:** run the old version's engine tests against the v2 version. Any change to a test (for example, a different function name) is listed in the game's `NOTES.md`.
+4. Add the random-bot test, with undo and (for real time) random timing.
 5. Bugs found in the old version are written in `NOTES.md`, not fixed in the old file.
-6. Add its tile to the v2 homepage, then send you the link.
-
-### 3.7 Tests and commands
-
-- `npm run test:v2`: the toolkit tests plus every v2 game's tests (parity + random bots). This is the "one command". It takes seconds, not minutes, so it can run after every toolkit change without burning your credits.
-- `npm test` (the deploy gate) also runs the v2 tests, so a broken v2 can't be published.
-- Browser checks (the game loads at iPad size without errors) use Playwright the same way the old games do, and skip themselves where it's missing.
-
-### 3.8 Documents for future sessions
-
-- **`v2/CLAUDE.md`**: the architecture; what belongs in the kit versus a game's folder; how a game customises the kit (options and hooks, never edits); a game never changes the kit just for itself; any kit change must keep every game's tests passing (`npm run test:v2`).
-- **Root `CLAUDE.md`**: a short v2 section pointing to `v2/CLAUDE.md`. (The root file already exists, so I'd add to it rather than replace it.)
-- **`v2/template/` + `v2/README.md`**: copy the template folder, rename it, edit its CSV and its moves; the README walks through it in a few steps.
-
-### 3.9 Branch, preview and merging
-
-- All work is on `claude/v2-toolkit`. Its preview is `https://claude-v2-toolkit-tabletop-library.patrick-blim-hockberger.workers.dev/v2/`.
-- **Before every merge** I check: the build output of every old page is byte-for-byte unchanged (except the homepage link); every old game loads in a headless browser at iPad size with no errors; `npm test` passes.
-- I merge to `main` only after you approve.
-
-### 3.10 Later ideas that shape the design now
-
-- **Bot-vs-bot balance reports** (win rates, game length): the random-bot runner already plays whole games from seeds and returns the results; a report is a small tool on top. Games with smart bots plug those in instead of the random one.
-- **Importing card data from Google Sheets**: everything reads CSV, and the Thrift Shop sync script already turns a sheet into CSV.
+6. Rules questions are batched into one message.
+7. Add its tile to the v2 homepage, then send you the link with a short progress note.
 
 ---
 
-## Part 4: Plan
+## Part 6: Tests, documents, branch and merging
 
-**Phase 2, pilot:** Mini Roll & Writes, OMG Babies! and One More…
-- Mini R&W and OMG Babies! are the two closest skeletons; One More… is the older style, so the pilot proves the kit isn't shaped around one style.
-- Between them they need every core piece: dice (with custom faces), a deck with draw, discard and reshuffle, turns and phases, computer players, hidden information with a pass-the-iPad screen, Pass & Play, auto-save, sound, and CSV (OMG Babies!' 30 goal cards).
-- Alternative: Kingslayer instead of One More…, if you'd rather pilot on the three most alike games.
-
-**Phase 3, one at a time:** Kingslayer → Stackjack → This Means WAR! → Torn Treasure (Fossil Frenzy) → Advanced Counting → Pokémon Roll! (go/no-go then).
-**Left unmigrated:** Thrift Shop (real-time) and Dig Dig BOOM! (own architecture).
+- `npm run test:v2`: engine and module tests plus every v2 game's tests. This is the "one command". It takes seconds, so it runs after every engine change without burning your credits. `npm test` (the deploy gate) runs it too.
+- Browser checks (each game loads at iPad size without errors; two pages connect to each other for online play) use Playwright like the old games, and skip themselves where it's missing.
+- **`v2/CLAUDE.md`**: the architecture, what belongs in the engine versus a game's folder, the [G]/[D]/[S] rule for adding pieces, and that any engine change must keep every game's tests passing. **Root `CLAUDE.md`**: a short section pointing to it.
+- **`v2/template/` + `v2/README.md`**: copy the folder, rename it, edit its CSV and moves.
+- All work is on `claude/v2-toolkit`, previewed at `https://claude-v2-toolkit-tabletop-library.patrick-blim-hockberger.workers.dev/v2/`. **Before every merge**: every old page's build output is byte-for-byte unchanged except the homepage link, every old game loads at iPad size with no errors, and `npm test` passes. I merge to `main` only after you approve.
 
 ---
 
-## Part 5: Decisions I need from you
+## Part 7: Someday (outside this spec)
 
-1. **Files outside `/v2` that must change.** Besides the homepage link, publishing `/v2` needs: `tools/build.js` (also build `/v2`), `tests/build.test.js` (it lists exactly which files are published), `package.json` (add `test:v2`, include v2 in `npm test`) and a short section in the root `CLAUDE.md`. Old pages stay byte-for-byte the same, and a test proves it. OK to treat these as part of the allowed changes?
-2. **The build addition** in 3.3 (paste the toolkit and CSV into each published v2 page so each game stays one offline file). OK?
-3. **Pilot:** Mini Roll & Writes, OMG Babies! and One More…, or swap One More… for Kingslayer?
-4. **Leave Thrift Shop and Dig Dig BOOM! unmigrated**, and decide on Pokémon Roll! at the end?
-5. **After a game is migrated, where do new changes go?** Today other sessions keep changing the old games on `main` (Thrift Shop v4 on Nov 26, Pokémon V6 cards). If both versions keep changing, they drift apart. I suggest: once you're happy with a migrated game, new work goes to the v2 version and the old one stays frozen as the reference.
-6. **Undo** stays out of the kit for now (only War uses it). Say if you want it in anyway.
+Only things that would cost money, add a server or other real complexity, or can't be built just by asking.
+
+| Idea | What it would take | Why it's not in now |
+|---|---|---|
+| **One-link online play** (no reply text), works on every network, hidden information kept from everyone, game lobbies | A small game server on your existing Cloudflare Worker using Durable Objects. Cloudflare's pricing page (read Dec 2026) says the Free plan includes them: 100,000 requests a day, and going over makes requests fail rather than charging you. | Changes your hosting from static files to running code, needs config on your account, and would cost money if the account were ever on a paid plan. |
+| **Relay for networks that block direct connections** | Cloudflare's TURN relay: the first 1,000 GB a month free, then $0.05 per GB, with keys set up on your account. | Setup on your account, and a possible cost. |
+| **"Your turn" notifications** | A server to send them. | Needs a server. |
+| **Playing with strangers, accounts, rankings** | Accounts, a server and moderation. | Cost and complexity. |
+| **App Store / Google Play apps** (Blockzilla's app idea) | Developer accounts (Apple's costs a yearly fee) and app builds. | Cost. |
+| **Reading cards live from Google Sheets in the page** | Sharing the sheet publicly or a Google API key. | Account setup. The sync-to-CSV script covers it without that. |
+
+---
+
+## Part 8: Plan
+
+**Phase 2, pilot:** Mini Roll & Writes, OMG Babies! and **Thrift Shop**.
+- Mini R&W and OMG Babies! are the two most alike games, so they shape the core fairly.
+- Thrift Shop proves real time, drag and drop and landscape scaling early, which is where a "one engine" design is most likely to be wrong.
+- Undo in all three. Online play and the watch link in Mini R&W (it's two-player) and Thrift Shop (real time), so you can test both with your brother-in-law.
+- Then I stop for your feedback on the feel.
+
+**Phase 3, one at a time:** One More… → Kingslayer → Stackjack → Torn Treasure (Fossil Frenzy) → Advanced Counting → This Means WAR! → Pokémon Roll! → Dig Dig BOOM!.
+- DDB comes last because it's the biggest and brings the effects phrase book and personal decks into the engine. Its active branch (`claude/ddb-v2-7-1`) will have to settle first.
+- Pokémon Roll! is large and still changing. Migrating it near the end means less catching up.
+
+**Phase 4:** the modules no existing game uses yet (auction, melds, tricks, tracks, places, tiles, pick-and-pass, roles), each with tests and a guide; then the template and README.
+
+---
+
+## Part 9: Decisions I need from you
+
+1. **Files outside `/v2` that must change.** Besides the homepage link, publishing `/v2` needs: `tools/build.js`, `tests/build.test.js`, `package.json` (add `test:v2`, include it in `npm test`) and a short section in the root `CLAUDE.md`. Old pages stay byte-for-byte the same, and a test proves it. OK?
+2. **The build addition** (3.3): paste the engine and CSV into each published v2 page so each game stays one offline file. OK?
+3. **Pilot:** Mini Roll & Writes, OMG Babies! and Thrift Shop? (Thrift Shop instead of a third similar game, to prove real time early.)
+4. **Online play** as in Part 4.1, with play-by-link as the fallback: no cost, no hosting change, two texts to connect, uses Cloudflare's free public address lookup across the internet, and some networks won't connect. OK?
+5. **Undo rules** (3.4): strict by default, unlimited in a Playtest mode setting, and undo can't change dice results. OK?
+6. **Watchers** see table-only information by default, and the player can choose to show their own view. OK?
+7. **After a game is migrated, where do new changes go?** I suggest that once you're happy with a migrated game, new work goes to the v2 version and the old one stays frozen as the reference.
