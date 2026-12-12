@@ -1,0 +1,40 @@
+{
+ "edits": [
+  {
+   "script": "solo",
+   "find": "'ddb.",
+   "replace": "'tl2-dig-dig-boom-",
+   "count": 9
+  },
+  {
+   "script": "solo",
+   "find": "  function restore() {\n    if (S.restored || !cards().length || UI.state.source === 'sample') return;\n",
+   "replace": "  function restore(force) {          // (v2: force puts back a game that Undo, watching or a game link hands over)\n    if ((S.restored && !force) || !cards().length || UI.state.source === 'sample') return;\n"
+  },
+  {
+   "script": "solo",
+   "find": "      S.panel = nav.type === 'navigate' ? 'menu' : d.panel;\n",
+   "replace": "      S.panel = nav.type === 'navigate' && !force ? 'menu' : d.panel;\n"
+  },
+  {
+   "script": "solo",
+   "find": "  const paused = () => !!(S.gmenu ||",
+   "replace": "  const paused = () => !!((window.TL && TL.following) || S.gmenu ||"
+  },
+  {
+   "script": "solo",
+   "find": "    if (undoSnap && S.st === st && st.log.length !== undoLog) S.undo = { snap: undoSnap, owner: S.run || null, round: S.run ? S.run.round : 0, tok: st.tok || (st.tok = ++undoTok) };\n",
+   "replace": "    if (undoSnap && S.st === st && st.log.length !== undoLog) S.undo = { snap: undoSnap, owner: S.run || null, round: S.run ? S.run.round : 0, tok: st.tok || (st.tok = ++undoTok) };\n    if (undoSnap && S.undo && S.undo.snap === undoSnap) { const u = S.undo; S.undos = (S.undos || []).filter(x => x.tok === u.tok && x.round === u.round && x.owner === u.owner); S.undos.push(u); if (S.undos.length > 100) S.undos.shift(); }          // (v2: every step of this Dig is kept, for Playtest mode)\n"
+  },
+  {
+   "script": "solo",
+   "find": "const old = S.undo, st = Dig.load(cards(), JSON.parse(JSON.stringify(old.snap))); st.tok = old.tok; S.undo = null;\n",
+   "replace": "const old = S.undo, st = Dig.load(cards(), JSON.parse(JSON.stringify(old.snap))); st.tok = old.tok; S.undo = null;\n    if (S.undos && S.undos[S.undos.length - 1] === old) S.undos.pop();\n    if (cfg.main && window.TL && TL.table && TL.table.state.mode === 'playtest' && S.undos && S.undos.length) S.undo = S.undos[S.undos.length - 1];          // (v2: Playtest mode can keep going back)\n"
+  },
+  {
+   "script": "solo",
+   "find": "  if (cfg.main) { window.DigDigBoomPlay = api; restore(); render(); }",
+   "replace": "  if (cfg.main) window.V2Game = { S, undoReady, stop: stopClocks, put() { S.undo = null; S.undos = []; restore(true); render(); } };          // (v2: what hooks.js needs)\n  if (cfg.main) { window.DigDigBoomPlay = api; restore(); render(); }"
+  }
+ ]
+}

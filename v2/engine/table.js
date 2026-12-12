@@ -71,7 +71,7 @@
     const doc = root.document;
     const st = TL.store(h.id);
     const info = text => { try { return h.info(text); } catch (e) { return null; } };
-    const hist = new TL.History({ info, same: (a, b) => (h.same ? h.same(a, b) : a === b), reveals: (a, b) => { try { return !!(h.reveals && h.reveals(a, b)); } catch (e) { return false; } } });
+    const hist = new TL.History({ info, same: (a, b) => (h.same ? h.same(a, b) : a === b), reveals: (a, b) => { try { return !!(h.reveals && h.reveals(a, b)); } catch (e) { return false; } }, max: h.historyMax });
     const S = {
       mode: st.get('undo') === 'playtest' ? 'playtest' : 'fair',
       session: null,          // { role: 'host' | 'guest' | 'watcher', conns: [], seats: [my seats], guestSeats: [...], peerName, share }
@@ -137,9 +137,9 @@
       const s = S.session, inf = curInfo();
       dock.hidden = !(inGame || s);
       const u = $('.tl-undo'), r = $('.tl-redo');
-      const can = hist.undoTarget(S.mode, mine) >= 0;
+      const can = own() ? ownCan() : hist.undoTarget(S.mode, mine) >= 0;
       u.classList.toggle('off', !can); u.hidden = !!(s && s.role === 'watcher');
-      r.hidden = !(S.mode === 'playtest' && !s && hist.canRedo());
+      r.hidden = !(S.mode === 'playtest' && !s && !own() && hist.canRedo());
       $('.tl-more').classList.toggle('live', !!s);
       // who may touch the screen
       let msg = '', curtain = false;
@@ -169,9 +169,18 @@
     api.toast = toast;
 
     // ---------------- undo / redo ----------------
+    // A game with an Undo of its own (h.undo: { can(mode), run(mode), why(mode) }) keeps it: the button asks the game.
+    // (Dig Dig BOOM!: its opponents dig at the same time as you, so taking back your step must not take back theirs.)
+    const own = () => !!(h.undo && !S.session);
+    const ownCan = () => { try { return !!h.undo.can(S.mode); } catch (e) { return false; } };
     function doUndo() {
       const s = S.session;
       if (s && s.role === 'watcher') return;
+      if (own()) {
+        if (!ownCan()) { let w = ''; try { w = h.undo.why ? h.undo.why(S.mode) : ''; } catch (e) { w = ''; } toast(w || 'Nothing to undo.'); return; }
+        try { h.undo.run(S.mode); } catch (e) { toast('Undo did not work there.'); }
+        onSaved(); return;
+      }
       const j = hist.undoTarget(S.mode, mine);
       if (j < 0) { toast(hist.why(S.mode, mine) || 'Nothing to undo.'); return; }
       if (s && S.mode === 'playtest') {                        // online, taking back more than your own last step: the other player is asked
