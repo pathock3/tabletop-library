@@ -101,6 +101,9 @@
     }
     let pending = false;
     TL.watchStorage(k => { if (!h.isSave(k) || pending) return; pending = true; Promise.resolve().then(() => { pending = false; onSaved(); }); });
+    // a game that was resumed (or put up by its own menu) is not saved until its first move, so before every tap the
+    // table looks at the game as it stands: the move that tap makes can then be undone back to it
+    const look = e => { if (S.panel || dock.contains(e.target) || block.contains(e.target)) return; onSaved(); };
     function put(text, fromRemote) {
       if (fromRemote) S.remote++;
       try { h.load(text); } finally { if (fromRemote) Promise.resolve().then(() => { S.remote--; }); }
@@ -115,6 +118,7 @@
     ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t => block.addEventListener(t, e => { e.stopPropagation(); if (t !== 'touchstart' && t !== 'pointerdown') e.preventDefault(); }, true));
     const mount = () => { doc.body.appendChild(block); doc.body.appendChild(dock); };
     if (doc.body) mount(); else doc.addEventListener('DOMContentLoaded', mount);
+    doc.addEventListener('pointerdown', look, true); doc.addEventListener('keydown', look, true);
     const $ = sel => dock.querySelector(sel);
     const tap = (el, f) => el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); f(); });
     tap($('.tl-undo'), () => doUndo());
