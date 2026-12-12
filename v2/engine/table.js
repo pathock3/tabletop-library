@@ -18,6 +18,8 @@
      home()              go to the game's own menu
      online              true: two people can play it on two devices
      privateTurns        true: what the player whose turn it is sees is private (a memory game's peek)
+     hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the
+                         screen while someone else takes a private turn)
      dock                where the buttons sit: { x: 'left' | 'right', y: 'top' | 'bottom' }
    ===================================================================== */
 (function (root) {
@@ -76,6 +78,8 @@
       remote: 0,              // > 0 while a game that came from the other device is being put on the table
       panel: null, toastT: null,
     };
+    // May this screen show what only `seat` should see (a memory game's peek)? Yes when playing alone at one device, or on your own turn.
+    TL.seesPrivate = seat => { const s = S.session; return !s || (s.role === 'watcher' ? !!s.share : s.seats.includes(seat)); };
     const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), redo: () => doRedo(), refresh: () => refresh() };
     TL.table = api;
 
@@ -145,6 +149,8 @@
         }
       }
       const blocked = !!msg && !(s && s.role === 'host' && inf && inf.over);
+      // A game that can hide its own private details (hidePrivate) keeps the board in view; otherwise a curtain covers it.
+      if (typeof h.hidePrivate === 'function') { if (S.hidden !== curtain) { S.hidden = curtain; try { h.hidePrivate(curtain); } catch (e) { /* the curtain is a courtesy */ } } curtain = false; }
       block.hidden = !blocked; block.classList.toggle('curtain', curtain);
       block.firstChild.textContent = msg;
     }
@@ -356,7 +362,11 @@
     }
     function startAsGuest(conn, m) {
       S.joining = null; clearHash();
-      if (st.get('stash') === null) { const mineNow = current(); st.set('stash', mineNow === null ? '' : mineNow); }          // your own game, kept while you play theirs
+      if (st.get('stash') === null) {          // your own games, kept while you play or watch theirs: the one on screen, and every save slot as it was
+        const keys = {};
+        try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (h.isSave(k)) keys[k] = localStorage.getItem(k); } } catch (e) { /* storage unavailable */ }
+        st.setJSON('stash', { text: current(), keys });
+      }
       S.session = { role: m.role === 'watcher' ? 'watcher' : 'guest', conns: [conn], seats: m.role === 'watcher' ? [] : m.seats || [], guestSeats: [], peerName: m.by, share: !!m.share };
       try { h.passive(true); } catch (e) { /* a game without computer players */ }
       hist.clear();
@@ -370,9 +380,14 @@
       s.conns.forEach(c => { try { c.send({ t: 'bye' }); } catch (e) { /* gone */ } setTimeout(() => c.close(), 300); });
       if (s.role !== 'host') {
         try { h.passive(false); } catch (e) { /* fine */ }
-        const back = st.get('stash'); st.del('stash');
+        const back = st.json('stash') || {}; st.del('stash');
         hist.clear();
-        if (back) put(back, false); else { try { h.home(); } catch (e) { /* fine */ } }
+        if (back.text) put(back.text, false); else { try { h.home(); } catch (e) { /* fine */ } }
+        try {          // the save slots go back to how they were before the online game (theirs is not kept here)
+          const keys = back.keys || {};
+          for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (h.isSave(k) && !(k in keys)) localStorage.removeItem(k); }
+          for (const k in keys) if (keys[k] !== null) localStorage.setItem(k, keys[k]);
+        } catch (e) { /* storage unavailable */ }
       }
       if (why && !byMe) openPanel('ended', { why });
       refresh();
