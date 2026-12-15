@@ -9,7 +9,7 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const scriptsOf = html => { const out = {}; const re = /<script id="(\w+)">([\s\S]*?)<\/script>/g; let m; while ((m = re.exec(html))) out[m[1]] = m[2]; return out; };
 const run = (code, file) => vm.runInThisContext(code, { filename: file });
 
-function loadToolkit() { if (!globalThis.TL || !globalThis.TL.History) for (const f of ['core', 'store', 'net']) run(read(`v2/engine/${f}.js`), `v2/engine/${f}.js`); return globalThis.TL; }
+function loadToolkit() { if (!globalThis.TL || !globalThis.TL.History) for (const f of ['core', 'store', 'net', 'csv', 'components']) run(read(`v2/engine/${f}.js`), `v2/engine/${f}.js`); return globalThis.TL; }
 // rules: the ids of the page's own scripts to run (never the screen), in page order; names: the globals to hand back
 function loadGame(id, rules, names) {
   loadToolkit();

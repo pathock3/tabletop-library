@@ -1,0 +1,103 @@
+// Ready for Tabletop Simulator (SPEC.md 3.8): seats with TTS colours, the component list and table layout a game
+// declares, CSV sheets of pieces, and face drawings that are self-contained SVG at their real size.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadToolkit } = require('./helpers');
+const TL = loadToolkit();
+const C = TL.components;
+
+const svg = ([w, h], body = '') => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/>${body}</svg>`;
+const CARDS = `id,deck,count,name,back,text
+mine-dig,mine,3,Dig,mine-back,"Dig two, keep one"
+mine-boom,mine,1,"Boom, big",mine-back,"Lose ""all"" gold"
+`;
+function sample(extra = {}) {
+  const rows = TL.csv.components(CARDS, { name: 'cards.csv' });
+  return Object.assign({
+    id: 'sample', seats: { min: 2, max: 4 },
+    setup: () => ({ turn: 0 }), moves: { pass() {} },
+    components: C.fromRows(rows, { size: 'poker', face: 'card', extra: r => ({ text: r.text }) }).concat([
+      { id: 'd6', kind: 'die', sides: 6, count: 2, name: 'Die' },
+      { id: 'gold', kind: 'token', count: 30, name: 'Gold', size: [20, 20], shape: 'circle', face: 'gold', back: 'gold' },
+      { id: 'map', kind: 'board', name: 'Map', size: [400, 300], face: 'map', grid: { type: 'hex', cell: 25 } },
+    ]),
+    faces: {
+      card: (c, copy) => svg(C.SIZES.poker, `<text x="5" y="10">${c.name} ${copy}</text>`),
+      'mine-back': () => svg(C.SIZES.poker),
+      gold: () => svg([20, 20]),
+      map: () => svg([400, 300]),
+    },
+    layout: {
+      table: [900, 600],
+      zones: { draw: { kind: 'pile', at: [0, 0] }, hand: { kind: 'hand', owner: 'seat', at: [0, -60] }, bank: { kind: 'bag', at: [200, 0] } },
+      setup: [{ deck: 'mine', zone: 'draw', faceDown: true }, { component: 'gold', zone: 'bank' }],
+    },
+  }, extra);
+}
+
+test('seats: up to 16, named by Tabletop Simulator colours', () => {
+  assert.equal(TL.SEAT_COLOURS.length, 16);
+  assert.deepEqual(TL.SEAT_COLOURS.slice(10), ['Navy', 'Pine', 'Mint', 'Tan', 'Sky', 'Plum']);
+  const base = { id: 'x', setup: () => ({}), moves: { a() {} } };
+  const g = TL.defineGame(Object.assign({}, base, { seats: { min: 2, max: 16 } }));
+  assert.equal(g.seatColour(0), 'White'); assert.equal(g.seatColour(15), 'Plum');
+  assert.throws(() => TL.defineGame(Object.assign({}, base, { seats: { min: 2, max: 17 } })), /at most 16 seats/);
+  const own = TL.defineGame(Object.assign({}, base, { seats: { min: 2, max: 2, colours: ['Red', 'Blue'] } }));
+  assert.equal(own.seatColour(1), 'Blue');
+  assert.throws(() => TL.defineGame(Object.assign({}, base, { seats: { min: 1, max: 2, colours: ['Red', 'Grey'] } })), /not a Tabletop Simulator player colour/);
+  assert.throws(() => TL.defineGame(Object.assign({}, base, { seats: { min: 1, max: 2, colours: ['Red', 'Red'] } })), /its own colour/);
+});
+
+test('csv: quoted cells, typed columns, and errors that name the row and column', () => {
+  const rows = TL.csv.components(CARDS);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1].name, 'Boom, big'); assert.equal(rows[1].text, 'Lose "all" gold'); assert.equal(rows[0].count, 3);
+  const t = TL.csv.table('Card Name,Cost,Tags,Rare,Colour\nA,2,x;y,yes,red\n,,,,\n', { columns: { cost: 'int', tags: 'list', rare: 'yesno', colour: ['red', 'blue'] } });
+  assert.deepEqual(t, [{ cardname: 'A', cost: 2, tags: ['x', 'y'], rare: true, colour: 'red' }]);
+  assert.throws(() => TL.csv.table('cost\nlots\n', { name: 'c.csv', columns: { cost: 'int' } }), /c\.csv row 2, column "cost": "lots" is not a whole number/);
+  assert.throws(() => TL.csv.components('id,deck,count,name\na,b,1,A\n', { name: 'c.csv' }), /the column "back" is missing/);
+  assert.throws(() => TL.csv.components('id,deck,count,name,back\na,d,1,A,bk\na,d,1,B,bk\n', { name: 'c.csv' }), /row 3: id "a" is already used on row 2/);
+  assert.throws(() => TL.csv.components('id,deck,count,name,back\nBig Card,d,1,A,bk\n'), /must be lowercase/);
+});
+
+test('components and layout: a good game passes, and every copy has a stable id', () => {
+  const def = sample();
+  const g = TL.defineGame(def);
+  assert.equal(g.id, 'sample');
+  const all = C.copies(def.components);
+  assert.equal(all.length, 3 + 1 + 2 + 30 + 1);
+  assert.deepEqual(all.slice(0, 4).map(x => x.uid), ['mine-dig#1', 'mine-dig#2', 'mine-dig#3', 'mine-boom#1']);
+  assert.deepEqual(C.parseUid('mine-dig#2'), { id: 'mine-dig', copy: 2 });
+  assert.deepEqual(C.pixels(def.components[0]), [744, 1039], 'a poker card is 744 x 1039 px at 300 dpi');
+  assert.equal(C.seatPlaces(def, 4).length, 4);
+  assert.deepEqual(C.seatPlaces(def, 2)[0], [0, 300, 270], 'seat 0 sits at the bottom edge, looking up the table');
+});
+
+test('components and layout: mistakes fail when the game is defined, all listed at once', () => {
+  const broken = sample();
+  broken.components = broken.components.concat([
+    { id: 'Bad Id', kind: 'card' },
+    { id: 'd7', kind: 'die', sides: 7, count: 1, name: 'Odd die' },
+    { id: 'odd', kind: 'card', deck: 'mine', count: 1, name: 'Odd', size: 'tarot', face: 'card', back: 'nope' },
+    { id: 'gold', kind: 'token', count: 0, name: 'Gold again', size: [20, 20], face: 'gold' },
+  ]);
+  broken.layout = Object.assign({}, broken.layout, { setup: [{ deck: 'nodeck', zone: 'nowhere' }] });
+  let err; try { TL.defineGame(broken); } catch (e) { err = e.message; }
+  for (const bit of ['"Bad Id"', 'd7: sides', 'one size per deck', 'back "nope"', 'gold: the id is used twice', 'gold: count', 'zone "nowhere"', 'no deck "nodeck"'])
+    assert.ok(err && err.includes(bit), 'should mention ' + bit + '\n' + err);
+});
+
+test('faces: every drawing is a self-contained SVG at its real size', () => {
+  assert.deepEqual(C.checkFaces(sample()), []);
+  assert.match(C.render(sample(), 'mine-dig', 2), /Dig 2/);
+  const P = C.svgProblem;
+  assert.equal(P(svg([63, 88]), [63, 88]), '');
+  assert.match(P(svg([63, 80]), [63, 88]), /real size/);
+  assert.match(P('<div></div>', [1, 1]), /starting with <svg/);
+  assert.match(P('<svg width="1mm" height="1mm" viewBox="0 0 1 1"></svg>', [1, 1]), /xmlns/);
+  assert.match(P(svg([1, 1], '<image href="https://example.com/a.png"/>'), [1, 1]), /outside itself/);
+  assert.equal(P(svg([1, 1], '<image href="data:image/png;base64,AAAA"/>'), [1, 1]), '');
+  assert.match(P(svg([1, 1], '<rect fill="var(--ink)"/>'), [1, 1]), /CSS variables/);
+  const bad = sample(); bad.faces = Object.assign({}, bad.faces, { gold: () => svg([10, 10]) });
+  assert.match(C.checkFaces(bad).join('\n'), /gold face: must say width="20mm"/);
+});

@@ -7,7 +7,8 @@ Status: **Phase 2 pilot built (2026-12-12), waiting for Patrick's feedback.** Br
 Patrick approved the plan with the seven suggested decisions and chose the pilot games: One More…, Torn Treasure (`fossil-frenzy`), Pokémon Roll! and Dig Dig BOOM!. Where the pilot differs from the plan below, the pilot is right:
 - **The global is `TL`**, not `Engine`, because several games already have their own `Engine`. So it's `TL.defineGame`, `TL.History`, `TL.attach`, and so on.
 - **Each pilot game is its old page, copied** by `v2/tools/migrate.js`, with its rule scripts byte for byte the same and a few listed edits (`migrate.json`). A small `hooks.js` connects it to the toolkit (`TL.attach`), which gives it Undo, online play, watching and play-by-link from the game's own saves. A `game.js` wraps the rules in `TL.defineGame` so the tests can play whole random games. Rewriting each game's screens onto the core is later work, game by game, only where it helps.
-- **Built so far:** `engine/core.js`, `store.js`, `net.js`, `table.js`, the v2 shelf, the connection check page, and the build step. The modules in 3.6, the CSV loading and the template folder are not built yet.
+- **Built so far:** `engine/core.js`, `store.js`, `net.js`, `table.js`, `csv.js`, `components.js`, the v2 shelf, the connection check page, and the build step. The modules in 3.6 and the template folder are not built yet.
+- **Ready for Tabletop Simulator (2026-12-15, Patrick's yes):** the seven rules in 3.8 are in the engine: seats up to 16 with TTS colour names (`core.js`), sheets of pieces with the columns id, deck, count, name and back (`csv.js`), and the component list, face drawings and table layout a game declares (`components.js`), all checked when a game is defined. No exporter is built. The four pilot games don't declare components yet; each adopts them when its screens move onto the shared modules.
 - A game can keep **its own Undo** (Dig Dig BOOM! does) and can move the toolkit's buttons per screen. See the top of `engine/table.js`.
 - Rules for coding sessions are in `v2/CLAUDE.md`; each game's differences and known limits are in its `NOTES.md`.
 
@@ -150,6 +151,7 @@ v2/
     core.js               game definition, moves, turns, phases, time, undo, log, random, views
     net.js                online play and watch links
     store.js  bots.js  shell.js  shell.css  sound.js  csv.js
+    components.js         the game's pieces, their drawings and the table layout (3.8)
     modules/              cards, dice, board, tokens, auction, effects, scoring, campaign, …
   games/<id>/
     index.html            the game: its own data, rules, bots and screens, plus <script src> to the engine
@@ -213,7 +215,7 @@ const Game = Engine.defineGame({
 
 **Move log.** Every move is logged with its seat and time. The log drives auto-save, undo, replays, watch links, online play, bug reports ("seed 1234, these 17 moves") and the later balance reports.
 
-**Seats, teams, co-op, solo.** Seats can be humans on this device, humans on other devices, or bots. Teams share a score or health **[D]** Shadow Academy 2v2. Co-op games play against the game itself, with the game's own automatic turns **[D]** Deck Quest. One person can control two seats **[D]** Deck Quest, Fossil's campaign. Solo games are just one seat **[G]** Advanced Counting, Pokémon Roll!. Player elimination **[D]** GLADIATORS.
+**Seats, teams, co-op, solo.** Seats can be humans on this device, humans on other devices, or bots. Teams share a score or health **[D]** Shadow Academy 2v2. Co-op games play against the game itself, with the game's own automatic turns **[D]** Deck Quest. One person can control two seats **[D]** Deck Quest, Fossil's campaign. Solo games are just one seat **[G]** Advanced Counting, Pokémon Roll!. Player elimination **[D]** GLADIATORS. **Up to 16 seats**, each named by a Tabletop Simulator player colour (`TL.SEAT_COLOURS`: White, Brown, Red, Orange, Yellow, Green, Teal, Blue, Purple, Pink, then TTS 2.0's Navy, Pine, Mint, Tan, Sky, Plum). Seat *i* is colour *i* unless a game lists its own in `seats.colours` **[D]** Definitive Ranking (10 players) **[S]** TTS seats (3.8).
 
 **Matches.** A match can be several games or hands with running scores, best-of series, circuits with multipliers, a handicap for the last winner, and turn order set by standings **[D]** Rummy Remix, Triathlon, Blockzilla, Flip Wizard, Space Jam, **[G]** One More.
 
@@ -234,13 +236,13 @@ const Game = Engine.defineGame({
 
 **`sound.js`** **[G]** WebAudio blips with the sound setting.
 
-**`csv.js`: data you edit in a spreadsheet** **[G]** generalised from Thrift Shop's `sheet-lib.js`. One CSV per table, columns found by header name, each column typed once (`number`, `text`, `list`, `yes/no`, `one of …`). Loud errors that name the row and column, in the tests and on screen. The build pastes CSV into the page. Thrift Shop's sync script already turns sheet tabs into CSV, so importing from Google Sheets later is that script, generalised.
+**`csv.js`: data you edit in a spreadsheet** **[G]** generalised from Thrift Shop's `sheet-lib.js`. One CSV per table, columns found by header name, each column typed once (`number`, `text`, `list`, `yes/no`, `one of …`). Loud errors that name the row and column, in the tests and on screen. The build pastes CSV into the page. Thrift Shop's sync script already turns sheet tabs into CSV, so importing from Google Sheets later is that script, generalised. **Sheets of pieces** (cards, tokens, tiles) go through `TL.csv.components`, which requires the columns **id, deck, count, name, back**, and checks that every id is unique and written the stable way (3.8). A game's own columns (text, numbers, art choices) come through beside them: text stays data, never baked into the art.
 
 **Test harness** **[G]** from the eleven `load.js` copies. `fuzz(Game, { seeds: 200, seats: [2, 3, 4] })` plays complete games with random legal moves, at random times for real-time games, with random undos and random out-of-turn moves thrown in. It fails on any error, any illegal state the game declares, or a game that never ends.
 
 ### 3.6 Modules
 
-Each module is plain functions over plain state, so it saves, copies, undoes and goes online for free.
+Each module is plain functions over plain state, so it saves, copies, undoes and goes online for free. **cards, dice, tokens, tiles and board take their pieces from the game's component list (3.8)** instead of each inventing its own shape: the state holds copy ids (`mine-dig#2`), never pictures, and piles, hands and markets are the named zones of the game's layout.
 
 | Module | What it does | Why |
 |---|---|---|
@@ -272,6 +274,29 @@ Not added, as too specific to be "standard": polyomino puzzles, rondels, legacy 
 ### 3.7 Libraries
 
 **None.** Everything above, including online play (Part 4), uses only what Safari and Chrome already have built in.
+
+### 3.8 Ready for Tabletop Simulator
+
+Patrick wants the engine as easy as possible to bring into **Tabletop Simulator 2.0** later, without building an exporter now and without recreating TTS. The research is in the Claude Doc "Engine design for Tabletop Simulator 2.0" (2026-12-15). In short: 2.0 is a public beta (since 2026-12-02) with no published save format, and Berserk's beta notes warn that 2.0 beta saves may break in later versions. So **the engine keeps its own data, in the same terms TTS uses, and TTS files are made only at export time.** Built in `engine/components.js`, `engine/csv.js` and `core.js`, and checked by `tests/components.test.js`.
+
+**The seven rules:**
+1. **Every game lists its physical pieces** (`components` in `defineGame`): each card, die, token, tile, board and piece type, with a fixed id, a count, a real size in millimetres, and its face and back.
+2. **Ids never change.** Lowercase letters, digits and dashes, never reused or renumbered. Each copy is `id#copy` (`mine-dig#2`), so a piece in TTS can be traced to the row it came from.
+3. **Card and token data live in CSV** with at least id, deck, count, name and back (`TL.csv.components`, then `TL.components.fromRows`). Text stays data.
+4. **Every face is drawn by a function that returns a self-contained SVG** sized in millimetres (`width="63mm" height="88mm"` and a viewBox; no page CSS, no outside links). That is what lets an exporter turn any piece into a PNG. The tests draw every face, back and hidden face of every component (`TL.components.checkFaces`).
+5. **Dice say what they are:** sides 4, 6, 8, 10, 12 or 20, `labels` when the faces aren't 1 to *n*, and `sideFaces` drawings for custom dice.
+6. **Each game has a table layout** (`layout`): the table size, named zones (pile, hand, row, area, bag, grid), each owned by the table or by every seat, placed in millimetres, and the setup (which deck or component starts in which zone, face up or down). Seats sit evenly round the table unless `layout.seatPlaces` places them.
+7. **Seats use TTS colour names**, up to 16 (3.4).
+
+**Choices Patrick made (2026-12-15):** the eventual export target is the documented pre-2.0 save format, which 2.0 loads, revisited when 2.0 leaves beta; self-contained SVG faces for every new piece; text as data, so translation stays possible without building it now; up to 16 seats with TTS colour names.
+
+**Sizes:** standard card sizes are `poker` 63 × 88 mm, `bridge` 57 × 89, `mini` 44 × 63 and `tarot` 70 × 120, one size per deck. Masters are drawn for 300 dpi (`TL.components.pixels`: a poker card is 744 × 1039 px); an exporter scales them down to fit TTS's 4096 px sheet guidance.
+
+**Engine-only, never exported:** rules, bots, undo, online play, who sees what (`viewFor`), timers, campaigns and the effects phrase book. TTS is a sandbox where players move pieces by hand, so an export carries the pieces and the setup, not the rules.
+
+**Not built:** any TTS file writer, Lua, image packing or Workshop step. That is the exporter, later.
+
+**Open questions only a 2.0 install can answer** (a small 2.0 save and the README-CLI.md and AGENTS.md files that an unofficial toolkit says ship in the game's folder would settle them): does 2.0 change how a save stores decks, two-sided tokens, seats 11 to 16 or translations? Does batch image import make one deck or loose cards? What do the game's command-line save and image commands do? Can an outside program load a save into a running game?
 
 ---
 

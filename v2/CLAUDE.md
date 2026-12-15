@@ -14,6 +14,8 @@ This folder is the new section of the site (`/v2/`). It is built on a shared too
 ## How it fits together
 
 - `engine/core.js`: the global `TL`. `TL.defineGame` (one shape for every game: seats, setup, moves, who may act, legal moves, the end), seeded randomness whose position is a number in the state, `TL.apply` (a move is all-or-nothing), `TL.History` (the snapshots behind Undo, with the fair-play rule and Playtest mode), and `TL.playRandom` (the random-legal-move bot the tests use).
+- `engine/csv.js`: CSV sheets, typed by column, with errors that name the row and column. Sheets of pieces (`TL.csv.components`) must have the columns id, deck, count, name and back.
+- `engine/components.js`: a game's pieces (`components`), their face drawings (`faces`) and its table layout (`layout`), checked by `TL.defineGame`. These keep every game ready for Tabletop Simulator (SPEC.md 3.8): ids never change, every face is a self-contained SVG at its real size in millimetres, seats use TTS colour names (`TL.SEAT_COLOURS`, up to 16). A new game or module that has physical pieces declares them here, and its tests run `TL.components.checkFaces`.
 - `engine/store.js`: local saves (`TL.watchStorage` follows a game's own saves).
 - `engine/net.js`: online play and watching, browser to browser (WebRTC): the two players swap two links, and no server holds the game. A free public STUN server only tells each browser its own address. The host's device is in charge.
 - `engine/table.js`: what every game gets on screen: the Undo button, the ⋯ menu (undo rule, Play online, Let someone watch, Send this game as a link) and the watcher's view. A game connects with `TL.attach(hooks)`; the hooks are documented at the top of the file.

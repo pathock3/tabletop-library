@@ -38,6 +38,27 @@
   // ---------------- copies ----------------
   const clone = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
 
+  // ---------------- seats ----------------
+  // Up to 16 seats, each named by a Tabletop Simulator player colour, so seat 3 here is the same seat in TTS.
+  // The first ten are TTS's long-standing colours in its own order; the last six arrived with TTS 2.0.
+  // (Grey and Black are TTS's spectator and game-master colours, never a player's seat.)
+  const SEAT_COLOURS = Object.freeze(['White', 'Brown', 'Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink',
+    'Navy', 'Pine', 'Mint', 'Tan', 'Sky', 'Plum']);
+  const MAX_SEATS = SEAT_COLOURS.length;
+  // A game may choose its own colours (seats.colours, in seat order); otherwise seat i is SEAT_COLOURS[i].
+  function checkSeats(id, seats) {
+    const bad = m => { throw new Error(id + ': seats: ' + m); };
+    const { min, max } = seats;
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min) bad('min and max must be whole numbers, 1 <= min <= max');
+    if (max > MAX_SEATS) bad('at most ' + MAX_SEATS + ' seats (Tabletop Simulator has ' + MAX_SEATS + ' player colours)');
+    if (seats.colours !== undefined) {
+      const c = seats.colours;
+      if (!Array.isArray(c) || c.length < max) bad('colours must name a colour for each of the ' + max + ' seats');
+      for (const x of c) if (!SEAT_COLOURS.includes(x)) bad('"' + x + '" is not a Tabletop Simulator player colour (' + SEAT_COLOURS.join(', ') + ')');
+      if (new Set(c).size !== c.length) bad('each seat needs its own colour');
+    }
+  }
+
   // ---------------- one shape for every game ----------------
   // A definition can hold plain-JSON state (the v2 way) or wrap an older engine whose state needs encode/decode to copy.
   function defineGame(def) {
@@ -56,6 +77,14 @@
       reveals: () => false,              // did this step show anyone something that was hidden? (then fair-play undo stops there)
       describe: m => m.move,
     }, def);
+    checkSeats(def.id, g.seats);
+    g.seatColour = i => (g.seats.colours || SEAT_COLOURS)[i];
+    // The game's physical pieces and where they sit on the table (engine/components.js): checked here, so a
+    // mistake fails the tests the moment the game is defined, not when someone exports it later.
+    if (def.components !== undefined || def.layout !== undefined) {
+      if (!TL.components) throw new Error(def.id + ': components and layout need engine/components.js loaded before the game');
+      TL.components.check(def);
+    }
     g.moves = {};
     for (const [name, m] of Object.entries(def.moves)) g.moves[name] = typeof m === 'function' ? { run: m, anytime: false } : Object.assign({ anytime: false }, m);
     g.copy = s => g.decode(clone(g.encode(s)));
@@ -176,6 +205,6 @@
     redoTo(mine) { const j = this.redoTarget(mine); if (j < 0) return null; this.at = j; return this.items[j].text; }
   }
 
-  Object.assign(TL, { version: '2.0.0-pilot', rngNext, random, mulberry32, seedFrom, clone, defineGame, newGame, active, apply, illegal, legalMoves, playRandom, History });
+  Object.assign(TL, { version: '2.0.0-pilot', SEAT_COLOURS, MAX_SEATS, rngNext, random, mulberry32, seedFrom, clone, defineGame, newGame, active, apply, illegal, legalMoves, playRandom, History });
   if (typeof module !== 'undefined' && module.exports) module.exports = TL;
 })(typeof window !== 'undefined' ? window : globalThis);
