@@ -113,6 +113,10 @@
     return rows;
   }
 
-  TL.csv = { parse, table, components, COMPONENT_COLUMNS, norm };
+  // Write a sheet: a list of rows (each a list of values) -> CSV text, quoting a value only when it needs it.
+  const cell = v => { const t = v === undefined || v === null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const format = rows => rows.map(r => r.map(cell).join(',')).join('\n') + '\n';
+
+  TL.csv = { parse, table, components, format, COMPONENT_COLUMNS, norm };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.csv;
 })(typeof window !== 'undefined' ? window : globalThis);

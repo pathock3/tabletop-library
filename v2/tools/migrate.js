@@ -19,7 +19,7 @@ const dir = path.join(root, 'v2', 'games', id);
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'migrate.json'), 'utf8'));
 let html = fs.readFileSync(src, 'utf8');
 
-const ENGINE = ['core', 'store', 'net', 'table'];
+const ENGINE = ['core', 'store', 'net', 'table', 'csv', 'components'];
 const count = (s, f) => s.split(f).length - 1;
 function inScript(name, fn) {
   const re = new RegExp('(<script id="' + name + '">)([\\s\\S]*?)(</script>)');
@@ -43,7 +43,7 @@ const first = html.indexOf('<script id="');
 if (first < 0) throw new Error(id + ': no game scripts');
 html = html.slice(0, first) + ENGINE.map(n => `<script src="../../engine/${n}.js"></script>\n`).join('') + html.slice(first);
 const last = html.lastIndexOf('</script>') + '</script>'.length;
-const own = ['game.js', 'hooks.js'].filter(f => fs.existsSync(path.join(dir, f)));          // the game in the toolkit's shape, then how the page connects to the toolkit
+const own = ['pieces.js', 'game.js', 'hooks.js'].filter(f => fs.existsSync(path.join(dir, f)));          // the game's physical pieces (SPEC 3.8), the game in the toolkit's shape, then how the page connects to the toolkit
 html = html.slice(0, last) + own.map(f => `\n<script src="${f}"></script>`).join('') + html.slice(last);
 fs.writeFileSync(path.join(dir, 'index.html'), html);
 console.log('wrote', path.relative(root, path.join(dir, 'index.html')), '(' + (cfg.edits || []).length + ' edits)');

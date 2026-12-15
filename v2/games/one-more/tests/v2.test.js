@@ -1,8 +1,8 @@
 // One More… on the new engine: the same rules as the old version, its own saves, and thousands of random games.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { read, scriptsOf, loadGame } = require('../../../tests/helpers');
-const { Engine, GAME_DATA, OneMoreGame: G, TL } = loadGame('one-more', ['data', 'engine', 'bots'], ['Engine', 'GAME_DATA', 'OneMoreGame', 'TL']);
+const { read, scriptsOf, loadGame, piecesProblems } = require('../../../tests/helpers');
+const { Engine, GAME_DATA, OneMoreGame: G, OneMorePieces: P, TL } = loadGame('one-more', ['data', 'engine', 'bots'], ['Engine', 'GAME_DATA', 'OneMoreGame', 'OneMorePieces', 'TL']);
 
 const OLD = scriptsOf(read('games/one-more/index.html')), NEW = scriptsOf(read('v2/games/one-more/index.html'));
 
@@ -43,4 +43,14 @@ test('a finished game can be saved and loaded (the winning move reaches the othe
   const mid = TL.newGame(G, { seed: 4, seats: 2 });
   const after = TL.apply(G, mid, 0, { move: 'draw' }).state;
   assert.equal(G.reveals(mid, after), true, 'digging shows a card, so fair-play undo stops there');
+});
+
+test('pieces (SPEC 3.8): a 44-card deck in four gem colours and booms, drawn at 63 x 88 mm, and every card number in play is one physical card', () => {
+  assert.deepEqual(piecesProblems('one-more', G, P), []);
+  const all = TL.components.copies(G.components).map(c => c.uid);
+  assert.equal(all.length, GAME_DATA.deck.gems + GAME_DATA.deck.booms);
+  const used = Array.from({ length: all.length }, (_, n) => P.uidOf(n));
+  assert.deepEqual(used.slice().sort(), all.slice().sort(), 'each number 0 .. 43 is a different card, and every card is used');
+  for (let n = 0; n < all.length; n++) assert.equal(/^boom#/.test(used[n]), Engine.isBoom({ data: GAME_DATA }, n), 'card ' + n + ' is a boom in the rules exactly when it is a boom card');
+  for (let n = 0; n < GAME_DATA.deck.gems; n++) assert.match(used[n], new RegExp('^gem-' + ['teal', 'pink', 'gold', 'blue'][Engine.colourOf({ data: GAME_DATA }, n)] + '#'));
 });

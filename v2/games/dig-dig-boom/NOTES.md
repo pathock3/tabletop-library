@@ -16,6 +16,13 @@ Moved over from `games/dig-dig-boom/` in the pilot (December 2026). The rule scr
 
 - Watching and sending the game as a link. Duels (two people on one device) are not online yet.
 
+## Pieces for Tabletop Simulator (SPEC 3.8)
+
+- `pieces.js`: every card in `DDB.cards` at 2.5 × 3.5 in (63.5 × 88.9 mm). Each player digs their own Mine, so the box holds one Starting deck per seat the app plays (4: you and three computer opponents); `startingCopies(id, seat)` lists seat k's copies. The Booster Deck is shared. The four Gauntlet Monsters (damage 8 to 11, as the Cards page shows them) are their own deck. One d10.
+- Faces follow the Top Tab design's colours and layout, with plain text (the screen fits its text in the browser and uses icons; the drawings spell the icons as words, such as Health and Gem). A Geode's gem comes from its copy number.
+- Table: the Booster Deck, the Gauntlet pile, the die, and each player's Mine, cards in play and discard.
+- Not made into pieces yet (questions for Patrick): the Health, Extra Roll and Grit tracks and their markers, damage markers for Monsters, the Leaderboard and its markers, the Crown and Round trackers, and how many players the box is for.
+
 ## Known limits
 
 - The computer players keep digging while the toolkit's ⋯ menu is open.

@@ -39,6 +39,8 @@
     isOver: m => !!m.result,
     result: m => m.result,
     reveals: (a, b) => dice(a) !== dice(b),          // a roll, a shuffle or a card dug moves one of the random sources
+    // the physical pieces and the table, ready for Tabletop Simulator (pieces.js; SPEC 3.8). Play never reads them.
+    components: DigDigBoomPieces.components, faces: DigDigBoomPieces.faces, layout: DigDigBoomPieces.layout,
     moves: {
       // Prep, in its steps: the Escape Bonus roll, your Booster Pack, the cards you keep, the extra card, your Starter Kit (and the round begins)
       prep(m, a) {

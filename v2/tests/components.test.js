@@ -101,3 +101,14 @@ test('faces: every drawing is a self-contained SVG at its real size', () => {
   const bad = sample(); bad.faces = Object.assign({}, bad.faces, { gold: () => svg([10, 10]) });
   assert.match(C.checkFaces(bad).join('\n'), /gold face: must say width="20mm"/);
 });
+
+test('csv.format writes a sheet that reads back the same (quoting only what needs it), and svg() wraps a drawing at its real size', () => {
+  const rows = [['id', 'deck', 'count', 'name', 'back', 'text'], ['a', 'd', 2, 'Say "hi", then go', 'b', 'line one\nline two'], ['c', 'd', 1, 'Plain', 'b', '']];
+  const text = TL.csv.format(rows);
+  assert.match(text, /^id,deck,count,name,back,text\na,d,2,"Say ""hi"", then go",b,"line one\nline two"\nc,d,1,Plain,b,\n$/);
+  const back = TL.csv.components(text, { columns: { text: 'text' } });
+  assert.equal(back[0].name, 'Say "hi", then go'); assert.equal(back[0].text, 'line one\nline two'); assert.equal(back[1].count, 1);
+  const svg = TL.components.svg({ size: 'poker' }, '<text>' + TL.components.xml('a < b & "c"') + '</text>');
+  assert.equal(TL.components.svgProblem(svg, [63, 88]), '');
+  assert.match(svg, /a &lt; b &amp; &quot;c&quot;/);
+});

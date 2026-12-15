@@ -1,0 +1,159 @@
+id,deck,count,name,back,type,number,text
+on-01,starting,4,Pet,card-back,Ongoing,9,Defeat the Monster. You take no {damage}.
+tr-01,starting,84,Geode,card-back,Treasure,,1 {gem}
+mo-01,starting,16,Ember Imp,card-back,Monster,,{damage} 1 → 3 → 5 → 7. Loot: 1 {gem}
+mo-02,starting,12,Gloop,card-back,Monster,,{damage} 2 → 4 → 6. Loot: 1 {gem}
+mo-03,starting,8,Spore Cap,card-back,Monster,,{damage} 3 → 5. Loot: 1 {gem}
+on-02,booster,1,Prickly Porcupine,card-back,Ongoing,1,"Lose 1 {heart}, then +2 {grit}"
+on-03,booster,1,Unlucky Duck,card-back,Ongoing,1,"If no other card triggers, +1 {extraroll}"
+on-04,booster,1,Gritty Gecko,card-back,Ongoing,2,+1 {grit}
+on-05,booster,1,Nervous Mouse,card-back,Ongoing,2,"If you have 5 {heart} or less, +1 {extraroll}"
+on-06,booster,1,Nurse Newt,card-back,Ongoing,2,+1 {heart}
+on-07,booster,1,Snowball Beetle,card-back,Ongoing,2,"+2 {grit}, then move this card up 2 (max 10)"
+on-08,booster,1,Helper Hamster,card-back,Ongoing,3,+1 {grit} and +1 {heart}
+on-09,booster,1,Pill Bug,card-back,Ongoing,3,Put 1 {damage} on the Monster
+on-10,booster,1,Snack Raccoon,card-back,Ongoing,3,+3 {heart}
+on-11,booster,1,Grit Gopher,card-back,Ongoing,4,+2 {grit}
+on-12,booster,1,Conga Crab,card-back,Ongoing,5,+1 {grit} for each other card that triggers
+on-13,booster,1,Dart Frog,card-back,Ongoing,5,Put 2 {damage} on the Monster
+on-14,booster,1,Good Boy,card-back,Ongoing,5,+1 {grit} and +1 {heart}
+on-15,booster,1,Lucky Cricket,card-back,Ongoing,5,"If this Monster would make you BOOM, survive with 1 {heart}"
+on-16,booster,1,Venom Spider,card-back,Ongoing,6,"This Monster deals half {damage}, rounded down"
+on-17,booster,1,Do-Over Dodo,card-back,Ongoing,7,+1 {extraroll}
+on-18,booster,1,Energy Bat,card-back,Ongoing,7,"+1 {extraroll}. When dug, +2 {grit}"
+on-19,booster,1,Jolt Eel,card-back,Ongoing,7,"If you have 3 {heart} or less, +5 {heart}"
+on-20,booster,1,Moss Sloth,card-back,Ongoing,7,+2 {heart}
+on-21,booster,1,Tank Tortoise,card-back,Ongoing,7,Put 3 {damage} on the Monster
+on-22,booster,1,Falcon Finisher,card-back,Ongoing,8,"Roll again. If it's 6 or more, defeat this Monster"
+on-23,booster,1,Magpie,card-back,Ongoing,8,Do the effect of the top Immediate card in your discard pile
+on-24,booster,1,Muscle Mole,card-back,Ongoing,8,"+2 {grit}. When dug, +1 {grit}"
+on-25,booster,1,Busy Finch,card-back,Ongoing,9,"+1 {extraroll}. When dug, +1 {grit}"
+on-26,booster,1,Double-Take Owl,card-back,Ongoing,9,+2 {extraroll}
+on-27,booster,1,Picnic Ant,card-back,Ongoing,9,"Gain {heart} equal to half your result, rounded down"
+on-28,booster,1,Carrot Bunny,card-back,Ongoing,10,+5 {heart}
+on-29,booster,1,Hype Squirrel,card-back,Ongoing,10,+3 {grit}
+on-30,booster,1,Jackpot Ferret,card-back,Ongoing,10,"+1 {extraroll}, +1 {grit} and +2 {heart}"
+on-31,booster,1,Proud Lion,card-back,Ongoing,10,+2 {extraroll}
+on-32,booster,1,Sponge Slug,card-back,Ongoing,10,Gain {heart} equal to this Monster's {damage}
+on-33,booster,1,Adrenaline Pump,card-back,Ongoing,,"Whenever you gain {heart}, +1 {grit}"
+on-34,booster,1,Applause Meter,card-back,Ongoing,,"Whenever 3+ cards trigger on one roll, +2 {extraroll}"
+on-35,booster,1,Backfire,card-back,Ongoing,,"If your result is 1, you may make it a 10"
+on-36,booster,1,Bounty Poster,card-back,Ongoing,,Monsters you defeat are worth 2 {gem}
+on-37,booster,1,Bumper,card-back,Ongoing,,"Whenever you dig a Monster, put 1 {damage} on it"
+on-38,booster,1,Cloning Machine,card-back,Ongoing,,Place under one of your cards with a power number. That card triggers twice
+on-39,booster,1,Confetti Cannon,card-back,Ongoing,,"Whenever you dig an Immediate card, +1 {grit}"
+on-40,booster,1,Cowcatcher,card-back,Ongoing,,"Your next Monster deals no {damage}, then discard this"
+on-41,booster,1,Crumple Zone,card-back,Ongoing,,"Whenever you take 4+ {damage}, +2 {extraroll}"
+on-42,booster,1,Danger Siren,card-back,Ongoing,,"Whenever you dig a Monster with 6+ {damage}, +2 {grit}"
+on-43,booster,1,Depth Gauge,card-back,Ongoing,,+1 to your rolls for every 3 Monsters you've survived this Dig
+on-44,booster,1,Dice Bag,card-back,Ongoing,,"When dug, +1 {extraroll}. Whenever you gain {extraroll}, gain 1 more"
+on-45,booster,1,Disco Ball,card-back,Ongoing,,"Whenever you dig an Immediate card, +2 {heart}"
+on-46,booster,1,Drone Booster,card-back,Ongoing,,The first {grit} you spend before each roll gives +2
+on-47,booster,1,Dynamo,card-back,Ongoing,,"At the start of each Dig, +2 {grit}"
+on-48,booster,1,Floor Jack,card-back,Ongoing,,"If your result is less than 4, it becomes 4"
+on-49,booster,1,Flywheel,card-back,Ongoing,,"+1 to your rolls for each Immediate card in your discard pile, up to +3"
+on-50,booster,1,Giant Slayer,card-back,Ongoing,,+3 to your rolls against Monsters with 6+ {damage}
+on-51,booster,1,Grit Caddy,card-back,Ongoing,,"Whenever you spend 3+ {grit} on one roll, get 1 back"
+on-52,booster,1,Monster Jerky,card-back,Ongoing,,"Whenever you defeat a Monster, +3 {heart}"
+on-53,booster,1,Monster Scope,card-back,Ongoing,,+2 to your rolls against Monsters with 5+ {damage}
+on-54,booster,1,Nurse Bot,card-back,Ongoing,,"Whenever you gain {heart}, gain 2 more"
+on-55,booster,1,Panic Button,card-back,Ongoing,,"The first time a roll would make you BOOM, take a free {extraroll}, then discard this"
+on-56,booster,1,Patch Kit,card-back,Ongoing,,"Whenever you take {damage}, +1 {heart}"
+on-57,booster,1,Pep Horn,card-back,Ongoing,,"Whenever you gain {grit}, gain 1 more"
+on-58,booster,1,Pet Whistle,card-back,Ongoing,,Your Pet triggers on 8 instead of 9
+on-59,booster,1,Rage Valve,card-back,Ongoing,,"Whenever you take 3+ {damage}, +2 {grit}"
+on-60,booster,1,Redline,card-back,Ongoing,,"While you have 3 {heart} or less, +2 to your rolls"
+on-61,booster,1,Salvage Claw,card-back,Ongoing,,"Whenever you defeat a Monster, +1 {grit} and +1 {heart}"
+on-62,booster,1,Second Spark,card-back,Ongoing,,"If your result is 3 or less, take a free {extraroll}"
+on-63,booster,1,Stubborn Engine,card-back,Ongoing,,"Whenever you take {damage}, +1 {grit}"
+on-64,booster,1,Thorned Gadget,card-back,Ongoing,,"During a battle, you may lose 1 {heart} to take an {extraroll}"
+on-65,booster,1,Trophy Case,card-back,Ongoing,,"Whenever you defeat a Monster, +2 {grit}"
+on-66,booster,1,Tune-Up,card-back,Ongoing,,+1 to your rolls
+on-67,booster,1,Victory Bell,card-back,Ongoing,,"Whenever you defeat a Monster, +1 {extraroll}"
+on-68,booster,1,Workbench,card-back,Ongoing,,"Any time, trade 3 {grit} for 1 {extraroll}, or 1 {extraroll} for 3 {grit}"
+on-69,booster,1,Wrecking Ball,card-back,Ongoing,,Double your result against your first Monster each Dig
+co-01,booster,1,Adrenaline Shot,card-back,Consumable,,"If you have 1 {heart}, discard for +6 {heart}."
+co-02,booster,1,Average Potion,card-back,Consumable,,"Before any roll, discard to just make it a 6."
+co-03,booster,1,Beating Heart,card-back,Consumable,5,"If you would BOOM, discard to survive with 1 {heart}."
+co-04,booster,1,Big Swing,card-back,Consumable,,"Before any roll, discard to double it."
+co-05,booster,1,Blast Plating,card-back,Consumable,,"When a Monster would damage you, discard to put 4 {damage} on it."
+co-06,booster,1,Caffeine,card-back,Consumable,,"When you dig a Monster with 7+ {damage}, you may discard for +4 {grit}."
+co-07,booster,1,Carrot Cake,card-back,Consumable,,"When you defeat a Monster, discard for +5 {heart}."
+co-08,booster,1,Confidence Booster,card-back,Consumable,,"Discard before rolling. If your Pet defeats the Monster, +2 {extraroll}."
+co-09,booster,1,Dire Potion,card-back,Consumable,,"If your roll is less than or equal to your {heart}, discard to roll again with +1."
+co-10,booster,1,Double Shot,card-back,Consumable,,"Before any roll, discard to roll twice and add them together."
+co-11,booster,1,Duct Tape,card-back,Consumable,,"Discard to take any Single-Use or Ongoing card from your discard pile, or for +2 {grit}."
+co-12,booster,1,Dumpster Dive,card-back,Consumable,,Discard for +1 {heart} for each Booster Card in your discard pile.
+co-13,booster,1,Energy Drink,card-back,Consumable,,"When dug, +2 {grit}. When you dig a Monster with 7+ {damage}, discard for +1 {extraroll}."
+co-14,booster,1,Finisher,card-back,Consumable,,"When your Pet doesn't defeat a Monster, you may roll once more. If that roll defeats it, discard this."
+co-15,booster,1,Fletching Tools,card-back,Consumable,7,"When dug, +1 {grit}. When you take {damage}, discard for +2 {extraroll}."
+co-16,booster,1,Generator,card-back,Consumable,,"Discard to gain any Single-Use card from your discard pile, or for +2 {grit}."
+co-17,booster,1,Giant Juice,card-back,Consumable,,"Before rolling against a Monster with 7+ {damage}, discard for +3."
+co-18,booster,1,Good Fortune,card-back,Consumable,,Discard to take up to 2 Immediate cards from your discard pile and shuffle them into your Mine.
+co-19,booster,1,Healing Potion,card-back,Consumable,,Discard for +4 {heart}.
+co-20,booster,1,Luck Potion,card-back,Consumable,,"After you roll, discard. If your roll was 5+, set the die to any number. Otherwise, +1 {grit}."
+co-21,booster,1,Lucky Unlucky Coin,card-back,Consumable,,"When you roll 1-2, discard for +2 {extraroll}."
+co-22,booster,1,Matter Inverter,card-back,Consumable,,"Discard to set your {heart} to your roll. If it was 1-4, +1 {heart}."
+co-23,booster,1,Momentum Tonic,card-back,Consumable,,"Before any roll, discard for +1 for each Booster Card in your discard pile."
+co-24,booster,1,Mystery Snack,card-back,Consumable,,"Discard for {heart} equal to half your roll, rounded up."
+co-25,booster,1,Poison Dart,card-back,Consumable,,Discard to put 3 {damage} on a Monster.
+co-26,booster,1,Portable Scanner,card-back,Consumable,,Discard for +1 {grit} and Scan 5.
+co-27,booster,1,Rage Potion,card-back,Consumable,6,"When you take {damage}, discard for +1 {extraroll} and +2 {grit}."
+co-28,booster,1,Recycling Bin,card-back,Consumable,,"Discard for +1 {heart} for each Single-Use card in your discard pile, including this one."
+co-29,booster,1,Shoo Spray,card-back,Consumable,,"When dug, +2 {grit}. When you dig a card, discard to put it on the bottom of your Mine instead of resolving it."
+co-30,booster,1,Steroids,card-back,Consumable,9,"When dug, +1 {grit}. When you dig a Monster, you may discard for +2 {extraroll}."
+co-31,booster,1,Time Turner,card-back,Consumable,,Discard to move an Immediate card from your discard pile to the top of your Mine.
+co-32,booster,1,Unstable Explosive,card-back,Consumable,,"If your roll is 1-2, discard to make it a 10."
+co-33,booster,1,Vial of Poison,card-back,Consumable,,"Discard to put {damage} on the Monster equal to half your roll, rounded up."
+co-34,booster,1,Victory Snack,card-back,Consumable,,"When your Pet defeats a Monster, discard for +2 {extraroll}."
+im-01,booster,1,All In,card-back,Immediate,,Set your {heart} to 2. Fill up your {extraroll}
+im-02,booster,1,Boomerang,card-back,Immediate,,+2 {grit}. Slide this card back into the middle of your Mine
+im-03,booster,1,Cave Scout,card-back,Immediate,,"Keep digging until you dig a Monster. Put it back on top of your Mine, face up"
+im-04,booster,1,Crystal Ball,card-back,Immediate,,Look at the top 3 cards of your Mine. Play any Ongoing cards you see; put the rest back
+im-05,booster,1,Echo,card-back,Immediate,,Do the effect of the top Immediate card in your discard pile
+im-06,booster,1,Four-Leaf Clover,card-back,Immediate,,Don't roll for your next Monster. Your result is 10
+im-07,booster,1,Fuzzy Radar,card-back,Immediate,,"Look at the top 5 cards of your Mine. +2 {heart} per Monster, then shuffle them back on top"
+im-08,booster,1,Hot Spring,card-back,Immediate,,+2 {grit} and +3 {heart}
+im-09,booster,1,Iron Vein,card-back,Immediate,,+4 {grit}
+im-10,booster,1,Lucky Dice,card-back,Immediate,,+2 {extraroll}
+im-11,booster,1,Lunchbox,card-back,Immediate,,"+1 {grit}, +1 {extraroll} and +2 {heart}"
+im-12,booster,1,Med Kit,card-back,Immediate,,+5 {heart}
+im-13,booster,1,Mystery Box A,card-back,Immediate,,"+3 {heart}. When kept from a Booster Pack, also keep the top card of the Booster Deck"
+im-14,booster,1,Mystery Box B,card-back,Immediate,,"+2 {grit}. When kept from a Booster Pack, also keep the top card of the Booster Deck"
+im-15,booster,1,Mystery Box C,card-back,Immediate,,"+1 {extraroll}. When kept from a Booster Pack, also keep the top card of the Booster Deck"
+im-16,booster,1,Old Map,card-back,Immediate,,"Look at the top card of your Mine. If it's a Monster, move it to the bottom"
+im-17,booster,1,Patch-Up,card-back,Immediate,,+2 {heart} for each Ongoing card you have
+im-18,booster,1,Pet Treat,card-back,Immediate,,"For your next Monster, your Pet triggers on 7 instead of 9"
+im-19,booster,1,Pocket Scanner,card-back,Immediate,,+2 {grit}. Look at the top 3 cards of your Mine
+im-20,booster,1,Repair Kit,card-back,Immediate,,+1 {extraroll} for each Monster you've survived this Dig
+im-21,booster,1,Reset Button,card-back,Immediate,,Set your {heart} to 8
+im-22,booster,1,Rewind Tape,card-back,Immediate,,Put the top Immediate card of your discard pile on top of your Mine
+im-23,booster,1,Risky Shortcut,card-back,Immediate,,Lose 1 {heart}. +2 {extraroll}
+im-24,booster,1,Rockslide,card-back,Immediate,,+2 {grit}. Move the top card of your Mine to the bottom without looking
+im-25,booster,1,Salvage Yard,card-back,Immediate,,Reveal cards from your Mine until you find an Ongoing card. Play it and shuffle the rest back
+im-26,booster,1,Scrap Heap,card-back,Immediate,,"+1 {heart} for each Immediate card in your discard pile, including this one"
+im-27,booster,1,Second Wind,card-back,Immediate,,+1 {heart} for each Monster you've survived this Dig
+im-28,booster,1,Sneak Attack,card-back,Immediate,,Dig 2 cards. Defeat any Monster you dig
+im-29,booster,2,Spare Parts,card-back,Immediate,,+1 {extraroll} and +1 {grit}
+im-30,booster,1,Stink Bomb,card-back,Immediate,,Look at the top 3 cards of your Mine. Move any Monsters to the bottom
+im-31,booster,1,Surprise Package,card-back,Immediate,,"When kept from a Booster Pack, also keep the next Immediate card in the Booster Deck. Shuffle the top Immediate card of your discard pile back into your Mine"
+im-32,booster,1,Tool Shed,card-back,Immediate,,+1 {grit} for each Ongoing card you have
+im-33,booster,1,Wishing Well,card-back,Immediate,,Shuffle the top 2 Immediate cards of your discard pile back into your Mine
+im-34,booster,1,Wormhole,card-back,Immediate,,"Reveal cards from your Mine until you find an Immediate card. Do it, then shuffle the rest back"
+im-35,booster,1,Wrench Rat,card-back,Immediate,,+2 to your next roll
+on-70,booster,1,Junk Golem,card-back,Ongoing,6,Put 1 {damage} on the Monster for each Single-Use card in your discard pile
+on-71,booster,1,Scrap Dealer,card-back,Ongoing,,"Any time, discard any of your Ongoing cards, including this one, for +2 {grit} each"
+on-72,booster,1,Last Stand,card-back,Ongoing,,"Any time, discard any of your Ongoing cards, including this one, for +1 {extraroll} each"
+on-73,booster,1,Time Wizard,card-back,Ongoing,,"When you dig an Immediate card, you may shuffle it back into your Mine instead. Any time, discard this for +2 {grit}"
+on-74,booster,1,Trash Compactor,card-back,Ongoing,,"Any time, discard any of your unused Single-Use cards for +1 {heart} each"
+on-75,booster,1,Recycler,card-back,Ongoing,,"Whenever you discard a Single-Use card, +1 {grit}"
+co-35,booster,1,Comeback Kit,card-back,Consumable,,"Discard for +2 {heart}, then put this card on the bottom of your Mine"
+on-76,booster,1,Bargain Badger,card-back,Ongoing,,"When dug, +1 {grit}. After you roll, 2 {grit} gives +1 to your result instead of 3"
+on-77,booster,1,Encore Parrot,card-back,Ongoing,,"Once per battle, untap all your Ongoing cards"
+co-36,booster,1,Refresh Elixir,card-back,Consumable,,Discard to untap all your Ongoing cards and gain 1 {heart}
+on-78,booster,1,Battery Beetle,card-back,Ongoing,,"In a battle, tap any of your numbered Ongoing cards for +1 {grit} each"
+on-79,booster,1,Wake-Up Rooster,card-back,Ongoing,,Tap this card to untap 1 of your Ongoing cards
+gauntlet-8,gauntlet,1,Gauntlet Monster,card-back,Monster,,{damage} 8
+gauntlet-9,gauntlet,1,Gauntlet Monster,card-back,Monster,,{damage} 9
+gauntlet-10,gauntlet,1,Gauntlet Monster,card-back,Monster,,{damage} 10
+gauntlet-11,gauntlet,1,Gauntlet Monster,card-back,Monster,,{damage} 11

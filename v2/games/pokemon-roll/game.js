@@ -59,6 +59,8 @@ const PokemonRollGame = (() => {
     },
     // every roll, draw and shuffle moves the game's one random number, so a change in it means something was shown
     reveals: (a, b) => a.rng !== b.rng,
+    // the physical pieces and the table, ready for Tabletop Simulator (pieces.js; SPEC 3.8). Play never reads them.
+    components: PokemonRollPieces.components, faces: PokemonRollPieces.faces, layout: PokemonRollPieces.layout,
   });
 })();
 if (typeof module !== 'undefined') module.exports = PokemonRollGame;

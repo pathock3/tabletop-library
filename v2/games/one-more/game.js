@@ -24,5 +24,7 @@ const OneMoreGame = TL.defineGame({
   },
   legalMoves: s => [Engine.canDraw(s) && { move: 'draw' }, Engine.canSave(s) && { move: 'save' }, Engine.canPass(s) && { move: 'endTurn' }].filter(Boolean),
   reveals: (a, b) => b.draw.length < a.draw.length,          // a card came off the pile
+  // the physical pieces and the table, ready for Tabletop Simulator (pieces.js; SPEC 3.8). Play never reads them.
+  components: OneMorePieces.components, faces: OneMorePieces.faces, layout: OneMorePieces.layout,
 });
 if (typeof module !== 'undefined') module.exports = OneMoreGame;

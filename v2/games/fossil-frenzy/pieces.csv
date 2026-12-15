@@ -1,0 +1,13 @@
+id,deck,count,name,back,value,gem,tier
+map-2,maps,8,Map 2,sand,2,no,plain
+map-3,maps,8,Map 3,sand,3,no,plain
+map-5,maps,4,Map 5,sand,5,no,aged
+map-6,maps,4,Map 6,sand,6,no,aged
+map-7,maps,4,Map 7,sand,7,no,aged
+map-9,maps,2,Map 9,sand,9,no,gold
+map-10,maps,2,Map 10,sand,10,no,gold
+map-11,maps,2,Map 11,sand,11,no,gold
+gem-map-10,maps,3,Gem map 10,sand,10,yes,gem
+gem-map-11,maps,3,Gem map 11,sand,11,yes,gem
+gem-map-12,maps,3,Gem map 12,sand,12,yes,gem
+gem-map-15,maps,3,Gem map 15,sand,15,yes,gem

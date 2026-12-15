@@ -1,8 +1,8 @@
 // Torn Treasure on the new engine: the same rules as the old version, its own saves, and thousands of random games.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { read, scriptsOf, loadGame } = require('../../../tests/helpers');
-const { Engine, GAME_DATA, Bots, FossilFrenzyGame: G, TL } = loadGame('fossil-frenzy', ['data', 'engine', 'bots', 'campaign'], ['Engine', 'GAME_DATA', 'Bots', 'FossilFrenzyGame', 'TL']);
+const { read, scriptsOf, loadGame, piecesProblems } = require('../../../tests/helpers');
+const { Engine, GAME_DATA, Bots, FossilFrenzyGame: G, FossilFrenzyPieces: P, TL } = loadGame('fossil-frenzy', ['data', 'engine', 'bots', 'campaign'], ['Engine', 'GAME_DATA', 'Bots', 'FossilFrenzyGame', 'FossilFrenzyPieces', 'TL']);
 
 const OLD = scriptsOf(read('games/fossil-frenzy/index.html')), NEW = scriptsOf(read('v2/games/fossil-frenzy/index.html'));
 const LEVELS = GAME_DATA.campaign.levels;
@@ -72,4 +72,21 @@ test('a finished game can be saved and loaded; a peek and a flip count as showin
   const flipped = TL.apply(G, peeked, peeked.current, other).state;
   assert.equal(G.reveals(peeked, flipped), true, 'a flip too');
   assert.equal(TL.apply(G, mid, mid.current, { move: 'flipOwn' }).ok, false, 'a move the old engine refuses is refused, not a crash');
+});
+
+test('pieces (SPEC 3.8): one box of hex map tiles holds every level, each level sets out its own, and every fossil in play is one physical tile', () => {
+  assert.deepEqual(piecesProblems('fossil-frenzy', G, P), []);
+  const box = new Set(TL.components.copies(G.components).map(c => c.uid));
+  const levels = GAME_DATA.campaign.levels;
+  for (let level = 0; level < levels.length; level++) {
+    const s = G.setup({ seats: 2, seed: 7, level });
+    const used = s.tokens.map(t => P.uidOf(s, t.id));
+    assert.equal(new Set(used).size, used.length, levels[level].id + ': every fossil is a different tile');
+    for (const u of used) assert.ok(box.has(u), levels[level].id + ': ' + u + ' is in the box');
+    const set = P.setupFor(level).filter(x => x.zone === 'dig-site');
+    assert.equal(set.reduce((n, x) => n + x.count, 0), s.cells.length, levels[level].id + ': one tile on every space');
+    const places = s.cells.map(c => P.placeOf(c).join());
+    assert.equal(new Set(places).size, places.length, levels[level].id + ': no two spaces in the same place');
+  }
+  assert.ok(G.components.find(c => c.kind === 'die' && c.sides === GAME_DATA.die.sides), 'the die that decides who goes first');
 });

@@ -58,6 +58,8 @@ const FossilFrenzyGame = (() => {
       const shown = s => s.turn.revealed.length + (s.turn.peeked !== null && s.turn.peeked !== undefined ? 1 : 0);
       return b.turnNo !== a.turnNo ? shown(b) > 0 : shown(b) > shown(a);
     },
+    // the physical pieces and the table, ready for Tabletop Simulator (pieces.js; SPEC 3.8). Play never reads them.
+    components: FossilFrenzyPieces.components, faces: FossilFrenzyPieces.faces, layout: FossilFrenzyPieces.layout,
   });
 })();
 if (typeof module !== 'undefined') module.exports = FossilFrenzyGame;

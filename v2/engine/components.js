@@ -201,9 +201,16 @@
     }
     return out;
   }
+  // Helpers for face drawings. xml() makes text safe inside SVG; svg() wraps a drawing in the self-contained outer tag
+  // for a component's real size (the drawing's own units are millimetres unless viewBox says otherwise).
+  const xml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  function svg(c, inner, viewBox) {
+    const [w, h] = sizeOf(c);
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + 'mm" height="' + h + 'mm" viewBox="' + (viewBox || '0 0 ' + w + ' ' + h) + '">' + inner + '</svg>';
+  }
   // Pixels for a master image of a component at DPI (an exporter's starting point).
   const pixels = (c, dpi = DPI) => sizeOf(c).map(mm => Math.round(mm / 25.4 * dpi));
 
-  TL.components = { ID, KINDS, DICE, SHAPES, ZONE_KINDS, SIZES, DPI, problems, check, copies, uid, parseUid, fromRows, seatPlaces, render, svgProblem, checkFaces, pixels, sizeOf };
+  TL.components = { ID, KINDS, DICE, SHAPES, ZONE_KINDS, SIZES, DPI, problems, check, copies, uid, parseUid, fromRows, seatPlaces, render, svgProblem, checkFaces, pixels, sizeOf, xml, svg };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.components;
 })(typeof window !== 'undefined' ? window : globalThis);

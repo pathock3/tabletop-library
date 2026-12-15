@@ -1,8 +1,8 @@
 // Pokémon Roll! on the new engine: the same rules as the old version, its own saves, and whole random campaigns.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { read, scriptsOf, loadGame } = require('../../../tests/helpers');
-const L = loadGame('pokemon-roll', ['data', 'engine', 'bots'], ['Engine', 'GAME_DATA', 'Bots', 'PokemonRollGame', 'TL']);
+const { read, scriptsOf, loadGame, piecesProblems } = require('../../../tests/helpers');
+const L = loadGame('pokemon-roll', ['data', 'engine', 'bots'], ['Engine', 'GAME_DATA', 'Bots', 'PokemonRollGame', 'PokemonRollPieces', 'TL']);
 const { PokemonRollGame: G, TL } = L;
 
 const OLD = scriptsOf(read('games/pokemon-roll/index.html')), NEW = scriptsOf(read('v2/games/pokemon-roll/index.html'));
@@ -65,4 +65,22 @@ test('a move the engine refuses is a refusal, not a crash', () => {
   assert.equal(r.ok, false);
   const r2 = TL.apply(G, TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter: GAME_DATA_starter() } } }).state, 0, { move: 'act', args: { a: { t: 'go', node: 'no-such-place' } } });
   assert.equal(r2.ok, false);
+});
+
+test('pieces (SPEC 3.8): every card on the card sheet is one physical card in its location\'s deck, with the map and ten dice', () => {
+  const { PokemonRollGame: G, PokemonRollPieces: P, GAME_DATA: D, TL } = L;
+  assert.deepEqual(piecesProblems('pokemon-roll', G, P), []);
+  const ids = D.cardsPsv.trim().split('\n').map(l => l.split('|')[1].trim());
+  const cards = G.components.filter(c => c.kind === 'card');
+  assert.equal(cards.length, ids.length, 'one card per line of the sheet');
+  const box = new Set(TL.components.copies(G.components).map(c => c.uid));
+  for (const id of ids) assert.ok(box.has(P.uidOf(id)), id + ' is a card in the box');
+  assert.equal(new Set(ids.map(P.uidOf)).size, ids.length, 'no two sheet ids are the same card');
+  for (const c of cards) {
+    const f = D.cardsPsv.trim().split('\n').map(l => l.split('|')).find(r => r[1].trim() === c.card);
+    assert.equal(c.hp, +f[6], c.id + ': health'); assert.equal(c.level, +f[4], c.id + ': level');
+    assert.deepEqual(c.moves, f.slice(9, 15).map(x => x.trim()), c.id + ': the six moves, Roll of 6 first');
+  }
+  const die = G.components.find(c => c.kind === 'die');
+  assert.equal(die.sides, 6); assert.equal(die.count, 2 * D.rules.maxDice);
 });

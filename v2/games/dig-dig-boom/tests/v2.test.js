@@ -1,8 +1,8 @@
 // Dig Dig BOOM! on the new engine: the same rules as the old version, its own saves, its own Undo, and whole random games.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { read, scriptsOf, loadGame } = require('../../../tests/helpers');
-const L = loadGame('dig-dig-boom', ['data', 'engine', 'dig', 'board', 'run', 'ai'], ['DDB', 'Engine', 'Dig', 'Run', 'Match', 'DigDigBoomGame', 'TL']);
+const { read, scriptsOf, loadGame, piecesProblems } = require('../../../tests/helpers');
+const L = loadGame('dig-dig-boom', ['data', 'engine', 'dig', 'board', 'run', 'ai'], ['DDB', 'Engine', 'Dig', 'Run', 'Match', 'DigDigBoomGame', 'DigDigBoomPieces', 'TL']);
 const { DigDigBoomGame: G, TL, Match } = L;
 
 const OLD = scriptsOf(read('games/dig-dig-boom/index.html')), NEW = scriptsOf(read('v2/games/dig-dig-boom/index.html'));
@@ -71,4 +71,22 @@ test('the toolkit leaves Undo to the game (its opponents dig at the same time), 
   assert.match(NEW.solo, /S\.undos\.push\(u\)/);
   assert.match(NEW.solo, /TL\.table\.state\.mode === 'playtest'/);
   assert.match(read('v2/engine/table.js'), /const own = \(\) => !!\(h\.undo && !S\.session\)/);
+});
+
+test('pieces (SPEC 3.8): every card in the card list, a Starting deck for each seat, the shared Booster Deck, the Gauntlet Monsters and the d10', () => {
+  const { DigDigBoomGame: G, DigDigBoomPieces: P, DDB: D, TL } = L;
+  assert.deepEqual(piecesProblems('dig-dig-boom', G, P), []);
+  assert.equal(P.seats, 1 + D.ai.opponents.length);
+  for (const c of D.cards) {
+    const p = G.components.find(x => x.id === c.id.toLowerCase());
+    assert.ok(p, c.id + ' is in the box');
+    assert.equal(p.count, c.deck === D.rules.startingDeck ? c.count * P.seats : c.count, c.id + ': count');
+    assert.equal(p.text, c.text, c.id + ': text');
+    if (c.deck === D.rules.startingDeck) {
+      const mines = Array.from({ length: P.seats }, (_, k) => P.startingCopies(c.id, k)).flat();
+      assert.deepEqual(mines.sort(), TL.components.copies([p]).map(x => x.uid).sort(), c.id + ': each copy belongs to exactly one seat\'s Mine');
+    }
+  }
+  assert.deepEqual(G.components.find(c => c.kind === 'die').sides, D.rules.die);
+  assert.deepEqual(TL.components.sizeOf(G.components[0]), [63.5, 88.9], '2.5 x 3.5 inches');
 });
