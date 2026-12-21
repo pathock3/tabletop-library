@@ -6,7 +6,10 @@
        (flip on the long edge). A piece bigger than the paper is shrunk to fit and its page says so.
        The last page lists the dice and anything else that is not printed (a parts list).
      TL.print.open(Game, o) opens the pages in a new window ready to print (Save as PDF works from there)  (browser)
-   Every engine game's menu has "Print and play".
+   TL.print.rulebook(Game) -> the HTML of a printable rules book made from the game itself: its box art, players,
+     what is in the box (a picture of each kind of piece with its count), the setup (from layout.setup), How to play
+     (game.help) and the tips. TL.print.openRules(Game) opens it ready to print (browser).
+   Every engine game's menu has "Print and play" and "Rules book".
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -69,6 +72,23 @@
     w.document.close();
     return true;
   }
-  TL.print = { pages, open, PAPER };
+  function rulebook(def) {
+    const C = TL.components, L = def.layout || {}, zones = L.zones || {};
+    const zname = z => ((zones[z] || {}).label || z.replace(/-/g, ' '));
+    const kinds = (def.components || []).filter(c => c.kind !== 'die' || true);
+    const box = kinds.map(c => { let img = ''; try { if (c.face && def.faces[c.face]) img = `<img alt="" src="${href(C.render(def, c.id, 1, 'face'))}">`; } catch (e) { img = ''; }
+      return `<figure>${img || `<div class="ph">${esc(c.kind === 'die' ? 'd' + c.sides : c.kind)}</div>`}<figcaption>${esc((c.count || 1) + ' × ' + (c.name || c.id))}</figcaption></figure>`; }).join('');
+    const setup = (L.setup || []).map(r => { const n = (def.components || []).filter(c => (r.deck !== undefined ? c.deck === r.deck : c.id === r.component)).reduce((t, c) => t + (c.count || 1), 0), what = r.deck !== undefined ? r.deck.replace(/-/g, ' ') + ' cards' : ((def.components || []).find(c => c.id === r.component) || {}).name || r.component, z = zones[r.zone] || {};
+      return `<li>${esc(n + ' ' + what)}: ${z.owner === 'seat' ? 'deal them out round the players' : z.kind === 'pile' ? 'stack them as the ' + esc(zname(r.zone)) + ' pile' : z.kind === 'bag' ? 'put them in the ' + esc(zname(r.zone)) + ' bag' : 'put them in the ' + esc(zname(r.zone)) + ' area'}${z.kind === 'pile' || r.faceDown ? ', face down' : r.faceUp ? ', face up' : ''}${z.kind === 'pile' && r.shuffle !== false ? ', shuffled' : ''}.</li>`; }).join('');
+    const help = String(def.help || '').split(/\n\s*\n/).filter(Boolean).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+    const tips = Object.values(def.tips || {}).map(t => `<li>${esc(t)}</li>`).join('');
+    const seats = def.seats ? (def.seats.min === def.seats.max ? def.seats.min : def.seats.min + '–' + def.seats.max) + (def.seats.max === 1 ? ' player' : ' players') : '';
+    const art = TL.parts && TL.parts.boxArt ? TL.parts.boxArt(def, { width: 600 }) : '';
+    return `<!doctype html><meta charset="utf-8"><title>${esc((def.title || def.id) + ' rules')}</title><style>body { font: 16px/1.5 Georgia, serif; max-width: 720px; margin: 24px auto; padding: 0 18px; color: #222; } h1 { font-size: 34px; margin: 8px 0 0; } .sub { color: #666; } .art svg { width: 100%; height: auto; } .box { display: flex; flex-wrap: wrap; gap: 12px; } figure { margin: 0; width: 110px; text-align: center; font: 13px sans-serif; } figure img { max-width: 100%; max-height: 120px; } .ph { height: 80px; border: 1px dashed #999; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #666; } h2 { margin-top: 28px; border-bottom: 2px solid #ddd; } .bar { position: sticky; top: 0; background: #222; color: #fff; padding: 8px; text-align: center; font: 15px sans-serif; } @media print { .bar { display: none; } h2 { break-after: avoid; } figure { break-inside: avoid; } }</style>`
+      + `<div class="bar"><button onclick="print()">Print or save as PDF</button></div><div class="art">${art}</div><h1>${esc(def.title || def.id)}</h1><p class="sub">${esc([def.tagline, seats].filter(Boolean).join(' · '))}</p>`
+      + `<h2>What is in the box</h2><div class="box">${box}</div>${setup ? `<h2>Setting up</h2><ol>${setup}</ol>` : ''}${help ? `<h2>How to play</h2>${help}` : ''}${tips ? `<h2>Tips</h2><ul>${tips}</ul>` : ''}${def.credits ? `<p class="sub">${esc(def.credits)}</p>` : ''}`;
+  }
+  function openRules(def) { const w = root.open('', '_blank'); if (!w) return false; w.document.write(rulebook(def)); w.document.close(); return true; }
+  TL.print = { pages, open, rulebook, openRules, PAPER };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.print;
 })(typeof window !== 'undefined' ? window : globalThis);

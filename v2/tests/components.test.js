@@ -162,3 +162,9 @@ test('print and play: every printable piece at real size on pages, backs mirrore
   assert.match(P[P.length - 1].svg, /parts/);
   assert.match(TL.print.pages(globalThis.SampleGame, { paper: 'a4' })[0].svg, /width="210mm"/);
 });
+
+test('rules book: made from the game itself (box, setup, How to play)', () => {
+  const html = TL.print.rulebook(globalThis.SampleGame);
+  assert.match(html, /<h1>Crazy Eights<\/h1>/); assert.match(html, /What is in the box/); assert.match(html, /Setting up/); assert.match(html, /How to play/);
+  assert.ok((html.match(/<figure>/g) || []).length >= 52);
+});
