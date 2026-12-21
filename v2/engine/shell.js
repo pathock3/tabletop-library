@@ -164,6 +164,8 @@
           if (a.dataset.a === 'continue') { L.close(); menuBtn.hidden = false; resolve({ action: 'continue' }); }
           if (a.dataset.a === 'new') {
             const list = players.slice(0, n).map((p, i) => ({ kind: p.kind, level: p.level, name: (p.name || '').trim() || (p.kind === 'bot' ? 'Computer ' + (i + 1) : 'Player ' + (i + 1)) }));
+            // 'You' only makes sense when one person plays
+            if (list.filter(p => p.kind === 'human').length > 1) list.forEach((p, i) => { if (p.kind === 'human' && p.name === 'You') p.name = 'Player ' + (i + 1); });
             if (st) { st.setJSON('players', list); st.set('teach', teach ? '1' : '0'); }
             if (teach) { seen.clear(); if (st) st.setJSON('tips-seen', []); }
             L.close(); menuBtn.hidden = false; resolve({ action: 'new', players: list, teach, split: split && list.filter(p => p.kind === 'human').length >= 2, options: game.options ? Object.assign({}, ...game.options.map(x => ({ [x.id]: pv(x) }))) : undefined, level: (shows(game.campaign || {}) && level) || undefined });

@@ -26,6 +26,10 @@
    A board whose shape changes from game to game (a campaign level's) keeps its grid in the state: s.zones[name].grid.
    Tokens show from view.tokens, with game.tokens = { coin: { label: 'Coins', colour: '#f5c542' } } for their look.
    A zone with places: true draws the named places of modules/places.js (tap target 'place:<name>'; region: only that region's).
+   Trading (modules/trade.js): the open offers to the viewer show as cards in the bar, each with the buttons of the
+   moves whose ui.offer is that offer's id (Accept, Decline, Counter…); a move with ui.trade opens the offer builder.
+   A zone with sheet: '<name>' draws its owner's copy of a roll-and-write sheet (modules/sheet.js): each box is a tap target
+   TL.sheet.target(name, seat, section, i); crossed boxes show ✕, circled ones ○, number boxes their number.
    view.showing (TL.cards.show) opens a numbered pop-up of cards with the result in words; each screen closes it with OK.
    view.summary (TL.scoring.summary) opens a scoreboard: each seat's lines and total, best first; OK closes it.
    Press and hold a pile or a zone to look through it: every card in it this seat may see, numbered, top first.
@@ -64,10 +68,11 @@
   // ---------------- pure: what each touch does ----------------
   const cellKey = (zone, cell) => 'cell:' + zone + ':' + cell;
   function gestures(moves) {
-    const g = { tap: {}, drag: {}, buttons: [], selects: [], draggable: new Set(), tappable: new Set() };
+    const g = { tap: {}, drag: {}, buttons: [], selects: [], trades: [], draggable: new Set(), tappable: new Set() };
     for (const mv of moves || []) {
       const u = mv.ui; if (!u) continue;
       if (Array.isArray(u.select)) { g.selects.push({ label: u.button || 'Choose', mv }); continue; }
+      if (u.trade) { g.trades.push({ label: u.button || 'Make an offer', mv }); continue; }
       if (u.drag !== undefined) {
         const to = u.cell !== undefined ? cellKey(u.to, u.cell) : u.to;
         ((g.drag[u.drag] = g.drag[u.drag] || {})[to] = g.drag[u.drag][to] || []).push(mv);
@@ -189,6 +194,30 @@
 .tt-timer { position: absolute; right: 16px; top: calc(max(10px, env(safe-area-inset-top)) + 58px); z-index: 30; min-width: 64px; padding: 6px 12px; border-radius: 16px; background: rgba(10,8,14,.72); font: 800 20px ui-monospace, Menlo, monospace; text-align: center; }
 .tt-timer.low { background: #c0392b; }
 .tt-places { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.tt-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: rgba(0,0,0,.35); border: 2px solid #ffe08a; }
+.tt-offer.mine { border-color: rgba(255,255,255,.3); opacity: .85; }
+.tt-offer-text { display: flex; align-items: center; gap: 6px; font-size: 16px; }
+.tt-trade h4 { margin: 10px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #c6bdd8; }
+.tt-step { display: flex; align-items: center; gap: 8px; margin: 4px 0; } .tt-step span { min-width: 90px; } .tt-step b { min-width: 24px; text-align: center; font-size: 18px; }
+.tt-trade-pieces, .tt-trade-to { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.tt-chip { min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: inherit; font: 600 14px -apple-system, system-ui, sans-serif; }
+.tt-chip.on { background: #6b4bd8; border-color: #a58cff; color: #fff; }
+.tt-row { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.tt-btn.quiet { background: #3a3150; color: #fff; box-shadow: none; }
+.tt-sheet { display: flex; flex-direction: column; gap: 6px; padding: 4px; background: #f7f1e1; color: #2a2116; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+.tt-sheet-row { display: flex; align-items: center; gap: 8px; }
+.tt-sheet-row > b { min-width: 64px; font-size: 14px; }
+.tt-sheet-row.closed { opacity: .45; }
+.tt-boxes { display: flex; flex-wrap: wrap; gap: 4px; }
+.tt-box { position: relative; width: 44px; height: 44px; border: 2px solid #6d5c43; border-radius: 6px; display: flex; align-items: center; justify-content: center; font: 700 16px -apple-system, system-ui, sans-serif; background: #fffaf0; }
+.tt-box small { position: absolute; top: 1px; left: 3px; font-size: 9px; opacity: .6; }
+.tt-box.done span { font-size: 22px; color: #b3261e; }
+.tt-box.can { border-color: #c98a00; background: #ffe9a8; cursor: pointer; }
+.tt-box.tt-target { border-color: #c98a00; }
+.tt-sheet.mini { padding: 2px; gap: 2px; border-radius: 6px; }
+.tt-sheet.mini .tt-box { width: 12px; height: 12px; border-width: 1px; border-radius: 2px; font-size: 8px; }
+.tt-sheet.mini .tt-box span { font-size: 8px; } .tt-sheet.mini .tt-box:not(.done) span { visibility: hidden; }
+.tt-sheet.mini .tt-boxes { gap: 1px; } .tt-sheet.mini .tt-sheet-row { gap: 2px; }
 .tt-place { position: relative; min-width: 96px; min-height: 64px; padding: 6px 10px 22px; border-radius: 12px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.22); display: flex; flex-direction: column; align-items: center; font-size: 15px; text-transform: capitalize; }
 .tt-place small { opacity: .75; font-size: 12px; }
 .tt-place.can, .tt-place.tt-target { border-color: #ffe08a; background: rgba(255,224,138,.2); }
@@ -283,6 +312,7 @@
       } else if (z.kind === 'grid' && (z.grid || d.grid)) Z.appendChild(boardEl(name, z, z.grid ? Object.assign({}, d, { grid: z.grid }) : d));
       else if (z.kind === 'track' && d.track) Z.appendChild(trackEl(name, z, d));
       else if (d.places) Z.appendChild(placesEl(d));
+      else if (d.sheet) Z.appendChild(sheetEl(d.sheet, z.owner, opts.mini));
       else if (z.kind === 'hand' && opts.fan) fan(Z, name, z);
       else { z.items.forEach((p, i) => Z.appendChild(pieceEl(p, name, i, z))); if (!z.items.length && z.kind !== 'tray') Z.insertAdjacentHTML('beforeend', `<span class="tt-empty">${esc(d.empty || '')}</span>`); }
       for (const b of G.buttons.filter(x => x.zone === name)) Z.appendChild(buttonEl(b));
@@ -336,6 +366,20 @@
       }
       return box;
     }
+    // a seat's copy of a roll-and-write sheet (modules/sheet.js)
+    function sheetEl(name, seat, mini) {
+      const box = doc.createElement('div'); box.className = 'tt-sheet' + (mini ? ' mini' : '');
+      const S = (frame.view.sheets || {})[name], mine = S && S.by[seat];
+      if (!S || !mine) { box.innerHTML = '<span class="tt-empty">Hidden</span>'; return box; }
+      for (const x of S.sections) {
+        const m = mine[x.id] || {}, closed = S.locked.includes(x.id);
+        const cells = x.boxes.map((lab, i) => { const key = 'sheet:' + name + ':' + seat + ':' + x.id + ':' + i, v = m[i];
+          const shown = v === undefined ? (x.kind === 'number' ? '' : esc(lab)) : v === 'x' ? '✕' : v === 'o' ? '○' : esc(v);
+          return `<div class="tt-box${v !== undefined ? ' done' : ''}${G.tappable.has(key) ? ' can' : ''}" data-target="${esc(key)}" aria-label="${esc(x.label + ' ' + lab + (v !== undefined ? ', marked' : ''))}">${x.kind === 'number' && v === undefined && !mini ? `<small>${esc(lab)}</small>` : ''}<span>${shown}</span></div>`; }).join('');
+        box.insertAdjacentHTML('beforeend', `<div class="tt-sheet-row${closed ? ' closed' : ''}" data-sec="${esc(x.id)}">${mini ? '' : `<b>${esc(x.label)}</b>`}<div class="tt-boxes">${cells}</div></div>`);
+      }
+      return box;
+    }
     // named places (modules/places.js): each a tile with its name, its limit and who is on it; tap target 'place:<name>'
     function placesEl(d) {
       const box = doc.createElement('div'); box.className = 'tt-places';
@@ -353,6 +397,39 @@
         const L = looks[t] || {}, key = 'token:' + holder + ':' + t, pulse = prevTokens[key] !== undefined && prevTokens[key] !== n;
         return `<span class="tt-chip${G.tappable.has(key) ? ' can' : ''}${pulse ? ' pulse' : ''}" data-target="${esc(key)}" style="--c:${esc(L.colour || '#f5c542')}"><i></i>${n}<small>${esc(L.label || t)}</small></span>`;
       }).join('');
+    }
+    // names for things in an offer: token types by game.tokens, pieces by their component's name
+    const thingName = (x, n) => { const t = (game.tokens || {})[x]; if (t) return n === 1 && t.one ? t.one : t.label || x; const c = compOf(game, x); return (c && c.name) || (game.pieceName ? game.pieceName(x) : x); };
+    // the offer builder: who to, what you give, what you want; it fills the move's args { to, give, get }
+    function tradeBuilder(mv) {
+      const u = mv.ui.trade, me = frame.viewer, view = frame.view, withs = u.with || [...Array(frame.seats).keys()].filter(i => i !== me);
+      let to = withs.length === 1 ? withs[0] : (u.all ? 'all' : withs[0]);
+      const give = { tokens: {}, pieces: [] }, get = { tokens: {}, pieces: [] };
+      const types = u.tokens || Object.keys(game.tokens || {});
+      const have = (h, t) => (view.tokens && view.tokens[h] && view.tokens[h][t]) || 0;
+      const owned = h => u.pieces ? [].concat(...Object.values(view.zones || {}).filter(z => z.owner === h).map(z => z.items.filter(p => !String(p).startsWith('?')))) : [];
+      const P = doc.createElement('div'); P.className = 'tt-zoom tt-trade';
+      const draw = () => {
+        const step = (sideName, sd, t, max) => `<div class="tt-step"><span>${esc(thingName(t, 2))}</span><button class="tt-btn" data-s="${sideName}" data-t="${esc(t)}" data-d="-1" ${!(sd.tokens[t] > 0) ? 'disabled' : ''}>−</button><b>${sd.tokens[t] || 0}</b><button class="tt-btn" data-s="${sideName}" data-t="${esc(t)}" data-d="1" ${(sd.tokens[t] || 0) >= max ? 'disabled' : ''}>+</button></div>`;
+        const pieces = (sideName, sd, list) => list.length ? `<div class="tt-trade-pieces">${list.map(p => `<button class="tt-chip${sd.pieces.includes(p) ? ' on' : ''}" data-s="${sideName}" data-p="${esc(p)}">${esc(thingName(p, 1))}</button>`).join('')}</div>` : '';
+        const other = to === 'all' ? null : to;
+        P.innerHTML = `<div class="tt-show-box"><h3>Make an offer</h3>
+          ${withs.length > 1 || u.all ? `<div class="tt-trade-to">${withs.map(i => `<button class="tt-chip${to === i ? ' on' : ''}" data-to="${i}">${esc(nameOf(i))}</button>`).join('')}${u.all ? `<button class="tt-chip${to === 'all' ? ' on' : ''}" data-to="all">Everyone</button>` : ''}</div>` : ''}
+          <h4>You give</h4>${types.map(t => step('give', give, t, have(me, t))).join('')}${pieces('give', give, owned(me))}
+          <h4>You want</h4>${types.map(t => step('get', get, t, other === null ? 99 : have(other, t) || 0)).join('')}${other === null ? '' : pieces('get', get, owned(other))}
+          <p class="tt-show-result">${esc(TL.trade.describe({ give, get }, thingName))}</p>
+          <div class="tt-row"><button class="tt-btn" data-go="1">${esc(mv.ui.button || 'Offer')}</button><button class="tt-btn quiet" data-close="1">Cancel</button></div></div>`;
+      };
+      P.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b || b.disabled) return;
+        if (b.dataset.close) { P.remove(); return; }
+        if (b.dataset.to !== undefined) { to = b.dataset.to === 'all' ? 'all' : Number(b.dataset.to); get.pieces = []; }
+        else if (b.dataset.t) { const sd = b.dataset.s === 'give' ? give : get; sd.tokens[b.dataset.t] = Math.max(0, (sd.tokens[b.dataset.t] || 0) + Number(b.dataset.d)); }
+        else if (b.dataset.p) { const sd = b.dataset.s === 'give' ? give : get, i = sd.pieces.indexOf(b.dataset.p); if (i >= 0) sd.pieces.splice(i, 1); else sd.pieces.push(b.dataset.p); }
+        else if (b.dataset.go) { P.remove(); o.onMove(Object.assign({}, mv, { args: Object.assign({}, mv.args, { to, give, get }) })); return; }
+        draw();
+      });
+      draw(); R.appendChild(P);
     }
     function buttonEl(b) { const e = doc.createElement('button'); e.className = 'tt-btn'; e.type = 'button'; e.textContent = b.label; e.dataset.button = b.label + '|' + (b.zone || ''); if (armed && armed.button === e.dataset.button) { e.classList.add('arm'); e.textContent = 'Tap again: ' + b.label; } return e; }
 
@@ -390,8 +467,16 @@
         N.bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-pick="go" ${n < lo || n > hi ? 'disabled style="opacity:.5"' : ''}>${esc(u.button || 'Choose')} (${n})</button><button class="tt-btn" type="button" data-pick="cancel" style="background:#3a3150;color:#fff;box-shadow:none">Cancel</button>`); }
       else {
         const onTable = new Set(); N.table.querySelectorAll('[data-zone]').forEach(e => onTable.add(e.dataset.zone)); N.side.querySelectorAll('[data-zone]').forEach(e => onTable.add(e.dataset.zone)); N.me.querySelectorAll('[data-zone]').forEach(e => onTable.add(e.dataset.zone));
-        for (const b of G.buttons.filter(x => !x.zone || !onTable.has(x.zone))) N.bar.appendChild(buttonEl(b));
+        for (const b of G.buttons.filter(x => (!x.zone || !onTable.has(x.zone)) && !x.moves.some(m => m.ui.offer !== undefined && view.trades))) N.bar.appendChild(buttonEl(b));
         G.selects.forEach((x, i) => N.bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-select="${i}">${esc(x.label)}</button>`));
+        G.trades.forEach((x, i) => N.bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-trade="${i}">${esc(x.label)}</button>`));
+        if (view.trades && TL.trade && f.viewer >= 0) for (const of of view.trades.list.filter(x => x.status === 'open' && x.from !== f.viewer && (x.to === 'all' || x.to === f.viewer) && !(x.declined || []).includes(f.viewer))) {
+          const C = doc.createElement('div'); C.className = 'tt-offer';
+          C.innerHTML = `<div class="tt-offer-text"><span class="tt-dot" style="--c:${colourOf(of.from)}"></span><b>${esc(nameOf(of.from))}</b> offers ${esc(TL.trade.describe(of, thingName))}</div>`;
+          for (const b of G.buttons.filter(x => x.moves.some(m => m.ui.offer === of.id))) C.appendChild(buttonEl(b));
+          N.bar.prepend(C);
+        }
+        if (view.trades && f.viewer >= 0) for (const of of view.trades.list.filter(x => x.status === 'open' && x.from === f.viewer)) N.bar.insertAdjacentHTML('afterbegin', `<div class="tt-offer mine"><div class="tt-offer-text">You offer ${esc(TL.trade.describe(of, thingName))}${of.to === 'all' ? ' to everyone' : ' to ' + esc(nameOf(of.to))}</div></div>`);
       }
       if (sc.hand) N.hand.appendChild(zoneEl(sc.hand, { fan: true }));
       // what changed
@@ -617,6 +702,8 @@
       Zm.addEventListener('pointerup', () => Zm.remove()); R.appendChild(Zm);
     }
     function onClick(e) {
+      const tb = e.target.closest('[data-trade]');
+      if (tb && R.contains(tb)) { const x = G.trades[+tb.dataset.trade]; if (x) tradeBuilder(x.mv); return; }
       const sb = e.target.closest('[data-select],[data-pick]');
       if (sb && R.contains(sb)) {
         if (sb.dataset.select !== undefined) { picking = { mv: G.selects[+sb.dataset.select].mv, chosen: [] }; selected = null; }

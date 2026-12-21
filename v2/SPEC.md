@@ -163,7 +163,7 @@ v2/
     core.js               game definition, moves, phases, who may act, time and timers, undo snapshots, random, views
     store.js  net.js  table.js  csv.js  components.js  parts.js      (built before 2026-12-21)
     modules/              the rules modules (3.6): zones, cards, deck52, melds, decks, market, draft, tricks, dice,
-                          tokens, grid, track, places, auction, secret, effects, scoring, campaign, memory, tiles,
+                          tokens, grid, track, places, auction, secret, effects, scoring, campaign, memory, tiles, sheet, trade,
                           roles, turns, match.  No DOM: they run in the page and in Node.
     tabletop.js           the table and everything on it: zones, pieces, hands, drag and drop, animation (3.5)
     shell.js              the page around the table: the menu, new-game screen, tips, pass-the-iPad, prompts (3.5)
@@ -298,6 +298,8 @@ Each module is plain functions over plain state, so it saves, copies, undoes and
 | **effects** | card text to effects through a phrase book; triggers (start of turn, on buy, on reveal, during another player's turn); lasting modifiers and statuses that count down | [G] DDB, Pokémon [D] Shadow Academy, Capital, Deck Quest, Wizard Duel, Dice Heroes |
 | **scoring** | sets (best N per set, drop the lowest), majorities, tiebreak chains, ranking, end triggers; `summary` puts a round or final scoreboard on the table (each seat's lines and total, best first, `low` for penalty scores; the end screen shows it too); `record`/`totals` keep a running scoreboard the menu's Scores shows | [G] Stackjack, Thrift Shop, OMG Babies [D] Treasures of Time, PIVOT, Blockzilla, Capital |
 | **campaign** | progress kept between sessions: unlocks, levels and ladders, a deck carried from act to act, story cards; levels that open in order or by `needs`, `apply(result)` for what a game earned (beaten, unlocks, records), profiles so each person on a shared iPad keeps their own progress | [G] Fossil, Pokémon, DDB [D] Deck Quest, Dice Heroes, Space Jam, Pharaoh, Triathlon |
+| **sheet** | roll-and-write score sheets: each seat's copy of sections of boxes to cross, circle or write a number in; left-to-right and next-box-only rules; closed rows; hidden copies; the table draws a seat's sheet from a zone with `sheet` | [D] roll-and-write designs, Pokémon Roll! score pads |
+| **trade** | offers between players: tokens and pieces each way, to one seat or everyone; counter, accept (both sides must still hold what they promised), decline, withdraw; the table shows offers with their buttons and an offer builder (`ui.trade`) | [D] trading and negotiation designs |
 | **memory** | face-down grids, private peeks, flip and match, a memorise phase | [G] Fossil, Advanced Counting [D] Monster Hunting, Dino Snacks, Flip Wizard |
 | **tiles** | tiles with edges that must match, rotation, placing on square or hex grids | [S] tile placement |
 | **roles** | asymmetric player powers, hidden roles, reveals | [G] This Means WAR!, Kingslayer [D] Dino Snacks, Egyptian Dice |

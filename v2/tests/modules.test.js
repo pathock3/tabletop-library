@@ -457,3 +457,38 @@ test('campaign: levels open in order, a result beats and records, profiles keep 
   const B = TL.campaign.open(store, { key: TL.campaign.key('Ben') });
   assert.equal(B.status(camp)[0].state, 'open');
 });
+
+test('sheet: boxes cross left to right, the next-only rule, number boxes, locks and hidden copies', () => {
+  const s = {};
+  TL.sheet.create(s, 'pad', { sections: [{ id: 'red', boxes: ['2', '3', '4', '5'], order: 'ltr' }, { id: 'miss', boxes: 3, order: 'next' }, { id: 'n', boxes: 2, kind: 'number', min: 1, max: 6 }] }, 2);
+  TL.sheet.mark(s, 'pad', 0, 'red', 2);
+  assert.deepEqual(TL.sheet.open(s, 'pad', 0, 'red'), [3]);
+  assert.throws(() => TL.sheet.mark(s, 'pad', 0, 'red', 1), /left to right/);
+  assert.throws(() => TL.sheet.mark(s, 'pad', 0, 'miss', 1), /next box/);
+  TL.sheet.mark(s, 'pad', 0, 'miss', 0);
+  assert.throws(() => TL.sheet.mark(s, 'pad', 0, 'n', 0, 9), /from 1 to 6/);
+  TL.sheet.mark(s, 'pad', 0, 'n', 1, 5); TL.sheet.mark(s, 'pad', 0, 'n', 0, 2);
+  assert.equal(TL.sheet.total(s, 'pad', 0, 'n'), 7);
+  assert.equal(TL.sheet.count(s, 'pad', 1, 'red'), 0);
+  TL.sheet.lock(s, 'pad', 'red'); assert.throws(() => TL.sheet.mark(s, 'pad', 1, 'red', 0), /closed/);
+  assert.equal(TL.sheet.triangle(4), 10);
+  assert.deepEqual(TL.sheet.parse(TL.sheet.target('pad', 1, 'red', 3)), { name: 'pad', seat: 1, id: 'red', i: 3 });
+  s.sheets.pad.hidden = true; const v = TL.sheet.view(JSON.parse(JSON.stringify(s)), 1);
+  assert.equal(v.sheets.pad.by[0], null); assert.ok(v.sheets.pad.by[1]);
+});
+
+test('trade: an offer, a counter and an accept move tokens and pieces; broken promises are refused', () => {
+  const g = { components: [{ id: 'ore', kind: 'card', count: 2 }], layout: { zones: { stash: { kind: 'row', owner: 'seat' } }, setup: [{ component: 'ore', zone: 'stash' }] } };   // ore#1 to seat 0, ore#2 to seat 1
+  const s = { rng: 7 }; TL.zones.setup(s, g, 2, TL.random(s));
+  TL.tokens.gain(s, 0, 'coin', 3); TL.tokens.gain(s, 1, 'coin', 1);
+  const id = TL.trade.offer(s, 0, 1, { give: { tokens: { coin: 2 } }, get: { pieces: ['ore#2'] } });
+  assert.equal(TL.trade.open(s, 1).length, 1); assert.equal(TL.trade.open(s, 0).length, 0);
+  assert.throws(() => TL.trade.accept(s, id, 0), /not yours/);
+  const c = TL.trade.counter(s, id, 1, { give: { pieces: ['ore#2'] }, get: { tokens: { coin: 3 } } });
+  assert.equal(TL.trade.open(s, 1).length, 0);
+  TL.trade.accept(s, c, 0);
+  assert.equal(TL.tokens.count(s, 0, 'coin'), 0); assert.equal(TL.tokens.count(s, 1, 'coin'), 4);
+  assert.deepEqual(TL.zones.items(s, 'stash@0'), ['ore#1', 'ore#2']);
+  assert.throws(() => TL.trade.offer(s, 0, 1, { give: { tokens: { coin: 1 } } }), /not enough coin/);
+  assert.equal(TL.trade.describe({ give: { tokens: { coin: 2 }, pieces: [] }, get: { tokens: {}, pieces: ['ore#2'] } }), '2 coin for ore#2');
+});
