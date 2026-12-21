@@ -148,3 +148,9 @@ test('engine/all.js lists every engine file, so one tag gives a game the whole e
   for (const f of listed) assert.ok(files.includes(f), f + ' in all.js has no file');
   assert.ok(listed.indexOf('core') === 0 && listed.indexOf('app') === listed.length - 1);
 });
+
+test('balance sweep: the same test once for each value of a setup choice', () => {
+  const r = TL.balanceSweep(Sample, { option: 'unused', values: [1, 2], games: 6, seats: 2 });
+  assert.equal(r.rows.length, 2); assert.ok(r.rows.every(x => x.finished === 6)); assert.match(r.text, /unused 1: wins by seat/);
+  assert.ok(Array.isArray(TL.balance(Sample, { games: 6, seats: 2 }).pieces));
+});

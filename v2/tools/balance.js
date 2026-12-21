@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Plays a v2 game computer against computer and says whether it is fair (SPEC 3.10):
 //   node v2/tools/balance.js <template | demo | game id> [--games 200] [--seats 3] [--levels hard,easy] [--seed 1]
+//   add --option coins --values 2,3,5 to try each value of a setup choice (game.options) and compare
 // Seat order, levels and game length come back as a short report. Nothing is written anywhere.
 const path = require('path');
 const fs = require('fs');
@@ -17,5 +18,6 @@ if (!name) { console.error(id + ': this page does not start with TL.run, so it i
 if (fs.existsSync(path.join(ROOT, dir, 'pieces.js'))) vm.runInThisContext(read(path.join(dir, 'pieces.js')), { filename: path.join(dir, 'pieces.js') });
 vm.runInThisContext(read(path.join(dir, 'game.js')), { filename: path.join(dir, 'game.js') });
 const G = vm.runInThisContext(name);
-const r = TL.balance(G, { games: Number(opt('games')) || 200, seats: Number(opt('seats')) || undefined, levels: opt('levels') ? opt('levels').split(',') : undefined, seed: Number(opt('seed')) || 1 });
-console.log(r.text);
+const common = { games: Number(opt('games')) || 200, seats: Number(opt('seats')) || undefined, levels: opt('levels') ? opt('levels').split(',') : undefined, seed: Number(opt('seed')) || 1 };
+if (opt('option')) console.log(TL.balanceSweep(G, Object.assign(common, { option: opt('option'), values: (opt('values') || '').split(',').map(v => (isNaN(v) ? v : Number(v))) })).text);
+else console.log(TL.balance(G, common).text);

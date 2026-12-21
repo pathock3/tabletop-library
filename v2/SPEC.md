@@ -283,7 +283,7 @@ Taps register instantly. While it's someone else's turn, or a computer is thinki
 
 **Test harness (`testing.js`).** `TL.fuzz(Game, { seeds: 200, seats: [2, 3, 4] })` plays complete games with random legal moves, random undos, random out-of-turn moves and random time for real-time games. It fails on any error, on a refused legal move, on an illegal state the game declares (`check`), on a view that shows a seat something hidden, or on a game that never ends.
 
-**Balance tester.** `TL.balance(Game, { games, seats, levels: ['hard', 'easy'] })` plays computer against computer (levels shift a seat each game) and reports wins by seat, wins by level, ties, game length and games that never end; `node v2/tools/balance.js <template | demo | game id> --seats 3` prints the same report. It answers "does going first win too often?" and "does the Hard computer really play better?" without anyone playing.
+**Balance tester.** `TL.balance(Game, { games, seats, levels: ['hard', 'easy'] })` plays computer against computer (levels shift a seat each game) and reports wins by seat, wins by level, ties, game length and games that never end; `node v2/tools/balance.js <template | demo | game id> --seats 3` prints the same report. It answers "does going first win too often?" and "does the Hard computer really play better?" without anyone playing. It also says which kinds of piece the winner held at the end most and least often, and `TL.balanceSweep` (`--option coins --values 2,3,5`) runs it once for each value of a setup choice to compare them.
 
 ### 3.6 Rules modules
 

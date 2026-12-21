@@ -15,7 +15,11 @@
      o.rotate (true) shifts the levels one seat each game so a level's results are not a seat's, o.maxSteps (20000),
      o.time ([200, 1500]) milliseconds between moves in a real-time game.
      Returns { games, finished, draws, bySeat: [win %], byLevel: { level: win % }, length: { mean, min, max },
-     moves: { name: count }, stuck: [seeds that never finished], text } with text a short report to read.
+     moves: { name: count }, stuck: [seeds that never finished], pieces: [{ id, win, play }], text } with text a short report.
+     pieces: for each kind of piece, how often a seat holding it at the end won (win %) against how often it was held
+     at all (play), so a card that wins too often stands out.
+   TL.balanceSweep(Game, { option: 'coins', values: [2, 3, 5], ...balance options }) runs the same test once for each
+     value of a setup choice (game.options) and returns { rows: [{ value, bySeat, length }], text }.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -95,9 +99,9 @@
     return [];
   }
   function balance(g, o = {}) {
-    const games = o.games || 200, seats = o.seats || Math.max(2, g.seats.min), levels = o.levels || ['medium'];
+    const games = o.games || 200, seats = o.seats || Math.max(g.seats.min, Math.min(2, g.seats.max)), levels = o.levels || ['medium'];
     const maxSteps = o.maxSteps || 20000, time = o.time || [200, 1500], rotate = o.rotate !== false;
-    const wins = Array(seats).fill(0), lvWins = {}, lvGames = {}, moves = {}, lengths = [], stuck = [];
+    const wins = Array(seats).fill(0), lvWins = {}, lvGames = {}, moves = {}, lengths = [], stuck = [], held = {}, heldWin = {};
     let finished = 0, draws = 0;
     for (let k = 0; k < games; k++) {
       const seed = (o.seed || 1) + k, random = TL.random({ rng: TL.seedFrom ? TL.seedFrom(seed) : seed });
@@ -119,6 +123,8 @@
       finished++; lengths.push(step);
       const w = winnersOf(g.result(s));
       for (const l of lineup) lvGames[l] = (lvGames[l] || 0) + 1;
+      // which kinds of piece each seat held at the end, and whether that seat won
+      if (s.zones) for (let i = 0; i < seats; i++) { const kinds = new Set(); for (const z of Object.values(s.zones)) if (z.owner === i) for (const p of z.items) kinds.add(String(p).split('#')[0]); for (const k of kinds) { held[k] = (held[k] || 0) + 1; if (w.includes(i) && w.length < seats) heldWin[k] = (heldWin[k] || 0) + 1; } }
       if (!w.length || w.length === seats) { draws++; continue; }
       for (const i of w) { wins[i] += 1 / w.length; lvWins[lineup[i]] = (lvWins[lineup[i]] || 0) + 1 / w.length; }
     }
@@ -127,6 +133,7 @@
     // a level's share: its wins over the seats it held
     const byLevel = {};
     for (const l of new Set(levels)) { const seatsHeld = lvGames[l] || 0; byLevel[l] = pct(lvWins[l] || 0, seatsHeld); }
+    const pieces = Object.keys(held).filter(k => held[k] >= Math.max(5, finished * 0.05)).map(k => ({ id: k, win: pct(heldWin[k] || 0, held[k]), play: held[k] })).sort((a, b) => b.win - a.win);
     const mean = lengths.length ? Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length) : 0;
     const fair = 100 / seats, worst = Math.max(...bySeat.map(x => Math.abs(x - fair)));
     const text = [
@@ -134,12 +141,18 @@
       `Wins by seat: ${bySeat.map((x, i) => 'seat ' + (i + 1) + ' ' + x + '%').join(', ')}${draws ? `; ties ${pct(draws, finished)}%` : ''}. An even game would be about ${Math.round(fair * 10) / 10}% each.`,
       worst > Math.max(8, fair * 0.35) ? `Seat order looks like it matters: the furthest seat is ${Math.round(worst * 10) / 10} points from even.` : 'Seat order looks fair.',
       new Set(levels).size > 1 ? `Wins by level, per seat played: ${Object.entries(byLevel).map(([l, x]) => l + ' ' + x + '%').join(', ')}.` : '',
+      pieces.length >= 4 && pieces[0].win > 0 && pieces[0].win !== pieces[pieces.length - 1].win ? `Held at the end by the winner most often: ${pieces.slice(0, 3).map(p => p.id + ' ' + p.win + '%').join(', ')}; least often: ${pieces.slice(-3).reverse().map(p => p.id + ' ' + p.win + '%').join(', ')}.` : '',
       `Game length: ${mean} moves on average (${Math.min(...lengths, Infinity) === Infinity ? 0 : Math.min(...lengths)} to ${Math.max(...lengths, 0)}).`,
     ].filter(Boolean).join('\n');
-    return { games, finished, draws, bySeat, byLevel, length: { mean, min: lengths.length ? Math.min(...lengths) : 0, max: lengths.length ? Math.max(...lengths) : 0 }, moves, stuck, text };
+    return { pieces, games, finished, draws, bySeat, byLevel, length: { mean, min: lengths.length ? Math.min(...lengths) : 0, max: lengths.length ? Math.max(...lengths) : 0 }, moves, stuck, text };
   }
-  TL.balance = balance;
+  function balanceSweep(g, o = {}) {
+    const rows = (o.values || []).map(v => { const r = balance(g, Object.assign({}, o, { options: Object.assign({}, o.options || {}, { [o.option]: v }) })); return { value: v, bySeat: r.bySeat, draws: r.draws, finished: r.finished, length: r.length, result: r }; });
+    const text = [`${g.title || g.id}: ${o.option} tried at ${rows.map(r => r.value).join(', ')}.`].concat(rows.map(r => `${o.option} ${r.value}: wins by seat ${r.bySeat.map((x, i) => (i + 1) + ': ' + x + '%').join(', ')}; ${r.length.mean} moves on average.`)).join('\n');
+    return { rows, text };
+  }
+  TL.balance = balance; TL.balanceSweep = balanceSweep;
   TL.fuzz = fuzz;
-  TL.testing = { fuzz, viewLeak, balance, winnersOf };
+  TL.testing = { fuzz, viewLeak, balance, balanceSweep, winnersOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.testing;
 })(typeof window !== 'undefined' ? window : globalThis);
