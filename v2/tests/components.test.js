@@ -112,3 +112,20 @@ test('csv.format writes a sheet that reads back the same (quoting only what need
   assert.equal(TL.components.svgProblem(svg, [63, 88]), '');
   assert.match(svg, /a &lt; b &amp; &quot;c&quot;/);
 });
+
+test('manifest: every physical copy in Tabletop Simulator terms, ready for an exporter (SPEC 3.8)', () => {
+  const D = TL.deck52.make({ jokers: 1 });
+  const P = TL.parts.make('token', { id: 'coin', name: 'Coin', count: 3, look: 'disc', icon: 'star' });
+  const C = TL.parts.make('counter', { id: 'hp', name: 'Health', min: 0, max: 10, look: 'dial' });
+  const game = { id: 'm', components: D.components.concat(P.components, C.components, [{ id: 'd6', kind: 'die', sides: 6, count: 2, name: 'Die' }, { id: 'skull', kind: 'die', sides: 6, labels: ['1', '2', '3', '4', '5', 'S'], count: 1, name: 'Skull die' }]),
+    faces: Object.assign({}, D.faces, P.faces, C.faces), layout: { table: [600, 400], zones: { deck: { kind: 'pile', at: [0, 0] } }, setup: [{ deck: 'standard', zone: 'deck', faceDown: true }] } };
+  const m = TL.components.manifest(game);
+  assert.equal(m.length, 53 + 3 + 1 + 2 + 1);
+  const ace = m.find(x => x.uid === 'spades-a#1');
+  assert.deepEqual([ace.type, ace.memo, ace.zone, ace.faceDown, ace.images.face, ace.images.back], ['Card', 'spades-a#1', 'deck', true, 'spades-a-face.png', 'spades-a-back.png']);
+  assert.deepEqual(ace.tags, ['m', 'standard']); assert.deepEqual(ace.size, [63, 88]);
+  assert.equal(m.find(x => x.id === 'coin').type, 'Custom_Token');
+  assert.equal(m.find(x => x.id === 'hp').type, 'Counter');
+  assert.equal(m.find(x => x.id === 'd6').type, 'Die_6'); assert.equal(m.find(x => x.id === 'skull').type, 'Custom_Dice');
+  assert.equal(new Set(m.map(x => x.uid)).size, m.length, 'every copy once');
+});

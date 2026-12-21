@@ -211,6 +211,47 @@
   // Pixels for a master image of a component at DPI (an exporter's starting point).
   const pixels = (c, dpi = DPI) => sizeOf(c).map(mm => Math.round(mm / 25.4 * dpi));
 
-  TL.components = { ID, KINDS, DICE, SHAPES, ZONE_KINDS, SIZES, DPI, problems, check, copies, uid, parseUid, fromRows, seatPlaces, render, svgProblem, checkFaces, pixels, sizeOf, xml, svg };
+  // ---------------- ready for an exporter (SPEC 3.8) ----------------
+  // Every physical copy in Tabletop Simulator's terms, so a later exporter only writes files. Nothing here writes a file.
+  //   type     the TTS object: Card (inside a DeckCustom), Die_4…Die_20, Custom_Dice, Custom_Token, Counter, Custom_Tile,
+  //            Custom_Board, Figurine_Custom (a piece with a drawing) or PlayerPawn (a piece with only a colour)
+  //   nickname the component's name; memo 'id#copy' (traces the TTS object back to its row); tags [game id, deck or kind]
+  //   images   file names, one per drawing: '<id>-face.png', '<id>-back.png', '<id>-hidden.png', '<id>-side-<n>.png'
+  //            (a part whose copies differ, byCopy, gets '<id>-<copy>-face.png'). One image per face is what TTS 2.0's
+  //            batch import and Sheet Builder take; a sheet for the older 14.x branch can be packed from them.
+  //   zone     where layout.setup puts it (the zone's name), and faceDown
+  const DIE_TYPES = { 4: 'Die_4', 6: 'Die_6', 8: 'Die_8', 10: 'Die_10', 12: 'Die_12', 20: 'Die_20' };
+  function ttsType(c) {
+    if (c.kind === 'card') return 'Card';
+    if (c.kind === 'die') return c.sideFaces || c.labels ? 'Custom_Dice' : DIE_TYPES[c.sides];
+    if (c.kind === 'token') return c.counter ? 'Counter' : 'Custom_Token';
+    if (c.kind === 'tile') return 'Custom_Tile';
+    if (c.kind === 'board') return 'Custom_Board';
+    return c.face ? 'Figurine_Custom' : 'PlayerPawn';
+  }
+  function manifest(def) {
+    const L = def.layout || {}, out = [];
+    const placed = {};
+    for (const row of L.setup || []) for (const x of copies(def.components)) if (row.deck !== undefined ? x.component.deck === row.deck : x.id === row.component) {
+      if (!placed[x.uid]) placed[x.uid] = { zone: row.zone, faceDown: !!row.faceDown };
+    }
+    for (const x of copies(def.components)) {
+      const c = x.component, per = c.part && c.part.byCopy ? x.copy + '-' : '';
+      const images = {};
+      if (c.kind === 'die') { if (c.sideFaces) images.sides = c.sideFaces.map((f, i) => c.id + '-side-' + (i + 1) + '.png'); }
+      else for (const f of ['face', 'back', 'hiddenFace']) if (c[f] !== undefined) images[f === 'hiddenFace' ? 'hidden' : f] = c.id + '-' + per + (f === 'hiddenFace' ? 'hidden' : f) + '.png';
+      const item = { uid: x.uid, id: c.id, copy: x.copy, type: ttsType(c), nickname: c.name, memo: x.uid, tags: [def.id, c.deck || c.kind], images };
+      if (c.kind !== 'die') item.size = sizeOf(c);
+      if (c.kind === 'die') { item.sides = c.sides; if (c.labels) item.labels = c.labels.slice(); }
+      if (c.shape) item.shape = c.shape;
+      if (c.grid) item.grid = Object.assign({}, c.grid);
+      if (c.counter) item.counter = Object.assign({}, c.counter);
+      if (placed[x.uid]) Object.assign(item, placed[x.uid]);
+      out.push(item);
+    }
+    return out;
+  }
+
+  TL.components = { manifest, ttsType, ID, KINDS, DICE, SHAPES, ZONE_KINDS, SIZES, DPI, problems, check, copies, uid, parseUid, fromRows, seatPlaces, render, svgProblem, checkFaces, pixels, sizeOf, xml, svg };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.components;
 })(typeof window !== 'undefined' ? window : globalThis);

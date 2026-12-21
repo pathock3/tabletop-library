@@ -308,7 +308,9 @@ Not added, as too specific to be standard: polyomino puzzles, rondels, legacy st
 
 ### 3.8 Ready for Tabletop Simulator
 
-Patrick wants the engine as easy as possible to bring into **Tabletop Simulator 2.0** later, without building an exporter now and without recreating TTS. The research is in the Claude Doc "Engine design for Tabletop Simulator 2.0" (2026-12-15). In short: 2.0 is a public beta (since 2026-12-02) with no published save format, and Berserk's beta notes warn that 2.0 beta saves may break in later versions. So **the engine keeps its own data, in the same terms TTS uses, and TTS files are made only at export time.** Built in `engine/components.js`, `engine/csv.js` and `core.js`, and checked by `tests/components.test.js`. The four pilot games declare their pieces in `games/<id>/pieces.js` (see each game's NOTES.md); `tools/pieces-csv.js <id>` rewrites a game's `pieces.csv` after its cards change.
+Patrick wants the engine as easy as possible to bring into **Tabletop Simulator 2.0**, and on 2026-12-21 left the interoperability choices to me ("as strong as possible, following best practices"). **The engine keeps its own data, in the terms TTS uses, and TTS files are made only at export time.** The research is in the Claude Doc "Engine design for Tabletop Simulator 2.0". Built in `engine/components.js`, `engine/csv.js` and `core.js`, checked by `tests/components.test.js`. The four pilot games declare their pieces in `games/<id>/pieces.js`; `tools/pieces-csv.js <id>` rewrites a game's `pieces.csv` after its cards change.
+
+**Where TTS 2.0 stands (read 2026-12-21):** 2.0 (v20.0) left beta on 2026-12-15; the latest patch is v20.0.7 (2026-12-19), and the old v14.2.2 stays available as a Steam branch. A 2026-12-16 patch added an in-game **Sheet Builder** that combines card images into a sheet, beside the batch import of up to 512 images. Custom tokens take a front and a back image. A community tool found that 2.0 saves can carry a new "LuaProject" block for scripts, and a `tts` command-line tool that reads chat, logs and scripts from a running game; Berserk has documented neither. The official save-format page still describes only the classic format.
 
 **The seven rules:**
 1. **Every game lists its physical pieces** (`components` in `defineGame`): each card, die, token, tile, board and piece type, with a fixed id, a count, a real size in millimetres, and its face and back.
@@ -316,18 +318,26 @@ Patrick wants the engine as easy as possible to bring into **Tabletop Simulator 
 3. **Card and token data live in CSV** with at least id, deck, count, name and back (`TL.csv.components`, then `TL.components.fromRows`). Text stays data.
 4. **Every face is drawn by a function that returns a self-contained SVG** sized in millimetres (`width="63mm" height="88mm"` and a viewBox; no page CSS, no outside links). That is what lets an exporter turn any piece into a PNG. The tests draw every face, back and hidden face of every component (`TL.components.checkFaces`).
 5. **Dice say what they are:** sides 4, 6, 8, 10, 12 or 20, `labels` when the faces aren't 1 to *n*, and `sideFaces` drawings for custom dice.
-6. **Each game has a table layout** (`layout`): the table size, named zones (pile, hand, row, area, bag, grid), each owned by the table or by every seat, placed in millimetres, and the setup (which deck or component starts in which zone, face up or down). Seats sit evenly round the table unless `layout.seatPlaces` places them.
+6. **Each game has a table layout** (`layout`): the table size, named zones (pile, hand, row, area, bag, grid, tray, track), each owned by the table or by every seat, placed in millimetres, and the setup (which deck or component starts in which zone, face up or down). Seats sit evenly round the table unless `layout.seatPlaces` places them.
 7. **Seats use TTS colour names**, up to 16 (3.4).
 
-**Choices Patrick made (2026-12-15):** the eventual export target is the documented pre-2.0 save format, which 2.0 loads, revisited when 2.0 leaves beta; self-contained SVG faces for every new piece; text as data, so translation stays possible without building it now; up to 16 seats with TTS colour names.
+**The export plan (decided 2026-12-21, under Patrick's hand-over):**
+- **Save file: the documented classic save format** (the JSON TTS has used for years). It is still the only documented format, 2.0 loads it, and so does the 14.x branch, so one export works in both. 2.0's own additions (the LuaProject block) are left out until Berserk documents them; nothing the engine exports needs a script. Revisited if Berserk publishes a 2.0 save format.
+- **Images: one PNG per face, back and hidden face**, named `<id>-face.png`, `<id>-back.png` (and `<id>-side-<n>.png` for custom dice), drawn from the SVG masters at 300 dpi. That is what 2.0's batch import and Sheet Builder take. For the 14.x branch, the same images are packed into sheets of at most 10 × 7 under 4096 px at export time.
+- **Tokens and tiles are two-sided:** a front and a back image each, as 2.0 stores them.
+- **Every object is traceable:** its nickname is the piece's name, its memo is `id#copy`, and its tags are the game's id and the deck (or kind).
+- **The rules never go to TTS** (below), so no Lua is exported.
+- `TL.components.manifest(Game)` already lists every physical copy this way: its TTS object type (Card, Die_6, Custom_Dice, Custom_Token, Counter, Custom_Tile, Custom_Board, Figurine_Custom, PlayerPawn), nickname, memo, tags, size, image names and starting zone. An exporter only turns that list, the drawings and the layout into files.
 
-**Sizes:** standard card sizes are `poker` 63 × 88 mm, `bridge` 57 × 89, `mini` 44 × 63 and `tarot` 70 × 120, one size per deck. Masters are drawn for 300 dpi (`TL.components.pixels`: a poker card is 744 × 1039 px); an exporter scales them down to fit TTS's 4096 px sheet guidance.
+**How the engine's parts map onto TTS:** a pile is a Deck (or a Bag for a bag zone), a hand zone is a TTS hand zone for that seat's colour, rows, areas and trays are snap points, a grid is a Custom Board with the save's grid set to the board's cell size, a track is a Custom Board with a snap point per space (`TL.parts.spaceAt`), named places are snap points, a counter is a Counter, and the standard deck (`TL.deck52`) exports as custom cards so its look matches the engine's.
+
+**Sizes:** standard card sizes are `poker` 63 × 88 mm, `bridge` 57 × 89, `mini` 44 × 63 and `tarot` 70 × 120, one size per deck. Masters are drawn for 300 dpi (`TL.components.pixels`: a poker card is 744 × 1039 px).
 
 **Engine-only, never exported:** rules, bots, undo, online play, who sees what (`viewFor`), timers, campaigns and the effects phrase book. TTS is a sandbox where players move pieces by hand, so an export carries the pieces and the setup, not the rules.
 
-**Not built:** any TTS file writer, Lua, image packing or Workshop step. That is the exporter, later.
+**Not built yet:** the file writer itself (PNG rendering, the save JSON, sheet packing), which is the exporter. Nothing in the engine needs to change for it.
 
-**Open questions only a 2.0 install can answer** (a small 2.0 save and the README-CLI.md and AGENTS.md files that an unofficial toolkit says ship in the game's folder would settle them): does 2.0 change how a save stores decks, two-sided tokens, seats 11 to 16 or translations? Does batch image import make one deck or loose cards? What do the game's command-line save and image commands do? Can an outside program load a save into a running game?
+**Still unknown, and not blocking:** whether 2.0's own save format changes how decks or two-sided tokens are stored, and whether the `tts` command-line tool can load a save into a running game (that would make a one-tap "send to TTS" possible later).
 
 
 ### 3.9 Parts: kinds of piece every game shares
