@@ -26,6 +26,7 @@
    Tokens show from view.tokens, with game.tokens = { coin: { label: 'Coins', colour: '#f5c542' } } for their look.
    A zone with places: true draws the named places of modules/places.js (tap target 'place:<name>'; region: only that region's).
    view.showing (TL.cards.show) opens a numbered pop-up of cards with the result in words; each screen closes it with OK.
+   view.summary (TL.scoring.summary) opens a scoreboard: each seat's lines and total, best first; OK closes it.
    Press and hold a pile or a zone to look through it: every card in it this seat may see, numbered, top first.
    Dice with sideFaces show their own drawings. game.stage = [width, height] scales a fixed-size (landscape) table to any screen.
    table.fx(list) plays effects with meaning over the table (TL.run passes the game's fxFor(before, after, move)):
@@ -199,6 +200,12 @@
 .tt-show-cell > span { font-weight: 700; }
 .tt-show-result { font-size: 24px; font-weight: 900; margin: 12px 0 4px; color: #ffe08a; }
 .tt-show .tt-p.card, .tt-browse .tt-p.card { width: min(var(--card-w) * 1.4, 26vw); height: auto; aspect-ratio: 63 / 88; }
+.tt-score { border-collapse: collapse; margin: 4px auto 8px; font-size: 18px; }
+.tt-score th { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #c6bdd8; padding: 4px 10px; }
+.tt-score td { padding: 8px 10px; border-top: 1px solid rgba(255,255,255,.08); text-align: center; font-weight: 700; }
+.tt-score td.who { text-align: left; white-space: nowrap; display: flex; gap: 8px; align-items: center; }
+.tt-score td.tot { font-size: 24px; font-weight: 900; color: #ffe08a; }
+.tt-score tr.best td { background: rgba(255,224,138,.1); }
 @keyframes tt-tumble { 0% { transform: rotate(0) translateY(0); } 25% { transform: rotate(160deg) translateY(-26px); } 55% { transform: rotate(300deg) translateY(4px); } 80% { transform: rotate(350deg) translateY(-6px); } 100% { transform: rotate(360deg) translateY(0); } }
 .tt-p.die.roll { animation: tt-tumble calc(.55s * var(--speed)) cubic-bezier(.3,.7,.4,1); }
 @keyframes tt-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
@@ -217,7 +224,7 @@
     R.innerHTML = '<div class="tt-top"></div><div class="tt-banner"></div><div class="tt-table"></div><div class="tt-side"></div><div class="tt-me"></div><div class="tt-bar"></div><div class="tt-hand"></div>';
     const $ = c => R.querySelector(c);
     let movesKey = '', movesAt = 0;
-    let frame = null, G = gestures([]), selected = null, armed = null, picking = null, closedShow = 0, lastScene = null, handOrder = {}, prevCounts = {}, prevRoll = -1, prevTokens = {}, cardH = 160, lastFitKey = '';
+    let frame = null, G = gestures([]), selected = null, armed = null, picking = null, closedShow = 0, closedSummary = 0, lastScene = null, handOrder = {}, prevCounts = {}, prevRoll = -1, prevTokens = {}, cardH = 160, lastFitKey = '';
     const speed = () => (o.speed ? o.speed() : 1);
     const colourOf = i => COLOURS[(frame && frame.colours && frame.colours[i]) || TL.SEAT_COLOURS[i]] || '#ccc';
     const nameOf = i => (frame && frame.names && frame.names[i]) || 'Player ' + (i + 1);
@@ -387,6 +394,7 @@
       animate(before, zoneRects, view);
       if (view.showing && view.showing.n !== closedShow && !R.querySelector('.tt-show')) showCards(view.showing);
       else if (!view.showing) { const old = R.querySelector('.tt-show'); if (old) old.remove(); }
+      if (view.summary && view.summary.n !== closedSummary && !R.querySelector('.tt-summary') && !R.querySelector('.tt-show')) showSummary(view.summary);
       prevTokens = {}; for (const [h, ts] of Object.entries(view.tokens || {})) for (const [t, n] of Object.entries(ts)) prevTokens['token:' + h + ':' + t] = n;
     }
     const CSS_ESC = s => String(s).replace(/["\\]/g, '\\$&');
@@ -556,6 +564,15 @@
       const P = cardsOverlay('tt-show', sh.title, sh.pieces, sh.result, sh.labels);
       if (TL.sound) TL.sound.play('flip');
       P.addEventListener('click', e => { if (e.target.closest('[data-close]')) { closedShow = sh.n; P.remove(); } });
+    }
+    function showSummary(sm) {
+      const P = doc.createElement('div'); P.className = 'tt-zoom tt-summary';
+      const labels = [...new Set([].concat(...sm.rows.map(r => r.lines.map(l => l[0]))))];
+      const head = `<tr><th></th>${labels.map(l => `<th>${esc(l)}</th>`).join('')}<th>Total</th></tr>`;
+      const body = sm.rows.map((r, i) => `<tr${i === 0 ? ' class="best"' : ''}><td class="who"><i class="tt-dot" style="--c:${colourOf(r.seat)}"></i>${esc(nameOf(r.seat))}</td>${labels.map(l => { const x = r.lines.find(y => y[0] === l); return `<td>${x ? (x[1] > 0 ? '+' : '') + x[1] : ''}</td>`; }).join('')}<td class="tot">${r.total}</td></tr>`).join('');
+      P.innerHTML = `<div class="tt-show-box"><h3>${esc(sm.title)}</h3><table class="tt-score">${head}${body}</table>${sm.note ? `<p>${esc(sm.note)}</p>` : ''}<button class="tt-btn" type="button" data-close="1">OK</button></div>`;
+      P.addEventListener('click', e => { if (e.target.closest('[data-close]')) { closedSummary = sm.n; P.remove(); } });
+      R.appendChild(P); if (TL.sound) TL.sound.play('coin');
     }
     function browse(zname) {
       const z = frame.view.zones[zname]; if (!z) return;

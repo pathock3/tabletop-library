@@ -293,7 +293,7 @@ Each module is plain functions over plain state, so it saves, copies, undoes and
 | **auction** | live open bidding, once-around, sealed bids, ties, pay with up to N cards, an auction queue | [D] Treasures of Time, GLADIATORS [S] auctions |
 | **secret** | everyone picks in secret, then reveal together; votes and their tally | [G] Mini R&W [D] Space Jam, Dice Heroes [S] voting |
 | **effects** | card text to effects through a phrase book; triggers (start of turn, on buy, on reveal, during another player's turn); lasting modifiers and statuses that count down | [G] DDB, Pokémon [D] Shadow Academy, Capital, Deck Quest, Wizard Duel, Dice Heroes |
-| **scoring** | sets (best N per set, drop the lowest), majorities, tiebreak chains, ranking, end triggers | [G] Stackjack, Thrift Shop, OMG Babies [D] Treasures of Time, PIVOT, Blockzilla, Capital |
+| **scoring** | sets (best N per set, drop the lowest), majorities, tiebreak chains, ranking, end triggers; `summary` puts a round or final scoreboard on the table (each seat's lines and total, best first, `low` for penalty scores; the end screen shows it too); `record`/`totals` keep a running scoreboard the menu's Scores shows | [G] Stackjack, Thrift Shop, OMG Babies [D] Treasures of Time, PIVOT, Blockzilla, Capital |
 | **campaign** | progress kept between sessions: unlocks, levels and ladders, a deck carried from act to act, story cards | [G] Fossil, Pokémon, DDB [D] Deck Quest, Dice Heroes, Space Jam, Pharaoh, Triathlon |
 | **memory** | face-down grids, private peeks, flip and match, a memorise phase | [G] Fossil, Advanced Counting [D] Monster Hunting, Dino Snacks, Flip Wizard |
 | **tiles** | tiles with edges that must match, rotation, placing on square or hex grids | [S] tile placement |

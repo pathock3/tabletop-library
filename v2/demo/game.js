@@ -79,6 +79,7 @@
       score(s, { v }) { if (Math.abs(v - TL.track.get(s, 'score', 0)) !== 1) return 'one space at a time'; TL.track.set(s, 'score', 0, v); },
       pull(s, a, ctx) { if (!TL.zones.pull(s, 'bag', 'table', ctx.random)) return 'the bag is empty'; },
       bag(s, { gem }) { TL.cards.mustHold(s, 'table', gem); TL.zones.move(s, gem, 'bag'); },
+      tally(s) { const coins = TL.tokens.count(s, 0, 'coin'), track = TL.track.get(s, 'score', 0), table = TL.zones.count(s, 'table'); TL.scoring.summary(s, { title: 'Score so far', rows: [{ seat: 0, lines: [['Coins', coins], ['Track', track], ['Cards on the table', table]] }], note: 'Points are only for trying the scoreboard.' }); TL.scoring.record(s, 'Tally ' + ((s.scoreHistory || []).length + 1), { 0: coins + track + table }); },
       peek3(s) { const top = TL.zones.top(s, 'deck', 3); if (!top.length) return 'the deck is empty'; const hi = top.reduce((a, b) => (TL.deck52.rank(b) > TL.deck52.rank(a) ? b : a)); TL.cards.show(s, { title: 'The top ' + top.length + ' cards of the deck', pieces: top, result: 'Highest: ' + TL.deck52.name(hi) }); },
       putBack(s, { cards }) { if (!Array.isArray(cards) || !cards.length) return 'choose at least one card'; for (const c of cards) { TL.cards.mustHold(s, 'hand@0', c); TL.zones.move(s, c, 'deck', { at: 'bottom' }); } },
       gather(s, a, ctx) { for (const z of ['hand@0', 'table']) for (const p of TL.zones.items(s, z).slice()) if (isStd(p)) TL.zones.move(s, p, 'deck'); TL.zones.shuffle(s, 'deck', ctx.random); },
@@ -94,6 +95,7 @@
         if (p.startsWith('gem')) out.push({ move: 'bag', args: { gem: p }, ui: { drag: p, to: 'bag' } });
         else { out.push({ move: 'take', args: { card: p }, ui: { drag: p, to: 'hand@0' } }); if (isStd(p)) out.push({ move: 'flip', args: { card: p }, ui: { tap: p } }); }
       }
+      out.push({ move: 'tally', ui: { button: 'Score it' } });
       if (TL.zones.count(s, 'deck')) out.push({ move: 'peek3', ui: { button: 'Look at the top 3' } });
       if (TL.zones.count(s, 'hand@0') > 1) out.push({ move: 'putBack', ui: { select: TL.zones.items(s, 'hand@0').slice(), min: 1, button: 'Put cards back', arg: 'cards' } });
       if (TL.dice.free(s, 'tray').length) out.push({ move: 'roll', ui: { button: 'Roll', zone: 'tray' } });

@@ -43,6 +43,21 @@
   const winners = scores => { const vals = Object.values(scores); if (!vals.length) return []; const top = Math.max(...vals); return Object.keys(scores).filter(k => scores[k] === top).map(k => (isNaN(k) ? k : Number(k))); };
   const setCollection = (counts, table) => sum(Object.values(counts).map(n => { const keys = Object.keys(table).map(Number).filter(k => k <= n); return keys.length ? table[Math.max(...keys)] : 0; }));
 
-  TL.scoring = { sum, bestN, dropLowest, sets, majorities, rank, winners, setCollection };
+  // A score summary the table shows to everyone (after a round, at the end): each seat's lines and total, best first.
+  //   TL.scoring.summary(s, { title: 'Round 2', rows: [{ seat: 0, lines: [['Sets', 6], ['Bonus', 2]] }, …], note, low })
+  // low: true when the smallest total is best (penalty points, cards left).
+  // Totals are added up from the lines unless a row gives total. record(s, label, { seat: points }) keeps the
+  // running scoreboard (s.scoreHistory) that the menu's Scores shows.
+  function summary(s, o) {
+    const n = ((s.summary && s.summary.n) || 0) + 1;
+    const rows = (o.rows || []).map(r => ({ seat: r.seat, lines: (r.lines || []).map(l => [String(l[0]), Number(l[1]) || 0]), total: r.total !== undefined ? r.total : sum((r.lines || []).map(l => Number(l[1]) || 0)) }));
+    rows.sort((a, b) => (o.low ? a.total - b.total : b.total - a.total) || a.seat - b.seat);
+    s.summary = { n, title: o.title || 'Scores', rows, note: o.note || '' };
+    return n;
+  }
+  function record(s, label, scores) { (s.scoreHistory || (s.scoreHistory = [])).push({ label: String(label), scores: Object.assign({}, scores) }); return s.scoreHistory; }
+  const totals = s => { const t = {}; for (const r of s.scoreHistory || []) for (const [k, v] of Object.entries(r.scores)) t[k] = (t[k] || 0) + v; return t; };
+
+  TL.scoring = { summary, record, totals, sum, bestN, dropLowest, sets, majorities, rank, winners, setCollection };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.scoring;
 })(typeof window !== 'undefined' ? window : globalThis);

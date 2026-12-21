@@ -33,8 +33,10 @@
   function endTurn(s, passed) {
     s.drew = null;
     s.passes = passed ? (s.passes || 0) + 1 : 0;
-    if (s.passes >= s.order.length) { const n = i => TL.zones.count(s, hand(i)); s.over = true; s.winner = s.order.slice().sort((a, b) => n(a) - n(b) || a - b)[0]; return; }
-    if (!TL.zones.count(s, hand(s.turn))) { s.over = true; s.winner = s.turn; return; }
+    const n = i => TL.zones.count(s, hand(i));
+    const tally = () => TL.scoring.summary(s, { title: 'Cards left', low: true, rows: s.order.map(i => ({ seat: i, lines: [['Cards left', n(i)]] })) });
+    if (s.passes >= s.order.length) { s.over = true; s.stuck = true; s.winner = s.order.slice().sort((a, b) => n(a) - n(b) || a - b)[0]; tally(); return; }
+    if (!n(s.turn)) { s.over = true; s.winner = s.turn; tally(); return; }
     TL.turns.next(s);
   }
 
@@ -98,7 +100,7 @@
       if (seat === v.turn) return (v.drew ? 'Play the card you drew, or Pass' : 'Your turn') + ' · suit: ' + suit;
       return (info.names[v.turn] || 'Player') + '\u2019s turn · suit: ' + suit;
     },
-    resultText: (s, names) => ({ title: names[s.winner] + (names[s.winner] === 'You' ? ' win!' : ' wins!'), lines: ['They played their last card.'] }),
+    resultText: (s, names) => ({ title: names[s.winner] + (names[s.winner] === 'You' ? ' win!' : ' wins!'), lines: [s.stuck ? 'Nobody could play, so the fewest cards left wins.' : 'They played their last card.'] }),
   });
 
   root.SampleGame = Game;

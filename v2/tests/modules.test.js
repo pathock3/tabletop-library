@@ -432,3 +432,12 @@ test('cards: a numbered pop-up shows cards to the table or to some seats only, a
   assert.equal(TL.zones.view(s, 1).showing.result, '+4 hearts');
   assert.equal(TL.cards.show(s, { pieces: [] }), 2, 'each showing has its own number, so each screen opens it once');
 });
+
+test('scoring: a summary adds each seat\'s lines and sorts best first; the running scoreboard adds rounds up', () => {
+  const s = {};
+  TL.scoring.summary(s, { title: 'Round 1', rows: [{ seat: 0, lines: [['Sets', 3], ['Bonus', 1]] }, { seat: 1, lines: [['Sets', 6], ['Bonus', -2]] }, { seat: 2, total: 9 }] });
+  assert.deepEqual(s.summary.rows.map(r => [r.seat, r.total]), [[2, 9], [0, 4], [1, 4]]);
+  assert.equal(s.summary.n, 1);
+  TL.scoring.record(s, 'Round 1', { 0: 4, 1: 4 }); TL.scoring.record(s, 'Round 2', { 0: 2, 1: 7 });
+  assert.deepEqual(TL.scoring.totals(s), { 0: 6, 1: 11 });
+});

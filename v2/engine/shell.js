@@ -59,6 +59,10 @@
 .sh-replay button { min-width: 52px; min-height: 52px; border-radius: 26px; border: 0; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; } .sh-replay .at { min-width: 90px; text-align: center; font-weight: 700; }
 .sh-field { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid #4b4163; background: #15111d; color: #fff; font: 20px -apple-system, system-ui, sans-serif; padding: 0 12px; box-sizing: border-box; }
 .sh-end-lines p { font-size: 18px; }
+.sh-score { border-collapse: collapse; margin: 6px auto 14px; font-size: 17px; }
+.sh-score th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; padding: 4px 8px; }
+.sh-score td { padding: 7px 8px; border-top: 1px solid rgba(127,127,127,.25); font-weight: 700; }
+.sh-score td.who { text-align: left; } .sh-score td.tot { font-size: 22px; font-weight: 900; } .sh-score tr.best td { background: rgba(255,200,80,.15); }
 @keyframes sh-in { from { opacity: 0; transform: translateY(8px) translateX(var(--tx, 0)); } to { opacity: 1; } }
 `;
   const DEFAULTS = { sound: true, speed: 1 };
@@ -193,9 +197,15 @@
         if (input) input.addEventListener('keydown', e => { if (e.key === 'Enter') L.el.querySelector('[data-a=ok]').click(); });
       });
     }
+    // r.scores (optional): { labels, rows: [{ name, lines: [[label, points]], total }] }, the final breakdown, best first.
+    function scoreTable(sc) {
+      if (!sc || !sc.rows || !sc.rows.length) return '';
+      const labels = sc.labels || [...new Set([].concat(...sc.rows.map(r => (r.lines || []).map(l => l[0]))))];
+      return `<table class="sh-score"><tr><th></th>${labels.map(l => `<th>${esc(l)}</th>`).join('')}<th>Total</th></tr>${sc.rows.map((r, i) => `<tr${i === 0 ? ' class="best"' : ''}><td class="who">${esc(r.name)}</td>${labels.map(l => { const x = (r.lines || []).find(y => y[0] === l); return `<td>${x ? x[1] : ''}</td>`; }).join('')}<td class="tot">${esc(r.total)}</td></tr>`).join('')}</table>`;
+    }
     function end(r = {}) {
       return new Promise(res => {
-        const L = layer('sh-scrim', `<div class="sh-card" style="text-align:center"><h2 style="font-size:30px">${esc(r.title || 'Game over')}</h2><div class="sh-end-lines">${(r.lines || []).map(x => `<p>${esc(x)}</p>`).join('')}</div><button class="sh-b go" data-a="again">Play again</button><button class="sh-b" data-a="look">Look at the table</button><button class="sh-b quiet" data-a="home">New game screen</button></div>`);
+        const L = layer('sh-scrim', `<div class="sh-card" style="text-align:center"><h2 style="font-size:30px">${esc(r.title || 'Game over')}</h2><div class="sh-end-lines">${(r.lines || []).map(x => `<p>${esc(x)}</p>`).join('')}</div>${scoreTable(r.scores)}<button class="sh-b go" data-a="again">Play again</button><button class="sh-b" data-a="look">Look at the table</button><button class="sh-b quiet" data-a="home">New game screen</button></div>`);
         L.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; L.close(); res(b.dataset.a); });
       });
     }

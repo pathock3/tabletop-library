@@ -211,6 +211,8 @@
       shownEnd = key;
       for (const d of Object.values(drivers)) d.cancel();
       const R = G.resultText ? G.resultText(state, names()) : defaultResult();
+      if (!R.scores && state.summary) R.scores = { rows: state.summary.rows.map(r => ({ name: names()[r.seat] || 'Player ' + (r.seat + 1), lines: r.lines, total: r.total })) };
+      const openSum = el.querySelector('.tt-summary'); if (openSum) openSum.remove();
       const mineWon = (() => { const res = G.result(state) || {}; const w = [].concat(res.winner !== undefined ? res.winner : res.winners || []); return w.some(i => humans().includes(i)); })();
       if (TL.sound) TL.sound.play(mineWon || humans().length !== 1 ? 'win' : 'lose');
       const previous = G.result(state);
@@ -297,6 +299,7 @@
       for (const d of Object.values(drivers)) d.pause();
       const items = [];
       if (TL.table && TL.table.openPanel) items.push({ label: 'Undo, online play and watching', run: () => { TL.table.openPanel('menu'); resume(); } });
+      if (state && state.scoreHistory && state.scoreHistory.length) items.push({ label: 'Scores', run: () => { const t = TL.scoring.totals(state); shell.sheet('Scores', state.scoreHistory.map(r => r.label + ': ' + Object.entries(r.scores).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')).concat(['Total: ' + Object.entries(t).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')])).then(resume); } });
       if (save && save.log) items.push({ label: 'Game log and replay', run: showLog });
       if (save && save.steps) items.push({ label: 'Copy a bug report', run: bugReport });
       shell.menu({ items, onNew: () => { resume(); toStart(); }, onClose: resume, onSettings: () => render() });
