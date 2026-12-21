@@ -20,7 +20,8 @@
      importSave: { key, convert(text) }      a save this game kept before it was built on the engine (store key `key`, or
                                              a list of keys: the first one found):
                                              convert gives { players, state }; it is carried over once, the first time
-                                             the page opens with no engine save
+                                             the page opens with no engine save. With slots: true (and game.slots), each key
+                                             of the list is one save slot (the first is slot 1), and each comes over into it
    A legal move with ui.auto (milliseconds) is made by the table itself after that pause, unless something else happened
    first (a boom that clears itself); with ui.guard, a touch in the first moments after it appears is ignored (tabletop.js).
    Play again hands the finished game's result to the next game's setup as o.previous (a rematch's seating order).
@@ -301,12 +302,15 @@
     function toTable() { screen = 'table'; buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(true); startClock(); }
     // a game kept before the game moved onto the engine is carried over once (G.importSave)
     function importOld() {
-      if (!G.importSave || store.get('game') || store.get('imported') === '1') return;
-      const key = [].concat(G.importSave.key).find(k => store.get(k)), text = key && store.get(key);          // (key may be a list: the first one found)
-      if (text) try {
+      if (!G.importSave || store.get('imported') === '1' || (store.get('game') && !G.importSave.slots)) return;
+      const keys = [].concat(G.importSave.key);
+      const carry = (text, to) => { try {
         const x = G.importSave.convert(text);
-        if (x && x.state && x.players) store.set('game', JSON.stringify({ app: 1, version: G.version, game: G.id + '-carried-' + Date.now().toString(36), players: x.players, seen: undefined, state: G.encode(x.state) }));
-      } catch (e) { /* an old save that no longer makes sense is left where it is */ }
+        if (x && x.state && x.players) { store.set(to, JSON.stringify({ app: 1, version: G.version, game: G.id + '-carried-' + Date.now().toString(36) + '-' + to.replace(/\W/g, ''), players: x.players, seen: undefined, state: G.encode(x.state) })); return true; }
+      } catch (e) { /* an old save that no longer makes sense is left where it is */ } return false; };
+      if (G.importSave.slots && G.slots > 1) {          // one old key per save slot: the first is the game in slot 1, the next slot 2 and so on
+        keys.slice(0, G.slots).forEach((k, i) => { const text = store.get(k), to = i === 0 ? 'game' : 'slot:' + (i + 1); if (text && !store.get(to)) carry(text, to); });
+      } else { const key = keys.find(k => store.get(k)); if (key) carry(store.get(key), 'game'); }          // (key may be a list: the first one found)
       store.set('imported', '1');
     }
     // ---- campaign, profiles, save slots and records (G.campaign, G.slots, G.campaignResult) ----

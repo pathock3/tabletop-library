@@ -324,7 +324,7 @@ Patrick wants the engine as easy as possible to bring into **Tabletop Simulator 
 3. **Card and token data live in CSV** with at least id, deck, count, name and back (`TL.csv.components`, then `TL.components.fromRows`). Text stays data.
 4. **Every face is drawn by a function that returns a self-contained SVG** sized in millimetres (`width="63mm" height="88mm"` and a viewBox; no page CSS, no outside links). That is what lets an exporter turn any piece into a PNG. The tests draw every face, back and hidden face of every component (`TL.components.checkFaces`).
 5. **Dice say what they are:** sides 4, 6, 8, 10, 12 or 20, `labels` when the faces aren't 1 to *n*, and `sideFaces` drawings for custom dice.
-6. **Each game has a table layout** (`layout`): the table size, named zones (pile, hand, row, area, bag, grid, tray, track), each owned by the table or by every seat, placed in millimetres, and the setup (which deck or component starts in which zone, face up or down). Seats sit evenly round the table unless `layout.seatPlaces` places them.
+6. **Each game has a table layout** (`layout`): the table size, named zones (pile, hand, row, area, bag, grid, tray, track, lanes: a duel board of facing columns), each owned by the table or by every seat, placed in millimetres, and the setup (which deck or component starts in which zone, face up or down). Seats sit evenly round the table unless `layout.seatPlaces` places them.
 7. **Seats use TTS colour names**, up to 16 (3.4).
 
 **The export plan (decided 2026-12-21, under Patrick's hand-over):**
@@ -357,10 +357,10 @@ Built in `engine/parts.js` (`TL.parts`) and checked by `tests/parts.test.js`. `T
 | `token` | a flat piece with an icon and/or a label: markers, status tokens, coins, badges | disc, chip, cube, badge, tag |
 | `counter` | a token that holds a number from min to max (TTS's Counter); `counter: { min, max, start }` | dial, plate |
 | `track` | a board of numbered spaces in one or more tracks (Health 0–10, rounds 1–4), the start starred; `TL.parts.spaceAt` says where a value's space is | strip, ladder |
-| `card` | a card with a title, an optional picture (a data: image) and lines of text: trainer cards, reference cards | portrait, plain |
+| `card` | a card with a title, an optional picture (a data: image) and lines of text: trainer cards, reference cards; `moves`: a card whose die roll picks one of six moves (a strip of tags, health and level, a sprite, the ability, six move cells) | portrait, plain, rules, moves |
 | `TL.parts.back(name, …)` | a card back for a deck | framed, striped |
 
-Options every kind takes: `look` (a name, `{ name, ...style }` to restyle it, or a drawing function for a look of the game's own), `fill`, `ink`, `edge`, `font`, `icon` (`TL.parts.icons()`), `label`, `byCopy` (copy *k* looks different, such as each player's colour) and `variants` (several pieces of one kind and look, each its own component: four status tokens, eight badges). `TL.parts.addLook(kind, name, draw)` adds a look that every game can then pick. A new kind goes in `parts.js` with at least two looks and a test.
+Options every kind takes: `look` (a name, `{ name, ...style }` to restyle it, or a drawing function for a look of the game's own), `fill`, `ink`, `edge`, `font`, `icon` (`TL.parts.icons()`), `label`, `byCopy` (copy *k* looks different, such as each player's colour) and `variants` (several pieces of one kind and look, each its own component: four status tokens, eight badges). `TL.parts.addLook(kind, name, draw)` adds a look that every game can then pick. A new kind goes in `parts.js` with at least two looks and a test. `TL.parts.draw(kind, look, component, copy, style)` draws any look for a game's own component (Pokémon Roll! draws its whole card sheet with the moves look).
 
 The counts and track lengths a game asks for come from its own rules (its data), so the pieces change when the rules do.
 

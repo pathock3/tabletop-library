@@ -93,3 +93,18 @@ test('rules cards: text wraps and takes the biggest size that fits, with bold wo
   assert.match(mk('Gain {coinx}').faces['x-face'](mk('Gain {coinx}').components[0], 1), /M12 2a10/, 'a game can add a keyword icon');
   void size;
 });
+
+test('the moves card look: a strip of tags, name, health and level, a cropped sprite, the ability, and six move cells 6-5-4 left and 3-2-1 right', () => {
+  const c = { id: 'mon', kind: 'card', name: 'Pikachu', deck: 'd', count: 1, size: 'poker', title: 'Pikachu', hp: 8, level: 40, image: PNG, crop: [1, 1, 3],
+    strip: [{ text: 'Electric', fill: '#f9a825' }, { text: 'weak: Ground ×2', fill: '#8d6e63' }], text: 'Each round, only the first attack against it can hit',
+    cells: [{ text: '1 Recoil' }, {}, { text: '2⚔', fill: '#ffe9a0' }, { text: '3⚔' }, { text: '3⚔ ◀▲' }, { text: '3⚔ Stun' }] };
+  const svg = P.draw('card', 'moves', c, 1, { fill: '#ffe9a0' });
+  assert.ok(balanced(svg));
+  assert.match(svg, /^<svg[^>]*viewBox="0 0 63(\.\d+)? 88/);
+  for (const t of ['Electric', 'weak: Ground ×2', 'Pikachu', '♥ 8', 'Lv 40', 'Recoil', 'Stun']) assert.ok(svg.includes(C.xml(t)), t);
+  assert.match(svg, /viewBox="0 0 1 1"[^>]*><image width="3"/, 'the first frame of the sprite strip');
+  // the numbers in the cells' corners: 6, 5, 4 down the left column, 3, 2, 1 down the right
+  const nums = [...svg.matchAll(/font-weight="900"[^>]*>([1-6])<\/text>/g)].map(m => m[1]);
+  assert.deepEqual(nums, ['6', '5', '4', '3', '2', '1']);
+  assert.ok(P.looks('card').includes('moves'));
+});

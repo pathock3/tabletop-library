@@ -30,6 +30,13 @@
    moves whose ui.offer is that offer's id (Accept, Decline, Counter…); a move with ui.trade opens the offer builder.
    A zone with sheet: '<name>' draws its owner's copy of a roll-and-write sheet (modules/sheet.js): each box is a tap target
    TL.sheet.target(name, seat, section, i); crossed boxes show ✕, circled ones ○, number boxes their number.
+   A place may carry state ('locked' | 'done' | 'open'), a note (a short line under its name), a colour (its edge) and a
+   name (shown instead of game.placeNames), so a map shows what is open.
+   A lanes zone (kind 'lanes') is a duel board: columns of two facing spaces, the far row the other side's. The view
+   gives z.lanes = [[near piece | null, far piece | null], ...]; empty spaces are tap targets 'slot:<zone>:<col>:<row>'
+   (row 0 near, 1 far) and the gaps between and beside the columns are 'gap:<zone>:<n>' (shown only when a move uses one).
+   view.attached = { piece: [pieces] } draws pieces sitting on a piece (a die given to a card); they can be tapped and
+   dragged like any piece.
    view.showing (TL.cards.show) opens a numbered pop-up of cards with the result in words; each screen closes it with OK.
    view.summary (TL.scoring.summary) opens a scoreboard: each seat's lines and total, best first; OK closes it.
    Press and hold a pile or a zone to look through it: every card in it this seat may see, numbered, top first.
@@ -204,6 +211,17 @@
 .tt-zoom img { max-width: 88%; max-height: 82%; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
 .tt-timer { position: absolute; right: 16px; top: calc(max(10px, env(safe-area-inset-top)) + 58px); z-index: 30; min-width: 64px; padding: 6px 12px; border-radius: 16px; background: rgba(10,8,14,.72); font: 800 20px ui-monospace, Menlo, monospace; text-align: center; }
 .tt-timer.low { background: #c0392b; }
+.tt-lanes { display: flex; gap: 8px; align-items: stretch; justify-content: center; flex-wrap: nowrap; }
+.tt-lane { display: flex; flex-direction: column; gap: 10px; }
+.tt-slot { position: relative; width: var(--card-w); height: var(--card-h); border-radius: 10px; border: 2px dashed rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; }
+.tt-slot.far { background: rgba(0,0,0,.12); }
+.tt-slot.can, .tt-slot.tt-target, .tt-gap.can, .tt-gap.tt-target { border-color: #ffe08a; border-style: solid; background: rgba(255,224,138,.16); }
+.tt-gap { width: 26px; align-self: stretch; border-radius: 10px; border: 2px dashed rgba(255,224,138,.5); }
+.tt-att { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); display: flex; gap: 4px; z-index: 4; }
+.tt-att .tt-p.die { width: calc(var(--card-w) * .34); height: calc(var(--card-w) * .34); min-width: 34px; min-height: 34px; }
+.tt-place.locked { opacity: .55; }
+.tt-place.done { border-color: rgba(255,211,77,.7); }
+.tt-place[style*="--pc"] { border-left: 8px solid var(--pc); }
 .tt-places { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .tt-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: rgba(0,0,0,.35); border: 2px solid #ffe08a; }
 .tt-offer.mine { border-color: rgba(255,255,255,.3); opacity: .85; }
@@ -309,6 +327,8 @@
       // a tile drawn at its turn: placed tiles (s.tiles) by their rot, loose ones by s.turned
       if (!hidden) { const deg = turnOf(piece); if (deg) p.style.rotate = deg + 'deg'; }
       if (!hidden && G.turns[piece]) p.insertAdjacentHTML('beforeend', `<button class="tt-turn" type="button" data-turn="${esc(piece)}" aria-label="Turn">&#8635;</button>`);
+      const att = !hidden && (frame.view.attached || {})[piece];
+      if (att && att.length) { const A = doc.createElement('div'); A.className = 'tt-att'; for (const [k, a] of att.entries()) A.appendChild(pieceEl(a, zname + ':on', k, null)); p.appendChild(A); }
       const st = (frame.view.statuses || {})[piece];
       if (st && st.length) p.insertAdjacentHTML('beforeend', `<div class="tt-badges">${st.map(x => `<span class="tt-badge">${esc(x.name)}${x.amount > 1 ? ' ' + x.amount : ''}</span>`).join('')}</div>`);
       return p;
@@ -339,6 +359,7 @@
       else if (z.kind === 'track' && d.track) Z.appendChild(trackEl(name, z, d));
       else if (d.places) Z.appendChild(placesEl(d));
       else if (d.sheet) Z.appendChild(sheetEl(d.sheet, z.owner, opts.mini));
+      else if (z.kind === 'lanes') Z.appendChild(lanesEl(name, z));
       else if (z.kind === 'hand' && opts.fan) fan(Z, name, z);
       else { z.items.forEach((p, i) => Z.appendChild(pieceEl(p, name, i, z))); if (!z.items.length && z.kind !== 'tray') Z.insertAdjacentHTML('beforeend', `<span class="tt-empty">${esc(d.empty || '')}</span>`); }
       for (const b of G.buttons.filter(x => x.zone === name)) Z.appendChild(buttonEl(b));
@@ -431,12 +452,32 @@
       return box;
     }
     // named places (modules/places.js): each a tile with its name, its limit and who is on it; tap target 'place:<name>'
+    // the duel board: columns of a near space (yours) and a far space (theirs), card-sized
+    function lanesEl(name, z) {
+      const box = doc.createElement('div'); box.className = 'tt-lanes';
+      const lanes = z.lanes || [], gapKey = n => 'gap:' + name + ':' + n, usesGap = n => G.tappable.has(gapKey(n)) || targetsOf(G, selected).includes(gapKey(n)) || Object.values(G.drag).some(t => t[gapKey(n)]);
+      const gap = n => { if (!usesGap(n)) return; const e = doc.createElement('div'); e.className = 'tt-gap' + (G.tappable.has(gapKey(n)) ? ' can' : ''); e.dataset.target = gapKey(n); box.appendChild(e); };
+      lanes.forEach((col, ci) => {
+        gap(ci);
+        const C = doc.createElement('div'); C.className = 'tt-lane';
+        for (const row of [1, 0]) {
+          const key = 'slot:' + name + ':' + ci + ':' + row, piece = col[row], S = doc.createElement('div');
+          S.className = 'tt-slot' + (row === 1 ? ' far' : ' near') + (G.tappable.has(key) ? ' can' : ''); S.dataset.target = key;
+          if (piece !== null && piece !== undefined) S.appendChild(pieceEl(piece, name, ci * 2 + row, z));
+          C.appendChild(S);
+        }
+        box.appendChild(C);
+      });
+      gap(lanes.length);
+      if (!lanes.length) box.insertAdjacentHTML('beforeend', `<span class="tt-empty">${esc(zoneDef(game, name).empty || '')}</span>`);
+      return box;
+    }
     function placesEl(d) {
       const box = doc.createElement('div'); box.className = 'tt-places';
       for (const [k, p] of Object.entries(frame.view.places || {})) {
         if (d.region && p.region !== d.region) continue;
         const key = 'place:' + k, lim = p.limit === null || p.limit === Infinity || p.limit === undefined ? '' : ' · ' + p.at.length + '/' + p.limit;
-        box.insertAdjacentHTML('beforeend', `<div class="tt-place${G.tappable.has(key) ? ' can' : ''}" data-target="${esc(key)}"><b>${esc((game.placeNames || {})[k] || k.replace(/-/g, ' '))}</b><small>${esc(lim)}</small><div class="tt-marks">${p.at.map(w => `<i class="tt-mark" style="--c:${isNaN(w) ? '#fff' : colourOf(Number(w))}">${isNaN(w) ? '' : shapeOf(w)}</i>`).join('')}</div></div>`);
+        box.insertAdjacentHTML('beforeend', `<div class="tt-place${G.tappable.has(key) ? ' can' : ''}${p.state ? ' ' + esc(p.state) : ''}" data-target="${esc(key)}"${p.colour ? ` style="--pc:${esc(p.colour)}"` : ''}><b>${p.state === 'locked' ? '🔒 ' : p.state === 'done' ? '★ ' : ''}${esc(p.name || (game.placeNames || {})[k] || k.replace(/-/g, ' '))}</b><small>${esc((p.note || '') + lim)}</small><div class="tt-marks">${p.at.map(w => `<i class="tt-mark" style="--c:${isNaN(w) ? '#fff' : colourOf(Number(w))}">${isNaN(w) ? '' : shapeOf(w)}</i>`).join('')}</div></div>`);
       }
       return box;
     }
@@ -543,6 +584,7 @@
         const host = $('.tt-' + k), old = new Map();
         host.querySelectorAll('[data-key]').forEach(e => { if (e._sig) old.set(e.dataset.key, e); });
         N[k].querySelectorAll('[data-key]').forEach(e => {
+          if (!N[k].contains(e)) return;          // inside a piece that was just kept (a die sitting on a card)
           e._sig = e.outerHTML;
           const o2 = old.get(e.dataset.key);
           if (o2 && o2._sig === e._sig) { e.replaceWith(o2); o2.classList.remove('roll'); drawn.kept++; }
@@ -583,7 +625,7 @@
     }
     // everything that may be touched is a button to VoiceOver and to a keyboard (Enter or Space taps it)
     function buttons() {
-      R.querySelectorAll('.tt-p.can, .tt-p.sel, .tt-zone.tt-can, .tt-target, .tt-place.can, .tt-box.can, .tt-space.can, .cell.can').forEach(e => { if (e.tagName === 'BUTTON') return; e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.dataset.tlBtn = '1'; if (!e.getAttribute('aria-label')) { const img = e.querySelector && e.querySelector('img'); const t = e.dataset.target || ''; e.setAttribute('aria-label', img ? img.alt : t.startsWith('cell:') ? 'Space ' + t.split(':').pop() : t.startsWith('space:') ? 'Space ' + t.split(':').pop() : t.startsWith('place:') ? t.slice(6).replace(/-/g, ' ') : e.textContent.trim() || t); } });
+      R.querySelectorAll('.tt-p.can, .tt-p.sel, .tt-zone.tt-can, .tt-target, .tt-place.can, .tt-box.can, .tt-space.can, .cell.can, .tt-slot.can, .tt-gap.can').forEach(e => { if (e.tagName === 'BUTTON') return; e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.dataset.tlBtn = '1'; if (!e.getAttribute('aria-label')) { const img = e.querySelector && e.querySelector('img'); const t = e.dataset.target || ''; e.setAttribute('aria-label', img ? img.alt : t.startsWith('cell:') ? 'Space ' + t.split(':').pop() : t.startsWith('space:') ? 'Space ' + t.split(':').pop() : t.startsWith('place:') ? ((e.querySelector('b') || {}).textContent || t.slice(6).replace(/-/g, ' ')) : t.startsWith('slot:') ? 'Column ' + (Number(t.split(':')[2]) + 1) + (t.endsWith(':1') ? ', their side' : ', your side') : t.startsWith('gap:') ? 'A new column' : e.textContent.trim() || t); } });
     }
     function onKey(e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;

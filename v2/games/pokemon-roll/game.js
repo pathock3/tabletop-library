@@ -1,66 +1,479 @@
 /* =====================================================================
-   Pokémon Roll! in the toolkit's one shape (TL.defineGame), wrapping the game's own rules and computer player
-   (the `Engine` and `Bots` scripts, unchanged). The page uses it to tell when something random happened (for fair
-   Undo); the tests use it to play whole campaigns.
-   One seat: the player. The computer's side plays itself after every move of the player's, as it does on screen.
-   The old engine has no list of every legal move in a battle, so a battle move here is "what the Easy, Normal or
-   Master computer would do in your place" (picked at random among the ones the engine takes), and a map move is any
-   place that is open.
+   Pokémon Roll! on the engine (TL.defineGame): the table, the cards, the dice, the drags and the buttons are the
+   engine's; the rules and the computer opponent are the old game's own scripts, unchanged (rules.js is its Engine,
+   bots.js its Bots), so every fight comes out exactly as it did.
+   The state is { g, pb, noAuto }: g is the old game's state as it always was (so earlier saves load as they are),
+   pb is how far the round being played back on the table has got, and noAuto remembers that you took a card back
+   on purpose (it is not put down again by itself).
+   One seat, the player. The other side plays itself: its dice and choices straight after each of your moves, and
+   its cards one at a time (each a move the table makes by itself, so you can watch it happen).
    ===================================================================== */
 const PokemonRollGame = (() => {
-  const E = Engine, B = Bots, D = GAME_DATA;
-  const LEVELS = ['easy', 'normal', 'master'];
-  // The old engine reports a refused move as { ok: false, error }, and a crash the same way with a stack.
-  function done(r) {
+  const E = Engine, B = Bots, D = GAME_DATA, C = E.CARDS, R = D.rules, P = PokemonRollPieces;
+  const clone = x => JSON.parse(JSON.stringify(x));
+  const LEVEL = { easy: 'easy', medium: 'normal', hard: 'master' };
+  const name = id => (C[id] ? C[id].name : '?');
+
+  // ---------------- the cards on screen ----------------
+  // A card on the screen is the card's component with a copy number that says which card it is now:
+  // kind * 100000 + key * 2 + shiny (a unit in a fight, a card in your hand, one you own, one to pick, a starter)
+  const KIND = { unit: 1, hand: 2, coll: 3, pick: 4, starter: 5, evo: 6 };
+  const cardPiece = (kind, key, id, sh) => P.pieceId(id) + '#' + (KIND[kind] * P.SHINY + key * 2 + (sh ? 1 : 0));
+  const unitPiece = u => cardPiece('unit', u.uid, u.id, u.sh);
+  const diePiece = (side, i) => 'die#' + (side * 10 + i + 1);
+  const slot = (ci, row) => 'slot:field:' + ci + ':' + row;
+  const gap = n => 'gap:field:' + n;
+  const backOf = b => { const nd = E.node(b.node); return '?back-' + (nd.kind === 'loc' ? P.deckOf(nd.loc) : 'trainers'); };
+  const trainerPiece = nd => { const c = P.components.find(x => x.kind === 'card' && x.name === nd.name && /^trainer-/.test(x.id)); return c ? c.id + '#1' : null; };
+
+  // ---------------- the old rules, run for one action ----------------
+  function failed(r) {
     if (r && r.ok) return null;
     if (r && r.stack) { const e = new Error(r.error); e.stack = r.stack; throw e; }
     return (r && r.error) || 'not now';
   }
-  // after the player's move the computer's side moves until the player has something to decide (as the screen's drive() does)
-  function computer(s) {
-    for (let k = 0, a; (a = B.step(s, s.ai)); k++) {
+  // the other side's steps that need no watching (its dice, its rerolls, its choices), as the old screen ran them after
+  // each of yours; its cards (and where they slide) come one at a time instead, as moves of their own
+  const theirTurn = b => !!(b && ((b.stage === 'place' && b.pl && b.pl.side === 1) || (b.stage === 'match' && b.mt && b.mt.side === 1)));
+  function computer(g) {
+    for (let k = 0; ; k++) {
+      if (theirTurn(g.battle)) return;
+      const a = B.step(g, g.ai); if (!a) return;
       if (k > 5000) throw new Error('the computer side did not stop moving');
-      const r = E.apply(s, a); if (!r.ok) throw new Error('computer: ' + r.error + (r.stack ? '\n' + r.stack : ''));
+      if (!E.apply(g, a).ok) return;          // (the old screen stopped there too)
     }
   }
-  const openNodes = s => D.nodes.filter(n => E.unlocked(s, n) && !(n.kind === 'boss' && s.done[n.id])
-    && !(n.kind === 'loc' && E.deckSize(s, n.loc) < 1) && !(n.kind === 'visitor' && (s.visitors || []).indexOf(n.special) < 0));
+  // the dice not on a card yet and the cards still without one; "nothing to decide" when every die shows the same number
+  // and nothing could change that (the old screen's Auto-assign, and the hand-out its Fight! button did)
+  function remaining(b) { const used = E.assignedDice(b, 0), free = b.dice[0].map((v, i) => i).filter(i => !used.has(i)), us = E.living(b, 0).filter(x => !x.skip && !b.asg[0][x.uid]); return { free, us }; }
+  function noDecision(b) {
+    if (!b || b.colMode || b.stage !== 'assign') return false; const hd = b.dice[0], us = E.living(b, 0).filter(x => !x.skip);
+    if (!hd.length || !us.length || hd.some(v => v !== hd[0]) || hd.length < us.length) return false;
+    if (b.rr[0] > 0 || (b.bonus && b.bonus[0] > 0) || ((b.rrFace || [])[0] || []).indexOf(hd[0]) >= 0) return false;
+    if (us.some(x => E.tags(x).some(t => ['mover', 'swapper', 'setDie', 'incDie', 'turnDie', 'addDie', 'swapOnce', 'ditto'].indexOf(t.t) >= 0))) return false;
+    return true;
+  }
+  function canAutoAssign(b) { if (!b || b.colMode || b.stage !== 'assign' || !b.gmReady) return false; const { free, us } = remaining(b), lk = (b.locked && b.locked[0]) || {}; if (b.rr[0] > 0 && free.some(i => !lk[i])) return false; return us.length > 0 && free.length >= us.length && free.every(i => b.dice[0][i] === b.dice[0][free[0]]); }
+  function autoAssign(g) { const b = g.battle, { free, us } = remaining(b); us.forEach((x, k) => { E.apply(g, { t: 'assign', side: 0, uid: x.uid, die: free[k] }); }); }
+
+  // one of your actions (the old game's own, plus the old screen's two hand-outs); returns why not, or nothing
+  function act(s, a) {
+    const g = s.g, b = g.battle;
+    if (a.t === '_go') { if (b && !E.readyToGo(b, 0) && noDecision(b)) autoAssign(g); return failed(E.apply(g, { t: 'go2' })); }
+    if (a.t === '_autoassign') { if (!canAutoAssign(b)) return 'nothing to hand out'; autoAssign(g); return null; }
+    if (a.t === 'place' || a.t === 'go') s.noAuto = false; if (a.t === 'pickup') s.noAuto = true;
+    const err = failed(E.apply(g, a)); if (err) return err;
+    if (a.t === 'take' && g.phase === 'result' && g.res && !g.res.evolve && !g.res.pick) E.apply(g, { t: 'done' });          // you caught one: back to the map
+    return null;
+  }
+  // after any move: the other side's quiet steps, and the play-back of a round that has just been worked out
+  function after(s) {
+    computer(s.g);
+    const b = s.g.battle;
+    if (b && (b.stage === 'resolving' || b.stage === 'resolved')) { if (!s.pb || s.pb.round !== b.round || s.pb.node !== b.node || s.pb.turn !== s.g.turn) s.pb = { round: b.round, node: b.node, turn: s.g.turn, n: 0, done: false }; }
+    else s.pb = null;
+  }
+
+  // ---------------- a round, played back card by card (the old screen's beats) ----------------
+  // Everyone does the same step together: all the heals, then all the attacks, then all the blocks, then the damage.
+  function beatsOf(b) {
+    const beats = []; let cur = null, ph = 'heal';
+    const open = (kind, actor) => { cur = { kind, actor, evs: [], ph }; beats.push(cur); return cur; };
+    for (const e of b.events || []) {
+      if (e.t === 'phase') { ph = e.p; cur = null; continue; }
+      if (e.t === 'move') continue;
+      if (e.t === 'strike') { if (!(cur && cur.kind === 'special' && cur.actor === e.u && !cur.struck)) open('strike', e.u); cur.struck = true; cur.to = e.to; }
+      else if (e.t === 'special') open('special', e.u);
+      else if (e.t === 'guard') open('guard', e.u);
+      else if (e.t === 'miss') open('miss', e.u);
+      else if (e.t === 'heal' && e.by != null && !(cur && cur.actor === e.by && cur.kind === 'heal')) open('heal', e.by);
+      else if (e.t === 'ko') { if (!(cur && cur.kind === 'misc' && cur.evs.every(x => x.t === 'ko'))) open('misc', null); }
+      else if (!cur) open('misc', null);
+      cur.evs.push(e);
+    }
+    const out = [];
+    for (const bt of beats) { const last = out[out.length - 1]; if (last && last.ph === bt.ph) { last.subs.push(bt); last.evs = last.evs.concat(bt.evs); } else out.push({ ph: bt.ph, subs: [bt], evs: bt.evs.slice() }); }
+    return out;
+  }
+  const PHASE = { heal: '✚ Healing', attack: '⚔ Attacks', block: '🛡 Blocks', damage: '💥 Damage' };
+  const BEAT_MS = { heal: 900, attack: 900, block: 650, damage: 1050 };
+  const playing = (s, b) => !!(s.pb && b && (s.pb.n < beatsOf(b).length || !s.pb.done));
+  // what the beat on show says, in one line: who did what to whom, and health from this to that
+  function caption(b, beat, moves, hp) {
+    const nm = uid => name(E.U(b, uid).id), bits = [];
+    for (const sub of beat.subs) {
+      const parts = [];
+      if (sub.actor != null) parts.push(nm(sub.actor) + (moves[sub.actor] ? ' ' + P.moveText(moves[sub.actor]) : ''));
+      if (sub.kind === 'special') parts.push('SPECIAL!');
+      if (sub.kind === 'miss') parts.push('misses');
+      const seen = {};
+      for (const e of sub.evs) if (e.t === 'dmg' || e.t === 'heal') { const k = e.t + e.u; seen[k] = seen[k] || { e, n: 0, from: hp[e.u] }; seen[k].n += e.n; seen[k].to = e.hp; hp[e.u] = e.hp; seen[k].weak = seen[k].weak || e.weak; }
+      for (const x of Object.values(seen)) parts.push((x.e.t === 'heal' ? '✚ ' : '▶ ') + nm(x.e.u) + (x.e.t === 'heal' ? ' +' : ' −') + x.n + (x.weak ? ' ×2 weak!' : '') + ' (' + x.from + '➜' + x.to + ')');
+      for (const e of sub.evs) {
+        if (e.t === 'blocked') parts.push(e.n ? '🛡 −' + e.n : '🛡 no damage');
+        else if (e.t === 'guard') parts.push('🛡 guards ' + (e.n || ''));
+        else if (e.t === 'dodge') parts.push('dodged!');
+        else if (e.t === 'immune') parts.push('no effect');
+        else if (e.t === 'skip') parts.push('💫 loses a round');
+        else if (e.t === 'ko') parts.push(nm(e.u) + ' is knocked out!');
+        else if (e.t === 'text') parts.push(e.msg);
+      }
+      if (parts.length) bits.push(parts.join(' '));
+    }
+    return (PHASE[beat.ph] ? PHASE[beat.ph] + ': ' : '') + bits.join(' · ');
+  }
+  // health and who is out, as far as the play-back has got
+  function shownSoFar(s, b) {
+    const hp = {}, ko = {}, moves = {};
+    for (const u of b.units) { hp[u.uid] = b.before && b.before[u.uid] !== undefined ? b.before[u.uid] : u.hp; ko[u.uid] = u.ko && !(b.events || []).some(e => e.t === 'ko' && e.u === u.uid); }
+    for (const e of b.events || []) if (e.t === 'move') moves[e.u] = e.txt;
+    const beats = beatsOf(b), n = Math.min(s.pb.n, beats.length), start = Object.assign({}, hp);
+    for (let k = 0; k < n; k++) for (const e of beats[k].evs) { if (e.t === 'dmg' || e.t === 'heal') hp[e.u] = e.hp; if (e.t === 'ko') ko[e.u] = true; }
+    const cur = n > 0 && !(s.pb.done && n >= beats.length) ? beats[n - 1] : null;
+    let line = '';
+    if (cur) { const h = start; for (let k = 0; k < n - 1; k++) for (const e of beats[k].evs) if (e.t === 'dmg' || e.t === 'heal') h[e.u] = e.hp; line = caption(b, cur, moves, h); }
+    return { hp, ko, cur, line, n, total: beats.length };
+  }
+
+  // ---------------- what you may do ----------------
+  const A = (a, ui) => ({ move: 'act', args: { a }, ui });
+  const weakAgainst = (b, id, col) => { const f = b.cols[col] && b.cols[col][1] != null ? E.U(b, b.cols[col][1]) : null; return f && String(C[id].weak).toLowerCase() === C[f.id].type.toLowerCase() ? f : null; };
+  function candidates(s) {
+    const g = s.g, b = g.battle, out = [];
+    if (g.phase === 'start') {
+      const shk = E.starterShiny(g.seed);
+      D.starters.forEach((st, i) => out.push(A({ t: 'start', starter: st.key }, { tap: cardPiece('starter', i, st.levels[R.startLevel - 1], shk === st.key), label: 'Choose ' + st.name })));
+      return out;
+    }
+    if (g.phase === 'map') {
+      for (const n of D.nodes.concat((g.visitors || []).map(id => E.visitorNode(id)).filter(Boolean))) out.push(A({ t: 'go', node: n.id }, { tap: 'place:' + n.id, label: n.name }));
+      return out;
+    }
+    if (g.phase === 'result') {
+      const r = g.res || {};
+      if (r.evolve) {
+        const sd = E.starterOf(g.starter), st = g.coll.find(c => c.starter) || {};
+        out.push(A({ t: 'evolve', yes: false }, { tap: cardPiece('evo', 0, sd.levels[r.evolve - 1], st.sh), label: 'Stay as ' + name(sd.levels[r.evolve - 1]) }));
+        out.push(A({ t: 'evolve', yes: true }, { tap: cardPiece('evo', 1, sd.evolve[r.evolve], st.sh), label: 'Evolve into ' + name(sd.evolve[r.evolve]) }));
+      } else if (r.pick) {
+        r.pick.forEach((c, i) => { if (!(r.have && r.have.indexOf(c.id) >= 0)) out.push(A({ t: 'take', i }, { tap: cardPiece('pick', i, c.id, c.sh), label: 'Catch ' + name(c.id) })); });
+      } else out.push(A({ t: 'done' }, { button: 'Continue' }));
+      return out;
+    }
+    if (!b) return out;
+    if (theirTurn(b)) return [{ move: 'their', args: {}, ui: { auto: 650 } }];
+    const mine = E.living(b, 0), flee = A({ t: 'forfeit' }, { button: 'Flee', confirm: true, label: 'flee (you lose this fight)' });
+    if (b.copyAsk && b.copyAsk.length) {
+      const dit = b.copyAsk[0];
+      for (const u of b.units) if (!u.ko && u.uid !== dit) out.push(A({ t: 'copy', uid: dit, tgt: u.uid }, { tap: unitPiece(u), label: name(E.U(b, dit).id) + ' copies ' + name(u.id) }));
+      return out;
+    }
+    if (b.stage === 'place' && b.pl && b.pl.side === 0) {
+      const hand = E.handOf(b, 0), spots = E.slotsFor(b, 0), lone = !b.pl.optional && !s.noAuto && hand.length === 1 && spots.length === 1;
+      for (const hc of hand) {
+        const k = hc.hid != null ? hc.hid : hc.uid, p = cardPiece('hand', k, hc.id, hc.sh);
+        for (const sp of spots) {
+          const foe = sp.join != null ? weakAgainst(b, hc.id, sp.join) : null;
+          const ui = { drag: p, to: sp.join != null ? slot(sp.join, 0) : gap(sp.at), label: name(hc.id) + (sp.join != null ? ' here' : ' in a new column') };
+          if (foe) { ui.confirm = true; ui.label = 'put ' + name(hc.id) + ' there: it is weak to ' + C[foe.id].type + ' (' + name(foe.id) + ')'; }
+          else if (lone) ui.auto = 450;          // a lone card with a lone spot goes down by itself
+          out.push(A(Object.assign({ t: 'place', side: 0, uid: k }, sp), ui));
+        }
+      }
+      for (const u of mine) {
+        if ((b.fresh || []).indexOf(u.uid) < 0 && !b.pl.fix) continue;
+        out.push(A({ t: 'pickup', uid: u.uid }, { drag: unitPiece(u), to: 'hand@0', label: 'Take ' + name(u.id) + ' back' }));
+        const ci = E.colIdx(b, u.uid);
+        if ((b.fresh || []).indexOf(u.uid) >= 0) b.cols.forEach((c, j) => { if (j !== ci) out.push(A({ t: 'rearrange', side: 0, uid: u.uid, join: j }, { drag: unitPiece(u), to: slot(j, 0), label: c[0] == null ? 'Move ' + name(u.id) + ' here' : 'Swap with ' + name(E.U(b, c[0]).id) })); });
+      }
+      if (b.pl.optional) out.push(A({ t: 'ready' }, { button: 'Fight!' }));
+      if (b.mode === 'wild' && b.pl.optional && b.pl.canDraw) out.push(A({ t: 'drawwild' }, { tap: 'wild', label: 'Draw the next wild card' }));
+      out.push(flee);
+      return out;
+    }
+    if (b.stage === 'match' && b.mt && b.mt.side === 0) {
+      for (const m of E.matchMoves(b, 0)) out.push(A({ t: 'matchslide', side: 0, uid: m.uid, to: m.to }, { drag: unitPiece(E.U(b, m.uid)), to: slot(m.to, 0), label: 'Slide ' + name(E.U(b, m.uid).id) + ' over' }));
+      out.push(A({ t: 'matchpass', side: 0 }, { button: 'Stay put' }));
+      return out;
+    }
+    if (b.stage === 'assign' && !b.colMode) {
+      if (!b.rolled) {
+        out.push(A({ t: 'rollseen' }, { button: 'Roll!' }));
+        if (mine.length > 1) for (const u of mine) {
+          out.push(A({ t: 'recall', uid: u.uid }, { tap: unitPiece(u), confirm: true, label: 'return ' + name(u.id) + ' to your cards' }));
+          for (const z of E.slideOpts(b, u.uid)) out.push(A({ t: 'recall', uid: u.uid, slide: z }, { tap: unitPiece(u), label: 'Return ' + name(u.id) + ' and slide ' + name(E.U(b, z).id) + ' over' }));
+        }
+        out.push(flee);
+        return out;
+      }
+      const fx = (b.fixed && b.fixed[0]) || {}, lk = (b.locked && b.locked[0]) || {}, used = E.assignedDice(b, 0);
+      b.dice[0].forEach((v, i) => {
+        if (fx[i]) return;
+        for (const u of mine) { if (u.skip) continue; const had = b.asg[0][u.uid]; if (had && had.dice.indexOf(i) >= 0) continue; out.push(A({ t: 'assign', side: 0, uid: u.uid, die: i }, { drag: diePiece(0, i), to: unitPiece(u), label: 'Give ' + name(u.id) + ' the ' + v })); }
+        if (used.has(i)) { const k = Object.keys(b.asg[0]).find(id => b.asg[0][id].dice.indexOf(i) >= 0); out.push(A({ t: 'unassign', side: 0, uid: +k }, { drag: diePiece(0, i), to: 'dice@0', label: 'Take the die back' })); }
+        if (!lk[i] && (b.rrFace[0] || []).indexOf(v) >= 0 && !(b.rrUsed[0] || {})[i]) out.push(A({ t: 'reroll', side: 0, die: i }, { button: '🔄 Free reroll', label: 'the ' + v }));
+      });
+      if (b.rr[0] > 0) out.push(A({ t: 'reroll', side: 0, all: true }, { button: '🔄 Reroll' }));
+      for (const u of mine) {
+        const tw = E.tags(u).find(t => ['incDie', 'setDie', 'turnDie', 'addDie'].indexOf(t.t) >= 0), nm = name(u.id), ci = E.colIdx(b, u.uid), tg = E.tags(u);
+        if (tw && (tw.t === 'turnDie' || tw.t === 'addDie')) b.dice[0].forEach((v, i) => out.push(A({ t: 'tweak', side: 0, uid: u.uid, die: i }, { tap: unitPiece(u), label: nm + ': ' + (tw.t === 'turnDie' ? 'turn the ' + v + ' into a ' + tw.to : 'add ' + tw.n + ' to the ' + v) })));
+        else if (tw) out.push(A({ t: 'tweak', side: 0, uid: u.uid }, { tap: unitPiece(u), label: 'Use ' + nm + '\u2019s power' }));
+        if (tg.some(t => t.t === 'swapOnce' || t.t === 'swapSelf' || t.t === 'mover')) for (const z of mine) if (z !== u) out.push(A({ t: 'gswap', uid: u.uid, with: z.uid }, { drag: unitPiece(u), to: slot(E.colIdx(b, z.uid), 0), label: nm + ' swaps places with ' + name(z.id) }));
+        if (tg.some(t => t.t === 'mover')) for (const dir of [-1, 1]) { const j = ci + dir; out.push(A({ t: 'move', side: 0, uid: u.uid, dir }, { drag: unitPiece(u), to: j >= 0 && j < b.cols.length ? slot(j, 0) : gap(dir < 0 ? 0 : b.cols.length), label: nm + ' moves one column ' + (dir < 0 ? 'left' : 'right') })); }
+        if (tg.some(t => t.t === 'swapper')) { const foes = E.living(b, 1); foes.forEach((p, i) => foes.slice(i + 1).forEach(q => out.push(A({ t: 'swap', side: 0, uid: u.uid, a: p.uid, b: q.uid }, { button: nm + ': swap two', label: 'Swap ' + name(p.id) + ' and ' + name(q.id) })))); }
+      }
+      if (canAutoAssign(b)) out.push(A({ t: '_autoassign' }, { button: 'Auto-assign' }));
+      out.push(A({ t: '_go' }, { button: 'Fight!' }));
+      out.push(flee);
+      return out;
+    }
+    if (playing(s, b)) { const bs = beatsOf(b), n = s.pb.n; return [{ move: 'beat', args: {}, ui: { auto: n === 0 ? 700 : n <= bs.length ? (BEAT_MS[bs[n - 1].ph] || 900) + 160 : 300 } }, { move: 'skip', args: {}, ui: { button: 'Skip' } }]; }
+    if (b.stage === 'resolving' && b.ask) {
+      const k = b.ask;
+      if (k.kind === 'yn') { out.push(A({ t: 'decide', yes: true }, { button: 'Dodge!' })); out.push(A({ t: 'decide', yes: false }, { button: 'Take it' })); }
+      else if (k.kind === 'alloc') for (const o of k.opts) out.push(A({ t: 'alloc', tgt: o[0] }, { tap: unitPiece(E.U(b, o[0])), label: 'Give ' + name(E.U(b, o[0]).id) + ' one' }));
+      else if (k.pickN) for (const o of k.opts) out.push(A({ t: 'choose', tgts: o.slice() }, { button: 'Choose ' + k.pickN, label: o.map(u => name(E.U(b, u).id)).join(' + ') }));
+      else for (const uid of [...new Set([].concat(...k.opts))]) out.push(A({ t: 'choose', tgt: uid }, { tap: unitPiece(E.U(b, uid)), label: name(E.U(b, uid).id) }));
+      return out;
+    }
+    if (b.stage === 'resolved') {
+      const hk = E.hauntAsk(b);
+      if (b.fzAsk && b.fzAsk.length) { const u = E.U(b, b.fzAsk[0]); out.push(A({ t: 'freeze', uid: u.uid, keep: true }, { button: 'Lock the ' + u.lastDie })); out.push(A({ t: 'freeze', uid: u.uid, keep: false }, { button: 'Let it go' })); }
+      else if (hk) { for (const id of hk.opts) out.push(A({ t: 'haunt', uid: id }, { button: 'Keep ' + name(E.U(b, id).id) + '\u2019s ability' })); out.push(A({ t: 'haunt', uid: null }, { button: 'No thanks' })); }
+      else out.push(A({ t: 'next' }, { button: b.out === 'hero' || b.out === 'gm' ? 'Continue' : b.out === 'sudden' ? 'Sudden death' : 'Next round', auto: 1300 }));
+    }
+    return out;
+  }
+  function legalMoves(s) {
+    const g = s.g; if (g.phase === 'won') return [];
+    const out = [];
+    for (const c of candidates(s)) {
+      if (c.move !== 'act') { out.push(c); continue; }
+      if (!act({ g: clone(g), pb: s.pb, noAuto: s.noAuto }, c.args.a)) out.push(c);
+    }
+    // what each computer level would do in your place (the computer playing your seat, and the tests); no gesture
+    for (const level of ['easy', 'normal', 'master']) { const c = clone(g), a = B.heroStep(c, level); if (a && B.applyHero(c, a).ok) out.push({ move: 'auto', args: { level } }); }
+    return out;
+  }
+
+  // ---------------- what the screen shows ----------------
+  const Z = (kind, items, o) => Object.assign({ kind, owner: null, face: 'up', items, shown: {}, seen: {} }, o || {});
+  function statusBadges(u) {
+    const out = [], ch = (u.chargeNow || 0) + (u.chargeNext || 0);
+    if (u.poison || u.poisonNew) out.push({ name: '☠ Poison' });
+    if (u.asleep) out.push({ name: '💤 Asleep' }); else if (u.skip || u.skipNext) out.push({ name: '💫 Stunned' });
+    if (u.dodging) out.push({ name: '💨 Dodge' });
+    if (u.frozen != null || u.fzBy != null) out.push({ name: '❄ Frozen' });
+    if (ch > 0) out.push({ name: '⚡ Charge' + (ch > 1 ? ' ×' + ch : '') });
+    if (u.shield) out.push({ name: '🛡 ' + u.shield });
+    return out;
+  }
+  const reqMsg = n => (n.badges ? 'Needs ' + n.badges + ' badges' : n.needs.length ? 'Beat ' + n.needs.map(id => E.node(id).name).join(n.any ? ' or ' : ' and ') : '');
+  const lvName = n => (R.levelLabels || [])[n - 1] || n;
+  function mapPlaces(g) {
+    const places = {}, hiddenSlot = n => (n.final ? !g.done.E4 : n.elite ? !(E.unlocked(g, n) || g.done[n.id]) : false);
+    const shown = n => (!n.elite || !g.elite || g.elite === n.id) && (!n.final || !g.final || g.final === n.id);
+    for (const n of (g.visitors || []).map(id => E.visitorNode(id)).filter(Boolean)) places[n.id] = { at: [], limit: null, name: n.name + '!', note: 'Visiting', state: 'open', colour: '#ffd23f' };
+    for (const n of D.nodes.filter(shown).slice().sort((a, b) => a.stage - b.stage || a.lane - b.lane)) {
+      const open = E.unlocked(g, n), done = n.kind !== 'loc' && g.done[n.id], hid = hiddenSlot(n);
+      let note;
+      if (n.kind === 'loc') { const ls = Object.values(C).filter(c => c.loc === n.loc && !c.legend).map(c => c.level); note = E.deckSize(g, n.loc) + ' cards' + (ls.length ? ' · Lv ' + lvName(Math.min(...ls)) + (Math.max(...ls) > Math.min(...ls) ? '–' + lvName(Math.max(...ls)) : '') : ''); }
+      else note = done ? 'Beaten' : n.gym ? 'Gym leader' : n.elite ? 'Elite Four' : n.final ? 'The last one' : 'Trainer';
+      if (!open && !done) note = reqMsg(n) || note;
+      places[n.id] = { at: [], limit: null, name: hid ? (n.final ? 'Secret last opponent' : 'Elite Four member') : n.name, note, state: done ? 'done' : open ? 'open' : 'locked', colour: n.kind === 'loc' ? undefined : n.color };
+    }
+    const lg = E.hidingLegend(g), n = lg && D.nodes.find(x => x.kind === 'loc' && x.loc === C[lg].loc);
+    if (n && places[n.id]) places[n.id].note += ' · ✨ a legendary is hiding';
+    return places;
+  }
+  function viewFor(s) {
+    const g = s.g, b = g.battle, v = { phase: g.phase, zones: {}, dice: {}, attached: {}, statuses: {}, tokens: { 0: { dice: E.slots(g), badges: D.nodes.filter(n => n.gym && g.done[n.id]).length } }, say: '' };
+    if (s.showing) v.showing = s.showing;
+    const coll = () => { v.zones['collection@0'] = Z('hand', g.coll.map(c => cardPiece('coll', c.uid, c.id, c.sh)), { owner: 0 }); };
+    if (g.phase === 'start') {
+      const shk = E.starterShiny(g.seed);
+      v.zones.partners = Z('row', D.starters.map((st, i) => cardPiece('starter', i, st.levels[R.startLevel - 1], shk === st.key)));
+      v.say = 'Professor Oak: choose your partner. It is the only Pokémon that levels up and evolves with you.';
+      return v;
+    }
+    if (g.phase === 'map' || g.phase === 'won') {
+      v.zones.map = Z('area', []); v.places = mapPlaces(g); coll();
+      v.say = g.phase === 'won' ? 'Champion!' : 'Turn ' + (g.turn + 1) + ' · Where next? Tap a place to fight there.';
+      return v;
+    }
+    if (g.phase === 'result') {
+      const r = g.res || {}, nd = E.node(r.node) || {};
+      if (r.evolve) { const sd = E.starterOf(g.starter), st = g.coll.find(c => c.starter) || {}; v.zones.pick = Z('row', [cardPiece('evo', 0, sd.levels[r.evolve - 1], st.sh), cardPiece('evo', 1, sd.evolve[r.evolve], st.sh)]); v.say = name(sd.levels[r.evolve - 1]) + ' is ready to evolve! Which will it be?'; }
+      else if (r.pick) { v.zones.pick = Z('row', r.pick.map((c, i) => cardPiece('pick', i, c.id, c.sh))); r.pick.forEach((c, i) => { if (r.have && r.have.indexOf(c.id) >= 0) v.statuses[cardPiece('pick', i, c.id, c.sh)] = [{ name: 'You have it' }]; }); v.say = r.pick.length ? 'Catch one! Tap the card you want.' : 'Nothing to catch.'; }
+      else {
+        const bits = [];
+        if (!r.win) bits.push('You are KO\u2019d!');
+        else {
+          bits.push(nd.kind === 'boss' ? 'You beat ' + nd.name + '!' + (nd.say ? ' “' + nd.say + '”' : '') : 'Victory!');
+          if (r.took) bits.push('You caught ' + name(r.took.id) + (r.took.sh ? ' ✨' : '') + '.');
+          if (r.levelUp) bits.push('Your partner grew to level ' + lvName(r.levelUp) + '!');
+          if (r.evolved) bits.push('It evolved!');
+          if (r.newDie) bits.push('You earned another die.');
+          if (r.legend) bits.push(name(r.legend.id) + ' joins your team!');
+          if (r.wild && r.wild.length) bits.push('Their team goes back into the wild.');
+        }
+        v.say = bits.join(' ');
+      }
+      coll();
+      return v;
+    }
+    if (!b) return v;
+    // ---- a fight ----
+    const nd = E.node(b.node), pb = s.pb && (b.stage === 'resolving' || b.stage === 'resolved') ? shownSoFar(s, b) : null;
+    const lanes = b.cols.map(c => [0, 1].map(sd => { const u = c[sd] != null ? E.U(b, c[sd]) : null; return u ? unitPiece(u) : null; }));
+    v.zones.field = Z('lanes', [].concat(...lanes).filter(Boolean), { lanes });
+    const onBoard = new Set([].concat(...b.cols).filter(x => x != null));
+    for (const u of b.units) {
+      if (!onBoard.has(u.uid)) continue;
+      const p = unitPiece(u), hp = pb ? pb.hp[u.uid] : u.hp, ko = pb ? pb.ko[u.uid] : u.ko;
+      v.statuses[p] = ko ? [{ name: '✕ Knocked out' }] : [{ name: '♥ ' + Math.max(0, hp) + '/' + u.max }].concat(statusBadges(u));
+      if (pb && pb.cur) { let n = 0, heal = false, weak = false; for (const e of pb.cur.evs) if (e.u === u.uid && (e.t === 'dmg' || e.t === 'heal')) { n += e.n; heal = e.t === 'heal'; weak = weak || e.weak; } if (n) v.statuses[p].unshift({ name: (heal ? '+' : '−') + n + (weak ? ' ×2' : '') }); }
+    }
+    // dice: yours in your tray until you give them out; theirs only once the round is shown
+    const showDice = side => b.stage !== 'place' && b.stage !== 'match' && (side === 0 ? b.rolled || b.stage !== 'assign' : b.stage !== 'assign');
+    for (const side of [0, 1]) {
+      if (!showDice(side)) continue;
+      const fx = (b.fixed && b.fixed[side]) || {}, lk = (b.locked && b.locked[side]) || {}, on = new Set();
+      for (const [uid, x] of Object.entries(b.asg[side] || {})) { const u = E.U(b, +uid); if (!u) continue; v.attached[unitPiece(u)] = x.dice.map(i => diePiece(side, i)); x.dice.forEach(i => on.add(i)); }
+      b.dice[side].forEach((val, i) => { v.dice[diePiece(side, i)] = { sides: 6, value: val, locked: !!(fx[i] || lk[i]) }; });
+      const free = b.dice[side].map((_, i) => i).filter(i => !on.has(i)).map(i => diePiece(side, i));
+      if (side === 0) v.zones['dice@0'] = Z('tray', free, { owner: 0 }); else if (free.length) v.zones['their-dice'] = Z('tray', free);
+    }
+    if (b.stage === 'place') {
+      v.zones['hand@0'] = Z('hand', E.handOf(b, 0).map(hc => cardPiece('hand', hc.hid != null ? hc.hid : hc.uid, hc.id, hc.sh)), { owner: 0 });
+      if (b.mode === 'wild') { const n = b.isBill ? (b.bill || []).length : nd.kind === 'loc' ? E.deckSize(g, nd.loc) : 0; v.zones.wild = Z('pile', Array(Math.max(0, n)).fill(backOf(b)), { face: 'down' }); }
+    }
+    const theirs = (b.hand[1] || []).length + (b.rsv && b.rsv[1] ? b.rsv[1].length : 0);
+    if (nd.kind !== 'loc') { const tp = trainerPiece(nd); if (tp) v.zones.trainer = Z('row', [tp]); }
+    if (theirs && b.mode !== 'wild') v.zones['their-hand'] = Z('row', Array(theirs).fill(backOf(b)), { face: 'down' });
+    v.say = sayFight(s, b, pb);
+    return v;
+  }
+  function sayFight(s, b, pb) {
+    const pre = b.sudden ? 'SUDDEN DEATH · ' : '';
+    if (b.copyAsk && b.copyAsk.length) return 'Tap a card for ' + name(E.U(b, b.copyAsk[0]).id) + ' to copy';
+    if (b.stage === 'place') {
+      if (!b.pl || b.pl.side !== 0) return 'Their turn…';
+      if (b.mode === 'wild' && b.fcols && E.unmatched(b) && (b.pl.fix || b.pl.optional)) return 'Everyone needs an opponent';
+      if (b.pl.optional) return pre + (b.pl.canDraw ? 'Tap the deck for another wild card, add a card of yours, or Fight!' : b.mode === 'wild' && E.canExpand(s.g) ? 'Another card, or Fight!' : 'Drag your cards to rearrange · Fight! when you are happy');
+      return pre + 'Drag a Pokémon from your hand to where it goes';
+    }
+    if (b.stage === 'match') return b.mt && b.mt.side === 0 ? 'Cards with no opponent may slide next to a lone enemy: drag one, or Stay put' : 'They are choosing where to slide…';
+    if (b.stage === 'assign') {
+      if (!b.rolled) return pre + '🎲 Roll! (or tap one of your Pokémon to return it first)';
+      return pre + (E.readyToGo(b, 0) ? '✅ All set! Fight! plays the round' : noDecision(b) ? '✅ Nothing to decide! Fight! plays the round' : 'Drag a die onto a card');
+    }
+    if (pb && (pb.n < pb.total || !s.pb.done)) return pb.n === 0 ? 'Here is what everyone rolled…' : pb.line;
+    if (b.stage === 'resolving' && b.ask) {
+      const k = b.ask;
+      if (k.kind === 'yn') return name(E.U(b, k.uid).id) + ' is attacked by ' + name(E.U(b, k.by).id) + ' for ' + k.n + '. Dodge?';
+      if (k.kind === 'alloc') { const left = k.n - Object.values(k.given).reduce((t, x) => t + x, 0); return 'Share ' + left + ' ' + (k.k === 'a' ? 'attack' : 'heal') + ' point' + (left === 1 ? '' : 's') + ' from ' + name(E.U(b, k.uid).id) + ': tap a card for each'; }
+      if (k.pickN) return 'Choose ' + k.pickN + ' cards for ' + name(E.U(b, k.uid).id);
+      return k.what === 'ditto' ? 'Tap whose move ' + name(E.U(b, k.uid).id) + ' copies' : 'Tap who ' + name(E.U(b, k.uid).id) + ' ' + (k.k === 'a' ? 'attacks' : k.k === 'b' ? 'blocks for' : 'heals');
+    }
+    if (b.stage === 'resolved') {
+      if (b.fzAsk && b.fzAsk.length) { const u = E.U(b, b.fzAsk[0]); return '❄ ' + name(u.id) + ' is frozen. It rolled a ' + u.lastDie + '. Lock that number for next round (no reroll), or let it go?'; }
+      const hk = E.hauntAsk(b); if (hk) return name(E.U(b, hk.hid).id) + ' can keep an ability';
+      return b.out === 'hero' ? '🏆 You win!' : b.out === 'gm' ? 'You lose this one.' : b.out === 'sudden' ? 'Everyone fell! Sudden death next' : 'Next round…';
+    }
+    return '';
+  }
+
+  // ---------------- the game ----------------
+  // a game the earlier v2 page kept (the old game's own state, as its screen saved it)
+  const fromOld = text => { const g = JSON.parse(text); if (!g || g.v !== D.version || !g.phase || g.phase === 'start') throw new Error('not a Pokémon Roll! game'); delete g.at; delete g.slot; return { state: { g: E.repair(g), pb: null, noAuto: true }, players: [{ kind: 'human', name: 'You' }] }; };
+  const bot = level => (view, seat, moves) => moves.find(m => m.move === 'auto' && m.args.level === LEVEL[level]) || moves.find(m => m.move === 'their') || moves.find(m => m.move === 'skip') || moves.find(m => m.move === 'beat') || moves[0];
 
   return TL.defineGame({
-    id: 'pokemon-roll',
-    version: 1,
+    id: 'pokemon-roll', version: 2,
+    title: D.title, tagline: 'Roll the dice, build your team, beat the gym leaders.',
+    credits: 'By Patrick Blim-Hockberger',
     seats: { min: 1, max: 1 },
-    // size: 'short' or 'long'; ai: the computer's level; starter: picked now, or left for the first move
-    setup: o => E.newGame({ seed: o.seed, size: o.size || 'short', ai: o.ai || 'normal', starter: o.starter }),
-    // what the screen adds to a save (when it was saved, which of the five slots) is not part of the game
-    encode: s => { const { at, slot, ...game } = s; return game; },
-    decode: g => g,
-    active: s => (s.phase === 'won' ? [] : [0]),
-    isOver: s => s.phase === 'won',
-    result: s => (s.phase === 'won' ? { winners: [0], turns: s.turn } : null),
-    moves: {
-      // a move the screen makes (the same objects the old engine takes: { t: 'roll' }, { t: 'place', ... } and so on)
-      act: (s, m) => { const err = done(B.applyHero(s, m.a)); if (err) return err; computer(s); },
-      // what one of the computer levels would do in the player's place
-      auto: (s, m) => {
-        const a = B.heroStep(s, m.level); if (!a) return 'nothing to decide';
-        const err = done(B.applyHero(s, a)); if (err) return err; computer(s);
-      },
+    components: P.components, faces: P.faces, layout: P.layout,
+    theme: 'felt', slots: 5,
+    levels: [{ id: 'easy', name: 'Easy', blurb: D.ai.easy.label }, { id: 'medium', name: 'Normal', blurb: D.ai.normal.label }, { id: 'hard', name: 'Master', blurb: D.ai.master.label }],
+    options: [{ id: 'ai', label: 'The other trainers', choices: [['easy', D.ai.easy.label], ['normal', D.ai.normal.label], ['master', D.ai.master.label]], default: 'normal', note: v => D.ai[v].blurb }],
+    tokens: { dice: { label: 'Dice', colour: '#ffffff' }, badges: { label: 'Badges', colour: '#ffd23f' } },
+    help: [
+      'Choose your partner: the only Pokémon that levels up and evolves with you. Every other card stays as it is.',
+      'On the map, tap a place to fight the wild Pokémon there, or a gym leader to challenge them. Win a wild fight and you catch one of the cards you beat.',
+      'Put your Pokémon down: drag a card from your hand into a column. Each of your cards faces one of theirs.',
+      'Roll! Then drag each die onto a card: each number is a different move on the card (the six boxes). 🔄 Reroll throws the dice you have not given out again, once a round.',
+      'Fight! plays the round: first all the heals, then the attacks, the blocks and the damage. A card at 0 health is out.',
+      'Win by knocking out every card on their side. Each gym leader you beat gives you a badge, and some give you another die. Beat the Elite Four and the last opponent to become Champion.',
+    ].join('\n\n'),
+    tips: {
+      place: 'They put a card down. Drag one of your Pokémon to where it goes. If you have dice to spare you can bring more cards (they draw one more each time), or press Fight!',
+      placeGym: 'They put a card down. Drag one of your Pokémon into a column. The rest wait in reserve and step in when one is knocked out.',
+      dice: 'Everyone rolls one die per card. Drag a die onto the card that should use it (or tap the die, then the card). 🔄 Reroll throws the rest again together, once a round.',
+      shiny: 'A shiny! Shinies have +1 heart more than usual.',
+      bill: 'Bill is here! He brought three evolutions. Beat them all and you may keep one you do not have yet.',
+      end: 'Win by knocking out every card on their side. A card that reaches 0 health is out right away.',
     },
-    legalMoves: s => {
-      if (s.phase === 'won') return [];
-      if (s.phase === 'start') return D.starters.map(st => ({ move: 'act', args: { a: { t: 'start', starter: st.key } } }));
-      // the three computer levels can disagree halfway through a battle turn (one has handed out a die another wants to
-      // reroll), so only the levels whose move the engine takes are offered
-      const out = LEVELS.filter(level => { const c = JSON.parse(JSON.stringify(s)), a = B.heroStep(c, level); return a && B.applyHero(c, a).ok; })
-        .map(level => ({ move: 'auto', args: { level } }));
-      if (s.phase === 'map') openNodes(s).forEach(n => out.push({ move: 'act', args: { a: { t: 'go', node: n.id } } }));
+    tipsFor(s) {
+      const b = s.g.battle; if (!b) return [];
+      const out = [];
+      if (b.isBill) out.push('bill');
+      if (b.units.some(u => u.sh && !u.ko)) out.push('shiny');
+      if (b.stage === 'place' && b.pl && b.pl.side === 0) out.push(b.mode === 'wild' ? 'place' : 'placeGym');
+      if (b.stage === 'assign' && b.rolled) out.push('dice');
+      if (b.stage === 'resolved' && (b.out === 'hero' || b.out === 'gm')) out.push('end');
       return out;
     },
+    // ai: how well the other trainers play (the old game's three levels); the partner is chosen on the table
+    setup: o => ({ g: E.newGame({ seed: o.seed, size: 'short', ai: (o.options && o.options.ai) || o.ai || 'normal', starter: o.starter }), pb: null, noAuto: false }),
+    encode: s => { const { at, slot, ...g } = s.g; return Object.assign({}, s, { g }); },
+    decode: x => x,
+    active: s => (s.g.phase === 'won' ? [] : [0]),
+    isOver: s => s.g.phase === 'won',
+    result: s => (s.g.phase === 'won' ? { winners: [0], turns: s.g.turn } : null),
+    resultText: s => ({ title: 'Champion!', lines: ['You beat the Elite Four and the secret last opponent in ' + s.g.turn + ' turns.'] }),
+    moves: {
+      act: (s, m) => { const err = act(s, m.a); if (err) return err; if (s.pb) s.pb.done = false; after(s); },
+      auto: (s, m) => { const a = B.heroStep(s.g, m.level); if (!a) return 'nothing to decide'; const err = failed(B.applyHero(s.g, a)); if (err) return err; after(s); },
+      their: s => {
+        const g = s.g; if (!theirTurn(g.battle)) return 'not their turn';
+        const a = B.step(g, g.ai); if (!a || !E.apply(g, a).ok) return 'they have nothing to do';
+        const bb = g.battle, u = bb && bb.units.filter(x => x.side === 1 && !x.ko).pop();
+        if (u && bb.kind === 'boss' && bb.sigId != null && u.id === bb.sigId && !bb.sigShown) {          // a gym leader's signature Pokémon comes out with a line of its own
+          bb.sigShown = true; const nd = E.node(bb.node), ls = D.sigLines;
+          TL.cards.show(s, { title: nd.name, pieces: [unitPiece(u)], result: '“' + ls[(nd.id.charCodeAt(0) + nd.id.charCodeAt(nd.id.length - 1)) % ls.length].replace('{mon}', name(u.id)) + '”' });
+        }
+        after(s);
+      },
+      beat: s => { const b = s.g.battle; if (!playing(s, b)) return 'nothing to show'; if (s.pb.n < beatsOf(b).length) s.pb.n++; else s.pb.done = true; },
+      skip: s => { const b = s.g.battle; if (!playing(s, b)) return 'nothing to show'; s.pb.n = beatsOf(b).length; s.pb.done = true; },
+    },
+    legalMoves: s => legalMoves(s),
+    viewFor: s => viewFor(s),
+    banner: v => v.say,
+    bots: { easy: bot('easy'), medium: bot('medium'), hard: bot('hard') },
+    describe: m => (m.ui && m.ui.label) || (m.args && m.args.a && m.args.a.t) || m.move,
     // every roll, draw and shuffle moves the game's one random number, so a change in it means something was shown
-    reveals: (a, b) => a.rng !== b.rng,
-    // the physical pieces and the table, ready for Tabletop Simulator (pieces.js; SPEC 3.8). Play never reads them.
-    components: PokemonRollPieces.components, faces: PokemonRollPieces.faces, layout: PokemonRollPieces.layout,
+    reveals: (a, b) => a.g.rng !== b.g.rng,
+    soundFor(before, after, mv) {
+      const t = mv.move === 'act' ? mv.args.a.t : mv.move;
+      if (t === 'their' || t === 'place' || t === 'rearrange') return 'place';
+      if (t === 'rollseen' || t === 'reroll') return 'roll';
+      if (t === 'assign') return 'tap';
+      if (t === 'drawwild') return 'draw';
+      if (t === 'take') return 'win';
+      if (t === 'beat') { const b = after.g.battle, bs = b ? beatsOf(b) : [], cur = bs[after.pb ? after.pb.n - 1 : -1]; if (cur && cur.evs.some(e => e.t === 'ko')) return 'lose'; if (cur && cur.evs.some(e => e.t === 'dmg')) return 'flip'; if (cur && cur.evs.some(e => e.t === 'heal')) return 'coin'; }
+      if (t === 'next' && before.g.battle && before.g.battle.out === 'hero') return 'win';
+      return null;
+    },
+    fxFor(before, after, mv) {
+      if (mv.move !== 'beat') return [];
+      const b = after.g.battle, bs = b ? beatsOf(b) : [], cur = bs[after.pb ? after.pb.n - 1 : -1];
+      return cur && cur.evs.some(e => e.t === 'ko' || (e.t === 'dmg' && e.weak)) ? ['shake'] : [];
+    },
+    // the earlier v2 page (the old screen on the toolkit) kept up to five games: each comes over into the same save slot
+    importSave: { key: ['save', 'save-2', 'save-3', 'save-4', 'save-5'], slots: true, convert: fromOld },
   });
 })();
 if (typeof module !== 'undefined') module.exports = PokemonRollGame;

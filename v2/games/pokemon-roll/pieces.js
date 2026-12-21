@@ -66,43 +66,50 @@ const PokemonRollPieces = (() => {
   const font = 'font-family="Arial, Helvetica, sans-serif"';
   const x = C.xml;
   const el = t => D.elements[Object.keys(D.elements).find(k => k.toLowerCase() === String(t || '').toLowerCase())] || D.elements.Normal;
-  // a sprite from the game's own art (PNG, kept inside the drawing); a strip of frames shows its first frame
-  function sprite(dex, X, Y, S) {
-    const a = D.art[dex]; if (!a) return '';
-    const head = atob(a.n.slice(0, 44)), num = i => (head.charCodeAt(i) << 24 >>> 0) + (head.charCodeAt(i + 1) << 16) + (head.charCodeAt(i + 2) << 8) + head.charCodeAt(i + 3);
+  const SHINY = 100000;          // a card on the screen is copy (kind * 100000 + key * 2 + shiny): an odd copy from 100000 up is the shiny one
+  const isShiny = copy => copy >= SHINY && copy % 2 === 1;
+  // a sprite from the game's own art (PNG): its picture, and the first frame of a strip of frames
+  function spriteOf(dex, shiny) {
+    const a = D.art[dex]; if (!a) return null;
+    const png = shiny && a.s ? a.s : a.n, head = atob(png.slice(0, 44)), num = i => (head.charCodeAt(i) << 24 >>> 0) + (head.charCodeAt(i + 1) << 16) + (head.charCodeAt(i + 2) << 8) + head.charCodeAt(i + 3);
     const w = num(16), h = num(20), fw = w > h * 1.5 ? h : w;
-    return `<svg x="${X}" y="${Y}" width="${S}" height="${S}" viewBox="0 0 ${fw} ${h}" preserveAspectRatio="xMidYMid meet"><image width="${w}" height="${h}" image-rendering="pixelated" href="data:image/png;base64,${a.n}"/></svg>`;
+    return { image: 'data:image/png;base64,' + png, crop: [fw, h, w] };
   }
-  // words onto lines of at most n characters
-  function wrap(t, n) {
-    const out = []; let line = '';
-    for (const w of String(t).split(/\s+/).filter(Boolean)) { if (line && (line + ' ' + w).length > n) { out.push(line); line = w; } else line = line ? line + ' ' + w : w; }
-    return line ? out.concat(line) : out;
+  // a move in the sheet's shorthand ("3a <^ or >", "1h, poison") in a few symbols: ⚔ attack, ♥ heal, 🛡 block; counter and pierce in words; arrows as ◀ ▲ ▶ ▼
+  const ARROW = { '<': '◀', '>': '▶', '^': '▲', v: '▼' }, SYM = { a: '⚔', h: '♥', b: '🛡' }, WORD = { c: ' Counter', p: ' Pierce' };
+  const glyphs = sp => sp.trim().replace(/^over\s+/, '÷ ').split(/\s*(?:or|and\/or|and)\s*/).map(g => g.replace(/\s+/g, '').split('').map(ch => ARROW[ch] || ch).join('')).join(' / ');
+  const moveText = m => (/^Use the 6 move/i.test(m) ? 'Copies the 6 across' : String(m)
+    .replace(/(\+?)(\d+)([abchp])(\s+drain)?(\s+(?:over\s+)?[<>^v][<>^v ]*(?:(?:or|and\/or|and)\s*[<>^v][<>^v ]*)*)?/g, (all, plus, n, k, drain, sp) => `${plus}${n}${SYM[k] || WORD[k]}${drain ? ' drain' : ''}${sp ? ' ' + glyphs(sp) : ''}`)
+    .replace(/recoil\s*(\d+)/gi, '$1 Recoil').replace(/\bcharge\b(\s*<>)?/gi, (all, nb) => '⚡ Charge' + (nb ? ' ◀▶' : ''))
+    .replace(/\bpoison\b/gi, '☠ Poison').replace(/\bstun\b/gi, '💫 Stun').replace(/\bsleep\b/gi, '💤 Sleep').replace(/\bfreeze\b/gi, '❄ Freeze').replace(/\bdodge\b/gi, '💨 Dodge')
+    .replace(/\bpick (\d+)/g, 'any $1').replace(/,\s*/g, ' · '));
+  // an ability in plain words, as the screen has always said it
+  const abilityText = t => String(t)
+    .replace(/^Immune to (.+)$/, (all, y) => 'Takes ' + D.rules.typeShield + ' less damage from ' + y + ' attacks')
+    .replace(/When enemies enter this column, (\d+)d/g, 'When enemies enter this column: ▶ them $1 💥')
+    .replace(/-(\d+)d from matchup/g, 'takes $1 less damage from the card across').replace(/-(\d+)d\b/g, '$1 counter')
+    .replace(/(\d+)c\b/g, '$1 counter').replace(/max h\b/g, 'max health').replace(/\b(at|below) (\d+)h\b/g, '$1 $2 health')
+    .replace(/(\d+)a\b/g, '$1 attack').replace(/(\d+)b\b/g, '$1 block').replace(/(\d+)h\b/g, '$1 heal').replace(/(\d+)d\b/g, '$1 💥')
+    .replace(/[<>^]+/g, m => m.replace(/</g, '◀').replace(/>/g, '▶').replace(/\^/g, '▲')).replace(/\bv\b/g, '▼');
+  // the card as the game has drawn it since V4: type and weakness across the top, name, health and level, the sprite,
+  // the ability, and the six moves in a 2 × 3 grid (6-5-4 down the left, 3-2-1 down the right), each in its element's colour.
+  // It is the engine's 'moves' card look (TL.parts), so any dice-and-cards game can use the same card.
+  function cardFace(c, copy) {
+    const e = el(c.type), w = D.elements[c.weakness] ? el(c.weakness) : null, sh = isShiny(copy), sp = spriteOf(String(Math.floor(parseFloat(c.card))), sh);
+    const strip = [{ text: `${e.icon} ${c.type}`, fill: e.color }, w ? { text: `weak: ${w.icon} ${c.weakness} ×2`, fill: w.color } : c.weakness === 'Enemy Heals' ? { text: 'weak: enemy heals ×2', fill: '#d81b60' } : { text: '', fill: '#bdbdbd' }];
+    const cells = [1, 2, 3, 4, 5, 6].map(f => { const m = c.moves[6 - f], col = c.colours[6 - f]; return m ? { text: moveText(m), fill: col ? el(col).bg : '#ffffff' } : {}; });
+    return P.draw('card', 'moves', Object.assign({}, c, { title: c.name + (sh ? ' ✨' : ''), hp: c.hp + (sh ? D.rules.shinyHp : 0), level: D.rules.levelLabels[c.level - 1], image: sp && sp.image, crop: sp && sp.crop, text: c.ability ? abilityText(c.ability) : 'No ability', strip, cells }), copy, { fill: e.bg, band: '#ffffff' });
   }
   const faces = {
-    card: c => {
-      const e = el(c.type), lvl = D.rules.levelLabels[c.level - 1];
-      let g = `<rect x=".75" y=".75" width="61.5" height="86.5" rx="3.5" fill="${e.bg}" stroke="${e.color}" stroke-width="1.5"/>` +
-        `<text x="4" y="8.5" ${font} font-weight="900" font-size="5">${x(c.name)}</text>` +
-        `<text x="59" y="8.5" ${font} font-weight="900" font-size="4.2" text-anchor="end" fill="#b71c1c">${c.hp} HP</text>` +
-        `<text x="4" y="13" ${font} font-size="2.8" fill="#333">Lv ${lvl} · ${x(c.type)} · weak to ${x(c.weakness)}</text>` +
-        `<rect x="4" y="15" width="55" height="27" rx="2" fill="#ffffff" fill-opacity=".7"/>` + sprite(String(Math.floor(parseFloat(c.card))), 18.5, 15.5, 26);
-      c.moves.forEach((m, i) => {
-        const y = Math.round((45 + i * 5.2) * 10) / 10, mc = c.colours[i] ? el(c.colours[i]).color : '#9e9e9e';
-        g += `<rect x="4" y="${y}" width="5" height="4.4" rx="1" fill="${mc}"/><text x="6.5" y="${y + 3.3}" ${font} font-weight="900" font-size="3.2" text-anchor="middle" fill="#ffffff">${6 - i}</text>` +
-          `<text x="10.5" y="${y + 3.3}" ${font} font-size="3" fill="#1d1712">${x(m || '–')}</text>`;
-      });
-      wrap(c.ability, 44).slice(0, 4).forEach((l, i) => { g += `<text x="4" y="${78 + i * 3}" ${font} font-size="2.5" font-style="italic" fill="#333">${x(l)}</text>`; });
-      return C.svg(c, g);
-    },
+    card: cardFace,
     map: c => {
       const [W, H] = C.sizeOf(c), stages = Math.max(...D.nodes.map(n => n.stage)) + 1, lanes = Math.max(...D.nodes.map(n => n.lane)) + 1;
       const at = new Map(), pos = n => { const k = n.stage + ',' + n.lane, i = at.get(k) || 0; at.set(k, i + 1); return [20 + (W - 40) * (n.stage + .5) / stages, 30 + (H - 50) * (n.lane + .5) / lanes + i * 22]; };
-      const P = new Map(D.nodes.map(n => [n.id, pos(n)]));
+      const Pp = new Map(D.nodes.map(n => [n.id, pos(n)]));
       let g = `<rect width="${W}" height="${H}" fill="#cfe8b0"/><text x="${W / 2}" y="18" ${font} font-weight="900" font-size="12" text-anchor="middle">${x(D.title)}</text>`;
-      for (const n of D.nodes) for (const need of n.needs || []) if (P.has(need)) { const [a, b] = P.get(need), [cx, cy] = P.get(n.id); g += `<line x1="${a}" y1="${b}" x2="${cx}" y2="${cy}" stroke="#7a5c3a" stroke-width="1.5" stroke-dasharray="4 3"/>`; }
+      for (const n of D.nodes) for (const need of n.needs || []) if (Pp.has(need)) { const [a, b] = Pp.get(need), [cx, cy] = Pp.get(n.id); g += `<line x1="${a}" y1="${b}" x2="${cx}" y2="${cy}" stroke="#7a5c3a" stroke-width="1.5" stroke-dasharray="4 3"/>`; }
       for (const n of D.nodes) {
-        const [cx, cy] = P.get(n.id), fill = n.kind === 'loc' ? '#ffffff' : (n.color || '#ffd23f');
+        const [cx, cy] = Pp.get(n.id), fill = n.kind === 'loc' ? '#ffffff' : (n.color || '#ffd23f');
         g += `<circle cx="${cx}" cy="${cy}" r="8" fill="${fill}" stroke="#14110f" stroke-width="1.5"/><text x="${cx}" y="${cy + 14}" ${font} font-weight="700" font-size="5" text-anchor="middle">${x(n.name)}</text>`;
       }
       return C.svg(c, g);
@@ -111,21 +118,28 @@ const PokemonRollPieces = (() => {
 
   Object.assign(faces, parts.faces);
 
-  // ---- the table (one player against the game; the opponent's side is the table's) ----
+  // ---- the table: where the pieces sit in Tabletop Simulator (at, in mm) and on the screen (kind, region, label) ----
+  // One player against the game: the other side's cards, dice and decks are the table's.
   const decks = [...new Set(cards.map(c => c.deck))];          // the location decks (the trainers' deck has its own pile)
   const layout = {
     table: [900, 700],
     zones: Object.assign({
-      map: { kind: 'area', at: [0, -170] },
+      partners: { kind: 'row', label: 'Choose your partner', at: [0, 200] },          // the five starters, at the start (the starters' deck is its own pile)
+      map: { kind: 'area', places: true, label: 'Map', at: [0, -170] },             // the map board; on screen its places
+      trainer: { kind: 'row', region: 'side', label: '', at: [380, -60] },                          // the trainer you are fighting
+      wild: { kind: 'pile', region: 'side', label: 'Wild', count: true, at: [-380, -20] },          // the deck the wild cards come from
+      'their-hand': { kind: 'row', region: 'side', label: 'Their cards', at: [380, -20] },          // the other side's cards still to come
+      field: { kind: 'lanes', label: '', empty: 'Cards go here', at: [0, 40] },     // the fight: a column for each pair of cards
+      'their-dice': { kind: 'tray', label: 'Their dice', at: [-380, -100] },
+      dice: { kind: 'tray', owner: 'seat', region: 'me', label: 'Your dice', at: [-380, 40] },
+      hand: { kind: 'hand', owner: 'seat', label: 'Your hand', at: [0, 200] },                      // the cards you bring to a fight
+      collection: { kind: 'hand', owner: 'seat', label: 'Your cards', at: [0, 260] },               // every card you own
+      pick: { kind: 'row', label: '', at: [0, 120] },                              // the cards you may catch after a fight
       discard: { kind: 'area', at: [380, -170] },                  // cards that left a location deck (each goes back to its own deck later)
-      opponent: { kind: 'row', at: [0, -20] },                     // the trainer's or wild cards in a fight, one column each
-      team: { kind: 'row', owner: 'seat', at: [0, 110] },          // your cards in a fight, opposite them
-      collection: { kind: 'area', owner: 'seat', at: [0, 40] },    // every card you own
-      dice: { kind: 'area', at: [-380, 40] },
       tokens: { kind: 'area', at: [380, 40] },                     // shiny stars, health counters and status tokens
       badges: { kind: 'row', owner: 'seat', at: [300, 110] },      // the badges you have won
-      trainers: { kind: 'pile', at: [380, -60] },                  // the trainer cards, face down until you fight them
-    }, Object.fromEntries(decks.map((d, i) => [d, { kind: 'pile', at: [-400 + i * 80, 270] }]))),
+      trainers: { kind: 'pile', at: [380, -260] },                 // the trainer cards, face down until you fight them
+    }, Object.fromEntries(decks.map((d, i) => [d, { kind: 'pile', hidden: true, at: [-400 + i * 80, 300] }]))),
     setup: [{ component: 'map', zone: 'map' }, { component: 'die', zone: 'dice' }].concat(decks.map(d => ({ deck: d, zone: d, faceDown: d !== 'starters' })),
       [{ deck: 'trainers', zone: 'trainers', faceDown: true }],
       parts.components.filter(c => c.kind === 'token').map(c => ({ component: c.id, zone: 'tokens' }))),          // badges wait with the tokens until won
@@ -133,5 +147,5 @@ const PokemonRollPieces = (() => {
 
   // Which physical card a card id in the game's state is (every card is one of a kind).
   const uidOf = cardId => C.uid(pieceId(cardId), 1);
-  return { csv, components, faces, layout, uidOf };
+  return { csv, components, faces, layout, uidOf, pieceId, deckOf, moveText, SHINY };
 })();

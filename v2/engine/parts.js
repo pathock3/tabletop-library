@@ -14,10 +14,16 @@
      token     a flat piece with an icon, a label or both: marker, status, coin, badge.     looks: disc, chip, cube, badge, tag
      counter   a token that holds a number from min to max (Tabletop Simulator's Counter).  looks: dial, plate
      track     a board with one or more numbered tracks (Health 0-10, rounds 1-4...).       looks: strip, ladder
-     card      a card with a title, an optional picture and lines of text.                 looks: portrait, plain, rules
+     card      a card with a title, an optional picture and lines of text.                 looks: portrait, plain, rules, moves
                rules: title band, cost badge (cost), art window (image, or art: an icon), type line (subtitle),
                rules text that wraps and takes the biggest size that fits (text: **bold**, {icon}), corner numbers
                (stats: { bl, br }). TL.parts.textBlock draws the same text box for any look; addIcon adds a keyword icon.
+               moves: a card whose die roll picks its move: a strip of tags across the top (strip: [{ text, fill }]),
+               the name, health (hp) and level on the left, a square art window on the right (image; crop: [w, h] of
+               the first frame of a sprite strip), the ability box (text), and six move cells edge to edge, 6-5-4 down
+               the left and 3-2-1 down the right (cells: [{ text, fill }] for the faces 1 to 6; an empty one is pale grey),
+               each with its number in a white box in its top-left corner.
+   P.draw(kind, look, component, copy, style) draws any look for a game's own component (its own cards).
    and P.back(name, options) makes a card-back drawing for a deck (P.looks('back')).      looks: framed, striped
 
    Options every kind takes:
@@ -270,6 +276,33 @@
         if (c.stats) for (const [k, v] of Object.entries(c.stats)) { const x = k[1] === 'l' ? 8.5 : W - 8.5, y = H - 5.8;
           g += `<circle cx="${x}" cy="${r2(y)}" r="5.2" fill="${band}" stroke="${s.edge}" stroke-width=".7"/>` + txt({ font: s.font, ink: bandInk }, x, y + 2, 5.6, String(v), ' font-weight="900"'); }
         return g; },
+      // a die-face card: the roll picks one of six moves (Pokémon Roll's owner-approved design, for any dice-and-cards game)
+      moves: (c, copy, s) => { const [W, H] = C().sizeOf(c), ink = s.ink || '#14110f';
+        const bg = s.fill || '#f4efe3', edge = s.edge || '#14110f';
+        let g = `<rect x=".6" y=".6" width="${r2(W - 1.2)}" height="${r2(H - 1.2)}" rx="3.2" fill="${bg}" stroke="${edge}" stroke-width="1.2"/>`;
+        const strip = c.strip || [], sh = 6.4, sw = W - 4; let sx = 2;
+        const weights = strip.map((t, i) => (strip.length === 2 ? (i ? .6 : .4) : 1 / strip.length));
+        strip.forEach((t, i) => { const w = sw * weights[i]; g += `<rect x="${r2(sx)}" y="2" width="${r2(w)}" height="${sh}" rx="${i === 0 ? 1.6 : 0}" fill="${t.fill || edge}"/>` + txt({ font: s.font, ink: inkFor(t.fill || edge) }, sx + w / 2, 6.6, fit(t.text, w - 2, 3.4), t.text, ' font-weight="800"'); sx += w; });
+        const top = 2 + sh, half = (H - top) * 0.5, art = Math.min(half - 2, W * 0.52), ax = W - 2 - art;
+        g += `<rect x="2" y="${r2(top)}" width="${r2(W - 4)}" height="${r2(half)}" fill="${s.band || '#dcd3c0'}"/>`;
+        if (c.image) {
+          const [fw, fh] = c.crop || [null, null];
+          g += fw ? `<svg x="${r2(ax)}" y="${r2(top + 1)}" width="${r2(art)}" height="${r2(art)}" viewBox="0 0 ${fw} ${fh}" preserveAspectRatio="xMidYMid meet"><image width="${c.crop[2] || fw}" height="${fh}" image-rendering="pixelated" href="${C().xml(c.image)}"/></svg>` : picture(c.image, ax, top + 1, art, art);
+        }
+        const lw = ax - 4;
+        g += txt({ font: s.font, ink }, 3.5, top + 7, fit(c.title, lw, 6), c.title, ' font-weight="900" text-anchor="start"').replace('text-anchor="middle"', '');
+        if (c.hp !== undefined) g += `<text x="3.5" y="${r2(top + 15)}" font-family="${C().xml(s.font)}" font-size="6.4" font-weight="900" fill="#c62828">♥ ${C().xml(String(c.hp))}</text>`;
+        if (c.level !== undefined) g += `<text x="3.5" y="${r2(top + 21)}" font-family="${C().xml(s.font)}" font-size="3.4" font-weight="700" fill="${ink}">Lv ${C().xml(String(c.level))}</text>`;
+        const abY = top + art + 2, cellsY = top + half, abH = Math.max(0, cellsY - abY - 0.6);
+        if (c.text && abH > 3) { g += `<rect x="3" y="${r2(abY)}" width="${r2(W - 6)}" height="${r2(abH)}" rx="1.4" fill="#ffffff" fill-opacity=".8"/>`; g += textBlock(Object.assign({}, s, { ink }), c.text, 4, abY + 0.4, W - 8, abH - 0.8, { max: 3.4, min: 1.8 }); }
+        const cw = (W - 4) / 2, ch = (H - 2 - cellsY) / 3, cells = c.cells || [];
+        [[6, 0, 0], [5, 0, 1], [4, 0, 2], [3, 1, 0], [2, 1, 1], [1, 1, 2]].forEach(([n, cx, cy]) => {
+          const cell = cells[n - 1] || {}, x = 2 + cx * cw, y = cellsY + cy * ch, empty = !cell.text, fill = empty ? '#e4e1da' : cell.fill || '#ffffff';
+          g += `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(cw)}" height="${r2(ch)}" fill="${fill}" stroke="${edge}" stroke-width=".35"/>`;
+          g += `<rect x="${r2(x + .5)}" y="${r2(y + .5)}" width="${r2(ch * .5)}" height="${r2(ch * .5)}" rx=".6" fill="#ffffff" stroke="${edge}" stroke-width=".3"/>` + txt({ font: s.font, ink: '#14110f' }, x + .5 + ch * .25, y + .5 + ch * .38, ch * .38, String(n), ' font-weight="900"');
+          if (!empty) g += textBlock({ font: s.font, ink: cell.ink || inkFor(fill) }, cell.text, x + ch * .5 + 1, y + .6, cw - ch * .5 - 1.6, ch - 1.2, { max: 3.6, min: 1.6 });
+        });
+        return g; },
       plain: (c, copy, s) => { const [W, H] = C().sizeOf(c);
         return `<rect x=".6" y=".6" width="${r2(W - 1.2)}" height="${r2(H - 1.2)}" rx="3.5" fill="${s.fill}" stroke="${s.edge}" stroke-width="1.2"/>` +
           `<rect x="3" y="3" width="${r2(W - 6)}" height="12" rx="2" fill="${s.band || s.edge}"/>` + txt({ font: s.font, ink: inkFor(s.band || s.edge) }, W / 2, 11, fit(c.title, W - 10, 5.5), c.title, ' font-weight="900"') +
@@ -362,6 +395,7 @@
 
   TL.parts = {
     make, combine, back, addLook, addBackLook, spaceAt, inkFor, textBlock, addIcon,
+    draw: (kind, look, comp, copy = 1, style = {}) => { const L = lookOf(kind, look); return C().svg(comp, L.draw(comp, copy, Object.assign({ fill: '#ffffff', ink: '#14110f', edge: '#14110f', font: 'Arial, Helvetica, sans-serif' }, L.style, style))); },
     kinds: () => Object.keys(KINDS), looks: kind => (kind === 'back' ? Object.keys(BACKS) : Object.keys((KINDS[kind] || { looks: {} }).looks)), icons: () => Object.keys(ICONS),
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.parts;

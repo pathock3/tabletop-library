@@ -1,33 +1,40 @@
-# Pokémon Roll in v2
+# Pokémon Roll! in v2
 
-Moved over from `games/pokemon-roll/` in the pilot (December 2026). The rule scripts are byte for byte the old ones; a test checks it.
+Rebuilt on the engine (December 21, 2026, roadmap step 2).
 
-## What changed from the old version
+## How it is built
 
-- Its saves use their own keys (`tl2-pokemon-roll…`), so the old version's saves and Pokédex are never touched.
-- On a watcher's screen, taps don't act and the computer's cards are moved by the player's device.
-- After Undo, a die taken back stays in your hand instead of being placed again automatically.
-- A computer turn that was waiting when Undo put another game on the table is dropped.
-- `window.V2Game` gives `hooks.js` what it needs to put back a game.
+- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer player (its `Bots` script), byte for byte (a test checks all three). Every fight is worked out by the old rules, so the game is exactly the same.
+- `pieces.js`: one card for every line of the card sheet, drawn with the engine's new **moves** card look (type and weakness across the top, name, health and level, the sprite, the ability, and the six moves in a 2 × 3 grid, 6-5-4 down the left and 3-2-1 down the right, in their element's colours). A shiny card is the same card with its shiny sprite and one more heart. Also the map board, ten dice, and the engine parts (shiny stars, health dials, status tokens, badges, trainer cards, a back per deck). The layout says where each zone sits on screen and in Tabletop Simulator.
+- `game.js`: the engine's table on top of the old rules. The state is the old game's own state plus how far the round on show has got. Each legal move (a tap, a drag or a button) is one of the old game's actions, offered only when the old rules take it.
+- `tests/v2.test.js`: four whole campaigns played by the computer in your seat, side by side with the old game and compared after every step; random taps, drags and buttons over six games (every one taken, every target on the table); the round play-back; the other side placing one card at a time; earlier v2 saves.
 
-## What the toolkit adds
+## What is the same
 
-- Undo: Fair play takes back your own moves in your turn. It stops at Fight!, because the dice are rolled then. Playtest mode goes back through the whole game, and the dice come out the same again.
-- Watching, and sending the game as a link. It is a game against the computer, so there is no two-person online play.
+- The rules, the map, the decks, the gym leaders and their teams, the shiny odds, the dice, the abilities, Ditto, the Elite Four and the secret last opponent: all the old game's own code.
+- The other side plays exactly as before (Easy, Normal or Master, chosen on the new-game screen as "The other trainers").
+- The old screen's helpers: a lone card with one place to go goes down by itself (not after you took it back); Auto-assign when every die shows the same number; Fight! hands out the dice when there is nothing to decide; catching a card goes straight back to the map; the next round starts by itself after a moment.
+- A gym leader's signature Pokémon comes out with its line.
+- Games saved on the earlier /v2/ page (up to five) come over into the engine's five save slots.
 
-## Pieces for Tabletop Simulator (SPEC 3.8)
+## What changed (the engine's look and feel, for Patrick to tune)
 
-- `pieces.js`: one poker-size card for every line of the card sheet (176), each in its location's deck (starters in their own), drawn with the game's own sprite, health, level, type, weakness, the six moves (Roll of 6 first) and the ability. Each deck has its own back (the deck's name and colours; the screen's scene art is in the screen's script, so the backs don't copy it).
-- A map board (A3, 420 × 297 mm) drawn from `GAME_DATA.nodes`, and 10 standard d6 (five a side at most).
-- Table: the map, a pile for each location deck, a discard area, the opponent's row, your team's row, your collection and the dice.
-- `uidOf(cardId)` says which physical card a sheet id ("1.1") is.
-- Engine parts (SPEC 3.9), counts from `GAME_DATA.rules`: 20 shiny stars (+1 health, laid on a card; the odds make about 18 of 176 shiny, rounded up to ten), 10 health dials 0 to 11 (one per card in a 5-on-5 fight; 11 is a shiny Snorlax), 10 each of poison, stun, freeze and charge, 8 badges in the gym leaders' colours, 15 trainer cards with the game's trainer art (the gym leaders, the Elite Four, Blue, Red, Professor Oak) in their own deck.
-- No coloured dice: no gym leader has a die colour in the data (DECISIONS: coloured dice removed), though `rules.colorBonus` is still there.
+- The fight is the engine's new **duel board**: a column for each pair of cards, theirs across from yours. Drag a card from your hand into a column (or into a gap for a new column); drag a placed card back to your hand or to another spot.
+- Your dice sit in your tray; drag a die onto a card and it sits on the card (drag it back to take it off). Their dice appear on their cards when the round is shown.
+- Health, poison, stun, freeze, charge and shields are badges on the cards. A round is played back one step at a time (heals, attacks, blocks, damage) with a line saying who did what, the change on each card, and a shake when a card is knocked out; Skip jumps to the end.
+- The map is the engine's places: each place says how many cards are left and their levels, or what a gym leader needs, with locks, stars for the beaten, and the gym leaders' colours.
+- Abilities you use (Kadabra and the like): tap the card. Swaps and moves: drag the card. Returning a Pokémon before the roll: tap it.
+
+## Not carried over yet
+
+- The Pokédex, the records (best turns per gym leader), the Hall of Fame and "Keep playing" after becoming Champion (the engine's end screen shows the turns).
+- The Crystal animations, the trainers sliding in, the map's scenes and arrows, the Poké Ball catch, the attack arrows and projectiles, the boy or girl trainer.
+- The deck info sheets (what is left in a deck) and the mystery tiles' info button; the hiding legendary is a note on its place instead.
+- The game sizes: only the normal (short) game; the old screen offered no other either.
 
 ## Known limits
 
-- A watcher's own Pokédex may gain entries from watching.
-- The random-game tests choose cards the way the computer player does.
+- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only.
 
 ## Bugs found in the old version
 

@@ -1,0 +1,240 @@
+/* Pokémon Roll!: the old game's computer player (its Bots script, games/pokemon-roll), byte for byte: the other side, and the player's side when the computer plays it. */
+/* Pokémon Roll! computer players: they see only the public view (the other side's dice and plans are hidden). The three levels are levers in GAME_DATA.ai: Easy is pure chance, Normal is Master without the reroll, Master searches everything and rerolls by expected value. */
+const Bots = (() => {
+  'use strict';
+  const E = Engine, C = E.CARDS;
+  const other = x => 1 - x;
+  const pick = (s, a) => a[E.ri(s, a.length)];
+  const ALIAS = { medium: 'normal', hard: 'master' };
+  const lv = level => E.D.ai[ALIAS[level] || level] || E.D.ai.normal;
+  const chance = (s, p) => p >= 1 || (p > 0 && E.ri(s, 1000) < p * 1000);
+
+  // how well card `a` fares against card `t` before a die is even thrown
+  const matchScore = (a, t) => {
+    const A = C[a.id], T = C[t.id];
+    return (T.weak.toLowerCase() === A.type.toLowerCase() ? 3 : 0) - (A.weak.toLowerCase() === T.type.toLowerCase() ? 3 : 0) + (a.hp - t.hp) * 0.4 + (A.level - T.level) * 0.3;
+  };
+  // what a card could do from a column: the damage it can reach (every attack move, by how many enemy cards are in range) and what the cards facing it and its neighbours could do back
+  const offsOf = sp => (sp.all ? [sp.opts.flat()] : sp.opts).map(o => o.slice());
+  function reach(b, u, col, side) {
+    let tot = 0;
+    C[u.id].moves.forEach(m => { const mv = m && E.parseMove(m); if (!mv) return; mv.clauses.forEach(cl => cl.forEach(f => { if (f.k !== 'a') return; let best = 0; offsOf(f.spec).forEach(o => { let n = 0; o.forEach(off => { const c = b.cols[col + off]; if (c && c[other(side)] != null && !E.U(b, c[other(side)]).ko) n++; }); best = Math.max(best, n); }); tot += best * f.n * 0.35; })); });
+    return tot / 6 * 3;
+  }
+  function placement(s, side, level) {
+    const b = s.battle; let units = E.handOf(b, side); if (!units.length) return null;
+    if (side === 1 && b.kind === 'boss' && units.length > 1) units = units.slice(0, -1);          // a trainer's signature (the last card of their team) is put down last
+    const key = u => u.hid != null ? u.hid : u.uid;
+    let slots = E.slotsFor(b, side);
+    if (b.mode === 'wild' && side === 1) { const f = slots.filter(sl => sl.join != null && b.cols[sl.join][0] != null); if (f.length) slots = f; }          // the place answers your card across from it
+    if (!slots.length) return null;
+    const L = lv(level);
+    if (side === 0 && b.cap0 != null && units.length > b.cap0) units = units.slice().sort((x, y) => C[y.id].level - C[x.id].level).slice(0, b.cap0);          // the test player, with everyone you caught to pick from, chooses among the strongest
+    if (chance(s, L.placeRandom)) return { t: 'place', side, uid: key(pick(s, units)), ...pick(s, slots) };          // Easy always, Normal now and then: any card into any open column
+    const smart = L.placeSmart || 1; let best = null, bv = -1e9;
+    units.forEach(u => slots.forEach(sl => {
+      let v = (C[u.id].level * 0.5 + u.hp * 0.1);
+      if (sl.join != null) {
+        const foe = b.cols[sl.join][other(side)]; v += foe != null ? matchScore(u, E.U(b, foe)) + 2 : 1;
+        if (smart >= 2) {          // Hard: the range of its own moves from there, and of theirs against its neighbours and itself
+          v += reach(b, u, sl.join, side);
+          [-1, 0, 1].forEach(o => { const c = b.cols[sl.join + o]; const ally = c && c[side] != null ? E.U(b, c[side]) : null; if (!ally) return; });
+          b.cols.forEach((c, ci) => { if (c[other(side)] == null) return; const f = E.U(b, c[other(side)]); if (f.ko) return; v -= Math.max(0, reach(b, f, ci, other(side)) * (Math.abs(ci - sl.join) <= 1 ? 0.5 : 0)) * 0.3 + (Math.abs(ci - sl.join) <= 1 && C[u.id].weak.toLowerCase() === C[f.id].type.toLowerCase() ? 0.8 : 0); });
+          if (foe == null) v -= 1.2;          // a card with nobody across from it is wasted for now
+        }
+      }
+      else { v += 0.6; const mine = b.units.filter(x => x.side === side && !x.ko && E.colIdx(b, x.uid) >= 0).length; v += mine ? -0.2 : 0; }
+      if (v > bv) { bv = v; best = { t: 'place', side, uid: key(u), ...sl }; }
+    }));
+    return best;
+  }
+
+  // dice -> cards. `side` is whose dice; the view hides the other side's dice, which is all this needs.
+  function assignment(s, side, level) {
+    const b = s.battle, fx = (b.fixed && b.fixed[side]) || {}, held = new Set(Object.keys(b.asg[side]).filter(k => b.asg[side][k].dice.some(i => fx[i])).map(Number));       // a frozen die stays where it is
+    const units = E.living(b, side).filter(u => !u.skip && !held.has(u.uid)), n = b.dice[side].length;
+    if (!units.length || !n) return [];
+    const memo = new Map(), vals = (u, di) => { const key = u.uid * 64 + di; let v = memo.get(key); if (v === undefined) { v = E.preview(b, u, b.dice[side][di], undefined, di).value; memo.set(key, v); } return v; };
+    const dieIdx = Array.from({ length: n }, (_, i) => i).filter(i => !fx[i]);
+    let perm = dieIdx.slice(); if (lv(level).random >= 1) for (let i = perm.length - 1; i > 0; i--) { const j = E.ri(s, i + 1); [perm[i], perm[j]] = [perm[j], perm[i]]; }   // perm[k] = the die that card k gets
+    const total = p => units.reduce((t, u, k) => t + (p[k] != null ? vals(u, p[k]) : 0), 0);
+    const L = lv(level);
+    if (L.random < 1) {
+      // start greedy: biggest gain first, then swap pairs until nothing improves
+      const free = new Set(dieIdx), p = [];
+      units.map((u, k) => ({ u, k })).forEach(() => {});
+      const bestOf = units.map(u => Math.max(...dieIdx.map(d => vals(u, d)))), order = units.map((u, k) => k).sort((x, y) => bestOf[y] - bestOf[x]);
+      order.forEach(k => { let bd = -1, bv = -1e9; if (chance(s, L.random)) { bd = pick(s, Array.from(free)); } else free.forEach(d => { const v = vals(units[k], d); if (v > bv) { bv = v; bd = d; } }); if (bd >= 0) { p[k] = bd; free.delete(bd); } });
+      perm = p;
+      if (L.search) {
+        let improved = true, guard = 0;
+        while (improved && guard++ < 6) {
+          improved = false;
+          for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
+            if (perm[i] == null || perm[j] == null) continue;
+            const now = vals(units[i], perm[i]) + vals(units[j], perm[j]), sw = vals(units[i], perm[j]) + vals(units[j], perm[i]);
+            if (sw > now + 1e-9) { [perm[i], perm[j]] = [perm[j], perm[i]]; improved = true; }
+          }
+        }
+      }
+    }
+    let out = units.map((u, k) => perm[k] != null ? { uid: u.uid, dice: [perm[k]] } : null).filter(Boolean);
+    let score = total(perm);
+    if (L.specials) {                      // a special move can beat two or three ordinary ones
+      units.forEach((u, k) => {
+        const sp = E.parseSpecial(C[u.id].special); if (!sp) return;
+        const ds = dieIdx.filter(d => b.dice[side][d] === sp.face); if (ds.length < sp.count) return;
+        const use = ds.slice(0, sp.count), val = E.preview(b, u, sp.face, use.map(d => b.dice[side][d])).value;
+        const rest = units.filter(x => x !== u), freeD = dieIdx.filter(d => use.indexOf(d) < 0);
+        const q = []; const fr = new Set(freeD);
+        rest.forEach(x => { let bd = -1, bv = -1e9; fr.forEach(d => { const v = vals(x, d); if (v > bv) { bv = v; bd = d; } }); if (bd >= 0) { q.push({ uid: x.uid, dice: [bd] }); fr.delete(bd); } });
+        const alt = val + q.reduce((t, a) => t + vals(E.U(b, a.uid), a.dice[0]), 0);
+        if (alt > score + 0.5) { score = alt; out = [{ uid: u.uid, dice: use }].concat(q); }
+      });
+    }
+    out.score = score;
+    return out;
+  }
+  // which dice to throw again, all together and once: Master tries throwing away its weakest 1..n dice and compares the average plan with the one it has;
+  // Normal and Easy never reroll. (A small fixed random stream is used so thinking about it never disturbs the game's own dice.)
+  // a card that says "you may always reroll 1s": any such die is thrown again for free, once each (every level)
+  function freeReroll(s, side, level) {
+    const b = s.battle; if (!b.rrFace[side].length) return null;          // a card that gives a free reroll is always used: every level throws its 1s again
+    const lk = (b.locked && b.locked[side]) || {}, used = E.assignedDice(b, side);
+    const i = b.dice[side].findIndex((v, k) => b.rrFace[side].indexOf(v) >= 0 && !b.rrUsed[side][k] && !lk[k] && !used.has(k));
+    return i >= 0 ? { t: 'reroll', side, die: i } : null;
+  }
+  function rerollPlan(s, side, level) {
+    const b = s.battle, L = lv(level); if (L.rerolls === 'never' || b.rr[side] <= 0) return null;
+    const dice = b.dice[side], units = E.living(b, side).filter(u => !u.skip); if (!dice.length || !units.length) return null;
+    const cur = assignment(s, side, level), base = cur.score || 0, worth = new Array(dice.length).fill(0);
+    cur.forEach(x => x.dice.forEach(d => { worth[d] += E.preview(b, E.U(b, x.uid), dice[d], x.dice.map(i => dice[i]), x.dice.length === 1 ? d : undefined).value / x.dice.length; }));
+    const lk = (b.locked && b.locked[side]) || {}, order = dice.map((_, i) => i).filter(i => !lk[i]).sort((p, q) => worth[p] - worth[q]); if (!order.length) return null;
+    let seed = (b.round * 7919 + side * 104729 + dice.reduce((t, v) => t * 7 + v, 3)) >>> 0; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    let best = null, bestGain = L.rerollMargin;
+    for (let k = 1; k <= Math.min(order.length, 4); k++) {
+      const R = order.slice(0, k), keep = R.map(i => dice[i]); let sum = 0; const N = 10;
+      for (let t = 0; t < N; t++) { R.forEach(i => { dice[i] = 1 + Math.floor(rnd() * 6); }); sum += assignment(s, side, level).score || 0; }
+      R.forEach((i, j) => { dice[i] = keep[j]; });
+      const gain = sum / N - base; if (gain > bestGain) { bestGain = gain; best = R.slice().sort((p, q) => p - q); }
+    }
+    return best ? { t: 'reroll', side, dice: best } : null;
+  }
+  // cards that can change columns: try each way and keep the one that makes the dice worth the most
+  function movements(s, side, level) {
+    const b = s.battle, L = lv(level); if (!L.lookahead || E.blocksMove(b, side)) return null;
+    const score = () => assignment(s, side, level).score || 0, base = score(); let best = null, bv = base + 0.4;
+    const snap = () => JSON.stringify(b.cols), put = j => { b.cols = JSON.parse(j); };
+    const orig = snap();
+    E.living(b, side).forEach(u => {
+      const tg = E.tags(u), can = (tg.some(g => g.t === 'swapOnce') && !u.onceUsed) || (tg.some(g => g.t === 'swapSelf' || g.t === 'mover') && u.swapR !== b.round);          // Gyarados once, Kadabra and Celebi each round: swap with an ally between rounds
+      if (can && !u.skip && !Object.keys(b.asg[side]).length) E.living(b, side).forEach(z => {
+        if (z === u) return; const ci = E.colIdx(b, u.uid), cj = E.colIdx(b, z.uid); b.cols[ci][side] = z.uid; b.cols[cj][side] = u.uid;
+        const v = score(); put(orig); if (v > bv) { bv = v; best = { t: 'gswap', uid: u.uid, with: z.uid }; }
+      });
+      if (E.tags(u).some(g => g.t === 'swapper') && u.swapR !== b.round && !u.skip) {
+        const foes = E.living(b, other(side));
+        for (let i = 0; i < foes.length; i++) for (let j = i + 1; j < foes.length; j++) {
+          const ci = E.colIdx(b, foes[i].uid), cj = E.colIdx(b, foes[j].uid), sd = other(side);
+          b.cols[ci][sd] = foes[j].uid; b.cols[cj][sd] = foes[i].uid; const v = score(); put(orig);
+          if (v > bv) { bv = v; best = { t: 'swap', side, uid: u.uid, a: foes[i].uid, b: foes[j].uid }; }
+        }
+      }
+    });
+    put(orig); return best;
+  }
+  // one die for one card: Master throws it again when the face it shows is worth less than an average face would be (Normal and Easy never reroll)
+  function colReroll(s, side, level) {
+    const b = s.battle, L = lv(level); if (L.rerolls === 'never' || !b.rolled || !b.dice[side].length) return null;
+    if (b.frozenNow && b.frozenNow[side]) return null;                       // a frozen die stays as it is
+    const v = b.dice[side][0], free = b.rrFace[side].indexOf(v) >= 0 && !b.rrUsed[side][0];
+    if (!free && b.rr[side] <= 0 && b.bonus[side] <= 0) return null;
+    const uid = b.cols[b.cur][side]; if (uid == null) return null; const u = E.U(b, uid);
+    const val = f => E.preview(b, u, f, [f]).value, cur = val(v); let avg = 0; for (let f = 1; f <= 6; f++) avg += val(f) / 6;
+    return cur < avg - 0.01 ? { t: 'reroll', side } : null;
+  }
+  // the next thing the computer's side does, or null if it is the player's move
+  // the matchup phase: slide a matchless card next to a foe it fares well against (Easy: any slide; Hard may stay put rather than take a bad matchup)
+  function matching(s, side, level) {
+    const b = s.battle, mv = E.matchMoves(b, side); if (!mv.length) return { t: 'matchpass', side };
+    const lv = (E.D.ai || {})[level] || {}, sc = m => matchScore(E.U(b, m.uid), E.U(b, b.cols[m.to][other(side)]));
+    if (lv.placeRandom >= 1) return Object.assign({ t: 'matchslide', side }, pick(s, mv));
+    const best = mv.slice().sort((a, c) => sc(c) - sc(a))[0];
+    if (lv.placeSmart >= 2 && sc(best) < -3) return { t: 'matchpass', side };
+    return Object.assign({ t: 'matchslide', side }, best);
+  }
+  function step(s, level) {
+    const b = s.battle; if (!b) return null; level = level || s.ai || 'normal';
+    if (b.copyAsk && b.copyAsk.length) return null;          // wait for your Ditto to choose
+    if (b.stage === 'place' && b.pl && b.pl.side === 1) return placement(s, 1, level);
+    if (b.stage === 'match' && b.mt && b.mt.side === 1) return matching(s, 1, level);
+    if (b.colMode && b.stage === 'assign') {
+      if (!b.rolled) { const m = b.round === 1 || !Object.keys(b.acted).length ? movements(s, 1, level) : null; return m || null; }      // its dice wait for your roll
+      if (!b.gmReady) { const rr = colReroll(s, 1, level); if (rr && (b.gmRe = (b.gmRe || 0) + 1) <= 3) return rr; b.gmRe = 0; return { t: 'gm', asg: [] }; }
+      return null;
+    }
+    if (b.stage === 'assign' && !b.gmReady) {
+      const m = movements(s, 1, level); if (m) return m;
+      const fr = freeReroll(s, 1, level); if (fr) return fr;
+      const rr = rerollPlan(s, 1, level); if (rr) return rr;
+      return { t: 'gm', asg: assignment(s, 1, level) };
+    }
+    return null;
+  }
+
+  // ---- the player's side, for the tests and the "play it for me" runs: the same thinking, from the hero's seat
+  function heroStep(s, level) {
+    level = level || 'master';
+    const b = s.battle;
+    if (b && b.stage === 'match' && b.mt && b.mt.side === 0) return matching(s, 0, level);
+    if (b && b.copyAsk && b.copyAsk.length) { const u = E.U(b, b.copyAsk[0]), t = E.dittoPick(b, u); if (t) return { t: 'copy', uid: u.uid, tgt: t.uid }; }          // Ditto: copy the strongest card in play
+    if (b && b.stage === 'resolved' && b.fzAsk && b.fzAsk.length) { const u = E.U(b, b.fzAsk[0]); return { t: 'freeze', uid: u.uid, keep: E.fzKeep(b, u, level) }; }          // freeze: lock a poor roll, let a good one go
+    if (s.phase === 'map') {
+      const open = E.D.nodes.filter(n => E.unlocked(s, n) && !(n.kind === 'boss' && s.done[n.id]));
+      const ready = open.filter(n => n.kind === 'boss' && s.coll.length >= E.gmCount(s, n, 0));
+      if (ready.length && s.turn % 3 !== 2) return { t: 'go', node: ready[0].id };
+      const locs = open.filter(n => n.kind === 'loc' && E.deckSize(s, n.loc) > 0);
+      if (!locs.length) return { t: 'go', node: (ready[0] || open[0]).id };
+      const nd = locs[E.ri(s, locs.length)];
+      return { t: 'go', node: nd.id };
+    }
+    if (s.phase === 'result') {
+      if (s.res && s.res.evolve) return { t: 'evolve', yes: true };
+      if (s.res && s.res.pick) { let bi = 0; s.res.pick.forEach((i, k) => { if (C[i.id].level * 2 + C[i.id].hp > C[s.res.pick[bi].id].level * 2 + C[s.res.pick[bi].id].hp) bi = k; }); return { t: 'take', i: bi }; }
+      return { t: 'done' };
+    }
+    if (s.phase === 'won') return { t: 'done' };
+    if (!b) return null;
+    if (b.stage === 'place') {
+      if (b.pl.side === 0) { if (b.pl.optional && b.pl.confirm && b.mode !== 'wild') return { t: 'ready' }; if (b.mode === 'wild' && b.pl.optional) { if (!E.canExpand(s)) return { t: 'ready' }; return b.pl.canDraw ? { t: 'drawwild' } : placement(s, 0, level); } return placement(s, 0, level); }
+      return null;
+    }
+    if (b.colMode && b.stage === 'assign') {
+      if (!b.rolled) { if (!b.hero && !Object.keys(b.acted).length) { const m = movements(s, 0, level); if (m) return m; } return { t: 'roll' }; }
+      const rr = colReroll(s, 0, level); if (rr && (b.heroRe = (b.heroRe || 0) + 1) <= 3) return rr; b.heroRe = 0;
+      return b.gmReady ? { t: 'go2' } : null;
+    }
+    if (b.stage === 'assign') {
+      if (!b.hero) { const m = movements(s, 0, level); if (m) return m; const rr = rerollPlan(s, 0, level); if (rr) return rr; }
+      const need = !E.readyToGo(b, 0) || (Object.keys(b.asg[0]).length === 0 && b.dice[0].length > 0);
+      if (need) {
+        const list = assignment(s, 0, level);
+        return { t: '_heroAssign', list };
+      }
+      return { t: 'go2' };
+    }
+    if (b.stage === 'resolving') return b.ask ? (b.ask.kind === 'yn' ? { t: 'decide', yes: true } : b.ask.kind === 'alloc' ? { t: 'alloc', auto: true } : (() => { const ch = E.autoChoice(b); return Array.isArray(ch) ? { t: 'choose', tgts: ch } : { t: 'choose', tgt: ch }; })()) : null;
+    if (b.stage === 'resolved') { const k = E.hauntAsk(b); return k ? { t: 'haunt', uid: k.opts[0] } : { t: 'next' }; }
+    return null;
+  }
+  // apply a bot-decided action to the state (a convenience for tests and the player's "auto" button)
+  function applyHero(s, a) {
+    if (a.t === '_heroAssign') {
+      let r = { ok: true }; const b = s.battle, fx = (b.fixed && b.fixed[0]) || {}, held = new Set(Object.keys(b.asg[0]).filter(k => b.asg[0][k].dice.some(i => fx[i])).map(Number));      // a frozen die stays on its card
+      Object.keys(b.asg[0]).forEach(k => { if (!held.has(+k)) E.apply(s, { t: 'unassign', side: 0, uid: +k }); });
+      a.list.forEach(x => { if (held.has(x.uid)) return; x.dice.forEach(d => { if (fx[d]) return; r = E.apply(s, { t: 'assign', side: 0, uid: x.uid, die: d }); }); }); return r; }
+    return E.apply(s, a);
+  }
+  return { step, heroStep, applyHero, assignment, placement, matchScore };
+})();
+
