@@ -9,7 +9,12 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const scriptsOf = html => { const out = {}; const re = /<script id="(\w+)">([\s\S]*?)<\/script>/g; let m; while ((m = re.exec(html))) out[m[1]] = m[2]; return out; };
 const run = (code, file) => vm.runInThisContext(code, { filename: file });
 
-function loadToolkit() { if (!globalThis.TL || !globalThis.TL.History) for (const f of ['core', 'store', 'net', 'csv', 'components', 'parts']) run(read(`v2/engine/${f}.js`), `v2/engine/${f}.js`); return globalThis.TL; }
+// the engine's files that have no DOM (the rules modules too), in the order a page loads them
+const MODULES = ['zones', 'turns', 'cards', 'deck52', 'melds', 'decks', 'market', 'draft', 'tricks', 'dice', 'tokens', 'grid', 'track', 'places', 'auction', 'secret', 'effects', 'scoring', 'campaign', 'memory', 'tiles', 'roles', 'match'];
+const ENGINE = ['core', 'store', 'net', 'csv', 'components', 'parts', ...MODULES.map(m => 'modules/' + m), 'bots', 'testing'];
+function loadToolkit() { if (!globalThis.TL || !globalThis.TL.History) for (const f of ['core', 'store', 'net', 'csv', 'components', 'parts']) run(read(`v2/engine/${f}.js`), `v2/engine/${f}.js`);
+  if (!globalThis.TL.zones) for (const f of ENGINE.slice(6)) run(read(`v2/engine/${f}.js`), `v2/engine/${f}.js`);
+  return globalThis.TL; }
 // rules: the ids of the page's own scripts to run (never the screen), in page order; names: the globals to hand back
 function loadGame(id, rules, names) {
   loadToolkit();
@@ -37,4 +42,4 @@ function piecesProblems(id, G, P) {
   for (const src of ['../../engine/csv.js', '../../engine/components.js', '../../engine/parts.js', 'pieces.js']) if (at(src) < 0 || at(src) > at('game.js')) out.push(`the page does not load ${src} before game.js`);
   return out;
 }
-module.exports = { ROOT, read, scriptsOf, loadToolkit, loadGame, piecesProblems };
+module.exports = { MODULES, ENGINE, ROOT, read, scriptsOf, loadToolkit, loadGame, piecesProblems };

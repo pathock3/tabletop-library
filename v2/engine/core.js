@@ -5,6 +5,10 @@
    - apply: a move is all-or-nothing (refused halfway = the state is as it was)
    - History: the snapshots behind Undo and Redo, with the fair-play rule and Playtest mode
    - playRandom: the random-legal-move bot the tests use to play whole games
+   - phases: a game may list which moves each phase allows (s.phase); a move from another phase is refused
+   - time: the engine never reads the clock. TL.advance(Game, s, ms) moves s.now on and fires the timers in s.timers
+     (TL.setTimer / clearTimer / timeLeft), each timer's onExpire running like a move. Every move sees ctx.now.
+   - views: viewFor(s, seat) defaults to TL.zones.view (cards face down or in another seat's hand are hidden); seat -1 is a watcher
    The global is TL (Tabletop Library), so it never clashes with a game's own `Engine`.
    ===================================================================== */
 (function (root) {
@@ -65,7 +69,8 @@
     if (!def || typeof def.id !== 'string' || !def.id) throw new Error('defineGame: every game needs an id');
     if (typeof def.setup !== 'function') throw new Error(def.id + ': defineGame needs setup()');
     if (!def.moves || !Object.keys(def.moves).length) throw new Error(def.id + ': defineGame needs moves');
-    const g = Object.assign({
+    let g;
+    g = Object.assign({
       version: 1,
       seats: { min: 1, max: 1 },
       encode: s => s,                    // state -> plain JSON (an older engine may hold a function, e.g. its random generator)
@@ -73,7 +78,7 @@
       active: s => (s.over ? [] : [s.turn | 0]),
       isOver: s => !!s.over,
       result: s => s.result || null,
-      viewFor: s => s,
+      viewFor: (s, seat) => (TL.zones && s && s.zones ? TL.zones.view(s, seat, g) : s),
       reveals: () => false,              // did this step show anyone something that was hidden? (then fair-play undo stops there)
       describe: m => m.move,
     }, def);
@@ -104,9 +109,13 @@
     if (!m) return { ok: false, state: s, error: 'unknown move ' + (mv && mv.move) };
     if (g.isOver(s)) return { ok: false, state: s, error: 'the game is over' };
     if (!m.anytime && !active(g, s).includes(seat)) return { ok: false, state: s, error: 'not your turn' };
+    if (!m.anytime && g.phases && s && s.phase !== undefined) {
+      const ph = g.phases[s.phase];
+      if (ph && ph.moves && !ph.moves.includes(mv.move)) return { ok: false, state: s, error: 'not now' };
+    }
     const t = g.copy(s);
     let out;
-    try { out = m.run(t, mv.args || {}, { seat, random: random(t) }); } catch (e) { if (e && e.illegal) return { ok: false, state: s, error: e.message }; throw e; }
+    try { out = m.run(t, mv.args || {}, { seat, random: random(t), now: (t && t.now) || 0, game: g }); } catch (e) { if (e && e.illegal) return { ok: false, state: s, error: e.message }; throw e; }
     if (typeof out === 'string') return { ok: false, state: s, error: out };
     return { ok: true, state: t, out };
   }
@@ -120,6 +129,32 @@
     if (!g.candidates) return [];
     return g.candidates(s, seat).filter(mv => apply(g, s, seat, mv).ok);
   }
+
+  // ---------------- time and timers ----------------
+  // Deadlines live in the state, so they save, undo and go online like everything else: s.timers[name] = { at, data }.
+  function setTimer(s, name, ms, data) { if (!s.timers) s.timers = {}; s.timers[name] = { at: (s.now || 0) + ms }; if (data !== undefined) s.timers[name].data = data; return s; }
+  function clearTimer(s, name) { if (s.timers) delete s.timers[name]; return s; }
+  const timeLeft = (s, name) => (s.timers && s.timers[name] ? Math.max(0, s.timers[name].at - (s.now || 0)) : null);
+  // Time passes: returns the new state (a copy), with every timer whose deadline has come fired in deadline order.
+  // A timer's onExpire(s, ctx, data) may set more timers; one that falls inside the same step fires too.
+  function advance(g, s, ms) {
+    if (g.isOver(s)) return s;
+    const t = g.copy(s);
+    const end = (t.now || 0) + Math.max(0, ms);
+    for (let guard = 0; guard < 1000; guard++) {
+      const due = Object.entries(t.timers || {}).filter(([, v]) => v.at <= end).sort((a, b) => a[1].at - b[1].at || (a[0] < b[0] ? -1 : 1))[0];
+      if (!due) break;
+      const [name, v] = due;
+      t.now = Math.max(t.now || 0, v.at);
+      delete t.timers[name];
+      const def = (g.timers || {})[name] || (g.timers || {})[name.split(':')[0]];
+      if (def && def.onExpire) def.onExpire(t, { seat: -1, random: random(t), now: t.now, game: g, timer: name }, v.data);
+      if (g.isOver(t)) return t;
+    }
+    t.now = end;
+    return t;
+  }
+  const view = (g, s, seat) => g.viewFor(s, seat);
 
   // ---------------- the random bot: plays a whole game with random legal moves ----------------
   // Used by every game's tests (fuzz). Fails loudly on an error, on a seat with nothing it may do, or on a game that never ends.
@@ -205,6 +240,6 @@
     redoTo(mine) { const j = this.redoTarget(mine); if (j < 0) return null; this.at = j; return this.items[j].text; }
   }
 
-  Object.assign(TL, { version: '2.0.0-pilot', SEAT_COLOURS, MAX_SEATS, rngNext, random, mulberry32, seedFrom, clone, defineGame, newGame, active, apply, illegal, legalMoves, playRandom, History });
+  Object.assign(TL, { version: '2.0.0-pilot', SEAT_COLOURS, MAX_SEATS, rngNext, random, mulberry32, seedFrom, clone, defineGame, newGame, active, apply, illegal, legalMoves, playRandom, History, setTimer, clearTimer, timeLeft, advance, view });
   if (typeof module !== 'undefined' && module.exports) module.exports = TL;
 })(typeof window !== 'undefined' ? window : globalThis);

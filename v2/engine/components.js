@@ -32,7 +32,7 @@
   const KINDS = ['card', 'die', 'token', 'tile', 'board', 'piece'];
   const DICE = [4, 6, 8, 10, 12, 20];
   const SHAPES = ['square', 'rounded', 'circle', 'hex', 'custom'];          // custom = cut out of the drawing's transparency
-  const ZONE_KINDS = ['pile', 'hand', 'row', 'area', 'bag', 'grid'];
+  const ZONE_KINDS = ['pile', 'hand', 'row', 'area', 'bag', 'grid', 'tray', 'track'];          // tray: dice; track: markers on a track board
   // Standard card sizes in millimetres (width, height). One size per deck.
   const SIZES = Object.freeze({ poker: [63, 88], bridge: [57, 89], mini: [44, 63], tarot: [70, 120] });
   const DPI = 300;                                                         // masters are drawn for this; an exporter scales down
