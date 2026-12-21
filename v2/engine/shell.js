@@ -12,7 +12,9 @@
      S.settings          { sound: true, speed: 1, undo } kept on this device (store 'settings')
    game.credits: a line under the new-game screen (who made the game).
    game.options = [{ id, label, choices: [[value, 'Label'], …], default }]: setup choices on the new-game screen; the
-     picks reach setup as o.options and are kept for next time.
+     picks reach setup as o.options and are kept for next time. default may be (players) => value, which follows the number
+     of players until someone picks; note: text or (value, players) => text under the choice; when(players) -> bool shows a
+     choice only for some seatings (game.campaign.when too: the level list only for, say, one person against the computer).
    Campaign screens (TL.run fills them from game.campaign and TL.campaign): who is playing (profiles), save slots, and
    the level list or map (game.campaign.map is an SVG string, each level's at: [x%, y%] its spot); locked levels show
    a lock, beaten ones a star and the best result. The pick reaches setup as o.level, and o.progress is the campaign.
@@ -107,18 +109,21 @@
         let n = Math.max(min, Math.min(max, last ? last.length : Math.max(min, Math.min(max, game.defaultSeats || (max > 1 ? 2 : 1)))));
         const players = [...Array(max).keys()].map(i => (last && last[i]) || { kind: i === 0 ? 'human' : (game.bots === false ? 'human' : 'bot'), level: game.defaultLevel || 'medium', name: i === 0 ? 'You' : 'Player ' + (i + 1) });
         const L = layer('sh-start', '');
-        const picks = Object.assign({}, ...(game.options || []).map(x => ({ [x.id]: x.default !== undefined ? x.default : x.choices[0][0] })), (st && st.json('options')) || {});
+        const picks = Object.assign({}, ...(game.options || []).filter(x => typeof x.default !== 'function').map(x => ({ [x.id]: x.default !== undefined ? x.default : x.choices[0][0] })), (st && st.json('options')) || {});
+        const seated = () => players.slice(0, n);
+        const shows = x => !x.when || x.when(seated());          // a choice (or the campaign) shown only for some seatings
+        const pv = x => (x.id in picks ? picks[x.id] : typeof x.default === 'function' ? x.default(n) : x.choices[0][0]);          // a default may follow the number of players until someone picks
         let level = (opts.campaign && (opts.campaign.level || ((opts.campaign.levels.filter(l => l.state === 'open')[0] || opts.campaign.levels.filter(l => l.state !== 'locked').slice(-1)[0] || {}).id))) || null;
         const lvBtn = (l, style) => `<button class="sh-level ${l.state}${l.id === level ? ' on' : ''}" data-level="${esc(l.id)}" ${l.state === 'locked' ? 'disabled aria-label="' + esc(l.name) + ', locked"' : ''} ${style || ''} title="${esc(l.blurb)}"><b>${l.state === 'locked' ? '&#128274; ' : l.state === 'beaten' ? '&#9733; ' : ''}${esc(l.name)}</b>${l.best !== undefined ? `<small>Best: ${esc(l.best)}</small>` : ''}</button>`;
         const campaignHtml = () => {
-          const c = opts.campaign; if (!c || !c.levels.length) return '';
+          const c = opts.campaign; if (!c || !c.levels.length || !shows(game.campaign || {})) return '';
           const cam = game.campaign || {}, sel = c.levels.find(l => l.id === level);
           const body = cam.map
             ? `<div class="sh-map">${cam.map}${c.levels.map(l => lvBtn(l, `style="left:${(l.at || [50, 50])[0]}%;top:${(l.at || [50, 50])[1]}%"`)).join('')}</div>`
             : `<div class="sh-levels">${c.levels.map(l => lvBtn(l)).join('')}</div>`;
           return `<h3>${esc(cam.title || 'Level')}</h3>${body}${sel && sel.blurb ? `<p class="sh-blurb">${esc(sel.blurb)}</p>` : ''}`;
         };
-        const optionsHtml = () => (game.options || []).map(x => `<h3>${esc(x.label)}</h3><div class="sh-seg" data-k="opt" data-id="${esc(x.id)}">${x.choices.map(([v, l]) => `<button data-v="${esc(JSON.stringify(v))}" class="${JSON.stringify(picks[x.id]) === JSON.stringify(v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`).join('');
+        const optionsHtml = () => (game.options || []).filter(shows).map(x => `<h3>${esc(x.label)}</h3><div class="sh-seg" data-k="opt" data-id="${esc(x.id)}">${x.choices.map(([v, l]) => `<button data-v="${esc(JSON.stringify(v))}" class="${JSON.stringify(pv(x)) === JSON.stringify(v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>${x.note ? `<p class="sh-blurb">${esc(typeof x.note === 'function' ? x.note(pv(x), n) : x.note)}</p>` : ''}`).join('');
         const profileHtml = () => { const p = opts.profiles; if (!p) return ''; return `<h3>Who is playing</h3><div class="sh-seg" data-k="profile">${p.list.map(n => `<button data-v="${esc(n)}" class="${n === p.current ? 'on' : ''}">${esc(n)}</button>`).join('')}<button data-v="" data-new="1">+ New</button></div>`; };
         const slotHtml = () => { const sl = opts.slots; if (!sl) return ''; return `<h3>Save slot</h3><div class="sh-seg" data-k="slot">${[...Array(sl.n).keys()].map(k => `<button data-v="${k + 1}" class="${k + 1 === sl.current ? 'on' : ''}">${k + 1}${sl.used[k] ? ' &#9679;' : ''}</button>`).join('')}</div>`; };
         const draw = () => {
@@ -157,7 +162,7 @@
             const list = players.slice(0, n).map((p, i) => ({ kind: p.kind, level: p.level, name: (p.name || '').trim() || (p.kind === 'bot' ? 'Computer ' + (i + 1) : 'Player ' + (i + 1)) }));
             if (st) { st.setJSON('players', list); st.set('teach', teach ? '1' : '0'); }
             if (teach) { seen.clear(); if (st) st.setJSON('tips-seen', []); }
-            L.close(); menuBtn.hidden = false; resolve({ action: 'new', players: list, teach, options: game.options ? Object.assign({}, picks) : undefined, level: level || undefined });
+            L.close(); menuBtn.hidden = false; resolve({ action: 'new', players: list, teach, options: game.options ? Object.assign({}, ...game.options.map(x => ({ [x.id]: pv(x) }))) : undefined, level: (shows(game.campaign || {}) && level) || undefined });
           }
         });
       });

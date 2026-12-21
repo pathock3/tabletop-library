@@ -22,7 +22,8 @@
      view     the game's view for the seat at this screen (viewer); viewer -1 is a watcher
      moves    the legal moves of the viewer (empty when it is not their turn)
    Zone layout comes from the game's layout (layout.zones[name]): kind, region ('table' | 'me' | 'side' | 'top'), and for
-   boards grid: { type, cols, rows | radius }, board: component id (its picture under the cells); for tracks track: name.
+   boards grid: { type, cols, rows | radius | cells }, board: component id (its picture under the cells); for tracks track: name.
+   A board whose shape changes from game to game (a campaign level's) keeps its grid in the state: s.zones[name].grid.
    Tokens show from view.tokens, with game.tokens = { coin: { label: 'Coins', colour: '#f5c542' } } for their look.
    A zone with places: true draws the named places of modules/places.js (tap target 'place:<name>'; region: only that region's).
    view.showing (TL.cards.show) opens a numbered pop-up of cards with the result in words; each screen closes it with OK.
@@ -279,7 +280,7 @@
         if (n > 1 || d.count) Z.insertAdjacentHTML('beforeend', `<span class="tt-count">${n}</span>`);
       } else if (z.kind === 'bag') {
         Z.insertAdjacentHTML('beforeend', `<span class="tt-count" style="position:static">${z.items.length}</span>`);
-      } else if (z.kind === 'grid' && d.grid) Z.appendChild(boardEl(name, z, d));
+      } else if (z.kind === 'grid' && (z.grid || d.grid)) Z.appendChild(boardEl(name, z, z.grid ? Object.assign({}, d, { grid: z.grid }) : d));
       else if (z.kind === 'track' && d.track) Z.appendChild(trackEl(name, z, d));
       else if (d.places) Z.appendChild(placesEl(d));
       else if (z.kind === 'hand' && opts.fan) fan(Z, name, z);

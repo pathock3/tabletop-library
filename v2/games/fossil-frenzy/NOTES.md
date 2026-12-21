@@ -1,28 +1,31 @@
 # Torn Treasure in v2
 
-Moved over from `games/fossil-frenzy/` (the folder keeps its old name) in the pilot (December 2026). The rule scripts are byte for byte the old ones; a test checks it.
+Rebuilt on the engine (December 21, 2026, roadmap step 2). The folder, ids and storage keys keep the old name `fossil-frenzy`.
 
-## What changed from the old version
+## How it is built
 
-- Its saves use their own keys (`tl2-fossil-frenzy-…`), so the old version's saves are never touched.
-- The old version clears the keys of the app's earlier name. The v2 copy leaves that to the old version.
-- In online play, a peeked number shows only on the device of the player who peeked.
-- `window.V2Game` gives `hooks.js` what it needs to read and put back a game.
+- `data.js` and `bots.js`: the old game's data block and computer opponents, byte for byte (a test checks both), so every number and every opponent's way of playing is the same.
+- `pieces.js`: the hex map tiles (enough for every board) and the table's zones: the dig site (a hex grid whose shape is the chosen board's), each player's found maps and dug maps.
+- `game.js`: the rules on the engine's zones and turns. A peek is private to the player who made it (the engine's zones), a flip is public, and everything left on the board lies face down again at the end of the turn. Each seat's computer memory (what it saw, how it forgets, its slips) is kept in the game's state, so it saves, undoes and goes online with the game.
+- `tests/v2.test.js`: games between computers and games of random taps played side by side with the old version, compared after every move; the engine's fuzz on every board; a peek seen only by the player who made it; carrying over an earlier v2 save.
 
-## What the toolkit adds
+## What is the same
 
-- Undo (Fair play and Playtest), online play, watching (with a curtain while someone else takes a private turn, unless the player chooses to share their view), and sending the game as a link.
+- The rules, the boards, the tiles, who goes first (the die roll), the tie-breaks.
+- The opponents: Beginner, Normal and Master on the new-game screen are the campaign's three kinds of opponent (levels 1, 2 to 4, and 5), with the same memory, slips and judgment.
+- The five board sizes (Tiny to Huge, each a campaign level's board and tiles), chosen by the number of players until someone picks one.
+- The old sounds, a match or a dig-up ending the turn by itself after a moment, two gems staying quiet until the third lands.
+- A game saved on the earlier /v2/ page (Pass & Play first, else the campaign one) is carried over: board, maps, points and the opponent's memory.
 
-## Pieces for Tabletop Simulator (SPEC 3.8)
+## What changed (the engine's look and feel, for Patrick to tune)
 
-- `pieces.js`: hexagonal map tiles, 40 mm point to point, sand on the back. The box holds enough for every level: for each number and each gem map, as many as the level that needs the most (46 tiles: 8 each of 2 and 3; 4 each of 5, 6 and 7; 2 each of 9, 10 and 11; 3 each of gem maps 10, 11, 12 and 15). Plus the d6 that decides who goes first.
-- Table: the dig site (a hex grid; `placeOf(cell)` gives each space's place), and each player's matched maps and dug maps. `layout.setup` is Pass & Play's tiles; `setupFor(level)` gives a campaign level's.
-- `uidOf(state, tid)` says which physical tile a fossil in play is.
+- The table, the hex board, the new-game screen, the menu, tips and the end screen are the engine's.
+- Computer opponents can sit in any seat, in a game of 2 to 4.
+- Not here yet: the Campaign (five levels to beat in turn, with unlocking): the engine's campaign screens are being built, and the campaign moves onto them as soon as they land. The two films (a map flying together, a chest being dug up) are now a flash and a short pause. Pass & Play's rings on tiles the others flipped since your last turn are not carried over yet.
 
 ## Known limits
 
-- The peeked number is part of the saved game, so in online play it travels in the save between devices. Neither screen shows it to the wrong player, but it is not secret from someone reading the data.
-- A watcher sees the result of a computer player's turn, not its animation.
+- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only.
 
 ## Bugs found in the old version
 

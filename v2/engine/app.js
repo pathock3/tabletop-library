@@ -17,7 +17,8 @@
                                              a list of them, or null for none
      fxFor(before, after, mv, seat)          effects over the table (tabletop.fx): ['shake', { kind: 'flash', zone }]
      levels: [{ id, name, blurb }]           the game's own names for its computer levels (shell.js)
-     importSave: { key, convert(text) }      a save this game kept before it was built on the engine (store key `key`):
+     importSave: { key, convert(text) }      a save this game kept before it was built on the engine (store key `key`, or
+                                             a list of keys: the first one found):
                                              convert gives { players, state }; it is carried over once, the first time
                                              the page opens with no engine save
    A legal move with ui.auto (milliseconds) is made by the table itself after that pause, unless something else happened
@@ -280,7 +281,7 @@
     // a game kept before the game moved onto the engine is carried over once (G.importSave)
     function importOld() {
       if (!G.importSave || store.get('game') || store.get('imported') === '1') return;
-      const text = store.get(G.importSave.key);
+      const key = [].concat(G.importSave.key).find(k => store.get(k)), text = key && store.get(key);          // (key may be a list: the first one found)
       if (text) try {
         const x = G.importSave.convert(text);
         if (x && x.state && x.players) store.set('game', JSON.stringify({ app: 1, version: G.version, game: G.id + '-carried-' + Date.now().toString(36), players: x.players, seen: undefined, state: G.encode(x.state) }));
