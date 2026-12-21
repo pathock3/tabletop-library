@@ -522,3 +522,16 @@ test('csv: a sheet pasted into the page reads back, and two versions of a sheet 
   const d = TL.csv.diff('id,name,cost\na,Ace,1\nb,Bee,2\n', 'id,name,cost\na,Ace,3\nc,Sea,1\n');
   assert.deepEqual(d, { added: ['c'], removed: ['b'], changed: [{ key: 'a', cols: ['cost'] }] });
 });
+
+test('lang: engine words change language, phrases keep their names, a game adds its own words, English comes back', () => {
+  require('vm').runInThisContext(require('./helpers').read('v2/engine/lang.js'));
+  const L = TL.lang;
+  assert.equal(L.use('es'), 'es');
+  assert.equal(L.t('New game'), 'Partida nueva');
+  assert.equal(L.t('Ana’s turn'), 'Turno de Ana');
+  assert.equal(L.t('Player 2 is thinking…'), 'Jugador 2 está pensando…');
+  assert.equal(L.t('  Not now '), '  Ahora no ');
+  L.add('es', { 'Draw': 'Robar' }); assert.equal(L.t('Draw'), 'Robar');
+  assert.equal(L.t('Something new'), 'Something new');
+  assert.equal(L.use('xx'), 'en'); assert.equal(L.t('New game'), 'New game');
+});

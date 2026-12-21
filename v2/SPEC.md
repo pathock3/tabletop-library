@@ -169,6 +169,8 @@ v2/
     shell.js              the page around the table: the menu, new-game screen, tips, pass-the-iPad, prompts (3.5)
     bots.js  sound.js     computer players at a human pace; WebAudio sounds
     app.js                TL.run(Game): puts all of it together for one game
+    lang.js               TL.lang: the screen in other languages (3.5)
+    tts.js                TL.tts: the Tabletop Simulator exporter (3.8)
     testing.js            TL.fuzz: whole random games with undo, out-of-turn moves and time; TL.balance: computer vs computer
   demo/index.html         the engine workbench: a sample game and a tour of every module, to try on the iPad
   template/               a small complete game built only from the engine, to copy for a new game
@@ -240,6 +242,8 @@ This is the part Patrick asked for most directly: the table itself, its pieces a
 - **Boards and grids**: square and hex grids, tracks and named places are drawn from the board's component, with pieces on their cells.
 - **Animation with meaning**: every piece that changes zone glides from where it was to where it is now; cards flip; dice tumble; a gain pulses. Short, smooth, and never something the player waits for.
 - **Accessibility**: everything that may be touched is a named button to VoiceOver and to a keyboard (Enter or Space taps it); zones say what they are and how many pieces they hold; the banner is read out when it changes; each seat has a shape as well as a colour (on its dot, its marks and the new-game screen); the menu has Text size (Normal, Large, Largest); motion stays short when the device asks for less.
+- **Other languages** (`engine/lang.js`): the engine writes English and `TL.lang` swaps the words on the screen as they appear, so the shell, the table and a game's own words (`game.strings = { es: { … } }`) change together; phrases keep their names ("Turno de Ana"). The engine's own words come in Spanish; the menu's Language follows the device unless set. Card drawings are pictures, so a game that needs them in another language draws them so.
+- **Box art** (`TL.parts.boxArt`): a game with no art of its own gets a box made from itself, its title, tagline and player count over a fan of its own cards on its theme's colours, on the new-game screen and as the picture of a Tabletop Simulator save.
 - **Fast drawing**: each region of the table is built off-screen and compared with what is showing; an unchanged region is left alone and unchanged pieces keep their elements, so a move redraws only what it touched.
 - **Face to face**: when two to four people share one iPad, the new-game screen offers each their own side of the screen (two halves, or four quarters for three or four), the far side turned to face them. Everyone sees their own hand and can act at the same moment, so there are no pass-the-iPad covers; real-time games work this way too. `game.faceToFace = false` turns it off.
 - **Seats**: each seat's area shows its colour and name, whose turn it is, and its score or resources, without a "You are Blue" label.

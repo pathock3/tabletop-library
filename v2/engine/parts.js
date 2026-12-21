@@ -393,8 +393,30 @@
   }
   function addBackLook(name, draw) { if (typeof draw !== 'function') throw new Error('TL.parts: a look is a drawing function'); BACKS[name] = draw; }
 
+  // Box art from the game's own definition: its title, tagline and player count over a fan of its own card faces
+  // (or its other pieces), on its theme's colours. The new-game screen uses it when a game has no art of its own, and
+  // the Tabletop Simulator export uses it as the save's picture.  TL.parts.boxArt(Game, { width: 600 }) -> SVG
+  const THEMES = { felt: ['#2f8a52', '#0f3a21'], wood: ['#8a5a33', '#4b2d16'], sand: ['#e7cf9a', '#a8864a'], slate: ['#46505e', '#171b21'], night: ['#2a2350', '#09071a'] };
+  function boxArt(def, o = {}) {
+    const W = o.width || 600, H = Math.round(W * 0.62), [c1, c2] = THEMES[def.theme] || THEMES.felt;
+    const comps = (def.components || []).filter(c => c.face && def.faces && def.faces[c.face] && c.kind !== 'die');
+    const cards = comps.filter(c => c.kind === 'card'), pick = (cards.length >= 3 ? [cards[Math.floor(cards.length / 3)], cards[Math.floor(cards.length / 2)], cards[cards.length - 1]] : comps.slice(0, 3));
+    const href = c => { try { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(def.faces[c.face](c, 1)); } catch (e) { return null; } };
+    const ch = H * 0.62, fan = pick.map((c, i) => { const [w, h] = C().sizeOf(c) || [63, 88], k = ch / h, cw = w * k, u = href(c); if (!u) return ''; const a = (i - (pick.length - 1) / 2) * 12, cx = W * 0.72 + (i - (pick.length - 1) / 2) * cw * 0.42;
+      return `<g transform="rotate(${a} ${cx} ${H * 0.95})"><rect x="${cx - cw / 2 + 4}" y="${H * 0.22 + 6}" width="${cw}" height="${ch}" rx="10" fill="#000" opacity=".35"/><image href="${xmlEsc(u)}" x="${cx - cw / 2}" y="${H * 0.22}" width="${cw}" height="${ch}" preserveAspectRatio="xMidYMid meet"/></g>`; }).join('');
+    const title = String(def.title || def.id || ''), size = Math.max(28, Math.min(64, (W * 0.5) / Math.max(4, title.length) * 1.9));
+    const seats = def.seats ? (def.seats.min === def.seats.max ? def.seats.min : def.seats.min + '–' + def.seats.max) + (def.seats.max === 1 ? ' player' : ' players') : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${xmlEsc(title)}">`
+      + `<defs><radialGradient id="bx" cx="35%" cy="30%" r="90%"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs>`
+      + `<rect width="${W}" height="${H}" rx="18" fill="url(#bx)"/><rect x="8" y="8" width="${W - 16}" height="${H - 16}" rx="12" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/>${fan}`
+      + `<text x="${W * 0.06}" y="${H * 0.42}" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="${size}" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width="1">${xmlEsc(title)}</text>`
+      + (def.tagline ? `<text x="${W * 0.06}" y="${H * 0.42 + size * 0.75}" font-family="-apple-system, system-ui, sans-serif" font-size="${Math.round(size * 0.32)}" fill="rgba(255,255,255,.85)">${xmlEsc(String(def.tagline).slice(0, 48))}</text>` : '')
+      + (seats ? `<text x="${W * 0.06}" y="${H * 0.9}" font-family="-apple-system, system-ui, sans-serif" font-weight="700" font-size="${Math.round(H * 0.06)}" fill="#fff">${xmlEsc(seats)}</text>` : '')
+      + `</svg>`;
+  }
+  const xmlEsc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   TL.parts = {
-    make, combine, back, addLook, addBackLook, spaceAt, inkFor, textBlock, addIcon,
+    make, combine, back, addLook, addBackLook, spaceAt, inkFor, textBlock, addIcon, boxArt,
     draw: (kind, look, comp, copy = 1, style = {}) => { const L = lookOf(kind, look); return C().svg(comp, L.draw(comp, copy, Object.assign({ fill: '#ffffff', ink: '#14110f', edge: '#14110f', font: 'Arial, Helvetica, sans-serif' }, L.style, style))); },
     kinds: () => Object.keys(KINDS), looks: kind => (kind === 'back' ? Object.keys(BACKS) : Object.keys((KINDS[kind] || { looks: {} }).looks)), icons: () => Object.keys(ICONS),
   };

@@ -198,6 +198,8 @@
       const b = await new Promise(r => cv.toBlob(r, 'image/png')); files.push({ name: dir + 'images/' + sh.name, data: new Uint8Array(await b.arrayBuffer()) });
     }
     files.unshift({ name: dir + (def.id || 'game') + '.json', data: JSON.stringify(P.save, null, 2) });
+    // the save's picture in Tabletop Simulator's list: a PNG with the save's name, beside it
+    if (TL.parts && TL.parts.boxArt) { try { const r = await png(TL.parts.boxArt(def, { width: 512 }), 512, 317); files.splice(1, 0, { name: dir + (def.id || 'game') + '.png', data: r.data }); } catch (e) { /* a save without its picture still loads */ } }
     files.push({ name: dir + 'READ ME.txt', data: readMe(def, P) });
     return new root.Blob([zip(files)], { type: 'application/zip' });
   }

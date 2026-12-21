@@ -10,7 +10,8 @@
      S.end({ title, lines }) -> Promise of 'again' | 'home'
      S.busy()            a cover, prompt or menu is open (computer players wait)
      S.settings          { sound: true, speed: 1, undo } kept on this device (store 'settings')
-   game.credits: a line under the new-game screen (who made the game).
+   game.credits: a line under the new-game screen (who made the game). With no game.art, the screen shows box art made
+   from the game itself (TL.parts.boxArt: title, tagline, player count, a fan of its own cards); game.boxArt = false turns it off.
    Face to face (two to four people on one iPad, each with their own side of the screen) is offered whenever two or
    more people play; game.faceToFace = false turns the offer off.
    game.options = [{ id, label, choices: [[value, 'Label'], …], default }]: setup choices on the new-game screen; the
@@ -88,14 +89,14 @@
 .sh-score td.who { text-align: left; } .sh-score td.tot { font-size: 22px; font-weight: 900; } .sh-score tr.best td { background: rgba(255,200,80,.15); }
 @keyframes sh-in { from { opacity: 0; transform: translateY(8px) translateX(var(--tx, 0)); } to { opacity: 1; } }
 `;
-  const DEFAULTS = { sound: true, speed: 1, text: 1 };
+  const DEFAULTS = { sound: true, speed: 1, text: 1, lang: 'auto' };
 
   function create(el, o = {}) {
     const doc = el.ownerDocument, game = o.game || {}, st = o.store;
     if (!doc.getElementById('sh-css')) { const s = doc.createElement('style'); s.id = 'sh-css'; s.textContent = CSS; doc.head.appendChild(s); }
     const R = doc.createElement('div'); R.className = 'sh'; el.appendChild(R);
     const settings = Object.assign({}, DEFAULTS, (st && st.json('settings')) || {});
-    const saveSettings = () => { if (st) st.setJSON('settings', settings); if (TL.sound) TL.sound.on(settings.sound); R.dataset.text = String(settings.text || 1); };
+    const saveSettings = () => { if (st) st.setJSON('settings', settings); if (TL.sound) TL.sound.on(settings.sound); R.dataset.text = String(settings.text || 1); if (TL.lang) TL.lang.use(settings.lang || 'auto'); };
     saveSettings();
     let open = 0, teach = !!(st && st.get('teach') === '1'), tipShown = null, toastT = null;
     const seen = new Set((st && st.json('tips-seen')) || []);
@@ -133,7 +134,7 @@
         const slotHtml = () => { const sl = opts.slots; if (!sl) return ''; return `<h3>Save slot</h3><div class="sh-seg" data-k="slot">${[...Array(sl.n).keys()].map(k => `<button data-v="${k + 1}" class="${k + 1 === sl.current ? 'on' : ''}">${k + 1}${sl.used[k] ? ' &#9679;' : ''}</button>`).join('')}</div>`; };
         const draw = () => {
           const rows = players.slice(0, n).map((p, i) => `<div class="sh-player" data-i="${i}"><span class="dot" style="background:${colour(i)}" aria-hidden="true">${TL.tabletop && TL.tabletop.SHAPES ? TL.tabletop.SHAPES[i % TL.tabletop.SHAPES.length] : ''}</span><input value="${esc(p.name)}" maxlength="18" aria-label="Name"><div class="sh-seg" data-k="kind"><button data-v="human" class="${p.kind === 'human' ? 'on' : ''}">Person</button><button data-v="bot" class="${p.kind === 'bot' ? 'on' : ''}">Computer</button></div>${p.kind === 'bot' ? `<div class="sh-seg" data-k="level">${LEVELS.map(l => `<button data-v="${l.id}" class="${p.level === l.id ? 'on' : ''}" title="${esc(l.blurb || '')}">${esc(l.name)}</button>`).join('')}</div>` : ''}</div>`).join('');
-          L.el.innerHTML = `<div class="sh-art">${game.art || ''}</div><div class="sh-title">${esc(game.title || game.id)}</div>${game.tagline ? `<div class="sh-sub">${esc(game.tagline)}</div>` : ''}
+          L.el.innerHTML = `<div class="sh-art">${game.art || (game.boxArt !== false && TL.parts && TL.parts.boxArt && game.components ? TL.parts.boxArt(game) : '')}</div><div class="sh-title">${esc(game.title || game.id)}</div>${game.tagline ? `<div class="sh-sub">${esc(game.tagline)}</div>` : ''}
             <div class="sh-card">${profileHtml()}${slotHtml()}${opts.saved ? '<button class="sh-b go" data-a="continue">Continue the game</button>' : ''}
             ${campaignHtml()}${optionsHtml()}
             ${max > 1 ? `<h3>Players</h3><div class="sh-row" style="margin-bottom:6px"><div class="sh-seg" data-k="n" style="flex:1">${[...Array(max - min + 1).keys()].map(k => `<button data-v="${min + k}" class="${n === min + k ? 'on' : ''}">${min + k}</button>`).join('')}</div></div>${rows}` : ''}
@@ -183,6 +184,7 @@
         <h3>Settings</h3>
         <div class="sh-row" style="justify-content:space-between"><span>Sound</span><div class="sh-seg" data-k="sound"><button data-v="1" class="${settings.sound ? 'on' : ''}">On</button><button data-v="0" class="${settings.sound ? '' : 'on'}">Off</button></div></div>
         <div class="sh-row" style="justify-content:space-between;margin-top:8px"><span>Text size</span><div class="sh-seg" data-k="text">${[[1, 'Normal'], [1.2, 'Large'], [1.4, 'Largest']].map(([v, l]) => `<button data-v="${v}" class="${settings.text === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        ${TL.lang && Object.keys(TL.lang.names).length > 1 ? `<div class="sh-row" style="justify-content:space-between;margin-top:8px"><span>Language</span><div class="sh-seg" data-k="lang">${[['auto', 'Device']].concat(Object.entries(TL.lang.names)).map(([v, l]) => `<button data-v="${v}" class="${(settings.lang || 'auto') === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>` : ''}
         <div class="sh-row" style="justify-content:space-between;margin-top:8px"><span>Animation</span><div class="sh-seg" data-k="speed">${[[1, 'Normal'], [0.5, 'Fast'], [0.01, 'Off']].map(([v, l]) => `<button data-v="${v}" class="${settings.speed === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <button class="sh-b" data-a="new">New game</button>
         ${o.home ? `<a class="sh-b" href="${esc(o.home)}">Back to the library</a>` : ''}
@@ -191,7 +193,7 @@
       L.el.addEventListener('click', e => {
         if (e.target === L.el) { L.close(); if (m.onClose) m.onClose(); return; }
         const seg = e.target.closest('.sh-seg button');
-        if (seg) { const k = seg.parentNode.dataset.k; settings[k] = k === 'sound' ? seg.dataset.v === '1' : Number(seg.dataset.v); saveSettings(); seg.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === seg)); if (m.onSettings) m.onSettings(settings); return; }
+        if (seg) { const k = seg.parentNode.dataset.k; settings[k] = k === 'sound' ? seg.dataset.v === '1' : k === 'lang' ? seg.dataset.v : Number(seg.dataset.v); saveSettings(); seg.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === seg)); if (m.onSettings) m.onSettings(settings); return; }
         const b = e.target.closest('[data-a],[data-i]'); if (!b) return;
         if (b.dataset.i !== undefined) { L.close(); items[+b.dataset.i].run(); return; }
         if (b.dataset.a === 'help') { L.close(); help().then(() => menu(m)); return; }

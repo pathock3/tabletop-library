@@ -108,3 +108,12 @@ test('the moves card look: a strip of tags, name, health and level, a cropped sp
   assert.deepEqual(nums, ['6', '5', '4', '3', '2', '1']);
   assert.ok(P.looks('card').includes('moves'));
 });
+
+test('box art: made from the game itself, a self-contained SVG with its title and a fan of its own cards', () => {
+  const path = require('path'); require(path.join(require('./helpers').ROOT, 'v2/template/game.js'));
+  const svg = TL.parts.boxArt(globalThis.SampleGame);
+  assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
+  assert.ok(svg.includes('Crazy Eights') && svg.includes('2–5 players'));
+  assert.equal((svg.match(/<image /g) || []).length, 3);
+  assert.doesNotMatch(svg, /https?:\/\/(?!www\.w3\.org)/, 'nothing fetched from outside');
+});
