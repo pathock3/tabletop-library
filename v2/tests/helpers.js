@@ -6,6 +6,9 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..', '..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+// a page's one engine tag (engine/all.js) stands for every engine file, in the order all.js lists them
+const engineFiles = () => JSON.parse(/const FILES = (\[[\s\S]*?\]);/.exec(read('v2/engine/all.js'))[1]);
+const expandEngine = html => html.replace(/<script src="([^"]*)engine\/all\.js"><\/script>/g, (t, pre) => engineFiles().map(f => `<script src="${pre}engine/${f}.js"></script>`).join('\n'));
 const scriptsOf = html => { const out = {}; const re = /<script id="(\w+)">([\s\S]*?)<\/script>/g; let m; while ((m = re.exec(html))) out[m[1]] = m[2]; return out; };
 const run = (code, file) => vm.runInThisContext(code, { filename: file });
 
@@ -38,8 +41,8 @@ function piecesProblems(id, G, P) {
   const file = path.join(ROOT, `v2/games/${id}/pieces.csv`);
   if (!fs.existsSync(file)) out.push(`v2/games/${id}/pieces.csv is missing (node v2/tools/pieces-csv.js ${id})`);
   else if (fs.readFileSync(file, 'utf8') !== P.csv) out.push(`v2/games/${id}/pieces.csv differs from the game's pieces (node v2/tools/pieces-csv.js ${id})`);
-  const html = read(`v2/games/${id}/index.html`), at = src => html.indexOf(`<script src="${src}"></script>`);
+  const html = expandEngine(read(`v2/games/${id}/index.html`)), at = src => html.indexOf(`<script src="${src}"></script>`);
   for (const src of ['../../engine/csv.js', '../../engine/components.js', '../../engine/parts.js', 'pieces.js']) if (at(src) < 0 || at(src) > at('game.js')) out.push(`the page does not load ${src} before game.js`);
   return out;
 }
-module.exports = { MODULES, ENGINE, ROOT, read, scriptsOf, loadToolkit, loadGame, piecesProblems };
+module.exports = { MODULES, ENGINE, ROOT, read, scriptsOf, loadToolkit, loadGame, piecesProblems, engineFiles, expandEngine };

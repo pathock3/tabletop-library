@@ -169,6 +169,7 @@ v2/
     shell.js              the page around the table: the menu, new-game screen, tips, pass-the-iPad, prompts (3.5)
     bots.js  sound.js     computer players at a human pace; WebAudio sounds
     app.js                TL.run(Game): puts all of it together for one game
+    all.js                the whole engine from one tag: a page loads engine/all.js; the build swaps it for every file
     lang.js               TL.lang: the screen in other languages (3.5)
     tts.js                TL.tts: the Tabletop Simulator exporter (3.8)
     testing.js            TL.fuzz: whole random games with undo, out-of-turn moves and time; TL.balance: computer vs computer

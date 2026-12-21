@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { loadToolkit, ROOT, read } = require('./helpers');
+const { loadToolkit, ROOT, read, expandEngine, engineFiles } = require('./helpers');
 const TL = loadToolkit();
 for (const f of ['sound', 'tabletop', 'shell', 'app']) require('vm').runInThisContext(read(`v2/engine/${f}.js`), { filename: f });
 require(path.join(ROOT, 'v2/template/game.js'));
@@ -113,7 +113,7 @@ test('app: Undo stops at a move that showed something hidden (a card drawn), not
 
 test('the engine pages load every engine file they need, in order, and are published', () => {
   for (const page of ['v2/demo/index.html', 'v2/template/index.html']) {
-    const html = read(page), srcs = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+    const html = expandEngine(read(page)), srcs = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
     for (const f of ['core', 'store', 'net', 'table', 'components', 'parts', 'modules/zones', 'modules/deck52', 'bots', 'sound', 'tabletop', 'shell', 'app']) assert.ok(srcs.includes('../engine/' + f + '.js'), page + ' loads ' + f);
     assert.ok(srcs.indexOf('game.js') > srcs.indexOf('../engine/app.js'));
     for (const s of srcs) assert.ok(fs.existsSync(path.join(ROOT, path.dirname(page), s)), page + ': ' + s + ' exists');
@@ -139,4 +139,12 @@ test('balance tester: computer against computer reports seats, levels and length
   assert.equal(Math.round(r.bySeat.reduce((a, b) => a + b, 0) + (r.draws / r.finished) * 100), 100);
   assert.ok(r.byLevel.hard > r.byLevel.easy, JSON.stringify(r.byLevel));
   assert.match(r.text, /Wins by seat/);
+});
+
+test('engine/all.js lists every engine file, so one tag gives a game the whole engine', () => {
+  const listed = engineFiles(), dir = path.join(ROOT, 'v2/engine');
+  const files = [...fs.readdirSync(dir).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)), ...fs.readdirSync(path.join(dir, 'modules')).filter(f => f.endsWith('.js')).map(f => 'modules/' + f.slice(0, -3))];
+  for (const f of files) if (f !== 'all' && f !== 'testing') assert.ok(listed.includes(f), f + '.js is not in engine/all.js');
+  for (const f of listed) assert.ok(files.includes(f), f + ' in all.js has no file');
+  assert.ok(listed.indexOf('core') === 0 && listed.indexOf('app') === listed.length - 1);
 });

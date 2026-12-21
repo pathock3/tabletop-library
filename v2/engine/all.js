@@ -1,0 +1,23 @@
+/* =====================================================================
+   TL ALL: the whole engine from one script tag (SPEC 3.2).  A game page loads
+     <script src="../../engine/all.js"></script>
+   and gets every engine file in the right order, so a file added to the engine reaches every game at once.
+   The build (tools/build.js) swaps this tag for the files themselves and pastes them in, so a published page is still
+   one file that works offline; unbuilt, this script writes the same tags into the page as it loads.
+   The list below is the one the build reads: keep it in load order, one name per entry, in double quotes.
+   ===================================================================== */
+(function (root) {
+  'use strict';
+  const FILES = ["core", "store", "net", "table", "csv", "components", "parts",
+    "modules/zones", "modules/turns", "modules/cards", "modules/deck52", "modules/melds", "modules/decks", "modules/market",
+    "modules/draft", "modules/tricks", "modules/dice", "modules/tokens", "modules/grid", "modules/track", "modules/places",
+    "modules/sheet", "modules/trade", "modules/auction", "modules/secret", "modules/effects", "modules/scoring",
+    "modules/campaign", "modules/memory", "modules/tiles", "modules/roles", "modules/match",
+    "bots", "sound", "tabletop", "lang", "shell", "tts", "app"];
+  const TL = root.TL || (root.TL = {});
+  TL.ENGINE_FILES = FILES.slice();
+  const d = root.document, me = d && d.currentScript;
+  if (!me || !me.src) return;
+  const base = me.src.replace(/all\.js(\?.*)?$/, '');
+  for (const f of FILES) d.write('<script src="' + base + f + '.js"><\/script>');
+})(typeof window !== 'undefined' ? window : globalThis);

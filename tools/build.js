@@ -33,7 +33,14 @@ const v2Games = fs.existsSync(path.join(v2Dir, 'games')) ? fs.readdirSync(path.j
 const v2Pages = [...['index.html', 'check/index.html', 'demo/index.html', 'template/index.html'].filter(f => fs.existsSync(path.join(v2Dir, f))).map(f => path.join('v2', f)), ...v2Games.map(g => path.join('v2', 'games', g, 'index.html'))];
 // A v2 page points at the shared engine files (<script src="../../engine/core.js">) so there is one copy to edit;
 // the published page has them pasted in, so it is still one file that works offline, like the old games.
+// <script src=".../engine/all.js"> stands for every engine file (v2/engine/all.js lists them in load order)
+function engineFiles() {
+  const m = /const FILES = (\[[\s\S]*?\]);/.exec(fs.readFileSync(path.join(v2Dir, 'engine', 'all.js'), 'utf8'));
+  if (!m) throw new Error('v2/engine/all.js: no FILES list');
+  return JSON.parse(m[1]);
+}
 function inlineScripts(rel, html) {
+  html = html.replace(/<script src="([^"]*)engine\/all\.js"><\/script>/g, (tag, pre) => engineFiles().map(f => '<script src="' + pre + 'engine/' + f + '.js"></script>').join('\n'));
   return html.replace(/<script src="([^"]+\.js)"><\/script>/g, (tag, src) => {
     const file = path.normalize(path.join(path.dirname(path.join(root, rel)), src));
     if (path.relative(v2Dir, file).startsWith('..')) throw new Error(rel + ': ' + src + ' is outside v2/');

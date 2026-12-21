@@ -93,7 +93,7 @@ test('build: pages are always revalidated, so a reopened app shows the latest de
 test('build: each v2 page is published as one file, with the engine files it uses pasted in', () => {
   const dir = build({ WORKERS_CI_COMMIT_SHA: 'abcdef1234567', WORKERS_CI_BRANCH: 'claude/test-branch' });
   for (const rel of v2Pages) {
-    const out = read(dir, rel), src = fs.readFileSync(path.join(root, rel), 'utf8');
+    const out = read(dir, rel), src = require('../v2/tests/helpers').expandEngine(fs.readFileSync(path.join(root, rel), 'utf8'));
     assert.match(stamp(out), /^abcdef1 · /, rel);
     assert.doesNotMatch(out, /<script src=/, rel + ': nothing left to fetch');
     for (const [, s] of src.matchAll(/<script src="([^"]+)"><\/script>/g)) assert.ok(out.includes(fs.readFileSync(path.join(root, path.dirname(rel), s), 'utf8')), rel + ': ' + s + ' is pasted in');
