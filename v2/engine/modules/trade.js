@@ -8,6 +8,16 @@
      TL.trade.decline(s, id, seat) · withdraw(s, id, seat) · clear(s) (end of a trading window)
      TL.trade.open(s, seat) -> offers this seat may answer · mine(s, seat) -> offers it made
      TL.trade.describe(offer, nameOf) -> '2 Coins and Wheat for Ore' (nameOf(piece or token type) gives names)
+   Computer players and fair trades:
+     TL.trade.worth(s, seat, side, game) -> what a side is worth to a seat: game.tradeValue(s, seat, side) if the game
+       says, else game.tokenValue[type] (1 each) for tokens and 1 for each piece
+     TL.trade.gain(s, offer, seat, game) -> what answering yes is worth to that seat (what it gets less what it gives)
+     TL.trade.ideas(s, seat, game, o) -> offers this seat could make that it would gain from, best first (o.with, o.max)
+     A move with ui.trade gets its terms from ideas() when a computer plays it; a computer answers an offer by gain().
+     TL.trade.waiting(s) -> seats with an offer to answer (a game adds them to who may act)
+   A trading window: TL.trade.window(s, ms) opens trading for that long (a timer named 'trade' that clears the open
+   offers when it runs out; a game lists timers: { trade: TL.trade.timer }); TL.trade.isOpen(s).
+   A counter-offer: a move with ui.trade = { counter: id } opens the builder with that offer's terms the other way round.
    The table draws the open offers to the viewer with their buttons (game moves with ui.button), and a move with
    ui.trade = { with: [seats], tokens: ['coin', …], pieces: true } opens the offer builder, which fills the move's args
    { to, give, get } for TL.trade.offer.
@@ -65,6 +75,32 @@
     const part = x => { const bits = []; for (const [t, n] of Object.entries(x.tokens)) if (n > 0) bits.push(n + ' ' + nameOf(t, n)); for (const p of x.pieces) bits.push(nameOf(p, 1)); return bits.length ? bits.join(' and ') : 'nothing'; };
     return part(o.give) + ' for ' + part(o.get);
   }
-  TL.trade = { offer, counter, accept, decline, withdraw, open, mine, clear, describe };
+  function worth(s, seat, x, game = {}) {
+    if (game.tradeValue) return game.tradeValue(s, seat, x);
+    const tv = game.tokenValue || {};
+    return Object.entries(x.tokens || {}).reduce((t, [k, n]) => t + (tv[k] === undefined ? 1 : tv[k]) * n, 0) + (x.pieces || []).length;
+  }
+  const gain = (s, o, seat, game) => worth(s, seat, side(o.give), game) - worth(s, seat, side(o.get), game);
+  function ideas(s, seat, game = {}, o = {}) {
+    const seats = o.with || [], types = o.tokens || Object.keys(game.tokens || {}), out = [];
+    const has = (h, t) => (TL.tokens ? TL.tokens.count(s, h, t) : 0);
+    for (const to of seats) for (const a of types) for (const b of types) {
+      if (a === b || has(seat, a) < 1 || has(to, b) < 1) continue;
+      for (const [na, nb] of [[1, 1], [2, 1], [1, 2]]) {
+        if (has(seat, a) < na || has(to, b) < nb) continue;
+        const terms = { give: { tokens: { [a]: na }, pieces: [] }, get: { tokens: { [b]: nb }, pieces: [] } };
+        const mine = worth(s, seat, terms.get, game) - worth(s, seat, terms.give, game), theirs = gain(s, { give: terms.give, get: terms.get }, to, game);
+        if (mine > 0 || (mine === 0 && theirs >= 0 && o.even)) out.push({ to, give: terms.give, get: terms.get, mine, theirs });
+      }
+    }
+    // the best for this seat that the other seat would also take, then the rest
+    out.sort((x, y) => ((y.theirs >= 0) - (x.theirs >= 0)) || y.mine - x.mine);
+    return out.slice(0, o.max || 6);
+  }
+  const waiting = s => [...new Set(T(s).list.filter(o => o.status === 'open').flatMap(o => (o.to === 'all' ? [] : [o.to])))];
+  function window(s, ms) { if (TL.setTimer) TL.setTimer(s, 'trade', ms); T(s).open = true; }
+  const isOpen = s => !!T(s).open;
+  const timer = { onExpire(s) { clear(s); T(s).open = false; } };
+  TL.trade = { offer, counter, accept, decline, withdraw, open, mine, clear, describe, worth, gain, ideas, waiting, window, isOpen, timer };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.trade;
 })(typeof window !== 'undefined' ? window : globalThis);

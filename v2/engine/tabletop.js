@@ -512,6 +512,9 @@
       const u = mv.ui.trade, me = frame.viewer, view = frame.view, withs = u.with || [...Array(frame.seats).keys()].filter(i => i !== me);
       let to = withs.length === 1 ? withs[0] : (u.all ? 'all' : withs[0]);
       const give = { tokens: {}, pieces: [] }, get = { tokens: {}, pieces: [] };
+      // a counter-offer starts from the offer it answers, the other way round, to the seat that made it
+      const answering = u.counter !== undefined && view.trades ? view.trades.list.find(x => x.id === u.counter) : null;
+      if (answering) { to = answering.from; Object.assign(give.tokens, answering.get.tokens); give.pieces.push(...answering.get.pieces); Object.assign(get.tokens, answering.give.tokens); get.pieces.push(...answering.give.pieces); }
       const types = u.tokens || Object.keys(game.tokens || {});
       const have = (h, t) => (view.tokens && view.tokens[h] && view.tokens[h][t]) || 0;
       const owned = h => u.pieces ? [].concat(...Object.values(view.zones || {}).filter(z => z.owner === h).map(z => z.items.filter(p => !String(p).startsWith('?')))) : [];
@@ -520,8 +523,8 @@
         const step = (sideName, sd, t, max) => `<div class="tt-step"><span>${esc(thingName(t, 2))}</span><button class="tt-btn" data-s="${sideName}" data-t="${esc(t)}" data-d="-1" ${!(sd.tokens[t] > 0) ? 'disabled' : ''}>−</button><b>${sd.tokens[t] || 0}</b><button class="tt-btn" data-s="${sideName}" data-t="${esc(t)}" data-d="1" ${(sd.tokens[t] || 0) >= max ? 'disabled' : ''}>+</button></div>`;
         const pieces = (sideName, sd, list) => list.length ? `<div class="tt-trade-pieces">${list.map(p => `<button class="tt-chip${sd.pieces.includes(p) ? ' on' : ''}" data-s="${sideName}" data-p="${esc(p)}">${esc(thingName(p, 1))}</button>`).join('')}</div>` : '';
         const other = to === 'all' ? null : to;
-        P.innerHTML = `<div class="tt-show-box"><h3>Make an offer</h3>
-          ${withs.length > 1 || u.all ? `<div class="tt-trade-to">${withs.map(i => `<button class="tt-chip${to === i ? ' on' : ''}" data-to="${i}">${esc(nameOf(i))}</button>`).join('')}${u.all ? `<button class="tt-chip${to === 'all' ? ' on' : ''}" data-to="all">Everyone</button>` : ''}</div>` : ''}
+        P.innerHTML = `<div class="tt-show-box"><h3>${answering ? 'Counter ' + esc(nameOf(answering.from)) + '\u2019s offer' : 'Make an offer'}</h3>
+          ${!answering && (withs.length > 1 || u.all) ? `<div class="tt-trade-to">${withs.map(i => `<button class="tt-chip${to === i ? ' on' : ''}" data-to="${i}">${esc(nameOf(i))}</button>`).join('')}${u.all ? `<button class="tt-chip${to === 'all' ? ' on' : ''}" data-to="all">Everyone</button>` : ''}</div>` : ''}
           <h4>You give</h4>${types.map(t => step('give', give, t, have(me, t))).join('')}${pieces('give', give, owned(me))}
           <h4>You want</h4>${types.map(t => step('get', get, t, other === null ? 99 : have(other, t) || 0)).join('')}${other === null ? '' : pieces('get', get, owned(other))}
           <p class="tt-show-result">${esc(TL.trade.describe({ give, get }, thingName))}</p>
@@ -533,7 +536,7 @@
         if (b.dataset.to !== undefined) { to = b.dataset.to === 'all' ? 'all' : Number(b.dataset.to); get.pieces = []; }
         else if (b.dataset.t) { const sd = b.dataset.s === 'give' ? give : get; sd.tokens[b.dataset.t] = Math.max(0, (sd.tokens[b.dataset.t] || 0) + Number(b.dataset.d)); }
         else if (b.dataset.p) { const sd = b.dataset.s === 'give' ? give : get, i = sd.pieces.indexOf(b.dataset.p); if (i >= 0) sd.pieces.splice(i, 1); else sd.pieces.push(b.dataset.p); }
-        else if (b.dataset.go) { P.remove(); o.onMove(Object.assign({}, mv, { args: Object.assign({}, mv.args, { to, give, get }) })); return; }
+        else if (b.dataset.go) { P.remove(); o.onMove(Object.assign({}, mv, { args: Object.assign({}, mv.args, { to, give, get }, answering ? { reply: answering.id } : {}) })); return; }
         draw();
       });
       draw(); R.appendChild(P);
@@ -577,11 +580,12 @@
         const onTable = new Set(); N.table.querySelectorAll('[data-zone]').forEach(e => onTable.add(e.dataset.zone)); N.side.querySelectorAll('[data-zone]').forEach(e => onTable.add(e.dataset.zone)); N.me.querySelectorAll('[data-zone]').forEach(e => onTable.add(e.dataset.zone));
         for (const b of G.buttons.filter(x => (!x.zone || !onTable.has(x.zone)) && !x.moves.some(m => m.ui.offer !== undefined && view.trades))) N.bar.appendChild(buttonEl(b));
         G.selects.forEach((x, i) => N.bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-select="${i}">${esc(x.label)}</button>`));
-        G.trades.forEach((x, i) => N.bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-trade="${i}">${esc(x.label)}</button>`));
+        G.trades.forEach((x, i) => { if (x.mv.ui.trade.counter === undefined) N.bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-trade="${i}">${esc(x.label)}</button>`); });
         if (view.trades && TL.trade && f.viewer >= 0) for (const of of view.trades.list.filter(x => x.status === 'open' && x.from !== f.viewer && (x.to === 'all' || x.to === f.viewer) && !(x.declined || []).includes(f.viewer))) {
           const C = doc.createElement('div'); C.className = 'tt-offer';
           C.innerHTML = `<div class="tt-offer-text">${dotOf(of.from)}<b>${esc(nameOf(of.from))}</b> offers ${esc(TL.trade.describe(of, thingName))}</div>`;
           for (const b of G.buttons.filter(x => x.moves.some(m => m.ui.offer === of.id))) C.appendChild(buttonEl(b));
+          G.trades.forEach((x, i) => { if (x.mv.ui.trade.counter === of.id) C.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-trade="${i}">${esc(x.mv.ui.button || 'Counter')}</button>`); });
           N.bar.prepend(C);
         }
         if (view.trades && f.viewer >= 0) for (const of of view.trades.list.filter(x => x.status === 'open' && x.from === f.viewer)) N.bar.insertAdjacentHTML('afterbegin', `<div class="tt-offer mine"><div class="tt-offer-text">You offer ${esc(TL.trade.describe(of, thingName))}${of.to === 'all' ? ' to everyone' : ' to ' + esc(nameOf(of.to))}</div></div>`);

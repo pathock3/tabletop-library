@@ -535,3 +535,31 @@ test('lang: engine words change language, phrases keep their names, a game adds 
   assert.equal(L.t('Something new'), 'Something new');
   assert.equal(L.use('xx'), 'en'); assert.equal(L.t('New game'), 'New game');
 });
+
+test('trade: computers make offers they gain from, answer by worth, counter the other way round, and a window closes trading', () => {
+  const G = TL.defineGame({ id: 'trade-bots', version: 1, seats: { min: 2, max: 2 }, tokens: { coin: {}, ore: {} },
+    tradeValue: (s, seat, x) => ((x.tokens.ore || 0) * (seat === 0 ? 3 : 1)) + ((x.tokens.coin || 0) * (seat === 0 ? 1 : 2)),
+    setup(o) { const s = { rng: o.seed, order: [0, 1], turn: 0 }; TL.tokens.gain(s, 0, 'coin', 3); TL.tokens.gain(s, 1, 'ore', 3); return s; },
+    moves: {
+      offer(s, { to, give, get, reply }, ctx) { if (reply) TL.trade.counter(s, reply, ctx.seat, { give, get }); else TL.trade.offer(s, ctx.seat, to, { give, get }); s.turn = 1; },
+      accept(s, { id }, ctx) { TL.trade.accept(s, id, ctx.seat); s.turn = 0; },
+      decline(s, { id }, ctx) { TL.trade.decline(s, id, ctx.seat); s.turn = 0; },
+    },
+    candidates(s, seat) {
+      if (seat === 0) return [{ move: 'offer', args: { to: 1, give: { tokens: { coin: 1 } }, get: {} }, ui: { trade: { with: [1], tokens: ['coin', 'ore'] } } }];
+      return [].concat(...TL.trade.open(s, seat).map(o => [{ move: 'accept', args: { id: o.id }, ui: { button: 'Accept', offer: o.id } }, { move: 'decline', args: { id: o.id }, ui: { button: 'Decline', offer: o.id } }]));
+    },
+    active: s => [s.turn], isOver: () => false, result: () => ({}),
+  });
+  const s = TL.newGame(G, { seats: 2, seed: 3 }), r = TL.random({ rng: 5 });
+  const mv = TL.bots.choose(G, s, 0, 'medium', r);
+  assert.equal(mv.move, 'offer'); assert.ok(mv.args.get.tokens.ore >= 1 && mv.args.give.tokens.coin >= 1, JSON.stringify(mv.args));
+  const s1 = TL.apply(G, s, 0, mv).state, of = TL.trade.open(s1, 1)[0];
+  assert.ok(TL.trade.gain(s1, of, 1, G) > 0);
+  assert.equal(TL.bots.choose(G, s1, 1, 'medium', r).move, 'accept');
+  const bad = TL.newGame(G, { seats: 2, seed: 3 }); TL.trade.offer(bad, 0, 1, { give: { tokens: { coin: 1 } }, get: { tokens: { ore: 3 } } }); bad.turn = 1;
+  assert.equal(TL.bots.choose(G, bad, 1, 'medium', r).move, 'decline');
+  assert.deepEqual(TL.trade.waiting(bad), [1]);
+  TL.trade.window(bad, 1000); assert.ok(TL.trade.isOpen(bad)); TL.trade.timer.onExpire(bad);
+  assert.equal(TL.trade.open(bad, 1).length, 0); assert.equal(TL.trade.isOpen(bad), false);
+});

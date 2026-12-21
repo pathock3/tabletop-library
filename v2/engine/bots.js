@@ -59,6 +59,21 @@
     if (!moves.length) return null;
     // a move that leaves a choice of pieces becomes a few concrete choices to compare
     moves = [].concat(...moves.map(m => (m.ui && Array.isArray(m.ui.select) ? [...Array(level === 'easy' ? 1 : 6)].map(() => TL.fill(m, random)) : [m])));
+    // an offer builder move becomes the offers this seat would gain from (modules/trade.js); none: it is left out
+    if (TL.trade) moves = [].concat(...moves.map(m => {
+      if (!(m.ui && m.ui.trade)) return [m];
+      const u = m.ui.trade;
+      const others = u.with || s.order || [...Array(s.seats || 0).keys()];
+      if (u.counter !== undefined) { const of = (s.trades && s.trades.list || []).find(x => x.id === u.counter); if (!of) return [];
+        return TL.trade.ideas(s, seat, g, { with: [of.from], tokens: u.tokens }).slice(0, 2).map(x => Object.assign({}, m, { args: Object.assign({}, m.args, { to: x.to, give: x.give, get: x.get, reply: u.counter }) })); }
+      return TL.trade.ideas(s, seat, g, { with: others.filter(i => i !== seat), tokens: u.tokens }).slice(0, level === 'easy' ? 1 : 3).map(x => Object.assign({}, m, { args: Object.assign({}, m.args, { to: x.to, give: x.give, get: x.get }) }));
+    }));
+    // answering an offer: say yes to one that gains, no to one that loses (Easy answers at random)
+    if (TL.trade && level !== 'easy' && s.trades) {
+      const isYes = m => (m.ui.answer ? m.ui.answer === 'accept' : /accept|yes|take/i.test(m.ui.button || m.move)), isNo = m => (m.ui.answer ? m.ui.answer === 'decline' : /decline|no\b|refuse/i.test(m.ui.button || m.move));
+      moves = moves.filter(m => { if (!(m.ui && m.ui.offer !== undefined)) return true; const of = s.trades.list.find(x => x.id === m.ui.offer); if (!of) return true; const good = TL.trade.gain(s, of, seat, g) > 0; return good ? !isNo(m) : !isYes(m); });
+      if (!moves.length) return null;
+    }
     const own = g.bots && (g.bots[level] || (level === 'hard' && g.bots.medium) || g.bots.easy);
     if (own) { const mv = own(g.viewFor(s, seat), seat, moves, random, { game: g, level }); if (mv) return TL.fill(mv, random); }
     const calm = moves.filter(m => !(m.ui && m.ui.last));
