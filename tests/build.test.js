@@ -97,6 +97,7 @@ test('build: each v2 page is published as one file, with the engine files it use
     assert.match(stamp(out), /^abcdef1 · /, rel);
     assert.doesNotMatch(out, /<script src=/, rel + ': nothing left to fetch');
     for (const [, s] of src.matchAll(/<script src="([^"]+)"><\/script>/g)) assert.ok(out.includes(fs.readFileSync(path.join(root, path.dirname(rel), s), 'utf8')), rel + ': ' + s + ' is pasted in');
+    for (const [, id, f] of src.matchAll(/<script type="text\/csv" id="([\w-]+)" src="([^"]+)"><\/script>/g)) assert.ok(out.includes('<script type="text/csv" id="' + id + '" data-from="' + f.replace(/^(\.\.\/)+/, '') + '">' + fs.readFileSync(path.join(root, path.dirname(rel), f), 'utf8') + '</script>'), rel + ': the sheet ' + f + ' is pasted in');
   }
   for (const g of v2Games) {
     const html = read(dir, `v2/games/${g}/index.html`);

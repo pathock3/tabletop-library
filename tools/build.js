@@ -40,6 +40,13 @@ function inlineScripts(rel, html) {
     const js = fs.readFileSync(file, 'utf8');
     if (/<\/script/i.test(js)) throw new Error(src + ' contains "</script", which would end the pasted script early');
     return '<script data-from="' + src.replace(/^(\.\.\/)+/, '') + '">\n' + js + '</script>';
+  }).replace(/<script type="text\/csv" id="([\w-]+)" src="([^"]+\.csv)"><\/script>/g, (tag, id, src) => {
+    // a game's spreadsheet data (v2: TL.csv.fromPage): the CSV file is pasted into the page as it builds
+    const file = path.normalize(path.join(path.dirname(path.join(root, rel)), src));
+    if (path.relative(v2Dir, file).startsWith('..')) throw new Error(rel + ': ' + src + ' is outside v2/');
+    const text = fs.readFileSync(file, 'utf8');
+    if (/<\/script/i.test(text)) throw new Error(src + ' contains "</script", which would end the pasted sheet early');
+    return '<script type="text/csv" id="' + id + '" data-from="' + src.replace(/^(\.\.\/)+/, '') + '">' + text + '</script>';
   });
 }
 

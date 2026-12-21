@@ -514,3 +514,11 @@ test('tiles: a loose tile keeps its turns until it is placed', () => {
   const G = TL.grid.square(2, 2); TL.tiles.place(s, G, '0,0', 't#1', ['a', 'b', 'c', 'd'], 3);
   assert.equal(TL.tiles.turned(s, 't#1'), 0); assert.deepEqual(s.tiles['0,0'], { piece: 't#1', rot: 3 });
 });
+
+test('csv: a sheet pasted into the page reads back, and two versions of a sheet compare by id', () => {
+  const doc = { getElementById: id => (id === 'cards' ? { type: 'text/csv', textContent: '\nid,name\na,Ace\n' } : null) };
+  assert.equal(TL.csv.fromPage('cards', doc), 'id,name\na,Ace\n');
+  assert.throws(() => TL.csv.fromPage('none', doc), /no sheet/);
+  const d = TL.csv.diff('id,name,cost\na,Ace,1\nb,Bee,2\n', 'id,name,cost\na,Ace,3\nc,Sea,1\n');
+  assert.deepEqual(d, { added: ['c'], removed: ['b'], changed: [{ key: 'a', cols: ['cost'] }] });
+});

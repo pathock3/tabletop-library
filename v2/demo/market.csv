@@ -1,0 +1,5 @@
+id,name,subtitle,art,attack,defend,text
+quest-dragon,Dragon,Monster,flame,5,3,"**Attack 5.** When it enters, every other player loses 1 {heart}."
+quest-tower,Tower,Place,shield,,,"**Defend 3.**
+At the start of your turn, gain 1 {gem} for each card you hold, up to 3."
+quest-river,River,Place,drop,,,"Draw 2 cards, then put 1 of them back on top of the deck."

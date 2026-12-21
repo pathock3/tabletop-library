@@ -272,6 +272,8 @@ Taps register instantly. While it's someone else's turn, or a computer is thinki
 
 **`csv.js`: data you edit in a spreadsheet** **[G]** One CSV per table, columns found by header name, typed once, with loud errors that name the row and column. Sheets of pieces need id, deck, count, name and back.
 
+**Sheets into the page.** A game's page names each sheet with a `text/csv` script tag (`id="cards" src="cards.csv"`); the build pastes the file in, and `TL.csv.sheet('cards', 'v2/games/<id>/cards.csv')` reads it in the page and in Node alike. `node v2/tools/sheet-pull.js <game id>` brings each tab named in the folder's `sheets.json` in from Google Sheets (a tab published to the web as CSV, so no account or key), reads it first so a broken sheet stops there, and says what changed by id (`TL.csv.diff`). The workbench's market cards come from `v2/demo/market.csv` this way.
+
 **Test harness (`testing.js`).** `TL.fuzz(Game, { seeds: 200, seats: [2, 3, 4] })` plays complete games with random legal moves, random undos, random out-of-turn moves and random time for real-time games. It fails on any error, on a refused legal move, on an illegal state the game declares (`check`), on a view that shows a seat something hidden, or on a game that never ends.
 
 **Balance tester.** `TL.balance(Game, { games, seats, levels: ['hard', 'easy'] })` plays computer against computer (levels shift a seat each game) and reports wins by seat, wins by level, ties, game length and games that never end; `node v2/tools/balance.js <template | demo | game id> --seats 3` prints the same report. It answers "does going first win too often?" and "does the Hard computer really play better?" without anyone playing.

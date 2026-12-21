@@ -5,6 +5,10 @@
    - components(text, spec): a table of physical pieces (cards, tokens, tiles). It must have the columns
      id, deck, count, name and back, and every id must be unique and written the stable way (see engine/components.js).
    Column types: 'text', 'number', 'int', 'list' (split on ; or |), 'yesno' (yes/no, y/n, true/false, 1/0), or ['one', 'of', 'these'].
+   fromPage(id): the text of a sheet pasted into the page (a script tag with type="text/csv", id="cards" and
+     src="cards.csv" in a game's page; the build pastes the file in). Editing the sheet in Google Sheets: v2/tools/sheet-pull.js.
+   sheet(id, file): the same, and in Node (tests, tools) the file itself, read from the repository (file from the repo root)
+   diff(oldText, newText, key = 'id'): what changed between two versions of a sheet: { added, removed, changed: [{ key, cols }] }
    Rows whose cells are all empty are skipped; a header names a column, and its case and spaces don't matter ("Card Name" = cardname).
    ===================================================================== */
 (function (root) {
@@ -117,6 +121,24 @@
   const cell = v => { const t = v === undefined || v === null ? '' : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const format = rows => rows.map(r => r.map(cell).join(',')).join('\n') + '\n';
 
-  TL.csv = { parse, table, components, format, COMPONENT_COLUMNS, norm };
+  function fromPage(id, doc) {
+    const d = doc || root.document, el = d && d.getElementById(id);
+    if (!el || (el.type && el.type !== 'text/csv')) throw new Error('no sheet ' + id + ' in this page');
+    return el.textContent.replace(/^\n/, '');
+  }
+  function sheet(id, file) {
+    const d = root.document;
+    if (d && d.getElementById && d.getElementById(id)) return fromPage(id, d);
+    const P = root.process, get = P && (P.getBuiltinModule || (typeof require === 'function' ? require : null));
+    if (get && file) { const fs = get('fs'), path = get('path'); let dir = P.cwd(); while (!fs.existsSync(path.join(dir, file)) && path.dirname(dir) !== dir) dir = path.dirname(dir); return fs.readFileSync(path.join(dir, file), 'utf8'); }
+    throw new Error('no sheet ' + id + ' in this page');
+  }
+  function diff(a, b, key = 'id') {
+    const A = parse(a || ''), B = parse(b || ''), k = norm(key), byA = new Map(A.map(r => [r[k], r])), byB = new Map(B.map(r => [r[k], r]));
+    const added = B.filter(r => !byA.has(r[k])).map(r => r[k]), removed = A.filter(r => !byB.has(r[k])).map(r => r[k]), changed = [];
+    for (const r of B) { const o = byA.get(r[k]); if (!o) continue; const cols = [...new Set([...Object.keys(o), ...Object.keys(r)])].filter(c => String(o[c] === undefined ? '' : o[c]) !== String(r[c] === undefined ? '' : r[c])); if (cols.length) changed.push({ key: r[k], cols }); }
+    return { added, removed, changed };
+  }
+  TL.csv = { parse, table, components, format, fromPage, sheet, diff, COMPONENT_COLUMNS, norm };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.csv;
 })(typeof window !== 'undefined' ? window : globalThis);
