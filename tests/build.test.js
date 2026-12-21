@@ -54,6 +54,18 @@ test('build: production (main) builds are not labelled as previews', () => {
   assert.doesNotMatch(stamp(read(dir, 'index.html')), /preview/);
 });
 
+test('analytics: the Cloudflare beacon is in every page of a production (main) build, and nowhere else', () => {
+  const pages = ['index.html', ...games.map(g => `games/${g}/index.html`)];
+  const count = (dir, rel) => (read(dir, rel).match(/static\.cloudflareinsights\.com\/beacon\.min\.js/g) || []).length;
+  const prod = build({ WORKERS_CI_BRANCH: 'main', CF_ANALYTICS_TOKEN: 'tok123' });
+  for (const rel of pages) { assert.equal(count(prod, rel), 1, rel); assert.match(read(prod, rel), /data-cf-beacon='\{"token": "tok123"\}'/, rel); }
+  const prev = build({ WORKERS_CI_BRANCH: 'claude/x', CF_ANALYTICS_TOKEN: 'tok123' });
+  const local = build({ WORKERS_CI_BRANCH: '' , CF_ANALYTICS_TOKEN: 'tok123' });
+  const none = build({ WORKERS_CI_BRANCH: 'main', CF_ANALYTICS_TOKEN: '' });
+  for (const rel of pages) for (const d of [prev, local, none]) assert.equal(count(d, rel), 0, rel);
+  for (const rel of pages) assert.doesNotMatch(fs.readFileSync(path.join(root, rel), 'utf8'), /cloudflareinsights/, rel + ' (source) stays offline');
+});
+
 test('build: the unbuilt files still open on their own and call themselves a local file', () => {
   for (const rel of ['index.html', ...games.map(g => `games/${g}/index.html`)]) {
     const src = fs.readFileSync(path.join(root, rel), 'utf8');

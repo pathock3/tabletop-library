@@ -16,6 +16,12 @@ let branch = process.env.WORKERS_CI_BRANCH || sh('git rev-parse --abbrev-ref HEA
 if (branch === 'HEAD') branch = '';
 branch = branch.replace(/[<>"&]/g, '');          // goes into HTML
 const date = new Date().toISOString().slice(0, 10);
+// Cloudflare Web Analytics (visitors, unique visitors per day, pages = games). The token is public (it is in every page's source).
+// The beacon goes into the DEPLOYED copy only: production (main) builds on Cloudflare. Source files, local builds and previews stay offline.
+const ANALYTICS_TOKEN = process.env.CF_ANALYTICS_TOKEN !== undefined ? process.env.CF_ANALYTICS_TOKEN : '044ce551c7e6488099c8d00b4b973d8f';
+const beacon = ANALYTICS_TOKEN && process.env.WORKERS_CI_BRANCH === 'main'
+  ? "<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{\"token\": \"" + ANALYTICS_TOKEN.replace(/[^\w-]/g, '') + "\"}'></script><!-- End Cloudflare Web Analytics -->\n"
+  : '';
 const label = [sha, date, branch && branch !== 'main' ? 'preview: ' + branch : ''].filter(Boolean).join(' · ');
 
 const gamesDir = path.join(root, 'games');
@@ -30,7 +36,9 @@ for (const rel of pages) {
   const html = fs.readFileSync(path.join(root, rel), 'utf8');
   if (!html.includes('content="__BUILD__"')) throw new Error(rel + ' is missing the <meta name="build" content="__BUILD__"> placeholder');
   fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true });
-  fs.writeFileSync(path.join(out, rel), html.replace('content="__BUILD__"', () => 'content="' + label + '"'));
+  let page = html.replace('content="__BUILD__"', () => 'content="' + label + '"');
+  if (beacon) { const i = page.lastIndexOf('</body>'); page = i < 0 ? page + beacon : page.slice(0, i) + beacon + page.slice(i); }
+  fs.writeFileSync(path.join(out, rel), page);
 }
 // old addresses that still work: Loaded Blackjack was renamed Stackjack (a redirect page, plus a _redirects rule for the host)
 const MOVED = { 'games/loaded-blackjack': 'games/stackjack' };
