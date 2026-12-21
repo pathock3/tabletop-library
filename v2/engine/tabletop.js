@@ -39,6 +39,9 @@
    dragged like any piece.
    view.showing (TL.cards.show) opens a numbered pop-up of cards with the result in words; each screen closes it with OK.
    view.summary (TL.scoring.summary) opens a scoreboard: each seat's lines and total, best first; OK closes it.
+   A track (view.tracks[name] = { def, at }) draws each marker on its space; a marker's who may carry a look ('2:ring', seat 2's
+   other marker drawn as a ring), markers on one space stand in the order at lists them, notes { value: '♛' } mark a space, and
+   legend [{ who, name, note }] says under the track who each marker is (players who are not seats: a computer opponent).
    Press and hold a pile or a zone to look through it: every card in it this seat may see, numbered, top first.
    Dice with sideFaces show their own drawings. game.stage = [width, height] scales a fixed-size (landscape) table to any screen.
    table.fx(list) plays effects with meaning over the table (TL.run passes the game's fxFor(before, after, move)):
@@ -200,6 +203,12 @@
 .tt-space.tt-target, .tt-space.can { border-color: #ffe08a; background: rgba(255,224,138,.22); }
 .tt-marks { position: absolute; bottom: 3px; left: 2px; right: 2px; display: flex; gap: 2px; justify-content: center; flex-wrap: wrap; }
 .tt-mark { width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.4); font: normal 700 11px/18px -apple-system, system-ui, sans-serif; text-align: center; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.tt-mark.ring { background: transparent; box-shadow: inset 0 0 0 4px var(--c), 0 0 0 2px rgba(0,0,0,.4); }
+.tt-space.noted { border-color: #ffd34d; }
+.tt-note { position: absolute; top: -9px; right: -4px; font-size: 13px; line-height: 1; }
+.tt-legend { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; font-size: 13px; margin-top: 4px; }
+.tt-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.tt-legend .tt-mark { width: 14px; height: 14px; font-size: 9px; line-height: 14px; }
 .tt-banner { align-self: center; margin: 2px auto 0; z-index: 30; padding: 6px 16px; border-radius: 18px; background: rgba(10,8,14,.72); font-weight: 700; font-size: 16px; pointer-events: none; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis; }
 .tt-banner:empty { display: none; }
 .tt-ghost { position: fixed; z-index: 9000; pointer-events: none; transform: translate(-50%, -60%) rotate(-3deg) scale(1.06); box-shadow: 0 16px 30px rgba(0,0,0,.55); }
@@ -293,7 +302,7 @@
     const nameOf = i => (frame && frame.names && frame.names[i]) || 'Player ' + (i + 1);
     const shapeOf = i => SHAPES[(Number(i) % SHAPES.length + SHAPES.length) % SHAPES.length];
     const dotOf = i => `<span class="tt-dot" style="--c:${colourOf(i)}" aria-hidden="true"><b>${shapeOf(i)}</b></span>`;
-    const label = name => { const d = zoneDef(game, name); return d.label !== undefined ? d.label : split(name).base.replace(/-/g, ' '); };
+    const label = name => { const z = frame && frame.view && (frame.view.zones || {})[name]; if (z && z.label !== undefined) return z.label; const d = zoneDef(game, name); return d.label !== undefined ? d.label : split(name).base.replace(/-/g, ' '); };          // (a zone in the view may give its own label: 'Mine · 12')
 
     // ---- one piece ----
     function pieceEl(piece, zname, idx, z) {
@@ -430,11 +439,18 @@
       const def = T.def, lo = def.length !== undefined ? 0 : def.min || 0, hi = def.length !== undefined ? def.length : def.max;
       const at = {}; for (const [who, v] of Object.entries(T.at)) (at[v] = at[v] || []).push(who);
       const nowhere = Object.keys(T.at).length === 0;
+      // a marker's who is a seat, a name, or a seat with a look ('2:ring': seat 2's second marker, drawn as a ring); on a space,
+      // markers stand in the order T.at lists them (a leaderboard's spots, best first)
+      const mark = w => { const [k, look] = String(w).split(':'); const seat = isNaN(k) ? null : Number(k);
+        return `<i class="tt-mark${look ? ' ' + esc(look) : ''}" style="--c:${seat === null ? '#fff' : colourOf(seat)}">${seat === null ? '' : shapeOf(seat)}</i>`; };
+      const notes = T.notes || {};
       for (let v = lo; v <= hi; v++) {
         const key = 'space:' + name + ':' + v;
-        const marks = (at[v] || []).map(w => `<i class="tt-mark" style="--c:${isNaN(w) ? '#fff' : colourOf(Number(w))}">${isNaN(w) ? '' : shapeOf(w)}</i>`).join('') + (nowhere && v === def.start && d.marker ? '<i class="tt-mark" style="--c:#fff"></i>' : '');
-        box.insertAdjacentHTML('beforeend', `<div class="tt-space${v === def.start ? ' start' : ''}${G.tappable.has(key) ? ' can' : ''}" data-target="${esc(key)}">${v}<div class="tt-marks">${marks}</div></div>`);
+        const marks = (at[v] || []).map(mark).join('') + (nowhere && v === def.start && d.marker ? '<i class="tt-mark" style="--c:#fff"></i>' : '');
+        box.insertAdjacentHTML('beforeend', `<div class="tt-space${v === def.start ? ' start' : ''}${notes[v] ? ' noted' : ''}${G.tappable.has(key) ? ' can' : ''}" data-target="${esc(key)}">${v}${notes[v] ? `<small class="tt-note">${esc(notes[v])}</small>` : ''}<div class="tt-marks">${marks}</div></div>`);
       }
+      // who the markers are, each with a short note ("banked 5", "BOOM"): T.legend = [{ who, name, note }]
+      if (T.legend && T.legend.length) box.insertAdjacentHTML('beforeend', `<div class="tt-legend">${T.legend.map(l => `<span>${mark(l.who)}<b>${esc(l.name)}</b>${l.note ? ' ' + esc(l.note) : ''}</span>`).join('')}</div>`);
       return box;
     }
     // a seat's copy of a roll-and-write sheet (modules/sheet.js)
@@ -791,7 +807,7 @@
       const P = doc.createElement('div'); P.className = 'tt-zoom tt-summary';
       const labels = [...new Set([].concat(...sm.rows.map(r => r.lines.map(l => l[0]))))];
       const head = `<tr><th></th>${labels.map(l => `<th>${esc(l)}</th>`).join('')}<th>Total</th></tr>`;
-      const body = sm.rows.map((r, i) => `<tr${i === 0 ? ' class="best"' : ''}><td class="who">${dotOf(r.seat)}${esc(nameOf(r.seat))}</td>${labels.map(l => { const x = r.lines.find(y => y[0] === l); return `<td>${x ? (x[1] > 0 ? '+' : '') + x[1] : ''}</td>`; }).join('')}<td class="tot">${r.total}</td></tr>`).join('');
+      const body = sm.rows.map((r, i) => `<tr${i === 0 ? ' class="best"' : ''}><td class="who">${typeof r.seat === 'number' ? dotOf(r.seat) : ''}${esc(r.name || nameOf(r.seat))}</td>${labels.map(l => { const x = r.lines.find(y => y[0] === l); return `<td>${x ? (x[1] > 0 ? '+' : '') + x[1] : ''}</td>`; }).join('')}<td class="tot">${r.total}</td></tr>`).join('');
       P.innerHTML = `<div class="tt-show-box"><h3>${esc(sm.title)}</h3><table class="tt-score">${head}${body}</table>${sm.note ? `<p>${esc(sm.note)}</p>` : ''}<button class="tt-btn" type="button" data-close="1">OK</button></div>`;
       P.addEventListener('click', e => { if (e.target.closest('[data-close]')) { closedSummary = sm.n; P.remove(); } });
       R.appendChild(P); if (TL.sound) TL.sound.play('coin');

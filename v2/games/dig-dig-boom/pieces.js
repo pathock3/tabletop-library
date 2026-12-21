@@ -85,7 +85,8 @@ const DigDigBoomPieces = (() => {
           `<polygon points="${r1(W / 2 + 4)},${r1(H / 2 - 2)} ${r1(W / 2 + 9)},${r1(H / 2 - 8)} ${r1(W / 2 + 19)},${r1(H / 2 - 8)} ${r1(W / 2 + 24)},${r1(H / 2 - 2)} ${r1(W / 2 + 14)},${r1(H / 2 + 12)}" fill="${gem.color}" stroke="${gem.dark}" stroke-width="1" stroke-linejoin="round"/>` +
           `<text x="${r1(W / 2)}" y="${r1(H - 8)}" ${font} font-weight="800" font-size="3.4" text-anchor="middle" fill="#1d1712">${x(gem.name)}</text>`;
       } else if (c.type === 'Monster') {
-        const steps = (/\{damage\}\s*([\d →]+)/.exec(c.text) || [])[1], list = steps ? steps.split('→').map(s => s.trim()).filter(Boolean) : [];
+        const text = /^gauntlet-/.test(c.id) && copy > 11 ? '{damage} ' + copy : c.text;          // (a Gauntlet Monster past 11 is the last one, its damage as the copy)
+        const steps = (/\{damage\}\s*([\d →]+)/.exec(text) || [])[1], list = steps ? steps.split('→').map(s => s.trim()).filter(Boolean) : [];
         const loot = (/Loot:\s*(\d+)/.exec(c.text) || [])[1];
         g += `<rect x="${body[0]}" y="${body[1]}" width="${body[2]}" height="30" rx="2" fill="#cf2f2f" fill-opacity=".35" stroke="#7a1d1d" stroke-width=".6"/>` +
           `<text x="${r1(W / 2)}" y="${body[1] + 18}" ${font} font-weight="900" font-size="7" text-anchor="middle" fill="#7a1d1d">MONSTER</text>` +
@@ -111,17 +112,37 @@ const DigDigBoomPieces = (() => {
   const layout = {
     table: [900, 700],
     zones: {
-      booster: { kind: 'pile', at: [-60, 0] },                         // the Booster Deck, face down
+      booster: { kind: 'pile', at: [-60, 0], label: 'Booster Deck', order: 3 },                         // the Booster Deck, face down
       gauntlet: { kind: 'pile', at: [60, 0] },                         // the Monsters beyond the Mine
       die: { kind: 'area', at: [0, 60] },
-      mine: { kind: 'pile', owner: 'seat', at: [-80, 70] },            // each player's Mine, face down
+      mine: { kind: 'pile', owner: 'seat', at: [-80, 70], label: 'Mine', order: 5 },            // each player's Mine, face down
       play: { kind: 'row', owner: 'seat', at: [40, 70] },              // what a player has dug and kept in play
-      discard: { kind: 'pile', owner: 'seat', at: [160, 70] },
+      discard: { kind: 'pile', owner: 'seat', at: [160, 70], label: 'Discard', order: 6 },
       drill: { kind: 'area', owner: 'seat', at: [40, 150] },          // the player's Drill, its markers on the starred spaces
       leaderboard: { kind: 'area', at: [-300, 0] },                   // the Leaderboard, the Crown tracker on its starred space
       rounds: { kind: 'area', at: [250, -40] },                       // the Round tracker, its marker on round 1
       supply: { kind: 'area', at: [250, 40] },                        // damage markers, gems and the Crown
+      board: { kind: 'track', track: 'board', at: [-300, -120], label: 'Leaderboard', order: 0 },
+      round: { kind: 'track', track: 'round', at: [250, -100], label: 'Round', order: 1 },
+      fight: { kind: 'area', at: [40, 10], label: 'Monster', order: 2 },
+      roll: { kind: 'tray', at: [120, 10], label: 'Die', order: 3 },
+      offer: { kind: 'row', owner: 'seat', at: [40, -40], label: 'Booster Pack', order: 4 },
+      keep: { kind: 'row', owner: 'seat', at: [40, 40], label: 'Keep', order: 5 },
+      line: { kind: 'row', owner: 'seat', at: [40, 110], label: 'Numbered cards in play', region: 'me', order: 10 },
+      gear: { kind: 'row', owner: 'seat', at: [40, 190], label: 'Ongoing cards', region: 'me', order: 11 },
+      cons: { kind: 'row', owner: 'seat', at: [160, 190], label: 'Single-Use cards', region: 'me', order: 12 },
+      kit: { kind: 'row', owner: 'seat', at: [40, 230], label: 'Starter Kit', region: 'me', order: 13 },
+      heart: { kind: 'track', track: 'heart', owner: 'seat', at: [-100, 150], label: 'Health', region: 'me', order: 14 },
+      reroll: { kind: 'track', track: 'reroll', owner: 'seat', at: [-100, 170], label: 'Extra Rolls', region: 'me', order: 15 },
+      grit: { kind: 'track', track: 'grit', owner: 'seat', at: [-100, 190], label: 'Grit', region: 'me', order: 16 },
+      owned: { kind: 'hand', owner: 'seat', at: [40, 260], label: 'Your cards' },
+      survived: { kind: 'pile', owner: 'seat', at: [240, 70], label: 'Survived', order: 7 },
     },
+    // the screen's zones (the engine's table draws these; in Tabletop Simulator they are more snap areas): the Leaderboard and the
+    // Round tracker; the Monster you face, your die, your Mine, discard pile and the Monsters you survived; your cards in play
+    // (numbered, the rest, Single-Use) and your Drill's three tracks; in Prep the Booster Pack, the cards you keep, your Starter Kit
+    // and the cards you own
+    // (order: where each sits on the screen, top to bottom)
     setup: [
       { deck: lower(R.startingDeck), zone: 'mine', faceDown: true, perSeat: true },
       { deck: lower(D.run.boosterDeck), zone: 'booster', faceDown: true },

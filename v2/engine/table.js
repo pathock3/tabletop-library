@@ -37,7 +37,8 @@
      dock                where the buttons sit: { x: 'left' | 'right', y: 'top' | 'bottom' }, or a function giving that (asked again at each redraw,
                          so the buttons can move off whatever this screen needs)
      undo                the game's own Undo, used instead of the toolkit's when nobody is connected (optional):
-                         { can(mode), run(mode), why(mode), fairText, playtestText }; mode is 'fair' or 'playtest'.
+                         { can(mode, seat), run(mode, seat), why(mode, seat), seat(), fairText, playtestText }; mode is 'fair' or 'playtest'.
+                         seat() says whose Undo this screen's is: a guest's is done on the host for that seat (seat is then given).
                          fairText / playtestText replace the menu's descriptions of the two modes.
      historyMax          how many snapshots Undo keeps (optional; default 400)
    TL.together is true on the host while someone else is playing (not only watching): a game can then keep its clock running while the
@@ -213,7 +214,7 @@
     function doUndo() {
       const s = S.session;
       if (s && s.role === 'watcher') return;
-      if (own() && s && s.role === 'guest') { send({ t: 'undoAct', mode: S.mode }); return; }          // (done on the host's game)
+      if (own() && s && s.role === 'guest') { let seat; try { seat = h.undo.seat ? h.undo.seat() : undefined; } catch (e) { seat = undefined; } send({ t: 'undoAct', mode: S.mode, seat }); return; }          // (done on the host's game, for the guest's own seat)
       if (own()) {
         if (!ownCan()) { let w = ''; try { w = h.undo.why ? h.undo.why(S.mode) : ''; } catch (e) { w = ''; } toast(w || 'Nothing to undo.'); return; }
         try { h.undo.run(S.mode); } catch (e) { toast('Undo did not work there.'); }
@@ -544,8 +545,8 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         onSaved();          // (so Undo keeps the game as it was before their tap)
         try {
           if (m.t === 'act') h.relay.run(m.action);
-          else if (h.undo && h.undo.can(m.mode)) h.undo.run(m.mode);
-          else { let w = ''; try { w = h.undo && h.undo.why ? h.undo.why(m.mode) : ''; } catch (e) { w = ''; } conn.send({ t: 'toast', text: w || 'Nothing to undo.' }); }
+          else if (h.undo && h.undo.can(m.mode, m.seat)) h.undo.run(m.mode, m.seat);
+          else { let w = ''; try { w = h.undo && h.undo.why ? h.undo.why(m.mode, m.seat) : ''; } catch (e) { w = ''; } conn.send({ t: 'toast', text: w || 'Nothing to undo.' }); }
         } catch (e) { if (root.console) console.error(e); }
         onSaved();
         return;

@@ -11,6 +11,10 @@
      resultText(s, names) -> { title, lines } the end screen
      sounds: { move: 'draw' }                the sound a move makes (otherwise mv.ui.sound, then 'place')
      realtime: true                          time runs (TL.advance every tick); showTimer: 'name' shows a timer
+     undo: { move(s, seat, mode) -> move | null, why(s, seat, mode), fairText, playtestText }
+                                             the game's own Undo (one player's step back, the rest of the game going on): move gives
+                                             the game's undo move (anytime), or null when there is nothing to take back; seat null
+                                             means several people at one screen (take back the last step made here)
      hidden: false                           nothing is secret, so no pass-the-iPad screen between people
      soundBook: { name: notes }              the game's own sounds (engine/sound.js), added when the page starts
      soundFor(before, after, mv, seat)       the sounds a move makes from what it did: a name, { name, rate, delay ms },
@@ -96,6 +100,8 @@
     // makes by itself run here) but still makes their own seats' moves
     const guest = () => { const S = TL.table && TL.table.state && TL.table.state.session; return !!(S && S.role === 'guest'); };
     const mayMove = () => !passive || guest();
+    // whose Undo this screen's is: the seat at the screen, or (several people at one screen, face to face) null: the game takes back the last step taken here
+    const undoSeat = () => (splitOn() ? null : viewer());
     function viewer() {
       if (!state) return -1;
       const S = TL.table && TL.table.state && TL.table.state.session;
@@ -404,6 +410,18 @@
         together: true,
         // a game on its own clock: a guest's moves are done on the host's game as it stands (TL.relay), not by sending a whole save
         relay: G.realtime ? { wants: x => !!(x && x.mv), run: x => { if (!state || G.isOver(state)) return; const r = TL.apply(G, state, x.seat, x.mv); if (r.ok) commit(r, x.mv, x.seat); } } : undefined,
+        // a game's own Undo (G.undo): a game that runs on its own clock takes back one player's step without taking back the
+        // computer players' (Dig Dig BOOM!); the step back is the game's own move, so it saves and goes online like any other
+        undo: G.undo ? {
+          fairText: G.undo.fairText, playtestText: G.undo.playtestText,
+          seat: () => undoSeat(),
+          can: (mode, seat) => !!state && !replaying && !G.isOver(state) && !!G.undo.move(state, seat !== undefined ? seat : undoSeat(), mode),
+          why: (mode, seat) => (state && G.undo.why ? G.undo.why(state, seat !== undefined ? seat : undoSeat(), mode) : ''),
+          run: (mode, seat) => {
+            const who = seat !== undefined ? seat : undoSeat(), mv = state && G.undo.move(state, who, mode); if (!mv) return;
+            const r = TL.apply(G, state, who === null ? (humans()[0] || 0) : who, mv); if (r.ok) commit(r, mv, who === null ? (humans()[0] || 0) : who);
+          },
+        } : undefined,
         privateTurns: !!G.privateTurns,
         dock: { x: 'left', y: 'top' },
       });

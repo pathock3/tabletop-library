@@ -45,13 +45,14 @@
 
   // A score summary the table shows to everyone (after a round, at the end): each seat's lines and total, best first.
   //   TL.scoring.summary(s, { title: 'Round 2', rows: [{ seat: 0, lines: [['Sets', 6], ['Bonus', 2]] }, …], note, low })
+  //   (a row may give name: a player who is not a seat, such as a computer opponent inside the game)
   // low: true when the smallest total is best (penalty points, cards left).
   // Totals are added up from the lines unless a row gives total. record(s, label, { seat: points }) keeps the
   // running scoreboard (s.scoreHistory) that the menu's Scores shows.
   function summary(s, o) {
     const n = ((s.summary && s.summary.n) || 0) + 1;
-    const rows = (o.rows || []).map(r => ({ seat: r.seat, lines: (r.lines || []).map(l => [String(l[0]), Number(l[1]) || 0]), total: r.total !== undefined ? r.total : sum((r.lines || []).map(l => Number(l[1]) || 0)) }));
-    rows.sort((a, b) => (o.low ? a.total - b.total : b.total - a.total) || a.seat - b.seat);
+    const rows = (o.rows || []).map(r => ({ seat: r.seat, ...(r.name ? { name: String(r.name) } : {}), lines: (r.lines || []).map(l => [String(l[0]), Number(l[1]) || 0]), total: r.total !== undefined ? r.total : sum((r.lines || []).map(l => Number(l[1]) || 0)) }));
+    rows.sort((a, b) => (o.low ? a.total - b.total : b.total - a.total) || (a.seat | 0) - (b.seat | 0));
     s.summary = { n, title: o.title || 'Scores', rows, note: o.note || '' };
     return n;
   }

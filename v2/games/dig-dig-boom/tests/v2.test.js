@@ -1,81 +1,222 @@
-// Dig Dig BOOM! on the new engine: the same rules as the old version, its own saves, its own Undo, and whole random games.
+// Dig Dig BOOM! rebuilt on the engine: the old game's rules and computer opponents under the engine's table, the opponents
+// digging on their own clocks, the game's own Undo, earlier v2 saves, whole games for one player and for two, and the freeze fix.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { read, scriptsOf, loadGame, piecesProblems } = require('../../../tests/helpers');
-const L = loadGame('dig-dig-boom', ['data', 'engine', 'dig', 'board', 'run', 'ai'], ['DDB', 'Engine', 'Dig', 'Run', 'Match', 'DigDigBoomGame', 'DigDigBoomPieces', 'TL']);
-const { DigDigBoomGame: G, TL, Match } = L;
+const vm = require('vm');
+const { read, scriptsOf, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 
-const OLD = scriptsOf(read('games/dig-dig-boom/index.html')), NEW = scriptsOf(read('v2/games/dig-dig-boom/index.html'));
-const RULES = ['data', 'engine', 'dig', 'board', 'run', 'ai', 'ui'];
+const TL = loadToolkit();
+const FILES = ['data', 'cards', 'dig', 'board', 'run', 'ai', 'pieces', 'game'];
+for (const f of FILES) vm.runInThisContext(read(`v2/games/dig-dig-boom/${f}.js`), { filename: `v2/games/dig-dig-boom/${f}.js` });
+const L = vm.runInThisContext('({ DDB, Engine, Dig, Run, Match, Duel, Board, DigDigBoomGame, DigDigBoomPieces })');
+const { DigDigBoomGame: G, DDB: D, Match, Dig } = L;
+const OLD = scriptsOf(read('games/dig-dig-boom/index.html'));
+const body = f => read(`v2/games/dig-dig-boom/${f}.js`).replace(/^\/\*[^\n]*?\*\//, '');
 
-test('same rules: every script is the old version\'s, byte for byte, apart from the lines migrate.json lists (so the old tests cover v2 too)', () => {
-  const cfg = JSON.parse(read('v2/games/dig-dig-boom/migrate.json'));
-  assert.deepEqual(Object.keys(NEW).sort(), Object.keys(OLD).sort(), 'the same scripts');
-  for (const id of Object.keys(OLD)) {
-    let want = OLD[id]; for (const e of cfg.edits.filter(e => e.script === id)) want = want.split(e.find).join(e.replace);
-    assert.equal(NEW[id], want, id);
+// The one rules fix (NOTES.md): in the last round nobody can bank, so a Mine that only goes round in a loop (a lone Boomerang, or Echo
+// with Rewind Tape) never reaches a Monster and the round can never end. After 40 cards in a row with no Monster the Dig ends.
+const FIX_AT = '  function dig(st) {\n    if (!can(st).dig) return false;\n';
+
+test('the rules are the old game\'s scripts, byte for byte (apart from the one fix in the Dig)', () => {
+  for (const [f, id] of [['data', 'data'], ['cards', 'engine'], ['board', 'board'], ['run', 'run'], ['ai', 'ai']]) assert.equal(body(f), OLD[id], f);
+  const dig = body('dig'), i = dig.indexOf(FIX_AT) + FIX_AT.length, j = dig.indexOf('    st.digs++;', i);
+  assert.equal(OLD.dig.split(FIX_AT).length, 2, 'the place of the fix is in the old script once');
+  assert.equal(dig.slice(0, i) + dig.slice(j), OLD.dig, 'the fix is the only change');
+  assert.match(dig.slice(i, j), /st\.digs - fl\.loopAt >= 40/);
+});
+
+// a random player that digs on more than it banks (so Digs go deep), and lets the clock run about a third of the time
+function play(seed, seats, o = {}) {
+  let s = TL.newGame(G, { seed, seats, names: ['Ann', 'Bo'] });
+  const rng = TL.random({ r: seed * 7919 + 1 }, 'r');
+  let steps = 0, looped = false;
+  for (; !G.isOver(s) && steps < (o.max || 40000); steps++) {
+    const seat = rng.int(0, seats - 1), moves = TL.legalMoves(G, s, seat), mine = moves.filter(m => !(m.args && m.args.t === 'bank'));
+    G.viewFor(s, seat);
+    if (!moves.length || rng.next() < 0.33) { s = TL.advance(G, s, 400 + rng.int(0, 1500)); continue; }
+    let m = mine.length && rng.next() < 0.95 ? rng.pick(mine) : rng.pick(moves);
+    if (m.ui && m.ui.select) m = TL.fill(m, rng);
+    const r = TL.apply(G, s, seat, m); assert.ok(r.ok, 'seed ' + seed + ': ' + JSON.stringify(m) + ' refused: ' + r.error);
+    s = r.state;
+    if (Object.values(s.m.runs).some(run => run.dig && run.dig.over && run.dig.over.looped)) looped = true;
+    if (o.check) o.check(s);
   }
-  const edited = new Set(cfg.edits.map(e => e.script));
-  for (const id of RULES.filter(id => id !== 'dig')) assert.ok(!edited.has(id), id + ' is unchanged');          // the one rules fix is in the Dig (see NOTES.md)
-});
+  return { s, steps, looped };
+}
+const noTwice = s => { const ids = [...s.m.deck, ...s.m.trash, ...Object.values(s.m.runs).flatMap(r => r.owned)].map(c => c.uid); assert.equal(new Set(ids).size, ids.length, 'no Booster card twice'); };
 
-test('saves: everything v2 keeps in the browser (games, bests, tips, names) is under tl2-dig-dig-boom', () => {
-  const keys = NEW.solo.match(/'[a-z0-9.-]*ddb\.[a-z0-9.-]*'|'tl2-dig-dig-boom[a-z0-9.-]*'/g);
-  assert.equal(keys.length, 9);
-  keys.forEach(k => assert.match(k, /^'tl2-dig-dig-boom-/));
-  assert.match(read('v2/games/dig-dig-boom/hooks.js'), /'tl2-dig-dig-boom-solo\.save\.v1'/);
-});
-
-// A random player that digs on more often than it banks (so Digs go deep), and lets the opponents move about a third of the time.
-const deep = (s, seat, moves, rng) => {
-  const mine = moves.filter(m => m.move !== 'wait' && m.args.t !== 'bank'), wait = moves.filter(m => m.move === 'wait'), r = rng.next();
-  if (wait.length && r < 0.3) return rng.pick(wait);
-  return mine.length && r < 0.95 ? rng.pick(mine) : rng.pick(moves);
-};
-// The old version can stop in the final round: nobody can bank then, so a Mine that only goes round in a loop (a lone Boomerang,
-// or Echo with Rewind Tape) never reaches a Monster and the round never ends. v2 ends such a Dig after 40 cards in a row with no Monster
-// (NOTES.md). Seeds 16 and 66 are games where that happens.
-test('fuzz: whole games of four rounds against the three computer opponents, random choices for you, random order of moves', () => {
-  let steps = 0, looped = 0;
-  for (const seed of [...Array.from({ length: 24 }, (_, i) => i + 1), 66]) {
-    let saw = false;
-    const r = TL.playRandom(G, { seed, choose: deep, maxSteps: 30000,
-      check: m => { if (Object.values(m.runs).some(run => run.dig && run.dig.over && run.dig.over.looped)) saw = true; const ids = [...m.deck, ...m.trash, ...Object.values(m.runs).flatMap(r => r.owned)].map(c => c.uid); assert.equal(new Set(ids).size, ids.length, 'no Booster card twice'); } });
-    assert.ok(r.over && r.result && r.result.winner, 'seed ' + seed + ' finished'); steps += r.steps;
-    if (saw) looped++;
+test('whole games against the three computer opponents end, with a winner (seeds 16 and 66 among them, which used to stop)', () => {
+  let looped = 0, steps = 0;
+  for (const seed of [...Array.from({ length: 12 }, (_, i) => i + 1), 16, 66]) {
+    const r = play(seed, 1, { check: noTwice });
+    assert.ok(G.isOver(r.s), 'seed ' + seed + ' finished');
+    assert.ok(r.s.m.result.winner, 'someone holds the Crown');
+    steps += r.steps; if (r.looped) looped++;
   }
-  assert.ok(looped >= 2, 'the games that used to stop (seeds 16 and 66) now end: ' + looped);
-  assert.ok(steps > 2500, 'many moves were played: ' + steps);
+  assert.ok(steps > 1500, 'many moves were played: ' + steps);
 });
 
-test('a game saves and loads back the same (the computer seats, the Leaderboard and every random source)', () => {
-  let s = TL.newGame(G, { seed: 9 });
-  for (let i = 0; i < 60 && !G.isOver(s); i++) s = TL.apply(G, s, 0, TL.legalMoves(G, s, 0)[0]).state;
-  const e = JSON.parse(JSON.stringify(G.encode(s)));
-  assert.deepEqual(JSON.parse(JSON.stringify(G.encode(G.decode(e)))), e);
+// The freeze, built on purpose: the final round, and a Mine that is a lone Boomerang (it slides itself back in, so no Monster ever comes).
+// The old game could never end that round; here the Dig ends after 40 cards, for you and for a computer opponent alike.
+test('the final round no longer freezes on a Mine that only goes round in a loop (you, and a computer opponent)', () => {
+  let s = dig(toDig(5, true), { t: 'finalok' });
+  const boom = L.Engine.cards().find(c => c.name === 'Boomerang');
+  const loop = st => { st.mine = [Object.assign({}, boom, { uid: 9000000 + st.seed % 1000 })]; st.known = 0; };
+  loop(Match.human(s.m).dig); const hard = s.m.runs.hard; loop(hard.dig);
+  s = G.decode(JSON.parse(JSON.stringify(G.encode(s))));
+  let n = 0;
+  while (!Match.human(s.m).dig.over && n < 200) { s = dig(s, { t: 'dig' }); n++; }
+  assert.ok(Match.human(s.m).dig.over && Match.human(s.m).dig.over.looped, 'your Dig ended after ' + n + ' cards');
+  assert.ok(n <= 45, n);
+  for (let k = 0; k < 300 && !s.m.runs.hard.dig.over; k++) s = TL.advance(G, s, 2000);
+  assert.ok(s.m.runs.hard.dig.over, 'the opponent\'s Dig ended too');
+  assert.ok(first(s, 'next'), 'and the round can end');
 });
 
-test('every move a random player is offered is one the game takes (and a move out of turn is refused, not a crash)', () => {
-  let s = TL.newGame(G, { seed: 3 });
-  for (let i = 0; i < 120 && !G.isOver(s); i++) {
-    for (const mv of TL.legalMoves(G, s, 0)) assert.ok(TL.apply(G, s, 0, mv).ok, JSON.stringify(mv));
-    s = TL.apply(G, s, 0, TL.legalMoves(G, s, 0)[0]).state;
+test('whole two-player games end (both dig at once; one Leaderboard, one Booster Deck)', () => {
+  for (const seed of [3, 4, 5, 6]) {
+    const r = play(seed, 2, { check: noTwice });
+    assert.ok(G.isOver(r.s), 'seed ' + seed);
+    assert.equal(r.s.mode, 'duel');
+    assert.deepEqual(r.s.m.board.players.map(p => p.name), ['Ann', 'Bo']);
   }
-  assert.equal(TL.apply(G, s, 0, { move: 'prep', args: { t: 'open' } }).ok, false);
-  assert.equal(TL.apply(G, s, 0, { move: 'wait', args: { id: 'nobody' } }).ok, false);
 });
 
-test('the toolkit leaves Undo to the game (its opponents dig at the same time), and the game keeps each step for Playtest mode', () => {
-  const hooks = read('v2/games/dig-dig-boom/hooks.js');
-  assert.match(hooks, /undo: \{/);
-  assert.match(NEW.solo, /S\.undos\.push\(u\)/);
-  assert.match(NEW.solo, /TL\.table\.state\.mode === 'playtest'/);
-  assert.match(read('v2/engine/table.js'), /const own = \(\) => !!\(h\.undo && \(!S\.session \|\| h\.relay\)\)/);          // (playing together, it is still the game's own: done on the host)
-  assert.match(hooks, /relay: \{/);
+// to the first Dig: open the pack, keep the first card, start the round
+function toDig(seed, final) {
+  let s = TL.newGame(G, { seed, seats: 1 });
+  if (final) for (const r of Object.values(s.m.runs)) { r.round = r.rounds; r.prep.kitMax = D.rules.kitSizes[r.rounds - 1]; }          // (as the last round's Prep would be)
+  const go = args => { const r = TL.apply(G, s, 0, { move: 'prep', args }); assert.ok(r.ok, JSON.stringify(args) + ' ' + r.error); s = r.state; };
+  go({ t: 'open' });
+  go({ t: 'pick', uid: Match.human(s.m).prep.offer[0].uid });
+  go({ t: 'keep' });
+  go({ t: 'start' });
+  return s;
+}
+const dig = (s, args, seat = 0) => { const r = TL.apply(G, s, seat, { move: 'dig', args }); assert.ok(r.ok, JSON.stringify(args) + ': ' + r.error); return r.state; };
+const first = (s, ...ts) => { const ms = TL.legalMoves(G, s, 0); for (const t of ts) { const m = ms.find(x => x.args.t === t); if (m) return m; } return null; };
+
+test('the opponents dig on their own clocks, at a person\'s pace, whether or not you tap; Fast forward once your Dig is over', () => {
+  let s = toDig(11);
+  const dug = () => Match.bots(s.m).map(r => r.dig.digs);
+  assert.deepEqual(dug(), [0, 0, 0], 'nobody has dug at the start');
+  s = TL.advance(G, s, Math.round(D.ai.pace.startMs * 0.5) - 10);
+  assert.deepEqual(dug(), [0, 0, 0], 'they wait before their first card (Hard, the quickest, for half the start)');
+  s = TL.advance(G, s, 20);
+  assert.ok(dug()[Match.botIds(s.m).indexOf('hard')] > 0, 'Hard has dug');
+  s = TL.advance(G, s, 60000);
+  assert.ok(dug().every(n => n > 0), 'everyone digs as time passes');
+  // you go out: bank at once, then Fast forward
+  while (!Match.human(s.m).dig.over) s = TL.apply(G, s, 0, first(s, 'bank', 'face', 'roll', 'dig')).state;
+  const ff = first(s, 'ff');
+  if (ff) { s = TL.apply(G, s, 0, ff).state; assert.ok(Object.values(s.timers).every(t => t.at - s.now <= D.ai.fastMs), 'every clock is quick now'); }
+  s = TL.apply(G, s, 0, first(s, 'next')).state;
+  assert.equal(Match.human(s.m).phase, 'prep', 'on to Prep: the opponents finished their Digs at once');
+  assert.ok(Match.bots(s.m).every(r => r.phase === 'prep'));
+  assert.equal(Object.keys(s.timers).length, 0, 'no clock runs in Prep');
+  assert.ok(s.summary && s.summary.rows.length === 4, 'a look at where everyone stands');
+  assert.deepEqual(s.summary.rows.filter(r => r.name).map(r => r.name).sort(), ['Easy AI', 'Hard AI', 'Medium AI']);
+});
+
+test('the final round waits until you have read the note; the opponents start only then', () => {
+  let f = toDig(5, true);
+  assert.equal(Object.keys(f.timers).length, 0, 'no clock yet');
+  assert.deepEqual(TL.legalMoves(G, f, 0).map(m => m.args.t), ['finalok'], 'only Ready');
+  assert.equal(f.x.notes[0].title, 'The final round');
+  f = TL.advance(G, f, 30000);
+  assert.ok(Match.bots(f.m).every(r => r.dig.digs === 0), 'they wait for you');
+  f = dig(f, { t: 'finalok' });
+  assert.equal(Object.keys(f.timers).length, 3, 'now their clocks run');
+  assert.ok(first(f, 'dig'));
+  assert.ok(!first(f, 'bank'), 'nobody banks in the final round');
+});
+
+test('Undo takes back your last step in the Dig (the die comes out the same again), while the opponents keep their steps', () => {
+  let s = toDig(21);
+  s = TL.advance(G, s, 20000);
+  const theirs = () => Match.bots(s.m).map(r => r.dig.digs + ':' + r.dig.log.length).join(',');
+  assert.equal(G.undo.move(s, 0, 'fair'), null, 'nothing to undo yet');
+  for (let k = 0; k < 60 && !Match.human(s.m).dig.fight; k++) s = dig(s, { t: 'dig' });
+  const st0 = Match.human(s.m).dig; assert.ok(st0.fight, 'a Monster');
+  const before = JSON.stringify(Dig.save(st0)), them = theirs();
+  s = dig(s, { t: 'roll' });
+  const die = Match.human(s.m).dig.fight.die;
+  s = TL.advance(G, s, 15000);
+  const them2 = theirs(); assert.notEqual(them2, them, 'they dug on meanwhile');
+  const u = G.undo.move(s, 0, 'fair'); assert.ok(u);
+  s = TL.apply(G, s, 0, u).state;
+  const noBoard = x => { const y = JSON.parse(x); delete y.board; return y; };          // (its copy of the Leaderboard's numbers follows the others: they banked meanwhile)
+  assert.deepEqual(noBoard(JSON.stringify(Dig.save(Match.human(s.m).dig))), noBoard(before), 'your Dig is as it was before the roll');
+  assert.equal(theirs(), them2, 'the opponents keep what they did');
+  assert.equal(G.undo.move(s, 0, 'fair'), null, 'Fair play: one step at a time');
+  s = dig(s, { t: 'roll' });
+  assert.equal(Match.human(s.m).dig.fight.die, die, 'the die comes out the same again');
+  const m2 = first(s, 'trig', 'all', 'face'); s = TL.apply(G, s, 0, m2).state;
+  assert.ok(G.undo.move(s, 0, 'playtest'));
+  s = TL.apply(G, s, 0, G.undo.move(s, 0, 'playtest')).state;
+  assert.ok(G.undo.move(s, 0, 'playtest'), 'Playtest: and again');
+  assert.equal(G.undo.move(s, 0, 'fair'), null);
+});
+
+test('a game saves and loads back the same (the opponents, the Leaderboard, the clocks and every random source)', () => {
+  for (const seats of [1, 2]) {
+    const r = play(9, seats, { max: 400 });
+    const e = JSON.parse(JSON.stringify(G.encode(r.s)));
+    assert.deepEqual(JSON.parse(JSON.stringify(G.encode(G.decode(e)))), e);
+  }
+});
+
+test('every move offered is one the game takes, and moves that are not yours or not now are refused, not a crash', () => {
+  let s = toDig(3);
+  for (let i = 0; i < 150 && !G.isOver(s); i++) {
+    const moves = TL.legalMoves(G, s, 0);
+    for (const mv of moves) assert.ok(TL.apply(G, s, 0, mv.ui && mv.ui.select ? TL.fill(mv, TL.random({ r: i }, 'r')) : mv).ok, JSON.stringify(mv));
+    const pick = first(s, 'dig', 'roll', 'trig', 'face', 'next', 'open', 'pick', 'keep', 'reveal', 'start') || moves[0];
+    s = pick ? TL.apply(G, s, 0, pick.ui && pick.ui.select ? TL.fill(pick, TL.random({ r: i }, 'r')) : pick).state : TL.advance(G, s, 1000);
+  }
+  assert.equal(TL.apply(G, s, 1, { move: 'dig', args: { t: 'dig' } }).ok, false, 'there is no second seat');
+  assert.equal(TL.apply(G, s, 0, { move: 'dig', args: { t: 'nonsense' } }).ok, false);
+});
+
+test('a game the earlier v2 page saved carries over into the engine, and goes on with the opponents\' clocks', () => {
+  const m = Match.start(L.Engine.cards(), { seed: 44, bots: D.ai.opponents });
+  Match.openPack(m); const me = Match.human(m); L.Run.toggleKeep(me, me.prep.offer[0].uid); L.Run.confirmKeep(me); Match.beginRound(m);
+  for (let k = 0; k < 3; k++) Match.aiStep(m, 'medium');
+  const text = JSON.stringify({ v: 2, panel: 'dig', match: Match.save(m), run: null, st: null, opp: true });
+  assert.equal(G.importSave.key, 'solo.save.v1', 'the store adds tl2-dig-dig-boom- to it');
+  const got = G.importSave.convert(text);
+  let s = G.decode(JSON.parse(JSON.stringify(G.encode(got.state))));
+  assert.equal(JSON.stringify(Match.save(s.m)), JSON.stringify(Match.save(Match.load(L.Engine.cards(), JSON.parse(text).match))), 'the same game');
+  assert.equal(Object.keys(s.timers).length, 3, 'the opponents dig on');
+  s = TL.advance(G, s, 60000);
+  assert.ok(Match.bots(s.m).every(r => r.dig.digs > 0 || r.dig.over));
+  assert.ok(first(s, 'dig'));
+  assert.throws(() => G.importSave.convert('{"v":1}'));
+});
+
+test('the table: your Mine to tap, the die, your cards in play, your Drill, the Leaderboard with everyone on it', () => {
+  let s = toDig(8);
+  let v = G.viewFor(s, 0);
+  for (const z of ['board', 'round', 'mine', 'roll', 'line@0', 'gear@0', 'cons@0', 'heart@0', 'reroll@0', 'grit@0']) assert.ok(v.zones[z], z);
+  assert.equal(v.tracks.heart.at[0], D.rules.start.heart);
+  assert.deepEqual(v.tracks.board.legend.map(l => l.name.replace(' ♛', '')), ['You', 'Easy AI', 'Medium AI', 'Hard AI']);
+  assert.ok(TL.legalMoves(G, s, 0).some(m => m.ui.tap === 'mine'), 'tap your Mine to dig');
+  for (let k = 0; k < 60 && !Match.human(s.m).dig.fight; k++) s = dig(s, { t: 'dig' });
+  v = G.viewFor(s, 0);
+  assert.equal(v.zones.fight.items.length, 1, 'the Monster you face');
+  assert.ok(TL.legalMoves(G, s, 0).some(m => m.ui.tap === 'die#1'), 'tap the die to roll');
+  s = dig(s, { t: 'roll' });
+  v = G.viewFor(s, 0);
+  const f = Match.human(s.m).dig.fight;
+  if (f) assert.equal(v.dice['die#1'].value, f.die || f.lastDie);
+  s = TL.advance(G, s, 40000);
+  v = G.viewFor(s, 0);
+  assert.ok(Object.keys(v.tracks.board.at).some(k => /:ring$/.test(k)), 'where everyone is in this Dig: rings');
+  assert.equal(v.tracks.board.notes[v.tracks.board.def.start], '♛', 'the Crown tracker');
 });
 
 test('pieces (SPEC 3.8): every card in the card list, a Starting deck for each seat, the shared Booster Deck, the Gauntlet Monsters and the d10', () => {
-  const { DigDigBoomGame: G, DigDigBoomPieces: P, DDB: D, TL } = L;
+  const P = L.DigDigBoomPieces;
   assert.deepEqual(piecesProblems('dig-dig-boom', G, P), []);
   assert.equal(P.seats, 1 + D.ai.opponents.length);
   for (const c of D.cards) {
@@ -90,10 +231,11 @@ test('pieces (SPEC 3.8): every card in the card list, a Starting deck for each s
   }
   assert.deepEqual(G.components.find(c => c.kind === 'die').sides, D.rules.die);
   assert.deepEqual(TL.components.sizeOf(G.components[0]), [63.5, 88.9], '2.5 x 3.5 inches');
+  assert.match(G.faces.card(G.components.find(c => c.id === 'gauntlet-11'), 14), />14</, 'a Gauntlet Monster past 11 shows its own damage');
 });
 
 test('pieces (SPEC 3.9): the Drills, markers, Leaderboard, Crown, Round tracker and gems are engine parts that follow the rules', () => {
-  const { DigDigBoomGame: G, DigDigBoomPieces: P, DDB: D, TL } = L, R = D.rules, get = id => G.components.find(c => c.id === id);
+  const P = L.DigDigBoomPieces, R = D.rules, get = id => G.components.find(c => c.id === id);
   for (const id of ['drill', 'track-marker', 'damage', 'leaderboard', 'best-marker', 'live-marker', 'crown', 'crown-tracker', 'rounds', 'round-marker', 'gem']) assert.ok(get(id) && get(id).part, id + ' is an engine part');
   const drill = get('drill');
   assert.equal(drill.count, P.seats);
@@ -104,7 +246,6 @@ test('pieces (SPEC 3.9): the Drills, markers, Leaderboard, Crown, Round tracker 
   assert.equal(get('rounds').tracks[0].to, D.run.rounds);
   assert.deepEqual(get('rounds').tracks[0].labels, R.kitSizes.slice(0, D.run.rounds).map(n => 'Kit ' + n));
   assert.equal(get('gem').count, Math.max(...R.kitSizes.slice(0, D.run.rounds)) * D.run.startGems * P.seats);
-  // each player's markers are in their own colour: the one the app gives them
   const colours = [D.table.playerColors[0], ...D.ai.opponents.map(o => o.color)];
   for (let k = 0; k < P.seats; k++) assert.match(TL.components.render(G, 'best-marker', k + 1), new RegExp('fill="' + colours[k] + '"'));
 });
