@@ -90,6 +90,10 @@
       if (S) return S.role === 'watcher' ? [] : S.seats.slice();
       return humans();
     }
+    // a guest playing together online follows the host's game (passive: no computer players, clock or moves the table
+    // makes by itself run here) but still makes their own seats' moves
+    const guest = () => { const S = TL.table && TL.table.state && TL.table.state.session; return !!(S && S.role === 'guest'); };
+    const mayMove = () => !passive || guest();
     function viewer() {
       if (!state) return -1;
       const S = TL.table && TL.table.state && TL.table.state.session;
@@ -119,7 +123,7 @@
     function frame(only) {
       const v = only !== undefined ? only : viewer(), act = TL.active(G, state), covered = coverFor !== null;
       const seeAs = covered ? -1 : v;
-      const mayAct = !passive && !covered && seeAs >= 0 && (act.includes(seeAs) || G.anytimeUI);
+      const mayAct = mayMove() && !covered && seeAs >= 0 && (act.includes(seeAs) || G.anytimeUI);
       const moves = mayAct ? TL.legalMoves(G, state, seeAs) : [];
       const bots = {}; players().forEach((p, i) => { if (p.kind === 'bot') bots[i] = p.level; });
       const view = TL.view(G, state, seeAs);
@@ -165,8 +169,9 @@
 
     // ---- moves ----
     async function tryMove(mv, from) {
-      if (passive || coverFor !== null || replaying) return;
+      if (!mayMove() || coverFor !== null || replaying) return;
       const seat = from !== undefined ? from : viewer();
+      if (G.realtime && TL.relay) TL.relay({ seat, mv: TL.recordMove(mv) });          // a guest's move in a game on its own clock goes to the host's game too (done there on the game as it stands)
       if (mv.ui && mv.ui.prompt) {
         const ans = await shell.prompt(mv.ui.prompt); if (ans === null || ans === undefined) return;
         mv = Object.assign({}, mv, { args: Object.assign({}, mv.args, { [mv.ui.arg || 'value']: ans }) });
@@ -378,7 +383,9 @@
         passive: on => { passive = !!on; if (passive) for (const d of Object.values(drivers)) d.cancel(); render(); tick(); },
         home: () => toStart(),
         online: G.seats.max > 1,
-        together: !G.realtime,
+        together: true,
+        // a game on its own clock: a guest's moves are done on the host's game as it stands (TL.relay), not by sending a whole save
+        relay: G.realtime ? { wants: x => !!(x && x.mv), run: x => { if (!state || G.isOver(state)) return; const r = TL.apply(G, state, x.seat, x.mv); if (r.ok) commit(r, x.mv, x.seat); } } : undefined,
         privateTurns: !!G.privateTurns,
         dock: { x: 'left', y: 'top' },
       });

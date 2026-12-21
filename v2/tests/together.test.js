@@ -56,7 +56,7 @@ async function connect(host, origin, role, name, game) {
   await wait(() => host.document.querySelector('.tl-link'), 'the invite link');
   const link = host.document.querySelector('.tl-link').value;
   const before = host.TL.table.state.session ? host.TL.table.state.session.conns.length : 0;
-  const g = page(origin, link.slice(link.indexOf('#')), game);
+  const g = typeof game === 'function' ? game(origin, link.slice(link.indexOf('#'))) : page(origin, link.slice(link.indexOf('#')), game);
   await wait(() => g.document.querySelector('[data-tl=join]'), 'the join panel');
   g.document.querySelector('input[name=tl-myname]').value = name;
   click(g, '[data-tl=join]');
@@ -172,3 +172,46 @@ test('playing together a game on its own clock (relay): every tap a guest makes 
   assert.equal(n(host), 30, "a watcher's tap does nothing on the host");
   await wait(() => n(bo) === 30, "the watcher's screen put back");
 });
+
+// An engine game (TL.defineGame + TL.run) played together: the guest's screen follows the host's game, and the guest makes moves
+// too (in a turn-based game by sending the game as it stands; in a game on its own clock, by relay).
+const APP = ['core', 'store', 'net', 'table', 'components', 'parts', 'bots', 'sound', 'tabletop', 'shell', 'app'].map(f => fs.readFileSync(path.join(ROOT, `v2/engine/${f}.js`), 'utf8'));
+const ENGINE_TOY = realtime => `
+  window.EngineToy = TL.defineGame({
+    id: 'engine-toy${realtime ? '-clock' : ''}', title: 'Engine toy', seats: { min: 1, max: 1 }, ${realtime ? 'realtime: true,' : ''}
+    setup: () => ({ n: 0 }),
+    moves: { add(s) { s.n++; } },
+    legalMoves: (s, seat) => s.n < 99 ? [{ move: 'add', ui: { button: 'Add one' } }] : [],
+    viewFor: (s, seat) => ({ zones: {}, n: s.n }), banner: v => 'Count ' + v.n,
+    isOver: s => s.n >= 99, result: s => ({ winners: [0] }),
+  });
+  TL.run(EngineToy);`;
+function enginePage(origin, hash, realtime) {
+  const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: origin + '/v2/games/toy/index.html' + (hash || ''), runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window;
+  Object.assign(w, { RTCPeerConnection: class extends rtc.RTCPeerConnection { constructor(c) { super(c); pcs.push(this); } }, TextEncoder, TextDecoder });
+  w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
+  w.HTMLElement.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
+  APP.forEach(code => w.eval(code));
+  w.TL.net.ICE.length = 0;
+  w.eval(ENGINE_TOY(realtime));
+  pages.push(w);
+  return w;
+}
+const count = w => { const b = w.document.querySelector('.tt-banner'); const m = b && /Count (\d+)/.exec(b.textContent); return m ? +m[1] : -1; };
+const add = w => { const b = w.document.querySelector('[data-button^="Add one"]'); assert.ok(b, 'no Add one button on ' + w.location.host); b.click(); };
+for (const realtime of [false, true]) {
+  test(`playing together an engine game${realtime ? ' on its own clock (relay)' : ''}: the guest sees the host's game and makes moves on it`, { skip, timeout: 60000 }, async () => {
+    const tag = realtime ? 'clock-' : '';
+    const host = enginePage(`https://${tag}engine.test`, '', realtime);
+    await wait(() => host.document.querySelector('[data-a=new]'), 'the start screen');
+    click(host, '[data-a=new]');
+    await wait(() => count(host) === 0, 'a game on the host');
+    add(host); await wait(() => count(host) === 1, 'the host\'s move');
+    const g = await connect(host, `https://${tag}engine-ann.test`, 'with', 'Ann', (o, h) => enginePage(o, h, realtime));
+    await wait(() => count(g) === 1, 'the guest seeing the host\'s game');
+    add(g); await wait(() => count(host) === 2, 'the guest\'s move on the host');
+    add(host); await wait(() => count(g) === 3 && count(host) === 3, 'the host\'s next move on the guest');
+    add(g); add(g); await wait(() => count(host) === 5 && count(g) === 5, 'two more guest moves on both screens');
+  });
+}
