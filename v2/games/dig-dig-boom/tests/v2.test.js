@@ -90,3 +90,20 @@ test('pieces (SPEC 3.8): every card in the card list, a Starting deck for each s
   assert.deepEqual(G.components.find(c => c.kind === 'die').sides, D.rules.die);
   assert.deepEqual(TL.components.sizeOf(G.components[0]), [63.5, 88.9], '2.5 x 3.5 inches');
 });
+
+test('pieces (SPEC 3.9): the Drills, markers, Leaderboard, Crown, Round tracker and gems are engine parts that follow the rules', () => {
+  const { DigDigBoomGame: G, DigDigBoomPieces: P, DDB: D, TL } = L, R = D.rules, get = id => G.components.find(c => c.id === id);
+  for (const id of ['drill', 'track-marker', 'damage', 'leaderboard', 'best-marker', 'live-marker', 'crown', 'crown-tracker', 'rounds', 'round-marker', 'gem']) assert.ok(get(id) && get(id).part, id + ' is an engine part');
+  const drill = get('drill');
+  assert.equal(drill.count, P.seats);
+  assert.deepEqual(drill.tracks.map(t => [t.id, t.from, t.to, t.start]), ['heart', 'reroll', 'grit'].map(k => [k, 0, R.caps[k], R.start[k]]));
+  assert.equal(get('track-marker').count, 3 * P.seats);
+  assert.equal(get('damage').count, (R.beyond.firstDamage + 3) * P.seats, 'as many as the biggest damage, for each player');
+  assert.deepEqual(get('leaderboard').tracks[0], { id: 'monsters', name: 'Monsters', from: 0, to: D.run.boardNumbers + 1, start: D.run.crownStart });
+  assert.equal(get('rounds').tracks[0].to, D.run.rounds);
+  assert.deepEqual(get('rounds').tracks[0].labels, R.kitSizes.slice(0, D.run.rounds).map(n => 'Kit ' + n));
+  assert.equal(get('gem').count, Math.max(...R.kitSizes.slice(0, D.run.rounds)) * D.run.startGems * P.seats);
+  // each player's markers are in their own colour: the one the app gives them
+  const colours = [D.table.playerColors[0], ...D.ai.opponents.map(o => o.color)];
+  for (let k = 0; k < P.seats; k++) assert.match(TL.components.render(G, 'best-marker', k + 1), new RegExp('fill="' + colours[k] + '"'));
+});

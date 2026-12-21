@@ -71,7 +71,7 @@ test('pieces (SPEC 3.8): every card on the card sheet is one physical card in it
   const { PokemonRollGame: G, PokemonRollPieces: P, GAME_DATA: D, TL } = L;
   assert.deepEqual(piecesProblems('pokemon-roll', G, P), []);
   const ids = D.cardsPsv.trim().split('\n').map(l => l.split('|')[1].trim());
-  const cards = G.components.filter(c => c.kind === 'card');
+  const cards = G.components.filter(c => c.kind === 'card' && !c.part);          // the card sheet's cards (the trainer cards are engine parts)
   assert.equal(cards.length, ids.length, 'one card per line of the sheet');
   const box = new Set(TL.components.copies(G.components).map(c => c.uid));
   for (const id of ids) assert.ok(box.has(P.uidOf(id)), id + ' is a card in the box');
@@ -83,4 +83,24 @@ test('pieces (SPEC 3.8): every card on the card sheet is one physical card in it
   }
   const die = G.components.find(c => c.kind === 'die');
   assert.equal(die.sides, 6); assert.equal(die.count, 2 * D.rules.maxDice);
+});
+
+test('pieces (SPEC 3.9): shiny stars, health counters, statuses, badges, trainer cards and a back per deck are engine parts', () => {
+  const { PokemonRollGame: G, GAME_DATA: D, TL } = L, get = id => G.components.find(c => c.id === id), side = D.rules.locationMax;
+  const cards = G.components.filter(c => c.kind === 'card' && !c.part);
+  assert.equal(get('shiny').count, Math.ceil(cards.length * D.rules.shinyChance / 10) * 10);
+  assert.deepEqual(get('health').counter, { min: 0, max: Math.max(...cards.map(c => c.hp)) + D.rules.shinyHp, start: Math.max(...cards.map(c => c.hp)) + D.rules.shinyHp });
+  assert.equal(get('health').count, 2 * side);
+  for (const s of ['poison', 'stun', 'freeze', 'charge']) assert.equal(get(s).count, 2 * side, s);
+  const gyms = D.nodes.filter(n => n.gym), bosses = D.nodes.filter(n => n.kind === 'boss');
+  assert.equal(G.components.filter(c => c.id.startsWith('badge-')).length, gyms.length);
+  const trainers = G.components.filter(c => c.deck === 'trainers');
+  assert.equal(trainers.length, bosses.length);
+  assert.ok(trainers.every(c => c.image && c.image.startsWith('data:image/png')), 'every trainer card has the game\'s art');
+  // a back for each deck: every location deck, the starters and the trainers
+  const decks = new Set(G.components.filter(c => c.kind === 'card').map(c => c.deck));
+  for (const d of decks) assert.ok(G.components.filter(c => c.deck === d).every(c => c.back === 'back-' + d), d + ' has its own back');
+  assert.equal(decks.size, D.locations.length + 2);
+  assert.equal(G.components.filter(c => c.kind === 'die').length, 1, 'no coloured dice: no gym leader has a die colour');
+  assert.ok(!D.nodes.some(n => n.die && n.die.length));
 });

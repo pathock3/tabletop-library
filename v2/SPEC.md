@@ -7,7 +7,7 @@ Status: **Phase 2 pilot built (2026-12-12), waiting for Patrick's feedback.** Br
 Patrick approved the plan with the seven suggested decisions and chose the pilot games: One More…, Torn Treasure (`fossil-frenzy`), Pokémon Roll! and Dig Dig BOOM!. Where the pilot differs from the plan below, the pilot is right:
 - **The global is `TL`**, not `Engine`, because several games already have their own `Engine`. So it's `TL.defineGame`, `TL.History`, `TL.attach`, and so on.
 - **Each pilot game is its old page, copied** by `v2/tools/migrate.js`, with its rule scripts byte for byte the same and a few listed edits (`migrate.json`). A small `hooks.js` connects it to the toolkit (`TL.attach`), which gives it Undo, online play, watching and play-by-link from the game's own saves. A `game.js` wraps the rules in `TL.defineGame` so the tests can play whole random games. Rewriting each game's screens onto the core is later work, game by game, only where it helps.
-- **Built so far:** `engine/core.js`, `store.js`, `net.js`, `table.js`, `csv.js`, `components.js`, the v2 shelf, the connection check page, and the build step. The modules in 3.6 and the template folder are not built yet.
+- **Built so far:** `engine/core.js`, `store.js`, `net.js`, `table.js`, `csv.js`, `components.js`, `parts.js`, the v2 shelf, the connection check page, and the build step. The modules in 3.6 and the template folder are not built yet.
 - **Ready for Tabletop Simulator (2026-12-15, Patrick's yes):** the seven rules in 3.8 are in the engine: seats up to 16 with TTS colour names (`core.js`), sheets of pieces with the columns id, deck, count, name and back (`csv.js`), and the component list, face drawings and table layout a game declares (`components.js`), all checked when a game is defined. No exporter is built. **The four pilot games declare their pieces too (2026-12-15, Patrick's ask):** each has a `pieces.js` (component list, face drawings, table layout, made from the game's own data so it always matches the rules) and a `pieces.csv` in the required columns, checked by the game's tests. Play never reads them; the screens still draw their own art.
 - A game can keep **its own Undo** (Dig Dig BOOM! does) and can move the toolkit's buttons per screen. See the top of `engine/table.js`.
 - Rules for coding sessions are in `v2/CLAUDE.md`; each game's differences and known limits are in its `NOTES.md`.
@@ -297,6 +297,25 @@ Patrick wants the engine as easy as possible to bring into **Tabletop Simulator 
 **Not built:** any TTS file writer, Lua, image packing or Workshop step. That is the exporter, later.
 
 **Open questions only a 2.0 install can answer** (a small 2.0 save and the README-CLI.md and AGENTS.md files that an unofficial toolkit says ship in the game's folder would settle them): does 2.0 change how a save stores decks, two-sided tokens, seats 11 to 16 or translations? Does batch image import make one deck or loose cards? What do the game's command-line save and image commands do? Can an outside program load a save into a running game?
+
+
+### 3.9 Parts: kinds of piece every game shares
+
+**Patrick's rule (2026-12-21):** when a game needs a new kind of component, it is built in the engine, not in that game, because a later game may use it too. Every game brought to the engine is a chance to make the engine do more. The engine supports several looks for each kind, so damage tokens can look one way in one game and another way in the next.
+
+Built in `engine/parts.js` (`TL.parts`) and checked by `tests/parts.test.js`. `TL.parts.make(kind, options)` returns `{ components, faces }` that follow 3.8, ready to add to a game's own lists (`TL.parts.combine` puts several together and refuses two drawings with one name). The game chooses the look, colours, icon, label, size and count; it never draws these pieces itself.
+
+| Kind | What it is | Looks |
+|---|---|---|
+| `token` | a flat piece with an icon and/or a label: markers, status tokens, coins, badges | disc, chip, cube, badge, tag |
+| `counter` | a token that holds a number from min to max (TTS's Counter); `counter: { min, max, start }` | dial, plate |
+| `track` | a board of numbered spaces in one or more tracks (Health 0–10, rounds 1–4), the start starred; `TL.parts.spaceAt` says where a value's space is | strip, ladder |
+| `card` | a card with a title, an optional picture (a data: image) and lines of text: trainer cards, reference cards | portrait, plain |
+| `TL.parts.back(name, …)` | a card back for a deck | framed, striped |
+
+Options every kind takes: `look` (a name, `{ name, ...style }` to restyle it, or a drawing function for a look of the game's own), `fill`, `ink`, `edge`, `font`, `icon` (`TL.parts.icons()`), `label`, `byCopy` (copy *k* looks different, such as each player's colour) and `variants` (several pieces of one kind and look, each its own component: four status tokens, eight badges). `TL.parts.addLook(kind, name, draw)` adds a look that every game can then pick. A new kind goes in `parts.js` with at least two looks and a test.
+
+The counts and track lengths a game asks for come from its own rules (its data), so the pieces change when the rules do.
 
 ---
 

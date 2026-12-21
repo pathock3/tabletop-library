@@ -9,7 +9,7 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const scriptsOf = html => { const out = {}; const re = /<script id="(\w+)">([\s\S]*?)<\/script>/g; let m; while ((m = re.exec(html))) out[m[1]] = m[2]; return out; };
 const run = (code, file) => vm.runInThisContext(code, { filename: file });
 
-function loadToolkit() { if (!globalThis.TL || !globalThis.TL.History) for (const f of ['core', 'store', 'net', 'csv', 'components']) run(read(`v2/engine/${f}.js`), `v2/engine/${f}.js`); return globalThis.TL; }
+function loadToolkit() { if (!globalThis.TL || !globalThis.TL.History) for (const f of ['core', 'store', 'net', 'csv', 'components', 'parts']) run(read(`v2/engine/${f}.js`), `v2/engine/${f}.js`); return globalThis.TL; }
 // rules: the ids of the page's own scripts to run (never the screen), in page order; names: the globals to hand back
 function loadGame(id, rules, names) {
   loadToolkit();
@@ -22,7 +22,7 @@ function loadGame(id, rules, names) {
 // SPEC 3.8: a game's pieces. Returns every problem found (an empty list when all is well):
 //   the component list and layout pass TL.components.check; every face, back and die side draws as a self-contained SVG
 //   of the piece's real size with every tag closed; pieces.csv is exactly the sheet the game's pieces.js makes;
-//   the page loads csv.js, components.js and pieces.js before game.js.
+//   the page loads csv.js, components.js, parts.js and pieces.js before game.js.
 function piecesProblems(id, G, P) {
   const TL = globalThis.TL, C = TL.components, out = C.problems(G).concat(C.checkFaces(G));
   const balanced = svg => { const stack = []; const re = /<(\/?)([a-zA-Z][\w:-]*)\b[^>]*?(\/?)>/g; let m;
@@ -34,7 +34,7 @@ function piecesProblems(id, G, P) {
   if (!fs.existsSync(file)) out.push(`v2/games/${id}/pieces.csv is missing (node v2/tools/pieces-csv.js ${id})`);
   else if (fs.readFileSync(file, 'utf8') !== P.csv) out.push(`v2/games/${id}/pieces.csv differs from the game's pieces (node v2/tools/pieces-csv.js ${id})`);
   const html = read(`v2/games/${id}/index.html`), at = src => html.indexOf(`<script src="${src}"></script>`);
-  for (const src of ['../../engine/csv.js', '../../engine/components.js', 'pieces.js']) if (at(src) < 0 || at(src) > at('game.js')) out.push(`the page does not load ${src} before game.js`);
+  for (const src of ['../../engine/csv.js', '../../engine/components.js', '../../engine/parts.js', 'pieces.js']) if (at(src) < 0 || at(src) > at('game.js')) out.push(`the page does not load ${src} before game.js`);
   return out;
 }
 module.exports = { ROOT, read, scriptsOf, loadToolkit, loadGame, piecesProblems };

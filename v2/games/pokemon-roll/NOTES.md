@@ -17,11 +17,12 @@ Moved over from `games/pokemon-roll/` in the pilot (December 2026). The rule scr
 
 ## Pieces for Tabletop Simulator (SPEC 3.8)
 
-- `pieces.js`: one poker-size card for every line of the card sheet (176), each in its location's deck (starters in their own), drawn with the game's own sprite, health, level, type, weakness, the six moves (Roll of 6 first) and the ability. One shared back.
+- `pieces.js`: one poker-size card for every line of the card sheet (176), each in its location's deck (starters in their own), drawn with the game's own sprite, health, level, type, weakness, the six moves (Roll of 6 first) and the ability. Each deck has its own back (the deck's name and colours; the screen's scene art is in the screen's script, so the backs don't copy it).
 - A map board (A3, 420 × 297 mm) drawn from `GAME_DATA.nodes`, and 10 standard d6 (five a side at most).
 - Table: the map, a pile for each location deck, a discard area, the opponent's row, your team's row, your collection and the dice.
 - `uidOf(cardId)` says which physical card a sheet id ("1.1") is.
-- Not made into pieces yet (questions for Patrick): shiny cards, the coloured dice from gym leaders, health and status markers, badges and trainer cards.
+- Engine parts (SPEC 3.9), counts from `GAME_DATA.rules`: 20 shiny stars (+1 health, laid on a card; the odds make about 18 of 176 shiny, rounded up to ten), 10 health dials 0 to 11 (one per card in a 5-on-5 fight; 11 is a shiny Snorlax), 10 each of poison, stun, freeze and charge, 8 badges in the gym leaders' colours, 15 trainer cards with the game's trainer art (the gym leaders, the Elite Four, Blue, Red, Professor Oak) in their own deck.
+- No coloured dice: no gym leader has a die colour in the data (DECISIONS: coloured dice removed), though `rules.colorBonus` is still there.
 
 ## Known limits
 

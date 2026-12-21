@@ -21,7 +21,8 @@ Moved over from `games/dig-dig-boom/` in the pilot (December 2026). The rule scr
 - `pieces.js`: every card in `DDB.cards` at 2.5 × 3.5 in (63.5 × 88.9 mm). Each player digs their own Mine, so the box holds one Starting deck per seat the app plays (4: you and three computer opponents); `startingCopies(id, seat)` lists seat k's copies. The Booster Deck is shared. The four Gauntlet Monsters (damage 8 to 11, as the Cards page shows them) are their own deck. One d10.
 - Faces follow the Top Tab design's colours and layout, with plain text (the screen fits its text in the browser and uses icons; the drawings spell the icons as words, such as Health and Gem). A Geode's gem comes from its copy number.
 - Table: the Booster Deck, the Gauntlet pile, the die, and each player's Mine, cards in play and discard.
-- Not made into pieces yet (questions for Patrick): the Health, Extra Roll and Grit tracks and their markers, damage markers for Monsters, the Leaderboard and its markers, the Crown and Round trackers, and how many players the box is for.
+- Engine parts (SPEC 3.9), counts and tracks from `DDB.rules` and `DDB.run`: a Drill for each seat (Health 0 to 10, Extra Rolls 0 to 5, Grit 0 to 6 from `rules.caps`, starred where a Dig starts) with 3 markers each in the seat's colour, 44 damage markers (11, the biggest damage, for each player), the Leaderboard 0 to 10 with a best-dig chip and a live marker per player, the Crown and the Crown tracker (on 2), the Round tracker 1 to 4 with each round's Starter Kit size and its marker, 12 gems (3 empty Kit places at most, 1 gem each, per player).
+- Questions for Patrick: how many players the box is for (4 now, as the app plays), and the Grit track: `rules.caps` says 6, a comment and the README say 3.
 
 ## Known limits
 

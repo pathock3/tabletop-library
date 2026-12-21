@@ -4,6 +4,9 @@
    Nothing here changes play: the rules still call a card by its sheet id ("1.1"); uidOf() says which physical card that is.
    pieces.csv is the same card list in the required columns (id, deck, count, name, back) plus every column of the sheet;
    a test fails if it ever differs from the game's data.
+   The other pieces (shiny stars, health counters, status tokens, badges, trainer cards, a back for each deck) are the
+   engine's parts (TL.parts, SPEC 3.9) in this game's colours, with counts taken from the rules (GAME_DATA.rules).
+   No coloured dice: no gym leader has a die colour in the data, so the game has none.
    ===================================================================== */
 const PokemonRollPieces = (() => {
   const D = GAME_DATA, C = TL.components;
@@ -16,7 +19,7 @@ const PokemonRollPieces = (() => {
   const lines = D.cardsPsv.trim().split('\n').map(l => l.split('|').map(x => x.trim()));
   const csv = TL.csv.format([['id', 'deck', 'count', 'name', 'back', 'card', 'type', 'weakness', 'level', 'location', 'hp', 'role', 'ability']
     .concat(ROLLS, ['special', 'move-colours', 'tags', 'move-names'])]
-    .concat(lines.map(f => [pieceId(f[1]), deckOf(parseInt(f[5], 10) || 0), 1, f[0], 'card-back', f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8]]
+    .concat(lines.map(f => [pieceId(f[1]), deckOf(parseInt(f[5], 10) || 0), 1, f[0], 'back-' + deckOf(parseInt(f[5], 10) || 0), f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8]]
       .concat(f.slice(9, 15), [f[15] || '', f[16] || '', f[17] || '', f[18] || '']))));
   const cards = C.fromRows(TL.csv.components(csv, { name: 'pokemon-roll/pieces.csv', columns: { level: 'int', hp: 'int' } }), {
     kind: 'card', size: 'poker', face: 'card',
@@ -25,7 +28,39 @@ const PokemonRollPieces = (() => {
   const map = { id: 'map', kind: 'board', count: 1, name: 'Map', size: [420, 297], face: 'map' };
   // the dice: five a side at most (rules.maxDice; "never more than five cards a side, and five dice")
   const dice = { id: 'die', kind: 'die', sides: 6, count: 2 * D.rules.maxDice, name: 'Die' };
-  const components = cards.concat([map, dice]);
+
+  // ---- the other pieces, made by the engine's parts (SPEC 3.9) in this game's colours; counts follow the rules ----
+  const P = TL.parts, side = D.rules.locationMax;                                    // a fight is at most locationMax cards a side
+  const shinyOdds = D.rules.shinyChance, maxHp = Math.max(...cards.map(c => c.hp)) + D.rules.shinyHp;
+  const gyms = D.nodes.filter(n => n.gym), bosses = D.nodes.filter(n => n.kind === 'boss');
+  const DECK_COLOURS = { green: ['#0c4a26', '#2f9d55'], brown: ['#46291a', '#a9693a'], yellow: ['#6e4f00', '#eeb11a'], blue: ['#0a2c66', '#2d7de0'], purple: ['#38106b', '#8a4fd0'], red: ['#650d0d', '#df452d'] };   // the screen's deck colours (dark, main)
+  const art = id => (D.trainerArt[id] ? 'data:image/png;base64,' + D.trainerArt[id] : undefined);
+  const parts = P.combine(
+    // a shiny card is the same card with one more heart: a star laid on it. Enough for the cards the odds make shiny, to the next ten.
+    P.make('token', { id: 'shiny', name: 'Shiny', count: Math.ceil(cards.length * shinyOdds / 10) * 10, look: 'disc', icon: 'star', label: '+' + D.rules.shinyHp, fill: '#ffd23f', size: [16, 16] }),
+    // health: one counter for each card in the biggest fight, up to the most health a card can have (a shiny's)
+    P.make('counter', { id: 'health', name: 'Health', count: 2 * side, look: 'dial', min: 0, max: maxHp, start: maxHp, icon: 'heart', fill: '#ffffff' }),
+    // statuses (V4 keywords): poison, stun, freeze, and charge; one each for every card in the biggest fight
+    P.make('token', { id: 'status', name: 'Status', count: 2 * side, look: 'disc', size: [16, 16], variants: [
+      { id: 'poison', name: 'Poison', icon: 'drop', fill: '#8e24aa' },
+      { id: 'stun', name: 'Stun', icon: 'bolt', fill: D.elements.Electric.color },
+      { id: 'freeze', name: 'Freeze', icon: 'snowflake', fill: D.elements.Ice.color },
+      { id: 'charge', name: 'Charge', icon: 'plus', fill: D.elements.Fire.color },
+    ] }),
+    // a badge for each gym leader, in the leader's colour
+    P.make('token', { id: 'badge', name: 'Badge', look: 'badge', size: [22, 24], variants: gyms.map(n => ({ id: 'badge-' + slug(n.name), name: n.name + "'s badge", label: n.name, fill: n.color })) }),
+    // a card for each trainer you fight, with their art from the game
+    P.make('card', { id: 'trainer', name: 'Trainer', deck: 'trainers', back: 'back-trainers', look: 'portrait', variants: bosses.map(n => {
+      const t = D.trainers[n.id] || {};
+      return { id: 'trainer-' + slug(n.name), name: n.name, subtitle: t.stage || '', image: art(n.art || n.id), fill: n.color, panel: '#ffffff',
+        lines: [(t.n || '?') + ' Pokémon' + (t.out ? ', ' + t.out + ' out at once' : '')] };
+    }) }),
+    // a back for each deck, as the screen gives each place its own
+    ...D.locations.map(l => { const [dk, main] = DECK_COLOURS[l.color] || DECK_COLOURS.blue; return P.back('back-' + slug(l.name), { look: 'framed', title: l.name, subtitle: D.title, fill: dk, accent: main, icon: 'star' }); }),
+    P.back('back-starters', { look: 'framed', title: 'Starter', subtitle: D.title, fill: DECK_COLOURS.green[0], accent: '#c4f3cf', icon: 'star' }),
+    P.back('back-trainers', { look: 'striped', title: 'Trainer', fill: '#d32f2f', accent: '#ffffff', edge: '#14110f' }),
+  );
+  const components = cards.concat([map, dice], parts.components);
 
   // ---- the drawings ----
   const font = 'font-family="Arial, Helvetica, sans-serif"';
@@ -60,11 +95,6 @@ const PokemonRollPieces = (() => {
       wrap(c.ability, 44).slice(0, 4).forEach((l, i) => { g += `<text x="4" y="${78 + i * 3}" ${font} font-size="2.5" font-style="italic" fill="#333">${x(l)}</text>`; });
       return C.svg(c, g);
     },
-    'card-back': c => C.svg(c, `<rect x=".75" y=".75" width="61.5" height="86.5" rx="3.5" fill="#d32f2f" stroke="#14110f" stroke-width="1.5"/>` +
-      `<path d="M10,44 A21.5,21.5 0 0 1 53,44 Z" fill="#ffffff" fill-opacity=".9"/><path d="M10,44 A21.5,21.5 0 0 0 53,44 Z" fill="#14110f" fill-opacity=".85"/>` +
-      `<circle cx="31.5" cy="44" r="21.5" fill="none" stroke="#14110f" stroke-width="2"/><rect x="10" y="43" width="43" height="2" fill="#14110f"/>` +
-      `<circle cx="31.5" cy="44" r="6" fill="#ffffff" stroke="#14110f" stroke-width="2"/>` +
-      `<text x="31.5" y="78" ${font} font-weight="900" font-size="6" text-anchor="middle" fill="#ffd23f" stroke="#14110f" stroke-width=".6" paint-order="stroke">${x(D.title)}</text>`),
     map: c => {
       const [W, H] = C.sizeOf(c), stages = Math.max(...D.nodes.map(n => n.stage)) + 1, lanes = Math.max(...D.nodes.map(n => n.lane)) + 1;
       const at = new Map(), pos = n => { const k = n.stage + ',' + n.lane, i = at.get(k) || 0; at.set(k, i + 1); return [20 + (W - 40) * (n.stage + .5) / stages, 30 + (H - 50) * (n.lane + .5) / lanes + i * 22]; };
@@ -79,8 +109,10 @@ const PokemonRollPieces = (() => {
     },
   };
 
+  Object.assign(faces, parts.faces);
+
   // ---- the table (one player against the game; the opponent's side is the table's) ----
-  const decks = [...new Set(cards.map(c => c.deck))];
+  const decks = [...new Set(cards.map(c => c.deck))];          // the location decks (the trainers' deck has its own pile)
   const layout = {
     table: [900, 700],
     zones: Object.assign({
@@ -90,8 +122,13 @@ const PokemonRollPieces = (() => {
       team: { kind: 'row', owner: 'seat', at: [0, 110] },          // your cards in a fight, opposite them
       collection: { kind: 'area', owner: 'seat', at: [0, 40] },    // every card you own
       dice: { kind: 'area', at: [-380, 40] },
+      tokens: { kind: 'area', at: [380, 40] },                     // shiny stars, health counters and status tokens
+      badges: { kind: 'row', owner: 'seat', at: [300, 110] },      // the badges you have won
+      trainers: { kind: 'pile', at: [380, -60] },                  // the trainer cards, face down until you fight them
     }, Object.fromEntries(decks.map((d, i) => [d, { kind: 'pile', at: [-400 + i * 80, 270] }]))),
-    setup: [{ component: 'map', zone: 'map' }, { component: 'die', zone: 'dice' }].concat(decks.map(d => ({ deck: d, zone: d, faceDown: d !== 'starters' }))),
+    setup: [{ component: 'map', zone: 'map' }, { component: 'die', zone: 'dice' }].concat(decks.map(d => ({ deck: d, zone: d, faceDown: d !== 'starters' })),
+      [{ deck: 'trainers', zone: 'trainers', faceDown: true }],
+      parts.components.filter(c => c.kind === 'token').map(c => ({ component: c.id, zone: 'tokens' }))),          // badges wait with the tokens until won
   };
 
   // Which physical card a card id in the game's state is (every card is one of a kind).

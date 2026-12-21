@@ -6,6 +6,9 @@
    kind are copies k*n+1 .. (k+1)*n (n = that card's count in DDB.cards); startingCopies(id, seat) lists them.
    The Gauntlet Monsters (the Monsters beyond the Mine, damage 8 and up) are the four the Cards page shows.
    pieces.csv is the same list as a sheet (id, deck, count, name, back + type, number, text); a test fails if they ever differ.
+   The other pieces (each player's Drill with its markers, damage markers, the Leaderboard and its markers, the Crown and
+   its tracker, the Round tracker, gems) are the engine's parts (TL.parts, SPEC 3.9) in this game's colours, with counts
+   and track lengths taken from the rules (DDB.rules, DDB.run).
    ===================================================================== */
 const DigDigBoomPieces = (() => {
   const D = DDB, C = TL.components, R = D.rules;
@@ -24,6 +27,35 @@ const DigDigBoomPieces = (() => {
     kind: 'card', size: SIZE, face: 'card',
     extra: r => ({ type: r.type, number: r.number === '' ? null : Number(r.number), text: r.text, perSeat: r.deck === lower(R.startingDeck) ? r.count / SEATS : undefined }),
   }).concat([{ id: 'die', kind: 'die', sides: R.die, count: 1, name: 'Die' }]);
+
+  // ---- the other pieces, made by the engine's parts (SPEC 3.9) in this game's colours; counts follow the rules ----
+  const P = TL.parts, RN = D.run;
+  const seatColour = k => (k === 0 ? D.table.playerColors[0] : (D.ai.opponents[k - 1] || {}).color || D.table.playerColors[k]);   // the colours the app gives you and each opponent
+  const bySeat = per => copy => ({ fill: seatColour(Math.floor((copy - 1) / per)) });                                              // copies per seat, seat by seat
+  const damages = D.cards.filter(c => c.type === 'Monster').flatMap(c => ((/\{damage\}\s*([\d →]+)/.exec(c.text) || [])[1] || '').split('→').map(Number).filter(Boolean)).concat(gauntlet);
+  const TRACKS = [
+    { id: 'heart', name: 'Health', icon: 'heart' }, { id: 'reroll', name: 'Extra Rolls', icon: 'plus' }, { id: 'grit', name: 'Grit', icon: 'flame' },
+  ].map(t => Object.assign(t, { from: 0, to: R.caps[t.id], start: R.start[t.id] }));
+  const kits = R.kitSizes;                                         // the Round tracker's Starter Kit size for each round
+  const parts = P.combine(
+    // each player's Drill: Health, Extra Rolls and Grit, from 0 to their caps, the starred space where each Dig starts
+    P.make('track', { id: 'drill', name: 'Drill', count: SEATS, look: 'strip', tracks: TRACKS, fill: '#e8d9b8', byCopy: k => ({ edge: seatColour(k - 1) }) }),
+    P.make('token', { id: 'track-marker', name: 'Track marker', count: TRACKS.length * SEATS, look: 'cube', size: [10, 10], byCopy: bySeat(TRACKS.length) }),
+    // damage markers lie on a Monster: never more useful than the biggest damage a Monster deals (the gauntlet's last), for each player at once
+    P.make('token', { id: 'damage', name: 'Damage marker', count: Math.max(...damages) * SEATS, look: 'chip', icon: 'burst', fill: '#cf2f2f', size: [14, 14] }),
+    // the Leaderboard: 0 to boardNumbers, plus the one place it grows beyond whoever is furthest
+    P.make('track', { id: 'leaderboard', name: 'Leaderboard', look: 'ladder', space: 14, tracks: [{ id: 'monsters', name: 'Monsters', from: 0, to: RN.boardNumbers + 1, start: RN.crownStart }], fill: '#f0d68e' }),
+    P.make('token', { id: 'best-marker', name: 'Best dig chip', count: SEATS, look: 'chip', size: [12, 12], byCopy: bySeat(1) }),   // each player's best dig, in their colour
+    P.make('token', { id: 'live-marker', name: 'Live marker', count: SEATS, look: 'disc', size: [12, 12], byCopy: bySeat(1) }),     // where they are in this Dig
+    P.make('token', { id: 'crown', name: 'Crown', look: 'disc', icon: 'crown', fill: '#ffd45e', size: [20, 20] }),
+    P.make('token', { id: 'crown-tracker', name: 'Crown tracker', look: 'cube', icon: 'crown', fill: '#c9a227', size: [12, 12] }),
+    // the Round tracker: rounds 1 to the last, each with its Starter Kit size
+    P.make('track', { id: 'rounds', name: 'Round tracker', look: 'strip', tracks: [{ id: 'round', name: 'Round', from: 1, to: RN.rounds, start: 1, labels: Array.from({ length: RN.rounds }, (_, i) => 'Kit ' + kits[i]) }], fill: '#e8d9b8' }),
+    P.make('token', { id: 'round-marker', name: 'Round marker', look: 'cube', fill: '#1d1712', size: [10, 10] }),
+    // gems fill the Starter Kit places a player leaves empty (startGems each): enough for every place of the biggest Kit, for each player
+    P.make('token', { id: 'gem', name: 'Gem', count: Math.max(...kits.slice(0, RN.rounds)) * RN.startGems * SEATS, look: 'tag', icon: 'gem', fill: D.gems[0].color, size: [12, 12] }),
+  );
+  components.push(...parts.components);
 
   // ---- the drawings: the Top Tab design's colours and layout, with plain text (the screen fits its text in the browser) ----
   const x = C.xml, [W, H] = SIZE;
@@ -73,6 +105,8 @@ const DigDigBoomPieces = (() => {
       `<text x="${r1(W / 2)}" y="${r1(H - 14)}" ${font} font-weight="900" font-size="6.5" text-anchor="middle" fill="#ffd84a" stroke="#14110e" stroke-width=".6" paint-order="stroke">${x(D.title)}</text>`),
   };
 
+  Object.assign(faces, parts.faces);
+
   // ---- the table: everyone digs their own Mine at once ----
   const layout = {
     table: [900, 700],
@@ -83,12 +117,22 @@ const DigDigBoomPieces = (() => {
       mine: { kind: 'pile', owner: 'seat', at: [-80, 70] },            // each player's Mine, face down
       play: { kind: 'row', owner: 'seat', at: [40, 70] },              // what a player has dug and kept in play
       discard: { kind: 'pile', owner: 'seat', at: [160, 70] },
+      drill: { kind: 'area', owner: 'seat', at: [40, 150] },          // the player's Drill, its markers on the starred spaces
+      leaderboard: { kind: 'area', at: [-300, 0] },                   // the Leaderboard, the Crown tracker on its starred space
+      rounds: { kind: 'area', at: [250, -40] },                       // the Round tracker, its marker on round 1
+      supply: { kind: 'area', at: [250, 40] },                        // damage markers, gems and the Crown
     },
     setup: [
       { deck: lower(R.startingDeck), zone: 'mine', faceDown: true, perSeat: true },
       { deck: lower(D.run.boosterDeck), zone: 'booster', faceDown: true },
       { deck: 'gauntlet', zone: 'gauntlet', faceDown: true },
       { component: 'die', zone: 'die' },
+      { component: 'drill', zone: 'drill', perSeat: true },
+      { component: 'track-marker', zone: 'drill', perSeat: true, onStart: 'drill' },          // on the starred space of each track
+      { component: 'leaderboard', zone: 'leaderboard' }, { component: 'crown-tracker', zone: 'leaderboard', onStart: 'leaderboard' },
+      { component: 'best-marker', zone: 'leaderboard' }, { component: 'live-marker', zone: 'leaderboard' },
+      { component: 'rounds', zone: 'rounds' }, { component: 'round-marker', zone: 'rounds', onStart: 'rounds' },
+      { component: 'damage', zone: 'supply' }, { component: 'gem', zone: 'supply' }, { component: 'crown', zone: 'supply' },
     ],
   };
 

@@ -19,7 +19,7 @@ const dir = path.join(root, 'v2', 'games', id);
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'migrate.json'), 'utf8'));
 let html = fs.readFileSync(src, 'utf8');
 
-const ENGINE = ['core', 'store', 'net', 'table', 'csv', 'components'];
+const ENGINE = ['core', 'store', 'net', 'table', 'csv', 'components', 'parts'];
 const count = (s, f) => s.split(f).length - 1;
 function inScript(name, fn) {
   const re = new RegExp('(<script id="' + name + '">)([\\s\\S]*?)(</script>)');
