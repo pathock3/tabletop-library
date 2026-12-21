@@ -10,10 +10,11 @@
   const TL = root.TL || (root.TL = {});
   const no = msg => { throw TL.illegal(msg); };
   const P = s => s.places || (s.places = {});
-  function create(s, defs) { for (const [k, d] of Object.entries(defs)) P(s)[k] = { limit: d.limit === undefined ? Infinity : d.limit, region: d.region || null, once: !!d.once, at: [] }; return P(s); }
+  function create(s, defs) { for (const [k, d] of Object.entries(defs)) P(s)[k] = { limit: d.limit === undefined ? null : d.limit,          // null: no limit (plain JSON, so it saves)
+       region: d.region || null, once: !!d.once, at: [] }; return P(s); }
   const place = (s, k) => P(s)[k] || no('there is no place ' + k);
   const who = (s, k) => place(s, k).at.slice();
-  const full = (s, k) => place(s, k).at.length >= place(s, k).limit;
+  const full = (s, k) => { const p = place(s, k); return p.limit !== null && p.limit !== undefined && p.at.length >= p.limit; };
   function put(s, k, seat, o = {}) {
     const p = place(s, k);
     if (full(s, k)) no(k + ' is full');

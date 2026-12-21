@@ -7,6 +7,7 @@
      a hex board: drag the pawn up to two steps
      a track: tap the space next to the marker to move it
      a bag: tap it to pull out a gem; drag a gem back into the bag
+     places: tap a place to send your worker there (the Camp holds one)
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -34,6 +35,7 @@
       bag: { kind: 'bag', at: [300, 150], label: 'Bag' },
       board: { kind: 'grid', at: [0, 200], label: 'Board', grid: { type: 'hex', radius: 2 } },
       score: { kind: 'track', at: [0, 300], label: 'Track', track: 'score' },
+      spots: { kind: 'area', at: [0, 360], label: 'Places', places: true },
       hand: { kind: 'hand', owner: 'seat', at: [0, -40] },
     },
     setup: [{ deck: 'standard', zone: 'deck' }, { deck: 'market', zone: 'market-deck' }, { component: 'd6', zone: 'tray' },
@@ -46,7 +48,7 @@
     id: 'engine-workbench', title: 'Engine workbench', tagline: 'Every part of the new engine on one table', version: 1,
     seats: { min: 1, max: 1 }, components, faces: parts.faces, layout, theme: 'felt', hidden: false,
     tokens: { coin: { label: 'Coins', colour: '#f5c542' } },
-    help: 'This table holds one of everything the engine can do, so you can try each part.\n\nCards: tap the deck to draw. Drag a card from your hand to the table (or tap it, then tap the table). Tap a card on the table to flip it. Drag it back to your hand. Press and hold any card to see it big.\n\nDice: press Roll. Tap a die to keep it: the next roll leaves it alone.\n\nCoins: tap your coins to take one. Drag a market card to the table for 2 coins.\n\nBoard: drag the pawn up to two spaces.\n\nTrack: tap a space next to the marker.\n\nBag: tap it to pull out a gem. Drag a gem back into the bag.\n\nUndo is at the top left. Finish ends the session.',
+    help: 'This table holds one of everything the engine can do, so you can try each part.\n\nCards: tap the deck to draw. Drag a card from your hand to the table (or tap it, then tap the table). Tap a card on the table to flip it. Drag it back to your hand. Press and hold any card to see it big.\n\nDice: press Roll. Tap a die to keep it: the next roll leaves it alone.\n\nCoins: tap your coins to take one. Drag a market card to the table for 2 coins.\n\nBoard: drag the pawn up to two spaces.\n\nTrack: tap a space next to the marker.\n\nBag: tap it to pull out a gem. Drag a gem back into the bag.\n\nPlaces: tap a place to send your worker there.\n\nUndo is at the top left. Finish ends the session.',
     tips: { start: 'Try everything: tap the deck, drag a card, roll the dice, move the pawn. Undo is at the top left.' },
     sounds: { draw: 'draw', flip: 'flip', roll: 'roll', coin: 'coin', buy: 'coin', keep: 'tap', pull: 'draw', gather: 'shuffle' },
     setup(o) {
@@ -58,6 +60,7 @@
       TL.dice.fromComponents(s, Game, 'tray');
       TL.tokens.gain(s, 0, 'coin', 2);
       TL.track.create(s, 'score', { min: 0, max: 10, start: 0 }); TL.track.set(s, 'score', 0, 0);
+      TL.places.create(s, { camp: { limit: 1 }, forest: { limit: 2 }, river: {} });
       TL.turns.start(s, 1);
       return s;
     },
@@ -75,6 +78,7 @@
       pull(s, a, ctx) { if (!TL.zones.pull(s, 'bag', 'table', ctx.random)) return 'the bag is empty'; },
       bag(s, { gem }) { TL.cards.mustHold(s, 'table', gem); TL.zones.move(s, gem, 'bag'); },
       gather(s, a, ctx) { for (const z of ['hand@0', 'table']) for (const p of TL.zones.items(s, z).slice()) if (isStd(p)) TL.zones.move(s, p, 'deck'); TL.zones.shuffle(s, 'deck', ctx.random); },
+      work(s, { place }) { for (const k of TL.places.of(s, 0)) TL.places.take(s, k, 0); TL.places.put(s, place, 0); },
       finish(s) { s.over = true; },
     },
     legalMoves(s) {
@@ -95,6 +99,7 @@
       const v = TL.track.get(s, 'score', 0);
       for (const n of [v - 1, v + 1]) if (n >= 0 && n <= 10) out.push({ move: 'score', args: { v: n }, ui: { tap: 'space:score:' + n } });
       if (TL.zones.count(s, 'bag')) out.push({ move: 'pull', ui: { tap: 'bag' } });
+      for (const k of TL.places.free(s)) if (!TL.places.of(s, 0).includes(k)) out.push({ move: 'work', args: { place: k }, ui: { tap: 'place:' + k } });
       if (TL.zones.items(s, 'hand@0').concat(TL.zones.items(s, 'table')).some(isStd)) out.push({ move: 'gather', ui: { button: 'Gather the cards', confirm: true, label: 'gather the cards into the deck' } });
       out.push({ move: 'finish', ui: { button: 'Finish', confirm: true, last: true, label: 'finish' } });
       return out;

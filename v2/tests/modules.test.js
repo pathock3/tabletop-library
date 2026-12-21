@@ -232,6 +232,7 @@ test('places: limits, once per seat, taking workers back, majorities by region',
   assert.deepEqual(TL.places.majority(s, 'north'), { counts: { 0: 1, 1: 2 }, first: [1], second: [0] });
   assert.deepEqual(TL.places.open(s, 0), ['keep'].filter(() => false));
   TL.places.clear(s); assert.equal(TL.places.free(s).length, 3);
+  const c = JSON.parse(JSON.stringify(s)); TL.places.put(c, 'keep', 1); assert.deepEqual(TL.places.who(c, 'keep'), [1], 'a place with no limit still takes workers after a save');
 });
 
 test('auction: live open bidding, once around, sealed bids with ties, paying with cards', () => {

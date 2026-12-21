@@ -22,7 +22,7 @@ test('tabletop scene: your hand runs along the bottom, other seats across the to
   assert.equal(watch.hand, null, 'a watcher has no hand'); assert.deepEqual(watch.order, [1, 2, 0]);
   const b = TL.tabletop.scene(Bench, TL.view(Bench, TL.newGame(Bench, { seed: 1 }), 0), 0, 1);
   assert.ok(!b.table.includes('market-deck'), 'a zone the layout hides is not drawn');
-  assert.deepEqual(b.table, ['deck', 'market', 'table', 'tray', 'bag', 'board', 'score']);
+  assert.deepEqual(b.table, ['deck', 'market', 'table', 'tray', 'bag', 'board', 'score', 'spots']);
 });
 
 test('tabletop gestures: taps, drags (each also a tap then a tap), buttons, and a chooser when moves share a gesture', () => {

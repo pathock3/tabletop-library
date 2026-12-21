@@ -17,6 +17,8 @@
    Zone layout comes from the game's layout (layout.zones[name]): kind, region ('table' | 'me' | 'side' | 'top'), and for
    boards grid: { type, cols, rows | radius }, board: component id (its picture under the cells); for tracks track: name.
    Tokens show from view.tokens, with game.tokens = { coin: { label: 'Coins', colour: '#f5c542' } } for their look.
+   A zone with places: true draws the named places of modules/places.js (tap target 'place:<name>'; region: only that region's).
+   Dice with sideFaces show their own drawings. game.stage = [width, height] scales a fixed-size (landscape) table to any screen.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -172,6 +174,11 @@
 .tt-zoom img { max-width: 88%; max-height: 82%; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
 .tt-timer { position: absolute; right: 16px; top: calc(max(10px, env(safe-area-inset-top)) + 58px); z-index: 30; min-width: 64px; padding: 6px 12px; border-radius: 16px; background: rgba(10,8,14,.72); font: 800 20px ui-monospace, Menlo, monospace; text-align: center; }
 .tt-timer.low { background: #c0392b; }
+.tt-places { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.tt-place { position: relative; min-width: 96px; min-height: 64px; padding: 6px 10px 22px; border-radius: 12px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.22); display: flex; flex-direction: column; align-items: center; font-size: 15px; text-transform: capitalize; }
+.tt-place small { opacity: .75; font-size: 12px; }
+.tt-place.can, .tt-place.tt-target { border-color: #ffe08a; background: rgba(255,224,138,.2); }
+.tt.staged { position: absolute; left: 50%; top: 50%; inset: auto; transform-origin: 50% 50%; }
 @keyframes tt-tumble { 0% { transform: rotate(0) translateY(0); } 25% { transform: rotate(160deg) translateY(-26px); } 55% { transform: rotate(300deg) translateY(4px); } 80% { transform: rotate(350deg) translateY(-6px); } 100% { transform: rotate(360deg) translateY(0); } }
 .tt-p.die.roll { animation: tt-tumble calc(.55s * var(--speed)) cubic-bezier(.3,.7,.4,1); }
 @keyframes tt-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
@@ -201,7 +208,9 @@
       const dice = frame.view.dice || {};
       if (!hidden && dice[piece]) {
         const d = dice[piece]; p.classList.add('die'); if (d.kept) p.classList.add('kept'); if (d.locked) p.classList.add('locked');
-        p.innerHTML = `<img alt="${esc(d.labels ? d.labels[d.value - 1] : d.value)}" src="${svgURL(dieSVG(d, d.value, (game.diceColours || {})[TL.components.parseUid(piece) ? TL.components.parseUid(piece).id : ''] ))}">`;
+        const dc = compOf(game, piece), side = dc && dc.sideFaces && (game.faces || {})[dc.sideFaces[d.value - 1]];
+        let src = null; if (side) { try { src = svgURL(side(dc, d.value)); } catch (e) { src = null; } }
+        p.innerHTML = `<img alt="${esc(d.labels ? d.labels[d.value - 1] : d.value)}" src="${src || svgURL(dieSVG(d, d.value, (game.diceColours || {})[dc ? dc.id : '']))}">`;
         p.dataset.die = '1';
         return p;
       }
@@ -240,6 +249,7 @@
         Z.insertAdjacentHTML('beforeend', `<span class="tt-count" style="position:static">${z.items.length}</span>`);
       } else if (z.kind === 'grid' && d.grid) Z.appendChild(boardEl(name, z, d));
       else if (z.kind === 'track' && d.track) Z.appendChild(trackEl(name, z, d));
+      else if (d.places) Z.appendChild(placesEl(d));
       else if (z.kind === 'hand' && opts.fan) fan(Z, name, z);
       else { z.items.forEach((p, i) => Z.appendChild(pieceEl(p, name, i, z))); if (!z.items.length && z.kind !== 'tray') Z.insertAdjacentHTML('beforeend', `<span class="tt-empty">${esc(d.empty || '')}</span>`); }
       for (const b of G.buttons.filter(x => x.zone === name)) Z.appendChild(buttonEl(b));
@@ -284,6 +294,16 @@
         const key = 'space:' + name + ':' + v;
         const marks = (at[v] || []).map(w => `<i class="tt-mark" style="--c:${isNaN(w) ? '#fff' : colourOf(Number(w))}"></i>`).join('') + (nowhere && v === def.start && d.marker ? '<i class="tt-mark" style="--c:#fff"></i>' : '');
         box.insertAdjacentHTML('beforeend', `<div class="tt-space${v === def.start ? ' start' : ''}${G.tappable.has(key) ? ' can' : ''}" data-target="${esc(key)}">${v}<div class="tt-marks">${marks}</div></div>`);
+      }
+      return box;
+    }
+    // named places (modules/places.js): each a tile with its name, its limit and who is on it; tap target 'place:<name>'
+    function placesEl(d) {
+      const box = doc.createElement('div'); box.className = 'tt-places';
+      for (const [k, p] of Object.entries(frame.view.places || {})) {
+        if (d.region && p.region !== d.region) continue;
+        const key = 'place:' + k, lim = p.limit === null || p.limit === Infinity || p.limit === undefined ? '' : ' · ' + p.at.length + '/' + p.limit;
+        box.insertAdjacentHTML('beforeend', `<div class="tt-place${G.tappable.has(key) ? ' can' : ''}" data-target="${esc(key)}"><b>${esc((game.placeNames || {})[k] || k.replace(/-/g, ' '))}</b><small>${esc(lim)}</small><div class="tt-marks">${p.at.map(w => `<i class="tt-mark" style="--c:${isNaN(w) ? '#fff' : colourOf(Number(w))}"></i>`).join('')}</div></div>`);
       }
       return box;
     }
@@ -346,13 +366,21 @@
     }
     // size cards to the screen: the hand's cards as big as the screen allows, then the table shrinks until it fits
     function fit(sc) {
-      const W = R.clientWidth || 820, H = R.clientHeight || 1180;
+      stage();
+      const W = game.stage ? game.stage[0] : R.clientWidth || 820, H = game.stage ? game.stage[1] : R.clientHeight || 1180;
       const key = W + 'x' + H + ':' + sc.table.join() + ':' + sc.me.join() + ':' + (sc.hand || '') + ':' + Object.values(frame.view.zones || {}).map(z => z.items.length).join();
       if (key === lastFitKey) return;
       lastFitKey = key;
       cardH = Math.round(Math.min(H * (sc.hand ? 0.25 : 0.3), W * 0.27 * 88 / 63, 330));
       setSize(cardH);
       R.style.setProperty('--top-h', Math.round(Math.min(64, H * 0.06)) + 'px');
+    }
+    // a game designed for one fixed screen (game.stage = [width, height], e.g. a landscape layout) is scaled to fit any screen
+    function stage() {
+      if (!game.stage) return;
+      const [w, h] = game.stage, host = el.getBoundingClientRect ? el.getBoundingClientRect() : { width: w, height: h };
+      const k = Math.min((host.width || w) / w, (host.height || h) / h) || 1;
+      R.classList.add('staged'); R.style.width = w + 'px'; R.style.height = h + 'px'; R.style.transform = `translate(-50%, -50%) scale(${k})`;
     }
     function setSize(h) { R.style.setProperty('--card-h', h + 'px'); R.style.setProperty('--card-w', Math.round(h * 63 / 88) + 'px'); }
     function shrinkTable() {
