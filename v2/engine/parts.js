@@ -14,7 +14,10 @@
      token     a flat piece with an icon, a label or both: marker, status, coin, badge.     looks: disc, chip, cube, badge, tag
      counter   a token that holds a number from min to max (Tabletop Simulator's Counter).  looks: dial, plate
      track     a board with one or more numbered tracks (Health 0-10, rounds 1-4...).       looks: strip, ladder
-     card      a card with a title, an optional picture and lines of text.                 looks: portrait, plain
+     card      a card with a title, an optional picture and lines of text.                 looks: portrait, plain, rules
+               rules: title band, cost badge (cost), art window (image, or art: an icon), type line (subtitle),
+               rules text that wraps and takes the biggest size that fits (text: **bold**, {icon}), corner numbers
+               (stats: { bl, br }). TL.parts.textBlock draws the same text box for any look; addIcon adds a keyword icon.
    and P.back(name, options) makes a card-back drawing for a deck (P.looks('back')).      looks: framed, striped
 
    Options every kind takes:
@@ -75,6 +78,54 @@
   const txt = (s, x, y, size, t, o = '') => `<text x="${r2(x)}" y="${r2(y)}" font-family="${C().xml(s.font)}" font-size="${r2(size)}" text-anchor="middle" fill="${s.ink}"${o}>${C().xml(t)}</text>`;
   // fit a word into a width: a rough size for Arial (an average letter is about 0.58 of the size)
   const fit = (t, w, max) => Math.min(max, w / Math.max(1, String(t).length * 0.58));
+
+  // ---------------- rules text ----------------
+  // A block of rules text that wraps to its box and takes the largest size that fits (never below o.min), so the words
+  // stay as big as the card allows. In the text: **bold** words, {icon} for an inline icon (TL.parts.icons(), or a
+  // game's own with addIcon), and a new line for a new paragraph. o: { max, min, align: 'left' | 'center', lineGap }
+  const W_CHAR = 0.56;                                          // an average letter in Arial is about 0.56 of the size
+  function tokens(text) {
+    const out = [];
+    for (const para of String(text || '').split('\n')) {
+      if (out.length) out.push({ br: true });
+      let bold = false;
+      for (const part of para.split(/(\*\*|\{[a-z0-9-]+\})/)) {
+        if (part === '**') { bold = !bold; continue; }
+        const m = /^\{([a-z0-9-]+)\}$/.exec(part);
+        if (m && ICONS[m[1]]) { out.push({ icon: m[1] }); continue; }
+        for (const w of part.split(/(\s+)/)) if (w && !/^\s+$/.test(w)) out.push({ word: w, bold }); else if (w) out.push({ space: true });
+      }
+    }
+    return out;
+  }
+  function layoutText(toks, size, w, gap) {
+    const lines = [[]]; let x = 0;
+    const width = t => (t.icon ? size * 1.05 : t.word.length * size * W_CHAR * (t.bold ? 1.08 : 1));
+    for (const t of toks) {
+      if (t.br) { lines.push([]); x = 0; continue; }
+      if (t.space) { if (x > 0) x += size * 0.28; continue; }
+      const tw = width(t);
+      if (x > 0 && x + tw > w) { lines.push([]); x = 0; }
+      lines[lines.length - 1].push(Object.assign({ x, w: tw }, t)); x += tw;
+    }
+    return { lines, height: lines.length * size * gap };
+  }
+  function textBlock(s, text, x, y, w, h, o = {}) {
+    const toks = tokens(text), gap = o.lineGap || 1.22, min = o.min || 2.4;
+    let size = o.max || 5, L = layoutText(toks, size, w, gap);
+    while (size > min && L.height > h) { size = Math.max(min, size - 0.2); L = layoutText(toks, size, w, gap); }
+    let out = '';
+    const top = y + Math.max(0, (h - L.height) / 2) + size * 0.85;
+    L.lines.forEach((line, i) => {
+      const lw = line.length ? line[line.length - 1].x + line[line.length - 1].w : 0, dx = o.align === 'left' ? 0 : (w - lw) / 2, ly = top + i * size * gap;
+      for (const t of line) {
+        if (t.icon) out += icon(t.icon, x + dx + t.x + t.w / 2, ly - size * 0.33, size * 1.0, s.ink);
+        else out += `<text x="${r2(x + dx + t.x)}" y="${r2(ly)}" font-family="${C().xml(s.font)}" font-size="${r2(size)}" fill="${s.ink}"${t.bold ? ' font-weight="800"' : ''}>${C().xml(t.word)}</text>`;
+      }
+    });
+    return out;
+  }
+  function addIcon(name, d, o = {}) { if (!/^[a-z0-9-]+$/.test(name)) throw new Error('TL.parts: an icon name is lowercase letters, digits and dashes'); ICONS[name] = { d, stroke: !!o.stroke }; }
 
   // ---------------- kinds and looks ----------------
   const KINDS = {};
@@ -204,6 +255,21 @@
           txt(s, W / 2, 9, fit(c.title, W - 10, 5.5), c.title, ' font-weight="900"') + (c.subtitle ? txt(s, W / 2, 13.5, fit(c.subtitle, W - 10, 3), c.subtitle) : '') +
           `<rect x="5" y="16" width="${r2(W - 10)}" height="${r2(H * 0.42)}" rx="2" fill="${s.panel || '#ffffff'}" fill-opacity=".8"/>` + picture(c.image, 7, 17, W - 14, H * 0.42 - 2) +
           lines(s, c.lines, 6, 16 + H * 0.42 + 6, W - 12, 3.3); },
+      // a card whose rules are its words: title band, cost badge, art window, type line, rules text that fits, corner numbers
+      rules: (c, copy, s) => { const [W, H] = C().sizeOf(c), band = s.band || s.edge, bandInk = inkFor(band), artH = H * 0.36;
+        let g = `<rect x=".6" y=".6" width="${r2(W - 1.2)}" height="${r2(H - 1.2)}" rx="3.5" fill="${s.fill}" stroke="${s.edge}" stroke-width="1.2"/>`;
+        g += `<rect x="3" y="3" width="${r2(W - 6)}" height="11" rx="2" fill="${band}"/>` + txt({ font: s.font, ink: bandInk }, W / 2, 10.6, fit(c.title, W - (c.cost !== undefined ? 22 : 10), 5.6), c.title, ' font-weight="900"');
+        if (c.cost !== undefined) g += `<circle cx="9" cy="8.5" r="6.2" fill="${s.accent || '#ffd23f'}" stroke="${s.edge}" stroke-width=".8"/>` + txt({ font: s.font, ink: inkFor(s.accent || '#ffd23f') }, 9, 10.6, 6, String(c.cost), ' font-weight="900"');
+        g += `<rect x="5" y="16" width="${r2(W - 10)}" height="${r2(artH)}" rx="2" fill="${s.panel || '#ffffff'}" fill-opacity=".85"/>`;
+        g += c.image ? picture(c.image, 6, 17, W - 12, artH - 2) : c.art ? icon(c.art, W / 2, 16 + artH / 2, artH * 0.7, s.artInk || band) : '';
+        const typeY = 16 + artH + 4.6;
+        if (c.subtitle) g += txt(s, W / 2, typeY, fit(c.subtitle, W - 12, 3.4), c.subtitle, ' font-style="italic" font-weight="700"');
+        const boxY = typeY + 2, boxH = H - boxY - (c.stats ? 11 : 5);
+        g += `<rect x="4" y="${r2(boxY)}" width="${r2(W - 8)}" height="${r2(boxH)}" rx="2" fill="#ffffff" fill-opacity=".55"/>`;
+        g += textBlock(s, c.text || (c.lines || []).join('\n'), 6, boxY + 1, W - 12, boxH - 2, { max: s.textMax || 5.2, min: 2.6 });
+        if (c.stats) for (const [k, v] of Object.entries(c.stats)) { const x = k[1] === 'l' ? 8.5 : W - 8.5, y = H - 5.8;
+          g += `<circle cx="${x}" cy="${r2(y)}" r="5.2" fill="${band}" stroke="${s.edge}" stroke-width=".7"/>` + txt({ font: s.font, ink: bandInk }, x, y + 2, 5.6, String(v), ' font-weight="900"'); }
+        return g; },
       plain: (c, copy, s) => { const [W, H] = C().sizeOf(c);
         return `<rect x=".6" y=".6" width="${r2(W - 1.2)}" height="${r2(H - 1.2)}" rx="3.5" fill="${s.fill}" stroke="${s.edge}" stroke-width="1.2"/>` +
           `<rect x="3" y="3" width="${r2(W - 6)}" height="12" rx="2" fill="${s.band || s.edge}"/>` + txt({ font: s.font, ink: inkFor(s.band || s.edge) }, W / 2, 11, fit(c.title, W - 10, 5.5), c.title, ' font-weight="900"') +
@@ -214,7 +280,11 @@
       if (typeof o.deck !== 'string') throw new Error('TL.parts card ' + o.id + ': needs a deck');
       if (typeof o.back !== 'string') throw new Error('TL.parts card ' + o.id + ': needs back (the name of a drawing, e.g. one from TL.parts.back)');
       if (o.image !== undefined && !/^data:image\//.test(o.image)) throw new Error('TL.parts card ' + o.id + ': image must be a data: image, so the drawing stands on its own');
-      return { deck: o.deck, back: o.back, title: o.title || o.name, subtitle: o.subtitle, image: o.image, lines: o.lines || [] };
+      if (o.art !== undefined && !ICONS[o.art]) throw new Error('TL.parts card ' + o.id + ': art "' + o.art + '" is not an icon (' + Object.keys(ICONS).join(', ') + ')');
+      const out = { deck: o.deck, back: o.back, title: o.title || o.name, subtitle: o.subtitle, image: o.image, lines: o.lines || [] };
+      if (o.text !== undefined) out.text = o.text; if (o.cost !== undefined) out.cost = o.cost; if (o.art !== undefined) out.art = o.art;
+      if (o.stats !== undefined) { for (const k of Object.keys(o.stats)) if (!['bl', 'br'].includes(k)) throw new Error('TL.parts card ' + o.id + ': stats go in the bottom corners, bl and br'); out.stats = Object.assign({}, o.stats); }
+      return out;
     },
   };
 
@@ -227,7 +297,7 @@
     const style = typeof look === 'object' ? Object.assign({}, look) : {}; delete style.name;
     return { name, draw: K.looks[name], style };
   }
-  const STYLE_KEYS = ['fill', 'ink', 'edge', 'font', 'icon', 'label', 'stripe', 'space', 'panel', 'band', 'title'];
+  const STYLE_KEYS = ['fill', 'ink', 'edge', 'font', 'icon', 'label', 'stripe', 'space', 'panel', 'band', 'title', 'accent', 'artInk', 'textMax'];
   const pick = (o, keys) => { const out = {}; for (const k of keys) if (o[k] !== undefined) out[k] = o[k]; return out; };
 
   // make(kind, options) -> { components, faces }. Each variant (or the piece itself) is one component.
@@ -291,7 +361,7 @@
   function addBackLook(name, draw) { if (typeof draw !== 'function') throw new Error('TL.parts: a look is a drawing function'); BACKS[name] = draw; }
 
   TL.parts = {
-    make, combine, back, addLook, addBackLook, spaceAt, inkFor,
+    make, combine, back, addLook, addBackLook, spaceAt, inkFor, textBlock, addIcon,
     kinds: () => Object.keys(KINDS), looks: kind => (kind === 'back' ? Object.keys(BACKS) : Object.keys((KINDS[kind] || { looks: {} }).looks)), icons: () => Object.keys(ICONS),
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.parts;

@@ -75,3 +75,21 @@ test('parts: counters and tracks say what they hold', () => {
   assert.throws(() => P.make('track', { id: 'x', name: 'X', tracks: [{ id: 'a', from: 1, to: 3, labels: ['one'] }] }), /one label per space/);
   assert.throws(() => P.make('card', { id: 'x', name: 'X', deck: 'd', back: 'b', image: 'https://example.com/a.png' }), /data: image/);
 });
+
+test('rules cards: text wraps and takes the biggest size that fits, with bold words and inline icons', () => {
+  const TL = globalThis.TL;
+  const mk = text => TL.parts.make('card', { id: 'x', name: 'X', deck: 'd', back: 'b', look: 'rules', cost: 3, art: 'bolt', subtitle: 'Spell', stats: { bl: 2, br: 4 }, text });
+  const short = mk('Draw 2.'), long = mk('Draw 2 cards. Then each other player discards a card of their choice, and you gain 1 {gem} for every card discarded this way, up to 3. **Trash** this card.');
+  const size = set => Math.max(...[...set.faces['x-face'](set.components[0], 1).matchAll(/font-size="([\d.]+)"/g)].map(m => Number(m[1])).filter(n => n < 5.3));
+  const svgShort = short.faces['x-face'](short.components[0], 1), svgLong = long.faces['x-face'](long.components[0], 1);
+  assert.ok(TL.components.svgProblem(svgLong, [63, 88]) === null || !TL.components.svgProblem(svgLong, [63, 88]));
+  assert.match(svgLong, /font-weight="800"[^>]*>Trash</, 'bold words');
+  assert.ok((svgLong.match(/<path/g) || []).length >= 2, 'the art icon and the inline gem icon');
+  const sizes = svg => [...svg.matchAll(/<text [^>]*font-size="([\d.]+)"[^>]*>(?:Draw|Trash)/g)].map(m => Number(m[1]));
+  assert.ok(sizes(svgShort)[0] > sizes(svgLong)[0], 'short text is drawn bigger than long text');
+  assert.ok(sizes(svgLong)[0] >= 2.6, 'never smaller than the floor');
+  assert.throws(() => TL.parts.make('card', { id: 'y', name: 'Y', deck: 'd', back: 'b', look: 'rules', art: 'nope' }), /not an icon/);
+  TL.parts.addIcon('coinx', 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Z');
+  assert.match(mk('Gain {coinx}').faces['x-face'](mk('Gain {coinx}').components[0], 1), /M12 2a10/, 'a game can add a keyword icon');
+  void size;
+});

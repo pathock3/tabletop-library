@@ -17,8 +17,10 @@
     { components: D52.components, faces: D52.faces },
     P.make('token', { id: 'pawn', name: 'Pawn', look: 'disc', icon: 'crown', fill: '#e8344e', size: [22, 22] }),
     P.make('token', { id: 'gem', name: 'Gem', look: 'chip', count: 2, variants: [{ id: 'gem-blue', name: 'Blue gem', fill: '#2b86d1', icon: 'gem' }, { id: 'gem-green', name: 'Green gem', fill: '#3fae49', icon: 'gem' }, { id: 'gem-gold', name: 'Gold gem', fill: '#e0a92a', icon: 'gem' }] }),
-    P.make('card', { id: 'quest', deck: 'market', back: 'market-back', look: 'portrait', fill: '#f7ecd2', band: '#6b4bd8', count: 2,
-      variants: [{ id: 'quest-dragon', name: 'Dragon', title: 'Dragon', lines: ['A market card.', 'Costs 2 coins.'] }, { id: 'quest-tower', name: 'Tower', title: 'Tower', lines: ['A market card.', 'Costs 2 coins.'] }, { id: 'quest-river', name: 'River', title: 'River', lines: ['A market card.', 'Costs 2 coins.'] }] }),
+    P.make('card', { id: 'quest', deck: 'market', back: 'market-back', look: 'rules', fill: '#f7ecd2', band: '#6b4bd8', accent: '#ffd23f', count: 2, cost: 2,
+      variants: [{ id: 'quest-dragon', name: 'Dragon', title: 'Dragon', subtitle: 'Monster', art: 'flame', stats: { bl: 5, br: 3 }, text: '**Attack 5.** When it enters, every other player loses 1 {heart}.' },
+        { id: 'quest-tower', name: 'Tower', title: 'Tower', subtitle: 'Place', art: 'shield', text: '**Defend 3.**\nAt the start of your turn, gain 1 {gem} for each card you hold, up to 3.' },
+        { id: 'quest-river', name: 'River', title: 'River', subtitle: 'Place', art: 'drop', text: 'Draw 2 cards, then put 1 of them back on top of the deck.' }] }),
     P.back('market-back', { look: 'striped', title: 'Market', fill: '#3b2a5c', accent: '#ffd23f' }),
   );
   const components = parts.components.concat([{ id: 'd6', kind: 'die', sides: 6, count: 3, name: 'Die' }]);
