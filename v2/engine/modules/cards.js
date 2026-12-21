@@ -54,6 +54,17 @@
   function mustHold(s, zone, piece) { if (Z().where(s, piece) !== zone) no(piece + ' is not in ' + zone); }
   const total = (s, zone, game, field) => Z().items(s, zone).reduce((a, p) => a + (Number((info(game, p) || {})[field]) || 0), 0);
 
-  TL.cards = { cid, info, draw, deal, discard, trash, play, reveal, conceal, peekTop, search, find, over, mustHold, total, refill };
+  // Show some cards to the table (or to some seats) in a numbered pop-up with the result in words: "+4 hearts".
+  // It lives in the state (s.showing), so every screen shows it, online too; each screen closes it with OK.
+  //   TL.cards.show(s, { title: 'Red flips 3', pieces: [...], result: '+4 hearts', seats: [0] })   (seats: who may see; default all)
+  function show(s, o) {
+    const n = ((s.showing && s.showing.n) || 0) + 1;
+    s.showing = { n, title: o.title || '', pieces: (o.pieces || []).slice(), result: o.result || '', seats: o.seats ? o.seats.slice() : null };
+    if (o.labels) s.showing.labels = o.labels.slice();
+    return n;
+  }
+  const clearShow = s => { delete s.showing; };
+
+  TL.cards = { show, clearShow, cid, info, draw, deal, discard, trash, play, reveal, conceal, peekTop, search, find, over, mustHold, total, refill };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.cards;
 })(typeof window !== 'undefined' ? window : globalThis);

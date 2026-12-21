@@ -23,6 +23,8 @@
    boards grid: { type, cols, rows | radius }, board: component id (its picture under the cells); for tracks track: name.
    Tokens show from view.tokens, with game.tokens = { coin: { label: 'Coins', colour: '#f5c542' } } for their look.
    A zone with places: true draws the named places of modules/places.js (tap target 'place:<name>'; region: only that region's).
+   view.showing (TL.cards.show) opens a numbered pop-up of cards with the result in words; each screen closes it with OK.
+   Press and hold a pile or a zone to look through it: every card in it this seat may see, numbered, top first.
    Dice with sideFaces show their own drawings. game.stage = [width, height] scales a fixed-size (landscape) table to any screen.
    ===================================================================== */
 (function (root) {
@@ -185,6 +187,14 @@
 .tt-place small { opacity: .75; font-size: 12px; }
 .tt-place.can, .tt-place.tt-target { border-color: #ffe08a; background: rgba(255,224,138,.2); }
 .tt.staged { position: absolute; left: 50%; top: 50%; inset: auto; transform-origin: 50% 50%; }
+.tt-show-box { background: #221b2e; border-radius: 20px; padding: 16px 18px; max-width: 94%; max-height: 88%; overflow: auto; text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,.6); }
+.tt-show-box h3 { margin: 0 0 10px; font-size: 22px; }
+.tt-show-row { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.tt-show-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tt-show-cell > b { width: 32px; height: 32px; line-height: 32px; border-radius: 50%; background: #ffd34d; color: #2a1606; font-size: 18px; }
+.tt-show-cell > span { font-weight: 700; }
+.tt-show-result { font-size: 24px; font-weight: 900; margin: 12px 0 4px; color: #ffe08a; }
+.tt-show .tt-p.card, .tt-browse .tt-p.card { width: min(var(--card-w) * 1.4, 26vw); height: auto; aspect-ratio: 63 / 88; }
 @keyframes tt-tumble { 0% { transform: rotate(0) translateY(0); } 25% { transform: rotate(160deg) translateY(-26px); } 55% { transform: rotate(300deg) translateY(4px); } 80% { transform: rotate(350deg) translateY(-6px); } 100% { transform: rotate(360deg) translateY(0); } }
 .tt-p.die.roll { animation: tt-tumble calc(.55s * var(--speed)) cubic-bezier(.3,.7,.4,1); }
 @keyframes tt-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
@@ -198,7 +208,7 @@
     const R = doc.createElement('div'); R.className = 'tt'; R.dataset.theme = o.theme || game.theme || 'felt'; el.appendChild(R);
     R.innerHTML = '<div class="tt-top"></div><div class="tt-banner"></div><div class="tt-table"></div><div class="tt-side"></div><div class="tt-me"></div><div class="tt-bar"></div><div class="tt-hand"></div>';
     const $ = c => R.querySelector(c);
-    let frame = null, G = gestures([]), selected = null, armed = null, picking = null, lastScene = null, handOrder = {}, prevCounts = {}, prevRoll = -1, prevTokens = {}, cardH = 160, lastFitKey = '';
+    let frame = null, G = gestures([]), selected = null, armed = null, picking = null, closedShow = 0, lastScene = null, handOrder = {}, prevCounts = {}, prevRoll = -1, prevTokens = {}, cardH = 160, lastFitKey = '';
     const speed = () => (o.speed ? o.speed() : 1);
     const colourOf = i => COLOURS[(frame && frame.colours && frame.colours[i]) || TL.SEAT_COLOURS[i]] || '#ccc';
     const nameOf = i => (frame && frame.names && frame.names[i]) || 'Player ' + (i + 1);
@@ -365,6 +375,8 @@
       if (f.timer) { if (!tm) { tm = doc.createElement('div'); tm.className = 'tt-timer'; R.appendChild(tm); } const sec = Math.ceil(f.timer.left / 1000); tm.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); tm.classList.toggle('low', f.timer.left <= 5000); } else if (tm) tm.remove();
       mark();
       animate(before, zoneRects, view);
+      if (view.showing && view.showing.n !== closedShow && !R.querySelector('.tt-show')) showCards(view.showing);
+      else if (!view.showing) { const old = R.querySelector('.tt-show'); if (old) old.remove(); }
       prevTokens = {}; for (const [h, ts] of Object.entries(view.tokens || {})) for (const [t, n] of Object.entries(ts)) prevTokens['token:' + h + ':' + t] = n;
     }
     const CSS_ESC = s => String(s).replace(/["\\]/g, '\\$&');
@@ -448,7 +460,8 @@
       const b = e.target.closest('[data-button]'); if (b) return;
       const p = e.target.closest('[data-piece]'), t = e.target.closest('[data-target]');
       press = { x: e.clientX, y: e.clientY, piece: p ? p.dataset.piece : null, target: t ? t.dataset.target : null, el: p, moved: false, id: e.pointerId };
-      press.long = setTimeout(() => { if (press && !press.moved && press.el && press.el.dataset.up) zoom(press.el); press && (press.zoomed = true); }, 480);
+      const zEl = e.target.closest('[data-zone]');
+      press.long = setTimeout(() => { if (!press || press.moved) return; if (press.el && press.el.dataset.up && !(zEl && zEl.dataset.kind === 'pile')) zoom(press.el); else if (zEl && frame.view.zones[zEl.dataset.zone]) browse(zEl.dataset.zone); else return; press.zoomed = true; }, 480);
     }
     function onMove(e) {
       if (!press || e.pointerId !== press.id) return;
@@ -518,6 +531,27 @@
       P.innerHTML = `<div class="box">${list.map((m, i) => `<button data-i="${i}"><b>${i + 1}</b>${esc((m.ui && m.ui.label) || (game.describe ? game.describe(m) : m.move))}</button>`).join('')}<button data-i="-1" style="background:#2a2338;text-align:center">Not now</button></div>`;
       P.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b && e.target !== P) return; P.remove(); const i = b ? Number(b.dataset.i) : -1; if (i >= 0) o.onMove(list[i]); });
       R.appendChild(P);
+    }
+    // a numbered row of cards, big, with a line saying what happened (or a pile looked through)
+    function cardsOverlay(cls, title, pieces, result, labels) {
+      const P = doc.createElement('div'); P.className = 'tt-zoom ' + cls;
+      P.innerHTML = `<div class="tt-show-box"><h3>${esc(title)}</h3><div class="tt-show-row"></div>${result ? `<p class="tt-show-result">${esc(result)}</p>` : ''}<button class="tt-btn" type="button" data-close="1">OK</button></div>`;
+      const row = P.querySelector('.tt-show-row');
+      pieces.forEach((p, i) => { const cell = doc.createElement('div'); cell.className = 'tt-show-cell'; const e = pieceEl(p, '_show', i, null); e.removeAttribute('data-key'); e.removeAttribute('data-piece'); cell.appendChild(e); cell.insertAdjacentHTML('afterbegin', `<b>${i + 1}</b>`); if (labels && labels[i]) cell.insertAdjacentHTML('beforeend', `<span>${esc(labels[i])}</span>`); row.appendChild(cell); });
+      R.appendChild(P);
+      return P;
+    }
+    function showCards(sh) {
+      const P = cardsOverlay('tt-show', sh.title, sh.pieces, sh.result, sh.labels);
+      if (TL.sound) TL.sound.play('flip');
+      P.addEventListener('click', e => { if (e.target.closest('[data-close]')) { closedShow = sh.n; P.remove(); } });
+    }
+    function browse(zname) {
+      const z = frame.view.zones[zname]; if (!z) return;
+      const seen = z.items.filter(p => !TL.zones.isHidden(p) && !(z.face === 'down' && !(z.shown[p] === 'up') && !(z.seen && z.seen[p] && z.seen[p].includes(frame.viewer)))).reverse();
+      const hidden = z.items.length - seen.length;
+      const P = cardsOverlay('tt-browse', label(zname) || 'Pile', seen, (seen.length ? '' : 'Nothing here you can see.') + (hidden ? (seen.length ? '' : ' ') + hidden + ' face down.' : ''));
+      P.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === P) P.remove(); });
     }
     function zoom(el) {
       const img = el.querySelector('img'); if (!img) return;

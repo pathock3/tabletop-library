@@ -27,6 +27,7 @@
   function revealed(G, a, b, seats) {
     if (!a || !b) return false;
     if ((a.lastRoll && a.lastRoll.n) !== (b.lastRoll && b.lastRoll.n)) return true;
+    if ((a.showing && a.showing.n) !== (b.showing && b.showing.n) && b.showing) return true;        // cards were shown
     if (!b.zones || !TL.zones) return false;
     for (const z of Object.values(b.zones)) for (const p of z.items) {
       for (let k = 0; k < seats; k++) if (TL.zones.visible(b, p, k) && !(a.zones && TL.zones.where(a, p) && TL.zones.visible(a, p, k))) return true;

@@ -50,7 +50,7 @@
     id: 'engine-workbench', title: 'Engine workbench', tagline: 'Every part of the new engine on one table', version: 1,
     seats: { min: 1, max: 1 }, components, faces: parts.faces, layout, theme: 'felt', hidden: false,
     tokens: { coin: { label: 'Coins', colour: '#f5c542' } },
-    help: 'This table holds one of everything the engine can do, so you can try each part.\n\nCards: tap the deck to draw. Drag a card along your hand to put your hand in your own order. Put cards back lets you pick several and returns them under the deck. Drag a card from your hand to the table (or tap it, then tap the table). Tap a card on the table to flip it. Drag it back to your hand. Press and hold any card to see it big.\n\nDice: press Roll. Tap a die to keep it: the next roll leaves it alone.\n\nCoins: tap your coins to take one. Drag a market card to the table for 2 coins.\n\nBoard: drag the pawn up to two spaces.\n\nTrack: tap a space next to the marker.\n\nBag: tap it to pull out a gem. Drag a gem back into the bag.\n\nPlaces: tap a place to send your worker there.\n\nUndo is at the top left. Finish ends the session.',
+    help: 'This table holds one of everything the engine can do, so you can try each part.\n\nCards: tap the deck to draw. Drag a card along your hand to put your hand in your own order. Put cards back lets you pick several and returns them under the deck. Look at the top 3 shows them numbered, with the highest named. Press and hold a pile to look through it. Drag a card from your hand to the table (or tap it, then tap the table). Tap a card on the table to flip it. Drag it back to your hand. Press and hold any card to see it big.\n\nDice: press Roll. Tap a die to keep it: the next roll leaves it alone.\n\nCoins: tap your coins to take one. Drag a market card to the table for 2 coins.\n\nBoard: drag the pawn up to two spaces.\n\nTrack: tap a space next to the marker.\n\nBag: tap it to pull out a gem. Drag a gem back into the bag.\n\nPlaces: tap a place to send your worker there.\n\nUndo is at the top left. Finish ends the session.',
     tips: { start: 'Try everything: tap the deck, drag a card, roll the dice, move the pawn. Undo is at the top left.' },
     sounds: { draw: 'draw', flip: 'flip', roll: 'roll', coin: 'coin', buy: 'coin', keep: 'tap', pull: 'draw', gather: 'shuffle' },
     setup(o) {
@@ -79,6 +79,7 @@
       score(s, { v }) { if (Math.abs(v - TL.track.get(s, 'score', 0)) !== 1) return 'one space at a time'; TL.track.set(s, 'score', 0, v); },
       pull(s, a, ctx) { if (!TL.zones.pull(s, 'bag', 'table', ctx.random)) return 'the bag is empty'; },
       bag(s, { gem }) { TL.cards.mustHold(s, 'table', gem); TL.zones.move(s, gem, 'bag'); },
+      peek3(s) { const top = TL.zones.top(s, 'deck', 3); if (!top.length) return 'the deck is empty'; const hi = top.reduce((a, b) => (TL.deck52.rank(b) > TL.deck52.rank(a) ? b : a)); TL.cards.show(s, { title: 'The top ' + top.length + ' cards of the deck', pieces: top, result: 'Highest: ' + TL.deck52.name(hi) }); },
       putBack(s, { cards }) { if (!Array.isArray(cards) || !cards.length) return 'choose at least one card'; for (const c of cards) { TL.cards.mustHold(s, 'hand@0', c); TL.zones.move(s, c, 'deck', { at: 'bottom' }); } },
       gather(s, a, ctx) { for (const z of ['hand@0', 'table']) for (const p of TL.zones.items(s, z).slice()) if (isStd(p)) TL.zones.move(s, p, 'deck'); TL.zones.shuffle(s, 'deck', ctx.random); },
       work(s, { place }) { for (const k of TL.places.of(s, 0)) TL.places.take(s, k, 0); TL.places.put(s, place, 0); },
@@ -93,6 +94,7 @@
         if (p.startsWith('gem')) out.push({ move: 'bag', args: { gem: p }, ui: { drag: p, to: 'bag' } });
         else { out.push({ move: 'take', args: { card: p }, ui: { drag: p, to: 'hand@0' } }); if (isStd(p)) out.push({ move: 'flip', args: { card: p }, ui: { tap: p } }); }
       }
+      if (TL.zones.count(s, 'deck')) out.push({ move: 'peek3', ui: { button: 'Look at the top 3' } });
       if (TL.zones.count(s, 'hand@0') > 1) out.push({ move: 'putBack', ui: { select: TL.zones.items(s, 'hand@0').slice(), min: 1, button: 'Put cards back', arg: 'cards' } });
       if (TL.dice.free(s, 'tray').length) out.push({ move: 'roll', ui: { button: 'Roll', zone: 'tray' } });
       for (const d of TL.zones.items(s, 'tray')) out.push({ move: 'keep', args: { die: d }, ui: { tap: d } });

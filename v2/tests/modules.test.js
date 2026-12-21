@@ -422,3 +422,13 @@ test('bots play fair: a computer player\'s choice never depends on cards hidden 
   assert.deepEqual(TL.zones.all(guess).sort(), TL.zones.all(a).sort(), 'a guess holds the same pieces');
   assert.notEqual(guess.rng, a.rng, 'and a different random generator, so a look-ahead cannot see a coming roll');
 });
+
+test('cards: a numbered pop-up shows cards to the table or to some seats only, and Undo stops after it', () => {
+  const s = {}; TL.zones.make(s, 'deck', { kind: 'pile' }); TL.zones.add(s, 'deck', ['a#1', 'b#1', 'c#1']);
+  const n = TL.cards.show(s, { title: 'Red peeks', pieces: TL.zones.top(s, 'deck', 2), result: '+4 hearts', seats: [0] });
+  assert.equal(n, 1); assert.deepEqual(s.showing.pieces, ['c#1', 'b#1']);
+  assert.deepEqual(TL.zones.view(s, 0).showing.pieces, ['c#1', 'b#1'], 'the seat it is shown to sees the cards');
+  assert.deepEqual(TL.zones.view(s, 1).showing.pieces, ['?', '?'], 'another seat sees only that cards were shown');
+  assert.equal(TL.zones.view(s, 1).showing.result, '+4 hearts');
+  assert.equal(TL.cards.show(s, { pieces: [] }), 2, 'each showing has its own number, so each screen opens it once');
+});
