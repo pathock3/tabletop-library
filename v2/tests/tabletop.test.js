@@ -132,3 +132,11 @@ test('replays: a game\'s record (seed, options and steps) plays the same game ag
   const bad = { seed: 1, seats: 2, steps: [{ seat: 1, move: { move: 'draw' } }] };
   assert.throws(() => TL.replay(Sample, bad), /step 1/);
 });
+
+test('balance tester: computer against computer reports seats, levels and length, and the harder level wins more', () => {
+  const r = TL.balance(Sample, { games: 30, seats: 2, levels: ['hard', 'easy'] });
+  assert.equal(r.finished, 30);
+  assert.equal(Math.round(r.bySeat.reduce((a, b) => a + b, 0) + (r.draws / r.finished) * 100), 100);
+  assert.ok(r.byLevel.hard > r.byLevel.easy, JSON.stringify(r.byLevel));
+  assert.match(r.text, /Wins by seat/);
+});

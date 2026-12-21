@@ -10,6 +10,12 @@
      o.views (true)    no seat's view may name a piece hidden from it (zones), and every view must be plain JSON
      o.zones (true)    no piece may be in two zones, or lost: the pieces on the table never change (unless o.pieces says)
    Returns { games, steps, undos, ends: { result text: count } }.
+   TL.balance(Game, o) plays computer against computer to see whether a game is fair (SPEC 3.10):
+     o.games (200), o.seats (Game.seats.min, at least 2), o.levels (['medium']) the levels round the table, o.seed (1),
+     o.rotate (true) shifts the levels one seat each game so a level's results are not a seat's, o.maxSteps (20000),
+     o.time ([200, 1500]) milliseconds between moves in a real-time game.
+     Returns { games, finished, draws, bySeat: [win %], byLevel: { level: win % }, length: { mean, min, max },
+     moves: { name: count }, stuck: [seeds that never finished], text } with text a short report to read.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -81,7 +87,59 @@
     return stats;
   }
 
+  function winnersOf(r) {
+    if (!r) return [];
+    if (r.winner !== undefined && r.winner !== null && r.winner >= 0) return [r.winner];
+    if (Array.isArray(r.winners)) return r.winners.slice();
+    if (r.scores && typeof r.scores === 'object') { const e = Object.entries(r.scores), hi = Math.max(...e.map(x => x[1])); return e.filter(x => x[1] === hi).map(x => Number(x[0])); }
+    return [];
+  }
+  function balance(g, o = {}) {
+    const games = o.games || 200, seats = o.seats || Math.max(2, g.seats.min), levels = o.levels || ['medium'];
+    const maxSteps = o.maxSteps || 20000, time = o.time || [200, 1500], rotate = o.rotate !== false;
+    const wins = Array(seats).fill(0), lvWins = {}, lvGames = {}, moves = {}, lengths = [], stuck = [];
+    let finished = 0, draws = 0;
+    for (let k = 0; k < games; k++) {
+      const seed = (o.seed || 1) + k, random = TL.random({ rng: TL.seedFrom ? TL.seedFrom(seed) : seed });
+      const lineup = [...Array(seats).keys()].map(i => levels[(i + (rotate ? k : 0)) % levels.length]);
+      let s = TL.newGame(g, Object.assign({ seats, seed }, o.options ? { options: o.options } : {}));
+      let step = 0;
+      while (!g.isOver(s) && step < maxSteps) {
+        const act = TL.active(g, s);
+        if (!act.length) { if (g.realtime) { s = TL.advance(g, s, time[0] + Math.floor(random.next() * (time[1] - time[0]))); step++; continue; } break; }
+        const seat = act[Math.floor(random.next() * act.length)];
+        const mv = TL.bots.choose(g, s, seat, lineup[seat], random);
+        if (!mv) { if (g.realtime) { s = TL.advance(g, s, time[0]); step++; continue; } break; }
+        const r = TL.apply(g, s, seat, mv);
+        if (!r.ok) break;
+        s = r.state; step++; moves[mv.move] = (moves[mv.move] || 0) + 1;
+        if (g.realtime && random.next() < 0.3) s = TL.advance(g, s, time[0] + Math.floor(random.next() * (time[1] - time[0])));
+      }
+      if (!g.isOver(s)) { stuck.push(seed); continue; }
+      finished++; lengths.push(step);
+      const w = winnersOf(g.result(s));
+      for (const l of lineup) lvGames[l] = (lvGames[l] || 0) + 1;
+      if (!w.length || w.length === seats) { draws++; continue; }
+      for (const i of w) { wins[i] += 1 / w.length; lvWins[lineup[i]] = (lvWins[lineup[i]] || 0) + 1 / w.length; }
+    }
+    const pct = (a, b) => (b ? Math.round((1000 * a) / b) / 10 : 0);
+    const bySeat = wins.map(x => pct(x, finished));
+    // a level's share: its wins over the seats it held
+    const byLevel = {};
+    for (const l of new Set(levels)) { const seatsHeld = lvGames[l] || 0; byLevel[l] = pct(lvWins[l] || 0, seatsHeld); }
+    const mean = lengths.length ? Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length) : 0;
+    const fair = 100 / seats, worst = Math.max(...bySeat.map(x => Math.abs(x - fair)));
+    const text = [
+      `${g.title || g.id}: ${finished} of ${games} games finished (${seats} seats, ${[...new Set(levels)].join(' vs ')})${stuck.length ? `; ${stuck.length} never ended (seeds ${stuck.slice(0, 5).join(', ')})` : ''}.`,
+      `Wins by seat: ${bySeat.map((x, i) => 'seat ' + (i + 1) + ' ' + x + '%').join(', ')}${draws ? `; ties ${pct(draws, finished)}%` : ''}. An even game would be about ${Math.round(fair * 10) / 10}% each.`,
+      worst > Math.max(8, fair * 0.35) ? `Seat order looks like it matters: the furthest seat is ${Math.round(worst * 10) / 10} points from even.` : 'Seat order looks fair.',
+      new Set(levels).size > 1 ? `Wins by level, per seat played: ${Object.entries(byLevel).map(([l, x]) => l + ' ' + x + '%').join(', ')}.` : '',
+      `Game length: ${mean} moves on average (${Math.min(...lengths, Infinity) === Infinity ? 0 : Math.min(...lengths)} to ${Math.max(...lengths, 0)}).`,
+    ].filter(Boolean).join('\n');
+    return { games, finished, draws, bySeat, byLevel, length: { mean, min: lengths.length ? Math.min(...lengths) : 0, max: lengths.length ? Math.max(...lengths) : 0 }, moves, stuck, text };
+  }
+  TL.balance = balance;
   TL.fuzz = fuzz;
-  TL.testing = { fuzz, viewLeak };
+  TL.testing = { fuzz, viewLeak, balance, winnersOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.testing;
 })(typeof window !== 'undefined' ? window : globalThis);

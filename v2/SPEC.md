@@ -169,7 +169,7 @@ v2/
     shell.js              the page around the table: the menu, new-game screen, tips, pass-the-iPad, prompts (3.5)
     bots.js  sound.js     computer players at a human pace; WebAudio sounds
     app.js                TL.run(Game): puts all of it together for one game
-    testing.js            TL.fuzz: whole random games with undo, out-of-turn moves and time
+    testing.js            TL.fuzz: whole random games with undo, out-of-turn moves and time; TL.balance: computer vs computer
   demo/index.html         the engine workbench: a sample game and a tour of every module, to try on the iPad
   template/               a small complete game built only from the engine, to copy for a new game
   games/<id>/             one game
@@ -273,6 +273,8 @@ Taps register instantly. While it's someone else's turn, or a computer is thinki
 **`csv.js`: data you edit in a spreadsheet** **[G]** One CSV per table, columns found by header name, typed once, with loud errors that name the row and column. Sheets of pieces need id, deck, count, name and back.
 
 **Test harness (`testing.js`).** `TL.fuzz(Game, { seeds: 200, seats: [2, 3, 4] })` plays complete games with random legal moves, random undos, random out-of-turn moves and random time for real-time games. It fails on any error, on a refused legal move, on an illegal state the game declares (`check`), on a view that shows a seat something hidden, or on a game that never ends.
+
+**Balance tester.** `TL.balance(Game, { games, seats, levels: ['hard', 'easy'] })` plays computer against computer (levels shift a seat each game) and reports wins by seat, wins by level, ties, game length and games that never end; `node v2/tools/balance.js <template | demo | game id> --seats 3` prints the same report. It answers "does going first win too often?" and "does the Hard computer really play better?" without anyone playing.
 
 ### 3.6 Rules modules
 
