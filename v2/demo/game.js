@@ -54,6 +54,13 @@
     seats: { min: 1, max: 1 }, components, faces: parts.faces, layout, theme: 'felt', hidden: false,
     tokens: { coin: { label: 'Coins', colour: '#f5c542' } },
     help: 'This table holds one of everything the engine can do, so you can try each part.\n\nCards: tap the deck to draw. Drag a card along your hand to put your hand in your own order. Put cards back lets you pick several and returns them under the deck. Look at the top 3 shows them numbered, with the highest named. Press and hold a pile to look through it. Drag a card from your hand to the table (or tap it, then tap the table). Tap a card on the table to flip it. Drag it back to your hand. Press and hold any card to see it big.\n\nDice: press Roll. Tap a die to keep it: the next roll leaves it alone.\n\nCoins: tap your coins to take one. Drag a market card to the table for 2 coins.\n\nCards on the table have a turn button that turns them a quarter turn.\n\nBoard: drag the pawn up to two spaces; it uncovers the spaces around it. Pinch the board, or use + and −, to zoom in, and drag its empty space to look around.\n\nTrack: tap a space next to the marker.\n\nBag: tap it to pull out a gem. Drag a gem back into the bag.\n\nScore sheet: after a roll, tap the box of the dice total (left to right), tap a number box to write any total, or take a miss.\n\nPlaces: tap a place to send your worker there.\n\nUndo is at the top left. Finish ends the session.',
+    tutorial: { seed: 11, steps: [
+      { say: 'This table has one of each thing the engine can do. Here is a short tour.' },
+      { say: 'Tap the deck to draw a card into your hand.', move: 'draw' },
+      { say: 'Drag that card from your hand onto the table.', move: 'play' },
+      { say: 'Press Roll to roll the dice.', move: 'roll' },
+      { say: 'Tap a die to keep it, so the next roll leaves it alone.', move: 'keep' },
+    ], done: 'That\u2019s the tour. Everything else on the table works the same way: what you can touch is lit.' },
     tips: { start: 'Try everything: tap the deck, drag a card, roll the dice, move the pawn. Undo is at the top left.' },
     // setup choices, a level ladder with records, profiles and save slots: only here to try the start screen's parts
     options: [{ id: 'coins', label: 'Starting coins', choices: [[2, '2 coins'], [5, '5 coins']], default: 2 }],

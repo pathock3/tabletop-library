@@ -73,6 +73,9 @@
 .sh-replay button { min-width: 52px; min-height: 52px; border-radius: 26px; border: 0; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; } .sh-replay .at { min-width: 90px; text-align: center; font-weight: 700; }
 .sh-field { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid #4b4163; background: #15111d; color: #fff; font: 20px -apple-system, system-ui, sans-serif; padding: 0 12px; box-sizing: border-box; }
 .sh-end-lines p { font-size: 18px; }
+.sh-coach { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); width: min(560px, 92vw); z-index: 40; pointer-events: none; }
+.sh-coach-box { pointer-events: auto; background: #fffbe8; color: #2a2116; border-radius: 16px; padding: 12px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.45); border: 3px solid #ffd23f; }
+.sh-coach-box p { margin: 6px 0 10px; font-size: 18px; } .sh-coach-box .sh-b { margin-top: 6px; }
 .sh-turned > .sh-card, .sh-far { rotate: 180deg; }
 .sh-both { flex-direction: column; gap: 12px; } .sh-both .sh-card { max-height: 46vh; }
 .sh[data-split] .sh-menu-btn { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); }
@@ -151,6 +154,7 @@
             ${!always && game.faceToFace !== false && players.slice(0, n).filter(p => p.kind === 'human').length >= 2 && players.slice(0, n).filter(p => p.kind === 'human').length <= 4 ? `<label class="sh-check"><input type="checkbox" data-a="split" ${split ? 'checked' : ''}> Face to face: each person gets their own side of the screen</label>` : ''}
             ${game.help ? `<label class="sh-check"><input type="checkbox" data-a="teach" ${teach ? 'checked' : ''}> Teach me how to play</label>` : ''}
             <button class="sh-b ${opts.saved ? '' : 'go'}" data-a="new">${opts.saved ? 'New game' : 'Start'}</button>
+            ${game.tutorial ? '<button class="sh-b" data-a="learn">Learn by playing</button>' : ''}
             ${opts.records && opts.records.length ? '<button class="sh-b quiet" data-a="records">Records</button>' : ''}
             ${o.home ? `<a class="sh-b quiet" href="${esc(o.home)}">Back to the library</a>` : ''}</div>
             ${game.credits ? `<div class="sh-sub" style="font-size:13px;margin-top:14px">${esc(game.credits)}</div>` : ''}`;
@@ -174,6 +178,7 @@
           }
           if (!a || a.tagName === 'INPUT') return;
           if (a.dataset.a === 'records') { sheet('Records', opts.records.map(([k, v]) => k + ': ' + v)); return; }
+          if (a.dataset.a === 'learn') { L.close(); menuBtn.hidden = false; resolve({ action: 'learn' }); return; }
           if (a.dataset.a === 'continue') { L.close(); menuBtn.hidden = false; resolve({ action: 'continue' }); }
           if (a.dataset.a === 'new') {
             const list = players.slice(0, n).map((p, i) => ({ kind: p.kind, level: p.level, name: (p.name || '').trim() || (p.kind === 'bot' ? 'Computer ' + (i + 1) : 'Player ' + (i + 1)) }));
@@ -237,6 +242,16 @@
       const t = doc.createElement('div'); t.className = 'sh-toast'; t.textContent = text; R.appendChild(t);
       toastT = setTimeout(() => t.remove(), ms);
     }
+    // the coach of a guided first game: one line at a time, over the table, with Next when there is nothing to tap
+    let coachL = null;
+    function coach(text, o2 = {}) {
+      if (coachL) { coachL.el.remove(); coachL = null; }
+      if (!text) return Promise.resolve();
+      return new Promise(res => {
+        coachL = layer('sh-coach', `<div class="sh-coach-box"><b>${esc(o2.title || 'Learn by playing')}</b><p>${esc(text)}</p>${o2.next ? `<button class="sh-b go" data-a="next">${esc(o2.next === true ? 'Next' : o2.next)}</button>` : ''}<button class="sh-b quiet" data-a="stop">Stop the lesson</button></div>`); open--;   // the coach does not stop the game
+        coachL.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'stop') { coachL.el.remove(); coachL = null; res('stop'); } else if (b.dataset.a === 'next') res('next'); });
+      });
+    }
     function tip(id, text) {
       text = text || (game.tips || {})[id];
       if (!text || seen.has(id) || tipShown) return false;
@@ -282,7 +297,7 @@
         L.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; L.close(); res(b.dataset.a); });
       });
     }
-    return { el: R, start, menu, help, sheet, copyBox, toast, tip, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
+    return { el: R, start, menu, help, sheet, copyBox, toast, tip, coach, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
   }
   TL.shell = { create };
 })(typeof window !== 'undefined' ? window : globalThis);

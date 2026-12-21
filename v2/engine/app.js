@@ -133,7 +133,8 @@
       const v = only !== undefined ? only : viewer(), act = TL.active(G, state), covered = coverFor !== null;
       const seeAs = covered ? -1 : v;
       const mayAct = mayMove() && !covered && seeAs >= 0 && (act.includes(seeAs) || G.anytimeUI);
-      const moves = mayAct ? TL.legalMoves(G, state, seeAs) : [];
+      let moves = mayAct ? TL.legalMoves(G, state, seeAs) : [];
+      if (lesson && humans().includes(seeAs)) moves = moves.filter(m => lessonAllows(m));
       const bots = {}; players().forEach((p, i) => { if (p.kind === 'bot') bots[i] = p.level; });
       const view = TL.view(G, state, seeAs);
       let banner = '';
@@ -141,7 +142,7 @@
       else if (G.isOver(state)) banner = 'Game over';
       else if (nSeats() > 1) banner = act.includes(seeAs) ? (humans().length > 1 ? names()[seeAs] + ': your turn' : 'Your turn') : act.length === 1 ? names()[act[0]] + (bots[act[0]] ? ' is thinking…' : '\u2019s turn') : '';
       const timer = G.showTimer && TL.timeLeft(state, G.showTimer) !== null ? { left: TL.timeLeft(state, G.showTimer) } : null;
-      return { view, viewer: seeAs, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, moves, banner, bots, timer };
+      return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, moves, banner, bots, timer };
     }
     function render() {
       if (screen !== 'table' || !state) return;
@@ -208,6 +209,7 @@
       if (G.fxFor) { const f = G.fxFor(before, state, mv, seat); if (f && (!Array.isArray(f) || f.length)) setTimeout(() => { if (panes.length) panes.forEach(p => p.table.fx(f)); else table.fx(f); }, 0); }
       if (r.out && typeof r.out === 'object' && r.out.say) shell.toast(r.out.say);
       if (G.tipsFor) for (const id of G.tipsFor(state, mv, seat) || []) if (shell.tip(id)) break;
+      if (lesson && humans().includes(seat) && lessonStep() && lessonStep().move && lessonAllows(mv)) { lesson.i++; setTimeout(showLesson, 300 * shell.settings.speed); }
       write(true);
       after();
     }
@@ -300,8 +302,36 @@
     function stopClock() { if (clock) clearInterval(clock); clock = null; }
 
     // ---- screens ----
+    // ---- Learn by playing (game.tutorial): a guided first game ----
+    //   game.tutorial = { players: [{ kind, level, name }], seed, steps: [{ say, move?: 'name', args?: { … }, when?(s) }] }
+    //   A step with a move lets only that move be made (the table lights it), then the next step shows; a step with
+    //   only words waits for Next. The other seats play as computers. When the steps run out the game goes on freely.
+    let lesson = null;
+    const lessonStep = () => (lesson ? G.tutorial.steps[lesson.i] : null);
+    function lessonAllows(m) {
+      const st = lessonStep(); if (!st) return true;
+      if (!st.move) return false;
+      if ((Array.isArray(st.move) ? !st.move.includes(m.move) : st.move !== m.move)) return false;
+      return !st.args || Object.entries(st.args).every(([k, v]) => JSON.stringify((m.args || {})[k]) === JSON.stringify(v));
+    }
+    function showLesson() {
+      if (!lesson) return;
+      const st = lessonStep();
+      if (!st) { lesson = null; shell.coach(G.tutorial.done || 'That\u2019s the game. Play on as you like, or start a new game from the menu.', { next: 'Play on' }).then(() => shell.coach(null)); render(); tick(); return; }
+      shell.coach(st.say, { next: !st.move, title: 'Step ' + (lesson.i + 1) + ' of ' + G.tutorial.steps.length }).then(a => {
+        if (a === 'stop') { lesson = null; render(); tick(); return; }
+        if (a === 'next' && !lessonStep().move) { lesson.i++; showLesson(); }
+      });
+      render();
+    }
+    function startLesson() {
+      const T = G.tutorial, list = T.players || [{ kind: 'human', level: 'medium', name: 'You' }].concat([...Array(Math.max(0, (G.seats.min || 1) - 1))].map((_, i) => ({ kind: 'bot', level: 'easy', name: 'Computer ' + (i + 2) })));
+      newGame(list, { seed: T.seed });
+      lesson = { i: 0 }; showLesson();
+    }
     function newGame(list, extra = {}) {
-      const seed = Math.floor(rng.next() * 2147483646) + 1;
+      lesson = null; shell.coach(null);
+      const seed = extra.seed || Math.floor(rng.next() * 2147483646) + 1;
       const opts = Object.assign({ names: list.map(p => p.name), players: list }, extra.previous ? { previous: extra.previous } : {});
       if (extra.options) opts.options = extra.options;
       if (extra.level) opts.level = extra.level;
@@ -363,6 +393,7 @@
       table.el.style.display = 'none'; splitBox.style.display = 'none'; shell.showMenuButton(false);
       shell.start(startOpts()).then(c => {
         if (c.action === 'continue' && load(store.get('game'))) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
+        else if (c.action === 'learn') startLesson();
         else newGame(c.players || players(), { options: c.options, level: c.level, split: c.split });
       });
     }

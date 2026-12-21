@@ -246,6 +246,10 @@
 [data-text="1.4"] .tt-banner, [data-text="1.4"] .tt-label, [data-text="1.4"] .tt-btn, [data-text="1.4"] .tt-who, [data-text="1.4"] .tt-count, [data-text="1.4"] .tt-offer-text, [data-text="1.4"] .tt-chips, [data-text="1.4"] .tt-show-box { zoom: 1.4; }
 .tt [data-tl-btn]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .tt * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+@keyframes tt-point { 0%, 100% { box-shadow: 0 0 0 3px #ffd23f, 0 0 0 0 rgba(255,210,63,.7); } 50% { box-shadow: 0 0 0 3px #ffd23f, 0 0 0 14px rgba(255,210,63,0); } }
+.tt.tt-coach .tt-p.can, .tt.tt-coach .tt-zone.tt-can, .tt.tt-coach .tt-place.can, .tt.tt-coach .tt-box.can, .tt.tt-coach .tt-bar .tt-btn { animation: tt-point 1.2s ease-in-out infinite; border-radius: 10px; }
+.tt-acts { flex-direction: column; gap: 14px; } .tt-acts img { max-height: 55vh; }
+.tt-act-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 92vw; }
 .tt-sheet { display: flex; flex-direction: column; gap: 6px; padding: 4px; background: #f7f1e1; color: #2a2116; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
 .tt-sheet-row { display: flex; align-items: center; gap: 8px; }
 .tt-sheet-row > b { min-width: 64px; font-size: 14px; }
@@ -553,6 +557,7 @@
       const prevFrame = frame;
       frame = f; G = gestures(f.moves || []);
       R.dataset.text = String(o.textSize ? o.textSize() : 1);
+      R.classList.toggle('tt-coach', !!f.coach);
       const mk = JSON.stringify((f.moves || []).map(m => [m.move, m.args])); if (mk !== movesKey) { movesKey = mk; movesAt = Date.now(); }
       if (selected && !G.draggable.has(selected)) selected = null;
       const view = f.view || {}, sc = scene(game, view, f.viewer, f.seats); lastScene = sc;
@@ -721,7 +726,7 @@
       const p = e.target.closest('[data-piece]'), t = e.target.closest('[data-target]');
       press = { x: e.clientX, y: e.clientY, piece: p ? p.dataset.piece : null, target: t ? t.dataset.target : null, el: p, moved: false, id: e.pointerId };
       const zEl = e.target.closest('[data-zone]');
-      press.long = setTimeout(() => { if (!press || press.moved) return; if (press.el && press.el.dataset.up && !(zEl && zEl.dataset.kind === 'pile')) zoom(press.el); else if (zEl && frame.view.zones[zEl.dataset.zone]) browse(zEl.dataset.zone); else return; press.zoomed = true; }, 480);
+      press.long = setTimeout(() => { if (!press || press.moved) return; if (press.el && (press.el.dataset.up || actionsOf(press.el.dataset.piece || '').length) && !(zEl && zEl.dataset.kind === 'pile')) zoom(press.el); else if (zEl && frame.view.zones[zEl.dataset.zone]) browse(zEl.dataset.zone); else return; press.zoomed = true; }, 480);
     }
     function onMove(e) {
       if (!press || e.pointerId !== press.id) return;
@@ -823,10 +828,28 @@
       const P = cardsOverlay('tt-browse', label(zname) || 'Pile', seen, (seen.length ? '' : 'Nothing here you can see.') + (hidden ? (seen.length ? '' : ' ') + hidden + ' face down.' : ''));
       P.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === P) P.remove(); });
     }
+    // press and hold a piece: it shows big, with a button for every move it has (play it there, flip it, turn it…);
+    // with nothing to do it closes when you let go
+    function actionsOf(piece) {
+      const out = [], zl = t => { const z = frame.view.zones[t]; return z ? (label(t) || t) : t.startsWith('cell:') ? 'there' : t.replace(/^(place|space):/, '').replace(/-/g, ' '); };
+      for (const m of G.tap[piece] || []) out.push({ label: (m.ui.label || m.ui.button || G_describe(m)), list: [m], key: 'tap:' + piece });
+      for (const [t, list] of Object.entries(G.drag[piece] || {})) out.push({ label: list[0].ui.label || ('Move to ' + zl(t)), list, key: 'drag:' + piece + '>' + t });
+      for (const m of G.turns[piece] || []) out.push({ label: m.ui.label || 'Turn', list: [m], key: 'turn:' + piece });
+      return out;
+    }
+    const G_describe = m => String(m.move).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
     function zoom(el) {
-      const img = el.querySelector('img'); if (!img) return;
-      const Zm = doc.createElement('div'); Zm.className = 'tt-zoom'; Zm.innerHTML = `<img alt="" src="${img.src}">`;
-      Zm.addEventListener('pointerup', () => Zm.remove()); R.appendChild(Zm);
+      const img = el.querySelector('img'), piece = el.dataset.piece, acts = piece ? actionsOf(piece) : [];
+      if (!img && !acts.length) return;
+      const Zm = doc.createElement('div'); Zm.className = 'tt-zoom' + (acts.length ? ' tt-acts' : '');
+      Zm.innerHTML = (img ? `<img alt="" src="${img.src}">` : '') + (acts.length ? `<div class="tt-act-list">${acts.map((a, i) => `<button class="tt-btn" type="button" data-act="${i}">${esc(a.label)}</button>`).join('')}<button class="tt-btn quiet" type="button" data-act="close">Close</button></div>` : '');
+      if (!acts.length) Zm.addEventListener('pointerup', () => Zm.remove());
+      else {
+        // the finger that held the piece lets go over this menu: only a new touch counts
+        let armedUp = false; Zm.addEventListener('pointerdown', () => { armedUp = true; });
+        Zm.addEventListener('click', e => { if (!armedUp) return; const b = e.target.closest('[data-act]'); if (!b) { if (e.target === Zm) Zm.remove(); return; } Zm.remove(); if (b.dataset.act !== 'close') { const a = acts[+b.dataset.act]; perform(a.list, a.key); } });
+      }
+      R.appendChild(Zm);
     }
     function onClick(e) {
       const cb = e.target.closest('[data-cam]');

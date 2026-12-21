@@ -46,6 +46,13 @@
     components: D52.components, faces: D52.faces, layout,
     theme: 'felt',
     help: 'Play a card of the same suit or the same number as the top of the discard pile.\n\nAn 8 can be played on anything: then you choose the next suit.\n\nIf you cannot play (or would rather not), tap the draw pile to draw one card. If it fits you may play it; otherwise tap Pass.\n\nThe first player to play all their cards wins.\n\nDrag a card onto the discard pile, or tap the card and then tap the pile.',
+    // Learn by playing: a guided first game against two easy computers
+    tutorial: { seed: 7, players: [{ kind: 'human', level: 'medium', name: 'You' }, { kind: 'bot', level: 'easy', name: 'Computer 2' }, { kind: 'bot', level: 'easy', name: 'Computer 3' }], steps: [
+      { say: 'Get rid of all your cards first. A card can go on the discard pile when it matches the top card\u2019s suit or number. Eights match anything.' },
+      { say: 'Drag a card that matches onto the discard pile. The cards you can play are lit.', move: 'play' },
+      { say: 'Now the computers take their turns. When you have nothing that matches, tap the draw pile.', move: ['play', 'draw'] },
+      { say: 'Keep going: play a match, or draw. After drawing you may play the card you drew, or pass.', move: ['play', 'draw', 'pass'] },
+    ], done: 'You know the whole game now. The first to play their last card wins.' },
     tips: { start: 'Drag a card from your hand onto the discard pile, or tap the draw pile if you cannot play.', eight: 'You played an 8, so you chose the next suit.' },
     sounds: { draw: 'draw', play: 'place', pass: 'tap' },
     setup(o) {
