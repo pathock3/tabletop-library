@@ -149,3 +149,16 @@ test('Tabletop Simulator export: every physical piece becomes a named, traceable
   const z = TL.tts.zip([{ name: 'a.txt', data: 'hello' }, { name: 'b/c.txt', data: 'hi' }]);
   const dv = new DataView(z.buffer); assert.equal(dv.getUint32(0, true), 0x04034b50); assert.equal(dv.getUint16(z.length - 12, true), 2);
 });
+
+test('print and play: every printable piece at real size on pages, backs mirrored, a parts list last', () => {
+  require('vm').runInThisContext(require('./helpers').read('v2/engine/print.js'));
+  require(require('path').join(ROOT, 'v2/template/game.js'));
+  const P = TL.print.pages(globalThis.SampleGame, { paper: 'letter' });
+  const faces = P.filter(p => /faces/.test(p.svg) && !/backs/.test(p.title));
+  assert.equal(faces.length, 6, '52 poker cards, nine to a letter page');
+  assert.equal(P.length, 6 * 2 + 1, 'each page of faces has its page of backs, then the parts list');
+  assert.equal((faces[0].svg.match(/<image /g) || []).length, 9);
+  assert.match(P[0].svg, /width="215.9mm" height="279.4mm"/);
+  assert.match(P[P.length - 1].svg, /parts/);
+  assert.match(TL.print.pages(globalThis.SampleGame, { paper: 'a4' })[0].svg, /width="210mm"/);
+});

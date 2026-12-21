@@ -405,6 +405,7 @@
       if (save && save.log) items.push({ label: 'Game log and replay', run: showLog });
       if (save && save.steps) items.push({ label: 'Copy a bug report', run: bugReport });
       if (TL.tts && G.components && G.components.length && !(o.tts === false)) items.push({ label: 'Export for Tabletop Simulator', run: exportTTS });
+      if (TL.print && G.components && G.components.length) items.push({ label: 'Print and play', run: () => shell.prompt({ title: 'Print and play', text: 'Every card and token at its real size, with cut marks and the backs on the pages after. Print at 100%.', kind: 'pick', options: [{ label: 'Letter paper', v: 'letter' }, { label: 'A4 paper', v: 'a4' }] }).then(p => { if (p && !TL.print.open(G, { paper: p.v })) shell.toast('Allow pop-ups for this page to print'); resume(); }) });
       shell.menu({ items, onNew: () => { resume(); toStart(); }, onClose: resume, onSettings: () => render() });
     }
     // ---- Tabletop Simulator: the pieces and the starting table as a save and its pictures (engine/tts.js, SPEC 3.8) ----

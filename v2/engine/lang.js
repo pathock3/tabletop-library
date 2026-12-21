@@ -37,6 +37,7 @@
     'offers {x}': 'ofrece {x}', 'You offer {x}': 'Ofreces {x}', '{x} for {y}': '{x} por {y}', 'Replay · step {x} of {y}': 'Repetición · paso {x} de {y}', 'Score sheet': 'Hoja de puntos',
     'Player {n}': 'Jugador {n}', 'Computer {n}': 'Computadora {n}', 'You': 'Tú', 'Device': 'Dispositivo',
     '{x}, {n} pieces': '{x}, {n} piezas', '{x}, 1 piece': '{x}, 1 pieza', '{x}, {who}, {n} pieces': '{x}, {who}, {n} piezas',
+    'Print and play': 'Imprimir y jugar', 'Letter paper': 'Papel carta', 'A4 paper': 'Papel A4', 'Learn by playing': 'Aprende jugando', 'Stop the lesson': 'Terminar la lección', 'Next': 'Siguiente', 'Play on': 'Seguir jugando', 'Counter': 'Contraoferta', 'Move to {x}': 'Mover a {x}', 'Step {x} of {y}': 'Paso {x} de {y}',
     'End turn': 'Terminar turno', 'Put back': 'Devolver', 'face down': 'boca abajo', 'Drawing the pieces…': 'Dibujando las piezas…', 'Export ready: {x}': 'Exportación lista: {x}',
   } };
   let code = 'en', rules = [];
