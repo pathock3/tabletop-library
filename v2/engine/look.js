@@ -13,7 +13,15 @@
      start(root, ctx) -> Promise optional: the game's own front screen (ctx.saved, ctx.help, ctx.settings): resolves
                                  { action: 'continue' } or { action: 'new', players, options }, as the shell's start does
      end(root, text, ctx) -> Promise     optional: the game's own end screen (text: resultText's; ctx.result: G.result,
-                                 ctx.names); resolves 'again' or 'home'
+                                 ctx.names, ctx.news: what the campaign gained, ctx.level, ctx.campaign, ctx.players, ctx.sound);
+                                 resolves 'again', 'home' or { action: 'new', players, level, options } (a next level, say)
+     pauseBefore(mv, seat, api)  optional: true holds a computer player's move until the screen lets go (api.hold(false)),
+                                 as when a finished turn stays on the table until a tap; the move is made then
+     cover(root, name, ctx) -> Promise   optional: the game's own hand-over card between people at one screen
+     tips: false                 the game's screen gives its own first-time notes (the engine's tips stay away)
+     autoMoves: false            the screen makes the moves the engine would make by itself (ui.auto) when its films end
+     endSounds: false            the screen plays its own end-of-game sounds (ctx.sound)
+     start's ctx also has campaign (the progress: status, unlock, reset), camp (game.campaign) and records
    }
    api: the look's way back into the engine
      api.moves                   the legal moves of the seat at this screen (empty when it is not their turn)
@@ -24,6 +32,8 @@
      api.hurry()                 finish the computer player's turn now (a tap while it plays, as the old screens did)
      api.hold(on)                hold the next computer player until the screen says go (a "tap to go on" pause)
      api.speed(), api.reduced()  the animation speed setting, and reduced motion
+     api.sound(name, opts)       play one of the game's sounds
+     api.again(), api.home()     a fresh game with the same players and options; back to the front screen (the game is kept)
      api.esc(text)               HTML escaping
    ===================================================================== */
 (function (root) {
@@ -60,12 +70,16 @@
       speed: () => (o.speed ? o.speed() : 1),
       reduced: () => !!(reducedQ && reducedQ.matches),
       toast: t => o.toast && o.toast(t),
+      sound: (name, opts) => { try { if (TL.sound) TL.sound.play(name, opts); } catch (e) { /* sound never stops the game */ } },
+      again: () => o.onAgain && o.onAgain(),
+      home: () => o.onHome && o.onHome(),
     };
     return {
       el: R,
       render(f) { frame = f; if (!mounted) { mounted = true; L.mount(R, api); } L.render(f, api); },
       fx(list) { if (L.fx) L.fx(list, api); },
       holding: () => holding,
+      pauseBefore(mv, seat) { if (!L.pauseBefore || !L.pauseBefore(mv, seat, api)) return false; holding = true; return true; },
       destroy() { if (L.unmount) L.unmount(R); R.remove(); },
       api,
     };

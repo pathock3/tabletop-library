@@ -5,7 +5,7 @@ const vm = require('vm');
 const { read, scriptsOf, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 
 const TL = loadToolkit();
-for (const f of ['data', 'bots', 'pieces', 'game']) vm.runInThisContext(read(`v2/games/fossil-frenzy/${f}.js`), { filename: `v2/games/fossil-frenzy/${f}.js` });
+for (const f of ['data', 'bots', 'pieces', 'look.css', 'look', 'game']) vm.runInThisContext(read(`v2/games/fossil-frenzy/${f}.js`), { filename: `v2/games/fossil-frenzy/${f}.js` });
 const { GAME_DATA: D, FossilFrenzyGame: G, FossilFrenzyPieces: P } = vm.runInThisContext('({ GAME_DATA, FossilFrenzyGame, FossilFrenzyPieces })');
 
 // the old game's rules, opponents and campaign, in a sandbox of their own
@@ -153,4 +153,31 @@ test('the campaign (engine campaign screens): a level picks its board and its op
   const mem = { d: { campaign: JSON.stringify({ beaten: ['beginner'] }) }, get(k) { return this.d[k] || null; }, set(k, v) { this.d[k] = v; } };
   const C = TL.campaign.open(mem, { key: TL.campaign.key(null) });
   assert.deepEqual(C.status(G.campaign).map(l => l.state), ['beaten', 'open', 'locked', 'locked', 'locked'], 'the old campaign key and shape are the engine\'s');
+});
+
+test('its own screen is the v1 table: the v1 stylesheet byte for byte, the computer at the v1 pace, its finished turn held for a tap', () => {
+  const html = read('games/fossil-frenzy/index.html'), css = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/g) || []).map(x => x.replace(/^<style[^>]*>|<\/style>$/g, '')).join('\n');
+  assert.equal(vm.runInThisContext('TornTreasureLookCSS'), css);
+  const L = G.look;
+  assert.ok(L && L.mount && L.render && L.start && L.end && L.cover && L.pauseBefore, 'a look with its front screen, turn card, end screen and held turns');
+  assert.equal(L.tips, false); assert.equal(L.autoMoves, false); assert.equal(L.endSounds, false);
+  // the v1 pace: a computer peeks at once, flips after D.pace.peek, its own tile after D.pace.flip, and its End turn comes at once (to be held)
+  const players = [{ kind: 'bot', level: 'medium' }, { kind: 'bot', level: 'medium' }];
+  let s = TL.newGame(G, { seed: 9, seats: 2, players }), seen = new Set();
+  for (let n = 0; n < 400 && !G.isOver(s); n++) {
+    const seat = s.turn, w = G.botWait(s, seat, 'medium'), mv = TL.bots.choose(G, s, seat, 'medium', TL.random({ rng: n + 1 }));
+    if (mv.move === 'endTurn') assert.equal(w, 0);
+    else if (s.phase === 'action') assert.equal(w, mv.move === 'bank' ? 700 : 0);
+    else if (s.phase === 'peeked') assert.equal(w, D.pace.peek);
+    else assert.equal(w, D.pace.flip);
+    seen.add(mv.move);
+    s = TL.apply(G, s, seat, mv).state;
+  }
+  assert.ok(seen.has('peek') && seen.has('endTurn'));
+  // what the table shows everyone: where a peek was made (not what is under it), each computer's slips, the torn section of a gem in view
+  s = TL.newGame(G, { seed: 3, seats: 2, players });
+  const tid = 0; s = TL.apply(G, s, s.turn, { move: 'peek', args: { tid } }).state;
+  const other = 1 - s.turn, v = G.viewFor(s, other);
+  assert.equal(v.peekAt, tid); assert.equal(v.old.peeked, null); assert.equal(v.slips.length, 2);
+  assert.ok(Object.keys(G.viewFor(s, s.turn).gemPiece).every(k => +k === tid));
 });

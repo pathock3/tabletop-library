@@ -367,6 +367,7 @@
   // ---------------- the look ----------------
   const look = {
     css: OneMoreLookCSS,
+    tips: false,          // (v1 has its own prompts above the table, not the engine's first-time notes)
     mount(rootEl, api) {
       ui.api = api;
       $root = rootEl;

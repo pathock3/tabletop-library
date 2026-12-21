@@ -34,7 +34,7 @@
      privateTurns        true: what the player whose turn it is sees is private (a memory game's peek)
      hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the
                          screen while someone else takes a private turn)
-     dock                where the buttons sit: { x: 'left' | 'right', y: 'top' | 'bottom' }, or a function giving that (asked again at each redraw,
+     dock                where the buttons sit: { x: 'left' | 'right', y: 'top' | 'bottom', dx, dy (pixels in from that corner) }, or a function giving that (asked again at each redraw,
                          so the buttons can move off whatever this screen needs)
      undo                the game's own Undo, used instead of the toolkit's when nobody is connected (optional):
                          { can(mode, seat), run(mode, seat), why(mode, seat), seat(), fairText, playtestText }; mode is 'fair' or 'playtest'.
@@ -148,7 +148,10 @@
 
     // ---------------- the buttons ----------------
     const style = doc.createElement('style'); style.textContent = CSS; doc.head.appendChild(style);
-    const dock = doc.createElement('div'); dock.className = 'tl-dock'; dock.dataset.x = (h.dock && h.dock.x) || 'left'; dock.dataset.y = (h.dock && h.dock.y) || 'bottom';
+    const dock = doc.createElement('div'); dock.className = 'tl-dock';
+    // where the buttons sit; dx / dy (pixels) move them in from that corner, beside a game's own button there
+    const placeDock = d => { d = d || {}; dock.dataset.x = d.x || 'left'; dock.dataset.y = d.y || 'bottom'; const edge = (side, n) => (n ? `calc(max(8px, env(safe-area-inset-${side})) + ${Number(n) || 0}px)` : ''); dock.style.left = dock.dataset.x === 'left' ? edge('left', d.dx) : ''; dock.style.right = dock.dataset.x === 'right' ? edge('right', d.dx) : ''; dock.style.top = dock.dataset.y === 'top' ? edge('top', d.dy) : ''; dock.style.bottom = dock.dataset.y === 'bottom' ? edge('bottom', d.dy) : ''; };
+    placeDock(typeof h.dock === 'function' ? null : h.dock);
     dock.innerHTML = `<button class="tl-b tl-undo" aria-label="Undo">${ICON.undo}<span>Undo</span></button><button class="tl-b tl-redo" aria-label="Redo" hidden>${ICON.redo}</button><button class="tl-b tl-more" aria-label="New engine menu: undo, online play, watching">${ICON.more}</button>`;
     const block = doc.createElement('div'); block.className = 'tl-block'; block.hidden = true; block.innerHTML = '<div class="tl-pill"></div>';
     ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t => block.addEventListener(t, e => { e.stopPropagation(); if (t !== 'touchstart' && t !== 'pointerdown') e.preventDefault(); }, true));
@@ -173,7 +176,7 @@
       const s = S.session, inf = curInfo();
       if (s && s.role === 'host' && inf && inf.humans && String(inf.humans) !== String(s.humans)) { s.humans = inf.humans.slice(); return syncRoles(); }          // (a new game with other people's seats in it)
       dock.hidden = !(inGame || s);
-      if (typeof h.dock === 'function') { let d = null; try { d = h.dock(); } catch (e) { d = null; } d = d || {}; dock.dataset.x = d.x || 'left'; dock.dataset.y = d.y || 'bottom'; }          // (a game whose free corner moves from screen to screen)
+      if (typeof h.dock === 'function') { let d = null; try { d = h.dock(); } catch (e) { d = null; } placeDock(d); }          // (a game whose free corner moves from screen to screen)
       const u = $('.tl-undo'), r = $('.tl-redo');
       const can = own() ? (s && s.role === 'guest' ? true : ownCan()) : hist.undoTarget(S.mode, mine) >= 0;
       u.classList.toggle('off', !can); u.hidden = !!(s && s.role === 'watcher');

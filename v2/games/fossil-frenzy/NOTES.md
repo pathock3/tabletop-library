@@ -18,16 +18,24 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). The folder, ids and s
 - The old sounds, a match or a dig-up ending the turn by itself after a moment, two gems staying quiet until the third lands.
 - A game saved on the earlier /v2/ page (Pass & Play first, else the campaign one) is carried over: board, maps, points and the opponent's memory.
 
-## What changed (the engine's look and feel, for Patrick to tune)
+## Its own screen: the v1 table (December 21, 2026)
 
-- The table, the hex board, the new-game screen, the menu, tips and the end screen are the engine's.
-- Computer opponents can also sit in Pass & Play, in a game of 2 to 4 (Beginner, Normal or Master).
-- The campaign also records your best score on each level you beat.
-- Not carried over yet: the two films (a map flying together, a chest being dug up) are now a flash and a short pause. Pass & Play's rings on tiles the others flipped since your last turn are not carried over yet.
+Patrick's direction: the rebuild on the engine's own table was a big step back from his v1 interface, so the v1 screen is recreated on the engine (`look.js`, with `look.css.js`: the v1 stylesheet byte for byte, a test checks it). Its drawings, words, sizes and places are v1's `ui.js`.
+- The table: the scoreboard along the top (big scores, each player's found maps under them, tap one to dig it), the line that says what happened, the sand board with the torn map faces, the dashed ring of a peek and the eye as a computer peeks, End turn bottom right, ☰ bottom left, the card that says whose turn it is ("Tap to watch" / "Tap to start your turn"), the two films (a map flying together, a chest dug up), the rules reminders (the found-map note pointing at the map, "What's that?" and the gem picture) and Pass & Play's rings on the tiles the others flipped since your last turn.
+- The front screen: Campaign (its pips, the five opponents with their small boards, locked until the one before is beaten), Pass & Play (2 to 4 names, board size, rules reminders), Continue or start a new game, How to play, Settings (sound, prompts, unlock all, reset campaign).
+- The end: the board stays until a tap, then the results, confetti, Next (the next opponent), Play again, Main menu.
+- A computer's turn is played one move at a time at the v1 pace (`botWait`), and its finished turn stays on the table until you tap (`look.pauseBefore`): that tap ends it and starts your own turn. A tap while it plays skips ahead.
+- The engine runs the rules, the opponents, Undo, saving and online play: ☰ → "Undo, online play and more" opens the engine's menu; the Undo buttons sit beside ☰.
+
+What differs from v1:
+- One game in progress is kept (the engine's save), not one per way of playing. Choosing Campaign or Pass & Play with a game in progress asks first and says which kind it is.
+- Pass & Play's rings and the rules reminders already given are remembered while the page is open, not across a reload.
+- The Campaign's progress is the engine's (shared with the earlier /v2/ page); "Unlock all" opens every level there and "Reset campaign" clears it.
+- The match chime plays as the second tile turns over (the engine's sound for the move) rather than when the halves meet in the film.
 
 ## Known limits
 
-- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only.
+- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole games in the Campaign and in Pass & Play, with and without the films).
 
 ## Bugs found in the old version
 

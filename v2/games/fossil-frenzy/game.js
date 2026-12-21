@@ -266,6 +266,12 @@
       v.t = Object.assign({}, s.t, { T: seat === s.turn ? s.t.T : null, peeked: seat === s.turn ? s.t.peeked : null });
       v.old = oldView(s, seat);
       if (own) v.minds = { [seat]: own };          // (a seat's own brain: what it saw and remembers)
+      // for the table: which tile is being peeked at (everyone sees the hand go to it, not what is under it), how often each
+      // computer has slipped (its tell), and which piece of a gem map each gem now in view is (its torn section)
+      v.peekAt = s.t.peeked === undefined ? null : s.t.peeked;
+      v.slips = Object.keys(s.minds).map(k => (s.minds[k] && s.minds[k].slips) | 0);
+      const inView = s.t.revealed.concat(seat === s.turn && s.t.peeked !== null && s.t.peeked !== undefined ? [s.t.peeked] : []);
+      v.gemPiece = {}; for (const tid of inView) if (tile(s, tid).gem) v.gemPiece[tid] = s.tiles.filter((t, i) => t.gem && i < tid).length % 3;
       return v;
     },
 
@@ -300,6 +306,15 @@
       return out;
     },
     bots: { easy: botFor('easy'), medium: botFor('medium'), hard: botFor('hard') },
+    // the old screen's pace for a computer's turn: its peek at once (a turn that is only digging shows the table first), then each move after the one before
+    // (and once its turn is played out it stays on the table at once: the end of its turn waits for a tap on the old screen)
+    botWait(s, seat, level) {
+      const mv = botFor(level)(Game.viewFor(s, seat), seat);
+      if (!mv || mv.move === 'endTurn') return 0;
+      if (s.phase === 'action') return mv.move === 'bank' ? 700 : 0;
+      return s.phase === 'peeked' ? D.pace.peek : D.pace.flip;
+    },
+    look: root.TornTreasureLook, dock: { x: 'left', y: 'bottom', dx: 86, dy: 8 },
     check(s) {
       const all = Z.all(s);
       if (all.length !== s.tiles.length || new Set(all).size !== all.length) return 'a tile is lost or doubled';
