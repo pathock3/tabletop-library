@@ -250,13 +250,14 @@
       shownEnd = key;
       for (const d of Object.values(drivers)) d.cancel();
       const R = G.resultText ? G.resultText(state, names()) : defaultResult();
-      if (C && G.campaignResult) { const news = C.apply(G.campaignResult(state, { level: save.opts && save.opts.level, progress: save.opts && save.opts.progress }) || {}, camp); if (news.length) R.lines = (R.lines || []).concat(news); }
+      if (C && G.campaignResult) { const news = C.apply(G.campaignResult(state, { level: save.opts && save.opts.level, progress: save.opts && save.opts.progress }) || {}, camp); if (news.length) { R.lines = (R.lines || []).concat(news); R.news = news; if (TL.sound) setTimeout(() => TL.sound.play('win'), 900 * shell.settings.speed); } }
       if (!R.scores && state.summary) R.scores = { rows: state.summary.rows.map(r => ({ name: names()[r.seat] || 'Player ' + (r.seat + 1), lines: r.lines, total: r.total })) };
       const openSum = el.querySelector('.tt-summary'); if (openSum) openSum.remove();
       const mineWon = (() => { const res = G.result(state) || {}; const w = [].concat(res.winner !== undefined ? res.winner : res.winners || []); return w.some(i => humans().includes(i)); })();
       if (TL.sound) TL.sound.play(mineWon || humans().length !== 1 ? 'win' : 'lose');
       const previous = G.result(state);
-      setTimeout(() => shell.end(R).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); }), 700 * shell.settings.speed);
+      const lvDone = camp && save.opts && save.opts.level ? (camp.levels || []).find(l => l.id === save.opts.level) : null, beat = R.news && R.news.some(x => / beaten$/.test(x)) && lvDone && lvDone.story && lvDone.story.after;
+      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => shell.end(R)).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); }), 700 * shell.settings.speed);
     }
     function defaultResult() {
       const r = G.result(state) || {}, w = [].concat(r.winner !== undefined ? r.winner : r.winners || []);
@@ -394,7 +395,7 @@
       shell.start(startOpts()).then(c => {
         if (c.action === 'continue' && load(store.get('game'))) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
         else if (c.action === 'learn') startLesson();
-        else newGame(c.players || players(), { options: c.options, level: c.level, split: c.split });
+        else { const lv = camp && c.level ? (camp.levels || []).find(l => l.id === c.level) : null; shell.story(lv && lv.story && lv.story.before, { title: lv && lv.name, art: lv && lv.story && lv.story.art }).then(() => newGame(c.players || players(), { options: c.options, level: c.level, split: c.split })); }
       });
     }
     function openMenu() {

@@ -19,7 +19,8 @@
      of players until someone picks; note: text or (value, players) => text under the choice; when(players) -> bool shows a
      choice only for some seatings (game.campaign.when too: the level list only for, say, one person against the computer).
    Campaign screens (TL.run fills them from game.campaign and TL.campaign): who is playing (profiles), save slots, and
-   the level list or map (game.campaign.map is an SVG string, each level's at: [x%, y%] its spot); locked levels show
+   the level list or map (game.campaign.map is an SVG string, each level's at: [x%, y%] its spot); a level's story = { before, after, art }
+   (a page of words or a list of pages) shows before it starts and once it is beaten; locked levels show
    a lock, beaten ones a star and the best result. The pick reaches setup as o.level, and o.progress is the campaign.
      S.start({ saved, campaign: { levels, level }, profiles: { list, current }, slots: { n, current, used },
               onProfile(name) -> fresh start options, onSlot(k) -> fresh start options, records: [[label, value]] })
@@ -73,6 +74,10 @@
 .sh-replay button { min-width: 52px; min-height: 52px; border-radius: 26px; border: 0; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; } .sh-replay .at { min-width: 90px; text-align: center; font-weight: 700; }
 .sh-field { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid #4b4163; background: #15111d; color: #fff; font: 20px -apple-system, system-ui, sans-serif; padding: 0 12px; box-sizing: border-box; }
 .sh-end-lines p { font-size: 18px; }
+.sh-end-lines .sh-news { display: inline-block; margin: 4px; padding: 6px 14px; border-radius: 20px; background: #ffd23f; color: #2a2116; font-weight: 800; animation: sh-pop .6s cubic-bezier(.2,1.6,.4,1) both; }
+.sh-end-lines .sh-news:nth-child(2) { animation-delay: .15s; } .sh-end-lines .sh-news:nth-child(3) { animation-delay: .3s; }
+@keyframes sh-pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+.sh-story-art svg { width: 100%; height: auto; border-radius: 12px; } .sh-story-text { font-size: 19px; line-height: 1.45; white-space: pre-line; }
 .sh-coach { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); width: min(560px, 92vw); z-index: 40; pointer-events: none; }
 .sh-coach-box { pointer-events: auto; background: #fffbe8; color: #2a2116; border-radius: 16px; padding: 12px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.45); border: 3px solid #ffd23f; }
 .sh-coach-box p { margin: 6px 0 10px; font-size: 18px; } .sh-coach-box .sh-b { margin-top: 6px; }
@@ -242,6 +247,18 @@
       const t = doc.createElement('div'); t.className = 'sh-toast'; t.textContent = text; R.appendChild(t);
       toastT = setTimeout(() => t.remove(), ms);
     }
+    // a campaign's story: pages of words (and a picture) before a level and after it is beaten; Next goes on
+    function story(pages, o2 = {}) {
+      const list = [].concat(pages || []).map(p => (typeof p === 'string' ? { text: p } : p)).filter(p => p && (p.text || p.art));
+      if (!list.length) return Promise.resolve();
+      return new Promise(res => {
+        let i = 0;
+        const L = layer('sh-scrim sh-story', '');
+        const draw = () => { const p = list[i]; L.el.innerHTML = `<div class="sh-card" style="text-align:center">${o2.title ? `<h3>${esc(o2.title)}</h3>` : ''}${p.art || o2.art ? `<div class="sh-story-art">${p.art || o2.art}</div>` : ''}${p.title ? `<h2>${esc(p.title)}</h2>` : ''}<p class="sh-story-text">${esc(p.text || '')}</p><button class="sh-b go" data-a="next">${i < list.length - 1 ? 'Next' : esc(o2.last || 'Play')}</button>${list.length > 1 ? `<p class="sh-sub" style="font-size:13px">${i + 1} / ${list.length}</p>` : ''}</div>`; };
+        draw();
+        L.el.addEventListener('click', e => { if (!e.target.closest('[data-a=next]')) return; if (++i >= list.length) { L.close(); res(); } else draw(); });
+      });
+    }
     // the coach of a guided first game: one line at a time, over the table, with Next when there is nothing to tap
     let coachL = null;
     function coach(text, o2 = {}) {
@@ -291,13 +308,13 @@
     }
     function end(r = {}) {
       return new Promise(res => {
-        const card = `<div class="sh-card" style="text-align:center"><h2 style="font-size:30px">${esc(r.title || 'Game over')}</h2><div class="sh-end-lines">${(r.lines || []).map(x => `<p>${esc(x)}</p>`).join('')}</div>${scoreTable(r.scores)}<button class="sh-b go" data-a="again">Play again</button><button class="sh-b" data-a="look">Look at the table</button><button class="sh-b quiet" data-a="home">New game screen</button></div>`;
+        const card = `<div class="sh-card" style="text-align:center"><h2 style="font-size:30px">${esc(r.title || 'Game over')}</h2><div class="sh-end-lines">${(r.lines || []).map(x => `<p${(r.news || []).includes(x) ? ' class="sh-news"' : ''}>${esc(x)}</p>`).join('')}</div>${scoreTable(r.scores)}<button class="sh-b go" data-a="again">Play again</button><button class="sh-b" data-a="look">Look at the table</button><button class="sh-b quiet" data-a="home">New game screen</button></div>`;
         const was = facing; facing = false;
         const L = layer('sh-scrim' + (split ? ' sh-both' : ''), split ? '<div class="sh-far">' + card + '</div>' + card : card); facing = was;
         L.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; L.close(); res(b.dataset.a); });
       });
     }
-    return { el: R, start, menu, help, sheet, copyBox, toast, tip, coach, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
+    return { el: R, start, menu, help, sheet, copyBox, toast, tip, coach, story, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
   }
   TL.shell = { create };
 })(typeof window !== 'undefined' ? window : globalThis);

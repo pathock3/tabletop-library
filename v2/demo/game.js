@@ -65,7 +65,7 @@
     // setup choices, a level ladder with records, profiles and save slots: only here to try the start screen's parts
     options: [{ id: 'coins', label: 'Starting coins', choices: [[2, '2 coins'], [5, '5 coins']], default: 2 }],
     campaign: { title: 'Table', profiles: true, levels: [
-      { id: 't1', name: 'First table', blurb: 'Finish once to open the second table.' },
+      { id: 't1', name: 'First table', blurb: 'Finish once to open the second table.', story: { before: ['A level can open with a page of story.', 'And another, before play starts.'], after: 'And a page when it is beaten.' } },
       { id: 't2', name: 'Second table', blurb: 'Your best score here is kept as a record.' },
       { id: 't3', name: 'Third table', blurb: 'The last one.' }] },
     slots: 3,
