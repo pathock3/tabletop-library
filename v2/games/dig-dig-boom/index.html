@@ -4880,7 +4880,7 @@ function DDBSeat(root, cfg) {
   const pace = id => S.ff ? D.ai.fastMs : (window.DDB_AI_PACE || (S.aiDelay && S.aiDelay[id]) || Math.round(D.ai.pace.cardMs * speedOf(id)));
   // The game stands still while you are away from the table: the in-game menu, How to play, the main menu, and a note that waits for you (the opponents' clocks stop; they start again from the table).
   const peekOpen = () => { const pk = S.st && S.st.peek; return !!pk && S.panel === 'dig' && S.peekSeen !== pk.n; };
-  const paused = () => !!((window.TL && TL.following) || S.gmenu || S.help || S.ffNote || S.tip || peekOpen() || S.panel === 'menu' || S.panel === 'more');
+  const paused = () => !!((window.TL && TL.following) || S.gmenu || (!(window.TL && TL.together) && (S.help || S.tip)) || S.ffNote || peekOpen() || S.panel === 'menu' || S.panel === 'more');
   const stopClocks = () => { for (const k of Object.keys(aiTimers)) { clearTimeout(aiTimers[k]); delete aiTimers[k]; } };
   function scheduleAI() {
     const ids = botsDigging(); if (!ids.length) { S.ff = false; return; }

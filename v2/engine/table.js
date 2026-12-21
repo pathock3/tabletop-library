@@ -40,6 +40,8 @@
                          { can(mode), run(mode), why(mode), fairText, playtestText }; mode is 'fair' or 'playtest'.
                          fairText / playtestText replace the menu's descriptions of the two modes.
      historyMax          how many snapshots Undo keeps (optional; default 400)
+   TL.together is true on the host while someone else is playing (not only watching): a game can then keep its clock running while the
+   host reads a tip or How to play, since that screen is only theirs (Dig Dig BOOM!'s opponents do).
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -397,6 +399,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       s.conns.forEach(c => { if (c.mode === 'seat') c.seats.forEach(i => { if (!taken.includes(i)) taken.push(i); }); });
       s.seats = (s.humans || []).filter(i => !taken.includes(i));
       s.guestSeats = taken;
+      TL.together = s.conns.some(c => c.mode !== 'watch');          // (someone else is playing this game with you: a game need not stop its clock for a screen only you are reading)
     }
     const roleOf = (s, c) => {
       const role = c.mode === 'watch' ? 'watcher' : 'guest', seats = c.mode === 'watch' ? [] : c.mode === 'seat' ? c.seats.slice() : s.seats.slice();
@@ -497,7 +500,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
     }
     function endSession(why, byMe) {
       const s = S.session; if (!s) return;
-      S.session = null;
+      S.session = null; TL.together = false;
       s.conns.forEach(c => { try { c.send({ t: 'bye' }); } catch (e) { /* gone */ } setTimeout(() => c.close(), 300); });
       if (s.role !== 'host') {
         try { h.passive(false); } catch (e) { /* fine */ }

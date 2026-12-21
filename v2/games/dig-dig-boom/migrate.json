@@ -45,6 +45,11 @@
    "script": "solo",
    "find": "  function act(a, el) {\n",
    "replace": "  function act(a, el) {\n    if (cfg.main && window.TL && TL.relay) TL.relay({ a, d: Object.assign({}, el && el.dataset) });          // (v2: playing together online: a guest's tap is also done on the host's game)\n"
+  },
+  {
+   "script": "solo",
+   "find": "S.gmenu || S.help || S.ffNote || S.tip ||",
+   "replace": "S.gmenu || (!(window.TL && TL.together) && (S.help || S.tip)) || S.ffNote ||"
   }
  ]
 }
