@@ -73,6 +73,10 @@
 .sh-replay button { min-width: 52px; min-height: 52px; border-radius: 26px; border: 0; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; } .sh-replay .at { min-width: 90px; text-align: center; font-weight: 700; }
 .sh-field { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid #4b4163; background: #15111d; color: #fff; font: 20px -apple-system, system-ui, sans-serif; padding: 0 12px; box-sizing: border-box; }
 .sh-end-lines p { font-size: 18px; }
+.sh-turned > .sh-card, .sh-far { rotate: 180deg; }
+.sh-both { flex-direction: column; gap: 12px; } .sh-both .sh-card { max-height: 46vh; }
+.sh[data-split] .sh-menu-btn { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); }
+.sh[data-split] .sh-menu-btn.sh-menu-far { bottom: auto; right: auto; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); rotate: 180deg; }
 .sh-levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .sh-level { min-height: 56px; border-radius: 12px; border: 1px solid #4b4163; background: #2a2338; color: #f1ecfa; font: 600 15px -apple-system, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 6px; }
 .sh-level small { font-weight: 500; opacity: .75; font-size: 12px; }
@@ -102,7 +106,12 @@
     const seen = new Set((st && st.json('tips-seen')) || []);
     const menuBtn = doc.createElement('button'); menuBtn.className = 'sh-menu-btn'; menuBtn.setAttribute('aria-label', 'Menu'); menuBtn.innerHTML = '☰'; menuBtn.hidden = true; R.appendChild(menuBtn);
     menuBtn.addEventListener('click', () => { if (o.onMenu) o.onMenu(); });
-    const layer = (cls, html) => { const d = doc.createElement('div'); d.className = cls; d.innerHTML = html; R.appendChild(d); open++; return { el: d, close() { if (d.parentNode) { d.remove(); open--; } } }; };
+    // face to face: what opens next faces the person across the table (facing(true)), or both people at the end
+    let facing = false, split = false;
+    const menuBtn2 = doc.createElement('button'); menuBtn2.className = 'sh-menu-btn sh-menu-far'; menuBtn2.setAttribute('aria-label', 'Menu'); menuBtn2.innerHTML = '☰'; menuBtn2.hidden = true; R.appendChild(menuBtn2);
+    menuBtn2.addEventListener('click', () => { facing = true; if (o.onMenu) o.onMenu(); });
+    menuBtn.addEventListener('click', () => { facing = false; });
+    const layer = (cls, html) => { const d = doc.createElement('div'); d.className = cls + (facing ? ' sh-turned' : ''); d.innerHTML = html; R.appendChild(d); open++; return { el: d, close() { if (d.parentNode) { d.remove(); open--; } } }; };
     // the computer players' levels: easy, medium and hard, which a game may name ([{ id, name, blurb }], ids from those three)
     const LEVELS = game.levels || [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }];
     const colour = i => (TL.tabletop ? TL.tabletop.COLOURS[(game.seats && game.seats.colours ? game.seats.colours[i] : TL.SEAT_COLOURS[i])] : '#ccc');
@@ -267,11 +276,13 @@
     }
     function end(r = {}) {
       return new Promise(res => {
-        const L = layer('sh-scrim', `<div class="sh-card" style="text-align:center"><h2 style="font-size:30px">${esc(r.title || 'Game over')}</h2><div class="sh-end-lines">${(r.lines || []).map(x => `<p>${esc(x)}</p>`).join('')}</div>${scoreTable(r.scores)}<button class="sh-b go" data-a="again">Play again</button><button class="sh-b" data-a="look">Look at the table</button><button class="sh-b quiet" data-a="home">New game screen</button></div>`);
+        const card = `<div class="sh-card" style="text-align:center"><h2 style="font-size:30px">${esc(r.title || 'Game over')}</h2><div class="sh-end-lines">${(r.lines || []).map(x => `<p>${esc(x)}</p>`).join('')}</div>${scoreTable(r.scores)}<button class="sh-b go" data-a="again">Play again</button><button class="sh-b" data-a="look">Look at the table</button><button class="sh-b quiet" data-a="home">New game screen</button></div>`;
+        const was = facing; facing = false;
+        const L = layer('sh-scrim' + (split ? ' sh-both' : ''), split ? '<div class="sh-far">' + card + '</div>' + card : card); facing = was;
         L.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; L.close(); res(b.dataset.a); });
       });
     }
-    return { el: R, start, menu, help, sheet, copyBox, toast, tip, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; }, get teach() { return teach; } };
+    return { el: R, start, menu, help, sheet, copyBox, toast, tip, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
   }
   TL.shell = { create };
 })(typeof window !== 'undefined' ? window : globalThis);

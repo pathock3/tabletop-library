@@ -73,11 +73,12 @@
     let panes = [];
     const splitBox = doc.createElement('div'); splitBox.className = 'tl-split'; splitBox.style.display = 'none'; el.appendChild(splitBox);
     if (!doc.getElementById('tl-split-css')) { const c = doc.createElement('style'); c.id = 'tl-split-css'; c.textContent = '.tl-split { position: absolute; inset: 0; display: grid; gap: 4px; background: #000; } .tl-split[data-n="2"] { grid-template-rows: 1fr 1fr; } .tl-split[data-n="3"], .tl-split[data-n="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; } .tl-pane { position: relative; overflow: hidden; } .tl-pane.turned { transform: rotate(180deg); }'; doc.head.appendChild(c); }
-    const splitOn = () => !!(save && save.split && !(TL.table && TL.table.state && TL.table.state.session));
+    // face to face also works online: this device's own seats share its screen
+    const splitOn = () => !!(save && save.split && mineSeats().length >= 2);
     function buildPanes() {
       for (const p of panes) p.table.destroy(); panes = []; splitBox.innerHTML = '';
-      if (!splitOn()) { splitBox.style.display = 'none'; return; }
-      const seats = humans(); splitBox.dataset.n = seats.length;
+      if (!splitOn()) { splitBox.style.display = 'none'; shell.setSplit(false); return; }
+      const seats = mineSeats(); splitBox.dataset.n = seats.length; shell.setSplit(true);
       // the far half (or the top row) is turned to face the people across the table
       const turned = i => (seats.length === 2 ? i === 0 : i < 2);
       seats.forEach((seat, i) => {
@@ -145,7 +146,7 @@
     function render() {
       if (screen !== 'table' || !state) return;
       if (replaying) { splitBox.style.display = 'none'; table.el.style.display = ''; const f = frame(), v = replaying.seat; table.render(Object.assign(f, { view: TL.view(G, replaying.state, v), viewer: v, active: TL.active(G, replaying.state), moves: [], banner: 'Replay · step ' + replaying.at + ' of ' + save.steps.length, timer: null })); return; }
-      if (splitOn()) { if (panes.length !== humans().length) buildPanes(); table.el.style.display = 'none'; splitBox.style.display = ''; for (const p of panes) p.table.render(frame(p.seat)); return; }
+      if (splitOn()) { if (panes.length !== mineSeats().length) buildPanes(); table.el.style.display = 'none'; splitBox.style.display = ''; for (const p of panes) p.table.render(frame(p.seat)); return; }
       if (panes.length) buildPanes();
       splitBox.style.display = 'none';
       table.render(frame());
@@ -181,7 +182,8 @@
       const seat = from !== undefined ? from : viewer();
       if (G.realtime && TL.relay) TL.relay({ seat, mv: TL.recordMove(mv) });          // a guest's move in a game on its own clock goes to the host's game too (done there on the game as it stands)
       if (mv.ui && mv.ui.prompt) {
-        const ans = await shell.prompt(mv.ui.prompt); if (ans === null || ans === undefined) return;
+        const pane = panes.find(p => p.seat === seat); shell.facing(!!(pane && pane.el.classList.contains('turned')));
+        const ans = await shell.prompt(mv.ui.prompt); shell.facing(false); if (ans === null || ans === undefined) return;
         mv = Object.assign({}, mv, { args: Object.assign({}, mv.args, { [mv.ui.arg || 'value']: ans }) });
       }
       const r = TL.apply(G, state, seat, mv);
