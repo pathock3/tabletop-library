@@ -62,7 +62,7 @@
 
     if (G.soundBook && TL.sound) TL.sound.book(G.soundBook);
     const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: openMenu });
-    const table = TL.tabletop.create(el, { game: G, theme: o.theme, speed: () => shell.settings.speed, onMove: tryMove, toast: t => shell.toast(t) });
+    const table = TL.tabletop.create(el, { game: G, theme: o.theme, speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: tryMove, toast: t => shell.toast(t) });
     // Face to face: two to four people share one iPad, each with their own side of the screen (the far side turned to
     // face them), all able to act at once. Chosen on the new-game screen (save.split); no pass-the-iPad covers.
     let panes = [];
@@ -77,7 +77,7 @@
       const turned = i => (seats.length === 2 ? i === 0 : i < 2);
       seats.forEach((seat, i) => {
         const P = doc.createElement('div'); P.className = 'tl-pane' + (turned(i) ? ' turned' : ''); splitBox.appendChild(P);
-        panes.push({ seat, el: P, table: TL.tabletop.create(P, { game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }) });
+        panes.push({ seat, el: P, table: TL.tabletop.create(P, { game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }) });
       });
     }
     el.appendChild(shell.el);                // the shell sits over the table

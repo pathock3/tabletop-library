@@ -42,6 +42,8 @@
   const TL = root.TL || (root.TL = {});
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const split = n => { const i = String(n).lastIndexOf('@'); return i < 0 ? { base: n, seat: null } : { base: n.slice(0, i), seat: Number(n.slice(i + 1)) }; };
+  // each seat also has its own shape, so seats never depend on colour alone
+  const SHAPES = ['●', '▲', '■', '◆', '★', '✚', '♥', '♣', '♠', '⬟', '⬢', '✖', '☀', '☾', '✿', '⚑'];
   const COLOURS = { White: '#f4f4f4', Brown: '#8b5a2b', Red: '#e23b3b', Orange: '#f28c28', Yellow: '#f5d327', Green: '#3fae49', Teal: '#1fb5a8', Blue: '#2f7de1', Purple: '#8e4fd8', Pink: '#f06bb0',
     Navy: '#25407a', Pine: '#1f6b4a', Mint: '#8fe3c0', Tan: '#d2b48c', Sky: '#7cc6f2', Plum: '#7b3a6e' };
 
@@ -123,7 +125,8 @@
 .tt-seat.on { border-color: var(--c); box-shadow: 0 0 0 3px rgba(255,255,255,.12), 0 0 18px var(--c); }
 .tt-seat.out { opacity: .45; }
 .tt-who { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; white-space: nowrap; }
-.tt-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.35); flex: none; }
+.tt-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.35); flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.tt-dot b { font-size: 11px; line-height: 1; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .tt-think { font-weight: 500; opacity: .8; font-size: 13px; }
 .tt-mini { display: flex; gap: 6px; align-items: flex-end; flex-wrap: wrap; --card-h: calc(var(--top-h, 60px)); }
 .tt-table { flex: 1 1 auto; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: var(--gap); padding: 6px 12px; position: relative; }
@@ -189,7 +192,7 @@
 .tt-space.start { border-color: #ffd34d; }
 .tt-space.tt-target, .tt-space.can { border-color: #ffe08a; background: rgba(255,224,138,.22); }
 .tt-marks { position: absolute; bottom: 3px; left: 2px; right: 2px; display: flex; gap: 2px; justify-content: center; flex-wrap: wrap; }
-.tt-mark { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
+.tt-mark { width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.4); font: normal 700 11px/18px -apple-system, system-ui, sans-serif; text-align: center; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .tt-banner { align-self: center; margin: 2px auto 0; z-index: 30; padding: 6px 16px; border-radius: 18px; background: rgba(10,8,14,.72); font-weight: 700; font-size: 16px; pointer-events: none; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis; }
 .tt-banner:empty { display: none; }
 .tt-ghost { position: fixed; z-index: 9000; pointer-events: none; transform: translate(-50%, -60%) rotate(-3deg) scale(1.06); box-shadow: 0 16px 30px rgba(0,0,0,.55); }
@@ -212,6 +215,10 @@
 .tt-chip.on { background: #6b4bd8; border-color: #a58cff; color: #fff; }
 .tt-row { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 .tt-btn.quiet { background: #3a3150; color: #fff; box-shadow: none; }
+[data-text="1.2"] .tt-banner, [data-text="1.2"] .tt-label, [data-text="1.2"] .tt-btn, [data-text="1.2"] .tt-who, [data-text="1.2"] .tt-count, [data-text="1.2"] .tt-offer-text, [data-text="1.2"] .tt-chips, [data-text="1.2"] .tt-show-box { zoom: 1.2; }
+[data-text="1.4"] .tt-banner, [data-text="1.4"] .tt-label, [data-text="1.4"] .tt-btn, [data-text="1.4"] .tt-who, [data-text="1.4"] .tt-count, [data-text="1.4"] .tt-offer-text, [data-text="1.4"] .tt-chips, [data-text="1.4"] .tt-show-box { zoom: 1.4; }
+.tt [data-tl-btn]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .tt * { animation-duration: .01s !important; transition-duration: .01s !important; } }
 .tt-sheet { display: flex; flex-direction: column; gap: 6px; padding: 4px; background: #f7f1e1; color: #2a2116; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
 .tt-sheet-row { display: flex; align-items: center; gap: 8px; }
 .tt-sheet-row > b { min-width: 64px; font-size: 14px; }
@@ -259,13 +266,15 @@
     const game = o.game, doc = el.ownerDocument;
     if (!doc.getElementById('tt-css')) { const st = doc.createElement('style'); st.id = 'tt-css'; st.textContent = CSS; doc.head.appendChild(st); }
     const R = doc.createElement('div'); R.className = 'tt'; R.dataset.theme = o.theme || game.theme || 'felt'; el.appendChild(R);
-    R.innerHTML = '<div class="tt-top"></div><div class="tt-banner"></div><div class="tt-table"></div><div class="tt-side"></div><div class="tt-me"></div><div class="tt-bar"></div><div class="tt-hand"></div>';
+    R.innerHTML = '<div class="tt-top"></div><div class="tt-banner" role="status" aria-live="polite"></div><div class="tt-table"></div><div class="tt-side"></div><div class="tt-me"></div><div class="tt-bar"></div><div class="tt-hand"></div>';
     const $ = c => R.querySelector(c);
     let movesKey = '', movesAt = 0;
     let frame = null, G = gestures([]), selected = null, armed = null, picking = null, closedShow = 0, closedSummary = 0, lastScene = null, handOrder = {}, prevCounts = {}, prevRoll = -1, prevTokens = {}, cardH = 160, lastFitKey = '';
     const speed = () => (o.speed ? o.speed() : 1);
     const colourOf = i => COLOURS[(frame && frame.colours && frame.colours[i]) || TL.SEAT_COLOURS[i]] || '#ccc';
     const nameOf = i => (frame && frame.names && frame.names[i]) || 'Player ' + (i + 1);
+    const shapeOf = i => SHAPES[(Number(i) % SHAPES.length + SHAPES.length) % SHAPES.length];
+    const dotOf = i => `<span class="tt-dot" style="--c:${colourOf(i)}" aria-hidden="true"><b>${shapeOf(i)}</b></span>`;
     const label = name => { const d = zoneDef(game, name); return d.label !== undefined ? d.label : split(name).base.replace(/-/g, ' '); };
 
     // ---- one piece ----
@@ -313,6 +322,7 @@
     function zoneEl(name, opts = {}) {
       const z = frame.view.zones[name], d = zoneDef(game, name);
       const Z = doc.createElement('div'); Z.className = 'tt-zone'; Z.dataset.zone = name; Z.dataset.kind = z.kind; Z.dataset.target = name;
+      Z.setAttribute('role', 'group'); Z.setAttribute('aria-label', (label(name) || (z.kind === 'hand' ? 'Your hand' : name)) + (z.owner !== null && z.owner !== undefined && z.owner !== frame.viewer ? ', ' + nameOf(z.owner) : '') + ', ' + z.items.length + (z.items.length === 1 ? ' piece' : ' pieces'));
       if (opts.mini) Z.classList.add('mini');
       const lab = label(name); if (lab && z.kind !== 'hand') Z.insertAdjacentHTML('beforeend', `<span class="tt-label">${esc(lab)}</span>`);
       if (z.kind === 'pile') {
@@ -401,7 +411,7 @@
       const nowhere = Object.keys(T.at).length === 0;
       for (let v = lo; v <= hi; v++) {
         const key = 'space:' + name + ':' + v;
-        const marks = (at[v] || []).map(w => `<i class="tt-mark" style="--c:${isNaN(w) ? '#fff' : colourOf(Number(w))}"></i>`).join('') + (nowhere && v === def.start && d.marker ? '<i class="tt-mark" style="--c:#fff"></i>' : '');
+        const marks = (at[v] || []).map(w => `<i class="tt-mark" style="--c:${isNaN(w) ? '#fff' : colourOf(Number(w))}">${isNaN(w) ? '' : shapeOf(w)}</i>`).join('') + (nowhere && v === def.start && d.marker ? '<i class="tt-mark" style="--c:#fff"></i>' : '');
         box.insertAdjacentHTML('beforeend', `<div class="tt-space${v === def.start ? ' start' : ''}${G.tappable.has(key) ? ' can' : ''}" data-target="${esc(key)}">${v}<div class="tt-marks">${marks}</div></div>`);
       }
       return box;
@@ -426,7 +436,7 @@
       for (const [k, p] of Object.entries(frame.view.places || {})) {
         if (d.region && p.region !== d.region) continue;
         const key = 'place:' + k, lim = p.limit === null || p.limit === Infinity || p.limit === undefined ? '' : ' · ' + p.at.length + '/' + p.limit;
-        box.insertAdjacentHTML('beforeend', `<div class="tt-place${G.tappable.has(key) ? ' can' : ''}" data-target="${esc(key)}"><b>${esc((game.placeNames || {})[k] || k.replace(/-/g, ' '))}</b><small>${esc(lim)}</small><div class="tt-marks">${p.at.map(w => `<i class="tt-mark" style="--c:${isNaN(w) ? '#fff' : colourOf(Number(w))}"></i>`).join('')}</div></div>`);
+        box.insertAdjacentHTML('beforeend', `<div class="tt-place${G.tappable.has(key) ? ' can' : ''}" data-target="${esc(key)}"><b>${esc((game.placeNames || {})[k] || k.replace(/-/g, ' '))}</b><small>${esc(lim)}</small><div class="tt-marks">${p.at.map(w => `<i class="tt-mark" style="--c:${isNaN(w) ? '#fff' : colourOf(Number(w))}">${isNaN(w) ? '' : shapeOf(w)}</i>`).join('')}</div></div>`);
       }
       return box;
     }
@@ -482,6 +492,7 @@
     function render(f) {
       const prevFrame = frame;
       frame = f; G = gestures(f.moves || []);
+      R.dataset.text = String(o.textSize ? o.textSize() : 1);
       const mk = JSON.stringify((f.moves || []).map(m => [m.move, m.args])); if (mk !== movesKey) { movesKey = mk; movesAt = Date.now(); }
       if (selected && !G.draggable.has(selected)) selected = null;
       const view = f.view || {}, sc = scene(game, view, f.viewer, f.seats); lastScene = sc;
@@ -492,7 +503,7 @@
       for (const i of sc.order) {
         const S = doc.createElement('div'); S.className = 'tt-seat' + ((f.active || []).includes(i) ? ' on' : '') + (view.out && view.out.includes(i) ? ' out' : ''); S.style.setProperty('--c', colourOf(i));
         const think = f.bots && f.bots[i] !== undefined && (f.active || []).includes(i) ? '<span class="tt-think">thinking…</span>' : '';
-        S.innerHTML = `<div class="tt-who"><span class="tt-dot"></span>${esc(nameOf(i))} ${think}</div><div class="tt-chips">${chips(i)}</div>`;
+        S.innerHTML = `<div class="tt-who">${dotOf(i)}${esc(nameOf(i))} ${think}</div><div class="tt-chips">${chips(i)}</div>`;
         const mini = doc.createElement('div'); mini.className = 'tt-mini';
         for (const zn of sc.seats[i] || []) { const zz = view.zones[zn]; if (zz.kind === 'hand') { mini.insertAdjacentHTML('beforeend', `<div class="tt-zone" data-zone="${esc(zn)}" data-target="${esc(zn)}" data-kind="pile" style="width:46px;height:62px;border:0;background:none"><div class="tt-p card back-plain" data-key="${esc(zn)}#stack" style="width:44px;height:60px"></div><span class="tt-count">${zz.items.length}</span></div>`); continue; } mini.appendChild(zoneEl(zn, { mini: true })); }
         if (mini.children.length) S.appendChild(mini);
@@ -512,7 +523,7 @@
         G.trades.forEach((x, i) => N.bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-trade="${i}">${esc(x.label)}</button>`));
         if (view.trades && TL.trade && f.viewer >= 0) for (const of of view.trades.list.filter(x => x.status === 'open' && x.from !== f.viewer && (x.to === 'all' || x.to === f.viewer) && !(x.declined || []).includes(f.viewer))) {
           const C = doc.createElement('div'); C.className = 'tt-offer';
-          C.innerHTML = `<div class="tt-offer-text"><span class="tt-dot" style="--c:${colourOf(of.from)}"></span><b>${esc(nameOf(of.from))}</b> offers ${esc(TL.trade.describe(of, thingName))}</div>`;
+          C.innerHTML = `<div class="tt-offer-text">${dotOf(of.from)}<b>${esc(nameOf(of.from))}</b> offers ${esc(TL.trade.describe(of, thingName))}</div>`;
           for (const b of G.buttons.filter(x => x.moves.some(m => m.ui.offer === of.id))) C.appendChild(buttonEl(b));
           N.bar.prepend(C);
         }
@@ -553,6 +564,7 @@
     const CSS_ESC = s => String(s).replace(/["\\]/g, '\\$&');
     // light up what may be touched
     function mark() {
+      R.querySelectorAll('[data-tl-btn]').forEach(e => { e.removeAttribute('role'); e.removeAttribute('tabindex'); e.removeAttribute('data-tl-btn'); });
       R.querySelectorAll('.tt-p.can,.tt-p.sel,.tt-target,.tt-zone.tt-can').forEach(e => e.classList.remove('can', 'sel', 'tt-target', 'tt-can'));
       for (const k of new Set([...G.tappable, ...G.draggable])) {
         R.querySelectorAll(`[data-piece="${CSS_ESC(k)}"]`).forEach(e => e.classList.add('can'));
@@ -563,10 +575,23 @@
         for (const p of picking.mv.ui.select) R.querySelectorAll(`[data-piece="${CSS_ESC(p)}"]`).forEach(e => e.classList.add(picking.chosen.includes(p) ? 'sel' : 'can'));
         return;
       }
+      setTimeout(buttons, 0);
       if (selected) {
         R.querySelectorAll(`[data-piece="${CSS_ESC(selected)}"]`).forEach(e => e.classList.add('sel'));
         for (const t of targetsOf(G, selected)) R.querySelectorAll(`[data-target="${CSS_ESC(t)}"]`).forEach(e => e.classList.add('tt-target'));
       }
+    }
+    // everything that may be touched is a button to VoiceOver and to a keyboard (Enter or Space taps it)
+    function buttons() {
+      R.querySelectorAll('.tt-p.can, .tt-p.sel, .tt-zone.tt-can, .tt-target, .tt-place.can, .tt-box.can, .tt-space.can, .cell.can').forEach(e => { if (e.tagName === 'BUTTON') return; e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.dataset.tlBtn = '1'; if (!e.getAttribute('aria-label')) { const img = e.querySelector && e.querySelector('img'); const t = e.dataset.target || ''; e.setAttribute('aria-label', img ? img.alt : t.startsWith('cell:') ? 'Space ' + t.split(':').pop() : t.startsWith('space:') ? 'Space ' + t.split(':').pop() : t.startsWith('place:') ? t.slice(6).replace(/-/g, ' ') : e.textContent.trim() || t); } });
+    }
+    function onKey(e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const el = e.target.closest && e.target.closest('[data-tl-btn]'); if (!el || !R.contains(el)) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect ? el.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const fake = { button: 0, target: el, clientX: x, clientY: y, pointerId: 'key' };
+      onDown(fake); onUp(fake);
     }
     // size cards to the screen: the hand's cards as big as the screen allows, then the table shrinks until it fits
     function fit(sc) {
@@ -724,7 +749,7 @@
       const P = doc.createElement('div'); P.className = 'tt-zoom tt-summary';
       const labels = [...new Set([].concat(...sm.rows.map(r => r.lines.map(l => l[0]))))];
       const head = `<tr><th></th>${labels.map(l => `<th>${esc(l)}</th>`).join('')}<th>Total</th></tr>`;
-      const body = sm.rows.map((r, i) => `<tr${i === 0 ? ' class="best"' : ''}><td class="who"><i class="tt-dot" style="--c:${colourOf(r.seat)}"></i>${esc(nameOf(r.seat))}</td>${labels.map(l => { const x = r.lines.find(y => y[0] === l); return `<td>${x ? (x[1] > 0 ? '+' : '') + x[1] : ''}</td>`; }).join('')}<td class="tot">${r.total}</td></tr>`).join('');
+      const body = sm.rows.map((r, i) => `<tr${i === 0 ? ' class="best"' : ''}><td class="who">${dotOf(r.seat)}${esc(nameOf(r.seat))}</td>${labels.map(l => { const x = r.lines.find(y => y[0] === l); return `<td>${x ? (x[1] > 0 ? '+' : '') + x[1] : ''}</td>`; }).join('')}<td class="tot">${r.total}</td></tr>`).join('');
       P.innerHTML = `<div class="tt-show-box"><h3>${esc(sm.title)}</h3><table class="tt-score">${head}${body}</table>${sm.note ? `<p>${esc(sm.note)}</p>` : ''}<button class="tt-btn" type="button" data-close="1">OK</button></div>`;
       P.addEventListener('click', e => { if (e.target.closest('[data-close]')) { closedSummary = sm.n; P.remove(); } });
       R.appendChild(P); if (TL.sound) TL.sound.play('coin');
@@ -777,6 +802,7 @@
     }, true);
     const lift = e => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; if (panning && panning.moved) { e.stopImmediatePropagation(); press = null; } if (!fingers.size) panning = null; };
     R.addEventListener('pointerup', lift, true); R.addEventListener('pointercancel', lift, true);
+    R.addEventListener('keydown', onKey);
     R.addEventListener('pointerdown', onDown);
     R.addEventListener('pointermove', onMove);
     R.addEventListener('pointerup', onUp);
@@ -804,5 +830,5 @@
     return { el: R, render, fx, destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); R.remove(); }, tap, get selected() { return selected; }, get drawn() { return drawn; } };
   }
 
-  TL.tabletop = { create, scene, gestures, targetsOf, dieSVG, COLOURS, cellKey };
+  TL.tabletop = { create, scene, gestures, targetsOf, dieSVG, COLOURS, SHAPES, cellKey };
 })(typeof window !== 'undefined' ? window : globalThis);
