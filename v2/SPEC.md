@@ -345,7 +345,7 @@ Patrick wants the engine as easy as possible to bring into **Tabletop Simulator 
 
 **Engine-only, never exported:** rules, bots, undo, online play, who sees what (`viewFor`), timers, campaigns and the effects phrase book. TTS is a sandbox where players move pieces by hand, so an export carries the pieces and the setup, not the rules.
 
-**Not built yet:** the file writer itself (PNG rendering, the save JSON, sheet packing), which is the exporter. Nothing in the engine needs to change for it.
+**The exporter (`engine/tts.js`, built 2026-12-21 when Patrick asked for every gap in the audit to be built):** `TL.tts.plan(Game, { seats, base, sheets })` turns the manifest, the drawings and the layout into a classic save (decks face down in their piles, bags with their contents, tokens, tiles, boards, counters, dice, a hand per seat in its TTS colour, snap points for the other zones) and the list of pictures; `TL.tts.exportZip` draws each picture to a 300 dpi PNG in the browser (packing 10 × 7 sheets for 14.x when asked) and hands back one zip with the save, the images folder and a READ ME. Every engine game's menu has **Export for Tabletop Simulator**, which asks which version and where the pictures will be (TTS needs a full address; the Cloud Manager can move them online later). A deck back many card kinds share is one picture. Custom dice export as plain dice with their face pictures named in the description, since TTS's custom-dice picture layout is not documented.
 
 **Still unknown, and not blocking:** whether 2.0's own save format changes how decks or two-sided tokens are stored, and whether the `tts` command-line tool can load a save into a running game (that would make a one-tap "send to TTS" possible later).
 

@@ -2,7 +2,7 @@
 // declares, CSV sheets of pieces, and face drawings that are self-contained SVG at their real size.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { loadToolkit } = require('./helpers');
+const { loadToolkit, ROOT } = require('./helpers');
 const TL = loadToolkit();
 const C = TL.components;
 
@@ -128,4 +128,24 @@ test('manifest: every physical copy in Tabletop Simulator terms, ready for an ex
   assert.equal(m.find(x => x.id === 'hp').type, 'Counter');
   assert.equal(m.find(x => x.id === 'd6').type, 'Die_6'); assert.equal(m.find(x => x.id === 'skull').type, 'Custom_Dice');
   assert.equal(new Set(m.map(x => x.uid)).size, m.length, 'every copy once');
+});
+
+test('Tabletop Simulator export: every physical piece becomes a named, traceable object with its pictures', () => {
+  const path = require('path'); require(path.join(ROOT, 'v2/demo/game.js'));
+  const G = globalThis.WorkbenchGame, P = TL.tts.plan(G, { seats: 1, base: 'file:///x/' });
+  const all = []; const walk = o => { all.push(o); (o.ContainedObjects || []).forEach(walk); }; P.save.ObjectStates.forEach(walk);
+  const pieces = all.filter(o => o.Memo);
+  assert.equal(pieces.length, TL.components.manifest(G).length, 'one object per copy');
+  for (const o of pieces) { assert.match(o.Memo, /^[a-z0-9-]+#\d+$/); assert.equal(o.Tags[0], G.id); }
+  const deck = all.find(o => o.Name === 'Deck' && o.ContainedObjects.length === 52);
+  assert.ok(deck && deck.Transform.rotZ === 180, 'the deck starts face down');
+  for (const c of deck.ContainedObjects) assert.ok(c.CustomDeck[Math.floor(c.CardID / 100)].FaceURL.startsWith('file:///x/'));
+  assert.equal(new Set(P.images.map(i => i.name)).size, P.images.length);
+  for (const i of P.images) assert.match(i.svg(), /^<svg/);
+  assert.ok(all.some(o => o.Name === 'HandTrigger'), 'a hand for the seat');
+  assert.doesNotThrow(() => JSON.parse(JSON.stringify(P.save)));
+  const sheets = TL.tts.plan(G, { seats: 1, base: 'file:///x/', sheets: true });
+  assert.ok(sheets.sheets.every(s => s.cols <= 10 && s.rows <= 7 && s.cells.length <= 69));
+  const z = TL.tts.zip([{ name: 'a.txt', data: 'hello' }, { name: 'b/c.txt', data: 'hi' }]);
+  const dv = new DataView(z.buffer); assert.equal(dv.getUint32(0, true), 0x04034b50); assert.equal(dv.getUint16(z.length - 12, true), 2);
 });
