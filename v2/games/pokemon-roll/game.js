@@ -149,7 +149,7 @@ const PokemonRollGame = (() => {
       for (const n of D.nodes.concat((g.visitors || []).map(id => E.visitorNode(id)).filter(Boolean))) out.push(A({ t: 'go', node: n.id }, { tap: 'place:' + n.id, label: n.name }));
       return out;
     }
-    if (g.phase === 'result') {
+    if (g.phase === 'result' || (g.phase === 'won' && g.res)) {          // (beating the last opponent: its result is read first, then the game is over)
       const r = g.res || {};
       if (r.evolve) {
         const sd = E.starterOf(g.starter), st = g.coll.find(c => c.starter) || {};
@@ -245,7 +245,7 @@ const PokemonRollGame = (() => {
     return out;
   }
   function legalMoves(s) {
-    const g = s.g; if (g.phase === 'won') return [];
+    const g = s.g; if (g.phase === 'won' && !g.res) return [];
     const out = [];
     for (const c of candidates(s)) {
       if (c.move !== 'act') { out.push(c); continue; }
@@ -287,7 +287,7 @@ const PokemonRollGame = (() => {
     return places;
   }
   function viewFor(s) {
-    const g = s.g, b = g.battle, v = { phase: g.phase, zones: {}, dice: {}, attached: {}, statuses: {}, tokens: { 0: { dice: E.slots(g), badges: D.nodes.filter(n => n.gym && g.done[n.id]).length } }, say: '' };
+    const g = s.g, b = g.battle, v = { phase: g.phase, zones: {}, dice: {}, attached: {}, statuses: {}, tokens: { 0: { dice: E.slots(g), badges: D.nodes.filter(n => n.gym && g.done[n.id]).length } }, say: '', g };          // (g: the game as the v1 screen reads it; a game for one, so nothing in it is anyone else's secret)
     if (s.showing) v.showing = s.showing;
     const coll = () => { v.zones['collection@0'] = Z('hand', g.coll.map(c => cardPiece('coll', c.uid, c.id, c.sh)), { owner: 0 }); };
     if (g.phase === 'start') {
@@ -296,12 +296,12 @@ const PokemonRollGame = (() => {
       v.say = 'Professor Oak: choose your partner. It is the only Pokémon that levels up and evolves with you.';
       return v;
     }
-    if (g.phase === 'map' || g.phase === 'won') {
+    if (g.phase === 'map' || (g.phase === 'won' && !g.res)) {
       v.zones.map = Z('area', []); v.places = mapPlaces(g); coll();
       v.say = g.phase === 'won' ? 'Champion!' : 'Turn ' + (g.turn + 1) + ' · Where next? Tap a place to fight there.';
       return v;
     }
-    if (g.phase === 'result') {
+    if (g.phase === 'result' || g.phase === 'won') {
       const r = g.res || {}, nd = E.node(r.node) || {};
       if (r.evolve) { const sd = E.starterOf(g.starter), st = g.coll.find(c => c.starter) || {}; v.zones.pick = Z('row', [cardPiece('evo', 0, sd.levels[r.evolve - 1], st.sh), cardPiece('evo', 1, sd.evolve[r.evolve], st.sh)]); v.say = name(sd.levels[r.evolve - 1]) + ' is ready to evolve! Which will it be?'; }
       else if (r.pick) { v.zones.pick = Z('row', r.pick.map((c, i) => cardPiece('pick', i, c.id, c.sh))); r.pick.forEach((c, i) => { if (r.have && r.have.indexOf(c.id) >= 0) v.statuses[cardPiece('pick', i, c.id, c.sh)] = [{ name: 'You have it' }]; }); v.say = r.pick.length ? 'Catch one! Tap the card you want.' : 'Nothing to catch.'; }
@@ -396,6 +396,8 @@ const PokemonRollGame = (() => {
     seats: { min: 1, max: 1 },
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'felt', slots: 5,
+    // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
+    look: (typeof window !== 'undefined' ? window : globalThis).PokemonRollLook, dock: { x: 'right', y: 'top', dx: 72 },
     levels: [{ id: 'easy', name: 'Easy', blurb: D.ai.easy.label }, { id: 'medium', name: 'Normal', blurb: D.ai.normal.label }, { id: 'hard', name: 'Master', blurb: D.ai.master.label }],
     options: [{ id: 'ai', label: 'The other trainers', choices: [['easy', D.ai.easy.label], ['normal', D.ai.normal.label], ['master', D.ai.master.label]], default: 'normal', note: v => D.ai[v].blurb }],
     tokens: { dice: { label: 'Dice', colour: '#ffffff' }, badges: { label: 'Badges', colour: '#ffd23f' } },
@@ -426,14 +428,19 @@ const PokemonRollGame = (() => {
       return out;
     },
     // ai: how well the other trainers play (the old game's three levels); the partner is chosen on the table
-    setup: o => ({ g: E.newGame({ seed: o.seed, size: 'short', ai: (o.options && o.options.ai) || o.ai || 'normal', starter: o.starter }), pb: null, noAuto: false }),
+    // (a starter chosen before the game begins, as the v1 menu does it: options.starter)
+    setup: o => ({ g: E.newGame({ seed: o.seed, size: 'short', ai: (o.options && o.options.ai) || o.ai || 'normal', starter: o.starter || (o.options && o.options.starter) }), pb: null, noAuto: false }),
     encode: s => { const { at, slot, ...g } = s.g; return Object.assign({}, s, { g }); },
     decode: x => x,
-    active: s => (s.g.phase === 'won' ? [] : [0]),
-    isOver: s => s.g.phase === 'won',
+    active: s => (s.g.phase === 'won' && !s.g.res ? [] : [0]),
+    isOver: s => s.g.phase === 'won' && !s.g.res,
     result: s => (s.g.phase === 'won' ? { winners: [0], turns: s.g.turn } : null),
     resultText: s => ({ title: 'Champion!', lines: ['You beat the Elite Four and the secret last opponent in ' + s.g.turn + ' turns.'] }),
     moves: {
+      // the v1 screen's own changes to the game: Keep playing after becoming Champion, a note on the map read, the other trainers' level from Settings
+      keepgoing: { afterEnd: true, run: s => { const g = s.g; if (g.phase !== 'won') return 'not the Champion yet'; g.phase = 'map'; g.res = null; g.battle = null; s.pb = null; } },
+      clearnote: s => { if (!s.g.notes || !s.g.notes.length) return 'no note'; s.g.notes.shift(); },
+      ai: (s, m) => { if (!D.ai[m.level]) return 'no such level'; s.g.ai = m.level; },
       act: (s, m) => { const err = act(s, m.a); if (err) return err; if (s.pb) s.pb.done = false; after(s); },
       auto: (s, m) => { const a = B.heroStep(s.g, m.level); if (!a) return 'nothing to decide'; const err = failed(B.applyHero(s.g, a)); if (err) return err; after(s); },
       their: s => {

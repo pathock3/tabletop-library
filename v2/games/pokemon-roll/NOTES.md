@@ -17,24 +17,23 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2).
 - A gym leader's signature Pokémon comes out with its line.
 - Games saved on the earlier /v2/ page (up to five) come over into the engine's five save slots.
 
-## What changed (the engine's look and feel, for Patrick to tune)
+## Its own screens: the v1 screens (December 21, 2026)
 
-- The fight is the engine's new **duel board**: a column for each pair of cards, theirs across from yours. Drag a card from your hand into a column (or into a gap for a new column); drag a placed card back to your hand or to another spot.
-- Your dice sit in your tray; drag a die onto a card and it sits on the card (drag it back to take it off). Their dice appear on their cards when the round is shown.
-- Health, poison, stun, freeze, charge and shields are badges on the cards. A round is played back one step at a time (heals, attacks, blocks, damage) with a line saying who did what, the change on each card, and a shake when a card is knocked out; Skip jumps to the end.
-- The map is the engine's places: each place says how many cards are left and their levels, or what a gym leader needs, with locks, stars for the beaten, and the gym leaders' colours.
-- Abilities you use (Kadabra and the like): tap the card. Swaps and moves: drag the card. Returning a Pokémon before the roll: tap it.
+Patrick's direction: the rebuild on the engine's own table was a big step back from his v1 interface, so the v1 screens run on the engine as they were.
+- `look-ui.js` is v1's ui script itself, made by `look-ui.build.js` with the changes in `look-ui.patches.json` (33 small ones, each with its reason). A test checks that the file is exactly the v1 script with those changes, and `look.css.js` is the v1 stylesheet byte for byte.
+- `look.js` connects it: every action is an engine move (the old game's own actions, run by the old rules in `game.js`), the other side puts its cards down one at a time as engine moves at the v1 pace, and Undo, saving and online play are the engine's.
+- Back from v1: the main menu with the map dealt out under the title, Professor Oak and the starters (with the boy or girl trainer and the other trainers' level), the five saved games (the engine's five save slots, with their starter, badges, dice and cards), the map's scenes, the battle table with the trainers sliding in, the drag and drop of cards and dice, the round played back card by card, the Crystal animations, the Poké Ball catch, the results, the Champion screen with Keep playing, the Pokédex, the Hall of Fame and the records, How to Play, Settings and the deck info sheets.
+- The Pokédex, Hall of Fame, records and settings already made on the earlier /v2/ page (else in the old game) are copied over once.
+- Menu → "Undo, online play and more" opens the engine's menu; its Undo buttons sit at the top right, beside the menu button.
 
-## Not carried over yet
-
-- The Pokédex, the records (best turns per gym leader), the Hall of Fame and "Keep playing" after becoming Champion (the engine's end screen shows the turns).
-- The Crystal animations, the trainers sliding in, the map's scenes and arrows, the Poké Ball catch, the attack arrows and projectiles, the boy or girl trainer.
-- The deck info sheets (what is left in a deck) and the mystery tiles' info button; the hiding legendary is a note on its place instead.
-- The game sizes: only the normal (short) game; the old screen offered no other either.
+What differs from v1:
+- Engine game changes, none of them rules: the other trainers' level from Settings, a note on the map read, and Keep playing are engine moves; the last opponent's result is read before the game counts as over; the starter can be chosen before the game starts (the v1 menu's way).
+- "Reset everything" clears this game's v2 saves and keys (never the old game's).
+- No sounds, as in v1 (the engine's move sounds are off for this game).
 
 ## Known limits
 
-- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only.
+- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole fights won and lost, catches, a gym leader, a level-up, the saved games and the main menu).
 
 ## Bugs found in the old version
 

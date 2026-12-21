@@ -107,8 +107,8 @@
   function apply(g, s, seat, mv) {
     const m = g.moves[mv && mv.move];
     if (!m) return { ok: false, state: s, error: 'unknown move ' + (mv && mv.move) };
-    if (g.isOver(s)) return { ok: false, state: s, error: 'the game is over' };
-    if (!m.anytime && !active(g, s).includes(seat)) return { ok: false, state: s, error: 'not your turn' };
+    if (g.isOver(s) && !m.afterEnd) return { ok: false, state: s, error: 'the game is over' };          // (a move marked afterEnd, such as Keep playing, can be made once it is over)
+    if (!m.anytime && !m.afterEnd && !active(g, s).includes(seat)) return { ok: false, state: s, error: 'not your turn' };
     if (!m.anytime && g.phases && s && s.phase !== undefined) {
       const ph = g.phases[s.phase];
       if (ph && ph.moves && !ph.moves.includes(mv.move)) return { ok: false, state: s, error: 'not now' };

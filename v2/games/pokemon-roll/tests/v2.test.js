@@ -5,7 +5,7 @@ const vm = require('vm');
 const { read, scriptsOf, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 
 const TL = loadToolkit();
-for (const f of ['data', 'rules', 'bots', 'pieces', 'game']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
+for (const f of ['data', 'rules', 'bots', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
 const L = vm.runInThisContext('({ GAME_DATA, Engine, Bots, PokemonRollGame, PokemonRollPieces })');
 const { PokemonRollGame: G, GAME_DATA: D } = L;
 
@@ -44,7 +44,10 @@ test('the same game: whole campaigns played by the computer in your seat come ou
       s = theirs(r.state);
       assert.deepEqual(rules(s.g), rules(o), 'seed ' + seed + ' step ' + k);
     }
+    if (s.g.res) s = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'done' } } }).state;          // (the last result is read, as the v1 screen shows it, then the game is over)
     assert.ok(o.phase === 'won' && G.isOver(s), 'seed ' + seed + ' finished after ' + k + ' steps');
+    const more = TL.apply(G, s, 0, { move: 'keepgoing' });
+    assert.ok(more.ok && !G.isOver(more.state) && more.state.g.phase === 'map', 'Keep playing goes back to the map');
   }
 });
 
@@ -197,4 +200,21 @@ test('pieces (SPEC 3.9): shiny stars, health counters, statuses, badges, trainer
   assert.equal(decks.size, D.locations.length + 2);
   assert.equal(G.components.filter(c => c.kind === 'die').length, 1, 'no coloured dice: no gym leader has a die colour');
   assert.ok(!D.nodes.some(n => n.die && n.die.length));
+});
+
+test('its own screens are the v1 screens: v1 stylesheet byte for byte, v1 ui script with only the listed changes, and the engine moves they use', () => {
+  const html = read('games/pokemon-roll/index.html'), css = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/g) || []).map(x => x.replace(/^<style[^>]*>|<\/style>$/g, '')).join('\n');
+  assert.equal(vm.runInThisContext('PokemonRollLookCSS'), css);
+  assert.equal(read('v2/games/pokemon-roll/look-ui.js'), require('../look-ui.build.js').build(), 'look-ui.js is the v1 ui script with look-ui.patches.json applied (run look-ui.build.js)');
+  for (const p of require('../look-ui.patches.json')) assert.ok(p.why && p.find, 'every change says why');
+  const L = G.look;
+  assert.ok(L && L.mount && L.render && L.start && L.end, 'a look with its front screen and Champion screen');
+  assert.equal(L.autoMoves, false); assert.equal(L.tips, false); assert.equal(L.sounds, false);
+  // the v1 screen's own changes to a game are engine moves: the other trainers' level, a note read, Keep playing
+  let s = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'bulbasaur' } });
+  assert.equal(s.g.phase, 'map', 'a starter chosen on the v1 menu starts the game on the map');
+  assert.equal(TL.view(G, s, 0).g.seed, s.g.seed, 'the view carries the game for the v1 screen');
+  s = TL.apply(G, s, 0, { move: 'ai', args: { level: 'master' } }).state; assert.equal(s.g.ai, 'master');
+  s.g.notes.push('rivals'); s = TL.apply(G, s, 0, { move: 'clearnote' }).state; assert.equal(s.g.notes.length, 0);
+  assert.equal(TL.apply(G, s, 0, { move: 'keepgoing' }).ok, false, 'Keep playing only once Champion');
 });

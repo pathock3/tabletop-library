@@ -69,7 +69,17 @@
     const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: openMenu });
     // the table: the engine's own (tabletop.js), or a game's own screen on the engine (G.look, look.js: a table designed by hand)
     const Table = G.look && TL.look ? TL.look : TL.tabletop;
-    const lookOpts = () => (G.look ? { onMenu: () => openMenu(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart() } : {});
+    const lookOpts = () => (G.look ? { onMenu: () => openMenu(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat) } : {});
+    // a move made at once, its answer straight back (a game's own screen that goes on with what the move did: api.play)
+    function playNow(mv, from) {
+      if (!state || !mayMove() || coverFor !== null || replaying || screen !== 'table') return { ok: false, error: 'not now' };
+      const seat = from !== undefined ? from : viewer();
+      if (G.realtime && TL.relay) TL.relay({ seat, mv: TL.recordMove(mv) });
+      const r = TL.apply(G, state, seat, mv);
+      if (!r.ok) return { ok: false, error: r.error };
+      commit(r, mv, seat);
+      return { ok: true, out: r.out };
+    }
     const ownTips = !!(G.look && G.look.tips === false);          // (a game's own screen gives its own first-time notes)
     const table = Table.create(el, Object.assign({ game: G, theme: o.theme, speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: tryMove, toast: t => shell.toast(t) }, lookOpts()));
     // Face to face: two to four people share one iPad, each with their own side of the screen (the far side turned to
@@ -205,7 +215,7 @@
       const before = state;
       state = r.state; save.seen = humans().includes(seat) ? seat : save.seen;
       if (save.steps) { save.steps.push({ seat, move: TL.recordMove(mv) }); save.log.push(logLine(mv, seat, before, state, r.out)); }
-      if (TL.sound) {
+      if (TL.sound && !(G.look && G.look.sounds === false)) {          // (a game whose v1 screen had no sounds keeps it that way)
         const snd = G.soundFor ? G.soundFor(before, state, mv, seat) : undefined;
         if (snd === undefined) TL.sound.play((mv.ui && mv.ui.sound) || (G.sounds || {})[mv.move] || 'place');
         else for (const x of [].concat(snd || [])) { const one = typeof x === 'string' ? { name: x } : x; const go = () => TL.sound.play(one.name, one); if (one.delay) setTimeout(go, one.delay * Math.max(0.2, shell.settings.speed)); else go(); }
@@ -421,14 +431,16 @@
       front.then(c => {
         if (c.action === 'continue' && load(store.get('game'))) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
         else if (c.action === 'learn') startLesson();
-        else { const lv = camp && c.level ? (camp.levels || []).find(l => l.id === c.level) : null; shell.story(lv && lv.story && lv.story.before, { title: lv && lv.name, art: lv && lv.story && lv.story.art }).then(() => newGame(c.players || players(), { options: c.options, level: c.level, split: c.split })); }
+        else { const lv = camp && c.level ? (camp.levels || []).find(l => l.id === c.level) : null; shell.story(lv && lv.story && lv.story.before, { title: lv && lv.name, art: lv && lv.story && lv.story.art }).then(() => newGame(c.players || players(), { options: c.options, level: c.level, split: c.split, seed: c.seed })); }
       });
     }
     // a game's own front screen (G.look.start): Continue, or a new game with its players and options
     function lookFront() {
       const F = doc.createElement('div'); F.className = 'tl-look-front'; F.style.cssText = 'position:absolute;inset:0;z-index:50;'; el.appendChild(F);
       openCampaign();
-      return G.look.start(F, { saved: savedOk(), store, help: () => shell.help(), menu: () => openMenu(), campaign: C, camp, records: C ? recordsList() : [] }).then(c => { F.remove(); return c; });
+      // save slots (G.slots): each slot's saved game as text, using one (it becomes the game Continue picks up), deleting one
+      const slots = G.slots > 1 ? { n: G.slots, current: slotNow, get: k => (k === slotNow() ? store.get('game') : store.get('slot:' + k)), use: k => useSlot(k), del: k => { if (k === slotNow()) store.del('game'); else store.del('slot:' + k); } } : null;
+      return G.look.start(F, { saved: savedOk(), store, help: () => shell.help(), menu: () => openMenu(), campaign: C, camp, records: C ? recordsList() : [], slots }).then(c => { F.remove(); return c; });
     }
     function openMenu() {
       for (const d of Object.values(drivers)) d.pause();

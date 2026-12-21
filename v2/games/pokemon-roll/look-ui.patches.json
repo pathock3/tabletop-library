@@ -1,0 +1,200 @@
+[
+ {
+  "why": "the screens become a factory the engine look starts, with a host that connects them to the engine",
+  "find": "(() => {\n  'use strict';\n  const E = Engine",
+  "replace": "const PokemonRollV1UI = (HOST) => {\n  'use strict';\n  const E = Engine",
+  "count": 1
+ },
+ {
+  "why": "the screen draws into the look's own place (the front screen, or the table)",
+  "find": "  const $app = document.getElementById('app');",
+  "replace": "  let $app = HOST.app();",
+  "count": 1
+ },
+ {
+  "why": "v2's own storage keys (tl2-pokemon-roll-…): the old game's are never touched",
+  "find": "  const KEY = 'pokemon-roll-save', TIPS = 'pokemon-roll-tips', SET = 'pokemon-roll-set';",
+  "replace": "  const KEY = HOST.ns + 'save', TIPS = HOST.ns + 'tips', SET = HOST.ns + 'set';",
+  "count": 1
+ },
+ {
+  "why": "v2's own storage keys for the Pokédex, the records and the Hall of Fame",
+  "find": "  const SCORES = 'pokemon-roll-scores', HOF = 'pokemon-roll-hof', DEX = 'pokemon-roll-dex', TSEEN = 'pokemon-roll-trainers-seen', DEXF = 'pokemon-roll-dexfound2', DEXC = 'pokemon-roll-dexcards', DEXS = 'pokemon-roll-dexshiny', DEXG = 'pokemon-roll-dexcaught';",
+  "replace": "  const SCORES = HOST.ns + 'scores', HOF = HOST.ns + 'hof', DEX = HOST.ns + 'dex', TSEEN = HOST.ns + 'trainers-seen', DEXF = HOST.ns + 'dexfound2', DEXC = HOST.ns + 'dexcards', DEXS = HOST.ns + 'dexshiny', DEXG = HOST.ns + 'dexcaught';",
+  "count": 1
+ },
+ {
+  "why": "the five saved games are the engine's five save slots",
+  "find": "  const saves = () => { const out = []; for (let i = 0; i < SLOTS; i++) { const s = lsGet(slotKey(i)); if (s && s.v === D.version && s.phase !== 'start') { s.slot = i; out.push(s); } } return out; };",
+  "replace": "  const saves = () => HOST.saves();",
+  "count": 1
+ },
+ {
+  "why": "a free slot is a free engine slot",
+  "find": "  const freeSlot = () => { for (let i = 0; i < SLOTS; i++) { const s = lsGet(slotKey(i)); if (!(s && s.v === D.version && s.phase !== 'start')) return i; } return -1; };",
+  "replace": "  const freeSlot = () => HOST.freeSlot();",
+  "count": 1
+ },
+ {
+  "why": "the engine saves the game after every move",
+  "find": "  const save = () => { if (G) { if (G.slot == null) G.slot = Math.max(0, freeSlot()); G.at = Date.now(); lsSet(slotKey(G.slot), G); } };",
+  "replace": "  const save = () => {};",
+  "count": 1
+ },
+ {
+  "why": "a result is recorded once (the screen gets a fresh copy of the game after every move, so its 'recorded' mark is kept on the device)",
+  "find": "    const r = G && G.res; if (!r || r.rec || !r.win) return; const nd = E.node(r.node); r.rec = true;",
+  "replace": "    const r = G && G.res; if (!r || r.rec || !r.win) return; const nd = E.node(r.node); r.rec = true; const rk = HOST.recKey(G), seenR = lsGet(HOST.ns + 'recorded') || {}; if (seenR[rk]) { Object.assign(r, seenR[rk]); return; }",
+  "count": 1
+ },
+ {
+  "why": "(and what it said is kept with that mark, for the result screen)",
+  "find": "    lsSet(SCORES, all);\n  }",
+  "replace": "    lsSet(SCORES, all); seenR[rk] = { turns: r.turns, best: r.best, newBest: r.newBest }; lsSet(HOST.ns + 'recorded', seenR);\n  }",
+  "count": 1
+ },
+ {
+  "why": "your action goes to the engine (its rules are the old game's, run there)",
+  "find": "    const r = E.apply(G, a); if (!r.ok) { toast(r.error); return false; }",
+  "replace": "    const r = HOST.act(a); if (!r.ok) { toast(r.error); return false; }",
+  "count": 1
+ },
+ {
+  "why": "damage on entering a column shows once (the next copy of the game still lists it)",
+  "find": "const b = G.battle; if (!b || !b.entered || !b.entered.length) return; const es = b.entered; b.entered = [];",
+  "replace": "const b = G.battle; if (!b || !b.entered || !b.entered.length) return; const ek = G.turn + ':' + b.round + ':' + JSON.stringify(b.entered); if (ui.enteredKey === ek) return; ui.enteredKey = ek; const es = b.entered; b.entered = [];",
+  "count": 1
+ },
+ {
+  "why": "the other side puts its cards down one at a time, as moves of the engine's (one timer at a time)",
+  "find": "      ui.busy = true; render();\n      setTimeout(() => {\n        const g = B.step(G, set.ai); if (!g) { ui.busy = false; render(); return; }",
+  "replace": "      if (ui.driveT) return; ui.busy = true; render();\n      ui.driveT = setTimeout(() => {\n        ui.driveT = null; const sig0 = !!(G && G.battle && G.battle.sigShown), g = HOST.their(); if (!g) { ui.busy = false; render(); return; }",
+  "count": 1
+ },
+ {
+  "why": "(its card is already down when the engine answers; its gym leader's line comes when the engine marks the signature card shown)",
+  "find": "        E.apply(G, g); const u = G.battle && G.battle.units.filter(x => x.side === 1 && !x.ko).pop();",
+  "replace": "        const u = G.battle && G.battle.units.filter(x => x.side === 1 && !x.ko).pop();",
+  "count": 1
+ },
+ {
+  "why": "(the engine marks it)",
+  "find": "bb.sigId != null && u.id === bb.sigId && !bb.sigShown) { bb.sigShown = true; const nd",
+  "replace": "bb.sigId != null && u.id === bb.sigId && !sig0 && bb.sigShown) { const nd",
+  "count": 1
+ },
+ {
+  "why": "the other side's quiet steps are the engine's, after every move",
+  "find": "    let g, guard = 0;\n    while ((g = B.step(G, set.ai)) && guard++ < 40) { const r = E.apply(G, g); if (!r.ok) break; }\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "Auto-assign is the engine's move of the same name",
+  "find": "  function autoAssign() { const b = G.battle, { free, us } = remaining(b); us.forEach((x, k) => { E.apply(G, { t: 'assign', side: 0, uid: x.uid, die: free[k] }); }); }",
+  "replace": "  function autoAssign() { HOST.act({ t: '_autoassign' }); }",
+  "count": 1
+ },
+ {
+  "why": "Fight! is the engine's move that hands out the dice when there is nothing to decide, then fights",
+  "find": "if (G.battle && !E.readyToGo(G.battle, 0) && noDecision(G.battle)) autoAssign(); if (act({ t: 'go2' })) startPlay();",
+  "replace": "if (act({ t: '_go' })) startPlay();",
+  "count": 1
+ },
+ {
+  "why": "tapping anywhere to roll is an engine move",
+  "find": "E.apply(G, { t: 'rollseen' }); render();",
+  "replace": "HOST.act({ t: 'rollseen' }); render();",
+  "count": 1
+ },
+ {
+  "why": "Continue: the engine picks the saved game up",
+  "find": "continue() { const l = saves(); if (l.length > 1) { ui.slots = true; ui.delAsk = null; render(); return; } G = E.repair(l[0]); ui.screen = 'play'; resetSel(); drive(); },",
+  "replace": "continue() { const l = saves(); if (l.length > 1) { ui.slots = true; ui.delAsk = null; render(); return; } HOST.load(l[0].slot); },",
+  "count": 1
+ },
+ {
+  "why": "a saved game picked from the list: the engine picks it up",
+  "find": "load(el) { const g = saves().find(s => s.slot === +el.dataset.slot); if (!g) return; G = E.repair(g); ui.slots = false; ui.screen = 'play'; resetSel(); drive(); },",
+  "replace": "load(el) { const g = saves().find(s => s.slot === +el.dataset.slot); if (!g) return; ui.slots = false; HOST.load(g.slot); },",
+  "count": 1
+ },
+ {
+  "why": "Reset everything clears this game's v2 keys (the engine's saves included), never the old game's",
+  "find": "Object.keys(localStorage).filter(k => k.indexOf('pokemon-roll') === 0)",
+  "replace": "Object.keys(localStorage).filter(k => k.indexOf(HOST.store) === 0)",
+  "count": 1
+ },
+ {
+  "why": "deleting a saved game deletes that engine slot",
+  "find": "try { localStorage.removeItem(slotKey(i)); } catch (e) { /* nothing to remove */ }",
+  "replace": "HOST.del(i);",
+  "count": 1
+ },
+ {
+  "why": "changing the other trainers' level during a game is an engine move",
+  "find": "if (G) G.ai = set.ai;",
+  "replace": "if (G && ui.screen === 'play') HOST.move('ai', { level: set.ai });",
+  "count": 1
+ },
+ {
+  "why": "Start: the engine starts the game in a free slot, with the starter, the level and the seed Professor Oak showed",
+  "find": "starter(el) { G = E.newGame({ starter: el.dataset.k, size: set.size, ai: set.ai, seed: ui.seed }); ui.seed = null; ui.screen = 'play'; resetSel(); save(); render(); },",
+  "replace": "starter(el) { const seed = ui.seed; ui.seed = null; HOST.start({ starter: el.dataset.k, ai: set.ai, seed }); },",
+  "count": 1
+ },
+ {
+  "why": "the main menu, from a game: the engine's front screen (the game is kept)",
+  "find": "menu0() { ui.menu = false; ui.newAsk = false; ui.slots = false; ui.seed = null; ui.screen = 'menu'; render(); },",
+  "replace": "menu0() { ui.menu = false; ui.newAsk = false; ui.slots = false; ui.seed = null; if (ui.screen === 'play') { HOST.home(); return; } ui.screen = 'menu'; render(); },",
+  "count": 1
+ },
+ {
+  "why": "Keep playing is an engine move (made after the game is over)",
+  "find": "keepgoing() { G.phase = 'map'; G.res = null; G.battle = null; ui.mapX = null; save(); render(); },",
+  "replace": "keepgoing() { ui.mapX = null; HOST.keepgoing(); },",
+  "count": 1
+ },
+ {
+  "why": "a note on the map, read: an engine move",
+  "find": "clearnote() { G.notes.shift(); save(); render(); },",
+  "replace": "clearnote() { HOST.move('clearnote'); },",
+  "count": 1
+ },
+ {
+  "why": "the menu gets the engine's menu (Undo, online play, the game log, printing, Tabletop Simulator)",
+  "find": "<button class=\"btn\" data-act=\"menu0\">Save &amp; main menu</button>",
+  "replace": "<button class=\"btn alt\" data-act=\"enginemenu\">Undo, online play and more</button><button class=\"btn\" data-act=\"menu0\">Save &amp; main menu</button>",
+  "count": 1
+ },
+ {
+  "why": "(its button)",
+  "find": "closemenu() { ui.menu = false; render(); },",
+  "replace": "closemenu() { ui.menu = false; render(); }, enginemenu() { ui.menu = false; render(); HOST.engineMenu(); },",
+  "count": 1
+ },
+ {
+  "why": "taps on the engine's own buttons and sheets are not the game's",
+  "find": "  document.addEventListener('click', ev => {\n",
+  "replace": "  document.addEventListener('click', ev => {\n    if (!HOST.owns(ev.target)) return;\n",
+  "count": 1
+ },
+ {
+  "why": "(nor are presses)",
+  "find": "document.addEventListener('pointerdown', ev => {",
+  "replace": "document.addEventListener('pointerdown', ev => { if (!HOST.owns(ev.target)) return;",
+  "count": 4
+ },
+ {
+  "why": "the screen is drawn when the engine hands it the game, not at once; the factory hands back its handles",
+  "find": "  render();\n  window.__deckPile = (l, w) => deckPile(l, { pw: w, count: 9 }); window.__pokemonRoll = {",
+  "replace": "  // the engine hands the screen a fresh copy of the game after every move (a move from elsewhere, Undo or loading, starts the screen's own choices afresh)\n  function setGame(g, o) { G = g; if (g) ui.screen = 'play'; if (o && o.fresh) resetSel(); if (g) recordResult(); }\n  const API = {",
+  "count": 1
+ },
+ {
+  "why": "(the handles)",
+  "find": "get set() { return set; } };\n})();",
+  "replace": "get set() { return set; }, setApp(el) { $app = el; }, setGame, drive, resetSel, get screen() { return ui.screen; }, set screen(v) { ui.screen = v; } };\n  return API;\n};\nif (typeof window !== 'undefined') window.PokemonRollV1UI = PokemonRollV1UI;",
+  "count": 1
+ }
+]

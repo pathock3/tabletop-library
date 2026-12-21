@@ -21,13 +21,18 @@
      tips: false                 the game's screen gives its own first-time notes (the engine's tips stay away)
      autoMoves: false            the screen makes the moves the engine would make by itself (ui.auto) when its films end
      endSounds: false            the screen plays its own end-of-game sounds (ctx.sound)
-     start's ctx also has campaign (the progress: status, unlock, reset), camp (game.campaign) and records
+     sounds: false               no sound for each move (a game whose v1 screen had none)
+     start's ctx also has campaign (the progress: status, unlock, reset), camp (game.campaign), records and, with save
+       slots (game.slots), slots: { n, current(), get(k) (that slot's save as text), use(k), del(k) }; start may resolve
+       a new game with its own seed ({ action: 'new', players, options, seed })
+     a move marked afterEnd (moves: { keep: { run, afterEnd: true } }) can be made once the game is over (Keep playing)
    }
    api: the look's way back into the engine
      api.moves                   the legal moves of the seat at this screen (empty when it is not their turn)
      api.can(target)             is there a move on this target: a tap target (ui.tap) or a button label (ui.button)
      api.tap(target)             make that move (several on one target: a numbered pop-up asks which, by ui.label)
      api.move(mv)                make this move
+     api.play(mv) -> { ok, error }   make it now and say at once whether it was made (the screen redraws before this returns)
      api.menu()                  open the engine's menu (Undo, online play, How to play, settings, new game)
      api.hurry()                 finish the computer player's turn now (a tap while it plays, as the old screens did)
      api.hold(on)                hold the next computer player until the screen says go (a "tap to go on" pause)
@@ -64,6 +69,7 @@
       can: target => movesOn(target).length > 0,
       tap(target) { const list = movesOn(target); if (!list.length) return false; if (list.length === 1) o.onMove(list[0]); else choose(list); return true; },
       move: mv => o.onMove && o.onMove(mv),
+      play: mv => (o.onPlay ? o.onPlay(mv) : (o.onMove && o.onMove(mv), { ok: true })),
       menu: () => o.onMenu && o.onMenu(),
       hurry: () => o.onHurry && o.onHurry(),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); },
