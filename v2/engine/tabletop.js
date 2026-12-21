@@ -99,7 +99,17 @@
 
   // ---------------- drawings ----------------
   const cache = new Map();
-  const svgURL = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  // Each drawing becomes a short blob: address, made once per distinct drawing: the browser decodes it once, and the
+  // table's change check compares short strings, not whole drawings (what keeps a zone of a hundred cards quick).
+  // Where blob addresses are not available, a data: address does the same job.
+  const urls = new Map();
+  const svgURL = svg => {
+    let u = urls.get(svg); if (u) return u;
+    try { if (root.URL && root.URL.createObjectURL && root.Blob) u = root.URL.createObjectURL(new root.Blob([svg], { type: 'image/svg+xml' })); } catch (e) { u = null; }
+    if (!u) u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    if (urls.size > 4000) urls.clear();
+    urls.set(svg, u); return u;
+  };
   function compOf(game, piece) { const u = TL.components && TL.components.parseUid(piece); return u ? (game.components || []).find(c => c.id === u.id) || null : null; }
   function faceURL(game, piece, field = 'face') {
     const k = game.id + '|' + piece + '|' + field + '|' + (TL.lang ? TL.lang.code : ''); if (cache.has(k)) return cache.get(k);
