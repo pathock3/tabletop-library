@@ -1,9 +1,14 @@
 /* =====================================================================
    TL TABLE: what every v2 game gets on screen without writing it.
    - Undo (and Redo in Playtest mode), from snapshots of the game's own auto-saves
-   - a small menu: the undo rule, Play online, Let someone watch, Send this game as a link
+   - a small menu: the undo rule, Play together online, Play online (one seat each), Let someone watch, Send this game as a link
    - online play: the other player's turns arrive on your screen; you can only tap on your own turn
+   - playing together: guests play the host's own seats with the host (even in a game for one), and every move shows on every screen
    - watching: a read-only copy of the game that follows every move
+   The host can have up to MAX_GUESTS guests at once (each one joins with their own invite link and reply link), and switches
+   each one between watching and playing at any time from the menu. The host's device is in charge: a guest's move is a whole
+   save sent to the host with the number of the last move it was made on; if someone else moved first, the host keeps that one
+   and sends the game back, so every screen always shows the same game.
    A game connects with TL.attach(hooks). The hooks are a few small functions that know the game's own save:
      id, title           which game (the id is the folder name)
      isSave(key)         is this storage key where the game keeps the game in progress?
@@ -16,7 +21,9 @@
      inGame()            a game is on the table (the buttons show only then)
      passive(on)         on: this screen only follows (computer players do not move here; someone else's device runs them)
      home()              go to the game's own menu
-     online              true: two people can play it on two devices
+     online              true: two people can play it on two devices, one seat each
+     together            false: guests cannot play together with the host, only watch (a game whose computer players move on their own clock,
+                         so a guest's move would keep arriving after the game had moved on). Default true.
      privateTurns        true: what the player whose turn it is sees is private (a memory game's peek)
      hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the
                          screen while someone else takes a private turn)
@@ -32,6 +39,7 @@
   const TL = root.TL || (root.TL = {});
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const REPLY_KEY = 'tl2-net-reply';
+  const MAX_GUESTS = 9;          // guests at once, besides the host (10 people in all)
 
   const CSS = `
 .tl-dock { position: fixed; z-index: 9995; display: flex; gap: 6px; pointer-events: none; }
@@ -57,6 +65,13 @@
 .tl-card label.tl-opt b { display: block; } .tl-card label.tl-opt span { color: #b9b2cc; font-size: 14px; }
 .tl-card textarea { width: 100%; box-sizing: border-box; min-height: 64px; margin-top: 8px; border-radius: 10px; border: 1px solid #4a4360; background: #14111c; color: #fff; font: 13px/1.3 ui-monospace, Menlo, monospace; padding: 8px; word-break: break-all; }
 .tl-row { display: flex; gap: 8px; } .tl-row > * { flex: 1; }
+.tl-card input.tl-name { width: 100%; box-sizing: border-box; min-height: 46px; margin-top: 8px; border-radius: 10px; border: 1px solid #4a4360; background: #14111c; color: #fff; font: 16px -apple-system, system-ui, sans-serif; padding: 0 12px; }
+.tl-guest { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #2a2538; }
+.tl-guest > b { display: block; }
+.tl-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.tl-card .tl-seg button { flex: 1 1 auto; width: auto; min-width: 88px; min-height: 44px; line-height: 44px; margin: 6px 0 0; }
+.tl-card .tl-seg button.on { background: #6b4bd8; }
+.tl-card .tl-seg button.tl-x { flex: 0 0 auto; min-width: 44px; background: transparent; border: 1px solid #4a4360; color: #c9c2dd; }
 .tl-block { position: fixed; inset: 0; z-index: 9990; background: transparent; display: flex; align-items: flex-start; justify-content: center; touch-action: none; }
 .tl-block[hidden] { display: none; }
 .tl-block.curtain { background: rgba(10,8,16,.94); align-items: center; }
@@ -101,7 +116,7 @@
       const text = current();
       if (text === null) { refresh(); return; }
       const r = hist.observe(text);
-      if ((r === 'new' || r === 'reset') && S.session && !S.remote && S.session.role !== 'watcher') send({ t: 'state', text });
+      if ((r === 'new' || r === 'reset') && S.session && !S.remote && S.session.role !== 'watcher') pushState(text);
       refresh();
     }
     let pending = false;
@@ -140,6 +155,7 @@
     function refresh() {
       const inGame = (() => { try { return !!h.inGame(); } catch (e) { return false; } })();
       const s = S.session, inf = curInfo();
+      if (s && s.role === 'host' && inf && inf.humans && String(inf.humans) !== String(s.humans)) { s.humans = inf.humans.slice(); return syncRoles(); }          // (a new game with other people's seats in it)
       dock.hidden = !(inGame || s);
       if (typeof h.dock === 'function') { let d = null; try { d = h.dock(); } catch (e) { d = null; } d = d || {}; dock.dataset.x = d.x || 'left'; dock.dataset.y = d.y || 'bottom'; }          // (a game whose free corner moves from screen to screen)
       const u = $('.tl-undo'), r = $('.tl-redo');
@@ -195,7 +211,7 @@
       }
       const text = hist.undo(S.mode, mine);
       put(text, false);
-      if (s) send({ t: 'state', text });
+      if (s) pushState(text);
     }
     function doRedo() {
       if (S.session || S.mode !== 'playtest') return;
@@ -220,6 +236,7 @@
     api.openPanel = openPanel; api.closePanel = closePanel;
     const linkBox = (link, what) => `<textarea readonly class="tl-link" aria-label="${esc(what)}">${esc(link)}</textarea>
       <div class="tl-row"><button class="tl-go" data-tl="share">Share…</button><button data-tl="copy">Copy</button></div>`;
+const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" autocomplete="nickname" placeholder="Your name (so they know who it is)" value="${esc(myName())}">`;
     function panelHTML(kind, d) {
       const s = S.session, inf = curInfo(), inGame = (() => { try { return !!h.inGame(); } catch (e) { return false; } })();
       const humans = inf ? inf.humans || [] : [];
@@ -228,15 +245,32 @@
         const undoOpts = s && s.role === 'watcher' ? '' : `<h3>Undo</h3>
           <label class="tl-opt"><input type="radio" name="tl-mode" value="fair" ${S.mode === 'fair' ? 'checked' : ''}><div><b>Fair play</b><span>${esc((h.undo && h.undo.fairText) || 'Take back your own moves in your turn, as long as nothing hidden was shown and nobody has played since.')}</span></div></label>
           <label class="tl-opt"><input type="radio" name="tl-mode" value="playtest" ${S.mode === 'playtest' ? 'checked' : ''}><div><b>Playtest</b><span>${esc((h.undo && h.undo.playtestText) || 'Undo and redo anything, back through the whole game. Dice and cards come out the same again.')}</span></div></label>`;
-        const online = s ? `<h3>${s.role === 'watcher' ? 'Watching' : s.role === 'host' && s.watchOnly ? 'Being watched' : 'Online'}</h3>
-          <p>${s.role === 'watcher' ? 'You are watching ' + esc(s.peerName || 'someone') + ' play.' : s.role === 'guest' ? 'You are playing ' + esc(s.peerName || 'someone') + ' online.' : esc(s.conns.length + ' connected: ' + s.conns.map(c => c.peerName || 'someone').join(', '))}</p>
-          <button data-tl="stop">${s.role === 'host' ? 'Stop sharing this game' : 'Leave'}</button>
-          ${s.role === 'host' ? `<button data-tl="watch">Let someone else watch too</button>` : ''}`
-          : inGame ? `<h3>Play with others</h3>
-          ${h.online && humans.length >= 2 ? '<button class="tl-go" data-tl="online">Play online…</button>' : ''}
+        const together = h.together !== false, seatPlay = !!(h.online && humans.length >= 2);
+        let online = '';
+        if (s && s.role === 'host') {
+          const watchOnly = s.conns.every(c => c.mode === 'watch');
+          online = `<h3>${watchOnly ? 'Being watched' : 'Playing together'}</h3>
+          <p class="tl-sub">You are in charge: switch anyone between watching and playing whenever you like.</p>
+          ${s.conns.map((c, i) => `<div class="tl-guest"><b>${esc(c.peerName || 'Guest')}</b><div class="tl-seg">
+            <button data-tl="mode" data-i="${i}" data-mode="watch" class="${c.mode === 'watch' ? 'on' : ''}">Watch</button>
+            ${together ? `<button data-tl="mode" data-i="${i}" data-mode="with" class="${c.mode === 'with' ? 'on' : ''}">Play with me</button>` : ''}
+            ${seatPlay ? humans.map(j => `<button data-tl="mode" data-i="${i}" data-mode="seat:${j}" class="${c.mode === 'seat' && c.seats.includes(j) ? 'on' : ''}">Play ${esc(name(j))}</button>`).join('') : ''}
+            <button class="tl-x" data-tl="kick" data-i="${i}" aria-label="Disconnect ${esc(c.peerName || 'them')}">✕</button></div></div>`).join('')}
+          ${s.conns.length < MAX_GUESTS ? '<button class="tl-go" data-tl="add">Invite someone else…</button>' : `<p class="tl-sub">That is as many people as can join at once (${MAX_GUESTS}).</p>`}
+          <button data-tl="stop">Stop sharing this game</button>`;
+        } else if (s) {
+          online = `<h3>${s.role === 'watcher' ? 'Watching' : 'Playing together'}</h3>
+          <p>${s.role === 'watcher' ? 'You are watching ' + esc(s.peerName || 'someone') + ' play.' : s.seats.length > 1 || (inf && s.seats.length === (inf.humans || []).length) ? 'You are playing together with ' + esc(s.peerName || 'the host') + ': either of you can make a move.' : 'You are playing ' + esc(s.peerName || 'someone') + ' online.'}</p>
+          <p class="tl-sub">${esc(s.peerName || 'The host')} can switch you between watching and playing.</p>
+          <button data-tl="stop">Leave</button>`;
+        } else if (inGame) {
+          online = `<h3>Play with others</h3>
+          ${together ? '<button class="tl-go" data-tl="together">Play together online…</button>' : ''}
+          ${seatPlay ? `<button ${together ? '' : 'class="tl-go"'} data-tl="online">Play online, one seat each…</button>` : ''}
           <button data-tl="watch">Let someone watch…</button>
           <button data-tl="sendgame">Send this game as a link…</button>
-          <p class="tl-sub">${h.online ? (humans.length >= 2 ? 'Online play: one device each, no accounts, nothing to pay.' : 'To play online, start a game with two people in it, then come back here.') : 'This game is for one player, so others can watch.'}</p>` : '';
+          <p class="tl-sub">One device each, no accounts, nothing to pay.${together ? '' : ' This game can be watched, but not played together.'}${h.online && !seatPlay ? ' One seat each needs a game with two people in it.' : ''}</p>`;
+        }
         return `<h2>New engine (beta)</h2><p class="tl-sub">${esc(h.title || '')}</p>${undoOpts}${online}
           <h3>More</h3><a class="tl-btn" href="../../index.html">Back to the new shelf</a><button data-tl="close">Close</button>`;
       }
@@ -245,17 +279,29 @@
         const def = humans[humans.length - 1];
         return `<h2>Play online</h2><p>Which seat does the other person play? You play the rest on this device.</p>
           ${humans.map(i => `<label class="tl-opt"><input type="radio" name="tl-seat" value="${i}" ${i === def ? 'checked' : ''}><div><b>${esc(name(i))}</b></div></label>`).join('')}
-          <button class="tl-go" data-tl="mkinvite" data-role="player">Make the invite link</button><button data-tl="close">Cancel</button>`;
+          ${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="player">Make the invite link</button><button data-tl="close">Cancel</button>`;
+      }
+      if (kind === 'together') {
+        return `<h2>Play together online</h2><p>Send someone a link. Once you are connected, either of you can make a move, and every move shows up on both screens straight away.</p>
+          <p class="tl-sub">It stays your game: you can switch them to watching at any time, and invite more people (up to ${MAX_GUESTS}), each with their own link.</p>
+          ${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="with">Make the invite link</button><button data-tl="close">Cancel</button>`;
+      }
+      if (kind === 'add') {
+        return `<h2>Invite someone else</h2><p>Each person gets their own link. You can switch them between watching and playing later.</p>
+          ${h.together !== false ? '<button class="tl-go" data-tl="mkinvite" data-role="with">Invite them to play with me</button>' : ''}
+          ${h.privateTurns ? `<label class="tl-opt"><input type="checkbox" name="tl-share"><div><b>If they watch, show them what only I can see</b><span>Off: they see what the whole table sees.</span></div></label>` : ''}
+          <button data-tl="mkinvite" data-role="watcher">Invite them to watch</button><button data-tl="close">Cancel</button>`;
       }
       if (kind === 'watch') {
         return `<h2>Let someone watch</h2><p>They see each move as you make it, but cannot touch anything.</p>
           ${h.privateTurns ? `<label class="tl-opt"><input type="checkbox" name="tl-share"><div><b>Show them what only I can see</b><span>Off: they see what the whole table sees.</span></div></label>` : ''}
-          <button class="tl-go" data-tl="mkinvite" data-role="watcher">Make the watch link</button><button data-tl="close">Cancel</button>`;
+          ${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="watcher">Make the watch link</button><button data-tl="close">Cancel</button>`;
       }
       if (kind === 'making') return `<h2>${d.role === 'watcher' ? 'Watch link' : 'Invite link'}</h2><p>Making the link…</p>`;
+      if (kind === 'full') return `<h2>Nobody else can join</h2><p>${MAX_GUESTS} people are already connected, which is as many as can join at once.</p><button data-tl="close">OK</button>`;
       if (kind === 'invite') {
         return `<h2>${d.role === 'watcher' ? 'Watch link' : 'Invite link'}</h2>
-          <p><b>1.</b> Send this link to the ${d.role === 'watcher' ? 'person who wants to watch' : 'other player'} (Messages, email, anything).</p>${linkBox(d.link, 'Invite link')}
+          <p><b>1.</b> Send this link to the ${d.role === 'watcher' ? 'person who wants to watch' : d.role === 'with' ? 'person you want to play with' : 'other player'} (Messages, email, anything). It works for one person; invite each person with their own link.</p>${linkBox(d.link, 'Invite link')}
           <p><b>2.</b> They send you a reply link. Open it on this device, or paste it here:</p>
           <textarea class="tl-paste" placeholder="Paste the reply link"></textarea>
           <button class="tl-go" data-tl="accept">Connect</button><button data-tl="cancelinvite">Cancel</button>
@@ -263,8 +309,10 @@
       }
       if (kind === 'join') {
         const m = d.meta || {};
+        const game = esc(m.title || h.title || 'this game');
         return `<h2>${m.role === 'watcher' ? 'Watch ' + esc(m.by || 'a game') : esc(m.by || 'Someone') + ' invited you'}</h2>
-          <p>${m.role === 'watcher' ? esc(m.by || 'Someone') + ' wants you to watch them play ' + esc(m.title || h.title || 'this game') + '. You will see each move, but cannot touch anything.' : 'Play ' + esc(m.title || h.title || 'this game') + ' online with ' + esc(m.by || 'them') + '.'}</p>
+          <p>${m.role === 'watcher' ? esc(m.by || 'Someone') + ' wants you to watch them play ' + game + '. You will see each move, but cannot touch anything.' : m.role === 'with' ? 'Play ' + game + ' together with ' + esc(m.by || 'them') + ': either of you can make a move, and you both see every move. They can switch you to watching.' : 'Play ' + game + ' online with ' + esc(m.by || 'them') + '.'}</p>
+          ${nameBox()}
           <p class="tl-sub">Your own game on this device is kept and comes back when you leave.</p>
           <button class="tl-go" data-tl="join">${m.role === 'watcher' ? 'Watch' : 'Join'}</button><button data-tl="nojoin">Not now</button>`;
       }
@@ -287,6 +335,9 @@
       const box = () => scrim && scrim.querySelector('.tl-link');
       try {
         if (what === 'close') return closePanel();
+        if (what === 'together' || what === 'add') return openPanel(what);
+        if (what === 'mode') return setMode(+el.dataset.i, el.dataset.mode);
+        if (what === 'kick') { const s = S.session, c = s && s.role === 'host' && s.conns[+el.dataset.i]; if (c) { try { c.send({ t: 'bye', removed: true }); } catch (e) { /* gone */ } setTimeout(() => c.close(), 300); } return; }
         if (what === 'online' || what === 'watch' || what === 'sendgame') {
           if (what !== 'sendgame') return openPanel(what);
           const text = current(); if (text === null) return closePanel();
@@ -317,18 +368,53 @@
     const clearHash = () => { try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) { /* fine */ } };
 
     // ---------------- online: the host ----------------
+    // Each guest has a mode the host can change at any time: 'watch', 'with' (plays the host's own seats, together with the host)
+    // or 'seat' (plays seats of their own: c.seats). The host plays every person's seat that no 'seat' guest has taken.
+    const NAME_KEY = 'tl2-name';          // the name this person gives when they invite or join (shared by every v2 game)
+    const myName = () => { try { return root.localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } };
+    function takeName() {
+      const box = scrim && scrim.querySelector('input[name=tl-myname]'); if (!box) return myName();
+      const v = box.value.trim().slice(0, 24);
+      try { if (v) root.localStorage.setItem(NAME_KEY, v); else root.localStorage.removeItem(NAME_KEY); } catch (e) { /* fine */ }
+      return v;
+    }
+    function recompute(s) {
+      const taken = [];
+      s.conns.forEach(c => { if (c.mode === 'seat') c.seats.forEach(i => { if (!taken.includes(i)) taken.push(i); }); });
+      s.seats = (s.humans || []).filter(i => !taken.includes(i));
+      s.guestSeats = taken;
+    }
+    const roleOf = (s, c) => {
+      const role = c.mode === 'watch' ? 'watcher' : 'guest', seats = c.mode === 'watch' ? [] : c.mode === 'seat' ? c.seats.slice() : s.seats.slice();
+      return { role, seats, share: c.mode !== 'watch' || !!c.share, key: role + ':' + seats.join(',') + ':' + (c.mode !== 'watch' || !!c.share) };
+    };
+    // tell every guest what they may do now (only those whose part changed hear about it)
+    function syncRoles() {
+      const s = S.session; if (!s || s.role !== 'host') return;
+      recompute(s);
+      s.conns.forEach(c => { const r = roleOf(s, c); if (c.sentRole !== r.key) { c.sentRole = r.key; c.send({ t: 'role', role: r.role, seats: r.seats, share: r.share }); } });
+      if (S.panel === 'menu') openPanel('menu');
+      refresh();
+    }
+    function setMode(i, mode) {
+      const s = S.session, c = s && s.role === 'host' ? s.conns[i] : null; if (!c) return;
+      if (mode === 'watch' || mode === 'with') { c.mode = mode; c.seats = []; }
+      else if (/^seat:\d+$/.test(mode)) { c.mode = 'seat'; c.seats = [+mode.slice(5)]; }
+      syncRoles();
+    }
     async function makeInvite(role) {
-      const inf = curInfo();
-      let guestSeats = [];
+      const inf = curInfo(), s = S.session;
+      if (s && s.conns.length >= MAX_GUESTS) return openPanel('full');
+      let seats = [];
       if (role === 'player') {
         const pick = scrim.querySelector('input[name=tl-seat]:checked');
-        guestSeats = [pick ? +pick.value : inf.humans[inf.humans.length - 1]];
+        seats = [pick ? +pick.value : inf.humans[inf.humans.length - 1]];
       }
-      const share = !!(scrim.querySelector('input[name=tl-share]') || {}).checked;
-      const myName = inf && inf.names ? (inf.humans.filter(i => !guestSeats.includes(i)).map(i => inf.names[i])[0] || '') : '';
+      const share = role === 'with' || !!(scrim.querySelector('input[name=tl-share]') || {}).checked;          // (someone you play with sees what you see, also when you switch them to watching)
+      const by = s ? s.myName : takeName();
       openPanel('making', { role });
-      const conn = await TL.net.invite({ role, by: myName, title: h.title, game: h.id });
-      S.inviting = conn; conn.role = role; conn.guestSeats = guestSeats; conn.share = share; conn.myName = myName;
+      const conn = await TL.net.invite({ role, by, title: h.title, game: h.id });
+      S.inviting = conn; conn.role = role; conn.mode = role === 'watcher' ? 'watch' : role === 'with' ? 'with' : 'seat'; conn.seats = seats; conn.share = share; conn.myName = by;
       openPanel('invite', { role, link: here() + '#tl-join=' + conn.code });
       try { root.localStorage.removeItem(REPLY_KEY); } catch (e) { /* fine */ }
     }
@@ -345,20 +431,21 @@
         clearTimeout(t);
         const inf = curInfo();
         let s = S.session;
-        if (!s) {
-          const seats = conn.role === 'player' ? inf.humans.filter(i => !conn.guestSeats.includes(i)) : inf.humans.slice();
-          s = S.session = { role: 'host', conns: [], seats, guestSeats: [], myName: conn.myName, share: conn.share, watchOnly: conn.role === 'watcher' };
-        }
-        if (conn.role === 'player') { s.guestSeats = s.guestSeats.concat(conn.guestSeats); s.watchOnly = false; }
-        conn.peerName = peer.name || (conn.role === 'player' ? (inf.names && inf.names[conn.guestSeats[0]]) : 'a watcher');
+        if (!s) s = S.session = { role: 'host', conns: [], humans: ((inf && inf.humans) || []).slice(), seats: [], guestSeats: [], myName: conn.myName, seq: 0 };
+        if (s.conns.length >= MAX_GUESTS) { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); closePanel(); openPanel('full'); return; }
+        S.guests = (S.guests || 0) + 1;
+        conn.peerName = peer.name || 'Guest ' + S.guests;
+        conn.epoch = 0;
         s.peerName = s.peerName || conn.peerName;
         s.conns.push(conn);
-        conn.send({ t: 'hello', role: conn.role, seats: conn.guestSeats, by: conn.myName, text: current(), share: s.share || conn.share });
+        recompute(s);
+        const r = roleOf(s, conn); conn.sentRole = r.key;
+        conn.send({ t: 'hello', role: r.role, seats: r.seats, by: s.myName, text: current() || (hist.current && hist.current.text), share: r.share, seq: s.seq });
         conn.on('message', m => onMessage(conn, m));
-        conn.on('close', () => { s.conns = s.conns.filter(c => c !== conn); if (conn.role === 'player') s.guestSeats = s.guestSeats.filter(i => !conn.guestSeats.includes(i)); toast((conn.peerName || 'Someone') + ' left.'); if (!s.conns.length) endSession('', false); refresh(); });
+        conn.on('close', () => { if (!s.conns.includes(conn)) return; s.conns = s.conns.filter(c => c !== conn); toast((conn.peerName || 'Someone') + ' left.'); if (!s.conns.length) endSession('', false); else syncRoles(); refresh(); });
         closePanel();
-        toast(conn.role === 'watcher' ? (conn.peerName || 'Someone') + ' is watching.' : 'Connected to ' + (conn.peerName || 'them') + '. Have fun!');
-        refresh();
+        toast(conn.mode === 'watch' ? conn.peerName + ' is watching.' : 'Connected to ' + conn.peerName + '. Have fun!');
+        syncRoles();
       });
     }
     // a reply link opened in another tab of this browser
@@ -371,9 +458,10 @@
 
     // ---------------- online: the guest or watcher ----------------
     async function doJoin(d) {
+      const name = takeName();
       openPanel('making', { role: d.meta && d.meta.role });
       scrim.querySelector('p').textContent = 'Making your reply link…';
-      const conn = await TL.net.join(d.code, { name: '' });
+      const conn = await TL.net.join(d.code, { name });
       S.joining = conn;
       openPanel('joining', { meta: d.meta, link: here() + '#tl-reply=' + conn.code });
       conn.on('message', m => onMessage(conn, m));
@@ -386,7 +474,7 @@
         try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (h.isSave(k)) keys[k] = localStorage.getItem(k); } } catch (e) { /* storage unavailable */ }
         st.setJSON('stash', { text: current(), keys });
       }
-      S.session = { role: m.role === 'watcher' ? 'watcher' : 'guest', conns: [conn], seats: m.role === 'watcher' ? [] : m.seats || [], guestSeats: [], peerName: m.by, share: !!m.share };
+      S.session = { role: m.role === 'watcher' ? 'watcher' : 'guest', conns: [conn], seats: m.role === 'watcher' ? [] : m.seats || [], guestSeats: [], peerName: m.by, share: !!m.share, seq: m.seq || 0, epoch: 0 };
       try { h.passive(true); } catch (e) { /* a game without computer players */ }
       hist.clear();
       closePanel();
@@ -414,18 +502,48 @@
     function onMessage(conn, m) {
       const s = S.session;
       if (m.t === 'hello' && !s) return startAsGuest(conn, m);
+      if (m.t === 'full' && !s) { S.joining = null; return openPanel('ended', { why: 'The game is full: as many people as can join are already connected.' }); }
       if (!s) return;
       if (m.t === 'state' && typeof m.text === 'string') {
-        if (s.role === 'host' && conn.role === 'watcher') return;          // a watcher cannot move
+        if (s.role === 'host') {
+          if (m.epoch !== conn.epoch) return;          // sent before this guest heard that their game was put back; that is on its way
+          if (conn.mode === 'watch' || m.base !== s.seq) {          // someone moved first (or they are watching now): their screen is put back to the game
+            conn.epoch++;
+            conn.send({ t: 'state', text: current() || (hist.current && hist.current.text), seq: s.seq, epoch: conn.epoch, clash: conn.mode === 'watch' ? 'watch' : 'moved' });
+            return;
+          }
+          put(m.text, true);
+          s.seq++;
+          conn.send({ t: 'ack', seq: s.seq });
+          s.conns.forEach(c => { if (c !== conn) c.send({ t: 'state', text: m.text, seq: s.seq }); });          // and on to everyone else
+          return;
+        }
         put(m.text, true);
-        if (s.role === 'host') s.conns.forEach(c => { if (c !== conn) c.send({ t: 'state', text: m.text }); });          // the host passes it on to the watchers
+        if (typeof m.seq === 'number') s.seq = m.seq;
+        if (m.clash) { s.epoch = m.epoch; if (m.clash === 'moved') toast('Someone else moved at the same moment, so their move stands.'); }
       }
-      if (m.t === 'undoAsk') openPanel('undoask', { from: m.from || s.peerName });
-      if (m.t === 'undoYes' && S.askUndo) { S.askUndo = false; const text = hist.undo(S.mode, mine); if (text !== null) { put(text, false); send({ t: 'state', text }); } }
-      if (m.t === 'undoNo' && S.askUndo) { S.askUndo = false; toast((s.peerName || 'They') + ' said no.'); }
-      if (m.t === 'bye') { if (s.role === 'host') { conn.close(); } else endSession((s.peerName || 'The host') + ' ended the game.', false); }
+      if (m.t === 'ack' && typeof m.seq === 'number' && s.role !== 'host') s.seq = m.seq;
+      if (m.t === 'role' && s.role !== 'host') {
+        const was = s.role;
+        s.role = m.role === 'watcher' ? 'watcher' : 'guest'; s.seats = s.role === 'watcher' ? [] : m.seats || []; s.share = !!m.share;
+        if (was !== s.role) toast(s.role === 'watcher' ? (s.peerName || 'The host') + ' switched you to watching.' : (s.peerName || 'The host') + ' let you play. Your moves show up on every screen.');
+        if (S.panel === 'menu') openPanel('menu');
+        refresh();
+      }
+      if (m.t === 'undoAsk') openPanel('undoask', { from: m.from || (s.role === 'host' ? conn.peerName : s.peerName) });
+      if (m.t === 'undoYes' && S.askUndo) { S.askUndo = false; const text = hist.undo(S.mode, mine); if (text !== null) { put(text, false); pushState(text); } }
+      if (m.t === 'undoNo' && S.askUndo) { S.askUndo = false; toast(((s.role === 'host' ? conn.peerName : s.peerName) || 'They') + ' said no.'); }
+      if (m.t === 'bye') { if (s.role === 'host') { conn.close(); } else endSession((s.peerName || 'The host') + (m.removed ? ' disconnected you.' : ' ended the game.'), false); }
     }
     function send(msg) { const s = S.session; if (!s) return; s.conns.forEach(c => c.send(msg)); }
+    // a move made on this screen goes to everyone: the host numbers it; a guest says which move it was made on, so the host can tell
+    // whether someone else moved first
+    function pushState(text) {
+      const s = S.session; if (!s || s.role === 'watcher') return;
+      if (s.role === 'host') { s.seq++; s.conns.forEach(c => c.send({ t: 'state', text, seq: s.seq })); return; }
+      s.conns.forEach(c => c.send({ t: 'state', text, base: s.seq, epoch: s.epoch }));
+      s.seq++;
+    }
 
     // ---------------- links opened on this page ----------------
     async function readHash() {

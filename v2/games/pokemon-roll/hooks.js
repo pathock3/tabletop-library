@@ -3,7 +3,8 @@
    The game itself (its rules, computer opponent and screens) is the old version's, unchanged apart from five edits
    (see migrate.json): its own storage keys, a pause for the computer's cards on a watcher's screen, a guard so a
    computer move that was waiting does not land on a game Undo put back, and handing these hooks what they need.
-   It is a game against the computer, so it is not offered for two devices; someone can watch it, and the watcher sees
+   It is a game against the computer, so it is not offered one seat each; people can play it together (the toolkit's
+   Play together online: everyone plays the one trainer, the host's device runs the computer) or watch it, and they see
    what the player sees (there is no other player to keep anything from).
    ===================================================================== */
 (function () {

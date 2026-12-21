@@ -7,6 +7,8 @@
      Fair play: the game's one step back in a Dig (the die is put back as it was, so a roll comes out the same again).
      Playtest: as many steps back as you like within the Dig.
    A game against the computer opponents, so it is not offered for two devices; someone can watch it, and sees what you see.
+   It is not offered for playing together either: the opponents dig on the host's clock, so a guest's tap would keep arriving
+   after the table had moved on (together: false). Watching works as before.
    The two-player game on one iPad (Duel) keeps its own screens and Undo; the toolkit stays out of its way.
    ===================================================================== */
 (function () {
@@ -22,6 +24,7 @@
     id: 'dig-dig-boom',
     title: 'Dig Dig BOOM!',
     online: false,
+    together: false,
     dock: () => (V.S.panel === 'dig' ? { x: 'right', y: 'bottom' } : { x: 'left', y: 'top' }),          // (the free corner: at the table, bottom right; on the Prep and Leaderboard screens, top left)
     historyMax: 60,          // (a whole table of four is a big save; Undo is the game's own, so only watching uses these)
     isSave: k => k === KEY,
