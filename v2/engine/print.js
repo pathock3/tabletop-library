@@ -78,8 +78,13 @@
     const kinds = (def.components || []).filter(c => c.kind !== 'die' || true);
     const box = kinds.map(c => { let img = ''; try { if (c.face && def.faces[c.face]) img = `<img alt="" src="${href(C.render(def, c.id, 1, 'face'))}">`; } catch (e) { img = ''; }
       return `<figure>${img || `<div class="ph">${esc(c.kind === 'die' ? 'd' + c.sides : c.kind)}</div>`}<figcaption>${esc((c.count || 1) + ' × ' + (c.name || c.id))}</figcaption></figure>`; }).join('');
-    const setup = (L.setup || []).map(r => { const n = (def.components || []).filter(c => (r.deck !== undefined ? c.deck === r.deck : c.id === r.component)).reduce((t, c) => t + (c.count || 1), 0), what = r.deck !== undefined ? r.deck.replace(/-/g, ' ') + ' cards' : ((def.components || []).find(c => c.id === r.component) || {}).name || r.component, z = zones[r.zone] || {};
-      return `<li>${esc(n + ' ' + what)}: ${z.owner === 'seat' ? 'deal them out round the players' : z.kind === 'pile' ? 'stack them as the ' + esc(zname(r.zone)) + ' pile' : z.kind === 'bag' ? 'put them in the ' + esc(zname(r.zone)) + ' bag' : 'put them in the ' + esc(zname(r.zone)) + ' area'}${z.kind === 'pile' || r.faceDown ? ', face down' : r.faceUp ? ', face up' : ''}${z.kind === 'pile' && r.shuffle !== false ? ', shuffled' : ''}.</li>`; }).join('');
+    const setup = (L.setup || []).map(r => {
+      const n = (def.components || []).filter(c => (r.deck !== undefined ? c.deck === r.deck : c.id === r.component)).reduce((t, c) => t + (c.count || 1), 0), z = zones[r.zone] || {};
+      const one = r.deck !== undefined ? r.deck.replace(/-/g, ' ') + ' card' : String(((def.components || []).find(c => c.id === r.component) || {}).name || r.component).toLowerCase();
+      const what = n === 1 ? one : one.replace(/^(.*?)(ie|y|s)?$/, (m, a, e) => (e === 'ie' ? a + 'ice' : e === 'y' ? a + 'ies' : e === 's' ? m : m + 's'));
+      const name = zname(r.zone), kind = z.kind === 'pile' ? 'pile' : z.kind === 'bag' ? 'bag' : 'area', place = new RegExp('\\b' + kind + '\\b', 'i').test(name) ? name : name + ' ' + kind;
+      const it = n === 1 ? 'it' : 'them', where = z.owner === 'seat' ? 'deal ' + it + ' out round the players' : z.kind === 'pile' ? 'stack ' + it + ' as the ' + place : 'put ' + it + ' in the ' + place;
+      return `<li>${esc(n + ' ' + what)}: ${esc(where)}${z.kind === 'pile' || r.faceDown ? ', face down' : r.faceUp ? ', face up' : ''}${z.kind === 'pile' && r.shuffle !== false ? ', shuffled' : ''}.</li>`; }).join('');
     const help = String(def.help || '').split(/\n\s*\n/).filter(Boolean).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
     const tips = Object.values(def.tips || {}).map(t => `<li>${esc(t)}</li>`).join('');
     const seats = def.seats ? (def.seats.min === def.seats.max ? def.seats.min : def.seats.min + '–' + def.seats.max) + (def.seats.max === 1 ? ' player' : ' players') : '';
