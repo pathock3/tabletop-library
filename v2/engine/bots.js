@@ -7,6 +7,10 @@
        medium  the best move by Game.score(s, seat) one move ahead, with some randomness
        hard    the best move by Game.score one move ahead, looking at the best answer when the next mover is someone
                else (up to 40 moves wide); without Game.score both play like easy
+   Fair play: a computer player never uses what it may not see. Medium and Hard judge moves on guesses: copies of
+   the game where every piece hidden from that seat (other hands, face-down piles) is shuffled among the hidden places,
+   hidden roles are shuffled among the seats that hide them, and the random generator is replaced, so a look-ahead
+   cannot learn the order of a deck or a coming roll (TL.bots.guess). Medium averages 3 guesses, Hard 8.
    TL.bots.Driver: used by app.js. schedule(fn) runs fn after a think-time that depends on the level and o.speed,
    pause() / resume() (while a menu or a cover is open), cancel().  Real-time games call it again and again.
    ===================================================================== */
@@ -32,6 +36,24 @@
     }
     return v;
   }
+  // one guess at the hidden part of the game, made only from what this seat can see (and the list of what is unseen)
+  function guess(g, s, seat, random) {
+    const t = g.copy(s);
+    if (t && t.zones && TL.zones) {
+      const slots = [], pool = [];
+      for (const [n, z] of Object.entries(t.zones)) z.items.forEach((p, i) => { if (!TL.zones.visible(s, p, seat)) { slots.push([n, i]); pool.push(p); } });
+      pool.sort(); random.shuffle(pool);
+      slots.forEach(([n, i], k) => { t.zones[n].items[i] = pool[k]; });
+      for (const z of Object.values(t.zones)) { z.seen = {}; if (z.cells) { /* a hidden piece keeps the place it lies on */ } }
+    }
+    if (t && t.roles && t.roles.hidden) {
+      const hid = Object.keys(t.roles.of).map(Number).filter(k => k !== seat && !t.roles.shown.includes(k));
+      const rs = hid.map(k => t.roles.of[k]).sort(); random.shuffle(rs); hid.forEach((k, i) => { t.roles.of[k] = rs[i]; });
+    }
+    if (t && t.secrets) for (const x of Object.values(t.secrets)) if (!x.revealed) for (const k of Object.keys(x.choices)) if (Number(k) !== seat) delete x.choices[k];
+    if (t && 'rng' in t) t.rng = Math.floor(random.next() * 4294967295) >>> 0;
+    return t;
+  }
   function choose(g, s, seat, level = 'easy', random = TL.random({ rng: 1 })) {
     let moves = TL.legalMoves(g, s, seat);
     if (!moves.length) return null;
@@ -40,7 +62,10 @@
     const calm = moves.filter(m => !(m.ui && m.ui.last));
     if (calm.length) moves = calm;
     if (!g.score || level === 'easy') return random.pick(moves);
-    const scored = moves.map(m => ({ m, v: scoreAfter(g, s, seat, m, level === 'hard') + (level === 'medium' ? random.next() * 0.75 : random.next() * 1e-6) }));
+    const n = level === 'hard' ? 8 : 3, guesses = [...Array(n)].map(() => guess(g, s, seat, random));
+    // a move judged on every guess where it can be made (one a guess refuses counts as nothing learned)
+    const scored = moves.map(m => { let v = 0, k = 0; for (const t of guesses) { const x = scoreAfter(g, t, seat, m, level === 'hard'); if (Number.isFinite(x) || Math.abs(x) === 1e9) { v += x; k++; } }
+      return { m, v: (k ? v / k : -1e8) + (level === 'medium' ? random.next() * 0.75 : random.next() * 1e-6) }; });
     scored.sort((a, b) => b.v - a.v);
     return scored[0].m;
   }
@@ -60,6 +85,6 @@
     get busy() { return !!this.pending; }
   }
 
-  TL.bots = { LEVELS, THINK, choose, Driver };
+  TL.bots = { LEVELS, THINK, choose, guess, Driver };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.bots;
 })(typeof window !== 'undefined' ? window : globalThis);

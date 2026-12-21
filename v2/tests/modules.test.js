@@ -403,3 +403,22 @@ test('bots: easy picks any legal move, medium and hard use the game\'s score, th
   const G2 = TL.defineGame(Object.assign({}, G, { id: 'pick2', bots: { easy: (v, seat, moves) => moves[0] } }));
   assert.equal(TL.bots.choose(G2, s, 0, 'easy').args.k, 1);
 });
+
+test('bots play fair: a computer player\'s choice never depends on cards hidden from it', () => {
+  // seat 0 guesses which card seat 1 holds; scoring by the real card would let a cheating bot always guess right
+  const G = TL.defineGame({ id: 'guess', seats: { min: 2, max: 2 },
+    setup: o => { const s = { rng: o.seed, turn: 0, over: false, right: null }; TL.zones.make(s, 'hand@1', { kind: 'hand' }); TL.zones.make(s, 'deck', { kind: 'pile' }); TL.zones.add(s, 'hand@1', 'red#1'); TL.zones.add(s, 'deck', ['blue#1', 'green#1']); return s; },
+    moves: { call(s, { colour }) { s.right = TL.zones.top(s, 'hand@1').startsWith(colour); s.over = true; } },
+    legalMoves: () => ['red', 'blue', 'green'].map(colour => ({ move: 'call', args: { colour } })),
+    score: (s, seat) => (seat === 0 && s.right ? 10 : 0),
+  });
+  const a = TL.newGame(G, { seed: 1 }), b = TL.clone(a);
+  b.zones['hand@1'].items = ['blue#1']; b.zones.deck.items = ['red#1', 'green#1'];
+  for (const level of ['medium', 'hard']) for (let k = 1; k <= 20; k++) {
+    const ca = TL.bots.choose(G, a, 0, level, TL.random({ rng: k })), cb = TL.bots.choose(G, b, 0, level, TL.random({ rng: k }));
+    assert.deepEqual(ca, cb, level + ': the same choice whichever card is hidden');
+  }
+  const guess = TL.bots.guess(G, a, 0, TL.random({ rng: 3 }));
+  assert.deepEqual(TL.zones.all(guess).sort(), TL.zones.all(a).sort(), 'a guess holds the same pieces');
+  assert.notEqual(guess.rng, a.rng, 'and a different random generator, so a look-ahead cannot see a coming roll');
+});
