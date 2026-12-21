@@ -11,6 +11,8 @@
      S.busy()            a cover, prompt or menu is open (computer players wait)
      S.settings          { sound: true, speed: 1, undo } kept on this device (store 'settings')
    game.credits: a line under the new-game screen (who made the game).
+   Face to face (two to four people on one iPad, each with their own side of the screen) is offered whenever two or
+   more people play; game.faceToFace = false turns the offer off.
    game.options = [{ id, label, choices: [[value, 'Label'], …], default }]: setup choices on the new-game screen; the
      picks reach setup as o.options and are kept for next time. default may be (players) => value, which follows the number
      of players until someone picks; note: text or (value, players) => text under the choice; when(players) -> bool shows a
@@ -109,6 +111,7 @@
         let n = Math.max(min, Math.min(max, last ? last.length : Math.max(min, Math.min(max, game.defaultSeats || (max > 1 ? 2 : 1)))));
         const players = [...Array(max).keys()].map(i => (last && last[i]) || { kind: i === 0 ? 'human' : (game.bots === false ? 'human' : 'bot'), level: game.defaultLevel || 'medium', name: i === 0 ? 'You' : 'Player ' + (i + 1) });
         const L = layer('sh-start', '');
+        let split = !!(st && st.get('split') === '1');
         const picks = Object.assign({}, ...(game.options || []).filter(x => typeof x.default !== 'function').map(x => ({ [x.id]: x.default !== undefined ? x.default : x.choices[0][0] })), (st && st.json('options')) || {});
         const seated = () => players.slice(0, n);
         const shows = x => !x.when || x.when(seated());          // a choice (or the campaign) shown only for some seatings
@@ -132,6 +135,7 @@
             <div class="sh-card">${profileHtml()}${slotHtml()}${opts.saved ? '<button class="sh-b go" data-a="continue">Continue the game</button>' : ''}
             ${campaignHtml()}${optionsHtml()}
             ${max > 1 ? `<h3>Players</h3><div class="sh-row" style="margin-bottom:6px"><div class="sh-seg" data-k="n" style="flex:1">${[...Array(max - min + 1).keys()].map(k => `<button data-v="${min + k}" class="${n === min + k ? 'on' : ''}">${min + k}</button>`).join('')}</div></div>${rows}` : ''}
+            ${game.faceToFace !== false && players.slice(0, n).filter(p => p.kind === 'human').length >= 2 && players.slice(0, n).filter(p => p.kind === 'human').length <= 4 ? `<label class="sh-check"><input type="checkbox" data-a="split" ${split ? 'checked' : ''}> Face to face: each person gets their own side of the screen</label>` : ''}
             ${game.help ? `<label class="sh-check"><input type="checkbox" data-a="teach" ${teach ? 'checked' : ''}> Teach me how to play</label>` : ''}
             <button class="sh-b ${opts.saved ? '' : 'go'}" data-a="new">${opts.saved ? 'New game' : 'Start'}</button>
             ${opts.records && opts.records.length ? '<button class="sh-b quiet" data-a="records">Records</button>' : ''}
@@ -140,7 +144,7 @@
         };
         draw();
         L.el.addEventListener('input', e => { const r = e.target.closest('[data-i]'); if (r && e.target.tagName === 'INPUT') players[+r.dataset.i].name = e.target.value; });
-        L.el.addEventListener('change', e => { if (e.target.dataset.a === 'teach') teach = e.target.checked; });
+        L.el.addEventListener('change', e => { if (e.target.dataset.a === 'teach') teach = e.target.checked; if (e.target.dataset.a === 'split') { split = e.target.checked; if (st) st.set('split', split ? '1' : '0'); } });
         L.el.addEventListener('click', e => {
           const seg = e.target.closest('.sh-seg button'), a = e.target.closest('[data-a]');
           const lv = e.target.closest('[data-level]');
@@ -162,7 +166,7 @@
             const list = players.slice(0, n).map((p, i) => ({ kind: p.kind, level: p.level, name: (p.name || '').trim() || (p.kind === 'bot' ? 'Computer ' + (i + 1) : 'Player ' + (i + 1)) }));
             if (st) { st.setJSON('players', list); st.set('teach', teach ? '1' : '0'); }
             if (teach) { seen.clear(); if (st) st.setJSON('tips-seen', []); }
-            L.close(); menuBtn.hidden = false; resolve({ action: 'new', players: list, teach, options: game.options ? Object.assign({}, ...game.options.map(x => ({ [x.id]: pv(x) }))) : undefined, level: (shows(game.campaign || {}) && level) || undefined });
+            L.close(); menuBtn.hidden = false; resolve({ action: 'new', players: list, teach, split: split && list.filter(p => p.kind === 'human').length >= 2, options: game.options ? Object.assign({}, ...game.options.map(x => ({ [x.id]: pv(x) }))) : undefined, level: (shows(game.campaign || {}) && level) || undefined });
           }
         });
       });

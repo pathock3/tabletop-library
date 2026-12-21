@@ -523,13 +523,13 @@
     // dropped back on your own hand: put it where it was dropped (this screen only)
     function reorder(piece, x) {
       const name = lastScene.hand, cards = [...R.querySelectorAll('.tt-hand [data-piece]')].filter(e => e.dataset.piece !== piece);
-      const list = cards.map(e => e.dataset.piece), at = cards.findIndex(e => { const r = e.getBoundingClientRect(); return x < r.left + r.width / 2; });
+      const list = cards.map(e => e.dataset.piece), at = cards.findIndex(e => { const r = e.getBoundingClientRect(); return o.turned ? x > r.left + r.width / 2 : x < r.left + r.width / 2; });
       list.splice(at < 0 ? list.length : at, 0, piece); handOrder[name] = list; render(frame);
     }
     function startDrag(p) {
       selected = p.piece; mark();
       ghost = p.el.cloneNode(true); ghost.classList.remove('sel', 'can'); ghost.classList.add('tt-ghost');
-      const r = p.el.getBoundingClientRect(); ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px'; ghost.style.left = p.x + 'px'; ghost.style.top = p.y + 'px'; ghost.style.rotate = '';
+      const r = p.el.getBoundingClientRect(); ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px'; ghost.style.left = p.x + 'px'; ghost.style.top = p.y + 'px'; ghost.style.rotate = o.turned ? '180deg' : '';
       doc.body.appendChild(ghost); p.el.classList.add('lift');
       if (TL.sound) TL.sound.play('tap');
     }

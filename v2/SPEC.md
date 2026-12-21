@@ -239,6 +239,8 @@ This is the part Patrick asked for most directly: the table itself, its pieces a
 - **Tokens** stack, with the count on the stack. Counters show their number; track markers sit on their space.
 - **Boards and grids**: square and hex grids, tracks and named places are drawn from the board's component, with pieces on their cells.
 - **Animation with meaning**: every piece that changes zone glides from where it was to where it is now; cards flip; dice tumble; a gain pulses. Short, smooth, and never something the player waits for.
+- **Fast drawing**: each region of the table is built off-screen and compared with what is showing; an unchanged region is left alone and unchanged pieces keep their elements, so a move redraws only what it touched.
+- **Face to face**: when two to four people share one iPad, the new-game screen offers each their own side of the screen (two halves, or four quarters for three or four), the far side turned to face them. Everyone sees their own hand and can act at the same moment, so there are no pass-the-iPad covers; real-time games work this way too. `game.faceToFace = false` turns it off.
 - **Seats**: each seat's area shows its colour and name, whose turn it is, and its score or resources, without a "You are Blue" label.
 
 **Touching pieces.** The game's legal moves carry a small `ui` hint, and the table turns them into touch:

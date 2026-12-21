@@ -63,6 +63,23 @@
     if (G.soundBook && TL.sound) TL.sound.book(G.soundBook);
     const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: openMenu });
     const table = TL.tabletop.create(el, { game: G, theme: o.theme, speed: () => shell.settings.speed, onMove: tryMove, toast: t => shell.toast(t) });
+    // Face to face: two to four people share one iPad, each with their own side of the screen (the far side turned to
+    // face them), all able to act at once. Chosen on the new-game screen (save.split); no pass-the-iPad covers.
+    let panes = [];
+    const splitBox = doc.createElement('div'); splitBox.className = 'tl-split'; splitBox.style.display = 'none'; el.appendChild(splitBox);
+    if (!doc.getElementById('tl-split-css')) { const c = doc.createElement('style'); c.id = 'tl-split-css'; c.textContent = '.tl-split { position: absolute; inset: 0; display: grid; gap: 4px; background: #000; } .tl-split[data-n="2"] { grid-template-rows: 1fr 1fr; } .tl-split[data-n="3"], .tl-split[data-n="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; } .tl-pane { position: relative; overflow: hidden; } .tl-pane.turned { transform: rotate(180deg); }'; doc.head.appendChild(c); }
+    const splitOn = () => !!(save && save.split && !(TL.table && TL.table.state && TL.table.state.session));
+    function buildPanes() {
+      for (const p of panes) p.table.destroy(); panes = []; splitBox.innerHTML = '';
+      if (!splitOn()) { splitBox.style.display = 'none'; return; }
+      const seats = humans(); splitBox.dataset.n = seats.length;
+      // the far half (or the top row) is turned to face the people across the table
+      const turned = i => (seats.length === 2 ? i === 0 : i < 2);
+      seats.forEach((seat, i) => {
+        const P = doc.createElement('div'); P.className = 'tl-pane' + (turned(i) ? ' turned' : ''); splitBox.appendChild(P);
+        panes.push({ seat, el: P, table: TL.tabletop.create(P, { game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }) });
+      });
+    }
     el.appendChild(shell.el);                // the shell sits over the table
     table.el.style.display = 'none';
 
@@ -82,7 +99,7 @@
       if (save && save.seen !== undefined && mine.includes(save.seen)) return save.seen;
       return mine.length ? mine[0] : -1;
     }
-    const needsCover = v => G.hidden !== false && !(TL.table && TL.table.state && TL.table.state.session) && humans().length > 1 && v >= 0 && save.seen !== v && !G.isOver(state);
+    const needsCover = v => !splitOn() && G.hidden !== false && !(TL.table && TL.table.state && TL.table.state.session) && humans().length > 1 && v >= 0 && save.seen !== v && !G.isOver(state);
 
     // ---- saving ----
     function write(force) {
@@ -98,8 +115,8 @@
     }
 
     // ---- drawing ----
-    function frame() {
-      const v = viewer(), act = TL.active(G, state), covered = coverFor !== null;
+    function frame(only) {
+      const v = only !== undefined ? only : viewer(), act = TL.active(G, state), covered = coverFor !== null;
       const seeAs = covered ? -1 : v;
       const mayAct = !passive && !covered && seeAs >= 0 && (act.includes(seeAs) || G.anytimeUI);
       const moves = mayAct ? TL.legalMoves(G, state, seeAs) : [];
@@ -114,7 +131,10 @@
     }
     function render() {
       if (screen !== 'table' || !state) return;
-      if (replaying) { const f = frame(), v = replaying.seat; table.render(Object.assign(f, { view: TL.view(G, replaying.state, v), viewer: v, active: TL.active(G, replaying.state), moves: [], banner: 'Replay · step ' + replaying.at + ' of ' + save.steps.length, timer: null })); return; }
+      if (replaying) { splitBox.style.display = 'none'; table.el.style.display = ''; const f = frame(), v = replaying.seat; table.render(Object.assign(f, { view: TL.view(G, replaying.state, v), viewer: v, active: TL.active(G, replaying.state), moves: [], banner: 'Replay · step ' + replaying.at + ' of ' + save.steps.length, timer: null })); return; }
+      if (splitOn()) { if (panes.length !== humans().length) buildPanes(); table.el.style.display = 'none'; splitBox.style.display = ''; for (const p of panes) p.table.render(frame(p.seat)); return; }
+      if (panes.length) buildPanes();
+      splitBox.style.display = 'none';
       table.render(frame());
     }
     // ---- the game log, replays and bug reports ----
@@ -143,9 +163,9 @@
     }
 
     // ---- moves ----
-    async function tryMove(mv) {
+    async function tryMove(mv, from) {
       if (passive || coverFor !== null || replaying) return;
-      const seat = viewer();
+      const seat = from !== undefined ? from : viewer();
       if (mv.ui && mv.ui.prompt) {
         const ans = await shell.prompt(mv.ui.prompt); if (ans === null || ans === undefined) return;
         mv = Object.assign({}, mv, { args: Object.assign({}, mv.args, { [mv.ui.arg || 'value']: ans }) });
@@ -169,7 +189,7 @@
         if (snd === undefined) TL.sound.play((mv.ui && mv.ui.sound) || (G.sounds || {})[mv.move] || 'place');
         else for (const x of [].concat(snd || [])) { const one = typeof x === 'string' ? { name: x } : x; const go = () => TL.sound.play(one.name, one); if (one.delay) setTimeout(go, one.delay * Math.max(0.2, shell.settings.speed)); else go(); }
       }
-      if (G.fxFor) { const f = G.fxFor(before, state, mv, seat); if (f && (!Array.isArray(f) || f.length)) setTimeout(() => table.fx(f), 0); }
+      if (G.fxFor) { const f = G.fxFor(before, state, mv, seat); if (f && (!Array.isArray(f) || f.length)) setTimeout(() => { if (panes.length) panes.forEach(p => p.table.fx(f)); else table.fx(f); }, 0); }
       if (r.out && typeof r.out === 'object' && r.out.say) shell.toast(r.out.say);
       if (G.tipsFor) for (const id of G.tipsFor(state, mv, seat) || []) if (shell.tip(id)) break;
       write(true);
@@ -218,7 +238,7 @@
       const mineWon = (() => { const res = G.result(state) || {}; const w = [].concat(res.winner !== undefined ? res.winner : res.winners || []); return w.some(i => humans().includes(i)); })();
       if (TL.sound) TL.sound.play(mineWon || humans().length !== 1 ? 'win' : 'lose');
       const previous = G.result(state);
-      setTimeout(() => shell.end(R).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level }); else if (a === 'home') toStart(); }), 700 * shell.settings.speed);
+      setTimeout(() => shell.end(R).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); }), 700 * shell.settings.speed);
     }
     function defaultResult() {
       const r = G.result(state) || {}, w = [].concat(r.winner !== undefined ? r.winner : r.winners || []);
@@ -269,15 +289,16 @@
       const opts = Object.assign({ names: list.map(p => p.name), players: list }, extra.previous ? { previous: extra.previous } : {});
       if (extra.options) opts.options = extra.options;
       if (extra.level) opts.level = extra.level;
+      const split = !!extra.split && list.filter(p => p.kind === 'human').length >= 2;
       if (C) opts.progress = JSON.parse(JSON.stringify(C.data));
-      save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null, seed, opts, steps: [], log: [] };
+      save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null, seed, opts, steps: [], log: [], split };
       state = TL.newGame(G, Object.assign({ seats: list.length, seed }, opts));
       shownEnd = null; coverFor = null;
       toTable(); write(true);
       if (G.tips && G.tips.start) shell.tip('start');
       after();
     }
-    function toTable() { screen = 'table'; table.el.style.display = ''; shell.showMenuButton(true); startClock(); }
+    function toTable() { screen = 'table'; buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(true); startClock(); }
     // a game kept before the game moved onto the engine is carried over once (G.importSave)
     function importOld() {
       if (!G.importSave || store.get('game') || store.get('imported') === '1') return;
@@ -320,10 +341,10 @@
       stopReplay();
       importOld();
       screen = 'start'; stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
-      table.el.style.display = 'none'; shell.showMenuButton(false);
+      table.el.style.display = 'none'; splitBox.style.display = 'none'; shell.showMenuButton(false);
       shell.start(startOpts()).then(c => {
         if (c.action === 'continue' && load(store.get('game'))) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
-        else newGame(c.players || players(), { options: c.options, level: c.level });
+        else newGame(c.players || players(), { options: c.options, level: c.level, split: c.split });
       });
     }
     function openMenu() {
