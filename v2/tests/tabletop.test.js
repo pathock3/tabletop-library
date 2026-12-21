@@ -34,6 +34,7 @@ test('tabletop gestures: taps, drags (each also a tap then a tap), buttons, and 
     { move: 'pawn', args: { cell: '1,0' }, ui: { drag: 'pawn#1', to: 'board', cell: '1,0' } },
     { move: 'pass', ui: { button: 'Pass' } }, { move: 'roll', ui: { button: 'Roll', zone: 'tray' } },
     { move: 'secret' },
+    { move: 'putBack', ui: { select: ['a#1', 'b#1', 'c#1'], min: 1, max: 2, button: 'Put back', arg: 'cards' } },
   ];
   const g = TL.tabletop.gestures(moves);
   assert.deepEqual(Object.keys(g.tap), ['draw']);
@@ -41,12 +42,15 @@ test('tabletop gestures: taps, drags (each also a tap then a tap), buttons, and 
   assert.equal(g.drag['e#1'].discard.length, 2, 'two moves on one gesture: the table asks which');
   assert.deepEqual(TL.tabletop.targetsOf(g, 'pawn#1'), ['cell:board:1,0']);
   assert.deepEqual(g.buttons.map(b => [b.label, b.zone]), [['Pass', undefined], ['Roll', 'tray']]);
+  assert.deepEqual(g.selects.map(x => x.label), ['Put back'], 'a choice of several pieces is started by its button');
+  const r = TL.random({ rng: 5 });
+  for (let i = 0; i < 30; i++) { const f = TL.fill(moves[moves.length - 1], r); assert.ok(f.args.cards.length >= 1 && f.args.cards.length <= 2 && f.args.cards.every(c => ['a#1', 'b#1', 'c#1'].includes(c))); }
 });
 
 test('every legal move of the two engine-only games can be made by touch (each has a ui hint)', () => {
   for (const G of [Sample, Bench]) {
     TL.fuzz(G, { seeds: 20, seats: [G.seats.min, G.seats.max], undo: 0, anytime: 0, check: (s) => {
-      for (const seat of TL.active(G, s)) for (const mv of TL.legalMoves(G, s, seat)) if (!mv.ui || !['tap', 'drag', 'button'].some(k => mv.ui[k] !== undefined)) return G.id + ': ' + mv.move + ' has no ui hint';
+      for (const seat of TL.active(G, s)) for (const mv of TL.legalMoves(G, s, seat)) if (!mv.ui || !['tap', 'drag', 'button', 'select'].some(k => mv.ui[k] !== undefined)) return G.id + ': ' + mv.move + ' has no ui hint';
     } });
   }
 });

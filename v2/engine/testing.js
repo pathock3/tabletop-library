@@ -59,7 +59,7 @@
           const others = [...Array(seats).keys()].filter(k => !act.includes(k));
           if (others.length) {
             const seat = rng.pick(others), names = Object.keys(g.moves);
-            const tryMv = rng.pick(TL.legalMoves(g, s, act[0] === undefined ? 0 : act[0]).concat(names.map(n => ({ move: n, args: {} })))) || { move: names[0] };
+            const tryMv = TL.fill(rng.pick(TL.legalMoves(g, s, act[0] === undefined ? 0 : act[0]).concat(names.map(n => ({ move: n, args: {} })))) || { move: names[0] }, rng);
             let r; try { r = TL.apply(g, s, seat, tryMv); } catch (e) { fail('an out-of-turn move threw: ' + JSON.stringify(tryMv) + ' → ' + e.message); }
             if (r.ok) { audit(r.state, tryMv); s = r.state; history.push(s); continue; }
           }
@@ -67,7 +67,7 @@
         if (!act.length) { if (o.time && g.timers) continue; fail('nobody may act, but the game is not over'); }
         const seat = rng.pick(act), moves = TL.legalMoves(g, s, seat);
         if (!moves.length) { if (o.time && g.timers) continue; fail('seat ' + seat + ' may act but has no legal move'); }
-        const mv = o.choose ? o.choose(s, seat, moves, rng) : rng.pick(moves);
+        const mv = TL.fill(o.choose ? o.choose(s, seat, moves, rng) : rng.pick(moves), rng);
         const r = TL.apply(g, s, seat, mv);
         if (!r.ok) fail('a legal move was refused: ' + JSON.stringify(mv) + ' → ' + r.error);
         audit(r.state, mv);

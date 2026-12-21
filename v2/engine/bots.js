@@ -57,8 +57,10 @@
   function choose(g, s, seat, level = 'easy', random = TL.random({ rng: 1 })) {
     let moves = TL.legalMoves(g, s, seat);
     if (!moves.length) return null;
+    // a move that leaves a choice of pieces becomes a few concrete choices to compare
+    moves = [].concat(...moves.map(m => (m.ui && Array.isArray(m.ui.select) ? [...Array(level === 'easy' ? 1 : 6)].map(() => TL.fill(m, random)) : [m])));
     const own = g.bots && (g.bots[level] || (level === 'hard' && g.bots.medium) || g.bots.easy);
-    if (own) { const mv = own(g.viewFor(s, seat), seat, moves, random, { game: g, level }); if (mv) return mv; }
+    if (own) { const mv = own(g.viewFor(s, seat), seat, moves, random, { game: g, level }); if (mv) return TL.fill(mv, random); }
     const calm = moves.filter(m => !(m.ui && m.ui.last));
     if (calm.length) moves = calm;
     if (!g.score || level === 'easy') return random.pick(moves);

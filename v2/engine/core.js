@@ -156,6 +156,19 @@
   }
   const view = (g, s, seat) => g.viewFor(s, seat);
 
+  // ---------------- choosing several pieces ----------------
+  // A legal move can leave a choice of several pieces to the player: ui.select lists the pieces to choose from,
+  // ui.min / ui.max how many (default 1 and all), ui.arg the argument that receives them (default 'pieces').
+  // The table lets a person tick them; bots, the tests and fuzz call fill(mv, random) for one concrete choice.
+  function fill(mv, random) {
+    const u = mv && mv.ui;
+    if (!u || !Array.isArray(u.select)) return mv;
+    const arg = u.arg || 'pieces', list = u.select.slice(), lo = u.min === undefined ? 1 : u.min, hi = Math.min(list.length, u.max === undefined ? list.length : u.max);
+    const n = lo + Math.floor(random.next() * (Math.max(lo, hi) - lo + 1));
+    random.shuffle(list);
+    return Object.assign({}, mv, { args: Object.assign({}, mv.args, { [arg]: list.slice(0, n) }) });
+  }
+
   // ---------------- the random bot: plays a whole game with random legal moves ----------------
   // Used by every game's tests (fuzz). Fails loudly on an error, on a seat with nothing it may do, or on a game that never ends.
   function playRandom(g, opts = {}) {
@@ -170,7 +183,7 @@
       const seat = pickRng.pick(seats);
       const moves = legalMoves(g, s, seat);
       if (!moves.length) throw new Error(g.id + ': seat ' + seat + ' may act but has no legal move (seed ' + opts.seed + ', step ' + step + ')');
-      const mv = opts.choose ? opts.choose(s, seat, moves, pickRng) : pickRng.pick(moves);
+      const mv = fill(opts.choose ? opts.choose(s, seat, moves, pickRng) : pickRng.pick(moves), pickRng);
       const r = apply(g, s, seat, mv);
       if (!r.ok) throw new Error(g.id + ': a legal move was refused: ' + JSON.stringify(mv) + ' → ' + r.error + ' (seed ' + opts.seed + ', step ' + step + ')');
       if (opts.check) opts.check(r.state, mv, seat);
@@ -240,6 +253,6 @@
     redoTo(mine) { const j = this.redoTarget(mine); if (j < 0) return null; this.at = j; return this.items[j].text; }
   }
 
-  Object.assign(TL, { version: '2.0.0-pilot', SEAT_COLOURS, MAX_SEATS, rngNext, random, mulberry32, seedFrom, clone, defineGame, newGame, active, apply, illegal, legalMoves, playRandom, History, setTimer, clearTimer, timeLeft, advance, view });
+  Object.assign(TL, { version: '2.0.0-pilot', SEAT_COLOURS, MAX_SEATS, rngNext, random, mulberry32, seedFrom, clone, defineGame, newGame, active, apply, illegal, legalMoves, playRandom, History, setTimer, clearTimer, timeLeft, advance, view, fill });
   if (typeof module !== 'undefined' && module.exports) module.exports = TL;
 })(typeof window !== 'undefined' ? window : globalThis);

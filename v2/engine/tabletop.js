@@ -8,6 +8,11 @@
      { button: 'End turn', zone? }   a big button, inside that zone when one is named
      label: 'Hearts'                 when several moves share a gesture, a numbered pop-up asks which (the labels)
      confirm: true                   a risky move asks for a second tap
+     { select: [pieces], min, max, button: 'Put back', arg: 'cards' }   the player picks several pieces: the button
+                                     starts picking, each listed piece taps in or out, and the button (with the count)
+                                     makes the move with the chosen pieces in args[arg] (TL.fill makes one for bots)
+   Your own hand can always be put in any order by dragging a card along it (that order stays on this screen only;
+   game.handSort(a, b) gives a starting order).
    The pure parts (scene and gestures) run in Node, so the tests check them; the drawing needs a page.
 
    TL.tabletop.create(element, { game, onMove(mv), theme, speed }) -> { render(frame), destroy(), el }
@@ -51,9 +56,10 @@
   // ---------------- pure: what each touch does ----------------
   const cellKey = (zone, cell) => 'cell:' + zone + ':' + cell;
   function gestures(moves) {
-    const g = { tap: {}, drag: {}, buttons: [], draggable: new Set(), tappable: new Set() };
+    const g = { tap: {}, drag: {}, buttons: [], selects: [], draggable: new Set(), tappable: new Set() };
     for (const mv of moves || []) {
       const u = mv.ui; if (!u) continue;
+      if (Array.isArray(u.select)) { g.selects.push({ label: u.button || 'Choose', mv }); continue; }
       if (u.drag !== undefined) {
         const to = u.cell !== undefined ? cellKey(u.to, u.cell) : u.to;
         ((g.drag[u.drag] = g.drag[u.drag] || {})[to] = g.drag[u.drag][to] || []).push(mv);
@@ -192,7 +198,7 @@
     const R = doc.createElement('div'); R.className = 'tt'; R.dataset.theme = o.theme || game.theme || 'felt'; el.appendChild(R);
     R.innerHTML = '<div class="tt-top"></div><div class="tt-banner"></div><div class="tt-table"></div><div class="tt-side"></div><div class="tt-me"></div><div class="tt-bar"></div><div class="tt-hand"></div>';
     const $ = c => R.querySelector(c);
-    let frame = null, G = gestures([]), selected = null, armed = null, prevCounts = {}, prevRoll = -1, prevTokens = {}, cardH = 160, lastFitKey = '';
+    let frame = null, G = gestures([]), selected = null, armed = null, picking = null, lastScene = null, handOrder = {}, prevCounts = {}, prevRoll = -1, prevTokens = {}, cardH = 160, lastFitKey = '';
     const speed = () => (o.speed ? o.speed() : 1);
     const colourOf = i => COLOURS[(frame && frame.colours && frame.colours[i]) || TL.SEAT_COLOURS[i]] || '#ccc';
     const nameOf = i => (frame && frame.names && frame.names[i]) || 'Player ' + (i + 1);
@@ -255,7 +261,13 @@
       for (const b of G.buttons.filter(x => x.zone === name)) Z.appendChild(buttonEl(b));
       return Z;
     }
-    function fan(Z, name, z) {
+    function ordered(name, items) {
+      const order = handOrder[name] || [], base = game.handSort && !items.some(p => TL.zones.isHidden(p)) ? items.slice().sort(game.handSort) : items.slice();
+      const at = p => { const i = order.indexOf(p); return i < 0 ? 1e6 + base.indexOf(p) : i; };
+      return base.slice().sort((a, b) => at(a) - at(b));
+    }
+    function fan(Z, name, z0) {
+      const z = Object.assign({}, z0, { items: ordered(name, z0.items) });
       const n = z.items.length, W = (R.clientWidth || 800) - 24, cw = cardH * 63 / 88;
       const step = n <= 1 ? 0 : Math.min(cw * 1.04, (W - cw) / (n - 1));
       const left0 = (W - (step * (n - 1) + cw)) / 2 + 12;
@@ -323,7 +335,8 @@
       if (frame) { R.querySelectorAll('[data-key]').forEach(e => before.set(e.dataset.key, e.getBoundingClientRect())); R.querySelectorAll('[data-zone]').forEach(e => zoneRects.set(e.dataset.zone, e.getBoundingClientRect())); }
       frame = f; G = gestures(f.moves || []);
       if (selected && !G.draggable.has(selected)) selected = null;
-      const view = f.view || {}, sc = scene(game, view, f.viewer, f.seats);
+      const view = f.view || {}, sc = scene(game, view, f.viewer, f.seats); lastScene = sc;
+      if (picking && !G.selects.some(x => JSON.stringify(x.mv) === JSON.stringify(picking.mv))) picking = null;
       fit(sc);
       // seats across the top
       const top = $('.tt-top'); top.innerHTML = '';
@@ -342,7 +355,10 @@
       const me = $('.tt-me'); me.innerHTML = '';
       if (f.viewer >= 0 && view.tokens && view.tokens[f.viewer]) me.insertAdjacentHTML('beforeend', `<div class="tt-chips" style="align-self:center">${chips(f.viewer)}</div>`);
       for (const zn of sc.me) me.appendChild(zoneEl(zn));
-      const bar = $('.tt-bar'); bar.innerHTML = ''; for (const b of G.buttons.filter(x => !x.zone || !R.querySelector(`[data-zone="${CSS_ESC(x.zone)}"]`))) bar.appendChild(buttonEl(b));
+      const bar = $('.tt-bar'); bar.innerHTML = '';
+      if (picking) { const u = picking.mv.ui, n = picking.chosen.length, lo = u.min === undefined ? 1 : u.min, hi = u.max === undefined ? u.select.length : u.max;
+        bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-pick="go" ${n < lo || n > hi ? 'disabled style="opacity:.5"' : ''}>${esc(u.button || 'Choose')} (${n})</button><button class="tt-btn" type="button" data-pick="cancel" style="background:#3a3150;color:#fff;box-shadow:none">Cancel</button>`); }
+      else { for (const b of G.buttons.filter(x => !x.zone || !R.querySelector(`[data-zone="${CSS_ESC(x.zone)}"]`))) bar.appendChild(buttonEl(b)); G.selects.forEach((x, i) => bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-select="${i}">${esc(x.label)}</button>`)); }
       const hand = $('.tt-hand'); hand.innerHTML = ''; hand.style.display = sc.hand ? '' : 'none'; if (sc.hand) hand.appendChild(zoneEl(sc.hand, { fan: true }));
       $('.tt-banner').textContent = f.banner || '';
       let tm = R.querySelector('.tt-timer');
@@ -358,6 +374,11 @@
       for (const k of new Set([...G.tappable, ...G.draggable])) {
         R.querySelectorAll(`[data-piece="${CSS_ESC(k)}"]`).forEach(e => e.classList.add('can'));
         R.querySelectorAll(`.tt-zone[data-zone="${CSS_ESC(k)}"]`).forEach(e => e.classList.add('tt-can'));
+      }
+      if (picking) {
+        R.querySelectorAll('.tt-p.can').forEach(e => e.classList.remove('can'));
+        for (const p of picking.mv.ui.select) R.querySelectorAll(`[data-piece="${CSS_ESC(p)}"]`).forEach(e => e.classList.add(picking.chosen.includes(p) ? 'sel' : 'can'));
+        return;
       }
       if (selected) {
         R.querySelectorAll(`[data-piece="${CSS_ESC(selected)}"]`).forEach(e => e.classList.add('sel'));
@@ -432,11 +453,18 @@
     function onMove(e) {
       if (!press || e.pointerId !== press.id) return;
       const d = Math.hypot(e.clientX - press.x, e.clientY - press.y);
-      if (!press.moved && d > 10) { press.moved = true; clearTimeout(press.long); if (press.piece && G.draggable.has(press.piece)) startDrag(press); }
+      if (!press.moved && d > 10) { press.moved = true; clearTimeout(press.long); if (press.piece && !picking && (G.draggable.has(press.piece) || inMyHand(press.piece))) startDrag(press); }
       if (ghost) { ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; hover(e.clientX, e.clientY); }
     }
     let hovered = null;
     function hover(x, y) { const t = targetAt(x, y); if (t === hovered) return; hovered = t; R.querySelectorAll('.tt-hover').forEach(e => e.classList.remove('tt-hover')); }
+    const inMyHand = piece => !!(lastScene && lastScene.hand && frame.view.zones[lastScene.hand] && frame.view.zones[lastScene.hand].items.includes(piece));
+    // dropped back on your own hand: put it where it was dropped (this screen only)
+    function reorder(piece, x) {
+      const name = lastScene.hand, cards = [...R.querySelectorAll('.tt-hand [data-piece]')].filter(e => e.dataset.piece !== piece);
+      const list = cards.map(e => e.dataset.piece), at = cards.findIndex(e => { const r = e.getBoundingClientRect(); return x < r.left + r.width / 2; });
+      list.splice(at < 0 ? list.length : at, 0, piece); handOrder[name] = list; render(frame);
+    }
     function startDrag(p) {
       selected = p.piece; mark();
       ghost = p.el.cloneNode(true); ghost.classList.remove('sel', 'can'); ghost.classList.add('tt-ghost');
@@ -453,13 +481,19 @@
         ghost.style.display = 'none'; const t = targetAt(e.clientX, e.clientY); ghost.remove(); ghost = null;
         if (p.el) p.el.classList.remove('lift');
         const list = t && (G.drag[p.piece] || {})[t];
-        if (list) { selected = null; perform(list, 'drag:' + p.piece + '>' + t); } else { selected = null; mark(); }
+        if (list) { selected = null; perform(list, 'drag:' + p.piece + '>' + t); }
+        else if (lastScene && (t === lastScene.hand || inMyHand(t)) && inMyHand(p.piece)) { selected = null; reorder(p.piece, e.clientX); }
+        else { selected = null; mark(); }
         return;
       }
       if (p.moved) return;
       tap(p.piece, p.target);
     }
     function tap(piece, target) {
+      if (picking) {
+        if (piece && picking.mv.ui.select.includes(piece)) { const i = picking.chosen.indexOf(piece); if (i < 0) { if (picking.chosen.length < (picking.mv.ui.max === undefined ? Infinity : picking.mv.ui.max)) picking.chosen.push(piece); } else picking.chosen.splice(i, 1); if (TL.sound) TL.sound.play('tap'); render(frame); }
+        return;
+      }
       if (selected) {
         const t = (piece && G.drag[selected] && G.drag[selected][piece]) ? piece : target;
         const list = t && G.drag[selected][t];
@@ -491,6 +525,13 @@
       Zm.addEventListener('pointerup', () => Zm.remove()); R.appendChild(Zm);
     }
     function onClick(e) {
+      const sb = e.target.closest('[data-select],[data-pick]');
+      if (sb && R.contains(sb)) {
+        if (sb.dataset.select !== undefined) { picking = { mv: G.selects[+sb.dataset.select].mv, chosen: [] }; selected = null; }
+        else if (sb.dataset.pick === 'cancel') picking = null;
+        else if (sb.dataset.pick === 'go' && !sb.disabled) { const mv = picking.mv, arg = mv.ui.arg || 'pieces', chosen = picking.chosen.slice(); picking = null; o.onMove(Object.assign({}, mv, { args: Object.assign({}, mv.args, { [arg]: chosen }) })); return; }
+        render(frame); return;
+      }
       const b = e.target.closest('[data-button]'); if (!b || !R.contains(b)) return;
       const [label0, zone] = b.dataset.button.split('|'), bt = G.buttons.find(x => x.label === label0 && (x.zone || '') === zone);
       if (!bt) return;
