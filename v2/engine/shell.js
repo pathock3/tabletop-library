@@ -10,6 +10,8 @@
      S.end({ title, lines }) -> Promise of 'again' | 'home'
      S.busy()            a cover, prompt or menu is open (computer players wait)
      S.settings          { sound: true, speed: 1, undo } kept on this device (store 'settings')
+   game.credits: a line under the new-game screen (who made the game).
+   game.levels = [{ id: 'easy', name: 'Careful', blurb }]: its own names for the computer levels; game.defaultLevel.
    The game gives its title, art (an SVG string for the new-game screen), theme, help (How to play, plain text with blank
    lines between paragraphs) and tips ({ id: text }).
    ===================================================================== */
@@ -73,6 +75,8 @@
     const menuBtn = doc.createElement('button'); menuBtn.className = 'sh-menu-btn'; menuBtn.setAttribute('aria-label', 'Menu'); menuBtn.innerHTML = '☰'; menuBtn.hidden = true; R.appendChild(menuBtn);
     menuBtn.addEventListener('click', () => { if (o.onMenu) o.onMenu(); });
     const layer = (cls, html) => { const d = doc.createElement('div'); d.className = cls; d.innerHTML = html; R.appendChild(d); open++; return { el: d, close() { if (d.parentNode) { d.remove(); open--; } } }; };
+    // the computer players' levels: easy, medium and hard, which a game may name ([{ id, name, blurb }], ids from those three)
+    const LEVELS = game.levels || [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }];
     const colour = i => (TL.tabletop ? TL.tabletop.COLOURS[(game.seats && game.seats.colours ? game.seats.colours[i] : TL.SEAT_COLOURS[i])] : '#ccc');
 
     function start(opts = {}) {
@@ -80,16 +84,17 @@
         const min = (game.seats && game.seats.min) || 1, max = (game.seats && game.seats.max) || 1;
         const last = (st && st.json('players')) || null;
         let n = Math.max(min, Math.min(max, last ? last.length : Math.max(min, Math.min(max, game.defaultSeats || (max > 1 ? 2 : 1)))));
-        const players = [...Array(max).keys()].map(i => (last && last[i]) || { kind: i === 0 ? 'human' : (game.bots === false ? 'human' : 'bot'), level: 'medium', name: i === 0 ? 'You' : 'Player ' + (i + 1) });
+        const players = [...Array(max).keys()].map(i => (last && last[i]) || { kind: i === 0 ? 'human' : (game.bots === false ? 'human' : 'bot'), level: game.defaultLevel || 'medium', name: i === 0 ? 'You' : 'Player ' + (i + 1) });
         const L = layer('sh-start', '');
         const draw = () => {
-          const rows = players.slice(0, n).map((p, i) => `<div class="sh-player" data-i="${i}"><span class="dot" style="background:${colour(i)}"></span><input value="${esc(p.name)}" maxlength="18" aria-label="Name"><div class="sh-seg" data-k="kind"><button data-v="human" class="${p.kind === 'human' ? 'on' : ''}">Person</button><button data-v="bot" class="${p.kind === 'bot' ? 'on' : ''}">Computer</button></div>${p.kind === 'bot' ? `<div class="sh-seg" data-k="level">${['easy', 'medium', 'hard'].map(l => `<button data-v="${l}" class="${p.level === l ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>` : ''}</div>`).join('');
+          const rows = players.slice(0, n).map((p, i) => `<div class="sh-player" data-i="${i}"><span class="dot" style="background:${colour(i)}"></span><input value="${esc(p.name)}" maxlength="18" aria-label="Name"><div class="sh-seg" data-k="kind"><button data-v="human" class="${p.kind === 'human' ? 'on' : ''}">Person</button><button data-v="bot" class="${p.kind === 'bot' ? 'on' : ''}">Computer</button></div>${p.kind === 'bot' ? `<div class="sh-seg" data-k="level">${LEVELS.map(l => `<button data-v="${l.id}" class="${p.level === l.id ? 'on' : ''}" title="${esc(l.blurb || '')}">${esc(l.name)}</button>`).join('')}</div>` : ''}</div>`).join('');
           L.el.innerHTML = `<div class="sh-art">${game.art || ''}</div><div class="sh-title">${esc(game.title || game.id)}</div>${game.tagline ? `<div class="sh-sub">${esc(game.tagline)}</div>` : ''}
             <div class="sh-card">${opts.saved ? '<button class="sh-b go" data-a="continue">Continue the game</button>' : ''}
             ${max > 1 ? `<h3>Players</h3><div class="sh-row" style="margin-bottom:6px"><div class="sh-seg" data-k="n" style="flex:1">${[...Array(max - min + 1).keys()].map(k => `<button data-v="${min + k}" class="${n === min + k ? 'on' : ''}">${min + k}</button>`).join('')}</div></div>${rows}` : ''}
             ${game.help ? `<label class="sh-check"><input type="checkbox" data-a="teach" ${teach ? 'checked' : ''}> Teach me how to play</label>` : ''}
             <button class="sh-b ${opts.saved ? '' : 'go'}" data-a="new">${opts.saved ? 'New game' : 'Start'}</button>
-            ${o.home ? `<a class="sh-b quiet" href="${esc(o.home)}">Back to the library</a>` : ''}</div>`;
+            ${o.home ? `<a class="sh-b quiet" href="${esc(o.home)}">Back to the library</a>` : ''}</div>
+            ${game.credits ? `<div class="sh-sub" style="font-size:13px;margin-top:14px">${esc(game.credits)}</div>` : ''}`;
         };
         draw();
         L.el.addEventListener('input', e => { const r = e.target.closest('[data-i]'); if (r && e.target.tagName === 'INPUT') players[+r.dataset.i].name = e.target.value; });

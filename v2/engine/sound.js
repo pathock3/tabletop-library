@@ -2,7 +2,11 @@
    TL SOUND: short sounds made in code with WebAudio (no files), and one setting that turns them off.
      TL.sound.play('draw')     tap, draw, flip, shuffle, place, roll, coin, win, lose, error, turn, tick
      TL.sound.on(false)        off (the shell's settings remember it)
-   A game may add its own: TL.sound.add('boom', [[freq, start, length, type, volume], ...]).
+   A game may add its own: TL.sound.add('boom', [[freq, start, length, type, volume], ...]), or a whole book of them at
+   once (TL.sound.book({ boom: [...], ... }), which TL.run does with a game's soundBook). A sound may also be a list of
+   voices in the older games' richer form: { w: 'sine' | 'triangle' | 'square' | 'sawtooth' | 'noise', f: Hz or [from, to],
+   at: start s, d: length s, g: loudness 0-1, lp / hp: low-/high-pass filter Hz, a: attack s }.
+     TL.sound.play('clink', { rate: 1.5 })   rate multiplies every pitch (a run of gems climbing a scale)
    Safari only lets sound start after a touch, so the first tap on the page unlocks it.
    ===================================================================== */
 (function (root) {
@@ -30,21 +34,47 @@
     try { ctx = new A(); } catch (e) { ctx = null; }
     return ctx;
   }
-  function play(name) {
+  let noiseBuf = null;
+  function noise(c) {
+    if (noiseBuf) return noiseBuf;
+    noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const d = noiseBuf.getChannelData(0); let x = 12345;
+    for (let i = 0; i < d.length; i++) { x = (x * 1103515245 + 12345) & 0x7fffffff; d[i] = x / 0x3fffffff - 1; }
+    return noiseBuf;
+  }
+  // one voice in the richer form (see the top of the file)
+  function voice(c, t0, v, rate) {
+    const at = t0 + (v.at || 0), d = v.d || 0.1, g = c.createGain(), a = v.a === undefined ? 0.006 : v.a;
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, (v.g || 0.1) * 0.5), at + a); g.gain.exponentialRampToValueAtTime(0.0001, at + d);
+    let src;
+    if (v.w === 'noise') { src = c.createBufferSource(); src.buffer = noise(c); src.loop = true; }
+    else {
+      src = c.createOscillator(); src.type = v.w || 'sine';
+      const f = Array.isArray(v.f) ? v.f : [v.f, v.f];
+      src.frequency.setValueAtTime(Math.max(1, f[0] * rate), at);
+      if (f[1] !== f[0]) src.frequency.exponentialRampToValueAtTime(Math.max(1, f[1] * rate), at + d);
+    }
+    let node = src;
+    for (const [k, type] of [['lp', 'lowpass'], ['hp', 'highpass']]) if (v[k]) { const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = v[k]; node.connect(fl); node = fl; }
+    node.connect(g).connect(c.destination); src.start(at); src.stop(at + d + 0.03);
+  }
+  function play(name, o = {}) {
     if (!enabled) return;
     const notes = SOUNDS[name]; if (!notes) return;
     const c = audio(); if (!c) return;
     if (c.state === 'suspended') { try { c.resume(); } catch (e) { /* not yet allowed */ } }
-    const t0 = c.currentTime + 0.01;
-    for (const [f, start, len, type, vol, to] of notes) {
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0 + start);
-      if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + start + len);
+    const t0 = c.currentTime + 0.01, rate = o.rate || 1;
+    for (const n of notes) {
+      if (!Array.isArray(n)) { try { voice(c, t0, n, rate); } catch (e) { /* an old browser without filters */ } continue; }
+      const [f, start, len, type, vol, to] = n;
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.type = type || 'sine'; osc.frequency.setValueAtTime(f * rate, t0 + start);
+      if (to) osc.frequency.exponentialRampToValueAtTime(to * rate, t0 + start + len);
       g.gain.setValueAtTime(vol || 0.1, t0 + start); g.gain.exponentialRampToValueAtTime(0.0001, t0 + start + len);
-      o.connect(g).connect(c.destination); o.start(t0 + start); o.stop(t0 + start + len + 0.02);
+      osc.connect(g).connect(c.destination); osc.start(t0 + start); osc.stop(t0 + start + len + 0.02);
     }
   }
   function unlock() { if (unlocked) return; unlocked = true; const c = audio(); if (c && c.state === 'suspended') c.resume(); }
   if (root.document) root.document.addEventListener('pointerdown', unlock, { once: true, capture: true });
-  TL.sound = { play, on: v => { enabled = v !== false; }, enabled: () => enabled, add: (name, notes) => { SOUNDS[name] = notes; }, names: () => Object.keys(SOUNDS) };
+  TL.sound = { play, on: v => { enabled = v !== false; }, enabled: () => enabled, add: (name, notes) => { SOUNDS[name] = notes; }, book: b => { for (const [k, v] of Object.entries(b || {})) SOUNDS[k] = v; }, has: name => !!SOUNDS[name], names: () => Object.keys(SOUNDS) };
 })(typeof window !== 'undefined' ? window : globalThis);

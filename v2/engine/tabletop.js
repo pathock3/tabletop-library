@@ -13,6 +13,8 @@
                                      makes the move with the chosen pieces in args[arg] (TL.fill makes one for bots)
    Your own hand can always be put in any order by dragging a card along it (that order stays on this screen only;
    game.handSort(a, b) gives a starting order).
+     guard: ms                       touches are ignored for this long after the move appears (so a quick player does
+                                     not tap away a boom before seeing it)
    The pure parts (scene and gestures) run in Node, so the tests check them; the drawing needs a page.
 
    TL.tabletop.create(element, { game, onMove(mv), theme, speed }) -> { render(frame), destroy(), el }
@@ -26,6 +28,8 @@
    view.showing (TL.cards.show) opens a numbered pop-up of cards with the result in words; each screen closes it with OK.
    Press and hold a pile or a zone to look through it: every card in it this seat may see, numbered, top first.
    Dice with sideFaces show their own drawings. game.stage = [width, height] scales a fixed-size (landscape) table to any screen.
+   table.fx(list) plays effects with meaning over the table (TL.run passes the game's fxFor(before, after, move)):
+     'shake' (the whole table jolts) · { kind: 'flash', zone, colour } (a burst of light on a zone)
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -199,7 +203,11 @@
 .tt-p.die.roll { animation: tt-tumble calc(.55s * var(--speed)) cubic-bezier(.3,.7,.4,1); }
 @keyframes tt-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
 .tt-chip.pulse i { animation: tt-pulse calc(.4s * var(--speed)); }
-@media (prefers-reduced-motion: reduce) { .tt { --speed: .01; } }
+@keyframes tt-shake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(5px, -3px); } 30%, 50%, 70% { transform: translate(-9px, 4px); } 40%, 60% { transform: translate(9px, -4px); } }
+.tt.shake { animation: tt-shake calc(.55s * var(--speed)) cubic-bezier(.36,.07,.19,.97); }
+.tt-flash { position: absolute; z-index: 40; pointer-events: none; border-radius: 50%; background: radial-gradient(circle, var(--c, #ffb347) 0%, rgba(255,120,30,.45) 35%, transparent 70%); animation: tt-flash calc(.7s * var(--speed)) ease-out forwards; }
+@keyframes tt-flash { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.6); } }
+@media (prefers-reduced-motion: reduce) { .tt { --speed: .01; } .tt.shake { animation: none; } }
 `;
 
   function create(el, o = {}) {
@@ -208,6 +216,7 @@
     const R = doc.createElement('div'); R.className = 'tt'; R.dataset.theme = o.theme || game.theme || 'felt'; el.appendChild(R);
     R.innerHTML = '<div class="tt-top"></div><div class="tt-banner"></div><div class="tt-table"></div><div class="tt-side"></div><div class="tt-me"></div><div class="tt-bar"></div><div class="tt-hand"></div>';
     const $ = c => R.querySelector(c);
+    let movesKey = '', movesAt = 0;
     let frame = null, G = gestures([]), selected = null, armed = null, picking = null, closedShow = 0, lastScene = null, handOrder = {}, prevCounts = {}, prevRoll = -1, prevTokens = {}, cardH = 160, lastFitKey = '';
     const speed = () => (o.speed ? o.speed() : 1);
     const colourOf = i => COLOURS[(frame && frame.colours && frame.colours[i]) || TL.SEAT_COLOURS[i]] || '#ccc';
@@ -344,6 +353,7 @@
       const before = new Map(), zoneRects = new Map();
       if (frame) { R.querySelectorAll('[data-key]').forEach(e => before.set(e.dataset.key, e.getBoundingClientRect())); R.querySelectorAll('[data-zone]').forEach(e => zoneRects.set(e.dataset.zone, e.getBoundingClientRect())); }
       frame = f; G = gestures(f.moves || []);
+      const mk = JSON.stringify((f.moves || []).map(m => [m.move, m.args])); if (mk !== movesKey) { movesKey = mk; movesAt = Date.now(); }
       if (selected && !G.draggable.has(selected)) selected = null;
       const view = f.view || {}, sc = scene(game, view, f.viewer, f.seats); lastScene = sc;
       if (picking && !G.selects.some(x => JSON.stringify(x.mv) === JSON.stringify(picking.mv))) picking = null;
@@ -522,6 +532,7 @@
     function perform(list, gesture) {
       if (list.length > 1) return choose(list);
       const mv = list[0];
+      if (mv.ui && mv.ui.guard && Date.now() - movesAt < mv.ui.guard) return;
       if (mv.ui && mv.ui.confirm && !(armed && armed.gesture === gesture)) { armed = { gesture, until: Date.now() + 3000 }; if (o.toast) o.toast('Tap again to ' + (mv.ui.label || 'confirm')); return; }
       armed = null;
       o.onMove(mv);
@@ -581,7 +592,22 @@
     const onResize = () => { lastFitKey = ''; if (frame) render(frame); };
     if (doc.defaultView) doc.defaultView.addEventListener('resize', onResize);
 
-    return { el: R, render, destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); R.remove(); }, tap, get selected() { return selected; } };
+    // effects with meaning: 'shake', { kind: 'flash', zone, colour }
+    function fx(list) {
+      if (speed() < 0.05) return;
+      for (const f of [].concat(list || [])) {
+        const k = typeof f === 'string' ? f : f.kind;
+        if (k === 'shake') { R.classList.remove('shake'); void R.offsetWidth; R.classList.add('shake'); setTimeout(() => R.classList.remove('shake'), 600 * speed()); }
+        if (k === 'flash') {
+          const z = f.zone && R.querySelector(`[data-zone="${CSS_ESC(f.zone)}"]`); if (!z) continue;
+          const r = z.getBoundingClientRect(), b = R.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2;
+          const e = doc.createElement('div'); e.className = 'tt-flash'; if (f.colour) e.style.setProperty('--c', f.colour);
+          Object.assign(e.style, { width: size + 'px', height: size + 'px', left: (r.left - b.left + r.width / 2 - size / 2) + 'px', top: (r.top - b.top + r.height / 2 - size / 2) + 'px' });
+          R.appendChild(e); setTimeout(() => e.remove(), 800 * speed());
+        }
+      }
+    }
+    return { el: R, render, fx, destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); R.remove(); }, tap, get selected() { return selected; } };
   }
 
   TL.tabletop = { create, scene, gestures, targetsOf, dieSVG, COLOURS, cellKey };

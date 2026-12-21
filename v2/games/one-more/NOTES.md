@@ -1,27 +1,32 @@
 # One More… in v2
 
-Moved over from `games/one-more/` in the pilot (December 2026). The rule scripts are byte for byte the old ones; a test checks it.
+Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was the old page with the toolkit attached beside it.
 
-## What changed from the old version
+## How it is built
 
-- Its saves use their own keys (`tl2-one-more-…`), so the old version's saves are never touched.
-- On a screen that only follows the game (a watcher, or the guest in online play), the computer players don't move: the host's device moves them.
-- `window.V2Game` gives `hooks.js` what it needs to read and put back a game.
+- `data.js`: the old game's data block, byte for byte (a test checks it), so every number is the same.
+- `pieces.js`: the 44 cards (10 teal, 10 pink, 9 gold and 9 blue gems, 6 booms) and the table's zones: the draw pile, the row of cards dug this turn, the boom pile, booms out of the game, each player's saved gems.
+- `game.js`: the rules on the engine's zones and turns, the computer players, and what the screen says. Everything you see and touch (the table, piles, the row, buttons, the menu, the new-game screen, tips, sounds, the end screen) comes from the engine.
+- `tests/v2.test.js`: 300 games played side by side with the old version's own rules and computer players, compared after every move; the engine's fuzz; carrying over an earlier v2 save.
 
-## What the toolkit adds
+## What is the same
 
-- Undo: Fair play takes back your own moves in your turn, as long as nothing hidden was shown and nobody has played since. Playtest mode undoes and redoes anything, and anything random comes out the same again.
-- Online play with another person on another device, watching, and sending the game as a link.
+- The rules, the deck, the shuffles and which boom leaves at each refresh: the same seed plays out exactly as before.
+- The three computer players (Careful, Steady, Daring) make the same choices from the same public information. On the new-game screen they are the three levels.
+- The old game's own sounds (they are built from its data block), the boom that clears itself after a moment, and the guard against tapping a boom away too fast.
+- A rematch seats the loser first (after a two-player tie, whoever went second), and the end screen says who goes first next time.
+- A game saved by the earlier v2 page is carried over the first time the new page opens (same cards, same seats, the computers at their old style).
 
-## Pieces for Tabletop Simulator (SPEC 3.8)
+## What changed (the engine's look and feel, for Patrick to tune)
 
-- `pieces.js`: 44 poker-size cards (63 × 88 mm): 10 teal, 10 pink, 9 gold and 9 blue gems and 6 booms, one shared back, drawn from the screen's own gem, bomb and back art. Counts come from `GAME_DATA.deck`.
-- Table: the draw pile, the boom pile, the row of cards dug this turn, booms out of the game, and each player's saved gems.
-- `uidOf(n)` says which physical card the rules' card number `n` is (a gem's colour is `n mod 4`, as on screen).
+- The table is the engine's: a night theme, card-sized piles with their counts, the dug row in the middle, Bank as a big button (tapping your own Saved pile also banks).
+- The new-game screen is the engine's: 2 to 6 players, each a person or a computer; the old screen offered only Pass and Play (two people) or Play the AI.
+- Not carried over yet (engine work to come, with the engine thread's summary screens): the counting-up scores, confetti, the "Prompts above the table" setting (the engine's first-time tips and banner do that job), the left-handed layout.
+- Seat colours are the engine's Tabletop Simulator colours nearest the old ones (teal, pink, yellow, blue, purple, green).
 
 ## Known limits
 
-- A watcher sees the result of a computer player's turn, not its animation.
+- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only.
 
 ## Bugs found in the old version
 

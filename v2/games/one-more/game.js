@@ -1,30 +1,274 @@
 /* =====================================================================
-   One More… in the toolkit's one shape (TL.defineGame), wrapping the game's own rules (the `Engine` script, unchanged).
-   The page uses it to save and load (hooks.js); the tests use it to play thousands of random games.
+   One More… on the engine (roadmap step 2). Everything you see and touch is the engine's: the table, the piles, the
+   dug row, the buttons, the computer players, Undo, online play and watching. This file is the rules, written on the
+   engine's zones (modules/zones.js) and turns (modules/turns.js), with every number from GAME_DATA (data.js, the old
+   game's own data block, byte for byte).
+   The rules are the old version's exactly: the same seed deals the same deck, shuffles the same way at each refresh and
+   takes out the same boom, so a game plays out move for move as it did (tests/v2.test.js plays thousands side by side).
    ===================================================================== */
-const OneMoreGame = TL.defineGame({
-  id: 'one-more',
-  version: 1,
-  seats: { min: GAME_DATA.players.min, max: GAME_DATA.players.max },
-  setup: o => Engine.createGame({ players: o.seats, seed: o.seed }),
-  // The old save leaves a finished game out; online play needs it too (the winning move has to reach the other device),
-  // so a finished game is saved as the position before it ended plus how it ended.
-  encode: s => (s.over
-    ? Object.assign(Engine.serialize(Object.assign({}, s, { over: false, phase: 'turn' })), { final: { phase: s.phase, result: s.result } })
-    : Engine.serialize(s)),
-  decode: g => { const s = Engine.restore(g); if (g.final) Object.assign(s, { phase: g.final.phase, over: true, result: g.final.result }); return s; },
-  active: s => (s.over ? [] : [s.current]),
-  isOver: s => !!s.over,
-  result: s => s.result,
-  viewFor: (s, seat) => Engine.publicView(s, seat),
-  moves: {
-    draw: s => { if (!Engine.canDraw(s)) return 'you cannot dig now'; Engine.draw(s); },
-    save: s => { if (!Engine.canSave(s)) return 'nothing to save'; Engine.save(s); },
-    endTurn: s => { if (!Engine.canPass(s)) return 'you cannot pass now'; Engine.endTurn(s); },
-  },
-  legalMoves: s => [Engine.canDraw(s) && { move: 'draw' }, Engine.canSave(s) && { move: 'save' }, Engine.canPass(s) && { move: 'endTurn' }].filter(Boolean),
-  reveals: (a, b) => b.draw.length < a.draw.length,          // a card came off the pile
-  // the physical pieces and the table, ready for Tabletop Simulator (pieces.js; SPEC 3.8). Play never reads them.
-  components: OneMorePieces.components, faces: OneMorePieces.faces, layout: OneMorePieces.layout,
-});
-if (typeof module !== 'undefined') module.exports = OneMoreGame;
+(function (root) {
+  'use strict';
+  const TL = root.TL, D = GAME_DATA, P = OneMorePieces, R = D.rules, Z = TL.zones;
+  const TOTAL = D.deck.gems + D.deck.booms;
+  const isBoom = uid => /^boom#/.test(uid);
+  const saved = seat => Z.at('saved', seat);
+  const runRate = k => Math.pow(2, D.sound.run.scale[Math.min(k, D.sound.run.scale.length - 1)] / 12);
+  const STYLE = { easy: 'careful', medium: 'steady', hard: 'daring' };          // the old game's three computer styles
+
+  // ---------------- what is public ----------------
+  const nSeats = s => s.order.length;
+  const boomTotal = s => D.deck.booms - Z.count(s, 'out');
+  const boomsOut = s => Z.items(s, 'boom-pile').filter(isBoom).length;
+  const scores = s => s.order.map((x, i) => Z.count(s, saved(i)));          // by seat
+  const savedTotal = s => scores(s).reduce((a, b) => a + b, 0);
+  const race = s => !!R.race && nSeats(s) === R.race.players;
+  function counts(s) {
+    const draw = Z.items(s, 'draw'), boomsInDraw = draw.filter(isBoom).length;
+    return { drawCount: draw.length, boomsInDraw, gemsInDraw: draw.length - boomsInDraw, boomsOut: boomsOut(s), boomTotal: boomTotal(s), atRisk: Z.count(s, 'dug'), saved: savedTotal(s) };
+  }
+
+  // ---------------- refresh: everything nobody has saved goes back in (never the cards on the table this turn) ----------------
+  function refresh(s) {
+    const random = TL.random(s);
+    const list = Z.items(s, 'boom-pile').concat(Z.items(s, 'draw'));
+    random.shuffle(list);
+    s.zones['boom-pile'].items = []; s.zones['boom-pile'].shown = {};
+    s.zones.draw.items = list; s.zones.draw.shown = {}; s.zones.draw.seen = {};
+    for (let k = 0; k < (R.boomsRemovedPerRefresh || 0); k++) {          // a boom leaves the game each time through, but there are always minBooms
+      if (boomTotal(s) <= R.minBooms) break;
+      const i = list.findIndex(isBoom); if (i < 0) break;
+      Z.move(s, list[i], 'out');
+    }
+    s.refreshes++;
+  }
+  // only booms left in the draw pile: refresh at once, if that brings at least one gem back
+  function autoRefresh(s) {
+    if (s.over) return null;
+    if (Z.items(s, 'draw').some(c => !isBoom(c))) return null;
+    if (!Z.items(s, 'boom-pile').some(c => !isBoom(c))) return null;
+    refresh(s); return 'auto';
+  }
+  function passTurn(s) { s.lastBoom = null; TL.turns.next(s); s.phase = 'turn'; return autoRefresh(s); }
+
+  // ---------------- the end ----------------
+  function result(s, reason) {
+    const sc = scores(s), best = Math.max(...sc);
+    const winners = sc.map((v, i) => (v === best ? i : -1)).filter(i => i >= 0);
+    const pos = seat => s.order.indexOf(seat);
+    const ranked = sc.map((v, i) => i).sort((a, b) => sc[b] - sc[a] || pos(a) - pos(b));
+    const ranking = [];
+    ranked.forEach((seat, k) => ranking.push({ seat, score: sc[seat], place: k > 0 && sc[seat] === ranking[k - 1].score ? ranking[k - 1].place : k + 1 }));
+    return { reason, scores: sc, winners, winner: winners.length === 1 ? winners[0] : undefined, tie: winners.length > 1, ranking, order: s.order.slice() };
+  }
+  function checkOver(s) {
+    let reason = null;
+    if (race(s) && scores(s).some(x => x >= R.race.target)) reason = 'target';
+    else if (savedTotal(s) === D.deck.gems) reason = 'all-saved';
+    if (!reason) return false;
+    s.over = true; s.phase = 'over'; s.result = result(s, reason);
+    return true;
+  }
+  // a rematch (the rulebook): fewest gems first, then the second fewest...; two players: the loser first, after a tie whoever went second
+  function rematchOrder(r) {
+    const pos = seat => r.order.indexOf(seat);
+    if (r.scores.length === 2 && r.scores[0] === r.scores[1]) return r.order.slice().reverse();
+    return r.scores.map((v, i) => i).sort((a, b) => r.scores[a] - r.scores[b] || pos(a) - pos(b));
+  }
+
+  // ---------------- computer players (the old game's, reading only the public view) ----------------
+  function decide(v, style) {
+    const me = v.me, g = v.counts.atRisk, sc = v.scores;
+    if (g <= 0) return 'dig';
+    if (v.counts.drawCount <= 0) return 'bank';
+    const st = D.styles.find(x => x.id === style) || D.styles.find(x => x.id === D.bots.defaultStyle);
+    const mine = sc[me], others = sc.filter((x, i) => i !== me), bestOther = others.length ? Math.max(...others) : 0;
+    if (v.race && mine + g >= v.target) return 'bank';
+    if (v.counts.saved + g >= D.deck.gems && mine + g > bestOther) return 'bank';
+    const p = v.counts.gemsInDraw / v.counts.drawCount;
+    if (p <= 0) return 'bank';
+    let risk = st.risk;
+    if (v.race) { const B = D.bots.race, need = v.target - bestOther; if (need <= B.near) risk *= B.nearRisk; else if (need >= B.far) risk *= B.farRisk; }
+    const gEff = g / risk;
+    return p > gEff / (gEff + 1) ? 'dig' : 'bank';
+  }
+  const botFor = level => (v, seat, moves) => {
+    if (v.phase === 'boomed') return moves.find(m => m.move === 'next');
+    const want = decide(v, STYLE[level]);
+    return moves.find(m => m.move === want) || moves[0];
+  };
+
+  // ---------------- the cards on screen ----------------
+  const gemWord = n => n + (n === 1 ? ' gem' : ' gems');
+  const SHUFFLED = 'Every card nobody saved was shuffled back in, and a boom left the game.';
+  const inner = svg => svg.replace(/^<svg[^>]*>|<\/svg>$/g, '');
+
+  const Game = TL.defineGame({
+    id: 'one-more', version: 2,
+    title: D.title, tagline: `Push your luck to be the first to collect ${R.race.target} gems!`,
+    credits: 'By Patrick Blim-Hockberger and Robert Warmka',
+    seats: { min: D.players.min, max: D.players.max, colours: ['Teal', 'Pink', 'Yellow', 'Blue', 'Purple', 'Green'] },          // the old game's gem colours, as Tabletop Simulator colours
+    components: P.components, faces: P.faces, layout: P.layout,
+    theme: 'night', hidden: false,
+    levels: [{ id: 'easy', name: 'Careful', blurb: 'Saves early' }, { id: 'medium', name: 'Steady', blurb: 'Plays the odds' }, { id: 'hard', name: 'Daring', blurb: 'Digs for one more' }],
+    soundBook: D.sound.sounds,
+    get art() {          // the box art: two gems and a boom fanned out, drawn from the cards themselves
+      const card = (id, x, r) => { const c = P.components.find(k => k.id === id); return `<g transform="translate(${x} 16) rotate(${r} 31.5 88)">${(id === 'boom' ? P.faces.boom : P.faces.gem)(c, 1).replace(/^<svg[^>]*>/, '<svg x="0" y="0" width="63" height="88" viewBox="0 0 63 88">')}</g>`; };
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 120">${card('gem-teal', 30, -17)}${card('gem-pink', 79, -3)}${card('boom', 126, 13)}</svg>`;
+    },
+    help: [
+      'Tap the pile to dig: turn over the top card. A gem is yours… for now.',
+      'Tap Bank (or your own Saved pile) to save every gem you dug this turn. They are yours for good, and your turn ends.',
+      'Dig a BOOM and you lose every gem you dug this turn: they go to the boom pile. Dig for just one more…?',
+      `${D.players.min} players: the first to save ${R.race.target} gems wins (${R.race.target - 1} each, with every gem saved, is a tie).\n${D.players.min + 1}–${D.players.max} players: when all ${D.deck.gems} gems are saved, the most gems wins.`,
+      `There are ${D.deck.gems} gems and ${D.deck.booms} booms. When the last boom is drawn, everything nobody has saved is shuffled back in, and one boom is taken out of the game: the deck gets safer each time through.`,
+      'The fine print:\n' + D.texts.judgments.map(j => '• ' + j).join('\n'),
+    ].join('\n\n'),
+    tips: {
+      start: D.texts.hintDig,
+      more: D.texts.hintMore,
+      boom: 'A boom! Every gem dug this turn went to the boom pile. The turn passes by itself in a moment.',
+      refresh: SHUFFLED,
+    },
+
+    setup(o) {
+      const s = { rng: o.seed, phase: 'turn', lastBoom: null, refreshes: 0, over: false, result: null, news: null, banked: 0 };
+      Z.setup(s, Game, o.seats, null);                                     // the zones, from the layout
+      s.zones.draw.items = []; s.zones.draw.shown = {};
+      const deck = TL.random(s).shuffle(Array.from({ length: TOTAL }, (_, n) => P.uidOf(n)));          // the old game's deal, card for card
+      Z.add(s, 'draw', deck);
+      // who starts: random (the rulebook), on its own generator so the deck is the same; a rematch seats by the last result
+      const order = o.previous && o.previous.order && o.previous.order.length === o.seats ? rematchOrder(o.previous)
+        : TL.random({ rng: TL.seedFrom('order:' + o.seed) }).shuffle([...Array(o.seats).keys()]);
+      TL.turns.start(s, order);
+      return s;
+    },
+    active: s => (s.over ? [] : [s.turn]),
+    result: s => s.result,
+    viewFor(s, seat) {
+      const v = Z.view(s, seat, Game);
+      return Object.assign(v, { me: seat, counts: counts(s), scores: scores(s), race: race(s), target: race(s) ? R.race.target : null, gemTotal: D.deck.gems });
+    },
+
+    moves: {
+      dig(s) {
+        if (s.phase !== 'turn') return 'you cannot dig now';
+        if (!Z.count(s, 'draw')) return 'the pile is empty';
+        s.news = null;
+        const card = Z.top(s, 'draw');
+        if (isBoom(card)) {
+          const lost = Z.items(s, 'dug').slice();
+          for (const c of lost) Z.move(s, c, 'boom-pile');
+          Z.move(s, card, 'boom-pile');
+          s.lastBoom = { card, lost: lost.length, seat: s.turn, final: boomsOut(s) === boomTotal(s) };
+          s.phase = 'boomed';
+          return;
+        }
+        Z.move(s, card, 'dug');
+        if (autoRefresh(s)) { s.news = 'refresh'; return { say: SHUFFLED }; }
+      },
+      bank(s) {
+        if (s.phase !== 'turn') return 'you cannot bank now';
+        const n = Z.count(s, 'dug'); if (!n) return 'dig first: there is nothing to save';
+        s.news = null;
+        for (const c of Z.items(s, 'dug').slice()) Z.move(s, c, saved(s.turn));          // in the order they were dug
+        s.banked = n;
+        if (checkOver(s)) return;
+        if (passTurn(s)) { s.news = 'refresh'; return { say: SHUFFLED }; }
+      },
+      next(s) {
+        if (s.phase !== 'boomed') return 'there is nothing to pass';
+        s.news = null;
+        const final = boomsOut(s) === boomTotal(s);
+        if (final) refresh(s);
+        const again = passTurn(s);
+        if (final || again) { s.news = 'refresh'; return { say: SHUFFLED }; }
+      },
+    },
+    legalMoves(s, seat) {
+      if (s.over || seat !== s.turn) return [];
+      if (s.phase === 'boomed') return [{ move: 'next', ui: { button: 'OK', auto: D.pace.boomAutoMs, guard: D.pace.boomGuardMs } }];
+      const out = [], n = Z.count(s, 'dug');
+      if (Z.count(s, 'draw')) out.push({ move: 'dig', ui: { tap: 'draw' } });
+      if (n) { out.push({ move: 'bank', ui: { button: 'Bank ' + n } }); out.push({ move: 'bank', ui: { tap: saved(seat) } }); }
+      return out;
+    },
+    bots: { easy: botFor('easy'), medium: botFor('medium'), hard: botFor('hard') },
+    check(s) {
+      const all = Z.all(s);
+      if (all.length !== TOTAL || new Set(all).size !== TOTAL) return 'a card is lost or doubled';
+      if (Z.count(s, 'out') > D.deck.booms - R.minBooms) return 'too many booms left the game';
+      return null;
+    },
+
+    // ---------------- the screen ----------------
+    banner(v, seat, info) {
+      const goal = v.race ? ' · first to ' + v.target : '';
+      if (v.over) return 'Game over';
+      const name = info.names[v.turn] || 'Player ' + (v.turn + 1);
+      if (v.phase === 'boomed') { const l = v.lastBoom || {}; return 'BOOM! ' + (seat === v.turn ? 'You lost ' : name + ' lost ') + (l.lost ? gemWord(l.lost) : 'nothing') + (l.final ? ' · that was the last boom' : ''); }
+      if (seat === v.turn) return (v.counts.atRisk ? 'Dig again, or Bank ' + v.counts.atRisk : 'Your turn: tap the pile to dig') + goal;
+      return name + (v.counts.atRisk ? ' has ' + gemWord(v.counts.atRisk) + ' at risk' : '\u2019s turn') + goal;
+    },
+    tipsFor(s, mv) {
+      if (s.news === 'refresh') return ['refresh'];
+      if (mv.move === 'dig' && s.phase === 'boomed') return ['boom'];
+      if (mv.move === 'dig' && Z.count(s, 'dug') === 1) return ['more'];
+      return [];
+    },
+    soundFor(before, after, mv) {
+      const shuffle = after.news === 'refresh' ? [{ name: 'refresh', delay: 120 }] : [];
+      if (mv.move === 'dig') {
+        if (after.phase === 'boomed') return [{ name: 'draw' }, { name: 'boom', delay: 40 }, { name: 'rumble', delay: 90 }];
+        return [{ name: 'draw' }, { name: 'glint', rate: runRate(Z.count(before, 'dug')), delay: 140 }].concat(shuffle);
+      }
+      if (mv.move === 'bank') {
+        const n = after.banked || 1;
+        return [...Array(n).keys()].map(k => ({ name: 'clink', rate: runRate(k), delay: 200 + k * D.pace.countStep })).concat([{ name: 'save', delay: 230 + n * D.pace.countStep }], shuffle);
+      }
+      return shuffle.length ? shuffle : null;
+    },
+    fxFor(before, after, mv) {
+      if (mv.move === 'dig' && after.phase === 'boomed') return ['shake', { kind: 'flash', zone: 'boom-pile', colour: '#ffb347' }];
+      if (mv.move === 'bank') return [{ kind: 'flash', zone: saved(before.turn), colour: '#3df2d0' }];
+      return [];
+    },
+    resultText(s, names) {
+      const r = s.result, nm = i => names[i] || 'Player ' + (i + 1);
+      let title, why;
+      if (r.tie && r.scores.length === 2) { title = 'A tie!'; why = r.scores[0] + ' gems each: every gem is saved.'; }
+      else if (r.tie) { title = 'Shared win'; why = r.winners.map(nm).join(' & ') + ' tie with ' + r.scores[r.winners[0]] + '.'; }
+      else { title = nm(r.winners[0]) === 'You' ? 'You win!' : nm(r.winners[0]) + ' wins!'; why = r.reason === 'target' ? `First to save ${R.race.target} gems.` : `All ${D.deck.gems} gems are saved.`; }
+      const ord = p => ['', '1st', '2nd', '3rd'][p] || p + 'th';
+      const first = nm(rematchOrder(r)[0]);
+      return { title, lines: [why].concat(r.ranking.map(x => `${r.winners.includes(x.seat) ? '👑 ' : ord(x.place) + ': '}${nm(x.seat)}, ${gemWord(x.score)}`), [(first === 'You' ? 'You go' : first + ' goes') + ' first next time.']) };
+    },
+
+    // a game kept by the earlier v2 page (the old screen on the toolkit) is carried over once: same cards, same seats
+    importSave: { key: 'save', convert: text => fromOld(JSON.parse(text)) },
+  });
+
+  // ---------------- the earlier v2 save (the old game's Engine.serialize, plus its seats) ----------------
+  // The old engine numbered players in turn order; here a seat is a person, so old player k becomes seat k, in that order.
+  function fromOld(sv) {
+    if (!sv || sv.v2 !== 1 || !sv.game || !Array.isArray(sv.seats)) throw new Error('not an earlier One More… save');
+    const g = sv.game, n = g.n, u = x => x.map(P.uidOf);
+    const s = Game.setup({ seats: n, seed: 1 });
+    s.rng = g.rngState >>> 0;
+    s.zones.draw.items = u(g.draw); s.zones['boom-pile'].items = u(g.boomPile); s.zones.dug.items = u(g.table); s.zones.out.items = u(g.gone || []);
+    for (let i = 0; i < n; i++) s.zones[saved(i)].items = u(g.safe[i]);
+    TL.turns.start(s, [...Array(n).keys()]);
+    s.turn = g.current; s.turnCount = g.turnNo; s.refreshes = g.refreshes || 0;
+    s.phase = g.final ? 'turn' : g.phase;
+    s.lastBoom = s.phase === 'boomed' && g.lastBoom ? { card: P.uidOf(g.lastBoom.card), lost: g.lastBoom.lost.length, seat: g.current, final: false } : null;
+    if (s.lastBoom) s.lastBoom.final = boomsOut(s) === boomTotal(s);
+    if (g.final) { s.over = true; s.phase = 'over'; s.result = result(s, g.final.result.reason); }
+    const level = { careful: 'easy', steady: 'medium', daring: 'hard' };
+    const players = sv.seats.map(x => (x.kind === 'computer' ? { kind: 'bot', level: level[x.style] || 'medium', name: x.name } : { kind: 'human', name: x.name }));
+    const bad = Game.check(s); if (bad) throw new Error('the earlier save does not add up: ' + bad);
+    return { players, state: s };
+  }
+
+  root.OneMoreGame = Game;
+  root.OneMoreRules = { decide, rematchOrder, fromOld, counts, scores };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Game;
+})(typeof window !== 'undefined' ? window : globalThis);

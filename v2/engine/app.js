@@ -12,6 +12,17 @@
      sounds: { move: 'draw' }                the sound a move makes (otherwise mv.ui.sound, then 'place')
      realtime: true                          time runs (TL.advance every tick); showTimer: 'name' shows a timer
      hidden: false                           nothing is secret, so no pass-the-iPad screen between people
+     soundBook: { name: notes }              the game's own sounds (engine/sound.js), added when the page starts
+     soundFor(before, after, mv, seat)       the sounds a move makes from what it did: a name, { name, rate, delay ms },
+                                             a list of them, or null for none
+     fxFor(before, after, mv, seat)          effects over the table (tabletop.fx): ['shake', { kind: 'flash', zone }]
+     levels: [{ id, name, blurb }]           the game's own names for its computer levels (shell.js)
+     importSave: { key, convert(text) }      a save this game kept before it was built on the engine (store key `key`):
+                                             convert gives { players, state }; it is carried over once, the first time
+                                             the page opens with no engine save
+   A legal move with ui.auto (milliseconds) is made by the table itself after that pause, unless something else happened
+   first (a boom that clears itself); with ui.guard, a touch in the first moments after it appears is ignored (tabletop.js).
+   Play again hands the finished game's result to the next game's setup as o.previous (a rematch's seating order).
    A move can ask for typed input first: ui: { button: 'Answer', prompt: { kind: 'text', title }, arg: 'answer' }.
      logText(mv, seat, names, before, after) -> text   the game log's line for a move (default: the player's name and
                                              the move's label); a move's own { say } is used when it gives one
@@ -48,6 +59,7 @@
     const names = () => players().map(p => p.name);
     const rng = TL.random({ rng: TL.seedFrom(Date.now()) });
 
+    if (G.soundBook && TL.sound) TL.sound.book(G.soundBook);
     const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: openMenu });
     const table = TL.tabletop.create(el, { game: G, theme: o.theme, speed: () => shell.settings.speed, onMove: tryMove, toast: t => shell.toast(t) });
     el.appendChild(shell.el);                // the shell sits over the table
@@ -151,7 +163,12 @@
       const before = state;
       state = r.state; save.seen = humans().includes(seat) ? seat : save.seen;
       if (save.steps) { save.steps.push({ seat, move: TL.recordMove(mv) }); save.log.push(logLine(mv, seat, before, state, r.out)); }
-      if (TL.sound) TL.sound.play((mv.ui && mv.ui.sound) || (G.sounds || {})[mv.move] || 'place');
+      if (TL.sound) {
+        const snd = G.soundFor ? G.soundFor(before, state, mv, seat) : undefined;
+        if (snd === undefined) TL.sound.play((mv.ui && mv.ui.sound) || (G.sounds || {})[mv.move] || 'place');
+        else for (const x of [].concat(snd || [])) { const one = typeof x === 'string' ? { name: x } : x; const go = () => TL.sound.play(one.name, one); if (one.delay) setTimeout(go, one.delay * Math.max(0.2, shell.settings.speed)); else go(); }
+      }
+      if (G.fxFor) { const f = G.fxFor(before, state, mv, seat); if (f && (!Array.isArray(f) || f.length)) setTimeout(() => table.fx(f), 0); }
       if (r.out && typeof r.out === 'object' && r.out.say) shell.toast(r.out.say);
       if (G.tipsFor) for (const id of G.tipsFor(state, mv, seat) || []) if (shell.tip(id)) break;
       write(true);
@@ -168,6 +185,25 @@
       render();
       if (G.isOver(state)) return finish();
       tick();
+      autoMoves();
+    }
+    // a move the table makes by itself after a short pause (ui.auto), unless something else happens first
+    let autoT = null;
+    function autoMoves() {
+      clearTimeout(autoT); autoT = null;
+      if (screen !== 'table' || passive || !state || G.isOver(state) || coverFor !== null) return;
+      for (const i of TL.active(G, state)) {
+        const mv = TL.legalMoves(G, state, i).find(m => m.ui && m.ui.auto);
+        if (!mv) continue;
+        const was = state;
+        autoT = setTimeout(() => {
+          autoT = null;
+          if (state !== was || passive || screen !== 'table') return;
+          if (shell.busy()) { autoMoves(); return; }
+          const r = TL.apply(G, state, i, mv); if (r.ok) commit(r, mv, i);
+        }, mv.ui.auto * Math.max(0.2, shell.settings.speed));
+        return;
+      }
     }
     function finish() {
       const key = save.game + ':' + JSON.stringify(G.result(state));
@@ -177,7 +213,8 @@
       const R = G.resultText ? G.resultText(state, names()) : defaultResult();
       const mineWon = (() => { const res = G.result(state) || {}; const w = [].concat(res.winner !== undefined ? res.winner : res.winners || []); return w.some(i => humans().includes(i)); })();
       if (TL.sound) TL.sound.play(mineWon || humans().length !== 1 ? 'win' : 'lose');
-      setTimeout(() => shell.end(R).then(a => { if (a === 'again') newGame(players()); else if (a === 'home') toStart(); }), 700 * shell.settings.speed);
+      const previous = G.result(state);
+      setTimeout(() => shell.end(R).then(a => { if (a === 'again') newGame(players(), { previous }); else if (a === 'home') toStart(); }), 700 * shell.settings.speed);
     }
     function defaultResult() {
       const r = G.result(state) || {}, w = [].concat(r.winner !== undefined ? r.winner : r.winners || []);
@@ -223,9 +260,9 @@
     function stopClock() { if (clock) clearInterval(clock); clock = null; }
 
     // ---- screens ----
-    function newGame(list) {
+    function newGame(list, extra = {}) {
       const seed = Math.floor(rng.next() * 2147483646) + 1;
-      const opts = { names: list.map(p => p.name), players: list };
+      const opts = Object.assign({ names: list.map(p => p.name), players: list }, extra.previous ? { previous: extra.previous } : {});
       save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null, seed, opts, steps: [], log: [] };
       state = TL.newGame(G, Object.assign({ seats: list.length, seed }, opts));
       shownEnd = null; coverFor = null;
@@ -234,9 +271,20 @@
       after();
     }
     function toTable() { screen = 'table'; table.el.style.display = ''; shell.showMenuButton(true); startClock(); }
+    // a game kept before the game moved onto the engine is carried over once (G.importSave)
+    function importOld() {
+      if (!G.importSave || store.get('game') || store.get('imported') === '1') return;
+      const text = store.get(G.importSave.key);
+      if (text) try {
+        const x = G.importSave.convert(text);
+        if (x && x.state && x.players) store.set('game', JSON.stringify({ app: 1, version: G.version, game: G.id + '-carried-' + Date.now().toString(36), players: x.players, seen: undefined, state: G.encode(x.state) }));
+      } catch (e) { /* an old save that no longer makes sense is left where it is */ }
+      store.set('imported', '1');
+    }
     function toStart() {
       stopReplay();
-      screen = 'start'; stopClock(); for (const d of Object.values(drivers)) d.cancel();
+      importOld();
+      screen = 'start'; stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
       table.el.style.display = 'none'; shell.showMenuButton(false);
       const saved = store.get('game');
       const ok = saved && (() => { try { const x = JSON.parse(saved); return x.app === 1 && x.version === G.version && !G.isOver(G.decode(x.state)); } catch (e) { return false; } })();
@@ -262,7 +310,7 @@
         id: G.id, title: G.title || G.id,
         isSave: k => k === store.key('game'),
         read: () => (screen === 'table' && save ? store.get('game') : null),
-        load: text => { if (load(text)) { shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else tick(); } },
+        load: text => { if (load(text)) { shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } } },
         info: text => { try { const x = JSON.parse(text), s = G.decode(x.state), act = TL.active(G, s), hs = x.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
           return { game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), humans: hs, names: x.players.map(p => p.name), over: G.isOver(s) }; } catch (e) { return null; } },
         same: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); delete x.seen; delete y.seen; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return a === b; } },

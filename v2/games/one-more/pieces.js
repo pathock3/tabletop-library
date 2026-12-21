@@ -51,14 +51,15 @@ const OneMorePieces = (() => {
   };
 
   // ---- the table (millimetres from the centre; seats face in) ----
+  // (label, face, region, hidden and empty are for the screen: engine/tabletop.js draws the zones from them)
   const layout = {
     table: [700, 500],
     zones: {
-      draw: { kind: 'pile', at: [-45, 0] },                 // the shuffled deck, face down
-      'boom-pile': { kind: 'pile', at: [45, 0] },            // booms drawn and the gems lost with them, face up
-      dug: { kind: 'row', at: [0, 80] },                     // what the player whose turn it is has dug this turn, face up
-      out: { kind: 'area', at: [200, 0] },                   // booms taken out of the game at a refresh
-      saved: { kind: 'pile', owner: 'seat', at: [0, 60] },   // each player's saved gems, face up
+      draw: { kind: 'pile', at: [-45, 0], label: 'Dig' },                                   // the shuffled deck, face down
+      dug: { kind: 'row', at: [0, 80], label: 'This turn', empty: 'Tap the pile to dig' }, // what the player whose turn it is has dug this turn, face up
+      'boom-pile': { kind: 'pile', at: [45, 0], face: 'up', label: 'Booms', count: true }, // booms drawn and the gems lost with them, face up
+      out: { kind: 'area', at: [200, 0], hidden: true },                                   // booms taken out of the game at a refresh
+      saved: { kind: 'pile', owner: 'seat', at: [0, 60], face: 'up', label: 'Saved', count: true },   // each player's saved gems, face up
     },
     setup: [{ deck: 'mine', zone: 'draw', faceDown: true }],
   };
