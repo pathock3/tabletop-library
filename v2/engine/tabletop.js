@@ -357,17 +357,21 @@
     function buttonEl(b) { const e = doc.createElement('button'); e.className = 'tt-btn'; e.type = 'button'; e.textContent = b.label; e.dataset.button = b.label + '|' + (b.zone || ''); if (armed && armed.button === e.dataset.button) { e.classList.add('arm'); e.textContent = 'Tap again: ' + b.label; } return e; }
 
     // ---- the whole table ----
+    // Drawing is incremental: each region (seats, table, side, me, bar, hand) is built off-screen and compared with what
+    // is showing; a region that has not changed is left alone, and inside a changed one every piece that looks the same
+    // keeps its element (its picture stays decoded). Only pieces in changed regions are measured for the glide.
+    const REGIONS = ['top', 'table', 'side', 'me', 'bar', 'hand'];
+    let regionSig = {}, drawn = { regions: 0, kept: 0 };
     function render(f) {
-      const before = new Map(), zoneRects = new Map();
-      if (frame) { R.querySelectorAll('[data-key]').forEach(e => before.set(e.dataset.key, e.getBoundingClientRect())); R.querySelectorAll('[data-zone]').forEach(e => zoneRects.set(e.dataset.zone, e.getBoundingClientRect())); }
+      const prevFrame = frame;
       frame = f; G = gestures(f.moves || []);
       const mk = JSON.stringify((f.moves || []).map(m => [m.move, m.args])); if (mk !== movesKey) { movesKey = mk; movesAt = Date.now(); }
       if (selected && !G.draggable.has(selected)) selected = null;
       const view = f.view || {}, sc = scene(game, view, f.viewer, f.seats); lastScene = sc;
       if (picking && !G.selects.some(x => JSON.stringify(x.mv) === JSON.stringify(picking.mv))) picking = null;
       fit(sc);
+      const N = {}; for (const k of REGIONS) N[k] = doc.createElement('div');
       // seats across the top
-      const top = $('.tt-top'); top.innerHTML = '';
       for (const i of sc.order) {
         const S = doc.createElement('div'); S.className = 'tt-seat' + ((f.active || []).includes(i) ? ' on' : '') + (view.out && view.out.includes(i) ? ' out' : ''); S.style.setProperty('--c', colourOf(i));
         const think = f.bots && f.bots[i] !== undefined && (f.active || []).includes(i) ? '<span class="tt-think">thinking…</span>' : '';
@@ -375,24 +379,47 @@
         const mini = doc.createElement('div'); mini.className = 'tt-mini';
         for (const zn of sc.seats[i] || []) { const zz = view.zones[zn]; if (zz.kind === 'hand') { mini.insertAdjacentHTML('beforeend', `<div class="tt-zone" data-zone="${esc(zn)}" data-target="${esc(zn)}" data-kind="pile" style="width:46px;height:62px;border:0;background:none"><div class="tt-p card back-plain" data-key="${esc(zn)}#stack" style="width:44px;height:60px"></div><span class="tt-count">${zz.items.length}</span></div>`); continue; } mini.appendChild(zoneEl(zn, { mini: true })); }
         if (mini.children.length) S.appendChild(mini);
-        top.appendChild(S);
+        N.top.appendChild(S);
       }
-      const T = $('.tt-table'); T.innerHTML = ''; for (const zn of sc.table) T.appendChild(zoneEl(zn));
-      if (view.tokens && (view.tokens.pool || game.showSupply && view.tokens.supply)) T.insertAdjacentHTML('beforeend', `<div class="tt-zone" data-kind="area" style="min-height:0"><span class="tt-label">Pool</span><div class="tt-chips">${chips('pool')}${game.showSupply ? chips('supply') : ''}</div></div>`);
-      const side = $('.tt-side'); side.innerHTML = ''; for (const zn of sc.side) side.appendChild(zoneEl(zn));
-      const me = $('.tt-me'); me.innerHTML = '';
-      if (f.viewer >= 0 && view.tokens && view.tokens[f.viewer]) me.insertAdjacentHTML('beforeend', `<div class="tt-chips" style="align-self:center">${chips(f.viewer)}</div>`);
-      for (const zn of sc.me) me.appendChild(zoneEl(zn));
-      const bar = $('.tt-bar'); bar.innerHTML = '';
+      for (const zn of sc.table) N.table.appendChild(zoneEl(zn));
+      if (view.tokens && (view.tokens.pool || game.showSupply && view.tokens.supply)) N.table.insertAdjacentHTML('beforeend', `<div class="tt-zone" data-kind="area" style="min-height:0"><span class="tt-label">Pool</span><div class="tt-chips">${chips('pool')}${game.showSupply ? chips('supply') : ''}</div></div>`);
+      for (const zn of sc.side) N.side.appendChild(zoneEl(zn));
+      if (f.viewer >= 0 && view.tokens && view.tokens[f.viewer]) N.me.insertAdjacentHTML('beforeend', `<div class="tt-chips" style="align-self:center">${chips(f.viewer)}</div>`);
+      for (const zn of sc.me) N.me.appendChild(zoneEl(zn));
       if (picking) { const u = picking.mv.ui, n = picking.chosen.length, lo = u.min === undefined ? 1 : u.min, hi = u.max === undefined ? u.select.length : u.max;
-        bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-pick="go" ${n < lo || n > hi ? 'disabled style="opacity:.5"' : ''}>${esc(u.button || 'Choose')} (${n})</button><button class="tt-btn" type="button" data-pick="cancel" style="background:#3a3150;color:#fff;box-shadow:none">Cancel</button>`); }
-      else { for (const b of G.buttons.filter(x => !x.zone || !R.querySelector(`[data-zone="${CSS_ESC(x.zone)}"]`))) bar.appendChild(buttonEl(b)); G.selects.forEach((x, i) => bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-select="${i}">${esc(x.label)}</button>`)); }
-      const hand = $('.tt-hand'); hand.innerHTML = ''; hand.style.display = sc.hand ? '' : 'none'; if (sc.hand) hand.appendChild(zoneEl(sc.hand, { fan: true }));
+        N.bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-pick="go" ${n < lo || n > hi ? 'disabled style="opacity:.5"' : ''}>${esc(u.button || 'Choose')} (${n})</button><button class="tt-btn" type="button" data-pick="cancel" style="background:#3a3150;color:#fff;box-shadow:none">Cancel</button>`); }
+      else {
+        const onTable = new Set(); N.table.querySelectorAll('[data-zone]').forEach(e => onTable.add(e.dataset.zone)); N.side.querySelectorAll('[data-zone]').forEach(e => onTable.add(e.dataset.zone)); N.me.querySelectorAll('[data-zone]').forEach(e => onTable.add(e.dataset.zone));
+        for (const b of G.buttons.filter(x => !x.zone || !onTable.has(x.zone))) N.bar.appendChild(buttonEl(b));
+        G.selects.forEach((x, i) => N.bar.insertAdjacentHTML('beforeend', `<button class="tt-btn" type="button" data-select="${i}">${esc(x.label)}</button>`));
+      }
+      if (sc.hand) N.hand.appendChild(zoneEl(sc.hand, { fan: true }));
+      // what changed
+      const sig = {}, changed = [];
+      for (const k of REGIONS) { sig[k] = N[k].innerHTML; if (sig[k] !== regionSig[k]) changed.push(k); }
+      const before = new Map(), zoneRects = new Map();
+      if (prevFrame && changed.length) {
+        for (const k of changed) $('.tt-' + k).querySelectorAll('[data-key]').forEach(e => before.set(e.dataset.key, e.getBoundingClientRect()));
+        R.querySelectorAll('[data-zone]').forEach(e => zoneRects.set(e.dataset.zone, e.getBoundingClientRect()));
+      }
+      drawn = { regions: changed.length, kept: 0 };
+      for (const k of changed) {
+        const host = $('.tt-' + k), old = new Map();
+        host.querySelectorAll('[data-key]').forEach(e => { if (e._sig) old.set(e.dataset.key, e); });
+        N[k].querySelectorAll('[data-key]').forEach(e => {
+          e._sig = e.outerHTML;
+          const o2 = old.get(e.dataset.key);
+          if (o2 && o2._sig === e._sig) { e.replaceWith(o2); o2.classList.remove('roll'); drawn.kept++; }
+        });
+        host.replaceChildren(...N[k].childNodes);
+        regionSig[k] = sig[k];
+      }
+      $('.tt-hand').style.display = sc.hand ? '' : 'none';
       $('.tt-banner').textContent = f.banner || '';
       let tm = R.querySelector('.tt-timer');
       if (f.timer) { if (!tm) { tm = doc.createElement('div'); tm.className = 'tt-timer'; R.appendChild(tm); } const sec = Math.ceil(f.timer.left / 1000); tm.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); tm.classList.toggle('low', f.timer.left <= 5000); } else if (tm) tm.remove();
       mark();
-      animate(before, zoneRects, view);
+      animate(before, zoneRects, view, changed);
       if (view.showing && view.showing.n !== closedShow && !R.querySelector('.tt-show')) showCards(view.showing);
       else if (!view.showing) { const old = R.querySelector('.tt-show'); if (old) old.remove(); }
       if (view.summary && view.summary.n !== closedSummary && !R.querySelector('.tt-summary') && !R.querySelector('.tt-show')) showSummary(view.summary);
@@ -441,16 +468,19 @@
       for (let i = 0; i < 10 && (T.scrollHeight > T.clientHeight + 2 || T.scrollWidth > T.clientWidth + 2); i++) { h = Math.round(h * 0.9); T.style.setProperty('--card-h', h + 'px'); T.style.setProperty('--card-w', Math.round(h * 63 / 88) + 'px'); }
     }
     // every piece glides from where it was; cards that come out of a face-down pile flip; dice that were rolled tumble
-    function animate(before, zoneRects, view) {
-      shrinkTable();
+    function animate(before, zoneRects, view, changed) {
+      if (!changed || changed.includes('table')) shrinkTable();
       const ms = 280 * speed();
       const counts = {}; for (const [n, z] of Object.entries(view.zones || {})) counts[n] = z.items.length;
       const sources = Object.keys(counts).filter(n => prevCounts[n] !== undefined && counts[n] < prevCounts[n]).map(n => ({ n, left: prevCounts[n] - counts[n] }));
       const rolled = view.lastRoll && view.lastRoll.n !== prevRoll ? new Set(view.lastRoll.pieces) : new Set();
       if (view.lastRoll) prevRoll = view.lastRoll.n;
+      const firstDraw = !Object.keys(prevCounts).length;
       prevCounts = counts;
+      if (rolled.size && !firstDraw) { let first = true; R.querySelectorAll('[data-key]').forEach(e => { if (!rolled.has(e.dataset.key)) return; e.classList.remove('roll'); void e.offsetWidth; e.classList.add('roll'); if (first && TL.sound) { TL.sound.play('roll'); first = false; } }); }
       if (!before.size) return;
-      R.querySelectorAll('[data-key]').forEach(e => {
+      const els = []; for (const k of changed || REGIONS) $('.tt-' + k).querySelectorAll('[data-key]').forEach(e => els.push(e));
+      els.forEach(e => {
         if (!e.animate) return;
         const r1 = e.getBoundingClientRect();
         let r0 = before.get(e.dataset.key), flip = false;
@@ -459,7 +489,6 @@
           const src = sources.find(x => x.left > 0 && x.n !== zn);
           if (src && zoneRects.has(src.n)) { r0 = zoneRects.get(src.n); src.left--; const sz = view.zones[src.n]; flip = !!e.dataset.up && sz && (sz.face === 'down' || sz.kind === 'pile' && sz.face !== 'up'); }
         }
-        if (rolled.has(e.dataset.key)) { e.classList.remove('roll'); void e.offsetWidth; e.classList.add('roll'); if (TL.sound) TL.sound.play('roll'); }
         if (!r0 || !r1.width) return;
         const dx = (r0.left + r0.width / 2) - (r1.left + r1.width / 2), dy = (r0.top + r0.height / 2) - (r1.top + r1.height / 2);
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
@@ -625,7 +654,7 @@
         }
       }
     }
-    return { el: R, render, fx, destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); R.remove(); }, tap, get selected() { return selected; } };
+    return { el: R, render, fx, destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); R.remove(); }, tap, get selected() { return selected; }, get drawn() { return drawn; } };
   }
 
   TL.tabletop = { create, scene, gestures, targetsOf, dieSVG, COLOURS, cellKey };
