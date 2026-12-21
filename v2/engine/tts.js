@@ -3,7 +3,9 @@
    save and its images, following the export plan: the classic save format (2.0 and 14.x both load it), one PNG per
    face, back and hidden face at 300 dpi, two-sided tokens and tiles, every object named, with its memo id#copy and
    tags [game id, deck or kind]. No rules and no Lua: TTS gets the pieces and the setup.
-     TL.tts.plan(Game, { seats, base, sheets }) -> { save, images: [{ name, svg, px: [w, h] }], sheets: [...] }   no DOM
+     TL.tts.plan(Game, { seats, base, sheets }) -> { save, images: [{ name, svg, px: [w, h], inner }], sheets: [...], dice: [{ name, cells }] }   no DOM
+       dice: each six-sided custom die kind is one 768 px Custom_Dice picture (cells: its faces for values 1-6); the faces
+       themselves are inner images, drawn only to be packed in
        base: where the images will be, as TTS reads it: 'file:///Users/me/TTS/my-game/' or an https folder
        sheets: true packs each deck's cards into sheets of up to 10 × 7 (for the 14.x branch); 2.0 needs none
      TL.tts.exportZip(Game, o) -> Promise of a Blob (a .zip): the save JSON, an images folder and a READ ME   (browser)
@@ -19,6 +21,15 @@
   const CARD = [63.5, 88.9];                  // a TTS card at scale 1, in millimetres
   const COLOURS = { White: [1, 1, 1], Brown: [0.443, 0.231, 0.09], Red: [0.856, 0.1, 0.094], Orange: [0.956, 0.392, 0.113], Yellow: [0.905, 0.898, 0.172], Green: [0.192, 0.701, 0.168], Teal: [0.129, 0.694, 0.607], Blue: [0.118, 0.53, 1], Purple: [0.627, 0.125, 0.941], Pink: [0.96, 0.439, 0.807], Navy: [0.1, 0.15, 0.45], Pine: [0.1, 0.4, 0.25], Mint: [0.6, 0.95, 0.75], Tan: [0.8, 0.65, 0.45], Sky: [0.55, 0.8, 1], Plum: [0.5, 0.15, 0.4] };
 
+  // A six-sided Custom_Dice: one 768 × 768 picture, the top third unused, the faces in a 3 × 2 grid of 256 px cells
+  // (as real Custom_Dice textures and a TTS-calibrated generator lay them out). D6_CELL[v - 1] is the [column, row]
+  // of the face that shows value v (row 0 starts at y 256); values 1 and 6 are painted turned 180°.
+  // D6_ROT[v - 1] is the rest rotation TTS saves for value v on a six-sided die (Die_6 and Custom_Dice Type 1 alike).
+  const D6_CELL = [[0, 1], [0, 0], [1, 1], [1, 0], [2, 0], [2, 1]], D6_TURN = [180, 0, 0, 0, 0, 180];
+  const D6_ROT = [{ x: -90, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -90 }, { x: 0, y: 0, z: 90 }, { x: 0, y: 0, z: -180 }, { x: 90, y: 0, z: 0 }];
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const labelFace = t => '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff"/><text x="50" y="52" font-size="' + (String(t).length > 2 ? 26 : 52) + '" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="Helvetica, Arial, sans-serif" fill="#222">' + esc(t) + '</text></svg>';
+
   let guidN = 0;
   const guid = seedText => { let h = 2166136261 ^ guidN++; for (const ch of String(seedText)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return ('000000' + ((h >>> 0) % 0xffffff).toString(16)).slice(-6); };
   const tf = (x, z, o = {}) => ({ posX: +(x).toFixed(3), posY: o.y !== undefined ? o.y : 1.5, posZ: +(z).toFixed(3), rotX: 0, rotY: o.rotY || 0, rotZ: o.faceDown ? 180 : 0, scaleX: o.sx || 1, scaleY: o.sy || 1, scaleZ: o.sz || o.sx || 1 });
@@ -33,8 +44,22 @@
     const url = name => folder + name;
     const L = def.layout || {}, zones = L.zones || {};
     const items = C.manifest(def), comp = id => def.components.find(c => c.id === id);
-    const images = new Map(), backs = {};
-    const want = (name, compId, copy, field) => { if (!images.has(name)) { const c = comp(compId); images.set(name, { name, compId, copy, field, px: C.pixels(c) }); } return url(name); };
+    const images = new Map(), backs = {}, dice = [], diceDone = {};
+    const want = (name, compId, copy, field, px, inner) => { if (!images.has(name)) { const c = comp(compId); images.set(name, { name, compId, copy, field, px: px || C.pixels(c), inner: !!inner }); } return url(name); };
+    // one picture for each six-sided custom die kind: its faces packed where TTS reads them
+    function dieImage(it) {
+      const name = it.id + '-die.png';
+      if (!diceDone[name]) {
+        diceDone[name] = true;
+        const c = comp(it.id), cells = [];
+        for (let i = 0; i < 6; i++) {
+          const n = c.sideFaces ? it.id + '-side-' + (i + 1) + '.png' : it.id + '-label-' + (i + 1) + '.png';
+          want(n, it.id, i + 1, (c.sideFaces ? 'side:' : 'label:') + i, [256, 256], true); cells.push(n);
+        }
+        dice.push({ name, cells });
+      }
+      return url(name);
+    }
     // the images of one copy
     function imgs(it) {
       const c = comp(it.id), per = c.part && c.part.byCopy;
@@ -130,7 +155,12 @@
         case 'Figurine_Custom': return base('Figurine_Custom', it, tf(x, z, { sx: w / 30, sz: w / 30 }), { CustomImage: { ImageURL: I.face, ImageSecondaryURL: I.back || I.face, ImageScalar: 1, WidthScale: 0 } });
         case 'PlayerPawn': return base('PlayerPawn', it, tf(x, z));
         default:
-          if (/^Die_/.test(it.type)) return base(it.type, it, tf(x, z), { RotationValues: (it.labels || [...Array(it.sides).keys()].map(i => String(i + 1))).map(v => ({ Value: v, Rotation: { x: 0, y: 0, z: 0 } })) });
+          // a standard die: TTS knows its faces; a six-sided one gets its saved rest rotations
+          if (/^Die_/.test(it.type)) return base(it.type, it, tf(x, z), it.sides === 6 ? { RotationValues: D6_ROT.map((r, i) => ({ Value: i + 1, Rotation: Object.assign({}, r) })) } : {});
+          if (it.type === 'Custom_Dice' && it.sides === 6) {
+            const values = [...Array(6).keys()].map(i => (it.labels && it.labels[i] !== undefined ? String(it.labels[i]) : String(i + 1)));
+            return base('Custom_Dice', it, tf(x, z), { CustomImage: { ImageURL: dieImage(it), ImageSecondaryURL: '', ImageScalar: 1, WidthScale: 0, CustomDice: { Type: 1 } }, RotationValues: values.map((v, i) => ({ Value: v, Rotation: Object.assign({}, D6_ROT[i]) })) });
+          }
           if (it.type === 'Custom_Dice') { const nm = it.images.sides || []; nm.forEach((n, i) => want(n, it.id, i + 1, 'side:' + i)); return base('Die_' + it.sides, it, tf(x, z), { Description: 'Custom faces: ' + nm.join(', ') }); }
           return base('Custom_Token', it, t, { CustomImage: { ImageURL: I.face, ImageSecondaryURL: I.back || I.face, ImageScalar: 1, WidthScale: 0, CustomToken: { Thickness: 0.2, MergeDistancePixels: 15, StandUp: false, Stackable: true } } });
       }
@@ -147,10 +177,11 @@
       const c = comp(x.compId);
       let svg;
       if (String(x.field).startsWith('side:')) { const i = Number(x.field.slice(5)); svg = () => def.faces[c.sideFaces[i]](c, i + 1); }
+      else if (String(x.field).startsWith('label:')) { const i = Number(x.field.slice(6)); svg = () => labelFace(c.labels && c.labels[i] !== undefined ? c.labels[i] : i + 1); }
       else svg = () => C.render(def, x.compId, x.copy, x.field);
-      return { name: x.name, svg, px: x.px };
+      return { name: x.name, svg, px: x.px, inner: x.inner };
     });
-    return { save, images: imgList, sheets, folder };
+    return { save, images: imgList, sheets, dice, folder };
   }
 
   // ---- a stored zip (no compression): enough for images that are already PNG ----
@@ -188,7 +219,19 @@
   async function exportZip(def, o = {}) {
     const P = plan(def, o), files = [], drawn = {};
     const dir = (def.id || 'game') + '/';
-    for (const im of P.images) { const r = await png(im.svg(), im.px[0], im.px[1]); drawn[im.name] = r.canvas; files.push({ name: dir + 'images/' + im.name, data: r.data }); if (o.progress) o.progress(files.length, P.images.length + P.sheets.length); }
+    const total = P.images.length + P.sheets.length + P.dice.length; let done = 0;
+    for (const im of P.images) { const r = await png(im.svg(), im.px[0], im.px[1]); drawn[im.name] = r.canvas; if (!im.inner) files.push({ name: dir + 'images/' + im.name, data: r.data }); if (o.progress) o.progress(++done, total); }
+    // six-sided custom dice: each face into its cell of the 768 px picture
+    for (const d of P.dice) {
+      const cv = root.document.createElement('canvas'); cv.width = 768; cv.height = 768;
+      const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 768, 768);
+      d.cells.forEach((n, i) => {
+        const [col, row] = D6_CELL[i], cx = col * 256 + 128, cy = 256 + row * 256 + 128;
+        g.save(); g.translate(cx, cy); if (D6_TURN[i]) g.rotate(Math.PI); g.drawImage(drawn[n], -128, -128, 256, 256); g.restore();
+      });
+      const b = await new Promise(r => cv.toBlob(r, 'image/png')); files.push({ name: dir + 'images/' + d.name, data: new Uint8Array(await b.arrayBuffer()) });
+      if (o.progress) o.progress(++done, total);
+    }
     for (const sh of P.sheets) {
       const first = drawn[sh.cells[0]], cw = first.width, ch = first.height, k = Math.min(1, 4096 / Math.max(cw * sh.cols, ch * sh.rows));
       const cv = root.document.createElement('canvas'); cv.width = Math.floor(cw * k) * sh.cols; cv.height = Math.floor(ch * k) * sh.rows;

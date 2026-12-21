@@ -150,6 +150,25 @@ test('Tabletop Simulator export: every physical piece becomes a named, traceable
   const dv = new DataView(z.buffer); assert.equal(dv.getUint32(0, true), 0x04034b50); assert.equal(dv.getUint16(z.length - 12, true), 2);
 });
 
+test('Tabletop Simulator export: six-sided custom dice become real Custom_Dice with their faces where TTS reads them', () => {
+  const game = { id: 'dd', components: [{ id: 'd6', kind: 'die', sides: 6, count: 1, name: 'Die' }, { id: 'skull', kind: 'die', sides: 6, labels: ['1', '2', '3', '4', '5', 'Skull'], count: 2, name: 'Skull die' }, { id: 'd8', kind: 'die', sides: 8, labels: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], count: 1, name: 'Eight' }],
+    faces: {}, layout: { table: [600, 400], zones: { tray: { kind: 'area', at: [0, 0] } }, setup: [{ component: 'skull', zone: 'tray' }, { component: 'd6', zone: 'tray' }] } };
+  const P = TL.tts.plan(game, { seats: 1, base: 'file:///x/' });
+  const all = []; const walk = o => { all.push(o); (o.ContainedObjects || []).forEach(walk); }; P.save.ObjectStates.forEach(walk);
+  const skulls = all.filter(o => o.Memo && o.Memo.startsWith('skull#'));
+  assert.equal(skulls.length, 2);
+  for (const o of skulls) {
+    assert.equal(o.Name, 'Custom_Dice'); assert.equal(o.CustomImage.CustomDice.Type, 1); assert.equal(o.CustomImage.ImageURL, 'file:///x/skull-die.png');
+    assert.deepEqual(o.RotationValues.map(r => r.Value), ['1', '2', '3', '4', '5', 'Skull']);
+    assert.deepEqual(o.RotationValues[0].Rotation, { x: -90, y: 0, z: 0 }); assert.deepEqual(o.RotationValues[5].Rotation, { x: 90, y: 0, z: 0 });
+  }
+  assert.equal(P.dice.length, 1, 'one picture per die kind, shared by its copies');
+  assert.equal(P.dice[0].cells.length, 6);
+  const inner = P.images.filter(i => i.inner); assert.equal(inner.length, 6); assert.match(inner[5].svg(), /Skull/);
+  const plain = all.find(o => o.Memo === 'd6#1'); assert.equal(plain.Name, 'Die_6'); assert.equal(plain.RotationValues[1].Value, 2);
+  assert.equal(all.find(o => o.Memo === 'd8#1').Name, 'Die_8', 'other custom dice keep a standard die, faces named in the description');
+});
+
 test('print and play: every printable piece at real size on pages, backs mirrored, a parts list last', () => {
   require('vm').runInThisContext(require('./helpers').read('v2/engine/print.js'));
   require(require('path').join(ROOT, 'v2/template/game.js'));
