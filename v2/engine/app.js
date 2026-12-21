@@ -13,6 +13,10 @@
      realtime: true                          time runs (TL.advance every tick); showTimer: 'name' shows a timer
      hidden: false                           nothing is secret, so no pass-the-iPad screen between people
    A move can ask for typed input first: ui: { button: 'Answer', prompt: { kind: 'text', title }, arg: 'answer' }.
+     logText(mv, seat, names, before, after) -> text   the game log's line for a move (default: the player's name and
+                                             the move's label); a move's own { say } is used when it gives one
+   Every save keeps the game's record (seed, options and steps), so the menu has the game log, a replay of the game
+   from the start (step by step or playing), and a bug report (the record and the build, to copy and send).
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -35,7 +39,7 @@
     const store = o.store || TL.store(G.id);
     const build = (doc.querySelector('meta[name=build]') || {}).content || '';
     el.style.position = el.style.position || 'fixed'; if (el === doc.body) { el.style.inset = '0'; el.style.margin = '0'; el.style.overflow = 'hidden'; el.style.background = '#0d0a14'; }
-    let save = null, state = null, screen = 'start', passive = false, shownEnd = null, lastSaved = 0, coverFor = null;
+    let save = null, state = null, screen = 'start', passive = false, shownEnd = null, lastSaved = 0, coverFor = null, replaying = null;
     const drivers = {};
     const players = () => (save ? save.players : []);
     const nSeats = () => players().length;
@@ -94,11 +98,39 @@
       const timer = G.showTimer && TL.timeLeft(state, G.showTimer) !== null ? { left: TL.timeLeft(state, G.showTimer) } : null;
       return { view, viewer: seeAs, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, moves, banner, bots, timer };
     }
-    function render() { if (screen !== 'table' || !state) return; table.render(frame()); }
+    function render() {
+      if (screen !== 'table' || !state) return;
+      if (replaying) { const f = frame(), v = replaying.seat; table.render(Object.assign(f, { view: TL.view(G, replaying.state, v), viewer: v, active: TL.active(G, replaying.state), moves: [], banner: 'Replay · step ' + replaying.at + ' of ' + save.steps.length, timer: null })); return; }
+      table.render(frame());
+    }
+    // ---- the game log, replays and bug reports ----
+    const record = () => ({ seed: save.seed, seats: nSeats(), opts: save.opts, steps: save.steps });
+    function showLog() { shell.sheet('Game log', save.log || [], { empty: 'No moves yet.', buttons: save.steps ? [{ label: 'Watch a replay of this game', value: 'replay' }] : [] }).then(v => { if (v === 'replay') startReplay(); else resume(); }); }
+    function startReplay() {
+      if (!save.steps) return;
+      for (const d of Object.values(drivers)) d.cancel();
+      const seat = humans().length === 1 ? humans()[0] : -1;            // your own view if you play alone; otherwise what the whole table saw
+      replaying = { at: 0, seat, state: TL.replay(G, record(), 0), timer: null };
+      const bar = doc.createElement('div'); bar.className = 'sh-replay';
+      bar.innerHTML = '<button data-r="start" aria-label="Back to the start">⏮</button><button data-r="back" aria-label="One step back">◀</button><span class="at"></span><button data-r="play" aria-label="Play">▶</button><button data-r="next" aria-label="One step on">▶|</button><button data-r="done" style="padding:0 16px">Back to the game</button>';
+      shell.el.appendChild(bar); replaying.bar = bar;
+      const go = n => { replaying.at = Math.max(0, Math.min(save.steps.length, n)); replaying.state = TL.replay(G, record(), replaying.at); bar.querySelector('.at').textContent = replaying.at + ' / ' + save.steps.length; render(); };
+      bar.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; const r = b.dataset.r;
+        if (r !== 'play' && replaying.timer) { clearInterval(replaying.timer); replaying.timer = null; bar.querySelector('[data-r=play]').textContent = '▶'; }
+        if (r === 'start') go(0); if (r === 'back') go(replaying.at - 1); if (r === 'next') go(replaying.at + 1);
+        if (r === 'play') { if (replaying.timer) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; } else { b.textContent = '⏸'; replaying.timer = setInterval(() => { if (replaying.at >= save.steps.length) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; return; } go(replaying.at + 1); }, 700 * Math.max(0.3, shell.settings.speed)); } }
+        if (r === 'done') stopReplay(); });
+      go(0);
+    }
+    function stopReplay() { if (!replaying) return; if (replaying.timer) clearInterval(replaying.timer); replaying.bar.remove(); replaying = null; render(); resume(); }
+    function bugReport() {
+      const rep = JSON.stringify({ game: G.id, version: G.version, build, at: new Date().toISOString(), players: players().map(p => ({ kind: p.kind, level: p.level })), record: save.steps ? record() : null }, null, 0);
+      shell.copyBox('Bug report', rep, 'This holds the game from the start (its seed and every move), so the problem can be played again exactly. Copy it and send it with a sentence about what went wrong.').then(resume);
+    }
 
     // ---- moves ----
     async function tryMove(mv) {
-      if (passive || coverFor !== null) return;
+      if (passive || coverFor !== null || replaying) return;
       const seat = viewer();
       if (mv.ui && mv.ui.prompt) {
         const ans = await shell.prompt(mv.ui.prompt); if (ans === null || ans === undefined) return;
@@ -108,8 +140,16 @@
       if (!r.ok) { shell.toast(r.error); if (TL.sound) TL.sound.play('error'); return; }
       commit(r, mv, seat);
     }
+    function logLine(mv, seat, before, after, out) {
+      if (out && typeof out === 'object' && out.say) return out.say;
+      if (G.logText) { try { const t = G.logText(mv, seat, names(), before, after); if (t) return t; } catch (e) { /* a log line never stops play */ } }
+      const what = String((mv.ui && mv.ui.label) || (mv.ui && mv.ui.button) || G.describe(mv)).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+      return (names()[seat] || 'Player') + ': ' + what.charAt(0).toUpperCase() + what.slice(1);
+    }
     function commit(r, mv, seat) {
+      const before = state;
       state = r.state; save.seen = humans().includes(seat) ? seat : save.seen;
+      if (save.steps) { save.steps.push({ seat, move: TL.recordMove(mv) }); save.log.push(logLine(mv, seat, before, state, r.out)); }
       if (TL.sound) TL.sound.play((mv.ui && mv.ui.sound) || (G.sounds || {})[mv.move] || 'place');
       if (r.out && typeof r.out === 'object' && r.out.say) shell.toast(r.out.say);
       if (G.tipsFor) for (const id of G.tipsFor(state, mv, seat) || []) if (shell.tip(id)) break;
@@ -146,7 +186,7 @@
 
     // ---- computer players ----
     function tick() {
-      if (screen !== 'table' || passive || !state || G.isOver(state) || coverFor !== null) return;
+      if (screen !== 'table' || passive || !state || G.isOver(state) || coverFor !== null || replaying) return;
       const act = TL.active(G, state);
       const botSeats = act.filter(i => players()[i] && players()[i].kind === 'bot');
       for (const i of botSeats) {
@@ -170,10 +210,11 @@
       stopClock(); lastT = Date.now();
       clock = setInterval(() => {
         const t = Date.now(), dt = t - lastT; lastT = t;
-        if (screen !== 'table' || shell.busy() || passive || coverFor !== null || G.isOver(state)) return;
+        if (screen !== 'table' || shell.busy() || passive || coverFor !== null || replaying || G.isOver(state)) return;
         if (!G.realtime && !Object.keys(state.timers || {}).length) return;
         const before = JSON.stringify(state.timers || {});
         state = TL.advance(G, state, dt);
+        if (save.steps) { const last = save.steps[save.steps.length - 1]; if (last && last.time !== undefined) last.time += dt; else save.steps.push({ time: dt }); }
         write(false);
         if (G.realtime || JSON.stringify(state.timers || {}) !== before || G.showTimer) { render(); if (G.isOver(state)) finish(); else tick(); }
       }, TICK);
@@ -183,8 +224,9 @@
     // ---- screens ----
     function newGame(list) {
       const seed = Math.floor(rng.next() * 2147483646) + 1;
-      save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null };
-      state = TL.newGame(G, { seats: list.length, seed, names: list.map(p => p.name), players: list });
+      const opts = { names: list.map(p => p.name), players: list };
+      save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null, seed, opts, steps: [], log: [] };
+      state = TL.newGame(G, Object.assign({ seats: list.length, seed }, opts));
       shownEnd = null; coverFor = null;
       toTable(); write(true);
       if (G.tips && G.tips.start) shell.tip('start');
@@ -192,6 +234,7 @@
     }
     function toTable() { screen = 'table'; table.el.style.display = ''; shell.showMenuButton(true); startClock(); }
     function toStart() {
+      stopReplay();
       screen = 'start'; stopClock(); for (const d of Object.values(drivers)) d.cancel();
       table.el.style.display = 'none'; shell.showMenuButton(false);
       const saved = store.get('game');
@@ -205,6 +248,8 @@
       for (const d of Object.values(drivers)) d.pause();
       const items = [];
       if (TL.table && TL.table.openPanel) items.push({ label: 'Undo, online play and watching', run: () => { TL.table.openPanel('menu'); resume(); } });
+      if (save && save.log) items.push({ label: 'Game log and replay', run: showLog });
+      if (save && save.steps) items.push({ label: 'Copy a bug report', run: bugReport });
       shell.menu({ items, onNew: () => { resume(); toStart(); }, onClose: resume, onSettings: () => render() });
     }
     function resume() { for (const d of Object.values(drivers)) d.resume(); lastT = Date.now(); tick(); }

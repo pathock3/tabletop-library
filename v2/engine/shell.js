@@ -52,6 +52,9 @@
 .sh-cover .who { font-size: clamp(30px, 6vw, 48px); font-weight: 900; }
 .sh-cover .sh-b { max-width: 360px; }
 .sh-help { white-space: pre-wrap; }
+.sh-log { margin: 6px 0 0; padding-left: 34px; max-height: 60vh; overflow: auto; } .sh-log li { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.06); color: #e7e0f2; }
+.sh-replay { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 30px; background: rgba(18,14,26,.88); box-shadow: 0 8px 24px rgba(0,0,0,.5); z-index: 5; }
+.sh-replay button { min-width: 52px; min-height: 52px; border-radius: 26px; border: 0; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; } .sh-replay .at { min-width: 90px; text-align: center; font-weight: 700; }
 .sh-field { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid #4b4163; background: #15111d; color: #fff; font: 20px -apple-system, system-ui, sans-serif; padding: 0 12px; box-sizing: border-box; }
 .sh-end-lines p { font-size: 18px; }
 @keyframes sh-in { from { opacity: 0; transform: translateY(8px) translateX(var(--tx, 0)); } to { opacity: 1; } }
@@ -132,6 +135,23 @@
     function help() {
       return new Promise(res => { const L = layer('sh-scrim', `<div class="sh-card"><h2>How to play</h2><div class="sh-help">${esc(game.help || '')}</div><button class="sh-b go" data-a="ok">Got it</button></div>`); L.el.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target === L.el) { L.close(); res(); } }); });
     }
+    // a scrolling list (the game log): newest first
+    function sheet(title, lines, o = {}) {
+      return new Promise(res => {
+        const L = layer('sh-scrim', `<div class="sh-card"><h2>${esc(title)}</h2>${lines.length ? `<ol class="sh-log" reversed>${lines.slice().reverse().map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : `<p>${esc(o.empty || 'Nothing yet.')}</p>`}${(o.buttons || []).map((b, i) => `<button class="sh-b" data-i="${i}">${esc(b.label)}</button>`).join('')}<button class="sh-b go" data-a="ok">Back to the game</button></div>`);
+        L.el.addEventListener('click', e => { const b = e.target.closest('[data-i],[data-a]'); if (e.target === L.el || (b && b.dataset.a)) { L.close(); res(null); return; } if (b) { L.close(); res(o.buttons[+b.dataset.i].value); } });
+      });
+    }
+    // text the player can copy (a bug report): selected, with a Copy button where the browser allows it
+    function copyBox(title, text, why) {
+      return new Promise(res => {
+        const L = layer('sh-scrim', `<div class="sh-card"><h2>${esc(title)}</h2>${why ? `<p>${esc(why)}</p>` : ''}<textarea class="sh-field" readonly style="min-height:140px;font:12px ui-monospace,Menlo,monospace;padding:8px">${esc(text)}</textarea><button class="sh-b go" data-a="copy">Copy</button><button class="sh-b quiet" data-a="ok">Close</button></div>`);
+        const ta = L.el.querySelector('textarea');
+        L.el.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return;
+          if (b.dataset.a === 'copy') { let ok = false; try { await root.navigator.clipboard.writeText(text); ok = true; } catch (err) { ta.select(); try { ok = doc.execCommand('copy'); } catch (e2) { ok = false; } } b.textContent = ok ? 'Copied' : 'Select the text and copy it'; return; }
+          L.close(); res(); });
+      });
+    }
     function toast(text, ms = 1800) {
       const old = R.querySelector('.sh-toast'); if (old) old.remove(); clearTimeout(toastT);
       const t = doc.createElement('div'); t.className = 'sh-toast'; t.textContent = text; R.appendChild(t);
@@ -174,7 +194,7 @@
         L.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; L.close(); res(b.dataset.a); });
       });
     }
-    return { el: R, start, menu, help, toast, tip, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; }, get teach() { return teach; } };
+    return { el: R, start, menu, help, sheet, copyBox, toast, tip, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; }, get teach() { return teach; } };
   }
   TL.shell = { create };
 })(typeof window !== 'undefined' ? window : globalThis);

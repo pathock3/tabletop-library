@@ -120,3 +120,15 @@ test('the engine pages load every engine file they need, in order, and are publi
     assert.match(html, /TL\.run\(/);
   }
 });
+
+test('replays: a game\'s record (seed, options and steps) plays the same game again, step by step, time included', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const r = TL.playRandom(Sample, { seed, seats: 3 });
+    const rec = { seed, seats: 3, steps: r.log.map(x => ({ seat: x.seat, move: TL.recordMove(x.mv) })) };
+    assert.deepEqual(TL.replay(Sample, rec), r.state, 'the whole game again');
+    assert.deepEqual(TL.replay(Sample, rec, 0), TL.newGame(Sample, { seed, seats: 3 }), 'step 0 is the deal');
+  }
+  assert.deepEqual(TL.recordMove({ move: 'play', args: { card: 'a#1' }, ui: { drag: 'a#1' } }), { move: 'play', args: { card: 'a#1' } }, 'a record keeps no screen hints');
+  const bad = { seed: 1, seats: 2, steps: [{ seat: 1, move: { move: 'draw' } }] };
+  assert.throws(() => TL.replay(Sample, bad), /step 1/);
+});

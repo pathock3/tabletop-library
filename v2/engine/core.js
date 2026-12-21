@@ -169,6 +169,25 @@
     return Object.assign({}, mv, { args: Object.assign({}, mv.args, { [arg]: list.slice(0, n) }) });
   }
 
+  // ---------------- replays ----------------
+  // A record of a game is its seed, its options and its steps: { seat, move } for a move, { time: ms } for time passing.
+  // replay(Game, record, upto) plays it again from the start (the same seed gives the same game), stopping after `upto`
+  // steps if given. Throws, naming the step, if a recorded move is refused (the record does not match these rules).
+  function replay(g, rec, upto) {
+    let s = newGame(g, Object.assign({}, rec.opts || {}, { seats: rec.seats, seed: rec.seed }));
+    const steps = rec.steps || [], n = upto === undefined ? steps.length : Math.min(upto, steps.length);
+    for (let i = 0; i < n; i++) {
+      const st = steps[i];
+      if (st.time !== undefined) { s = advance(g, s, st.time); continue; }
+      const r = apply(g, s, st.seat, st.move);
+      if (!r.ok) throw new Error(g.id + ': replay step ' + (i + 1) + ' (' + JSON.stringify(st.move) + ') was refused: ' + r.error);
+      s = r.state;
+    }
+    return s;
+  }
+  // what a step looks like in a record: the move without its screen hint
+  const recordMove = mv => { const m = { move: mv.move }; if (mv.args && Object.keys(mv.args).length) m.args = clone(mv.args); return m; };
+
   // ---------------- the random bot: plays a whole game with random legal moves ----------------
   // Used by every game's tests (fuzz). Fails loudly on an error, on a seat with nothing it may do, or on a game that never ends.
   function playRandom(g, opts = {}) {
@@ -253,6 +272,6 @@
     redoTo(mine) { const j = this.redoTarget(mine); if (j < 0) return null; this.at = j; return this.items[j].text; }
   }
 
-  Object.assign(TL, { version: '2.0.0-pilot', SEAT_COLOURS, MAX_SEATS, rngNext, random, mulberry32, seedFrom, clone, defineGame, newGame, active, apply, illegal, legalMoves, playRandom, History, setTimer, clearTimer, timeLeft, advance, view, fill });
+  Object.assign(TL, { version: '2.0.0-pilot', SEAT_COLOURS, MAX_SEATS, rngNext, random, mulberry32, seedFrom, clone, defineGame, newGame, active, apply, illegal, legalMoves, playRandom, History, setTimer, clearTimer, timeLeft, advance, view, fill, replay, recordMove });
   if (typeof module !== 'undefined' && module.exports) module.exports = TL;
 })(typeof window !== 'undefined' ? window : globalThis);
