@@ -102,13 +102,13 @@
   const svgURL = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   function compOf(game, piece) { const u = TL.components && TL.components.parseUid(piece); return u ? (game.components || []).find(c => c.id === u.id) || null : null; }
   function faceURL(game, piece, field = 'face') {
-    const k = game.id + '|' + piece + '|' + field; if (cache.has(k)) return cache.get(k);
+    const k = game.id + '|' + piece + '|' + field + '|' + (TL.lang ? TL.lang.code : ''); if (cache.has(k)) return cache.get(k);
     const u = TL.components.parseUid(piece), c = compOf(game, piece); let url = null;
     try { if (c && (game.faces || {})[c[field]]) url = svgURL(game.faces[c[field]](c, u.copy)); } catch (e) { url = null; }
     cache.set(k, url); return url;
   }
   function backURL(game, back) {
-    const k = game.id + '|back|' + back; if (cache.has(k)) return cache.get(k);
+    const k = game.id + '|back|' + back + '|' + (TL.lang ? TL.lang.code : ''); if (cache.has(k)) return cache.get(k);
     const c = (game.components || []).find(x => x.back === back || x.deck === back);
     let url = null; try { const fn = (game.faces || {})[back] || (c && game.faces[c.back]); if (fn && c) url = svgURL(fn(c, 1)); } catch (e) { url = null; }
     cache.set(k, url); return url;

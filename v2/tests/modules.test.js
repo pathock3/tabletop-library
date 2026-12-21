@@ -580,3 +580,11 @@ test('csv: a page reloads its published sheets onto this device, uses them, and 
     assert.deepEqual(await TL.csv.reload(), ['cards: not a published Google Sheets link']);
   } finally { Object.assign(g, keep); for (const [k, v] of Object.entries(keep)) if (v === undefined) delete g[k]; }
 });
+
+test('lang: French and German have every engine phrase Spanish has', () => {
+  require('vm').runInThisContext(require('./helpers').read('v2/engine/lang.js'));
+  for (const c of ['fr', 'de']) for (const k of Object.keys(TL.lang.dict.es)) assert.ok(TL.lang.dict[c][k], c + ' is missing "' + k + '"');
+  TL.lang.use('fr'); assert.equal(TL.lang.t('Ana’s turn'), 'Au tour de Ana');
+  TL.lang.use('de'); assert.equal(TL.lang.t('Player 2 is thinking…'), 'Spieler 2 überlegt…');
+  TL.lang.use('en');
+});
