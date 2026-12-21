@@ -251,6 +251,7 @@ Taps register instantly. While it's someone else's turn, or a computer is thinki
 
 **The page around it (`shell.js`).**
 - **The new-game screen**: the game's title art, players (people and computers, each computer Easy, Medium or Hard), "Teach me how to play", and Continue when a game is saved.
+  A game can add setup choices (`game.options`), save slots (`game.slots`), and campaign screens from `game.campaign`: who is playing (profiles), the level list or a level map (`map` SVG with each level's spot), locks, stars and best results, and Records. `game.campaignResult(state)` says what a finished game earned; the end screen lists what is new (a level beaten, a record, a level now open).
 - **One in-game menu**: How to play, settings (sound, undo rule, animation speed), new game, online play and watching (from `table.js`), back to the library, the build stamp.
 - **First-time tips**: short one-time notes on the right, shown once per device the first time something comes up, and all of them again with "Teach me how to play".
 - **Pass-the-iPad screen** when the next person differs from the last one who saw the screen and the game has hidden information. For secret choices on one device, each seat chooses behind its own cover, then everything is revealed.
@@ -294,7 +295,7 @@ Each module is plain functions over plain state, so it saves, copies, undoes and
 | **secret** | everyone picks in secret, then reveal together; votes and their tally | [G] Mini R&W [D] Space Jam, Dice Heroes [S] voting |
 | **effects** | card text to effects through a phrase book; triggers (start of turn, on buy, on reveal, during another player's turn); lasting modifiers and statuses that count down | [G] DDB, Pokémon [D] Shadow Academy, Capital, Deck Quest, Wizard Duel, Dice Heroes |
 | **scoring** | sets (best N per set, drop the lowest), majorities, tiebreak chains, ranking, end triggers; `summary` puts a round or final scoreboard on the table (each seat's lines and total, best first, `low` for penalty scores; the end screen shows it too); `record`/`totals` keep a running scoreboard the menu's Scores shows | [G] Stackjack, Thrift Shop, OMG Babies [D] Treasures of Time, PIVOT, Blockzilla, Capital |
-| **campaign** | progress kept between sessions: unlocks, levels and ladders, a deck carried from act to act, story cards | [G] Fossil, Pokémon, DDB [D] Deck Quest, Dice Heroes, Space Jam, Pharaoh, Triathlon |
+| **campaign** | progress kept between sessions: unlocks, levels and ladders, a deck carried from act to act, story cards; levels that open in order or by `needs`, `apply(result)` for what a game earned (beaten, unlocks, records), profiles so each person on a shared iPad keeps their own progress | [G] Fossil, Pokémon, DDB [D] Deck Quest, Dice Heroes, Space Jam, Pharaoh, Triathlon |
 | **memory** | face-down grids, private peeks, flip and match, a memorise phase | [G] Fossil, Advanced Counting [D] Monster Hunting, Dino Snacks, Flip Wizard |
 | **tiles** | tiles with edges that must match, rotation, placing on square or hex grids | [S] tile placement |
 | **roles** | asymmetric player powers, hidden roles, reveals | [G] This Means WAR!, Kingslayer [D] Dino Snacks, Egyptian Dice |

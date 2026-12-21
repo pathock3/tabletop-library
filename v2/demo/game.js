@@ -52,15 +52,23 @@
     tokens: { coin: { label: 'Coins', colour: '#f5c542' } },
     help: 'This table holds one of everything the engine can do, so you can try each part.\n\nCards: tap the deck to draw. Drag a card along your hand to put your hand in your own order. Put cards back lets you pick several and returns them under the deck. Look at the top 3 shows them numbered, with the highest named. Press and hold a pile to look through it. Drag a card from your hand to the table (or tap it, then tap the table). Tap a card on the table to flip it. Drag it back to your hand. Press and hold any card to see it big.\n\nDice: press Roll. Tap a die to keep it: the next roll leaves it alone.\n\nCoins: tap your coins to take one. Drag a market card to the table for 2 coins.\n\nBoard: drag the pawn up to two spaces.\n\nTrack: tap a space next to the marker.\n\nBag: tap it to pull out a gem. Drag a gem back into the bag.\n\nPlaces: tap a place to send your worker there.\n\nUndo is at the top left. Finish ends the session.',
     tips: { start: 'Try everything: tap the deck, drag a card, roll the dice, move the pawn. Undo is at the top left.' },
+    // setup choices, a level ladder with records, profiles and save slots: only here to try the start screen's parts
+    options: [{ id: 'coins', label: 'Starting coins', choices: [[2, '2 coins'], [5, '5 coins']], default: 2 }],
+    campaign: { title: 'Table', profiles: true, levels: [
+      { id: 't1', name: 'First table', blurb: 'Finish once to open the second table.' },
+      { id: 't2', name: 'Second table', blurb: 'Your best score here is kept as a record.' },
+      { id: 't3', name: 'Third table', blurb: 'The last one.' }] },
+    slots: 3,
+    campaignResult: s => ({ beat: s.level, records: s.level ? { ['level:' + s.level]: TL.tokens.count(s, 0, 'coin') + TL.track.get(s, 'score', 0) + TL.zones.count(s, 'table') } : {} }),
     sounds: { draw: 'draw', flip: 'flip', roll: 'roll', coin: 'coin', buy: 'coin', keep: 'tap', pull: 'draw', gather: 'shuffle' },
     setup(o) {
-      const s = { rng: o.seed, over: false };
+      const s = { rng: o.seed, over: false, level: o.level || null };
       const r = TL.random(s);
       TL.zones.setup(s, Game, 1, r);
       TL.zones.place(s, 'pawn#1', 'board', '0,0');
       TL.market.create(s, 'market', { deck: 'market-deck', size: 3 });
       TL.dice.fromComponents(s, Game, 'tray');
-      TL.tokens.gain(s, 0, 'coin', 2);
+      TL.tokens.gain(s, 0, 'coin', (o.options && o.options.coins) || 2);
       TL.track.create(s, 'score', { min: 0, max: 10, start: 0 }); TL.track.set(s, 'score', 0, 0);
       TL.places.create(s, { camp: { limit: 1 }, forest: { limit: 2 }, river: {} });
       TL.turns.start(s, 1);

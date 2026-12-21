@@ -441,3 +441,19 @@ test('scoring: a summary adds each seat\'s lines and sorts best first; the runni
   TL.scoring.record(s, 'Round 1', { 0: 4, 1: 4 }); TL.scoring.record(s, 'Round 2', { 0: 2, 1: 7 });
   assert.deepEqual(TL.scoring.totals(s), { 0: 6, 1: 11 });
 });
+
+test('campaign: levels open in order, a result beats and records, profiles keep their own progress', () => {
+  const store = TL.campaign.memoryStore();
+  const camp = { levels: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C', needs: ['a'] }] };
+  const P = TL.campaign.profiles(store); P.use('Ana'); P.add('Ben');
+  const C = TL.campaign.open(store, { key: TL.campaign.key('Ana') });
+  assert.deepEqual(C.status(camp).map(l => l.state), ['open', 'locked', 'locked']);
+  const news = C.apply({ beat: 'a', records: { 'level:a': 12 } }, camp);
+  assert.deepEqual(C.status(camp).map(l => l.state), ['beaten', 'open', 'open']);
+  assert.equal(C.status(camp)[0].best, 12);
+  assert.ok(news.includes('A beaten') && news.includes('Now open: B') && news.includes('New record: 12'));
+  assert.deepEqual(C.apply({ records: { 'level:a': 9 } }, camp), []);
+  assert.deepEqual(P.list(), ['Ana', 'Ben']); assert.equal(P.current(), 'Ana');
+  const B = TL.campaign.open(store, { key: TL.campaign.key('Ben') });
+  assert.equal(B.status(camp)[0].state, 'open');
+});

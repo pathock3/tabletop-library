@@ -211,12 +211,13 @@
       shownEnd = key;
       for (const d of Object.values(drivers)) d.cancel();
       const R = G.resultText ? G.resultText(state, names()) : defaultResult();
+      if (C && G.campaignResult) { const news = C.apply(G.campaignResult(state, { level: save.opts && save.opts.level, progress: save.opts && save.opts.progress }) || {}, camp); if (news.length) R.lines = (R.lines || []).concat(news); }
       if (!R.scores && state.summary) R.scores = { rows: state.summary.rows.map(r => ({ name: names()[r.seat] || 'Player ' + (r.seat + 1), lines: r.lines, total: r.total })) };
       const openSum = el.querySelector('.tt-summary'); if (openSum) openSum.remove();
       const mineWon = (() => { const res = G.result(state) || {}; const w = [].concat(res.winner !== undefined ? res.winner : res.winners || []); return w.some(i => humans().includes(i)); })();
       if (TL.sound) TL.sound.play(mineWon || humans().length !== 1 ? 'win' : 'lose');
       const previous = G.result(state);
-      setTimeout(() => shell.end(R).then(a => { if (a === 'again') newGame(players(), { previous }); else if (a === 'home') toStart(); }), 700 * shell.settings.speed);
+      setTimeout(() => shell.end(R).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level }); else if (a === 'home') toStart(); }), 700 * shell.settings.speed);
     }
     function defaultResult() {
       const r = G.result(state) || {}, w = [].concat(r.winner !== undefined ? r.winner : r.winners || []);
@@ -265,6 +266,9 @@
     function newGame(list, extra = {}) {
       const seed = Math.floor(rng.next() * 2147483646) + 1;
       const opts = Object.assign({ names: list.map(p => p.name), players: list }, extra.previous ? { previous: extra.previous } : {});
+      if (extra.options) opts.options = extra.options;
+      if (extra.level) opts.level = extra.level;
+      if (C) opts.progress = JSON.parse(JSON.stringify(C.data));
       save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null, seed, opts, steps: [], log: [] };
       state = TL.newGame(G, Object.assign({ seats: list.length, seed }, opts));
       shownEnd = null; coverFor = null;
@@ -283,16 +287,42 @@
       } catch (e) { /* an old save that no longer makes sense is left where it is */ }
       store.set('imported', '1');
     }
+    // ---- campaign, profiles, save slots and records (G.campaign, G.slots, G.campaignResult) ----
+    const camp = G.campaign || null;
+    const profiles = camp && camp.profiles ? TL.campaign.profiles(store) : null;
+    let C = null;
+    function openCampaign() {
+      if (!camp || !TL.campaign) return null;
+      let who = profiles ? profiles.current() : null;
+      if (profiles && !who) who = profiles.use('Player 1');
+      return (C = TL.campaign.open(store, { key: TL.campaign.key(who), levels: camp.levelCount }));
+    }
+    const recordsList = () => (C ? Object.entries(C.data.records).map(([k, v]) => [k.startsWith('level:') ? (((camp.levels || []).find(l => 'level:' + l.id === k) || {}).name || k.slice(6)) : k, v]) : []);
+    const slotNow = () => Number(store.get('slot')) || 1;
+    function useSlot(k) {
+      const cur = slotNow(); if (k === cur) return;
+      const live = store.get('game'); if (live) store.set('slot:' + cur, live); else store.del('slot:' + cur);
+      const next = store.get('slot:' + k); if (next) store.set('game', next); else store.del('game');
+      store.set('slot', String(k)); save = null; state = null;
+    }
+    const savedOk = () => { const saved = store.get('game'); return !!saved && (() => { try { const x = JSON.parse(saved); return x.app === 1 && x.version === G.version && !G.isOver(G.decode(x.state)); } catch (e) { return false; } })(); };
+    function startOpts() {
+      openCampaign();
+      const o2 = { saved: savedOk() };
+      if (C && camp.levels && camp.levels.length) o2.campaign = { levels: C.status(camp) };
+      if (C) o2.records = recordsList();
+      if (profiles) { o2.profiles = { list: profiles.list(), current: profiles.current() }; o2.onProfile = name => { profiles.use(name); return startOpts(); }; }
+      if (G.slots > 1) { o2.slots = { n: G.slots, current: slotNow(), used: [...Array(G.slots).keys()].map(k => !!(k + 1 === slotNow() ? store.get('game') : store.get('slot:' + (k + 1)))) }; o2.onSlot = k => { useSlot(k); return startOpts(); }; }
+      return o2;
+    }
     function toStart() {
       stopReplay();
       importOld();
       screen = 'start'; stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
       table.el.style.display = 'none'; shell.showMenuButton(false);
-      const saved = store.get('game');
-      const ok = saved && (() => { try { const x = JSON.parse(saved); return x.app === 1 && x.version === G.version && !G.isOver(G.decode(x.state)); } catch (e) { return false; } })();
-      shell.start({ saved: ok }).then(c => {
+      shell.start(startOpts()).then(c => {
         if (c.action === 'continue' && load(store.get('game'))) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
-        else newGame(c.players || players());
+        else newGame(c.players || players(), { options: c.options, level: c.level });
       });
     }
     function openMenu() {

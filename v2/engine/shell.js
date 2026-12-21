@@ -1,7 +1,7 @@
 /* =====================================================================
    TL SHELL: the page around the table (SPEC 3.5).  The same for every game.
      const S = TL.shell.create(element, { game, store, home: '../index.html', onMenu })
-     S.start({ saved }) -> Promise of { action: 'new', players: [{ kind: 'human' | 'bot', level, name }], teach } or { action: 'continue' }
+     S.start({ saved }) -> Promise of { action: 'new', players: [{ kind: 'human' | 'bot', level, name }], teach, options, level } or { action: 'continue' }
      S.menu({ items })   the one in-game menu: How to play, settings, the game's own items, new game, back to the library
      S.toast(text)       short news
      S.tip(id, text)     a first-time tip: once per device, on the right; with "Teach me how to play" every tip shows again
@@ -11,6 +11,13 @@
      S.busy()            a cover, prompt or menu is open (computer players wait)
      S.settings          { sound: true, speed: 1, undo } kept on this device (store 'settings')
    game.credits: a line under the new-game screen (who made the game).
+   game.options = [{ id, label, choices: [[value, 'Label'], …], default }]: setup choices on the new-game screen; the
+     picks reach setup as o.options and are kept for next time.
+   Campaign screens (TL.run fills them from game.campaign and TL.campaign): who is playing (profiles), save slots, and
+   the level list or map (game.campaign.map is an SVG string, each level's at: [x%, y%] its spot); locked levels show
+   a lock, beaten ones a star and the best result. The pick reaches setup as o.level, and o.progress is the campaign.
+     S.start({ saved, campaign: { levels, level }, profiles: { list, current }, slots: { n, current, used },
+              onProfile(name) -> fresh start options, onSlot(k) -> fresh start options, records: [[label, value]] })
    game.levels = [{ id: 'easy', name: 'Careful', blurb }]: its own names for the computer levels; game.defaultLevel.
    The game gives its title, art (an SVG string for the new-game screen), theme, help (How to play, plain text with blank
    lines between paragraphs) and tips ({ id: text }).
@@ -59,6 +66,16 @@
 .sh-replay button { min-width: 52px; min-height: 52px; border-radius: 26px; border: 0; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; } .sh-replay .at { min-width: 90px; text-align: center; font-weight: 700; }
 .sh-field { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid #4b4163; background: #15111d; color: #fff; font: 20px -apple-system, system-ui, sans-serif; padding: 0 12px; box-sizing: border-box; }
 .sh-end-lines p { font-size: 18px; }
+.sh-levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.sh-level { min-height: 56px; border-radius: 12px; border: 1px solid #4b4163; background: #2a2338; color: #f1ecfa; font: 600 15px -apple-system, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 6px; }
+.sh-level small { font-weight: 500; opacity: .75; font-size: 12px; }
+.sh-level.on { background: #6b4bd8; border-color: #a58cff; }
+.sh-level.beaten b { color: #ffe08a; } .sh-level.on.beaten b { color: #fff; }
+.sh-level.locked { opacity: .45; cursor: default; }
+.sh-map { position: relative; border-radius: 14px; overflow: hidden; background: #1d1828; }
+.sh-map > svg { display: block; width: 100%; height: auto; }
+.sh-map .sh-level { position: absolute; transform: translate(-50%, -50%); min-height: 44px; min-width: 64px; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+.sh-blurb { color: #c6bdd8; margin: 8px 2px 0; }
 .sh-score { border-collapse: collapse; margin: 6px auto 14px; font-size: 17px; }
 .sh-score th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; padding: 4px 8px; }
 .sh-score td { padding: 7px 8px; border-top: 1px solid rgba(127,127,127,.25); font-weight: 700; }
@@ -90,13 +107,29 @@
         let n = Math.max(min, Math.min(max, last ? last.length : Math.max(min, Math.min(max, game.defaultSeats || (max > 1 ? 2 : 1)))));
         const players = [...Array(max).keys()].map(i => (last && last[i]) || { kind: i === 0 ? 'human' : (game.bots === false ? 'human' : 'bot'), level: game.defaultLevel || 'medium', name: i === 0 ? 'You' : 'Player ' + (i + 1) });
         const L = layer('sh-start', '');
+        const picks = Object.assign({}, ...(game.options || []).map(x => ({ [x.id]: x.default !== undefined ? x.default : x.choices[0][0] })), (st && st.json('options')) || {});
+        let level = (opts.campaign && (opts.campaign.level || ((opts.campaign.levels.filter(l => l.state === 'open')[0] || opts.campaign.levels.filter(l => l.state !== 'locked').slice(-1)[0] || {}).id))) || null;
+        const lvBtn = (l, style) => `<button class="sh-level ${l.state}${l.id === level ? ' on' : ''}" data-level="${esc(l.id)}" ${l.state === 'locked' ? 'disabled aria-label="' + esc(l.name) + ', locked"' : ''} ${style || ''} title="${esc(l.blurb)}"><b>${l.state === 'locked' ? '&#128274; ' : l.state === 'beaten' ? '&#9733; ' : ''}${esc(l.name)}</b>${l.best !== undefined ? `<small>Best: ${esc(l.best)}</small>` : ''}</button>`;
+        const campaignHtml = () => {
+          const c = opts.campaign; if (!c || !c.levels.length) return '';
+          const cam = game.campaign || {}, sel = c.levels.find(l => l.id === level);
+          const body = cam.map
+            ? `<div class="sh-map">${cam.map}${c.levels.map(l => lvBtn(l, `style="left:${(l.at || [50, 50])[0]}%;top:${(l.at || [50, 50])[1]}%"`)).join('')}</div>`
+            : `<div class="sh-levels">${c.levels.map(l => lvBtn(l)).join('')}</div>`;
+          return `<h3>${esc(cam.title || 'Level')}</h3>${body}${sel && sel.blurb ? `<p class="sh-blurb">${esc(sel.blurb)}</p>` : ''}`;
+        };
+        const optionsHtml = () => (game.options || []).map(x => `<h3>${esc(x.label)}</h3><div class="sh-seg" data-k="opt" data-id="${esc(x.id)}">${x.choices.map(([v, l]) => `<button data-v="${esc(JSON.stringify(v))}" class="${JSON.stringify(picks[x.id]) === JSON.stringify(v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`).join('');
+        const profileHtml = () => { const p = opts.profiles; if (!p) return ''; return `<h3>Who is playing</h3><div class="sh-seg" data-k="profile">${p.list.map(n => `<button data-v="${esc(n)}" class="${n === p.current ? 'on' : ''}">${esc(n)}</button>`).join('')}<button data-v="" data-new="1">+ New</button></div>`; };
+        const slotHtml = () => { const sl = opts.slots; if (!sl) return ''; return `<h3>Save slot</h3><div class="sh-seg" data-k="slot">${[...Array(sl.n).keys()].map(k => `<button data-v="${k + 1}" class="${k + 1 === sl.current ? 'on' : ''}">${k + 1}${sl.used[k] ? ' &#9679;' : ''}</button>`).join('')}</div>`; };
         const draw = () => {
           const rows = players.slice(0, n).map((p, i) => `<div class="sh-player" data-i="${i}"><span class="dot" style="background:${colour(i)}"></span><input value="${esc(p.name)}" maxlength="18" aria-label="Name"><div class="sh-seg" data-k="kind"><button data-v="human" class="${p.kind === 'human' ? 'on' : ''}">Person</button><button data-v="bot" class="${p.kind === 'bot' ? 'on' : ''}">Computer</button></div>${p.kind === 'bot' ? `<div class="sh-seg" data-k="level">${LEVELS.map(l => `<button data-v="${l.id}" class="${p.level === l.id ? 'on' : ''}" title="${esc(l.blurb || '')}">${esc(l.name)}</button>`).join('')}</div>` : ''}</div>`).join('');
           L.el.innerHTML = `<div class="sh-art">${game.art || ''}</div><div class="sh-title">${esc(game.title || game.id)}</div>${game.tagline ? `<div class="sh-sub">${esc(game.tagline)}</div>` : ''}
-            <div class="sh-card">${opts.saved ? '<button class="sh-b go" data-a="continue">Continue the game</button>' : ''}
+            <div class="sh-card">${profileHtml()}${slotHtml()}${opts.saved ? '<button class="sh-b go" data-a="continue">Continue the game</button>' : ''}
+            ${campaignHtml()}${optionsHtml()}
             ${max > 1 ? `<h3>Players</h3><div class="sh-row" style="margin-bottom:6px"><div class="sh-seg" data-k="n" style="flex:1">${[...Array(max - min + 1).keys()].map(k => `<button data-v="${min + k}" class="${n === min + k ? 'on' : ''}">${min + k}</button>`).join('')}</div></div>${rows}` : ''}
             ${game.help ? `<label class="sh-check"><input type="checkbox" data-a="teach" ${teach ? 'checked' : ''}> Teach me how to play</label>` : ''}
             <button class="sh-b ${opts.saved ? '' : 'go'}" data-a="new">${opts.saved ? 'New game' : 'Start'}</button>
+            ${opts.records && opts.records.length ? '<button class="sh-b quiet" data-a="records">Records</button>' : ''}
             ${o.home ? `<a class="sh-b quiet" href="${esc(o.home)}">Back to the library</a>` : ''}</div>
             ${game.credits ? `<div class="sh-sub" style="font-size:13px;margin-top:14px">${esc(game.credits)}</div>` : ''}`;
         };
@@ -105,14 +138,26 @@
         L.el.addEventListener('change', e => { if (e.target.dataset.a === 'teach') teach = e.target.checked; });
         L.el.addEventListener('click', e => {
           const seg = e.target.closest('.sh-seg button'), a = e.target.closest('[data-a]');
-          if (seg) { const k = seg.parentNode.dataset.k, v = seg.dataset.v, r = seg.closest('[data-i]'); if (k === 'n') n = +v; else players[+r.dataset.i][k] = v; draw(); return; }
+          const lv = e.target.closest('[data-level]');
+          if (lv && !lv.disabled) { level = lv.dataset.level; draw(); return; }
+          if (seg) {
+            const k = seg.parentNode.dataset.k, v = seg.dataset.v, r = seg.closest('[data-i]');
+            if (k === 'opt') { picks[seg.parentNode.dataset.id] = JSON.parse(v); if (st) st.setJSON('options', picks); }
+            else if (k === 'profile') {
+              if (seg.dataset.new) { prompt({ title: 'Who is playing?', kind: 'text' }).then(name => { if (name && opts.onProfile) { opts = opts.onProfile(String(name)); level = null; level = (opts.campaign && ((opts.campaign.levels.filter(l => l.state === 'open')[0] || {}).id)) || null; } draw(); }); return; }
+              if (opts.onProfile) { opts = opts.onProfile(v); level = (opts.campaign && ((opts.campaign.levels.filter(l => l.state === 'open')[0] || {}).id)) || null; }
+            } else if (k === 'slot') { if (opts.onSlot) opts = opts.onSlot(+v); }
+            else if (k === 'n') n = +v; else players[+r.dataset.i][k] = v;
+            draw(); return;
+          }
           if (!a || a.tagName === 'INPUT') return;
+          if (a.dataset.a === 'records') { sheet('Records', opts.records.map(([k, v]) => k + ': ' + v)); return; }
           if (a.dataset.a === 'continue') { L.close(); menuBtn.hidden = false; resolve({ action: 'continue' }); }
           if (a.dataset.a === 'new') {
             const list = players.slice(0, n).map((p, i) => ({ kind: p.kind, level: p.level, name: (p.name || '').trim() || (p.kind === 'bot' ? 'Computer ' + (i + 1) : 'Player ' + (i + 1)) }));
             if (st) { st.setJSON('players', list); st.set('teach', teach ? '1' : '0'); }
             if (teach) { seen.clear(); if (st) st.setJSON('tips-seen', []); }
-            L.close(); menuBtn.hidden = false; resolve({ action: 'new', players: list, teach });
+            L.close(); menuBtn.hidden = false; resolve({ action: 'new', players: list, teach, options: game.options ? Object.assign({}, picks) : undefined, level: level || undefined });
           }
         });
       });

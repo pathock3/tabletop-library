@@ -6,11 +6,18 @@
      C.unlock('forest'); C.unlocked('forest'); C.level(); C.levelUp(); C.carry(['strike#1', 'heal#2']); C.carried()
      C.seen('intro') / C.see('intro'); C.record('best', 42) (keeps the higher, or o.lower); C.data (all of it); C.reset()
    A game's state can hold the carried things too, so a campaign game in progress saves and undoes like any other.
+   Levels (game.campaign = { levels: [{ id, name, blurb, needs: ['id'] }], linear, map, profiles }):
+     C.beat('forest') / C.beaten('forest'); C.status(camp) -> [{ id, name, blurb, state: 'locked' | 'open' | 'beaten', best }]
+     A level is open when every level in its needs is beaten (by default, linear: the one before it) or it was unlocked.
+     C.apply(result) takes what a finished game earned: { beat, unlock: [ids], records: { name: value | [value, { lower }] },
+     carry, levelUp, set: { k: v } } and answers what was new, in words, for the end screen.
+   TL.campaign.profiles(store): each person's own progress on a shared iPad: list(), current(), use(name), add(name), remove(name);
+   TL.campaign.key(name) is that profile's store key.
    ===================================================================== */
 (function (root) {
   'use strict';
   const TL = root.TL || (root.TL = {});
-  const blank = () => ({ unlocks: [], level: 1, carried: [], seen: [], records: {}, act: 1, extra: {} });
+  const blank = () => ({ unlocks: [], beaten: [], level: 1, carried: [], seen: [], records: {}, act: 1, extra: {} });
   function memoryStore() { const m = {}; return { get: k => (k in m ? m[k] : null), set: (k, v) => { m[k] = String(v); }, del: k => { delete m[k]; } }; }
   function open(store, o = {}) {
     const key = o.key || 'campaign', st = store || memoryStore();
@@ -35,9 +42,44 @@
       set(k, v) { data.extra[k] = v; save(); },
       get: k => data.extra[k],
       reset() { data = blank(); save(); },
+      beat(x) { if (!data.beaten.includes(x)) { data.beaten.push(x); save(); return true; } return false; },
+      beaten: x => data.beaten.includes(x),
+      status(camp = {}) {
+        const lv = camp.levels || [];
+        return lv.map((l, i) => {
+          const needs = l.needs || (camp.linear === false || i === 0 ? [] : [lv[i - 1].id]);
+          const state = data.beaten.includes(l.id) ? 'beaten' : (needs.every(n => data.beaten.includes(n)) || data.unlocks.includes(l.id) ? 'open' : 'locked');
+          return { id: l.id, name: l.name || l.id, blurb: l.blurb || '', state, best: data.records['level:' + l.id], at: l.at };
+        });
+      },
+      apply(r = {}, camp = {}) {
+        const news = [], name = id => ((camp.levels || []).find(l => l.id === id) || {}).name || id;
+        const was = {}; for (const x of C.status(camp)) was[x.id] = x.state;
+        if (r.beat && C.beat(r.beat)) news.push(name(r.beat) + ' beaten');
+        for (const u of r.unlock || []) if (C.unlock(u)) news.push('Unlocked: ' + name(u));
+        for (const [k, v] of Object.entries(r.records || {})) { const [val, ro] = Array.isArray(v) ? v : [v, {}]; if (C.record(k, val, ro)) news.push('New record' + (k.startsWith('level:') ? '' : ' for ' + k) + ': ' + val); }
+        if (r.carry) C.carry(r.carry);
+        if (r.levelUp) C.levelUp();
+        for (const [k, v] of Object.entries(r.set || {})) C.set(k, v);
+        for (const x of C.status(camp)) if (was[x.id] === 'locked' && x.state === 'open' && !(r.unlock || []).includes(x.id)) news.push('Now open: ' + x.name);
+        return news;
+      },
     };
     return C;
   }
-  TL.campaign = { open, memoryStore };
+  const key = name => (name ? 'campaign:' + name : 'campaign');
+  function profiles(store) {
+    const st = store || memoryStore();
+    const read = () => { try { return JSON.parse(st.get('profiles') || '[]'); } catch (e) { return []; } };
+    const P = {
+      list: read,
+      current: () => st.get('profile') || (read()[0] || null),
+      use(n) { if (!read().includes(n)) P.add(n); st.set('profile', n); return n; },
+      add(n) { n = String(n || '').trim().slice(0, 18); if (!n) return null; const l = read(); if (!l.includes(n)) { l.push(n); st.set('profiles', JSON.stringify(l)); } return n; },
+      remove(n) { st.set('profiles', JSON.stringify(read().filter(x => x !== n))); if (st.del) st.del(key(n)); if (st.get('profile') === n && st.del) st.del('profile'); },
+    };
+    return P;
+  }
+  TL.campaign = { open, memoryStore, profiles, key };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.campaign;
 })(typeof window !== 'undefined' ? window : globalThis);
