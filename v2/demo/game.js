@@ -1,0 +1,109 @@
+/* =====================================================================
+   THE ENGINE WORKBENCH: one table with every kind of thing the engine draws and every way to touch it, so each part
+   can be tried on the iPad. It is not a game anyone designed: nothing to win, just pieces to handle.
+     cards: a standard deck (draw by tapping it; drag cards to the table and back; tap a card on the table to flip it)
+     dice: three dice in a tray (Roll; tap a die to keep it, so the next roll leaves it alone)
+     tokens: coins (tap your coins to take one), spent on market cards (drag one to the table: 2 coins)
+     a hex board: drag the pawn up to two steps
+     a track: tap the space next to the marker to move it
+     a bag: tap it to pull out a gem; drag a gem back into the bag
+   ===================================================================== */
+(function (root) {
+  'use strict';
+  const TL = root.TL, P = TL.parts;
+  const D52 = TL.deck52.make({ look: 'classic' });
+  const parts = P.combine(
+    { components: D52.components, faces: D52.faces },
+    P.make('token', { id: 'pawn', name: 'Pawn', look: 'disc', icon: 'crown', fill: '#e8344e', size: [22, 22] }),
+    P.make('token', { id: 'gem', name: 'Gem', look: 'chip', count: 2, variants: [{ id: 'gem-blue', name: 'Blue gem', fill: '#2b86d1', icon: 'gem' }, { id: 'gem-green', name: 'Green gem', fill: '#3fae49', icon: 'gem' }, { id: 'gem-gold', name: 'Gold gem', fill: '#e0a92a', icon: 'gem' }] }),
+    P.make('card', { id: 'quest', deck: 'market', back: 'market-back', look: 'portrait', fill: '#f7ecd2', band: '#6b4bd8', count: 2,
+      variants: [{ id: 'quest-dragon', name: 'Dragon', title: 'Dragon', lines: ['A market card.', 'Costs 2 coins.'] }, { id: 'quest-tower', name: 'Tower', title: 'Tower', lines: ['A market card.', 'Costs 2 coins.'] }, { id: 'quest-river', name: 'River', title: 'River', lines: ['A market card.', 'Costs 2 coins.'] }] }),
+    P.back('market-back', { look: 'striped', title: 'Market', fill: '#3b2a5c', accent: '#ffd23f' }),
+  );
+  const components = parts.components.concat([{ id: 'd6', kind: 'die', sides: 6, count: 3, name: 'Die' }]);
+  for (const c of components) if (c.deck === 'market') c.cost = 2;
+
+  const layout = {
+    table: [900, 700],
+    zones: {
+      deck: { kind: 'pile', at: [-300, -150], label: 'Deck' },
+      market: { kind: 'row', at: [0, -250], face: 'up', label: 'Market (2 coins)' },
+      'market-deck': { kind: 'pile', at: [300, -250], hidden: true },
+      table: { kind: 'area', at: [0, 0], face: 'up', label: 'Table', empty: 'drag cards here' },
+      tray: { kind: 'tray', at: [-300, 150], label: 'Dice' },
+      bag: { kind: 'bag', at: [300, 150], label: 'Bag' },
+      board: { kind: 'grid', at: [0, 200], label: 'Board', grid: { type: 'hex', radius: 2 } },
+      score: { kind: 'track', at: [0, 300], label: 'Track', track: 'score' },
+      hand: { kind: 'hand', owner: 'seat', at: [0, -40] },
+    },
+    setup: [{ deck: 'standard', zone: 'deck' }, { deck: 'market', zone: 'market-deck' }, { component: 'd6', zone: 'tray' },
+      { component: 'gem-blue', zone: 'bag' }, { component: 'gem-green', zone: 'bag' }, { component: 'gem-gold', zone: 'bag' }, { component: 'pawn', zone: 'board' }],
+  };
+  const grid = TL.grid.fromBoard(layout.zones.board.grid);
+  const isStd = p => /^(clubs|diamonds|hearts|spades)-|^joker/.test(p);
+
+  const Game = TL.defineGame({
+    id: 'engine-workbench', title: 'Engine workbench', tagline: 'Every part of the new engine on one table', version: 1,
+    seats: { min: 1, max: 1 }, components, faces: parts.faces, layout, theme: 'felt', hidden: false,
+    tokens: { coin: { label: 'Coins', colour: '#f5c542' } },
+    help: 'This table holds one of everything the engine can do, so you can try each part.\n\nCards: tap the deck to draw. Drag a card from your hand to the table (or tap it, then tap the table). Tap a card on the table to flip it. Drag it back to your hand. Press and hold any card to see it big.\n\nDice: press Roll. Tap a die to keep it: the next roll leaves it alone.\n\nCoins: tap your coins to take one. Drag a market card to the table for 2 coins.\n\nBoard: drag the pawn up to two spaces.\n\nTrack: tap a space next to the marker.\n\nBag: tap it to pull out a gem. Drag a gem back into the bag.\n\nUndo is at the top left. Finish ends the session.',
+    tips: { start: 'Try everything: tap the deck, drag a card, roll the dice, move the pawn. Undo is at the top left.' },
+    sounds: { draw: 'draw', flip: 'flip', roll: 'roll', coin: 'coin', buy: 'coin', keep: 'tap', pull: 'draw', gather: 'shuffle' },
+    setup(o) {
+      const s = { rng: o.seed, over: false };
+      const r = TL.random(s);
+      TL.zones.setup(s, Game, 1, r);
+      TL.zones.place(s, 'pawn#1', 'board', '0,0');
+      TL.market.create(s, 'market', { deck: 'market-deck', size: 3 });
+      TL.dice.fromComponents(s, Game, 'tray');
+      TL.tokens.gain(s, 0, 'coin', 2);
+      TL.track.create(s, 'score', { min: 0, max: 10, start: 0 }); TL.track.set(s, 'score', 0, 0);
+      TL.turns.start(s, 1);
+      return s;
+    },
+    moves: {
+      draw(s) { if (!TL.cards.draw(s, 'deck', 'hand@0', 1).length) return 'the deck is empty'; },
+      play(s, { card }) { TL.cards.mustHold(s, 'hand@0', card); TL.zones.move(s, card, 'table'); },
+      take(s, { card }) { TL.cards.mustHold(s, 'table', card); TL.zones.move(s, card, 'hand@0'); },
+      flip(s, { card }) { TL.cards.mustHold(s, 'table', card); TL.zones.flip(s, card); },
+      roll(s, a, ctx) { if (!TL.dice.free(s, 'tray').length) return 'every die is kept'; TL.dice.roll(s, TL.dice.free(s, 'tray'), ctx.random); },
+      keep(s, { die }) { TL.dice.keep(s, die, !TL.dice.get(s, die).kept); },
+      coin(s) { TL.tokens.gain(s, 0, 'coin', 1, { max: 9 }); },
+      buy(s, { card }) { TL.market.buy(s, card, 'table', { pay: () => TL.tokens.pay(s, 0, 'coin', TL.market.price(s, Game, card)) }); },
+      pawn(s, { cell }) { const from = TL.zones.cellOf(s, 'pawn#1'); if (grid.distance(from, cell) > 2) return 'up to two steps'; TL.zones.place(s, 'pawn#1', 'board', cell); },
+      score(s, { v }) { if (Math.abs(v - TL.track.get(s, 'score', 0)) !== 1) return 'one space at a time'; TL.track.set(s, 'score', 0, v); },
+      pull(s, a, ctx) { if (!TL.zones.pull(s, 'bag', 'table', ctx.random)) return 'the bag is empty'; },
+      bag(s, { gem }) { TL.cards.mustHold(s, 'table', gem); TL.zones.move(s, gem, 'bag'); },
+      gather(s, a, ctx) { for (const z of ['hand@0', 'table']) for (const p of TL.zones.items(s, z).slice()) if (isStd(p)) TL.zones.move(s, p, 'deck'); TL.zones.shuffle(s, 'deck', ctx.random); },
+      finish(s) { s.over = true; },
+    },
+    legalMoves(s) {
+      if (s.over) return [];
+      const out = [];
+      if (TL.zones.count(s, 'deck')) out.push({ move: 'draw', ui: { tap: 'deck' } });
+      for (const card of TL.zones.items(s, 'hand@0')) out.push({ move: 'play', args: { card }, ui: { drag: card, to: 'table' } });
+      for (const p of TL.zones.items(s, 'table')) {
+        if (p.startsWith('gem')) out.push({ move: 'bag', args: { gem: p }, ui: { drag: p, to: 'bag' } });
+        else { out.push({ move: 'take', args: { card: p }, ui: { drag: p, to: 'hand@0' } }); if (isStd(p)) out.push({ move: 'flip', args: { card: p }, ui: { tap: p } }); }
+      }
+      if (TL.dice.free(s, 'tray').length) out.push({ move: 'roll', ui: { button: 'Roll', zone: 'tray' } });
+      for (const d of TL.zones.items(s, 'tray')) out.push({ move: 'keep', args: { die: d }, ui: { tap: d } });
+      if (TL.tokens.count(s, 0, 'coin') < 9) out.push({ move: 'coin', ui: { tap: 'token:0:coin' } });
+      if (TL.tokens.count(s, 0, 'coin') >= 2) for (const c of TL.zones.items(s, 'market')) out.push({ move: 'buy', args: { card: c }, ui: { drag: c, to: 'table' } });
+      const from = TL.zones.cellOf(s, 'pawn#1');
+      for (const cell of grid.cells()) if (cell !== from && grid.distance(from, cell) <= 2) out.push({ move: 'pawn', args: { cell }, ui: { drag: 'pawn#1', to: 'board', cell } });
+      const v = TL.track.get(s, 'score', 0);
+      for (const n of [v - 1, v + 1]) if (n >= 0 && n <= 10) out.push({ move: 'score', args: { v: n }, ui: { tap: 'space:score:' + n } });
+      if (TL.zones.count(s, 'bag')) out.push({ move: 'pull', ui: { tap: 'bag' } });
+      if (TL.zones.items(s, 'hand@0').concat(TL.zones.items(s, 'table')).some(isStd)) out.push({ move: 'gather', ui: { button: 'Gather the cards', confirm: true, label: 'gather the cards into the deck' } });
+      out.push({ move: 'finish', ui: { button: 'Finish', confirm: true, last: true, label: 'finish' } });
+      return out;
+    },
+    active: s => (s.over ? [] : [0]),
+    result: () => ({ text: 'Thanks for trying the engine.' }),
+    resultText: () => ({ title: 'Workbench closed', lines: ['Play again to start over.'] }),
+    banner: v => (v.over ? '' : 'Track: ' + ((v.tracks && v.tracks.score && v.tracks.score.at[0]) || 0) + ' · try everything'),
+  });
+  root.WorkbenchGame = Game;
+  if (typeof module !== 'undefined' && module.exports) module.exports = Game;
+})(typeof window !== 'undefined' ? window : globalThis);

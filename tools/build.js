@@ -30,7 +30,7 @@ const pages = ['index.html', ...games.map(g => path.join('games', g, 'index.html
 // v2 (the new engine, in beta): its homepage and each game moved onto it
 const v2Dir = path.join(root, 'v2');
 const v2Games = fs.existsSync(path.join(v2Dir, 'games')) ? fs.readdirSync(path.join(v2Dir, 'games')).filter(d => fs.existsSync(path.join(v2Dir, 'games', d, 'index.html'))).sort() : [];
-const v2Pages = [...['index.html', 'check/index.html'].filter(f => fs.existsSync(path.join(v2Dir, f))).map(f => path.join('v2', f)), ...v2Games.map(g => path.join('v2', 'games', g, 'index.html'))];
+const v2Pages = [...['index.html', 'check/index.html', 'demo/index.html', 'template/index.html'].filter(f => fs.existsSync(path.join(v2Dir, f))).map(f => path.join('v2', f)), ...v2Games.map(g => path.join('v2', 'games', g, 'index.html'))];
 // A v2 page points at the shared engine files (<script src="../../engine/core.js">) so there is one copy to edit;
 // the published page has them pasted in, so it is still one file that works offline, like the old games.
 function inlineScripts(rel, html) {

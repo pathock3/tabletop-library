@@ -1,0 +1,239 @@
+/* =====================================================================
+   TL APP: TL.run(Game, options) is the whole page for a game built on the engine (SPEC 3.5):
+   the new-game screen, the table, the one menu, computer players, timers, the pass-the-iPad screen, tips, the end
+   screen, auto-save after every move (resumed on load), and Undo, online play and watching through TL.attach
+   (table.js), so a game gets all of them by being defined.
+     TL.run(Game, { el: document.body, home: '../index.html', theme })
+   What a game may add to its definition for the screen (all optional):
+     title, tagline, art (an SVG string), theme, help, tips: { id: text }, tokens: { type: { label, colour } }
+     tipsFor(s, mv, seat) -> [tip ids]       the first-time tips this move brings up
+     banner(view, seat, info) -> text        the line at the top ("Your turn: draw a card")
+     resultText(s, names) -> { title, lines } the end screen
+     sounds: { move: 'draw' }                the sound a move makes (otherwise mv.ui.sound, then 'place')
+     realtime: true                          time runs (TL.advance every tick); showTimer: 'name' shows a timer
+     hidden: false                           nothing is secret, so no pass-the-iPad screen between people
+   A move can ask for typed input first: ui: { button: 'Answer', prompt: { kind: 'text', title }, arg: 'answer' }.
+   ===================================================================== */
+(function (root) {
+  'use strict';
+  const TL = root.TL || (root.TL = {});
+  const TICK = 100;
+
+  // did going from state a to state b show a player something hidden from them? (then fair-play Undo stops there)
+  function revealed(G, a, b, seats) {
+    if (!a || !b) return false;
+    if ((a.lastRoll && a.lastRoll.n) !== (b.lastRoll && b.lastRoll.n)) return true;
+    if (!b.zones || !TL.zones) return false;
+    for (const z of Object.values(b.zones)) for (const p of z.items) {
+      for (let k = 0; k < seats; k++) if (TL.zones.visible(b, p, k) && !(a.zones && TL.zones.where(a, p) && TL.zones.visible(a, p, k))) return true;
+    }
+    return false;
+  }
+
+  function run(G, o = {}) {
+    const doc = root.document, el = o.el || doc.body;
+    const store = o.store || TL.store(G.id);
+    const build = (doc.querySelector('meta[name=build]') || {}).content || '';
+    el.style.position = el.style.position || 'fixed'; if (el === doc.body) { el.style.inset = '0'; el.style.margin = '0'; el.style.overflow = 'hidden'; el.style.background = '#0d0a14'; }
+    let save = null, state = null, screen = 'start', passive = false, shownEnd = null, lastSaved = 0, coverFor = null;
+    const drivers = {};
+    const players = () => (save ? save.players : []);
+    const nSeats = () => players().length;
+    const humans = () => players().map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
+    const names = () => players().map(p => p.name);
+    const rng = TL.random({ rng: TL.seedFrom(Date.now()) });
+
+    const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: openMenu });
+    const table = TL.tabletop.create(el, { game: G, theme: o.theme, speed: () => shell.settings.speed, onMove: tryMove, toast: t => shell.toast(t) });
+    el.appendChild(shell.el);                // the shell sits over the table
+    table.el.style.display = 'none';
+
+    // ---- which seat this screen shows ----
+    function mineSeats() {
+      const S = TL.table && TL.table.state && TL.table.state.session;
+      if (S) return S.role === 'watcher' ? [] : S.seats.slice();
+      return humans();
+    }
+    function viewer() {
+      if (!state) return -1;
+      const S = TL.table && TL.table.state && TL.table.state.session;
+      if (S && S.role === 'watcher') return S.share && S.seats && S.seats.length ? S.seats[0] : -1;
+      const mine = mineSeats(), act = TL.active(G, state);
+      const now = act.filter(i => mine.includes(i));
+      if (now.length) return now[0];
+      if (save && save.seen !== undefined && mine.includes(save.seen)) return save.seen;
+      return mine.length ? mine[0] : -1;
+    }
+    const needsCover = v => G.hidden !== false && !(TL.table && TL.table.state && TL.table.state.session) && humans().length > 1 && v >= 0 && save.seen !== v && !G.isOver(state);
+
+    // ---- saving ----
+    function write(force) {
+      if (!save) return;
+      save.state = G.encode(state);
+      const now = Date.now();
+      if (!force && G.realtime && now - lastSaved < 1000) return;
+      lastSaved = now;
+      store.set('game', JSON.stringify(save));
+    }
+    function load(text) {
+      try { const x = JSON.parse(text); if (!x || x.app !== 1 || x.version !== G.version) return false; save = x; state = G.decode(JSON.parse(JSON.stringify(x.state))); return true; } catch (e) { return false; }
+    }
+
+    // ---- drawing ----
+    function frame() {
+      const v = viewer(), act = TL.active(G, state), covered = coverFor !== null;
+      const seeAs = covered ? -1 : v;
+      const mayAct = !passive && !covered && seeAs >= 0 && (act.includes(seeAs) || G.anytimeUI);
+      const moves = mayAct ? TL.legalMoves(G, state, seeAs) : [];
+      const bots = {}; players().forEach((p, i) => { if (p.kind === 'bot') bots[i] = p.level; });
+      const view = TL.view(G, state, seeAs);
+      let banner = '';
+      if (G.banner) banner = G.banner(view, seeAs, { names: names(), active: act });
+      else if (G.isOver(state)) banner = 'Game over';
+      else if (nSeats() > 1) banner = act.includes(seeAs) ? (humans().length > 1 ? names()[seeAs] + ': your turn' : 'Your turn') : act.length === 1 ? names()[act[0]] + (bots[act[0]] ? ' is thinking…' : '\u2019s turn') : '';
+      const timer = G.showTimer && TL.timeLeft(state, G.showTimer) !== null ? { left: TL.timeLeft(state, G.showTimer) } : null;
+      return { view, viewer: seeAs, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, moves, banner, bots, timer };
+    }
+    function render() { if (screen !== 'table' || !state) return; table.render(frame()); }
+
+    // ---- moves ----
+    async function tryMove(mv) {
+      if (passive || coverFor !== null) return;
+      const seat = viewer();
+      if (mv.ui && mv.ui.prompt) {
+        const ans = await shell.prompt(mv.ui.prompt); if (ans === null || ans === undefined) return;
+        mv = Object.assign({}, mv, { args: Object.assign({}, mv.args, { [mv.ui.arg || 'value']: ans }) });
+      }
+      const r = TL.apply(G, state, seat, mv);
+      if (!r.ok) { shell.toast(r.error); if (TL.sound) TL.sound.play('error'); return; }
+      commit(r, mv, seat);
+    }
+    function commit(r, mv, seat) {
+      state = r.state; save.seen = humans().includes(seat) ? seat : save.seen;
+      if (TL.sound) TL.sound.play((mv.ui && mv.ui.sound) || (G.sounds || {})[mv.move] || 'place');
+      if (r.out && typeof r.out === 'object' && r.out.say) shell.toast(r.out.say);
+      if (G.tipsFor) for (const id of G.tipsFor(state, mv, seat) || []) if (shell.tip(id)) break;
+      write(true);
+      after();
+    }
+    function after() {
+      if (screen !== 'table') return;
+      const v = viewer();
+      if (needsCover(v) && coverFor !== v) {
+        coverFor = v; render();
+        shell.cover(names()[v], G.coverText).then(() => { coverFor = null; save.seen = v; write(true); render(); tick(); });
+        return;
+      }
+      render();
+      if (G.isOver(state)) return finish();
+      tick();
+    }
+    function finish() {
+      const key = save.game + ':' + JSON.stringify(G.result(state));
+      if (shownEnd === key || passive) return;
+      shownEnd = key;
+      for (const d of Object.values(drivers)) d.cancel();
+      const R = G.resultText ? G.resultText(state, names()) : defaultResult();
+      const mineWon = (() => { const res = G.result(state) || {}; const w = [].concat(res.winner !== undefined ? res.winner : res.winners || []); return w.some(i => humans().includes(i)); })();
+      if (TL.sound) TL.sound.play(mineWon || humans().length !== 1 ? 'win' : 'lose');
+      setTimeout(() => shell.end(R).then(a => { if (a === 'again') newGame(players()); else if (a === 'home') toStart(); }), 700 * shell.settings.speed);
+    }
+    function defaultResult() {
+      const r = G.result(state) || {}, w = [].concat(r.winner !== undefined ? r.winner : r.winners || []);
+      if (!w.length) return { title: 'Game over', lines: r.text ? [r.text] : [] };
+      return { title: w.length === 1 ? (humans().length === 1 && w[0] === humans()[0] ? 'You win!' : names()[w[0]] + ' wins!') : 'A tie: ' + w.map(i => names()[i]).join(' and '), lines: r.text ? [r.text] : [] };
+    }
+
+    // ---- computer players ----
+    function tick() {
+      if (screen !== 'table' || passive || !state || G.isOver(state) || coverFor !== null) return;
+      const act = TL.active(G, state);
+      const botSeats = act.filter(i => players()[i] && players()[i].kind === 'bot');
+      for (const i of botSeats) {
+        const d = drivers[i] || (drivers[i] = new TL.bots.Driver({ speed: 1 / Math.max(0.2, shell.settings.speed) }));
+        if (d.busy) continue;
+        d.schedule(() => {
+          if (shell.busy()) { setTimeout(tick, 400); return; }
+          if (screen !== 'table' || passive || G.isOver(state) || !TL.active(G, state).includes(i)) { tick(); return; }
+          const mv = TL.bots.choose(G, state, i, players()[i].level, rng);
+          if (!mv) return;
+          const r = TL.apply(G, state, i, mv);
+          if (r.ok) commit(r, mv, i);
+        }, players()[i].level);
+        if (!G.realtime) break;                   // one computer at a time in a turn-based game
+      }
+    }
+    // ---- time ----
+    let clock = null, lastT = 0;
+    function startClock() {
+      if (!G.realtime && !G.timers) return;
+      stopClock(); lastT = Date.now();
+      clock = setInterval(() => {
+        const t = Date.now(), dt = t - lastT; lastT = t;
+        if (screen !== 'table' || shell.busy() || passive || coverFor !== null || G.isOver(state)) return;
+        if (!G.realtime && !Object.keys(state.timers || {}).length) return;
+        const before = JSON.stringify(state.timers || {});
+        state = TL.advance(G, state, dt);
+        write(false);
+        if (G.realtime || JSON.stringify(state.timers || {}) !== before || G.showTimer) { render(); if (G.isOver(state)) finish(); else tick(); }
+      }, TICK);
+    }
+    function stopClock() { if (clock) clearInterval(clock); clock = null; }
+
+    // ---- screens ----
+    function newGame(list) {
+      const seed = Math.floor(rng.next() * 2147483646) + 1;
+      save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null };
+      state = TL.newGame(G, { seats: list.length, seed, names: list.map(p => p.name), players: list });
+      shownEnd = null; coverFor = null;
+      toTable(); write(true);
+      if (G.tips && G.tips.start) shell.tip('start');
+      after();
+    }
+    function toTable() { screen = 'table'; table.el.style.display = ''; shell.showMenuButton(true); startClock(); }
+    function toStart() {
+      screen = 'start'; stopClock(); for (const d of Object.values(drivers)) d.cancel();
+      table.el.style.display = 'none'; shell.showMenuButton(false);
+      const saved = store.get('game');
+      const ok = saved && (() => { try { const x = JSON.parse(saved); return x.app === 1 && x.version === G.version && !G.isOver(G.decode(x.state)); } catch (e) { return false; } })();
+      shell.start({ saved: ok }).then(c => {
+        if (c.action === 'continue' && load(store.get('game'))) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
+        else newGame(c.players || players());
+      });
+    }
+    function openMenu() {
+      for (const d of Object.values(drivers)) d.pause();
+      const items = [];
+      if (TL.table && TL.table.openPanel) items.push({ label: 'Undo, online play and watching', run: () => { TL.table.openPanel('menu'); resume(); } });
+      shell.menu({ items, onNew: () => { resume(); toStart(); }, onClose: resume, onSettings: () => render() });
+    }
+    function resume() { for (const d of Object.values(drivers)) d.resume(); lastT = Date.now(); tick(); }
+
+    // ---- Undo, online play and watching (table.js) ----
+    if (TL.attach) {
+      if (!doc.getElementById('tl-run-css')) { const s = doc.createElement('style'); s.id = 'tl-run-css'; s.textContent = '.tl-dock .tl-more { display: none !important; }'; doc.head.appendChild(s); }
+      TL.attach({
+        id: G.id, title: G.title || G.id,
+        isSave: k => k === store.key('game'),
+        read: () => (screen === 'table' && save ? store.get('game') : null),
+        load: text => { if (load(text)) { shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else tick(); } },
+        info: text => { try { const x = JSON.parse(text), s = G.decode(x.state), act = TL.active(G, s), hs = x.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
+          return { game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), humans: hs, names: x.players.map(p => p.name), over: G.isOver(s) }; } catch (e) { return null; } },
+        same: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); delete x.seen; delete y.seen; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return a === b; } },
+        reveals: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); return revealed(G, G.decode(x.state), G.decode(y.state), y.players.length); } catch (e) { return false; } },
+        inGame: () => screen === 'table',
+        passive: on => { passive = !!on; if (passive) for (const d of Object.values(drivers)) d.cancel(); render(); tick(); },
+        home: () => toStart(),
+        online: G.seats.max > 1,
+        together: !G.realtime,
+        privateTurns: !!G.privateTurns,
+        dock: { x: 'left', y: 'top' },
+      });
+    }
+    toStart();
+    return { get state() { return state; }, get save() { return save; }, render, newGame, toStart, shell, table };
+  }
+
+  TL.run = run;
+  TL.app = { run, revealed };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,485 @@
+/* =====================================================================
+   TL TABLETOP: the table and everything on it (SPEC 3.5).  The same for every game; a game picks a theme and a layout.
+   It draws a game's view (what one seat may see) from its zones (modules/zones.js), dice, tokens, tracks and boards,
+   and turns the game's legal moves into touch: each legal move carries a ui hint
+     { tap: target }                 tap a piece, a zone, a board cell ('cell:<zone>:<x,y>'), a track space
+                                     ('space:<zone>:<n>') or a token ('token:<holder>:<type>')
+     { drag: piece, to: zone }       drag it there (cell: '<x,y>' for a board) — every drag also works as tap, then tap
+     { button: 'End turn', zone? }   a big button, inside that zone when one is named
+     label: 'Hearts'                 when several moves share a gesture, a numbered pop-up asks which (the labels)
+     confirm: true                   a risky move asks for a second tap
+   The pure parts (scene and gestures) run in Node, so the tests check them; the drawing needs a page.
+
+   TL.tabletop.create(element, { game, onMove(mv), theme, speed }) -> { render(frame), destroy(), el }
+   frame = { view, viewer, seats, names, colours, active, moves, banner, bots, timer }
+     view     the game's view for the seat at this screen (viewer); viewer -1 is a watcher
+     moves    the legal moves of the viewer (empty when it is not their turn)
+   Zone layout comes from the game's layout (layout.zones[name]): kind, region ('table' | 'me' | 'side' | 'top'), and for
+   boards grid: { type, cols, rows | radius }, board: component id (its picture under the cells); for tracks track: name.
+   Tokens show from view.tokens, with game.tokens = { coin: { label: 'Coins', colour: '#f5c542' } } for their look.
+   ===================================================================== */
+(function (root) {
+  'use strict';
+  const TL = root.TL || (root.TL = {});
+  const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const split = n => { const i = String(n).lastIndexOf('@'); return i < 0 ? { base: n, seat: null } : { base: n.slice(0, i), seat: Number(n.slice(i + 1)) }; };
+  const COLOURS = { White: '#f4f4f4', Brown: '#8b5a2b', Red: '#e23b3b', Orange: '#f28c28', Yellow: '#f5d327', Green: '#3fae49', Teal: '#1fb5a8', Blue: '#2f7de1', Purple: '#8e4fd8', Pink: '#f06bb0',
+    Navy: '#25407a', Pine: '#1f6b4a', Mint: '#8fe3c0', Tan: '#d2b48c', Sky: '#7cc6f2', Plum: '#7b3a6e' };
+
+  // ---------------- pure: which zone goes where on screen ----------------
+  const zoneDef = (game, name) => ((game.layout || {}).zones || {})[split(name).base] || {};
+  function scene(game, view, viewer, seats) {
+    const out = { table: [], side: [], me: [], hand: null, seats: {}, order: [] };
+    const me = viewer < 0 ? 0 : viewer;
+    for (let i = 0; i < seats; i++) if (i !== me || viewer < 0) out.seats[i] = [];
+    for (const [name, z] of Object.entries((view && view.zones) || {})) {
+      const d = zoneDef(game, name), region = z.region || d.region;
+      if (d.hidden || z.hidden) continue;
+      if (z.owner === null || z.owner === undefined) { (region === 'side' ? out.side : out.table).push(name); continue; }
+      if (z.owner === me && viewer >= 0) {
+        if (z.kind === 'hand' && !out.hand && region !== 'me') out.hand = name; else out.me.push(name);
+      } else (out.seats[z.owner] || (out.seats[z.owner] = [])).push(name);
+    }
+    // seats in playing order from the viewer's left round to the right
+    for (let k = 1; k <= seats; k++) { const i = (me + k) % seats; if (out.seats[i]) out.order.push(i); }
+    const rank = n => { const d = zoneDef(game, n); return d.order !== undefined ? d.order : Object.keys((game.layout || {}).zones || {}).indexOf(split(n).base); };
+    for (const k of ['table', 'side', 'me']) out[k].sort((a, b) => rank(a) - rank(b));
+    return out;
+  }
+  // ---------------- pure: what each touch does ----------------
+  const cellKey = (zone, cell) => 'cell:' + zone + ':' + cell;
+  function gestures(moves) {
+    const g = { tap: {}, drag: {}, buttons: [], draggable: new Set(), tappable: new Set() };
+    for (const mv of moves || []) {
+      const u = mv.ui; if (!u) continue;
+      if (u.drag !== undefined) {
+        const to = u.cell !== undefined ? cellKey(u.to, u.cell) : u.to;
+        ((g.drag[u.drag] = g.drag[u.drag] || {})[to] = g.drag[u.drag][to] || []).push(mv);
+        g.draggable.add(u.drag);
+      } else if (u.tap !== undefined) { (g.tap[u.tap] = g.tap[u.tap] || []).push(mv); g.tappable.add(u.tap); }
+      else if (u.button !== undefined) { let b = g.buttons.find(x => x.label === u.button && x.zone === u.zone); if (!b) g.buttons.push(b = { label: u.button, zone: u.zone, moves: [] }); b.moves.push(mv); }
+    }
+    return g;
+  }
+  const targetsOf = (g, piece) => Object.keys(g.drag[piece] || {});
+
+  // ---------------- drawings ----------------
+  const cache = new Map();
+  const svgURL = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  function compOf(game, piece) { const u = TL.components && TL.components.parseUid(piece); return u ? (game.components || []).find(c => c.id === u.id) || null : null; }
+  function faceURL(game, piece, field = 'face') {
+    const k = game.id + '|' + piece + '|' + field; if (cache.has(k)) return cache.get(k);
+    const u = TL.components.parseUid(piece), c = compOf(game, piece); let url = null;
+    try { if (c && (game.faces || {})[c[field]]) url = svgURL(game.faces[c[field]](c, u.copy)); } catch (e) { url = null; }
+    cache.set(k, url); return url;
+  }
+  function backURL(game, back) {
+    const k = game.id + '|back|' + back; if (cache.has(k)) return cache.get(k);
+    const c = (game.components || []).find(x => x.back === back || x.deck === back);
+    let url = null; try { const fn = (game.faces || {})[back] || (c && game.faces[c.back]); if (fn && c) url = svgURL(fn(c, 1)); } catch (e) { url = null; }
+    cache.set(k, url); return url;
+  }
+  const sizeOf = c => (c ? (TL.components.sizeOf(c) || [63, 88]) : [63, 88]);
+  const PIPS = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[28, 28], [50, 50], [72, 72]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]], 6: [[28, 26], [72, 26], [28, 50], [72, 50], [28, 74], [72, 74]] };
+  function dieSVG(d, value, colour) {
+    const v = value || 1, lab = d.labels ? d.labels[v - 1] : null, fill = colour || '#fbf7ee', ink = '#1b1b1b';
+    const inner = !lab && d.sides === 6 ? PIPS[v].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${ink}"/>`).join('')
+      : `<text x="50" y="54" font-family="-apple-system, system-ui, sans-serif" font-weight="800" font-size="${String(lab || v).length > 2 ? 26 : 46}" text-anchor="middle" dominant-baseline="middle" fill="${ink}">${esc(lab || v)}</text>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="18" fill="${fill}" stroke="rgba(0,0,0,.35)" stroke-width="3"/>${inner}</svg>`;
+  }
+
+  const CSS = `
+.tt { position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  font: 15px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #f6f1e6; --card-h: 160px; --card-w: 115px; --gap: 10px; --speed: 1; }
+.tt[data-theme=felt] { background: radial-gradient(ellipse at 50% 40%, #2f8a52 0%, #1c5e36 55%, #0f3a21 100%); }
+.tt[data-theme=wood] { background: repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 3px, rgba(255,255,255,.02) 3px 40px), radial-gradient(ellipse at 50% 30%, #8a5a33, #4b2d16); }
+.tt[data-theme=sand] { background: radial-gradient(ellipse at 50% 40%, #e7cf9a, #c9a96a 70%, #a8864a); color: #2a1d0b; }
+.tt[data-theme=slate] { background: radial-gradient(ellipse at 50% 35%, #46505e, #262c35 70%, #171b21); }
+.tt[data-theme=night] { background: radial-gradient(ellipse at 50% 30%, #2a2350, #141029 70%, #09071a); }
+.tt-top { display: flex; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 70px 6px 140px; justify-content: center; flex-wrap: wrap; min-height: 54px; }
+.tt-seat { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px 8px; border-radius: 14px; background: rgba(0,0,0,.28); border: 2px solid transparent; min-width: 120px; max-width: 46%; }
+.tt-seat.on { border-color: var(--c); box-shadow: 0 0 0 3px rgba(255,255,255,.12), 0 0 18px var(--c); }
+.tt-seat.out { opacity: .45; }
+.tt-who { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.tt-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.35); flex: none; }
+.tt-think { font-weight: 500; opacity: .8; font-size: 13px; }
+.tt-mini { display: flex; gap: 6px; align-items: flex-end; flex-wrap: wrap; --card-h: calc(var(--top-h, 60px)); }
+.tt-table { flex: 1 1 auto; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: var(--gap); padding: 6px 12px; position: relative; }
+.tt-side { position: absolute; right: max(8px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 3; }
+.tt-me { display: flex; flex-wrap: wrap; gap: var(--gap); justify-content: center; align-items: flex-end; padding: 0 12px; position: relative; z-index: 2; }
+.tt-bar { display: flex; gap: 10px; justify-content: center; padding: 6px 12px; min-height: 0; z-index: 4; }
+.tt-hand { position: relative; height: calc(var(--card-h) * .8); flex: none; z-index: 5; }
+.tt-hand .tt-zone { position: absolute; inset: 0; display: block; padding: 0; background: none; border: 0; }
+.tt-zone { position: relative; display: flex; gap: 6px; align-items: center; justify-content: center; padding: 6px; border-radius: 14px; background: rgba(0,0,0,.14); border: 2px dashed rgba(255,255,255,.12); min-width: calc(var(--card-w) * .6); min-height: calc(var(--card-h) * .5); }
+.tt-zone[data-kind=row], .tt-zone[data-kind=area] { flex-wrap: wrap; }
+.tt-zone[data-kind=pile] { width: calc(var(--card-w) + 18px); height: calc(var(--card-h) + 18px); padding: 0; }
+.tt-zone[data-kind=tray] { min-width: 120px; background: rgba(0,0,0,.22); }
+.tt-zone[data-kind=bag] { width: calc(var(--card-w) * .9); height: calc(var(--card-w) * .9); border-radius: 50% 50% 40% 40%; background: rgba(80,50,20,.55); border-style: solid; }
+.tt-zone.tt-target { border-color: #ffe08a; border-style: solid; background: rgba(255,224,138,.16); box-shadow: 0 0 0 3px rgba(255,224,138,.35); }
+.tt-zone.tt-can { border-color: rgba(255,224,138,.8); border-style: solid; }
+.tt-label { position: absolute; left: 8px; top: -9px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 1px 6px; border-radius: 6px; background: rgba(0,0,0,.45); color: #f3ecdc; pointer-events: none; white-space: nowrap; z-index: 2; }
+.tt-count { position: absolute; right: -6px; bottom: -6px; min-width: 30px; height: 30px; border-radius: 15px; background: #13100c; color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; padding: 0 6px; box-shadow: 0 2px 6px rgba(0,0,0,.5); pointer-events: none; z-index: 3; }
+.tt-p { position: relative; flex: none; border-radius: 8px; transition: transform calc(.14s * var(--speed)), box-shadow calc(.14s * var(--speed)); will-change: transform; }
+.tt-p > img { display: block; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; -webkit-user-drag: none; }
+.tt-p.card { width: var(--card-w); height: var(--card-h); box-shadow: 0 3px 8px rgba(0,0,0,.45); }
+.tt-p.plain { background: #fbf7ee; color: #222; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; padding: 6px; }
+.tt-p.back-plain { background: repeating-linear-gradient(45deg, #23417c 0 8px, #2f56a0 8px 16px); border: 3px solid #fbf7ee; }
+.tt-p.die { width: calc(var(--card-w) * .55); height: calc(var(--card-w) * .55); min-width: 48px; min-height: 48px; border-radius: 18%; box-shadow: 0 3px 6px rgba(0,0,0,.45); }
+.tt-p.die.kept { transform: translateY(-10px); box-shadow: 0 0 0 4px #ffd34d, 0 8px 12px rgba(0,0,0,.45); }
+.tt-p.die.locked { filter: grayscale(.6) brightness(.7); }
+.tt-p.token, .tt-p.piece { border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,.5); }
+.tt-p.can { box-shadow: 0 0 0 3px #ffe08a, 0 4px 12px rgba(0,0,0,.5); cursor: pointer; }
+.tt-p.sel { transform: translateY(-18px) scale(1.04); box-shadow: 0 0 0 4px #fff3b0, 0 12px 22px rgba(0,0,0,.55); z-index: 20; }
+.tt-p.lift { opacity: .25; }
+.tt-p.tt-target { box-shadow: 0 0 0 4px #ffe08a; }
+.tt-pile-stack { position: absolute; inset: 9px; }
+.tt-pile-stack .tt-p { position: absolute; left: 0; top: 0; }
+.tt-pile-stack .edge { position: absolute; left: 0; top: 0; width: var(--card-w); height: var(--card-h); border-radius: 8px; background: rgba(240,235,220,.85); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.tt-empty { opacity: .35; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; pointer-events: none; }
+.tt-hand .tt-p { position: absolute; bottom: calc(var(--card-h) * -.22); transform-origin: 50% 120%; }
+.tt-hand .tt-p.sel { transform: translateY(calc(var(--card-h) * -.2)) scale(1.03); }
+.tt-badges { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; pointer-events: none; }
+.tt-badge { font-size: 12px; font-weight: 800; padding: 1px 6px; border-radius: 8px; background: rgba(20,10,30,.82); color: #fff; }
+.tt-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tt-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 2px 10px 2px 3px; border-radius: 17px; background: rgba(0,0,0,.35); font-weight: 800; font-size: 16px; }
+.tt-chip i { width: 28px; height: 28px; border-radius: 50%; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 0 0 2px rgba(255,255,255,.35); display: inline-block; }
+.tt-chip small { font-weight: 600; font-size: 12px; opacity: .8; }
+.tt-chip.can { box-shadow: 0 0 0 3px #ffe08a; cursor: pointer; }
+.tt-btn { min-height: 56px; min-width: 120px; padding: 0 24px; border-radius: 28px; border: 0; font: 800 19px -apple-system, system-ui, sans-serif; color: #2a1606; background: linear-gradient(#ffd977, #f3a73a); box-shadow: 0 4px 0 #a8641d, 0 8px 18px rgba(0,0,0,.4); cursor: pointer; touch-action: manipulation; }
+.tt-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a8641d, 0 4px 10px rgba(0,0,0,.4); }
+.tt-btn.arm { background: linear-gradient(#ff9b8a, #e8523b); color: #fff; }
+.tt-zone .tt-btn { min-height: 48px; min-width: 96px; font-size: 17px; }
+.tt-board { position: relative; }
+.tt-board svg.cells { position: absolute; inset: 0; overflow: visible; }
+.tt-board .cell { fill: rgba(255,255,255,.06); stroke: rgba(255,255,255,.28); stroke-width: 1.5; }
+.tt-board .cell.tt-target { fill: rgba(255,224,138,.35); stroke: #ffe08a; stroke-width: 3; }
+.tt-board .cell.can { stroke: #ffe08a; stroke-width: 3; }
+.tt-board .tt-p { position: absolute; transform: translate(-50%, -50%); }
+.tt-track { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; max-width: 100%; }
+.tt-space { position: relative; min-width: 40px; height: 44px; border-radius: 8px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2); display: flex; align-items: flex-start; justify-content: center; font-weight: 800; font-size: 14px; padding-top: 2px; }
+.tt-space.start { border-color: #ffd34d; }
+.tt-space.tt-target, .tt-space.can { border-color: #ffe08a; background: rgba(255,224,138,.22); }
+.tt-marks { position: absolute; bottom: 3px; left: 2px; right: 2px; display: flex; gap: 2px; justify-content: center; flex-wrap: wrap; }
+.tt-mark { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
+.tt-banner { align-self: center; margin: 2px auto 0; z-index: 30; padding: 6px 16px; border-radius: 18px; background: rgba(10,8,14,.72); font-weight: 700; font-size: 16px; pointer-events: none; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis; }
+.tt-banner:empty { display: none; }
+.tt-ghost { position: fixed; z-index: 9000; pointer-events: none; transform: translate(-50%, -60%) rotate(-3deg) scale(1.06); box-shadow: 0 16px 30px rgba(0,0,0,.55); }
+.tt-pick { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
+.tt-pick .box { background: #221b2e; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 240px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+.tt-pick button { min-height: 52px; border-radius: 12px; border: 0; background: #3b3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; text-align: left; padding: 0 16px; }
+.tt-pick button b { display: inline-block; width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%; background: #ffd34d; color: #2a1606; margin-right: 10px; }
+.tt-zoom { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
+.tt-zoom img { max-width: 88%; max-height: 82%; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+.tt-timer { position: absolute; right: 16px; top: calc(max(10px, env(safe-area-inset-top)) + 58px); z-index: 30; min-width: 64px; padding: 6px 12px; border-radius: 16px; background: rgba(10,8,14,.72); font: 800 20px ui-monospace, Menlo, monospace; text-align: center; }
+.tt-timer.low { background: #c0392b; }
+@keyframes tt-tumble { 0% { transform: rotate(0) translateY(0); } 25% { transform: rotate(160deg) translateY(-26px); } 55% { transform: rotate(300deg) translateY(4px); } 80% { transform: rotate(350deg) translateY(-6px); } 100% { transform: rotate(360deg) translateY(0); } }
+.tt-p.die.roll { animation: tt-tumble calc(.55s * var(--speed)) cubic-bezier(.3,.7,.4,1); }
+@keyframes tt-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.tt-chip.pulse i { animation: tt-pulse calc(.4s * var(--speed)); }
+@media (prefers-reduced-motion: reduce) { .tt { --speed: .01; } }
+`;
+
+  function create(el, o = {}) {
+    const game = o.game, doc = el.ownerDocument;
+    if (!doc.getElementById('tt-css')) { const st = doc.createElement('style'); st.id = 'tt-css'; st.textContent = CSS; doc.head.appendChild(st); }
+    const R = doc.createElement('div'); R.className = 'tt'; R.dataset.theme = o.theme || game.theme || 'felt'; el.appendChild(R);
+    R.innerHTML = '<div class="tt-top"></div><div class="tt-banner"></div><div class="tt-table"></div><div class="tt-side"></div><div class="tt-me"></div><div class="tt-bar"></div><div class="tt-hand"></div>';
+    const $ = c => R.querySelector(c);
+    let frame = null, G = gestures([]), selected = null, armed = null, prevCounts = {}, prevRoll = -1, prevTokens = {}, cardH = 160, lastFitKey = '';
+    const speed = () => (o.speed ? o.speed() : 1);
+    const colourOf = i => COLOURS[(frame && frame.colours && frame.colours[i]) || TL.SEAT_COLOURS[i]] || '#ccc';
+    const nameOf = i => (frame && frame.names && frame.names[i]) || 'Player ' + (i + 1);
+    const label = name => { const d = zoneDef(game, name); return d.label !== undefined ? d.label : split(name).base.replace(/-/g, ' '); };
+
+    // ---- one piece ----
+    function pieceEl(piece, zname, idx, z) {
+      const hidden = TL.zones && TL.zones.isHidden(piece);
+      const p = doc.createElement('div');
+      p.className = 'tt-p';
+      p.dataset.key = hidden ? zname + '#h' + idx : piece;
+      if (!hidden) p.dataset.piece = piece;
+      const dice = frame.view.dice || {};
+      if (!hidden && dice[piece]) {
+        const d = dice[piece]; p.classList.add('die'); if (d.kept) p.classList.add('kept'); if (d.locked) p.classList.add('locked');
+        p.innerHTML = `<img alt="${esc(d.labels ? d.labels[d.value - 1] : d.value)}" src="${svgURL(dieSVG(d, d.value, (game.diceColours || {})[TL.components.parseUid(piece) ? TL.components.parseUid(piece).id : ''] ))}">`;
+        p.dataset.die = '1';
+        return p;
+      }
+      const c = hidden ? (game.components || []).find(x => '?' + (x.back || x.deck || x.kind) === piece) : compOf(game, piece);
+      const kind = c ? c.kind : 'card';
+      const [w, h] = sizeOf(c);
+      const scale = cardH / 88;
+      if (kind === 'card') p.classList.add('card');
+      else { p.classList.add(kind === 'piece' ? 'piece' : 'token'); const px = Math.max(44, w * scale * 1.15), py = Math.max(44, h * scale * 1.15); p.style.width = px + 'px'; p.style.height = py + 'px'; if (kind === 'tile' || kind === 'board') p.style.borderRadius = '6px'; }
+      if (kind === 'card' && (w / h > 1.05)) { p.style.width = 'var(--card-h)'; p.style.height = 'var(--card-w)'; }
+      const showBack = hidden || (z && TL.zones && (z.shown[piece] || z.face) === 'down' && !(frame.viewer >= 0 && z.seen && z.seen[piece] && z.seen[piece].includes(frame.viewer)));
+      const url = hidden ? backURL(game, piece.slice(1)) : showBack ? faceURL(game, piece, 'back') : faceURL(game, piece, 'face');
+      if (url) p.innerHTML = `<img alt="${esc(hidden || showBack ? 'face down' : (c && c.name) || piece)}" src="${url}">`;
+      else if (hidden || showBack) p.classList.add('back-plain');
+      else { p.classList.add('plain'); p.textContent = (c && c.name) || (game.pieceName ? game.pieceName(piece) : piece); if (kind === 'piece' && c && c.colour) { p.style.background = c.colour; } }
+      if (!hidden && !showBack) p.dataset.up = '1';
+      const st = (frame.view.statuses || {})[piece];
+      if (st && st.length) p.insertAdjacentHTML('beforeend', `<div class="tt-badges">${st.map(x => `<span class="tt-badge">${esc(x.name)}${x.amount > 1 ? ' ' + x.amount : ''}</span>`).join('')}</div>`);
+      return p;
+    }
+    // ---- one zone ----
+    function zoneEl(name, opts = {}) {
+      const z = frame.view.zones[name], d = zoneDef(game, name);
+      const Z = doc.createElement('div'); Z.className = 'tt-zone'; Z.dataset.zone = name; Z.dataset.kind = z.kind; Z.dataset.target = name;
+      if (opts.mini) Z.classList.add('mini');
+      const lab = label(name); if (lab && z.kind !== 'hand') Z.insertAdjacentHTML('beforeend', `<span class="tt-label">${esc(lab)}</span>`);
+      if (z.kind === 'pile') {
+        const stack = doc.createElement('div'); stack.className = 'tt-pile-stack';
+        const n = z.items.length, edges = Math.min(4, Math.max(0, n - 1));
+        for (let i = edges; i >= 1; i--) stack.insertAdjacentHTML('beforeend', `<div class="edge" style="transform: translate(${-i * 2}px, ${i * 2}px)"></div>`);
+        if (n) { const top = z.items[n - 1], p = pieceEl(top, name, 'top', z); if (TL.zones.isHidden(top)) p.dataset.key = name + '#top'; stack.appendChild(p); }
+        else stack.insertAdjacentHTML('beforeend', '<div class="tt-empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">empty</div>');
+        Z.appendChild(stack);
+        if (n > 1 || d.count) Z.insertAdjacentHTML('beforeend', `<span class="tt-count">${n}</span>`);
+      } else if (z.kind === 'bag') {
+        Z.insertAdjacentHTML('beforeend', `<span class="tt-count" style="position:static">${z.items.length}</span>`);
+      } else if (z.kind === 'grid' && d.grid) Z.appendChild(boardEl(name, z, d));
+      else if (z.kind === 'track' && d.track) Z.appendChild(trackEl(name, z, d));
+      else if (z.kind === 'hand' && opts.fan) fan(Z, name, z);
+      else { z.items.forEach((p, i) => Z.appendChild(pieceEl(p, name, i, z))); if (!z.items.length && z.kind !== 'tray') Z.insertAdjacentHTML('beforeend', `<span class="tt-empty">${esc(d.empty || '')}</span>`); }
+      for (const b of G.buttons.filter(x => x.zone === name)) Z.appendChild(buttonEl(b));
+      return Z;
+    }
+    function fan(Z, name, z) {
+      const n = z.items.length, W = (R.clientWidth || 800) - 24, cw = cardH * 63 / 88;
+      const step = n <= 1 ? 0 : Math.min(cw * 1.04, (W - cw) / (n - 1));
+      const left0 = (W - (step * (n - 1) + cw)) / 2 + 12;
+      z.items.forEach((p, i) => { const e = pieceEl(p, name, i, z); e.style.left = (left0 + i * step) + 'px'; const a = n > 1 ? (i - (n - 1) / 2) * Math.min(3, 18 / n) : 0; e.style.rotate = a + 'deg'; Z.appendChild(e); });
+    }
+    function boardEl(name, z, d) {
+      const Gd = TL.grid.fromBoard(d.grid), cells = Gd.cells(), B = doc.createElement('div'); B.className = 'tt-board';
+      const avail = Math.min((R.clientWidth || 800) * 0.92, (R.clientHeight || 1000) * 0.42);
+      let size = 40, pts;
+      if (Gd.type === 'hex') {
+        const raw = cells.map(c => Gd.toPixel(c, 1)), xs = raw.map(p => p[0]), ys = raw.map(p => p[1]);
+        const w = Math.max(...xs) - Math.min(...xs) + 2, h = Math.max(...ys) - Math.min(...ys) + 2; size = Math.max(22, avail / Math.max(w, h));
+        const ox = -Math.min(...xs) * size + size, oy = -Math.min(...ys) * size + size;
+        pts = c => { const [x, y] = Gd.toPixel(c, size); return [x + ox, y + oy]; };
+        B.style.width = (w * size) + 'px'; B.style.height = (h * size) + 'px';
+      } else { size = Math.max(36, avail / Math.max(Gd.w, Gd.h)); pts = c => Gd.toPixel(c, size); B.style.width = Gd.w * size + 'px'; B.style.height = Gd.h * size + 'px'; }
+      if (d.board) { const u = faceURL(game, d.board + '#1'); if (u) B.style.background = `center / 100% 100% no-repeat url("${u}")`; }
+      let svg = `<svg class="cells" width="100%" height="100%">`;
+      for (const c of cells) {
+        const key = cellKey(name, c), cls = 'cell' + (G.tappable.has(key) ? ' can' : '');
+        if (Gd.type === 'hex') { const [cx, cy] = pts(c); const poly = [...Array(6).keys()].map(i => { const a = Math.PI / 180 * (60 * i - (Gd.orientation === 'pointy' ? 30 : 0)); return (cx + size * 0.96 * Math.cos(a)).toFixed(1) + ',' + (cy + size * 0.96 * Math.sin(a)).toFixed(1); }).join(' '); svg += `<polygon class="${cls}" data-target="${esc(key)}" points="${poly}"/>`; }
+        else { const [cx, cy] = pts(c); svg += `<rect class="${cls}" data-target="${esc(key)}" x="${cx - size / 2 + 1}" y="${cy - size / 2 + 1}" width="${size - 2}" height="${size - 2}" rx="4"/>`; }
+      }
+      B.innerHTML = svg + '</svg>';
+      const list = z.cellList || z.items.map(p => (z.cells || {})[p]);
+      z.items.forEach((p, i) => { const c = list[i]; if (c === null || c === undefined) return; const e = pieceEl(p, name, i, z); const [x, y] = pts(String(c)); e.style.left = x + 'px'; e.style.top = y + 'px'; if (!e.classList.contains('card')) { e.style.width = e.style.height = Math.max(36, size * 1.2) + 'px'; } else { e.style.height = size * 1.6 + 'px'; e.style.width = size * 1.15 + 'px'; } B.appendChild(e); });
+      return B;
+    }
+    function trackEl(name, z, d) {
+      const T = (frame.view.tracks || {})[d.track]; const box = doc.createElement('div'); box.className = 'tt-track';
+      if (!T) return box;
+      const def = T.def, lo = def.length !== undefined ? 0 : def.min || 0, hi = def.length !== undefined ? def.length : def.max;
+      const at = {}; for (const [who, v] of Object.entries(T.at)) (at[v] = at[v] || []).push(who);
+      const nowhere = Object.keys(T.at).length === 0;
+      for (let v = lo; v <= hi; v++) {
+        const key = 'space:' + name + ':' + v;
+        const marks = (at[v] || []).map(w => `<i class="tt-mark" style="--c:${isNaN(w) ? '#fff' : colourOf(Number(w))}"></i>`).join('') + (nowhere && v === def.start && d.marker ? '<i class="tt-mark" style="--c:#fff"></i>' : '');
+        box.insertAdjacentHTML('beforeend', `<div class="tt-space${v === def.start ? ' start' : ''}${G.tappable.has(key) ? ' can' : ''}" data-target="${esc(key)}">${v}<div class="tt-marks">${marks}</div></div>`);
+      }
+      return box;
+    }
+    function chips(holder) {
+      const T = (frame.view.tokens || {})[holder]; if (!T) return '';
+      const looks = game.tokens || {};
+      return Object.entries(T).filter(([t]) => !(looks[t] && looks[t].hidden)).map(([t, n]) => {
+        const L = looks[t] || {}, key = 'token:' + holder + ':' + t, pulse = prevTokens[key] !== undefined && prevTokens[key] !== n;
+        return `<span class="tt-chip${G.tappable.has(key) ? ' can' : ''}${pulse ? ' pulse' : ''}" data-target="${esc(key)}" style="--c:${esc(L.colour || '#f5c542')}"><i></i>${n}<small>${esc(L.label || t)}</small></span>`;
+      }).join('');
+    }
+    function buttonEl(b) { const e = doc.createElement('button'); e.className = 'tt-btn'; e.type = 'button'; e.textContent = b.label; e.dataset.button = b.label + '|' + (b.zone || ''); if (armed && armed.button === e.dataset.button) { e.classList.add('arm'); e.textContent = 'Tap again: ' + b.label; } return e; }
+
+    // ---- the whole table ----
+    function render(f) {
+      const before = new Map(), zoneRects = new Map();
+      if (frame) { R.querySelectorAll('[data-key]').forEach(e => before.set(e.dataset.key, e.getBoundingClientRect())); R.querySelectorAll('[data-zone]').forEach(e => zoneRects.set(e.dataset.zone, e.getBoundingClientRect())); }
+      frame = f; G = gestures(f.moves || []);
+      if (selected && !G.draggable.has(selected)) selected = null;
+      const view = f.view || {}, sc = scene(game, view, f.viewer, f.seats);
+      fit(sc);
+      // seats across the top
+      const top = $('.tt-top'); top.innerHTML = '';
+      for (const i of sc.order) {
+        const S = doc.createElement('div'); S.className = 'tt-seat' + ((f.active || []).includes(i) ? ' on' : '') + (view.out && view.out.includes(i) ? ' out' : ''); S.style.setProperty('--c', colourOf(i));
+        const think = f.bots && f.bots[i] !== undefined && (f.active || []).includes(i) ? '<span class="tt-think">thinking…</span>' : '';
+        S.innerHTML = `<div class="tt-who"><span class="tt-dot"></span>${esc(nameOf(i))} ${think}</div><div class="tt-chips">${chips(i)}</div>`;
+        const mini = doc.createElement('div'); mini.className = 'tt-mini';
+        for (const zn of sc.seats[i] || []) { const zz = view.zones[zn]; if (zz.kind === 'hand') { mini.insertAdjacentHTML('beforeend', `<div class="tt-zone" data-zone="${esc(zn)}" data-target="${esc(zn)}" data-kind="pile" style="width:46px;height:62px;border:0;background:none"><div class="tt-p card back-plain" data-key="${esc(zn)}#stack" style="width:44px;height:60px"></div><span class="tt-count">${zz.items.length}</span></div>`); continue; } mini.appendChild(zoneEl(zn, { mini: true })); }
+        if (mini.children.length) S.appendChild(mini);
+        top.appendChild(S);
+      }
+      const T = $('.tt-table'); T.innerHTML = ''; for (const zn of sc.table) T.appendChild(zoneEl(zn));
+      if (view.tokens && (view.tokens.pool || game.showSupply && view.tokens.supply)) T.insertAdjacentHTML('beforeend', `<div class="tt-zone" data-kind="area" style="min-height:0"><span class="tt-label">Pool</span><div class="tt-chips">${chips('pool')}${game.showSupply ? chips('supply') : ''}</div></div>`);
+      const side = $('.tt-side'); side.innerHTML = ''; for (const zn of sc.side) side.appendChild(zoneEl(zn));
+      const me = $('.tt-me'); me.innerHTML = '';
+      if (f.viewer >= 0 && view.tokens && view.tokens[f.viewer]) me.insertAdjacentHTML('beforeend', `<div class="tt-chips" style="align-self:center">${chips(f.viewer)}</div>`);
+      for (const zn of sc.me) me.appendChild(zoneEl(zn));
+      const bar = $('.tt-bar'); bar.innerHTML = ''; for (const b of G.buttons.filter(x => !x.zone || !R.querySelector(`[data-zone="${CSS_ESC(x.zone)}"]`))) bar.appendChild(buttonEl(b));
+      const hand = $('.tt-hand'); hand.innerHTML = ''; hand.style.display = sc.hand ? '' : 'none'; if (sc.hand) hand.appendChild(zoneEl(sc.hand, { fan: true }));
+      $('.tt-banner').textContent = f.banner || '';
+      let tm = R.querySelector('.tt-timer');
+      if (f.timer) { if (!tm) { tm = doc.createElement('div'); tm.className = 'tt-timer'; R.appendChild(tm); } const sec = Math.ceil(f.timer.left / 1000); tm.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); tm.classList.toggle('low', f.timer.left <= 5000); } else if (tm) tm.remove();
+      mark();
+      animate(before, zoneRects, view);
+      prevTokens = {}; for (const [h, ts] of Object.entries(view.tokens || {})) for (const [t, n] of Object.entries(ts)) prevTokens['token:' + h + ':' + t] = n;
+    }
+    const CSS_ESC = s => String(s).replace(/["\\]/g, '\\$&');
+    // light up what may be touched
+    function mark() {
+      R.querySelectorAll('.tt-p.can,.tt-p.sel,.tt-target,.tt-zone.tt-can').forEach(e => e.classList.remove('can', 'sel', 'tt-target', 'tt-can'));
+      for (const k of new Set([...G.tappable, ...G.draggable])) {
+        R.querySelectorAll(`[data-piece="${CSS_ESC(k)}"]`).forEach(e => e.classList.add('can'));
+        R.querySelectorAll(`.tt-zone[data-zone="${CSS_ESC(k)}"]`).forEach(e => e.classList.add('tt-can'));
+      }
+      if (selected) {
+        R.querySelectorAll(`[data-piece="${CSS_ESC(selected)}"]`).forEach(e => e.classList.add('sel'));
+        for (const t of targetsOf(G, selected)) R.querySelectorAll(`[data-target="${CSS_ESC(t)}"]`).forEach(e => e.classList.add('tt-target'));
+      }
+    }
+    // size cards to the screen: the hand's cards as big as the screen allows, then the table shrinks until it fits
+    function fit(sc) {
+      const W = R.clientWidth || 820, H = R.clientHeight || 1180;
+      const key = W + 'x' + H + ':' + sc.table.join() + ':' + sc.me.join() + ':' + (sc.hand || '') + ':' + Object.values(frame.view.zones || {}).map(z => z.items.length).join();
+      if (key === lastFitKey) return;
+      lastFitKey = key;
+      cardH = Math.round(Math.min(H * (sc.hand ? 0.25 : 0.3), W * 0.27 * 88 / 63, 330));
+      setSize(cardH);
+      R.style.setProperty('--top-h', Math.round(Math.min(64, H * 0.06)) + 'px');
+    }
+    function setSize(h) { R.style.setProperty('--card-h', h + 'px'); R.style.setProperty('--card-w', Math.round(h * 63 / 88) + 'px'); }
+    function shrinkTable() {
+      const T = $('.tt-table'); if (!T.clientHeight) return;
+      let h = cardH;
+      for (let i = 0; i < 10 && (T.scrollHeight > T.clientHeight + 2 || T.scrollWidth > T.clientWidth + 2); i++) { h = Math.round(h * 0.9); T.style.setProperty('--card-h', h + 'px'); T.style.setProperty('--card-w', Math.round(h * 63 / 88) + 'px'); }
+    }
+    // every piece glides from where it was; cards that come out of a face-down pile flip; dice that were rolled tumble
+    function animate(before, zoneRects, view) {
+      shrinkTable();
+      const ms = 280 * speed();
+      const counts = {}; for (const [n, z] of Object.entries(view.zones || {})) counts[n] = z.items.length;
+      const sources = Object.keys(counts).filter(n => prevCounts[n] !== undefined && counts[n] < prevCounts[n]).map(n => ({ n, left: prevCounts[n] - counts[n] }));
+      const rolled = view.lastRoll && view.lastRoll.n !== prevRoll ? new Set(view.lastRoll.pieces) : new Set();
+      if (view.lastRoll) prevRoll = view.lastRoll.n;
+      prevCounts = counts;
+      if (!before.size) return;
+      R.querySelectorAll('[data-key]').forEach(e => {
+        if (!e.animate) return;
+        const r1 = e.getBoundingClientRect();
+        let r0 = before.get(e.dataset.key), flip = false;
+        if (!r0) {
+          const zn = e.closest('[data-zone]') && e.closest('[data-zone]').dataset.zone;
+          const src = sources.find(x => x.left > 0 && x.n !== zn);
+          if (src && zoneRects.has(src.n)) { r0 = zoneRects.get(src.n); src.left--; const sz = view.zones[src.n]; flip = !!e.dataset.up && sz && (sz.face === 'down' || sz.kind === 'pile' && sz.face !== 'up'); }
+        }
+        if (rolled.has(e.dataset.key)) { e.classList.remove('roll'); void e.offsetWidth; e.classList.add('roll'); if (TL.sound) TL.sound.play('roll'); }
+        if (!r0 || !r1.width) return;
+        const dx = (r0.left + r0.width / 2) - (r1.left + r1.width / 2), dy = (r0.top + r0.height / 2) - (r1.top + r1.height / 2);
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        const s0 = r0.width && r1.width ? Math.min(2, r0.width / r1.width) : 1;
+        const frames = flip ? [{ transform: `translate(${dx}px, ${dy}px) scale(${s0}) rotateY(180deg)` }, { transform: `translate(${dx / 2}px, ${dy / 2}px) scale(${(s0 + 1) / 2}) rotateY(90deg)`, offset: 0.5 }, { transform: 'none' }]
+          : [{ transform: `translate(${dx}px, ${dy}px) scale(${s0})` }, { transform: 'none' }];
+        try { e.animate(frames, { duration: flip ? ms * 1.5 : ms, easing: 'cubic-bezier(.2,.8,.25,1)' }); } catch (err) { /* old browser: no animation */ }
+      });
+    }
+
+    // ---------------- touch ----------------
+    let press = null, ghost = null;
+    const pt = e => [e.clientX, e.clientY];
+    function targetAt(x, y) { const h = doc.elementFromPoint ? doc.elementFromPoint(x, y) : null; const t = h && h.closest('[data-target],[data-piece]'); return t ? (t.dataset.piece && G.drag[selected] && G.drag[selected][t.dataset.piece] ? t.dataset.piece : t.dataset.target || t.dataset.piece) : null; }
+    function onDown(e) {
+      if (e.button > 0) return;
+      const b = e.target.closest('[data-button]'); if (b) return;
+      const p = e.target.closest('[data-piece]'), t = e.target.closest('[data-target]');
+      press = { x: e.clientX, y: e.clientY, piece: p ? p.dataset.piece : null, target: t ? t.dataset.target : null, el: p, moved: false, id: e.pointerId };
+      press.long = setTimeout(() => { if (press && !press.moved && press.el && press.el.dataset.up) zoom(press.el); press && (press.zoomed = true); }, 480);
+    }
+    function onMove(e) {
+      if (!press || e.pointerId !== press.id) return;
+      const d = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+      if (!press.moved && d > 10) { press.moved = true; clearTimeout(press.long); if (press.piece && G.draggable.has(press.piece)) startDrag(press); }
+      if (ghost) { ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; hover(e.clientX, e.clientY); }
+    }
+    let hovered = null;
+    function hover(x, y) { const t = targetAt(x, y); if (t === hovered) return; hovered = t; R.querySelectorAll('.tt-hover').forEach(e => e.classList.remove('tt-hover')); }
+    function startDrag(p) {
+      selected = p.piece; mark();
+      ghost = p.el.cloneNode(true); ghost.classList.remove('sel', 'can'); ghost.classList.add('tt-ghost');
+      const r = p.el.getBoundingClientRect(); ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px'; ghost.style.left = p.x + 'px'; ghost.style.top = p.y + 'px'; ghost.style.rotate = '';
+      doc.body.appendChild(ghost); p.el.classList.add('lift');
+      if (TL.sound) TL.sound.play('tap');
+    }
+    function onUp(e) {
+      if (!press || e.pointerId !== press.id) return;
+      clearTimeout(press.long);
+      const p = press; press = null;
+      if (p.zoomed) return;
+      if (ghost) {
+        ghost.style.display = 'none'; const t = targetAt(e.clientX, e.clientY); ghost.remove(); ghost = null;
+        if (p.el) p.el.classList.remove('lift');
+        const list = t && (G.drag[p.piece] || {})[t];
+        if (list) { selected = null; perform(list, 'drag:' + p.piece + '>' + t); } else { selected = null; mark(); }
+        return;
+      }
+      if (p.moved) return;
+      tap(p.piece, p.target);
+    }
+    function tap(piece, target) {
+      if (selected) {
+        const t = (piece && G.drag[selected] && G.drag[selected][piece]) ? piece : target;
+        const list = t && G.drag[selected][t];
+        if (list) { const s = selected; selected = null; perform(list, 'drag:' + s + '>' + t); return; }
+        if (piece === selected) { selected = null; mark(); return; }
+      }
+      const key = piece && G.tap[piece] ? piece : target && G.tap[target] ? target : null;
+      if (key) { selected = null; perform(G.tap[key], 'tap:' + key); return; }
+      if (piece && G.draggable.has(piece)) { selected = piece; mark(); if (TL.sound) TL.sound.play('tap'); return; }
+      if (selected) { selected = null; mark(); }
+      else if (piece || target) { if (o.onNothing) o.onNothing(piece || target); }
+    }
+    function perform(list, gesture) {
+      if (list.length > 1) return choose(list);
+      const mv = list[0];
+      if (mv.ui && mv.ui.confirm && !(armed && armed.gesture === gesture)) { armed = { gesture, until: Date.now() + 3000 }; if (o.toast) o.toast('Tap again to ' + (mv.ui.label || 'confirm')); return; }
+      armed = null;
+      o.onMove(mv);
+    }
+    function choose(list) {
+      const P = doc.createElement('div'); P.className = 'tt-pick';
+      P.innerHTML = `<div class="box">${list.map((m, i) => `<button data-i="${i}"><b>${i + 1}</b>${esc((m.ui && m.ui.label) || (game.describe ? game.describe(m) : m.move))}</button>`).join('')}<button data-i="-1" style="background:#2a2338;text-align:center">Not now</button></div>`;
+      P.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b && e.target !== P) return; P.remove(); const i = b ? Number(b.dataset.i) : -1; if (i >= 0) o.onMove(list[i]); });
+      R.appendChild(P);
+    }
+    function zoom(el) {
+      const img = el.querySelector('img'); if (!img) return;
+      const Zm = doc.createElement('div'); Zm.className = 'tt-zoom'; Zm.innerHTML = `<img alt="" src="${img.src}">`;
+      Zm.addEventListener('pointerup', () => Zm.remove()); R.appendChild(Zm);
+    }
+    function onClick(e) {
+      const b = e.target.closest('[data-button]'); if (!b || !R.contains(b)) return;
+      const [label0, zone] = b.dataset.button.split('|'), bt = G.buttons.find(x => x.label === label0 && (x.zone || '') === zone);
+      if (!bt) return;
+      if (bt.moves.length === 1 && bt.moves[0].ui.confirm && !(armed && armed.button === b.dataset.button)) { armed = { button: b.dataset.button }; render(frame); return; }
+      armed = null; perform(bt.moves.map(m => Object.assign({}, m, { ui: Object.assign({}, m.ui, { confirm: false }) })), 'button:' + b.dataset.button);
+    }
+    R.addEventListener('pointerdown', onDown);
+    R.addEventListener('pointermove', onMove);
+    R.addEventListener('pointerup', onUp);
+    R.addEventListener('pointercancel', () => { if (ghost) { ghost.remove(); ghost = null; } if (press && press.el) press.el.classList.remove('lift'); press = null; selected = null; mark(); });
+    R.addEventListener('click', onClick);
+    R.addEventListener('contextmenu', e => e.preventDefault());
+    const onResize = () => { lastFitKey = ''; if (frame) render(frame); };
+    if (doc.defaultView) doc.defaultView.addEventListener('resize', onResize);
+
+    return { el: R, render, destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); R.remove(); }, tap, get selected() { return selected; } };
+  }
+
+  TL.tabletop = { create, scene, gestures, targetsOf, dieSVG, COLOURS, cellKey };
+})(typeof window !== 'undefined' ? window : globalThis);

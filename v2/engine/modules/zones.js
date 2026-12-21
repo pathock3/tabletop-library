@@ -10,6 +10,7 @@
      items   piece ids (copy ids such as "mine-dig#2", or any string a game uses). The END of the list is the TOP.
      shown   { piece: 'up' | 'down' }  a single piece lying differently from its zone (a card turned face up on a pile)
      seen    { piece: [seats] }        seats that have peeked at a face-down piece (it stays face down for the rest)
+     cells   { piece: cell }           where a piece sits inside a grid or track zone ("x,y", or a space number)
    Refusals throw TL.illegal(...), so inside a move they refuse the move cleanly (the state goes back as it was).
    ===================================================================== */
 (function (root) {
@@ -38,7 +39,7 @@
   const owned = (s, base) => Object.keys(s.zones || {}).filter(n => split(n).base === base).sort((a, b) => split(a).seat - split(b).seat);
   const ofSeat = (s, seat) => Object.keys(s.zones || {}).filter(n => s.zones[n].owner === seat);
 
-  function forget(z, piece) { delete z.shown[piece]; delete z.seen[piece]; }
+  function forget(z, piece) { delete z.shown[piece]; delete z.seen[piece]; if (z.cells) delete z.cells[piece]; }
   function remove(s, piece) {
     const n = where(s, piece); if (!n) no(piece + ' is not on the table');
     const z = s.zones[n]; z.items.splice(z.items.indexOf(piece), 1); forget(z, piece); return n;
@@ -52,7 +53,19 @@
     else if (typeof o.at === 'number') z.items.splice(o.at, 0, ...list);
     else z.items.push(...list);
     if (o.face) for (const p of list) z.shown[p] = o.face;
+    if (o.cell !== undefined) { if (!z.cells) z.cells = {}; for (const p of list) z.cells[p] = o.cell; }
     return list;
+  }
+  // grid and track zones: where a piece sits, which piece sits on a cell, and moving a piece to a cell (in the same or another zone)
+  function cellOf(s, piece) { const n = where(s, piece); return n && s.zones[n].cells ? s.zones[n].cells[piece] : undefined; }
+  function onCell(s, name, cell) { const z = zone(s, name); return z.cells ? z.items.filter(p => z.cells[p] === cell) : []; }
+  function place(s, piece, name, cell, o = {}) {
+    const z = zone(s, name);
+    if (o.alone && onCell(s, name, cell).some(p => p !== piece)) no('that space is taken');
+    if (where(s, piece) === name) { if (!z.cells) z.cells = {}; z.cells[piece] = cell; return name; }
+    if (where(s, piece)) remove(s, piece);
+    add(s, name, piece, Object.assign({}, o, { cell }));
+    return name;
   }
   function move(s, piece, to, o = {}) { const from = remove(s, piece); add(s, to, piece, o); return from; }
   // move the top n (default 1) from one zone to another, one at a time, so the first moved ends up underneath
@@ -92,6 +105,7 @@
     const u = TL.components.parseUid(piece), c = u && game.components.find(x => x.id === u.id);
     return '?' + (c ? (c.back || c.deck || c.kind) : '');
   }
+  const isHidden = p => typeof p === 'string' && p[0] === '?';
   function view(s, seat, game) {
     if (!s || !s.zones) return s;
     const v = JSON.parse(JSON.stringify(s));
@@ -99,12 +113,12 @@
       z.items = z.items.map(p => (visible(s, p, seat) ? p : hiddenAs(p, game)));
       for (const k of Object.keys(z.shown)) if (!z.items.includes(k)) delete z.shown[k];
       for (const k of Object.keys(z.seen)) if (!z.items.includes(k)) delete z.seen[k];
+      if (z.cells) { const c = {}; z.cellList = s.zones[n].items.map((p, i) => { if (z.cells[p] !== undefined && !isHidden(z.items[i])) c[z.items[i]] = z.cells[p]; return z.cells[p] === undefined ? null : z.cells[p]; }); z.cells = c; }
       if (n && z.kind === 'bag') z.items = z.items.map(() => '?');
     }
     if (v.dice) for (const k of Object.keys(v.dice)) if (!s.zones || (where(s, k) && !visible(s, k, seat))) delete v.dice[k];
     return v;
   }
-  const isHidden = p => typeof p === 'string' && p[0] === '?';
 
   // Build the zones from the game's layout and put the pieces where layout.setup says.
   //   A zone owned by 'seat' becomes one zone per seat (hand@0, hand@1, ...).
@@ -141,6 +155,6 @@
     return out;
   }
 
-  TL.zones = { at, split, make, zone, has, items, count, top, where, owned, ofSeat, remove, add, move, moveTop, moveAll, shuffle, pull, flip, faceOf, peek, visible, view, isHidden, setup, all, problems };
+  TL.zones = { cellOf, onCell, place, at, split, make, zone, has, items, count, top, where, owned, ofSeat, remove, add, move, moveTop, moveAll, shuffle, pull, flip, faceOf, peek, visible, view, isHidden, setup, all, problems };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.zones;
 })(typeof window !== 'undefined' ? window : globalThis);

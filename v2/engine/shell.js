@@ -1,0 +1,180 @@
+/* =====================================================================
+   TL SHELL: the page around the table (SPEC 3.5).  The same for every game.
+     const S = TL.shell.create(element, { game, store, home: '../index.html', onMenu })
+     S.start({ saved }) -> Promise of { action: 'new', players: [{ kind: 'human' | 'bot', level, name }], teach } or { action: 'continue' }
+     S.menu({ items })   the one in-game menu: How to play, settings, the game's own items, new game, back to the library
+     S.toast(text)       short news
+     S.tip(id, text)     a first-time tip: once per device, on the right; with "Teach me how to play" every tip shows again
+     S.cover(name, why)  the pass-the-iPad screen -> Promise when that person taps Ready
+     S.prompt({ title, kind: 'text' | 'number' | 'pick', options, min, max }) -> Promise of the answer (null = cancelled)
+     S.end({ title, lines }) -> Promise of 'again' | 'home'
+     S.busy()            a cover, prompt or menu is open (computer players wait)
+     S.settings          { sound: true, speed: 1, undo } kept on this device (store 'settings')
+   The game gives its title, art (an SVG string for the new-game screen), theme, help (How to play, plain text with blank
+   lines between paragraphs) and tips ({ id: text }).
+   ===================================================================== */
+(function (root) {
+  'use strict';
+  const TL = root.TL || (root.TL = {});
+  const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const CSS = `
+.sh { position: absolute; inset: 0; pointer-events: none; z-index: 100; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #f6f1e6; }
+.sh > * { pointer-events: auto; }
+.sh-menu-btn { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: 52px; height: 52px; border-radius: 26px; border: 1px solid rgba(255,255,255,.3); background: rgba(18,14,26,.72); color: #fff; font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.sh-menu-btn[hidden] { display: none; }
+.sh-scrim { position: absolute; inset: 0; background: rgba(5,3,10,.62); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+.sh-card { width: min(520px, 100%); max-height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: #1f1a2a; border-radius: 22px; padding: 22px; box-shadow: 0 18px 50px rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.1); }
+.sh-card h2 { margin: 0 0 8px; font-size: 24px; } .sh-card h3 { margin: 18px 0 6px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #c6bdd8; }
+.sh-card p { margin: 8px 0; color: #e7e0f2; }
+.sh-b { display: block; width: 100%; min-height: 54px; margin-top: 10px; border: 0; border-radius: 14px; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; cursor: pointer; text-align: center; text-decoration: none; line-height: 54px; }
+.sh-b.go { background: linear-gradient(#ffd977, #f3a73a); color: #2a1606; box-shadow: 0 4px 0 #a8641d; }
+.sh-b.quiet { background: transparent; color: #c6bdd8; font-weight: 600; min-height: 44px; line-height: 44px; }
+.sh-row { display: flex; gap: 8px; align-items: center; }
+.sh-seg { display: flex; border-radius: 12px; overflow: hidden; border: 1px solid #4b4163; }
+.sh-seg button { flex: 1; min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: #2a2338; color: #d8d0e8; font: 600 15px -apple-system, system-ui, sans-serif; cursor: pointer; }
+.sh-seg button.on { background: #6b4bd8; color: #fff; }
+.sh-player { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07); flex-wrap: wrap; }
+.sh-player .dot { width: 18px; height: 18px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
+.sh-player input { flex: 1 1 120px; min-width: 0; min-height: 44px; border-radius: 10px; border: 1px solid #4b4163; background: #15111d; color: #fff; font: 16px -apple-system, system-ui, sans-serif; padding: 0 10px; }
+.sh-start { position: absolute; inset: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 0%, #3b2a5c, #140f1f 70%); }
+.sh-art { width: min(440px, 80vw); margin: 10px auto 6px; filter: drop-shadow(0 16px 28px rgba(0,0,0,.6)); }
+.sh-art svg { width: 100%; height: auto; display: block; border-radius: 14px; }
+.sh-title { font-size: clamp(34px, 7vw, 56px); font-weight: 900; text-align: center; margin: 8px 0 2px; letter-spacing: .5px; text-shadow: 0 4px 18px rgba(0,0,0,.6); }
+.sh-sub { color: #c6bdd8; text-align: center; margin-bottom: 14px; }
+.sh-start .sh-card { margin-top: 10px; }
+.sh-check { display: flex; gap: 10px; align-items: center; min-height: 48px; margin-top: 8px; font-weight: 600; cursor: pointer; }
+.sh-check input { width: 24px; height: 24px; }
+.sh-tip { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 30%; width: min(300px, 70vw); background: #fff6d8; color: #2a1d0b; border-radius: 16px; padding: 14px 16px 10px; box-shadow: 0 12px 30px rgba(0,0,0,.45); font-size: 16px; animation: sh-in .25s ease-out; }
+.sh-tip b { display: block; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #8a5a14; margin-bottom: 4px; }
+.sh-tip button { margin-top: 8px; min-height: 44px; width: 100%; border: 0; border-radius: 10px; background: #2a1d0b; color: #fff6d8; font: 700 16px -apple-system, system-ui, sans-serif; }
+.sh-toast { position: absolute; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 30%); transform: translateX(-50%); background: rgba(10,8,14,.86); color: #fff; padding: 10px 18px; border-radius: 22px; font-weight: 700; pointer-events: none; animation: sh-in .2s ease-out; max-width: 86%; text-align: center; }
+.sh-cover { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, #2b2140, #0d0a14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+.sh-cover .who { font-size: clamp(30px, 6vw, 48px); font-weight: 900; }
+.sh-cover .sh-b { max-width: 360px; }
+.sh-help { white-space: pre-wrap; }
+.sh-field { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid #4b4163; background: #15111d; color: #fff; font: 20px -apple-system, system-ui, sans-serif; padding: 0 12px; box-sizing: border-box; }
+.sh-end-lines p { font-size: 18px; }
+@keyframes sh-in { from { opacity: 0; transform: translateY(8px) translateX(var(--tx, 0)); } to { opacity: 1; } }
+`;
+  const DEFAULTS = { sound: true, speed: 1 };
+
+  function create(el, o = {}) {
+    const doc = el.ownerDocument, game = o.game || {}, st = o.store;
+    if (!doc.getElementById('sh-css')) { const s = doc.createElement('style'); s.id = 'sh-css'; s.textContent = CSS; doc.head.appendChild(s); }
+    const R = doc.createElement('div'); R.className = 'sh'; el.appendChild(R);
+    const settings = Object.assign({}, DEFAULTS, (st && st.json('settings')) || {});
+    const saveSettings = () => { if (st) st.setJSON('settings', settings); if (TL.sound) TL.sound.on(settings.sound); };
+    saveSettings();
+    let open = 0, teach = !!(st && st.get('teach') === '1'), tipShown = null, toastT = null;
+    const seen = new Set((st && st.json('tips-seen')) || []);
+    const menuBtn = doc.createElement('button'); menuBtn.className = 'sh-menu-btn'; menuBtn.setAttribute('aria-label', 'Menu'); menuBtn.innerHTML = '☰'; menuBtn.hidden = true; R.appendChild(menuBtn);
+    menuBtn.addEventListener('click', () => { if (o.onMenu) o.onMenu(); });
+    const layer = (cls, html) => { const d = doc.createElement('div'); d.className = cls; d.innerHTML = html; R.appendChild(d); open++; return { el: d, close() { if (d.parentNode) { d.remove(); open--; } } }; };
+    const colour = i => (TL.tabletop ? TL.tabletop.COLOURS[(game.seats && game.seats.colours ? game.seats.colours[i] : TL.SEAT_COLOURS[i])] : '#ccc');
+
+    function start(opts = {}) {
+      return new Promise(resolve => {
+        const min = (game.seats && game.seats.min) || 1, max = (game.seats && game.seats.max) || 1;
+        const last = (st && st.json('players')) || null;
+        let n = Math.max(min, Math.min(max, last ? last.length : Math.max(min, Math.min(max, game.defaultSeats || (max > 1 ? 2 : 1)))));
+        const players = [...Array(max).keys()].map(i => (last && last[i]) || { kind: i === 0 ? 'human' : (game.bots === false ? 'human' : 'bot'), level: 'medium', name: i === 0 ? 'You' : 'Player ' + (i + 1) });
+        const L = layer('sh-start', '');
+        const draw = () => {
+          const rows = players.slice(0, n).map((p, i) => `<div class="sh-player" data-i="${i}"><span class="dot" style="background:${colour(i)}"></span><input value="${esc(p.name)}" maxlength="18" aria-label="Name"><div class="sh-seg" data-k="kind"><button data-v="human" class="${p.kind === 'human' ? 'on' : ''}">Person</button><button data-v="bot" class="${p.kind === 'bot' ? 'on' : ''}">Computer</button></div>${p.kind === 'bot' ? `<div class="sh-seg" data-k="level">${['easy', 'medium', 'hard'].map(l => `<button data-v="${l}" class="${p.level === l ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>` : ''}</div>`).join('');
+          L.el.innerHTML = `<div class="sh-art">${game.art || ''}</div><div class="sh-title">${esc(game.title || game.id)}</div>${game.tagline ? `<div class="sh-sub">${esc(game.tagline)}</div>` : ''}
+            <div class="sh-card">${opts.saved ? '<button class="sh-b go" data-a="continue">Continue the game</button>' : ''}
+            ${max > 1 ? `<h3>Players</h3><div class="sh-row" style="margin-bottom:6px"><div class="sh-seg" data-k="n" style="flex:1">${[...Array(max - min + 1).keys()].map(k => `<button data-v="${min + k}" class="${n === min + k ? 'on' : ''}">${min + k}</button>`).join('')}</div></div>${rows}` : ''}
+            ${game.help ? `<label class="sh-check"><input type="checkbox" data-a="teach" ${teach ? 'checked' : ''}> Teach me how to play</label>` : ''}
+            <button class="sh-b ${opts.saved ? '' : 'go'}" data-a="new">${opts.saved ? 'New game' : 'Start'}</button>
+            ${o.home ? `<a class="sh-b quiet" href="${esc(o.home)}">Back to the library</a>` : ''}</div>`;
+        };
+        draw();
+        L.el.addEventListener('input', e => { const r = e.target.closest('[data-i]'); if (r && e.target.tagName === 'INPUT') players[+r.dataset.i].name = e.target.value; });
+        L.el.addEventListener('change', e => { if (e.target.dataset.a === 'teach') teach = e.target.checked; });
+        L.el.addEventListener('click', e => {
+          const seg = e.target.closest('.sh-seg button'), a = e.target.closest('[data-a]');
+          if (seg) { const k = seg.parentNode.dataset.k, v = seg.dataset.v, r = seg.closest('[data-i]'); if (k === 'n') n = +v; else players[+r.dataset.i][k] = v; draw(); return; }
+          if (!a || a.tagName === 'INPUT') return;
+          if (a.dataset.a === 'continue') { L.close(); menuBtn.hidden = false; resolve({ action: 'continue' }); }
+          if (a.dataset.a === 'new') {
+            const list = players.slice(0, n).map((p, i) => ({ kind: p.kind, level: p.level, name: (p.name || '').trim() || (p.kind === 'bot' ? 'Computer ' + (i + 1) : 'Player ' + (i + 1)) }));
+            if (st) { st.setJSON('players', list); st.set('teach', teach ? '1' : '0'); }
+            if (teach) { seen.clear(); if (st) st.setJSON('tips-seen', []); }
+            L.close(); menuBtn.hidden = false; resolve({ action: 'new', players: list, teach });
+          }
+        });
+      });
+    }
+    function menu(m = {}) {
+      const items = m.items || [];
+      const L = layer('sh-scrim', `<div class="sh-card" role="dialog"><h2>${esc(game.title || 'Menu')}</h2>
+        ${game.help ? '<button class="sh-b" data-a="help">How to play</button>' : ''}
+        ${items.map((it, i) => `<button class="sh-b" data-i="${i}">${esc(it.label)}</button>`).join('')}
+        <h3>Settings</h3>
+        <div class="sh-row" style="justify-content:space-between"><span>Sound</span><div class="sh-seg" data-k="sound"><button data-v="1" class="${settings.sound ? 'on' : ''}">On</button><button data-v="0" class="${settings.sound ? '' : 'on'}">Off</button></div></div>
+        <div class="sh-row" style="justify-content:space-between;margin-top:8px"><span>Animation</span><div class="sh-seg" data-k="speed">${[[1, 'Normal'], [0.5, 'Fast'], [0.01, 'Off']].map(([v, l]) => `<button data-v="${v}" class="${settings.speed === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        <button class="sh-b" data-a="new">New game</button>
+        ${o.home ? `<a class="sh-b" href="${esc(o.home)}">Back to the library</a>` : ''}
+        <button class="sh-b go" data-a="close">Back to the game</button>
+        <p style="text-align:center;color:#8f86a3;font-size:12px;margin-top:14px">${esc(o.build || '')}</p></div>`);
+      L.el.addEventListener('click', e => {
+        if (e.target === L.el) { L.close(); if (m.onClose) m.onClose(); return; }
+        const seg = e.target.closest('.sh-seg button');
+        if (seg) { const k = seg.parentNode.dataset.k; settings[k] = k === 'sound' ? seg.dataset.v === '1' : Number(seg.dataset.v); saveSettings(); seg.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === seg)); if (m.onSettings) m.onSettings(settings); return; }
+        const b = e.target.closest('[data-a],[data-i]'); if (!b) return;
+        if (b.dataset.i !== undefined) { L.close(); items[+b.dataset.i].run(); return; }
+        if (b.dataset.a === 'help') { L.close(); help().then(() => menu(m)); return; }
+        if (b.dataset.a === 'new') { L.close(); if (m.onNew) m.onNew(); return; }
+        if (b.dataset.a === 'close') { L.close(); if (m.onClose) m.onClose(); }
+      });
+      return L;
+    }
+    function help() {
+      return new Promise(res => { const L = layer('sh-scrim', `<div class="sh-card"><h2>How to play</h2><div class="sh-help">${esc(game.help || '')}</div><button class="sh-b go" data-a="ok">Got it</button></div>`); L.el.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target === L.el) { L.close(); res(); } }); });
+    }
+    function toast(text, ms = 1800) {
+      const old = R.querySelector('.sh-toast'); if (old) old.remove(); clearTimeout(toastT);
+      const t = doc.createElement('div'); t.className = 'sh-toast'; t.textContent = text; R.appendChild(t);
+      toastT = setTimeout(() => t.remove(), ms);
+    }
+    function tip(id, text) {
+      text = text || (game.tips || {})[id];
+      if (!text || seen.has(id) || tipShown) return false;
+      seen.add(id); if (st) st.setJSON('tips-seen', [...seen]);
+      const L = layer('sh-tip', `<b>Tip</b>${esc(text)}<button>OK</button>`); tipShown = L; open--;      // a tip does not stop the game
+      L.el.querySelector('button').addEventListener('click', () => { L.el.remove(); tipShown = null; });
+      return true;
+    }
+    function cover(name, why) {
+      return new Promise(res => {
+        const L = layer('sh-cover', `<div style="opacity:.8">Pass the device to</div><div class="who">${esc(name)}</div>${why ? `<p style="color:#c6bdd8;max-width:420px">${esc(why)}</p>` : ''}<button class="sh-b go">I'm ${esc(name)}: show me</button>`);
+        L.el.querySelector('button').addEventListener('click', () => { L.close(); res(); });
+      });
+    }
+    function prompt(p = {}) {
+      return new Promise(res => {
+        const kind = p.kind || 'text';
+        const body = kind === 'pick' ? (p.options || []).map((x, i) => `<button class="sh-b" data-v="${i}">${i + 1}. ${esc(typeof x === 'object' ? x.label : x)}</button>`).join('')
+          : `<input class="sh-field" ${kind === 'number' ? `type="number" inputmode="numeric" min="${p.min === undefined ? '' : p.min}" max="${p.max === undefined ? '' : p.max}"` : 'type="text" maxlength="' + (p.maxLength || 80) + '"'} value="${esc(p.value === undefined ? '' : p.value)}" placeholder="${esc(p.placeholder || '')}"><button class="sh-b go" data-a="ok">${esc(p.ok || 'OK')}</button>`;
+        const L = layer('sh-scrim', `<div class="sh-card"><h2>${esc(p.title || '')}</h2>${p.text ? `<p>${esc(p.text)}</p>` : ''}${body}${p.cancel === false ? '' : '<button class="sh-b quiet" data-a="cancel">Not now</button>'}</div>`);
+        const input = L.el.querySelector('input'); if (input) setTimeout(() => input.focus(), 50);
+        const done = v => { L.close(); res(v); };
+        L.el.addEventListener('click', e => {
+          const b = e.target.closest('[data-v],[data-a]'); if (!b) return;
+          if (b.dataset.v !== undefined) return done((p.options || [])[+b.dataset.v]);
+          if (b.dataset.a === 'cancel') return done(null);
+          if (b.dataset.a === 'ok') { let v = input.value; if (kind === 'number') { v = Number(v); if (!Number.isFinite(v) || (p.min !== undefined && v < p.min) || (p.max !== undefined && v > p.max)) { input.focus(); return; } } else if (!String(v).trim() && p.required !== false) { input.focus(); return; } done(v); }
+        });
+        if (input) input.addEventListener('keydown', e => { if (e.key === 'Enter') L.el.querySelector('[data-a=ok]').click(); });
+      });
+    }
+    function end(r = {}) {
+      return new Promise(res => {
+        const L = layer('sh-scrim', `<div class="sh-card" style="text-align:center"><h2 style="font-size:30px">${esc(r.title || 'Game over')}</h2><div class="sh-end-lines">${(r.lines || []).map(x => `<p>${esc(x)}</p>`).join('')}</div><button class="sh-b go" data-a="again">Play again</button><button class="sh-b" data-a="look">Look at the table</button><button class="sh-b quiet" data-a="home">New game screen</button></div>`);
+        L.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; L.close(); res(b.dataset.a); });
+      });
+    }
+    return { el: R, start, menu, help, toast, tip, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; }, get teach() { return teach; } };
+  }
+  TL.shell = { create };
+})(typeof window !== 'undefined' ? window : globalThis);
