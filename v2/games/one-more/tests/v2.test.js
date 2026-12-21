@@ -5,7 +5,7 @@ const vm = require('vm');
 const { read, scriptsOf, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 
 const TL = loadToolkit();
-for (const f of ['data', 'pieces', 'game']) vm.runInThisContext(read(`v2/games/one-more/${f}.js`), { filename: `v2/games/one-more/${f}.js` });
+for (const f of ['data', 'pieces', 'look.css', 'look', 'game']) vm.runInThisContext(read(`v2/games/one-more/${f}.js`), { filename: `v2/games/one-more/${f}.js` });
 const { GAME_DATA, OneMoreGame: G, OneMorePieces: P, OneMoreRules: Rules } = vm.runInThisContext('({ GAME_DATA, OneMoreGame, OneMorePieces, OneMoreRules })');
 
 // the old game's own rules and computer players, in a sandbox of their own
@@ -106,4 +106,16 @@ test('a boom passes by itself after a moment, and a tap in the first moments aft
 test('pieces (SPEC 3.8): a 44-card deck in four gem colours and booms, drawn at 63 x 88 mm', () => {
   assert.deepEqual(piecesProblems('one-more', G, P), []);
   assert.equal(TL.components.copies(G.components).length, GAME_DATA.deck.gems + GAME_DATA.deck.booms);
+});
+
+test('its own screen is the v1 table: the v1 stylesheet byte for byte, and the computer at the v1 pace', () => {
+  const html = read('games/one-more/index.html'), css = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/g) || []).map(x => x.replace(/^<style[^>]*>|<\/style>$/g, '')).join('\n');
+  const L = vm.runInThisContext('OneMoreLookCSS');
+  assert.equal(L, css);
+  assert.ok(G.look && G.look.mount && G.look.render && G.look.start && G.look.end, 'a look with its front screen and end screen');
+  let s = TL.newGame(G, { seed: 5, seats: 2 });
+  assert.equal(G.botWait(s, s.turn, 'medium'), GAME_DATA.pace.botStart, 'a beat before its first card');
+  s = TL.apply(G, s, s.turn, { move: 'dig' }).state;
+  const w = G.botWait(s, s.turn, 'medium');
+  assert.ok(s.phase === 'boomed' ? w === GAME_DATA.pace.boomAutoMs : w >= GAME_DATA.pace.botSave, 'then its draws and its bank, at the v1 pace');
 });

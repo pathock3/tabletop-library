@@ -1,0 +1,74 @@
+/* =====================================================================
+   TL LOOK: a game's own screen on the engine.  A game whose table was designed by hand (its sizes, its places, its card
+   drawings, its animations) keeps that design: game.look draws the table, and the engine runs everything else (the rules,
+   legal moves, computer players, time, Undo, saving, online play, watching, the menu, sounds, tips).
+   The same shape as the engine's own table (tabletop.js), so TL.run uses either:
+     TL.look.create(element, { game, onMove(mv), speed, textSize, toast, onMenu, onHurry }) -> { render(frame), destroy(), el, fx(list) }
+   game.look = {
+     css                         the game's stylesheet (added once to the page)
+     mount(root, api)            build the screen once (root: an element filling the table's place)
+     render(frame, api)          bring it up to date: frame = { view, viewer, seats, names, colours, active, moves, banner, bots, timer }
+     fx(list, api)               optional: the effects of a move (fxFor's list), drawn the game's own way
+     unmount(root)               optional
+     start(root, ctx) -> Promise optional: the game's own front screen (ctx.saved, ctx.help, ctx.settings): resolves
+                                 { action: 'continue' } or { action: 'new', players, options }, as the shell's start does
+     end(root, text, ctx) -> Promise     optional: the game's own end screen (text: resultText's; ctx.result: G.result,
+                                 ctx.names); resolves 'again' or 'home'
+   }
+   api: the look's way back into the engine
+     api.moves                   the legal moves of the seat at this screen (empty when it is not their turn)
+     api.can(target)             is there a move on this target: a tap target (ui.tap) or a button label (ui.button)
+     api.tap(target)             make that move (several on one target: a numbered pop-up asks which, by ui.label)
+     api.move(mv)                make this move
+     api.menu()                  open the engine's menu (Undo, online play, How to play, settings, new game)
+     api.hurry()                 finish the computer player's turn now (a tap while it plays, as the old screens did)
+     api.hold(on)                hold the next computer player until the screen says go (a "tap to go on" pause)
+     api.speed(), api.reduced()  the animation speed setting, and reduced motion
+     api.esc(text)               HTML escaping
+   ===================================================================== */
+(function (root) {
+  'use strict';
+  const TL = root.TL || (root.TL = {});
+  const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function create(el, o = {}) {
+    const game = o.game, L = game.look, doc = el.ownerDocument;
+    if (L.css && !doc.getElementById('look-css-' + game.id)) { const st = doc.createElement('style'); st.id = 'look-css-' + game.id; st.textContent = L.css; doc.head.appendChild(st); }
+    const R = doc.createElement('div'); R.className = 'tl-look'; R.dataset.game = game.id;
+    R.style.cssText = 'position:absolute;inset:0;overflow:hidden;';
+    el.appendChild(R);
+    let frame = null, holding = false, mounted = false;
+    const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const movesOn = target => (frame ? frame.moves : []).filter(m => m.ui && (m.ui.tap === target || m.ui.button === target || m.ui.drag === target));
+    function choose(list) {
+      const P = doc.createElement('div'); P.className = 'tl-look-choose';
+      P.style.cssText = 'position:absolute;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);';
+      P.innerHTML = `<div style="background:#1d1730;color:#fff;border-radius:16px;padding:14px;min-width:240px;max-width:90%;font:600 17px/1.3 -apple-system,system-ui,sans-serif;display:grid;gap:8px">${list.map((m, i) => `<button data-i="${i}" style="font:inherit;padding:12px 14px;border-radius:12px;border:0;background:#3a2f63;color:#fff;text-align:left">${i + 1}. ${esc((m.ui && (m.ui.label || m.ui.button)) || m.move)}</button>`).join('')}<button data-i="-1" style="font:inherit;padding:10px;border-radius:12px;border:0;background:transparent;color:#bbb">Cancel</button></div>`;
+      P.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b && e.target !== P) return; P.remove(); const i = b ? Number(b.dataset.i) : -1; if (i >= 0 && o.onMove) o.onMove(list[i]); });
+      R.appendChild(P);
+    }
+    const api = {
+      root: R, doc, game, esc,
+      get moves() { return frame ? frame.moves : []; },
+      get frame() { return frame; },
+      can: target => movesOn(target).length > 0,
+      tap(target) { const list = movesOn(target); if (!list.length) return false; if (list.length === 1) o.onMove(list[0]); else choose(list); return true; },
+      move: mv => o.onMove && o.onMove(mv),
+      menu: () => o.onMenu && o.onMenu(),
+      hurry: () => o.onHurry && o.onHurry(),
+      hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); },
+      speed: () => (o.speed ? o.speed() : 1),
+      reduced: () => !!(reducedQ && reducedQ.matches),
+      toast: t => o.toast && o.toast(t),
+    };
+    return {
+      el: R,
+      render(f) { frame = f; if (!mounted) { mounted = true; L.mount(R, api); } L.render(f, api); },
+      fx(list) { if (L.fx) L.fx(list, api); },
+      holding: () => holding,
+      destroy() { if (L.unmount) L.unmount(R); R.remove(); },
+      api,
+    };
+  }
+  TL.look = { create };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -67,7 +67,10 @@
 
     if (G.soundBook && TL.sound) TL.sound.book(G.soundBook);
     const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: openMenu });
-    const table = TL.tabletop.create(el, { game: G, theme: o.theme, speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: tryMove, toast: t => shell.toast(t) });
+    // the table: the engine's own (tabletop.js), or a game's own screen on the engine (G.look, look.js: a table designed by hand)
+    const Table = G.look && TL.look ? TL.look : TL.tabletop;
+    const lookOpts = () => (G.look ? { onMenu: () => openMenu(), onHurry: () => hurry(), onRelease: () => tick() } : {});
+    const table = Table.create(el, Object.assign({ game: G, theme: o.theme, speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: tryMove, toast: t => shell.toast(t) }, lookOpts()));
     // Face to face: two to four people share one iPad, each with their own side of the screen (the far side turned to
     // face them), all able to act at once. Chosen on the new-game screen (save.split); no pass-the-iPad covers.
     let panes = [];
@@ -83,7 +86,7 @@
       const turned = i => (seats.length === 2 ? i === 0 : i < 2);
       seats.forEach((seat, i) => {
         const P = doc.createElement('div'); P.className = 'tl-pane' + (turned(i) ? ' turned' : ''); splitBox.appendChild(P);
-        panes.push({ seat, el: P, table: TL.tabletop.create(P, { game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }) });
+        panes.push({ seat, el: P, table: Table.create(P, Object.assign({ game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }, lookOpts())) });
       });
     }
     el.appendChild(shell.el);                // the shell sits over the table
@@ -257,7 +260,7 @@
       if (TL.sound) TL.sound.play(mineWon || humans().length !== 1 ? 'win' : 'lose');
       const previous = G.result(state);
       const lvDone = camp && save.opts && save.opts.level ? (camp.levels || []).find(l => l.id === save.opts.level) : null, beat = R.news && R.news.some(x => / beaten$/.test(x)) && lvDone && lvDone.story && lvDone.story.after;
-      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => shell.end(R)).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); }), 700 * shell.settings.speed);
+      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (G.look && G.look.end ? G.look.end(table.el, R, { result: G.result(state), names: names() }) : shell.end(R))).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); }), 700 * shell.settings.speed);
     }
     function defaultResult() {
       const r = G.result(state) || {}, w = [].concat(r.winner !== undefined ? r.winner : r.winners || []);
@@ -268,6 +271,7 @@
     // ---- computer players ----
     function tick() {
       if (screen !== 'table' || passive || !state || G.isOver(state) || coverFor !== null || replaying) return;
+      if (table.holding && table.holding()) return;          // (a game's own screen holds the next computer player until a tap)
       const act = TL.active(G, state);
       const botSeats = act.filter(i => players()[i] && players()[i].kind === 'bot');
       for (const i of botSeats) {
@@ -280,9 +284,23 @@
           if (!mv) return;
           const r = TL.apply(G, state, i, mv);
           if (r.ok) commit(r, mv, i);
-        }, players()[i].level);
+        }, players()[i].level, G.botWait ? G.botWait(state, i, players()[i].level) : undefined);
         if (!G.realtime) break;                   // one computer at a time in a turn-based game
       }
+    }
+    // a tap while a computer player is moving finishes its turn at once (a game's own screen asks for it: api.hurry)
+    function hurry() {
+      if (screen !== 'table' || passive || !state || replaying) return;
+      const first = TL.active(G, state).find(i => players()[i] && players()[i].kind === 'bot'); if (first === undefined) return;
+      for (const d of Object.values(drivers)) d.cancel();
+      for (let n = 0; n < 500 && !G.isOver(state); n++) {
+        if (!TL.active(G, state).includes(first)) break;
+        const mv = TL.bots.choose(G, state, first, players()[first].level, rng); if (!mv) break;
+        const r = TL.apply(G, state, first, mv); if (!r.ok) break;
+        const before = state; state = r.state;
+        if (save.steps) { save.steps.push({ seat: first, move: TL.recordMove(mv) }); save.log.push(logLine(mv, first, before, state, r.out)); }
+      }
+      write(true); after();
     }
     // ---- time ----
     let clock = null, lastT = 0;
@@ -345,7 +363,7 @@
       if (G.tips && G.tips.start) shell.tip('start');
       after();
     }
-    function toTable() { screen = 'table'; buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(true); startClock(); }
+    function toTable() { screen = 'table'; buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(!G.look); startClock(); }          // (a game's own screen has its own menu button: api.menu)
     // a game kept before the game moved onto the engine is carried over once (G.importSave)
     function importOld() {
       if (!G.importSave || store.get('imported') === '1' || (store.get('game') && !G.importSave.slots)) return;
@@ -392,11 +410,17 @@
       importOld();
       screen = 'start'; stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
       table.el.style.display = 'none'; splitBox.style.display = 'none'; shell.showMenuButton(false);
-      shell.start(startOpts()).then(c => {
+      const front = G.look && G.look.start ? lookFront() : shell.start(startOpts());
+      front.then(c => {
         if (c.action === 'continue' && load(store.get('game'))) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
         else if (c.action === 'learn') startLesson();
         else { const lv = camp && c.level ? (camp.levels || []).find(l => l.id === c.level) : null; shell.story(lv && lv.story && lv.story.before, { title: lv && lv.name, art: lv && lv.story && lv.story.art }).then(() => newGame(c.players || players(), { options: c.options, level: c.level, split: c.split })); }
       });
+    }
+    // a game's own front screen (G.look.start): Continue, or a new game with its players and options
+    function lookFront() {
+      const F = doc.createElement('div'); F.className = 'tl-look-front'; F.style.cssText = 'position:absolute;inset:0;z-index:50;'; el.appendChild(F);
+      return G.look.start(F, { saved: savedOk(), store, help: () => shell.help(), menu: () => openMenu() }).then(c => { F.remove(); return c; });
     }
     function openMenu() {
       for (const d of Object.values(drivers)) d.pause();
@@ -461,7 +485,7 @@
           },
         } : undefined,
         privateTurns: !!G.privateTurns,
-        dock: { x: 'left', y: 'top' },
+        dock: G.dock || { x: 'left', y: 'top' },
       });
     }
     toStart();

@@ -193,6 +193,21 @@
       return out;
     },
     bots: { easy: botFor('easy'), medium: botFor('medium'), hard: botFor('hard') },
+    // the computer's pace, as the v1 screen had it: a beat before its first card, slower as the risk grows, a beat before it banks,
+    // and a boom clears itself after a moment
+    botWait(s, seat, level) {
+      const P = D.pace;
+      if (s.phase === 'boomed') return P.boomAutoMs;
+      const dug = Z.count(s, 'dug');
+      if (!dug) return P.botStart;
+      const v = Game.viewFor(s, seat);
+      if (decide(v, STYLE[level] || D.bots.defaultStyle) === 'bank') return P.botSave;
+      const c = counts(s), pBoom = c.drawCount ? c.boomsInDraw / c.drawCount : 0, tension = Math.min(1, dug * pBoom * P.botTensionBy);
+      return Math.round(P.botDraw * (1 + P.botTension * tension));
+    },
+    // its own screen: the v1 table, recreated on the engine (look.js)
+    look: root.OneMoreLook,
+    dock: { x: 'right', y: 'top' },          // (Undo and ⋯ beside the v1 table, clear of its menu button)
     check(s) {
       const all = Z.all(s);
       if (all.length !== TOTAL || new Set(all).size !== TOTAL) return 'a card is lost or doubled';
