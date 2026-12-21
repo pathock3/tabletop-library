@@ -7,6 +7,9 @@
    Column types: 'text', 'number', 'int', 'list' (split on ; or |), 'yesno' (yes/no, y/n, true/false, 1/0), or ['one', 'of', 'these'].
    fromPage(id): the text of a sheet pasted into the page (a script tag with type="text/csv", id="cards" and
      src="cards.csv" in a game's page; the build pastes the file in). Editing the sheet in Google Sheets: v2/tools/sheet-pull.js.
+   links(), reload(), useBuilt(), overridden(): with the game's sheets.json pasted in too (a script tag with
+     type="application/json", id="sheets" and src="sheets.json"), the menu's "Reload the sheets from Google Sheets" fetches each
+     published tab and this device uses it until "Use the sheets built into the page": a sheet edit tried with no rebuild.
    sheet(id, file): the same, and in Node (tests, tools) the file itself, read from the repository (file from the repo root)
    diff(oldText, newText, key = 'id'): what changed between two versions of a sheet: { added, removed, changed: [{ key, cols }] }
    Rows whose cells are all empty are skipped; a header names a column, and its case and spaces don't matter ("Card Name" = cardname).
@@ -126,8 +129,31 @@
     if (!el || (el.type && el.type !== 'text/csv')) throw new Error('no sheet ' + id + ' in this page');
     return el.textContent.replace(/^\n/, '');
   }
+  // Trying a sheet edit without a rebuild: a page that has its sheets.json pasted in (type="application/json"
+  // id="sheets") can fetch each published tab again and keep it on this device until the sheets in the page are used
+  // again. Only published Google Sheets links (https://docs.google.com/...) are fetched.
+  const overKey = id => 'tl2-sheet-override:' + ((root.location && root.location.pathname) || '') + ':' + id;
+  const ls = () => { try { return root.localStorage || null; } catch (e) { return null; } };
+  function links() { const d = root.document, el = d && d.getElementById && d.getElementById('sheets'); if (!el) return {}; try { return JSON.parse(el.textContent); } catch (e) { return {}; } }
+  const overridden = () => Object.keys(links()).filter(id => ls() && ls().getItem(overKey(id)) !== null);
+  async function reload() {
+    const out = [];
+    for (const [id, url] of Object.entries(links())) {
+      const u = new URL(url); if (u.protocol !== 'https:' || u.hostname !== 'docs.google.com') { out.push(id + ': not a published Google Sheets link'); continue; }
+      const res = await root.fetch(u.href); if (!res.ok) { out.push(id + ': Google Sheets answered ' + res.status); continue; }
+      const text = (await res.text()).replace(/\r\n/g, '\n');
+      if (/^\s*<(!doctype|html)/i.test(text) || !parse(text).length) { out.push(id + ': that link gives no sheet (publish the tab as CSV)'); continue; }
+      let before = ''; try { before = sheet(id); } catch (e) { /* new */ }
+      const dd = diff(before, text, Object.keys(parse(text)[0]).includes('id') ? 'id' : Object.keys(parse(text)[0])[0]);
+      if (ls()) ls().setItem(overKey(id), text);
+      out.push(id + ': ' + dd.added.length + ' new, ' + dd.removed.length + ' gone, ' + dd.changed.length + ' changed');
+    }
+    return out;
+  }
+  function useBuilt() { for (const id of Object.keys(links())) if (ls()) ls().removeItem(overKey(id)); }
   function sheet(id, file) {
     const d = root.document;
+    const over = d && ls() && ls().getItem(overKey(id)); if (over !== null && over !== undefined && over !== false && over !== '') return over;
     if (d && d.getElementById && d.getElementById(id)) return fromPage(id, d);
     const P = root.process, get = P && (P.getBuiltinModule || (typeof require === 'function' ? require : null));
     if (get && file) { const fs = get('fs'), path = get('path'); let dir = P.cwd(); while (!fs.existsSync(path.join(dir, file)) && path.dirname(dir) !== dir) dir = path.dirname(dir); return fs.readFileSync(path.join(dir, file), 'utf8'); }
@@ -139,6 +165,6 @@
     for (const r of B) { const o = byA.get(r[k]); if (!o) continue; const cols = [...new Set([...Object.keys(o), ...Object.keys(r)])].filter(c => String(o[c] === undefined ? '' : o[c]) !== String(r[c] === undefined ? '' : r[c])); if (cols.length) changed.push({ key: r[k], cols }); }
     return { added, removed, changed };
   }
-  TL.csv = { parse, table, components, format, fromPage, sheet, diff, COMPONENT_COLUMNS, norm };
+  TL.csv = { parse, table, components, format, fromPage, sheet, diff, links, reload, useBuilt, overridden, COMPONENT_COLUMNS, norm };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.csv;
 })(typeof window !== 'undefined' ? window : globalThis);

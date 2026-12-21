@@ -563,3 +563,20 @@ test('trade: computers make offers they gain from, answer by worth, counter the 
   TL.trade.window(bad, 1000); assert.ok(TL.trade.isOpen(bad)); TL.trade.timer.onExpire(bad);
   assert.equal(TL.trade.open(bad, 1).length, 0); assert.equal(TL.trade.isOpen(bad), false);
 });
+
+test('csv: a page reloads its published sheets onto this device, uses them, and can go back to the built ones', async () => {
+  const store = {}, g = globalThis, keep = { document: g.document, localStorage: g.localStorage, location: g.location, fetch: g.fetch };
+  g.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+  g.location = { pathname: '/v2/x/' };
+  g.document = { getElementById: id => (id === 'cards' ? { type: 'text/csv', textContent: 'id,name\na,Ace\n' } : id === 'sheets' ? { textContent: '{"cards":"https://docs.google.com/spreadsheets/d/e/x/pub?output=csv"}' } : null) };
+  g.fetch = async url => ({ ok: true, text: async () => 'id,name\na,Ace\nb,Bee\n', url });
+  try {
+    assert.deepEqual(TL.csv.links(), { cards: 'https://docs.google.com/spreadsheets/d/e/x/pub?output=csv' });
+    assert.deepEqual(await TL.csv.reload(), ['cards: 1 new, 0 gone, 0 changed']);
+    assert.equal(TL.csv.sheet('cards'), 'id,name\na,Ace\nb,Bee\n');
+    assert.deepEqual(TL.csv.overridden(), ['cards']);
+    TL.csv.useBuilt(); assert.equal(TL.csv.sheet('cards'), 'id,name\na,Ace\n');
+    g.document.getElementById = id => (id === 'sheets' ? { textContent: '{"cards":"https://example.com/x.csv"}' } : null);
+    assert.deepEqual(await TL.csv.reload(), ['cards: not a published Google Sheets link']);
+  } finally { Object.assign(g, keep); for (const [k, v] of Object.entries(keep)) if (v === undefined) delete g[k]; }
+});

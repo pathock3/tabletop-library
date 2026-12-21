@@ -405,6 +405,8 @@
       if (save && save.log) items.push({ label: 'Game log and replay', run: showLog });
       if (save && save.steps) items.push({ label: 'Copy a bug report', run: bugReport });
       if (TL.tts && G.components && G.components.length && !(o.tts === false)) items.push({ label: 'Export for Tabletop Simulator', run: exportTTS });
+      if (TL.csv && TL.csv.links && Object.keys(TL.csv.links()).length) items.push({ label: 'Reload the sheets from Google Sheets', run: () => { shell.toast('Fetching the sheets\u2026'); TL.csv.reload().then(r => { shell.sheet('Sheets', r.concat(['The page starts again to use them.'])).then(() => root.location.reload()); }).catch(e => { shell.toast('The sheets did not load: ' + (e && e.message || e)); resume(); }); } });
+      if (TL.csv && TL.csv.overridden && TL.csv.overridden().length) items.push({ label: 'Use the sheets built into the page', run: () => { TL.csv.useBuilt(); root.location.reload(); } });
       if (TL.print && G.components && G.components.length) items.push({ label: 'Print and play', run: () => shell.prompt({ title: 'Print and play', text: 'Every card and token at its real size, with cut marks and the backs on the pages after. Print at 100%.', kind: 'pick', options: [{ label: 'Letter paper', v: 'letter' }, { label: 'A4 paper', v: 'a4' }] }).then(p => { if (p && !TL.print.open(G, { paper: p.v })) shell.toast('Allow pop-ups for this page to print'); resume(); }) });
       shell.menu({ items, onNew: () => { resume(); toStart(); }, onClose: resume, onSettings: () => render() });
     }
