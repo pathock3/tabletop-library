@@ -40,6 +40,11 @@
    "script": "dig",
    "find": "  function dig(st) {\n    if (!can(st).dig) return false;\n",
    "replace": "  function dig(st) {\n    if (!can(st).dig) return false;\n    // (v2 fix: in the last round nobody can bank, so a Mine that only goes round in a loop, such as a lone Boomerang or Echo with Rewind Tape,\n    //  would never reach a Monster and the round could never end. After 40 cards in a row with no Monster, the Dig ends and keeps its number.)\n    if (st.board && st.board.final) {\n      const fl = st.flags;\n      if (fl.loopMon !== st.monstersDug || fl.loopAt === undefined) { fl.loopMon = st.monstersDug; fl.loopAt = st.digs; }\n      else if (st.digs - fl.loopAt >= 40) { const s = score(st); st.over = { kind: 'bank', looped: true, ...s, seq: ++overSeq }; log(st, 'sys', `Your Mine only goes round in a loop, so your Dig ends here: you keep ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true; }\n    }\n"
+  },
+  {
+   "script": "solo",
+   "find": "  function act(a, el) {\n",
+   "replace": "  function act(a, el) {\n    if (cfg.main && window.TL && TL.relay) TL.relay({ a, d: Object.assign({}, el && el.dataset) });          // (v2: playing together online: a guest's tap is also done on the host's game)\n"
   }
  ]
 }

@@ -35,13 +35,13 @@ const TOY = `
   });`;
 
 const pages = [], pcs = [];
-function page(origin, hash) {
+function page(origin, hash, game) {
   const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: origin + '/v2/games/toy/index.html' + (hash || ''), runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
   Object.assign(w, { RTCPeerConnection: class extends rtc.RTCPeerConnection { constructor(c) { super(c); pcs.push(this); } }, TextEncoder, TextDecoder });
   ENGINE.forEach(code => w.eval(code));
   w.TL.net.ICE.length = 0;          // (no STUN server: these pages are on one machine)
-  w.eval(TOY);
+  w.eval(game || TOY);
   pages.push(w);
   return w;
 }
@@ -50,13 +50,13 @@ const click = (w, sel) => { const b = w.document.querySelector(sel); assert.ok(b
 const n = w => w.toy.n;
 
 // the host invites one more person (role 'with' or 'watcher'); the guest opens the link and sends the reply back
-async function connect(host, origin, role, name) {
+async function connect(host, origin, role, name, game) {
   host.TL.table.openPanel(host.TL.table.state.session ? 'add' : role === 'with' ? 'together' : 'watch');
   click(host, `[data-tl=mkinvite][data-role=${role}]`);
   await wait(() => host.document.querySelector('.tl-link'), 'the invite link');
   const link = host.document.querySelector('.tl-link').value;
   const before = host.TL.table.state.session ? host.TL.table.state.session.conns.length : 0;
-  const g = page(origin, link.slice(link.indexOf('#')));
+  const g = page(origin, link.slice(link.indexOf('#')), game);
   await wait(() => g.document.querySelector('[data-tl=join]'), 'the join panel');
   g.document.querySelector('input[name=tl-myname]').value = name;
   click(g, '[data-tl=join]');
@@ -134,4 +134,41 @@ test('playing together: up to 9 guests at once (10 people), and every one of the
   assert.ok(!host.document.querySelector('[data-tl=add]'), 'no Invite someone else once 9 are connected');
   guests[8].move();
   await wait(() => [host].concat(guests).every(w => n(w) === 2), 'the ninth guest\'s move on all ten screens');
+});
+
+// A game that moves on its own clock (like Dig Dig BOOM!'s opponents): the host's computer player moves every 20 ms, so a guest's
+// whole save would always arrive too late. With relay, the guest's taps are done on the host's game as it stands, and none is lost.
+const CLOCK = `
+  window.toy = { n: 0, ai: 0 };
+  const KEY = 'toy-save';
+  const save = () => localStorage.setItem(KEY, JSON.stringify({ g: 1, n: toy.n, ai: toy.ai }));
+  window.move = () => { TL.relay({ a: 'inc' }); toy.n++; save(); };
+  setInterval(() => { if (!TL.following) { toy.ai++; save(); } }, 20);
+  TL.attach({
+    id: 'toy', title: 'Toy', online: false,
+    relay: { wants: x => x.a === 'inc', run: x => { if (x.a === 'inc') { toy.n++; save(); } } },
+    isSave: k => k === KEY,
+    inGame: () => true,
+    read: () => JSON.stringify({ g: 1, n: toy.n, ai: toy.ai }),
+    load(text) { const d = JSON.parse(text); toy.n = d.n; toy.ai = d.ai; localStorage.setItem(KEY, text); },
+    same: (a, b) => a === b,
+    info: () => ({ game: 'g1', turn: 0, humans: [0], names: ['You'], over: false }),
+    passive(on) { TL.following = !!on; }, home() {},
+  });`;
+test('playing together a game on its own clock (relay): every tap a guest makes lands on the host\'s game while its computer keeps moving', { skip, timeout: 60000 }, async () => {
+  const host = page('https://clock.test', '', CLOCK);
+  const ann = await connect(host, 'https://clock-ann.test', 'with', 'Ann', CLOCK);
+  const bo = await connect(host, 'https://clock-bo.test', 'with', 'Bo', CLOCK);
+  for (let i = 0; i < 10; i++) { ann.move(); bo.move(); host.move(); await new Promise(r => setTimeout(r, 15)); }
+  await wait(() => n(host) === 30, 'all 30 taps on the host');
+  const before = host.toy.ai;
+  await wait(() => host.toy.ai > before + 3 && n(ann) === 30 && n(bo) === 30 && ann.toy.ai >= before, 'the guests following the host, its computer still moving');
+  // a watcher's taps are not done
+  host.TL.table.openPanel('menu');
+  click(host, '[data-tl=mode][data-i="1"][data-mode=watch]');
+  await wait(() => bo.TL.table.state.session.role === 'watcher', 'Bo watching');
+  bo.move();
+  await new Promise(r => setTimeout(r, 300));
+  assert.equal(n(host), 30, "a watcher's tap does nothing on the host");
+  await wait(() => n(bo) === 30, "the watcher's screen put back");
 });

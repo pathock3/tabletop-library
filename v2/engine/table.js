@@ -22,8 +22,15 @@
      passive(on)         on: this screen only follows (computer players do not move here; someone else's device runs them)
      home()              go to the game's own menu
      online              true: two people can play it on two devices, one seat each
-     together            false: guests cannot play together with the host, only watch (a game whose computer players move on their own clock,
-                         so a guest's move would keep arriving after the game had moved on). Default true.
+     together            false: guests cannot play together with the host, only watch. Default true.
+     relay               for a game that moves on its own clock (computer players that act in real time, timers): a guest's taps are sent
+                         to the host's game and done there, on the game as it stands at that moment, instead of the guest's whole save
+                         (which would arrive after the game had moved on). { wants(action), run(action) }: wants says whether a tap changes
+                         the game (taps that only change this screen, like a zoom or a menu, stay on the guest's screen); run does it on the
+                         host. The game calls TL.relay(action) at the top of its tap handler, with an action it can run again (plain data);
+                         the guest's own screen still does the tap straight away, and the host's game, sent back, then has the last word.
+                         With relay, Undo is the game's own (h.undo) also online: a guest's Undo is done on the host.
+     load(text, how)     how.remote: the game came from another device; how.first: the first one, as this device joins (optional second argument)
      privateTurns        true: what the player whose turn it is sees is private (a memory game's peek)
      hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the
                          screen while someone else takes a private turn)
@@ -100,6 +107,12 @@
     };
     // May this screen show what only `seat` should see (a memory game's peek)? Yes when playing alone at one device, or on your own turn.
     TL.seesPrivate = seat => { const s = S.session; return !s || (s.role === 'watcher' ? !!s.share : s.seats.includes(seat)); };
+    // a tap on a guest's screen in a game with relay: it goes to the host's game too (the host does it on the game as it stands)
+    TL.relay = action => {
+      const s = S.session; if (!s || s.role !== 'guest' || !h.relay || S.remote) return;
+      let want = false; try { want = !!h.relay.wants(action); } catch (e) { want = false; }
+      if (want) s.conns.forEach(c => c.send({ t: 'act', action: JSON.parse(JSON.stringify(action)) }));
+    };
     const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), redo: () => doRedo(), refresh: () => refresh() };
     TL.table = api;
 
@@ -124,9 +137,9 @@
     // a game that was resumed (or put up by its own menu) is not saved until its first move, so before every tap the
     // table looks at the game as it stands: the move that tap makes can then be undone back to it
     const look = e => { if (S.panel || dock.contains(e.target) || block.contains(e.target)) return; onSaved(); };
-    function put(text, fromRemote) {
+    function put(text, fromRemote, first) {
       if (fromRemote) S.remote++;
-      try { h.load(text); } finally { if (fromRemote) Promise.resolve().then(() => { S.remote--; }); }
+      try { h.load(text, { remote: !!fromRemote, first: !!first }); } finally { if (fromRemote) Promise.resolve().then(() => { S.remote--; }); }
       onSaved();
     }
 
@@ -159,7 +172,7 @@
       dock.hidden = !(inGame || s);
       if (typeof h.dock === 'function') { let d = null; try { d = h.dock(); } catch (e) { d = null; } d = d || {}; dock.dataset.x = d.x || 'left'; dock.dataset.y = d.y || 'bottom'; }          // (a game whose free corner moves from screen to screen)
       const u = $('.tl-undo'), r = $('.tl-redo');
-      const can = own() ? ownCan() : hist.undoTarget(S.mode, mine) >= 0;
+      const can = own() ? (s && s.role === 'guest' ? true : ownCan()) : hist.undoTarget(S.mode, mine) >= 0;
       u.classList.toggle('off', !can); u.hidden = !!(s && s.role === 'watcher');
       r.hidden = !(S.mode === 'playtest' && !s && !own() && hist.canRedo());
       $('.tl-more').classList.toggle('live', !!s);
@@ -193,11 +206,12 @@
     // ---------------- undo / redo ----------------
     // A game with an Undo of its own (h.undo: { can(mode), run(mode), why(mode) }) keeps it: the button asks the game.
     // (Dig Dig BOOM!: its opponents dig at the same time as you, so taking back your step must not take back theirs.)
-    const own = () => !!(h.undo && !S.session);
+    const own = () => !!(h.undo && (!S.session || h.relay));
     const ownCan = () => { try { return !!h.undo.can(S.mode); } catch (e) { return false; } };
     function doUndo() {
       const s = S.session;
       if (s && s.role === 'watcher') return;
+      if (own() && s && s.role === 'guest') { send({ t: 'undoAct', mode: S.mode }); return; }          // (done on the host's game)
       if (own()) {
         if (!ownCan()) { let w = ''; try { w = h.undo.why ? h.undo.why(S.mode) : ''; } catch (e) { w = ''; } toast(w || 'Nothing to undo.'); return; }
         try { h.undo.run(S.mode); } catch (e) { toast('Undo did not work there.'); }
@@ -478,7 +492,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       try { h.passive(true); } catch (e) { /* a game without computer players */ }
       hist.clear();
       closePanel();
-      put(m.text, true);
+      put(m.text, true, true);
       toast(m.role === 'watcher' ? 'Watching ' + (m.by || 'the game') + '.' : 'Connected. Have fun!');
     }
     function endSession(why, byMe) {
@@ -522,6 +536,18 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         if (typeof m.seq === 'number') s.seq = m.seq;
         if (m.clash) { s.epoch = m.epoch; if (m.clash === 'moved') toast('Someone else moved at the same moment, so their move stands.'); }
       }
+      if ((m.t === 'act' || m.t === 'undoAct') && s.role === 'host' && h.relay) {          // a guest's tap, done here on the game as it stands now
+        if (conn.mode === 'watch') { conn.send({ t: 'state', text: current() || (hist.current && hist.current.text), seq: s.seq }); return; }
+        onSaved();          // (so Undo keeps the game as it was before their tap)
+        try {
+          if (m.t === 'act') h.relay.run(m.action);
+          else if (h.undo && h.undo.can(m.mode)) h.undo.run(m.mode);
+          else { let w = ''; try { w = h.undo && h.undo.why ? h.undo.why(m.mode) : ''; } catch (e) { w = ''; } conn.send({ t: 'toast', text: w || 'Nothing to undo.' }); }
+        } catch (e) { if (root.console) console.error(e); }
+        onSaved();
+        return;
+      }
+      if (m.t === 'toast' && s.role !== 'host' && typeof m.text === 'string') toast(m.text);
       if (m.t === 'ack' && typeof m.seq === 'number' && s.role !== 'host') s.seq = m.seq;
       if (m.t === 'role' && s.role !== 'host') {
         const was = s.role;
@@ -541,6 +567,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
     function pushState(text) {
       const s = S.session; if (!s || s.role === 'watcher') return;
       if (s.role === 'host') { s.seq++; s.conns.forEach(c => c.send({ t: 'state', text, seq: s.seq })); return; }
+      if (h.relay) return;          // (their taps went to the host already: see TL.relay)
       s.conns.forEach(c => c.send({ t: 'state', text, base: s.seq, epoch: s.epoch }));
       s.seq++;
     }

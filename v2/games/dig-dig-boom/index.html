@@ -4946,6 +4946,7 @@ function DDBSeat(root, cfg) {
     if (mode === 'open' && S.lbTip) { $.insertAdjacentHTML('beforeend', lbTipHTML()); if (el && el.classList) el.classList.add('asked'); }
   }
   function act(a, el) {
+    if (cfg.main && window.TL && TL.relay) TL.relay({ a, d: Object.assign({}, el && el.dataset) });          // (v2: playing together online: a guest's tap is also done on the host's game)
     const st = S.st, f = st && st.fight, ds = el.dataset;
     if (cfg.duel && (a === 'startrun' || a === 'mainmenu' || a === 'menu')) { if (cfg.onExit) cfg.onExit(a); return; }          // (leaving a two-player game is the middle's business)
     const undoSnap = S.panel === 'dig' && st && !st.over && UNDOABLE.includes(a) ? JSON.parse(JSON.stringify(Dig.save(st))) : null, undoLog = st ? st.log.length : 0; 

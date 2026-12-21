@@ -70,7 +70,8 @@ test('the toolkit leaves Undo to the game (its opponents dig at the same time), 
   assert.match(hooks, /undo: \{/);
   assert.match(NEW.solo, /S\.undos\.push\(u\)/);
   assert.match(NEW.solo, /TL\.table\.state\.mode === 'playtest'/);
-  assert.match(read('v2/engine/table.js'), /const own = \(\) => !!\(h\.undo && !S\.session\)/);
+  assert.match(read('v2/engine/table.js'), /const own = \(\) => !!\(h\.undo && \(!S\.session \|\| h\.relay\)\)/);          // (playing together, it is still the game's own: done on the host)
+  assert.match(hooks, /relay: \{/);
 });
 
 test('pieces (SPEC 3.8): every card in the card list, a Starting deck for each seat, the shared Booster Deck, the Gauntlet Monsters and the d10', () => {
