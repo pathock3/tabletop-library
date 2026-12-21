@@ -35,7 +35,7 @@
       table: { kind: 'area', at: [0, 0], face: 'up', label: 'Table', empty: 'drag cards here' },
       tray: { kind: 'tray', at: [-300, 150], label: 'Dice' },
       bag: { kind: 'bag', at: [300, 150], label: 'Bag' },
-      board: { kind: 'grid', at: [0, 200], label: 'Board', grid: { type: 'hex', radius: 2 } },
+      board: { kind: 'grid', at: [0, 200], label: 'Board (pinch to zoom)', grid: { type: 'hex', radius: 2 }, fog: true, zoom: true },
       score: { kind: 'track', at: [0, 300], label: 'Track', track: 'score' },
       spots: { kind: 'area', at: [0, 360], label: 'Places', places: true },
       pad: { kind: 'area', owner: 'seat', at: [0, 60], region: 'me', label: 'Score sheet', sheet: 'pad' },
@@ -47,11 +47,13 @@
   const grid = TL.grid.fromBoard(layout.zones.board.grid);
   const isStd = p => /^(clubs|diamonds|hearts|spades)-|^joker/.test(p);
 
+  // the pawn uncovers the cells around it (the board starts under fog)
+  const see = (s, cell) => TL.zones.reveal(s, 'board', [cell, ...grid.neighbours(cell)]);
   const Game = TL.defineGame({
     id: 'engine-workbench', title: 'Engine workbench', tagline: 'Every part of the new engine on one table', version: 1,
     seats: { min: 1, max: 1 }, components, faces: parts.faces, layout, theme: 'felt', hidden: false,
     tokens: { coin: { label: 'Coins', colour: '#f5c542' } },
-    help: 'This table holds one of everything the engine can do, so you can try each part.\n\nCards: tap the deck to draw. Drag a card along your hand to put your hand in your own order. Put cards back lets you pick several and returns them under the deck. Look at the top 3 shows them numbered, with the highest named. Press and hold a pile to look through it. Drag a card from your hand to the table (or tap it, then tap the table). Tap a card on the table to flip it. Drag it back to your hand. Press and hold any card to see it big.\n\nDice: press Roll. Tap a die to keep it: the next roll leaves it alone.\n\nCoins: tap your coins to take one. Drag a market card to the table for 2 coins.\n\nBoard: drag the pawn up to two spaces.\n\nTrack: tap a space next to the marker.\n\nBag: tap it to pull out a gem. Drag a gem back into the bag.\n\nScore sheet: after a roll, tap the box of the dice total (left to right), tap a number box to write any total, or take a miss.\n\nPlaces: tap a place to send your worker there.\n\nUndo is at the top left. Finish ends the session.',
+    help: 'This table holds one of everything the engine can do, so you can try each part.\n\nCards: tap the deck to draw. Drag a card along your hand to put your hand in your own order. Put cards back lets you pick several and returns them under the deck. Look at the top 3 shows them numbered, with the highest named. Press and hold a pile to look through it. Drag a card from your hand to the table (or tap it, then tap the table). Tap a card on the table to flip it. Drag it back to your hand. Press and hold any card to see it big.\n\nDice: press Roll. Tap a die to keep it: the next roll leaves it alone.\n\nCoins: tap your coins to take one. Drag a market card to the table for 2 coins.\n\nCards on the table have a turn button that turns them a quarter turn.\n\nBoard: drag the pawn up to two spaces; it uncovers the spaces around it. Pinch the board, or use + and −, to zoom in, and drag its empty space to look around.\n\nTrack: tap a space next to the marker.\n\nBag: tap it to pull out a gem. Drag a gem back into the bag.\n\nScore sheet: after a roll, tap the box of the dice total (left to right), tap a number box to write any total, or take a miss.\n\nPlaces: tap a place to send your worker there.\n\nUndo is at the top left. Finish ends the session.',
     tips: { start: 'Try everything: tap the deck, drag a card, roll the dice, move the pawn. Undo is at the top left.' },
     // setup choices, a level ladder with records, profiles and save slots: only here to try the start screen's parts
     options: [{ id: 'coins', label: 'Starting coins', choices: [[2, '2 coins'], [5, '5 coins']], default: 2 }],
@@ -66,7 +68,7 @@
       const s = { rng: o.seed, over: false, level: o.level || null };
       const r = TL.random(s);
       TL.zones.setup(s, Game, 1, r);
-      TL.zones.place(s, 'pawn#1', 'board', '0,0');
+      TL.zones.place(s, 'pawn#1', 'board', '0,0'); see(s, '0,0');
       TL.market.create(s, 'market', { deck: 'market-deck', size: 3 });
       TL.dice.fromComponents(s, Game, 'tray');
       TL.tokens.gain(s, 0, 'coin', (o.options && o.options.coins) || 2);
@@ -88,7 +90,8 @@
       keep(s, { die }) { TL.dice.keep(s, die, !TL.dice.get(s, die).kept); },
       coin(s) { TL.tokens.gain(s, 0, 'coin', 1, { max: 9 }); },
       buy(s, { card }) { TL.market.buy(s, card, 'table', { pay: () => TL.tokens.pay(s, 0, 'coin', TL.market.price(s, Game, card)) }); },
-      pawn(s, { cell }) { const from = TL.zones.cellOf(s, 'pawn#1'); if (grid.distance(from, cell) > 2) return 'up to two steps'; TL.zones.place(s, 'pawn#1', 'board', cell); },
+      pawn(s, { cell }) { const from = TL.zones.cellOf(s, 'pawn#1'); if (grid.distance(from, cell) > 2) return 'up to two steps'; TL.zones.place(s, 'pawn#1', 'board', cell); see(s, cell); },
+      turnCard(s, { card }) { TL.cards.mustHold(s, 'table', card); TL.tiles.turn(s, card, 1, 4); },
       score(s, { v }) { if (Math.abs(v - TL.track.get(s, 'score', 0)) !== 1) return 'one space at a time'; TL.track.set(s, 'score', 0, v); },
       pull(s, a, ctx) { if (!TL.zones.pull(s, 'bag', 'table', ctx.random)) return 'the bag is empty'; },
       bag(s, { gem }) { TL.cards.mustHold(s, 'table', gem); TL.zones.move(s, gem, 'bag'); },
@@ -121,6 +124,7 @@
       for (const d of TL.zones.items(s, 'tray')) out.push({ move: 'keep', args: { die: d }, ui: { tap: d } });
       if (TL.tokens.count(s, 0, 'coin') < 9) out.push({ move: 'coin', ui: { tap: 'token:0:coin' } });
       if (TL.tokens.count(s, 0, 'coin') >= 2) for (const c of TL.zones.items(s, 'market')) out.push({ move: 'buy', args: { card: c }, ui: { drag: c, to: 'table' } });
+      for (const c of TL.zones.items(s, 'table')) out.push({ move: 'turnCard', args: { card: c }, ui: { turn: c } });
       const from = TL.zones.cellOf(s, 'pawn#1');
       for (const cell of grid.cells()) if (cell !== from && grid.distance(from, cell) <= 2) out.push({ move: 'pawn', args: { cell }, ui: { drag: 'pawn#1', to: 'board', cell } });
       const v = TL.track.get(s, 'score', 0);

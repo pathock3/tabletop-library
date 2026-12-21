@@ -7,6 +7,10 @@
                                                     (default: equal); o.mustTouch: it must touch a tile already placed
      TL.tiles.place(s, G, cell, piece, edges, rot, o)   places it (refuses where it does not fit)
      TL.tiles.spots(s, G, edges, o)                 every [cell, rot] where it would fit
+     TL.tiles.turn(s, piece, steps, n)              turn a tile not yet placed (in a hand or on display): s.turned[piece]
+     TL.tiles.turned(s, piece)                      its turns so far (0 when never turned); place() takes it as rot
+   The table draws placed tiles at their rot, and tiles in s.turned turned too; a move with ui.turn = piece puts a
+   turn button on that piece.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -32,8 +36,10 @@
     }
     return !(o.mustTouch && Object.keys(T(s)).length && !touches);
   }
-  function place(s, G, cell, piece, edges, rot, o = {}) { if (!fits(s, G, cell, edges, rot, o)) no('that tile does not fit there'); T(s)[cell] = { piece, rot }; }
+  function place(s, G, cell, piece, edges, rot, o = {}) { if (!fits(s, G, cell, edges, rot, o)) no('that tile does not fit there'); T(s)[cell] = { piece, rot }; if (s.turned) delete s.turned[piece]; }
   function spots(s, G, edges, o = {}) { const out = []; const n = sides(G).n; for (const c of G.cells()) for (let r = 0; r < n; r++) if (fits(s, G, c, edges, r, o)) out.push([c, r]); return out; }
-  TL.tiles = { rotate, fits, place, spots };
+  function turn(s, piece, steps = 1, n = 4) { const t = s.turned || (s.turned = {}); t[piece] = (((t[piece] || 0) + steps) % n + n) % n; return t[piece]; }
+  const turned = (s, piece) => (s.turned && s.turned[piece]) || 0;
+  TL.tiles = { rotate, fits, place, spots, turn, turned };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.tiles;
 })(typeof window !== 'undefined' ? window : globalThis);

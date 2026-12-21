@@ -68,11 +68,12 @@
   // ---------------- pure: what each touch does ----------------
   const cellKey = (zone, cell) => 'cell:' + zone + ':' + cell;
   function gestures(moves) {
-    const g = { tap: {}, drag: {}, buttons: [], selects: [], trades: [], draggable: new Set(), tappable: new Set() };
+    const g = { tap: {}, drag: {}, buttons: [], selects: [], trades: [], turns: {}, draggable: new Set(), tappable: new Set() };
     for (const mv of moves || []) {
       const u = mv.ui; if (!u) continue;
       if (Array.isArray(u.select)) { g.selects.push({ label: u.button || 'Choose', mv }); continue; }
       if (u.trade) { g.trades.push({ label: u.button || 'Make an offer', mv }); continue; }
+      if (u.turn !== undefined) { (g.turns[u.turn] = g.turns[u.turn] || []).push(mv); continue; }
       if (u.drag !== undefined) {
         const to = u.cell !== undefined ? cellKey(u.to, u.cell) : u.to;
         ((g.drag[u.drag] = g.drag[u.drag] || {})[to] = g.drag[u.drag][to] || []).push(mv);
@@ -175,6 +176,13 @@
 .tt-board .cell { fill: rgba(255,255,255,.06); stroke: rgba(255,255,255,.28); stroke-width: 1.5; }
 .tt-board .cell.tt-target { fill: rgba(255,224,138,.35); stroke: #ffe08a; stroke-width: 3; }
 .tt-board .cell.can { stroke: #ffe08a; stroke-width: 3; }
+.tt-board .cell.fog { fill: rgba(8,10,20,.88); stroke: rgba(255,255,255,.08); }
+.tt-view { position: relative; overflow: hidden; width: min(92vw, 760px); height: min(42vh, 520px); border-radius: 12px; background: rgba(0,0,0,.18); touch-action: none; }
+.tt-view > .tt-board { position: absolute; left: 0; top: 0; }
+.tt-view-btns { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 6px; }
+.tt-view-btns .tt-btn { min-width: 44px; min-height: 44px; padding: 0 10px; }
+.tt-turn { position: absolute; right: -10px; top: -10px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; background: #6b4bd8; color: #fff; font-size: 18px; line-height: 1; z-index: 3; }
+.tt-turn::before { content: ''; position: absolute; inset: -6px; }
 .tt-board .tt-p { position: absolute; transform: translate(-50%, -50%); }
 .tt-track { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; max-width: 100%; }
 .tt-space { position: relative; min-width: 40px; height: 44px; border-radius: 8px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2); display: flex; align-items: flex-start; justify-content: center; font-weight: 800; font-size: 14px; padding-top: 2px; }
@@ -289,9 +297,17 @@
       else if (hidden || showBack) p.classList.add('back-plain');
       else { p.classList.add('plain'); p.textContent = (c && c.name) || (game.pieceName ? game.pieceName(piece) : piece); if (kind === 'piece' && c && c.colour) { p.style.background = c.colour; } }
       if (!hidden && !showBack) p.dataset.up = '1';
+      // a tile drawn at its turn: placed tiles (s.tiles) by their rot, loose ones by s.turned
+      if (!hidden) { const deg = turnOf(piece); if (deg) p.style.rotate = deg + 'deg'; }
+      if (!hidden && G.turns[piece]) p.insertAdjacentHTML('beforeend', `<button class="tt-turn" type="button" data-turn="${esc(piece)}" aria-label="Turn">&#8635;</button>`);
       const st = (frame.view.statuses || {})[piece];
       if (st && st.length) p.insertAdjacentHTML('beforeend', `<div class="tt-badges">${st.map(x => `<span class="tt-badge">${esc(x.name)}${x.amount > 1 ? ' ' + x.amount : ''}</span>`).join('')}</div>`);
       return p;
+    }
+    function turnOf(piece) {
+      const v = frame.view, step = game.tileTurn || 360 / (game.tileSides || 4);
+      for (const t of Object.values(v.tiles || {})) if (t && t.piece === piece) return (t.rot || 0) * step;
+      return v.turned && v.turned[piece] ? v.turned[piece] * step : 0;
     }
     // ---- one zone ----
     function zoneEl(name, opts = {}) {
@@ -309,7 +325,7 @@
         if (n > 1 || d.count) Z.insertAdjacentHTML('beforeend', `<span class="tt-count">${n}</span>`);
       } else if (z.kind === 'bag') {
         Z.insertAdjacentHTML('beforeend', `<span class="tt-count" style="position:static">${z.items.length}</span>`);
-      } else if (z.kind === 'grid' && (z.grid || d.grid)) Z.appendChild(boardEl(name, z, z.grid ? Object.assign({}, d, { grid: z.grid }) : d));
+      } else if (z.kind === 'grid' && (z.grid || d.grid)) { const B = boardEl(name, z, z.grid ? Object.assign({}, d, { grid: z.grid }) : d); Z.appendChild(d.zoom && !opts.mini ? zoomWrap(name, B) : B); }
       else if (z.kind === 'track' && d.track) Z.appendChild(trackEl(name, z, d));
       else if (d.places) Z.appendChild(placesEl(d));
       else if (d.sheet) Z.appendChild(sheetEl(d.sheet, z.owner, opts.mini));
@@ -344,7 +360,7 @@
       if (d.board) { const u = faceURL(game, d.board + '#1'); if (u) B.style.background = `center / 100% 100% no-repeat url("${u}")`; }
       let svg = `<svg class="cells" width="100%" height="100%">`;
       for (const c of cells) {
-        const key = cellKey(name, c), cls = 'cell' + (G.tappable.has(key) ? ' can' : '');
+        const key = cellKey(name, c), cls = 'cell' + (G.tappable.has(key) ? ' can' : '') + (z.fog && z.fog.includes(c) ? ' fog' : '');
         if (Gd.type === 'hex') { const [cx, cy] = pts(c); const poly = [...Array(6).keys()].map(i => { const a = Math.PI / 180 * (60 * i - (Gd.orientation === 'pointy' ? 30 : 0)); return (cx + size * 0.96 * Math.cos(a)).toFixed(1) + ',' + (cy + size * 0.96 * Math.sin(a)).toFixed(1); }).join(' '); svg += `<polygon class="${cls}" data-target="${esc(key)}" points="${poly}"/>`; }
         else { const [cx, cy] = pts(c); svg += `<rect class="${cls}" data-target="${esc(key)}" x="${cx - size / 2 + 1}" y="${cy - size / 2 + 1}" width="${size - 2}" height="${size - 2}" rx="4"/>`; }
       }
@@ -352,6 +368,30 @@
       const list = z.cellList || z.items.map(p => (z.cells || {})[p]);
       z.items.forEach((p, i) => { const c = list[i]; if (c === null || c === undefined) return; const e = pieceEl(p, name, i, z); const [x, y] = pts(String(c)); e.style.left = x + 'px'; e.style.top = y + 'px'; if (!e.classList.contains('card')) { e.style.width = e.style.height = Math.max(36, size * 1.2) + 'px'; } else { e.style.height = size * 1.6 + 'px'; e.style.width = size * 1.15 + 'px'; } B.appendChild(e); });
       return B;
+    }
+    // A big board (zone zoom: true) sits in a window you can pinch to zoom and drag to move around, with + − and Fit buttons.
+    // Where you were looking is kept per board while you play.
+    const cams = {};
+    function zoomWrap(name, B) {
+      const W = doc.createElement('div'); W.className = 'tt-view'; W.dataset.view = name;
+      const cam = cams[name] || (cams[name] = { k: 1, x: 0, y: 0 });
+      B.style.transformOrigin = '0 0'; B.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`;
+      W.appendChild(B);
+      W.insertAdjacentHTML('beforeend', '<div class="tt-view-btns"><button type="button" class="tt-btn" data-cam="in" aria-label="Zoom in">+</button><button type="button" class="tt-btn" data-cam="out" aria-label="Zoom out">&minus;</button><button type="button" class="tt-btn" data-cam="fit">Fit</button></div>');
+      return W;
+    }
+    function setCam(name, k, x, y) {
+      const cam = cams[name] || (cams[name] = { k: 1, x: 0, y: 0 }), W = R.querySelector(`.tt-view[data-view="${CSS_ESC(name)}"]`);
+      cam.k = Math.max(1, Math.min(4, k)); cam.x = x; cam.y = y;
+      if (W) { const B = W.querySelector('.tt-board'), vw = W.clientWidth || 1, vh = W.clientHeight || 1, bw = (B.offsetWidth || vw) * cam.k, bh = (B.offsetHeight || vh) * cam.k;
+        cam.x = Math.min(0, Math.max(vw - bw, cam.x)); cam.y = Math.min(0, Math.max(vh - bh, cam.y)); if (cam.k === 1) { cam.x = 0; cam.y = 0; }
+        B.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`; }
+    }
+    function zoomBy(name, f, cx, cy) {
+      const cam = cams[name] || (cams[name] = { k: 1, x: 0, y: 0 }), W = R.querySelector(`.tt-view[data-view="${CSS_ESC(name)}"]`); if (!W) return;
+      const r = W.getBoundingClientRect(), px = cx === undefined ? r.width / 2 : cx - r.left, py = cy === undefined ? r.height / 2 : cy - r.top;
+      const k = Math.max(1, Math.min(4, cam.k * f)), s2 = k / cam.k;
+      setCam(name, k, px - (px - cam.x) * s2, py - (py - cam.y) * s2);
     }
     function trackEl(name, z, d) {
       const T = (frame.view.tracks || {})[d.track]; const box = doc.createElement('div'); box.className = 'tt-track';
@@ -590,7 +630,7 @@
     function targetAt(x, y) { const h = doc.elementFromPoint ? doc.elementFromPoint(x, y) : null; const t = h && h.closest('[data-target],[data-piece]'); return t ? (t.dataset.piece && G.drag[selected] && G.drag[selected][t.dataset.piece] ? t.dataset.piece : t.dataset.target || t.dataset.piece) : null; }
     function onDown(e) {
       if (e.button > 0) return;
-      const b = e.target.closest('[data-button]'); if (b) return;
+      const b = e.target.closest('[data-button],[data-turn],[data-cam]'); if (b) return;
       const p = e.target.closest('[data-piece]'), t = e.target.closest('[data-target]');
       press = { x: e.clientX, y: e.clientY, piece: p ? p.dataset.piece : null, target: t ? t.dataset.target : null, el: p, moved: false, id: e.pointerId };
       const zEl = e.target.closest('[data-zone]');
@@ -702,6 +742,10 @@
       Zm.addEventListener('pointerup', () => Zm.remove()); R.appendChild(Zm);
     }
     function onClick(e) {
+      const cb = e.target.closest('[data-cam]');
+      if (cb && R.contains(cb)) { const name = cb.closest('[data-view]').dataset.view; if (cb.dataset.cam === 'fit') setCam(name, 1, 0, 0); else zoomBy(name, cb.dataset.cam === 'in' ? 1.5 : 1 / 1.5); return; }
+      const tn = e.target.closest('[data-turn]');
+      if (tn && R.contains(tn)) { const list = G.turns[tn.dataset.turn]; if (list) perform(list, 'turn:' + tn.dataset.turn); return; }
       const tb = e.target.closest('[data-trade]');
       if (tb && R.contains(tb)) { const x = G.trades[+tb.dataset.trade]; if (x) tradeBuilder(x.mv); return; }
       const sb = e.target.closest('[data-select],[data-pick]');
@@ -717,6 +761,22 @@
       if (bt.moves.length === 1 && bt.moves[0].ui.confirm && !(armed && armed.button === b.dataset.button)) { armed = { button: b.dataset.button }; render(frame); return; }
       armed = null; perform(bt.moves.map(m => Object.assign({}, m, { ui: Object.assign({}, m.ui, { confirm: false }) })), 'button:' + b.dataset.button);
     }
+    // two fingers on a big board zoom it; one finger on its empty space moves it once it is zoomed in
+    const fingers = new Map(); let pinch = null, panning = null;
+    R.addEventListener('pointerdown', e => {
+      const W = e.target.closest && e.target.closest('.tt-view'); if (!W || e.target.closest('[data-cam]')) return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      const name = W.dataset.view, cam = cams[name] || { k: 1, x: 0, y: 0 };
+      if (fingers.size === 2) { const [a, b] = [...fingers.values()]; pinch = { name, d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k: cam.k }; panning = null; press = null; e.stopImmediatePropagation(); }
+      else if (fingers.size === 1 && cam.k > 1 && !e.target.closest('[data-piece]')) panning = { name, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    }, true);
+    R.addEventListener('pointermove', e => {
+      if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch && fingers.size >= 2) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), cam = cams[pinch.name]; zoomBy(pinch.name, (pinch.k * d / pinch.d) / cam.k, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); e.stopImmediatePropagation(); return; }
+      if (panning) { const dx = e.clientX - panning.x, dy = e.clientY - panning.y; if (Math.hypot(dx, dy) > 8) panning.moved = true; if (panning.moved) { setCam(panning.name, cams[panning.name].k, panning.cx + dx, panning.cy + dy); press = null; e.stopImmediatePropagation(); } }
+    }, true);
+    const lift = e => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; if (panning && panning.moved) { e.stopImmediatePropagation(); press = null; } if (!fingers.size) panning = null; };
+    R.addEventListener('pointerup', lift, true); R.addEventListener('pointercancel', lift, true);
     R.addEventListener('pointerdown', onDown);
     R.addEventListener('pointermove', onMove);
     R.addEventListener('pointerup', onUp);

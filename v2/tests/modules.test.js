@@ -492,3 +492,25 @@ test('trade: an offer, a counter and an accept move tokens and pieces; broken pr
   assert.throws(() => TL.trade.offer(s, 0, 1, { give: { tokens: { coin: 1 } } }), /not enough coin/);
   assert.equal(TL.trade.describe({ give: { tokens: { coin: 2 }, pieces: [] }, get: { tokens: {}, pieces: ['ore#2'] } }), '2 coin for ore#2');
 });
+
+test('fog: covered cells hide what stands on them until uncovered, for one seat or everyone', () => {
+  const g = { components: [{ id: 'pawn', kind: 'piece', count: 2 }], layout: { zones: { map: { kind: 'grid', grid: { type: 'square', cols: 3, rows: 3 }, fog: true } } } };
+  const s = { rng: 1 }; TL.zones.setup(s, g, 2, TL.random(s));
+  TL.zones.place(s, 'pawn#1', 'map', '0,0'); TL.zones.place(s, 'pawn#2', 'map', '2,2');
+  let v = TL.zones.view(s, 0, g);
+  assert.deepEqual(v.zones.map.items, []); assert.equal(v.zones.map.fog.length, 9); assert.equal(v.fog, undefined);
+  TL.zones.reveal(s, 'map', ['0,0'], 0);
+  v = TL.zones.view(s, 0, g); assert.deepEqual(v.zones.map.items, ['pawn#1']); assert.deepEqual(v.zones.map.cellList, ['0,0']);
+  assert.deepEqual(TL.zones.view(s, 1, g).zones.map.items, []);
+  TL.zones.reveal(s, 'map', ['2,2']);
+  assert.deepEqual(TL.zones.view(s, 1, g).zones.map.items, ['pawn#2']);
+  assert.equal(TL.zones.fogged(s, 'map', '1,1', 0), true);
+});
+
+test('tiles: a loose tile keeps its turns until it is placed', () => {
+  const s = {};
+  assert.equal(TL.tiles.turn(s, 't#1'), 1); assert.equal(TL.tiles.turn(s, 't#1', 3), 0); assert.equal(TL.tiles.turn(s, 't#1', -1), 3);
+  assert.equal(TL.tiles.turned(s, 't#1'), 3);
+  const G = TL.grid.square(2, 2); TL.tiles.place(s, G, '0,0', 't#1', ['a', 'b', 'c', 'd'], 3);
+  assert.equal(TL.tiles.turned(s, 't#1'), 0); assert.deepEqual(s.tiles['0,0'], { piece: 't#1', rot: 3 });
+});

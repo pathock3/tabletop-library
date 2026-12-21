@@ -290,7 +290,7 @@ Each module is plain functions over plain state, so it saves, copies, undoes and
 | **tricks** | play to a trick, follow suit, trumps, compare, winner leads | [D] GLADIATORS [S] trick-taking |
 | **dice** | roll a pool, custom faces, keep and reroll (Yahtzee style), shared rerolls, dice that lock, patterns (n of a kind, straights, sums, counts), dice drawn from a bag, a die as a card that maps faces to effects | [G] Mini R&W, OMG Babies, Pokémon, Fossil, DDB [D] Survivor, Mountaineering, Wizard Duel, Dice Heroes, Egyptian Dice, Space Jam |
 | **tokens** | resource pools by seat and type, pay and gain, conversion rates, shared pools, once-per-game tokens, supply limits | [G] Thrift Shop, Pokémon, DDB [D] Shadow Academy, Wizard Duel, Triathlon, Definitive Ranking, PIVOT |
-| **grid** | square and hex grids, neighbours, distance, lines, paths, movement range, pushing, blocked or destroyed cells, connected areas and their sizes | [G] This Means WAR!, Fossil [D] Blockzilla, Dino Snacks, Wizard Duel, Dice Heroes, Flip Wizard |
+| **grid** | square and hex grids, neighbours, distance, lines, paths, movement range, pushing, blocked or destroyed cells, connected areas and their sizes; fog (`fog: true` on a zone: covered cells hide what stands on them from each seat until `TL.zones.reveal`); big boards (`zoom: true`) sit in a window you pinch to zoom and drag to look around, with + − and Fit | [G] This Means WAR!, Fossil [D] Blockzilla, Dino Snacks, Wizard Duel, Dice Heroes, Flip Wizard |
 | **track** | numbered tracks and paths with spaces, checkpoints, laps and legs, score tracks with caps | [G] DDB [D] Mountaineering, Triathlon [S] race games |
 | **places** | named spaces that pieces or workers occupy, with limits; majorities for area control | [S] worker placement, area control |
 | **auction** | live open bidding, once-around, sealed bids, ties, pay with up to N cards, an auction queue | [D] Treasures of Time, GLADIATORS [S] auctions |
@@ -301,7 +301,7 @@ Each module is plain functions over plain state, so it saves, copies, undoes and
 | **sheet** | roll-and-write score sheets: each seat's copy of sections of boxes to cross, circle or write a number in; left-to-right and next-box-only rules; closed rows; hidden copies; the table draws a seat's sheet from a zone with `sheet` | [D] roll-and-write designs, Pokémon Roll! score pads |
 | **trade** | offers between players: tokens and pieces each way, to one seat or everyone; counter, accept (both sides must still hold what they promised), decline, withdraw; the table shows offers with their buttons and an offer builder (`ui.trade`) | [D] trading and negotiation designs |
 | **memory** | face-down grids, private peeks, flip and match, a memorise phase | [G] Fossil, Advanced Counting [D] Monster Hunting, Dino Snacks, Flip Wizard |
-| **tiles** | tiles with edges that must match, rotation, placing on square or hex grids | [S] tile placement |
+| **tiles** | tiles with edges that must match, rotation, placing on square or hex grids; turning a tile (or any piece, such as a card turned sideways) before it is placed, with a turn button on the piece (`ui.turn`) | [S] tile placement |
 | **roles** | asymmetric player powers, hidden roles, reveals | [G] This Means WAR!, Kingslayer [D] Dino Snacks, Egyptian Dice |
 | **match** | several games in a row: running scores, best-of, circuits with multipliers, handicaps | [G] One More [D] Rummy Remix, Triathlon, Blockzilla, Flip Wizard |
 

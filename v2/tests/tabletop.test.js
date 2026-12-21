@@ -50,7 +50,7 @@ test('tabletop gestures: taps, drags (each also a tap then a tap), buttons, and 
 test('every legal move of the two engine-only games can be made by touch (each has a ui hint)', () => {
   for (const G of [Sample, Bench]) {
     TL.fuzz(G, { seeds: 20, seats: [G.seats.min, G.seats.max], undo: 0, anytime: 0, check: (s) => {
-      for (const seat of TL.active(G, s)) for (const mv of TL.legalMoves(G, s, seat)) if (!mv.ui || !['tap', 'drag', 'button', 'select'].some(k => mv.ui[k] !== undefined)) return G.id + ': ' + mv.move + ' has no ui hint';
+      for (const seat of TL.active(G, s)) for (const mv of TL.legalMoves(G, s, seat)) if (!mv.ui || !['tap', 'drag', 'button', 'select', 'turn', 'trade'].some(k => mv.ui[k] !== undefined)) return G.id + ': ' + mv.move + ' has no ui hint';
     } });
   }
 });

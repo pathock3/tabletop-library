@@ -115,7 +115,16 @@
       for (const k of Object.keys(z.seen)) if (!z.items.includes(k)) delete z.seen[k];
       if (z.cells) { const c = {}; z.cellList = s.zones[n].items.map((p, i) => { if (z.cells[p] !== undefined && !isHidden(z.items[i])) c[z.items[i]] = z.cells[p]; return z.cells[p] === undefined ? null : z.cells[p]; }); z.cells = c; }
       if (n && z.kind === 'bag') z.items = z.items.map(() => '?');
+      // fog: this seat gets the list of covered cells, and nothing that stands on them
+      if (s.fog && s.fog[n] && z.cellList) {
+        const keep = z.cellList.map(c => c === null || c === undefined || !fogged(s, n, c, seat));
+        z.items = z.items.filter((_, i) => keep[i]); z.cellList = z.cellList.filter((_, i) => keep[i]);
+        for (const p of Object.keys(z.cells)) if (!z.items.includes(p)) delete z.cells[p];
+        const zd = (game && game.layout && game.layout.zones && (game.layout.zones[n] || game.layout.zones[split(n).base])) || {}, gd = z.grid || zd.grid;
+        z.fog = gd && TL.grid ? TL.grid.fromBoard(gd).cells().filter(c => fogged(s, n, c, seat)) : [];
+      }
     }
+    delete v.fog;
     // a pop-up showing some cards (TL.cards.show) shows them only to the seats it names
     if (v.showing && v.showing.seats && !v.showing.seats.includes(seat)) v.showing.pieces = v.showing.pieces.map(p => hiddenAs(p, game));
     if (v.dice) for (const k of Object.keys(v.dice)) if (!s.zones || (where(s, k) && !visible(s, k, seat))) delete v.dice[k];
@@ -127,12 +136,23 @@
   //   A zone owned by 'seat' becomes one zone per seat (hand@0, hand@1, ...).
   //   A setup row naming a seat zone shares its copies round the seats: copy k goes to seat (k-1) mod seats.
   //   Piles and bags are shuffled unless the row says shuffle: false. faceDown: true / faceUp: true override the zone.
+  // ---- fog: board cells each seat has not uncovered yet; pieces on them stay out of that seat's view ----
+  //   layout zone fog: true (or TL.zones.fog(s, zone)) starts every cell covered;
+  //   reveal(s, zone, cells, seat) uncovers for one seat, reveal(s, zone, cells) for everyone; fogged(s, zone, cell, seat)
+  function fog(s, zone, o = {}) { (s.fog || (s.fog = {}))[zone] = { all: (o.open || []).slice(), by: {} }; }
+  function reveal(s, zone, cells, seat) {
+    const F = s.fog && s.fog[zone]; if (!F) return;
+    const list = seat === undefined ? F.all : (F.by[seat] || (F.by[seat] = []));
+    for (const c of [].concat(cells)) if (!list.includes(String(c))) list.push(String(c));
+  }
+  const fogged = (s, zone, cell, seat) => { const F = s.fog && s.fog[zone]; if (!F) return false; const c = String(cell); return !F.all.includes(c) && !(seat >= 0 && (F.by[seat] || []).includes(c)); };
   function setup(s, game, seats, random) {
     const L = game.layout || {};
     for (const [name, z] of Object.entries(L.zones || {})) {
       const o = { kind: z.kind, face: z.face, region: z.region, limit: z.limit };
       if (z.owner === 'seat') for (let i = 0; i < seats; i++) make(s, at(name, i), Object.assign({}, o, { owner: i }));
       else make(s, name, Object.assign({}, o, { owner: null }));
+      if (z.fog) fog(s, name);
     }
     const copies = TL.components ? TL.components.copies(game.components || []) : [];
     for (const row of L.setup || []) {
@@ -158,6 +178,6 @@
     return out;
   }
 
-  TL.zones = { cellOf, onCell, place, at, split, make, zone, has, items, count, top, where, owned, ofSeat, remove, add, move, moveTop, moveAll, shuffle, pull, flip, faceOf, peek, visible, view, isHidden, setup, all, problems };
+  TL.zones = { fog, reveal, fogged, cellOf, onCell, place, at, split, make, zone, has, items, count, top, where, owned, ofSeat, remove, add, move, moveTop, moveAll, shuffle, pull, flip, faceOf, peek, visible, view, isHidden, setup, all, problems };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.zones;
 })(typeof window !== 'undefined' ? window : globalThis);
