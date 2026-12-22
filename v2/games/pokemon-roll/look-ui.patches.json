@@ -196,5 +196,29 @@
   "find": "get set() { return set; } };\n})();",
   "replace": "get set() { return set; }, setApp(el) { $app = el; }, setGame, drive, resetSel, get screen() { return ui.screen; }, set screen(v) { ui.screen = v; } };\n  return API;\n};\nif (typeof window !== 'undefined') window.PokemonRollV1UI = PokemonRollV1UI;",
   "count": 1
+ },
+ {
+  "why": "the table camera (engine/camera.js): the place this screen is about to show (the map, a battle inside it, …), before it draws",
+  "find": "  function render() {\n    if (!$app) return;\n    let h = '';",
+  "replace": "  function render() {\n    if (!$app) return;\n    const camAt = HOST.place ? HOST.place(ui, G) : null; if (camAt !== null) HOST.camBefore($app, camAt);\n    let h = '';",
+  "count": 1
+ },
+ {
+  "why": "the table camera: the place has been drawn, so the camera moves to it (the map wiped away and a battle thumping down, back out to the map)",
+  "find": "ui.zoomFrom = null; }\n  }\n",
+  "replace": "ui.zoomFrom = null; }\n    if (camAt !== null) HOST.camAfter($app, camAt);\n  }\n",
+  "count": 1
+ },
+ {
+  "why": "the whole game again (the engine's replay) from the Champion screen, then back to it",
+  "find": "<button class=\"btn big\" data-act=\"keepgoing\">Keep playing</button><button class=\"btn big alt\" data-act=\"menu0\">Main menu</button>",
+  "replace": "<button class=\"btn big\" data-act=\"keepgoing\">Keep playing</button>${HOST.canReplay && HOST.canReplay() ? '<button class=\"btn big alt\" data-act=\"replay\">Watch it again</button>' : ''}<button class=\"btn big alt\" data-act=\"menu0\">Main menu</button>",
+  "count": 1
+ },
+ {
+  "why": "the whole game again: the engine plays it back on the table",
+  "find": "    keepgoing() { ui.mapX = null; HOST.keepgoing(); },",
+  "replace": "    replay() { HOST.replay(); },\n    keepgoing() { ui.mapX = null; HOST.keepgoing(); },",
+  "count": 1
  }
 ]

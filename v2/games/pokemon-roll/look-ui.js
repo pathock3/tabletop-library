@@ -918,7 +918,7 @@ const trainerFg = {
   function wonScreen() {
     const champTeam = ((G.res && G.res.team && G.res.team.length) ? G.res.team : G.coll.slice(0, 5)).map(i => ({ id: i.id, sh: i.sh })), champCw = Math.max(110, Math.min(300, Math.floor((innerWidth - 24 - (Math.min(champTeam.length, 5) - 1) * 12) / Math.min(champTeam.length, 5)), Math.floor((viewH() - 250) / 1.4 / Math.ceil(champTeam.length / 5))));          // only the cards of the final battle, big
     return `<div class="scr"><div class="center" style="flex:none;padding-top:56px"><div class="banner" style="font-size:54px">CHAMPION!</div><div style="font:800 22px system-ui">You beat the Elite Four and the secret champion in <b>${G.turn} turns</b>.${(scores()[G.size] || {}).game != null ? ` <span class="pb">Best: ${(scores()[G.size] || {}).game}</span>` : ''}</div></div>
-      <div class="hrow" data-seqkey="won:${G.turn}" style="flex-wrap:wrap;justify-content:center;overflow:visible;gap:12px;padding:10px 12px">${champTeam.map(i => card(i, { cw: champCw })).join('')}</div><div class="dock" style="flex-direction:row;justify-content:center;gap:12px"><button class="btn big" data-act="keepgoing">Keep playing</button><button class="btn big alt" data-act="menu0">Main menu</button></div></div>`;
+      <div class="hrow" data-seqkey="won:${G.turn}" style="flex-wrap:wrap;justify-content:center;overflow:visible;gap:12px;padding:10px 12px">${champTeam.map(i => card(i, { cw: champCw })).join('')}</div><div class="dock" style="flex-direction:row;justify-content:center;gap:12px"><button class="btn big" data-act="keepgoing">Keep playing</button>${HOST.canReplay && HOST.canReplay() ? '<button class="btn big alt" data-act="replay">Watch it again</button>' : ''}<button class="btn big alt" data-act="menu0">Main menu</button></div></div>`;
   }
 
   // ---- overlays
@@ -1144,6 +1144,7 @@ const trainerFg = {
   }
   function render() {
     if (!$app) return;
+    const camAt = HOST.place ? HOST.place(ui, G) : null; if (camAt !== null) HOST.camBefore($app, camAt);
     let h = '';
     if (ui.screen === 'new' || ui.screen === 'menu' || !G) h = menuScreen();
     else if (G.phase === 'map') h = mapScreen();
@@ -1196,6 +1197,7 @@ const trainerFg = {
     if (ui.drawFly != null) { const k = ui.drawFly; ui.drawFly = null; drawFly(k); }
     { const mw = document.querySelector('.mapwrap'); if (mw && !mw.classList.contains('mmapbox')) { const k = +mw.dataset.k || 1; if (ui.mapX == null) { const f = D.nodes.find(q => q.kind === 'boss' && !G.done[q.id] && E.unlocked(G, q)); ui.mapX = f ? Math.max(0, (20 + f.stage * 190 + 95) * k - innerWidth / 2) : 0; } mw.scrollLeft = ui.mapX; mw.onscroll = () => { ui.mapX = mw.scrollLeft; }; mw.onpointerdown = ev => { if (ev.pointerType !== 'mouse') return; const x0 = ev.clientX, s0 = mw.scrollLeft; let moved = false; const mv = e2 => { if (Math.abs(e2.clientX - x0) > 5) moved = true; if (moved) mw.scrollLeft = s0 - (e2.clientX - x0); }, up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (moved) ui.dragged = Date.now(); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); }; } }
     if (ui.zoomFrom) { const bd = document.querySelector('.board'); if (bd) bd.animate([{ transform: 'scale(' + ui.zoomFrom + ')' }, { transform: 'scale(1)' }], { duration: 500, easing: 'ease-out' }); ui.zoomFrom = null; }
+    if (camAt !== null) HOST.camAfter($app, camAt);
   }
 
   // ---------------------------------------------------------------- taps
@@ -1328,6 +1330,7 @@ const trainerFg = {
     pickcard(el) { const k = +el.dataset.i; ui.pickSel = ui.pickSel === k ? null : k; render(); }, pickok() { const k = ui.pickSel; if (k == null) return; catchThrow(k); },
     take(el) { act({ t: 'take', i: +el.dataset.i }); },
     evolve(el) { act({ t: 'evolve', yes: el.dataset.yes === '1' }); },
+    replay() { HOST.replay(); },
     keepgoing() { ui.mapX = null; HOST.keepgoing(); },
     resnext() { ui.resStep = 1; render(); },
     done() { ui.mapX = null; if (act({ t: 'done' })) render(); },

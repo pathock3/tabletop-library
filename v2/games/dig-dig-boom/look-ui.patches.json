@@ -85,9 +85,9 @@
  },
  {
   "script": "solo",
-  "why": "Continue is there when the engine has a game saved",
+  "why": "Continue is there when the engine has a game saved (or, as before, a Playtest Dig you left)",
   "find": "  const resumable = () => duelSaved() ||",
-  "replace": "  const resumable = () => cfg.front ? !!cfg.front.saved : duelSaved() ||",
+  "replace": "  const resumable = () => cfg.front && cfg.front.saved ? true : duelSaved() ||",
   "count": 1
  },
  {
@@ -213,7 +213,14 @@
   "script": "solo",
   "why": "Continue: the engine's saved game",
   "find": "      case 'resume': if (duelSaved()) {",
-  "replace": "      case 'resume': if (cfg.front) { cfg.front.go({ action: 'continue' }); return; } if (duelSaved()) {",
+  "replace": "      case 'resume': if (cfg.front && cfg.front.saved) { cfg.front.go({ action: 'continue' }); return; } if (duelSaved()) {",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a Playtest replaces your game in progress, as it says (the engine's saved game goes)",
+  "find": "S.confirmNew = 'practice'; break; } S.confirmNew = null;",
+  "replace": "S.confirmNew = 'practice'; break; } S.confirmNew = null; if (cfg.front && cfg.front.saved) cfg.front.drop();",
   "count": 1
  },
  {
@@ -444,7 +451,7 @@
   "script": "solo",
   "why": "what the look needs from a screen: an opponent moved (only the Leaderboard is drawn again, as before, so a tap is never swallowed), whether the game stands still, and the key compare",
   "find": "  const api = { S, forget, render, d10,",
-  "replace": "  function engTick() {          // (the old aiTick, after the engine's opponents have moved)\n    if (!botsDigging().length) S.ff = false;\n    let ffStopped = false;\n    if (S.ff && S.run && S.run.round === S.run.rounds && S.run.dig && !S.run.dig.over && S.run.dig.board && !S.run.dig.board.lead) { S.ff = false; ffStopped = true; const ll = leaderLine(); if (ll) S.ffNote = { name: ll.name, n: ll.n }; }\n    const lb = $.querySelector('section.lb');\n    if (S.lbFull || ffStopped) render();\n    else if (S.panel === 'dig' && !S.help && !S.zoom && lb && aiDigging()) lb.outerHTML = lbHTML(S.run, S.st);\n    else if (S.panel === 'dig' && !S.help && !S.zoom) render();\n  }\n  const api = { S, engTick, paused: () => paused() || finalNote(), same: SAME, fxOf, forget, render, d10,",
+  "replace": "  function engTick() {          // (the old aiTick, after the engine's opponents have moved)\n    if (!botsDigging().length) S.ff = false;\n    let ffStopped = false;\n    if (S.ff && S.run && S.run.round === S.run.rounds && S.run.dig && !S.run.dig.over && S.run.dig.board && !S.run.dig.board.lead) { S.ff = false; ffStopped = true; const ll = leaderLine(); if (ll) S.ffNote = { name: ll.name, n: ll.n }; }\n    const lb = $.querySelector('section.lb');\n    if (S.lbFull || ffStopped) render();\n    else if (S.panel === 'dig' && !S.help && !S.zoom && lb && aiDigging()) lb.outerHTML = lbHTML(S.run, S.st);\n    else if (S.panel === 'dig' && !S.help && !S.zoom) render();\n  }\n  const api = { S, engTick, restore, paused: () => paused() || finalNote(), same: SAME, fxOf, forget, render, d10,",
   "count": 1
  },
  {
@@ -466,6 +473,20 @@
   "why": "the engine's menu",
   "find": "      case 'gmenuclose': S.gmenu = false; break;",
   "replace": "      case 'gmenuclose': S.gmenu = false; break;\n      case 'enginemenu': S.gmenu = false; if (cfg.eng) cfg.eng.menu(); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the table camera (engine/camera.js): the place this screen is about to show, before it draws",
+  "find": "  function render() {\n    if (document.body.dataset.mode !== 'play') return;",
+  "replace": "  function render() {\n    if (document.body.dataset.mode !== 'play') return;\n    if (cfg.cam) cfg.cam.before(S);",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the table camera: the place has been drawn, so the camera moves to it (a pan to the Booster Deck, up to the Leaderboard, …)",
+  "find": "requestAnimationFrame(() => el.style.setProperty('--lv', el.dataset.to))));\n    scheduleAI();",
+  "replace": "requestAnimationFrame(() => el.style.setProperty('--lv', el.dataset.to))));\n    if (cfg.cam) cfg.cam.after(S);\n    scheduleAI();",
   "count": 1
  }
 ]

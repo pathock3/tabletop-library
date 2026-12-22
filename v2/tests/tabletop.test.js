@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadToolkit, ROOT, read, expandEngine, engineFiles } = require('./helpers');
 const TL = loadToolkit();
-for (const f of ['sound', 'tabletop', 'shell', 'app']) require('vm').runInThisContext(read(`v2/engine/${f}.js`), { filename: f });
+for (const f of ['sound', 'tabletop', 'camera', 'shell', 'app']) require('vm').runInThisContext(read(`v2/engine/${f}.js`), { filename: f });
 require(path.join(ROOT, 'v2/template/game.js'));
 require(path.join(ROOT, 'v2/demo/game.js'));
 const Sample = globalThis.SampleGame, Bench = globalThis.WorkbenchGame;
@@ -153,4 +153,19 @@ test('balance sweep: the same test once for each value of a setup choice', () =>
   const r = TL.balanceSweep(Sample, { option: 'unused', values: [1, 2], games: 6, seats: 2 });
   assert.equal(r.rows.length, 2); assert.ok(r.rows.every(x => x.finished === 6)); assert.match(r.text, /unused 1: wins by seat/);
   assert.ok(Array.isArray(TL.balance(Sample, { games: 6, seats: 2 }).pieces));
+});
+
+// One table, a camera (SPEC 3.5): the move between two places comes from where they are on the table and how they nest
+test('table camera: places side by side pan (one screen at most), a place inside another dives and surfaces, a game can name the move', () => {
+  const C = TL.camera, P = { dig: { x: 0, y: 0 }, prep: { x: 1, y: 0 }, board: { x: 0, y: -1 }, far: { x: 3, y: 2 }, map: { x: 0, y: 5 }, battle: { in: 'map' }, room: { in: 'battle' } };
+  assert.deepEqual(C.decide(P, 'dig', 'prep'), { how: 'pan', dx: 1, dy: 0 }, 'the Booster Deck is to the right');
+  assert.deepEqual(C.decide(P, 'prep', 'board'), { how: 'pan', dx: -1, dy: -1 });
+  assert.deepEqual(C.decide(P, 'dig', 'far'), { how: 'pan', dx: 1, dy: 1 }, 'never more than a screen, so the direction tells you where you are');
+  assert.equal(C.decide(P, 'map', 'battle').how, 'dive');
+  assert.equal(C.decide(P, 'battle', 'map').how, 'surface');
+  assert.equal(C.decide(P, 'map', 'room').how, 'dive', 'two levels down');
+  assert.equal(C.decide(P, 'room', 'dig').how, 'surface');
+  assert.equal(C.decide(P, 'dig', 'nowhere').how, 'fade');
+  for (const m of ['pan', 'dive', 'surface', 'zoom', 'wipe', 'thump', 'wipe-thump', 'fade', 'cut']) assert.ok(C.MOVES.includes(m));
+  assert.ok(engineFiles().includes('camera'), 'part of the engine');
 });

@@ -51,6 +51,23 @@
 
   let T = null, pendingEnd = null, frontPanel = null;
 
+  // ---------------- one table, a camera (engine/camera.js) ----------------
+  // Your Mine is the middle of the table; the Booster Deck (Prep: the tally, the pack, the cards to keep, the Starter Kit) is just
+  // to the right of it; the Leaderboard is above it (the little one at the top of your Dig is its edge), and the end is the camera
+  // pulled back from it. On the front screen, New game is to the right of the main menu, More to the left, Playtest beyond it.
+  const PLACES = {
+    dig: { x: 0, y: 0 }, prep: { x: 1, y: 0 }, board: { x: 0, y: -1 }, done: { x: 0, y: -1 },
+    menu: { x: 0, y: -2 }, mode: { x: 1, y: -2 }, duelnames: { x: 2, y: -2 }, more: { x: -1, y: -2 }, setup: { x: -2, y: -2 },
+  };
+  const MOVES = { 'board>done': 'zoom', 'done>board': 'zoom', 'setup>dig': 'zoom', 'dig>setup': 'zoom', 'dig>menu': 'pan', 'prep>done': 'zoom' };
+  const placeOf = S => (S.panel === 'dig' && !S.st ? 'setup' : S.panel);
+  function camFor(view, api) {
+    const o = { places: PLACES, moves: MOVES, surface: () => surfaceOf() };
+    const cam = api ? api.camera(view, o) : (root.TL && TL.camera ? TL.camera.create(view, Object.assign({ reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) }, o)) : null);
+    return cam ? { cam, before: S => cam.before(placeOf(S)), after: S => cam.after(placeOf(S)) } : null;
+  }
+  const surfaceOf = () => { const m = /body\[data-mode=play\] \{ background: (radial-gradient[^}]*?) fixed; \}/.exec(root.DigDigBoomLookCSS || ''); return m ? m[1] : '#1c1410'; };
+
   // ---------------- the engine, for one seat ----------------
   function makeEng(seat) {
     const eng = {
@@ -139,7 +156,7 @@
       const seat = old.mode === 'duel' ? (mine.length ? mine[0] : 0) : 0, id = IDS[seat];
       const box = T.box = d.createElement('div'); box.id = 'play'; T.R.appendChild(box);
       const eng = makeEng(seat); eng.id = id;
-      const cfg = { host: T.R, eng };
+      const cfg = { host: T.R, eng, cam: camFor(box, T.api) };
       if (old.mode === 'duel') Object.assign(cfg, { duel: { id }, onExit: a => exit(a) });
       const sd = eng.sd = DDBSeat(box, cfg);
       T.list = [{ id, seat, sd }];
@@ -152,7 +169,9 @@
   // ---------------- the two-player game: one seat on each side, the Leaderboard and Pause in the middle (v1's DuelHost) ----------------
   function DuelLook(R, IDS) {
     const d = root.document, TOP = ['p2', 'p1'];          // top to bottom: Player 2 sits across from Player 1, and the top seat is turned the other way round
-    let host = null, rolling = false, sig = {}, menu = false, ask = false, mode = '', timers = [], lastStage = null;
+    let host = null, rolling = false, sig = {}, menu = false, ask = false, mode = '', timers = [], lastStage = null, side = false;
+    // a sideways iPad: the two seats side by side, each turned to face its own short end, the middle between them (v1 asked to turn it upright)
+    if (!d.getElementById('ddb-side-css')) { const st = d.createElement('style'); st.id = 'ddb-side-css'; st.textContent = '.duel.side { flex-direction: row; padding-top: 0; } .duel.side .seatbox.top { transform: none; } .duel.side .duelturn { display: none !important; } .duel.side .duelseat { inset: auto; left: 50%; top: 50%; width: var(--sh); height: var(--sw); transform: translate(-50%, -50%) rotate(90deg); } .duel.side .seatbox.bottom .duelseat { transform: translate(-50%, -50%) rotate(-90deg); } .duel.side #play.duelband { width: 88px; border: 0; border-left: 3px solid #6b4a27; border-right: 3px solid #6b4a27; position: relative; overflow: hidden; } .duel.side #play.duelband .pbar { position: absolute; left: 50%; top: 50%; width: calc(var(--vh-all) - 16px); transform: translate(-50%, -50%) rotate(90deg); }'; d.head.appendChild(st); }
     host = d.createElement('div'); host.className = 'duel';
     host.innerHTML = `<div class="seatbox top"><div id="play" class="duelseat"></div></div><div class="duelband" id="play"></div><div class="seatbox bottom"><div id="play" class="duelseat"></div></div><div class="duelturn"><b>Turn the iPad upright</b><span>Two players sit across from each other with the iPad in portrait. Your game is waiting.</span></div>`;
     R.appendChild(host);
@@ -160,7 +179,8 @@
     const boxes = host.querySelectorAll('.seatbox'), seats = [], by = {};
     TOP.forEach((id, i) => {
       const seat = IDS.indexOf(id), box = boxes[i], eng = makeEng(seat); eng.id = id;
-      const sd = eng.sd = DDBSeat(box.querySelector('.duelseat'), { host: box, duel: { id }, eng, onAct: () => sync(), onExit: a => { if (a === 'startrun') exit('startrun'); else { menu = true; ask = false; drawMenu(); } } });
+      const room = { get clientWidth() { return side ? box.clientHeight : box.clientWidth; }, get clientHeight() { return side ? box.clientWidth : box.clientHeight; } };          // (a seat turned on its side has the box's height as its width)
+      const sd = eng.sd = DDBSeat(box.querySelector('.duelseat'), { host: room, duel: { id }, eng, cam: camFor(box.querySelector('.duelseat'), T.api), onAct: () => sync(), onExit: a => { if (a === 'startrun') exit('startrun'); else { menu = true; ask = false; drawMenu(); } } });
       const x = { id, seat, sd }; seats.push(x); by[id] = x;
     });
     const dd = () => by.p1.sd.S.match;
@@ -170,8 +190,10 @@
     const sigOf = id => { const g = dd(); return [g.stage, g.ready.p1, g.ready.p2, g.moved.p1, g.moved.p2, Duel.bothOver(g), g.runs[id].phase].join('|'); };
     function layout() {
       if (!host) return;
-      host.classList.toggle('turn', root.innerWidth > root.innerHeight);
-      if (root.innerWidth > root.innerHeight) return;
+      side = root.innerWidth > root.innerHeight;
+      host.classList.toggle('side', side); host.classList.remove('turn');
+      host.style.setProperty('--vh-all', host.clientHeight + 'px');
+      for (const b of boxes) { b.style.setProperty('--sw', b.clientWidth + 'px'); b.style.setProperty('--sh', b.clientHeight + 'px'); }
       for (const x of seats) { x.sd.applyScale(); sig[x.id] = null; }
       sync();
     }
@@ -212,7 +234,7 @@
     return {
       seats, sync,
       paused: () => menu,
-      start() { lastStage = dd().stage; band().innerHTML = bandHTML(); mode = bandMode(); band().className = 'duelband ' + mode; for (const x of seats) { x.sd.applyScale(); x.sd.render(); } host.classList.toggle('turn', root.innerWidth > root.innerHeight); sync(); },
+      start() { lastStage = dd().stage; band().innerHTML = bandHTML(); mode = bandMode(); band().className = 'duelband ' + mode; layout(); for (const x of seats) { x.sd.applyScale(); x.sd.render(); } sync(); },
       stop() { root.removeEventListener('resize', relayout); root.removeEventListener('orientationchange', relayout); for (const t of timers) clearTimeout(t); if (host) host.remove(); host = null; },
     };
   }
@@ -244,8 +266,16 @@
           try { const g = JSON.parse(ctx.store.get('game')), x = g.state; if (x.mode === 'duel') saved = 'duel'; else { const r = Match.human(Match.load(cards(), x.m)); run = { round: r.round, rounds: r.rounds }; } } catch (e) { /* Continue still works */ }
         }
         let done = false;
-        const sd = DDBSeat(box, { host: F, front: { saved, run, go: c => { if (done) return; done = true; sd.dispose(); res(c); } } });
-        sd.S.panel = frontPanel || 'menu'; frontPanel = null;
+        const front = {
+          saved, run,
+          go: c => { if (done) return; done = true; if (c.action === 'new') lsSet(NS + 'ddb.solo.save.v1', ''); sd.dispose(); res(c); },          // (a new game replaces a Playtest Dig you left, as in v1)
+          drop: () => { try { ctx.store.del('game'); } catch (e) { /* nothing saved */ } front.saved = null; front.run = null; },          // (a Playtest replaces your game in progress, as its button says)
+        };
+        const sd = DDBSeat(box, { host: F, cam: camFor(box, null), front });
+        sd.S.panel = frontPanel || 'menu';
+        // a Playtest Dig you left comes back (a reload puts you straight back in it, as in v1; a fresh visit shows Continue)
+        if (!saved && !frontPanel && lsGet(NS + 'ddb.solo.save.v1')) { try { const d = JSON.parse(lsGet(NS + 'ddb.solo.save.v1')); if (d && !d.match && !d.run && d.st) sd.restore(); } catch (e) { /* not one to continue */ } }
+        frontPanel = null;
         sd.render();
       });
     },

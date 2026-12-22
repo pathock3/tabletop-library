@@ -35,8 +35,24 @@
     try { const x = JSON.parse(t), g = x && x.state && x.state.g; if (!g || g.v !== GAME_DATA.version || g.phase === 'start') return null; const at = +(lsGet(NS + 'at:' + k) || 0); return Object.assign({}, g, { slot: k - 1, at: at || null }); } catch (e) { return null; }
   }
   const nSlots = () => (frontCtx && frontCtx.slots ? frontCtx.slots.n : 5);
+  // ---- one table, a camera (engine/camera.js) ----
+  // The map is the table; each battle is a place inside it, at the spot on the map it was played from: the map is wiped away
+  // and the battle thumps down, and afterwards the camera comes back out to that spot on the map. The results are the battle's
+  // place seen again; the Champion screen is beside the map. The main menu's own film into the map (v1's) stays as it was.
+  const PLACES = { menu: { x: 0, y: -1 }, map: { x: 0, y: 0 }, battle: { in: 'map' }, result: { in: 'map' }, won: { x: 1, y: 0 } };
+  const MOVES = { 'map>battle': 'wipe-thump', 'battle>result': 'fade', 'result>battle': 'fade', 'menu>map': 'cut', 'map>menu': 'cut', 'menu>battle': 'cut', 'menu>result': 'cut', 'menu>won': 'cut', 'battle>won': 'thump', 'result>won': 'thump' };
+  const cams = new WeakMap();
+  const camOf = el => {
+    if (!el || !root.TL || !TL.camera) return null;
+    let c = cams.get(el);
+    if (!c) { const o = { places: PLACES, moves: MOVES }; c = api && el === tableApp ? api.camera(el, o) : TL.camera.create(el, Object.assign({ reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) }, o)); cams.set(el, c); }
+    return c;
+  };
   const H = {
     ns: NS, store: STORE,
+    place: (ui, G) => (ui.screen === 'new' || ui.screen === 'menu' || !G ? 'menu' : PLACES[G.phase] ? G.phase : null),
+    camBefore: (el, p) => { const c = camOf(el); if (c) c.before(p); },
+    camAfter: (el, p) => { const c = camOf(el); if (c) c.after(p); },
     app: () => curApp,
     // taps on the engine's own buttons and sheets are not the game's
     owns: t => !!t && !(t.closest && t.closest('.sh, .tl-dock, .tl-block, .tl-scrim, .tl-toast, .tl-look-choose')),
@@ -54,6 +70,8 @@
       resolveFront({ action: 'new', players: [{ kind: 'human', name: 'You' }], options: { ai: o.ai, starter: o.starter }, seed: o.seed || undefined });
     },
     home() { if (ending) { const e = ending; ending = null; e('home'); return; } if (api) api.home(); },
+    canReplay: () => !!api,
+    replay() { if (api) api.replay(() => { if (V) V.render(); }); },          // (the whole game again, played back on the table; then the Champion screen)
     keepgoing() { const r = play({ move: 'keepgoing' }); if (ending && r.ok) { const e = ending; ending = null; e('stay'); } },
     engineMenu() { if (api) api.menu(); },
     recKey: g => (g.seed | 0) + ':' + g.turn + ':' + (g.res && g.res.node),

@@ -505,7 +505,7 @@ function DDBSeat(root, cfg) {
   const duelSaved = () => { if (cfg.front) return cfg.front.saved === 'duel'; if (cfg.eng) return false; try { return !!localStorage.getItem(DUEL_KEY); } catch (e) { return false; } };
   // Starting a game of one kind lets go of a game of the other kind (the New game button already asked).
   function forget() { S.run = null; S.match = null; S.st = null; S.back = null; S.panel = 'menu'; try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* fine */ } }
-  const resumable = () => cfg.front ? !!cfg.front.saved : duelSaved() || !!S.back && ((S.run && S.run.phase !== 'done') || (!S.run && S.st && !S.st.over));
+  const resumable = () => cfg.front && cfg.front.saved ? true : duelSaved() || !!S.back && ((S.run && S.run.phase !== 'done') || (!S.run && S.st && !S.st.over));
   // The Leaderboard: positions are Monsters survived. The Crown tracker starts at 3; your best locked-in score stays between rounds.
   const nameOf = (run, id) => (run.board.players.find(p => p.id === id) || {}).name || id;
   // A ten-sided die, drawn as one: the kite you see looking down at a d10. n = the number it shows ('' for a blank one waiting to be tapped).
@@ -1178,6 +1178,7 @@ function DDBSeat(root, cfg) {
   }
   function render() {
     if (document.body.dataset.mode !== 'play') return;
+    if (cfg.cam) cfg.cam.before(S);
     const keep = $.querySelector('#setupScroll'), ks = keep ? keep.scrollTop : 0;
     // The header is only for the table: the Leaderboard and Menu. Everywhere else (Prep, the end of a run) there is just a small Menu in the corner.
     const bar = cfg.duel ? (S.panel === 'dig' && S.st && !S.st.over ? `<div class="pbar slim"><button class="chip seatundo" data-p="undo" ${undoReady() ? '' : 'disabled'}>Undo</button></div>` : '') : S.panel === 'dig'
@@ -1243,6 +1244,7 @@ function DDBSeat(root, cfg) {
     }
     $.querySelectorAll('.cnt[data-cf]').forEach(el => { const a = Number(el.dataset.cf), z = Number(el.dataset.ct), t0 = performance.now(), dur = 1300 * TP(); el.textContent = a; const tick = now => { const k = Math.min(1, (now - t0) / Math.max(1, dur)); el.textContent = Math.round(a + (z - a) * (1 - Math.pow(1 - k, 3))); if (k < 1 && el.isConnected) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
     $.querySelectorAll('.gchart[data-to]').forEach(el => requestAnimationFrame(() => requestAnimationFrame(() => el.style.setProperty('--lv', el.dataset.to))));
+    if (cfg.cam) cfg.cam.after(S);
     scheduleAI();
   }
 
@@ -1353,8 +1355,8 @@ function DDBSeat(root, cfg) {
       case 'teachtoggle': S.teachChoice = !teachChoice(); break;
       case 'ffok': S.ffNote = null; break;
       case 'mainmenu': if (S.panel !== 'menu' && S.panel !== 'more') S.back = S.panel; S.panel = 'menu'; S.gmenu = false; S.help = false; break;
-      case 'resume': if (cfg.front) { cfg.front.go({ action: 'continue' }); return; } if (duelSaved()) { if (!DuelHost.resume()) S.panel = 'menu'; break; } S.panel = S.back || 'menu'; break;
-      case 'practice': if (resumable() && S.confirmNew !== 'practice') { S.confirmNew = 'practice'; break; } S.confirmNew = null; S.run = null; S.match = null; S.st = null; S.panel = 'setup'; S.back = null; break;
+      case 'resume': if (cfg.front && cfg.front.saved) { cfg.front.go({ action: 'continue' }); return; } if (duelSaved()) { if (!DuelHost.resume()) S.panel = 'menu'; break; } S.panel = S.back || 'menu'; break;
+      case 'practice': if (resumable() && S.confirmNew !== 'practice') { S.confirmNew = 'practice'; break; } S.confirmNew = null; if (cfg.front && cfg.front.saved) cfg.front.drop(); S.run = null; S.match = null; S.st = null; S.panel = 'setup'; S.back = null; break;
       case 'startrun': { if (resumable() && S.confirmNew !== 'startrun') { S.confirmNew = 'startrun'; break; } S.confirmNew = null; if (window.DDB_NO_MODE_PICKER) { startGame(); break; } S.panel = 'mode'; S.back = null; break; }
       case 'startai': startGame(); break;
       case 'startduel': S.panel = 'duelnames'; break;
@@ -1521,7 +1523,7 @@ function DDBSeat(root, cfg) {
     else if (S.panel === 'dig' && !S.help && !S.zoom && lb && aiDigging()) lb.outerHTML = lbHTML(S.run, S.st);
     else if (S.panel === 'dig' && !S.help && !S.zoom) render();
   }
-  const api = { S, engTick, paused: () => paused() || finalNote(), same: SAME, fxOf, forget, render, d10, bandHTML: () => lbHTML({ ...S.match.runs.p1, me: '' }, null), enterDig, enterBoard: goBoard, act: (a, d) => act(a, { dataset: d || {} }), tick: aiTick, applyScale, dispose: () => { for (const f of offs) f(); stopClocks(); }, root: $ };
+  const api = { S, engTick, restore, paused: () => paused() || finalNote(), same: SAME, fxOf, forget, render, d10, bandHTML: () => lbHTML({ ...S.match.runs.p1, me: '' }, null), enterDig, enterBoard: goBoard, act: (a, d) => act(a, { dataset: d || {} }), tick: aiTick, applyScale, dispose: () => { for (const f of offs) f(); stopClocks(); }, root: $ };
   if (cfg.main) { window.DigDigBoomPlay = api; restore(); render(); }          // the saved copy of your cards is already in: the real menu (Continue and all) shows on the first frame
   return api;
 }

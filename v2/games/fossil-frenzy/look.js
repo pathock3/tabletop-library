@@ -33,6 +33,7 @@
 
   // ---------------- remembered on this device (v2's own keys: the old game's saves are never touched) ----------------
   const NS = 'tl2-fossil-frenzy-';
+  const RECALL_KEY = NS + 'look-recall';          // (Pass & Play's rings, kept through a reload: the flips each player has not seen yet)
   const PASS_KEY = NS + 'look-passplay', TIPS_KEY = NS + 'look-tips', HINTS_KEY = NS + 'look-hints', DONE_KEY = NS + 'look-games-finished';
   const pref = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -126,6 +127,7 @@
   function noteFlips(p, s) {
     ui.recall = ui.recall.map(e => ({ ...e, to: e.to.filter(x => x !== p) })).filter(e => e.to.length);
     for (const tid of s.turn.revealed) if (!s.tokens[tid].matched && s.tokens[tid].value !== null) ui.recall.push({ tid, by: p, value: s.tokens[tid].value, gem: s.tokens[tid].gem, piece: s.gemPiece[tid], to: Array.from({ length: s.n }, (_, i) => i).filter(i => i !== p) });
+    pref.set(RECALL_KEY, JSON.stringify({ key: ui.gameKey, turn: s.turnNo, recall: ui.recall }));
   }
   const recallFor = p => { const m = new Map(); for (const e of ui.recall) if (e.to.includes(p) && !st.tokens[e.tid].matched) m.set(e.tid, e); return m; };
 
@@ -140,6 +142,8 @@
     ui.holds.delete('wait'); ui.holds.delete('tip'); ui.holds.delete('card'); ui.turnCard = false;
     ui.slipBase = st.slips.slice();
     if (ui.newGame && st.turnNo === 0 && !ui.cardDone) { ui.turnCard = true; if (isBot(st.current)) ui.holds.add('card'); }          // the card that says who goes first (in Pass & Play the engine asks for it as the hand-over card)
+    // a game picked up again (a reload, or Continue): the rings come back; a new game starts with none
+    if (ui.newGame) pref.del(RECALL_KEY); else { const kept = pref.json(RECALL_KEY); if (kept && kept.key === ui.gameKey && Array.isArray(kept.recall) && kept.turn <= st.turnNo) ui.recall = kept.recall.filter(e => st.tokens[e.tid] && !st.tokens[e.tid].matched); }
     ui.newGame = false;
     syncHold();
   }
@@ -367,6 +371,7 @@
       case 'more': ui.menu = null; draw(); api.menu(); return;          // the engine's menu: Undo, online play, the game log, printing, Tabletop Simulator
       case 'retry': ui.menu = null; ui.newGame = true; api.again(); return;
       case 'quit': ui.menu = null; ui.help = false; ui.fossils = false; ui.settings = null; ui.tip = null; ui.gameKey = ''; api.home(); return;          // (whatever comes back to the table next starts the screen afresh)          // leaving keeps the game: Continue is on the Main Menu
+      case 'replay': if (api && ui.ending) { ui.replaying = true; draw(); if (!api.replay(() => { ui.replaying = false; ui.quiet = true; draw(); })) { ui.replaying = false; draw(); } } return;          // the whole game again (the engine's replay); then back to these results
       case 'again': case 'home': case 'next': { const E = ui.ending; if (!E) return; ui.ending = null; ui.newGame = d.act !== 'home'; E.resolve(d.act === 'next' ? E.next : d.act); return; }
       default: return;
     }
@@ -549,7 +554,7 @@
       <div class="bar"><div class="chips n${st.n}">${chipsHTML()}</div></div>
       <div class="legend">${happened() && !ui.turnCard && !ui.fx ? `<span class="event">${esc(happened())}</span>` : ''}<span class="hint">${esc(hintsVisible() ? hint() : '')}</span></div>
       <div class="main"><div class="boardwrap">${boardSVG()}</div>${endButtonHTML()}${ui.what && !ui.tip && !st.over ? `<button class="whatbtn" data-act="what">${esc(D.coach.gem.ask)}</button>` : ''}${ui.turnCard && !st.over ? turnCardHTML() : ''}${st.over && !animating() ? '' : '<button class="q" data-act="menu" aria-label="Menu">☰</button>'}</div>
-    </div>${st.over && !animating() && !ui.fx && ui.ending && !ui.overSeen ? resultsButtonHTML() : ''}${st.over && ui.ending && ui.overSeen ? overHTML() : ''}${ui.menu ? menuHTML() : ''}${ui.tip && !st.over ? tipHTML() : ''}`;
+    </div>${st.over && !animating() && !ui.fx && ui.ending && !ui.overSeen ? resultsButtonHTML() : ''}${st.over && ui.ending && ui.overSeen && !ui.replaying ? overHTML() : ''}${ui.menu ? menuHTML() : ''}${ui.tip && !st.over ? tipHTML() : ''}`;
   }
   const resultsButtonHTML = () => '<button class="resultsbtn" data-act="results">See the results</button>';
   function turnCardHTML() {
@@ -717,7 +722,7 @@
     const again = `<button class="big${main ? ' alt' : ''}" data-act="again">${againText}</button>`;
     return `<div class="screen over"><div class="sheet over-sheet"><h1>${title}</h1>
       ${[why, extra].filter(Boolean).length ? `<p class="sub">${[why, extra].filter(Boolean).join(' ')}</p>` : ''}${celebrate}<div class="results">${places}</div>
-      <div class="over-buttons">${main}${again}<button class="big alt" data-act="home">Main menu</button></div></div></div>`;
+      <div class="over-buttons">${main}${again}<button class="big alt" data-act="replay">Watch it again</button><button class="big alt" data-act="home">Main menu</button></div></div></div>`;
   }
   function confettiHTML() {
     const cols = ['#f5a524', '#3ecf8e', '#4f8cff', '#ff5a5f', '#f6e7b8'];
@@ -837,6 +842,7 @@
       api = a; F = frame;
       const next = mirror(frame), prev = st;
       st = next;
+      if (ui.replaying || ui.quiet) { ui.quiet = false; draw(); return; }          // (the replay plays the game on the table as it was, with no films or notes; then the results again)
       const key = gameKeyOf(next), fresh = !prev || ui.gameKey !== key || ui.newGame;
       if (fresh) { ui.gameKey = key; newGameReset(); }
       const drew = onFrame(fresh ? null : prev, next);
@@ -861,10 +867,14 @@
         Fr.innerHTML = DEFS + '<div id="app"></div>';
         const A = Fr.querySelector('#app');
         const fs = { screen: 'home', mode: 'campaign', help: false, settings: null };
+        // one table, a camera (engine/camera.js): the Campaign is to the right of the front screen, Pass & Play to the left, Continue-or-new below
+        const cam = root.TL && TL.camera ? TL.camera.create(A, { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, pass: { x: -1, y: 0 }, resume: { x: 0, y: 1 } }, reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) }) : null;
         const begin = c => { ui.newGame = true; ui.cardDone = null; resolve(c); };
         const drawFront = () => {
           const html = fs.screen === 'resume' ? resumeHTML(fs, ctx) : fs.screen === 'pass' ? passHTML() : fs.screen === 'campaign' ? campaignHTML(fs, ctx) : homeHTML(fs, ctx);
+          if (cam) cam.before(fs.screen);
           A.innerHTML = html + (fs.help ? helpHTML(false) : '') + (fs.settings ? settingsHTML(ctx, fs.settings) : '');
+          if (cam) cam.after(fs.screen);
         };
         Fr.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.act === 'name') { ui.pass.names[+el.dataset.i] = el.value.slice(0, 14); pref.set(PASS_KEY, JSON.stringify(ui.pass)); } });
         Fr.addEventListener('click', e => {

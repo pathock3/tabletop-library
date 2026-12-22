@@ -35,6 +35,14 @@ What differs from v1:
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole fights won and lost, catches, a gym leader, a level-up, the saved games and the main menu).
 
+## December 22: the table camera and Watch it again
+
+- The map is the table, and each battle is a place inside it, at the spot on the map it was played from. Going into a battle, the map is
+  wiped away and the battle thumps down (Patrick's own example); the results are the battle's place seen again (a fade); afterwards the
+  camera comes back out of the battle to the same spot on the map. The Champion screen thumps down beside the map. The main menu's own
+  film into the map is v1's and is left as it was. Starting or continuing a game moves the camera down from the front screen; Main menu moves it up.
+- The Champion screen has Watch it again: the engine plays the whole game back on the table, and Back to the end returns to it.
+
 ## Bugs found in the old version
 
 None so far.

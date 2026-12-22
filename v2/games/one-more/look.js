@@ -73,7 +73,7 @@
     let lastBoom = null;
     if (v.phase === 'boomed' && v.lastBoom) { const lost = v.lastBoom.lost, tail = boomPile.slice(-(lost + 1)); lastBoom = { card: tail[tail.length - 1], lost: tail.slice(0, lost) }; }
     return { order: turnOrder, draw, table: v.phase === 'boomed' ? [] : table, boomPile, gone, safe, current: cur, phase: v.over ? 'over' : v.phase, over: !!v.over, lastBoom,
-      boomTotal: v.counts ? v.counts.boomTotal : D.deck.booms, boomsOut: v.counts ? v.counts.boomsOut : 0, race: !!v.race, target: v.target, result: v.result, refreshes: v.refreshes };
+      boomsInDraw: v.counts ? v.counts.boomsInDraw : null, boomTotal: v.counts ? v.counts.boomTotal : D.deck.booms, boomsOut: v.counts ? v.counts.boomsOut : 0, race: !!v.race, target: v.target, result: v.result, refreshes: v.refreshes };
   }
   const seatIndexOfEngine = (st, seat) => st.order.indexOf(seat);
   const isBot = i => !!ui.seats[i] && ui.seats[i].kind === 'computer';
@@ -94,7 +94,7 @@
         <div class="zone zdraw" data-act="draw" role="button" aria-label="Draw pile"><div class="well"><div class="stackedge"></div></div><div class="zcount"><b></b> <span class="cw">cards</span></div></div>
         <div class="zone ztable"></div>
         <div class="zone zboom"><div class="well"></div><div class="zcount"><b></b> / <span class="bt">${D.deck.booms}</span> booms</div><div class="pips">${pips}</div></div>
-      </div><div class="bankbar"><button class="bankbtn" data-act="save" disabled>Bank <b>0</b></button><div class="narr" role="status"></div></div></div>`;
+      </div><div class="bankbar"><button class="bankbtn" data-act="save" disabled>Bank <b>0</b></button><span class="boomsleft" aria-live="polite"></span><div class="narr" role="status"></div></div></div>`;
   }
   function helpHTML() {
     const pile = `<rect x="14" y="14" width="40" height="56" rx="7" fill="#2c2178" stroke="#a58bff" stroke-width="3"/><rect x="20" y="8" width="40" height="56" rx="7" fill="#30237c" stroke="#a58bff" stroke-width="3"/>`;
@@ -158,6 +158,7 @@
     view.querySelectorAll('.zboom .pips i').forEach((p, i) => { p.classList.toggle('on', i < st.boomsOut); p.classList.toggle('gone', i >= st.boomTotal); });
     view.querySelector('.ztable').classList.toggle('has', st.table.length > 0);
     const bb = view.querySelector('.bankbtn'); bb.querySelector('b').textContent = st.table.length; bb.disabled = !(can && st.table.length > 0);
+    { const bl = view.querySelector('.boomsleft'), n = st.boomsInDraw; if (bl) { const t = n === null || n === undefined ? '' : n + (n === 1 ? ' boom left in the pile' : ' booms left in the pile'); if (bl.textContent !== t) bl.textContent = t; bl.classList.toggle('hot', !!n && st.draw.length > 0 && n / st.draw.length >= 0.34); } }          // (Patrick, Dec 22: how many booms are still in the draw pile, beside Bank)
     view.querySelector('.narr').textContent = narration();
     const bh = !st.over && st.phase === 'boomed' && st.lastBoom ? '<div class="big">BOOM!</div>' : '';
     if (bh !== ui.bannerKey) { bannerEl.innerHTML = bh; ui.bannerKey = bh; }
@@ -366,7 +367,7 @@
 
   // ---------------- the look ----------------
   const look = {
-    css: OneMoreLookCSS,
+    css: OneMoreLookCSS + '\n.boomsleft { pointer-events: none; font-size: 15px; font-weight: 800; letter-spacing: .02em; color: #ffd2c2; background: rgba(40, 10, 20, .72); border: 2px solid rgba(255, 110, 90, .55); border-radius: 99px; padding: 3px 12px; } .boomsleft:empty { display: none; } .boomsleft.hot { color: #fff; border-color: #ff6a55; box-shadow: 0 0 14px -2px rgba(255, 90, 70, .8); }',
     tips: false,          // (v1 has its own prompts above the table, not the engine's first-time notes)
     mount(rootEl, api) {
       ui.api = api;
@@ -407,8 +408,11 @@
         F.querySelector('#bg').innerHTML = caveHTML();
         const V = F.querySelector('#view'), O = F.querySelector('#overlay');
         let screen = 'home', confirmNew = false, help = false, settings = false;
+        // one table, a camera (engine/camera.js): New game is to the right of the front screen, in the same cave
+        const cam = root.TL && TL.camera ? TL.camera.create(V, { places: { home: { x: 0, y: 0 }, mode: { x: 1, y: 0 } }, reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) }) : null;
         const hc = (cls, inner, r, x, d) => `<div class="hc ${cls}" style="--r:${r}deg;--x:${x}px;--d:${d}s">${inner}</div>`;
         const draw = () => {
+          if (cam) cam.before(screen);
           if (screen === 'home') {
             const fan = hc('c0', `<div class="face front">${gemSVG(0)}<i class="sparkle"></i></div>`, -17, -62, 0) + hc('c1', `<div class="face front">${gemSVG(1)}<i class="sparkle"></i></div>`, -3, -4, -1.2) + hc('boom', `<div class="face front">${bombSVG}<div class="lbl">BOOM</div></div>`, 13, 56, -2.4);
             const saved = ctx.saved;
@@ -428,6 +432,7 @@
               <button class="mode two" data-act="start-ai"><b>Play the AI</b><span>You against the computer</span></button>
             </div></div>`;
           O.innerHTML = settings ? settingsHTML() : help ? helpHTML() : '';
+          if (cam) cam.after(screen);
         };
         F.addEventListener('click', e => {
           const el = e.target.closest('[data-act]'); if (!el) return;

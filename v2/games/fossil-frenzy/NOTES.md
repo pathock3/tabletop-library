@@ -37,6 +37,13 @@ What differs from v1:
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole games in the Campaign and in Pass & Play, with and without the films).
 
+## December 22: the table camera, the rings kept, Watch it again
+
+- The front screen's pages are places side by side: the Campaign to the right, Pass & Play to the left, "a game in progress" below.
+  Starting or continuing a game moves the camera down from the front screen to the dig site; Main menu moves it back up (SPEC 3.5).
+- Pass & Play's rings (the flips a player has not seen yet) are kept on this device, so a reload or Continue brings them back; a new game starts with none.
+- The results have Watch it again: the engine plays the whole game back on the table (no films or notes), and Back to the end returns to the results.
+
 ## Bugs found in the old version
 
 None so far.

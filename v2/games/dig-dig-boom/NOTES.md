@@ -77,6 +77,18 @@ after a round and what was not carried over describe the rebuild before this one
   step your game is at (the Prep screen, your Dig, the end), not a Leaderboard playback that was showing.
 - A Playtest Dig is not kept across a reload (v1 kept it).
 
+## December 22: the table camera, Playtest kept, two players on a sideways iPad
+
+- One table: your Mine is the middle; the Booster Deck (the tally, the pack, the cards to keep, the Starter Kit) is just to the right of it;
+  the Leaderboard is above it (the little one at the top of your Dig is its edge), and the end is the camera pulled back from it. So
+  starting a Dig pans left from the Booster Deck to the Mine, To the Leaderboard pans up, Booster Pack pans down and to the right. On
+  the front screen, New game is to the right of the main menu, More to the left, Playtest beyond it. Starting or continuing a game moves
+  down from the front screen to the table, and Main menu moves back up (SPEC 3.5). In the two-player game each seat has its own camera.
+- A Playtest Dig is kept through a reload, as in v1: a reload puts you straight back in it, a fresh visit shows Continue. Starting a
+  Playtest replaces a game in progress, as its button says, and a new game replaces a Playtest you left.
+- Two players on a sideways iPad: the seats sit side by side, each turned to face its own short end, with the Leaderboard and Pause in a
+  strip between them (v1 asked you to turn the iPad upright). Upright it is v1's layout.
+
 ## Pieces for Tabletop Simulator (SPEC 3.8)
 
 - `pieces.js`: every card in `DDB.cards` at 2.5 × 3.5 in (63.5 × 88.9 mm). Each player digs their own Mine, so the box holds one Starting

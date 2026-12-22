@@ -44,6 +44,10 @@
      api.speed(), api.reduced()  the animation speed setting, and reduced motion
      api.sound(name, opts)       play one of the game's sounds
      api.again(), api.home()     a fresh game with the same players and options; back to the front screen (the game is kept)
+     api.camera(view, opts)      the table camera for a screen with several places (engine/camera.js, SPEC 3.5): cam.before(place, { at }),
+                                 cam.after(place), cam.memo(place, value); the front screen is above the table and the engine moves between them
+     api.replay(done)            watch the whole game again (the engine's replay, playing at once), from the game's own end
+                                 screen; done() when it is closed (Back to the end); false when there is nothing to replay
      api.esc(text)               HTML escaping
    ===================================================================== */
 (function (root) {
@@ -83,6 +87,8 @@
       toast: t => o.toast && o.toast(t),
       sound: (name, opts) => { try { if (TL.sound) TL.sound.play(name, opts); } catch (e) { /* sound never stops the game */ } },
       again: () => o.onAgain && o.onAgain(),
+      camera: (view, opts) => (TL.camera ? TL.camera.create(view, Object.assign({ speed: () => api.speed(), reduced: () => api.reduced() }, opts || {})) : { before() {}, after() {}, memo() {}, at: () => null, reset() {}, destroy() {} }),
+      replay: done => !!(o.onReplay && o.onReplay(done)),
       home: () => o.onHome && o.onHome(),
     };
     return {

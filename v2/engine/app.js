@@ -69,7 +69,7 @@
     const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: openMenu });
     // the table: the engine's own (tabletop.js), or a game's own screen on the engine (G.look, look.js: a table designed by hand)
     const Table = G.look && TL.look ? TL.look : TL.tabletop;
-    const lookOpts = () => (G.look ? { onMenu: () => openMenu(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat) } : {});
+    const lookOpts = () => (G.look ? { onMenu: () => openMenu(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat), onReplay: done => startReplay({ onDone: done, play: true }) } : {});
     // a move made at once, its answer straight back (a game's own screen that goes on with what the move did: api.play)
     function playNow(mv, from) {
       if (!state || !mayMove() || coverFor !== null || replaying || screen !== 'table') return { ok: false, error: 'not now' };
@@ -170,11 +170,12 @@
     // ---- the game log, replays and bug reports ----
     const record = () => ({ seed: save.seed, seats: nSeats(), opts: save.opts, steps: save.steps });
     function showLog() { shell.sheet('Game log', save.log || [], { empty: 'No moves yet.', buttons: save.steps ? [{ label: 'Watch a replay of this game', value: 'replay' }] : [] }).then(v => { if (v === 'replay') startReplay(); else resume(); }); }
-    function startReplay() {
-      if (!save.steps) return;
+    // o.onDone: called when the replay is closed (a game's own end screen comes back); o.play: it starts playing at once
+    function startReplay(o = {}) {
+      if (!save || !save.steps) return false;
       for (const d of Object.values(drivers)) d.cancel();
       const seat = humans().length === 1 ? humans()[0] : -1;            // your own view if you play alone; otherwise what the whole table saw
-      replaying = { at: 0, seat, state: TL.replay(G, record(), 0), timer: null };
+      replaying = { at: 0, seat, state: TL.replay(G, record(), 0), timer: null, onDone: o.onDone || null };
       const bar = doc.createElement('div'); bar.className = 'sh-replay';
       bar.innerHTML = '<button data-r="start" aria-label="Back to the start">⏮</button><button data-r="back" aria-label="One step back">◀</button><span class="at"></span><button data-r="play" aria-label="Play">▶</button><button data-r="next" aria-label="One step on">▶|</button><button data-r="done" style="padding:0 16px">Back to the game</button>';
       shell.el.appendChild(bar); replaying.bar = bar;
@@ -185,8 +186,11 @@
         if (r === 'play') { if (replaying.timer) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; } else { b.textContent = '⏸'; replaying.timer = setInterval(() => { if (replaying.at >= save.steps.length) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; return; } go(replaying.at + 1); }, 700 * Math.max(0.3, shell.settings.speed)); } }
         if (r === 'done') stopReplay(); });
       go(0);
+      if (o.onDone) { const b = bar.querySelector('[data-r=done]'); if (b) b.textContent = 'Back to the end'; }
+      if (o.play) { const b = bar.querySelector('[data-r=play]'); if (b) b.click(); }
+      return true;
     }
-    function stopReplay() { if (!replaying) return; if (replaying.timer) clearInterval(replaying.timer); replaying.bar.remove(); replaying = null; render(); resume(); }
+    function stopReplay() { if (!replaying) return; if (replaying.timer) clearInterval(replaying.timer); replaying.bar.remove(); const done = replaying.onDone; replaying = null; render(); if (done) { try { done(); } catch (e) { /* the screen goes on */ } } else resume(); }
     function bugReport() {
       const rep = JSON.stringify({ game: G.id, version: G.version, build, at: new Date().toISOString(), players: players().map(p => ({ kind: p.kind, level: p.level })), record: save.steps ? record() : null }, null, 0);
       shell.copyBox('Bug report', rep, 'This holds the game from the start (its seed and every move), so the problem can be played again exactly. Copy it and send it with a sentence about what went wrong.').then(resume);
@@ -427,7 +431,9 @@
     function toStart() {
       stopReplay();
       importOld();
+      const screen0 = screen;
       screen = 'start'; stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
+      if (G.look && G.look.start && screen0 === 'table' && TL.camera) TL.camera.move(splitOn() ? splitBox : table.el, () => curFront, { how: 'pan', dx: 0, dy: -1 }, camOpts);          // (the front screen is above the table: the camera goes up to it)
       table.el.style.display = 'none'; splitBox.style.display = 'none'; shell.showMenuButton(false);
       const front = G.look && G.look.start ? lookFront() : shell.start(startOpts());
       front.then(c => {
@@ -437,12 +443,15 @@
       });
     }
     // a game's own front screen (G.look.start): Continue, or a new game with its players and options
+    let curFront = null;
+    const camOpts = { speed: () => shell.settings.speed, reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) };
     function lookFront() {
       const F = doc.createElement('div'); F.className = 'tl-look-front'; F.style.cssText = 'position:absolute;inset:0;z-index:50;'; el.appendChild(F);
       openCampaign();
       // save slots (G.slots): each slot's saved game as text, using one (it becomes the game Continue picks up), deleting one
       const slots = G.slots > 1 ? { n: G.slots, current: slotNow, get: k => (k === slotNow() ? store.get('game') : store.get('slot:' + k)), use: k => useSlot(k), del: k => { if (k === slotNow()) store.del('game'); else store.del('slot:' + k); } } : null;
-      return G.look.start(F, { saved: savedOk(), store, help: () => shell.help(), menu: () => openMenu(), campaign: C, camp, records: C ? recordsList() : [], slots }).then(c => { F.remove(); return c; });
+      curFront = F;
+      return G.look.start(F, { saved: savedOk(), store, help: () => shell.help(), menu: () => openMenu(), campaign: C, camp, records: C ? recordsList() : [], slots }).then(c => { if (TL.camera && G.look.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
     }
     function openMenu() {
       for (const d of Object.values(drivers)) d.pause();

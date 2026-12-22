@@ -28,6 +28,12 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only.
 
+## December 22: the table camera and the booms left
+
+- The front screen and its New game page are places side by side in the cave: going to New game pans to the right, and back pans left.
+  Starting or continuing a game moves the camera down from the front screen to the table; Main menu moves it back up (the engine's camera, SPEC 3.5).
+- Beside the Bank bar: how many booms are still in the draw pile (Patrick's choice, Dec 22). It glows when a third or more of the pile is booms.
+
 ## Bugs found in the old version
 
 None so far.

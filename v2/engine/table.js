@@ -56,6 +56,9 @@
 .tl-dock[data-x=left] { left: max(8px, env(safe-area-inset-left)); } .tl-dock[data-x=right] { right: max(8px, env(safe-area-inset-right)); flex-direction: row-reverse; }
 .tl-dock[data-y=bottom] { bottom: max(8px, env(safe-area-inset-bottom)); } .tl-dock[data-y=top] { top: max(8px, env(safe-area-inset-top)); }
 .tl-dock[hidden] { display: none; }
+.tl-online { position: fixed; z-index: 9995; left: 50%; top: max(6px, env(safe-area-inset-top)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 9px; border-radius: 99px; border: 0; background: rgba(20, 16, 30, .82); color: #fff; font: 700 13px/1.2 -apple-system, system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
+.tl-online i { width: 9px; height: 9px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+.tl-online[hidden] { display: none; }
 .tl-b { pointer-events: auto; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid rgba(255,255,255,.28); background: rgba(20,16,30,.72); color: #fff;
   font: 600 15px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; touch-action: manipulation;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0,0,0,.35); -webkit-user-select: none; user-select: none; }
@@ -155,7 +158,9 @@
     dock.innerHTML = `<button class="tl-b tl-undo" aria-label="Undo">${ICON.undo}<span>Undo</span></button><button class="tl-b tl-redo" aria-label="Redo" hidden>${ICON.redo}</button><button class="tl-b tl-more" aria-label="New engine menu: undo, online play, watching">${ICON.more}</button>`;
     const block = doc.createElement('div'); block.className = 'tl-block'; block.hidden = true; block.innerHTML = '<div class="tl-pill"></div>';
     ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t => block.addEventListener(t, e => { e.stopPropagation(); if (t !== 'touchstart' && t !== 'pointerdown') e.preventDefault(); }, true));
-    const mount = () => { doc.body.appendChild(block); doc.body.appendChild(dock); };
+    // a small sign on the table while you play together online: who is connected; a tap opens the online menu
+    const online = doc.createElement('button'); online.className = 'tl-online'; online.hidden = true; online.setAttribute('aria-label', 'Playing online: open the online menu');
+    const mount = () => { doc.body.appendChild(block); doc.body.appendChild(dock); doc.body.appendChild(online); };
     if (doc.body) mount(); else doc.addEventListener('DOMContentLoaded', mount);
     doc.addEventListener('pointerdown', look, true); doc.addEventListener('keydown', look, true);
     const $ = sel => dock.querySelector(sel);
@@ -163,6 +168,7 @@
     tap($('.tl-undo'), () => doUndo());
     tap($('.tl-redo'), () => doRedo());
     tap($('.tl-more'), () => openPanel('menu'));
+    online.addEventListener('click', () => openPanel('menu'));
     // the game's own tap handlers must not see taps on these buttons
     ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(t => dock.addEventListener(t, e => e.stopPropagation()));
     root.addEventListener('keydown', e => {
@@ -176,6 +182,8 @@
       const s = S.session, inf = curInfo();
       if (s && s.role === 'host' && inf && inf.humans && String(inf.humans) !== String(s.humans)) { s.humans = inf.humans.slice(); return syncRoles(); }          // (a new game with other people's seats in it)
       dock.hidden = h.dock === false || !(inGame || s);
+      online.hidden = !s;
+      if (s) { const n = s.role === 'host' ? s.conns.filter(c => c.state === undefined || c.state === 'open').length : 1, who = s.role === 'host' ? (n === 1 ? '1 other device connected' : n + ' other devices connected') : s.role === 'watcher' ? 'Watching ' + (s.peerName || 'the game') : 'Playing with ' + (s.peerName || 'the host'); const t = '<i></i>' + esc(who); if (online.innerHTML !== t) online.innerHTML = t; }
       if (typeof h.dock === 'function') { let d = null; try { d = h.dock(); } catch (e) { d = null; } placeDock(d); }          // (a game whose free corner moves from screen to screen)
       const u = $('.tl-undo'), r = $('.tl-redo');
       const can = own() ? (s && s.role === 'guest' ? true : ownCan()) : hist.undoTarget(S.mode, mine) >= 0;
