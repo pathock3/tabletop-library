@@ -46,6 +46,37 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
 - Dragging a Starter Kit card onto a place to swap two (take one out and put it back instead).
 - The opponents' clocks do not stop while a pop-up (Careful!, a Scan) waits for you; they stop while the menu is open.
 
+## Its own screens: the v1 screens (December 21, 2026)
+
+Patrick asked for the v1 interface back. The screens on /v2/ are now v1's own (`look.js`, engine/look.js): `look.css.js` is v1's stylesheet
+byte for byte, and `look-ui.js` is v1's icon drawings, its ui script (the card drawings and the cards page) and its solo script (every
+screen), with the changes in `look-ui.patches.json` that connect them to the engine (each says why). `look-ui.build.js` makes both files
+from the v1 page, and a test checks that they are exactly what it makes. So the sections above about the engine's table, the scoreboard
+after a round and what was not carried over describe the rebuild before this one: all of v1's screens are back.
+
+- Back as in v1: the main menu with the drill digging under the title, New game (the computer opponents or two players), Teach me how to
+  play, How to play, More (the cards page, your best game, Playtest), the tally after a bank (Treasure, Monsters, the Escape Bonus die, the
+  thermometer), the pack torn open, the cards to keep and the Starter Kit (tap or drag onto a place), the table, the little Leaderboard at
+  the top and the big one, the Leaderboard played back after each round, the final round's note, the end with a tab for each round, v1's
+  tips and notes, and the two-player game (one seat on each side of the iPad, the Leaderboard and Pause in the middle, one Escape Bonus die).
+- Every step is an engine move (the moves above, plus `gset`, v1's Grit button that goes back to none after the most, and `movekit` /
+  `movekeep`, a card dragged onto a place). The screen reads the game back from the engine after each change (`viewFor`'s `old`).
+- The computer opponents run on the engine's clocks; the clocks stand still while the screen does (Pause, How to play, a tip, a note), as v1's
+  did (`look.paused`).
+- Undo (in Pause, one step of your Dig) is the engine's. Pause also has "Online play and more" (the engine's menu). The engine's corner
+  buttons are off for this game (`dock: false`), as v1 had none.
+- Two players: each digs once they have read the final round's note (v1). The rebuild before this one waited for both; that is changed back.
+- Playtest stays on the front screen, played there as in v1: it is not a game the engine keeps.
+- Kept on this device under v2's own keys (`tl2-dig-dig-boom-look-…`): your best game, your Playtest bests, the two players' names, the
+  tips you have seen and Teach me how to play. The first time, v1's are copied over (v1's keys are only read).
+
+### Different from v1
+
+- The Escape Bonus is rolled by the engine as the round ends; the tally still shows it when its die lands.
+- A game is saved by the engine (one game, solo or two players); Continue is on the front screen. After a reload the screen picks up at the
+  step your game is at (the Prep screen, your Dig, the end), not a Leaderboard playback that was showing.
+- A Playtest Dig is not kept across a reload (v1 kept it).
+
 ## Pieces for Tabletop Simulator (SPEC 3.8)
 
 - `pieces.js`: every card in `DDB.cards` at 2.5 × 3.5 in (63.5 × 88.9 mm). Each player digs their own Mine, so the box holds one Starting

@@ -1,0 +1,471 @@
+[
+ {
+  "script": "ui",
+  "why": "the cards page draws into the look's own #app, which is made when the screen opens (after this script has run)",
+  "find": "  const $app = document.getElementById('app');",
+  "replace": "  let $app = document.getElementById('app');",
+  "count": 1
+ },
+ {
+  "script": "ui",
+  "why": "the cards page finds its place each time it is drawn",
+  "find": "  function render() {\n    if (document.body.dataset.mode !== 'cards') return;",
+  "replace": "  function render() {\n    if (document.body.dataset.mode !== 'cards') return;\n    $app = document.getElementById('app'); if (!$app) return;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "v2's own storage keys (tl2-dig-dig-boom-look-…): the old game's are read once to carry them over, never written",
+  "find": "const DUEL_KEY = 'ddb.duel.save.v1';",
+  "replace": "const DUEL_KEY = DDBLookKey('ddb.duel.save.v1');",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "v2's own key for your personal bests (Playtest)",
+  "find": "  const BEST_KEY = 'ddb.solo.best';",
+  "replace": "  const BEST_KEY = DDBLookKey('ddb.solo.best');",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "v2's own key (the engine saves the game itself)",
+  "find": "  const SAVE_KEY = 'ddb.solo.save.v1';",
+  "replace": "  const SAVE_KEY = DDBLookKey('ddb.solo.save.v1');",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "v2's own key for your best game",
+  "find": "  const BESTGAME_KEY = 'ddb.bestgame.v1';",
+  "replace": "  const BESTGAME_KEY = DDBLookKey('ddb.bestgame.v1');",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "v2's own key for the two players' names",
+  "find": "  const NAMES_KEY = 'ddb.duel.names';",
+  "replace": "  const NAMES_KEY = DDBLookKey('ddb.duel.names');",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "v2's own keys for the tips you have seen, Teach me how to play, and whether this device has played",
+  "find": "  const TIPS_KEY = 'ddb.tips.seen', TEACH_KEY = 'ddb.teach', PLAYED_KEY = 'ddb.played';",
+  "replace": "  const TIPS_KEY = DDBLookKey('ddb.tips.seen'), TEACH_KEY = DDBLookKey('ddb.teach'), PLAYED_KEY = DDBLookKey('ddb.played');",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the engine: with cfg.eng every step of the game is an engine move (EM), made at once, and the screen goes on with the game as the engine has it; without it (the front screen's Playtest) the step is played here as before. SAME: the game is read again from the engine after each change, so a Dig, a fight or a run is the same one when its key is (st.__k, set by the look)",
+  "find": "match: null, opp: true };\n",
+  "replace": "match: null, opp: true };\n  const EM = (move, args, here) => (cfg.eng ? cfg.eng.play(move, args) : (here && here(), true));\n  const SAME = (a, b) => a === b || (!!a && !!b && a.__k !== undefined && a.__k === b.__k);\n",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the engine saves the game; the screen only keeps your best game when one ends",
+  "find": "    if (S.viewBest || cfg.duel) return;",
+  "replace": "    if (cfg.eng) { if (S.panel === 'done' && !cfg.duel) keepBestGame(); return; }\n    if (S.viewBest || cfg.duel) return;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the front screen's Continue shows the round of the game the engine has saved",
+  "find": "    const inProgress = resumable(), run = S.run;",
+  "replace": "    const inProgress = resumable(), run = S.run || (cfg.front && cfg.front.run);",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a two-player game in progress: the engine's saved game says so",
+  "find": "  const duelSaved = () => { try { return !!localStorage.getItem(DUEL_KEY); } catch (e) { return false; } };",
+  "replace": "  const duelSaved = () => { if (cfg.front) return cfg.front.saved === 'duel'; if (cfg.eng) return false; try { return !!localStorage.getItem(DUEL_KEY); } catch (e) { return false; } };",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Continue is there when the engine has a game saved",
+  "find": "  const resumable = () => duelSaved() ||",
+  "replace": "  const resumable = () => cfg.front ? !!cfg.front.saved : duelSaved() ||",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the tally after a bank plays on this screen even though the engine rolled the Escape Bonus already (the look hides the roll until the die lands: t.masked)",
+  "find": "      const t = S.tally = { run, key: run.round, stage: pr.escape !== null ? 6 : 0, shown: 0 }; S.tallyInfo = null;",
+  "replace": "      const masked = !!(cfg.eng && cfg.eng.masked && cfg.eng.masked(run.round));\n      const t = S.tally = { run, key: run.round, stage: pr.escape !== null && !masked ? 6 : 0, shown: 0, masked }; S.tallyInfo = null;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the same run when its key is the same (the game is read again from the engine after each change)",
+  "find": "    if (!S.tally || S.tally.run !== run || S.tally.key !== run.round) {",
+  "replace": "    if (!S.tally || !SAME(S.tally.run, run) || S.tally.key !== run.round) {",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the same run when its key is the same",
+  "find": "if (S.panel === 'prep' && S.run === run) render();",
+  "replace": "if (S.panel === 'prep' && SAME(S.run, run)) render();",
+  "count": 3
+ },
+ {
+  "script": "solo",
+  "why": "the die lands: the engine's roll is shown (it was rolled when the round ended)",
+  "find": "    const run = t.run; if (S.tally !== t || t.stage >= 4 || !run.prep || run.prep.step !== 'escape') return;\n    if (S.match) Match.rollEscape(S.match); else Run.rollEscape(run);",
+  "replace": "    const run = t.run; if (S.tally !== t || t.stage >= 4 || !run.prep || (run.prep.step !== 'escape' && !t.masked)) return;\n    if (t.masked) { t.masked = false; cfg.eng.unmask(); } else if (S.match) Match.rollEscape(S.match); else Run.rollEscape(run);",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a new Dig by its key",
+  "find": "    if (S.tabDig !== st) { S.tabDig = st; S.tabSeen = null; }",
+  "replace": "    if (!SAME(S.tabDig, st)) { S.tabDig = st; S.tabSeen = null; }",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a new Dig by its key",
+  "find": "    if (S.fireDig !== st) { S.fireDig = st; S.fireSeen = new Set(); }",
+  "replace": "    if (!SAME(S.fireDig, st)) { S.fireDig = st; S.fireSeen = new Set(); }",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the end of a Dig is remembered by what it says, so reading the game again does not play its effect again",
+  "find": "gems: st.geodeGems + st.monsterGems, over: st.over } :",
+  "replace": "gems: st.geodeGems + st.monsterGems, over: st.over && JSON.stringify(st.over) } :",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the end of a Dig is remembered by what it says",
+  "find": "    const ovFx = st.over && st.over !== fx.over ? 'fx' : '';",
+  "replace": "    const ovFx = st.over && JSON.stringify(st.over) !== fx.over ? 'fx' : '';",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Careful! once a Dig, by its key",
+  "find": "    if (!danger || (S.danger && S.danger.st === st)) return;",
+  "replace": "    if (!danger || (S.danger && SAME(S.danger.st, st))) return;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the bottom of your Mine, once a Dig, by its key",
+  "find": "S.emptySeen !== S.st && !S.help;",
+  "replace": "!SAME(S.emptySeen, S.st) && !S.help;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the final round's note, once, by its key",
+  "find": "!S.st.over && S.finalSeen !== S.st);",
+  "replace": "!S.st.over && !SAME(S.finalSeen, S.st));",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the opponents dig on the engine's clocks (it stops them while this screen stands still: look.paused)",
+  "find": "  function scheduleAI() {\n    const ids = botsDigging();",
+  "replace": "  function scheduleAI() {\n    if (cfg.eng) return;\n    const ids = botsDigging();",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a new game: the engine starts it (the front screen hands it over)",
+  "find": "S.tip = null; S.tipQ = []; try { localStorage.removeItem(DUEL_KEY); }",
+  "replace": "S.tip = null; S.tipQ = []; if (cfg.front) { cfg.front.go({ action: 'new', players: [{ kind: 'human', name: 'You' }] }); return; } try { localStorage.removeItem(DUEL_KEY); }",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Start round: the engine's Prep step (in the two-player game the Dig begins once both are Ready)",
+  "find": "  function startRound() { if (cfg.duel) {",
+  "replace": "  function startRound() { if (cfg.eng) { if (EM('prep', { t: 'start' }) && S.run.phase === 'dig' && S.run.dig && !SAME(S.st, S.run.dig)) enterDig(); return; } if (cfg.duel) {",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Undo is the engine's (one step of your Dig, as before)",
+  "find": "  const undoReady = () => !!S.undo && S.panel === 'dig'",
+  "replace": "  const undoReady = () => cfg.eng ? S.panel === 'dig' && cfg.eng.undoReady() : !!S.undo && S.panel === 'dig'",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "leaving the game goes to the engine's front screen (the game is kept: Continue)",
+  "find": "    if (cfg.duel && (a === 'startrun' || a === 'mainmenu' || a === 'menu')) {",
+  "replace": "    if (cfg.eng && !cfg.duel && (a === 'startrun' || a === 'mainmenu' || a === 'menu')) { cfg.eng.exit(a); return; }\n    if (cfg.duel && (a === 'startrun' || a === 'mainmenu' || a === 'menu')) {",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the engine keeps the steps Undo can take back",
+  "find": "    const undoSnap = S.panel === 'dig' && st",
+  "replace": "    const undoSnap = !cfg.eng && S.panel === 'dig' && st",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Continue: the engine's saved game",
+  "find": "      case 'resume': if (duelSaved()) {",
+  "replace": "      case 'resume': if (cfg.front) { cfg.front.go({ action: 'continue' }); return; } if (duelSaved()) {",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a two-player game: the engine starts it with the two names",
+  "find": "forget(); DuelHost.start({ names }); break; }",
+  "replace": "forget(); if (cfg.front) { cfg.front.go({ action: 'new', players: [{ kind: 'human', name: (names.p1 || '').trim() || 'Player 1' }, { kind: 'human', name: (names.p2 || '').trim() || 'Player 2' }] }); return; } DuelHost.start({ names }); break; }",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "opening your pack is an engine move (the opponents open theirs in it)",
+  "find": "} } if (S.match && !cfg.duel) { Match.openPack(S.match, { defer: true });",
+  "replace": "} } if (cfg.eng) EM('prep', { t: 'open' }); else if (S.match && !cfg.duel) { Match.openPack(S.match, { defer: true });",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "choosing a card to keep is an engine move",
+  "find": "        Run.toggleKeep(S.run, uid); break;",
+  "replace": "        EM('prep', { t: 'pick', uid }, () => Run.toggleKeep(S.run, uid)); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "keeping them is an engine move",
+  "find": "        Run.confirmKeep(S.run); break;",
+  "replace": "        EM('prep', { t: 'keep' }, () => Run.confirmKeep(S.run)); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "going on after the Mystery Box is an engine move",
+  "find": "Run.continueReveal(S.run); break;",
+  "replace": "EM('prep', { t: 'reveal' }, () => Run.continueReveal(S.run)); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "choosing a Starter Kit card is an engine move",
+  "find": "        Run.toggleKit(S.run, uid); break;",
+  "replace": "        EM('prep', { t: 'kit', uid }, () => Run.toggleKit(S.run, uid)); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Fast forward is an engine move (the opponents' clocks are the engine's)",
+  "find": "      case 'ff': S.ff = true; stopClocks(); break;",
+  "replace": "      case 'ff': S.ff = true; stopClocks(); EM('dig', { t: 'ff' }); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "To the Leaderboard is an engine move (the round ends for everyone, the Escape Bonus is rolled)",
+  "find": "      case 'prep': S.lbFull = false; ",
+  "replace": "      case 'prep': S.lbFull = false; if (cfg.eng) { if (EM('dig', { t: 'next' })) { S.tallyFresh = S.run.round; if (!cfg.duel) goBoard(); } break; } ",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Start digging after the final round's note is an engine move (the opponents wait for it)",
+  "find": "      case 'finalok': S.finalSeen = S.st;",
+  "replace": "      case 'finalok': EM('dig', { t: 'finalok' }); S.finalSeen = S.st;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a card on your table: a Clone and a trigger are engine moves",
+  "find": "e) Dig.chooseClone(st, c); else if (e && f && f.phase === 'after' && Dig.eligible(st).includes(e)) Dig.trigger(st, e); else S.zoom = c; break; }",
+  "replace": "e) EM('dig', { t: 'clone', uid: c.uid }, () => Dig.chooseClone(st, c)); else if (e && f && f.phase === 'after' && Dig.eligible(st).includes(e)) EM('dig', { t: 'trig', uid: c.uid }, () => Dig.trigger(st, e)); else S.zoom = c; break; }",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Use all is an engine move",
+  "find": "if (st) Dig.triggerAll(st); break;",
+  "replace": "if (st) EM('dig', { t: 'all' }, () => Dig.triggerAll(st)); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a card that reacts to a defeated Monster is an engine move",
+  "find": "if (st && c) Dig.useDefeat(st, c); break; }",
+  "replace": "if (st && c) EM('dig', { t: 'defeat', uid: c.uid }, () => Dig.useDefeat(st, c)); break; }",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a card that changes the result is an engine move",
+  "find": "if (st && o) Dig.useMod(st, o); break; }",
+  "replace": "if (st && o) EM('dig', { t: 'mod', uid: o.uid }, () => Dig.useMod(st, o)); break; }",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a Single-Use card is an engine move",
+  "find": "        Dig.useConsumable(st, c, { op: ab.op }); break;",
+  "replace": "        EM('dig', { t: 'cons', uid: c.uid, op: ab.op }, () => Dig.useConsumable(st, c, { op: ab.op })); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a Single-Use card with a choice is an engine move",
+  "find": "if (pk.kind === 'cons') { if (pk.op === 'luck') Dig.useConsumable(st, c, { op: 'luck', die: Number(ds.v) }); else Dig.useConsumable(st, c, { op: pk.op, pick: ds.v === 'grit' ? null : Number(ds.v) }); }",
+  "replace": "if (pk.kind === 'cons') { if (pk.op === 'luck') EM('dig', { t: 'cons', uid: c.uid, op: 'luck', die: Number(ds.v) }, () => Dig.useConsumable(st, c, { op: 'luck', die: Number(ds.v) })); else EM('dig', { t: 'cons', uid: c.uid, op: pk.op, pick: ds.v === 'grit' ? 'grit' : Number(ds.v) }, () => Dig.useConsumable(st, c, { op: pk.op, pick: ds.v === 'grit' ? null : Number(ds.v) })); }",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a card's action is an engine move",
+  "find": "        else if (pk.op === 'workbench') Dig.useAction(st, c, { dir: ds.v });\n        else Dig.useAction(st, c, { pick: pk.sel });",
+  "replace": "        else if (pk.op === 'workbench') EM('dig', { t: 'act', uid: c.uid, dir: ds.v }, () => Dig.useAction(st, c, { dir: ds.v }));\n        else EM('dig', { t: 'act', uid: c.uid, pick: pk.sel }, () => Dig.useAction(st, c, { pick: pk.sel }));",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "a choice about the card you dug is an engine move",
+  "find": "if (st) Dig.chooseDug(st, ds.v); break;",
+  "replace": "if (st) EM('dig', { t: 'choose', v: ds.v }, () => Dig.chooseDug(st, ds.v)); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Grit into the roll (round again to 0 after the most you have) is an engine move",
+  "find": "{ const left = Dig.gritLeft(st, f); Dig.planGrit(st, f.plan >= left ? 0 : f.plan + 1); }",
+  "replace": "{ const left = Dig.gritLeft(st, f), n = f.plan >= left ? 0 : f.plan + 1; EM('dig', { t: 'gset', n }, () => Dig.planGrit(st, n)); }",
+  "count": 2
+ },
+ {
+  "script": "solo",
+  "why": "less Grit is an engine move",
+  "find": "Dig.planGrit(st, f.plan - 1); break;",
+  "replace": "EM('dig', { t: 'gminus' }, () => Dig.planGrit(st, f.plan - 1)); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Grit after the roll is an engine move",
+  "find": "      case 'gritspend': if (f) Dig.spendGrit(st, 1); break;",
+  "replace": "      case 'gritspend': if (f) EM('dig', { t: 'gspend' }, () => Dig.spendGrit(st, 1)); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Grit after the roll is an engine move",
+  "find": "else if (f && f.phase === 'after' && Dig.can(st).gritAfter) Dig.spendGrit(st, 1);",
+  "replace": "else if (f && f.phase === 'after' && Dig.can(st).gritAfter) EM('dig', { t: 'gspend' }, () => Dig.spendGrit(st, 1));",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Undo is the engine's",
+  "find": "      case 'undo': undoNow(); S.gmenu = false; break;",
+  "replace": "      case 'undo': if (cfg.eng) { if (cfg.eng.undo()) { S.fx = fxOf(S.st); S.confirmFace = false; S.confirmSkip = null; S.pick = null; S.zoom = null; S.gloss = null; } } else undoNow(); S.gmenu = false; break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "digging is an engine move (a defeated Monster is faced first, as before)",
+  "find": "S.confirmSkip = null; if (st.fight && st.fight.defeat) { S.confirmFace = false; Dig.face(st); } Dig.dig(st); } break;",
+  "replace": "S.confirmSkip = null; if (st.fight && st.fight.defeat) S.confirmFace = false; EM('dig', { t: 'dig' }, () => { if (st.fight && st.fight.defeat) Dig.face(st); Dig.dig(st); }); } break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the second tap on a defeated Monster's cards: the same fight by its key",
+  "find": "Dig.defeatReady(st).length && S.confirmSkip !== st.fight) { S.confirmSkip = st.fight; break; }",
+  "replace": "Dig.defeatReady(st).length && !SAME(S.confirmSkip, st.fight)) { S.confirmSkip = st.fight; break; }",
+  "count": 2
+ },
+ {
+  "script": "solo",
+  "why": "rolling is an engine move",
+  "find": "      case 'roll': Dig.roll(st); break;",
+  "replace": "      case 'roll': EM('dig', { t: 'roll' }, () => Dig.roll(st)); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "an Extra Roll is an engine move",
+  "find": "Dig.can(st).reroll) Dig.reroll(st); else",
+  "replace": "Dig.can(st).reroll) EM('dig', { t: 'reroll' }, () => Dig.reroll(st)); else",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "taking the damage is an engine move",
+  "find": "S.confirmFace = false; Dig.face(st); break; }",
+  "replace": "S.confirmFace = false; EM('dig', { t: 'face' }, () => Dig.face(st)); break; }",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "banking is an engine move (a defeated Monster is faced first, as before)",
+  "find": "S.confirmSkip = null; if (st && st.fight && st.fight.defeat) { S.confirmFace = false; Dig.face(st); } if (S.run) Run.bank(S.run); else Dig.bank(st); break;",
+  "replace": "S.confirmSkip = null; if (st && st.fight && st.fight.defeat) S.confirmFace = false; EM('dig', { t: 'bank' }, () => { if (st && st.fight && st.fight.defeat) Dig.face(st); if (S.run) Run.bank(S.run); else Dig.bank(st); }); break;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "standing to win is an engine move (it ends your Dig and the round, as before)",
+  "find": "      case 'hold': Dig.hold(st);",
+  "replace": "      case 'hold': if (cfg.eng) { if (EM('dig', { t: 'hold' })) { S.tallyFresh = S.run.round; if (!cfg.duel) goBoard(); } break; } Dig.hold(st);",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the engine did what the end of every step does (the Board, the final round)",
+  "find": "    if (S.run) { Run.checkOver(S.run); if (S.run.phase === 'dig') Run.refresh(S.run);",
+  "replace": "    if (S.run && !cfg.eng) { Run.checkOver(S.run); if (S.run.phase === 'dig') Run.refresh(S.run);",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "dragging a card onto a place is an engine move",
+  "find": "      if (slot) { (kit ? Run.moveKit : Run.moveKeep)(S.run, d.uid, Number(slot.dataset.i)); persist(); }\n      else if (drop && list.includes(d.uid)) { (kit ? Run.toggleKit : Run.toggleKeep)(S.run, d.uid); persist(); }",
+  "replace": "      if (slot) { EM('prep', { t: kit ? 'movekit' : 'movekeep', uid: d.uid, i: Number(slot.dataset.i) }, () => (kit ? Run.moveKit : Run.moveKeep)(S.run, d.uid, Number(slot.dataset.i))); persist(); }\n      else if (drop && list.includes(d.uid)) { EM('prep', { t: kit ? 'kit' : 'pick', uid: d.uid }, () => (kit ? Run.toggleKit : Run.toggleKeep)(S.run, d.uid)); persist(); }",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "back from the cards page: this screen draws itself again (the front screen and the table, not only the old page's one)",
+  "find": "  if (cfg.main) { document.addEventListener('ddb-cards',",
+  "replace": "  if (cfg.eng || cfg.front) { const onMode = () => render(); document.addEventListener('ddb-mode', onMode); offs.push(() => document.removeEventListener('ddb-mode', onMode)); }\n  if (cfg.main) { document.addEventListener('ddb-cards',",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "what the look needs from a screen: an opponent moved (only the Leaderboard is drawn again, as before, so a tap is never swallowed), whether the game stands still, and the key compare",
+  "find": "  const api = { S, forget, render, d10,",
+  "replace": "  function engTick() {          // (the old aiTick, after the engine's opponents have moved)\n    if (!botsDigging().length) S.ff = false;\n    let ffStopped = false;\n    if (S.ff && S.run && S.run.round === S.run.rounds && S.run.dig && !S.run.dig.over && S.run.dig.board && !S.run.dig.board.lead) { S.ff = false; ffStopped = true; const ll = leaderLine(); if (ll) S.ffNote = { name: ll.name, n: ll.n }; }\n    const lb = $.querySelector('section.lb');\n    if (S.lbFull || ffStopped) render();\n    else if (S.panel === 'dig' && !S.help && !S.zoom && lb && aiDigging()) lb.outerHTML = lbHTML(S.run, S.st);\n    else if (S.panel === 'dig' && !S.help && !S.zoom) render();\n  }\n  const api = { S, engTick, paused: () => paused() || finalNote(), same: SAME, fxOf, forget, render, d10,",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the old page's own start: the look starts the screens",
+  "find": "DDBSeat(document.getElementById('play'), { main: true });\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the engine's menu (online play, the game log, settings) is in Pause, beside Undo",
+  "find": "<button data-p=\"help\">How to play</button><button data-p=\"mainmenu\">Main menu</button></div>`;",
+  "replace": "${cfg.eng ? '<button data-p=\"enginemenu\">Online play and more</button>' : ''}<button data-p=\"help\">How to play</button><button data-p=\"mainmenu\">Main menu</button></div>`;",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "the engine's menu",
+  "find": "      case 'gmenuclose': S.gmenu = false; break;",
+  "replace": "      case 'gmenuclose': S.gmenu = false; break;\n      case 'enginemenu': S.gmenu = false; if (cfg.eng) cfg.eng.menu(); break;",
+  "count": 1
+ }
+]

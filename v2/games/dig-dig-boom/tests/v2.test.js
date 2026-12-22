@@ -6,7 +6,7 @@ const vm = require('vm');
 const { read, scriptsOf, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 
 const TL = loadToolkit();
-const FILES = ['data', 'cards', 'dig', 'board', 'run', 'ai', 'pieces', 'game'];
+const FILES = ['data', 'cards', 'dig', 'board', 'run', 'ai', 'pieces', 'look.css', 'look', 'game'];          // (look-ui.js, the v1 screens, needs a page: the smoke tests run it)
 for (const f of FILES) vm.runInThisContext(read(`v2/games/dig-dig-boom/${f}.js`), { filename: `v2/games/dig-dig-boom/${f}.js` });
 const L = vm.runInThisContext('({ DDB, Engine, Dig, Run, Match, Duel, Board, DigDigBoomGame, DigDigBoomPieces })');
 const { DigDigBoomGame: G, DDB: D, Match, Dig } = L;
@@ -248,4 +248,64 @@ test('pieces (SPEC 3.9): the Drills, markers, Leaderboard, Crown, Round tracker 
   assert.equal(get('gem').count, Math.max(...R.kitSizes.slice(0, D.run.rounds)) * D.run.startGems * P.seats);
   const colours = [D.table.playerColors[0], ...D.ai.opponents.map(o => o.color)];
   for (let k = 0; k < P.seats; k++) assert.match(TL.components.render(G, 'best-marker', k + 1), new RegExp('fill="' + colours[k] + '"'));
+});
+
+// Its own screens (look.js): the v1 screens themselves on the engine. look.css.js is v1's stylesheet byte for byte, and look-ui.js is
+// v1's icon drawings, ui and solo scripts with the tested changes in look-ui.patches.json (each says why); taps are engine moves.
+test("its own screens: v1's stylesheet and screens, every change listed and explained; the moves v1's screen makes", () => {
+  const B = require('../look-ui.build.js'), b = B.build();
+  assert.equal(read('v2/games/dig-dig-boom/look.css.js'), b.css, 'look.css.js is made by look-ui.build.js');
+  assert.equal(b.raw.css, /<style>\n([\s\S]*?)<\/style>/.exec(read('games/dig-dig-boom/index.html'))[1], 'v1\'s stylesheet, byte for byte');
+  assert.equal(vm.runInThisContext('DigDigBoomLookCSS'), b.raw.css);
+  assert.equal(read('v2/games/dig-dig-boom/look-ui.js'), b.ui, 'look-ui.js is v1\'s scripts with look-ui.patches.json applied (run look-ui.build.js)');
+  for (const p of require('../look-ui.patches.json')) assert.ok(p.why && p.find && (p.script === 'ui' || p.script === 'solo'), 'every change says why');
+  assert.ok(!/localStorage\.setItem\('ddb\./.test(b.ui), 'v1\'s storage keys are never written');
+  const L = G.look;
+  assert.ok(L && L.mount && L.render && L.start && L.end && L.paused, 'a look with its front screen, its end and the clock that stands still with it');
+  assert.equal(L.split, false, 'two people at one iPad share one screen: v1\'s two seats and the middle');
+  assert.ok(L.tips === false && L.sounds === false && L.endSounds === false, 'v1 had its own tips and no sounds');
+  assert.equal(G.dock, false, 'Undo and the menu are in the game\'s own Pause menu');
+  assert.ok(L.css.startsWith(b.raw.css));
+  // the moves v1's screen makes that the engine's table did not: Grit set in one tap (round to none after the most), cards dragged onto a place
+  let s = toDig(21);
+  const v = G.viewFor(s, 0);
+  assert.equal(v.old.mode, 'match'); assert.ok(v.old.m.runs.me && v.old.x.undo, 'the game as v1\'s screen reads it');
+  assert.deepEqual(Match.load(L0().Engine.cards(), v.old.m).runs.me.dig.digs, Match.human(s.m).dig.digs, 'and it loads back');
+  for (let i = 0; i < 60 && !(Match.human(s.m).dig.fight && Match.human(s.m).dig.fight.phase === 'before' && Match.human(s.m).dig.grit); i++) {
+    const m = first(s, 'face', 'roll', 'dig'); if (!m) break; s = TL.apply(G, s, 0, m).state; if (Match.human(s.m).dig.over) break;
+  }
+  const st = Match.human(s.m).dig;
+  if (st.fight && st.fight.phase === 'before' && st.grit) {
+    s = dig(s, { t: 'gset', n: 1 }); assert.equal(Match.human(s.m).dig.fight.plan, 1);
+    assert.ok(!TL.apply(G, s, 0, { move: 'dig', args: { t: 'gset', n: 99 } }).ok, 'no more than you have');
+    s = dig(s, { t: 'gset', n: 0 }); assert.equal(Match.human(s.m).dig.fight.plan, 0);
+  }
+  let p = TL.newGame(G, { seed: 8, seats: 1 });
+  const go = args => { const r = TL.apply(G, p, 0, { move: 'prep', args }); assert.ok(r.ok, JSON.stringify(args) + ' ' + r.error); p = r.state; };
+  go({ t: 'open' });
+  const off = Match.human(p.m).prep.offer.map(c => c.uid);
+  go({ t: 'movekeep', uid: off[0], i: 0 });
+  assert.deepEqual(Match.human(p.m).prep.picked, [off[0]], 'dropped on the Keep place');
+  if (Run0().keepCount(Match.human(p.m)) === 1 && off.length > 1) { go({ t: 'movekeep', uid: off[1], i: 0 }); assert.deepEqual(Match.human(p.m).prep.picked, [off[1]], 'the card there goes back'); }
+});
+const L0 = () => L;
+const Run0 = () => L.Run;
+
+test('the two-player final round: each player digs once they have read the note (as v1)', () => {
+  let s = TL.newGame(G, { seed: 9, seats: 2, names: ['Ann', 'Bo'] });
+  for (const r of Object.values(s.m.runs)) { r.round = r.rounds; r.prep.kitMax = D.rules.kitSizes[r.rounds - 1]; }
+  for (const seat of [0, 1]) {
+    const run = () => s.m.runs[['p1', 'p2'][seat]];
+    const go = args => { const r = TL.apply(G, s, seat, { move: 'prep', args }); assert.ok(r.ok, JSON.stringify(args) + ' ' + r.error); s = r.state; };
+    go({ t: 'open' });
+    go({ t: 'pick', uid: run().prep.offer[0].uid }); go({ t: 'keep' });
+    if (run().prep.step === 'reveal') go({ t: 'reveal' });
+    go({ t: 'start' });
+  }
+  assert.equal(s.m.stage, 'dig');
+  assert.deepEqual(TL.legalMoves(G, s, 0).map(m => m.args.t), ['finalok']);
+  s = dig(s, { t: 'finalok' }, 0);
+  assert.ok(TL.legalMoves(G, s, 0).some(m => m.args.t === 'dig'), 'Ann digs');
+  assert.deepEqual(TL.legalMoves(G, s, 1).map(m => m.args.t), ['finalok'], 'Bo has not read it yet');
+  s = dig(s, { t: 'dig' }, 0);
 });

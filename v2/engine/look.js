@@ -26,13 +26,18 @@
        slots (game.slots), slots: { n, current(), get(k) (that slot's save as text), use(k), del(k) }; start may resolve
        a new game with its own seed ({ action: 'new', players, options, seed })
      a move marked afterEnd (moves: { keep: { run, afterEnd: true } }) can be made once the game is over (Keep playing)
+     split: false                several people at one screen (face to face) share this one screen: the look draws each of
+                                 them itself (frame.mine: the seats at this screen) and plays for each with api.play(mv, seat)
+     paused(api)                 optional: true while the screen has the game standing still (its own menu, a note to read):
+                                 the game's clock stops (its timers and the computer players that run on them)
    }
    api: the look's way back into the engine
      api.moves                   the legal moves of the seat at this screen (empty when it is not their turn)
      api.can(target)             is there a move on this target: a tap target (ui.tap) or a button label (ui.button)
      api.tap(target)             make that move (several on one target: a numbered pop-up asks which, by ui.label)
      api.move(mv)                make this move
-     api.play(mv) -> { ok, error }   make it now and say at once whether it was made (the screen redraws before this returns)
+     api.play(mv, seat) -> { ok, error }   make it now and say at once whether it was made (the screen redraws before this
+                                 returns); seat: which of the seats at this screen makes it (split: false), else the one shown
      api.menu()                  open the engine's menu (Undo, online play, How to play, settings, new game)
      api.hurry()                 finish the computer player's turn now (a tap while it plays, as the old screens did)
      api.hold(on)                hold the next computer player until the screen says go (a "tap to go on" pause)
@@ -69,7 +74,7 @@
       can: target => movesOn(target).length > 0,
       tap(target) { const list = movesOn(target); if (!list.length) return false; if (list.length === 1) o.onMove(list[0]); else choose(list); return true; },
       move: mv => o.onMove && o.onMove(mv),
-      play: mv => (o.onPlay ? o.onPlay(mv) : (o.onMove && o.onMove(mv), { ok: true })),
+      play: (mv, seat) => (o.onPlay ? o.onPlay(mv, seat) : (o.onMove && o.onMove(mv), { ok: true })),
       menu: () => o.onMenu && o.onMenu(),
       hurry: () => o.onHurry && o.onHurry(),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); },
@@ -85,6 +90,7 @@
       render(f) { frame = f; if (!mounted) { mounted = true; L.mount(R, api); } L.render(f, api); },
       fx(list) { if (L.fx) L.fx(list, api); },
       holding: () => holding,
+      paused: () => { try { return !!(mounted && L.paused && L.paused(api)); } catch (e) { return false; } },
       pauseBefore(mv, seat) { if (!L.pauseBefore || !L.pauseBefore(mv, seat, api)) return false; holding = true; return true; },
       destroy() { if (L.unmount) L.unmount(R); R.remove(); },
       api,

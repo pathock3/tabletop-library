@@ -35,7 +35,7 @@
      hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the
                          screen while someone else takes a private turn)
      dock                where the buttons sit: { x: 'left' | 'right', y: 'top' | 'bottom', dx, dy (pixels in from that corner) }, or a function giving that (asked again at each redraw,
-                         so the buttons can move off whatever this screen needs)
+                         so the buttons can move off whatever this screen needs); false: no buttons (a game's own screen has Undo and the menu in its own menu)
      undo                the game's own Undo, used instead of the toolkit's when nobody is connected (optional):
                          { can(mode, seat), run(mode, seat), why(mode, seat), seat(), fairText, playtestText }; mode is 'fair' or 'playtest'.
                          seat() says whose Undo this screen's is: a guest's is done on the host for that seat (seat is then given).
@@ -175,7 +175,7 @@
       const inGame = (() => { try { return !!h.inGame(); } catch (e) { return false; } })();
       const s = S.session, inf = curInfo();
       if (s && s.role === 'host' && inf && inf.humans && String(inf.humans) !== String(s.humans)) { s.humans = inf.humans.slice(); return syncRoles(); }          // (a new game with other people's seats in it)
-      dock.hidden = !(inGame || s);
+      dock.hidden = h.dock === false || !(inGame || s);
       if (typeof h.dock === 'function') { let d = null; try { d = h.dock(); } catch (e) { d = null; } placeDock(d); }          // (a game whose free corner moves from screen to screen)
       const u = $('.tl-undo'), r = $('.tl-redo');
       const can = own() ? (s && s.role === 'guest' ? true : ownCan()) : hist.undoTarget(S.mode, mine) >= 0;

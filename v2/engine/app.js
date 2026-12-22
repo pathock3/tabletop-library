@@ -73,7 +73,8 @@
     // a move made at once, its answer straight back (a game's own screen that goes on with what the move did: api.play)
     function playNow(mv, from) {
       if (!state || !mayMove() || coverFor !== null || replaying || screen !== 'table') return { ok: false, error: 'not now' };
-      const seat = from !== undefined ? from : viewer();
+      if (from !== undefined && from !== null && !mineSeats().includes(from)) return { ok: false, error: 'not your seat' };          // (a screen plays only for the seats at it)
+      const seat = from !== undefined && from !== null ? from : viewer();
       if (G.realtime && TL.relay) TL.relay({ seat, mv: TL.recordMove(mv) });
       const r = TL.apply(G, state, seat, mv);
       if (!r.ok) return { ok: false, error: r.error };
@@ -88,7 +89,7 @@
     const splitBox = doc.createElement('div'); splitBox.className = 'tl-split'; splitBox.style.display = 'none'; el.appendChild(splitBox);
     if (!doc.getElementById('tl-split-css')) { const c = doc.createElement('style'); c.id = 'tl-split-css'; c.textContent = '.tl-split { position: absolute; inset: 0; display: grid; gap: 4px; background: #000; } .tl-split[data-n="2"] { grid-template-rows: 1fr 1fr; } .tl-split[data-n="3"], .tl-split[data-n="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; } .tl-pane { position: relative; overflow: hidden; } .tl-pane.turned { transform: rotate(180deg); }'; doc.head.appendChild(c); }
     // face to face also works online: this device's own seats share its screen
-    const splitOn = () => !!(save && save.split && mineSeats().length >= 2);
+    const splitOn = () => !!(save && save.split && mineSeats().length >= 2) && !(G.look && G.look.split === false);          // (a game's own screen may draw everyone at it itself)
     function buildPanes() {
       for (const p of panes) p.table.destroy(); panes = []; splitBox.innerHTML = '';
       if (!splitOn()) { splitBox.style.display = 'none'; shell.setSplit(false); return; }
@@ -97,7 +98,7 @@
       const turned = i => (seats.length === 2 ? i === 0 : i < 2);
       seats.forEach((seat, i) => {
         const P = doc.createElement('div'); P.className = 'tl-pane' + (turned(i) ? ' turned' : ''); splitBox.appendChild(P);
-        panes.push({ seat, el: P, table: Table.create(P, Object.assign({ game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }, lookOpts())) });
+        panes.push({ seat, el: P, table: Table.create(P, Object.assign({ game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }, lookOpts(), G.look ? { onPlay: (mv, s) => playNow(mv, s !== undefined && s !== null ? s : seat) } : {})) });
       });
     }
     el.appendChild(shell.el);                // the shell sits over the table
@@ -156,7 +157,7 @@
       else if (G.isOver(state)) banner = 'Game over';
       else if (nSeats() > 1) banner = act.includes(seeAs) ? (humans().length > 1 ? names()[seeAs] + ': your turn' : 'Your turn') : act.length === 1 ? names()[act[0]] + (bots[act[0]] ? ' is thinking…' : '\u2019s turn') : '';
       const timer = G.showTimer && TL.timeLeft(state, G.showTimer) !== null ? { left: TL.timeLeft(state, G.showTimer) } : null;
-      return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, moves, banner, bots, timer };
+      return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, mine: mineSeats(), seats: nSeats(), names: names(), colours: G.seats.colours, active: act, moves, banner, bots, timer };
     }
     function render() {
       if (screen !== 'table' || !state) return;
@@ -327,6 +328,7 @@
       clock = setInterval(() => {
         const t = Date.now(), dt = t - lastT; lastT = t;
         if (screen !== 'table' || shell.busy() || passive || coverFor !== null || replaying || G.isOver(state)) return;
+        if (table.paused && table.paused()) return;          // (a game's own screen has the game standing still: look.paused)
         if (!G.realtime && !Object.keys(state.timers || {}).length) return;
         const before = JSON.stringify(state.timers || {});
         state = TL.advance(G, state, dt);
@@ -505,7 +507,7 @@
           },
         } : undefined,
         privateTurns: !!G.privateTurns,
-        dock: G.dock || { x: 'left', y: 'top' },
+        dock: G.dock === false ? false : G.dock || { x: 'left', y: 'top' },          // (false: no buttons on the table; a game's own screen has them in its own menu)
       });
     }
     toStart();

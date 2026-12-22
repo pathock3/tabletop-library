@@ -56,14 +56,15 @@ const DigDigBoomGame = (() => {
       note(s, seat, st.peek.src, st.peek.cards.map(c => pieceOf(c)), words(st.peek.note || ''));
     }
     const tok = tokOf(run);
-    if (!st.fight && !st.pending && Dig.can(st).dig && x.danger[seat] !== tok && Dig.maxNextDamage(st) >= st.heart && !finalWait(s)) {
+    if (!st.fight && !st.pending && Dig.can(st).dig && x.danger[seat] !== tok && Dig.maxNextDamage(st) >= st.heart && !finalWaitFor(s, seat)) {
       x.danger[seat] = tok;
       note(s, seat, 'Careful!', [], 'The next Monster could make you go BOOM! Banking now keeps your gems safe.');
     }
   }
   function note(s, seat, title, pieces, result) { const x = s.x; x.noteN = (x.noteN || 0) + 1; x.notes[seat] = { n: x.noteN, title, pieces, result }; }
   const tokOf = run => (run.dig ? run.round + ':' + run.dig.seed : '');
-  const finalWait = s => !!s.x.finalWait && humans(s).some(i => !s.x.finalSeen[i]);
+  const finalWait = s => !!s.x.finalWait && humans(s).some(i => !s.x.finalSeen[i]);          // (the opponents wait until you have read it)
+  const finalWaitFor = (s, seat) => !!s.x.finalWait && !s.x.finalSeen[seat];          // (each player digs once they have read it, as the old game)
 
   // ---------------- the opponents' clocks ----------------
   // How long a person would take over what an opponent just did: a card, a Monster (roll, look at the line, trigger cards, take the damage),
@@ -168,6 +169,9 @@ const DigDigBoomGame = (() => {
     if (a.t === 'keep') return Run.confirmKeep(run) ? undefined : no('choose ' + Run.keepCount(run) + ' first');
     if (a.t === 'reveal') return Run.continueReveal(run) ? undefined : no('nothing to see');
     if (a.t === 'kit') return Run.toggleKit(run, Number(a.uid)) ? undefined : no('your Starter Kit is full: take one out first');
+    // dragging a card onto a place (the old screen): it takes that place, or swaps with the card in it
+    if (a.t === 'movekit') return Run.moveKit(run, Number(a.uid), Number(a.i)) ? undefined : no('that card cannot go there');
+    if (a.t === 'movekeep') return Run.moveKeep(run, Number(a.uid), Number(a.i)) ? undefined : no('that card cannot go there');
     if (a.t === 'start') {
       if (pr.step !== 'kit') return no('choose your Starter Kit first');
       if (s.mode === 'duel') { if (!Duel.ready(s.m, id)) return no('not ready'); if (s.m.stage === 'dig') roundBegan(s); return; }
@@ -176,7 +180,7 @@ const DigDigBoomGame = (() => {
     }
     return no('unknown Prep step');
   }
-  const UNDOABLE = ['dig', 'roll', 'face', 'all', 'trig', 'cons', 'defeat', 'act', 'choose', 'clone', 'mod', 'reroll', 'gspend'];
+  const UNDOABLE = ['dig', 'roll', 'face', 'all', 'trig', 'cons', 'defeat', 'act', 'choose', 'clone', 'mod', 'reroll', 'gspend'];          // (as the old screen: Grit into a roll is not a step of its own)
   function dig(s, a, ctx) {
     const seat = ctx.seat, run = runOf(s, seat), st = run.dig;
     if (run.phase !== 'dig' || !st) return no('not digging');
@@ -184,7 +188,7 @@ const DigDigBoomGame = (() => {
     if (a.t === 'next') return next(s, seat);
     if (a.t === 'ff') { if (s.mode === 'duel' || !st.over || !digging(s).length) return no('nobody to hurry'); s.x.ff = true; for (const b of digging(s)) TL.setTimer(s, 'bot:' + b, A.fastMs); return; }
     if (st.over) return no('your Dig is over');
-    if (finalWait(s)) return no('the final round: read the note first');
+    if (finalWaitFor(s, seat)) return no('the final round: read the note first');
     const f = st.fight, snap = UNDOABLE.includes(a.t) ? keep(s, seat) : null, logLen = st.log.length;
     const find = uid => [...st.line.map(e => e.card), ...st.ongoing, ...st.cons, ...st.discard, ...(st.pending && st.pending.card ? [st.pending.card] : [])].find(c => String(c.uid) === String(uid));
     let ok = true;
@@ -195,6 +199,7 @@ const DigDigBoomGame = (() => {
       case 'roll': ok = Dig.roll(st); break;
       case 'gplus': ok = !!f && f.phase === 'before' && Dig.planGrit(st, f.plan + 1); break;
       case 'gminus': ok = !!f && f.phase === 'before' && Dig.planGrit(st, f.plan - 1); break;
+      case 'gset': ok = !!f && f.phase === 'before' && Number(a.n) >= 0 && Number(a.n) <= Dig.gritLeft(st, f) && Dig.planGrit(st, Number(a.n)); break;          // (the old screen's Grit button: one more each tap, round to none after the most)
       case 'gspend': ok = !!f && Dig.spendGrit(st, 1); break;
       case 'reroll': ok = !!f && f.phase === 'after' && Dig.can(st).reroll && Dig.reroll(st); break;
       case 'face': ok = Dig.face(st); break;
@@ -275,7 +280,7 @@ const DigDigBoomGame = (() => {
       if (s.mode !== 'duel' || Duel.bothOver(s.m)) mv('dig', { t: 'next' }, { button: last ? 'See the result' : 'To the Leaderboard' });
       return out;
     }
-    if (finalWait(s)) { if (!s.x.finalSeen[seat]) mv('dig', { t: 'finalok' }, { button: 'Ready' }); return out; }
+    if (finalWaitFor(s, seat)) { mv('dig', { t: 'finalok' }, { button: 'Ready' }); return out; }
     const c = Dig.can(st), f = st.fight, mine = 'mine';
     if (c.choose) {
       const p = st.pending;
@@ -335,6 +340,8 @@ const DigDigBoomGame = (() => {
     const seat = seat0 < 0 ? 0 : seat0, run = runOf(s, seat), v = { zones: {}, dice: {}, attached: {}, statuses: {}, tokens: {}, tracks: {}, say: '' };
     if (s.summary) v.summary = s.summary;
     const nt = s.x.notes[seat]; if (nt) v.showing = { n: nt.n, title: nt.title, pieces: nt.pieces, result: nt.result };
+    // the game as the old screens read it (look.js loads it into the old engine's objects): nothing is hidden in this game
+    v.old = { mode: s.mode, m: s.mode === 'duel' ? Duel.save(s.m) : Match.save(s.m), x: { ff: !!s.x.ff, undo: Object.fromEntries(humans(s).map(i => [i, undoReady(s, i, 'fair')])) } };
     v.tracks.board = boardTrack(s, names);
     v.zones.board = Z('track', []);
     v.tracks.round = { def: { min: 1, max: run.rounds, start: 1 }, at: { round: run.round }, notes: { [run.rounds]: '♛' } };
@@ -432,7 +439,7 @@ const DigDigBoomGame = (() => {
       if (s.mode === 'duel' && !Duel.bothOver(s.m)) return me + ' Waiting for ' + nameOf(s, Duel.other(IDS(s)[seat]), names) + '…';
       return me + (digging(s).length ? ' The others are still digging.' : '');
     }
-    if (finalWait(s)) return s.x.finalSeen[seat] ? 'Waiting for ' + nameOf(s, Duel.other(IDS(s)[seat]), names) + '…' : 'The final round is a race: nobody banks';
+    if (finalWaitFor(s, seat)) return 'The final round is a race: nobody banks';
     const f = st.fight, p = st.pending;
     if (p) return p.kind === 'clone' ? 'Tap a numbered card for ' + p.card.name + ': it triggers twice' : 'You dug ' + p.card.name + ': use a card on it, or dig it as it is';
     if (f) {
@@ -501,6 +508,8 @@ const DigDigBoomGame = (() => {
     realtime: true,                   // the opponents dig on their own clocks
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'felt',
+    // the old game's own screens (look.js), with Undo and the engine's menu in its own Pause menu
+    look: (typeof window !== 'undefined' ? window : globalThis).DigDigBoomLook, dock: false,
     tokens: { gems: { label: 'Gems', colour: '#7fd1ff' }, survived: { label: 'Survived', colour: '#ff8a5c' }, plan: { label: 'Grit in the roll', colour: '#ffb02e' } },
     help: [
       'Dig: tap your Mine to flip its top card. Gems go in your Bank.',
