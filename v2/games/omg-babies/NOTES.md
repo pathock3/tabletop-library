@@ -1,0 +1,28 @@
+# OMG Babies! in v2
+
+Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens.
+
+## How it is built
+
+- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer parents (its `Bots` script), byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the 12 changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js omg-babies` (`v1.json` says what comes over), and a test checks that nothing else differs.
+- `look.js` connects the v1 screens to the engine: each tap is an engine move (the old game's own action), the main menu is the engine's front screen, the final scores are its end screen, and Menu → "Undo, online play and more" opens the engine's menu. The Undo buttons sit at the top left, beside the ☰ button.
+- `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state plus the recap. Next (after your night) is one move: the computer parents play their whole turns inside it, exactly as the old screen ran them.
+- `pieces.js`: the 40 baby cards, the 30 goal cards, the custom dice (Learn, Move, Social, Diaper, Rest, Play) and the engine's parts (Poop tokens, Energy, Joy and best-Joy dials for up to eight parents), for Tabletop Simulator and print and play.
+- `tests/v2.test.js`: twelve whole games with random taps, side by side with the old game's own rules and computer parents and compared after every move; the scripts and screens checked against v1; the pieces drawn.
+
+## What is the same
+
+Everything you see and tap: the main menu with the bouncing babies, the number of players, the computer parents' level and the rounds; the home with its babies, Poop and Energy; the morning tiles, Daycare picking, the afternoon dice and rerolls, the Goals (tap again to buy), the night table, the recap of the computer parents' turns, the final scores, How to play and the ☰ menu. The settings chosen in the old game come along once.
+
+## What differs from v1
+
+- The engine keeps the game: Undo, online play (play together, or let someone watch) and a game saved after every move.
+- The menu has one more button, "Undo, online play and more".
+
+## Known limits
+
+- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole games to the end, Play again, the menu).
+
+## Bugs found in the old version
+
+None so far.

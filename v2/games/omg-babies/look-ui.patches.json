@@ -1,0 +1,74 @@
+[
+ {
+  "why": "the screens become a factory the engine look starts, with a host that connects them to the engine",
+  "find": "(() => {\n  const D = GAME_DATA, R = D.rules, E = Engine, B = Bots, ME = 0;",
+  "replace": "const OmgBabiesV1UI = (HOST) => {\n  const D = GAME_DATA, R = D.rules, E = Engine, B = Bots, ME = 0;",
+  "count": 1
+ },
+ {
+  "why": "the screen draws into the look's own place (the front screen, or the table)",
+  "find": "const $ = document.getElementById('app');",
+  "replace": "const $ = HOST.app();",
+  "count": 1
+ },
+ {
+  "why": "v2's own storage keys (tl2-omg-babies-look-…): the old game's are never touched",
+  "find": "localStorage.getItem('omgbabies-' + k)",
+  "replace": "localStorage.getItem(HOST.ns + k)",
+  "count": 1
+ },
+ {
+  "why": "(and when they are written)",
+  "find": "localStorage.setItem('omgbabies-' + k,",
+  "replace": "localStorage.setItem(HOST.ns + k,",
+  "count": 1
+ },
+ {
+  "why": "a new game is the engine's: the menu's settings go with it (the number of players, the computer parents' level, the rounds)",
+  "find": "function start() { ui.s = E.newGame({ settings: ui.settings }); ui.screen = 'game'; ui.sheet = null; ui.hold = []; ui.goalPick = null; ui.daycare = null; ui.recap = null; ui.quit = false; render(); }",
+  "replace": "function start() { ui.sheet = null; ui.quit = false; HOST.start(ui.settings); }",
+  "count": 1
+ },
+ {
+  "why": "Next is an engine move: the computer parents take their turns in it (game.js), exactly as here, and the recap comes back with the game",
+  "find": "  function afterNight() { // you tapped Next: the computer parents take their turns at once, then the recap waits for you\n    const s = ui.s; E.apply(s, { type: 'next', seat: ME }); const recap = [];\n    while (s.phase !== 'over' && s.turn !== ME) { const q = s.players[s.turn], before = q.joy, sum = B.turn(s, s.turn); recap.push({ name: q.name, joy: q.joy - before, joy2: q.joy, peak: q.peak, notes: (sum.notes.length ? sum.notes.join(', ') + '. ' : '') + (sum.dice && sum.dice.joy ? `Dice gave +${sum.dice.joy} Joy.` : '') }); E.apply(s, { type: 'next', seat: s.turn }); }\n    ui.recap = recap; ui.hold = []; ui.goalPick = null; ui.sheet = recap.length ? { t: 'recap' } : null; render();\n  }",
+  "replace": "  function afterNight() { // you tapped Next: the computer parents take their turns at once (an engine move), then the recap waits for you\n    if (!HOST.act({ type: 'next' }).ok) return; const recap = HOST.recap();\n    ui.recap = recap; ui.hold = []; ui.goalPick = null; ui.sheet = recap.length ? { t: 'recap' } : null; render();\n  }",
+  "count": 1
+ },
+ {
+  "why": "your action goes to the engine (its rules are the old game's, run there); the screen gets the new game back before this returns",
+  "find": "const r = E.apply(ui.s, Object.assign({ seat: ME }, a));",
+  "replace": "const r = HOST.act(a);",
+  "count": 1
+ },
+ {
+  "why": "the goal's name is read before it is bought (the engine hands back only whether the move was made)",
+  "find": "const r = act({ type: 'buy', slot }); ui.goalPick = null; ui.hold = []; if (r.ok) toast('Got it: ' + r.goal.name);",
+  "replace": "const gi = ui.s.goalRow[slot], gname = gi == null ? '' : D.goals[gi].name; const r = act({ type: 'buy', slot }); ui.goalPick = null; ui.hold = []; if (r.ok) toast('Got it: ' + gname);",
+  "count": 1
+ },
+ {
+  "why": "the main menu is the engine's front screen (the game is kept)",
+  "find": "menu() { ui.screen = 'menu'; ui.sheet = null; ui.quit = false; render(); },",
+  "replace": "menu() { ui.sheet = null; ui.quit = false; HOST.home(); },",
+  "count": 1
+ },
+ {
+  "why": "the menu gets the engine's menu (Undo, online play, watching, the game log, printing, Tabletop Simulator)",
+  "find": "<button class=\"btn\" data-act=\"menu\">Main menu</button>${LIB",
+  "replace": "<button class=\"btn\" data-act=\"engine\">Undo, online play and more</button><button class=\"btn\" data-act=\"menu\">Main menu</button>${LIB",
+  "count": 1
+ },
+ {
+  "why": "(its button)",
+  "find": "next() { afterNight(); }, none() {},",
+  "replace": "next() { afterNight(); }, none() {}, engine() { ui.sheet = null; render(); HOST.engineMenu(); },",
+  "count": 1
+ },
+ {
+  "why": "the screen is drawn when the engine hands it the game, not at once; the factory hands back its handles",
+  "find": "  window.__ob = { ui, E, B };\n  render();\n})();",
+  "replace": "  window.__ob = { ui, E, B };\n  return {\n    ui, render,\n    // the engine's game, a fresh copy after every move; from elsewhere (Undo, online play, a reload) the screen's own picks start afresh\n    setGame(s, fresh) { ui.s = s; ui.screen = 'game'; if (fresh) { ui.hold = []; ui.goalPick = null; ui.daycare = null; ui.sheet = null; ui.recap = null; ui.quit = false; } },\n    front() { ui.screen = 'menu'; ui.s = null; ui.sheet = null; ui.quit = false; render(); },\n  };\n};",
+  "count": 1
+ }
+]
