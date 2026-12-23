@@ -1,0 +1,86 @@
+[
+ {
+  "why": "the screens become a factory the engine look starts, with a host that connects them to the engine",
+  "find": "(() => {\n  const D = GAME_DATA, E = Engine, B = Bots, ME = 0;",
+  "replace": "const KingslayerV1UI = (HOST) => {\n  const D = GAME_DATA, E = Engine, B = Bots, ME = 0;",
+  "count": 1
+ },
+ {
+  "why": "the screen draws into the look's own place (the front screen, or the table)",
+  "find": "const $ = document.getElementById('app');",
+  "replace": "const $ = HOST.app();",
+  "count": 1
+ },
+ {
+  "why": "v2's own storage keys (tl2-kingslayer-look-…): the old game's are never touched",
+  "find": "localStorage.getItem('kingslayer-' + k)",
+  "replace": "localStorage.getItem(HOST.ns + k)",
+  "count": 1
+ },
+ {
+  "why": "(and when they are written)",
+  "find": "localStorage.setItem('kingslayer-' + k,",
+  "replace": "localStorage.setItem(HOST.ns + k,",
+  "count": 1
+ },
+ {
+  "why": "the computer houses play inside each engine move (game.js), exactly as here, so the screen only draws",
+  "find": "    for (let g = 0; g < 600; g++) { if (s.phase === 'over' || needSummary(s)) break; if (!B.step(s)) break; }\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "a new game is the engine's: from the setup screen it starts one, at the table New game and Play again start one with the same houses, level and rules",
+  "find": "    ui.s = E.newGame({ houses: ui.houses, level: ui.level, humans: [ME], rules: ui.rules });\n    ui.ack = 0;",
+  "replace": "    if (HOST.start({ houses: ui.houses, level: ui.level, rules: clone(ui.rules) }) !== 'here') return;\n    ui.ack = 0;",
+  "count": 1
+ },
+ {
+  "why": "your action goes to the engine (its rules are the old game's, run there); what it said comes back with it",
+  "find": "const act = a => { const r = E.apply(ui.s, a);",
+  "replace": "const act = a => { const r = HOST.act(a);",
+  "count": 1
+ },
+ {
+  "why": "(your banner, too)",
+  "find": "const r = E.apply(s, { type: 'vote', seat: ME, target: i, mow: ui.mow });",
+  "replace": "const r = HOST.act({ type: 'vote', seat: ME, target: i, mow: ui.mow });",
+  "count": 1
+ },
+ {
+  "why": "reading the round's summary is an engine move (the computer houses carry on after it)",
+  "find": "continue() { ui.ack = ui.s.last.round; drive(); },",
+  "replace": "continue() { HOST.read(); drive(); },",
+  "count": 1
+ },
+ {
+  "why": "Main menu goes to the engine's front screen from the table (the game is kept)",
+  "find": "menu() { ui.screen = 'menu'; ui.sheet = null; ui.quit = false; if (ui.simCancel) ui.simCancel(); render(); },",
+  "replace": "menu() { ui.sheet = null; ui.quit = false; if (ui.simCancel) ui.simCancel(); if (HOST.home('menu') === 'table') return; ui.screen = 'menu'; render(); },",
+  "count": 1
+ },
+ {
+  "why": "the Rules Lab is on the front screen (from the end of a game too)",
+  "find": "lab() { ui.screen = 'lab'; ui.sheet = null; render(); },",
+  "replace": "lab() { ui.sheet = null; if (HOST.home('lab') === 'table') return; ui.screen = 'lab'; render(); },",
+  "count": 1
+ },
+ {
+  "why": "the menu gets the engine's menu (Undo, online play, watching, the game log)",
+  "find": "<button class=\"btn\" data-act=\"menu\">Main menu</button>${L",
+  "replace": "<button class=\"btn\" data-act=\"engine\">Undo, online play and more</button><button class=\"btn\" data-act=\"menu\">Main menu</button>${L",
+  "count": 1
+ },
+ {
+  "why": "(its button)",
+  "find": "mode(d) { ui.mode = { type: d.m, a: null }; render(); },",
+  "replace": "mode(d) { ui.mode = { type: d.m, a: null }; render(); }, engine() { ui.sheet = null; render(); HOST.engineMenu(); },",
+  "count": 1
+ },
+ {
+  "why": "the screen is drawn when the engine hands it the game, not at once; the factory hands back its handles",
+  "find": "  window.__ks = { ui, E, B, Sim };\n  render();\n})();",
+  "replace": "  window.__ks = { ui, E, B, Sim };\n  const reload = () => { ui.rules = store.get('rules', {}); ui.houses = store.get('houses', D.houseRange.default); ui.level = store.get('level', 'normal'); ui.teach = store.get('teach', true); ui.note = store.get('note', ''); ui.presets = store.get('presets', []); };\n  return {\n    ui, render, drive,\n    // the engine's game, a fresh copy after every move (with the round last read); a game from elsewhere (a new one, Undo, online play) clears the screen's picks\n    setGame(g, ack, fresh) { ui.s = g; ui.ack = ack; ui.screen = 'game'; if (fresh) { reload(); ui.sheet = null; ui.mode = null; ui.sel = null; ui.mow = false; ui.quit = false; ui.lcVoter = null; } },\n    front(screen) { reload(); ui.s = null; ui.sheet = null; ui.mode = null; ui.quit = false; ui.screen = screen === 'lab' ? 'lab' : screen === 'setup' ? 'setup' : 'menu'; render(); },\n  };\n};",
+  "count": 1
+ }
+]

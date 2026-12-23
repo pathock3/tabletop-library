@@ -1,0 +1,34 @@
+id,deck,count,name,back,type
+council-fundraising,council,1,Fundraising,back-council,Opportunity
+council-grandmaester,council,1,Grand Maester,back-council,Opportunity
+council-handofthequeen,council,1,Hand of the Queen/King,back-council,Opportunity
+council-highsparrow,council,1,High Sparrow,back-council,Role
+council-kingslayer,council,1,Kingslayer,back-council,Opportunity
+council-lordcommander,council,1,Lord Commander of the Kingsguard,back-council,Advantage
+council-masterofcoin,council,1,Master of Coin,back-council,Opportunity
+council-masterofwar,council,1,Master of War,back-council,Advantage
+council-masterofwhispers,council,1,Master of Whispers,back-council,Role
+council-decoy,council,1,Decoy,back-council,Opportunity
+council-opportunist,council,1,Opportunist,back-council,Opportunity
+council-peacefultransition,council,1,Peaceful Transition,back-council,Opportunity
+council-propaganda,council,1,Propaganda,back-council,Opportunity
+council-psychopath,council,1,Psychopath,back-council,Opportunity
+council-royalexecutioner,council,1,Royal Executioner,back-council,Advantage
+council-royalspy,council,1,Royal Spy,back-council,Opportunity
+council-prince,council,1,The Prince who was Promised,back-council,Advantage
+duration-1,duration,1,Sovereign · 90 s,back-duration,sovereign
+duration-2,duration,1,Sovereign · 120 s,back-duration,sovereign
+duration-3,duration,1,Assassins · 60 s,back-duration,assassins
+duration-4,duration,1,Sovereign · 60 s,back-duration,sovereign
+duration-5,duration,1,Sovereign · 90 s,back-duration,sovereign
+duration-6,duration,1,Assassins · 90 s,back-duration,assassins
+vault-stark,vaults,1,House Stark,back-vaults,vault
+vault-lannister,vaults,1,House Lannister,back-vaults,vault
+vault-targaryen,vaults,1,House Targaryen,back-vaults,vault
+vault-baratheon,vaults,1,House Baratheon,back-vaults,vault
+vault-tyrell,vaults,1,House Tyrell,back-vaults,vault
+vault-martell,vaults,1,House Martell,back-vaults,vault
+vault-greyjoy,vaults,1,House Greyjoy,back-vaults,vault
+vault-tully,vaults,1,House Tully,back-vaults,vault
+vault-arryn,vaults,1,House Arryn,back-vaults,vault
+vault-mormont,vaults,1,House Mormont,back-vaults,vault
