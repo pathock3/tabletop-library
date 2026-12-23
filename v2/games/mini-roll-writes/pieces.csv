@@ -1,0 +1,5 @@
+id,deck,count,name,back,game
+sheet-darts,sheets,20,Wizard Darts sheet,back,darts
+sheet-ship,sheets,20,Wizard Battleship sheet,back,ship
+sheet-lie,sheets,20,Where’s the Lie? sheet,back,lie
+sheet-tp,sheets,20,Target Practice sheet,back,tp

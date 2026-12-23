@@ -1,0 +1,66 @@
+/* =====================================================================
+   Mini Roll & Writes: its own screens on the engine (engine/look.js). These are the v1 screens themselves (look-ui.js:
+   v1's ui script with the short list of changes in look-ui.patches.json that connect it to the engine), in v1's
+   stylesheet (look.css.js, byte for byte) and with v1's own sounds (sound.js): the main menu with the wizard's hat and
+   the four games, each game's setup (the computer at three levels or Pass & Play, how long, the match, Teach me as I
+   play), the four boards, the Tap to continue results, the pass-the-iPad screens, the tips and the menu.
+   The engine runs the rest: the rules (the old game's own, in game.js), Undo, saving, online play, watching and its menu
+   (Menu → Undo, online play and more). The computer is played by this screen, as in v1 (by the host's, online).
+   ===================================================================== */
+(function (root) {
+  'use strict';
+  const NS = 'tl2-mini-roll-writes-look-', OLD = 'tabletop-library-mini-roll-writes-';
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
+  // once: the settings and the tips already seen in the old game come along (its keys are only read)
+  function carryOld() { if (lsGet(NS + 'carried')) return; for (const k of ['level', 'sound', 'teach', 'tips']) { const v = lsGet(OLD + k); if (v !== null && lsGet(NS + k) === null) lsSet(NS + k, v); } lsSet(NS + 'carried', '1'); }
+  const CSS = typeof MiniRollWritesLookCSS === 'string' ? MiniRollWritesLookCSS : '';
+  // v1 painted its night sky on the page itself (body::before); here it goes on the look's own places
+  const sky = () => { const m = /body::before\s*\{[^}]*?background:\s*([^;]*);/.exec(CSS); return m ? `.tl-look[data-game="mini-roll-writes"],.tl-look-front.mr-front{background:${m[1]};}` : ''; };
+  // only the screen that holds the game plays the computer: on this device, or the host's when playing online
+  const drives = () => { const S = root.TL && TL.table && TL.table.state && TL.table.state.session; return !S || S.role === 'host'; };
+
+  let api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, sending = 0, last = '', starting = false;
+  const play = mv => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv); } finally { sending--; } };
+  const host = el => ({
+    ns: NS, drives,
+    app: () => el,
+    act: a => play({ move: 'act', args: { a } }),
+    // Play!: a new game of that kind with those choices; at the table, New game and Play again start one with the same choices
+    start(kind, o) {
+      if (resolveFront) { const r = resolveFront; resolveFront = null; starting = true; r({ action: 'new', players: [{ kind: 'human', name: 'You' }], options: { kind, o } }); return 'front'; }
+      starting = true; if (api) api.again(); return 'again';
+    },
+    home() { if (resolveFront) return 'front'; if (tableUI) tableUI.stop(); if (api) api.home(); return 'table'; },
+    engineMenu() { if (api) api.menu(); },
+  });
+
+  const look = {
+    css: CSS + '\n' + sky(),
+    tips: false, sounds: false, endSounds: false,
+    mount(R, a) {
+      api = a; carryOld();
+      R.innerHTML = '<div id="app"></div>';
+      tableUI = MiniRollWritesV1UI(host(R.firstChild));
+    },
+    render(frame, a) {
+      api = a;
+      const g = frame.view && frame.view.g; if (!g) return;
+      const text = JSON.stringify(g); if (text === last) return;          // (nothing new: the screen and the computer's next move stay as they are)
+      const fresh = !sending; last = text;
+      tableUI.setGame(JSON.parse(text), fresh);
+      if (fresh) { if (starting) { starting = false; tableUI.started(); } tableUI.render(); tableUI.drive(); }          // (the screen draws its own moves itself, with their dice and results)
+    },
+    // the v1 main menu: the four games, then each one's setup
+    start(F, ctx) {
+      F.classList.add('mr-front'); carryOld(); if (tableUI) tableUI.stop();
+      return new Promise(resolve => {
+        resolveFront = c => { resolveFront = null; resolve(c); };
+        if (!frontEl) { frontEl = F.ownerDocument.createElement('div'); frontEl.id = 'app'; frontUI = MiniRollWritesV1UI(host(frontEl)); }
+        F.appendChild(frontEl); last = '';
+        frontUI.front();
+      });
+    },
+  };
+  root.MiniRollWritesLook = look;
+})(typeof window !== 'undefined' ? window : globalThis);

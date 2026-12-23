@@ -1,0 +1,29 @@
+# Mini Roll & Writes in v2
+
+Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens.
+
+## How it is built
+
+- `data.js`, `rules.js`, `bots.js` and `sound.js`: the old game's data, rules (its `Engine` script), computer wizard (its `Bots` script) and sounds, byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the 10 changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js mini-roll-writes`, and a test checks that nothing else differs.
+- `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (yours, the other wizard's in Pass & Play, and the computer's, which the screen plays at v1's pace after each Tap to continue; online, only the host's screen plays it). The main menu and each game's setup are the engine's front screen. The menu has "Undo, online play and more"; the Undo buttons sit at the top right.
+- `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state; the old rules say whose turn it is.
+- `pieces.js`: a pad of sheets for each of the four games and their dice (two ten-sided, two six-sided), for Tabletop Simulator and print and play.
+- `tests/v2.test.js`: sixteen matches of all four games played by the old computer on both sides, side by side with the old version and compared after every move; random taps on every button; the scripts and screens checked against v1; the pieces drawn.
+
+## What is the same
+
+Everything you see and tap: the main menu with the wizard's hat and the four games, each game's setup (the computer at Easy, Normal or Hard, or Pass & Play; how long; the match; Teach me as I play), the four boards, the tumbling dice, the Tap to continue results, the pass-the-iPad screens, the tips, How to play with the judgment calls, the menu, and v1's sounds. Your settings and the tips you have seen come along once.
+
+## What differs from v1
+
+- The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move.
+- The menu has one more button, "Undo, online play and more".
+
+## Known limits
+
+- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (a Wizard Darts match and a Target Practice game against the computer, and random taps through all four games).
+- Online, two people play together at one screen's seat; each playing one wizard on their own device is not offered yet (v1 had no online play).
+
+## Bugs found in the old version
+
+None so far.
