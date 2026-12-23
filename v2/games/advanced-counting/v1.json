@@ -1,0 +1,6 @@
+{
+  "title": "Advanced Counting",
+  "copy": { "data": "data.js", "engine": "rules.js", "sound": "sound.js" },
+  "css": "AdvancedCountingLookCSS",
+  "ui": { "script": "ui", "file": "look-ui.js" }
+}

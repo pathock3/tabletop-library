@@ -1,0 +1,86 @@
+[
+ {
+  "why": "the screens become a factory the engine look starts, with a host that connects them to the engine; the screen draws into the look's own place",
+  "find": "(() => {\n  'use strict';\n  const D = GAME_DATA, T = D.texts, E = Engine, P = Engine.Profiles;\n  const root = document.getElementById('app');",
+  "replace": "const AdvancedCountingV1UI = (HOST) => {\n  'use strict';\n  const D = GAME_DATA, T = D.texts, E = Engine, P = Engine.Profiles;\n  const root = HOST.app();",
+  "count": 1
+ },
+ {
+  "why": "v2's own storage keys (tl2-advanced-counting-look-…): the old game's are never touched",
+  "find": "const NS = 'tabletop-library-advanced-counting-';",
+  "replace": "const NS = HOST.ns;",
+  "count": 1
+ },
+ {
+  "why": "a deal is the engine's: from the main menu it starts a game, at the table it is a move (Next level)",
+  "find": "    ui.round = E.newRound({ levelIndex, practice, seed: nextSeed(), now: ui.now() });\n",
+  "replace": "    if (HOST.deal(levelIndex, practice, nextSeed(), ui.now()) !== 'table') return;\n",
+  "count": 1
+ },
+ {
+  "why": "How to play stops the clock, and closing it starts it again: engine moves",
+  "find": "if (r) { if (open) E.pause(r, ui.now()); else if (!document.hidden) E.resume(r, ui.now()); }",
+  "replace": "if (r) { if (open) HOST.pause(ui.now()); else if (!document.hidden) HOST.resume(ui.now()); }",
+  "count": 1
+ },
+ {
+  "why": "(and the page going out of sight)",
+  "find": "if (document.hidden) { audio.suspend(); E.pause(r, ui.now()); } else if (!ui.rules) E.resume(r, ui.now());",
+  "replace": "if (document.hidden) { audio.suspend(); HOST.pause(ui.now()); } else if (!ui.rules) HOST.resume(ui.now());",
+  "count": 1
+ },
+ {
+  "why": "a practice round done goes back to the scores, and the last level done to the main menu: the engine's front screen",
+  "find": "    if (r.practice) { goScores(); return; }\n    if (r.levelIndex + 1 < E.levelCount()) dealRound(r.levelIndex + 1, false); else goMenu();",
+  "replace": "    if (r.practice) { HOST.home('scores'); return; }\n    if (r.levelIndex + 1 < E.levelCount()) dealRound(r.levelIndex + 1, false); else HOST.home('menu');",
+  "count": 1
+ },
+ {
+  "why": "the screen gets a fresh copy of the round after every move, so the table is built again only for a new deal",
+  "find": "if (ui.built !== ui.round) {",
+  "replace": "if (ui.built !== HOST.key(ui.round)) {",
+  "count": 1
+ },
+ {
+  "why": "(the deal it was built for)",
+  "find": "ui.built = ui.round;",
+  "replace": "ui.built = HOST.key(ui.round);",
+  "count": 1
+ },
+ {
+  "why": "a tap on a card is an engine move (the old rules, run there); what it did comes back for the sounds and the animations",
+  "find": "    const res = E.tapCard(r, pos, ui.now());\n",
+  "replace": "    const res = HOST.tap(pos, ui.now()); if (!res) return;\n",
+  "count": 1
+ },
+ {
+  "why": "Turn them down is an engine move",
+  "find": "if (r && E.flip(r, ui.now())) {",
+  "replace": "if (r && HOST.flip(ui.now())) {",
+  "count": 1
+ },
+ {
+  "why": "Main menu goes to the engine's front screen (the game is kept)",
+  "find": "case 'mainmenu': goMenu(); return;",
+  "replace": "case 'mainmenu': HOST.home('menu'); return;",
+  "count": 1
+ },
+ {
+  "why": "the game menu gets the engine's menu (Undo, online play, watching, the game log)",
+  "find": "<button data-act=\"mainmenu\">${T.menuItems[1]}</button></div>`",
+  "replace": "<button data-act=\"mainmenu\">${T.menuItems[1]}</button><button data-act=\"engine\">Undo, online play and more</button></div>`",
+  "count": 1
+ },
+ {
+  "why": "(its button)",
+  "find": "case 'closegamemenu': ui.gameMenu = false; syncOver(); return;",
+  "replace": "case 'closegamemenu': ui.gameMenu = false; syncOver(); return;\n      case 'engine': ui.gameMenu = false; syncOver(); HOST.engineMenu(); return;",
+  "count": 1
+ },
+ {
+  "why": "the screen is drawn when the engine hands it the round, not at once; the factory hands back its handles",
+  "find": "  window.AdvancedCountingUI = { ui, render, onClick, audio, fitBoard, startClimb, dealRound, goMenu, goScores, okTap };\n  render();\n})();",
+  "replace": "  window.AdvancedCountingUI = { ui, render, onClick, audio, fitBoard, startClimb, dealRound, goMenu, goScores, okTap };\n  return {\n    ui, render, sfx,\n    // the engine's round, a fresh copy after every move; a round from elsewhere (Undo, online play) closes the results and menus\n    setRound(r, fresh) { const was = ui.round; ui.round = r; ui.screen = 'play'; if (fresh) { ui.results = null; ui.gameMenu = false; ui.rules = false; ui.profileMenu = null; if (!was || HOST.key(was) !== HOST.key(r)) ui.built = null; } },\n    // the main menu or the scores (the profiles read again: the table may have set records)\n    front(screen) { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = pref.get(SOUND_KEY) !== 'off'; audio.setEnabled(ui.sound); ui.round = null; ui.results = null; ui.built = null; ui.rules = false; ui.settings = false; ui.gameMenu = false; ui.profileMenu = null; ui.screen = screen === 'scores' ? 'scores' : 'menu'; render(); },\n    // a game started from the main menu: the profile chosen there, and the riffle of the deal\n    dealt() { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = pref.get(SOUND_KEY) !== 'off'; audio.setEnabled(ui.sound); sfx('riffle'); },\n  };\n};",
+  "count": 1
+ }
+]
