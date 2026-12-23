@@ -1,0 +1,6 @@
+{
+  "title": "Stackjack",
+  "copy": { "data": "data.js", "engine": "rules.js", "ai": "ai.js" },
+  "css": "StackjackLookCSS",
+  "ui": { "script": "ui", "file": "look-ui.js" }
+}

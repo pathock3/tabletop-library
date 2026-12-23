@@ -1,0 +1,92 @@
+[
+ {
+  "why": "the screens become a factory the engine look starts, with a host that connects them to the engine; the screen draws into the look's own place",
+  "find": "(() => {\n  const D = GAME_DATA, E = Engine, DEF = E.DEF, app = document.getElementById('app');",
+  "replace": "const StackjackV1UI = (HOST) => {\n  const D = GAME_DATA, E = Engine, DEF = E.DEF, app = HOST.app();",
+  "count": 1
+ },
+ {
+  "why": "v2's own storage keys (tl2-stackjack-look-…): the old game's are never touched",
+  "find": "const SAVE = 'tabletop-library-stackjack-save', TIPS = 'tabletop-library-stackjack-tips';",
+  "replace": "const SAVE = HOST.ns + 'save', TIPS = HOST.ns + 'tips';",
+  "count": 1
+ },
+ {
+  "why": "(the old game's own carrying of its older keys stays with the old game: it deletes them)",
+  "find": "  ['save', 'tips'].forEach(k => { const o = 'tabletop-library-loaded-blackjack-' + k, n = 'tabletop-library-stackjack-' + k; if (store.get(o) !== null && store.get(n) === null) { store.set(n, store.get(o)); } store.del(o); });\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "the engine saves the game after every move; Continue is the engine's saved game",
+  "find": "  const hasSave = () => { try { const d = JSON.parse(store.get(SAVE)); if (d && d.s && d.s.v === 2) return true; } catch (e) { /* none */ } return false; };\n  const save = () => { if (ui.s && ui.s.phase !== 'over') store.set(SAVE, JSON.stringify({ s: ui.s })); else store.del(SAVE); };",
+  "replace": "  const hasSave = () => HOST.saved();\n  const save = () => {};",
+  "count": 1
+ },
+ {
+  "why": "a new game is the engine's: from the main menu it starts one, at the table Play again starts one",
+  "find": "    ui.s = E.newGame({ seats: opts.seats || QUICK_SEATS(), seed, quick: opts.quick, friendly: opts.friendly, showAll: opts.showAll });\n",
+  "replace": "    if (HOST.start({ seats: opts.seats || QUICK_SEATS(), quick: opts.quick, friendly: opts.friendly, showAll: opts.showAll }, seed) !== 'here') return;\n",
+  "count": 1
+ },
+ {
+  "why": "an answer is an engine move (the old rules, run there); the screen gets the new game back before this returns",
+  "find": "function answerNow(id) { const r = E.answer(ui.s, id);",
+  "replace": "function answerNow(id) { const r = HOST.answer(id);",
+  "count": 1
+ },
+ {
+  "why": "the computer players' hits are engine moves too, each on its own clock as before (played by the screen that holds the game)",
+  "find": "if (s.pending || !E.isOpen(s)) break; delete ui.due[p]; const id = AI.answer(s, p); if (id) E.act(s, p, id); }",
+  "replace": "if (ui.s.pending || !E.isOpen(ui.s)) break; delete ui.due[p]; const id = AI.answer(ui.s, p); if (id) HOST.act(p, id); }",
+  "count": 1
+ },
+ {
+  "why": "(and their answers)",
+  "find": "const id = AI.answer(s, pd.who); const r = E.answer(s, id);",
+  "replace": "const id = AI.answer(s, pd.who); const r = HOST.answer(id);",
+  "count": 1
+ },
+ {
+  "why": "only the screen that holds the game plays the computer players (online, the host's)",
+  "find": "    const s = ui.s; if (ui.screen !== 'game' || !s || s.phase === 'over' || ui.menu || ui.help || ui.tip || ui.settings) { ui.due = {}; return; }",
+  "replace": "    const s = ui.s; if (ui.screen !== 'game' || !s || s.phase === 'over' || ui.menu || ui.help || ui.tip || ui.settings || !HOST.drives()) { ui.due = {}; return; }",
+  "count": 1
+ },
+ {
+  "why": "your hit or stand is an engine move",
+  "find": "if (ho && E.act(s, ho.me, el.dataset.v).ok) {",
+  "replace": "if (ho && HOST.act(ho.me, el.dataset.v).ok) {",
+  "count": 1
+ },
+ {
+  "why": "Continue is the engine's saved game",
+  "find": "else if (a === 'continue') { try { const d = JSON.parse(store.get(SAVE)); ui.s = d.s; ui.screen = 'game'; ui.shown = null; render(); } catch (err) { store.del(SAVE); render(); } }",
+  "replace": "else if (a === 'continue') { HOST.resume(); }",
+  "count": 1
+ },
+ {
+  "why": "Main Menu goes to the engine's front screen from the table (the game is kept)",
+  "find": "else if (a === 'home') { ui.screen = 'home'; ui.menu = false; ui.help = false; render(); }",
+  "replace": "else if (a === 'home') { ui.menu = false; ui.help = false; if (HOST.home() === 'table') return; ui.screen = 'home'; render(); }",
+  "count": 1
+ },
+ {
+  "why": "the menu gets the engine's menu (Undo, online play, watching)",
+  "find": "<button class=\"big\" data-act=\"log\">Log</button>",
+  "replace": "<button class=\"big\" data-act=\"engine\">Undo, online play and more</button><button class=\"big\" data-act=\"log\">Log</button>",
+  "count": 1
+ },
+ {
+  "why": "(its button)",
+  "find": "else if (a === 'menu') { ui.menu = true; render(); }",
+  "replace": "else if (a === 'menu') { ui.menu = true; render(); } else if (a === 'engine') { ui.menu = false; render(); HOST.engineMenu(); }",
+  "count": 1
+ },
+ {
+  "why": "the screen is drawn when the engine hands it the game, not at once; the factory hands back its handles",
+  "find": "  render();\n  if (typeof window !== 'undefined') window.LB = { ui, render, newGame };\n  let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(render); });\n})();",
+  "replace": "  if (typeof window !== 'undefined') window.LB = { ui, render, newGame };\n  let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(render); });\n  return {\n    ui, render,\n    // the engine's game, a fresh copy after every move; a game from elsewhere (a new one, Undo, online play) clears the screen's own picks\n    setGame(s, fresh) { ui.s = s; ui.screen = 'game'; if (fresh) { clearTimeout(ui.timer); ui.due = {}; ui.shown = null; ui.sheet = null; ui.deckOf = null; ui.skip = false; ui.menu = false; ui.help = false; ui.settings = false; ui.confirmNew = false; } },\n    started() { ui.tip = null; ui.tipQ = []; },\n    front() { clearTimeout(ui.timer); ui.due = {}; ui.screen = 'home'; ui.s = null; ui.menu = false; ui.help = false; ui.settings = false; ui.confirmNew = false; ui.tip = null; render(); },\n    stop() { clearTimeout(ui.timer); ui.due = {}; },\n  };\n};",
+  "count": 1
+ }
+]

@@ -1,0 +1,56 @@
+id,deck,count,name,back,category,value
+number-one,numbers,6,1,back-numbers,Number card,1
+number-two,numbers,6,2,back-numbers,Number card,2
+number-three,numbers,6,3,back-numbers,Number card,3
+number-four,numbers,6,4,back-numbers,Number card,4
+number-five,numbers,6,5,back-numbers,Number card,5
+number-six,numbers,6,6,back-numbers,Number card,6
+number-seven,numbers,6,7,back-numbers,Number card,7
+number-eight,numbers,6,8,back-numbers,Number card,8
+number-nine,numbers,6,9,back-numbers,Number card,9
+wild-two-faced,wilds,2,Two-Faced,back-wilds,Control,2 or 7
+wild-sleeve-card,wilds,2,Sleeve Card,back-wilds,Control,1 or 5
+wild-feather,wilds,2,Feather,back-wilds,Control,0 or 3
+wild-hi-lo,wilds,2,Hi-Lo,back-wilds,Control,1 or 10
+wild-dealers-choice,wilds,2,Dealer's Choice,back-wilds,Control,2 or 4 or 6
+wild-mechanic,wilds,2,Mechanic,back-wilds,Control,range
+wild-ringer,wilds,2,Ringer,back-wilds,Control,ringer
+wild-fixer,wilds,2,Fixer,back-wilds,Control,2
+wild-split,wilds,2,Split,back-wilds,Control,5
+wild-shiner,wilds,2,Shiner,back-wilds,Peek,2
+wild-marked-card,wilds,2,Marked Card,back-wilds,Peek,3
+wild-cold-deck,wilds,2,Cold Deck,back-wilds,Peek,1
+wild-bottom-deal,wilds,2,Bottom Deal,back-wilds,Peek,2
+wild-card-counter,wilds,2,Card Counter,back-wilds,Peek,2
+wild-stacker,wilds,2,Stacker,back-wilds,Peek,2
+wild-crimp,wilds,2,Crimp,back-wilds,Peek,3
+wild-palm,wilds,2,Palm,back-wilds,Protection,4
+wild-holdout,wilds,2,Holdout,back-wilds,Protection,1
+wild-second-deal,wilds,2,Second Deal,back-wilds,Protection,3
+wild-getaway-car,wilds,2,Getaway Car,back-wilds,Protection,2
+wild-fall-guy,wilds,2,Fall Guy,back-wilds,Protection,2
+wild-side-bet,wilds,2,Side Bet,back-wilds,Protection,3
+wild-shill,wilds,2,Shill,back-wilds,Attack,2
+wild-heat,wilds,2,Heat,back-wilds,Attack,4
+wild-squeeze,wilds,2,Squeeze,back-wilds,Attack,3
+wild-pit-boss,wilds,2,Pit Boss,back-wilds,Attack,5
+wild-cooler,wilds,2,Cooler,back-wilds,Attack,6
+wild-hit-man,wilds,2,Hit Man,back-wilds,Attack,8
+wild-plant,wilds,2,Plant,back-wilds,Attack,1
+wild-last-call,wilds,2,Last Call,back-wilds,Attack,5
+wild-bribe,wilds,2,Bribe,back-wilds,Defense,2
+wild-muscle,wilds,2,Muscle,back-wilds,Defense,4
+wild-alibi,wilds,2,Alibi,back-wilds,Defense,2
+wild-comp,wilds,2,Comp,back-wilds,Defense,1
+wild-high-roller,wilds,2,High Roller,back-wilds,Push Your Luck,3
+wild-nerve,wilds,2,Nerve,back-wilds,Push Your Luck,3
+wild-double-down,wilds,2,Double Down,back-wilds,Push Your Luck,2
+wild-hot-streak,wilds,2,Hot Streak,back-wilds,Push Your Luck,2
+wild-tightrope,wilds,2,Tightrope,back-wilds,Push Your Luck,1
+wild-headcount,wilds,2,Headcount,back-wilds,Line,headcount
+wild-shave-job,wilds,2,Shave Job,back-wilds,Line,5
+wild-sleight,wilds,2,Sleight,back-wilds,Line,1
+wild-chain-gang,wilds,2,Chain Gang,back-wilds,Line,2
+wild-run,wilds,2,Run,back-wilds,Line,3
+wild-sandbag,wilds,2,Sandbag,back-wilds,Catch-up,1
+wild-long-shot,wilds,2,Long Shot,back-wilds,Catch-up,2
