@@ -1,0 +1,6 @@
+{
+  "title": "This Means WAR!",
+  "copy": { "data": "data.js", "engine": "rules.js", "bots": "bots.js" },
+  "css": "ThisMeansWarLookCSS",
+  "ui": { "script": "ui", "file": "look-ui.js" }
+}

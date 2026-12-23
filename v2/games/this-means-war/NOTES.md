@@ -1,0 +1,29 @@
+# This Means WAR! in v2
+
+Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens.
+
+## How it is built
+
+- `data.js`, `rules.js` and `bots.js`: the old game's data (the factions, the boards, every card), rules (its `Engine` script) and computer (its `Bots` script), byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the 14 changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js this-means-war`, and a test checks that nothing else differs.
+- `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (yours, the other side's in pass and play, and the computer's, which the screen plays at v1's pace; online, only the host's screen plays it). The main menu and choosing a board and a side are the engine's front screen, and Continue is the engine's saved game. The menu has "Undo, online play and more"; the Undo buttons sit at the bottom left. The old game's own one-step undo while moving is still there.
+- `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state, with what the old page saved beside it (against the computer or pass and play, and your side).
+- `pieces.js`: a deck of role cards for each side, the flags, castle markers and unit markers, for Tabletop Simulator and print and play.
+- `tests/v2.test.js`: nine whole games on all three boards with many factions, the old computer on both sides, side by side with the old version and compared after every move; the scripts and screens checked against v1; the pieces drawn.
+
+## What is the same
+
+Everything you see and tap: the main menu with the shields and the sword, choosing a board and a side (with the paired sets), the hex board with castles, units and tunnels that turns so you sit at the bottom, your hand, deploying and moving, the battles with their cards, flags, idols, swaps and guesses, the reveals and outcomes, the pass-the-iPad covers, the faction and unit sheets, the fallen cards, How to Play and the menu.
+
+## What differs from v1
+
+- The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move (Continue).
+- The menu has one more button, "Undo, online play and more"; New Game chooses the sides on the front screen (‹ Back returns to the game).
+- A game in progress saved by the old page is not carried over.
+
+## Known limits
+
+- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (games against the computer to a captured flag, and random taps).
+
+## Bugs found in the old version
+
+None so far.

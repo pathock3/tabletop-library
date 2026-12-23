@@ -1,0 +1,86 @@
+[
+ {
+  "why": "the screens become a factory the engine look starts, with a host that connects them to the engine; the screen draws into the look's own place",
+  "find": "(() => {\n  const D = GAME_DATA, E = Engine, CT = E.CT, app = document.getElementById('app');",
+  "replace": "const ThisMeansWarV1UI = (HOST) => {\n  const D = GAME_DATA, E = Engine, CT = E.CT, app = HOST.app();",
+  "count": 1
+ },
+ {
+  "why": "v2's own storage key: the old game's are never touched",
+  "find": "const SAVE = 'tabletop-library-this-means-war-save';",
+  "replace": "const SAVE = HOST.ns + 'save';",
+  "count": 1
+ },
+ {
+  "why": "the engine saves the game after every move; Continue is the engine's saved game",
+  "find": "  const hasSave = () => { const d = tryStore(() => JSON.parse(localStorage.getItem(SAVE))); return !!(d && d.s && d.s.v === 2); };\n  const save = () => tryStore(() => { if (ui.s && ui.s.step !== 'over') localStorage.setItem(SAVE, JSON.stringify({ mode: ui.mode, human: ui.human, s: ui.s })); else localStorage.removeItem(SAVE); });",
+  "replace": "  const hasSave = () => HOST.saved();\n  const save = () => {};",
+  "count": 1
+ },
+ {
+  "why": "a new game is the engine's (the side chosen, the factions and the board go with it)",
+  "find": "    ui.s = E.createGame({ first: mode === 'ai' ? 1 : 0, factions, map: mapId || 'small' }); ui.retreating = false; ui.dsel = [];\n    ui.seen = null; ui.screen = 'game'; save(); render();",
+  "replace": "    HOST.start({ mode, factions, map: mapId || 'small' });",
+  "count": 1
+ },
+ {
+  "why": "Continue is the engine's saved game",
+  "find": "    const d = tryStore(() => JSON.parse(localStorage.getItem(SAVE))); if (!d || !d.s || d.s.v !== 2) { tryStore(() => localStorage.removeItem(SAVE)); render(); return; }\n    E.use(d.s); ui.retreating = false; ui.dsel = [];\n    ui.mode = d.mode; ui.human = d.human; ui.s = d.s; ui.sel = null; ui.seen = null; ui.screen = 'game'; ui.menu = false; ui.revN = d.s.revealN || 0; ui.outN = (d.s.outcomes || []).length; ui.announced = d.s.battle ? battleKey(d.s) : null; ui.bsel = null; ui.idol = null; ui.sheet = null; render();",
+  "replace": "    HOST.resume();",
+  "count": 1
+ },
+ {
+  "why": "your action goes to the engine (its rules are the old game's, run there); the screen gets the new game back before this returns",
+  "find": "    const r = E.apply(ui.s, a);\n    if (!r.ok) return false;",
+  "replace": "    const r = HOST.act(a);\n    if (!r.ok) return false;",
+  "count": 1
+ },
+ {
+  "why": "the computer's moves are engine moves too, made at v1's pace by the screen that holds the game (online, the host's)",
+  "find": "if (ui.screen === 'game' && ui.s && isBotTurn() && !needsCover()) {",
+  "replace": "if (ui.screen === 'game' && ui.s && isBotTurn() && !needsCover() && HOST.drives()) {",
+  "count": 1
+ },
+ {
+  "why": "(the move itself)",
+  "find": "        if (ui.s !== s) return;\n        const r = E.apply(s, a);",
+  "replace": "        if (ui.s !== s) return;\n        const r = HOST.act(a);",
+  "count": 1
+ },
+ {
+  "why": "Main Menu goes to the engine's front screen from the table (the game is kept)",
+  "find": "else if (a === 'home') { ui.screen = 'home'; ui.menu = false; ui.help = false; render(); }",
+  "replace": "else if (a === 'home') { ui.menu = false; ui.help = false; if (HOST.home() === 'table') return; ui.screen = 'home'; render(); }",
+  "count": 1
+ },
+ {
+  "why": "New Game chooses the sides again on the front screen",
+  "find": "else if (a === 'again') { ui.menu = false; startPick(ui.mode); }",
+  "replace": "else if (a === 'again') { ui.menu = false; if (HOST.home('pick:' + ui.mode) === 'table') return; startPick(ui.mode); }",
+  "count": 1
+ },
+ {
+  "why": "‹ Back from choosing sides for a New Game goes back to the game",
+  "find": "else if (a === 'pickback') { ui.pick = null; ui.screen = ui.s ? 'game' : 'home'; render(); }",
+  "replace": "else if (a === 'pickback') { ui.pick = null; if (HOST.backToGame()) return; ui.screen = ui.s ? 'game' : 'home'; render(); }",
+  "count": 1
+ },
+ {
+  "why": "the menu gets the engine's menu (Undo, online play, watching)",
+  "find": "<button class=\"big\" data-act=\"help\">How to Play</button><button class=\"big\" data-act=\"again\">New Game</button>",
+  "replace": "<button class=\"big\" data-act=\"help\">How to Play</button><button class=\"big\" data-act=\"engine\">Undo, online play and more</button><button class=\"big\" data-act=\"again\">New Game</button>",
+  "count": 1
+ },
+ {
+  "why": "(its button)",
+  "find": "else if (a === 'menu') { ui.menu = true; render(); }",
+  "replace": "else if (a === 'menu') { ui.menu = true; render(); } else if (a === 'engine') { ui.menu = false; render(); HOST.engineMenu(); }",
+  "count": 1
+ },
+ {
+  "why": "the screen is drawn when the engine hands it the game, not at once; the factory hands back its handles",
+  "find": "  render();\n  if (typeof window !== 'undefined') window.WAR = { ui, render, newGame };\n})();",
+  "replace": "  if (typeof window !== 'undefined') window.WAR = { ui, render, newGame };\n  return {\n    ui, render,\n    // the engine's game, a fresh copy after every move; a game from elsewhere (Continue, Undo, online play) is shown as Continue showed it\n    setGame(x, fresh) {\n      ui.s = x.g; ui.mode = x.mode; ui.human = x.human; ui.screen = 'game'; E.use(ui.s);\n      if (fresh) { clearTimeout(ui.timer); const s = ui.s; ui.retreating = false; ui.dsel = []; ui.psel = []; ui.sel = null; ui.seen = null; ui.menu = false; ui.help = false; ui.revN = s.revealN || 0; ui.outN = (s.outcomes || []).length; ui.announced = s.battle ? battleKey(s) : null; ui.bsel = null; ui.idol = null; ui.bpow = null; ui.sheet = null; ui.askResolve = false; }\n    },\n    // a new game: as v1's newGame set up its screen\n    started() { ui.sel = null; ui.help = false; ui.menu = false; ui.revN = 0; ui.outN = 0; ui.announced = null; ui.bsel = null; ui.idol = null; ui.sheet = null; ui.askResolve = false; ui.tokPos = {}; ui.unitN = {}; ui.capOwn = {}; ui.animOK = false; ui.retreating = false; ui.dsel = []; ui.seen = null; },\n    // the main menu, or choosing sides for a New Game\n    front(screen) { clearTimeout(ui.timer); ui.s = null; ui.menu = false; ui.help = false; ui.sheet = null; ui.pick = null; if (/^pick:/.test(screen || '')) startPick(screen.slice(5)); else { ui.screen = 'home'; render(); } },\n    stop() { clearTimeout(ui.timer); },\n  };\n};",
+  "count": 1
+ }
+]
