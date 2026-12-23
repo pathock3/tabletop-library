@@ -1,0 +1,92 @@
+[
+ {
+  "why": "the screens become a factory the engine look starts, with a host that connects them to the engine; every rules action the screen makes goes to the engine (the old rules, run there), and the game it gets back takes the old one's place, so the screen goes on as before",
+  "find": "(() => {\n  const D = GAME_DATA, E = Engine, B = Bots, SH = SHEET, CARDS = SH.cards, ME = 0;\n  const $ = document.getElementById('app');",
+  "replace": "const ThriftShopV1UI = (HOST) => {\n  const D = GAME_DATA, E = Object.assign(Object.create(Engine), { apply: (s, a) => HOST.act(a) }), B = Bots, SH = SHEET, CARDS = SH.cards, ME = 0;\n  const $ = HOST.app();",
+  "count": 1
+ },
+ {
+  "why": "v2's own storage keys (tl2-thrift-shop-look-…): the old game's are never touched",
+  "find": "localStorage.getItem('thriftshop26-' + k)",
+  "replace": "localStorage.getItem(HOST.ns + k)",
+  "count": 1
+ },
+ {
+  "why": "(and when they are written)",
+  "find": "localStorage.setItem('thriftshop26-' + k,",
+  "replace": "localStorage.setItem(HOST.ns + k,",
+  "count": 1
+ },
+ {
+  "why": "a new game is the engine's, with the settings chosen; at the table New game and Play again start one with the same settings",
+  "find": "function startGame() { ui.s = E.newGame({ settings: ui.settings }); ui.screen = 'game';",
+  "replace": "function startGame() { if (HOST.start(ui.settings) !== 'here') return; ui.screen = 'game';",
+  "count": 1
+ },
+ {
+  "why": "Start thrifting is one engine move: the bots pick the invite they aim for and draw how long each waits, as before",
+  "find": "    const s = ui.s; E.apply(s, { type: 'start', seat: ME }); ui.elapsed = 0; for (let i = 1; i < s.n; i++) B.targetInvite(s, i);\n    ui.botNext = s.players.map((p, i) => i === ME ? 0 : Date.now() + B.delaySecs(s.cfg, E.rnd(s)) * 1000); ui.last = Date.now(); render();",
+  "replace": "    const waits = HOST.move('begin'); if (!waits) return; ui.elapsed = 0;\n    ui.botNext = waits.map((w, i) => i === ME ? 0 : Date.now() + w * 1000); ui.last = Date.now(); render();",
+  "count": 1
+ },
+ {
+  "why": "the end of the thrift is one engine move: the bots build their looks in it, as before",
+  "find": "E.apply(s, { type: 'endThrift' }); B.buildAll(s);",
+  "replace": "HOST.move('endThrift');",
+  "count": 1
+ },
+ {
+  "why": "a bot's grab or put-back is an engine move, and so is its next wait (the screen that holds the game plays them)",
+  "find": "    const s = ui.s, a = B.decide(s, i); if (!a) return; const r = E.apply(s, a); if (!r.ok) return;",
+  "replace": "    const r = HOST.move('bot', { i }); if (!r) return 1; const a = r.a; if (!a) return r.wait;",
+  "count": 1
+ },
+ {
+  "why": "(it hands back how long the bot waits next)",
+  "find": "    if (ui.settings.debug) patchDebug();\n  }\n  function tick() {",
+  "replace": "    if (ui.settings.debug) patchDebug();\n    return r.wait;\n  }\n  function tick() {",
+  "count": 1
+ },
+ {
+  "why": "(the tick asks for it)",
+  "find": "for (let i = 1; i < s.n; i++) if (now >= ui.botNext[i]) { botAct(i); ui.botNext[i] = now + B.delaySecs(s.cfg, E.rnd(s)) * 1000; }",
+  "replace": "for (let i = 1; i < s.n; i++) if (now >= ui.botNext[i]) { ui.botNext[i] = now + botAct(i) * 1000; }",
+  "count": 1
+ },
+ {
+  "why": "the thrift's clock and the bots run on the screen that holds the game (online, the host's)",
+  "find": "if (ui.screen !== 'game' || !s || s.phase !== 'thrift' || ui.paused || ui.sheet) return;",
+  "replace": "if (ui.screen !== 'game' || !s || s.phase !== 'thrift' || ui.paused || ui.sheet || !HOST.drives()) return;",
+  "count": 1
+ },
+ {
+  "why": "Done is one engine move: if a Changing Room Key swap comes next, the bots make theirs in it, as before",
+  "find": "done() { E.apply(ui.s, { type: 'done', seat: ME }); ui.sel = []; if (ui.s.phase === 'swap') B.swapAll(ui.s); render(); },",
+  "replace": "done() { HOST.move('done'); ui.sel = []; render(); },",
+  "count": 1
+ },
+ {
+  "why": "Main menu goes to the engine's front screen from the table (the game is kept)",
+  "find": "menu() { ui.screen = 'menu'; ui.sheet = null; ui.paused = false; ui.quit = false; cancelGesture(); render(); },",
+  "replace": "menu() { ui.sheet = null; ui.paused = false; ui.quit = false; cancelGesture(); if (HOST.home() === 'table') return; ui.screen = 'menu'; render(); },",
+  "count": 1
+ },
+ {
+  "why": "the menu gets the engine's menu (Undo, online play, watching)",
+  "find": "<button class=\"btn\" data-act=\"menu\">Main menu</button>${LIB",
+  "replace": "<button class=\"btn\" data-act=\"engine\">Undo, online play and more</button><button class=\"btn\" data-act=\"menu\">Main menu</button>${LIB",
+  "count": 1
+ },
+ {
+  "why": "(its button)",
+  "find": "rotateoff() { ui.rotateOff = true; render(); },",
+  "replace": "rotateoff() { ui.rotateOff = true; render(); }, engine() { ui.sheet = null; ui.paused = false; ui.last = Date.now(); render(); HOST.engineMenu(); },",
+  "count": 1
+ },
+ {
+  "why": "the screen is drawn when the engine hands it the game, not at once; the factory hands back its handles",
+  "find": "  window.__t2 = { ui, E, B, endThrift, takeCell, tick, render, patchBuild, patchHand };\n  render();\n})();",
+  "replace": "  window.__t2 = { ui, E, B, endThrift, takeCell, tick, render, patchBuild, patchHand };\n  return {\n    ui, render,\n    // the engine's game after every move: it takes the old game's place in the same object, as the old rules changed it in place\n    setGame(s, fresh) {\n      if (ui.s && !fresh) { for (const k of Object.keys(ui.s)) delete ui.s[k]; Object.assign(ui.s, s); } else ui.s = s;\n      ui.screen = 'game'; if (fresh) { cancelGesture(); ui.sel = []; ui.sheet = null; ui.paused = false; ui.quit = false; ui.last = Date.now(); }\n    },\n    // a new game: as v1's start set up its screen\n    started() { ui.sel = []; ui.sheet = null; ui.paused = false; ui.elapsed = 0; ui.botNext = []; ui.quit = false; ui.last = Date.now(); },\n    front() { cancelGesture(); ui.settings = E.cleanSettings(store.get('settings', {})); ui.screen = 'menu'; ui.s = null; ui.sheet = null; ui.paused = false; ui.quit = false; render(); },\n  };\n};",
+  "count": 1
+ }
+]

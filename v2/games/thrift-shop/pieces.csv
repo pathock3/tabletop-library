@@ -1,0 +1,158 @@
+id,deck,count,name,back,type,fancy,wacky,cute,spooky
+card-1,clothes,1,Tiara,back-clothes,Head,4,0,2,0
+card-2,clothes,1,Pearl Hair Bow,back-clothes,Head,2,0,1,0
+card-3,clothes,1,Black Lace Veil,back-clothes,Head,3,0,0,3
+card-4,clothes,1,Top Hat with a Pet Raven,back-clothes,Head,2,0,0,1
+card-5,clothes,1,Propeller Beanie,back-clothes,Head,0,3,2,0
+card-6,clothes,1,Bunny Ear Headband,back-clothes,Head,0,1,2,0
+card-7,clothes,1,Rubber Monster Mask,back-clothes,Head,0,3,0,3
+card-8,clothes,1,Zombie Clown Wig,back-clothes,Head,0,2,0,1
+card-9,clothes,1,Powdered Judge's Wig,back-clothes,Head,5,-5,0,0
+card-10,clothes,1,Monocle on a Pearl Chain,back-clothes,Head,3,-1,0,0
+card-11,clothes,1,Rainbow Clown Wig,back-clothes,Head,-3,5,0,0
+card-12,clothes,1,Fruit Basket Hat,back-clothes,Head,-1,3,0,0
+card-13,clothes,1,Baby Bonnet,back-clothes,Head,0,0,5,-3
+card-14,clothes,1,Flower Crown,back-clothes,Head,0,0,3,-1
+card-15,clothes,1,Skull Face Paint,back-clothes,Head,0,0,-3,5
+card-16,clothes,1,Witch Hat,back-clothes,Head,0,0,-1,3
+card-17,clothes,1,Bowler Hat,back-clothes,Head,3,1,0,0
+card-18,clothes,1,Hooded Cloak Hood,back-clothes,Head,1,0,0,3
+card-19,clothes,1,Yacht Captain's Hat,back-clothes,Head,3,0,1,0
+card-20,clothes,1,Black Beret,back-clothes,Head,1,0,0,2
+card-21,clothes,1,Traffic Cone Hat,back-clothes,Head,0,4,-2,0
+card-22,clothes,1,Lampshade,back-clothes,Head,-2,1,0,0
+card-23,clothes,1,Beach Ball Hat,back-clothes,Head,0,3,1,0
+card-24,clothes,1,Fascinator with a Whole Bird on It,back-clothes,Head,3,2,0,0
+card-25,clothes,1,Messy Pigtails,back-clothes,Head,0,1,3,0
+card-26,clothes,1,Kitty Ear Beanie,back-clothes,Head,0,0,2,1
+card-27,clothes,1,Halo,back-clothes,Head,1,0,3,0
+card-28,clothes,1,Shower Cap,back-clothes,Head,0,0,1,-2
+card-29,clothes,1,Spiked Mohawk,back-clothes,Head,0,1,0,3
+card-30,clothes,1,Bat-Wing Headband,back-clothes,Head,0,0,2,2
+card-31,clothes,1,Puffy Princess Gown,back-clothes,Top,4,0,3,0
+card-32,clothes,1,Pearl Cardigan,back-clothes,Top,2,0,1,0
+card-33,clothes,1,Vampire Cape,back-clothes,Top,3,0,0,4
+card-34,clothes,1,Black Velvet Blazer,back-clothes,Top,2,0,0,1
+card-35,clothes,1,Teddy Bear Onesie,back-clothes,Top,0,2,4,0
+card-36,clothes,1,Rainbow Unicorn Sweater,back-clothes,Top,0,2,1,0
+card-37,clothes,1,Skeleton Onesie,back-clothes,Top,0,3,0,3
+card-38,clothes,1,Mummy Wrap Top,back-clothes,Top,0,1,0,2
+card-39,clothes,1,Pinstripe Blazer,back-clothes,Top,5,-3,0,0
+card-40,clothes,1,Ringmaster Jacket,back-clothes,Top,3,2,0,0
+card-41,clothes,1,Barrel,back-clothes,Top,-5,5,0,0
+card-42,clothes,1,Hawaiian Shirt,back-clothes,Top,-1,3,0,0
+card-43,clothes,1,Heart Sweater,back-clothes,Top,0,0,5,-5
+card-44,clothes,1,Grandma's Kitten Cardigan,back-clothes,Top,0,0,3,-1
+card-45,clothes,1,Spiderweb Sweater,back-clothes,Top,0,0,-2,4
+card-46,clothes,1,Band Tee,back-clothes,Top,0,0,-1,3
+card-47,clothes,1,Leopard Fur Coat,back-clothes,Top,3,0,0,1
+card-48,clothes,1,Mourning Coat,back-clothes,Top,1,0,0,3
+card-49,clothes,1,Sequin Gown,back-clothes,Top,3,1,0,0
+card-50,clothes,1,Black Turtleneck,back-clothes,Top,1,0,0,2
+card-51,clothes,1,Hot Dog Costume,back-clothes,Top,0,4,-2,0
+card-52,clothes,1,Stinky Gym Shirt,back-clothes,Top,0,1,-2,0
+card-53,clothes,1,Tie-Dye Tee,back-clothes,Top,0,3,1,0
+card-54,clothes,1,Banana Costume,back-clothes,Top,0,2,1,0
+card-55,clothes,1,Puppy Pajama Top,back-clothes,Top,0,1,3,0
+card-56,clothes,1,Fuzzy Heart Sweatshirt,back-clothes,Top,0,1,2,0
+card-57,clothes,1,Angel Wings,back-clothes,Top,1,0,3,0
+card-58,clothes,1,Itchy Reindeer Sweater,back-clothes,Top,-2,0,1,0
+card-59,clothes,1,Ripped Leather Jacket,back-clothes,Top,-2,0,0,4
+card-60,clothes,1,Black Hoodie,back-clothes,Top,0,0,1,2
+card-61,clothes,1,Ball Gown Skirt,back-clothes,Bottom,4,0,2,0
+card-62,clothes,1,Pleated Pastel Skirt,back-clothes,Bottom,1,0,2,0
+card-63,clothes,1,Cobweb Ball Skirt,back-clothes,Bottom,3,0,0,4
+card-64,clothes,1,Black Velvet Trousers,back-clothes,Bottom,2,0,0,1
+card-65,clothes,1,Tutu,back-clothes,Bottom,0,3,3,0
+card-66,clothes,1,Patched Overalls,back-clothes,Bottom,0,2,1,0
+card-67,clothes,1,Skeleton Leggings,back-clothes,Bottom,0,2,0,3
+card-68,clothes,1,Witch's Tights,back-clothes,Bottom,0,1,0,2
+card-69,clothes,1,Pinstripe Trousers,back-clothes,Bottom,4,-1,0,0
+card-70,clothes,1,Sequined Bell-Bottoms,back-clothes,Bottom,3,2,0,0
+card-71,clothes,1,Clown Pants,back-clothes,Bottom,-3,5,0,0
+card-72,clothes,1,Banana Print Shorts,back-clothes,Bottom,-1,3,0,0
+card-73,clothes,1,Bunny Pajama Pants,back-clothes,Bottom,0,0,4,-2
+card-74,clothes,1,Flower Print Skirt,back-clothes,Bottom,0,0,3,-1
+card-75,clothes,1,Graveyard Skirt,back-clothes,Bottom,0,0,-5,5
+card-76,clothes,1,Black Cargo Pants,back-clothes,Bottom,0,0,-1,2
+card-77,clothes,1,Leopard Pencil Skirt,back-clothes,Bottom,3,0,0,1
+card-78,clothes,1,Corduroy Pants,back-clothes,Bottom,1,-2,0,0
+card-79,clothes,1,White Linen Trousers,back-clothes,Bottom,3,0,1,0
+card-80,clothes,1,Black Velvet Skirt,back-clothes,Bottom,1,0,0,2
+card-81,clothes,1,Rubber Fishing Waders,back-clothes,Bottom,0,4,-2,0
+card-82,clothes,1,Soggy Swim Trunks,back-clothes,Bottom,0,1,-2,0
+card-83,clothes,1,Rainbow Leggings,back-clothes,Bottom,0,3,1,0
+card-84,clothes,1,Checkered Skate Shorts,back-clothes,Bottom,0,2,0,1
+card-85,clothes,1,Footie Pajama Bottoms,back-clothes,Bottom,0,1,3,0
+card-86,clothes,1,Heart Sweatpants,back-clothes,Bottom,0,1,2,0
+card-87,clothes,1,Lace Petticoat,back-clothes,Bottom,1,0,3,0
+card-88,clothes,1,Ripped Black Jeans,back-clothes,Bottom,-2,0,0,4
+card-89,clothes,1,Victorian Mourning Skirt,back-clothes,Bottom,1,0,0,3
+card-90,clothes,1,Pumpkin Bloomers,back-clothes,Bottom,0,0,2,2
+card-91,clothes,1,Mood Ring,back-clothes,Accessory,0,0,0,0
+card-92,clothes,1,Charm Bracelet,back-clothes,Accessory,0,0,0,0
+card-93,clothes,1,Tiny Umbrella,back-clothes,Accessory,0,0,0,0
+card-94,clothes,1,Pinwheel,back-clothes,Accessory,0,0,0,0
+card-95,clothes,1,Copycat Mirror,back-clothes,Accessory,0,0,0,0
+card-96,clothes,1,Pocket Mirror,back-clothes,Accessory,0,0,0,0
+card-97,clothes,1,Pocket Square,back-clothes,Accessory,0,0,0,0
+card-98,clothes,1,Anklet,back-clothes,Accessory,0,0,0,0
+card-99,clothes,1,Coordinated Scarf,back-clothes,Accessory,0,0,0,0
+card-100,clothes,1,Matching Belt,back-clothes,Accessory,0,0,0,0
+card-101,clothes,1,Statement Necklace,back-clothes,Accessory,0,0,0,0
+card-102,clothes,1,Statement Earrings,back-clothes,Accessory,0,0,0,0
+card-103,clothes,1,Lint Roller,back-clothes,Accessory,0,0,0,0
+card-104,clothes,1,Minimalist Tote,back-clothes,Accessory,0,0,0,0
+card-105,clothes,1,Rhinestone Brooch,back-clothes,Accessory,0,0,0,0
+card-106,clothes,1,Mismatched Socks,back-clothes,Accessory,0,0,0,0
+card-107,clothes,1,Duct Tape,back-clothes,Accessory,0,0,0,0
+card-108,clothes,1,Reversible Tote,back-clothes,Accessory,0,0,0,0
+card-109,clothes,1,Mixtape,back-clothes,Accessory,0,0,0,0
+card-110,clothes,1,Invisible Dog Leash,back-clothes,Accessory,0,0,0,0
+card-111,clothes,1,Lost and Found Box,back-clothes,Accessory,0,0,0,0
+card-112,clothes,1,Hatbox,back-clothes,Accessory,0,0,0,0
+card-113,clothes,1,Safety Pins,back-clothes,Accessory,0,0,0,0
+card-114,clothes,1,Spare Pants Backpack,back-clothes,Accessory,0,0,0,0
+card-115,clothes,1,Second Handbag,back-clothes,Accessory,0,0,0,0
+card-116,clothes,1,Changing Room Key,back-clothes,Accessory,0,0,0,0
+card-117,clothes,1,Lucky Penny,back-clothes,Accessory,0,0,0,0
+card-118,clothes,1,Mystery Grab Bag,back-clothes,Accessory,0,0,0,0
+card-119,clothes,1,Scratch-Off Ticket,back-clothes,Accessory,0,0,0,0
+card-120,clothes,1,Golden Trophy,back-clothes,Accessory,0,0,0,0
+invite-1,invites,1,Prom,back-invites,Invite,,,,
+invite-2,invites,1,Student Council Election,back-invites,Invite,,,,
+invite-3,invites,1,Homecoming Court,back-invites,Invite,,,,
+invite-4,invites,1,School Picture Day,back-invites,Invite,,,,
+invite-5,invites,1,Field Trip,back-invites,Invite,,,,
+invite-6,invites,1,Talent Show,back-invites,Invite,,,,
+invite-7,invites,1,Battle of the Bands,back-invites,Invite,,,,
+invite-8,invites,1,Fall Fling,back-invites,Invite,,,,
+invite-9,invites,1,Yearbook Superlatives,back-invites,Invite,,,,
+invite-10,invites,1,Detention,back-invites,Invite,,,,
+invite-11,invites,1,Up for a Promotion,back-invites,Invite,,,,
+invite-12,invites,1,Job Interview,back-invites,Invite,,,,
+invite-13,invites,1,Meeting the In-Laws,back-invites,Invite,,,,
+invite-14,invites,1,Baby Shower,back-invites,Invite,,,,
+invite-15,invites,1,Wedding,back-invites,Invite,,,,
+invite-16,invites,1,Reading of the Will,back-invites,Invite,,,,
+invite-17,invites,1,Family Photo Day,back-invites,Invite,,,,
+invite-18,invites,1,Kid's Birthday Party,back-invites,Invite,,,,
+invite-19,invites,1,21st Birthday,back-invites,Invite,,,,
+invite-20,invites,1,Halloween Costume Contest,back-invites,Invite,,,,
+invite-21,invites,1,New Year's Eve,back-invites,Invite,,,,
+invite-22,invites,1,Turkey Trot,back-invites,Invite,,,,
+invite-23,invites,1,Ugly Sweater Party,back-invites,Invite,,,,
+invite-24,invites,1,Haunted House Tour,back-invites,Invite,,,,
+invite-25,invites,1,Beach Day,back-invites,Invite,,,,
+invite-26,invites,1,Fancy Restaurant,back-invites,Invite,,,,
+invite-27,invites,1,Camping Trip,back-invites,Invite,,,,
+invite-28,invites,1,Sleepover,back-invites,Invite,,,,
+invite-29,invites,1,Art Gallery Opening,back-invites,Invite,,,,
+invite-30,invites,1,Goth Concert,back-invites,Invite,,,,
+invite-31,invites,1,Midnight Movie Marathon,back-invites,Invite,,,,
+invite-32,invites,1,Vampire Ball,back-invites,Invite,,,,
+invite-33,invites,1,First Date,back-invites,Invite,,,,
+invite-34,invites,1,Red Carpet Premiere,back-invites,Invite,,,,
+invite-35,invites,1,Circus Audition,back-invites,Invite,,,,
+invite-36,invites,1,Pet Adoption Day,back-invites,Invite,,,,
+invite-37,invites,1,Mystery Dinner Party,back-invites,Invite,,,,

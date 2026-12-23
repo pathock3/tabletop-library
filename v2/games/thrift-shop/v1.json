@@ -1,0 +1,6 @@
+{
+  "title": "Thrift Shop",
+  "copy": { "data": "data.js", "sheet": "sheet.js", "engine": "rules.js", "bots": "bots.js", "art": "art.js" },
+  "css": "ThriftShopLookCSS",
+  "ui": { "script": "ui", "file": "look-ui.js" }
+}
