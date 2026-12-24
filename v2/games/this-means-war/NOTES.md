@@ -27,3 +27,7 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 ## Bugs found in the old version
 
 None so far.
+
+## Strengths halved (Dec 24)
+- Patrick: back to seven classes with strengths 1 to 7 (Assassin 1 … Leader 7), the in-between ones as halves. Everything is halved: the cards, the factions' +1/-1 (now +0.5/-0.5), the dragons (Drogon 6, Rhaegal and Viserion 5.5), Gandalf the White (+3), Last Stand (+2), Hyper Beam (+2, then -2), Mega Evolve (+4), Friendly Competition (+1 and +1.5), and The Power of Friendship's text (+0.5 each; that faction isn't offered yet). The changes are in data.patches.json and rules.patches.json; v1 is untouched.
+- Nothing else needed changing: no rule or computer decision compares a strength with a fixed number, so halving everything keeps every battle's result as it was (the test plays whole games against the old version and gets the same game move for move). The other numbers in the rules are spaces, cards and turns.

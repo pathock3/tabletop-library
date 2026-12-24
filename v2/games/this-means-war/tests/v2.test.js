@@ -24,13 +24,16 @@ test('the pieces: every card and token drawn, and pieces.csv matches', () => {
   assert.deepEqual(piecesProblems('this-means-war', G, P), []);
 });
 
-test('the same game: whole games (the old computer on both sides, every board) come out move for move as in the old version', () => {
+// Patrick's halved strengths (Dec 24) change every number by the same half, so every battle comes out as before: the game is
+// the old one move for move, once its strength changes (battle.mod) are doubled back and the battle notes' wording set aside
+const norm = (g, k) => JSON.parse(JSON.stringify(g, (key, v) => (key === 'mod' && v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, b * k])) : key === 'notes' && Array.isArray(v) ? v.map(x => x.n) : v)));
+test('the same game: whole games (the old computer on both sides, every board) come out move for move as in the old version, with every strength halved', () => {
   const facs = OE.offered.map(f => f.id);
   for (let seed = 1; seed <= 9; seed++) {
     const opts = { mode: seed % 3 ? 'ai' : 'pass', factions: [facs[seed % facs.length], facs[(seed * 3 + 1) % facs.length]], map: ['small', 'large', 'classic'][seed % 3] };
     const o = OE.createGame({ first: opts.mode === 'ai' ? 1 : 0, factions: opts.factions, map: opts.map, seed });
     let s = TL.newGame(G, { seed, options: opts });
-    assert.deepEqual(plain(s.g), plain(o), 'seed ' + seed + ' setup');
+    assert.deepEqual(norm(s.g, 2), norm(o, 1), 'seed ' + seed + ' setup');
     const r1 = rng(seed * 7 + 1);
     let k = 0;
     for (; k < 6000 && o.step !== 'over'; k++) {
@@ -39,9 +42,19 @@ test('the same game: whole games (the old computer on both sides, every board) c
       const ro = OE.apply(o, plain(a)), r = TL.apply(G, s, 0, { move: 'act', args: { a } });
       assert.equal(r.ok, ro.ok, 'seed ' + seed + ' step ' + k + ' ' + JSON.stringify(a) + ' ' + (r.error || ro.error));
       if (r.ok) s = r.state;
-      assert.deepEqual(plain(s.g), plain(o), 'seed ' + seed + ' step ' + k);
+      assert.deepEqual(norm(s.g, 2), norm(o, 1), 'seed ' + seed + ' step ' + k);
       if (!ro.ok) break;
     }
     assert.equal(o.step, 'over', 'seed ' + seed + ' finished after ' + k);
   }
+});
+
+test('the strengths are halved (Patrick, Dec 24): 1 to 7, the factions\' changes by a half, the dragons and every bonus', () => {
+  const E = vm.runInThisContext('Engine'), pw = id => E.CT[id].power;
+  assert.deepEqual(['assassin', 'spy', 'sorcerer', 'ranger', 'warrior', 'general', 'leader'].map(pw), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(['drogon', 'rhaegal', 'viserion'].map(pw), [6, 5.5, 5.5]);
+  for (const f of Object.values(E.FAC)) for (const v of Object.values(f.power || {})) assert.ok(Math.abs(v) === 0.5, 'a faction changes a strength by a half');
+  assert.equal(E.FAC.fellowship.flip.sorcerer.power, 3);
+  const txt = JSON.stringify(GAME_DATA.abilities) + JSON.stringify(GAME_DATA.factions || {});
+  for (const old of ['+6', '+8', '-4', '12 P', '11 P', 'for +4 P. The next', '+4 P for the next round', 'Ranger, +2 P', 'Warrior, +3 P', '+4 for one round']) assert.ok(!txt.includes(old), 'no card text still says ' + old);
 });

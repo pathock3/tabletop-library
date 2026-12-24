@@ -1,4 +1,4 @@
-/* This Means WAR!: the v1 "engine" script (games/this-means-war/index.html), byte for byte. */
+/* This Means WAR!: the v1 "engine" script (games/this-means-war/index.html), with the changes in rules.patches.json (v2's rule changes). Do not edit by hand. */
 // ---- THE RULES ENGINE: pure, no DOM. State is plain JSON (save/restore is JSON.stringify). Hidden information leaves only through viewFor. ----
 const Engine = (() => {
   const D = GAME_DATA, R = D.rules;
@@ -341,7 +341,7 @@ const Engine = (() => {
   // a new round begins: Aragorn alone gets his Last Stand bonus; a card Charizard kept out is already on the table
   function beginRound(s) {
     const b = s.battle; b.mod = {};
-    [0, 1].forEach(p => { const army = inArmy(b, p), a = army[0]; if (army.length === 1 && a && hasAb(s, a, 'laststand') && !b.used[p].laststand) { b.used[p].laststand = true; b.mod[a.id] = 4; note(s, sideName(p) + ': ' + cardName(s, a) + ' stands alone: +4'); } });
+    [0, 1].forEach(p => { const army = inArmy(b, p), a = army[0]; if (army.length === 1 && a && hasAb(s, a, 'laststand') && !b.used[p].laststand) { b.used[p].laststand = true; b.mod[a.id] = 2; note(s, sideName(p) + ': ' + cardName(s, a) + ' stands alone: +2'); } });
     [0, 1].forEach(p => { if (b.keep[p]) { b.played[p] = b.keep[p]; b.keep[p] = null; b.first = other(p); note(s, sideName(p) + ' keeps ' + cardName(s, b.played[p]) + ' out'); } });
   }
   // both cards are down: first the swaps (Sandra, Arya), then the result
@@ -632,12 +632,12 @@ const Engine = (() => {
         if (a.power && !playFlags(s, p).some(x => x.ability === a.power && x.card === a.card)) return bad('that power cannot be used with this card');
         const card = hand.splice(i, 1)[0], ab = abOf(s, card); b.played[p] = card; card.stun = false;
         if (a.idol) { b.idolPlayed[p] = a.idol; if (a.idol === 'idol') b.idolSpent[p] = true; note(s, sideName(p) + ' puts an idol card face down.'); }
-        if (a.power === 'hyper') { b.used[p].hyper = true; b.hyperDebt[p] = true; b.mod[card.id] = (b.mod[card.id] || 0) + 4; note(s, sideName(p) + ': Hyper Beam!'); }
-        else if (ab === 'hyper' && b.hyperDebt[p]) { b.hyperDebt[p] = false; b.mod[card.id] = (b.mod[card.id] || 0) - 4; note(s, sideName(p) + ': Hyper Beam wears off (-4)'); }
-        if (a.power === 'mega') { b.used[p].mega = true; b.mod[card.id] = (b.mod[card.id] || 0) + 8; note(s, sideName(p) + ': Mega Evolve!'); }
+        if (a.power === 'hyper') { b.used[p].hyper = true; b.hyperDebt[p] = true; b.mod[card.id] = (b.mod[card.id] || 0) + 2; note(s, sideName(p) + ': Hyper Beam!'); }
+        else if (ab === 'hyper' && b.hyperDebt[p]) { b.hyperDebt[p] = false; b.mod[card.id] = (b.mod[card.id] || 0) - 2; note(s, sideName(p) + ': Hyper Beam wears off (-2)'); }
+        if (a.power === 'mega') { b.used[p].mega = true; b.mod[card.id] = (b.mod[card.id] || 0) + 4; note(s, sideName(p) + ': Mega Evolve!'); }
         if (a.power === 'rest') { b.used[p].rest = true; b.restPlayed[p] = true; note(s, sideName(p) + ': Rest.'); }
-        if (ab === 'friendly2' && b.lastType[p] === 'ranger') { b.mod[card.id] = (b.mod[card.id] || 0) + 2; note(s, 'Friendly Competition: +2'); }
-        if (ab === 'friendly3' && b.lastType[p] === 'warrior') { b.mod[card.id] = (b.mod[card.id] || 0) + 3; note(s, 'Friendly Competition: +3'); }
+        if (ab === 'friendly2' && b.lastType[p] === 'ranger') { b.mod[card.id] = (b.mod[card.id] || 0) + 1; note(s, 'Friendly Competition: +1'); }
+        if (ab === 'friendly3' && b.lastType[p] === 'warrior') { b.mod[card.id] = (b.mod[card.id] || 0) + 1.5; note(s, 'Friendly Competition: +1.5'); }
         if (ab === 'horde') { draw(s, p, 1); note(s, 'There are too many! ' + sideName(p) + ' draws a card.'); }
         if (b.outwit && !b.outwit.spent && p === b.outwit.on) { b.guessFrom = b.stage; b.stage = 'guess'; return { ok: true }; }
         if (b.played[0] && b.played[1]) afterBoth(s); else b.stage = b.stage === 'first' ? 'second' : 'first';

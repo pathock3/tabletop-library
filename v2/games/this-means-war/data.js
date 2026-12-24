@@ -1,4 +1,4 @@
-/* This Means WAR!: the v1 "data" script (games/this-means-war/index.html), byte for byte. */
+/* This Means WAR!: the v1 "data" script (games/this-means-war/index.html), with the changes in data.patches.json (v2's rule changes). Do not edit by hand. */
 // ---- THE RULES, THE BOARD AND THE TEXTS: everything a rule is lives here; the engine below only does what this says ----
 const GAME_DATA = {
   title: 'This Means WAR!',
@@ -8,17 +8,17 @@ const GAME_DATA = {
 
   // Each side has its own deck of these 17 cards. A stronger card (power) beats a weaker one, unless the weaker card is the stronger one's weakness.
   cards: [
-    { id: 'leader',   name: 'Leader',   power: 14, weakness: 'assassin', copies: 2, mark: '♛' },
-    { id: 'general',  name: 'General',  power: 12, weakness: 'spy',      copies: 2, mark: '★' },
-    { id: 'warrior',  name: 'Warrior',  power: 10, weakness: 'sorcerer', copies: 3, mark: '⚔' },
-    { id: 'ranger',   name: 'Ranger',   power: 8,  weakness: null,       copies: 3, mark: '➶' },
-    { id: 'sorcerer', name: 'Sorcerer', power: 6,  weakness: null,       copies: 3, mark: '✦' },
-    { id: 'spy',      name: 'Spy',      power: 4,  weakness: null,       copies: 2, mark: '◉' },
-    { id: 'assassin', name: 'Assassin', power: 2,  weakness: null,       copies: 2, mark: '†' },
+    { id: 'leader',   name: 'Leader',   power: 7, weakness: 'assassin', copies: 2, mark: '♛' },
+    { id: 'general',  name: 'General',  power: 6, weakness: 'spy',      copies: 2, mark: '★' },
+    { id: 'warrior',  name: 'Warrior',  power: 5, weakness: 'sorcerer', copies: 3, mark: '⚔' },
+    { id: 'ranger',   name: 'Ranger',   power: 4,  weakness: null,       copies: 3, mark: '➶' },
+    { id: 'sorcerer', name: 'Sorcerer', power: 3,  weakness: null,       copies: 3, mark: '✦' },
+    { id: 'spy',      name: 'Spy',      power: 2,  weakness: null,       copies: 2, mark: '◉' },
+    { id: 'assassin', name: 'Assassin', power: 1,  weakness: null,       copies: 2, mark: '†' },
   ],
 
   // cards that are not one of the seven roles: Daenerys's dragons
-  allies: [{ id: 'drogon', name: 'Drogon', power: 12, mark: '🐉' }, { id: 'rhaegal', name: 'Rhaegal', power: 11, mark: '🐉' }, { id: 'viserion', name: 'Viserion', power: 11, mark: '🐉' }],
+  allies: [{ id: 'drogon', name: 'Drogon', power: 6, mark: '🐉' }, { id: 'rhaegal', name: 'Rhaegal', power: 5.5, mark: '🐉' }, { id: 'viserion', name: 'Viserion', power: 5.5, mark: '🐉' }],
 
   rules: {
     firstDraw: [1, 2],          // the first player starts with 1 card, the second with 2
@@ -69,12 +69,12 @@ const GAME_DATA = {
       power: {}, },
     { id: "fellowship", name: "The Fellowship", universe: "Lord of the Rings", color: "#4f9d5a",
       names: {"leader": "Galadriel", "general": "Aragorn", "warrior": "Gimli", "ranger": "Legolas", "sorcerer": "Gandalf the Grey", "spy": "Éowyn", "assassin": "Frodo"},
-      power: {"general": -1, "ranger": 1, "sorcerer": 1},
-      play: {"leader": "foresight", "general": "laststand", "warrior": "friendly2", "ranger": "friendly3", "sorcerer": "gandalf", "spy": "rally", "assassin": "frodo"}, flip: {"sorcerer": {"name": "Gandalf the White", "power": 6}},
-      abilities: {"leader": ["Foresight", "Reveal at the start of a battle to peek at one card in your opponent's battle hand"], "general": ["Last Stand", "In each battle, if Aragorn is the only surviving card in his unit, +4 P for the next round only"], "warrior": ["Friendly Competition", "If played after a Ranger, +2 P"], "ranger": ["Friendly Competition", "If played after a Warrior, +3 P"], "sorcerer": ["The Turn of the Tide", "Start on this side. When defeated, flip Gandalf's role card over (Gandalf the White, +6 P)"], "spy": ["Rallying Cry", "Reveal from your hand to, if you control fewer castles than your opponent, draw a card"], "assassin": ["Slips Through Your Fingers", "When Frodo would be defeated, if his role card is face up, you may flip it face down to instead return him to your hand"]}, },
+      power: {"general": -0.5, "ranger": 0.5, "sorcerer": 0.5},
+      play: {"leader": "foresight", "general": "laststand", "warrior": "friendly2", "ranger": "friendly3", "sorcerer": "gandalf", "spy": "rally", "assassin": "frodo"}, flip: {"sorcerer": {"name": "Gandalf the White", "power": 3}},
+      abilities: {"leader": ["Foresight", "Reveal at the start of a battle to peek at one card in your opponent's battle hand"], "general": ["Last Stand", "In each battle, if Aragorn is the only surviving card in his unit, +2 P for the next round only"], "warrior": ["Friendly Competition", "If played after a Ranger, +1 P"], "ranger": ["Friendly Competition", "If played after a Warrior, +1.5 P"], "sorcerer": ["The Turn of the Tide", "Start on this side. When defeated, flip Gandalf's role card over (Gandalf the White, +3 P)"], "spy": ["Rallying Cry", "Reveal from your hand to, if you control fewer castles than your opponent, draw a card"], "assassin": ["Slips Through Your Fingers", "When Frodo would be defeated, if his role card is face up, you may flip it face down to instead return him to your hand"]}, },
     { id: "mordor", name: "Mordor", universe: "Lord of the Rings", color: "#b3261e",
       names: {"leader": "Sauron", "general": "Witch-king of Angmar", "warrior": "Cave Troll", "ranger": "Orc Horde", "sorcerer": "Gríma Wormtongue", "spy": "Gollum", "assassin": "The One Ring"},
-      power: {"leader": 1, "spy": -1},
+      power: {"leader": 0.5, "spy": -0.5},
       play: {"leader": "darklord", "general": "eye", "warrior": "troll", "ranger": "horde", "sorcerer": "whisper", "spy": "precious", "assassin": "ring"},
       abilities: {"leader": ["The Dark Lord Rises", "Reveal from your hand to shuffle any cards from your Fallen pile into your deck"], "general": ["All-Seeing Eye", "When deployed, reveal to look at any opposing unit"], "warrior": ["It Takes Two", "In each battle, the first time the Cave Troll would be defeated, it survives"], "ranger": ["There are too many!", "When played in battle, draw a card"], "sorcerer": ["Poisonous Whisper", "Reveal at the start of a battle to choose a card in your opponent's battle hand to move to the survivor pile"], "spy": ["My Precious", "Reveal from your hand to move an Assassin from your Fallen pile to your hand"], "assassin": ["Corrupted", "If The One Ring defeats a Leader, you may search your deck for a Leader and place it on top of your deck"]}, },
     { id: "rebels", name: "Rebel Alliance", universe: "Star Wars", color: "#e8742c",
@@ -87,7 +87,7 @@ const GAME_DATA = {
     { id: "order", name: "Order of the Phoenix", universe: "Harry Potter", color: "#8a5a2b",
       names: {"leader": "Dumbledore", "general": "Professor McGonagall", "warrior": "Sirius Black", "ranger": "Ron Weasley", "sorcerer": "Hermione Granger", "spy": "Molly Weasley", "assassin": "Harry Potter"},
       power: {},
-      abilities: {"leader": ["Part of the Plan", "When defeated by an Assassin, draw 2 cards"], "ranger": ["The Power of Friendship", "Reveal at the start of battle to gain +1 P for each Warrior and Sorcerer revealed"], "sorcerer": ["The Power of Friendship", "Reveal at the start of battle to gain +1 P for each Warrior and Ranger revealed"], "assassin": ["Invisibility Cloak", "Once per battle, when Harry would be defeated, he survives"]}, },
+      abilities: {"leader": ["Part of the Plan", "When defeated by an Assassin, draw 2 cards"], "ranger": ["The Power of Friendship", "Reveal at the start of battle to gain +0.5 P for each Warrior and Sorcerer revealed"], "sorcerer": ["The Power of Friendship", "Reveal at the start of battle to gain +0.5 P for each Warrior and Ranger revealed"], "assassin": ["Invisibility Cloak", "Once per battle, when Harry would be defeated, he survives"]}, },
     { id: "death", name: "Death Eaters", universe: "Harry Potter", color: "#4b5d3a",
       names: {"leader": "Lord Voldemort", "general": "Bellatrix Lestrange", "warrior": "Troll?", "ranger": "", "sorcerer": "Dementor", "spy": "Peter Pettigrew", "assassin": "Severus Snape"},
       power: {},
@@ -99,12 +99,12 @@ const GAME_DATA = {
       abilities: {"leader": ["Counter Summon", "Reveal to choose any unit within 3 spaces. Choose a card to send to the Fallen pile"], "general": ["Mind Capture", "In each battle, the first time Gulldune would defeat a card, add it to your hand instead"], "warrior": ["Memory Break", "Each time this card is played in battle, you may peek at the top card of your opponent's draw pile. You may send it to the Fallen pile or put it back"], "ranger": ["Telekinetic Blast", "Reveal during the Ability Phase to push an adjacent opposing unit 1 space directly away (may result in a battle or merge)"], "sorcerer": ["Stun", "Reveal to place a stun token on any card within two spaces"], "spy": ["Glimpse the Future", "Reveal from your hand to look at the top 2 cards of either player's deck. Place one on top of their deck and one in their Fallen pile"], "assassin": ["Telepathic Command", "During the movement phase, reveal this card along with another card in its unit. That card may safely attack any card within 2 spaces"]}, },
     { id: "got", name: "Game of Thrones", universe: "Game of Thrones", color: "#3b6ea5",
       names: {"leader": "Daenerys Targaryen", "general": "Tyrion Lannister", "warrior": "Brienne of Tarth", "ranger": "Jon Snow", "sorcerer": "Melisandre", "spy": "Varys", "assassin": "Arya Stark"},
-      power: {"general": -1, "ranger": 1, "spy": 1},
+      power: {"general": -0.5, "ranger": 0.5, "spy": 0.5},
       play: {"leader": "dragons", "general": "outsmart", "warrior": "protector", "ranger": "guardian", "sorcerer": "resurrect", "spy": "network", "assassin": "arya"},
-      abilities: {"leader": ["Mother of Dragons", "Reveal from your hand to draw a dragon card (Drogon 12 P, Rhaegal 11 P, Viserion 11 P)"], "general": ["Outsmart", "In battles taking place on a castle, once per battle, reveal to have your opponent play their next card face down. Guess the role, and if correct, the card is defeated and they must play another"], "warrior": ["Protector", "In battle, when a card would be defeated, you may swap it for this one"], "ranger": ["Guardian of the Wall", "When attacked, reveal to choose one card from their hand to safely attack with Jon Snow, then escape to an adjacent space"], "sorcerer": ["Resurrection", "Reveal from your hand to move a card from your Fallen pile to the top of your deck"], "spy": ["Spy Network", "When attacked, reveal at the start of a battle to ask your opponent if they have a certain role card in their hand. Keep asking until the answer is no"], "assassin": ["Unstoppable Assassin", "In battle, when you play a card and your opponent plays a Leader, you may swap your card for Arya"]}, },
+      abilities: {"leader": ["Mother of Dragons", "Reveal from your hand to draw a dragon card (Drogon 6 P, Rhaegal 5.5 P, Viserion 5.5 P)"], "general": ["Outsmart", "In battles taking place on a castle, once per battle, reveal to have your opponent play their next card face down. Guess the role, and if correct, the card is defeated and they must play another"], "warrior": ["Protector", "In battle, when a card would be defeated, you may swap it for this one"], "ranger": ["Guardian of the Wall", "When attacked, reveal to choose one card from their hand to safely attack with Jon Snow, then escape to an adjacent space"], "sorcerer": ["Resurrection", "Reveal from your hand to move a card from your Fallen pile to the top of your deck"], "spy": ["Spy Network", "When attacked, reveal at the start of a battle to ask your opponent if they have a certain role card in their hand. Keep asking until the answer is no"], "assassin": ["Unstoppable Assassin", "In battle, when you play a card and your opponent plays a Leader, you may swap your card for Arya"]}, },
     { id: "survivor", name: "Survivor", universe: "Survivor", color: "#d98a1f",
       names: {"leader": "Boston Rob", "general": "Cirie Fields", "warrior": "Tony Vlachos", "ranger": "Yul Kwon", "sorcerer": "Parvati Shallow", "spy": "Sandra Diaz-Twine", "assassin": "Russell Hantz"},
-      power: {"assassin": 1},
+      power: {"assassin": 0.5},
       /* the abilities the game plays (by role): each is used on purpose, never by just tapping the card. Spy Shack and Cause Chaos are written on the cards but not played yet. */
       play: {"leader": "blindsided", "general": "allegiances", "warrior": "shack", "ranger": "outwit", "sorcerer": "idol", "spy": "anyone", "assassin": "chaos"},
       abilities: {"warrior": ["Spy Shack", "To build this structure, discard other cards in this unit, flip this card face up, and it can no longer move. At the start of your turn, you may look at any opposing unit within one space of this structure"], "sorcerer": ["Idol Play", "Setup: Grab the two idol cards. One says Idol, the other No Idol. In battle, each time you must play a card first, first play either idol card. After the other player plays their card, reveal your idol card. If you played the Idol, your card is safe, but you may not play another idol this battle"], "assassin": ["Cause Chaos", "Reveal from your hand to roll a d6. 6: Bury it (look at an opposing unit and bury one card at the bottom of their deck). 5: Division (halve an opposing unit and move the cards to any other space). 4: Hidden advantage (draw a card). 3: Confusion (swap two opposing units). 2: Sabotage (?). 1: Betrayal (send Russell to your opponent's hand)"], "leader": ["Blindsided", "At the start of a battle, reveal Rob from an allied unit to move him to your battle hand"], "general": ["Flip Allegiances", "When attacked, reveal Cirie to steal a card from your opponent's hand. If it is a duplicate role, discard one"], "ranger": ["Outwit", "When attacking, reveal at the start of battle to have your opponent play their first card face down. Guess the role, and if correct, the card is defeated and they must play another"], "spy": ["Anyone But Me", "In battle, when Sandra is exposed, after the other player plays a card, you may swap Sandra for a card in your hand"]}, },
@@ -112,7 +112,7 @@ const GAME_DATA = {
       names: {"leader": "Charizard", "general": "Dragonite", "warrior": "Snorlax", "ranger": "Pidgeot", "sorcerer": "Mewtwo", "spy": "Ditto", "assassin": "Gengar"},
       power: {},
       play: {"leader": "fury", "general": "hyper", "warrior": "rest", "ranger": "fly", "sorcerer": "psychic", "spy": "transform", "assassin": "mega"},
-      abilities: {"leader": ["Relentless Fury", "If Charizard wins a battle, you may keep it out for a second turn. After that, your opponent plays a card first"], "general": ["Hyper Beam", "Once per battle, when played, declare you are using Hyper Beam for +4 P. The next time it is played, -4 P"], "warrior": ["Rest", "Once per battle, when playing this card exposed, you may use Rest to ensure this card survives"], "ranger": ["Fly", "For one action, this unit may fly to any empty space on the board (no unit or castle)"], "sorcerer": ["Psychic", "Once per battle, reveal from your battle hand to skip your turn to go first"], "spy": ["Transform", "Reveal from your hand to move the Ditto role card adjacent to an opposing role card. Ditto gains that card's ability"], "assassin": ["Mega Evolve", "Once per battle, when played, declare you are using Mega Evolve for +8 P"]}, },
+      abilities: {"leader": ["Relentless Fury", "If Charizard wins a battle, you may keep it out for a second turn. After that, your opponent plays a card first"], "general": ["Hyper Beam", "Once per battle, when played, declare you are using Hyper Beam for +2 P. The next time it is played, -2 P"], "warrior": ["Rest", "Once per battle, when playing this card exposed, you may use Rest to ensure this card survives"], "ranger": ["Fly", "For one action, this unit may fly to any empty space on the board (no unit or castle)"], "sorcerer": ["Psychic", "Once per battle, reveal from your battle hand to skip your turn to go first"], "spy": ["Transform", "Reveal from your hand to move the Ditto role card adjacent to an opposing role card. Ditto gains that card's ability"], "assassin": ["Mega Evolve", "Once per battle, when played, declare you are using Mega Evolve for +4 P"]}, },
     { id: "pixar-heroes", name: "Pixar Heroes", universe: "Pixar", color: "#2fa4d9",
       names: {"leader": "Sheriff Woody", "general": "Sulley", "warrior": "Merida", "ranger": "Dory", "sorcerer": "Joy", "spy": "WALL-E", "assassin": "Violet Parr"},
       power: {}, },
@@ -137,10 +137,10 @@ const GAME_DATA = {
     shack:       { name: 'Spy Shack', when: 'unit', short: 'Build: this unit loses its other cards and can never move. Look at enemy units next to it.' },
     chaos:       { name: 'Cause Chaos', when: 'hand', short: 'Roll a die: bury a card, halve a unit, draw, swap two units, nothing, or lose Russell.' },
     foresight:   { name: 'Foresight', when: 'start', short: 'Peek at one card in their battle hand.' },
-    laststand:   { name: 'Last Stand', when: 'auto', short: 'Alone in a battle: +4 for one round.' },
-    friendly2:   { name: 'Friendly Competition', when: 'auto', short: 'Played after a Ranger: +2.' },
-    friendly3:   { name: 'Friendly Competition', when: 'auto', short: 'Played after a Warrior: +3.' },
-    gandalf:     { name: 'The Turn of the Tide', when: 'auto', short: 'Defeated once: returns as Gandalf the White (+6).' },
+    laststand:   { name: 'Last Stand', when: 'auto', short: 'Alone in a battle: +2 for one round.' },
+    friendly2:   { name: 'Friendly Competition', when: 'auto', short: 'Played after a Ranger: +1.' },
+    friendly3:   { name: 'Friendly Competition', when: 'auto', short: 'Played after a Warrior: +1.5.' },
+    gandalf:     { name: 'The Turn of the Tide', when: 'auto', short: 'Defeated once: returns as Gandalf the White (+3).' },
     rally:       { name: 'Rallying Cry', when: 'hand', short: 'If you hold fewer castles, draw a card.' },
     frodo:       { name: 'Slips Through Your Fingers', when: 'auto', short: 'Once per game, when defeated, returns to your hand.' },
     darklord:    { name: 'The Dark Lord Rises', when: 'hand', short: 'Shuffle cards from your Fallen pile into your deck.' },
@@ -165,12 +165,12 @@ const GAME_DATA = {
     network:     { name: 'Spy Network', when: 'start', who: 'defender', short: 'Ask if they hold a role; keep asking until the answer is no.' },
     arya:        { name: 'Unstoppable Assassin', when: 'react', short: 'They played a Leader: swap your card for Arya.' },
     fury:        { name: 'Relentless Fury', when: 'react', short: 'If Charizard wins, it may stay out for another round.' },
-    hyper:       { name: 'Hyper Beam', when: 'play', short: '+4 once per battle; -4 the next time it is played.' },
+    hyper:       { name: 'Hyper Beam', when: 'play', short: '+2 once per battle; -2 the next time it is played.' },
     rest:        { name: 'Rest', when: 'play', short: 'Played first, once per battle: it survives this round.' },
     fly:         { name: 'Fly', when: 'unit', short: 'Fly to any empty space (no unit, no castle).' },
     psychic:     { name: 'Psychic', when: 'start', short: 'Once per battle: go first this round.' },
     transform:   { name: 'Transform', when: 'hand', short: 'Gain the ability of an enemy role.' },
-    mega:        { name: 'Mega Evolve', when: 'play', short: '+8 once per battle.' },
+    mega:        { name: 'Mega Evolve', when: 'play', short: '+4 once per battle.' },
   },
   // Pick a side from the same universe and the computer plays the other.
   sets: [
