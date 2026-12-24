@@ -253,7 +253,10 @@
     // ---------------- panels ----------------
     let scrim = null;
     function closePanel() { if (scrim) scrim.remove(); scrim = null; S.panel = null; refresh(); }
+    // online play needs the internet: offline (airplane mode), its panels say so instead, and the game goes on
+    const offline = () => !!(root.navigator && root.navigator.onLine === false);
     function openPanel(kind, data) {
+      if (['online', 'together', 'watch', 'add'].includes(kind) && offline()) { kind = 'offline'; data = {}; }
       if (scrim) scrim.remove();
       S.panel = kind;
       scrim = doc.createElement('div'); scrim.className = 'tl-scrim';
@@ -360,6 +363,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       }
       if (kind === 'opengame') return `<h2>Open this game?</h2><p>${esc((d.meta && d.meta.by) || 'Someone')} sent you a game of ${esc(h.title || 'this game')}. Opening it replaces the game in progress on this device.</p><button class="tl-go" data-tl="opengame">Open it</button><button data-tl="close">Not now</button>`;
       if (kind === 'undoask') return `<h2>Take back a move?</h2><p>${esc(d.from || 'The other player')} wants to undo. Is that OK?</p><div class="tl-row"><button class="tl-go" data-tl="undoyes">Yes</button><button data-tl="undono">No</button></div>`;
+      if (kind === 'offline') return `<h2>You\u2019re offline</h2><p>Playing online needs the internet. Everything else works without it, so you can keep playing on this device, and send this game as a link once you\u2019re connected again.</p><button data-tl="close">OK</button>`;
       if (kind === 'ended') return `<h2>The connection ended</h2><p>${esc(d.why || '')}</p><button data-tl="close">OK</button>`;
       if (kind === 'error') return `<h2>Something went wrong</h2><p>${esc(d.why || '')}</p><button data-tl="close">OK</button>`;
       return '';
@@ -449,6 +453,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       syncRoles();
     }
     async function makeInvite(role) {
+      if (offline()) return openPanel('offline');
       const inf = curInfo(), s = S.session;
       if (s && s.conns.length >= MAX_GUESTS) return openPanel('full');
       let seats = [];
@@ -505,6 +510,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
 
     // ---------------- online: the guest or watcher ----------------
     async function doJoin(d) {
+      if (offline()) return openPanel('offline');
       const name = takeName();
       openPanel('making', { role: d.meta && d.meta.role });
       scrim.querySelector('p').textContent = 'Making your reply link…';

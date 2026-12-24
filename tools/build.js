@@ -61,13 +61,25 @@ function inlineScripts(rel, html) {
 const rel0 = path.relative(out, root);
 if (rel0 === '' || !rel0.startsWith('..')) throw new Error('Refusing to build into ' + out + ': it is the repository or contains it');
 fs.rmSync(out, { recursive: true, force: true });
+// The offline copy (v2/engine/offline/): every published page registers /sw.js, which saves the whole library on the
+// device so each game opens with no internet; the two library pages also link their web-app manifest.
+const OFFLINE = path.join(v2Dir, 'engine', 'offline');
+const registerJs = fs.readFileSync(path.join(OFFLINE, 'register.js'), 'utf8');
+const MANIFESTS = {
+  'index.html': { file: 'manifest.webmanifest', name: "Patrick's Tabletop Library", short_name: 'Tabletop Library', start_url: './', scope: './', icons: 'assets/' },
+  [path.join('v2', 'index.html')]: { file: path.join('v2', 'manifest.webmanifest'), name: 'Tabletop Library: new engine (beta)', short_name: 'Tabletop beta', start_url: './', scope: '../', icons: '../assets/' },
+};
+const upTo = rel => '../'.repeat(rel.split(path.sep).length - 1) || './';
+const offlineTag = rel => '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))) + '</script>\n';
 for (const rel of pages.concat(v2Pages)) {
   let html = fs.readFileSync(path.join(root, rel), 'utf8');
   if (v2Pages.includes(rel)) html = inlineScripts(rel, html);
   if (!html.includes('content="__BUILD__"')) throw new Error(rel + ' is missing the <meta name="build" content="__BUILD__"> placeholder');
   fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true });
   let page = html.replace('content="__BUILD__"', () => 'content="' + label + '"');
-  if (beacon) { const i = page.lastIndexOf('</body>'); page = i < 0 ? page + beacon : page.slice(0, i) + beacon + page.slice(i); }
+  const tail = offlineTag(rel) + beacon;
+  { const i = page.lastIndexOf('</body>'); page = i < 0 ? page + tail : page.slice(0, i) + tail + page.slice(i); }
+  if (MANIFESTS[rel]) { const i = page.indexOf('</head>'); if (i < 0) throw new Error(rel + ' has no </head>'); page = page.slice(0, i) + '<link rel="manifest" href="manifest.webmanifest">\n' + page.slice(i); }
   fs.writeFileSync(path.join(out, rel), page);
 }
 // old addresses that still work: Loaded Blackjack was renamed Stackjack (a redirect page, plus a _redirects rule for the host)
@@ -85,4 +97,26 @@ const assets = path.join(root, 'assets');
 const icons = fs.existsSync(assets) ? fs.readdirSync(assets).filter(f => f.endsWith('.png')) : [];
 fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
 for (const f of icons) fs.copyFileSync(path.join(assets, f), path.join(out, 'assets', f));
+// web-app manifests for the two library pages (the Home Screen name, icon and look)
+for (const m of Object.values(MANIFESTS)) {
+  fs.mkdirSync(path.dirname(path.join(out, m.file)), { recursive: true });
+  fs.writeFileSync(path.join(out, m.file), JSON.stringify({ name: m.name, short_name: m.short_name, start_url: m.start_url, scope: m.scope, display: 'standalone', orientation: 'any', background_color: '#1b130e', theme_color: '#1b130e',
+    icons: [{ src: m.icons + 'apple-touch-icon.png', sizes: '180x180', type: 'image/png' }, { src: m.icons + 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }] }, null, 2) + '\n');
+}
+// the offline copy's list: every published file with a fingerprint of what it holds (a page's build stamp is left
+// out, so a deploy that changes nothing else downloads nothing new), and one fingerprint for the whole list
+const crypto = require('crypto');
+const published = [];
+(function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else published.push(path.relative(out, f)); } })(out);
+const offlineFiles = {};
+for (const rel of published.sort()) {
+  if (['_headers', '_redirects', 'sw.js'].includes(rel)) continue;
+  let body = fs.readFileSync(path.join(out, rel));
+  if (rel.endsWith('.html')) body = Buffer.from(body.toString('utf8').replace(/<meta name="build" content="[^"]*">/, ''));
+  const key = rel.split(path.sep).join('/').replace(/(^|\/)index\.html$/, '$1');
+  offlineFiles[key] = crypto.createHash('sha256').update(body).digest('hex').slice(0, 16);
+}
+const offlineVersion = crypto.createHash('sha256').update(JSON.stringify(offlineFiles)).digest('hex').slice(0, 16);
+fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.join(OFFLINE, 'sw.js'), 'utf8')
+  .replace('__VERSION__', () => JSON.stringify(offlineVersion)).replace('__FILES__', () => JSON.stringify(offlineFiles, null, 1)));
 console.log('built', pages.length, 'pages,', v2Pages.length, 'v2 pages and', icons.length, 'icons into', path.relative(root, out) || '.', '—', label);
