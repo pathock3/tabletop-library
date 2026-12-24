@@ -92,6 +92,14 @@
     }
     g.moves = {};
     for (const [name, m] of Object.entries(def.moves)) g.moves[name] = typeof m === 'function' ? { run: m, anytime: false } : Object.assign({ anytime: false }, m);
+    // A game whose computer players live inside its own rules can hand one of their seats to a person (online) and back:
+    // def.handOver(s, seat, person, name) changes the game's own state (person true: a person now plays that seat, called
+    // name; false: the game's computer player takes it back) and returns an error text, or nothing. The engine makes it the
+    // move _seat, so it saves, undoes and goes online like any other (engine/app.js and table.js offer it to the host).
+    if (typeof def.handOver === 'function') {
+      if (g.moves._seat) throw new Error(def.id + ': the move name _seat is the engine\'s (handOver)');
+      g.moves._seat = { anytime: true, run: (s, m) => def.handOver(s, m.seat | 0, !!m.person, m.name === undefined ? undefined : String(m.name)) };
+    }
     g.copy = s => g.decode(clone(g.encode(s)));
     return Object.freeze(g);
   }

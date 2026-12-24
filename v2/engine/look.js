@@ -22,7 +22,8 @@
      autoMoves: false            the screen makes the moves the engine would make by itself (ui.auto) when its films end
      endSounds: false            the screen plays its own end-of-game sounds (ctx.sound)
      sounds: false               no sound for each move (a game whose v1 screen had none)
-     start's ctx also has campaign (the progress: status, unlock, reset), camp (game.campaign), records and, with save
+     start's ctx also has savedGame(): the game kept for Continue, read back ({ state, players, over }), or null, so a front
+       screen can say what Continue picks up (and leave it out for a finished game); and campaign (the progress: status, unlock, reset), camp (game.campaign), records and, with save
        slots (game.slots), slots: { n, current(), get(k) (that slot's save as text), use(k), del(k) }; start may resolve
        a new game with its own seed ({ action: 'new', players, options, seed })
      a move marked afterEnd (moves: { keep: { run, afterEnd: true } }) can be made once the game is over (Keep playing)

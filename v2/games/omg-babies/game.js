@@ -9,27 +9,44 @@
 const OmgBabiesGame = (() => {
   const E = Engine, B = Bots, D = GAME_DATA, R = D.rules, ME = 0;
 
-  // Next (after your night): the computer parents take their turns at once, exactly as the old screen ran them
-  function next(s) {
-    const g = s.g, r = E.apply(g, { type: 'next', seat: ME }); if (!r.ok) return r.error;
-    const recap = [];
-    while (g.phase !== 'over' && g.turn !== ME) {
-      const q = g.players[g.turn], before = q.joy, sum = B.turn(g, g.turn);
-      recap.push({ name: q.name, joy: q.joy - before, joy2: q.joy, peak: q.peak, notes: (sum.notes.length ? sum.notes.join(', ') + '. ' : '') + (sum.dice && sum.dice.joy ? `Dice gave +${sum.dice.joy} Joy.` : '') });
-      E.apply(g, { type: 'next', seat: g.turn });
+  // Each person's recap: what everyone else did since their own last turn (s.recaps[seat]). With one person it is the
+  // old screen's recap: the computer parents' turns after your Night.
+  const people = g => g.players.map((p, i) => (p.human ? i : -1)).filter(i => i >= 0);
+  const line = (q, before, sum) => ({ name: q.name, joy: q.joy - before, joy2: q.joy, peak: q.peak, notes: (sum.notes.length ? sum.notes.join(', ') + '. ' : '') + (sum.dice && sum.dice.joy ? `Dice gave +${sum.dice.joy} Joy.` : '') });
+  const tell = (s, entry, but) => { for (const i of people(s.g)) if (i !== but) (s.recaps[i] = s.recaps[i] || []).push(entry); };
+  // the computer parents take their turns at once, exactly as the old screen ran them, until it is a person's turn
+  function bots(s) {
+    const g = s.g;
+    while (g.phase !== 'over' && !g.players[g.turn].human) {
+      const q = g.players[g.turn], seat = g.turn, before = g.summary.before.joy;
+      if (g.phase === 'morning') B.turn(g, seat); else if (g.phase === 'afternoon') B.afternoon(g, seat);          // (a seat handed back to the computer in the middle of a turn finishes it)
+      tell(s, line(q, before, g.summary));
+      E.apply(g, { type: 'next', seat });
     }
-    s.recap = recap;
   }
-  function act(s, a) {
+  // Next (after your night): your turn is told to the other people at the table, then the computer parents play
+  function next(s, seat) {
+    const g = s.g, q = g.players[seat], before = g.summary && g.summary.before ? g.summary.before.joy : q.joy, sum = g.summary;
+    const r = E.apply(g, { type: 'next', seat }); if (!r.ok) return r.error;
+    s.recaps[seat] = []; tell(s, line(q, before, sum), seat);
+    bots(s);
+  }
+  function act(s, a, seat) {
     if (!a || typeof a.type !== 'string') return 'no action';
-    if (a.type === 'next') return next(s);
-    const r = E.apply(s.g, Object.assign({}, a, { seat: ME }));
+    if (a.type === 'next') return next(s, seat);
+    const r = E.apply(s.g, Object.assign({}, a, { seat }));
     if (!r.ok) return r.error;
+  }
+  // a computer parent's seat handed to a person online (they keep the seat's babies, Joy and everything), or back to the computer
+  function handOver(s, seat, person, name) {
+    const g = s.g, p = g.players[seat]; if (!p || g.phase === 'over') return 'no such seat';
+    if (person) { if (p.human) return 'a person plays that seat'; p.human = true; p.computerName = p.name; p.name = String(name || p.name).slice(0, 24); s.recaps[seat] = []; }
+    else { if (!p.human || p.computerName === undefined) return 'that seat was never the computer\'s'; p.human = false; p.name = p.computerName; delete p.computerName; delete s.recaps[seat]; bots(s); }
   }
 
   // what you could do now (for the tests, the random player and the engine's checks): the old screen's taps
   function candidates(s) {
-    const g = s.g, p = g.players[ME], out = [], A = a => out.push({ move: 'act', args: { a } });
+    const g = s.g, p = g.players[g.turn], out = [], A = a => out.push({ move: 'act', args: { a } });
     if (g.phase === 'morning') {
       A({ type: 'newBaby' }); A({ type: 'deepClean' }); A({ type: 'toAfternoon' });
       p.babies.forEach((b, i) => A({ type: 'daycare', babies: [i] }));
@@ -48,7 +65,7 @@ const OmgBabiesGame = (() => {
     id: 'omg-babies', version: 1,
     title: D.title, tagline: 'Take care of babies. Roll the dice. Clean up the poop. Collect the most Joy!',
     credits: 'A game by Emily & Patrick Blim-Hockberger',
-    seats: { min: 1, max: 1 },
+    seats: { min: 1, max: D.limits.bots[1] + 1 },          // you and the computer parents; a friend online can take a computer parent's seat (handOver)
     components: OmgBabiesPieces.components, faces: OmgBabiesPieces.faces, layout: OmgBabiesPieces.layout,
     theme: 'felt',
     // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
@@ -61,14 +78,22 @@ const OmgBabiesGame = (() => {
       'Night: −1 Joy per ' + R.nightJoyPerPoops + ' Poop, then +1 Poop and −1⚡ for each baby at home.',
     ].join('\n\n'),
     // options.settings: the main menu's own (the number of computer parents, their level, the rounds), as the old game took them
-    setup: o => ({ g: E.newGame({ seed: o.seed, settings: (o.options && o.options.settings) || {} }), recap: [] }),
-    active: s => (s.g.phase === 'over' ? [] : [ME]),
+    // players: the engine's list (you, then the computer parents); the people in it are the old game's humans
+    setup: o => {
+      const list = o.players || [{ kind: 'human' }], humans = list.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
+      const s = { g: E.newGame({ seed: o.seed, settings: (o.options && o.options.settings) || {}, humans: humans.length ? humans : [ME] }), recaps: {} };
+      s.g.players.forEach((p, i) => { if (p.human && i !== ME && list[i] && list[i].name) p.name = list[i].name; });
+      for (const i of people(s.g)) s.recaps[i] = [];
+      bots(s); return s;
+    },
+    handOver,
+    active: s => (s.g.phase === 'over' ? [] : [s.g.turn]),
     isOver: s => s.g.phase === 'over',
     result: s => (s.g.phase === 'over' ? { winners: s.g.winners.slice(), scores: s.g.players.map(p => p.peak) } : null),
     resultText: s => ({ title: s.g.winners.includes(ME) ? 'You win!' : s.g.players[s.g.winners[0]].name + ' wins', lines: s.g.players.map(p => p.name + ': ' + p.peak + ' Joy at best') }),
-    moves: { act: (s, m) => act(s, m.a) },
+    moves: { act: (s, m, c) => act(s, m.a, c.seat) },
     candidates: s => candidates(s),
-    viewFor: s => ({ g: s.g, recap: s.recap, say: { morning: 'Morning', afternoon: 'Afternoon', night: 'Night', over: 'Game over' }[s.g.phase] }),
+    viewFor: (s, seat) => ({ g: s.g, recap: (s.recaps || {})[seat] || [], say: { morning: 'Morning', afternoon: 'Afternoon', night: 'Night', over: 'Game over' }[s.g.phase] }),
     banner: v => v.say,
     describe: m => label((m.args && m.args.a) || {}),
     // every roll and draw moves the game's one random number, so a change in it means something was shown

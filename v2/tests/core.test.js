@@ -95,3 +95,26 @@ test('undo, playtest: back through everything (skipping computer moves), and red
   h.observe(save('g2', 0, 0));
   assert.equal(h.items.length, 1, 'a new game starts a new history');
 });
+
+test('handOver: a computer player\'s seat goes to a person and back as the move _seat, all-or-nothing, at any time', () => {
+  const G = TL.defineGame({
+    id: 'hand-over', seats: { min: 2, max: 2 },
+    setup: () => ({ turn: 0, people: [0], names: ['You', 'Robot'] }),
+    moves: { pass: s => { s.turn = 1 - s.turn; } },
+    active: s => [s.turn],
+    handOver: (s, seat, person, name) => {
+      if (seat < 0 || seat > 1) return 'no such seat';
+      if (person) { if (s.people.includes(seat)) return 'already a person'; s.people.push(seat); s.names[seat] = name; }
+      else { if (!s.people.includes(seat)) return 'already the computer'; s.people = s.people.filter(i => i !== seat); s.names[seat] = 'Robot'; }
+    },
+  });
+  let s = TL.newGame(G, { seed: 1 });
+  const r = TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person: true, name: 'Ana' } });
+  assert.ok(r.ok, r.error); assert.deepEqual(r.state.people, [0, 1]); assert.equal(r.state.names[1], 'Ana');
+  assert.deepEqual(s.people, [0], 'the old state is untouched');
+  const again = TL.apply(G, r.state, 1, { move: '_seat', args: { seat: 1, person: true, name: 'Ana' } });
+  assert.equal(again.ok, false); assert.equal(again.error, 'already a person');
+  const back = TL.apply(G, r.state, 0, { move: '_seat', args: { seat: 1, person: false } });
+  assert.ok(back.ok); assert.deepEqual(back.state.people, [0]);
+  assert.throws(() => TL.defineGame({ id: 'x', setup: () => ({}), moves: { _seat: () => {} }, handOver: () => {} }), /_seat/);
+});

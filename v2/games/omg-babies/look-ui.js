@@ -3,7 +3,7 @@
 
 // Screens: menu, setup, the home board and turn (morning / afternoon / night), the recap of the computer parents' turns, the end.
 const OmgBabiesV1UI = (HOST) => {
-  const D = GAME_DATA, R = D.rules, E = Engine, B = Bots, ME = 0;
+  const D = GAME_DATA, R = D.rules, E = Engine, B = Bots; let ME = 0;
   const $ = HOST.app();
   const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const store = { get(k, d) { try { const v = localStorage.getItem(HOST.ns + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(HOST.ns + k, JSON.stringify(v)); } catch (e) { /* no storage */ } } };
@@ -34,7 +34,7 @@ const OmgBabiesV1UI = (HOST) => {
       <div class="crib">${[0, 7, 14].map((id, k) => `<div class="bb" style="left:${[6, 36, 66][k]}%;top:${[18, 4, 22][k]}%;animation-delay:${k * .4}s">${babyFace(id)}</div>`).join('')}<div style="position:absolute;bottom:2%;font-size:54px">💩 ⭐ 🧸</div></div>
       <div class="stack"><div class="row" style="gap:6px">${[1, 3, 5, 7].map(n => `<button class="chip ${S.bots === n ? 'on' : ''}" data-act="bots" data-n="${n}">${n + 1} players</button>`).join('')}</div>
         <div class="row" style="gap:6px">${['easy', 'normal', 'hard'].map(k => `<button class="chip ${S.level === k ? 'on' : ''}" data-act="level" data-k="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}<button class="chip" data-act="rounds">${S.rounds} rounds ▸</button></div>
-        <button class="btn go" data-act="play">Start the day!</button><button class="btn sky" data-act="sheet" data-s="how">How to play</button></div>
+        ${HOST.canContinue() ? '<button class="btn go" data-act="resume">Continue</button>' : ''}<button class="btn ${HOST.canContinue() ? (ui.quit ? 'sun' : '') : 'go'}" data-act="newday">${HOST.canContinue() && ui.quit ? 'Tap again to start a new game' : 'Start the day!'}</button><button class="btn sky" data-act="sheet" data-s="how">How to play</button></div>
       <div class="credit">A game by Emily &amp; Patrick Blim-Hockberger · ${esc(buildStamp())}</div></div>`;
   }
 
@@ -73,11 +73,12 @@ const OmgBabiesV1UI = (HOST) => {
     return `<div class="night"><table><tr><th></th><th>Joy</th><th>Poop</th><th>Energy</th></tr><tr><td>Afternoon dice</td><td>+${d.joy || 0}</td><td>−${d.poop || 0}</td><td>+${d.energy || 0}</td></tr>${m.notes.length ? `<tr><td colspan="4">${esc(m.notes.join(' · '))}</td></tr>` : ''}
       <tr><td>Night</td><td>${n.joy || 0}</td><td>+${n.poop || 0}</td><td>${n.energy || 0}</td></tr><tr><th>Now</th><th>${a.joy}</th><th>${a.poop}</th><th>${a.energy}</th></tr></table></div><button class="btn go" data-act="next">Next ▸</button>`;
   }
+  const waitHTML = s => `<div class="say"><b>${esc(s.players[s.turn].name)}</b> is taking their turn: ${{ morning: '🌅 Morning', afternoon: '☀️ Afternoon', night: '🌙 Night' }[s.phase] || ''}.</div>`;
   function gameHTML() {
     const s = ui.s, p = s.players[ME], my = s.turn === ME, over = s.phase === 'over';
     const rivals = s.players.map((q, i) => i === ME ? '' : `<div class="rival ${s.turn === i ? 'turn' : ''}"><b>${esc(q.name)}</b>${q.joy} Joy · best ${q.peak}<br>👶${E.home(q).length} 💩${q.poop} ⚡${q.energy}</div>`).join('');
     let panel = '';
-    if (over) panel = finalHTML(s); else if (s.phase === 'morning') panel = morningHTML(s, p); else if (s.phase === 'afternoon') panel = afternoonHTML(s, p); else panel = nightHTML(s, p);
+    if (over) panel = finalHTML(s); else if (s.turn !== ME) panel = waitHTML(s); else if (s.phase === 'morning') panel = morningHTML(s, p); else if (s.phase === 'afternoon') panel = afternoonHTML(s, p); else panel = nightHTML(s, p);
     return `<div class="screen"><div class="bar"><button class="menubtn" data-act="sheet" data-s="menu" aria-label="Menu">☰</button><div class="round">Round ${Math.min(s.round, s.cfg.rounds)} of ${s.cfg.rounds}<small>${over ? 'Game over' : { morning: '🌅 Morning', afternoon: '☀️ Afternoon', night: '🌙 Night' }[s.phase]}</small></div><div class="joy"><b>${p.joy}</b><small>best ${p.peak}</small></div></div>
       <div class="rivals">${rivals}</div>${homeHTML(p, s)}<div class="panel" id="panel">${panel}</div></div>`;
   }
@@ -111,7 +112,7 @@ const OmgBabiesV1UI = (HOST) => {
   }
   const act = a => { const r = HOST.act(a); if (!r.ok) toast({ energy: 'Not enough Energy', cost: 'You cannot pay for that', deck: 'No more babies' }[r.error] || 'Not allowed'); return r; };
   const H = {
-    play() { start(); }, menu() { ui.sheet = null; ui.quit = false; HOST.home(); },
+    play() { start(); }, resume() { HOST.resume(); }, newday() { if (HOST.canContinue() && !ui.quit) { ui.quit = true; return render(); } ui.quit = false; start(); }, menu() { ui.sheet = null; ui.quit = false; HOST.home(); },
     bots(d) { ui.settings.bots = +d.n; saveSettings(); render(); }, level(d) { ui.settings.level = d.k; saveSettings(); render(); },
     rounds() { const r = ui.settings.rounds + 2; ui.settings.rounds = r > 11 ? 3 : r; ui.settings = E.cleanSettings(ui.settings); saveSettings(); render(); },
     sheet(d) { ui.sheet = { t: d.s }; render(); }, closesheet() { ui.sheet = null; render(); }, bg() { H.closesheet(); },
@@ -126,12 +127,13 @@ const OmgBabiesV1UI = (HOST) => {
     goal(d) { const slot = +d.i; if (ui.goalPick !== slot) { ui.goalPick = slot; return render(); } const gi = ui.s.goalRow[slot], gname = gi == null ? '' : D.goals[gi].name; const r = act({ type: 'buy', slot }); ui.goalPick = null; ui.hold = []; if (r.ok) toast('Got it: ' + gname); else render(); },
     finish() { ui.hold = []; ui.goalPick = null; act({ type: 'finish' }); render(); }, next() { afterNight(); }, none() {}, engine() { ui.sheet = null; render(); HOST.engineMenu(); },
   };
-  $.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; if (el.dataset.act === 'bg' && e.target !== el) return; const f = H[el.dataset.act]; if (!f) return; if (!['newgame', 'sheet'].includes(el.dataset.act)) ui.quit = false; f(el.dataset); });
+  $.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; if (el.dataset.act === 'bg' && e.target !== el) return; const f = H[el.dataset.act]; if (!f) return; if (!['newgame', 'sheet', 'newday'].includes(el.dataset.act)) ui.quit = false; f(el.dataset); });
   window.__ob = { ui, E, B };
   return {
     ui, render,
     // the engine's game, a fresh copy after every move; from elsewhere (Undo, online play, a reload) the screen's own picks start afresh
-    setGame(s, fresh) { ui.s = s; ui.screen = 'game'; if (fresh) { ui.hold = []; ui.goalPick = null; ui.daycare = null; ui.sheet = null; ui.recap = null; ui.quit = false; } },
+    showRecap(list) { ui.recap = list; ui.sheet = { t: 'recap' }; },
+    setGame(s, fresh, me) { if (me !== undefined) ME = me; ui.s = s; ui.screen = 'game'; if (fresh) { ui.hold = []; ui.goalPick = null; ui.daycare = null; ui.sheet = null; ui.recap = null; ui.quit = false; } },
     front() { ui.screen = 'menu'; ui.s = null; ui.sheet = null; ui.quit = false; render(); },
   };
 };

@@ -18,17 +18,26 @@
   // v1 painted its pastel nursery on the page itself (body::before); here it goes on the look's own places
   const paperCSS = () => { const m = /body::before\s*\{[^}]*?background:\s*([^;]*);/.exec(typeof OmgBabiesLookCSS === "string" ? OmgBabiesLookCSS : ""); return m ? `.tl-look[data-game="omg-babies"],.tl-look-front.ob-front{background:${m[1]};}` : ''; };
 
-  let api = null, table = null, tableUI = null, front = null, resolveFront = null, ending = null, sending = 0, last = '', recap = [];
+  // the engine's seats: you, then the computer parents with the old game's names (a friend online can take one over)
+  function playersFor(settings) {
+    const c = Engine.cleanSettings(settings || {}), D = GAME_DATA, level = { easy: 'easy', normal: 'medium', hard: 'hard' }[c.level] || 'medium';
+    return [{ kind: 'human', name: 'You' }].concat(Array.from({ length: c.bots }, (_, k) => ({ kind: 'bot', level, name: D.names[k % D.names.length] })));
+  }
+  const seen = {};          // the recaps already shown at this screen (a recap is shown when it comes round to your turn)
+  let api = null, table = null, tableUI = null, front = null, frontCtx = null, resolveFront = null, ending = null, sending = 0, last = '', recap = [];
   const play = mv => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv); } finally { sending--; } };
   const host = el => ({
     ns: NS,
     app: () => el,
     act: a => play({ move: 'act', args: { a } }),
     recap: () => recap.slice(),
+    // Continue on the main menu: the game the engine kept, unless it is over
+    canContinue: () => { if (!resolveFront || !frontCtx || !frontCtx.savedGame) return false; const x = frontCtx.savedGame(); return !!(x && !x.over); },
+    resume() { if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'continue' }); } },
     // Start the day! from the main menu, Play again at the end, New game from the menu: always with the menu's settings
     start(settings) {
       const options = { settings: JSON.parse(JSON.stringify(settings || {})) };
-      if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'new', players: [{ kind: 'human', name: 'You' }], options }); return; }
+      if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'new', players: playersFor(options.settings), options }); return; }
       if (ending) { const e = ending; ending = null; e({ action: 'new', options }); return; }
       if (api) api.again();
     },
@@ -49,12 +58,16 @@
       const s = frame.view && frame.view.g; if (!s) return;
       const text = JSON.stringify(s), fresh = text !== last && !sending;          // a move from elsewhere (Undo, online play, a reload): the screen's own picks start afresh
       last = text; recap = (frame.view.recap || []).slice();
-      tableUI.setGame(JSON.parse(text), fresh || tableUI.ui.screen !== 'game');
+      const me = frame.viewer >= 0 ? frame.viewer : (frame.mine && frame.mine.length ? frame.mine[0] : 0), g = JSON.parse(text);
+      tableUI.setGame(g, fresh || tableUI.ui.screen !== 'game', me);
+      // someone else's move made it your turn (a friend online, a reload): what happened since your last turn, once
+      const key = me + ':' + g.round + ':' + g.turn;
+      if (fresh && g.phase === 'morning' && g.turn === me && recap.length && !seen[key] && frame.seats > 1 && g.players.some((p, i) => p.human && i !== me)) { seen[key] = 1; tableUI.showRecap(recap); }
       tableUI.render();
     },
     // the v1 main menu: the babies, the number of players, the computer parents' level and the rounds, Start the day!
     start(F, ctx) {
-      F.classList.add('ob-front'); carryOld();
+      F.classList.add('ob-front'); carryOld(); frontCtx = ctx;
       return new Promise(resolve => {
         resolveFront = c => { resolveFront = null; resolve(c); };
         F.innerHTML = '<div id="app"></div>'; front = OmgBabiesV1UI(host(F.firstChild)); last = '';

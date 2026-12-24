@@ -32,6 +32,9 @@
                          With relay, Undo is the game's own (h.undo) also online: a guest's Undo is done on the host.
      load(text, how)     how.remote: the game came from another device; how.first: the first one, as this device joins (optional second argument)
      privateTurns        true: what the player whose turn it is sees is private (a memory game's peek)
+     seat                for a game whose computer players can hand their seats to people (G.handOver): { take(seat, name), give(seat) }.
+                         info then also gives bots (the computer seats). The host may let a guest play a computer's seat: the seat
+                         becomes theirs (take), and goes back to the computer when they stop playing it, leave or are disconnected (give).
      hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the
                          screen while someone else takes a private turn)
      dock                where the buttons sit: { x: 'left' | 'right', y: 'top' | 'bottom', dx, dy (pixels in from that corner) }, or a function giving that (asked again at each redraw,
@@ -273,7 +276,8 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         const undoOpts = s && s.role === 'watcher' ? '' : `<h3>Undo</h3>
           <label class="tl-opt"><input type="radio" name="tl-mode" value="fair" ${S.mode === 'fair' ? 'checked' : ''}><div><b>Fair play</b><span>${esc((h.undo && h.undo.fairText) || 'Take back your own moves in your turn, as long as nothing hidden was shown and nobody has played since.')}</span></div></label>
           <label class="tl-opt"><input type="radio" name="tl-mode" value="playtest" ${S.mode === 'playtest' ? 'checked' : ''}><div><b>Playtest</b><span>${esc((h.undo && h.undo.playtestText) || 'Undo and redo anything, back through the whole game. Dice and cards come out the same again.')}</span></div></label>`;
-        const together = h.together !== false, seatPlay = !!(h.online && humans.length >= 2);
+        const bots = h.seat && inf ? inf.bots || [] : [], seatPlay = !!(h.online && (humans.length >= 2 || (bots.length && humans.length >= 1)));
+        const together = h.together !== false, seatsToOffer = c => humans.concat(bots).filter((j, k, a) => a.indexOf(j) === k && (!(s && s.role === 'host') || !s.conns.some(o => o !== c && o.mode === 'seat' && o.seats.includes(j)))).sort((a, b) => a - b);
         let online = '';
         if (s && s.role === 'host') {
           const watchOnly = s.conns.every(c => c.mode === 'watch');
@@ -282,7 +286,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
           ${s.conns.map((c, i) => `<div class="tl-guest"><b>${esc(c.peerName || 'Guest')}</b><div class="tl-seg">
             <button data-tl="mode" data-i="${i}" data-mode="watch" class="${c.mode === 'watch' ? 'on' : ''}">Watch</button>
             ${together ? `<button data-tl="mode" data-i="${i}" data-mode="with" class="${c.mode === 'with' ? 'on' : ''}">Play with me</button>` : ''}
-            ${seatPlay ? humans.map(j => `<button data-tl="mode" data-i="${i}" data-mode="seat:${j}" class="${c.mode === 'seat' && c.seats.includes(j) ? 'on' : ''}">Play ${esc(name(j))}</button>`).join('') : ''}
+            ${seatPlay ? seatsToOffer(c).map(j => `<button data-tl="mode" data-i="${i}" data-mode="seat:${j}" class="${c.mode === 'seat' && c.seats.includes(j) ? 'on' : ''}">Play ${esc(c.tookSeats && c.tookSeats.includes(j) && c.computerName ? c.computerName : name(j))}</button>`).join('') : ''}
             <button class="tl-x" data-tl="kick" data-i="${i}" aria-label="Disconnect ${esc(c.peerName || 'them')}">✕</button></div></div>`).join('')}
           ${s.conns.length < MAX_GUESTS ? '<button class="tl-go" data-tl="add">Invite someone else…</button>' : `<p class="tl-sub">That is as many people as can join at once (${MAX_GUESTS}).</p>`}
           <button data-tl="stop">Stop sharing this game</button>`;
@@ -297,16 +301,17 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
           ${seatPlay ? `<button ${together ? '' : 'class="tl-go"'} data-tl="online">Play online, one seat each…</button>` : ''}
           <button data-tl="watch">Let someone watch…</button>
           <button data-tl="sendgame">Send this game as a link…</button>
-          <p class="tl-sub">One device each, no accounts, nothing to pay.${together ? '' : ' This game can be watched, but not played together.'}${h.online && !seatPlay ? ' One seat each needs a game with two people in it.' : ''}</p>`;
+          <p class="tl-sub">One device each, no accounts, nothing to pay.${together ? '' : ' This game can be watched, but not played together.'}${h.online && !seatPlay ? ' One seat each needs a game with two people in it.' : ''}${bots.length ? ' Someone online can take over a computer player\'s seat.' : ''}</p>`;
         }
         return `<h2>New engine (beta)</h2><p class="tl-sub">${esc(h.title || '')}</p>${undoOpts}${online}
           <h3>More</h3><a class="tl-btn" href="../../index.html">Back to the new shelf</a><button data-tl="close">Close</button>`;
       }
       if (kind === 'online') {
-        if (humans.length < 2) return '<h2>Play online</h2><p>Start a game with two people in it first, then come back here.</p><button data-tl="close">Close</button>';
-        const def = humans[humans.length - 1];
-        return `<h2>Play online</h2><p>Which seat does the other person play? You play the rest on this device.</p>
-          ${humans.map(i => `<label class="tl-opt"><input type="radio" name="tl-seat" value="${i}" ${i === def ? 'checked' : ''}><div><b>${esc(name(i))}</b></div></label>`).join('')}
+        const bots = h.seat && inf ? inf.bots || [] : [], offer = humans.concat(bots).sort((a, b) => a - b);
+        if (humans.length < 2 && !(bots.length && humans.length)) return '<h2>Play online</h2><p>Start a game with two people in it first, then come back here.</p><button data-tl="close">Close</button>';
+        const def = humans.length >= 2 ? humans[humans.length - 1] : bots[0];
+        return `<h2>Play online</h2><p>Which seat does the other person play? You play the rest on this device.${bots.length ? ' A computer player\'s seat becomes theirs while they play it, and goes back to the computer when they leave.' : ''}</p>
+          ${offer.filter(i => !(humans.length === 1 && humans.includes(i))).map(i => `<label class="tl-opt"><input type="radio" name="tl-seat" value="${i}" ${i === def ? 'checked' : ''}><div><b>${esc(name(i))}</b>${bots.includes(i) ? '<span>Now a computer player</span>' : ''}</div></label>`).join('')}
           ${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="player">Make the invite link</button><button data-tl="close">Cancel</button>`;
       }
       if (kind === 'together') {
@@ -425,10 +430,22 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       if (S.panel === 'menu') openPanel('menu');
       refresh();
     }
+    // a computer player's seat that a guest plays (h.seat): taken when they start playing it, given back when they stop
+    function giveBack(c, keep) {
+      if (!h.seat || !c.tookSeats) return;
+      for (const j of c.tookSeats.filter(j => !(keep || []).includes(j))) { try { h.seat.give(j); } catch (e) { /* the game refused: it stays a person's */ } }
+      c.tookSeats = c.tookSeats.filter(j => (keep || []).includes(j)); onSaved();
+    }
+    function takeFor(c, j) {
+      const inf = curInfo(); if (!h.seat || !inf || !(inf.bots || []).includes(j)) return;
+      c.computerName = (inf.names || [])[j];
+      let ok = false; try { ok = h.seat.take(j, c.peerName || 'Guest') !== false; } catch (e) { ok = false; }
+      if (ok) { c.tookSeats = (c.tookSeats || []).concat(j); onSaved(); }
+    }
     function setMode(i, mode) {
       const s = S.session, c = s && s.role === 'host' ? s.conns[i] : null; if (!c) return;
-      if (mode === 'watch' || mode === 'with') { c.mode = mode; c.seats = []; }
-      else if (/^seat:\d+$/.test(mode)) { c.mode = 'seat'; c.seats = [+mode.slice(5)]; }
+      if (mode === 'watch' || mode === 'with') { giveBack(c); c.mode = mode; c.seats = []; }
+      else if (/^seat:\d+$/.test(mode)) { const j = +mode.slice(5); giveBack(c, [j]); c.mode = 'seat'; c.seats = [j]; if (!(c.tookSeats || []).includes(j)) takeFor(c, j); }
       syncRoles();
     }
     async function makeInvite(role) {
@@ -467,11 +484,12 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         conn.epoch = 0;
         s.peerName = s.peerName || conn.peerName;
         s.conns.push(conn);
+        if (conn.mode === 'seat') for (const j of conn.seats) takeFor(conn, j);          // (a computer player's seat becomes theirs)
         recompute(s);
         const r = roleOf(s, conn); conn.sentRole = r.key;
         conn.send({ t: 'hello', role: r.role, seats: r.seats, by: s.myName, text: current() || (hist.current && hist.current.text), share: r.share, seq: s.seq });
         conn.on('message', m => onMessage(conn, m));
-        conn.on('close', () => { if (!s.conns.includes(conn)) return; s.conns = s.conns.filter(c => c !== conn); toast((conn.peerName || 'Someone') + ' left.'); if (!s.conns.length) endSession('', false); else syncRoles(); refresh(); });
+        conn.on('close', () => { if (!s.conns.includes(conn)) return; s.conns = s.conns.filter(c => c !== conn); giveBack(conn); toast((conn.peerName || 'Someone') + ' left.'); if (!s.conns.length) endSession('', false); else syncRoles(); refresh(); });
         closePanel();
         toast(conn.mode === 'watch' ? conn.peerName + ' is watching.' : 'Connected to ' + conn.peerName + '. Have fun!');
         syncRoles();
@@ -512,6 +530,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
     }
     function endSession(why, byMe) {
       const s = S.session; if (!s) return;
+      if (s.role === 'host') s.conns.forEach(c => giveBack(c));          // (computer players' seats go back to the computer)
       S.session = null; TL.together = false;
       s.conns.forEach(c => { try { c.send({ t: 'bye' }); } catch (e) { /* gone */ } setTimeout(() => c.close(), 300); });
       if (s.role !== 'host') {

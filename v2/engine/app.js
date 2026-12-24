@@ -451,7 +451,9 @@
       // save slots (G.slots): each slot's saved game as text, using one (it becomes the game Continue picks up), deleting one
       const slots = G.slots > 1 ? { n: G.slots, current: slotNow, get: k => (k === slotNow() ? store.get('game') : store.get('slot:' + k)), use: k => useSlot(k), del: k => { if (k === slotNow()) store.del('game'); else store.del('slot:' + k); } } : null;
       curFront = F;
-      return G.look.start(F, { saved: savedOk(), store, help: () => shell.help(), menu: () => openMenu(), campaign: C, camp, records: C ? recordsList() : [], slots }).then(c => { if (TL.camera && G.look.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
+      // the saved game, read for a front screen's Continue (its state as the game keeps it, its players), or null
+      const savedGame = () => { try { const x = JSON.parse(store.get('game')); if (!x || x.app !== 1 || x.version !== G.version) return null; const st = G.decode(JSON.parse(JSON.stringify(x.state))); return { state: st, players: x.players, over: G.isOver(st) }; } catch (e) { return null; } };
+      return G.look.start(F, { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), campaign: C, camp, records: C ? recordsList() : [], slots }).then(c => { if (TL.camera && G.look.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
     }
     function openMenu() {
       for (const d of Object.values(drivers)) d.pause();
@@ -482,6 +484,19 @@
       } catch (e) { shell.toast('The export did not work: ' + (e && e.message || e)); }
       resume();
     }
+    // a computer player's seat handed to a person online, or back to the computer (G.handOver, the move _seat; table.js offers it)
+    function handOver(seat, person, name) {
+      if (!G.handOver || !state || !save || G.isOver(state)) return false;
+      const p = save.players[seat]; if (!p || (person ? p.kind !== 'bot' : p.kind !== 'human' || !p.computer)) return false;
+      const mv = { move: '_seat', args: person ? { seat, person: true, name: name || p.name } : { seat, person: false } };
+      const r = TL.apply(G, state, seat, mv); if (!r.ok) return false;
+      const seen = save.seen;
+      save.players = save.players.slice();
+      save.players[seat] = person ? { kind: 'human', name: name || p.name, computer: { name: p.name, level: p.level } } : { kind: 'bot', name: p.computer.name, level: p.computer.level };
+      commit(r, mv, seat); save.seen = seen; write(true);
+      if (!person) tick();
+      return true;
+    }
     function resume() { for (const d of Object.values(drivers)) d.resume(); lastT = Date.now(); tick(); }
 
     // ---- Undo, online play and watching (table.js) ----
@@ -493,7 +508,7 @@
         read: () => (screen === 'table' && save ? store.get('game') : null),
         load: text => { if (load(text)) { shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } } },
         info: text => { try { const x = JSON.parse(text), s = G.decode(x.state), act = TL.active(G, s), hs = x.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
-          return { game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), humans: hs, names: x.players.map(p => p.name), over: G.isOver(s) }; } catch (e) { return null; } },
+          return { game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), humans: hs, names: x.players.map(p => p.name), over: G.isOver(s), bots: G.handOver ? x.players.map((p, i) => (p.kind === 'bot' ? i : -1)).filter(i => i >= 0) : [] }; } catch (e) { return null; } },
         same: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); delete x.seen; delete y.seen; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return a === b; } },
         reveals: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); return revealed(G, G.decode(x.state), G.decode(y.state), y.players.length); } catch (e) { return false; } },
         inGame: () => screen === 'table',
@@ -516,6 +531,7 @@
           },
         } : undefined,
         privateTurns: !!G.privateTurns,
+        seat: G.handOver ? { take: (seat, name) => handOver(seat, true, name), give: seat => handOver(seat, false) } : undefined,
         dock: G.dock === false ? false : G.dock || { x: 'left', y: 'top' },          // (false: no buttons on the table; a game's own screen has them in its own menu)
       });
     }

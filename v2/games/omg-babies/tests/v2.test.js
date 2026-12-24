@@ -52,6 +52,27 @@ test('refused actions are refused as before, and the recap lists each computer p
   let s = TL.newGame(G, { seed: 3, options: { settings: { bots: 3 } } });
   assert.equal(TL.apply(G, s, 0, { move: 'act', args: { a: { type: 'finish' } } }).error, 'phase');
   for (const t of ['toAfternoon', 'finish', 'next']) s = TL.apply(G, s, 0, { move: 'act', args: { a: { type: t } } }).state;
-  assert.equal(s.recap.length, 3);
-  assert.ok(s.recap.every(r => typeof r.name === 'string' && typeof r.notes === 'string'));
+  assert.equal(s.recaps[0].length, 3);
+  assert.ok(s.recaps[0].every(r => typeof r.name === 'string' && typeof r.notes === 'string'));
+});
+
+const plays = (s, seat, t) => { const r = TL.apply(G, s, seat, { move: 'act', args: { a: { type: t } } }); assert.ok(r.ok, t + ': ' + r.error); return r.state; };
+test('online: a friend takes a computer parent\'s seat (and its babies), plays their own turns, and gives it back to the computer', () => {
+  const players = [{ kind: 'human', name: 'You' }, { kind: 'bot', name: 'Maya' }, { kind: 'bot', name: 'Theo' }];
+  let s = TL.newGame(G, { seed: 4, players, options: { settings: { bots: 2, rounds: 3 } } });
+  const babies = plain(s.g.players[1].babies);
+  let r = TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person: true, name: 'Ana' } }); assert.ok(r.ok, r.error); s = r.state;
+  assert.equal(s.g.players[1].name, 'Ana'); assert.ok(s.g.players[1].human); assert.deepEqual(plain(s.g.players[1].babies), babies);
+  assert.deepEqual(G.active(s), [0]);
+  for (const t of ['toAfternoon', 'finish', 'next']) s = plays(s, 0, t);
+  assert.deepEqual(G.active(s), [1], 'my Next stops at Ana\'s turn');
+  assert.equal(TL.apply(G, s, 0, { move: 'act', args: { a: { type: 'toAfternoon' } } }).ok, false, 'not my turn now');
+  for (const t of ['toAfternoon', 'finish', 'next']) s = plays(s, 1, t);
+  assert.deepEqual(G.active(s), [0], 'Ana\'s Next lets Theo play, then it is mine');
+  assert.deepEqual(G.viewFor(s, 0).recap.map(x => x.name), ['Ana', 'Theo'], 'my recap: everyone since my last turn');
+  assert.deepEqual(G.viewFor(s, 1).recap.map(x => x.name), ['Theo']);
+  for (const t of ['toAfternoon', 'finish', 'next']) s = plays(s, 0, t);
+  r = TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person: false } }); assert.ok(r.ok, r.error); s = r.state;
+  assert.equal(s.g.players[1].name, 'Maya'); assert.deepEqual(G.active(s), [0], 'Maya played her turn at once, then Theo');
+  assert.equal(TL.apply(G, s, 2, { move: '_seat', args: { seat: 0, person: true, name: 'X' } }).ok, false, 'a person\'s seat cannot be taken');
 });

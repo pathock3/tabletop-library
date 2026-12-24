@@ -70,5 +70,47 @@
   "find": "  window.__ob = { ui, E, B };\n  render();\n})();",
   "replace": "  window.__ob = { ui, E, B };\n  return {\n    ui, render,\n    // the engine's game, a fresh copy after every move; from elsewhere (Undo, online play, a reload) the screen's own picks start afresh\n    setGame(s, fresh) { ui.s = s; ui.screen = 'game'; if (fresh) { ui.hold = []; ui.goalPick = null; ui.daycare = null; ui.sheet = null; ui.recap = null; ui.quit = false; } },\n    front() { ui.screen = 'menu'; ui.s = null; ui.sheet = null; ui.quit = false; render(); },\n  };\n};",
   "count": 1
+ },
+ {
+  "why": "Patrick's pick (Dec 24): Continue on the main menu picks up the game the engine saved; Start the day! then asks for a second tap, so a saved game is never lost by accident",
+  "find": "<button class=\"btn go\" data-act=\"play\">Start the day!</button>",
+  "replace": "${HOST.canContinue() ? '<button class=\"btn go\" data-act=\"resume\">Continue</button>' : ''}<button class=\"btn ${HOST.canContinue() ? (ui.quit ? 'sun' : '') : 'go'}\" data-act=\"newday\">${HOST.canContinue() && ui.quit ? 'Tap again to start a new game' : 'Start the day!'}</button>",
+  "count": 1
+ },
+ {
+  "why": "(Continue, and the second tap on Start the day!)",
+  "find": "play() { start(); },",
+  "replace": "play() { start(); }, resume() { HOST.resume(); }, newday() { if (HOST.canContinue() && !ui.quit) { ui.quit = true; return render(); } ui.quit = false; start(); },",
+  "count": 1
+ },
+ {
+  "why": "(the second tap is asked for again after any other tap)",
+  "find": "if (!['newgame', 'sheet'].includes(el.dataset.act)) ui.quit = false;",
+  "replace": "if (!['newgame', 'sheet', 'newday'].includes(el.dataset.act)) ui.quit = false;",
+  "count": 1
+ },
+ {
+  "why": "online, each person sees their own home: the screen's seat (ME) is the seat at this device",
+  "find": "B = Bots, ME = 0;",
+  "replace": "B = Bots; let ME = 0;",
+  "count": 1
+ },
+ {
+  "why": "(someone else's turn, a person at another device: the screen waits for them)",
+  "find": "  function gameHTML() {",
+  "replace": "  const waitHTML = s => `<div class=\"say\"><b>${esc(s.players[s.turn].name)}</b> is taking their turn: ${{ morning: '🌅 Morning', afternoon: '☀️ Afternoon', night: '🌙 Night' }[s.phase] || ''}.</div>`;\n  function gameHTML() {",
+  "count": 1
+ },
+ {
+  "why": "(the panel)",
+  "find": "if (over) panel = finalHTML(s); else if (s.phase === 'morning')",
+  "replace": "if (over) panel = finalHTML(s); else if (s.turn !== ME) panel = waitHTML(s); else if (s.phase === 'morning')",
+  "count": 1
+ },
+ {
+  "why": "(the seat comes with the game; and the recap of what happened since your last turn, when it comes round to you)",
+  "find": "    setGame(s, fresh) { ui.s = s; ui.screen = 'game';",
+  "replace": "    showRecap(list) { ui.recap = list; ui.sheet = { t: 'recap' }; },\n    setGame(s, fresh, me) { if (me !== undefined) ME = me; ui.s = s; ui.screen = 'game';",
+  "count": 1
  }
 ]
