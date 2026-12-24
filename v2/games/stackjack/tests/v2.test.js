@@ -1,4 +1,4 @@
-// Stackjack on the engine: the same game as the old version, move for move, with its v1 screens.
+// Stackjack on the engine: the old game's rules with Patrick's playtest changes (Dec 24), with its v1 screens.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('vm');
@@ -9,10 +9,6 @@ const TL = loadToolkit();
 for (const f of ['data', 'rules', 'ai', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/stackjack/${f}.js`), { filename: `v2/games/stackjack/${f}.js` });
 const { StackjackGame: G, StackjackPieces: P } = vm.runInThisContext('({ StackjackGame, StackjackPieces })');
 
-const OLD = scriptsOf(read('games/stackjack/index.html'));
-const box = vm.createContext({ console });
-for (const id of ['data', 'engine', 'ai']) vm.runInContext(OLD[id], box, { filename: 'games/stackjack#' + id });
-const { Engine: OE, AI: OA } = vm.runInContext('({ Engine, AI })', box);
 const plain = x => JSON.parse(JSON.stringify(x));
 const SEATS = [{ name: 'You', kind: 'human' }, { name: 'Easy', kind: 'ai', level: 'easy' }, { name: 'Medium', kind: 'ai', level: 'medium' }, { name: 'Hard', kind: 'ai', level: 'hard' }];
 
@@ -24,36 +20,73 @@ test('the pieces: every card and token drawn, and pieces.csv matches', () => {
   assert.deepEqual(piecesProblems('stackjack', G, P), []);
 });
 
-test('the same game: whole games (the old computer in every seat) come out move for move as in the old version', () => {
-  for (let seed = 1; seed <= 6; seed++) {
-    const opts = { seats: SEATS, quick: seed % 2 === 0 };
-    const o = OE.newGame({ seats: plain(SEATS), seed, quick: opts.quick });
-    let s = TL.newGame(G, { seed, options: opts });
-    assert.deepEqual(plain(s.g), plain(o), 'seed ' + seed + ' setup');
-    let k = 0;
-    for (; k < 20000 && o.phase !== 'over'; k++) {
-      let mv;
-      if (o.pending) mv = { move: 'answer', args: { id: OA.answer(o, o.pending.who != null ? o.pending.who : 0) || o.pending.opts[0].id } };
-      else { const p = OE.openPlayers(o)[k % OE.openPlayers(o).length]; mv = { move: 'act', args: { p, id: OA.answer(o, p) } }; }
-      const ro = mv.move === 'answer' ? OE.answer(o, mv.args.id) : OE.act(o, mv.args.p, mv.args.id);
-      const r = TL.apply(G, s, 0, mv);
-      assert.equal(r.ok, ro.ok, 'seed ' + seed + ' step ' + k + ' ' + JSON.stringify(mv) + ' ' + (r.error || ro.error));
-      if (r.ok) s = r.state;
-      assert.deepEqual(plain(s.g), plain(o), 'seed ' + seed + ' step ' + k);
+const OPEN = g => Engine.openPlayers(g) || [];
+// a whole game with the computer in every seat, as the screen plays it (its answers, and each player's turn in order)
+function playOut(seed, quick) {
+  let s = TL.newGame(G, { seed, options: { seats: SEATS, quick } }), k = 0, turns = [];
+  for (; k < 20000 && s.g.phase !== 'over'; k++) {
+    const g = s.g; let mv;
+    if (g.pending) mv = { move: 'answer', args: { id: AI.answer(g, g.pending.who != null ? g.pending.who : 0) || g.pending.opts[0].id } };
+    else {
+      const open = OPEN(g); assert.equal(open.length, 1, 'one player at a time');
+      const p = open[0]; for (const j of g.part) if (j !== p) assert.equal(TL.apply(G, s, 0, { move: 'act', args: { p: j, id: 'pass' } }).ok, false, 'not ' + j + '\'s turn');
+      turns.push(p); mv = { move: 'act', args: { p, id: AI.answer(g, p) } };
     }
-    assert.equal(o.phase, 'over', 'seed ' + seed + ' finished after ' + k);
+    const r = TL.apply(G, s, 0, mv); assert.ok(r.ok, 'seed ' + seed + ' step ' + k + ' ' + JSON.stringify(mv) + ' ' + r.error); s = r.state;
+    if (!s.g.pending) Engine.auditCards(s.g);          // (while a question waits, a drawn card can be in hand)
+    for (const p of s.g.pl) assert.ok(p.pts <= s.g.winAt, 'nobody goes past ' + s.g.winAt);
+  }
+  return { s, k, turns };
+}
+const { Engine, AI } = vm.runInThisContext('({ Engine, AI })');
+
+test('Patrick\'s playtest changes (Dec 24): two each of 1 to 5, turns around the table, 3/2/1/0, exactly 21, two rows of wildcards', () => {
+  const s = TL.newGame(G, { seed: 3, options: { seats: SEATS } }), g = s.g;
+  for (const i of g.part) {
+    const mine = Object.values(g.cards).filter(c => c.o === i).map(c => c.id).sort();
+    assert.deepEqual(mine, ['five', 'five', 'four', 'four', 'one', 'one', 'three', 'three', 'two', 'two']);
+  }
+  assert.deepEqual(GAME_DATA.rules.POINTS_BY_PLACE[4], [3, 2, 1, 0]);
+  // the first player goes first, then round the table; a pass or a hit passes the turn on
+  let t = s; const seen = [];
+  for (let n = 0; n < 4 && !t.g.pending; n++) { const p = OPEN(t.g)[0]; seen.push(p); const r = TL.apply(G, t, 0, { move: 'act', args: { p, id: 'pass' } }); assert.ok(r.ok); t = r.state; }
+  assert.deepEqual(seen, [0, 1, 2, 3].map(k => (g.first + k) % 4));
+  // points that would take you past 21 are not scored: everyone at 20, everyone passes at once
+  const x = JSON.parse(JSON.stringify(s.g)); x.pl.forEach(p => { p.pts = 20; });
+  let u = { g: G.decode({ g: x }).g };
+  for (let n = 0; n < 4 && !u.g.pending; n++) u = TL.apply(G, u, 0, { move: 'act', args: { p: OPEN(u.g)[0], id: 'pass' } }).state;
+  while (u.g.pending && u.g.pending.kind !== 'results') u = TL.apply(G, u, 0, { move: 'answer', args: { id: u.g.pending.opts[0].id } }).state;
+  const rows = u.g.result.rows, byPlace = rows.filter(r => !r.busted).sort((a, b) => a.place - b.place);
+  assert.equal(byPlace[0].pts, 0); assert.equal(byPlace[0].over, 3, 'first place would pass 21');
+  assert.equal(byPlace[2].pts, 1, 'third place lands on 21');
+  assert.ok(u.g.pl.every(p => p.pts <= 21));
+});
+
+test('whole games with the computer in every seat play to the end, one turn at a time, landing on exactly the winning score', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const { s, k } = playOut(seed, seed % 2 === 0), g = s.g;
+    assert.equal(g.phase, 'over', 'seed ' + seed + ' finished after ' + k);
+    assert.equal(g.pl[g.winner].pts, g.winAt, 'seed ' + seed + ': the winner has exactly ' + g.winAt);
   }
 });
 
-test('random choices among every option are taken exactly as the old rules take them', () => {
+test('the draft: a row of one wildcard per player, everyone takes one, then a second row', () => {
+  let s = TL.newGame(G, { seed: 5, options: { seats: SEATS } });
+  for (let k = 0; k < 5000 && s.g.phase !== 'draft'; k++) { const g = s.g; const mv = g.pending ? { move: 'answer', args: { id: AI.answer(g, g.pending.who != null ? g.pending.who : 0) || g.pending.opts[0].id } } : { move: 'act', args: { p: OPEN(g)[0], id: AI.answer(g, OPEN(g)[0]) } }; s = TL.apply(G, s, 0, mv).state; }
+  assert.equal(s.g.phase, 'draft'); assert.equal(s.g.market.length, 4); assert.equal(s.g.draft.row, 1);
+  for (let n = 0; n < 4; n++) s = TL.apply(G, s, 0, { move: 'answer', args: { id: s.g.pending.opts[0].id } }).state;
+  assert.equal(s.g.draft.row, 2); assert.equal(s.g.market.length, 4, 'a fresh row of four');
+  for (let n = 0; n < 4; n++) s = TL.apply(G, s, 0, { move: 'answer', args: { id: s.g.pending.opts[0].id } }).state;
+  assert.equal(s.g.phase, 'play'); for (const i of s.g.part) assert.equal(Object.values(s.g.cards).filter(c => c.o === i).length, 12, 'two wildcards each');
+});
+
+test('random choices among every option are always accepted, and the cards all stay accounted for', () => {
   for (let seed = 1; seed <= 4; seed++) {
-    const o = OE.newGame({ seats: plain(SEATS), seed }), pick = TL.random({ rng: TL.seedFrom('sj' + seed) });
+    const pick = TL.random({ rng: TL.seedFrom('sj' + seed) });
     let s = TL.newGame(G, { seed, options: { seats: SEATS } });
-    for (let k = 0; k < 600 && o.phase !== 'over'; k++) {
+    for (let k = 0; k < 600 && s.g.phase !== 'over'; k++) {
       const ms = G.candidates(s); if (!ms.length) break;
-      const mv = ms[pick.int(0, ms.length - 1)], ro = mv.move === 'answer' ? OE.answer(o, mv.args.id) : OE.act(o, mv.args.p, mv.args.id), r = TL.apply(G, s, 0, mv);
-      assert.equal(r.ok, ro.ok); if (r.ok) s = r.state;
-      assert.deepEqual(plain(s.g), plain(o));
+      const r = TL.apply(G, s, 0, ms[pick.int(0, ms.length - 1)]); assert.ok(r.ok, r.error); s = r.state; if (!s.g.pending) Engine.auditCards(s.g);
     }
   }
 });

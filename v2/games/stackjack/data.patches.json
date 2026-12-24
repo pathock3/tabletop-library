@@ -1,0 +1,74 @@
+[
+ {
+  "why": "Patrick, Dec 24: land on exactly the winning score (a round that would take you past it scores you nothing)",
+  "find": "WIN_POINTS: 21, QUICK_WIN_POINTS: 13,   // the game ends at the end of a round in which someone has this many points (or more)",
+  "replace": "WIN_POINTS: 21, QUICK_WIN_POINTS: 13,   // the game ends at the end of a round in which someone has exactly this many points (points that would take you past it are not scored)",
+  "count": 1
+ },
+ {
+  "why": "Patrick, Dec 24: fewer points each round, 3/2/1/0 for four players. Other counts: first 3, last 0 (with two, 1), and always a 1 so an exact landing stays possible",
+  "find": "POINTS_BY_PLACE: { 2: [6, 2], 3: [6, 4, 2], 4: [6, 4, 3, 1], 5: [6, 5, 3, 2, 1], 6: [6, 5, 4, 3, 2, 1] },",
+  "replace": "POINTS_BY_PLACE: { 2: [3, 1], 3: [3, 1, 0], 4: [3, 2, 1, 0], 5: [3, 2, 1, 1, 0], 6: [3, 2, 2, 1, 1, 0] },",
+  "count": 1
+ },
+ {
+  "why": "Patrick, Dec 24: the draft is a row of one wildcard per player, everyone takes one, then a second row",
+  "find": "    marketPerPlayer: 2,            // wildcards dealt face up for each player\n    picksPerPlayer: 2,             // everyone drafts this many",
+  "replace": "    marketPerPlayer: 1,            // wildcards dealt face up for each player, in each row\n    picksPerPlayer: 2,             // everyone drafts this many: one from each row (a new row is dealt for each pick)\n    NUMBER_COPIES: 2,              // copies of each number card in a starting deck",
+  "count": 1
+ },
+ {
+  "why": "Patrick, Dec 24: turns go around the table; a computer player decides at once and its move shows for a moment",
+  "find": "    aiThinkMs: [500, 1500],        // a computer player hits or passes at a random moment between these (milliseconds), on its own clock",
+  "replace": "    aiTurnMs: 900,                 // a computer player decides at once on its turn; the move before it shows for this long (milliseconds)",
+  "count": 1
+ },
+ {
+  "why": "(the Hard computer's 'close to the target' was one first-place round: now 3 points, since first place scores 3)",
+  "find": "closeToTarget: 6,",
+  "replace": "closeToTarget: 3,",
+  "count": 1
+ },
+ {
+  "why": "Patrick, Dec 24: the starting deck is two each of 1 to 5",
+  "find": "  // The 9 number cards every player starts with: one each of 1 to 9. All fixed; there is no Ace and there are no suits.\n  numbers: [\n    ...['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].map(",
+  "replace": "  // The number cards every player starts with: two each of 1 to 5 (rules.NUMBER_COPIES). All fixed; there is no Ace and there are no suits.\n  numbers: [\n    ...['one', 'two', 'three', 'four', 'five'].map(",
+  "count": 1
+ },
+ {
+  "why": "(How to Play: the starting deck)",
+  "find": "Everyone starts with the same nine number cards, 1 through 9, shuffled into their own deck.",
+  "replace": "Everyone starts with the same ten number cards, two each of 1 through 5, shuffled into their own deck.",
+  "count": 1
+ },
+ {
+  "why": "(How to Play: turns)",
+  "find": "{ title: 'Hit or pass, no waiting', text: 'There are no turns. Hit whenever you like and see the card at once; your chip moves up the leaderboard as your total grows. Pass locks in your score. When everyone has passed, the round ends.' },",
+  "replace": "{ title: 'Take turns: hit or pass', text: \"Play goes around the table. On your turn, hit to take one card, or pass to lock in your score; then it is the next player's turn. Your chip moves up the leaderboard as your total grows. When everyone has passed, the round ends.\" },",
+  "count": 1
+ },
+ {
+  "why": "(How to Play: points, the draft and the win)",
+  "find": "{ title: 'Draft and race to 21 points', text: 'The best total scores the most points (6 for first). Then everyone drafts wildcards to stack their deck, fewest points first. The first player to reach 21 points wins.' },",
+  "replace": "{ title: 'Draft and land on 21 points', text: 'First place in a round scores 3 points, second 2, third 1 and last 0. Then a row of wildcards comes out, one for each player, and everyone takes one, fewest points first; then a second row, and everyone takes another. Land on exactly 21 points to win: a round that would take you past 21 scores you nothing.' },",
+  "count": 1
+ },
+ {
+  "why": "(the first tip)",
+  "find": "Between rounds, draft wildcards to stack your deck. First to 21 points wins.'],",
+  "replace": "Between rounds, draft wildcards to stack your deck. Land on exactly 21 points to win.'],",
+  "count": 1
+ },
+ {
+  "why": "(the turn tip)",
+  "find": "turn: ['Hit or Pass', \"Hit as often as you like and see each card at once; nobody takes turns. Pass locks in your score. The round ends when everyone has passed.\"],",
+  "replace": "turn: ['Your turn', \"Hit to take a card, or pass to lock in your score. Then it's the next player's turn. The round ends when everyone has passed.\"],",
+  "count": 1
+ },
+ {
+  "why": "(the draft tip)",
+  "find": "draft: ['Draft wildcards', 'Pick 2 wildcards for your deck. Whoever has the fewest points picks first.'],",
+  "replace": "draft: ['Draft wildcards', 'A row of wildcards comes out, one for each player. Take one, fewest points first. Then a new row comes out and everyone takes another.'],",
+  "count": 1
+ }
+]

@@ -1,4 +1,4 @@
-/* Stackjack: the v1 "engine" script (games/stackjack/index.html), byte for byte. */
+/* Stackjack: the v1 "engine" script (games/stackjack/index.html), with the changes in rules.patches.json (v2's rule changes). Do not edit by hand. */
 // ---- THE RULES ENGINE: pure, no DOM. State is plain JSON. The engine never goes past a pending decision: it stops with `s.pending`, and `answer(s, optionId)` carries on. ----
 const Engine = (() => {
   const D = GAME_DATA, R = D.rules, T = R.target;
@@ -96,7 +96,7 @@ const Engine = (() => {
       tick: 1, phase: 'play', tiebreak: false, result: null, history: [], draft: null, winner: null, cause: {}, handoff: null };
     seats.forEach((st, i) => {
       const p = { name: st.name || 'Player ' + (i + 1), kind: st.kind || 'ai', level: st.level || 'medium', deck: [], line: [], load: 0, status: 'active', last: 'none', getaway: null, prio: false, known: { top: [], bottom: null, all: null, hidden: {}, tell: [] }, pts: 0, lastDrawn: null };
-      D.numbers.forEach(c => p.deck.push(inst(s, c.id, i))); /* RULING: setup makes exactly one of each number card, 9 in all */
+      D.numbers.forEach(c => { for (let k = 0; k < (R.NUMBER_COPIES || 1); k++) p.deck.push(inst(s, c.id, i)); }); /* Patrick, Dec 24: two each of 1 to 5, 10 in all */
       shuffle(s, p.deck); s.pl.push(p); s.part.push(i);
     });
     D.wild.forEach(c => { if (!(s.friendly && c.mean)) for (let k = 0; k < R.WILDCARD_COPIES; k++) s.wild.push(inst(s, c.id, -1)); });
@@ -497,12 +497,15 @@ const Engine = (() => {
     }
     return out;
   };
-  /* There are no turns. Everyone hits whenever they like and sees the new card at once; Pass locks in your score. The round ends when every player still in it has passed. The engine sits in 'open' while that goes on; `act` is how a player (or the computer) hits or passes, and while any question is waiting for an answer nobody else can act. */
+  /* Turns go around the table (Patrick, Dec 24; v1 had none): on your turn you hit or pass, then the next player still in the round goes. Pass locks in your score. The round ends when every player still in it has passed. The engine sits in 'open' while that goes on; `act` is how a player (or the computer) hits or passes, and while any question is waiting for an answer nobody else can act. */
   H.turn = (s, t, a) => {
     if (t.step === 0 || t.step === 'check') {
-      const live = alive(s);
+      const live = alive(s), fresh = t.step === 0;
       for (const i of live) if (s.pl[i].getaway !== null && !s.pl[i].locked) { s.pl[i].locked = true; s.pl[i].last = 'pass'; log(s, `${nameOf(s, i)} is locked in at 17 (Getaway Car).`, i); }
       if (!live.length || live.every(i => s.pl[i].locked)) { if (live.length) log(s, 'Everyone has passed. The round ends.'); done(s, t); s.stack.push({ t: 'reveal', step: 0 }); return; }
+      const can = i => s.pl[i] && s.pl[i].status === 'active' && !s.pl[i].locked;
+      if (fresh || t.next || !can(s.active)) { let p = fresh && s.part.includes(s.first) ? s.first : nextSeat(s, s.active), k = 0; while (!can(p) && k++ < s.part.length) p = nextSeat(s, p); s.active = p; }
+      t.next = false;
       t.step = 'open';
     }
   };
@@ -514,12 +517,13 @@ const Engine = (() => {
     for (const e of canUseFree(s, p)) opts.push(opt('use' + e.c.u, 'Use ' + DEF[e.c.id].name, { u: e.c.u }));
     return opts.filter(o => !o.off);
   }
-  const openPlayers = s => isOpen(s) ? alive(s).filter(i => !s.pl[i].locked) : null;
+  const openPlayers = s => isOpen(s) ? alive(s).filter(i => !s.pl[i].locked && i === s.active) : null;
   function act(s, p, a) {
     if (!isOpen(s)) return { ok: false, error: 'not now' };
     const pl = s.pl[p]; if (!pl || pl.status !== 'active' || pl.locked) return { ok: false, error: 'cannot act' };
+    if (p !== s.active) return { ok: false, error: 'not your turn' };
     if (!turnOptions(s, p).some(o => o.id === a)) return { ok: false, error: 'not an option' };
-    const t = top(s); s.active = p; t.step = 'check';
+    const t = top(s); s.active = p; t.step = 'check'; t.next = a === 'hit' || a === 'pass' || a === 'double';
     if (a === 'hit') { pl.hitRound = true; s.stack.push({ t: 'draw', p, how: 'hit', step: 0 }); }
     else if (a === 'pass') { pl.locked = true; pl.last = 'pass'; log(s, `${nameOf(s, p)} passes: ${nameOf(s, p)}'s score is locked in.`, p); }
     else if (a === 'double') { pl.hitRound = true; const e = entry(s, p, 'double-down'); s.stack.push({ t: 'abil', u: e.c.u, h: p, step: 0, d: {} }); }
@@ -578,8 +582,9 @@ const Engine = (() => {
         if (faceUp(s, i, 'sandbag') && ok.length >= 2 && place[i] === Math.max(...ok.map(j => place[j]))) s.pl[i].prio = true;
       }
     }
+    const over = {}; s.part.forEach(i => { if (pts[i] && s.pl[i].pts + pts[i] > s.winAt) { over[i] = pts[i]; pts[i] = 0; log(s, `${nameOf(s, i)} would go past ${s.winAt} points, so scores nothing this round.`, i); } });
     s.part.forEach(i => { s.pl[i].pts += pts[i]; });
-    s.result = { round: s.round, rows: s.part.map(i => ({ p: i, total: info[i] ? info[i].total : null, busted: s.pl[i].status === 'busted', place: s.pl[i].status === 'busted' ? null : place[i], pts: pts[i], line: s.pl[i].line.map(e => ({ id: e.c.id, u: e.c.u })), load: s.pl[i].load, prio: s.pl[i].prio, arrived: s.pl[i].arrivedAt })) };
+    s.result = { round: s.round, rows: s.part.map(i => ({ p: i, total: info[i] ? info[i].total : null, busted: s.pl[i].status === 'busted', place: s.pl[i].status === 'busted' ? null : place[i], pts: pts[i], over: over[i] || 0, line: s.pl[i].line.map(e => ({ id: e.c.id, u: e.c.u })), load: s.pl[i].load, prio: s.pl[i].prio, arrived: s.pl[i].arrivedAt })) };
     s.history.push({ round: s.round, tiebreak: s.tiebreak, pts: Object.fromEntries(s.part.map(i => [i, pts[i]])), len: Object.fromEntries(s.part.map(i => [i, s.pl[i].line.length])), hit: Object.fromEntries(s.part.map(i => [i, !!s.pl[i].hitRound])), open: Object.fromEntries(s.part.map(i => [i, s.pl[i].opening])), run: Object.fromEntries(s.part.map(i => [i, !!s.pl[i].runRound])) });
     log(s, `Round ${s.round} scores: ` + s.part.map(i => `${nameOf(s, i)} ${pts[i]}`).join(', ') + '.');
     s.phase = 'results';
@@ -609,13 +614,14 @@ const Engine = (() => {
     const pri = s.part.filter(i => s.pl[i].prio).map(mk).sort(byPts), rest = s.part.filter(i => !s.pl[i].prio).map(mk).sort(byPts);
     const order = pri.concat(rest).map(x => x.i);
     const ties = (arr) => arr.some((x, k) => k && arr[k - 1].pts === x.pts);
-    s.draft = { order: order.concat(order), k: 0, tie: ties(pri) || ties(rest), picks: [] };
+    s.draft = { order: order.concat(order), k: 0, tie: ties(pri) || ties(rest), picks: [], row: 1, per: order.length };
     s.phase = 'draft'; log(s, 'Draft: ' + order.map(i => nameOf(s, i)).join(', ') + (s.draft.tie ? ' (ties broken at random)' : '') + '.');
     s.stack = [{ t: 'draftpick', step: 0 }];
   }
   H.draftpick = (s, t, a) => {
     const dr = s.draft;
     if (t.step === 1) { const u = idx(a), k = s.market.findIndex(c => c.u === u), c = s.market.splice(k, 1)[0], p = dr.order[dr.k]; c.o = p; s.pl[p].deck.push(c); dr.picks.push({ p, u: c.u }); log(s, `${nameOf(s, p)} drafts ${DEF[c.id].name}.`, p); dr.k++; t.step = 0; }
+    if (dr.row && dr.k < dr.order.length && dr.k >= dr.per * dr.row) { s.removed.push(...s.market.splice(0)); s.market = s.wild.splice(0, Math.min(s.wild.length, R.marketPerPlayer * s.n)); dr.row++; log(s, 'A new row of wildcards comes out.'); }
     if (dr.k >= dr.order.length || !s.market.length) { done(s, t); s.removed.push(...s.market.splice(0)); cleanup(s, false); s.round++; s.first = nextSeat(s, s.first); s.draft = null; startRound(s); return; }
     const p = dr.order[dr.k];
     ask(s, p, 'pick', `${nameOf(s, p)}: pick a wildcard`, s.market.map(c => opt('c' + c.u, DEF[c.id].name, { u: c.u }))); t.step = 1;
@@ -632,7 +638,7 @@ const Engine = (() => {
   // ---------- views and helpers for the UI and the AI ----------
   const deckList = (s, p) => Object.values(s.cards).filter(c => c.o === p && !s.removed.includes(c)).map(c => c.id);
   function viewFor(s, who, forAI) {          // what `who` may know: everything public, plus their own hidden card and private info
-    const showAll = s.showAll && !forAI, pend = s.pending || (isOpen(s) && s.pl[who] && s.pl[who].status === 'active' && !s.pl[who].locked ? { who, kind: 'turn', prompt: '', opts: turnOptions(s, who) } : null);
+    const showAll = s.showAll && !forAI, pend = s.pending || (isOpen(s) && s.pl[who] && s.pl[who].status === 'active' && !s.pl[who].locked && who === s.active ? { who, kind: 'turn', prompt: '', opts: turnOptions(s, who) } : null);
     const v = JSON.parse(JSON.stringify(Object.assign({}, s, { cards: null, stack: null })));
     v.me = who; delete v.rng; v.cards = null; v.wild = s.wild.length;
     const idOf = u => (s.cards[u] ? s.cards[u].id : '?');

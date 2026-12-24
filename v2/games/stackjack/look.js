@@ -5,8 +5,8 @@
    players', the cards and decks, the leaderboard, the round results, the draft, the end, How to Play, the tips, the log,
    Settings and the menu.
    The engine runs the rest: the rules (the old game's own, in game.js), Undo, saving (Continue), online play, watching
-   and its menu (Menu → Undo, online play and more). The computer players are played by this screen, each on its own
-   clock as in v1 (by the host's screen, online).
+   and its menu (Menu → Undo, online play and more). The computer players are played by this screen, each on its turn
+   (by the host's screen, online); a card drawn flies in from its deck (TL.motion).
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -40,7 +40,8 @@
   });
 
   const look = {
-    css: typeof StackjackLookCSS === 'string' ? StackjackLookCSS : '',
+    // v1's stylesheet, plus the player whose turn it is (turns go around the table since Dec 24): their panel lit in their own colour
+    css: (typeof StackjackLookCSS === 'string' ? StackjackLookCSS : '') + '\n.pnl.turn { background: rgba(255,255,255,.07); box-shadow: 0 0 0 2px var(--pc, #888), 0 0 22px 4px color-mix(in srgb, var(--pc, #888) 55%, transparent); }\n.pnl.turn .phead b::after { content: " · turn"; font-weight: 600; opacity: .8; }',
     tips: false, sounds: false, endSounds: false,
     mount(R, a) {
       api = a; carryOld();

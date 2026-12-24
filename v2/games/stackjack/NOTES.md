@@ -4,11 +4,11 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## How it is built
 
-- `data.js`, `rules.js` and `ai.js`: the old game's data, rules (its `Engine` script) and computer players (its `AI` script), byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the 15 changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js stackjack`, and a test checks that nothing else differs.
+- `data.js`, `rules.js` and `ai.js`: the old game's data, rules (its `Engine` script) and computer players (its `AI` script). `ai.js` is byte for byte; `data.js` and `rules.js` carry Patrick's playtest changes (below), listed one by one with their reasons in `data.patches.json` and `rules.patches.json`. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the 15 changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js stackjack`, and a test checks that nothing else differs.
 - `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (your hits, stands and answers, and the computer players', which the screen plays each on its own clock as in v1; online, only the host's screen plays them). The main menu is the engine's front screen, and its Continue is the engine's saved game. The menu has "Undo, online play and more"; the Undo buttons sit at the top right, left of ☰ Menu.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state. The old rules keep one object per card and share it between the card list, the decks and the lines; every copy through JSON (each move, each save) splits them, so `decode` joins them up again.
 - `pieces.js`: each player's nine number cards, the wild cards (two of each), score chips and the score track, for Tabletop Simulator and print and play.
-- `tests/v2.test.js`: six whole games with the old computer in every seat, and random choices among every option, side by side with the old version and compared after every move; the scripts and screens checked against v1; the pieces drawn.
+- `tests/v2.test.js`: the playtest changes one by one; six whole games with the computer in every seat, one turn at a time, ending on exactly the winning score; the two-row draft; random choices among every option with every card accounted for; the scripts and screens checked against v1 with their patches; the pieces drawn.
 
 ## What is the same
 
@@ -27,3 +27,16 @@ Everything you see and tap: the main menu with its fan of cards and chips, the t
 ## Bugs found in the old version
 
 - The old page saves a game as JSON and loads it back as it is (Continue). That splits each card's shared object in two, so after a Continue a card's change (who holds it) may not show everywhere it should. v2 joins them up again on every load; the old page is left as it is.
+
+## Patrick's playtest changes (Dec 24)
+
+His notes: the computers played far too fast and always held the tiebreaker; fewer points each round; a smaller starting deck; you can't go over 21 points; turn-based play around the circle; and a draft of one row per pick.
+
+- **Turns go around the table.** On your turn you hit or pass (or Double Down); a card's once-per-round ability doesn't end your turn. The round's first player starts. Only the player whose turn it is can act; their panel is lit in their own colour and the line under the table says whose turn it is.
+- **Points:** 3/2/1/0 for four players (the game always seats four). For other counts, first is 3 and last 0 (with two players, 1), and there is always a 1 so an exact landing stays possible: 2 players 3/1, 3 players 3/1/0, 5 players 3/2/1/1/0, 6 players 3/2/2/1/1/0.
+- **Starting deck:** two each of 1 to 5 (10 cards, was 1 to 9).
+- **Land on exactly 21** (13 in a quick game): points that would take you past it aren't scored, and the round results say so ("+3 would pass 21").
+- **The draft:** a row of one wildcard per player; everyone takes one, fewest points first; then a fresh row, and everyone takes another.
+- **Computer players** decide at once on their turn; the move before it stays in view for 0.9 seconds (data `aiTurnMs`), and a drawn card flies in from its deck (the engine's new `TL.motion`). The per-level speeds idea was dropped by Patrick once play became turn-based.
+- **Follows from the points:** the Hard computer's "close to winning" was one first-place round (6 points); it is now 3.
+- With these numbers a full game of the computers runs about 11 rounds (9 to 17 in 30 games).

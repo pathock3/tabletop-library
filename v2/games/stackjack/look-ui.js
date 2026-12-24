@@ -44,13 +44,13 @@ const StackjackV1UI = (HOST) => {
   }
   const backHTML = (o) => `<div class="card back ${o && o.cls || ''}" ${o && o.attr || ''}><div class="cback">${o && o.tag ? `<span>${esc(o.tag)}</span>` : '<em>S</em>'}</div></div>`;
 
-  const humanOpts = (s, v) => { const me = v === null ? humans(s)[0] : v; if (me === undefined || !s.pl[me] || s.pl[me].kind !== 'human' || !E.isOpen(s) || s.pl[me].status !== 'active' || s.pl[me].locked) return null; return { me, opts: E.turnOptions(s, me) }; };
+  const humanOpts = (s, v) => { const me = v === null ? humans(s)[0] : v; if (me === undefined || !s.pl[me] || s.pl[me].kind !== 'human' || !E.isOpen(s) || s.pl[me].status !== 'active' || s.pl[me].locked || s.active !== me) return null; return { me, opts: E.turnOptions(s, me) }; };
   // one player's line: every card is face up for everyone
   function lineHTML(s, p, viewerIdx, big) {
     const pl = s.pl[p], vals = E.lineValuesFor(s, p, null), ho = humanOpts(s, viewerIdx), usableUs = ho && ho.me === p ? new Set(ho.opts.map(o => o.u).filter(Boolean)) : new Set();
     return pl.line.map((e, i) => {
       const m = s.mod[e.c.u] || {}, sideways = m.side ? 'side' : '', glow = usableUs.has(e.c.u) ? ' glow' : '';
-      const attr = `data-act="card" data-u="${e.c.u}" data-p="${p}"`;
+      const attr = `data-act="card" data-u="${e.c.u}" data-p="${p}" data-key="c${e.c.u}"`;
       const shown = m.chosen != null ? vals[i] : (DEF[e.c.id].val.kind === 'fixed' || DEF[e.c.id].val.kind === 'headcount' ? vals[i] : valText(e.c));
       const adj = (m.fd || m.half) ? ` (${vals[i]})` : '';
       return faceHTML(e.c, { big, cls: `${sideways}${glow}`, attr, val: shown + (m.chosen == null && adj ? adj : '') });
@@ -69,9 +69,9 @@ const StackjackV1UI = (HOST) => {
   function panelHTML(s, p, viewerIdx, big, targetOpt, cw) {
     const pl = s.pl[p], isT = targetOpt;
     const load = pl.load ? `<span class="load" aria-label="${pl.load} Load">${Array.from({ length: Math.min(pl.load, 5) }, () => '<i></i>').join('')}<b>${pl.load}</b> Load</span>` : '';
-    return `<section class="pnl ${big ? 'me' : ''} ${pl.status === 'busted' ? 'busted' : ''} ${isT ? 'tgt' : ''}" data-act="${isT ? 'target' : 'deck'}" data-p="${p}" style="--pc:${PTS[p % 6]}">
+    return `<section class="pnl ${big ? 'me' : ''} ${pl.status === 'busted' ? 'busted' : ''} ${isT ? 'tgt' : ''} ${E.isOpen(s) && s.active === p && pl.status === 'active' && !pl.locked ? 'turn' : ''}" data-act="${isT ? 'target' : 'deck'}" data-p="${p}" style="--pc:${PTS[p % 6]}">
       <div class="phead"><b>${esc(pl.name)}</b><span class="pts">${pl.pts} / ${s.winAt}</span>${badges(s, p)}<span class="tot">${esc(totalText(s, p, viewerIdx))}</span></div>
-      <div class="pbody" style="--cw:${cw || 54}px"><div class="pile" aria-label="${pl.deck.length} cards in the deck"><i></i><i></i><i></i><b>${pl.deck.length}</b></div><div class="line ${big ? 'bigline' : ''}">${lineHTML(s, p, viewerIdx, big)}${load}</div></div>${pl.status === 'busted' ? '<div class="stamp">BUST</div>' : ''}</section>`;
+      <div class="pbody" style="--cw:${cw || 54}px"><div class="pile" data-pile="${p}" aria-label="${pl.deck.length} cards in the deck"><i></i><i></i><i></i><b>${pl.deck.length}</b></div><div class="line ${big ? 'bigline' : ''}">${lineHTML(s, p, viewerIdx, big)}${load}</div></div>${pl.status === 'busted' ? '<div class="stamp">BUST</div>' : ''}</section>`;
   }
 
   // ---------- screens ----------
@@ -79,7 +79,7 @@ const StackjackV1UI = (HOST) => {
   /* the main menu: a table with a fan of cards, a stack of chips and a die under a spotlight */
   const chipHTML = (c, cls) => `<span class="pchip ${cls || ''}" style="--c:${c}"></span>`;
   function homeHTML() {
-    const fan = [['nine', -26], ['four', -13], ['seven', 0], ['two', 13], ['eight', 26]].map(([id, r], k) => `<div class="fc" style="--r:${r}deg;--k:${k}">${faceHTML({ id }, {})}</div>`).join('');
+    const fan = [['five', -26], ['four', -13], ['three', 0], ['two', 13], ['five', 26]].map(([id, r], k) => `<div class="fc" style="--r:${r}deg;--k:${k}">${faceHTML({ id }, {})}</div>`).join('');
     const stack = (n, c) => Array.from({ length: n }, () => chipHTML(c)).join('');
     return `<div class="screen home">${libraryLink()}<div class="spot"></div>
       <div class="fan">${fan}</div>
@@ -97,7 +97,7 @@ const StackjackV1UI = (HOST) => {
     const targetSet = pd && isMeFor(s, pd, v) && pd.kind === 'target' ? new Set(pd.opts.map(o => o.p)) : new Set();
     const order = s.pl.map((p, i) => i).filter(i => i !== meIdx).sort((a, b) => s.part.includes(b) - s.part.includes(a));
     const body = s.phase === 'draft' ? draftHTML(s, v, meIdx) : (s.phase === 'results' ? '' : tableHTML(s, v, meIdx, order, targetSet));
-    return `<div class="screen game"><div class="topbar"><span class="rnd">${s.tiebreak ? 'Tiebreak round' : 'Round ' + s.round} · First to ${s.winAt} points</span><button class="chip" data-act="menu" aria-label="Menu">☰ Menu</button></div>${body}${s.phase === 'results' ? resultsHTML(s) : ''}${sheetHTML(s, v, meIdx)}${ui.log ? logHTML(s) : ''}</div>`;
+    return `<div class="screen game"><div class="topbar"><span class="rnd">${s.tiebreak ? 'Tiebreak round' : 'Round ' + s.round} · Land on ${s.winAt} points</span><button class="chip" data-act="menu" aria-label="Menu">☰ Menu</button></div>${body}${s.phase === 'results' ? resultsHTML(s) : ''}${sheetHTML(s, v, meIdx)}${ui.log ? logHTML(s) : ''}</div>`;
   }
   const isMeFor = (s, pd, v) => pd.who != null && s.pl[pd.who].kind === 'human' && (v === pd.who || (humans(s).length === 1));
   /* how big the cards are so that the table fills the screen: opponents on top, you below */
@@ -126,7 +126,8 @@ const StackjackV1UI = (HOST) => {
     const pd = s.pending, ho = humanOpts(s, v), z = tableSizes(s, order.length, me, Math.max(1, ...Object.values(lbCols(s)).map(c => c.length)));
     const opp = order.map(i => panelHTML(s, i, v, false, targetSet.has(i), z.oppCw)).join('');
     const mp = s.pl[me], pdMine = pd && isMeFor(s, pd, v);
-    const msg = ho ? 'Hit as often as you like. Pass locks in your score.' : (mp && mp.status === 'busted' ? 'You busted.' : (mp && mp.locked ? 'Your score is locked in. Waiting for the others…' : (pd && pd.who != null && !pdMine ? esc(s.pl[pd.who].name) + ' is deciding…' : '')));
+    const turnOf = E.isOpen(s) && s.pl[s.active] && s.active !== me ? esc(s.pl[s.active].name) + "'s turn…" : '';
+    const msg = ho ? 'Your turn: hit, or pass to lock in your score.' : (mp && mp.status === 'busted' ? 'You busted.' + (turnOf ? ' ' + turnOf : '') : (mp && mp.locked ? 'Your score is locked in. ' + (turnOf || 'Waiting for the others…') : (pd && pd.who != null && !pdMine ? esc(s.pl[pd.who].name) + ' is deciding…' : turnOf)));
     return `${lbHTML(s, me)}<div class="opps" style="--cols:${z.cols};--oppH:${z.oppH}px">${opp}</div><div class="status">${msg}<small>${esc(lastLog(s))}</small></div><div class="merow">${panelHTML(s, me, v, true, targetSet.has(me), z.meCw)}${actionBar(s, ho)}</div>`;
   }
   const lastLog = s => (s.log.length ? s.log[s.log.length - 1].t : '');
@@ -168,7 +169,7 @@ const StackjackV1UI = (HOST) => {
     const picks = dr ? dr.picks.map(x => `<span class="pk">${esc(s.pl[x.p].name)}: ${esc(DEF[s.cards[x.u].id].name)}</span>`).join('') : '';
     const d = dims(), n = Math.max(1, s.market.length), W = d.W - 36, Hh = d.H - Math.round(56 * d.u) - 8 - Math.round(64 * d.u) - Math.round(84 * d.u) - Math.round(58 * d.u) - 44;
     let cw = 40; for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); cw = Math.max(cw, Math.floor(Math.min((W - (c - 1) * 14) / c - 8, (Hh - (rows - 1) * 14) / rows / 1.42 - 6, 320))); }
-    return `<div class="draft">${scoreHTML(s, who)}<h2>Draft wildcards</h2><p class="dsub">${who != null ? (mine ? 'Pick a wildcard! Tap a card.' : esc(s.pl[who].name) + ' is picking…') : ''} Two picks each, fewest points first${dr && dr.tie ? ' (ties broken at random)' : ''}.</p>
+    return `<div class="draft">${scoreHTML(s, who)}<h2>Draft wildcards</h2><p class="dsub">${who != null ? (mine ? 'Pick a wildcard! Tap a card.' : esc(s.pl[who].name) + ' is picking…') : ''} Row ${dr && dr.row || 1} of ${D.rules.picksPerPlayer}: one pick each, fewest points first${dr && dr.tie ? ' (ties broken at random)' : ''}.</p>
       <div class="market" style="--cw:${cw}px">${s.market.map(c => `<button class="mk ${mine ? 'canpick' : ''}" data-act="${mine ? 'ans' : 'card'}" data-v="c${c.u}" data-u="${c.u}" data-p="-1">${faceHTML(c, { big: true })}</button>`).join('')}</div>
       <div class="dfoot"><button class="chip" data-act="deck" data-p="${me}">Your deck</button>${picks}</div></div>`;
   }
@@ -182,7 +183,7 @@ const StackjackV1UI = (HOST) => {
     const r = s.result, sk = ui.skip ? ' skip' : ''; if (!r) return '';
     const rows = r.rows.slice().sort((a, b) => (b.pts - a.pts) || ((a.place || 99) - (b.place || 99)));
     const live = r.rows.filter(x => !x.busted), shared = live.some((x, k) => live.some((y, m) => m !== k && y.total === x.total));
-    return `<div class="results${sk}"><h2>${s.tiebreak ? 'Tiebreak round' : 'Round ' + r.round} results</h2>${trackHTML(s, r)}<div class="rrows">${rows.map((x, k) => `<div class="rrow ${x.busted ? 'bad' : ''}" style="--d:${.5 + k * .6}s;--pc:${PTS[x.p % 6]}"><div class="rtop"><b>${esc(s.pl[x.p].name)}</b><span class="rt">${x.busted ? 'BUST' : x.total}</span><span class="rp">${x.busted ? 'last place' : 'place ' + x.place} · +${x.pts}</span></div><div class="rline">${x.line.map(l => { const c = s.cards[l.u]; return faceHTML(c, { cls: 'flipin', val: valText(c) }); }).join('')}${x.load ? `<span class="load"><b>${x.load}</b> Load</span>` : ''}</div></div>`).join('')}</div>
+    return `<div class="results${sk}"><h2>${s.tiebreak ? 'Tiebreak round' : 'Round ' + r.round} results</h2>${trackHTML(s, r)}<div class="rrows">${rows.map((x, k) => `<div class="rrow ${x.busted ? 'bad' : ''}" style="--d:${.5 + k * .6}s;--pc:${PTS[x.p % 6]}"><div class="rtop"><b>${esc(s.pl[x.p].name)}</b><span class="rt">${x.busted ? 'BUST' : x.total}</span><span class="rp">${x.busted ? 'last place' : 'place ' + x.place} · +${x.pts}${x.over ? ' (+' + x.over + ' would pass ' + s.winAt + ')' : ''}</span></div><div class="rline">${x.line.map(l => { const c = s.cards[l.u]; return faceHTML(c, { cls: 'flipin', val: valText(c) }); }).join('')}${x.load ? `<span class="load"><b>${x.load}</b> Load</span>` : ''}</div></div>`).join('')}</div>
       ${scoreHTML(s, null)}
       <div class="ractions"><button class="chip" data-act="skip">Skip</button><button class="big gold" data-act="ans" data-v="continue">${s.tiebreak ? 'Continue' : Math.max(...s.pl.map(p => p.pts)) >= s.winAt ? 'Finish' : 'Continue to the draft'}</button></div></div>`;
   }
@@ -198,8 +199,8 @@ const StackjackV1UI = (HOST) => {
   const sheetBox = inner => `<div class="sheet" data-act="none"><div class="sheetin">${inner}</div></div>`;
   const stepVis = i => {
     const f = id => faceHTML({ id }, {});
-    if (i === 0) return `${f('nine')}<span class="eq">+</span>${f('five')}<span class="eq">+</span>${f('six')}<span class="eq">= 20</span>${f('seven')}<span class="eq">+</span>${f('eight')}<span class="eq">+</span>${f('nine')}<span class="eq" style="color:#ff7a5a">= 24 BUST</span>`;
-    if (i === 1) return `<div class="who">You<span class="pillbtn h">Hit</span></div><div class="who">Ava<span class="pillbtn p">Pass</span></div><div class="who">Ben<span class="pillbtn p">Pass</span></div><span class="eq">→ flip together</span>`;
+    if (i === 0) return `${f('five')}<span class="eq">+</span>${f('four')}<span class="eq">+</span>${f('five')}<span class="eq">+</span>${f('three')}<span class="eq">+</span>${f('three')}<span class="eq">= 20</span><span class="eq">+</span>${f('four')}<span class="eq" style="color:#ff7a5a">= 24 BUST</span>`;
+    if (i === 1) return `<div class="who">You<span class="pillbtn h">Hit</span></div><div class="who">Ava<span class="pillbtn p">Pass</span></div><div class="who">Ben<span class="pillbtn p">Pass</span></div><span class="eq">→ in turn</span>`;
     const t = D.rules.POINTS_BY_PLACE[3];
     return `<span class="tbl">3 players: 1st <b>${t[0]}</b> · 2nd <b>${t[1]}</b> · 3rd <b>${t[2]}</b></span>${f('hi-lo')}${f('squeeze')}<span class="tbl"><b>14 / ${D.rules.WIN_POINTS}</b> points</span>`;
   };
@@ -239,7 +240,9 @@ const StackjackV1UI = (HOST) => {
     if (ui.screen === 'game' && ui.s) { tipCheck(); h = gameHTML(); }
     else h = homeHTML();
     app.style.setProperty('--u', dims().u.toFixed(3));
+    const was = typeof TL !== 'undefined' && TL.motion ? TL.motion.snap(app) : null;
     app.innerHTML = h + (ui.menu && ui.screen === 'game' ? menuHTML() : '') + (ui.settings ? settingsHTML() : '') + (ui.help ? helpHTML() : '') + (ui.tip ? tipHTML() : '');
+    if (was) TL.motion.play(app, was, { from: el => app.querySelector('.pile[data-pile="' + el.dataset.p + '"]'), ms: 420 });
     animateChips(); drive();
   }
   /* a chip that moves slides to its new space instead of jumping */
@@ -254,17 +257,10 @@ const StackjackV1UI = (HOST) => {
   function drive() {
     const s = ui.s; if (ui.screen !== 'game' || !s || s.phase === 'over' || ui.menu || ui.help || ui.tip || ui.settings || !HOST.drives()) { ui.due = {}; return; }
     const pd = s.pending;
-    if (!pd) {                              // everyone hits whenever they like: each computer player acts on its own clock
-      const open = E.openPlayers(s); if (!open) return;
-      const ais = open.filter(p => s.pl[p].kind === 'ai'), now = Date.now(), [lo, hi] = D.rules.aiThinkMs;
-      for (const p of ais) if (!ui.due[p]) ui.due[p] = now + lo + Math.random() * (hi - lo);
-      for (const k of Object.keys(ui.due)) if (!ais.includes(Number(k))) delete ui.due[k];
-      if (!ais.length) return;
-      ui.timer = setTimeout(() => {
-        if (ui.s !== s || s.pending || !E.isOpen(s)) return; const t = Date.now();
-        for (const p of ais.filter(p => ui.due[p] !== undefined && ui.due[p] <= t + 5)) { if (ui.s.pending || !E.isOpen(ui.s)) break; delete ui.due[p]; const id = AI.answer(ui.s, p); if (id) HOST.act(p, id); }
-        save(); render();
-      }, Math.max(30, Math.min(...ais.map(p => ui.due[p])) - now));
+    if (!pd) {                              // turns go around the table: a computer player decides at once on its turn
+      const open = E.openPlayers(s); if (!open || !open.length) return;
+      const p = open[0]; if (s.pl[p].kind !== 'ai') return;
+      ui.timer = setTimeout(() => { if (ui.s !== s || s.pending || !E.isOpen(s) || s.active !== p) return; const id = AI.answer(s, p); if (id) HOST.act(p, id); save(); render(); }, D.rules.aiTurnMs * (humans(s).length ? 1 : .35));
       return;
     }
     if (pd.kind === 'results') { if (humans(s).length === 0) ui.timer = setTimeout(() => answerNow('continue'), 3500); return; }

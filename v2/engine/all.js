@@ -13,7 +13,7 @@
     "modules/draft", "modules/tricks", "modules/dice", "modules/tokens", "modules/grid", "modules/track", "modules/places",
     "modules/sheet", "modules/trade", "modules/auction", "modules/secret", "modules/effects", "modules/scoring",
     "modules/campaign", "modules/memory", "modules/tiles", "modules/roles", "modules/match",
-    "bots", "sound", "tabletop", "camera", "look", "lang", "shell", "tts", "print", "app"];
+    "bots", "sound", "tabletop", "camera", "motion", "look", "lang", "shell", "tts", "print", "app"];
   const TL = root.TL || (root.TL = {});
   TL.ENGINE_FILES = FILES.slice();
   const d = root.document, me = d && d.currentScript;

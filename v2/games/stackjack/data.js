@@ -1,4 +1,4 @@
-/* Stackjack: the v1 "data" script (games/stackjack/index.html), byte for byte. */
+/* Stackjack: the v1 "data" script (games/stackjack/index.html), with the changes in data.patches.json (v2's rule changes). Do not edit by hand. */
 // ---- THE RULES AND THE CARDS: everything a rule or a card is lives here; the engine below only does what this says ----
 const GAME_DATA = {
   title: 'Stackjack',
@@ -6,28 +6,29 @@ const GAME_DATA = {
   tagline: 'Stack the deck. Hit 21.',
   rules: {
     target: 21,                    // the number you try to reach without going over
-    WIN_POINTS: 21, QUICK_WIN_POINTS: 13,   // the game ends at the end of a round in which someone has this many points (or more)
+    WIN_POINTS: 21, QUICK_WIN_POINTS: 13,   // the game ends at the end of a round in which someone has exactly this many points (points that would take you past it are not scored)
     WILDCARD_COPIES: 2,             // how many of each wildcard are in the wild deck
     /* points for each place in a round, by the number of players (a busted player scores the last place's entry) */
-    POINTS_BY_PLACE: { 2: [6, 2], 3: [6, 4, 2], 4: [6, 4, 3, 1], 5: [6, 5, 3, 2, 1], 6: [6, 5, 4, 3, 2, 1] },
+    POINTS_BY_PLACE: { 2: [3, 1], 3: [3, 1, 0], 4: [3, 2, 1, 0], 5: [3, 2, 1, 1, 0], 6: [3, 2, 2, 1, 1, 0] },
     minPlayers: 2, maxPlayers: 6,
-    marketPerPlayer: 2,            // wildcards dealt face up for each player
-    picksPerPlayer: 2,             // everyone drafts this many
+    marketPerPlayer: 1,            // wildcards dealt face up for each player, in each row
+    picksPerPlayer: 2,             // everyone drafts this many: one from each row (a new row is dealt for each pick)
+    NUMBER_COPIES: 2,              // copies of each number card in a starting deck
     sideBetBonus: 1,               // Side Bet: a bust scores the last-place entry plus this (only when at least one other player also busted)
     getawayTotal: 17,              // Getaway Car: your total becomes this
     passDelayMs: 800,              // a computer player answers a question about this often
-    aiThinkMs: [500, 1500],        // a computer player hits or passes at a random moment between these (milliseconds), on its own clock
+    aiTurnMs: 900,                 // a computer player decides at once on its turn; the move before it shows for this long (milliseconds)
       },
   ai: {
     levels: ['easy', 'medium', 'hard'],
     easyHitAtMost: 14, mediumBustChance: .35,
     hardBustChanceBehind: .5, hardBustChanceAhead: .25,
     easyUsesOptional: .5,
-    closeToTarget: 6,              // 'close to the target' for the Hard computer: within one first-place round of the winning score
+    closeToTarget: 3,              // 'close to the target' for the Hard computer: within one first-place round of the winning score
   },
-  // The 9 number cards every player starts with: one each of 1 to 9. All fixed; there is no Ace and there are no suits.
+  // The number cards every player starts with: two each of 1 to 5 (rules.NUMBER_COPIES). All fixed; there is no Ace and there are no suits.
   numbers: [
-    ...['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].map((id, k) => ({ id, name: String(k + 1), val: { kind: 'fixed', v: k + 1 }, cat: 'Number card', trig: 'none', text: '' })),
+    ...['one', 'two', 'three', 'four', 'five'].map((id, k) => ({ id, name: String(k + 1), val: { kind: 'fixed', v: k + 1 }, cat: 'Number card', trig: 'none', text: '' })),
   ],
   // The 50 wildcards (the cards drafted between rounds). val: fixed, flex (counts as either number), range, ringer (1 or the card to its left), headcount.
   // trig: when drawn / once per round / passive / when you would bust / scoring / at reveal. ai: a rough strength, 1 to 5 (the drafting AI uses it).
@@ -89,19 +90,19 @@ const GAME_DATA = {
   ],
   texts: {
     steps: [
-      { title: 'Get close to 21', text: 'Everyone starts with the same nine number cards, 1 through 9, shuffled into their own deck. Each round you build a line of cards from it, and every card is face up for everyone. Add them up: the highest total that is 21 or less wins the round. Go over 21 and you bust. Tied totals? Whoever got there first wins the tie.' },
-      { title: 'Hit or pass, no waiting', text: 'There are no turns. Hit whenever you like and see the card at once; your chip moves up the leaderboard as your total grows. Pass locks in your score. When everyone has passed, the round ends.' },
-      { title: 'Draft and race to 21 points', text: 'The best total scores the most points (6 for first). Then everyone drafts wildcards to stack their deck, fewest points first. The first player to reach 21 points wins.' },
+      { title: 'Get close to 21', text: 'Everyone starts with the same ten number cards, two each of 1 through 5, shuffled into their own deck. Each round you build a line of cards from it, and every card is face up for everyone. Add them up: the highest total that is 21 or less wins the round. Go over 21 and you bust. Tied totals? Whoever got there first wins the tie.' },
+      { title: 'Take turns: hit or pass', text: "Play goes around the table. On your turn, hit to take one card, or pass to lock in your score; then it is the next player's turn. Your chip moves up the leaderboard as your total grows. When everyone has passed, the round ends." },
+      { title: 'Draft and land on 21 points', text: 'First place in a round scores 3 points, second 2, third 1 and last 0. Then a row of wildcards comes out, one for each player, and everyone takes one, fewest points first; then a second row, and everyone takes another. Land on exactly 21 points to win: a round that would take you past 21 scores you nothing.' },
     ],
     tips: {
-      welcome: ['Welcome', 'Get closest to 21 without going over. Each round, the highest total scores the most points. Between rounds, draft wildcards to stack your deck. First to 21 points wins.'],
-      turn: ['Hit or Pass', "Hit as often as you like and see each card at once; nobody takes turns. Pass locks in your score. The round ends when everyone has passed."],
+      welcome: ['Welcome', 'Get closest to 21 without going over. Each round, the highest total scores the most points. Between rounds, draft wildcards to stack your deck. Land on exactly 21 points to win.'],
+      turn: ['Your turn', "Hit to take a card, or pass to lock in your score. Then it's the next player's turn. The round ends when everyone has passed."],
       tied: ['Tied!', 'The chip that got here first wins the tie.'],
       load: ['Load', 'Load adds 1 to your total. Watch out, it can push you over 21.'],
       window: ['A way out', "You're about to bust, but you have a trick that can save you."],
       bust: ['Bust!', 'Bust! You score the points for last place this round.'],
       reveal: ['Round over', "Everyone has passed. Here's who won the round."],
-      draft: ['Draft wildcards', 'Pick 2 wildcards for your deck. Whoever has the fewest points picks first.'],
+      draft: ['Draft wildcards', 'A row of wildcards comes out, one for each player. Take one, fewest points first. Then a new row comes out and everyone takes another.'],
     },
   },
 };

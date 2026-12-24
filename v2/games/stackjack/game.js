@@ -1,10 +1,11 @@
 /* =====================================================================
-   Stackjack on the engine (TL.defineGame). The rules and the computer players are the old game's own scripts, unchanged
-   (rules.js is its Engine, ai.js its AI), so every round comes out exactly as it did; the screens are the v1 screens
-   (look.js).
+   Stackjack on the engine (TL.defineGame). The rules and the computer players are the old game's own scripts (rules.js is
+   its Engine, ai.js its AI), with Patrick's playtest changes of Dec 24 listed in data.patches.json and rules.patches.json
+   (turns around the table, 3/2/1/0 points, two each of 1 to 5, land on exactly 21, two rows of wildcards); the screens are
+   the v1 screens (look.js).
    The state is { g }: the old game's own state as it always was. Every action at this screen is one move, made by the
    screen's seat, as v1 made them: your hits and stands, your answers, and the computer players' (its screen plays each on
-   its own clock). The old rules say who may act and refuse anything else.
+   its turn). The old rules say who may act and refuse anything else.
    ===================================================================== */
 const StackjackGame = (() => {
   const E = Engine, D = GAME_DATA;
