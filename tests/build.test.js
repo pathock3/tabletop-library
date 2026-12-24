@@ -25,7 +25,7 @@ test('build: the library page and every game are built, each stamped with commit
   for (const rel of pages) {
     assert.match(stamp(read(dir, rel)), /^abcdef1 · \d{4}-\d\d-\d\d · preview: claude\/test-branch$/, rel);
     const src = fs.readFileSync(path.join(root, rel), 'utf8');
-    const offline = (read(dir, rel).match(/<script data-from="engine\/offline\/register\.js">[\s\S]*?<\/script>\n/) || [''])[0];
+    const offline = (read(dir, rel).match(/<script data-from="engine\/sync\/client\.js">[\s\S]*?<\/script>\n<script data-from="engine\/offline\/register\.js">[\s\S]*?<\/script>\n/) || [''])[0];
     const manifest = rel === 'index.html' ? '<link rel="manifest" href="manifest.webmanifest">\n'.length : 0;
     assert.ok(offline, rel + ': registers the offline copy');
     assert.equal(read(dir, rel).length - src.length, stamp(read(dir, rel)).length - '__BUILD__'.length + offline.length + manifest, rel + ': only the stamp and the offline copy change');

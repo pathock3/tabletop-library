@@ -1,0 +1,145 @@
+/* =====================================================================
+   TL SYNC (device): keeps this device's game saves in step with the player's other devices, through the site's
+   /api/sync (sync/worker.js), once the player has a sync code (made or linked on the Play offline page).
+   tools/build.js pastes this into every published page, old and new, with __ROOT__ (the way up to the site's top
+   folder) and __APPLY__ (true on the two libraries and the Play offline page) filled in.
+
+   - Every save the games make is a localStorage entry. This watches them (and looks for changes made while it
+     was not running), and sends what changed a few seconds later, when the page opens or comes back, and when the
+     device is online again. Offline, nothing is lost: it sends once it can.
+   - What another device changed is put on this device straight away on the libraries and the Play offline page.
+     Inside a game it never changes the saves under the running game: a bar offers to reload with them.
+   - When two devices changed the same save, the newer one wins; the server keeps the other as the earlier save,
+     which the Play offline page can restore. When a device is first linked, saves already synced win, and this
+     device's own are kept as the earlier saves.
+   - Without a code, or with the server not set up, it does nothing and the page works as before.
+   TL.sync (window.TLSync) is what the Play offline page uses.
+   ===================================================================== */
+(function () {
+  'use strict';
+  var root = '__ROOT__', apply = __APPLY__;
+  var w = window, ls; try { ls = w.localStorage; } catch (e) { return; }
+  if (!ls || !/^(https:|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(location.href)) return;
+  var STATE = 'tl-sync', API = new URL(root + 'api/sync', location.href).href;
+  var proto = Object.getPrototypeOf(ls), set = proto.setItem, remove = proto.removeItem, clear = proto.clear, get = proto.getItem;
+  var skipKey = function (k) { return k.indexOf('tl-sync') === 0 || k === 'tl2-net-reply' || k.indexOf('tl2-sheet-override:') === 0; };
+  var hash = function (s) { if (s === null || s === undefined) return 'x'; var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + s.length; };
+  function load() { try { var s = JSON.parse(get.call(ls, STATE) || 'null'); if (s && s.code) { s.h = s.h || {}; s.dirty = s.dirty || {}; s.skip = s.skip || []; return s; } } catch (e) { /* none */ } return null; }
+  function save(s) { try { if (s) set.call(ls, STATE, JSON.stringify(s)); else remove.call(ls, STATE); } catch (e) { /* full: try later */ } }
+  var st = load(), timer = null, busy = null, pending = {}, frozen = {}, listeners = [];
+  var tell = function () { listeners.forEach(function (f) { try { f(status()); } catch (e) { /* page */ } }); };
+
+  // ---- watching the saves ----
+  function mark(k) { if (!st || skipKey(k) || frozen[k]) return; st.dirty[k] = Date.now(); save(st); soon(); }
+  proto.setItem = function (k, v) { if (this === ls && frozen[String(k)]) return; set.call(this, k, v); if (this === ls) mark(String(k)); };
+  proto.removeItem = function (k) { if (this === ls && frozen[String(k)]) return; remove.call(this, k); if (this === ls) mark(String(k)); };
+  proto.clear = function () { var keys = this === ls ? allKeys() : []; clear.call(this); if (this === ls && st) { keys.forEach(mark); save(st); } };
+  function allKeys() { var out = []; for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (k !== null && !skipKey(k)) out.push(k); } return out; }
+  // changes made while nothing was watching (another tab, a write before this script ran)
+  function look() {
+    if (!st) return;
+    var now = Date.now(), seen = {};
+    allKeys().forEach(function (k) { seen[k] = 1; if (st.h[k] !== hash(get.call(ls, k)) && !st.dirty[k]) st.dirty[k] = st.fresh && !(k in st.h) ? 1 : now; });
+    Object.keys(st.h).forEach(function (k) { if (!seen[k] && st.h[k] !== 'x' && !st.dirty[k]) st.dirty[k] = now; });
+  }
+  function soon(ms) { clearTimeout(timer); timer = setTimeout(function () { sync().catch(function () {}); }, ms === undefined ? 3000 : ms); }
+
+  // ---- talking to the server ----
+  function post(path, code, body) {
+    return fetch(API + (path ? '/' + path : ''), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-TL-Sync': code }, body: JSON.stringify(body || {}), cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || ('The sync server answered ' + r.status)); e.info = j; e.status = r.status; throw e; } return j; }); });
+  }
+  function putLocal(c) {
+    if (c.v === null) remove.call(ls, c.k); else set.call(ls, c.k, c.v);
+    st.h[c.k] = hash(c.v); delete st.dirty[c.k];
+  }
+  // what another device changed; returns the lowest seq left waiting (inside a game), so it is asked for again later
+  function take(list) {
+    var low = 0;
+    list.forEach(function (c) {
+      if (skipKey(c.k)) return;
+      if (st.dirty[c.k] && st.dirty[c.k] > c.t) return;                    // ours is newer: it goes up next time
+      if (apply) putLocal(c);
+      else if (st.h[c.k] !== hash(c.v)) { pending[c.k] = c; if (c.seq && (!low || c.seq < low)) low = c.seq; }
+    });
+    if (!apply && Object.keys(pending).length) bar();
+    return low;
+  }
+  function sync() {
+    if (!st) return Promise.resolve(status());
+    if (busy) return busy.then(function () { return sync(); });
+    if (navigator.onLine === false) { st.err = 'offline'; save(st); tell(); return Promise.resolve(status()); }
+    look();
+    var code = st.code;
+    busy = (function loop() {
+      var keys = Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).slice(0, 150);
+      var sent = keys.map(function (k) { var v = get.call(ls, k); return { k: k, v: v, t: st.dirty[k], h: hash(v) }; });
+      return post('', code, { since: st.seq || 0, changes: sent.map(function (c) { return { k: c.k, v: c.v, t: c.t }; }) }).then(function (r) {
+        if (!st || st.code !== code) return;
+        sent.forEach(function (c) { st.h[c.k] = c.h; if (st.dirty[c.k] === c.t && hash(get.call(ls, c.k)) === c.h) delete st.dirty[c.k]; });
+        var low = take(r.changes || []); st.seq = low ? Math.max(0, Math.min(r.seq, low - 1)) : r.seq;
+        st.fresh = false; st.err = ''; st.at = Date.now(); save(st);
+        if (Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).length && sent.length) return loop();
+      }, function (e) {
+        if (!st) return;
+        if (e.info && e.info.tooBig) { st.skip.push(e.info.tooBig); save(st); return loop(); }
+        st.err = e.info && e.info.setup ? 'setup' : e.status ? e.message : 'offline'; save(st);
+      });
+    })().then(function () { busy = null; tell(); return status(); }, function () { busy = null; tell(); return status(); });
+    return busy;
+  }
+
+  // ---- inside a game: newer saves from another device wait for a reload ----
+  var barEl = null;
+  function bar() {
+    if (barEl || !document.body) return;
+    barEl = document.createElement('div');
+    barEl.setAttribute('role', 'status');
+    barEl.style.cssText = 'position:fixed;z-index:2147483000;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:16px;background:rgba(27,19,14,.96);color:#f4ecd6;font:600 15px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45)';
+    barEl.innerHTML = '<span>Newer saves came from your other device.</span><button style="min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#e0772a;color:#1b130e;font:700 15px -apple-system,system-ui,sans-serif">Reload with them</button><button aria-label="Not now" style="min-height:44px;min-width:44px;border:0;border-radius:12px;background:#4a3626;color:#f4ecd6;font:700 16px -apple-system,system-ui,sans-serif">\u2715</button>';
+    var b = barEl.querySelectorAll('button');
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'].forEach(function (t) { barEl.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    b[0].addEventListener('click', function () {
+      Object.keys(pending).forEach(function (k) { putLocal(pending[k]); frozen[k] = 1; });     // the running game cannot write over them as it closes
+      pending = {}; save(st); location.reload();
+    });
+    b[1].addEventListener('click', function () { barEl.remove(); barEl = null; });
+    document.body.appendChild(barEl);
+  }
+
+  // ---- for the Play offline page ----
+  function status() {
+    if (!st) return { linked: false };
+    return { linked: true, code: st.code, link: new URL(root + 'offline/index.html#sync=' + st.code, location.href).href, at: st.at || 0, err: st.err || '',
+      waiting: Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).length, tooBig: st.skip.slice(), busy: !!busy };
+  }
+  function newCode() { var b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function start(code, linking) {
+    st = { code: code || newCode(), seq: 0, h: {}, dirty: {}, skip: [], fresh: !!linking, at: 0, err: '' };
+    look(); save(st); tell();
+    return sync();
+  }
+  var api = {
+    status: status, sync: sync,
+    onChange: function (f) { listeners.push(f); },
+    start: function () { return start(null, false); },
+    link: function (code) { if (!/^[A-Za-z0-9_-]{22,64}$/.test(code || '')) return Promise.reject(new Error('That is not a sync code.')); return start(code, true); },
+    unlink: function () { st = null; save(null); tell(); },
+    // a new code: everything on this device goes up under it, then the old code's copy is deleted, so the old link stops working
+    renew: function () {
+      var old = st && st.code;
+      return start(null, false).then(function (s) { if (old && s.at) return post('forget', old, {}).then(function () { return status(); }, function () { return status(); }); return s; });
+    },
+    forget: function () { var code = st && st.code; if (!code) return Promise.resolve(); return post('forget', code, {}).then(function () { st = null; save(null); tell(); }); },
+    history: function () { return post('history', st.code, {}); },
+    restore: function (k) { return post('restore', st.code, { k: k }).then(function () { return sync(); }); },
+    API: API,
+  };
+  w.TLSync = api; if (w.TL) w.TL.sync = api;
+  if (!st) return;
+  addEventListener('online', function () { soon(500); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') soon(300); else if (st && Object.keys(st.dirty).length) sync().catch(function () {}); });
+  addEventListener('pagehide', function () { look(); save(st); });
+  setInterval(function () { if (document.visibilityState === 'visible') sync().catch(function () {}); }, 120000);
+  soon(800);
+})();

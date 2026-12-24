@@ -45,6 +45,14 @@ input[type=checkbox]:checked { background: var(--accent); }
 input[type=checkbox]:checked::after { transform: translateX(24px); }
 input[type=checkbox]:disabled { opacity: .45; }
 .back { margin-top: 28px; }
+.sync { margin-top: 30px; background: rgba(0,0,0,.28); border: 2px solid rgba(244,236,214,.12); border-radius: 18px; padding: 18px; }
+.sync h3 { margin: 0 0 4px; font-size: 24px; }
+.sync p { margin: 6px 0; } .sync .dim { color: var(--dim); font-size: 15px; }
+.sync .row { margin: 14px 0 0; flex-wrap: wrap; } .sync .row > * { min-width: 200px; }
+.sync textarea { width: 100%; min-height: 64px; margin-top: 10px; border-radius: 12px; border: 0; padding: 10px; font: 14px ui-monospace, Menlo, monospace; background: #120b07; color: var(--cream); }
+.sync ul { margin-top: 10px; } .sync li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; } .sync li span { flex: 1; } .sync li small { display: block; color: var(--dim); font-size: 13px; }
+.sync li button { flex: none; min-height: 44px; font-size: 16px; padding: 0 16px; }
+.ok { color: var(--good); font-weight: 700; } .warn { color: #ffb15e; font-weight: 700; }
 .note { color: var(--dim); font-size: 15px; margin-top: 18px; }
 footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12px; }
 </style>
@@ -56,6 +64,7 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
   <div class="status" id="status"><b>Checking what is saved…</b><small></small><div class="bar"><i></i></div></div>
   <div class="row"><button class="go" id="all">Save every game</button><button id="none">Remove all</button></div>
   <div id="list"></div>
+  <section class="sync" id="sync" aria-label="Sync your saves"></section>
   <p class="note">The two libraries are always saved. Saved games keep up to date by themselves whenever you are online. Online play still needs the internet.</p>
   <div class="row back"><a class="btn" href="../index.html">Back to the library</a><a class="btn" href="../v2/index.html">Back to the new shelf</a></div>
   <footer>Version <span id="build"></span></footer>
@@ -122,12 +131,78 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
     choose(keys.size === st.games.length ? { all: true } : { all: false, keys: [...keys] });
   });
   addEventListener('online', () => { draw(); refresh(); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncPanel); else syncPanel();          // (sync/client.js is pasted after this script)
   addEventListener('offline', draw);
   navigator.serviceWorker.addEventListener('controllerchange', refresh);
   // the first visit: the saved copy is still being made; look again until it is in charge
   const poll = setInterval(() => { if (!busy) refresh().catch(() => {}); }, 3000);
   addEventListener('pagehide', () => clearInterval(poll));
   refresh().catch(() => say('Saving the library for offline…', 'This takes a moment the first time.'));
+
+  // ---------------- syncing saves between devices (sync/client.js does the work) ----------------
+  function syncPanel() {
+    const S = window.TLSync, box = $('sync'); if (!S) { box.remove(); return; }
+    let view = 'main', hist = null, msg = '';
+    const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(t).toLocaleDateString(); };
+    const when = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const nameOf = k => { const n = k.toLowerCase().replace(/[^a-z0-9]/g, ''); const g = st && st.games.find(x => { const id = x.key.split('/').filter(Boolean).pop().replace(/[^a-z0-9]/g, ''); return id && n.includes(id) && (x.key.startsWith('v2/') === k.startsWith('tl2-')); });
+      return g ? g.title + (g.key.startsWith('v2/') ? ' (new shelf)' : '') : k.startsWith('tl2-') ? 'New shelf settings' : 'Other saves'; };
+    const fromLink = (/[#&]sync=([A-Za-z0-9_-]{22,64})/.exec(location.hash) || [])[1];
+    function render() {
+      const s = S.status();
+      if (fromLink && (!s.linked || s.code !== fromLink) && view !== 'done') {
+        box.innerHTML = `<h3>Link this device?</h3><p>This sync link shares game saves with your other devices.</p>
+          <p class="dim">Where both have a save of the same game, the one already synced is kept, and this device\u2019s is kept as an earlier save you can restore below.${s.linked ? ' This device stops using its current sync code.' : ''}</p>
+          <div class="row"><button class="go" data-a="link">Link this device</button><button data-a="nolink">Not now</button></div>`;
+        return;
+      }
+      if (!s.linked) {
+        box.innerHTML = `<h3>Sync your saves</h3><p>Keep your games and progress the same on your iPad, your iPhone and anywhere else you play, Safari and the Home Screen icon included.</p>
+          <p class="dim">You get a private sync link to open on your other devices. No account. Anyone with the link can see and change those saves, so only share it with your own devices.</p>
+          <div class="row"><button class="go" data-a="start">Start syncing</button></div>${msg ? `<p class="warn">${esc(msg)}</p>` : ''}`;
+        return;
+      }
+      const state = s.err === 'setup' ? '<span class="warn">Syncing isn\u2019t switched on for this site yet.</span> Your saves will go up as soon as it is.'
+        : s.err === 'offline' || navigator.onLine === false ? `<span class="warn">Offline.</span> ${s.waiting ? s.waiting + ' change' + (s.waiting === 1 ? '' : 's') + ' will sync when you\u2019re online.' : 'Everything here was synced ' + (s.at ? ago(s.at) : 'not yet') + '.'}`
+        : s.err ? `<span class="warn">${esc(s.err)}</span>`
+        : s.busy ? 'Syncing\u2026'
+        : s.at ? `<span class="ok">Synced ${ago(s.at)}.</span>` : 'Not synced yet.';
+      let more = '';
+      if (view === 'link') more = `<p class="dim">Open this link on your other devices (in Safari, then add it to the Home Screen if you like):</p><textarea readonly>${esc(s.link)}</textarea>
+        <div class="row"><button class="go" data-a="share">Share\u2026</button><button data-a="copy">Copy</button><button data-a="back">Done</button></div>`;
+      else if (view === 'history') more = !hist ? '<p class="dim">Looking\u2026</p>' : `<p class="dim">Each save keeps the one before it. Restoring swaps them, on every device.</p>
+        <ul>${hist.filter(h => h.prev_t).map(h => `<li><span>${esc(nameOf(h.k))}<small>Now: ${when(h.t)}${h.gone ? ' (removed)' : ''} \u00b7 earlier: ${when(h.prev_t)}</small></span><button data-a="restore" data-k="${esc(h.k)}">Restore</button></li>`).join('') || '<li><span>No earlier saves yet.</span></li>'}</ul>
+        <div class="row"><button data-a="back">Done</button></div>`;
+      else if (view === 'renew') more = `<p>Make a new sync code? The old link stops working, and every other device needs the new link.</p><div class="row"><button class="go" data-a="renew2">Make a new code</button><button data-a="back">Cancel</button></div>`;
+      else if (view === 'stop') more = `<p>Stop syncing on this device? Your saves stay on this device and on your other devices.</p><div class="row"><button class="go" data-a="unlink">Stop on this device</button><button data-a="forget">Stop and delete the synced copy</button><button data-a="back">Cancel</button></div>`;
+      else more = `<div class="row"><button class="go" data-a="link-show">Show my sync link</button><button data-a="now">Sync now</button></div>
+        <div class="row"><button data-a="history">Restore an earlier save</button><button data-a="renew">Make a new code</button><button data-a="stop">Stop syncing</button></div>`;
+      box.innerHTML = `<h3>Your saves sync</h3><p>${state}</p>${s.tooBig.length ? `<p class="dim">Too big to sync: ${esc(s.tooBig.map(nameOf).join(', '))}.</p>` : ''}${msg ? `<p class="warn">${esc(msg)}</p>` : ''}${more}`;
+    }
+    const run = p => { msg = ''; render(); return Promise.resolve(p).catch(e => { msg = e.message || String(e); }).then(render); };
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+      if (a === 'start') return run(S.start());
+      if (a === 'link') { view = 'done'; history.replaceState(null, '', location.pathname); return run(S.link(fromLink)); }
+      if (a === 'nolink') { view = 'done'; history.replaceState(null, '', location.pathname); return render(); }
+      if (a === 'link-show') { view = 'link'; return render(); }
+      if (a === 'back') { view = 'main'; return render(); }
+      if (a === 'now') return run(S.sync());
+      if (a === 'share' && navigator.share) return navigator.share({ url: S.status().link, title: 'My game saves' }).catch(() => {});
+      if (a === 'share' || a === 'copy') { const t = box.querySelector('textarea'); navigator.clipboard && navigator.clipboard.writeText(t.value).then(() => { msg = 'Copied.'; render(); }, () => { t.focus(); t.select(); }); return; }
+      if (a === 'history') { view = 'history'; hist = null; render(); return run(S.history().then(r => { hist = r.saves || []; })); }
+      if (a === 'restore') return run(S.restore(b.dataset.k).then(() => S.history()).then(r => { hist = r.saves || []; msg = 'Restored.'; }));
+      if (a === 'renew') { view = 'renew'; return render(); }
+      if (a === 'renew2') { view = 'link'; return run(S.renew()); }
+      if (a === 'stop') { view = 'stop'; return render(); }
+      if (a === 'unlink') { view = 'main'; S.unlink(); return render(); }
+      if (a === 'forget') { view = 'main'; return run(S.forget()); }
+    });
+    S.onChange(render);
+    addEventListener('online', render); addEventListener('offline', render);
+    setInterval(render, 30000);
+    render();
+  }
 })();
 </script>
 </body>

@@ -65,13 +65,15 @@ fs.rmSync(out, { recursive: true, force: true });
 // device so each game opens with no internet; the two library pages also link their web-app manifest.
 const OFFLINE = path.join(v2Dir, 'engine', 'offline');
 const registerJs = fs.readFileSync(path.join(OFFLINE, 'register.js'), 'utf8');
+const syncJs = fs.readFileSync(path.join(v2Dir, 'engine', 'sync', 'client.js'), 'utf8');          // save syncing between devices (v2/engine/sync/)
 const MANIFESTS = {
   'index.html': { file: 'manifest.webmanifest', name: "Patrick's Tabletop Library", short_name: 'Tabletop Library', start_url: './', scope: './', icons: 'assets/' },
   [path.join('v2', 'index.html')]: { file: path.join('v2', 'manifest.webmanifest'), name: 'Tabletop Library: new engine (beta)', short_name: 'Tabletop beta', start_url: './', scope: '../', icons: '../assets/' },
 };
 const upTo = rel => '../'.repeat(rel.split(path.sep).length - 1) || './';
-const offlineTag = rel => '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('library = __LIBRARY__', 'library = ' + !!MANIFESTS[rel]) + '</script>\n';
-const OFFLINE_PAGE = path.join('offline', 'index.html');          // the Play offline page (choose which games are saved)
+const OFFLINE_PAGE = path.join('offline', 'index.html');          // the Play offline page (choose which games are saved, and sync saves)
+const offlineTag = rel => '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + !!(MANIFESTS[rel] || rel === OFFLINE_PAGE)) + '</script>\n'
+  + '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('library = __LIBRARY__', 'library = ' + !!MANIFESTS[rel]) + '</script>\n';
 for (const rel of pages.concat(v2Pages, [OFFLINE_PAGE])) {
   let html = fs.readFileSync(rel === OFFLINE_PAGE ? path.join(OFFLINE, 'page.html') : path.join(root, rel), 'utf8');
   if (v2Pages.includes(rel)) html = inlineScripts(rel, html);

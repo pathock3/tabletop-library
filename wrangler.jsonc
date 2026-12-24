@@ -4,7 +4,9 @@
   // is what the web address is built from — see docs/PLAN.md, "Where the name lives", before changing it.
   "name": "tabletop-library",
   "compatibility_date": "2025-10-01",
-  "assets": { "directory": "./_site" },
+  // Save syncing (v2/engine/sync/): only /api/* runs this code; every other address is the published files, as before.
+  "main": "v2/engine/sync/worker.js",
+  "assets": { "directory": "./_site", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // Branch previews (`wrangler preview`) require this block, even empty.
   "previews": {}
 }

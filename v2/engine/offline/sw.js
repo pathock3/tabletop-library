@@ -168,7 +168,7 @@ self.addEventListener('fetch', event => {
   const r = event.request;
   if (r.method !== 'GET') return;
   const k = keyOf(r.url);
-  if (k === null || k === 'sw.js') return;                       // another site, or this file itself
+  if (k === null || k === 'sw.js' || k.startsWith('api/')) return;          // another site, this file itself, or the sync server
   if (isPage(k) || r.mode === 'navigate') return event.respondWith(page(event, k));
   if (k in FILES) return event.respondWith(file(event, k));
   event.respondWith(fetch(r).catch(() => fromAnyCache(k).then(s => s || Response.error())));

@@ -28,7 +28,7 @@
       + '.tl-needsnet{opacity:.4;pointer-events:none}';
     document.head.appendChild(css);
     var line = document.createElement('p'); line.className = 'tl-offline';
-    line.innerHTML = '<a href="' + root + 'offline/index.html">\u2b07 Play offline</a><span></span>';
+    line.innerHTML = '<a href="' + root + 'offline/index.html">\u2b07 Play offline &amp; sync saves</a><span></span>';
     document.body.appendChild(line);
     var keyOf = function (href) {
       var u = new URL(href, location.href); if (u.origin !== top.origin || u.pathname.indexOf(top.pathname) !== 0) return null;
