@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Play offline">
+<meta name="theme-color" content="#1b130e">
+<meta name="build" content="__BUILD__">
+<title>Play offline</title>
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<!-- TL OFFLINE: the Play offline page (published as /offline/). Choose which games are saved on this device, or save
+     them all, for a flight. It talks to the offline copy (sw.js) with messages: tl-offline-status and tl-offline-choose. -->
+<style>
+:root { --wood: #1b130e; --wood2: #2b1d13; --cream: #f4ecd6; --dim: #b9a98a; --accent: #e0772a; --good: #7ccf6a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: radial-gradient(120% 80% at 50% 0%, #4a2f1c, var(--wood) 70%) fixed; color: var(--cream); font: 18px/1.4 -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+main { max-width: 760px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 40px); }
+h1 { margin: 0; font-size: 40px; letter-spacing: .5px; }
+h1 span { display: inline-block; transform: translateY(2px); }
+.lead { color: var(--dim); margin: 6px 0 20px; }
+.status { background: rgba(0,0,0,.28); border: 2px solid rgba(244,236,214,.12); border-radius: 18px; padding: 16px 18px; margin-bottom: 18px; }
+.status b { display: block; font-size: 22px; }
+.status small { color: var(--dim); font-size: 15px; }
+.bar { height: 10px; border-radius: 6px; background: rgba(244,236,214,.12); overflow: hidden; margin-top: 10px; display: none; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.row { display: flex; gap: 12px; margin-bottom: 22px; }
+button, a.btn { flex: 1; min-height: 56px; border: 0; border-radius: 16px; font: 700 19px -apple-system, system-ui, sans-serif; color: var(--cream); background: #4a3626; cursor: pointer; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; padding: 0 14px; }
+button.go { background: linear-gradient(#ffb15e, var(--accent)); color: #2a1606; box-shadow: 0 4px 0 #8f4614; }
+button:disabled { opacity: .4; cursor: default; }
+h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--dim); margin: 24px 0 8px; }
+ul { list-style: none; margin: 0; padding: 0; border-radius: 16px; overflow: hidden; background: rgba(0,0,0,.22); }
+li + li { border-top: 1px solid rgba(244,236,214,.08); }
+label { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 16px; cursor: pointer; }
+label .name { flex: 1; font-weight: 700; }
+label .name small { display: block; font-weight: 500; color: var(--dim); font-size: 14px; }
+.state { font-size: 14px; font-weight: 700; color: var(--dim); white-space: nowrap; }
+.state.saved { color: var(--good); }
+input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 58px; height: 34px; border-radius: 17px; background: #5a4634; position: relative; flex: none; margin: 0; transition: background .15s; }
+input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: var(--cream); transition: transform .15s; }
+input[type=checkbox]:checked { background: var(--accent); }
+input[type=checkbox]:checked::after { transform: translateX(24px); }
+input[type=checkbox]:disabled { opacity: .45; }
+.back { margin-top: 28px; }
+.note { color: var(--dim); font-size: 15px; margin-top: 18px; }
+footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span>⬇</span> Play offline</h1>
+  <p class="lead">Save games on this device so they open with no internet, for a flight or anywhere without a connection.</p>
+  <div class="status" id="status"><b>Checking what is saved…</b><small></small><div class="bar"><i></i></div></div>
+  <div class="row"><button class="go" id="all">Save every game</button><button id="none">Remove all</button></div>
+  <div id="list"></div>
+  <p class="note">The two libraries are always saved. Saved games keep up to date by themselves whenever you are online. Online play still needs the internet.</p>
+  <div class="row back"><a class="btn" href="../index.html">Back to the library</a><a class="btn" href="../v2/index.html">Back to the new shelf</a></div>
+  <footer>Version <span id="build"></span></footer>
+</main>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const BUILD = document.querySelector('meta[name="build"]').content; $('build').textContent = BUILD === '__BUILD__' ? 'local file' : BUILD;
+  const mb = b => (b / 1048576 < 0.1 ? '0.1' : (b / 1048576).toFixed(1)) + ' MB';
+  const online = () => navigator.onLine !== false;
+  let st = null, busy = false, prog = null;
+  function say(head, small, frac) {
+    $('status').querySelector('b').textContent = head;
+    $('status').querySelector('small').textContent = small || '';
+    const bar = $('status').querySelector('.bar'); bar.style.display = frac === undefined ? 'none' : 'block';
+    if (frac !== undefined) bar.firstElementChild.style.width = Math.round(frac * 100) + '%';
+  }
+  function draw() {
+    if (!st) return;
+    const games = st.games, chosen = games.filter(g => g.chosen), savedC = chosen.filter(g => g.saved);
+    const bytes = chosen.reduce((n, g) => n + g.bytes, 0);
+    if (busy && prog) say('Saving games…', prog.done + ' of ' + prog.total + ' files', prog.total ? prog.done / prog.total : 0);
+    else if (!st.coreSaved || savedC.length < chosen.length) say(online() ? 'Saving games…' : 'Some games aren\u2019t saved yet', online() ? savedC.length + ' of ' + chosen.length + ' chosen games saved so far' : 'They will save the next time you are online. ' + savedC.length + ' of ' + chosen.length + ' are ready.');
+    else if (!chosen.length) say('No games saved for offline', 'Only the two libraries are saved. Pick games below, or Save every game.');
+    else say(chosen.length === games.length ? 'Every game is saved on this device' : chosen.length + ' of ' + games.length + ' games saved on this device', 'Ready for airplane mode \u00b7 ' + mb(bytes) + (online() ? '' : ' \u00b7 you are offline now'));
+    $('all').disabled = busy || (st.choice.all && savedC.length === games.length) || !online();
+    $('none').disabled = busy || !chosen.length;
+    const shelves = [];
+    for (const g of games) { let s = shelves.find(x => x.name === g.shelf); if (!s) shelves.push(s = { name: g.shelf, games: [] }); s.games.push(g); }
+    $('list').innerHTML = shelves.map(s => `<h2>${esc(s.name)}</h2><ul>${s.games.map(g => `<li><label><span class="name">${esc(g.title)}<small>${mb(g.bytes)}</small></span>
+      <span class="state ${g.chosen && g.saved ? 'saved' : ''}">${g.chosen ? (g.saved ? 'Saved' : (online() ? 'Saving…' : 'Not saved yet')) : ''}</span>
+      <input type="checkbox" data-key="${esc(g.key)}" aria-label="Save ${esc(g.title)} for offline" ${g.chosen ? 'checked' : ''} ${busy || (!g.chosen && !online()) ? 'disabled' : ''}></label></li>`).join('')}</ul>`).join('');
+  }
+  async function worker() {
+    const reg = await navigator.serviceWorker.ready;
+    return reg.active;
+  }
+  function ask(msg, onProgress) {
+    return worker().then(w => new Promise(ok => {
+      const ch = new MessageChannel();
+      ch.port1.onmessage = e => { if (e.data && e.data.t === 'tl-offline-progress') { if (onProgress) onProgress(e.data); } else ok(e.data); };
+      w.postMessage(msg, [ch.port2]);
+    }));
+  }
+  async function refresh() { st = await ask({ t: 'tl-offline-status' }); draw(); }
+  async function choose(choice) {
+    busy = true; prog = { done: 0, total: 0 }; draw();
+    try { st = await ask({ t: 'tl-offline-choose', choice }, p => { prog = p; draw(); }); } finally { busy = false; prog = null; }
+    draw();
+    if (st.failed && st.failed.length) say('Some games could not be saved', 'Check the internet connection and try again (' + st.failed.length + ' files).');
+  }
+  if (!('serviceWorker' in navigator) || !/^(https:|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(location.href)) {
+    say('This browser can\u2019t save games for offline', 'Open the library from its web address in Safari, or from its Home Screen icon.');
+    $('all').disabled = $('none').disabled = true; return;
+  }
+  $('all').addEventListener('click', () => choose({ all: true }));
+  $('none').addEventListener('click', () => choose({ all: false, keys: [] }));
+  $('list').addEventListener('change', e => {
+    const box = e.target.closest('input[data-key]'); if (!box || !st) return;
+    const keys = new Set(st.games.filter(g => g.chosen).map(g => g.key));
+    if (box.checked) keys.add(box.dataset.key); else keys.delete(box.dataset.key);
+    choose(keys.size === st.games.length ? { all: true } : { all: false, keys: [...keys] });
+  });
+  addEventListener('online', () => { draw(); refresh(); });
+  addEventListener('offline', draw);
+  navigator.serviceWorker.addEventListener('controllerchange', refresh);
+  // the first visit: the saved copy is still being made; look again until it is in charge
+  const poll = setInterval(() => { if (!busy) refresh().catch(() => {}); }, 3000);
+  addEventListener('pagehide', () => clearInterval(poll));
+  refresh().catch(() => say('Saving the library for offline…', 'This takes a moment the first time.'));
+})();
+</script>
+</body>
+</html>

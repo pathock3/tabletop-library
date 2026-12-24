@@ -74,6 +74,10 @@ function browser(net) {
         await Promise.all(f.waits);
         return res;
       },
+      async send(msg) {
+        const got = [], f = fire('message', { data: msg, ports: [{ postMessage: x => got.push(x) }] });
+        await Promise.all(f.waits); return got;
+      },
     };
   }
   return { caches, stores, worker };
@@ -87,7 +91,7 @@ test('offline copy: every published page registers /sw.js from the top of the si
   assert.deepEqual(Object.keys(files).sort(), keys.sort());
   for (const f of published.filter(f => f.endsWith('index.html') && f !== 'games/loaded-blackjack/index.html')) {
     const html = fs.readFileSync(path.join(SITE, f), 'utf8');
-    const m = /<script data-from="engine\/offline\/register\.js">[\s\S]*?var nav = navigator, root = "([^"]*)";/.exec(html);
+    const m = /<script data-from="engine\/offline\/register\.js">[\s\S]*?var nav = navigator, root = "([^"]*)"/.exec(html);
     assert.ok(m, f + ' registers the offline copy');
     assert.equal(new URL(m[1] + 'sw.js', ORIGIN + '/' + f).href, ORIGIN + '/sw.js', f);
   }
@@ -166,4 +170,42 @@ test('offline copy: an update downloads only what changed, and a failed download
   await assert.rejects(w3.install());
   net.fetch = async () => { throw new TypeError('Failed to fetch'); };
   assert.equal((await w.get('/games/omg-babies/')).status, 200, 'the saved copy still opens');
+});
+
+test('offline copy: the Play offline page chooses the games kept on the device; the libraries are always kept', async () => {
+  const files = siteFiles(SITE), log = [], net = { fetch: host(files, log) };
+  const b = browser(net), w = b.worker(swSource(SITE));
+  await w.install(); await w.activate();
+  const sw = fs.readFileSync(path.join(SITE, 'sw.js'), 'utf8'), games = JSON.parse(/const GAMES = (\[[\s\S]*?\]);/.exec(sw)[1]);
+  assert.ok(games.length >= 20 && games.every(g => g.title && g.bytes > 0 && g.shelf), 'every game has a name, a size and a shelf');
+  assert.ok(!games.some(g => ['', 'v2/', 'offline/', 'v2/check/', 'games/loaded-blackjack/'].includes(g.key)), 'the libraries and the Play offline page are not a choice');
+  let [st] = await w.send({ t: 'tl-offline-status' });
+  assert.equal(st.choice.all, true, 'at the start every game is saved');
+  assert.ok(st.coreSaved && st.games.every(g => g.chosen && g.saved));
+  // keep only One More (new engine)
+  const got = await w.send({ t: 'tl-offline-choose', choice: { all: false, keys: ['v2/games/one-more/', 'not-a-game/'] } });
+  st = got[got.length - 1];
+  assert.ok(got.some(m => m.t === 'tl-offline-progress'), 'progress is reported');
+  assert.deepEqual(st.games.filter(g => g.chosen).map(g => g.key), ['v2/games/one-more/']);
+  assert.deepEqual(st.games.filter(g => g.saved).map(g => g.key), ['v2/games/one-more/'], 'the rest are removed from the device');
+  // online, opening a game that was not chosen does not save it
+  assert.equal((await w.get('/games/kingslayer/')).status, 200);
+  [st] = await w.send({ t: 'tl-offline-status' });
+  assert.equal(st.games.find(g => g.key === 'games/kingslayer/').saved, false);
+  net.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  assert.equal((await w.get('/v2/games/one-more/')).status, 200);
+  assert.equal((await w.get('/games/kingslayer/')).status, 503);
+  for (const u of ['/', '/v2/', '/offline/']) assert.equal((await w.get(u)).status, 200, u + ' is always kept');
+  // the choice outlives an update: a new version saves only what was chosen
+  net.fetch = host(files, log); log.length = 0;
+  const w2 = b.worker(swSource(SITE).replace(/const VERSION = "[^"]*"/, 'const VERSION = "next"'));
+  await w2.install(); await w2.activate();
+  assert.deepEqual(log, [], 'nothing new to download');
+  [st] = await w2.send({ t: 'tl-offline-status' });
+  assert.deepEqual(st.games.filter(g => g.saved).map(g => g.key), ['v2/games/one-more/']);
+  // Save every game: back to all
+  log.length = 0;
+  const all = await w2.send({ t: 'tl-offline-choose', choice: { all: true } });
+  assert.ok(all[all.length - 1].games.every(g => g.chosen && g.saved));
+  assert.equal(log.length, games.length - 1, 'downloads the games that were removed');
 });

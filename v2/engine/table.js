@@ -268,6 +268,8 @@
       doc.body.appendChild(scrim);
     }
     api.openPanel = openPanel; api.closePanel = closePanel;
+    // going on or offline while the menu is open: draw it again, so what needs the internet is greyed out (or back)
+    ['online', 'offline'].forEach(t => root.addEventListener && root.addEventListener(t, () => { if (S.panel === 'menu') openPanel('menu'); }));
     const linkBox = (link, what) => `<textarea readonly class="tl-link" aria-label="${esc(what)}">${esc(link)}</textarea>
       <div class="tl-row"><button class="tl-go" data-tl="share">Share…</button><button data-tl="copy">Copy</button></div>`;
 const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" autocomplete="nickname" placeholder="Your name (so they know who it is)" value="${esc(myName())}">`;
@@ -299,10 +301,12 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
           <p class="tl-sub">${esc(s.peerName || 'The host')} can switch you between watching and playing.</p>
           <button data-tl="stop">Leave</button>`;
         } else if (inGame) {
+          const off = offline() ? ' disabled' : '';
           online = `<h3>Play with others</h3>
-          ${together ? '<button class="tl-go" data-tl="together">Play together online…</button>' : ''}
-          ${seatPlay ? `<button ${together ? '' : 'class="tl-go"'} data-tl="online">Play online, one seat each…</button>` : ''}
-          <button data-tl="watch">Let someone watch…</button>
+          ${off ? '<p class="tl-sub tl-offnote">You\u2019re offline. Playing online and watching need the internet; Send this game as a link still works.</p>' : ''}
+          ${together ? `<button class="tl-go" data-tl="together"${off}>Play together online…</button>` : ''}
+          ${seatPlay ? `<button ${together ? '' : 'class="tl-go"'} data-tl="online"${off}>Play online, one seat each…</button>` : ''}
+          <button data-tl="watch"${off}>Let someone watch…</button>
           <button data-tl="sendgame">Send this game as a link…</button>
           <p class="tl-sub">One device each, no accounts, nothing to pay.${together ? '' : ' This game can be watched, but not played together.'}${h.online && !seatPlay ? ' One seat each needs a game with two people in it.' : ''}${bots.length ? ' Someone online can take over a computer player\'s seat.' : ''}</p>`;
         }

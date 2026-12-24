@@ -70,9 +70,10 @@ const MANIFESTS = {
   [path.join('v2', 'index.html')]: { file: path.join('v2', 'manifest.webmanifest'), name: 'Tabletop Library: new engine (beta)', short_name: 'Tabletop beta', start_url: './', scope: '../', icons: '../assets/' },
 };
 const upTo = rel => '../'.repeat(rel.split(path.sep).length - 1) || './';
-const offlineTag = rel => '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))) + '</script>\n';
-for (const rel of pages.concat(v2Pages)) {
-  let html = fs.readFileSync(path.join(root, rel), 'utf8');
+const offlineTag = rel => '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('library = __LIBRARY__', 'library = ' + !!MANIFESTS[rel]) + '</script>\n';
+const OFFLINE_PAGE = path.join('offline', 'index.html');          // the Play offline page (choose which games are saved)
+for (const rel of pages.concat(v2Pages, [OFFLINE_PAGE])) {
+  let html = fs.readFileSync(rel === OFFLINE_PAGE ? path.join(OFFLINE, 'page.html') : path.join(root, rel), 'utf8');
   if (v2Pages.includes(rel)) html = inlineScripts(rel, html);
   if (!html.includes('content="__BUILD__"')) throw new Error(rel + ' is missing the <meta name="build" content="__BUILD__"> placeholder');
   fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true });
@@ -116,7 +117,11 @@ for (const rel of published.sort()) {
   const key = rel.split(path.sep).join('/').replace(/(^|\/)index\.html$/, '$1');
   offlineFiles[key] = crypto.createHash('sha256').update(body).digest('hex').slice(0, 16);
 }
-const offlineVersion = crypto.createHash('sha256').update(JSON.stringify(offlineFiles)).digest('hex').slice(0, 16);
+// the games the player can choose to save or not (the Play offline page): every page but the two libraries, the Play offline page, the connection check (small, and online only) and old-address redirects
+const titleOf = rel => { const m = /<title>([^<]*)<\/title>/.exec(fs.readFileSync(path.join(out, rel), 'utf8')); return m ? m[1].replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"') : rel; };
+const offlineGames = pages.concat(v2Pages).filter(rel => !MANIFESTS[rel] && rel !== path.join('v2', 'check', 'index.html')).map(rel => ({ key: rel.split(path.sep).join('/').replace(/index\.html$/, ''), title: titleOf(rel).split(' \u00b7 ')[0], shelf: rel.startsWith('v2' + path.sep) ? 'New engine (beta)' : 'The library', bytes: fs.statSync(path.join(out, rel)).size }))
+  .sort((a, b) => (a.shelf === b.shelf ? 0 : a.shelf === 'The library' ? -1 : 1) || a.title.localeCompare(b.title, 'en', { sensitivity: 'base', ignorePunctuation: true }));
+const offlineVersion = crypto.createHash('sha256').update(JSON.stringify([offlineFiles, offlineGames])).digest('hex').slice(0, 16);
 fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.join(OFFLINE, 'sw.js'), 'utf8')
-  .replace('__VERSION__', () => JSON.stringify(offlineVersion)).replace('__FILES__', () => JSON.stringify(offlineFiles, null, 1)));
+  .replace('__VERSION__', () => JSON.stringify(offlineVersion)).replace('__FILES__', () => JSON.stringify(offlineFiles, null, 1)).replace('__GAMES__', () => JSON.stringify(offlineGames, null, 1)));
 console.log('built', pages.length, 'pages,', v2Pages.length, 'v2 pages and', icons.length, 'icons into', path.relative(root, out) || '.', '—', label);

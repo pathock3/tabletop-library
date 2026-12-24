@@ -43,6 +43,7 @@
 .sh-card p { margin: 8px 0; color: #e7e0f2; }
 .sh-b { display: block; width: 100%; min-height: 54px; margin-top: 10px; border: 0; border-radius: 14px; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; cursor: pointer; text-align: center; text-decoration: none; line-height: 54px; }
 .sh-b.go { background: linear-gradient(#ffd977, #f3a73a); color: #2a1606; box-shadow: 0 4px 0 #a8641d; }
+.sh-b:disabled { opacity: .45; cursor: default; } .sh-b .sh-off { font-size: 13px; font-weight: 600; }
 .sh-b.quiet { background: transparent; color: #c6bdd8; font-weight: 600; min-height: 44px; line-height: 44px; }
 .sh-row { display: flex; gap: 8px; align-items: center; }
 .sh-seg { display: flex; border-radius: 12px; overflow: hidden; border: 1px solid #4b4163; }
@@ -200,7 +201,7 @@
       const items = m.items || [];
       const L = layer('sh-scrim', `<div class="sh-card" role="dialog"><h2>${esc(game.title || 'Menu')}</h2>
         ${game.help ? '<button class="sh-b" data-a="help">How to play</button>' : ''}
-        ${items.map((it, i) => `<button class="sh-b" data-i="${i}">${esc(it.label)}</button>`).join('')}
+        ${items.map((it, i) => `<button class="sh-b" data-i="${i}"${it.off ? ' disabled' : ''}>${esc(it.label)}${it.off ? `<small class="sh-off"> \u00b7 ${esc(it.off)}</small>` : ''}</button>`).join('')}
         <h3>Settings</h3>
         <div class="sh-row" style="justify-content:space-between"><span>Sound</span><div class="sh-seg" data-k="sound"><button data-v="1" class="${settings.sound ? 'on' : ''}">On</button><button data-v="0" class="${settings.sound ? '' : 'on'}">Off</button></div></div>
         <div class="sh-row" style="justify-content:space-between;margin-top:8px"><span>Text size</span><div class="sh-seg" data-k="text">${[[1, 'Normal'], [1.2, 'Large'], [1.4, 'Largest']].map(([v, l]) => `<button data-v="${v}" class="${settings.text === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
@@ -215,7 +216,7 @@
         const seg = e.target.closest('.sh-seg button');
         if (seg) { const k = seg.parentNode.dataset.k; settings[k] = k === 'sound' ? seg.dataset.v === '1' : k === 'lang' ? seg.dataset.v : Number(seg.dataset.v); saveSettings(); seg.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === seg)); if (m.onSettings) m.onSettings(settings); return; }
         const b = e.target.closest('[data-a],[data-i]'); if (!b) return;
-        if (b.dataset.i !== undefined) { L.close(); items[+b.dataset.i].run(); return; }
+        if (b.dataset.i !== undefined) { if (b.disabled) return; L.close(); items[+b.dataset.i].run(); return; }
         if (b.dataset.a === 'help') { L.close(); help().then(() => menu(m)); return; }
         if (b.dataset.a === 'new') { L.close(); if (m.onNew) m.onNew(); return; }
         if (b.dataset.a === 'close') { L.close(); if (m.onClose) m.onClose(); }
