@@ -588,3 +588,15 @@ test('lang: French and German have every engine phrase Spanish has', () => {
   TL.lang.use('de'); assert.equal(TL.lang.t('Player 2 is thinking…'), 'Spieler 2 überlegt…');
   TL.lang.use('en');
 });
+
+test('campaign: a top-three leaderboard ranks by its keys in order, then by which result came first', () => {
+  const store = TL.campaign.memoryStore(), C = TL.campaign.open(store), o = { keep: 3, by: ['diff', 'me'] };
+  assert.equal(C.top('level:a', { diff: 5, me: 20, them: 15 }, Object.assign({ at: 1 }, o)), 1);
+  assert.equal(C.top('level:a', { diff: 5, me: 25, them: 20 }, Object.assign({ at: 2 }, o)), 1, 'the same difference: more points scored ranks higher');
+  assert.equal(C.top('level:a', { diff: 5, me: 25, them: 20 }, Object.assign({ at: 3 }, o)), 2, 'a full tie: the earlier one stays ahead');
+  assert.equal(C.top('level:a', { diff: -2, me: 10, them: 12 }, Object.assign({ at: 4 }, o)), 0, 'not in the top three');
+  assert.equal(C.top('level:a', { diff: 9, me: 30, them: 21 }, Object.assign({ at: 5 }, o)), 1);
+  assert.deepEqual(TL.campaign.open(store).tops('level:a').map(x => [x.diff, x.me, x.at]), [[9, 30, 5], [5, 25, 2], [5, 25, 3]]);
+  const news = C.apply({ tops: { 'level:a': { entry: { diff: 7, me: 20, them: 13 }, o } } }, { levels: [{ id: 'a', name: 'Pip' }] });
+  assert.deepEqual(news, ['Your top three: number 2 on Pip']);
+});

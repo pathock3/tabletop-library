@@ -180,6 +180,9 @@
   const BOARDS = D.passBoards.map(b => [levelIndexOf(b.level), b.name]);
   // the campaign is you against one computer opponent; any other seating is Pass & Play on a board of your choice
   const campaignSeating = ps => ps.length === 2 && ps[0].kind === 'human' && ps[1].kind === 'bot';
+  // every finished campaign game goes on that level's top three (Patrick Dec 24): by point difference, then your points, then first
+  const tops = s => ({ ['level:' + LEVELS[s.campaign].id]: { entry: { diff: s.players[0].points - s.players[1].points, me: s.players[0].points, them: s.players[1].points }, o: { keep: 3, by: ['diff', 'me'] } } });
+  const CH = typeof TornTreasureCharacters !== 'undefined' ? TornTreasureCharacters : {};
 
   const Game = TL.defineGame({
     id: 'fossil-frenzy', version: 2,
@@ -193,9 +196,9 @@
     options: [{ id: 'board', label: 'Board', choices: BOARDS, default: n => levelIndexOf(D.passBoards.find(b => b.id === D.passBoardByPlayers[n]).level), when: ps => !campaignSeating(ps),
       note: v => { const L = LEVELS[v]; return L.tokens.reduce((k, t) => k + t.count, 0) + ' tiles' + (L.tokens.some(t => t.gem) ? ', with gem maps' : ''); } }],
     // the campaign (engine campaign screens): five opponents, each on its own board; beat one outright to open the next
-    campaign: { title: 'Campaign', linear: true, when: campaignSeating, levels: LEVELS.map((l, i) => ({ id: l.id, name: l.name, blurb: `Level ${i + 1} · ${l.tokens.reduce((k, t) => k + t.count, 0)} tiles${l.tokens.some(t => t.gem) ? ', with gem maps' : ''}` })) },
+    campaign: { title: 'Campaign', linear: true, when: campaignSeating, levels: LEVELS.map((l, i) => ({ id: l.id, name: (CH[l.id] || l).name, blurb: `Level ${i + 1} · ${l.tokens.reduce((k, t) => k + t.count, 0)} tiles${l.tokens.some(t => t.gem) ? ', with gem maps' : ''}` })) },
     campaignResult: s => (s.campaign === null || s.campaign === undefined ? {} : s.result.winners.length === 1 && s.result.winners[0] === 0
-      ? { beat: LEVELS[s.campaign].id, records: { ['level:' + LEVELS[s.campaign].id]: s.players[0].points } } : {}),
+      ? { beat: LEVELS[s.campaign].id, records: { ['level:' + LEVELS[s.campaign].id]: s.players[0].points }, tops: tops(s) } : { tops: tops(s) }),
     soundBook: D.sound.sounds,
     tokens: { points: { label: 'Points', colour: '#f5a524' } },
     get art() {

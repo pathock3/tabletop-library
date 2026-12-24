@@ -17,3 +17,16 @@ test('motion: a new piece flies in from its source and is marked; a piece that s
   assert.ok(R.querySelector('[data-key=b]').classList.contains('tl-moved'));
   w.close();
 });
+
+test('say: a reaction pops up, takes no taps, is replaced by a newer one and fades away by itself', { skip: !JSDOM && 'jsdom is not available' }, async () => {
+  const dom = new JSDOM('<div id="r"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window; w.eval(fs.readFileSync(path.join(__dirname, '../engine/say.js'), 'utf8'));
+  const R = w.document.getElementById('r');
+  w.TL.say(R, 'Har! Mine, all mine!', { who: 'Captain Barnaby Gull', face: '🐦', ms: 30 });
+  w.TL.say(R, 'Lucky dig, matey.', { who: 'Captain Barnaby Gull', ms: 30 });
+  assert.equal(R.querySelectorAll('.tl-say').length, 1); assert.match(R.textContent, /Lucky dig/);
+  assert.match(w.document.getElementById('tl-say-css').textContent, /pointer-events:none/);
+  await new Promise(r => setTimeout(r, 600));
+  assert.equal(R.querySelectorAll('.tl-say').length, 0, 'gone without a tap');
+  w.close();
+});

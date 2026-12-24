@@ -5,7 +5,7 @@ const vm = require('vm');
 const { read, scriptsOf, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 
 const TL = loadToolkit();
-for (const f of ['data', 'bots', 'pieces', 'look.css', 'look', 'game']) vm.runInThisContext(read(`v2/games/fossil-frenzy/${f}.js`), { filename: `v2/games/fossil-frenzy/${f}.js` });
+for (const f of ['data', 'characters', 'bots', 'pieces', 'look.css', 'look', 'game']) vm.runInThisContext(read(`v2/games/fossil-frenzy/${f}.js`), { filename: `v2/games/fossil-frenzy/${f}.js` });
 const { GAME_DATA: D, FossilFrenzyGame: G, FossilFrenzyPieces: P } = vm.runInThisContext('({ GAME_DATA, FossilFrenzyGame, FossilFrenzyPieces })');
 
 // the old game's rules, opponents and campaign, in a sandbox of their own
@@ -180,4 +180,14 @@ test('its own screen is the v1 table: the v1 stylesheet byte for byte, the compu
   const other = 1 - s.turn, v = G.viewFor(s, other);
   assert.equal(v.peekAt, tid); assert.equal(v.old.peeked, null); assert.equal(v.slips.length, 2);
   assert.ok(Object.keys(G.viewFor(s, s.turn).gemPiece).every(k => +k === tid));
+});
+
+test('the characters and your top three (Patrick, Dec 24): each level is an opponent with a name and two lines, and every campaign game goes on that level\'s top three', () => {
+  const CH = vm.runInThisContext('TornTreasureCharacters'), LVs = GAME_DATA.campaign.levels;
+  assert.deepEqual(LVs.map(l => CH[l.id].name), ['Pip', 'Captain Barnaby Gull', 'Rosa', 'Professor Odessa Finch', 'the Sand Sphinx']);
+  for (const l of LVs) assert.ok(CH[l.id].mine && CH[l.id].yours, l.id + ' has its two reactions');
+  assert.deepEqual(G.campaign.levels.map(l => l.name), LVs.map(l => CH[l.id].name), 'the campaign screens name the characters');
+  const s = { campaign: 1, players: [{ points: 18 }, { points: 23 }], result: { winners: [1] } };
+  assert.deepEqual(G.campaignResult(s).tops, { 'level:novice': { entry: { diff: -5, me: 18, them: 23 }, o: { keep: 3, by: ['diff', 'me'] } } }, 'a loss goes on the list too, with its score');
+  assert.equal(G.campaignResult(Object.assign({}, s, { players: [{ points: 30 }, { points: 12 }], result: { winners: [0] } })).tops['level:novice'].entry.diff, 18);
 });

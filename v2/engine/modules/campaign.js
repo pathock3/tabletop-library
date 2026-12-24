@@ -5,6 +5,9 @@
      const C = TL.campaign.open(TL.store('my-game'), { levels: 10 })
      C.unlock('forest'); C.unlocked('forest'); C.level(); C.levelUp(); C.carry(['strike#1', 'heal#2']); C.carried()
      C.seen('intro') / C.see('intro'); C.record('best', 42) (keeps the higher, or o.lower); C.data (all of it); C.reset()
+     Leaderboards: C.top('level:forest', { diff: 12, me: 30, them: 18 }, { keep: 3, by: ['diff', 'me'] }) keeps the best
+     few results under a name, ranked by each key in by (higher first) and then by which came first; it answers the new
+     result's place (1, 2, 3) or 0 when it did not make the list. C.tops(name) is the list, best first, each with when (at).
    A game's state can hold the carried things too, so a campaign game in progress saves and undoes like any other.
    Levels (game.campaign = { levels: [{ id, name, blurb, needs: ['id'] }], linear, map, profiles }):
      C.beat('forest') / C.beaten('forest'); C.status(camp) -> [{ id, name, blurb, state: 'locked' | 'open' | 'beaten', best }]
@@ -17,7 +20,7 @@
 (function (root) {
   'use strict';
   const TL = root.TL || (root.TL = {});
-  const blank = () => ({ unlocks: [], beaten: [], level: 1, carried: [], seen: [], records: {}, act: 1, extra: {} });
+  const blank = () => ({ unlocks: [], beaten: [], level: 1, carried: [], seen: [], records: {}, act: 1, extra: {}, tops: {} });
   function memoryStore() { const m = {}; return { get: k => (k in m ? m[k] : null), set: (k, v) => { m[k] = String(v); }, del: k => { delete m[k]; } }; }
   function open(store, o = {}) {
     const key = o.key || 'campaign', st = store || memoryStore();
@@ -39,6 +42,15 @@
       seen: x => data.seen.includes(x),
       record(name, v, ro = {}) { const cur = data.records[name]; if (cur === undefined || (ro.lower ? v < cur : v > cur)) { data.records[name] = v; save(); return true; } return false; },
       best: name => data.records[name],
+      top(name, entry, to = {}) {
+        const keep = to.keep || 3, by = to.by || Object.keys(entry).filter(k => typeof entry[k] === 'number');
+        const list = (data.tops[name] || []).slice(), at = to.at !== undefined ? to.at : Date.now(), mine = Object.assign({}, entry, { at, n: (data.topN = (data.topN || 0) + 1) });
+        list.push(mine);
+        list.sort((a, b) => { for (const k of by) { const d = (b[k] || 0) - (a[k] || 0); if (d) return d; } return (a.at - b.at) || (a.n - b.n); });          // (a tie: the one that came first)
+        data.tops[name] = list.slice(0, keep); save();
+        return data.tops[name].indexOf(mine) + 1;
+      },
+      tops: name => (data.tops[name] || []).map(x => Object.assign({}, x)),
       set(k, v) { data.extra[k] = v; save(); },
       get: k => data.extra[k],
       reset() { data = blank(); save(); },
@@ -58,6 +70,7 @@
         if (r.beat && C.beat(r.beat)) news.push(name(r.beat) + ' beaten');
         for (const u of r.unlock || []) if (C.unlock(u)) news.push('Unlocked: ' + name(u));
         for (const [k, v] of Object.entries(r.records || {})) { const [val, ro] = Array.isArray(v) ? v : [v, {}]; if (C.record(k, val, ro)) news.push('New record' + (k.startsWith('level:') ? '' : ' for ' + k) + ': ' + val); }
+        for (const [k, v] of Object.entries(r.tops || {})) { const place = C.top(k, v.entry || v, v.o || {}); if (place) news.push((place === 1 ? 'Your best yet' : 'Your top three: number ' + place) + (k.startsWith('level:') ? ' on ' + name(k.slice(6)) : ' for ' + k)); }
         if (r.carry) C.carry(r.carry);
         if (r.levelUp) C.levelUp();
         for (const [k, v] of Object.entries(r.set || {})) C.set(k, v);

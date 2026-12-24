@@ -12,6 +12,10 @@
 (function (root) {
   'use strict';
   const D = GAME_DATA, LV = D.campaign.levels;
+  // the five opponents are characters (characters.js, Patrick Dec 24): Pip on the Beginner board, and so on
+  const CH = typeof TornTreasureCharacters !== 'undefined' ? TornTreasureCharacters : {};
+  const charOf = i => CH[(LV[i] || {}).id] || null, lvName = i => (charOf(i) || LV[i] || {}).name || '';
+  const Cap = t => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);          // (the Sand Sphinx, at the start of a sentence)
   const COLORS = ['#4f8cff', '#ff5a5f', '#3ecf8e', '#f5a524'];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const TT = () => root.TornTreasure;                  // game.js (loaded after this file): the board shapes
@@ -89,7 +93,14 @@
     canEnd: !s.over && ['flipped', 'gemThird', 'resolved'].includes(s.phase), canFlipSecond: s.phase === 'gemThird' && hiddenOthers(s).length > 0 });
   const mine = () => !!st && !st.over && !isBot(st.current) && st.viewer === st.current && !ui.waiting;          // is it the turn of the person at this screen?
   const legal = (name, args) => (F ? F.moves : []).find(m => m.move === name && (!args || Object.keys(args).every(k => m.args && m.args[k] === args[k])));
-  function play(name, args) { const m = legal(name, args); if (!m) return false; api.move(m); return true; }
+  // Pass & Play: your peeked tile hides again once your second tile is no match (two gems: it stays, for the third tile)
+  function pnpHides() {
+    const T0 = st.turn.peeked !== null && st.turn.peeked !== undefined ? st.tokens[st.turn.peeked] : null, F0 = st.turn.F !== null && st.turn.F !== undefined ? st.tokens[st.turn.F] : null;
+    return !campaignMode() && st.phase === 'flipped' && !!T0 && !!F0 && !(T0.gem && F0.gem);
+  }
+  // is a tile only the player whose turn it is may see still on the screen? (when not, the next player needs no hand-over card)
+  const privateShowing = () => !!st && st.turn.peeked !== null && st.turn.peeked !== undefined && !st.turn.revealed.includes(st.turn.peeked) && !pnpHides() && !st.turn.banked;
+  function play(name, args) { const m = legal(name, args); if (!m) return false; if (name === 'endTurn' && !campaignMode()) ui.skipCover = privateShowing() ? null : st.turnNo; api.move(m); return true; }
 
   // ---------------- holding the engine's computer player (a card, a reminder, a finished turn on the table) ----------------
   const syncHold = () => { if (api) api.hold(ui.holds.size > 0); };
@@ -163,6 +174,9 @@
       let k = ps.findIndex((x, i) => !ns[i] || ns[i].value !== x.value || ns[i].gem !== x.gem); if (k < 0) k = ps.length - 1;
       const set = ps[k], rect = tileRect(`.chip[data-p="${who}"] .setbtn[data-i="${k}"]`);
       if (human) ui.lastEvent = `${seatName(who)} dug up treasure: +${s.lastBank ? s.lastBank.base : ''}`;
+      // the opponent reacts (Patrick Dec 24): its own line when it digs, another when you do; it fades by itself
+      const ch = s.campaign !== null && s.campaign !== undefined ? charOf(s.campaign) : null;
+      if (ch && TL.say && $app) TL.say($app.parentNode || $app, isBot(who) ? ch.mine : ch.yours, { who: Cap(ch.name), face: ch.face, colour: ch.colour });
       const done = human ? () => endTurnNow(s) : null;
       if (rect && set && canFx() && !s.over) { startDigFx(who, { value: set.value, gem: set.gem }, prev.players[who].points, s.players[who].points, rect, done); drew = true; }
       else { if (!human) { /* (its digging stays on the table, said in the line above the board) */ } else Promise.resolve().then(done); }
@@ -449,7 +463,9 @@
     const key = st.turnNo + ':' + peekTid;
     const lift = animating() && st.phase === 'peeked' && peekTid !== null && ui.liftKey !== key;
     if (animating() && st.phase === 'peeked') ui.liftKey = key;
-    const peekShown = peekTid !== null && human && st.viewer === st.current && st.tokens[peekTid] && st.tokens[peekTid].value !== null;          // my own peeked number stays showing until my turn ends
+    // Pass & Play (Patrick Dec 24): the tile you peeked at is for you; once your second tile is no match, it hides again,
+    // so you can show the screen to the next player (and they need no hand-over card). Two gems: it stays, for the third tile.
+    const peekShown = peekTid !== null && human && st.viewer === st.current && st.tokens[peekTid] && st.tokens[peekTid].value !== null && !pnpHides();          // my own peeked number stays showing until my turn ends
     const recall = !campaignMode() && human && !ui.turnCard && !st.over ? recallFor(st.current) : new Map();
     const nowUp = new Set([...revealed, ...recall.keys(), ...(peekShown ? [peekTid] : [])]);
     const flipped = tid => nowUp.has(tid) !== ui.prevUp.has(tid);
@@ -534,7 +550,7 @@
     switch (st.phase) {
       case 'action': return (s.canBank ? 'Tap a tile to peek — or tap one of your maps at the top to dig it (that ends your turn).' : 'Tap a tile to peek.') + (!campaignMode() && recallFor(st.current).size ? ' Ringed tiles: flipped since your last turn.' : '');
       case 'peeked': return 'Tap another tile to flip it.';
-      case 'flipped': return st.tokens[st.turn.F].gem ? 'A gem piece! If yours is one too, tap a third tile to go for the gem map — or tap anywhere else to end your turn.' : 'No match — tap anywhere to end your turn.';
+      case 'flipped': return st.tokens[st.turn.F].gem ? 'A gem piece! If yours is one too, tap a third tile to go for the gem map — or tap anywhere else to end your turn.' : !campaignMode() ? 'No match — your tile is hidden again. Tap anywhere to end your turn, then show the screen to the next player.' : 'No match — tap anywhere to end your turn.';
       case 'gemThird': return 'Flip a third tile.';
       case 'resolved': return st.turn.matched ? 'Match! Your map is at the top. Tap anywhere to end your turn.' : 'Tap anywhere to end your turn.';
       default: return '';
@@ -553,7 +569,7 @@
     return `<div class="game">
       <div class="bar"><div class="chips n${st.n}">${chipsHTML()}</div></div>
       <div class="legend">${happened() && !ui.turnCard && !ui.fx ? `<span class="event">${esc(happened())}</span>` : ''}<span class="hint">${esc(hintsVisible() ? hint() : '')}</span></div>
-      <div class="main"><div class="boardwrap">${boardSVG()}</div>${endButtonHTML()}${ui.what && !ui.tip && !st.over ? `<button class="whatbtn" data-act="what">${esc(D.coach.gem.ask)}</button>` : ''}${ui.turnCard && !st.over ? turnCardHTML() : ''}${st.over && !animating() ? '' : '<button class="q" data-act="menu" aria-label="Menu">☰</button>'}</div>
+      <div class="main"><div class="boardwrap">${boardSVG()}</div>${endButtonHTML()}${ui.what && !ui.tip && !st.over ? `<button class="whatbtn" data-act="what">${esc(D.coach.gem.ask)}</button>` : ''}${ui.turnCard && !st.over ? turnCardHTML() : ''}${st.over && !animating() ? '' : '<button class="q" data-act="menu" aria-label="Menu">☰</button><button class="q tiles-btn" data-act="fossils" aria-label="Every tile in this game">Tiles</button>'}</div>
     </div>${st.over && !animating() && !ui.fx && ui.ending && !ui.overSeen ? resultsButtonHTML() : ''}${st.over && ui.ending && ui.overSeen && !ui.replaying ? overHTML() : ''}${ui.menu ? menuHTML() : ''}${ui.tip && !st.over ? tipHTML() : ''}`;
   }
   const resultsButtonHTML = () => '<button class="resultsbtn" data-act="results">See the results</button>';
@@ -626,7 +642,7 @@
     try {
       const x = JSON.parse(ctx.store.get('game')), s = x.state, names = x.players.map((p, i) => p.name || 'Player ' + (i + 1));
       const camp = s.campaign !== null && s.campaign !== undefined;
-      const summary = camp ? `${LV[s.campaign].name} · you ${s.players[0].points}, ${LV[s.campaign].name} ${s.players[1].points}` : `${s.players.map((p, i) => `${names[i]} ${p.points}`).join(' · ')} · ${s.cells.length} tiles`;
+      const summary = camp ? `${Cap(lvName(s.campaign))} · you ${s.players[0].points}, ${lvName(s.campaign)} ${s.players[1].points}` : `${s.players.map((p, i) => `${names[i]} ${p.points}`).join(' · ')} · ${s.cells.length} tiles`;
       return { mode: camp ? 'campaign' : 'pass', summary };
     } catch (e) { return null; }
   }
@@ -680,7 +696,7 @@
       const open = unlocked(ctx, i), won = isBeaten(ctx, i);
       const state = won ? '<span class="pill ok">✓ Beaten</span>' : open ? '' : '<span class="lockmsg" role="img" aria-label="Locked">🔒</span>';
       return `<button class="lvl${open ? '' : ' locked'}${won ? ' done' : ''}${i === nextIdx ? ' next' : ''}" data-act="level" data-i="${i}"${open ? '' : ' aria-disabled="true"'}>
-        ${miniBoard(l)}<span class="lv-text"><b>${esc(l.name)}</b></span><span class="state">${state}</span></button>`;
+        ${miniBoard(l)}<span class="lv-text"><b>${esc(Cap(lvName(i)))}</b><small class="lv-rank">${esc(l.name)}${charOf(i) ? ' · ' + esc(charOf(i).what) : ''}</small>${topsHTML(ctx, i)}</span><span class="state">${state}</span></button>`;
     }).join('');
     const all = done === LV.length;
     return `<div class="screen"><div class="sheet wide">
@@ -690,7 +706,14 @@
       ${all ? '<p class="sub" style="margin-top:16px">🏆 You have beaten every opponent.</p>' : ''}
     </div></div>`;
   }
-  const campaignPlayers = i => [{ kind: 'human', name: 'You' }, { kind: 'bot', level: BOT_LEVEL(i), name: LV[i].name }];
+  const campaignPlayers = i => [{ kind: 'human', name: 'You' }, { kind: 'bot', level: BOT_LEVEL(i), name: Cap(lvName(i)) }];
+  // your top three results against each opponent (Patrick Dec 24): by how much you won (or lost), then the most points you
+  // scored, then whichever came first; each shows the actual score (the engine's campaign leaderboards, C.top)
+  const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0');
+  function topsHTML(ctx, i) {
+    const list = ctx && ctx.campaign && ctx.campaign.tops ? ctx.campaign.tops('level:' + LV[i].id) : [];
+    return list.length ? `<span class="lv-tops">${list.map((x, k) => `<span class="lv-top"><b>${k + 1}.</b> ${signed(x.diff)} <i>(${x.me}–${x.them})</i></span>`).join('')}</span>` : '';
+  }
 
   // ---------------- the end screen (v1) ----------------
   const WHY = { score: 'highest score', sets: 'most maps found', finalPair: 'found the final map' };
@@ -700,8 +723,9 @@
     if (r.winners.length > 1) why = r.winners.length === st.n ? 'Dead heat.' : 'Shared win — every tie-break is level.';
     else if (r.ranking.length > 1) { const a = r.ranking[0], b = r.ranking[1]; const k = keys.find(k2 => a[k2] !== b[k2]); why = k === 'score' ? '' : `Tied on score — won on ${WHY[k]}.`; }
     let title = r.winners.length > 1 ? 'Shared win!' : esc(seatName(r.winners[0])) + ' wins!';
-    if (campaign && o) title = o.won ? (o.completed ? 'Campaign complete!' : `You beat ${esc(LV[li].name)}!`) : r.winners.length > 1 ? 'A draw — not a win.' : `${esc(LV[li].name)} wins`;
+    if (campaign && o) title = o.won ? (o.completed ? 'Campaign complete!' : `You beat ${esc(lvName(li))}!`) : r.winners.length > 1 ? 'A draw — not a win.' : `${esc(Cap(lvName(li)))} wins`;
     const extra = campaign && o && !o.won ? 'Win outright to unlock the next level.' : '';
+    const top = campaign && o && o.top ? `<p class="sub top3">${esc(o.top)}</p>` : '';
     const tileHTML = (x, cls = '') => `<span class="mini ${cls}">${setLabel(x)}</span>`;
     const places = seatOrder().map(i => r.ranking.find(x => x.idx === i)).filter(Boolean).map(x => {
       const p = st.players[x.idx], win = r.winners.includes(x.idx);
@@ -717,11 +741,11 @@
     const celebrate = campaign && o && (o.completed || (o.newlyUnlocked && !(UNLOCK_ALL || allUnlocked(ctx))))
       ? `<p class="unlock">${o.completed ? '🏆 Every opponent beaten' : `🔓 ${esc(o.newlyUnlocked)} unlocked`}</p>${confettiHTML()}` : '';
     const nextBtn = campaign && o && o.won && li + 1 < LV.length && unlocked(ctx, li + 1);
-    const againText = campaign ? `Play ${esc(LV[li].name)} again` : 'Play again';
-    const main = nextBtn ? `<button class="big" data-act="next">Next: ${esc(LV[li + 1].name)}</button>` : '';
+    const againText = campaign ? `Play ${esc(lvName(li))} again` : 'Play again';
+    const main = nextBtn ? `<button class="big" data-act="next">Next: ${esc(Cap(lvName(li + 1)))}</button>` : '';
     const again = `<button class="big${main ? ' alt' : ''}" data-act="again">${againText}</button>`;
     return `<div class="screen over"><div class="sheet over-sheet"><h1>${title}</h1>
-      ${[why, extra].filter(Boolean).length ? `<p class="sub">${[why, extra].filter(Boolean).join(' ')}</p>` : ''}${celebrate}<div class="results">${places}</div>
+      ${[why, extra].filter(Boolean).length ? `<p class="sub">${[why, extra].filter(Boolean).join(' ')}</p>` : ''}${celebrate}${top}<div class="results">${places}</div>
       <div class="over-buttons">${main}${again}<button class="big alt" data-act="replay">Watch it again</button><button class="big alt" data-act="home">Main menu</button></div></div></div>`;
   }
   function confettiHTML() {
@@ -829,7 +853,8 @@
 
   // ---------------- the look ----------------
   const look = {
-    css: root.TornTreasureLookCSS,
+    // (plus: the Tiles button beside the menu, the characters on the Campaign screen, the top three under each)
+    css: root.TornTreasureLookCSS + '\n.q.tiles-btn { left: 96px; font-size: 19px; letter-spacing: .02em; }\n.lvl .lv-rank { font-size: 14px; opacity: .75; }\n.lvl .lv-tops { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; margin-top: 2px; }\n.lvl .lv-top b { font-size: 14px; }\n.lvl .lv-top i { font-style: normal; opacity: .7; }\n.over-sheet .top3 { color: #f2c94c; font-weight: 700; }',
     tips: false, autoMoves: false, endSounds: false,
     mount(R, a) {
       api = a;
@@ -859,6 +884,9 @@
     },
     // the hand-over between people at one screen: the v1 card that says whose turn it is
     cover(R, name, ctx) {
+      // Pass & Play: when the last turn left nothing private on the screen, the next player just taps (Patrick Dec 24);
+      // the card still says who goes first, and comes whenever a peeked tile could still be seen
+      if (st && !campaignMode() && ui.skipCover !== null && ui.skipCover !== undefined && (st.turnNo === ui.skipCover + 1 || st.turnNo === ui.skipCover)) return Promise.resolve();
       return new Promise(resolve => { ui.turnCard = true; ui.cardDone = resolve; draw(); });
     },
     start(Fr, ctx) {
@@ -918,7 +946,8 @@
           const won = r.winners.length === 1 && r.winners[0] === 0;
           const opened = news.map(x => (/^Now open: (.*)$/.exec(x) || [])[1]).find(Boolean) || null;
           const statusNow = ctx.campaign && ctx.camp ? ctx.campaign.status(ctx.camp) : [];
-          ui.outcome = { won, newlyUnlocked: opened, completed: won && statusNow.length > 0 && statusNow.every(x => x.state === 'beaten') && news.some(x => / beaten$/.test(x)) };
+          const topNews = news.find(x => /^Your (best yet|top three)/.test(x)) || null;
+          ui.outcome = { top: topNews ? topNews.replace(/ on .*$/, '') + ' against ' + lvName(li) + '.' : null, won, newlyUnlocked: opened, completed: won && statusNow.length > 0 && statusNow.every(x => x.state === 'beaten') && news.some(x => / beaten$/.test(x)) };
         } else ui.outcome = null;
         const nextI = li !== null && li !== undefined ? li + 1 : -1;
         ui.ending = { resolve: a => { ui.outcome = null; resolve(a); }, ctx: Object.assign({}, ui.ctx || {}, ctx), next: nextI > 0 && nextI < LV.length ? { action: 'new', players: campaignPlayers(nextI), level: LV[nextI].id } : 'again' };

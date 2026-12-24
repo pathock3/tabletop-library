@@ -50,3 +50,10 @@ None so far.
 
 ## Online with private peeks (checked Dec 24)
 - Already in place: each device is sent only its own peek (viewFor gives the peeked tile only to the player whose turn it is), and while it's someone else's turn online the others see a curtain, not the peek (privateTurns).
+
+## Playtest notes built (Dec 24)
+- **Characters:** the five campaign opponents are Pip (Beginner, a cheerful, forgetful sea-turtle hatchling), Captain Barnaby Gull (Novice, a seagull who thinks he's a pirate), Rosa (Normal, a beachcomber with a metal detector), Professor Odessa Finch (Challenging, a precise map collector) and the Sand Sphinx (Master, ancient, remembers everything). They're in `characters.js` (v2's own; data.js stays v1's). When a map is dug, the opponent says its line in a small bubble at the top that fades by itself (the engine's new `TL.say`): its own line when it digs, the other when you do.
+- **Tiles button:** beside the menu during a game; it opens "Tiles in this game", how many of each there are, never which are still face down (the same sheet as Menu → Tiles).
+- **Top three:** every finished campaign game goes on that opponent's top three (the engine's new campaign leaderboards, `C.top`), ranked by how much you won or lost by, then the most points you scored, then whichever came first, each with its score. They show under each opponent on the Campaign screen, and the end screen says when a game made the list.
+- **Pass & Play peek:** your peeked tile is for you; once your second tile is no match, it hides again, so you can show the screen to the next player, and their turn starts with no hand-over card. The card still comes for who goes first, and when a peeked tile is still showing (two gem pieces, without trying a third).
+- **Tile numbers:** unchanged, as Patrick decided.
