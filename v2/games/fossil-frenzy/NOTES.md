@@ -47,3 +47,6 @@ What differs from v1:
 ## Bugs found in the old version
 
 None so far.
+
+## Online with private peeks (checked Dec 24)
+- Already in place: each device is sent only its own peek (viewFor gives the peeked tile only to the player whose turn it is), and while it's someone else's turn online the others see a curtain, not the peek (privateTurns).

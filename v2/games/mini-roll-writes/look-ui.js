@@ -71,7 +71,7 @@ const MiniRollWritesV1UI = (HOST) => {
   }
   // ---- Target Practice
   function tpBoard(s) {
-    const c = G.tp, foe = other(s.turn), mine = pendingIsMine(s), me = ui.s.vs === 'cpu' ? 0 : s.turn, hitI = s.phase === 'decide' ? E.tpHitIndex(s) : -1;
+    const c = G.tp, foe = other(s.turn), mine = pendingIsMine(s), me = ui.s.vs === 'cpu' ? 0 : HOST.own() >= 0 ? HOST.own() : s.turn, hitI = s.phase === 'decide' ? E.tpHitIndex(s) : -1;
     const row = (seat, tapHit) => `<div class="cards">${c.cards.map((cd, i) => { const down = s.flipped[seat][i], glow = tapHit && hitI === i && !down; return `<div class="tcard${down ? ' down' : ''}${glow ? ' glow' : ''}" ${glow && mine ? 'data-act="take"' : ''}>${cd.join('/')}</div>`; }).join('')}</div>`;
     const topSeat = ui.s.vs === 'cpu' ? 1 : other(me), botSeat = ui.s.vs === 'cpu' ? 0 : me;
     let mid = '';
@@ -90,7 +90,7 @@ const MiniRollWritesV1UI = (HOST) => {
     const c = G.lie, mine = pendingIsMine(s), roller = s.turn;
     const bar = seat => `<div class="who${s.turn === seat && s.phase !== 'gameover' ? ' act' : ''}"><small>${esc(name(seat))}</small><b>${s.score[seat]}</b><div class="prog"><i style="width:${Math.min(100, s.score[seat] / s.opts.goal * 100)}%"></i></div></div>`;
     let mid = '';
-    const viewerSeat = ui.s.vs === 'cpu' ? 0 : ui.viewer;
+    const viewerSeat = ui.s.vs === 'cpu' ? 0 : HOST.own() >= 0 ? HOST.own() : ui.viewer;
     if (s.phase === 'roll') mid = `<div class="hint">${mine ? `${esc(name(roller))}: roll in secret` : esc(name(roller)) + ' is rolling…'}</div><div class="cup tapcup" style="--ds:150px" ${mine ? 'data-act="lroll"' : ''}>🥤</div><div class="hint">${mine ? 'Tap the cup' : ''}</div>`;
     else if (s.phase === 'claim') mid = `<div class="hint">${mine ? 'Your die (only you can see it):' : esc(name(roller)) + ' is looking at their die…'}</div>${mine ? die(s.secret, 10, { size: 120, roll: true }) : `<div class="cup" style="--ds:120px">🥤</div>`}${mine ? `<div class="hint">Say what you rolled — truth or lie:</div><div class="claimpad">${Array.from({ length: 10 }, (_, i) => `<button class="btn gold" data-act="claim" data-n="${i + 1}">${i + 1}</button>`).join('')}</div>` : ''}`;
     else if (s.phase === 'accuse') mid = `<div class="hint">${esc(name(roller))} says they rolled</div><div class="bigsay">${s.claim}</div>${mine ? `<div class="row"><button class="btn gold" data-act="accuse" data-y="1" style="background:linear-gradient(#ff8a98,#e0485a);color:#fff">🤥 Liar!</button><button class="btn gold" data-act="accuse" data-y="0">👍 I believe you</button></div>` : `<div class="hint">${esc(name(other(roller)))} is deciding…</div>`}`;
@@ -100,7 +100,7 @@ const MiniRollWritesV1UI = (HOST) => {
   }
   // ---- Wizard Battleship
   function shipBoard(s) {
-    const c = G.ship, me = ui.s.vs === 'cpu' ? 0 : s.turn, foe = other(me), mine = pendingIsMine(s);
+    const c = G.ship, me = ui.s.vs === 'cpu' ? 0 : HOST.own() >= 0 ? HOST.own() : s.turn, foe = other(me), mine = pendingIsMine(s);
     const myLog = s.log.filter(e => e.seat === me), foeLog = s.log.filter(e => e.seat !== me);
     const radarTxt = (e, who2) => `${who2} 📡 around <b>${e.c}</b> (±${e.w}): ${e.yes ? '<b style="color:#6df0a8">something is near!</b>' : 'nothing there'}`;
     const logHtml = s.log.slice(-8).map(e => e.k === 'radar' ? `<div>${radarTxt(e, esc(name(e.seat)))}</div>` : `<div>${esc(name(e.seat))} 💥 attacked <b>${e.n}</b>: ${e.hit ? '<b style="color:#ff9a7a">destroyed!</b>' : 'miss'}</div>`).join('') || '<div style="opacity:.6">Nothing has happened yet.</div>';
@@ -123,9 +123,9 @@ const MiniRollWritesV1UI = (HOST) => {
       <div class="hint">${n.length} of ${c.targets} chosen</div><button class="btn gold" data-act="hide" ${n.length === c.targets ? '' : 'disabled'}>Hide them!</button>`;
   }
 
-  const pendingIsMine = s => { const p = E.pending(s); if (!p || ui.hold || ui.rolling) return false; return s.vs === 'pass' ? true : p.seat === 0; };
+  const pendingIsMine = s => { const p = E.pending(s); if (!p || ui.hold || ui.rolling) return false; return s.vs === 'pass' ? (HOST.own() < 0 || p.seat === HOST.own()) : p.seat === 0; };
   function needViewer(s) {
-    if (s.vs !== 'pass') return null; const p = E.pending(s); if (!p) return null;
+    if (s.vs !== 'pass' || HOST.own() >= 0) return null; const p = E.pending(s); if (!p) return null;
     if (s.kind === 'lie') return ['roll', 'claim', 'brag'].indexOf(s.phase) >= 0 ? s.turn : s.phase === 'accuse' ? other(s.turn) : null;
     if (s.kind === 'ship' && s.phase === 'setup') return p.seat; return null;
   }

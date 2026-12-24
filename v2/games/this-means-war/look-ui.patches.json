@@ -82,5 +82,11 @@
   "find": "  render();\n  if (typeof window !== 'undefined') window.WAR = { ui, render, newGame };\n})();",
   "replace": "  if (typeof window !== 'undefined') window.WAR = { ui, render, newGame };\n  return {\n    ui, render,\n    // the engine's game, a fresh copy after every move; a game from elsewhere (Continue, Undo, online play) is shown as Continue showed it\n    setGame(x, fresh) {\n      ui.s = x.g; ui.mode = x.mode; ui.human = x.human; ui.screen = 'game'; E.use(ui.s);\n      if (fresh) { clearTimeout(ui.timer); const s = ui.s; ui.retreating = false; ui.dsel = []; ui.psel = []; ui.sel = null; ui.seen = null; ui.menu = false; ui.help = false; ui.revN = s.revealN || 0; ui.outN = (s.outcomes || []).length; ui.announced = s.battle ? battleKey(s) : null; ui.bsel = null; ui.idol = null; ui.bpow = null; ui.sheet = null; ui.askResolve = false; }\n    },\n    // a new game: as v1's newGame set up its screen\n    started() { ui.sel = null; ui.help = false; ui.menu = false; ui.revN = 0; ui.outN = 0; ui.announced = null; ui.bsel = null; ui.idol = null; ui.sheet = null; ui.askResolve = false; ui.tokPos = {}; ui.unitN = {}; ui.capOwn = {}; ui.animOK = false; ui.retreating = false; ui.dsel = []; ui.seen = null; },\n    // the main menu, or choosing sides for a New Game\n    front(screen) { clearTimeout(ui.timer); ui.s = null; ui.menu = false; ui.help = false; ui.sheet = null; ui.pick = null; if (/^pick:/.test(screen || '')) startPick(screen.slice(5)); else { ui.screen = 'home'; render(); } },\n    stop() { clearTimeout(ui.timer); },\n  };\n};",
   "count": 1
+ },
+ {
+  "why": "online, each side on its own device: the screen sees as its own side and needs no pass-the-device cover (HOST.own: the engine's frame.own)",
+  "find": "  const viewer = () => (ui.mode === 'ai' ? ui.human : (ui.seen != null ? ui.seen : (actorNow() == null ? 0 : actorNow())));\n  const needsCover = () => { const s = ui.s, a = actorNow(); return ui.mode === 'pass' && a != null",
+  "replace": "  const viewer = () => (HOST.own() >= 0 ? HOST.own() : ui.mode === 'ai' ? ui.human : (ui.seen != null ? ui.seen : (actorNow() == null ? 0 : actorNow())));\n  const needsCover = () => { const s = ui.s, a = actorNow(); return ui.mode === 'pass' && HOST.own() < 0 && a != null",
+  "count": 1
  }
 ]

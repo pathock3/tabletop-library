@@ -29,6 +29,8 @@
      a move marked afterEnd (moves: { keep: { run, afterEnd: true } }) can be made once the game is over (Keep playing)
      split: false                several people at one screen (face to face) share this one screen: the look draws each of
                                  them itself (frame.mine: the seats at this screen) and plays for each with api.play(mv, seat)
+     render's frame has own: the one seat this screen is for when the others play on their own devices (online), else -1;
+                                 a look with its own pass-the-iPad covers drops them then and sees as that seat
      paused(api)                 optional: true while the screen has the game standing still (its own menu, a note to read):
                                  the game's clock stops (its timers and the computer players that run on them)
    }

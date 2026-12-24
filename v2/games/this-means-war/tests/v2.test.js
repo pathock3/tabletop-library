@@ -58,3 +58,18 @@ test('the strengths are halved (Patrick, Dec 24): 1 to 7, the factions\' changes
   const txt = JSON.stringify(GAME_DATA.abilities) + JSON.stringify(GAME_DATA.factions || {});
   for (const old of ['+6', '+8', '-4', '12 P', '11 P', 'for +4 P. The next', '+4 P for the next round', 'Ranger, +2 P', 'Warrior, +3 P', '+4 for one round']) assert.ok(!txt.includes(old), 'no card text still says ' + old);
 });
+
+test('pass and play is two seats: online, each side plays only for itself from its own device', () => {
+  const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots');
+  const players = [{ kind: 'human', name: 'Red' }, { kind: 'human', name: 'Blue' }];
+  let s = TL.newGame(G, { seed: 11, players, options: { mode: 'pass', factions: ['basic', 'basic'], map: 'small' } });
+  let moved = 0;
+  for (let k = 0; k < 400 && s.g.step !== 'over'; k++) {
+    E.use(s.g); const p = E.actor(s.g); if (p == null) break;
+    assert.deepEqual(TL.active(G, s), [p]);
+    const a = plain(B.nextAction(E.viewFor(s.g, p), rng(k + 1)));
+    if (a.by == null) assert.equal(TL.apply(G, s, 1 - p, { move: 'act', args: { a } }).ok, false, 'the other side cannot act for ' + p);
+    const r = TL.apply(G, s, a.by != null ? a.by : p, { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; moved++;
+  }
+  assert.ok(moved > 50);
+});

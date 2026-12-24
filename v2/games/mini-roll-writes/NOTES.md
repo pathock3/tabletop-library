@@ -27,3 +27,6 @@ Everything you see and tap: the main menu with the wizard's hat and the four gam
 ## Bugs found in the old version
 
 None so far.
+
+## Each wizard on their own device (Dec 24)
+- Pass & Play is now two engine seats, so it can be played online (Menu → Undo, online play and more), each wizard on their own device. Each device is sent only what that wizard may see (the old rules' own viewFor: the other wizard's hidden Battleship numbers, an unrevealed Liar's Dice die), each wizard can act only on their own turn, and the "Pass to …" screens drop away because the device is theirs (the engine's frame.own). At one shared screen everything is as in v1, with v1's own hand-over screens.

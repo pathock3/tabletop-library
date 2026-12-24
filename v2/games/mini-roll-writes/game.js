@@ -5,6 +5,9 @@
    The state is { g }: the old game's own state as it always was. Every action at this screen is one move, made by the
    screen's seat, as v1 made them: yours, the other wizard's in Pass & Play, and the computer's (its screen plays it, at
    v1's pace, after each Tap to continue). The old rules say whose turn it is and refuse anything else.
+   Pass & Play is two seats, so it can also be played online, each wizard on their own device: then each one acts only
+   for themselves, and each device is sent only what that wizard may see (the old rules' own viewFor: the other wizard's
+   hidden numbers and an unrevealed die are left out).
    ===================================================================== */
 const MiniRollWritesGame = (() => {
   const E = Engine, D = GAME_DATA, G = D.games;
@@ -26,7 +29,8 @@ const MiniRollWritesGame = (() => {
   return TL.defineGame({
     id: 'mini-roll-writes', version: 1,
     title: D.title, tagline: 'Four tiny dice games for two wizards', credits: 'A game by Patrick Blim-Hockberger',
-    seats: { min: 1, max: 1 },
+    seats: { min: 1, max: 2 },          // (against the computer: you; Pass & Play: the two wizards)
+    hidden: false,          // (at one shared screen the v1 screens hand the device over themselves, with v1's own Pass to …)
     components: MiniRollWritesPieces.components, faces: MiniRollWritesPieces.faces, layout: MiniRollWritesPieces.layout,
     theme: 'night',
     // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
@@ -35,13 +39,19 @@ const MiniRollWritesGame = (() => {
     // options: { kind: darts | ship | lie | tp, o: { vs: cpu | pass, level, rounds, goal, match } }, as the setup screen chose
     setup: o => {
       const opt = o.options || {}, kind = G[opt.kind] ? opt.kind : 'darts', g = E.newGame(kind, Object.assign({}, opt.o || {}, { seed: o.seed | 0 }));
-      delete g.opts.seed; return { g };
+      delete g.opts.seed; const s = { g };
+      if (g.vs === 'pass' && (o.players || []).length === 2) s.two = true;          // (a seat for each wizard)
+      return s;
     },
-    active: () => [0],
+    active: s => { if (!s.two) return [0]; const p = E.pending(s.g); return [p ? p.seat : 0]; },
     isOver: () => false,          // (v1's own end panels: Next game, Play again, Other games)
-    moves: { act: (s, m) => { const r = E.apply(s.g, m.a || {}); if (!r.ok) return r.error; } },
+    moves: { act: { anytime: true, run: (s, m, c) => {
+      const a = m.a || {}, p = E.pending(s.g);
+      if (s.two && c && c.seat >= 0 && p && a.t !== 'nextgame' && c.seat !== p.seat) return 'not your turn';          // (each wizard for themselves)
+      const r = E.apply(s.g, a); if (!r.ok) return r.error;
+    } } },
     candidates: s => candidates(s),
-    viewFor: s => ({ g: s.g }),
+    viewFor: (s, seat) => ({ g: s.two && seat >= 0 ? Object.assign(E.viewFor(s.g, seat), { rng: 0 }) : s.g }),
     describe: m => (m.args && m.args.a && m.args.a.t) || m.move,
     // every roll moves the game's one random number, so a change in it means something was shown
     reveals: (a, b) => a.g.rng !== b.g.rng,

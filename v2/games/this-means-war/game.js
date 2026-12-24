@@ -6,6 +6,8 @@
    or pass and play, and which side you are). Every action at this screen is one move, made by the screen's seat, as v1
    made them: yours, the other side's in pass and play, and the computer's (its screen plays it at v1's pace). The old
    rules say whose action it is and refuse anything else. The old game's own one-step undo stays as it was.
+   Pass and play is two seats (side 0 and side 1), so it can also be played online, each side on its own device, where
+   neither sees the other's hand: there a move is refused unless it is made by the side whose action it is.
    ===================================================================== */
 const ThisMeansWarGame = (() => {
   const E = Engine, B = Bots, D = GAME_DATA;
@@ -19,7 +21,8 @@ const ThisMeansWarGame = (() => {
   return TL.defineGame({
     id: 'this-means-war', version: 1,
     title: D.title, tagline: D.texts.tagline, credits: 'By Patrick Blim-Hockberger',
-    seats: { min: 1, max: 1 },
+    seats: { min: 1, max: 2 },          // (against the computer: you; pass and play: the two sides)
+    hidden: false,          // (at one shared screen the v1 screens hand the device over themselves, with v1's own cover)
     components: ThisMeansWarPieces.components, faces: ThisMeansWarPieces.faces, layout: ThisMeansWarPieces.layout,
     theme: 'felt',
     // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
@@ -28,11 +31,18 @@ const ThisMeansWarGame = (() => {
     // options: { mode: ai | pass, factions: [red, blue], map }, as v1's side and board pick chose them
     setup: o => {
       const opt = o.options || {}, mode = opt.mode === 'pass' ? 'pass' : 'ai';
-      return { g: E.createGame({ first: mode === 'ai' ? 1 : 0, factions: opt.factions, map: opt.map || 'small', seed: o.seed | 0 }), mode, human: 1 };
+      const s = { g: E.createGame({ first: mode === 'ai' ? 1 : 0, factions: opt.factions, map: opt.map || 'small', seed: o.seed | 0 }), mode, human: 1 };
+      if (mode === 'pass' && (o.players || []).length === 2) s.players2 = true;          // (a side for each seat)
+      return s;
     },
-    active: () => [0],
+    active: s => { if (s.mode !== 'pass') return [0]; E.use(s.g); const p = E.actor(s.g); return [p == null ? 0 : p]; },
     isOver: () => false,          // (v1's own end screen)
-    moves: { act: (s, m) => { E.use(s.g); const r = E.apply(s.g, m.a || {}); if (!r.ok) return r.error; } },
+    moves: { act: { anytime: true, run: (s, m, c) => {
+      E.use(s.g); const a = m.a || {};
+      // two sides, two seats (pass and play, or online): each side acts only for itself
+      if (s.mode === 'pass' && c && c.seat >= 0 && s.players2) { const who = a.by != null ? a.by : E.actor(s.g); if (who != null && c.seat !== who) return 'not your side'; }
+      const r = E.apply(s.g, a); if (!r.ok) return r.error;
+    } } },
     candidates: s => candidates(s),
     viewFor: s => ({ g: s.g, mode: s.mode, human: s.human }),
     describe: m => (m.args && m.args.a && m.args.a.type) || m.move,

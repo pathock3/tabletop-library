@@ -20,15 +20,17 @@
   // only the screen that holds the game plays the computer: on this device, or the host's when playing online
   const drives = () => { const S = root.TL && TL.table && TL.table.state && TL.table.state.session; return !S || S.role === 'host'; };
 
+  let own = -1;          // (online, each wizard on their own device: this screen's wizard; -1 at one shared screen)
   let api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, sending = 0, last = '', starting = false;
   const play = mv => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv); } finally { sending--; } };
   const host = el => ({
-    ns: NS, drives,
+    ns: NS, drives, own: () => own,
     app: () => el,
     act: a => play({ move: 'act', args: { a } }),
     // Play!: a new game of that kind with those choices; at the table, New game and Play again start one with the same choices
     start(kind, o) {
-      if (resolveFront) { const r = resolveFront; resolveFront = null; starting = true; r({ action: 'new', players: [{ kind: 'human', name: 'You' }], options: { kind, o } }); return 'front'; }
+      // Pass & Play is a seat for each wizard, so it can be played online too, each on their own device
+      if (resolveFront) { const r = resolveFront; resolveFront = null; starting = true; r({ action: 'new', players: o && o.vs === 'pass' ? [{ kind: 'human', name: 'Player 1' }, { kind: 'human', name: 'Player 2' }] : [{ kind: 'human', name: 'You' }], options: { kind, o } }); return 'front'; }
       starting = true; if (api) api.again(); return 'again';
     },
     home() { if (resolveFront) return 'front'; if (tableUI) tableUI.stop(); if (api) api.home(); return 'table'; },
@@ -44,7 +46,7 @@
       tableUI = MiniRollWritesV1UI(host(R.firstChild));
     },
     render(frame, a) {
-      api = a;
+      api = a; own = frame.own >= 0 ? frame.own : -1;
       const g = frame.view && frame.view.g; if (!g) return;
       const text = JSON.stringify(g); if (text === last) return;          // (nothing new: the screen and the computer's next move stay as they are)
       const fresh = !sending; last = text;

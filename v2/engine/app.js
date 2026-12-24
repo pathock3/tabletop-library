@@ -157,7 +157,10 @@
       else if (G.isOver(state)) banner = 'Game over';
       else if (nSeats() > 1) banner = act.includes(seeAs) ? (humans().length > 1 ? names()[seeAs] + ': your turn' : 'Your turn') : act.length === 1 ? names()[act[0]] + (bots[act[0]] ? ' is thinking…' : '\u2019s turn') : '';
       const timer = G.showTimer && TL.timeLeft(state, G.showTimer) !== null ? { left: TL.timeLeft(state, G.showTimer) } : null;
-      return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, mine: mineSeats(), seats: nSeats(), names: names(), colours: G.seats.colours, active: act, moves, banner, bots, timer };
+      // own: the one seat this screen is for, when the other people play on their own devices (online), else -1. A look that
+      // has its own pass-the-iPad covers and hand-offs drops them then: this device is one player's, and sees as that player.
+      const S = TL.table && TL.table.state && TL.table.state.session, mineNow = mineSeats(), own = S && S.role !== 'watcher' && mineNow.length === 1 && nSeats() > 1 ? mineNow[0] : -1;
+      return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, mine: mineNow, own, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, moves, banner, bots, timer };
     }
     function render() {
       if (screen !== 'table' || !state) return;

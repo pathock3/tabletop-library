@@ -58,5 +58,35 @@
   "find": "  window.__mrw = { ui, A, act, render, E };\n  render();\n})();",
   "replace": "  window.__mrw = { ui, A, act, render, E };\n  const loadPrefs = () => { prefs.level = lsGet('level') || 'normal'; prefs.sound = lsGet('sound') !== false; prefs.teach = lsGet('teach') !== false; prefs.tips = lsGet('tips') || {}; Sound.set(prefs.sound); };\n  return {\n    ui, render, drive,\n    // the engine's game, a fresh copy after every move; a game from elsewhere (Undo, online play, a reload) clears the screen's own picks\n    setGame(s, fresh) { ui.s = s; ui.screen = 'game'; ui.kind = s.kind; ui.cfg = { vs: s.vs, level: s.level, rounds: s.opts.rounds, goal: s.opts.goal, match: s.opts.match }; if (fresh) { clearTimeout(ui.dt); clearInterval(ui.tick); ui.rolling = 0; ui.hold = null; ui.nums = []; ui.keep = []; ui.pick = null; ui.toast = null; } },\n    // a new game has begun (from the setup screen, New game or Play again): as v1's start did\n    started() { loadPrefs(); clearTimeout(ui.dt); ui.hold = null; ui.rolling = 0; ui.viewer = null; ui.nums = []; ui.keep = []; ui.pick = null; ui.menu = false; ui.help = null; tipFor(ui.kind); },\n    front() { loadPrefs(); clearTimeout(ui.dt); clearInterval(ui.tick); ui.screen = 'menu'; ui.s = null; ui.menu = false; ui.help = null; ui.tip = null; ui.hold = null; ui.rolling = 0; render(); },\n    stop() { clearTimeout(ui.dt); clearInterval(ui.tick); },\n  };\n};",
   "count": 1
+ },
+ {
+  "why": "online, each wizard on their own device (HOST.own: the engine's frame.own): your buttons work on your turn only",
+  "find": "const pendingIsMine = s => { const p = E.pending(s); if (!p || ui.hold || ui.rolling) return false; return s.vs === 'pass' ? true : p.seat === 0; };",
+  "replace": "const pendingIsMine = s => { const p = E.pending(s); if (!p || ui.hold || ui.rolling) return false; return s.vs === 'pass' ? (HOST.own() < 0 || p.seat === HOST.own()) : p.seat === 0; };",
+  "count": 1
+ },
+ {
+  "why": "(and no Pass to … screens: the device is that wizard's)",
+  "find": "    if (s.vs !== 'pass') return null; const p = E.pending(s); if (!p) return null;",
+  "replace": "    if (s.vs !== 'pass' || HOST.own() >= 0) return null; const p = E.pending(s); if (!p) return null;",
+  "count": 1
+ },
+ {
+  "why": "(Trick Shot from your own side of the table)",
+  "find": "me = ui.s.vs === 'cpu' ? 0 : s.turn, hitI",
+  "replace": "me = ui.s.vs === 'cpu' ? 0 : HOST.own() >= 0 ? HOST.own() : s.turn, hitI",
+  "count": 1
+ },
+ {
+  "why": "(Liar's Dice: what your device may see is yours)",
+  "find": "const viewerSeat = ui.s.vs === 'cpu' ? 0 : ui.viewer;",
+  "replace": "const viewerSeat = ui.s.vs === 'cpu' ? 0 : HOST.own() >= 0 ? HOST.own() : ui.viewer;",
+  "count": 1
+ },
+ {
+  "why": "(Battleship: your own hidden numbers)",
+  "find": "const c = G.ship, me = ui.s.vs === 'cpu' ? 0 : s.turn,",
+  "replace": "const c = G.ship, me = ui.s.vs === 'cpu' ? 0 : HOST.own() >= 0 ? HOST.own() : s.turn,",
+  "count": 1
  }
 ]

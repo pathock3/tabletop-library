@@ -34,8 +34,8 @@ const ThisMeansWarV1UI = (HOST) => {
   const actorNow = () => E.actor(ui.s);
   const pendingReveal = () => (ui.s && ui.screen === 'game' ? (ui.s.reveals || []).find(r => r.n > ui.revN) || null : null);
   const isBotTurn = () => { const s = ui.s; if (ui.mode !== 'ai' || s.step === 'over' || pendingReveal() || pendingOutcome() || unannounced() || ui.menu || ui.help || ui.sheet) return false; if (s.step === 'battle' && s.battle.stage === 'result') return false; return actorNow() === 1 - ui.human; };
-  const viewer = () => (ui.mode === 'ai' ? ui.human : (ui.seen != null ? ui.seen : (actorNow() == null ? 0 : actorNow())));
-  const needsCover = () => { const s = ui.s, a = actorNow(); return ui.mode === 'pass' && a != null && ui.seen !== a && !(s.step === 'battle' && s.battle.stage === 'result' && ui.seen != null); };
+  const viewer = () => (HOST.own() >= 0 ? HOST.own() : ui.mode === 'ai' ? ui.human : (ui.seen != null ? ui.seen : (actorNow() == null ? 0 : actorNow())));
+  const needsCover = () => { const s = ui.s, a = actorNow(); return ui.mode === 'pass' && HOST.own() < 0 && a != null && ui.seen !== a && !(s.step === 'battle' && s.battle.stage === 'result' && ui.seen != null); };
 
   function act(a) {
     const r = HOST.act(a);

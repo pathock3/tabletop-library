@@ -12,8 +12,9 @@
   const NS = 'tl2-this-means-war-look-';
   const drives = () => { const S = root.TL && TL.table && TL.table.state && TL.table.state.session; return !S || S.role === 'host'; };
 
+  let own = -1;          // (online, each side on its own device: this screen's side; -1 at one shared screen)
   let api = null, tableUI = null, frontEl = null, frontUI = null, frontCtx = null, resolveFront = null, sending = 0, last = '', starting = false, frontScreen = 'home', fromTable = false;
-  const play = mv => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv); } finally { sending--; } };
+  const play = (mv, seat) => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv, seat); } finally { sending--; } };
   function saved() {
     if (!resolveFront) return !!(tableUI && tableUI.ui.s && tableUI.ui.s.step !== 'over');
     if (!frontCtx || !frontCtx.saved) return false;
@@ -22,8 +23,11 @@
   const host = el => ({
     ns: NS, drives, saved,
     app: () => el,
-    act: a => play({ move: 'act', args: { a } }),
-    start(o) { if (resolveFront) { const r = resolveFront; resolveFront = null; starting = true; r({ action: 'new', players: [{ kind: 'human', name: 'You' }], options: o }); } },
+    own: () => own,
+    // an action by a named side (Psychic, used by the side that is not acting) is played for that side's seat
+    act: a => play({ move: 'act', args: { a } }, a && a.by != null && tableUI && tableUI.ui.mode === 'pass' ? a.by : undefined),
+    // pass and play is two seats, one for each side, so it can be played online too, each side on its own device
+    start(o) { if (resolveFront) { const r = resolveFront; resolveFront = null; starting = true; r({ action: 'new', players: o && o.mode === 'pass' ? GAME_DATA.sides.map(x => ({ kind: 'human', name: x.name })) : [{ kind: 'human', name: 'You' }], options: o }); } },
     resume() { if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'continue' }); } },
     backToGame() { if (!resolveFront || !fromTable || !saved()) return false; const r = resolveFront; resolveFront = null; r({ action: 'continue' }); return true; },
     home(screen) { if (resolveFront) return 'front'; frontScreen = screen || 'home'; if (tableUI) tableUI.stop(); if (api) api.home(); return 'table'; },
@@ -39,7 +43,7 @@
       tableUI = ThisMeansWarV1UI(host(R.firstChild));
     },
     render(frame, a) {
-      api = a;
+      api = a; own = frame.own >= 0 ? frame.own : -1;
       const v = frame.view; if (!v || !v.g) return;
       const text = JSON.stringify(v); if (text === last) return;
       const fresh = !sending; last = text;

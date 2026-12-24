@@ -60,3 +60,18 @@ test('random taps on every button are taken or refused exactly as the old rules 
     }
   }
 });
+
+test('Pass & Play is two seats: online, each wizard acts only on their own turn and sees only what is theirs', () => {
+  const players = [{ kind: 'human', name: 'Player 1' }, { kind: 'human', name: 'Player 2' }];
+  let s = TL.newGame(G, { seed: 9, players, options: { kind: 'lie', o: { vs: 'pass', rounds: 3 } } });
+  assert.ok(s.two);
+  const E = vm.runInThisContext('Engine'), p0 = E.pending(s.g).seat;
+  assert.deepEqual(TL.active(G, s), [p0]);
+  assert.equal(TL.apply(G, s, 1 - p0, { move: 'act', args: { a: { t: 'roll' } } }).ok, false, 'not your turn');
+  let r = TL.apply(G, s, p0, { move: 'act', args: { a: { t: 'roll' } } }); assert.ok(r.ok, r.error); s = r.state;
+  assert.notEqual(G.viewFor(s, p0).g.secret, null, 'the roller sees their die');
+  assert.equal(G.viewFor(s, 1 - p0).g.secret, null, 'the other wizard does not');
+  let b = TL.newGame(G, { seed: 9, players, options: { kind: 'ship', o: { vs: 'pass' } } });
+  const q = E.pending(b.g).seat; r = TL.apply(G, b, q, { move: 'act', args: { a: { t: 'setup', seat: q, nums: [1, 2] } } }); assert.ok(r.ok, r.error); b = r.state;
+  assert.deepEqual(G.viewFor(b, q).g.targets[q], [1, 2]); assert.equal(G.viewFor(b, 1 - q).g.targets[q], null, 'hidden numbers stay hidden');
+});
