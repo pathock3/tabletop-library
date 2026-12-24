@@ -27,3 +27,6 @@ Everything you see and tap: the main menu with its fan of cards, the profiles (p
 ## Bugs found in the old version
 
 None so far.
+
+## Resume (Dec 24)
+- Patrick asked for a way to pick up a game where you left it. The main menu now shows **Resume · Level C** (or **Resume · Practice C**) above v1's own Continue when the saved round isn't finished. Leaving the table (Main menu) pauses its clock, and Resume starts it again from where it stopped. Two look-ui patches (the button and its handler); everything else is v1's.

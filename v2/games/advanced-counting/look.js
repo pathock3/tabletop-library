@@ -19,7 +19,7 @@
   const baize = () => { const m = /body::before\s*\{[^}]*?background:\s*([^;]*);/.exec(CSS); return m ? `.tl-look[data-game="advanced-counting"],.tl-look-front.ac-front{background:${m[1]};}` : ''; };
   const key = r => (r ? r.seed + ':' + r.levelIndex + ':' + (r.practice ? 'p' : 'c') : '');
 
-  let api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, sending = 0, last = '', lastKey = '', frontScreen = 'menu';
+  let frontCtx = null, api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, sending = 0, last = '', lastKey = '', frontScreen = 'menu';
   const play = mv => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv); } finally { sending--; } };
   const host = el => ({
     ns: NS, key,
@@ -32,8 +32,19 @@
     tap: (pos, now) => { const r = play({ move: 'tap', args: { pos, now } }); return r.ok ? r.out : null; },
     flip: now => play({ move: 'flip', args: { now } }).ok,
     pause: now => { play({ move: 'pause', args: { now } }); },
-    resume: now => { play({ move: 'resume', args: { now } }); },
-    home(screen) { frontScreen = screen || 'menu'; if (api) api.home(); },
+    resume(now) {
+      if (now === undefined) { if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'continue' }); } return; }          // Resume on the main menu
+      play({ move: 'resume', args: { now } });
+    },
+    // Resume on the main menu: the saved round, if it is not finished ("Resume · Level C", "Resume · Practice C")
+    resumeLabel() {
+      if (!resolveFront || !frontCtx || !frontCtx.savedGame) return '';
+      const x = frontCtx.savedGame(), r = x && x.state && x.state.r;
+      if (!r || r.phase === 'done' || !Engine.levels[r.levelIndex]) return '';
+      return 'Resume · ' + (r.practice ? 'Practice ' : 'Level ') + Engine.levels[r.levelIndex].id;
+    },
+    // leaving the table stops its clock (picked up again on Resume)
+    home(screen) { frontScreen = screen || 'menu'; const r = tableUI && tableUI.ui.round; if (r && r.phase !== 'done' && !r.paused) play({ move: 'pause', args: { now: tableUI.ui.now() } }); if (api) api.home(); },
     engineMenu() { if (api) api.menu(); },
   });
 
@@ -53,10 +64,12 @@
       const newDeal = key(r) !== lastKey; lastKey = key(r);
       tableUI.setRound(JSON.parse(text), fresh);
       if (!sending) { tableUI.render(); if (fresh && newDeal) tableUI.dealt(); }          // (the screen draws its own moves itself, with their animations)
+      // a round picked up again (Resume, or the page opened again): its clock goes on from where it stopped
+      if (fresh && r.paused && r.phase !== 'done' && !tableUI.ui.rules && !(typeof document !== 'undefined' && document.hidden)) setTimeout(() => { const q = tableUI.ui.round; if (q && q.paused && !tableUI.ui.rules) play({ move: 'resume', args: { now: tableUI.ui.now() } }); }, 0);
     },
     // the v1 main menu (or the High Scores, after a practice round): Start, Continue, practice from the scores
     start(F, ctx) {
-      F.classList.add('ac-front'); carryOld();
+      F.classList.add('ac-front'); carryOld(); frontCtx = ctx || null;
       return new Promise(resolve => {
         resolveFront = c => { resolveFront = null; resolve(c); };
         if (!frontEl) { frontEl = F.ownerDocument.createElement('div'); frontEl.id = 'app'; frontUI = AdvancedCountingV1UI(host(frontEl)); }

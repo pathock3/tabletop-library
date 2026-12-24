@@ -166,7 +166,8 @@ const AdvancedCountingV1UI = (HOST) => {
   const libraryLink = () => (D.library && fromLibrary() ? `<a class="libback" href="${esc(D.library.href)}"><span aria-hidden="true">‹</span> ${esc(D.library.name)}</a>` : '');
   function continueHTML() {
     const ci = P.continueIndex(profile());
-    return ci === null ? '' : `<button class="cont" data-act="continue" data-i="${ci}">${esc(T.continueAt.replace('{L}', E.levels[ci].id))}</button>`;
+    const back = HOST.resumeLabel();
+    return (back ? `<button class="cont" data-act="resume">${esc(back)}</button>` : '') + (ci === null ? '' : `<button class="cont" data-act="continue" data-i="${ci}">${esc(T.continueAt.replace('{L}', E.levels[ci].id))}</button>`);
   }
   function menuHTML() {
     const fan = [3, 1, 4, 2].map((n, i) => `<div class="card" style="--i:${i}">${cardInner(n)}</div>`).join('');
@@ -305,6 +306,7 @@ const AdvancedCountingV1UI = (HOST) => {
       case 'sound': ui.sound = d.v ? d.v === 'on' : !ui.sound; pref.set(SOUND_KEY, ui.sound ? 'on' : 'off'); audio.setEnabled(ui.sound); sfx('tick'); break;
       case 'start': sfx('tick'); startClimb(0); return;
       case 'continue': sfx('tick'); startClimb(+d.i); return;
+      case 'resume': sfx('tick'); HOST.resume(); return;
       case 'scores': sfx('tick'); goScores(); return;
       case 'back': sfx('tick'); goMenu(); return;
       case 'howto': ui.rules = true; break;

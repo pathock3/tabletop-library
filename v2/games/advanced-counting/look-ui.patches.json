@@ -78,6 +78,18 @@
   "count": 1
  },
  {
+  "why": "Resume: the round you left (the page closed, or Main menu from the table) is picked up where it was, its clock paused while you were away; v1's own Continue (the first level not yet beaten) is unchanged",
+  "find": "    return ci === null ? '' : `<button class=\"cont\" data-act=\"continue\" data-i=\"${ci}\">${esc(T.continueAt.replace('{L}', E.levels[ci].id))}</button>`;",
+  "replace": "    const back = HOST.resumeLabel();\n    return (back ? `<button class=\"cont\" data-act=\"resume\">${esc(back)}</button>` : '') + (ci === null ? '' : `<button class=\"cont\" data-act=\"continue\" data-i=\"${ci}\">${esc(T.continueAt.replace('{L}', E.levels[ci].id))}</button>`);",
+  "count": 1
+ },
+ {
+  "why": "(its button)",
+  "find": "      case 'continue': sfx('tick'); startClimb(+d.i); return;",
+  "replace": "      case 'continue': sfx('tick'); startClimb(+d.i); return;\n      case 'resume': sfx('tick'); HOST.resume(); return;",
+  "count": 1
+ },
+ {
   "why": "the screen is drawn when the engine hands it the round, not at once; the factory hands back its handles",
   "find": "  window.AdvancedCountingUI = { ui, render, onClick, audio, fitBoard, startClimb, dealRound, goMenu, goScores, okTap };\n  render();\n})();",
   "replace": "  window.AdvancedCountingUI = { ui, render, onClick, audio, fitBoard, startClimb, dealRound, goMenu, goScores, okTap };\n  return {\n    ui, render, sfx,\n    // the engine's round, a fresh copy after every move; a round from elsewhere (Undo, online play) closes the results and menus\n    setRound(r, fresh) { const was = ui.round; ui.round = r; ui.screen = 'play'; if (fresh) { ui.results = null; ui.gameMenu = false; ui.rules = false; ui.profileMenu = null; if (!was || HOST.key(was) !== HOST.key(r)) ui.built = null; } },\n    // the main menu or the scores (the profiles read again: the table may have set records)\n    front(screen) { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = pref.get(SOUND_KEY) !== 'off'; audio.setEnabled(ui.sound); ui.round = null; ui.results = null; ui.built = null; ui.rules = false; ui.settings = false; ui.gameMenu = false; ui.profileMenu = null; ui.screen = screen === 'scores' ? 'scores' : 'menu'; render(); },\n    // a game started from the main menu: the profile chosen there, and the riffle of the deal\n    dealt() { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = pref.get(SOUND_KEY) !== 'off'; audio.setEnabled(ui.sound); sfx('riffle'); },\n  };\n};",
