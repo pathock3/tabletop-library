@@ -32,7 +32,8 @@
                          With relay, Undo is the game's own (h.undo) also online: a guest's Undo is done on the host.
      load(text, how)     how.remote: the game came from another device; how.first: the first one, as this device joins (optional second argument)
      privateTurns        true: what the player whose turn it is sees is private (a memory game's peek)
-     seat                for a game whose computer players can hand their seats to people (G.handOver): { take(seat, name), give(seat) }.
+     seat                computer players' seats handed to people and back (every game; G.handOver where its computer players live in its
+                         own rules): { take(seat, name), give(seat) }.
                          info then also gives bots (the computer seats). The host may let a guest play a computer's seat: the seat
                          becomes theirs (take), and goes back to the computer when they stop playing it, leave or are disconnected (give).
      hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the

@@ -8,8 +8,8 @@ const GAME_DATA = {
     target: 21,                    // the number you try to reach without going over
     WIN_POINTS: 21, QUICK_WIN_POINTS: 13,   // the game ends at the end of a round in which someone has exactly this many points (points that would take you past it are not scored)
     WILDCARD_COPIES: 2,             // how many of each wildcard are in the wild deck
-    /* points for each place in a round, by the number of players (a busted player scores the last place's entry) */
-    POINTS_BY_PLACE: { 2: [3, 1], 3: [3, 1, 0], 4: [3, 2, 1, 0], 5: [3, 2, 1, 1, 0], 6: [3, 2, 2, 1, 1, 0] },
+    /* points for each place in a round, by the number of players (a busted player scores 0) */
+    POINTS_BY_PLACE: { 2: [2, 1], 3: [3, 2, 1], 4: [4, 3, 2, 1], 5: [5, 4, 3, 2, 1], 6: [6, 5, 4, 3, 2, 1] },
     minPlayers: 2, maxPlayers: 6,
     marketPerPlayer: 1,            // wildcards dealt face up for each player, in each row
     picksPerPlayer: 2,             // everyone drafts this many: one from each row (a new row is dealt for each pick)
@@ -24,7 +24,7 @@ const GAME_DATA = {
     easyHitAtMost: 14, mediumBustChance: .35,
     hardBustChanceBehind: .5, hardBustChanceAhead: .25,
     easyUsesOptional: .5,
-    closeToTarget: 3,              // 'close to the target' for the Hard computer: within one first-place round of the winning score
+    closeToTarget: 4,              // 'close to the target' for the Hard computer: within one first-place round of the winning score
   },
   // The number cards every player starts with: two each of 1 to 5 (rules.NUMBER_COPIES). All fixed; there is no Ace and there are no suits.
   numbers: [
@@ -92,7 +92,7 @@ const GAME_DATA = {
     steps: [
       { title: 'Get close to 21', text: 'Everyone starts with the same ten number cards, two each of 1 through 5, shuffled into their own deck. Each round you build a line of cards from it, and every card is face up for everyone. Add them up: the highest total that is 21 or less wins the round. Go over 21 and you bust. Tied totals? Whoever got there first wins the tie.' },
       { title: 'Take turns: hit or pass', text: "Play goes around the table. On your turn, hit to take one card, or pass to lock in your score; then it is the next player's turn. Your chip moves up the leaderboard as your total grows. When everyone has passed, the round ends." },
-      { title: 'Draft and land on 21 points', text: 'First place in a round scores 3 points, second 2, third 1 and last 0. Then a row of wildcards comes out, one for each player, and everyone takes one, fewest points first; then a second row, and everyone takes another. Land on exactly 21 points to win: a round that would take you past 21 scores you nothing.' },
+      { title: 'Draft and land on 21 points', text: 'First place in a round scores 4 points, second 3, third 2 and fourth 1; a bust scores 0. Then a row of wildcards comes out, one for each player, and everyone takes one, fewest points first; then a second row, and everyone takes another. Land on exactly 21 points to win: a round that would take you past 21 scores you nothing.' },
     ],
     tips: {
       welcome: ['Welcome', 'Get closest to 21 without going over. Each round, the highest total scores the most points. Between rounds, draft wildcards to stack your deck. Land on exactly 21 points to win.'],
@@ -100,7 +100,7 @@ const GAME_DATA = {
       tied: ['Tied!', 'The chip that got here first wins the tie.'],
       load: ['Load', 'Load adds 1 to your total. Watch out, it can push you over 21.'],
       window: ['A way out', "You're about to bust, but you have a trick that can save you."],
-      bust: ['Bust!', 'Bust! You score the points for last place this round.'],
+      bust: ['Bust!', 'Bust! You score no points this round.'],
       reveal: ['Round over', "Everyone has passed. Here's who won the round."],
       draft: ['Draft wildcards', 'A row of wildcards comes out, one for each player. Take one, fewest points first. Then a new row comes out and everyone takes another.'],
     },

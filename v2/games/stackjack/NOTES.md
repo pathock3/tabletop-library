@@ -33,10 +33,10 @@ Everything you see and tap: the main menu with its fan of cards and chips, the t
 His notes: the computers played far too fast and always held the tiebreaker; fewer points each round; a smaller starting deck; you can't go over 21 points; turn-based play around the circle; and a draft of one row per pick.
 
 - **Turns go around the table.** On your turn you hit or pass (or Double Down); a card's once-per-round ability doesn't end your turn. The round's first player starts. Only the player whose turn it is can act; their panel is lit in their own colour and the line under the table says whose turn it is.
-- **Points:** 3/2/1/0 for four players (the game always seats four). For other counts, first is 3 and last 0 (with two players, 1), and there is always a 1 so an exact landing stays possible: 2 players 3/1, 3 players 3/1/0, 5 players 3/2/1/1/0, 6 players 3/2/2/1/1/0.
+- **Points:** 4/3/2/1 for four players (the game always seats four), and a bust scores 0 (Side Bet still adds 1 when another player busted too). Other counts the same way: first scores as many points as there are players, down to 1 for last (2 players 2/1, 3 players 3/2/1, 5 players 5/4/3/2/1, 6 players 6/5/4/3/2/1). Patrick first asked for 3/2/1/0, then changed it to this the same morning.
 - **Starting deck:** two each of 1 to 5 (10 cards, was 1 to 9).
 - **Land on exactly 21** (13 in a quick game): points that would take you past it aren't scored, and the round results say so ("+3 would pass 21").
 - **The draft:** a row of one wildcard per player; everyone takes one, fewest points first; then a fresh row, and everyone takes another.
 - **Computer players** decide at once on their turn; the move before it stays in view for 0.9 seconds (data `aiTurnMs`), and a drawn card flies in from its deck (the engine's new `TL.motion`). The per-level speeds idea was dropped by Patrick once play became turn-based.
-- **Follows from the points:** the Hard computer's "close to winning" was one first-place round (6 points); it is now 3.
-- With these numbers a full game of the computers runs about 11 rounds (9 to 17 in 30 games).
+- **Follows from the points:** the Hard computer's "close to winning" was one first-place round (6 points); it is now 4.
+- With these numbers a full game of the computers runs about 9 rounds (6 to 14 in most of 30 games; one ran 20, waiting to land exactly).

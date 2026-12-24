@@ -166,5 +166,11 @@
   "find": "<span class=\"eq\">→ flip together</span>",
   "replace": "<span class=\"eq\">→ in turn</span>",
   "count": 1
+ },
+ {
+  "why": "(round results: a bust scores nothing, not last place)",
+  "find": "<span class=\"rp\">${x.busted ? 'last place' : 'place ' + x.place}",
+  "replace": "<span class=\"rp\">${x.busted ? 'bust' : 'place ' + x.place}",
+  "count": 1
  }
 ]

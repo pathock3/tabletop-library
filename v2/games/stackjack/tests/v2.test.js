@@ -40,13 +40,13 @@ function playOut(seed, quick) {
 }
 const { Engine, AI } = vm.runInThisContext('({ Engine, AI })');
 
-test('Patrick\'s playtest changes (Dec 24): two each of 1 to 5, turns around the table, 3/2/1/0, exactly 21, two rows of wildcards', () => {
+test('Patrick\'s playtest changes (Dec 24): two each of 1 to 5, turns around the table, 4/3/2/1 and 0 for a bust, exactly 21, two rows of wildcards', () => {
   const s = TL.newGame(G, { seed: 3, options: { seats: SEATS } }), g = s.g;
   for (const i of g.part) {
     const mine = Object.values(g.cards).filter(c => c.o === i).map(c => c.id).sort();
     assert.deepEqual(mine, ['five', 'five', 'four', 'four', 'one', 'one', 'three', 'three', 'two', 'two']);
   }
-  assert.deepEqual(GAME_DATA.rules.POINTS_BY_PLACE[4], [3, 2, 1, 0]);
+  assert.deepEqual(GAME_DATA.rules.POINTS_BY_PLACE[4], [4, 3, 2, 1]);
   // the first player goes first, then round the table; a pass or a hit passes the turn on
   let t = s; const seen = [];
   for (let n = 0; n < 4 && !t.g.pending; n++) { const p = OPEN(t.g)[0]; seen.push(p); const r = TL.apply(G, t, 0, { move: 'act', args: { p, id: 'pass' } }); assert.ok(r.ok); t = r.state; }
@@ -57,8 +57,8 @@ test('Patrick\'s playtest changes (Dec 24): two each of 1 to 5, turns around the
   for (let n = 0; n < 4 && !u.g.pending; n++) u = TL.apply(G, u, 0, { move: 'act', args: { p: OPEN(u.g)[0], id: 'pass' } }).state;
   while (u.g.pending && u.g.pending.kind !== 'results') u = TL.apply(G, u, 0, { move: 'answer', args: { id: u.g.pending.opts[0].id } }).state;
   const rows = u.g.result.rows, byPlace = rows.filter(r => !r.busted).sort((a, b) => a.place - b.place);
-  assert.equal(byPlace[0].pts, 0); assert.equal(byPlace[0].over, 3, 'first place would pass 21');
-  assert.equal(byPlace[2].pts, 1, 'third place lands on 21');
+  assert.equal(byPlace[0].pts, 0); assert.equal(byPlace[0].over, 4, 'first place would pass 21');
+  assert.equal(byPlace[3].pts, 1, 'fourth place lands on 21');
   assert.ok(u.g.pl.every(p => p.pts <= 21));
 });
 

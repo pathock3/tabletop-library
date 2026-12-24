@@ -572,7 +572,7 @@ const Engine = (() => {
     const pts = {}, table = R.POINTS_BY_PLACE[N];
     ok.forEach(i => { pts[i] = table[place[i] - 1]; });
     const bust = s.part.filter(i => s.pl[i].status === 'busted');
-    bust.forEach(i => { pts[i] = table[N - 1]; if (faceUp(s, i, 'side-bet') && bust.some(j => j !== i)) pts[i] += R.sideBetBonus; });          /* RULING: a busted player scores the last-place entry; Side Bet adds 1 more, but only when another player also busted */
+    bust.forEach(i => { pts[i] = 0; if (faceUp(s, i, 'side-bet') && bust.some(j => j !== i)) pts[i] += R.sideBetBonus; });          /* RULING: a busted player scores the last-place entry; Side Bet adds 1 more, but only when another player also busted */
     if (s.tiebreak) s.part.forEach(i => { pts[i] = 0; });          /* RULING: a tiebreak round only compares places, it scores nothing */
     // draft priority
     s.part.forEach(i => { s.pl[i].prio = false; });

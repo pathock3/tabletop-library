@@ -64,5 +64,11 @@
   "find": "  /* There are no turns. Everyone hits whenever they like and sees the new card at once; Pass locks in your score.",
   "replace": "  /* Turns go around the table (Patrick, Dec 24; v1 had none): on your turn you hit or pass, then the next player still in the round goes. Pass locks in your score.",
   "count": 1
+ },
+ {
+  "why": "Patrick, Dec 24: a bust scores 0 (Side Bet still adds 1 when another player also busted)",
+  "find": "bust.forEach(i => { pts[i] = table[N - 1]; if",
+  "replace": "bust.forEach(i => { pts[i] = 0; if",
+  "count": 1
  }
 ]

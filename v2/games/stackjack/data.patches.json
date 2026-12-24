@@ -6,9 +6,15 @@
   "count": 1
  },
  {
-  "why": "Patrick, Dec 24: fewer points each round, 3/2/1/0 for four players. Other counts: first 3, last 0 (with two, 1), and always a 1 so an exact landing stays possible",
+  "why": "Patrick, Dec 24: 4/3/2/1 for four players, and a bust scores 0 (other counts the same way: first scores as many points as there are players, down to 1 for last)",
   "find": "POINTS_BY_PLACE: { 2: [6, 2], 3: [6, 4, 2], 4: [6, 4, 3, 1], 5: [6, 5, 3, 2, 1], 6: [6, 5, 4, 3, 2, 1] },",
-  "replace": "POINTS_BY_PLACE: { 2: [3, 1], 3: [3, 1, 0], 4: [3, 2, 1, 0], 5: [3, 2, 1, 1, 0], 6: [3, 2, 2, 1, 1, 0] },",
+  "replace": "POINTS_BY_PLACE: { 2: [2, 1], 3: [3, 2, 1], 4: [4, 3, 2, 1], 5: [5, 4, 3, 2, 1], 6: [6, 5, 4, 3, 2, 1] },",
+  "count": 1
+ },
+ {
+  "why": "(a bust scores nothing)",
+  "find": "/* points for each place in a round, by the number of players (a busted player scores the last place's entry) */",
+  "replace": "/* points for each place in a round, by the number of players (a busted player scores 0) */",
   "count": 1
  },
  {
@@ -24,9 +30,9 @@
   "count": 1
  },
  {
-  "why": "(the Hard computer's 'close to the target' was one first-place round: now 3 points, since first place scores 3)",
+  "why": "(the Hard computer's 'close to the target' was one first-place round: now 4 points, since first place scores 4)",
   "find": "closeToTarget: 6,",
-  "replace": "closeToTarget: 3,",
+  "replace": "closeToTarget: 4,",
   "count": 1
  },
  {
@@ -50,7 +56,7 @@
  {
   "why": "(How to Play: points, the draft and the win)",
   "find": "{ title: 'Draft and race to 21 points', text: 'The best total scores the most points (6 for first). Then everyone drafts wildcards to stack their deck, fewest points first. The first player to reach 21 points wins.' },",
-  "replace": "{ title: 'Draft and land on 21 points', text: 'First place in a round scores 3 points, second 2, third 1 and last 0. Then a row of wildcards comes out, one for each player, and everyone takes one, fewest points first; then a second row, and everyone takes another. Land on exactly 21 points to win: a round that would take you past 21 scores you nothing.' },",
+  "replace": "{ title: 'Draft and land on 21 points', text: 'First place in a round scores 4 points, second 3, third 2 and fourth 1; a bust scores 0. Then a row of wildcards comes out, one for each player, and everyone takes one, fewest points first; then a second row, and everyone takes another. Land on exactly 21 points to win: a round that would take you past 21 scores you nothing.' },",
   "count": 1
  },
  {
@@ -69,6 +75,12 @@
   "why": "(the draft tip)",
   "find": "draft: ['Draft wildcards', 'Pick 2 wildcards for your deck. Whoever has the fewest points picks first.'],",
   "replace": "draft: ['Draft wildcards', 'A row of wildcards comes out, one for each player. Take one, fewest points first. Then a new row comes out and everyone takes another.'],",
+  "count": 1
+ },
+ {
+  "why": "(the bust tip)",
+  "find": "bust: ['Bust!', 'Bust! You score the points for last place this round.'],",
+  "replace": "bust: ['Bust!', 'Bust! You score no points this round.'],",
   "count": 1
  }
 ]
