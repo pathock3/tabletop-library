@@ -381,6 +381,8 @@
       if (C) opts.progress = JSON.parse(JSON.stringify(C.data));
       save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null, seed, opts, steps: [], log: [], split };
       state = TL.newGame(G, Object.assign({ seats: list.length, seed }, opts));
+      // a game that names its seats only once it is dealt (Kingslayer's houses) names its computer players after them (G.seatNames)
+      if (G.seatNames) { try { const nm = G.seatNames(state) || []; save.players = list.map((p, i) => (p.kind === 'bot' && nm[i] ? Object.assign({}, p, { name: String(nm[i]) }) : p)); } catch (e) { /* the names given stand */ } }
       shownEnd = null; coverFor = null;
       toTable(); write(true);
       if (G.tips && G.tips.start && !ownTips) shell.tip('start');

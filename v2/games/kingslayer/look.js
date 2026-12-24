@@ -21,6 +21,12 @@
   // v1 painted its banner-hall red on the page itself (body::before); here it goes on the look's own places
   const hall = () => { const m = /body::before\s*\{[^}]*?background:\s*([^;]*);/.exec(CSS); return m ? `.tl-look[data-game="kingslayer"],.tl-look-front.ks-front{background:${m[1]};}` : ''; };
 
+  // the engine's seats: you, then a computer player for each other house (named after its house once the game is dealt;
+  // online, a friend can take one over)
+  function playersFor(o) {
+    const n = Math.max(GAME_DATA.houseRange.min, Math.min(GAME_DATA.houseRange.max, (o && o.houses) || GAME_DATA.houseRange.default));
+    return [{ kind: 'human', name: 'You' }].concat(Array.from({ length: n - 1 }, (_, k) => ({ kind: 'bot', name: 'House ' + (k + 2), level: (o && o.level) || 'normal' })));
+  }
   let api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, sending = 0, last = '', frontScreen = 'menu';
   const play = mv => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv); } finally { sending--; } };
   const host = el => ({
@@ -30,7 +36,7 @@
     act: a => { const r = play({ move: 'act', args: { a } }); return r.ok ? Object.assign({}, r.out || {}, { ok: true }) : { ok: false, error: r.error }; },
     read: () => play({ move: 'read' }),
     start(o) {
-      if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'new', players: [{ kind: 'human', name: 'You' }], options: o }); return 'front'; }
+      if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'new', players: playersFor(o), options: o }); return 'front'; }
       if (api) api.again(); return 'again';
     },
     home(screen) { if (resolveFront) return 'front'; frontScreen = screen || 'menu'; if (api) api.home(); return 'table'; },
@@ -50,7 +56,8 @@
       const v = frame.view; if (!v || !v.g) return;
       const text = JSON.stringify(v); if (text === last) return;
       const fresh = !sending; last = text;
-      const x = JSON.parse(text); tableUI.setGame(x.g, x.ack, fresh);
+      const x = JSON.parse(text), me = frame.viewer >= 0 ? frame.viewer : (frame.mine && frame.mine.length ? frame.mine[0] : 0);
+      tableUI.setGame(x.g, x.ack, fresh, me);          // (online, each screen is its own house)
       if (fresh) tableUI.drive();          // (the screen draws its own moves itself)
     },
     // the v1 main menu, the new-game screen, the Rules Lab and Simulate

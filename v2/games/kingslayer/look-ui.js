@@ -3,7 +3,7 @@
 
 // Screens: menu, setup, the table, the Rules Lab and the Simulate lab. All numbers shown come from the rules in play (GAME_DATA.rules + the lab's changes).
 const KingslayerV1UI = (HOST) => {
-  const D = GAME_DATA, E = Engine, B = Bots, ME = 0;
+  const D = GAME_DATA, E = Engine, B = Bots; let ME = 0;
   const $ = HOST.app();
   const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const store = { get(k, d) { try { const v = localStorage.getItem(HOST.ns + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(HOST.ns + k, JSON.stringify(v)); } catch (e) { /* no storage */ } } };
@@ -338,7 +338,7 @@ const KingslayerV1UI = (HOST) => {
   return {
     ui, render, drive,
     // the engine's game, a fresh copy after every move (with the round last read); a game from elsewhere (a new one, Undo, online play) clears the screen's picks
-    setGame(g, ack, fresh) { ui.s = g; ui.ack = ack; ui.screen = 'game'; if (fresh) { reload(); ui.sheet = null; ui.mode = null; ui.sel = null; ui.mow = false; ui.quit = false; ui.lcVoter = null; } },
+    setGame(g, ack, fresh, me) { if (me >= 0 && g.houses[me]) ME = me; ui.s = g; ui.ack = ack; ui.screen = 'game'; if (fresh) { reload(); ui.sheet = null; ui.mode = null; ui.sel = null; ui.mow = false; ui.quit = false; ui.lcVoter = null; } },
     front(screen) { reload(); ui.s = null; ui.sheet = null; ui.mode = null; ui.quit = false; ui.screen = screen === 'lab' ? 'lab' : screen === 'setup' ? 'setup' : 'menu'; render(); },
   };
 };

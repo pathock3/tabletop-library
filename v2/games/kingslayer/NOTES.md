@@ -26,3 +26,8 @@ Everything you see and tap: the main menu, the new-game screen (houses, level, T
 ## Bugs found in the old version
 
 None so far.
+
+## Friends in computer houses (Dec 24)
+- Patrick asked for friends online to take the computer seats. Every house is now an engine seat: you, then a computer player for each other house, named after its house once the game is dealt (the engine's new `seatNames`). Online, the host can hand a computer house to a friend ("Play Tyrell") and take it back; the friend plays it from their own screen, with its coins and cards, and the computer carries on from where they left off when it gets the house back.
+- Each person reads their own round summary; the computer houses wait until everyone has read it. The negotiation and the vote wait for every person, as they wait for you on your own.
+- The screen's house is the screen's seat (a look-ui patch makes v1's fixed ME follow it); every move is made by its own seat, so a house can't act for another.

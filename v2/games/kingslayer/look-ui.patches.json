@@ -80,7 +80,13 @@
  {
   "why": "the screen is drawn when the engine hands it the game, not at once; the factory hands back its handles",
   "find": "  window.__ks = { ui, E, B, Sim };\n  render();\n})();",
-  "replace": "  window.__ks = { ui, E, B, Sim };\n  const reload = () => { ui.rules = store.get('rules', {}); ui.houses = store.get('houses', D.houseRange.default); ui.level = store.get('level', 'normal'); ui.teach = store.get('teach', true); ui.note = store.get('note', ''); ui.presets = store.get('presets', []); };\n  return {\n    ui, render, drive,\n    // the engine's game, a fresh copy after every move (with the round last read); a game from elsewhere (a new one, Undo, online play) clears the screen's picks\n    setGame(g, ack, fresh) { ui.s = g; ui.ack = ack; ui.screen = 'game'; if (fresh) { reload(); ui.sheet = null; ui.mode = null; ui.sel = null; ui.mow = false; ui.quit = false; ui.lcVoter = null; } },\n    front(screen) { reload(); ui.s = null; ui.sheet = null; ui.mode = null; ui.quit = false; ui.screen = screen === 'lab' ? 'lab' : screen === 'setup' ? 'setup' : 'menu'; render(); },\n  };\n};",
+  "replace": "  window.__ks = { ui, E, B, Sim };\n  const reload = () => { ui.rules = store.get('rules', {}); ui.houses = store.get('houses', D.houseRange.default); ui.level = store.get('level', 'normal'); ui.teach = store.get('teach', true); ui.note = store.get('note', ''); ui.presets = store.get('presets', []); };\n  return {\n    ui, render, drive,\n    // the engine's game, a fresh copy after every move (with the round last read); a game from elsewhere (a new one, Undo, online play) clears the screen's picks\n    setGame(g, ack, fresh, me) { if (me >= 0 && g.houses[me]) ME = me; ui.s = g; ui.ack = ack; ui.screen = 'game'; if (fresh) { reload(); ui.sheet = null; ui.mode = null; ui.sel = null; ui.mow = false; ui.quit = false; ui.lcVoter = null; } },\n    front(screen) { reload(); ui.s = null; ui.sheet = null; ui.mode = null; ui.quit = false; ui.screen = screen === 'lab' ? 'lab' : screen === 'setup' ? 'setup' : 'menu'; render(); },\n  };\n};",
+  "count": 1
+ },
+ {
+  "why": "online, a friend plays the house they took over: the screen's house is the engine's seat for this screen (seat 0 on your own)",
+  "find": "const D = GAME_DATA, E = Engine, B = Bots, ME = 0;",
+  "replace": "const D = GAME_DATA, E = Engine, B = Bots; let ME = 0;",
   "count": 1
  }
 ]

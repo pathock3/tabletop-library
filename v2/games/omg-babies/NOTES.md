@@ -26,3 +26,7 @@ Everything you see and tap: the main menu with the bouncing babies, the number o
 ## Bugs found in the old version
 
 None so far.
+
+## Continue and friends in computer seats (Dec 24)
+- The main menu shows Continue when a game is saved and unfinished; Start the day! asks once more before it replaces it.
+- Every parent is an engine seat. Online, the host can hand a computer parent (with its babies) to a friend and take it back; the friend plays their own turns from their own screen and sees a recap of what everyone did since their last turn. The computer picks up mid-turn if it gets the seat back.
