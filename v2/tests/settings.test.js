@@ -111,7 +111,7 @@ for (const id of GAMES) test('the page: ' + id + ' opens Settings from its own s
   try {
     // its own way in: a Settings button on the front screen, or under More
     let b = button(p, /Settings/) || p.d.querySelector('[aria-label="Settings"]');
-    if (!b) { tap(p, button(p, /^\s*(More|⋯|…)/) || p.d.querySelector('[data-act=more],[data-p=more]')); await later(20); b = button(p, /Settings/) || [...p.d.querySelectorAll('.srow')].filter(r => /Settings/.test(r.textContent)).map(r => r.querySelector('button'))[0]; }
+    if (!b) { tap(p, button(p, /^\s*(More|⋯|…)/) || p.d.querySelector('[data-act=more],[data-p=more],[aria-label="Menu"]')); await later(20); b = button(p, /Settings/) || [...p.d.querySelectorAll('.srow')].filter(r => /Settings/.test(r.textContent)).map(r => r.querySelector('button'))[0]; }
     tap(p, b); await later(20);
     const card = () => p.d.querySelector('.sh-card[aria-label="Settings"]');
     assert.ok(card(), 'the engine\'s Settings screen'); assert.equal(p.d.querySelectorAll('.sh-card').length, 1);

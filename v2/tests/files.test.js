@@ -112,7 +112,8 @@ const findContinue = async p => {
   const at = () => [...p.d.querySelectorAll('button')].find(b => /^\s*(Continue|Resume)/.test(b.textContent)); if (at()) return at();
   for (const b of [...p.d.querySelectorAll('button')].filter(b => /Pass|Play/.test(b.textContent)).slice(0, 3)) { tap(p, b); await later(20); if (at()) return at(); }          // (Fossil Frenzy asks which kind of game first)
 };
-for (const id of GAMES) test('the page: ' + id + ' offers Continue on its own menu, and picks the game up where it was left', { skip }, async () => {
+// (Memorize Pi keeps its progress, not a game: a row is a minute long and starts from the grid)
+for (const id of GAMES.filter(g => g !== 'memorize-pi')) test('the page: ' + id + ' offers Continue on its own menu, and picks the game up where it was left', { skip }, async () => {
   const p = await page(id, {}); let kept, was;
   try { await started(p, id, 7); assert.deepEqual(p.errors, []); p.w.APP.render(); kept = p.all(); was = plain(p.w.APP.save); } finally { p.close(); }
   const q = await page(id, kept); if (/cards are coming soon/.test(q.d.body.textContent)) return q.close();          // (a game that can't be played yet)
