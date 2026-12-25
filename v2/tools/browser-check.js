@@ -7,8 +7,8 @@
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
-const [site, shots, ...only] = process.argv.slice(2);
-if (!site || !shots) { console.error('usage: node v2/tools/browser-check.js <built site> <folder for the pictures> [game id ...]'); process.exit(1); }
+const [siteArg, shots, ...only] = process.argv.slice(2), site = path.resolve(siteArg || '.');
+if (!siteArg || !shots) { console.error('usage: node v2/tools/browser-check.js <built site> <folder for the pictures> [game id ...]'); process.exit(1); }
 const { webkit } = require('playwright');
 const SIZES = { ipad: { width: 820, height: 1180 }, iphone: { width: 402, height: 874 } };
 const TAPS = 30;
@@ -22,7 +22,7 @@ const START = [/^(start|begin|deal|let.?s (go|play)|play|dig in|ready|start game
 const server = http.createServer((q, r) => {
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(site, p);
-  if (!f.startsWith(path.resolve(site)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('no'); }
+  if (!f.startsWith(site) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('no'); }
   r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 });
 // the same taps every time
@@ -69,7 +69,8 @@ async function check(browser, id, size) {
   const look = async () => { for (const f of await page.evaluate(faults).catch(() => [])) notes.add(f); };
   const rand = rng([...id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)), told = [];
   const tap = async t => { told.push(t.text || 'the table'); await page.touchscreen.tap(t.x, t.y); await page.waitForTimeout(350); if (!page.url().startsWith(url)) { errors.push('left the game after tapping ' + JSON.stringify(t.text)); await page.goto(url); } };
-  await page.goto(url, { waitUntil: 'load' }); await page.waitForTimeout(900);
+  const answer = await page.goto(url, { waitUntil: 'load' }); if (!answer.ok()) throw new Error('the page answered ' + answer.status());
+  await page.waitForTimeout(900);
   await page.screenshot({ path: shot('1-menu') }); await look();
   let started = 0; const tried = {};
   for (let k = 0; k < 14 && !(started = await page.evaluate(saved)); k++) {
