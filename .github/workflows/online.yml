@@ -1,10 +1,10 @@
 name: online
-# Two real browsers play a /v2/ game together through the game server (v2/tools/online-check.js) whenever online play changes:
+# Two real browsers play a /v2/ game together through the game server (v2/tools/online-check.js) whenever the engine changes:
 # on a copy of the site and its Worker that runs here. Started by hand with a site's address, it checks that site instead.
 on:
   push:
     branches: [main]
-    paths: ['v2/engine/net.js', 'v2/engine/table.js', 'v2/engine/sync/**', 'v2/tools/online-check.js', 'wrangler.jsonc', '.github/workflows/online.yml']
+    paths: ['v2/engine/**', 'v2/tools/online-check.js', 'wrangler.jsonc', '.github/workflows/online.yml']
   workflow_dispatch:
     inputs:
       site: { description: 'The site to check (empty: a copy made here)', default: '' }
