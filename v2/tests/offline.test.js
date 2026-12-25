@@ -170,7 +170,7 @@ test('offline copy: saved once online, both libraries and every v2 game open in 
   assert.equal(missing.status, 503); assert.match(await missing.text(), /isn\u2019t saved on this device/);
 });
 
-test('offline copy: the original games are never saved: online they open as always, offline they say so and point to the new versions', async () => {
+test('offline copy: the original games are never saved: online they open as always, offline they say so and point to version 2', async () => {
   const d = await device(SITE);
   assert.equal(await (await d.w.get('/games/kingslayer/')).text(), d.files['games/kingslayer/index.html'].toString('utf8'));
   for (const c of d.b.stores.values()) for (const r of await c.keys()) assert.doesNotMatch(new URL(r.url).pathname, /^\/games\//);

@@ -20,7 +20,6 @@
 html, body { margin: 0; background: radial-gradient(120% 80% at 50% 0%, #4a2f1c, var(--wood) 70%) fixed; color: var(--cream); font: 18px/1.4 -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 main { max-width: 760px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 40px); }
 h1 { margin: 0; font-size: 40px; letter-spacing: .5px; }
-h1 span { display: inline-block; transform: translateY(2px); }
 .lead { color: var(--dim); margin: 6px 0 20px; }
 .status { background: rgba(0,0,0,.28); border: 2px solid rgba(244,236,214,.12); border-radius: 18px; padding: 16px 18px; margin-bottom: 18px; }
 .status b { display: block; font-size: 22px; }
@@ -59,14 +58,14 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
 </head>
 <body>
 <main>
-  <h1><span>⬇</span> Play offline</h1>
+  <h1>Play offline</h1>
   <p class="lead">Save games on this device so they open with no internet, for a flight or anywhere without a connection.</p>
   <div class="status" id="status"><b>Checking what is saved…</b><small></small><div class="bar"><i></i></div></div>
   <div class="row"><button class="go" id="all">Save every game</button><button id="none">Remove all</button></div>
   <div id="list"></div>
   <section class="sync" id="sync" aria-label="Sync your saves"></section>
-  <p class="note">These are the new versions of the games; the original games need the internet. The two libraries are always saved. Saved games keep up to date by themselves whenever you are online. Online play still needs the internet.</p>
-  <div class="row back"><a class="btn" href="../index.html">Back to the library</a><a class="btn" href="../v2/index.html">Back to the new shelf</a></div>
+  <p class="note">These are the version 2 games; the original games need the internet. The two libraries are always saved. Saved games keep up to date by themselves whenever you are online. Online play still needs the internet.</p>
+  <div class="row back"><a class="btn" id="back" href="../v2/index.html">Back to the library</a></div>
   <footer>Version <span id="build"></span></footer>
 </main>
 <script>
@@ -75,6 +74,8 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const BUILD = document.querySelector('meta[name="build"]').content; $('build').textContent = BUILD === '__BUILD__' ? 'local file' : BUILD;
+  // one way back: to the library the player came from (the shelf's menu says which); version 2 when nothing says
+  if (/[?&]from=v1\b/.test(location.search)) $('back').href = '../index.html';
   const mb = b => (b / 1048576 < 0.1 ? '0.1' : (b / 1048576).toFixed(1)) + ' MB';
   const online = () => navigator.onLine !== false;
   let st = null, busy = false, prog = null;
@@ -109,7 +110,8 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
       w.postMessage(msg, [ch.port2]);
     }));
   }
-  async function refresh() { st = await ask({ t: 'tl-offline-status' }); draw(); }
+  let toSync = location.hash === '#sync';          // opened from Sync saves in the shelf's menu: go there once the list above it is drawn
+  async function refresh() { st = await ask({ t: 'tl-offline-status' }); draw(); if (toSync) { toSync = false; if ($('sync')) $('sync').scrollIntoView(); } }
   async function choose(choice) {
     busy = true; prog = { done: 0, total: 0 }; draw();
     try { st = await ask({ t: 'tl-offline-choose', choice }, p => { prog = p; draw(); }); } finally { busy = false; prog = null; }
@@ -144,7 +146,7 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
     const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(t).toLocaleDateString(); };
     const when = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     const nameOf = k => { const n = k.toLowerCase().replace(/[^a-z0-9]/g, ''); const g = st && st.games.find(x => { const id = x.key.split('/').filter(Boolean).pop().replace(/[^a-z0-9]/g, ''); return id && n.includes(id); });          // (an original game and its new version have the same name)
-      return g ? g.title + (k.startsWith('tl2-') ? ' (new version)' : '') : k.startsWith('tl2-') ? 'New version settings' : 'Other saves'; };
+      return g ? g.title + (k.startsWith('tl2-') ? ' (version 2)' : '') : k.startsWith('tl2-') ? 'Version 2 settings' : 'Other saves'; };
     const fromLink = (/[#&]sync=([A-Za-z0-9_-]{22,64})/.exec(location.hash) || [])[1];
     function render() {
       const s = S.status();

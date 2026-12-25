@@ -176,7 +176,7 @@ const sorry = (head, text, href, link) => new Response('<!doctype html><html lan
   + '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1b130e;color:#f4ecd6;font:20px/1.45 system-ui,-apple-system,sans-serif;text-align:center}main{max-width:30em;padding:24px}a{display:inline-block;margin-top:16px;padding:14px 22px;border-radius:12px;background:#e0772a;color:#1b130e;font-weight:700;text-decoration:none}</style></head>'
   + '<body><main><h1>You\u2019re offline</h1><p>' + text + '</p><a href="' + scope.pathname + href + '">' + link + '</a></main></body></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 const notSaved = k => (k.startsWith('games/')
-  ? sorry('Needs the internet', 'The original games need the internet. Their new versions can be played offline.', 'v2/', 'Go to the new versions')
+  ? sorry('Needs the internet', 'The original games need the internet. Version 2 of the library plays without it.', 'v2/', 'Go to version 2')
   : sorry('Not saved yet', 'This page isn\u2019t saved on this device. Open the library while you\u2019re online, and the games you picked for offline play will open without the internet after that.', 'v2/', 'Back to the library'));
 
 // the files a fresh page names, for a page this device also has saved: anything new is downloaded (once, however many

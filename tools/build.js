@@ -112,6 +112,7 @@ fs.rmSync(out, { recursive: true, force: true });
 // device so each game opens with no internet; the two library pages also link their web-app manifest.
 const OFFLINE = path.join(v2Dir, 'engine', 'offline');
 const registerJs = fs.readFileSync(path.join(OFFLINE, 'register.js'), 'utf8');
+const menuJs = fs.readFileSync(path.join(OFFLINE, 'menu.js'), 'utf8');          // the libraries' one menu
 const syncJs = fs.readFileSync(path.join(v2Dir, 'engine', 'sync', 'client.js'), 'utf8');          // save syncing between devices (v2/engine/sync/)
 const MANIFESTS = {
   'index.html': { file: 'manifest.webmanifest', name: "Patrick's Tabletop Library", short_name: 'Tabletop Library', start_url: './', scope: './', icons: 'assets/' },
@@ -120,6 +121,7 @@ const MANIFESTS = {
 const upTo = rel => '../'.repeat(rel.split(path.sep).length - 1) || './';
 const OFFLINE_PAGE = path.join('offline', 'index.html');          // the Play offline page (choose which games are saved, and sync saves)
 const offlineTag = rel => '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + !!(MANIFESTS[rel] || rel === OFFLINE_PAGE)) + '</script>\n'
+  + (MANIFESTS[rel] ? '<script data-from="engine/offline/menu.js">\n' + menuJs.replace('first = __FIRST__', 'first = ' + (rel === 'index.html')) + '</script>\n' : '')
   + '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('library = __LIBRARY__', 'library = ' + !!MANIFESTS[rel]) + '</script>\n';
 for (const rel of pages.concat(v2Pages, [OFFLINE_PAGE])) {
   let html = fs.readFileSync(rel === OFFLINE_PAGE ? path.join(OFFLINE, 'page.html') : path.join(root, rel), 'utf8');

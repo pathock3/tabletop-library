@@ -77,16 +77,12 @@ footer { margin-top: 34px; text-align: center; color: var(--dim); font-size: 12p
 const LIBRARY = {
   name: "Patrick's Tabletop Library",          // v2: the shelf of games moved onto the new engine (beta)
   tagline: 'The new engine (beta): undo, online play and watching',   // all games in the library share one designer, so it is said once, at the top
-  about: {                                              // the box under the shelf: what is new here, and the way back
+  about: {                                              // the box under the shelf: what is new here (every link is in the shelf's menu, engine/offline/menu.js)
     heading: 'The new engine (beta)',
     lines: [
       'The same games, now on one shared engine. Every game has an Undo button, and the ⋯ button next to it lets you play online with someone on another device, let someone watch you play, or send a game as a link.',
-      'Your games here are saved separately from the classic versions, so nothing you do here touches them.',
+      'Your games here are saved separately from the classic versions, so nothing you do here touches them. Switch between the two libraries in the menu.',
     ],
-    bench: { lead: 'The new engine itself: cards, hands, dice, coins, a board and a track on one table, to try every part:', href: 'demo/index.html', label: 'Open the engine workbench' },
-    sample: { lead: 'A small card game built only from the engine, against the computer or friends:', href: 'template/index.html', label: 'Play Crazy Eights (sample)' },
-    check: { lead: 'Not sure online play works on your device or network?', href: 'check/index.html', label: 'Run the connection check' },
-    back: { lead: 'The classic shelf, with every game:', href: '../index.html', label: 'Back to Patrick’s Tabletop Library' },
   },
   games: [
     {
@@ -468,7 +464,7 @@ const LIBRARY = {
   app.innerHTML = `
     <header><h1>🎲 ${esc(L.name)}</h1><p class="tag">${esc(L.tagline)}</p></header>
     <div class="case">${rows.map(r => `<ul class="shelf">${r.map(boxHTML).join('')}</ul><div class="plank"></div>`).join('')}</div>
-    <section class="about" aria-label="${esc(L.about.heading)}"><h2>${esc(L.about.heading)}</h2>${L.about.lines.map(t => `<p>${esc(t)}</p>`).join('')}${[L.about.bench, L.about.sample, L.about.check, L.about.back].map(x => `<p>${esc(x.lead)}<br><a href="${esc(x.href)}">${esc(x.label)}</a></p>`).join('')}</section>
+    <section class="about" aria-label="${esc(L.about.heading)}"><h2>${esc(L.about.heading)}</h2>${L.about.lines.map(t => `<p>${esc(t)}</p>`).join('')}</section>
     <footer>Version ${esc(BUILD)}</footer>`; };
   draw(); let lastPer = perRow(); addEventListener('resize', () => { if (perRow() !== lastPer) { lastPer = perRow(); draw(); } });
 
