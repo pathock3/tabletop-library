@@ -1,5 +1,6 @@
 # Changelog
 
+- **Play offline is one switch.** On (as it starts) keeps every /v2/ game on the device; off removes them all. No more choosing game by game. Saves and progress are never touched.
 - **New on the /v2/ shelf: Memorize Pi.** Learn the first 100 digits of pi with cards that flip: clear them ten at a time in Checkpoints, or see how far you get in the Gauntlet.
 - **Triathlon is built, and waiting for its cards.** Emily and Patrick's deck-building race is on the /v2/ shelf with its own box: training, swim/bike/run races, speed, fatigue, set and randomized circuits, one to three computer players at three levels, and a main menu. Its cards are not in yet, so tapping the box only says so.
 - **Join online with one link.** In a /v2/ game: menu, Play with others, send the link; whoever opens it taps Join. No reply link, one link for everyone, and it works on networks that used to block it. If someone's iPad locks or a page reloads (yours too), they come back to their own place by themselves.

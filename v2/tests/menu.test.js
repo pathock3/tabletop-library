@@ -60,11 +60,15 @@ test('menu: opens from the button, shows which library this is, and links to the
 });
 
 test('menu: says what is saved for offline', { skip }, () => {
-  const p = open('v2/index.html'), g = (key, chosen, saved) => ({ key, chosen, saved });
+  const p = open('v2/index.html'), g = (key, saved) => ({ key, saved });
   p.$('.tlm-btn').click();
   const M = p.w.TLShelfMenu, text = () => p.$('.tlm').textContent;
-  M.offline({ games: [g('v2/games/stackjack/', true, true), g('v2/games/kingslayer/', false, false), g('v2/games/one-more/', true, true)] });
-  assert.match(text(), /2 games are saved on this device/);
+  M.offline({ on: true, games: [g('v2/games/stackjack/', true), g('v2/games/kingslayer/', false)] });
+  assert.match(text(), /On\. 1 of 2 games saved so far/);
+  M.offline({ on: true, games: [g('v2/games/stackjack/', true), g('v2/games/kingslayer/', true)] });
+  assert.match(text(), /On\. Every game is saved on this device/);
+  M.offline({ on: false, games: [g('v2/games/stackjack/', false), g('v2/games/kingslayer/', false)] });
+  assert.match(text(), /Off\. The games need the internet/);
   p.close();
 });
 

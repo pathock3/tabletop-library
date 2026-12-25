@@ -36,12 +36,11 @@
   tidy();
 
   function offlineText() {
-    if (!('serviceWorker' in nav)) return 'Save games on this device for a flight';
+    if (!('serviceWorker' in nav)) return 'Save the games on this device for a flight';
     if (!st) return 'Saving games on this device\u2026';
-    var chosen = st.games.filter(function (g) { return g.chosen; }), saved = chosen.filter(function (g) { return g.saved; });
-    return !chosen.length ? 'No games saved on this device yet'
-      : saved.length < chosen.length ? saved.length + ' of ' + chosen.length + ' chosen games saved so far'
-      : (chosen.length === st.games.length ? 'Every' : chosen.length) + (first ? ' version 2' : '') + (chosen.length === 1 || chosen.length === st.games.length ? ' game' : ' games') + (chosen.length === 1 || chosen.length === st.games.length ? ' is' : ' are') + ' saved on this device';
+    if (st.on === false) return 'Off. The games need the internet';
+    var n = st.games.filter(function (g) { return g.saved; }).length;
+    return n < st.games.length ? 'On. ' + n + ' of ' + st.games.length + ' games saved so far' : 'On. Every' + (first ? ' version 2' : '') + ' game is saved on this device';
   }
   function syncText() {
     var s = window.TLSync && window.TLSync.status();

@@ -82,7 +82,7 @@ In `v2/index.html`, add an entry to `LIBRARY.games` (id, title, tagline, players
 - Not ready to be seen: `listed: false` (open the shelf with `?unlisted`).
 - Built but missing something from Patrick: `waiting: 'why, in plain words'` shows the box and says that.
 
-Any folder in `v2/games/` is published and offered for offline play, listed or not. A practice game stays out of `main`.
+Any folder in `v2/games/` is published and saved for offline play, listed or not. A practice game stays out of `main`.
 
 ## 9. Finish
 

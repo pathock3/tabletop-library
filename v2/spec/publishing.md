@@ -28,8 +28,8 @@ Why this way:
 
 - **A page is saved only after the files it names**, and only when they are that version's files, so a saved game can always run. A version is saved whole before it takes over, so an update cut short leaves the last complete copy in charge.
 - Online, a page comes from the internet with its files; the saved copy opens when that takes over 4 seconds. An open page is never reloaded.
-- The player picks which games are saved on `/offline/` (`engine/offline/page.html`). The engine is saved with the first one.
-- A new game is offered there by itself: the build lists every folder in `v2/games/`.
+- **One switch for all the games, never a choice per game** (Patrick, December 25, 2026: they take up so little space). It is on `/offline/` (`engine/offline/page.html`) and starts on. Off removes the games' files and the engine, never a save; the two libraries stay. It can't be switched without the internet, so a slip on a flight can't lose the games.
+- A new game is saved by itself: the build lists every folder in `v2/games/`.
 - Anything that needs the internet checks `navigator.onLine` and says so, or is greyed out.
 - Tests: `tests/offline.test.js` runs the built worker with the network on, slow and off.
 

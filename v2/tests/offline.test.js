@@ -137,7 +137,7 @@ test('offline copy: every published page registers /sw.js from the top of the si
   assert.match(fs.readFileSync(path.join(SITE, '_headers'), 'utf8'), /\/\*\s+Cache-Control: no-cache/, '/sw.js is always checked for a new version');
 });
 
-test('offline copy: every game that can be picked lists the files its page names, and the sizes count the engine once', () => {
+test('offline copy: every game lists the files its page names, and the sizes count the engine once', () => {
   const games = listOf(SITE, 'GAMES'), files = listOf(SITE, 'FILES');
   assert.deepEqual(games.map(g => '/' + g.key).sort(), GAME_PAGES.slice().sort(), 'the v2 games; no original game');
   const engine = new Set();
@@ -180,20 +180,22 @@ test('offline copy: the original games are never saved: online they open as alwa
   assert.equal(res.status, 503); assert.match(text, /original games need the internet/); assert.match(text, /href="\/v2\/"/);
 });
 
-test('offline copy: a device from before (original games saved, and picked) loses only those copies; what it picked becomes the new versions', async () => {
-  const net = { fetch: host(siteFiles(SITE)) }, b = browser(net);
-  const old = await b.caches.open('tl-offline-old'), choice = await b.caches.open('tl-offline-choice');
-  for (const k of ['', 'games/kingslayer/', 'games/one-more/', 'games/loaded-blackjack/', 'v2/games/kingslayer/']) await old.put(new Request(ORIGIN + '/' + k), new Response('an old page', { headers: { 'X-TL-Hash': '' } }));
-  await choice.put(new Request(ORIGIN + '/__offline-choice'), new Response(JSON.stringify({ all: false, keys: ['games/kingslayer/', 'games/loaded-blackjack/', 'v2/games/one-more/'] })));
-  const w = b.worker(swSource(SITE)); await w.install(); await w.activate();
-  const [st] = await w.send({ t: 'tl-offline-status' });
-  assert.deepEqual(st.games.filter(g => g.chosen).map(g => g.key).sort(), ['v2/games/kingslayer/', 'v2/games/one-more/']);
-  assert.deepEqual(st.games.filter(g => g.saved).map(g => g.key).sort(), ['v2/games/kingslayer/', 'v2/games/one-more/']);
-  assert.equal([...b.stores.keys()].filter(n => n !== 'tl-offline-choice').length, 1, 'the old copies are gone');
-  for (const c of b.stores.values()) for (const r of await c.keys()) assert.doesNotMatch(new URL(r.url).pathname, /^\/games\//);
-  net.fetch = offline;
-  await opens(w, '/v2/games/kingslayer/', SITE);
-  assert.equal((await w.get('/games/kingslayer/')).status, 503);
+test('offline copy: a device from before, when games were picked one by one: some picked becomes on, all removed stays off, and the original games\u2019 copies go', async () => {
+  for (const [keys, on] of [[['games/kingslayer/', 'v2/games/one-more/'], true], [['games/loaded-blackjack/'], true], [[], false]]) {
+    const net = { fetch: host(siteFiles(SITE)) }, b = browser(net);
+    const old = await b.caches.open('tl-offline-old'), choice = await b.caches.open('tl-offline-choice');
+    for (const k of ['', 'games/kingslayer/', 'games/one-more/', 'games/loaded-blackjack/', 'v2/games/kingslayer/']) await old.put(new Request(ORIGIN + '/' + k), new Response('an old page', { headers: { 'X-TL-Hash': '' } }));
+    await choice.put(new Request(ORIGIN + '/__offline-choice'), new Response(JSON.stringify({ all: false, keys })));
+    const w = b.worker(swSource(SITE)); await w.install(); await w.activate();
+    const [st] = await w.send({ t: 'tl-offline-status' });
+    assert.equal(st.on, on, keys.join());
+    assert.ok(st.coreSaved && st.games.every(g => g.saved === on), keys.join());
+    assert.equal([...b.stores.keys()].filter(n => n !== 'tl-offline-choice').length, 1, 'the old copies are gone');
+    for (const c of b.stores.values()) for (const r of await c.keys()) assert.doesNotMatch(new URL(r.url).pathname, /^\/games\//);
+    net.fetch = offline;
+    if (on) await opens(w, '/v2/games/kingslayer/', SITE); else assert.equal((await w.get('/v2/games/kingslayer/')).status, 503);
+    assert.equal((await w.get('/games/kingslayer/')).status, 503);
+  }
 });
 
 test('offline copy: online, a page comes fresh from the internet with its files; a slow answer opens the saved copy', async () => {
@@ -275,46 +277,68 @@ test('offline copy: the site moves on to a newer version while an update is bein
   assert.notEqual((await (await b.caches.open([...b.stores.keys()].find(n => n !== 'tl-offline-choice'))).match(new Request(ORIGIN + '/offline/'))).headers.get('X-TL-Hash'), listOf(SITE, 'FILES')['offline/']);
 });
 
-test('offline copy: the Play offline page chooses the games kept on the device; each brings its files, and the libraries are always kept', async () => {
-  const d = await device(SITE), { w, log } = d;
-  const games = listOf(SITE, 'GAMES'), oneMore = games.find(g => g.key === 'v2/games/one-more/');
+test('offline copy: one switch for every game: off removes them all and keeps the libraries, on brings them all back, and an update keeps it as it was', async () => {
+  const d = await device(SITE), { w } = d;
+  const games = listOf(SITE, 'GAMES');
   const savedFiles = async () => { const out = []; for (const [n, c] of d.b.stores) if (n !== 'tl-offline-choice') for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith('/v2/files/')) out.push(p.slice(1)); } return out.sort(); };
+  const all = [...new Set(games.flatMap(g => g.needs))].sort();
   assert.ok(games.length >= 11 && games.every(g => g.title && g.bytes > 0), 'every game has a name and a size');
   let [st] = await w.send({ t: 'tl-offline-status' });
-  assert.equal(st.choice.all, true, 'at the start every game is saved');
-  assert.ok(st.shared > 0 && st.coreSaved && st.games.every(g => g.chosen && g.saved));
-  // keep only One More
-  const got = await w.send({ t: 'tl-offline-choose', choice: { all: false, keys: ['v2/games/one-more/', 'games/kingslayer/', 'not-a-game/'] } });
-  st = got[got.length - 1];
-  assert.ok(got.some(m => m.t === 'tl-offline-progress'), 'progress is reported');
-  assert.deepEqual(st.games.filter(g => g.chosen).map(g => g.key), ['v2/games/one-more/']);
-  assert.deepEqual(st.games.filter(g => g.saved).map(g => g.key), ['v2/games/one-more/'], 'the rest are removed from the device');
-  assert.deepEqual(await savedFiles(), [...oneMore.needs].sort(), 'with the engine and its own file, and no other game\u2019s');
-  // online, opening a game that was not chosen does not save it
+  assert.equal(st.on, true, 'on at the start');
+  assert.ok(st.shared > 0 && st.coreSaved && st.games.every(g => g.saved));
+  assert.deepEqual(await savedFiles(), all);
+  // off: no game, not even the engine
+  st = (await w.send({ t: 'tl-offline-choose', choice: { all: false } })).pop();
+  assert.equal(st.on, false); assert.ok(st.coreSaved && st.games.every(g => !g.saved));
+  assert.deepEqual(await savedFiles(), []);
+  // online, opening a game does not save it
   assert.equal((await w.get('/v2/games/kingslayer/')).status, 200);
   [st] = await w.send({ t: 'tl-offline-status' });
-  assert.equal(st.games.find(g => g.key === 'v2/games/kingslayer/').saved, false);
+  assert.ok(st.games.every(g => !g.saved));
   d.offline();
-  await opens(w, '/v2/games/one-more/', SITE);
   assert.equal((await w.get('/v2/games/kingslayer/')).status, 503);
   for (const u of ['/', '/v2/', '/offline/']) assert.equal((await w.get(u)).status, 200, u + ' is always kept');
-  // the choice outlives an update: a new version saves only what was chosen
+  // an update keeps it off, and downloads no game
   d.online(NEW_ENGINE);
   const w2 = d.b.worker(swSource(NEW_ENGINE)); await w2.install(); await w2.activate();
-  assert.deepEqual(log.slice().sort(), ['/' + listOf(NEW_ENGINE, 'GAMES')[0].needs[0], '/v2/games/one-more/'].sort());
+  assert.deepEqual(d.log, []);
   [st] = await w2.send({ t: 'tl-offline-status' });
-  assert.deepEqual(st.games.filter(g => g.chosen).map(g => g.key), ['v2/games/one-more/'], 'the choice itself is kept');
-  // no games: not even the engine is kept
-  await w2.send({ t: 'tl-offline-choose', choice: { all: false, keys: [] } });
-  assert.deepEqual(await savedFiles(), []);
-  // a pick whose engine cannot be downloaded is not saved at all, and says so; asked again later, it is put right
+  assert.equal(st.on, false);
+  // on again, but the engine cannot be downloaded: no game counts as saved, and it says so; asked again later, it is put right
   const real = d.net.fetch; d.net.fetch = async (i, o) => { if (String(i.url || i).includes('/engine-')) throw new TypeError('Failed to fetch'); return real(i, o); };
-  const bad = (await w2.send({ t: 'tl-offline-choose', choice: { all: false, keys: ['v2/games/one-more/'] } })).pop();
-  assert.ok(bad.failed.includes('v2/games/one-more/'));
-  assert.equal(bad.games.find(g => g.key === 'v2/games/one-more/').saved, false);
+  const got = await w2.send({ t: 'tl-offline-choose', choice: { all: true } }), bad = got[got.length - 1];
+  assert.ok(got.some(m => m.t === 'tl-offline-progress'), 'progress is reported');
+  assert.ok(bad.on && bad.failed.includes('v2/games/one-more/') && bad.games.every(g => !g.saved));
   d.net.fetch = real;
   const fixed = (await w2.send({ t: 'tl-offline-choose', choice: { all: true } })).pop();
   assert.equal(fixed.failed.length, 0);
-  assert.ok(fixed.games.every(g => g.chosen && g.saved));
+  assert.ok(fixed.on && fixed.games.every(g => g.saved));
   d.offline(); for (const p of GAME_PAGES) await opens(w2, p, NEW_ENGINE);
+});
+
+let JSDOM = null;
+for (const p of [process.env.TL_NODE_DEPS && path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom'), 'jsdom'].filter(Boolean)) { try { JSDOM = require(p).JSDOM; break; } catch (e) { /* next */ } }
+test('Play offline page: one switch, which does what it says, leaves the saves alone, and waits for the internet', { skip: !JSDOM && 'needs jsdom' }, async () => {
+  const d = await device(SITE), until = async (f, what) => { for (let i = 0; i < 200; i++) { if (f()) return; await new Promise(ok => setTimeout(ok, 20)); } assert.fail(what); };
+  // the page and the worker talk through a message channel; this one hands each message over as the browser would
+  class MessageChannel { constructor() { const a = this.port1 = { onmessage: null }; this.port2 = { postMessage: data => { if (a.onmessage) a.onmessage({ data }); } }; } }
+  const active = { postMessage: (m, [port]) => { d.w.send(m).then(got => got.forEach(x => port.postMessage(x))); } };
+  const dom = new JSDOM(fs.readFileSync(path.join(SITE, 'offline/index.html'), 'utf8'), { url: ORIGIN + '/offline/', runScripts: 'dangerously', beforeParse(w) {
+    w.MessageChannel = MessageChannel; w.fetch = async () => { throw new w.TypeError('x'); }; w.__online = true;
+    w.navigator.serviceWorker = { ready: Promise.resolve({ active }), register: async () => ({ update: async () => {} }), addEventListener() {} };
+    Object.defineProperty(w.navigator, 'onLine', { get: () => w.__online });
+    w.localStorage.setItem('tl2-stackjack-game', 'a game being played');
+  } });
+  const w = dom.window, box = w.document.getElementById('on'), text = () => w.document.getElementById('status').textContent;
+  try {
+    assert.equal(w.document.querySelectorAll('input[type=checkbox]').length, 1, 'no choice per game');
+    await until(() => /On: every game is saved/.test(text()), 'says it is on'); assert.ok(box.checked && !box.disabled);
+    box.click(); assert.ok(box.disabled, 'busy');
+    await until(() => /^Off/.test(text()) && !box.disabled, 'says it is off'); assert.equal(box.checked, false);
+    assert.equal(w.localStorage.getItem('tl2-stackjack-game'), 'a game being played');
+    w.__online = false; w.dispatchEvent(new w.Event('offline')); assert.ok(box.disabled, 'stays as it is without the internet'); assert.match(text(), /offline now/);
+    w.__online = true; w.dispatchEvent(new w.Event('online')); assert.equal(box.disabled, false);
+    box.click(); await until(() => /On: every game is saved/.test(text()) && !box.disabled, 'on again'); assert.ok(box.checked);
+  } finally { w.close(); }
+  d.offline(); await opens(d.w, '/v2/games/stackjack/', SITE);
 });

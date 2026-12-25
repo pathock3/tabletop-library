@@ -35,7 +35,7 @@
       var off = nav.onLine === false, games = st ? st.games : [], byKey = {};
       games.forEach(function (g) { byKey[g.key] = g; });
       line.hidden = !off;
-      line.textContent = first ? 'You\u2019re offline. These original games need the internet; version 2, in the menu, plays without it.' : 'You\u2019re offline. The games saved on this device still open.';
+      line.textContent = first ? 'You\u2019re offline. These original games need the internet; version 2, in the menu, plays without it.' : 'You\u2019re offline. ' + (st && !games.some(function (g) { return g.saved; }) ? 'No games are saved on this device.' : 'The games saved on this device still open.');
       if (st && window.TLShelfMenu) window.TLShelfMenu.offline(st);
       var boxes = document.querySelectorAll('a.box');
       for (var i = 0; i < boxes.length; i++) {
@@ -57,7 +57,7 @@
     addEventListener('online', function () { paint(); ask(); }); addEventListener('offline', paint);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') ask(); });
     nav.serviceWorker.addEventListener('controllerchange', ask);
-    var tries = 0, poll = setInterval(function () { ask(); if (++tries > 40 || (st && st.coreSaved && st.games.every(function (g) { return !g.chosen || g.saved; }))) clearInterval(poll); }, 3000);
+    var tries = 0, poll = setInterval(function () { ask(); if (++tries > 40 || (st && st.coreSaved && st.games.every(function (g) { return g.saved === (st.on !== false); }))) clearInterval(poll); }, 3000);
     paint(); ask();
   }
 })();

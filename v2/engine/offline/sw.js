@@ -3,18 +3,19 @@
    (airplane mode), from the Home Screen or from Safari.
 
    tools/build.js publishes this file as /sw.js with its lists filled in: VERSION (a fingerprint of everything in them),
-   FILES (each saved file's own fingerprint, keyed by its address under the site, '' for the library), GAMES (the games
-   that can be picked, each with the files it needs) and SHARED (the size of what they share, the engine).
+   FILES (each saved file's own fingerprint, keyed by its address under the site, '' for the library), GAMES (the games,
+   each with the files it needs) and SHARED (the size of what they share, the engine).
    Every built page carries a few lines (offline/register.js) that register it.
 
    - The v2 games are for offline play; the original games (games/...) are never saved and need the internet (Patrick,
-     2026-12-25). Which v2 games are saved is the player's choice, made on the Play offline page (offline/page.html,
-     published as /offline/): every game (the start), or only the ones picked. The two libraries, that page, the icons
-     and the manifests are always saved. The choice is kept in its own cache.
+     2026-12-25). It is one switch for all of them, never a choice per game (Patrick, 2026-12-25), on the Play offline page
+     (offline/page.html, published as /offline/): on (the start) saves every game, off removes them. The two libraries,
+     that page, the icons and the manifests are always saved. The switch is kept in its own cache. Saves and progress
+     are not in here (they are localStorage), so nothing here can touch them.
    - A published v2 page is a few lines that name two files: the engine, shared by every game, and the game's own
      (v2/files/, SPEC 3.3). A file's name changes whenever what it holds does. THE RULE HERE: a page is only ever saved
      after the files it names are saved, and only when they are this version's files, so a saved page can always run.
-   - One version is one set: a new version saves everything chosen into its own cache first, then takes over. A file
+   - One version is one set: a new version saves everything into its own cache first, then takes over. A file
      whose fingerprint has not changed is taken from the copy already on the device, so an update downloads only what
      changed. If any file fails, or the site moves on to a newer version halfway, the install fails and the copy
      already saved stays in charge (it tries again next time, and keeps what it had already downloaded).
@@ -29,7 +30,7 @@
 'use strict';
 const VERSION = __VERSION__;
 const FILES = __FILES__;
-const GAMES = __GAMES__;           // [{ key, title, bytes, needs: [file keys] }] the pages the player can choose to save or not
+const GAMES = __GAMES__;           // [{ key, title, bytes, needs: [file keys] }] what the switch saves or removes
 const SHARED = __SHARED__;         // the size of the engine, which every saved game uses
 const PREFIX = 'tl-offline-';
 const CACHE = PREFIX + VERSION;
@@ -70,34 +71,30 @@ async function download(k) {
 // this version's copy, or (a version that is still arriving, or on its way out) any other
 const fromAnyCache = async k => (await (await caches.open(CACHE)).match(keyReq(k))) || (await caches.match(keyReq(k))) || null;
 
-// the player's choice: { all: true } (the start) or { all: false, keys: [...] }
+// the switch, on or off. Kept as { all: true } or { all: false, keys: [] }, the way a choice per game was kept before, so
+// that an older copy of this script reads it right too
 const CHOICE = 'tl-offline-choice', CHOICE_KEY = () => new Request(new URL('__offline-choice', scope).href);
 const isCopy = n => n.startsWith(PREFIX) && n !== CHOICE;          // (the choice is not a copy of the site: an update keeps it)
-const optional = new Set(GAMES.map(g => g.key));
-async function readChoice() {
+const isOn = c => !c || !!c.all || (Array.isArray(c.keys) ? c.keys.length > 0 : c.all === undefined);          // a device that had picked some games is on; one that had removed them all stays off
+async function readOn() {
   try {
-    const r = await (await caches.open(CHOICE)).match(CHOICE_KEY()), c = r ? await r.json() : null;
-    if (c && c.all) return { all: true };
-    // a choice made when the original games could be saved too: each one picked then means its v2 version now
-    if (c && Array.isArray(c.keys)) return { all: false, keys: [...new Set(c.keys.map(k => (k.startsWith('games/') ? 'v2/' + k : k)))].filter(k => optional.has(k)) };
-  } catch (e) { /* the start */ }
-  return { all: true };
+    const r = await (await caches.open(CHOICE)).match(CHOICE_KEY());
+    return isOn(r ? await r.json() : null);
+  } catch (e) { return true; }
 }
-async function writeChoice(c) { await (await caches.open(CHOICE)).put(CHOICE_KEY(), new Response(JSON.stringify(c), { headers: { 'Content-Type': 'application/json' } })); }
-const users = new Map();           // a named file -> the games that need it
-for (const g of GAMES) for (const f of g.needs) users.set(f, (users.get(f) || []).concat(g.key));
-const picked = (k, c) => c.all || c.keys.includes(k);
-const wanted = (k, c) => (optional.has(k) ? picked(k, c) : !users.has(k) || users.get(k).some(g => picked(g, c)));
+async function writeOn(on) { await (await caches.open(CHOICE)).put(CHOICE_KEY(), new Response(JSON.stringify(on ? { all: true } : { all: false, keys: [] }), { headers: { 'Content-Type': 'application/json' } })); }
+const ofGames = new Set(GAMES.flatMap(g => [g.key, ...g.needs]));          // the games' pages, and the files those name
+const wanted = (k, on) => on || !ofGames.has(k);
 
-// make `cache` hold exactly the chosen files at their published fingerprints; tell `progress` how far it has got.
-// strict: any file that fails stops it (an install); otherwise the others still get saved (a change of choice).
+// make `cache` hold exactly the wanted files at their published fingerprints; tell `progress` how far it has got.
+// strict: any file that fails stops it (an install); otherwise the others still get saved (the switch).
 let running = Promise.resolve();
 function sync(cache, { strict, progress } = {}) {
   const job = running.then(async () => {
-    const choice = await readChoice();
+    const on = await readOn();
     const olds = [];
     for (const n of await caches.keys()) if (isCopy(n) && n !== cache.name) olds.push(await caches.open(n));
-    const keys = Object.keys(FILES).filter(k => wanted(k, choice)), failed = [];
+    const keys = Object.keys(FILES).filter(k => wanted(k, on)), failed = [];
     const todo = [...keys.filter(isNamed), ...keys.filter(k => !isNamed(k))];          // the files pages need first: if the connection goes, those are the ones worth having
     let done = 0, broke = null;
     const tell = () => { if (progress) progress({ done, total: keys.length, failed: failed.slice() }); };
@@ -122,8 +119,8 @@ function sync(cache, { strict, progress } = {}) {
       }
     }));
     if (broke) throw broke;          // (after what was on its way has arrived, so it is there for the next try)
-    // drop what is no longer published, or no longer chosen
-    for (const r of await cache.keys()) { const k = keyOf(r.url); if (k === null || !(k in FILES) || !wanted(k, choice)) await cache.delete(r); }
+    // drop what is no longer published, or switched off
+    for (const r of await cache.keys()) { const k = keyOf(r.url); if (k === null || !(k in FILES) || !wanted(k, on)) await cache.delete(r); }
     return { failed };
   });
   running = job.catch(() => {});
@@ -135,17 +132,18 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   await self.skipWaiting();
 })()));
 
-// what is saved on this device, for the Play offline page and the libraries
+// what is saved on this device, for the Play offline page and the libraries (chosen and choice are for a page still open
+// from when there was a choice per game)
 async function status() {
-  const choice = await readChoice(), cache = await caches.open(CACHE);
+  const on = await readOn(), cache = await caches.open(CACHE);
   const saved = k => cache.match(keyReq(k)).then(r => !!r);
-  const core = Object.keys(FILES).filter(k => !optional.has(k) && !users.has(k));
+  const core = Object.keys(FILES).filter(k => !ofGames.has(k));
   const coreSaved = (await Promise.all(core.map(saved))).every(Boolean);
-  const games = await Promise.all(GAMES.map(async g => ({ key: g.key, title: g.title, bytes: g.bytes, chosen: wanted(g.key, choice), saved: (await Promise.all([g.key, ...g.needs].map(saved))).every(Boolean) })));
-  if (!coreSaved || games.some(g => g.chosen !== g.saved)) mend();
-  return { t: 'tl-offline-status', version: VERSION, choice, coreSaved, games, shared: SHARED };
+  const games = await Promise.all(GAMES.map(async g => ({ key: g.key, title: g.title, bytes: g.bytes, chosen: on, saved: (await Promise.all([g.key, ...g.needs].map(saved))).every(Boolean) })));
+  if (!coreSaved || games.some(g => g.saved !== on)) mend();
+  return { t: 'tl-offline-status', version: VERSION, on, choice: { all: on }, coreSaved, games, shared: SHARED };
 }
-// what is saved is not what is chosen (a download failed, or the choice changed while a new version was arriving):
+// what is saved is not what the switch says (a download failed, or it was switched while a new version was arriving):
 // put it right in the background, now and then
 let mended = 0;
 function mend() {
@@ -156,10 +154,9 @@ function mend() {
 self.addEventListener('message', event => {
   const m = event.data || {}, reply = x => { try { (event.ports && event.ports[0] ? event.ports[0] : event.source).postMessage(x); } catch (e) { /* page gone */ } };
   if (m.t === 'tl-offline-status') return event.waitUntil(status().then(reply));
-  if (m.t === 'tl-offline-choose') {
-    const c = m.choice && m.choice.all ? { all: true } : { all: false, keys: ((m.choice && m.choice.keys) || []).filter(k => optional.has(k)) };
+  if (m.t === 'tl-offline-choose') {          // { choice: { all: true or false } }; a page from before may still send the games it picked
     return event.waitUntil((async () => {
-      await writeChoice(c);
+      await writeOn(isOn(m.choice));
       const cache = await caches.open(CACHE); cache.name = CACHE;
       const r = await sync(cache, { progress: p => reply({ t: 'tl-offline-progress', ...p }) });
       reply({ ...(await status()), failed: r.failed });
@@ -177,7 +174,7 @@ const sorry = (head, text, href, link) => new Response('<!doctype html><html lan
   + '<body><main><h1>You\u2019re offline</h1><p>' + text + '</p><a href="' + scope.pathname + href + '">' + link + '</a></main></body></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 const notSaved = k => (k.startsWith('games/')
   ? sorry('Needs the internet', 'The original games need the internet. Version 2 of the library plays without it.', 'v2/', 'Go to version 2')
-  : sorry('Not saved yet', 'This page isn\u2019t saved on this device. Open the library while you\u2019re online, and the games you picked for offline play will open without the internet after that.', 'v2/', 'Back to the library'));
+  : sorry('Not saved yet', 'This page isn\u2019t saved on this device. Open the library while you\u2019re online, with Play offline on in its menu, and the games open without the internet after that.', 'v2/', 'Back to the library'));
 
 // the files a fresh page names, for a page this device also has saved: anything new is downloaded (once, however many
 // pages ask) and kept, so the page and its files arrive together or not at all

@@ -40,7 +40,7 @@ These are Patrick's.
 5. **Work goes straight to `main`, which is live.** No previews and no pull requests unless he asks. Push when a change works, never half done.
 6. **Checks are quick and automatic.** Run what the change touches (below), once. Never ask him to test, review or try something on his iPad: he plays when he feels like it. Say what you built and what you could not check.
 7. **Nothing that costs money**, and no new accounts, services or hosting changes without asking him.
-8. **Removed on purpose, so don't bring back:** print and play, the rules book and the Tabletop Simulator export inside the app, the engine workbench and Crazy Eights on the site, the connection check, save slots, profiles inside a game, a second menu in a game, version 1 games offline, a Continue tag on the shelf.
+8. **Removed on purpose, so don't bring back:** print and play, the rules book and the Tabletop Simulator export inside the app, the engine workbench and Crazy Eights on the site, the connection check, save slots, profiles inside a game, a second menu in a game, version 1 games offline, choosing games one by one for offline play, a Continue tag on the shelf.
 9. **Keep these guides true.** A change that makes a guide wrong, or adds something the next session needs to know, updates the guide in the same commit. `v2/tests/guides.test.js` checks what can be checked.
 
 ## Commands
