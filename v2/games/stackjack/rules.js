@@ -96,7 +96,7 @@ const Engine = (() => {
       tick: 1, phase: 'play', tiebreak: false, result: null, history: [], draft: null, winner: null, cause: {}, handoff: null };
     seats.forEach((st, i) => {
       const p = { name: st.name || 'Player ' + (i + 1), kind: st.kind || 'ai', level: st.level || 'medium', deck: [], line: [], load: 0, status: 'active', last: 'none', getaway: null, prio: false, known: { top: [], bottom: null, all: null, hidden: {}, tell: [] }, pts: 0, lastDrawn: null };
-      D.numbers.forEach(c => { for (let k = 0; k < (R.NUMBER_COPIES || 1); k++) p.deck.push(inst(s, c.id, i)); }); /* Patrick, Dec 24: two each of 1 to 5, 10 in all */
+      D.numbers.forEach(c => { for (let k = 0; k < (R.NUMBER_COPIES || 1); k++) p.deck.push(inst(s, c.id, i)); }); /* Patrick, Dec 25: one each of 1 to 8, 8 in all */
       shuffle(s, p.deck); s.pl.push(p); s.part.push(i);
     });
     D.wild.forEach(c => { if (!(s.friendly && c.mean)) for (let k = 0; k < R.WILDCARD_COPIES; k++) s.wild.push(inst(s, c.id, -1)); });

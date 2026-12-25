@@ -1,8 +1,8 @@
 [
  {
-  "why": "Patrick, Dec 24: two each of 1 to 5 in a starting deck",
+  "why": "Patrick, Dec 25: one each of 1 to 8 in a starting deck (NUMBER_COPIES copies of each number card)",
   "find": "D.numbers.forEach(c => p.deck.push(inst(s, c.id, i))); /* RULING: setup makes exactly one of each number card, 9 in all */",
-  "replace": "D.numbers.forEach(c => { for (let k = 0; k < (R.NUMBER_COPIES || 1); k++) p.deck.push(inst(s, c.id, i)); }); /* Patrick, Dec 24: two each of 1 to 5, 10 in all */",
+  "replace": "D.numbers.forEach(c => { for (let k = 0; k < (R.NUMBER_COPIES || 1); k++) p.deck.push(inst(s, c.id, i)); }); /* Patrick, Dec 25: one each of 1 to 8, 8 in all */",
   "count": 1
  },
  {

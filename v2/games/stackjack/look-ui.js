@@ -79,7 +79,7 @@ const StackjackV1UI = (HOST) => {
   /* the main menu: a table with a fan of cards, a stack of chips and a die under a spotlight */
   const chipHTML = (c, cls) => `<span class="pchip ${cls || ''}" style="--c:${c}"></span>`;
   function homeHTML() {
-    const fan = [['five', -26], ['four', -13], ['three', 0], ['two', 13], ['five', 26]].map(([id, r], k) => `<div class="fc" style="--r:${r}deg;--k:${k}">${faceHTML({ id }, {})}</div>`).join('');
+    const fan = [['eight', -26], ['four', -13], ['seven', 0], ['two', 13], ['five', 26]].map(([id, r], k) => `<div class="fc" style="--r:${r}deg;--k:${k}">${faceHTML({ id }, {})}</div>`).join('');
     const stack = (n, c) => Array.from({ length: n }, () => chipHTML(c)).join('');
     return `<div class="screen home">${libraryLink()}<div class="spot"></div>
       <div class="fan">${fan}</div>
@@ -199,7 +199,7 @@ const StackjackV1UI = (HOST) => {
   const sheetBox = inner => `<div class="sheet" data-act="none"><div class="sheetin">${inner}</div></div>`;
   const stepVis = i => {
     const f = id => faceHTML({ id }, {});
-    if (i === 0) return `${f('five')}<span class="eq">+</span>${f('four')}<span class="eq">+</span>${f('five')}<span class="eq">+</span>${f('three')}<span class="eq">+</span>${f('three')}<span class="eq">= 20</span><span class="eq">+</span>${f('four')}<span class="eq" style="color:#ff7a5a">= 24 BUST</span>`;
+    if (i === 0) return `${f('eight')}<span class="eq">+</span>${f('seven')}<span class="eq">+</span>${f('five')}<span class="eq">= 20</span><span class="eq">+</span>${f('four')}<span class="eq" style="color:#ff7a5a">= 24 BUST</span>`;
     if (i === 1) return `<div class="who">You<span class="pillbtn h">Hit</span></div><div class="who">Ava<span class="pillbtn p">Pass</span></div><div class="who">Ben<span class="pillbtn p">Pass</span></div><span class="eq">→ in turn</span>`;
     const t = D.rules.POINTS_BY_PLACE[3];
     return `<span class="tbl">3 players: 1st <b>${t[0]}</b> · 2nd <b>${t[1]}</b> · 3rd <b>${t[2]}</b></span>${f('hi-lo')}${f('squeeze')}<span class="tbl"><b>14 / ${D.rules.WIN_POINTS}</b> points</span>`;

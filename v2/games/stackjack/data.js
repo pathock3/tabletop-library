@@ -13,7 +13,7 @@ const GAME_DATA = {
     minPlayers: 2, maxPlayers: 6,
     marketPerPlayer: 1,            // wildcards dealt face up for each player, in each row
     picksPerPlayer: 2,             // everyone drafts this many: one from each row (a new row is dealt for each pick)
-    NUMBER_COPIES: 2,              // copies of each number card in a starting deck
+    NUMBER_COPIES: 1,              // copies of each number card in a starting deck
     sideBetBonus: 1,               // Side Bet: a bust scores the last-place entry plus this (only when at least one other player also busted)
     getawayTotal: 17,              // Getaway Car: your total becomes this
     passDelayMs: 800,              // a computer player answers a question about this often
@@ -26,9 +26,9 @@ const GAME_DATA = {
     easyUsesOptional: .5,
     closeToTarget: 4,              // 'close to the target' for the Hard computer: within one first-place round of the winning score
   },
-  // The number cards every player starts with: two each of 1 to 5 (rules.NUMBER_COPIES). All fixed; there is no Ace and there are no suits.
+  // The number cards every player starts with: one each of 1 to 8 (rules.NUMBER_COPIES copies). All fixed; there is no Ace and there are no suits.
   numbers: [
-    ...['one', 'two', 'three', 'four', 'five'].map((id, k) => ({ id, name: String(k + 1), val: { kind: 'fixed', v: k + 1 }, cat: 'Number card', trig: 'none', text: '' })),
+    ...['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'].map((id, k) => ({ id, name: String(k + 1), val: { kind: 'fixed', v: k + 1 }, cat: 'Number card', trig: 'none', text: '' })),
   ],
   // The 50 wildcards (the cards drafted between rounds). val: fixed, flex (counts as either number), range, ringer (1 or the card to its left), headcount.
   // trig: when drawn / once per round / passive / when you would bust / scoring / at reveal. ai: a rough strength, 1 to 5 (the drafting AI uses it).
@@ -90,7 +90,7 @@ const GAME_DATA = {
   ],
   texts: {
     steps: [
-      { title: 'Get close to 21', text: 'Everyone starts with the same ten number cards, two each of 1 through 5, shuffled into their own deck. Each round you build a line of cards from it, and every card is face up for everyone. Add them up: the highest total that is 21 or less wins the round. Go over 21 and you bust. Tied totals? Whoever got there first wins the tie.' },
+      { title: 'Get close to 21', text: 'Everyone starts with the same eight number cards, 1 through 8, shuffled into their own deck. Each round you build a line of cards from it, and every card is face up for everyone. Add them up: the highest total that is 21 or less wins the round. Go over 21 and you bust. Tied totals? Whoever got there first wins the tie.' },
       { title: 'Take turns: hit or pass', text: "Play goes around the table. On your turn, hit to take one card, or pass to lock in your score; then it is the next player's turn. Your chip moves up the leaderboard as your total grows. When everyone has passed, the round ends." },
       { title: 'Draft and land on 21 points', text: 'First place in a round scores 4 points, second 3, third 2 and fourth 1; a bust scores 0. Then a row of wildcards comes out, one for each player, and everyone takes one, fewest points first; then a second row, and everyone takes another. Land on exactly 21 points to win: a round that would take you past 21 scores you nothing.' },
     ],

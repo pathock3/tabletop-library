@@ -1,6 +1,6 @@
 /* =====================================================================
    Stackjack: the physical pieces, the way Tabletop Simulator sees them (SPEC 3.8), from the game's own data: each
-   player's ten number cards (two each of 1 to 5), the wild cards (as many copies as the rules deal), a score chip for each player
+   player's eight number cards (one each of 1 to 8), the wild cards (as many copies as the rules deal), a score chip for each player
    and the score track, from the engine's parts (TL.parts, SPEC 3.9). Nothing here changes play.
    pieces.csv is the card list in the required columns (id, deck, count, name, back) plus the category and value.
    ===================================================================== */

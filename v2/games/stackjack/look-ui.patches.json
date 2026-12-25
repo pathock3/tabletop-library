@@ -150,15 +150,15 @@
   "count": 1
  },
  {
-  "why": "(the main menu's fan: the number cards are 1 to 5 now)",
+  "why": "(the main menu's fan: the number cards are 1 to 8 now)",
   "find": "const fan = [['nine', -26], ['four', -13], ['seven', 0], ['two', 13], ['eight', 26]]",
-  "replace": "const fan = [['five', -26], ['four', -13], ['three', 0], ['two', 13], ['five', 26]]",
+  "replace": "const fan = [['eight', -26], ['four', -13], ['seven', 0], ['two', 13], ['five', 26]]",
   "count": 1
  },
  {
-  "why": "(How to Play's pictures: a line of 1 to 5 cards, and turns)",
+  "why": "(How to Play's pictures: a line of 1 to 8 cards)",
   "find": "if (i === 0) return `${f('nine')}<span class=\"eq\">+</span>${f('five')}<span class=\"eq\">+</span>${f('six')}<span class=\"eq\">= 20</span>${f('seven')}<span class=\"eq\">+</span>${f('eight')}<span class=\"eq\">+</span>${f('nine')}<span class=\"eq\" style=\"color:#ff7a5a\">= 24 BUST</span>`;",
-  "replace": "if (i === 0) return `${f('five')}<span class=\"eq\">+</span>${f('four')}<span class=\"eq\">+</span>${f('five')}<span class=\"eq\">+</span>${f('three')}<span class=\"eq\">+</span>${f('three')}<span class=\"eq\">= 20</span><span class=\"eq\">+</span>${f('four')}<span class=\"eq\" style=\"color:#ff7a5a\">= 24 BUST</span>`;",
+  "replace": "if (i === 0) return `${f('eight')}<span class=\"eq\">+</span>${f('seven')}<span class=\"eq\">+</span>${f('five')}<span class=\"eq\">= 20</span><span class=\"eq\">+</span>${f('four')}<span class=\"eq\" style=\"color:#ff7a5a\">= 24 BUST</span>`;",
   "count": 1
  },
  {

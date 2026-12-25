@@ -20,7 +20,7 @@
  {
   "why": "Patrick, Dec 24: the draft is a row of one wildcard per player, everyone takes one, then a second row",
   "find": "    marketPerPlayer: 2,            // wildcards dealt face up for each player\n    picksPerPlayer: 2,             // everyone drafts this many",
-  "replace": "    marketPerPlayer: 1,            // wildcards dealt face up for each player, in each row\n    picksPerPlayer: 2,             // everyone drafts this many: one from each row (a new row is dealt for each pick)\n    NUMBER_COPIES: 2,              // copies of each number card in a starting deck",
+  "replace": "    marketPerPlayer: 1,            // wildcards dealt face up for each player, in each row\n    picksPerPlayer: 2,             // everyone drafts this many: one from each row (a new row is dealt for each pick)\n    NUMBER_COPIES: 1,              // copies of each number card in a starting deck",
   "count": 1
  },
  {
@@ -36,15 +36,15 @@
   "count": 1
  },
  {
-  "why": "Patrick, Dec 24: the starting deck is two each of 1 to 5",
+  "why": "Patrick, Dec 24-25: the starting deck is one each of 1 to 8 (first two each of 1 to 5, then on Dec 25 one each of 1 to 8)",
   "find": "  // The 9 number cards every player starts with: one each of 1 to 9. All fixed; there is no Ace and there are no suits.\n  numbers: [\n    ...['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'].map(",
-  "replace": "  // The number cards every player starts with: two each of 1 to 5 (rules.NUMBER_COPIES). All fixed; there is no Ace and there are no suits.\n  numbers: [\n    ...['one', 'two', 'three', 'four', 'five'].map(",
+  "replace": "  // The number cards every player starts with: one each of 1 to 8 (rules.NUMBER_COPIES copies). All fixed; there is no Ace and there are no suits.\n  numbers: [\n    ...['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'].map(",
   "count": 1
  },
  {
   "why": "(How to Play: the starting deck)",
   "find": "Everyone starts with the same nine number cards, 1 through 9, shuffled into their own deck.",
-  "replace": "Everyone starts with the same ten number cards, two each of 1 through 5, shuffled into their own deck.",
+  "replace": "Everyone starts with the same eight number cards, 1 through 8, shuffled into their own deck.",
   "count": 1
  },
  {

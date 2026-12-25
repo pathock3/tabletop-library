@@ -40,11 +40,11 @@ function playOut(seed, quick) {
 }
 const { Engine, AI } = vm.runInThisContext('({ Engine, AI })');
 
-test('Patrick\'s playtest changes (Dec 24): two each of 1 to 5, turns around the table, 4/3/2/1 and 0 for a bust, exactly 21, two rows of wildcards', () => {
+test('Patrick\'s playtest changes (Dec 24): one each of 1 to 8, turns around the table, 4/3/2/1 and 0 for a bust, exactly 21, two rows of wildcards', () => {
   const s = TL.newGame(G, { seed: 3, options: { seats: SEATS } }), g = s.g;
   for (const i of g.part) {
     const mine = Object.values(g.cards).filter(c => c.o === i).map(c => c.id).sort();
-    assert.deepEqual(mine, ['five', 'five', 'four', 'four', 'one', 'one', 'three', 'three', 'two', 'two']);
+    assert.deepEqual(mine, ['eight', 'five', 'four', 'one', 'seven', 'six', 'three', 'two']);
   }
   assert.deepEqual(GAME_DATA.rules.POINTS_BY_PLACE[4], [4, 3, 2, 1]);
   // the first player goes first, then round the table; a pass or a hit passes the turn on
@@ -77,7 +77,7 @@ test('the draft: a row of one wildcard per player, everyone takes one, then a se
   for (let n = 0; n < 4; n++) s = TL.apply(G, s, 0, { move: 'answer', args: { id: s.g.pending.opts[0].id } }).state;
   assert.equal(s.g.draft.row, 2); assert.equal(s.g.market.length, 4, 'a fresh row of four');
   for (let n = 0; n < 4; n++) s = TL.apply(G, s, 0, { move: 'answer', args: { id: s.g.pending.opts[0].id } }).state;
-  assert.equal(s.g.phase, 'play'); for (const i of s.g.part) assert.equal(Object.values(s.g.cards).filter(c => c.o === i).length, 12, 'two wildcards each');
+  assert.equal(s.g.phase, 'play'); for (const i of s.g.part) assert.equal(Object.values(s.g.cards).filter(c => c.o === i).length, 10, 'two wildcards each');
 });
 
 test('random choices among every option are always accepted, and the cards all stay accounted for', () => {

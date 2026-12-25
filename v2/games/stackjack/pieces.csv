@@ -1,9 +1,12 @@
 id,deck,count,name,back,category,value
-number-one,numbers,12,1,back-numbers,Number card,1
-number-two,numbers,12,2,back-numbers,Number card,2
-number-three,numbers,12,3,back-numbers,Number card,3
-number-four,numbers,12,4,back-numbers,Number card,4
-number-five,numbers,12,5,back-numbers,Number card,5
+number-one,numbers,6,1,back-numbers,Number card,1
+number-two,numbers,6,2,back-numbers,Number card,2
+number-three,numbers,6,3,back-numbers,Number card,3
+number-four,numbers,6,4,back-numbers,Number card,4
+number-five,numbers,6,5,back-numbers,Number card,5
+number-six,numbers,6,6,back-numbers,Number card,6
+number-seven,numbers,6,7,back-numbers,Number card,7
+number-eight,numbers,6,8,back-numbers,Number card,8
 wild-two-faced,wilds,2,Two-Faced,back-wilds,Control,2 or 7
 wild-sleeve-card,wilds,2,Sleeve Card,back-wilds,Control,1 or 5
 wild-feather,wilds,2,Feather,back-wilds,Control,0 or 3
