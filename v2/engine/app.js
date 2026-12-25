@@ -583,7 +583,7 @@
         isSave: k => k === store.key('game'),
         read: () => (screen === 'table' && save ? store.get('game') : null),
         saved: () => { const r = readSave(store.get('game')); return r.ok ? store.get('game') : null; },
-        load: text => { if (!load(text)) return false; { shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } } return true; },
+        load: text => { if (!load(text)) return false; store.set('game', text); { shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } } return true; },
         info: text => { try { const x = JSON.parse(text), s = G.decode(x.state), act = TL.active(G, s), hs = x.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
           return { game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), humans: hs, names: x.players.map(p => p.name), over: G.isOver(s), bots: x.players.map((p, i) => (p.kind === 'bot' ? i : -1)).filter(i => i >= 0) }; } catch (e) { return null; } },
         same: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); delete x.seen; delete y.seen; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return a === b; } },

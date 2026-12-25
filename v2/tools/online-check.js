@@ -9,7 +9,7 @@ const SITE = process.argv[2], OUT = process.argv[3];
     p.on('pageerror', e => errors.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error') console.log(name + ' console: ' + m.text()); }); return p; };
   const pic = async (p, n) => { if (OUT) { require('fs').mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: `${OUT}/online-${n}.jpg`, type: 'jpeg', quality: 60 }); } };
   const state = p => p.evaluate(() => { const c = TL.table.history.current; return c ? JSON.stringify(JSON.parse(c.text).state) : ''; });
-  const same = async (a, c, what) => { for (let i = 0; i < 60; i++) { if (await state(a) === await state(c)) { console.log('✓ ' + what); return; } await a.waitForTimeout(250); } throw new Error('not the same game: ' + what); };
+  const same = async (a, c, what) => { for (let i = 0; i < 60; i++) { if (await state(a) === await state(c)) { console.log('✓ ' + what); return; } await a.waitForTimeout(250); } const x = await state(a), y = await state(c); let i = 0; while (i < x.length && x[i] === y[i]) i++; throw new Error('not the same game: ' + what + '\n  one:   ' + x.slice(Math.max(0, i - 80), i + 80) + '\n  other: ' + y.slice(Math.max(0, i - 80), i + 80)); };
   const host = await person('host', { width: 820, height: 1180 }), guest = await person('guest', { width: 402, height: 874 });
   const step = { at: 'start' };
   try {
