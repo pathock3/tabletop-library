@@ -5,7 +5,7 @@
    players', the cards and decks, the leaderboard, the round results, the draft, the end, How to Play, the tips, the log,
    Settings and the menu.
    The engine runs the rest: the rules (the old game's own, in game.js), Undo, saving (Continue), online play, watching
-   and its menu (Menu → Undo, online play and more). The computer players are played by this screen, each on its turn
+   and the menu's engine rows (TL.menu). The computer players are played by this screen, each on its turn
    (by the host's screen, online); a card drawn flies in from its deck (TL.motion).
    ===================================================================== */
 (function (root) {
@@ -34,7 +34,7 @@
     },
     resume() { if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'continue' }); } },
     home() { if (resolveFront) return 'front'; if (tableUI) tableUI.stop(); if (api) api.home(); return 'table'; },
-    engineMenu() { if (api) api.menu(); },
+    engineMenu(item) { if (api) api.menu(item); },
     settings: after => TL.settings.open(after),
   });
 

@@ -198,7 +198,7 @@ const ThriftShopV1UI = (HOST) => {
     let body = '';
     if (sh.t === 'how') body = `<div class="howto"><h3 style="font-size:28px">How to play Thrift Shop</h3>${howText()}</div><button class="btn gold" data-act="closesheet">Got it</button>`;
     else if (sh.t === 'menu') body = `<h3>Menu</h3><button class="btn" data-act="sheet" data-s="how">How to play</button><button class="btn" data-act="log">Round log</button><button class="btn" data-act="settings">⚙ Settings</button>${ui.settings.debug ? '<button class="btn alt" data-act="gallery">🎨 Art gallery</button><button class="btn alt" data-act="rulesview">📋 Invite rules</button>' : ''}
-      <button class="btn ${ui.quit ? 'gold' : ''}" data-act="newgame">${ui.quit ? 'Tap again to abandon this game' : 'New game'}</button><button class="btn" data-act="engine">Undo, online play and more</button><button class="btn" data-act="menu">Main menu</button>${LIB ? `<a class="btn" href="${D.library.href}">‹ Library</a>` : ''}<button class="btn alt" data-act="closesheet">Back to the table</button>`;
+      <button class="btn ${ui.quit ? 'gold' : ''}" data-act="newgame">${ui.quit ? 'Tap again to abandon this game' : 'New game'}</button>${TL.menu.html('btn', { ownLog: true })}<button class="btn" data-act="menu">Main menu</button>${LIB ? `<a class="btn" href="${D.library.href}">‹ Library</a>` : ''}<button class="btn alt" data-act="closesheet">Back to the table</button>`;
     else if (sh.t === 'log') body = `<h3>Round log</h3><textarea class="log" id="logtext" readonly>${esc(ui.s ? E.logText(ui.s) : '')}</textarea><div class="row"><button class="btn gold" data-act="copylog">Copy</button><button class="btn alt" data-act="closesheet">Close</button></div>`;
     return `<div class="sheet-bg" data-act="bg"><div class="sheet ${sh.t === 'how' ? 'full' : ''} ${sh.t === 'log' ? 'sheetwide' : ''}">${body}</div></div>`;
   }
@@ -345,7 +345,7 @@ const ThriftShopV1UI = (HOST) => {
     next() { E.apply(ui.s, { type: 'next', seat: ME }); ui.elapsed = 0; ui.sel = []; render(); },
     again() { startGame(); }, log() { ui.sheet = { t: 'log' }; ui.paused = true; render(); },
     copylog() { const ta = document.getElementById('logtext'); if (!ta) return; ta.select(); let ok = false; try { if (navigator.clipboard) { navigator.clipboard.writeText(ta.value); ok = true; } else ok = document.execCommand('copy'); } catch (err) { /* the text stays selected */ } const b = document.querySelector('[data-act=copylog]'); if (b) b.textContent = ok ? 'Copied' : 'Selected: copy it'; },
-    rotateoff() { ui.rotateOff = true; render(); }, engine() { ui.sheet = null; ui.paused = false; ui.last = Date.now(); render(); HOST.engineMenu(); },
+    rotateoff() { ui.rotateOff = true; render(); }, engine(d) { ui.sheet = null; ui.paused = false; ui.last = Date.now(); render(); HOST.engineMenu(d.item); },
     relook() { ui.look = menuLook(); render(); },
   };
   $.addEventListener('click', e => {

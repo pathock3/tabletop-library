@@ -5,7 +5,7 @@
    board with its castles, units and tunnels, your hand, the battles with their cards, flags and idols, the reveals, the
    pass-the-iPad covers, the faction and unit sheets, How to Play and the menu.
    The engine runs the rest: the rules (the old game's own, in game.js), Undo, saving (Continue), online play, watching
-   and its menu (Menu → Undo, online play and more). The computer is played by this screen at v1's pace (online, by the host's).
+   and the menu's engine rows (TL.menu). The computer is played by this screen at v1's pace (online, by the host's).
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -31,7 +31,7 @@
     resume() { if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'continue' }); } },
     backToGame() { if (!resolveFront || !fromTable || !saved()) return false; const r = resolveFront; resolveFront = null; r({ action: 'continue' }); return true; },
     home(screen) { if (resolveFront) return 'front'; frontScreen = screen || 'home'; if (tableUI) tableUI.stop(); if (api) api.home(); return 'table'; },
-    engineMenu() { if (api) api.menu(); },
+    engineMenu(item) { if (api) api.menu(item); },
     settings: after => TL.settings.open(after),
   });
 

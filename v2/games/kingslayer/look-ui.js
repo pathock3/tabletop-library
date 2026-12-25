@@ -227,7 +227,7 @@ const KingslayerV1UI = (HOST) => {
         <div class="ravens">${D.ravens.map(r => `<button class="chip" data-act="send" data-id="${r.id}">${esc(r.text)}</button>`).join('')}</div><button class="btn alt" data-act="closesheet">Never mind</button>`;
     } else if (sh.t === 'how') body = `<div class="howto"><h3 style="font-size:28px">How to play Kingslayer</h3>${rulesText()}</div><button class="btn gold" data-act="closesheet">Got it</button>`;
     else if (sh.t === 'menu') body = `<h3>Menu</h3><button class="btn" data-act="sheet" data-s="how">How to play</button><div class="hint" style="font-size:15px;color:var(--dim)">Rules in this game: ${changed() ? changed() + ' changed from the 2022 rulebook' : 'the 2022 rulebook'}. Council cards: ${esc(labelCards())}.</div>
-        <button class="btn ${ui.quit ? 'gold' : ''}" data-act="newgame">${ui.quit ? 'Tap again to abandon this game' : 'New game'}</button><button class="btn" data-act="settings">Settings</button><button class="btn" data-act="engine">Undo, online play and more</button><button class="btn" data-act="menu">Main menu</button>${LIB ? `<a class="btn" href="${D.library.href}">‹ Library</a>` : ''}<button class="btn alt" data-act="closesheet">Back to the table</button>`;
+        <button class="btn ${ui.quit ? 'gold' : ''}" data-act="newgame">${ui.quit ? 'Tap again to abandon this game' : 'New game'}</button><button class="btn" data-act="settings">Settings</button>${TL.menu.html('btn')}<button class="btn" data-act="menu">Main menu</button>${LIB ? `<a class="btn" href="${D.library.href}">‹ Library</a>` : ''}<button class="btn alt" data-act="closesheet">Back to the table</button>`;
     else if (sh.t === 'tip') body = `<h3>${esc(sh.title)}</h3><p style="font-size:19px;line-height:1.4">${esc(sh.text)}</p><button class="btn gold" data-act="closesheet">Got it</button>${sh.more ? '<button class="btn alt" data-act="sheet" data-s="how">Full rules</button>' : ''}`;
     return `<div class="sheet-bg" data-act="bg"><div class="sheet ${sh.t === 'how' ? 'full' : ''}" data-stop="1">${body}</div></div>`;
   }
@@ -294,7 +294,7 @@ const KingslayerV1UI = (HOST) => {
     beat() { act({ type: 'beat', seat: ME }); drive(); }, early() { act({ type: 'early', seat: ME }); drive(); },
     playcard(d) { act({ type: 'play', seat: ME, card: d.id }); toast('Played for this round'); drive(); },
     reveal() { act({ type: 'reveal', seat: ME }); const s = ui.s; toast('Council cards: ' + s.houses.map((h, i) => i !== ME && h.hand.length ? h.name + ': ' + h.hand.map(c => D.cards[c].title).join(', ') : '').filter(Boolean).join(' · ') || 'Nobody holds a card'); drive(); },
-    mode(d) { ui.mode = { type: d.m, a: null }; render(); }, settings() { HOST.settings(() => render()); }, engine() { ui.sheet = null; render(); HOST.engineMenu(); }, cancelmode() { ui.mode = null; render(); },
+    mode(d) { ui.mode = { type: d.m, a: null }; render(); }, settings() { HOST.settings(() => render()); }, engine(d) { ui.sheet = null; render(); HOST.engineMenu(d.item); }, cancelmode() { ui.mode = null; render(); },
     late() { act({ type: 'vote', seat: ME, late: true }); drive(); }, mow() { ui.mow = !ui.mow; render(); },
     lcvoter(d) { ui.lcVoter = +d.i; render(); }, lctarget(d) { const r = act({ type: 'lc', seat: ME, voter: ui.lcVoter, target: +d.i }); ui.lcVoter = null; drive(); },
     lcpass() { if (ui.lcVoter != null) { ui.lcVoter = null; return render(); } act({ type: 'lc', seat: ME, pass: true }); drive(); },

@@ -933,7 +933,7 @@ const trainerFg = {
     const inB = !!G.battle;
     return `<div class="sheet" data-act="closemenu"><div class="box" data-stop="1" style="max-width:420px;display:flex;flex-direction:column;gap:12px"><h2>Menu</h2>
       <button class="btn alt" data-act="help">How to Play</button><button class="btn alt" data-act="settings">Settings</button><button class="btn alt" data-act="dex">Pokédex</button>${inB ? '' : '<button class="btn alt" data-act="records">Hall of Fame</button>'}
-      <button class="btn alt" data-act="enginemenu">Undo, online play and more</button><button class="btn" data-act="menu0">Save &amp; main menu</button><button class="btn ghost" data-act="closemenu">Close</button></div></div>`;
+      ${TL.menu.html('btn alt', { attr: 'data-act="enginemenu"' })}<button class="btn" data-act="menu0">Save &amp; main menu</button><button class="btn ghost" data-act="closemenu">Close</button></div></div>`;
   }
   // your team, left to right: highest level first, then the order you got them (oldest on the left)
   const teamSort = (arr, ord) => arr.slice().sort((a, b) => C[b.id].level - C[a.id].level || ord(a) - ord(b));
@@ -1231,7 +1231,7 @@ const trainerFg = {
     zoom(el) { ui.zoom = +el.dataset.uid; ui.zoomOnly = !!el.dataset.only; render(); }, closezoom() { ui.zoom = null; ui.zoomOnly = false; render(); },
     zprev() { const l = collSorted(), i = l.findIndex(c => c.uid === ui.zoom); ui.zoom = l[(i + l.length - 1) % l.length].uid; render(); },
     znext() { const l = collSorted(), i = l.findIndex(c => c.uid === ui.zoom); ui.zoom = l[(i + 1) % l.length].uid; render(); },
-    menu() { ui.menu = true; render(); }, closemenu() { ui.menu = false; render(); }, enginemenu() { ui.menu = false; render(); HOST.engineMenu(); },
+    menu() { ui.menu = true; render(); }, closemenu() { ui.menu = false; render(); }, enginemenu(t) { ui.menu = false; render(); HOST.engineMenu(t.dataset.item); },
     coll() { ui.coll = true; ui.menu = false; ui.handOpen = true; render(); }, closecoll() { ui.coll = false; render(); },
     handclose() { if (ui.handClosing) return; ui.handClosing = true; handClose(() => { ui.handClosing = false; ui.coll = false; render(); }); },
     grp(el) { toast(el.dataset.req); },

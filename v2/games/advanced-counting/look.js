@@ -5,7 +5,7 @@
    profiles, Start and Continue, the High Scores (and practice from them), How to play, Settings, the table with its
    cards, Turn them down, the results with their records, and the game menu.
    The engine runs the rest: the rules (the old game's own, in game.js), Undo, saving, online play, watching and its menu
-   (Menu → Undo, online play and more). The profiles and their records stay on the device, as in v1.
+   (TL.menu's rows are in this game's own menu). The profiles and their records stay on the device, as in v1.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -43,7 +43,7 @@
     },
     // leaving the table stops its clock (picked up again on Resume)
     home(screen) { frontScreen = screen || 'menu'; const r = tableUI && tableUI.ui.round; if (r && r.phase !== 'done' && !r.paused) play({ move: 'pause', args: { now: tableUI.ui.now() } }); if (api) api.home(); },
-    engineMenu() { if (api) api.menu(); },
+    engineMenu(item) { if (api) api.menu(item); },
     settings: after => TL.settings.open(after),
     sound: () => TL.settings.values.sound,
   });

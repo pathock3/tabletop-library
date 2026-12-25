@@ -79,7 +79,7 @@
       undo: () => eng.play('undo', { seat, mode: 'fair' }),
       undoReady: () => !!(T && T.old && T.old.x.undo && T.old.x.undo[seat]),
       exit,
-      menu: () => { if (T && T.api) T.api.menu(); },
+      menu: item => { if (T && T.api) T.api.menu(item); },
       // the tally after a bank: the engine rolled the Escape Bonus as the round ended; the screen shows it when its die lands
       masked(round) {
         const S = eng.sd.S, pr = S.run && S.run.prep;
@@ -219,13 +219,13 @@
       const iv = setInterval(() => { n++; if (n >= 12 || !el.isConnected) { clearInterval(iv); if (num) num.textContent = g.escape; return; } if (num) num.textContent = 1 + Math.floor(Math.random() * 10); }, 70);
       setTimeout(() => { if (!host) return; el.remove(); rolling = false; for (const x of seats) if (x.sd.S.panel === 'dig') x.sd.enterBoard(); sync(); }, root.DDB_DUEL_ROLL_MS !== undefined ? root.DDB_DUEL_ROLL_MS : 2600);
     }
-    const menuHTML = () => `<div class="duelmenuback" data-p="menuclose"></div><div class="duelmenu" role="menu"><button data-p="menuclose">Back to the game</button><button data-p="settings">Settings</button><button data-p="engine">Online play and more</button><button data-p="leave" class="${ask ? 'confirm' : ''}">${ask ? 'Tap again to leave the game' : 'Main menu'}</button><small>Your game is kept: Continue brings you back.</small></div>`;
+    const menuHTML = () => `<div class="duelmenuback" data-p="menuclose"></div><div class="duelmenu" role="menu"><button data-p="menuclose">Back to the game</button><button data-p="settings">Settings</button>${TL.menu.html('', { attr: 'data-p="engine"' })}<button data-p="leave" class="${ask ? 'confirm' : ''}">${ask ? 'Tap again to leave the game' : 'Main menu'}</button><small>Your game is kept: Continue brings you back.</small></div>`;
     function drawMenu() { let m = host.querySelector('.duelmenuwrap'); if (!m) { m = d.createElement('div'); m.id = 'play'; m.className = 'duelmenuwrap'; host.appendChild(m); } m.innerHTML = menu ? menuHTML() : ''; m.style.display = menu ? '' : 'none'; }
     band().addEventListener('click', e => { const b = e.target.closest('[data-p=gmenu]'); if (b) { menu = true; ask = false; drawMenu(); } });
     host.addEventListener('click', e => { const b = e.target.closest('.duelmenuwrap [data-p]'); if (!b) return; const p = b.dataset.p;
       if (p === 'menuclose') { menu = false; ask = false; drawMenu(); }
       else if (p === 'settings') TL.settings.open();
-      else if (p === 'engine') { menu = false; drawMenu(); if (T && T.api) T.api.menu(); }
+      else if (p === 'engine') { menu = false; drawMenu(); if (T && T.api) T.api.menu(b.dataset.item); }
       else if (p === 'leave') { if (!ask) { ask = true; drawMenu(); } else { menu = false; exit('menu'); } } });
     const relayout = () => { if (!host) return; for (const t of timers) clearTimeout(t); timers = [60, 350, 900].map(t => setTimeout(layout, t)); };          // (turning the iPad: the size settles a moment after the turn)
     root.addEventListener('resize', relayout); root.addEventListener('orientationchange', relayout);

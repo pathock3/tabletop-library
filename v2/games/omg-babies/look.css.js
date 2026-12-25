@@ -63,4 +63,6 @@ a { color: inherit; } h1, h2, h3, p { margin: 0; } h1, h2, h3 { font-family: var
 .howto p, .howto li { font-size: 17px; line-height: 1.4; font-weight: 600; } .howto ul { margin: 4px 0; padding-left: 22px; }
 .toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 50; background: var(--sun); border: 3px solid var(--ink); padding: 8px 16px; border-radius: 20px; font-weight: 900; pointer-events: none; }
 .final .r { display: flex; align-items: center; gap: 10px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px; font-weight: 900; } .final .r.win { background: var(--sun); } .final .r b { flex: 1; font-size: 20px; } .final .r em { font-style: normal; font-size: 28px; font-family: var(--serif); }
+/* on a phone the engine's Undo arrow sits beside the menu button: the title starts after it */
+@media (max-width: 480px) { .round { padding-left: 46px; } }
 `;

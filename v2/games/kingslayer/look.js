@@ -4,7 +4,7 @@
    (look.css.js, byte for byte): the main menu with the crown and dagger, the new-game screen, the table of houses, the
    ravens and bribes, the banners, the council cards, the round summaries, the Rules Lab and Simulate, the tips and the menu.
    The engine runs the rest: the rules and the computer houses (the old game's own, in game.js), Undo, saving, online play,
-   watching and its menu (Menu → Undo, online play and more). The Rules Lab's changes and presets stay on the device.
+   watching and the menu's engine rows (TL.menu). The Rules Lab's changes and presets stay on the device.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -37,7 +37,7 @@
       if (api) api.again(); return 'again';
     },
     home(screen) { if (resolveFront) return 'front'; frontScreen = screen || 'menu'; if (api) api.home(); return 'table'; },
-    engineMenu() { if (api) api.menu(); },
+    engineMenu(item) { if (api) api.menu(item); },
     settings: after => TL.settings.open(after),
   });
 

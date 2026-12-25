@@ -150,7 +150,7 @@ const ThisMeansWarV1UI = (HOST) => {
 
   const sheet = inner => `<div class="sheet" data-act="none"><div class="sheetin">${inner}</div></div>`;
   const helpHTML = () => sheet(`<h2>How to Play</h2>${D.texts.help.map(t => `<p>${esc(t)}</p>`).join('')}<button class="big gold" data-act="closehelp">Got it</button>`);
-  const menuHTML = () => sheet(`<h2>Menu</h2><button class="big gold" data-act="closemenu">Back to the game</button><button class="big" data-act="myfac">Your faction's cards</button><button class="big" data-act="units">Your units</button><button class="big" data-act="help">How to Play</button><button class="big" data-act="settings">Settings</button><button class="big" data-act="engine">Undo, online play and more</button><button class="big" data-act="again">New Game</button><button class="big ghost" data-act="home">Main Menu</button>`);
+  const menuHTML = () => sheet(`<h2>Menu</h2><button class="big gold" data-act="closemenu">Back to the game</button><button class="big" data-act="myfac">Your faction's cards</button><button class="big" data-act="units">Your units</button><button class="big" data-act="help">How to Play</button><button class="big" data-act="settings">Settings</button>${TL.menu.html('big')}<button class="big" data-act="again">New Game</button><button class="big ghost" data-act="home">Main Menu</button>`);
 
   const placeName = k => { const cn = E.hexCastle[k]; return cn ? E.castleName(cn) : 'the field'; };
   function factionSheet(id, alt) {
@@ -385,7 +385,7 @@ const ThisMeansWarV1UI = (HOST) => {
       else if (a === 'pickback') { ui.pick = null; if (HOST.backToGame()) return; ui.screen = ui.s ? 'game' : 'home'; render(); }
       else if (a === 'continue') cont();
       else if (a === 'help') { ui.help = true; render(); } else if (a === 'closehelp') { ui.help = false; render(); }
-      else if (a === 'menu') { ui.menu = true; render(); } else if (a === 'settings') { HOST.settings(); } else if (a === 'engine') { ui.menu = false; render(); HOST.engineMenu(); } else if (a === 'closemenu') { ui.menu = false; render(); }
+      else if (a === 'menu') { ui.menu = true; render(); } else if (a === 'settings') { HOST.settings(); } else if (a === 'engine') { ui.menu = false; render(); HOST.engineMenu(actEl.dataset.item); } else if (a === 'closemenu') { ui.menu = false; render(); }
       else if (a === 'home') { ui.menu = false; ui.help = false; if (HOST.home() === 'table') return; ui.screen = 'home'; render(); }
       else if (a === 'again') { ui.menu = false; if (HOST.home('pick:' + ui.mode) === 'table') return; startPick(ui.mode); }
       else if (a === 'uncover') { ui.seen = actorNow(); render(); }

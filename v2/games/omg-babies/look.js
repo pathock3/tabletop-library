@@ -5,7 +5,7 @@
    Poop and Energy, the morning tiles, the afternoon dice and Goals, the night table, the recap of the computer parents'
    turns, the final scores, How to play and the menu.
    The engine runs the rest: the rules (the old game's own, in game.js), Undo, saving, online play, watching and its menu
-   (Menu → Undo, online play and more).
+   (TL.menu's rows are in this game's own menu).
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -40,7 +40,7 @@
       if (api) api.again();
     },
     home() { if (ending) { const e = ending; ending = null; e('home'); return; } if (api) api.home(); },
-    engineMenu() { if (api) api.menu(); },
+    engineMenu(item) { if (api) api.menu(item); },
     settings: after => TL.settings.open(after),
   });
 

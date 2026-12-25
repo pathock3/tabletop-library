@@ -367,7 +367,7 @@
       case 'menu': ui.menu = ui.menu ? null : 'open'; break;
       case 'menu-close': ui.menu = null; break;
       case 'menu-ask': ui.menu = d.v; break;
-      case 'more': ui.menu = null; draw(); api.menu(); return;          // the engine's menu: Undo, online play, the game log, printing, Tabletop Simulator
+      case 'more': ui.menu = null; draw(); api.menu(d.item); return;          // one of the engine's rows (TL.menu.html)
       case 'retry': ui.menu = null; ui.newGame = true; api.again(); return;
       case 'quit': ui.menu = null; ui.help = false; ui.fossils = false; ui.tip = null; ui.gameKey = ''; api.home(); return;          // (whatever comes back to the table next starts the screen afresh)          // leaving keeps the game: Continue is on the Main Menu
       case 'replay': if (api && ui.ending) { ui.replaying = true; draw(); if (!api.replay(() => { ui.replaying = false; ui.quiet = true; draw(); })) { ui.replaying = false; draw(); } } return;          // the whole game again (the engine's replay); then back to these results
@@ -581,7 +581,7 @@
   function menuHTML() {
     const m = ui.menu, sure = (q, yes, act) => `<p class="mq">${q}</p><button class="danger" data-act="${act}">${yes}</button><button data-act="menu-close">No, keep playing</button>`;
     const body = m === 'retry' ? sure('Start this game over with a fresh deal? The current game will be lost.', 'Yes, start over', 'retry')
-      : `<button data-act="menu-ask" data-v="retry">Retry</button><button data-act="help">How to play</button><button data-act="fossils">Tiles</button><button data-act="settings">Settings</button><button data-act="more">Undo, online play and more</button><button data-act="quit">Main Menu</button>`;
+      : `<button data-act="menu-ask" data-v="retry">Retry</button><button data-act="help">How to play</button><button data-act="fossils">Tiles</button><button data-act="settings">Settings</button>${TL.menu.html('', { attr: 'data-act="more"' })}<button data-act="quit">Main Menu</button>`;
     return `<div class="backdrop" data-act="menu-close"></div><div class="menu" role="menu">${body}</div>`;
   }
 

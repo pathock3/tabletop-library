@@ -226,7 +226,7 @@ const AdvancedCountingV1UI = (HOST) => {
     el.innerHTML = html;
     const top = root.querySelector('.top');
     const old = top.querySelector('.gmenu'); if (old) old.remove();
-    if (ui.gameMenu) top.insertAdjacentHTML('beforeend', `<div class="gmenu" role="menu"><button data-act="rules">${T.menuItems[0]}</button><button data-act="mainmenu">${T.menuItems[1]}</button><button data-act="settings">${esc(T.settings)}</button><button data-act="engine">Undo, online play and more</button></div>`);
+    if (ui.gameMenu) top.insertAdjacentHTML('beforeend', `<div class="gmenu" role="menu"><button data-act="rules">${T.menuItems[0]}</button><button data-act="mainmenu">${T.menuItems[1]}</button><button data-act="settings">${esc(T.settings)}</button>${TL.menu.html('')}</div>`);
   }
 
   function render() {
@@ -323,7 +323,7 @@ const AdvancedCountingV1UI = (HOST) => {
         return;
       case 'gamemenu': ui.gameMenu = !ui.gameMenu; syncOver(); return;
       case 'closegamemenu': ui.gameMenu = false; syncOver(); return;
-      case 'engine': ui.gameMenu = false; syncOver(); HOST.engineMenu(); return;
+      case 'engine': ui.gameMenu = false; syncOver(); HOST.engineMenu(el.dataset.item); return;
       case 'rules': setRules(true); return;
       case 'mainmenu': HOST.home('menu'); return;
       case 'ok': sfx('tick'); okTap(); return;

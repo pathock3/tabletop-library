@@ -14,6 +14,7 @@
    function giving one, asked again each time the screen is drawn. A shared row it leaves out is added at the end, so a new shared
    setting reaches every game; Reset game data always comes last.
      'sound' 'speed' 'text' 'lang'             the shared ones
+     'undo'                                    the undo rule, Fair play or Playtest (kept with each game; table.js obeys it)
      { use: 'hints', key, note }               the prompts above the table: Auto (until one game is finished), On, Off
      { use: 'tips', get, set }                 first-time tips on or off
      { use: 'again', run }                     show every tip again
@@ -68,12 +69,16 @@
   // ---- the rows ----
   const SPEEDS = [[1, 'Normal'], [0.5, 'Fast'], [0.01, 'Off']], TEXTS = [[1, 'Normal'], [1.2, 'Large'], [1.4, 'Largest']], ONOFF = [[true, 'On'], [false, 'Off']];
   const shared = (id, label, choices, note) => ({ id, label, note, choices, get: () => values[id], set: v => S.set(id, v), shared: true });
-  function standard(G, id) {
+  function standard(G, id, store) {
     const L = G.look || null;
     if (id === 'sound') return L && L.sounds === false && !L.sound ? null : shared('sound', 'Sound', ONOFF);          // (a game with no sounds does not offer to turn them off)
     if (id === 'speed') return shared('speed', 'Animation', SPEEDS);
     if (id === 'text') return shared('text', 'Text size', TEXTS, L ? 'In the menus. The table keeps its own size.' : '');
     if (id === 'lang') return TL.lang && Object.keys(TL.lang.names).length > 1 ? shared('lang', 'Language', [['auto', 'Device']].concat(Object.entries(TL.lang.names))) : null;
+    // the undo rule: a game with an Undo of its own words it itself (G.undo.fairText, playtestText)
+    if (id === 'undo') return { id: 'undo', label: 'Undo', shared: true, choices: [['fair', 'Fair play'], ['playtest', 'Playtest']], get: () => (store.get('undo') === 'playtest' ? 'playtest' : 'fair'),
+      note: () => { const u = G.undo || {}; return store.get('undo') === 'playtest' ? u.playtestText || 'Undo and redo anything, back through the whole game. Dice and cards come out the same again.' : u.fairText || 'Take back your own moves in your turn, as long as nothing hidden was shown and nobody has played since.'; },
+      set: v => { store.set('undo', v); if (TL.table && TL.table.setMode) TL.table.setMode(v); } };
     if (id === 'reset') return { id: 'reset', reset: true };
     throw new Error('settings: there is no shared row "' + id + '"');
   }
@@ -82,7 +87,7 @@
     tips: r => ({ id: 'tips', label: 'First-time tips', note: 'A short note the first time something comes up', choices: ONOFF }),
     again: r => ({ id: 'again', label: 'Show every tip again', done: 'Every tip will show again' }),
   };
-  const ORDER = ['sound', 'speed', 'text', 'lang'];
+  const ORDER = ['sound', 'speed', 'text', 'undo', 'lang'];
   // a game's rows, ready to draw
   function rows(G, store, ctx) {
     const own = G.settings || (G.look && G.look.settings) || (G.tips ? ['sound', { use: 'tips', get: () => store.get('tips') !== '0', set: v => store.set('tips', v ? '1' : '0') }, { use: 'again', run: () => store.del('tips-seen') }] : []);
@@ -90,7 +95,7 @@
     for (const id of ORDER) if (!named.has(id)) list.push(id);
     const out = [];
     for (const x of list.filter(x => x !== 'reset').concat('reset')) {
-      let r = typeof x === 'string' ? standard(G, x) : x.use ? Object.assign(USES[x.use](x), x) : Object.assign({}, x);
+      let r = typeof x === 'string' ? standard(G, x, store) : x.use ? Object.assign(USES[x.use](x), x) : Object.assign({}, x);
       if (!r) continue;
       if (r.toggle) r.choices = ONOFF;
       if (r.key && !r.get) {          // kept under its own name in the game's store
@@ -99,6 +104,7 @@
         r.get = () => { const v = store.get(key); return ok(v) ? r.choices.find(c => String(c[0]) === String(v))[0] : d; };
         r.set = v => { store.set(key, v); if (was) was(v); };
       }
+      if (typeof r.note === 'function') r.note = r.note();          // (asked again each time the screen is drawn)
       out.push(r);
     }
     return out;

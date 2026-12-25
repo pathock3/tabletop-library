@@ -117,4 +117,6 @@ input[type=text], textarea { width: 100%; border-radius: 12px; border: 2px solid
 .events { font-size: 17px; line-height: 1.4; } .events div { padding: 3px 0; border-top: 1px solid #ffffff18; }
 .toast { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 50; background: var(--gold); color: var(--ink); padding: 10px 18px; border-radius: 22px; font-weight: 800; font-size: 17px; animation: fadein .15s; pointer-events: none; max-width: 90%; text-align: center; }
 @media (max-width: 520px) { .btn.gold { font-size: 21px; min-height: 60px; } .ccard { flex-basis: 84%; } .ccard p { font-size: 15px; } }
+/* on a phone the engine's Undo arrow sits beside the menu button: the title starts after it */
+@media (max-width: 480px) { .status { padding-left: 46px; } }
 `;

@@ -161,7 +161,7 @@ const MiniRollWritesV1UI = (HOST) => {
   }
   function sheets() {
     let h = '';
-    if (ui.menu) h += `<div class="sheet" data-act="closemenu"><div class="box" data-stop="1"><h2>Menu</h2>${ui.kind ? `<button class="btn" data-act="help" data-k="${ui.kind}">📖 How to play ${esc(G[ui.kind].title)}</button>` : ''}<button class="btn" data-act="settings">⚙️ Settings</button>${ui.s ? '<button class="btn" data-act="engine">↩️ Undo, online play and more</button>' : ''}<button class="btn" data-act="restart" ${ui.s ? '' : 'disabled'}>🔄 New game</button><button class="btn" data-act="menu0">🎲 Other games</button>${LIB ? `<a class="btn" href="${D.library.href}" style="text-decoration:none">‹ Back to the library</a>` : ''}<button class="btn gold" data-act="closemenu">Keep playing</button></div></div>`;
+    if (ui.menu) h += `<div class="sheet" data-act="closemenu"><div class="box" data-stop="1"><h2>Menu</h2>${ui.kind ? `<button class="btn" data-act="help" data-k="${ui.kind}">📖 How to play ${esc(G[ui.kind].title)}</button>` : ''}<button class="btn" data-act="settings">⚙️ Settings</button>${ui.s ? TL.menu.html('btn', { icons: true }) : ''}<button class="btn" data-act="restart" ${ui.s ? '' : 'disabled'}>🔄 New game</button><button class="btn" data-act="menu0">🎲 Other games</button>${LIB ? `<a class="btn" href="${D.library.href}" style="text-decoration:none">‹ Back to the library</a>` : ''}<button class="btn gold" data-act="closemenu">Keep playing</button></div></div>`;
     if (ui.help) { const k = ui.help; h += `<div class="sheet" data-act="closehelp"><div class="box" data-stop="1"><h2>${esc(G[k].title)}</h2>${D.help[k].map(p => `<p>${esc(p)}</p>`).join('')}<h2 style="font-size:20px;margin-top:6px">Judgment calls</h2>${D.judgments.filter(j => j.indexOf(G[k].title) === 0 || (k === 'lie' && j.indexOf('Where') === 0)).map(p => `<p style="font-size:16px">${esc(p)}</p>`).join('')}<button class="btn gold" data-act="closehelp">Got it</button></div></div>`; }
     if (ui.tip) h += `<div class="sheet"><div class="box"><h2>💡 Tip</h2><p>${esc(ui.tip)}</p><button class="btn gold" data-act="tipok">OK</button></div></div>`;
     return h;
@@ -204,7 +204,7 @@ const MiniRollWritesV1UI = (HOST) => {
     teach() { prefs.teach = !prefs.teach; lsSet('teach', prefs.teach); render(); },
     start() { startGame(); }, restart() { ui.menu = false; startGame(); }, again() { startGame(); },
     settings() { HOST.settings(() => render()); },
-    menu() { ui.menu = true; render(); }, engine() { ui.menu = false; render(); HOST.engineMenu(); }, closemenu() { ui.menu = false; render(); drive(); },
+    menu() { ui.menu = true; render(); }, engine(t) { ui.menu = false; render(); HOST.engineMenu(t.dataset.item); }, closemenu() { ui.menu = false; render(); drive(); },
     help(el) { ui.menu = false; ui.help = el.dataset.k; render(); }, closehelp() { ui.help = null; render(); drive(); },
     tipok() { ui.tip = null; render(); drive(); },
     seen() { const nv = needViewer(ui.s); ui.viewer = nv; render(); },

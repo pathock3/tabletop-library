@@ -87,7 +87,7 @@
       tap(target) { const list = movesOn(target); if (!list.length) return false; if (list.length === 1) o.onMove(list[0]); else choose(list); return true; },
       move: mv => o.onMove && o.onMove(mv),
       play: (mv, seat) => (o.onPlay ? o.onPlay(mv, seat) : (o.onMove && o.onMove(mv), { ok: true })),
-      menu: () => o.onMenu && o.onMenu(),
+      menu: item => o.onMenu && o.onMenu(item),
       settings: () => o.onSettings && o.onSettings(),
       hurry: () => o.onHurry && o.onHurry(),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); },

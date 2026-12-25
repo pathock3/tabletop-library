@@ -69,10 +69,10 @@
     const rng = TL.random({ rng: TL.seedFrom(Date.now()) });
 
     if (G.soundBook && TL.sound) TL.sound.book(G.soundBook);
-    const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: openMenu });
+    const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: () => openMenu() });
     // the table: the engine's own (tabletop.js), or a game's own screen on the engine (G.look, look.js: a table designed by hand)
     const Table = G.look && TL.look ? TL.look : TL.tabletop;
-    const lookOpts = () => (G.look ? { onMenu: () => openMenu(), onSettings: () => openSettings(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat), onReplay: done => startReplay({ onDone: done, play: true }) } : {});
+    const lookOpts = () => (G.look ? { onMenu: id => openMenu(typeof id === 'string' ? id : undefined), onSettings: () => openSettings(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat), onReplay: done => startReplay({ onDone: done, play: true }) } : {});
     // a move made at once, its answer straight back (a game's own screen that goes on with what the move did: api.play)
     function playNow(mv, from) {
       if (!state || !mayMove() || coverFor !== null || replaying || screen !== 'table') return { ok: false, error: 'not now' };
@@ -468,17 +468,34 @@
       const savedGame = () => { try { const x = JSON.parse(store.get('game')); if (!x || x.app !== 1 || x.version !== G.version) return null; const st = G.decode(JSON.parse(JSON.stringify(x.state))); return { state: st, players: x.players, over: G.isOver(st) }; } catch (e) { return null; } };
       return G.look.start(F, { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], slots }).then(c => { if (TL.camera && G.look.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
     }
-    function openMenu() {
-      for (const d of Object.values(drivers)) d.pause();
-      const items = [];
-      if (TL.table && TL.table.openPanel) items.push({ label: 'Undo, online play and watching', run: () => { TL.table.openPanel('menu'); resume(); } });
-      if (state && state.scoreHistory && state.scoreHistory.length) items.push({ label: 'Scores', run: () => { const t = TL.scoring.totals(state); shell.sheet('Scores', state.scoreHistory.map(r => r.label + ': ' + Object.entries(r.scores).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')).concat(['Total: ' + Object.entries(t).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')])).then(resume); } });
-      if (save && save.log) items.push({ label: 'Game log and replay', run: showLog });
-      if (save && save.steps) items.push({ label: 'Copy a bug report', run: bugReport });
-      if (TL.csv && TL.csv.links && Object.keys(TL.csv.links()).length) items.push({ label: 'Reload the sheets from Google Sheets', off: root.navigator && root.navigator.onLine === false ? 'Needs the internet' : '', run: () => { if (root.navigator && root.navigator.onLine === false) { shell.toast('Reloading the sheets needs the internet. The sheets built into the game still work.'); return resume(); } shell.toast('Fetching the sheets\u2026'); TL.csv.reload().then(r => { shell.sheet('Sheets', r.concat(['The page starts again to use them.'])).then(() => root.location.reload()); }).catch(e => { shell.toast('The sheets did not load: ' + (e && e.message || e)); resume(); }); } });
-      if (TL.csv && TL.csv.overridden && TL.csv.overridden().length) items.push({ label: 'Use the sheets built into the page', run: () => { TL.csv.useBuilt(); root.location.reload(); } });
-      shell.menu({ items, onNew: () => { resume(); toStart(); }, onClose: resume, onSettings: back => openSettings(back) });
+    // ---- the menu ----
+    // One menu per game (Patrick, 2026-12-25). A game with its own menu asks for these rows and draws them in its own look
+    // (TL.menu.html, below); a game without one gets shell.js's menu with the same rows. Nothing opens a second menu.
+    //   online  Play with others: playing together, one seat each, watching, sending the game (table.js)
+    //   log     Game log, with its replay       replay  just the replay, for a game that has a log of its own
+    //   report  Report a problem
+    function menuItems(o2 = {}) {
+      const S = session(), n = S && S.role === 'host' ? S.conns.length : 1, items = [];
+      if (TL.table && TL.table.openPanel) items.push({ id: 'online', icon: '\ud83d\udc65', label: !S ? 'Play with others' : S.role === 'watcher' ? 'Watching ' + (S.peerName || 'a game') : S.role === 'host' ? 'Playing with others (' + n + ')' : 'Playing with ' + (S.peerName || 'the host'), run: () => { TL.table.openPanel('menu'); resume(); } });
+      if (state && state.scoreHistory && state.scoreHistory.length) items.push({ id: 'scores', icon: '\ud83c\udfc6', label: 'Scores', run: () => { const t = TL.scoring.totals(state); shell.sheet('Scores', state.scoreHistory.map(r => r.label + ': ' + Object.entries(r.scores).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')).concat(['Total: ' + Object.entries(t).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')])).then(resume); } });
+      if (save && save.log && !o2.ownLog) items.push({ id: 'log', icon: '\ud83d\udcdc', label: 'Game log and replay', run: showLog });
+      if (save && save.steps && o2.ownLog) items.push({ id: 'replay', icon: '\u23ee\ufe0f', label: 'Watch a replay', run: () => startReplay() });
+      if (TL.csv && TL.csv.links && Object.keys(TL.csv.links()).length) items.push({ id: 'sheets', icon: '\ud83d\udcc4', label: 'Reload the sheets from Google Sheets', off: root.navigator && root.navigator.onLine === false ? 'Needs the internet' : '', run: () => { if (root.navigator && root.navigator.onLine === false) { shell.toast('Reloading the sheets needs the internet. The sheets built into the game still work.'); return resume(); } shell.toast('Fetching the sheets\u2026'); TL.csv.reload().then(r => { shell.sheet('Sheets', r.concat(['The page starts again to use them.'])).then(() => root.location.reload()); }).catch(e => { shell.toast('The sheets did not load: ' + (e && e.message || e)); resume(); }); } });
+      if (TL.csv && TL.csv.overridden && TL.csv.overridden().length) items.push({ id: 'sheets-built', icon: '\ud83d\udcc4', label: 'Use the sheets built into the page', run: () => { TL.csv.useBuilt(); root.location.reload(); } });
+      if (save && save.steps) items.push({ id: 'report', icon: '\ud83d\udee0\ufe0f', label: 'Report a problem', run: bugReport });
+      return items;
     }
+    function openMenu(id) {
+      for (const d of Object.values(drivers)) d.pause();
+      if (id) { const it = menuItems().concat(menuItems({ ownLog: true })).find(x => x.id === id); if (it && !it.off) it.run(); else resume(); return; }
+      shell.menu({ items: menuItems(), onNew: () => { resume(); toStart(); }, onClose: resume, onSettings: back => openSettings(back) });
+    }
+    TL.menu = {
+      items: menuItems, open: openMenu,
+      // the rows as buttons for a game's own menu: cls is its button class; each is data-act="engine" (or o.attr), data-item="<id>",
+      // and the game's handler closes its menu and calls api.menu(item). o: { ownLog, icons, attr }
+      html: (cls, o2 = {}) => menuItems(o2).map(x => `<button ${cls ? 'class="' + cls + '" ' : ''}${o2.attr || 'data-act="engine"'} data-item="${x.id}"${x.off ? ' disabled' : ''}>${o2.icons ? x.icon + ' ' : ''}${String(x.label).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</button>`).join(''),
+    };
     // ---- Settings, and Reset game data in it (settings.js, saves.js) ----
     // back: what Done goes to (the engine's menu); without it, whatever the game's own screen had open under it
     function openSettings(back) {

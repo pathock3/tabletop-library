@@ -1,7 +1,7 @@
 /* =====================================================================
    TL TABLE: what every v2 game gets on screen without writing it.
    - Undo (and Redo in Playtest mode), from snapshots of the game's own auto-saves
-   - a small menu: the undo rule, Play together online, Play online (one seat each), Let someone watch, Send this game as a link
+   - Play with others: Play together online, Play online (one seat each), Let someone watch, Send this game as a link
    - online play: the other player's turns arrive on your screen; you can only tap on your own turn
    - playing together: guests play the host's own seats with the host (even in a game for one), and every move shows on every screen
    - watching: a read-only copy of the game that follows every move
@@ -67,6 +67,7 @@
   font: 600 15px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; touch-action: manipulation;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0,0,0,.35); -webkit-user-select: none; user-select: none; }
 .tl-b[hidden] { display: none; }
+@media (max-width: 480px) { .tl-undo span { display: none; } }
 .tl-b.off { opacity: .45; }
 .tl-b svg { width: 20px; height: 20px; }
 .tl-b.live::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #3ecf8e; box-shadow: 0 0 0 2px rgba(62,207,142,.35); }
@@ -123,7 +124,9 @@
       let want = false; try { want = !!h.relay.wants(action); } catch (e) { want = false; }
       if (want) s.conns.forEach(c => c.send({ t: 'act', action: JSON.parse(JSON.stringify(action)) }));
     };
-    const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), redo: () => doRedo(), refresh: () => refresh(), leave: () => endSession('', true) };
+    const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), redo: () => doRedo(), refresh: () => refresh(), leave: () => endSession('', true),
+      // the undo rule: 'fair' or 'playtest' (a row on the Settings screen, settings.js)
+      setMode: v => { S.mode = v === 'playtest' ? 'playtest' : 'fair'; refresh(); } };
     TL.table = api;
 
     // ---------------- following the game's saves ----------------
@@ -157,8 +160,11 @@
     const style = doc.createElement('style'); style.textContent = CSS; doc.head.appendChild(style);
     const dock = doc.createElement('div'); dock.className = 'tl-dock';
     // where the buttons sit; dx / dy (pixels) move them in from that corner, beside a game's own button there
-    const placeDock = d => { d = d || {}; dock.dataset.x = d.x || 'left'; dock.dataset.y = d.y || 'bottom'; const edge = (side, n) => (n ? `calc(max(8px, env(safe-area-inset-${side})) + ${Number(n) || 0}px)` : ''); dock.style.left = dock.dataset.x === 'left' ? edge('left', d.dx) : ''; dock.style.right = dock.dataset.x === 'right' ? edge('right', d.dx) : ''; dock.style.top = dock.dataset.y === 'top' ? edge('top', d.dy) : ''; dock.style.bottom = dock.dataset.y === 'bottom' ? edge('bottom', d.dy) : ''; };
-    placeDock(typeof h.dock === 'function' ? null : h.dock);
+    // narrow: { x, y, dx, dy }: another place for them on a phone (480 px wide or less), where Undo is also only its arrow
+    const small = () => (root.innerWidth || 1000) <= 480;
+    const placeDock = d => { d = d || {}; if (d.narrow && small()) d = d.narrow; dock.dataset.x = d.x || 'left'; dock.dataset.y = d.y || 'bottom'; const edge = (side, n) => (n ? `calc(max(8px, env(safe-area-inset-${side})) + ${Number(n) || 0}px)` : ''); dock.style.left = dock.dataset.x === 'left' ? edge('left', d.dx) : ''; dock.style.right = dock.dataset.x === 'right' ? edge('right', d.dx) : ''; dock.style.top = dock.dataset.y === 'top' ? edge('top', d.dy) : ''; dock.style.bottom = dock.dataset.y === 'bottom' ? edge('bottom', d.dy) : ''; };
+    const putDock = () => placeDock(typeof h.dock === 'function' ? null : h.dock); putDock();
+    if (root.addEventListener) root.addEventListener('resize', putDock);
     dock.innerHTML = `<button class="tl-b tl-undo" aria-label="Undo">${ICON.undo}<span>Undo</span></button><button class="tl-b tl-redo" aria-label="Redo" hidden>${ICON.redo}</button><button class="tl-b tl-more" aria-label="New engine menu: undo, online play, watching">${ICON.more}</button>`;
     const block = doc.createElement('div'); block.className = 'tl-block'; block.hidden = true; block.innerHTML = '<div class="tl-pill"></div>';
     ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t => block.addEventListener(t, e => { e.stopPropagation(); if (t !== 'touchstart' && t !== 'pointerdown') e.preventDefault(); }, true));
@@ -265,8 +271,7 @@
       scrim.addEventListener('click', e => { if (e.target === scrim && !['joining', 'invite'].includes(kind)) closePanel(); });
       ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'].forEach(t => scrim.addEventListener(t, e => e.stopPropagation()));
       scrim.addEventListener('click', e => { const b = e.target.closest('[data-tl]'); if (b) { e.preventDefault(); act(b.dataset.tl, b, data || {}); } });
-      scrim.addEventListener('change', e => { if (e.target.name === 'tl-mode') { S.mode = e.target.value; st.set('undo', S.mode); refresh(); } });
-      doc.body.appendChild(scrim);
+            doc.body.appendChild(scrim);
     }
     api.openPanel = openPanel; api.closePanel = closePanel;
     // going on or offline while the menu is open: draw it again, so what needs the internet is greyed out (or back)
@@ -279,9 +284,6 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       const humans = inf ? inf.humans || [] : [];
       const name = i => (inf && inf.names && inf.names[i]) || 'Player ' + (i + 1);
       if (kind === 'menu') {
-        const undoOpts = s && s.role === 'watcher' ? '' : `<h3>Undo</h3>
-          <label class="tl-opt"><input type="radio" name="tl-mode" value="fair" ${S.mode === 'fair' ? 'checked' : ''}><div><b>Fair play</b><span>${esc((h.undo && h.undo.fairText) || 'Take back your own moves in your turn, as long as nothing hidden was shown and nobody has played since.')}</span></div></label>
-          <label class="tl-opt"><input type="radio" name="tl-mode" value="playtest" ${S.mode === 'playtest' ? 'checked' : ''}><div><b>Playtest</b><span>${esc((h.undo && h.undo.playtestText) || 'Undo and redo anything, back through the whole game. Dice and cards come out the same again.')}</span></div></label>`;
         const bots = h.seat && inf ? inf.bots || [] : [], seatPlay = !!(h.online && (humans.length >= 2 || (bots.length && humans.length >= 1)));
         const together = h.together !== false, seatsToOffer = c => humans.concat(bots).filter((j, k, a) => a.indexOf(j) === k && (!(s && s.role === 'host') || !s.conns.some(o => o !== c && o.mode === 'seat' && o.seats.includes(j)))).sort((a, b) => a - b);
         let online = '';
@@ -303,16 +305,14 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
           <button data-tl="stop">Leave</button>`;
         } else if (inGame) {
           const off = offline() ? ' disabled' : '';
-          online = `<h3>Play with others</h3>
-          ${off ? '<p class="tl-sub tl-offnote">You\u2019re offline. Playing online and watching need the internet; Send this game as a link still works.</p>' : ''}
+          online = `${off ? '<p class="tl-sub tl-offnote">You\u2019re offline. Playing online and watching need the internet; Send this game as a link still works.</p>' : ''}
           ${together ? `<button class="tl-go" data-tl="together"${off}>Play together online…</button>` : ''}
           ${seatPlay ? `<button ${together ? '' : 'class="tl-go"'} data-tl="online"${off}>Play online, one seat each…</button>` : ''}
           <button data-tl="watch"${off}>Let someone watch…</button>
           <button data-tl="sendgame">Send this game as a link…</button>
           <p class="tl-sub">One device each, no accounts, nothing to pay.${together ? '' : ' This game can be watched, but not played together.'}${h.online && !seatPlay ? ' One seat each needs a game with two people in it.' : ''}${bots.length ? ' Someone online can take over a computer player\'s seat.' : ''}</p>`;
         }
-        return `<h2>New engine (beta)</h2><p class="tl-sub">${esc(h.title || '')}</p>${undoOpts}${online}
-          <h3>More</h3><a class="tl-btn" href="../../index.html">Back to the new shelf</a><button data-tl="close">Close</button>`;
+        return `<h2>Play with others</h2>${online}<button data-tl="close">Close</button>`;
       }
       if (kind === 'online') {
         const bots = h.seat && inf ? inf.bots || [] : [], offer = humans.concat(bots).sort((a, b) => a - b);

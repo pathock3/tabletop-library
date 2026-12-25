@@ -204,7 +204,7 @@ const StackjackV1UI = (HOST) => {
     return `<span class="tbl">3 players: 1st <b>${t[0]}</b> · 2nd <b>${t[1]}</b> · 3rd <b>${t[2]}</b></span>${f('hi-lo')}${f('squeeze')}<span class="tbl"><b>14 / ${D.rules.WIN_POINTS}</b> points</span>`;
   };
   const helpHTML = () => `<div class="sheet" data-act="none"><div class="sheetin wide-sheet"><h2>How to Play</h2><div class="steps">${D.texts.steps.map((st, i) => `<div class="step"><div class="num">${i + 1}</div><div><h3>${esc(st.title)}</h3><p>${esc(st.text)}</p></div><div class="vis">${stepVis(i)}</div></div>`).join('')}</div><button class="big gold" data-act="closehelp">Got it</button></div></div>`;
-  const menuHTML = () => sheetBox(`<h2>Menu</h2><button class="big gold" data-act="closemenu">Back to the game</button><button class="big" data-act="help">How to Play</button><button class="big" data-act="engine">Undo, online play and more</button><button class="big" data-act="log">Log</button><button class="big" data-act="settings">Settings</button><button class="big ghost" data-act="home">Main Menu</button>`);
+  const menuHTML = () => sheetBox(`<h2>Menu</h2><button class="big gold" data-act="closemenu">Back to the game</button><button class="big" data-act="help">How to Play</button>${TL.menu.html('big', { ownLog: true })}<button class="big" data-act="log">Log</button><button class="big" data-act="settings">Settings</button><button class="big ghost" data-act="home">Main Menu</button>`);
   const tipHTML = () => { const t = D.texts.tips[ui.tip]; return t ? sheetBox(`<h2>${esc(t[0])}</h2><p>${esc(t[1])}</p><button class="big gold" data-act="tipok">Got it</button>`) : ''; };
 
   // ---------- first-time tips: each once, the first time it comes up (the game waits while one is open) ----------
@@ -277,7 +277,7 @@ const StackjackV1UI = (HOST) => {
     else if (a === 'continue') { HOST.resume(); }
     else if (a === 'home') { ui.menu = false; ui.help = false; if (HOST.home() === 'table') return; ui.screen = 'home'; render(); }
     else if (a === 'help') { ui.help = true; render(); } else if (a === 'closehelp') { ui.help = false; render(); }
-    else if (a === 'menu') { ui.menu = true; render(); } else if (a === 'engine') { ui.menu = false; render(); HOST.engineMenu(); } else if (a === 'closemenu') { ui.menu = false; render(); }
+    else if (a === 'menu') { ui.menu = true; render(); } else if (a === 'engine') { ui.menu = false; render(); HOST.engineMenu(el.dataset.item); } else if (a === 'closemenu') { ui.menu = false; render(); }
     else if (a === 'settings') { ui.settings = true; render(); HOST.settings(() => { ui.settings = false; render(); }); }
     else if (a === 'tipok') { ui.tip = ui.tipQ.length ? ui.tipQ.shift() : null; if (ui.tip) { const x = seen(); x[ui.tip] = 1; store.set(TIPS, JSON.stringify(x)); } render(); }
     else if (a === 'handoff') { ui.shown = Number(el.dataset.v); render(); }

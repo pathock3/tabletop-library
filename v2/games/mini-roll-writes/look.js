@@ -5,7 +5,7 @@
    the four games, each game's setup (the computer at three levels or Pass & Play, how long, the match, Teach me as I
    play), the four boards, the Tap to continue results, the pass-the-iPad screens, the tips and the menu.
    The engine runs the rest: the rules (the old game's own, in game.js), Undo, saving, online play, watching and its menu
-   (Menu → Undo, online play and more). The computer is played by this screen, as in v1 (by the host's, online).
+   (TL.menu's rows are in this game's own menu). The computer is played by this screen, as in v1 (by the host's, online).
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -34,7 +34,7 @@
       starting = true; if (api) api.again(); return 'again';
     },
     home() { if (resolveFront) return 'front'; if (tableUI) tableUI.stop(); if (api) api.home(); return 'table'; },
-    engineMenu() { if (api) api.menu(); },
+    engineMenu(item) { if (api) api.menu(item); },
     settings: after => TL.settings.open(after),
     sound: () => TL.settings.values.sound,
   });

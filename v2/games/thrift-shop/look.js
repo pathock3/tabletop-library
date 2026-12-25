@@ -5,7 +5,7 @@
    through the face-down mess with its sand timer, the hand with its drags, the figure to build, the Changing Room Key,
    the reveal, the final standings, the round log and the art gallery, all on the fixed sideways stage.
    The engine runs the rest: the rules (the old game's own, in game.js), Undo, saving, online play, watching and its menu
-   (Menu → Undo, online play and more). The thrift's clock and the bots are played by this screen, as in v1 (online,
+   (TL.menu's rows are in this game's own menu). The thrift's clock and the bots are played by this screen, as in v1 (online,
    by the host's).
    ===================================================================== */
 (function (root) {
@@ -31,7 +31,7 @@
       starting = true; if (api) api.again(); return 'again';
     },
     home() { if (resolveFront) return 'front'; if (api) api.home(); return 'table'; },
-    engineMenu() { if (api) api.menu(); },
+    engineMenu(item) { if (api) api.menu(item); },
     settings: after => TL.settings.open(after),
   });
 

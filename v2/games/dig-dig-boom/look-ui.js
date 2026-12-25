@@ -1030,7 +1030,7 @@ function DDBSeat(root, cfg) {
   }
   // The in-game menu: quiet, small. Your game is saved after every tap, so "Main menu" leaves nothing to lose; there you can Continue it or start a new one.
   function gmenuHTML() {
-    return `<div class="gmenu-back" data-p="gmenuclose"></div><div class="gmenu" role="menu"><button data-p="gmenuclose">Back to the game</button>${S.panel === 'dig' ? `<button data-p="undo" ${undoReady() ? '' : 'disabled'}>Undo</button>` : ''}${cfg.eng ? '<button data-p="enginemenu">Online play and more</button>' : ''}<button data-p="help">How to play</button>${cfg.eng ? '<button data-p="settings">Settings</button>' : ''}<button data-p="mainmenu">Main menu</button></div>`;
+    return `<div class="gmenu-back" data-p="gmenuclose"></div><div class="gmenu" role="menu"><button data-p="gmenuclose">Back to the game</button>${S.panel === 'dig' ? `<button data-p="undo" ${undoReady() ? '' : 'disabled'}>Undo</button>` : ''}${cfg.eng ? TL.menu.html('', { attr: 'data-p="enginemenu"' }) : ''}<button data-p="help">How to play</button>${cfg.eng ? '<button data-p="settings">Settings</button>' : ''}<button data-p="mainmenu">Main menu</button></div>`;
   }
   // How to play: three little pictures and a line each. The game walks you through the rest; the judgment calls are folded away underneath.
   function helpHTML() {
@@ -1349,7 +1349,7 @@ function DDBSeat(root, cfg) {
       case 'gmenu': S.gmenu = true; break;
       case 'gmenuclose': S.gmenu = false; break;
       case 'settings': if (typeof TL !== 'undefined' && TL.settings) TL.settings.open(() => render()); return;
-      case 'enginemenu': S.gmenu = false; if (cfg.eng) cfg.eng.menu(); break;
+      case 'enginemenu': S.gmenu = false; if (cfg.eng) cfg.eng.menu(el && el.dataset.item); break;
       case 'dangerok': S.dangerNote = false; break;
       case 'peekok': if (S.st && S.st.peek) S.peekSeen = S.st.peek.n; break;
       case 'tipok': S.tip = S.tipQ.length ? S.tipQ.shift() : null; if (S.tip) { const sn = tipsSeen(); sn[S.tip] = 1; lsSet(TIPS_KEY, JSON.stringify(sn)); } break;

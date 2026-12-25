@@ -94,7 +94,7 @@ const OmgBabiesV1UI = (HOST) => {
       <li><b>Joy</b> (you need a baby at home): matching Learn, Move or Social dice: 2 of a kind 1 Joy, 3 → 2, 4 → 4, 5 → 6 … 10 → 15.</li>
       <li><b>Goals</b>: spend dice to buy a Memory (gain its Joy) or a Skill (a permanent extra die face).</li>
       <li><b>Night</b>: −1 Joy per ${R.nightJoyPerPoops} Poop, then +1 Poop and −1⚡ for each baby at home.</li></ul></div><button class="btn go" data-act="closesheet">Got it</button>`;
-    else if (sh.t === 'menu') body = `<h3>Menu</h3><button class="btn sky" data-act="sheet" data-s="how">How to play</button><button class="btn ${ui.quit ? 'sun' : ''}" data-act="newgame">${ui.quit ? 'Tap again to abandon this game' : 'New game'}</button><button class="btn" data-act="settings">Settings</button><button class="btn" data-act="engine">Undo, online play and more</button><button class="btn" data-act="menu">Main menu</button>${LIB ? `<a class="btn" href="${D.library.href}">‹ Library</a>` : ''}<button class="btn go" data-act="closesheet">Back to the babies</button>`;
+    else if (sh.t === 'menu') body = `<h3>Menu</h3><button class="btn sky" data-act="sheet" data-s="how">How to play</button><button class="btn ${ui.quit ? 'sun' : ''}" data-act="newgame">${ui.quit ? 'Tap again to abandon this game' : 'New game'}</button><button class="btn" data-act="settings">Settings</button>${TL.menu.html('btn')}<button class="btn" data-act="menu">Main menu</button>${LIB ? `<a class="btn" href="${D.library.href}">‹ Library</a>` : ''}<button class="btn go" data-act="closesheet">Back to the babies</button>`;
     else if (sh.t === 'recap') body = `<h3>While you slept…</h3>${ui.recap.map(r => `<div class="li"><b>${esc(r.name)}</b>: ${r.joy >= 0 ? '+' : ''}${r.joy} Joy now (${r.joy2} Joy, best ${r.peak}). ${esc(r.notes)}</div>`).join('')}<button class="btn go" data-act="closesheet">${ui.s.phase === 'over' ? 'See the winner' : 'My turn!'}</button>`;
     return `<div class="sheet-bg" data-act="bg"><div class="sheet">${body}</div></div>`;
   }
@@ -124,7 +124,7 @@ const OmgBabiesV1UI = (HOST) => {
     die(d) { const i = +d.i, k = ui.hold.indexOf(i); if (k >= 0) ui.hold.splice(k, 1); else ui.hold.push(i); render(); },
     reroll() { const r = act({ type: 'reroll', dice: ui.hold }); if (r.ok) { ui.hold = []; ui.rolled = true; render(); } },
     goal(d) { const slot = +d.i; if (ui.goalPick !== slot) { ui.goalPick = slot; return render(); } const gi = ui.s.goalRow[slot], gname = gi == null ? '' : D.goals[gi].name; const r = act({ type: 'buy', slot }); ui.goalPick = null; ui.hold = []; if (r.ok) toast('Got it: ' + gname); else render(); },
-    finish() { ui.hold = []; ui.goalPick = null; act({ type: 'finish' }); render(); }, next() { afterNight(); }, none() {}, settings() { HOST.settings(); }, engine() { ui.sheet = null; render(); HOST.engineMenu(); },
+    finish() { ui.hold = []; ui.goalPick = null; act({ type: 'finish' }); render(); }, next() { afterNight(); }, none() {}, settings() { HOST.settings(); }, engine(d) { ui.sheet = null; render(); HOST.engineMenu(d.item); },
   };
   $.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; if (el.dataset.act === 'bg' && e.target !== el) return; const f = H[el.dataset.act]; if (!f) return; if (!['newgame', 'sheet', 'newday'].includes(el.dataset.act)) ui.quit = false; f(el.dataset); });
   window.__ob = { ui, E, B };

@@ -6,7 +6,7 @@
    round played back card by card, the catch with the Poké Ball, the results, the Champion screen, the Pokédex, the Hall
    of Fame, How to Play and Settings.
    The engine runs the rest: the rules (the old game's own, in game.js), the other side, Undo, saving (the five slots),
-   online play and its menu (Menu → Undo, online play and more).
+   online play and the menu's engine rows (TL.menu).
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -70,7 +70,7 @@
     canReplay: () => !!api,
     replay() { if (api) api.replay(() => { if (V) V.render(); }); },          // (the whole game again, played back on the table; then the Champion screen)
     keepgoing() { const r = play({ move: 'keepgoing' }); if (ending && r.ok) { const e = ending; ending = null; e('stay'); } },
-    engineMenu() { if (api) api.menu(); },
+    engineMenu(item) { if (api) api.menu(item); },
     settings: after => TL.settings.open(after),
     recKey: g => (g.seed | 0) + ':' + g.turn + ':' + (g.res && g.res.node),
   };

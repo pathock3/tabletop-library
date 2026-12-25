@@ -15,7 +15,7 @@ const TAPS = 30;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 // what leaves the game or changes more than the game: never tapped
-const LEAVE = /how to play|rules|library|home|reset|delete|erase|online|watch|sync|share|copy|link|send|report|google|quit|exit|leave|sheet|new game screen/i;
+const LEAVE = /how to play|see every|rules|library|home|reset|delete|erase|online|watch|sync|share|copy|link|send|report|google|quit|exit|leave|sheet|new game screen/i;
 // what gets a game going, the likeliest first
 const START = [/^(start|begin|deal|let.?s (go|play)|play|dig in|ready|start game|start the game|start thrifting)\b/i, /^(new game|new run|campaign|quick|single|vs|against|solo|one player|1 player|continue|next|ok|got it|done|choose|pick|confirm)\b/i, /(start|play|computer|easy|normal|begin|continue|next|ready|got it|new)/i];
 
@@ -68,19 +68,19 @@ async function check(browser, id, size) {
   page.on('dialog', d => d.dismiss().catch(() => {}));
   const look = async () => { for (const f of await page.evaluate(faults).catch(() => [])) notes.add(f); };
   const rand = rng([...id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)), told = [];
-  const tap = async t => { told.push(t.text || 'the table'); await page.touchscreen.tap(t.x, t.y); await page.waitForTimeout(350); if (!page.url().startsWith(url)) { errors.push('left the game after tapping ' + JSON.stringify(t.text)); await page.goto(url); } };
+  const tap = async (t, plain) => { told.push(t.text || 'the table'); if (plain) await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); (e && (e.closest('button, [data-act]') || e)).click(); }, [t.x, t.y]).catch(() => {}); else await page.touchscreen.tap(t.x, t.y); await page.waitForTimeout(350); if (!page.url().startsWith(url)) { errors.push('left the game after tapping ' + JSON.stringify(t.text)); await page.goto(url); } };
   const answer = await page.goto(url, { waitUntil: 'load' }); if (!answer.ok()) throw new Error('the page answered ' + answer.status());
   await page.waitForTimeout(900);
   await page.screenshot({ quality: 60, path: shot('1-menu') }); await look();
   let started = 0; const tried = {};
   for (let k = 0; k < 24 && !(started = await page.evaluate(saved)); k++) {
     const all = (await page.evaluate(tappable))
-      .filter(t => t.text && !LEAVE.test(t.text) && !/^back/i.test(t.text) && (tried[t.text] || 0) < 2);
+      .filter(t => t.text && !LEAVE.test(t.text) && !/^back/i.test(t.text) && (tried[t.text] || 0) < 3);
     // the way on may be below the edge of a small screen
     if (!all.some(x => START[0].test(x.text)) && k % 3 === 2) { await page.evaluate(() => { for (const e of document.querySelectorAll('*')) if (e.scrollHeight > e.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(e).overflowY)) e.scrollTop = e.scrollHeight; }); await page.waitForTimeout(200); continue; }
     let t = null; for (const r of START) { t = all.find(x => r.test(x.text) && !tried[x.text]) || all.find(x => r.test(x.text)); if (t) break; }
     t = t || all[Math.floor(rand() * all.length)]; if (!t) break;
-    tried[t.text] = (tried[t.text] || 0) + 1; await tap(t);
+    tried[t.text] = (tried[t.text] || 0) + 1; await tap(t, k > 8);          // (a plain click once touches got nowhere: a drag surface can swallow a quick touch)
   }
   if (!started) started = await page.evaluate(saved);
   if (!started) errors.push('no game could be started; tapped: ' + told.join(' > '));

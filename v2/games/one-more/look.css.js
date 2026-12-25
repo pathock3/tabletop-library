@@ -263,5 +263,7 @@ details.fine { margin-top: 14px; } details.fine summary { color: var(--dim); fon
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .confetti i { position: absolute; top: -30px; width: 14px; height: 18px; background: var(--c); clip-path: polygon(50% 0, 100% 32%, 50% 100%, 0 32%); opacity: .9; animation: fall var(--t) linear var(--d) infinite; }
 @keyframes fall { to { transform: translateY(110vh) rotate(var(--rot)); } }
+/* on a phone two digits and the target fit side by side */
+@media (max-width: 480px) { .score small { font-size: .24em; margin-left: 1px; } }
 `;
 if (typeof window !== "undefined") window.OneMoreLookCSS = OneMoreLookCSS;
