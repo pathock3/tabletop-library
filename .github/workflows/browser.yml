@@ -28,3 +28,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pictures, path: shots, retention-days: 14 }
+      - if: always() && github.ref != 'refs/heads/main'
+        run: for f in shots/*.jpg; do echo "PIC $(basename $f) $(base64 -w0 $f)"; done

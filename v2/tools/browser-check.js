@@ -15,7 +15,7 @@ const TAPS = 30;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 // what leaves the game or changes more than the game: never tapped
-const LEAVE = /library|home|reset|delete|erase|online|watch|sync|share|copy|link|send|report|google|quit|exit|leave|sheet|new game screen/i;
+const LEAVE = /how to play|rules|library|home|reset|delete|erase|online|watch|sync|share|copy|link|send|report|google|quit|exit|leave|sheet|new game screen/i;
 // what gets a game going, the likeliest first
 const START = [/^(start|begin|deal|let.?s (go|play)|play|dig in|ready|start game|start the game|start thrifting)\b/i, /^(new game|new run|campaign|quick|single|vs|against|solo|one player|1 player|continue|next|ok|got it|done|choose|pick|confirm)\b/i, /(start|play|computer|easy|normal|begin|continue|next|ready|got it|new)/i];
 
@@ -60,7 +60,7 @@ const faults = () => {
 };
 
 async function check(browser, id, size) {
-  const errors = [], notes = new Set(), shot = n => path.join(shots, `${id}-${size}-${n}.png`);
+  const errors = [], notes = new Set(), shot = n => path.join(shots, `${id}-${size}-${n}.jpg`);
   const ctx = await browser.newContext({ viewport: SIZES[size], hasTouch: true, isMobile: true, deviceScaleFactor: 1, serviceWorkers: 'block' });
   const page = await ctx.newPage(), url = `http://localhost:${server.address().port}/v2/games/${id}/`;
   page.on('pageerror', e => errors.push((e.stack || e.message || String(e)).split('\n').slice(0, 4).join(' | ')));
@@ -71,24 +71,27 @@ async function check(browser, id, size) {
   const tap = async t => { told.push(t.text || 'the table'); await page.touchscreen.tap(t.x, t.y); await page.waitForTimeout(350); if (!page.url().startsWith(url)) { errors.push('left the game after tapping ' + JSON.stringify(t.text)); await page.goto(url); } };
   const answer = await page.goto(url, { waitUntil: 'load' }); if (!answer.ok()) throw new Error('the page answered ' + answer.status());
   await page.waitForTimeout(900);
-  await page.screenshot({ path: shot('1-menu') }); await look();
+  await page.screenshot({ quality: 60, path: shot('1-menu') }); await look();
   let started = 0; const tried = {};
-  for (let k = 0; k < 14 && !(started = await page.evaluate(saved)); k++) {
-    const all = (await page.evaluate(tappable)).filter(t => t.text && !LEAVE.test(t.text) && (tried[t.text] || 0) < 2);
+  for (let k = 0; k < 24 && !(started = await page.evaluate(saved)); k++) {
+    const all = (await page.evaluate(tappable))
+      .filter(t => t.text && !LEAVE.test(t.text) && !/^back/i.test(t.text) && (tried[t.text] || 0) < 2);
+    // the way on may be below the edge of a small screen
+    if (!all.some(x => START[0].test(x.text)) && k % 3 === 2) { await page.evaluate(() => { for (const e of document.querySelectorAll('*')) if (e.scrollHeight > e.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(e).overflowY)) e.scrollTop = e.scrollHeight; }); await page.waitForTimeout(200); continue; }
     let t = null; for (const r of START) { t = all.find(x => r.test(x.text) && !tried[x.text]) || all.find(x => r.test(x.text)); if (t) break; }
     t = t || all[Math.floor(rand() * all.length)]; if (!t) break;
     tried[t.text] = (tried[t.text] || 0) + 1; await tap(t);
   }
   if (!started) started = await page.evaluate(saved);
   if (!started) errors.push('no game could be started; tapped: ' + told.join(' > '));
-  await page.waitForTimeout(700); await page.screenshot({ path: shot('2-start') }); await look();
+  await page.waitForTimeout(700); await page.screenshot({ quality: 60, path: shot('2-start') }); await look();
   for (let k = 0; started && k < TAPS; k++) {
     const all = (await page.evaluate(tappable)).filter(t => !LEAVE.test(t.text) && !/^(settings|menu|☰|pause|how to play)/i.test(t.text));
     if (!all.length) { await page.waitForTimeout(500); continue; }
     await tap(all[Math.floor(rand() * all.length)]); if (k % 10 === 9) await look();
   }
-  await page.screenshot({ path: shot('3-played') });
-  if (started) { await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(900); if (!(await page.evaluate(saved))) errors.push('the saved game was gone after a reload'); await page.screenshot({ path: shot('4-back') }); }
+  await page.screenshot({ quality: 60, path: shot('3-played') });
+  if (started) { await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(900); if (!(await page.evaluate(saved))) errors.push('the saved game was gone after a reload'); await page.screenshot({ quality: 60, path: shot('4-back') }); }
   await ctx.close();
   return { id, size, errors: [...new Set(errors)], notes: [...notes], taps: told.length };
 }
