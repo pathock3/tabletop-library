@@ -1,0 +1,18 @@
+{
+ "games": {
+  "random taps": [
+   "21 steps a9cc217b8e0c435b",
+   "21 steps 519189ffc1f8902b",
+   "30 steps 6cf07b873231d51b",
+   "14 steps e4dad0b619b60e80",
+   "18 steps 9d60e9f905a8204e",
+   "26 steps 4cbc2120d68b0f37",
+   "28 steps 2b850f57cee8b0b9",
+   "17 steps 9c47bb18f6d3cf09"
+  ]
+ },
+ "save": {
+  "version": 1,
+  "state": {"g":{"v":1,"cfg":{"bots":2,"rounds":4,"level":"normal"},"rng":-1278823939,"n":3,"round":4,"turn":0,"phase":"night","players":[{"name":"You","human":true,"energy":4,"joy":5,"peak":6,"poop":3,"babies":[{"id":25,"up":true}],"goals":[6,9,1,22],"skills":["L"],"dice":[],"rolled":true,"rerolls":0,"mem":{}},{"name":"Maya","human":false,"energy":2,"joy":4,"peak":4,"poop":2,"babies":[{"id":0,"up":true},{"id":36,"up":true}],"goals":[14,18,19],"skills":[],"dice":[],"rolled":true,"rerolls":0,"mem":{}},{"name":"Theo","human":false,"energy":5,"joy":10,"peak":11,"poop":5,"babies":[{"id":20,"up":true},{"id":34,"up":true}],"goals":[27,4,17,26],"skills":[],"dice":[],"rolled":true,"rerolls":0,"mem":{}}],"babyDeck":[21,26,12,17,15,29,18,19,22,28,39,33,2,4,32,35,7,38,24,5,16,8,1,11,27,6,10,3,14,31,30,13,23,37,9],"goalDeck":[5,23,2,21,24,15,0,8,10,20,7,28,16,29],"goalRow":[3,11,12,13,25],"log":[],"winners":null,"summary":{"before":{"joy":4,"poop":2,"energy":3,"babies":1},"notes":["Crawling Race (+2 Joy)"],"dice":{"joy":0,"poop":0,"energy":2,"t":{"L":1,"M":1,"S":1,"D":0,"R":1}},"night":{"joy":-1,"poop":1,"energy":-1},"after":{"joy":5,"poop":3,"energy":4,"peak":6}}},"recaps":{"0":[{"name":"Maya","joy":1,"joy2":4,"peak":4,"notes":"Bedtime Story (+1 Joy). "},{"name":"Theo","joy":3,"joy2":10,"peak":11,"notes":"Big Adventure (+4 Joy). "}]}}
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "games": {
+  "all four, against the computer and pass and play": [
+   "91 steps 19a36dc88bb821a4",
+   "30 steps 5b825142711a1b6b",
+   "47 steps a4be0eaaac3f5369",
+   "17 steps b3becdc21e96bd80",
+   "59 steps 5fda692c20821768",
+   "37 steps 3f2c9ec34c235289",
+   "43 steps c9446487f4b2321b",
+   "13 steps 326f80b7c3cf5f19",
+   "53 steps 80398c5706876d60",
+   "32 steps 6075b4d9171f5ec0",
+   "47 steps dd95365d9d01b2d7",
+   "13 steps f5d2bb24b2986c8c"
+  ],
+  "random taps on every button": [
+   "289 steps c4052578fdeb19ee",
+   "400 steps f01bf672643d758f",
+   "400 steps 1887166637ffee01",
+   "400 steps 4c1e5ae36ce8486e",
+   "400 steps 2b3a8b958c8bb0d2",
+   "400 steps 65dc5a0c2cf327b0",
+   "400 steps 7aabcc049c2739f0",
+   "400 steps 3274d9085a11f0f4"
+  ]
+ },
+ "save": {
+  "version": 1,
+  "state": {"g":{"kind":"ship","opts":{"vs":"cpu","level":"normal","rounds":3,"goal":0,"match":3},"vs":"cpu","level":"normal","rng":2143695499,"phase":"radarpick","winner":null,"wins":[0,1],"gameNo":2,"turn":0,"rollOff":[13,1],"first":0,"targets":[[5,14],[10,12]],"dead":[[false,false],[false,false]],"log":[{"k":"radar","seat":0,"dice":[14,11],"pick":0,"c":14,"w":3,"yes":true},{"k":"radar","seat":1,"dice":[16,4],"pick":0,"c":16,"w":3,"yes":true}],"dice":[15,10]}}
+ }
+}

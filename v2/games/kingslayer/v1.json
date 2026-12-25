@@ -1,6 +1,0 @@
-{
-  "title": "Kingslayer",
-  "copy": { "data": "data.js", "engine": "rules.js", "bots": "bots.js" },
-  "css": "KingslayerLookCSS",
-  "ui": { "script": "ui", "file": "look-ui.js" }
-}

@@ -1,4 +1,4 @@
-/* OMG Babies!: the v1 "data" script (games/omg-babies/index.html), byte for byte. */
+/* OMG Babies!: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // OMG Babies! All rules, numbers, goal cards and baby names live here (rulebook Dec 2023 + the Babies Photo Cards sheet).
 const GAME_DATA = {
   title: 'OMG Babies!',

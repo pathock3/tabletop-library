@@ -4,11 +4,11 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## How it is built
 
-- `data.js`, `rules.js` and `bots.js`: the old game's data (the factions, the boards, every card), rules (its `Engine` script) and computer (its `Bots` script), byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js this-means-war`, and a test checks that nothing else differs.
+- `data.js`, `rules.js` and `bots.js`: the old game's data (the factions, the boards, every card), rules (its `Engine` script) and computer (its `Bots` script). `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
 - `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (yours, the other side's in pass and play, and the computer's, which the screen plays at v1's pace; online, only the host's screen plays it). The main menu and choosing a board and a side are the engine's front screen, and Continue is the engine's saved game. The menu has "Undo, online play and more"; the Undo buttons sit at the bottom left. The old game's own one-step undo while moving is still there.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state, with what the old page saved beside it (against the computer or pass and play, and your side).
 - `pieces.js`: a deck of role cards for each side, the flags, castle markers and unit markers, for Tabletop Simulator and print and play.
-- `tests/v2.test.js`: nine whole games on all three boards with many factions, the old computer on both sides, side by side with the old version and compared after every move; the scripts and screens checked against v1; the pieces drawn.
+- `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 
@@ -29,8 +29,8 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 None so far.
 
 ## Strengths halved (Dec 24)
-- Patrick: back to seven classes with strengths 1 to 7 (Assassin 1 … Leader 7), the in-between ones as halves. Everything is halved: the cards, the factions' +1/-1 (now +0.5/-0.5), the dragons (Drogon 6, Rhaegal and Viserion 5.5), Gandalf the White (+3), Last Stand (+2), Hyper Beam (+2, then -2), Mega Evolve (+4), Friendly Competition (+1 and +1.5), and The Power of Friendship's text (+0.5 each; that faction isn't offered yet). The changes are in data.patches.json and rules.patches.json; v1 is untouched.
-- Nothing else needed changing: no rule or computer decision compares a strength with a fixed number, so halving everything keeps every battle's result as it was (the test plays whole games against the old version and gets the same game move for move). The other numbers in the rules are spaces, cards and turns.
+- Patrick: back to seven classes with strengths 1 to 7 (Assassin 1 … Leader 7), the in-between ones as halves. Everything is halved: the cards, the factions' +1/-1 (now +0.5/-0.5), the dragons (Drogon 6, Rhaegal and Viserion 5.5), Gandalf the White (+3), Last Stand (+2), Hyper Beam (+2, then -2), Mega Evolve (+4), Friendly Competition (+1 and +1.5), and The Power of Friendship's text (+0.5 each; that faction isn't offered yet). v1 is untouched.
+- Nothing else needed changing: no rule or computer decision compares a strength with a fixed number, so halving everything keeps every battle's result as it was (checked move for move against version 1 when it was made). The other numbers in the rules are spaces, cards and turns.
 
 ## Each side on its own device (Dec 24)
 - Pass and play is now two engine seats (Red and Blue), so it can be played online, each side on its own device: each side acts only for itself, sees the board as its own side, and gets no pass-the-device cover (the engine's frame.own). At one shared screen v1's own cover is the hand-over, as before.

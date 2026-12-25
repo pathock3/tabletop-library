@@ -1,4 +1,4 @@
-/* Dig Dig BOOM!: One Dig: the old game's script, byte for byte, apart from the one fix NOTES.md describes (a final round that only loops). */
+/* Dig Dig BOOM!: one Dig. It started as version 1's script; this copy is version 2's own now, so change it here. */
 /* =====================================================================
    DIG — the rules of one Dig (v2.7.1). No DOM. All numbers come from DDB.rules; card text is read through DDB.phrases.
    state = one player's Dig. Actions mutate it and write to state.log. Cards are plain objects from Engine.cards().

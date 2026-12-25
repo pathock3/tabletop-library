@@ -1,4 +1,4 @@
-/* Stackjack: the v1 "ai" script (games/stackjack/index.html), byte for byte. */
+/* Stackjack: the computer players. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // ---- THE COMPUTER PLAYERS: they answer the same pending decisions a person does, from `Engine.viewFor(s, who, true)` only (their own cards, what they have peeked at, and what everyone can see) ----
 const AI = (() => {
   const E = Engine, D = GAME_DATA, A = D.ai, T = E.T, DEF = E.DEF;

@@ -1,4 +1,4 @@
-/* Kingslayer: the v1 "engine" script (games/kingslayer/index.html), byte for byte. */
+/* Kingslayer: the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // Kingslayer rules: pure, no DOM. State is plain JSON mutated in place by apply(); the RNG state lives in the state.
 const Engine = (() => {
   const D = GAME_DATA;

@@ -1,7 +1,7 @@
 # Dig Dig BOOM! in v2
 
-Rebuilt on the full engine (December 2026). The rules, the cards and the computer opponents are the old game's scripts, byte for byte
-(`data.js`, `cards.js` = the old script "engine", `dig.js`, `board.js`, `run.js`, `ai.js`), apart from the one fix below; a test checks it.
+Rebuilt on the full engine (December 2026). The rules, the cards and the computer opponents started as the old game's scripts
+(`data.js`, `cards.js` = the old script "engine", `dig.js`, `board.js`, `run.js`, `ai.js`), apart from the one fix below. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
 `game.js` is the old screen's taps as engine moves (each does what the old tap did, in the same order); `pieces.js` is the box and the table.
 
 ## The same as the old version
@@ -48,10 +48,9 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
 
 ## Its own screens: the v1 screens (December 21, 2026)
 
-Patrick asked for the v1 interface back. The screens on /v2/ are now v1's own (`look.js`, engine/look.js): `look.css.js` is v1's stylesheet
-byte for byte, and `look-ui.js` is v1's icon drawings, its ui script (the card drawings and the cards page) and its solo script (every
-screen), with the changes in `look-ui.patches.json` that connect them to the engine (each says why). `look-ui.build.js` makes both files
-from the v1 page, and a test checks that they are exactly what it makes. So the sections above about the engine's table, the scoreboard
+Patrick asked for the v1 interface back. The screens on /v2/ are now v1's own (`look.js`, engine/look.js): `look.css.js` is its stylesheet
+and `look-ui.js` its icon drawings, card drawings, cards page and every screen: v1's own with small changes that connect them to
+the engine, and version 2's own files now. So the sections above about the engine's table, the scoreboard
 after a round and what was not carried over describe the rebuild before this one: all of v1's screens are back.
 
 - Back as in v1: the main menu with the drill digging under the title, New game (the computer opponents or two players), Teach me how to

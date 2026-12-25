@@ -1,20 +1,15 @@
-// Stackjack on the engine: the old game's rules with Patrick's playtest changes (Dec 24), with its v1 screens.
+// Stackjack on the engine: whole recorded games, its pieces, and Patrick's playtest changes (Dec 24 and 25).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('vm');
-const { read, scriptsOf, loadToolkit, piecesProblems } = require('../../../tests/helpers');
-const v1look = require('../../../tools/v1look');
+const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
+const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
 for (const f of ['data', 'rules', 'ai', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/stackjack/${f}.js`), { filename: `v2/games/stackjack/${f}.js` });
 const { StackjackGame: G, StackjackPieces: P } = vm.runInThisContext('({ StackjackGame, StackjackPieces })');
 
-const plain = x => JSON.parse(JSON.stringify(x));
 const SEATS = [{ name: 'You', kind: 'human' }, { name: 'Easy', kind: 'ai', level: 'easy' }, { name: 'Medium', kind: 'ai', level: 'medium' }, { name: 'Hard', kind: 'ai', level: 'hard' }];
-
-test('the rules, data, computer players, stylesheet and screens are the v1 page\'s, with only the listed patches', () => {
-  assert.deepEqual(v1look.problems('stackjack'), []);
-});
 
 test('the pieces: every card and token drawn, and pieces.csv matches', () => {
   assert.deepEqual(piecesProblems('stackjack', G, P), []);
@@ -22,7 +17,7 @@ test('the pieces: every card and token drawn, and pieces.csv matches', () => {
 
 const OPEN = g => Engine.openPlayers(g) || [];
 // a whole game with the computer in every seat, as the screen plays it (its answers, and each player's turn in order)
-function playOut(seed, quick) {
+function playOut(seed, quick, note = () => {}) {
   let s = TL.newGame(G, { seed, options: { seats: SEATS, quick } }), k = 0, turns = [];
   for (; k < 20000 && s.g.phase !== 'over'; k++) {
     const g = s.g; let mv;
@@ -32,7 +27,7 @@ function playOut(seed, quick) {
       const p = open[0]; for (const j of g.part) if (j !== p) assert.equal(TL.apply(G, s, 0, { move: 'act', args: { p: j, id: 'pass' } }).ok, false, 'not ' + j + '\'s turn');
       turns.push(p); mv = { move: 'act', args: { p, id: AI.answer(g, p) } };
     }
-    const r = TL.apply(G, s, 0, mv); assert.ok(r.ok, 'seed ' + seed + ' step ' + k + ' ' + JSON.stringify(mv) + ' ' + r.error); s = r.state;
+    const r = TL.apply(G, s, 0, mv); assert.ok(r.ok, 'seed ' + seed + ' step ' + k + ' ' + JSON.stringify(mv) + ' ' + r.error); s = r.state; note(s);
     if (!s.g.pending) Engine.auditCards(s.g);          // (while a question waits, a drawn card can be in hand)
     for (const p of s.g.pl) assert.ok(p.pts <= s.g.winAt, 'nobody goes past ' + s.g.winAt);
   }
@@ -64,13 +59,11 @@ test('Patrick\'s playtest changes (Dec 24): one each of 1 to 8, turns around the
   assert.ok(u.g.pl.every(p => p.pts <= 21));
 });
 
-test('whole games with the computer in every seat play to the end, one turn at a time, landing on exactly the winning score', () => {
-  for (let seed = 1; seed <= 6; seed++) {
-    const { s, k } = playOut(seed, seed % 2 === 0), g = s.g;
-    assert.equal(g.phase, 'over', 'seed ' + seed + ' finished after ' + k);
-    assert.equal(g.pl[g.winner].pts, g.winAt, 'seed ' + seed + ': the winner has exactly ' + g.winAt);
-  }
-});
+golden('stackjack', G, { 'the computer in every seat, one turn at a time': { seeds: 5, play(seed, note) {
+  const { s, k } = playOut(seed, seed % 2 === 0, note), g = s.g;
+  assert.equal(g.phase, 'over', 'seed ' + seed + ' finished after ' + k);
+  assert.equal(g.pl[g.winner].pts, g.winAt, 'seed ' + seed + ': the winner has exactly ' + g.winAt);
+} } });
 
 test('the draft: a row of one wildcard per player, everyone takes one, then a second row', () => {
   let s = TL.newGame(G, { seed: 5, options: { seats: SEATS } });

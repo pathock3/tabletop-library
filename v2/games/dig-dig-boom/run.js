@@ -1,4 +1,4 @@
-/* Dig Dig BOOM!: Rounds, Prep, the Match against the computer opponents and the two-player game: the old game's script, byte for byte. */
+/* Dig Dig BOOM!: rounds, Prep, the Match against the computer opponents and the two-player game. It started as version 1's script; this copy is version 2's own now, so change it here. */
 /* =====================================================================
    RUN — rounds of Dig + Prep for one player: Escape Bonus, gem count, Booster Pack, Starter Kit, reset; the Leaderboard and Crown.
    No DOM. Numbers come from DDB.run and DDB.rules. A Dig itself is the Dig engine; this keeps what carries between rounds.

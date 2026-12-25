@@ -1,5 +1,4 @@
-/* This Means WAR!: the v1 screens (games/this-means-war/index.html, its "ui" script), made by v2/tools/v1look.js with the changes in
-   look-ui.patches.json. Do not edit by hand: change the patch list and run the tool. */
+/* This Means WAR!: its screens. They started as version 1's, connected to the engine; this copy is version 2's own now, so change it here. */
 
 // ---- THE SCREENS: tap a card, then tap one of your castles; tap a unit, then tap where it goes ----
 const ThisMeansWarV1UI = (HOST) => {

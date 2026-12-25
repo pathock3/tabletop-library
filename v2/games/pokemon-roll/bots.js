@@ -1,4 +1,4 @@
-/* Pokémon Roll!: the old game's computer player (its Bots script, games/pokemon-roll), byte for byte: the other side, and the player's side when the computer plays it. */
+/* Pokémon Roll!: the computer players. It started as version 1's script; this copy is version 2's own now, so change it here. */
 /* Pokémon Roll! computer players: they see only the public view (the other side's dice and plans are hidden). The three levels are levers in GAME_DATA.ai: Easy is pure chance, Normal is Master without the reroll, Master searches everything and rerolls by expected value. */
 const Bots = (() => {
   'use strict';

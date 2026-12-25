@@ -9,6 +9,7 @@ const vm = require('vm');
 const { execFileSync } = require('child_process');
 const { ROOT } = require('./helpers');
 
+// (version 1 may be gone one day: what is about it is only checked while games/ is here)
 const ORIGIN = 'https://library.test';
 const temp = what => fs.mkdtempSync(path.join(os.tmpdir(), 'tl-offline-' + what + '-'));
 function buildSite(from = ROOT) {
@@ -20,7 +21,7 @@ const listFiles = dir => { const out = []; (function walk(d) { for (const e of f
 const SITE = buildSite(), published = listFiles(SITE);
 // a later deploy: the same site built again after changing some of its sources ({ file: text => new text })
 const copy = temp('repo');
-for (const f of ['tools', 'assets', 'index.html', 'games', 'v2']) fs.cpSync(path.join(ROOT, f), path.join(copy, f), { recursive: true, filter: s => !/[\\/](tests|docs)$/.test(s) });
+for (const f of ['tools', 'assets', 'index.html', 'games', 'v2'].filter(f => fs.existsSync(path.join(ROOT, f)))) fs.cpSync(path.join(ROOT, f), path.join(copy, f), { recursive: true, filter: s => !/[\\/](tests|docs)$/.test(s) });
 function deploy(changes) {
   const kept = {};
   for (const [f, change] of Object.entries(changes)) { const p = path.join(copy, f); kept[f] = fs.readFileSync(p, 'utf8'); fs.writeFileSync(p, change(kept[f])); }
@@ -172,7 +173,7 @@ test('offline copy: saved once online, both libraries and every v2 game open in 
 
 test('offline copy: the original games are never saved: online they open as always, offline they say so and point to version 2', async () => {
   const d = await device(SITE);
-  assert.equal(await (await d.w.get('/games/kingslayer/')).text(), d.files['games/kingslayer/index.html'].toString('utf8'));
+  if (d.files['games/kingslayer/index.html']) assert.equal(await (await d.w.get('/games/kingslayer/')).text(), d.files['games/kingslayer/index.html'].toString('utf8'));
   for (const c of d.b.stores.values()) for (const r of await c.keys()) assert.doesNotMatch(new URL(r.url).pathname, /^\/games\//);
   d.offline();
   const res = await d.w.get('/games/kingslayer/'), text = await res.text();

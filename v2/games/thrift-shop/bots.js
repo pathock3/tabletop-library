@@ -1,4 +1,4 @@
-/* Thrift Shop: the v1 "bots" script (games/thrift-shop/index.html), byte for byte. */
+/* Thrift Shop: the computer players. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // Computer shoppers. Pure decisions (no timers): the UI asks for one action at a time at the pace in the settings.
 // A bot sees only its own hand and the two invites. The mess is face down; with colour-coded backs on, a bot sees the same card types a person does.
 const Bots = (() => {

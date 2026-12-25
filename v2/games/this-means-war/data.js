@@ -1,4 +1,4 @@
-/* This Means WAR!: the v1 "data" script (games/this-means-war/index.html), with the changes in data.patches.json (v2's rule changes). Do not edit by hand. */
+/* This Means WAR!: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // ---- THE RULES, THE BOARD AND THE TEXTS: everything a rule is lives here; the engine below only does what this says ----
 const GAME_DATA = {
   title: 'This Means WAR!',

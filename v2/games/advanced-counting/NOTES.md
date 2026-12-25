@@ -4,11 +4,11 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## How it is built
 
-- `data.js`, `rules.js` and `sound.js`: the old game's data, rules (its `Engine` script, with the profiles) and sounds, byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js advanced-counting`, and a test checks that nothing else differs.
+- `data.js`, `rules.js` and `sound.js`: the old game's data, rules (its `Engine` script, with the profiles) and sounds. `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
 - `look.js` connects the v1 screens to the engine: a deal, a tap on a card, Turn them down, and the clock stopping for How to play (or the page going out of sight) are engine moves; the main menu and the High Scores are the engine's front screen; the game menu has "Undo, online play and more". The Undo buttons sit at the top right.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old round itself. One game is one climb (Next level is a move) or one practice round. Each move carries the device's time, as the old screen passed it in, so a round's clock comes out exactly the same.
 - `pieces.js`: 64 number cards with the screen's cream faces and indigo back, for Tabletop Simulator and print and play.
-- `tests/v2.test.js`: six climbs and practice rounds with random taps (right and wrong), side by side with the old rules and compared after every tap; the pause; the scripts and screens checked against v1; the pieces drawn.
+- `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 
@@ -29,7 +29,7 @@ Everything you see and tap: the main menu with its fan of cards, the profiles (p
 None so far.
 
 ## Resume (Dec 24)
-- Patrick asked for a way to pick up a game where you left it. The main menu now shows **Resume · Level C** (or **Resume · Practice C**) above v1's own Continue when the saved round isn't finished. Leaving the table (Main menu) pauses its clock, and Resume starts it again from where it stopped. Two look-ui patches (the button and its handler); everything else is v1's.
+- Patrick asked for a way to pick up a game where you left it. The main menu now shows **Resume · Level C** (or **Resume · Practice C**) above v1's own Continue when the saved round isn't finished. Leaving the table (Main menu) pauses its clock, and Resume starts it again from where it stopped. 
 
 ## Settings (2026-12-25)
 

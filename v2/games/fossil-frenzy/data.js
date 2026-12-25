@@ -1,4 +1,4 @@
-/* Torn Treasure's data: the old game's data block, byte for byte (a test checks it), so every number is the same. */
+/* Torn Treasure: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 const GAME_DATA = {
   // Where the Tabletop Library's front page is (relative to this file). Shown only when hosted over http(s).
   library: { name: 'Tabletop Library', href: '../../index.html' },

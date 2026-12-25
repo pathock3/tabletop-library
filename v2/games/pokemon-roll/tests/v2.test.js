@@ -1,55 +1,30 @@
-// Pokémon Roll! rebuilt on the engine: the same game as the old version, move for move, on the engine's table.
+// Pokémon Roll! rebuilt on the engine: whole recorded campaigns, the table, fair Undo, earlier saves, its pieces and its screens.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('vm');
-const { read, scriptsOf, loadToolkit, piecesProblems } = require('../../../tests/helpers');
+const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
+const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
 for (const f of ['data', 'rules', 'bots', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
 const L = vm.runInThisContext('({ GAME_DATA, Engine, Bots, PokemonRollGame, PokemonRollPieces })');
 const { PokemonRollGame: G, GAME_DATA: D } = L;
 
-// the old game's rules and computer player, in a sandbox of their own
-const OLD = scriptsOf(read('games/pokemon-roll/index.html'));
-const box = vm.createContext({ console });
-for (const id of ['data', 'engine', 'bots']) vm.runInContext(OLD[id], box, { filename: 'games/pokemon-roll#' + id });
-const { Engine: OE, Bots: OB } = vm.runInContext('({ Engine, Bots })', box);
 const plain = x => JSON.parse(JSON.stringify(x));
-// the old screen marked a gym leader's signature card as introduced (battle.sigShown); its headless rules never do
-const rules = g => { const x = plain(g); if (x.battle) delete x.battle.sigShown; return x; };
 const LV = ['easy', 'normal', 'master'];
 
-test('data.js, rules.js and bots.js are the old game\'s scripts, byte for byte', () => {
-  for (const [f, id] of [['data', 'data'], ['rules', 'engine'], ['bots', 'bots']]) assert.equal(read(`v2/games/pokemon-roll/${f}.js`).replace(/^\/\*[^\n]*\*\//, ''), OLD[id], f);
-});
-
-// the old page's way of playing: your step, then the other side until it waits for you
-function oldStep(o, a) {
-  const r = OB.applyHero(o, a); assert.ok(r.ok, r.error);
-  for (let k = 0, g; (g = OB.step(o, o.ai)); k++) { assert.ok(k < 5000); if (!OE.apply(o, g).ok) break; }
-}
 function theirs(s) { for (let k = 0; k < 200; k++) { const r = TL.apply(G, s, 0, { move: 'their' }); if (!r.ok) return s; s = r.state; } throw new Error('their turn did not end'); }
 
-test('the same game: whole campaigns played by the computer in your seat come out move for move as in the old version', () => {
-  for (let seed = 1; seed <= 4; seed++) {
-    const ai = LV[seed % 3], level = LV[(seed + 1) % 3];
-    const o = OE.newGame({ seed, ai, size: 'short' }), starter = D.starters[seed % D.starters.length].key;
-    let s = TL.newGame(G, { seed, options: { ai } }), k = 0;
-    oldStep(o, { t: 'start', starter }); s = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter } } }).state;
-    assert.deepEqual(plain(s.g), plain(o), 'seed ' + seed + ' setup');
-    for (; k < 20000 && o.phase !== 'won'; k++) {
-      const a = OB.heroStep(o, level); assert.ok(a, 'seed ' + seed + ' step ' + k + ': the old game has something to do');
-      oldStep(o, a);
-      const r = TL.apply(G, s, 0, { move: 'auto', args: { level } }); assert.ok(r.ok, r.error);
-      s = theirs(r.state);
-      assert.deepEqual(rules(s.g), rules(o), 'seed ' + seed + ' step ' + k);
-    }
-    if (s.g.res) s = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'done' } } }).state;          // (the last result is read, as the v1 screen shows it, then the game is over)
-    assert.ok(o.phase === 'won' && G.isOver(s), 'seed ' + seed + ' finished after ' + k + ' steps');
-    const more = TL.apply(G, s, 0, { move: 'keepgoing' });
-    assert.ok(more.ok && !G.isOver(more.state) && more.state.g.phase === 'map', 'Keep playing goes back to the map');
-  }
-});
+golden('pokemon-roll', G, { 'campaigns with the computer in your seat': { seeds: 3, play(seed, note) {
+  const ai = LV[seed % 3], level = LV[(seed + 1) % 3], starter = D.starters[seed % D.starters.length].key;
+  let s = TL.apply(G, TL.newGame(G, { seed, options: { ai } }), 0, { move: 'act', args: { a: { t: 'start', starter } } }).state, k = 0;
+  note(s, s.g);
+  for (; k < 20000 && s.g.phase !== 'won'; k++) { const r = TL.apply(G, s, 0, { move: 'auto', args: { level } }); assert.ok(r.ok, r.error); s = theirs(r.state); note(s, s.g); }
+  if (s.g.res) s = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'done' } } }).state;          // (the last result is read, then the game is over)
+  assert.ok(G.isOver(s), 'seed ' + seed + ' finished after ' + k + ' steps');
+  const more = TL.apply(G, s, 0, { move: 'keepgoing' });
+  assert.ok(more.ok && !G.isOver(more.state) && more.state.g.phase === 'map', 'Keep playing goes back to the map');
+} } });
 
 // every legal move with a gesture: a tap, drag or button names something that is on the table right now
 function onTable(v, ui) {
@@ -142,13 +117,13 @@ test('fair Undo: a roll, a draw or a shuffle counts as something shown, and plen
 });
 
 test('earlier v2 saves (the old game\'s own state, in up to five slots) come over as they are', () => {
-  const o = OE.newGame({ seed: 77, starter: D.starters[2].key, ai: 'master' });
-  for (let k = 0; k < 40; k++) { const a = OB.heroStep(o, 'normal'); if (!a) break; oldStep(o, a); }
+  const { Engine: E, Bots: B } = L, o = E.newGame({ seed: 77, starter: D.starters[2].key, ai: 'master' });
+  for (let k = 0; k < 40; k++) { const a = B.heroStep(o, 'normal'); if (!a || !B.applyHero(o, a).ok) break; for (let g; (g = B.step(o, o.ai)); ) if (!E.apply(o, g).ok) break; }
   o.slot = 2; o.at = 12345;
   const x = G.importSave.convert(JSON.stringify(o));
   assert.deepEqual(x.players, [{ kind: 'human', name: 'You' }]);
   const want = plain(o); delete want.slot; delete want.at;
-  assert.deepEqual(plain(x.state.g), plain(OE.repair(want)));
+  assert.deepEqual(plain(x.state.g), plain(E.repair(want)));
   assert.deepEqual(G.importSave.key, ['save', 'save-2', 'save-3', 'save-4', 'save-5']);
   assert.equal(G.importSave.slots, true); assert.equal(G.slots, 5);
   const s = G.decode(JSON.parse(JSON.stringify(G.encode(x.state))));
@@ -156,7 +131,7 @@ test('earlier v2 saves (the old game\'s own state, in up to five slots) come ove
   assert.throws(() => G.importSave.convert(JSON.stringify({ v: 1, phase: 'map' })), 'a save from another version is left alone');
 });
 
-test('a move the old rules refuse is a refusal, not a crash', () => {
+test('a move the rules refuse is a refusal, not a crash', () => {
   const s = TL.newGame(G, { seed: 9 });
   assert.equal(TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter: 'nobody' } } }).ok, false);
   const s2 = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter: D.starters[0].key } } }).state;
@@ -202,11 +177,7 @@ test('pieces (SPEC 3.9): shiny stars, health counters, statuses, badges, trainer
   assert.ok(!D.nodes.some(n => n.die && n.die.length));
 });
 
-test('its own screens are the v1 screens: v1 stylesheet byte for byte, v1 ui script with only the listed changes, and the engine moves they use', () => {
-  const html = read('games/pokemon-roll/index.html'), css = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/g) || []).map(x => x.replace(/^<style[^>]*>|<\/style>$/g, '')).join('\n');
-  assert.equal(vm.runInThisContext('PokemonRollLookCSS'), css);
-  assert.equal(read('v2/games/pokemon-roll/look-ui.js'), require('../look-ui.build.js').build(), 'look-ui.js is the v1 ui script with look-ui.patches.json applied (run look-ui.build.js)');
-  for (const p of require('../look-ui.patches.json')) assert.ok(p.why && p.find, 'every change says why');
+test('its own screens, and the engine moves they use', () => {
   const L = G.look;
   assert.ok(L && L.mount && L.render && L.start && L.end, 'a look with its front screen and Champion screen');
   assert.equal(L.autoMoves, false); assert.equal(L.tips, false); assert.equal(L.sounds, false);

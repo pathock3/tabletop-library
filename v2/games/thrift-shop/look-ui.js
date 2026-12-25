@@ -1,5 +1,4 @@
-/* Thrift Shop: the v1 screens (games/thrift-shop/index.html, its "ui" script), made by v2/tools/v1look.js with the changes in
-   look-ui.patches.json. Do not edit by hand: change the patch list and run the tool. */
+/* Thrift Shop: its screens. They started as version 1's, connected to the engine; this copy is version 2's own now, so change it here. */
 
 // Screens: menu, settings, the thrift table, build, reveal, the final standings, and the debug tools (art gallery, invite rules).
 // Plays in a fixed 1180 x 820 landscape stage scaled to fit.

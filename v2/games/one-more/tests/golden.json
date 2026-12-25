@@ -1,0 +1,56 @@
+{
+ "games": {
+  "2 to 6 players": [
+   "257 steps d12871b190a11f5e",
+   "230 steps 6bf0fd16b3d1edb3",
+   "195 steps 938cc6ad64ddd2c1",
+   "202 steps 8fd348114db2b601",
+   "196 steps 1ba1fefd48571fff",
+   "205 steps b0cae9a3ce8d088c",
+   "189 steps c30ad651db582242",
+   "165 steps f3f18343e35b3656",
+   "250 steps d96e47e580b912d5",
+   "166 steps 23c114d51c08dee6",
+   "226 steps f63f62c069e96d72",
+   "265 steps 6cfac0d2bdd79966",
+   "224 steps 95502bc5bf24e452",
+   "209 steps a937064ed43bcbde",
+   "149 steps 915e7e151323fb27",
+   "187 steps c7d2c56fad6eb637",
+   "211 steps 24bff28cb2d8ed8c",
+   "218 steps d56e5488b86b723d",
+   "228 steps 0d0f26b88b0626a0",
+   "213 steps 606e11169ad170fc",
+   "261 steps 5464c5f9caa2e66b",
+   "225 steps 996a3a4c31bd7451",
+   "153 steps 7cc4be0cebb9e8c1",
+   "243 steps 7bab9d800fb2c72f",
+   "139 steps 72d6a97e75a2fb41",
+   "240 steps 4d9c8e88bf50772b",
+   "285 steps c6a35b6425370521",
+   "231 steps 38a15372634690d2",
+   "335 steps c65192c3fa83fd59",
+   "232 steps d2bf71e8f8f659ea",
+   "292 steps 58ebae4b1bcff4ed",
+   "211 steps 605debe636a79f26",
+   "261 steps a64d366311a292be",
+   "288 steps 4515cd4d7b601110",
+   "270 steps 5bf2f03c7c097bf0",
+   "238 steps e82a021a6dde98e6",
+   "293 steps d88e911188229cd7",
+   "239 steps cc32fa9e292379fc",
+   "264 steps ccfa60b4bcfb4d9d",
+   "228 steps b88d093577850cfd"
+  ],
+  "games kept by the earlier v2 page, carried over": [
+   "175 steps d924b45f8ff590c4",
+   "120 steps a95a471205854b1d",
+   "64 steps 0ebebb0b367b3d7e",
+   "136 steps cf7b39bd161f8565"
+  ]
+ },
+ "save": {
+  "version": 2,
+  "state": {"rng":1447918632,"phase":"turn","lastBoom":null,"refreshes":0,"over":false,"result":null,"news":null,"banked":3,"zones":{"draw":{"kind":"pile","owner":null,"face":"down","items":["gem-teal#9","gem-gold#8","gem-pink#10","boom#6","gem-pink#3","gem-pink#6","gem-pink#5","gem-teal#10","gem-teal#7","gem-pink#8","boom#4","gem-gold#4","gem-gold#1","gem-gold#5","gem-teal#6","gem-pink#7","gem-blue#1","gem-pink#2","gem-pink#9","gem-blue#3","gem-teal#3","boom#5","gem-teal#8","gem-gold#2","gem-blue#5","boom#2","gem-pink#1","gem-pink#4"],"shown":{},"seen":{}},"dug":{"kind":"row","owner":null,"face":"up","items":["gem-blue#2","gem-blue#8"],"shown":{},"seen":{}},"boom-pile":{"kind":"pile","owner":null,"face":"up","items":["gem-blue#7","gem-teal#1","gem-gold#6","boom#3","boom#1"],"shown":{},"seen":{}},"out":{"kind":"area","owner":null,"face":"up","items":[],"shown":{},"seen":{}},"saved@0":{"kind":"pile","owner":0,"face":"up","items":[],"shown":{},"seen":{}},"saved@1":{"kind":"pile","owner":1,"face":"up","items":["gem-gold#3","gem-blue#6","gem-gold#7","gem-blue#4","gem-gold#9","gem-blue#9"],"shown":{},"seen":{}},"saved@2":{"kind":"pile","owner":2,"face":"up","items":["gem-teal#5","gem-teal#2","gem-teal#4"],"shown":{},"seen":{}}},"order":[2,0,1],"turn":0,"round":2,"out":[],"turnCount":4}
+ }
+}

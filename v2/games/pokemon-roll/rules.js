@@ -1,4 +1,4 @@
-/* Pokémon Roll!: the old game's rules (its Engine script, games/pokemon-roll), byte for byte. The v2 game (game.js) calls it for every move. */
+/* Pokémon Roll!: the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 /* Pokémon Roll! engine: pure rules, no DOM. State is plain JSON so saves and the bots' views are easy. */
 const Engine = (() => {
   'use strict';

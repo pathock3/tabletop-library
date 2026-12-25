@@ -234,7 +234,7 @@ test('sync: every published page carries the device side, before the offline cop
   const os = require('os'), { execFileSync } = require('child_process');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tl-sync-'));
   execFileSync('node', [path.join(ROOT, 'tools', 'build.js'), dir], { stdio: 'ignore' });
-  for (const [rel, applies] of [['index.html', true], ['v2/index.html', true], ['offline/index.html', true], ['games/one-more/index.html', false], ['v2/games/pokemon-roll/index.html', false]]) {
+  for (const [rel, applies] of [['index.html', true], ['v2/index.html', true], ['offline/index.html', true], ['v2/games/one-more/index.html', false], ['v2/games/pokemon-roll/index.html', false]]) {
     const html = fs.readFileSync(path.join(dir, rel), 'utf8');
     const i = html.indexOf('<script data-from="engine/sync/client.js">'), j = html.indexOf('<script data-from="engine/offline/register.js">');
     assert.ok(i > 0 && j > i, rel);

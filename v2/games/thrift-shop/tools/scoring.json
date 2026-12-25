@@ -1,0 +1,486 @@
+{
+ "Prom": [
+  {
+   "kind": "rank",
+   "metric": "Fancy",
+   "places": [
+    5,
+    2
+   ]
+  }
+ ],
+ "Student Council Election": [
+  {
+   "kind": "rank",
+   "metric": "Cute",
+   "places": [
+    5,
+    3
+   ]
+  }
+ ],
+ "Homecoming Court": [
+  {
+   "kind": "rank",
+   "metric": {
+    "sum": [
+     "Fancy",
+     "Cute"
+    ]
+   },
+   "places": [
+    5,
+    2
+   ]
+  }
+ ],
+ "School Picture Day": [
+  {
+   "kind": "rank",
+   "metric": "Cute",
+   "places": [
+    4,
+    2
+   ],
+   "last": 3,
+   "twoPlayer": {
+    "places": [
+     4
+    ],
+    "last": 3
+   }
+  }
+ ],
+ "Field Trip": [
+  {
+   "kind": "rank",
+   "metric": "Wacky",
+   "places": [
+    0,
+    5,
+    2
+   ],
+   "twoPlayer": {
+    "places": [
+     0,
+     3
+    ]
+   }
+  }
+ ],
+ "Talent Show": [
+  {
+   "kind": "rank",
+   "metric": "Wacky",
+   "places": [
+    3,
+    1
+   ],
+   "last": 4,
+   "leastTie3": 2
+  }
+ ],
+ "Battle of the Bands": [
+  {
+   "kind": "rank",
+   "metric": {
+    "sum": [
+     "Fancy",
+     "Wacky"
+    ]
+   },
+   "places": [
+    5,
+    2
+   ]
+  }
+ ],
+ "Fall Fling": [
+  {
+   "kind": "perPoints",
+   "metric": "Wacky",
+   "per": 3,
+   "cap": 3
+  }
+ ],
+ "Yearbook Superlatives": [
+  {
+   "kind": "rank",
+   "metric": "Wacky",
+   "places": [
+    4
+   ]
+  },
+  {
+   "kind": "rank",
+   "metric": "Spooky",
+   "places": [
+    4
+   ]
+  }
+ ],
+ "Detention": [
+  {
+   "kind": "rank",
+   "metric": {
+    "diff": [
+     "Spooky",
+     "Cute"
+    ]
+   },
+   "places": [
+    5,
+    2
+   ]
+  }
+ ],
+ "Up for a Promotion": [
+  {
+   "kind": "rank",
+   "metric": {
+    "diff": [
+     "Fancy",
+     "Wacky"
+    ]
+   },
+   "places": [
+    5,
+    2
+   ]
+  }
+ ],
+ "Job Interview": [
+  {
+   "kind": "threshold",
+   "metric": "Fancy",
+   "atLeast": 6,
+   "award": 2
+  },
+  {
+   "kind": "rank",
+   "metric": "Fancy",
+   "places": [
+    2
+   ]
+  }
+ ],
+ "Meeting the In-Laws": [
+  {
+   "kind": "rank",
+   "metric": {
+    "diff": [
+     "Cute",
+     "Spooky"
+    ]
+   },
+   "places": [
+    5,
+    2
+   ]
+  }
+ ],
+ "Baby Shower": [
+  {
+   "kind": "rank",
+   "metric": "Cute",
+   "places": [
+    4,
+    2,
+    1
+   ]
+  }
+ ],
+ "Wedding": [
+  {
+   "kind": "rank",
+   "metric": "Fancy",
+   "places": [
+    0,
+    5,
+    2
+   ],
+   "twoPlayer": {
+    "places": [
+     0,
+     3
+    ]
+   }
+  }
+ ],
+ "Reading of the Will": [
+  {
+   "kind": "rank",
+   "metric": "Fancy",
+   "places": [
+    4
+   ]
+  },
+  {
+   "kind": "rank",
+   "metric": "Spooky",
+   "places": [
+    4
+   ]
+  }
+ ],
+ "Family Photo Day": [
+  {
+   "kind": "rivalry",
+   "metric": "Cute",
+   "neighbor": "right",
+   "award": 3
+  }
+ ],
+ "Kid's Birthday Party": [
+  {
+   "kind": "threshold",
+   "metric": "Wacky",
+   "atLeast": 6,
+   "award": 2
+  },
+  {
+   "kind": "rank",
+   "metric": "Wacky",
+   "places": [
+    2
+   ]
+  }
+ ],
+ "21st Birthday": [
+  {
+   "kind": "rank",
+   "metric": "Wacky",
+   "places": [
+    4,
+    2
+   ],
+   "last": 3,
+   "twoPlayer": {
+    "places": [
+     4
+    ],
+    "last": 3
+   }
+  }
+ ],
+ "Halloween Costume Contest": [
+  {
+   "kind": "rank",
+   "metric": {
+    "sum": [
+     "Spooky",
+     "Wacky"
+    ]
+   },
+   "places": [
+    5,
+    2
+   ]
+  }
+ ],
+ "New Year's Eve": [
+  {
+   "kind": "rank",
+   "metric": "Fancy",
+   "places": [
+    4
+   ]
+  },
+  {
+   "kind": "rank",
+   "metric": "Wacky",
+   "places": [
+    4
+   ]
+  }
+ ],
+ "Turkey Trot": [
+  {
+   "kind": "perPoints",
+   "metric": "Cute",
+   "per": 3,
+   "cap": 3
+  }
+ ],
+ "Ugly Sweater Party": [
+  {
+   "kind": "rank",
+   "metric": {
+    "diff": [
+     "Wacky",
+     "Fancy"
+    ]
+   },
+   "places": [
+    5,
+    2
+   ]
+  }
+ ],
+ "Haunted House Tour": [
+  {
+   "kind": "rank",
+   "metric": "Spooky",
+   "places": [
+    4
+   ],
+   "last": 3,
+   "leastTie3": 2
+  }
+ ],
+ "Beach Day": [
+  {
+   "kind": "rivalry",
+   "metric": "Cute",
+   "neighbor": "left",
+   "award": 3
+  }
+ ],
+ "Fancy Restaurant": [
+  {
+   "kind": "threshold",
+   "metric": "Fancy",
+   "atLeast": 5,
+   "award": 3,
+   "topGetsZero": true
+  }
+ ],
+ "Camping Trip": [
+  {
+   "kind": "rank",
+   "metric": "Spooky",
+   "places": [
+    4,
+    2,
+    1
+   ]
+  }
+ ],
+ "Sleepover": [
+  {
+   "kind": "rank",
+   "metric": {
+    "sum": [
+     "Cute",
+     "Spooky"
+    ]
+   },
+   "places": [
+    5,
+    2
+   ]
+  }
+ ],
+ "Art Gallery Opening": [
+  {
+   "kind": "rank",
+   "metric": "Spooky",
+   "places": [
+    6
+   ]
+  }
+ ],
+ "Goth Concert": [
+  {
+   "kind": "rank",
+   "metric": "Spooky",
+   "places": [
+    5,
+    3
+   ]
+  }
+ ],
+ "Midnight Movie Marathon": [
+  {
+   "kind": "threshold",
+   "metric": "Spooky",
+   "atLeast": 6,
+   "award": 2
+  },
+  {
+   "kind": "rank",
+   "metric": "Spooky",
+   "places": [
+    2
+   ]
+  }
+ ],
+ "Vampire Ball": [
+  {
+   "kind": "rank",
+   "metric": {
+    "sum": [
+     "Fancy",
+     "Spooky"
+    ]
+   },
+   "places": [
+    5,
+    2
+   ]
+  }
+ ],
+ "First Date": [
+  {
+   "kind": "rank",
+   "metric": "Cute",
+   "places": [
+    0,
+    5,
+    2
+   ],
+   "twoPlayer": {
+    "places": [
+     0,
+     3
+    ]
+   }
+  }
+ ],
+ "Red Carpet Premiere": [
+  {
+   "kind": "rank",
+   "metric": "Fancy",
+   "places": [
+    4
+   ],
+   "last": 2,
+   "leastTie3": 1
+  }
+ ],
+ "Circus Audition": [
+  {
+   "kind": "rank",
+   "metric": "Wacky",
+   "places": [
+    6
+   ]
+  }
+ ],
+ "Pet Adoption Day": [
+  {
+   "kind": "rank",
+   "metric": "Cute",
+   "places": [
+    6
+   ]
+  }
+ ],
+ "Mystery Dinner Party": [
+  {
+   "kind": "rank",
+   "metric": "Spooky",
+   "places": [
+    0,
+    5,
+    2
+   ],
+   "twoPlayer": {
+    "places": [
+     0,
+     3
+    ]
+   }
+  }
+ ]
+}

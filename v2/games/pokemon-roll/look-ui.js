@@ -1,5 +1,4 @@
-/* Pokémon Roll!: the v1 screens (games/pokemon-roll/index.html, its ui script), made by look-ui.build.js with the changes in
-   look-ui.patches.json. Do not edit by hand: change the patch list and run the builder. */
+/* Pokémon Roll!: its screens. They started as version 1's, connected to the engine; this copy is version 2's own now, so change it here. */
 
 /* Pokémon Roll! screens. Everything is a tap on the table; the computer's side plays itself and you watch. One card design everywhere, always shown whole. */
 const PokemonRollV1UI = (HOST) => {

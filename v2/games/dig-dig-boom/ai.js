@@ -1,4 +1,4 @@
-/* Dig Dig BOOM!: The computer opponents: the old game's script, byte for byte. */
+/* Dig Dig BOOM!: the computer players. It started as version 1's script; this copy is version 2's own now, so change it here. */
 /* =====================================================================
    THE AI — it thinks ahead. It plays only from what a player can see: its own Dig (the cards in its Mine, but their ORDER only as far as it has seen it)
    and the Leaderboard. It never looks at the opponent's Dig.

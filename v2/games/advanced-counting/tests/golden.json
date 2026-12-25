@@ -1,0 +1,16 @@
+{
+ "games": {
+  "every level of a climb, with wrong taps on the way": [
+   "756 steps e18c45584c003033",
+   "605 steps 54267a72d66e3490",
+   "17 steps 05477fdfd1d8cf00",
+   "1220 steps b9f56ea39b6873b8",
+   "818 steps b1530c2a70005441",
+   "10 steps cfd326d5c63b2beb"
+  ]
+ },
+ "save": {
+  "version": 1,
+  "state": {"r":{"levelIndex":2,"def":{"index":2,"id":"C","rows":3,"cols":3,"count":9},"practice":false,"seed":15,"layout":[5,1,8,6,2,7,9,4,3],"faceUp":[true,true,true,true,true,true,false,true,true],"phase":"recall","next":9,"mistakes":0,"tries":1,"acc":0,"since":12437,"timeMs":null,"paused":false}}
+ }
+}

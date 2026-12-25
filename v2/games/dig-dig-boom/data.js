@@ -1,4 +1,4 @@
-/* Dig Dig BOOM!: The cards and every number of the rules: the old game's script, byte for byte. */
+/* Dig Dig BOOM!: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 const DDB = {
   title: 'Dig Dig BOOM!',
   library: { name: 'Tabletop Library', href: '../../index.html' },

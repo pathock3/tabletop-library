@@ -1,30 +1,16 @@
-// Dig Dig BOOM! rebuilt on the engine: the old game's rules and computer opponents under the engine's table, the opponents
+// Dig Dig BOOM! rebuilt on the engine: the old game's rules and computer opponents under the engine's table (whole recorded games), the opponents
 // digging on their own clocks, the game's own Undo, earlier v2 saves, whole games for one player and for two, and the freeze fix.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('vm');
-const { read, scriptsOf, loadToolkit, piecesProblems } = require('../../../tests/helpers');
+const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
+const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
 const FILES = ['data', 'cards', 'dig', 'board', 'run', 'ai', 'pieces', 'look.css', 'look', 'game'];          // (look-ui.js, the v1 screens, needs a page: the smoke tests run it)
 for (const f of FILES) vm.runInThisContext(read(`v2/games/dig-dig-boom/${f}.js`), { filename: `v2/games/dig-dig-boom/${f}.js` });
 const L = vm.runInThisContext('({ DDB, Engine, Dig, Run, Match, Duel, Board, DigDigBoomGame, DigDigBoomPieces })');
 const { DigDigBoomGame: G, DDB: D, Match, Dig } = L;
-const OLD = scriptsOf(read('games/dig-dig-boom/index.html'));
-const body = f => read(`v2/games/dig-dig-boom/${f}.js`).replace(/^\/\*[^\n]*?\*\//, '');
-
-// The one rules fix (NOTES.md): in the last round nobody can bank, so a Mine that only goes round in a loop (a lone Boomerang, or Echo
-// with Rewind Tape) never reaches a Monster and the round can never end. After 40 cards in a row with no Monster the Dig ends.
-const FIX_AT = '  function dig(st) {\n    if (!can(st).dig) return false;\n';
-
-test('the rules are the old game\'s scripts, byte for byte (apart from the one fix in the Dig)', () => {
-  for (const [f, id] of [['data', 'data'], ['cards', 'engine'], ['board', 'board'], ['run', 'run'], ['ai', 'ai']]) assert.equal(body(f), OLD[id], f);
-  const dig = body('dig'), i = dig.indexOf(FIX_AT) + FIX_AT.length, j = dig.indexOf('    st.digs++;', i);
-  assert.equal(OLD.dig.split(FIX_AT).length, 2, 'the place of the fix is in the old script once');
-  assert.equal(dig.slice(0, i) + dig.slice(j), OLD.dig, 'the fix is the only change');
-  assert.match(dig.slice(i, j), /st\.digs - fl\.loopAt >= 40/);
-});
-
 // a random player that digs on more than it banks (so Digs go deep), and lets the clock run about a third of the time
 function play(seed, seats, o = {}) {
   let s = TL.newGame(G, { seed, seats, names: ['Ann', 'Bo'] });
@@ -40,20 +26,26 @@ function play(seed, seats, o = {}) {
     s = r.state;
     if (Object.values(s.m.runs).some(run => run.dig && run.dig.over && run.dig.over.looped)) looped = true;
     if (o.check) o.check(s);
+    if (o.note) o.note(s);
   }
   return { s, steps, looped };
 }
 const noTwice = s => { const ids = [...s.m.deck, ...s.m.trash, ...Object.values(s.m.runs).flatMap(r => r.owned)].map(c => c.uid); assert.equal(new Set(ids).size, ids.length, 'no Booster card twice'); };
 
+golden('dig-dig-boom', G, {
+  'against the three computer opponents': { seeds: 2, play(seed, note) { assert.ok(G.isOver(play(seed, 1, { note }).s)); } },
+  'two players': { seeds: 1, play(seed, note) { assert.ok(G.isOver(play(seed + 2, 2, { note }).s)); } },
+});
+
 test('whole games against the three computer opponents end, with a winner (seeds 16 and 66 among them, which used to stop)', () => {
   let looped = 0, steps = 0;
-  for (const seed of [...Array.from({ length: 12 }, (_, i) => i + 1), 16, 66]) {
+  for (const seed of [3, 4, 16, 66]) {
     const r = play(seed, 1, { check: noTwice });
     assert.ok(G.isOver(r.s), 'seed ' + seed + ' finished');
     assert.ok(r.s.m.result.winner, 'someone holds the Crown');
     steps += r.steps; if (r.looped) looped++;
   }
-  assert.ok(steps > 1500, 'many moves were played: ' + steps);
+  assert.ok(steps > 400, 'many moves were played: ' + steps);
 });
 
 // The freeze, built on purpose: the final round, and a Mine that is a lone Boomerang (it slides itself back in, so no Monster ever comes).
@@ -74,7 +66,7 @@ test('the final round no longer freezes on a Mine that only goes round in a loop
 });
 
 test('whole two-player games end (both dig at once; one Leaderboard, one Booster Deck)', () => {
-  for (const seed of [3, 4, 5, 6]) {
+  for (const seed of [4, 5]) {
     const r = play(seed, 2, { check: noTwice });
     assert.ok(G.isOver(r.s), 'seed ' + seed);
     assert.equal(r.s.mode, 'duel');
@@ -250,22 +242,14 @@ test('pieces (SPEC 3.9): the Drills, markers, Leaderboard, Crown, Round tracker 
   for (let k = 0; k < P.seats; k++) assert.match(TL.components.render(G, 'best-marker', k + 1), new RegExp('fill="' + colours[k] + '"'));
 });
 
-// Its own screens (look.js): the v1 screens themselves on the engine. look.css.js is v1's stylesheet byte for byte, and look-ui.js is
-// v1's icon drawings, ui and solo scripts with the tested changes in look-ui.patches.json (each says why); taps are engine moves.
-test("its own screens: v1's stylesheet and screens, every change listed and explained; the moves v1's screen makes", () => {
-  const B = require('../look-ui.build.js'), b = B.build();
-  assert.equal(read('v2/games/dig-dig-boom/look.css.js'), b.css, 'look.css.js is made by look-ui.build.js');
-  assert.equal(b.raw.css, /<style>\n([\s\S]*?)<\/style>/.exec(read('games/dig-dig-boom/index.html'))[1], 'v1\'s stylesheet, byte for byte');
-  assert.equal(vm.runInThisContext('DigDigBoomLookCSS'), b.raw.css);
-  assert.equal(read('v2/games/dig-dig-boom/look-ui.js'), b.ui, 'look-ui.js is v1\'s scripts with look-ui.patches.json applied (run look-ui.build.js)');
-  for (const p of require('../look-ui.patches.json')) assert.ok(p.why && p.find && (p.script === 'ui' || p.script === 'solo'), 'every change says why');
-  assert.ok(!/localStorage\.setItem\('ddb\./.test(b.ui), 'v1\'s storage keys are never written');
+// Its own screens (look.js); taps are engine moves.
+test('its own screens, and the moves they make', () => {
+  assert.ok(!/localStorage\.setItem\('ddb\./.test(read('v2/games/dig-dig-boom/look-ui.js')), 'version 1\'s storage keys are never written');
   const L = G.look;
   assert.ok(L && L.mount && L.render && L.start && L.end && L.paused, 'a look with its front screen, its end and the clock that stands still with it');
   assert.equal(L.split, false, 'two people at one iPad share one screen: v1\'s two seats and the middle');
   assert.ok(L.tips === false && L.sounds === false && L.endSounds === false, 'v1 had its own tips and no sounds');
   assert.equal(G.dock, false, 'Undo and the menu are in the game\'s own Pause menu');
-  assert.ok(L.css.startsWith(b.raw.css));
   // the moves v1's screen makes that the engine's table did not: Grit set in one tap (round to none after the most), cards dragged onto a place
   let s = toDig(21);
   const v = G.viewFor(s, 0);

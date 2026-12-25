@@ -1,4 +1,4 @@
-/* This Means WAR!: the v1 "bots" script (games/this-means-war/index.html), byte for byte. */
+/* This Means WAR!: the computer players. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // ---- THE COMPUTER PLAYER: sees only Engine.viewFor (its own cards, counts of everything else) ----
 const Bots = (() => {
   const E = Engine, CT = E.CT;

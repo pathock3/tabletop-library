@@ -1,4 +1,4 @@
-/* Dig Dig BOOM!: The card list and card text: the old game's script "engine", byte for byte. */
+/* Dig Dig BOOM!: the card list and card text. It started as version 1's script; this copy is version 2's own now, so change it here. */
 /* =====================================================================
    ENGINE — no DOM. The card list -> cards; card text -> tokens; fitting arithmetic.
    ===================================================================== */

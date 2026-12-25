@@ -1,4 +1,4 @@
-/* Mini Roll & Writes: the v1 "sound" script (games/mini-roll-writes/index.html), byte for byte. */
+/* Mini Roll & Writes: the sounds. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // A few soft beeps made with the browser's own audio (nothing to download). Off when the sound button says so.
 const Sound = (() => {
   let ctx = null, on = true;

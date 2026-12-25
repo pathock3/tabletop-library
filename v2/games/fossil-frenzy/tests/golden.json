@@ -1,0 +1,49 @@
+{
+ "games": {
+  "every opponent on every board": [
+   "86 steps bc1441cfb12b45c1",
+   "96 steps 9df366de6bd607d3",
+   "148 steps e943fdbb734b3800",
+   "161 steps c9c87393c3cb005a",
+   "66 steps 9397ee4cdb1f10b6",
+   "91 steps 4c83edbb945a939b",
+   "122 steps 9ab9fca391361dd6",
+   "130 steps fb9b9160e7d9fb56",
+   "249 steps ced0373640b78e21",
+   "65 steps 03db58e508724c18",
+   "87 steps cd3a2851bae88d78",
+   "143 steps 3c27e96b3b7707e2"
+  ],
+  "random taps (peek, flip, a third gem, dig, end turn)": [
+   "500 steps 3b03bbf99782d667",
+   "310 steps 02e58871495a825b",
+   "472 steps 0c78f52ef230a849",
+   "229 steps eebe2104e2880072",
+   "148 steps 00bf36fe858c8515",
+   "685 steps 12828cb821a4b275",
+   "300 steps 6a191b7ee68e8558",
+   "522 steps 176f2c70c14ebd86",
+   "394 steps 92f2b6382369747d",
+   "191 steps 3db208f1ac560cf0",
+   "420 steps 8b33f19061ad2e2e",
+   "458 steps b1983bd4754b77a7",
+   "883 steps aa5860edfd5c9a3b",
+   "296 steps 0c364be094b61b0f",
+   "121 steps 21d811bdf259a071"
+  ],
+  "games kept by the earlier v2 page, carried over (board, maps, the opponent's memory)": [
+   "89 steps 4811c110895d7bb2",
+   "247 steps 88e041af7f7359e2",
+   "177 steps f01b377684b84714",
+   "72 steps 0b70a31b65abac9d"
+  ],
+  "a campaign level's own opponent": [
+   "133 steps 6b80b52a0ff95e96",
+   "118 steps 5b37c4bb06ad1a4c"
+  ]
+ },
+ "save": {
+  "version": 2,
+  "state": {"rng":1007906553,"level":1,"campaign":null,"rules":{"scoring":{"setPoints":"tile-number"},"tiebreaks":["score","sets","finalPair"]},"over":false,"result":null,"matchedCount":8,"lastPopper":0,"lastBank":{"player":1,"value":3,"gem":false,"base":3,"total":3,"setsLeft":0},"minds":{"0":{"v":3,"seat":0,"profile":null,"facts":[[3,{"value":10,"gem":true,"pub":false,"t":1}],[2,{"value":3,"gem":false,"pub":true,"t":9}],[10,{"value":6,"gem":false,"pub":true,"t":12}]],"gone":{"n3":2,"n6":2,"n2":2,"n5":2},"lost":[],"turnIx":12,"rngState":548862121,"slips":0},"1":{"v":3,"seat":1,"profile":null,"facts":[[2,{"value":3,"gem":false,"pub":true,"t":9}],[10,{"value":6,"gem":false,"pub":true,"t":12}]],"gone":{"n3":2,"n6":2,"n2":2,"n5":2},"lost":[],"turnIx":12,"rngState":1211093819,"slips":0},"2":{"v":3,"seat":2,"profile":null,"facts":[[3,{"value":10,"gem":true,"pub":false,"t":9}],[2,{"value":3,"gem":false,"pub":true,"t":9}],[19,{"value":2,"gem":false,"pub":false,"t":12}],[10,{"value":6,"gem":false,"pub":true,"t":12}]],"gone":{"n3":2,"n6":2,"n2":2,"n5":2},"lost":[],"turnIx":12,"rngState":219871927,"slips":0}},"tokens":{"0":{"points":5},"1":{"points":9},"2":{"points":0}},"board":[{"q":0,"r":0,"id":0},{"q":1,"r":0,"id":1},{"q":2,"r":0,"id":2},{"q":3,"r":0,"id":3},{"q":4,"r":0,"id":4},{"q":5,"r":0,"id":5},{"q":0,"r":1,"id":6},{"q":1,"r":1,"id":7},{"q":2,"r":1,"id":8},{"q":3,"r":1,"id":9},{"q":4,"r":1,"id":10},{"q":0,"r":2,"id":11},{"q":1,"r":2,"id":12},{"q":2,"r":2,"id":13},{"q":3,"r":2,"id":14},{"q":0,"r":3,"id":15},{"q":1,"r":3,"id":16},{"q":2,"r":3,"id":17},{"q":0,"r":4,"id":18},{"q":1,"r":4,"id":19},{"q":0,"r":5,"id":20}],"cells":["0,0","1,0","2,0","3,0","4,0","5,0","0,1","1,1","2,1","3,1","4,1","0,2","1,2","2,2","3,2","0,3","1,3","2,3","0,4","1,4","0,5"],"tiles":[{"uid":"map-3#1","value":3,"gem":false},{"uid":"map-6#1","value":6,"gem":false},{"uid":"map-3#2","value":3,"gem":false},{"uid":"gem-map-10#1","value":10,"gem":true},{"uid":"map-2#1","value":2,"gem":false},{"uid":"gem-map-10#2","value":10,"gem":true},{"uid":"map-5#1","value":5,"gem":false},{"uid":"map-2#2","value":2,"gem":false},{"uid":"map-2#3","value":2,"gem":false},{"uid":"map-6#2","value":6,"gem":false},{"uid":"map-6#3","value":6,"gem":false},{"uid":"map-5#2","value":5,"gem":false},{"uid":"map-3#3","value":3,"gem":false},{"uid":"gem-map-10#3","value":10,"gem":true},{"uid":"map-5#3","value":5,"gem":false},{"uid":"map-3#4","value":3,"gem":false},{"uid":"map-9#1","value":9,"gem":false},{"uid":"map-9#2","value":9,"gem":false},{"uid":"map-5#4","value":5,"gem":false},{"uid":"map-2#4","value":2,"gem":false},{"uid":"map-6#4","value":6,"gem":false}],"zones":{"dig-site":{"kind":"grid","owner":null,"face":"down","items":["map-3#2","gem-map-10#1","gem-map-10#2","map-5#1","map-2#2","map-6#3","gem-map-10#3","map-3#4","map-9#1","map-9#2","map-5#4","map-2#4","map-6#4"],"shown":{"map-6#3":"up"},"seen":{"map-2#4":[2]},"grid":{"type":"hex","cells":["0,0","1,0","2,0","3,0","4,0","5,0","0,1","1,1","2,1","3,1","4,1","0,2","1,2","2,2","3,2","0,3","1,3","2,3","0,4","1,4","0,5"]},"cells":{"map-3#2":"2,0","gem-map-10#1":"3,0","gem-map-10#2":"5,0","map-5#1":"0,1","map-2#2":"1,1","map-6#3":"4,1","gem-map-10#3":"2,2","map-3#4":"0,3","map-9#1":"1,3","map-9#2":"2,3","map-5#4":"0,4","map-2#4":"1,4","map-6#4":"0,5"}},"die":{"kind":"area","owner":null,"face":"up","items":[],"shown":{},"seen":{}},"maps@0":{"kind":"area","owner":0,"face":"up","items":[],"shown":{},"seen":{}},"dug@0":{"kind":"pile","owner":0,"face":"up","items":["map-5#3","map-5#2"],"shown":{"map-5#3":"up","map-5#2":"up"},"seen":{}},"maps@1":{"kind":"area","owner":1,"face":"up","items":[],"shown":{},"seen":{}},"dug@1":{"kind":"pile","owner":1,"face":"up","items":["map-6#1","map-6#2","map-3#3","map-3#1"],"shown":{"map-6#1":"up","map-6#2":"up","map-3#3":"up","map-3#1":"up"},"seen":{}},"maps@2":{"kind":"area","owner":2,"face":"up","items":["map-2#3","map-2#1"],"shown":{"map-2#3":"up","map-2#1":"up"},"seen":{}},"dug@2":{"kind":"pile","owner":2,"face":"up","items":[],"shown":{},"seen":{}}},"players":[{"roll":2,"sets":[],"banked":[{"value":5,"gem":false,"base":5}],"points":5,"poppedSets":1},{"roll":1,"sets":[],"banked":[{"value":6,"gem":false,"base":6},{"value":3,"gem":false,"base":3}],"points":9,"poppedSets":2},{"roll":3,"sets":[{"value":2,"gem":false,"size":2,"ids":[8,4]}],"banked":[],"points":0,"poppedSets":1}],"firstPlayer":2,"order":[0,1,2],"turn":2,"round":5,"out":[],"turnCount":12,"t":{"T":19,"F":10,"F2":null,"revealed":[10],"peeked":19},"phase":"flipped"}
+ }
+}

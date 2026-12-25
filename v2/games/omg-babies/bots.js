@@ -1,4 +1,4 @@
-/* OMG Babies!: the v1 "bots" script (games/omg-babies/index.html), byte for byte. */
+/* OMG Babies!: the computer players. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // Computer parents: they play a whole turn with the same actions as a person.
 const Bots = (() => {
   const D = GAME_DATA, E = Engine, R = D.rules;

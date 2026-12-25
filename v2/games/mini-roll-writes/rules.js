@@ -1,4 +1,4 @@
-/* Mini Roll & Writes: the v1 "engine" script (games/mini-roll-writes/index.html), byte for byte. */
+/* Mini Roll & Writes: the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // The rules of the four games, as pure functions over a JSON-able state. No DOM, no hidden information leaks except through `viewFor`.
 const Engine = (() => {
   const D = GAME_DATA, G = D.games, other = x => 1 - x;

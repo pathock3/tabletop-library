@@ -4,11 +4,11 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## How it is built
 
-- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer parents (its `Bots` script), byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js omg-babies` (`v1.json` says what comes over), and a test checks that nothing else differs.
+- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer parents (its `Bots` script). `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
 - `look.js` connects the v1 screens to the engine: each tap is an engine move (the old game's own action), the main menu is the engine's front screen, the final scores are its end screen, and Menu → "Undo, online play and more" opens the engine's menu. The Undo buttons sit at the top left, beside the ☰ button.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state plus the recap. Next (after your night) is one move: the computer parents play their whole turns inside it, exactly as the old screen ran them.
 - `pieces.js`: the 40 baby cards, the 30 goal cards, the custom dice (Learn, Move, Social, Diaper, Rest, Play) and the engine's parts (Poop tokens, Energy, Joy and best-Joy dials for up to eight parents), for Tabletop Simulator and print and play.
-- `tests/v2.test.js`: twelve whole games with random taps, side by side with the old game's own rules and computer parents and compared after every move; the scripts and screens checked against v1; the pieces drawn.
+- `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 

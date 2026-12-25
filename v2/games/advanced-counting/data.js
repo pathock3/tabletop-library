@@ -1,4 +1,4 @@
-/* Advanced Counting: the v1 "data" script (games/advanced-counting/index.html), byte for byte. */
+/* Advanced Counting: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 const GAME_DATA = {
   title: 'Advanced Counting',
   library: { name: 'Tabletop Library', href: '../../index.html' },     // the way back to the shelf (shown only when served from a web address)

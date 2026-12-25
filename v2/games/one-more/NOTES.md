@@ -4,10 +4,10 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 
 ## How it is built
 
-- `data.js`: the old game's data block, byte for byte (a test checks it), so every number is the same.
+- `data.js`: the old game's data block, so every number started the same (version 2's own copy now).
 - `pieces.js`: the 44 cards (10 teal, 10 pink, 9 gold and 9 blue gems, 6 booms) and the table's zones: the draw pile, the row of cards dug this turn, the boom pile, booms out of the game, each player's saved gems.
 - `game.js`: the rules on the engine's zones and turns, the computer players, and what the screen says. Everything you see and touch (the table, piles, the row, buttons, the menu, the new-game screen, tips, sounds, the end screen) comes from the engine.
-- `tests/v2.test.js`: 300 games played side by side with the old version's own rules and computer players, compared after every move; the engine's fuzz; carrying over an earlier v2 save.
+- `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 

@@ -1,4 +1,4 @@
-/* Torn Treasure's computer opponents: the old game's bots script, byte for byte (a test checks it), so every opponent plays as it did. game.js keeps each one's memory in the game's state. */
+/* Torn Treasure: the computer players. It started as version 1's script; this copy is version 2's own now, so change it here. */
 /* =====================================================================
    BOTS — a configurable opponent, from "plays at random" up to the perfect player.
 

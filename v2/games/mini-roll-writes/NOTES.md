@@ -4,11 +4,11 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## How it is built
 
-- `data.js`, `rules.js`, `bots.js` and `sound.js`: the old game's data, rules (its `Engine` script), computer wizard (its `Bots` script) and sounds, byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js mini-roll-writes`, and a test checks that nothing else differs.
+- `data.js`, `rules.js`, `bots.js` and `sound.js`: the old game's data, rules (its `Engine` script), computer wizard (its `Bots` script) and sounds. `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
 - `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (yours, the other wizard's in Pass & Play, and the computer's, which the screen plays at v1's pace after each Tap to continue; online, only the host's screen plays it). The main menu and each game's setup are the engine's front screen. The menu has "Undo, online play and more"; the Undo buttons sit at the top right.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state; the old rules say whose turn it is.
 - `pieces.js`: a pad of sheets for each of the four games and their dice (two ten-sided, two six-sided), for Tabletop Simulator and print and play.
-- `tests/v2.test.js`: sixteen matches of all four games played by the old computer on both sides, side by side with the old version and compared after every move; random taps on every button; the scripts and screens checked against v1; the pieces drawn.
+- `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 

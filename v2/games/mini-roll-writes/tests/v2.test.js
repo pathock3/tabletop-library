@@ -1,64 +1,45 @@
-// Mini Roll & Writes on the engine: the same four games as the old version, move for move, with its v1 screens.
+// Mini Roll & Writes on the engine: whole recorded games of all four, their pieces, and Pass & Play as two seats.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('vm');
-const { read, scriptsOf, loadToolkit, piecesProblems } = require('../../../tests/helpers');
-const v1look = require('../../../tools/v1look');
+const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
+const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
 for (const f of ['data', 'rules', 'bots', 'sound', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/mini-roll-writes/${f}.js`), { filename: `v2/games/mini-roll-writes/${f}.js` });
 const { MiniRollWritesGame: G, MiniRollWritesPieces: P } = vm.runInThisContext('({ MiniRollWritesGame, MiniRollWritesPieces })');
 
-const OLD = scriptsOf(read('games/mini-roll-writes/index.html'));
-const box = vm.createContext({ console });
-for (const id of ['data', 'engine', 'bots']) vm.runInContext(OLD[id], box, { filename: 'games/mini-roll-writes#' + id });
-const { Engine: OE, Bots: OB } = vm.runInContext('({ Engine, Bots })', box);
 const plain = x => JSON.parse(JSON.stringify(x));
-
-test('the rules, data, computer wizard, sounds, stylesheet and screens are the v1 page\'s, with only the listed patches', () => {
-  assert.deepEqual(v1look.problems('mini-roll-writes'), []);
-});
 
 test('the pieces: every sheet and die, and pieces.csv matches', () => {
   assert.deepEqual(piecesProblems('mini-roll-writes', G, P), []);
 });
 
-test('the same games: all four, against the computer and pass and play, move for move as in the old version, to the end of the match', () => {
-  const kinds = ['darts', 'ship', 'lie', 'tp'];
-  for (let seed = 1; seed <= 16; seed++) {
-    const kind = kinds[seed % 4], o = { vs: seed % 3 ? 'cpu' : 'pass', level: ['easy', 'normal', 'hard'][seed % 3], rounds: 3, goal: kind === 'lie' ? 30 : 0, match: seed % 2 ? 3 : 1 };
-    const old = OE.newGame(kind, Object.assign({}, o, { seed })); delete old.opts.seed;
-    let s = TL.newGame(G, { seed, options: { kind, o } });
-    assert.deepEqual(plain(s.g), plain(old), 'seed ' + seed + ' setup');
-    let k = 0;
-    for (; k < 3000 && old.phase !== 'matchover'; k++) {
-      // the old game's own computer plays both sides (the move goes to both versions); after a game, Next game, or the end
-      if (old.phase === 'gameover') { if (!old.opts.match || old.opts.match === 1 || kind === 'lie' || kind === 'tp') break; }
-      const a = old.phase === 'gameover' ? { t: 'nextgame' } : old.phase === 'result' ? { t: 'continue' } : OB.step(old, null, true);
-      assert.ok(a, 'seed ' + seed + ' step ' + k + ': the old computer has a move (' + old.phase + ')');
-      const ro = OE.apply(old, plain(a)), r = TL.apply(G, s, 0, { move: 'act', args: { a } });
-      assert.equal(r.ok, ro.ok, 'seed ' + seed + ' step ' + k + ' ' + JSON.stringify(a) + ' ' + (r.error || ro.error));
-      if (r.ok) s = r.state;
-      assert.deepEqual(plain(s.g), plain(old), 'seed ' + seed + ' step ' + k);
-      if (!ro.ok) break;
+const KINDS = ['darts', 'ship', 'lie', 'tp'];
+golden('mini-roll-writes', G, {
+  'all four, against the computer and pass and play': { seeds: 12, play(seed, note) {
+    const B = vm.runInThisContext('Bots'), kind = KINDS[seed % 4], o = { vs: seed % 3 ? 'cpu' : 'pass', level: ['easy', 'normal', 'hard'][seed % 3], rounds: 3, goal: kind === 'lie' ? 30 : 0, match: seed % 2 ? 3 : 1 };
+    let s = TL.newGame(G, { seed, options: { kind, o } }), k = 0;
+    note(s);
+    for (; k < 3000 && s.g.phase !== 'matchover'; k++) {
+      // the computer plays both sides; after a game, Next game, or the end
+      if (s.g.phase === 'gameover' && (!s.g.opts.match || s.g.opts.match === 1 || kind === 'lie' || kind === 'tp')) break;
+      const a = s.g.phase === 'gameover' ? { t: 'nextgame' } : s.g.phase === 'result' ? { t: 'continue' } : B.step(plain(s.g), null, true);
+      assert.ok(a, 'seed ' + seed + ' step ' + k + ': the computer has a move (' + s.g.phase + ')');
+      const r = TL.apply(G, s, 0, { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state;
+      note(s, s.g);
     }
-    assert.ok(['gameover', 'matchover'].includes(old.phase), 'seed ' + seed + ' ' + kind + ' finished (' + old.phase + ' after ' + k + ')');
-  }
-});
-
-test('random taps on every button are taken or refused exactly as the old rules take them', () => {
-  for (let seed = 1; seed <= 8; seed++) {
-    const kind = ['darts', 'ship', 'lie', 'tp'][seed % 4], o = { vs: 'pass', level: 'normal', rounds: 3, goal: 30, match: 3 }, pick = TL.random({ rng: TL.seedFrom('mr' + seed) });
-    const old = OE.newGame(kind, Object.assign({}, o, { seed })); delete old.opts.seed;
-    let s = TL.newGame(G, { seed, options: { kind, o } });
-    for (let k = 0; k < 400 && old.phase !== 'matchover'; k++) {
+    assert.ok(['gameover', 'matchover'].includes(s.g.phase), 'seed ' + seed + ' ' + kind + ' finished (' + s.g.phase + ' after ' + k + ')');
+  } },
+  'random taps on every button': { seeds: 8, play(seed, note) {
+    const pick = TL.random({ rng: TL.seedFrom('mr' + seed) });
+    let s = TL.newGame(G, { seed, options: { kind: KINDS[seed % 4], o: { vs: 'pass', level: 'normal', rounds: 3, goal: 30, match: 3 } } });
+    for (let k = 0; k < 400 && s.g.phase !== 'matchover'; k++) {
       const ms = G.candidates(s); if (!ms.length) break;
-      const mv = ms[pick.int(0, ms.length - 1)], ro = OE.apply(old, plain(mv.args.a)), r = TL.apply(G, s, 0, mv);
-      assert.equal(r.ok, ro.ok, 'seed ' + seed + ' step ' + k);
-      if (r.ok) s = r.state;
-      assert.deepEqual(plain(s.g), plain(old));
+      const r = TL.apply(G, s, 0, ms[pick.int(0, ms.length - 1)]); if (r.ok) s = r.state;
+      note(s, [r.ok, s.g]);
     }
-  }
+  } },
 });
 
 test('Pass & Play is two seats: online, each wizard acts only on their own turn and sees only what is theirs', () => {

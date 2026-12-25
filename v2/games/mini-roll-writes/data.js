@@ -1,4 +1,4 @@
-/* Mini Roll & Writes: the v1 "data" script (games/mini-roll-writes/index.html), byte for byte. */
+/* Mini Roll & Writes: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // Mini Roll & Writes — Patrick Blim-Hockberger's four tiny dice games, one box. Every rule and number lives here.
 const GAME_DATA = {
   version: '1.0',

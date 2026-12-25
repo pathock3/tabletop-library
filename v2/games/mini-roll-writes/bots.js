@@ -1,4 +1,4 @@
-/* Mini Roll & Writes: the v1 "bots" script (games/mini-roll-writes/index.html), byte for byte. */
+/* Mini Roll & Writes: the computer players. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // The computer players. They see only what a person in their seat would see (Engine.viewFor): never the other wizard's targets, never an unrevealed die.
 const Bots = (() => {
   const G = GAME_DATA.games, other = x => 1 - x, pick = a => a[Math.floor(Math.random() * a.length)];

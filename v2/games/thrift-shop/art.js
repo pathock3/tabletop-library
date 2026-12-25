@@ -1,4 +1,4 @@
-/* Thrift Shop: the v1 "art" script (games/thrift-shop/index.html), byte for byte. */
+/* Thrift Shop: the drawings on the cards. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // Original card art, drawn in code: one flat cartoon style on one shared figure, so a card's picture is the garment as worn.
 // Every card is a small entry (silhouette + colours). There are no prints: a card's picture is just its garment or held item.
 const Art = (() => {

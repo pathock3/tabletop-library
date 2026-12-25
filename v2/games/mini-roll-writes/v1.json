@@ -1,6 +1,0 @@
-{
-  "title": "Mini Roll & Writes",
-  "copy": { "data": "data.js", "engine": "rules.js", "bots": "bots.js", "sound": "sound.js" },
-  "css": "MiniRollWritesLookCSS",
-  "ui": { "script": "ui", "file": "look-ui.js" }
-}

@@ -1,4 +1,4 @@
-/* Stackjack: the v1 "engine" script (games/stackjack/index.html), with the changes in rules.patches.json (v2's rule changes). Do not edit by hand. */
+/* Stackjack: the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // ---- THE RULES ENGINE: pure, no DOM. State is plain JSON. The engine never goes past a pending decision: it stops with `s.pending`, and `answer(s, optionId)` carries on. ----
 const Engine = (() => {
   const D = GAME_DATA, R = D.rules, T = R.target;

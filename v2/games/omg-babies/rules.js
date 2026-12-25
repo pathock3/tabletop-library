@@ -1,4 +1,4 @@
-/* OMG Babies!: the v1 "engine" script (games/omg-babies/index.html), byte for byte. */
+/* OMG Babies!: the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // OMG Babies! rules: pure, no DOM. State is plain JSON changed in place by apply().
 const Engine = (() => {
   const D = GAME_DATA, R = D.rules, F = Object.fromEntries(D.faces.map(f => [f.id, f]));

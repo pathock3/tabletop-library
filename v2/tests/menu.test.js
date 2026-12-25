@@ -19,7 +19,7 @@ test('menu: only the two libraries have it, each knows which one it is, and it c
     assert.ok(i > 0 && i < html.indexOf('<script data-from="engine/offline/register.js">'), f);
     assert.match(html, new RegExp('var first = ' + first + ','), f);
   }
-  for (const f of ['games/one-more/index.html', 'v2/games/one-more/index.html', 'offline/index.html', 'v2/check/index.html']) assert.ok(!built(f).includes(TAG), f);
+  for (const f of ['v2/games/one-more/index.html', 'offline/index.html', 'v2/check/index.html']) assert.ok(!built(f).includes(TAG), f);
 });
 
 test('menu: its links are nowhere else on the version 2 shelf, and Play offline has one way back', () => {

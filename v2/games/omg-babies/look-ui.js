@@ -1,5 +1,4 @@
-/* OMG Babies!: the v1 screens (games/omg-babies/index.html, its "ui" script), made by v2/tools/v1look.js with the changes in
-   look-ui.patches.json. Do not edit by hand: change the patch list and run the tool. */
+/* OMG Babies!: its screens. They started as version 1's, connected to the engine; this copy is version 2's own now, so change it here. */
 
 // Screens: menu, setup, the home board and turn (morning / afternoon / night), the recap of the computer parents' turns, the end.
 const OmgBabiesV1UI = (HOST) => {

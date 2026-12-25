@@ -4,10 +4,10 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). The folder, ids and s
 
 ## How it is built
 
-- `data.js` and `bots.js`: the old game's data block and computer opponents, byte for byte (a test checks both), so every number and every opponent's way of playing is the same.
+- `data.js` and `bots.js`: the old game's data block and computer opponents (version 2's own copies now), so every number and every opponent's way of playing started the same.
 - `pieces.js`: the hex map tiles (enough for every board) and the table's zones: the dig site (a hex grid whose shape is the chosen board's), each player's found maps and dug maps.
 - `game.js`: the rules on the engine's zones and turns. A peek is private to the player who made it (the engine's zones), a flip is public, and everything left on the board lies face down again at the end of the turn. Each seat's computer memory (what it saw, how it forgets, its slips) is kept in the game's state, so it saves, undoes and goes online with the game.
-- `tests/v2.test.js`: games between computers and games of random taps played side by side with the old version, compared after every move; the engine's fuzz on every board; a peek seen only by the player who made it; carrying over an earlier v2 save.
+- `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 
@@ -20,7 +20,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). The folder, ids and s
 
 ## Its own screen: the v1 table (December 21, 2026)
 
-Patrick's direction: the rebuild on the engine's own table was a big step back from his v1 interface, so the v1 screen is recreated on the engine (`look.js`, with `look.css.js`: the v1 stylesheet byte for byte, a test checks it). Its drawings, words, sizes and places are v1's `ui.js`.
+Patrick's direction: the rebuild on the engine's own table was a big step back from his v1 interface, so the v1 screen is recreated on the engine (`look.js`, with `look.css.js`, its stylesheet). Its drawings, words, sizes and places are v1's `ui.js`.
 - The table: the scoreboard along the top (big scores, each player's found maps under them, tap one to dig it), the line that says what happened, the sand board with the torn map faces, the dashed ring of a peek and the eye as a computer peeks, End turn bottom right, ☰ bottom left, the card that says whose turn it is ("Tap to watch" / "Tap to start your turn"), the two films (a map flying together, a chest dug up), the rules reminders (the found-map note pointing at the map, "What's that?" and the gem picture) and Pass & Play's rings on the tiles the others flipped since your last turn.
 - The front screen: Campaign (its pips, the five opponents with their small boards, locked until the one before is beaten), Pass & Play (2 to 4 names, board size, rules reminders), Continue or start a new game, How to play, Settings (the engine's screen, with prompts and Unlock all opponents).
 - The end: the board stays until a tap, then the results, confetti, Next (the next opponent), Play again, Main menu.
@@ -52,7 +52,7 @@ None so far.
 - Already in place: each device is sent only its own peek (viewFor gives the peeked tile only to the player whose turn it is), and while it's someone else's turn online the others see a curtain, not the peek (privateTurns).
 
 ## Playtest notes built (Dec 24)
-- **Characters:** the five campaign opponents are Pip (Beginner, a cheerful, forgetful sea-turtle hatchling), Captain Barnaby Gull (Novice, a seagull who thinks he's a pirate), Rosa (Normal, a beachcomber with a metal detector), Professor Odessa Finch (Challenging, a precise map collector) and the Sand Sphinx (Master, ancient, remembers everything). They're in `characters.js` (v2's own; data.js stays v1's). When a map is dug, the opponent says its line in a small bubble at the top that fades by itself (the engine's new `TL.say`): its own line when it digs, the other when you do.
+- **Characters:** the five campaign opponents are Pip (Beginner, a cheerful, forgetful sea-turtle hatchling), Captain Barnaby Gull (Novice, a seagull who thinks he's a pirate), Rosa (Normal, a beachcomber with a metal detector), Professor Odessa Finch (Challenging, a precise map collector) and the Sand Sphinx (Master, ancient, remembers everything). They're in `characters.js` . When a map is dug, the opponent says its line in a small bubble at the top that fades by itself (the engine's new `TL.say`): its own line when it digs, the other when you do.
 - **Tiles button:** beside the menu during a game; it opens "Tiles in this game", how many of each there are, never which are still face down (the same sheet as Menu → Tiles).
 - **Top three:** every finished campaign game goes on that opponent's top three (the engine's new campaign leaderboards, `C.top`), ranked by how much you won or lost by, then the most points you scored, then whichever came first, each with its score. They show under each opponent on the Campaign screen, and the end screen says when a game made the list.
 - **Pass & Play peek:** your peeked tile is for you; once your second tile is no match, it hides again, so you can show the screen to the next player, and their turn starts with no hand-over card. The card still comes for who goes first, and when a peeked tile is still showing (two gem pieces, without trying a third).

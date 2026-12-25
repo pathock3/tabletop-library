@@ -1,5 +1,4 @@
-/* Stackjack: the v1 screens (games/stackjack/index.html, its "ui" script), made by v2/tools/v1look.js with the changes in
-   look-ui.patches.json. Do not edit by hand: change the patch list and run the tool. */
+/* Stackjack: its screens. They started as version 1's, connected to the engine; this copy is version 2's own now, so change it here. */
 
 // ---- THE SCREENS ----
 const StackjackV1UI = (HOST) => {

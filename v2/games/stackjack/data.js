@@ -1,4 +1,4 @@
-/* Stackjack: the v1 "data" script (games/stackjack/index.html), with the changes in data.patches.json (v2's rule changes). Do not edit by hand. */
+/* Stackjack: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 // ---- THE RULES AND THE CARDS: everything a rule or a card is lives here; the engine below only does what this says ----
 const GAME_DATA = {
   title: 'Stackjack',

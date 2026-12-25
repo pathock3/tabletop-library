@@ -1,5 +1,4 @@
-/* Advanced Counting: the v1 screens (games/advanced-counting/index.html, its "ui" script), made by v2/tools/v1look.js with the changes in
-   look-ui.patches.json. Do not edit by hand: change the patch list and run the tool. */
+/* Advanced Counting: its screens. They started as version 1's, connected to the engine; this copy is version 2's own now, so change it here. */
 
 const AdvancedCountingV1UI = (HOST) => {
   'use strict';

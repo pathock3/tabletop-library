@@ -1,4 +1,4 @@
-/* Advanced Counting: the v1 "sound" script (games/advanced-counting/index.html), byte for byte. */
+/* Advanced Counting: the sounds. It started as version 1's script; this copy is version 2's own now, so change it here. */
 const Sound = (() => {
   function create({ data, AudioContext, now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) } = {}) {
     let ctx = null, master = null, noise = null, enabled = true, voices = 0;

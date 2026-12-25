@@ -1,4 +1,4 @@
-/* Advanced Counting: the v1 "engine" script (games/advanced-counting/index.html), byte for byte. */
+/* Advanced Counting: the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 const Engine = (() => {
   const D = GAME_DATA;
 

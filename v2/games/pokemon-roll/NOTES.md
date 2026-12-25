@@ -4,10 +4,10 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2).
 
 ## How it is built
 
-- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer player (its `Bots` script), byte for byte (a test checks all three). Every fight is worked out by the old rules, so the game is exactly the same.
+- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer player (its `Bots` script). They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
 - `pieces.js`: one card for every line of the card sheet, drawn with the engine's new **moves** card look (type and weakness across the top, name, health and level, the sprite, the ability, and the six moves in a 2 × 3 grid, 6-5-4 down the left and 3-2-1 down the right, in their element's colours). A shiny card is the same card with its shiny sprite and one more heart. Also the map board, ten dice, and the engine parts (shiny stars, health dials, status tokens, badges, trainer cards, a back per deck). The layout says where each zone sits on screen and in Tabletop Simulator.
 - `game.js`: the engine's table on top of the old rules. The state is the old game's own state plus how far the round on show has got. Each legal move (a tap, a drag or a button) is one of the old game's actions, offered only when the old rules take it.
-- `tests/v2.test.js`: four whole campaigns played by the computer in your seat, side by side with the old game and compared after every step; random taps, drags and buttons over six games (every one taken, every target on the table); the round play-back; the other side placing one card at a time; earlier v2 saves.
+- `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 
@@ -20,7 +20,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2).
 ## Its own screens: the v1 screens (December 21, 2026)
 
 Patrick's direction: the rebuild on the engine's own table was a big step back from his v1 interface, so the v1 screens run on the engine as they were.
-- `look-ui.js` is v1's ui script itself, made by `look-ui.build.js` with the changes in `look-ui.patches.json` (33 small ones, each with its reason). A test checks that the file is exactly the v1 script with those changes, and `look.css.js` is the v1 stylesheet byte for byte.
+- `look-ui.js` is its screens and `look.css.js` its stylesheet: v1's own, with small changes that connect them to the engine; version 2's own files now.
 - `look.js` connects it: every action is an engine move (the old game's own actions, run by the old rules in `game.js`), the other side puts its cards down one at a time as engine moves at the v1 pace, and Undo, saving and online play are the engine's.
 - Back from v1: the main menu with the map dealt out under the title, Professor Oak and the starters (with the boy or girl trainer and the other trainers' level), the five saved games (the engine's five save slots, with their starter, badges, dice and cards), the map's scenes, the battle table with the trainers sliding in, the drag and drop of cards and dice, the round played back card by card, the Crystal animations, the Poké Ball catch, the results, the Champion screen with Keep playing, the Pokédex, the Hall of Fame and the records, How to Play, Settings and the deck info sheets.
 - The Pokédex, Hall of Fame, records and settings already made on the earlier /v2/ page (else in the old game) are copied over once.
