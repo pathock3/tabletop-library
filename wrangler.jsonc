@@ -9,6 +9,9 @@
   "assets": { "directory": "./_site", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // The saves database (Cloudflare D1, free plan), made by Patrick in the dashboard on 2026-12-24. The tables make themselves.
   "d1_databases": [{ "binding": "DB", "database_name": "tabletop-sync", "database_id": "0f86aa52-5edf-4710-9db1-7a4c1f42a616" }],
+  // Playing online with one link (v2/engine/sync/room.js): each game is a Durable Object. new_sqlite_classes is the kind the free plan has.
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "rooms-1", "new_sqlite_classes": ["Room"] }],
   // Branch previews (`wrangler preview`) require this block, even empty.
   "previews": {}
 }

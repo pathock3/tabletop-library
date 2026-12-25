@@ -75,7 +75,7 @@ function storedNames(id) {
   for (const n of [...out]) if (/^look-look-|^look-tl2-|\+/.test(n)) out.delete(n);
   return [...out];
 }
-const ENGINE_NAMES = ['game', 'slot', 'slot:2', 'stash', 'imported', 'players', 'options', 'split', 'teach', 'tips-seen', 'undo', 'settings'];
+const ENGINE_NAMES = ['game', 'slot', 'slot:2', 'stash', 'room', 'joined', 'imported', 'players', 'options', 'split', 'teach', 'tips-seen', 'undo', 'settings'];
 
 for (const id of GAMES) test('reset: every name ' + id + ' stores belongs to a part, said in plain words', () => {
   const { TL, G } = world(id), parts = TL.saves.parts(G), names = storedNames(id).concat(ENGINE_NAMES, G.campaign ? ['campaign', 'campaign:Ana', 'profiles', 'profile'] : []);

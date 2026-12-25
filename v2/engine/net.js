@@ -1,18 +1,20 @@
 /* =====================================================================
-   TL NET: online play and watch links, with no server and no cost.
-   Two browsers talk to each other directly (WebRTC). To find each other they swap two links:
-     1. the host makes an invite link and sends it (text, email, anything);
-     2. the guest opens it and gets a reply link to send back; the host opens or pastes it; they are connected.
-   The only outside help is a STUN server (Cloudflare's and Google's public ones: free, no sign-up), which tells
-   each browser its own public address. Nothing about the game goes through it.
-   If the two networks will not connect directly (some phone and office networks), "Send this game as a link"
-   still works: the whole game travels in a link, and the other player sends one back after their turn.
+   TL NET: online play and watch links. The host's device opens a room on the site's own server (sync/room.js, a Cloudflare
+   Durable Object on the free plan) and sends one link; whoever opens it is connected. The room only passes messages between the
+   host's device and each guest's. It never keeps the game, and there is nothing to send back.
+   A connection that drops (a locked iPad, a tunnel, a reloaded page) is made again by itself, with the same id, so everyone
+   gets their own place back; table.js then sends them the game as it stands.
+     TL.net.host({ code, key })   the host: on('guest', conn) for each new guest, on('open' | 'away' | 'close', f), by(name), end()
+     TL.net.guest({ code, id })   a guest: a conn, with on('host', here => ...) when the host comes and goes
+     conn: id, state ('open' | 'away' | 'closed'), send(obj), on('message' | 'open' | 'away' | 'close', f), close()
+     TL.net.ask(code)             { open, by, host }: is there a game behind this link?
+   With no internet, "Send this game as a link" still works: the whole game travels in a link (pack / unpack).
    ===================================================================== */
 (function (root) {
   'use strict';
   const TL = root.TL || (root.TL = {});
-  const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
-  const CHUNK = 16000;                       // a message is sent in pieces this size (a big game is bigger than one WebRTC message)
+  const CHUNK = 100000;                      // a message is sent in pieces this size (a big game is bigger than one message may be)
+  const BEAT = 20000, QUIET = 45000;         // a sign of life every 20 s; nothing heard for 45 s: the connection is dead
 
   // ---------------- text <-> a short code that fits in a link ----------------
   const b64url = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -42,82 +44,84 @@
     return /^[zp][A-Za-z0-9_-]+$/.test(t) ? t : null;
   }
 
-  // ---------------- one connection ----------------
-  // A wrapper around the data channel: send(obj), on('message' | 'open' | 'close', fn), close()
-  function wrap(pc, chP) {
-    const ev = { message: [], open: [], close: [] };
-    const conn = { pc, state: 'connecting', on: (k, f) => { ev[k].push(f); return conn; } };
-    const fire = (k, x) => ev[k].forEach(f => { try { f(x); } catch (e) { if (root.console) console.error(e); } });
-    let ch = null, parts = [], closed = false;
-    const shut = () => { if (closed) return; closed = true; conn.state = 'closed'; fire('close'); };
-    chP.then(c => {
-      ch = c;
-      c.onopen = () => { conn.state = 'open'; fire('open'); };
-      c.onclose = shut;
-      c.onmessage = e => {
-        const d = String(e.data);
-        if (d[0] === '+') { parts.push(d.slice(1)); return; }                 // a piece of a long message
-        const whole = parts.join('') + d.slice(1); parts = [];
-        let msg; try { msg = JSON.parse(whole); } catch (err) { return; }
-        fire('message', msg);
-      };
-      if (c.readyState === 'open') { conn.state = 'open'; fire('open'); }
+  // ---------------- one connection to the room, made again whenever it drops ----------------
+  const newId = n => { const a = new Uint8Array(n || 12); root.crypto.getRandomValues(a); return b64url(a); };
+  // the server is at the top of the site, wherever this page is in it
+  const at = (code, q) => { const l = root.location; return l.origin + l.pathname.replace(/\/v2\/.*$/, '/').replace(/[^/]*$/, '') + 'api/room/' + code + (q || ''); };
+  const supported = () => typeof root.WebSocket !== 'undefined' && /^https?:$/.test(root.location.protocol);
+  const FINAL = { 4404: 'none', 4403: 'none', 4409: 'full', 4410: 'ended', 4401: 'removed', 4000: 'again' };          // (room.js) no use trying again
+  function emitter() {
+    const ev = {};
+    return { on(k, f) { (ev[k] = ev[k] || []).push(f); return this; }, fire(k, x) { (ev[k] || []).slice().forEach(f => { try { f(x); } catch (e) { if (TL.trouble && root.reportError) root.reportError(e); else if (root.console) console.error(e); } }); } };
+  }
+  const pieces = obj => { const s = JSON.stringify(obj), out = []; for (let i = 0; i === 0 || i < s.length; i += CHUNK) out.push((i + CHUNK < s.length ? '+' : '.') + s.slice(i, i + CHUNK)); return out; };
+  const joiner = () => { let parts = []; return { reset() { parts = []; }, add(d) { if (d[0] === '+') { parts.push(d.slice(1)); return null; } const whole = parts.join('') + d.slice(1); parts = []; try { return JSON.parse(whole); } catch (e) { return null; } } }; };
+  // f: { open(), message(m), away(), end(why) }
+  function line(url, f) {
+    let ws = null, tries = 0, timer = null, beat = null, heard = 0, over = false, up = false, probe = null;
+    const L = { get up() { return up; }, tries: () => tries, send(x) { if (!up) return false; try { ws.send(typeof x === 'string' ? x : JSON.stringify(x)); return true; } catch (e) { return false; } }, stop };
+    function lost() { if (!ws) return; const w = ws; ws = null; w.onopen = w.onmessage = w.onclose = w.onerror = null; try { w.close(); } catch (e) { /* gone */ } const was = up; up = false; clearInterval(beat); if (over) return; tries++; if (was) f.away(); again(); if (!was && f.failed) f.failed(tries); }
+    function again() { clearTimeout(timer); timer = setTimeout(open, Math.min(15000, 400 * Math.pow(2, Math.min(tries, 6)))); }
+    function open() {
+      if (over || ws) return; clearTimeout(timer);
+      const w = ws = new root.WebSocket(url.replace(/^http/, 'ws'));
+      const slow = setTimeout(() => { if (ws === w && !up) lost(); }, 12000);
+      w.onopen = () => { clearTimeout(slow); if (ws !== w) return; up = true; heard = Date.now(); clearInterval(beat); beat = setInterval(() => { if (Date.now() - heard > QUIET) lost(); else L.send('p'); }, BEAT); f.open(); };
+      w.onmessage = e => { heard = Date.now(); if (String(e.data) === 'q') return; tries = 0; let m = null; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.over) { stop(); f.end(FINAL[m.over] || 'ended'); return; } f.message(m); };
+      w.onclose = e => { clearTimeout(slow); if (ws !== w) return; const why = FINAL[e.code]; if (why) { stop(); f.end(why); } else lost(); };
+      w.onerror = () => { /* onclose follows */ };
+    }
+    function stop() { if (over) return; over = true; up = false; clearTimeout(timer); clearInterval(beat); clearTimeout(probe); if (root.removeEventListener) { root.removeEventListener('online', wake); root.document.removeEventListener('visibilitychange', wake); root.removeEventListener('pageshow', wake); } const w = ws; ws = null; if (w) setTimeout(() => { try { w.onclose = null; w.close(); } catch (e) { /* gone */ } }, 50); }
+    // back on the screen, or back online: iPad Safari may have dropped the connection without a word, so ask at once
+    function wake() {
+      if (over || root.document.visibilityState === 'hidden') return;
+      if (!ws) { tries = 0; open(); return; }
+      if (up) { const w = ws, t = Date.now(); L.send('p'); clearTimeout(probe); probe = setTimeout(() => { if (ws === w && heard < t) lost(); }, 4000); }
+    }
+    root.addEventListener('online', wake); root.document.addEventListener('visibilitychange', wake); root.addEventListener('pageshow', wake);
+    open();
+    return L;
+  }
+
+  function host(o) {
+    const E = emitter(), conns = {}; let name = null;
+    const L = line(at(o.code, '?as=host&key=' + o.key), {
+      open() { if (name !== null) L.send({ by: name }); H.state = 'open'; E.fire('open'); },
+      away() { H.state = 'away'; E.fire('away'); }, failed: n => E.fire('failed', n), end(why) { H.state = 'closed'; E.fire('close', why); },
+      message(m) {
+        if (m.in) { const c = H.conn(m.in); c._join.reset(); return; }
+        if (m.out) { const c = conns[m.out]; if (c && c.state === 'open') { c.state = 'away'; c._fire('away'); } return; }
+        if (m.from && typeof m.d === 'string') { const c = H.conn(m.from); if (c.state === 'closed') return; const x = c._join.add(m.d); if (c.state !== 'open') { c.state = 'open'; c._fire('open'); } if (x) c._fire('message', x); }
+      },
     });
-    pc.addEventListener('connectionstatechange', () => { if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) { if (pc.connectionState !== 'disconnected') shut(); else setTimeout(() => { if (pc.connectionState === 'disconnected') shut(); }, 8000); } });
-    conn.send = obj => {
-      if (!ch || ch.readyState !== 'open') return false;
-      const s = JSON.stringify(obj);
-      const n = Math.max(1, Math.ceil(s.length / CHUNK));
-      for (let i = 0; i < n; i++) ch.send((i < n - 1 ? '+' : '.') + s.slice(i * CHUNK, (i + 1) * CHUNK));
-      return true;
+    const H = {
+      code: o.code, key: o.key, state: 'connecting', on(k, f) { E.on(k, f); return H; },
+      by(n) { name = String(n || ''); L.send({ by: name }); },
+      // the guest with this id (made if new: a guest who comes back after the host's page was reloaded has the id they had)
+      conn(id) {
+        if (conns[id] && conns[id].state !== 'closed') return conns[id];
+        const e = emitter();
+        const c = conns[id] = { id, state: 'away', on(k, f) { e.on(k, f); return c; }, _fire: e.fire, _join: joiner(),
+          send(obj) { if (c.state === 'closed') return false; return pieces(obj).every(d => L.send({ to: id, d })); },
+          close() { if (c.state === 'closed') return; c.state = 'closed'; L.send({ kick: id }); e.fire('close'); } };
+        E.fire('guest', c);
+        return c;
+      },
+      end() { if (!L.send({ end: 1 })) { /* the room is deleted by itself after a day */ } H.state = 'closed'; setTimeout(() => L.stop(), 200); },
+      stop() { L.stop(); },
     };
-    conn.close = () => { try { if (ch) ch.close(); } catch (e) { /* already */ } try { pc.close(); } catch (e) { /* already */ } shut(); };
-    return conn;
+    return H;
   }
-  // wait until the browser has found its addresses (or give up after a few seconds and use what it has)
-  const gathered = pc => new Promise(res => {
-    if (pc.iceGatheringState === 'complete') return res();
-    const done = () => { if (pc.iceGatheringState === 'complete') res(); };
-    pc.addEventListener('icegatheringstatechange', done);
-    setTimeout(res, 4000);
-  });
-  const supported = () => typeof RTCPeerConnection !== 'undefined';
+  function guest(o) {
+    const E = emitter(), J = joiner();
+    const L = line(at(o.code, '?as=' + o.id), {
+      open() { J.reset(); c.state = 'open'; E.fire('open'); }, away() { c.state = 'away'; E.fire('away'); }, failed: n => E.fire('failed', n), end(why) { c.state = 'closed'; E.fire('close', why); },
+      message(m) { if (typeof m.host === 'boolean') { J.reset(); c.host = m.host; E.fire('host', m.host); } else if (typeof m.d === 'string') { const x = J.add(m.d); if (x) E.fire('message', x); } },
+    });
+    const c = { id: o.id, state: 'connecting', host: false, on(k, f) { E.on(k, f); return c; }, send: obj => pieces(obj).every(d => L.send({ d })), close() { if (c.state === 'closed') return; c.state = 'closed'; L.stop(); } };
+    return c;
+  }
+  async function ask(code) { const r = await root.fetch(at(code)); if (!r.ok) throw new Error('The game server did not answer.'); return r.json(); }
 
-  // The host side: make an invite. meta travels in the link (who invites, which game, what for).
-  async function invite(meta) {
-    if (!supported()) throw new Error('This browser cannot play online.');
-    const pc = new RTCPeerConnection({ iceServers: ICE });
-    const ch = pc.createDataChannel('tl', { ordered: true });
-    await pc.setLocalDescription(await pc.createOffer());
-    await gathered(pc);
-    const code = await pack({ v: 1, meta, sdp: pc.localDescription.sdp });
-    const conn = wrap(pc, Promise.resolve(ch));
-    conn.code = code;
-    conn.accept = async replyCode => {
-      const r = await unpack(replyCode);
-      if (!r || r.v !== 1 || !r.sdp) throw new Error('That is not a reply link.');
-      await pc.setRemoteDescription({ type: 'answer', sdp: r.sdp });
-      conn.peer = r.meta || {};
-      return conn.peer;
-    };
-    return conn;
-  }
-  // The guest side: open an invite code, make the reply code.
-  async function join(code, meta) {
-    if (!supported()) throw new Error('This browser cannot play online.');
-    const inv = await unpack(code);
-    if (!inv || inv.v !== 1 || !inv.sdp) throw new Error('That is not an invite link.');
-    const pc = new RTCPeerConnection({ iceServers: ICE });
-    const chP = new Promise(res => { pc.ondatachannel = e => res(e.channel); });
-    await pc.setRemoteDescription({ type: 'offer', sdp: inv.sdp });
-    await pc.setLocalDescription(await pc.createAnswer());
-    await gathered(pc);
-    const conn = wrap(pc, chP);
-    conn.peer = inv.meta || {};
-    conn.code = await pack({ v: 1, meta, sdp: pc.localDescription.sdp });
-    return conn;
-  }
-  const peek = async code => { const x = await unpack(code); return x && x.meta; };
-
-  TL.net = { pack, unpack, codeFrom, invite, join, peek, supported, ICE };
+  TL.net = { pack, unpack, codeFrom, host, guest, ask, newId, supported };
 })(typeof window !== 'undefined' ? window : globalThis);
