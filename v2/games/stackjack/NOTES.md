@@ -22,6 +22,7 @@ Everything you see and tap: the main menu with its fan of cards and chips, the t
 
 ## Known limits
 
+- **A bug, not fixed (found December 25, 2026 by the fairness tool):** with two Last Calls face up at the end of a round, the first can make the other's owner discard theirs (Holdout), and the round then stops with an error (`H.reveal` in `rules.js` looks for the card that is gone). About 1 game in 2,000 between computers: `node v2/tools/balance.js stackjack --levels hard,easy,medium,hard --seed 1098 --games 1`.
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (a whole game against the three computer players, and random taps).
 
 ## Bugs found in the old version

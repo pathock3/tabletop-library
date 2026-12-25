@@ -17,7 +17,7 @@ Paths are from the repository's root. Only version 2 changes: version 1's copy o
 8. **Does a game in progress survive?** Run the tests again.
    - The kept save opens and plays on: leave `version` alone. Players are told nothing (Patrick: say the rules changed only when it broke the save).
    - It fails: raise `version` in `game.js`, then record again. People with a game in progress are told that the rules changed and asked to start a new one.
-9. **Is it still fair?** If the change could shift the balance, play the computers against each other and give Patrick the numbers: length, busts or ties, wins by seat. `v2/spec/testing.md` says how.
+9. **Is it still fair?** If the change could shift the balance, run `node v2/tools/balance.js <id>` before and after (`v2/spec/testing.md`) and give Patrick the numbers: length, ties, wins by turn order and by level.
 10. **`NOTES.md`**: his change with the date, in his words, and anything you settled. Then "Finishing a change" in the root `CLAUDE.md`.
 
 Suggest a change that follows from his (a card that became too strong, say). Don't make it.

@@ -134,11 +134,20 @@ test('replays: a game\'s record (seed, options and steps) plays the same game ag
 });
 
 test('balance tester: computer against computer reports seats, levels and length, and the harder level wins more', () => {
-  const r = TL.balance(Sample, { games: 30, seats: 2, levels: ['hard', 'easy'] });
-  assert.equal(r.finished, 30);
+  const r = TL.balance(Sample, { games: 30, seats: 2, levels: ['easy', 'hard'] });
+  assert.equal(r.finished, 30); assert.match(r.text, /Wins by level, per seat played: easy/);
   assert.equal(Math.round(r.bySeat.reduce((a, b) => a + b, 0) + (r.draws / r.finished) * 100), 100);
   assert.ok(r.byLevel.hard > r.byLevel.easy, JSON.stringify(r.byLevel));
-  assert.match(r.text, /Wins by seat/);
+  assert.match(TL.balance(Sample, { games: 6, seats: 2 }).text, /Wins by turn order: player 1 .*Too few games to say/s);
+  // a made-up game: the reports call what is lopsided lopsided, counting from whoever starts, and nothing else
+  const made = f => TL.balance({ id: 'made', seats: { min: 2, max: 2 } }, Object.assign({ games: 400, play: f }, f.levels ? { levels: f.levels } : {}));
+  const turn = made(({ seed, random }) => ({ winners: [(seed + (random.next() < 0.7 ? 0 : 1)) % 2], steps: 1, order: [seed % 2, 1 - (seed % 2)] }));
+  assert.ok(turn.bySeat[0] > 60 && /turn order matters: player 1/.test(turn.findings.join()), turn.text);
+  const even = made(({ random }) => ({ winners: [random.next() < 0.5 ? 0 : 1], steps: 1 })); assert.deepEqual(even.findings, [], even.text);
+  const upside = made(Object.assign(({ lineup, random }) => ({ winners: [random.next() < 0.8 ? lineup.indexOf('easy') : lineup.indexOf('hard')], steps: 1 }), { levels: ['easy', 'hard'] }));
+  assert.match(upside.findings.join(), /hard wins less than easy/);
+  assert.match(made(({ seed }) => { if (seed === 7) throw new Error('oops'); return { winners: [seed % 2], steps: 1 }; }).findings.join(), /1 of 400 games broke with an error.*seed 7.*oops/);
+  assert.match(made(({ seed }) => (seed % 4 ? { winners: [seed % 2], steps: 1 } : null)).findings.join(), /100 of 400 games never ended/);
 });
 
 test('engine/all.js lists every engine file, so one tag gives a game the whole engine', () => {

@@ -22,6 +22,8 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 
 ## Known limits
 
+- **A bug, not fixed (found December 25, 2026 by the fairness tool):** with the Survivor or Benders factions a card can end up in two places at once, mostly after a retreat or Allegiances. About 1 game in 8 with factions; never with the Basic cards.
+- Between two computers, about 1 game in 4 with the Basic cards runs into `maxTurns` and is a draw.
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (games against the computer to a captured flag, and random taps).
 
 ## Bugs found in the old version

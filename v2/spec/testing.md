@@ -43,9 +43,10 @@ No test here sees layout: jsdom has none. If your workspace has no real browser,
 | `menu.test.js` | the shelves' menu |
 | `together.test.js` | online play between pages, through the real room |
 | `old-pages.test.js` | version 1's pages are unchanged |
+| `balance.test.js` | the fairness tool can play every game that has computer players |
 | `guides.test.js` | the guides match the code |
 
-Helpers: `helpers.js` (load the engine or a game in Node, `piecesProblems`), `pages.js` (open a real page), `golden.js`, `devices.js` and `room-net.js` (stand-ins for devices and Cloudflare).
+Helpers: `helpers.js` (load the engine or a game in Node, `piecesProblems`), `pages.js` (open a real page), `golden.js`, `fair.js` (computer against computer), `devices.js` and `room-net.js` (stand-ins for devices and Cloudflare).
 
 ## A game's tests
 
@@ -60,6 +61,16 @@ Helpers: `helpers.js` (load the engine or a game in Node, `piecesProblems`), `pa
 
 ## Is it fair?
 
-`TL.balance(Game, { games, seats, levels })` in `engine/testing.js` plays computer against computer and reports wins by seat and by level, game length, ties, and which pieces the winner held. `TL.balanceSweep` compares the values of a setup choice.
+```sh
+node v2/tools/balance.js <game id>      # or --all; 400 games a test, a minute each at most
+```
 
-`node v2/tools/balance.js crazy-eights --seats 3` prints it for a game made of only `pieces.js` and `game.js`. **It can't load a game with other scripts (`data.js`, `rules.js`), so today it fails for every game on the shelf.** For those, load the game the way its own test does, in a script outside the repository, and call `TL.balance` there.
+It plays the computers against each other, twice: everybody at one level (does turn order matter?), then the levels against each other (does a stronger one win more?). `--seats 3`, `--games 2000`, `--seconds 300`, `--levels hard,easy`, `--variant darts` change that; the top of the tool lists them all. "Player 1" is whoever starts, so it is turn order even when the starter is drawn by lot.
+
+- **Read `Stands out` first.** It names only what chance would almost never explain. "Too few games" means just that: raise `--games` and `--seconds` (Dig Dig BOOM! needs about a second a game).
+- **Computer players are not people.** A result says how the game goes in their hands. Give Patrick the numbers as findings; the rules are his to change.
+- A game for one player with no computer players can't be tested, and the tool says so.
+
+**A new game needs nothing for this** when its computer players are the engine's (`bots` or `score`). A game that plays computer players inside its own rules says how in its `tests/balance.js`; `v2/tests/fair.js` describes the file and `omg-babies` has the shortest one. `tests/balance.test.js` plays a few games of every game, and fails for one that needs the file and has none.
+
+Underneath is `TL.balance` in `engine/testing.js`. `TL.balanceSweep` (`--option name --values 2,3,5`) compares the values of a setup choice, for games on the engine's own computer players.

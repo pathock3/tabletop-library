@@ -94,7 +94,7 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 |---|---|
 | `tools/pieces-csv.js` | `node v2/tools/pieces-csv.js <id>`: writes a game's `pieces.csv` from its `pieces.js`. |
 | `tools/golden.js` | `node v2/tools/golden.js <id>`: records a game's test games again after a rule change. |
-| `tools/balance.js` | `node v2/tools/balance.js crazy-eights --seats 3`: computer against computer, is it fair? See `spec/testing.md` for its limit. |
+| `tools/balance.js` | `node v2/tools/balance.js <game id>` (or `--all`): computer against computer, is it fair? See `spec/testing.md`. |
 | `tools/sheet-pull.js` | `node v2/tools/sheet-pull.js <id>`: brings a game's sheets in from Google Sheets. |
 | `tools/tts.js` | `node v2/tools/tts.js <id>`: the Tabletop Simulator export. |
 | `tools/browser-check.js` | Opens every game in Safari's engine. GitHub runs it. |

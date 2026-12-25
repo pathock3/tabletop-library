@@ -92,3 +92,7 @@ Settings (under More) is the engine's screen; Reset game data covers the game in
 - The cards are v2.7.1, imported once from Patrick's sheet; the game never reads the sheet.
 - The layout was designed for a sideways iPad and scales down on shorter screens (`DDB.screen.designHeight`). Inside it use `VW()`, `VH()` and `rr(el)`, not `innerWidth`, `innerHeight` or `getBoundingClientRect`.
 - Open rules questions: `games/dig-dig-boom/QUESTIONS.md`. How the opponents think and the balance studies: `AI.md`, `BALANCE.md` and `GRIT-EXPERIMENT.md` beside it.
+
+## Known limits
+
+- **Not settled in the rules (found December 25, 2026 by the fairness tool):** if two players in the final round both have Mines that can no longer be beaten, neither Dig ever ends. 1 game in 368 between computers (seed 368, all Medium).
