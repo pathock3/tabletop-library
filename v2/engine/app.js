@@ -476,7 +476,7 @@
       return o2;
     }
     function toStart() {
-      stopReplay(); if (files) openFile(null); if (!visiting()) { theirs = false; store.del('visit'); }
+      dropFront(); stopReplay(); if (files) openFile(null); if (!visiting()) { theirs = false; store.del('visit'); }
       importOld();
       const screen0 = screen;
       screen = 'start'; stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
@@ -484,7 +484,9 @@
       table.el.style.display = 'none'; splitBox.style.display = 'none'; shell.showMenuButton(false);
       const front = G.look && G.look.start ? lookFront() : shell.start(startOpts());
       tellBroken();
+      const no = ++frontNo;
       front.then(c => {
+        if (no !== frontNo) return;          // (dropFront)
         const text = c.action === 'continue' ? savedText(c.file) : null, r = text === null ? {} : readSave(text);
         if (c.action === 'continue' && !r.ok) { delete toldOf[(r.x || {}).game]; toStart(); tellBroken(c.file); }          // (a front screen offered a save that can't go on: say why)
         else if (c.action === 'continue' && load(text)) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
@@ -493,7 +495,9 @@
       });
     }
     // a game's own front screen (G.look.start): Continue, or a new game with its players and options
-    let curFront = null;
+    let curFront = null, frontNo = 0;
+    // a game that arrives while the front screen is up (joining someone online, a game sent as a link): the front screen goes
+    function dropFront() { frontNo++; if (curFront) curFront.remove(); curFront = null; shell.dropStart(); }
     const camOpts = { speed: () => shell.settings.speed, reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) };
     function lookFront() {
       const F = doc.createElement('div'); F.className = 'tl-look-front'; F.style.cssText = 'position:absolute;inset:0;z-index:50;'; el.appendChild(F);
@@ -592,7 +596,7 @@
         read: () => (screen === 'table' && save && saveName() ? store.get(saveName()) : null),
         saved: () => { const text = savedText(); return readSave(text).ok ? text : null; },
         load: text => { if (!load(text)) return false; store.set(saveName(), text);          // (kept, so a reload, Undo and whose turn it is go by it; someone else's game apart from yours)
-          shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } return true; },
+          dropFront(); shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } return true; },
         info: text => { try { const x = JSON.parse(text), s = G.decode(x.state), act = TL.active(G, s), hs = x.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
           return { game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), humans: hs, names: x.players.map(p => p.name), over: G.isOver(s), bots: x.players.map((p, i) => (p.kind === 'bot' ? i : -1)).filter(i => i >= 0) }; } catch (e) { return null; } },
         same: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); delete x.seen; delete y.seen; delete x.at; delete y.at; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return a === b; } },

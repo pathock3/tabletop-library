@@ -135,13 +135,16 @@
     const LEVELS = game.levels || [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }];
     const colour = i => (TL.tabletop ? TL.tabletop.COLOURS[(game.seats && game.seats.colours ? game.seats.colours[i] : TL.SEAT_COLOURS[i])] : '#ccc');
 
+    let startLayer = null;
+    // the start screen goes without a choice made on it: a game arrived by itself (someone else's, online or from a link)
+    function dropStart() { if (startLayer && startLayer.el.parentNode) startLayer.close(); startLayer = null; }
     function start(opts = {}) {
       return new Promise(resolve => {
         const min = (game.seats && game.seats.min) || 1, max = (game.seats && game.seats.max) || 1;
         const last = (st && st.json('players')) || null;
         let n = Math.max(min, Math.min(max, last ? last.length : Math.max(min, Math.min(max, game.defaultSeats || (max > 1 ? 2 : 1)))));
         const players = [...Array(max).keys()].map(i => (last && last[i]) || { kind: i === 0 ? 'human' : (game.bots === false ? 'human' : 'bot'), level: game.defaultLevel || 'medium', name: i === 0 ? 'You' : 'Player ' + (i + 1) });
-        const L = layer('sh-start', '');
+        const L = layer('sh-start', ''); startLayer = L;
         const always = game.faceToFace === 'always';          // (a game for several people on one iPad that only works with each at their own side)
         let split = always || !!(st && st.get('split') === '1');
         const picks = Object.assign({}, ...(game.options || []).filter(x => typeof x.default !== 'function').map(x => ({ [x.id]: x.default !== undefined ? x.default : x.choices[0][0] })), (st && st.json('options')) || {});
@@ -389,7 +392,7 @@
       });
     }
     const forgetTips = () => { seen.clear(); };
-    return { el: R, start, menu, help, settingsScreen, resetScreen, ask, forgetTips, sheet, copyBox, savedGames, toast, tip, coach, story, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
+    return { el: R, start, dropStart, menu, help, settingsScreen, resetScreen, ask, forgetTips, sheet, copyBox, savedGames, toast, tip, coach, story, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
   }
   TL.shell = { create };
 })(typeof window !== 'undefined' ? window : globalThis);

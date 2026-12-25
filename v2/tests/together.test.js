@@ -245,6 +245,7 @@ for (const realtime of [false, true]) {
     add(host); await wait(() => count(host) === 1, 'the host\'s move');
     const g = await connect(host, `https://${tag}engine-ann.test`, 'with', 'Ann', (o, h) => enginePage(o, h, realtime));
     await wait(() => count(g) === 1, 'the guest seeing the host\'s game');
+    assert.ok(!g.document.querySelector('.sh-start'), 'the guest\'s own start screen is out of the way');
     const stored = (w, n = 'game') => JSON.parse(w.localStorage.getItem(`tl2-engine-toy${realtime ? '-clock' : ''}-${n}`) || '{"state":{}}').state.n;
     assert.equal(stored(g, 'visit'), 1, 'and keeps it, so Undo and whose turn it is go by the right game');
     add(g); await wait(() => count(host) === 2, 'the guest\'s move on the host');
