@@ -1,0 +1,16 @@
+{
+ "games": {
+  "random taps": [
+   "151 steps 836ee547562eaf25",
+   "151 steps c77832c5801416ed",
+   "151 steps a2cb7af33359bc3d",
+   "151 steps f9533d79690d391d",
+   "151 steps 519425642e31204e",
+   "151 steps 93c4c302ec93ec8c"
+  ]
+ },
+ "save": {
+  "version": 1,
+  "state": {"s":{"mode":"gauntlet","progress":{"rows":[0,0,0,0,0,0,0,0,0,0],"best":null},"n":39,"phase":"run","result":null,"before":null}}
+ }
+}

@@ -1,0 +1,21 @@
+# Memorize Pi
+
+Patrick's memory app for the first 100 decimal places of pi, and the prototype of a printed deck of 101 cards. Built on the engine from Patrick's spec (December 2026). It never checks an answer: the player says when they made a mistake.
+
+- `data.js` digits (copied from the spec, never calculated), row colours, how long the celebrations last · `rules.js` the rules (`Engine`) · `look-ui.js`, `look.css.js`, `look.js` the screens · `game.js` the engine definition · `pieces.js` the 101 printed cards (`pieces.csv`).
+- The grid is the engine's front screen; a row or a Gauntlet run is a game on its table. What is kept for good (rows cleared, best run) is `look-progress`, for each profile.
+- Nothing on a card changes but which side is up. Outlines and movement are around the cards.
+
+## Calls the spec does not cover
+
+- **An upright iPad shows an open row as two lines of five**, like a phone. In one line the cards would be no bigger than on the grid. Sideways it is one line of ten. (`fit()` in `look-ui.js`: `lines`.)
+- **Turning a card back down during an attempt is fine**: the row clears when all ten are up.
+- **During a celebration the cards, Flip all up and Flip all down wait**; I messed up and Back to grid work. The row counts as cleared from the tenth flip, so closing the app then keeps it.
+- **Stop before the first flip** goes back to the grid and records nothing. I messed up needs a flipped card.
+- **A Gauntlet closed in the middle is not kept.** Its result counts from I messed up, Stop or card 100.
+- **The missed card gets a red outline** when a run ends.
+- **No Undo button and no online rows** (the spec leaves out anything online; a flip is taken back by flipping again), so the menu does not have the engine's rows, and Settings leaves out the Undo rule.
+- **No sounds.**
+- Reset progress is in the ☰ menu on the grid and asks first. Settings also has the engine's own Reset game data.
+
+Checked in a simulated browser only, not on a real iPad.

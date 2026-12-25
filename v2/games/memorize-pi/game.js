@@ -1,0 +1,27 @@
+/* Memorize Pi on the engine (TL.defineGame). The rules are rules.js, the screens look.js and look-ui.js. The state is { s }. */
+const MemorizePiGame = (() => {
+  const E = Engine, D = GAME_DATA, WORDS = { flip: 'Flip a card', up: 'Flip all up', down: 'Flip all down', miss: 'I messed up', next: 'Next row', stop: 'Stop', finish: 'Finish', again: 'Try again' };
+  const moves = {}; for (const m of Object.keys(WORDS)) moves[m] = (st, a) => E.move(st.s, m, a && a.i);
+  return TL.defineGame({
+    id: 'memorize-pi', version: 1,
+    title: D.title, tagline: 'Learn 100 digits of pi, one row at a time.', credits: 'By Patrick Blim-Hockberger',
+    seats: { min: 1, max: 1 },
+    components: MemorizePiPieces.components, faces: MemorizePiPieces.faces, layout: MemorizePiPieces.layout,
+    theme: 'felt',
+    look: (typeof window !== 'undefined' ? window : globalThis).MemorizePiLook, dock: false,          // (no Undo: a flip is taken back by flipping again)
+    help: 'Checkpoints: say each digit, then flip its card to check. Flip all ten with no mistakes to clear the row.\n\nGauntlet: start at 3. and see how far you get.\n\nMade a mistake? Tap I messed up.',
+    setup: o => ({ s: E.newState(o.options || {}) }),
+    active: () => [0],
+    isOver: () => false,
+    moves,
+    candidates: st => {
+      const s = st.s, out = [], A = (move, args) => out.push({ move, args: args || {} });
+      if (s.mode === 'row' && s.phase === 'play') { s.up.forEach((_, i) => A('flip', { i })); A('up'); A('down'); if (s.live) A('miss'); }
+      else if (s.mode === 'row') { A('miss'); if (s.row + 1 < E.ROWS) A('next'); }
+      else { if (s.phase === 'run') A('flip'); if (s.phase !== 'over' && s.n) A('miss'); if (s.phase === 'run' && s.n) A('stop'); if (s.phase === 'party') A('finish'); if (s.phase === 'over') A('again'); }
+      return out;
+    },
+    viewFor: st => ({ s: st.s }),
+    describe: m => WORDS[m.move] || m.move,
+  });
+})();
