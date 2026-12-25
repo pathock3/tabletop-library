@@ -66,7 +66,8 @@
 .tl-dock[hidden] { display: none; }
 .tl-online { position: fixed; z-index: 9995; left: 50%; top: max(6px, env(safe-area-inset-top)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 9px; border-radius: 99px; border: 0; background: rgba(20, 16, 30, .82); color: #fff; font: 700 13px/1.2 -apple-system, system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; }
 .tl-online i { width: 9px; height: 9px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px #4ade80; }
-.tl-online i.wait { background: #fbbf24; box-shadow: 0 0 6px #fbbf24; }
+.tl-online i.tl-wait { background: #fbbf24; box-shadow: 0 0 6px #fbbf24; }
+.tl-online.mini { padding: 4px 8px; } .tl-online.mini span { display: none; }
 .tl-online[hidden] { display: none; }
 .tl-b { pointer-events: auto; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid rgba(255,255,255,.28); background: rgba(20,16,30,.72); color: #fff;
   font: 600 15px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; touch-action: manipulation;
@@ -177,7 +178,7 @@
     const block = doc.createElement('div'); block.className = 'tl-block'; block.hidden = true; block.innerHTML = '<div class="tl-pill"></div>';
     ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t => block.addEventListener(t, e => { e.stopPropagation(); if (t !== 'touchstart' && t !== 'pointerdown') e.preventDefault(); }, true));
     // a small sign on the table while you play together online: who is connected; a tap opens the online menu
-    const online = doc.createElement('button'); online.className = 'tl-online'; online.hidden = true; online.setAttribute('aria-label', 'Playing online: open the online menu');
+    const online = doc.createElement('button'); online.className = 'tl-online'; online.hidden = true; online.setAttribute('aria-label', 'Playing online: open the online menu');          // (words for a few seconds, then a dot)
     const mount = () => { doc.body.appendChild(block); doc.body.appendChild(dock); doc.body.appendChild(online); };
     if (doc.body) mount(); else doc.addEventListener('DOMContentLoaded', mount);
     doc.addEventListener('pointerdown', look, true); doc.addEventListener('keydown', look, true);
@@ -207,7 +208,8 @@
         if (!s) { who = 'Waiting for someone to join'; wait = true; }
         else if (s.role === 'host') { const n = s.conns.filter(c => c.state === 'open').length, gone = s.conns.filter(c => c.state !== 'open'); wait = !n || S.room.net.state !== 'open'; who = S.room.net.state !== 'open' ? 'Reconnecting\u2026' : !n ? 'Waiting for ' + (gone[0].peerName || 'them') + ' to come back' : n === 1 ? '1 other device connected' : n + ' other devices connected'; }
         else { wait = !!s.away; who = s.away ? awayText(s) : s.role === 'watcher' ? 'Watching ' + (s.peerName || 'the game') : 'Playing with ' + (s.peerName || 'the host'); }
-        const t = '<i' + (wait ? ' class="wait"' : '') + '></i>' + esc(who); if (online.dataset.t !== t) { online.dataset.t = t; online.innerHTML = t; }
+        const t = '<i' + (wait ? ' class="tl-wait"' : '') + '></i>' + (s && s.role === 'host' && s.conns.length > 1 ? s.conns.filter(c => c.state === 'open').length : '') + '<span>' + esc(who) + '</span>';
+        if (online.dataset.t !== t) { online.dataset.t = t; online.innerHTML = t; online.classList.remove('mini'); clearTimeout(S.miniT); S.miniT = setTimeout(() => online.classList.add('mini'), 6000); }          // (news in words, then only its dot, so it does not sit on the game's title)
       }
       if (typeof h.dock === 'function') { let d = null; try { d = h.dock(); } catch (e) { d = null; } placeDock(d); }          // (a game whose free corner moves from screen to screen)
       const u = $('.tl-undo'), r = $('.tl-redo');
@@ -403,7 +405,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
           try { await navigator.clipboard.writeText(link); toast('Copied'); } catch (e) { const b = box(); if (b) { b.focus(); b.select(); } toast('Select the link and copy it'); }
           return;
         }
-        if (what === 'mkinvite') return makeInvite(el.dataset.role);
+        if (what === 'mkinvite') return await makeInvite(el.dataset.role);          // (awaited: a server that can't be reached is told in the panel)
         if (what === 'join') return doJoin(d);
         if (what === 'nojoin') { if (S.joining) S.joining.close(); S.joining = null; ownBack(st.get('stash') !== null); return closePanel(); }
         if (what === 'opengame') { clearHash(); closePanel(); put(d.text, false); toast('Here is the game ' + ((d.meta && d.meta.by) || 'you were sent') + '.'); return; }
