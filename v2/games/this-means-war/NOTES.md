@@ -22,8 +22,6 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 
 ## Known limits
 
-- **A bug, not fixed (found December 25, 2026 by the fairness tool):** with the Survivor or Benders factions a card can end up in two places at once, mostly after a retreat or Allegiances. About 1 game in 8 with factions; never with the Basic cards.
-- Between two computers, about 1 game in 4 with the Basic cards runs into `maxTurns` and is a draw.
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (games against the computer to a captured flag, and random taps).
 
 ## Bugs found in the old version
@@ -45,3 +43,11 @@ Settings is new here (v1 had none): beside How to Play on the main menu, and in 
 ## Earlier rulings
 
 What was settled in version 1 is in `games/this-means-war/DECISIONS.md`. Where this file says something newer, this file wins.
+
+## To consider when revising
+
+Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js this-means-war`), so people may fare differently.
+
+- **The factions are uneven:** Benders win 70% of their games, Mordor 45%, Fellowship 43%, Survivor 38%, Game of Thrones 36%, Pokémon 26%. Even would be 43%, since 14% end with no winner. The computer plays them simply, and the bug below may be part of it.
+- **A bug, not fixed (found December 25, 2026 by the fairness tool):** with the Survivor or Benders factions a card can end up in two places at once, mostly after a retreat or Allegiances. About 1 game in 8 with factions; never with the Basic cards.
+- Between two computers, about 1 game in 4 with the Basic cards runs into `maxTurns` and is a draw.

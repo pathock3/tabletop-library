@@ -38,3 +38,10 @@ Settings is the engine's screen, opened by v1's gear. The rows and the parts of 
 ## Decisions from version 1 that still hold
 
 - Four two-player games in one box, from Patrick's "Mini Roll & Writes" doc. Open rules questions and earlier rulings: `games/mini-roll-writes/DECISIONS.md`.
+
+## To consider when revising
+
+Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js mini-roll-writes`), so people may fare differently.
+
+- **Where's the Lie?: whoever starts wins 59%.** The other three games are fair.
+- **Hard is no better than Normal** in Wizard Battleship (65% and 67%) and Target Practice (55% and 57%).

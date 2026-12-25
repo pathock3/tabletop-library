@@ -42,3 +42,10 @@ Settings is the engine's screen, with the prompts. The rows and the parts of Res
 ## Earlier rulings
 
 What was settled in version 1 is in `games/one-more/DECISIONS.md`. Where this file says something newer, this file wins.
+
+## To consider when revising
+
+Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js one-more`), so people may fare differently.
+
+- **Going first helps:** the first of four players wins 32% (even would be 25%), the first of two wins 52% against 43%.
+- **The three computer levels are about equal:** Careful 23%, Steady 26%, Daring 26% at a table of four.

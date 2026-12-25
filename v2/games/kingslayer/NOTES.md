@@ -41,3 +41,9 @@ Settings is new here (v1 had none): beside How to play on the main menu, and in 
 - It is a **playtest table**: one person against computer houses, to try rule ideas without gathering people. Talking is replaced by ravens (preset messages, with coins as a bribe); there is no timer.
 - **The Rules Lab** keeps changes as differences from the rules in `data.js`. A new rule needs its number in the data, its effect in `rules.js`, a control in the lab, and a line in the rules text.
 - Gaps in the 2022 rulebook were filled by Claude, not Patrick; they are in `games/kingslayer/DECISIONS.md`. Not built: Winter is Coming, objectives, 7 Kingdoms, the sovereign deck, pass and play.
+
+## To consider when revising
+
+Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js kingslayer`), so people may fare differently.
+
+- **Hard is the weakest computer level.** With four houses, two of each: Easy wins 35% a house, Hard 15%. With six and all three levels: Normal 19%, Easy 16%, Hard 15%.

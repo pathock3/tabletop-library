@@ -40,3 +40,9 @@ Settings is new here (v1 had none): beside How to play on the main menu, and in 
 - Emily and Patrick's game: the highest **peak** Joy wins, not the Joy at the end.
 - Everything on the table is public, so there is no hidden view.
 - Gaps in the rulebook (starting Energy, the Skill cost, seven rounds, names for twelve goal cards) were filled by Claude: `games/omg-babies/DECISIONS.md`. Events and Items are not built.
+
+## To consider when revising
+
+Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js omg-babies`), so people may fare differently.
+
+- **Going last is a big advantage with four players:** the last seat wins 35%, the third 30%, the second 20%, the first 14%. With two players it is even. Later players start with more Energy (`startEnergy: 'order'`), which may be the reason; that has not been tested.

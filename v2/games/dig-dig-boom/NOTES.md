@@ -93,6 +93,8 @@ Settings (under More) is the engine's screen; Reset game data covers the game in
 - The layout was designed for a sideways iPad and scales down on shorter screens (`DDB.screen.designHeight`). Inside it use `VW()`, `VH()` and `rr(el)`, not `innerWidth`, `innerHeight` or `getBoundingClientRect`.
 - Open rules questions: `games/dig-dig-boom/QUESTIONS.md`. How the opponents think and the balance studies: `AI.md`, `BALANCE.md` and `GRIT-EXPERIMENT.md` beside it.
 
-## Known limits
+## To consider when revising
+
+Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js dig-dig-boom`), so people may fare differently.
 
 - **Not settled in the rules (found December 25, 2026 by the fairness tool):** if two players in the final round both have Mines that can no longer be beaten, neither Dig ever ends. 1 game in 368 between computers (seed 368, all Medium).

@@ -22,7 +22,6 @@ Everything you see and tap: the main menu with its fan of cards and chips, the t
 
 ## Known limits
 
-- **A bug, not fixed (found December 25, 2026 by the fairness tool):** with two Last Calls face up at the end of a round, the first can make the other's owner discard theirs (Holdout), and the round then stops with an error (`H.reveal` in `rules.js` looks for the card that is gone). About 1 game in 2,000 between computers: `node v2/tools/balance.js stackjack --levels hard,easy,medium,hard --seed 1098 --games 1`.
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (a whole game against the three computer players, and random taps).
 
 ## Bugs found in the old version
@@ -50,3 +49,10 @@ Settings is the engine's screen, with Show every tip again. The rows and the par
 ## Earlier rulings
 
 What was settled in version 1 is in `games/stackjack/DECISIONS.md`. Where this file says something newer, this file wins.
+
+## To consider when revising
+
+Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js stackjack`), so people may fare differently.
+
+- **Hard is no better than Medium** at a table of four (27% and 28%; Easy 20%).
+- **A bug, not fixed (found December 25, 2026 by the fairness tool):** with two Last Calls face up at the end of a round, the first can make the other's owner discard theirs (Holdout), and the round then stops with an error (`H.reveal` in `rules.js` looks for the card that is gone). About 1 game in 2,000 between computers: `node v2/tools/balance.js stackjack --levels hard,easy,medium,hard --seed 1098 --games 1`.
