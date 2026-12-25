@@ -1,6 +1,7 @@
 # Changelog
 
 - **Triathlon is built, and waiting for its cards.** Emily and Patrick's deck-building race is on the /v2/ shelf with its own box: training, swim/bike/run races, speed, fatigue, set and randomized circuits, one to three computer players at three levels, and a main menu. Its cards are not in yet, so tapping the box only says so.
+- **Join online with one link.** In a /v2/ game: menu, Play with others, send the link; whoever opens it taps Join. No reply link, one link for everyone, and it works on networks that used to block it. If someone's iPad locks or a page reloads (yours too), they come back to their own place by themselves.
 - **When something breaks, a /v2/ game says so.** An error used to look like a tap that did nothing. Now a small card says something went wrong, that your game is kept, and offers Reload and Copy a report (the error and the whole game, so it can be played again exactly).
 - **Saves and rule changes.** A saved game keeps working after a rule change whenever it can, with no message. If a change really broke it, the game says the rules changed and asks you to start a new one, instead of Continue silently disappearing. A replay that no longer plays out says why.
 - **One menu in every /v2/ game.** Play with others, Game log and replay, and Report a problem are now in the game's own menu, in its own look; the second and third menus behind "Undo, online play and more" are gone. The undo rule (Fair play or Playtest) is a row in Settings.

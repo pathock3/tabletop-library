@@ -1,24 +1,21 @@
 // Playing together online (SPEC 4.1): a host and several guests, each on their own page, connected by the real toolkit (table.js
-// and net.js) over real WebRTC. The pages are jsdom windows and WebRTC is node-datachannel's; both are optional, so without them
-// this file skips itself (set TL_NODE_DEPS to a folder whose node_modules has jsdom and node-datachannel).
+// and net.js) through the real room (sync/room.js, on a stand-in for Cloudflare: room-net.js). The pages are jsdom windows, so
+// without jsdom this file skips itself (set TL_NODE_DEPS to a folder whose node_modules has it).
 // The game is a toy counter: one seat, a move adds one. That is exactly a game for one played together.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { roomNet } = require('./room-net');
 
 const ROOT = path.join(__dirname, '..', '..');
-function find(name) {
-  const dirs = [process.env.TL_NODE_DEPS];
-  try { dirs.push(execSync('npm root -g', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()); } catch (e) { /* no npm */ }
-  try { return require(name); } catch (e) { /* next */ }
-  for (const d of dirs.filter(Boolean)) { try { return require(require.resolve(name, { paths: [d] })); } catch (e) { /* next */ } }
-  return null;
-}
-const jsdom = find('jsdom'), rtc = find('node-datachannel/polyfill'), ndc = rtc && find('node-datachannel');
-const skip = !(jsdom && rtc) && 'jsdom and node-datachannel are not available';
+let jsdom = null;
+for (const d of [process.env.TL_NODE_DEPS && path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom'), 'jsdom'].filter(Boolean)) { try { jsdom = require(d); break; } catch (e) { /* next */ } }
+const skip = !jsdom && 'jsdom is not available';
 const ENGINE = ['core', 'store', 'net', 'table'].map(f => fs.readFileSync(path.join(ROOT, `v2/engine/${f}.js`), 'utf8'));
+let NET = null;
+test.before(async () => { if (jsdom) NET = await roomNet(); });
+const online = w => Object.assign(w, { WebSocket: NET.WebSocket(w), fetch: NET.fetch, TextEncoder, TextDecoder });
 
 const TOY = `
   window.toy = { n: 0 };
@@ -34,13 +31,12 @@ const TOY = `
     passive() {}, home() {},
   });`;
 
-const pages = [], pcs = [];
-function page(origin, hash, game) {
+const pages = [];
+function page(origin, hash, game, storage) {
   const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: origin + '/v2/games/toy/index.html' + (hash || ''), runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
-  Object.assign(w, { RTCPeerConnection: class extends rtc.RTCPeerConnection { constructor(c) { super(c); pcs.push(this); } }, TextEncoder, TextDecoder });
+  online(w); for (const k in storage || {}) w.localStorage.setItem(k, storage[k]);
   ENGINE.forEach(code => w.eval(code));
-  w.TL.net.ICE.length = 0;          // (no STUN server: these pages are on one machine)
   w.eval(game || TOY);
   pages.push(w);
   return w;
@@ -49,25 +45,26 @@ const wait = async (f, what, ms = 20000) => { const t = Date.now(); while (!f())
 const click = (w, sel) => { const b = w.document.querySelector(sel); assert.ok(b, 'no ' + sel); b.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); };
 const n = w => w.toy.n;
 
-// the host invites one more person (role 'with' or 'watcher'); the guest opens the link and sends the reply back
-async function connect(host, origin, role, name, game) {
+// the host makes a link (role 'with' or 'watcher'); the guest opens it and taps Join
+async function linkOf(host, role) {
   host.TL.table.openPanel(host.TL.table.state.session ? 'add' : role === 'with' ? 'together' : 'watch');
   click(host, `[data-tl=mkinvite][data-role=${role}]`);
-  await wait(() => host.document.querySelector('.tl-link'), 'the invite link');
+  await wait(() => host.document.querySelector('.tl-link'), 'the link');
   const link = host.document.querySelector('.tl-link').value;
-  const before = host.TL.table.state.session ? host.TL.table.state.session.conns.length : 0;
-  const g = typeof game === 'function' ? game(origin, link.slice(link.indexOf('#'))) : page(origin, link.slice(link.indexOf('#')), game);
+  return link.slice(link.indexOf('#'));
+}
+async function connect(host, origin, role, name, game) {
+  const hash = await linkOf(host, role), before = host.TL.table.state.session ? host.TL.table.state.session.conns.length : 0;
+  const g = typeof game === 'function' ? game(origin, hash) : page(origin, hash, game);
   await wait(() => g.document.querySelector('[data-tl=join]'), 'the join panel');
   g.document.querySelector('input[name=tl-myname]').value = name;
   click(g, '[data-tl=join]');
-  await wait(() => g.document.querySelector('.tl-link'), 'the reply link');
-  host.document.querySelector('.tl-paste').value = g.document.querySelector('.tl-link').value;
-  click(host, '[data-tl=accept]');
   await wait(() => g.TL.table.state.session && host.TL.table.state.session && host.TL.table.state.session.conns.length === before + 1, 'connecting ' + name);
   return g;
 }
-
-test.after(() => { pages.forEach(w => { try { const s = w.TL.table.state.session; if (s) s.conns.forEach(c => c.close()); } catch (e) { /* gone */ } w.close(); }); pcs.forEach(pc => { try { pc.close(); } catch (e) { /* closed */ } }); return new Promise(r => setTimeout(r, 300)).then(() => { try { ndc.cleanup(); } catch (e) { /* fine */ } }); });          // (node-datachannel's threads would keep the test running)
+const kept = w => { const o = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); o[k] = w.localStorage.getItem(k); } return o; };
+const shutPage = w => { NET.cut(w); w.TLoffline = true; w.close(); };
+test.after(() => pages.forEach(w => { try { w.TLoffline = true; w.close(); } catch (e) { /* closed */ } }));
 
 test('playing together: a host and three guests; the host switches each between watching and playing; every move shows everywhere', { skip, timeout: 120000 }, async () => {
   const host = page('https://host.test');
@@ -136,6 +133,45 @@ test('playing together: up to 9 guests at once (10 people), and every one of the
   await wait(() => [host].concat(guests).every(w => n(w) === 2), 'the ninth guest\'s move on all ten screens');
 });
 
+test('playing together: one link lets several people in; a dropped connection and a reloaded page come back to their own place', { skip, timeout: 60000 }, async () => {
+  const host = page('https://hostr.test'); host.move();
+  const ann = await connect(host, 'https://annr.test', 'with', 'Ann'), hash = ann.location.hash;
+  assert.match(hash, /^#tl-room=/, 'the link stays in the address, for a reload');
+  assert.equal(await linkOf(host, 'with'), hash, 'the same link again');
+  const bo = page('https://bor.test', hash, TOY.replace('{ n: 0 }', '{ n: 42 }'), { 'toy-save': '{"g":1,"n":42}' }); await wait(() => bo.document.querySelector('[data-tl=join]'), 'the join panel');
+  assert.match(bo.document.querySelector('.tl-card').textContent, /invited you/); click(bo, '[data-tl=join]');
+  const S = host.TL.table.state; await wait(() => S.session.conns.length === 2 && bo.TL.table.state.session, 'Bo joining with the same link');
+
+  // Ann's connection drops: her screen says so and takes no taps; the host plays on; she is back by herself, on the game as it stands
+  ann.TLoffline = true; NET.cut(ann);
+  await wait(() => ann.document.querySelector('.tl-pill').textContent.startsWith('Reconnecting') && !ann.document.querySelector('.tl-block').hidden, 'Ann told');
+  await wait(() => S.session.conns[0].state === 'away', 'the host knowing'); host.move();
+  await wait(() => n(bo) === 2, 'the game going on'); ann.TLoffline = false;
+  await wait(() => n(ann) === 2 && !ann.TL.table.state.session.away && ann.document.querySelector('.tl-block').hidden, 'Ann back');
+  assert.equal(S.session.conns.length, 2, 'the same guest, not a third');
+  ann.move(); await wait(() => n(host) === 3 && n(bo) === 3, 'her next move');
+
+  // Ann's page is reloaded: straight back in, with nothing to tap
+  const mem = kept(ann); shutPage(ann); const ann2 = page('https://annr.test', hash, TOY, mem);
+  await wait(() => ann2.TL.table.state.session && n(ann2) === 3 && S.session.conns.every(c => c.state === 'open'), 'Ann back after a reload');
+  assert.equal(S.session.conns.length, 2);
+
+  // the host's page is reloaded: the guests wait, then go on
+  const hm = kept(host); shutPage(host);
+  await wait(() => /come back/.test(bo.document.querySelector('.tl-pill').textContent), 'the guests waiting for the host');
+  const host2 = page('https://hostr.test', '', TOY.replace('window.toy = { n: 0 }', 'window.toy = { n: 3 }'), hm);
+  await wait(() => host2.TL.table.state.session && host2.TL.table.state.session.conns.length === 2 && host2.TL.table.state.session.conns.every(c => c.state === 'open') && !bo.TL.table.state.session.away, 'everyone back');
+  bo.move(); await wait(() => n(host2) === 4 && n(ann2) === 4, 'a move after it');
+
+  // Bo leaves: their own game is back; Stop sharing closes the link for good
+  bo.TL.table.openPanel('menu'); click(bo, '[data-tl=stop]');
+  await wait(() => host2.TL.table.state.session.conns.length === 1, 'Bo gone'); assert.equal(bo.location.hash, ''); assert.equal(n(bo), 42, 'their own game is back'); assert.equal(bo.localStorage.getItem('toy-save'), '{"g":1,"n":42}');
+  host2.TL.table.openPanel('menu'); click(host2, '[data-tl=stop]');
+  await wait(() => !ann2.TL.table.state.session && /ended/.test(ann2.document.querySelector('.tl-card').textContent), 'Ann told it ended');
+  assert.equal(host2.localStorage.getItem('tl2-toy-room'), null);
+  const late = page('https://late.test', hash); await wait(() => late.document.querySelector('.tl-card'), 'an answer'); assert.match(late.document.querySelector('.tl-card').textContent, /has ended/);
+});
+
 // A game that moves on its own clock (like Dig Dig BOOM!'s opponents): the host's computer player moves every 20 ms, so a guest's
 // whole save would always arrive too late. With relay, the guest's taps are done on the host's game as it stands, and none is lost.
 const CLOCK = `
@@ -189,11 +225,10 @@ const ENGINE_TOY = realtime => `
 function enginePage(origin, hash, realtime) {
   const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: origin + '/v2/games/toy/index.html' + (hash || ''), runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
-  Object.assign(w, { RTCPeerConnection: class extends rtc.RTCPeerConnection { constructor(c) { super(c); pcs.push(this); } }, TextEncoder, TextDecoder });
+  online(w);
   w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
   w.HTMLElement.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
   APP.forEach(code => w.eval(code));
-  w.TL.net.ICE.length = 0;
   w.eval(ENGINE_TOY(realtime));
   pages.push(w);
   return w;

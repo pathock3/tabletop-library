@@ -1,6 +1,6 @@
 /* =====================================================================
-   TL SYNC (server): the one part of the site that runs on Cloudflare instead of being a file. It keeps each
-   player's game saves under their sync code, so their devices (and Safari and the Home Screen app) share them.
+   TL SYNC (server): the one part of the site that runs on Cloudflare instead of being a file. Playing online is in
+   room.js beside it (/api/room/...); the rest, here, is save syncing. It keeps each player's game saves under their sync code, so their devices (and Safari and the Home Screen app) share them.
    wrangler.jsonc sends only /api/* here (run_worker_first); every other address is the published files, as before.
 
    Storage: a D1 database bound as DB (Cloudflare's free plan). Without it, /api/sync answers 503 "not set up" and
@@ -25,6 +25,9 @@
    POST /api/sync/forget     {}                               -> { ok }            (deletes everything under the code)
    The code travels in the X-TL-Sync header.
    ===================================================================== */
+import { Room, room } from './room.js';
+export { Room };
+
 const LIMITS = {
   codeBytes: 8 * 1024 * 1024,      // everything kept under one code (values + previous values)
   valueBytes: 900 * 1024,          // one save (D1 keeps a row under 2 MB, and a row holds a value and its previous value)
@@ -181,6 +184,10 @@ export default {
     const m = /^\/api\/sync(?:\/(history|restore|forget))?\/?$/.exec(url.pathname);
     if (m) {
       try { return await handle(request, env, m[1] || ''); } catch (e) { return json({ error: 'The sync server had a problem. Your games are fine; it will try again.' }, 500); }
+    }
+    const r = /^\/api\/room\/([^/]+)$/.exec(url.pathname);
+    if (r) {
+      try { return await room(request, env, r[1]); } catch (e) { return json({ error: 'The game server had a problem.' }, 500); }
     }
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
     // Only an address with no published file gets here (the files are answered before this code runs). The answer must

@@ -45,7 +45,7 @@
   function parts(G) {
     const L = G.look || {}, own = G.resets || L.resets || [];
     const std = {
-      game: { label: G.slots > 1 ? 'Saved games' : 'Game in progress', keys: ['game', 'slot', 'slot:*', 'stash'].concat(G.importSave ? G.importSave.key : []) },
+      game: { label: G.slots > 1 ? 'Saved games' : 'Game in progress', keys: ['game', 'slot', 'slot:*', 'stash', 'room', 'joined'].concat(G.importSave ? G.importSave.key : []) },
       campaign: { label: 'Campaign progress', keys: ['campaign', 'campaign:*', 'profile', 'profiles'], with: ['game'] },
       tips: { label: 'Tips you have seen', note: 'They show again, as in a first game', keys: ['tips-seen', 'teach', 'tips'] },
       choices: { label: 'This game\u2019s settings', note: 'And its names and set-up choices', keys: ['players', 'options', 'split', 'undo', 'settings'] },

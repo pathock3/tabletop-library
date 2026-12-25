@@ -23,7 +23,9 @@ function d1() {
   return { raw: db, prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) s._run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } return []; } };
 }
 async function loadWorker() {
-  const src = fs.readFileSync(path.join(ROOT, 'v2/engine/sync/worker.js'), 'utf8');
+  // (worker.js brings in room.js, playing online: put in its place here, since this copy is not a file)
+  const room = fs.readFileSync(path.join(ROOT, 'v2/engine/sync/room.js'), 'utf8').replace(/\bCODE\b/g, 'ROOM_CODE');
+  const src = fs.readFileSync(path.join(ROOT, 'v2/engine/sync/worker.js'), 'utf8').replace(/^import .*$/m, '').replace(/^export \{ Room \};$/m, () => room);
   return (await import('data:text/javascript,' + encodeURIComponent(src))).default;
 }
 function server(worker, env) {

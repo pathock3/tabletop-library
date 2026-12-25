@@ -470,32 +470,20 @@ A game folder holds its pieces (`pieces.js`, `pieces.csv`), its `game.js` (setup
 
 ## Part 4: Online play and watching, at no cost
 
-### 4.1 Recommended: browser-to-browser play
+### 4.1 Joining with one link (Patrick approved it 2026-12-25; it replaced the browser-to-browser way that took an invite and a reply)
 
-The two browsers talk directly to each other over WebRTC, which Safari and Chrome have built in. The site stays static files on Cloudflare exactly as now.
+1. The host taps **Play with others** in the game's menu, picks how, and sends the link.
+2. Whoever opens it taps **Join**. That is all; the same link works for several people.
 
-**Inviting your brother-in-law:**
-1. You tap **Invite** in the game. It makes an invite link, and you text it to him.
-2. He opens it. His browser makes a reply link, and he texts it back.
-3. You open his reply link, and the game connects. From then on you both just play.
+**How it works.** The host's device runs the game. Every device keeps one connection to a room on the site's own Cloudflare Worker (`engine/sync/room.js`, a Durable Object, one per game), and the room passes messages along without reading or keeping the game. It works on networks that block direct connections, since it goes through the site.
 
-Two texts per session is the price of having no server. It's clunky but it works.
+**Coming back.** A locked iPad, a tunnel or a reloaded page reconnects by itself to the same place, the host included. Meanwhile the others see who they are waiting for, and a guest whose connection is gone cannot make a move that would be lost. **Stop sharing** closes the link; a room nobody uses is deleted after a day.
 
-**How it works.** Your device runs the game (it's the "host"). His device sends his moves; yours checks them, applies them, and sends him his own view. The move log keeps both sides in step. If the connection drops (Safari closed, screen locked too long), both sides keep their auto-save, and you reconnect with a new invite.
+**Cost.** Durable Objects are in Cloudflare's free plan (100,000 requests a day; past that, requests fail rather than cost money, and playing on one device is not affected).
 
-**Watching a playtest.** The playtester taps **Let someone watch** and chooses what the watcher sees: only what the whole table sees, or exactly what the player sees (their hand too). They text you the link; you text back the reply link; then you see their game live, read-only. You can join partway through: the watcher gets the log so far and catches up.
+**Hidden information** is kept off a guest's screen, but the host's whole game travels to their device, so someone who knows how could peek. Fine for family games and playtests.
 
-**Real time online** (Thrift Shop with your brother-in-law, live auctions): moves arrive in a fraction of a second, which is fine for 90-second rounds and bidding.
-
-**What it depends on, plainly:**
-- **No cost, no accounts, no hosting change.** Nothing on your Cloudflare account changes.
-- **On the same Wi-Fi**, it needs nothing outside the two devices.
-- **Across the internet**, each browser asks a public "STUN" server for its own internet address. Cloudflare runs one that its documentation calls free and unlimited (`stun.cloudflare.com`). I'll confirm in the pilot that it needs no sign-up.
-- **Some networks block direct connections** (some phone carriers and strict work or school Wi-Fi). On those, the invite won't connect. Fixing that needs a relay server, which is in Someday (Part 7).
-- **Hidden information is kept from the guest but not from the host.** The host's device holds the whole game, so someone who knows how could peek. Fine for family games and playtests.
-- iPad Safari may drop the connection if the page sits in the background too long while you're texting the reply link. I'll test this in the pilot and make reconnecting quick.
-
-**Playing together (built Dec 2026).** The host can also share their own seats: in **Play together online…** a guest plays the same seats as the host, so a game for one (Pokémon Roll!) can be played by two or more people on a phone call, both making moves. The host is in charge: the menu lists everyone connected, and the host switches each person between **Watch**, **Play with me** and (in games for two or more) **Play <a seat>** at any time, or disconnects them. Up to 9 guests (10 people in all): the host's device is the hub and every guest has their own connection to it, so a 10th person is only one more connection and one more copy of each move, nothing new to build. The cost is that each guest needs their own invite link and reply link. Moves still travel as the whole save; each one carries the number of the last move it was made on, and when two people move at the same moment the host keeps the first and puts the other screen back (`v2/tests/together.test.js` connects ten pages over real WebRTC). A game whose computer players move on their own clock (Dig Dig BOOM!) would lose a guest's whole save every time (the table has always moved on by the time it arrives), so such a game gives the hook `relay`: the guest's taps that change the game are sent to the host and done there, on the game as it stands, while the guest's screen does them straight away; the host's game, sent back, has the last word, and taps that only change one screen (zooms, menus, tips) stay on it. Undo in such a game is the game's own, done on the host.
+**Playing together (built Dec 2026).** The host can also share their own seats: in **Play together online…** a guest plays the same seats as the host, so a game for one (Pokémon Roll!) can be played by two or more people on a phone call, both making moves. The host is in charge: the menu lists everyone connected, and the host switches each person between **Watch**, **Play with me** and (in games for two or more) **Play <a seat>** at any time, or disconnects them. Up to 9 guests (10 people in all). Moves still travel as the whole save; each one carries the number of the last move it was made on, and when two people move at the same moment the host keeps the first and puts the other screen back (`v2/tests/together.test.js` connects ten pages through the real room). A game whose computer players move on their own clock (Dig Dig BOOM!) would lose a guest's whole save every time (the table has always moved on by the time it arrives), so such a game gives the hook `relay`: the guest's taps that change the game are sent to the host and done there, on the game as it stands, while the guest's screen does them straight away; the host's game, sent back, has the last word, and taps that only change one screen (zooms, menus, tips) stay on it. Undo in such a game is the game's own, done on the host.
 
 ### 4.2 Fallback that always works: play by link
 
@@ -534,8 +522,7 @@ Only things that would cost money, add a server or other real complexity, or can
 
 | Idea | What it would take | Why it's not in now |
 |---|---|---|
-| **One-link online play** (no reply text), works on every network, hidden information kept from everyone, game lobbies | A small game server on your existing Cloudflare Worker using Durable Objects. Cloudflare's pricing page (read Dec 2026) says the Free plan includes them: 100,000 requests a day, and going over makes requests fail rather than charging you. | Changes your hosting from static files to running code, needs config on your account, and would cost money if the account were ever on a paid plan. |
-| **Relay for networks that block direct connections** | Cloudflare's TURN relay: the first 1,000 GB a month free, then $0.05 per GB, with keys set up on your account. | Setup on your account, and a possible cost. |
+| **Hidden information kept off a guest's device, game lobbies** | The host sending each guest only their own view (`viewFor`), and every game's screen drawing from that. | A large change to every game's screen; not needed for family games. |
 | **"Your turn" notifications** | A server to send them. | Needs a server. |
 | **Playing with strangers, accounts, rankings** | Accounts, a server and moderation. | Cost and complexity. |
 | **App Store / Google Play apps** (Blockzilla's app idea) | Developer accounts (Apple's costs a yearly fee) and app builds. | Cost. |
