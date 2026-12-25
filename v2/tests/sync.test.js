@@ -60,6 +60,9 @@ test('sync server: answers "not set up" without its database, and leaves every o
   assert.equal(none.status, 503); assert.equal((await none.json()).setup, true);
   const page = await server(w, { ASSETS: { fetch: () => new Response('the page') } })('/games/x/');
   assert.equal(await page.text(), 'the page');
+  // a file that is not there: "not found" is never kept, whatever the published cache rule for that folder says
+  const gone = await server(w, { ASSETS: { fetch: () => new Response('no', { status: 404, headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }) } })('/v2/files/engine-0123456789abcdef.js');
+  assert.equal(gone.status, 404); assert.equal(gone.headers.get('Cache-Control'), 'no-store');
 });
 
 test('sync: two devices share their saves, newer wins, and the save it replaced can be restored', { skip }, async () => {

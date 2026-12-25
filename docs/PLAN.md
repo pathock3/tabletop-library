@@ -16,7 +16,7 @@ The working plan for turning Patrick's tabletop designs into a collection of bro
 Rulebook → one **data block** with every rule and number (variants are toggles) → pure **engine** → **bots** that see only public information → touch **UI** → a **test for every rule** → **bot simulations** that answer design questions (`REPORT.md`) → **`DECISIONS.md`** for every judgment call. Adding a game is a repeatable job: rulebook in; game, tests and simulation report out.
 
 ### Shared code — after the third game ⬜
-Extract only what has clearly repeated: dice/randomness, board geometry, the seat setup screen, bot memory, help panel with judgment calls, save/resume, test and simulation harness, and a tabletop kit (tiles, flip rings, dice, trays, pieces). Shared code lives once in the repo; the build copies it into each game, so every published game is still one file you can AirDrop.
+Extract only what has clearly repeated: dice/randomness, board geometry, the seat setup screen, bot memory, help panel with judgment calls, save/resume, test and simulation harness, and a tabletop kit (tiles, flip rings, dice, trays, pieces). Shared code lives once in the repo; the build copies it into each game, so every published game is still one file you can AirDrop. (The v2 games share one published engine file instead since 2026-12-25: `v2/SPEC.md` 3.3.)
 
 ### Version history and environments
 | | | |

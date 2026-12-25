@@ -38,7 +38,7 @@ test('build: only the pages and the icons are published (no tests, docs or tools
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => (e.isDirectory() ? walk(path.join(d, e.name)) : files.push(path.relative(dir, path.join(d, e.name)))));
   walk(dir);
   const icons = fs.readdirSync(path.join(root, 'assets')).filter(f => f.endsWith('.png'));
-  assert.deepEqual(files.sort(), ['index.html', '_redirects', '_headers', 'sw.js', 'manifest.webmanifest', path.join('v2', 'manifest.webmanifest'), path.join('offline', 'index.html'), path.join('games', 'loaded-blackjack', 'index.html'), ...icons.map(f => path.join('assets', f)), ...games.map(g => path.join('games', g, 'index.html')), ...v2Pages.map(p => path.normalize(p))].sort(), '(the extra files are the redirect from the old Loaded Blackjack address, the cache rule and the offline copy)');
+  assert.deepEqual(files.sort(), ['index.html', '_redirects', '_headers', 'sw.js', 'manifest.webmanifest', path.join('v2', 'manifest.webmanifest'), path.join('offline', 'index.html'), ...[...new Set(v2Pages.flatMap(p => [...read(dir, p).matchAll(/<script src="(?:\.\.\/)+files\/([^"]+)"/g)].map(m => path.join('v2', 'files', m[1]))))], path.join('games', 'loaded-blackjack', 'index.html'), ...icons.map(f => path.join('assets', f)), ...games.map(g => path.join('games', g, 'index.html')), ...v2Pages.map(p => path.normalize(p))].sort(), '(the extra files are the redirect from the old Loaded Blackjack address, the cache rule, the offline copy, and the v2 files: exactly the ones the pages name)');
 });
 
 test('icons: every page has a Home Screen / Favorites icon that exists, and the page title is the Home Screen name', () => {
@@ -89,22 +89,50 @@ test('build: the old Loaded Blackjack address redirects to Stackjack', () => {
   assert.ok(fs.existsSync(path.join(out, 'games', 'stackjack', 'index.html')));
 });
 
-test('build: pages are always revalidated, so a reopened app shows the latest deploy', () => {
-  const dir = build(); assert.match(read(dir, '_headers'), /\/\*\s+Cache-Control: no-cache/);
+test('build: pages are always revalidated, so a reopened app shows the latest deploy; the v2 files, whose names change with what they hold, are kept for good', () => {
+  const h = read(build(), '_headers');
+  assert.match(h, /^\/\*\n  Cache-Control: no-cache\n/);
+  assert.match(h, /\n\/v2\/files\/\*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n$/, 'the first rule\u2019s value is taken off, or the two would be joined');
 });
 
-test('build: each v2 page is published as one file, with the engine files it uses pasted in', () => {
-  const dir = build({ WORKERS_CI_COMMIT_SHA: 'abcdef1234567', WORKERS_CI_BRANCH: 'claude/test-branch' });
+const { expandEngine } = require('../v2/tests/helpers');
+const sources = rel => { const src = fs.readFileSync(path.join(root, rel), 'utf8'); return { src, files: [...expandEngine(src).matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => fs.readFileSync(path.join(root, path.dirname(rel), m[1]), 'utf8')) }; };
+test('build: the engine is published once, and each v2 page loads it and its own file, everything in the order of its source page', () => {
+  const dir = build({ WORKERS_CI_COMMIT_SHA: 'abcdef1234567', WORKERS_CI_BRANCH: 'claude/test-branch' }), engines = new Set();
   for (const rel of v2Pages) {
-    const out = read(dir, rel), src = require('../v2/tests/helpers').expandEngine(fs.readFileSync(path.join(root, rel), 'utf8'));
+    const out = read(dir, rel), { src, files } = sources(rel);
     assert.match(stamp(out), /^abcdef1 · /, rel);
-    assert.doesNotMatch(out, /<script src=/, rel + ': nothing left to fetch');
-    for (const [, s] of src.matchAll(/<script src="([^"]+)"><\/script>/g)) assert.ok(out.includes(fs.readFileSync(path.join(root, path.dirname(rel), s), 'utf8')), rel + ': ' + s + ' is pasted in');
+    const named = [...out.matchAll(/<script src="([^"]+)"([^>]*)><\/script>/g)];
+    let all = '';
+    for (const [, s, attrs] of named) {
+      assert.match(s, /^(\.\.\/)+files\/[\w-]+-[0-9a-f]{16}\.js$/, rel);
+      assert.equal(attrs, ' onerror="tlFileMissing()"', rel + ': loaded in order, before what follows it, and noticed when it does not arrive');
+      const js = read(dir, path.join(path.dirname(rel), s));
+      assert.equal(require('crypto').createHash('sha256').update(js).digest('hex').slice(0, 16), /-([0-9a-f]{16})\.js$/.exec(s)[1], s + ': named after what it holds');
+      assert.doesNotThrow(() => new (require('vm').Script)(js, { filename: s }), s + ' is a whole script');
+      if (/files\/engine-/.test(s)) engines.add(path.basename(s));
+      all += js;
+    }
+    let at = 0;
+    for (const f of files) { const i = all.indexOf(f, at); assert.ok(i >= 0, rel + ': one of its scripts is missing or out of order: ' + f.slice(0, 80)); at = i + f.length; }
+    if (named.length) { const i = out.indexOf('function tlFileMissing'); assert.ok(i > 0 && i < out.indexOf(named[0][0]), rel + ': what to do about a missing file comes first'); }
+    if (/engine\/all\.js/.test(src)) { assert.equal(named.length, 2, rel + ': the engine and its own file'); assert.ok(out.length < 60000, rel + ' is a small page (' + out.length + ')'); }
     for (const [, id, f] of src.matchAll(/<script type="text\/csv" id="([\w-]+)" src="([^"]+)"><\/script>/g)) assert.ok(out.includes('<script type="text/csv" id="' + id + '" data-from="' + f.replace(/^(\.\.\/)+/, '') + '">' + fs.readFileSync(path.join(root, path.dirname(rel), f), 'utf8') + '</script>'), rel + ': the sheet ' + f + ' is pasted in');
   }
+  assert.equal(engines.size, 1, 'one engine for every page');
   for (const g of v2Games) {
     const html = read(dir, `v2/games/${g}/index.html`);
     const href = html.match(/<link rel="apple-touch-icon" href="([^"]+)">/)[1];
     assert.ok(fs.existsSync(path.join(dir, 'v2', 'games', g, href)), g + ': its icon is found');
   }
+});
+
+test('build --single: one v2 game as one file that needs nothing else (for splitting a game off; not published)', () => {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tl-single-')), 'dig.html');
+  execFileSync('node', [path.join(root, 'tools', 'build.js'), '--single', 'dig-dig-boom', f], { stdio: 'ignore' });
+  const html = fs.readFileSync(f, 'utf8');
+  assert.doesNotMatch(html, /<script src=/, 'nothing left to fetch');
+  assert.notEqual(stamp(html), '__BUILD__');
+  for (const js of sources('v2/games/dig-dig-boom/index.html').files) assert.ok(html.includes(js));
+  assert.throws(() => execFileSync('node', [path.join(root, 'tools', 'build.js'), '--single', 'not-a-game', f], { stdio: 'ignore' }));
 });

@@ -136,6 +136,12 @@ export default {
       try { return await handle(request, env, m[1] || ''); } catch (e) { return json({ error: 'The sync server had a problem. Your games are fine; it will try again.' }, 500); }
     }
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
-    return env.ASSETS.fetch(request);
+    // Only an address with no published file gets here (the files are answered before this code runs). The answer must
+    // never be kept: a page can ask for a brand-new engine file (v2/files/) from a place that does not have the new
+    // version yet, and _headers would have a browser keep even that "not found" for a year.
+    const res = await env.ASSETS.fetch(request);
+    if (res.status !== 404) return res;
+    const headers = new Headers(res.headers); headers.set('Cache-Control', 'no-store');
+    return new Response(res.body, { status: 404, statusText: res.statusText, headers });
   },
 };

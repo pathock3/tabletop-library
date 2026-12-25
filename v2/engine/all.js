@@ -2,8 +2,8 @@
    TL ALL: the whole engine from one script tag (SPEC 3.2).  A game page loads
      <script src="../../engine/all.js"></script>
    and gets every engine file in the right order, so a file added to the engine reaches every game at once.
-   The build (tools/build.js) swaps this tag for the files themselves and pastes them in, so a published page is still
-   one file that works offline; unbuilt, this script writes the same tags into the page as it loads.
+   The build (tools/build.js) joins the files into one that every published page shares (v2/files/engine-….js, SPEC 3.3)
+   and points this tag at it; unbuilt, this script writes the same tags into the page as it loads.
    The list below is the one the build reads: keep it in load order, one name per entry, in double quotes.
    ===================================================================== */
 (function (root) {

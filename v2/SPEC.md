@@ -150,7 +150,7 @@ What that adds up to, beyond what the existing games already do:
 5. **Engine part first, then the game** (Patrick, 2026-12-21). A new kind of piece or rule is built in the engine with several looks or options and its own tests, without waiting on any one game's details. Only then does a game use it, with the amounts its rules give.
 6. **iPad in portrait first** (820 × 1180), then iPhone (402 × 874), then landscape. Cards as big as the screen allows. 44 pt buttons. Nothing advances on a timer except short animations.
 7. **Ready for Tabletop Simulator** (3.8): the engine keeps its own data in TTS's terms.
-8. **Same simplicity as today:** plain JavaScript, no framework, no npm packages, every published game still one file that works offline. Rules modules have no DOM and run in Node, so the tests play them.
+8. **Same simplicity as today:** plain JavaScript, no framework, no npm packages, the published engine is one file that every game shares (3.3), and every game works offline. Rules modules have no DOM and run in Node, so the tests play them.
 
 ### 3.2 Where things live
 
@@ -170,7 +170,7 @@ v2/
     shell.js              the page around the table: the menu, new-game screen, tips, pass-the-iPad, prompts (3.5)
     bots.js  sound.js     computer players at a human pace; WebAudio sounds
     app.js                TL.run(Game): puts all of it together for one game
-    all.js                the whole engine from one tag: a page loads engine/all.js; the build swaps it for every file
+    all.js                the whole engine from one tag: a page loads engine/all.js; the build points it at the one shared file (3.3)
     lang.js               TL.lang: the screen in other languages (3.5)
     tts.js                TL.tts: the Tabletop Simulator exporter (3.8)
     testing.js            TL.fuzz: whole random games with undo, out-of-turn moves and time; TL.balance: computer vs computer
@@ -180,9 +180,31 @@ v2/
   tests/                  engine and module tests, the build test, the "every v2 game" runner
 ```
 
-### 3.3 The build: one small addition, not a new build step
+### 3.3 The build: one engine file, shared by every page (Patrick, 2026-12-25)
 
-When the build copies a v2 page, it **pastes in the engine files it loads**, so every published v2 game is still one offline file, like the old games. In the repo, a page points at the shared files, so there's one copy of the engine to edit. A test proves **every old page comes out of the build byte for byte as before**.
+The v2 section is one app that holds every game, so the engine is **published once**. (Until 2026-12-25 the build pasted it into each page: 0.55 MB, eleven times.) In the repo a page still points at the engine and at its own scripts one by one. Published:
+
+| File | What it holds | How a browser keeps it |
+|---|---|---|
+| `v2/games/<id>/index.html` | the page's own few lines, its icons, its sheets, and the save-sync and offline scripts | asks every time whether it has changed (`no-cache`) |
+| `v2/files/engine-<fingerprint>.js` | the whole engine, in `all.js`'s order | for good (`immutable`, one year) |
+| `v2/files/<id>-<fingerprint>.js` | that game's own scripts, in the page's order | for good |
+
+Why this way:
+
+1. **The name is a fingerprint of the contents.** A file never changes under its name, so it can be kept for good, and a page always gets exactly the engine it was built with. There is no "latest engine" address that a page and its engine could disagree about.
+2. **One engine file**, not forty small ones and not a trimmed engine for each game: every game reuses the same download, and opening a second game downloads no engine at all.
+3. **A file for each game too.** The page has to name the engine, so an engine change changes every page. With the game's own scripts (up to 1.6 MB) in a file of their own, an engine change costs a device one engine and some small pages, not every game again; and a game change costs that game only.
+4. **Plain script tags, in order**, as in the source page: each script still finds the ones before it. (A joined file is one script, so none of its parts may start with a file-wide `'use strict'`; the build refuses it.)
+5. **Old files are not kept on the site.** A page that is open has loaded everything it needs; a saved page has its files saved with it (below); and a page that asks for a file in the seconds of a deploy when the two do not match opens itself again (`engine/offline/retry.js`), after which it says so with a button. The Worker answers a missing file with `no-store`, because the cache rule for `v2/files/` would otherwise have a browser remember "not found" for a year.
+
+**Offline (`engine/offline/sw.js`).** A page is saved only after the files it names, and only if they are that version's files. Each version is saved whole into its own cache before it takes over, so an update that stops halfway, a slow connection or a deploy in the middle of an update leaves the last complete copy in charge. Online, a new page waits for its new files, and the saved copy opens if they do not all arrive within 4 seconds. The engine is saved while any game is. **Only the v2 games are for offline play** (Patrick, 2026-12-25); the original games are never saved.
+
+**A game on its own.** `node tools/build.js --single <id> <file.html>` makes one v2 game as a single file with everything pasted in, for the day a game is split off. It is not published.
+
+A test proves **every old page comes out of the build byte for byte as before**.
+
+Ideas, not done: shrinking the engine (removing comments and spaces) needs a build tool from npm, which this project avoids, and the host already compresses it to about 165 KB; the save-sync and offline scripts (16 KB on each page) could become a shared file too, which would save little.
 
 ### 3.4 The core (every game)
 
@@ -496,7 +518,7 @@ Earlier phases (the pilot and migrations, December 12 to 21) are done; their not
 Patrick approved all seven in December 2026. Kept as the record:
 
 1. **Files outside `/v2` that must change.** Besides the homepage link, publishing `/v2` needs: `tools/build.js`, `tests/build.test.js`, `package.json` (add `test:v2`, include it in `npm test`) and a short section in the root `CLAUDE.md`. Old pages stay byte-for-byte the same, and a test proves it. OK?
-2. **The build addition** (3.3): paste the engine and CSV into each published v2 page so each game stays one offline file. OK?
+2. **The build addition** (3.3): paste the engine and CSV into each published v2 page so each game stays one offline file. OK? (Changed 2026-12-25: the engine is published once and shared, 3.3.)
 3. **Pilot:** Mini Roll & Writes, OMG Babies! and Thrift Shop? (Thrift Shop instead of a third similar game, to prove real time early.)
 4. **Online play** as in Part 4.1, with play-by-link as the fallback: no cost, no hosting change, two texts to connect, uses Cloudflare's free public address lookup across the internet, and some networks won't connect. OK?
 5. **Undo rules** (3.4): strict by default, unlimited in a Playtest mode setting, and undo can't change dice results. OK?

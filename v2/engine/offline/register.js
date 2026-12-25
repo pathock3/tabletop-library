@@ -3,8 +3,8 @@
    folder ('./', '../../' …) and __LIBRARY__ by true on the two library pages. It does nothing in a file opened
    straight from disk, and never stops a page from working.
    On a library page it also adds the "Play offline" line under the shelf (how many games are saved, a link to the
-   Play offline page), and while the device is offline it greys out each game that is not saved, and the links that
-   need the internet. */
+   Play offline page), and while the device is offline it greys out each game that is not saved (the original games
+   never are: they need the internet), and the links that need the internet. */
 (function () {
   try {
     var nav = navigator, root = '__ROOT__', library = __LIBRARY__;
@@ -19,7 +19,7 @@
   } catch (e) { /* offline copy unavailable here: the page works as before */ }
 
   function shelf(reg) {
-    var top = new URL(root, location.href), st = null;
+    var top = new URL(root, location.href), st = null, first = root === './';          // first: the original library, whose own games are online only
     var css = document.createElement('style');
     css.textContent = '.tl-offline{margin:-14px auto 34px;text-align:center;font:600 15px/1.4 -apple-system,system-ui,sans-serif;color:#b9a98a}'
       + '.tl-offline a{display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:22px;background:rgba(0,0,0,.3);color:#f4ecd6;text-decoration:none;font-weight:700}'
@@ -41,12 +41,13 @@
       line.lastChild.textContent = !st ? 'Saving the library for offline\u2026'
         : saved.length < chosen.length ? (off ? saved.length + ' of ' + chosen.length + ' chosen games are saved for offline' : 'Saving games for offline: ' + saved.length + ' of ' + chosen.length)
         : !chosen.length ? 'No games saved for offline yet'
+        : first ? (off ? 'You\u2019re offline. The original games need the internet; ' : 'For offline play: ') + chosen.length + ' new versions are saved'
         : (chosen.length === games.length ? 'Every game is saved for offline' : chosen.length + ' games saved for offline') + (off ? ' \u00b7 you\u2019re offline' : '');
       var boxes = document.querySelectorAll('a.box');
       for (var i = 0; i < boxes.length; i++) {
-        var b = boxes[i], g = byKey[keyOf(b.getAttribute('href'))], dim = !!(off && st && g && !g.saved), tag = b.querySelector('.tl-unsaved-tag');
+        var b = boxes[i], key = keyOf(b.getAttribute('href')) || '', g = byKey[key], old = key.indexOf('games/') === 0, dim = !!(off && (old || (st && g && !g.saved))), tag = b.querySelector('.tl-unsaved-tag');
         b.classList.toggle('tl-unsaved', dim);
-        if (dim && !tag) { tag = document.createElement('span'); tag.className = 'tl-unsaved-tag'; tag.textContent = 'Not saved for offline'; b.appendChild(tag); }
+        if (dim && !tag) { tag = document.createElement('span'); tag.className = 'tl-unsaved-tag'; tag.textContent = old ? 'Needs the internet' : 'Not saved for offline'; b.appendChild(tag); }
         if (!dim && tag) tag.remove();
       }
       var links = document.querySelectorAll('a[href*="check/"]');

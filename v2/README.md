@@ -6,7 +6,7 @@ The engine (`v2/engine/`) draws the table, the pieces and the hands, handles eve
 
 1. Copy `v2/template/` to `v2/games/<id>/` (the id is lowercase letters, digits and dashes).
 2. In `game.js`, change the id, title, pieces, layout, setup and moves. Keep the game's numbers in one place at the top (the template's `RULES`).
-3. The page (`index.html`) loads the engine files, then `game.js`, then calls `TL.run(Game)`. Keep the build meta tag; change the title and icons.
+3. The page (`index.html`) loads the engine (`engine/all.js`), then `game.js`, then calls `TL.run(Game)`. When it is published, the build joins the engine into one file every game shares and the game's scripts into another. Keep the build meta tag; change the title and icons.
 4. Add tests in `tests/` (see `v2/tests/tabletop.test.js` for the sample game's): one per rule, `TL.fuzz(Game)` for whole random games, and `TL.components.checkFaces(Game)` for the pieces.
 5. Run `npm run test:v2`.
 
