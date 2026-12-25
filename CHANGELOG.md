@@ -1,5 +1,7 @@
 # Changelog
 
+- **When something breaks, a /v2/ game says so.** An error used to look like a tap that did nothing. Now a small card says something went wrong, that your game is kept, and offers Reload and Copy a report (the error and the whole game, so it can be played again exactly).
+- **Saves and rule changes.** A saved game keeps working after a rule change whenever it can, with no message. If a change really broke it, the game says the rules changed and asks you to start a new one, instead of Continue silently disappearing. A replay that no longer plays out says why.
 - **One menu in every /v2/ game.** Play with others, Game log and replay, and Report a problem are now in the game's own menu, in its own look; the second and third menus behind "Undo, online play and more" are gone. The undo rule (Fair play or Playtest) is a row in Settings.
 - **Nothing hides under Undo.** On a phone Undo is only its arrow, and it no longer covers the round title (Kingslayer, OMG Babies!, Stackjack), Torn Treasure's Tiles button (also on iPad) or This Means WAR!'s deck counts. This Means WAR!'s half strengths (3.5) no longer push Strong off the card, and One More…'s /20 fits on a phone.
 - Every /v2/ game is now opened in Safari's engine at iPad and iPhone size after each update, by GitHub, for free.

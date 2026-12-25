@@ -147,9 +147,34 @@
       lastSaved = now;
       store.set('game', JSON.stringify(save));
     }
-    function load(text) {
-      try { const x = JSON.parse(text); if (!x || x.app !== 1 || x.version !== G.version) return false; save = x; state = G.decode(JSON.parse(JSON.stringify(x.state))); return true; } catch (e) { return false; }
+    // Can this saved game be played with the rules as they are now? { ok, x (the save), state }, or { broken: 'rules' | 'newer' }.
+    // A rule change that leaves a save working says nothing; the player is told only when it can't go on (Patrick, 2026-12-25).
+    // Broken means: made under another `version` of the game, or it no longer opens (its view, whose turn, their moves).
+    function readSave(text) {
+      let x = null; try { x = JSON.parse(text); } catch (e) { return {}; }
+      if (!x || x.app !== 1 || !x.players) return {};
+      if (x.version !== G.version) return { x, broken: x.version > G.version ? 'newer' : 'rules' };
+      try {
+        const st = G.decode(JSON.parse(JSON.stringify(x.state)));
+        if (!G.isOver(st)) for (const i of TL.active(G, st)) { TL.view(G, st, i); TL.legalMoves(G, st, i); }
+        return { ok: true, x, state: st };
+      } catch (e) { return { x, broken: 'rules', why: e }; }
     }
+    function load(text) { const r = readSave(text); if (!r.ok) return false; save = r.x; state = r.state; return true; }
+    // a saved game that can't go on: say so, once each time the page is opened, until a new game takes its place
+    const toldOf = {};
+    function tellBroken() {
+      const text = store.get('game'); if (!text) return; const r = readSave(text); if (!r.broken || toldOf[r.x.game]) return; toldOf[r.x.game] = true;
+      if (r.broken === 'newer') trouble.card({ title: 'This game needs the newest version', text: 'It was played on a device with a newer version of ' + (G.title || 'the game') + '. Connect to the internet and reload to go on with it.', buttons: [{ label: 'Reload', go: true, run: () => root.location.reload() }, { label: 'Not now' }] });
+      else trouble.card({ title: 'The rules changed', text: (G.title || 'This game') + ' was updated since you started your saved game, and that game can\u2019t go on under the new rules. Start a new game.', buttons: [{ label: 'OK', go: true }] });
+    }
+    // did the rules change under the game in progress? Its own moves, played again from the start, don't lead to it any more.
+    function rulesChanged() {
+      if (!save || !save.steps || (save.build && save.build === build)) return false;
+      try { return JSON.stringify(G.encode(TL.replay(G, record()))) !== JSON.stringify(G.encode(state)); } catch (e) { return true; }
+    }
+    const report = e => (e ? 'ERROR ' + TL.trouble.describe(e) + '\n\n' : '') + JSON.stringify({ game: G.id, version: G.version, build, started: (save && save.build) || '', screen: (root.innerWidth || 0) + 'x' + (root.innerHeight || 0), device: (root.navigator && root.navigator.userAgent) || '', at: new Date().toISOString(), players: players().map(p => ({ kind: p.kind, level: p.level })), record: save && save.steps ? record() : null });
+    const trouble = TL.trouble ? TL.trouble.watch({ name: G.title, report, copy: (a, b, c) => shell.copyBox(a, b, c).then(resume), changed: rulesChanged, onNew: () => toStart(), reload: () => root.location.reload() }) : { card() {}, show() {}, close() {} };
 
     // ---- drawing ----
     function frame(only) {
@@ -185,6 +210,7 @@
     function startReplay(o = {}) {
       if (!save || !save.steps) return false;
       for (const d of Object.values(drivers)) d.cancel();
+      try { TL.replay(G, record()); } catch (e) { trouble.card({ title: 'This replay can\u2019t be shown', text: 'The rules changed since this game began, so its moves no longer play out the same. The game itself goes on as it is.', buttons: [{ label: 'OK', go: true }] }); resume(); return false; }
       const seat = humans().length === 1 ? humans()[0] : -1;            // your own view if you play alone; otherwise what the whole table saw
       replaying = { at: 0, seat, state: TL.replay(G, record(), 0), timer: null, onDone: o.onDone || null };
       const bar = doc.createElement('div'); bar.className = 'sh-replay';
@@ -203,8 +229,7 @@
     }
     function stopReplay() { if (!replaying) return; if (replaying.timer) clearInterval(replaying.timer); replaying.bar.remove(); const done = replaying.onDone; replaying = null; render(); if (done) { try { done(); } catch (e) { /* the screen goes on */ } } else resume(); }
     function bugReport() {
-      const rep = JSON.stringify({ game: G.id, version: G.version, build, at: new Date().toISOString(), players: players().map(p => ({ kind: p.kind, level: p.level })), record: save.steps ? record() : null }, null, 0);
-      shell.copyBox('Bug report', rep, 'This holds the game from the start (its seed and every move), so the problem can be played again exactly. Copy it and send it with a sentence about what went wrong.').then(resume);
+      shell.copyBox('Report a problem', report(trouble.last), 'This holds the game from the start (its seed and every move), so the problem can be played again exactly. Copy it and send it with a sentence about what went wrong.').then(resume);
     }
 
     // ---- moves ----
@@ -390,7 +415,7 @@
       if (extra.level) opts.level = extra.level;
       const split = !!extra.split && list.filter(p => p.kind === 'human').length >= 2;
       if (C) opts.progress = JSON.parse(JSON.stringify(C.data));
-      save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null, seed, opts, steps: [], log: [], split };
+      save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null, seed, opts, steps: [], log: [], split, build };
       state = TL.newGame(G, Object.assign({ seats: list.length, seed }, opts));
       // a game that names its seats only once it is dealt (Kingslayer's houses) names its computer players after them (G.seatNames)
       if (G.seatNames) { try { const nm = G.seatNames(state) || []; save.players = list.map((p, i) => (p.kind === 'bot' && nm[i] ? Object.assign({}, p, { name: String(nm[i]) }) : p)); } catch (e) { /* the names given stand */ } }
@@ -431,7 +456,7 @@
       const next = store.get('slot:' + k); if (next) store.set('game', next); else store.del('game');
       store.set('slot', String(k)); save = null; state = null;
     }
-    const savedOk = () => { const saved = store.get('game'); return !!saved && (() => { try { const x = JSON.parse(saved); return x.app === 1 && x.version === G.version && !G.isOver(G.decode(x.state)); } catch (e) { return false; } })(); };
+    const savedOk = () => { const r = readSave(store.get('game')); return !!r.ok && !G.isOver(r.state); };
     function startOpts() {
       openCampaign();
       const o2 = { saved: savedOk() };
@@ -449,8 +474,10 @@
       if (G.look && G.look.start && screen0 === 'table' && TL.camera) TL.camera.move(splitOn() ? splitBox : table.el, () => curFront, { how: 'pan', dx: 0, dy: -1 }, camOpts);          // (the front screen is above the table: the camera goes up to it)
       table.el.style.display = 'none'; splitBox.style.display = 'none'; shell.showMenuButton(false);
       const front = G.look && G.look.start ? lookFront() : shell.start(startOpts());
+      tellBroken();
       front.then(c => {
-        if (c.action === 'continue' && load(store.get('game'))) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
+        if (c.action === 'continue' && !readSave(store.get('game')).ok) { delete toldOf[(readSave(store.get('game')).x || {}).game]; toStart(); }          // (a front screen offered a save that can't go on: say why)
+        else if (c.action === 'continue' && load(store.get('game'))) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
         else if (c.action === 'learn') startLesson();
         else { const lv = camp && c.level ? (camp.levels || []).find(l => l.id === c.level) : null; shell.story(lv && lv.story && lv.story.before, { title: lv && lv.name, art: lv && lv.story && lv.story.art }).then(() => newGame(c.players || players(), { options: c.options, level: c.level, split: c.split, seed: c.seed })); }
       });
@@ -465,7 +492,7 @@
       const slots = G.slots > 1 ? { n: G.slots, current: slotNow, get: k => (k === slotNow() ? store.get('game') : store.get('slot:' + k)), use: k => useSlot(k), del: k => { if (k === slotNow()) store.del('game'); else store.del('slot:' + k); } } : null;
       curFront = F;
       // the saved game, read for a front screen's Continue (its state as the game keeps it, its players), or null
-      const savedGame = () => { try { const x = JSON.parse(store.get('game')); if (!x || x.app !== 1 || x.version !== G.version) return null; const st = G.decode(JSON.parse(JSON.stringify(x.state))); return { state: st, players: x.players, over: G.isOver(st) }; } catch (e) { return null; } };
+      const savedGame = () => { const r = readSave(store.get('game')); return r.ok ? { state: r.state, players: r.x.players, over: G.isOver(r.state) } : null; };
       return G.look.start(F, { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], slots }).then(c => { if (TL.camera && G.look.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
     }
     // ---- the menu ----
