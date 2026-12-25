@@ -1,3 +1,5 @@
+> **History, not instructions.** How to start a v2 game, until December 25, 2026. Kept word for word. What holds now is in `CLAUDE.md`, `v2/CLAUDE.md`, `v2/SPEC.md` and `docs/`.
+
 # Starting a game on the v2 engine
 
 The engine (`v2/engine/`) draws the table, the pieces and the hands, handles every tap and drag, runs computer players, saves after every move, and gives Undo, online play and watching. A game is its pieces, its setup, its moves and its few rules of its own. The plan is in `SPEC.md` (Part 3); the rules for coding sessions are in `CLAUDE.md`.

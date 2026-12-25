@@ -10,8 +10,18 @@
      items   piece ids (copy ids such as "mine-dig#2", or any string a game uses). The END of the list is the TOP.
      shown   { piece: 'up' | 'down' }  a single piece lying differently from its zone (a card turned face up on a pile)
      seen    { piece: [seats] }        seats that have peeked at a face-down piece (it stays face down for the rest)
-     cells   { piece: cell }           where a piece sits inside a grid or track zone ("x,y", or a space number)
+     cells   { piece: cell }           where a piece sits inside a grid or track zone ("x,y", or a space number; the table draws pieces on a grid, but on a track only TL.track's markers)
    Refusals throw TL.illegal(...), so inside a move they refuse the move cleanly (the state goes back as it was).
+
+     TL.zones.setup(s, game, seats, random)     every zone of the game's layout, with its pieces (piles and bags shuffled)
+     TL.zones.make(s, name, { kind, face, items, limit })     one more zone     at('hand', 2) -> 'hand@2'
+     items(s, zone)   count(s, zone)   top(s, zone, n)   where(s, piece) -> its zone, or null
+     move(s, piece, to, { at: 'top' | 'bottom' | index, face })     moveTop(s, from, to, n)     moveAll(s, from, to)
+     add(s, zone, pieces, o)   remove(s, piece)   shuffle(s, zone, random)   pull(s, bag, to, random): a random piece
+     place(s, piece, zone, cell, { alone })     onto a board or track     cellOf(s, piece)   onCell(s, zone, cell)
+     flip(s, piece, 'up' | 'down')   faceOf(s, piece)   peek(s, piece, seat)   visible(s, piece, seat)
+     view(s, seat, game)     what a seat may see (the default viewFor): a hidden piece reads '?' and its back's name
+     fog(s, zone)   reveal(s, zone, cells, seat)   fogged(s, zone, cell, seat)     board cells a seat has not uncovered
    ===================================================================== */
 (function (root) {
   'use strict';

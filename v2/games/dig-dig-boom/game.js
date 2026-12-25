@@ -1,5 +1,5 @@
 /* =====================================================================
-   Dig Dig BOOM! on the engine (SPEC 2): the old game's rules, cards and computer opponents (data.js, cards.js, dig.js, board.js,
+   Dig Dig BOOM! on the engine: the old game's rules, cards and computer opponents (data.js, cards.js, dig.js, board.js,
    run.js, ai.js, byte for byte but for the one fix NOTES.md describes) under the engine's table.
    State: the old engine's Match (you against the three computer opponents) or Duel (two people), kept as the old game saved it,
    plus what the old screen kept for itself: the opponents' clocks (engine timers), Fast forward, the notes that wait for you

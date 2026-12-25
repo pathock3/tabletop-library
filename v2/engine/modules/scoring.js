@@ -8,6 +8,8 @@
                                       [{ who, place }] with shared places for a full tie
      winners(scores)                  the holders of the top score
      setCollection(counts, table)     points for having n of a kind from a table { 1: 1, 2: 3, 3: 6 }
+   On the table: summary(s, { title, rows: [{ seat, lines: [['Sets', 6]] }], low, note })   a scoreboard for everyone
+     record(s, 'Round 2', { 0: 12, 1: 7 })   totals(s)     the running scores behind the menu's Scores
    ===================================================================== */
 (function (root) {
   'use strict';

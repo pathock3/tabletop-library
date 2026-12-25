@@ -14,7 +14,7 @@ test('naming: package.json and the Cloudflare config are named tabletop-library'
 });
 
 test('naming: the docs point at the tabletop-library web addresses, not the old fossil-frenzy ones', () => {
-  for (const f of ['README.md', 'docs/PLAN.md', 'CLAUDE.md']) {
+  for (const f of ['README.md', 'docs/site.md', 'CLAUDE.md']) {
     assert.doesNotMatch(read(f), /fossil-frenzy\.patrick|\.patrickhockberger\.|fvc0jn-fossil-frenzy/, `${f} still links to the old address`);
   }
   assert.match(read('README.md'), /https:\/\/tabletop-library\.patrick-blim-hockberger\.workers\.dev\//);

@@ -1,0 +1,50 @@
+# Publishing v2: the build, offline play, the shelf (SPEC 3.3)
+
+`tools/build.js` makes the site. Hosting, addresses and checking that a push is live are in `docs/site.md`.
+
+Contents: one engine file · offline play · the shelves' menu · one game as one file · version 1's pages.
+
+## One engine file, shared by every page
+
+The v2 section is one app that holds every game, so the engine is **published once**. In the repo a page still points at the engine and at its own scripts one by one. Published:
+
+| File | What it holds | How a browser keeps it |
+|---|---|---|
+| `v2/games/<id>/index.html` | the page's own few lines, its icons, its sheets, and the save-sync and offline scripts | asks every time whether it has changed (`no-cache`) |
+| `v2/files/engine-<fingerprint>.js` | the whole engine, in `all.js`'s order | for good (`immutable`, one year) |
+| `v2/files/<id>-<fingerprint>.js` | that game's own scripts, in the page's order | for good |
+
+Why this way:
+
+1. **The name is a fingerprint of the contents.** A file never changes under its name, so it can be kept for good, and a page always gets exactly the engine it was built with. There is no "latest engine" address that a page and its engine could disagree about.
+2. **One engine file**, not forty small ones and not a trimmed engine for each game: every game reuses the same download, and opening a second game downloads no engine at all.
+3. **A file for each game too.** The page has to name the engine, so an engine change changes every page. With the game's own scripts (up to 1.6 MB) in a file of their own, an engine change costs a device one engine and some small pages, not every game again; and a game change costs that game only.
+4. **Plain script tags, in order**, as in the source page: each script still finds the ones before it. (A joined file is one script, so none of its parts may start with a file-wide `'use strict'`; the build refuses it.)
+5. **Old files are not kept on the site.** A page that is open has loaded everything it needs; a saved page has its files saved with it (below); and a page that asks for a file in the seconds of a deploy when the two do not match opens itself again (`engine/offline/retry.js`), after which it says so with a button. The Worker answers a missing file with `no-store`, because the cache rule for `v2/files/` would otherwise have a browser remember "not found" for a year.
+
+## Offline play
+
+`engine/offline/sw.js` is published as `/sw.js` with the list of files it saves. **Only the v2 games are for offline play** (Patrick); version 1 needs the internet.
+
+- **A page is saved only after the files it names**, and only when they are that version's files, so a saved game can always run. A version is saved whole before it takes over, so an update cut short leaves the last complete copy in charge.
+- Online, a page comes from the internet with its files; the saved copy opens when that takes over 4 seconds. An open page is never reloaded.
+- The player picks which games are saved on `/offline/` (`engine/offline/page.html`). The engine is saved with the first one.
+- A new game is offered there by itself: the build lists every folder in `v2/games/`.
+- Anything that needs the internet checks `navigator.onLine` and says so, or is greyed out.
+- Tests: `tests/offline.test.js` runs the built worker with the network on, slow and off.
+
+## The shelves' one menu
+
+`engine/offline/menu.js`, on both library pages: the version 1 / version 2 switch, Play offline, Sync saves, and on `/v2/` Profiles. A new option for the shelf goes in it (`TLShelfMenu.add`), never as a link on the page.
+
+## Save syncing's server
+
+`engine/sync/worker.js` is the site's only server code, with `engine/sync/room.js` for online games. `wrangler.jsonc` sends only `/api/*` to it. It keeps saves in a free Cloudflare database (binding `DB`), under a hash of the player's sync code; the newest save wins, and the one it replaces can be restored. Without `DB` it answers 503 and nothing syncs. How saves behave is in `spec/saves-and-settings.md`.
+
+## One game as one file
+
+`node tools/build.js --single <id> <file.html>` makes one game that needs nothing else. It is not published.
+
+## Version 1's pages
+
+They come out of the build byte for byte as they were in December 2026, plus the lines for syncing and offline play. `tests/old-pages.test.js` proves it.

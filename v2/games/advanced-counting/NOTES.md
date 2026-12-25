@@ -5,9 +5,9 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 ## How it is built
 
 - `data.js`, `rules.js` and `sound.js`: the old game's data, rules (its `Engine` script, with the profiles) and sounds. `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `look.js` connects the v1 screens to the engine: a deal, a tap on a card, Turn them down, and the clock stopping for How to play (or the page going out of sight) are engine moves; the main menu and the High Scores are the engine's front screen; the game menu has "Undo, online play and more". The Undo buttons sit at the top right.
+- `look.js` connects the v1 screens to the engine: a deal, a tap on a card, Turn them down, and the clock stopping for How to play (or the page going out of sight) are engine moves; the main menu and the High Scores are the engine's front screen. The Undo buttons sit at the top right.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old round itself. One game is one climb (Next level is a move) or one practice round. Each move carries the device's time, as the old screen passed it in, so a round's clock comes out exactly the same.
-- `pieces.js`: 64 number cards with the screen's cream faces and indigo back, for Tabletop Simulator and print and play.
+- `pieces.js`: 64 number cards with the screen's cream faces and indigo back, for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
@@ -17,7 +17,7 @@ Everything you see and tap: the main menu with its fan of cards, the name of who
 ## What differs from v1
 
 - The engine keeps the round: Undo, online play (play together, or let someone watch) and the round saved after every move.
-- The game menu has one more line, "Undo, online play and more".
+- The game menu also has the engine's rows: Play with others, Game log and replay, Report a problem.
 
 ## Known limits
 
@@ -34,3 +34,7 @@ None so far.
 ## Settings (2026-12-25)
 
 Settings is the engine's screen; a reset can clear the high scores and keep the profiles. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+
+## Earlier rulings
+
+What was settled in version 1 is in `games/advanced-counting/DECISIONS.md`. Where this file says something newer, this file wins.

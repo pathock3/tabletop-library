@@ -1,69 +1,64 @@
-# Tabletop Library — project rules
+# Tabletop Library
 
-A collection of Patrick Blim-Hockberger's tabletop game designs, adapted as browser games. The front page (`index.html`) is the library; each game lives in `games/<id>/`. Roadmap and design philosophy: **`docs/PLAN.md`** — read it before starting new work. The owner's repeated design preferences (screen use, big text cards, one in-game menu, attractive menus, tips): **`docs/OWNER-PREFERENCES.md`** — apply them to every game from the start.
+Patrick Blim-Hockberger's tabletop game designs as browser games: one web app, played mostly on his iPad. Plain JavaScript, no framework, no packages, no build tools to install (Node 22 runs the tests).
 
-## Hard rules
-0. **Before any work, read the "Read this first" block at the top of `docs/OWNER-PREFERENCES.md`**: bare-minimum testing (it burns the owner's credits), cards filling the whole screen, never dropping features that already work.
-1. **Every game is one self-contained `index.html`** (`games/<id>/index.html`), playable by touch on an iPad in Safari. It must work opened directly, with no runtime dependencies and no network (the exceptions are in the deployed copy only: `tools/build.js` adds Cloudflare Web Analytics's beacon to `main` builds on Cloudflare, and to every built page the few lines that register the offline copy, `/sw.js` from `v2/engine/offline/`, which saves the v2 games on the device so they open in airplane mode; source files never contain either) (v2.7.1 of Dig Dig BOOM! has its cards built in: it no longer reads a sheet). Plain JavaScript. The build only copies files and stamps the version.
-2. **All rules, point values and board setup live in one data block** per game (`<script id="data">`) — separate from its logic (`engine`, `bots`, `ui` scripts). Logic must not hard-code a rule number that belongs in the data block. The library's catalogue (`LIBRARY` in the root `index.html`) is the same idea for the collection.
-3. **Automated tests for every rule**, in each game's `tests/` (library and build tests are in the root `tests/`). While working, run `npm run test:quick` (all but the slow browser file, ~7 s) plus only the browser tests the change touches (`node --test --test-name-pattern="…" games/<id>/tests/ui.test.js`). Run the full `npm test` (several minutes) once before pushing a batch of changes — the deploy build runs it too — and fix failures before merging. **Match the test to the change:** wording, a number or a colour needs no test run at all (look at it); a rule or layout change needs only the test that touches it; the full suite is for the end of a batch, not after every edit. (In Dig Dig BOOM!, `play.test.js` is the slow browser file: run it by `--test-name-pattern`.)
-4. **`main` is the live site, and it is where work goes** (owner's decision): commit straight to `main` and push; the deploy tests are the gate. Don't leave work sitting on a branch, so the live link is never behind. A branch is only for something deliberately risky or experimental: any other branch gets its own preview link automatically, and the owner uses it on purpose (do not merge it without being asked). Pushing to `main` publishes to friends, so push when a change works, not half-done.
-5. **Deployment is automatic**: Cloudflare runs `npm run build` = `npm test` then `tools/build.js` (copies the library page and every `games/*/index.html` into `_site/`, stamping commit · date · branch into each `<meta name="build">`), then deploys with `wrangler.jsonc` (the published files, plus one small Worker, `v2/engine/sync/worker.js`, that answers only `/api/*` for save syncing). A failing test fails the build, so the old version stays live. `main` is production; every other branch gets a preview link (an optional extra, not the normal route). `.github/workflows/ci.yml` also runs the tests on every push. Don't break the single-file-per-game build.
-6. **Commit after each working change** with a short message. Note user-visible changes in `CHANGELOG.md`.
+**All work happens in `v2/`**: one shared engine (`v2/engine/`) and a folder for each game (`v2/games/<id>/`), live at `/v2/`. Version 1 (`games/` and the root `index.html`) is frozen: it stays at the main address, untouched, until Patrick says to replace it. He decides when; don't offer.
 
-## Target device
-The primary target is the iPad **in portrait**, opened from the home screen as a web app: **820 × 1180** CSS pixels, with the status bar overlapping the top edge. The second target is the **iPhone 17 in portrait: 402 × 874**. (The owner tests almost exclusively on iPad in portrait.) Design and check at those sizes first; landscape (the base iPad's 1180 × 820) and other sizes must still work. Dig Dig BOOM! was designed for landscape and also scales its whole layout down on screens shorter than `DDB.screen.designHeight` (an iPhone on its side: 874 × 402); inside it, use `VW()`/`VH()` and `rr(el)` instead of `innerWidth`/`innerHeight`/`getBoundingClientRect`. Keep content clear of the top status-bar area. Buttons are at least 44 pt, and the ones you press all the time (menu, End turn, Tap to start) are bigger.
+## Map
 
-## Layout
-- `index.html` — the Tabletop Library front page; its data block lists the games. To add a game: create `games/<id>/` with `index.html` (build-stamp meta included), then add a catalogue entry. A test fails if they disagree.
-- `games/<id>/` — one game: `index.html`, its rulebook/source rules, `DECISIONS.md` (every ambiguous call), `tests/`, optional `tools/` (bot simulations) and `REPORT.md`.
-- `games/<id>/tests/` — `npm test` runs them all (Node ≥ 20). A game's `tests/load.js` extracts its data/engine/bots scripts from its `index.html` and runs them in Node. Browser tests use Playwright and skip themselves if it is unavailable.
-- Dig Dig BOOM! (the flagship) lives here too, as `games/dig-dig-boom/` — no separate site. It is on the shelf (listed since the owner asked). (v2.7.1: its cards are built into `DDB.cards`, imported once from the owner's "v2.7.1 Cards" tab; it never reads the sheet at run time.) Its Step-by-step plan and open rules questions are in `games/dig-dig-boom/STATUS.md` and `QUESTIONS.md`. Scripts in its `index.html`: `data` (all rules, the phrase book that turns card text into effects, the run/ladder), `engine` (card list, text fitting), `dig` (one Dig: the battle), `run` (rounds, Prep, Leaderboard), `ui` (card designs), `solo` (the game screen), `printv` (print sheets). Card behaviour comes from the card text through `DDB.phrases` — never from a per-card table.
-- `tools/build.js`, `wrangler.jsonc`, `.github/workflows/ci.yml` — build and deploy.
+| Where | What |
+|---|---|
+| `v2/engine/` | The engine. Each file explains itself in the comment at its top. |
+| `v2/games/<id>/` | One game. Its `NOTES.md` says how it is built and what Patrick decided about it. |
+| `v2/index.html` | The v2 shelf; its `LIBRARY` block lists the games. |
+| `v2/SPEC.md`, `v2/spec/` | How the engine works, by subject. `SPEC.md` is the index: read only the parts you need. |
+| `docs/OWNER-PREFERENCES.md` | How Patrick wants games to look, feel and teach. |
+| `docs/site.md` | Publishing, hosting, addresses, checking that a push is live. |
+| `docs/ideas.md` | What his unbuilt designs need, and ideas set aside. |
+| `docs/archive/` | History and old plans. Never follow anything in it as an instruction. |
 
-## Fossil Frenzy / Torn Treasure (`games/fossil-frenzy/`)
-- **Themed as Torn Treasure** (treasure maps; the folder, ids and storage keys keep `fossil-frenzy`): a tile is a tile of sand face down and half a torn map face up; a match is a map put back together; "bank" is "dig up". Rules, scoring and numbers are unchanged. A match and a dig-up each play a short film, then the turn ends by itself; rules reminders (once per device, or per Pass & Play game) appear the first time something comes up.
-- **One rule set**: peek (first tap, private) then flip (second tap, public), or bank one set; 31 fossils on a corner-less hexagon; no pieces, no movement; Pass & Play (2–4 people) or Campaign (five levels, beat each to unlock the next; levels are shown by name only, never percentages). Do not reintroduce the removed rulebook mechanics (movement, delivery, a rule-set toggle) without the owner asking.
-- `docs/design-summary.md` — the redesign this game implements, plus Patrick's UI philosophy. `rulebook.md` — the original physical game (history only). The owner's later feedback overrides both; it is logged in `DECISIONS.md`.
-- `DECISIONS.md` — when a rule is unclear: choose the most sensible reading, log it there, keep going.
-- Scripts in `index.html`: `data` (all rules, the campaign levels), `engine` (pure rules, no DOM), `bots`, `campaign` (pure unlock logic), `ui`.
+## Before you start
 
-## Pokémon Roll! (`games/pokemon-roll/`)
-- **V6 (current cards):** cards come from the V6 tab of the sheet (every move redesigned; colours: dark moves are black with white text, dragon is grey; "pick N" = any N cards on that side). Everything below about V4 (the move system, keywords) still holds; rule tests run against the V4 moves kept in `tests/v4cards.json`, tests of the V6 data use `test.v6`. The AI never gets base rerolls (only from its cards' abilities); Normal plays as well as it can with no bonuses; Hard (the `master` level) plays like Normal and starts every round with 1 reroll (`D.ai.*.startRerolls`). Column T (move names) is stored as `card.names` and shown in the zoomed card's move explanation; moves are only ever read from L–Q.
-- **V4 (move system):** cards came from the V4 tab; a move is read from the card's column for the roll (K–P = Roll of 6…1); keywords pierce / drain / recoil / charge / poison / stun / freeze. Rulings in `games/pokemon-roll/DECISIONS.md` ("V4"). The scripts have no separate source files: edit the `<script id=…>` blocks in `index.html` directly.
-- Solo campaign against the computer from Patrick's Drive rulebook, design doc and card sheet. **One roll per round: a die for every card in play, rolled together; you give out the dice you like, throw the rest again once (they are locked in), and give those out; the number picks the move.** Only you reroll; the computer never does (Easy gives its dice out at random; Normal and Master think about it). A round resolves all at once: heals, then every attack is declared, then blocks go up (you choose where), then the damage lands; a card at 0 still moves and falls at the end of the round. No coloured dice, no multi-dice specials. **V3 (owner's doc):** 14 trainers whose teams are built at random from the V3 Trainers tab at the start of each fight; cards out = your dice (2 to start, then Brock, Misty or Surge, Giovanni add one each, up to 5; gyms capped at 3 on 3, Elite Four 4 on 4 with one random member before Lance, one secret last opponent, Blue, Red or Professor Oak at random, 5 on 5), the rest wait in reserve and replace the fallen; every card you place stays movable until Fight!; columns are fixed; counters (c) replace blocks and reflect damage; no difficulty levels. See `games/pokemon-roll/DECISIONS.md`. Levels are named 1, 10, 20, 30, 40, 50. A frozen die (Jynx on KO, ice attacks) repeats its number next time and cannot be rerolled. Cards, bosses and the map are all in the `data` block (`cardsPsv`, `nodes`, `abilities`); Crystal sprites (normal + shiny, 56×56, base64) are in `art`. Shiny: each card is rolled once per game at 10% and keeps it; a shiny has +1 health (`rules.shinyHp`). There is no rival in solo: beating Lance ends the game. (`rules.columns` is a switched-off experiment: one die per card, one column at a time.)
-- **Card design (owner-approved):** every card is the 2×3 move grid on trading-card proportions (1.4 tall per width, `CH` in ui). Top strip: type (40%) + weakness (60%); one flat element colour behind the top half; the art is a square flush right under the strip; name/health/level flush left; the ability box sits directly on the moves; the six moves are cells edge to edge, 6-5-4 down the left column and 3-2-1 down the right, each with a white number box in its top-left corner at half the cell's height. Symbols only for attack ⚔, heal ♥ (red), block 🛡, counter ↩ and pierce 🗡; everything else is words; empty cells are one identical pale grey. The Card layout lab has been removed; the art sits on a gradient square of the element colour.
-- `DECISIONS.md` lists every call, including which sheet abilities are not in yet. Scripts: `data`, `engine` (pure rules), `bots` (Easy / Normal / Master — levers in `data.ai`; nobody rerolls — and the test player), `ui`. Tests: `tests/engine.test.js`, `tests/ui.test.js` (browser).
+| The job | Read first |
+|---|---|
+| Anything in `v2/` | `v2/CLAUDE.md` |
+| Add a game | `.claude/skills/add-v2-game/SKILL.md` |
+| Add or change an engine part, a component or a setting | `.claude/skills/extend-engine/SKILL.md` |
+| Change a game's rules, numbers, cards or computer players | `.claude/skills/change-game-rules/SKILL.md`, and the game's `NOTES.md` |
+| Anything a player sees or taps | `docs/OWNER-PREFERENCES.md` |
+| Export a game to Tabletop Simulator | `.claude/skills/export-to-tts/SKILL.md` |
+| Publishing, hosting, the site's address | `docs/site.md` |
 
-## Kingslayer (`games/kingslayer/`)
-- Patrick's negotiation party game (2022 rulebook) as a **playtest table**: one human (seat 0) against 3–9 computer houses; the point is trying rule ideas without a table of people. Real talking is replaced by **ravens** (preset messages from the Ravens sheet, optionally with coins as a bribe) read by the bots through their `intent`; there is no timer (a duration card's seconds become "beats").
-- Scripts: `data` (all rules in `GAME_DATA.rules`, the 17 council cards with their parameters, ravens, bot levers `ai`, the Rules Lab controls `lab`), `engine` (pure; `apply`, `pending`, `viewFor`; state mutates in place), `bots` (`Bots.step`, reading only `viewFor`; also `Sim`, the bot-only game simulator the lab uses), `ui` (menu, setup, table, Rules Lab, Simulate).
-- **Rules Lab**: changes live in `localStorage` (`kingslayer-rules`) as differences from `GAME_DATA.rules`, passed to `Engine.newGame({rules})`. To add a rule: add the key to `D.rules`, read it in the engine, add a control to `D.lab`, mention it in `rulesText()`.
-- Rulebook gaps (tracker amounts, start coins, duration lengths, the sovereign-blocks reading, council timing) are my defaults, logged in `DECISIONS.md`. Not built yet: Winter is Coming, objectives, 7 Kingdoms, sovereign deck, pass-and-play table mode.
+## Rules that always hold
 
-## Thrift Shop (`games/thrift-shop/`)
-- The 2026 version of Patrick, Latrelle and Emily's game. 5 rounds; each round has **two Invites** (both score; round Likes = A + B) over **four traits** (Fancy, Wacky, Cute, Spooky; `Impression` in the code). Everyone starts with 0 cards. 90-second real-time thrift from one shared **face-down mess** (120 cells, backs colour-coded by card type unless the `typeBacks` setting is off: take any card, hand limit 7; **multi-select Put back (N)**, cards return face down to random empty spaces), an untimed build on a figure (Head, Top, Bottom, Accessory; up to 4 cards, more with Hatbox / Safety Pins / Spare Pants Backpack / Second Handbag), an optional Changing Room Key swap, then the reveal, a reveal, then the next round. One human + 1–7 bots. **Landscape-first**: a fixed 1180×820 stage scaled to fit; portrait gets a "turn your iPad sideways" strip.
-- Data: the sheet tabs "Cards 2026" (120 cards, 30 per type) and "Invites 2026" (37) are checked in as `data/source/*.csv` → `data/cards.json` + `data/invites.json`, **embedded in `index.html` as `<script id="sheet">`** (generated; the game never fetches). Refresh with `node games/thrift-shop/tools/sync-sheet.js` (needs the sheet shared "Anyone with the link can view", or `--csv-cards/--csv-invites`). `tools/sheet-lib.js` finds columns by header name and validates loudly (row numbers; two nonzero traits per clothing card; every accessory ability parses; a `#` error cell fails, except Pinwheel's which has an override; 30 per type; every invite has a rule and its numbers match its text). Prints no longer exist. Per-invite scoring rules are hand-written in `data/scoring.json` (also embedded).
-- Scripts: `data` (every tunable), `sheet` (generated), `engine` (pure, no clock: the UI calls `endThrift`; accessories are parsed into `{kind, step, pick}` and applied in the order clothing → other bonuses → Mixtape/Tote → Leash → Trophy; the board has bonus slots `Head2`…), `bots` (pure `decide`/`build`/`swap`/`targetInvite`; `bestLook` searches card subsets and trait picks; `playGame` for tests and future simulations), `art` (code-drawn SVG: one figure coordinate system; `Art.card(i)`, `Art.figure(board)`), `ui`.
-- **Art rule**: to add or change a card's picture, edit its entry in the `art` script (silhouette + colours; accessories are in the accessory file's kinds); there are no prints. The art test fails if a card has no art. The debug menu (Settings → Debug) has the art gallery and the parsed invite rules.
-- Calls where the notes are silent are in `DECISIONS.md`. Not built: sound, online play, the headless simulation UI.
+These are Patrick's.
 
-## OMG Babies! (`games/omg-babies/`)
-- Emily and Patrick's baby-care dice game (rulebook Dec 2023 + the "Babies Photo Cards" sheet in Drive folder "OMG Babies!") as one human vs 1–7 computer parents. Turn = Morning (New Baby / Daycare / Deep Clean, each 1 Energy) → Afternoon (roll 5 dice + 1 per baby at home, max 10; reroll any dice for 1 Energy; Learn/Move/Social sets give Joy per `joyTable`; Diaper removes Poop; Rest gives Energy; Play is wild; spend dice on Goal cards) → Night (−1 Joy per 2 Poop, then +1 Poop and −1 Energy per baby at home). Highest **peak** Joy wins after `rules.rounds` rounds.
-- Scripts: `data` (every number, the 30 goal cards, the 40 baby names, ai levels), `engine` (pure; `apply`; `bestUse` auto-assigns Play dice and values a finish; the Night runs when you finish the afternoon and waits on `next`), `bots` (a whole turn at once, same actions as a person), `ui` (code-drawn baby faces). Everything on the table is public, so there is no `viewFor`.
-- Rulebook gaps are my calls in `DECISIONS.md`: starting Energy (first player 1, next 2 … capped at 5), Skill cost (3 matching dice), 7 rounds, the 12 unnamed goal cards named, Events and Items not built.
+1. **Engine first, then the game.** A component, setting or behaviour that another game could use is built in the engine, with options or several looks and a test, and then used by the game. Every game is a chance to make the engine do more. Don't hold engine work back for a game's details.
+2. **Patrick designs the games.** Never add, change or drop a rule, a number or a card on your own. Where his rules are silent, take the smallest sensible reading, write it in the game's `NOTES.md`, and tell him. Where the answer would change how the game plays, ask, with all the questions in one message; if he isn't there to answer, build the simplest reading and put the question first in your report.
+3. **Keep his layouts.** The games moved from version 1 keep their v1 screens: sizes, places, drawings, films. Suggest improvements to them; don't make them unasked. Never lose something that already works: list what a screen shows before you change it.
+4. **Version 1 gets nothing**: no fixes, no rule changes, no features. A test checks its pages byte for byte.
+5. **Work goes straight to `main`, which is live.** No previews and no pull requests unless he asks. Push when a change works, never half done.
+6. **Checks are quick and automatic.** Run what the change touches (below), once. Never ask him to test, review or try something on his iPad: he plays when he feels like it. Say what you built and what you could not check.
+7. **Nothing that costs money**, and no new accounts, services or hosting changes without asking him.
+8. **Removed on purpose, so don't bring back:** print and play, the rules book and the Tabletop Simulator export inside the app, the engine workbench and Crazy Eights on the site, the connection check, save slots, profiles inside a game, a second menu in a game, version 1 games offline, a Continue tag on the shelf.
+9. **Keep these guides true.** A change that makes a guide wrong, or adds something the next session needs to know, updates the guide in the same commit. `v2/tests/guides.test.js` checks what can be checked.
 
-## Mini Roll & Writes (`games/mini-roll-writes/`)
-- Four two-player dice games from Patrick's "Mini Roll & Writes" doc in one box: Wizard Darts, Wizard Battleship, Where's the Lie?, Target Practice. Against the computer (Easy / Normal / Hard) or Pass & Play (hand-off screens before secrets). Rules, numbers and variants are in the `data` script; `engine` is pure (seeded RNG, `Engine.viewFor` strips what a seat may not see); `bots` only read that view; `ui`, `sound`. Open rules questions and calls are in `DECISIONS.md`. Tests: `tests/engine.test.js`, `tests/ui.test.js` (a whole game of each, at iPad and iPhone size).
+## Commands
 
-## UI philosophy (from the owner — "the Tabletop Test")
-- The table is the UI: tap tiles, pieces and piles like physical components. No verb buttons ("Deliver"), no dropdowns, no modals for game actions. System chrome (help, new game) stays small and quiet.
-- Minimum taps; nothing advances on a timer; the player owns pacing (End turn / Start turn).
-- Concealed tiles deep umber, public tiles bright; flips get a ring (ring only) in the flipper's colour.
-- Page is locked in games: no scrolling or rubber-banding (the help panel scrolls internally). Taps register instantly. (The library's shelf may scroll.)
-- Any judgment call is listed in the game's in-game How to Play panel and in its `DECISIONS.md`.
-- Information discipline: bots receive a public view of the game (`Engine.publicView`) — never hidden tile values.
+| When | Run |
+|---|---|
+| You changed one game | `node --test v2/games/<id>/tests/v2.test.js` |
+| You changed `v2/engine/`, or finished a batch | `npm run test:v2` (under a minute) |
+| You changed only guides | `node --test v2/tests/guides.test.js` |
+| You changed `tools/`, `tests/`, `games/`, `assets/`, the root `index.html` or a settings file | `npm test` (everything; Cloudflare runs it before every publish). Not needed for guides or the changelog. |
+| To see the built site | `node tools/build.js _site` |
 
-## The new section: /v2
+Many page tests skip themselves without jsdom; `v2/spec/testing.md` says how to switch them on, and is worth it before a push that changes a screen, saves or online play.
 
-The new engine and the games moved onto it live in `v2/` and are published at `/v2/`. Its rules are in `v2/CLAUDE.md` and its plan in `v2/SPEC.md`. In short: a published v2 page shares one engine file with the others instead of being a single file (`v2/SPEC.md` 3.3); the old games and pages here stay exactly as they are (a test checks it byte for byte), a game moved to v2 is worked on there from then on, and `npm run test:v2` must pass after any change to `v2/engine/`.
+## Finishing a change
+
+1. The tests above pass.
+2. The guides, the game's `NOTES.md` and any text in the game that states a changed number are updated.
+3. If a player would notice, add a line at the top of `CHANGELOG.md` (long: read only its first lines).
+4. Pull, then commit and push to `main`. Other sessions push too. Then check that it published (`docs/site.md`).
+5. Tell Patrick in plain words what changed and anything he needs to decide.

@@ -4,6 +4,13 @@
      TL.cards.draw(s, 'draw', 'hand@0', 2, { reshuffle: 'discard', random: ctx.random })
    When a pile runs out and o.reshuffle names a discard pile, the discard is shuffled into it (its top card stays
    behind if o.keepTop is true, as many games keep the face-up discard).
+     draw(s, from, to, n, { reshuffle, random, keepTop, face, exact }) -> the cards drawn (fewer when the piles run out)
+     deal(s, from, 'hand', seats, n)     n to each seat's hand, one at a time
+     play(s, card, to, { face })   discard(s, card, to)   trash(s, card)   reveal(s, card)   conceal(s, card)
+     mustHold(s, zone, card)     refuses the move when the card is not there     over(s, zone, max): how many too many
+     peekTop(s, zone, n, seat)   search(s, zone, test, game)   find(s, zone, id)   info(game, card) -> its component
+     total(s, zone, game, field)     a number on the cards, added up
+     show(s, { title, pieces, result, seats })     a pop-up of cards for everyone, or for some seats
    ===================================================================== */
 (function (root) {
   'use strict';

@@ -5,9 +5,9 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 ## How it is built
 
 - `data.js`, `rules.js` and `bots.js`: the old game's data (the factions, the boards, every card), rules (its `Engine` script) and computer (its `Bots` script). `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (yours, the other side's in pass and play, and the computer's, which the screen plays at v1's pace; online, only the host's screen plays it). The main menu and choosing a board and a side are the engine's front screen, and Continue is the engine's saved game. The menu has "Undo, online play and more"; the Undo buttons sit at the bottom left. The old game's own one-step undo while moving is still there.
+- `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (yours, the other side's in pass and play, and the computer's, which the screen plays at v1's pace; online, only the host's screen plays it). The main menu and choosing a board and a side are the engine's front screen, and Continue is the engine's saved game. The Undo buttons sit at the bottom left. The old game's own one-step undo while moving is still there.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state, with what the old page saved beside it (against the computer or pass and play, and your side).
-- `pieces.js`: a deck of role cards for each side, the flags, castle markers and unit markers, for Tabletop Simulator and print and play.
+- `pieces.js`: a deck of role cards for each side, the flags, castle markers and unit markers, for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
@@ -17,7 +17,7 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 ## What differs from v1
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move (Continue).
-- The menu has one more button, "Undo, online play and more"; New Game chooses the sides on the front screen (‹ Back returns to the game).
+- The menu also has the engine's rows (Play with others, Game log and replay, Report a problem); New Game chooses the sides on the front screen (‹ Back returns to the game).
 - A game in progress saved by the old page is not carried over.
 
 ## Known limits
@@ -39,3 +39,7 @@ None so far.
 ## Settings (2026-12-25)
 
 Settings is new here (v1 had none): beside How to Play on the main menu, and in the menu. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+
+## Earlier rulings
+
+What was settled in version 1 is in `games/this-means-war/DECISIONS.md`. Where this file says something newer, this file wins.

@@ -1,0 +1,101 @@
+# Engine map (SPEC 3.2)
+
+Every file in the engine, what it is for, and where to find more. The comment at the top of each file is its manual. `v2/tests/guides.test.js` fails when a file is missing here or a row names one that is gone.
+
+## The core
+
+| File | What it does |
+|---|---|
+| `engine/all.js` | The one tag a page loads. Holds the list of engine files in load order; the build reads it. |
+| `engine/core.js` | `TL.defineGame`, moves, randomness, time, views, Undo's snapshots, replays. No page needed. |
+| `engine/app.js` | `TL.run(Game)`: puts everything together for one game's page. Its top comment lists everything a game may add for the screen. |
+| `engine/components.js` | A game's physical pieces, face drawings and table layout, checked against the rules in 3.8. |
+| `engine/parts.js` | `TL.parts`: ready-made tokens, counters, tracks, cards and card backs, each in several looks. |
+| `engine/csv.js` | `TL.csv`: card data from a spreadsheet, typed, with errors that name the row and column. |
+| `engine/bots.js` | `TL.bots`: computer players, and the pace they play at. |
+| `engine/testing.js` | `TL.fuzz` and `TL.balance`, for tests and tools. Not loaded by pages. |
+
+## The screen
+
+| File | What it does |
+|---|---|
+| `engine/tabletop.js` | The engine's own table: draws the zones and pieces, turns each legal move's `ui` hint into touch. |
+| `engine/look.js` | Runs a game's own look in place of the engine's table. |
+| `engine/shell.js` | The page around the table: new-game screen, menu, Settings screen, tips, pass-the-iPad screen, prompts, end screen. |
+| `engine/table.js` | Undo and Redo buttons, the online panel, who is connected, a guest's and a watcher's view. |
+| `engine/camera.js` | `TL.camera`: moves between a look's screens as places on one table. |
+| `engine/motion.js` | `TL.motion`: glides pieces on a screen that redraws itself. |
+| `engine/say.js` | `TL.say`: a character's short speech bubble. |
+| `engine/sound.js` | `TL.sound`: sounds made in code. |
+| `engine/lang.js` | `TL.lang`: the engine's words in Spanish, French and German, and a game's own translations. |
+| `engine/trouble.js` | `TL.trouble`: the card that says something broke, with a report to copy. |
+
+## Saves, settings, playing with others
+
+| File | What it does |
+|---|---|
+| `engine/store.js` | `TL.store(id)`: saving on the device under the right name. |
+| `engine/profiles.js` | `TL.profiles`: who is playing; each person's saves apart. |
+| `engine/files.js` | `TL.files`: many saved games in one game. |
+| `engine/pack.js` | `TL.pack`: packs a long save's oldest moves small. |
+| `engine/saves.js` | `TL.saves`: what a game keeps, by parts, and resetting it. |
+| `engine/settings.js` | `TL.settings`: the rows of the one Settings screen, and the shared settings. |
+| `engine/net.js` | `TL.net`: the connection to an online room, and play by link. |
+
+## Rules modules (`spec/rules-modules.md`)
+
+| File | What it does |
+|---|---|
+| `engine/modules/zones.js` | Where every piece is and who may see it. Every other module stands on it. |
+| `engine/modules/turns.js` | Turn order, rounds, phases, answer windows, elimination, teams, endings. |
+| `engine/modules/cards.js` | Draw, deal, discard, reshuffle, flip, peek, search, show. |
+| `engine/modules/deck52.js` | The standard 52-card deck, with drawings. |
+| `engine/modules/melds.js` | Sets and runs. |
+| `engine/modules/decks.js` | Each player's own deck (deckbuilders). |
+| `engine/modules/market.js` | Face-up rows to buy from, refilled. |
+| `engine/modules/draft.js` | Draw some and keep one; pick and pass. |
+| `engine/modules/tricks.js` | Trick-taking. |
+| `engine/modules/dice.js` | Rolling, keeping, locking, patterns. |
+| `engine/modules/tokens.js` | Counted things: coins, energy, damage. |
+| `engine/modules/grid.js` | Square and hex boards: distance, paths, areas. |
+| `engine/modules/track.js` | Score tracks and race courses. |
+| `engine/modules/places.js` | Named spaces for workers; majorities. |
+| `engine/modules/auction.js` | Live, once-around and sealed bidding. |
+| `engine/modules/secret.js` | Secret choices revealed together; votes. |
+| `engine/modules/effects.js` | Card text that does things; triggers; statuses. |
+| `engine/modules/scoring.js` | Sets, majorities, ranking, the scoreboard. |
+| `engine/modules/campaign.js` | Levels, unlocks and records kept between games. |
+| `engine/modules/sheet.js` | Roll-and-write score sheets. |
+| `engine/modules/trade.js` | Offers between players. |
+| `engine/modules/memory.js` | Face-down grids: peek, flip, match. |
+| `engine/modules/tiles.js` | Tiles whose edges must match. |
+| `engine/modules/roles.js` | Roles and hidden roles. |
+| `engine/modules/match.js` | Several games in a row: best of, circuits. |
+
+## The site around the games (`spec/publishing.md`, `spec/online.md`)
+
+Not in `all.js`: the build puts these into the published pages, or Cloudflare runs them.
+
+| File | What it does |
+|---|---|
+| `engine/offline/sw.js` | The offline copy, published as `/sw.js`. |
+| `engine/offline/register.js` | Registers it; greys out what can't be played offline on the shelves. |
+| `engine/offline/retry.js` | Opens a page again when its engine or game file did not arrive. |
+| `engine/offline/menu.js` | The shelves' one menu. |
+| `engine/offline/profiles-shelf.js` | The profile button and list on the v2 shelf. |
+| `engine/offline/page.html` | The Play offline and Sync saves page (`/offline/`). |
+| `engine/sync/client.js` | Save syncing on the device. |
+| `engine/sync/worker.js` | The site's server code: save syncing. |
+| `engine/sync/room.js` | The site's server code: one online game's room. |
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `tools/pieces-csv.js` | `node v2/tools/pieces-csv.js <id>`: writes a game's `pieces.csv` from its `pieces.js`. |
+| `tools/golden.js` | `node v2/tools/golden.js <id>`: records a game's test games again after a rule change. |
+| `tools/balance.js` | `node v2/tools/balance.js crazy-eights --seats 3`: computer against computer, is it fair? See `spec/testing.md` for its limit. |
+| `tools/sheet-pull.js` | `node v2/tools/sheet-pull.js <id>`: brings a game's sheets in from Google Sheets. |
+| `tools/tts.js` | `node v2/tools/tts.js <id>`: the Tabletop Simulator export. |
+| `tools/browser-check.js` | Opens every game in Safari's engine. GitHub runs it. |
+| `tools/online-check.js` | Two browsers play one game online. GitHub runs it. |

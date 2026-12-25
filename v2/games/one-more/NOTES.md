@@ -6,7 +6,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 
 - `data.js`: the old game's data block, so every number started the same (version 2's own copy now).
 - `pieces.js`: the 44 cards (10 teal, 10 pink, 9 gold and 9 blue gems, 6 booms) and the table's zones: the draw pile, the row of cards dug this turn, the boom pile, booms out of the game, each player's saved gems.
-- `game.js`: the rules on the engine's zones and turns, the computer players, and what the screen says. Everything you see and touch (the table, piles, the row, buttons, the menu, the new-game screen, tips, sounds, the end screen) comes from the engine.
+- `game.js`: the rules on the engine's zones and turns, the computer players, and what the screen says.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
@@ -17,12 +17,9 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 - A rematch seats the loser first (after a two-player tie, whoever went second), and the end screen says who goes first next time.
 - A game saved by the earlier v2 page is carried over the first time the new page opens (same cards, same seats, the computers at their old style).
 
-## What changed (the engine's look and feel, for Patrick to tune)
+## Its own screen: the v1 table
 
-- The table is the engine's: a night theme, card-sized piles with their counts, the dug row in the middle, Bank as a big button (tapping your own Saved pile also banks).
-- The new-game screen is the engine's: 2 to 6 players, each a person or a computer; the old screen offered only Pass and Play (two people) or Play the AI.
-- Not carried over yet (engine work to come, with the engine thread's summary screens): the counting-up scores, confetti, the "Prompts above the table" setting (the engine's first-time tips and banner do that job), the left-handed layout.
-- Seat colours are the engine's Tabletop Simulator colours nearest the old ones (teal, pink, yellow, blue, purple, green).
+`look.js` is Patrick's v1 screen on the engine, with `look.css.js`, v1's stylesheet: the cave, the seats along the top with their big scores, the draw pile, the gems dug this turn, the boom pile, the Bank bar, the cards that fly, the front screen, How to play and the end screen with its confetti. (It spent a few hours on the engine's own table: `docs/archive/first-v2-screens-2026-12.md`.)
 
 ## Known limits
 
@@ -41,3 +38,7 @@ None so far.
 ## Settings (2026-12-25)
 
 Settings is the engine's screen, with the prompts. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+
+## Earlier rulings
+
+What was settled in version 1 is in `games/one-more/DECISIONS.md`. Where this file says something newer, this file wins.

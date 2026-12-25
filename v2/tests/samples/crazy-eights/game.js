@@ -1,7 +1,7 @@
 /* =====================================================================
-   SAMPLE GAME: Crazy Eights, built only from the engine (SPEC 3.10). Copy this folder to start a new game.
+   SAMPLE GAME: Crazy Eights, built only from the engine. Copy this folder to start a new game: .claude/skills/add-v2-game/SKILL.md.
    Everything a player sees and touches comes from the engine: the table, the hand, dragging cards, the draw pile,
-   computer players, Undo, online play. This file is only the pieces, the setup, the moves and their ui hints.
+   computer players, Undo, online play. This file is only the setup, the moves and their ui hints; the pieces are in pieces.js.
    The rules (a well-known public-domain card game, used here only as an example):
      2 to 5 players. 7 cards each (5 each with 4 or 5 players). Play a card of the same suit or rank as the top
      of the discard pile, or an 8 at any time and name the next suit. If you cannot or will not play, draw one card:
@@ -12,19 +12,8 @@
   'use strict';
   const TL = root.TL;
   const RULES = { handSize: { 2: 7, 3: 7, 4: 5, 5: 5 }, wild: 8 };          // the game's numbers, in one place
-  const D52 = TL.deck52.make({ look: 'big' });
   const D = TL.deck52;
   const SUIT_NAME = { clubs: 'Clubs ♣', diamonds: 'Diamonds ♦', hearts: 'Hearts ♥', spades: 'Spades ♠' };
-
-  const layout = {
-    table: [700, 500],
-    zones: {
-      draw: { kind: 'pile', at: [-60, 0], label: 'Draw' },
-      discard: { kind: 'pile', at: [60, 0], face: 'up', label: 'Discard' },
-      hand: { kind: 'hand', owner: 'seat', at: [0, -40] },
-    },
-    setup: [{ deck: 'standard', zone: 'draw' }],
-  };
 
   const top = s => TL.zones.top(s, 'discard');
   const fits = (s, card) => D.rank(card) === RULES.wild || D.suit(card) === s.suit || D.rank(card) === D.rank(top(s));
@@ -43,7 +32,7 @@
   const Game = TL.defineGame({
     id: 'sample-crazy-eights', title: 'Crazy Eights', tagline: 'A sample game built only from the engine', version: 1,
     seats: { min: 2, max: 5 },
-    components: D52.components, faces: D52.faces, layout,
+    components: CrazyEightsPieces.components, faces: CrazyEightsPieces.faces, layout: CrazyEightsPieces.layout,
     theme: 'felt',
     help: 'Play a card of the same suit or the same number as the top of the discard pile.\n\nAn 8 can be played on anything: then you choose the next suit.\n\nIf you cannot play (or would rather not), tap the draw pile to draw one card. If it fits you may play it; otherwise tap Pass.\n\nThe first player to play all their cards wins.\n\nDrag a card onto the discard pile, or tap the card and then tap the pile.',
     // Learn by playing: a guided first game against two easy computers
@@ -110,6 +99,6 @@
     resultText: (s, names) => ({ title: names[s.winner] + (names[s.winner] === 'You' ? ' win!' : ' wins!'), lines: [s.stuck ? 'Nobody could play, so the fewest cards left wins.' : 'They played their last card.'] }),
   });
 
-  root.SampleGame = Game;
+  root.CrazyEightsGame = Game;
   if (typeof module !== 'undefined' && module.exports) module.exports = Game;
 })(typeof window !== 'undefined' ? window : globalThis);

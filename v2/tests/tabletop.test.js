@@ -8,9 +8,9 @@ const path = require('path');
 const { loadToolkit, ROOT, read, expandEngine, engineFiles } = require('./helpers');
 const TL = loadToolkit();
 for (const f of ['sound', 'tabletop', 'camera', 'shell', 'app']) require('vm').runInThisContext(read(`v2/engine/${f}.js`), { filename: f });
-require(path.join(ROOT, 'v2/tests/samples/crazy-eights/game.js'));
+for (const f of ['pieces', 'game']) require('vm').runInThisContext(read(`v2/tests/samples/crazy-eights/${f}.js`), { filename: `crazy-eights/${f}.js` });
 require(path.join(ROOT, 'v2/tests/samples/workbench/game.js'));
-const Sample = globalThis.SampleGame, Bench = globalThis.WorkbenchGame;
+const Sample = globalThis.CrazyEightsGame, Bench = globalThis.WorkbenchGame;
 
 test('tabletop scene: your hand runs along the bottom, other seats across the top, shared zones on the table', () => {
   const s = TL.newGame(Sample, { seed: 4, seats: 3 });
@@ -116,8 +116,9 @@ test('the template page loads the whole engine, then its game, from where a new 
   const html = expandEngine(read('v2/tests/samples/crazy-eights/index.html')), srcs = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
   for (const f of ['core', 'store', 'net', 'table', 'components', 'parts', 'modules/zones', 'modules/deck52', 'bots', 'sound', 'tabletop', 'shell', 'app']) assert.ok(srcs.includes('../../engine/' + f + '.js'), 'loads ' + f);
   assert.ok(srcs.indexOf('game.js') > srcs.indexOf('../../engine/app.js'));
-  for (const s of srcs.filter(s => s !== 'game.js')) assert.ok(fs.existsSync(path.join(ROOT, 'v2/games/any', s)), s + ' exists');
+  for (const s of srcs.filter(s => !['pieces.js', 'game.js'].includes(s))) assert.ok(fs.existsSync(path.join(ROOT, 'v2/games/any', s)), s + ' exists');
   assert.match(html, /TL\.run\(/);
+  for (const [, icon] of html.matchAll(/<link rel="[\w-]*icon"[^>]* href="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(ROOT, 'v2/games/any', icon)), icon + ' exists');
 });
 
 test('replays: a game\'s record (seed, options and steps) plays the same game again, step by step, time included', () => {

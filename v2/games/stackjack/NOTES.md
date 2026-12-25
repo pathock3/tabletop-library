@@ -5,9 +5,9 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 ## How it is built
 
 - `data.js`, `rules.js` and `ai.js`: the old game's data, rules (its `Engine` script) and computer players (its `AI` script). `data.js` and `rules.js` carry Patrick's playtest changes (below). `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (your hits, stands and answers, and the computer players', which the screen plays each on its own clock as in v1; online, only the host's screen plays them). The main menu is the engine's front screen, and its Continue is the engine's saved game. The menu has "Undo, online play and more"; the Undo buttons sit at the top right, left of ☰ Menu.
+- `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (your hits, stands and answers, and the computer players', which the screen plays each on its own clock as in v1; online, only the host's screen plays them). The main menu is the engine's front screen, and its Continue is the engine's saved game. The Undo buttons sit at the top right, left of ☰ Menu.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state. The old rules keep one object per card and share it between the card list, the decks and the lines; every copy through JSON (each move, each save) splits them, so `decode` joins them up again.
-- `pieces.js`: each player's nine number cards, the wild cards (two of each), score chips and the score track, for Tabletop Simulator and print and play.
+- `pieces.js`: each player's nine number cards, the wild cards (two of each), score chips and the score track, for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
@@ -17,7 +17,7 @@ Everything you see and tap: the main menu with its fan of cards and chips, the t
 ## What differs from v1
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move (Continue).
-- The menu has one more button, "Undo, online play and more".
+- The menu also has the engine's rows: Play with others, Game log and replay, Report a problem.
 - A game in progress saved by the old page is not carried over (it would start fresh here).
 
 ## Known limits
@@ -45,3 +45,7 @@ His notes: the computers played far too fast and always held the tiebreaker; few
 ## Settings (2026-12-25)
 
 Settings is the engine's screen, with Show every tip again. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+
+## Earlier rulings
+
+What was settled in version 1 is in `games/stackjack/DECISIONS.md`. Where this file says something newer, this file wins.

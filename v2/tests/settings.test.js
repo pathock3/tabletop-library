@@ -37,7 +37,7 @@ for (const id of GAMES) test('settings: ' + id + ' lists its rows in its own ord
   // the game's own screens have no settings panel, sound switch or reset of their own left
   const src = ['look.js', 'look-ui.js'].filter(f => fs.existsSync(path.join(ROOT, 'v2/games', id, f))).map(f => read(`v2/games/${id}/${f}`)).join('\n');
   assert.ok(!/settingsHTML|settingsSheet|data-act="sound"|data-act="reset(ask|go|tips|settings)"|reset-(ask|yes)/.test(src), id + ' has a settings panel of its own left');
-  assert.ok(/TL\.settings\.open/.test(src), id + ' opens the engine\'s');
+  if (w.G.look) assert.ok(/TL\.settings\.open/.test(src), id + ' opens the engine\'s');          // (a game on the engine's own table has the engine's menu, which does)
 });
 
 // every name the game's own code stores, as written in it
@@ -114,7 +114,7 @@ for (const id of GAMES) test('the page: ' + id + ' opens Settings from its own s
     if (!b) { tap(p, button(p, /^\s*(More|⋯|…)/) || p.d.querySelector('[data-act=more],[data-p=more],[aria-label="Menu"]')); await later(20); b = button(p, /Settings/) || [...p.d.querySelectorAll('.srow')].filter(r => /Settings/.test(r.textContent)).map(r => r.querySelector('button'))[0]; }
     tap(p, b); await later(20);
     const card = () => p.d.querySelector('.sh-card[aria-label="Settings"]');
-    assert.ok(card(), 'the engine\'s Settings screen'); assert.equal(p.d.querySelectorAll('.sh-card').length, 1);
+    assert.ok(card(), 'the engine\'s Settings screen'); assert.equal(p.d.querySelectorAll('.sh-card[role=dialog]').length, 1);
     // each choice can be picked, and shows as picked
     const n = card().querySelectorAll('.sh-seg').length; assert.ok(n >= 3);
     for (let i = 0; i < n; i++) { const seg = card().querySelectorAll('.sh-seg')[i], off = [...seg.querySelectorAll('button:not(.on)')]; if (!off.length) continue; const label = seg.getAttribute('aria-label'), pick = label === 'Language' ? off.find(b => /English/.test(b.textContent)) : off[off.length - 1], want = pick.textContent; tap(p, pick); const now = [...card().querySelectorAll('.sh-seg')].find(s => s.getAttribute('aria-label') === label); assert.equal(now.querySelector('.on').textContent, want, label); }

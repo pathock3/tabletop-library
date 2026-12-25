@@ -5,9 +5,9 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 ## How it is built
 
 - `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer houses with the Rules Lab's simulator (its `Bots` script, with `Sim`). `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `look.js` connects the v1 screens to the engine: your ravens, banners, council cards and Continue after a summary are engine moves; the main menu, the new-game screen, the Rules Lab and Simulate are the engine's front screen; the menu has "Undo, online play and more". The Undo buttons sit at the top left, beside the ☰ button.
+- `look.js` connects the v1 screens to the engine: your ravens, banners, council cards and Continue after a summary are engine moves; the main menu, the new-game screen, the Rules Lab and Simulate are the engine's front screen. The Undo buttons sit at the top left, beside the ☰ button.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state plus the last summary read. The computer houses play inside each of your moves, exactly as far as the old screen let them.
-- `pieces.js`: the council and duration cards, a vault and a banner for each house, coins, the crown and the Royal Treasury track, for Tabletop Simulator and print and play.
+- `pieces.js`: the council and duration cards, a vault and a banner for each house, coins, the crown and the Royal Treasury track, for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
@@ -17,7 +17,7 @@ Everything you see and tap: the main menu, the new-game screen (houses, level, T
 ## What differs from v1
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move.
-- The menu has one more button, "Undo, online play and more"; the Rules Lab opened from the end of a game is on the front screen.
+- The menu also has the engine's rows (Play with others, Game log and replay, Report a problem); the Rules Lab opened from the end of a game is on the front screen.
 
 ## Known limits
 
@@ -35,3 +35,9 @@ None so far.
 ## Settings (2026-12-25)
 
 Settings is new here (v1 had none): beside How to play on the main menu, and in the menu. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+
+## Decisions from version 1 that still hold
+
+- It is a **playtest table**: one person against computer houses, to try rule ideas without gathering people. Talking is replaced by ravens (preset messages, with coins as a bribe); there is no timer.
+- **The Rules Lab** keeps changes as differences from the rules in `data.js`. A new rule needs its number in the data, its effect in `rules.js`, a control in the lab, and a line in the rules text.
+- Gaps in the 2022 rulebook were filled by Claude, not Patrick; they are in `games/kingslayer/DECISIONS.md`. Not built: Winter is Coming, objectives, 7 Kingdoms, the sovereign deck, pass and play.

@@ -24,7 +24,7 @@ Patrick's direction: the rebuild on the engine's own table was a big step back f
 - `look.js` connects it: every action is an engine move (the old game's own actions, run by the old rules in `game.js`), the other side puts its cards down one at a time as engine moves at the v1 pace, and Undo, saving and online play are the engine's.
 - Back from v1: the main menu with the map dealt out under the title, Professor Oak and the starters (with the boy or girl trainer and the other trainers' level), the saved games (as many as you like since December 25, 2026; each with its starter, badges, dice and cards, or the name you gave it), the map's scenes, the battle table with the trainers sliding in, the drag and drop of cards and dice, the round played back card by card, the Crystal animations, the Poké Ball catch, the results, the Champion screen with Keep playing, the Pokédex, the Hall of Fame and the records, How to Play, Settings and the deck info sheets.
 - The Pokédex, Hall of Fame, records and settings already made on the earlier /v2/ page (else in the old game) are copied over once.
-- Menu → "Undo, online play and more" opens the engine's menu; its Undo buttons sit at the top right, beside the menu button.
+- The menu holds the engine's rows too (Play with others, Game log and replay, Report a problem).
 
 What differs from v1:
 - Engine game changes, none of them rules: the other trainers' level from Settings, a note on the map read, and Keep playing are engine moves; the last opponent's result is read before the game counts as over; the starter can be chosen before the game starts (the v1 menu's way).
@@ -46,3 +46,11 @@ What differs from v1:
 ## Bugs found in the old version
 
 None so far.
+
+## Decisions from version 1 that still hold
+
+- **The rules:** each round, a die for every card in play, rolled together. You give out the dice you like, throw the rest again once (they are locked in), and give those out; the number picks the move. A round settles all at once: heals, attacks declared, blocks, damage. A card at 0 still moves and falls at the end of the round. No coloured dice, no multi-dice specials, no rival.
+- **Only you reroll.** The computer gets no base rerolls: Easy hands its dice out at random, Normal plays as well as it can, Hard is Normal with one reroll at the start of every round.
+- **The cards come from the V6 tab** of Patrick's sheet; the old rule tests used the V4 moves. Shiny: 10% for each card, rolled once a game, one more health.
+- **Card design (Patrick approved):** the 2 × 3 move grid on trading-card proportions. Type and weakness across the top; one flat element colour behind the top half; the art a square flush under the strip; name, health and level flush left; the ability box right on the moves; the moves edge to edge, 6-5-4 down the left and 3-2-1 down the right, each with a white number box. Symbols only for attack, heal, block, counter and pierce; everything else is words; empty cells are one pale grey.
+- Earlier rulings, and the sheet's abilities that are not in: `games/pokemon-roll/DECISIONS.md`.

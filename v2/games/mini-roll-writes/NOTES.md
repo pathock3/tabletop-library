@@ -5,9 +5,9 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 ## How it is built
 
 - `data.js`, `rules.js`, `bots.js` and `sound.js`: the old game's data, rules (its `Engine` script), computer wizard (its `Bots` script) and sounds. `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (yours, the other wizard's in Pass & Play, and the computer's, which the screen plays at v1's pace after each Tap to continue; online, only the host's screen plays it). The main menu and each game's setup are the engine's front screen. The menu has "Undo, online play and more"; the Undo buttons sit at the top right.
+- `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (yours, the other wizard's in Pass & Play, and the computer's, which the screen plays at v1's pace after each Tap to continue; online, only the host's screen plays it). The main menu and each game's setup are the engine's front screen. The Undo buttons sit at the top right.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state; the old rules say whose turn it is.
-- `pieces.js`: a pad of sheets for each of the four games and their dice (two ten-sided, two six-sided), for Tabletop Simulator and print and play.
+- `pieces.js`: a pad of sheets for each of the four games and their dice (two ten-sided, two six-sided), for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
@@ -17,7 +17,7 @@ Everything you see and tap: the main menu with the wizard's hat and the four gam
 ## What differs from v1
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move.
-- The menu has one more button, "Undo, online play and more".
+- The menu also has the engine's rows: Play with others, Game log and replay, Report a problem.
 
 ## Known limits
 
@@ -29,8 +29,12 @@ Everything you see and tap: the main menu with the wizard's hat and the four gam
 None so far.
 
 ## Each wizard on their own device (Dec 24)
-- Pass & Play is now two engine seats, so it can be played online (Menu → Undo, online play and more), each wizard on their own device. Each device is sent only what that wizard may see (the old rules' own viewFor: the other wizard's hidden Battleship numbers, an unrevealed Liar's Dice die), each wizard can act only on their own turn, and the "Pass to …" screens drop away because the device is theirs (the engine's frame.own). At one shared screen everything is as in v1, with v1's own hand-over screens.
+- Pass & Play is now two engine seats, so it can be played online (Menu → Play with others), each wizard on their own device. Each device is sent only what that wizard may see (the old rules' own viewFor: the other wizard's hidden Battleship numbers, an unrevealed Liar's Dice die), each wizard can act only on their own turn, and the "Pass to …" screens drop away because the device is theirs (the engine's frame.own). At one shared screen everything is as in v1, with v1's own hand-over screens.
 
 ## Settings (2026-12-25)
 
 Settings is the engine's screen, opened by v1's gear. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+
+## Decisions from version 1 that still hold
+
+- Four two-player games in one box, from Patrick's "Mini Roll & Writes" doc. Open rules questions and earlier rulings: `games/mini-roll-writes/DECISIONS.md`.
