@@ -23,9 +23,9 @@
      endSounds: false            the screen plays its own end-of-game sounds (ctx.sound)
      sounds: false               no sound for each move (a game whose v1 screen had none)
      start's ctx also has savedGame(): the game kept for Continue, read back ({ state, players, over }), or null, so a front
-       screen can say what Continue picks up (and leave it out for a finished game); and campaign (the progress: status, unlock, reset), camp (game.campaign), records and, with save
-       slots (game.slots), slots: { n, current(), get(k) (that slot's save as text), use(k), del(k) }; start may resolve
-       a new game with its own seed ({ action: 'new', players, options, seed })
+       screen can say what Continue picks up (and leave it out for a finished game); and campaign (the progress: status, unlock, reset), camp (game.campaign), records and, with many saved
+       games (game.saves 'many'), files: { list() (files.js), remove(id), rename(id) (asks for the name), info(f) }; continue then
+       says which: { action: 'continue', file }. start may resolve a new game with its own seed ({ action: 'new', players, options, seed })
      a move marked afterEnd (moves: { keep: { run, afterEnd: true } }) can be made once the game is over (Keep playing)
      settings                    its rows on the Settings screen, in the order that suits it (settings.js): a list, or a function
                                  (ctx) => list with ctx.inGame. settingChanged(id): a row was changed, so its screen can follow

@@ -32,6 +32,7 @@ const MiniRollWritesV1UI = (HOST) => {
       <svg class="banner" viewBox="0 0 560 150" role="img" aria-label="A wizard hat among the stars"><g fill="#ffe9a8"><path d="M60 40l6 14 14 6-14 6-6 14-6-14-14-6 14-6z"/><path d="M500 30l5 11 11 5-11 5-5 11-5-11-11-5 11-5z"/><path d="M450 110l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><path d="M110 112l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/></g>
         <g transform="translate(280 78)"><ellipse cx="0" cy="48" rx="120" ry="22" fill="#2b1f72" stroke="#f2c14e" stroke-width="5"/><path d="M-70 44 Q-30 -10 -8 -64 Q20 -30 18 -14 Q60 -4 70 44 Z" fill="#4a36ad" stroke="#f2c14e" stroke-width="5" stroke-linejoin="round"/><path d="M-66 30 Q0 50 66 30" fill="none" stroke="#f2c14e" stroke-width="9"/><g fill="#ffe9a8"><path d="M-14 8l4 8 8 4-8 4-4 8-4-8-8-4 8-4z"/><circle cx="26" cy="22" r="4"/></g></g></svg>
       <h1>${D.title}</h1><div class="sub">Four tiny dice games for two wizards</div>
+      ${(() => { const x = HOST.saved(), k = x && x.state.g && x.state.g.kind; return x ? `<button class="btn gold" data-act="resume">Continue${G[k] ? ' ' + esc(G[k].title) : ''}</button>` : ''; })()}
       <div class="tiles">${Object.keys(G).map(k => `<button class="tile" data-act="pick" data-k="${k}"><i>2 players</i><div class="ic">${G[k].icon}</div><div><b>${esc(G[k].title)}</b><span>${esc(G[k].tag)}</span></div></button>`).join('')}</div>
       <div class="credit">A game by Patrick Blim-Hockberger · ${esc(buildStamp())}</div></div>`;
   }
@@ -197,6 +198,7 @@ const MiniRollWritesV1UI = (HOST) => {
 
   const A = {
     pick(el) { ui.kind = el.dataset.k; ui.screen = 'setup'; render(); },
+    resume() { HOST.resume(); },
     menu0() { clearTimeout(ui.dt); ui.menu = false; ui.help = null; if (HOST.home() === 'table') return; ui.screen = 'menu'; ui.s = null; render(); },
     opp(el) { const v = el.dataset.v; if (v === 'pass') ui.cfg.vs = 'pass'; else { ui.cfg.vs = 'cpu'; ui.cfg.level = v; prefs.level = v; lsSet('level', v); } render(); },
     cfg(el) { ui.cfg[el.dataset.k] = +el.dataset.v; render(); },

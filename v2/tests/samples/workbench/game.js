@@ -62,13 +62,13 @@
       { say: 'Tap a die to keep it, so the next roll leaves it alone.', move: 'keep' },
     ], done: 'That\u2019s the tour. Everything else on the table works the same way: what you can touch is lit.' },
     tips: { start: 'Try everything: tap the deck, drag a card, roll the dice, move the pawn. Undo is at the top left.' },
-    // setup choices, a level ladder with records, profiles and save slots: only here to try the start screen's parts
+    // setup choices, a level ladder with records and many saved games: only here to try the start screen's parts
     options: [{ id: 'coins', label: 'Starting coins', choices: [[2, '2 coins'], [5, '5 coins']], default: 2 }],
-    campaign: { title: 'Table', profiles: true, levels: [
+    campaign: { title: 'Table', levels: [
       { id: 't1', name: 'First table', blurb: 'Finish once to open the second table.', story: { after: 'A level can end with a page of story once it is beaten.' } },
       { id: 't2', name: 'Second table', blurb: 'Your best score here is kept as a record.', story: { before: ['A level can open with a page of story.', 'And another, before play starts.'] } },
       { id: 't3', name: 'Third table', blurb: 'The last one.' }] },
-    slots: 3,
+    saves: 'many', saveInfo: s => ({ note: 'Score ' + TL.track.get(s, 'score', 0) }),
     campaignResult: s => ({ beat: s.level, records: s.level ? { ['level:' + s.level]: TL.tokens.count(s, 0, 'coin') + TL.track.get(s, 'score', 0) + TL.zones.count(s, 'table') } : {} }),
     sounds: { draw: 'draw', flip: 'flip', roll: 'roll', coin: 'coin', buy: 'coin', keep: 'tap', pull: 'draw', gather: 'shuffle' },
     setup(o) {

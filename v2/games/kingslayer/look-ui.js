@@ -54,7 +54,7 @@ const KingslayerV1UI = (HOST) => {
   function menuHTML() {
     return `<div class="screen menu">${LIB ? `<a class="libback" href="${D.library.href}">‹ Library</a>` : ''}${crest()}<h1>Kingslayer</h1>
       <div class="sub">A negotiation game of thrones. Swear, bribe, betray, take the crown.</div>
-      <div class="stack"><button class="btn gold" data-act="setup">Take the throne</button>
+      <div class="stack">${HOST.saved() ? '<button class="btn gold" data-act="resume">Continue</button>' : ''}<button class="btn${HOST.saved() ? '' : ' gold'}" data-act="setup">Take the throne</button>
         <button class="btn" data-act="lab">⚙ Rules Lab &amp; Simulate${changed() ? ` · ${changed()} changed` : ''}</button>
         <div style="display:flex;gap:10px;width:100%"><button class="btn alt" style="flex:1;min-width:0;width:auto" data-act="sheet" data-s="how">How to play</button><button class="btn alt" style="flex:1;min-width:0;width:auto" data-act="settings">Settings</button></div></div>
       <div class="credit">A game by Patrick Blim-Hockberger · ${esc(buildStamp())}</div></div>`;
@@ -282,7 +282,7 @@ const KingslayerV1UI = (HOST) => {
   }
 
   const H = {
-    setup() { ui.screen = 'setup'; render(); }, menu() { ui.sheet = null; ui.quit = false; if (ui.simCancel) ui.simCancel(); if (HOST.home('menu') === 'table') return; ui.screen = 'menu'; render(); }, lab() { ui.sheet = null; if (HOST.home('lab') === 'table') return; ui.screen = 'lab'; render(); },
+    resume() { HOST.resume(); }, setup() { ui.screen = 'setup'; render(); }, menu() { ui.sheet = null; ui.quit = false; if (ui.simCancel) ui.simCancel(); if (HOST.home('menu') === 'table') return; ui.screen = 'menu'; render(); }, lab() { ui.sheet = null; if (HOST.home('lab') === 'table') return; ui.screen = 'lab'; render(); },
     houses(d) { ui.houses = +d.n; store.set('houses', ui.houses); render(); }, level(d) { ui.level = d.k; store.set('level', ui.level); render(); },
     teach() { ui.teach = !ui.teach; store.set('teach', ui.teach); if (ui.teach) for (const k of ['first', 'assassins', 'card']) { store.set('tip-' + k, false); delete tipsSeen[k]; } render(); },
     start() { startGame(); },

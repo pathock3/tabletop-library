@@ -165,7 +165,7 @@ const ThriftShopV1UI = (HOST) => {
       <div class="awning"></div>
       <div class="sign"><div class="bulbs">${bulbs}</div><div class="open">OPEN</div><h1><small>Patrick’s</small>THRIFT <br>SHOP</h1><div class="slogan">Dig. Dress. Post your fit.</div></div>
       <div class="hero"><div class="fanwrap">${fan}</div><button class="shopper" data-act="relook" aria-label="Give the shopper a new look">${Art.figure(L.board)}<span class="bubble">New look!</span></button></div>
-      <div class="tags"><button class="tag go" data-act="play"><span>Go thrifting</span><small>2–8 players · 15 min</small></button>
+      <div class="tags">${HOST.saved() ? '<button class="tag go" data-act="resume"><span>Continue</span><small>Your game as you left it</small></button>' : ''}<button class="tag${HOST.saved() ? '' : ' go'}" data-act="play"><span>Go thrifting</span><small>2–8 players · 15 min</small></button>
         <button class="tag" data-act="settings"><span>⚙ Settings</span></button><button class="tag" data-act="sheet" data-s="how"><span>How to play</span></button></div>
       <div class="table"><div class="mess-strip">${mess}</div><div class="credit">A game by Latrelle Bright, Emily Blim &amp; Patrick Blim-Hockberger · ${esc(buildStamp())}</div></div></div>`;
   }
@@ -321,7 +321,7 @@ const ThriftShopV1UI = (HOST) => {
 
   // ---------- clicks ----------
   const H = {
-    play() { startGame(); }, settings() { HOST.settings(() => { ui.settings = E.cleanSettings(store.get('settings', {})); render(); }); }, menu() { ui.sheet = null; ui.paused = false; ui.quit = false; cancelGesture(); if (HOST.home() === 'table') return; ui.screen = 'menu'; render(); },
+    resume() { HOST.resume(); }, play() { startGame(); }, settings() { HOST.settings(() => { ui.settings = E.cleanSettings(store.get('settings', {})); render(); }); }, menu() { ui.sheet = null; ui.paused = false; ui.quit = false; cancelGesture(); if (HOST.home() === 'table') return; ui.screen = 'menu'; render(); },
     gallery() { ui.fromGame = !!(ui.s && ui.screen === 'game'); ui.sheet = null; ui.screen = 'gallery'; render(); }, rulesview() { ui.sheet = null; ui.screen = 'rules'; render(); },
     gtype(d) { ui.galleryType = d.t; render(); }, gfig() { ui.onFigure = !ui.onFigure; render(); }, backgame() { ui.screen = 'game'; ui.paused = false; ui.last = Date.now(); render(); },
     sheet(d) { ui.sheet = { t: d.s }; ui.paused = true; render(); }, closesheet() { ui.sheet = null; ui.paused = false; ui.last = Date.now(); render(); }, bg() { H.closesheet(); },

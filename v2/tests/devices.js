@@ -51,7 +51,7 @@ function device(net, { apply = true, storage, online = true, running, room = Inf
     fetch: (...a) => net(...a), setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, addEventListener() {}, crypto: globalThis.crypto, btoa, URL, JSON, Math, Date, Object, Array, String, Uint8Array, Error, Promise };
   win.window = win;
   const ctx = vm.createContext(win);
-  for (const f of ['profiles', 'saves', 'settings']) vm.runInContext(fs.readFileSync(path.join(ROOT, `v2/engine/${f}.js`), 'utf8'), ctx, { filename: f + '.js' });
+  for (const f of ['profiles', 'store', 'saves', 'pack', 'files', 'settings']) vm.runInContext(fs.readFileSync(path.join(ROOT, `v2/engine/${f}.js`), 'utf8'), ctx, { filename: f + '.js' });
   win.TL.running = running;
   const src = fs.readFileSync(path.join(ROOT, 'v2/engine/sync/client.js'), 'utf8').replace("'__ROOT__'", '"../../"').replace('apply = __APPLY__', 'apply = ' + apply);
   vm.runInContext(src, ctx, { filename: 'client.js' });

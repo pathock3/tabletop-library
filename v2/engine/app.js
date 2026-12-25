@@ -23,11 +23,14 @@
      levels: [{ id, name, blurb }]           the game's own names for its computer levels (shell.js)
      settings: [rows]                        its rows on the Settings screen, in its own order (settings.js)
      resets: [parts]                         what Reset game data can delete, in plain words (saves.js)
+     saves: 'many'                           as many saved games as its player likes (files.js); without it, one game in progress.
+                                             saveInfo(state, players) -> { title, note, picture (an <svg> or an image address) } for the
+                                             list the engine draws; slotsWere: { n, at(k) }: the save slots it had before (files.js)
      importSave: { key, convert(text) }      a save this game kept before it was built on the engine (store key `key`, or
                                              a list of keys: the first one found):
                                              convert gives { players, state }; it is carried over once, the first time
-                                             the page opens with no engine save. With slots: true (and game.slots), each key
-                                             of the list is one save slot (the first is slot 1), and each comes over into it
+                                             the page opens with no engine save. With many saves, every key
+                                             of the list is one, and each comes over
    A legal move with ui.auto (milliseconds) is made by the table itself after that pause, unless something else happened
    first (a boom that clears itself); with ui.guard, a touch in the first moments after it appears is ignored (tabletop.js).
    Play again hands the finished game's result to the next game's setup as o.previous (a rematch's seating order).
@@ -60,6 +63,16 @@
     TL.running = TL.profiles.space(G.id); TL.home = o.home === undefined ? '../index.html' : o.home;          // (the game this page is, and whose: a reset made on another device stops it, saves.js)
     const build = (doc.querySelector('meta[name=build]') || {}).content || '';
     el.style.position = el.style.position || 'fixed'; if (el === doc.body) { el.style.inset = '0'; el.style.margin = '0'; el.style.overflow = 'hidden'; el.style.background = '#0d0a14'; }
+    // where this game's saves are: one entry ('game'), or a file each (G.saves 'many': files.js). fileId: the one on the table
+    const files = G.saves === 'many' ? TL.files(G, store) : null; let fileId = null;
+    const visiting = () => { const S = TL.table && TL.table.state && TL.table.state.session; return !!S && S.role !== 'host'; };
+    let theirs = false;          // the game on the table is someone else's, played online: it never goes over one of yours
+    const saveName = () => (theirs ? 'visit' : files ? (fileId ? files.key(fileId) : null) : 'game');
+    const openFile = id => { fileId = id; TL.openFile = id; };
+    store.del('visit');
+    { const x = store.json('stash'); if (x && x.keys) { const own = x.keys[store.key('game')] || x.text; if (own) store.set('game', own); else store.del('game'); } store.del('stash'); }          // (until 2026-12-25 a guest's own game waited here while theirs stood in its place)
+    TL.elsewhere = n => { const m = /^file:([^:]+):/.exec(n); return !!m && m[1] !== fileId; };          // (sync/client.js: what need not wait for a reload)
+    const savedText = id => (files ? files.text(id || (files.latest() || {}).id) : store.get('game'));
     let save = null, state = null, screen = 'start', passive = false, shownEnd = null, lastSaved = 0, coverFor = null, replaying = null;
     const drivers = {};
     const players = () => (save ? save.players : []);
@@ -144,8 +157,8 @@
       save.state = G.encode(state);
       const now = Date.now();
       if (!force && G.realtime && now - lastSaved < 1000) return;
-      lastSaved = now;
-      store.set('game', JSON.stringify(save));
+      lastSaved = now; save.at = now;
+      const name = saveName(); if (name) store.set(name, JSON.stringify(TL.pack.steps(save)));
     }
     // Can this saved game be played with the rules as they are now? { ok, x (the save), state }, or { broken: 'rules' | 'newer' }.
     // A rule change that leaves a save working says nothing; the player is told only when it can't go on (Patrick, 2026-12-25).
@@ -160,11 +173,12 @@
         return { ok: true, x, state: st };
       } catch (e) { return { x, broken: 'rules', why: e }; }
     }
-    function load(text) { const r = readSave(text); if (!r.ok) return false; save = r.x; state = r.state; return true; }
+    if (files) files.reader = readSave;
+    function load(text) { const r = readSave(text); if (!r.ok) return false; save = r.x; state = r.state; theirs = visiting(); if (files && !theirs) openFile(files.idOf(save)); return true; }
     // a saved game that can't go on: say so, once each time the page is opened, until a new game takes its place
     const toldOf = {};
-    function tellBroken() {
-      const text = store.get('game'); if (!text) return; const r = readSave(text); if (!r.broken || toldOf[r.x.game]) return; toldOf[r.x.game] = true;
+    function tellBroken(id) {
+      const text = files ? (id ? files.text(id) : null) : store.get('game'); if (!text) return; const r = readSave(text); if (!r.broken || toldOf[r.x.game]) return; toldOf[r.x.game] = true;
       if (r.broken === 'newer') trouble.card({ title: 'This game needs the newest version', text: 'It was played on a device with a newer version of ' + (G.title || 'the game') + '. Connect to the internet and reload to go on with it.', buttons: [{ label: 'Reload', go: true, run: () => root.location.reload() }, { label: 'Not now' }] });
       else trouble.card({ title: 'The rules changed', text: (G.title || 'This game') + ' was updated since you started your saved game, and that game can\u2019t go on under the new rules. Start a new game.', buttons: [{ label: 'OK', go: true }] });
     }
@@ -197,30 +211,31 @@
     }
     function render() {
       if (screen !== 'table' || !state) return;
-      if (replaying) { splitBox.style.display = 'none'; table.el.style.display = ''; const f = frame(), v = replaying.seat; table.render(Object.assign(f, { view: TL.view(G, replaying.state, v), viewer: v, active: TL.active(G, replaying.state), moves: [], banner: 'Replay · step ' + replaying.at + ' of ' + save.steps.length, timer: null })); return; }
+      if (replaying) { splitBox.style.display = 'none'; table.el.style.display = ''; const f = frame(), v = replaying.seat; table.render(Object.assign(f, { view: TL.view(G, replaying.state, v), viewer: v, active: TL.active(G, replaying.state), moves: [], banner: 'Replay · step ' + replaying.at + ' of ' + replaying.n, timer: null })); return; }
       if (splitOn()) { if (panes.length !== mineSeats().length) buildPanes(); table.el.style.display = 'none'; splitBox.style.display = ''; for (const p of panes) p.table.render(frame(p.seat)); return; }
       if (panes.length) buildPanes();
       splitBox.style.display = 'none';
       table.render(frame());
     }
     // ---- the game log, replays and bug reports ----
-    const record = () => ({ seed: save.seed, seats: nSeats(), opts: save.opts, steps: save.steps });
-    function showLog() { shell.sheet('Game log', save.log || [], { empty: 'No moves yet.', buttons: save.steps ? [{ label: 'Watch a replay of this game', value: 'replay' }] : [] }).then(v => { if (v === 'replay') startReplay(); else resume(); }); }
+    const record = () => ({ seed: save.seed, seats: nSeats(), opts: save.opts, steps: allSteps() });
+    const allSteps = () => TL.pack.whole(save).steps;          // (the oldest are packed: pack.js)
+    function showLog() { shell.sheet('Game log', TL.pack.whole(save).log, { empty: 'No moves yet.', buttons: save.steps ? [{ label: 'Watch a replay of this game', value: 'replay' }] : [] }).then(v => { if (v === 'replay') startReplay(); else resume(); }); }
     // o.onDone: called when the replay is closed (a game's own end screen comes back); o.play: it starts playing at once
     function startReplay(o = {}) {
       if (!save || !save.steps) return false;
       for (const d of Object.values(drivers)) d.cancel();
       try { TL.replay(G, record()); } catch (e) { trouble.card({ title: 'This replay can\u2019t be shown', text: 'The rules changed since this game began, so its moves no longer play out the same. The game itself goes on as it is.', buttons: [{ label: 'OK', go: true }] }); resume(); return false; }
       const seat = humans().length === 1 ? humans()[0] : -1;            // your own view if you play alone; otherwise what the whole table saw
-      replaying = { at: 0, seat, state: TL.replay(G, record(), 0), timer: null, onDone: o.onDone || null };
+      replaying = { at: 0, n: allSteps().length, seat, state: TL.replay(G, record(), 0), timer: null, onDone: o.onDone || null };
       const bar = doc.createElement('div'); bar.className = 'sh-replay';
       bar.innerHTML = '<button data-r="start" aria-label="Back to the start">⏮</button><button data-r="back" aria-label="One step back">◀</button><span class="at"></span><button data-r="play" aria-label="Play">▶</button><button data-r="next" aria-label="One step on">▶|</button><button data-r="done" style="padding:0 16px">Back to the game</button>';
       shell.el.appendChild(bar); replaying.bar = bar;
-      const go = n => { replaying.at = Math.max(0, Math.min(save.steps.length, n)); replaying.state = TL.replay(G, record(), replaying.at); bar.querySelector('.at').textContent = replaying.at + ' / ' + save.steps.length; render(); };
+      const go = n => { replaying.at = Math.max(0, Math.min(replaying.n, n)); replaying.state = TL.replay(G, record(), replaying.at); bar.querySelector('.at').textContent = replaying.at + ' / ' + replaying.n; render(); };
       bar.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; const r = b.dataset.r;
         if (r !== 'play' && replaying.timer) { clearInterval(replaying.timer); replaying.timer = null; bar.querySelector('[data-r=play]').textContent = '▶'; }
         if (r === 'start') go(0); if (r === 'back') go(replaying.at - 1); if (r === 'next') go(replaying.at + 1);
-        if (r === 'play') { if (replaying.timer) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; } else { b.textContent = '⏸'; replaying.timer = setInterval(() => { if (replaying.at >= save.steps.length) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; return; } go(replaying.at + 1); }, 700 * Math.max(0.3, shell.settings.speed)); } }
+        if (r === 'play') { if (replaying.timer) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; } else { b.textContent = '⏸'; replaying.timer = setInterval(() => { if (replaying.at >= replaying.n) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; return; } go(replaying.at + 1); }, 700 * Math.max(0.3, shell.settings.speed)); } }
         if (r === 'done') stopReplay(); });
       go(0);
       if (o.onDone) { const b = bar.querySelector('[data-r=done]'); if (b) b.textContent = 'Back to the end'; }
@@ -419,55 +434,49 @@
       state = TL.newGame(G, Object.assign({ seats: list.length, seed }, opts));
       // a game that names its seats only once it is dealt (Kingslayer's houses) names its computer players after them (G.seatNames)
       if (G.seatNames) { try { const nm = G.seatNames(state) || []; save.players = list.map((p, i) => (p.kind === 'bot' && nm[i] ? Object.assign({}, p, { name: String(nm[i]) }) : p)); } catch (e) { /* the names given stand */ } }
+      theirs = visiting(); if (files && !theirs) openFile(files.idOf(save));
       shownEnd = null; coverFor = null;
       toTable(); write(true);
       if (G.tips && G.tips.start && !ownTips) shell.tip('start');
       after();
     }
     function toTable() { screen = 'table'; buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(!G.look); startClock(); }          // (a game's own screen has its own menu button: api.menu)
-    // a game kept before the game moved onto the engine is carried over once (G.importSave)
+    // a game kept before the game moved onto the engine is carried over once (G.importSave), and save slots become files (files.js)
     function importOld() {
-      if (!G.importSave || store.get('imported') === '1' || TL.saves.at(TL.saves.marks(G.id), 'game') || (store.get('game') && !G.importSave.slots)) return;
+      if (files) files.adopt();
+      if (!G.importSave || store.get('imported') === '1' || TL.saves.at(TL.saves.marks(G.id), 'game') || (!files && store.get('game'))) return;
       const keys = [].concat(G.importSave.key);
-      const carry = (text, to) => { try {
-        const x = G.importSave.convert(text);
-        if (x && x.state && x.players) { store.set(to, JSON.stringify({ app: 1, version: G.version, game: G.id + '-carried-' + Date.now().toString(36) + '-' + to.replace(/\W/g, ''), players: x.players, seen: undefined, state: G.encode(x.state) })); return true; }
-      } catch (e) { /* an old save that no longer makes sense is left where it is */ } return false; };
-      if (G.importSave.slots && G.slots > 1) {          // one old key per save slot: the first is the game in slot 1, the next slot 2 and so on
-        keys.slice(0, G.slots).forEach((k, i) => { const text = store.get(k), to = i === 0 ? 'game' : 'slot:' + (i + 1); if (text && !store.get(to)) carry(text, to); });
-      } else { const key = keys.find(k => store.get(k)); if (key) carry(store.get(key), 'game'); }          // (key may be a list: the first one found)
+      const carry = (text, k) => { try {
+        const x = G.importSave.convert(text); if (!x || !x.state || !x.players) return;
+        const s2 = { app: 1, version: G.version, game: G.id + '-carried-' + (files ? k.replace(/\W/g, '') + '-' + (parseInt(TL.seedFrom(text), 10) || 1).toString(36) : Date.now().toString(36)), players: x.players, seen: undefined, state: G.encode(x.state) };
+        if (files) { const id = files.idOf(s2); if (files.text(id) === null && !TL.saves.at(TL.saves.marks(G.id), files.key(id))) TL.oldNews(store.key(files.key(id)), JSON.stringify(s2)); } else store.set('game', JSON.stringify(s2));
+      } catch (e) { /* an old save that no longer makes sense is left where it is */ } };
+      if (files) keys.forEach(k => { const text = store.get(k); if (text) carry(text, k); });          // (each old key is a saved game)
+      else { const key = keys.find(k => store.get(k)); if (key) carry(store.get(key), key); }          // (key may be a list: the first one found)
       store.set('imported', '1');
     }
-    // ---- campaign, profiles, save slots and records (G.campaign, G.slots, G.campaignResult) ----
+    // ---- campaign, saved games and records (G.campaign, G.saves, G.campaignResult) ----
     const camp = G.campaign || null;
-    const profiles = camp && camp.profiles ? TL.campaign.profiles(store) : null;
     let C = null;
-    function openCampaign() {
-      if (!camp || !TL.campaign) return null;
-      let who = profiles ? profiles.current() : null;
-      if (profiles && !who) who = profiles.use('Player 1');
-      return (C = TL.campaign.open(store, { key: TL.campaign.key(who), levels: camp.levelCount }));
-    }
+    const openCampaign = () => (!camp || !TL.campaign ? null : (C = TL.campaign.open(store, { levels: camp.levelCount })));
     const recordsList = () => (C ? Object.entries(C.data.records).map(([k, v]) => [k.startsWith('level:') ? (((camp.levels || []).find(l => 'level:' + l.id === k) || {}).name || k.slice(6)) : k, v]) : []);
-    const slotNow = () => Number(store.get('slot')) || 1;
-    function useSlot(k) {
-      const cur = slotNow(); if (k === cur) return;
-      const live = store.get('game'); if (live) store.set('slot:' + cur, live); else store.del('slot:' + cur);
-      const next = store.get('slot:' + k); if (next) store.set('game', next); else store.del('game');
-      store.set('slot', String(k)); save = null; state = null;
-    }
-    const savedOk = () => { const r = readSave(store.get('game')); return !!r.ok && !G.isOver(r.state); };
+    const savedOk = () => { if (files) return !!files.latest(); const r = readSave(store.get('game')); return !!r.ok && !G.isOver(r.state); };
+    // the saved games of a game with many, for a front screen: the list (files.js), deleting one, and naming one (asked here)
+    const filesFor = () => ({
+      list: () => files.list(), remove: id => files.remove(id),
+      info: f => { let i = null; try { i = f.state && G.saveInfo ? G.saveInfo(f.state, f.save.players) : null; } catch (e) { /* named by its date */ } return Object.assign({ title: 'Saved game', note: '' }, i); },
+      rename: id => { const f = files.item(id); return shell.prompt({ title: 'Name this saved game', kind: 'text', value: (f && f.name) || '', maxLength: 30, required: false, ok: 'Save the name' }).then(n => { if (n !== null && n !== undefined) files.rename(id, n); return n; }); },
+    });
     function startOpts() {
       openCampaign();
       const o2 = { saved: savedOk() };
       if (C && camp.levels && camp.levels.length) o2.campaign = { levels: C.status(camp) };
       if (C) o2.records = recordsList();
-      if (profiles) { o2.profiles = { list: profiles.list(), current: profiles.current() }; o2.onProfile = name => { profiles.use(name); return startOpts(); }; }
-      if (G.slots > 1) { o2.slots = { n: G.slots, current: slotNow(), used: [...Array(G.slots).keys()].map(k => !!(k + 1 === slotNow() ? store.get('game') : store.get('slot:' + (k + 1)))) }; o2.onSlot = k => { useSlot(k); return startOpts(); }; }
+      if (files) o2.files = filesFor();
       return o2;
     }
     function toStart() {
-      stopReplay();
+      stopReplay(); if (files) openFile(null); if (!visiting()) { theirs = false; store.del('visit'); }
       importOld();
       const screen0 = screen;
       screen = 'start'; stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
@@ -476,8 +485,9 @@
       const front = G.look && G.look.start ? lookFront() : shell.start(startOpts());
       tellBroken();
       front.then(c => {
-        if (c.action === 'continue' && !readSave(store.get('game')).ok) { delete toldOf[(readSave(store.get('game')).x || {}).game]; toStart(); }          // (a front screen offered a save that can't go on: say why)
-        else if (c.action === 'continue' && load(store.get('game'))) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
+        const text = c.action === 'continue' ? savedText(c.file) : null, r = text === null ? {} : readSave(text);
+        if (c.action === 'continue' && !r.ok) { delete toldOf[(r.x || {}).game]; toStart(); tellBroken(c.file); }          // (a front screen offered a save that can't go on: say why)
+        else if (c.action === 'continue' && load(text)) { shownEnd = null; toTable(); after(); if (TL.table) TL.table.refresh(); }
         else if (c.action === 'learn') startLesson();
         else { const lv = camp && c.level ? (camp.levels || []).find(l => l.id === c.level) : null; shell.story(lv && lv.story && lv.story.before, { title: lv && lv.name, art: lv && lv.story && lv.story.art }).then(() => newGame(c.players || players(), { options: c.options, level: c.level, split: c.split, seed: c.seed })); }
       });
@@ -488,12 +498,10 @@
     function lookFront() {
       const F = doc.createElement('div'); F.className = 'tl-look-front'; F.style.cssText = 'position:absolute;inset:0;z-index:50;'; el.appendChild(F);
       openCampaign();
-      // save slots (G.slots): each slot's saved game as text, using one (it becomes the game Continue picks up), deleting one
-      const slots = G.slots > 1 ? { n: G.slots, current: slotNow, get: k => (k === slotNow() ? store.get('game') : store.get('slot:' + k)), use: k => useSlot(k), del: k => { if (k === slotNow()) store.del('game'); else store.del('slot:' + k); } } : null;
       curFront = F;
       // the saved game, read for a front screen's Continue (its state as the game keeps it, its players), or null
-      const savedGame = () => { const r = readSave(store.get('game')); return r.ok ? { state: r.state, players: r.x.players, over: G.isOver(r.state) } : null; };
-      return G.look.start(F, { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], slots }).then(c => { if (TL.camera && G.look.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
+      const savedGame = () => { const r = readSave(savedText()); return r.ok ? { state: r.state, players: r.x.players, over: G.isOver(r.state) } : null; };
+      return G.look.start(F, { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], files: files ? filesFor() : null }).then(c => { if (TL.camera && G.look.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
     }
     // ---- the menu ----
     // One menu per game (Patrick, 2026-12-25). A game with its own menu asks for these rows and draws them in its own look
@@ -580,13 +588,14 @@
       if (!doc.getElementById('tl-run-css')) { const s = doc.createElement('style'); s.id = 'tl-run-css'; s.textContent = '.tl-dock .tl-more { display: none !important; }'; doc.head.appendChild(s); }
       TL.attach({
         id: G.id, title: G.title || G.id,
-        isSave: k => k === store.key('game'),
-        read: () => (screen === 'table' && save ? store.get('game') : null),
-        saved: () => { const r = readSave(store.get('game')); return r.ok ? store.get('game') : null; },
-        load: text => { if (!load(text)) return false; store.set('game', text); { shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } } return true; },
+        isSave: k => k === store.key('visit') || (!!saveName() && k === store.key(saveName())),
+        read: () => (screen === 'table' && save && saveName() ? store.get(saveName()) : null),
+        saved: () => { const text = savedText(); return readSave(text).ok ? text : null; },
+        load: text => { if (!load(text)) return false; store.set(saveName(), text);          // (kept, so a reload, Undo and whose turn it is go by it; someone else's game apart from yours)
+          shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } return true; },
         info: text => { try { const x = JSON.parse(text), s = G.decode(x.state), act = TL.active(G, s), hs = x.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
           return { game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), humans: hs, names: x.players.map(p => p.name), over: G.isOver(s), bots: x.players.map((p, i) => (p.kind === 'bot' ? i : -1)).filter(i => i >= 0) }; } catch (e) { return null; } },
-        same: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); delete x.seen; delete y.seen; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return a === b; } },
+        same: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); delete x.seen; delete y.seen; delete x.at; delete y.at; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return a === b; } },
         reveals: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); return revealed(G, G.decode(x.state), G.decode(y.state), y.players.length); } catch (e) { return false; } },
         inGame: () => screen === 'table',
         passive: on => { passive = !!on; if (passive) for (const d of Object.values(drivers)) d.cancel(); render(); tick(); },

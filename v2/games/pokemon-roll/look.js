@@ -2,10 +2,10 @@
    Pokémon Roll!: its own screens on the engine (engine/look.js). These are the v1 screens themselves (look-ui.js: v1's
    ui script with the short list of changes in look-ui.patches.json that connect it to the engine), in v1's stylesheet
    (look.css.js, byte for byte): the main menu with the map dealt out under the title, Professor Oak and the starters,
-   the five saved games, the map with its scenes, the battle table with the trainers, the cards, the dice and the
+   the saved games, the map with its scenes, the battle table with the trainers, the cards, the dice and the
    round played back card by card, the catch with the Poké Ball, the results, the Champion screen, the Pokédex, the Hall
    of Fame, How to Play and Settings.
-   The engine runs the rest: the rules (the old game's own, in game.js), the other side, Undo, saving (the five slots),
+   The engine runs the rest: the rules (the old game's own, in game.js), the other side, Undo, saving (as many games as you like: engine/files.js),
    online play and the menu's engine rows (TL.menu).
    ===================================================================== */
 (function (root) {
@@ -13,7 +13,6 @@
   const STORE = TL.store('pokemon-roll').prefix, NS = STORE + 'look-';
   const clone = x => JSON.parse(JSON.stringify(x));
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
 
   // once: the Pokédex, the Hall of Fame, the records and the settings already made come along (copied from the earlier /v2/ page, else
   // from the old game; those keys are only read)
@@ -25,13 +24,12 @@
 
   let V = null, api = null, tableApp = null, frontApp = null, curApp = null, frontCtx = null, resolveFront = null, ending = null, sending = 0, lastG = '';
   const play = mv => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv); } finally { sending--; } };
-  const slotText = k => { try { return frontCtx && frontCtx.slots ? frontCtx.slots.get(k) : null; } catch (e) { return null; } };
-  // a slot's game as the v1 list shows it: the old game's own state, with its slot (0 to 4) and when it was last played
-  function slotGame(k) {
-    const t = slotText(k); if (!t) return null;
-    try { const x = JSON.parse(t), g = x && x.state && x.state.g; if (!g || g.v !== GAME_DATA.version || g.phase === 'start') return null; const at = +(lsGet(NS + 'at:' + k) || 0); return Object.assign({}, g, { slot: k - 1, at: at || null }); } catch (e) { return null; }
+  // a saved game (engine/files.js) as the v1 list shows it: the old game's own state, with its file, when it was last played and what
+  // you called it; stuck: why it can't be played now (it can still be deleted), or ''
+  function savedGame(f) {
+    const g = (f.state && f.state.g) || (f.save && f.save.state && f.save.state.g) || {}, stuck = f.broken === 'newer' ? 'Needs the newest version: connect and reload' : f.broken || !g.coll ? 'From before the rules changed' : '';
+    return Object.assign({}, g, { coll: g.coll || [], slot: f.id, at: f.at || null, name: f.name, stuck });
   }
-  const nSlots = () => (frontCtx && frontCtx.slots ? frontCtx.slots.n : 5);
   // ---- one table, a camera (engine/camera.js) ----
   // The map is the table; each battle is a place inside it, at the spot on the map it was played from: the map is wiped away
   // and the battle thumps down, and afterwards the camera comes back out to that spot on the map. The results are the battle's
@@ -56,16 +54,11 @@
     act: a => play({ move: 'act', args: { a } }),
     their: () => play({ move: 'their' }).ok,
     move: (name, args) => play({ move: name, args: args || {} }),
-    saves() { const out = []; for (let k = 1; k <= nSlots(); k++) { const g = slotGame(k); if (g) out.push(g); } return out; },
-    freeSlot() { for (let k = 1; k <= nSlots(); k++) if (!slotGame(k)) return k - 1; return -1; },
-    del(i) { if (frontCtx && frontCtx.slots) frontCtx.slots.del(i + 1); },
-    load(i) { if (!resolveFront) return; if (frontCtx.slots) frontCtx.slots.use(i + 1); resolveFront({ action: 'continue' }); },
-    start(o) {
-      if (!resolveFront) return;
-      const k = H.freeSlot(); if (k < 0) return;
-      if (frontCtx.slots) frontCtx.slots.use(k + 1);
-      resolveFront({ action: 'new', players: [{ kind: 'human', name: 'You' }], options: { ai: o.ai, starter: o.starter }, seed: o.seed || undefined });
-    },
+    saves: () => (frontCtx && frontCtx.files ? frontCtx.files.list().map(savedGame) : []),
+    del(id) { if (frontCtx && frontCtx.files) frontCtx.files.remove(id); },
+    rename: id => (frontCtx && frontCtx.files ? frontCtx.files.rename(id) : Promise.resolve()),
+    load(id) { if (resolveFront) resolveFront({ action: 'continue', file: id }); },
+    start(o) { if (resolveFront) resolveFront({ action: 'new', players: [{ kind: 'human', name: 'You' }], options: { ai: o.ai, starter: o.starter }, seed: o.seed || undefined }); },
     home() { if (ending) { const e = ending; ending = null; e('home'); return; } if (api) api.home(); },
     canReplay: () => !!api,
     replay() { if (api) api.replay(() => { if (V) V.render(); }); },          // (the whole game again, played back on the table; then the Champion screen)
@@ -75,7 +68,6 @@
     recKey: g => (g.seed | 0) + ':' + g.turn + ':' + (g.res && g.res.node),
   };
   const ui = () => { if (!V) { carryOld(); V = root.PokemonRollV1UI(H); } return V; };
-  const slotNow = () => (frontCtx && frontCtx.slots ? frontCtx.slots.current() : 1);
 
   const look = {
     css: (root.PokemonRollLookCSS || '') + '\n' + woodCSS(),
@@ -87,7 +79,7 @@
       { use: 'tips', get: () => v.set.tips, set: x => pick('tips', String(x)) }, { use: 'again', run: () => { v.tipsAgain(); pick('tips', 'true'); } },
       'speed', 'text', 'lang']; },
     resets: [
-      { id: 'game', label: 'Saved games', note: 'All five: your team, your badges and how far you got', keys: ['look-at:*', 'look-save', 'look-recorded'] },
+      { id: 'game', label: 'Saved games', note: 'All of them: your team, your badges and how far you got', keys: ['look-at:*', 'look-save', 'look-recorded'] },
       { id: 'dex', label: 'Pok\u00e9dex', note: 'Every Pok\u00e9mon and trainer you have met. A saved game you keep adds its own cards again when you open it.', keys: ['look-dex*', 'look-trainers-seen', 'dex*', 'trainers-seen'] },
       { id: 'hof', label: 'Hall of Fame', note: 'Every time you became Champion, and your records', keys: ['look-hof', 'look-scores', 'hof', 'scores'] },
       { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'Boy or girl, the computer\u2019s level, and tips on or off', keys: ['look-set', 'set'] }],
@@ -103,7 +95,6 @@
       if (frontApp) { frontApp.innerHTML = ''; frontApp = null; }
       curApp = tableApp; const v = ui(); v.setApp(tableApp);
       v.setGame(clone(g), { fresh: fresh || v.screen !== 'play' });
-      lsSet(NS + 'at:' + slotNow(), String(Date.now()));
       v.render();
       if (fresh) setTimeout(() => { if (curApp === tableApp) v.drive(); }, 0);          // (the other side carries on if it was its turn)
     },

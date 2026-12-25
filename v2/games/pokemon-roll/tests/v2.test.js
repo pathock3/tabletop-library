@@ -116,7 +116,7 @@ test('fair Undo: a roll, a draw or a shuffle counts as something shown, and plen
   assert.ok(saw.shown > 10 && saw.quiet > 10, JSON.stringify(saw));
 });
 
-test('earlier v2 saves (the old game\'s own state, in up to five slots) come over as they are', () => {
+test('earlier v2 saves (the old game\'s own state, up to five of them) come over as they are', () => {
   const { Engine: E, Bots: B } = L, o = E.newGame({ seed: 77, starter: D.starters[2].key, ai: 'master' });
   for (let k = 0; k < 40; k++) { const a = B.heroStep(o, 'normal'); if (!a || !B.applyHero(o, a).ok) break; for (let g; (g = B.step(o, o.ai)); ) if (!E.apply(o, g).ok) break; }
   o.slot = 2; o.at = 12345;
@@ -125,7 +125,7 @@ test('earlier v2 saves (the old game\'s own state, in up to five slots) come ove
   const want = plain(o); delete want.slot; delete want.at;
   assert.deepEqual(plain(x.state.g), plain(E.repair(want)));
   assert.deepEqual(G.importSave.key, ['save', 'save-2', 'save-3', 'save-4', 'save-5']);
-  assert.equal(G.importSave.slots, true); assert.equal(G.slots, 5);
+  assert.equal(G.saves, 'many'); assert.equal(G.slotsWere.n, 5); assert.equal(G.slotsWere.at(3), 'look-at:3');
   const s = G.decode(JSON.parse(JSON.stringify(G.encode(x.state))));
   assert.ok(TL.legalMoves(G, s, 0).length > 0, 'it plays on');
   assert.throws(() => G.importSave.convert(JSON.stringify({ v: 1, phase: 'map' })), 'a save from another version is left alone');

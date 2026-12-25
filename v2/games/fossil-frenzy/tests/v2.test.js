@@ -86,7 +86,7 @@ test('the campaign (engine campaign screens): a level picks its board and its op
   const r = G.campaignResult(st), won = st.result.winners.length === 1 && st.result.winners[0] === 0;
   assert.equal(r.beat, won ? 'novice' : undefined);
   const mem = { d: { campaign: JSON.stringify({ beaten: ['beginner'] }) }, get(k) { return this.d[k] || null; }, set(k, v) { this.d[k] = v; } };
-  const C = TL.campaign.open(mem, { key: TL.campaign.key(null) });
+  const C = TL.campaign.open(mem);
   assert.deepEqual(C.status(G.campaign).map(l => l.state), ['beaten', 'open', 'locked', 'locked', 'locked'], 'the old campaign key and shape are the engine\'s');
 });
 

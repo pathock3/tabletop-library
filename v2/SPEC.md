@@ -60,7 +60,7 @@ The goal is unchanged: games share code so a prototype is fast to build and chan
 | This Means WAR! | 172 KB | hex-board war game | vs computer, Pass & Play | A | yes | yes, cover screen | **yes** |
 | Torn Treasure (Fossil Frenzy) | 196 KB | memory on a hex layout, campaign | Pass & Play 2–4, bots | B | yes | private peeks | no |
 | Advanced Counting | 76 KB | solo timed memory climb | 1 player | B | profiles | no | no |
-| Pokémon Roll! | 1.56 MB (1 MB sprites) | dice + cards campaign | 1 player vs computer | A | save slots | no | no |
+| Pokémon Roll! | 1.56 MB (1 MB sprites) | dice + cards campaign | 1 player vs computer | A | many saved games | no | no |
 | Thrift Shop | 185 KB | **real-time** 90-second scramble, drag and drop | 1 human + 1–7 bots | A | no | yes | partial (put pieces back) |
 | Dig Dig BOOM! | 558 KB | deckbuilder, campaign, duel | 1–2 players | own | yes | yes | **yes** |
 
@@ -171,6 +171,7 @@ v2/
     bots.js  sound.js     computer players at a human pace; WebAudio sounds
     settings.js  saves.js the one Settings screen's rows and shared settings; what a game keeps, and resetting it (3.5)
     profiles.js           who is playing: each person's saves apart in every game (3.5b)
+    files.js  pack.js     a game with as many saved games as you like; a long save's oldest moves packed small (3.5b)
     app.js                TL.run(Game): puts all of it together for one game
     all.js                the whole engine from one tag: a page loads engine/all.js; the build points it at the one shared file (3.3)
     lang.js               TL.lang: the screen in other languages (3.5)
@@ -357,10 +358,10 @@ Chosen: **places on a table map, one live screen, the camera moving between them
 - `'one'` (the default): the game in progress is the entry `game`; a new game replaces it.
 - `'many'`: each save is a file of its own, `file:<id>:save`, with the name a person gave it in `file:<id>:name`. The id comes from the game's own (when it was dealt and its seed). There is no limit but the device's space. `engine/files.js` lists, names and deletes them (a deleted file leaves a mark, `file:<id>:*`); `game.saveInfo(state, players)` gives `{ title, note, picture }` for the list the engine draws, and a look can draw its own from `ctx.files`. Two devices playing two files never touch each other's.
 - Both: a save carries when it was last played (`at`), and Continue picks up the latest.
-- A guest's screen online keeps the host's game under `visit`, never over a save of their own, so closing the page in the middle costs nothing.
+- A guest's screen online keeps the host's game under `visit` (never synced), never over a save of their own, so closing the page in the middle costs nothing. Leaving puts back the game of theirs that was on the table, or their start screen.
 - This replaced save slots (`game.slots`) and profiles inside a game (`campaign.profiles`).
 
-**Space.** Safari gives a site about 5 MB. A whole Pokémon Roll! campaign was 230 KB, 220 of them the moves and the log behind Undo, replay and bug reports. `engine/pack.js` packs those as they pile up (`save.past`, a block for every few hundred moves; the newest stay as they are), which brings it to about 50 KB: around a hundred whole campaigns. Saving, syncing and each online message get smaller by the same. So localStorage still fits, and stays: it is written at once, before a page can be closed, and syncing and Undo follow it. IndexedDB holds more but answers later, and Safari clears both together. When a save cannot be written, the game says so in plain words, once per visit, and what was saved before is still there.
+**Space.** Safari gives a site about 5 MB. A whole Pokémon Roll! campaign was 230 KB, 220 of them the moves and the log behind Undo, replay and bug reports. `engine/pack.js` packs those as they pile up (`save.past`, a block for every few hundred moves; the newest stay as they are), which brings it to about 80 KB, so the space holds around sixty whole campaigns. Saving, syncing and each online message get smaller by the same. So localStorage still fits, and stays: it is written at once, before a page can be closed, and syncing and Undo follow it. IndexedDB holds more but answers later, and Safari clears both together. When a save cannot be written, the game says so in plain words, once per visit, and what was saved before is still there.
 
 **Moving what was there** (runs whenever a page opens; each step can be cut short and done again).
 - *Pokémon Roll!'s five slots* become files, on first opening it. The old entries (`game`, `slot`, `slot:n`) stay for 60 days as the way back, and `files-from` notes which text was taken from each. If an older page still open plays on, its entry no longer matches the note and the file is brought up to date (only ever forward: more moves). A file deleted since is not made again.
@@ -396,7 +397,7 @@ Each module is plain functions over plain state, so it saves, copies, undoes and
 | **secret** | everyone picks in secret, then reveal together; votes and their tally | [G] Mini R&W [D] Space Jam, Dice Heroes [S] voting |
 | **effects** | card text to effects through a phrase book; triggers (start of turn, on buy, on reveal, during another player's turn); lasting modifiers and statuses that count down | [G] DDB, Pokémon [D] Shadow Academy, Capital, Deck Quest, Wizard Duel, Dice Heroes |
 | **scoring** | sets (best N per set, drop the lowest), majorities, tiebreak chains, ranking, end triggers; `summary` puts a round or final scoreboard on the table (each seat's lines and total, best first, `low` for penalty scores; the end screen shows it too); `record`/`totals` keep a running scoreboard the menu's Scores shows | [G] Stackjack, Thrift Shop, OMG Babies [D] Treasures of Time, PIVOT, Blockzilla, Capital |
-| **campaign** | progress kept between sessions: unlocks, levels and ladders, a deck carried from act to act, story cards; levels that open in order or by `needs`, `apply(result)` for what a game earned (beaten, unlocks, records), profiles so each person on a shared iPad keeps their own progress | [G] Fossil, Pokémon, DDB [D] Deck Quest, Dice Heroes, Space Jam, Pharaoh, Triathlon |
+| **campaign** | progress kept between sessions: unlocks, levels and ladders, a deck carried from act to act, story cards; levels that open in order or by `needs`, `apply(result)` for what a game earned (beaten, unlocks, records); each profile has its own (3.5b) | [G] Fossil, Pokémon, DDB [D] Deck Quest, Dice Heroes, Space Jam, Pharaoh, Triathlon |
 | **sheet** | roll-and-write score sheets: each seat's copy of sections of boxes to cross, circle or write a number in; left-to-right and next-box-only rules; closed rows; hidden copies; the table draws a seat's sheet from a zone with `sheet` | [D] roll-and-write designs, Pokémon Roll! score pads |
 | **trade** | offers between players: tokens and pieces each way, to one seat or everyone; counter, accept (both sides must still hold what they promised), decline, withdraw; the table shows offers with their buttons, an offer builder (`ui.trade`) and a Counter button that opens it with the terms turned round (`ui.trade.counter`); worth (`game.tradeValue` or `tokenValue`), gain and offer ideas, so computers make offers they gain from and answer by worth; a timed trading window (`TL.trade.window`, timer `trade`) | [D] trading and negotiation designs |
 | **memory** | face-down grids, private peeks, flip and match, a memorise phase | [G] Fossil, Advanced Counting [D] Monster Hunting, Dino Snacks, Flip Wizard |

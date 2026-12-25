@@ -22,12 +22,13 @@
      picks reach setup as o.options and are kept for next time. default may be (players) => value, which follows the number
      of players until someone picks; note: text or (value, players) => text under the choice; when(players) -> bool shows a
      choice only for some seatings (game.campaign.when too: the level list only for, say, one person against the computer).
-   Campaign screens (TL.run fills them from game.campaign and TL.campaign): who is playing (profiles), save slots, and
-   the level list or map (game.campaign.map is an SVG string, each level's at: [x%, y%] its spot); a level's story = { before, after, art }
+   A game with many saved games (game.saves 'many'): Continue picks up the latest, and Saved games opens the list
+     S.savedGames(files) -> Promise of the id to go on with, or null: each with what it is, when it was played, rename and
+                         delete (which asks). files is app.js's: list(), info(f), rename(id), remove(id)
+   Campaign screens (TL.run fills them from game.campaign and TL.campaign): the level list or map (game.campaign.map is an SVG string, each level's at: [x%, y%] its spot); a level's story = { before, after, art }
    (a page of words or a list of pages) shows before it starts and once it is beaten; locked levels show
    a lock, beaten ones a star and the best result. The pick reaches setup as o.level, and o.progress is the campaign.
-     S.start({ saved, campaign: { levels, level }, profiles: { list, current }, slots: { n, current, used },
-              onProfile(name) -> fresh start options, onSlot(k) -> fresh start options, records: [[label, value]] })
+     S.start({ saved, campaign: { levels, level }, files, records: [[label, value]] })
    game.levels = [{ id: 'easy', name: 'Careful', blurb }]: its own names for the computer levels; game.defaultLevel.
    The game gives its title, art (an SVG string for the new-game screen), theme, help (How to play, plain text with blank
    lines between paragraphs) and tips ({ id: text }).
@@ -55,6 +56,7 @@
 .sh-step { display: flex; align-items: center; gap: 4px; } .sh-step button { width: 48px; height: 44px; border: 0; border-radius: 12px; background: #3a3150; color: #fff; font: 700 22px -apple-system, system-ui, sans-serif; cursor: pointer; } .sh-step button:disabled { opacity: .35; } .sh-step b { min-width: 44px; text-align: center; font-size: 19px; }
 .sh-parts { margin: 6px 0; } .sh-parts .sh-check { align-items: flex-start; padding: 8px 0; margin: 0; border-bottom: 1px solid rgba(255,255,255,.07); } .sh-parts input { flex: none; margin: 0; } .sh-parts input:disabled { opacity: .5; }
 .sh-b.quiet { background: transparent; color: #c6bdd8; font-weight: 600; min-height: 44px; line-height: 44px; }
+.sh-file { display: flex; gap: 8px; } .sh-file .sh-b { flex: none; width: 54px; line-height: 1.25; } .sh-file .sh-b[data-open] { flex: 1; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; } .sh-file small { display: block; font-size: 14px; font-weight: 500; color: #c6bdd8; } .sh-file img, .sh-file svg { flex: none; width: 48px; height: 48px; object-fit: contain; }
 .sh-row { display: flex; gap: 8px; align-items: center; }
 .sh-seg { display: flex; border-radius: 12px; overflow: hidden; border: 1px solid #4b4163; }
 .sh-seg button { flex: 1; min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: #2a2338; color: #d8d0e8; font: 600 15px -apple-system, system-ui, sans-serif; cursor: pointer; }
@@ -157,12 +159,10 @@
           return `<h3>${esc(cam.title || 'Level')}</h3>${body}${sel && sel.blurb ? `<p class="sh-blurb">${esc(sel.blurb)}</p>` : ''}`;
         };
         const optionsHtml = () => (game.options || []).filter(shows).map(x => `<h3>${esc(x.label)}</h3><div class="sh-seg" data-k="opt" data-id="${esc(x.id)}">${x.choices.map(([v, l]) => `<button data-v="${esc(JSON.stringify(v))}" class="${JSON.stringify(pv(x)) === JSON.stringify(v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>${x.note ? `<p class="sh-blurb">${esc(typeof x.note === 'function' ? x.note(pv(x), n) : x.note)}</p>` : ''}`).join('');
-        const profileHtml = () => { const p = opts.profiles; if (!p) return ''; return `<h3>Who is playing</h3><div class="sh-seg" data-k="profile">${p.list.map(n => `<button data-v="${esc(n)}" class="${n === p.current ? 'on' : ''}">${esc(n)}</button>`).join('')}<button data-v="" data-new="1">+ New</button></div>`; };
-        const slotHtml = () => { const sl = opts.slots; if (!sl) return ''; return `<h3>Save slot</h3><div class="sh-seg" data-k="slot">${[...Array(sl.n).keys()].map(k => `<button data-v="${k + 1}" class="${k + 1 === sl.current ? 'on' : ''}">${k + 1}${sl.used[k] ? ' &#9679;' : ''}</button>`).join('')}</div>`; };
         const draw = () => {
           const rows = players.slice(0, n).map((p, i) => `<div class="sh-player" data-i="${i}"><span class="dot" style="background:${colour(i)}" aria-hidden="true">${TL.tabletop && TL.tabletop.SHAPES ? TL.tabletop.SHAPES[i % TL.tabletop.SHAPES.length] : ''}</span><input value="${esc(p.name)}" maxlength="18" aria-label="Name"><div class="sh-seg" data-k="kind"><button data-v="human" class="${p.kind === 'human' ? 'on' : ''}">Person</button><button data-v="bot" class="${p.kind === 'bot' ? 'on' : ''}">Computer</button></div>${p.kind === 'bot' ? `<div class="sh-seg" data-k="level">${LEVELS.map(l => `<button data-v="${l.id}" class="${p.level === l.id ? 'on' : ''}" title="${esc(l.blurb || '')}">${esc(l.name)}</button>`).join('')}</div>` : ''}</div>`).join('');
           L.el.innerHTML = `<div class="sh-art">${game.art || (game.boxArt !== false && TL.parts && TL.parts.boxArt && game.components ? TL.parts.boxArt(game) : '')}</div><div class="sh-title">${esc(game.title || game.id)}</div>${game.tagline ? `<div class="sh-sub">${esc(game.tagline)}</div>` : ''}
-            <div class="sh-card">${profileHtml()}${slotHtml()}${opts.saved ? '<button class="sh-b go" data-a="continue">Continue the game</button>' : ''}
+            <div class="sh-card">${opts.saved ? '<button class="sh-b go" data-a="continue">Continue the game</button>' : ''}${opts.files && opts.files.list().length ? `<button class="sh-b" data-a="files">Saved games (${opts.files.list().length})</button>` : ''}
             ${campaignHtml()}${optionsHtml()}
             ${max > 1 ? `<h3>Players</h3><div class="sh-row" style="margin-bottom:6px"><div class="sh-seg" data-k="n" style="flex:1">${[...Array(max - min + 1).keys()].map(k => `<button data-v="${min + k}" class="${n === min + k ? 'on' : ''}">${min + k}</button>`).join('')}</div></div>${rows}` : ''}
             ${!always && game.faceToFace !== false && players.slice(0, n).filter(p => p.kind === 'human').length >= 2 && players.slice(0, n).filter(p => p.kind === 'human').length <= 4 ? `<label class="sh-check"><input type="checkbox" data-a="split" ${split ? 'checked' : ''}> Face to face: each person gets their own side of the screen</label>` : ''}
@@ -183,15 +183,12 @@
           if (seg) {
             const k = seg.parentNode.dataset.k, v = seg.dataset.v, r = seg.closest('[data-i]');
             if (k === 'opt') { picks[seg.parentNode.dataset.id] = JSON.parse(v); if (st) st.setJSON('options', picks); }
-            else if (k === 'profile') {
-              if (seg.dataset.new) { prompt({ title: 'Who is playing?', kind: 'text' }).then(name => { if (name && opts.onProfile) { opts = opts.onProfile(String(name)); level = null; level = (opts.campaign && ((opts.campaign.levels.filter(l => l.state === 'open')[0] || {}).id)) || null; } draw(); }); return; }
-              if (opts.onProfile) { opts = opts.onProfile(v); level = (opts.campaign && ((opts.campaign.levels.filter(l => l.state === 'open')[0] || {}).id)) || null; }
-            } else if (k === 'slot') { if (opts.onSlot) opts = opts.onSlot(+v); }
             else if (k === 'n') n = +v; else players[+r.dataset.i][k] = v;
             draw(); return;
           }
           if (!a || a.tagName === 'INPUT') return;
           if (a.dataset.a === 'records') { sheet('Records', opts.records.map(([k, v]) => k + ': ' + v)); return; }
+          if (a.dataset.a === 'files') { savedGames(opts.files).then(id => { if (id) { L.close(); menuBtn.hidden = false; resolve({ action: 'continue', file: id }); } else { opts.saved = opts.files.list().some(f => !f.broken && !f.over); draw(); } }); return; }
           if (a.dataset.a === 'learn') { L.close(); menuBtn.hidden = false; resolve({ action: 'learn' }); return; }
           if (a.dataset.a === 'continue') { L.close(); menuBtn.hidden = false; resolve({ action: 'continue' }); }
           if (a.dataset.a === 'new') {
@@ -361,6 +358,22 @@
         if (input) input.addEventListener('keydown', e => { if (e.key === 'Enter') L.el.querySelector('[data-a=ok]').click(); });
       });
     }
+    // the saved games of a game with many (files.js)
+    const ago = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : m < 43200 ? Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? ' day ago' : ' days ago') : new Date(t).toLocaleDateString(); };
+    function savedGames(files) {
+      return new Promise(res => {
+        const L = layer('sh-scrim', '<div class="sh-card" role="dialog" aria-label="Saved games"></div>'), box = L.el.firstChild; let list = [];
+        const draw = () => { const top = box.scrollTop; list = files.list();
+          box.innerHTML = `<h2>Saved games</h2>${list.length ? '' : '<p>No saved games yet.</p>'}${list.map((f, i) => { const x = files.info(f); return `<div class="sh-file"><button class="sh-b" data-open="${i}">${x.picture ? (/^\s*</.test(x.picture) ? x.picture : `<img src="${esc(x.picture)}" alt="">`) : ''}<span>${esc(f.name || x.title)}<small>${esc([f.name ? x.title : '', x.note, f.broken === 'newer' ? 'needs the newest version: connect and reload' : f.broken ? 'from before the rules changed' : f.over ? 'finished' : '', ago(f.at)].filter(Boolean).join(' \u00b7 '))}</small></span></button><button class="sh-b" data-name="${i}" aria-label="Rename ${esc(f.name || x.title)}">\u270e</button><button class="sh-b" data-del="${i}" aria-label="Delete ${esc(f.name || x.title)}">\u2715</button></div>`; }).join('')}<button class="sh-b go" data-a="ok">Close</button>`; box.scrollTop = top; };
+        draw();
+        L.el.addEventListener('click', e => { const b = e.target.closest('button'); if (e.target === L.el || (b && b.dataset.a)) { L.close(); return res(null); } if (!b) return;
+          if (b.dataset.open !== undefined) { L.close(); return res(list[+b.dataset.open].id); }
+          const f = list[+(b.dataset.name || b.dataset.del)];
+          if (b.dataset.name !== undefined) return files.rename(f.id).then(draw);
+          ask({ title: 'Delete ' + (f.name || files.info(f).title) + '?', text: 'This saved game is deleted' + (root.TLSync && root.TLSync.status().linked ? ', on your other devices too' : '') + '.', yes: 'Delete it' }).then(yes => { if (yes) files.remove(f.id); draw(); });
+        });
+      });
+    }
     // r.scores (optional): { labels, rows: [{ name, lines: [[label, points]], total }] }, the final breakdown, best first.
     function scoreTable(sc) {
       if (!sc || !sc.rows || !sc.rows.length) return '';
@@ -376,7 +389,7 @@
       });
     }
     const forgetTips = () => { seen.clear(); };
-    return { el: R, start, menu, help, settingsScreen, resetScreen, ask, forgetTips, sheet, copyBox, toast, tip, coach, story, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
+    return { el: R, start, menu, help, settingsScreen, resetScreen, ask, forgetTips, sheet, copyBox, savedGames, toast, tip, coach, story, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
   }
   TL.shell = { create };
 })(typeof window !== 'undefined' ? window : globalThis);

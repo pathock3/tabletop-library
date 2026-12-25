@@ -15,10 +15,8 @@ const PokemonRollV1UI = (HOST) => {
   const set = Object.assign({ ai: 'normal', size: 'short', tips: true, avatar: 'M' }, (() => { const st = lsGet(SET) || {}; if (!st.v4) { st.ai = 'normal'; st.v4 = 1; } return st; })());          // a new game starts on Normal (older saved settings are reset to it once) set.size = 'short';
   set.ai = ({ medium: 'normal', hard: 'master' })[set.ai] || (D.ai[set.ai] ? set.ai : 'normal');
   const ui = { screen: 'menu', sel: null, die: null, aim: null, menu: false, play: null, pick: [], chooser: null, tip: null, burst: null, busy: false, toast: '', help: false, coll: false, rolling: 0, rolledFor: 0, rollTap: null, flash: {}, lastCw: 0, lastTurn: 0, zoomFrom: null, mapX: null, zoom: null, helpPage: 0, newAsk: false, settings: false, eye: null, records: false, recSize: null };
-  // up to five games at once (slot 0 keeps the old single-save key); the Pokédex is shared by all of them
-  const SLOTS = 5, slotKey = i => i ? KEY + '-' + (i + 1) : KEY;
+  // the saved games, newest first (the engine's files: engine/files.js); the Pokédex is shared by all of them
   const saves = () => HOST.saves();
-  const freeSlot = () => HOST.freeSlot();
   const saved = () => saves()[0] || null;
   const save = () => {};
   const ago = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
@@ -578,9 +576,9 @@ const trainerFg = {
   }
   // the saved games: tap one to carry on; the red cross deletes it (tap twice)
   function slotsSheet() {
-    const l = saves(), full = ui.full && freeSlot() < 0; if (!full) ui.full = false;
-    return `<div class="sheet" data-act="closeslots"><div class="box" data-stop="1" style="max-width:460px;display:flex;flex-direction:column;gap:10px"><h2>Saved games</h2>${full ? `<p style="margin:0;font-weight:700">All ${SLOTS} slots are full. Delete one to start a new game.</p>` : ''}
-      ${l.map((s, gi) => { const sd = D.starters.find(x => x.key === s.starter), st = s.coll.find(c => c.starter) || s.coll[0], cid = (st || {}).id, bg = D.nodes.filter(n => n.gym && s.done && s.done[n.id]).length, dice = Math.min(D.rules.maxDice, D.rules.startSlots + D.rules.diceRewards.filter(g => g.some(id => s.done && s.done[id])).length); return `<div class="slot"><button class="slotb" data-act="load" data-slot="${s.slot}">${cid ? `<img src="${art(cid, !!(st && st.sh))}" alt="">` : ''}<span><b>${esc(sd ? sd.name || sd.key : 'Game')} · 🏅 ${bg}/8</b><small>${dice} ${dice === 1 ? 'die' : 'dice'} · ${s.coll.length} cards · ${esc(ago(s.at))}</small></span></button><button class="slotx" style="background:#fff;color:#14110f;border-color:#14110f" data-act="slotteam" data-slot="${s.slot}" aria-label="See the cards">🃏 ${s.coll.length}</button><button class="slotx${ui.delAsk === s.slot ? ' ask' : ''}" data-act="delslot" data-slot="${s.slot}" aria-label="Delete">${ui.delAsk === s.slot ? 'Delete?' : '✕'}</button></div>`; }).join('')}
+    const l = saves();
+    return `<div class="sheet" data-act="closeslots"><div class="box" data-stop="1" style="max-width:460px;display:flex;flex-direction:column;gap:10px"><h2>Saved games</h2>
+      ${l.map((s, gi) => { const sd = D.starters.find(x => x.key === s.starter), st = s.coll.find(c => c.starter) || s.coll[0], cid = (st || {}).id, bg = D.nodes.filter(n => n.gym && s.done && s.done[n.id]).length, dice = Math.min(D.rules.maxDice, D.rules.startSlots + D.rules.diceRewards.filter(g => g.some(id => s.done && s.done[id])).length); return `<div class="slot"><button class="slotb" data-act="load" data-slot="${s.slot}"${s.stuck ? ' disabled' : ''}>${cid ? `<img src="${art(cid, !!(st && st.sh))}" alt="">` : ''}<span><b>${esc(s.name || (sd ? sd.name || sd.key : 'Game'))} · 🏅 ${bg}/8</b><small>${s.stuck ? esc(s.stuck) + ' · ' : ''}${dice} ${dice === 1 ? 'die' : 'dice'} · ${s.coll.length} cards · ${esc(ago(s.at))}</small></span></button><button class="slotx" style="background:#fff;color:#14110f;border-color:#14110f" data-act="slotteam" data-slot="${s.slot}" aria-label="See the cards">🃏 ${s.coll.length}</button><button class="slotx${ui.delAsk === s.slot ? ' ask' : ''}" data-act="delslot" data-slot="${s.slot}" aria-label="Delete">${ui.delAsk === s.slot ? 'Delete?' : '✕'}</button></div>`; }).join('')}
       <button class="btn ghost" data-act="closeslots">Close</button></div></div>`;
   }
   const moreSheet = () => `<div class="sheet" data-act="closemore"><div class="box" data-stop="1" style="max-width:420px;display:flex;flex-direction:column;gap:12px"><h2>More</h2>
@@ -1154,7 +1152,7 @@ const trainerFg = {
     if (ui.dex && ui.dexCard) h += dexCardSheet();
     if (ui.more) h += moreSheet();
     if (ui.slots) h += slotsSheet();
-    if (ui.slotView != null) { const sv = saves().find(q => q.slot === ui.slotView); if (sv) { const cw = Math.max(110, Math.min(170, Math.floor((Math.min(innerWidth, 760) - 60) / 4))); h += `<div class="sheet" style="z-index:75" data-act="closeslotteam"><div class="box hbox" data-stop="1" style="height:auto;max-height:92vh;overflow:auto;max-width:96vw"><h2>${esc((D.starters.find(x => x.key === sv.starter) || {}).name || 'Game')}'s cards</h2><div class="cgrid">${teamSort(sv.coll, c => c.uid).map(c => card(c, { cw })).join('')}</div><button class="btn" data-act="closeslotteam">Close</button></div></div>`; } }
+    if (ui.slotView != null) { const sv = saves().find(q => q.slot === ui.slotView); if (sv) { const cw = Math.max(110, Math.min(170, Math.floor((Math.min(innerWidth, 760) - 60) / 4))); h += `<div class="sheet" style="z-index:75" data-act="closeslotteam"><div class="box hbox" data-stop="1" style="height:auto;max-height:92vh;overflow:auto;max-width:96vw"><h2>${esc(sv.name || (D.starters.find(x => x.key === sv.starter) || {}).name || 'Game')}'s cards</h2><button class="chip" style="align-self:center;margin:0 auto 10px;display:block" data-act="slotname" data-slot="${sv.slot}">✎ ${sv.name ? 'Rename' : 'Name'} this saved game</button><div class="cgrid">${teamSort(sv.coll, c => c.uid).map(c => card(c, { cw })).join('')}</div><button class="btn" data-act="closeslotteam">Close</button></div></div>`; } }
     if (ui.gz != null && ui.eye) h += gzoomSheet();
     if (G && G.battle && G.battle.lend && ui.lendSeen !== G.turn && !ui.help && !ui.menu) { const nd1 = E.node(G.battle.node), art1 = D.trainerArt && D.trainerArt[nd1.id]; h += `<div class="sheet" style="z-index:65" data-act="lendok">${art1 ? `<img class="pix" style="width:140px;height:140px" src="data:image/png;base64,${art1}" alt="">` : ''}<div class="box" data-stop="1" style="max-width:440px;text-align:center"><h2>${esc(nd1.name)}</h2><p class="hcap" style="font-size:21px">You only have ${E.slots(G)} ${E.slots(G) === 1 ? 'die' : 'dice'} here. You can use ${G.battle.lend === 1 ? 'this one' : 'these'} for this battle.${D.rules.diceRewards.some(g => g.indexOf(nd1.id) >= 0) ? ' If you win, just keep it!' : ''}</p><button class="btn big" data-act="lendok">🎲 Thanks!</button></div></div>`; }
     h += bigSheet();
@@ -1194,9 +1192,10 @@ const trainerFg = {
 
   // ---------------------------------------------------------------- taps
   const A = {
-    continue() { const l = saves(); if (l.length > 1) { ui.slots = true; ui.delAsk = null; render(); return; } HOST.load(l[0].slot); },
-    load(el) { const g = saves().find(s => s.slot === +el.dataset.slot); if (!g) return; ui.slots = false; HOST.load(g.slot); },
-    slotteam(el) { ui.slotView = +el.dataset.slot; render(); }, closeslotteam() { ui.slotView = null; render(); },
+    continue() { const l = saves(); if (l.length !== 1 || l[0].stuck) { ui.slots = l.length > 0; ui.delAsk = null; render(); return; } HOST.load(l[0].slot); },
+    load(el) { const g = saves().find(s => s.slot === el.dataset.slot); if (!g || g.stuck) return; ui.slots = false; HOST.load(g.slot); },
+    slotname(el) { Promise.resolve(HOST.rename(el.dataset.slot)).then(() => render()); },
+    slotteam(el) { ui.slotView = el.dataset.slot; render(); }, closeslotteam() { ui.slotView = null; render(); },
     dextip(el) { const c = C[el.dataset.id], k = el.dataset.t, own = lsGet(DEXG) || {}, fnd = (lsGet(DEXF) || {})[c.id] || [], shs = lsGet(DEXS) || {};
       ui.dexTip = k === 'loc' ? { h: '📍 Location', p: c.loc === 0 ? 'This version is a starter. It only comes to you if you choose it (or grow it) as your starter.' : fnd.length ? 'You have met this card in the wild at the places shown underneath.' : 'You have not met this card in the wild yet, so its place is still unknown.' }
         : k === 'cat' ? { h: 'Caught', p: own[c.id] ? 'This card has been in your collection.' : 'You have not had this card in your collection yet. Beating one in a fight only counts as seeing it.' }
@@ -1208,9 +1207,8 @@ const trainerFg = {
     gzoom(el) { ui.gz = +el.dataset.k; render(); }, gzclose() { ui.gz = null; render(); },
     gzprev() { const n = (ui.gseen || []).length; ui.gz = (ui.gz + n - 1) % n; render(); }, gznext() { const n = (ui.gseen || []).length; ui.gz = (ui.gz + 1) % n; render(); },
     closeslots() { ui.slots = false; ui.delAsk = null; render(); },
-    delslot(el) { const i = +el.dataset.slot; if (ui.delAsk !== i) { ui.delAsk = i; render(); return; } HOST.del(i); ui.delAsk = null; if (!saves().length) ui.slots = false; render(); },
+    delslot(el) { const i = el.dataset.slot; if (ui.delAsk !== i) { ui.delAsk = i; render(); return; } HOST.del(i); ui.delAsk = null; if (!saves().length) ui.slots = false; render(); },
     new() {
-      if (freeSlot() < 0) { ui.slots = true; ui.full = true; ui.delAsk = null; render(); return; }
       ui.seed = ui.seed || (Date.now() % 2147483647); ui.pickSt = null; ui.screen = 'new'; render();
     },
     pickst(el) { ui.pickSt = el.dataset.k; document.querySelectorAll('.oakst .card').forEach(c => c.classList.toggle('sel', c === el)); const b = document.getElementById('startbtn'); if (b) { b.dataset.k = ui.pickSt; b.disabled = false; } },          // the choice is only marked; Start begins

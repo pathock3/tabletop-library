@@ -15,14 +15,14 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2).
 - The other side plays exactly as before (Easy, Normal or Master, chosen on the new-game screen as "The other trainers").
 - The old screen's helpers: a lone card with one place to go goes down by itself (not after you took it back); Auto-assign when every die shows the same number; Fight! hands out the dice when there is nothing to decide; catching a card goes straight back to the map; the next round starts by itself after a moment.
 - A gym leader's signature Pokémon comes out with its line.
-- Games saved on the earlier /v2/ page (up to five) come over into the engine's five save slots.
+- Games saved on the earlier /v2/ page (up to five) come over as saved games.
 
 ## Its own screens: the v1 screens (December 21, 2026)
 
 Patrick's direction: the rebuild on the engine's own table was a big step back from his v1 interface, so the v1 screens run on the engine as they were.
 - `look-ui.js` is its screens and `look.css.js` its stylesheet: v1's own, with small changes that connect them to the engine; version 2's own files now.
 - `look.js` connects it: every action is an engine move (the old game's own actions, run by the old rules in `game.js`), the other side puts its cards down one at a time as engine moves at the v1 pace, and Undo, saving and online play are the engine's.
-- Back from v1: the main menu with the map dealt out under the title, Professor Oak and the starters (with the boy or girl trainer and the other trainers' level), the five saved games (the engine's five save slots, with their starter, badges, dice and cards), the map's scenes, the battle table with the trainers sliding in, the drag and drop of cards and dice, the round played back card by card, the Crystal animations, the Poké Ball catch, the results, the Champion screen with Keep playing, the Pokédex, the Hall of Fame and the records, How to Play, Settings and the deck info sheets.
+- Back from v1: the main menu with the map dealt out under the title, Professor Oak and the starters (with the boy or girl trainer and the other trainers' level), the saved games (as many as you like since December 25, 2026; each with its starter, badges, dice and cards, or the name you gave it), the map's scenes, the battle table with the trainers sliding in, the drag and drop of cards and dice, the round played back card by card, the Crystal animations, the Poké Ball catch, the results, the Champion screen with Keep playing, the Pokédex, the Hall of Fame and the records, How to Play, Settings and the deck info sheets.
 - The Pokédex, Hall of Fame, records and settings already made on the earlier /v2/ page (else in the old game) are copied over once.
 - Menu → "Undo, online play and more" opens the engine's menu; its Undo buttons sit at the top right, beside the menu button.
 

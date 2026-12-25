@@ -17,7 +17,7 @@
   const carryOld = () => TL.saves.carry('thrift-shop', 'look-carried', [['look-settings', OLD + 'settings']]);
   const drives = () => { const S = root.TL && TL.table && TL.table.state && TL.table.state.session; return !S || S.role === 'host'; };
 
-  let api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, sending = 0, last = '', starting = false;
+  let api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, frontCtx = null, sending = 0, last = '', starting = false;
   const play = mv => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv); } finally { sending--; } };
   const host = el => ({
     ns: NS, drives,
@@ -25,6 +25,9 @@
     // a rules action: what the old rules said comes back with it (the card taken, the spaces a card went back to)
     act: a => { const r = play({ move: 'act', args: { a } }); return r.ok ? Object.assign({}, r.out || {}, { ok: true }) : { ok: false, error: r.error }; },
     move: (name, args) => { const r = play({ move: name, args: args || {} }); return r.ok ? (r.out === undefined ? true : r.out) : null; },
+    // Continue on the main menu: the game the engine kept, unless it is over
+    saved: () => { const x = resolveFront && frontCtx && frontCtx.savedGame ? frontCtx.savedGame() : null; return x && !x.over ? x : null; },
+    resume() { if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'continue' }); } },
     start(settings) {
       const options = { settings: JSON.parse(JSON.stringify(settings || {})) };
       if (resolveFront) { const r = resolveFront; resolveFront = null; starting = true; r({ action: 'new', players: [{ kind: 'human', name: 'You' }], options }); return 'front'; }
@@ -75,6 +78,7 @@
     paused: () => !!(tableUI && (tableUI.ui.paused || tableUI.ui.sheet)),
     // the v1 main menu and Settings
     start(F, ctx) {
+      frontCtx = ctx;
       carryOld();
       return new Promise(resolve => {
         resolveFront = c => { resolveFront = null; resolve(c); };

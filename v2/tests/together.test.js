@@ -19,14 +19,14 @@ const online = w => Object.assign(w, { WebSocket: NET.WebSocket(w), fetch: NET.f
 
 const TOY = `
   window.toy = { n: 0 };
-  const KEY = 'toy-save';
-  window.move = () => { toy.n++; localStorage.setItem(KEY, JSON.stringify({ g: 1, n: toy.n })); };
+  const KEY = () => { const s = TL.table && TL.table.state.session; return s && s.role !== 'host' ? 'toy-visit' : 'toy-save'; };
+  window.move = () => { toy.n++; localStorage.setItem(KEY(), JSON.stringify({ g: 1, n: toy.n })); };
   TL.attach({
     id: 'toy', title: 'Toy', online: false,
-    isSave: k => k === KEY,
+    isSave: k => k === KEY(),
     inGame: () => true,
-    read: () => localStorage.getItem(KEY) || JSON.stringify({ g: 1, n: toy.n }),
-    load(text) { toy.n = JSON.parse(text).n; localStorage.setItem(KEY, text); },
+    read: () => localStorage.getItem(KEY()) || JSON.stringify({ g: 1, n: toy.n }),
+    load(text) { toy.n = JSON.parse(text).n; localStorage.setItem(KEY(), text); },
     info: () => ({ game: 'g1', turn: 0, humans: [0], names: ['You'], over: false }),
     passive() {}, home() {},
   });`;
@@ -176,17 +176,17 @@ test('playing together: one link lets several people in; a dropped connection an
 // whole save would always arrive too late. With relay, the guest's taps are done on the host's game as it stands, and none is lost.
 const CLOCK = `
   window.toy = { n: 0, ai: 0 };
-  const KEY = 'toy-save';
-  const save = () => localStorage.setItem(KEY, JSON.stringify({ g: 1, n: toy.n, ai: toy.ai }));
+  const KEY = () => { const s = TL.table && TL.table.state.session; return s && s.role !== 'host' ? 'toy-visit' : 'toy-save'; };
+  const save = () => localStorage.setItem(KEY(), JSON.stringify({ g: 1, n: toy.n, ai: toy.ai }));
   window.move = () => { TL.relay({ a: 'inc' }); toy.n++; save(); };
   setInterval(() => { if (!TL.following) { toy.ai++; save(); } }, 20);
   TL.attach({
     id: 'toy', title: 'Toy', online: false,
     relay: { wants: x => x.a === 'inc', run: x => { if (x.a === 'inc') { toy.n++; save(); } } },
-    isSave: k => k === KEY,
+    isSave: k => k === KEY(),
     inGame: () => true,
     read: () => JSON.stringify({ g: 1, n: toy.n, ai: toy.ai }),
-    load(text) { const d = JSON.parse(text); toy.n = d.n; toy.ai = d.ai; localStorage.setItem(KEY, text); },
+    load(text) { const d = JSON.parse(text); toy.n = d.n; toy.ai = d.ai; localStorage.setItem(KEY(), text); },
     same: (a, b) => a === b,
     info: () => ({ game: 'g1', turn: 0, humans: [0], names: ['You'], over: false }),
     passive(on) { TL.following = !!on; }, home() {},
@@ -211,7 +211,7 @@ test('playing together a game on its own clock (relay): every tap a guest makes 
 
 // An engine game (TL.defineGame + TL.run) played together: the guest's screen follows the host's game, and the guest makes moves
 // too (in a turn-based game by sending the game as it stands; in a game on its own clock, by relay).
-const APP = ['core', 'profiles', 'store', 'saves', 'settings', 'net', 'table', 'components', 'parts', 'bots', 'sound', 'tabletop', 'shell', 'app'].map(f => fs.readFileSync(path.join(ROOT, `v2/engine/${f}.js`), 'utf8'));
+const APP = ['core', 'profiles', 'store', 'saves', 'pack', 'files', 'settings', 'net', 'table', 'components', 'parts', 'bots', 'sound', 'tabletop', 'shell', 'app'].map(f => fs.readFileSync(path.join(ROOT, `v2/engine/${f}.js`), 'utf8'));
 const ENGINE_TOY = realtime => `
   window.EngineToy = TL.defineGame({
     id: 'engine-toy${realtime ? '-clock' : ''}', title: 'Engine toy', seats: { min: 1, max: 1 }, ${realtime ? 'realtime: true,' : ''}
@@ -245,11 +245,17 @@ for (const realtime of [false, true]) {
     add(host); await wait(() => count(host) === 1, 'the host\'s move');
     const g = await connect(host, `https://${tag}engine-ann.test`, 'with', 'Ann', (o, h) => enginePage(o, h, realtime));
     await wait(() => count(g) === 1, 'the guest seeing the host\'s game');
-    const stored = w => JSON.parse(w.localStorage.getItem(`tl2-engine-toy${realtime ? '-clock' : ''}-game`) || '{"state":{}}').state.n;
-    assert.equal(stored(g), 1, 'and keeps it, so Undo and whose turn it is go by the right game');
+    const stored = (w, n = 'game') => JSON.parse(w.localStorage.getItem(`tl2-engine-toy${realtime ? '-clock' : ''}-${n}`) || '{"state":{}}').state.n;
+    assert.equal(stored(g, 'visit'), 1, 'and keeps it, so Undo and whose turn it is go by the right game');
     add(g); await wait(() => count(host) === 2, 'the guest\'s move on the host');
     await wait(() => stored(host) === 2, 'the host keeping the guest\'s move, for a reload or a guest who comes back');
     add(host); await wait(() => count(g) === 3 && count(host) === 3, 'the host\'s next move on the guest');
     add(g); add(g); await wait(() => count(host) === 5 && count(g) === 5, 'two more guest moves on both screens');
+    // the guest's own saves are never touched by someone else's game, and theirs is gone once they leave
+    const own = g.TL.store('engine-toy' + (realtime ? '-clock' : ''));
+    assert.equal(own.get('game'), null); assert.ok(own.get('visit'));
+    g.TL.table.openPanel('menu'); click(g, '[data-tl=stop]');
+    await wait(() => g.document.querySelector('[data-a=new]'), 'the guest back on their own start screen');
+    assert.equal(own.get('game'), null); assert.equal(own.get('visit'), null); assert.equal(count(host), 5);
   });
 }

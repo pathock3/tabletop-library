@@ -4,32 +4,10 @@
 // skip themselves without it (TL_NODE_DEPS=<folder with node_modules>).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs'), path = require('path'), vm = require('vm');
-const { ROOT, read, ENGINE, engineFiles } = require('./helpers');
+const fs = require('fs'), path = require('path');
+const { ROOT, read } = require('./helpers');
 
-const GAMES = fs.readdirSync(path.join(ROOT, 'v2/games')).filter(d => fs.existsSync(path.join(ROOT, 'v2/games', d, 'index.html'))).sort();
-class Storage {
-  constructor(o) { this._m = new Map(Object.entries(o || {})); }
-  get length() { return this._m.size; } key(i) { return [...this._m.keys()][i] ?? null; }
-  getItem(k) { return this._m.has(String(k)) ? this._m.get(String(k)) : null; } setItem(k, v) { this._m.set(String(k), String(v)); } removeItem(k) { this._m.delete(String(k)); }
-}
-// a game's scripts, in its page's order, in a world of their own (no page): its definition and the engine that goes with it
-function world(id, saved) {
-  const S = class extends Storage {}, box = { console, setTimeout, clearTimeout, setInterval, clearInterval, Storage: S, localStorage: new S(saved), Math, Date, JSON };
-  box.window = box; const ctx = vm.createContext(box);
-  const run = f => vm.runInContext(read(f), ctx, { filename: f });
-  for (const f of ENGINE.filter(f => f !== 'testing').concat('sound', 'camera', 'motion', 'say', 'look', 'lang')) { if (f === 'net') { run('v2/engine/saves.js'); run('v2/engine/settings.js'); } run('v2/engine/' + f + '.js'); }
-  if (!id) return { TL: box.TL, box };
-  const html = read(`v2/games/${id}/index.html`), base = `v2/games/${id}/`;
-  for (const m of html.matchAll(/<script type="(?:text\/csv|application\/json)" id="([\w-]+)" src="([^"]+)"/g)) (box.SHEETS = box.SHEETS || {})[m[1]] = read(path.join(base, m[2]));
-  box.MutationObserver = class { observe() {} disconnect() {} };
-  const nothing = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'length' ? 0 : k === 'dataset' ? {} : k === 'forEach' ? () => {} : nothing()), set: () => true, apply: () => nothing() });
-  Object.assign(box, { location: { hash: '', href: '', search: '' }, screen: { width: 1024, height: 768 }, performance, innerWidth: 1024, innerHeight: 768, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), requestAnimationFrame: () => 0, getComputedStyle: () => ({}), navigator: {} });
-  box.document = { head: nothing(), querySelectorAll: () => [], body: nothing(), createElement: nothing, getElementById: n => (box.SHEETS && box.SHEETS[n] ? { textContent: box.SHEETS[n] } : null), querySelector: () => null, addEventListener() {}, documentElement: nothing() };
-  for (const m of html.matchAll(/<script src="([^"]+\.js)"><\/script>/g)) if (!/engine\/all/.test(m[1]) && !(id === 'dig-dig-boom' && m[1] === 'look-ui.js')) run(path.join(base, m[1]));
-  const G = vm.runInContext(/TL\.run\((\w+)/.exec(html)[1], ctx);
-  return { TL: box.TL, box, G, html };
-}
+const { GAMES, world, skip, later, page, tap, button } = require('./pages');
 const plain = x => JSON.parse(JSON.stringify(x));
 
 test('settings: kept once for every game; until one is changed, what the games kept one by one still counts', () => {
@@ -75,10 +53,10 @@ function storedNames(id) {
   for (const n of [...out]) if (/^look-look-|^look-tl2-|\+/.test(n)) out.delete(n);
   return [...out];
 }
-const ENGINE_NAMES = ['game', 'slot', 'slot:2', 'stash', 'room', 'joined', 'imported', 'players', 'options', 'split', 'teach', 'tips-seen', 'undo', 'settings'];
+const ENGINE_NAMES = ['game', 'file:a-1:save', 'file:a-1:name', 'files-from', 'visit', 'slot', 'slot:2', 'stash', 'room', 'joined', 'imported', 'players', 'options', 'split', 'teach', 'tips-seen', 'undo', 'settings'];
 
 for (const id of GAMES) test('reset: every name ' + id + ' stores belongs to a part, said in plain words', () => {
-  const { TL, G } = world(id), parts = TL.saves.parts(G), names = storedNames(id).concat(ENGINE_NAMES, G.campaign ? ['campaign', 'campaign:Ana', 'profiles', 'profile'] : []);
+  const { TL, G } = world(id), parts = TL.saves.parts(G), names = storedNames(id).concat(ENGINE_NAMES, G.campaign ? ['campaign'] : []);
   const lost = names.filter(n => !TL.saves.FLAGS.includes(n) && !parts.some(p => p.keys.some(k => TL.saves.hit(k, n))));
   assert.deepEqual(lost, [], 'stored, but in no part of look.resets');
   assert.ok(parts[0] && new Set(parts.map(p => p.id)).size === parts.length);
@@ -116,24 +94,6 @@ test('reset: only what is ticked goes, with what cannot stay without it; setting
 });
 
 // ---------------- the real pages ----------------
-let JSDOM = null;
-for (const d of [process.env.TL_NODE_DEPS && path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom'), 'jsdom'].filter(Boolean)) { try { JSDOM = require(d); break; } catch (e) { /* next */ } }
-const skip = !JSDOM && 'needs jsdom';
-const later = ms => new Promise(r => setTimeout(r, ms));
-async function page(id, saved) {
-  const errors = [], vc = new JSDOM.VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented|parse CSS/.test(e.message)) errors.push(e.message + ' ' + (e.detail && e.detail.stack || '')); }); vc.on('error', (...a) => errors.push(a.join(' ')));
-  let html = read(`v2/games/${id}/index.html`).replace(/TL\.run\((\w+)(?:, \{)?/, (t, g) => `window.APP = TL.run(window.GAME = ${g}, { reload: () => { window.RELOADED = true; }${/\{$/.test(t) ? ',' : ' }'}`).replace(/<script type="(text\/csv|application\/json)" id="([\w-]+)" src="([^"]+)"><\/script>/g, (t, type, n, src) => `<script type="${type}" id="${n}">${read(path.join('v2/games', id, src))}</script>`);
-  html = html.replace(/<script src="([^"]+)"><\/script>/g, (t, src) => (/all\.js$/.test(src) ? engineFiles().map(f => 'v2/engine/' + f + '.js') : ['v2/games/' + id + '/' + src]).map(f => `<script>${read(f).replace(/<\/script/gi, '<\\/script')}</script>`).join('\n'));
-  const dom = new JSDOM.JSDOM(html, { url: 'https://library.test/v2/games/' + id + '/index.html', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
-    w.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} }); w.scrollTo = () => {};
-    w.HTMLCanvasElement.prototype.getContext = () => null;
-    for (const [k, v] of Object.entries(saved || {})) w.localStorage.setItem(k, v);
-  } });
-  await later(60);
-  return { w: dom.window, d: dom.window.document, errors, close: () => dom.window.close(), all: () => Object.fromEntries(Object.keys(dom.window.localStorage).map(k => [k, dom.window.localStorage.getItem(k)])) };
-}
-const tap = (p, el) => { assert.ok(el, 'the button is there'); el.dispatchEvent(new p.w.MouseEvent('click', { bubbles: true, cancelable: true })); };
-const button = (p, re, sel = 'button') => [...p.d.querySelectorAll(sel)].find(b => re.test(b.textContent));
 
 for (const id of GAMES) test('the page: ' + id + ' played by a second profile keeps everything in their own names, and says who is playing', { skip }, async () => {
   const first = { ['tl2-' + id + '-game']: 'the first person\u2019s' }, p = await page(id, Object.assign({ 'tl2-@emily-profile': '{"name":"Emily","made":1}', 'tl-sync-who': 'emily', [id + '-save']: 'version 1' }, first));

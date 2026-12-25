@@ -21,12 +21,15 @@
   const drives = () => { const S = root.TL && TL.table && TL.table.state && TL.table.state.session; return !S || S.role === 'host'; };
 
   let own = -1;          // (online, each wizard on their own device: this screen's wizard; -1 at one shared screen)
-  let api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, sending = 0, last = '', starting = false;
+  let api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, frontCtx = null, sending = 0, last = '', starting = false;
   const play = mv => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv); } finally { sending--; } };
   const host = el => ({
     ns: NS, drives, own: () => own,
     app: () => el,
     act: a => play({ move: 'act', args: { a } }),
+    // Continue on the main menu: the game the engine kept, unless it is over
+    saved: () => { const x = resolveFront && frontCtx && frontCtx.savedGame ? frontCtx.savedGame() : null; return x && !x.over ? x : null; },
+    resume() { if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'continue' }); } },
     // Play!: a new game of that kind with those choices; at the table, New game and Play again start one with the same choices
     start(kind, o) {
       // Pass & Play is a seat for each wizard, so it can be played online too, each on their own device
@@ -64,6 +67,7 @@
     },
     // the v1 main menu: the four games, then each one's setup
     start(F, ctx) {
+      frontCtx = ctx;
       F.classList.add('mr-front'); carryOld(); if (tableUI) tableUI.stop();
       return new Promise(resolve => {
         resolveFront = c => { resolveFront = null; resolve(c); };

@@ -16,6 +16,7 @@
      TL.saves.parts(game) -> [{ id, label, note, keys, with }]
      TL.saves.reset(game, [part ids])     deletes them (every part: everything the game has, named or not) and stops this page
                                           writing any of the game's entries again; the page is then opened again (app.js)
+     TL.saves.drop(id, [names])          deletes these alone, for good, and the page goes on (files.js)
      TL.saves.carry(id, flag, [[name, old key, …]])   once per device, for the first profile only: a name this game does not have yet is copied from the
                                           first old key that has something (the version 1 game's own entry, only read).
                                           Never again after a reset, so a reset game does not fill up from version 1.
@@ -45,8 +46,8 @@
   function parts(G) {
     const L = G.look || {}, own = G.resets || L.resets || [];
     const std = {
-      game: { label: G.slots > 1 ? 'Saved games' : 'Game in progress', keys: ['game', 'slot', 'slot:*', 'stash', 'room', 'joined'].concat(G.importSave ? G.importSave.key : []) },
-      campaign: { label: 'Campaign progress', keys: ['campaign', 'campaign:*', 'profile', 'profiles'], with: ['game'] },
+      game: { label: G.saves === 'many' ? 'Saved games' : 'Game in progress', keys: ['game', 'file:*', 'files-from', 'visit', 'slot', 'slot:*', 'stash', 'room', 'joined'].concat(G.importSave ? G.importSave.key : []) },
+      campaign: { label: 'Campaign progress', keys: ['campaign'], with: ['game'] },
       tips: { label: 'Tips you have seen', note: 'They show again, as in a first game', keys: ['tips-seen', 'teach', 'tips'] },
       choices: { label: 'This game\u2019s settings', note: 'And its names and set-up choices', keys: ['players', 'options', 'split', 'undo', 'settings'] },
     };
@@ -99,6 +100,18 @@
     return out;
   }
 
+  // one thing gone for good (a save file): deleted here, and marked so that it goes from the other devices and stays gone. The
+  // page goes on.
+  function drop(id, patterns) {
+    const s = ls(); if (!s) return; const m = marks(id), t = Math.max(Date.now(), ...Object.values(m).map(x => x + 1));
+    for (const p of patterns) m[p] = t;
+    for (const n of names(id)) if (patterns.some(p => hit(p, n))) s.removeItem(prefix(id) + n);          // (first, so there is room for the mark)
+    s.setItem(MARK + space(id), JSON.stringify(m));
+  }
+  // do these newly marked names touch the game as it is open here? (a save file that is not the open one does not)
+  const concerns = patterns => patterns.some(p => !/^file:[^*]/.test(p) || (!!TL.openFile && hit(p, 'file:' + TL.openFile + ':save')));
+  const newer = (now, was) => Object.keys(now).filter(p => now[p] > at(was, p));
+
   // ---- once per device: what the version 1 game kept comes along ----
   function carry(id, flag, pairs) {
     const s = ls(), P = prefix(id); if (!s || (TL.profiles && TL.profiles.now() !== TL.profiles.MAIN)) return;
@@ -129,7 +142,7 @@
     w.querySelector('button').addEventListener('click', () => { if (deleted) root.location.href = TL.home || '../../index.html'; else root.location.reload(); });
     d.body.appendChild(w);
   }
-  if (root.addEventListener && root.document) root.addEventListener('storage', e => { if (e.newValue && e.key && e.key.indexOf(MARK) === 0 && covers(e.key.slice(MARK.length), TL.running)) gone(e.key.slice(MARK.length)); });
+  if (root.addEventListener && root.document) root.addEventListener('storage', e => { if (e.newValue && e.key && e.key.indexOf(MARK) === 0 && covers(e.key.slice(MARK.length), TL.running)) { let a = {}, b = {}; try { a = JSON.parse(e.newValue) || {}; b = JSON.parse(e.oldValue || 'null') || {}; } catch (x) { /* as if new */ } if (concerns(newer(a, b))) gone(e.key.slice(MARK.length)); } });
 
-  TL.saves = { MARK, FLAGS, parts, closure, holds, names, marks, at, hit, reset, carry, block, free, gone, covers };
+  TL.saves = { MARK, FLAGS, parts, closure, holds, names, marks, at, hit, reset, carry, block, free, gone, covers, drop, concerns, newer };
 })(typeof window !== 'undefined' ? window : globalThis);

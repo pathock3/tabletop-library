@@ -34,7 +34,7 @@
   if (!ls || !/^(https:|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(location.href)) return;
   var STATE = 'tl-sync', API = new URL(root + 'api/sync', location.href).href;
   var proto = Object.getPrototypeOf(ls), set = proto.setItem, remove = proto.removeItem, clear = proto.clear, get = proto.getItem;
-  var skipKey = function (k) { return k.indexOf('tl-sync') === 0 || /^tl2-.+-(room|joined|stash)$/.test(k) || k.indexOf('tl2-sheet-override:') === 0; };
+  var skipKey = function (k) { return k.indexOf('tl-sync') === 0 || /^tl2-.+-(room|joined|stash|visit)$/.test(k) || k.indexOf('tl2-sheet-override:') === 0; };
   var hash = function (s) { if (s === null || s === undefined) return 'x'; var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + s.length; };
   function load() { try { var s = JSON.parse(get.call(ls, STATE) || 'null'); if (s && s.code) { s.h = s.h || {}; s.dirty = s.dirty || {}; s.skip = s.skip || []; return s; } } catch (e) { /* none */ } return null; }
   function save(s) { try { if (s) set.call(ls, STATE, JSON.stringify(s)); else remove.call(ls, STATE); } catch (e) { /* full: try later */ } }
@@ -81,7 +81,8 @@
     var news = Object.keys(theirs).some(function (p) { return theirs[p] > when(mine, p); });
     if (str(all) !== str(mine)) set.call(ls, k, str(all));
     if (str(all) === str(theirs)) { st.h[k] = hash(get.call(ls, k)); delete st.dirty[k]; }          // (else ours knows more: it goes up)
-    if ((hit || news) && covers(id)) { stopped = P; saves().gone(id); }
+    var mineNow = !saves() || !saves().concerns || saves().concerns(Object.keys(theirs).filter(function (p) { return theirs[p] > when(mine, p); }));          // (a deleted save file that is not the open one is nothing to stop for)
+    if ((hit || news) && covers(id) && mineNow) { stopped = P; saves().gone(id); }
   }
 
   // ---- talking to the server ----

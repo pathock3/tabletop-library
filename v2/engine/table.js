@@ -15,7 +15,8 @@
      id, title           which game (the id is the folder name)
      isSave(key)         is this storage key where the game keeps the game in progress?
      read()              the game in progress as saved text (also a finished game), or null on a menu
-     load(text)          put this saved game on the table and redraw (as if it had just been resumed)
+     load(text)          put this saved game on the table and redraw (as if it had just been resumed). While this device is a guest
+                         (state.session.role is not 'host') the game is someone else's: save it apart, never over their own
      info(text)          { game, turn, humans, names, over }: game = changes when a new game starts; turn = the seat
                          whose decision it is (-1 if nobody's); humans = seats people play; names = seat names
      same(a, b)          true when two saves differ only in screen details (optional)
@@ -407,7 +408,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         }
         if (what === 'mkinvite') return await makeInvite(el.dataset.role);          // (awaited: a server that can't be reached is told in the panel)
         if (what === 'join') return doJoin(d);
-        if (what === 'nojoin') { if (S.joining) S.joining.close(); S.joining = null; ownBack(st.get('stash') !== null); return closePanel(); }
+        if (what === 'nojoin') { if (S.joining) S.joining.close(); S.joining = null; ownBack(!!S.own); return closePanel(); }
         if (what === 'opengame') { clearHash(); closePanel(); put(d.text, false); toast('Here is the game ' + ((d.meta && d.meta.by) || 'you were sent') + '.'); return; }
         if (what === 'stop') { endSession('', true); closeRoom(); return closePanel(); }
         if (what === 'undoyes') { send({ t: 'undoYes' }); return closePanel(); }
@@ -577,16 +578,12 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       conn.on('message', m => onMessage(conn, m));
       conn.on('close', why => {
         const text = why === 'removed' ? (by || 'The host') + ' disconnected you.' : why === 'full' ? 'The game is full: as many people as can join are already connected.' : why === 'again' ? 'You opened this game on another page, and play goes on there.' : 'That game has ended.';
-        if (mineNow()) endSession(text, false); else if (S.joining === conn) { S.joining = null; ownBack(st.get('stash') !== null); openPanel('ended', { why: text }); }
+        if (mineNow()) endSession(text, false); else if (S.joining === conn) { S.joining = null; ownBack(!!S.own); openPanel('ended', { why: text }); }
       });
     }
     function startAsGuest(conn, m) {
       S.joining = null;          // (the link stays in the address: a reloaded page joins again by itself)
-      if (st.get('stash') === null) {          // your own games, kept while you play or watch theirs: the one on screen, and every save slot as it was
-        const keys = {};
-        try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (h.isSave(k)) keys[k] = localStorage.getItem(k); } } catch (e) { /* storage unavailable */ }
-        st.setJSON('stash', { text: current(), keys });
-      }
+      if (!S.own) S.own = { text: current() };          // the game of yours that was on the table (your saves stay as they are: theirs is kept apart, see load above)
       S.session = { role: m.role === 'watcher' ? 'watcher' : 'guest', conns: [conn], seats: m.role === 'watcher' ? [] : m.seats || [], guestSeats: [], peerName: m.by, share: !!m.share, seq: m.seq || 0, epoch: m.epoch || 0 };
       try { h.passive(true); } catch (e) { /* a game without computer players */ }
       hist.clear();
@@ -594,16 +591,11 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       if (put(m.text, true, true) === false) { endSession('Your device and theirs have different versions of the game. Reload the game on both, then open the link again.', false); return; }
       toast(m.role === 'watcher' ? 'Watching ' + (m.by || 'the game') + '.' : 'Connected. Have fun!');
     }
-    // done being a guest: this device's own games go back to how they were (theirs is not kept here)
+    // done being a guest: the game of yours that was on the table goes back on it, or the start screen is shown
     function ownBack(show) {
-      const back = st.json('stash'), keys = back && back.keys; st.del('stash'); st.del('joined'); clearHash();
-      const restore = () => { try {
-        if (keys) for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (h.isSave(k) && !(k in keys)) localStorage.removeItem(k); }
-        if (keys) for (const k in keys) if (keys[k] !== null) localStorage.setItem(k, keys[k]);
-      } catch (e) { /* storage unavailable */ } };
-      restore(); if (!show) return;
-      if (back && back.text) put(back.text, false); else { try { h.home(); } catch (e) { /* fine */ } }
-      restore();          // (leaving their game may have saved it once more)
+      const own = S.own; S.own = null; st.del('stash'); st.del('joined'); clearHash();
+      if (!show) return;
+      if (own && own.text) put(own.text, false); else { try { h.home(); } catch (e) { /* fine */ } }
     }
     function endSession(why, byMe) {
       const s = S.session; if (!s) return;
@@ -625,8 +617,8 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         s.away = null; s.role = m.role === 'watcher' ? 'watcher' : 'guest'; s.seats = s.role === 'watcher' ? [] : m.seats || []; s.share = !!m.share; s.seq = m.seq || 0; s.epoch = m.epoch || 0; s.peerName = m.by || s.peerName;
         put(m.text, true); refresh(); return;
       }
-      if (m.t === 'full' && !s) { S.joining = null; conn.close(); ownBack(st.get('stash') !== null); return openPanel('ended', { why: 'The game is full: as many people as can join are already connected.' }); }
-      if (m.t === 'bye' && !s) { S.joining = null; conn.close(); ownBack(st.get('stash') !== null); return openPanel('ended', { why: 'That game has ended.' }); }
+      if (m.t === 'full' && !s) { S.joining = null; conn.close(); ownBack(!!S.own); return openPanel('ended', { why: 'The game is full: as many people as can join are already connected.' }); }
+      if (m.t === 'bye' && !s) { S.joining = null; conn.close(); ownBack(!!S.own); return openPanel('ended', { why: 'That game has ended.' }); }
       if (!s || (s.role === 'host' && !s.conns.includes(conn))) return;
       if (m.t === 'state' && typeof m.text === 'string') {
         if (s.role === 'host') {
@@ -708,8 +700,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
     // start: what is on the table now is the first snapshot
     const start = () => { onSaved(); resumeRoom(); readHash(); };
     root.addEventListener('hashchange', () => { if (/#tl-(room|game|join|reply)=/.test(root.location.hash)) readHash(); });
-    // this page was a guest's and is now opened without the link: their own games go back first (before the game's menu is drawn)
-    if (st.get('stash') !== null && !/#tl-room=/.test(root.location.hash || '')) ownBack(false);
+    if (st.get('joined') !== null && !/#tl-room=/.test(root.location.hash || '')) ownBack(false);          // (this page was a guest's and is now opened without the link)
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
     return api;
   }

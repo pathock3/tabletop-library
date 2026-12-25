@@ -24,7 +24,7 @@
     const n = Math.max(GAME_DATA.houseRange.min, Math.min(GAME_DATA.houseRange.max, (o && o.houses) || GAME_DATA.houseRange.default));
     return [{ kind: 'human', name: 'You' }].concat(Array.from({ length: n - 1 }, (_, k) => ({ kind: 'bot', name: 'House ' + (k + 2), level: (o && o.level) || 'normal' })));
   }
-  let api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, sending = 0, last = '', frontScreen = 'menu';
+  let api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, frontCtx = null, sending = 0, last = '', frontScreen = 'menu';
   const play = mv => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv); } finally { sending--; } };
   const host = el => ({
     ns: NS,
@@ -32,6 +32,9 @@
     // your action: an engine move; what the old rules said about it comes back with it (Caught them!, and the like)
     act: a => { const r = play({ move: 'act', args: { a } }); return r.ok ? Object.assign({}, r.out || {}, { ok: true }) : { ok: false, error: r.error }; },
     read: () => play({ move: 'read' }),
+    // Continue on the main menu: the game the engine kept, unless it is over
+    saved: () => { const x = resolveFront && frontCtx && frontCtx.savedGame ? frontCtx.savedGame() : null; return x && !x.over ? x : null; },
+    resume() { if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'continue' }); } },
     start(o) {
       if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'new', players: playersFor(o), options: o }); return 'front'; }
       if (api) api.again(); return 'again';
@@ -68,6 +71,7 @@
     },
     // the v1 main menu, the new-game screen, the Rules Lab and Simulate
     start(F, ctx) {
+      frontCtx = ctx;
       F.classList.add('ks-front'); carryOld();
       return new Promise(resolve => {
         resolveFront = c => { resolveFront = null; resolve(c); };

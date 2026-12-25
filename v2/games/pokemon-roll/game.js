@@ -395,7 +395,7 @@ const PokemonRollGame = (() => {
     credits: 'By Patrick Blim-Hockberger',
     seats: { min: 1, max: 1 },
     components: P.components, faces: P.faces, layout: P.layout,
-    theme: 'felt', slots: 5,
+    theme: 'felt', saves: 'many', slotsWere: { n: 5, at: k => 'look-at:' + k },          // (as many saved games as you like; until 2026-12-25 it had five slots)
     // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
     look: (typeof window !== 'undefined' ? window : globalThis).PokemonRollLook, dock: { x: 'right', y: 'top', dx: 240 },
     levels: [{ id: 'easy', name: 'Easy', blurb: D.ai.easy.label }, { id: 'medium', name: 'Normal', blurb: D.ai.normal.label }, { id: 'hard', name: 'Master', blurb: D.ai.master.label }],
@@ -479,8 +479,8 @@ const PokemonRollGame = (() => {
       const b = after.g.battle, bs = b ? beatsOf(b) : [], cur = bs[after.pb ? after.pb.n - 1 : -1];
       return cur && cur.evs.some(e => e.t === 'ko' || (e.t === 'dmg' && e.weak)) ? ['shake'] : [];
     },
-    // the earlier v2 page (the old screen on the toolkit) kept up to five games: each comes over into the same save slot
-    importSave: { key: ['save', 'save-2', 'save-3', 'save-4', 'save-5'], slots: true, convert: fromOld },
+    // the earlier v2 page (the old screen on the toolkit) kept up to five games: each comes over as a saved game
+    importSave: { key: ['save', 'save-2', 'save-3', 'save-4', 'save-5'], convert: fromOld },
   });
 })();
 if (typeof module !== 'undefined') module.exports = PokemonRollGame;

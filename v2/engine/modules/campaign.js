@@ -9,13 +9,12 @@
      few results under a name, ranked by each key in by (higher first) and then by which came first; it answers the new
      result's place (1, 2, 3) or 0 when it did not make the list. C.tops(name) is the list, best first, each with when (at).
    A game's state can hold the carried things too, so a campaign game in progress saves and undoes like any other.
-   Levels (game.campaign = { levels: [{ id, name, blurb, needs: ['id'] }], linear, map, profiles }):
+   Levels (game.campaign = { levels: [{ id, name, blurb, needs: ['id'] }], linear, map }):
      C.beat('forest') / C.beaten('forest'); C.status(camp) -> [{ id, name, blurb, state: 'locked' | 'open' | 'beaten', best }]
      A level is open when every level in its needs is beaten (by default, linear: the one before it) or it was unlocked.
      C.apply(result) takes what a finished game earned: { beat, unlock: [ids], records: { name: value | [value, { lower }] },
      carry, levelUp, set: { k: v } } and answers what was new, in words, for the end screen.
-   TL.campaign.profiles(store): each person's own progress on a shared iPad: list(), current(), use(name), add(name), remove(name);
-   TL.campaign.key(name) is that profile's store key.
+   Each person has their own: the store is the playing profile's (engine/profiles.js).
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -80,19 +79,6 @@
     };
     return C;
   }
-  const key = name => (name ? 'campaign:' + name : 'campaign');
-  function profiles(store) {
-    const st = store || memoryStore();
-    const read = () => { try { return JSON.parse(st.get('profiles') || '[]'); } catch (e) { return []; } };
-    const P = {
-      list: read,
-      current: () => st.get('profile') || (read()[0] || null),
-      use(n) { if (!read().includes(n)) P.add(n); st.set('profile', n); return n; },
-      add(n) { n = String(n || '').trim().slice(0, 18); if (!n) return null; const l = read(); if (!l.includes(n)) { l.push(n); st.set('profiles', JSON.stringify(l)); } return n; },
-      remove(n) { st.set('profiles', JSON.stringify(read().filter(x => x !== n))); if (st.del) st.del(key(n)); if (st.get('profile') === n && st.del) st.del('profile'); },
-    };
-    return P;
-  }
-  TL.campaign = { open, memoryStore, profiles, key };
+  TL.campaign = { open, memoryStore };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.campaign;
 })(typeof window !== 'undefined' ? window : globalThis);
