@@ -12,6 +12,8 @@ if (!siteArg || !shots) { console.error('usage: node v2/tools/browser-check.js <
 const { webkit } = require('playwright');
 const SIZES = { ipad: { width: 820, height: 1180 }, iphone: { width: 402, height: 874 } };
 const TAPS = 30;
+// a game on the shelf that still waits for its cards (`waiting` in v2/index.html) is opened with its stand-in cards: without them no game starts
+const waiting = id => new RegExp("id: '" + id + "',[^}]*\\bwaiting:").test(fs.readFileSync(path.join(site, 'v2/index.html'), 'utf8'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 // what leaves the game or changes more than the game: never tapped
@@ -62,14 +64,14 @@ const faults = () => {
 async function check(browser, id, size) {
   const errors = [], notes = new Set(), shot = n => path.join(shots, `${id}-${size}-${n}.jpg`);
   const ctx = await browser.newContext({ viewport: SIZES[size], hasTouch: true, isMobile: true, deviceScaleFactor: 1, serviceWorkers: 'block' });
-  const page = await ctx.newPage(), url = `http://localhost:${server.address().port}/v2/games/${id}/`;
+  const page = await ctx.newPage(), url = `http://localhost:${server.address().port}/v2/games/${id}/`, start = url + (waiting(id) ? '?standins' : '');
   page.on('pageerror', e => errors.push((e.stack || e.message || String(e)).split('\n').slice(0, 4).join(' | ')));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   page.on('dialog', d => d.dismiss().catch(() => {}));
   const look = async () => { for (const f of await page.evaluate(faults).catch(() => [])) notes.add(f); };
   const rand = rng([...id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)), told = [];
-  const tap = async (t, plain) => { told.push(t.text || 'the table'); if (plain) await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); (e && (e.closest('button, [data-act]') || e)).click(); }, [t.x, t.y]).catch(() => {}); else await page.touchscreen.tap(t.x, t.y); await page.waitForTimeout(350); if (!page.url().startsWith(url)) { errors.push('left the game after tapping ' + JSON.stringify(t.text)); await page.goto(url); } };
-  const answer = await page.goto(url, { waitUntil: 'load' }); if (!answer.ok()) throw new Error('the page answered ' + answer.status());
+  const tap = async (t, plain) => { told.push(t.text || 'the table'); if (plain) await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); (e && (e.closest('button, [data-act]') || e)).click(); }, [t.x, t.y]).catch(() => {}); else await page.touchscreen.tap(t.x, t.y); await page.waitForTimeout(350); if (!page.url().startsWith(url)) { errors.push('left the game after tapping ' + JSON.stringify(t.text)); await page.goto(start); } };
+  const answer = await page.goto(start, { waitUntil: 'load' }); if (!answer.ok()) throw new Error('the page answered ' + answer.status());
   await page.waitForTimeout(900);
   await page.screenshot({ quality: 60, path: shot('1-menu') }); await look();
   let started = 0; const tried = {};

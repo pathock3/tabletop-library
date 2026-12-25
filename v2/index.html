@@ -63,6 +63,8 @@ footer { margin-top: 34px; text-align: center; color: var(--dim); font-size: 12p
 .openstage .inside { position: absolute; inset: 0; border-radius: 3px; background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--accent-c) 35%, #1a1008), #070403 75%); box-shadow: inset 0 0 40px rgba(0,0,0,.9); }
 .openstage .lid { position: absolute; inset: 0; transform-origin: 50% 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 3px; overflow: hidden; box-shadow: 0 10px 24px rgba(0,0,0,.5); }
 .openstage .lid svg { display: block; width: 100%; height: 100%; }
+  .waiting { position: fixed; inset: 0; z-index: 60; border: 0; padding: 24px; background: rgba(8,5,3,.72); display: grid; place-items: center; font: inherit; color: #06263c; cursor: pointer; }
+  .waiting span { display: block; max-width: 420px; background: #fff; border-radius: 20px; padding: 24px 26px; font-size: 21px; line-height: 1.35; } .waiting b { display: block; font-size: 30px; margin-bottom: 8px; } .waiting em { display: block; margin-top: 18px; background: #ffe600; border-radius: 12px; padding: 13px; font-style: normal; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -70,6 +72,7 @@ footer { margin-top: 34px; text-align: center; color: var(--dim); font-size: 12p
 
 <!-- =====================================================================
      DATA BLOCK — the catalogue.  To add a game: put it in games/<id>/index.html and add an entry here.
+     `waiting: '…'` keeps a game on the shelf but not open yet: tapping its box shows those words.
      `listed: false` keeps a game off the shelf (open the library with ?unlisted to see it).
      An entry with `url` instead of `path` links out to a separate site (e.g. the flagship).
      ===================================================================== -->
@@ -139,6 +142,18 @@ const LIBRARY = {
       accent: '#ff8fb8',
       path: 'games/omg-babies/index.html',
       listed: true,
+    },
+    {
+      id: 'triathlon',
+      title: 'Triathlon',
+      tagline: 'Train, Race, Score!',
+      players: '1–4 players',
+      icon: '🏅',
+      art: 'triathlon',
+      accent: '#1296d4',
+      path: 'games/triathlon/index.html',
+      listed: true,
+      waiting: 'Triathlon is missing its cards. The game is built, and the cards are coming soon!',
     },
     {
       id: 'advanced-counting',
@@ -343,6 +358,24 @@ const LIBRARY = {
         <rect x="26" y="352" width="248" height="22" rx="11" fill="#0f2a2b" fill-opacity=".9" stroke="#f2b63a" stroke-opacity=".7"/><text x="150" y="364" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="800" textLength="214" lengthAdjust="spacing" fill="#ffe9a8" font-family="Arial,sans-serif">DIG · DRESS · POST YOUR FIT</text></svg>`;
     },
     // OMG Babies!: three cartoon babies in a pastel nursery with dice and a poop
+    // Triathlon: the three legs climbing to a neon finish: a swimmer, a cyclist and a runner, each in their own band.
+    triathlon: () => {
+      const O = 'stroke="#06263c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+      const limb = (d, c, w) => `<path d="${d}" fill="none" stroke="#06263c" stroke-width="${w + 6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const head = (x, y, s, c) => `<circle cx="${x}" cy="${y}" r="15" fill="${s}" ${O}/><path d="M${x - 15} ${y - 2}a15 15 0 0 1 30 0Z" fill="${c}" ${O}/>`;
+      return `<svg viewBox="0 0 300 380" role="img" aria-label="Triathlon"><defs>
+        <linearGradient id="trSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123f7a"/><stop offset=".6" stop-color="#f0566a"/><stop offset="1" stop-color="#ffc45c"/></linearGradient>
+        <linearGradient id="trSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3dbcf0"/><stop offset="1" stop-color="#0b5f96"/></linearGradient></defs>
+        <rect width="300" height="380" fill="url(#trSky)"/><circle cx="214" cy="112" r="40" fill="#fff3b0"/><path d="M0 142L60 96L112 138L176 100L236 142L300 112V200H0Z" fill="#4a2a63"/>
+        <path d="M0 150L300 128V214L0 236Z" fill="#c9354a"/><path d="M0 178L300 156M0 208L300 186" stroke="#fff" stroke-width="2.5" opacity=".75"/>
+        <path d="M0 236L300 214V296L0 318Z" fill="#454e5c"/><path d="M0 277L300 255" stroke="#ffe600" stroke-width="5" stroke-dasharray="26 17"/>
+        <path d="M0 318L300 296V380H0Z" fill="url(#trSea)"/>
+        <g transform="translate(186 82)">${limb('M34 58L16 74L-6 70', '#8a5a3c', 9)}${limb('M34 58L54 72L48 96', '#8a5a3c', 9)}${limb('M42 34L22 46L14 32', '#8a5a3c', 7)}${limb('M35 57L44 32', '#3ddc97', 17)}${limb('M46 35L60 48L72 38', '#8a5a3c', 7)}${head(53, 12, '#8a5a3c', '#3ddc97')}</g>
+        <g transform="translate(84 176)"><circle cx="20" cy="80" r="22" fill="none" ${O} stroke-width="7"/><circle cx="98" cy="74" r="22" fill="none" ${O} stroke-width="7"/><path d="M20 80L44 50L86 47L58 78ZM86 47L98 74M86 47L82 34h13" fill="none" stroke="#ff5d8f" stroke-width="7" stroke-linejoin="round"/>${limb('M42 42L64 56L58 78', '#fbe0c8', 9)}${limb('M42 40L70 22', '#ff5d8f', 16)}${limb('M70 24L88 38', '#fbe0c8', 7)}${head(84, 10, '#fbe0c8', '#ff5d8f')}</g>
+        <g transform="translate(14 262)">${limb('M12 60L56 54', '#ffe600', 15)}${limb('M58 54Q70 10 98 36', '#f2c19a', 9)}${head(82, 52, '#f2c19a', '#ffe600')}<path d="M-14 70q13 -11 26 0t26 0t26 0t26 0t26 0v18H-14Z" fill="#2aa5de"/><path d="M-14 70q13 -11 26 0t26 0t26 0t26 0t26 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>
+        <text x="150" y="56" text-anchor="middle" font-size="47" font-weight="900" font-style="italic" textLength="272" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#06263c" stroke-width="10" stroke-linejoin="round" paint-order="stroke">TRIATHLON</text>
+        <path d="M0 348H300V380H0Z" fill="#ffe600"/><text x="150" y="370" text-anchor="middle" font-size="18" font-weight="900" font-style="italic" fill="#06263c">Train, Race, Score!</text></svg>`;
+    },
     'omg-babies': () => {
       const ink = '#4a2f5a';
       const baby = (x, y, s, sk, hair, su, r) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M-34 52Q-34 34 0 34Q34 34 34 52Z" fill="${su}" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/><circle cx="0" cy="0" r="36" fill="${sk}" stroke="${ink}" stroke-width="3.5"/><circle cx="-36" cy="4" r="7" fill="${sk}" stroke="${ink}" stroke-width="3.5"/><circle cx="36" cy="4" r="7" fill="${sk}" stroke="${ink}" stroke-width="3.5"/><path d="M-12 -34Q0 -52 12 -34Q0 -42 -12 -34Z" fill="${hair}" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="-13" cy="-4" r="5.5" fill="${ink}"/><circle cx="13" cy="-4" r="5.5" fill="${ink}"/><circle cx="-11.5" cy="-6" r="1.8" fill="#fff"/><circle cx="14.5" cy="-6" r="1.8" fill="#fff"/><circle cx="-24" cy="10" r="6" fill="#ff9aa8" opacity=".6"/><circle cx="24" cy="10" r="6" fill="#ff9aa8" opacity=".6"/><ellipse cx="0" cy="16" rx="7" ry="8" fill="#c0455a" stroke="${ink}" stroke-width="2.5"/></g>`;
@@ -455,7 +488,7 @@ const LIBRARY = {
   const tilt = i => ['-.7deg', '.6deg', '-.4deg', '.8deg'][i % 4];            // boxes sit a little askew on the shelf
   const app = document.getElementById('app'), perRow = () => Math.max(1, Math.floor((Math.min(app.clientWidth, 1120) - 52 + 14) / (340 + 14)));          // boxes that fit on one shelf
   const boxHTML = g => `
-      <li><a class="box" data-id="${esc(g.id)}" href="${esc(href(g))}" style="--accent-c:${esc(g.accent || '#d9953a')};--tilt:0deg" aria-label="${esc(g.title)}${g.players ? ", " + esc(g.players) : ""}">
+      <li><a class="box" data-id="${esc(g.id)}"${g.waiting ? ' data-waiting="1"' : ''} href="${esc(href(g))}" style="--accent-c:${esc(g.accent || '#d9953a')};--tilt:0deg" aria-label="${esc(g.title)}${g.players ? ", " + esc(g.players) : ""}">
         <span class="side t"></span><span class="side r"></span>
         <div class="art">${art(g)}</div>
         <h2 class="sr">${esc(g.title)}</h2>
@@ -468,6 +501,12 @@ const LIBRARY = {
     <footer>Version ${esc(BUILD)}</footer>`; };
   draw(); let lastPer = perRow(); addEventListener('resize', () => { if (perRow() !== lastPer) { lastPer = perRow(); draw(); } });
 
+  // a game still waiting for something (its cards): its box says so, and stays shut
+  document.getElementById('app').addEventListener('click', e => {
+    const box = e.target.closest('a.box[data-waiting]'); if (!box) return; e.preventDefault();
+    const g = shown.find(x => x.id === box.dataset.id), n = document.createElement('button'); document.querySelectorAll('.waiting').forEach(x => x.remove());
+    n.className = 'waiting'; n.innerHTML = `<span role="alert"><b>${esc(g.title)}</b>${esc(g.waiting)}<em>OK</em></span>`; n.onclick = () => { n.remove(); box.focus({ preventScroll: true }); }; document.body.appendChild(n); n.focus();
+  });
   // Tapping a box flies into its art, quickly, and arrives in the game.
   document.getElementById('app').addEventListener('click', e => {
     const box = e.target.closest('a.box'); if (!box || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -487,7 +526,7 @@ const LIBRARY = {
     Promise.race([Promise.all([anim, loaded]), cap]).then(go);
   });
   /* warm the cache for every game on the shelf, so a tap arrives almost at once */
-  setTimeout(() => document.querySelectorAll('a.box').forEach(a => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.appendChild(l); }), 600);
+  setTimeout(() => document.querySelectorAll('a.box:not([data-waiting])').forEach(a => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.appendChild(l); }), 600);
   window.addEventListener('pageshow', () => { document.querySelectorAll('.openfx, .openstage').forEach(n => n.remove()); });          // coming back with the Back button: the box is closed again
 
 })();
