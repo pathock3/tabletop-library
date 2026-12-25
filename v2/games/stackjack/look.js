@@ -10,7 +10,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  const NS = 'tl2-stackjack-look-', OLD = 'tabletop-library-stackjack-';
+  const NS = TL.store('stackjack').prefix + 'look-', OLD = 'tabletop-library-stackjack-';
   // once: the tips already seen in the old game come along (its keys are only read)
   const carryOld = () => TL.saves.carry('stackjack', 'look-carried', [['look-tips', OLD + 'tips']]);
   const drives = () => { const S = root.TL && TL.table && TL.table.state && TL.table.state.session; return !S || S.role === 'host'; };

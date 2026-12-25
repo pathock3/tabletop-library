@@ -64,25 +64,10 @@ input { font: inherit; }
 .bottom { flex: none; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .profile { position: relative; z-index: 11; }
 .pbtn { height: 44px; padding: 0 18px; border-radius: 22px; display: inline-flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; color: var(--cream); background: rgba(4,36,24,.55); border: 1.5px solid rgba(232,196,106,.4); max-width: 80vw; }
-.pbtn:active { filter: brightness(1.3); }
 .pbtn .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 52vw; }
-.pbtn .chev { color: var(--gold); font-size: 13px; }
 .pbtn .who { font-size: 18px; opacity: .85; }
 .scrim { position: absolute; inset: 0; z-index: 10; background: transparent; }
-.pdrop { position: absolute; z-index: 12; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); min-width: 250px; max-width: 86vw; max-height: calc(100vh - 340px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
-  background: linear-gradient(180deg, #0d3d28, #082a1b); border: 1.5px solid rgba(232,196,106,.55); border-radius: 16px; padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.6); animation: dropin .16s ease-out; }
 @keyframes dropin { 0% { opacity: 0; transform: translateX(-50%) translateY(8px); } 100% { opacity: 1; transform: translateX(-50%); } }
-.pitem { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 14px; border-radius: 11px; font-size: 17px; font-weight: 600; text-align: left; color: var(--cream); }
-.pitem:active { background: rgba(255,255,255,.12); }
-.pitem .tick { width: 18px; color: var(--gold); font-weight: 800; flex: none; }
-.pitem .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pitem.cur { background: rgba(232,196,106,.14); }
-.pitem.add { color: var(--gold); border-top: 1px solid rgba(255,255,255,.1); border-radius: 0 0 11px 11px; margin-top: 4px; }
-.pitem.quiet { min-height: 38px; font-size: 14px; font-weight: 500; color: var(--dim); opacity: .85; }
-.prename { display: flex; gap: 8px; padding: 6px; }
-.prename input { flex: 1; min-width: 0; height: 46px; border-radius: 11px; border: 2px solid rgba(232,196,106,.6); background: rgba(0,0,0,.35); color: var(--cream); padding: 0 12px; font-size: 17px; font-weight: 600; outline: none; user-select: text; -webkit-user-select: text; }
-.prename input.bad { border-color: var(--red); animation: nope .3s; }
-.prename button { width: 52px; height: 46px; border-radius: 11px; background: var(--gold); color: #173a27; font-weight: 800; font-size: 22px; }
 .start { width: min(calc(var(--start-pct) * 1vw), 420px); height: var(--start-h); font-family: var(--serif); font-size: clamp(36px, 7vh, 52px); font-weight: 800; letter-spacing: 3px; border-radius: 26px; animation: breathe 3.2s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { box-shadow: 0 6px 0 #86601a, 0 14px 26px rgba(0,0,0,.5), 0 0 0 rgba(232,196,106,0), inset 0 2px 0 rgba(255,255,255,.55); } 50% { box-shadow: 0 6px 0 #86601a, 0 14px 26px rgba(0,0,0,.5), 0 0 30px rgba(232,196,106,.38), inset 0 2px 0 rgba(255,255,255,.55); } }
 .start:active { animation: none; }
@@ -165,7 +150,7 @@ input { font: inherit; }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 6px rgba(255,214,102,.45), 0 0 14px rgba(255,214,102,.25); } 50% { box-shadow: 0 0 14px rgba(255,226,130,.95), 0 0 30px rgba(255,214,102,.6); } }
 .ok { width: min(60%, 280px); height: 72px; margin: 18px auto 0; border-radius: 22px; font-family: var(--serif); font-size: 30px; font-weight: 800; letter-spacing: 2px; }
 .reduced .record { animation: none; box-shadow: 0 0 12px rgba(255,214,102,.8); }
-.reduced .over, .reduced .screen, .reduced .play, .reduced .pdrop, .reduced .gmenu { animation: none; }
+.reduced .over, .reduced .screen, .reduced .play, .reduced .gmenu { animation: none; }
 .over.rules { display: flex; align-items: center; justify-content: center; }
 .rules .sheet { max-height: 100%; width: min(100%, 640px); display: flex; flex-direction: column; padding: 20px 18px 16px; text-align: left; }
 .rules h2 { margin: 0 0 10px; font-family: var(--serif); font-size: 28px; color: var(--gold); text-align: center; }

@@ -11,13 +11,7 @@ const GAME_DATA = {
     { id: 'M', rows: 8, cols: 8 },
   ],
 
-  // ---- PROFILES AND RECORDS ----
-  profiles: {
-    defaultName: 'Player 1',   // the profile everyone starts with
-    prefix: 'Player ',         // a new profile is "Player N" (the lowest free number)
-    maxNameLength: 16,
-    max: 6,                    // profiles per device
-  },
+  // ---- RECORDS ----
   time: { resolutionMs: 100 }, // times are kept to a tenth of a second, so a record is always visibly better
 
   // ---- SIZES FROM THE BUILD SPEC (px) AND TIMINGS (ms) ----
@@ -57,7 +51,7 @@ const GAME_DATA = {
     columns: ['LEVEL', 'MISTAKES', 'TIME'],
     scoreColumns: ['LEVEL', 'GRID', 'BEST TIME', 'MISTAKES'],
     practice: 'Practice', highScoresTitle: 'High scores', noRecord: '—',
-    newProfile: '+ New profile', rename: 'Rename profile…', done: 'Done',
+    done: 'Done',
     rulesTitle: 'How to play',
     steps: [
       { cards: [3, 1, 4, 2], down: [], title: 'Look', note: 'Study the cards.' },
@@ -77,7 +71,7 @@ const GAME_DATA = {
       'Start always begins a fresh climb at level A. Once you have beaten a level, a Continue button appears under Start and picks up at the first level you have not yet beaten (whatever your last run was; if you have beaten them all, the top level).',
       'Practising: when some cards are face up, tap any card to turn it face down or face up again — for example turn just 10, 11 and 12 down and test yourself; this costs nothing and works in every round. Practice rounds (tap a level in High scores) are the same, but never change your records or show NEW RECORD!; their button reads Start, and their clock starts with the first counting tap.',
       'Records, per profile: highest level completed in the climb, and for each level the best time and the fewest mistakes (kept separately). NEW RECORD! under LEVEL when you complete a level above your previous highest; under MISTAKES or TIME when you beat your earlier best for that level. The first time you complete a level only sets the mark to beat. Times are kept to a tenth of a second and a tie is not a record.',
-      'Profiles: you start as Player 1. A new profile is named Player N (the lowest free number). Rename profile… keeps your records; a blank name is refused. Up to 6 profiles; names up to 16 letters.',
+      'Profiles: records are kept for whoever is playing. Profiles are added, named and picked in the library, and each has their own records here.',
       'High scores lists all 13 levels with — for levels not yet completed, and a star on your highest level.',
       'The clock also pauses while this Rules panel is open or the page is hidden.',
       'While counting, the Flip button stays out of sight (it has nothing to do); in practice it reads Start whenever the cards are face up. Cards you have turned correctly keep a soft gold edge, and the card you got wrong glows red for a moment; neither says what comes next.',

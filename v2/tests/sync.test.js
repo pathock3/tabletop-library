@@ -4,58 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 const { ROOT } = require('./helpers');
 
-let sqlite = null;
-try { process.removeAllListeners('warning'); sqlite = require('node:sqlite'); } catch (e) { /* older Node: skipped */ }
-const skip = !sqlite && 'needs node:sqlite (Node 22.5 or newer)';
-const ORIGIN = 'https://library.test';
-
-// D1's shape over SQLite: prepare().bind().first() / all() / run(), and batch() as one transaction
-function d1() {
-  const db = new sqlite.DatabaseSync(':memory:');
-  const stmt = (sql, args = []) => ({
-    bind: (...a) => stmt(sql, a),
-    first: async () => db.prepare(sql).get(...args) || null,
-    all: async () => ({ results: db.prepare(sql).all(...args) }),
-    run: async () => { db.prepare(sql).run(...args); return { success: true }; },
-    _run: () => db.prepare(sql).run(...args),
-  });
-  return { raw: db, prepare: sql => stmt(sql), batch: async list => { db.exec('BEGIN'); try { for (const s of list) s._run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } return []; } };
-}
-async function loadWorker() {
-  const src = fs.readFileSync(path.join(ROOT, 'v2/engine/sync/worker.js'), 'utf8');
-  return (await import('data:text/javascript,' + encodeURIComponent(src))).default;
-}
-function server(worker, env) {
-  return (url, init) => worker.fetch(new Request(new URL(url, ORIGIN).href, init), env);
-}
-
-// one device: its own localStorage (a Storage class of its own, since the client watches Storage.prototype), and a page
-function device(net, { apply = true, storage, online = true, running } = {}) {
-  class Storage {
-    constructor() { this._m = new Map(storage ? storage._m : []); }
-    get length() { return this._m.size; }
-    key(i) { return [...this._m.keys()][i] ?? null; }
-    getItem(k) { return this._m.has(String(k)) ? this._m.get(String(k)) : null; }
-    setItem(k, v) { this._m.set(String(k), String(v)); }
-    removeItem(k) { this._m.delete(String(k)); }
-    clear() { this._m.clear(); }
-  }
-  const ls = new Storage(), shown = [], ev = {};
-  const doc = { visibilityState: 'visible', body: { appendChild: el => shown.push(el) }, addEventListener: (t, f) => { ev[t] = f; },
-    createElement: () => { const el = { style: {}, setAttribute() {}, addEventListener() {}, remove() { el.gone = true; }, querySelectorAll: () => [{ addEventListener: (t, f) => { el.reload = f; } }, { addEventListener() {} }], querySelector: () => ({ addEventListener() {} }) }; return el; } };
-  const win = { localStorage: ls, navigator: { onLine: online }, document: doc, location: { href: ORIGIN + '/games/x/index.html', reload() { win.reloaded = true; } },
-    fetch: (...a) => net(...a), setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, addEventListener() {}, crypto: globalThis.crypto, btoa, URL, JSON, Math, Date, Object, Array, String, Uint8Array, Error, Promise };
-  win.window = win;
-  const ctx = vm.createContext(win);
-  for (const f of ['saves', 'settings']) vm.runInContext(fs.readFileSync(path.join(ROOT, `v2/engine/${f}.js`), 'utf8'), ctx, { filename: f + '.js' });
-  win.TL.running = running;
-  const src = fs.readFileSync(path.join(ROOT, 'v2/engine/sync/client.js'), 'utf8').replace("'__ROOT__'", '"../../"').replace('apply = __APPLY__', 'apply = ' + apply);
-  vm.runInContext(src, ctx, { filename: 'client.js' });
-  return { ls, S: win.TLSync, win, shown, storage: ls };
-}
+const { skip, ORIGIN, d1, loadWorker, server, device } = require('./devices');          // the server's database, and devices with their own saves, as stand-ins
 
 test('sync server: answers "not set up" without its database, and leaves every other address to the published files', { skip }, async () => {
   const w = await loadWorker();
@@ -117,7 +68,7 @@ test('sync: inside a game, saves from another device wait for a reload instead o
   const phoneLib = device(net); await phoneLib.S.link(code);
   ipad.ls.setItem('tl2-one-more-save', 'v2'); await ipad.S.sync();
   // the iPhone is in a game: nothing changes, a bar offers the reload
-  const inGame = device(net, { apply: false, storage: phoneLib.storage });
+  const inGame = device(net, { apply: false, storage: phoneLib.storage, running: 'one-more' });
   await inGame.S.sync();
   assert.equal(inGame.ls.getItem('tl2-one-more-save'), 'v1');
   assert.equal(inGame.shown.length, 1, 'the bar is shown');
@@ -127,7 +78,7 @@ test('sync: inside a game, saves from another device wait for a reload instead o
   assert.equal(lib.ls.getItem('tl2-one-more-save'), 'v2');
   // reloaded from the bar: the new save is put in and the closing game cannot write over it
   ipad.ls.setItem('tl2-one-more-save', 'v3'); await ipad.S.sync();
-  const g2 = device(net, { apply: false, storage: lib.storage });
+  const g2 = device(net, { apply: false, storage: lib.storage, running: 'one-more' });
   await g2.S.sync();
   g2.shown[0].reload();
   assert.equal(g2.win.reloaded, true);
@@ -252,9 +203,9 @@ test('sync panel: opening a sync link asks, then confirms what came over; a link
   const w = await loadWorker(), net = server(w, { DB: d1() });
   const ipad = device(net); ipad.ls.setItem('tl2-one-more-game', 'round 5'); ipad.ls.setItem('tl2-stackjack-game', 'x'); await ipad.S.start();
   const link = ipad.S.status().link, code = ipad.S.status().code;
-  const html = fs.readFileSync(path.join(ROOT, 'v2/engine/offline/page.html'), 'utf8').replace('</body>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'v2/engine/sync/client.js'), 'utf8').replace("'__ROOT__'", '"../"').replace('apply = __APPLY__', 'apply = true') + '</script></body>');
-  const open = async hash => {
-    const dom = new JSDOM(html, { url: ORIGIN + '/offline/' + hash, runScripts: 'dangerously', beforeParse(win) { win.fetch = (u, i) => net(u, i); win.Element.prototype.scrollIntoView = () => {}; } });
+  const html = fs.readFileSync(path.join(ROOT, 'v2/engine/offline/page.html'), 'utf8').replace('__V2_GAMES__', 'one-more stackjack').replace('</body>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'v2/engine/profiles.js'), 'utf8') + '</script><script>' + fs.readFileSync(path.join(ROOT, 'v2/engine/sync/client.js'), 'utf8').replace("'__ROOT__'", '"../"').replace('apply = __APPLY__', 'apply = true') + '</script></body>');
+  const open = async (hash, saves) => {
+    const dom = new JSDOM(html, { url: ORIGIN + '/offline/' + hash, runScripts: 'dangerously', beforeParse(win) { win.fetch = (u, i) => net(u, i); win.Element.prototype.scrollIntoView = () => {}; for (const [k, v] of Object.entries(saves || {})) win.localStorage.setItem(k, v); } });
     const d = dom.window.document, tick = () => new Promise(r => setTimeout(r, 30));
     await tick();
     return { dom, d, tick, box: () => d.getElementById('sync'), text: () => d.getElementById('sync').textContent, tap: async a => { d.querySelector('#sync [data-a=' + a + ']').click(); await tick(); await tick(); } };
@@ -268,6 +219,17 @@ test('sync panel: opening a sync link asks, then confirms what came over; a link
   // the same link again, put in the address bar while the page is open
   p.dom.window.location.hash = '#sync=' + code; await p.tick(); await p.tick();
   assert.match(p.text(), /already linked/); p.dom.window.close();
+// a device that has saves of its own is asked whose they are; someone else's become a profile first
+  p = await open('#sync=' + code, { 'tl2-one-more-game': 'hers', 'tl2-stackjack-look-tips': '{}' }); assert.match(p.text(), /the same person/);
+  await p.tap('apart'); await p.tap('linkapart'); assert.match(p.text(), /Type a name first/); p.d.getElementById('apart').value = 'Emily'; await p.tap('linkapart'); assert.match(p.text(), /This device is linked/);
+  { const P = p.dom.window.TL.profiles, ls = p.dom.window.localStorage; assert.equal(P.name(), 'Emily'); assert.equal(ls.getItem('tl2-one-more-game'), 'round 5'); assert.equal(ls.getItem('tl2-' + P.space('one-more') + '-game'), 'hers');
+    await ipad.S.sync(); assert.equal(ipad.ls.getItem('tl2-' + P.space('one-more') + '-game'), 'hers');
+    // deleted on the iPad, she can be brought back whole from the list of earlier saves
+    const id = P.now(); assert.ok(ipad.P.remove(id, ['one-more', 'stackjack'])); await ipad.S.sync(); await p.dom.window.TLSync.sync(); assert.equal(P.there(id), false);
+    await p.tap('history'); assert.match(p.text(), /A deleted profile/); assert.equal((p.text().match(/deleted profile/gi) || []).length, 1, 'one line for all of it');
+    [...p.d.querySelectorAll('#sync li')].find(li => /deleted profile/i.test(li.textContent)).querySelector('button').click(); for (let i = 0; i < 6; i++) await p.tick();
+    assert.equal(P.name(id), 'Emily'); assert.equal(ls.getItem('tl2-@' + id + '-one-more-game'), 'hers'); }
+  p.dom.window.close();
   p = await open('#sync=' + code.slice(0, 9)); assert.match(p.text(), /That sync link is incomplete/); p.dom.window.close();
   p = await open(''); await p.tap('paste');
   p.d.getElementById('pasted').value = 'hello'; await p.tap('pasted'); assert.match(p.text(), /not a sync link/);

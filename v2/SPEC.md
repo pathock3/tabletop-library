@@ -170,6 +170,7 @@ v2/
     shell.js              the page around the table: the menu, new-game screen, tips, pass-the-iPad, prompts (3.5)
     bots.js  sound.js     computer players at a human pace; WebAudio sounds
     settings.js  saves.js the one Settings screen's rows and shared settings; what a game keeps, and resetting it (3.5)
+    profiles.js           who is playing: each person's saves apart in every game (3.5b)
     app.js                TL.run(Game): puts all of it together for one game
     all.js                the whole engine from one tag: a page loads engine/all.js; the build points it at the one shared file (3.3)
     lang.js               TL.lang: the screen in other languages (3.5)
@@ -283,7 +284,7 @@ Taps register instantly. While it's someone else's turn, or a computer is thinki
 
 **The page around it (`shell.js`).**
 - **The new-game screen**: the game's title art, players (people and computers, each computer Easy, Medium or Hard), "Teach me how to play", and Continue when a game is saved.
-  A game can add setup choices (`game.options`), save slots (`game.slots`), and campaign screens from `game.campaign`: who is playing (profiles), the level list or a level map (`map` SVG with each level's spot), locks, stars and best results, and Records. `game.campaignResult(state)` says what a finished game earned; the end screen shows what is new (a level beaten, a record, a level now open) as badges that pop in with a fanfare. A level's `story = { before, after, art }` shows pages of story before it starts and once it is beaten.
+  A game can add setup choices (`game.options`), and campaign screens from `game.campaign`: the level list or a level map (`map` SVG with each level's spot), locks, stars and best results, and Records. `game.campaignResult(state)` says what a finished game earned; the end screen shows what is new (a level beaten, a record, a level now open) as badges that pop in with a fanfare. A level's `story = { before, after, art }` shows pages of story before it starts and once it is beaten.
 - **One in-game menu**: How to play, Settings, new game, online play and watching (from `table.js`), back to the library, the build stamp.
 - **First-time tips**: short one-time notes on the right, shown once per device the first time something comes up, and all of them again with "Teach me how to play".
 - **Pass-the-iPad screen** when the next person differs from the last one who saw the screen and the game has hidden information. For secret choices on one device, each seat chooses behind its own cover, then everything is revealed.
@@ -305,7 +306,7 @@ Taps register instantly. While it's someone else's turn, or a computer is thinki
 
 **Running a game (`app.js`).** `TL.run(Game, { root, theme, title })` is the whole page: the new-game screen, the table, the menu, bots, timers, auto-save after every move (`TL.store`, resumed on load), and Undo, online play and watching through `TL.attach` (`table.js`), so a game built on the engine gets all of them by being defined.
 
-**`store.js`: saving** **[G]** Keys are prefixed `tl2-<game id>-`, so v2 never touches an old game's saves. A save from a different game version is set aside with a quiet note.
+**`store.js`: saving** **[G]** Keys are prefixed `tl2-<game id>-` (each profile's apart, 3.5b), so v2 never touches an old game's saves. A save from a different game version is set aside with a quiet note.
 
 **`csv.js`: data you edit in a spreadsheet** **[G]** One CSV per table, columns found by header name, typed once, with loud errors that name the row and column. Sheets of pieces need id, deck, count, name and back.
 
@@ -335,6 +336,41 @@ Chosen: **places on a table map, one live screen, the camera moving between them
 **A character's reaction (`engine/say.js`, Patrick, 2026-12-24).** "Just an unobtrusive short reaction message that pops up and doesn't even need to be dismissed." `TL.say(root, text, { who, face, colour, at, ms })`: a small speech bubble at the top (or bottom) of the screen that fades away by itself after about 2.6 seconds, never takes a tap, and is replaced by a newer line. Torn Treasure's opponents use it when someone digs a map.
 
 **Online seats, for every game (Patrick, 2026-12-24: "Ensure you are adding this to the engine, not building for each game").** The host can hand any computer player's seat to a friend and take it back (Menu → online play). A game whose computer players are the engine's own needs nothing: the seat just changes hands. A game whose computer players live in its own old rules gives `handOver(s, seat, person)` (the engine's move `_seat`), and can name its seats once dealt (`seatNames(s)`). A look with its own pass-the-iPad covers reads `frame.own`: online, the one seat this device is for; it then sees as that seat and drops its covers.
+
+### 3.5b Profiles and saves (Patrick, 2026-12-25)
+
+"The game should support profiles at the library level. So separate save profiles. You can name them. … Some, like Pokémon Roll, should support probably unlimited save files, continuing, deleting them. Some just support one in progress game. No need for profiles within games."
+
+**What belongs to what.** A *profile* is a person: every game's saves, campaigns, records, Pokédex, tips and choices are kept apart for each. A *save* is one game being played: its state, moves and log. A *device* keeps what is about the device: sound, animation, text size and language (`tl2-settings`), the name given to friends online (`tl2-name`), and which profile is playing now.
+
+**Where a profile's things live.** Every entry is a localStorage entry, as before. The first profile, `main`, keeps the names every save already had, `tl2-<game>-<name>`: nothing is moved, so nothing can be lost, an older page still open goes on working, and going back is only going back to older code. Any other profile's are `tl2-@<profile>-<game>-<name>`. `TL.profiles.space(game)` is the middle part (`stackjack` or `@k3f9x2ab-stackjack`), and everything that touches a game's entries goes through it: `TL.store(game)` (its `prefix`, which a look builds its own names from; a test refuses a name written out in a game's code), `TL.saves` (parts, resets, marks). The version 1 games' entries are in none of these spaces.
+- `tl2-@<profile>-profile` = `{ name, made }` is the profile itself: it exists while that entry does. `main` needs none until it is named ("Player 1"), so two devices that never named theirs cannot overwrite a name with a default.
+- `tl-sync-who` is the profile playing on this device. (Names starting `tl-sync` are never synced, by any version of the sync script.)
+- A page belongs to the profile it was opened with until it closes, whatever another tab switches to; a page brought back by the Back button after a switch opens itself again.
+- Version 1's progress comes along once to `main` only. A new profile starts empty.
+
+**The shelf** (`engine/offline/profiles-shelf.js`, pasted into /v2/ by the build). A button by the Menu shows who is playing, and the Menu has the same as a row. It opens the list: tap a name to play as them; rename; delete; add. Nobody is asked who they are when the library opens, so one person alone never taps anything. In a game, Settings says whose saves these are, and a game opened while there are two or more profiles says so for a moment. A name is 1 to 20 letters, and two the same are refused (syncing can still bring two; each says what it has saved, so they can be told apart). Deleting names what goes and asks; the last profile cannot be deleted.
+
+**Deleting a profile, and resets.** Both leave the same kind of mark, `tl2-reset:<space>` = `{ "<name or name*>": when }`; a deleted profile's is `tl2-reset:@<profile>`, which covers everything of it in every game, its own entry too. So the sync rules made for resets do it all: other devices delete the same things, a device that had not heard cannot bring them back, and a game open there stops with a notice. `main` is not one space but one per game, so deleting it marks each game and `@main`. A game that an old page goes on writing into a deleted `main` afterwards brings it back with only that in it, rather than hiding a save. Reset game data is for the profile playing now.
+
+**One game or many** (`game.saves`).
+- `'one'` (the default): the game in progress is the entry `game`; a new game replaces it.
+- `'many'`: each save is a file of its own, `file:<id>:save`, with the name a person gave it in `file:<id>:name`. The id comes from the game's own (when it was dealt and its seed). There is no limit but the device's space. `engine/files.js` lists, names and deletes them (a deleted file leaves a mark, `file:<id>:*`); `game.saveInfo(state, players)` gives `{ title, note, picture }` for the list the engine draws, and a look can draw its own from `ctx.files`. Two devices playing two files never touch each other's.
+- Both: a save carries when it was last played (`at`), and Continue picks up the latest.
+- A guest's screen online keeps the host's game under `visit`, never over a save of their own, so closing the page in the middle costs nothing.
+- This replaced save slots (`game.slots`) and profiles inside a game (`campaign.profiles`).
+
+**Space.** Safari gives a site about 5 MB. A whole Pokémon Roll! campaign was 230 KB, 220 of them the moves and the log behind Undo, replay and bug reports. `engine/pack.js` packs those as they pile up (`save.past`, a block for every few hundred moves; the newest stay as they are), which brings it to about 50 KB: around a hundred whole campaigns. Saving, syncing and each online message get smaller by the same. So localStorage still fits, and stays: it is written at once, before a page can be closed, and syncing and Undo follow it. IndexedDB holds more but answers later, and Safari clears both together. When a save cannot be written, the game says so in plain words, once per visit, and what was saved before is still there.
+
+**Moving what was there** (runs whenever a page opens; each step can be cut short and done again).
+- *Pokémon Roll!'s five slots* become files, on first opening it. The old entries (`game`, `slot`, `slot:n`) stay for 60 days as the way back, and `files-from` notes which text was taken from each. If an older page still open plays on, its entry no longer matches the note and the file is brought up to date (only ever forward: more moves). A file deleted since is not made again.
+- *Advanced Counting's own profiles* (`profiles.js`, so the shelf shows them at once): its first is `main`, giving it its name if `main` has none; each other becomes a library profile, or joins one of the same name, with its best results (`look-records`). Empty ones that were never named are left out. The id is made from the old one and the name, so two synced devices make the same profile. The old entry stays, and `look-profiles-from` notes what was taken; more play on an older page is merged in (best results only get better), unless those scores were reset.
+- What a move makes is written as *old news* (`tl-sync-old`): syncing sends it with the time 1, so a device that updates later can never put its older copy over what someone has played since.
+
+**Syncing.** One code covers every profile on a device; which one is playing is each device's own. Each profile, file and name is an entry of its own, so the newest wins for each and nothing else is touched.
+- Linking a device that has saves asks whether they are the same person's. If they are, it is as before (the synced ones win, this device's are kept as the earlier save). If not, this device's saves become a profile of their own first, so both people keep everything.
+- Inside a game only that game's own entries wait for a reload; another person's game, or another game, is put in place at once with no notice.
+- The server's limits stand (900 KB a save, 8 MB a code). A code that is full drops the oldest *earlier saves* first instead of refusing everything. Codes and saves made before stay valid; the only change to the rules is that a mark on a whole profile counts beside a game's own.
 
 ### 3.6 Rules modules
 

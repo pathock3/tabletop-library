@@ -9,7 +9,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  const NS = 'tl2-mini-roll-writes-look-', OLD = 'tabletop-library-mini-roll-writes-';
+  const NS = TL.store('mini-roll-writes').prefix + 'look-', OLD = 'tabletop-library-mini-roll-writes-';
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
   // once: the computer's level, Teach me and the tips already seen in the old game come along (its keys are only read)

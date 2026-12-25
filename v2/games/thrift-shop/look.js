@@ -10,7 +10,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  const NS = 'tl2-thrift-shop-look-', OLD = 'thriftshop26-';
+  const NS = TL.store('thrift-shop').prefix + 'look-', OLD = 'thriftshop26-';
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
   // once: the settings chosen in the old game come along (its key is only read)

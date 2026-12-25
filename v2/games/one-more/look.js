@@ -43,7 +43,7 @@
   const cardHTML = id => `<div class="lift"><div class="flipper">${frontHTML(id)}<div class="face back">${backEmblem}</div></div></div>`;
 
   // ---------------- remembered on this device ----------------
-  const HINTS_KEY = 'tl2-one-more-hints', DONE_KEY = 'tl2-one-more-games-finished';
+  const NS = TL.store('one-more').prefix, HINTS_KEY = NS + 'hints', DONE_KEY = NS + 'games-finished';
   const pref = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* fine */ } } };
   const hintsMode = () => (['auto', 'on', 'off'].includes(pref.get(HINTS_KEY)) ? pref.get(HINTS_KEY) : 'auto');
   const hintsVisible = () => hintsMode() === 'on' || (hintsMode() === 'auto' && !(+pref.get(DONE_KEY) > 0));

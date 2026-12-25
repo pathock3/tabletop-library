@@ -135,35 +135,15 @@ const Engine = (() => {
     return sc[Math.min(last, Math.max(0, idx))];
   }
 
-  // ---------- profiles and records ----------
-  const Profiles = (() => {
-    const P = D.profiles;
-    const cleanName = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, P.maxNameLength).trim();
-    const blank = (id, name) => ({ id, name, highest: null, levels: {} });
-    function create() { return { v: 1, current: 'p1', nextId: 2, profiles: [blank('p1', P.defaultName)] }; }
-    const current = st => st.profiles.find(p => p.id === st.current) || st.profiles[0];
+  // ---------- records ----------
+  // One person's: the highest level completed, and each level's best. (Who is playing is the library's: engine/profiles.js.)
+  const Records = (() => {
+    const blank = () => ({ v: 1, highest: null, levels: {} });
     const highestIndex = p => (p.highest ? levelIndexOf(p.highest) : -1);
-    // Where Continue picks up: the lowest level above the highest one this profile has beaten — whatever the last run was.
+    // Where Continue picks up: the lowest level above the highest one beaten, whatever the last run was.
     // Nothing beaten yet: null (there is nothing to continue). Everything beaten: the top level.
     const continueIndex = p => { const hi = highestIndex(p); return hi < 0 ? null : Math.min(hi + 1, levels.length - 1); };
-    function freeName(st) {
-      for (let n = 1; ; n++) { const name = P.prefix + n; if (!st.profiles.some(p => p.name === name)) return name; }
-    }
-    // A new profile (named "Player N") becomes the current one.  Null when the device is full.
-    function add(st) {
-      if (st.profiles.length >= P.max) return null;
-      const p = blank('p' + st.nextId, freeName(st)); st.nextId++;
-      st.profiles.push(p); st.current = p.id; return p;
-    }
-    function select(st, id) { if (!st.profiles.some(p => p.id === id)) return false; st.current = id; return true; }
-    // Renaming only ever changes the name; a blank name is refused.
-    function rename(st, id, name) {
-      const p = st.profiles.find(x => x.id === id), n = cleanName(name);
-      if (!p) return { ok: false, reason: 'unknown' };
-      if (!n) return { ok: false, reason: 'blank' };
-      p.name = n; return { ok: true, name: n };
-    }
-    // A finished climb level updates the profile's records and says which ones are new.  Practice never does.
+    // A finished climb level updates the records and says which ones are new.  Practice never does.
     function applyResult(p, res) {
       const badges = { level: false, mistakes: false, time: false };
       if (res.practice) return { badges, saved: false };
@@ -179,37 +159,24 @@ const Engine = (() => {
       return { badges, saved: true };
     }
     const recordsFor = (p, i) => p.levels[levels[i].id] || null;
-    function serialize(st) { return JSON.stringify(st); }
+    const serialize = p => JSON.stringify(p);
     // Reads whatever was stored; anything damaged is dropped, never trusted.
     function restore(raw) {
-      let o = raw;
-      if (typeof raw === 'string') { try { o = JSON.parse(raw); } catch (e) { return create(); } }
-      if (!o || typeof o !== 'object' || !Array.isArray(o.profiles)) return create();
-      const seen = new Set(), list = [];
-      for (const q of o.profiles) {
-        if (!q || typeof q !== 'object' || list.length >= P.max) continue;
-        const id = typeof q.id === 'string' && q.id ? q.id : null;
-        if (!id || seen.has(id)) continue;
-        seen.add(id);
-        const p = blank(id, cleanName(q.name) || P.prefix + (list.length + 1));
-        if (q.levels && typeof q.levels === 'object') {
-          for (const L of levels) {
-            const r = q.levels[L.id];
-            if (r && Number.isFinite(r.mistakes) && Number.isFinite(r.timeMs) && r.mistakes >= 0 && r.timeMs >= 0) p.levels[L.id] = { mistakes: Math.floor(r.mistakes), timeMs: Math.floor(r.timeMs) };
-          }
-        }
-        let hi = typeof q.highest === 'string' ? levelIndexOf(q.highest) : -1;
-        for (const L of levels) if (p.levels[L.id] && L.index > hi) hi = L.index;     // a level with a record has been completed
-        p.highest = hi >= 0 ? levels[hi].id : null;
-        list.push(p);
+      let q = raw; const p = blank();
+      if (typeof raw === 'string') { try { q = JSON.parse(raw); } catch (e) { return p; } }
+      if (!q || typeof q !== 'object') return p;
+      if (q.levels && typeof q.levels === 'object') for (const L of levels) {
+        const r = q.levels[L.id];
+        if (r && Number.isFinite(r.mistakes) && Number.isFinite(r.timeMs) && r.mistakes >= 0 && r.timeMs >= 0) p.levels[L.id] = { mistakes: Math.floor(r.mistakes), timeMs: Math.floor(r.timeMs) };
       }
-      if (!list.length) return create();
-      const nums = list.map(p => Number((p.id.match(/^p(\d+)$/) || [])[1]) || 0);
-      return { v: 1, current: list.some(p => p.id === o.current) ? o.current : list[0].id, nextId: Math.max(Number.isInteger(o.nextId) ? o.nextId : 1, ...nums.map(n => n + 1)), profiles: list };
+      let hi = typeof q.highest === 'string' ? levelIndexOf(q.highest) : -1;
+      for (const L of levels) if (p.levels[L.id] && L.index > hi) hi = L.index;     // a level with a record has been completed
+      p.highest = hi >= 0 ? levels[hi].id : null;
+      return p;
     }
-    return { create, current, add, select, rename, applyResult, recordsFor, highestIndex, continueIndex, cleanName, serialize, restore };
+    return { applyResult, recordsFor, highestIndex, continueIndex, serialize, restore };
   })();
 
   return { levels, levelCount, level, levelIndexOf, mulberry32, shuffle, deal, newRound, elapsed, pause, resume, isRunning, primaryLabel, flip, tapCard, result,
-           formatTime, fitCards, waveDelays, chimeSemitones, gapFor, Profiles };
+           formatTime, fitCards, waveDelays, chimeSemitones, gapFor, Records };
 })();

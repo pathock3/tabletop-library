@@ -67,7 +67,7 @@ function storedNames(id) {
   const out = new Set(), add = (re, pre, src) => { for (const m of src.matchAll(re)) out.add(pre + m[1]); };
   for (const f of ['look.js', 'look-ui.js']) {
     const p = path.join(ROOT, 'v2/games', id, f); if (!fs.existsSync(p)) continue;
-    const src = fs.readFileSync(p, 'utf8'), ns = /NS = (?:'tl2-[\w-]+?-(look-)?'|STORE \+ '(look-)')/.exec(read(`v2/games/${id}/look.js`)), pre = ns && (ns[1] || ns[2]) || '';
+    const src = fs.readFileSync(p, 'utf8'), ns = /NS = (?:TL\.store\('[\w-]+'\)\.prefix(?: \+ '(look-)')?|STORE \+ '(look-)')/.exec(read(`v2/games/${id}/look.js`)), pre = ns && (ns[1] || ns[2]) || '';
     add(/\b(?:NS|HOST\.ns) \+ '([^']+)'/g, pre, src); add(/\bDDBLookKey\('([^']+)'\)/g, 'look-', src); add(new RegExp("'tl2-" + id + "-([^']+)'", 'g'), '', src);
     if (f === 'look-ui.js') add(/\b(?:store\.(?:get|set|del)|lsGet|lsSet)\('([^']+)'/g, 'look-', src);          // (their little store writes under the look's names)
   }
@@ -108,13 +108,9 @@ test('reset: the whole game goes, nothing else does, and version 1\'s saves do n
   fresh.TL.saves.carry('pokemon-roll', 'look-carried', [['look-dex', 'tl2-pokemon-roll-dex', 'pokemon-roll-dex']]); assert.equal(fresh.box.localStorage.getItem('tl2-pokemon-roll-look-dex'), '{"1":1}');
 });
 test('reset: only what is ticked goes, with what cannot stay without it; settings still read from the old names are kept first', () => {
-  const store = JSON.stringify({ v: 1, current: 'p2', nextId: 3, profiles: [{ id: 'p1', name: 'Ana', highest: 'B', levels: { A: { mistakes: 1, timeMs: 5 }, B: { mistakes: 0, timeMs: 9 } } }, { id: 'p2', name: 'Ben', highest: null, levels: {} }] });
-  const { TL, box, G } = world('advanced-counting', { 'tl2-advanced-counting-look-profiles': store, 'tl2-advanced-counting-game': 'g', 'tl2-advanced-counting-settings': '{"text":1.4}' }), ls = box.localStorage, parts = TL.saves.parts(G);
-  assert.deepEqual(plain(TL.saves.closure(parts, ['profiles'])), ['scores', 'profiles'], 'no scores without the people who made them');
+  const { TL, box, G } = world('advanced-counting', { 'tl2-advanced-counting-look-records': '{}', 'tl2-advanced-counting-game': 'g', 'tl2-advanced-counting-settings': '{"text":1.4}' }), ls = box.localStorage;
   TL.saves.reset(G, ['scores'], 5);
-  const st = JSON.parse(ls.getItem('tl2-advanced-counting-look-profiles'));
-  assert.deepEqual(st.profiles.map(p => [p.name, p.highest, Object.keys(p.levels).length]), [['Ana', null, 0], ['Ben', null, 0]]); assert.equal(st.current, 'p2');
-  assert.equal(ls.getItem('tl2-advanced-counting-game'), 'g');
+  assert.equal(ls.getItem('tl2-advanced-counting-look-records'), null); assert.equal(ls.getItem('tl2-advanced-counting-game'), 'g');
   assert.equal(JSON.parse(ls.getItem('tl2-settings')).text, 1.4);
   const ff = world('fossil-frenzy'); assert.deepEqual(plain(ff.TL.saves.closure(ff.TL.saves.parts(ff.G), ['campaign'])).sort(), ['campaign', 'game'], 'a campaign game left on the table would unlock levels in the new campaign');
 });
@@ -139,6 +135,17 @@ async function page(id, saved) {
 const tap = (p, el) => { assert.ok(el, 'the button is there'); el.dispatchEvent(new p.w.MouseEvent('click', { bubbles: true, cancelable: true })); };
 const button = (p, re, sel = 'button') => [...p.d.querySelectorAll(sel)].find(b => re.test(b.textContent));
 
+for (const id of GAMES) test('the page: ' + id + ' played by a second profile keeps everything in their own names, and says who is playing', { skip }, async () => {
+  const first = { ['tl2-' + id + '-game']: 'the first person\u2019s' }, p = await page(id, Object.assign({ 'tl2-@emily-profile': '{"name":"Emily","made":1}', 'tl-sync-who': 'emily', [id + '-save']: 'version 1' }, first));
+  try {
+    assert.match(p.d.body.textContent, /Playing as Emily/); assert.ok(!button(p, /^Continue/), 'the first person\u2019s game is not theirs');
+    p.w.TL.settings.open(); await later(10); assert.match(p.d.querySelector('.sh-card[aria-label="Settings"]').textContent, /playing as Emily/); tap(p, p.d.querySelector('.sh-card [data-a=done]'));
+    const G = p.w.GAME, n = id === 'kingslayer' ? 4 : Math.max(G.seats.min, 1), options = { kingslayer: { houses: 4, level: 'normal' }, stackjack: { seats: ['human', 'medium'] } }[id]; p.w.APP.newGame(Array.from({ length: n }, (_, i) => ({ kind: i ? 'bot' : 'human', level: 'easy', name: 'P' + i })), { seed: 7, options }); await later(80);
+    const all = p.all(); assert.ok(Object.keys(all).some(k => k.startsWith('tl2-@emily-' + id + '-')), 'saved as hers');
+    assert.deepEqual(Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('tl2-' + id))), first);
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
 for (const id of GAMES) test('the page: ' + id + ' opens Settings from its own screen, every row works, and a reset leaves a clean start', { skip }, async () => {
   const p = await page(id, { ['tl2-' + id + '-undo']: 'playtest', 'tl2-other-game': 'x' });
   try {

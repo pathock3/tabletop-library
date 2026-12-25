@@ -15,7 +15,9 @@
    reset. It is merged with the one already here, never replaced; every row it newly covers is removed at once (the save kept
    as prev, so it can still be restored); and a change to a covered entry is taken only from a device that knew of that reset
    (its d is that time or later). So a device that was offline, or had the game open, cannot bring a reset game back: what it
-   sends is kept as prev, and it is told that the save is gone.
+   sends is kept as prev, and it is told that the save is gone. A deleted profile (engine/profiles.js) leaves the same mark
+   over everything it had, tl2-reset:@<profile>, so an entry can be under two marks: the later one counts.
+   When a code is full, the oldest earlier saves (prev) go first; only then is a change refused.
 
    POST /api/sync            { since, changes: [{ k, v, t, d }] } -> { seq, changes: [{ k, v, t, seq }] }
    POST /api/sync/history    {}                               -> { saves: [{ k, t, prev_t, bytes, prev_bytes }] }
@@ -44,8 +46,8 @@ const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', 
 const size = s => (s === null || s === undefined ? 0 : new TextEncoder().encode(s).length);
 
 // resets: the same rule as at() in engine/saves.js
-const MARK = 'tl2-reset:';
-const parse = v => { const o = {}; let m = null; try { m = JSON.parse(v || 'null'); } catch (e) { /* none */ } if (m && typeof m === 'object') for (const k of Object.keys(m).slice(0, 200)) if (Number.isFinite(m[k])) o[k] = m[k]; return o; };
+const MARK = 'tl2-reset:', MARKS = 5000;          // (deleted save files leave one each; past that many the oldest are forgotten)
+const parse = v => { const o = {}; let m = null; try { m = JSON.parse(v || 'null'); } catch (e) { /* none */ } if (m && typeof m === 'object') for (const k of Object.keys(m)) if (Number.isFinite(m[k])) o[k] = m[k]; const n = Object.keys(o); if (n.length > MARKS) for (const k of n.sort((a, b) => o[a] - o[b]).slice(0, n.length - MARKS)) delete o[k]; return o; };
 const when = (marks, name) => Object.keys(marks).reduce((t, p) => ((p.endsWith('*') ? name.startsWith(p.slice(0, -1)) : p === name) && marks[p] > t ? marks[p] : t), 0);
 const merge = (a, b) => { const o = {}; for (const m of [a, b]) for (const p of Object.keys(m)) o[p] = Math.max(o[p] || 0, m[p]); for (const p of Object.keys(o)) if (p !== '*' && o['*'] >= o[p]) delete o[p]; return JSON.stringify(Object.fromEntries(Object.entries(o).sort((x, y) => (x[0] < y[0] ? -1 : 1)))); };
 
@@ -135,7 +137,8 @@ async function handle(request, env, path) {
     stmts.push(db.prepare('INSERT INTO sync_saves (id, k, v, t, seq) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id, k) DO UPDATE SET v = excluded.v, t = excluded.t, seq = excluded.seq').bind(id, c.k, v, c.t, seq));
   }
   // when was this entry last reset?
-  const resetOf = k => { for (const [P, x] of marks) if (k.startsWith(P)) return { t: when(parse(x.v), k.slice(P.length)), mark: x }; return { t: 0 }; };
+  const parsed = new Map();          // (each mark is read once, however many changes there are)
+  const resetOf = k => { let R = { t: 0 }; for (const [P, x] of marks) if (k.startsWith(P)) { if (!parsed.has(x)) parsed.set(x, parse(x.v)); const t = when(parsed.get(x), k.slice(P.length)); if (t > R.t) R = { t, mark: x }; } return R; };
   for (const c of changes) {
     if (c.k.startsWith(MARK)) continue;
     const old = have.get(c.k), R = resetOf(c.k), knew = !R.t || (Number.isFinite(c.d) && c.d >= R.t);
@@ -155,9 +158,14 @@ async function handle(request, env, path) {
       have.set(c.k, { k: c.k, v: c.v, t: c.t, seq });
     } else {
       // another device changed it later: that save stays, this one is kept as the earlier save, and the device is told
-      stmts.push(db.prepare('UPDATE sync_saves SET prev = ?, prev_t = ? WHERE id = ? AND k = ?').bind(c.v, c.t, id, c.k));
+      if (old.v !== c.v) stmts.push(db.prepare('UPDATE sync_saves SET prev = ?, prev_t = ? WHERE id = ? AND k = ?').bind(c.v, c.t, id, c.k));
       answer.push(old);
     }
+  }
+  // full: the oldest earlier saves make room (never one that this request is putting there)
+  if (total > LIMITS.codeBytes) {
+    const old = (await db.prepare('SELECT k, length(prev) AS n FROM sync_saves WHERE id = ? AND prev IS NOT NULL ORDER BY prev_t').bind(id).all()).results;
+    for (const x of old) { if (total <= LIMITS.codeBytes) break; if (keys.includes(x.k)) continue; total -= x.n; stmts.push(db.prepare('UPDATE sync_saves SET prev = NULL, prev_t = NULL WHERE id = ? AND k = ?').bind(id, x.k)); }
   }
   if (total > LIMITS.codeBytes) return json({ error: 'This sync code holds as much as it can (8 MB).', full: true }, 413);
   stmts.push(db.prepare('UPDATE sync_codes SET seq = ?, last = ? WHERE id = ?').bind(seq, now, id));

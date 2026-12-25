@@ -36,7 +36,7 @@
 </defs></svg>`;
 
   // ---------------- remembered on this device (v2's own keys: the old game's saves are never touched) ----------------
-  const NS = 'tl2-fossil-frenzy-';
+  const NS = TL.store('fossil-frenzy').prefix;
   const RECALL_KEY = NS + 'look-recall';          // (Pass & Play's rings, kept through a reload: the flips each player has not seen yet)
   const PASS_KEY = NS + 'look-passplay', TIPS_KEY = NS + 'look-tips', HINTS_KEY = NS + 'look-hints', DONE_KEY = NS + 'look-games-finished';
   const pref = {

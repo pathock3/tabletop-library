@@ -12,7 +12,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## What is the same
 
-Everything you see and tap: the main menu with its fan of cards, the profiles (pick, add, rename), Start and Continue, the High Scores with practice from any level, How to play, Settings (sound), the table, Turn them down, the cards that answer as your finger lands, the wave of turning cards, the shake on a wrong tap, the results with their records, and v1's sounds. The profiles, records and sound setting from the old game come along once, and stay on the device.
+Everything you see and tap: the main menu with its fan of cards, the name of who is playing (picked on the library's shelf since December 25, 2026: `engine/profiles.js`), Start and Continue, the High Scores with practice from any level, How to play, Settings (sound), the table, Turn them down, the cards that answer as your finger lands, the wave of turning cards, the shake on a wrong tap, the results with their records, and v1's sounds. The profiles, records and sound setting from the old game come along once, and stay on the device.
 
 ## What differs from v1
 

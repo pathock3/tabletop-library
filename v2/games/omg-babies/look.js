@@ -9,7 +9,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  const NS = 'tl2-omg-babies-look-';
+  const NS = TL.store('omg-babies').prefix + 'look-';
   // once: the settings already chosen in the old game come along (its key is only read)
   const carryOld = () => TL.saves.carry('omg-babies', 'look-carried', [['look-settings', 'omgbabies-settings']]);
 

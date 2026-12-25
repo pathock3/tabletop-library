@@ -5,7 +5,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  const NS = 'tl2-triathlon-look-', STANDINS = /[?&]standins\b/.test((root.location && root.location.search) || '');
+  const NS = TL.store('triathlon').prefix + 'look-', STANDINS = /[?&]standins\b/.test((root.location && root.location.search) || '');
   function playersFor(settings) {
     const c = Engine.cleanSettings(settings), D = GAME_DATA, level = { easy: 'easy', normal: 'medium', hard: 'hard' }[c.level];
     return [{ kind: 'human', name: 'You' }].concat(Array.from({ length: c.bots }, (_, k) => ({ kind: 'bot', level, name: D.names[k] })));

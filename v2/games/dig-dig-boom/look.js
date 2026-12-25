@@ -14,7 +14,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  const NS = 'tl2-dig-dig-boom-look-';
+  const NS = TL.store('dig-dig-boom').prefix + 'look-';
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
   const def = (o, k, v) => Object.defineProperty(o, k, { value: v, configurable: true, enumerable: false, writable: true });

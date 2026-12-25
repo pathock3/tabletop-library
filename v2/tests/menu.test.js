@@ -74,3 +74,16 @@ test('Play offline: one Back, to the library the player came from', { skip }, ()
     assert.equal(new URL(dom.window.document.getElementById('back').href).pathname, to, q); dom.window.close();
   }
 });
+
+test('shelf: who is playing is beside the menu and in it; adding, renaming, picking and deleting work, and the games follow', { skip }, () => {
+  const p = open('v2/index.html'), w = p.w || p.dom.window, d = w.document, $ = s => d.querySelector(s), P = w.TL.profiles, click = el => { assert.ok(el); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); };
+  const type = t => { $('.tlp-in').value = t; $('.tlm form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); };
+  assert.match($('.tlp-btn').textContent, /Player 1/); assert.equal($('.tlm'), null, 'nobody is asked who they are');
+  click($('.tlm-btn:not(.tlp-btn)')); assert.match($('.tlm').textContent, /Playing as Player 1/); click($('[data-more]')); assert.match($('.tlm h2').textContent, /Who is playing/); assert.equal($('[data-do=delete]'), null, 'the only one cannot be deleted');
+  click($('[data-do=name]')); type('Patrick'); assert.match($('.tlp-btn').textContent, /Patrick/);
+  click($('[data-do=add]')); type('patrick'); assert.match($('.tlp-why').textContent, /already/); type('Emily <b>'); assert.equal($('.tlm'), null); assert.match($('.tlp-btn').textContent, /Emily <b>/); assert.notEqual(P.now(), 'main');
+  w.localStorage.setItem('tl2-' + P.space('stackjack') + '-game', 'x'); click($('.tlp-btn')); assert.equal(d.querySelectorAll('.tlp-row').length, 2); assert.match($('.tlp-pick[aria-current]').textContent, /Playing now.*Stackjack/);
+  click(d.querySelectorAll('[data-do=delete]')[1]); assert.match($('.tlm').textContent, /saves, campaigns, records and settings in Stackjack/); click($('[data-do=list]')); assert.equal(P.list().length, 2);
+  click(d.querySelectorAll('[data-do=delete]')[1]); click($('[data-do=gone]')); assert.equal(P.list().length, 1); assert.match($('.tlp-btn').textContent, /Patrick/); assert.equal(w.localStorage.getItem('tl2-' + P.space('stackjack') + '-game'), null);
+  w.close();
+});

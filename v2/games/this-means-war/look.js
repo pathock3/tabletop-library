@@ -9,7 +9,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  const NS = 'tl2-this-means-war-look-';
+  const NS = TL.store('this-means-war').prefix + 'look-';
   const drives = () => { const S = root.TL && TL.table && TL.table.state && TL.table.state.session; return !S || S.role === 'host'; };
 
   let own = -1;          // (online, each side on its own device: this screen's side; -1 at one shared screen)

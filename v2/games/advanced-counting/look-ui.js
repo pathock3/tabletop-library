@@ -2,14 +2,14 @@
 
 const AdvancedCountingV1UI = (HOST) => {
   'use strict';
-  const D = GAME_DATA, T = D.texts, E = Engine, P = Engine.Profiles;
+  const D = GAME_DATA, T = D.texts, E = Engine, P = Engine.Records;
   const root = HOST.app();
   const BUILD = (() => { const m = document.querySelector('meta[name=build]'); const v = m ? m.content : ''; return !v || v.startsWith('__') ? 'local file' : v; })();
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------------- remembered on this device (if the browser allows) ----------------
   const NS = HOST.ns;
-  const STORE_KEY = NS + 'profiles';
+  const STORE_KEY = NS + 'records';
   const pref = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* storage unavailable: fine */ } },
@@ -23,7 +23,6 @@ const AdvancedCountingV1UI = (HOST) => {
     screen: 'menu',              // 'menu' | 'scores' | 'play'
     store: P.restore(pref.get(STORE_KEY)),
     sound: HOST.sound(),
-    profileMenu: null,           // null | 'list' | 'rename'
     rules: false, gameMenu: false,
     mode: 'climb',               // 'climb' | 'practice'
     settings: false,             // the Settings panel (main menu) is open
@@ -37,7 +36,7 @@ const AdvancedCountingV1UI = (HOST) => {
   const sfx = (name, pitch = 1, afterMs = 0) => { const go = () => { try { audio.play(name, pitch); } catch (e) { /* sound never breaks the game */ } }; if (afterMs) setTimeout(go, afterMs); else go(); };
   const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const saveStore = () => pref.set(STORE_KEY, P.serialize(ui.store));
-  const profile = () => P.current(ui.store);
+  const profile = () => ui.store;          // the records of whoever is playing (engine/profiles.js)
 
   // sizes from the data block
   function applyMetrics() {
@@ -62,8 +61,8 @@ const AdvancedCountingV1UI = (HOST) => {
     sfx('riffle');
   }
   const startClimb = (levelIndex = 0) => dealRound(levelIndex, false);       // Start: level A.  Continue: the first level not yet beaten.
-  const goMenu = () => { ui.screen = 'menu'; ui.round = null; ui.results = null; ui.built = null; ui.gameMenu = false; ui.rules = false; ui.profileMenu = null; render(); };
-  const goScores = () => { ui.screen = 'scores'; ui.round = null; ui.results = null; ui.built = null; ui.profileMenu = null; render(); };
+  const goMenu = () => { ui.screen = 'menu'; ui.round = null; ui.results = null; ui.built = null; ui.gameMenu = false; ui.rules = false; render(); };
+  const goScores = () => { ui.screen = 'scores'; ui.round = null; ui.results = null; ui.built = null; render(); };
 
   function setRules(open) {
     if (ui.rules === open) return;
@@ -154,16 +153,8 @@ const AdvancedCountingV1UI = (HOST) => {
   }
 
   // ---------------- screens ----------------
-  function profileHTML() {
-    const cur = profile(), open = ui.profileMenu;
-    let drop = '';
-    if (open === 'list') {
-      drop = `<div class="pdrop" role="menu">${ui.store.profiles.map(p => `<button class="pitem${p.id === cur.id ? ' cur' : ''}" data-act="pick" data-id="${esc(p.id)}"><span class="tick">${p.id === cur.id ? '✓' : ''}</span><span class="nm">${esc(p.name)}</span></button>`).join('')}${ui.store.profiles.length < D.profiles.max ? `<button class="pitem add" data-act="newprofile">${T.newProfile}</button>` : ''}<button class="pitem quiet" data-act="rename">${T.rename}</button></div>`;
-    } else if (open === 'rename') {
-      drop = `<form class="pdrop prename" data-form="rename"><input id="rename" type="text" maxlength="${D.profiles.maxNameLength}" value="${esc(cur.name)}" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Profile name"><button type="submit" aria-label="Save name">✓</button></form>`;
-    }
-    return `${open ? '<div class="scrim" data-act="closeprofile"></div>' : ''}<div class="profile"><button class="pbtn" data-act="profile" aria-label="Profile"><span class="who">☺</span><span class="pname">${esc(cur.name)}</span><span class="chev">▴</span></button>${drop}</div>`;
-  }
+  // who is playing: picked on the library's shelf, so here it is only said
+  const profileHTML = () => `<div class="profile"><span class="pbtn"><span class="who">☺</span><span class="pname">${esc(HOST.who())}</span></span></div>`;
   // The way back to the library is only for somebody who came from it: the shelf links here with ?from=library (a reload remembers it; a link typed or pasted in is a fresh visit and does not), a link you share goes straight to this game with nothing of the library in it.
   const fromLibrary = () => { let came = /[?&]from=library\b/.test(location.search); try { if (came) sessionStorage.setItem('tabletop-library-from', '1'); else { const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}; if (nav.type === 'navigate') sessionStorage.removeItem('tabletop-library-from'); else came = sessionStorage.getItem('tabletop-library-from') === '1'; } } catch (e) { /* no storage: only a page opened from the shelf shows it */ } return /^https?:$/.test(location.protocol) && came; };
   const libraryLink = () => (D.library && fromLibrary() ? `<a class="libback" href="${esc(D.library.href)}"><span aria-hidden="true">‹</span> ${esc(D.library.name)}</a>` : '');
@@ -256,7 +247,6 @@ const AdvancedCountingV1UI = (HOST) => {
     if (ui.shownScreen === ui.screen) root.querySelectorAll('.screen').forEach(el => { el.style.animation = 'none'; });          // a redraw of the same screen (opening How to play or Settings on it) does not fade it in again
     ui.shownScreen = ui.screen;
     fitHero();
-    if (ui.profileMenu === 'rename') { const i = root.querySelector('#rename'); if (i) { i.focus(); i.select(); } }
   }
 
   // ---------------- taps ----------------
@@ -307,11 +297,6 @@ const AdvancedCountingV1UI = (HOST) => {
       case 'back': sfx('tick'); goMenu(); return;
       case 'howto': ui.rules = true; break;
       case 'closerules': if (r) { setRules(false); return; } ui.rules = false; break;
-      case 'profile': ui.profileMenu = ui.profileMenu ? null : 'list'; break;
-      case 'closeprofile': ui.profileMenu = null; break;
-      case 'pick': P.select(ui.store, d.id); saveStore(); ui.profileMenu = null; break;
-      case 'newprofile': if (P.add(ui.store)) saveStore(); ui.profileMenu = null; break;
-      case 'rename': ui.profileMenu = 'rename'; break;
       case 'practice': sfx('tick'); dealRound(+d.i, true); return;
       case 'flip':
         if (r && HOST.flip(ui.now())) {
@@ -331,15 +316,7 @@ const AdvancedCountingV1UI = (HOST) => {
     }
     render();
   }
-  function onSubmit(e) {
-    const form = e.target.closest('[data-form=rename]'); if (!form) return;
-    e.preventDefault();
-    const input = form.querySelector('input'), res = P.rename(ui.store, profile().id, input.value);
-    if (!res.ok) { input.classList.remove('bad'); void input.offsetWidth; input.classList.add('bad'); input.focus(); return; }     // blank: refused, nothing changes
-    saveStore(); ui.profileMenu = null; render();
-  }
   root.addEventListener('click', onClick);
-  root.addEventListener('submit', onSubmit);
   // Cards answer the instant a finger lands (no waiting for the finger to lift).
   root.addEventListener('pointerdown', e => {
     audio.unlock();
@@ -348,7 +325,7 @@ const AdvancedCountingV1UI = (HOST) => {
     if (card && ui.screen === 'play') cardTap(+card.dataset.pos);
   });
   // The page is locked: nothing scrolls or bounces except the panels that say so, and pinch/double-tap zoom is off.
-  document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('.scroll, .pdrop')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('.scroll')) e.preventDefault(); }, { passive: false });
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
   document.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('resize', () => { applyMetrics(); fitBoard(); });
@@ -358,11 +335,11 @@ const AdvancedCountingV1UI = (HOST) => {
   return {
     ui, render, sfx,
     // the engine's round, a fresh copy after every move; a round from elsewhere (Undo, online play) closes the results and menus
-    setRound(r, fresh) { const was = ui.round; ui.round = r; ui.screen = 'play'; if (fresh) { ui.results = null; ui.gameMenu = false; ui.rules = false; ui.profileMenu = null; if (!was || HOST.key(was) !== HOST.key(r)) ui.built = null; } },
-    // the main menu or the scores (the profiles read again: the table may have set records)
-    front(screen) { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = HOST.sound(); audio.setEnabled(ui.sound); ui.round = null; ui.results = null; ui.built = null; ui.rules = false; ui.settings = false; ui.gameMenu = false; ui.profileMenu = null; ui.screen = screen === 'scores' ? 'scores' : 'menu'; render(); },
+    setRound(r, fresh) { const was = ui.round; ui.round = r; ui.screen = 'play'; if (fresh) { ui.results = null; ui.gameMenu = false; ui.rules = false; if (!was || HOST.key(was) !== HOST.key(r)) ui.built = null; } },
+    // the main menu or the scores (the records read again: the table may have set records)
+    front(screen) { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = HOST.sound(); audio.setEnabled(ui.sound); ui.round = null; ui.results = null; ui.built = null; ui.rules = false; ui.settings = false; ui.gameMenu = false; ui.screen = screen === 'scores' ? 'scores' : 'menu'; render(); },
     soundIs(on) { ui.sound = !!on; audio.setEnabled(ui.sound); if (on) sfx('tick'); },
-    // a game started from the main menu: the profile chosen there, and the riffle of the deal
+    // a game started from the main menu: the records read again, and the riffle of the deal
     dealt() { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = HOST.sound(); audio.setEnabled(ui.sound); sfx('riffle'); },
   };
 };

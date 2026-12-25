@@ -1,5 +1,5 @@
 /* TL SHELF MENU: the one menu of both libraries (Patrick, 2026-12-25): switching between version 1 and version 2 of the
-   library, playing offline and syncing saves.
+   library, playing offline, syncing saves, and who is playing (added by engine/offline/profiles-shelf.js on /v2/, with TLShelfMenu.add).
    tools/build.js pastes this into the two library pages only, before offline/register.js, with __FIRST__ replaced by true
    on the original library (version 1) and false on /v2/. The original page's own file is not changed: this adds the
    button, and takes away the footer link that the switch replaces.
@@ -20,14 +20,14 @@
     + '.tlm-sw>*{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:64px;padding:6px 8px;border-radius:12px;text-align:center;text-decoration:none;color:#f1e6d2;font-weight:700}'
     + '.tlm-sw small{display:block;font-size:14px;font-weight:500;color:#a8957a}.tlm-sw [aria-current]{background:#f5a524;color:#1b130e}.tlm-sw [aria-current] small{color:#4a2f0a}'
     + '.tlm-row{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 10px;border-top:1px solid #3a281b;color:#f1e6d2;text-decoration:none;font-weight:700}'
-    + '.tlm-row i{flex:none;width:34px;text-align:center;font-size:26px;font-style:normal}.tlm-row small{display:block;font-size:15px;font-weight:500;color:#a8957a}'
+    + '.tlm-row[type]{width:100%;border-width:1px 0 0;background:none;font:700 17px/1.35 -apple-system,system-ui,sans-serif;text-align:left;cursor:pointer}.tlm-row i{flex:none;width:34px;text-align:center;font-size:26px;font-style:normal}.tlm-row small{display:block;font-size:15px;font-weight:500;color:#a8957a}'
     + '.tlm-btn:focus-visible,.tlm a:focus-visible,.tlm-x:focus-visible{outline:3px solid #f5a524;outline-offset:2px}';
   document.head.appendChild(css);
 
   var bar = document.createElement('div'); bar.className = 'tlm-bar';
   bar.innerHTML = '<button type="button" class="tlm-btn" aria-haspopup="dialog"><b aria-hidden="true">\u2630</b>Menu</button>';
   document.body.insertBefore(bar, document.body.firstChild);
-  var btn = bar.firstChild, back = null, st = null;
+  var btn = bar.firstChild, back = null, st = null, more = [];          // more: rows added by other scripts ({ icon, name, what(), run })
 
   // the original page draws its footer itself, and again when the window changes size
   function tidy() { var a = first && document.querySelector('footer a[href="v2/index.html"]'); if (a) { if (a.nextSibling && a.nextSibling.nodeName === 'BR') a.nextSibling.remove(); a.remove(); } }
@@ -53,6 +53,7 @@
     var row = function (href, icon, name, what) { return '<a class="tlm-row" href="' + href + '"><i aria-hidden="true">' + icon + '</i><span>' + name + '<small>' + what + '</small></span></a>'; };
     back.firstChild.innerHTML = '<div class="tlm-top"><h2 id="tlm-h">Menu</h2><button type="button" class="tlm-x" aria-label="Close">\u2715</button></div>'
       + '<div class="tlm-sw" role="group" aria-label="Which library">' + half(first, up + 'index.html', 'Version 1', 'Original games') + half(!first, v2 + 'index.html', 'Version 2', 'New engine') + '</div>'
+      + more.map(function (r, i) { return '<button type="button" class="tlm-row" data-more="' + i + '"><i aria-hidden="true">' + r.icon + '</i><span>' + r.name + '<small>' + r.what() + '</small></span></button>'; }).join('')
       + row(up + 'offline/index.html' + from, '\u2708\ufe0f', 'Play offline', offlineText())
       + row(up + 'offline/index.html' + from + '#sync', '\ud83d\udd04', 'Sync saves', syncText());
   }
@@ -61,7 +62,7 @@
     back = document.createElement('div'); back.className = 'tlm-back';
     back.innerHTML = '<div class="tlm" role="dialog" aria-modal="true" aria-labelledby="tlm-h"></div>';
     draw();
-    back.addEventListener('click', function (e) { if (e.target === back || (e.target.closest && e.target.closest('.tlm-x'))) close(); });
+    back.addEventListener('click', function (e) { var m = e.target.closest && e.target.closest('[data-more]'); if (m) { close(); more[+m.dataset.more].run(); return; } if (e.target === back || (e.target.closest && e.target.closest('.tlm-x'))) close(); });
     document.body.appendChild(back); back.querySelector('.tlm-x').focus({ preventScroll: true });
   }
   function close() { if (!back) return; back.remove(); back = null; btn.focus({ preventScroll: true }); }
@@ -76,5 +77,5 @@
   var again = function () { if (back) { var i = [].indexOf.call(back.querySelectorAll('button, a'), document.activeElement); draw(); if (i >= 0) back.querySelectorAll('button, a')[i].focus({ preventScroll: true }); } };
   addEventListener('online', again); addEventListener('offline', again);
   addEventListener('pageshow', function (e) { if (e.persisted) close(); });          // back on the shelf: the menu is closed again
-  window.TLShelfMenu = { offline: function (s) { if (JSON.stringify(s) !== JSON.stringify(st)) { st = s; again(); } }, open: open, close: close };
+  window.TLShelfMenu = { offline: function (s) { if (JSON.stringify(s) !== JSON.stringify(st)) { st = s; again(); } }, open: open, close: close, redraw: again, add: function (r) { more.push(r); again(); } };
 })();

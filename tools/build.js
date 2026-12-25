@@ -113,6 +113,8 @@ fs.rmSync(out, { recursive: true, force: true });
 const OFFLINE = path.join(v2Dir, 'engine', 'offline');
 const registerJs = fs.readFileSync(path.join(OFFLINE, 'register.js'), 'utf8');
 const menuJs = fs.readFileSync(path.join(OFFLINE, 'menu.js'), 'utf8');          // the libraries' one menu
+const profilesJs = fs.readFileSync(path.join(v2Dir, 'engine', 'profiles.js'), 'utf8');          // who is playing: in the engine for the games, pasted into the two pages that are not games
+const shelfJs = fs.readFileSync(path.join(OFFLINE, 'profiles-shelf.js'), 'utf8');          // and its buttons, on the /v2/ shelf
 const syncJs = fs.readFileSync(path.join(v2Dir, 'engine', 'sync', 'client.js'), 'utf8');          // save syncing between devices (v2/engine/sync/)
 const MANIFESTS = {
   'index.html': { file: 'manifest.webmanifest', name: "Patrick's Tabletop Library", short_name: 'Tabletop Library', start_url: './', scope: './', icons: 'assets/' },
@@ -120,12 +122,15 @@ const MANIFESTS = {
 };
 const upTo = rel => '../'.repeat(rel.split(path.sep).length - 1) || './';
 const OFFLINE_PAGE = path.join('offline', 'index.html');          // the Play offline page (choose which games are saved, and sync saves)
-const offlineTag = rel => '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + !!(MANIFESTS[rel] || rel === OFFLINE_PAGE)) + '</script>\n'
+const V2_SHELF = path.join('v2', 'index.html');
+const offlineTag = rel => (rel === V2_SHELF || rel === OFFLINE_PAGE ? '<script data-from="engine/profiles.js">\n' + profilesJs + '</script>\n' : '') + '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + !!(MANIFESTS[rel] || rel === OFFLINE_PAGE)) + '</script>\n'
   + (MANIFESTS[rel] ? '<script data-from="engine/offline/menu.js">\n' + menuJs.replace('first = __FIRST__', 'first = ' + (rel === 'index.html')) + '</script>\n' : '')
+  + (rel === V2_SHELF ? '<script data-from="engine/offline/profiles-shelf.js">\n' + shelfJs + '</script>\n' : '')
   + '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('library = __LIBRARY__', 'library = ' + !!MANIFESTS[rel]) + '</script>\n';
 for (const rel of pages.concat(v2Pages, [OFFLINE_PAGE])) {
   let html = fs.readFileSync(rel === OFFLINE_PAGE ? path.join(OFFLINE, 'page.html') : path.join(root, rel), 'utf8');
   if (v2Pages.includes(rel)) html = shareScripts(rel, html);
+  if (rel === OFFLINE_PAGE) html = html.replace('__V2_GAMES__', () => v2Games.join(' '));
   if (!html.includes('content="__BUILD__"')) throw new Error(rel + ' is missing the <meta name="build" content="__BUILD__"> placeholder');
   fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true });
   let page = html.replace('content="__BUILD__"', () => 'content="' + label + '"');

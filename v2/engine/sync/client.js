@@ -8,7 +8,10 @@
      was not running), and sends what changed a few seconds later, when the page opens or comes back, and when the
      device is online again. Offline, nothing is lost: it sends once it can.
    - What another device changed is put on this device straight away on the libraries and the Play offline page.
-     Inside a game it never changes the saves under the running game: a bar offers to reload with them.
+     Inside a game it never changes the saves under the running game: a bar offers to reload with them. Everything that is
+     not the running game's (another game's, or another profile's: engine/profiles.js) is put in place at once there too.
+   - One code covers every profile on the device; which one is playing here (tl-sync-who) stays here, like every name
+     starting tl-sync.
    - When two devices changed the same save, the newer one wins; the server keeps the other as the earlier save,
      which the Play offline page can restore. When a device is first linked, saves already synced win, and this
      device's own are kept as the earlier saves.
@@ -16,6 +19,10 @@
      anything else, and a device that hears of it deletes what it covers, whatever that device has done since: each change
      sent says which reset the device knew of (d), and the server does not take one that is covered by a newer reset. If the
      game is open here, it stops and has to be opened again (TL.saves.gone). Two devices' marks are merged, never replaced.
+     A deleted profile is the same thing with a mark over everything it had, tl2-reset:@<profile>: an entry can be under two
+     marks, and the later one counts.
+   - Old news (TL.oldNews in profiles.js, noted in tl-sync-old): entries a new version made out of older ones go up with the
+     time 1, so they never win over what someone has done since on another device.
    - The settings every game shares (tl2-settings) change here at once, also inside a game.
    - Without a code, or with the server not set up, it does nothing and the page works as before.
    TL.sync (window.TLSync) is what the Play offline page uses.
@@ -35,16 +42,19 @@
   var tell = function () { listeners.forEach(function (f) { try { f(status()); } catch (e) { /* page */ } }); };
 
   // ---- watching the saves ----
-  function mark(k) { if (!st || skipKey(k) || frozen[k]) return; st.dirty[k] = Date.now(); save(st); soon(); }
+  function mark(k) { if (!st || skipKey(k) || frozen[k]) return; st.dirty[k] = isOld(k) ? 1 : Date.now(); save(st); soon(); }
   proto.setItem = function (k, v) { if (this === ls && frozen[String(k)]) return; set.call(this, k, v); if (this === ls) mark(String(k)); };
   proto.removeItem = function (k) { if (this === ls && frozen[String(k)]) return; remove.call(this, k); if (this === ls) mark(String(k)); };
   proto.clear = function () { var keys = this === ls ? allKeys() : []; clear.call(this); if (this === ls && st) { keys.forEach(mark); save(st); } };
   function allKeys() { var out = []; for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (k !== null && !skipKey(k)) out.push(k); } return out; }
+  // is this what a move from an older version wrote, unchanged since? (the same note as TL.oldNews makes)
+  var OLD = 'tl-sync-old', oldRaw = null, oldMap = {};
+  function isOld(k) { var r = get.call(ls, OLD); if (r !== oldRaw) { oldRaw = r; try { oldMap = JSON.parse(r || '{}') || {}; } catch (e) { oldMap = {}; } } return oldMap[k] !== undefined && oldMap[k] === hash(get.call(ls, k)); }
   // changes made while nothing was watching (another tab, a write before this script ran)
   function look() {
     if (!st) return;
     var now = Date.now(), seen = {};
-    allKeys().forEach(function (k) { seen[k] = 1; if (st.h[k] !== hash(get.call(ls, k)) && !st.dirty[k]) st.dirty[k] = st.fresh && !(k in st.h) ? 1 : now; });
+    allKeys().forEach(function (k) { seen[k] = 1; if (st.h[k] !== hash(get.call(ls, k)) && !st.dirty[k]) st.dirty[k] = (st.fresh && !(k in st.h)) || isOld(k) ? 1 : now; });
     Object.keys(st.h).forEach(function (k) { if (!seen[k] && st.h[k] !== 'x' && !st.dirty[k]) st.dirty[k] = now; });
   }
   function soon(ms) { clearTimeout(timer); timer = setTimeout(function () { sync().catch(function () {}); }, ms === undefined ? 3000 : ms); }
@@ -56,10 +66,11 @@
   function merge(a, b) { var o = {}; [a, b].forEach(function (m) { Object.keys(m).forEach(function (p) { o[p] = Math.max(o[p] || 0, m[p]); }); }); Object.keys(o).forEach(function (p) { if (p !== '*' && o['*'] >= o[p]) delete o[p]; }); return o; }
   var str = function (m) { var o = {}; Object.keys(m).sort().forEach(function (p) { o[p] = m[p]; }); return JSON.stringify(o); };
   function resets() { var out = []; allKeys().forEach(function (k) { if (k.indexOf(MARK) === 0) out.push({ p: 'tl2-' + k.slice(MARK.length) + '-', m: parse(get.call(ls, k)) }); }); return out; }
-  var knows = function (list, k) { for (var i = 0; i < list.length; i++) if (k.indexOf(list[i].p) === 0) return when(list[i].m, k.slice(list[i].p.length)); return 0; };
+  var knows = function (list, k) { var t = 0; for (var i = 0; i < list.length; i++) if (k.indexOf(list[i].p) === 0) t = Math.max(t, when(list[i].m, k.slice(list[i].p.length))); return t; };          // (a game's own mark and its profile's)
   var saves = function () { return w.TL && w.TL.saves; };
   var lift = function (f) { return saves() && saves().free ? saves().free(f) : f(); };
   var stopped = null;          // the game open here, once it has been reset elsewhere: what comes for it now can be put in place
+  var covers = function (id) { return !!saves() && (saves().covers ? saves().covers(id, w.TL.running) : w.TL.running === id); };
   function hear(k, v) {
     var id = k.slice(MARK.length), P = 'tl2-' + id + '-', mine = parse(get.call(ls, k)), theirs = parse(v), all = merge(mine, theirs), hit = false;
     allKeys().forEach(function (q) {
@@ -70,7 +81,7 @@
     var news = Object.keys(theirs).some(function (p) { return theirs[p] > when(mine, p); });
     if (str(all) !== str(mine)) set.call(ls, k, str(all));
     if (str(all) === str(theirs)) { st.h[k] = hash(get.call(ls, k)); delete st.dirty[k]; }          // (else ours knows more: it goes up)
-    if ((hit || news) && saves() && w.TL.running === id) { stopped = P; saves().gone(id); }
+    if ((hit || news) && covers(id)) { stopped = P; saves().gone(id); }
   }
 
   // ---- talking to the server ----
@@ -79,9 +90,17 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || ('The sync server answered ' + r.status)); e.info = j; e.status = r.status; throw e; } return j; }); });
   }
   var came = {};          // what linking up put on this device (link() says so, for the confirmation)
+  // does this entry wait until the page is opened again? (the running game's own; on a version 1 game's page, every version 1 one)
+  function waits(k) {
+    if (apply) return false;
+    var r = w.TL && w.TL.running; if (!r) return k.indexOf('tl2-') !== 0;
+    if (k.indexOf('tl2-' + r + '-') !== 0) return false;
+    return !(w.TL.elsewhere && w.TL.elsewhere(k.slice(5 + r.length)));          // (a save file that is not the open one: app.js)
+  }
   function putLocal(c) {
+    try { lift(function () { if (c.v === null) remove.call(ls, c.k); else set.call(ls, c.k, c.v); }); }
+    catch (e) { var full = new Error('no room'); full.info = { space: true }; throw full; }          // (it is asked for again next time)
     if (c.v !== null) came[c.k] = 1;
-    lift(function () { if (c.v === null) remove.call(ls, c.k); else set.call(ls, c.k, c.v); });
     st.h[c.k] = hash(c.v); delete st.dirty[c.k];
   }
   // what another device changed; returns the lowest seq left waiting (inside a game), so it is asked for again later
@@ -92,8 +111,8 @@
       if (skipKey(c.k) || c.k.indexOf(MARK) === 0) return;
       if (!st.dirty[c.k] && hash(get.call(ls, c.k)) === hash(c.v)) { st.h[c.k] = hash(c.v); delete pending[c.k]; return; }          // already so here
       if (st.dirty[c.k] && st.dirty[c.k] > c.t) return;                    // ours is newer: it goes up next time
-      if (apply || (stopped && c.k.indexOf(stopped) === 0)) putLocal(c);
-      else if (c.k === LIVE) { putLocal(c); if (w.TL && w.TL.settings) w.TL.settings.refresh(); }
+      if (c.k === LIVE) { putLocal(c); if (w.TL && w.TL.settings) w.TL.settings.refresh(); }
+      else if (!waits(c.k) || (stopped && c.k.indexOf(stopped) === 0)) putLocal(c);
       else if (st.h[c.k] !== hash(c.v)) { pending[c.k] = c; if (c.seq && (!low || c.seq < low)) low = c.seq; }
     });
     if (!apply && Object.keys(pending).length) bar();
@@ -107,18 +126,18 @@
     var code = st.code;
     busy = (function loop() {
       var isMark = function (k) { return k.indexOf(MARK) === 0 ? 0 : 1; }, know = resets();
-      var keys = Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).sort(function (a, b) { return isMark(a) - isMark(b); }).slice(0, 150);          // (resets go first)
-      var sent = keys.map(function (k) { var v = get.call(ls, k); return { k: k, v: v, t: st.dirty[k], h: hash(v) }; });
+      var keys = Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).sort(function (a, b) { return isMark(a) - isMark(b); }).slice(0, 150), size = 0;          // (resets go first)
+      var sent = keys.map(function (k) { var v = get.call(ls, k); return { k: k, v: v, t: st.dirty[k], h: hash(v) }; }).filter(function (c, i) { size += c.v ? c.v.length : 0; return !i || size < 2e6; });          // (about 2 MB at a time)
       return post('', code, { since: st.seq || 0, changes: sent.map(function (c) { return { k: c.k, v: c.v, t: c.t, d: knows(know, c.k) }; }) }).then(function (r) {
         if (!st || st.code !== code) return;
         sent.forEach(function (c) { st.h[c.k] = c.h; if (st.dirty[c.k] === c.t && hash(get.call(ls, c.k)) === c.h) delete st.dirty[c.k]; });
         var low = take(r.changes || []); st.seq = low ? Math.max(0, Math.min(r.seq, low - 1)) : r.seq;
         st.fresh = false; st.err = ''; st.at = Date.now(); save(st);
         if (Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).length && sent.length) return loop();
-      }, function (e) {
+      }).catch(function (e) {
         if (!st) return;
         if (e.info && e.info.tooBig) { st.skip.push(e.info.tooBig); save(st); return loop(); }
-        st.err = e.info && e.info.setup ? 'setup' : e.status ? e.message : 'offline'; save(st);
+        st.err = e.info && e.info.space ? 'This device has no room left for more saves.' : e.info && e.info.setup ? 'setup' : e.status ? e.message : 'offline'; save(st);
       });
     })().then(function () { busy = null; tell(); return status(); }, function () { busy = null; tell(); return status(); });
     return busy;

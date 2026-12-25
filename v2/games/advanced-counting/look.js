@@ -2,16 +2,17 @@
    Advanced Counting: its own screens on the engine (engine/look.js). These are the v1 screens themselves (look-ui.js:
    v1's ui script with the short list of changes in look-ui.patches.json that connect it to the engine), in v1's
    stylesheet (look.css.js, byte for byte) and with v1's own sounds (sound.js): the main menu with its fan of cards, the
-   profiles, Start and Continue, the High Scores (and practice from them), How to play, Settings, the table with its
+   name of who is playing, Start and Continue, the High Scores (and practice from them), How to play, Settings, the table with its
    cards, Turn them down, the results with their records, and the game menu.
    The engine runs the rest: the rules (the old game's own, in game.js), Undo, saving, online play, watching and its menu
-   (TL.menu's rows are in this game's own menu). The profiles and their records stay on the device, as in v1.
+   (TL.menu's rows are in this game's own menu). The records are those of the library's profile that is playing
+   (engine/profiles.js, which also took over the profiles this game used to have).
    ===================================================================== */
 (function (root) {
   'use strict';
-  const NS = 'tl2-advanced-counting-look-', OLD = 'tabletop-library-advanced-counting-';
+  const NS = TL.store('advanced-counting').prefix + 'look-', OLD = 'tabletop-library-advanced-counting-';
   // once: the profiles (with their records) from the old game come along (its key is only read)
-  const carryOld = () => TL.saves.carry('advanced-counting', 'look-carried', [['look-profiles', OLD + 'profiles']]);
+  const carryOld = () => { TL.saves.carry('advanced-counting', 'look-carried', [['look-profiles', OLD + 'profiles']]); TL.profiles.adopt(); };
   const CSS = typeof AdvancedCountingLookCSS === 'string' ? AdvancedCountingLookCSS : '';
   // v1 painted its green baize on the page itself (body::before); here it goes on the look's own places
   const baize = () => { const m = /body::before\s*\{[^}]*?background:\s*([^;]*);/.exec(CSS); return m ? `.tl-look[data-game="advanced-counting"],.tl-look-front.ac-front{background:${m[1]};}` : ''; };
@@ -20,7 +21,7 @@
   let frontCtx = null, api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, sending = 0, last = '', lastKey = '', frontScreen = 'menu';
   const play = mv => { if (!api) return { ok: false, error: 'not now' }; sending++; try { return api.play(mv); } finally { sending--; } };
   const host = el => ({
-    ns: NS, key,
+    ns: NS, key, who: () => TL.profiles.name(),
     app: () => el,
     // a deal: from the main menu a new game (the level, practice or not, the seed and when the clock starts); at the table a move
     deal(levelIndex, practice, seed, now) {
@@ -55,9 +56,7 @@
     settingChanged(id) { if (id === 'sound') for (const u of [tableUI, frontUI]) if (u) u.soundIs(TL.settings.values.sound); },
     resets: [
       { id: 'game', label: 'Round in progress' },
-      { id: 'scores', label: 'High scores', note: 'Every profile\u2019s records, and the level Continue goes to', keys: [],
-        edit: { 'look-profiles': text => { const st = Engine.Profiles.restore(text); for (const p of st.profiles) { p.highest = null; p.levels = {}; } return Engine.Profiles.serialize(st); } } },
-      { id: 'profiles', label: 'Profiles', note: 'Everyone\u2019s name; it starts with Player 1 again', keys: ['look-profiles'], with: ['scores'] },
+      { id: 'scores', label: 'High scores', note: 'And the level Continue goes to', keys: ['look-records', 'look-profiles', 'look-profiles-from'] },
     ],
     mount(R, a) {
       api = a; carryOld();

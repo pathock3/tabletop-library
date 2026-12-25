@@ -8,7 +8,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  const NS = 'tl2-kingslayer-look-', OLD = 'kingslayer-';
+  const NS = TL.store('kingslayer').prefix + 'look-', OLD = 'kingslayer-';
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
   // once: the settings, the Rules Lab's changes, notes and presets, and the tips already seen in the old game come along (its keys are only read)

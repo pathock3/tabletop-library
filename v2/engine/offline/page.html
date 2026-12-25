@@ -51,6 +51,7 @@ input[type=checkbox]:disabled { opacity: .45; }
 .sync textarea { width: 100%; min-height: 64px; margin-top: 10px; border-radius: 12px; border: 0; padding: 10px; font: 14px ui-monospace, Menlo, monospace; background: #120b07; color: var(--cream); }
 .sync ul { margin-top: 10px; } .sync li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; } .sync li span { flex: 1; } .sync li small { display: block; color: var(--dim); font-size: 13px; }
 .sync li button { flex: none; min-height: 44px; font-size: 16px; padding: 0 16px; }
+.sync .apart { display: block; min-height: 0; padding: 0; margin: 12px 0; } .sync .apart span { display: block; margin-bottom: 6px; font-weight: 700; } .sync .apart input { width: 100%; min-height: 54px; border: 0; border-radius: 12px; padding: 0 14px; font: 700 20px -apple-system, system-ui, sans-serif; background: #120b07; color: var(--cream); }
 .sync.first { margin: 0 0 22px; border-color: var(--accent); }
 .done { margin: 0 0 14px; padding: 14px 16px; border-radius: 14px; background: rgba(124,207,106,.14); border: 2px solid rgba(124,207,106,.5); } .done b { display: block; font-size: 20px; color: var(--good); }
 .done.bad { background: rgba(255,177,94,.12); border-color: rgba(255,177,94,.5); } .done.bad b { color: #ffb15e; }
@@ -149,12 +150,21 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
     const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(t).toLocaleDateString(); };
     const when = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     const nameOf = k => { const n = k.toLowerCase().replace(/[^a-z0-9]/g, ''); const g = st && st.games.find(x => { const id = x.key.split('/').filter(Boolean).pop().replace(/[^a-z0-9]/g, ''); return id && n.includes(id); });          // (an original game and its new version have the same name)
-      return g ? g.title + (k.startsWith('tl2-') ? ' (version 2)' : '') : k.startsWith('tl2-') ? 'Version 2 settings' : 'Other saves'; };
+      // another profile's (engine/profiles.js): whose it is, or that they were deleted
+      const m = /^tl2-@([a-z0-9]+)-/.exec(k), P = window.TL && window.TL.profiles, whose = m && P ? P.there(m[1]) ? ', ' + P.name(m[1]) : ', a deleted profile' : '';
+      if (/^tl2-@[a-z0-9]+-profile$/.test(k)) return 'Profile name' + whose;
+      return g ? g.title + (k.startsWith('tl2-') ? ' (version 2' + whose + ')' : '') : k.startsWith('tl2-') ? 'Version 2 settings' : 'Other saves'; };
     // a game's reset (Settings → Reset game data) removes several saves at one moment: one line brings them all back
-    const grouped = h => { const by = new Map(); for (const x of h.filter(x => x.prev_t)) { const k = x.gone ? nameOf(x.k) + '|' + x.t : x.k; by.set(k, (by.get(k) || []).concat(x)); } return [...by.values()]; };
+    // and so does deleting a profile, in every game at once
+    const grouped = h => { const by = new Map(), gonePeople = new Set(h.filter(x => x.gone && /^tl2-@[a-z0-9]+-profile$/.test(x.k)).map(x => /@([a-z0-9]+)/.exec(x.k)[1])); for (const x of h.filter(x => x.prev_t)) { const p = /^tl2-@([a-z0-9]+)-/.exec(x.k), k = x.gone && p && gonePeople.has(p[1]) ? 'profile|' + p[1] : x.gone ? nameOf(x.k) + '|' + x.t : x.k; by.set(k, (by.get(k) || []).concat(x)); } return [...by.values()]; };
+    const wholeProfile = g => g.some(x => x.gone && /^tl2-@[a-z0-9]+-profile$/.test(x.k));
     // A sync link that was opened (or pasted below). It never passes in silence: the panel comes to the top of the page and
     // says what happened. codeIn gives the code, '' for a link that is cut short, null when there is no sync link in it.
     const codeIn = t => { const m = /sync=([^&\s]*)/.exec(t); return m ? (/^[A-Za-z0-9_-]{22,64}$/.test(m[1]) ? m[1] : '') : null; };
+    // linking a device that already has version 2 saves: are they the same person's? If not, they become a profile first (SPEC 3.5b)
+    const gameIds = () => '__V2_GAMES__'.split(' ');          // (filled in by the build)
+    const ownSaves = () => { const P = window.TL && window.TL.profiles; return !!P && P.played('main', gameIds()).length > 0; };
+    let apart = null;          // the name being typed for that profile
     let fromLink = null, news = null;          // news: { ok, head, text }, the answer to a link, shown until the next step
     const cut = { ok: false, head: 'That sync link is incomplete', text: 'Part of it is missing. On the device that already syncs, open Sync saves, tap Show my sync link, and copy the whole link.' };
     function opened(code) {
@@ -166,7 +176,7 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
       render(); box.scrollIntoView({ block: 'center' });
     }
     function linked(s) {
-      const games = [...new Set((s.came || []).map(k => nameOf(k).replace(' (version 2)', '')))].filter(n => !/settings$|^Other saves$/.test(n)), n = games.length;
+      const games = [...new Set((s.came || []).map(k => nameOf(k).replace(/ \(version 2.*\)$/, '')))].filter(n => !/settings$|^Other saves$|^Profile name/.test(n)), n = games.length;
       if (s.err === 'offline') return { ok: true, head: 'This device is linked', text: 'You are offline now. Your saves come over as soon as you are back online.' };
       if (s.err) return { ok: false, head: 'Linked, but nothing has synced yet', text: s.err === 'setup' ? 'Syncing isn\u2019t switched on for this site yet.' : s.err + ' It tries again by itself.' };
       if (!(s.came || []).length) return { ok: true, head: 'This device is linked', text: 'Nothing new came over. If you expected saves here, check on your other device that Sync saves shows this same link.' };
@@ -178,8 +188,14 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
       if (view === 'linking') { box.innerHTML = '<h3>Linking this device\u2026</h3><p class="dim">Fetching your saves.</p>'; return; }
       if (fromLink) {
         box.innerHTML = `<h3>Link this device?</h3><p>This sync link shares game saves with your other devices.</p>
-          <p class="dim">Where both have a save of the same game, the one already synced is kept, and this device\u2019s is kept as an earlier save you can restore below.${s.linked ? ' This device stops using its current sync code.' : ''}</p>
-          <div class="row"><button class="go" data-a="link">Link this device</button><button data-a="nolink">Not now</button></div>`;
+          ${s.linked ? '<p class="dim">This device stops using its current sync code.</p>' : ''}
+          ${ownSaves() && !s.linked ? `<p>This device has saves already, as ${esc(window.TL.profiles.name('main'))}. Are the saves behind the link the same person\u2019s?</p>
+          <p class="dim">The same person: where both have a save of the same game, the one already synced is kept, and this device\u2019s is kept as an earlier save you can restore below. Someone else: this device\u2019s saves become a profile of their own, and both are on every device.</p>
+          ${apart !== null ? `<label class="apart"><span>Name for this device\u2019s profile</span><input id="apart" maxlength="20" value="${esc(apart)}" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label>${msg ? `<p class="warn">${esc(msg)}</p>` : ''}
+          <div class="row"><button class="go" data-a="linkapart">Link this device</button><button data-a="nolink">Not now</button></div>`
+          : '<div class="row"><button class="go" data-a="link">The same person</button><button class="go" data-a="apart">Someone else</button><button data-a="nolink">Not now</button></div>'}`
+          : `<p class="dim">Where both have a save of the same game, the one already synced is kept, and this device\u2019s is kept as an earlier save you can restore below.</p>
+          <div class="row"><button class="go" data-a="link">Link this device</button><button data-a="nolink">Not now</button></div>`}`;
         return;
       }
       if (view === 'paste') {
@@ -202,7 +218,7 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
       if (view === 'link') more = `<p class="dim">Open this link on your other devices (in Safari, then add it to the Home Screen if you like):</p><textarea readonly>${esc(s.link)}</textarea>
         <div class="row"><button class="go" data-a="share">Share\u2026</button><button data-a="copy">Copy</button><button data-a="back">Done</button></div>`;
       else if (view === 'history') more = !hist ? '<p class="dim">Looking\u2026</p>' : `<p class="dim">Each save keeps the one before it. Restoring swaps them, on every device.</p>
-        <ul>${grouped(hist).map(g => `<li><span>${esc(nameOf(g[0].k))}<small>${g.length > 1 ? 'Reset ' + when(g[0].t) + ' \u00b7 brings back what was reset' : `Now: ${when(g[0].t)}${g[0].gone ? ' (removed)' : ''} \u00b7 earlier: ${when(g[0].prev_t)}`}</small></span><button data-a="restore" data-k="${esc(g.map(h => h.k).join('\n'))}">Restore</button></li>`).join('') || '<li><span>No earlier saves yet.</span></li>'}</ul>
+        <ul>${grouped(hist).map(g => `<li><span>${esc(wholeProfile(g) ? 'A deleted profile' : nameOf(g[0].k))}<small>${wholeProfile(g) ? 'Deleted ' + when(g[0].t) + ' \u00b7 brings back everything they had' : g.length > 1 ? 'Reset ' + when(g[0].t) + ' \u00b7 brings back what was reset' : `Now: ${when(g[0].t)}${g[0].gone ? ' (removed)' : ''} \u00b7 earlier: ${when(g[0].prev_t)}`}</small></span><button data-a="restore" data-k="${esc(g.map(h => h.k).join('\n'))}">Restore</button></li>`).join('') || '<li><span>No earlier saves yet.</span></li>'}</ul>
         <div class="row"><button data-a="back">Done</button></div>`;
       else if (view === 'renew') more = `<p>Make a new sync code? The old link stops working, and every other device needs the new link.</p><div class="row"><button class="go" data-a="renew2">Make a new code</button><button data-a="back">Cancel</button></div>`;
       else if (view === 'stop') more = `<p>Stop syncing on this device? Your saves stay on this device and on your other devices.</p><div class="row"><button class="go" data-a="unlink">Stop on this device</button><button data-a="forget">Stop and delete the synced copy</button><button data-a="back">Cancel</button></div>`;
@@ -216,7 +232,14 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
       if (a === 'start') return run(S.start());
       if (a === 'link') { const code = fromLink; fromLink = null; view = 'linking'; msg = ''; render();
         return S.link(code).then(r => { news = linked(r); }, e => { news = { ok: false, head: 'This device could not be linked', text: e.message || String(e) }; }).then(() => { view = 'main'; render(); box.scrollIntoView({ block: 'center' }); }); }
-      if (a === 'nolink') { fromLink = null; news = { ok: false, head: 'Not linked', text: 'Nothing on this device changed. Open the link again whenever you want to link it.' }; return render(); }
+      if (a === 'apart') { const n = window.TL.profiles.name('main'); apart = n === window.TL.profiles.FIRST ? '' : n; msg = ''; render(); return $('apart').focus(); }
+      if (a === 'linkapart') {
+        const r = window.TL.profiles.moveMain($('apart').value, gameIds());
+        if (!r.ok) { apart = $('apart').value; msg = { blank: 'Type a name first.', taken: 'There is already a profile with that name.' }[r.why] || 'This device has no room for that.'; return render(); }
+        apart = null; const code = fromLink; fromLink = null; view = 'linking'; msg = ''; render();
+        return S.link(code).then(r => { news = linked(r); }, e => { news = { ok: false, head: 'This device could not be linked', text: e.message || String(e) }; }).then(() => { view = 'main'; render(); box.scrollIntoView({ block: 'center' }); });
+      }
+      if (a === 'nolink') { fromLink = null; apart = null; msg = ''; news = { ok: false, head: 'Not linked', text: 'Nothing on this device changed. Open the link again whenever you want to link it.' }; return render(); }
       if (a === 'paste') { view = 'paste'; news = null; render(); return $('pasted').focus(); }
       if (a === 'pasted') { const t = $('pasted').value.trim(), c = codeIn(t), bare = /^[A-Za-z0-9_-]{22,64}$/.test(t) ? t : null; if (c || bare) return opened(c || bare); news = c === '' ? cut : { ok: false, head: 'That is not a sync link', text: 'It ends in #sync= and a long code. On the device that already syncs, open Sync saves and tap Show my sync link.' }; return render(); }
       news = null;
@@ -233,10 +256,10 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
       if (a === 'unlink') { view = 'main'; S.unlink(); return render(); }
       if (a === 'forget') { view = 'main'; return run(S.forget()); }
     });
-    const again = () => { if (view !== 'paste') render(); };          // (never under someone's paste)
+    const again = () => { if (view !== 'paste' && apart === null) render(); };          // (never under someone's paste)
     S.onChange(again);
     addEventListener('online', again); addEventListener('offline', again);
-    setInterval(() => { if (view !== 'paste') render(); }, 30000);
+    setInterval(() => { if (view !== 'paste' && apart === null) render(); }, 30000);
     // the link this page was opened with, or that was put in the address bar while it was open
     const look = () => { const c = codeIn(location.hash); if (c === null) return render(); history.replaceState(null, '', location.pathname + location.search); opened(c); };
     addEventListener('hashchange', look); look();

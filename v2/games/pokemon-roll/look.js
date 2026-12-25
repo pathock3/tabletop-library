@@ -10,7 +10,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  const STORE = 'tl2-pokemon-roll-', NS = STORE + 'look-';
+  const STORE = TL.store('pokemon-roll').prefix, NS = STORE + 'look-';
   const clone = x => JSON.parse(JSON.stringify(x));
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
