@@ -14,7 +14,7 @@
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
   // once: the settings chosen in the old game come along (its key is only read)
-  function carryOld() { if (lsGet(NS + 'carried')) return; const v = lsGet(OLD + 'settings'); if (v !== null && lsGet(NS + 'settings') === null) lsSet(NS + 'settings', v); lsSet(NS + 'carried', '1'); }
+  const carryOld = () => TL.saves.carry('thrift-shop', 'look-carried', [['look-settings', OLD + 'settings']]);
   const drives = () => { const S = root.TL && TL.table && TL.table.state && TL.table.state.session; return !S || S.role === 'host'; };
 
   let api = null, tableUI = null, frontEl = null, frontUI = null, resolveFront = null, sending = 0, last = '', starting = false;
@@ -32,11 +32,32 @@
     },
     home() { if (resolveFront) return 'front'; if (api) api.home(); return 'table'; },
     engineMenu() { if (api) api.menu(); },
+    settings: after => TL.settings.open(after),
   });
+
+  // the Settings screen's rows: the numbers a new game starts with, and Debug (v1's own Settings, on the engine's screen)
+  const now = () => { let x = {}; try { x = JSON.parse(lsGet(NS + 'settings') || '{}') || {}; } catch (e) { /* as it comes */ } return Engine.cleanSettings(x); };
+  const put = more => { lsSet(NS + 'settings', JSON.stringify(Engine.cleanSettings(Object.assign({}, now(), more)))); for (const u of [tableUI, frontUI]) if (u) u.ui.settings = now(); };
+  const row = (id, label, more) => Object.assign({ id, label, get: () => now()[id], set: v => put({ [id]: v }) }, more);
+  const tool = (id, label, name, inGame) => ({ id, label, leave: true, run: () => { const u = inGame ? tableUI : frontUI; if (u) u.tool(name); } });
+  function settings(ctx) {
+    const D = GAME_DATA, L = (tableUI || frontUI || {}).LABELS || {}, S = now();
+    return [
+      { heading: 'The next game' },
+      ...Object.keys(L).map(k => row(k, L[k], { number: { min: D.limits[k][0], max: D.limits[k][1], step: D.steps[k] } })),
+      row('botSpeed', 'Computer shoppers\u2019 speed', { choices: Object.keys(D.botSpeeds).map(k => [k, D.botSpeeds[k].label]) }),
+      row('typeBacks', 'Colour-coded card backs', { note: 'Each back in the mess shows its type: Head, Top, Bottom or Accessory', toggle: true }),
+      { id: 'defaults', label: 'Back to the usual numbers', done: 'Back to the usual numbers \u2713', run: () => put(Object.assign({}, D.settings, { debug: now().debug })) },
+      { heading: 'Everything else' }, 'speed', 'text', 'lang',
+      row('debug', 'Debug', { note: 'Shows every face-down card and the computer shoppers\u2019 hands, and opens the art gallery and the invite rules', toggle: true }),
+      ...(S.debug ? [tool('gallery', '\ud83c\udfa8 Art gallery', 'gallery', ctx.inGame), tool('rulesview', '\ud83d\udccb Invite rules', 'rulesview', ctx.inGame)] : []),
+    ];
+  }
 
   const look = {
     css: typeof ThriftShopLookCSS === 'string' ? ThriftShopLookCSS : '',
-    tips: false, sounds: false, endSounds: false,
+    tips: false, sounds: false, endSounds: false, settings,
+    resets: [{ id: 'game' }, { id: 'choices', note: 'The numbers for the next game, and Debug', keys: ['look-settings'] }],
     mount(R, a) {
       api = a; carryOld();
       R.innerHTML = '<div id="app"></div>';

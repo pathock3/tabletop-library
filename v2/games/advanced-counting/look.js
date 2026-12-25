@@ -10,10 +10,8 @@
 (function (root) {
   'use strict';
   const NS = 'tl2-advanced-counting-look-', OLD = 'tabletop-library-advanced-counting-';
-  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
-  // once: the profiles (with their records) and the sound setting from the old game come along (its keys are only read)
-  function carryOld() { if (lsGet(NS + 'carried')) return; for (const k of ['profiles', 'sound']) { const v = lsGet(OLD + k); if (v !== null && lsGet(NS + k) === null) lsSet(NS + k, v); } lsSet(NS + 'carried', '1'); }
+  // once: the profiles (with their records) from the old game come along (its key is only read)
+  const carryOld = () => TL.saves.carry('advanced-counting', 'look-carried', [['look-profiles', OLD + 'profiles']]);
   const CSS = typeof AdvancedCountingLookCSS === 'string' ? AdvancedCountingLookCSS : '';
   // v1 painted its green baize on the page itself (body::before); here it goes on the look's own places
   const baize = () => { const m = /body::before\s*\{[^}]*?background:\s*([^;]*);/.exec(CSS); return m ? `.tl-look[data-game="advanced-counting"],.tl-look-front.ac-front{background:${m[1]};}` : ''; };
@@ -46,11 +44,21 @@
     // leaving the table stops its clock (picked up again on Resume)
     home(screen) { frontScreen = screen || 'menu'; const r = tableUI && tableUI.ui.round; if (r && r.phase !== 'done' && !r.paused) play({ move: 'pause', args: { now: tableUI.ui.now() } }); if (api) api.home(); },
     engineMenu() { if (api) api.menu(); },
+    settings: after => TL.settings.open(after),
+    sound: () => TL.settings.values.sound,
   });
 
   const look = {
     css: CSS + '\n' + baize(),
-    tips: false, sounds: false, endSounds: false,
+    tips: false, sounds: false, sound: true, endSounds: false,
+    settings: ['sound', 'speed', 'text', 'lang'],
+    settingChanged(id) { if (id === 'sound') for (const u of [tableUI, frontUI]) if (u) u.soundIs(TL.settings.values.sound); },
+    resets: [
+      { id: 'game', label: 'Round in progress' },
+      { id: 'scores', label: 'High scores', note: 'Every profile\u2019s records, and the level Continue goes to', keys: [],
+        edit: { 'look-profiles': text => { const st = Engine.Profiles.restore(text); for (const p of st.profiles) { p.highest = null; p.levels = {}; } return Engine.Profiles.serialize(st); } } },
+      { id: 'profiles', label: 'Profiles', note: 'Everyone\u2019s name; it starts with Player 1 again', keys: ['look-profiles'], with: ['scores'] },
+    ],
     mount(R, a) {
       api = a; carryOld();
       R.innerHTML = '<div id="app"></div>';

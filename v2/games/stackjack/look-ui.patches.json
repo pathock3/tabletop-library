@@ -172,5 +172,35 @@
   "find": "<span class=\"rp\">${x.busted ? 'last place' : 'place ' + x.place}",
   "replace": "<span class=\"rp\">${x.busted ? 'bust' : 'place ' + x.place}",
   "count": 1
+ },
+ {
+  "why": "Patrick, Dec 25: Settings is the engine's one screen (engine/settings.js), with this game's own rows in it",
+  "find": "  const settingsHTML = () => sheetBox(`<h2>Settings</h2><button class=\"big\" data-act=\"resettips\">${ui.tipsReset ? 'Tips reset ✓ They will show again' : 'Reset tips'}</button><p>Show every first-time tip again, as if it were your first game.</p><button class=\"big gold\" data-act=\"closesettings\">Done</button>`);\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(the computer players wait while it is open)",
+  "find": "else if (a === 'settings') { ui.settings = true; render(); } else if (a === 'closesettings') { ui.settings = false; ui.tipsReset = false; render(); }",
+  "replace": "else if (a === 'settings') { ui.settings = true; render(); HOST.settings(() => { ui.settings = false; render(); }); }",
+  "count": 1
+ },
+ {
+  "why": "(Reset tips is its row Show every tip again)",
+  "find": "    else if (a === 'resettips') { store.del(TIPS); ui.tipsReset = true; render(); }\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(and the panel is gone)",
+  "find": " + (ui.settings ? settingsHTML() : '')",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(nor its note)",
+  "find": " tipsReset: false,",
+  "replace": "",
+  "count": 1
  }
 ]

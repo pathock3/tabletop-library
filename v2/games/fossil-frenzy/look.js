@@ -55,16 +55,10 @@
   }
   const hintsMode = () => (['auto', 'on', 'off'].includes(pref.get(HINTS_KEY)) ? pref.get(HINTS_KEY) : 'auto');
   const hintsVisible = () => hintsMode() === 'on' || (hintsMode() === 'auto' && !(+pref.get(DONE_KEY) > 0));
-  const soundOn = () => !(root.TL && TL.sound && TL.sound.enabled && !TL.sound.enabled());
-  function setSound(on) {
-    if (TL.sound) TL.sound.on(!!on);
-    try { const k = NS + 'settings', s = JSON.parse(localStorage.getItem(k) || '{}'); s.sound = !!on; localStorage.setItem(k, JSON.stringify(s)); } catch (e) { /* fine */ }
-    if (on && TL.sound) TL.sound.play('tick');
-  }
   const sfx = (name, afterMs = 0) => { const go = () => { try { if (TL.sound) TL.sound.play(name); } catch (e) { /* sound never breaks the game */ } }; if (afterMs) setTimeout(go, afterMs); else go(); };
 
   // ---------------- the screen's own state (what the v1 screen kept besides the game) ----------------
-  const ui = { help: false, fossils: false, settings: null, menu: null, prevUp: new Set(), popTurn: -1, liftKey: '', prevPts: null, filmedTurn: -1,
+  const ui = { help: false, fossils: false, menu: null, prevUp: new Set(), popTurn: -1, liftKey: '', prevPts: null, filmedTurn: -1,
                tip: null, what: null, fx: null, recall: [], tipsSeen: new Set(), lastEvent: '', say: '', slipBase: [], turnCard: false, cardDone: null,
                newGame: false, waiting: false, waitKey: '', holds: new Set(), ending: null, overSeen: false, outcome: null, endSounded: false, gameKey: '', pass: loadPass() };
   let api = null, F = null, st = null, $app = null, $fx = null, $live = null;
@@ -149,7 +143,7 @@
   function newGameReset() {
     endFx(false);
     Object.assign(ui, { prevUp: new Set(), popTurn: -1, liftKey: '', prevPts: null, filmedTurn: -1, tip: null, what: null, recall: [], tipsSeen: new Set(), lastEvent: '', say: '',
-                        waiting: false, waitKey: '', ending: null, overSeen: false, outcome: null, endSounded: false, menu: null, help: false, fossils: false, settings: null });
+                        waiting: false, waitKey: '', ending: null, overSeen: false, outcome: null, endSounded: false, menu: null, help: false, fossils: false });
     ui.holds.delete('wait'); ui.holds.delete('tip'); ui.holds.delete('card'); ui.turnCard = false;
     ui.slipBase = st.slips.slice();
     if (ui.newGame && st.turnNo === 0 && !ui.cardDone) { ui.turnCard = true; if (isBot(st.current)) ui.holds.add('card'); }          // the card that says who goes first (in Pass & Play the engine asks for it as the hand-over card)
@@ -341,7 +335,7 @@
     if (st && st.over && ui.ending && !ui.overSeen && !animating() && !(e.target.closest && e.target.closest('[data-act=menu], [data-act=menu-close]'))) { ui.overSeen = true; endSound(); draw(); return; }          // the board has been seen: now the results
     const el = e.target.closest('[data-act]');
     if (!el) {
-      if (ui.menu || ui.help || ui.fossils || ui.settings || ui.tip) return;
+      if (ui.menu || ui.help || ui.fossils || ui.tip) return;
       if (animating()) { api.hurry(); return; }
       if (tapEndsTurn()) { play('endTurn'); draw(); }
       return;
@@ -365,17 +359,8 @@
         if (st.over || ui.turnCard || ui.tip) break;
         if (ui.waiting) releaseWait(); else if (status(st).canEnd && mine()) play('endTurn');
         break;
-      case 'hints': pref.set(HINTS_KEY, d.v); break;
-      case 'sound': setSound(d.v ? d.v === 'on' : !soundOn()); break;
       case 'help': ui.help = true; ui.menu = null; break;
-      case 'settings': ui.settings = 'open'; ui.menu = null; break;
-      case 'closesettings': ui.settings = null; break;
-      case 'unlock-ask': ui.settings = 'unlock'; break;
-      case 'unlock-no': ui.settings = 'open'; break;
-      case 'unlock-yes': unlockAll(ui.ctx); ui.settings = 'open'; break;
-      case 'reset-ask': ui.settings = 'reset'; break;
-      case 'reset-yes': resetCampaign(ui.ctx); ui.settings = 'open'; break;
-      case 'reset-no': ui.settings = 'open'; break;
+      case 'settings': ui.menu = null; draw(); TL.settings.open(() => draw()); return;
       case 'closehelp': ui.help = false; break;
       case 'fossils': ui.fossils = true; ui.menu = null; break;
       case 'closefossils': ui.fossils = false; break;
@@ -384,7 +369,7 @@
       case 'menu-ask': ui.menu = d.v; break;
       case 'more': ui.menu = null; draw(); api.menu(); return;          // the engine's menu: Undo, online play, the game log, printing, Tabletop Simulator
       case 'retry': ui.menu = null; ui.newGame = true; api.again(); return;
-      case 'quit': ui.menu = null; ui.help = false; ui.fossils = false; ui.settings = null; ui.tip = null; ui.gameKey = ''; api.home(); return;          // (whatever comes back to the table next starts the screen afresh)          // leaving keeps the game: Continue is on the Main Menu
+      case 'quit': ui.menu = null; ui.help = false; ui.fossils = false; ui.tip = null; ui.gameKey = ''; api.home(); return;          // (whatever comes back to the table next starts the screen afresh)          // leaving keeps the game: Continue is on the Main Menu
       case 'replay': if (api && ui.ending) { ui.replaying = true; draw(); if (!api.replay(() => { ui.replaying = false; ui.quiet = true; draw(); })) { ui.replaying = false; draw(); } } return;          // the whole game again (the engine's replay); then back to these results
       case 'again': case 'home': case 'next': { const E = ui.ending; if (!E) return; ui.ending = null; ui.newGame = d.act !== 'home'; E.resolve(d.act === 'next' ? E.next : d.act); return; }
       default: return;
@@ -633,7 +618,6 @@
   const allUnlocked = ctx => !!(ctx && ctx.campaign && LV.every(l => ctx.campaign.unlocked(l.id) || ctx.campaign.beaten(l.id)));
   const unlocked = (ctx, i) => UNLOCK_ALL || levelStates(ctx)[i].state !== 'locked';
   function unlockAll(ctx) { if (ctx && ctx.campaign) LV.forEach(l => ctx.campaign.unlock(l.id)); }
-  function resetCampaign(ctx) { if (ctx && ctx.campaign) ctx.campaign.reset(); pref.del(TIPS_KEY); }
   const passBoard = () => D.passBoards.find(b => b.id === (ui.pass.size || D.passBoardByPlayers[ui.pass.n])) || D.passBoards[0];
 
   // a game kept by the engine: which kind it is and what Continue says about it
@@ -811,23 +795,11 @@
       <details class="fine"><summary>The fine print</summary><ul>${judgments().filter(j => gemValue() || !/^After you peek a gem/.test(j)).map(j => `<li>${esc(j)}</li>`).join('')}</ul></details>
       <button class="big" data-act="closehelp">Close</button></div></div>`;
   }
-  function settingsHTML(ctx, which) {
-    const hm = hintsMode();
-    const seg = `<span class="seg">${['auto', 'on', 'off'].map(v => `<button class="${hm === v ? 'on' : ''}" data-act="hints" data-v="${v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</span>`;
-    const ask = which === 'unlock'
-      ? `<div class="tip warn" role="alertdialog"><h2>Unlock all opponents?</h2><p>Every level opens right away. Playing through the campaign, beating each opponent to unlock the next, is the intended way to learn the game. You can lock them again here at any time.</p>
-           <button class="big" data-act="unlock-yes">Unlock all</button><button class="big alt" data-act="unlock-no">Keep the campaign as is</button></div>`
-      : which === 'reset'
-        ? `<div class="tip warn" role="alertdialog"><h2>Reset the campaign?</h2><p>Every opponent you have beaten goes back to locked, except Beginner, and unlocking all opponents is switched off. Games in progress are not affected.</p>
-             <button class="big danger" data-act="reset-yes">Reset campaign</button><button class="big alt" data-act="reset-no">Keep my progress</button></div>` : '';
-    const campaignRows = `${allUnlocked(ctx) ? '<p class="ok">✓ All opponents are unlocked.</p>' : '<button class="ghost" data-act="unlock-ask">Unlock all opponents…</button>'}<button class="ghost" data-act="reset-ask">Reset campaign…</button>`;
-    const on = soundOn(), soundSeg = `<span class="seg">${[['on', 'On'], ['off', 'Off']].map(([v, t]) => `<button class="${(on ? 'on' : 'off') === v ? 'on' : ''}" data-act="sound" data-v="${v}">${t}</button>`).join('')}</span>`;
-    return `<div class="screen help settings" style="z-index:6"><div class="sheet"><h1>Settings</h1>
-      <h3>Sound effects</h3><p>${soundSeg}</p>
-      <h3>Prompts above the board</h3><p>${seg}</p><p class="dim">Auto shows them until you have finished one game on this device.</p>
-      ${ctx && ctx.campaign ? `<h3>Campaign</h3>${campaignRows}` : ''}
-      <button class="big" data-act="closesettings">Done</button></div>${ask ? `<div class="tipback mid">${ask}</div>` : ''}</div>`;
-  }
+  // the Settings screen's rows; resetting the campaign is part of Reset game data there
+  const settings = () => ['sound', { use: 'hints', key: 'look-hints', note: 'Auto shows them until you have finished one game.' }, { use: 'again', run: () => pref.del(TIPS_KEY) },
+    ...(ui.ctx && ui.ctx.campaign ? [{ id: 'unlock', label: allUnlocked(ui.ctx) ? '\u2713 All opponents are unlocked' : 'Unlock all opponents\u2026', off: allUnlocked(ui.ctx), run: () => unlockAll(ui.ctx),
+      ask: { title: 'Unlock all opponents?', text: 'Every level opens right away. Playing through the campaign, beating each opponent to unlock the next, is the intended way to learn the game. To lock them again, reset the campaign here.', yes: 'Unlock all', no: 'Keep the campaign as is', risky: false } }] : []),
+    'speed', 'text', 'lang'];
 
   // a reminder about tiles on the table must never hide them: the "What's that?" button moves up, the found-map note points at the map (v1)
   function syncTip() {
@@ -847,7 +819,7 @@
 
   function draw() {
     if (!$app || !st) return;
-    $app.innerHTML = gameHTML() + (ui.help ? helpHTML(true) : '') + (ui.fossils ? fossilsHTML() : '') + (ui.settings ? settingsHTML(ui.ctx, ui.settings) : '');
+    $app.innerHTML = gameHTML() + (ui.help ? helpHTML(true) : '') + (ui.fossils ? fossilsHTML() : '');
     syncTip();
   }
 
@@ -855,7 +827,11 @@
   const look = {
     // (plus: the Tiles button beside the menu, the characters on the Campaign screen, the top three under each)
     css: root.TornTreasureLookCSS + '\n.q.tiles-btn { left: 96px; font-size: 19px; letter-spacing: .02em; }\n.lvl .lv-rank { font-size: 14px; opacity: .75; }\n.lvl .lv-tops { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; margin-top: 2px; }\n.lvl .lv-top b { font-size: 14px; }\n.lvl .lv-top i { font-style: normal; opacity: .7; }\n.over-sheet .top3 { color: #f2c94c; font-weight: 700; }',
-    tips: false, autoMoves: false, endSounds: false,
+    tips: false, autoMoves: false, endSounds: false, settings,
+    resets: [
+      { id: 'campaign', note: 'The opponents you beat or unlocked, and your top three against each' },
+      { id: 'game', keys: ['look-recall'] }, { id: 'tips', keys: ['look-tips'] },
+      { id: 'choices', note: 'Prompts, and the names and board of Pass & Play', keys: ['look-hints', 'look-games-finished', 'look-passplay'] }],
     mount(R, a) {
       api = a;
       R.innerHTML = DEFS + '<div id="app"></div><div id="fx" aria-hidden="true"></div><div id="live" class="sr" role="status" aria-live="polite"></div>';
@@ -894,14 +870,14 @@
       return new Promise(resolve => {
         Fr.innerHTML = DEFS + '<div id="app"></div>';
         const A = Fr.querySelector('#app');
-        const fs = { screen: 'home', mode: 'campaign', help: false, settings: null };
+        const fs = { screen: 'home', mode: 'campaign', help: false };
         // one table, a camera (engine/camera.js): the Campaign is to the right of the front screen, Pass & Play to the left, Continue-or-new below
         const cam = root.TL && TL.camera ? TL.camera.create(A, { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, pass: { x: -1, y: 0 }, resume: { x: 0, y: 1 } }, reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) }) : null;
         const begin = c => { ui.newGame = true; ui.cardDone = null; resolve(c); };
         const drawFront = () => {
           const html = fs.screen === 'resume' ? resumeHTML(fs, ctx) : fs.screen === 'pass' ? passHTML() : fs.screen === 'campaign' ? campaignHTML(fs, ctx) : homeHTML(fs, ctx);
           if (cam) cam.before(fs.screen);
-          A.innerHTML = html + (fs.help ? helpHTML(false) : '') + (fs.settings ? settingsHTML(ctx, fs.settings) : '');
+          A.innerHTML = html + (fs.help ? helpHTML(false) : '');
           if (cam) cam.after(fs.screen);
         };
         Fr.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.act === 'name') { ui.pass.names[+el.dataset.i] = el.value.slice(0, 14); pref.set(PASS_KEY, JSON.stringify(ui.pass)); } });
@@ -920,15 +896,7 @@
             case 'level': if (unlocked(ctx, +d.i)) { begin({ action: 'new', players: campaignPlayers(+d.i), level: LV[+d.i].id }); return; } break;
             case 'help': fs.help = true; break;
             case 'closehelp': fs.help = false; break;
-            case 'settings': fs.settings = 'open'; break;
-            case 'closesettings': fs.settings = null; break;
-            case 'unlock-ask': fs.settings = 'unlock'; break;
-            case 'unlock-no': case 'reset-no': fs.settings = 'open'; break;
-            case 'unlock-yes': unlockAll(ctx); fs.settings = 'open'; break;
-            case 'reset-ask': fs.settings = 'reset'; break;
-            case 'reset-yes': resetCampaign(ctx); fs.settings = 'open'; break;
-            case 'hints': pref.set(HINTS_KEY, d.v); break;
-            case 'sound': setSound(d.v === 'on'); break;
+            case 'settings': TL.settings.open(drawFront); return;
             default: return;
           }
           drawFront();

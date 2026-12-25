@@ -4,7 +4,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## How it is built
 
-- `data.js`, `rules.js` and `bots.js`: the old game's data (the factions, the boards, every card), rules (its `Engine` script) and computer (its `Bots` script), byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the 14 changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js this-means-war`, and a test checks that nothing else differs.
+- `data.js`, `rules.js` and `bots.js`: the old game's data (the factions, the boards, every card), rules (its `Engine` script) and computer (its `Bots` script), byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js this-means-war`, and a test checks that nothing else differs.
 - `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (yours, the other side's in pass and play, and the computer's, which the screen plays at v1's pace; online, only the host's screen plays it). The main menu and choosing a board and a side are the engine's front screen, and Continue is the engine's saved game. The menu has "Undo, online play and more"; the Undo buttons sit at the bottom left. The old game's own one-step undo while moving is still there.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state, with what the old page saved beside it (against the computer or pass and play, and your side).
 - `pieces.js`: a deck of role cards for each side, the flags, castle markers and unit markers, for Tabletop Simulator and print and play.
@@ -35,3 +35,7 @@ None so far.
 ## Each side on its own device (Dec 24)
 - Pass and play is now two engine seats (Red and Blue), so it can be played online, each side on its own device: each side acts only for itself, sees the board as its own side, and gets no pass-the-device cover (the engine's frame.own). At one shared screen v1's own cover is the hand-over, as before.
 - Known limit: each device is sent the whole game and draws only its own side's hand, as v1's screen does; a curious player with the browser's developer tools could read the other hand. Hiding it in the data too would mean changing what v1's screen reads.
+
+## Settings (2026-12-25)
+
+Settings is new here (v1 had none): beside How to Play on the main menu, and in the menu. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).

@@ -94,5 +94,71 @@
   "find": "  window.AdvancedCountingUI = { ui, render, onClick, audio, fitBoard, startClimb, dealRound, goMenu, goScores, okTap };\n  render();\n})();",
   "replace": "  window.AdvancedCountingUI = { ui, render, onClick, audio, fitBoard, startClimb, dealRound, goMenu, goScores, okTap };\n  return {\n    ui, render, sfx,\n    // the engine's round, a fresh copy after every move; a round from elsewhere (Undo, online play) closes the results and menus\n    setRound(r, fresh) { const was = ui.round; ui.round = r; ui.screen = 'play'; if (fresh) { ui.results = null; ui.gameMenu = false; ui.rules = false; ui.profileMenu = null; if (!was || HOST.key(was) !== HOST.key(r)) ui.built = null; } },\n    // the main menu or the scores (the profiles read again: the table may have set records)\n    front(screen) { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = pref.get(SOUND_KEY) !== 'off'; audio.setEnabled(ui.sound); ui.round = null; ui.results = null; ui.built = null; ui.rules = false; ui.settings = false; ui.gameMenu = false; ui.profileMenu = null; ui.screen = screen === 'scores' ? 'scores' : 'menu'; render(); },\n    // a game started from the main menu: the profile chosen there, and the riffle of the deal\n    dealt() { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = pref.get(SOUND_KEY) !== 'off'; audio.setEnabled(ui.sound); sfx('riffle'); },\n  };\n};",
   "count": 1
+ },
+ {
+  "why": "Patrick, Dec 25: Settings is the engine's one screen (engine/settings.js), with this game's own rows in it",
+  "find": "  function settingsHTML() {\n    const seg = `<span class=\"seg\">${[['on', 'On'], ['off', 'Off']].map(([v, t]) => `<button class=\"${(ui.sound ? 'on' : 'off') === v ? 'on' : ''}\" data-act=\"sound\" data-v=\"${v}\">${t}</button>`).join('')}</span>`;\n    return `<div class=\"over rules settings\" data-act=\"noop\"><div class=\"sheet\"><h2>${esc(T.settings)}</h2><div class=\"setrow\"><span>${esc(T.soundLabel)}</span>${seg}</div>\n      <button class=\"btn gold done\" data-act=\"closesettings\">${esc(T.done)}</button></div></div>`;\n  }\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(it opens from the main menu's Settings and, new here, from the game menu; the clock waits while it is open)",
+  "find": "      case 'settings': ui.settings = true; break;\n      case 'closesettings': ui.settings = false; break;\n",
+  "replace": "      case 'settings': openSettings(); return;\n",
+  "count": 1
+ },
+ {
+  "why": "(and the panel is gone)",
+  "find": " + (ui.settings && ui.screen === 'menu' ? settingsHTML() : '');",
+  "replace": ";",
+  "count": 1
+ },
+ {
+  "why": "(the clock waits, as it does for How to play)",
+  "find": "  document.addEventListener('visibilitychange', () => {\n    const r = ui.round; if (!r) return;",
+  "replace": "  function openSettings() {\n    const r = ui.round, on = r && ui.screen === 'play'; ui.gameMenu = false; ui.settings = true; if (on) { HOST.pause(ui.now()); render(); }\n    HOST.settings(() => { ui.settings = false; if (on && !document.hidden && !ui.rules) HOST.resume(ui.now()); render(); });\n  }\n  document.addEventListener('visibilitychange', () => {\n    const r = ui.round; if (!r) return;",
+  "count": 1
+ },
+ {
+  "why": "(also when the page comes back while it is open)",
+  "find": "else if (!ui.rules) HOST.resume(ui.now());\n  });",
+  "replace": "else if (!ui.rules && !ui.settings) HOST.resume(ui.now());\n  });",
+  "count": 1
+ },
+ {
+  "why": "(in the game menu)",
+  "find": "<button data-act=\"engine\">Undo, online play and more</button></div>`",
+  "replace": "<button data-act=\"settings\">${esc(T.settings)}</button><button data-act=\"engine\">Undo, online play and more</button></div>`",
+  "count": 1
+ },
+ {
+  "why": "Sound is one setting for every game (TL.settings); this screen's own sounds follow it",
+  "find": "    sound: pref.get(SOUND_KEY) !== 'off',",
+  "replace": "    sound: HOST.sound(),",
+  "count": 1
+ },
+ {
+  "why": "(its switch is on the Settings screen)",
+  "find": "      case 'sound': ui.sound = d.v ? d.v === 'on' : !ui.sound; pref.set(SOUND_KEY, ui.sound ? 'on' : 'off'); audio.setEnabled(ui.sound); sfx('tick'); break;\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(its old key is not read any more)",
+  "find": "const STORE_KEY = NS + 'profiles', SOUND_KEY = NS + 'sound';",
+  "replace": "const STORE_KEY = NS + 'profiles';",
+  "count": 1
+ },
+ {
+  "why": "(nor when the front screen or a deal comes up)",
+  "find": "ui.sound = pref.get(SOUND_KEY) !== 'off';",
+  "replace": "ui.sound = HOST.sound();",
+  "count": 2
+ },
+ {
+  "why": "(and it can change while the screen is up)",
+  "find": "    // a game started from the main menu: the profile chosen there",
+  "replace": "    soundIs(on) { ui.sound = !!on; audio.setEnabled(ui.sound); if (on) sfx('tick'); },\n    // a game started from the main menu: the profile chosen there",
+  "count": 1
  }
 ]

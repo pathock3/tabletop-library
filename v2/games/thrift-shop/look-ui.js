@@ -171,15 +171,6 @@ const ThriftShopV1UI = (HOST) => {
       <div class="table"><div class="mess-strip">${mess}</div><div class="credit">A game by Latrelle Bright, Emily Blim &amp; Patrick Blim-Hockberger · ${esc(buildStamp())}</div></div></div>`;
   }
   const LABELS = { bots: 'Computer shoppers', rounds: 'Rounds per game', thriftSecs: 'Thrifting timer (seconds)', startHand: 'Starting hand (cards)', handLimit: 'Hand limit', maxPlayed: 'Most cards in a look' };
-  function settingsHTML() {
-    const S = ui.settings, rows = Object.keys(LABELS).map(k => `<div class="ctl ${S[k] !== D.settings[k] ? 'chg' : ''}"><label>${LABELS[k]}</label><div class="step"><button data-act="num" data-k="${k}" data-d="-${D.steps[k]}" aria-label="less">−</button><b>${S[k]}</b><button data-act="num" data-k="${k}" data-d="${D.steps[k]}" aria-label="more">+</button></div></div>`).join('');
-    return `<div class="screen"><div class="top"><button class="btn sm alt" data-act="menu">‹ Back</button><h2>Settings</h2><button class="btn sm alt" data-act="resetsettings">Defaults</button></div><div class="scroll"><div class="panel"><div style="color:var(--dim);font-size:15px">Changes apply to the next game. They are kept on this device.</div>${rows}
-      <div class="ctl"><label>Bot speed</label><div class="row">${Object.keys(D.botSpeeds).map(k => `<button class="chip ${S.botSpeed === k ? 'on' : ''}" data-act="speed" data-k="${k}">${D.botSpeeds[k].label}</button>`).join('')}</div></div>
-      <div class="ctl ${S.typeBacks !== D.settings.typeBacks ? 'chg' : ''}"><label>Colour-coded card backs: the back of every card in the mess shows its type (Head, Top, Bottom or Accessory)</label><button class="chip ${S.typeBacks ? 'on' : ''}" data-act="typebacks">${S.typeBacks ? 'On' : 'Off'}</button></div>
-      <div class="ctl"><label>Debug: show every face-down card and the bots’ hands, and unlock the art gallery and invite rules</label><button class="chip ${S.debug ? 'on' : ''}" data-act="debug">${S.debug ? 'On' : 'Off'}</button></div>
-      ${S.debug ? '<div class="row"><button class="btn sm" data-act="gallery">🎨 Art gallery</button><button class="btn sm" data-act="rulesview">📋 Invite rules</button></div>' : ''}</div></div>
-      <button class="btn gold" style="width:min(760px,100%)" data-act="play">Play with these settings</button></div>`;
-  }
   // the art gallery: every card's picture, by type, on the card or on the figure; plus the four card backs
   function galleryHTML() {
     const t = ui.galleryType, idxs = CARDS.map((c, i) => i).filter(i => CARDS[i].type === t), missing = CARDS.map((c, i) => i).filter(i => !Art.has(i)).length;
@@ -207,7 +198,7 @@ const ThriftShopV1UI = (HOST) => {
     const sh = ui.sheet; if (!sh) return '';
     let body = '';
     if (sh.t === 'how') body = `<div class="howto"><h3 style="font-size:28px">How to play Thrift Shop</h3>${howText()}</div><button class="btn gold" data-act="closesheet">Got it</button>`;
-    else if (sh.t === 'menu') body = `<h3>Menu</h3><button class="btn" data-act="sheet" data-s="how">How to play</button><button class="btn" data-act="log">Round log</button><div class="ctl" style="border:0"><label>Debug view (show all cards)</label><button class="chip ${ui.settings.debug ? 'on' : ''}" data-act="debug">${ui.settings.debug ? 'On' : 'Off'}</button></div>${ui.settings.debug ? '<button class="btn alt" data-act="gallery">🎨 Art gallery</button><button class="btn alt" data-act="rulesview">📋 Invite rules</button>' : ''}
+    else if (sh.t === 'menu') body = `<h3>Menu</h3><button class="btn" data-act="sheet" data-s="how">How to play</button><button class="btn" data-act="log">Round log</button><button class="btn" data-act="settings">⚙ Settings</button>${ui.settings.debug ? '<button class="btn alt" data-act="gallery">🎨 Art gallery</button><button class="btn alt" data-act="rulesview">📋 Invite rules</button>' : ''}
       <button class="btn ${ui.quit ? 'gold' : ''}" data-act="newgame">${ui.quit ? 'Tap again to abandon this game' : 'New game'}</button><button class="btn" data-act="engine">Undo, online play and more</button><button class="btn" data-act="menu">Main menu</button>${LIB ? `<a class="btn" href="${D.library.href}">‹ Library</a>` : ''}<button class="btn alt" data-act="closesheet">Back to the table</button>`;
     else if (sh.t === 'log') body = `<h3>Round log</h3><textarea class="log" id="logtext" readonly>${esc(ui.s ? E.logText(ui.s) : '')}</textarea><div class="row"><button class="btn gold" data-act="copylog">Copy</button><button class="btn alt" data-act="closesheet">Close</button></div>`;
     return `<div class="sheet-bg" data-act="bg"><div class="sheet ${sh.t === 'how' ? 'full' : ''} ${sh.t === 'log' ? 'sheetwide' : ''}">${body}</div></div>`;
@@ -218,7 +209,6 @@ const ThriftShopV1UI = (HOST) => {
   function render() {
     let h;
     if (ui.screen === 'menu') h = menuHTML();
-    else if (ui.screen === 'settings') h = settingsHTML();
     else if (ui.screen === 'gallery') h = galleryHTML();
     else if (ui.screen === 'rules') h = rulesViewHTML();
     else {
@@ -332,11 +322,7 @@ const ThriftShopV1UI = (HOST) => {
 
   // ---------- clicks ----------
   const H = {
-    play() { startGame(); }, settings() { ui.screen = 'settings'; render(); }, menu() { ui.sheet = null; ui.paused = false; ui.quit = false; cancelGesture(); if (HOST.home() === 'table') return; ui.screen = 'menu'; render(); },
-    num(d) { const [lo, hi] = D.limits[d.k]; ui.settings = E.cleanSettings(Object.assign({}, ui.settings, { [d.k]: Math.max(lo, Math.min(hi, ui.settings[d.k] + (+d.d))) })); saveSettings(); render(); },
-    speed(d) { ui.settings.botSpeed = d.k; saveSettings(); render(); },
-    debug() { ui.settings.debug = !ui.settings.debug; saveSettings(); render(); },
-    resetsettings() { ui.settings = E.cleanSettings({}); saveSettings(); render(); },
+    play() { startGame(); }, settings() { HOST.settings(() => { ui.settings = E.cleanSettings(store.get('settings', {})); render(); }); }, menu() { ui.sheet = null; ui.paused = false; ui.quit = false; cancelGesture(); if (HOST.home() === 'table') return; ui.screen = 'menu'; render(); },
     gallery() { ui.fromGame = !!(ui.s && ui.screen === 'game'); ui.sheet = null; ui.screen = 'gallery'; render(); }, rulesview() { ui.sheet = null; ui.screen = 'rules'; render(); },
     gtype(d) { ui.galleryType = d.t; render(); }, gfig() { ui.onFigure = !ui.onFigure; render(); }, backgame() { ui.screen = 'game'; ui.paused = false; ui.last = Date.now(); render(); },
     sheet(d) { ui.sheet = { t: d.s }; ui.paused = true; render(); }, closesheet() { ui.sheet = null; ui.paused = false; ui.last = Date.now(); render(); }, bg() { H.closesheet(); },
@@ -355,7 +341,6 @@ const ThriftShopV1UI = (HOST) => {
       else next = [d.imp];
       E.apply(s, { type: 'setTraits', seat: ME, slot: d.slot, traits: next }); patchBuild();
     },
-    typebacks() { ui.settings.typeBacks = !ui.settings.typeBacks; saveSettings(); render(); },
     done() { HOST.move('done'); ui.sel = []; render(); },
     keepswap() { E.apply(ui.s, { type: 'keepSwap', seat: ME }); ui.sel = []; render(); },
     next() { E.apply(ui.s, { type: 'next', seat: ME }); ui.elapsed = 0; ui.sel = []; render(); },
@@ -380,6 +365,7 @@ const ThriftShopV1UI = (HOST) => {
     },
     // a new game: as v1's start set up its screen
     started() { ui.sel = []; ui.sheet = null; ui.paused = false; ui.elapsed = 0; ui.botNext = []; ui.quit = false; ui.last = Date.now(); },
+    LABELS, tool(name) { H[name]({}); },
     front() { cancelGesture(); ui.settings = E.cleanSettings(store.get('settings', {})); ui.screen = 'menu'; ui.s = null; ui.sheet = null; ui.paused = false; ui.quit = false; render(); },
   };
 };

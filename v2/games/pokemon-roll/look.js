@@ -17,11 +17,8 @@
 
   // once: the Pokédex, the Hall of Fame, the records and the settings already made come along (copied from the earlier /v2/ page, else
   // from the old game; those keys are only read)
-  function carryOld() {
-    if (lsGet(NS + 'carried')) return;
-    for (const k of ['dex', 'hof', 'scores', 'trainers-seen', 'dexfound2', 'dexcards', 'dexshiny', 'dexcaught', 'tips', 'set']) { const v = lsGet(STORE + k) !== null ? lsGet(STORE + k) : lsGet('pokemon-roll-' + k); if (v !== null && lsGet(NS + k) === null) lsSet(NS + k, v); }
-    lsSet(NS + 'carried', '1');
-  }
+  const KEPT = ['dex', 'hof', 'scores', 'trainers-seen', 'dexfound2', 'dexcards', 'dexshiny', 'dexcaught', 'tips', 'set'];
+  const carryOld = () => TL.saves.carry('pokemon-roll', 'look-carried', KEPT.map(k => ['look-' + k, STORE + k, 'pokemon-roll-' + k]));
 
   // v1 painted its wooden table on the page itself; here it goes on the look's own place
   const woodCSS = () => { const m = /(^|\})\s*html\{([^}]*background-image[^}]*)\}/.exec(root.PokemonRollLookCSS || ''); return m ? `.tl-look[data-game="pokemon-roll"],.tl-look-front.pr-front{${m[2]}}` : ''; };
@@ -74,6 +71,7 @@
     replay() { if (api) api.replay(() => { if (V) V.render(); }); },          // (the whole game again, played back on the table; then the Champion screen)
     keepgoing() { const r = play({ move: 'keepgoing' }); if (ending && r.ok) { const e = ending; ending = null; e('stay'); } },
     engineMenu() { if (api) api.menu(); },
+    settings: after => TL.settings.open(after),
     recKey: g => (g.seed | 0) + ':' + g.turn + ':' + (g.res && g.res.node),
   };
   const ui = () => { if (!V) { carryOld(); V = root.PokemonRollV1UI(H); } return V; };
@@ -82,6 +80,17 @@
   const look = {
     css: (root.PokemonRollLookCSS || '') + '\n' + woodCSS(),
     tips: false, autoMoves: false, sounds: false, endSounds: false,
+    // v1's own Settings (You, Computer, Tips), on the engine's screen
+    settings: () => { const v = ui(), pick = (act, x) => v.A[act]({ dataset: { v: x } }); return [
+      { id: 'avatar', label: 'You', choices: [['M', 'Boy'], ['F', 'Girl']].map(([k, l]) => [k, l, 'data:image/png;base64,' + GAME_DATA.trainerArt['PLAYER_' + k]]), get: () => v.set.avatar || 'M', set: x => pick('avatar', x) },
+      { id: 'ai', label: 'Computer', note: GAME_DATA.ai[v.set.ai].blurb, choices: ['easy', 'normal', 'master'].map(k => [k, GAME_DATA.ai[k].label]), get: () => v.set.ai, set: x => pick('ai', x) },
+      { use: 'tips', get: () => v.set.tips, set: x => pick('tips', String(x)) }, { use: 'again', run: () => { v.tipsAgain(); pick('tips', 'true'); } },
+      'speed', 'text', 'lang']; },
+    resets: [
+      { id: 'game', label: 'Saved games', note: 'All five: your team, your badges and how far you got', keys: ['look-at:*', 'look-save', 'look-recorded'] },
+      { id: 'dex', label: 'Pok\u00e9dex', note: 'Every Pok\u00e9mon and trainer you have met. A saved game you keep adds its own cards again when you open it.', keys: ['look-dex*', 'look-trainers-seen', 'dex*', 'trainers-seen'] },
+      { id: 'hof', label: 'Hall of Fame', note: 'Every time you became Champion, and your records', keys: ['look-hof', 'look-scores', 'hof', 'scores'] },
+      { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'Boy or girl, the computer\u2019s level, and tips on or off', keys: ['look-set', 'set'] }],
     mount(R, a) {
       api = a;
       R.innerHTML = '<div id="app"></div>'; tableApp = R.firstChild;

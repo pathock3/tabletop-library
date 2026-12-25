@@ -21,11 +21,8 @@
 
   // once: what this device kept for the old game comes along (your best game, your personal bests, the two players'
   // names, the tips you have seen, Teach me how to play); the old game's keys are only read
-  function carryOld() {
-    if (lsGet(NS + 'carried')) return;
-    for (const k of ['ddb.solo.best', 'ddb.bestgame.v1', 'ddb.duel.names', 'ddb.tips.seen', 'ddb.teach', 'ddb.played']) { const v = lsGet(k); if (v !== null && lsGet(NS + k) === null) lsSet(NS + k, v); }
-    lsSet(NS + 'carried', '1');
-  }
+  const KEPT = ['ddb.solo.best', 'ddb.bestgame.v1', 'ddb.duel.names', 'ddb.tips.seen', 'ddb.teach', 'ddb.played'];
+  const carryOld = () => TL.saves.carry('dig-dig-boom', 'look-carried', KEPT.map(k => ['look-' + k, k]));
   // once: the icon drawings v1 had at the top of its page, the cards page's place, and the page's mode (play or cards)
   function setup() {
     const d = root.document;
@@ -222,11 +219,12 @@
       const iv = setInterval(() => { n++; if (n >= 12 || !el.isConnected) { clearInterval(iv); if (num) num.textContent = g.escape; return; } if (num) num.textContent = 1 + Math.floor(Math.random() * 10); }, 70);
       setTimeout(() => { if (!host) return; el.remove(); rolling = false; for (const x of seats) if (x.sd.S.panel === 'dig') x.sd.enterBoard(); sync(); }, root.DDB_DUEL_ROLL_MS !== undefined ? root.DDB_DUEL_ROLL_MS : 2600);
     }
-    const menuHTML = () => `<div class="duelmenuback" data-p="menuclose"></div><div class="duelmenu" role="menu"><button data-p="menuclose">Back to the game</button><button data-p="engine">Online play and more</button><button data-p="leave" class="${ask ? 'confirm' : ''}">${ask ? 'Tap again to leave the game' : 'Main menu'}</button><small>Your game is kept: Continue brings you back.</small></div>`;
+    const menuHTML = () => `<div class="duelmenuback" data-p="menuclose"></div><div class="duelmenu" role="menu"><button data-p="menuclose">Back to the game</button><button data-p="settings">Settings</button><button data-p="engine">Online play and more</button><button data-p="leave" class="${ask ? 'confirm' : ''}">${ask ? 'Tap again to leave the game' : 'Main menu'}</button><small>Your game is kept: Continue brings you back.</small></div>`;
     function drawMenu() { let m = host.querySelector('.duelmenuwrap'); if (!m) { m = d.createElement('div'); m.id = 'play'; m.className = 'duelmenuwrap'; host.appendChild(m); } m.innerHTML = menu ? menuHTML() : ''; m.style.display = menu ? '' : 'none'; }
     band().addEventListener('click', e => { const b = e.target.closest('[data-p=gmenu]'); if (b) { menu = true; ask = false; drawMenu(); } });
     host.addEventListener('click', e => { const b = e.target.closest('.duelmenuwrap [data-p]'); if (!b) return; const p = b.dataset.p;
       if (p === 'menuclose') { menu = false; ask = false; drawMenu(); }
+      else if (p === 'settings') TL.settings.open();
       else if (p === 'engine') { menu = false; drawMenu(); if (T && T.api) T.api.menu(); }
       else if (p === 'leave') { if (!ask) { ask = true; drawMenu(); } else { menu = false; exit('menu'); } } });
     const relayout = () => { if (!host) return; for (const t of timers) clearTimeout(t); timers = [60, 350, 900].map(t => setTimeout(layout, t)); };          // (turning the iPad: the size settles a moment after the turn)
@@ -243,6 +241,12 @@
   const Look = {
     get css() { return (root.DigDigBoomLookCSS || '') + '\n' + shaftCSS(); },
     tips: false, autoMoves: false, endSounds: false, sounds: false, split: false,
+    settings: [{ use: 'again', note: 'And Teach me how to play is ticked for the next game', run: () => { lsSet(NS + 'ddb.tips.seen', '{}'); lsSet(NS + 'ddb.teach', '1'); try { localStorage.removeItem(NS + 'ddb.played'); } catch (e) { /* fine */ } } }, 'speed', 'text', 'lang'],
+    resets: [
+      { id: 'game', note: 'And a Playtest you left', keys: ['look-ddb.solo.save.v1', 'look-ddb.duel.save.v1'] },
+      { id: 'best', label: 'Your best game', note: 'And your best Playtest', keys: ['look-ddb.solo.best', 'look-ddb.bestgame.v1'] },
+      { id: 'tips', keys: ['look-ddb.tips.seen', 'look-ddb.teach', 'look-ddb.played'] },
+      { id: 'choices', label: 'Player names', note: 'For the two-player game', keys: ['look-ddb.duel.names'] }],
     mount(R, api) { setup(); carryOld(); T = { api, R, box: null, list: [], sig: {}, key: '', gameKey: '', mineKey: '', sending: 0, mode: null, duel: null }; },
     render(frame, api) {
       if (!T) return;

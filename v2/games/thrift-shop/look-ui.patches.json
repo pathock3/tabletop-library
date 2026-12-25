@@ -88,5 +88,47 @@
   "find": "  window.__t2 = { ui, E, B, endThrift, takeCell, tick, render, patchBuild, patchHand };\n  render();\n})();",
   "replace": "  window.__t2 = { ui, E, B, endThrift, takeCell, tick, render, patchBuild, patchHand };\n  return {\n    ui, render,\n    // the engine's game after every move: it takes the old game's place in the same object, as the old rules changed it in place\n    setGame(s, fresh) {\n      if (ui.s && !fresh) { for (const k of Object.keys(ui.s)) delete ui.s[k]; Object.assign(ui.s, s); } else ui.s = s;\n      ui.screen = 'game'; if (fresh) { cancelGesture(); ui.sel = []; ui.sheet = null; ui.paused = false; ui.quit = false; ui.last = Date.now(); }\n    },\n    // a new game: as v1's start set up its screen\n    started() { ui.sel = []; ui.sheet = null; ui.paused = false; ui.elapsed = 0; ui.botNext = []; ui.quit = false; ui.last = Date.now(); },\n    front() { cancelGesture(); ui.settings = E.cleanSettings(store.get('settings', {})); ui.screen = 'menu'; ui.s = null; ui.sheet = null; ui.paused = false; ui.quit = false; render(); },\n  };\n};",
   "count": 1
+ },
+ {
+  "why": "Patrick, Dec 25: Settings is the engine's one screen (engine/settings.js), with this game's own rows in it: the numbers for the next game, bot speed, the colour-coded backs and Debug, with their labels from here",
+  "find": "  function settingsHTML() {\n    const S = ui.settings, rows = Object.keys(LABELS).map(k => `<div class=\"ctl ${S[k] !== D.settings[k] ? 'chg' : ''}\"><label>${LABELS[k]}</label><div class=\"step\"><button data-act=\"num\" data-k=\"${k}\" data-d=\"-${D.steps[k]}\" aria-label=\"less\">−</button><b>${S[k]}</b><button data-act=\"num\" data-k=\"${k}\" data-d=\"${D.steps[k]}\" aria-label=\"more\">+</button></div></div>`).join('');\n    return `<div class=\"screen\"><div class=\"top\"><button class=\"btn sm alt\" data-act=\"menu\">‹ Back</button><h2>Settings</h2><button class=\"btn sm alt\" data-act=\"resetsettings\">Defaults</button></div><div class=\"scroll\"><div class=\"panel\"><div style=\"color:var(--dim);font-size:15px\">Changes apply to the next game. They are kept on this device.</div>${rows}\n      <div class=\"ctl\"><label>Bot speed</label><div class=\"row\">${Object.keys(D.botSpeeds).map(k => `<button class=\"chip ${S.botSpeed === k ? 'on' : ''}\" data-act=\"speed\" data-k=\"${k}\">${D.botSpeeds[k].label}</button>`).join('')}</div></div>\n      <div class=\"ctl ${S.typeBacks !== D.settings.typeBacks ? 'chg' : ''}\"><label>Colour-coded card backs: the back of every card in the mess shows its type (Head, Top, Bottom or Accessory)</label><button class=\"chip ${S.typeBacks ? 'on' : ''}\" data-act=\"typebacks\">${S.typeBacks ? 'On' : 'Off'}</button></div>\n      <div class=\"ctl\"><label>Debug: show every face-down card and the bots’ hands, and unlock the art gallery and invite rules</label><button class=\"chip ${S.debug ? 'on' : ''}\" data-act=\"debug\">${S.debug ? 'On' : 'Off'}</button></div>\n      ${S.debug ? '<div class=\"row\"><button class=\"btn sm\" data-act=\"gallery\">🎨 Art gallery</button><button class=\"btn sm\" data-act=\"rulesview\">📋 Invite rules</button></div>' : ''}</div></div>\n      <button class=\"btn gold\" style=\"width:min(760px,100%)\" data-act=\"play\">Play with these settings</button></div>`;\n  }\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(the thrift waits while it is open: the menu stays open under it)",
+  "find": "settings() { ui.screen = 'settings'; render(); },",
+  "replace": "settings() { HOST.settings(() => { ui.settings = E.cleanSettings(store.get('settings', {})); render(); }); },",
+  "count": 1
+ },
+ {
+  "why": "(its rows change the settings, not this screen's buttons)",
+  "find": "    num(d) { const [lo, hi] = D.limits[d.k]; ui.settings = E.cleanSettings(Object.assign({}, ui.settings, { [d.k]: Math.max(lo, Math.min(hi, ui.settings[d.k] + (+d.d))) })); saveSettings(); render(); },\n    speed(d) { ui.settings.botSpeed = d.k; saveSettings(); render(); },\n    debug() { ui.settings.debug = !ui.settings.debug; saveSettings(); render(); },\n    resetsettings() { ui.settings = E.cleanSettings({}); saveSettings(); render(); },\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(nor this one)",
+  "find": "    typebacks() { ui.settings.typeBacks = !ui.settings.typeBacks; saveSettings(); render(); },\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(and the screen is gone)",
+  "find": "    else if (ui.screen === 'settings') h = settingsHTML();\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(the menu opens Settings, where Debug is)",
+  "find": "<div class=\"ctl\" style=\"border:0\"><label>Debug view (show all cards)</label><button class=\"chip ${ui.settings.debug ? 'on' : ''}\" data-act=\"debug\">${ui.settings.debug ? 'On' : 'Off'}</button></div>",
+  "replace": "<button class=\"btn\" data-act=\"settings\">⚙ Settings</button>",
+  "count": 1
+ },
+ {
+  "why": "(the labels go with the rows, and the gallery and the invite rules open from there too)",
+  "find": "    front() { cancelGesture();",
+  "replace": "    LABELS, tool(name) { H[name]({}); },\n    front() { cancelGesture();",
+  "count": 1
  }
 ]

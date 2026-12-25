@@ -21,6 +21,8 @@
                                              a list of them, or null for none
      fxFor(before, after, mv, seat)          effects over the table (tabletop.fx): ['shake', { kind: 'flash', zone }]
      levels: [{ id, name, blurb }]           the game's own names for its computer levels (shell.js)
+     settings: [rows]                        its rows on the Settings screen, in its own order (settings.js)
+     resets: [parts]                         what Reset game data can delete, in plain words (saves.js)
      importSave: { key, convert(text) }      a save this game kept before it was built on the engine (store key `key`, or
                                              a list of keys: the first one found):
                                              convert gives { players, state }; it is carried over once, the first time
@@ -55,6 +57,7 @@
   function run(G, o = {}) {
     const doc = root.document, el = o.el || doc.body;
     const store = o.store || TL.store(G.id);
+    TL.running = G.id;          // (the game this page is: a reset made on another device stops it, saves.js)
     const build = (doc.querySelector('meta[name=build]') || {}).content || '';
     el.style.position = el.style.position || 'fixed'; if (el === doc.body) { el.style.inset = '0'; el.style.margin = '0'; el.style.overflow = 'hidden'; el.style.background = '#0d0a14'; }
     let save = null, state = null, screen = 'start', passive = false, shownEnd = null, lastSaved = 0, coverFor = null, replaying = null;
@@ -69,7 +72,7 @@
     const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: openMenu });
     // the table: the engine's own (tabletop.js), or a game's own screen on the engine (G.look, look.js: a table designed by hand)
     const Table = G.look && TL.look ? TL.look : TL.tabletop;
-    const lookOpts = () => (G.look ? { onMenu: () => openMenu(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat), onReplay: done => startReplay({ onDone: done, play: true }) } : {});
+    const lookOpts = () => (G.look ? { onMenu: () => openMenu(), onSettings: () => openSettings(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat), onReplay: done => startReplay({ onDone: done, play: true }) } : {});
     // a move made at once, its answer straight back (a game's own screen that goes on with what the move did: api.play)
     function playNow(mv, from) {
       if (!state || !mayMove() || coverFor !== null || replaying || screen !== 'table') return { ok: false, error: 'not now' };
@@ -82,6 +85,11 @@
       return { ok: true, out: r.out };
     }
     const ownTips = !!(G.look && G.look.tips === false);          // (a game's own screen gives its own first-time notes)
+    // Animation: Fast and Off reach the films a game's own stylesheet plays, too (the engine's own follow speed())
+    if (el.addEventListener) for (const t of ['animationstart', 'transitionrun']) el.addEventListener(t, e => {
+      const sp = shell.settings.speed; if (sp === 1 || !e.target.getAnimations) return;
+      for (const a of e.target.getAnimations()) { try { const T = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : {}; if (sp > 0.05) a.playbackRate = 1 / sp; else if (T.endTime === Infinity) a.pause(); else a.finish(); } catch (x) { /* it plays as it was */ } }
+    }, true);
     const table = Table.create(el, Object.assign({ game: G, theme: o.theme, speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: tryMove, toast: t => shell.toast(t) }, lookOpts()));
     // Face to face: two to four people share one iPad, each with their own side of the screen (the far side turned to
     // face them), all able to act at once. Chosen on the new-game screen (save.split); no pass-the-iPad covers.
@@ -394,7 +402,7 @@
     function toTable() { screen = 'table'; buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(!G.look); startClock(); }          // (a game's own screen has its own menu button: api.menu)
     // a game kept before the game moved onto the engine is carried over once (G.importSave)
     function importOld() {
-      if (!G.importSave || store.get('imported') === '1' || (store.get('game') && !G.importSave.slots)) return;
+      if (!G.importSave || store.get('imported') === '1' || TL.saves.at(TL.saves.marks(G.id), 'game') || (store.get('game') && !G.importSave.slots)) return;
       const keys = [].concat(G.importSave.key);
       const carry = (text, to) => { try {
         const x = G.importSave.convert(text);
@@ -458,7 +466,7 @@
       curFront = F;
       // the saved game, read for a front screen's Continue (its state as the game keeps it, its players), or null
       const savedGame = () => { try { const x = JSON.parse(store.get('game')); if (!x || x.app !== 1 || x.version !== G.version) return null; const st = G.decode(JSON.parse(JSON.stringify(x.state))); return { state: st, players: x.players, over: G.isOver(st) }; } catch (e) { return null; } };
-      return G.look.start(F, { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), campaign: C, camp, records: C ? recordsList() : [], slots }).then(c => { if (TL.camera && G.look.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
+      return G.look.start(F, { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], slots }).then(c => { if (TL.camera && G.look.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
     }
     function openMenu() {
       for (const d of Object.values(drivers)) d.pause();
@@ -472,7 +480,37 @@
       if (TL.csv && TL.csv.overridden && TL.csv.overridden().length) items.push({ label: 'Use the sheets built into the page', run: () => { TL.csv.useBuilt(); root.location.reload(); } });
       if (TL.print && (G.help || G.components)) items.push({ label: 'Rules book', run: () => { if (!TL.print.openRules(G)) shell.toast('Allow pop-ups for this page to print'); resume(); } });
       if (TL.print && G.components && G.components.length) items.push({ label: 'Print and play', run: () => shell.prompt({ title: 'Print and play', text: 'Every card and token at its real size, with cut marks and the backs on the pages after. Print at 100%.', kind: 'pick', options: [{ label: 'Letter paper', v: 'letter' }, { label: 'A4 paper', v: 'a4' }] }).then(p => { if (p && !TL.print.open(G, { paper: p.v })) shell.toast('Allow pop-ups for this page to print'); resume(); }) });
-      shell.menu({ items, onNew: () => { resume(); toStart(); }, onClose: resume, onSettings: () => render() });
+      shell.menu({ items, onNew: () => { resume(); toStart(); }, onClose: resume, onSettings: back => openSettings(back) });
+    }
+    // ---- Settings, and Reset game data in it (settings.js, saves.js) ----
+    // back: what Done goes to (the engine's menu); without it, whatever the game's own screen had open under it
+    function openSettings(back) {
+      for (const d of Object.values(drivers)) d.pause();
+      const done = typeof back === 'function' ? back : resume;
+      shell.settingsScreen({
+        rows: () => TL.settings.rows(G, store, { inGame: screen === 'table', store }),
+        onChange: r => { if (r.id === 'again') shell.forgetTips(); if (r.id === 'sound' && shell.settings.sound && TL.sound) TL.sound.play('tick'); if (G.look && G.look.settingChanged) G.look.settingChanged(r.id); if (screen === 'table') render(); },
+        onReset: () => openReset(() => openSettings(back)),
+        onClose: done,
+      });
+    }
+    TL.settings.open = after => openSettings(typeof after === 'function' ? () => { resume(); after(); } : undefined);          // (after: what a game's own screen does once it closes)
+    const session = () => (TL.table && TL.table.state && TL.table.state.session) || null;
+    async function openReset(back) {
+      const Y = root.TLSync && root.TLSync.status(), off = root.navigator && root.navigator.onLine === false, S = session(), notes = [];
+      if (S) notes.push(S.role === 'host' ? 'You are playing online: this ends the game for everyone connected.' : 'You are in someone else\u2019s online game: you leave it first. Their game goes on.');
+      if (Y && Y.linked) notes.push('Your saves sync, so this also deletes them on your other devices' + (off ? ', once this one is back online' : '') + '. Until you play it again, the last synced copy can be brought back on the Play offline page, under Restore an earlier save.');
+      else notes.push('This can\u2019t be undone.');
+      notes.push('Other games, the settings every game shares and the version 1 games keep what they have.');
+      const ids = await shell.resetScreen({ parts: TL.saves.parts(G), notes });
+      if (!ids) { back(); return; }
+      if (session() && TL.table.leave) { TL.table.leave(); await new Promise(r => setTimeout(r, 400)); }          // (the others hear goodbye; a guest's own game comes back before anything is deleted)
+      stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
+      TL.saves.reset(G, ids);
+      try { root.sessionStorage.setItem('tl2-reset-done', G.id); } catch (e) { /* only a note */ }
+      // the other devices hear about it now, if they can; otherwise it goes up the next time this one syncs
+      if (Y && Y.linked && !off) { shell.toast('Resetting\u2026'); await Promise.race([root.TLSync.sync().catch(() => {}), new Promise(r => setTimeout(r, 5000))]); }
+      (o.reload || (() => root.location.reload()))();          // the page starts again with nothing of the old game in memory
     }
     // ---- Tabletop Simulator: the pieces and the starting table as a save and its pictures (engine/tts.js, SPEC 3.8) ----
     async function exportTTS() {
@@ -545,7 +583,8 @@
       });
     }
     toStart();
-    return { get state() { return state; }, get save() { return save; }, render, newGame, toStart, shell, table };
+    try { if (root.sessionStorage.getItem('tl2-reset-done') === G.id) { root.sessionStorage.removeItem('tl2-reset-done'); shell.toast('Done. The game data was reset.'); } } catch (e) { /* no session storage */ }
+    return { openSettings, openReset, get state() { return state; }, get save() { return save; }, render, newGame, toStart, shell, table };
   }
 
   TL.run = run;

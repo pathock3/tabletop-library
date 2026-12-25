@@ -12,11 +12,8 @@
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
   // once: the settings, the Rules Lab's changes, notes and presets, and the tips already seen in the old game come along (its keys are only read)
-  function carryOld() {
-    if (lsGet(NS + 'carried')) return;
-    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(OLD) === 0 && lsGet(NS + k.slice(OLD.length)) === null) lsSet(NS + k.slice(OLD.length), lsGet(k)); } } catch (e) { /* storage unavailable: fine */ }
-    lsSet(NS + 'carried', '1');
-  }
+  const KEPT = ['rules', 'note', 'presets', 'houses', 'level', 'teach', 'tip-first', 'tip-assassins', 'tip-card'];
+  const carryOld = () => TL.saves.carry('kingslayer', 'look-carried', KEPT.map(k => ['look-' + k, OLD + k]));
   const CSS = typeof KingslayerLookCSS === 'string' ? KingslayerLookCSS : '';
   // v1 painted its banner-hall red on the page itself (body::before); here it goes on the look's own places
   const hall = () => { const m = /body::before\s*\{[^}]*?background:\s*([^;]*);/.exec(CSS); return m ? `.tl-look[data-game="kingslayer"],.tl-look-front.ks-front{background:${m[1]};}` : ''; };
@@ -41,11 +38,20 @@
     },
     home(screen) { if (resolveFront) return 'front'; frontScreen = screen || 'menu'; if (api) api.home(); return 'table'; },
     engineMenu() { if (api) api.menu(); },
+    settings: after => TL.settings.open(after),
   });
+
+  const uis = () => [tableUI, frontUI].filter(Boolean);
 
   const look = {
     css: CSS + '\n' + hall(),
     tips: false, sounds: false, endSounds: false,
+    settings: [
+      { use: 'tips', get: () => lsGet(NS + 'teach') !== 'false', set: v => { lsSet(NS + 'teach', JSON.stringify(v)); for (const u of uis()) { u.ui.teach = v; if (v) u.tipsAgain(); } } },
+      { use: 'again', run: () => { lsSet(NS + 'teach', 'true'); for (const u of uis()) { u.ui.teach = true; u.tipsAgain(); } } }, 'speed', 'text', 'lang'],
+    resets: [{ id: 'game' },
+      { id: 'lab', label: 'Rules Lab', note: 'The rules you changed, your notes and your presets', keys: ['look-rules', 'look-note', 'look-presets'] },
+      { id: 'tips', keys: ['look-tip-*'] }, { id: 'choices', note: 'Houses, the computer\u2019s level and Teach me', keys: ['look-houses', 'look-level', 'look-teach'] }],
     mount(R, a) {
       api = a; carryOld();
       R.innerHTML = '<div id="app"></div>';

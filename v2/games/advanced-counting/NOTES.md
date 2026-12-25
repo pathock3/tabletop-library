@@ -4,7 +4,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## How it is built
 
-- `data.js`, `rules.js` and `sound.js`: the old game's data, rules (its `Engine` script, with the profiles) and sounds, byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the 14 changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js advanced-counting`, and a test checks that nothing else differs.
+- `data.js`, `rules.js` and `sound.js`: the old game's data, rules (its `Engine` script, with the profiles) and sounds, byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js advanced-counting`, and a test checks that nothing else differs.
 - `look.js` connects the v1 screens to the engine: a deal, a tap on a card, Turn them down, and the clock stopping for How to play (or the page going out of sight) are engine moves; the main menu and the High Scores are the engine's front screen; the game menu has "Undo, online play and more". The Undo buttons sit at the top right.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old round itself. One game is one climb (Next level is a move) or one practice round. Each move carries the device's time, as the old screen passed it in, so a round's clock comes out exactly the same.
 - `pieces.js`: 64 number cards with the screen's cream faces and indigo back, for Tabletop Simulator and print and play.
@@ -30,3 +30,7 @@ None so far.
 
 ## Resume (Dec 24)
 - Patrick asked for a way to pick up a game where you left it. The main menu now shows **Resume · Level C** (or **Resume · Practice C**) above v1's own Continue when the saved round isn't finished. Leaving the table (Main menu) pauses its clock, and Resume starts it again from where it stopped. Two look-ui patches (the button and its handler); everything else is v1's.
+
+## Settings (2026-12-25)
+
+Settings is the engine's screen; a reset can clear the high scores and keep the profiles. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).

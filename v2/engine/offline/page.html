@@ -147,6 +147,8 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
     const when = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     const nameOf = k => { const n = k.toLowerCase().replace(/[^a-z0-9]/g, ''); const g = st && st.games.find(x => { const id = x.key.split('/').filter(Boolean).pop().replace(/[^a-z0-9]/g, ''); return id && n.includes(id); });          // (an original game and its new version have the same name)
       return g ? g.title + (k.startsWith('tl2-') ? ' (version 2)' : '') : k.startsWith('tl2-') ? 'Version 2 settings' : 'Other saves'; };
+    // a game's reset (Settings → Reset game data) removes several saves at one moment: one line brings them all back
+    const grouped = h => { const by = new Map(); for (const x of h.filter(x => x.prev_t)) { const k = x.gone ? nameOf(x.k) + '|' + x.t : x.k; by.set(k, (by.get(k) || []).concat(x)); } return [...by.values()]; };
     const fromLink = (/[#&]sync=([A-Za-z0-9_-]{22,64})/.exec(location.hash) || [])[1];
     function render() {
       const s = S.status();
@@ -171,7 +173,7 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
       if (view === 'link') more = `<p class="dim">Open this link on your other devices (in Safari, then add it to the Home Screen if you like):</p><textarea readonly>${esc(s.link)}</textarea>
         <div class="row"><button class="go" data-a="share">Share\u2026</button><button data-a="copy">Copy</button><button data-a="back">Done</button></div>`;
       else if (view === 'history') more = !hist ? '<p class="dim">Looking\u2026</p>' : `<p class="dim">Each save keeps the one before it. Restoring swaps them, on every device.</p>
-        <ul>${hist.filter(h => h.prev_t).map(h => `<li><span>${esc(nameOf(h.k))}<small>Now: ${when(h.t)}${h.gone ? ' (removed)' : ''} \u00b7 earlier: ${when(h.prev_t)}</small></span><button data-a="restore" data-k="${esc(h.k)}">Restore</button></li>`).join('') || '<li><span>No earlier saves yet.</span></li>'}</ul>
+        <ul>${grouped(hist).map(g => `<li><span>${esc(nameOf(g[0].k))}<small>${g.length > 1 ? 'Reset ' + when(g[0].t) + ' \u00b7 brings back what was reset' : `Now: ${when(g[0].t)}${g[0].gone ? ' (removed)' : ''} \u00b7 earlier: ${when(g[0].prev_t)}`}</small></span><button data-a="restore" data-k="${esc(g.map(h => h.k).join('\n'))}">Restore</button></li>`).join('') || '<li><span>No earlier saves yet.</span></li>'}</ul>
         <div class="row"><button data-a="back">Done</button></div>`;
       else if (view === 'renew') more = `<p>Make a new sync code? The old link stops working, and every other device needs the new link.</p><div class="row"><button class="go" data-a="renew2">Make a new code</button><button data-a="back">Cancel</button></div>`;
       else if (view === 'stop') more = `<p>Stop syncing on this device? Your saves stay on this device and on your other devices.</p><div class="row"><button class="go" data-a="unlink">Stop on this device</button><button data-a="forget">Stop and delete the synced copy</button><button data-a="back">Cancel</button></div>`;
@@ -191,7 +193,7 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
       if (a === 'share' && navigator.share) return navigator.share({ url: S.status().link, title: 'My game saves' }).catch(() => {});
       if (a === 'share' || a === 'copy') { const t = box.querySelector('textarea'); navigator.clipboard && navigator.clipboard.writeText(t.value).then(() => { msg = 'Copied.'; render(); }, () => { t.focus(); t.select(); }); return; }
       if (a === 'history') { view = 'history'; hist = null; render(); return run(S.history().then(r => { hist = r.saves || []; })); }
-      if (a === 'restore') return run(S.restore(b.dataset.k).then(() => S.history()).then(r => { hist = r.saves || []; msg = 'Restored.'; }));
+      if (a === 'restore') return run(b.dataset.k.split('\n').reduce((p, k) => p.then(() => S.restore(k)), Promise.resolve()).then(() => S.history()).then(r => { hist = r.saves || []; msg = 'Restored.'; }));
       if (a === 'renew') { view = 'renew'; return render(); }
       if (a === 'renew2') { view = 'link'; return run(S.renew()); }
       if (a === 'stop') { view = 'stop'; return render(); }

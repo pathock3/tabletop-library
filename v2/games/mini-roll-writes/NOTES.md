@@ -4,7 +4,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## How it is built
 
-- `data.js`, `rules.js`, `bots.js` and `sound.js`: the old game's data, rules (its `Engine` script), computer wizard (its `Bots` script) and sounds, byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the 10 changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js mini-roll-writes`, and a test checks that nothing else differs.
+- `data.js`, `rules.js`, `bots.js` and `sound.js`: the old game's data, rules (its `Engine` script), computer wizard (its `Bots` script) and sounds, byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js mini-roll-writes`, and a test checks that nothing else differs.
 - `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (yours, the other wizard's in Pass & Play, and the computer's, which the screen plays at v1's pace after each Tap to continue; online, only the host's screen plays it). The main menu and each game's setup are the engine's front screen. The menu has "Undo, online play and more"; the Undo buttons sit at the top right.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state; the old rules say whose turn it is.
 - `pieces.js`: a pad of sheets for each of the four games and their dice (two ten-sided, two six-sided), for Tabletop Simulator and print and play.
@@ -30,3 +30,7 @@ None so far.
 
 ## Each wizard on their own device (Dec 24)
 - Pass & Play is now two engine seats, so it can be played online (Menu → Undo, online play and more), each wizard on their own device. Each device is sent only what that wizard may see (the old rules' own viewFor: the other wizard's hidden Battleship numbers, an unrevealed Liar's Dice die), each wizard can act only on their own turn, and the "Pass to …" screens drop away because the device is theirs (the engine's frame.own). At one shared screen everything is as in v1, with v1's own hand-over screens.
+
+## Settings (2026-12-25)
+
+Settings is the engine's screen, opened by v1's gear. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).

@@ -7,7 +7,7 @@ const MiniRollWritesV1UI = (HOST) => {
   const lsGet = k => { try { return JSON.parse(localStorage.getItem(NS + k)); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) { /* private window */ } };
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const prefs = { level: lsGet('level') || 'normal', sound: lsGet('sound') !== false, teach: lsGet('teach') !== false, tips: lsGet('tips') || {} };
+  const prefs = { level: lsGet('level') || 'normal', sound: HOST.sound(), teach: lsGet('teach') !== false, tips: lsGet('tips') || {} };
   Sound.set(prefs.sound);
   const ui = { screen: 'menu', kind: null, cfg: { vs: 'cpu', level: prefs.level, rounds: 3, goal: 0, match: 3 }, s: null, hold: null, rolling: 0, menu: false, help: null, tip: null, viewer: null, dt: 0, tick: 0, pick: null, nums: [], keep: [], toast: null };
   // The way back to the library is only for somebody who came from it (the shelf links here with ?from=library); a link shared straight to this game shows nothing of the library.
@@ -29,7 +29,7 @@ const MiniRollWritesV1UI = (HOST) => {
 
   // ---------------------------------------------------------------- the screens
   function menuScreen() {
-    return `<div class="screen menu">${LIB ? `<a class="libback" href="${D.library.href}">‹ Library</a>` : ''}<button class="snd" data-act="sound" aria-label="Sound">${prefs.sound ? '🔊' : '🔇'}</button>
+    return `<div class="screen menu">${LIB ? `<a class="libback" href="${D.library.href}">‹ Library</a>` : ''}<button class="snd" data-act="settings" aria-label="Settings">⚙️</button>
       <svg class="banner" viewBox="0 0 560 150" role="img" aria-label="A wizard hat among the stars"><g fill="#ffe9a8"><path d="M60 40l6 14 14 6-14 6-6 14-6-14-14-6 14-6z"/><path d="M500 30l5 11 11 5-11 5-5 11-5-11-11-5 11-5z"/><path d="M450 110l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><path d="M110 112l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/></g>
         <g transform="translate(280 78)"><ellipse cx="0" cy="48" rx="120" ry="22" fill="#2b1f72" stroke="#f2c14e" stroke-width="5"/><path d="M-70 44 Q-30 -10 -8 -64 Q20 -30 18 -14 Q60 -4 70 44 Z" fill="#4a36ad" stroke="#f2c14e" stroke-width="5" stroke-linejoin="round"/><path d="M-66 30 Q0 50 66 30" fill="none" stroke="#f2c14e" stroke-width="9"/><g fill="#ffe9a8"><path d="M-14 8l4 8 8 4-8 4-4 8-4-8-8-4 8-4z"/><circle cx="26" cy="22" r="4"/></g></g></svg>
       <h1>${D.title}</h1><div class="sub">Four tiny dice games for two wizards</div>
@@ -162,7 +162,7 @@ const MiniRollWritesV1UI = (HOST) => {
   }
   function sheets() {
     let h = '';
-    if (ui.menu) h += `<div class="sheet" data-act="closemenu"><div class="box" data-stop="1"><h2>Menu</h2>${ui.kind ? `<button class="btn" data-act="help" data-k="${ui.kind}">📖 How to play ${esc(G[ui.kind].title)}</button>` : ''}<button class="btn" data-act="sound">${prefs.sound ? '🔊 Sound on' : '🔇 Sound off'}</button>${ui.s ? '<button class="btn" data-act="engine">↩️ Undo, online play and more</button>' : ''}<button class="btn" data-act="restart" ${ui.s ? '' : 'disabled'}>🔄 New game</button><button class="btn" data-act="menu0">🎲 Other games</button>${LIB ? `<a class="btn" href="${D.library.href}" style="text-decoration:none">‹ Back to the library</a>` : ''}<button class="btn gold" data-act="closemenu">Keep playing</button></div></div>`;
+    if (ui.menu) h += `<div class="sheet" data-act="closemenu"><div class="box" data-stop="1"><h2>Menu</h2>${ui.kind ? `<button class="btn" data-act="help" data-k="${ui.kind}">📖 How to play ${esc(G[ui.kind].title)}</button>` : ''}<button class="btn" data-act="settings">⚙️ Settings</button>${ui.s ? '<button class="btn" data-act="engine">↩️ Undo, online play and more</button>' : ''}<button class="btn" data-act="restart" ${ui.s ? '' : 'disabled'}>🔄 New game</button><button class="btn" data-act="menu0">🎲 Other games</button>${LIB ? `<a class="btn" href="${D.library.href}" style="text-decoration:none">‹ Back to the library</a>` : ''}<button class="btn gold" data-act="closemenu">Keep playing</button></div></div>`;
     if (ui.help) { const k = ui.help; h += `<div class="sheet" data-act="closehelp"><div class="box" data-stop="1"><h2>${esc(G[k].title)}</h2>${D.help[k].map(p => `<p>${esc(p)}</p>`).join('')}<h2 style="font-size:20px;margin-top:6px">Judgment calls</h2>${D.judgments.filter(j => j.indexOf(G[k].title) === 0 || (k === 'lie' && j.indexOf('Where') === 0)).map(p => `<p style="font-size:16px">${esc(p)}</p>`).join('')}<button class="btn gold" data-act="closehelp">Got it</button></div></div>`; }
     if (ui.tip) h += `<div class="sheet"><div class="box"><h2>💡 Tip</h2><p>${esc(ui.tip)}</p><button class="btn gold" data-act="tipok">OK</button></div></div>`;
     return h;
@@ -204,7 +204,7 @@ const MiniRollWritesV1UI = (HOST) => {
     len(el) { const v = +el.dataset.v; if (v <= 4) { ui.cfg.rounds = v; ui.cfg.goal = 0; } else ui.cfg.goal = v; render(); },
     teach() { prefs.teach = !prefs.teach; lsSet('teach', prefs.teach); render(); },
     start() { startGame(); }, restart() { ui.menu = false; startGame(); }, again() { startGame(); },
-    sound() { prefs.sound = !prefs.sound; Sound.set(prefs.sound); lsSet('sound', prefs.sound); render(); },
+    settings() { HOST.settings(() => render()); },
     menu() { ui.menu = true; render(); }, engine() { ui.menu = false; render(); HOST.engineMenu(); }, closemenu() { ui.menu = false; render(); drive(); },
     help(el) { ui.menu = false; ui.help = el.dataset.k; render(); }, closehelp() { ui.help = null; render(); drive(); },
     tipok() { ui.tip = null; render(); drive(); },
@@ -234,9 +234,9 @@ const MiniRollWritesV1UI = (HOST) => {
     const f = A[t.dataset.act]; if (f) { ev.stopPropagation(); f(t); }
   });
   window.__mrw = { ui, A, act, render, E };
-  const loadPrefs = () => { prefs.level = lsGet('level') || 'normal'; prefs.sound = lsGet('sound') !== false; prefs.teach = lsGet('teach') !== false; prefs.tips = lsGet('tips') || {}; Sound.set(prefs.sound); };
+  const loadPrefs = () => { prefs.level = lsGet('level') || 'normal'; prefs.sound = HOST.sound(); prefs.teach = lsGet('teach') !== false; prefs.tips = lsGet('tips') || {}; Sound.set(prefs.sound); };
   return {
-    ui, render, drive,
+    ui, render, drive, loadPrefs,
     // the engine's game, a fresh copy after every move; a game from elsewhere (Undo, online play, a reload) clears the screen's own picks
     setGame(s, fresh) { ui.s = s; ui.screen = 'game'; ui.kind = s.kind; ui.cfg = { vs: s.vs, level: s.level, rounds: s.opts.rounds, goal: s.opts.goal, match: s.opts.match }; if (fresh) { clearTimeout(ui.dt); clearInterval(ui.tick); ui.rolling = 0; ui.hold = null; ui.nums = []; ui.keep = []; ui.pick = null; ui.toast = null; } },
     // a new game has begun (from the setup screen, New game or Play again): as v1's start did

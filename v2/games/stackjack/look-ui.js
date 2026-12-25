@@ -13,7 +13,7 @@ const StackjackV1UI = (HOST) => {
   /* the game's old name is in its old storage keys: bring a saved game and the seen tips over */
   const PTS = ['#e8c14a', '#58b6f0', '#e8744c', '#7ad08a', '#b48cf0', '#f08ab4'];
 
-  const ui = { screen: 'home', setup: null, s: null, shown: null, sheet: null, deckOf: null, log: false, help: false, menu: false, settings: false, confirmNew: false, tipsReset: false, timer: null, due: {}, chipPos: {}, tip: null, tipQ: [], skip: false, pick: null, lastLen: 0 };
+  const ui = { screen: 'home', setup: null, s: null, shown: null, sheet: null, deckOf: null, log: false, help: false, menu: false, settings: false, confirmNew: false, timer: null, due: {}, chipPos: {}, tip: null, tipQ: [], skip: false, pick: null, lastLen: 0 };
   /* a new game is always you against one Easy, one Medium and one Hard computer player */
   const QUICK_SEATS = () => [{ name: 'You', kind: 'human' }, { name: 'Easy', kind: 'ai', level: 'easy' }, { name: 'Medium', kind: 'ai', level: 'medium' }, { name: 'Hard', kind: 'ai', level: 'hard' }];
   const dims = () => { const W = innerWidth, H = innerHeight, land = W > H * 1.05, u = land ? Math.min(W / 1180, H / 820) : Math.min(W / 820, H / 1180); return { W, H, land, u: Math.max(.55, Math.min(u, 1.7)) }; };
@@ -206,7 +206,6 @@ const StackjackV1UI = (HOST) => {
   };
   const helpHTML = () => `<div class="sheet" data-act="none"><div class="sheetin wide-sheet"><h2>How to Play</h2><div class="steps">${D.texts.steps.map((st, i) => `<div class="step"><div class="num">${i + 1}</div><div><h3>${esc(st.title)}</h3><p>${esc(st.text)}</p></div><div class="vis">${stepVis(i)}</div></div>`).join('')}</div><button class="big gold" data-act="closehelp">Got it</button></div></div>`;
   const menuHTML = () => sheetBox(`<h2>Menu</h2><button class="big gold" data-act="closemenu">Back to the game</button><button class="big" data-act="help">How to Play</button><button class="big" data-act="engine">Undo, online play and more</button><button class="big" data-act="log">Log</button><button class="big" data-act="settings">Settings</button><button class="big ghost" data-act="home">Main Menu</button>`);
-  const settingsHTML = () => sheetBox(`<h2>Settings</h2><button class="big" data-act="resettips">${ui.tipsReset ? 'Tips reset ✓ They will show again' : 'Reset tips'}</button><p>Show every first-time tip again, as if it were your first game.</p><button class="big gold" data-act="closesettings">Done</button>`);
   const tipHTML = () => { const t = D.texts.tips[ui.tip]; return t ? sheetBox(`<h2>${esc(t[0])}</h2><p>${esc(t[1])}</p><button class="big gold" data-act="tipok">Got it</button>`) : ''; };
 
   // ---------- first-time tips: each once, the first time it comes up (the game waits while one is open) ----------
@@ -241,7 +240,7 @@ const StackjackV1UI = (HOST) => {
     else h = homeHTML();
     app.style.setProperty('--u', dims().u.toFixed(3));
     const was = typeof TL !== 'undefined' && TL.motion ? TL.motion.snap(app) : null;
-    app.innerHTML = h + (ui.menu && ui.screen === 'game' ? menuHTML() : '') + (ui.settings ? settingsHTML() : '') + (ui.help ? helpHTML() : '') + (ui.tip ? tipHTML() : '');
+    app.innerHTML = h + (ui.menu && ui.screen === 'game' ? menuHTML() : '') + (ui.help ? helpHTML() : '') + (ui.tip ? tipHTML() : '');
     if (was) TL.motion.play(app, was, { from: el => app.querySelector('.pile[data-pile="' + el.dataset.p + '"]'), ms: 420 });
     animateChips(); drive();
   }
@@ -280,8 +279,7 @@ const StackjackV1UI = (HOST) => {
     else if (a === 'home') { ui.menu = false; ui.help = false; if (HOST.home() === 'table') return; ui.screen = 'home'; render(); }
     else if (a === 'help') { ui.help = true; render(); } else if (a === 'closehelp') { ui.help = false; render(); }
     else if (a === 'menu') { ui.menu = true; render(); } else if (a === 'engine') { ui.menu = false; render(); HOST.engineMenu(); } else if (a === 'closemenu') { ui.menu = false; render(); }
-    else if (a === 'settings') { ui.settings = true; render(); } else if (a === 'closesettings') { ui.settings = false; ui.tipsReset = false; render(); }
-    else if (a === 'resettips') { store.del(TIPS); ui.tipsReset = true; render(); }
+    else if (a === 'settings') { ui.settings = true; render(); HOST.settings(() => { ui.settings = false; render(); }); }
     else if (a === 'tipok') { ui.tip = ui.tipQ.length ? ui.tipQ.shift() : null; if (ui.tip) { const x = seen(); x[ui.tip] = 1; store.set(TIPS, JSON.stringify(x)); } render(); }
     else if (a === 'handoff') { ui.shown = Number(el.dataset.v); render(); }
     else if (a === 'closesheet') { ui.sheet = null; ui.deckOf = null; render(); }

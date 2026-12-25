@@ -107,3 +107,7 @@ after a round and what was not carried over describe the rebuild before this one
 ## Bugs found in the old version
 
 - **The last round can freeze (fixed in v2, still in the old version).** See the fix above; also in `games/dig-dig-boom/QUESTIONS.md`.
+
+## Settings (2026-12-25)
+
+Settings (under More) is the engine's screen; Reset game data covers the game in progress, your best game, tips and player names. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).

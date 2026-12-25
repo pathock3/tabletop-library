@@ -32,11 +32,14 @@
     backToGame() { if (!resolveFront || !fromTable || !saved()) return false; const r = resolveFront; resolveFront = null; r({ action: 'continue' }); return true; },
     home(screen) { if (resolveFront) return 'front'; frontScreen = screen || 'home'; if (tableUI) tableUI.stop(); if (api) api.home(); return 'table'; },
     engineMenu() { if (api) api.menu(); },
+    settings: after => TL.settings.open(after),
   });
 
   const look = {
     css: typeof ThisMeansWarLookCSS === 'string' ? ThisMeansWarLookCSS : '',
     tips: false, sounds: false, endSounds: false,
+    settings: ['speed', 'text', 'lang'],
+    resets: [{ id: 'game', keys: ['look-save'] }],
     mount(R, a) {
       api = a;
       R.innerHTML = '<div id="app"></div>';

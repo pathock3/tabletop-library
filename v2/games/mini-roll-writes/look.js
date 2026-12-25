@@ -12,8 +12,8 @@
   const NS = 'tl2-mini-roll-writes-look-', OLD = 'tabletop-library-mini-roll-writes-';
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
-  // once: the settings and the tips already seen in the old game come along (its keys are only read)
-  function carryOld() { if (lsGet(NS + 'carried')) return; for (const k of ['level', 'sound', 'teach', 'tips']) { const v = lsGet(OLD + k); if (v !== null && lsGet(NS + k) === null) lsSet(NS + k, v); } lsSet(NS + 'carried', '1'); }
+  // once: the computer's level, Teach me and the tips already seen in the old game come along (its keys are only read)
+  const carryOld = () => TL.saves.carry('mini-roll-writes', 'look-carried', ['level', 'teach', 'tips'].map(k => ['look-' + k, OLD + k]));
   const CSS = typeof MiniRollWritesLookCSS === 'string' ? MiniRollWritesLookCSS : '';
   // v1 painted its night sky on the page itself (body::before); here it goes on the look's own places
   const sky = () => { const m = /body::before\s*\{[^}]*?background:\s*([^;]*);/.exec(CSS); return m ? `.tl-look[data-game="mini-roll-writes"],.tl-look-front.mr-front{background:${m[1]};}` : ''; };
@@ -35,11 +35,20 @@
     },
     home() { if (resolveFront) return 'front'; if (tableUI) tableUI.stop(); if (api) api.home(); return 'table'; },
     engineMenu() { if (api) api.menu(); },
+    settings: after => TL.settings.open(after),
+    sound: () => TL.settings.values.sound,
   });
+
+  const prefs = () => { for (const u of [tableUI, frontUI]) if (u) u.loadPrefs(); };          // (Settings changed them: each screen reads them again)
 
   const look = {
     css: CSS + '\n' + sky(),
-    tips: false, sounds: false, endSounds: false,
+    tips: false, sounds: false, sound: true, endSounds: false,
+    settings: ['sound',
+      { use: 'tips', get: () => lsGet(NS + 'teach') !== 'false', set: v => { lsSet(NS + 'teach', JSON.stringify(v)); prefs(); } },
+      { use: 'again', run: () => { lsSet(NS + 'tips', '{}'); lsSet(NS + 'teach', 'true'); prefs(); } }, 'speed', 'text', 'lang'],
+    settingChanged(id) { if (id === 'sound') prefs(); },
+    resets: [{ id: 'game' }, { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'The computer\u2019s level, and Teach me as I play', keys: ['look-level', 'look-teach'] }],
     mount(R, a) {
       api = a; carryOld();
       R.innerHTML = '<div id="app"></div>';

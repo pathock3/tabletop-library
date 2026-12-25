@@ -10,7 +10,7 @@ const AdvancedCountingV1UI = (HOST) => {
 
   // ---------------- remembered on this device (if the browser allows) ----------------
   const NS = HOST.ns;
-  const STORE_KEY = NS + 'profiles', SOUND_KEY = NS + 'sound';
+  const STORE_KEY = NS + 'profiles';
   const pref = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* storage unavailable: fine */ } },
@@ -23,7 +23,7 @@ const AdvancedCountingV1UI = (HOST) => {
   const ui = {
     screen: 'menu',              // 'menu' | 'scores' | 'play'
     store: P.restore(pref.get(STORE_KEY)),
-    sound: pref.get(SOUND_KEY) !== 'off',
+    sound: HOST.sound(),
     profileMenu: null,           // null | 'list' | 'rename'
     rules: false, gameMenu: false,
     mode: 'climb',               // 'climb' | 'practice'
@@ -73,9 +73,13 @@ const AdvancedCountingV1UI = (HOST) => {
     if (r) { if (open) HOST.pause(ui.now()); else if (!document.hidden) HOST.resume(ui.now()); }
     render();
   }
+  function openSettings() {
+    const r = ui.round, on = r && ui.screen === 'play'; ui.gameMenu = false; ui.settings = true; if (on) { HOST.pause(ui.now()); render(); }
+    HOST.settings(() => { ui.settings = false; if (on && !document.hidden && !ui.rules) HOST.resume(ui.now()); render(); });
+  }
   document.addEventListener('visibilitychange', () => {
     const r = ui.round; if (!r) return;
-    if (document.hidden) { audio.suspend(); HOST.pause(ui.now()); } else if (!ui.rules) HOST.resume(ui.now());
+    if (document.hidden) { audio.suspend(); HOST.pause(ui.now()); } else if (!ui.rules && !ui.settings) HOST.resume(ui.now());
   });
 
   function finishRound(res) {
@@ -201,11 +205,6 @@ const AdvancedCountingV1UI = (HOST) => {
       <details><summary>${esc(T.finePrintTitle)}</summary><ol class="fine">${T.finePrint.map(l => `<li>${esc(l)}</li>`).join('')}</ol><p class="credit" style="font-size:11px">${esc(BUILD)}</p></details></div>
       <button class="btn gold done" data-act="closerules">${esc(T.done)}</button></div></div>`;
   }
-  function settingsHTML() {
-    const seg = `<span class="seg">${[['on', 'On'], ['off', 'Off']].map(([v, t]) => `<button class="${(ui.sound ? 'on' : 'off') === v ? 'on' : ''}" data-act="sound" data-v="${v}">${t}</button>`).join('')}</span>`;
-    return `<div class="over rules settings" data-act="noop"><div class="sheet"><h2>${esc(T.settings)}</h2><div class="setrow"><span>${esc(T.soundLabel)}</span>${seg}</div>
-      <button class="btn gold done" data-act="closesettings">${esc(T.done)}</button></div></div>`;
-  }
   function resultsHTML() {
     const R = ui.results, vals = [R.level, R.mistakes, R.time], keys = ['level', 'mistakes', 'time'];
     return `<div class="over results" data-act="noop"><div class="sheet"><div class="cols">${vals.map((v, i) => `<div class="col"><div class="lab">${T.columns[i]}</div><div class="val">${esc(v)}</div><div class="slot">${R.badges[keys[i]] ? `<span class="record">${T.newRecord}</span>` : R.best[keys[i]] !== null ? `<span class="best">${T.best} ${esc(R.best[keys[i]])}</span>` : ''}</div></div>`).join('')}</div>
@@ -228,7 +227,7 @@ const AdvancedCountingV1UI = (HOST) => {
     el.innerHTML = html;
     const top = root.querySelector('.top');
     const old = top.querySelector('.gmenu'); if (old) old.remove();
-    if (ui.gameMenu) top.insertAdjacentHTML('beforeend', `<div class="gmenu" role="menu"><button data-act="rules">${T.menuItems[0]}</button><button data-act="mainmenu">${T.menuItems[1]}</button><button data-act="engine">Undo, online play and more</button></div>`);
+    if (ui.gameMenu) top.insertAdjacentHTML('beforeend', `<div class="gmenu" role="menu"><button data-act="rules">${T.menuItems[0]}</button><button data-act="mainmenu">${T.menuItems[1]}</button><button data-act="settings">${esc(T.settings)}</button><button data-act="engine">Undo, online play and more</button></div>`);
   }
 
   function render() {
@@ -254,7 +253,7 @@ const AdvancedCountingV1UI = (HOST) => {
       return;
     }
     boardEl = null;
-    root.innerHTML = (ui.screen === 'menu' ? menuHTML() : scoresHTML()) + (ui.rules ? rulesHTML() : '') + (ui.settings && ui.screen === 'menu' ? settingsHTML() : '');
+    root.innerHTML = (ui.screen === 'menu' ? menuHTML() : scoresHTML()) + (ui.rules ? rulesHTML() : '');
     if (ui.shownScreen === ui.screen) root.querySelectorAll('.screen').forEach(el => { el.style.animation = 'none'; });          // a redraw of the same screen (opening How to play or Settings on it) does not fade it in again
     ui.shownScreen = ui.screen;
     fitHero();
@@ -301,9 +300,7 @@ const AdvancedCountingV1UI = (HOST) => {
     const d = el.dataset, r = ui.round;
     switch (d.act) {
       case 'noop': return;
-      case 'settings': ui.settings = true; break;
-      case 'closesettings': ui.settings = false; break;
-      case 'sound': ui.sound = d.v ? d.v === 'on' : !ui.sound; pref.set(SOUND_KEY, ui.sound ? 'on' : 'off'); audio.setEnabled(ui.sound); sfx('tick'); break;
+      case 'settings': openSettings(); return;
       case 'start': sfx('tick'); startClimb(0); return;
       case 'continue': sfx('tick'); startClimb(+d.i); return;
       case 'resume': sfx('tick'); HOST.resume(); return;
@@ -364,8 +361,9 @@ const AdvancedCountingV1UI = (HOST) => {
     // the engine's round, a fresh copy after every move; a round from elsewhere (Undo, online play) closes the results and menus
     setRound(r, fresh) { const was = ui.round; ui.round = r; ui.screen = 'play'; if (fresh) { ui.results = null; ui.gameMenu = false; ui.rules = false; ui.profileMenu = null; if (!was || HOST.key(was) !== HOST.key(r)) ui.built = null; } },
     // the main menu or the scores (the profiles read again: the table may have set records)
-    front(screen) { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = pref.get(SOUND_KEY) !== 'off'; audio.setEnabled(ui.sound); ui.round = null; ui.results = null; ui.built = null; ui.rules = false; ui.settings = false; ui.gameMenu = false; ui.profileMenu = null; ui.screen = screen === 'scores' ? 'scores' : 'menu'; render(); },
+    front(screen) { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = HOST.sound(); audio.setEnabled(ui.sound); ui.round = null; ui.results = null; ui.built = null; ui.rules = false; ui.settings = false; ui.gameMenu = false; ui.profileMenu = null; ui.screen = screen === 'scores' ? 'scores' : 'menu'; render(); },
+    soundIs(on) { ui.sound = !!on; audio.setEnabled(ui.sound); if (on) sfx('tick'); },
     // a game started from the main menu: the profile chosen there, and the riffle of the deal
-    dealt() { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = pref.get(SOUND_KEY) !== 'off'; audio.setEnabled(ui.sound); sfx('riffle'); },
+    dealt() { ui.store = P.restore(pref.get(STORE_KEY)); ui.sound = HOST.sound(); audio.setEnabled(ui.sound); sfx('riffle'); },
   };
 };

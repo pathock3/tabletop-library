@@ -9,7 +9,10 @@
      S.prompt({ title, kind: 'text' | 'number' | 'pick', options, min, max }) -> Promise of the answer (null = cancelled)
      S.end({ title, lines }) -> Promise of 'again' | 'home'
      S.busy()            a cover, prompt or menu is open (computer players wait)
-     S.settings          { sound: true, speed: 1, undo } kept on this device (store 'settings')
+     S.settings          the settings every game shares: { sound, speed, text, lang } (TL.settings.values)
+     S.settingsScreen({ rows: () => rows, onReset, onChange, onClose })   the Settings screen, drawn from TL.settings.rows (settings.js)
+     S.resetScreen({ parts, notes }) -> Promise of the ids of the parts to reset, or null (saves.js)
+     S.ask({ title, text, yes, no }) -> Promise of true or false; the safe answer is the big one
    game.credits: a line under the new-game screen (who made the game). With no game.art, the screen shows box art made
    from the game itself (TL.parts.boxArt: title, tagline, player count, a fan of its own cards); game.boxArt = false turns it off.
    Face to face (two to four people on one iPad, each with their own side of the screen) is offered whenever two or
@@ -44,6 +47,12 @@
 .sh-b { display: block; width: 100%; min-height: 54px; margin-top: 10px; border: 0; border-radius: 14px; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; cursor: pointer; text-align: center; text-decoration: none; line-height: 54px; }
 .sh-b.go { background: linear-gradient(#ffd977, #f3a73a); color: #2a1606; box-shadow: 0 4px 0 #a8641d; }
 .sh-b:disabled { opacity: .45; cursor: default; } .sh-b .sh-off { font-size: 13px; font-weight: 600; }
+.sh-b.danger { background: #8f2430; color: #fff; } .sh-reset { margin-top: 22px; color: #ff9f9f; }
+.sh-set { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); } .sh-set.wide, .sh-set.one { display: block; } .sh-set.wide .sh-seg { margin-top: 8px; }
+.sh-set-t { flex: 1 1 80px; min-width: 0; } .sh-set-t.n { flex-basis: 170px; } @media (max-width: 430px) { .sh-set.wide .sh-seg button { font-size: 13px; padding: 0 3px; } } .sh-set-t b { font-size: 17px; } .sh-set small, .sh-check small { display: block; color: #a99fc0; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.sh-set .sh-b { margin-top: 0; } .sh-set.one small { margin-top: 6px; } .sh-set .sh-seg { flex: 0 0 auto; } .sh-set .sh-seg button { flex: 1 0 auto; padding: 0 12px; } .sh-set.wide .sh-seg button { flex: 1 1 auto; padding: 0 6px; } .sh-seg img { height: 34px; vertical-align: middle; margin-right: 6px; image-rendering: pixelated; }
+.sh-step { display: flex; align-items: center; gap: 4px; } .sh-step button { width: 48px; height: 44px; border: 0; border-radius: 12px; background: #3a3150; color: #fff; font: 700 22px -apple-system, system-ui, sans-serif; cursor: pointer; } .sh-step button:disabled { opacity: .35; } .sh-step b { min-width: 44px; text-align: center; font-size: 19px; }
+.sh-parts { margin: 6px 0; } .sh-parts .sh-check { align-items: flex-start; padding: 8px 0; margin: 0; border-bottom: 1px solid rgba(255,255,255,.07); } .sh-parts input { flex: none; margin: 0; } .sh-parts input:disabled { opacity: .5; }
 .sh-b.quiet { background: transparent; color: #c6bdd8; font-weight: 600; min-height: 44px; line-height: 44px; }
 .sh-row { display: flex; gap: 8px; align-items: center; }
 .sh-seg { display: flex; border-radius: 12px; overflow: hidden; border: 1px solid #4b4163; }
@@ -102,15 +111,13 @@
 .sh-score td.who { text-align: left; } .sh-score td.tot { font-size: 22px; font-weight: 900; } .sh-score tr.best td { background: rgba(255,200,80,.15); }
 @keyframes sh-in { from { opacity: 0; transform: translateY(8px) translateX(var(--tx, 0)); } to { opacity: 1; } }
 `;
-  const DEFAULTS = { sound: true, speed: 1, text: 1, lang: 'auto' };
-
   function create(el, o = {}) {
     const doc = el.ownerDocument, game = o.game || {}, st = o.store;
     if (!doc.getElementById('sh-css')) { const s = doc.createElement('style'); s.id = 'sh-css'; s.textContent = CSS; doc.head.appendChild(s); }
     const R = doc.createElement('div'); R.className = 'sh'; el.appendChild(R);
-    const settings = Object.assign({}, DEFAULTS, (st && st.json('settings')) || {});
-    const saveSettings = () => { if (st) st.setJSON('settings', settings); if (TL.sound) TL.sound.on(settings.sound); R.dataset.text = String(settings.text || 1); if (TL.lang) TL.lang.use(settings.lang || 'auto'); };
-    saveSettings();
+    const settings = TL.settings.values;          // shared by every game (settings.js)
+    const useSettings = () => { if (TL.sound) TL.sound.on(settings.sound); R.dataset.text = String(settings.text || 1); if (TL.lang) TL.lang.use(settings.lang || 'auto'); };
+    TL.settings.on(useSettings); useSettings();
     let open = 0, teach = !!(st && st.get('teach') === '1'), tipShown = null, toastT = null;
     const seen = new Set((st && st.json('tips-seen')) || []);
     const menuBtn = doc.createElement('button'); menuBtn.className = 'sh-menu-btn'; menuBtn.setAttribute('aria-label', 'Menu'); menuBtn.innerHTML = '☰'; menuBtn.hidden = true; R.appendChild(menuBtn);
@@ -120,7 +127,7 @@
     const menuBtn2 = doc.createElement('button'); menuBtn2.className = 'sh-menu-btn sh-menu-far'; menuBtn2.setAttribute('aria-label', 'Menu'); menuBtn2.innerHTML = '☰'; menuBtn2.hidden = true; R.appendChild(menuBtn2);
     menuBtn2.addEventListener('click', () => { facing = true; if (o.onMenu) o.onMenu(); });
     menuBtn.addEventListener('click', () => { facing = false; });
-    const layer = (cls, html) => { const d = doc.createElement('div'); d.className = cls + (facing ? ' sh-turned' : ''); d.innerHTML = html; R.appendChild(d); open++; return { el: d, close() { if (d.parentNode) { d.remove(); open--; } } }; };
+    const layer = (cls, html) => { const d = doc.createElement('div'); d.className = cls + (facing ? ' sh-turned' : ''); d.innerHTML = html; R.appendChild(d); open++; d.addEventListener('touchmove', e => e.stopPropagation(), { passive: true }); return { el: d, close() { if (d.parentNode) { d.remove(); open--; } } }; };
     // the computer players' levels: easy, medium and hard, which a game may name ([{ id, name, blurb }], ids from those three)
     const LEVELS = game.levels || [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }];
     const colour = i => (TL.tabletop ? TL.tabletop.COLOURS[(game.seats && game.seats.colours ? game.seats.colours[i] : TL.SEAT_COLOURS[i])] : '#ccc');
@@ -202,26 +209,78 @@
       const L = layer('sh-scrim', `<div class="sh-card" role="dialog"><h2>${esc(game.title || 'Menu')}</h2>
         ${game.help ? '<button class="sh-b" data-a="help">How to play</button>' : ''}
         ${items.map((it, i) => `<button class="sh-b" data-i="${i}"${it.off ? ' disabled' : ''}>${esc(it.label)}${it.off ? `<small class="sh-off"> \u00b7 ${esc(it.off)}</small>` : ''}</button>`).join('')}
-        <h3>Settings</h3>
-        <div class="sh-row" style="justify-content:space-between"><span>Sound</span><div class="sh-seg" data-k="sound"><button data-v="1" class="${settings.sound ? 'on' : ''}">On</button><button data-v="0" class="${settings.sound ? '' : 'on'}">Off</button></div></div>
-        <div class="sh-row" style="justify-content:space-between;margin-top:8px"><span>Text size</span><div class="sh-seg" data-k="text">${[[1, 'Normal'], [1.2, 'Large'], [1.4, 'Largest']].map(([v, l]) => `<button data-v="${v}" class="${settings.text === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-        ${TL.lang && Object.keys(TL.lang.names).length > 1 ? `<div class="sh-row" style="justify-content:space-between;margin-top:8px"><span>Language</span><div class="sh-seg" data-k="lang">${[['auto', 'Device']].concat(Object.entries(TL.lang.names)).map(([v, l]) => `<button data-v="${v}" class="${(settings.lang || 'auto') === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>` : ''}
-        <div class="sh-row" style="justify-content:space-between;margin-top:8px"><span>Animation</span><div class="sh-seg" data-k="speed">${[[1, 'Normal'], [0.5, 'Fast'], [0.01, 'Off']].map(([v, l]) => `<button data-v="${v}" class="${settings.speed === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        ${m.onSettings ? '<button class="sh-b" data-a="settings">Settings</button>' : ''}
         <button class="sh-b" data-a="new">New game</button>
         ${o.home ? `<a class="sh-b" href="${esc(o.home)}">Back to the library</a>` : ''}
         <button class="sh-b go" data-a="close">Back to the game</button>
         <p style="text-align:center;color:#8f86a3;font-size:12px;margin-top:14px">${esc(o.build || '')}</p></div>`);
       L.el.addEventListener('click', e => {
         if (e.target === L.el) { L.close(); if (m.onClose) m.onClose(); return; }
-        const seg = e.target.closest('.sh-seg button');
-        if (seg) { const k = seg.parentNode.dataset.k; settings[k] = k === 'sound' ? seg.dataset.v === '1' : k === 'lang' ? seg.dataset.v : Number(seg.dataset.v); saveSettings(); seg.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === seg)); if (m.onSettings) m.onSettings(settings); return; }
         const b = e.target.closest('[data-a],[data-i]'); if (!b) return;
         if (b.dataset.i !== undefined) { if (b.disabled) return; L.close(); items[+b.dataset.i].run(); return; }
         if (b.dataset.a === 'help') { L.close(); help().then(() => menu(m)); return; }
+        if (b.dataset.a === 'settings') { L.close(); m.onSettings(() => menu(m)); return; }          // (Done comes back to this menu)
         if (b.dataset.a === 'new') { L.close(); if (m.onNew) m.onNew(); return; }
         if (b.dataset.a === 'close') { L.close(); if (m.onClose) m.onClose(); }
       });
       return L;
+    }
+    // ---- Settings (settings.js says which rows and in what order; every game's screen is this one) ----
+    function settingsScreen(m = {}) {
+      const L = layer('sh-scrim', '<div class="sh-card" role="dialog" aria-label="Settings"></div>'), box = L.el.firstChild;
+      const said = {};
+      let rows = [];
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const html = (r, i) => {
+        if (r.heading) return `<h3>${esc(r.heading)}</h3>${r.note ? `<p class="sh-blurb">${esc(r.note)}</p>` : ''}`;
+        if (r.reset) return `<button class="sh-b quiet sh-reset" data-a="reset">Reset game data\u2026</button>`;
+        const note = r.note ? `<small>${esc(r.note)}</small>` : '';
+        if (r.run) return `<div class="sh-set one"><button class="sh-b" data-run="${i}"${r.off ? ' disabled' : ''}>${esc(said[r.id] || r.label)}</button>${note}</div>`;
+        const label = `<div class="sh-set-t${r.note ? ' n' : ''}"><b>${esc(r.label)}</b>${note}</div>`, v = r.get();
+        if (r.number) return `<div class="sh-set">${label}<div class="sh-step"><button data-num="${i}" data-d="-1" aria-label="${esc(r.label)}: less"${v <= r.number.min ? ' disabled' : ''}>\u2212</button><b>${esc(v)}</b><button data-num="${i}" data-d="1" aria-label="${esc(r.label)}: more"${v >= r.number.max ? ' disabled' : ''}>+</button></div></div>`;
+        return `<div class="sh-set${r.choices.length > 3 || r.choices.some(c => c[2]) ? ' wide' : ''}">${label}<div class="sh-seg" role="group" aria-label="${esc(r.label)}">${r.choices.map((c, k) => `<button data-row="${i}" data-c="${k}" aria-pressed="${same(c[0], v)}" class="${same(c[0], v) ? 'on' : ''}">${c[2] ? `<img src="${esc(c[2])}" alt="">` : ''}${esc(c[1])}</button>`).join('')}</div></div>`;
+      };
+      const draw = () => { const top = box.scrollTop; rows = m.rows(); box.innerHTML = `<h2>Settings</h2><p class="sh-blurb">${esc(game.title || '')}</p>${rows.map(html).join('')}<button class="sh-b go" data-a="done">Done</button>`; box.scrollTop = top; };
+      const close = then => { L.close(); if (then) then(); else if (m.onClose) m.onClose(); };
+      const changed = r => { if (m.onChange) m.onChange(r); if (L.el.parentNode) draw(); };
+      draw();
+      L.el.addEventListener('click', e => {
+        if (e.target === L.el) return close();
+        const b = e.target.closest('button'); if (!b || b.disabled) return;
+        if (b.dataset.a === 'done') return close();
+        if (b.dataset.a === 'reset') return close(m.onReset);
+        if (b.dataset.row !== undefined) { const r = rows[+b.dataset.row]; r.set(r.choices[+b.dataset.c][0]); return changed(r); }
+        if (b.dataset.num !== undefined) { const r = rows[+b.dataset.num], n = r.number; r.set(Math.max(n.min, Math.min(n.max, r.get() + Number(b.dataset.d) * (n.step || 1)))); return changed(r); }
+        if (b.dataset.run !== undefined) {
+          const r = rows[+b.dataset.run], go = () => { if (r.leave) return close(r.run); r.run(); if (r.done) said[r.id] = r.done; changed(r); };          // (leave: it goes to a screen of the game's own)
+          if (r.ask) ask(r.ask).then(yes => { if (yes) go(); }); else go();
+        }
+      });
+      return L;
+    }
+    function ask(q = {}) {
+      return new Promise(res => {
+        const L = layer('sh-scrim', `<div class="sh-card" role="alertdialog"><h2>${esc(q.title || 'Are you sure?')}</h2>${q.text ? `<p>${esc(q.text)}</p>` : ''}<button class="sh-b go" data-a="no">${esc(q.no || 'No, keep it')}</button><button class="sh-b${q.risky === false ? '' : ' danger'}" data-a="yes">${esc(q.yes || 'Yes')}</button></div>`);
+        L.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b && e.target !== L.el) return; L.close(); res(!!b && b.dataset.a === 'yes'); });
+      });
+    }
+    // Reset game data (saves.js): every part ticked, so one tap resets the whole game; unticking keeps a part
+    function resetScreen(q = {}) {
+      return new Promise(res => {
+        const list = q.parts, on = new Set(list.map(p => p.id)), many = list.length > 1;
+        const L = layer('sh-scrim', '<div class="sh-card" role="alertdialog" aria-label="Reset game data"></div>'), box = L.el.firstChild;
+        const draw = () => {
+          const top = box.scrollTop, go = TL.saves.closure(list, [...on]), all = go.length === list.length, forced = p => go.includes(p.id) && list.some(x => x.id !== p.id && go.includes(x.id) && x.with.includes(p.id));
+          box.innerHTML = `<h2>Reset ${esc(game.title || 'this game')}${/[!?]$/.test(game.title || '') ? '' : '?'}</h2><p>${many ? 'Everything ticked is deleted, and it starts as if you had never played it. Untick anything you want to keep.' : 'This deletes what the game keeps on this device: ' + esc(list[0].label.charAt(0).toLowerCase() + list[0].label.slice(1)) + '.'}</p>
+            ${many ? `<div class="sh-parts">${list.map(p => `<label class="sh-check"><input type="checkbox" data-p="${esc(p.id)}" ${go.includes(p.id) ? 'checked' : ''} ${forced(p) ? 'disabled' : ''}><span>${esc(p.label)}${p.note || forced(p) ? `<small>${esc(forced(p) ? 'Goes with ' + list.filter(x => go.includes(x.id) && x.with.includes(p.id)).map(x => x.label.charAt(0).toLowerCase() + x.label.slice(1)).join(' and ') : p.note)}</small>` : ''}</span></label>`).join('')}</div>` : ''}
+            ${(q.notes || []).map(n => `<p class="sh-blurb">${esc(n)}</p>`).join('')}
+            <button class="sh-b go" data-a="no">Keep my data</button><button class="sh-b danger" data-a="yes"${go.length ? '' : ' disabled'}>${all ? 'Reset the whole game' : go.length ? 'Reset what is ticked' : 'Nothing is ticked'}</button>`;
+          box.scrollTop = top;
+        };
+        draw();
+        box.addEventListener('change', e => { const id = e.target.dataset.p; if (!id) return; if (e.target.checked) on.add(id); else on.delete(id); draw(); });
+        L.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b && e.target !== L.el) return; if (b && b.disabled) return; L.close(); res(b && b.dataset.a === 'yes' ? TL.saves.closure(list, [...on]) : null); });
+      });
     }
     function help() {
       return new Promise(res => { const L = layer('sh-scrim', `<div class="sh-card"><h2>How to play</h2><div class="sh-help">${esc(game.help || '')}</div><button class="sh-b go" data-a="ok">Got it</button></div>`); L.el.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target === L.el) { L.close(); res(); } }); });
@@ -272,7 +331,7 @@
     }
     function tip(id, text) {
       text = text || (game.tips || {})[id];
-      if (!text || seen.has(id) || tipShown) return false;
+      if (!text || seen.has(id) || tipShown || (st && st.get('tips') === '0')) return false;
       seen.add(id); if (st) st.setJSON('tips-seen', [...seen]);
       const L = layer('sh-tip', `<b>Tip</b>${esc(text)}<button>OK</button>`); tipShown = L; open--;      // a tip does not stop the game
       L.el.querySelector('button').addEventListener('click', () => { L.el.remove(); tipShown = null; });
@@ -315,7 +374,8 @@
         L.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; L.close(); res(b.dataset.a); });
       });
     }
-    return { el: R, start, menu, help, sheet, copyBox, toast, tip, coach, story, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
+    const forgetTips = () => { seen.clear(); };
+    return { el: R, start, menu, help, settingsScreen, resetScreen, ask, forgetTips, sheet, copyBox, toast, tip, coach, story, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
   }
   TL.shell = { create };
 })(typeof window !== 'undefined' ? window : globalThis);

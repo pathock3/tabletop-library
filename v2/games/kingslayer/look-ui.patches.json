@@ -88,5 +88,29 @@
   "find": "const D = GAME_DATA, E = Engine, B = Bots, ME = 0;",
   "replace": "const D = GAME_DATA, E = Engine, B = Bots; let ME = 0;",
   "count": 1
+ },
+ {
+  "why": "Patrick, Dec 25: Settings is the engine's one screen (engine/settings.js), with this game's own rows in it; v1 had none, so its buttons are new: on the main menu, beside How to play so nothing else on it moves",
+  "find": "<button class=\"btn alt\" data-act=\"sheet\" data-s=\"how\">How to play</button></div>\n      <div class=\"credit\">",
+  "replace": "<div style=\"display:flex;gap:10px;width:100%\"><button class=\"btn alt\" style=\"flex:1;min-width:0;width:auto\" data-act=\"sheet\" data-s=\"how\">How to play</button><button class=\"btn alt\" style=\"flex:1;min-width:0;width:auto\" data-act=\"settings\">Settings</button></div></div>\n      <div class=\"credit\">",
+  "count": 1
+ },
+ {
+  "why": "(in the menu)",
+  "find": "<button class=\"btn\" data-act=\"engine\">Undo, online play and more</button>",
+  "replace": "<button class=\"btn\" data-act=\"settings\">Settings</button><button class=\"btn\" data-act=\"engine\">Undo, online play and more</button>",
+  "count": 1
+ },
+ {
+  "why": "(its button)",
+  "find": "engine() { ui.sheet = null; render(); HOST.engineMenu(); },",
+  "replace": "settings() { HOST.settings(() => render()); }, engine() { ui.sheet = null; render(); HOST.engineMenu(); },",
+  "count": 1
+ },
+ {
+  "why": "(every tip again, from there)",
+  "find": "    front(",
+  "replace": "    tipsAgain() { for (const k of ['first', 'assassins', 'card']) { store.set('tip-' + k, false); delete tipsSeen[k]; } },\n    front(",
+  "count": 1
  }
 ]

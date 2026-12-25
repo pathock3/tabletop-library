@@ -123,7 +123,7 @@
       let want = false; try { want = !!h.relay.wants(action); } catch (e) { want = false; }
       if (want) s.conns.forEach(c => c.send({ t: 'act', action: JSON.parse(JSON.stringify(action)) }));
     };
-    const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), redo: () => doRedo(), refresh: () => refresh() };
+    const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), redo: () => doRedo(), refresh: () => refresh(), leave: () => endSession('', true) };
     TL.table = api;
 
     // ---------------- following the game's saves ----------------

@@ -488,5 +488,26 @@
   "find": "requestAnimationFrame(() => el.style.setProperty('--lv', el.dataset.to))));\n    scheduleAI();",
   "replace": "requestAnimationFrame(() => el.style.setProperty('--lv', el.dataset.to))));\n    if (cfg.cam) cfg.cam.after(S);\n    scheduleAI();",
   "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "Patrick, Dec 25: Settings is the engine's one screen (engine/settings.js), with this game's own rows in it; v1 had none, so its buttons are new: under More",
+  "find": "      ${row('The cards',",
+  "replace": "      ${cfg.front ? row('Settings', 'Tips, animation, and reset game data', `<button class=\"btn alt\" data-p=\"settings\">Open</button>`) : ''}\n      ${row('The cards',",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "(in the menu; the game waits while the menu is open under it)",
+  "find": "<button data-p=\"help\">How to play</button><button data-p=\"mainmenu\">",
+  "replace": "<button data-p=\"help\">How to play</button>${cfg.eng ? '<button data-p=\"settings\">Settings</button>' : ''}<button data-p=\"mainmenu\">",
+  "count": 1
+ },
+ {
+  "script": "solo",
+  "why": "(its button)",
+  "find": "      case 'enginemenu': S.gmenu = false;",
+  "replace": "      case 'settings': if (typeof TL !== 'undefined' && TL.settings) TL.settings.open(() => render()); return;\n      case 'enginemenu': S.gmenu = false;",
+  "count": 1
  }
 ]

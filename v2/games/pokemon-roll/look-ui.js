@@ -936,12 +936,6 @@ const trainerFg = {
       <button class="btn alt" data-act="help">How to Play</button><button class="btn alt" data-act="settings">Settings</button><button class="btn alt" data-act="dex">Pokédex</button>${inB ? '' : '<button class="btn alt" data-act="records">Hall of Fame</button>'}
       <button class="btn alt" data-act="enginemenu">Undo, online play and more</button><button class="btn" data-act="menu0">Save &amp; main menu</button><button class="btn ghost" data-act="closemenu">Close</button></div></div>`;
   }
-  const settingsSheet = () => `<div class="sheet" data-act="closesettings"><div class="box" data-stop="1" style="max-width:460px;display:flex;flex-direction:column;gap:16px"><h2>Settings</h2>
-      <div><b style="font-size:19px">Tips</b><div style="display:flex;gap:8px;margin-top:8px">${[[true, 'On'], [false, 'Off']].map(([v, l]) => `<button class="chip${set.tips === v ? ' on' : ''}" data-act="tips" data-v="${v}" style="min-height:48px;font-size:19px">${l}</button>`).join('')}</div></div>
-      <div><b style="font-size:19px">You</b><div style="display:flex;gap:8px;margin-top:8px">${[['M', 'Boy'], ['F', 'Girl']].map(([k, l]) => `<button class="chip avc${set.avatar === k ? ' on' : ''}" data-act="avatar" data-v="${k}" style="min-height:60px;font-size:19px;display:flex;align-items:center;gap:6px"><img class="pix" style="width:44px;height:44px" src="data:image/png;base64,${D.trainerArt['PLAYER_' + k]}" alt="">${l}</button>`).join('')}</div></div>
-      <div><b style="font-size:19px">Computer</b><div style="display:flex;gap:8px;margin-top:8px">${['easy', 'normal', 'master'].map(x => `<button class="chip${set.ai === x ? ' on' : ''}" data-act="ai" data-v="${x}" style="min-height:48px;font-size:19px">${D.ai[x].label}</button>`).join('')}</div><div class="aiblurb">${esc(D.ai[set.ai].blurb)}</div></div>
-      ${ui.resetAsk ? `<div class="status" style="font-size:19px">This deletes ALL your saved games, the Hall of Fame and the Pokédex. It cannot be undone.</div><button class="btn" style="background:#e5383b;color:#fff" data-act="resetgo">Yes, delete everything</button><button class="btn alt" data-act="resetno">No, keep it all</button>` : `<button class="btn alt" data-act="resetask">Reset everything…</button>`}
-      <button class="btn" data-act="closesettings">Done</button></div></div>`;
   // your team, left to right: highest level first, then the order you got them (oldest on the left)
   const teamSort = (arr, ord) => arr.slice().sort((a, b) => C[b.id].level - C[a.id].level || ord(a) - ord(b));
   function dexSheet() {
@@ -1167,7 +1161,6 @@ const trainerFg = {
     h += bigSheet();
     h += expSheet();
     if (ui.menu) h += menuSheet();
-    if (ui.settings) h += settingsSheet();
     if (ui.help) h += helpSheet();
     if (ui.sigSay) h += `<div class="tip tipoak sigsay"><img class="oak pix tipimg" src="data:image/png;base64,${D.trainerArt[ui.sigSay.art]}" alt="${esc(ui.sigSay.name)}"><div class="tipt"><b>${esc(ui.sigSay.name)}</b><span>“${esc(ui.sigSay.line)}”</span><button class="btn" data-act="sigok">OK</button></div></div>`;
     if (ui.tip) h += `<div class="tip tipoak">${oakImg('tipimg')}<div class="tipt"><b>Professor Oak</b><span>${esc(ui.tip.text)}</span><button class="btn" data-act="tipok">OK</button></div></div>`;
@@ -1212,8 +1205,6 @@ const trainerFg = {
     dextipx() { ui.dexTip = null; render(); },
     lendok() { ui.lendSeen = G.turn; render(); },
     expx() { ui.exp = null; render(); },
-    resetask() { ui.resetAsk = true; render(); }, resetno() { ui.resetAsk = false; render(); },
-    resetgo() { try { Object.keys(localStorage).filter(k => k.indexOf(HOST.store) === 0).forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing to clear */ } location.reload(); },
     legmark() { const id = E.hidingLegend(G); if (!id) return; ui.exp = { h: '✨ A legendary is hiding', p: esc(C[id].name) + ' was spotted at ' + esc(D.locations.find(l => l.id === C[id].loc).name) + '. Find it there and it can be yours.' }; render(); },
     gzoom(el) { ui.gz = +el.dataset.k; render(); }, gzclose() { ui.gz = null; render(); },
     gzprev() { const n = (ui.gseen || []).length; ui.gz = (ui.gz + n - 1) % n; render(); }, gznext() { const n = (ui.gseen || []).length; ui.gz = (ui.gz + 1) % n; render(); },
@@ -1232,7 +1223,7 @@ const trainerFg = {
     ai(el) { set.ai = el.dataset.v; lsSet(SET, set); if (G && ui.screen === 'play') HOST.move('ai', { level: set.ai }); document.querySelectorAll('.chip[data-act=ai]').forEach(x => x.classList.toggle('on', x.dataset.v === set.ai)); document.querySelectorAll('.aiblurb').forEach(x => { x.textContent = D.ai[set.ai].blurb; }); },
     size(el) { set.size = el.dataset.v; lsSet(SET, set); render(); },
     tips(el) { set.tips = el && el.dataset.v ? el.dataset.v === 'true' : !set.tips; lsSet(SET, set); render(); },
-    settings() { ui.settings = true; ui.menu = false; ui.more = false; render(); }, closesettings() { ui.settings = false; ui.resetAsk = false; render(); },
+    settings() { ui.settings = true; ui.menu = false; ui.more = false; render(); HOST.settings(() => { ui.settings = false; render(); }); },
     starter(el) { const seed = ui.seed; ui.seed = null; HOST.start({ starter: el.dataset.k, ai: set.ai, seed }); },
     dex() { ui.dex = true; ui.more = false; ui.menu = false; render(); }, closedex() { ui.dex = false; ui.dexCard = null; render(); }, dexcard(el) { ui.dexCard = +el.dataset.dex; render(); }, dexfilter(el) { ui.dexFilter = ui.dexFilter === el.dataset.v ? '' : el.dataset.v; render(); }, dexshiny(el) { ui.dexShiny = ui.dexShiny || {}; ui.dexShiny[el.dataset.id] = !ui.dexShiny[el.dataset.id]; render(); },
     dexprev() { dexStep(-1); }, dexnext() { dexStep(1); }, closedexcard() { ui.dexCard = null; render(); },
@@ -1529,7 +1520,7 @@ const trainerFg = {
   let rz = null; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G && ui.screen === 'play' && G.phase === 'map') render(); }, 120); });
   // the engine hands the screen a fresh copy of the game after every move (a move from elsewhere, Undo or loading, starts the screen's own choices afresh)
   function setGame(g, o) { G = g; if (g) ui.screen = 'play'; if (o && o.fresh) resetSel(); if (g) recordResult(); }
-  const API = { popSprite: (c, r) => attachLoop(c, true, 'test:' + Math.random(), performance.now()), card, noDecision, setSeed(x) { ui.seed = x; render(); }, fitCards, short, abText, recordResult, get G() { return G; }, setG(x) { G = x; ui.screen = 'play'; resetSel(); save(); drive(); }, ui, A, render, act, get set() { return set; }, setApp(el) { $app = el; }, setGame, drive, resetSel, get screen() { return ui.screen; }, set screen(v) { ui.screen = v; } };
+  const API = { popSprite: (c, r) => attachLoop(c, true, 'test:' + Math.random(), performance.now()), card, noDecision, setSeed(x) { ui.seed = x; render(); }, fitCards, short, abText, recordResult, get G() { return G; }, setG(x) { G = x; ui.screen = 'play'; resetSel(); save(); drive(); }, ui, A, render, act, get set() { return set; }, setApp(el) { $app = el; }, setGame, drive, resetSel, tipsAgain() { Object.keys(tipsSeen).forEach(k => delete tipsSeen[k]); lsSet(TIPS, tipsSeen); }, get screen() { return ui.screen; }, set screen(v) { ui.screen = v; } };
   return API;
 };
 if (typeof window !== 'undefined') window.PokemonRollV1UI = PokemonRollV1UI;

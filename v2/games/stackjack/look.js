@@ -11,10 +11,8 @@
 (function (root) {
   'use strict';
   const NS = 'tl2-stackjack-look-', OLD = 'tabletop-library-stackjack-';
-  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
   // once: the tips already seen in the old game come along (its keys are only read)
-  function carryOld() { if (lsGet(NS + 'carried')) return; const v = lsGet(OLD + 'tips'); if (v !== null && lsGet(NS + 'tips') === null) lsSet(NS + 'tips', v); lsSet(NS + 'carried', '1'); }
+  const carryOld = () => TL.saves.carry('stackjack', 'look-carried', [['look-tips', OLD + 'tips']]);
   const drives = () => { const S = root.TL && TL.table && TL.table.state && TL.table.state.session; return !S || S.role === 'host'; };
 
   let api = null, tableUI = null, frontEl = null, frontUI = null, frontCtx = null, resolveFront = null, sending = 0, last = '', starting = false;
@@ -37,12 +35,15 @@
     resume() { if (resolveFront) { const r = resolveFront; resolveFront = null; r({ action: 'continue' }); } },
     home() { if (resolveFront) return 'front'; if (tableUI) tableUI.stop(); if (api) api.home(); return 'table'; },
     engineMenu() { if (api) api.menu(); },
+    settings: after => TL.settings.open(after),
   });
 
   const look = {
     // v1's stylesheet, plus the player whose turn it is (turns go around the table since Dec 24): their panel lit in their own colour
     css: (typeof StackjackLookCSS === 'string' ? StackjackLookCSS : '') + '\n.pnl.turn { background: rgba(255,255,255,.07); box-shadow: 0 0 0 2px var(--pc, #888), 0 0 22px 4px color-mix(in srgb, var(--pc, #888) 55%, transparent); }\n.pnl.turn .phead b::after { content: " · turn"; font-weight: 600; opacity: .8; }',
     tips: false, sounds: false, endSounds: false,
+    settings: [{ use: 'again', note: 'As if it were your first game', run: () => { try { localStorage.removeItem(NS + 'tips'); } catch (e) { /* fine */ } } }, 'speed', 'text', 'lang'],
+    resets: [{ id: 'game', keys: ['look-save'] }, { id: 'tips', keys: ['look-tips'] }],
     mount(R, a) {
       api = a; carryOld();
       R.innerHTML = '<div id="app"></div>';

@@ -27,6 +27,10 @@
        slots (game.slots), slots: { n, current(), get(k) (that slot's save as text), use(k), del(k) }; start may resolve
        a new game with its own seed ({ action: 'new', players, options, seed })
      a move marked afterEnd (moves: { keep: { run, afterEnd: true } }) can be made once the game is over (Keep playing)
+     settings                    its rows on the Settings screen, in the order that suits it (settings.js): a list, or a function
+                                 (ctx) => list with ctx.inGame. settingChanged(id): a row was changed, so its screen can follow
+     resets                      the parts of its saved data (saves.js), for Reset game data
+     sound: true                 with sounds: false: the screen plays its own sounds, and follows TL.settings.values.sound
      split: false                several people at one screen (face to face) share this one screen: the look draws each of
                                  them itself (frame.mine: the seats at this screen) and plays for each with api.play(mv, seat)
      render's frame has own: the one seat this screen is for when the others play on their own devices (online), else -1;
@@ -42,6 +46,7 @@
      api.play(mv, seat) -> { ok, error }   make it now and say at once whether it was made (the screen redraws before this
                                  returns); seat: which of the seats at this screen makes it (split: false), else the one shown
      api.menu()                  open the engine's menu (Undo, online play, How to play, settings, new game)
+     api.settings()              open the engine's Settings screen; TL.settings.open() is the same from anywhere
      api.hurry()                 finish the computer player's turn now (a tap while it plays, as the old screens did)
      api.hold(on)                hold the next computer player until the screen says go (a "tap to go on" pause)
      api.speed(), api.reduced()  the animation speed setting, and reduced motion
@@ -83,6 +88,7 @@
       move: mv => o.onMove && o.onMove(mv),
       play: (mv, seat) => (o.onPlay ? o.onPlay(mv, seat) : (o.onMove && o.onMove(mv), { ok: true })),
       menu: () => o.onMenu && o.onMenu(),
+      settings: () => o.onSettings && o.onSettings(),
       hurry: () => o.onHurry && o.onHurry(),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); },
       speed: () => (o.speed ? o.speed() : 1),

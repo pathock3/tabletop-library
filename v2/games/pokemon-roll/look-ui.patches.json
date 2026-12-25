@@ -220,5 +220,35 @@
   "find": "    keepgoing() { ui.mapX = null; HOST.keepgoing(); },",
   "replace": "    replay() { HOST.replay(); },\n    keepgoing() { ui.mapX = null; HOST.keepgoing(); },",
   "count": 1
+ },
+ {
+  "why": "Patrick, Dec 25: Settings is the engine's one screen (engine/settings.js), with this game's own rows in it (You, Computer, Tips), and Reset game data there takes the place of Reset everything",
+  "find": "  const settingsSheet = () => `<div class=\"sheet\" data-act=\"closesettings\"><div class=\"box\" data-stop=\"1\" style=\"max-width:460px;display:flex;flex-direction:column;gap:16px\"><h2>Settings</h2>\n      <div><b style=\"font-size:19px\">Tips</b><div style=\"display:flex;gap:8px;margin-top:8px\">${[[true, 'On'], [false, 'Off']].map(([v, l]) => `<button class=\"chip${set.tips === v ? ' on' : ''}\" data-act=\"tips\" data-v=\"${v}\" style=\"min-height:48px;font-size:19px\">${l}</button>`).join('')}</div></div>\n      <div><b style=\"font-size:19px\">You</b><div style=\"display:flex;gap:8px;margin-top:8px\">${[['M', 'Boy'], ['F', 'Girl']].map(([k, l]) => `<button class=\"chip avc${set.avatar === k ? ' on' : ''}\" data-act=\"avatar\" data-v=\"${k}\" style=\"min-height:60px;font-size:19px;display:flex;align-items:center;gap:6px\"><img class=\"pix\" style=\"width:44px;height:44px\" src=\"data:image/png;base64,${D.trainerArt['PLAYER_' + k]}\" alt=\"\">${l}</button>`).join('')}</div></div>\n      <div><b style=\"font-size:19px\">Computer</b><div style=\"display:flex;gap:8px;margin-top:8px\">${['easy', 'normal', 'master'].map(x => `<button class=\"chip${set.ai === x ? ' on' : ''}\" data-act=\"ai\" data-v=\"${x}\" style=\"min-height:48px;font-size:19px\">${D.ai[x].label}</button>`).join('')}</div><div class=\"aiblurb\">${esc(D.ai[set.ai].blurb)}</div></div>\n      ${ui.resetAsk ? `<div class=\"status\" style=\"font-size:19px\">This deletes ALL your saved games, the Hall of Fame and the Pokédex. It cannot be undone.</div><button class=\"btn\" style=\"background:#e5383b;color:#fff\" data-act=\"resetgo\">Yes, delete everything</button><button class=\"btn alt\" data-act=\"resetno\">No, keep it all</button>` : `<button class=\"btn alt\" data-act=\"resetask\">Reset everything…</button>`}\n      <button class=\"btn\" data-act=\"closesettings\">Done</button></div></div>`;\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(the round played back waits while it is open)",
+  "find": "settings() { ui.settings = true; ui.menu = false; ui.more = false; render(); }, closesettings() { ui.settings = false; ui.resetAsk = false; render(); },",
+  "replace": "settings() { ui.settings = true; ui.menu = false; ui.more = false; render(); HOST.settings(() => { ui.settings = false; render(); }); },",
+  "count": 1
+ },
+ {
+  "why": "(the old Reset everything)",
+  "find": "    resetask() { ui.resetAsk = true; render(); }, resetno() { ui.resetAsk = false; render(); },\n    resetgo() { try { Object.keys(localStorage).filter(k => k.indexOf(HOST.store) === 0).forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing to clear */ } location.reload(); },\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(and the panel is gone)",
+  "find": "    if (ui.settings) h += settingsSheet();\n",
+  "replace": "",
+  "count": 1
+ },
+ {
+  "why": "(every tip again, from there)",
+  "find": "drive, resetSel, get screen()",
+  "replace": "drive, resetSel, tipsAgain() { Object.keys(tipsSeen).forEach(k => delete tipsSeen[k]); lsSet(TIPS, tipsSeen); }, get screen()",
+  "count": 1
  }
 ]

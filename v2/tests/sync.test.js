@@ -33,7 +33,7 @@ function server(worker, env) {
 }
 
 // one device: its own localStorage (a Storage class of its own, since the client watches Storage.prototype), and a page
-function device(net, { apply = true, storage, online = true } = {}) {
+function device(net, { apply = true, storage, online = true, running } = {}) {
   class Storage {
     constructor() { this._m = new Map(storage ? storage._m : []); }
     get length() { return this._m.size; }
@@ -45,12 +45,15 @@ function device(net, { apply = true, storage, online = true } = {}) {
   }
   const ls = new Storage(), shown = [], ev = {};
   const doc = { visibilityState: 'visible', body: { appendChild: el => shown.push(el) }, addEventListener: (t, f) => { ev[t] = f; },
-    createElement: () => { const el = { style: {}, setAttribute() {}, addEventListener() {}, remove() { el.gone = true; }, querySelectorAll: () => [{ addEventListener: (t, f) => { el.reload = f; } }, { addEventListener() {} }] }; return el; } };
+    createElement: () => { const el = { style: {}, setAttribute() {}, addEventListener() {}, remove() { el.gone = true; }, querySelectorAll: () => [{ addEventListener: (t, f) => { el.reload = f; } }, { addEventListener() {} }], querySelector: () => ({ addEventListener() {} }) }; return el; } };
   const win = { localStorage: ls, navigator: { onLine: online }, document: doc, location: { href: ORIGIN + '/games/x/index.html', reload() { win.reloaded = true; } },
     fetch: (...a) => net(...a), setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, addEventListener() {}, crypto: globalThis.crypto, btoa, URL, JSON, Math, Date, Object, Array, String, Uint8Array, Error, Promise };
   win.window = win;
+  const ctx = vm.createContext(win);
+  for (const f of ['saves', 'settings']) vm.runInContext(fs.readFileSync(path.join(ROOT, `v2/engine/${f}.js`), 'utf8'), ctx, { filename: f + '.js' });
+  win.TL.running = running;
   const src = fs.readFileSync(path.join(ROOT, 'v2/engine/sync/client.js'), 'utf8').replace("'__ROOT__'", '"../../"').replace('apply = __APPLY__', 'apply = ' + apply);
-  vm.runInContext(src, vm.createContext(win), { filename: 'client.js' });
+  vm.runInContext(src, ctx, { filename: 'client.js' });
   return { ls, S: win.TLSync, win, shown, storage: ls };
 }
 
@@ -130,6 +133,80 @@ test('sync: inside a game, saves from another device wait for a reload instead o
   assert.equal(g2.win.reloaded, true);
   g2.ls.setItem('tl2-one-more-save', 'old game state, written as the page closes');
   assert.equal(g2.ls.getItem('tl2-one-more-save'), 'v3');
+});
+
+// ---- Reset game data (engine/saves.js) on synced devices ----
+const POKE = { id: 'poke', look: { resets: [{ id: 'dex', label: 'Pokédex', keys: ['look-dex'] }] } };          // a game with two parts: the game and the Pokédex
+const pokeAll = { 'tl2-poke-game': 'battle', 'tl2-poke-look-dex': '25 caught', 'tl2-other-game': 'other', 'poke-save': 'version 1' };
+async function pair() {
+  const w = await loadWorker(), env = { DB: d1() }, net = server(w, env), a = device(net);
+  for (const [k, v] of Object.entries(pokeAll)) a.ls.setItem(k, v);
+  await a.S.start(); const b = device(net); await b.S.link(a.S.status().code);
+  assert.equal(b.ls.getItem('tl2-poke-look-dex'), '25 caught');
+  return { env, net, a, b, code: a.S.status().code, again: d => device(net, { storage: d.storage }) };          // (again: the page opened again on the same device)
+}
+const has = d => Object.keys(pokeAll).map(k => d.ls.getItem(k));
+const row = (env, k) => env.DB.raw.prepare('SELECT v, prev FROM sync_saves WHERE k = ?').get(k);
+
+test('sync: a reset game is deleted on the other devices too, and nothing else is', { skip }, async () => {
+  const p = await pair();
+  p.a.win.TL.saves.reset(POKE); await p.a.S.sync(); await p.b.S.sync();
+  assert.deepEqual(has(p.b), [null, null, 'other', 'version 1']); assert.deepEqual(has(p.a), [null, null, 'other', 'version 1']);
+  // the last copy from before the reset can be brought back, until something new is saved over it
+  const h = (await p.b.S.history()).saves; assert.ok(!h.some(s => s.k.startsWith('tl2-reset:')), 'the marks are not offered as saves');
+  await p.b.S.restore('tl2-poke-game'); const a1 = p.again(p.a); await a1.S.sync(); assert.equal(p.b.ls.getItem('tl2-poke-game'), 'battle'); assert.equal(a1.ls.getItem('tl2-poke-game'), 'battle');
+  // a new game afterwards is an ordinary save again, from either device
+  const a2 = p.again(p.a); a2.ls.setItem('tl2-poke-game', 'new'); await a2.S.sync(); await p.b.S.sync(); assert.equal(p.b.ls.getItem('tl2-poke-game'), 'new');
+  p.b.ls.setItem('tl2-poke-look-dex', '1 caught'); await p.b.S.sync(); await a2.S.sync(); assert.equal(a2.ls.getItem('tl2-poke-look-dex'), '1 caught');
+});
+test('sync: a device that was offline, or whose clock is ahead, cannot bring a reset game back', { skip }, async () => {
+  const p = await pair();
+  p.b.win.navigator.onLine = false; p.b.ls.setItem('tl2-poke-look-dex', '26 caught'); p.b.ls.setItem('tl2-poke-game', 'battle, later'); p.b.ls.setItem('tl2-poke-slot', 'a save the server never saw');
+  p.a.win.TL.saves.reset(POKE); await p.a.S.sync();
+  p.b.ls.setItem('tl2-poke-game', 'battle, after the reset');
+  const st = JSON.parse(p.b.ls.getItem('tl-sync')); for (const k of Object.keys(st.dirty)) st.dirty[k] += 1e9;
+  p.b.ls._m.set('tl-sync', JSON.stringify(st)); const b2 = p.again(p.b);          // (its clock runs far ahead)
+  await b2.S.sync(); await p.a.S.sync();
+  assert.deepEqual(has(b2), [null, null, 'other', 'version 1']); assert.equal(b2.ls.getItem('tl2-poke-slot'), null);
+  assert.deepEqual(has(p.a), [null, null, 'other', 'version 1']); assert.equal(p.a.ls.getItem('tl2-poke-slot'), null);
+  assert.equal(row(p.env, 'tl2-poke-game').v, null); assert.equal(row(p.env, 'tl2-poke-slot').prev, 'a save the server never saw', 'kept as the earlier save');
+  // from here on it plays on normally, though the reset came from a clock that is behind
+  b2.ls.setItem('tl2-poke-game', 'fresh'); await b2.S.sync(); const a2 = p.again(p.a); await a2.S.sync(); assert.equal(a2.ls.getItem('tl2-poke-game'), 'fresh');
+});
+test('sync: a reset made offline goes up later and still wins; a page from before resets existed cannot undo it', { skip }, async () => {
+  const p = await pair();
+  p.a.win.navigator.onLine = false; p.a.win.TL.saves.reset(POKE); await p.a.S.sync();
+  await new Promise(r => setTimeout(r, 5)); p.b.ls.setItem('tl2-poke-look-dex', '30 caught'); await p.b.S.sync();
+  p.a.win.navigator.onLine = true; await p.a.S.sync(); await p.b.S.sync();
+  assert.deepEqual(has(p.a), [null, null, 'other', 'version 1']); assert.deepEqual(has(p.b), [null, null, 'other', 'version 1']);
+  const r = await (await p.net('/api/sync', { method: 'POST', headers: { 'X-TL-Sync': p.code }, body: JSON.stringify({ since: 0, changes: [{ k: 'tl2-poke-game', v: 'old page', t: Date.now() + 5e8 }] }) })).json();
+  assert.equal(r.changes.find(c => c.k === 'tl2-poke-game').v, null); assert.equal(row(p.env, 'tl2-poke-game').v, null);
+});
+test('sync: resetting one part leaves the rest, and two devices\u2019 resets add up', { skip }, async () => {
+  const p = await pair();
+  p.a.win.TL.saves.reset(POKE, ['dex']); p.b.win.TL.saves.reset(POKE, ['game']);
+  await p.a.S.sync(); await p.b.S.sync(); await p.a.S.sync();
+  for (const d of [p.a, p.b]) { assert.deepEqual(has(d), [null, null, 'other', 'version 1']); assert.ok(d.win.TL.saves.marks('poke')['look-dex'] && d.win.TL.saves.marks('poke').game); }
+  const q = await pair(); q.a.win.TL.saves.reset(POKE, ['dex']); await q.a.S.sync(); await q.b.S.sync();
+  assert.deepEqual(has(q.b), ['battle', null, 'other', 'version 1']);
+});
+test('sync: a game open on another device stops when it is reset, and what it still writes is not kept', { skip }, async () => {
+  const p = await pair(), open = device(p.net, { apply: false, storage: p.b.storage, running: 'poke' });
+  p.a.win.TL.saves.reset(POKE); await p.a.S.sync(); await open.S.sync();
+  assert.equal(open.shown.length, 1); assert.match(open.shown[0].innerHTML, /This game was reset/);
+  open.ls.setItem('tl2-poke-game', 'the old game, saved again'); assert.equal(open.ls.getItem('tl2-poke-game'), null);
+  await open.S.sync(); await p.a.S.sync(); assert.deepEqual(has(p.a), [null, null, 'other', 'version 1']);
+  // another game open there is left alone
+  const q = await pair(), other = device(q.net, { apply: false, storage: q.b.storage, running: 'other' });
+  q.a.win.TL.saves.reset(POKE); await q.a.S.sync(); await other.S.sync(); assert.equal(other.shown.length, 0); assert.equal(other.ls.getItem('tl2-poke-game'), null);
+});
+test('sync: linking a device up does not reset the others with a reset it made by itself; the shared settings change at once', { skip }, async () => {
+  const p = await pair(), c = device(p.net);
+  c.ls.setItem('tl2-poke-game', 'c'); c.win.TL.saves.reset(POKE); const c2 = p.again(c); await c2.S.link(p.code); await p.a.S.sync();
+  assert.equal(p.a.ls.getItem('tl2-poke-look-dex'), '25 caught'); assert.equal(c2.ls.getItem('tl2-poke-look-dex'), '25 caught');
+  const open = device(p.net, { apply: false, storage: p.b.storage, running: 'poke' });
+  p.a.win.TL.settings.set('sound', false); await p.a.S.sync(); await open.S.sync();
+  assert.equal(open.win.TL.settings.values.sound, false); assert.equal(open.shown.length, 0, 'no bar asks for a reload');
 });
 
 test('sync server: limits (one save too big is skipped, a full code, too many new codes) and forgetting a code', { skip }, async () => {

@@ -47,16 +47,10 @@
   const pref = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* fine */ } } };
   const hintsMode = () => (['auto', 'on', 'off'].includes(pref.get(HINTS_KEY)) ? pref.get(HINTS_KEY) : 'auto');
   const hintsVisible = () => hintsMode() === 'on' || (hintsMode() === 'auto' && !(+pref.get(DONE_KEY) > 0));
-  const soundOn = () => !(TL.sound && TL.sound.enabled && !TL.sound.enabled());
-  function setSound(on) {
-    if (TL.sound) TL.sound.on(!!on);
-    try { const k = 'tl2-one-more-settings', s = JSON.parse(localStorage.getItem(k) || '{}'); s.sound = !!on; localStorage.setItem(k, JSON.stringify(s)); } catch (e) { /* fine */ }
-    if (on && TL.sound) TL.sound.play('tick');
-  }
 
   // ---------------- the screen's own state (what the v1 screen kept besides the game) ----------------
   const ui = { built: false, seats: [], st: null, prev: null, shown: [], countTimers: [], fxTimers: [], zc: 0, cardEls: [], gemBox: null, cw: 100, ch: 140, tight: false,
-               note: '', hold: null, boomAt: -1e9, fxBoom: -1, boomPending: false, bannerKey: '', help: false, settings: false, api: null, frame: null, hurrying: false };
+               note: '', hold: null, boomAt: -1e9, fxBoom: -1, boomPending: false, bannerKey: '', help: false, api: null, frame: null, hurrying: false };
   let $root, $world, view, cardsEl, fxEl, bannerEl, overlayEl;
   const reduced = () => !!(ui.api && ui.api.reduced());
 
@@ -114,15 +108,7 @@
       <details class="fine"><summary>The fine print</summary><ul>${T.judgments.map(j => `<li>${esc(j)}</li>`).join('')}</ul></details>
       <button class="bigbtn" data-act="closehelp">Close</button></div></div>`;
   }
-  function settingsHTML() {
-    const seg = (key, cur, opts) => `<span class="seg">${opts.map(([v, t]) => `<button class="${cur === v ? 'on' : ''}" data-act="${key}" data-v="${v}">${t}</button>`).join('')}</span>`;
-    return `<div class="scrim"><div class="panel"><h1>Settings</h1>
-      <h3>Sound</h3><p>${seg('sound', soundOn() ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}</p>
-      <h3>Prompts above the table</h3><p>${seg('hints', hintsMode(), [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])}</p>
-      <p class="dim">Auto shows them until you have finished one game on this device.</p>
-      <button class="bigbtn" data-act="closesettings">Done</button></div></div>`;
-  }
-  const overlayHTML = () => (ui.settings ? settingsHTML() : ui.help ? helpHTML() : '');
+  const overlayHTML = () => (ui.help ? helpHTML() : '');
   function patchOverlay() { const h = overlayHTML(); if (overlayEl._h !== h) { overlayEl._h = h; overlayEl.innerHTML = h; } }
 
   // ---------------- patching the table ----------------
@@ -353,21 +339,20 @@
       case 'menu': ui.api.menu(); return;
       case 'help': ui.help = true; break;
       case 'closehelp': case 'scrimhelp': ui.help = false; break;
-      case 'settings': ui.settings = true; break;
-      case 'closesettings': ui.settings = false; break;
-      case 'sound': setSound(d.v === 'on'); break;
-      case 'hints': pref.set(HINTS_KEY, d.v); break;
+      case 'settings': TL.settings.open(); return;
       default: return;
     }
     render();
   }
-  const overlayOpen = () => ui.help || ui.settings;
+  const overlayOpen = () => ui.help;
 
   function render() { if (!ui.frame) return; patchOverlay(); if (!ui.built) return; patchStage(); layoutCards(false); }
 
   // ---------------- the look ----------------
   const look = {
     css: OneMoreLookCSS + '\n.boomsleft { pointer-events: none; font-size: 15px; font-weight: 800; letter-spacing: .02em; color: #ffd2c2; background: rgba(40, 10, 20, .72); border: 2px solid rgba(255, 110, 90, .55); border-radius: 99px; padding: 3px 12px; } .boomsleft:empty { display: none; } .boomsleft.hot { color: #fff; border-color: #ff6a55; box-shadow: 0 0 14px -2px rgba(255, 90, 70, .8); }',
+    settings: ['sound', { use: 'hints', key: 'hints' }, 'speed', 'text', 'lang'],
+    resets: [{ id: 'game' }, { id: 'choices', note: 'Prompts above the table', keys: ['hints', 'games-finished'] }],
     tips: false,          // (v1 has its own prompts above the table, not the engine's first-time notes)
     mount(rootEl, api) {
       ui.api = api;
@@ -407,7 +392,7 @@
         F.innerHTML = '<div id="app"><div id="bg"></div><div id="world"><div id="view"></div></div><div id="overlay"></div></div>';
         F.querySelector('#bg').innerHTML = caveHTML();
         const V = F.querySelector('#view'), O = F.querySelector('#overlay');
-        let screen = 'home', confirmNew = false, help = false, settings = false;
+        let screen = 'home', confirmNew = false, help = false;
         // one table, a camera (engine/camera.js): New game is to the right of the front screen, in the same cave
         const cam = root.TL && TL.camera ? TL.camera.create(V, { places: { home: { x: 0, y: 0 }, mode: { x: 1, y: 0 } }, reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) }) : null;
         const hc = (cls, inner, r, x, d) => `<div class="hc ${cls}" style="--r:${r}deg;--x:${x}px;--d:${d}s">${inner}</div>`;
@@ -431,7 +416,7 @@
               <button class="mode primary two" data-act="start-pass"><b>Pass and Play</b><span>Two players, one device</span></button>
               <button class="mode two" data-act="start-ai"><b>Play the AI</b><span>You against the computer</span></button>
             </div></div>`;
-          O.innerHTML = settings ? settingsHTML() : help ? helpHTML() : '';
+          O.innerHTML = help ? helpHTML() : '';
           if (cam) cam.after(screen);
         };
         F.addEventListener('click', e => {
@@ -446,10 +431,7 @@
             case 'start-ai': resolve({ action: 'new', players: [{ kind: 'human', name: 'You' }, { kind: 'bot', level: 'medium', name: 'Computer' }] }); return;
             case 'help': help = true; break;
             case 'closehelp': case 'scrimhelp': help = false; break;
-            case 'settings': settings = true; break;
-            case 'closesettings': settings = false; break;
-            case 'sound': setSound(d.v === 'on'); break;
-            case 'hints': pref.set(HINTS_KEY, d.v); break;
+            case 'settings': TL.settings.open(); return;
             default: return;
           }
           draw();

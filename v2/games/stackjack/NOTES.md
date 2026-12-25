@@ -4,7 +4,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## How it is built
 
-- `data.js`, `rules.js` and `ai.js`: the old game's data, rules (its `Engine` script) and computer players (its `AI` script). `ai.js` is byte for byte; `data.js` and `rules.js` carry Patrick's playtest changes (below), listed one by one with their reasons in `data.patches.json` and `rules.patches.json`. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the 15 changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js stackjack`, and a test checks that nothing else differs.
+- `data.js`, `rules.js` and `ai.js`: the old game's data, rules (its `Engine` script) and computer players (its `AI` script). `ai.js` is byte for byte; `data.js` and `rules.js` carry Patrick's playtest changes (below), listed one by one with their reasons in `data.patches.json` and `rules.patches.json`. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js stackjack`, and a test checks that nothing else differs.
 - `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (your hits, stands and answers, and the computer players', which the screen plays each on its own clock as in v1; online, only the host's screen plays them). The main menu is the engine's front screen, and its Continue is the engine's saved game. The menu has "Undo, online play and more"; the Undo buttons sit at the top right, left of ☰ Menu.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state. The old rules keep one object per card and share it between the card list, the decks and the lines; every copy through JSON (each move, each save) splits them, so `decode` joins them up again.
 - `pieces.js`: each player's nine number cards, the wild cards (two of each), score chips and the score track, for Tabletop Simulator and print and play.
@@ -41,3 +41,7 @@ His notes: the computers played far too fast and always held the tiebreaker; few
 - **Computer players** decide at once on their turn; the move before it stays in view for 0.9 seconds (data `aiTurnMs`), and a drawn card flies in from its deck (the engine's new `TL.motion`). The per-level speeds idea was dropped by Patrick once play became turn-based.
 - **Follows from the points:** the Hard computer's "close to winning" was one first-place round (6 points); it is now 4.
 - With one each of 1 to 8 (Dec 25), 60 games of four computers: about 9 rounds a game (7 to 12 in most; 13 at most), a bust in 13% of lines, about 5 cards in a line. With the Dec 24 deck (two each of 1 to 5): 9.3 rounds (6 to 13; 20 at most), 13% busts, 6.5 cards. A quick game (13 points): 5.6 rounds either way. With three cards to start (Dec 25): 8.8 rounds (6 to 11 in most; 16 at most), 13% busts, 5.1 cards in a line, 2.1 hits a round per player (3.1 with two cards).
+
+## Settings (2026-12-25)
+
+Settings is the engine's screen, with Show every tip again. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).

@@ -88,5 +88,41 @@
   "find": "const c = G.ship, me = ui.s.vs === 'cpu' ? 0 : s.turn,",
   "replace": "const c = G.ship, me = ui.s.vs === 'cpu' ? 0 : HOST.own() >= 0 ? HOST.own() : s.turn,",
   "count": 1
+ },
+ {
+  "why": "Patrick, Dec 25: Settings is the engine's one screen (engine/settings.js), with this game's own rows in it; the main menu's sound button opens it",
+  "find": "<button class=\"snd\" data-act=\"sound\" aria-label=\"Sound\">${prefs.sound ? '🔊' : '🔇'}</button>",
+  "replace": "<button class=\"snd\" data-act=\"settings\" aria-label=\"Settings\">⚙️</button>",
+  "count": 1
+ },
+ {
+  "why": "(and in the menu, in place of the sound button)",
+  "find": "<button class=\"btn\" data-act=\"sound\">${prefs.sound ? '🔊 Sound on' : '🔇 Sound off'}</button>",
+  "replace": "<button class=\"btn\" data-act=\"settings\">⚙️ Settings</button>",
+  "count": 1
+ },
+ {
+  "why": "(the menu stays open under it, so the computer waits)",
+  "find": "    sound() { prefs.sound = !prefs.sound; Sound.set(prefs.sound); lsSet('sound', prefs.sound); render(); },",
+  "replace": "    settings() { HOST.settings(() => render()); },",
+  "count": 1
+ },
+ {
+  "why": "Sound is one setting for every game (TL.settings); this screen's own sounds follow it",
+  "find": "sound: lsGet('sound') !== false,",
+  "replace": "sound: HOST.sound(),",
+  "count": 1
+ },
+ {
+  "why": "(also when a screen comes up again)",
+  "find": "prefs.sound = lsGet('sound') !== false;",
+  "replace": "prefs.sound = HOST.sound();",
+  "count": 1
+ },
+ {
+  "why": "(and Settings can change it, the tips and Teach me while the screen is up)",
+  "find": "    ui, render, drive,\n",
+  "replace": "    ui, render, drive, loadPrefs,\n",
+  "count": 1
  }
 ]

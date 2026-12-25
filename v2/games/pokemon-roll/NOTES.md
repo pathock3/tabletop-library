@@ -28,7 +28,7 @@ Patrick's direction: the rebuild on the engine's own table was a big step back f
 
 What differs from v1:
 - Engine game changes, none of them rules: the other trainers' level from Settings, a note on the map read, and Keep playing are engine moves; the last opponent's result is read before the game counts as over; the starter can be chosen before the game starts (the v1 menu's way).
-- "Reset everything" clears this game's v2 saves and keys (never the old game's).
+- v1's "Reset everything" is the engine's Reset game data (Saved games, Pokédex, Hall of Fame, tips, settings; never the old game's saves).
 - No sounds, as in v1 (the engine's move sounds are off for this game).
 
 ## Known limits

@@ -4,7 +4,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## How it is built
 
-- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer parents (its `Bots` script), byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the 12 changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js omg-babies` (`v1.json` says what comes over), and a test checks that nothing else differs.
+- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer parents (its `Bots` script), byte for byte. `look.css.js` is the v1 stylesheet byte for byte, and `look-ui.js` is the v1 screen script with the changes in `look-ui.patches.json` (each with its reason). All of them come from `node v2/tools/v1look.js omg-babies` (`v1.json` says what comes over), and a test checks that nothing else differs.
 - `look.js` connects the v1 screens to the engine: each tap is an engine move (the old game's own action), the main menu is the engine's front screen, the final scores are its end screen, and Menu → "Undo, online play and more" opens the engine's menu. The Undo buttons sit at the top left, beside the ☰ button.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state plus the recap. Next (after your night) is one move: the computer parents play their whole turns inside it, exactly as the old screen ran them.
 - `pieces.js`: the 40 baby cards, the 30 goal cards, the custom dice (Learn, Move, Social, Diaper, Rest, Play) and the engine's parts (Poop tokens, Energy, Joy and best-Joy dials for up to eight parents), for Tabletop Simulator and print and play.
@@ -30,3 +30,7 @@ None so far.
 ## Continue and friends in computer seats (Dec 24)
 - The main menu shows Continue when a game is saved and unfinished; Start the day! asks once more before it replaces it.
 - Every parent is an engine seat. Online, the host can hand a computer parent (with its babies) to a friend and take it back; the friend plays their own turns from their own screen and sees a recap of what everyone did since their last turn. The computer picks up mid-turn if it gets the seat back.
+
+## Settings (2026-12-25)
+
+Settings is new here (v1 had none): beside How to play on the main menu, and in the menu. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).

@@ -11,7 +11,13 @@
    t = when the device changed it. The newer t wins; the value it replaces is kept as prev, so it can be restored.
    seq numbers every change for a code, so a device asks only for what changed since it last looked.
 
-   POST /api/sync            { since, changes: [{ k, v, t }] } -> { seq, changes: [{ k, v, t, seq }] }
+   Resets (engine/saves.js): the entry tl2-reset:<game> = { "<name or name*>": when } says which of a game's entries were
+   reset. It is merged with the one already here, never replaced; every row it newly covers is removed at once (the save kept
+   as prev, so it can still be restored); and a change to a covered entry is taken only from a device that knew of that reset
+   (its d is that time or later). So a device that was offline, or had the game open, cannot bring a reset game back: what it
+   sends is kept as prev, and it is told that the save is gone.
+
+   POST /api/sync            { since, changes: [{ k, v, t, d }] } -> { seq, changes: [{ k, v, t, seq }] }
    POST /api/sync/history    {}                               -> { saves: [{ k, t, prev_t, bytes, prev_bytes }] }
    POST /api/sync/restore    { k }                            -> { seq, change }   (prev and the current value swap)
    POST /api/sync/forget     {}                               -> { ok }            (deletes everything under the code)
@@ -36,6 +42,12 @@ const ready = new WeakMap();          // per database: the tables are made once
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const size = s => (s === null || s === undefined ? 0 : new TextEncoder().encode(s).length);
+
+// resets: the same rule as at() in engine/saves.js
+const MARK = 'tl2-reset:';
+const parse = v => { const o = {}; let m = null; try { m = JSON.parse(v || 'null'); } catch (e) { /* none */ } if (m && typeof m === 'object') for (const k of Object.keys(m).slice(0, 200)) if (Number.isFinite(m[k])) o[k] = m[k]; return o; };
+const when = (marks, name) => Object.keys(marks).reduce((t, p) => ((p.endsWith('*') ? name.startsWith(p.slice(0, -1)) : p === name) && marks[p] > t ? marks[p] : t), 0);
+const merge = (a, b) => { const o = {}; for (const m of [a, b]) for (const p of Object.keys(m)) o[p] = Math.max(o[p] || 0, m[p]); for (const p of Object.keys(o)) if (p !== '*' && o['*'] >= o[p]) delete o[p]; return JSON.stringify(Object.fromEntries(Object.entries(o).sort((x, y) => (x[0] < y[0] ? -1 : 1)))); };
 
 async function setup(db) {
   if (!ready.has(db)) ready.set(db, db.batch(SCHEMA.map(q => db.prepare(q))).catch(e => { ready.delete(db); throw e; }));
@@ -62,7 +74,7 @@ async function handle(request, env, path) {
   if (path === 'history') {
     if (!row) return json({ saves: [] });
     const r = await db.prepare('SELECT k, t, prev_t, length(v) AS bytes, length(prev) AS prev_bytes, v IS NULL AS gone FROM sync_saves WHERE id = ? ORDER BY k').bind(id).all();
-    return json({ saves: r.results.map(x => ({ k: x.k, t: x.t, prev_t: x.prev_t, bytes: x.bytes || 0, prev_bytes: x.prev_bytes || 0, gone: !!x.gone })) });
+    return json({ saves: r.results.filter(x => !x.k.startsWith(MARK)).map(x => ({ k: x.k, t: x.t, prev_t: x.prev_t, bytes: x.bytes || 0, prev_bytes: x.prev_bytes || 0, gone: !!x.gone })) });
   }
   if (path === 'restore') {
     if (!row || typeof body.k !== 'string') return json({ error: 'Nothing to restore.' }, 404);
@@ -105,9 +117,36 @@ async function handle(request, env, path) {
   let total = used ? used.n : 0;
   let seq = row.seq;
   const stmts = [], written = new Set(), answer = [];
+  // resets first: this device's marks merged into the ones here, and what they newly cover removed
+  const marks = new Map();          // 'tl2-<game>-' -> its marks
+  for (const x of (await db.prepare('SELECT k, v, t, seq FROM sync_saves WHERE id = ? AND substr(k, 1, ?) = ?').bind(id, MARK.length, MARK).all()).results) { marks.set('tl2-' + x.k.slice(MARK.length) + '-', x); }
+  for (const c of changes.filter(x => x.k.startsWith(MARK))) {
+    const P = 'tl2-' + c.k.slice(MARK.length) + '-', row0 = marks.get(P), was = parse(row0 && row0.v), v = merge(was, parse(c.v)), now2 = parse(v);
+    if (row0 && row0.v === v) { if (v !== c.v) answer.push(row0); continue; }
+    for (const x of (await db.prepare('SELECT k, v, t, seq FROM sync_saves WHERE id = ? AND substr(k, 1, ?) = ?').bind(id, P.length, P).all()).results) {
+      const n = x.k.slice(P.length), T = when(now2, n); if (T <= when(was, n) || x.v === null) continue;
+      seq++;
+      stmts.push(db.prepare('UPDATE sync_saves SET v = NULL, t = ?, seq = ?, prev = ?, prev_t = ? WHERE id = ? AND k = ?').bind(T, seq, x.v, x.t, id, x.k));
+      have.set(x.k, { k: x.k, v: null, t: T, seq });
+    }
+    seq++;
+    const row1 = { k: c.k, v, t: c.t, seq }; marks.set(P, row1);
+    if (v === c.v) written.add(c.k); else answer.push(row1);
+    stmts.push(db.prepare('INSERT INTO sync_saves (id, k, v, t, seq) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id, k) DO UPDATE SET v = excluded.v, t = excluded.t, seq = excluded.seq').bind(id, c.k, v, c.t, seq));
+  }
+  // when was this entry last reset?
+  const resetOf = k => { for (const [P, x] of marks) if (k.startsWith(P)) return { t: when(parse(x.v), k.slice(P.length)), mark: x }; return { t: 0 }; };
   for (const c of changes) {
-    const old = have.get(c.k);
-    if (!old || c.t >= old.t) {
+    if (c.k.startsWith(MARK)) continue;
+    const old = have.get(c.k), R = resetOf(c.k), knew = !R.t || (Number.isFinite(c.d) && c.d >= R.t);
+    if (!knew) {          // made without knowing of the reset: kept as the earlier save, and the device is told of the reset
+      if (!old) { seq++; have.set(c.k, { k: c.k, v: null, t: R.t, seq }); if (c.v !== null) total += size(c.v); }
+      if (!old) stmts.push(db.prepare('INSERT INTO sync_saves (id, k, v, t, seq, prev, prev_t) VALUES (?, ?, NULL, ?, ?, ?, ?)').bind(id, c.k, R.t, seq, c.v, c.v === null ? null : c.t));
+      else if (c.v !== null && c.v !== old.v) stmts.push(db.prepare('UPDATE sync_saves SET prev = ?, prev_t = ? WHERE id = ? AND k = ?').bind(c.v, c.t, id, c.k));
+      answer.push(have.get(c.k)); if (!answer.some(a => a.k === R.mark.k)) answer.push(R.mark);
+      continue;
+    }
+    if (!old || c.t >= old.t || (R.t && old.v === null && old.t === R.t)) {          // (the first save after a reset is taken whatever that device's clock says)
       if (old && old.v === c.v) continue;                                  // the same save again
       total += size(c.v) - (old ? size(old.v) : 0);
       seq++; written.add(c.k);

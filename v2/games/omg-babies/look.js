@@ -10,10 +10,8 @@
 (function (root) {
   'use strict';
   const NS = 'tl2-omg-babies-look-';
-  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable: fine */ } };
   // once: the settings already chosen in the old game come along (its key is only read)
-  function carryOld() { if (lsGet(NS + 'carried')) return; const v = lsGet('omgbabies-settings'); if (v !== null && lsGet(NS + 'settings') === null) lsSet(NS + 'settings', v); lsSet(NS + 'carried', '1'); }
+  const carryOld = () => TL.saves.carry('omg-babies', 'look-carried', [['look-settings', 'omgbabies-settings']]);
 
   // v1 painted its pastel nursery on the page itself (body::before); here it goes on the look's own places
   const paperCSS = () => { const m = /body::before\s*\{[^}]*?background:\s*([^;]*);/.exec(typeof OmgBabiesLookCSS === "string" ? OmgBabiesLookCSS : ""); return m ? `.tl-look[data-game="omg-babies"],.tl-look-front.ob-front{background:${m[1]};}` : ''; };
@@ -43,11 +41,14 @@
     },
     home() { if (ending) { const e = ending; ending = null; e('home'); return; } if (api) api.home(); },
     engineMenu() { if (api) api.menu(); },
+    settings: after => TL.settings.open(after),
   });
 
   const look = {
     css: (typeof OmgBabiesLookCSS === "string" ? OmgBabiesLookCSS : "") + '\n' + paperCSS(),
     tips: false, sounds: false, endSounds: false,
+    settings: ['speed', 'text', 'lang'],
+    resets: [{ id: 'game' }, { id: 'choices', note: 'The players, level and rounds on the main menu', keys: ['look-settings'] }],
     mount(R, a) {
       api = a; carryOld();
       R.innerHTML = '<div id="app"></div>'; table = R.firstChild;

@@ -169,6 +169,7 @@ v2/
     tabletop.js           the table and everything on it: zones, pieces, hands, drag and drop, animation (3.5)
     shell.js              the page around the table: the menu, new-game screen, tips, pass-the-iPad, prompts (3.5)
     bots.js  sound.js     computer players at a human pace; WebAudio sounds
+    settings.js  saves.js the one Settings screen's rows and shared settings; what a game keeps, and resetting it (3.5)
     app.js                TL.run(Game): puts all of it together for one game
     all.js                the whole engine from one tag: a page loads engine/all.js; the build points it at the one shared file (3.3)
     lang.js               TL.lang: the screen in other languages (3.5)
@@ -286,12 +287,20 @@ Taps register instantly. While it's someone else's turn, or a computer is thinki
 **The page around it (`shell.js`).**
 - **The new-game screen**: the game's title art, players (people and computers, each computer Easy, Medium or Hard), "Teach me how to play", and Continue when a game is saved.
   A game can add setup choices (`game.options`), save slots (`game.slots`), and campaign screens from `game.campaign`: who is playing (profiles), the level list or a level map (`map` SVG with each level's spot), locks, stars and best results, and Records. `game.campaignResult(state)` says what a finished game earned; the end screen shows what is new (a level beaten, a record, a level now open) as badges that pop in with a fanfare. A level's `story = { before, after, art }` shows pages of story before it starts and once it is beaten.
-- **One in-game menu**: How to play, settings (sound, undo rule, animation speed), new game, online play and watching (from `table.js`), back to the library, the build stamp.
+- **One in-game menu**: How to play, Settings, new game, online play and watching (from `table.js`), back to the library, the build stamp.
 - **First-time tips**: short one-time notes on the right, shown once per device the first time something comes up, and all of them again with "Teach me how to play".
 - **Pass-the-iPad screen** when the next person differs from the last one who saw the screen and the game has hidden information. For secret choices on one device, each seat chooses behind its own cover, then everything is revealed.
 - **Prompts**: typed answers (Definitive Ranking), numbers, and pick-one lists, for the moves that need them.
 - **A timer display** for games with timers. **Landscape stage scaling** for games designed for landscape.
 - **Toasts** for short news ("Red draws 2"), and the end screen with the result and Play again.
+
+**One Settings screen (`settings.js`, Patrick, 2026-12-25).** "If we're making a new setting for a game, if it makes sense, make it part of the engine rather than adding settings for each specific game." Every game opens the same screen from its own Settings button. Sound, animation (Normal, Fast, Off), text size and language are kept once for every v2 game, on every synced device; until one is changed, they come from what the games had kept one by one. Prompts, first-time tips and "Show every tip again" are standard rows whose value stays with the game. Each game puts its rows, shared and its own, in the order that suits it. A game with no sounds shows no Sound row.
+
+**Reset game data (`saves.js`, Patrick, 2026-12-25).** The last row of Settings, for the game you are in. Every part of what it keeps is listed in plain words with a checkbox, all ticked, so one tap resets the whole game; unticking keeps a part (a game with one part shows no checkboxes). Parts that make no sense apart go together (Torn Treasure's campaign and its game in progress; Advanced Counting's profiles and their scores). Keep my data is the big button. The page then opens again as new, and the old page cannot write its game back.
+- Never touched: other games, the shared settings, the sync code, and the version 1 games' saves. Version 1's progress, copied over once on a first visit, is not copied again after a reset.
+- Synced devices: the reset leaves a mark, `tl2-reset:<game>` = { name or name*: when }, merged and never replaced. The other devices delete the same things, and the server refuses a save from a device that had not heard of the reset, whatever its clock says. A game open there stops with a notice. The last synced copy can be restored until something new is saved over it.
+- Online with others: a host's reset ends the game for everyone; a guest leaves it first.
+- Idea, not done: one reset for every game at once.
 
 **Computer players (`bots.js`).** Play at a human pace in turn-based games, with think-times in real time, and pause while a menu or a cover is open. Easy, Medium and Hard: a game's own bots plug in by difficulty; without them, the engine's bots play (random legal moves for Easy, and for Medium and Hard a one-move look-ahead on the game's `score(s, seat)` when the game gives one).
 

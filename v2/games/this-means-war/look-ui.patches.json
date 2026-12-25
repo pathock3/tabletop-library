@@ -88,5 +88,23 @@
   "find": "  const viewer = () => (ui.mode === 'ai' ? ui.human : (ui.seen != null ? ui.seen : (actorNow() == null ? 0 : actorNow())));\n  const needsCover = () => { const s = ui.s, a = actorNow(); return ui.mode === 'pass' && a != null",
   "replace": "  const viewer = () => (HOST.own() >= 0 ? HOST.own() : ui.mode === 'ai' ? ui.human : (ui.seen != null ? ui.seen : (actorNow() == null ? 0 : actorNow())));\n  const needsCover = () => { const s = ui.s, a = actorNow(); return ui.mode === 'pass' && HOST.own() < 0 && a != null",
   "count": 1
+ },
+ {
+  "why": "Patrick, Dec 25: Settings is the engine's one screen (engine/settings.js), with this game's own rows in it; v1 had none, so its buttons are new: on the main menu, beside How to play so nothing else on it moves",
+  "find": "<button class=\"big ghost\" data-act=\"help\">How to Play</button></div>",
+  "replace": "<div style=\"display:flex;gap:10px;width:300px\"><button class=\"big ghost\" style=\"flex:1;min-width:0;width:auto;padding:14px 8px\" data-act=\"help\">How to Play</button><button class=\"big ghost\" style=\"flex:1;min-width:0;width:auto;padding:14px 8px\" data-act=\"settings\">Settings</button></div></div>",
+  "count": 1
+ },
+ {
+  "why": "(in the menu)",
+  "find": "<button class=\"big\" data-act=\"engine\">Undo, online play and more</button>",
+  "replace": "<button class=\"big\" data-act=\"settings\">Settings</button><button class=\"big\" data-act=\"engine\">Undo, online play and more</button>",
+  "count": 1
+ },
+ {
+  "why": "(its button)",
+  "find": "else if (a === 'engine') {",
+  "replace": "else if (a === 'settings') { HOST.settings(); } else if (a === 'engine') {",
+  "count": 1
  }
 ]

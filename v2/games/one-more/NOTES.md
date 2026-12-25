@@ -37,3 +37,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 ## Bugs found in the old version
 
 None so far.
+
+## Settings (2026-12-25)
+
+Settings is the engine's screen, with the prompts. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
