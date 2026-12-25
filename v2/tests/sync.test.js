@@ -244,3 +244,33 @@ test('sync: every published page carries the device side, before the offline cop
   assert.match(wr, /"main": "v2\/engine\/sync\/worker\.js"/);
   assert.match(wr, /"run_worker_first": \["\/api\/\*"\]/, 'only /api/ reaches the worker; every page is served as before');
 });
+
+// ---- the Play offline page's sync panel: a sync link that is opened always says what happened ----
+let JSDOM = null;
+for (const d of [process.env.TL_NODE_DEPS && path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom'), 'jsdom'].filter(Boolean)) { try { JSDOM = require(d).JSDOM; break; } catch (e) { /* next */ } }
+test('sync panel: opening a sync link asks, then confirms what came over; a link already used, cut short or pasted says so too', { skip: skip || (!JSDOM && 'needs jsdom') }, async () => {
+  const w = await loadWorker(), net = server(w, { DB: d1() });
+  const ipad = device(net); ipad.ls.setItem('tl2-one-more-game', 'round 5'); ipad.ls.setItem('tl2-stackjack-game', 'x'); await ipad.S.start();
+  const link = ipad.S.status().link, code = ipad.S.status().code;
+  const html = fs.readFileSync(path.join(ROOT, 'v2/engine/offline/page.html'), 'utf8').replace('</body>', () => '<script>' + fs.readFileSync(path.join(ROOT, 'v2/engine/sync/client.js'), 'utf8').replace("'__ROOT__'", '"../"').replace('apply = __APPLY__', 'apply = true') + '</script></body>');
+  const open = async hash => {
+    const dom = new JSDOM(html, { url: ORIGIN + '/offline/' + hash, runScripts: 'dangerously', beforeParse(win) { win.fetch = (u, i) => net(u, i); win.Element.prototype.scrollIntoView = () => {}; } });
+    const d = dom.window.document, tick = () => new Promise(r => setTimeout(r, 30));
+    await tick();
+    return { dom, d, tick, box: () => d.getElementById('sync'), text: () => d.getElementById('sync').textContent, tap: async a => { d.querySelector('#sync [data-a=' + a + ']').click(); await tick(); await tick(); } };
+  };
+  let p = await open('#sync=' + code);
+  assert.match(p.text(), /Link this device\?/); assert.ok(p.box().compareDocumentPosition(p.d.getElementById('status')) & 4, 'at the top of the page');
+  assert.equal(p.dom.window.location.hash, '', 'the code does not stay in the address');
+  await p.tap('link');
+  assert.match(p.text(), /This device is linked/); assert.match(p.text(), /From now on your saves stay the same/);
+  assert.equal(p.dom.window.localStorage.getItem('tl2-one-more-game'), 'round 5');
+  // the same link again, put in the address bar while the page is open
+  p.dom.window.location.hash = '#sync=' + code; await p.tick(); await p.tick();
+  assert.match(p.text(), /already linked/); p.dom.window.close();
+  p = await open('#sync=' + code.slice(0, 9)); assert.match(p.text(), /That sync link is incomplete/); p.dom.window.close();
+  p = await open(''); await p.tap('paste');
+  p.d.getElementById('pasted').value = 'hello'; await p.tap('pasted'); assert.match(p.text(), /not a sync link/);
+  p.d.getElementById('pasted').value = ' ' + link + ' '; await p.tap('pasted'); assert.match(p.text(), /Link this device\?/);
+  await p.tap('nolink'); assert.match(p.text(), /Nothing on this device changed/); assert.equal(p.dom.window.TLSync.status().linked, false); p.dom.window.close();
+});

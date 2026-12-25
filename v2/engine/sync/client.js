@@ -78,7 +78,9 @@
     return fetch(API + (path ? '/' + path : ''), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-TL-Sync': code }, body: JSON.stringify(body || {}), cache: 'no-store' })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || ('The sync server answered ' + r.status)); e.info = j; e.status = r.status; throw e; } return j; }); });
   }
+  var came = {};          // what linking up put on this device (link() says so, for the confirmation)
   function putLocal(c) {
+    if (c.v !== null) came[c.k] = 1;
     lift(function () { if (c.v === null) remove.call(ls, c.k); else set.call(ls, c.k, c.v); });
     st.h[c.k] = hash(c.v); delete st.dirty[c.k];
   }
@@ -158,7 +160,7 @@
     status: status, sync: sync,
     onChange: function (f) { listeners.push(f); },
     start: function () { return start(null, false); },
-    link: function (code) { if (!/^[A-Za-z0-9_-]{22,64}$/.test(code || '')) return Promise.reject(new Error('That is not a sync code.')); return start(code, true); },
+    link: function (code) { if (!/^[A-Za-z0-9_-]{22,64}$/.test(code || '')) return Promise.reject(new Error('That is not a sync code.')); came = {}; return start(code, true).then(function (s) { s.came = Object.keys(came); return s; }); },
     unlink: function () { st = null; save(null); tell(); },
     // a new code: everything on this device goes up under it, then the old code's copy is deleted, so the old link stops working
     renew: function () {

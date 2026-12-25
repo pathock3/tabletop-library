@@ -51,6 +51,9 @@ input[type=checkbox]:disabled { opacity: .45; }
 .sync textarea { width: 100%; min-height: 64px; margin-top: 10px; border-radius: 12px; border: 0; padding: 10px; font: 14px ui-monospace, Menlo, monospace; background: #120b07; color: var(--cream); }
 .sync ul { margin-top: 10px; } .sync li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; } .sync li span { flex: 1; } .sync li small { display: block; color: var(--dim); font-size: 13px; }
 .sync li button { flex: none; min-height: 44px; font-size: 16px; padding: 0 16px; }
+.sync.first { margin: 0 0 22px; border-color: var(--accent); }
+.done { margin: 0 0 14px; padding: 14px 16px; border-radius: 14px; background: rgba(124,207,106,.14); border: 2px solid rgba(124,207,106,.5); } .done b { display: block; font-size: 20px; color: var(--good); }
+.done.bad { background: rgba(255,177,94,.12); border-color: rgba(255,177,94,.5); } .done.bad b { color: #ffb15e; }
 .ok { color: var(--good); font-weight: 700; } .warn { color: #ffb15e; font-weight: 700; }
 .note { color: var(--dim); font-size: 15px; margin-top: 18px; }
 footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12px; }
@@ -118,6 +121,7 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
     draw();
     if (st.failed && st.failed.length) say('Some games could not be saved', 'Check the internet connection and try again (' + st.failed.length + ' files).');
   }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncPanel); else syncPanel();          // (sync/client.js is pasted after this script)
   if (!('serviceWorker' in navigator) || !/^(https:|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(location.href)) {
     say('This browser can\u2019t save games for offline', 'Open the library from its web address in Safari, or from its Home Screen icon.');
     $('all').disabled = $('none').disabled = true; return;
@@ -131,7 +135,6 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
     choose(keys.size === st.games.length ? { all: true } : { all: false, keys: [...keys] });
   });
   addEventListener('online', () => { draw(); refresh(); });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncPanel); else syncPanel();          // (sync/client.js is pasted after this script)
   addEventListener('offline', draw);
   navigator.serviceWorker.addEventListener('controllerchange', refresh);
   // the first visit: the saved copy is still being made; look again until it is in charge
@@ -149,19 +152,45 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
       return g ? g.title + (k.startsWith('tl2-') ? ' (version 2)' : '') : k.startsWith('tl2-') ? 'Version 2 settings' : 'Other saves'; };
     // a game's reset (Settings → Reset game data) removes several saves at one moment: one line brings them all back
     const grouped = h => { const by = new Map(); for (const x of h.filter(x => x.prev_t)) { const k = x.gone ? nameOf(x.k) + '|' + x.t : x.k; by.set(k, (by.get(k) || []).concat(x)); } return [...by.values()]; };
-    const fromLink = (/[#&]sync=([A-Za-z0-9_-]{22,64})/.exec(location.hash) || [])[1];
+    // A sync link that was opened (or pasted below). It never passes in silence: the panel comes to the top of the page and
+    // says what happened. codeIn gives the code, '' for a link that is cut short, null when there is no sync link in it.
+    const codeIn = t => { const m = /sync=([^&\s]*)/.exec(t); return m ? (/^[A-Za-z0-9_-]{22,64}$/.test(m[1]) ? m[1] : '') : null; };
+    let fromLink = null, news = null;          // news: { ok, head, text }, the answer to a link, shown until the next step
+    const cut = { ok: false, head: 'That sync link is incomplete', text: 'Part of it is missing. On the device that already syncs, open Sync saves, tap Show my sync link, and copy the whole link.' };
+    function opened(code) {
+      const s = S.status(); fromLink = null; news = null; view = 'main';
+      if (code === '') news = cut;
+      else if (s.linked && s.code === code) { news = { ok: true, head: 'This device is already linked', text: 'It uses this same sync link, so there is nothing more to do.' }; S.sync(); }
+      else fromLink = code;
+      box.classList.add('first'); const at = $('status'); at.parentNode.insertBefore(box, at);
+      render(); box.scrollIntoView({ block: 'center' });
+    }
+    function linked(s) {
+      const games = [...new Set((s.came || []).map(k => nameOf(k).replace(' (version 2)', '')))].filter(n => !/settings$|^Other saves$/.test(n)), n = games.length;
+      if (s.err === 'offline') return { ok: true, head: 'This device is linked', text: 'You are offline now. Your saves come over as soon as you are back online.' };
+      if (s.err) return { ok: false, head: 'Linked, but nothing has synced yet', text: s.err === 'setup' ? 'Syncing isn\u2019t switched on for this site yet.' : s.err + ' It tries again by itself.' };
+      if (!(s.came || []).length) return { ok: true, head: 'This device is linked', text: 'Nothing new came over. If you expected saves here, check on your other device that Sync saves shows this same link.' };
+      return { ok: true, head: 'This device is linked', text: (n ? 'Brought over: ' + (n > 4 ? games.slice(0, 3).join(', ') + ' and ' + (n - 3) + ' more' : games.join(', ')) + '. ' : '') + 'From now on your saves stay the same here and on your other devices.' };
+    }
+    const newsHTML = () => (news ? `<div class="done${news.ok ? '' : ' bad'}" role="status"><b>${news.ok ? '\u2713 ' : ''}${esc(news.head)}</b>${esc(news.text)}</div>` : '');
     function render() {
       const s = S.status();
-      if (fromLink && (!s.linked || s.code !== fromLink) && view !== 'done') {
+      if (view === 'linking') { box.innerHTML = '<h3>Linking this device\u2026</h3><p class="dim">Fetching your saves.</p>'; return; }
+      if (fromLink) {
         box.innerHTML = `<h3>Link this device?</h3><p>This sync link shares game saves with your other devices.</p>
           <p class="dim">Where both have a save of the same game, the one already synced is kept, and this device\u2019s is kept as an earlier save you can restore below.${s.linked ? ' This device stops using its current sync code.' : ''}</p>
           <div class="row"><button class="go" data-a="link">Link this device</button><button data-a="nolink">Not now</button></div>`;
         return;
       }
+      if (view === 'paste') {
+        box.innerHTML = `${newsHTML()}<h3>Paste your sync link</h3><p class="dim">Copy it on the device that already syncs: Sync saves, then Show my sync link.</p><textarea id="pasted" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://\u2026#sync=\u2026"></textarea>
+          <div class="row"><button class="go" data-a="pasted">Use this link</button><button data-a="back">Cancel</button></div>`;
+        return;
+      }
       if (!s.linked) {
-        box.innerHTML = `<h3>Sync your saves</h3><p>Keep your games and progress the same on your iPad, your iPhone and anywhere else you play, Safari and the Home Screen icon included.</p>
+        box.innerHTML = `${newsHTML()}<h3>Sync your saves</h3><p>Keep your games and progress the same on your iPad, your iPhone and anywhere else you play, Safari and the Home Screen icon included.</p>
           <p class="dim">You get a private sync link to open on your other devices. No account. Anyone with the link can see and change those saves, so only share it with your own devices.</p>
-          <div class="row"><button class="go" data-a="start">Start syncing</button></div>${msg ? `<p class="warn">${esc(msg)}</p>` : ''}`;
+          <div class="row"><button class="go" data-a="start">Start syncing</button><button data-a="paste">I have a sync link</button></div>${msg ? `<p class="warn">${esc(msg)}</p>` : ''}`;
         return;
       }
       const state = s.err === 'setup' ? '<span class="warn">Syncing isn\u2019t switched on for this site yet.</span> Your saves will go up as soon as it is.'
@@ -178,15 +207,19 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
       else if (view === 'renew') more = `<p>Make a new sync code? The old link stops working, and every other device needs the new link.</p><div class="row"><button class="go" data-a="renew2">Make a new code</button><button data-a="back">Cancel</button></div>`;
       else if (view === 'stop') more = `<p>Stop syncing on this device? Your saves stay on this device and on your other devices.</p><div class="row"><button class="go" data-a="unlink">Stop on this device</button><button data-a="forget">Stop and delete the synced copy</button><button data-a="back">Cancel</button></div>`;
       else more = `<div class="row"><button class="go" data-a="link-show">Show my sync link</button><button data-a="now">Sync now</button></div>
-        <div class="row"><button data-a="history">Restore an earlier save</button><button data-a="renew">Make a new code</button><button data-a="stop">Stop syncing</button></div>`;
-      box.innerHTML = `<h3>Your saves sync</h3><p>${state}</p>${s.tooBig.length ? `<p class="dim">Too big to sync: ${esc(s.tooBig.map(nameOf).join(', '))}.</p>` : ''}${msg ? `<p class="warn">${esc(msg)}</p>` : ''}${more}`;
+        <div class="row"><button data-a="history">Restore an earlier save</button><button data-a="paste">Use another sync link</button><button data-a="renew">Make a new code</button><button data-a="stop">Stop syncing</button></div>`;
+      box.innerHTML = `${newsHTML()}<h3>Your saves sync</h3><p>${state}</p>${s.tooBig.length ? `<p class="dim">Too big to sync: ${esc(s.tooBig.map(nameOf).join(', '))}.</p>` : ''}${msg ? `<p class="warn">${esc(msg)}</p>` : ''}${more}`;
     }
     const run = p => { msg = ''; render(); return Promise.resolve(p).catch(e => { msg = e.message || String(e); }).then(render); };
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
       if (a === 'start') return run(S.start());
-      if (a === 'link') { view = 'done'; history.replaceState(null, '', location.pathname); return run(S.link(fromLink)); }
-      if (a === 'nolink') { view = 'done'; history.replaceState(null, '', location.pathname); return render(); }
+      if (a === 'link') { const code = fromLink; fromLink = null; view = 'linking'; msg = ''; render();
+        return S.link(code).then(r => { news = linked(r); }, e => { news = { ok: false, head: 'This device could not be linked', text: e.message || String(e) }; }).then(() => { view = 'main'; render(); box.scrollIntoView({ block: 'center' }); }); }
+      if (a === 'nolink') { fromLink = null; news = { ok: false, head: 'Not linked', text: 'Nothing on this device changed. Open the link again whenever you want to link it.' }; return render(); }
+      if (a === 'paste') { view = 'paste'; news = null; render(); return $('pasted').focus(); }
+      if (a === 'pasted') { const t = $('pasted').value.trim(), c = codeIn(t), bare = /^[A-Za-z0-9_-]{22,64}$/.test(t) ? t : null; if (c || bare) return opened(c || bare); news = c === '' ? cut : { ok: false, head: 'That is not a sync link', text: 'It ends in #sync= and a long code. On the device that already syncs, open Sync saves and tap Show my sync link.' }; return render(); }
+      news = null;
       if (a === 'link-show') { view = 'link'; return render(); }
       if (a === 'back') { view = 'main'; return render(); }
       if (a === 'now') return run(S.sync());
@@ -200,10 +233,13 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
       if (a === 'unlink') { view = 'main'; S.unlink(); return render(); }
       if (a === 'forget') { view = 'main'; return run(S.forget()); }
     });
-    S.onChange(render);
-    addEventListener('online', render); addEventListener('offline', render);
-    setInterval(render, 30000);
-    render();
+    const again = () => { if (view !== 'paste') render(); };          // (never under someone's paste)
+    S.onChange(again);
+    addEventListener('online', again); addEventListener('offline', again);
+    setInterval(() => { if (view !== 'paste') render(); }, 30000);
+    // the link this page was opened with, or that was put in the address bar while it was open
+    const look = () => { const c = codeIn(location.hash); if (c === null) return render(); history.replaceState(null, '', location.pathname + location.search); opened(c); };
+    addEventListener('hashchange', look); look();
   }
 })();
 </script>
