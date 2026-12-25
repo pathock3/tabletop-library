@@ -97,7 +97,7 @@ footer { margin-top: 26px; text-align: center; color: var(--dim); font-size: 12p
     $('none').disabled = busy || !chosen.length;
     $('list').innerHTML = `<ul>${games.map(g => `<li><label><span class="name">${esc(g.title)}<small>${mb(g.bytes)}</small></span>
       <span class="state ${g.chosen && g.saved ? 'saved' : ''}">${g.chosen ? (g.saved ? 'Saved' : (online() ? 'Saving…' : 'Not saved yet')) : ''}</span>
-      <input type="checkbox" data-key="${esc(g.key)}" aria-label="Save ${esc(g.title)} for offline" ${g.chosen ? 'checked' : ''} ${busy || (!g.chosen && !online()) ? 'disabled' : ''}></label></li>`).join('')}</ul><p class="note">Each size is what that game adds. The engine they share is saved once: ${mb(st.shared || 0)}.</p>`;
+      <input type="checkbox" data-key="${esc(g.key)}" aria-label="Save ${esc(g.title)} for offline" ${g.chosen ? 'checked' : ''} ${busy || (!g.chosen && !online()) ? 'disabled' : ''}></label></li>`).join('')}</ul>${st.shared ? `<p class="note">Each size is what that game adds. The engine they share is saved once: ${mb(st.shared)}.</p>` : ''}`;
   }
   async function worker() {
     const reg = await navigator.serviceWorker.ready;
