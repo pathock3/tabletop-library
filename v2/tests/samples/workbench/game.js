@@ -20,7 +20,7 @@
     P.make('card', { id: 'quest', deck: 'market', back: 'market-back', look: 'rules', fill: '#f7ecd2', band: '#6b4bd8', accent: '#ffd23f', count: 2, cost: 2,
       // the market cards come from a spreadsheet (market.csv, pasted into the page as it builds; v2/tools/sheet-pull.js
       // brings it in from Google Sheets once the folder has a sheets.json)
-      variants: TL.csv.table(TL.csv.sheet('market', 'v2/demo/market.csv'), { name: 'market.csv', columns: { attack: 'int', defend: 'int' }, optional: { attack: 0, defend: 0 }, required: ['id', 'name', 'text'], unique: 'id' }).map(r => Object.assign({ id: r.id, name: r.name, title: r.name, subtitle: r.subtitle, art: r.art, text: r.text }, r.attack ? { stats: { bl: r.attack, br: r.defend } } : {})) }),
+      variants: TL.csv.table(TL.csv.sheet('market', 'v2/tests/samples/workbench/market.csv'), { name: 'market.csv', columns: { attack: 'int', defend: 'int' }, optional: { attack: 0, defend: 0 }, required: ['id', 'name', 'text'], unique: 'id' }).map(r => Object.assign({ id: r.id, name: r.name, title: r.name, subtitle: r.subtitle, art: r.art, text: r.text }, r.attack ? { stats: { bl: r.attack, br: r.defend } } : {})) }),
     P.back('market-back', { look: 'striped', title: 'Market', fill: '#3b2a5c', accent: '#ffd23f' }),
   );
   const components = parts.components.concat([{ id: 'd6', kind: 'die', sides: 6, count: 3, name: 'Die' }]);

@@ -97,7 +97,7 @@ function browser(net) {
 const swSource = (dir, wait) => fs.readFileSync(path.join(dir, 'sw.js'), 'utf8').replace(/const PAGE_WAIT = \d+;/, 'const PAGE_WAIT = ' + (wait || 4000) + ';');
 
 const listOf = (dir, name) => JSON.parse(new RegExp('const ' + name + ' = ([\\[{][\\s\\S]*?[\\]}]);\\s').exec(fs.readFileSync(path.join(dir, 'sw.js'), 'utf8'))[1]);
-const GAME_PAGES = published.filter(f => /^v2\/(games\/[^/]+|demo|template)\/index\.html$/.test(f)).map(f => '/' + f.replace(/index\.html$/, ''));
+const GAME_PAGES = published.filter(f => /^v2\/games\/[^/]+\/index\.html$/.test(f)).map(f => '/' + f.replace(/index\.html$/, ''));
 const scriptsIn = (html, url) => [...html.matchAll(/<script src="([^"]+)"/g)].map(m => new URL(m[1], ORIGIN + url).pathname);
 // opening a page the way a browser does: the page, then every file it names, all through the worker. Everything must
 // come from one deploy (dir), whole: the page and exactly the files it was built with.
@@ -139,7 +139,7 @@ test('offline copy: every published page registers /sw.js from the top of the si
 
 test('offline copy: every game that can be picked lists the files its page names, and the sizes count the engine once', () => {
   const games = listOf(SITE, 'GAMES'), files = listOf(SITE, 'FILES');
-  assert.deepEqual(games.map(g => '/' + g.key).sort(), GAME_PAGES.slice().sort(), 'the v2 games, the workbench and the sample; no original game');
+  assert.deepEqual(games.map(g => '/' + g.key).sort(), GAME_PAGES.slice().sort(), 'the v2 games; no original game');
   const engine = new Set();
   for (const g of games) {
     const html = fs.readFileSync(path.join(SITE, g.key, 'index.html'), 'utf8');
@@ -279,8 +279,7 @@ test('offline copy: the Play offline page chooses the games kept on the device; 
   const d = await device(SITE), { w, log } = d;
   const games = listOf(SITE, 'GAMES'), oneMore = games.find(g => g.key === 'v2/games/one-more/');
   const savedFiles = async () => { const out = []; for (const [n, c] of d.b.stores) if (n !== 'tl-offline-choice') for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith('/v2/files/')) out.push(p.slice(1)); } return out.sort(); };
-  const check = listOf(SITE, 'FILES'), checkFile = Object.keys(check).filter(f => f.startsWith('v2/files/check-'));          // (the connection check's own file, kept with it)
-  assert.ok(games.length >= 13 && games.every(g => g.title && g.bytes > 0), 'every game has a name and a size');
+  assert.ok(games.length >= 11 && games.every(g => g.title && g.bytes > 0), 'every game has a name and a size');
   let [st] = await w.send({ t: 'tl-offline-status' });
   assert.equal(st.choice.all, true, 'at the start every game is saved');
   assert.ok(st.shared > 0 && st.coreSaved && st.games.every(g => g.chosen && g.saved));
@@ -290,7 +289,7 @@ test('offline copy: the Play offline page chooses the games kept on the device; 
   assert.ok(got.some(m => m.t === 'tl-offline-progress'), 'progress is reported');
   assert.deepEqual(st.games.filter(g => g.chosen).map(g => g.key), ['v2/games/one-more/']);
   assert.deepEqual(st.games.filter(g => g.saved).map(g => g.key), ['v2/games/one-more/'], 'the rest are removed from the device');
-  assert.deepEqual(await savedFiles(), [...oneMore.needs, ...checkFile].sort(), 'with the engine and its own file, and no other game\u2019s');
+  assert.deepEqual(await savedFiles(), [...oneMore.needs].sort(), 'with the engine and its own file, and no other game\u2019s');
   // online, opening a game that was not chosen does not save it
   assert.equal((await w.get('/v2/games/kingslayer/')).status, 200);
   [st] = await w.send({ t: 'tl-offline-status' });
@@ -307,7 +306,7 @@ test('offline copy: the Play offline page chooses the games kept on the device; 
   assert.deepEqual(st.games.filter(g => g.chosen).map(g => g.key), ['v2/games/one-more/'], 'the choice itself is kept');
   // no games: not even the engine is kept
   await w2.send({ t: 'tl-offline-choose', choice: { all: false, keys: [] } });
-  assert.deepEqual(await savedFiles(), checkFile);
+  assert.deepEqual(await savedFiles(), []);
   // a pick whose engine cannot be downloaded is not saved at all, and says so; asked again later, it is put right
   const real = d.net.fetch; d.net.fetch = async (i, o) => { if (String(i.url || i).includes('/engine-')) throw new TypeError('Failed to fetch'); return real(i, o); };
   const bad = (await w2.send({ t: 'tl-offline-choose', choice: { all: false, keys: ['v2/games/one-more/'] } })).pop();

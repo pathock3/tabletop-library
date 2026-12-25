@@ -1,5 +1,5 @@
 /* TL SHELF MENU: the one menu of both libraries (Patrick, 2026-12-25): switching between version 1 and version 2 of the
-   library, playing offline, syncing saves, and version 2's extras (the connection check, the workbench, the sample game).
+   library, playing offline and syncing saves.
    tools/build.js pastes this into the two library pages only, before offline/register.js, with __FIRST__ replaced by true
    on the original library (version 1) and false on /v2/. The original page's own file is not changed: this adds the
    button, and takes away the footer link that the switch replaces.
@@ -21,7 +21,7 @@
     + '.tlm-sw small{display:block;font-size:14px;font-weight:500;color:#a8957a}.tlm-sw [aria-current]{background:#f5a524;color:#1b130e}.tlm-sw [aria-current] small{color:#4a2f0a}'
     + '.tlm-row{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 10px;border-top:1px solid #3a281b;color:#f1e6d2;text-decoration:none;font-weight:700}'
     + '.tlm-row i{flex:none;width:34px;text-align:center;font-size:26px;font-style:normal}.tlm-row small{display:block;font-size:15px;font-weight:500;color:#a8957a}'
-    + '.tlm-row.off{opacity:.45;pointer-events:none}.tlm-btn:focus-visible,.tlm a:focus-visible,.tlm-x:focus-visible{outline:3px solid #f5a524;outline-offset:2px}';
+    + '.tlm-btn:focus-visible,.tlm a:focus-visible,.tlm-x:focus-visible{outline:3px solid #f5a524;outline-offset:2px}';
   document.head.appendChild(css);
 
   var bar = document.createElement('div'); bar.className = 'tlm-bar';
@@ -48,17 +48,13 @@
     return !s || !s.linked ? 'Keep your games the same on every device' : s.waiting ? s.waiting + ' change' + (s.waiting === 1 ? '' : 's') + ' waiting to sync' : 'On for this device';
   }
   function draw() {
-    var from = '?from=' + (first ? 'v1' : 'v2'), off = nav.onLine === false;
+    var from = '?from=' + (first ? 'v1' : 'v2');
     var half = function (here, href, name, what) { return here ? '<span aria-current="page">' + name + '<small>' + what + '</small></span>' : '<a href="' + href + '">' + name + '<small>' + what + '</small></a>'; };
-    var row = function (href, icon, name, what, greyed) { return '<a class="tlm-row' + (greyed ? ' off" aria-disabled="true" tabindex="-1' : '') + '" href="' + href + '"><i aria-hidden="true">' + icon + '</i><span>' + name + '<small>' + what + '</small></span></a>'; };
-    var missing = function (key) { var g = st && st.games.filter(function (x) { return x.key === key; })[0]; return off && !(g && g.saved); };
+    var row = function (href, icon, name, what) { return '<a class="tlm-row" href="' + href + '"><i aria-hidden="true">' + icon + '</i><span>' + name + '<small>' + what + '</small></span></a>'; };
     back.firstChild.innerHTML = '<div class="tlm-top"><h2 id="tlm-h">Menu</h2><button type="button" class="tlm-x" aria-label="Close">\u2715</button></div>'
       + '<div class="tlm-sw" role="group" aria-label="Which library">' + half(first, up + 'index.html', 'Version 1', 'Original games') + half(!first, v2 + 'index.html', 'Version 2', 'New engine') + '</div>'
       + row(up + 'offline/index.html' + from, '\u2708\ufe0f', 'Play offline', offlineText())
-      + row(up + 'offline/index.html' + from + '#sync', '\ud83d\udd04', 'Sync saves', syncText())
-      + (first ? '' : row('check/index.html', '\ud83d\udce1', 'Check the connection', off ? 'Needs the internet' : 'See if online play works here', off)
-        + row('template/index.html', '\ud83c\udccf', 'Crazy Eights', missing('v2/template/') ? 'Not saved for offline' : 'A sample game built from the engine', missing('v2/template/'))
-        + row('demo/index.html', '\ud83e\uddf0', 'Engine workbench', missing('v2/demo/') ? 'Not saved for offline' : 'Try every part of the engine', missing('v2/demo/')));
+      + row(up + 'offline/index.html' + from + '#sync', '\ud83d\udd04', 'Sync saves', syncText());
   }
   function open() {
     if (back) return;
@@ -74,7 +70,7 @@
     if (!back) return;
     if (e.key === 'Escape') return close();
     if (e.key !== 'Tab') return;                                     // Tab stays inside the menu while it is open
-    var all = back.querySelectorAll('button, a:not(.off)'), last = all[all.length - 1], now = document.activeElement;
+    var all = back.querySelectorAll('button, a'), last = all[all.length - 1], now = document.activeElement;
     if (e.shiftKey && now === all[0]) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && now === last) { e.preventDefault(); all[0].focus(); }
   });
   var again = function () { if (back) { var i = [].indexOf.call(back.querySelectorAll('button, a'), document.activeElement); draw(); if (i >= 0) back.querySelectorAll('button, a')[i].focus({ preventScroll: true }); } };

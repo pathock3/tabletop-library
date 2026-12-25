@@ -34,7 +34,7 @@ const pages = ['index.html', ...games.map(g => path.join('games', g, 'index.html
 // v2 (the new engine, in beta): its homepage and each game moved onto it
 const v2Dir = path.join(root, 'v2');
 const v2Games = fs.existsSync(path.join(v2Dir, 'games')) ? fs.readdirSync(path.join(v2Dir, 'games')).filter(d => fs.existsSync(path.join(v2Dir, 'games', d, 'index.html'))).sort() : [];
-const v2Pages = [...['index.html', 'check/index.html', 'demo/index.html', 'template/index.html'].filter(f => fs.existsSync(path.join(v2Dir, f))).map(f => path.join('v2', f)), ...v2Games.map(g => path.join('v2', 'games', g, 'index.html'))];
+const v2Pages = [...['index.html'].filter(f => fs.existsSync(path.join(v2Dir, f))).map(f => path.join('v2', f)), ...v2Games.map(g => path.join('v2', 'games', g, 'index.html'))];
 // A v2 page's source points at the engine and its game's own scripts one by one, so there is one copy of each to edit.
 // Published, those become two files next to the page's own few lines (SPEC 3.3):
 //   v2/files/engine-<fingerprint>.js   the whole engine, once, for every v2 page
@@ -171,12 +171,12 @@ for (const rel of published.sort()) {
   if (rel.endsWith('.html')) body = body.toString('utf8').replace(/<meta name="build" content="[^"]*">/, '');
   offlineFiles[rel.split(path.sep).join('/').replace(/(^|\/)index\.html$/, '$1')] = fingerprint(body);
 }
-// the games the player can choose to save or not (the Play offline page): every v2 page but the library and the connection
-// check (online only), with the files each needs. bytes is what a game adds on its own; the engine is counted once (SHARED).
+// the games the player can choose to save or not (the Play offline page): every v2 page but the
+// library, with the files each needs. bytes is what a game adds on its own; the engine is counted once (SHARED).
 const titleOf = rel => { const m = /<title>([^<]*)<\/title>/.exec(fs.readFileSync(path.join(out, rel), 'utf8')); return m ? m[1].replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"') : rel; };
 const sizeOf = rel => fs.statSync(path.join(out, rel)).size;
 const needsOf = rel => [...fs.readFileSync(path.join(out, rel), 'utf8').matchAll(/<script src="(?:\.\.\/)+files\/([\w-]+\.js)"/g)].map(m => 'v2/files/' + m[1]);
-const offlineGames = v2Pages.filter(rel => !MANIFESTS[rel] && rel !== path.join('v2', 'check', 'index.html')).map(rel => { const needs = needsOf(rel);
+const offlineGames = v2Pages.filter(rel => !MANIFESTS[rel]).map(rel => { const needs = needsOf(rel);
   return { key: rel.split(path.sep).join('/').replace(/index\.html$/, ''), title: titleOf(rel).split(' \u00b7 ')[0], bytes: sizeOf(rel) + needs.filter(f => !f.startsWith('v2/files/engine-')).reduce((n, f) => n + sizeOf(f), 0), needs }; })
   .sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base', ignorePunctuation: true }));
 const offlineShared = [...v2Files.keys()].filter(f => f.startsWith('engine-')).reduce((n, f) => n + sizeOf(path.join(FILES_DIR, f)), 0);

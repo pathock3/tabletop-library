@@ -131,8 +131,8 @@ test('manifest: every physical copy in Tabletop Simulator terms, ready for an ex
 });
 
 test('Tabletop Simulator export: every physical piece becomes a named, traceable object with its pictures', () => {
-  const path = require('path'); require(path.join(ROOT, 'v2/demo/game.js'));
-  const G = globalThis.WorkbenchGame, P = TL.tts.plan(G, { seats: 1, base: 'file:///x/' });
+  const path = require('path'); require(path.join(ROOT, 'v2/tests/samples/workbench/game.js'));
+  const T = require('../tools/tts'), G = globalThis.WorkbenchGame, P = T.plan(G, { seats: 1, base: 'file:///x/' });
   const all = []; const walk = o => { all.push(o); (o.ContainedObjects || []).forEach(walk); }; P.save.ObjectStates.forEach(walk);
   const pieces = all.filter(o => o.Memo);
   assert.equal(pieces.length, TL.components.manifest(G).length, 'one object per copy');
@@ -144,16 +144,14 @@ test('Tabletop Simulator export: every physical piece becomes a named, traceable
   for (const i of P.images) assert.match(i.svg(), /^<svg/);
   assert.ok(all.some(o => o.Name === 'HandTrigger'), 'a hand for the seat');
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(P.save)));
-  const sheets = TL.tts.plan(G, { seats: 1, base: 'file:///x/', sheets: true });
-  assert.ok(sheets.sheets.every(s => s.cols <= 10 && s.rows <= 7 && s.cells.length <= 69));
-  const z = TL.tts.zip([{ name: 'a.txt', data: 'hello' }, { name: 'b/c.txt', data: 'hi' }]);
+  const z = T.zip([{ name: 'a.txt', data: 'hello' }, { name: 'b/c.txt', data: 'hi' }]);
   const dv = new DataView(z.buffer); assert.equal(dv.getUint32(0, true), 0x04034b50); assert.equal(dv.getUint16(z.length - 12, true), 2);
 });
 
 test('Tabletop Simulator export: six-sided custom dice become real Custom_Dice with their faces where TTS reads them', () => {
   const game = { id: 'dd', components: [{ id: 'd6', kind: 'die', sides: 6, count: 1, name: 'Die' }, { id: 'skull', kind: 'die', sides: 6, labels: ['1', '2', '3', '4', '5', 'Skull'], count: 2, name: 'Skull die' }, { id: 'd8', kind: 'die', sides: 8, labels: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], count: 1, name: 'Eight' }],
     faces: {}, layout: { table: [600, 400], zones: { tray: { kind: 'area', at: [0, 0] } }, setup: [{ component: 'skull', zone: 'tray' }, { component: 'd6', zone: 'tray' }] } };
-  const P = TL.tts.plan(game, { seats: 1, base: 'file:///x/' });
+  const P = require('../tools/tts').plan(game, { seats: 1, base: 'file:///x/' });
   const all = []; const walk = o => { all.push(o); (o.ContainedObjects || []).forEach(walk); }; P.save.ObjectStates.forEach(walk);
   const skulls = all.filter(o => o.Memo && o.Memo.startsWith('skull#'));
   assert.equal(skulls.length, 2);
@@ -167,23 +165,4 @@ test('Tabletop Simulator export: six-sided custom dice become real Custom_Dice w
   const inner = P.images.filter(i => i.inner); assert.equal(inner.length, 6); assert.match(inner[5].svg(), /Skull/);
   const plain = all.find(o => o.Memo === 'd6#1'); assert.equal(plain.Name, 'Die_6'); assert.equal(plain.RotationValues[1].Value, 2);
   assert.equal(all.find(o => o.Memo === 'd8#1').Name, 'Die_8', 'other custom dice keep a standard die, faces named in the description');
-});
-
-test('print and play: every printable piece at real size on pages, backs mirrored, a parts list last', () => {
-  require('vm').runInThisContext(require('./helpers').read('v2/engine/print.js'));
-  require(require('path').join(ROOT, 'v2/template/game.js'));
-  const P = TL.print.pages(globalThis.SampleGame, { paper: 'letter' });
-  const faces = P.filter(p => /faces/.test(p.svg) && !/backs/.test(p.title));
-  assert.equal(faces.length, 6, '52 poker cards, nine to a letter page');
-  assert.equal(P.length, 6 * 2 + 1, 'each page of faces has its page of backs, then the parts list');
-  assert.equal((faces[0].svg.match(/<image /g) || []).length, 9);
-  assert.match(P[0].svg, /width="215.9mm" height="279.4mm"/);
-  assert.match(P[P.length - 1].svg, /parts/);
-  assert.match(TL.print.pages(globalThis.SampleGame, { paper: 'a4' })[0].svg, /width="210mm"/);
-});
-
-test('rules book: made from the game itself (box, setup, How to play)', () => {
-  const html = TL.print.rulebook(globalThis.SampleGame);
-  assert.match(html, /<h1>Crazy Eights<\/h1>/); assert.match(html, /What is in the box/); assert.match(html, /Setting up/); assert.match(html, /How to play/);
-  assert.ok((html.match(/<figure>/g) || []).length >= 52);
 });

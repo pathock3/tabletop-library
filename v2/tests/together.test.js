@@ -175,7 +175,7 @@ test('playing together a game on its own clock (relay): every tap a guest makes 
 
 // An engine game (TL.defineGame + TL.run) played together: the guest's screen follows the host's game, and the guest makes moves
 // too (in a turn-based game by sending the game as it stands; in a game on its own clock, by relay).
-const APP = ['core', 'store', 'net', 'table', 'components', 'parts', 'bots', 'sound', 'tabletop', 'shell', 'app'].map(f => fs.readFileSync(path.join(ROOT, `v2/engine/${f}.js`), 'utf8'));
+const APP = ['core', 'store', 'saves', 'settings', 'net', 'table', 'components', 'parts', 'bots', 'sound', 'tabletop', 'shell', 'app'].map(f => fs.readFileSync(path.join(ROOT, `v2/engine/${f}.js`), 'utf8'));
 const ENGINE_TOY = realtime => `
   window.EngineToy = TL.defineGame({
     id: 'engine-toy${realtime ? '-clock' : ''}', title: 'Engine toy', seats: { min: 1, max: 1 }, ${realtime ? 'realtime: true,' : ''}

@@ -110,7 +110,7 @@ test('the moves card look: a strip of tags, name, health and level, a cropped sp
 });
 
 test('box art: made from the game itself, a self-contained SVG with its title and a fan of its own cards', () => {
-  const path = require('path'); require(path.join(require('./helpers').ROOT, 'v2/template/game.js'));
+  const path = require('path'); require(path.join(require('./helpers').ROOT, 'v2/tests/samples/crazy-eights/game.js'));
   const svg = TL.parts.boxArt(globalThis.SampleGame);
   assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
   assert.ok(svg.includes('Crazy Eights') && svg.includes('2–5 players'));

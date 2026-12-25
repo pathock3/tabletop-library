@@ -14,8 +14,8 @@ Until step 4, the v1 games stay exactly where they are on the original addresses
 ## What exists today (read this first)
 
 - **The global is `TL`**, not `Engine`, because several games already have their own `Engine`. So it's `TL.defineGame`, `TL.History`, `TL.attach`, and so on.
-- **Built before 2026-12-21:** `engine/core.js`, `store.js`, `net.js`, `table.js`, `csv.js`, `components.js`, `parts.js`, the v2 shelf, the connection check page, and the build step.
-- **Built 2026-12-21 (roadmap step 1):** every rules module in 3.6 (`engine/modules/`), phases, timers and default views in the core, the tabletop, the shell, computer players, sound, `TL.run` and `TL.fuzz` (3.5), the template game (`v2/template/`, Crazy Eights), the engine workbench (`v2/demo/`) and `v2/README.md`. Tests: `tests/modules.test.js`, `tests/tabletop.test.js`.
+- **Built before 2026-12-21:** `engine/core.js`, `store.js`, `net.js`, `table.js`, `csv.js`, `components.js`, `parts.js`, the v2 shelf, and the build step.
+- **Built 2026-12-21 (roadmap step 1):** every rules module in 3.6 (`engine/modules/`), phases, timers and default views in the core, the tabletop, the shell, computer players, sound, `TL.run` and `TL.fuzz` (3.5), the template game (Crazy Eights), the engine workbench (both in `v2/tests/samples/`, not published) and `v2/README.md`. Tests: `tests/modules.test.js`, `tests/tabletop.test.js`.
 - **All 11 games of version 1 are on the engine** (`v2/games/`), with their v1 screens. Since December 25, 2026 they stand on their own: nothing in `v2/` reads version 1's files, and each game's files are the source.
 - **Ready for Tabletop Simulator (3.8)** and **parts (3.9)** are built and used by the four games' piece lists.
 - Rules for coding sessions are in `v2/CLAUDE.md`; each game's differences and known limits are in its `NOTES.md`.
@@ -173,10 +173,8 @@ v2/
     app.js                TL.run(Game): puts all of it together for one game
     all.js                the whole engine from one tag: a page loads engine/all.js; the build points it at the one shared file (3.3)
     lang.js               TL.lang: the screen in other languages (3.5)
-    tts.js                TL.tts: the Tabletop Simulator exporter (3.8)
     testing.js            TL.fuzz: whole random games with undo, out-of-turn moves and time; TL.balance: computer vs computer
-  demo/index.html         the engine workbench: a sample game and a tour of every module, to try on the iPad
-  template/               a small complete game built only from the engine, to copy for a new game
+  tests/samples/          not published: crazy-eights (a small complete game built only from the engine, the template for a new one) and the workbench
   games/<id>/             one game
   tests/                  engine and module tests, the build test, the "every v2 game" runner
 ```
@@ -266,7 +264,6 @@ This is the part Patrick asked for most directly: the table itself, its pieces a
 - **Tokens** stack, with the count on the stack. Counters show their number; track markers sit on their space. A track's markers stand on a space in the order the view lists them (a leaderboard's spots, best first), a marker may have a second look (`'2:ring'`: seat 2's other marker, drawn as a ring), a space may carry a note (♛), and a legend under the track says who each marker is, players who are not seats included (computer opponents inside a game). A scoreboard row (`TL.scoring.summary`) may name such a player too. A zone in the view may give its own label (`Mine · 12`).
 - **Boards and grids**: square and hex grids, tracks and named places are drawn from the board's component, with pieces on their cells.
 - **Animation with meaning**: every piece that changes zone glides from where it was to where it is now; cards flip; dice tumble; a gain pulses. Short, smooth, and never something the player waits for.
-- **Print and play, and a rules book** (`engine/print.js`): the menu's Print and play lays out every card, token, tile and board at real size with cut marks and mirrored backs, plus a parts list (Letter or A4; print at 100% or save as PDF); Rules book makes a printable rules page from the game itself (box art, what is in the box with a picture of each kind of piece, the setup from the layout, How to play and the tips).
 - **Learn by playing** (`game.tutorial = { seed, players, steps: [{ say, move, args }], done }`): the new-game screen offers a guided first game. A coach says one step at a time; a step with a move lets only that move be made and the table pulses what to touch, a step of words waits for Next, the computers play their own turns, and Stop the lesson lets the game go on freely.
 - **What a piece can do**: press and hold a piece to see it big with a button for each of its moves (move it to each place it may go, tap it, turn it); with no moves it shows big until you let go.
 - **Accessibility**: everything that may be touched is a named button to VoiceOver and to a keyboard (Enter or Space taps it); zones say what they are and how many pieces they hold; the banner is read out when it changes; each seat has a shape as well as a colour (on its dot, its marks and the new-game screen); the menu has Text size (Normal, Large, Largest); motion stays short when the device asks for less.
@@ -312,11 +309,11 @@ Taps register instantly. While it's someone else's turn, or a computer is thinki
 
 **`csv.js`: data you edit in a spreadsheet** **[G]** One CSV per table, columns found by header name, typed once, with loud errors that name the row and column. Sheets of pieces need id, deck, count, name and back.
 
-**Sheets into the page.** A game's page names each sheet with a `text/csv` script tag (`id="cards" src="cards.csv"`); the build pastes the file in, and `TL.csv.sheet('cards', 'v2/games/<id>/cards.csv')` reads it in the page and in Node alike. `node v2/tools/sheet-pull.js <game id>` brings each tab named in the folder's `sheets.json` in from Google Sheets (a tab published to the web as CSV, so no account or key), reads it first so a broken sheet stops there, and says what changed by id (`TL.csv.diff`). The workbench's market cards come from `v2/demo/market.csv` this way. To try an edit without a rebuild, a page that also pastes in its `sheets.json` gets **Reload the sheets from Google Sheets** in the menu: each published tab is fetched again and this device uses it until **Use the sheets built into the page**.
+**Sheets into the page.** A game's page names each sheet with a `text/csv` script tag (`id="cards" src="cards.csv"`); the build pastes the file in, and `TL.csv.sheet('cards', 'v2/games/<id>/cards.csv')` reads it in the page and in Node alike. `node v2/tools/sheet-pull.js <game id>` brings each tab named in the folder's `sheets.json` in from Google Sheets (a tab published to the web as CSV, so no account or key), reads it first so a broken sheet stops there, and says what changed by id (`TL.csv.diff`). The workbench's market cards come from `v2/tests/samples/workbench/market.csv` this way. To try an edit without a rebuild, a page that also pastes in its `sheets.json` gets **Reload the sheets from Google Sheets** in the menu: each published tab is fetched again and this device uses it until **Use the sheets built into the page**.
 
 **Test harness (`testing.js`).** `TL.fuzz(Game, { seeds: 200, seats: [2, 3, 4] })` plays complete games with random legal moves, random undos, random out-of-turn moves and random time for real-time games. It fails on any error, on a refused legal move, on an illegal state the game declares (`check`), on a view that shows a seat something hidden, or on a game that never ends.
 
-**Balance tester.** `TL.balance(Game, { games, seats, levels: ['hard', 'easy'] })` plays computer against computer (levels shift a seat each game) and reports wins by seat, wins by level, ties, game length and games that never end; `node v2/tools/balance.js <template | demo | game id> --seats 3` prints the same report. It answers "does going first win too often?" and "does the Hard computer really play better?" without anyone playing. It also says which kinds of piece the winner held at the end most and least often, and `TL.balanceSweep` (`--option coins --values 2,3,5`) runs it once for each value of a setup choice to compare them.
+**Balance tester.** `TL.balance(Game, { games, seats, levels: ['hard', 'easy'] })` plays computer against computer (levels shift a seat each game) and reports wins by seat, wins by level, ties, game length and games that never end; `node v2/tools/balance.js <game id | crazy-eights> --seats 3` prints the same report. It answers "does going first win too often?" and "does the Hard computer really play better?" without anyone playing. It also says which kinds of piece the winner held at the end most and least often, and `TL.balanceSweep` (`--option coins --values 2,3,5`) runs it once for each value of a setup choice to compare them.
 
 **One table, a camera (`engine/camera.js`, Patrick, 2026-12-22).** A game with several screens (Dig Dig BOOM!'s Mine, Booster Deck and Leaderboard; Pokémon Roll!'s map and its battles) is one table, and moving between screens is the camera moving over it, never a hard cut. Patrick: "it can be panning across a table. But you can also have a hierarchy. A map, dive into it, come back out of it."
 
@@ -393,8 +390,8 @@ Patrick wants the engine as easy as possible to bring into **Tabletop Simulator 
 7. **Seats use TTS colour names**, up to 16 (3.4).
 
 **The export plan (decided 2026-12-21, under Patrick's hand-over):**
-- **Save file: the documented classic save format** (the JSON TTS has used for years). It is still the only documented format, 2.0 loads it, and so does the 14.x branch, so one export works in both. 2.0's own additions (the LuaProject block) are left out until Berserk documents them; nothing the engine exports needs a script. Revisited if Berserk publishes a 2.0 save format.
-- **Images: one PNG per face, back and hidden face**, named `<id>-face.png`, `<id>-back.png` (and `<id>-side-<n>.png` for custom dice), drawn from the SVG masters at 300 dpi. That is what 2.0's batch import and Sheet Builder take. For the 14.x branch, the same images are packed into sheets of at most 10 × 7 under 4096 px at export time.
+- **Save file: the documented classic save format** (the JSON TTS has used for years). It is still the only documented format, and 2.0 loads it. 2.0's own additions (the LuaProject block) are left out until Berserk documents them; nothing the engine exports needs a script. Revisited if Berserk publishes a 2.0 save format.
+- **Images: one PNG per face, back and hidden face**, named `<id>-face.png`, `<id>-back.png` (and `<id>-side-<n>.png` for custom dice), drawn from the SVG masters at 300 dpi. That is what 2.0's batch import and Sheet Builder take.
 - **Tokens and tiles are two-sided:** a front and a back image each, as 2.0 stores them.
 - **Every object is traceable:** its nickname is the piece's name, its memo is `id#copy`, and its tags are the game's id and the deck (or kind).
 - **The rules never go to TTS** (below), so no Lua is exported.
@@ -406,7 +403,7 @@ Patrick wants the engine as easy as possible to bring into **Tabletop Simulator 
 
 **Engine-only, never exported:** rules, bots, undo, online play, who sees what (`viewFor`), timers, campaigns and the effects phrase book. TTS is a sandbox where players move pieces by hand, so an export carries the pieces and the setup, not the rules.
 
-**The exporter (`engine/tts.js`, built 2026-12-21 when Patrick asked for every gap in the audit to be built):** `TL.tts.plan(Game, { seats, base, sheets })` turns the manifest, the drawings and the layout into a classic save (decks face down in their piles, bags with their contents, tokens, tiles, boards, counters, dice, a hand per seat in its TTS colour, snap points for the other zones) and the list of pictures; `TL.tts.exportZip` draws each picture to a 300 dpi PNG in the browser (packing 10 × 7 sheets for 14.x when asked) and hands back one zip with the save, the images folder and a READ ME. Every engine game's menu has **Export for Tabletop Simulator**, which asks which version and where the pictures will be (TTS needs a full address; the Cloud Manager can move them online later). A deck back many card kinds share is one picture. Six-sided custom dice (drawings or labels) export as real **Custom_Dice** (Type 1): one 768 × 768 picture per die kind, top third unused, faces in a 3 × 2 grid of 256 px cells (value 1 bottom left turned 180°, 2 top left, 3 bottom middle, 4 top middle, 5 top right, 6 bottom right turned 180°), and RotationValues that name each face, so TTS reports the face's name when it is rolled. TTS doesn't publish the layout; it comes from a generator calibrated by rolling in TTS (NommerTay/ozy-dice-roguelike, tools/generate_dice_textures.py), and the rotations match two real saves (SCED's Lola die and Star Wars Legion's D6). Other custom dice (4, 8, 10, 12, 20 sides) still export as standard dice with their faces named in the description.
+**The exporter (`v2/tools/tts.js`):** not in the app. Patrick asks a coding session for it (his choice, 2026-12-25), and only Tabletop Simulator 2.0 and later are supported. `node v2/tools/tts.js <game id> --seats 4 --base <where the pictures will be>` turns the manifest, the drawings and the layout into a save (decks face down in their piles, bags with their contents, tokens, tiles, boards, counters, dice, a hand per seat in its TTS colour, snap points for the other zones), draws each picture to a 300 dpi PNG and writes one zip with the save, its picture, the images folder and a READ ME. TTS needs the pictures' full address; its Cloud Manager can move them online later. A deck back many card kinds share is one picture. Six-sided custom dice (drawings or labels) become one 768 px Custom_Dice picture with rest rotations; other custom dice become standard dice with their faces named in the description. TTS doesn't publish the dice picture's layout; it comes from a generator calibrated by rolling in TTS (NommerTay/ozy-dice-roguelike, tools/generate_dice_textures.py), and the rotations match two real saves (SCED's Lola die and Star Wars Legion's D6). `tests/components.test.js` checks it.
 
 **Still unknown, and not blocking:** whether 2.0's own save format changes how decks or two-sided tokens are stored, and whether the `tts` command-line tool can load a save into a running game (that would make a one-tap "send to TTS" possible later).
 
@@ -431,7 +428,7 @@ The counts and track lengths a game asks for come from its own rules (its data),
 
 ### 3.10 What a game is, on the engine
 
-A game folder holds its pieces (`pieces.js`, `pieces.csv`), its `game.js` (setup, moves, legal moves with `ui` hints, its own bots and tips) and a page that loads the engine and calls `TL.run(Game)`. The template (`v2/template/`) is a complete small game in about this shape, and `v2/README.md` says how to copy it. When a game needs something the engine lacks, the engine gains it first (3.1, rule 5).
+A game folder holds its pieces (`pieces.js`, `pieces.csv`), its `game.js` (setup, moves, legal moves with `ui` hints, its own bots and tips) and a page that loads the engine and calls `TL.run(Game)`. The template (`v2/tests/samples/crazy-eights/`) is a complete small game in about this shape, and `v2/README.md` says how to copy it. When a game needs something the engine lacks, the engine gains it first (3.1, rule 5).
 
 ---
 
@@ -490,7 +487,7 @@ Nothing per game. Online play, watching, replays and play-by-link all run on the
 - `npm run test:v2`: engine and module tests plus every v2 game's tests. This is the "one command", and it takes seconds. `npm test` (the deploy gate) runs it too.
 - Browser checks use Playwright like the old games, and skip themselves where it's missing.
 - **`v2/CLAUDE.md`**: the architecture, what belongs in the engine versus a game's folder, and that any engine change must keep every game's tests passing. **Root `CLAUDE.md`**: a short section pointing to it.
-- **`v2/template/` + `v2/README.md`**: copy the folder, rename it, edit its pieces and moves.
+- **`v2/tests/samples/crazy-eights/` + `v2/README.md`**: copy the folder, rename it, edit its pieces and moves.
 - `main` is the live site and work goes to `main` when the tests pass (the repository's rule). The v1 library and its games stay unchanged until roadmap step 4; a test proves every old page builds byte for byte as before.
 
 ---
@@ -516,7 +513,7 @@ The order is Patrick's roadmap at the top of this document. Within step 1, the e
 1. the core additions (phases, timers, views) and the zones and turns modules;
 2. every rules module in 3.6;
 3. the tabletop, the shell, bots, sound and `TL.run` (3.5);
-4. the test harness, the template, the README and the workbench page (`v2/demo/`) where every part can be tried on the iPad.
+4. the test harness, the template, and the README.
 
 Earlier phases (the pilot and migrations, December 12 to 21) are done; their notes are in each game's `NOTES.md` and the changelog.
 

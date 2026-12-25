@@ -1,5 +1,4 @@
-// The libraries' one menu (engine/offline/menu.js): the version 1 / version 2 switch, Play offline, Sync saves and
-// version 2's extras. The clicks run in jsdom, and are skipped without it (TL_NODE_DEPS=<folder with node_modules>).
+// The libraries' one menu (engine/offline/menu.js): the version 1 / version 2 switch, Play offline and Sync saves. The clicks run in jsdom, and are skipped without it (TL_NODE_DEPS=<folder with node_modules>).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -19,7 +18,7 @@ test('menu: only the two libraries have it, each knows which one it is, and it c
     assert.ok(i > 0 && i < html.indexOf('<script data-from="engine/offline/register.js">'), f);
     assert.match(html, new RegExp('var first = ' + first + ','), f);
   }
-  for (const f of ['v2/games/one-more/index.html', 'offline/index.html', 'v2/check/index.html']) assert.ok(!built(f).includes(TAG), f);
+  for (const f of ['v2/games/one-more/index.html', 'offline/index.html']) assert.ok(!built(f).includes(TAG), f);
 });
 
 test('menu: its links are nowhere else on the version 2 shelf, and Play offline has one way back', () => {
@@ -48,7 +47,7 @@ test('menu: opens from the button, shows which library this is, and links to the
   assert.match(v1.$('.tlm [aria-current]').textContent, /Version 1/);
   assert.match(v2.$('.tlm [aria-current]').textContent, /Version 2/);
   assert.deepEqual(v1.links(), ['/v2/index.html', '/offline/index.html?from=v1', '/offline/index.html?from=v1#sync']);
-  assert.deepEqual(v2.links(), ['/index.html', '/offline/index.html?from=v2', '/offline/index.html?from=v2#sync', '/v2/check/index.html', '/v2/template/index.html', '/v2/demo/index.html']);
+  assert.deepEqual(v2.links(), ['/index.html', '/offline/index.html?from=v2', '/offline/index.html?from=v2#sync']);
   for (const l of v1.links().concat(v2.links())) assert.ok(fs.existsSync(path.join(SITE, l.split(/[?#]/)[0])), l);
   // the original page's own footer link is what the switch replaces, so it is taken away
   assert.equal(v1.$('footer a'), null);
@@ -60,15 +59,12 @@ test('menu: opens from the button, shows which library this is, and links to the
   v1.close(); v2.close();
 });
 
-test('menu: says what is saved for offline, and offline greys out what needs the internet or is not saved', { skip }, () => {
+test('menu: says what is saved for offline', { skip }, () => {
   const p = open('v2/index.html'), g = (key, chosen, saved) => ({ key, chosen, saved });
   p.$('.tlm-btn').click();
   const M = p.w.TLShelfMenu, text = () => p.$('.tlm').textContent;
-  M.offline({ games: [g('v2/template/', true, true), g('v2/demo/', false, false), g('v2/games/one-more/', true, true)] });
+  M.offline({ games: [g('v2/games/stackjack/', true, true), g('v2/games/kingslayer/', false, false), g('v2/games/one-more/', true, true)] });
   assert.match(text(), /2 games are saved on this device/);
-  assert.equal(p.d.querySelectorAll('.tlm-row.off').length, 0);
-  p.w.__online = false; p.w.dispatchEvent(new p.w.Event('offline'));
-  assert.deepEqual([...p.d.querySelectorAll('.tlm-row.off')].map(a => a.getAttribute('href')), ['check/index.html', 'demo/index.html']);
   p.close();
 });
 

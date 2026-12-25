@@ -475,11 +475,8 @@
       if (state && state.scoreHistory && state.scoreHistory.length) items.push({ label: 'Scores', run: () => { const t = TL.scoring.totals(state); shell.sheet('Scores', state.scoreHistory.map(r => r.label + ': ' + Object.entries(r.scores).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')).concat(['Total: ' + Object.entries(t).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')])).then(resume); } });
       if (save && save.log) items.push({ label: 'Game log and replay', run: showLog });
       if (save && save.steps) items.push({ label: 'Copy a bug report', run: bugReport });
-      if (TL.tts && G.components && G.components.length && !(o.tts === false)) items.push({ label: 'Export for Tabletop Simulator', run: exportTTS });
       if (TL.csv && TL.csv.links && Object.keys(TL.csv.links()).length) items.push({ label: 'Reload the sheets from Google Sheets', off: root.navigator && root.navigator.onLine === false ? 'Needs the internet' : '', run: () => { if (root.navigator && root.navigator.onLine === false) { shell.toast('Reloading the sheets needs the internet. The sheets built into the game still work.'); return resume(); } shell.toast('Fetching the sheets\u2026'); TL.csv.reload().then(r => { shell.sheet('Sheets', r.concat(['The page starts again to use them.'])).then(() => root.location.reload()); }).catch(e => { shell.toast('The sheets did not load: ' + (e && e.message || e)); resume(); }); } });
       if (TL.csv && TL.csv.overridden && TL.csv.overridden().length) items.push({ label: 'Use the sheets built into the page', run: () => { TL.csv.useBuilt(); root.location.reload(); } });
-      if (TL.print && (G.help || G.components)) items.push({ label: 'Rules book', run: () => { if (!TL.print.openRules(G)) shell.toast('Allow pop-ups for this page to print'); resume(); } });
-      if (TL.print && G.components && G.components.length) items.push({ label: 'Print and play', run: () => shell.prompt({ title: 'Print and play', text: 'Every card and token at its real size, with cut marks and the backs on the pages after. Print at 100%.', kind: 'pick', options: [{ label: 'Letter paper', v: 'letter' }, { label: 'A4 paper', v: 'a4' }] }).then(p => { if (p && !TL.print.open(G, { paper: p.v })) shell.toast('Allow pop-ups for this page to print'); resume(); }) });
       shell.menu({ items, onNew: () => { resume(); toStart(); }, onClose: resume, onSettings: back => openSettings(back) });
     }
     // ---- Settings, and Reset game data in it (settings.js, saves.js) ----
@@ -511,21 +508,6 @@
       // the other devices hear about it now, if they can; otherwise it goes up the next time this one syncs
       if (Y && Y.linked && !off) { shell.toast('Resetting\u2026'); await Promise.race([root.TLSync.sync().catch(() => {}), new Promise(r => setTimeout(r, 5000))]); }
       (o.reload || (() => root.location.reload()))();          // the page starts again with nothing of the old game in memory
-    }
-    // ---- Tabletop Simulator: the pieces and the starting table as a save and its pictures (engine/tts.js, SPEC 3.8) ----
-    async function exportTTS() {
-      const which = await shell.prompt({ title: 'Export for Tabletop Simulator', text: 'This makes a zip of the game\u2019s pieces and starting table for Tabletop Simulator. The rules stay here: in Tabletop Simulator people move the pieces by hand.', kind: 'pick', options: [{ label: 'Tabletop Simulator 2.0', v: false }, { label: 'The older 14 version (card sheets)', v: true }] });
-      if (!which) { resume(); return; }
-      const folder = await shell.prompt({ title: 'Where will the pictures be?', text: 'Tabletop Simulator needs the full address of the pictures folder. Unzip the export there (you can change it later with Tabletop Simulator\u2019s Cloud Manager).', kind: 'text', maxLength: 300, value: 'file:///Users/YOU/Documents/Tabletop Simulator export/' + G.id + '/images/' });
-      if (folder === null || folder === undefined) { resume(); return; }
-      const base = /\/$/.test(folder) ? folder : folder + '/';
-      shell.toast('Drawing the pieces\u2026');
-      try {
-        const blob = await TL.tts.exportZip(G, { seats: nSeats() || (G.seats && G.seats.max) || 1, base, sheets: !!which.v });
-        const a = doc.createElement('a'); a.href = URL.createObjectURL(blob); a.download = G.id + '-tabletop-simulator.zip'; doc.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-        shell.toast('Export ready: ' + G.id + '-tabletop-simulator.zip');
-      } catch (e) { shell.toast('The export did not work: ' + (e && e.message || e)); }
-      resume();
     }
     // a computer player's seat handed to a person online, or back to the computer (table.js offers it). Every game gets it:
     // the engine's own computer players just change hands; a game whose computer players live in its own rules says how with

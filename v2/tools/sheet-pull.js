@@ -9,9 +9,9 @@ const fs = require('fs');
 const path = require('path');
 const { ROOT, loadToolkit } = require('../tests/helpers');
 const args = process.argv.slice(2), id = args[0], dry = args.includes('--dry');
-if (!id) { console.error('usage: node v2/tools/sheet-pull.js <game id | template | demo> [--dry]'); process.exit(1); }
+if (!id) { console.error('usage: node v2/tools/sheet-pull.js <game id> [--dry]'); process.exit(1); }
 const TL = loadToolkit();
-const dir = path.join(ROOT, 'v2', id === 'template' || id === 'demo' ? id : path.join('games', id));
+const dir = path.join(ROOT, 'v2', 'games', id);
 const cfgFile = path.join(dir, 'sheets.json');
 if (!fs.existsSync(cfgFile)) { console.error(path.relative(ROOT, cfgFile) + ' is missing: it names each sheet tab to bring in'); process.exit(1); }
 const cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8'));

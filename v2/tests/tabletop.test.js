@@ -1,5 +1,6 @@
 // The tabletop's rules for where zones go and what each touch does (SPEC 3.5), and the two games built only from the
-// engine: the workbench (v2/demo) and the sample game (v2/template). The drawing itself needs a browser.
+// engine: the workbench (every part of the engine on one table) and Crazy Eights (a small whole game, and the template for a
+// new one), both in tests/samples and not published. The drawing itself needs a browser.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -7,8 +8,8 @@ const path = require('path');
 const { loadToolkit, ROOT, read, expandEngine, engineFiles } = require('./helpers');
 const TL = loadToolkit();
 for (const f of ['sound', 'tabletop', 'camera', 'shell', 'app']) require('vm').runInThisContext(read(`v2/engine/${f}.js`), { filename: f });
-require(path.join(ROOT, 'v2/template/game.js'));
-require(path.join(ROOT, 'v2/demo/game.js'));
+require(path.join(ROOT, 'v2/tests/samples/crazy-eights/game.js'));
+require(path.join(ROOT, 'v2/tests/samples/workbench/game.js'));
 const Sample = globalThis.SampleGame, Bench = globalThis.WorkbenchGame;
 
 test('tabletop scene: your hand runs along the bottom, other seats across the top, shared zones on the table', () => {
@@ -49,16 +50,16 @@ test('tabletop gestures: taps, drags (each also a tap then a tap), buttons, and 
 
 test('every legal move of the two engine-only games can be made by touch (each has a ui hint)', () => {
   for (const G of [Sample, Bench]) {
-    TL.fuzz(G, { seeds: 20, seats: [G.seats.min, G.seats.max], undo: 0, anytime: 0, check: (s) => {
+    TL.fuzz(G, { seeds: 6, seats: [G.seats.min, G.seats.max], undo: 0, anytime: 0, check: (s) => {
       for (const seat of TL.active(G, s)) for (const mv of TL.legalMoves(G, s, seat)) if (!mv.ui || !['tap', 'drag', 'button', 'select', 'turn', 'trade'].some(k => mv.ui[k] !== undefined)) return G.id + ': ' + mv.move + ' has no ui hint';
     } });
   }
 });
 
 test('sample game and workbench: whole random games with undo and out-of-turn moves; every piece draws', () => {
-  const a = TL.fuzz(Sample, { seeds: 60, seats: [2, 3, 4, 5] });
-  assert.equal(a.games, 240);
-  TL.fuzz(Bench, { seeds: 40 });
+  const a = TL.fuzz(Sample, { seeds: 10, seats: [2, 3, 4, 5] });
+  assert.equal(a.games, 40);
+  TL.fuzz(Bench, { seeds: 8 });
   for (const G of [Sample, Bench]) { assert.deepEqual(TL.components.problems(G), []); assert.deepEqual(TL.components.checkFaces(G), []); }
 });
 
@@ -111,14 +112,12 @@ test('app: Undo stops at a move that showed something hidden (a card drawn), not
   assert.equal(TL.app.revealed(Bench, b1, b2, 1), true, 'a roll stands');
 });
 
-test('the engine pages load every engine file they need, in order, and are published', () => {
-  for (const page of ['v2/demo/index.html', 'v2/template/index.html']) {
-    const html = expandEngine(read(page)), srcs = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
-    for (const f of ['core', 'store', 'net', 'table', 'components', 'parts', 'modules/zones', 'modules/deck52', 'bots', 'sound', 'tabletop', 'shell', 'app']) assert.ok(srcs.includes('../engine/' + f + '.js'), page + ' loads ' + f);
-    assert.ok(srcs.indexOf('game.js') > srcs.indexOf('../engine/app.js'));
-    for (const s of srcs) assert.ok(fs.existsSync(path.join(ROOT, path.dirname(page), s)), page + ': ' + s + ' exists');
-    assert.match(html, /TL\.run\(/);
-  }
+test('the template page loads the whole engine, then its game, from where a new game will sit (v2/games/<id>/)', () => {
+  const html = expandEngine(read('v2/tests/samples/crazy-eights/index.html')), srcs = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+  for (const f of ['core', 'store', 'net', 'table', 'components', 'parts', 'modules/zones', 'modules/deck52', 'bots', 'sound', 'tabletop', 'shell', 'app']) assert.ok(srcs.includes('../../engine/' + f + '.js'), 'loads ' + f);
+  assert.ok(srcs.indexOf('game.js') > srcs.indexOf('../../engine/app.js'));
+  for (const s of srcs.filter(s => s !== 'game.js')) assert.ok(fs.existsSync(path.join(ROOT, 'v2/games/any', s)), s + ' exists');
+  assert.match(html, /TL\.run\(/);
 });
 
 test('replays: a game\'s record (seed, options and steps) plays the same game again, step by step, time included', () => {

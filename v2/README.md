@@ -4,7 +4,7 @@ The engine (`v2/engine/`) draws the table, the pieces and the hands, handles eve
 
 ## Copy the template
 
-1. Copy `v2/template/` to `v2/games/<id>/` (the id is lowercase letters, digits and dashes).
+1. Copy `v2/tests/samples/crazy-eights/` to `v2/games/<id>/` (the id is lowercase letters, digits and dashes).
 2. In `game.js`, change the id, title, pieces, layout, setup and moves. Keep the game's numbers in one place at the top (the template's `RULES`).
 3. The page (`index.html`) loads the engine (`engine/all.js`), then `game.js`, then calls `TL.run(Game)`. When it is published, the build joins the engine into one file every game shares and the game's scripts into another. Keep the build meta tag; change the title and icons.
 4. Add tests in `tests/` (see `v2/tests/tabletop.test.js` for the sample game's): one per rule, `TL.fuzz(Game)` for whole random games, and `TL.components.checkFaces(Game)` for the pieces.
@@ -42,7 +42,9 @@ Every module is plain functions over the game's plain state (no DOM), so moves s
 
 Each file explains itself at the top; `v2/tests/modules.test.js` shows each one in use.
 
-## Try it
+## Two games to look at
 
-- `v2/demo/` is the **engine workbench**: one table with a deck, a hand, a market, dice, coins, a bag, a hex board and a track, to try every part on the iPad.
-- `v2/template/` is **Crazy Eights**, a small complete game built only from the engine (computer players, pass-and-play, online play).
+Both are in `v2/tests/samples/`, used by the engine's tests and not published:
+
+- `crazy-eights/`: a small complete game built only from the engine (computer players, pass-and-play, online play).
+- `workbench/`: one table with a deck, a hand, a market, dice, coins, a bag, a hex board and a track.
