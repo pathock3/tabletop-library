@@ -397,7 +397,7 @@ const PokemonRollGame = (() => {
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'felt', slots: 5,
     // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
-    look: (typeof window !== 'undefined' ? window : globalThis).PokemonRollLook, dock: { x: 'right', y: 'top', dx: 72 },
+    look: (typeof window !== 'undefined' ? window : globalThis).PokemonRollLook, dock: { x: 'right', y: 'top', dx: 240 },
     levels: [{ id: 'easy', name: 'Easy', blurb: D.ai.easy.label }, { id: 'medium', name: 'Normal', blurb: D.ai.normal.label }, { id: 'hard', name: 'Master', blurb: D.ai.master.label }],
     options: [{ id: 'ai', label: 'The other trainers', choices: [['easy', D.ai.easy.label], ['normal', D.ai.normal.label], ['master', D.ai.master.label]], default: 'normal', note: v => D.ai[v].blurb }],
     tokens: { dice: { label: 'Dice', colour: '#ffffff' }, badges: { label: 'Badges', colour: '#ffd23f' } },
