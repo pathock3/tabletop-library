@@ -20,7 +20,7 @@
  {
   "why": "Patrick, Dec 24: the draft is a row of one wildcard per player, everyone takes one, then a second row",
   "find": "    marketPerPlayer: 2,            // wildcards dealt face up for each player\n    picksPerPlayer: 2,             // everyone drafts this many",
-  "replace": "    marketPerPlayer: 1,            // wildcards dealt face up for each player, in each row\n    picksPerPlayer: 2,             // everyone drafts this many: one from each row (a new row is dealt for each pick)\n    NUMBER_COPIES: 1,              // copies of each number card in a starting deck",
+  "replace": "    marketPerPlayer: 1,            // wildcards dealt face up for each player, in each row\n    picksPerPlayer: 2,             // everyone drafts this many: one from each row (a new row is dealt for each pick)\n    NUMBER_COPIES: 1,              // copies of each number card in a starting deck\n    OPENING_CARDS: 3,              // cards each player starts a round with, face up in their line (Patrick, Dec 25; v1: 2)",
   "count": 1
  },
  {
@@ -43,8 +43,8 @@
  },
  {
   "why": "(How to Play: the starting deck)",
-  "find": "Everyone starts with the same nine number cards, 1 through 9, shuffled into their own deck.",
-  "replace": "Everyone starts with the same eight number cards, 1 through 8, shuffled into their own deck.",
+  "find": "Everyone starts with the same nine number cards, 1 through 9, shuffled into their own deck. Each round you build a line of cards from it, and every card is face up for everyone.",
+  "replace": "Everyone starts with the same eight number cards, 1 through 8, shuffled into their own deck. Each round you start with three cards from it in your line, then build on it, and every card is face up for everyone.",
   "count": 1
  },
  {

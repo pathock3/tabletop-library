@@ -14,6 +14,7 @@ const GAME_DATA = {
     marketPerPlayer: 1,            // wildcards dealt face up for each player, in each row
     picksPerPlayer: 2,             // everyone drafts this many: one from each row (a new row is dealt for each pick)
     NUMBER_COPIES: 1,              // copies of each number card in a starting deck
+    OPENING_CARDS: 3,              // cards each player starts a round with, face up in their line (Patrick, Dec 25; v1: 2)
     sideBetBonus: 1,               // Side Bet: a bust scores the last-place entry plus this (only when at least one other player also busted)
     getawayTotal: 17,              // Getaway Car: your total becomes this
     passDelayMs: 800,              // a computer player answers a question about this often
@@ -90,7 +91,7 @@ const GAME_DATA = {
   ],
   texts: {
     steps: [
-      { title: 'Get close to 21', text: 'Everyone starts with the same eight number cards, 1 through 8, shuffled into their own deck. Each round you build a line of cards from it, and every card is face up for everyone. Add them up: the highest total that is 21 or less wins the round. Go over 21 and you bust. Tied totals? Whoever got there first wins the tie.' },
+      { title: 'Get close to 21', text: 'Everyone starts with the same eight number cards, 1 through 8, shuffled into their own deck. Each round you start with three cards from it in your line, then build on it, and every card is face up for everyone. Add them up: the highest total that is 21 or less wins the round. Go over 21 and you bust. Tied totals? Whoever got there first wins the tie.' },
       { title: 'Take turns: hit or pass', text: "Play goes around the table. On your turn, hit to take one card, or pass to lock in your score; then it is the next player's turn. Your chip moves up the leaderboard as your total grows. When everyone has passed, the round ends." },
       { title: 'Draft and land on 21 points', text: 'First place in a round scores 4 points, second 3, third 2 and fourth 1; a bust scores 0. Then a row of wildcards comes out, one for each player, and everyone takes one, fewest points first; then a second row, and everyone takes another. Land on exactly 21 points to win: a round that would take you past 21 scores you nothing.' },
     ],

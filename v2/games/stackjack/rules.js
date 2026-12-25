@@ -112,12 +112,12 @@ const Engine = (() => {
     s.part.forEach(i => { const p = s.pl[i]; p.status = 'active'; p.line = []; p.hitRound = false; p.locked = false; p.load = 0; p.last = 'none'; p.getaway = null; p.prio = false; p.lastDrawn = null; p.known = { top: [], bottom: null, all: null, hidden: {}, tell: [] }; });
     s.pl.forEach((p, i) => { if (!s.part.includes(i)) p.status = 'out'; });
     const order = seatOrder(s, s.first);
-    for (const i of s.part) { const p = s.pl[i]; const a = p.deck.shift(), b = p.deck.shift(); p.line.push({ c: a, down: false, unk: false }, { c: b, down: false, unk: false }); p.lastDrawn = b.u; touch(s, i, 'top'); p.opening = bestTotal(s, i) || minTotal(s, i); p.runRound = false; p.chip = undefined; }
+    for (const i of s.part) { const p = s.pl[i], dealt = []; for (let k = 0; k < (R.OPENING_CARDS || 2) && p.deck.length; k++) dealt.push(p.deck.shift()); for (const c of dealt) p.line.push({ c, down: false, unk: false }); const b = dealt[dealt.length - 1]; p.lastDrawn = b ? b.u : null; touch(s, i, 'top'); p.opening = bestTotal(s, i) || minTotal(s, i); p.runRound = false; p.chip = undefined; }
     for (const i of seatOrder(s, s.first)) if (s.part.includes(i)) track(s, i);
     log(s, `Round ${s.round}${s.tiebreak ? ' (tiebreak)' : ''} begins.`);
     s.active = s.first;
     const tasks = [];
-    for (const i of order) { const e = s.pl[i].line[1]; if (def(e.c).trig === 'drawn') tasks.push({ t: 'abil', u: e.c.u, h: i, step: 0, d: {} }); }
+    for (const i of order) { const e = s.pl[i].line[s.pl[i].line.length - 1]; if (e && def(e.c).trig === 'drawn') tasks.push({ t: 'abil', u: e.c.u, h: i, step: 0, d: {} }); }
     s.stack.push({ t: 'turn', step: 0 }, { t: 'bustcheck' });
     for (let k = tasks.length - 1; k >= 0; k--) s.stack.push(tasks[k], { t: 'bustcheck' });
     s.stack.push({ t: 'bustcheck' });

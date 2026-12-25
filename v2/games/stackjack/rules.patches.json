@@ -70,5 +70,17 @@
   "find": "bust.forEach(i => { pts[i] = table[N - 1]; if",
   "replace": "bust.forEach(i => { pts[i] = 0; if",
   "count": 1
+ },
+ {
+  "why": "Patrick, Dec 25: you start each round with three cards (v1: two). As with v1's two, only the last card dealt counts as drawn (its 'when drawn' ability runs); the ones before it are simply dealt. A deck shorter than three deals what it has.",
+  "find": "for (const i of s.part) { const p = s.pl[i]; const a = p.deck.shift(), b = p.deck.shift(); p.line.push({ c: a, down: false, unk: false }, { c: b, down: false, unk: false }); p.lastDrawn = b.u;",
+  "replace": "for (const i of s.part) { const p = s.pl[i], dealt = []; for (let k = 0; k < (R.OPENING_CARDS || 2) && p.deck.length; k++) dealt.push(p.deck.shift()); for (const c of dealt) p.line.push({ c, down: false, unk: false }); const b = dealt[dealt.length - 1]; p.lastDrawn = b ? b.u : null;",
+  "count": 1
+ },
+ {
+  "why": "(the last card dealt is the one that counts as drawn)",
+  "find": "for (const i of order) { const e = s.pl[i].line[1]; if (def(e.c).trig === 'drawn')",
+  "replace": "for (const i of order) { const e = s.pl[i].line[s.pl[i].line.length - 1]; if (e && def(e.c).trig === 'drawn')",
+  "count": 1
  }
 ]

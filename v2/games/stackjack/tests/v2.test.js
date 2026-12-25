@@ -47,6 +47,8 @@ test('Patrick\'s playtest changes (Dec 24): one each of 1 to 8, turns around the
     assert.deepEqual(mine, ['eight', 'five', 'four', 'one', 'seven', 'six', 'three', 'two']);
   }
   assert.deepEqual(GAME_DATA.rules.POINTS_BY_PLACE[4], [4, 3, 2, 1]);
+  for (const i of g.part) assert.equal(g.pl[i].line.length, 3, 'everyone starts the round with three cards (Patrick, Dec 25)');
+  for (const i of g.part) assert.equal(g.pl[i].lastDrawn, g.pl[i].line[2].c.u, 'the third card is the one that counts as drawn');
   // the first player goes first, then round the table; a pass or a hit passes the turn on
   let t = s; const seen = [];
   for (let n = 0; n < 4 && !t.g.pending; n++) { const p = OPEN(t.g)[0]; seen.push(p); const r = TL.apply(G, t, 0, { move: 'act', args: { p, id: 'pass' } }); assert.ok(r.ok); t = r.state; }
@@ -78,6 +80,7 @@ test('the draft: a row of one wildcard per player, everyone takes one, then a se
   assert.equal(s.g.draft.row, 2); assert.equal(s.g.market.length, 4, 'a fresh row of four');
   for (let n = 0; n < 4; n++) s = TL.apply(G, s, 0, { move: 'answer', args: { id: s.g.pending.opts[0].id } }).state;
   assert.equal(s.g.phase, 'play'); for (const i of s.g.part) assert.equal(Object.values(s.g.cards).filter(c => c.o === i).length, 10, 'two wildcards each');
+  for (const i of s.g.part) assert.equal(s.g.pl[i].line.length >= 3 || s.g.pl[i].status !== 'active', true, 'the next round deals three again');
 });
 
 test('random choices among every option are always accepted, and the cards all stay accounted for', () => {
