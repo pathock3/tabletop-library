@@ -1,6 +1,6 @@
 # Changelog
 
-- **The games' tables are moving onto the engine.** /v2/ games drew their screens with version 1's own code; now the shared engine draws them, in the same layouts. So far: OMG Babies!, Memorize Pi, Kingslayer, Triathlon, Mini Roll & Writes, Advanced Counting, Stackjack and This Means WAR!.
+- **The games' tables are moving onto the engine.** /v2/ games drew their screens with version 1's own code; now the shared engine draws them, in the same layouts. So far: OMG Babies!, Memorize Pi, Kingslayer, Triathlon, Mini Roll & Writes, Advanced Counting, Stackjack, This Means WAR! and Thrift Shop.
 - **Play offline is one switch.** On (as it starts) keeps every /v2/ game on the device; off removes them all. No more choosing game by game. Saves and progress are never touched.
 - **New on the /v2/ shelf: Memorize Pi.** Learn the first 100 digits of pi with cards that flip: clear them ten at a time in Checkpoints, or see how far you get in the Gauntlet.
 - **Triathlon is built, and waiting for its cards.** Emily and Patrick's deck-building race is on the /v2/ shelf with its own box: training, swim/bike/run races, speed, fatigue, set and randomized circuits, one to three computer players at three levels, and a main menu. Its cards are not in yet, so tapping the box only says so.

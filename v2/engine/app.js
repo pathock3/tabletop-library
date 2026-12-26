@@ -86,7 +86,7 @@
     // the table is the engine's (tabletop.js), in its own layout or in the game's (G.table, scene.js). OWN: what that layout says about itself.
     // (G.look, look.js: a game that still draws its own screen)
     const Table = G.look && TL.look ? TL.look : TL.tabletop, OWN = G.table || G.look || null;
-    const lookOpts = () => (OWN ? { onMenu: id => openMenu(typeof id === 'string' ? id : undefined), onSettings: () => openSettings(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat), onReplay: done => startReplay({ onDone: done, play: true }) } : {});
+    const lookOpts = () => (OWN ? { busy: () => shell.busy(), onMenu: id => openMenu(typeof id === 'string' ? id : undefined), onSettings: () => openSettings(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat), onReplay: done => startReplay({ onDone: done, play: true }) } : {});
     // a move made at once, its answer straight back (a game's own screen that goes on with what the move did: api.play)
     function playNow(mv, from) {
       if (!state || !mayMove() || coverFor !== null || replaying || screen !== 'table') return { ok: false, error: 'not now' };

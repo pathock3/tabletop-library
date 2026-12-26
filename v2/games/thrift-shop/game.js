@@ -1,7 +1,7 @@
 /* =====================================================================
    Thrift Shop on the engine (TL.defineGame). The rules, the card sheet, the art and the bots are the old game's own
    scripts, unchanged (rules.js is its Engine, sheet.js its SHEET, art.js its Art, bots.js its Bots), so every round comes
-   out exactly as it did; the screens are the v1 screens (look.js).
+   out exactly as it did; the table is laid out from the engine's parts (table.js, theme.js).
    The state is { g }: the old game's own state. Every action at this screen is one move, made by the screen's seat, as
    v1 made them: your grabs, put-backs and looks, and the bots' grabs and put-backs (the screen plays each on its own
    wait, while the thrift's clock runs on the screen). The steps where v1 let the bots act at once are one move each:
@@ -31,8 +31,7 @@ const ThriftShopGame = (() => {
     seats: { min: 1, max: 1 },
     components: ThriftShopPieces.components, faces: ThriftShopPieces.faces, layout: ThriftShopPieces.layout,
     theme: 'wood',
-    // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
-    look: (typeof window !== 'undefined' ? window : globalThis).ThriftShopLook, dock: { x: 'left', y: 'bottom' },
+    table: ThriftShopTable, dock: { x: 'left', y: 'bottom' },
     // options.settings: the main menu's own (bots, rounds, the thrift's seconds, …), as the old game took them
     setup: o => ({ g: E.newGame({ seed: o.seed | 0, settings: (o.options && o.options.settings) || {} }) }),
     active: () => [ME],

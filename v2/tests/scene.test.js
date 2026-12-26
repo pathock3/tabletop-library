@@ -21,7 +21,7 @@ test('table layouts: a page of text, and what a game writes is never taken for H
   const { TL } = world(null), S = TL.scene;
   assert.equal(S.page('# How\nOne **two**\n- a\n- b\n\nEnd'), '<h3>How</h3><p>One <b>two</b></p><ul><li>a</li><li>b</li></ul><p>End</p>'); assert.equal(S.page('1. a\n2. b\n- c'), '<ol><li>a</li><li>b</li></ol><ul><li>c</li></ul>');
   assert.equal(S.rich('<img> & "x"\n**y**'), '&lt;img&gt; &amp; &quot;x&quot;<br><b>y</b>'); assert.equal(S.rich('one *other* house, 2 * 3 * 4'), 'one <i>other</i> house, 2 * 3 * 4');
-  for (const n of ['row', 'col', 'grid', 'panel', 'text', 'title', 'page', 'button', 'choice', 'score', 'meter', 'seat', 'table', 'rank', 'card', 'die', 'token', 'zone', 'art', 'stepper', 'field', 'gauge', 'fold', 'map', 'space', 'way', 'counter', 'spot', 'label']) assert.ok(S.parts().includes(n), n);
+  for (const n of ['row', 'col', 'grid', 'panel', 'text', 'title', 'page', 'button', 'choice', 'score', 'meter', 'seat', 'table', 'rank', 'card', 'die', 'token', 'zone', 'art', 'stepper', 'field', 'gauge', 'fold', 'stage', 'live', 'map', 'space', 'way', 'counter', 'spot', 'label']) assert.ok(S.parts().includes(n), n);
 });
 test('table layouts: picking, a second tap, a pop-up and the menu, on a real page (OMG Babies!)', { skip }, async () => {
   const p = await page('omg-babies', {}); const has = re => !!button(p, re);
@@ -105,6 +105,18 @@ test('table layouts: a hex board that can be tapped, turned so you sit at the bo
     for (let k = 0; k < 20 && !button(p, /^All cards|^Resolve/); k++) await later(300);
     tap(p, p.d.querySelector('.hand .t-card')); assert.match(status(), /Tap a castle/); tap(p, space('0,2')); const u = g().units.find(u => u.owner === 1); assert.equal(u.at, '0,2'); const c = p.d.querySelector(`[data-piece="unit-blue#${u.id}"]`); assert.equal(c.querySelector('.num').textContent, '1');
     tap(p, c); assert.ok(p.d.querySelectorAll('svg.board .reach').length > 0, 'where it can go'); tap(p, p.d.querySelector('svg.board .reach')); assert.notEqual(g().units.find(x => x.id === u.id).at, '0,2');
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+test('table layouts: a game by the clock: it waits behind the menu, what is picked stays picked, a look for a while (Thrift Shop)', { skip }, async () => {
+  const p = await page('thrift-shop', { 'tl2-thrift-shop-look-settings': JSON.stringify({ bots: 7, startHand: 5, botSpeed: 'fast' }) }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-thrift-shop-game')).state.g, $ = q => p.d.querySelector(q), left = () => p.d.querySelectorAll('.tile.down').length;
+  const touch = (e, ids) => { for (const k of ['pointerdown', 'pointerup']) for (const id of ids) { const ev = new p.w.Event(k, { bubbles: true, cancelable: true }); Object.assign(ev, { pointerId: id, clientX: 5, clientY: 5 }); e[id - 1].dispatchEvent(ev); } };
+  try {
+    tap(p, button(p, /^Go thrifting/)); await later(60); assert.ok($('.is-table').style.getPropertyValue('--s') > 0, 'the stage is scaled'); tap(p, button(p, /^Start$/)); assert.equal(g().phase, 'thrift');
+    tap(p, $('.handrow .hc')); assert.ok($('.hc.picked')); const n0 = left(); await later(2300); assert.ok(left() < n0, 'the others dig'); assert.ok($('.hc.picked'), 'what I picked stays picked'); assert.ok(+$('.secs').textContent < 90, 'the timer runs');
+    touch([...p.d.querySelectorAll('.tile.down[data-n]')], [1, 2]); assert.equal(g().players[0].hand.length, 7, 'two fingers, two cards'); assert.ok($('.tile.gone'), 'they go up in smoke');
+    $('.menubtn').dispatchEvent(new p.w.Event('pointerdown', { bubbles: true })); tap(p, $('.menubtn')); await later(900); const n1 = left(), s1 = $('.secs').textContent; assert.ok(!$('.tile.gone')); await later(1300); assert.equal(left(), n1, 'nobody digs behind the menu'); assert.equal($('.secs').textContent, s1);
+    tap(p, button(p, /^Back to the table/)); await later(1300); assert.ok(+$('.secs').textContent < +s1);
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

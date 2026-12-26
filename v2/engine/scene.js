@@ -37,6 +37,11 @@
        stamp(move, t)        what every move made at this screen carries besides: { now: t.clock() }, the time of the touch
        pause(t, on)          a game with a clock: on when nobody can see the table (the main menu, Settings, a sheet that returns stops: true, the page
                              hidden), off when it is back
+       stage: { w, h }       a table of one fixed size, whatever the screen: t.stage(kids) is scaled to fit it (--s, the scale, is there for the theme)
+       tick: { every, run(t, secs) }      a game that runs by the clock: called every `every` ms with the seconds gone by, while the table is on show with no pop-up over it (only
+                             where t.drives). t.live(t => part) is a part drawn again at every tick without the rest of the table: a sand timer (nothing in it can be touched)
+       nothing(t)            a touch on nothing at all
+       drag: { hold: true }  a piece that is dragged stays under the finger where it was taken
        drawn(t)              after every drawing (to remember something on the device)
        settings, resets, tips, sounds, endSounds, autoMoves, split, frontMove     as in tabletop.js, "A table of the game's own"
      }
@@ -44,6 +49,8 @@
    here, for this one drawing), W, H, ending } and
      t.can(target)  t.picks(id)  t.armed(node key)          what may be touched, what is picked, what waits for its second tap
      t.open(name, arg)  t.close()  t.toast(text)  t.play(move)  t.redraw()
+     t.unpick()  nothing is picked any more      t.copy(text)  onto the clipboard
+     t.mark(keys, look, ms, value)  parts and pieces that have a look for a while (a tile that goes up in smoke); t.marked(key) -> { look, value } or null
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
      t.tips.on()  t.tips.set(on)                            first-time tips        t.who  the player this device is set to (profiles.js)
      t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'wave', each, times },
@@ -58,9 +65,11 @@
      go: { players, options, seed, level }   starts a game (or a function that says so as it is touched)     do: 'continue' | 'home' | 'again' | 'settings' | 'help' | 'replay' | 'menu:<row>'
                             (do: 'home', at: { name: value }   the main menu starts with these values, so it can open on another of its screens)
      confirm: 'Tap again …'   asks for a second tap, with these words instead of its own        run: t => …  something else
-     off: true (not now), why: 'words' (said when it is touched while it is off), on: true (chosen), key (which one it is, when its place can change), quick: true (as the finger lands),
+     off: true (not now), why: 'words' (said when it is touched while it is off), on: true (chosen), key (which one it is, when its place can change), quick: true (as the finger lands; 'lift': as it lifts, also with several fingers at once),
      shut: true (close the pop-up it is in first), fit: { cols, lines, ratio, gap } (the biggest pieces that fit in this part: sets --w and --g;
                             with tall and wide, the slimmest and the widest a piece may be, --w and --h; max: the widest; pad: [x, y])
+     A zone may have order: (from, to) => move: its pieces can be dragged into another order (the one under the finger is t-before or t-after). t.art(name, args,
+     { crop: '.part' }) shows only that part of a drawing, as big as it goes. ui.inOrder: the pieces picked for a move are handed over as they lie, not as they were picked.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -90,18 +99,24 @@
   const headed = p => (p.title === undefined && p.note === undefined ? '' : `<h3 class="t-head">${rich(p.title)}${p.note !== undefined ? `<small>${rich(p.note)}</small>` : ''}</h3>`);
   // layout
   for (const n of ['screen', 'row', 'col', 'grid', 'bar', 'box', 'scroll']) part(n, (p, c) => ({ inner: kids(p, c) }));
+  part('stage', (p, c) => ({ inner: kids(p, c), style: { width: c.stage.w + 'px', height: c.stage.h + 'px' } }));
+  part('live', (p, c) => ({ attr: ` data-live="${c.bind(p, 'live')}"`, inner: c.draw(p.of(c.t)) }), (of, o) => Object.assign({ of }, o));
   part('panel', (p, c) => ({ tag: 'section', inner: headed(p) + kids(p, c) }));
   // words
   part('text', p => ({ inner: rich(p.text) }), withText);
   part('title', p => ({ tag: 'h2', inner: rich(p.text) + (p.note !== undefined ? `<small>${rich(p.note)}</small>` : '') }), withText);
   part('page', p => ({ inner: page(p.text) }), withText);
-  // things to set: a number with − and + (each a touch), and a place to type (input: (t, words) => …, called at every letter; lines: more than one)
+  // things to set: a number with − and + (each a touch), and a place to type (input: (t, words) => …, called at every letter; lines: more than one; read: only to look at and copy)
   part('stepper', (p, c) => ({ inner: c.draw(Object.assign({ is: 'button', text: '−', look: 'less', label: 'less' }, p.less)) + `<b>${rich(p.value)}</b>` + c.draw(Object.assign({ is: 'button', text: '+', look: 'more', label: 'more' }, p.more)) }), (value, less, more, o) => Object.assign({ value, less, more }, typeof o === 'string' ? { look: o } : o));
-  part('field', (p, c) => ({ tag: p.lines ? 'textarea' : 'input', attr: `${p.lines ? ` rows="${p.lines}"` : ' type="text"'} data-field="${c.bind(p, 'input')}" placeholder="${esc(p.hint || '')}"${p.max ? ` maxlength="${p.max}"` : ''}` }), (value, input, o) => Object.assign({ value, input }, typeof o === 'string' ? { look: o } : o));
+  part('field', (p, c) => ({ tag: p.lines ? 'textarea' : 'input', attr: `${p.lines ? ` rows="${p.lines}"` : ' type="text"'} data-field="${c.bind(p, 'input')}" placeholder="${esc(p.hint || '')}"${p.read ? ' readonly' : ''}${p.max ? ` maxlength="${p.max}"` : ''}` }), (value, input, o) => Object.assign({ value, input }, typeof o === 'string' ? { look: o } : o));
   // something folded away under a line of words, opened and closed by a touch
   part('fold', (p, c) => ({ tag: 'details', inner: `<summary>${rich(p.title)}</summary>` + kids(p, c) }), (title, k, o) => Object.assign({ title, kids: k }, typeof o === 'string' ? { look: o } : o));
   // pictures: a drawing of the game's (game.table.art), or a picture's address
-  part('art', (p, c) => ({ tag: c.map ? 'g' : 'span', attr: ' aria-hidden="true"', inner: p.src ? `<img alt="" src="${esc(p.src)}">` : c.art(p.name, p.args) }), (name, args, o) => Object.assign({ name, args: args === undefined ? [] : [].concat(args) }, typeof o === 'string' ? { look: o } : o));
+  const crops = new Map();          // (what a cropped drawing came down to, once measured on the page)
+  part('art', (p, c) => {
+    const k = p.crop && [c.t.game.id, p.name, JSON.stringify(p.args), p.crop].join(' '), box = k && crops.get(k), svg = p.src ? `<img alt="" src="${esc(p.src)}">` : c.art(p.name, p.args);
+    return { tag: c.map ? 'g' : 'span', attr: ' aria-hidden="true"' + (k && !box ? ` data-crop="${esc(k)}"` : ''), inner: box ? svg.replace(/viewBox="[^"]*"/, `viewBox="${box}"`) : svg };
+  }, (name, args, o) => Object.assign({ name, args: args === undefined ? [] : [].concat(args) }, typeof o === 'string' ? { look: o } : o));
   // buttons
   part('button', (p, c) => ({ tag: 'button', attr: ' type="button"', inner: (p.icon ? `<i class="t-icon">${typeof p.icon === 'string' ? esc(p.icon) : c.draw(p.icon)}</i>` : '') + (p.note !== undefined ? `<b>${rich(p.text)}</b><small>${rich(p.note)}</small>` : rich(p.text)) + kids(p, c) }), withText);
   part('link', (p, c) => ({ tag: 'a', attr: ` href="${esc(p.href)}"`, inner: rich(p.text) + kids(p, c) }), (text, href, o) => Object.assign({ text, href }, typeof o === 'string' ? { look: o } : o));
@@ -121,6 +136,13 @@
   // a line of a standings list: who, what they have, the figure that counts
   part('rank', (p, c) => ({ cls: p.win ? 'win' : '', inner: `<b>${rich(p.name)}</b>${p.note !== undefined ? `<span>${rich(p.note)}</span>` : ''}<em>${rich(p.value)}</em>` + kids(p, c) }), (name, note, value, o) => Object.assign({ name, note, value }, o));
   // pieces: a card is its slots in order, each a line of text, a drawing or parts; a die and a token are an icon with a word
+  function crop(R) {
+    for (const e of R.querySelectorAll('[data-crop]')) {
+      const k = e.dataset.crop, svg = e.querySelector('svg'), g = svg && svg.querySelector(k.slice(k.lastIndexOf(' ') + 1)); if (!g || !g.getBBox) continue;
+      let b = null; try { b = g.getBBox(); } catch (err) { /* not on show yet */ } if (!b || b.width <= 4 || b.height <= 4) continue;
+      const m = Math.max(b.width, b.height) * .07, box = `${b.x - m} ${b.y - m} ${b.width + 2 * m} ${b.height + 2 * m}`; crops.set(k, box); svg.setAttribute('viewBox', box);
+    }
+  }
   const slots = (p, c) => Object.entries(p.slots || {}).filter(([, v]) => v !== undefined && v !== null && v !== false).map(([k, v]) => `<span class="s-${k}">${typeof v === 'object' ? c.draw(v) : rich(v)}</span>`).join('');
   // (a card with a front and a back turns over when `up` changes; with deals: a delay in ms, a new one lies face down first, then turns up)
   part('card', (p, c) => ({ attr: p.deals === undefined ? '' : ` data-deals="${+p.deals}"`, cls: (p.front ? (p.up ? 'flips up' : 'flips') : '') + (p.down ? ' down' : '') + (p.empty ? ' empty' : ''), inner: (p.front ? `<span class="t-in"><span class="t-face front">${slots({ slots: p.front }, c)}</span><span class="t-face back">${slots({ slots: p.back }, c)}</span></span>` : '') + slots(p, c) + kids(p, c) }), (s, o) => Object.assign({ slots: s }, typeof o === 'string' ? { look: o } : o));
@@ -149,9 +171,9 @@
       const act = ACTS.find(a => n[a] !== undefined), st = act ? c.state(n, act) : {};
       const p = st.words !== undefined ? Object.assign({}, n, { text: st.words, note: undefined }) : n, r = P(p, c);
       const tag = r.tag || 'div', off = act ? !!(n.off || st.off) : !!n.off, why = off && n.why !== undefined, live = (act && !off) || why;
-      const cls = ['t-' + n.is, n.look, r.cls, n.on ? 'on' : '', st.picked ? 'picked' : '', st.can ? 'can' : '', st.armed ? 'armed' : '', off && (tag !== 'button' || why) ? 'off' : '', n.cls].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+      const cls = ['t-' + n.is, n.look, r.cls, n.on ? 'on' : '', st.picked ? 'picked' : '', st.can ? 'can' : '', st.armed ? 'armed' : '', c.mark ? c.mark(n) : '', off && (tag !== 'button' || why) ? 'off' : '', n.cls].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
       if (tag === 'input') return `<input class="${esc(cls)}"${r.attr}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.label ? ` aria-label="${esc(n.label)}"` : ''}>`;
-      return `<${tag} class="${esc(cls)}"${r.attr || ''}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.zone !== undefined ? ` data-zone="${esc(n.zone)}"` : ''}${n.target !== undefined ? ` data-target="${esc(n.target)}"` : ''}${n.piece !== undefined ? ` data-piece="${esc(n.piece)}"` : ''}${n.fit ? ` data-fit="${esc(JSON.stringify(n.fit))}"` : ''}`
+      return `<${tag} class="${esc(cls)}"${r.attr || ''}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.zone !== undefined ? ` data-zone="${esc(n.zone)}"` : ''}${n.target !== undefined ? ` data-target="${esc(n.target)}"` : ''}${n.piece !== undefined ? ` data-piece="${esc(n.piece)}"` : ''}${n.order ? ` data-order="${c.bind(n, 'order')}"` : ''}${n.fit ? ` data-fit="${esc(JSON.stringify(n.fit))}"` : ''}`
         + `${live ? ` data-n="${c.bind(n, why ? 'why' : act)}"` : ''}${tag === 'button' ? (off && !why ? ' disabled' : '') : live && tag !== 'a' && !n.shade ? ' role="button" tabindex="0"' : ''}${n.label !== undefined && n.is !== 'meter' ? ` aria-label="${esc(n.label)}"` : ''}${n.style || r.style ? ` style="${esc(css(Object.assign({}, r.style, n.style)))}"` : ''}>${r.inner || ''}</${tag}>`;
     };
     return c;
@@ -176,7 +198,7 @@
   const BASE = `
 .t-root { position: absolute; inset: 0; overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 :where(.t-root) * { box-sizing: border-box; } :where(.t-root) button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; } :where(.t-root) a { color: inherit; } :where(.t-root) h2, :where(.t-root) h3, :where(.t-root) h4, :where(.t-root) p { margin: 0; } .t-field { user-select: text; -webkit-user-select: text; touch-action: auto; }
-.t-screen { position: absolute; inset: 0; } :where(.t-root) [role=button] { cursor: pointer; } :where(.t-root) i { font-style: normal; } :where(.t-text, .t-page) i { font-style: italic; } :where(.t-root) [data-n]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+.t-screen { position: absolute; inset: 0; } .t-stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--s, 1)); } .t-live { display: contents; } :where(.t-root) [role=button] { cursor: pointer; } :where(.t-root) i { font-style: normal; } :where(.t-text, .t-page) i { font-style: italic; } :where(.t-root) [data-n]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 .t-root .t-map [data-n], .t-root .t-map [data-n]:focus { outline: none; } .t-root .t-map [data-n]:focus-visible > :is(.hex, .body) { stroke: #ffe08a; stroke-width: .16; }
 .t-row { display: flex; } .t-col { display: flex; flex-direction: column; } .t-grid { display: grid; } .t-scroll { overflow-y: auto; touch-action: pan-y; }
 :where(.t-art) { display: block; } .t-art > svg, .t-art > img { display: block; }
@@ -187,7 +209,7 @@
 .t-sheet { max-height: 92%; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; }
 .t-toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 50; pointer-events: none; }
 .t-tip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); z-index: 30; }
-.t-ghost { position: fixed !important; z-index: 9000; pointer-events: none; margin: 0 !important; transform: translate(-50%, -60%) rotate(-3deg) scale(1.06) !important; }
+.t-ghost { position: fixed !important; z-index: 9000; pointer-events: none; margin: 0 !important; transform: translate(-50%, var(--gy, -60%)) rotate(-3deg) scale(calc(var(--gs, 1) * var(--lift, 1.06))) !important; }
 .t-lift { opacity: .25; }
 .t-shake { animation: t-shake .55s cubic-bezier(.36,.07,.19,.97); } @keyframes t-shake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(5px, -3px); } 30%, 50%, 70% { transform: translate(-9px, 4px); } 40%, 60% { transform: translate(9px, -4px); } }
 `;
@@ -230,6 +252,7 @@
     return T;
   }
 
+  const shown = [];             // the screens there are now: the table, and the main menu above it
   let landing = null;           // what the main menu is to start with (do: 'home', at)
   let arriving = null;          // where the main menu's pieces stood when a game was started from it: they glide to the table from there
   /* One screen: the table (opts from tabletop.js), or the main menu above it (opts.front: app.js's ctx).
@@ -239,9 +262,10 @@
     if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE; doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css); doc.head.appendChild(st); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
+    const marks = new Map();
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
     const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    let frame = null, last = '', sheet = null, toast = '', toastT = null, armed = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, rollT = null, tick = null, playing, making = 0, just = null, first = true, first1 = true;
+    let frame = null, last = '', sheet = null, toast = '', toastT = null, armed = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, playing, making = 0, just = null, first = true, first1 = true;
 
     // ---- what the game's functions are handed ----
     const t = {
@@ -254,6 +278,11 @@
       picks: id => (picks[id] || []).slice(), armed: k => armed === k,
       open(name, arg) { sheet = { name, arg }; redraw(); }, close() { sheet = null; redraw(); },
       toast(text, ms) { toast = text; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || 1500); },
+      unpick() { picks = {}; redraw(); },
+      copy(text) { try { if (root.navigator.clipboard) { root.navigator.clipboard.writeText(text).catch(() => {}); return true; } } catch (e) { /* the old way */ }
+        const a = doc.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; doc.body.appendChild(a); a.select(); let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { /* not here */ } a.remove(); return ok; },
+      marked: key => marks.get(String(key)) || null,
+      mark(keys, look, ms, value) { const m = { look, value }, list = [].concat(keys).map(String); for (const k of list) marks.set(k, m); if (!telling) redraw(); setTimeout(() => { let had = false; for (const k of list) if (marks.get(k) === m) { marks.delete(k); had = true; } if (had && R.isConnected) redraw(); }, ms); },
       tips: tips(game),
       get rolling() { return rolling; }, get drives() { const q = TL.table && TL.table.state && TL.table.state.session; return !q || q.role === 'host'; },
       get who() { return TL.profiles ? TL.profiles.name() : ''; }, clock: () => root.performance.now(),
@@ -273,7 +302,8 @@
 
     // ---- the drawing's side of a part ----
     const c = drawer({
-      get rolling() { return rolling; },
+      get rolling() { return rolling; }, get t() { return t; }, get stage() { return S.stage; },
+      mark(n) { const m = marks.size && (marks.get(String(n.key)) || marks.get(String(n.piece))); return m ? m.look : ''; },
       art(name, args) { const f = (S.art || {})[name]; if (!f) throw new Error('table: there is no drawing "' + name + '"'); return f(...args); },
       bind(n, act) { nodes.push({ n, act }); return nodes.length - 1; },
       // is it off, picked, waiting for its second tap?
@@ -326,10 +356,11 @@
       const tree = [].concat((o.front ? S.front : S.screen)(t), notePart(), sheetPart(), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
       const T = doc.createElement('template'); T.innerHTML = `<div>${c.draw(tree)}</div>`;
       const M = S.motion, before = M && !t.still() ? (first1 && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null;
+      if (S.stage) R.style.setProperty('--s', Math.min(t.W / S.stage.w, t.H / S.stage.h));
       if (S.sizes) for (const [k, v] of Object.entries(S.sizes(t))) R.style.setProperty(k, v);
       const next = T.content.firstChild; for (const a of R.attributes) next.setAttribute(a.name, a.value);
       if (doc !== T.content.ownerDocument) doc.adoptNode(next);
-      const dealt = new Set(R.querySelectorAll('[data-deals]')); morph(R, next); just = null; fits(); deal([...R.querySelectorAll('[data-deals]')].filter(e => !dealt.has(e)));
+      const dealt = new Set(R.querySelectorAll('[data-deals]')); morph(R, next); just = null; crop(R); fits(); lifted(); deal([...R.querySelectorAll('[data-deals]')].filter(e => !dealt.has(e)));
       for (const e of R.querySelectorAll('[data-field]')) { const v = String(nodes[+e.dataset.field].n.value === undefined ? '' : nodes[+e.dataset.field].n.value); if (e.value !== v) e.value = v; }
       if (before && (before.size || M.from)) glide(before, M === true ? {} : M);
       first1 = false;
@@ -374,7 +405,9 @@
       if (!q) return;
       if (q.fx) effects(q.fx);
       const n = typeof q.move === 'function' ? Object.assign({}, q, { move: q.move() || undefined }) : q, act = ACTS.find(a => n[a] !== undefined);
-      if (act) cueT = setTimeout(() => { if (!R.isConnected || cueNow !== key) return; if (away()) { cueNow = null; return; } run({ n, act }); }, q.ms || 0);
+      if (!act) return;
+      const go = () => { if (!R.isConnected || cueNow !== key) return; if (away()) { cueNow = null; return; } if (o.busy && o.busy()) { cueT = setTimeout(go, 400); return; } run({ n, act }); };          // (it waits behind the engine's own screens: the game log, playing online)
+      cueT = setTimeout(go, q.ms || 0);
     }
     // (behind the main menu: nothing goes on by itself there)
     const away = () => { for (let e = R; e; e = e.parentElement) if (e.style.display === 'none') return true; return false; };
@@ -405,7 +438,7 @@
     function touch(f) {
       const list = (f.moves || []).map(m => (m.ui || !S.ui ? m : Object.assign({}, m, { ui: S.ui(m, t) || undefined }))).concat((f.moves || []).length || game.table.anytime ? (S.moves ? S.moves(t) || [] : []) : []);
       sel = {};
-      for (const m of list) if (m.ui && m.ui.select) sel[m.ui.id || m.ui.button || m.move] = { mv: m, targets: m.ui.select.map(String), values: m.ui.values, min: m.ui.min === undefined ? 1 : m.ui.min, max: m.ui.max === undefined ? m.ui.select.length : m.ui.max, arg: m.ui.arg || 'pieces' };
+      for (const m of list) if (m.ui && m.ui.select) sel[m.ui.id || m.ui.button || m.move] = { mv: m, targets: m.ui.select.map(String), values: m.ui.values, min: m.ui.min === undefined ? 1 : m.ui.min, max: m.ui.max === undefined ? m.ui.select.length : m.ui.max, arg: m.ui.arg || 'pieces', inOrder: m.ui.inOrder };
       for (const id of Object.keys(picks)) if (!sel[id]) delete picks[id];          // (what was picked for a move that is gone)
       G = TL.tabletop.gestures(list.filter(m => !(m.ui && m.ui.select)));
     }
@@ -428,7 +461,8 @@
       try { r = o.onPlay ? o.onPlay(mv, seat) : { ok: false, error: 'not now' }; } finally { making--; }
       if (keepArmed !== true) armed = null;
       if (r.ok) {
-        picks = {}; just = mv; telling++; try { if (S.after) S.after(t, mv, before, r); } finally { telling--; }
+        if (!ticking) picks = {};          // (what happens by the clock leaves alone what the player has picked)
+        just = mv; telling++; try { if (S.after) S.after(t, mv, before, r); } finally { telling--; }
         const land = () => { telling++; try { if (S.landed) S.landed(t, mv, before, r); } finally { telling--; } };
         if (S.roll && S.roll.when(mv, before)) { rolling = true; if (S.roll.sound) t.sound(S.roll.sound); tick = setInterval(redraw, 90); rollT = setTimeout(() => { settle(); land(); redraw(); }, S.roll.ms * Math.max(.01, t.speed())); } else land();
       }
@@ -447,7 +481,7 @@
           make(list[0]);
         },
         pick() { const p = picks[n.pick] = picks[n.pick] || [], i = p.indexOf(n.value), q = sel[n.pick]; if (i >= 0) p.splice(i, 1); else if (p.length < q.max) p.push(n.value); else if (q.max === 1) picks[n.pick] = [n.value]; redraw(); },
-        commit() { const q = sel[n.commit]; make(Object.assign({}, q.mv, { args: setPath(q.mv.args, q.arg, (picks[n.commit] || []).slice()) }), undefined, true); },
+        commit() { const q = sel[n.commit]; make(Object.assign({}, q.mv, { args: setPath(q.mv.args, q.arg, q.inOrder ? (q.values || q.targets).filter(v => (picks[n.commit] || []).includes(v)) : (picks[n.commit] || []).slice()) }), undefined, true); },
         move: () => make(n.move, n.seat), set: () => t.set(n.set), open: () => t.open(n.open, n.arg), close: () => t.close(), run: () => { n.run(t, ev); redraw(); }, why: () => t.toast(n.why), go: () => { sheet = null; start(n.go); },
         do() {
           const [w, id] = n.do.split(':');
@@ -470,27 +504,39 @@
 
     // ---- touch ----
     const at = e => { const h = e.target.closest && e.target.closest('[data-n]'); return h && R.contains(h) ? h : null; };
-    let ghost = null, press = null, skip = false;
+    let ghost = null, press = null, skip = false; const lifts = new Map();
+    // a drag goes on while the table is drawn again under it; when its piece is gone, it ends
+    function lifted() { if (!ghost) return; if (!press.el.isConnected) { ghost.remove(); ghost = press = null; return; } press.el.classList.add('t-lift'); open(); if (press.by && press.by.isConnected) press.by.classList.add(press.how); }
+    const open = () => { for (const k of Object.keys(G.drag[press.piece] || {})) R.querySelectorAll(`[data-target="${CSS_ESC(k)}"],[data-zone="${CSS_ESC(k)}"]`).forEach(z => z.classList.add('t-open')); };
+    // the piece it would go in front of, or behind, in a zone with an order of its own
+    const over = (e, el) => { const z = el.closest('[data-order]'); return z && (doc.elementsFromPoint ? doc.elementsFromPoint(e.clientX, e.clientY) : []).map(x => x.closest('[data-piece]')).find(p => p && p !== el && z.contains(p)) || null; };
+    const places = z => [...z.querySelectorAll('[data-piece]')], unmark = () => R.querySelectorAll('.t-before, .t-after').forEach(x => x.classList.remove('t-before', 't-after'));
     const quick = x => x && x.n.quick;          // (a part that answers as the finger lands, not as it lifts)
     R.addEventListener('pointerdown', e => {
       if (e.button > 0) return; skip = false;
       const h = at(e), x = h && nodes[+h.dataset.n];
-      if (quick(x)) { skip = true; e.preventDefault(); run(x, e); return; }
-      const p = e.target.closest('[data-piece]'); if (p && G.draggable.has(p.dataset.piece)) press = { id: e.pointerId, x: e.clientX, y: e.clientY, el: p, piece: p.dataset.piece };
+      if (quick(x) === true) { skip = true; e.preventDefault(); run(x, e); return; }
+      if (x && x.n.quick === 'lift') { lifts.set(e.pointerId, { h, x: e.clientX, y: e.clientY }); return; }
+      const p = e.target.closest('[data-piece]'); if (p && (G.draggable.has(p.dataset.piece) || p.closest('[data-order]'))) press = { id: e.pointerId, x: e.clientX, y: e.clientY, el: p, piece: p.dataset.piece };
     });
     R.addEventListener('pointermove', e => {
       if (!press || e.pointerId !== press.id) return;
       if (!ghost && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) {
-        ghost = press.el.cloneNode(true); ghost.classList.add('t-ghost'); const r = press.el.getBoundingClientRect(); Object.assign(ghost.style, { width: r.width + 'px', height: r.height + 'px' }); R.appendChild(ghost); press.el.classList.add('t-lift');
-        for (const k of Object.keys(G.drag[press.piece])) R.querySelectorAll(`[data-target="${CSS_ESC(k)}"],[data-zone="${CSS_ESC(k)}"]`).forEach(z => z.classList.add('t-open'));
+        const r = press.el.getBoundingClientRect(), s = S.stage ? Math.min(t.W / S.stage.w, t.H / S.stage.h) : 1, hold = S.drag && S.drag.hold; press.dx = hold ? r.left + r.width / 2 - press.x : 0; press.dy = hold ? r.top + r.height / 2 - press.y : 0;
+        ghost = press.el.cloneNode(true); ghost.classList.add('t-ghost'); ghost.dataset.fx = '1'; Object.assign(ghost.style, { width: r.width / s + 'px', height: r.height / s + 'px' }); ghost.style.setProperty('--gs', s); if (hold) ghost.style.setProperty('--gy', '-50%'); R.appendChild(ghost); lifted();
       }
-      if (ghost) { ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; }
+      if (ghost) {
+        ghost.style.left = e.clientX + press.dx + 'px'; ghost.style.top = e.clientY + press.dy + 'px';
+        unmark(); const p = press.by = over(e, press.el); if (p) { const all = places(p.closest('[data-order]')); p.classList.add(press.how = all.indexOf(p) > all.indexOf(press.el) ? 't-after' : 't-before'); }
+      }
     });
     const CSS_ESC = s => String(s).replace(/["\\]/g, '\\$&');
     const drop = e => {
+      const l = lifts.get(e.pointerId); if (l) { lifts.delete(e.pointerId); if (e.type === 'pointerup' && l.h.isConnected && l.h.dataset.n && Math.hypot(e.clientX - l.x, e.clientY - l.y) <= 12) { skip = true; run(nodes[+l.h.dataset.n], e); } return; }
       if (!press || e.pointerId !== press.id) return; const p = press; press = null; if (!ghost) return;
-      ghost.remove(); ghost = null; skip = true; p.el.classList.remove('t-lift'); R.querySelectorAll('.t-open').forEach(z => z.classList.remove('t-open'));
+      const on = e.type === 'pointerup' ? over(e, p.el) : null; unmark(); ghost.remove(); ghost = null; skip = true; p.el.classList.remove('t-lift'); R.querySelectorAll('.t-open').forEach(z => z.classList.remove('t-open'));
       if (e.type === 'pointercancel') return;
+      if (on) { const z = on.closest('[data-order]'), all = places(z); make(nodes[+z.dataset.order].n.order(all.indexOf(p.el), all.indexOf(on))); return; }
       const to = G.drag[p.piece] || {}, h = (doc.elementsFromPoint ? doc.elementsFromPoint(e.clientX, e.clientY) : []).map(x => x.closest('[data-target],[data-zone]')).find(z => z && (to[z.dataset.target] || to[z.dataset.zone]));
       if (h) make((to[h.dataset.target] || to[h.dataset.zone])[0]); else redraw();
     };
@@ -504,19 +550,31 @@
     R.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const h = at(e); if (!h || h.tagName === 'BUTTON' || h.tagName === 'A' || h !== e.target) return; e.preventDefault(); if (!e.repeat) run(nodes[+h.dataset.n], e); });
     R.addEventListener('input', e => { const f = e.target.dataset && e.target.dataset.field; if (f !== undefined && nodes[+f]) { nodes[+f].n.value = e.target.value; nodes[+f].n.input(t, e.target.value); } });
     R.addEventListener('contextmenu', e => e.preventDefault());
+    // the game's own clock, and the parts that follow it
+    let beatAt = Date.now(), beatT = null;
+    function beat() {
+      const now = Date.now(), secs = Math.min(500, now - beatAt) / 1000; beatAt = now;
+      if (!frame || !R.isConnected || doc.hidden || setting || (sheet && !live) || !t.drives || away() || (o.busy && o.busy())) return;
+      ticking = true; try { S.tick.run(t, secs); } finally { ticking = false; }
+      for (const e of R.querySelectorAll('[data-live]')) { const x = e.cloneNode(false); x.innerHTML = c.draw(nodes[+e.dataset.live].n.of(t)); morph(e, x); }
+    }
+    if (S.tick && !o.front) beatT = setInterval(beat, S.tick.every || 100);
     if (S.pause && !o.front) doc.addEventListener('visibilitychange', rest);
     const onResize = () => redraw(); if (doc.defaultView) doc.defaultView.addEventListener('resize', onResize);
 
     if (o.front) { if (landing) Object.assign(t.v, landing); landing = null; sync({ view: {}, viewer: 0, seats: 0, names: [], mine: [], own: -1 }); redraw(); }
-    return {
+    const me = {
       el: R, render, t, redraw,
       fx(list) { if (S.fx) S.fx(list, t); },
       holding: () => holding, paused: () => { try { return !!(S.paused && frame && S.paused(t)); } catch (e) { return false; } },
       pauseBefore(mv, seat) { if (!S.pauseBefore || !S.pauseBefore(mv, seat, t)) return false; holding = true; return true; },
       // the end of the game: the screen shows it (t.ending: its words, what was won), until Play again or the main menu
       end: (text, ctx) => new Promise(resolve => { ending = Object.assign({ resolve, text }, ctx); redraw(); }),
-      destroy() { doc.removeEventListener('visibilitychange', rest); if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); clearTimeout(cueT); settle(); R.remove(); },
+      destroy() { doc.removeEventListener('visibilitychange', rest); if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); clearTimeout(cueT); clearInterval(beatT); settle(); R.remove(); shown.splice(shown.indexOf(me), 1); },
     };
+    shown.push(me); return me;
   }
-  TL.scene = { create, part, tips, scoped, parts: () => Object.keys(PART), page, rich, morph, BASE };
+  // from Settings to one of the game's own screens (a row with go: { name: value })
+  const go = values => { const x = shown.filter(x => x.el.isConnected).pop(); if (x) { x.t.close(); x.t.set(values); } };
+  TL.scene = { create, go, part, tips, scoped, parts: () => Object.keys(PART), page, rich, morph, BASE };
 })(typeof window !== 'undefined' ? window : globalThis);

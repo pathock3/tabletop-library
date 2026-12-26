@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'sheet', 'rules', 'bots', 'art', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/thrift-shop/${f}.js`), { filename: `v2/games/thrift-shop/${f}.js` });
+for (const f of ['data', 'sheet', 'rules', 'bots', 'art', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/thrift-shop/${f}.js`), { filename: `v2/games/thrift-shop/${f}.js` });
 const { ThriftShopGame: G, ThriftShopPieces: P } = vm.runInThisContext('({ ThriftShopGame, ThriftShopPieces })');
 
 test('the pieces: every card and counter drawn, and pieces.csv matches', () => {

@@ -24,6 +24,7 @@
      { id, label, note, toggle: true, get, set }                              On / Off
      { id, label, note, number: { min, max, step }, get, set }                − 5 +
      { id, label, note, run, done, ask: { title, text, yes, no } }            a button; ask: it asks first; done: what it says after
+     { id, label, go: { name: value } }                                       a button to one of the game's own screens (table.screen or front, by t.v)
    Settings that repeat across games (hints, tips, again) are rows here, so they look and read the same everywhere; their value
    stays with each game.
    ===================================================================== */
@@ -102,6 +103,7 @@
       let r = typeof x === 'string' ? standard(G, x, store) : x.use ? Object.assign((G.table && G.table.tip && x.use !== 'hints' && tipRow(G, x.use)) || USES[x.use](x), x) : Object.assign({}, x);
       if (!r) continue;
       if (r.toggle) r.choices = ONOFF;
+      if (r.go) { const to = r.go; r.leave = true; r.run = () => TL.scene.go(to); }
       if (r.key && !r.get) {          // kept under its own name in the game's store
         const key = r.key, d = r.default;
         const ok = v => r.choices.some(c => String(c[0]) === String(v)), was = r.set;

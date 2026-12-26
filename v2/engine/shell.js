@@ -253,7 +253,7 @@
         if (b.dataset.row !== undefined) { const r = rows[+b.dataset.row]; r.set(r.choices[+b.dataset.c][0]); return changed(r); }
         if (b.dataset.num !== undefined) { const r = rows[+b.dataset.num], n = r.number; r.set(Math.max(n.min, Math.min(n.max, r.get() + Number(b.dataset.d) * (n.step || 1)))); return changed(r); }
         if (b.dataset.run !== undefined) {
-          const r = rows[+b.dataset.run], go = () => { if (r.leave) return close(r.run); r.run(); if (r.done) said[r.id] = r.done; changed(r); };          // (leave: it goes to a screen of the game's own)
+          const r = rows[+b.dataset.run], go = () => { if (r.leave) return close(() => { if (m.onClose) m.onClose(); r.run(); }); r.run(); if (r.done) said[r.id] = r.done; changed(r); };          // (leave: it goes to a screen of the game's own)
           if (r.ask) ask(r.ask).then(yes => { if (yes) go(); }); else go();
         }
       });
