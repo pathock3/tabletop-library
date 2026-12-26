@@ -19,7 +19,8 @@
        roll: { ms, sound, when(move, before) }      a move that rolls: for ms the dice (t.die with sides) tumble through other faces and
                              nothing can be touched (t.rolling); then landed
        landed(t, move, before)     after a move made here, once its dice lie still
-       fresh(t)              the game changed from elsewhere (Undo, online, a reload): forget what the screen was in the middle of
+       fresh(t, before)      the game changed from elsewhere (a computer player, Undo, online, a reload): forget what the screen was in the middle of (before: the view until now,
+                             or null for another game)
        carry                 [[name, old name], …]: what this device kept for the game before it was on the engine (saves.js, TL.saves.carry)
        errors                what to say when a move is refused: { code: 'words' } or a function
        vars                  the screen's own values to start with (t.v), afresh for every new game
@@ -37,6 +38,8 @@
        stamp(move, t)        what every move made at this screen carries besides: { now: t.clock() }, the time of the touch
        pause(t, on)          a game with a clock: on when nobody can see the table (the main menu, Settings, a sheet that returns stops: true, the page
                              hidden), off when it is back
+       camera: { places, at(t) }      the game's screens as places on one table (camera.js): what lies in the part with key 'view' pans, dives or zooms from one to the next
+       hints: true           t.hints(): are the prompts above the table wanted (Settings' row 'hints': Auto, until one game is finished; On; Off)
        stage: { w, h }       a table of one fixed size, whatever the screen: t.stage(kids) is scaled to fit it (--s, the scale, is there for the theme)
        tick: { every, run(t, secs) }      a game that runs by the clock: called every `every` ms with the seconds gone by, while the table is on show with no pop-up over it (only
                              where t.drives). t.live(t => part) is a part drawn again at every tick without the rest of the table: a sand timer (nothing in it can be touched)
@@ -51,6 +54,7 @@
      t.open(name, arg)  t.close()  t.toast(text)  t.play(move)  t.redraw()
      t.unpick()  nothing is picked any more      t.copy(text)  onto the clipboard
      t.mark(keys, look, ms, value)  parts and pieces that have a look for a while (a tile that goes up in smoke); t.marked(key) -> { look, value } or null
+     t.tell()  every number that is counting up (t.count) is there at once      t.hold(on)  the next computer player waits for a tap      t.hurry()  it plays its turn out at once
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
      t.tips.on()  t.tips.set(on)                            first-time tips        t.who  the player this device is set to (profiles.js)
      t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'wave', each, times },
@@ -124,6 +128,8 @@
   part('choice', (p, c) => ({ inner: c.draw(p.list.map(([v, label, more]) => Object.assign({ is: 'button', text: label, look: p.chip || 'chip', on: v === p.value, key: 'choice-' + v }, p.act(v), more))) }), (value, list, act, o) => Object.assign({ value, list, act }, typeof o === 'string' ? { look: o } : o));
   // numbers
   part('score', p => ({ inner: `<b>${rich(p.value)}</b>` + (p.note !== undefined ? `<small>${rich(p.note)}</small>` : '') }), (value, note, o) => Object.assign({ value, note }, typeof o === 'string' ? { look: o } : o));
+  // a number that counts up one by one when it grows: t.count(value, { key, step: ms, delay: ms, of: '/20' }) (each step: the class bump)
+  part('count', (p, c) => ({ attr: ` data-count="${c.bind(p, 'count')}"`, inner: c.counted(p) }), (value, o) => Object.assign({ value }, o));
   // a meter: n of `of` filled, drawn with an icon each (at most `max` drawn, then +more), or `none` in words when empty
   part('meter', p => { const of = p.of === undefined ? p.n : p.of, shown = Math.min(Math.max(p.n, of), p.max || 99), more = p.n > shown ? '+' + (p.n - shown) : '';
     return { inner: (p.label !== undefined ? `<small>${rich(p.label)}</small>` : '') + (!shown && p.none ? `<span class="t-none">${rich(p.none)}</span>` : Array.from({ length: shown }, (_, i) => `<span class="t-pip${i < p.n ? '' : ' off'}">${esc(p.icon)}</span>`).join('')) + more }; }, o => o);
@@ -183,6 +189,7 @@
   function morph(to, from) {
     if (to.nodeType !== 1) { if (to.data !== from.data) to.data = from.data; return; }
     if (to.isEqualNode(from)) return;
+    if (to._laid) { to._base = from.getAttribute('style') || ''; from.setAttribute('style', [to._base, to._now].filter(Boolean).join(';')); if (to._more) from.classList.add(to._more); }          // (a loose piece keeps its place: scene-loose.js)
     for (const a of [...to.attributes]) if (!from.hasAttribute(a.name) && !(a.name === 'open' && to.nodeName === 'DETAILS')) to.removeAttribute(a.name);
     for (const a of [...from.attributes]) if (to.getAttribute(a.name) !== a.value) to.setAttribute(a.name, a.value);
     const keyed = new Map(); for (const e of to.children) if (e.dataset && e.dataset.key) keyed.set(e.dataset.key, e);
@@ -259,10 +266,10 @@
      TL.scene.create(element, { game, onPlay, onMenu, … , front, resolve }) -> { render(frame), destroy(), el, … } */
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
-    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE; doc.head.appendChild(st); }
+    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.loose ? TL.scene.loose.css : ''); doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css); doc.head.appendChild(st); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
-    const marks = new Map();
+    const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(); let cam = null;
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
     const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
     let frame = null, last = '', sheet = null, toast = '', toastT = null, armed = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, playing, making = 0, just = null, first = true, first1 = true;
@@ -278,6 +285,8 @@
       picks: id => (picks[id] || []).slice(), armed: k => armed === k,
       open(name, arg) { sheet = { name, arg }; redraw(); }, close() { sheet = null; redraw(); },
       toast(text, ms) { toast = text; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || 1500); },
+      lay: TL.scene.loose && TL.scene.loose.lay, within: (name, e, margin) => TL.scene.loose.within(loose, name, e, margin),
+      hints: () => { const m = store.get('hints'); return m === 'on' || (m !== 'off' && !(+store.get('games-finished') > 0)); }, tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); q.timers = []; q.at = q.to; } redraw(); },
       unpick() { picks = {}; redraw(); },
       copy(text) { try { if (root.navigator.clipboard) { root.navigator.clipboard.writeText(text).catch(() => {}); return true; } } catch (e) { /* the old way */ }
         const a = doc.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; doc.body.appendChild(a); a.select(); let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { /* not here */ } a.remove(); return ok; },
@@ -303,6 +312,8 @@
     // ---- the drawing's side of a part ----
     const c = drawer({
       get rolling() { return rolling; }, get t() { return t; }, get stage() { return S.stage; },
+      piece: (x, p, i) => c.draw(pieceOf(x, p, {}, i)),
+      counted(p) { const q = tallies.get(p.key); return `${rich(q && q.timers.length ? q.at : p.value)}${p.of ? `<small>${rich(p.of)}</small>` : ''}`; },
       mark(n) { const m = marks.size && (marks.get(String(n.key)) || marks.get(String(n.piece))); return m ? m.look : ''; },
       art(name, args) { const f = (S.art || {})[name]; if (!f) throw new Error('table: there is no drawing "' + name + '"'); return f(...args); },
       bind(n, act) { nodes.push({ n, act }); return nodes.length - 1; },
@@ -358,9 +369,11 @@
       const M = S.motion, before = M && !t.still() ? (first1 && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null;
       if (S.stage) R.style.setProperty('--s', Math.min(t.W / S.stage.w, t.H / S.stage.h));
       if (S.sizes) for (const [k, v] of Object.entries(S.sizes(t))) R.style.setProperty(k, v);
+      const place = S.camera && S.camera.at(t), view = () => R.querySelector('[data-key=view]'); if (place) { if (!cam || !cam.view.isConnected) cam = view() ? { view: view(), go: t.camera(view(), S.camera) } : null; if (cam) cam.go.before(place); }
       const next = T.content.firstChild; for (const a of R.attributes) next.setAttribute(a.name, a.value);
       if (doc !== T.content.ownerDocument) doc.adoptNode(next);
-      const dealt = new Set(R.querySelectorAll('[data-deals]')); morph(R, next); just = null; crop(R); fits(); lifted(); deal([...R.querySelectorAll('[data-deals]')].filter(e => !dealt.has(e)));
+      const dealt = new Set(R.querySelectorAll('[data-deals]')); morph(R, next); just = null; crop(R); fits(); lifted(); count(); for (const e of R.querySelectorAll('[data-loose]')) TL.scene.loose.place(R, e, nodes[+e.dataset.loose].n, loose, t.still());
+      if (place) { if (!cam && view()) cam = { view: view(), go: t.camera(view(), S.camera) }; if (cam) cam.go.after(place); } deal([...R.querySelectorAll('[data-deals]')].filter(e => !dealt.has(e)));
       for (const e of R.querySelectorAll('[data-field]')) { const v = String(nodes[+e.dataset.field].n.value === undefined ? '' : nodes[+e.dataset.field].n.value); if (e.value !== v) e.value = v; }
       if (before && (before.size || M.from)) glide(before, M === true ? {} : M);
       first1 = false;
@@ -368,6 +381,18 @@
       if (later.length && !telling) { const list = later; later = []; effects(list); }
       if (S.cue && frame) cued((sheet && !live) || setting || rolling ? null : S.cue(t));
       rest();
+    }
+    // numbers that count up to what they are now
+    function count() {
+      for (const e of R.querySelectorAll('[data-count]')) {
+        const p = nodes[+e.dataset.count].n, q = tallies.get(p.key) || { at: p.value, to: p.value, timers: [] }; tallies.set(p.key, q); if (p.value === q.to) continue;
+        q.timers.forEach(clearTimeout); q.timers = []; const from = q.to, n = p.value - from; q.to = p.value; if (!(n > 0) || t.still()) { q.at = p.value; continue; }
+        q.at = from; for (let k = 1; k <= n; k++) q.timers.push(setTimeout(() => {
+          q.at = from + k; if (k === n) q.timers = []; const x = R.querySelector(`[data-count][data-key="${CSS_ESC(p.key)}"]`); if (!x) return;
+          x.innerHTML = c.counted(Object.assign({}, p, { value: q.at })); x.classList.remove('bump'); void x.offsetWidth; x.classList.add('bump');
+        }, (p.delay || 0) + (k - 1) * (p.step || 80)));
+        e.innerHTML = c.counted(p);
+      }
     }
     // is the table out of sight? then a game with a clock stops it
     let stops = false, live = false, gone = false, setting = false, resting = null;
@@ -424,6 +449,7 @@
           for (let i = 0; i < (f.n || 36); i++) { const b = doc.createElement('i'), x0 = Math.random() * W; b.style.background = f.colours[i % f.colours.length]; b.style.left = x0 + 'px'; box.appendChild(b);
             if (b.animate) b.animate([{ transform: 'translateY(-30px) rotate(0)' }, { transform: `translate(${(Math.random() - .5) * 160}px,${H + 40}px) rotate(${Math.random() * 1440 - 720}deg)` }], { duration: ms * (.55 + Math.random() * .4), delay: Math.random() * ms * .3, fill: 'both', easing: 'cubic-bezier(.3,.2,.7,1)' }); }
         }
+        if (f.kind === 'flash' || f.kind === 'burst') TL.scene.loose.effect(f, R, loose);
         const of = [].concat(f.of || []).map(one);
         if (f.kind === 'light') for (const e of of) if (e && e.animate) e.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: f.ms || 900, easing: 'ease-out' });
         if (f.kind === 'fly') { const a = one(f.from), b = one(f.to); if (a && b && a.animate) { const A = a.getBoundingClientRect(), B = b.getBoundingClientRect(), Z = R.getBoundingClientRect(), e = doc.createElement('div'); e.className = f.look || ''; e.dataset.fx = '1'; e.style.cssText = css(Object.assign({ position: 'absolute', left: A.left - Z.left + 'px', top: A.top - Z.top + 'px', pointerEvents: 'none' }, f.style)); R.appendChild(e);
@@ -431,6 +457,7 @@
         if (f.kind === 'hop') hop(of, f);
         if (f.kind === 'no') for (const e of of) if (e && e.animate) e.animate([[0, 0], [-7, -2], [7, 2], [-4, 0], [0, 0]].map(([x, a], i) => ({ translate: x + 'px 0', rotate: a + 'deg', offset: [0, .2, .45, .7, 1][i], easing: 'ease-out' })), { duration: f.ms || 380 });
         if (f.kind === 'shake' && f.zone) { const e = R.querySelector(`[data-zone="${CSS_ESC(f.zone)}"]`), b = f.by || 5; if (e && e.animate) e.animate([0, -b, b, -b * .4, 0].map((x, i) => ({ translate: x + 'px 0', offset: [0, .25, .55, .8, 1][i], easing: 'ease-out' })), { duration: f.ms || 380 }); continue; }
+        if (f.kind === 'shake' && f.delay) { setTimeout(() => effects([Object.assign({}, f, { delay: 0 })]), f.delay); continue; }
         if (f.kind === 'shake') { R.classList.remove('t-shake'); void R.offsetWidth; R.classList.add('t-shake'); setTimeout(() => R.classList.remove('t-shake'), 600 * t.speed()); }
       }
     }
@@ -443,12 +470,12 @@
       G = TL.tabletop.gestures(list.filter(m => !(m.ui && m.ui.select)));
     }
     function render(f) {
-      const text = JSON.stringify(f.view), outside = !making && text !== last;
+      const text = JSON.stringify(f.view), outside = !making && text !== last, was = f.playing === playing && frame ? t.view : null;
       if (outside && rolling) settle();
-      if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); }
+      if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); for (const q of tallies.values()) q.timers.forEach(clearTimeout); tallies.clear(); }
       frame = f; last = text; sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
-      if (outside) { picks = {}; armed = null; if (!first || !ending) sheet = null; if (S.fresh) S.fresh(t); }
+      if (outside) { picks = {}; armed = null; if (!first || !ending) sheet = null; if (S.fresh) { telling++; try { S.fresh(t, was); } finally { telling--; } } }
       first = false;
       if (!making) redraw();
     }
@@ -569,7 +596,7 @@
       holding: () => holding, paused: () => { try { return !!(S.paused && frame && S.paused(t)); } catch (e) { return false; } },
       pauseBefore(mv, seat) { if (!S.pauseBefore || !S.pauseBefore(mv, seat, t)) return false; holding = true; return true; },
       // the end of the game: the screen shows it (t.ending: its words, what was won), until Play again or the main menu
-      end: (text, ctx) => new Promise(resolve => { ending = Object.assign({ resolve, text }, ctx); redraw(); }),
+      end: (text, ctx) => new Promise(resolve => { ending = Object.assign({ resolve, text }, ctx); if (S.hints) store.set('games-finished', (+store.get('games-finished') || 0) + 1); redraw(); }),
       destroy() { doc.removeEventListener('visibilitychange', rest); if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); clearTimeout(cueT); clearInterval(beatT); settle(); R.remove(); shown.splice(shown.indexOf(me), 1); },
     };
     shown.push(me); return me;

@@ -205,8 +205,7 @@
       const c = counts(s), pBoom = c.drawCount ? c.boomsInDraw / c.drawCount : 0, tension = Math.min(1, dug * pBoom * P.botTensionBy);
       return Math.round(P.botDraw * (1 + P.botTension * tension));
     },
-    // its own screen: the v1 table, recreated on the engine (look.js)
-    look: root.OneMoreLook,
+    table: OneMoreTable,          // (its table in Patrick's v1 layout: table.js, theme.js)
     dock: { x: 'right', y: 'top' },          // (Undo and ⋯ beside the v1 table, clear of its menu button)
     check(s) {
       const all = Z.all(s);

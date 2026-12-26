@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'pieces', 'look.css', 'look', 'game']) vm.runInThisContext(read(`v2/games/one-more/${f}.js`), { filename: `v2/games/one-more/${f}.js` });
+for (const f of ['data', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/one-more/${f}.js`), { filename: `v2/games/one-more/${f}.js` });
 const { GAME_DATA, OneMoreGame: G, OneMorePieces: P, OneMoreRules: Rules } = vm.runInThisContext('({ GAME_DATA, OneMoreGame, OneMorePieces, OneMoreRules })');
 
 // the computer players' choice is checked against the one their style describes; then a random move is made
@@ -62,8 +62,8 @@ test('pieces (SPEC 3.8): a 44-card deck in four gem colours and booms, drawn at 
   assert.equal(TL.components.copies(G.components).length, GAME_DATA.deck.gems + GAME_DATA.deck.booms);
 });
 
-test('its own screen: a front screen and an end screen, and the computer at its own pace', () => {
-  assert.ok(G.look && G.look.mount && G.look.render && G.look.start && G.look.end, 'a look with its front screen and end screen');
+test('a main menu of its own, and the computer at its own pace', () => {
+  assert.ok(G.table && G.table.front && G.table.screen && !G.look, 'laid out on the engine\'s table');
   let s = TL.newGame(G, { seed: 5, seats: 2 });
   assert.equal(G.botWait(s, s.turn, 'medium'), GAME_DATA.pace.botStart, 'a beat before its first card');
   s = TL.apply(G, s, s.turn, { move: 'dig' }).state;

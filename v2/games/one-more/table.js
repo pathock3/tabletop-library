@@ -1,0 +1,171 @@
+/* =====================================================================
+   One More…: its table, laid out from the engine's parts (engine/scene.js): the cave, the seats along the top with their big scores, the
+   draw pile, the gems dug this turn in the middle, the boom pile with its pips, the Bank bar and the line that says what happened, the
+   main menu with its New game page beside it, How to play, and the end with its confetti. The 44 cards are loose pieces (scene-loose.js):
+   they fly between these places, one after another when you bank. Sizes and colours: theme.js.
+   ===================================================================== */
+const OneMoreTable = (() => {
+  const D = GAME_DATA, T = D.texts, P = OneMorePieces, TOTAL = D.deck.gems + D.deck.booms, SHUFFLED = ' The deck was shuffled back in and a BOOM was taken out.';
+  const ALL = Array.from({ length: TOTAL }, (_, n) => P.uidOf(n)), NUM = new Map(ALL.map((id, n) => [id, n]));          // (each card has a number, 0 to 43: the gems, then the booms)
+  const isBoom = id => NUM.get(id) >= D.deck.gems, clamp = (lo, v, hi) => Math.max(lo, Math.min(hi, v)), chance = (id, k) => TL.scene.loose.lay.chance(typeof id === 'string' ? NUM.get(id) : id, k);
+
+  // ---------------- drawings ----------------
+  const TONES = [['#c9fff6', '#3df2d0', '#12b39c', '#08766f'], ['#ffd1f0', '#ff5cc4', '#c8179a', '#800a62'], ['#fff0bd', '#ffc24a', '#e08a0f', '#94520a'], ['#d3e8ff', '#5eaaff', '#2b6fe0', '#173f9c']];
+  const gemInner = ([a, b, d, e]) => `<polygon points="25,20 75,20 62,42 38,42" fill="${a}"/><polygon points="25,20 38,42 5,42" fill="${b}"/><polygon points="75,20 95,42 62,42" fill="${d}"/><polygon points="5,42 38,42 50,92" fill="${d}"/><polygon points="38,42 62,42 50,92" fill="${b}"/><polygon points="62,42 95,42 50,92" fill="${e}"/>`
+    + '<path d="M50 20 L38 42 M50 20 L62 42 M50 42 L50 92" stroke="rgba(255,255,255,.4)" stroke-width="1.2" fill="none"/><polygon points="25,20 75,20 95,42 50,92 5,42" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.6" stroke-linejoin="round"/><polygon points="30,24 40,24 34,36" fill="rgba(255,255,255,.7)"/>';
+  const STAR = '<polygon points="79,1 82,8 90,10 82,12 79,19 76,12 68,10 76,8" fill="#fff6c8"/>';
+  const bombInner = '<circle cx="46" cy="60" r="31" fill="#171029"/><circle cx="41" cy="55" r="23" fill="#261a45"/><ellipse cx="35" cy="47" rx="9" ry="6" fill="rgba(255,255,255,.35)" transform="rotate(-30 35 47)"/><rect x="55" y="22" width="16" height="13" rx="3" fill="#4a3a63" transform="rotate(35 63 28)"/><path d="M68 24 Q80 20 79 10" stroke="#e8c27a" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+  const svg = (inner, box = '0 0 100 100', more = '') => `<svg viewBox="${box}"${more} aria-hidden="true">${inner}</svg>`;
+  // the cave: jagged stalactites along the top, a rough floor
+  function ridge(from, to, step, high) { let x = 0, k = from, out = ''; while (x < 1000) { const w = step[0] + chance(k, 9) * step[1], h = high[0] + chance(k + to, 9) * high[1]; out += from ? `L${(x + w * .5).toFixed(0)} ${h.toFixed(0)} L${(x + w).toFixed(0)} 60 ` : `L${x.toFixed(0)} 0 L${(x + w * .5).toFixed(0)} ${h.toFixed(0)} `; x += w; k++; } return out; }
+  const wide = d => svg(`<path d="${d}"/>`, '0 0 1000 100', ' preserveAspectRatio="none"');
+  const art = {
+    gem: c => svg(gemInner(TONES[c])), bomb: () => svg(bombInner + `<g class="fuse"><circle cx="79" cy="10" r="8" fill="#ffb347" opacity=".55"/>${STAR}</g>`),
+    back: () => svg('<polygon points="25,28 75,28 92,48 50,92 8,48" fill="none" stroke="#a58bff" stroke-width="3.5" stroke-linejoin="round"/><path d="M8 48 H92 M25 28 L38 48 L50 92 L62 48 L75 28" fill="none" stroke="#a58bff" stroke-width="2" stroke-linejoin="round" opacity=".7"/><circle cx="50" cy="48" r="4" fill="#ffc24a"/>'),
+    teeth: () => wide('M0 0 ' + ridge(0, 50, [26, 46], [14, 70]) + 'L1000 0 Z'), floor: () => wide('M0 100 L0 60 ' + ridge(100, 70, [40, 80], [20, 40]) + 'L1000 100 Z'),
+    step(n) {
+      const pile = '<rect x="14" y="14" width="40" height="56" rx="7" fill="#2c2178" stroke="#a58bff" stroke-width="3"/><rect x="20" y="8" width="40" height="56" rx="7" fill="#30237c" stroke="#a58bff" stroke-width="3"/>';
+      const arrow = x => `<path d="M${x} 42 H${x + 20} M${x + 13} 34 L${x + 21} 42 L${x + 13} 50" fill="none" stroke="#9d93c9" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const mini = (c, x, y) => `<g transform="translate(${x} ${y}) scale(1)"><rect width="44" height="60" rx="7" fill="#1c1450" stroke="${TONES[c][1]}" stroke-width="3"/><g transform="translate(5 10) scale(.34)">${gemInner(TONES[c])}</g></g>`;
+      return svg([pile + arrow(70) + mini(0, 110, 8), mini(0, 14, 10) + mini(2, 40, 10) + mini(3, 66, 10) + arrow(118) + '<text x="172" y="50" text-anchor="middle" font-size="34" font-weight="900" fill="#3df2d0">+3</text>',
+        mini(1, 12, 10) + mini(0, 38, 10) + `<g transform="translate(112 4) scale(.7)"><circle cx="50" cy="52" r="46" fill="#ff7a1c" opacity=".55"/>${bombInner}${STAR}</g>`][n], '0 0 200 80');
+    },
+  };
+  const cave = t => t.box([t.art('teeth', [], 'teeth'), t.art('floor', [], 'floor'), t.box(Array.from({ length: 18 }, (_, i) => t.box(null, { look: 'mote', style: { left: (chance(i, 21) * 100).toFixed(1) + '%', top: (chance(i, 22) * 100).toFixed(1) + '%', animationDelay: (chance(i, 23) * 9).toFixed(1) + 's', animationDuration: (7 + chance(i, 24) * 6).toFixed(1) + 's' } })), 'dust')], { look: 'cave', key: 'cave' });
+  const face = (t, id) => (isBoom(id) ? { bomb: t.art('bomb'), lbl: 'BOOM', ash: '' } : { gem: t.art('gem', NUM.get(id) % D.deck.colours), sparkle: '', ash: '' });
+  const colour = id => (isBoom(id) ? 'boom' : 'c' + NUM.get(id) % D.deck.colours);
+
+  // ---------------- the game as the table shows it: the seats in turn order, the cards by where they lie ----------------
+  function read(v) {
+    const items = name => (v.zones[name] ? v.zones[name].items : []).filter(id => NUM.has(id)), order = v.order, table = items('dug'), pile = items('boom-pile'), gone = items('out'), safe = order.map(s => items('saved@' + s));
+    const known = new Set([...table, ...pile, ...gone, ...safe.flat()]), boomed = v.phase === 'boomed' && v.lastBoom, tail = boomed ? pile.slice(-(v.lastBoom.lost + 1)) : [];
+    return { order, draw: ALL.filter(id => !known.has(id)), table: boomed ? [] : table, pile, gone, safe, over: !!v.over, phase: v.over ? 'over' : v.phase, boom: boomed ? { card: tail[tail.length - 1], lost: tail.slice(0, v.lastBoom.lost) } : null };
+  }
+  const name = (t, seat) => (t.names || [])[seat] || D.defaultNames[seat] || 'Player ' + (seat + 1), isBot = (t, seat) => !!(t.bots && t.bots[seat]), colourOf = seat => D.seatColours[seat % D.seatColours.length];
+  const who = (t, seat, you, them) => (!isBot(t, seat) && (/^you$/i.test(name(t, seat)) || t.view.order.filter(s => !isBot(t, s)).length === 1) ? you : `${name(t, seat)} ${them}`);
+  const mayPlay = t => !!t.frame && t.frame.moves.length > 0 && !t.v.hold && t.view.phase === 'turn' && !t.view.over;
+
+  // the sizes of everything, from the screen
+  function dims(t) {
+    const W = t.W, H = t.H, land = W > H, n = t.seats || 2, cw = Math.max(46, Math.round(land ? Math.min(128, H / 6, W / 8) : Math.min(124, W / 6.2, H / 8.4))), ch = Math.round(cw * 1.4);
+    const cols = land || n <= 3 ? n : n === 4 ? 2 : 3, panel = (W - 20 - (cols - 1) * 8) / cols, pw = Math.round(cw * .56);
+    return { W, H, cw, ch, pw, ph: Math.round(ch * .56), sc: Math.round(clamp(24, (panel - pw - 36) / 1.25, 72)), tight: panel < 150 };
+  }
+
+  // ---------------- the cards, wherever they lie ----------------
+  function cards(t, g) {
+    const d = dims(t), v = t.view, u = d.cw / 112, thick = Math.min(22 * u, g.draw.length * .5 * u), shown = g.boom ? g.boom.lost.concat(g.boom.card) : g.table, on = new Set(shown), rest = g.pile.filter(id => !on.has(id)), step = D.pace.countStep * t.speed();
+    const heap = (dx, dy, turn) => (i, n, box, id) => ({ x: (chance(id, 1) - .5) * dx, y: (chance(id, 2) - .5) * dy, r: (chance(id, 3) - .5) * turn });
+    const band = h => (g.boom ? Math.min(h * .45, d.H < 520 ? 56 : clamp(40, .1 * Math.min(d.W, d.H), 104) + 72) : 0);          // (room for BOOM! above the cards)
+    return t.loose([
+      { name: 'draw', on: 'well-draw', items: g.draw, lay: (i, n) => ({ x: 0, y: n > 1 ? thick * (n - 1 - i) / (n - 1) : 0, z: i, op: n - 1 - i < 6 ? 1 : 0 }) },
+      { name: 'lost', on: 'well-boom', items: rest.filter(id => !isBoom(id)), lay: (i, n, b, id) => Object.assign(heap(6, 6, 14)(i, n, b, id), { z: 20 + i, op: i >= n - 3 ? 1 : 0 }) },
+      { name: 'booms', on: 'well-boom', up: true, items: rest.filter(isBoom), lay: (i, n, b) => ({ x: i * .1 * b.cw - .22 * b.cw, y: i * .055 * b.ch - .14 * b.ch, r: (i - 2) * 3.2, z: 60 + i }) },
+      { name: 'gone', on: 'well-boom', up: true, items: g.gone, lay: () => ({ x: 0, y: 0, z: 1, op: 0 }) },
+      { name: 'table', on: 'middle', up: true, items: shown, lay(i, n, b) { const up = band(b.h), q = t.lay.rows(i, n, Object.assign({}, b, { h: b.h - up }), { up: 6 }); return Object.assign(q, { y: q.y + up / 2, z: 200 + i }); } },
+    ].concat(g.order.map((seat, k) => ({ name: 'saved@' + seat, on: 'pile-' + seat, up: true, items: g.safe[k], lay: (i, n, b, id) => Object.assign(heap(b.w * .18, b.h * .16, 26)(i, n, b, id), { s: Math.min(b.w / b.cw, b.h / b.ch) * .8, z: 100 + i }) }))),
+    { look: 'cards', key: 'cards', pace: (id, from, to, k) => (to === 'draw' ? { ms: 700, delay: chance(id, 5) * 320, hop: false } : to[0] === 's' ? { ms: 550, delay: k * step } : to === 'booms' || to === 'lost' ? { ms: 500, delay: k * 35 } : { ms: 420, hop: !g.boom || id !== g.boom.card }) });
+  }
+  const pieces = { '*': (p, t) => { const b = t.view.phase === 'boomed' && p.zone === 'table', boom = isBoom(p.id); return t.card(null, { front: face(t, p.id), back: { back: t.art('back') }, look: [colour(p.id), b ? (boom ? 'bang' : 'lost') : p.zone === 'table' ? 'atrisk' : ''].filter(Boolean).join(' ') }); } };
+
+  // ---------------- the table ----------------
+  function seat(t, g, s, k) {
+    const v = t.view, turn = s === v.turn && !v.over;
+    return t.row([t.box(null, { look: 'pilezone', key: 'pile-' + s }), t.col([t.text(name(t, s), 'nm'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 }), t.text(isBot(t, s) ? 'computer' : '\u00a0', 'sub')], 'sinfo')],
+      { look: ['seat', turn ? 'cur' : '', turn && mayPlay(t) && g.table.length ? 'can' : ''].filter(Boolean).join(' '), key: 'seat-' + s, style: { '--c': colourOf(s) } });
+  }
+  function screen(t) {
+    const v = t.view, c = v.counts, g = read(v), can = mayPlay(t), n = g.table.length, d = dims(t), left = c.boomsInDraw, thick = Math.min(22 * d.cw / 112, g.draw.length * .5 * d.cw / 112);
+    const hint = t.hints() && can ? (n ? T.hintMore : T.hintDig) : '', said = t.v.note ? t.v.note + (t.v.hold ? ' Tap to go on.' : '') : hint;
+    return t.screen([
+      cave(t),
+      t.box([
+        t.row(t.button('☰', { look: 'mbtn', label: 'Menu', do: 'menu' }), 'topbar'),
+        t.grid(g.order.map((s, k) => seat(t, g, s, k)), `seats n${g.order.length}${d.tight ? ' tight' : ''}`),
+        t.grid([
+          t.col([t.box(t.box(null, { look: 'stackedge', style: { '--t': thick.toFixed(1) + 'px' } }), { look: 'well', key: 'well-draw' }), t.text(`**${g.draw.length}** ${g.draw.length === 1 ? 'card' : 'cards'}`, 'zcount')], { look: 'zone zdraw' + (can && t.can('draw') ? ' can' : ''), key: 'draw', label: 'Draw pile', run: t => touch(t, 'draw') }),
+          t.box(g.boom ? t.box(t.text('BOOM!', 'big'), { look: 'banner', key: 'banner' }) : null, { look: 'zone ztable' + (n ? ' has' : ''), key: 'middle' }),
+          t.col([t.box(null, { look: 'well', key: 'well-boom' }), t.text(`**${c.boomsOut}** / ${c.boomTotal} booms`, 'zcount'), t.row(Array.from({ length: c.boomTotal }, (_, i) => t.box(null, i < c.boomsOut ? 'pip lit' : 'pip')), 'pips')], 'zone zboom'),
+        ], 'felt'),
+        t.col([t.button(`Bank **${n}**`, { look: 'bankbtn', off: !(can && n), run: t => touch(t, 'bank') }), left === null ? null : t.text(`${left} ${left === 1 ? 'boom' : 'booms'} left in the pile`, 'boomsleft' + (left && g.draw.length && left / g.draw.length >= .34 ? ' hot' : '')), t.text(said, 'narr')], 'bankbar'),
+      ], 'stage'),
+      cards(t, g),
+      t.ending ? end(t) : null,
+    ], t.still() ? 'table calm' : 'table');
+  }
+
+  // ---------------- touches: anywhere on the table answers ----------------
+  function touch(t, what) {
+    const v = t.view; if (v.over) return;
+    if (isBot(t, v.turn) && !t.v.hold && v.phase === 'turn') { t.hurry(); return; }          // while the computer plays: to the end of its turn
+    if (v.phase === 'boomed') { if (t.clock() - (t.v.boomAt || -1e9) >= D.pace.boomGuardMs) { t.tell(); if (t.frame.moves.length) t.play({ move: 'next' }); } return; }          // (a tap right after a boom was meant for one more card)
+    if (t.v.hold) { t.v.hold = false; t.tell(); t.hold(false); return; }
+    if (what === 'draw' && t.can('draw')) t.play({ move: 'dig' }); else if (what === 'bank' && v.zones.dug.items.length && t.frame.moves.length) t.play({ move: 'bank' });
+  }
+
+  // ---------------- what just happened: the line at the bottom, the flash of a boom, the wait after a computer banks ----------------
+  function told(t, before) {
+    if (!before || !before.zones || before.order.join() !== t.view.order.join()) return;
+    const a = read(before), b = read(t.view), v = t.view;
+    const again = b.gone.length > a.gone.length || (a.pile.length > 0 && !b.pile.length && b.phase !== 'boomed'), shuffled = () => t.mark('draw', 'riffle', 600);
+    if (b.boom && a.phase !== 'boomed') {
+      const n = b.boom.lost.length, cw = dims(t).cw; t.v.note = `${who(t, v.turn, 'You drew', 'drew')} a BOOM and ${n ? `lost ${n} ${n === 1 ? 'gem' : 'gems'}` : 'lost nothing'}.`; t.v.boomAt = t.clock();
+      t.fx([{ kind: 'shake', delay: 250 }, { kind: 'flash', at: b.boom.card, delay: 250 }, { kind: 'burst', at: b.boom.card, n: 18, reach: [.7 * cw, 2.2 * cw], delay: 250 }]); return;
+    }
+    const k = b.safe.findIndex((x, i) => x.length > a.safe[i].length);
+    if (k >= 0) {
+      const s = b.order[k], n = b.safe[k].length - a.safe[k].length; t.v.note = who(t, s, `You banked ${n}.`, `banked ${n}.`) + (again ? SHUFFLED : '');
+      if (isBot(t, s) && !b.over) { t.v.hold = true; t.hold(true); }          // a computer has banked: the next player goes on after a tap
+      if (again) shuffled(); return;
+    }
+    if (a.phase === 'boomed' && b.phase !== 'boomed') { if (again) { t.v.note = (t.v.note || '') + SHUFFLED; shuffled(); } return; }
+    if (b.table.length > a.table.length) { if (!isBot(t, v.turn)) t.v.note = ''; if (again) { t.v.note = SHUFFLED.trim(); shuffled(); } }
+  }
+
+  // ---------------- the end: who won, the places, who goes first next time, confetti in the winners' colours ----------------
+  function end(t) {
+    const r = t.ending.result || {}, win = r.winners || [], nm = s => (t.ending.names || [])[s] || 'Player ' + (s + 1), you = s => /^you$/i.test(nm(s)), first = OneMoreRules.rematchOrder(r)[0];
+    const [head, why] = r.tie && r.scores.length === 2 ? ['A tie!', `${r.scores[0]} gems each — every gem is saved.`] : r.tie ? ['Shared win', win.map(nm).join(' & ') + ' tie with ' + r.scores[win[0]] + '.']
+      : [you(win[0]) ? 'You win!' : nm(win[0]) + ' wins!', r.reason === 'target' ? `First to save ${D.rules.race.target} gems.` : `All ${D.deck.gems} gems are saved.`];
+    return t.box([
+      t.still() ? null : t.box(Array.from({ length: 26 }, (_, k) => t.box(null, { look: 'bit', style: { left: (chance(k, 1) * 100).toFixed(1) + '%', '--d': (chance(k, 2) * 2.5).toFixed(2) + 's', '--t': (3 + chance(k, 3) * 2.5).toFixed(2) + 's', '--rot': Math.round(180 + chance(k, 4) * 540) + 'deg', '--c': colourOf(win[k % win.length]) } })), 'confetti'),
+      t.box([t.text(head, 'h1'), t.text(why, 'why'),
+        t.grid(r.ranking.map(x => { const w = win.includes(x.seat); return t.col([t.text(w ? '👑' : '', 'crown'), t.text(nm(x.seat), 'pn'), t.text(String(x.score), 'ps'), t.text(w ? (r.tie ? 'tied' : 'winner') : ['', '1st', '2nd', '3rd'][x.place] || x.place + 'th', 'pl')], { look: w ? 'place win' : 'place', style: { '--c': colourOf(x.seat) } }); }), 'places'),
+        t.text(`${you(first) ? 'You go' : nm(first) + ' goes'} first next time.`, 'next'), t.button('Play again', { look: 'bigbtn', do: 'again' }), t.button('Main menu', { look: 'bigbtn alt', do: 'home' })], 'panel over'),
+    ], { look: 'scrim', key: 'end' });
+  }
+
+  // ---------------- the main menu, and New game beside it ----------------
+  function front(t) {
+    const fan = (id, r, x, d) => t.card({ face: t.card(face(t, ALL[id]), 'facecard') }, { look: 'hc ' + colour(ALL[id]), style: { '--r': r + 'deg', '--x': x + 'px', '--d': d + 's' } });
+    const human = name => ({ kind: 'human', name });
+    const home = () => t.box([
+      t.link('', '../../index.html', { look: 'back libback', kids: [t.text('‹', 'arrow'), ' ' + ((D.library && D.library.name) || 'Tabletop Library')] }),
+      t.col([
+        t.box([fan(0, -17, -62, 0), fan(1, -3, -4, -1.2), fan(D.deck.gems, 13, 56, -2.4)], 'fan'), t.box([t.text('One More', 'w'), t.text('…', 'dots')], 'logo'), t.text(`Push your luck to be the first to collect ${D.rules.race.target} gems!`, 'tag'),
+        t.saved ? t.button('Continue', { look: 'mode primary', do: 'continue' }) : null, t.button(t.saved ? 'New game' : 'Play', { look: t.saved ? 'mode' : 'mode primary', set: { page: 'new' }, confirm: t.saved ? 'Tap again to replace your game' : undefined }),
+        t.row([t.button('How to play', { look: 'mode', open: 'help' }), t.button('Settings', { look: 'mode', do: 'settings' })], 'modes2'), t.text('By Patrick Blim-Hockberger and Robert Warmka', 'ver'),
+      ], 'hero'),
+    ], 'page home');
+    const choose = () => t.box(t.box([t.button('‹ One More…', { look: 'back', set: { page: 'home' } }), t.text('New game', 'h1'),
+      t.button('Pass and Play', { note: 'Two players, one device', look: 'mode primary two', go: { players: [human('Player 1'), human('Player 2')] } }), t.button('Play the AI', { note: 'You against the computer', look: 'mode two', go: { players: [human('You'), { kind: 'bot', level: 'medium', name: 'Computer' }] } })], 'inner'), 'page');
+    return t.screen([cave(t), t.box(t.v.page === 'new' ? choose() : home(), { look: 'view', key: 'view' })], t.still() ? 'calm' : '');
+  }
+  const help = t => ({ shade: 'scrim', look: 'panel help', kids: [
+    t.text('How to play', 'h1'),
+    t.grid([['1 · Dig', 'Tap the pile to turn over a card. A gem is yours… for now.'], ['2 · Save', 'Tap your gems to keep them for good. Your turn ends.'], ['3 · Boom', 'Draw a boom and you lose this turn’s gems. Dig for just one more…?']].map(([h, l], i) => t.box([t.art('step', i), t.text(h, 'n'), t.text(l, 'line')], 'hcard')), 'how'),
+    t.text(`**${D.players.min} players:** first to save ${D.rules.race.target} gems wins (${D.rules.race.target - 1}–${D.rules.race.target - 1} is a tie).\n**${D.players.min + 1}–${D.players.max} players:** when all ${D.deck.gems} gems are saved, the most gems wins.`, 'para'),
+    t.text(`There are ${D.deck.gems} gems and ${D.deck.booms} booms. When the last boom is drawn, everything nobody has saved is shuffled back in, **and one boom is taken out of the game**: the deck gets safer each time through.`, 'para dim'),
+    t.fold('The fine print', t.page(T.judgments.map(j => '- ' + j).join('\n')), { look: 'fine' }), t.button('Close', { look: 'bigbtn', close: true })] });
+
+  return {
+    css: OneMoreTheme, art, pieces, screen, front, sheets: { help }, hints: true, tips: false,
+    camera: { places: { home: { x: 0, y: 0 }, new: { x: 1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
+    sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--sc': d.sc + 'px' }; },
+    after: (t, m, before) => told(t, before), fresh(t, before) { if (t.v.hold) { t.v.hold = false; t.hold(false); } told(t, before); },
+    // a touch on the table saves only on the gems, or just beside them: a stray one on the empty felt never banks a turn
+    nothing: (t, e) => { if (!t.front && !t.ending) touch(t, t.within('table', e, 18) ? 'bank' : ''); },
+    settings: ['sound', { use: 'hints', key: 'hints' }, 'speed', 'text', 'lang'],
+    resets: [{ id: 'game' }, { id: 'choices', note: 'Prompts above the table', keys: ['hints', 'games-finished'] }],
+  };
+})();

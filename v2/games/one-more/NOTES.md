@@ -17,9 +17,11 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 - A rematch seats the loser first (after a two-player tie, whoever went second), and the end screen says who goes first next time.
 - A game saved by the earlier v2 page is carried over the first time the new page opens (same cards, same seats, the computers at their old style).
 
-## Its own screen: the v1 table
+## Its table
 
-`look.js` is Patrick's v1 screen on the engine, with `look.css.js`, v1's stylesheet: the cave, the seats along the top with their big scores, the draw pile, the gems dug this turn, the boom pile, the Bank bar, the cards that fly, the front screen, How to play and the end screen with its confetti. (It spent a few hours on the engine's own table: `docs/archive/first-v2-screens-2026-12.md`.)
+`table.js` lays Patrick's v1 screen out from the engine's parts (`engine/scene.js`), since December 26, 2026, and `theme.js` holds its sizes and colours: the cave, the seats along the top with their big scores, the draw pile, the gems dug this turn, the boom pile, the Bank bar, the main menu, How to play and the end with its confetti. Nothing in this game draws a page of its own. The 44 cards are the engine's loose pieces (`engine/scene-loose.js`), which fly between these places at version 1's pace; the score that counts up with them is `t.count`. Compared with the old screen in play, moment by moment while cards fly, and in 197 saved moments with 2 to 6 players.
+
+What differs from the old screen: after Undo the score goes back too (it kept the old number until the next bank), and cards still landing lie in the order they will stay in.
 
 ## Known limits
 
@@ -37,7 +39,7 @@ None so far.
 
 ## Settings (2026-12-25)
 
-Settings is the engine's screen, with the prompts. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+Settings is the engine's screen, with the prompts. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
 
 ## Earlier rulings
 
