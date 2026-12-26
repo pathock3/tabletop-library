@@ -32,6 +32,9 @@
                              Settings are then the engine's. tipKey: the name they are kept under ('tips'; with a * each has its own).
                              tipNote: 'Tap to close'   as a note above the table instead (.t-tip), there while it is true and until it is tapped
        motion                how pieces move when they change place: { ms, enter: 'right' | 'fade' } (engine/motion.js); true for the usual
+       stamp(move, t)        what every move made at this screen carries besides: { now: t.clock() }, the time of the touch
+       pause(t, on)          a game with a clock: on when nobody can see the table (the main menu, Settings, a sheet that returns stops: true, the page
+                             hidden), off when it is back
        drawn(t)              after every drawing (to remember something on the device)
        settings, resets, tips, sounds, endSounds, autoMoves, split, frontMove     as in tabletop.js, "A table of the game's own"
      }
@@ -40,18 +43,20 @@
      t.can(target)  t.picks(id)  t.armed(node key)          what may be touched, what is picked, what waits for its second tap
      t.open(name, arg)  t.close()  t.toast(text)  t.play(move)  t.redraw()
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
-     t.tips.on()  t.tips.set(on)                            first-time tips
-     t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'wave', each, times }
+     t.tips.on()  t.tips.set(on)                            first-time tips        t.who  the player this device is set to (profiles.js)
+     t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'wave', each, times },
+                           { kind: 'hop', of: pieces, size, ms, delays }, { kind: 'no', of: pieces } (it shakes its head), { kind: 'shake', zone, by, ms }
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
    What a part does when touched (any part may have one):
      tap: target       makes the legal move on that target (off while there is none)       move: { move, args }   makes that move
      pick: id, value   ticks it for the move `id` that takes several (ui.select)           commit: id            makes that move
      set: { name: value }   changes the screen's values      open: 'sheet', arg      close: true
-     go: { players, options, seed, level }   starts a game     do: 'continue' | 'home' | 'again' | 'settings' | 'help' | 'replay' | 'menu:<row>'
+     go: { players, options, seed, level }   starts a game (or a function that says so as it is touched)     do: 'continue' | 'home' | 'again' | 'settings' | 'help' | 'replay' | 'menu:<row>'
                             (do: 'home', at: { name: value }   the main menu starts with these values, so it can open on another of its screens)
      confirm: 'Tap again …'   asks for a second tap, with these words instead of its own        run: t => …  something else
      off: true (not now), why: 'words' (said when it is touched while it is off), on: true (chosen), key (which one it is, when its place can change), quick: true (as the finger lands),
-     shut: true (close the pop-up it is in first), fit: { cols, lines, ratio, gap } (the biggest pieces that fit in this part: sets --w and --g)
+     shut: true (close the pop-up it is in first), fit: { cols, lines, ratio, gap } (the biggest pieces that fit in this part: sets --w and --g;
+                            with tall and wide, the slimmest and the widest a piece may be, --w and --h; max: the widest; pad: [x, y])
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -59,12 +64,13 @@
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // text a game writes: **bold**, *slanted*, and a line break where it has one
   const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(“])\*([^*\s][^*\n]*)\*(?=$|[\s.,;:!?)”])/g, '$1<i>$2</i>').replace(/\n/g, '<br>');
-  // a page of text: # heading, - list line, an empty line between paragraphs
+  // a page of text: # heading, - list line, 1. numbered line, an empty line between paragraphs
   function page(text) {
-    let out = '', list = false; const end = () => { if (list) { out += '</ul>'; list = false; } };
+    let out = '', list = false; const end = () => { if (list) { out += `</${list}>`; list = false; } };
     for (const l of String(text).split('\n')) {
       if (!l.trim()) { end(); continue; }
-      if (l.startsWith('- ')) { if (!list) { out += '<ul>'; list = true; } out += '<li>' + rich(l.slice(2)) + '</li>'; continue; }
+      const li = /^(-|\d+\.) (.*)$/.exec(l), kind = li && (li[1] === '-' ? 'ul' : 'ol');
+      if (li) { if (list !== kind) { end(); out += `<${kind}>`; list = kind; } out += '<li>' + rich(li[2]) + '</li>'; continue; }
       end(); out += l.startsWith('# ') ? '<h3>' + rich(l.slice(2)) + '</h3>' : l.startsWith('## ') ? '<h4>' + rich(l.slice(3)) + '</h4>' : '<p>' + rich(l) + '</p>';
     }
     end(); return out;
@@ -88,11 +94,13 @@
   // things to set: a number with − and + (each a touch), and a place to type (input: (t, words) => …, called at every letter; lines: more than one)
   part('stepper', (p, c) => ({ inner: c.draw(Object.assign({ is: 'button', text: '−', look: 'less', label: 'less' }, p.less)) + `<b>${rich(p.value)}</b>` + c.draw(Object.assign({ is: 'button', text: '+', look: 'more', label: 'more' }, p.more)) }), (value, less, more, o) => Object.assign({ value, less, more }, typeof o === 'string' ? { look: o } : o));
   part('field', (p, c) => ({ tag: p.lines ? 'textarea' : 'input', attr: `${p.lines ? ` rows="${p.lines}"` : ' type="text"'} data-field="${c.bind(p, 'input')}" placeholder="${esc(p.hint || '')}"${p.max ? ` maxlength="${p.max}"` : ''}` }), (value, input, o) => Object.assign({ value, input }, typeof o === 'string' ? { look: o } : o));
+  // something folded away under a line of words, opened and closed by a touch
+  part('fold', (p, c) => ({ tag: 'details', inner: `<summary>${rich(p.title)}</summary>` + kids(p, c) }), (title, k, o) => Object.assign({ title, kids: k }, typeof o === 'string' ? { look: o } : o));
   // pictures: a drawing of the game's (game.table.art), or a picture's address
   part('art', (p, c) => ({ tag: 'span', attr: ' aria-hidden="true"', inner: p.src ? `<img alt="" src="${esc(p.src)}">` : c.art(p.name, p.args) }), (name, args, o) => Object.assign({ name, args: args === undefined ? [] : [].concat(args) }, typeof o === 'string' ? { look: o } : o));
   // buttons
   part('button', (p, c) => ({ tag: 'button', attr: ' type="button"', inner: (p.icon ? `<i class="t-icon">${typeof p.icon === 'string' ? esc(p.icon) : c.draw(p.icon)}</i>` : '') + (p.note !== undefined ? `<b>${rich(p.text)}</b><small>${rich(p.note)}</small>` : rich(p.text)) + kids(p, c) }), withText);
-  part('link', p => ({ tag: 'a', attr: ` href="${esc(p.href)}"`, inner: rich(p.text) }), (text, href, o) => Object.assign({ text, href }, typeof o === 'string' ? { look: o } : o));
+  part('link', (p, c) => ({ tag: 'a', attr: ` href="${esc(p.href)}"`, inner: rich(p.text) + kids(p, c) }), (text, href, o) => Object.assign({ text, href }, typeof o === 'string' ? { look: o } : o));
   // a row of choices, one of them on: t.choice(value, [[value, label], …], v => what a tap does, look)
   part('choice', (p, c) => ({ inner: c.draw(p.list.map(([v, label, more]) => Object.assign({ is: 'button', text: label, look: p.chip || 'chip', on: v === p.value, key: 'choice-' + v }, p.act(v), more))) }), (value, list, act, o) => Object.assign({ value, list, act }, typeof o === 'string' ? { look: o } : o));
   // numbers
@@ -110,8 +118,8 @@
   part('rank', (p, c) => ({ cls: p.win ? 'win' : '', inner: `<b>${rich(p.name)}</b>${p.note !== undefined ? `<span>${rich(p.note)}</span>` : ''}<em>${rich(p.value)}</em>` + kids(p, c) }), (name, note, value, o) => Object.assign({ name, note, value }, o));
   // pieces: a card is its slots in order, each a line of text, a drawing or parts; a die and a token are an icon with a word
   const slots = (p, c) => Object.entries(p.slots || {}).filter(([, v]) => v !== undefined && v !== null && v !== false).map(([k, v]) => `<span class="s-${k}">${typeof v === 'object' ? c.draw(v) : rich(v)}</span>`).join('');
-  // (a card with a front and a back turns over when `up` changes)
-  part('card', (p, c) => ({ cls: (p.front ? (p.up ? 'flips up' : 'flips') : '') + (p.down ? ' down' : '') + (p.empty ? ' empty' : ''), inner: (p.front ? `<span class="t-in"><span class="t-face front">${slots({ slots: p.front }, c)}</span><span class="t-face back">${slots({ slots: p.back }, c)}</span></span>` : '') + slots(p, c) + kids(p, c) }), (s, o) => Object.assign({ slots: s }, typeof o === 'string' ? { look: o } : o));
+  // (a card with a front and a back turns over when `up` changes; with deals: a delay in ms, a new one lies face down first, then turns up)
+  part('card', (p, c) => ({ attr: p.deals === undefined ? '' : ` data-deals="${+p.deals}"`, cls: (p.front ? (p.up ? 'flips up' : 'flips') : '') + (p.down ? ' down' : '') + (p.empty ? ' empty' : ''), inner: (p.front ? `<span class="t-in"><span class="t-face front">${slots({ slots: p.front }, c)}</span><span class="t-face back">${slots({ slots: p.back }, c)}</span></span>` : '') + slots(p, c) + kids(p, c) }), (s, o) => Object.assign({ slots: s }, typeof o === 'string' ? { look: o } : o));
   // (with sides: its face is drawn here, pips on a six-sided one, a number on the others, and it tumbles while the table rolls unless still)
   const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
   part('die', (p, c) => {
@@ -149,7 +157,7 @@
   function morph(to, from) {
     if (to.nodeType !== 1) { if (to.data !== from.data) to.data = from.data; return; }
     if (to.isEqualNode(from)) return;
-    for (const a of [...to.attributes]) if (!from.hasAttribute(a.name)) to.removeAttribute(a.name);
+    for (const a of [...to.attributes]) if (!from.hasAttribute(a.name) && !(a.name === 'open' && to.nodeName === 'DETAILS')) to.removeAttribute(a.name);
     for (const a of [...from.attributes]) if (to.getAttribute(a.name) !== a.value) to.setAttribute(a.name, a.value);
     const keyed = new Map(); for (const e of to.children) if (e.dataset && e.dataset.key) keyed.set(e.dataset.key, e);
     let at = to.firstChild;
@@ -225,7 +233,7 @@
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
     if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE; doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css); doc.head.appendChild(st); }
-    if (S.carry && TL.saves) TL.saves.carry(game.id, 'look-carried', S.carry);
+    if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
     const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
     let frame = null, last = '', sheet = null, toast = '', toastT = null, armed = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, rollT = null, tick = null, playing, making = 0, just = null, first = true, first1 = true;
@@ -243,6 +251,7 @@
       toast(text, ms) { toast = text; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || 1500); },
       tips: tips(game),
       get rolling() { return rolling; }, get drives() { const q = TL.table && TL.table.state && TL.table.state.session; return !q || q.role === 'host'; },
+      get who() { return TL.profiles ? TL.profiles.name() : ''; }, clock: () => root.performance.now(),
       play: make, redraw, set(x) { Object.assign(t.v, x); redraw(); },
       pick(id, list) { picks[id] = list; },
       keep(name, d) { const x = store.json('look-' + name); return x === null ? d : x; }, save(name, v) { store.setJSON('look-' + name, v); },
@@ -295,7 +304,7 @@
     function sheetPart() {
       if (!sheet) return null;
       const f = sheet.name === '_choose' ? (x, list) => ({ look: 'choose', kids: list.map((m, i) => ({ is: 'button', key: 'choose-' + i, text: (i + 1) + '. ' + ((m.ui && (m.ui.label || m.ui.button)) || m.move), move: m })) }) : sheet.name === 'menu' && S.menu ? () => ({ title: 'Menu', look: 'menu', kids: S.menu(t) }) : (S.sheets || {})[sheet.name] || (sheet.name === 'tip' ? (t, q) => ({ title: q.title, kids: [t.page(q.text), t.button('Got it', { look: 'go', close: true })] }) : null); if (!f) throw new Error('table: there is no sheet "' + sheet.name + '"');
-      const x = f(t, sheet.arg); if (!x) return null;
+      const x = f(t, sheet.arg); if (!x) return null; stops = !!x.stops;
       return { is: 'box', cls: 't-shade', look: x.shade, shade: true, key: 'sheet', close: x.stay ? undefined : true, self: true, kids: { is: 'box', cls: 't-sheet', look: x.look, key: 'sheet-' + sheet.name, kids: [x.title !== undefined ? { is: 'title', text: x.title } : null].concat(x.kids) } };
     }
     // a first-time tip as a note above the table (tipNote)
@@ -306,7 +315,7 @@
       const q = note; return { is: 'button', cls: 't-tip', key: 'tip', kids: [{ is: 'title', text: q.title }, { is: 'text', text: q.text }, { is: 'text', look: 'small', text: S.tipNote }], run: () => { t.tips.see(q.key); note = null; } };
     }
     function redraw() {
-      if (!frame && !o.front) return;
+      if (!frame && !o.front) return; stops = false;
       if (S.tip && !S.tipNote && !o.front && !sheet && !ending && t.tips.on()) { const q = [].concat(S.tip(t) || []).find(q => q && !t.tips.seen(q.key)); if (q) { t.tips.see(q.key); sheet = { name: 'tip', arg: q }; } }
       nodes = []; if (frame) touch(frame);
       const tree = [].concat((o.front ? S.front : S.screen)(t), notePart(), sheetPart(), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
@@ -314,17 +323,32 @@
       const M = S.motion, before = M && !t.still() ? (first1 && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null;
       const next = T.content.firstChild; for (const a of R.attributes) next.setAttribute(a.name, a.value);
       if (doc !== T.content.ownerDocument) doc.adoptNode(next);
-      morph(R, next); just = null; fits();
+      const dealt = new Set(R.querySelectorAll('[data-deals]')); morph(R, next); just = null; fits(); deal([...R.querySelectorAll('[data-deals]')].filter(e => !dealt.has(e)));
       for (const e of R.querySelectorAll('[data-field]')) { const v = String(nodes[+e.dataset.field].n.value === undefined ? '' : nodes[+e.dataset.field].n.value); if (e.value !== v) e.value = v; }
       if (before && before.size) glide(before, M === true ? {} : M);
       first1 = false;
       if (S.drawn) S.drawn(t);
       if (S.cue && frame) cued(sheet || rolling ? null : S.cue(t));
+      rest();
     }
+    // is the table out of sight? then a game with a clock stops it
+    let stops = false, gone = false, setting = false, resting = null;
+    function rest() { const on = stops || gone || setting || !!doc.hidden; if (!S.pause || o.front || !frame || on === resting) return; resting = on; S.pause(t, on); }
+    // new cards that are dealt: face down, then turned up, one after another
+    function deal(list) {
+      if (t.still()) return;
+      for (const e of list) { const d = +e.dataset.deals, i = e.querySelector('.t-in'), q = i && i.animate && root.getComputedStyle(i); if (q) i.animate([{ transform: 'rotateY(180deg)' }, { transform: 'none' }], { duration: parseFloat(q.transitionDuration) * 1000, delay: d, fill: 'backwards', easing: q.transitionTimingFunction }); hop([e], { delays: [d] }); }
+    }
+    function hop(list, f) { list.forEach((e, i) => { if (e && e.animate) e.animate([{ scale: 1, easing: 'ease-in-out' }, { scale: f.size || 1.07, offset: .45, easing: 'ease-in-out' }, { scale: 1 }], { duration: f.ms || 460, delay: (f.delays || [])[i] || 0 }); }); }
     // the biggest pieces that fit in a part (its `fit`)
     function fits() {
       for (const { el: E, f } of [...R.querySelectorAll('[data-fit]')].map(E => ({ el: E, f: JSON.parse(E.dataset.fit) }))) {
-        const W = E.clientWidth, H = E.clientHeight, g = f.gap || 0, w = Math.floor(Math.min((W - g * (f.cols - 1)) / f.cols, (H - g * (f.lines - 1)) / f.lines / (f.ratio || 1.4)) * 10) / 10;
+        const [px, py] = f.pad || [0, 0], W = E.clientWidth - px, H = E.clientHeight - py, g = f.gap || 0;
+        if (f.wide) {
+          if (W <= 0 || H <= 0) continue; const cw = (W - g * (f.cols - 1)) / f.cols, ch = (H - g * (f.lines - 1)) / f.lines, w = Math.max(1, Math.min(cw, ch * f.wide)), h = Math.max(1, Math.min(ch, Math.min(w, f.max || w) / f.tall));
+          E.style.setProperty('--w', Math.floor(Math.min(w, f.max || w)) + 'px'); E.style.setProperty('--h', Math.floor(h) + 'px'); E.style.setProperty('--g', g + 'px'); continue;
+        }
+        const w = Math.floor(Math.min((W - g * (f.cols - 1)) / f.cols, (H - g * (f.lines - 1)) / f.lines / (f.ratio || 1.4)) * 10) / 10;
         E.style.setProperty('--w', Math.max(f.min || 10, w) + 'px'); E.style.setProperty('--g', g + 'px');
       }
     }
@@ -356,6 +380,10 @@
           for (let i = 0; i < (f.n || 36); i++) { const b = doc.createElement('i'), x0 = Math.random() * W; b.style.background = f.colours[i % f.colours.length]; b.style.left = x0 + 'px'; box.appendChild(b);
             if (b.animate) b.animate([{ transform: 'translateY(-30px) rotate(0)' }, { transform: `translate(${(Math.random() - .5) * 160}px,${H + 40}px) rotate(${Math.random() * 1440 - 720}deg)` }], { duration: ms * (.55 + Math.random() * .4), delay: Math.random() * ms * .3, fill: 'both', easing: 'cubic-bezier(.3,.2,.7,1)' }); }
         }
+        const of = [].concat(f.of || []).map(id => R.querySelector(`[data-piece="${CSS_ESC(id)}"]`));
+        if (f.kind === 'hop') hop(of, f);
+        if (f.kind === 'no') for (const e of of) if (e && e.animate) e.animate([[0, 0], [-7, -2], [7, 2], [-4, 0], [0, 0]].map(([x, a], i) => ({ translate: x + 'px 0', rotate: a + 'deg', offset: [0, .2, .45, .7, 1][i], easing: 'ease-out' })), { duration: f.ms || 380 });
+        if (f.kind === 'shake' && f.zone) { const e = R.querySelector(`[data-zone="${CSS_ESC(f.zone)}"]`), b = f.by || 5; if (e && e.animate) e.animate([0, -b, b, -b * .4, 0].map((x, i) => ({ translate: x + 'px 0', offset: [0, .25, .55, .8, 1][i], easing: 'ease-out' })), { duration: f.ms || 380 }); continue; }
         if (f.kind === 'shake') { R.classList.remove('t-shake'); void R.offsetWidth; R.classList.add('t-shake'); setTimeout(() => R.classList.remove('t-shake'), 600 * t.speed()); }
       }
     }
@@ -371,7 +399,7 @@
       const text = JSON.stringify(f.view), outside = !making && text !== last;
       if (outside && rolling) settle();
       if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); }
-      frame = f; last = text; sync(f); t.over = !!(game.isOver && f.view && f.over);
+      frame = f; last = text; sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
       if (outside) { picks = {}; armed = null; if (!first || !ending) sheet = null; if (S.fresh) S.fresh(t); }
       first = false;
@@ -381,6 +409,7 @@
     // ---- doing what a touch asks ----
     // a move, made at once: its answer comes back, the screen is drawn once, after everything the move brings
     function make(mv, seat, keepArmed) {
+      if (S.stamp) mv = Object.assign({}, mv, { args: Object.assign({}, mv.args, S.stamp(mv, t)) });
       const before = t.view; making++; let r;
       try { r = o.onPlay ? o.onPlay(mv, seat) : { ok: false, error: 'not now' }; } finally { making--; }
       if (keepArmed !== true) armed = null;
@@ -394,7 +423,7 @@
     }
     function settle() { rolling = false; clearInterval(tick); clearTimeout(rollT); }
     const setPath = (args, path, v) => { const out = JSON.parse(JSON.stringify(args || {})), ks = path.split('.'); let x = out; for (const k of ks.slice(0, -1)) x = x[k] = Object.assign({}, x[k]); x[ks[ks.length - 1]] = v; return out; };
-    function start(g) { if (o.front && S.motion) arriving = TL.motion.snap(R, '[data-piece]'); const a = Object.assign({ action: 'new' }, g); if (o.front) { o.resolve(a); return; } if (ending) { const e = ending; ending = null; e.resolve(a); return; } if (o.onAgain) o.onAgain(); }
+    function start(g) { if (o.front && S.motion) arriving = TL.motion.snap(R, '[data-piece]'); const a = Object.assign({ action: 'new' }, typeof g === 'function' ? g(t) : g); if (o.front) { o.resolve(a); return; } if (ending) { const e = ending; ending = null; e.resolve(a); return; } if (o.onAgain) o.onAgain(); }
     function run(x, ev) {
       const { n, act } = x, calls = {
         tap() {
@@ -409,9 +438,9 @@
         do() {
           const [w, id] = n.do.split(':');
           if (w === 'continue') { if (o.front) o.resolve({ action: 'continue', file: n.file }); return; }
-          if (w === 'home') { sheet = null; last = ''; cueNow = null; clearTimeout(cueT); landing = n.at || null; if (ending) { const e = ending; ending = null; e.resolve('home'); } else if (o.onHome) o.onHome(); return; }
+          if (w === 'home') { gone = true; rest(); sheet = null; last = ''; cueNow = null; clearTimeout(cueT); landing = n.at || null; if (ending) { const e = ending; ending = null; e.resolve('home'); } else if (o.onHome) o.onHome(); return; }
           if (w === 'again') { sheet = null; if (ending) { const e = ending; ending = null; e.resolve('again'); } else if (o.onAgain) o.onAgain(); return; }
-          if (w === 'settings') { TL.settings.open(() => { if (R.isConnected) redraw(); }); return; }
+          if (w === 'settings') { setting = true; rest(); TL.settings.open(() => { setting = false; if (R.isConnected) redraw(); }); return; }
           if (w === 'menu') { sheet = null; redraw(); if (o.onMenu) o.onMenu(id); return; }
           if (w === 'help' && o.front) { o.front.help(); return; }
           if (w === 'replay' && o.onReplay) o.onReplay(() => redraw());
@@ -461,6 +490,7 @@
     R.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const h = at(e); if (!h || h.tagName === 'BUTTON' || h.tagName === 'A' || h !== e.target) return; e.preventDefault(); if (!e.repeat) run(nodes[+h.dataset.n], e); });
     R.addEventListener('input', e => { const f = e.target.dataset && e.target.dataset.field; if (f !== undefined && nodes[+f]) { nodes[+f].n.value = e.target.value; nodes[+f].n.input(t, e.target.value); } });
     R.addEventListener('contextmenu', e => e.preventDefault());
+    if (S.pause && !o.front) doc.addEventListener('visibilitychange', rest);
     const onResize = () => redraw(); if (doc.defaultView) doc.defaultView.addEventListener('resize', onResize);
 
     if (o.front) { if (landing) Object.assign(t.v, landing); landing = null; sync({ view: {}, viewer: 0, seats: 0, names: [], mine: [], own: -1 }); redraw(); }
@@ -471,7 +501,7 @@
       pauseBefore(mv, seat) { if (!S.pauseBefore || !S.pauseBefore(mv, seat, t)) return false; holding = true; return true; },
       // the end of the game: the screen shows it (t.ending: its words, what was won), until Play again or the main menu
       end: (text, ctx) => new Promise(resolve => { ending = Object.assign({ resolve, text }, ctx); redraw(); }),
-      destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); clearTimeout(cueT); settle(); R.remove(); },
+      destroy() { doc.removeEventListener('visibilitychange', rest); if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); clearTimeout(cueT); settle(); R.remove(); },
     };
   }
   TL.scene = { create, part, tips, scoped, parts: () => Object.keys(PART), page, rich, morph, BASE };

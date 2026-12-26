@@ -6,7 +6,7 @@
    once (TL.sound.book({ boom: [...], ... }), which TL.run does with a game's soundBook). A sound may also be a list of
    voices in the older games' richer form: { w: 'sine' | 'triangle' | 'square' | 'sawtooth' | 'noise', f: Hz or [from, to],
    at: start s, d: length s, g: loudness 0-1, lp / hp: low-/high-pass filter Hz, a: attack s }.
-     TL.sound.play('clink', { rate: 1.5 })   rate multiplies every pitch (a run of gems climbing a scale)
+     TL.sound.play('clink', { rate: 1.5 })   rate multiplies every pitch (a run of gems climbing a scale); after: 260 starts it that many ms later
    Safari only lets sound start after a touch, so the first tap on the page unlocks it.
    ===================================================================== */
 (function (root) {
@@ -63,7 +63,7 @@
     const notes = SOUNDS[name]; if (!notes) return;
     const c = audio(); if (!c) return;
     if (c.state === 'suspended') { try { c.resume(); } catch (e) { /* not yet allowed */ } }
-    const t0 = c.currentTime + 0.01, rate = o.rate || 1;
+    const t0 = c.currentTime + 0.01 + (o.after || 0) / 1000, rate = o.rate || 1;
     for (const n of notes) {
       if (!Array.isArray(n)) { try { voice(c, t0, n, rate); } catch (e) { /* an old browser without filters */ } continue; }
       const [f, start, len, type, vol, to] = n;

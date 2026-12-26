@@ -20,7 +20,7 @@ A game never writes HTML, reads the page or listens for a touch: `tests/scene.te
 - `screen(t)`, `front(t)` and each of `sheets` return parts: `t.screen([t.bar([...]), t.zone('hand'), t.button('Roll', { tap: 'roll' })])`. The last argument of a part is a look (`'go'`) or options (`{ look: 'go', tap: 'roll' }`).
 - They are called again after every touch and move, so they only read: `t.view` (the game as this seat sees it), `t.v` (the screen's own values, changed with `set`), `t.picks(id)`, `t.keep(name)`.
 - Give a part a `key` when its place in the list can change: it keeps its element, its scroll and its film. Pieces in a zone have one already.
-- Text is plain: `**bold**`, a line break, and for `t.page` also `# heading` and `- list`.
+- Text is plain: `**bold**`, a line break, and for `t.page` also `# heading`, `- list` and `1. list`; `t.fold` keeps small print under a line that opens.
 
 ## Pieces and touches
 
@@ -29,7 +29,8 @@ A game never writes HTML, reads the page or listens for a touch: `tests/scene.te
 - **A move that takes several pieces** is one move with `ui: { id, select, values, arg }` from `table.moves(t)`: tapping the pieces picks them, and a part with `commit: id` makes it.
 - **First-time tips**: `tip(t)` lists what could be told now; the engine shows each once (`tipKey`), and `'tips', 'again'` in `settings` are its rows. **Things to set**: `t.choice`, `t.stepper`, `t.field`. An example with all of them is Kingslayer's Rules Lab.
 - **More than one screen on the main menu**: keep which in `t.v` (`set: { screen: 'lab' }`); from the table, `do: 'home', at: { screen: 'lab' }`.
-- **Things that happen by themselves** (a celebration, then the next row): `cue(t)` returns `{ key, fx, ms, … }`, once for each `key`. The computer's next move can be one, when the screen plays it at its own pace (Mini Roll & Writes). **`motion`** makes pieces glide when they change place, from the main menu to the table too. **`fit`** on a part gives its pieces the biggest size that fits (`--w`, `--g`).
+- **Things that happen by themselves** (a celebration, then the next row): `cue(t)` returns `{ key, fx, ms, … }`, once for each `key`. The computer's next move can be one, when the screen plays it at its own pace (Mini Roll & Writes). **`motion`** makes pieces glide when they change place, from the main menu to the table too. **`fit`** on a part gives its pieces the biggest size that fits (`--w`, `--g`; and `--h`, between two shapes).
+- **A game with a clock**: `stamp(move, t)` adds the time of the touch to every move (`{ now: t.clock() }`), and `pause(t, on)` is told when the table goes out of sight and comes back; a sheet with `stops: true` counts as out of sight (Advanced Counting). **Cards that are dealt** turn up one after another (`deals: ms`), and `t.fx` has them `hop` or shake their head (`no`).
 - **Dice**: `t.die({ sides, value })`. A move that rolls (`roll: { ms, when }`) has them tumble first; then `landed`.
 - **After a move** made at this screen, `after(t, move, before)` may open a pop-up or say something. **`t.just`** is that move, for the one drawing that follows it (a die that tumbles). **`fresh(t)`** runs when the game changed from elsewhere.
 

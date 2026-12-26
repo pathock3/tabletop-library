@@ -19,9 +19,9 @@ test('table layouts: a game on one says what stands where, and never draws: no H
 });
 test('table layouts: a page of text, and what a game writes is never taken for HTML', () => {
   const { TL } = world(null), S = TL.scene;
-  assert.equal(S.page('# How\nOne **two**\n- a\n- b\n\nEnd'), '<h3>How</h3><p>One <b>two</b></p><ul><li>a</li><li>b</li></ul><p>End</p>');
+  assert.equal(S.page('# How\nOne **two**\n- a\n- b\n\nEnd'), '<h3>How</h3><p>One <b>two</b></p><ul><li>a</li><li>b</li></ul><p>End</p>'); assert.equal(S.page('1. a\n2. b\n- c'), '<ol><li>a</li><li>b</li></ol><ul><li>c</li></ul>');
   assert.equal(S.rich('<img> & "x"\n**y**'), '&lt;img&gt; &amp; &quot;x&quot;<br><b>y</b>'); assert.equal(S.rich('one *other* house, 2 * 3 * 4'), 'one <i>other</i> house, 2 * 3 * 4');
-  for (const n of ['row', 'col', 'grid', 'panel', 'text', 'title', 'page', 'button', 'choice', 'score', 'meter', 'seat', 'table', 'rank', 'card', 'die', 'token', 'zone', 'art', 'stepper', 'field', 'gauge']) assert.ok(S.parts().includes(n), n);
+  for (const n of ['row', 'col', 'grid', 'panel', 'text', 'title', 'page', 'button', 'choice', 'score', 'meter', 'seat', 'table', 'rank', 'card', 'die', 'token', 'zone', 'art', 'stepper', 'field', 'gauge', 'fold']) assert.ok(S.parts().includes(n), n);
 });
 test('table layouts: picking, a second tap, a pop-up and the menu, on a real page (OMG Babies!)', { skip }, async () => {
   const p = await page('omg-babies', {}); const has = re => !!button(p, re);
@@ -66,6 +66,20 @@ test('table layouts: dice tumble before what they bring is told, and the compute
     await later(900); assert.ok(!p.d.querySelector('.t-die.tumble')); const end = button(p, /^End turn/);
     if (end) tap(p, end); else tap(p, p.d.querySelector('.t-card.glow')); assert.ok(told()); assert.equal(g().turn, 1);
     await later(800); assert.equal(g().phase, 'roll', 'the computer waits for the tap'); tap(p, told()); await later(800); assert.notEqual(g().phase, 'roll');
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+test('table layouts: the time of the touch goes with a move, and a clock stops while the table is out of sight (Advanced Counting)', { skip }, async () => {
+  const p = await page('advanced-counting', {}), r = () => JSON.parse(p.w.localStorage.getItem('tl2-advanced-counting-game')).state.r, card = n => p.d.querySelector(`[data-piece="card-${n}#1"]`);
+  const down = (q, e) => { for (const k of ['pointerdown', 'click']) e.dispatchEvent(new q.w.Event(k, { bubbles: true, cancelable: true })); };
+  try {
+    tap(p, button(p, /^How to play/)); const fold = p.d.querySelector('details'); fold.open = true; tap(p, button(p, /^Done/)); tap(p, button(p, /^Start$/)); await later(60);
+    assert.equal(r().paused, false); tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Rules/)); assert.equal(r().paused, true, 'How to play stops the clock');
+    const acc = r().acc; await later(120); tap(p, button(p, /^Done/)); assert.equal(r().paused, false); assert.equal(r().acc, acc);
+    tap(p, button(p, /^Flip/)); assert.ok(!p.d.querySelector('.is-table .t-card.up')); for (const n of [1, 2, 3, 4]) down(p, card(n));
+    assert.equal(r().phase, 'done'); assert.ok(r().timeMs > 0 && r().timeMs < 60000, 'the time of the touches, not of the rules'); assert.ok(/NEW RECORD/.test(p.d.querySelector('.results').textContent));
+    tap(p, button(p, /^Next level/)); assert.equal(r().levelIndex, 1); assert.equal(p.d.querySelectorAll('.is-table .t-card.up').length, 6);
+    tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Main Menu/)); assert.equal(r().paused, true, 'so does the main menu'); assert.ok(button(p, /^Resume · Level B/));
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

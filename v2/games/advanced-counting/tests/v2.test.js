@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'rules', 'sound', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/advanced-counting/${f}.js`), { filename: `v2/games/advanced-counting/${f}.js` });
+for (const f of ['data', 'rules', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/advanced-counting/${f}.js`), { filename: `v2/games/advanced-counting/${f}.js` });
 const { AdvancedCountingGame: G, AdvancedCountingPieces: P } = vm.runInThisContext('({ AdvancedCountingGame, AdvancedCountingPieces })');
 
 

@@ -1,11 +1,11 @@
 # Advanced Counting in v2
 
-Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens.
+Moved onto the engine on December 23, 2026 (roadmap step 3); its table is the engine's own since December 26, 2026, in the same layout.
 
 ## How it is built
 
-- `data.js`, `rules.js` and `sound.js`: the old game's data, rules (its `Engine` script, with the profiles) and sounds. `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `look.js` connects the v1 screens to the engine: a deal, a tap on a card, Turn them down, and the clock stopping for How to play (or the page going out of sight) are engine moves; the main menu and the High Scores are the engine's front screen. The Undo buttons sit at the top right.
+- `data.js` and `rules.js`: the old game's data and rules (its `Engine` script). They started as version 1's scripts and are version 2's own files.
+- `table.js` lays the screens out from the engine's parts (`engine/scene.js`) and `theme.js` holds their sizes and colours: nothing in this game draws a page of its own. The main menu, the High scores, How to play, the cards, the results and the menu. The engine tells the table when it goes out of sight (`pause`), and every move carries the time of the touch (`stamp`). The sounds are in `data.js` and played by the engine.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old round itself. One game is one climb (Next level is a move) or one practice round. Each move carries the device's time, as the old screen passed it in, so a round's clock comes out exactly the same.
 - `pieces.js`: 64 number cards with the screen's cream faces and indigo back, for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
@@ -24,6 +24,10 @@ Everything you see and tap: the main menu with its fan of cards, the name of who
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (a climb through three levels with a wrong tap, the menu, the scores, a practice round).
 - Someone watching online sees the cards and the results; the clock is the host's.
 
+## What changed with the engine's table (December 26, 2026)
+
+- The High scores say who is playing (they said "undefined"). Undo turns the cards back (they stayed as they were). A finished level opened again shows its results (there was nothing to tap).
+
 ## Bugs found in the old version
 
 None so far.
@@ -33,7 +37,7 @@ None so far.
 
 ## Settings (2026-12-25)
 
-Settings is the engine's screen; a reset can clear the high scores and keep the profiles. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+Settings is the engine's screen; a reset can clear the high scores and keep the profiles. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
 
 ## Earlier rulings
 
