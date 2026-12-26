@@ -1,0 +1,769 @@
+/* =====================================================================
+   Pokémon Roll!: its table on the engine (game.table; how to: spec/table-layouts.md). Which of the engine's parts stand where, on Patrick's
+   own layout: the map dealt out on the wooden table, a fight with the cards from top to bottom and a rail beside them, the catch, the
+   results, the Pokédex. theme.js has the sizes and colours, art.js the drawings, the engine everything that moves or is touched.
+   The parts of this file: small words · THE card · the map · a fight (its sizes, what is said, what a touch does) · the round played back ·
+   the results · the pop-ups · the main menu · what the engine asks for.
+   t.v, the screen's own values: sel (the card picked in your hand), psel (the one picked on the table), die, msel (who slides), returning, slide,
+   tweak, gsw, swap, picked (abilities and choices being made), noAuto (you took a card back), play (the round being shown), take (the card to
+   catch), seq (cards that come one by one), deal (the map is dealt out when it comes), n (counts the moves).
+   ===================================================================== */
+const PokemonRollTable = (() => {
+  'use strict';
+  const E = Engine, D = GAME_DATA, C = E.CARDS, R = D.rules, A = PokemonRollArt, P = PokemonRollPieces, CH = 1.4;          // (a card is 1.4 times as tall as it is wide)
+  const store = TL.store('pokemon-roll');
+
+  // ---------------- small words ----------------
+  const box = (look, kids, o) => Object.assign({ is: 'box', look, kids }, o), text = (words, look, o) => Object.assign({ is: 'text', text: words, look }, o), btn = (words, look, o) => Object.assign({ is: 'button', text: words, look }, o);
+  const pic = (src, look, o) => Object.assign({ is: 'art', src, look }, o), draw = (name, args, look, o) => Object.assign({ is: 'art', name, args: [].concat(args), look }, o);
+  const sm = x => box('sm', x), png = x => 'data:image/png;base64,' + x, who = id => png(D.trainerArt[id]);
+  const mon = (id, sh) => png((D.art[C[id].dex] || D.art[1])[sh ? 's' : 'n']), el = k => D.elements[k] || D.elements.Normal, big1 = w => w[0].toUpperCase() + w.slice(1);
+  const lvName = n => (R.levelLabels || [])[n - 1] || n, viewH = t => t.H - t.safe.top, sum = l => l.reduce((a, x) => a + x, 0);
+  const node = id => E.node(id), nameOf = (b, uid) => C[E.U(b, uid).id].name, ended = n => !!n.final;          // (the game is won when the secret last opponent is beaten)
+  const lvRange = loc => { const ls = Object.values(C).filter(c => c.loc === loc && !c.legend).map(c => c.level); if (!ls.length) return ''; const a = lvName(Math.min(...ls)), b = lvName(Math.max(...ls)); return a === b ? 'Level ' + a : 'Levels ' + a + '–' + b; };
+  const ago = at => { if (!at) return ''; const m = Math.round((Date.now() - at) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
+  // your team, left to right: highest level first, then the order you got them
+  const teamSort = (list, at) => list.slice().sort((a, b) => C[b.id].level - C[a.id].level || at(a) - at(b)), teamOf = g => teamSort(g.coll, c => c.uid);
+
+  // what this device remembers: your choices, the Pokédex, the Hall of Fame, the fewest turns
+  const keep = k => store.json('look-' + k), save = (k, x) => store.setJSON('look-' + k, x);
+  function choices() {
+    const s = Object.assign({ ai: 'normal', size: 'short', avatar: 'M' }, keep('set')); if (!s.v4) { s.ai = 'normal'; s.v4 = 1; }
+    s.ai = { medium: 'normal', hard: 'master' }[s.ai] || (D.ai[s.ai] ? s.ai : 'normal');
+    if (s.tips === false) { TL.scene.tips({ id: 'pokemon-roll', table: { tipKey: 'tips' } }).set(false); delete s.tips; save('set', s); }          // (tips off, from before the engine kept that)
+    return s;
+  }
+  const choose = (k, v) => save('set', Object.assign(choices(), { [k]: v }));
+  const note1 = (k, ids) => { const x = keep(k) || {}; let more = false; for (const id of ids) if (!x[id]) { x[id] = 1; more = true; } if (more) save(k, x); };
+  // the Pokédex fills in as you meet each Pokémon, in any game: your own cards and everything that stands across from you
+  function dexUp(g) {
+    const b = g.battle, met = g.coll.concat((b && b.units) || []).filter(c => C[c.id]);
+    note1('dexcaught', g.coll.filter(c => C[c.id]).map(c => c.id)); note1('dexshiny', met.filter(c => c.sh).map(c => c.id)); note1('dex', met.map(c => C[c.id].dex).filter(Boolean)); note1('dexcards', met.map(c => c.id));
+    if (!b || b.mode !== 'wild' || !b.units || node(b.node).kind !== 'loc') return;          // where a card turns up: only what came out of a place in the wild
+    const f = keep('dexfound2') || {}, loc = node(b.node).loc; let more = false;
+    for (const u of b.units) if (u.side === 1 && loc && !(f[u.id] || []).includes(loc)) { f[u.id] = (f[u.id] || []).concat(loc); more = true; }
+    if (more) save('dexfound2', f);
+  }
+  // a win on record: the fewest turns for each leader and for the whole game, and the Hall of Fame (once for each result)
+  const recKey = g => (g.seed | 0) + ':' + g.turn + ':' + (g.res && g.res.node);
+  function record(g) {
+    const r = g.res; if (!r || !r.win) return; const n = node(r.node), k = recKey(g), done = keep('recorded') || {}, turns = g.bossTurns[n.id]; if (done[k] || n.kind !== 'boss' || turns == null) return;
+    if (ended(n)) save('hof', (keep('hof') || []).concat({ t: Date.now(), turns, size: g.size, ai: g.ai, starter: g.starter, team: r.team || g.coll.map(c => ({ id: c.id, sh: c.sh })) }));
+    const all = keep('scores') || {}, rec = all[g.size] = all[g.size] || {}, best = rec[ended(n) ? 'game' : n.id];
+    for (const id of [n.id].concat(ended(n) ? 'game' : [])) if (rec[id] == null || turns < rec[id]) rec[id] = turns;
+    save('scores', all); done[k] = { turns, best, newBest: best == null || turns < best }; save('recorded', done);
+  }
+
+  // ---------------- what a card says ----------------
+  // the keywords, in plain words (tap a status on a card to read it)
+  const KW = {
+    poison: ['☠ Poison', 'No damage right away. The card takes 1 damage at the end of the next round and every round after, until it is healed. It cannot stack.'],
+    stun: ['💫 Stun', 'The card loses its next turn. Stunning a stunned card just refreshes it. A heal removes it.'],
+    sleep: ['💤 Sleep', 'The card always loses its next turn. At the start of each round after that, a die is rolled for it: on 4-6 it wakes up and acts normally that round, on 1-3 it stays asleep and loses that turn too. It wakes at once if an attack hurts it (pierce too) or if it is healed. A sleeping card cannot be put to sleep again.'],
+    dodge: ['💨 Dodge', 'Only for the card that used it. The first attack against it this round misses completely: no damage (pierce too) and no status, and nothing it would trigger happens. Later attacks that round hit normally. It protects the card for the whole round, whenever its own move happens.'],
+    freeze: ['❄ Freeze', 'At the end of the round, whoever froze the card chooses whether it keeps the same die number next round (no reroll). Lock in a bad roll, or let a good one go.'],
+    charge: ['⚡ Charge', 'Next round every number on this card\'s move goes up by 1 per charge: attacks, pierce, heals, blocks, counters and recoil. Charges stack, arrive at the end of the round and are all used next round. A blank roll wastes them. "charge ◀▶" charges its neighbours instead.'],
+  };
+  const statuses = u => { const out = [], ch = (u.chargeNow || 0) + (u.chargeNext || 0); if (u.poison || u.poisonNew) out.push(['poison', '☠']); if (u.asleep) out.push(['sleep', '💤']); else if (u.skip || u.skipNext) out.push(['stun', '💫']); if (u.dodging) out.push(['dodge', '💨']); if (u.frozen != null || u.fzBy != null) out.push(['freeze', '❄']); if (ch > 0) out.push(['charge', '⚡' + (ch > 1 ? '×' + ch : '')]); return out; };
+  const tell = (h, p) => ({ open: 'told', arg: { h, p }, over: true });
+  // an ability in plain words: "-1d" is "-1 damage", "2h" is "2 heal", the arrows become ◀ ▲ ▶
+  const abText = s => String(s)
+    .replace(/^Immune to (.+)$/, (m, x) => 'Takes ' + R.typeShield + ' less damage from ' + x + ' attacks')
+    .replace(/When enemies enter this column, (\d+)d/g, 'When enemies enter this column: ➜ them $1 💥')
+    .replace(/-(\d+)d from matchup/g, 'takes $1 less damage from the card across').replace(/-(\d+)d\b/g, '$1 counter')
+    .replace(/(\d+)c\b/g, '$1 counter').replace(/max h\b/g, 'max health').replace(/\b(at|below) (\d+)h\b/g, '$1 $2 health')
+    .replace(/(\d+)a\b/g, '$1 attack').replace(/(\d+)b\b/g, '$1 block').replace(/(\d+)h\b/g, '$1 heal').replace(/(\d+)d\b/g, '$1 💥')
+    .replace(/[<>^]+/g, m => m.replace(/</g, '◀').replace(/>/g, '▶').replace(/\^/g, '▲')).replace(/\bv\b/g, '▼');
+  // a move with a small picture for attack, heal, block, counter and pierce, arrows as glyphs, numbers as numbers; {look|words} is a part inside it
+  const ICON = { a: '⚔', h: '♥', b: '🛡', c: '↩', p: '🗡' }, GLYPH = { '<': '◀', '>': '▶', '^': '▲', v: '▼' };
+  const glyphs = s => s.trim().replace(/^over\s+/, '÷ ').split(/\s*(?:or|and\/or|and)\s*/).map(g => g.replace(/\s+/g, '').split('').map(c => GLYPH[c] || c).join('')).join('{orw|/}');
+  const moveText = s => (/^Use the 6 move/i.test(s) ? 'Copies the 6 across' : String(s)
+    .replace(/(\+?)(\d+)([abchp])(\s+drain)?(\s+(?:over\s+)?[<>^v][<>^v ]*(?:(?:or|and\/or|and)\s*[<>^v][<>^v ]*)*)?/g, (m, plus, n, k, drain, to) => `{gm gm-${k}|${plus ? '{sm|+}' : ''}{b|${n}}{ic|${ICON[k]}}${drain ? ' {sm|drain}' : ''}${to ? `{ag|${glyphs(to)}}` : ''}}`)
+    .replace(/recoil\s*(\d+)/gi, '{gm|{b|$1} Recoil}').replace(/\bcharge\b(\s*<>)?/gi, (m, nb) => '⚡ Charge' + (nb ? ' {ag|◀▶}' : ''))
+    .replace(/\bpoison\b/gi, '☠ Poison').replace(/\bstun\b/gi, '💫 Stun').replace(/\bsleep\b/gi, '💤 Sleep').replace(/\bfreeze\b/gi, '❄ Freeze').replace(/\bdodge\b/gi, '💨 Dodge')
+    .replace(/\bpick (\d+)/g, ' {sm|any $1}').replace(/,\s*/g, '\n').replace(/(\}|\s)or\s+(?=\{gm)/g, '$1\n{orw|or} '));          // (the main effect first; what goes with it, or the other half of an "or", on the next line)
+  const parsed = new Map();
+  function moveParts(s) {
+    if (parsed.has(s)) return parsed.get(s); const str = moveText(s); let i = 0;
+    const read = () => { const out = []; let w = ''; const end = () => { if (w) out.push(w); w = ''; }; while (i < str.length && str[i] !== '}') { if (str[i] === '{') { end(); const j = str.indexOf('|', i), look = str.slice(i + 1, j); i = j + 1; out.push(box(look, read())); i++; } else w += str[i++]; } end(); return out; };
+    const x = read(); parsed.set(s, x); return x;
+  }
+  // what a part of a big card is and does, in words
+  const offWord = (o, k) => (o === 0 ? (k === 'a' ? 'the card across' : 'itself') : Math.abs(o) === 1 ? (k === 'a' ? 'the opposing card in the column to the ' : 'the ally in the column to the ') + (o < 0 ? 'left' : 'right') : (k === 'a' ? 'the opposing card ' : 'the ally ') + Math.abs(o) + ' columns to the ' + (o < 0 ? 'left' : 'right'));
+  const targets = (sp, k) => { if (!sp) return ''; if (sp.pick) return k === 'a' || k === 's' ? ` any ${sp.pick} enemy cards` : ` any ${sp.pick} of your cards`; const grp = g => g.map(o => offWord(o, k)).join(' and '); return sp.spread ? ' split among ' + grp(sp.opts.flat().filter((x, i, a) => a.indexOf(x) === i)) : sp.all ? ' ' + grp(sp.opts[0]) : ' ' + sp.opts.map(grp).join(', or ') + ' (your choice)'; };
+  function moveWords(str) {
+    if (/^Use the 6 move/i.test(str)) return 'Metronome: use the 6 move of the card across from it. If no card is across, nothing happens.';
+    const mv = E.parseMove(str); if (!mv) return '';
+    const words = f => {
+      const n = f.n, pre = f.bonus ? 'Also ' : '';
+      if (f.k === 'a') return pre + `${f.pierce ? 'pierces' : 'deals'} ${n} damage to` + targets(f.spec, 'a') + (f.pierce ? ' (blocks and counters cannot stop it)' : '') + (f.drain ? ', then heals itself for the damage it really dealt' : '') + ((f.sts || []).length ? '; every card it hits is also ' + f.sts.map(x => ({ poison: 'poisoned', stun: 'stunned', freeze: 'frozen' }[x])).join(' and ') : '');
+      if (f.k === 'h') return pre + `heals ${n} on` + targets(f.spec, 'h') + ' (and removes every status)';
+      if (f.k === 'b') return (f.counter ? `counters ${n}: soaks up to ${n} damage aimed at` : `blocks ${n} damage aimed at`) + targets(f.spec, 'b') + (f.counter ? ' and sends it back to the attacker' : '');
+      if (f.k === 'd') return `takes ${n} recoil damage itself (it cannot be blocked)`;
+      if (f.k === 's') return f.self ? { poison: 'poisons itself', stun: 'stuns itself', sleep: 'falls asleep (Rest)', freeze: 'freezes itself' }[f.st] : { poison: 'poisons', stun: 'stuns', sleep: 'puts to sleep', freeze: 'freezes' }[f.st] + targets(f.spec, 'a');
+      if (f.k === 'o') return 'dodges: the first attack against it this round misses completely';
+      if (f.k === 'g') return 'charges' + (f.spec.opts[0].length > 1 || f.spec.opts[0][0] !== 0 ? ' its neighbours' : ' itself') + ': next round every number goes up by 1';
+      return '';
+    };
+    return mv.clauses.map(cl => 'This card ' + cl.map(words).filter(Boolean).join(', and ')).join('\n— or —\n');
+  }
+  function explain(id, p, i) {
+    const c = C[id], e = el(c.type);
+    if (p === 'mv') { const s = c.moves[i - 1], nm = E.moveName(c, i), me = c.movEls && c.movEls[i - 1]; return { h: `Move on a ${i}${nm ? ': ' + nm : ''}`, p: s ? `${moveWords(s)}\n\nIt is used when this card's die shows **${i}**.${me ? '\nIts colour: ' + el(big1(me)).icon + ' ' + me + ' (a move of the element it hits is twice as good against a card weak to it).' : ''}` : 'No move on this number: the card does nothing.' }; }
+    if (p === 'ab') { const more = c.ability && D.abilityDetails && D.abilityDetails[String(c.ability).trim()]; return { h: 'Ability', p: c.ability ? `**${abText(c.ability)}**${more ? `\n\n${abText(more)}` : ''}` : 'This card has no ability.' }; }
+    if (p === 'hp') return { h: '♥ Health', p: `${c.hp} health. At 0 the card is knocked out when the round ends. Everyone is back at full health for the next battle.` };
+    if (p === 'el') return { h: `${e.icon} ${c.type}`, p: `This card is ${c.type}. A heal move the same element as the card it heals is twice as good, and so is a counter against an attack of its own element.` };
+    return { h: `Weak to ${c.weak}`, p: D.elements[c.weak] ? `Attacks of the ${c.weak} element do double damage to this card.` : c.weak === 'Enemy Heals' ? 'This card is weak to healing: an enemy heal can be aimed at it and hurts it for double.' : '' };
+  }
+
+  // ---------------- THE card: one design at every size ----------------
+  // u: { id, sh, … } (a card you own, or one in a fight). o: cw (how wide), face (the number lit), pf (a number on offer), die (the die on it: { v, piece, land, tap }), mark (a cover),
+  // hp, down (health counts to where it is), chg (what just happened to it), statuses, ab (its ability can be used), big (tap a part of it to read what it does), anim ('once', 'loop'; at: which film; fresh),
+  // sel, foe, ko, cls, back (it comes out of a deck, this side first), kids, and anything a part may have
+  const hash = k => { let h = 7; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h; };
+  const film = id => D.anim && D.anim[C[id].dex], length = f => sum(f.enter.concat(f.idle).map(x => x[1])) || 1;
+  const STAR = [[8, 12], [86, 16], [14, 76], [82, 70], [50, 40]].map(([x, y], i) => box('star', '✦', { style: { left: x + '%', top: y + '%', fontSize: 12 + (i % 3) * 4 + 'px', animationDelay: (i * .3).toFixed(1) + 's' } }));
+  function card(u, o = {}) {
+    const c = C[u.id], e = el(c.type), cw = o.cw || 180, sh = !!u.sh, mx = u.max || c.hp + (sh ? R.shinyHp : 0), hp = o.hp != null ? o.hp : u.hp != null ? u.hp : mx, now = Math.max(0, o.now != null ? o.now : hp);
+    const pct = Math.max(0, Math.min(100, hp / mx * 100)), read = (p, i) => (o.big ? { open: 'explain', arg: { id: u.id, p, i }, over: true } : null), f = film(u.id);
+    const moves = [5, 2, 4, 1, 3, 0].map(i => { const m = c.moves[i], me = m && c.movEls && c.movEls[i] ? el(big1(c.movEls[i])) : null, size = !m ? '' : /^\d+[abh]$/.test(m) ? ' sz1' : /^\d+[abhp]\s+[<>^v][<>^v ]*$/.test(m) ? ' sz2' : m.split(',').length > 2 || /\+\d/.test(m) ? ' sz3' : '';
+      return box('f' + (m ? '' : ' blank') + (me ? ' elm' : '') + (o.face === i + 1 ? ' hot' : '') + (o.pf === i + 1 && o.face !== i + 1 ? ' pick' : '') + size, [box('n', String(i + 1)), box('mt', m ? moveParts(m) : null), me ? box('eic', me.icon) : null], Object.assign({ style: me ? { '--mc': me.color, '--mb': me.bg } : undefined }, read('mv', i + 1))); });
+    const weak = D.elements[c.weak] ? [el(c.weak).color, `weak: ${el(c.weak).icon} ${c.weak} ×2`] : c.weak === 'Enemy Heals' ? ['#d81b60', 'weak: ❤️ Enemy heals ×2'] : null;
+    const still = mon(u.id, sh), picture = o.anim && f ? { is: 'sprite', src: still, label: c.name, strip: png(f[sh ? 's' : 'n']), frames: f.f, size: f.w, box: f.box, play: o.anim === 'once' ? f.enter : f.enter.concat(f.idle), once: o.anim === 'once', start: o.at || 'c' + u.id + ':' + (sh ? 1 : 0), phase: o.fresh ? 0 : hash('c' + u.id + ':' + (sh ? 1 : 0) + ':1'), anew: o.fresh } : pic(still);
+    const nm = c.name.length > 10 ? .095 : c.name.length > 8 ? .108 : .125, ab = c.ability ? abText(c.ability) : 'No ability', abf = !c.ability ? null : c.ability.length > 80 ? .04 : c.ability.length > 60 ? .044 : .05, d = o.die, count = o.key && o.down ? { is: 'count', look: 'hpn', key: o.key + '-hp', value: now, down: true, step: n => Math.min(260, 700 / n), delay: 140 } : box('hpn', String(now));
+    const { cw: _1, face: _2, pf: _3, die: _4, mark, hp: _5, now: _6, down: _7, chg, statuses: sts, ab: able, big, anim: _8, at: _9, fresh: _10, sel, foe, ko, cls, back, kids, style, held, ...more } = o;
+    return Object.assign(box(`card grid${sh ? ' shiny' : ''}${foe ? ' foe' : ''}${ko ? ' ko' : ''}${sel ? ' sel' : ''}${cls ? ' ' + cls : ''}`, [
+      box('wkt2', [box('wt', `${e.icon} ${c.type}`, Object.assign({ style: { background: e.bg } }, read('el'))), weak ? box('ww', weak[1], Object.assign({ style: { background: weak[0] } }, read('wk'))) : box('ww')]),
+      box('cbox', [
+        box('art', [picture, sh ? STAR : null, mark ? box('mark', mark) : null, sts && sts.length ? box('sts', sts.map(([k, x]) => box('st st-' + k, x, tell(...KW[k])))) : null,
+          d ? box('dbadge' + (d.land ? ' land' : ''), String(d.v), Object.assign({ key: 'die-on' }, d.piece ? { piece: d.piece } : null, d.tap ? { run: d.tap } : null)) : null]),
+        box('nm', c.name + (sh ? ' ✨' : ''), { style: { fontSize: `calc(var(--cw)*${nm})` } }),
+        box('side', [box('hprow', [box('hpc' + (pct <= 33 ? ' lo' : pct <= 66 ? ' mid' : ''), ['♥ ', count, sm('/' + mx)], read('hp')), chg ? box('hpchg' + (chg.heal ? ' up' : ''), [(chg.heal ? '+' : '−') + chg.n, chg.weak ? [' ', box('b', '×2')] : null]) : null]), u.shield && o.down ? box('shd', '🛡 ' + u.shield) : null, box('lv', 'Lv ' + lvName(c.level))]),
+      ]),
+      box('ab' + (able ? ' ' + able.state + (able.on ? ' on' : '') : ''), ab, Object.assign({ style: abf ? { fontSize: `calc(var(--cw)*${abf}) !important` } : undefined }, able && able.state === 'ready' ? { run: able.run } : read('ab'))),
+      box('faces', moves), kids, back ? box('dbackov', back, { key: 'back' }) : null,
+    ], { style: Object.assign({ '--cw': cw + 'px', '--bg': e.bg, '--c': e.color }, style), shrink: { key: 'pr:' + u.id + ':' + cw, of: '.faces' }, hold: big || held === false ? undefined : t => t.open('big', { id: u.id, sh: u.sh }, true) }), more);
+  }
+  const looping = { anim: 'loop' }, biggest = (t, below, most) => Math.max(200, Math.min(most, t.W - 24, Math.floor((t.H - below) / CH)));
+  // a deck as a pile: a few cards under the top one, and how many are left
+  const pile = (top, pw, o = {}) => box('pile', [[3, 2, 1].filter(i => i <= (o.count == null ? 3 : Math.max(0, Math.min(3, o.count - 1)))).map(i => box('layer pl' + i, null, { style: { background: o.dark || '#222' } })), box('ptop', top), o.count != null && !o.plain ? box('pcount', String(o.count)) : null], { style: { '--pw': pw + 'px' }, key: o.key, enter: o.enter });
+  const deck = (loc, pw, o) => pile(draw('back', loc), pw, Object.assign({ dark: A.deckColours(loc)[0] }, o));
+  // "Your cards": a pile with your starter on top
+  const myPile = (t, g, o) => { const st = g.coll.find(c => c.starter) || g.coll[0], away = t.sheet && t.sheet.name === 'coll' && !t.marked('coll-back'); return btn('', 'mypile' + (away ? ' away' : ''), Object.assign({ kids: [box('layer m3'), box('layer m2'), box('mtop', card(st, { cw: 46, held: false })), box('pcount', String(g.coll.length))], key: 'mypile', label: 'Your cards', open: 'coll' }, o)); };
+  const eye = (id, label, o) => box('eye', 'i', Object.assign({ open: 'eye', arg: { id }, label }, o));
+
+  // ---------------- the map ----------------
+  const SLOTS = { E: { name: 'Elite Four member', ids: ['E1', 'E2', 'E3'] }, F: { name: 'Secret last opponent', ids: ['F1', 'F2', 'F3'] } };
+  const slotOf = n => (n.final ? 'F' : n.elite ? 'E' : null), secret = (g, n) => (n.final ? !g.done.E4 : n.elite ? !(E.unlocked(g, n) || g.done[n.id]) : false);          // (the place does not say who it holds until it opens)
+  const shown = g => n => (!n.elite || !g.elite || g.elite === n.id) && (!n.final || !g.final || g.final === n.id);          // the whole road is on show from the start
+  const needs = (g, n) => (n.badges ? 'Win ' + n.badges + ' gym badges first' : n.needs.length ? 'Beat ' + n.needs.filter(id => shown(g)(node(id))).map(id => node(id).name).join(n.any ? ' or ' : ' and ') + ' first' : 'Open from the start');
+  const TILE = 160, PADX = 20, LANES = 5, GAPS = [300, 260, 260, 260, 260, 210, 210, 210, 210];          // (how far apart the columns stand)
+  const DEAL = 'cubic-bezier(.2,.8,.3,1)';
+  // how the map lies: everything scales so that its rows fill the height
+  function road(t, g, menu) {
+    const all = D.nodes.filter(shown(g)), stages = Math.max(...all.map(n => n.stage)) + 1, xs = [PADX + 100]; for (let i = 1; i < stages; i++) xs.push(xs[i - 1] + (GAPS[i - 1] || 210));
+    const high = viewH(t) - (menu ? 60 : 0), k = Math.max(0.72, Math.min(1.7, (high - 12) / (LANES * 200))), h = high / k, w = xs[stages - 1] + 100 + PADX, lane = (h - 16) / LANES;
+    return { all, high, k, h, w, at: n => [xs[n.stage], 8 + (n.lane + 0.5) * lane] };
+  }
+  function map(t, g, menu) {
+    const M = road(t, g, menu), { all, k, h, w, at } = M, guests = (g.visitors || []).map(id => E.visitorNode(id)).filter(Boolean), [sx, sy] = at({ stage: 0, lane: 4 }), [lx, ly] = at({ stage: 1, lane: 4 }), legend = E.hidingLegend(g);
+    const go = n => (menu ? {} : { run: t => visit(t, n) }), quiet = !menu && t.v.deal, dealing = menu && t.v.deal !== false, lefts = [];
+    const tile = (id, look, x, y, kids, o) => { lefts.push(x); return btn('', 'place ' + look, Object.assign({ key: 'at-' + id, kids, style: { left: x + 'px', top: y + 'px' }, _x: x, _y: y }, o)); };
+    const square = (n, x, y, picture, words, o) => tile(n, 'visitor next', x, y, [box('vsc', picture), box('vbang', '!'), box('pl', box('b', words))], o);
+    const tiles = [legend ? square('legend', lx - TILE / 2, ly - 92, pic(mon(legend, 0), 'dark'), 'Legendary!', menu ? {} : { run: t => t.open('told', { h: '✨ A legendary is hiding', p: C[legend].name + ' was spotted at ' + D.locations.find(l => l.id === C[legend].loc).name + '. Find it there and it can be yours.' }) }) : null].concat(all.concat(guests).map(n => {
+      if (n.kind === 'visitor') return square(n.id, sx - TILE / 2, sy - 92, pic(who(n.art)), n.name, go(n));
+      const open = E.unlocked(g, n), done = n.kind !== 'loc' && g.done[n.id], [x, y] = at(n);
+      if (n.kind === 'loc') return tile(n.id, 'deck' + (open ? '' : ' lock'), x - 62, y - 87, [deck(n.loc, 124), open ? null : box('lk', '🔒'), menu ? box('eye', 'i') : eye(n.id, 'What is left in this deck')], Object.assign({ label: n.name + ', ' + E.deckSize(g, n.loc) + ' cards' }, go(n)));
+      const hid = !!slotOf(n) && secret(g, n);          // (a trainer is a square, so it cannot be mistaken for a place, a pile of cards)
+      return tile(n.id, 'sq' + (open ? '' : ' lock') + (done ? ' done' : '') + (open && !done ? ' next' : ''), x - 75, y - 75, [draw('trainer', [n.id, n.color || '#78909c', hid]), open && !hid ? null : box('lk', '🔒'), done ? box('ck', draw('done')) : null, box('pl', box('b', hid ? '???' : n.name)), menu ? box('eye', 'i') : eye(n.id, hid ? 'Who could this be?' : 'Their team')], Object.assign({ label: hid ? 'A mystery opponent' : n.name }, go(n)));
+    })).filter(Boolean);
+    const lo = Math.min(...lefts), hi = Math.max(...lefts, lo + 1); let won = 0;
+    for (const x of tiles) {          // the places are dealt out from the left, or (out of the menu) what you have done lights up
+      if (dealing) x.enter = { keys: [{ transform: 'translate(-90px,-26px) rotate(-16deg) scale(.45)', opacity: 0 }, { transform: 'translate(0,4px) rotate(2deg) scale(1.04)', opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], ms: 850, delay: 150 + (x._x - lo) / (hi - lo) * 1500 + x._y % 120, ease: DEAL };
+      else if (!menu && !quiet && / done/.test(x.look)) x.enter = { keys: [{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-3deg)', offset: .4 }, { transform: 'none' }], ms: 650, delay: 500 + won++ * 140, ease: 'ease-out' };
+    }
+    // what a leader opens is grouped on a tinted panel in the leader's colour, with an arrow from the leader to it
+    const pos = {}, opens = {}, panels = [], arrows = [], on = id => (g.done[id] ? .95 : E.unlocked(g, node(id)) ? .85 : .35); for (const n of all) pos[n.id] = at(n);
+    for (const n of all) if (n.needs.length === 1 && pos[n.needs[0]]) (opens[n.needs[0]] = opens[n.needs[0]] || []).push(n);
+    for (const [id, list] of Object.entries(opens)) {
+      const L = node(id), colour = L.color || '#cfd8dc';
+      if (L.gym && list.length > 1) { const x = pos[list[0].id][0] - 96, ys = list.map(m => pos[m.id][1]), top = Math.min(...ys) - 104, bot = Math.max(...ys) + 104; panels.push({ x, y: top, w: 192, h: bot - top, colour, on: on(id) }); arrows.push({ a: pos[id], b: [x, Math.max(top + 40, Math.min(bot - 40, pos[id][1]))], colour, on: on(id) }); }
+      else for (const m of list) arrows.push({ a: pos[id], b: [pos[m.id][0] - 84, pos[m.id][1]], colour, on: on(id) });
+    }
+    for (const n of all) if (n.any && n.needs.length > 1) for (const id of n.needs) if (pos[id]) arrows.push({ a: pos[id], b: [pos[n.id][0] - 84, pos[n.id][1]], colour: node(id).color || '#cfd8dc', on: on(id) });
+    const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [box('roads', draw('roads', [w, h, panels, arrows]), { key: 'roads', enter: dealing ? { keys: [{ opacity: 0 }, { opacity: 1 }], ms: 500, delay: 1500, ease: 'ease' } : undefined }), tiles], { style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
+    if (menu) return box('mapwrap mmapbox', inner, { style: { height: M.high + 'px', left: '8px', right: 'auto', width: Math.round(w * k) + 'px', transform: `scale(${Math.min(0.8, (t.W - 16) / ((w - PADX - 10) * k)).toFixed(3)})`, transformOrigin: '0 100%' } });
+    const next = D.nodes.find(n => n.kind === 'boss' && !g.done[n.id] && E.unlocked(g, n)), fromMenu = keys => (quiet || dealing ? undefined : keys);
+    return [box('top maptop', [box('topl'), box('topr', [btn('🎲 ×' + E.slots(g), 'chip', { open: 'dice', label: 'Your dice', key: 'dice' }), myPile(t, g, { enter: dealing ? { keys: [{ transform: 'translate(40px,-30px) scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], ms: 800, delay: 40, ease: DEAL } : undefined }), btn('☰', 'ib mbtn', { open: 'menu', label: 'Menu', key: 'menu' })])], { key: 'top' + (t.v.trip || 0), enter: fromMenu({ keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 500, delay: 250, ease: 'ease' }) }),
+      { is: 'scroll', look: 'mapwrap', key: 'road' + (t.v.trip || 0), kids: inner, side: { at: next ? Math.max(0, (20 + next.stage * 190 + 95) * k - t.W / 2) : 0 }, enter: fromMenu({ keys: [{ transform: 'scale(.8)', transformOrigin: '50% 100%' }, { transform: 'none', transformOrigin: '50% 100%' }], ms: 750, ease: 'cubic-bezier(.2,.8,.2,1)' }) }];
+  }
+  // you picked a place: everything else on the map is swept away, and the one you chose rises
+  function visit(t, n) {
+    const g = t.view.g;
+    if (slotOf(n) && secret(g, n)) return t.toast(n.final ? 'A mystery opponent: beat Lance first' : 'A mystery opponent: beat Giovanni first');
+    if (!E.unlocked(g, n)) return t.toast(needs(g, n));
+    if (n.kind !== 'loc' && n.kind !== 'visitor' && g.done[n.id]) return t.toast('You already beat them!');
+    if (n.kind === 'loc' && !E.deckSize(g, n.loc)) return t.toast('That deck is empty');
+    const me = 'at-' + n.id, go = t => { t.v.from = n.kind === 'loc' ? t.at(me) : null; act(t, { t: 'go', node: n.id }); }, others = D.nodes.filter(shown(g)).map(x => x.id).concat(g.visitors || [], 'legend').map(id => 'at-' + id).filter(k => k !== me);
+    if (!t.film('sweep', { ms: 600, make(at) {
+      const a = at(me), gone = k => { const b = at(k); if (!b) return null; const dx = b.x - a.x, dy = b.y - a.y, q = 1500 / (Math.hypot(dx, dy) || 1); return { on: k, moves: [{ ms: 560, ease: 'cubic-bezier(.55,0,.9,.55)', keys: [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * q * .5}px,${dy * q * .5}px) rotate(${dx >= 0 ? 24 : -24}deg) scale(.55)`, opacity: 0 }] }] }; };
+      return others.map(gone).filter(Boolean).concat(['roads', 'top' + (t.v.trip || 0)].map(k => ({ on: k, moves: [{ ms: 420, ease: 'ease', keys: [{ opacity: 1 }, { opacity: 0 }] }] })), { on: me, moves: [{ ms: 320, ease: 'ease-out', keys: [{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.12)' }] }] });
+    }, landed: go })) go(t);
+  }
+
+  // ---------------- a fight ----------------
+  const act = (t, a) => { const r = t.play({ move: 'act', args: { a } }); return !!r.ok; };
+  const unitKey = (g, uid) => 'u' + g.turn + '-' + uid, unitPiece = u => P.cardPiece('unit', u.uid, u.id, u.sh), handId = c => (c.hid != null ? c.hid : c.uid), handPiece = c => P.cardPiece('hand', handId(c), c.id, c.sh);
+  const PHASE = { heal: '✚ Healing', attack: '⚔️ Attacks', block: '🛡 Blocks', damage: '💥 Damage' };
+  // would this card of yours be put against one whose element it is weak to?
+  const weakTo = (b, id, col) => { const f = b.cols[col] && b.cols[col][1] != null ? E.U(b, b.cols[col][1]) : null; return f && String(C[id].weak).toLowerCase() === C[f.id].type.toLowerCase() ? f : null; };
+  const inHand = (b, k) => E.handOf(b, 0).find(c => handId(c) === k);
+  // nothing to decide: every die shows the same number, there are enough for every card, and there is nothing to use on them
+  function noDecision(b) {
+    if (b.stage !== 'assign') return false; const hd = b.dice[0], us = E.living(b, 0).filter(x => !x.skip);
+    if (!hd.length || !us.length || hd.some(v => v !== hd[0]) || hd.length < us.length) return false;
+    if (b.rr[0] > 0 || (b.bonus && b.bonus[0] > 0) || ((b.rrFace || [])[0] || []).includes(hd[0])) return false;
+    return !us.some(x => E.tags(x).some(q => ['mover', 'swapper', 'setDie', 'incDie', 'turnDie', 'addDie', 'swapOnce', 'ditto'].includes(q.t)));
+  }
+  // every die still to give out shows the same number and there are enough of them: one tap can hand them all out
+  function canHandOut(b) { if (b.stage !== 'assign' || !b.gmReady) return false; const used = E.assignedDice(b, 0), free = b.dice[0].map((v, i) => i).filter(i => !used.has(i)), us = E.living(b, 0).filter(x => !x.skip && !b.asg[0][x.uid]), lk = (b.locked && b.locked[0]) || {}; if (b.rr[0] > 0 && free.some(i => !lk[i])) return false; return us.length > 0 && free.length >= us.length && free.every(i => b.dice[0][i] === b.dice[0][free[0]]); }
+  // how many Pokémon each side has left: a ball for each, and a crossed one for each that has fallen (a trainer's best is always the last)
+  function balls(b, sd) {
+    const fallen = b.units.filter(u => u.side === sd && u.ko && !u.recalled && !u.gone).length, raw = E.living(b, sd).length + (b.rsv && b.rsv[sd] ? b.rsv[sd].length : 0) + (b.stage === 'place' ? b.hand[sd].length : 0), alive = b.cap0 != null && sd === 0 ? Math.max(0, Math.min(raw + fallen, b.cap0) - fallen) : raw;
+    const some = (n, dead) => Array.from({ length: Math.max(0, n) }, () => draw('ball', dead)), best = sd === 1 && b.sigId != null ? b.units.find(u => u.side === 1 && u.id === b.sigId) : null;
+    if (best && alive + fallen > 0) return box('balls', [some(fallen - (best.ko ? 1 : 0), true), some(alive - (best.ko ? 0 : 1), false), some(1, !!best.ko)]);
+    return box('balls', [some(fallen, true), some(alive, false)]);
+  }
+  // everything about the fight that the screen works out first: who may do what, and how big the cards can be
+  function scene(t, g) {
+    const v = t.v, b = g.battle, n = node(b.node), p = v.play, placing = b.stage === 'place', assign = b.stage === 'assign', wild = n.kind === 'loc';
+    const S = { g, b, n, p, placing, assign, wild, done: b.stage === 'resolved' && !p, H: viewH(t), narrow: t.W < 700 };
+    S.railP = placing && t.W >= 700; S.RW = placing ? (S.railP ? (wild ? 120 : 160) : 0) : t.W >= 1000 ? 212 : t.W >= 700 ? 160 : t.W >= 500 ? 150 : 118;
+    const W = Math.min(t.W, 1000 + S.RW) - S.RW; S.HEAD = S.narrow ? 52 : 6; S.STAT = placing && S.narrow ? 78 : 0; S.HB = S.H;
+    S.mine = placing && b.pl.side === 0; S.sel = v.sel != null && b.hand[0].includes(v.sel) ? v.sel : null;
+    S.slots = S.mine && S.sel != null ? E.slotsFor(b, 0) : []; S.ins = S.slots.filter(s => s.at != null).map(s => s.at);          // (where a new column could go: a spot the size of a card)
+    S.moves = b.stage === 'match' && b.mt && b.mt.side === 0 ? E.matchMoves(b, 0) : []; S.msel = v.msel != null && S.moves.some(m => m.uid === v.msel) ? v.msel : null;
+    const least = b.mode === 'wild' ? b.cap : Math.max(b.need[0], b.need[1]), m = placing ? Math.max(1, b.cols.length + S.ins.length, least) : Math.max(1, b.cols.length), dk = S.railP && (wild || n.kind === 'visitor') ? 1 : 0, mD = m + dk, across = Math.floor((W - 8 - (mD + 1) * 4 - mD * 11) / mD), mB = Math.max(1, b.cols.length, least) + dk;
+    if (placing) {          // your hand is fanned out under the board
+      const nH = E.handOf(b, 0).length + (b.placed ? b.placed[0] : 0), nV = Math.min(nH, 6), hfit = nV > 1 ? Math.floor((t.W - 20) / (1 + (nV - 1) * .62)) : 999;
+      S.fcw = Math.max(64, Math.min(320, Math.floor((W - 8 - (mB + 1) * 4 - mB * 6) / mB), hfit, Math.floor(S.H * 0.27 / CH), Math.floor((S.H - S.HEAD - S.STAT - (S.narrow ? 64 : 44)) / 3 / CH))); S.HH = Math.ceil(S.fcw * CH) + (S.narrow ? 36 : 30) + (nH > 6 ? 14 : 0); S.HB = S.H - S.HEAD - S.STAT - S.HH;
+    }
+    S.cw = Math.max(placing ? 50 : S.ins.length ? 90 : 120, Math.min(640, across, Math.floor((S.HB - 12) / 2 / CH))); if (placing) S.fcw = Math.min(S.fcw, S.cw);
+    S.wait = assign && !b.rolled; S.rolling = t.rolling; S.asking = b.stage === 'resolving' && !!b.ask && (!p || p.waiting);
+    S.haunt = S.done && E.hauntAsk(b); S.frozen = S.done && b.fzAsk && b.fzAsk.length ? E.U(b, b.fzAsk[0]) : null; S.next = S.done && !S.haunt && !S.frozen;          // (next: a touch anywhere goes on)
+    S.live = !(p && !p.waiting) && !S.wait && !S.next;          // (the cards answer a touch)
+    return S;
+  }
+  const myTurn = S => S.mine && !S.p;
+  // ---- one card in the fight ----
+  function fighter(t, S, u) {
+    const { g, b, p, assign, done, cw } = S, v = t.v, mine = u.side === 0, cur = p && p.cur, key = unitKey(g, u.uid), ko = p ? !!p.ko[u.uid] : u.ko, hp = p && p.hp[u.uid] != null ? p.hp[u.uid] : u.hp, hit = p && p.hit ? S.hits[u.uid] || [] : [];
+    const a = b.asg[u.side][u.uid], vals = a ? a.dice.map(i => b.dice[u.side][i]) : null, m = vals && E.chosenMove(b, u, vals), reveal = m && (mine || done || (p && p.revealed[u.uid])), tg = E.tags(u), fixed = i => !!(b.fixed && b.fixed[0] && b.fixed[0][i]);
+    let cls = '';
+    if (cur && cur.ph !== 'damage' && !(cur.actors.includes(u.uid) || (cur.to || []).includes(u.uid) || cur.evs.some(e => e.u === u.uid))) cls += ' dim';          // spotlight
+    if (cur) { const r = roleOf(cur, u.uid); if (r) cls += ' ' + r; }
+    if (hp <= 0 && !ko) cls += ' zero';
+    if (hit.length) cls += hit.some(e => e.t === 'heal') ? ' heal2' : hit.some(e => e.t === 'dmg') ? ' hurt2' : ''; if (p && p.fall && cur && cur.evs.some(e => e.t === 'ko' && e.u === u.uid)) cls += ' kofall';
+    if (S.asking && b.ask.kind !== 'yn' && b.ask.opts) cls += b.ask.opts.some(o => o.includes(u.uid)) ? ' tgt' : ' notgt'; if (S.asking && b.ask.uid === u.uid) cls += ' act';
+    if ((v.returning && mine && !ko) || (v.slide && v.slide.opts.includes(u.uid)) || (S.mine && v.psel === u.uid)) cls += ' sel act';
+    if (S.moves.some(q => q.uid === u.uid)) cls += S.msel === u.uid ? ' sel act' : ' sel';
+    if (S.mine && mine && (b.fresh || []).includes(u.uid)) cls += ' mov';
+    if (v.swap && !mine && !ko) cls += v.swap.picks.includes(u.uid) ? ' sel act' : ' sel';
+    // an ability you can use is the ability box itself: lit when you can use it now, greyed when you cannot
+    let ab = null; const tw = tg.find(q => ['incDie', 'setDie', 'turnDie', 'addDie'].includes(q.t)), ready = assign && !S.wait && !S.rolling, canMv = ready && mine && !ko && !u.skip && !E.blocksMove(b, 0);
+    if (assign && mine && !ko) {
+      if (tw) { const ok = ready && (tw.t === 'turnDie' ? !(tw.once && u.onceTurn) && b.dice[0].some((x, i) => x === +tw.from && !fixed(i)) : b.round - u.lastTweak >= tw.every && (tw.t === 'setDie' ? b.dice[0].length > 0 : tw.t === 'addDie' ? b.dice[0].some(x => x < 6) : a && m)); ab = { state: ok ? 'ready' : 'off', on: v.tweak === u.uid, run: t => { if (tw.t === 'incDie') act(t, { t: 'tweak', side: 0, uid: u.uid }); else t.v.tweak = t.v.tweak === u.uid ? null : u.uid; } }; }
+      else if (tg.some(q => ['swapOnce', 'swapSelf', 'mover'].includes(q.t))) { const once = tg.some(q => q.t === 'swapOnce'), ok = canMv && (once ? !u.onceUsed : u.swapR !== b.round) && b.cols.length > 1 && !Object.keys(b.asg[0]).length; ab = { state: ok ? 'ready' : 'off', on: v.gsw === u.uid, run: t => { t.v.gsw = t.v.gsw === u.uid ? null : u.uid; } }; }
+      else if (tg.some(q => q.t === 'swapper')) ab = { state: canMv && u.swapR !== b.round && E.living(b, 1).length > 1 ? 'ready' : 'off', on: !!(v.swap && v.swap.uid === u.uid), run: t => { t.v.swap = t.v.swap && t.v.swap.uid === u.uid ? null : { uid: u.uid, picks: [] }; } };
+    }
+    const change = cur ? cur.evs.filter(e => e.u === u.uid && (e.t === 'dmg' || e.t === 'heal')) : [], entered = t.marked('in-' + key), flying = t.marked('fly-' + key);
+    const d = reveal ? { v: vals.join('+'), land: !!t.marked('land-' + key) } : null, movable = d && mine && assign && !a.dice.some(fixed);
+    if (movable) { d.tap = t => act(t, { t: 'unassign', side: 0, uid: u.uid }); if (a.dice.length === 1) d.piece = 'die#' + (a.dice[0] + 1); }
+    const col = E.colIdx(b, u.uid), pickable = S.mine && mine && !ko && ((b.fresh || []).includes(u.uid) || b.pl.fix), from = flying && flying.value;
+    return card(u, { cw, key, down: true, foe: !mine, ko, hp, now: p && p.now[u.uid] != null ? p.now[u.uid] : hp, statuses: ko ? [] : statuses(u), face: reveal ? vals[0] : 0, pf: ready && mine && !ko && v.die != null ? b.dice[0][v.die] : 0, die: d, ab,
+      chg: change.length ? { n: sum(change.map(e => e.n)), heal: change.some(e => e.t === 'heal'), weak: change.some(e => e.weak) } : null, mark: ko ? '✕' : u.skip && (assign || p || done) ? (u.asleep ? '💤' : '💫') : '',
+      cls: cls.trim() + (t.marked('burst-' + key) ? ' burst' : '') + (flying ? ' flying' : ''), anim: ko ? null : 'once', at: key + ':' + (u.pseq || 0),
+      kids: [entered ? box('pop', '-' + entered.value + ' 💥', { key: 'in' }) : null, hit.length ? hits(hit, p.bi) : null],
+      // out of the deck: it slides to its spot face down, waits a second, turns over, and settles
+      back: from ? from.top : null, enter: from ? { ms: 2400, ease: 'linear', keys(at, me) { const q = at('deck'); if (!q) return null; const T = (x, y, s, r, ry) => `perspective(1000px) translate(${x}px,${y}px) scale(${s}) rotate(${r}deg) rotateY(${ry}deg)`; return [{ transform: T(q.x - me.x, q.y - me.y, q.w / me.w, -8, 0), offset: 0, easing: 'ease-out' }, { transform: T(0, 0, 1.03, 0, 0), offset: .2 }, { transform: T(0, 0, 1.03, 0, 0), offset: .6, easing: 'ease-in' }, { transform: T(0, 0, 1.2, 0, 90), offset: .75 }, { transform: T(0, 0, 1.2, 0, 0), offset: .9, easing: 'ease-out' }, { transform: T(0, 0, 1, 0, 0), offset: 1 }]; } } : undefined,
+      target: assign ? unitPiece(u) : mine ? 'slot:field:' + col + ':0' : undefined, piece: pickable ? unitPiece(u) : undefined, run: S.live ? t => touch(t, u.uid) : undefined });
+  }
+  // what a hit looks like on the card it lands on
+  function hits(list, k) {
+    const out = [], add = (look, words, o) => out.push(text(words, look, Object.assign({ key: k + '-' + out.length }, o)));
+    for (const e of list) {
+      if (e.t === 'dmg') { add('pop', '−' + e.n); if (e.weak) add('weakb', 'WEAK ×2'); }
+      else if (e.t === 'heal') { add('pop heal', '+' + e.n); if (e.x2) add('weakb', '×2 element'); for (let i = 0; i < 6; i++) add('plus', '✚', { style: { left: 10 + i * 15 + '%', animationDelay: i * .07 + 's' } }); }
+      else if (e.t === 'blocked') { add('pop txt', e.n ? '🛡 −' + e.n : '🛡 Blocked'); if (e.x2) add('weakb', '×2 element'); }
+      else if (e.t === 'dodge') add('pop txt', 'Dodged!'); else if (e.t === 'immune') add('pop txt', 'No effect'); else if (e.t === 'skip') add('pop txt', 'Loses a round');
+    }
+    return out;
+  }
+  // ---- a touch on a card in the fight ----
+  function touch(t, uid) {
+    const v = t.v, b = t.view.g.battle, u = E.U(b, uid), mine = u.side === 0;
+    if (v.returning && mine && !u.ko) { v.returning = false; const opts = E.slideOpts(b, uid); if (opts.length) v.slide = { uid, opts }; else act(t, { t: 'recall', uid }); return; }
+    if (v.slide && v.slide.opts.includes(uid)) { const from = v.slide.uid; v.slide = null; act(t, { t: 'recall', uid: from, slide: uid }); return; }
+    if (b.copyAsk && b.copyAsk.length && !u.ko) { act(t, { t: 'copy', uid: b.copyAsk[0], tgt: uid }); return; }          // Ditto: the card to copy
+    if (b.stage === 'place' && mine && b.pl && b.pl.side === 0) {
+      const fresh = (b.fresh || []).includes(uid);
+      if (v.psel != null && v.psel !== uid && fresh) { const a = v.psel; v.psel = null; act(t, { t: 'rearrange', side: 0, uid: a, join: E.colIdx(b, uid) }); return; }          // one card you put down, then another: they swap
+      if (fresh || b.pl.fix) { v.psel = v.psel === uid ? null : uid; return; }
+    }
+    if (b.stage === 'match' && b.mt && b.mt.side === 0 && E.matchMoves(b, 0).some(m => m.uid === uid)) { v.msel = v.msel === uid ? null : uid; return; }
+    if (b.ask && b.ask.kind === 'yn') return;
+    if (b.ask && b.ask.kind === 'alloc') { if (b.ask.opts.some(o => o[0] === uid)) act(t, { t: 'alloc', tgt: uid }); return; }
+    if (b.ask && b.ask.opts) {
+      if (!b.ask.opts.some(o => o.includes(uid))) return;
+      if (!b.ask.pickN) { act(t, { t: 'choose', tgt: uid }); return; }
+      const l = v.picked = v.picked || [], i = l.indexOf(uid); if (i >= 0) l.splice(i, 1); else l.push(uid);          // "pick N": the last one sends them all
+      if (l.length >= b.ask.pickN) { v.picked = null; act(t, { t: 'choose', tgts: l }); } return;
+    }
+    if (v.gsw != null && b.stage === 'assign' && mine && uid !== v.gsw && !u.ko) { const a = v.gsw; v.gsw = null; act(t, { t: 'gswap', uid: a, with: uid }); return; }
+    if (v.swap && b.stage === 'assign' && !mine && !u.ko) { const l = v.swap.picks, i = l.indexOf(uid); if (i >= 0) l.splice(i, 1); else l.push(uid); if (l.length === 2) { const a = v.swap.uid; v.swap = null; act(t, { t: 'swap', side: 0, uid: a, a: l[0], b: l[1] }); } return; }
+    if (b.stage === 'assign' && mine && v.die != null && !u.ko) { give(t, uid, v.die); return; }
+    t.open('big', { id: u.id, sh: u.sh });          // nothing else to do with this card: show it big
+  }
+  function give(t, uid, die) { const k = 'land-' + unitKey(t.view.g, uid); if (act(t, { t: 'assign', side: 0, uid, die })) { t.v.die = null; t.mark(k, '', 700); } }
+  // a card of yours goes down: next to one of theirs, or in a new column; against one it is weak to, it asks first
+  function join(t, k, col) {
+    const v = t.v, b = t.view.g.battle, c = inHand(b, k), foe = c && weakTo(b, c.id, col);
+    if (foe && !(v.sure && v.sure[0] === k && v.sure[1] === col)) { v.sure = [k, col]; v.sel = k; t.toast(`${C[c.id].name} is weak to ${C[foe.id].type} (${C[foe.id].name} is ${C[foe.id].type}). Are you sure? Tap the spot again, or pick another card.`); return; }
+    v.sure = null; act(t, { t: 'place', side: 0, uid: k, join: col });
+  }
+  function hand(t, k) {
+    const v = t.v, b = t.view.g.battle; if (b.stage !== 'place' || !b.pl || b.pl.side !== 0) return; v.sel = v.sel === k ? null : k; if (v.sel == null) return;
+    const s = E.slotsFor(b, 0); if (s.length === 1 && !(s[0].join != null && weakTo(b, inHand(b, k).id, s[0].join))) { v.sel = null; act(t, Object.assign({ t: 'place', side: 0, uid: k }, s[0])); }          // one spot: no need to tap it
+  }
+  // ---- your hand, fanned out ----
+  function fan(t, S, cards) {
+    const list = teamSort(cards, handId), n = list.length, cw = S.fcw, step = Math.round(cw * .62), long = (n - 1) * step + cw > t.W - 8;          // more cards than fit: a flat row that slides sideways
+    const kids = list.map((c, i) => { const k = handId(c), a = long ? 0 : Math.max(-9, Math.min(9, (i - (n - 1) / 2) * 2.6)), on = k === S.sel, y = Math.round(Math.abs(a) * 1.8) + (on ? -16 : 0);
+      return box('pc' + (on ? ' on' : ''), card(c, { cw, sel: on, key: 'h' + S.g.turn + '-' + k, piece: S.away || !S.mine ? undefined : handPiece(c), run: S.away ? undefined : t => hand(t, k), held: S.away ? false : undefined }), { key: 'pc' + k, style: { marginLeft: (i ? step - cw : 0) + 'px', transform: `rotate(${a.toFixed(1)}deg) translateY(${y}px)`, zIndex: on ? 20 : i } }); });
+    return Object.assign(box('pfan' + (long ? ' pslide' : ''), kids, { key: 'fan', zone: S.away ? undefined : 'hand@0', style: { height: S.HH + 'px' } }), long ? { side: { at: 0 } } : null);
+  }
+  // ---- what is said, and the buttons that go with it ----
+  function said(t, S) {
+    const { b, g, p, assign, placing, wild } = S, v = t.v, hard = b.sudden ? 'SUDDEN DEATH · ' : '', opt = S.mine && b.pl.optional, name = uid => '**' + nameOf(b, uid) + '**', blink = w => text(w, 'rollhint'), B = (w, look, run, o) => btn(w, look, Object.assign({ run, key: w }, o));
+    if (placing) return [hard + (S.mine && b.mode === 'wild' && b.fcols && E.unmatched(b) && (b.pl.fix || opt) ? 'Everyone needs an opponent' : S.mine ? (v.psel != null && S.sel == null ? 'Tap a spot or another card of yours to move it, or drag it back to your hand' : S.sel != null ? 'Tap a spot' : opt ? (b.pl.canDraw ? 'Tap the deck, add a card, or Fight!' : b.mode === 'wild' && E.canExpand(g) ? 'Another card, or Fight!' : 'Drag your cards to rearrange · Fight! when you are happy') : 'Pick a Pokémon from your hand to put down') : 'Their turn…')];
+    if (b.stage === 'match' && b.mt) return b.mt.side === 0 ? [S.msel != null ? 'Tap the empty spot to slide there' : 'Cards with no opponent may slide next to a lone enemy. Tap one.', B('Stay put', 'btn alt', t => act(t, { t: 'matchpass', side: 0 }))] : ['They are choosing where to slide…'];
+    if (assign && v.returning) return ['Tap the Pokémon to return', B('Cancel', 'btn alt', t => { t.v.returning = false; })];
+    if (assign && v.slide) return ['Slide a neighbour over to face the opponent? Tap it.', B('Leave it empty', 'btn alt', t => { const s = t.v.slide; t.v.slide = null; act(t, { t: 'recall', uid: s.uid }); })];
+    if (assign && b.copyAsk && b.copyAsk.length) return ['Tap a card for ' + name(b.copyAsk[0]) + ' to copy', diceButtons(t, S)];
+    if (S.wait) return [blink('🎲 Tap anywhere to roll')];
+    if (assign) return [hard + (S.rolling ? 'Rolling…' : v.tweak != null ? tweakWords(E.tags(E.U(b, v.tweak)).find(x => ['setDie', 'turnDie', 'addDie'].includes(x.t)) || {}) : v.die != null ? 'Tap a card to give it that ' + b.dice[0][v.die] : E.readyToGo(b, 0) ? '✅ All set!\nTap here to play the round' : noDecision(b) ? '✅ Nothing to decide!\nTap here to play the round' : 'Drag a die onto a card'), diceButtons(t, S)];
+    if (S.asking) {
+      const k = b.ask;
+      if (k.kind === 'yn') return [`${name(k.uid)} is attacked by ${nameOf(b, k.by)} for ${k.n}. Dodge?`, [B('Dodge!', 'btn big', t => act(t, { t: 'decide', yes: true })), B('Take it', 'btn alt', t => act(t, { t: 'decide', yes: false }))]];
+      if (k.kind === 'alloc') { const left = k.n - sum(Object.values(k.given)), given = Object.keys(k.given); return [`Share ${left} ${k.k === 'a' ? 'attack' : 'heal'} point${left === 1 ? '' : 's'} from ${name(k.uid)}: tap a card for each` + (given.length ? '\n' + given.map(u => nameOf(b, +u) + ' ' + k.given[u]).join(' · ') : '')]; }
+      if (k.opts) return [k.pickN ? `Tap **${k.pickN}** cards (${(v.picked || []).length} chosen)` : 'Choose a target: **tap the glowing card**'];
+      return [k.what === 'ditto' ? `Tap whose move ${nameOf(b, k.uid)} copies` : `Tap who ${nameOf(b, k.uid)} ${k.k === 'a' ? 'attacks' : k.k === 'b' ? 'blocks for' : 'heals'}`];
+    }
+    if (p) return [p.bi < 0 ? 'Here is what everyone rolled…' : p.cur ? box('phl', PHASE[p.cur.ph] || '') : ''];
+    if (S.frozen) { const u = S.frozen; return [`❄ ${name(u.uid)} is frozen. It rolled a **${u.lastDie}**. Lock that number for next round (no reroll), or let it go?`, [B('Lock the ' + u.lastDie, 'btn big', t => act(t, { t: 'freeze', uid: u.uid, keep: true })), B('Let it go', 'btn alt', t => act(t, { t: 'freeze', uid: u.uid, keep: false }))]]; }
+    if (S.haunt) return [name(S.haunt.hid) + ' can keep an ability — tap one', S.haunt.opts.map(id => B('Keep ' + nameOf(b, id), 'btn alt', t => act(t, { t: 'haunt', uid: id }))).concat(B('No thanks', 'btn ghost', t => act(t, { t: 'haunt', uid: null })))];
+    if (S.next) return [blink(b.out === 'hero' ? '🏆 You win! Tap anywhere to continue' : b.out === 'gm' ? 'You lose this one. Tap anywhere to continue' : b.out === 'sudden' ? 'Everyone fell! Tap anywhere for sudden death' : '🎲 Tap anywhere to roll')];
+    return [''];
+  }
+  const tweakWords = q => (q.t === 'turnDie' ? 'Tap a ' + q.from + ' to turn it into a ' + q.to : q.t === 'addDie' ? 'Tap a die to add ' + q.n + ' to it' : 'Tap the die to change to ' + q.v);
+  function diceButtons(t, S) {
+    const b = S.b, v = t.v, hd = b.dice[0], used = E.assignedDice(b, 0), lk = (b.locked && b.locked[0]) || {}, free = hd.map((_, i) => i).filter(i => !used.has(i) && !lk[i]); if (S.wait) return null;
+    const again = !S.rolling && b.rr[0] > 0 && free.length > 0, one = !S.rolling && v.die != null && !lk[v.die] && b.rrFace[0].includes(hd[v.die]) && !b.rrUsed[0][v.die];
+    return [canHandOut(b) && !S.rolling ? btn('Auto-assign', 'btn big', { key: 'auto', run: t => { t.v.die = null; act(t, { t: '_autoassign' }); } }) : null,
+      b.rr[0] > 0 ? btn('🔄 Reroll', 'btn alt', { key: 'again', off: !again, run: t => { t.v.thrown = free; t.v.die = null; act(t, { t: 'reroll', side: 0, all: true }); } }) : null,          // (every die not on a card yet is thrown again, together; they are locked in after that)
+      one ? btn('🔄 Free reroll', 'btn alt', { key: 'free', run: t => { const i = t.v.die; t.v.thrown = [i]; t.v.die = null; act(t, { t: 'reroll', side: 0, die: i }); } }) : null];
+  }
+  // your dice, the highest first; the ones thrown again come after the others, so they never trade places with the dice you kept
+  function myDice(t, S) {
+    const b = S.b, v = t.v, hd = b.dice[0], used = E.assignedDice(b, 0), lk = (b.locked && b.locked[0]) || {}, fx = (b.fixed && b.fixed[0]) || {}; if (S.wait || !(S.assign || S.done || S.p) || !hd.length) return null;
+    return hd.map((x, i) => [x, i]).sort((x, y) => (S.rolling ? x[1] - y[1] : (lk[x[1]] ? 1 : 0) - (lk[y[1]] ? 1 : 0) || y[0] - x[0] || x[1] - y[1])).map(([x, i]) => { const spin = S.rolling && (!v.thrown || v.thrown.includes(i)), free = S.assign && !S.rolling && !fx[i];
+      return box('die' + (v.die === i ? ' sel' : '') + (used.has(i) ? ' used' : '') + (spin ? ' tumble' : ''), spin ? '' : String(x), Object.assign({ key: 'die' + i }, free ? { piece: used.has(i) ? undefined : 'die#' + (i + 1), run: t => { if (t.v.tweak != null) { const uid = t.v.tweak; t.v.tweak = null; act(t, { t: 'tweak', side: 0, uid, die: i }); } else t.v.die = t.v.die === i ? null : i; } } : null)); });
+  }
+  const leaveButton = S => btn('🏃', 'ib', { key: 'leave', label: 'Leave', confirm: 'Flee?', within: 3000, run: t => act(t, S.next ? { t: 'next' } : { t: 'forfeit' }) }), menuButton = () => btn('☰', 'ib', { key: 'menu', open: 'menu', label: 'Menu' });
+  const stepIn = (from, key) => ({ keys: [{ transform: `translateX(${from * 135}%)` }, { transform: 'none' }], ms: 520, ease: 'steps(7, end)' });          // (trainers step in as they did in the old games)
+  const face = n => (D.trainerArt[n.art || n.id] ? who(n.art || n.id) : null);
+  function fight(t, g) {
+    const S = scene(t, g), { b, n, p, placing, cw, RW, narrow } = S, v = t.v; S.hits = {}; if (p && p.hit && p.cur) for (const e of p.cur.evs) if (e.u != null && e.t !== 'ko') (S.hits[e.u] = S.hits[e.u] || []).push(e);
+    const [words, buttons] = said(t, S), wd = { '--cw': cw + 'px' };
+    const place = (ci, side) => { const uid = b.cols[ci][side]; if (uid != null) return fighter(t, S, E.U(b, uid)); const slide = S.msel != null && side === 0 && S.moves.some(m => m.uid === S.msel && m.to === ci), here = side === 0 && S.slots.some(s => s.join === ci), move = side === 0 && S.mine && v.psel != null && S.sel == null;
+      return box('slot' + (here || slide ? ' ok' : ''), here || slide ? '＋' : null, Object.assign({ key: 's' + ci + side, style: wd, target: side === 0 ? 'slot:field:' + ci + ':0' : undefined }, slide ? { run: t => { const uid = t.v.msel; t.v.msel = null; act(t, { t: 'matchslide', side: 0, uid, to: ci }); } } : here ? { run: t => join(t, S.sel, ci) } : move ? { run: t => { const uid = t.v.psel; t.v.psel = null; act(t, { t: 'rearrange', side: 0, uid, join: ci }); } } : null)); };
+    const ins = at => (S.ins.includes(at) ? box('col insc', [box('slot ghost', null, { style: wd }), box('slot ok', '＋', { style: wd, target: 'gap:field:' + at, run: t => act(t, { t: 'place', side: 0, uid: S.sel, at }) })], { key: 'gap' + at, style: wd }) : null);
+    const cols = b.cols.length || S.ins.length ? [ins(0)].concat(b.cols.flatMap((c, i) => [box('col', [place(i, 1), place(i, 0)], { key: 'col' + i, style: wd }), ins(i + 1)])) : box('vsl', placing ? 'Cards go here' : '');
+    const trainer = !S.wild && face(n) ? box('trainer', [pic(face(n), 'pix tsp', { key: 'foe', enter: stepIn(1) }), box('b', n.name), balls(b, 1)]) : null, me = !S.wild ? box('me', [pic(who('PLAYER_B' + (choices().avatar || 'M')), 'pix', { key: 'you', enter: stepIn(-1) }), balls(b, 0)]) : null;
+    const zoom = { grows: { key: 'cards' + g.turn, size: cw } }, phase = p && p.show ? box('mvbub phase', box('mvt', PHASE[p.show] || ''), { key: 'phase' + p.bi, style: { left: `calc((100% - ${RW}px) / 2)`, top: '50%' } }) : null;
+    if (placing) {
+      const draws = S.mine && b.pl.optional && b.pl.canDraw, pw = narrow ? 54 : cw, from = v.from, glide = from ? { enter: { ms: 950, ease: 'cubic-bezier(.2,.8,.2,1)', keys: (at, q) => [{ transform: `translate(${from.x - q.x}px,${from.y - q.y}px) scale(${from.w / q.w})` }, { transform: 'none' }] } } : null;
+      const bay = kids => box('pilebay' + (draws ? ' tappable' : ''), kids, Object.assign({ key: 'bay', style: { '--pw': pw + 'px' } }, draws ? { run: t => act(t, { t: 'drawwild' }) } : null));
+      const stock = n.kind === 'visitor' ? bay(pile(draw('guest', n.art), pw, { count: b.bill ? b.bill.length : 0, dark: '#283593', key: 'deck' })) : S.wild ? bay([deck(n.loc, pw, Object.assign({ count: E.deckSize(g, n.loc), key: 'deck' }, glide)), eye(n.id, 'What this holds')]) : null;
+      const go = S.mine && b.pl.optional && !(b.mode === 'wild' && b.fcols && E.unmatched(b)) ? btn('Fight!', 'btn big', { key: 'fight', run: t => act(t, { t: 'ready' }) }) : null, bar = [leaveButton(S), menuButton()], cards = fan(t, S, E.handOf(b, 0));
+      if (narrow) return box('bt pl', [box('phead', [box('ptr', S.wild ? null : [face(n) ? pic(face(n), 'pix', { key: 'foe', enter: stepIn(1) }) : null, box('b', n.name)]), bar]), box('board', cols, Object.assign({ key: 'board', style: { height: S.HB + 'px' } }, zoom)), box('pstat', [stock, box('status', words), go]), cards], { key: 'placing' });
+      return box('bt pl', [box('board', [stock ? box('deckcol', stock) : null, box('fieldw', cols)], Object.assign({ key: 'board', style: { height: S.HB + 'px', width: `calc(100% - ${RW}px)` } }, zoom)), box('prail', [box('rbar', bar), trainer, me, /^Pick a Pokémon/.test(words) || !words ? null : box('status small', words), go], { style: { top: 0, width: RW + 'px' } }), cards], { key: 'placing' });
+    }
+    const ready = S.assign && !S.wait && !S.rolling && !v.slide && !S.asking && b.gmReady && (E.readyToGo(b, 0) || noDecision(b)), back = S.wait && E.living(b, 0).length > 1, gone = t.marked('fan');
+    const ball = back ? btn('', 'ib pball' + (v.returning ? ' on' : ''), { key: 'back', kids: box('ballmark'), label: 'Return a Pokémon', run: t => { t.v.returning = !t.v.returning; t.v.slide = null; } }) : null;
+    return box('bt', [box('board', cols, Object.assign({ key: 'board' }, zoom)),
+      box('rail' + (ready ? ' rgo' : ''), [box('rtop', [ball, leaveButton(S), menuButton()]), trainer, box('rmid', [box('status', words), box('dice', myDice(t, S))]), box('acts', buttons), me], Object.assign({ key: 'rail', style: { width: RW + 'px', '--dw': (RW >= 200 ? 78 : RW >= 150 ? 62 : 46) + 'px' } }, ready ? { run: t => { if (t.v.die != null || t.v.tweak != null) t.v.die = t.v.tweak = null; else act(t, { t: '_go' }); } } : null)),
+      phase, gone ? box('fanaway', fan(t, gone.value, gone.value.cards), { key: 'fanaway', style: { height: gone.value.HH + 'px' } }) : null, t.marked('deck') ? box('deckaway', t.marked('deck').value.top, { key: 'deckaway', style: t.marked('deck').value.at }) : null], { key: 'fighting' });
+  }
+
+  // ---------------- a round, played back ----------------
+  // The rules have worked the round out already; here everyone does the same step together: all the heals, then the attacks, the blocks, the damage.
+  // t.v.play: hp and now (health as shown, and where its number is counting to), ko, revealed, beats, bi (the one on show), cur, show, hit, fall, eidx (how far the round's events are read), waiting (it waits for a choice of yours)
+  function beatsOf(evs, p) {
+    const list = []; let cur = null, ph = p.ph || 'heal'; const open = (kind, actor) => { cur = { kind, actor, evs: [], ph }; list.push(cur); return cur; };
+    for (const e of evs) {
+      if (e.t === 'phase') { ph = p.ph = e.p; cur = null; continue; }
+      if (e.t === 'move') continue;          // (what a card rolled stays hidden until its turn comes)
+      if (e.t === 'strike') { if (!(cur && cur.kind === 'special' && cur.actor === e.u && !cur.struck)) open('strike', e.u); cur.struck = true; cur.to = e.to; }
+      else if (e.t === 'special' || e.t === 'guard' || e.t === 'miss') open(e.t, e.u);
+      else if (e.t === 'heal' && e.by != null && !(cur && cur.actor === e.by && cur.kind === 'heal')) open('heal', e.by);
+      else if (e.t === 'ko') { if (!(cur && cur.kind === 'misc' && cur.evs.every(x => x.t === 'ko'))) open('misc', null); }          // the cards at 0 fall together, once everyone has moved
+      else if (!cur) open('misc', null);
+      cur.evs.push(e);
+    }
+    const out = [];
+    for (const x of list) { const last = out[out.length - 1]; if (last && last.ph === x.ph) { last.subs.push(x); last.evs = last.evs.concat(x.evs); last.to = last.to.concat(x.to || []); last.actors.push(x.actor); } else out.push({ ph: x.ph, actors: [x.actor], subs: [x], evs: x.evs.slice(), to: (x.to || []).slice() }); }
+    return out;
+  }
+  const aimed = s => (s.to || []).concat(s.kind === 'heal' ? s.evs.filter(e => e.t === 'heal').map(e => e.u) : []).filter((x, i, a) => x !== s.actor && a.indexOf(x) === i);
+  const roleOf = (beat, uid) => { let r = ''; for (const s of beat.subs) if (s.actor != null) { if (s.actor === uid) r += ' fx-actor'; if (aimed(s).includes(uid)) r += s.kind === 'heal' ? ' fx-heal' : ' fx-target'; } return r.trim(); };
+  function read(t) { const p = t.v.play, evs = t.view.g.battle.events; p.beats = p.beats.concat(beatsOf(evs.slice(p.eidx), p)); p.eidx = evs.length; }
+  const round = (t, x) => { if (!t.film('round', Object.assign({ lets: true, told: true, make: () => [], then: next }, x))) allShown(t); };          // (a touch takes the step to its end)
+  function start(t) {
+    const b = t.view.g.battle, hp = {}; for (const u of b.units) hp[u.uid] = b.before[u.uid];
+    t.v.play = { hp, now: {}, ko: {}, revealed: {}, beats: [], bi: -1, cur: null, show: '', hit: false, fall: false, eidx: 0, waiting: false }; read(t); round(t, { ms: 700 });          // (everyone's dice are shown first)
+  }
+  function next(t) {
+    const p = t.v.play; if (!p) return; p.show = ''; p.hit = p.fall = false;
+    if (p.bi + 1 >= p.beats.length) { p.cur = null; if (t.view.g.battle.ask) p.waiting = true; else over(t); return; }
+    const beat = p.cur = p.beats[++p.bi], ms = beat.ph === 'damage' ? 1050 : beat.ph === 'block' ? 650 : 900; p.show = beat.ph; for (const a of beat.actors) if (a != null) p.revealed[a] = true;
+    const shiny = beat.actors.find(a => a != null && E.U(t.view.g.battle, a).sh); if (shiny != null) t.mark('burst-' + unitKey(t.view.g, shiny), '', ms);
+    round(t, { ms: ms + 160, make: at => strikes(t, beat, at), moments: [beat.ph === 'block' ? null : [beat.ph === 'damage' ? 450 : 700, hitNow], beat.ph === 'damage' ? [950, t => { if (t.v.play) t.v.play.fall = true; }] : null, [ms, stepDone]].filter(Boolean) });
+  }
+  function hitNow(t) { const p = t.v.play; if (!p || !p.cur) return; p.hit = true; for (const e of p.cur.evs) if (e.t === 'dmg' || e.t === 'heal') p.now[e.u] = e.hp; }
+  const settle = (p, evs) => { for (const e of evs) { if (e.t === 'dmg' || e.t === 'heal') p.hp[e.u] = p.now[e.u] = e.hp; if (e.t === 'ko') p.ko[e.u] = true; } };
+  function stepDone(t) { const p = t.v.play; if (!p || !p.cur) return; settle(p, p.cur.evs); p.cur = null; p.hit = p.fall = false; t.tell(); }
+  function over(t) { t.v.play = null; t.v.due = 'round'; }
+  // nothing may move (or time is off): the round as it ended
+  function allShown(t) { const p = t.v.play, b = t.view.g.battle; if (!p) return; settle(p, b.events); for (const e of b.events) if (e.t === 'move') p.revealed[e.u] = true; p.bi = p.beats.length - 1; p.cur = null; p.show = ''; if (b.ask) p.waiting = true; else over(t); }
+  // who reaches whom: an arrow, the card that lunges, and its element flying across
+  function strikes(t, beat, at) {
+    const b = t.view.g.battle, g = t.view.g, out = [], lines = [], spot = uid => at(unitKey(g, uid)), edge = (r, ux, uy) => Math.min(ux ? r.w / 2 / Math.abs(ux) : 1e9, uy ? r.h / 2 / Math.abs(uy) : 1e9), heal = beat.subs.some(s => s.kind === 'heal' && s.actor != null);
+    for (const s of beat.subs) {
+      const a = s.actor != null && spot(s.actor), to = aimed(s).map(spot).filter(Boolean); if (!a || !to.length) continue; const [dx, dy] = [to[0].x - a.x, to[0].y - a.y], d = Math.hypot(dx, dy) || 1, ty = E.typeOf(E.U(b, s.actor));
+      out.push({ on: unitKey(g, s.actor), moves: [{ ms: 500, ease: 'ease-out', back: true, keys: [{ transform: 'none' }, { transform: `translate(${dx / d * 40}px,${dy / d * 40}px) scale(1.07)`, offset: .35, easing: 'ease-out' }, { transform: 'none' }] }] });
+      for (const r of to) {
+        const x = r.x - a.x, y = r.y - a.y, l = Math.hypot(x, y) || 1, ux = x / l, uy = y / l, s1 = edge(a, ux, uy), s2 = edge(r, ux, uy);
+        if (l - s1 - s2 >= 28) lines.push({ x0: a.x + ux * s1, y0: a.y + uy * s1, x1: r.x - ux * s2, y1: r.y - uy * s2 });          // (side by side: the outlines say it)
+        const T = (p, k) => `translate(${p.x - 24}px,${p.y - 24}px) scale(${k})`; out.push({ look: 'orb', kids: s.kind === 'heal' ? '✚' : el(big1(ty[0])).icon, x: 24, y: 24, w: 48, style: { width: 'auto', height: 'auto', color: s.kind === 'heal' ? '#4cd964' : '#fff', opacity: 0 }, moves: [{ ms: 380, delay: 280, late: true, ease: 'ease-in', keys: [{ transform: T(a, .6), opacity: 1 }, { transform: T(r, 1.5), opacity: 1, offset: .999 }, { transform: T(r, 1.5), opacity: 0 }] }] });
+      }
+    }
+    return lines.length ? [{ look: 'aimlayer', x: t.W / 2, y: t.H / 2, w: t.W, h: t.H, kids: draw('aims', [t.W, t.H, heal, lines]) }].concat(out) : out;
+  }
+
+  // ---------------- the results ----------------
+  // cards that come one at a time, each playing its little film; a tap shows them all
+  const seqOf = (t, key) => (t.v.seq && t.v.seq.key === key ? t.v.seq.shown : 1), seqAll = t => { const s = coming(t); if (s) t.v.seq = { key: s.key, shown: 99 }; return !!s; };
+  function comes(g) { const r = g.res || {}, sd = E.starterOf(g.starter); if (g.phase === 'result' && r.win && r.pick) return { key: `pick:${g.turn}:${r.node}`, ids: r.pick.map(c => c.id), half: .5 }; if (g.phase === 'result' && r.win && r.evolve) return { key: `evo:${g.turn}:${r.node}`, ids: [sd.levels[r.evolve - 1], sd.evolve[r.evolve]], half: 1 }; if (g.phase === 'won') return { key: 'won:' + g.turn, ids: champions(g).map(c => c.id), half: 1 }; return null; }
+  const coming = t => { const g = t.view && t.view.g, q = g && comes(g); if (!q || (g.phase === 'result' && !onTeam(t, g))) return null; const n = seqOf(t, q.key); return n < q.ids.length ? { key: q.key, shown: n, ms: film(q.ids[n - 1]) ? Math.round(length(film(q.ids[n - 1])) * q.half) : 500 } : null; };
+  const champions = g => (g.res && g.res.team && g.res.team.length ? g.res.team : g.coll.slice(0, 5)).map(c => ({ id: c.id, sh: c.sh }));          // only the cards of the final battle
+  const inTurn = (t, key, i, o) => { const on = i < seqOf(t, key); return Object.assign(on ? { anim: 'loop', at: 'q' + key + ':' + i, fresh: true } : { style: { visibility: 'hidden' } }, { key: 'q' + i }, o, coming(t) ? { run: seqAll, open: undefined } : null); };
+  // a leader's thanks come first (what they hand you, how long you took); then what it did for your team
+  const onTeam = (t, g) => node(g.res.node).kind !== 'boss' || t.v.resFor === g.turn + ':' + g.res.node;
+  const speech = (n, words, more) => box('leadtalk', [D.trainerArt[n.art || n.id] ? pic(who(n.art || n.id), 'pix leadimg', { key: 'lead', enter: stepIn(1) }) : null, box('bubble', [box('who', n.name), box('para', '“' + words + '”'), more])]);
+  function result(t, g) {
+    const r = g.res, n = node(r.node), sd = E.starterOf(g.starter), H = viewH(t), st = g.coll.find(c => c.starter) || g.coll[0];
+    if (!r.win) return box('scr kos', box('kobox', [box('kopic', [pic(mon(st.id, st.sh), 'pix'), box('spark', '✦'), box('spark', '✦'), box('spark', '✦')]), box('kotxt', 'You are KO\'d!'), box('kotap', 'Tap anywhere to continue')]), { key: 'ko', run: t => act(t, { t: 'done' }) });
+    const on = g.phase === 'won' ? 'Hall of Fame' : 'Continue', leave = o => btn(on, 'btn big', Object.assign({ key: 'on', run: t => act(t, { t: 'done' }) }, o)), rec = (keep('recorded') || {})[recKey(g)];
+    const team = !!(r.levelUp || r.evolve || r.legend || r.pick || r.took), page = (kids, key) => box('scr full', box('center mid', kids), { key });
+    if (!onTeam(t, g)) return page([box('banner', ended(n) ? 'CHAMPION!' : 'Victory!'),
+      speech(n, n.say || 'Well fought!', r.newDie || r.keepDie ? box('gift', [box('die', '6'), box('says', [`${n.name} ${r.newDie ? 'hands you a die' : 'lets you keep the die'}. `, box('ital', '“' + D.dieLine + '”')])]) : null),
+      rec ? box('turnsline', [`${ended(n) ? 'You beat the game' : 'You beat ' + n.name} in `, box('b', `${rec.turns} turn${rec.turns === 1 ? '' : 's'}`), rec.newBest ? [' ', box('nb', 'New best!')] : rec.best != null ? [' ', box('pb', `(best ${rec.best})`)] : null]) : null,
+      team ? btn('Continue', 'btn big', { key: 'team', run: t => { t.v.resFor = g.turn + ':' + r.node; } }) : leave()], 'thanks');
+    // the cards you choose between are as big as they can be while all of them fit on the screen at once
+    const fit = (k, w, h) => { let best = 120; for (let rows = 1; rows <= 3; rows++) { const per = Math.ceil(k / rows), c = Math.min(Math.floor((w - (per - 1) * 12) / per), Math.floor((h - (rows - 1) * 12) / rows / CH)); if (c > best * (rows > 1 ? 1.12 : 1)) best = c; } return Math.min(best, 420); };
+    const guest = n.kind === 'visitor', many = r.pick ? r.pick.length : r.evolve ? 2 : 0, cw = many ? fit(many, t.W - 84, H - (r.pick ? (guest ? 470 : 360) : 230)) : 230, room = H - 360, one = (c, words) => [box('status', words), box('hrow mids', card(c, Object.assign({ cw: Math.max(140, Math.min(360, Math.floor(room / CH), t.W - 60)) }, looping)))], seq = comes(g);
+    const top = r.pick ? Math.max(...r.pick.map(c => C[c.id].level)) : 0, take = t.v.take != null && r.pick && r.pick[t.v.take] ? t.v.take : null, have = c => !!(r.have && r.have.includes(c.id));
+    const before = (() => { const lv = r.levelUp - 1; return lv >= 1 ? (g.evolved && sd.evolve && sd.evolve[lv] ? sd.evolve[lv] : sd.levels[lv - 1]) : st.id; })(), lcw = Math.max(110, Math.min(330, Math.floor(room / CH), Math.floor((t.W - 150) / 2)));
+    return [r.pick || r.evolve ? myPile(t, g, { look: 'mypile respile' }) : null, page([
+      box('banner', r.pick ? 'Catch one!' : r.evolve ? 'Evolution!' : r.levelUp ? 'Level up!' : ended(n) ? 'CHAMPION!' : 'Victory!'),
+      guest ? speech(n, r.allHave ? 'Wow, you already have all the evolutions!' : r.fallback ? 'You have all three already! Here, take an Eevee.' : 'Take your pick!') : null,
+      r.levelUp && !r.evolve ? [box('status', `Your starter grew to level ${lvName(r.levelUp)}!`), box('hrow lvrow', [card({ id: before, sh: st.sh }, Object.assign({ cw: lcw }, looping)), box('lvarrow', '➜'), card({ id: st.id, sh: st.sh }, Object.assign({ cw: lcw, open: 'zoom', arg: { uid: st.uid, only: true } }, looping))])] : null,
+      r.legend ? one(r.legend, `${C[r.legend.id].name}${r.legend.sh ? ' ✨' : ''} joins your team!`) : null,
+      r.evolve ? [box('status', `${C[sd.levels[r.evolve - 1]].name} is ready to evolve! Which will it be?`), box('hrow', [[sd.levels[r.evolve - 1], false], [sd.evolve[r.evolve], true]].map(([id, yes], i) => card({ id, sh: 0 }, inTurn(t, seq.key, i, { cw, run: t => act(t, { t: 'evolve', yes }) }))))] : null,
+      r.pick ? [box('hrow picks', r.pick.map((c, i) => card(c, inTurn(t, seq.key, i, { cw, key: 'pick' + i, sel: take === i, mark: have(c) ? 'You have it' : '', cls: have(c) ? 'owned' : '', run: have(c) ? undefined : t => { t.v.take = t.v.take === i ? null : i; } })))),
+        box('pickbar', [btn('⚾ Throw a Poké Ball', 'btn big', { key: 'throw', off: take === null, run: caught }), take !== null && C[r.pick[take].id].level < top ? box('pwarn', `⚠ ${C[r.pick[take].id].name} is not the highest level here`) : null])]
+        : r.took ? [box('status', `You caught ${C[r.took.id].name}${r.took.sh ? ' ✨' : ''}!`), box('hrow', card(r.took, Object.assign({ cw }, looping)))] : null,
+      r.pick || r.evolve ? null : leave()], 'team')];
+  }
+  // catching a card: a Poké Ball is thrown at the one you picked, it wobbles, clicks, and the card is yours
+  function caught(t) {
+    seqAll(t); const i = t.v.take, me = 'pick' + i, keep = t => { t.v.take = null; act(t, { t: 'take', i }); };
+    if (!t.film('catch', { ms: 2230, landed: keep, make(at) {
+      const c = at(me), s = Math.max(46, Math.min(86, c.w * .4)), from = t.H - c.y + s, ball = { x: c.x, y: c.y, w: s };
+      return [{ on: me, moves: [{ ms: 340, delay: 480, ease: 'ease-in', keys: [{ filter: 'brightness(1)', transform: 'scale(1)', opacity: 1 }, { filter: 'brightness(4)', transform: 'scale(.9)', opacity: 1, offset: .35 }, { filter: 'brightness(4)', transform: 'scale(.05)', opacity: 0 }] }] },
+        Object.assign({ look: 'cball', kids: box('dot'), moves: [{ ms: 480, ease: 'cubic-bezier(.2,.7,.3,1)', keys: [{ transform: `translate(0,${from}px) rotate(0)` }, { transform: `translate(0,${from * .35}px) rotate(260deg)`, offset: .6 }, { transform: 'translate(0,0) rotate(540deg)' }] },
+          { ms: 950, delay: 840, ease: 'ease-in-out', keys: [0, -28, 26, -20, 16, -8, 0].map(r => ({ rotate: r + 'deg' })) }, { of: '.dot', ms: 1, delay: 1790, keys: [{ background: '#fff', boxShadow: 'none' }, { background: '#ffd23f', boxShadow: '0 0 14px #ffd23f' }] }], style: { opacity: 1 } }, ball),
+        Object.assign({ look: 'cring', moves: [{ ms: 380, delay: 1790, late: true, ease: 'ease-out', keys: [{ transform: 'scale(1)', opacity: .9 }, { transform: 'scale(3.2)', opacity: 0 }] }], style: { opacity: 0 } }, ball),
+        { look: 'ctxt', kids: 'Gotcha!', x: c.x, y: c.y + c.h / 2 + 8, w: 260, h: 36, moves: [{ ms: 260, delay: 1790, ease: 'ease', keys: [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }] }] }];
+    } })) keep(t);
+  }
+  function champion(t, g) {
+    const team = champions(g), five = Math.min(team.length, 5), cw = Math.max(110, Math.min(300, Math.floor((t.W - 24 - (five - 1) * 12) / five), Math.floor((viewH(t) - 250) / 1.4 / Math.ceil(team.length / 5)))), best = ((keep('scores') || {})[g.size] || {}).game;
+    return box('scr', [box('center won', [box('banner', 'CHAMPION!'), box('wonline', ['You beat the Elite Four and the secret champion in ', box('b', g.turn + ' turns'), '.', best != null ? [' ', box('pb', 'Best: ' + best)] : null])]),
+      box('hrow champs', team.map((c, i) => card(c, inTurn(t, 'won:' + g.turn, i, { cw })))),
+      box('dock', [btn('Keep playing', 'btn big', { key: 'on', run: t => t.play({ move: 'keepgoing' }) }), btn('Watch it again', 'btn big alt', { key: 'again', do: 'replay' }), btn('Main menu', 'btn big alt', { key: 'home', do: 'home' })])], { key: 'won' });
+  }
+
+  // ---------------- the pop-ups ----------------
+  const sheet = (kids, o) => ({ look: 'plain', kids: box('sheet' + (o && o.tall ? ' column' : ''), kids, Object.assign({ close: true, self: true }, o)) }), panel = (kids, look, style) => box('box' + (look ? ' ' + look : ''), kids, { style }), h2 = (w, o) => text(w, 'h2', o), cap = (w, size) => text(w, 'hcap', size ? { style: { fontSize: size + 'px' } } : undefined);
+  const COLUMN = w => ({ maxWidth: w + 'px', display: 'flex', flexDirection: 'column', gap: '12px' }), close = (words = 'Close', look = 'btn ghost') => btn(words, look, { close: true });
+  const sprites = (list, px) => list.map(c => pic(mon(c.id, c.sh), 'pix', { style: { width: px } }));
+  const byType = m => Object.keys(m).sort((a, b) => m[b] - m[a] || (a < b ? -1 : 1)).map(k => box('eyerow', [box('tyb', el(k).icon, { style: { background: el(k).color } }), box('plainbox', box('b', k)), box('tycount', String(m[k]))]));
+  const count = ids => { const m = {}; for (const id of ids) m[C[id].type] = (m[C[id].type] || 0) + 1; return m; };
+  const dexList = () => { const by = {}; for (const c of Object.values(C)) if (c.dex && (!by[c.dex] || c.level < by[c.dex].level)) by[c.dex] = c; return by; }, dexNums = () => Object.keys(dexList()).map(Number).sort((a, b) => a - b);
+  const sheets = {
+    told: (t, x) => sheet(panel([h2(x.h), cap(x.p, 20), close('OK', 'btn')], '', COLUMN(x.wide || 440))),
+    explain: (t, x) => sheets.told(t, explain(x.id, x.p, x.i)),
+    big: (t, c) => sheet(box('one', card({ id: c.id, sh: c.sh }, { cw: biggest(t, 90, 700), big: true, anim: 'loop', fresh: true, at: 'big' + c.id + (c.sh ? 's' : '') }))),
+    menu: t => { const inside = !!(t.view.g && t.view.g.battle); return sheet(panel([h2('Menu'), btn('How to Play', 'btn alt', { open: 'help' }), btn('Settings', 'btn alt', { do: 'settings', shut: true }), btn('Pokédex', 'btn alt', { open: 'dex' }), inside ? null : btn('Hall of Fame', 'btn alt', { open: 'records' }), t.menu(['engine'], 'btn alt'), btn('Save & main menu', 'btn', { do: 'home', at: { deal: inside || t.view.g.phase !== 'map' ? undefined : false }, also: t => { t.v.trip = (t.v.trip || 0) + 1; t.v.deal = undefined; } }), close()], '', COLUMN(420))); },
+    dice: t => { const n = E.slots(t.view.g); return sheet(panel([box('infoi', 'i'), h2('🎲 ×' + n), cap('This is how many dice you have, which is how many Pokémon you may use at once. Defeat gym leaders to earn more.', 22)], 'hbox', { height: 'auto', maxWidth: '520px' })); },
+    // your cards: picked up from the pile and splayed across the table like a hand; tap one to see it big, tap the table to put them back
+    coll(t) {
+      const list = teamOf(t.view.g), n = list.length, cw = Math.max(170, Math.min(230, Math.floor(t.H * .6 / CH), Math.floor(t.W * .5))), step = cw * .66, going = !!t.marked('coll-back');
+      // each card starts exactly where the pile is (upright, as big as the pile) and settles into its place in the fan
+      const away = (at, me, a) => { const q = at('mypile'); if (!q) return null; const r = a * Math.PI / 180, x = q.x - me.x, y = q.y - me.y; return { transform: `translate(${x * Math.cos(r) + y * Math.sin(r)}px,${-x * Math.sin(r) + y * Math.cos(r)}px) rotate(${-a}deg) scale(${q.w / me.w})` }; };
+      const back = t => { if (t.filming) return; t.mark('coll-back', '', 230 + n * 14 + 60); if (!t.film('hand', { ms: 230 + n * 14 + 30, landed: t => t.close(), make: at => list.map((c, i) => { const a = lean(i); return { on: 'hci' + c.uid, moves: [{ ms: 380, delay: (n - 1 - i) * 30, ease: 'cubic-bezier(.5,0,.8,.4)', keys: [{ transform: 'none' }, away(at, at('hci' + c.uid), a) || { opacity: 0 }] }] }; }).concat({ on: 'handov', moves: [{ ms: 240, ease: 'ease', keys: [{ background: 'rgba(0,0,0,.42)' }, { background: 'rgba(0,0,0,0)' }] }] }) })) t.close(); };
+      const lean = i => Math.max(-11, Math.min(11, (i - (n - 1) / 2) * 2.4));
+      return { look: 'plain', shade: 'none', kids: box('handov', { is: 'scroll', key: 'handf', look: 'handf' + (going || t.marked('coll-in') ? ' fly' : ''), side: { at: 0 }, style: { '--cw': cw + 'px' }, run: back, self: true, kids: list.map((c, i) => { const a = lean(i), y = Math.round(Math.abs(a) * 2.2);
+        return box('hc', box('hci', card(c, Object.assign({ cw, open: 'zoom', arg: { uid: c.uid }, over: true }, looping)), { key: 'hci' + c.uid, enter: { ms: 760, delay: i * 90, ease: 'cubic-bezier(.2,.85,.3,1.05)', keys: (at, me) => { const f = away(at, me, +a.toFixed(1)); return f && [f, { transform: 'none' }]; } } }), { key: 'hc' + c.uid, style: { marginLeft: (i ? Math.round(step - cw) : 0) + 'px', transform: `rotate(${a.toFixed(1)}deg) translateY(${y}px)` }, run: back, self: true }); }) }, { key: 'handov', run: back, self: true, enter: { ms: 300, ease: 'ease', keys: [{ background: 'rgba(0,0,0,0)' }, { background: 'rgba(0,0,0,.42)' }] } }) };
+    },
+    // one of your cards, as big as the screen allows; the arrows, or a finger to the side, go to the next
+    zoom(t, x) {
+      const list = teamOf(t.view.g), i = list.findIndex(c => c.uid === x.uid), c = list[i], to = d => ({ uid: list[(i + d + list.length) % list.length].uid }), step = (t, d) => { t.close(); t.open('zoom', to(d), true); }; if (!c) return null;
+      return Object.assign(sheet([box('one', card(c, { cw: biggest(t, 130, 760), big: true, anim: 'loop', fresh: true, at: 'zoom' + c.uid, key: 'zoom' + c.uid })), x.only ? null : box('hnav', [btn('◀', 'ib', { run: t => step(t, -1) }), close('Close', 'btn'), btn('▶', 'ib', { run: t => step(t, 1) })])]), x.only ? null : { swipe: step });
+    },
+    help: t => sheet(panel([h2('How to Play'),
+      ...[[['10', '4.2'].map((id, i) => [i ? box('vs', 'VS') : null, pic(mon(id, 0), 'pix h64')]), 'Put your Pokémon down', 'Take turns with the wild Pokémon. Each of your cards faces one of theirs.'],
+        [[3, 6, 1].map(n => box('die', String(n))).concat(box('arrow', '➜'), box('hs hsd', [pic(mon('4.2', 0), 'pix h64'), box('die small', '6')])), 'Roll the dice and give them out', 'Each number is a different move on the card. Then tap the side bar to play the round.'],
+        [['L1', 'B1', 'B2'].map((id, i) => [i ? box('arrow', '➜') : null, box('hmap', draw('scene', node(id)))]), 'Win cards and beat the gym leaders', 'Collect Pokémon, earn more dice, and beat Lance to become Champion.']]
+        .map(([show, head, words], i) => box('hstep', [box('hn', String(i + 1)), box('hvis', box('hv', show)), box('ht', [box('b', head), box('words', words)])])), close('Done', 'btn')], 'hbox howto')),
+    // the Pokédex: a toggle only dims the ones that do not match it
+    dex(t) {
+      const by = dexList(), nums = dexNums(), seen = keep('dex') || {}, cg = keep('dexcaught') || {}, got = new Set(Object.values(C).filter(c => cg[c.id]).map(c => c.dex)), f = t.v.dexf || '', ball = box('pbi');
+      return sheet(panel([h2('Pokédex'), box('dxcount', [box('words', `${nums.filter(d => seen[d]).length} of ${nums.length} seen`), box('words', [ball, `${nums.filter(d => got.has(d)).length} of ${nums.length} caught`])]),
+        box('dxfilter', [['seen', 'Seen'], ['caught', 'Caught']].map(([k, l]) => btn('', 'chip' + (f === k ? ' on' : ''), { key: k, kids: [k === 'caught' ? [ball, ' '] : null, l], run: t => { t.v.dexf = t.v.dexf === k ? '' : k; } }))),
+        box('dxgrid', nums.map(d => { const k = !!seen[d], mine = got.has(d), dim = f === 'seen' ? !k : f === 'caught' ? !mine : false; return box('dxc' + (k ? ' got' : '') + (dim ? ' dim' : '') + (f === 'caught' && k && !mine ? ' grey' : ''), [k ? pic(png(D.art[d].n), 'pix') : box('dxq', '?'), box('no', 'No. ' + String(d).padStart(3, '0')), box('b', k ? by[d].name : '???')], k ? { open: 'dexcard', arg: { d }, over: true } : null); })), close('Done', 'btn')], 'hbox dexbox', { maxWidth: '760px', maxHeight: '92vh', overflow: 'auto' }));
+    },
+    // every version of a Pokémon: its card, and beside it the back it is found under; a version you never had is a silhouette
+    dexcard(t, { d }) {
+      const cs = Object.values(C).filter(c => c.dex === d).sort((a, b) => (a.loc === 0) - (b.loc === 0) || a.level - b.level), own = keep('dexcards') || {}, fnd = keep('dexfound2') || {}, shs = keep('dexshiny') || {}, cg = keep('dexcaught') || {}, seen = keep('dex') || {}, n = cs.length, H = viewH(t);
+      const W = Math.min(t.W, 1100) - 24, Hh = H - 150; let cw = 70; for (let r = 1; r <= n; r++) { const per = Math.ceil(n / r), rr = Math.ceil(n / per), c = Math.floor(Math.min(300, (W - (per - 1) * 18 - per * 10) / (2 * per), (Hh - (rr - 1) * 14 - rr * 74) / rr / CH)); if (c > cw) cw = c; }
+      if (cw < 120) { const per = W >= 520 ? 2 : 1; cw = Math.floor(Math.min(190, (W - (per - 1) * 18 - per * 10) / (2 * per))); }          // too many to fit on one screen: they scroll
+      const ch = Math.round(cw * CH), known = !!seen[d] && !cs.some(c => own[c.id]), nums = dexNums().filter(x => seen[x]), step = by => t => { if (nums.length < 2) return; t.close(); t.open('dexcard', { d: nums[(nums.indexOf(d) + by + nums.length) % nums.length] }, true); };
+      const say = (c, k) => { const f = fnd[c.id] || []; return Object.assign(tell(...(k === 'loc' ? ['📍 Location', c.loc === 0 ? 'This version is a starter. It only comes to you if you choose it (or grow it) as your starter.' : f.length ? 'You have met this card in the wild at the places shown underneath.' : 'You have not met this card in the wild yet, so its place is still unknown.'] : k === 'cat' ? ['Caught', cg[c.id] ? 'This card has been in your collection.' : 'You have not had this card in your collection yet. Beating one in a fight only counts as seeing it.'] : ['✨ Shiny', shs[c.id] ? 'You have had a shiny one of these.' : 'You have never had a shiny version of this card. When you do, this tile lets you view it.'])), {}); };
+      const back = (c, kids, bg) => box('dxback', kids, Object.assign({ style: { width: cw + 'px', height: ch + 'px', background: bg } }, say(c, 'loc'))), chip = (on, icon, head, note, o) => btn('', 'dxchip' + (on ? ' on' : ''), Object.assign({ key: head, kids: [box('si', icon), box('b', head), box('sm', note)] }, o)), shy = t.v.shy || {};
+      return sheet([box('dxvs2', cs.map(c => { const have = !!own[c.id] || (known && c.loc !== 0 && c === cs.find(x => x.loc !== 0)), sh = !!shy[c.id] && !!shs[c.id], fl = fnd[c.id] || [];
+        const where = c.loc === 0 ? back(c, draw('back', ['oak', true]), 'transparent') : fl.length ? box('dxstack', fl.map((l, i) => box('dxat', back(c, draw('back', [l, true]), A.deckColours(l)[0]), { style: { left: i * 16 + 'px', top: (fl.length - 1 - i) * 8 + 'px' } })), { style: { width: cw + (fl.length - 1) * 16 + 'px', height: ch + (fl.length - 1) * 8 + 'px' } }) : back(c, [box('dxq2', '?'), box('dxlab', 'Location unknown')], 'linear-gradient(#37474f,#1c262b)');
+        return box('dxv2', [box('dxpair', [card({ id: c.id, sh: sh ? 1 : 0 }, { cw, cls: have ? '' : 'sil', anim: 'loop' }), where]), box('dxchips', [chip(!!cg[c.id], box('pbi'), 'Caught', cg[c.id] ? 'Yes' : 'Not yet', say(c, 'cat')), chip(!!shs[c.id], '✨', 'Shiny', shs[c.id] ? (sh ? 'Showing' : 'Tap to view') : 'Not yet', shs[c.id] ? { run: t => { t.v.shy = Object.assign({}, t.v.shy, { [c.id]: !sh }); } } : say(c, 'shy'))])], { key: 'v' + c.id }); }), { style: { maxHeight: H - 96 + 'px' } }),
+        box('hnav', [btn('◀', 'ib', { label: 'Previous', run: step(-1) }), btn('▶', 'ib', { label: 'Next', run: step(1) })])], { tall: true });
+    },
+    records(t) {
+      const size = choices().size, rec = (keep('scores') || {})[size] || {}, g = t.view.g, runs = (keep('hof') || []).slice().reverse(), on = n => !g || shown(g)(n), bosses = D.nodes.filter(n => n.kind === 'boss' && ((!n.elite && !n.final) || rec[n.id] != null || on(n)));
+      const tile = (n, key, label) => box('rectile' + (rec[key] != null ? ' got' : ''), [box('hmap whole', draw('scene', n)), box('b', label), box('recn', rec[key] != null ? [String(rec[key]), sm(' turns')] : '—')]);
+      return sheet(panel([h2('Hall of Fame'), box('hofl', runs.length ? runs.map(r => box('hofr', [box('hofh', [box('b', new Date(r.t).toLocaleDateString()), ' · ', box('b', String(r.turns)), ` turns · ${r.size === 'long' ? 'Extra Long' : 'Regular'}${r.ai ? ' · ' + ({ easy: 'Easy', normal: 'Normal', master: 'Hard' }[r.ai] || r.ai) : ''}`]), box('hofteam', sprites((r.team || []).filter(m => C[m.id])))])) : cap('Beat Lance to put your team here.', 18)),
+        cap('Your fewest turns. A turn is one challenge, won or lost.', 18), box('recgrid', [tile(null, 'game', 'Beat the game')].concat(bosses.map(n => tile(n, n.id, n.name)))), close('Done', 'btn')], 'hbox', { maxWidth: '640px' }));
+    },
+    // the "i" on the map: what is still in a deck, or whose cards a trainer plays. back: the trainer it was opened from; slot: the mystery place it was opened from
+    eye(t, x) {
+      const g = t.view.g, n = node(x.id), H = viewH(t);
+      if (n.kind === 'loc') {
+        const drawn = g.decks[n.loc] || [], disc = g.discard[n.loc] || [], here = count(drawn.concat(disc));
+        if (x.back) return sheet(panel([h2(n.name), box('bigpile', deck(n.loc, 120, { count: 1, plain: true })), box('eyelist', byType((g.deck0 && g.deck0[n.loc]) || here)), btn('‹ Back', 'btn alt', { open: 'eye', arg: { id: x.back } })], 'hbox', { height: 'auto', maxHeight: '92vh', overflow: 'auto' }));
+        const rows = byType(here);
+        return sheet(panel([box('infoi', 'i'), h2(n.name), box('locrow', [box('loccol', [box('bigpile', deck(n.loc, 200, { count: drawn.length + disc.length })), box('piles', [[drawn.length, 'in the draw pile'], [disc.length, 'in the discard pile']].map(([k, w]) => box('pbox', [box('b', String(k)), box('words', w)]))), cap('When the draw pile runs out, the discard pile is shuffled back in.', 17)]),
+          box('loccol', [box('hcap', [box('b', lvRange(n.loc)), ' · every card here, by type'], { style: { fontSize: '19px' } }), box('eyelist locgrid', rows.length ? rows : cap('Nothing left here.'))])])], 'hbox locinfo'));
+      }
+      if (!x.slot && slotOf(n) && secret(g, n)) {          // one of several trainers: how many there could be, and the ones you have met
+        const sl = SLOTS[slotOf(n)], seen = keep('trainers-seen') || {};
+        return sheet(panel([box('infoi', 'i'), h2(sl.name), box('oneof', ['One of ', box('b', String(sl.ids.length)), ' possible trainers. You will find out who when it opens.']), box('slotrow', sl.ids.map(id => (seen[id] ? btn('', 'slotc', { key: id, kids: [pic(who(node(id).art || id), 'pix'), box('b', node(id).name)], open: 'eye', arg: { id, slot: x.id } }) : box('slotc unk', [box('q', '?'), box('b', '?')])))), text(sl.ids.some(id => seen[id]) ? 'Tap one you have met to see their team.' : 'You have not met any of them yet.', 'hcap', { style: { fontSize: '16px', marginTop: '10px' } }), close('OK', 'btn')], 'hbox', { height: 'auto', maxWidth: '560px' }));
+      }
+      if (n.kind === 'visitor') { const d = D.specials.defs[n.special] || {}; return sheet(panel([box('infoi', 'i'), face(n) ? pic(face(n), 'pix infospr') : null, h2(n.name), cap(d.info || d.say || '', 21)], 'hbox', { height: 'auto', maxWidth: '520px' })); }
+      // a trainer: the backs of their cards, in the order they play (one you have seen them put down is face up), as big as the screen allows
+      const team = seenTeam(g, n), nT = Math.max(1, team.length), Wa = Math.min(t.W * .96, 1000) - 72, Hs = H * .92, gap = 12, s = Math.round(Math.max(150, Math.min(320, t.W * .42, Hs * .3))), nameH = Math.round(Math.max(34, Math.min(54, s / 5.2))), room = Hs - s - nameH * 1.5 - 70;
+      let w = 40; for (let r = 1; r <= 3; r++) { const per = Math.ceil(nT / r), q = Math.floor(Math.min(250, (Wa - (per - 1) * gap) / per, (room - (r - 1) * gap) / r / 1.42)); if (q > w) w = q; }
+      const bare = kids => box('gback', box('pilebay', kids, { style: { '--pw': w + 'px' } })), wide = { style: { width: w + 'px' } };
+      const cells = team.map(({ c: i, seen, k }) => { const c = C[i.id], ln = D.nodes.find(q => q.loc === c.loc);
+        if (seen) return box('gcell', card({ id: i.id, sh: i.sh }, { cw: Math.floor(w / 1.128), anim: 'loop', open: 'seen', arg: { id: x.id, k }, over: true }), wide);
+        if (c.trainerLegend) return box('gcell', bare(pile(draw('back', 'legend'), w, { count: 1, plain: true, dark: '#2a1160' })), wide);
+        return box('gcell', ln ? box('gback tap', deck(c.loc, w, { count: 1, plain: true }), { style: { '--pw': w + 'px' }, open: 'eye', arg: { id: ln.id, back: x.id }, label: ln.name }) : bare(pile(draw('back', 'star'), w, { count: 1, plain: true, dark: '#4527a0' })), wide); });
+      return sheet(panel([x.slot ? btn('‹ Back', 'btn alt', { open: 'eye', arg: { id: x.slot }, style: { alignSelf: 'flex-start', minHeight: '44px' } }) : null, A.hasScene(n.id) ? box('tscene', draw('portrait', n.id), { style: { width: s + 'px', height: s + 'px', borderRadius: Math.round(s / 9) + 'px' } }) : face(n) ? pic(face(n), 'pix infospr') : null, h2(n.name, { style: { fontSize: nameH + 'px', lineHeight: 1.1, margin: '6px 0 4px' } }), box('gline', cells, { style: { gap: gap + 'px !important', flexWrap: 'wrap !important' } })], 'hbox', { height: 'auto', maxHeight: '92vh', overflow: 'hidden', maxWidth: '96vw', paddingLeft: '14px', paddingRight: '14px' }));
+    },
+    // a trainer's card you have seen, big, with arrows to the others
+    seen(t, x) {
+      const l = seenTeam(t.view.g, node(x.id)).filter(q => q.seen).map(q => q.c), c = l[x.k], step = (t, d) => { t.close(); t.open('seen', { id: x.id, k: (x.k + d + l.length) % l.length }, true); }, many = l.length > 1; if (!c) return null;
+      return sheet([box('one', card({ id: c.id, sh: c.sh }, { cw: biggest(t, 130, 760), big: true, anim: 'loop', fresh: true, at: 'seen' + x.k, key: 'seen' + x.k })), box('hnav', [many ? btn('◀', 'ib', { run: t => step(t, -1) }) : null, close('Close', 'btn'), many ? btn('▶', 'ib', { run: t => step(t, 1) }) : null])]);
+    },
+    // ---- on the main menu ----
+    more: () => sheet(panel([h2('More'), btn('How to Play', 'btn alt', { open: 'help' }), btn('Hall of Fame', 'btn alt', { open: 'records' }), btn('Pokédex', 'btn alt', { open: 'dex' }), btn('Settings', 'btn alt', { do: 'settings', shut: true }), close()], '', COLUMN(420))),
+    // the saved games: tap one to carry on; the red cross deletes it (tap twice)
+    slots(t) {
+      const l = saved(t); if (!l.length) return null;
+      return sheet(panel([h2('Saved games')].concat(l.map(s => { const st = s.coll.find(c => c.starter) || s.coll[0], badges = D.nodes.filter(n => n.gym && s.done && s.done[n.id]).length, dice = Math.min(R.maxDice, R.startSlots + R.diceRewards.filter(q => q.some(id => s.done && s.done[id])).length);
+        return box('saverow', [btn('', 'slotb', { key: 'go' + s.file, off: !!s.stuck, kids: [st && st.id ? pic(mon(st.id, st.sh)) : null, box('words', [box('b', `${s.name || starterName(s)} · 🏅 ${badges}/8`), box('sm', `${s.stuck ? s.stuck + ' · ' : ''}${dice} ${dice === 1 ? 'die' : 'dice'} · ${s.coll.length} cards · ${ago(s.at)}`)])], do: 'continue', file: s.file }),
+          btn('🃏 ' + s.coll.length, 'slotx cards', { key: 'see' + s.file, open: 'team', arg: s.file, over: true, label: 'See the cards' }), btn('✕', 'slotx', { key: 'del' + s.file, confirm: 'Delete?', label: 'Delete', run: t => t.front.files.remove(s.file) })], { key: s.file }); })).concat(close()), '', { maxWidth: '460px', display: 'flex', flexDirection: 'column', gap: '10px' }));
+    },
+    team(t, id) {
+      const s = saved(t).find(q => q.file === id), cw = Math.max(110, Math.min(170, Math.floor((Math.min(t.W, 760) - 60) / 4))); if (!s) return null;
+      return sheet(panel([h2(`${s.name || starterName(s)}'s cards`), btn(`✎ ${s.name ? 'Rename' : 'Name'} this saved game`, 'chip rename', { run: t => { t.front.files.rename(id).then(() => t.redraw()); } }), box('cgrid', teamOf(s).map(c => card(c, { cw, anim: 'loop' }))), close('Close', 'btn')], 'hbox', { height: 'auto', maxHeight: '92vh', overflow: 'auto', maxWidth: '96vw' }));
+    },
+  };
+  // a trainer's cards in the order they play them, and which of them you have seen (k: its number among those)
+  function seenTeam(g, n) { const pool = ((g.seenCards || {})[n.id] || []).slice(); let k = 0; return (g.bosses[n.id] || []).map(c => { const i = pool.findIndex(q => q.id === c.id && !!q.sh === !!c.sh); if (i < 0) return { c, seen: false }; pool.splice(i, 1); return { c, seen: true, k: k++ }; }); }
+  const starterName = s => (D.starters.find(x => x.key === s.starter) || {}).name || 'Game';
+  // the saved games, newest first; stuck: why one cannot be played now (it can still be deleted)
+  function saved(t) {
+    return (t.front && t.front.files ? t.front.files.list() : []).map(f => { const g = (f.state && f.state.g) || (f.save && f.save.state && f.save.state.g) || {}; return { file: f.id, name: f.name, at: f.at, coll: g.coll || [], done: g.done, starter: g.starter, stuck: f.broken === 'newer' ? 'Needs the newest version: connect and reload' : f.broken || !g.coll ? 'From before the rules changed' : '' }; });
+  }
+
+  // ---------------- the main menu: the map itself, dealt out on the table, with the title and the buttons above it ----------------
+  let blank = null;
+  function front(t) {
+    const l = saved(t), one = l.length === 1 && !l[0].stuck, foot = `A game by Patrick Blim-Hockberger · Sprites © Nintendo / Game Freak / The Pokémon Company, for private play\nbuild: ${t.build}`; blank = blank || E.newGame({ seed: 1, starter: 'bulbasaur' });
+    return t.screen([t.lib ? { is: 'link', text: '', href: t.home, look: 'libback', kids: [box('chev', '‹'), ' Tabletop Library'] } : null,
+      box('mm2', [box('mhead', [box('logo', [box('small', 'Pokémon'), box('rl', 'Roll!')]), box('mmenu', [
+        l.length ? btn('Continue', 'tbtn go', Object.assign({ key: 'go' }, one ? { do: 'continue', file: l[0].file } : { open: 'slots' })) : null,
+        btn('New Game', 'tbtn ' + (l.length ? 'alt' : 'go'), { key: 'new', run: t => { Object.assign(t.v, { screen: 'new', seed: t.v.seed || Date.now() % 2147483647, pick: null }); } }), btn('More', 'tbtn more', { key: 'more', open: 'more' })])]), map(t, blank, true), text(foot, 'foot')], { key: 'mm' }), t.v.screen === 'new' ? oak(t) : null], 'app');
+  }
+  // Professor Oak and the starters: tap one, then Start
+  function oak(t) {
+    const s = choices(), v = t.v, shiny = E.starterShiny(v.seed || 0), cw = Math.max(100, Math.min(225, Math.floor((Math.min(t.W, 760) - 40 - 20) / 3), Math.floor((viewH(t) - 440) / 2 / CH)));
+    return box('oakov', box('oakbox', [box('oaktalk', [pic(who('OAK'), 'pix oak'), box('bubble', [box('who', 'Professor Oak'), text('This is the only Pokémon you will get that will **level up and evolve**. All the rest are static cards.', 'para'), text('Choose a starter you want to evolve with you as you progress through the game.', 'para')])]),
+      box('oakst', D.starters.map(st => card({ id: st.levels[R.startLevel - 1], sh: shiny === st.key ? 1 : 0 }, { cw, anim: 'loop', key: st.key, sel: v.pick === st.key, set: { pick: st.key } }))),
+      box('oakopts', [box('words', 'You:')].concat([['M', 'Boy'], ['F', 'Girl']].map(([k, w]) => btn('', 'chip avc' + (s.avatar === k ? ' on' : ''), { key: k, kids: [pic(who('PLAYER_' + k), 'pix'), w], run: () => choose('avatar', k) })))),
+      box('oakopts', [box('words', 'Computer:')].concat(['easy', 'normal', 'master'].map(k => btn(D.ai[k].label, 'chip' + (s.ai === k ? ' on' : ''), { key: k, run: () => choose('ai', k) })))), box('aiblurb', D.ai[s.ai].blurb),
+      box('oakgo', [btn('Back', 'btn ghost', { key: 'back', run: t => { Object.assign(t.v, { screen: '', seed: null }); } }), btn('Start', 'btn big', { key: 'start', off: !v.pick, go: t => ({ players: [{ kind: 'human', name: 'You' }], options: { ai: choices().ai, starter: t.v.pick }, seed: t.v.seed || undefined }) })])]), { key: 'oak' });
+  }
+
+  // ---------------- what stands over the table for a while ----------------
+  function news(t, g) {          // who has come, or what was spotted: read once
+    const n = g.notes[0]; if (!n || g.phase !== 'map') return null; const seen = { run: t => t.play({ move: 'clearnote' }) }, page = (banner, picture, words, go) => box('sheet', [box('banner', banner), picture, words, btn(go, 'btn big', seen)], Object.assign({ key: 'news', self: true }, seen));
+    if (n.startsWith('visitor:')) { const d = D.specials.defs[n.slice(8)]; return d ? page(d.name + ' is here!', pic(who(d.art), 'pix s224'), box('newsline', d.say || ''), `Go see ${d.name}!`) : null; }
+    if (n === 'rivals') { const f = node(g.final || 'F2'); return page(f.name + ' is here!', box('rowof', pic(who(f.id), 'pix s150')), box('newsline', `You beat the Elite Four! ${f.name} heard and came to challenge you. ${f.name} is waiting on the Indigo Plateau.`), `Go see ${f.name}!`); }
+    if (!n.startsWith('legend:')) return null; const c = C[n.slice(7)];
+    return page('A legendary was spotted!', pic(mon(n.slice(7), 0), 'pix s224'), box('newsline', c.name + ' is hiding at ' + D.locations.find(l => l.id === c.loc).name), 'Go find it!');
+  }
+  function lent(t, g) {          // a leader lends you dice for this battle
+    const b = g.battle; if (!b || !b.lend || t.v.lent === g.turn) return null; const n = node(b.node), have = E.slots(g), ok = { run: t => { t.v.lent = g.turn; } };
+    return box('sheet', [face(n) ? pic(face(n), 'pix s140') : null, box('box lend', [h2(n.name), cap(`You only have ${have} ${have === 1 ? 'die' : 'dice'} here. You can use ${b.lend === 1 ? 'this one' : 'these'} for this battle.${R.diceRewards.some(q => q.includes(n.id)) ? ' If you win, just keep it!' : ''}`, 21), btn('🎲 Thanks!', 'btn big', ok)])], Object.assign({ key: 'lent', self: true }, ok));
+  }
+  const oakSays = (picture, head, words, ok) => box('tip tipoak', [pic(picture, 'oak pix tipimg'), box('tipt', [box('b', head), box('words', words), btn('OK', 'btn', ok)])]);
+
+  // ---------------- what the engine asks for ----------------
+  const TIPS = {
+    placeGym: 'They put a card down. Pick one of your Pokémon, then tap the column it goes in. The rest of your Pokémon wait in reserve and step in when one is knocked out.',
+    place: 'They put a card down. Pick one of your Pokémon, then tap where it goes. If you have dice to spare you can bring more cards (they draw one more each time), or press Fight!',
+    dice: 'Everyone rolls one die per card. Tap a die, then tap the card that should use it (or drag it). Give out the dice you like, then 🔄 throws the rest again together, once a round: those stay as they land. Each card does something different on each number: the rows on the card show what.',
+    shiny: 'A shiny! Shinies have +1 heart more than usual.',
+    bill: 'Bill is here! He brought three evolutions. Beat them all and you may keep one you do not have yet.',
+    roll: 'Now tap anywhere to roll the dice for the next round.',
+    end: 'Win by knocking out every card on their side. A card that reaches 0 health is out right away.',
+  };
+  const vars = () => ({ sel: null, psel: null, die: null, msel: null, returning: false, slide: null, tweak: null, gsw: null, swap: null, picked: null, sure: null, noAuto: false, play: null, take: null, n: 0, due: 'start', thrown: null });
+  const theirs = b => !!b && ((b.stage === 'place' && b.pl && b.pl.side === 1) || (b.stage === 'match' && b.mt && b.mt.side === 1));
+  // a lone card with a lone spot goes down by itself (unless you took it back, or it is weak to what it would face); with several spots it is already picked
+  function lone(t, b) { if (!b || b.stage !== 'place' || !b.pl || b.pl.side !== 0 || b.pl.optional || t.v.noAuto) return null; const h = E.handOf(b, 0); if (h.length !== 1) return null; const k = handId(h[0]), s = E.slotsFor(b, 0); return { k, spot: s.length === 1 && !(s[0].join != null && weakTo(b, h[0].id, s[0].join)) ? s[0] : null }; }
+  const readyUp = t => { const q = lone(t, t.view.g && t.view.g.battle); if (q && !q.spot) t.v.sel = q.k; };
+  const PLACES = { map: { x: 0, y: 0 }, battle: { in: 'map' }, result: { in: 'map' }, won: { x: 1, y: 0 } };
+  const KEPT = ['dex', 'hof', 'scores', 'trainers-seen', 'dexfound2', 'dexcards', 'dexshiny', 'dexcaught', 'tips', 'set'];
+
+  return {
+    css: typeof PokemonRollTheme === 'undefined' ? '' : PokemonRollTheme, art: A.art, vars, toast: 2400,
+    carry: KEPT.map(k => ['look-' + k, store.prefix + k, 'pokemon-roll-' + k]),
+    front, sheets,
+    screen(t) {
+      const g = t.view.g; if (!g) return null; const sig = t.v.sig && !t.marked('sig') ? t.v.sig : null;
+      return t.screen([box('app', g.phase === 'map' ? map(t, g) : g.phase === 'battle' ? fight(t, g) : g.phase === 'result' ? result(t, g) : g.phase === 'won' ? champion(t, g) : null, { key: 'view' }), news(t, g), lent(t, g), sig ? oakSays(who(sig.art), sig.name, '“' + sig.line + '”', { run: t => { t.v.sig = null; } }) : null]);
+    },
+    // a touch that is on nothing: the dice, the next round, or the rest of the cards that are coming
+    nothing(t) {
+      const g = t.view.g, b = g && g.phase === 'battle' ? g.battle : null; if (seqAll(t)) { t.redraw(); return; } if (!b || t.replaying) return; const S = scene(t, g);
+      if (S.wait && !t.v.returning && !t.v.slide) { t.v.thrown = null; act(t, { t: 'rollseen' }); } else if (S.next && !t.tip) act(t, { t: 'next' });
+    },
+    roll: { ms: 700, when: mv => mv.move === 'act' && (mv.args.a.t === 'rollseen' || mv.args.a.t === 'reroll') },
+    landed(t, mv) { if (mv.move === 'act' && mv.args.a.t === 'rollseen') t.v.due = 'dice'; },
+    after(t, mv, before) {
+      const v = t.v, a = mv.move === 'act' ? mv.args.a : { t: mv.move }, g = t.view.g, b = g.phase === 'battle' ? g.battle : null, was = before.g.phase === 'battle' ? before.g.battle : null; v.n++;
+      if (before.g.phase === 'map') { if (g.phase !== 'map') v.deal = true; } else v.from = null;
+      if (a.t === 'go') { const { n, deal, from } = v; Object.assign(v, vars(), { n, deal, from }); }
+      if (a.t === 'place') v.noAuto = false; if (a.t === 'pickup') v.noAuto = true;
+      if (['place', 'pickup', 'rearrange', 'ready', 'drawwild', 'matchslide', 'matchpass'].includes(a.t) || mv.move === 'their') { if (a.t !== 'rearrange') v.sel = null; v.psel = v.msel = null; }
+      record(g); if (!b) { v.play = null; if (was) t.film(null); }
+      if (a.t === 'next') v.die = null;
+      if (a.t === '_go') start(t);
+      if (['choose', 'decide', 'alloc'].includes(a.t) && b && !(a.t === 'alloc' && b.ask)) { if (v.play) { read(t); v.play.waiting = false; next(t); } else start(t); }
+      if (b && was && b.units && was.stage === 'place') {
+        const S = scene(Object.assign(Object.create(t), { v: Object.assign({}, v, { sel: null }) }), before.g), deckAt = t.at('deck');
+        const u = mv.move === 'their' ? b.units.filter(x => x.side === 1 && !x.ko).pop() : null;
+        if (u) {          // a card out of their deck
+          const k = unitKey(g, u.uid); if (u.sh) t.mark('burst-' + k, '', 1000);
+          if (deckAt && b.stage === 'place') { t.mark('fly-' + k, '', 2450, { top: node(b.node).kind === 'loc' ? draw('back', node(b.node).loc) : draw('guest', node(b.node).art) }); t.fx({ kind: 'keys', of: 'deck', ms: 500, ease: 'linear', keys: [{ transform: 'none' }, { transform: 'translate(-3px,-5px) rotate(-2deg)', offset: .1 }, { transform: 'none' }] }); }
+          t.mark('drawn', '', 2500);
+          if (b.kind === 'boss' && b.sigId != null && u.id === b.sigId && !was.sigShown && b.sigShown) { const n = node(b.node), ls = D.sigLines; v.sig = { name: n.name, art: n.art || n.id, line: ls[(n.id.charCodeAt(0) + n.id.charCodeAt(n.id.length - 1)) % ls.length].replace('{mon}', C[u.id].name) }; t.mark('sig', '', 2700); }          // (once its card has turned over the trainer says something about it)
+        }
+        if (a.t === 'place') { const x = b.units.filter(q => q.side === 0 && q.sh && !q.ko && !was.units.some(w => w.uid === q.uid && !w.ko)).pop(); if (x) t.mark('burst-' + unitKey(g, x.uid), '', 1000); }
+        if (b.stage !== 'place') {          // the fight starts: what is left of your hand, and the deck, fly away
+          t.mark('fan', '', 600, Object.assign(S, { away: true, sel: null, cards: E.handOf(was, 0).filter(c => !(a.t === 'place' && handId(c) === a.uid)) }));
+          if (deckAt) { const n = node(was.node); t.mark('deck', '', 650, { top: n.kind === 'loc' ? deck(n.loc, deckAt.w, { count: E.deckSize(before.g, n.loc) }) : pile(draw('guest', n.art), deckAt.w, { dark: '#283593', count: 0 }), at: { left: deckAt.x - deckAt.w / 2 + 'px', top: deckAt.y - deckAt.h / 2 + 'px', width: deckAt.w + 'px' } }); }
+        }
+      }
+      // damage from an ability when a card enters a column shows on the card straight away
+      if (b && mv.move === 'act' && b.entered && b.entered.length) { const k = g.turn + ':' + b.round + ':' + JSON.stringify(b.entered); if (v.entered !== k) { v.entered = k; for (const x of b.entered) t.mark('in-' + unitKey(g, x.u), '', 1500, x.n); } }
+      if (a.t !== 'rollseen' && !v.play) v.due = v.due === 'round' ? 'round' : 'move'; readyUp(t);
+    },
+    fresh(t) { t.film(null); const { deal, n } = t.v; Object.assign(t.v, vars(), { n: (n || 0) + 1, deal: t.view.g && t.view.g.phase === 'map' ? deal : true, resFor: null, sig: null }); if (t.view.g) { record(t.view.g); readyUp(t); } },
+    // what goes on by itself: their cards one at a time, a lone card of yours, the cards that come one by one, the next round
+    cue(t) {
+      const g = t.view.g, b = g && g.phase === 'battle' ? g.battle : null, v = t.v; if (!g || t.replaying) return null; const s = coming(t);
+      if (s) return { key: s.key + s.shown, ms: s.ms, run: t => { t.v.seq = { key: s.key, shown: s.shown + 1 }; } };
+      if (!b || !t.drives) return null;
+      if (theirs(b)) return { key: 'their' + v.n, ms: 650, move: { move: 'their' } };
+      const q = lone(t, b); if (q && q.spot) return { key: 'lone' + v.n, ms: 450, run: t => act(t, Object.assign({ t: 'place', side: 0, uid: q.k }, q.spot)) };
+      if (b.stage === 'resolved' && !v.play && !t.tip && !E.hauntAsk(b) && !(b.fzAsk && b.fzAsk.length)) return { key: 'next' + v.n, ms: 1300, run: t => act(t, { t: 'next' }) };
+      return null;
+    },
+    camera: { places: PLACES, at: t => { const g = t.view && t.view.g; return g && PLACES[g.phase] ? g.phase : null; }, moves: { 'map>battle': 'wipe-thump', 'battle>result': 'fade', 'result>battle': 'fade', 'battle>won': 'thump', 'result>won': 'thump' } },
+    // a card or a die under a finger: where it can go lights up, and what it is let go on decides
+    drag: {
+      ghost: (t, piece) => (/^die#/.test(piece) ? box('die ghost', String(t.view.g.battle.dice[0][+piece.slice(4) - 1])) : null),
+      lift(t, piece) { const b = t.view.g.battle, c = E.handOf(b, 0).find(c => handPiece(c) === piece); if (b.stage === 'place') { t.v.sel = c ? handId(c) : null; t.v.psel = null; } },
+      drop(t, piece, move, target) {
+        const v = t.v, b = t.view.g.battle, spot = /^slot:field:(\d+):0$/.exec(target || ''), gap = /^gap:field:(\d+)$/.exec(target || '');
+        if (/^die#/.test(piece)) { const i = +piece.slice(4) - 1, had = Object.keys(b.asg[0]).find(k => b.asg[0][k].dice.includes(i)), u = b.units.find(x => x.side === 0 && !x.ko && unitPiece(x) === target); if (u && +had !== u.uid) give(t, u.uid, i); else if (!u && had !== undefined) act(t, { t: 'unassign', side: 0, uid: +had }); return false; }
+        const c = E.handOf(b, 0).find(c => handPiece(c) === piece), u = b.units.find(x => x.side === 0 && !x.ko && unitPiece(x) === piece);
+        if (c) { const k = handId(c); v.sel = null; if (gap) act(t, { t: 'place', side: 0, uid: k, at: +gap[1] }); else if (spot && E.slotsFor(b, 0).some(s => s.join === +spot[1])) join(t, k, +spot[1]); return false; }
+        v.sel = v.psel = null; v.noAuto = false; if (u && spot && +spot[1] !== E.colIdx(b, u.uid)) act(t, { t: 'rearrange', side: 0, uid: u.uid, join: +spot[1] }); else if (u && target === 'hand@0') act(t, { t: 'pickup', uid: u.uid }); return false;
+      },
+    },
+    // Professor Oak's tips, one after a move; one on show stays until OK
+    tip(t) {
+      const v = t.v, g = t.view.g, b = g && g.battle, q = k => ({ key: k, text: TIPS[k] }); if (t.tip) return [q(t.tip)]; if (!b || !v.due || v.play || theirs(b) || t.marked('drawn') || t.replaying) return []; const l = lone(t, b); if (l && l.spot) return [];
+      if (v.due === 'round') return [q(b.out === 'hero' || b.out === 'gm' ? 'end' : 'roll')];
+      return [b.isBill && 'bill', b.units.some(u => u.sh) && 'shiny', b.stage === 'place' && b.pl && (b.mode === 'wild' ? 'place' : 'placeGym'), v.due === 'dice' && b.stage === 'assign' && 'dice'].filter(Boolean).map(q);
+    },
+    tipNote: (t, q) => oakSays(who('OAK'), 'Professor Oak', q.text, { do: 'seen', also: t => { t.v.due = null; } }),
+    drawn(t) { const g = t.view && t.view.g; if (!g || !g.coll) return; dexUp(g); if (g.phase === 'map') note1('trainers-seen', D.nodes.filter(n => slotOf(n) && shown(g)(n) && !secret(g, n)).map(n => n.id)); },
+    tips: false, sounds: false, endSounds: false, autoMoves: false,
+    // Settings: You, Computer, tips
+    settings: ctx => { const s = choices(); return [
+      { id: 'avatar', label: 'You', choices: [['M', 'Boy'], ['F', 'Girl']].map(([k, l]) => [k, l, who('PLAYER_' + k)]), get: () => choices().avatar || 'M', set: x => choose('avatar', x) },
+      { id: 'ai', label: 'Computer', note: D.ai[s.ai].blurb, choices: ['easy', 'normal', 'master'].map(k => [k, D.ai[k].label]), get: () => choices().ai, set: x => { choose('ai', x); if (ctx.inGame && ctx.play) ctx.play({ move: 'ai', args: { level: x } }); } },
+      'tips', 'again', 'speed', 'text', 'lang']; },
+    resets: [
+      { id: 'game', label: 'Saved games', note: 'All of them: your team, your badges and how far you got', keys: ['look-at:*', 'look-save', 'look-recorded'] },
+      { id: 'dex', label: 'Pokédex', note: 'Every Pokémon and trainer you have met. A saved game you keep adds its own cards again when you open it.', keys: ['look-dex*', 'look-trainers-seen', 'dex*', 'trainers-seen'] },
+      { id: 'hof', label: 'Hall of Fame', note: 'Every time you became Champion, and your records', keys: ['look-hof', 'look-scores', 'hof', 'scores'] },
+      { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'Boy or girl, the computer’s level, and tips on or off', keys: ['look-set', 'look-teach', 'set'] }],
+  };
+})();
+if (typeof module !== 'undefined') module.exports = PokemonRollTable;

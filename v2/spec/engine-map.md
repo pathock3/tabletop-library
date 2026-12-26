@@ -24,6 +24,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-map.js` | Its board of hex spaces: `t.map`, `t.space`, `t.way`, `t.counter`, `t.spot`. |
 | `engine/scene-loose.js` | Its pieces that lie above the table and fly from place to place: `t.loose`, with light and sparks (`flash`, `burst`). |
 | `engine/scene-film.js` | Its short films above the table: `t.film`, `t.filming` (Torn Treasure's two halves that fly together, its chest). |
+| `engine/scene-drawn.js` | What it does to parts once they lie on the page: `enter`, `grows`, `shrink`, `side`, and pictures that move, `t.sprite` (Pokémon Roll!). |
 | `engine/look.js` | Runs a game's own look in place of the engine's table (only games not yet moved to a layout). |
 | `engine/shell.js` | The page around the table: new-game screen, menu, Settings screen, tips, pass-the-iPad screen, prompts, end screen. |
 | `engine/table.js` | Undo and Redo buttons, the online panel, who is connected, a guest's and a watcher's view. |

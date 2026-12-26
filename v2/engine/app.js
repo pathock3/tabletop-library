@@ -546,7 +546,7 @@
       const done = typeof back === 'function' ? back : resume;
       shell.settingsScreen({
         who: whose(),
-        rows: () => TL.settings.rows(G, store, { inGame: screen === 'table', store, campaign: C, camp }),
+        rows: () => TL.settings.rows(G, store, { inGame: screen === 'table', play: mv => playNow(mv), store, campaign: C, camp }),
         onChange: r => { if (r.id === 'again') shell.forgetTips(); if (r.id === 'sound' && shell.settings.sound && TL.sound) TL.sound.play('tick'); if (OWN && OWN.settingChanged) OWN.settingChanged(r.id); if (screen === 'table') render(); },
         onReset: () => openReset(() => openSettings(back)),
         onClose: done,

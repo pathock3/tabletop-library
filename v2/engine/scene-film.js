@@ -3,13 +3,16 @@
    player, a chest that opens. Its actors are parts like any other, put where the table's own parts stand and moved by keyframes. While it
    plays, a touch anywhere takes it to its end.
 
-     t.film(name, { make(at) -> [actor, …], ms, value, settle, landed(t), then(t) })       false when nothing may move (then nothing is shown and nothing of it is called)
+     t.film(name, { make(at) -> [actor, …], ms, value, settle, moments, lets, told, landed(t), then(t) })       false when nothing may move (then nothing is shown and nothing of it is called)
        make: asked once the table is drawn as it now is. at(key) -> { x, y, w, h }: the middle and the size of the part or piece with that key, or null
          (t.at outside a film); null instead of actors: no film after all, straight to its end
        actor: { look, kids, x, y, w, h, style, moves }       something that is there for the film: its middle, its size (h: as w), what is in it
               { on: key, moves }                             a part of the table itself, moved for a moment
-         moves: [{ keys: [keyframe, …], ms, delay, ease: 'in' | 'out' | 'inout' | 'pop', of: '.look', back: true }]       of: something inside the actor; back: as it was, afterwards
+         moves: [{ keys: [keyframe, …], ms, delay, ease: 'in' | 'out' | 'inout' | 'pop', of: '.look', back: true }]       of: something inside the actor; back: as it was, afterwards; late: nothing of it shows before its delay is over
        ms: how long until its actors go. landed(t): called then. settle: how long the table is left as it is after that. then(t): what follows (the turn ends, say)
+       moments: [[ms, t => …], …]      what happens on the table itself meanwhile (a card is hit); a touch that ends the film brings those that are left, in their order
+       lets: true: a part that can be touched still answers a touch. told: true: it tells what happened, so it is played with reduced motion too (nothing moves then, its moments come in time)
+     t.film(null)   the film is over, and nothing more of it is called
      t.filming      { name, value, settling } while it plays, else null: so the table can leave out what the film is showing
    ===================================================================== */
 (function (root) {
@@ -26,7 +29,7 @@
       if (e) todo.push([e, a]);
     }
     R.appendChild(layer);
-    for (const [e, a] of todo) for (const m of a.moves || []) for (const x of m.of ? e.querySelectorAll(m.of) : [e]) if (x.animate) runs.push(x.animate(m.keys, { duration: m.ms * speed, delay: (m.delay || 0) * speed, easing: EASE[m.ease] || m.ease || 'linear', fill: m.back ? 'none' : 'both' }));
+    for (const [e, a] of todo) for (const m of a.moves || []) for (const x of m.of ? e.querySelectorAll(m.of) : [e]) if (x.animate) runs.push(x.animate(m.keys, { duration: m.ms * speed, delay: (m.delay || 0) * speed, easing: EASE[m.ease] || m.ease || 'linear', fill: m.back ? 'none' : m.late ? 'forwards' : 'both' }));
     return { stop() { for (const r of runs) { try { r.cancel(); } catch (e) { /* it is over */ } } layer.remove(); } };
   }
   S.film = { play, css: `

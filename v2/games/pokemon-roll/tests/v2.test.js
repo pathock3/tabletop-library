@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'rules', 'bots', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
+for (const f of ['data', 'rules', 'bots', 'pieces', 'art', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
 const L = vm.runInThisContext('({ GAME_DATA, Engine, Bots, PokemonRollGame, PokemonRollPieces })');
 const { PokemonRollGame: G, GAME_DATA: D } = L;
 
@@ -177,14 +177,14 @@ test('pieces (SPEC 3.9): shiny stars, health counters, statuses, badges, trainer
   assert.ok(!D.nodes.some(n => n.die && n.die.length));
 });
 
-test('its own screens, and the engine moves they use', () => {
-  const L = G.look;
-  assert.ok(L && L.mount && L.render && L.start && L.end, 'a look with its front screen and Champion screen');
+test('its table, and the engine moves its buttons use', () => {
+  const L = G.table;
+  assert.ok(!G.look && L && L.screen && L.front && L.sheets.dex && L.sheets.slots, 'a layout of the engine\'s table with its main menu, Pokédex and saved games');
   assert.equal(L.autoMoves, false); assert.equal(L.tips, false); assert.equal(L.sounds, false);
-  // the v1 screen's own changes to a game are engine moves: the other trainers' level, a note read, Keep playing
+  // what its buttons change besides the rules' actions are engine moves: the other trainers' level, a note read, Keep playing
   let s = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'bulbasaur' } });
-  assert.equal(s.g.phase, 'map', 'a starter chosen on the v1 menu starts the game on the map');
-  assert.equal(TL.view(G, s, 0).g.seed, s.g.seed, 'the view carries the game for the v1 screen');
+  assert.equal(s.g.phase, 'map', 'a starter chosen on the main menu starts the game on the map');
+  assert.equal(TL.view(G, s, 0).g.seed, s.g.seed, 'the view carries the game for the table');
   s = TL.apply(G, s, 0, { move: 'ai', args: { level: 'master' } }).state; assert.equal(s.g.ai, 'master');
   s.g.notes.push('rivals'); s = TL.apply(G, s, 0, { move: 'clearnote' }).state; assert.equal(s.g.notes.length, 0);
   assert.equal(TL.apply(G, s, 0, { move: 'keepgoing' }).ok, false, 'Keep playing only once Champion');

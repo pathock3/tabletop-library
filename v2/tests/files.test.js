@@ -131,9 +131,10 @@ test('the page: Pok\u00e9mon Roll!\u2019s five slots all show; continue, name, d
   const rows = () => [...p.d.querySelectorAll('.slotb')];
   try {
     tap(p, button(p, /^Continue/)); await later(20); assert.equal(rows().length, 5); assert.equal(rows().filter(r => r.disabled).length, 1); assert.match(p.d.body.textContent, /From before the rules changed/); assert.match(rows()[0].textContent, /2 h ago/);
-    const id = rows()[0].dataset.slot; tap(p, p.d.querySelector(`[data-act=slotteam][data-slot="${id}"]`)); await later(10); tap(p, button(p, /Name this saved game/)); await later(10);
-    const box = p.d.querySelector('.sh-card input'); assert.ok(box); box.value = 'Gym run'; tap(p, button(p, /Save the name/)); await later(20); assert.match(p.d.body.textContent, /Gym run/); tap(p, p.d.querySelector('[data-act=closeslotteam].btn')); await later(10); assert.match(rows()[0].textContent, /Gym run/);
-    const gone = rows().find(r => r.disabled).dataset.slot, del = () => p.d.querySelector(`[data-act=delslot][data-slot="${gone}"]`); tap(p, del()); await later(10); assert.equal(rows().length, 5, 'it asks first'); assert.equal(del().textContent, 'Delete?'); tap(p, del()); await later(10); assert.equal(rows().length, 4);
+    const at = (what, r) => r.parentNode.querySelector(`[data-key^="${what}"]`), last = () => [...p.d.querySelectorAll('.t-shade')].pop();
+    tap(p, at('see', rows()[0])); await later(10); tap(p, button(p, /Name this saved game/)); await later(10);
+    const box = p.d.querySelector('.sh-card input'); assert.ok(box); box.value = 'Gym run'; tap(p, button(p, /Save the name/)); await later(20); assert.match(last().textContent, /Gym run/); tap(p, [...last().querySelectorAll('button')].find(b => /^Close/.test(b.textContent))); await later(10); assert.match(rows()[0].textContent, /Gym run/);
+    const gone = rows().find(r => r.disabled).dataset.key, del = () => at('del', rows().find(r => r.dataset.key === gone)); tap(p, del()); await later(10); assert.equal(rows().length, 5, 'it asks first'); assert.match(del().textContent, /Delete\?/); tap(p, del()); await later(10); assert.equal(rows().length, 4);
     tap(p, rows()[0]); await later(80); assert.equal(p.w.APP.save.game, JSON.parse(texts[2]).game); p.w.APP.toStart(); await later(20);
     await started(p, 'pokemon-roll', 99); p.w.APP.toStart(); await later(20); tap(p, button(p, /^Continue/)); await later(20); assert.equal(rows().length, 5); assert.deepEqual(p.errors, []);
   } finally { p.close(); }

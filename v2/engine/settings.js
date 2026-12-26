@@ -11,7 +11,7 @@
    in any game counts, one never touched does not.
 
    A game lists its rows in the order that suits it, shared ones by name, in game.settings (or look.settings): a list, or a
-   function giving one, asked again each time the screen is drawn. A shared row it leaves out is added at the end, so a new shared
+   function giving one, asked again each time the screen is drawn (its argument: { inGame, play(move), campaign, camp }). A shared row it leaves out is added at the end, so a new shared
    setting reaches every game; Reset game data always comes last.
      'sound' 'speed' 'text' 'lang'             the shared ones
      'undo'                                    the undo rule, Fair play or Playtest (kept with each game; table.js obeys it)

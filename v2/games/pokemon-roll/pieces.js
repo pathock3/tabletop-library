@@ -67,6 +67,8 @@ const PokemonRollPieces = (() => {
   const x = C.xml;
   const el = t => D.elements[Object.keys(D.elements).find(k => k.toLowerCase() === String(t || '').toLowerCase())] || D.elements.Normal;
   const SHINY = 100000;          // a card on the screen is copy (kind * 100000 + key * 2 + shiny): an odd copy from 100000 up is the shiny one
+  const KIND = { unit: 1, hand: 2, coll: 3, pick: 4, starter: 5, evo: 6 };          // a unit in a fight, a card in your hand, one you own, one to pick, a starter
+  const cardPiece = (kind, key, id, sh) => pieceId(id) + '#' + (KIND[kind] * SHINY + key * 2 + (sh ? 1 : 0));
   const isShiny = copy => copy >= SHINY && copy % 2 === 1;
   // a sprite from the game's own art (PNG): its picture, and the first frame of a strip of frames
   function spriteOf(dex, shiny) {
@@ -147,5 +149,5 @@ const PokemonRollPieces = (() => {
 
   // Which physical card a card id in the game's state is (every card is one of a kind).
   const uidOf = cardId => C.uid(pieceId(cardId), 1);
-  return { csv, components, faces, layout, uidOf, pieceId, deckOf, moveText, SHINY };
+  return { csv, components, faces, layout, uidOf, pieceId, deckOf, moveText, SHINY, cardPiece };
 })();

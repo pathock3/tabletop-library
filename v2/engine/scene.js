@@ -14,6 +14,7 @@
        screen(t)             the table: a part (or a list of them)
        front(t)              the main menu; t.saved, t.savedGame(), and buttons with go: { players, options } or do: 'continue'
        sheets: { name(t, arg) -> { title, kids, look, stay } }        pop-ups, opened by a part's `open: 'name'` (live: true, what happens by itself goes on behind it;
+                             a part with `open: 'name', over: true` opens it on top of the one that is there, and closing it brings that one back; swipe(t, 1 or -1): a finger that goes left or right over it;
                              by: key, it stands under the part with that key, or above it, with an arrow to it, and that part stays lit)
        menu(t)               the rows of the one menu (t.menu)
        after(t, move, before)      something to do after a move made here (open a pop-up)
@@ -26,6 +27,7 @@
        fresh(t, before)      the game changed from elsewhere (a computer player, Undo, online, a reload): forget what the screen was in the middle of (before: the view until now,
                              or null for another game)
        carry                 [[name, old name], …]: what this device kept for the game before it was on the engine (saves.js, TL.saves.carry)
+       toast: ms             how long a note (t.toast) stays: 1500
        errors                what to say when a move is refused: { code: 'words' } or a function
        vars                  the screen's own values to start with (t.v), afresh for every new game
        cue(t)                what happens by itself at this moment: { key, fx: [effects], ms, then what a part would do (move, do, set, run) }.
@@ -35,7 +37,7 @@
        tip(t)                first-time tips: what could be told now, most important first: [{ key, title, text, … }]. The first one this device has not
                              seen opens as a pop-up (sheets.tip(t, tip) draws it; without it: title, text, Got it). The rows 'tips' and 'again' of
                              Settings are then the engine's. tipKey: the name they are kept under ('tips'; with a * each has its own).
-                             tipNote: 'Tap to close'   as a note above the table instead (.t-tip), there while it is true and until it is tapped
+                             tipNote: 'Tap to close', or (t, tip) => parts, with a button that has do: 'seen'   as a note above the table instead (t.tip: the key of the one on show) (.t-tip), there while it is true and until it is tapped
        motion                how pieces move when they change place: { ms, enter: 'right' | 'fade' } (engine/motion.js); true for the usual.
                              from(piece, zone): the key of the part a new piece flies in from (its deck); only(piece): which ones may move; easing; glow: true, a new one lights up as it lands
        sizes(t)              sizes for the whole theme, worked out from t.W and t.H: { '--u': 1.2 }
@@ -49,6 +51,8 @@
                              where t.drives). t.live(t => part) is a part drawn again at every tick without the rest of the table: a sand timer (nothing in it can be touched)
        nothing(t)            a touch on nothing at all
        drag: { hold: true }  a piece that is dragged stays under the finger where it was taken
+             ghost(t, piece) => part      what is under the finger, when it is not simply the piece; lift(t, piece): it was picked up (show where it may go); the target under it is t-over;
+             drop(t, piece, move or null, target)      it was let go: false when that move is not to be made (yet)
        drawn(t)              after every drawing (to remember something on the device)
        settings, resets, tips, sounds, endSounds, autoMoves, split, frontMove     as in tabletop.js, "A table of the game's own"
      }
@@ -58,6 +62,7 @@
      t.open(name, arg)  t.close()  t.toast(text)  t.play(move)  t.redraw()
      t.unpick()  nothing is picked any more      t.copy(text)  onto the clipboard
      t.mark(keys, look, ms, value)  parts and pieces that have a look for a while (a tile that goes up in smoke); t.marked(key) -> { look, value } or null
+     t.safe  { top, bottom }: what a tablet's status bar and home bar take off the table, in px
      t.at(key)  where a part or a piece stood when the table was last drawn: { x, y, w, h }, its middle and its size      t.replaying  the game is only being played back
      t.film(name, …)  a short film above the table, t.filming (scene-film.js)
      t.tell()  every number that is counting up (t.count) is there at once      t.hold(on)  the next computer player waits for a tap      t.hurry()  it plays its turn out at once
@@ -65,18 +70,19 @@
      t.tips.on()  t.tips.set(on)                            first-time tips        t.who  the player this device is set to (profiles.js)
      t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'wave', each, times },
                            { kind: 'hop', of: pieces, size, ms, delays }, { kind: 'no', of: pieces } (it shakes its head), { kind: 'shake', zone, by, ms }, { kind: 'light', of }
-                           (it lights up), { kind: 'say', text, who, face, colour } (somebody at the table says something: say.js), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another).
+                           (it lights up), { kind: 'keys', of, keys, ms, delay, ease } (your own keyframes, or (at, me) => keyframes), { kind: 'say', text, who, face, colour } (somebody at the table says something: say.js), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another).
                            Asked for while a move is made (after, landed), they start once its new pieces are drawn. hop with appear: true: it comes out of nothing
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
    What a part does when touched (any part may have one):
      tap: target       makes the legal move on that target (off while there is none)       move: { move, args }   makes that move
      pick: id, value   ticks it for the move `id` that takes several (ui.select)           commit: id            makes that move
      set: { name: value }   changes the screen's values      open: 'sheet', arg      close: true
-     go: { players, options, seed, level }   starts a game (or a function that says so as it is touched)     do: 'continue' | 'home' | 'again' | 'settings' | 'help' | 'replay' | 'ready' | 'menu:<row>'
+     go: { players, options, seed, level }   starts a game (or a function that says so as it is touched)     do: 'continue' | 'home' | 'again' | 'settings' | 'help' | 'replay' | 'ready' | 'seen' | 'menu:<row>'
                             (do: 'home', at: { name: value }   the main menu starts with these values, so it can open on another of its screens)
      confirm: 'Tap again …'   asks for a second tap, with these words instead of its own        run: t => …  something else
      off: true (not now), why: 'words' (said when it is touched while it is off), on: true (chosen), key (which one it is, when its place can change), quick: true (as the finger lands; 'lift': as it lifts, also with several fingers at once),
      change: [value, look, ms]   when value is another than when it was last drawn, the part (it needs a key) has that look for ms: a tile that turns over
+     within: ms (the second tap of `confirm` is waited for so long), hold: t => … (a finger that stays on it), swipe: (t, 1 or -1) => …, self: true (only the part itself, not what lies in it), enter, grows, shrink, side (scene-drawn.js)
      shut: true (close the pop-up it is in first), fit: { cols, lines, ratio, gap } (the biggest pieces that fit in this part: sets --w and --g;
                             with tall and wide, the slimmest and the widest a piece may be, --w and --h; max: the widest; pad: [x, y])
      A zone may have order: (from, to) => move: its pieces can be dragged into another order (the one under the finger is t-before or t-after). t.art(name, args,
@@ -135,7 +141,7 @@
   part('choice', (p, c) => ({ inner: c.draw(p.list.map(([v, label, more]) => Object.assign({ is: 'button', text: label, look: p.chip || 'chip', on: v === p.value, key: 'choice-' + v }, p.act(v), more))) }), (value, list, act, o) => Object.assign({ value, list, act }, typeof o === 'string' ? { look: o } : o));
   // numbers
   part('score', p => ({ inner: `<b>${rich(p.value)}</b>` + (p.note !== undefined ? `<small>${rich(p.note)}</small>` : '') }), (value, note, o) => Object.assign({ value, note }, typeof o === 'string' ? { look: o } : o));
-  // a number that counts up one by one when it grows: t.count(value, { key, step: ms, delay: ms, of: '/20' }) (each step: the class bump); over: ms, all of it in that time (bump at the end)
+  // a number that counts up one by one when it grows (down: true, also down when it gets less; step may be how-many => ms): t.count(value, { key, step: ms, delay: ms, of: '/20' }) (each step: the class bump); over: ms, all of it in that time (bump at the end)
   part('count', (p, c) => ({ attr: ` data-count="${c.bind(p, 'count')}"`, inner: c.counted(p), cls: c.bumped(p) }), (value, o) => Object.assign({ value }, o));
   // a meter: n of `of` filled, drawn with an icon each (at most `max` drawn, then +more), or `none` in words when empty
   part('meter', p => { const of = p.of === undefined ? p.n : p.of, shown = Math.min(Math.max(p.n, of), p.max || 99), more = p.n > shown ? '+' + (p.n - shown) : '';
@@ -183,11 +189,11 @@
       const P = PART[n.is]; if (!P) throw new Error('table: there is no part "' + n.is + '"');
       const act = ACTS.find(a => n[a] !== undefined), st = act ? c.state(n, act) : {};
       const p = st.words !== undefined ? Object.assign({}, n, { text: st.words, note: undefined }) : n, r = P(p, c);
-      const tag = r.tag || 'div', off = act ? !!(n.off || st.off) : !!n.off, why = off && n.why !== undefined, live = (act && !off) || why;
+      const size = n.shrink && c.size && c.size(n.shrink.key), tag = r.tag || 'div', off = act ? !!(n.off || st.off) : !!n.off, why = off && n.why !== undefined, live = (act && !off) || why;
       const cls = ['t-' + n.is, n.look, r.cls, n.on ? 'on' : '', st.picked ? 'picked' : '', st.can ? 'can' : '', st.armed ? 'armed' : '', c.mark ? c.mark(n) : '', off && (tag !== 'button' || why) ? 'off' : '', n.cls].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
       if (tag === 'input') return `<input class="${esc(cls)}"${r.attr}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.label ? ` aria-label="${esc(n.label)}"` : ''}>`;
-      return `<${tag} class="${esc(cls)}"${r.attr || ''}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.zone !== undefined ? ` data-zone="${esc(n.zone)}"` : ''}${n.target !== undefined ? ` data-target="${esc(n.target)}"` : ''}${n.piece !== undefined ? ` data-piece="${esc(n.piece)}"` : ''}${n.by !== undefined ? ` data-by="${esc(n.by)}"` : ''}${n.order ? ` data-order="${c.bind(n, 'order')}"` : ''}${n.fit ? ` data-fit="${esc(JSON.stringify(n.fit))}"` : ''}`
-        + `${live ? ` data-n="${c.bind(n, why ? 'why' : act)}"` : ''}${tag === 'button' ? (off && !why ? ' disabled' : '') : live && tag !== 'a' && !n.shade ? ' role="button" tabindex="0"' : ''}${n.label !== undefined && n.is !== 'meter' ? ` aria-label="${esc(n.label)}"` : ''}${n.style || r.style ? ` style="${esc(css(Object.assign({}, r.style, n.style)))}"` : ''}>${r.inner || ''}</${tag}>`;
+      return `<${tag} class="${esc(cls)}"${r.attr || ''}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.zone !== undefined ? ` data-zone="${esc(n.zone)}"` : ''}${n.target !== undefined ? ` data-target="${esc(n.target)}"` : ''}${n.piece !== undefined ? ` data-piece="${esc(n.piece)}"` : ''}${n.by !== undefined ? ` data-by="${esc(n.by)}"` : ''}${n.order ? ` data-order="${c.bind(n, 'order')}"` : ''}${n.hold ? ` data-hold="${c.bind(n, 'hold')}"` : ''}${n.swipe ? ` data-swipe="${c.bind(n, 'swipe')}"` : ''}${TL.scene.drawn && TL.scene.drawn.wants(n) ? ` data-drawn="${c.bind(n, 'drawn')}"${n.side ? ' data-side="1"' : ''}` : ''}${n.fit ? ` data-fit="${esc(JSON.stringify(n.fit))}"` : ''}`
+        + `${live ? ` data-n="${c.bind(n, why ? 'why' : act)}"` : ''}${tag === 'button' ? (off && !why ? ' disabled' : '') : live && tag !== 'a' && !n.shade ? ' role="button" tabindex="0"' : ''}${n.label !== undefined && n.is !== 'meter' ? ` aria-label="${esc(n.label)}"` : ''}${n.style || r.style || size ? ` style="${esc(css(Object.assign({}, r.style, n.style, size && { '--k': size })))}"` : ''}>${r.inner || ''}</${tag}>`;
     };
     return c;
   }
@@ -199,6 +205,7 @@
     if (to._laid) { to._base = from.getAttribute('style') || ''; from.setAttribute('style', [to._base, to._now].filter(Boolean).join(';')); if (to._more) from.classList.add(to._more); }          // (a loose piece keeps its place: scene-loose.js)
     for (const a of [...to.attributes]) if (!from.hasAttribute(a.name) && !(a.name === 'open' && to.nodeName === 'DETAILS')) to.removeAttribute(a.name);
     for (const a of [...from.attributes]) if (to.getAttribute(a.name) !== a.value) to.setAttribute(a.name, a.value);
+    if (to._hold) Object.assign(to.style, to._hold);          // (it is moving: camera.js)
     const keyed = new Map(); for (const e of to.children) if (e.dataset && e.dataset.key) keyed.set(e.dataset.key, e);
     let at = to.firstChild;
     for (const n of [...from.childNodes]) {
@@ -273,26 +280,28 @@
      TL.scene.create(element, { game, onPlay, onMenu, … , front, resolve }) -> { render(frame), destroy(), el, … } */
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
-    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : ''); doc.head.appendChild(st); }
+    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : ''); doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css); doc.head.appendChild(st); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
-    const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(); let cam = null;
+    const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(); let cam = null;
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
     const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    let frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, armed = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, playing, making = 0, just = null, first = true, first1 = true;
+    let frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, armed = null, armedT = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, playing, making = 0, just = null, first = true, first1 = true;
 
     // ---- what the game's functions are handed ----
+    // (what the status bar and the home bar of a tablet take off the screen)
+    let inset = null; const safe = () => { if (inset && inset.w === root.innerWidth) return inset; const e = doc.createElement('div'); e.style.cssText = 'position:absolute;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)'; R.appendChild(e); const q = root.getComputedStyle(e); inset = { w: root.innerWidth, top: parseFloat(q.paddingTop) || 0, bottom: parseFloat(q.paddingBottom) || 0 }; e.remove(); return inset; };
     const HINTS = typeof S.hints === 'string' ? S.hints : '';
     const t = {
       v: typeof S.vars === 'function' ? S.vars() : Object.assign({}, S.vars), front: o.front || null, game, store,
       lib: fromShelf(), build: build(doc), home: TL.home || '../../index.html',
-      get W() { return R.clientWidth || root.innerWidth || 820; }, get H() { return R.clientHeight || root.innerHeight || 1180; },
-      get saved() { return !!(o.front && o.front.saved); }, get ending() { return t.replaying ? null : ending; }, get covering() { return covering && { name: covering.name, seat: covering.seat }; }, get filming() { return film && { name: film.name, value: film.x.value, settling: film.settling }; }, get just() { return just; }, get frame() { return frame; }, get sheet() { return sheet; }, get root() { return R; },
+      get W() { return R.clientWidth || root.innerWidth || 820; }, get H() { return R.clientHeight || root.innerHeight || 1180; }, get safe() { return safe(); },
+      get saved() { return !!(o.front && o.front.saved); }, get ending() { return t.replaying ? null : ending; }, get covering() { return covering && { name: covering.name, seat: covering.seat }; }, get filming() { return film && { name: film.name, value: film.x.value, settling: film.settling }; }, get just() { return just; }, get frame() { return frame; }, get tip() { return note && note.key; }, get sheet() { return sheet; }, get root() { return R; },
       savedGame: () => (o.front && o.front.savedGame ? o.front.savedGame() : null),
       can: target => !!(G.tap[target] || G.drag[target]) || G.buttons.some(b => b.label === target),
       picks: id => (picks[id] || []).slice(), armed: k => armed === k,
-      open(name, arg) { sheet = { name, arg }; redraw(); }, close() { sheet = null; redraw(); },
-      toast(text, ms) { toast = text; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || 1500); },
+      open(name, arg, over) { sheet = { name, arg, under: over ? sheet : null }; redraw(); }, close() { sheet = (sheet && sheet.under) || null; redraw(); },
+      toast(text, ms) { toast = text; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || S.toast || 1500); },
       lay: TL.scene.loose && TL.scene.loose.lay, within: (name, e, margin) => TL.scene.loose.within(loose, name, e, margin),
       hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
       unpick() { picks = {}; redraw(); },
@@ -319,7 +328,7 @@
 
     // ---- the drawing's side of a part ----
     const c = drawer({
-      get rolling() { return rolling; }, get t() { return t; }, get stage() { return S.stage; },
+      size: key => TL.scene.drawn && TL.scene.drawn.size(key), get rolling() { return rolling; }, get t() { return t; }, get stage() { return S.stage; },
       piece: (x, p, i) => c.draw(pieceOf(x, p, {}, i)),
       bumped(p) { const q = tallies.get(p.key); return q && Date.now() < q.bump ? 'bump' : ''; },
       counted(p) { const q = tallies.get(p.key); return `${rich(q && q.timers.length ? q.at : p.value)}${p.of ? `<small>${rich(p.of)}</small>` : ''}`; },
@@ -358,24 +367,25 @@
     }
 
     // ---- the whole screen ----
-    function sheetPart() {
+    function sheetPart(sheet, depth) {
       if (!sheet) return null;
       const f = sheet.name === '_choose' ? (x, list) => ({ look: 'choose', kids: list.map((m, i) => ({ is: 'button', key: 'choose-' + i, text: (i + 1) + '. ' + ((m.ui && (m.ui.label || m.ui.button)) || m.move), move: m })) }) : sheet.name === 'menu' && S.menu ? () => ({ title: 'Menu', look: 'menu', kids: S.menu(t) }) : (S.sheets || {})[sheet.name] || (sheet.name === 'tip' ? (t, q) => ({ title: q.title, kids: [t.page(q.text), t.button('Got it', { look: 'go', close: true })] }) : null); if (!f) throw new Error('table: there is no sheet "' + sheet.name + '"');
-      const x = f(t, sheet.arg); if (!x) return null; stops = !!x.stops; live = !!x.live;
-      return { is: 'box', cls: 't-shade', look: x.shade, shade: true, key: 'sheet', by: x.by, close: x.stay ? undefined : true, self: true, kids: { is: 'box', cls: 't-sheet', look: x.look, key: 'sheet-' + sheet.name, kids: [x.title !== undefined ? { is: 'title', text: x.title } : null].concat(x.kids) } };
+      const x = f(t, sheet.arg); if (!x) return null; stops = stops || !!x.stops; live = depth ? live : !!x.live;
+      return { is: 'box', cls: 't-shade', look: x.shade, shade: true, key: 'sheet' + (sheet.under ? '-' + sheetsUnder(sheet) : ''), swipe: x.swipe, by: x.by, close: x.stay ? undefined : true, self: true, kids: { is: 'box', cls: 't-sheet', look: x.look, key: 'sheet-' + sheet.name, kids: [x.title !== undefined ? { is: 'title', text: x.title } : null].concat(x.kids) } };
     }
+    const sheetsUnder = q => (q.under ? 1 + sheetsUnder(q.under) : 0), allSheets = q => (q ? allSheets(q.under).concat(sheetPart(q, sheetsUnder(q))) : []);          // (one opened over another: both are there)
     // a first-time tip as a note above the table (tipNote)
     let note = null;
     function notePart() {
-      if (!S.tip || !S.tipNote || o.front || sheet || !t.tips.on()) return null;
+      if (!S.tip || !S.tipNote || o.front || (sheet && typeof S.tipNote !== 'function') || !t.tips.on()) return (note = null);
       const list = [].concat(S.tip(t) || []).filter(Boolean); note = list.find(q => note && q.key === note.key) || list.find(q => !t.tips.seen(q.key)) || null; if (!note) return null;
-      const q = note; return { is: 'button', cls: 't-tip', key: 'tip', kids: [{ is: 'title', text: q.title }, { is: 'text', text: q.text }, { is: 'text', look: 'small', text: S.tipNote }], run: () => { t.tips.see(q.key); note = null; } };
+      const q = note; if (typeof S.tipNote === 'function') return { is: 'box', cls: 't-tip', key: 'tip', kids: S.tipNote(t, q) }; return { is: 'button', cls: 't-tip', key: 'tip', kids: [{ is: 'title', text: q.title }, { is: 'text', text: q.text }, { is: 'text', look: 'small', text: S.tipNote }], run: () => { t.tips.see(q.key); note = null; } };
     }
     function redraw() {
       if (!frame && !o.front) return; stops = live = false;
       if (S.tip && !S.tipNote && !o.front && !sheet && !ending && t.tips.on()) { const q = [].concat(S.tip(t) || []).find(q => q && !t.tips.seen(q.key)); if (q) { t.tips.see(q.key); sheet = { name: 'tip', arg: q }; } }
       nodes = []; if (frame) touch(frame);
-      const tree = [].concat((o.front ? S.front : S.screen)(t), notePart(), sheetPart(), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
+      const tree = [].concat((o.front ? S.front : S.screen)(t), notePart(), allSheets(sheet), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
       const T = doc.createElement('template'); T.innerHTML = `<div>${c.draw(tree)}</div>`;
       const M = S.motion, before = M && !t.still() ? (first1 && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null;
       if (S.stage) R.style.setProperty('--s', Math.min(t.W / S.stage.w, t.H / S.stage.h));
@@ -383,7 +393,7 @@
       const place = S.camera && S.camera.at(t), view = () => R.querySelector('[data-key=view]'); if (place) { if (!cam || !cam.view.isConnected) cam = view() ? { view: view(), go: t.camera(view(), S.camera) } : null; if (cam) cam.go.before(place); }
       const next = T.content.firstChild; for (const a of R.attributes) next.setAttribute(a.name, a.value);
       if (doc !== T.content.ownerDocument) doc.adoptNode(next);
-      const dealt = new Set(R.querySelectorAll('[data-deals]')); morph(R, next); just = null; crop(R); fits(); lifted(); count(); for (const e of R.querySelectorAll('[data-loose]')) TL.scene.loose.place(R, e, nodes[+e.dataset.loose].n, loose, t.still());
+      const dealt = new Set(R.querySelectorAll('[data-deals]')), was = new Set(R.querySelectorAll('[data-drawn]')); morph(R, next); just = null; crop(R); fits(); if (TL.scene.drawn) TL.scene.drawn.run(R, nodes, was, sprites, { at: where, still: t.still(), speed: t.speed() }); lifted(); count(); for (const e of R.querySelectorAll('[data-loose]')) TL.scene.loose.place(R, e, nodes[+e.dataset.loose].n, loose, t.still());
       if (place) { if (!cam && view()) cam = { view: view(), go: t.camera(view(), S.camera) }; if (cam) cam.go.after(place); } point(); deal([...R.querySelectorAll('[data-deals]')].filter(e => !dealt.has(e)));
       for (const e of R.querySelectorAll('[data-field]')) { const v = String(nodes[+e.dataset.field].n.value === undefined ? '' : nodes[+e.dataset.field].n.value); if (e.value !== v) e.value = v; }
       if (before && (before.size || M.from)) glide(before, M === true ? {} : M);
@@ -405,30 +415,32 @@
       put('t-lit', () => { const e = find(E.dataset.by).cloneNode(true); for (const x of [e, ...e.querySelectorAll('*')]) for (const a of ['data-n', 'data-key', 'data-piece']) x.removeAttribute(a); return e; }, { left: q.x - q.w / 2 + 'px', top: q.y - q.h / 2 + 'px', width: q.w + 'px', height: q.h + 'px' });
     }
     // films (scene-film.js)
-    function shoot(name, x) { if (t.still()) return false; cut(); film = { name, x, on: null, settling: false }; if (!telling) redraw(); return true; }
+    function shoot(name, x) { if (name === null) { cut(); return false; } if (t.still() && !(x.told && t.speed() >= .1)) return false; cut(); film = { name, x, on: null, settling: false }; if (!telling) redraw(); return true; }
     function roll() {
-      const f = film, actors = f.x.make(where), sp = t.speed(); f.on = actors ? TL.scene.film.play(R, actors, { find, draw: c.draw, css, speed: sp }) : { stop() {} };
-      const over = () => { f.settling = true; f.on.stop(); telling++; try { if (f.x.landed) f.x.landed(t); } finally { telling--; } redraw(); if (film === f) f.timer = setTimeout(() => { if (film === f) wrap(); }, (f.x.settle || 0) * sp); };
+      const f = film, made = f.x.make ? f.x.make(where) : [], actors = made && t.still() ? made.map(a => Object.assign({}, a, { moves: [] })) : made, sp = t.speed(); f.k = 0; f.ts = actors ? (f.x.moments || []).map(([ms], i) => setTimeout(() => { if (film === f) { moments(f, i + 1); redraw(); } }, ms * sp)) : []; f.on = actors ? TL.scene.film.play(R, actors, { find, draw: c.draw, css, speed: sp }) : { stop() {} };
+      const over = () => { f.settling = true; f.on.stop(); moments(f); telling++; try { if (f.x.landed) f.x.landed(t); } finally { telling--; } redraw(); if (film === f) f.timer = setTimeout(() => { if (film === f) wrap(); }, (f.x.settle || 0) * sp); };
       f.timer = setTimeout(() => { if (film === f) over(); }, actors ? f.x.ms * sp : 0);
     }
-    function cut() { if (!film) return false; const f = film; film = null; clearTimeout(f.timer); if (f.on) f.on.stop(); return f; }
-    function wrap() { const f = cut(); if (!f) return; if (!f.settling && f.x.landed) { telling++; try { f.x.landed(t); } finally { telling--; } } t.tell(); if (f.x.then) f.x.then(t); redraw(); }
+    // (what happens on the table during a film, in its order; those that are left, when it is taken to its end)
+    function moments(f, upTo = 99) { const list = f.x.moments || []; telling++; try { while (f.k < Math.min(upTo, list.length)) list[f.k++][1](t); } finally { telling--; } }
+    function cut() { if (!film) return false; const f = film; film = null; clearTimeout(f.timer); (f.ts || []).forEach(clearTimeout); if (f.on) f.on.stop(); return f; }
+    function wrap() { const f = cut(); if (!f) return; moments(f); if (!f.settling && f.x.landed) { telling++; try { f.x.landed(t); } finally { telling--; } } t.tell(); if (f.x.then) f.x.then(t); redraw(); }
     const bump = (x, q) => { q.bump = Date.now() + 600; x.classList.remove('bump'); void x.offsetWidth; x.classList.add('bump'); };
     // numbers that count up to what they are now
     function count() {
       for (const e of R.querySelectorAll('[data-count]')) {
         const p = nodes[+e.dataset.count].n, q = tallies.get(p.key) || { at: p.value, to: p.value, timers: [] }; tallies.set(p.key, q); if (p.value === q.to) continue;
-        q.timers.forEach(clearTimeout); q.timers = []; const from = q.to, n = p.value - from; q.to = p.value; if (!(n > 0) || t.still()) { q.at = p.value; continue; }
+        q.timers.forEach(clearTimeout); q.timers = []; const from = q.to, d = p.value - from, n = p.down ? Math.abs(d) : d, up = d > 0 ? 1 : -1, step = typeof p.step === 'function' ? p.step(n) : p.step || 80; q.to = p.value; if (!(n > 0) || t.still()) { q.at = p.value; continue; }
         if (p.over) {
           const t0 = Date.now() + (p.delay || 0) * t.speed(), ms = p.over * t.speed(), end = Date.now() + 1e4;
-          const run = () => { const u = Math.max(0, Math.min(1, (Date.now() - t0) / ms)), x = R.querySelector(`[data-count][data-key="${CSS_ESC(p.key)}"]`); q.at = Math.round(from + n * (1 - Math.pow(1 - u, 3))); if (u >= 1 || Date.now() > end) q.timers = []; else q.timers = [setTimeout(run, 16)]; if (!x) return;
+          const run = () => { const u = Math.max(0, Math.min(1, (Date.now() - t0) / ms)), x = R.querySelector(`[data-count][data-key="${CSS_ESC(p.key)}"]`); q.at = Math.round(from + up * n * (1 - Math.pow(1 - u, 3))); if (u >= 1 || Date.now() > end) q.timers = []; else q.timers = [setTimeout(run, 16)]; if (!x) return;
             x.innerHTML = c.counted(Object.assign({}, p, { value: q.at })); if (u >= 1) { bump(x, q); } };
           q.at = from; q.over = true; q.timers = [setTimeout(run, 0)]; e.innerHTML = c.counted(p); continue;
         }
         q.at = from; for (let k = 1; k <= n; k++) q.timers.push(setTimeout(() => {
-          q.at = from + k; if (k === n) q.timers = []; const x = R.querySelector(`[data-count][data-key="${CSS_ESC(p.key)}"]`); if (!x) return;
+          q.at = from + up * k; if (k === n) q.timers = []; const x = R.querySelector(`[data-count][data-key="${CSS_ESC(p.key)}"]`); if (!x) return;
           x.innerHTML = c.counted(Object.assign({}, p, { value: q.at })); bump(x, q);
-        }, (p.delay || 0) + (k - 1) * (p.step || 80)));
+        }, (p.delay || 0) + (k - 1) * step));
         e.innerHTML = c.counted(p);
       }
     }
@@ -493,6 +505,7 @@
         if (f.kind === 'light') for (const e of of) if (e && e.animate) e.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: f.ms || 900, easing: 'ease-out' });
         if (f.kind === 'fly') { const a = one(f.from), b = one(f.to); if (a && b && a.animate) { const A = a.getBoundingClientRect(), B = b.getBoundingClientRect(), Z = R.getBoundingClientRect(), e = doc.createElement('div'); e.className = f.look || ''; e.dataset.fx = '1'; e.style.cssText = css(Object.assign({ position: 'absolute', left: A.left - Z.left + 'px', top: A.top - Z.top + 'px', pointerEvents: 'none' }, f.style)); R.appendChild(e);
           e.animate([{ transform: 'none' }, { transform: `translate(${B.left + B.width / 2 - A.left - A.width / 2}px, ${B.top + B.height / 2 - A.top - A.height / 2}px) rotate(200deg) scale(.7)` }], { duration: f.ms || 480, easing: 'ease-in' }).onfinish = () => e.remove(); } }
+        if (f.kind === 'keys') for (const id of [].concat(f.of)) { const e = one(id), keys = e && e.animate && (typeof f.keys === 'function' ? f.keys(where, where(id)) : f.keys); if (keys) e.animate(keys, { duration: (f.ms || 400) * t.speed(), delay: (f.delay || 0) * t.speed(), easing: f.ease || 'ease-out', fill: 'backwards' }); }
         if (f.kind === 'hop') hop(of, f);
         if (f.kind === 'no') for (const e of of) if (e && e.animate) e.animate([[0, 0], [-7, -2], [7, 2], [-4, 0], [0, 0]].map(([x, a], i) => ({ translate: x + 'px 0', rotate: a + 'deg', offset: [0, .2, .45, .7, 1][i], easing: 'ease-out' })), { duration: f.ms || 380 });
         if (f.kind === 'shake' && f.zone) { const e = R.querySelector(`[data-zone="${CSS_ESC(f.zone)}"]`), b = f.by || 5; if (e && e.animate) e.animate([0, -b, b, -b * .4, 0].map((x, i) => ({ translate: x + 'px 0', offset: [0, .25, .55, .8, 1][i], easing: 'ease-out' })), { duration: f.ms || 380 }); continue; }
@@ -528,6 +541,7 @@
       try { r = o.onPlay ? o.onPlay(mv, seat) : { ok: false, error: 'not now' }; } finally { making--; }
       if (keepArmed !== true) armed = null;
       if (r.ok) {
+        if (ending && !frame.over) { const e = ending; ending = null; e.resolve('stay'); }          // (a move that goes on after the end: Keep playing)
         if (!ticking) picks = {};          // (what happens by the clock leaves alone what the player has picked)
         just = mv; telling++; try { if (S.after) S.after(t, mv, before, r); } finally { telling--; }
         const land = () => { telling++; try { if (S.landed) S.landed(t, mv, before, r); } finally { telling--; } };
@@ -549,7 +563,7 @@
         },
         pick() { const p = picks[n.pick] = picks[n.pick] || [], i = p.indexOf(n.value), q = sel[n.pick]; if (i >= 0) p.splice(i, 1); else if (p.length < q.max) p.push(n.value); else if (q.max === 1) picks[n.pick] = [n.value]; redraw(); },
         commit() { const q = sel[n.commit]; make(Object.assign({}, q.mv, { args: setPath(q.mv.args, q.arg, q.inOrder ? (q.values || q.targets).filter(v => (picks[n.commit] || []).includes(v)) : (picks[n.commit] || []).slice()) }), undefined, true); },
-        move: () => make(n.move, n.seat), set: () => t.set(n.set), open: () => t.open(n.open, n.arg), close: () => t.close(), run: () => { n.run(t, ev); redraw(); }, why: () => t.toast(n.why), go: () => { sheet = null; start(n.go); },
+        move: () => make(n.move, n.seat), set: () => t.set(n.set), open: () => t.open(n.open, n.arg, n.over), close: () => t.close(), run: () => { n.run(t, ev); redraw(); }, why: () => t.toast(n.why), go: () => { sheet = null; start(n.go); },
         do() {
           const [w, id] = n.do.split(':');
           if (w === 'continue') { if (o.front) o.resolve({ action: 'continue', file: n.file }); return; }
@@ -558,11 +572,12 @@
           if (w === 'settings') { setting = true; redraw(); TL.settings.open(() => { setting = false; if (R.isConnected) redraw(); }); return; }
           if (w === 'menu') { sheet = null; redraw(); if (o.onMenu) o.onMenu(id); return; }
           if (w === 'ready') { const c = covering; covering = null; if (c) c.resolve(); redraw(); return; }
+          if (w === 'seen') { if (note) t.tips.see(note.key); note = null; redraw(); return; }
           if (w === 'help' && o.front) { o.front.help(); return; }
           if (w === 'replay' && o.onReplay) o.onReplay(() => redraw());
         },
       };
-      if (act !== 'why' && n.confirm && armed !== keyOf(n)) { armed = keyOf(n); redraw(); return; }
+      if (act !== 'why' && n.confirm && armed !== keyOf(n)) { const k = armed = keyOf(n); clearTimeout(armedT); if (n.within) armedT = setTimeout(() => { if (armed === k) { armed = null; if (R.isConnected) redraw(); } }, n.within); redraw(); return; }
       if (armed && !(armed.startsWith('tap:') ? ['tap', 'pick', 'set', 'open', 'close'] : ['open']).includes(act)) armed = null;          // (a second tap is still waited for after a look at something else)
       if (n.sound !== undefined) t.sound(n.sound);
       if (n.also) n.also(t);
@@ -572,47 +587,57 @@
 
     // ---- touch ----
     const at = e => { const h = e.target.closest && e.target.closest('[data-n]'); return h && R.contains(h) ? h : null; };
-    let ghost = null, press = null, skip = false; const lifts = new Map();
+    let ghost = null, press = null, skip = false, holdT = null, holdAt = null, swipe = null, pull = null; const lifts = new Map();
     // a drag goes on while the table is drawn again under it; when its piece is gone, it ends
-    function lifted() { if (!ghost) return; if (!press.el.isConnected) { ghost.remove(); ghost = press = null; return; } press.el.classList.add('t-lift'); open(); if (press.by && press.by.isConnected) press.by.classList.add(press.how); }
+    function lifted() { if (!ghost) return; if (!press.el.isConnected) { press.el = find(press.piece); if (!press.el) { ghost.remove(); ghost = press = null; return; } } press.el.classList.add('t-lift'); open(); if (ghost.style.left) under(press.at); if (press.by && press.by.isConnected) press.by.classList.add(press.how); }
     const open = () => { for (const k of Object.keys(G.drag[press.piece] || {})) R.querySelectorAll(`[data-target="${CSS_ESC(k)}"],[data-zone="${CSS_ESC(k)}"]`).forEach(z => z.classList.add('t-open')); };
     // the piece it would go in front of, or behind, in a zone with an order of its own
     const over = (e, el) => { const z = el.closest('[data-order]'); return z && (doc.elementsFromPoint ? doc.elementsFromPoint(e.clientX, e.clientY) : []).map(x => x.closest('[data-piece]')).find(p => p && p !== el && z.contains(p)) || null; };
     const places = z => [...z.querySelectorAll('[data-piece]')], unmark = () => R.querySelectorAll('.t-before, .t-after').forEach(x => x.classList.remove('t-before', 't-after'));
+    // where a dragged piece would go: the target under the finger
+    const goal = e => { const to = G.drag[press.piece] || {}, h = (doc.elementsFromPoint ? doc.elementsFromPoint(e.clientX, e.clientY) : []).map(x => x.closest('[data-target],[data-zone]')).find(z => z && z !== press.el && (to[z.dataset.target] || to[z.dataset.zone])); return h ? { h, move: (to[h.dataset.target] || to[h.dataset.zone])[0] } : null; };
+    const under = e => { const g = goal(e); R.querySelectorAll('.t-over').forEach(x => { if (!g || x !== g.h) x.classList.remove('t-over'); }); if (g) g.h.classList.add('t-over'); };
     const quick = x => x && x.n.quick;          // (a part that answers as the finger lands, not as it lifts)
     R.addEventListener('pointerdown', e => {
-      if (e.button > 0) return; skip = false; if (film) return;
-      const h = at(e), x = h && nodes[+h.dataset.n];
+      if (e.button > 0) return; skip = false; const h = at(e), x = h && nodes[+h.dataset.n]; if (film && !(film.x.lets && h)) return;
       if (quick(x) === true) { skip = true; e.preventDefault(); run(x, e); return; }
       if (x && x.n.quick === 'lift') { lifts.set(e.pointerId, { h, x: e.clientX, y: e.clientY }); return; }
+      const sl = e.pointerType === 'mouse' && e.target.closest('[data-side]'); pull = sl ? { el: sl, x: e.clientX, from: sl.scrollLeft, on: false } : null;
+      const hl = e.target.closest('[data-hold]'), sw = e.target.closest('[data-swipe]'); swipe = sw ? { n: nodes[+sw.dataset.swipe].n, x: e.clientX, y: e.clientY } : null; clearTimeout(holdT);
+      if (hl) { const n = nodes[+hl.dataset.hold].n; holdAt = { x: e.clientX, y: e.clientY }; holdT = setTimeout(() => { if (ghost || !R.isConnected) return; press = null; skip = true; n.hold(t); redraw(); }, 480); }
       const p = e.target.closest('[data-piece]'); if (p && (G.draggable.has(p.dataset.piece) || p.closest('[data-order]'))) press = { id: e.pointerId, x: e.clientX, y: e.clientY, el: p, piece: p.dataset.piece };
     });
     R.addEventListener('pointermove', e => {
+      if (holdAt && Math.hypot(e.clientX - holdAt.x, e.clientY - holdAt.y) >= 10) { clearTimeout(holdT); holdAt = null; }
+      if (pull && !ghost) { if (Math.abs(e.clientX - pull.x) > 5 && !press) pull.on = true; if (pull.on) { pull.el.scrollLeft = pull.from - (e.clientX - pull.x); return; } }
       if (!press || e.pointerId !== press.id) return;
       if (!ghost && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) {
+        const side = press.el.closest('[data-side]'); if (side && side.scrollWidth > side.clientWidth && Math.abs(e.clientX - press.x) > Math.abs(e.clientY - press.y) * .8) { press = null; return; }          // (sideways in a row that slides: the row moves, the piece stays)
         const r = press.el.getBoundingClientRect(), s = S.stage ? Math.min(t.W / S.stage.w, t.H / S.stage.h) : 1, hold = S.drag && S.drag.hold; press.dx = hold ? r.left + r.width / 2 - press.x : 0; press.dy = hold ? r.top + r.height / 2 - press.y : 0;
-        ghost = press.el.cloneNode(true); ghost.classList.add('t-ghost'); ghost.dataset.fx = '1'; Object.assign(ghost.style, { width: r.width / s + 'px', height: r.height / s + 'px' }); ghost.style.setProperty('--gs', s); if (hold) ghost.style.setProperty('--gy', '-50%'); R.appendChild(ghost); lifted();
+        const own = S.drag && S.drag.ghost && S.drag.ghost(t, press.piece); if (own) { const T = doc.createElement('template'); T.innerHTML = c.draw(own); ghost = doc.adoptNode(T.content.firstElementChild); } else ghost = press.el.cloneNode(true);
+        ghost.classList.add('t-ghost'); ghost.dataset.fx = '1'; if (!own) Object.assign(ghost.style, { width: r.width / s + 'px', height: r.height / s + 'px' }); ghost.style.setProperty('--gs', s); if (hold) ghost.style.setProperty('--gy', '-50%'); R.appendChild(ghost); lifted(); if (S.drag && S.drag.lift) { S.drag.lift(t, press.piece); redraw(); if (!ghost) return; }
       }
       if (ghost) {
-        ghost.style.left = e.clientX + press.dx + 'px'; ghost.style.top = e.clientY + press.dy + 'px';
+        press.at = { clientX: e.clientX, clientY: e.clientY }; under(e); ghost.style.left = e.clientX + press.dx + 'px'; ghost.style.top = e.clientY + press.dy + 'px';
         unmark(); const p = press.by = over(e, press.el); if (p) { const all = places(p.closest('[data-order]')); p.classList.add(press.how = all.indexOf(p) > all.indexOf(press.el) ? 't-after' : 't-before'); }
       }
     });
     const CSS_ESC = s => String(s).replace(/["\\]/g, '\\$&');
     const drop = e => {
+      clearTimeout(holdT); holdAt = null; const pl = pull, sw = swipe; pull = swipe = null; if (pl && pl.on) { press = null; skip = true; return; }
+      if (sw && !ghost && e.type === 'pointerup') { const dx = e.clientX - sw.x; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - sw.y) * 1.4) { press = null; skip = true; sw.n.swipe(t, dx < 0 ? 1 : -1); redraw(); return; } }
       const l = lifts.get(e.pointerId); if (l) { lifts.delete(e.pointerId); if (e.type === 'pointerup' && l.h.isConnected && l.h.dataset.n && Math.hypot(e.clientX - l.x, e.clientY - l.y) <= 12) { skip = true; run(nodes[+l.h.dataset.n], e); } return; }
-      if (!press || e.pointerId !== press.id) return; const p = press; press = null; if (!ghost) return;
+      if (!press || e.pointerId !== press.id) return; if (!ghost) { press = null; return; } const g = e.type === 'pointerup' ? goal(e) : null, p = press; press = null; R.querySelectorAll('.t-over').forEach(x => x.classList.remove('t-over'));
       const on = e.type === 'pointerup' ? over(e, p.el) : null; unmark(); ghost.remove(); ghost = null; skip = true; p.el.classList.remove('t-lift'); R.querySelectorAll('.t-open').forEach(z => z.classList.remove('t-open'));
-      if (e.type === 'pointercancel') return;
+      if (e.type === 'pointercancel') { if (S.drag && S.drag.drop) { S.drag.drop(t, p.piece); redraw(); } return; }
       if (on) { const z = on.closest('[data-order]'), all = places(z); make(nodes[+z.dataset.order].n.order(all.indexOf(p.el), all.indexOf(on))); return; }
-      const to = G.drag[p.piece] || {}, h = (doc.elementsFromPoint ? doc.elementsFromPoint(e.clientX, e.clientY) : []).map(x => x.closest('[data-target],[data-zone]')).find(z => z && (to[z.dataset.target] || to[z.dataset.zone]));
-      if (h) make((to[h.dataset.target] || to[h.dataset.zone])[0]); else redraw();
+      if (S.drag && S.drag.drop && S.drag.drop(t, p.piece, g ? g.move : null, g && g.h.dataset.target) === false) { redraw(); return; }          // (the game says no: it asks first, say)
+      if (g) make(g.move); else redraw();
     };
     R.addEventListener('pointerup', drop); R.addEventListener('pointercancel', drop);
     R.addEventListener('click', e => {
       if (skip) { skip = false; return; }
-      if (film) { wrap(); return; }
-      const h = at(e); if (!h) { if (S.nothing && !sheet) S.nothing(t, e); return; }
+      const h = at(e); if (film && !(film.x.lets && h && !(nodes[+h.dataset.n].n.self && e.target !== h))) { wrap(); return; } if (!h) { if (S.nothing && !sheet) S.nothing(t, e); return; }
       const x = nodes[+h.dataset.n]; if (!x || (x.n.self && e.target !== h)) return;
       run(x, e);
     });
@@ -647,5 +672,5 @@
   }
   // from Settings to one of the game's own screens (a row with go: { name: value })
   const go = values => { const x = shown.filter(x => x.el.isConnected).pop(); if (x) { x.t.close(); x.t.set(values); } };
-  TL.scene = { create, go, part, tips, scoped, parts: () => Object.keys(PART), page, rich, morph, BASE };
+  TL.scene = { esc, create, go, part, tips, scoped, parts: () => Object.keys(PART), page, rich, morph, BASE };
 })(typeof window !== 'undefined' ? window : globalThis);

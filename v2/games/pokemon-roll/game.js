@@ -15,10 +15,7 @@ const PokemonRollGame = (() => {
   const name = id => (C[id] ? C[id].name : '?');
 
   // ---------------- the cards on screen ----------------
-  // A card on the screen is the card's component with a copy number that says which card it is now:
-  // kind * 100000 + key * 2 + shiny (a unit in a fight, a card in your hand, one you own, one to pick, a starter)
-  const KIND = { unit: 1, hand: 2, coll: 3, pick: 4, starter: 5, evo: 6 };
-  const cardPiece = (kind, key, id, sh) => P.pieceId(id) + '#' + (KIND[kind] * P.SHINY + key * 2 + (sh ? 1 : 0));
+  const cardPiece = P.cardPiece;          // (pieces.js: which card on the screen is which)
   const unitPiece = u => cardPiece('unit', u.uid, u.id, u.sh);
   const diePiece = (side, i) => 'die#' + (side * 10 + i + 1);
   const slot = (ci, row) => 'slot:field:' + ci + ':' + row;
@@ -396,8 +393,8 @@ const PokemonRollGame = (() => {
     seats: { min: 1, max: 1 },
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'felt', saves: 'many', slotsWere: { n: 5, at: k => 'look-at:' + k },          // (as many saved games as you like; until 2026-12-25 it had five slots)
-    // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
-    look: (typeof window !== 'undefined' ? window : globalThis).PokemonRollLook, dock: { x: 'right', y: 'top', dx: 240 },
+    table: PokemonRollTable,          // its layout (table.js), drawn by the engine
+    dock: { x: 'right', y: 'top', dx: 240 },
     levels: [{ id: 'easy', name: 'Easy', blurb: D.ai.easy.label }, { id: 'medium', name: 'Normal', blurb: D.ai.normal.label }, { id: 'hard', name: 'Master', blurb: D.ai.master.label }],
     options: [{ id: 'ai', label: 'The other trainers', choices: [['easy', D.ai.easy.label], ['normal', D.ai.normal.label], ['master', D.ai.master.label]], default: 'normal', note: v => D.ai[v].blurb }],
     tokens: { dice: { label: 'Dice', colour: '#ffffff' }, badges: { label: 'Badges', colour: '#ffd23f' } },

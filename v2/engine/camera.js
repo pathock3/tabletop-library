@@ -55,12 +55,12 @@
   function freeze(el) {
     css();
     const c = el.cloneNode(true);
-    c.classList.add('tl-cam-copy'); c.setAttribute('aria-hidden', 'true'); try { c.inert = true; } catch (e) { /* older browsers */ }
+    c.classList.add('tl-cam-copy'); c.dataset.fx = '1'; c.setAttribute('aria-hidden', 'true'); try { c.inert = true; } catch (e) { /* older browsers */ }
     try {
       const a = el.querySelectorAll('*'), b = c.querySelectorAll('*');
       for (let i = 0; i < a.length && i < b.length; i++) if (a[i].scrollTop || a[i].scrollLeft) { b[i].dataset.camScroll = a[i].scrollTop + ',' + a[i].scrollLeft; }
     } catch (e) { /* the copy just starts at the top */ }
-    for (const e of c.querySelectorAll('*')) for (const x of [...e.attributes]) if (/^data-(field|loose|count|live|key|piece|fit|deals|by|crop)$/.test(x.name)) e.removeAttribute(x.name);          // (a picture: the table does not take it for its own parts)
+    for (const e of [c, ...c.querySelectorAll('*')]) for (const x of [...e.attributes]) if (/^data-(field|loose|count|live|key|piece|fit|deals|by|crop)$/.test(x.name)) e.removeAttribute(x.name);          // (a picture: the table does not take it for its own parts)
     return c;
   }
   function placeCopy(el, c) {
@@ -95,13 +95,14 @@
     const liveZ = live.style.zIndex, livePos = live.style.position, liveOrigin = live.style.transformOrigin;
     keepOrigin(live);
     if (how === 'thump' || how === 'pan' || how === 'dive' || how === 'zoom') { if (!livePos && root.getComputedStyle && root.getComputedStyle(live).position === 'static') live.style.position = 'relative'; live.style.zIndex = 2; }
+    live._hold = { position: live.style.position, zIndex: live.style.zIndex, transformOrigin: live.style.transformOrigin };          // (a redraw while it moves leaves these as they are: scene.js, morph)
     let total = D;
     if (how === 'fade') { if (copy) an(copy, [{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 160 : Math.round(D * 0.7), easing: 'ease-out', fill: 'forwards' }); total = reduced ? 160 : D * 0.7; }
     else if (how === 'pan') {
       const dx = mv.dx || 0, dy = mv.dy || 0;
       // the table's own surface goes along under both screens, so it reads as one table
       if (o.surface && copy) for (const [el, k] of [[copy, 0], [live, 1]]) {
-        const t = doc().createElement('div'); t.className = 'tl-cam-tile';
+        const t = doc().createElement('div'); t.className = 'tl-cam-tile'; t.dataset.fx = '1';
         t.style.cssText += `left:${live.offsetLeft}px;top:${live.offsetTop}px;width:${live.offsetWidth}px;height:${live.offsetHeight}px;background:${typeof o.surface === 'function' ? o.surface() : o.surface};z-index:0;`;
         live.parentNode.insertBefore(t, live); tiles.push(t);
         an(t, k ? [{ transform: `translate(${dx * W}px, ${dy * H}px)` }, { transform: 'none' }] : [{ transform: 'none' }, { transform: `translate(${-dx * W}px, ${-dy * H}px)` }], { fill: 'forwards' });
@@ -131,7 +132,7 @@
       total = delay + D * 0.85;
     }
     let finished = false;
-    const finish = () => { if (finished) return; finished = true; for (const a of anims) { try { a.cancel(); } catch (e) { /* gone */ } } live.style.zIndex = liveZ; live.style.position = livePos; live.style.transformOrigin = liveOrigin; done(); };
+    const finish = () => { if (finished) return; finished = true; for (const a of anims) { try { a.cancel(); } catch (e) { /* gone */ } } delete live._hold; live.style.zIndex = liveZ; live.style.position = livePos; live.style.transformOrigin = liveOrigin; done(); };
     const t = setTimeout(finish, Math.round(total) + 60);
     return { finish: () => { clearTimeout(t); finish(); } };
   }

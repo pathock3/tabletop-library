@@ -6,7 +6,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2).
 
 - `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer player (its `Bots` script). They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
 - `pieces.js`: one card for every line of the card sheet, drawn with the engine's new **moves** card look (type and weakness across the top, name, health and level, the sprite, the ability, and the six moves in a 2 × 3 grid, 6-5-4 down the left and 3-2-1 down the right, in their element's colours). A shiny card is the same card with its shiny sprite and one more heart. Also the map board, ten dice, and the engine parts (shiny stars, health dials, status tokens, badges, trainer cards, a back per deck). The layout says where each zone sits on screen and in Tabletop Simulator.
-- `game.js`: the engine's table on top of the old rules. The state is the old game's own state plus how far the round on show has got. Each legal move (a tap, a drag or a button) is one of the old game's actions, offered only when the old rules take it.
+- `game.js`: the moves, on top of the old rules. The state is the old game's own state plus how far the round on show has got. Each legal move (a tap, a drag or a button) is one of the old game's actions, offered only when the old rules take it.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
@@ -17,31 +17,33 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2).
 - A gym leader's signature Pokémon comes out with its line.
 - Games saved on the earlier /v2/ page (up to five) come over as saved games.
 
-## Its own screens: the v1 screens (December 21, 2026)
+## Its table
 
-Patrick's direction: the rebuild on the engine's own table was a big step back from his v1 interface, so the v1 screens run on the engine as they were.
-- `look-ui.js` is its screens and `look.css.js` its stylesheet: v1's own, with small changes that connect them to the engine; version 2's own files now.
-- `look.js` connects it: every action is an engine move (the old game's own actions, run by the old rules in `game.js`), the other side puts its cards down one at a time as engine moves at the v1 pace, and Undo, saving and online play are the engine's.
-- Back from v1: the main menu with the map dealt out under the title, Professor Oak and the starters (with the boy or girl trainer and the other trainers' level), the saved games (as many as you like since December 25, 2026; each with its starter, badges, dice and cards, or the name you gave it), the map's scenes, the battle table with the trainers sliding in, the drag and drop of cards and dice, the round played back card by card, the Crystal animations, the Poké Ball catch, the results, the Champion screen with Keep playing, the Pokédex, the Hall of Fame and the records, How to Play, Settings and the deck info sheets.
-- The Pokédex, Hall of Fame, records and settings already made on the earlier /v2/ page (else in the old game) are copied over once.
-- The menu holds the engine's rows too (Play with others, Game log and replay, Report a problem).
+`table.js` lays Patrick's v1 screens out from the engine's parts (`engine/scene.js`), since December 26, 2026; `theme.js` holds their sizes and colours and `art.js` the drawings (deck backs, the trainers' and places' scenes, the roads on the map). Nothing in this game draws a page of its own.
+- The main menu with the map dealt out under the title; Professor Oak and the starters (boy or girl trainer, the other trainers' level); the saved games (as many as you like since December 25, 2026; each with its starter, badges, dice and cards, or the name you gave it).
+- The map; a fight with the trainers sliding in, cards and dice that are dragged or tapped into place, the deck a card is drawn from; the results, the Poké Ball catch, the Champion screen with Keep playing and Watch it again.
+- A round is played back card by card as films (`t.film`, `engine/scene-film.js`): `next`, `strikes` and `hitNow` in `table.js` go through what the rules worked out (`beatsOf` in `game.js`), all heals first, then attacks, blocks and damage. A tap takes it to the end.
+- The pictures that move (`t.sprite`), cards that come out of the deck (`enter`), small writing that shrinks until it fits (`shrink`) and the rows that slide sideways (`side`) are `engine/scene-drawn.js`.
+- The Pokédex, Hall of Fame, records, How to Play, the deck and team sheets, one card big: pop-ups, one over another (`over`). A long press shows a card big (`hold`).
+- Professor Oak's tips are the engine's first-time tips in this game's look (`tipNote`).
+- Every action is an engine move (the rules' own actions, `game.js`); the other side puts its cards down one at a time (`cue`). The other trainers' level from Settings, a note on the map read, and Keep playing are engine moves too.
+- The Pokédex, Hall of Fame, records and settings already made on the earlier /v2/ page (else in the old game) are copied over once (`carry`).
+- The map is the table, and each battle is a place inside it (`camera`): the map is wiped away and the battle thumps down (Patrick's own example), the results fade in over it, and afterwards the camera is back on the map.
+
+What differs from the screen before it (December 21 to 26):
+- After a reload in the middle of a round the dice lie as they fell; they had to be rolled again. The next round also starts by itself after the menu was open or the page was loaded again, and the wild side goes on choosing where to slide.
+- A card you put down can be tapped or dragged onto an empty spot, as the text there says.
+- The small card on top of your pile shows its moves; they were dark bars.
+- A tap beside an open pop-up only closes it; on the table underneath it could roll the dice.
 
 What differs from v1:
-- Engine game changes, none of them rules: the other trainers' level from Settings, a note on the map read, and Keep playing are engine moves; the last opponent's result is read before the game counts as over; the starter can be chosen before the game starts (the v1 menu's way).
+- The last opponent's result is read before the game counts as over; the starter can be chosen before the game starts.
 - v1's "Reset everything" is the engine's Reset game data (Saved games, Pokédex, Hall of Fame, tips, settings; never the old game's saves).
 - No sounds, as in v1 (the engine's move sounds are off for this game).
 
 ## Known limits
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole fights won and lost, catches, a gym leader, a level-up, the saved games and the main menu).
-
-## December 22: the table camera and Watch it again
-
-- The map is the table, and each battle is a place inside it, at the spot on the map it was played from. Going into a battle, the map is
-  wiped away and the battle thumps down (Patrick's own example); the results are the battle's place seen again (a fade); afterwards the
-  camera comes back out of the battle to the same spot on the map. The Champion screen thumps down beside the map. The main menu's own
-  film into the map is v1's and is left as it was. Starting or continuing a game moves the camera down from the front screen; Main menu moves it up.
-- The Champion screen has Watch it again: the engine plays the whole game back on the table, and Back to the end returns to it.
 
 ## Bugs found in the old version
 
