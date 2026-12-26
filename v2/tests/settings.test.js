@@ -87,11 +87,11 @@ test('reset: only what is ticked goes, with what cannot stay without it; setting
 
 // ---------------- the real pages ----------------
 
-for (const id of GAMES) test('the page: ' + id + ' played by a second profile keeps everything in their own names, and says who is playing', { skip }, async () => {
-  const first = { ['tl2-' + id + '-game']: 'the first person\u2019s' }, p = await page(id, Object.assign({ 'tl2-@emily-profile': '{"name":"Emily","made":1}', 'tl-sync-who': 'emily', [id + '-save']: 'version 1' }, first));
+for (const id of GAMES) test('the page: ' + id + ' played by a second profile keeps everything in their own names, and never mentions a profile', { skip }, async () => {
+  const first = { ['tl2-' + id + '-game']: 'the first person\u2019s' }, p = await page(id, Object.assign({ 'tl2-@emily-profile': '{"name":"Zelda","made":1}', 'tl-sync-who': 'emily', [id + '-save']: 'version 1' }, first));
   try {
-    assert.match(p.d.body.textContent, /Playing as Emily/); assert.ok(!button(p, /^Continue/), 'the first person\u2019s game is not theirs');
-    p.w.TL.settings.open(); await later(10); assert.match(p.d.querySelector('.sh-card[aria-label="Settings"]').textContent, /playing as Emily/); tap(p, p.d.querySelector('.sh-card [data-a=done]'));
+    { const seen = p.d.body.cloneNode(true); for (const e of seen.querySelectorAll('script, style')) e.remove(); assert.doesNotMatch(seen.textContent, /Zelda|profile|playing as/i); } assert.ok(!button(p, /^Continue/), 'the first person\u2019s game is not theirs');
+    p.w.TL.settings.open(); await later(10); assert.doesNotMatch(p.d.querySelector('.sh-card[aria-label="Settings"]').textContent, /Zelda|profile/i); tap(p, p.d.querySelector('.sh-card [data-a=done]'));
     const G = p.w.GAME, n = id === 'kingslayer' ? 4 : Math.max(G.seats.min, 1), options = { kingslayer: { houses: 4, level: 'normal' }, stackjack: { seats: ['human', 'medium'] } }[id]; p.w.APP.newGame(Array.from({ length: n }, (_, i) => ({ kind: i ? 'bot' : 'human', level: 'easy', name: 'P' + i })), { seed: 7, options }); await later(80);
     const all = p.all(); assert.ok(Object.keys(all).some(k => k.startsWith('tl2-@emily-' + id + '-')), 'saved as hers');
     assert.deepEqual(Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith('tl2-' + id))), first);
@@ -117,7 +117,7 @@ for (const id of GAMES) test('the page: ' + id + ' opens Settings from its own s
     let ask = p.d.querySelector('.sh-card[aria-label="Reset game data"]'); assert.ok(ask);
     const boxes = [...ask.querySelectorAll('input[type=checkbox]')], parts = p.w.TL.saves.parts(p.w.GAME).length;
     assert.ok(boxes.every(x => x.checked)); assert.equal(boxes.length, parts === 1 ? 0 : parts, 'one part shows no checkbox');
-    assert.match(ask.textContent, /version 1/); assert.ok(ask.querySelector('.go').textContent === 'Keep my data');
+    assert.match(ask.textContent, /old engine/); assert.ok(ask.querySelector('.go').textContent === 'Keep my data');
     const before = p.all(); tap(p, ask.querySelector('[data-a=no]')); await later(20); assert.deepEqual(p.all(), before); assert.ok(card(), 'back in Settings');
     tap(p, card().querySelector('[data-a=reset]')); await later(20);
     ask = p.d.querySelector('.sh-card[aria-label="Reset game data"]'); assert.equal(ask.querySelector('.danger').textContent, 'Reset the whole game'); tap(p, ask.querySelector('.danger')); await later(40);

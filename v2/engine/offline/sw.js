@@ -8,9 +8,9 @@
    Every built page carries a few lines (offline/register.js) that register it.
 
    - The v2 games are for offline play; the original games (games/...) are never saved and need the internet (Patrick,
-     2026-12-25). It is one switch for all of them, never a choice per game (Patrick, 2026-12-25), on the Play offline page
-     (offline/page.html, published as /offline/): on (the start) saves every game, off removes them. The two libraries,
-     that page, the icons and the manifests are always saved. The switch is kept in its own cache. Saves and progress
+     2026-12-25). It is one switch for all of them, never a choice per game (Patrick, 2026-12-25), in the library's menu
+     (offline/menu.js): on (the start) saves every game, off removes them. The two libraries,
+     /offline/ (which sends old links on), the icons and the manifests are always saved. The switch is kept in its own cache. Saves and progress
      are not in here (they are localStorage), so nothing here can touch them.
    - A published v2 page is a few lines that name two files: the engine, shared by every game, and the game's own
      (v2/files/, SPEC 3.3). A file's name changes whenever what it holds does. THE RULE HERE: a page is only ever saved
@@ -22,6 +22,7 @@
    - Pages come from the internet first, so online you always get the newest version. A page that names files this device
      does not have yet waits for them too; with no internet, or when all of that has not arrived within PAGE_WAIT, the
      saved copy opens instead. Pages opened this way are not saved one by one: the new version saves them all.
+   - The library, on the way back from a game, opens from the saved copy at once.
    - Everything else that is saved (the engine, a game's file, icons, the manifest) comes from the saved copy first.
    - A page that is already open is never replaced, and it has already loaded every file it needs.
    - Other sites (analytics, online play's connection helpers, Google Sheets) are never touched: they simply fail
@@ -132,7 +133,7 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   await self.skipWaiting();
 })()));
 
-// what is saved on this device, for the Play offline page and the libraries (chosen and choice are for a page still open
+// what is saved on this device, for the library's menu (chosen and choice are for a page still open
 // from when there was a choice per game)
 async function status() {
   const on = await readOn(), cache = await caches.open(CACHE);
@@ -173,8 +174,8 @@ const sorry = (head, text, href, link) => new Response('<!doctype html><html lan
   + '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1b130e;color:#f4ecd6;font:20px/1.45 system-ui,-apple-system,sans-serif;text-align:center}main{max-width:30em;padding:24px}a{display:inline-block;margin-top:16px;padding:14px 22px;border-radius:12px;background:#e0772a;color:#1b130e;font-weight:700;text-decoration:none}</style></head>'
   + '<body><main><h1>You\u2019re offline</h1><p>' + text + '</p><a href="' + scope.pathname + href + '">' + link + '</a></main></body></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 const notSaved = k => (k.startsWith('games/')
-  ? sorry('Needs the internet', 'The original games need the internet. Version 2 of the library plays without it.', 'v2/', 'Go to version 2')
-  : sorry('Not saved yet', 'This page isn\u2019t saved on this device. Open the library while you\u2019re online, with Play offline on in its menu, and the games open without the internet after that.', 'v2/', 'Back to the library'));
+  ? sorry('Needs the internet', 'The old engine\u2019s games need the internet. The new engine plays without it.', 'v2/', 'Go to the library')
+  : sorry('Not saved yet', 'This page isn\u2019t saved on this device. Open the library while you\u2019re online, with Offline mode on in its menu, and the games open without the internet after that.', 'v2/', 'Back to the library'));
 
 // the files a fresh page names, for a page this device also has saved: anything new is downloaded (once, however many
 // pages ask) and kept, so the page and its files arrive together or not at all
@@ -185,9 +186,11 @@ async function haveFile(k) {
   return arriving.get(k);
 }
 
+const fromGame = r => (keyOf(r.referrer || '') || '').startsWith('v2/games/');
 async function page(event, k) {
   if (!(k in FILES)) { try { return await fetch(event.request); } catch (e) { return (await fromAnyCache(k)) || notSaved(k); } }          // an original game, or an address that is not a page
   const saved = await fromAnyCache(k);
+  if (saved && k === 'v2/' && fromGame(event.request)) return saved;          // back from a game: at once (it was looked at a moment ago, and a new version puts its own copy here)
   const fresh = fetch(event.request).then(async res => {
     if (saved && res.ok && res.type === 'basic') await Promise.all(namesIn(await res.clone().text()).map(haveFile));
     return res;

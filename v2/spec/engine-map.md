@@ -34,6 +34,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/sound.js` | `TL.sound`: sounds made in code. |
 | `engine/lang.js` | `TL.lang`: the engine's words in Spanish, French and German, and a game's own translations. |
 | `engine/trouble.js` | `TL.trouble`: the card that says something broke, with a report to copy. |
+| `engine/leave.js` | The way back to the library: straight there, and says it is opening. |
 
 ## Saves, settings, playing with others
 
@@ -86,9 +87,10 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `engine/offline/sw.js` | The offline copy, published as `/sw.js`. |
 | `engine/offline/register.js` | Registers it; greys out what can't be played offline on the shelves. |
 | `engine/offline/retry.js` | Opens a page again when its engine or game file did not arrive. |
-| `engine/offline/menu.js` | The shelves' one menu. |
+| `engine/offline/menu.js` | The library's one menu, with Offline mode. |
+| `engine/offline/sync-panel.js` | Sync saves in that menu. |
 | `engine/offline/profiles-shelf.js` | The profile button and list on the v2 shelf. |
-| `engine/offline/page.html` | The Play offline and Sync saves page (`/offline/`). |
+| `engine/offline/page.html` | The old `/offline/` address: sends its links on to the menu. |
 | `engine/sync/client.js` | Save syncing on the device. |
 | `engine/sync/worker.js` | The site's server code: save syncing. |
 | `engine/sync/room.js` | The site's server code: one online game's room. |

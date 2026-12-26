@@ -11,7 +11,6 @@
      S.busy()            a cover, prompt or menu is open (computer players wait)
      S.settings          the settings every game shares: { sound, speed, text, lang } (TL.settings.values)
      S.settingsScreen({ rows: () => rows, who, onReset, onChange, onClose })   the Settings screen, drawn from TL.settings.rows (settings.js)
-                         who: whose saves these are, when there are several profiles (profiles.js)
      S.resetScreen({ parts, notes, who }) -> Promise of the ids of the parts to reset, or null (saves.js)
      S.ask({ title, text, yes, no }) -> Promise of true or false; the safe answer is the big one (only: true: just that one, a notice)
    game.credits: a line under the new-game screen (who made the game). With no game.art, the screen shows box art made
@@ -241,7 +240,7 @@
         if (r.number) return `<div class="sh-set">${label}<div class="sh-step"><button data-num="${i}" data-d="-1" aria-label="${esc(r.label)}: less"${v <= r.number.min ? ' disabled' : ''}>\u2212</button><b>${esc(v)}</b><button data-num="${i}" data-d="1" aria-label="${esc(r.label)}: more"${v >= r.number.max ? ' disabled' : ''}>+</button></div></div>`;
         return `<div class="sh-set${r.choices.length > 3 || r.choices.some(c => c[2]) ? ' wide' : ''}">${label}<div class="sh-seg" role="group" aria-label="${esc(r.label)}">${r.choices.map((c, k) => `<button data-row="${i}" data-c="${k}" aria-pressed="${same(c[0], v)}" class="${same(c[0], v) ? 'on' : ''}">${c[2] ? `<img src="${esc(c[2])}" alt="">` : ''}${esc(c[1])}</button>`).join('')}</div></div>`;
       };
-      const draw = () => { const top = box.scrollTop; rows = m.rows(); box.innerHTML = `<h2>Settings</h2><p class="sh-blurb">${esc(game.title || '')}${m.who ? ' \u00b7 playing as ' + esc(m.who) : ''}</p>${rows.map(html).join('')}<button class="sh-b go" data-a="done">Done</button>`; box.scrollTop = top; };
+      const draw = () => { const top = box.scrollTop; rows = m.rows(); box.innerHTML = `<h2>Settings</h2><p class="sh-blurb">${esc(game.title || '')}</p>${rows.map(html).join('')}<button class="sh-b go" data-a="done">Done</button>`; box.scrollTop = top; };
       const close = then => { L.close(); if (then) then(); else if (m.onClose) m.onClose(); };
       const changed = r => { if (m.onChange) m.onChange(r); if (L.el.parentNode) draw(); };
       draw();
@@ -272,7 +271,7 @@
         const L = layer('sh-scrim', '<div class="sh-card" role="alertdialog" aria-label="Reset game data"></div>'), box = L.el.firstChild;
         const draw = () => {
           const top = box.scrollTop, go = TL.saves.closure(list, [...on]), all = go.length === list.length, forced = p => go.includes(p.id) && list.some(x => x.id !== p.id && go.includes(x.id) && x.with.includes(p.id));
-          box.innerHTML = `<h2>Reset ${esc(game.title || 'this game')}${q.who ? ' for ' + esc(q.who) + '?' : /[!?]$/.test(game.title || '') ? '' : '?'}</h2><p>${many ? 'Everything ticked is deleted, and it starts as if you had never played it. Untick anything you want to keep.' : 'This deletes what the game keeps on this device: ' + esc(list[0].label.charAt(0).toLowerCase() + list[0].label.slice(1)) + '.'}</p>
+          box.innerHTML = `<h2>Reset ${esc(game.title || 'this game')}${/[!?]$/.test(game.title || '') ? '' : '?'}</h2><p>${many ? 'Everything ticked is deleted, and it starts as if you had never played it. Untick anything you want to keep.' : 'This deletes what the game keeps on this device: ' + esc(list[0].label.charAt(0).toLowerCase() + list[0].label.slice(1)) + '.'}</p>
             ${many ? `<div class="sh-parts">${list.map(p => `<label class="sh-check"><input type="checkbox" data-p="${esc(p.id)}" ${go.includes(p.id) ? 'checked' : ''} ${forced(p) ? 'disabled' : ''}><span>${esc(p.label)}${p.note || forced(p) ? `<small>${esc(forced(p) ? 'Goes with ' + list.filter(x => go.includes(x.id) && x.with.includes(p.id)).map(x => x.label.charAt(0).toLowerCase() + x.label.slice(1)).join(' and ') : p.note)}</small>` : ''}</span></label>`).join('')}</div>` : ''}
             ${(q.notes || []).map(n => `<p class="sh-blurb">${esc(n)}</p>`).join('')}
             <button class="sh-b go" data-a="no">Keep my data</button><button class="sh-b danger" data-a="yes"${go.length ? '' : ' disabled'}>${all ? 'Reset the whole game' : go.length ? 'Reset what is ticked' : 'Nothing is ticked'}</button>`;

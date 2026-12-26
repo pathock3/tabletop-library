@@ -41,9 +41,6 @@ const AdvancedCountingTheme = String.raw`
 .fan .t-in { animation: herospin 9s ease-in-out infinite; animation-delay: calc(var(--i) * .16s); }
 @keyframes herospin { 0%, 34% { transform: rotateY(0deg); } 42%, 60% { transform: rotateY(180deg); } 68%, 100% { transform: rotateY(360deg); } }
 .bottom { flex: none; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.pbtn { height: 44px; padding: 0 18px; border-radius: 22px; display: inline-flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; color: var(--cream); background: rgba(4,36,24,.55); border: 1.5px solid rgba(232,196,106,.4); max-width: 80vw; }
-.pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 52vw; }
-.pbtn .who { font-size: 18px; opacity: .85; }
 .start { width: min(72vw, 420px); height: 124px; font-family: var(--serif); font-size: clamp(36px, 7vh, 52px); font-weight: 800; letter-spacing: 3px; border-radius: 26px; animation: breathe 3.2s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { box-shadow: 0 6px 0 #86601a, 0 14px 26px rgba(0,0,0,.5), 0 0 0 rgba(232,196,106,0), inset 0 2px 0 rgba(255,255,255,.55); } 50% { box-shadow: 0 6px 0 #86601a, 0 14px 26px rgba(0,0,0,.5), 0 0 30px rgba(232,196,106,.38), inset 0 2px 0 rgba(255,255,255,.55); } }
 .start:active { animation: none; } @media (max-width: 430px), (max-height: 520px) { .start { height: 112px; } }

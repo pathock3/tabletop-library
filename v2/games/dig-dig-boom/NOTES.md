@@ -61,9 +61,9 @@ What differs from the screen before it (December 21 to 26):
 
 ## December 22: the table camera, Playtest kept, two players on a sideways iPad
 
-- One table: your Mine is the middle; the Booster Deck (the tally, the pack, the cards to keep, the Starter Kit) is just to the right of it;
+- One table, left to right (Patrick, December 26, 2026): the Booster Deck (the tally, the pack, the cards to keep), then the Starter Kit, then your Mine, each a slide to the next with its cards already lying there;
   the Leaderboard is above it (the little one at the top of your Dig is its edge), and the end is the camera pulled back from it. So
-  starting a Dig pans left from the Booster Deck to the Mine, To the Leaderboard pans up, Booster Pack pans down and to the right. On
+  starting a Dig pans right from the Starter Kit to the Mine, To the Leaderboard pans up, Booster Pack pans down and to the left. On
   the front screen, New game is to the right of the main menu, More to the left, Playtest beyond it. Starting or continuing a game moves
   down from the front screen to the table, and Main menu moves back up (SPEC 3.5). In the two-player game each seat has its own camera.
 - A Playtest Dig is kept through a reload, as in v1: a reload puts you straight back in it, a fresh visit shows Continue. Starting a

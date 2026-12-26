@@ -12,7 +12,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3); its table is the en
 
 ## What is the same
 
-Everything you see and tap: the main menu with its fan of cards, the name of who is playing (picked on the library's shelf since December 25, 2026: `engine/profiles.js`), Start and Continue, the High Scores with practice from any level, How to play, Settings (sound), the table, Turn them down, the cards that answer as your finger lands, the wave of turning cards, the shake on a wrong tap, the results with their records, and v1's sounds. The profiles, records and sound setting from the old game come along once, and stay on the device.
+Everything you see and tap: the main menu with its fan of cards, Start and Continue, the High Scores with practice from any level, How to play, Settings (sound), the table, Turn them down, the cards that answer as your finger lands, the wave of turning cards, the shake on a wrong tap, the results with their records, and v1's sounds. The profiles, records and sound setting from the old game come along once, and stay on the device.
 
 ## What differs from v1
 
@@ -26,7 +26,7 @@ Everything you see and tap: the main menu with its fan of cards, the name of who
 
 ## What changed with the engine's table (December 26, 2026)
 
-- The High scores say who is playing (they said "undefined"). Undo turns the cards back (they stayed as they were). A finished level opened again shows its results (there was nothing to tap).
+- No game says which profile is playing (Patrick, December 26, 2026: profiles belong to the library only); the records are still kept for each. Undo turns the cards back (they stayed as they were). A finished level opened again shows its results (there was nothing to tap).
 
 ## Bugs found in the old version
 

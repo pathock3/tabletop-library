@@ -1,7 +1,7 @@
 /* =====================================================================
    TL PROFILES: who is playing (SPEC 3.5b). A profile is a person: each has their own saves, campaigns, records, tips and
    choices in every /v2/ game. They are made and picked on the shelf (offline/profiles-shelf.js); games have no profiles of their own.
-   Loaded by every game (all.js) and pasted by the build into the shelf and the Play offline page.
+   Loaded by every game (all.js) and pasted by the build into the shelf.
 
    The first profile, 'main', keeps the names saves always had: tl2-<game>-<name>. Any other profile's are
    tl2-@<profile>-<game>-<name>. The profile itself is the entry tl2-@<profile>-profile = { name, made }, and it is there as long

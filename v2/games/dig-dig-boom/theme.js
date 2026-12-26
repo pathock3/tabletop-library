@@ -554,7 +554,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .sweep { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; }
 .sweepcard { position: absolute; left: 50%; top: 34%; width: 125px; height: 175px; display: block; }
 @keyframes sweepaway { 0% { transform: translate(var(--sx), 0) scale(1) rotate(0); opacity: 1; } 100% { transform: translate(calc(-calc(var(--vw, 1vw) * 50) + 80px - 63px), calc(-calc(var(--vh, 1vh) * 34) + 10px)) scale(.28) rotate(-18deg); opacity: .1; } }
-.kfirst .pcard { animation: dealin .45s cubic-bezier(.2,.8,.3,1) backwards; animation-delay: calc(.6s + var(--i) * .07s); }
 .under { position: absolute; left: 0; top: 0; display: block; z-index: 0; }
 .draw { z-index: 1; }
 .hero2 .hslot .cw { position: relative; left: 0; top: 0; }
@@ -562,8 +561,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .hero2 .hslot .landing > .draw { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .sweepcard { margin-left: 0; animation: flyaway .8s cubic-bezier(.5,0,.8,.4) both; animation-delay: calc(.05s + var(--i) * .07s); }
 @keyframes flyaway { 0% { transform: none; opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(.7) rotate(-14deg); opacity: 0; } }
-.kfirst .pcard.kept { animation: none; }
-.kfirst .pcard:not(.kept) { animation-delay: calc(1s + var(--i) * .08s); }
 .bigboard .steptitle { text-align: center; }
 .bbwrap { max-width: 1020px; margin: 0 auto; padding: 14px 18px 16px; border: 4px solid #6b4a27; border-radius: 16px; background-color: #cdb58a; box-shadow: 0 8px 0 #3f2a14, 0 16px 24px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 10px; color: #3a2a18; }
 .bn { font-weight: 800; font-size: 18px; color: #6b5636; font-family: var(--font); }
@@ -1000,6 +997,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .action.prea { flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; }
 .action.prea .gwrap { justify-content: center; }
 .action.prea .gritplan { flex-direction: row; gap: 14px; }
+@media (min-width: 941px) { .mat .action.prea { position: absolute; right: 0; bottom: 0; width: calc(50% - 141px); align-items: flex-end; } }
 @media (min-width: 521px) and (max-width: 940px) { .mat .piles { left: auto; right: 6px; transform: none; } .mat .pile.bankp, .mat .pile.bankp.live { width: 220px; } .mat .dicez { height: calc(350px * var(--ca) - 78px); } }
 .duel.side { flex-direction: row; padding-top: 0; }
 .duel.side .seatbox.top { transform: none; }

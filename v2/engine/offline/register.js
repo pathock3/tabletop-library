@@ -35,8 +35,7 @@
       var off = nav.onLine === false, games = st ? st.games : [], byKey = {};
       games.forEach(function (g) { byKey[g.key] = g; });
       line.hidden = !off;
-      line.textContent = first ? 'You\u2019re offline. These original games need the internet; version 2, in the menu, plays without it.' : 'You\u2019re offline. ' + (st && !games.some(function (g) { return g.saved; }) ? 'No games are saved on this device.' : 'The games saved on this device still open.');
-      if (st && window.TLShelfMenu) window.TLShelfMenu.offline(st);
+      line.textContent = first ? 'You\u2019re offline. These games need the internet. The new engine plays without it.' : 'You\u2019re offline. ' + (st && !games.some(function (g) { return g.saved; }) ? 'No games are saved on this device.' : 'The games saved on this device still open.');
       var boxes = document.querySelectorAll('a.box');
       for (var i = 0; i < boxes.length; i++) {
         var b = boxes[i], key = keyOf(b.getAttribute('href')) || '', g = byKey[key], old = key.indexOf('games/') === 0, dim = !!(off && (old || (st && g && !g.saved))), tag = b.querySelector('.tl-unsaved-tag');
@@ -47,8 +46,8 @@
     }
     function ask() {
       nav.serviceWorker.ready.then(function (r) {
-        var ch = new MessageChannel();
-        ch.port1.onmessage = function (e) { if (e.data && e.data.t === 'tl-offline-status') { st = e.data; paint(); } };
+        var ch = new MessageChannel(), turn = window.TLShelfMenu && window.TLShelfMenu.turn ? window.TLShelfMenu.turn() : 0;
+        ch.port1.onmessage = function (e) { if (e.data && e.data.t === 'tl-offline-status') { st = e.data; if (window.TLShelfMenu && window.TLShelfMenu.offline) window.TLShelfMenu.offline(st, turn); paint(); } };
         r.active.postMessage({ t: 'tl-offline-status' }, [ch.port2]);
       }).catch(function () {});
     }

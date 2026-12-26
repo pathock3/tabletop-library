@@ -2,7 +2,7 @@
 
 Patrick Blim-Hockberger's tabletop game designs as browser games: one web app, played mostly on his iPad. Plain JavaScript, no framework, no packages, no build tools to install (Node 22 runs the tests).
 
-**All work happens in `v2/`**: one shared engine (`v2/engine/`) and a folder for each game (`v2/games/<id>/`), live at `/v2/`. Version 1 (`games/` and the root `index.html`) is frozen: it stays at the main address, untouched, until Patrick says to replace it. He decides when; don't offer.
+**All work happens in `v2/`**: one shared engine (`v2/engine/`) and a folder for each game (`v2/games/<id>/`), live at `/v2/`, which the main address opens (Patrick, December 26, 2026). Version 1 (`games/` and the root `index.html`) is frozen: it stays published behind "Switch to the old engine" in the library's menu, untouched. What players read never says version 1, version 2, beta or new engine, apart from that switch.
 
 ## Map
 
@@ -40,7 +40,7 @@ These are Patrick's.
 5. **Work goes straight to `main`, which is live.** No previews and no pull requests unless he asks. Push when a change works, never half done.
 6. **Checks are quick and automatic.** Run what the change touches (below), once. Never ask him to test, review or try something on his iPad: he plays when he feels like it. Say what you built and what you could not check.
 7. **Nothing that costs money**, and no new accounts, services or hosting changes without asking him.
-8. **Removed on purpose, so don't bring back:** print and play, the rules book and the Tabletop Simulator export inside the app, the engine workbench and Crazy Eights on the site, the connection check, save slots, profiles inside a game, a second menu in a game, version 1 games offline, choosing games one by one for offline play, a Continue tag on the shelf.
+8. **Removed on purpose, so don't bring back:** print and play, the rules book and the Tabletop Simulator export inside the app, the engine workbench and Crazy Eights on the site, the connection check, save slots, profiles inside a game, a second menu in a game, version 1 games offline, choosing games one by one for offline play, any mention of profiles inside a game, a page of its own for offline play or syncing, a Continue tag on the shelf.
 9. **Keep these guides true.** A change that makes a guide wrong, or adds something the next session needs to know, updates the guide in the same commit. `v2/tests/guides.test.js` checks what can be checked.
 
 ## Commands

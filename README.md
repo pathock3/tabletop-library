@@ -2,8 +2,8 @@
 
 Patrick Blim-Hockberger's tabletop game designs as browser games, made for an iPad in Safari. The front page is a shelf of game boxes; tap one to play.
 
-- **Version 2** (new engine, where all work happens): https://tabletop-library.patrick-blim-hockberger.workers.dev/v2/
-- **Version 1** (kept as it was): https://tabletop-library.patrick-blim-hockberger.workers.dev/
+- **The library** (version 2, where all work happens): https://tabletop-library.patrick-blim-hockberger.workers.dev/
+- **The old library** (version 1, kept as it was): in its menu, Switch to the old engine
 
 On an iPad, Safari → Share → *Add to Home Screen* on the library page gives a full-screen app. Version 2 games also play with no internet.
 

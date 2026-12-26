@@ -555,7 +555,6 @@
       for (const d of Object.values(drivers)) d.pause();
       const done = typeof back === 'function' ? back : resume;
       shell.settingsScreen({
-        who: whose(),
         rows: () => TL.settings.rows(G, store, { inGame: screen === 'table', play: mv => playNow(mv), store, campaign: C, camp }),
         onChange: r => { if (r.id === 'again') shell.forgetTips(); if (r.id === 'sound' && shell.settings.sound && TL.sound) TL.sound.play('tick'); if (OWN && OWN.settingChanged) OWN.settingChanged(r.id); if (screen === 'table') render(); },
         onReset: () => openReset(() => openSettings(back)),
@@ -563,16 +562,14 @@
       });
     }
     TL.settings.open = after => openSettings(typeof after === 'function' ? () => { resume(); after(); } : undefined);          // (after: what a game's own screen does once it closes)
-    // whose saves these are, said only when there is more than one profile (SPEC 3.5b)
-    const whose = () => (TL.profiles.list().length > 1 ? TL.profiles.name() : '');
     const session = () => (TL.table && TL.table.state && TL.table.state.session) || null;
     async function openReset(back) {
       const Y = root.TLSync && root.TLSync.status(), off = root.navigator && root.navigator.onLine === false, S = session(), notes = [];
       if (S) notes.push(S.role === 'host' ? 'You are playing online: this ends the game for everyone connected.' : 'You are in someone else\u2019s online game: you leave it first. Their game goes on.');
-      if (Y && Y.linked) notes.push('Your saves sync, so this also deletes them on your other devices' + (off ? ', once this one is back online' : '') + '. Until you play it again, the last synced copy can be brought back on the Play offline page, under Restore an earlier save.');
+      if (Y && Y.linked) notes.push('Your saves sync, so this also deletes them on your other devices' + (off ? ', once this one is back online' : '') + '. Until you play it again, the last synced copy can be brought back in the library: Menu, then Restore an earlier save.');
       else notes.push('This can\u2019t be undone.');
-      notes.push(whose() ? 'Other profiles, other games, the settings every game shares and the version 1 games keep what they have.' : 'Other games, the settings every game shares and the version 1 games keep what they have.');
-      const ids = await shell.resetScreen({ who: whose(), parts: TL.saves.parts(G), notes });
+      notes.push('Other games, the settings every game shares and the old engine\u2019s games keep what they have.');
+      const ids = await shell.resetScreen({ parts: TL.saves.parts(G), notes });
       if (!ids) { back(); return; }
       if (session() && TL.table.leave) { TL.table.leave(); await new Promise(r => setTimeout(r, 400)); }          // (the others hear goodbye; a guest's own game comes back before anything is deleted)
       stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
@@ -646,7 +643,6 @@
       });
     }
     if (!backToTable()) toStart();
-    if (whose()) shell.toast('Playing as ' + whose());
     TL.store.onFull(() => shell.ask({ title: 'No room left for saves', text: 'This browser gives the library about 5 MB, and it is full. You can play on, but what you do from now on is not saved. What was saved before is still there. To make room, delete saves or a profile you don\u2019t need any more.', no: 'OK', only: true }));
     try { if (root.sessionStorage.getItem('tl2-reset-done') === G.id) { root.sessionStorage.removeItem('tl2-reset-done'); shell.toast('Done. The game data was reset.'); } } catch (e) { /* no session storage */ }
     return { openSettings, openReset, get state() { return state; }, get save() { return save; }, render, newGame, toStart, shell, table };

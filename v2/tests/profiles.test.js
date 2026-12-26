@@ -101,7 +101,7 @@ test('profiles, synced: a deleted one stays deleted, also for a device that was 
   open.ls.setItem(`tl2-@${id}-one-more-game`, 'offline'); open.ls.setItem(`tl2-@${id}-stackjack-game`, 'never seen'); open.P.rename(id, 'Emmy'); await open.S.sync();
   assert.ok(p.a.P.remove(id, GAMES)); await p.a.S.sync(); await later(3); open.ls.setItem(`tl2-@${id}-one-more-game`, 'after');
   open.win.navigator.onLine = true; await open.S.sync(); await p.a.S.sync();
-  assert.equal(open.shown.length, 1); assert.match(open.shown[0].innerHTML, /This profile was deleted/); open.ls.setItem(`tl2-@${id}-one-more-game`, 'still open'); await open.S.sync(); await p.a.S.sync();
+  assert.equal(open.shown.length, 1); assert.match(open.shown[0].innerHTML, /These saves were deleted/); open.ls.setItem(`tl2-@${id}-one-more-game`, 'still open'); await open.S.sync(); await p.a.S.sync();
   const b2 = p.re(open); await b2.S.sync();
   for (const d of [p.a, b2]) { assert.deepEqual(plain(d.P.list()), [{ id: 'main', name: 'Player 1' }]); assert.ok(!Object.keys(all(d)).some(k => k.startsWith(`tl2-@${id}-`))); assert.equal(d.ls.getItem('tl2-one-more-game'), 'mine'); assert.equal(d.P.now(), 'main'); }
   assert.equal(p.env.DB.raw.prepare('SELECT COUNT(*) AS n FROM sync_saves WHERE k LIKE ? AND v IS NOT NULL').get(`tl2-@${id}-%`).n, 0);

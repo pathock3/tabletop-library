@@ -177,7 +177,7 @@ test('offline copy: the original games are never saved: online they open as alwa
   for (const c of d.b.stores.values()) for (const r of await c.keys()) assert.doesNotMatch(new URL(r.url).pathname, /^\/games\//);
   d.offline();
   const res = await d.w.get('/games/kingslayer/'), text = await res.text();
-  assert.equal(res.status, 503); assert.match(text, /original games need the internet/); assert.match(text, /href="\/v2\/"/);
+  assert.equal(res.status, 503); assert.match(text, /old engine\u2019s games need the internet/); assert.match(text, /href="\/v2\/"/);
 });
 
 test('offline copy: a device from before, when games were picked one by one: some picked becomes on, all removed stays off, and the original games\u2019 copies go', async () => {
@@ -318,27 +318,28 @@ test('offline copy: one switch for every game: off removes them all and keeps th
 
 let JSDOM = null;
 for (const p of [process.env.TL_NODE_DEPS && path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom'), 'jsdom'].filter(Boolean)) { try { JSDOM = require(p).JSDOM; break; } catch (e) { /* next */ } }
-test('Play offline page: one switch, which does what it says, leaves the saves alone, and waits for the internet', { skip: !JSDOM && 'needs jsdom' }, async () => {
+test('Offline mode in the menu: one switch, which does what it says, leaves the saves alone, and waits for the internet', { skip: !JSDOM && 'needs jsdom' }, async () => {
   const d = await device(SITE), until = async (f, what) => { for (let i = 0; i < 200; i++) { if (f()) return; await new Promise(ok => setTimeout(ok, 20)); } assert.fail(what); };
   // the page and the worker talk through a message channel; this one hands each message over as the browser would
   class MessageChannel { constructor() { const a = this.port1 = { onmessage: null }; this.port2 = { postMessage: data => { if (a.onmessage) a.onmessage({ data }); } }; } }
   const active = { postMessage: (m, [port]) => { d.w.send(m).then(got => got.forEach(x => port.postMessage(x))); } };
-  const dom = new JSDOM(fs.readFileSync(path.join(SITE, 'offline/index.html'), 'utf8'), { url: ORIGIN + '/offline/', runScripts: 'dangerously', beforeParse(w) {
-    w.MessageChannel = MessageChannel; w.fetch = async () => { throw new w.TypeError('x'); }; w.__online = true;
+  const dom = new JSDOM(fs.readFileSync(path.join(SITE, 'v2/index.html'), 'utf8'), { url: ORIGIN + '/v2/#menu', runScripts: 'dangerously', beforeParse(w) {
+    w.MessageChannel = MessageChannel; w.matchMedia = () => ({ matches: false, addEventListener() {} }); w.fetch = async () => { throw new w.TypeError('x'); }; w.__online = true;
     w.navigator.serviceWorker = { ready: Promise.resolve({ active }), register: async () => ({ update: async () => {} }), addEventListener() {} };
     Object.defineProperty(w.navigator, 'onLine', { get: () => w.__online });
     w.localStorage.setItem('tl2-stackjack-game', 'a game being played');
   } });
-  const w = dom.window, box = w.document.getElementById('on'), text = () => w.document.getElementById('status').textContent;
+  await until(() => dom.window.document.querySelector('#offline input'), 'the menu opens');
+  const w = dom.window, box = w.document.querySelector('#offline input'), text = () => w.document.querySelector('#offline').textContent.replace('Offline mode', '');
   try {
-    assert.equal(w.document.querySelectorAll('input[type=checkbox]').length, 1, 'no choice per game');
-    await until(() => /On: every game is saved/.test(text()), 'says it is on'); assert.ok(box.checked && !box.disabled);
+    assert.equal(w.document.querySelectorAll('.tlm-full input[type=checkbox]').length, 1, 'no choice per game');
+    await until(() => /^On \u00b7 [\d.]+ MB/.test(text()), 'says it is on'); assert.ok(box.checked && !box.disabled);
     box.click(); assert.ok(box.disabled, 'busy');
     await until(() => /^Off/.test(text()) && !box.disabled, 'says it is off'); assert.equal(box.checked, false);
     assert.equal(w.localStorage.getItem('tl2-stackjack-game'), 'a game being played');
-    w.__online = false; w.dispatchEvent(new w.Event('offline')); assert.ok(box.disabled, 'stays as it is without the internet'); assert.match(text(), /offline now/);
+    w.__online = false; w.dispatchEvent(new w.Event('offline')); assert.ok(box.disabled, 'stays as it is without the internet'); assert.match(text(), /You\u2019re offline/);
     w.__online = true; w.dispatchEvent(new w.Event('online')); assert.equal(box.disabled, false);
-    box.click(); await until(() => /On: every game is saved/.test(text()) && !box.disabled, 'on again'); assert.ok(box.checked);
+    box.click(); await until(() => /^On \u00b7 [\d.]+ MB/.test(text()) && !box.disabled, 'on again'); assert.ok(box.checked);
   } finally { w.close(); }
   d.offline(); await opens(d.w, '/v2/games/stackjack/', SITE);
 });

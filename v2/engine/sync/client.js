@@ -1,19 +1,19 @@
 /* =====================================================================
    TL SYNC (device): keeps this device's game saves in step with the player's other devices, through the site's
-   /api/sync (sync/worker.js), once the player has a sync code (made or linked on the Play offline page).
+   /api/sync (sync/worker.js), once the player has a sync code (made or linked in the library's menu).
    tools/build.js pastes this into every published page, old and new, with __ROOT__ (the way up to the site's top
-   folder) and __APPLY__ (true on the two libraries and the Play offline page) filled in.
+   folder) and __APPLY__ (true on the two libraries) filled in.
 
    - Every save the games make is a localStorage entry. This watches them (and looks for changes made while it
      was not running), and sends what changed a few seconds later, when the page opens or comes back, and when the
      device is online again. Offline, nothing is lost: it sends once it can.
-   - What another device changed is put on this device straight away on the libraries and the Play offline page.
+   - What another device changed is put on this device straight away on the libraries.
      Inside a game it never changes the saves under the running game: a bar offers to reload with them. Everything that is
      not the running game's (another game's, or another profile's: engine/profiles.js) is put in place at once there too.
    - One code covers every profile on the device; which one is playing here (tl-sync-who) stays here, like every name
      starting tl-sync.
    - When two devices changed the same save, the newer one wins; the server keeps the other as the earlier save,
-     which the Play offline page can restore. When a device is first linked, saves already synced win, and this
+     which the library's menu can restore. When a device is first linked, saves already synced win, and this
      device's own are kept as the earlier saves.
    - Resetting a game's data (saves.js) leaves a mark, tl2-reset:<game> = { "<name or name*>": when }. It goes up before
      anything else, and a device that hears of it deletes what it covers, whatever that device has done since: each change
@@ -25,7 +25,7 @@
      time 1, so they never win over what someone has done since on another device.
    - The settings every game shares (tl2-settings) change here at once, also inside a game.
    - Without a code, or with the server not set up, it does nothing and the page works as before.
-   TL.sync (window.TLSync) is what the Play offline page uses.
+   TL.sync (window.TLSync) is what the library's menu uses (offline/sync-panel.js).
    ===================================================================== */
 (function () {
   'use strict';
@@ -162,10 +162,10 @@
     document.body.appendChild(barEl);
   }
 
-  // ---- for the Play offline page ----
+  // ---- for the library's menu ----
   function status() {
     if (!st) return { linked: false };
-    return { linked: true, code: st.code, link: new URL(root + 'offline/index.html#sync=' + st.code, location.href).href, at: st.at || 0, err: st.err || '',
+    return { linked: true, code: st.code, link: new URL(root + 'v2/index.html#sync=' + st.code, location.href).href, at: st.at || 0, err: st.err || '',
       waiting: Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).length, tooBig: st.skip.slice(), busy: !!busy };
   }
   function newCode() { var b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -182,11 +182,6 @@
     start: function () { return start(null, false); },
     link: function (code) { if (!/^[A-Za-z0-9_-]{22,64}$/.test(code || '')) return Promise.reject(new Error('That is not a sync code.')); came = {}; return start(code, true).then(function (s) { s.came = Object.keys(came); return s; }); },
     unlink: function () { st = null; save(null); tell(); },
-    // a new code: everything on this device goes up under it, then the old code's copy is deleted, so the old link stops working
-    renew: function () {
-      var old = st && st.code;
-      return start(null, false).then(function (s) { if (old && s.at) return post('forget', old, {}).then(function () { return status(); }, function () { return status(); }); return s; });
-    },
     forget: function () { var code = st && st.code; if (!code) return Promise.resolve(); return post('forget', code, {}).then(function () { st = null; save(null); tell(); }); },
     history: function () { return post('history', st.code, {}); },
     restore: function (k) { return post('restore', st.code, { k: k }).then(function () { return sync(); }); },

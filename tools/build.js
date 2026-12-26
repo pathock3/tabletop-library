@@ -31,7 +31,7 @@ const label = [sha, date, branch && branch !== 'main' ? 'preview: ' + branch : '
 const gamesDir = path.join(root, 'games');
 const games = fs.existsSync(gamesDir) ? fs.readdirSync(gamesDir).filter(d => fs.existsSync(path.join(gamesDir, d, 'index.html'))).sort() : [];
 const pages = ['index.html', ...games.map(g => path.join('games', g, 'index.html'))];
-// v2 (the new engine, in beta): its homepage and each game moved onto it
+// v2 (the shared engine): its homepage and each game moved onto it
 const v2Dir = path.join(root, 'v2');
 const v2Games = fs.existsSync(path.join(v2Dir, 'games')) ? fs.readdirSync(path.join(v2Dir, 'games')).filter(d => fs.existsSync(path.join(v2Dir, 'games', d, 'index.html'))).sort() : [];
 const v2Pages = [...['index.html'].filter(f => fs.existsSync(path.join(v2Dir, f))).map(f => path.join('v2', f)), ...v2Games.map(g => path.join('v2', 'games', g, 'index.html'))];
@@ -113,30 +113,35 @@ fs.rmSync(out, { recursive: true, force: true });
 const OFFLINE = path.join(v2Dir, 'engine', 'offline');
 const registerJs = fs.readFileSync(path.join(OFFLINE, 'register.js'), 'utf8');
 const menuJs = fs.readFileSync(path.join(OFFLINE, 'menu.js'), 'utf8');          // the libraries' one menu
-const profilesJs = fs.readFileSync(path.join(v2Dir, 'engine', 'profiles.js'), 'utf8');          // who is playing: in the engine for the games, pasted into the two pages that are not games
+const profilesJs = fs.readFileSync(path.join(v2Dir, 'engine', 'profiles.js'), 'utf8');          // who is playing: in the engine for the games, pasted into the shelf
 const shelfJs = fs.readFileSync(path.join(OFFLINE, 'profiles-shelf.js'), 'utf8');          // and its buttons, on the /v2/ shelf
+const panelJs = fs.readFileSync(path.join(OFFLINE, 'sync-panel.js'), 'utf8');          // and syncing, in its menu
 const syncJs = fs.readFileSync(path.join(v2Dir, 'engine', 'sync', 'client.js'), 'utf8');          // save syncing between devices (v2/engine/sync/)
 const MANIFESTS = {
   'index.html': { file: 'manifest.webmanifest', name: "Patrick's Tabletop Library", short_name: 'Tabletop Library', start_url: './', scope: './', icons: 'assets/' },
-  [path.join('v2', 'index.html')]: { file: path.join('v2', 'manifest.webmanifest'), name: 'Tabletop Library: new engine (beta)', short_name: 'Tabletop beta', start_url: './', scope: '../', icons: '../assets/' },
+  [path.join('v2', 'index.html')]: { file: path.join('v2', 'manifest.webmanifest'), name: "Patrick's Tabletop Library", short_name: 'Tabletop Library', start_url: './', scope: '../', icons: '../assets/' },
 };
+// The main address opens the v2 library (Patrick, 2026-12-26). The old library is still published there, and stays when it is
+// asked for: ?old (the v2 menu's link, remembered until the app is closed), or coming back from one of its games.
+const FRONT = `<script>(function () { var old = /[?&]old\\b/.test(location.search), s; try { s = sessionStorage; if (old) s.setItem('tl-old', '1'); else old = s.getItem('tl-old') === '1'; } catch (e) { /* no storage */ }
+if (old || location.pathname.replace(/index\\.html$/, '') + 'games/' === document.referrer.replace(/^https?:\\/\\/[^/]*/, '').replace(/(\\/games\\/).*$/, '$1')) return;
+document.documentElement.style.display = 'none'; location.replace('v2/index.html' + location.search + location.hash); })();</script>\n`;
 const upTo = rel => '../'.repeat(rel.split(path.sep).length - 1) || './';
-const OFFLINE_PAGE = path.join('offline', 'index.html');          // the Play offline page (choose which games are saved, and sync saves)
+const OFFLINE_PAGE = path.join('offline', 'index.html');          // the old address of offline play and syncing: it sends its links on to the library's menu
 const V2_SHELF = path.join('v2', 'index.html');
-const offlineTag = rel => (rel === V2_SHELF || rel === OFFLINE_PAGE ? '<script data-from="engine/profiles.js">\n' + profilesJs + '</script>\n' : '') + '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + !!(MANIFESTS[rel] || rel === OFFLINE_PAGE)) + '</script>\n'
+const offlineTag = rel => (rel === V2_SHELF ? '<script data-from="engine/profiles.js">\n' + profilesJs + '</script>\n' : '') + '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + !!MANIFESTS[rel]) + '</script>\n'
   + (MANIFESTS[rel] ? '<script data-from="engine/offline/menu.js">\n' + menuJs.replace('first = __FIRST__', 'first = ' + (rel === 'index.html')) + '</script>\n' : '')
-  + (rel === V2_SHELF ? '<script data-from="engine/offline/profiles-shelf.js">\n' + shelfJs + '</script>\n' : '')
+  + (rel === V2_SHELF ? '<script data-from="engine/offline/profiles-shelf.js">\n' + shelfJs + '</script>\n<script data-from="engine/offline/sync-panel.js">\n' + panelJs + '</script>\n' : '')
   + '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('library = __LIBRARY__', 'library = ' + !!MANIFESTS[rel]) + '</script>\n';
 for (const rel of pages.concat(v2Pages, [OFFLINE_PAGE])) {
   let html = fs.readFileSync(rel === OFFLINE_PAGE ? path.join(OFFLINE, 'page.html') : path.join(root, rel), 'utf8');
   if (v2Pages.includes(rel)) html = shareScripts(rel, html);
-  if (rel === OFFLINE_PAGE) html = html.replace('__V2_GAMES__', () => v2Games.join(' '));
   if (!html.includes('content="__BUILD__"')) throw new Error(rel + ' is missing the <meta name="build" content="__BUILD__"> placeholder');
   fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true });
   let page = html.replace('content="__BUILD__"', () => 'content="' + label + '"');
   const tail = offlineTag(rel) + beacon;
   { const i = page.lastIndexOf('</body>'); page = i < 0 ? page + tail : page.slice(0, i) + tail + page.slice(i); }
-  if (MANIFESTS[rel]) { const i = page.indexOf('</head>'); if (i < 0) throw new Error(rel + ' has no </head>'); page = page.slice(0, i) + '<link rel="manifest" href="manifest.webmanifest">\n' + page.slice(i); }
+  if (MANIFESTS[rel]) { const i = page.indexOf('</head>'); if (i < 0) throw new Error(rel + ' has no </head>'); page = page.slice(0, i) + (rel === 'index.html' ? FRONT : '') + '<link rel="manifest" href="manifest.webmanifest">\n' + page.slice(i); }
   fs.writeFileSync(path.join(out, rel), page);
 }
 fs.mkdirSync(path.join(out, FILES_DIR), { recursive: true });
@@ -176,7 +181,7 @@ for (const rel of published.sort()) {
   if (rel.endsWith('.html')) body = body.toString('utf8').replace(/<meta name="build" content="[^"]*">/, '');
   offlineFiles[rel.split(path.sep).join('/').replace(/(^|\/)index\.html$/, '$1')] = fingerprint(body);
 }
-// the games the player can choose to save or not (the Play offline page): every v2 page but the
+// the games offline mode saves: every v2 page but the
 // library, with the files each needs. bytes is what a game adds on its own; the engine is counted once (SHARED).
 const titleOf = rel => { const m = /<title>([^<]*)<\/title>/.exec(fs.readFileSync(path.join(out, rel), 'utf8')); return m ? m[1].replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"') : rel; };
 const sizeOf = rel => fs.statSync(path.join(out, rel)).size;

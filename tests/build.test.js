@@ -14,7 +14,7 @@ const build = (env = {}) => {
 const read = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
 const stamp = html => html.match(/<meta name="build" content="([^"]*)">/)[1];
 const games = fs.readdirSync(path.join(root, 'games')).filter(d => fs.existsSync(path.join(root, 'games', d, 'index.html')));
-// v2, the new engine (beta): its homepage and the games moved onto it
+// v2: its homepage and the games moved onto it
 const v2Games = fs.existsSync(path.join(root, 'v2', 'games')) ? fs.readdirSync(path.join(root, 'v2', 'games')).filter(d => fs.existsSync(path.join(root, 'v2', 'games', d, 'index.html'))) : [];
 const v2Pages = [...['index.html'].filter(f => fs.existsSync(path.join(root, 'v2', f))).map(f => 'v2/' + f), ...v2Games.map(g => `v2/games/${g}/index.html`)];
 
@@ -26,7 +26,7 @@ test('build: the library page and every game are built, each stamped with commit
     assert.match(stamp(read(dir, rel)), /^abcdef1 · \d{4}-\d\d-\d\d · preview: claude\/test-branch$/, rel);
     const src = fs.readFileSync(path.join(root, rel), 'utf8');
     const offline = (read(dir, rel).match(/<script data-from="engine\/sync\/client\.js">[\s\S]*?<\/script>\n<script data-from="engine\/offline\/register\.js">[\s\S]*?<\/script>\n/) || [''])[0];
-    const manifest = rel === 'index.html' ? '<link rel="manifest" href="manifest.webmanifest">\n'.length : 0;
+    const manifest = rel === 'index.html' ? read(dir, rel).match(/<script>\(function \(\) \{ var old[\s\S]*?<\/script>\n<link rel="manifest" href="manifest\.webmanifest">\n/)[0].length : 0;
     assert.ok(offline, rel + ': registers the offline copy');
     assert.equal(read(dir, rel).length - src.length, stamp(read(dir, rel)).length - '__BUILD__'.length + offline.length + manifest, rel + ': only the stamp and the offline copy change');
   }

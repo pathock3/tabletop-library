@@ -141,7 +141,7 @@ const DigDigBoomTable = (() => {
     info: (x, d) => { x.S.info = x.S.info === d.k ? null : d.k; }, skip: x => { const q = x.S.tally; if (q) q.stage = q.stage >= 4 ? 6 : 4; },
     openpack: x => { const q = at(x, 'pack'); if (x.S.opening) return; x.S.opening = true; const from = q && prepNow(x).banked ? { x: q.x + q.w / 2, y: q.y + q.h / 2 } : null; prep(x, { t: 'open' }); x.t.v.s[x.i].opening = false; x.t.v.s[x.i].packFrom = from; },
     pick: (x, d) => prep(x, { t: 'pick', uid: d.uid }), kit: (x, d) => prep(x, { t: 'kit', uid: d.uid }), reveal: x => { x.S.from = null; prep(x, { t: 'reveal' }); },
-    keep: x => { const from = {}; for (const c of x.run.prep.offer) from[c.uid] = at(x, 'offer' + c.uid); x.S.from = from; prep(x, { t: 'keep' }); },          // (where each card is, so the kept ones slide to their places and the others fly away)
+    keep: x => { const from = {}; for (const c of x.run.prep.offer) from[c.uid] = at(x, 'offer' + c.uid); x.S.from = from; prep(x, { t: 'keep' }); },          // (where each card is, so the others fly away from there)
     start: x => prep(x, { t: 'start' }),
     // the Leaderboard played back, and the end
     next: x => dig(x, { t: 'next' }), hurry: x => dig(x, { t: 'ff' }), hold: x => dig(x, { t: 'hold' }, () => Dig.hold(x.st)),
@@ -368,11 +368,10 @@ const DigDigBoomTable = (() => {
         part('sum', 'sum ' + up(5), 'Gems', [x.t.count(stage >= 5 ? pr.gems : pr.geodes + pr.monsters, { key: x.key('sum'), over: 1300, now: stage !== 5, look: 'b cnt' }), ic('gem')])]),
       box('tnote', says[x.S.info] || ''), stage >= 6 ? packBtn(x, info, 'pop') : box('pack ghostpack')]), chart(x, n, stage >= 6, stage === 5)], stage < 6 ? tap(x, 'skip') : {});
   }
-  // the cards that you did not keep fly away; the ones you kept slide from where they were to their places
+  // before a Mystery Box's card is dealt, the cards that you did not keep fly away
   function sweep(x, cards, down) {
     return cards.length ? box('sweep', cards.map((c, i) => { const q = (x.S.from || {})[c.uid] || { x: x.vw / 2 - 63 + (i - (cards.length - 1) / 2) * 130, y: x.vh * down, w: 125, h: 175 }; return box('sweepcard', card(x.t, c, q.w / 250), { style: { '--i': i, left: px(round(q.x)), top: px(round(q.y)), width: px(round(q.w)), height: px(round(q.h)), '--tx': px(-round(q.x + q.w + 120)), '--ty': px(-round(q.y + q.h + 100)) } }); }), { key: x.key('sweep') }) : null;
   }
-  const slideFrom = (x, uid) => { const was = x.S.from && x.S.from[uid]; return was ? { enter: { ms: 750, delay: 250, ease: 'cubic-bezier(.3,.8,.3,1)', keys: () => { const q = at(x, 'offer' + uid); return q ? [{ transformOrigin: '0 0', zIndex: 20, transform: `translate(${was.x - q.x}px, ${was.y - q.y}px) scale(${was.w / q.w})` }, { transformOrigin: '0 0', zIndex: 20, transform: 'none' }] : []; } } } : {}; };
   function prepPanel(x) {
     const { run, S, t } = x, real = run.prep, pr = prepNow(x), step = pr.step, w = Math.min(x.vw, 1180) - 48, fresh = S.is === step;
     // how much room the cards have: on a seat of two there is nothing else, so they get nearly all of it
@@ -398,13 +397,12 @@ const DigDigBoomTable = (() => {
       foot = [btn('btn', 'Choose your Starter Kit', tap(x, 'reveal'))];
     } else {          // the Starter Kit: your places on top (last round's kit is already in them), the rest of your cards below, what you just won first
       const was = (run.kit || []).map(c => c.uid), kit = pr.kitPick.map(id => run.owned.find(c => c.uid === id)).filter(Boolean), won = c => pr.gained.includes(c.uid), hand = run.owned.filter(c => !pr.kitPick.includes(c.uid)).sort((p, q) => won(q) - won(p)), s = sizes(pr.kitMax, Math.max(1, hand.length), 32);
-      const about = c => Object.assign(c.cantStart ? { tag: "Can't start", tagLook: 'last' } : won(c) ? { tag: 'NEW', tagLook: 'new' } : was.includes(c.uid) ? { tag: 'Last round', tagLook: 'last' } : {}, fresh && x.S.from && pr.picked.includes(c.uid) ? { look: 'kept', more: slideFrom(x, c.uid) } : {});
+      const about = c => Object.assign(c.cantStart ? { tag: "Can't start", tagLook: 'last' } : won(c) ? { tag: 'NEW', tagLook: 'new' } : was.includes(c.uid) ? { tag: 'Last round', tagLook: 'last' } : {});
       const ready = x.duel && x.m.ready[run.me];
-      if (fresh && !pr.extra.length) x.over.push(sweep(x, pr.offer.filter(c => !pr.picked.includes(c.uid)), .34));
       body = [bar('Starter Kit'),
-        box('krow', [box('kslots' + (fresh ? ' kfirst' : ''), Array.from({ length: pr.kitMax }, (_, i) => place(i, s.up, kit[i] && pcard(x, kit[i], s.up, Object.assign({ act: 'kit', sel: true, badge: i + 1, i }, about(kit[i]))), [pic('sym', 'i-gem', ''), box('', 'gem')]))),
+        box('krow', [box('kslots', Array.from({ length: pr.kitMax }, (_, i) => place(i, s.up, kit[i] && pcard(x, kit[i], s.up, Object.assign({ act: 'kit', sel: true, badge: i + 1, i }, about(kit[i]))), [pic('sym', 'i-gem', ''), box('', 'gem')]))),
           box('kdef', ['You will draw these first.', small(['Empty spots will be filled with ', btn('wordtap', 'Geodes', tap(x, 'term', { k: 'geode' })), '.'])])]), box('poolhead', 'Your cards'),
-        box('cards pool' + (fresh ? ' kfirst' : ''), hand.map((c, i) => pcard(x, c, s.down, Object.assign({ act: 'kit', i }, about(c)))), { style: { minHeight: px(round(350 * s.down) + 24) } })];
+        box('cards pool', hand.map((c, i) => pcard(x, c, s.down, Object.assign({ act: 'kit', i }, about(c)))), { style: { minHeight: px(round(350 * s.down) + 24) } })];
       foot = [btn('btn' + (ready ? ' waiting' : ''), x.duel ? (ready ? 'Waiting for the other player…' : `Ready · round ${run.round}/${run.rounds}`) : `Start round ${run.round}/${run.rounds}`, Object.assign({ off: !!ready }, tap(x, 'start')))];
     }
     return box('panel setup prep', [box('scroll', body), box('foot', foot)], tallying(x) ? tap(x, 'skip') : {});
@@ -679,7 +677,7 @@ const DigDigBoomTable = (() => {
     const beat = a.fast ? 120 : 480, ms = an.k === 0 ? (a.first ? beat * 2 : beat) : last && last.k !== 'move' ? beat * 2.6 : beat;          // (a bank or a BOOM! stays for a moment)
     return { key: x.key('replay' + a.round + '-' + an.k + (a.fast ? 'f' : '')), ms, run: t => { const S = t.v.s[x.i], a = S.anim; if (!a) return; S.anim = Object.assign({}, a, { k: Math.min(a.k, an.events.length) + 1 }); } };
   }
-  const placeOf = x => ({ dig: 'dig', prep: 'prep', board: 'board', done: 'done', menu: 'menu', mode: 'mode', duelnames: 'duelnames', more: 'more', setup: 'setup' }[x.panel] || null);
+  const placeOf = x => ({ dig: 'dig', prep: x.panel === 'prep' && prepNow(x).step === 'kit' ? 'kit' : 'pack', board: 'board', done: 'done', menu: 'menu', mode: 'mode', duelnames: 'duelnames', more: 'more', setup: 'setup' }[x.panel] || null);
   const NS = 'look-ddb.', best = t => {          // the finished game with the highest final score is kept, with its whole Leaderboard, so you can look at each round and watch it again
     if (t.front || t.replaying || !t.view || !t.view.old || isDuel(t.view)) return; const m = gameOf(t.view); if (!m.result || t.v.kept === m.seed) return; t.v.kept = m.seed;
     const score = m.result.bests.me || 0, old = t.keep('ddb.bestgame.v1', null); if (!old || score > old.score) t.save('ddb.bestgame.v1', { v: 1, score, won: !!m.result.human, at: Date.now(), match: Match.save(m) });
@@ -692,8 +690,8 @@ const DigDigBoomTable = (() => {
     after: (t, mv, before) => follow(t, before), fresh: (t, before) => follow(t, before), drawn: best, errors: () => '',
     paused: t => !!t.view && !!t.view.old && (t.v.menu || here(t).some(i => waiting(seat(t, i)))),
     motion: { ms: t => (t.v.s.some(S => S.anim && S.anim.fast) ? 75 : 300), easing: 'cubic-bezier(.4,.1,.3,1)', above: 5, only: (piece, t) => t.v.s.some(S => S.anim) && /^(disc|chip)/.test(piece) },
-    // the screens are places on one table: your Mine is the middle of it, the Booster Deck just to the right, the Leaderboard above; on the main menu New game is to the right, More to the left, Playtest beyond it
-    camera: { places: { dig: { x: 0, y: 0 }, prep: { x: 1, y: 0 }, board: { x: 0, y: -1 }, done: { x: 0, y: -1 }, menu: { x: 0, y: -2 }, mode: { x: 1, y: -2 }, duelnames: { x: 2, y: -2 }, more: { x: -1, y: -2 }, setup: { x: -2, y: -2 } }, moves: { 'board>done': 'zoom', 'done>board': 'zoom', 'setup>dig': 'zoom', 'dig>setup': 'zoom', 'dig>menu': 'pan', 'prep>done': 'zoom' },
+    // the screens are places on one table: left to right the Booster Deck, your Starter Kit and your Mine (Patrick, 2026-12-26), the Leaderboard above the Mine; on the main menu New game is to the right, More to the left, Playtest beyond it
+    camera: { places: { dig: { x: 0, y: 0 }, pack: { x: -2, y: 0 }, kit: { x: -1, y: 0 }, board: { x: 0, y: -1 }, done: { x: 0, y: -1 }, menu: { x: 0, y: -2 }, mode: { x: 1, y: -2 }, duelnames: { x: 2, y: -2 }, more: { x: -1, y: -2 }, setup: { x: -2, y: -2 } }, moves: { 'board>done': 'zoom', 'done>board': 'zoom', 'setup>dig': 'zoom', 'dig>setup': 'zoom', 'dig>menu': 'pan', 'pack>done': 'zoom', 'kit>done': 'zoom' },
       surface: () => 'radial-gradient(130% 75% at 50% -10%, #74401e 0%, #3a2211 36%, #1b120c 80%)', at: t => (t.front ? { 'view:0': t.v.at === 'cards' ? null : placeOf(seat(t, 0)) } : t.view.old ? Object.fromEntries(here(t).map(i => ['view:' + i, placeOf(seat(t, i))])) : null) },
     // the pack and the Starter Kit work the same way: drop a card on a place to put it there or swap, drop it anywhere else to take it out
     drag: {

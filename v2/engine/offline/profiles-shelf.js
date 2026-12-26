@@ -42,7 +42,7 @@
     if (v.is === 'delete') {
       var g = P.played(v.id, ids), n = esc(P.name(v.id));
       box.innerHTML = top('Delete ' + n + '?') + '<p>' + (g.length ? 'Everything ' + n + ' has is deleted: saves, campaigns, records and settings in ' + esc(g.map(titleOf).join(', ').replace(/, ([^,]*)$/, ' and $1')) + '.' : n + ' has nothing saved yet.') + '</p>'
-        + '<p>' + (synced() ? 'Your saves sync, so it goes from your other devices too.' + (g.length ? ' For a while it can still be brought back: Menu, Sync saves, Restore an earlier save.' : '') : g.length ? 'This can\u2019t be undone.' : '') + '</p>'
+        + '<p>' + (synced() ? 'Your saves sync, so it goes from your other devices too.' + (g.length ? ' For a while it can still be brought back: Menu, then Restore an earlier save.' : '') : g.length ? 'This can\u2019t be undone.' : '') + '</p>'
         + (why ? '<p class="tlp-why" role="alert">' + why + '</p>' : '') + '<button class="tlp-b go" data-do="list">Keep ' + n + '</button><button class="tlp-b danger" data-do="gone">Delete ' + n + '</button>';
       box.querySelector('[data-do=list]').focus({ preventScroll: true }); return;
     }
@@ -50,7 +50,7 @@
       var on = p.id === now;
       return '<div class="tlp-row"><button type="button" class="tlp-pick" data-id="' + p.id + '"' + (on ? ' aria-current="true"' : '') + '>' + face(p.name) + '<span>' + esc(p.name) + '<small>' + (on ? '<b>Playing now</b> \u00b7 ' : '') + esc(has(p.id)) + '</small></span></button>'
         + '<button type="button" class="tlp-act" data-do="name" data-id="' + p.id + '" aria-label="Rename ' + esc(p.name) + '">\u270e</button>' + (all.length > 1 ? '<button type="button" class="tlp-act" data-do="delete" data-id="' + p.id + '" aria-label="Delete ' + esc(p.name) + '">\u2715</button>' : '') + '</div>';
-    }).join('') + '<button type="button" class="tlp-b" data-do="add">+ Add a profile</button><p>Each profile has its own saves and records in every version 2 game. Sound and text size are shared.</p>';
+    }).join('') + '<button type="button" class="tlp-b" data-do="add">+ Add a profile</button><p>Each profile has its own saves and records in every game. Sound and text size are shared.</p>';
   }
   function show(v) { view = v; draw(); }
   function open() {
@@ -90,6 +90,6 @@
   addEventListener('storage', again); addEventListener('pageshow', again); document.addEventListener('visibilitychange', again);
   if (window.TLSync) window.TLSync.onChange(again);
   again();
-  if (window.TLShelfMenu && window.TLShelfMenu.add) window.TLShelfMenu.add({ icon: '\ud83d\udc64', name: 'Profiles', what: function () { var n = P.list().length; return esc('Playing as ' + P.name() + (n > 1 ? ' \u00b7 ' + n + ' profiles' : '')); }, run: open });
+  if (window.TLShelfMenu && window.TLShelfMenu.add) window.TLShelfMenu.add({ name: 'Profiles', button: 'Change', what: function () { var n = P.list().length; return esc('Playing as ' + P.name() + (n > 1 ? ' \u00b7 ' + n + ' profiles' : '')); }, run: open });
   window.TLShelfProfiles = { open: open, close: close };
 })();

@@ -21,10 +21,10 @@ Patrick doesn't use branch previews. A branch is only for something he asked to 
 
 | Address | What |
 |---|---|
-| `https://tabletop-library.patrick-blim-hockberger.workers.dev/` | the version 1 library |
-| `…/v2/` | the version 2 library |
+| `https://tabletop-library.patrick-blim-hockberger.workers.dev/` | opens the library at `/v2/`; `/?old` is the old one (version 1) |
+| `…/v2/` | the library |
 | `…/v2/games/<id>/index.html` | one game. Opened this way it shows no way back to the library, so it is the link for sharing one game; the shelf adds `?from=library`. |
-| `…/offline/` | Play offline and Sync saves |
+| `…/offline/` | an old address: sends its links on to the library's menu |
 
 ## Hosting
 

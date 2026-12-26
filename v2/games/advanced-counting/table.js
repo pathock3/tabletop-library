@@ -26,7 +26,7 @@ const AdvancedCountingTable = (() => {
       t.box([t.title(D.title), t.text(T.tagline, 'tag')], 'head'),
       t.col([t.button(T.highScores, { look: 'btn', set: { screen: 'scores' }, sound: 'tick' }), t.button(T.howToPlay, { look: 'btn', open: 'rules' }), t.button(T.settings, { look: 'quiet', do: 'settings' })], 'buttons'),
       t.box(t.grid([3, 1, 4, 2].map((n, i) => card(t, n, true, { style: { '--i': i } })), 'fan'), { look: 'hero', fit: fits(2, 2, { max: 150, pad: [30, 48] }) }),
-      t.col([t.box([t.text('☺', 'who'), t.text(t.who, 'pname')], 'pbtn'), t.button(T.start, { look: 'gold start', go: level(0, false) }), resume(t), next === null ? null : t.button(T.continueAt.replace('{L}', E.levels[next].id), { look: 'cont', go: level(next, false) })], 'bottom'),
+      t.col([t.button(T.start, { look: 'gold start', go: level(0, false) }), resume(t), next === null ? null : t.button(T.continueAt.replace('{L}', E.levels[next].id), { look: 'cont', go: level(next, false) })], 'bottom'),
       t.text(`By Patrick Blim-Hockberger · Version ${t.build}`, 'credit by'),
     ], { look: t.lib ? 'menu haslib' : 'menu', key: 'menu' });
   }
@@ -36,7 +36,7 @@ const AdvancedCountingTable = (() => {
       return t.button('', { look: 'line' + (L.index === hi ? ' hi' : ''), go: level(L.index, true), kids: [t.text(L.id, 'rl'), t.text(`${L.rows}×${L.cols}`, 'rg'), t.text(rec ? E.formatTime(rec.timeMs) : T.noRecord, 'rt' + none), t.text(rec ? String(rec.mistakes) : T.noRecord, 'rm' + none), t.text('▸', 'ch')] }); };
     return t.screen([
       t.bar([t.button('‹', { look: 'back-btn', label: 'Back', set: { screen: 'menu' }, sound: 'tick' }), t.title(T.highScoresTitle), t.box()], 'shead'),
-      t.row([t.text(t.who), hi >= 0 ? t.text(`★ ${E.levels[hi].id}`, 'hi') : null], 'sub'),
+      hi >= 0 ? t.row([t.text(`★ ${E.levels[hi].id}`, 'hi')], 'sub') : null,
       t.grid(T.scoreColumns.map(w => t.text(w)).concat(t.box()), 'colh'),
       t.scroll(E.levels.map(line), 'rows'),
     ], { look: 'scores', key: 'scores' });

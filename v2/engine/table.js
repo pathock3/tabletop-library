@@ -178,7 +178,7 @@
     const docked = () => { if (typeof h.dock !== 'function') return h.dock; try { return h.dock(); } catch (e) { return null; } };
     const putDock = () => { const d = docked(); if (d && d !== 'table') placeDock(d); }; placeDock(typeof h.dock === 'object' ? h.dock : null);
     if (root.addEventListener) root.addEventListener('resize', () => { putDock(); refresh(); });
-    dock.innerHTML = `<button class="tl-b tl-undo" aria-label="Undo">${ICON.undo}<span>Undo</span></button><button class="tl-b tl-redo" aria-label="Redo" hidden>${ICON.redo}</button><button class="tl-b tl-more" aria-label="New engine menu: undo, online play, watching">${ICON.more}</button>`;
+    dock.innerHTML = `<button class="tl-b tl-undo" aria-label="Undo">${ICON.undo}<span>Undo</span></button><button class="tl-b tl-redo" aria-label="Redo" hidden>${ICON.redo}</button><button class="tl-b tl-more" aria-label="More: undo, online play, watching">${ICON.more}</button>`;
     const block = doc.createElement('div'); block.className = 'tl-block'; block.hidden = true; block.innerHTML = '<div class="tl-pill"></div>';
     ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t => block.addEventListener(t, e => { e.stopPropagation(); if (t !== 'touchstart' && t !== 'pointerdown') e.preventDefault(); }, true));
     // a small sign on the table while you play together online: who is connected; a tap opens the online menu
