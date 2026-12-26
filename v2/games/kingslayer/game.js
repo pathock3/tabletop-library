@@ -1,7 +1,7 @@
 /* =====================================================================
    Kingslayer on the engine (TL.defineGame). The rules, the computer houses and the Rules Lab's simulator are the old
    game's own scripts, unchanged (rules.js is its Engine, bots.js its Bots and Sim), so every game comes out exactly as it
-   did; the screens are the v1 screens (look.js).
+   did; the table is the engine's, laid out in table.js.
    The state is { g, ack, acks }: g is the old game's own state, ack the last round whose summary seat 0 has read (acks:
    the other people's, online). The computer houses play inside each move, as far as the old screen let them (until a
    summary waits for someone, or it is a person's turn). Online, a friend can take over a computer house (handOver) and
@@ -32,8 +32,8 @@ const KingslayerGame = (() => {
     seats: { min: 1, max: D.houseRange.max },          // (you and the computer houses; online, a friend can take one over)
     components: KingslayerPieces.components, faces: KingslayerPieces.faces, layout: KingslayerPieces.layout,
     theme: 'wood',
-    // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
-    look: (typeof window !== 'undefined' ? window : globalThis).KingslayerLook, dock: { x: 'left', y: 'top', dx: 62 },
+    // the engine's table, in this game's own layout
+    table: KingslayerTable, dock: { x: 'left', y: 'top', dx: 62 },
     // options: { houses, level, rules } as the new-game screen and the Rules Lab chose them
     setup: o => {
       const opt = o.options || {}, ps = o.players || [{ kind: 'human' }], hs = ps.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);

@@ -22,6 +22,9 @@
        vars                  the screen's own values to start with (t.v)
        cue(t)                what happens by itself at this moment: { key, fx: [effects], ms, then what a part would do (move, do, set, run) }.
                              It starts when key changes and is called off when it changes again: a celebration, then the next row
+       tip(t)                first-time tips: what could be told now, most important first: [{ key, title, text, … }]. The first one this device has not
+                             seen opens as a pop-up (sheets.tip(t, tip) draws it; without it: title, text, Got it). The rows 'tips' and 'again' of
+                             Settings are then the engine's. tipKey: the name they are kept under ('tips'; with a * each has its own)
        motion                how pieces move when they change place: { ms, enter: 'right' | 'fade' } (engine/motion.js); true for the usual
        drawn(t)              after every drawing (to remember something on the device)
        settings, resets, tips, sounds, endSounds, autoMoves, split, frontMove     as in tabletop.js, "A table of the game's own"
@@ -31,6 +34,7 @@
      t.can(target)  t.picks(id)  t.armed(node key)          what may be touched, what is picked, what waits for its second tap
      t.open(name, arg)  t.close()  t.toast(text)  t.play(move)  t.redraw()
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
+     t.tips.on()  t.tips.set(on)                            first-time tips
      t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'wave', each, times }
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
    What a part does when touched (any part may have one):
@@ -38,6 +42,7 @@
      pick: id, value   ticks it for the move `id` that takes several (ui.select)           commit: id            makes that move
      set: { name: value }   changes the screen's values      open: 'sheet', arg      close: true
      go: { players, options, seed, level }   starts a game     do: 'continue' | 'home' | 'again' | 'settings' | 'help' | 'replay' | 'menu:<row>'
+                            (do: 'home', at: { name: value }   the main menu starts with these values, so it can open on another of its screens)
      confirm: 'Tap again …'   asks for a second tap, with these words instead of its own        run: t => …  something else
      off: true (not now), why: 'words' (said when it is touched while it is off), on: true (chosen), key (which one it is, when its place can change), quick: true (as the finger lands),
      shut: true (close the pop-up it is in first), fit: { cols, lines, ratio, gap } (the biggest pieces that fit in this part: sets --w and --g)
@@ -46,8 +51,8 @@
   'use strict';
   const TL = root.TL || (root.TL = {});
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  // text a game writes: **bold**, and a line break where it has one
-  const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  // text a game writes: **bold**, *slanted*, and a line break where it has one
+  const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(“])\*([^*\s][^*\n]*)\*(?=$|[\s.,;:!?)”])/g, '$1<i>$2</i>').replace(/\n/g, '<br>');
   // a page of text: # heading, - list line, an empty line between paragraphs
   function page(text) {
     let out = '', list = false; const end = () => { if (list) { out += '</ul>'; list = false; } };
@@ -74,6 +79,9 @@
   part('text', p => ({ inner: rich(p.text) }), withText);
   part('title', p => ({ tag: 'h2', inner: rich(p.text) + (p.note !== undefined ? `<small>${rich(p.note)}</small>` : '') }), withText);
   part('page', p => ({ inner: page(p.text) }), withText);
+  // things to set: a number with − and + (each a touch), and a place to type (input: (t, words) => …, called at every letter; lines: more than one)
+  part('stepper', (p, c) => ({ inner: c.draw(Object.assign({ is: 'button', text: '−', look: 'less', label: 'less' }, p.less)) + `<b>${rich(p.value)}</b>` + c.draw(Object.assign({ is: 'button', text: '+', look: 'more', label: 'more' }, p.more)) }), (value, less, more, o) => Object.assign({ value, less, more }, typeof o === 'string' ? { look: o } : o));
+  part('field', (p, c) => ({ tag: p.lines ? 'textarea' : 'input', attr: `${p.lines ? ` rows="${p.lines}"` : ' type="text"'} data-field="${c.bind(p, 'input')}" placeholder="${esc(p.hint || '')}"${p.max ? ` maxlength="${p.max}"` : ''}` }), (value, input, o) => Object.assign({ value, input }, typeof o === 'string' ? { look: o } : o));
   // pictures: a drawing of the game's (game.table.art), or a picture's address
   part('art', (p, c) => ({ tag: 'span', attr: ' aria-hidden="true"', inner: p.src ? `<img alt="" src="${esc(p.src)}">` : c.art(p.name, p.args) }), (name, args, o) => Object.assign({ name, args: args === undefined ? [] : [].concat(args) }, typeof o === 'string' ? { look: o } : o));
   // buttons
@@ -86,10 +94,12 @@
   // a meter: n of `of` filled, drawn with an icon each (at most `max` drawn, then +more), or `none` in words when empty
   part('meter', p => { const of = p.of === undefined ? p.n : p.of, shown = Math.min(Math.max(p.n, of), p.max || 99), more = p.n > shown ? '+' + (p.n - shown) : '';
     return { inner: (p.label !== undefined ? `<small>${rich(p.label)}</small>` : '') + (!shown && p.none ? `<span class="t-none">${rich(p.none)}</span>` : Array.from({ length: shown }, (_, i) => `<span class="t-pip${i < p.n ? '' : ' off'}">${esc(p.icon)}</span>`).join('')) + more }; }, o => o);
+  // a bar filled for a share of it (0 to 1)
+  part('gauge', p => ({ inner: `<i style="width:${Math.round(Math.max(0, Math.min(1, p.share)) * 1e4) / 100}%${p.colour ? ';background:' + esc(p.colour) : ''}"></i>` }), (share, o) => Object.assign({ share }, typeof o === 'string' ? { look: o } : o));
   // a player at the table: their name, and what everyone may know about them, a line each
   part('seat', (p, c) => ({ cls: p.turn ? 'turn' : '', inner: `<b>${rich(p.name)}</b>${(p.lines || []).map(rich).join('<br>')}` + kids(p, c) }), (name, lines, o) => Object.assign({ name, lines }, o));
-  // a table of figures: rows of cells; a row may be { cells, head: true } or { wide: 'one line across' }
-  part('table', p => ({ tag: 'table', inner: '<tbody>' + p.rows.map(r => (r.wide !== undefined ? `<tr><td colspan="${p.cols || 9}">${rich(r.wide)}</td></tr>` : `<tr>${(r.cells || r).map((x, i) => (r.head ? `<th>${rich(x)}</th>` : `<td>${rich(x)}</td>`)).join('')}</tr>`)).join('') + '</tbody>' }), (rows, o) => Object.assign({ rows }, o));
+  // a table of figures: rows of cells (words, or parts); a row may be { cells, head: true } or { wide: 'one line across' }
+  part('table', (p, c) => ({ tag: 'table', inner: '<tbody>' + p.rows.map(r => (r.wide !== undefined ? `<tr><td colspan="${p.cols || 9}">${rich(r.wide)}</td></tr>` : `<tr>${(r.cells || r).map((x, i) => (r.head ? `<th>${c.draw(x)}</th>` : `<td>${c.draw(x)}</td>`)).join('')}</tr>`)).join('') + '</tbody>' }), (rows, o) => Object.assign({ rows }, o));
   // a line of a standings list: who, what they have, the figure that counts
   part('rank', (p, c) => ({ cls: p.win ? 'win' : '', inner: `<b>${rich(p.name)}</b>${p.note !== undefined ? `<span>${rich(p.note)}</span>` : ''}<em>${rich(p.value)}</em>` + kids(p, c) }), (name, note, value, o) => Object.assign({ name, note, value }, o));
   // pieces: a card is its slots in order, each a line of text, a drawing or parts; a die and a token are an icon with a word
@@ -114,6 +124,7 @@
       const p = st.words !== undefined ? Object.assign({}, n, { text: st.words, note: undefined }) : n, r = P(p, c);
       const tag = r.tag || 'div', off = act ? !!(n.off || st.off) : !!n.off, why = off && n.why !== undefined, live = (act && !off) || why;
       const cls = ['t-' + n.is, n.look, r.cls, n.on ? 'on' : '', st.picked ? 'picked' : '', st.can ? 'can' : '', st.armed ? 'armed' : '', off && (tag !== 'button' || why) ? 'off' : '', n.cls].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+      if (tag === 'input') return `<input class="${esc(cls)}"${r.attr}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.label ? ` aria-label="${esc(n.label)}"` : ''}>`;
       return `<${tag} class="${esc(cls)}"${r.attr || ''}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.zone !== undefined ? ` data-zone="${esc(n.zone)}"` : ''}${n.target !== undefined ? ` data-target="${esc(n.target)}"` : ''}${n.piece !== undefined ? ` data-piece="${esc(n.piece)}"` : ''}${n.fit ? ` data-fit="${esc(JSON.stringify(n.fit))}"` : ''}`
         + `${live ? ` data-n="${c.bind(n, why ? 'why' : act)}"` : ''}${tag === 'button' ? (off && !why ? ' disabled' : '') : live && tag !== 'a' && !n.shade ? ' role="button" tabindex="0"' : ''}${n.label !== undefined && n.is !== 'meter' ? ` aria-label="${esc(n.label)}"` : ''}${n.style || r.style ? ` style="${esc(css(Object.assign({}, r.style, n.style)))}"` : ''}>${r.inner || ''}</${tag}>`;
     };
@@ -138,8 +149,8 @@
   }
   const BASE = `
 .t-root { position: absolute; inset: 0; overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-:where(.t-root) * { box-sizing: border-box; } :where(.t-root) button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; } :where(.t-root) a { color: inherit; } :where(.t-root) h2, :where(.t-root) h3, :where(.t-root) h4, :where(.t-root) p { margin: 0; }
-.t-screen { position: absolute; inset: 0; } :where(.t-root) [role=button] { cursor: pointer; } :where(.t-root) i { font-style: normal; } :where(.t-root) [data-n]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+:where(.t-root) * { box-sizing: border-box; } :where(.t-root) button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; } :where(.t-root) a { color: inherit; } :where(.t-root) h2, :where(.t-root) h3, :where(.t-root) h4, :where(.t-root) p { margin: 0; } .t-field { user-select: text; -webkit-user-select: text; touch-action: auto; }
+.t-screen { position: absolute; inset: 0; } :where(.t-root) [role=button] { cursor: pointer; } :where(.t-root) i { font-style: normal; } :where(.t-text, .t-page) i { font-style: italic; } :where(.t-root) [data-n]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 .t-row { display: flex; } .t-col { display: flex; flex-direction: column; } .t-grid { display: grid; } .t-scroll { overflow-y: auto; touch-action: pan-y; }
 .t-art > svg, .t-art > img { display: block; }
 .t-card.flips { perspective: 700px; } .t-in { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .14s ease-out; } .t-card.up > .t-in { transform: none; } .t-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .t-face.back { transform: rotateY(180deg); }
@@ -163,6 +174,20 @@
   }
   const build = doc => { const m = doc.querySelector('meta[name=build]'), b = m ? m.content : ''; return b === '__BUILD__' ? 'local file' : b; };
 
+  // first-time tips: which this device has seen, and whether they are shown (settings.js has the two rows)
+  function tips(game) {
+    const store = TL.store(game.id), k = 'look-' + (game.table.tipKey || 'tips'), each = k.endsWith('*'), one = key => k.slice(0, -1) + key;
+    const T = {
+      on: () => store.json('look-teach') !== false,
+      set(v) { store.setJSON('look-teach', !!v); if (v) T.again(); },
+      seen: key => (each ? store.json(one(key)) === true : !!(store.json(k) || {})[key]),
+      see(key) { if (each) store.setJSON(one(key), true); else store.setJSON(k, Object.assign({}, store.json(k), { [key]: true })); },
+      again() { if (!each) { store.del(k); return; } const at = store.prefix + k.slice(0, -1); try { const L = root.localStorage; for (const n of Array.from({ length: L.length }, (_, i) => L.key(i))) if (n && n.startsWith(at)) L.removeItem(n); } catch (e) { /* no storage */ } },
+    };
+    return T;
+  }
+
+  let landing = null;           // what the main menu is to start with (do: 'home', at)
   let arriving = null;          // where the main menu's pieces stood when a game was started from it: they glide to the table from there
   /* One screen: the table (opts from tabletop.js), or the main menu above it (opts.front: app.js's ctx).
      TL.scene.create(element, { game, onPlay, onMenu, … , front, resolve }) -> { render(frame), destroy(), el, … } */
@@ -186,6 +211,7 @@
       picks: id => (picks[id] || []).slice(), armed: k => armed === k,
       open(name, arg) { sheet = { name, arg }; redraw(); }, close() { sheet = null; redraw(); },
       toast(text, ms) { toast = text; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || 1500); },
+      tips: tips(game),
       play: make, redraw, set(x) { Object.assign(t.v, x); redraw(); },
       pick(id, list) { picks[id] = list; },
       keep(name, d) { const x = store.json('look-' + name); return x === null ? d : x; }, save(name, v) { store.setJSON('look-' + name, v); },
@@ -194,8 +220,8 @@
       piece: (x, zone) => pieceOf(x, { name: zone || '' }, {}, 0), fx: list => effects(list),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(),
       camera: (view, x) => TL.camera.create(view, Object.assign({ speed: t.speed, reduced: () => !!(reducedQ && reducedQ.matches) }, x || {})),
-      // the one menu's rows: 'settings' | 'library' | 'engine' (the engine's own rows) | a part
-      menu: rows => [].concat(...rows.map(r => (r === 'engine' ? (TL.menu ? TL.menu.items() : []).map(x => ({ is: 'button', text: x.label, off: !!x.off, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'library' ? (t.lib ? [{ is: 'link', text: '‹ Library', href: t.home, look: 'button' }] : []) : r === 'settings' ? [{ is: 'button', text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
+      // the one menu's rows: 'settings' | 'library' | 'engine' (the engine's own rows) | a part; look: of the rows the engine writes
+      menu: (rows, look) => [].concat(...rows.map(r => (r === 'engine' ? (TL.menu ? TL.menu.items() : []).map(x => ({ is: 'button', look, text: x.label, off: !!x.off, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'library' ? (t.lib ? [{ is: 'link', text: '‹ Library', href: t.home, look: 'button' + (look ? ' ' + look : '') }] : []) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
     };
     for (const [name, make1] of Object.entries(BUILD)) t[name] = (...a) => Object.assign({ is: name }, make1(...a));
     const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
@@ -236,12 +262,13 @@
     // ---- the whole screen ----
     function sheetPart() {
       if (!sheet) return null;
-      const f = sheet.name === '_choose' ? (x, list) => ({ look: 'choose', kids: list.map((m, i) => ({ is: 'button', key: 'choose-' + i, text: (i + 1) + '. ' + ((m.ui && (m.ui.label || m.ui.button)) || m.move), move: m })) }) : sheet.name === 'menu' && S.menu ? () => ({ title: 'Menu', look: 'menu', kids: S.menu(t) }) : (S.sheets || {})[sheet.name]; if (!f) throw new Error('table: there is no sheet "' + sheet.name + '"');
+      const f = sheet.name === '_choose' ? (x, list) => ({ look: 'choose', kids: list.map((m, i) => ({ is: 'button', key: 'choose-' + i, text: (i + 1) + '. ' + ((m.ui && (m.ui.label || m.ui.button)) || m.move), move: m })) }) : sheet.name === 'menu' && S.menu ? () => ({ title: 'Menu', look: 'menu', kids: S.menu(t) }) : (S.sheets || {})[sheet.name] || (sheet.name === 'tip' ? (t, q) => ({ title: q.title, kids: [t.page(q.text), t.button('Got it', { look: 'go', close: true })] }) : null); if (!f) throw new Error('table: there is no sheet "' + sheet.name + '"');
       const x = f(t, sheet.arg); if (!x) return null;
       return { is: 'box', cls: 't-shade', look: x.shade, shade: true, key: 'sheet', close: x.stay ? undefined : true, self: true, kids: { is: 'box', cls: 't-sheet', look: x.look, key: 'sheet-' + sheet.name, kids: [x.title !== undefined ? { is: 'title', text: x.title } : null].concat(x.kids) } };
     }
     function redraw() {
       if (!frame && !o.front) return;
+      if (S.tip && !o.front && !sheet && !ending && t.tips.on()) { const q = [].concat(S.tip(t) || []).find(q => q && !t.tips.seen(q.key)); if (q) { t.tips.see(q.key); sheet = { name: 'tip', arg: q }; } }
       nodes = []; if (frame) touch(frame);
       const tree = [].concat((o.front ? S.front : S.screen)(t), sheetPart(), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
       const T = doc.createElement('template'); T.innerHTML = `<div>${c.draw(tree)}</div>`;
@@ -249,6 +276,7 @@
       const next = T.content.firstChild; for (const a of R.attributes) next.setAttribute(a.name, a.value);
       if (doc !== T.content.ownerDocument) doc.adoptNode(next);
       morph(R, next); just = null; fits();
+      for (const e of R.querySelectorAll('[data-field]')) { const v = String(nodes[+e.dataset.field].n.value === undefined ? '' : nodes[+e.dataset.field].n.value); if (e.value !== v) e.value = v; }
       if (before && before.size) glide(before, M === true ? {} : M);
       first1 = false;
       if (S.drawn) S.drawn(t);
@@ -332,7 +360,7 @@
         do() {
           const [w, id] = n.do.split(':');
           if (w === 'continue') { if (o.front) o.resolve({ action: 'continue', file: n.file }); return; }
-          if (w === 'home') { sheet = null; if (ending) { const e = ending; ending = null; e.resolve('home'); } else if (o.onHome) o.onHome(); return; }
+          if (w === 'home') { sheet = null; landing = n.at || null; if (ending) { const e = ending; ending = null; e.resolve('home'); } else if (o.onHome) o.onHome(); return; }
           if (w === 'again') { sheet = null; if (ending) { const e = ending; ending = null; e.resolve('again'); } else if (o.onAgain) o.onAgain(); return; }
           if (w === 'settings') { TL.settings.open(() => { if (R.isConnected) redraw(); }); return; }
           if (w === 'menu') { sheet = null; redraw(); if (o.onMenu) o.onMenu(id); return; }
@@ -382,10 +410,11 @@
       run(x, e);
     });
     R.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const h = at(e); if (!h || h.tagName === 'BUTTON' || h.tagName === 'A' || h !== e.target) return; e.preventDefault(); if (!e.repeat) run(nodes[+h.dataset.n], e); });
+    R.addEventListener('input', e => { const f = e.target.dataset && e.target.dataset.field; if (f !== undefined && nodes[+f]) { nodes[+f].n.value = e.target.value; nodes[+f].n.input(t, e.target.value); } });
     R.addEventListener('contextmenu', e => e.preventDefault());
     const onResize = () => redraw(); if (doc.defaultView) doc.defaultView.addEventListener('resize', onResize);
 
-    if (o.front) { sync({ view: {}, viewer: 0, seats: 0, names: [], mine: [], own: -1 }); redraw(); }
+    if (o.front) { if (landing) Object.assign(t.v, landing); landing = null; sync({ view: {}, viewer: 0, seats: 0, names: [], mine: [], own: -1 }); redraw(); }
     return {
       el: R, render, t, redraw,
       fx(list) { if (S.fx) S.fx(list, t); },
@@ -396,5 +425,5 @@
       destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); clearTimeout(cueT); R.remove(); },
     };
   }
-  TL.scene = { create, part, parts: () => Object.keys(PART), page, rich, morph, BASE };
+  TL.scene = { create, part, tips, parts: () => Object.keys(PART), page, rich, morph, BASE };
 })(typeof window !== 'undefined' ? window : globalThis);

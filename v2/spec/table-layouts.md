@@ -27,6 +27,8 @@ A game never writes HTML, reads the page or listens for a touch: `tests/scene.te
 - **Zones**: the engine's own (`view.zones`), or, for a game whose rules keep their pieces another way, `zones(view, t)` that lists them. A piece is named as in `pieces.js` (`goal-4#1`), so screen, saves and Tabletop Simulator mean the same thing.
 - **Moves**: every legal move needs a hint, from the rules (`ui`) or from `table.ui(move, t)`. What has no legal move is off by itself; `why` says in words why not.
 - **A move that takes several pieces** is one move with `ui: { id, select, values, arg }` from `table.moves(t)`: tapping the pieces picks them, and a part with `commit: id` makes it.
+- **First-time tips**: `tip(t)` lists what could be told now; the engine shows each once (`tipKey`), and `'tips', 'again'` in `settings` are its rows. **Things to set**: `t.choice`, `t.stepper`, `t.field`. An example with all of them is Kingslayer's Rules Lab.
+- **More than one screen on the main menu**: keep which in `t.v` (`set: { screen: 'lab' }`); from the table, `do: 'home', at: { screen: 'lab' }`.
 - **Things that happen by themselves** (a celebration, then the next row): `cue(t)` returns `{ key, fx, ms, … }`, once for each `key`. **`motion`** makes pieces glide when they change place, from the main menu to the table too. **`fit`** on a part gives its pieces the biggest size that fits (`--w`, `--g`).
 - **After a move** made at this screen, `after(t, move, before)` may open a pop-up or say something. **`t.just`** is that move, for the one drawing that follows it (a die that tumbles). **`fresh(t)`** runs when the game changed from elsewhere.
 

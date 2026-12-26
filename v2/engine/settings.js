@@ -16,7 +16,8 @@
      'sound' 'speed' 'text' 'lang'             the shared ones
      'undo'                                    the undo rule, Fair play or Playtest (kept with each game; table.js obeys it)
      { use: 'hints', key, note }               the prompts above the table: Auto (until one game is finished), On, Off
-     { use: 'tips', get, set }                 first-time tips on or off
+     'tips' 'again'                            first-time tips on or off, and every tip again, for a game with table.tip (scene.js)
+     { use: 'tips', get, set }                 first-time tips on or off, kept by the game
      { use: 'again', run }                     show every tip again
      { heading: 'The next game', note }
      { id, label, note, choices: [[value, 'Label', image], …], get, set }     get and set, or key: the store name it is kept under
@@ -79,6 +80,8 @@
     if (id === 'undo') return { id: 'undo', label: 'Undo', shared: true, choices: [['fair', 'Fair play'], ['playtest', 'Playtest']], get: () => (store.get('undo') === 'playtest' ? 'playtest' : 'fair'),
       note: () => { const u = G.undo || {}; return store.get('undo') === 'playtest' ? u.playtestText || 'Undo and redo anything, back through the whole game. Dice and cards come out the same again.' : u.fairText || 'Take back your own moves in your turn, as long as nothing hidden was shown and nobody has played since.'; },
       set: v => { store.set('undo', v); if (TL.table && TL.table.setMode) TL.table.setMode(v); } };
+    // first-time tips of a table laid out by the game (scene.js, `tip`)
+    if ((id === 'tips' || id === 'again') && G.table && G.table.tip) { const T = TL.scene.tips(G); return id === 'tips' ? Object.assign(USES.tips(), { get: T.on, set: T.set }) : Object.assign(USES.again(), { run() { T.set(true); } }); }
     if (id === 'reset') return { id: 'reset', reset: true };
     throw new Error('settings: there is no shared row "' + id + '"');
   }

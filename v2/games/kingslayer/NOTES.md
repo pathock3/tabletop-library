@@ -1,11 +1,11 @@
 # Kingslayer in v2
 
-Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens.
+Moved onto the engine on December 23, 2026 (roadmap step 3); its screens are drawn by the engine's table since December 26, 2026.
 
 ## How it is built
 
-- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer houses with the Rules Lab's simulator (its `Bots` script, with `Sim`). `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `look.js` connects the v1 screens to the engine: your ravens, banners, council cards and Continue after a summary are engine moves; the main menu, the new-game screen, the Rules Lab and Simulate are the engine's front screen. The Undo buttons sit at the top left, beside the ☰ button.
+- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer houses with the Rules Lab's simulator (its `Bots` script, with `Sim`). They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
+- `table.js`: the screens, laid out from the engine's parts (`engine/scene.js`, since December 26, 2026): the main menu, the new-game screen, the table of houses, the round summaries, the Rules Lab and Simulate, in version 1's layout. `theme.js` has their sizes and colours. The Undo buttons sit at the top left, beside the ☰ button.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state plus the last summary read. The computer houses play inside each of your moves, exactly as far as the old screen let them.
 - `pieces.js`: the council and duration cards, a vault and a banner for each house, coins, the crown and the Royal Treasury track, for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
@@ -34,7 +34,7 @@ None so far.
 
 ## Settings (2026-12-25)
 
-Settings is new here (v1 had none): beside How to play on the main menu, and in the menu. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+Settings is new here (v1 had none): beside How to play on the main menu, and in the menu. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
 
 ## Decisions from version 1 that still hold
 

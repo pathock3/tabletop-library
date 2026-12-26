@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'rules', 'bots', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/kingslayer/${f}.js`), { filename: `v2/games/kingslayer/${f}.js` });
+for (const f of ['data', 'rules', 'bots', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/kingslayer/${f}.js`), { filename: `v2/games/kingslayer/${f}.js` });
 const { KingslayerGame: G, KingslayerPieces: P } = vm.runInThisContext('({ KingslayerGame, KingslayerPieces })');
 
 
