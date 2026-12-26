@@ -9,12 +9,12 @@ const { GAMES, world, page, skip, later, tap, button } = require('./pages');
 test('table layouts: a game on one says what stands where, and never draws: no HTML, no page, no listeners', () => {
   for (const id of GAMES) {
     const G = world(id).G; if (!G.table) continue;
-    const dir = path.join(ROOT, 'v2/games', id), src = fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'theme.js' && !(id === 'dig-dig-boom' && /^look/.test(f))).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\*[^]*?\*\/|(^|\s)\/\/.*$/gm, '')]);
+    const dir = path.join(ROOT, 'v2/games', id), src = fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'theme.js').map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\*[^]*?\*\/|(^|\s)\/\/.*$/gm, '')]);
     for (const [f, text] of src) {
       const bad = /<\/?(?:div|span|button|section|p|b|small|ul|li|table|input|h[1-6]|img|a)\b|\binnerHTML\b|\bdocument\.|\baddEventListener\b|\bquerySelector|\bclassList\b|\blocalStorage\b/.exec(text);
       assert.ok(!bad, `${id}/${f}: "${bad && text.slice(Math.max(0, bad.index - 40), bad.index + 60)}" belongs in the engine (v2/spec/table-layouts.md)`);
     }
-    if (id !== 'dig-dig-boom') assert.ok(!src.some(([f]) => /^look/.test(f)), id + ' has no screen code of its own left');          // (Dig Dig BOOM!'s old look files are no longer loaded; they go when Patrick says so)
+    assert.ok(!src.some(([f]) => /^look/.test(f)), id + ' has no screen code of its own left');
   }
 });
 test('table layouts: a page of text, and what a game writes is never taken for HTML', () => {
