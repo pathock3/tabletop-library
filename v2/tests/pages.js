@@ -16,7 +16,7 @@ function world(id, saved) {
   const S = class extends Storage {}, box = { console, setTimeout, clearTimeout, setInterval, clearInterval, Storage: S, localStorage: new S(saved), Math, Date, JSON };
   box.window = box; const ctx = vm.createContext(box);
   const run = f => vm.runInContext(read(f), ctx, { filename: f });
-  for (const f of ENGINE.filter(f => f !== 'testing').concat('sound', 'camera', 'motion', 'say', 'scene', 'scene-map', 'scene-loose', 'scene-film', 'scene-drawn', 'look', 'lang')) { if (f === 'net') { run('v2/engine/saves.js'); run('v2/engine/settings.js'); } run('v2/engine/' + f + '.js'); }
+  for (const f of ENGINE.filter(f => f !== 'testing').concat('sound', 'camera', 'motion', 'say', 'scene', 'scene-map', 'scene-loose', 'scene-film', 'scene-drawn', 'scene-measure', 'look', 'lang')) { if (f === 'net') { run('v2/engine/saves.js'); run('v2/engine/settings.js'); } run('v2/engine/' + f + '.js'); }
   if (!id) return { TL: box.TL, box };
   const html = read(`v2/games/${id}/index.html`), base = `v2/games/${id}/`;
   for (const m of html.matchAll(/<script type="(?:text\/csv|application\/json)" id="([\w-]+)" src="([^"]+)"/g)) (box.SHEETS = box.SHEETS || {})[m[1]] = read(path.join(base, m[2]));
@@ -24,7 +24,7 @@ function world(id, saved) {
   const nothing = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'length' ? 0 : k === 'dataset' ? {} : k === 'forEach' ? () => {} : nothing()), set: () => true, apply: () => nothing() });
   Object.assign(box, { location: { hash: '', href: '', search: '' }, screen: { width: 1024, height: 768 }, performance, innerWidth: 1024, innerHeight: 768, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), requestAnimationFrame: () => 0, getComputedStyle: () => ({}), navigator: {} });
   box.document = { head: nothing(), querySelectorAll: () => [], body: nothing(), createElement: nothing, getElementById: n => (box.SHEETS && box.SHEETS[n] ? { textContent: box.SHEETS[n] } : null), querySelector: () => null, addEventListener() {}, documentElement: nothing() };
-  for (const m of html.matchAll(/<script src="([^"]+\.js)"><\/script>/g)) if (!/engine\/all/.test(m[1]) && !(id === 'dig-dig-boom' && m[1] === 'look-ui.js')) run(path.join(base, m[1]));
+  for (const m of html.matchAll(/<script src="([^"]+\.js)"><\/script>/g)) if (!/engine\/all/.test(m[1])) run(path.join(base, m[1]));
   const G = vm.runInContext(/TL\.run\((\w+)/.exec(html)[1], ctx);
   return { TL: box.TL, box, G, html };
 }

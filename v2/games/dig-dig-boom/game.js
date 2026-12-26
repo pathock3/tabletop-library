@@ -340,7 +340,7 @@ const DigDigBoomGame = (() => {
     const seat = seat0 < 0 ? 0 : seat0, run = runOf(s, seat), v = { zones: {}, dice: {}, attached: {}, statuses: {}, tokens: {}, tracks: {}, say: '' };
     if (s.summary) v.summary = s.summary;
     const nt = s.x.notes[seat]; if (nt) v.showing = { n: nt.n, title: nt.title, pieces: nt.pieces, result: nt.result };
-    // the game as the old screens read it (look.js loads it into the old engine's objects): nothing is hidden in this game
+    // the game as the table reads it (table.js loads it back into the rules' own objects): nothing is hidden in this game
     v.old = { mode: s.mode, m: s.mode === 'duel' ? Duel.save(s.m) : Match.save(s.m), x: { ff: !!s.x.ff, undo: Object.fromEntries(humans(s).map(i => [i, undoReady(s, i, 'fair')])) } };
     v.tracks.board = boardTrack(s, names);
     v.zones.board = Z('track', []);
@@ -508,8 +508,8 @@ const DigDigBoomGame = (() => {
     realtime: true,                   // the opponents dig on their own clocks
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'felt',
-    // the old game's own screens (look.js), with Undo and the engine's menu in its own Pause menu
-    look: (typeof window !== 'undefined' ? window : globalThis).DigDigBoomLook, dock: false,
+    // its own layout on the engine's table (table.js), with Undo and the engine's menu in its own Pause menu
+    table: typeof DigDigBoomTable === 'undefined' ? undefined : DigDigBoomTable, dock: false,
     tokens: { gems: { label: 'Gems', colour: '#7fd1ff' }, survived: { label: 'Survived', colour: '#ff8a5c' }, plan: { label: 'Grit in the roll', colour: '#ffb02e' } },
     help: [
       'Dig: tap your Mine to flip its top card. Gems go in your Bank.',

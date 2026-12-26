@@ -23,27 +23,35 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
   Monster, and the round never ended. After 40 cards in a row with no Monster in the last round, the Dig now ends and keeps its number,
   as a bank would. It applies to you and the computer opponents alike (tests: seeds 16 and 66, and a lone Boomerang built on purpose).
 
-## Its own screens: the v1 screens (December 21, 2026)
+## Its table
 
-Patrick asked for the v1 interface back (the few hours it spent on the engine's own table are in `docs/archive/first-v2-screens-2026-12.md`). The screens on /v2/ are v1's own (`look.js`, engine/look.js): `look.css.js` is its stylesheet
-and `look-ui.js` its icon drawings, card drawings, cards page and every screen: v1's own with small changes that connect them to
-the engine, and version 2's own files now.
+`table.js` lays Patrick's v1 screens out from the engine's parts (`engine/scene.js`), since December 26, 2026; `theme.js` holds their sizes and colours, `art.js` the drawings and `show.js` what the Leaderboard has to tell. Nothing in this game draws a page of its own. (The few hours it spent on another layout of the engine's table are in `docs/archive/first-v2-screens-2026-12.md`.)
 
 - As in v1: the main menu with the drill digging under the title, New game (the computer opponents or two players), Teach me how to
   play, How to play, More (the cards page, your best game, Playtest), the tally after a bank (Treasure, Monsters, the Escape Bonus die, the
   thermometer), the pack torn open, the cards to keep and the Starter Kit (tap or drag onto a place), the table, the little Leaderboard at
   the top and the big one, the Leaderboard played back after each round, the final round's note, the end with a tab for each round, v1's
   tips and notes, and the two-player game (one seat on each side of the iPad, the Leaderboard and Pause in the middle, one Escape Bonus die).
+- A seat is drawn from its player's run in the engine's game (`viewFor`'s `old`, read back into the rules' own objects) and from its own values
+  (`t.v.s[seat]`); two seats are the same screen twice. How big the cards may be follows from the room they really have (`t.measure`), and the
+  words on a card from trying them out (`t.ruler`).
 - Every step is an engine move (the moves above, plus `gset`, v1's Grit button that goes back to none after the most, and `movekit` /
-  `movekeep`, a card dragged onto a place). The screen reads the game back from the engine after each change (`viewFor`'s `old`).
-- The computer opponents run on the engine's clocks; the clocks stand still while the screen does (Pause, How to play, a tip, a note), as v1's
-  did (`look.paused`).
+  `movekeep`, a card dragged onto a place).
+- The computer opponents run on the engine's clocks; the clocks stand still while the screen does (Pause, How to play, a tip, a note), as v1's did.
 - Undo (in Pause, one step of your Dig) is the engine's. Pause also has the engine's rows (Play with others, a replay, Report a problem). The engine's corner
   buttons are off for this game (`dock: false`), as v1 had none.
 - Two players: each digs once they have read the final round's note (v1).
 - Playtest stays on the front screen, played there as in v1: it is not a game the engine keeps.
 - Kept on this device under v2's own keys (`tl2-dig-dig-boom-look-…`): your best game, your Playtest bests, the two players' names, the
   tips you have seen and Teach me how to play. The first time, v1's are copied over (v1's keys are only read).
+
+What differs from the screen before it (December 21 to 26):
+- Two players on a sideways iPad each see their half the right way round and whole; it lay turned the wrong way and was cut off.
+- The words on a few cards break elsewhere (Matter Inverter, Workbench, Rage Potion), so none is cut off and the last full stop is there.
+- The first tip about packs points at the pack. A card that slides in the seat across the table comes from the right side.
+- Online, each player's own device shows one seat with Pause and the Leaderboard.
+- After a note over the Leaderboard's replay is closed, the replay waits its full beat before it goes on.
+- A Playtest you left is still there after a look at New game.
 
 ### Different from v1
 
@@ -84,7 +92,7 @@ the engine, and version 2's own files now.
 
 ## Settings (2026-12-25)
 
-Settings (under More) is the engine's screen; Reset game data covers the game in progress, your best game, tips and player names. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+Settings (under More) is the engine's screen; Reset game data covers the game in progress, your best game, tips and player names. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
 
 ## Decisions from version 1 that still hold
 
