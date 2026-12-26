@@ -213,6 +213,8 @@
     for (const a of [...from.attributes]) if (to.getAttribute(a.name) !== a.value) to.setAttribute(a.name, a.value);
     if (to._hold) Object.assign(to.style, to._hold);          // (it is moving: camera.js)
     const keyed = new Map(); for (const e of to.children) if (e.dataset && e.dataset.key) keyed.set(e.dataset.key, e);
+    const stays = new Set(); for (const e of from.children) if (e.dataset && e.dataset.key) stays.add(e.dataset.key);
+    for (const [k, e] of keyed) if (!stays.has(k) && !e.dataset.fx) { e.remove(); keyed.delete(k); }          // (what is gone leaves first: what stays is then not moved, which would start its film again)
     let at = to.firstChild;
     for (const n of [...from.childNodes]) {
       const key = n.dataset && n.dataset.key; let e = key ? keyed.get(key) : at;

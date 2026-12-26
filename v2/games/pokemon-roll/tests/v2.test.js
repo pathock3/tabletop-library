@@ -227,7 +227,7 @@ test('your dice wait for a tap in every round, not only the first; a Pokémon ca
   const old = his(9); assert.ok(old.toRoll); delete old.toRoll; assert.ok(!G.viewFor(old, 0).waits); assert.ok(TL.apply(G, old, 0, { move: 'act', args: { a: { t: 'reroll', side: 0, all: true } } }).ok);
 });
 
-test('on the real page: Undo is part of the table, a first-time tip holds the dice, an attack flies as its own element, a caught card stays gone', { skip, timeout: 60000 }, async t => {
+test('on the real page: Undo is part of the table, a first-time tip holds the dice, an attack flies as its own element, the deck flies off, a caught card stays gone', { skip, timeout: 60000 }, async t => {
   await t.test('Undo beside the menu button, on every screen, never in a corner of its own', async () => {
     const p = await onPage(HIS.length); try {
       assert.ok(p.d.querySelector('.tl-dock').hidden, 'the engine\'s own buttons are not drawn over the cards'); assert.equal(p.d.querySelectorAll('.is-table .maptop .t-undo').length, 1); assert.ok(p.$('.t-undo.dim'), 'nothing to take back yet');
@@ -250,6 +250,13 @@ test('on the real page: Undo is part of the table, a first-time tip holds the di
     const s = his(7), p = await onPage(0, s); try {
       assert.ok(await until(() => p.$('.rail.rgo'))); const orbs = new Set(); tap(p, p.$('.rail.rgo')); await until(() => { for (const e of p.d.querySelectorAll('.orb')) orbs.add(e.textContent); }, 3000);
       const own = new Set(s.g.battle.units.map(u => { const k = L.Engine.typeOf(u); return D.elements[k[0].toUpperCase() + k.slice(1)].icon; }).concat('✚')); assert.ok(orbs.size > 0, 'something flew'); assert.deepEqual([...orbs].filter(q => !own.has(q)), [], 'each the picture of an element that fights here (' + [...own].join(' ') + ')'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('the deck after Fight!', async () => {
+    const p = await onPage(3); try {
+      const go = button(p, /^Fight!/); assert.ok(go); tap(p, go); assert.ok(await until(() => p.$('.deckaway'))); const deck = p.$('.deckaway'); let moved = 0;
+      new p.w.MutationObserver(l => { for (const m of l) for (const e of m.addedNodes) if (e === deck) moved++; }).observe(p.$('[data-key=fighting]'), { childList: true });
+      assert.ok(await until(() => !deck.isConnected)); await later(30); assert.equal(moved, 0, 'it flies off in one go (put in again, its film would start over)'); assert.deepEqual(p.errors, []);
     } finally { p.close(); }
   });
   await t.test('Gotcha!', async () => {
