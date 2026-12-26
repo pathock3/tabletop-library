@@ -83,9 +83,10 @@
 
     if (G.soundBook && TL.sound) TL.sound.book(G.soundBook);
     const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: () => openMenu() });
-    // the table: the engine's own (tabletop.js), or a game's own screen on the engine (G.look, look.js: a table designed by hand)
-    const Table = G.look && TL.look ? TL.look : TL.tabletop;
-    const lookOpts = () => (G.look ? { onMenu: id => openMenu(typeof id === 'string' ? id : undefined), onSettings: () => openSettings(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat), onReplay: done => startReplay({ onDone: done, play: true }) } : {});
+    // the table is the engine's (tabletop.js), in its own layout or in the game's (G.table, scene.js). OWN: what that layout says about itself.
+    // (G.look, look.js: a game that still draws its own screen)
+    const Table = G.look && TL.look ? TL.look : TL.tabletop, OWN = G.table || G.look || null;
+    const lookOpts = () => (OWN ? { onMenu: id => openMenu(typeof id === 'string' ? id : undefined), onSettings: () => openSettings(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat), onReplay: done => startReplay({ onDone: done, play: true }) } : {});
     // a move made at once, its answer straight back (a game's own screen that goes on with what the move did: api.play)
     function playNow(mv, from) {
       if (!state || !mayMove() || coverFor !== null || replaying || screen !== 'table') return { ok: false, error: 'not now' };
@@ -97,7 +98,7 @@
       commit(r, mv, seat);
       return { ok: true, out: r.out };
     }
-    const ownTips = !!(G.look && G.look.tips === false);          // (a game's own screen gives its own first-time notes)
+    const ownTips = !!(OWN && OWN.tips === false);          // (a game's own screen gives its own first-time notes)
     // Animation: Fast and Off reach the films a game's own stylesheet plays, too (the engine's own follow speed())
     if (el.addEventListener) for (const t of ['animationstart', 'transitionrun']) el.addEventListener(t, e => {
       const sp = shell.settings.speed; if (sp === 1 || !e.target.getAnimations) return;
@@ -110,7 +111,7 @@
     const splitBox = doc.createElement('div'); splitBox.className = 'tl-split'; splitBox.style.display = 'none'; el.appendChild(splitBox);
     if (!doc.getElementById('tl-split-css')) { const c = doc.createElement('style'); c.id = 'tl-split-css'; c.textContent = '.tl-split { position: absolute; inset: 0; display: grid; gap: 4px; background: #000; } .tl-split[data-n="2"] { grid-template-rows: 1fr 1fr; } .tl-split[data-n="3"], .tl-split[data-n="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; } .tl-pane { position: relative; overflow: hidden; } .tl-pane.turned { transform: rotate(180deg); }'; doc.head.appendChild(c); }
     // face to face also works online: this device's own seats share its screen
-    const splitOn = () => !!(save && save.split && mineSeats().length >= 2) && !(G.look && G.look.split === false);          // (a game's own screen may draw everyone at it itself)
+    const splitOn = () => !!(save && save.split && mineSeats().length >= 2) && !(OWN && OWN.split === false);          // (a game's own screen may draw everyone at it itself)
     function buildPanes() {
       for (const p of panes) p.table.destroy(); panes = []; splitBox.innerHTML = '';
       if (!splitOn()) { splitBox.style.display = 'none'; shell.setSplit(false); return; }
@@ -119,7 +120,7 @@
       const turned = i => (seats.length === 2 ? i === 0 : i < 2);
       seats.forEach((seat, i) => {
         const P = doc.createElement('div'); P.className = 'tl-pane' + (turned(i) ? ' turned' : ''); splitBox.appendChild(P);
-        panes.push({ seat, el: P, table: Table.create(P, Object.assign({ game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }, lookOpts(), G.look ? { onPlay: (mv, s) => playNow(mv, s !== undefined && s !== null ? s : seat) } : {})) });
+        panes.push({ seat, el: P, table: Table.create(P, Object.assign({ game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }, lookOpts(), OWN ? { onPlay: (mv, s) => playNow(mv, s !== undefined && s !== null ? s : seat) } : {})) });
       });
     }
     el.appendChild(shell.el);                // the shell sits over the table
@@ -207,7 +208,7 @@
       // own: the one seat this screen is for, when the other people play on their own devices (online), else -1. A look that
       // has its own pass-the-iPad covers and hand-offs drops them then: this device is one player's, and sees as that player.
       const S = TL.table && TL.table.state && TL.table.state.session, mineNow = mineSeats(), own = S && S.role !== 'watcher' && mineNow.length === 1 && nSeats() > 1 ? mineNow[0] : -1;
-      return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, mine: mineNow, own, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, moves, banner, bots, timer };
+      return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, mine: mineNow, own, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, over: G.isOver(state), moves, banner, bots, timer };
     }
     function render() {
       if (screen !== 'table' || !state) return;
@@ -271,7 +272,7 @@
       const before = state;
       state = r.state; save.seen = humans().includes(seat) ? seat : save.seen;
       if (save.steps) { save.steps.push({ seat, move: TL.recordMove(mv) }); save.log.push(logLine(mv, seat, before, state, r.out)); }
-      if (TL.sound && !(G.look && G.look.sounds === false)) {          // (a game whose v1 screen had no sounds keeps it that way)
+      if (TL.sound && !(OWN && OWN.sounds === false)) {          // (a game whose v1 screen had no sounds keeps it that way)
         const snd = G.soundFor ? G.soundFor(before, state, mv, seat) : undefined;
         if (snd === undefined) TL.sound.play((mv.ui && mv.ui.sound) || (G.sounds || {})[mv.move] || 'place');
         else for (const x of [].concat(snd || [])) { const one = typeof x === 'string' ? { name: x } : x; const go = () => TL.sound.play(one.name, one); if (one.delay) setTimeout(go, one.delay * Math.max(0.2, shell.settings.speed)); else go(); }
@@ -301,7 +302,7 @@
     function autoMoves() {
       clearTimeout(autoT); autoT = null;
       if (screen !== 'table' || passive || !state || G.isOver(state) || coverFor !== null) return;
-      if (G.look && G.look.autoMoves === false) return;          // (the game's own screen makes them when its films end)
+      if (OWN && OWN.autoMoves === false) return;          // (the game's own screen makes them when its films end)
       for (const i of TL.active(G, state)) {
         const mv = TL.legalMoves(G, state, i).find(m => m.ui && m.ui.auto);
         if (!mv) continue;
@@ -321,7 +322,7 @@
       shownEnd = key;
       for (const d of Object.values(drivers)) d.cancel();
       const R = G.resultText ? G.resultText(state, names()) : defaultResult();
-      const ownEnd = !!(G.look && G.look.endSounds === false);
+      const ownEnd = !!(OWN && OWN.endSounds === false);
       if (C && G.campaignResult) { const news = C.apply(G.campaignResult(state, { level: save.opts && save.opts.level, progress: save.opts && save.opts.progress }) || {}, camp); if (news.length) { R.lines = (R.lines || []).concat(news); R.news = news; if (TL.sound && !ownEnd) setTimeout(() => TL.sound.play('win'), 900 * shell.settings.speed); } }
       if (!R.scores && state.summary) R.scores = { rows: state.summary.rows.map(r => ({ name: names()[r.seat] || 'Player ' + (r.seat + 1), lines: r.lines, total: r.total })) };
       const openSum = el.querySelector('.tt-summary'); if (openSum) openSum.remove();
@@ -329,7 +330,7 @@
       if (TL.sound && !ownEnd) TL.sound.play(mineWon || humans().length !== 1 ? 'win' : 'lose');
       const previous = G.result(state);
       const lvDone = camp && save.opts && save.opts.level ? (camp.levels || []).find(l => l.id === save.opts.level) : null, beat = R.news && R.news.some(x => / beaten$/.test(x)) && lvDone && lvDone.story && lvDone.story.after;
-      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (G.look && G.look.end ? G.look.end(table.el, R, { result: G.result(state), names: names(), news: R.news || [], level: save.opts && save.opts.level, options: save.opts && save.opts.options, campaign: C, camp, players: players(), sound: (n, x) => TL.sound && TL.sound.play(n, x) }) : shell.end(R))).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); else if (a && a.action === 'new') newGame(a.players || players(), { previous, options: a.options, level: a.level, split: save.split }); }), 700 * shell.settings.speed);
+      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (table.end && G.table.end !== false ? (r, x) => table.end(R, x) : G.look && G.look.end ? (r, x) => G.look.end(table.el, R, x) : () => shell.end(R))(R, { result: G.result(state), names: names(), news: R.news || [], level: save.opts && save.opts.level, options: save.opts && save.opts.options, campaign: C, camp, players: players(), sound: (n, x) => TL.sound && TL.sound.play(n, x) })).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); else if (a && a.action === 'new') newGame(a.players || players(), { previous, options: a.options, level: a.level, split: save.split }); }), 700 * shell.settings.speed);
     }
     function defaultResult() {
       const r = G.result(state) || {}, w = [].concat(r.winner !== undefined ? r.winner : r.winners || []);
@@ -440,7 +441,7 @@
       if (G.tips && G.tips.start && !ownTips) shell.tip('start');
       after();
     }
-    function toTable() { screen = 'table'; buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(!G.look); startClock(); }          // (a game's own screen has its own menu button: api.menu)
+    function toTable() { screen = 'table'; buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(!OWN); startClock(); }          // (a game's own screen has its own menu button: api.menu)
     // a game kept before the game moved onto the engine is carried over once (G.importSave), and save slots become files (files.js)
     function importOld() {
       if (files) files.adopt();
@@ -480,9 +481,9 @@
       importOld();
       const screen0 = screen;
       screen = 'start'; stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
-      if (G.look && G.look.start && screen0 === 'table' && TL.camera) TL.camera.move(splitOn() ? splitBox : table.el, () => curFront, { how: 'pan', dx: 0, dy: -1 }, camOpts);          // (the front screen is above the table: the camera goes up to it)
+      if (ownFront && screen0 === 'table' && TL.camera) TL.camera.move(splitOn() ? splitBox : table.el, () => curFront, { how: 'pan', dx: 0, dy: -1 }, camOpts);          // (the front screen is above the table: the camera goes up to it)
       table.el.style.display = 'none'; splitBox.style.display = 'none'; shell.showMenuButton(false);
-      const front = G.look && G.look.start ? lookFront() : shell.start(startOpts());
+      const front = ownFront ? lookFront() : shell.start(startOpts());
       tellBroken();
       const no = ++frontNo;
       front.then(c => {
@@ -495,6 +496,7 @@
       });
     }
     // a game's own front screen (G.look.start): Continue, or a new game with its players and options
+    const ownFront = !!(G.table ? G.table.front : G.look && G.look.start);
     let curFront = null, frontNo = 0;
     // a game that arrives while the front screen is up (joining someone online, a game sent as a link): the front screen goes
     function dropFront() { frontNo++; if (curFront) curFront.remove(); curFront = null; shell.dropStart(); }
@@ -505,7 +507,9 @@
       curFront = F;
       // the saved game, read for a front screen's Continue (its state as the game keeps it, its players), or null
       const savedGame = () => { const r = readSave(savedText()); return r.ok ? { state: r.state, players: r.x.players, over: G.isOver(r.state) } : null; };
-      return G.look.start(F, { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], files: files ? filesFor() : null }).then(c => { if (TL.camera && G.look.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
+      const ctx = { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], files: files ? filesFor() : null };
+      const asked = G.table ? new Promise(resolve => TL.scene.create(F, { game: G, front: ctx, resolve, speed: () => shell.settings.speed, onMenu: id => openMenu(id) })) : G.look.start(F, ctx);
+      return asked.then(c => { if (TL.camera && OWN.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
     }
     // ---- the menu ----
     // One menu per game (Patrick, 2026-12-25). A game with its own menu asks for these rows and draws them in its own look
@@ -543,7 +547,7 @@
       shell.settingsScreen({
         who: whose(),
         rows: () => TL.settings.rows(G, store, { inGame: screen === 'table', store }),
-        onChange: r => { if (r.id === 'again') shell.forgetTips(); if (r.id === 'sound' && shell.settings.sound && TL.sound) TL.sound.play('tick'); if (G.look && G.look.settingChanged) G.look.settingChanged(r.id); if (screen === 'table') render(); },
+        onChange: r => { if (r.id === 'again') shell.forgetTips(); if (r.id === 'sound' && shell.settings.sound && TL.sound) TL.sound.play('tick'); if (OWN && OWN.settingChanged) OWN.settingChanged(r.id); if (screen === 'table') render(); },
         onReset: () => openReset(() => openSettings(back)),
         onClose: done,
       });
@@ -589,7 +593,7 @@
 
     // ---- Undo, online play and watching (table.js) ----
     if (TL.attach) {
-      if (!doc.getElementById('tl-run-css')) { const s = doc.createElement('style'); s.id = 'tl-run-css'; s.textContent = '.tl-dock .tl-more { display: none !important; }'; doc.head.appendChild(s); }
+      if (!doc.getElementById('tl-run-css')) { const s = doc.createElement('style'); s.id = 'tl-run-css'; s.textContent = '* { box-sizing: border-box; } :where(button) { padding: 0; } body { -webkit-tap-highlight-color: transparent; } .tl-dock .tl-more { display: none !important; }'; doc.head.appendChild(s); }
       TL.attach({
         id: G.id, title: G.title || G.id,
         isSave: k => k === store.key('visit') || (!!saveName() && k === store.key(saveName())),

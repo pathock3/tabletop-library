@@ -9,14 +9,14 @@ The rules in the root `CLAUDE.md` come first. This file is how the code fits tog
 - **The state is plain JSON.** Moves change it by calling the rules modules (`TL.zones`, `TL.turns`, `TL.cards`, …), and that is why saving, Undo, replays and online play work with no code in the game.
 - `spec/engine-map.md` lists every engine file in one line each. The comment at the top of a file is its manual; the files in `engine/modules/` are short enough to read whole.
 
-## Which screen a game uses
+## Every game's screen is the engine's table
 
-- **A new game uses the engine's own table** (`engine/tabletop.js`): its zones, pieces and legal moves with `ui` hints are the whole screen, and it never draws a screen or writes drag and drop. This is the default.
-- **A game has its own look** (`game.look`, `engine/look.js`) in two cases: it was moved from version 1, so it keeps Patrick's hand-made layout; or Patrick gave a design for its screens that the engine's table cannot show. The look draws the table, front screen and end screen; the engine still runs everything else.
-- Whether a game has a look: does its folder have a `look.js`? Every game on the shelf has one today, so for the engine's own table the example is `tests/samples/crazy-eights/`.
-- When the engine's table lacks something a new game needs, add it to the engine. A missing feature is not a reason for a look.
+Patrick, December 25, 2026: "We want to use the engine. That's why we made it!" **No game draws its own screen.**
 
-More: `spec/table.md` and `spec/own-look.md`.
+- **With no layout** the engine places everything itself (`engine/tabletop.js`; `spec/table.md`). A new game starts here; the example is `tests/samples/crazy-eights/`.
+- **With a layout of its own** (`game.table`, `engine/scene.js`; `spec/table-layouts.md`): `table.js` says which of the engine's parts stand where, on the table, in the main menu and in the pop-ups, and `theme.js` gives their sizes and colours. That is how a game keeps Patrick's hand-made version 1 layout. The example is `omg-babies`.
+- **A game writes no HTML, listens to no touch and keeps no screen code.** `tests/scene.test.js` refuses it. When the engine lacks a part or a behaviour, add it to the engine, with looks other games can use.
+- Being moved now: a game that still has a `look.js` draws the old version 1 screen (`game.look`, `spec/own-look.md`). It goes when its layout matches that screen exactly. Never give a game a new look.
 
 ## A game's folder
 
@@ -26,7 +26,8 @@ data.js                 every number, card and text of the rules. pieces.js load
 rules.js, bots.js       the rules and computer players, when game.js would be too long without them
 pieces.js, pieces.csv   the physical pieces, and the same list as a sheet (made by tools/pieces-csv.js)
 game.js                 TL.defineGame
-look.js, look-ui.js, look.css.js    only a game with its own look
+table.js, theme.js      a table in the game's own layout, and its sizes and colours
+look*.js                only a game not yet moved to a layout
 NOTES.md                how it is built, Patrick's decisions, calls where the rules are silent, known limits
 tests/v2.test.js        its tests;  tests/golden.json: whole recorded games and a kept save
 ```
@@ -40,7 +41,7 @@ tests/v2.test.js        its tests;  tests/golden.json: whole recorded games and 
 - **Computer players see only their own view** (`viewFor`). Never hand them the state.
 - **Numbers live in the data**, never in the logic, and every text that states one changes with it.
 - **Storage names are never written by hand.** Use `TL.store(id)` or its `prefix`; a test refuses `tl2-` in a game's code. Every name a game stores belongs to a part in its `resets`, or `tests/settings.test.js` fails.
-- **One menu in each game.** A look draws its own and adds the engine's rows with `TL.menu.html`. Never a second menu, or a button that only opens one.
+- **One menu in each game**, with the engine's rows in it (`t.menu`). Never a second menu, or a button that only opens one.
 - **A setting is an engine setting** unless it is truly about one game (`engine/settings.js`). No game draws a Settings screen.
 - **Piece ids never change** and are never reused (`spec/tabletop-simulator.md`).
 - **Saves outlive changes.** After a rule change follow `.claude/skills/change-game-rules/SKILL.md` (from the repository's root): recorded games, the kept save, and when to raise `version`.

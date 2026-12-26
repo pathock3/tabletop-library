@@ -44,7 +44,7 @@
 
   // ---- the parts of a game ----
   function parts(G) {
-    const L = G.look || {}, own = G.resets || L.resets || [];
+    const L = G.table || G.look || {}, mine = !!(G.table || G.look), own = G.resets || L.resets || [];
     const std = {
       game: { label: G.saves === 'many' ? 'Saved games' : 'Game in progress', keys: ['game', 'file:*', 'files-from', 'visit', 'slot', 'slot:*', 'stash', 'room', 'joined'].concat(G.importSave ? G.importSave.key : []) },
       campaign: { label: 'Campaign progress', keys: ['campaign'], with: ['game'] },
@@ -53,8 +53,8 @@
     };
     if (!G.campaign) delete std.campaign;
     // a game with its own screen says itself whether it has tips and choices; if it names none, the little the engine keeps goes with the game
-    if (G.look) for (const id of ['tips', 'choices']) if (!own.some(p => p.id === id)) { std.game.keys = std.game.keys.concat(std[id].keys); delete std[id]; } else if (id === 'choices') std[id].keys.push('look-sound');
-    if (!G.look && !G.tips) delete std.tips;
+    if (mine) for (const id of ['tips', 'choices']) if (!own.some(p => p.id === id)) { std.game.keys = std.game.keys.concat(std[id].keys); delete std[id]; } else if (id === 'choices') std[id].keys.push('look-sound');
+    if (!mine && !G.tips) delete std.tips;
     const ids = own.map(p => p.id).concat(Object.keys(std).filter(id => !own.some(p => p.id === id)));
     return ids.map(id => {
       const a = std[id] || {}, b = own.find(p => p.id === id) || {};

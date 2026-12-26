@@ -70,7 +70,7 @@
   const SPEEDS = [[1, 'Normal'], [0.5, 'Fast'], [0.01, 'Off']], TEXTS = [[1, 'Normal'], [1.2, 'Large'], [1.4, 'Largest']], ONOFF = [[true, 'On'], [false, 'Off']];
   const shared = (id, label, choices, note) => ({ id, label, note, choices, get: () => values[id], set: v => S.set(id, v), shared: true });
   function standard(G, id, store) {
-    const L = G.look || null;
+    const L = G.table || G.look || null;
     if (id === 'sound') return L && L.sounds === false && !L.sound ? null : shared('sound', 'Sound', ONOFF);          // (a game with no sounds does not offer to turn them off)
     if (id === 'speed') return shared('speed', 'Animation', SPEEDS);
     if (id === 'text') return shared('text', 'Text size', TEXTS, L ? 'In the menus. The table keeps its own size.' : '');
@@ -90,7 +90,7 @@
   const ORDER = ['sound', 'speed', 'text', 'undo', 'lang'];
   // a game's rows, ready to draw
   function rows(G, store, ctx) {
-    const own = G.settings || (G.look && G.look.settings) || (G.tips ? ['sound', { use: 'tips', get: () => store.get('tips') !== '0', set: v => store.set('tips', v ? '1' : '0') }, { use: 'again', run: () => store.del('tips-seen') }] : []);
+    const own = G.settings || ((G.table || G.look || {}).settings) || (G.tips ? ['sound', { use: 'tips', get: () => store.get('tips') !== '0', set: v => store.set('tips', v ? '1' : '0') }, { use: 'again', run: () => store.del('tips-seen') }] : []);
     const list = (typeof own === 'function' ? own(ctx || {}) : own).slice(), named = new Set(list.filter(x => typeof x === 'string'));
     for (const id of ORDER) if (!named.has(id)) list.push(id);
     const out = [];

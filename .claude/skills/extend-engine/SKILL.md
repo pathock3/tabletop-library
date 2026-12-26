@@ -16,7 +16,7 @@ Paths are from the repository's root. Patrick's rule: build it in the engine fir
 | A rule or mechanism known from other games, or that a second game could use | A module in `v2/engine/modules/`, or an option on one |
 | Something about the table, touch, menu, saves, Undo, online play, computer pace | Always the engine |
 | A rule that is this game's own idea | The game |
-| A look needs something the engine lacks | An option on `v2/engine/look.js` |
+| A table layout needs a part, a look or a touch the engine lacks | A part or an option in `v2/engine/scene.js` (`v2/spec/table-layouts.md`) |
 
 ## Steps
 

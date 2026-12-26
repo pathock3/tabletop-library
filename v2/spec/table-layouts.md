@@ -1,0 +1,44 @@
+# A table in the game's own layout (SPEC 3.5)
+
+`game.table` says which of the engine's parts stand where; `engine/scene.js` draws them, makes the legal moves touchable and moves the pieces. The top of that file is the full list of what a layout may hold and what a part may do. The example is `games/omg-babies/`: `table.js` (what stands where) and `theme.js` (sizes and colours).
+
+Contents: the split · writing one · pieces and touches · the theme · matching an old screen · when the engine lacks something.
+
+## The split
+
+| In the game | In the engine |
+|---|---|
+| Which parts, in which order, with which words | How a part is built, drawn and kept up to date |
+| Drawings (`art`, SVG) and how each piece looks (`pieces`) | Touch, drag, picking, second taps, what is off and why |
+| Sizes, colours, fonts and small films (`theme.js`) | Pop-ups, the one menu, notes, the main menu's Continue and Start |
+| What a legal move is touched by (`ui`) | Which moves are legal now, and making them |
+
+A game never writes HTML, reads the page or listens for a touch: `tests/scene.test.js` refuses it.
+
+## Writing one
+
+- `screen(t)`, `front(t)` and each of `sheets` return parts: `t.screen([t.bar([...]), t.zone('hand'), t.button('Roll', { tap: 'roll' })])`. The last argument of a part is a look (`'go'`) or options (`{ look: 'go', tap: 'roll' }`).
+- They are called again after every touch and move, so they only read: `t.view` (the game as this seat sees it), `t.v` (the screen's own values, changed with `set`), `t.picks(id)`, `t.keep(name)`.
+- Give a part a `key` when its place in the list can change: it keeps its element, its scroll and its film. Pieces in a zone have one already.
+- Text is plain: `**bold**`, a line break, and for `t.page` also `# heading` and `- list`.
+
+## Pieces and touches
+
+- **Zones**: the engine's own (`view.zones`), or, for a game whose rules keep their pieces another way, `zones(view, t)` that lists them. A piece is named as in `pieces.js` (`goal-4#1`), so screen, saves and Tabletop Simulator mean the same thing.
+- **Moves**: every legal move needs a hint, from the rules (`ui`) or from `table.ui(move, t)`. What has no legal move is off by itself; `why` says in words why not.
+- **A move that takes several pieces** is one move with `ui: { id, select, values, arg }` from `table.moves(t)`: tapping the pieces picks them, and a part with `commit: id` makes it.
+- **After a move** made at this screen, `after(t, move, before)` may open a pop-up or say something. **`t.just`** is that move, for the one drawing that follows it (a die that tumbles). **`fresh(t)`** runs when the game changed from elsewhere.
+
+## The theme
+
+- One stylesheet, for the engine's parts only: `.t-<part>`, plus the look (`.t-button.go`) and the states the engine sets: `on`, `off`, `can` (may be touched), `picked`, `armed` (waits for the second tap), `down`, `new`.
+- The slots of a card are `.s-<slot>`. A zone can be named: `.t-zone[data-zone=dice]`.
+- Set the background, the fonts and the colours on `.t-root`.
+
+## Matching an old screen
+
+A game moved from version 1 keeps Patrick's layout to the pixel. Open the old page and the new one with the same clock and chance, make the same taps on both, and compare the pictures after each, at 820 × 1180, 1180 × 820 and 402 × 874, through whole games. Replace the old screen only when they are the same, and write what differs in the game's `NOTES.md`.
+
+## When the engine lacks something
+
+Add it to `engine/scene.js` as a part (`TL.scene.part`), a look or a touch that any game can use, with a line in the comment at its top and a test. Never work around it in one game.

@@ -26,7 +26,7 @@ for (const id of GAMES) test('settings: ' + id + ' lists its rows in its own ord
   const w = world(id), rows = w.TL.settings.rows(w.G, w.TL.store(id), { inGame: false }), ids = rows.map(r => r.id || r.heading);
   assert.equal(ids[ids.length - 1], 'reset'); assert.equal(new Set(ids).size, ids.length, 'no row twice: ' + ids);
   for (const k of ['speed', 'text', 'lang']) assert.ok(ids.includes(k), k);
-  assert.equal(ids.includes('sound'), !(w.G.look && w.G.look.sounds === false && !w.G.look.sound), 'the sound switch shows where there are sounds');
+  assert.equal(ids.includes('sound'), !((w.G.table || w.G.look || {}).sounds === false && !(w.G.table || w.G.look).sound), 'the sound switch shows where there are sounds');
   for (const r of rows) {
     if (r.heading || r.reset || r.run) continue;
     assert.ok(r.label && typeof r.get === 'function' && typeof r.set === 'function', r.id);
@@ -49,6 +49,8 @@ function storedNames(id) {
     add(/\b(?:NS|HOST\.ns) \+ '([^']+)'/g, pre, src); add(/\bDDBLookKey\('([^']+)'\)/g, 'look-', src); add(new RegExp("'tl2-" + id + "-([^']+)'", 'g'), '', src);
     if (f === 'look-ui.js') add(/\b(?:store\.(?:get|set|del)|lsGet|lsSet)\('([^']+)'/g, 'look-', src);          // (their little store writes under the look's names)
   }
+  const own = path.join(ROOT, 'v2/games', id, 'table.js');          // a table in the game's own layout: t.keep and t.save (scene.js)
+  if (fs.existsSync(own)) add(/\bt\.(?:keep|save)\('([^']+)'/g, 'look-', fs.readFileSync(own, 'utf8'));
   for (const n of ['look-', '']) out.delete(n);
   for (const n of [...out]) if (/^look-look-|^look-tl2-|\+/.test(n)) out.delete(n);
   return [...out];
@@ -58,7 +60,7 @@ const ENGINE_NAMES = ['game', 'file:a-1:save', 'file:a-1:name', 'files-from', 'v
 for (const id of GAMES) test('reset: every name ' + id + ' stores belongs to a part, said in plain words', () => {
   const { TL, G } = world(id), parts = TL.saves.parts(G), names = storedNames(id).concat(ENGINE_NAMES, G.campaign ? ['campaign'] : []);
   const lost = names.filter(n => !TL.saves.FLAGS.includes(n) && !parts.some(p => p.keys.some(k => TL.saves.hit(k, n))));
-  assert.deepEqual(lost, [], 'stored, but in no part of look.resets');
+  assert.deepEqual(lost, [], 'stored, but in no part of the game\'s resets');
   assert.ok(parts[0] && new Set(parts.map(p => p.id)).size === parts.length);
   for (const p of parts) { assert.ok(p.label, p.id); for (const w of p.with) assert.ok(parts.some(x => x.id === w), p.id + ' goes with ' + w); }
 });

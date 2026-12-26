@@ -304,6 +304,7 @@
 `;
 
   function create(el, o = {}) {
+    if (o.game.table) return TL.scene.create(el, o);          // (a layout of the game's own: scene.js)
     const game = o.game, doc = el.ownerDocument;
     if (!doc.getElementById('tt-css')) { const st = doc.createElement('style'); st.id = 'tt-css'; st.textContent = CSS; doc.head.appendChild(st); }
     const R = doc.createElement('div'); R.className = 'tt'; R.dataset.theme = o.theme || game.theme || 'felt'; el.appendChild(R);

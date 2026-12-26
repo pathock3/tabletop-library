@@ -68,8 +68,8 @@ const OmgBabiesGame = (() => {
     seats: { min: 1, max: D.limits.bots[1] + 1 },          // you and the computer parents; a friend online can take a computer parent's seat (handOver)
     components: OmgBabiesPieces.components, faces: OmgBabiesPieces.faces, layout: OmgBabiesPieces.layout,
     theme: 'felt',
-    // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
-    look: (typeof window !== 'undefined' ? window : globalThis).OmgBabiesLook, dock: { x: 'left', y: 'top', dx: 62 },
+    // the table, the main menu and the pop-ups, laid out from the engine's parts (table.js, theme.js)
+    table: OmgBabiesTable, dock: { x: 'left', y: 'top', dx: 62 },
     help: [
       'You take care of babies. The player with the most Joy at any point wins. Each turn has a Morning, an Afternoon and a Night.',
       'Morning (each costs ' + R.newBabyCost + '⚡): draw a New Baby; send babies to Daycare (face down: they are not in your Home) or bring them back; or Deep Clean (lose all Poop, Joy and Energy).',

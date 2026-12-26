@@ -1,11 +1,11 @@
 # OMG Babies! in v2
 
-Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens.
+Moved onto the engine on December 23, 2026 (roadmap step 3). Since December 25, 2026 its screens are the engine's table in the v1 layout; version 1's screen code is gone.
 
 ## How it is built
 
-- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer parents (its `Bots` script). `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `look.js` connects the v1 screens to the engine: each tap is an engine move (the old game's own action), the main menu is the engine's front screen, the final scores are its end screen. The Undo buttons sit at the top left, beside the ☰ button.
+- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer parents (its `Bots` script).  They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
+- `table.js` lays out the table, the main menu and the pop-ups from the engine's parts (`v2/spec/table-layouts.md`), and says how a baby, a die and a Goal look; `theme.js` holds their sizes and colours. The Undo buttons sit at the top left, beside the ☰ button.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state plus the recap. Next (after your night) is one move: the computer parents play their whole turns inside it, exactly as the old screen ran them.
 - `pieces.js`: the 40 baby cards, the 30 goal cards, the custom dice (Learn, Move, Social, Diaper, Rest, Play) and the engine's parts (Poop tokens, Energy, Joy and best-Joy dials for up to eight parents), for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
@@ -16,12 +16,13 @@ Everything you see and tap: the main menu with the bouncing babies, the number o
 
 ## What differs from v1
 
+- A Goal you can't pay for says so when you tap it. The old screen marked it, asked for a second tap, and then said so.
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and a game saved after every move.
 - The menu also has the engine's rows: Play with others, Game log and replay, Report a problem.
 
 ## Known limits
 
-- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole games to the end, Play again, the menu).
+- Look and feel on a real iPad are unchecked. In a real browser at iPad (both ways) and iPhone size, whole games matched the old screen picture for picture on December 25, 2026.
 
 ## Bugs found in the old version
 
@@ -33,7 +34,7 @@ None so far.
 
 ## Settings (2026-12-25)
 
-Settings is new here (v1 had none): beside How to play on the main menu, and in the menu. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+Settings is new here (v1 had none): beside How to play on the main menu, and in the menu. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
 
 ## Decisions from version 1 that still hold
 

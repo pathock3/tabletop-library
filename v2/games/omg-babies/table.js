@@ -1,0 +1,154 @@
+/* =====================================================================
+   OMG Babies!: its table, laid out from the engine's parts (engine/scene.js). What stands where on the table, in the main menu and in
+   the pop-ups; how a baby, a die and a Goal look; and what a touch on each does. The sizes and colours are in theme.js.
+   ===================================================================== */
+const OmgBabiesTable = (() => {
+  const D = GAME_DATA, R = D.rules, E = Engine, F = D.faces, face = id => F.find(f => f.id === id);
+  const PHASE = { morning: '🌅 Morning', afternoon: '☀️ Afternoon', night: '🌙 Night', over: 'Game over' };
+
+  // ---------------- drawings: a cartoon baby, different for every baby card ----------------
+  const SKIN = ['#f9d3b4', '#f2c19a', '#d9a07a', '#b97f5a', '#8a5a3c', '#fbe0c8'], HAIR = ['#6a3f1e', '#2b1d12', '#e0a838', '#b9501e', '#3a3a3a', '#f0c870'], SUIT = ['#ff8fb8', '#8ad4f0', '#ffd23f', '#8fe3c0', '#cdb4f0', '#ffb08a'];
+  function baby(id) {
+    const sk = SKIN[id % 6], hr = HAIR[(id * 5 + 1) % 6], su = SUIT[(id * 7 + 2) % 6], style = id % 4, eyes = id % 3;
+    const tuft = [`<path d="M40 22Q50 6 60 22Q50 14 40 22Z" fill="${hr}"/>`, `<path d="M32 28Q50 4 68 28Q50 18 32 28Z" fill="${hr}"/>`, `<circle cx="50" cy="16" r="8" fill="${hr}"/><circle cx="40" cy="20" r="6" fill="${hr}"/><circle cx="60" cy="20" r="6" fill="${hr}"/>`, ''][style];
+    const eye = [`<circle cx="38" cy="48" r="4.5" fill="#2b1d12"/><circle cx="62" cy="48" r="4.5" fill="#2b1d12"/><circle cx="39.5" cy="46.5" r="1.5" fill="#fff"/><circle cx="63.5" cy="46.5" r="1.5" fill="#fff"/>`, `<path d="M32 48Q38 42 44 48M56 48Q62 42 68 48" fill="none" stroke="#2b1d12" stroke-width="3.5" stroke-linecap="round"/>`, `<circle cx="38" cy="48" r="5.5" fill="#fff" stroke="#2b1d12" stroke-width="2.5"/><circle cx="62" cy="48" r="5.5" fill="#fff" stroke="#2b1d12" stroke-width="2.5"/><circle cx="39" cy="48.5" r="2.6" fill="#2b1d12"/><circle cx="61" cy="48.5" r="2.6" fill="#2b1d12"/>`][eyes];
+    const mouth = id % 5 === 0 ? `<ellipse cx="50" cy="66" rx="6" ry="7" fill="#c0455a" stroke="#4a2f5a" stroke-width="2"/>` : `<path d="M42 64Q50 72 58 64" fill="none" stroke="#4a2f5a" stroke-width="3" stroke-linecap="round"/>`;
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 100Q22 80 50 80Q78 80 78 100Z" fill="${su}" stroke="#4a2f5a" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="48" r="30" fill="${sk}" stroke="#4a2f5a" stroke-width="3"/><circle cx="20" cy="50" r="6" fill="${sk}" stroke="#4a2f5a" stroke-width="3"/><circle cx="80" cy="50" r="6" fill="${sk}" stroke="#4a2f5a" stroke-width="3"/>${tuft}${eye}<circle cx="30" cy="58" r="5" fill="#ff9aa8" opacity=".55"/><circle cx="70" cy="58" r="5" fill="#ff9aa8" opacity=".55"/>${mouth}</svg>`;
+  }
+
+  // ---------------- the pieces: which are in which zone, and how each looks ----------------
+  const babyId = b => `baby-${b.id + 1}#1`, goalId = gi => `goal-${gi + 1}#1`, dieId = i => 'die#' + (i + 1);
+  const act = a => ({ move: 'act', args: { a } }), did = (t, ...types) => !!t.just && types.includes(t.just.args.a.type);
+  const pieces = {
+    baby: (p, t) => t.card({ art: t.art('baby', p.n - 1), name: D.babyNames[p.n - 1] }, { look: 'baby' + (did(t, 'newBaby') && p.last ? ' new' : ''), down: !p.up }),
+    die: (p, t) => { const f = F[p.f - 1]; return t.die({ icon: f.icon, text: f.name, look: p.fixed ? 'fixed' : '', rolled: did(t, 'toAfternoon', 'reroll'), style: { background: f.color + '33' } }); },
+    goal(p, t) {
+      const g = D.goals[p.n - 1], skill = g.type === 'Skill', armed = t.armed('tap:' + p.id);
+      return t.card({ top: [t.row(Object.entries(E.goalCost(g)).map(([k, n]) => t.token(n + face(k).icon)), 'cost'), t.token(skill ? 'Skill' : `+${g.joy} Joy`, 'worth')], name: `**${g.name}**`, gives: skill ? `forever +1 ${face(g.gives).name}` : null, again: armed ? '**Tap again to buy**' : null }, { look: 'goal' + (skill ? ' skill' : ''), why: 'You cannot pay for that' });
+    },
+    empty: (p, t) => t.card({}, { look: 'goal', empty: true }),
+  };
+  function zones(v, t) {
+    const s = v.g, p = s.players[t.me];
+    return {
+      home: { items: p.babies.map((b, i) => ({ id: babyId(b), up: b.up, last: i === p.babies.length - 1 })) },
+      dice: { items: p.dice.map((d, i) => ({ id: dieId(i), f: d.f, fixed: d.fixed })) },
+      goals: { items: s.goalRow.map((gi, k) => (gi === null || gi === undefined ? 'empty-' + k : goalId(gi))) },
+    };
+  }
+  // what a touch does: the legal moves on the table, and the two that take the pieces you picked
+  const TAP = { newBaby: 'new-baby', deepClean: 'deep-clean', toAfternoon: 'afternoon', finish: 'finish', next: 'next' };
+  const ui = (m, t) => { const a = m.args.a; return a.type === 'buy' ? { tap: goalId(t.view.g.goalRow[a.slot]), confirm: true } : TAP[a.type] ? { tap: TAP[a.type] } : null; };
+  function moves(t) {
+    const s = t.view.g, p = s.players[t.me], all = () => [...p.dice.keys()].filter(k => !p.dice[k].fixed);
+    if (s.phase === 'morning' && t.v.daycare) return [Object.assign(act({ type: 'daycare', babies: [] }), { ui: { id: 'daycare', select: p.babies.map(babyId), values: [...p.babies.keys()], arg: 'a.babies' } })];
+    if (s.phase === 'afternoon') return [Object.assign(act({ type: 'reroll', dice: [] }), { ui: { id: 'reroll', select: all().map(dieId), values: all(), arg: 'a.dice' } })];
+    return [];
+  }
+
+  // ---------------- the table ----------------
+  function home(t, s, p) {
+    const n = E.home(p).length;
+    return t.panel([
+      t.zone('home', { look: 'babies', empty: t.text('No babies yet.', 'say') }),
+      t.row([t.meter({ label: `Poop (−1 Joy per ${R.nightJoyPerPoops})`, icon: '💩', n: p.poop, max: 24, none: 'none!' }), t.meter({ label: `Energy ${p.energy}`, icon: '⚡', n: p.energy, of: R.energyMax, max: R.energyMax })], 'meters'),
+      p.skills.length ? t.text('Skills: ' + p.skills.map(k => `${face(k).icon} +1 ${face(k).name}`).join(' · '), 'say') : null,
+    ], { look: 'home', title: 'Your Home ', note: `${n === 1 ? '1 baby' : n + ' babies'} at home${p.babies.length - n ? ` · ${p.babies.length - n} at daycare` : ''}` });
+  }
+  const tile = (t, text, note, o) => t.button(text, Object.assign({ note, look: 'tile' }, o));
+  function morning(t, s, p) {
+    const e = p.energy, n = t.picks('daycare').length;
+    if (t.v.daycare) return [t.text(`Daycare: tap the babies to send to daycare (face down) or bring home (face up). **${n}** picked.`, 'say'), t.row([t.button(`Do it (${R.daycareCost}⚡)`, { look: 'mint', commit: 'daycare' }), t.button('Cancel', { set: { daycare: false } })])];
+    return [t.text(`Morning: spend Energy, or go straight to the afternoon. (You have ${e}⚡.)`, 'say'), t.grid([
+      tile(t, '👶 New Baby', `${R.newBabyCost}⚡ · draw a baby (${s.babyDeck.length} left)`, { tap: 'new-baby' }),
+      tile(t, '🏠 Daycare', `${R.daycareCost}⚡ · flip babies face down or up`, { set: { daycare: true }, off: !(e >= R.daycareCost && p.babies.length) }),
+      tile(t, '🧹 Deep Clean', `${R.deepCleanCost}⚡ · lose all Poop, Joy and Energy`, { tap: 'deep-clean' }),
+      tile(t, '☀️ To the afternoon', `roll ${E.diceCount(p)} dice${p.skills.length ? ' + ' + p.skills.length + ' skill' : ''}`, { tap: 'afternoon', look: 'tile sun' }),
+    ], 'tiles')];
+  }
+  function afternoon(t, s, p) {
+    const u = E.bestUse(p, p.dice), n = E.home(p).length, held = t.picks('reroll').length;
+    return [t.text(`Afternoon: tap dice to pick the ones to reroll (${R.rerollCost}⚡ per reroll, you have ${p.energy}⚡). ⭐ is wild. Spend dice on Goals, then finish.`, 'say'),
+      t.zone('dice', { empty: t.text('No dice left.', 'say') }),
+      t.row([t.button(`Reroll ${held || ''} (${R.rerollCost}⚡)`, { look: 'sun', commit: 'reroll', off: p.energy < R.rerollCost }), t.button('Finish afternoon ▸', { look: 'mint', tap: 'finish' })]),
+      t.text(`If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'} · 🧷 −${u.poop} poop · 😴 +${u.energy}⚡\nThen night: −${Math.floor((p.poop - u.poop) / R.nightJoyPerPoops)} Joy, +${n} 💩, −${n}⚡`, 'say'),
+      t.title('Goals to buy', 'small'), t.zone('goals')];
+  }
+  function night(t, s) {
+    const m = s.summary, d = m.dice || {}, n = m.night || {}, a = m.after || {};
+    return [t.table([{ head: true, cells: ['', 'Joy', 'Poop', 'Energy'] }, ['Afternoon dice', `+${d.joy || 0}`, `−${d.poop || 0}`, `+${d.energy || 0}`], m.notes.length ? { wide: m.notes.join(' · ') } : null,
+      ['Night', n.joy || 0, `+${n.poop || 0}`, n.energy || 0], { head: true, cells: ['Now', a.joy, a.poop, a.energy] }].filter(Boolean), { cols: 4 }), t.button('Next ▸', { look: 'go', tap: 'next' })];
+  }
+  function final(t, s) {
+    const who = i => (i === t.me ? 'You' : s.players[i].name), win = s.winners, order = s.players.map((p, i) => i).sort((a, b) => s.players[b].peak - s.players[a].peak);
+    return [t.col([t.title(`🏆 ${win.map(who).join(' and ')} ${win.length > 1 ? 'tie' : win[0] === t.me ? 'win' : 'wins'}!`, 'won'), t.text('The most Joy at any point wins.', 'why'),
+      order.map(i => t.rank(who(i), `${E.home(s.players[i]).length} babies · ${s.players[i].goals.length} goals`, s.players[i].peak, { win: win.includes(i) }))], 'final'),
+      t.row([t.button('Play again', { look: 'go', go: { options: { settings: settings(t) } } }), t.button('Menu', { do: 'home' })], 'ends')];
+  }
+  function screen(t) {
+    const s = t.view.g, p = s.players[t.me], over = s.phase === 'over', at = Math.min(s.round, s.cfg.rounds);
+    return t.screen([
+      t.bar([t.button('☰', { look: 'menu', label: 'Menu', open: 'menu' }), t.title(`Round ${at} of ${s.cfg.rounds}`, { note: PHASE[s.phase], look: 'round' }), t.score(p.joy, `best ${p.peak}`)]),
+      t.row(s.players.map((q, i) => (i === t.me ? null : t.seat(q.name, [`${q.joy} Joy · best ${q.peak}`, `👶${E.home(q).length} 💩${q.poop} ⚡${q.energy}`], { turn: s.turn === i }))), 'rivals'),
+      home(t, s, p),
+      t.scroll(over ? final(t, s) : s.turn !== t.me ? t.text(`**${s.players[s.turn].name}** is taking their turn: ${PHASE[s.phase]}.`, 'say') : { morning, afternoon, night }[s.phase](t, s, p), 'panel'),
+    ]);
+  }
+
+  // ---------------- the main menu ----------------
+  const settings = t => E.cleanSettings(t.keep('settings', {}));
+  // the engine's seats: you, then the computer parents with their names (a friend online can take one over)
+  function playersFor(c) {
+    const level = { easy: 'easy', normal: 'medium', hard: 'hard' }[c.level] || 'medium';
+    return [{ kind: 'human', name: 'You' }].concat(Array.from({ length: c.bots }, (_, k) => ({ kind: 'bot', level, name: D.names[k % D.names.length] })));
+  }
+  function front(t) {
+    const c = settings(t), kept = t.savedGame(), going = !!kept && !kept.over, start = { players: playersFor(c), options: { settings: c } };
+    const change = x => ({ run: () => t.save('settings', E.cleanSettings(Object.assign({}, c, x))) });
+    return t.screen([
+      t.lib ? t.link('‹ Library', D.library.href, 'back') : null, t.title('OMG**Babies!**', 'logo'), t.text('Take care of babies. Roll the dice. Clean up the poop. Collect the most Joy!', 'tagline'),
+      t.box([0, 7, 14].map((id, k) => t.art('baby', id, { look: 'bb', style: { left: [6, 36, 66][k] + '%', top: [18, 4, 22][k] + '%', 'animation-delay': k * .4 + 's' } })).concat(t.text('💩 ⭐ 🧸', 'toys')), 'crib'),
+      t.col([
+        t.choice(c.bots, [1, 3, 5, 7].map(n => [n, `${n + 1} players`]), bots => change({ bots })),
+        t.row([t.choice(c.level, ['easy', 'normal', 'hard'].map(k => [k, k[0].toUpperCase() + k.slice(1)]), level => change({ level })), t.button(`${c.rounds} rounds ▸`, Object.assign({ look: 'chip' }, change({ rounds: c.rounds + 2 > 11 ? 3 : c.rounds + 2 })))], 'chips'),
+        going ? t.button('Continue', { look: 'go', do: 'continue' }) : null,
+        t.button('Start the day!', { look: going ? '' : 'go', go: start, confirm: going ? 'Tap again to start a new game' : undefined }),
+        t.row([t.button('How to play', { look: 'sky', open: 'how' }), t.button('Settings', { do: 'settings' })], 'two'),
+      ], 'stack'),
+      t.text(`A game by Emily & Patrick Blim-Hockberger · ${t.build}`, 'credit'),
+    ], 'menu');
+  }
+
+  // ---------------- the pop-ups ----------------
+  const sheets = {
+    how: t => ({ kids: [t.page(`# How to play OMG Babies!
+You take care of babies. The player with the most **Joy at any point** wins. Play ${settings(t).rounds} rounds; each turn has a Morning, an Afternoon and a Night.
+- **Morning** (each costs ${R.newBabyCost}⚡): draw a **New Baby**; send babies to **Daycare** (face down: they are not in your Home) or bring them back; or **Deep Clean** (lose all Poop, Joy and Energy).
+- **Afternoon**: roll ${R.baseDice} dice plus 1 for each baby at home (at most ${R.maxDice}). Reroll any dice for ${R.rerollCost}⚡. 💡 Learn, 👟 Move, 💬 Social, 🧷 Diaper (removes up to ${R.diaperRemoves} Poop each), 😴 Rest (+${R.restGives}⚡ each), ⭐ Play (wild).
+- **Joy** (you need a baby at home): matching Learn, Move or Social dice: 2 of a kind 1 Joy, 3 → 2, 4 → 4, 5 → 6 … 10 → 15.
+- **Goals**: spend dice to buy a Memory (gain its Joy) or a Skill (a permanent extra die face).
+- **Night**: −1 Joy per ${R.nightJoyPerPoops} Poop, then +1 Poop and −1⚡ for each baby at home.`), t.button('Got it', { look: 'go', close: true })] }),
+    recap: (t, list) => ({ title: 'While you slept…', kids: list.map(r => t.text(`**${r.name}**: ${r.joy >= 0 ? '+' : ''}${r.joy} Joy now (${r.joy2} Joy, best ${r.peak}). ${r.notes}`, 'line')).concat(t.button(t.view.g.phase === 'over' ? 'See the winner' : 'My turn!', { look: 'go', close: true })) }),
+  };
+  const menu = t => t.menu([t.button('How to play', { look: 'sky', open: 'how' }), t.button('New game', { go: {}, confirm: 'Tap again to abandon this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), 'library', t.button('Back to the babies', { look: 'go', close: true })]);
+
+  const seen = {};          // the recaps already shown at this screen (a recap is shown when it comes round to your turn)
+  return {
+    css: typeof OmgBabiesTheme === 'string' ? OmgBabiesTheme : '', art: { baby }, pieces, zones, ui, moves, screen, front, sheets, menu,
+    vars: { daycare: false }, carry: [['look-settings', 'omgbabies-settings']],
+    errors: { energy: 'Not enough Energy', cost: 'You cannot pay for that', deck: 'No more babies', '*': 'Not allowed' },
+    after(t, m, was) {
+      const a = m.args.a; t.v.daycare = false;
+      if (a.type === 'deepClean') t.toast('All clean (and tired)');
+      if (a.type === 'buy') t.toast('Got it: ' + D.goals[was.g.goalRow[a.slot]].name);
+      if (a.type === 'next' && t.view.recap.length) t.open('recap', t.view.recap);
+    },
+    // a move from elsewhere (Undo, a friend online, a reload): when it made it your turn, what happened since your last one, once
+    fresh(t) {
+      const g = t.view.g, key = t.me + ':' + g.round + ':' + g.turn; t.v.daycare = false;
+      if (g.phase === 'morning' && g.turn === t.me && t.view.recap.length && !seen[key] && g.players.some((p, i) => p.human && i !== t.me)) { seen[key] = 1; t.open('recap', t.view.recap); }
+    },
+    tips: false, sounds: false, endSounds: false, settings: ['speed', 'text', 'lang'],
+    resets: [{ id: 'game' }, { id: 'choices', note: 'The players, level and rounds on the main menu', keys: ['look-settings'] }],
+  };
+})();

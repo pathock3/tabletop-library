@@ -31,6 +31,7 @@ No test here sees layout: jsdom has none. If your workspace has no real browser,
 | `core.test.js` | moves, randomness, Undo |
 | `modules.test.js` | every rules module, each shown in use |
 | `tabletop.test.js` | the engine's table and touch, on the two sample games |
+| `scene.test.js` | a table in a game's own layout: its parts and touches, and that no game on one draws a screen itself |
 | `components.test.js` | pieces, layouts, sheets, the Tabletop Simulator export |
 | `parts.test.js` | every kind of piece in every look |
 | `motion.test.js` | gliding pieces |
