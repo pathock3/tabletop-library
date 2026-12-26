@@ -2,13 +2,13 @@
 
 Patrick's memory app for the first 100 decimal places of pi, and the prototype of a printed deck of 101 cards. Built on the engine from Patrick's spec (December 2026). It never checks an answer: the player says when they made a mistake.
 
-- `data.js` digits (copied from the spec, never calculated), row colours, how long the celebrations last · `rules.js` the rules (`Engine`) · `look-ui.js`, `look.css.js`, `look.js` the screens · `game.js` the engine definition · `pieces.js` the 101 printed cards (`pieces.csv`).
-- The grid is the engine's front screen; a row or a Gauntlet run is a game on its table. What is kept for good (rows cleared, best run) is `look-progress`, for each profile.
+- `data.js` digits (copied from the spec, never calculated), row colours, how long the celebrations last · `rules.js` the rules (`Engine`) · `table.js` the screens (which of the engine's parts stand where), `theme.js` their sizes and colours · `game.js` the engine definition · `pieces.js` the 101 printed cards (`pieces.csv`).
+- Everything on the screen is drawn by the engine's table (`engine/scene.js`): the cards turn over, glide and find their size there, and so do the celebrations (`cue`). The grid is the engine's front screen; a row or a Gauntlet run is a game on its table. What is kept for good (rows cleared, best run) is `look-progress`, for each profile.
 - Nothing on a card changes but which side is up. Outlines and movement are around the cards.
 
 ## Calls the spec does not cover
 
-- **An upright iPad shows an open row as two lines of five**, like a phone. In one line the cards would be no bigger than on the grid. Sideways it is one line of ten. (`fit()` in `look-ui.js`: `lines`.)
+- **An upright iPad shows an open row as two lines of five**, like a phone. In one line the cards would be no bigger than on the grid. Sideways it is one line of ten. (`sizes()` in `table.js`: `lines`.)
 - **Turning a card back down during an attempt is fine**: the row clears when all ten are up.
 - **During a celebration the cards, Flip all up and Flip all down wait**; I messed up and Back to grid work. The row counts as cleared from the tenth flip, so closing the app then keeps it.
 - **Stop before the first flip** goes back to the grid and records nothing. I messed up needs a flipped card.

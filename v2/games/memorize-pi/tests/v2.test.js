@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'rules', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/memorize-pi/${f}.js`), { filename: `v2/games/memorize-pi/${f}.js` });
+for (const f of ['data', 'rules', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/memorize-pi/${f}.js`), { filename: `v2/games/memorize-pi/${f}.js` });
 const { MemorizePiGame: G, MemorizePiPieces: P, Engine: E, GAME_DATA: D } = vm.runInThisContext('({ MemorizePiGame, MemorizePiPieces, Engine, GAME_DATA })');
 const row = (r, progress) => E.newState({ mode: 'row', row: r, progress }), run = best => E.newState({ mode: 'gauntlet', progress: { best } });
 const flips = (s, list) => { for (const i of list) assert.equal(E.move(s, 'flip', i), undefined); }, TEN = [7, 0, 9, 3, 1, 8, 2, 6, 5, 4];

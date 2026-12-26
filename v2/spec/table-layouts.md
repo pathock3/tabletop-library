@@ -1,6 +1,6 @@
 # A table in the game's own layout (SPEC 3.5)
 
-`game.table` says which of the engine's parts stand where; `engine/scene.js` draws them, makes the legal moves touchable and moves the pieces. The top of that file is the full list of what a layout may hold and what a part may do. The example is `games/omg-babies/`: `table.js` (what stands where) and `theme.js` (sizes and colours).
+`game.table` says which of the engine's parts stand where; `engine/scene.js` draws them, makes the legal moves touchable and moves the pieces. The top of that file is the full list of what a layout may hold and what a part may do. The examples are `games/omg-babies/` (a dice board) and `games/memorize-pi/` (cards that turn over): `table.js` (what stands where) and `theme.js` (sizes and colours).
 
 Contents: the split · writing one · pieces and touches · the theme · matching an old screen · when the engine lacks something.
 
@@ -27,11 +27,12 @@ A game never writes HTML, reads the page or listens for a touch: `tests/scene.te
 - **Zones**: the engine's own (`view.zones`), or, for a game whose rules keep their pieces another way, `zones(view, t)` that lists them. A piece is named as in `pieces.js` (`goal-4#1`), so screen, saves and Tabletop Simulator mean the same thing.
 - **Moves**: every legal move needs a hint, from the rules (`ui`) or from `table.ui(move, t)`. What has no legal move is off by itself; `why` says in words why not.
 - **A move that takes several pieces** is one move with `ui: { id, select, values, arg }` from `table.moves(t)`: tapping the pieces picks them, and a part with `commit: id` makes it.
+- **Things that happen by themselves** (a celebration, then the next row): `cue(t)` returns `{ key, fx, ms, … }`, once for each `key`. **`motion`** makes pieces glide when they change place, from the main menu to the table too. **`fit`** on a part gives its pieces the biggest size that fits (`--w`, `--g`).
 - **After a move** made at this screen, `after(t, move, before)` may open a pop-up or say something. **`t.just`** is that move, for the one drawing that follows it (a die that tumbles). **`fresh(t)`** runs when the game changed from elsewhere.
 
 ## The theme
 
-- One stylesheet, for the engine's parts only: `.t-<part>`, plus the look (`.t-button.go`) and the states the engine sets: `on`, `off`, `can` (may be touched), `picked`, `armed` (waits for the second tap), `down`, `new`.
+- One stylesheet, for the engine's parts only: `.t-<part>`, plus the look (`.t-button.go`) and the states the engine sets: `on`, `off`, `can` (may be touched), `picked`, `armed` (waits for the second tap), `down`, `new`, `flips` and `up` (a card with a front and a back).
 - The slots of a card are `.s-<slot>`. A zone can be named: `.t-zone[data-zone=dice]`.
 - Set the background, the fonts and the colours on `.t-root`.
 

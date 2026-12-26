@@ -20,6 +20,10 @@
        carry                 [[name, old name], …]: what this device kept for the game before it was on the engine (saves.js, TL.saves.carry)
        errors                what to say when a move is refused: { code: 'words' } or a function
        vars                  the screen's own values to start with (t.v)
+       cue(t)                what happens by itself at this moment: { key, fx: [effects], ms, then what a part would do (move, do, set, run) }.
+                             It starts when key changes and is called off when it changes again: a celebration, then the next row
+       motion                how pieces move when they change place: { ms, enter: 'right' | 'fade' } (engine/motion.js); true for the usual
+       drawn(t)              after every drawing (to remember something on the device)
        settings, resets, tips, sounds, endSounds, autoMoves, split, frontMove     as in tabletop.js, "A table of the game's own"
      }
    t, handed to all of them: { view, me, seats, names, mine, own, active, over, v (the screen's values), just (the move just made
@@ -27,6 +31,7 @@
      t.can(target)  t.picks(id)  t.armed(node key)          what may be touched, what is picked, what waits for its second tap
      t.open(name, arg)  t.close()  t.toast(text)  t.play(move)  t.redraw()
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
+     t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'wave', each, times }
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
    What a part does when touched (any part may have one):
      tap: target       makes the legal move on that target (off while there is none)       move: { move, args }   makes that move
@@ -34,7 +39,8 @@
      set: { name: value }   changes the screen's values      open: 'sheet', arg      close: true
      go: { players, options, seed, level }   starts a game     do: 'continue' | 'home' | 'again' | 'settings' | 'help' | 'replay' | 'menu:<row>'
      confirm: 'Tap again …'   asks for a second tap, with these words instead of its own        run: t => …  something else
-     off: true (not now), why: 'words' (said when it is touched while it is off), on: true (chosen), key (which one it is, when its place can change), quick: true (as the finger lands)
+     off: true (not now), why: 'words' (said when it is touched while it is off), on: true (chosen), key (which one it is, when its place can change), quick: true (as the finger lands),
+     shut: true (close the pop-up it is in first), fit: { cols, lines, ratio, gap } (the biggest pieces that fit in this part: sets --w and --g)
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -88,7 +94,8 @@
   part('rank', (p, c) => ({ cls: p.win ? 'win' : '', inner: `<b>${rich(p.name)}</b>${p.note !== undefined ? `<span>${rich(p.note)}</span>` : ''}<em>${rich(p.value)}</em>` + kids(p, c) }), (name, note, value, o) => Object.assign({ name, note, value }, o));
   // pieces: a card is its slots in order, each a line of text, a drawing or parts; a die and a token are an icon with a word
   const slots = (p, c) => Object.entries(p.slots || {}).filter(([, v]) => v !== undefined && v !== null && v !== false).map(([k, v]) => `<span class="s-${k}">${typeof v === 'object' ? c.draw(v) : rich(v)}</span>`).join('');
-  part('card', (p, c) => ({ cls: (p.down ? 'down' : '') + (p.empty ? ' empty' : ''), inner: slots(p, c) + kids(p, c) }), (s, o) => Object.assign({ slots: s }, typeof o === 'string' ? { look: o } : o));
+  // (a card with a front and a back turns over when `up` changes)
+  part('card', (p, c) => ({ cls: (p.front ? (p.up ? 'flips up' : 'flips') : '') + (p.down ? ' down' : '') + (p.empty ? ' empty' : ''), inner: (p.front ? `<span class="t-in"><span class="t-face front">${slots({ slots: p.front }, c)}</span><span class="t-face back">${slots({ slots: p.back }, c)}</span></span>` : '') + slots(p, c) + kids(p, c) }), (s, o) => Object.assign({ slots: s }, typeof o === 'string' ? { look: o } : o));
   part('die', p => ({ cls: p.rolled ? 'roll' : '', inner: `<i>${esc(p.icon === undefined ? p.value : p.icon)}</i>${p.text ? rich(p.text) : ''}` }), o => o);
   part('token', (p, c) => ({ tag: 'span', inner: (p.icon !== undefined ? `<i>${typeof p.icon === 'object' ? c.draw(p.icon) : esc(p.icon)}</i>` : '') + (p.text !== undefined ? rich(p.text) : '') }), withText);
   // a zone: its pieces in order, each drawn as the game says (game.table.pieces)
@@ -107,7 +114,7 @@
       const p = st.words !== undefined ? Object.assign({}, n, { text: st.words, note: undefined }) : n, r = P(p, c);
       const tag = r.tag || 'div', off = act ? !!(n.off || st.off) : !!n.off, why = off && n.why !== undefined, live = (act && !off) || why;
       const cls = ['t-' + n.is, n.look, r.cls, n.on ? 'on' : '', st.picked ? 'picked' : '', st.can ? 'can' : '', st.armed ? 'armed' : '', off && (tag !== 'button' || why) ? 'off' : '', n.cls].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-      return `<${tag} class="${esc(cls)}"${r.attr || ''}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.zone !== undefined ? ` data-zone="${esc(n.zone)}"` : ''}${n.target !== undefined ? ` data-target="${esc(n.target)}"` : ''}${n.piece !== undefined ? ` data-piece="${esc(n.piece)}"` : ''}`
+      return `<${tag} class="${esc(cls)}"${r.attr || ''}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.zone !== undefined ? ` data-zone="${esc(n.zone)}"` : ''}${n.target !== undefined ? ` data-target="${esc(n.target)}"` : ''}${n.piece !== undefined ? ` data-piece="${esc(n.piece)}"` : ''}${n.fit ? ` data-fit="${esc(JSON.stringify(n.fit))}"` : ''}`
         + `${live ? ` data-n="${c.bind(n, why ? 'why' : act)}"` : ''}${tag === 'button' ? (off && !why ? ' disabled' : '') : live && tag !== 'a' && !n.shade ? ' role="button" tabindex="0"' : ''}${n.label !== undefined && n.is !== 'meter' ? ` aria-label="${esc(n.label)}"` : ''}${n.style || r.style ? ` style="${esc(css(Object.assign({}, r.style, n.style)))}"` : ''}>${r.inner || ''}</${tag}>`;
     };
     return c;
@@ -123,11 +130,11 @@
     let at = to.firstChild;
     for (const n of [...from.childNodes]) {
       const key = n.dataset && n.dataset.key; let e = key ? keyed.get(key) : at;
-      while (!key && e && e.dataset && e.dataset.key) e = e.nextSibling;
+      while (!key && e && e.dataset && (e.dataset.key || e.dataset.fx)) e = e.nextSibling;
       if (e && e.nodeName === n.nodeName && (e.nodeType !== 1 || (e.classList[0] === n.classList[0] && !!key === !!(e.dataset && e.dataset.key)))) { if (e !== at) to.insertBefore(e, at); else at = at.nextSibling; morph(e, n); keyed.delete(key); }
       else to.insertBefore(n, at);
     }
-    while (at) { const x = at.nextSibling; at.remove(); at = x; }
+    while (at) { const x = at.nextSibling; if (!(at.dataset && at.dataset.fx)) at.remove(); at = x; }          // (an effect that is playing removes itself)
   }
   const BASE = `
 .t-root { position: absolute; inset: 0; overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
@@ -135,11 +142,15 @@
 .t-screen { position: absolute; inset: 0; } :where(.t-root) [role=button] { cursor: pointer; } :where(.t-root) i { font-style: normal; } :where(.t-root) [data-n]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 .t-row { display: flex; } .t-col { display: flex; flex-direction: column; } .t-grid { display: grid; } .t-scroll { overflow-y: auto; touch-action: pan-y; }
 .t-art > svg, .t-art > img { display: block; }
+.t-card.flips { perspective: 700px; } .t-in { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .14s ease-out; } .t-card.up > .t-in { transform: none; } .t-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .t-face.back { transform: rotateY(180deg); }
+.t-bits { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; } .t-bits i { position: absolute; top: 0; width: 14px; height: 20px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .t-in { transition: none; } }
 .t-shade { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
 .t-sheet { max-height: 92%; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; }
 .t-toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 50; pointer-events: none; }
 .t-ghost { position: fixed !important; z-index: 9000; pointer-events: none; margin: 0 !important; transform: translate(-50%, -60%) rotate(-3deg) scale(1.06) !important; }
 .t-lift { opacity: .25; }
+.t-shake { animation: t-shake .55s cubic-bezier(.36,.07,.19,.97); } @keyframes t-shake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(5px, -3px); } 30%, 50%, 70% { transform: translate(-9px, 4px); } 40%, 60% { transform: translate(9px, -4px); } }
 `;
 
   // came here from the library's shelf (then the way back to it shows)
@@ -152,6 +163,7 @@
   }
   const build = doc => { const m = doc.querySelector('meta[name=build]'), b = m ? m.content : ''; return b === '__BUILD__' ? 'local file' : b; };
 
+  let arriving = null;          // where the main menu's pieces stood when a game was started from it: they glide to the table from there
   /* One screen: the table (opts from tabletop.js), or the main menu above it (opts.front: app.js's ctx).
      TL.scene.create(element, { game, onPlay, onMenu, … , front, resolve }) -> { render(frame), destroy(), el, … } */
   function create(el, o = {}) {
@@ -161,7 +173,7 @@
     if (S.carry && TL.saves) TL.saves.carry(game.id, 'look-carried', S.carry);
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
     const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    let frame = null, last = '', sheet = null, toast = '', toastT = null, armed = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, making = 0, just = null, first = true;
+    let frame = null, last = '', sheet = null, toast = '', toastT = null, armed = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, making = 0, just = null, first = true, first1 = true;
 
     // ---- what the game's functions are handed ----
     const t = {
@@ -179,6 +191,7 @@
       keep(name, d) { const x = store.json('look-' + name); return x === null ? d : x; }, save(name, v) { store.setJSON('look-' + name, v); },
       sound(n, x) { try { if (TL.sound) TL.sound.play(n, x); } catch (e) { /* sound never stops the game */ } },
       speed: () => (o.speed ? o.speed() : 1), still: () => !!(reducedQ && reducedQ.matches) || (o.speed ? o.speed() : 1) < 0.1,
+      piece: (x, zone) => pieceOf(x, { name: zone || '' }, {}, 0), fx: list => effects(list),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(),
       camera: (view, x) => TL.camera.create(view, Object.assign({ speed: t.speed, reduced: () => !!(reducedQ && reducedQ.matches) }, x || {})),
       // the one menu's rows: 'settings' | 'library' | 'engine' (the engine's own rows) | a part
@@ -232,10 +245,49 @@
       nodes = []; if (frame) touch(frame);
       const tree = [].concat((o.front ? S.front : S.screen)(t), sheetPart(), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
       const T = doc.createElement('template'); T.innerHTML = `<div>${c.draw(tree)}</div>`;
+      const M = S.motion, before = M && !t.still() ? (first1 && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null;
       const next = T.content.firstChild; for (const a of R.attributes) next.setAttribute(a.name, a.value);
       if (doc !== T.content.ownerDocument) doc.adoptNode(next);
-      morph(R, next); just = null;
+      morph(R, next); just = null; fits();
+      if (before && before.size) glide(before, M === true ? {} : M);
+      first1 = false;
       if (S.drawn) S.drawn(t);
+      if (S.cue && frame) cued(S.cue(t));
+    }
+    // the biggest pieces that fit in a part (its `fit`)
+    function fits() {
+      for (const { el: E, f } of [...R.querySelectorAll('[data-fit]')].map(E => ({ el: E, f: JSON.parse(E.dataset.fit) }))) {
+        const W = E.clientWidth, H = E.clientHeight, g = f.gap || 0, w = Math.floor(Math.min((W - g * (f.cols - 1)) / f.cols, (H - g * (f.lines - 1)) / f.lines / (f.ratio || 1.4)) * 10) / 10;
+        E.style.setProperty('--w', Math.max(f.min || 10, w) + 'px'); E.style.setProperty('--g', g + 'px');
+      }
+    }
+    // pieces that changed place glide there; ones that were not here come in as the game says
+    function glide(before, M) {
+      const news = [...R.querySelectorAll('[data-piece]')].filter(e => !before.has(e.dataset.key));
+      TL.motion.play(R, before, { sel: '[data-piece]', ms: M.ms || 380, mark: null, only: e => before.has(e.dataset.key) });
+      if (M.enter) news.forEach((e, i) => { if (e.animate) e.animate([{ transform: M.enter === 'right' ? 'translateX(60vw)' : 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 18, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+    }
+    // what happens by itself at this moment of the game
+    let cueNow = null, cueT = null;
+    function cued(q) {
+      const key = q ? q.key : null; if (key === cueNow) return;
+      cueNow = key; clearTimeout(cueT); R.parentNode && R.querySelectorAll('.t-bits').forEach(b => b.remove());
+      if (!q) return;
+      if (q.fx) effects(q.fx);
+      const act = ACTS.find(a => q[a] !== undefined); if (act) cueT = setTimeout(() => { if (R.isConnected && cueNow === key) run({ n: q, act }); }, q.ms || 0);
+    }
+    function effects(list) {
+      if (t.still()) return;
+      for (const x of [].concat(list || [])) {
+        const f = typeof x === 'string' ? { kind: x } : x, W = R.clientWidth, H = R.clientHeight;
+        if (f.kind === 'wave') R.querySelectorAll(f.zone ? `[data-zone="${CSS_ESC(f.zone)}"] [data-piece]` : '[data-piece]').forEach((e, i) => { if (e.animate) e.animate([{ transform: 'none' }, { transform: 'translateY(-14%) scale(1.08)' }, { transform: 'none' }], { duration: 420, delay: i * (f.each || 45), iterations: f.times || 1 }); });
+        if (f.kind === 'confetti') {
+          const box = doc.createElement('div'), ms = f.ms || 1500; box.className = 't-bits'; box.dataset.fx = '1'; R.appendChild(box);
+          for (let i = 0; i < (f.n || 36); i++) { const b = doc.createElement('i'), x0 = Math.random() * W; b.style.background = f.colours[i % f.colours.length]; b.style.left = x0 + 'px'; box.appendChild(b);
+            if (b.animate) b.animate([{ transform: 'translateY(-30px) rotate(0)' }, { transform: `translate(${(Math.random() - .5) * 160}px,${H + 40}px) rotate(${Math.random() * 1440 - 720}deg)` }], { duration: ms * (.55 + Math.random() * .4), delay: Math.random() * ms * .3, fill: 'both', easing: 'cubic-bezier(.3,.2,.7,1)' }); }
+        }
+        if (f.kind === 'shake') { R.classList.remove('t-shake'); void R.offsetWidth; R.classList.add('t-shake'); setTimeout(() => R.classList.remove('t-shake'), 600 * t.speed()); }
+      }
     }
     // the moves that may be made now, with their hints
     function touch(f) {
@@ -265,7 +317,7 @@
       redraw(); return r;
     }
     const setPath = (args, path, v) => { const out = JSON.parse(JSON.stringify(args || {})), ks = path.split('.'); let x = out; for (const k of ks.slice(0, -1)) x = x[k] = Object.assign({}, x[k]); x[ks[ks.length - 1]] = v; return out; };
-    function start(g) { const a = Object.assign({ action: 'new' }, g); if (o.front) { o.resolve(a); return; } if (ending) { const e = ending; ending = null; e.resolve(a); return; } if (o.onAgain) o.onAgain(); }
+    function start(g) { if (o.front && S.motion) arriving = TL.motion.snap(R, '[data-piece]'); const a = Object.assign({ action: 'new' }, g); if (o.front) { o.resolve(a); return; } if (ending) { const e = ending; ending = null; e.resolve(a); return; } if (o.onAgain) o.onAgain(); }
     function run(x, ev) {
       const { n, act } = x, calls = {
         tap() {
@@ -292,6 +344,7 @@
       if (armed && !(armed.startsWith('tap:') ? ['tap', 'pick', 'set', 'open', 'close'] : ['open']).includes(act)) armed = null;          // (a second tap is still waited for after a look at something else)
       if (n.sound !== undefined) t.sound(n.sound);
       if (n.also) n.also(t);
+      if (n.shut && sheet) { sheet = null; if (act === 'do') redraw(); }
       calls[act]();
     }
 
@@ -340,7 +393,7 @@
       pauseBefore(mv, seat) { if (!S.pauseBefore || !S.pauseBefore(mv, seat, t)) return false; holding = true; return true; },
       // the end of the game: the screen shows it (t.ending: its words, what was won), until Play again or the main menu
       end: (text, ctx) => new Promise(resolve => { ending = Object.assign({ resolve, text }, ctx); redraw(); }),
-      destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); R.remove(); },
+      destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); clearTimeout(cueT); R.remove(); },
     };
   }
   TL.scene = { create, part, parts: () => Object.keys(PART), page, rich, morph, BASE };

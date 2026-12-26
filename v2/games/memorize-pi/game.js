@@ -1,4 +1,4 @@
-/* Memorize Pi on the engine (TL.defineGame). The rules are rules.js, the screens look.js and look-ui.js. The state is { s }. */
+/* Memorize Pi on the engine (TL.defineGame). The rules are rules.js, the table is table.js, its colours theme.js. The state is { s }. */
 const MemorizePiGame = (() => {
   const E = Engine, D = GAME_DATA, WORDS = { flip: 'Flip a card', up: 'Flip all up', down: 'Flip all down', miss: 'I messed up', next: 'Next row', stop: 'Stop', finish: 'Finish', again: 'Try again' };
   const moves = {}; for (const m of Object.keys(WORDS)) moves[m] = (st, a) => E.move(st.s, m, a && a.i);
@@ -8,7 +8,7 @@ const MemorizePiGame = (() => {
     seats: { min: 1, max: 1 },
     components: MemorizePiPieces.components, faces: MemorizePiPieces.faces, layout: MemorizePiPieces.layout,
     theme: 'felt',
-    look: (typeof window !== 'undefined' ? window : globalThis).MemorizePiLook, dock: false,          // (no Undo: a flip is taken back by flipping again)
+    table: MemorizePiTable, dock: false,          // (no Undo: a flip is taken back by flipping again)
     help: 'Checkpoints: say each digit, then flip its card to check. Flip all ten with no mistakes to clear the row.\n\nGauntlet: start at 3. and see how far you get.\n\nMade a mistake? Tap I messed up.',
     setup: o => ({ s: E.newState(o.options || {}) }),
     active: () => [0],
