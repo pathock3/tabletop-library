@@ -151,7 +151,7 @@ test('table layouts: a film above the table, a pop-up that points at a part, a t
   } finally { q.close(); }
 });
 test('table layouts: two seats at one screen, each with its own cues and camera, and a die that flicks past other faces (Dig Dig BOOM!)', { skip }, async () => {
-  const p = await page('dig-dig-boom', {}), $$ = q => [...p.d.querySelectorAll(q)], $ = q => p.d.querySelector(q), m = () => JSON.parse(p.w.localStorage.getItem('tl2-dig-dig-boom-game')).state.m, seat = k => $$('.seatbox')[k], b = (k, re) => [...seat(k).querySelectorAll('button')].find(x => re.test(x.textContent) && !x.disabled);
+  const p = await page('dig-dig-boom', {}), $$ = q => [...p.d.querySelectorAll(q)].filter(e => !e.closest('.tl-cam-copy')), $ = q => p.d.querySelector(q), m = () => JSON.parse(p.w.localStorage.getItem('tl2-dig-dig-boom-game')).state.m, seat = k => $$('.seatbox')[k], b = (k, re) => [...seat(k).querySelectorAll('button')].find(x => re.test(x.textContent) && !x.disabled);
   try {
     tap(p, button(p, /^Play/)); tap(p, button(p, /Two players/)); const name = $('input'); assert.equal(name.getAttribute('autocorrect'), 'off', 'a name: plain'); tap(p, button(p, /Start game/)); await later(80); assert.equal($$('.seatbox').length, 2); assert.equal($$('[data-key^="view:"]').length, 2, 'a camera for each');
     for (const k of [0, 1]) { tap(p, seat(k).querySelector('[aria-label^="Open the"]')); await later(40); tap(p, seat(k).querySelector('.pcard.topick')); await later(20); tap(p, b(k, /^Keep/)); await later(40); }
@@ -179,6 +179,15 @@ test('table layouts: many saved games on the main menu, a tip, a round played ba
     tap(p, $('[aria-label^="Viridian Forest"]')); await later(1500); assert.equal(files().length, 1, 'a game is a file of its own'); for (let k = 0; k < 30 && !(g().battle && g().battle.cols.length); k++) await later(200); assert.equal(g().phase, 'battle');
     for (let k = 0; k < 40 && !$('.tipoak'); k++) await later(200); assert.match($('.tipoak').textContent, /They put a card down|A shiny/); const before = g().battle.stage; tap(p, button(p, /^OK/)); assert.ok(!$('.tipoak'), 'told once'); assert.equal(g().battle.stage, before, 'OK is only OK');
     tap(p, $('[aria-label=Menu]')); tap(p, button(p, /^Pokédex/)); assert.ok($('.dxgrid')); tap(p, $('.dxc.got')); assert.equal(p.d.querySelectorAll('.t-shade').length, 2, 'the card lies over the list'); tap(p, p.d.querySelectorAll('.t-shade')[1].querySelector('.sheet')); assert.equal(p.d.querySelectorAll('.t-shade').length, 1, 'and closes back to it');
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+test('table layouts: a picture above the table (the camera\'s copy, a film\'s actor, a dragged piece) is never taken for a part of the table', { skip }, async () => {
+  const p = await page('pokemon-roll', {}), $ = q => p.d.querySelector(q);
+  try {
+    // numbers from an earlier, longer drawing, on every kind of picture there is above a table
+    const old = p.d.createElement('div'); old.dataset.fx = '1'; old.innerHTML = ['drawn', 'count', 'live', 'loose', 'field'].map(k => `<div data-${k}="99999"></div>`).join(''); $('.is-front').appendChild(old);
+    tap(p, button(p, /^New Game/)); await later(60); assert.ok(old.isConnected, 'it is there until it goes by itself'); assert.match($('.bubble').textContent, /Professor Oak/, 'and the table is drawn under it');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

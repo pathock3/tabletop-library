@@ -58,3 +58,5 @@ A game moved from version 1 keeps Patrick's layout to the pixel. Open the old pa
 ## When the engine lacks something
 
 Add it to `engine/scene.js` as a part (`TL.scene.part`), a look or a touch that any game can use, with a line in the comment at its top and a test. Never work around it in one game.
+
+**Pictures above the table** (a film's actor, the camera's copy of the screen it leaves, a dragged piece, a lit part) carry `data-fx`, and their numbers (`data-drawn`, `data-count`, …) are those of an earlier drawing. Engine code that looks parts up by such a number uses `own(what)` in `scene.js`, which leaves the pictures out. On December 26, 2026 the camera's copy of the map stopped Pokémon Roll! because one lookup did not.

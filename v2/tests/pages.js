@@ -40,6 +40,8 @@ async function page(id, saved) {
   const dom = new JSDOM.JSDOM(html, { url: 'https://library.test/v2/games/' + id + '/index.html', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
     w.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} }); w.scrollTo = () => {};
     w.HTMLCanvasElement.prototype.getContext = () => null;
+    // (jsdom has no animations: these show nothing but take their time, so the camera, films and cards that come in go the way they go in a browser)
+    w.Element.prototype.animate = function (keys, o) { const A = { currentTime: 0, onfinish: null, cancel() { clearTimeout(q); }, finish() { A.cancel(); if (A.onfinish) A.onfinish(); }, play() {}, pause() {} }, n = typeof o === 'number' ? { duration: o } : o || {}, q = w.setTimeout(() => A.finish(), ((n.duration || 0) * (n.iterations || 1) + (n.delay || 0)) || 0); A.finished = new w.Promise(() => {}); return A; };
     for (const [k, v] of Object.entries(saved || {})) w.localStorage.setItem(k, v);
   } });
   await later(60);

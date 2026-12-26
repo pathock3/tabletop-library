@@ -45,6 +45,10 @@ What differs from v1:
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole fights won and lost, catches, a gym leader, a level-up, the saved games and the main menu).
 
+## Fixed since
+
+- December 26, 2026 (Patrick's game log): going from the map into a battle could stop the game with an error, from the second place you visited on. The engine took the camera's copy of the map for the map itself (`own` in `engine/scene.js`). `tests/v2.test.js` plays his game to that point on the real page.
+
 ## Bugs found in the old version
 
 None so far.

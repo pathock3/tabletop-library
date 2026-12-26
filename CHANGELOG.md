@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! no longer stops on the way into a battle.** While the map was wiped away, the /v2/ game could break with "something broke". Saved games carry on where they were.
 - **Every game's table is on the engine.** /v2/ games drew their screens with version 1's own code; now the shared engine draws them, in the same layouts: OMG Babies!, Memorize Pi, Kingslayer, Triathlon, Mini Roll & Writes, Advanced Counting, Stackjack, This Means WAR!, Thrift Shop, One More…, Torn Treasure, Pokémon Roll! and Dig Dig BOOM!. In Dig Dig BOOM!, two players on a sideways iPad each see their half the right way round.
 - **Play offline is one switch.** On (as it starts) keeps every /v2/ game on the device; off removes them all. No more choosing game by game. Saves and progress are never touched.
 - **New on the /v2/ shelf: Memorize Pi.** Learn the first 100 digits of pi with cards that flip: clear them ten at a time in Checkpoints, or see how far you get in the Gauntlet.

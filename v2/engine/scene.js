@@ -378,6 +378,9 @@
       const x = f(t, sheet.arg); if (!x) return null; stops = stops || !!x.stops; live = depth ? live : !!x.live;
       return { is: 'box', cls: 't-shade', look: x.shade, shade: true, key: 'sheet' + (sheet.under ? '-' + sheetsUnder(sheet) : ''), swipe: x.swipe, by: x.by, close: x.stay ? undefined : true, self: true, kids: { is: 'box', cls: 't-sheet', look: x.look, key: 'sheet-' + sheet.name, kids: [x.title !== undefined ? { is: 'title', text: x.title } : null].concat(x.kids) } };
     }
+    // the parts on the page that say `data-<what>`, a number in `nodes`. Only the table's own: a picture above it (data-fx: a film's actor, the camera's copy of
+    // the screen it leaves, a dragged piece, a lit part) was drawn earlier, and its numbers are those of that drawing
+    const own = what => [...R.querySelectorAll(`[data-${what}]`)].filter(e => !e.closest('[data-fx]'));
     const sheetsUnder = q => (q.under ? 1 + sheetsUnder(q.under) : 0), allSheets = q => (q ? allSheets(q.under).concat(sheetPart(q, sheetsUnder(q))) : []);          // (one opened over another: both are there)
     // a first-time tip as a note above the table (tipNote)
     let note = null;
@@ -393,11 +396,11 @@
       const at = S.camera && S.camera.at(t), views = !at ? [] : typeof at === 'object' ? Object.entries(at).filter(([, p]) => p) : [['view', at]], view = k => R.querySelector(`[data-key="${CSS_ESC(k)}"]`);
       const camOf = k => { let q = cams.get(k); if (!q || !q.view.isConnected) { const e = view(k); q = e ? { view: e, go: t.camera(e, S.camera) } : null; if (q) cams.set(k, q); else cams.delete(k); } return q; };
       for (const [k, place] of views) { const q = camOf(k); if (q) q.go.before(place); }
-      const dealt = new Set(R.querySelectorAll('[data-deals]')), was = new Set(R.querySelectorAll('[data-drawn]'));
+      const dealt = new Set(R.querySelectorAll('[data-deals]')), was = new Set(own('drawn'));
       measured.settled(paint); just = null;
-      if (TL.scene.drawn) TL.scene.drawn.run(R, nodes, was, sprites, { at: where, still: t.still(), speed: t.speed() }); lifted(); count(); for (const e of R.querySelectorAll('[data-loose]')) TL.scene.loose.place(R, e, nodes[+e.dataset.loose].n, loose, t.still());
+      if (TL.scene.drawn) TL.scene.drawn.run(R, own('drawn'), nodes, was, sprites, { at: where, still: t.still(), speed: t.speed() }); lifted(); count(); for (const e of own('loose')) TL.scene.loose.place(R, e, nodes[+e.dataset.loose].n, loose, t.still());
       for (const [k, place] of views) { const q = camOf(k); if (q) q.go.after(place); } point(); deal([...R.querySelectorAll('[data-deals]')].filter(e => !dealt.has(e)));
-      for (const e of R.querySelectorAll('[data-field]')) { const v = String(nodes[+e.dataset.field].n.value === undefined ? '' : nodes[+e.dataset.field].n.value); if (e.value !== v) e.value = v; }
+      for (const e of own('field')) { const v = String(nodes[+e.dataset.field].n.value === undefined ? '' : nodes[+e.dataset.field].n.value); if (e.value !== v) e.value = v; }
       if (before && (before.size || M.from)) glide(before, M === true ? {} : M);
       if (S.drawn) S.drawn(t);
       if (film && !film.on && !telling) roll();
@@ -440,7 +443,7 @@
     const bump = (x, q) => { q.bump = Date.now() + 600; x.classList.remove('bump'); void x.offsetWidth; x.classList.add('bump'); };
     // numbers that count up to what they are now
     function count() {
-      for (const e of R.querySelectorAll('[data-count]')) {
+      for (const e of own('count')) {
         const p = nodes[+e.dataset.count].n, q = tallies.get(p.key) || { at: p.value, to: p.value, timers: [] }; tallies.set(p.key, q); if (p.value === q.to) continue;
         q.timers.forEach(clearTimeout); q.timers = []; const from = q.to, d = p.value - from, n = p.down ? Math.abs(d) : d, up = d > 0 ? 1 : -1, step = typeof p.step === 'function' ? p.step(n) : p.step || 80; q.to = p.value; if (!(n > 0) || p.now || t.still()) { q.at = p.value; continue; }
         if (p.over) {
@@ -665,7 +668,7 @@
       const now = Date.now(), secs = Math.min(500, now - beatAt) / 1000; beatAt = now;
       if (!frame || !R.isConnected || doc.hidden || setting || (sheet && !live) || !t.drives || away() || (o.busy && o.busy())) return;
       ticking = true; try { S.tick.run(t, secs); } finally { ticking = false; }
-      for (const e of R.querySelectorAll('[data-live]')) { const x = e.cloneNode(false); x.innerHTML = c.draw(nodes[+e.dataset.live].n.of(t)); morph(e, x); }
+      for (const e of own('live')) { const x = e.cloneNode(false); x.innerHTML = c.draw(nodes[+e.dataset.live].n.of(t)); morph(e, x); }
     }
     if (S.tick && !o.front) beatT = setInterval(beat, S.tick.every || 100);
     if (S.pause && !o.front) doc.addEventListener('visibilitychange', rest);

@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const vm = require('vm');
 const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
+const { page, skip, later, tap } = require('../../../tests/pages');
 
 const TL = loadToolkit();
 for (const f of ['data', 'rules', 'bots', 'pieces', 'art', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
@@ -188,4 +189,19 @@ test('its table, and the engine moves its buttons use', () => {
   s = TL.apply(G, s, 0, { move: 'ai', args: { level: 'master' } }).state; assert.equal(s.g.ai, 'master');
   s.g.notes.push('rivals'); s = TL.apply(G, s, 0, { move: 'clearnote' }).state; assert.equal(s.g.notes.length, 0);
   assert.equal(TL.apply(G, s, 0, { move: 'keepgoing' }).ok, false, 'Keep playing only once Champion');
+});
+
+// Patrick's game of December 26, 2026, which stopped with an error: on the way to a battle the camera still showed a copy of the map while the battle was drawn again
+test('from the map into a battle, and back, on the real page while the camera moves (his game of December 26)', { skip }, async () => {
+  const acts = [{ t: 'go', node: 'L2' }, 'their', { t: 'place', side: 0, uid: 1, join: 0 }, { t: 'ready' }, { t: 'rollseen' }, { t: 'reroll', side: 0, all: true }, { t: 'assign', side: 0, uid: 2, die: 0 }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: 'unassign', side: 0, uid: 2 }, { t: '_go' }, { t: 'next' }, { t: 'take', i: 0 }];
+  let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } });
+  for (const a of acts) { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; }
+  const save = { app: 1, version: G.version, game: 'pokemon-roll-t1-abc', players: [{ kind: 'human', name: 'You' }], state: G.encode(s) };
+  const p = await page('pokemon-roll', { 'tl2-pokemon-roll-file:t1-abc:save': JSON.stringify(save) }), $ = q => p.d.querySelector('.is-table ' + q);
+  try {
+    tap(p, p.d.querySelector('[data-key=go]')); await later(700);
+    tap(p, $('[data-key=at-L2]')); await later(650); assert.ok(p.d.querySelector('.tl-cam-copy'), 'the map is still being wiped away');
+    await later(1500); assert.ok($('[data-key=placing]') && !p.d.querySelector('.tl-cam-copy'), 'the battle is on the table');
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
 });

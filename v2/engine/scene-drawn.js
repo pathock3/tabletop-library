@@ -42,10 +42,10 @@
   }
   function edges(e) { e.classList.toggle('more-l', e.scrollLeft > 4); e.classList.toggle('more-r', e.scrollLeft < e.scrollWidth - e.clientWidth - 4); }
 
-  /* after every drawing. was: the parts there were before it; M: what the table remembers of its sprites; at(key): where a part stands */
-  function run(R, nodes, was, M, { at, still, speed }) {
+  /* after every drawing. parts: those on the table that have something of the above (never a copy or a film's actor); was: the ones there were before it; M: what the table remembers of its sprites; at(key): where a part stands */
+  function run(R, parts, nodes, was, M, { at, still, speed }) {
     const now = root.performance.now(), box = e => { const r = e.getBoundingClientRect(), o = R.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, w: r.width, h: r.height }; }, come = [];
-    for (const e of R.querySelectorAll('[data-drawn]')) {
+    for (const e of parts) {
       const n = nodes[+e.dataset.drawn].n, fresh = !was.has(e);
       if (n.shrink && !sizes.has(n.shrink.key)) shrink(e, n.shrink);
       if (n.side) { if (fresh) { e.scrollLeft = n.side.at || 0; e.addEventListener('scroll', () => edges(e)); } edges(e); }
