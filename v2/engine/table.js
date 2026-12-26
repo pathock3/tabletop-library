@@ -44,7 +44,8 @@
      hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the
                          screen while someone else takes a private turn)
      dock                where the buttons sit: { x: 'left' | 'right', y: 'top' | 'bottom', dx, dy (pixels in from that corner) }, or a function giving that (asked again at each redraw,
-                         so the buttons can move off whatever this screen needs); false: no buttons (a game's own screen has Undo and the menu in its own menu)
+                         so the buttons can move off whatever this screen needs); false: no buttons (a game's own screen has Undo and the menu in its own menu);
+                         'table': Undo is a part of the game's own table instead (t.undo(), scene.js)
      undo                the game's own Undo, used instead of the toolkit's when nobody is connected (optional):
                          { can(mode, seat), run(mode, seat), why(mode, seat), seat(), fairText, playtestText }; mode is 'fair' or 'playtest'.
                          seat() says whose Undo this screen's is: a guest's is done on the host for that seat (seat is then given).
@@ -132,7 +133,7 @@
       let want = false; try { want = !!h.relay.wants(action); } catch (e) { want = false; }
       if (want) s.conns.forEach(c => c.send({ t: 'act', action: JSON.parse(JSON.stringify(action)) }));
     };
-    const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), redo: () => doRedo(), refresh: () => refresh(), leave: () => { endSession('', true); closeRoom(); },
+    const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), redo: () => doRedo(), can: () => able(), refresh: () => refresh(), leave: () => { endSession('', true); closeRoom(); },
       // the undo rule: 'fair' or 'playtest' (a row on the Settings screen, settings.js)
       setMode: v => { S.mode = v === 'playtest' ? 'playtest' : 'fair'; refresh(); } };
     TL.table = api;
@@ -198,11 +199,13 @@
     });
 
     const awayText = s => (s.away === 'host' ? 'Waiting for ' + (s.peerName || 'the host') + ' to come back\u2026' : 'Reconnecting\u2026');
+    // what the buttons can do now: shown (a watcher has none), undo (else it is dimmed and says why not), redo; both: there is a Redo at all
+    const able = () => { const s = S.session; return { shown: !(s && s.role === 'watcher'), undo: own() ? (s && s.role === 'guest' ? true : ownCan()) : hist.undoTarget(S.mode, mine) >= 0, both: S.mode === 'playtest' && !s && !own(), redo: S.mode === 'playtest' && !s && !own() && hist.canRedo() }; };
     function refresh() {
       const inGame = (() => { try { return !!h.inGame(); } catch (e) { return false; } })();
       const s = S.session, inf = curInfo();
       if (s && s.role === 'host' && inf && inf.humans && String(inf.humans) !== String(s.humans)) { s.humans = inf.humans.slice(); return syncRoles(); }          // (a new game with other people's seats in it)
-      dock.hidden = h.dock === false || !(inGame || s);
+      dock.hidden = h.dock === false || h.dock === 'table' || !(inGame || s);          // ('table': they are parts of the game's own table, t.undo())
       online.hidden = !(s || S.room);
       if (s || S.room) {
         let who, wait = false;
@@ -214,9 +217,10 @@
       }
       if (typeof h.dock === 'function') { let d = null; try { d = h.dock(); } catch (e) { d = null; } placeDock(d); }          // (a game whose free corner moves from screen to screen)
       const u = $('.tl-undo'), r = $('.tl-redo');
-      const can = own() ? (s && s.role === 'guest' ? true : ownCan()) : hist.undoTarget(S.mode, mine) >= 0;
-      u.classList.toggle('off', !can); u.hidden = !!(s && s.role === 'watcher');
-      r.hidden = !(S.mode === 'playtest' && !s && !own() && hist.canRedo());
+      const can = able();
+      u.classList.toggle('off', !can.undo); u.hidden = !can.shown;
+      r.hidden = !can.redo;
+      for (const e of doc.querySelectorAll('.t-undo')) e.classList.toggle('dim', !can[e.dataset.does]);
       $('.tl-more').classList.toggle('live', !!(s || S.room));
       // who may touch the screen
       let msg = '', curtain = false;
@@ -705,5 +709,6 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
     return api;
   }
 
+  attach.ICON = ICON;          // (the pictures of the buttons, for t.undo(): scene.js)
   TL.attach = attach;
 })(typeof window !== 'undefined' ? window : globalThis);

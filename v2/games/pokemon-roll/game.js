@@ -2,9 +2,10 @@
    Pokémon Roll! on the engine (TL.defineGame): the table, the cards, the dice, the drags and the buttons are the
    engine's; the rules and the computer opponent are the old game's own scripts, unchanged (rules.js is its Engine,
    bots.js its Bots), so every fight comes out exactly as it did.
-   The state is { g, pb, noAuto }: g is the old game's state as it always was (so earlier saves load as they are),
+   The state is { g, pb, noAuto, toRoll }: g is the old game's state as it always was (so earlier saves load as they are),
    pb is how far the round being played back on the table has got, and noAuto remembers that you took a card back
-   on purpose (it is not put down again by itself).
+   on purpose (it is not put down again by itself). toRoll: a later round has begun and its dice wait for your tap
+   (the old rules keep `rolled` from the first round on, so the old screen kept track of this itself).
    One seat, the player. The other side plays itself: its dice and choices straight after each of your moves, and
    its cards one at a time (each a move the table makes by itself, so you can watch it happen).
    ===================================================================== */
@@ -53,9 +54,11 @@ const PokemonRollGame = (() => {
   function canAutoAssign(b) { if (!b || b.colMode || b.stage !== 'assign' || !b.gmReady) return false; const { free, us } = remaining(b), lk = (b.locked && b.locked[0]) || {}; if (b.rr[0] > 0 && free.some(i => !lk[i])) return false; return us.length > 0 && free.length >= us.length && free.every(i => b.dice[0][i] === b.dice[0][free[0]]); }
   function autoAssign(g) { const b = g.battle, { free, us } = remaining(b); us.forEach((x, k) => { E.apply(g, { t: 'assign', side: 0, uid: x.uid, die: free[k] }); }); }
 
+  // your dice wait for a tap at the start of every round
+  const waits = s => { const b = s.g.battle; return !!b && b.stage === 'assign' && !b.colMode && (!b.rolled || !!s.toRoll); };
   // one of your actions (the old game's own, plus the old screen's two hand-outs); returns why not, or nothing
   function act(s, a) {
-    const g = s.g, b = g.battle;
+    const g = s.g, b = g.battle; delete s.toRoll;
     if (a.t === '_go') { if (b && !E.readyToGo(b, 0) && noDecision(b)) autoAssign(g); return failed(E.apply(g, { t: 'go2' })); }
     if (a.t === '_autoassign') { if (!canAutoAssign(b)) return 'nothing to hand out'; autoAssign(g); return null; }
     if (a.t === 'place' || a.t === 'go') s.noAuto = false; if (a.t === 'pickup') s.noAuto = true;
@@ -64,9 +67,10 @@ const PokemonRollGame = (() => {
     return null;
   }
   // after any move: the other side's quiet steps, and the play-back of a round that has just been worked out
-  function after(s) {
+  const roundOf = s => { const b = s.g.battle; return b && b.stage === 'assign' && !b.colMode ? s.g.turn + ':' + b.round : null; };
+  function after(s, was) {
     computer(s.g);
-    const b = s.g.battle;
+    const b = s.g.battle; if (roundOf(s) && roundOf(s) !== was && b.rolled) s.toRoll = true;
     if (b && (b.stage === 'resolving' || b.stage === 'resolved')) { if (!s.pb || s.pb.round !== b.round || s.pb.node !== b.node || s.pb.turn !== s.g.turn) s.pb = { round: b.round, node: b.node, turn: s.g.turn, n: 0, done: false }; }
     else s.pb = null;
   }
@@ -194,9 +198,9 @@ const PokemonRollGame = (() => {
       return out;
     }
     if (b.stage === 'assign' && !b.colMode) {
-      if (!b.rolled) {
+      if (waits(s)) {
         out.push(A({ t: 'rollseen' }, { button: 'Roll!' }));
-        if (mine.length > 1) for (const u of mine) {
+        if (!b.rolled && mine.length > 1) for (const u of mine) {
           out.push(A({ t: 'recall', uid: u.uid }, { tap: unitPiece(u), confirm: true, label: 'return ' + name(u.id) + ' to your cards' }));
           for (const z of E.slideOpts(b, u.uid)) out.push(A({ t: 'recall', uid: u.uid, slide: z }, { tap: unitPiece(u), label: 'Return ' + name(u.id) + ' and slide ' + name(E.U(b, z).id) + ' over' }));
         }
@@ -286,6 +290,7 @@ const PokemonRollGame = (() => {
   function viewFor(s) {
     const g = s.g, b = g.battle, v = { phase: g.phase, zones: {}, dice: {}, attached: {}, statuses: {}, tokens: { 0: { dice: E.slots(g), badges: D.nodes.filter(n => n.gym && g.done[n.id]).length } }, say: '', g };          // (g: the game as the v1 screen reads it; a game for one, so nothing in it is anyone else's secret)
     if (s.showing) v.showing = s.showing;
+    if (waits(s)) v.waits = true;          // (your dice wait to be rolled)
     const coll = () => { v.zones['collection@0'] = Z('hand', g.coll.map(c => cardPiece('coll', c.uid, c.id, c.sh)), { owner: 0 }); };
     if (g.phase === 'start') {
       const shk = E.starterShiny(g.seed);
@@ -332,7 +337,7 @@ const PokemonRollGame = (() => {
       if (pb && pb.cur) { let n = 0, heal = false, weak = false; for (const e of pb.cur.evs) if (e.u === u.uid && (e.t === 'dmg' || e.t === 'heal')) { n += e.n; heal = e.t === 'heal'; weak = weak || e.weak; } if (n) v.statuses[p].unshift({ name: (heal ? '+' : '−') + n + (weak ? ' ×2' : '') }); }
     }
     // dice: yours in your tray until you give them out; theirs only once the round is shown
-    const showDice = side => b.stage !== 'place' && b.stage !== 'match' && (side === 0 ? b.rolled || b.stage !== 'assign' : b.stage !== 'assign');
+    const showDice = side => b.stage !== 'place' && b.stage !== 'match' && (side === 0 ? !waits(s) : b.stage !== 'assign');
     for (const side of [0, 1]) {
       if (!showDice(side)) continue;
       const fx = (b.fixed && b.fixed[side]) || {}, lk = (b.locked && b.locked[side]) || {}, on = new Set();
@@ -362,7 +367,7 @@ const PokemonRollGame = (() => {
     }
     if (b.stage === 'match') return b.mt && b.mt.side === 0 ? 'Cards with no opponent may slide next to a lone enemy: drag one, or Stay put' : 'They are choosing where to slide…';
     if (b.stage === 'assign') {
-      if (!b.rolled) return pre + '🎲 Roll! (or tap one of your Pokémon to return it first)';
+      if (waits(s)) return pre + (b.rolled ? '🎲 Roll!' : '🎲 Roll! (or tap one of your Pokémon to return it first)');
       return pre + (E.readyToGo(b, 0) ? '✅ All set! Fight! plays the round' : noDecision(b) ? '✅ Nothing to decide! Fight! plays the round' : 'Drag a die onto a card');
     }
     if (pb && (pb.n < pb.total || !s.pb.done)) return pb.n === 0 ? 'Here is what everyone rolled…' : pb.line;
@@ -394,7 +399,7 @@ const PokemonRollGame = (() => {
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'felt', saves: 'many', slotsWere: { n: 5, at: k => 'look-at:' + k },          // (as many saved games as you like; until 2026-12-25 it had five slots)
     table: PokemonRollTable,          // its layout (table.js), drawn by the engine
-    dock: { x: 'right', y: 'top', dx: 240 },
+    dock: 'table',          // (Undo is a part of its table, beside the menu button)
     levels: [{ id: 'easy', name: 'Easy', blurb: D.ai.easy.label }, { id: 'medium', name: 'Normal', blurb: D.ai.normal.label }, { id: 'hard', name: 'Master', blurb: D.ai.master.label }],
     options: [{ id: 'ai', label: 'The other trainers', choices: [['easy', D.ai.easy.label], ['normal', D.ai.normal.label], ['master', D.ai.master.label]], default: 'normal', note: v => D.ai[v].blurb }],
     tokens: { dice: { label: 'Dice', colour: '#ffffff' }, badges: { label: 'Badges', colour: '#ffd23f' } },
@@ -420,7 +425,7 @@ const PokemonRollGame = (() => {
       if (b.isBill) out.push('bill');
       if (b.units.some(u => u.sh && !u.ko)) out.push('shiny');
       if (b.stage === 'place' && b.pl && b.pl.side === 0) out.push(b.mode === 'wild' ? 'place' : 'placeGym');
-      if (b.stage === 'assign' && b.rolled) out.push('dice');
+      if (b.stage === 'assign' && !waits(s)) out.push('dice');
       if (b.stage === 'resolved' && (b.out === 'hero' || b.out === 'gm')) out.push('end');
       return out;
     },
@@ -438,8 +443,8 @@ const PokemonRollGame = (() => {
       keepgoing: { afterEnd: true, run: s => { const g = s.g; if (g.phase !== 'won') return 'not the Champion yet'; g.phase = 'map'; g.res = null; g.battle = null; s.pb = null; } },
       clearnote: s => { if (!s.g.notes || !s.g.notes.length) return 'no note'; s.g.notes.shift(); },
       ai: (s, m) => { if (!D.ai[m.level]) return 'no such level'; s.g.ai = m.level; },
-      act: (s, m) => { const err = act(s, m.a); if (err) return err; if (s.pb) s.pb.done = false; after(s); },
-      auto: (s, m) => { const a = B.heroStep(s.g, m.level); if (!a) return 'nothing to decide'; const err = failed(B.applyHero(s.g, a)); if (err) return err; after(s); },
+      act: (s, m) => { const was = roundOf(s), err = act(s, m.a); if (err) return err; if (s.pb) s.pb.done = false; after(s, was); },
+      auto: (s, m) => { const was = roundOf(s), a = B.heroStep(s.g, m.level); if (!a) return 'nothing to decide'; delete s.toRoll; const err = failed(B.applyHero(s.g, a)); if (err) return err; after(s, was); },
       their: s => {
         const g = s.g; if (!theirTurn(g.battle)) return 'not their turn';
         const a = B.step(g, g.ai); if (!a || !E.apply(g, a).ok) return 'they have nothing to do';

@@ -7,8 +7,8 @@ A layout of a game's own (`spec/table-layouts.md`) gets all of this from the eng
 A game with several screens is one table, and moving between them is the camera moving, never a hard cut (Patrick: "it can be panning across a table. But you can also have a hierarchy. A map, dive into it, come back out of it.").
 
 - `const cam = t.camera(view, { places: { dig: { x: 0, y: 0 }, prep: { x: 1, y: 0 }, battle: { in: 'map' } }, moves, surface })`. Places are in screens; `in` puts one inside another.
-- The engine calls `cam.before(place, { at })` just before the screen draws and `cam.after(place)` just after. `cam.memo(place, value)` keeps a note, such as a scroll position.
-- Places side by side pan; a place inside another is dived into and comes back to the same spot; `moves` names the move for a pair (`wipe-thump` for Pokémon Roll!'s battles).
+- The engine calls `cam.before(place, { at, left })` (left: how a film that just ended left the parts it moved, for the copy) just before the screen draws and `cam.after(place)` just after. `cam.memo(place, value)` keeps a note, such as a scroll position.
+- Places side by side pan; a place inside another is dived into and comes back to the same spot; `moves` names the move for a pair (`wipe-thump` for Pokémon Roll!'s battles). As a function it is also handed the table, `(from, to, t)`: a film that has already cleared the old place away asks for `cut`, or the place comes back for a moment.
 - Only the place in view is drawn, at its own size. The one it leaves is a frozen copy for half a second, moved with transforms only. That keeps the v1 layouts exact and iPad Safari's memory low, and it is why screens are not all drawn at once.
 
 ## Showing what happened

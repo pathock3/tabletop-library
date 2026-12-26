@@ -31,7 +31,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2).
 - The map is the table, and each battle is a place inside it (`camera`): the map is wiped away and the battle thumps down (Patrick's own example), the results fade in over it, and afterwards the camera is back on the map.
 
 What differs from the screen before it (December 21 to 26):
-- After a reload in the middle of a round the dice lie as they fell; they had to be rolled again. The next round also starts by itself after the menu was open or the page was loaded again, and the wild side goes on choosing where to slide.
+- After a reload in the middle of a round the dice lie as they fell; they had to be rolled again. The next round also comes by itself after the menu was open or the page was loaded again, and the wild side goes on choosing where to slide.
 - A card you put down can be tapped or dragged onto an empty spot, as the text there says.
 - The small card on top of your pile shows its moves; they were dark bars.
 - A tap beside an open pop-up only closes it; on the table underneath it could roll the dice.
@@ -45,7 +45,13 @@ What differs from v1:
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole fights won and lost, catches, a gym leader, a level-up, the saved games and the main menu).
 
+## Undo's place
+
+Undo is a part of this table (`dock: 'table'`, `t.undo`), in the corner beside ☰, so that it lies on no card, name or place at any size (Patrick, December 26, 2026): under ☰ on the map (left of the dice on an upright iPad and a sideways phone, where a place would lie under it), beside or under ☰ while cards go down and in a fight, and in the top right corner on the screens without a menu button (left of your pile).
+
 ## Fixed since
+
+- December 26, 2026 (Patrick: "Fix all nine", the differences from version 1 found by playing both side by side): an attack flies as the attacker's element; your dice wait for your tap in every round, not only the first (`toRoll` in the state; a Pokémon can still be returned before the first roll only, as the rules say); the map no longer flashes back as a battle starts; a caught card stays gone after "Gotcha!"; the deck flies off after Fight!; a tap beside Professor Oak's tip rolls nothing, and a card opened big lies over the tip; Undo's place (above); every row of the menu fits on a sideways iPad and phone; the Hall of Fame's pictures fill their tiles on a phone. `tests/v2.test.js` holds most of them on the real page.
 
 - December 26, 2026 (Patrick's game log): going from the map into a battle could stop the game with an error, from the second place you visited on. The engine took the camera's copy of the map for the map itself (`own` in `engine/scene.js`). `tests/v2.test.js` plays his game to that point on the real page.
 

@@ -12,7 +12,7 @@
        moves: (from, to) => 'thump' | { 'map>battle': 'wipe-thump' },   optional: the move for a pair (else from the places)
        surface: 'radial-gradient(…)',   optional: the table's surface, drawn under the screens while they move
        speed: () => 1, reduced: () => false })
-     cam.before(place, { at })   just before the screen draws the place it is about to show (at: the element or rect it came from)
+     cam.before(place, { at, left })   just before the screen draws the place it is about to show (at: the element or rect it came from; left: Map(element -> style), how a film left them)
      cam.after(place)            just after it has drawn
      cam.memo(place, value)      a note kept for a place (read it back with cam.memo(place)): coming back finds it as it was
      cam.at()                    the place in view
@@ -51,14 +51,14 @@
     return { how: depth(to) > depth(from) ? 'dive' : depth(to) < depth(from) ? 'surface' : 'zoom' };
   }
 
-  // a frozen, inert copy of a screen as it is now (its scroll kept)
-  function freeze(el) {
+  // a frozen, inert copy of a screen as it is now (its scroll kept; left: how a film that has just ended left some of its parts, so nothing it took away comes back)
+  function freeze(el, left) {
     css();
     const c = el.cloneNode(true);
     c.classList.add('tl-cam-copy'); c.dataset.fx = '1'; c.setAttribute('aria-hidden', 'true'); try { c.inert = true; } catch (e) { /* older browsers */ }
     try {
       const a = el.querySelectorAll('*'), b = c.querySelectorAll('*');
-      for (let i = 0; i < a.length && i < b.length; i++) if (a[i].scrollTop || a[i].scrollLeft) { b[i].dataset.camScroll = a[i].scrollTop + ',' + a[i].scrollLeft; }
+      for (let i = 0; i < a.length && i < b.length; i++) { if (a[i].scrollTop || a[i].scrollLeft) b[i].dataset.camScroll = a[i].scrollTop + ',' + a[i].scrollLeft; if (left && left.has(a[i])) Object.assign(b[i].style, left.get(a[i])); }
     } catch (e) { /* the copy just starts at the top */ }
     for (const e of [c, ...c.querySelectorAll('*')]) for (const x of [...e.attributes]) if (/^data-(field|loose|count|live|key|piece|fit|deals|by|crop)$/.test(x.name)) e.removeAttribute(x.name);          // (a picture: the table does not take it for its own parts)
     return c;
@@ -166,7 +166,7 @@
           mv.at = spot;
         } else if (mv.how === 'surface' || outer) mv.at = anchors[place] || (places[at] && places[at].spot) || null;
         else if (ar && vr && vr.width) mv.at = { x: (ar.left + ar.width / 2 - vr.left) / vr.width, y: (ar.top + ar.height / 2 - vr.top) / vr.height };
-        pending = { from: at, to: place, mv, copy: mv.how === 'cut' ? null : freeze(view) };
+        pending = { from: at, to: place, mv, copy: mv.how === 'cut' ? null : freeze(view, opts.left) };
       },
       after(place) {
         const p = pending; pending = null;

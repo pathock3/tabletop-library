@@ -40,8 +40,13 @@ async function page(id, saved) {
   const dom = new JSDOM.JSDOM(html, { url: 'https://library.test/v2/games/' + id + '/index.html', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
     w.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} }); w.scrollTo = () => {};
     w.HTMLCanvasElement.prototype.getContext = () => null;
-    // (jsdom has no animations: these show nothing but take their time, so the camera, films and cards that come in go the way they go in a browser)
-    w.Element.prototype.animate = function (keys, o) { const A = { currentTime: 0, onfinish: null, cancel() { clearTimeout(q); }, finish() { A.cancel(); if (A.onfinish) A.onfinish(); }, play() {}, pause() {} }, n = typeof o === 'number' ? { duration: o } : o || {}, q = w.setTimeout(() => A.finish(), ((n.duration || 0) * (n.iterations || 1) + (n.delay || 0)) || 0); A.finished = new w.Promise(() => {}); return A; };
+    // (jsdom has no animations: these show nothing on the way but take their time, and one that fills forwards leaves its last look until it is cancelled, so the camera,
+    // films and cards that come in go the way they go in a browser)
+    w.Element.prototype.animate = function (keys, o) {
+      const n = typeof o === 'number' ? { duration: o } : o || {}, end = /forwards|both/.test(n.fill || '') && Array.isArray(keys) ? keys[keys.length - 1] : null, was = {}, style = this.style;
+      const A = { currentTime: 0, onfinish: null, cancel() { clearTimeout(q); for (const k in was) { style[k] = was[k]; delete was[k]; } }, finish() { clearTimeout(q); if (end) for (const k in end) if (!/^(offset|easing)$/.test(k) && !(k in was)) { was[k] = style[k]; style[k] = end[k]; } if (A.onfinish) A.onfinish(); }, play() {}, pause() {} };
+      const q = w.setTimeout(() => A.finish(), ((n.duration || 0) * (n.iterations || 1) + (n.delay || 0)) || 0); A.finished = new w.Promise(() => {}); return A;
+    };
     for (const [k, v] of Object.entries(saved || {})) w.localStorage.setItem(k, v);
   } });
   await later(60);

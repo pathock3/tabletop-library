@@ -30,7 +30,13 @@
     }
     R.appendChild(layer);
     for (const [e, a] of todo) for (const m of a.moves || []) for (const x of m.of ? e.querySelectorAll(m.of) : [e]) if (x.animate) runs.push(x.animate(m.keys, { duration: m.ms * speed, delay: (m.delay || 0) * speed, easing: EASE[m.ease] || m.ease || 'linear', fill: m.back ? 'none' : m.late ? 'forwards' : 'both' }));
-    return { stop() { for (const r of runs) { try { r.cancel(); } catch (e) { /* it is over */ } } layer.remove(); } };
+    // stop() takes the film away, and says how it left the table's own parts: Map(element -> style), only what it changed for good
+    return { stop() {
+      const left = new Map(), SHOWS = ['transform', 'opacity', 'filter', 'translate', 'rotate', 'scale'];
+      for (const r of runs) { try { r.finish(); } catch (e) { /* it never began */ } }
+      for (const [e, a] of todo) if (a.on !== undefined && root.getComputedStyle && e.isConnected) { const s = root.getComputedStyle(e), q = {}; for (const k of SHOWS) if (s[k] && s[k] !== 'none' && !(k === 'opacity' && s[k] === '1')) q[k] = s[k]; if (Object.keys(q).length) left.set(e, q); }
+      for (const r of runs) { try { r.cancel(); } catch (e) { /* it is over */ } } layer.remove(); return left;
+    } };
   }
   S.film = { play, css: `
 .t-film { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; } .t-film > * { position: absolute; will-change: transform, opacity; }

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const vm = require('vm');
 const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
-const { page, skip, later, tap } = require('../../../tests/pages');
+const { page, skip, later, tap, button } = require('../../../tests/pages');
 
 const TL = loadToolkit();
 for (const f of ['data', 'rules', 'bots', 'pieces', 'art', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
@@ -192,16 +192,70 @@ test('its table, and the engine moves its buttons use', () => {
 });
 
 // Patrick's game of December 26, 2026, which stopped with an error: on the way to a battle the camera still showed a copy of the map while the battle was drawn again
-test('from the map into a battle, and back, on the real page while the camera moves (his game of December 26)', { skip }, async () => {
-  const acts = [{ t: 'go', node: 'L2' }, 'their', { t: 'place', side: 0, uid: 1, join: 0 }, { t: 'ready' }, { t: 'rollseen' }, { t: 'reroll', side: 0, all: true }, { t: 'assign', side: 0, uid: 2, die: 0 }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: 'unassign', side: 0, uid: 2 }, { t: '_go' }, { t: 'next' }, { t: 'take', i: 0 }];
-  let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } });
-  for (const a of acts) { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; }
-  const save = { app: 1, version: G.version, game: 'pokemon-roll-t1-abc', players: [{ kind: 'human', name: 'You' }], state: G.encode(s) };
-  const p = await page('pokemon-roll', { 'tl2-pokemon-roll-file:t1-abc:save': JSON.stringify(save) }), $ = q => p.d.querySelector('.is-table ' + q);
+const HIS = [{ t: 'go', node: 'L2' }, 'their', { t: 'place', side: 0, uid: 1, join: 0 }, { t: 'ready' }, { t: 'rollseen' }, { t: 'reroll', side: 0, all: true }, { t: 'assign', side: 0, uid: 2, die: 0 }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: 'unassign', side: 0, uid: 2 }, { t: '_go' }, { t: 'next' }, { t: 'take', i: 0 }];
+const his = n => { let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } }); for (const a of HIS.slice(0, n)) { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; } return s; };
+// that game as it stood after n of its moves, on the real page, carried on with
+async function onPage(n, state) {
+  const save = { app: 1, version: G.version, game: 'pokemon-roll-t1-abc', players: [{ kind: 'human', name: 'You' }], state: G.encode(state || his(n)) };
+  const p = await page('pokemon-roll', { 'tl2-pokemon-roll-file:t1-abc:save': JSON.stringify(save) }); p.$ = q => p.d.querySelector('.is-table ' + q); p.say = () => (p.$('.status') || {}).textContent || '';
+  tap(p, p.d.querySelector('[data-key=go]')); await later(700); return p;
+}
+const until = async (f, ms = 4000) => { for (const t = Date.now(); Date.now() - t < ms; await later(20)) if (f()) return true; return false; };
+
+test('from the map into a battle, on the real page: the road closes, then the battle is there, and the map does not come back for a moment', { skip }, async () => {
+  const p = await onPage(HIS.length);
   try {
-    tap(p, p.d.querySelector('[data-key=go]')); await later(700);
-    tap(p, $('[data-key=at-L2]')); await later(650); assert.ok(p.d.querySelector('.tl-cam-copy'), 'the map is still being wiped away');
-    await later(1500); assert.ok($('[data-key=placing]') && !p.d.querySelector('.tl-cam-copy'), 'the battle is on the table');
+    tap(p, p.$('[data-key=at-L2]')); let back = false; assert.ok(await until(() => { if (p.$('[data-key=placing]') && p.d.querySelector('.tl-cam-copy')) back = true; return p.$('[data-key=placing]'); }), 'the battle is on the table');
+    await until(() => { if (p.d.querySelector('.tl-cam-copy')) back = true; }, 900); assert.ok(!back, 'no copy of the map over it');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
+});
+
+test('your dice wait for a tap in every round, not only the first; a Pokémon can be returned before the first roll only', () => {
+  let s = TL.newGame(G, { seed: 5 }), first = 0, later1 = 0;
+  for (let k = 0; k < 2500 && !G.isOver(s); k++) {
+    const ms = TL.legalMoves(G, s, 0), b = s.g.battle, waits = !!(b && G.viewFor(s, 0).waits);
+    if (waits) {
+      assert.ok(ms.some(m => m.args && m.args.a && m.args.a.t === 'rollseen'), 'the roll is offered'); assert.ok(!Object.keys(G.viewFor(s, 0).dice).some(q => +q.split('#')[1] <= 10), 'your dice are not shown before it');
+      const recall = ms.some(m => m.args && m.args.a && m.args.a.t === 'recall'); if (b.rolled) { later1++; assert.ok(!recall, 'nobody goes back in a later round'); } else first++;
+      const r = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'rollseen' } } }); assert.ok(r.ok, r.error); assert.ok(!G.viewFor(r.state, 0).waits); assert.deepEqual(plain(r.state.g.battle.dice), plain(b.dice), 'the same dice'); s = r.state; continue;
+    }
+    s = TL.apply(G, s, 0, ms.find(m => m.move === 'auto') || ms.find(m => m.move === 'their') || ms[0]).state;
+  }
+  assert.ok(first > 5 && later1 > 5, first + ' first rounds, ' + later1 + ' later');
+  // a game saved in the middle of a round before this was so: its dice are on the table, and it goes on
+  const old = his(9); assert.ok(old.toRoll); delete old.toRoll; assert.ok(!G.viewFor(old, 0).waits); assert.ok(TL.apply(G, old, 0, { move: 'act', args: { a: { t: 'reroll', side: 0, all: true } } }).ok);
+});
+
+test('on the real page: Undo is part of the table, a first-time tip holds the dice, an attack flies as its own element, a caught card stays gone', { skip, timeout: 60000 }, async t => {
+  await t.test('Undo beside the menu button, on every screen, never in a corner of its own', async () => {
+    const p = await onPage(HIS.length); try {
+      assert.ok(p.d.querySelector('.tl-dock').hidden, 'the engine\'s own buttons are not drawn over the cards'); assert.equal(p.d.querySelectorAll('.is-table .maptop .t-undo').length, 1); assert.ok(p.$('.t-undo.dim'), 'nothing to take back yet');
+      tap(p, p.$('[data-key=at-B1]')); assert.ok(await until(() => p.$('.prail .t-undo, .phead .t-undo'))); assert.deepEqual(p.errors, []); p.close();
+      const q = await onPage(6), given = () => q.d.querySelectorAll('.is-table .board .dbadge').length, had = given(); try {
+        assert.equal(q.d.querySelectorAll('.is-table .rail .t-undo').length, 1); for (const e of ['pointerdown', 'pointerup', 'click']) q.$('.rail .die:not(.used)').dispatchEvent(new q.w.MouseEvent(e, { bubbles: true, cancelable: true })); await later(60); tap(q, q.$('.board .card:not(.foe)')); assert.ok(await until(() => given() > had && q.$('.t-undo:not(.dim)')), 'a die given, and it may be taken back');
+        tap(q, q.$('.t-undo')); assert.ok(await until(() => given() === had), 'taken back'); assert.deepEqual(q.errors, []);
+      } finally { q.close(); }
+    } finally { p.close(); }
+  });
+  await t.test('tips', async () => {
+    const s = his(4); s.g.battle.units.find(u => u.side === 1).sh = 1; const p = await onPage(0, s); try {
+      assert.ok(await until(() => p.$('.tipoak')), 'a shiny: Professor Oak says what that is'); assert.match(p.say(), /Tap anywhere to roll/);
+      const card = p.$('.board .card'); tap(p, p.$('.board')); await later(80); assert.match(p.say(), /Tap anywhere to roll/, 'a tap beside the tip rolls nothing'); assert.ok(p.$('.tipoak'));
+      tap(p, card); await later(80); assert.ok(p.d.querySelector('.t-shade.high'), 'a card opens over it'); tap(p, p.d.querySelector('.t-shade .sheet')); await later(60);
+      tap(p, button(p, /^OK/)); await later(60); assert.ok(!p.$('.tipoak')); tap(p, p.$('.board')); assert.ok(await until(() => !/Tap anywhere/.test(p.say())), 'now it rolls'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('attacks', async () => {
+    const s = his(7), p = await onPage(0, s); try {
+      assert.ok(await until(() => p.$('.rail.rgo'))); const orbs = new Set(); tap(p, p.$('.rail.rgo')); await until(() => { for (const e of p.d.querySelectorAll('.orb')) orbs.add(e.textContent); }, 3000);
+      const own = new Set(s.g.battle.units.map(u => { const k = L.Engine.typeOf(u); return D.elements[k[0].toUpperCase() + k.slice(1)].icon; }).concat('✚')); assert.ok(orbs.size > 0, 'something flew'); assert.deepEqual([...orbs].filter(q => !own.has(q)), [], 'each the picture of an element that fights here (' + [...own].join(' ') + ')'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('Gotcha!', async () => {
+    const p = await onPage(HIS.length - 1); try {
+      assert.ok(await until(() => p.$('[data-key=pick0]'))); tap(p, p.$('.scr')); await later(60); tap(p, p.$('[data-key=pick0]')); await later(60); tap(p, p.$('[data-key=throw]'));
+      assert.ok(await until(() => p.d.querySelector('.tl-cam-copy'), 6000), 'the camera goes to the map'); const c = p.d.querySelector('.tl-cam-copy .picks > .card'); assert.ok(c); assert.equal(c.style.opacity, '0', 'the caught card does not come back in the picture it leaves'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
 });

@@ -155,6 +155,7 @@ const PokemonRollTheme = String.raw`
 .arrow { font-size:46px;color:var(--gold); }
 .hmap { width:130px;border:4px solid #14110f;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 5px 0 #0008; }
 .hmap svg { display:block;width:100%; }
+.hmap.whole { width:100%; }
 .hnav { display:flex;align-items:center;gap:14px;margin:auto 0 6px; }
 .hnav .ib { width:64px;height:64px;font-size:28px; }
 .mapwrap { flex:1; min-height:0; overflow:hidden; position:relative; }
@@ -675,8 +676,15 @@ img { object-fit:contain; }
 .card.grid .f.sz3 .n { font-size:calc(var(--cw)*.068); }
 .card.grid .f.sz3 .mt { line-height:calc(var(--cw)*.06); }
 .card.grid .f.sz3 .n { width:calc(var(--cw)*.09);height:calc(var(--cw)*.09); }
+/* Undo, beside the menu button: it has a place of its own there, so it lies on nothing */
+.t-undo { padding: 0; color: #fff; cursor: pointer; } .t-undo > svg { width: 60%; height: 60%; } .t-undo.dim { opacity: .45; }
+.undobar { position: fixed; right: 8px; top: calc(env(safe-area-inset-top) + 6px); z-index: 20; display: flex; gap: 6px; } .undobar.bypile { right: 74px; } .undobar .ib { width: 60px; height: 60px; border-radius: 16px; }
+.top .t-undo.under { position: absolute; right: 8px; top: 72px; } .top .t-undo.under + .t-undo.under { right: 74px; } .topr > .t-undo:not(.under) { flex: none; }
+.prail .rbar { display: grid; grid-template-columns: repeat(2, minmax(0, 68px)); justify-content: end; } .prail .rbar > .ib { width: 100%; } .prail .rbar > .t-undo:nth-child(3):last-child { grid-column: 2; }
+/* the menu: every row on the screen at once (--k: smaller rows where they would not fit) */
+.sheet .menubox { display: flex; flex-direction: column; gap: calc(12px * var(--k, 1)); padding: calc(18px * var(--k, 1)); max-height: 94vh; } .menubox > .btn { flex: none; min-height: calc(56px * var(--k, 1)); padding: calc(8px * var(--k, 1)) 26px; font-size: calc(22px * var(--k, 1)); line-height: 1.1; } .menubox > .h2 { flex: none; margin-bottom: 0; }
 /* what the old page wrote by hand, and what is the engine's */
-.t-shade { background: none; } .t-sheet { display: contents; } .t-tip { position: static; transform: none; } .t-toast { bottom: auto; }
+.t-shade { background: none; } .t-shade.high { z-index: 80; } .t-sheet { display: contents; } .t-tip { position: static; transform: none; } .t-toast { bottom: auto; }
 .art > .t-sprite { position: static; flex: none; width: 100%; height: 100%; margin-bottom: calc(var(--cw)*.01); } .art > .t-sprite > img { margin: 0 !important; } .avc { min-height: 50px; display: flex; gap: 6px; } .avc > .pix > img { width: 44px; height: 44px; }
 .t-ghost.die { width: 66px; height: 66px; transform: translate(-50%, -50%) scale(1.2) rotate(8deg) !important; box-shadow: 0 14px 0 #0005; transition: none; } .t-ghost.card { transform: translate(-50%, -50%) rotate(4deg) scale(1.04) !important; opacity: .94; filter: drop-shadow(0 14px 12px #0008); z-index: 210; }
 .t-ghost.card[data-piece*="#2"] { transform: translate(-50%, -50%) translateY(-8px) !important; box-shadow: 0 0 0 4px var(--gold), 0 8px 18px #000a; }          /* (one from your hand is the one picked) */
@@ -691,7 +699,8 @@ img { object-fit:contain; }
 .lend { max-width: 440px; text-align: center; } .oneof { font: 700 20px system-ui; margin: 4px 0 12px; } .oneof > .b { display: inline; }
 .wonline { font: 800 22px system-ui; } .center.won { flex: none; padding-top: 56px; } .center.won > .banner { font-size: 54px; }
 .lvrow { justify-content: center; align-items: center; gap: 16px; flex-wrap: nowrap; } .mids { justify-content: center; }
-.slotx.cards { background: #fff; color: #14110f; border-color: #14110f; } .deckaway { position: absolute; }
+.slotx.cards { background: #fff; color: #14110f; border-color: #14110f; } .pilebay.deckaway { position: absolute; margin: 0; z-index: 36; pointer-events: none; animation: deckaway .65s cubic-bezier(.5,0,.9,.5) forwards; }
+@keyframes deckaway { to { transform: translate(60vw,40vh) rotate(24deg) scale(.5); opacity: 0; } }
 .h64 > img { width: 64px; height: 64px; } .s224 > img { width: 224px !important; height: 224px !important; } .s150 > img { width: 150px !important; height: 150px !important; } .s140 > img { width: 140px !important; height: 140px !important; }
 .full { overflow: auto; } .center.mid { justify-content: center; min-height: 100%; padding-top: 20px; }
 `;

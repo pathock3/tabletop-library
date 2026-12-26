@@ -45,13 +45,13 @@
        stamp(move, t)        what every move made at this screen carries besides: { now: t.clock() }, the time of the touch
        pause(t, on)          a game with a clock: on when nobody can see the table (the main menu, Settings, a sheet that returns stops: true, the page
                              hidden), off when it is back
-       camera: { places, at(t) }      the game's screens as places on one table (camera.js): what lies in the part with key 'view' pans, dives or zooms from one to the next.
+       camera: { places, at(t), moves }      the game's screens as places on one table (camera.js; moves as there, a function is also handed t): what lies in the part with key 'view' pans, dives or zooms from one to the next.
                              at(t) may also be { key: place }: several views, each with its own camera (two seats side by side)
        hints: true           (or what their names on the device begin with: 'look-') t.hints(): are the prompts above the table wanted (Settings' row 'hints': Auto, until one game is finished; On; Off)
        stage: { w, h }       a table of one fixed size, whatever the screen: t.stage(kids) is scaled to fit it (--s, the scale, is there for the theme)
        tick: { every, run(t, secs) }      a game that runs by the clock: called every `every` ms with the seconds gone by, while the table is on show with no pop-up over it (only
                              where t.drives). t.live(t => part) is a part drawn again at every tick without the rest of the table: a sand timer (nothing in it can be touched)
-       nothing(t)            a touch on nothing at all
+       nothing(t)            a touch on nothing at all (never while a tipNote is on show: beside it, only what has a touch of its own answers)
        drag: { hold: true }  a piece that is dragged stays under the finger where it was taken
              ghost(t, piece) => part      what is under the finger, when it is not simply the piece; lift(t, piece): it was picked up (show where it may go); the target under it is t-over;
              drop(t, piece, move or null, target)      it was let go: false when that move is not to be made (yet)
@@ -139,6 +139,9 @@
   }, (name, args, o) => Object.assign({ name, args: args === undefined ? [] : [].concat(args) }, typeof o === 'string' ? { look: o } : o));
   // buttons
   part('button', (p, c) => ({ tag: 'button', attr: ' type="button"', inner: (p.icon ? `<i class="t-icon">${typeof p.icon === 'string' ? esc(p.icon) : c.draw(p.icon)}</i>` : '') + (p.note !== undefined ? `<b>${rich(p.text)}</b><small>${rich(p.note)}</small>` : rich(p.text)) + kids(p, c) }), withText);
+  // the engine's Undo as a part of the table, for a game whose table has no corner to spare (with dock: 'table' in its definition): t.undo(look, { key, style, … }) gives the
+  // buttons to put in a row, one, or two while Undo and redo may take back anything (Settings). A picture each; .dim while there is nothing to take back (a touch says why)
+  part('undo', p => ({ tag: 'button', cls: p.dim ? 'dim' : '', attr: ` type="button" data-does="${p.does}"`, inner: TL.attach && TL.attach.ICON ? TL.attach.ICON[p.does] : '' }));
   part('link', (p, c) => ({ tag: 'a', attr: ` href="${esc(p.href)}"`, inner: rich(p.text) + kids(p, c) }), (text, href, o) => Object.assign({ text, href }, typeof o === 'string' ? { look: o } : o));
   // a row of choices, one of them on: t.choice(value, [[value, label], …], v => what a tap does, look)
   part('choice', (p, c) => ({ inner: c.draw(p.list.map(([v, label, more]) => Object.assign({ is: 'button', text: label, look: p.chip || 'chip', on: v === p.value, key: 'choice-' + v }, p.act(v), more))) }), (value, list, act, o) => Object.assign({ value, list, act }, typeof o === 'string' ? { look: o } : o));
@@ -323,11 +326,12 @@
       piece: (x, zone) => pieceOf(x, { name: zone || '' }, {}, 0), fx: list => effects(list),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(),
       measure: (key, inside) => measured.measure(key, inside), ruler: look => measured.ruler(look), flicked: key => { const q = flicks.get(key); return !!q && q.done; },
-      camera: (view, x) => TL.camera.create(view, Object.assign({ speed: t.speed, reduced: () => !!(reducedQ && reducedQ.matches) }, x || {})),
+      camera: (view, x) => TL.camera.create(view, Object.assign({ speed: t.speed, reduced: () => !!(reducedQ && reducedQ.matches) }, x || {}, x && typeof x.moves === 'function' ? { moves: (from, to) => x.moves(from, to, t) } : null)),
       // the one menu's rows: 'settings' | 'library' | 'engine' (the engine's own rows; { engine: { ownLog: true } } for a game that shows its own log) | a part; look: of the rows the engine writes; icons: with their pictures
       menu: (rows, look, icons) => [].concat(...rows.map(r => (r === 'engine' || (r && r.engine) ? (TL.menu ? TL.menu.items(r.engine) : []).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'library' ? (t.lib ? [{ is: 'link', text: '‹ Library', href: t.home, look: 'button' + (look ? ' ' + look : '') }] : []) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
     };
     for (const [name, make1] of Object.entries(BUILD)) t[name] = (...a) => Object.assign({ is: name }, make1(...a));
+    t.undo = (look, x) => { const T = TL.table, can = T && T.can && !o.front && !t.replaying ? T.can() : { shown: false }; return !can.shown ? [] : (can.both ? ['undo', 'redo'] : ['undo']).map(does => Object.assign({ is: 'undo', look, does, dim: !can[does], label: does === 'undo' ? 'Undo' : 'Redo', run: () => T[does]() }, x, { key: does })); };
     const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, replaying: !!f.replaying, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
 
     // ---- the drawing's side of a part ----
@@ -395,7 +399,7 @@
       const M = S.motion, before = M && !t.still() ? (!o.front && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null;
       const at = S.camera && S.camera.at(t), views = !at ? [] : typeof at === 'object' ? Object.entries(at).filter(([, p]) => p) : [['view', at]], view = k => R.querySelector(`[data-key="${CSS_ESC(k)}"]`);
       const camOf = k => { let q = cams.get(k); if (!q || !q.view.isConnected) { const e = view(k); q = e ? { view: e, go: t.camera(e, S.camera) } : null; if (q) cams.set(k, q); else cams.delete(k); } return q; };
-      for (const [k, place] of views) { const q = camOf(k); if (q) q.go.before(place); }
+      for (const [k, place] of views) { const q = camOf(k); if (q) q.go.before(place, { left }); }
       const dealt = new Set(R.querySelectorAll('[data-deals]')), was = new Set(own('drawn'));
       measured.settled(paint); just = null;
       if (TL.scene.drawn) TL.scene.drawn.run(R, own('drawn'), nodes, was, sprites, { at: where, still: t.still(), speed: t.speed() }); lifted(); count(); for (const e of own('loose')) TL.scene.loose.place(R, e, nodes[+e.dataset.loose].n, loose, t.still());
@@ -411,7 +415,7 @@
     // the page brought in line with the parts as they are now
     function paint() {
       nodes = []; if (frame) touch(frame);
-      const tree = [].concat((o.front ? S.front : S.screen)(t), notePart(), allSheets(sheet), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
+      const tip = notePart(), tree = [].concat((o.front ? S.front : S.screen)(t), tip, allSheets(sheet), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
       const T = doc.createElement('template'); T.innerHTML = `<div>${c.draw(tree)}</div>`;
       if (S.stage) R.style.setProperty('--s', Math.min(t.W / S.stage.w, t.H / S.stage.h));
       if (S.sizes) for (const [k, v] of Object.entries(S.sizes(t))) R.style.setProperty(k, v);
@@ -429,17 +433,18 @@
       put('t-arrow', () => { const e = doc.createElement('div'); e.textContent = up ? '▼' : '▲'; return e; }, Object.assign({ left: Math.round(q.x) + 'px' }, up ? { bottom: Math.round(R.clientHeight - q.y + q.h / 2 + 2) + 'px' } : { top: Math.round(q.y + q.h / 2 + 2) + 'px' }));
       put('t-lit', () => { const e = find(E.dataset.by).cloneNode(true); for (const x of [e, ...e.querySelectorAll('*')]) for (const a of ['data-n', 'data-key', 'data-piece']) x.removeAttribute(a); return e; }, { left: q.x - q.w / 2 + 'px', top: q.y - q.h / 2 + 'px', width: q.w + 'px', height: q.h + 'px' });
     }
-    // films (scene-film.js)
+    // films (scene-film.js); left: how the parts it moved stood when it ended, for the camera's copy if the table goes to another place right then
+    let left = null;
     function shoot(name, x) { if (name === null) { cut(); return false; } if (t.still() && !(x.told && t.speed() >= .1)) return false; cut(); film = { name, x, on: null, settling: false }; if (!telling) redraw(); return true; }
     function roll() {
       const f = film, made = f.x.make ? f.x.make(where) : [], actors = made && t.still() ? made.map(a => Object.assign({}, a, { moves: [] })) : made, sp = t.speed(); f.k = 0; f.ts = actors ? (f.x.moments || []).map(([ms], i) => setTimeout(() => { if (film === f) { moments(f, i + 1); redraw(); } }, ms * sp)) : []; f.on = actors ? TL.scene.film.play(R, actors, { find, draw: c.draw, css, speed: sp }) : { stop() {} };
-      const over = () => { f.settling = true; f.on.stop(); moments(f); telling++; try { if (f.x.landed) f.x.landed(t); } finally { telling--; } redraw(); if (film === f) f.timer = setTimeout(() => { if (film === f) wrap(); }, (f.x.settle || 0) * sp); };
+      const over = () => { f.settling = true; left = f.on.stop(); moments(f); telling++; try { if (f.x.landed) f.x.landed(t); } finally { telling--; } redraw(); left = null; if (film === f) f.timer = setTimeout(() => { if (film === f) wrap(); }, (f.x.settle || 0) * sp); };
       f.timer = setTimeout(() => { if (film === f) over(); }, actors ? f.x.ms * sp : 0);
     }
     // (what happens on the table during a film, in its order; those that are left, when it is taken to its end)
     function moments(f, upTo = 99) { const list = f.x.moments || []; telling++; try { while (f.k < Math.min(upTo, list.length)) list[f.k++][1](t); } finally { telling--; } }
-    function cut() { if (!film) return false; const f = film; film = null; clearTimeout(f.timer); (f.ts || []).forEach(clearTimeout); if (f.on) f.on.stop(); return f; }
-    function wrap() { const f = cut(); if (!f) return; moments(f); if (!f.settling && f.x.landed) { telling++; try { f.x.landed(t); } finally { telling--; } } t.tell(); if (f.x.then) f.x.then(t); redraw(); }
+    function cut() { if (!film) return false; const f = film; film = null; clearTimeout(f.timer); (f.ts || []).forEach(clearTimeout); if (f.on) { const q = f.on.stop(); if (!f.settling) left = q; } return f; }
+    function wrap() { const f = cut(); if (!f) return; moments(f); if (!f.settling && f.x.landed) { telling++; try { f.x.landed(t); } finally { telling--; } } t.tell(); if (f.x.then) f.x.then(t); redraw(); left = null; }
     const bump = (x, q) => { q.bump = Date.now() + 600; x.classList.remove('bump'); void x.offsetWidth; x.classList.add('bump'); };
     // numbers that count up to what they are now
     function count() {
@@ -655,7 +660,7 @@
     R.addEventListener('pointerup', drop); R.addEventListener('pointercancel', drop);
     R.addEventListener('click', e => {
       if (skip) { skip = false; return; }
-      const h = at(e); if (film && !(film.x.lets && h && !(nodes[+h.dataset.n].n.self && e.target !== h))) { wrap(); return; } if (!h) { if (S.nothing && !sheet) S.nothing(t, e); return; }
+      const h = at(e); if (film && !(film.x.lets && h && !(nodes[+h.dataset.n].n.self && e.target !== h))) { wrap(); return; } if (!h) { if (S.nothing && !sheet && !note) S.nothing(t, e); return; }          // (beside a first-time tip nothing goes on: it is read first)
       const x = nodes[+h.dataset.n]; if (!x || (x.n.self && e.target !== h)) return;
       run(x, e);
     });

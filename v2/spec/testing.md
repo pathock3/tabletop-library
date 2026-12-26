@@ -22,7 +22,7 @@ TL_NODE_DEPS=/tmp/deps npm run test:v2      # from the repository
 
 `npm test` also runs version 1's browser tests. They skip themselves without Playwright, but fail by the hundred with "Executable doesn't exist" when Playwright is there without its browser: that says nothing about your change.
 
-No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.js`) that show nothing but take their real time, so the camera's copies, films and cards that come in are on the page as in a browser; without them a crash while something moved went unseen. If your workspace has no real browser, check sizes against `docs/OWNER-PREFERENCES.md` by reading, and tell Patrick you haven't seen it drawn. After each push GitHub opens every game in Safari's engine (`browser.yml`); its `look:` lines name text that is cut off or under Undo.
+No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.js`) that show nothing on the way but take their real time and leave their last look (`fill`), so the camera's copies, films and cards that come in are on the page as in a browser; without them a crash while something moved went unseen. If your workspace has no real browser, check sizes against `docs/OWNER-PREFERENCES.md` by reading, and tell Patrick you haven't seen it drawn. After each push GitHub opens every game in Safari's engine (`browser.yml`); its `look:` lines name text that is cut off or under Undo.
 
 ## The engine's tests
 
