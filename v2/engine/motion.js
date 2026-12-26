@@ -46,10 +46,11 @@
       if (calm || !el.animate) return;
       let frames;
       if (from) {
-        const dx = from.x + from.w / 2 - (now.x + now.w / 2), dy = from.y + from.h / 2 - (now.y + now.h / 2), sc = now.w ? Math.max(.2, Math.min(4, from.w / now.w)) : 1;
+        const m = el.ownerSVGElement && el.getScreenCTM ? el.getScreenCTM() : null, k = m && m.a ? m.a : 1;          // (inside a drawing: in its own units)
+        const dx = (from.x + from.w / 2 - (now.x + now.w / 2)) / k, dy = (from.y + from.h / 2 - (now.y + now.h / 2)) / k, sc = now.w ? Math.max(.2, Math.min(4, from.w / now.w)) : 1;
         frames = [{ transform: `translate(${dx}px, ${dy}px) scale(${sc})`, opacity: fly ? .6 : 1 }, { transform: 'none', opacity: 1 }];
       } else frames = [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }];
-      try { const a = el.animate(frames, { duration: fly ? ms * 1.4 : ms, easing: 'cubic-bezier(.2,.8,.25,1)' }); runs.push(a.finished ? a.finished.catch(() => {}) : Promise.resolve()); } catch (e) { /* old browser: no motion */ }
+      try { const a = el.animate(frames, { duration: fly ? ms * 1.4 : ms, easing: o.easing || 'cubic-bezier(.2,.8,.25,1)' }); runs.push(a.finished ? a.finished.catch(() => {}) : Promise.resolve()); } catch (e) { /* old browser: no motion */ }
     });
     return Promise.all(runs).then(() => moved);
   }

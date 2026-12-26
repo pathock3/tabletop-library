@@ -21,6 +21,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 |---|---|
 | `engine/tabletop.js` | The engine's own table: draws the zones and pieces, turns each legal move's `ui` hint into touch. |
 | `engine/scene.js` | The same table in a game's own layout (`game.table`): the parts it draws, what they do when touched, the main menu and pop-ups. |
+| `engine/scene-map.js` | Its board of hex spaces: `t.map`, `t.space`, `t.way`, `t.counter`, `t.spot`. |
 | `engine/look.js` | Runs a game's own look in place of the engine's table (only games not yet moved to a layout). |
 | `engine/shell.js` | The page around the table: new-game screen, menu, Settings screen, tips, pass-the-iPad screen, prompts, end screen. |
 | `engine/table.js` | Undo and Redo buttons, the online panel, who is connected, a guest's and a watcher's view. |

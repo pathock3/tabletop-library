@@ -32,7 +32,7 @@
                              Settings are then the engine's. tipKey: the name they are kept under ('tips'; with a * each has its own).
                              tipNote: 'Tap to close'   as a note above the table instead (.t-tip), there while it is true and until it is tapped
        motion                how pieces move when they change place: { ms, enter: 'right' | 'fade' } (engine/motion.js); true for the usual.
-                             from(piece, zone): the key of the part a new piece flies in from (its deck); glow: true, a new one lights up as it lands
+                             from(piece, zone): the key of the part a new piece flies in from (its deck); only(piece): which ones may move; easing; glow: true, a new one lights up as it lands
        sizes(t)              sizes for the whole theme, worked out from t.W and t.H: { '--u': 1.2 }
        stamp(move, t)        what every move made at this screen carries besides: { now: t.clock() }, the time of the touch
        pause(t, on)          a game with a clock: on when nobody can see the table (the main menu, Settings, a sheet that returns stops: true, the page
@@ -47,7 +47,9 @@
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
      t.tips.on()  t.tips.set(on)                            first-time tips        t.who  the player this device is set to (profiles.js)
      t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'wave', each, times },
-                           { kind: 'hop', of: pieces, size, ms, delays }, { kind: 'no', of: pieces } (it shakes its head), { kind: 'shake', zone, by, ms }
+                           { kind: 'hop', of: pieces, size, ms, delays }, { kind: 'no', of: pieces } (it shakes its head), { kind: 'shake', zone, by, ms }, { kind: 'light', of }
+                           (it lights up), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another).
+                           Asked for while a move is made (after, landed), they start once its new pieces are drawn. hop with appear: true: it comes out of nothing
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
    What a part does when touched (any part may have one):
      tap: target       makes the legal move on that target (off while there is none)       move: { move, args }   makes that move
@@ -99,7 +101,7 @@
   // something folded away under a line of words, opened and closed by a touch
   part('fold', (p, c) => ({ tag: 'details', inner: `<summary>${rich(p.title)}</summary>` + kids(p, c) }), (title, k, o) => Object.assign({ title, kids: k }, typeof o === 'string' ? { look: o } : o));
   // pictures: a drawing of the game's (game.table.art), or a picture's address
-  part('art', (p, c) => ({ tag: 'span', attr: ' aria-hidden="true"', inner: p.src ? `<img alt="" src="${esc(p.src)}">` : c.art(p.name, p.args) }), (name, args, o) => Object.assign({ name, args: args === undefined ? [] : [].concat(args) }, typeof o === 'string' ? { look: o } : o));
+  part('art', (p, c) => ({ tag: c.map ? 'g' : 'span', attr: ' aria-hidden="true"', inner: p.src ? `<img alt="" src="${esc(p.src)}">` : c.art(p.name, p.args) }), (name, args, o) => Object.assign({ name, args: args === undefined ? [] : [].concat(args) }, typeof o === 'string' ? { look: o } : o));
   // buttons
   part('button', (p, c) => ({ tag: 'button', attr: ' type="button"', inner: (p.icon ? `<i class="t-icon">${typeof p.icon === 'string' ? esc(p.icon) : c.draw(p.icon)}</i>` : '') + (p.note !== undefined ? `<b>${rich(p.text)}</b><small>${rich(p.note)}</small>` : rich(p.text)) + kids(p, c) }), withText);
   part('link', (p, c) => ({ tag: 'a', attr: ` href="${esc(p.href)}"`, inner: rich(p.text) + kids(p, c) }), (text, href, o) => Object.assign({ text, href }, typeof o === 'string' ? { look: o } : o));
@@ -175,6 +177,7 @@
 .t-root { position: absolute; inset: 0; overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 :where(.t-root) * { box-sizing: border-box; } :where(.t-root) button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; } :where(.t-root) a { color: inherit; } :where(.t-root) h2, :where(.t-root) h3, :where(.t-root) h4, :where(.t-root) p { margin: 0; } .t-field { user-select: text; -webkit-user-select: text; touch-action: auto; }
 .t-screen { position: absolute; inset: 0; } :where(.t-root) [role=button] { cursor: pointer; } :where(.t-root) i { font-style: normal; } :where(.t-text, .t-page) i { font-style: italic; } :where(.t-root) [data-n]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+.t-root .t-map [data-n], .t-root .t-map [data-n]:focus { outline: none; } .t-root .t-map [data-n]:focus-visible > :is(.hex, .body) { stroke: #ffe08a; stroke-width: .16; }
 .t-row { display: flex; } .t-col { display: flex; flex-direction: column; } .t-grid { display: grid; } .t-scroll { overflow-y: auto; touch-action: pan-y; }
 :where(.t-art) { display: block; } .t-art > svg, .t-art > img { display: block; }
 .t-card.flips { perspective: 700px; } .t-in { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .14s ease-out; } .t-card.up > .t-in { transform: none; } .t-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .t-face.back { transform: rotateY(180deg); }
@@ -331,6 +334,7 @@
       if (before && (before.size || M.from)) glide(before, M === true ? {} : M);
       first1 = false;
       if (S.drawn) S.drawn(t);
+      if (later.length && !telling) { const list = later; later = []; effects(list); }
       if (S.cue && frame) cued((sheet && !live) || setting || rolling ? null : S.cue(t));
       rest();
     }
@@ -342,7 +346,7 @@
       if (t.still()) return;
       for (const e of list) { const d = +e.dataset.deals, i = e.querySelector('.t-in'), q = i && i.animate && root.getComputedStyle(i); if (q) i.animate([{ transform: 'rotateY(180deg)' }, { transform: 'none' }], { duration: parseFloat(q.transitionDuration) * 1000, delay: d, fill: 'backwards', easing: q.transitionTimingFunction }); hop([e], { delays: [d] }); }
     }
-    function hop(list, f) { list.forEach((e, i) => { if (e && e.animate) e.animate([{ scale: 1, easing: 'ease-in-out' }, { scale: f.size || 1.07, offset: .45, easing: 'ease-in-out' }, { scale: 1 }], { duration: f.ms || 460, delay: (f.delays || [])[i] || 0 }); }); }
+    function hop(list, f) { list.forEach((e, i) => { if (e && e.animate) e.animate([Object.assign({ scale: f.appear ? .2 : 1, easing: 'ease-in-out' }, f.appear && { opacity: 0 }), Object.assign({ scale: f.size || 1.07, offset: f.at || .45, easing: 'ease-in-out' }, f.appear && { opacity: 1 }), Object.assign({ scale: 1 }, f.appear && { opacity: 1 })], { duration: f.ms || 460, delay: (f.delays || [])[i] || f.delay || 0, fill: 'backwards' }); }); }
     // the biggest pieces that fit in a part (its `fit`)
     function fits() {
       for (const { el: E, f } of [...R.querySelectorAll('[data-fit]')].map(E => ({ el: E, f: JSON.parse(E.dataset.fit) }))) {
@@ -359,7 +363,7 @@
     function glide(before, M) {
       const news = [...R.querySelectorAll('[data-piece]')].filter(e => !before.has(e.dataset.key));
       const from = e => { const z = e.closest('[data-zone]'), k = M.from(e.dataset.piece, z ? z.dataset.zone : ''); return k ? R.querySelector(`[data-key="${CSS_ESC(k)}"]`) : undefined; };
-      TL.motion.play(R, before, { sel: '[data-piece]', ms: M.ms || 380, mark: M.glow ? undefined : null, from, only: e => before.has(e.dataset.key) || !!M.from });
+      TL.motion.play(R, before, { sel: '[data-piece]', ms: M.ms || 380, mark: M.glow ? undefined : null, from, easing: M.easing, only: e => (before.has(e.dataset.key) || !!M.from) && (!M.only || M.only(e.dataset.piece)) });
       if (M.enter) news.forEach((e, i) => { if (e.animate) e.animate([{ transform: M.enter === 'right' ? 'translateX(60vw)' : 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 18, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' }); });
     }
     // what happens by itself at this moment of the game
@@ -374,8 +378,11 @@
     }
     // (behind the main menu: nothing goes on by itself there)
     const away = () => { for (let e = R; e; e = e.parentElement) if (e.style.display === 'none') return true; return false; };
+    let later = [], telling = 0;          // (effects asked for while a move is told)
     function effects(list) {
       if (t.still()) return;
+      if (telling) { later = later.concat(list || []); return; }
+      const one = id => R.querySelector(`[data-piece="${CSS_ESC(id)}"]`) || R.querySelector(`[data-key="${CSS_ESC(id)}"]`);
       for (const x of [].concat(list || [])) {
         const f = typeof x === 'string' ? { kind: x } : x, W = R.clientWidth, H = R.clientHeight;
         if (f.kind === 'wave') R.querySelectorAll(f.zone ? `[data-zone="${CSS_ESC(f.zone)}"] [data-piece]` : '[data-piece]').forEach((e, i) => { if (e.animate) e.animate([{ transform: 'none' }, { transform: 'translateY(-14%) scale(1.08)' }, { transform: 'none' }], { duration: 420, delay: i * (f.each || 45), iterations: f.times || 1 }); });
@@ -384,7 +391,10 @@
           for (let i = 0; i < (f.n || 36); i++) { const b = doc.createElement('i'), x0 = Math.random() * W; b.style.background = f.colours[i % f.colours.length]; b.style.left = x0 + 'px'; box.appendChild(b);
             if (b.animate) b.animate([{ transform: 'translateY(-30px) rotate(0)' }, { transform: `translate(${(Math.random() - .5) * 160}px,${H + 40}px) rotate(${Math.random() * 1440 - 720}deg)` }], { duration: ms * (.55 + Math.random() * .4), delay: Math.random() * ms * .3, fill: 'both', easing: 'cubic-bezier(.3,.2,.7,1)' }); }
         }
-        const of = [].concat(f.of || []).map(id => R.querySelector(`[data-piece="${CSS_ESC(id)}"]`));
+        const of = [].concat(f.of || []).map(one);
+        if (f.kind === 'light') for (const e of of) if (e && e.animate) e.animate([{ filter: 'brightness(2.4)' }, { filter: 'none' }], { duration: f.ms || 900, easing: 'ease-out' });
+        if (f.kind === 'fly') { const a = one(f.from), b = one(f.to); if (a && b && a.animate) { const A = a.getBoundingClientRect(), B = b.getBoundingClientRect(), Z = R.getBoundingClientRect(), e = doc.createElement('div'); e.className = f.look || ''; e.dataset.fx = '1'; e.style.cssText = css(Object.assign({ position: 'absolute', left: A.left - Z.left + 'px', top: A.top - Z.top + 'px', pointerEvents: 'none' }, f.style)); R.appendChild(e);
+          e.animate([{ transform: 'none' }, { transform: `translate(${B.left + B.width / 2 - A.left - A.width / 2}px, ${B.top + B.height / 2 - A.top - A.height / 2}px) rotate(200deg) scale(.7)` }], { duration: f.ms || 480, easing: 'ease-in' }).onfinish = () => e.remove(); } }
         if (f.kind === 'hop') hop(of, f);
         if (f.kind === 'no') for (const e of of) if (e && e.animate) e.animate([[0, 0], [-7, -2], [7, 2], [-4, 0], [0, 0]].map(([x, a], i) => ({ translate: x + 'px 0', rotate: a + 'deg', offset: [0, .2, .45, .7, 1][i], easing: 'ease-out' })), { duration: f.ms || 380 });
         if (f.kind === 'shake' && f.zone) { const e = R.querySelector(`[data-zone="${CSS_ESC(f.zone)}"]`), b = f.by || 5; if (e && e.animate) e.animate([0, -b, b, -b * .4, 0].map((x, i) => ({ translate: x + 'px 0', offset: [0, .25, .55, .8, 1][i], easing: 'ease-out' })), { duration: f.ms || 380 }); continue; }
@@ -418,8 +428,8 @@
       try { r = o.onPlay ? o.onPlay(mv, seat) : { ok: false, error: 'not now' }; } finally { making--; }
       if (keepArmed !== true) armed = null;
       if (r.ok) {
-        picks = {}; just = mv; if (S.after) S.after(t, mv, before, r);
-        const land = () => { if (S.landed) S.landed(t, mv, before, r); };
+        picks = {}; just = mv; telling++; try { if (S.after) S.after(t, mv, before, r); } finally { telling--; }
+        const land = () => { telling++; try { if (S.landed) S.landed(t, mv, before, r); } finally { telling--; } };
         if (S.roll && S.roll.when(mv, before)) { rolling = true; if (S.roll.sound) t.sound(S.roll.sound); tick = setInterval(redraw, 90); rollT = setTimeout(() => { settle(); land(); redraw(); }, S.roll.ms * Math.max(.01, t.speed())); } else land();
       }
       else { const E = S.errors, w = typeof E === 'function' ? E(r.error, mv, t) : (E || {})[r.error] || (E || {})['*'] || r.error; if (w) { t.toast(w); return r; } }

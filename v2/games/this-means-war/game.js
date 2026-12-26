@@ -1,7 +1,7 @@
 /* =====================================================================
    This Means WAR! on the engine (TL.defineGame). The rules and the computer are the old game's own scripts, unchanged
-   (rules.js is its Engine, bots.js its Bots), so every game comes out exactly as it did; the screens are the v1 screens
-   (look.js).
+   (rules.js is its Engine, bots.js its Bots), so every game comes out exactly as it did; the table is laid
+   out in table.js from the engine's parts.
    The state is { g, mode, human }: the old game's own state, and what the old page saved with it (against the computer
    or pass and play, and which side you are). Every action at this screen is one move, made by the screen's seat, as v1
    made them: yours, the other side's in pass and play, and the computer's (its screen plays it at v1's pace). The old
@@ -22,11 +22,10 @@ const ThisMeansWarGame = (() => {
     id: 'this-means-war', version: 1,
     title: D.title, tagline: D.texts.tagline, credits: 'By Patrick Blim-Hockberger',
     seats: { min: 1, max: 2 },          // (against the computer: you; pass and play: the two sides)
-    hidden: false,          // (at one shared screen the v1 screens hand the device over themselves, with v1's own cover)
+    hidden: false,          // (at one shared screen the table hands the device over itself, with its own cover)
     components: ThisMeansWarPieces.components, faces: ThisMeansWarPieces.faces, layout: ThisMeansWarPieces.layout,
     theme: 'felt',
-    // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
-    look: (typeof window !== 'undefined' ? window : globalThis).ThisMeansWarLook, dock: { x: 'left', y: 'bottom' },
+    table: ThisMeansWarTable, dock: { x: 'left', y: 'bottom' },
     help: D.texts.help.join('\n\n'),
     // options: { mode: ai | pass, factions: [red, blue], map }, as v1's side and board pick chose them
     setup: o => {

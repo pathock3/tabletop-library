@@ -1,11 +1,11 @@
 # This Means WAR! in v2
 
-Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens.
+Moved onto the engine on December 23, 2026 (roadmap step 3); its table is the engine's own since December 26, 2026, in the same layout.
 
 ## How it is built
 
-- `data.js`, `rules.js` and `bots.js`: the old game's data (the factions, the boards, every card), rules (its `Engine` script) and computer (its `Bots` script). `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (yours, the other side's in pass and play, and the computer's, which the screen plays at v1's pace; online, only the host's screen plays it). The main menu and choosing a board and a side are the engine's front screen, and Continue is the engine's saved game. The Undo buttons sit at the bottom left. The old game's own one-step undo while moving is still there.
+- `data.js`, `rules.js` and `bots.js`: the old game's data (the factions, the boards, every card), rules (its `Engine` script) and computer (its `Bots` script). They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
+- `table.js` lays the screens out from the engine's parts (`engine/scene.js`; the hex board from `engine/scene-map.js`) and `theme.js` holds their sizes and colours: nothing in this game draws a page of its own. The computer's next move is the table's `cue`, at version 1's pace (online, only the host's screen plays it). Units slide to where they go, and a card dealt onto the board flies there (`after`). The Undo buttons sit at the bottom left. The old game's own one-step undo while moving is still there.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state, with what the old page saved beside it (against the computer or pass and play, and your side).
 - `pieces.js`: a deck of role cards for each side, the flags, castle markers and unit markers, for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
@@ -24,6 +24,10 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (games against the computer to a captured flag, and random taps).
 
+## What changed with the engine's table (December 26, 2026)
+
+- An ability that shows cards to choose from draws each card on its own button (they came apart, with empty buttons between them).
+
 ## Bugs found in the old version
 
 None so far.
@@ -38,7 +42,7 @@ None so far.
 
 ## Settings (2026-12-25)
 
-Settings is new here (v1 had none): beside How to Play on the main menu, and in the menu. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+Settings is new here (v1 had none): beside How to Play on the main menu, and in the menu. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
 
 ## Earlier rulings
 
