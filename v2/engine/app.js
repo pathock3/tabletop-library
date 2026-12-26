@@ -212,7 +212,7 @@
     }
     function render() {
       if (screen !== 'table' || !state) return;
-      if (replaying) { splitBox.style.display = 'none'; table.el.style.display = ''; const f = frame(), v = replaying.seat; table.render(Object.assign(f, { view: TL.view(G, replaying.state, v), viewer: v, active: TL.active(G, replaying.state), moves: [], banner: 'Replay · step ' + replaying.at + ' of ' + replaying.n, timer: null })); return; }
+      if (replaying) { splitBox.style.display = 'none'; table.el.style.display = ''; const f = frame(), v = replaying.seat; table.render(Object.assign(f, { view: TL.view(G, replaying.state, v), viewer: v, active: TL.active(G, replaying.state), moves: [], replaying: true, banner: 'Replay · step ' + replaying.at + ' of ' + replaying.n, timer: null })); return; }
       if (splitOn()) { if (panes.length !== mineSeats().length) buildPanes(); table.el.style.display = 'none'; splitBox.style.display = ''; for (const p of panes) p.table.render(frame(p.seat)); return; }
       if (panes.length) buildPanes();
       splitBox.style.display = 'none';
@@ -289,7 +289,7 @@
       const v = viewer();
       if (needsCover(v) && coverFor !== v) {
         coverFor = v; render();
-        (G.look && G.look.cover ? G.look.cover(table.el, names()[v], { seat: v, text: G.coverText }) : shell.cover(names()[v], G.coverText)).then(() => { coverFor = null; save.seen = v; write(true); render(); tick(); });
+        (table.cover ? table.cover(names()[v], v) : G.look && G.look.cover ? G.look.cover(table.el, names()[v], { seat: v, text: G.coverText }) : shell.cover(names()[v], G.coverText)).then(() => { coverFor = null; save.seen = v; write(true); render(); tick(); });
         return;
       }
       render();
@@ -546,7 +546,7 @@
       const done = typeof back === 'function' ? back : resume;
       shell.settingsScreen({
         who: whose(),
-        rows: () => TL.settings.rows(G, store, { inGame: screen === 'table', store }),
+        rows: () => TL.settings.rows(G, store, { inGame: screen === 'table', store, campaign: C, camp }),
         onChange: r => { if (r.id === 'again') shell.forgetTips(); if (r.id === 'sound' && shell.settings.sound && TL.sound) TL.sound.play('tick'); if (OWN && OWN.settingChanged) OWN.settingChanged(r.id); if (screen === 'table') render(); },
         onReset: () => openReset(() => openSettings(back)),
         onClose: done,

@@ -131,3 +131,22 @@ test('table layouts: loose cards know their place, a score counts up, the comput
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
+test('table layouts: a film above the table, a pop-up that points at a part, a turn that waits for a tap, the table says whose turn it is (Torn Treasure)', { skip }, async () => {
+  const p = await page('fossil-frenzy', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-fossil-frenzy-game')).state, $ = q => p.d.querySelector(q), cell = i => $(`[data-key=cell-${i}]`);
+  try {
+    tap(p, button(p, /^Pass & Play/)); await later(700); const f = $('.seatrow input'); f.value = 'Ann'; f.dispatchEvent(new p.w.Event('input', { bubbles: true })); tap(p, button(p, /^Deal the tiles/)); await later(60);
+    assert.match($('.turncard').textContent, /goes first/); tap(p, $('.turncard')); await later(30); assert.ok(!$('.turncard'));
+    const s = g(), a = 0, b = s.tiles.findIndex((x, i) => i && x.value === s.tiles[0].value && !x.gem), who = s.turn; assert.ok(!s.tiles[0].gem);
+    tap(p, cell(a)); assert.ok(cell(a).querySelector('.peek.flipin'), 'it turns over'); tap(p, cell(b)); assert.ok($('.t-film .flyer'), 'the halves fly'); assert.ok($('.landing'), 'its place waits'); assert.equal(g().turn, who);
+    tap(p, cell(b)); assert.ok(!$('.t-film'), 'a touch takes it to its end'); assert.ok($('.t-shade.tipback > .t-lit.setbtn') && $('.t-arrow'), 'the reminder points at the map');
+    tap(p, button(p, /^Got it/)); await later(60); assert.notEqual(g().turn, who, 'the turn ends by itself'); assert.ok(!$('.turncard'), 'nothing private is left, so no card'); assert.ok(!$('.landing'));
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+  const q = await page('fossil-frenzy', {}), g2 = () => JSON.parse(q.w.localStorage.getItem('tl2-fossil-frenzy-game')).state, hint = () => q.d.querySelector('.hint').textContent;
+  try {
+    tap(q, button(q, /^Campaign/)); await later(700); tap(q, button(q, /^Pip/)); await later(60); tap(q, q.d.querySelector('.turncard'));
+    for (let k = 0; k < 40 && !/start your turn/.test(hint()); k++) { await later(150); const s = g2(); if (s.turn === 0 && !q.d.querySelector('.t-film')) { const got = button(q, /^Got it/); tap(q, got || q.d.querySelector(`[data-key=cell-${s.phase === 'action' ? 3 : 7}]`)); } }
+    assert.match(hint(), /start your turn/); const n = g2().turnCount; await later(500); assert.equal(g2().turnCount, n, 'its turn stays on the table'); tap(q, q.d.querySelector('[data-key=cell-0]')); await later(30); assert.equal(g2().turn, 0);
+    assert.deepEqual(q.errors, []);
+  } finally { q.close(); }
+});

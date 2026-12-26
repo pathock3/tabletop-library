@@ -60,6 +60,7 @@
       const a = el.querySelectorAll('*'), b = c.querySelectorAll('*');
       for (let i = 0; i < a.length && i < b.length; i++) if (a[i].scrollTop || a[i].scrollLeft) { b[i].dataset.camScroll = a[i].scrollTop + ',' + a[i].scrollLeft; }
     } catch (e) { /* the copy just starts at the top */ }
+    for (const e of c.querySelectorAll('*')) for (const x of [...e.attributes]) if (/^data-(field|loose|count|live|key|piece|fit|deals|by|crop)$/.test(x.name)) e.removeAttribute(x.name);          // (a picture: the table does not take it for its own parts)
     return c;
   }
   function placeCopy(el, c) {

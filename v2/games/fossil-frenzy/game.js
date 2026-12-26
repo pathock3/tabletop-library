@@ -317,7 +317,8 @@
       if (s.phase === 'action') return mv.move === 'bank' ? 700 : 0;
       return s.phase === 'peeked' ? D.pace.peek : D.pace.flip;
     },
-    look: root.TornTreasureLook, dock: { x: 'left', y: 'bottom', dx: 186, dy: 8 },
+    table: TornTreasureTable,          // (its table in Patrick's v1 layout: table.js, theme.js)
+    dock: { x: 'left', y: 'bottom', dx: 186, dy: 8 },
     check(s) {
       const all = Z.all(s);
       if (all.length !== s.tiles.length || new Set(all).size !== all.length) return 'a tile is lost or doubled';

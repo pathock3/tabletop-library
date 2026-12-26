@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'characters', 'bots', 'pieces', 'look.css', 'look', 'game']) vm.runInThisContext(read(`v2/games/fossil-frenzy/${f}.js`), { filename: `v2/games/fossil-frenzy/${f}.js` });
+for (const f of ['data', 'characters', 'bots', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/fossil-frenzy/${f}.js`), { filename: `v2/games/fossil-frenzy/${f}.js` });
 const { GAME_DATA: D, FossilFrenzyGame: G, FossilFrenzyPieces: P } = vm.runInThisContext('({ GAME_DATA, FossilFrenzyGame, FossilFrenzyPieces })');
 
 const LV = D.campaign.levels;
@@ -90,9 +90,9 @@ test('the campaign (engine campaign screens): a level picks its board and its op
   assert.deepEqual(C.status(G.campaign).map(l => l.state), ['beaten', 'open', 'locked', 'locked', 'locked'], 'the old campaign key and shape are the engine\'s');
 });
 
-test('its own screen: the computer at its own pace, its finished turn held for a tap', () => {
-  const L = G.look;
-  assert.ok(L && L.mount && L.render && L.start && L.end && L.cover && L.pauseBefore, 'a look with its front screen, turn card, end screen and held turns');
+test('its table: the computer at its own pace, its finished turn held for a tap', () => {
+  const L = G.table;
+  assert.ok(!G.look && L && L.screen && L.front && L.cover && L.pauseBefore, 'a layout of the engine\'s table with its main menu, turn card and held turns');
   assert.equal(L.tips, false); assert.equal(L.autoMoves, false); assert.equal(L.endSounds, false);
   // the pace: a computer peeks at once, flips after D.pace.peek, its own tile after D.pace.flip, and its End turn comes at once (to be held)
   const players = [{ kind: 'bot', level: 'medium' }, { kind: 'bot', level: 'medium' }];

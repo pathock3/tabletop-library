@@ -19,6 +19,7 @@
 (function (root) {
   'use strict';
   const TL = root.TL || (root.TL = {});
+  const ALL = typeof location !== 'undefined' && /[?&]unlock\b/.test(location.search);          // (?unlock in the page's address: every level is open, to look at)
   const blank = () => ({ unlocks: [], beaten: [], level: 1, carried: [], seen: [], records: {}, act: 1, extra: {}, tops: {} });
   function memoryStore() { const m = {}; return { get: k => (k in m ? m[k] : null), set: (k, v) => { m[k] = String(v); }, del: k => { delete m[k]; } }; }
   function open(store, o = {}) {
@@ -59,7 +60,7 @@
         const lv = camp.levels || [];
         return lv.map((l, i) => {
           const needs = l.needs || (camp.linear === false || i === 0 ? [] : [lv[i - 1].id]);
-          const state = data.beaten.includes(l.id) ? 'beaten' : (needs.every(n => data.beaten.includes(n)) || data.unlocks.includes(l.id) ? 'open' : 'locked');
+          const state = data.beaten.includes(l.id) ? 'beaten' : (needs.every(n => data.beaten.includes(n)) || data.unlocks.includes(l.id) || ALL ? 'open' : 'locked');
           return { id: l.id, name: l.name || l.id, blurb: l.blurb || '', state, best: data.records['level:' + l.id], at: l.at };
         });
       },

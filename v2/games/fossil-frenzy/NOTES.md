@@ -18,18 +18,20 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). The folder, ids and s
 - The old sounds, a match or a dig-up ending the turn by itself after a moment, two gems staying quiet until the third lands.
 - A game saved on the earlier /v2/ page (Pass & Play first, else the campaign one) is carried over: board, maps, points and the opponent's memory.
 
-## Its own screen: the v1 table (December 21, 2026)
+## Its table
 
-Patrick's direction: the rebuild on the engine's own table was a big step back from his v1 interface, so the v1 screen is recreated on the engine (`look.js`, with `look.css.js`, its stylesheet). Its drawings, words, sizes and places are version 1's (its `ui` script).
-- The table: the scoreboard along the top (big scores, each player's found maps under them, tap one to dig it), the line that says what happened, the sand board with the torn map faces, the dashed ring of a peek and the eye as a computer peeks, End turn bottom right, ☰ bottom left, the card that says whose turn it is ("Tap to watch" / "Tap to start your turn"), the two films (a map flying together, a chest dug up), the rules reminders (the found-map note pointing at the map, "What's that?" and the gem picture) and Pass & Play's rings on the tiles the others flipped since your last turn.
-- The front screen: Campaign (its pips, the five opponents with their small boards, locked until the one before is beaten), Pass & Play (2 to 4 names, board size, rules reminders), Continue or start a new game, How to play, Settings (the engine's screen, with prompts and Unlock all opponents).
-- The end: the board stays until a tap, then the results, confetti, Next (the next opponent), Play again, Main menu.
-- A computer's turn is played one move at a time at the v1 pace (`botWait`), and its finished turn stays on the table until you tap (`look.pauseBefore`): that tap ends it and starts your own turn. A tap while it plays skips ahead.
-- The engine runs the rules, the opponents, Undo, saving and online play. ☰ holds the engine's rows too; the Undo buttons sit beside it.
+`table.js` lays Patrick's v1 screen out from the engine's parts (`engine/scene.js`), since December 26, 2026, and `theme.js` holds its sizes and colours. Nothing in this game draws a page of its own.
+- The table: the scoreboard along the top (big scores, each player's found maps under them, tap one to dig it), the line that says what happened, the board of sand tiles (`t.map`, `engine/scene-map.js`) with the torn map faces, the dashed ring of a peek and the eye as a computer peeks, End turn bottom right, ☰ and Tiles bottom left, the card that says whose turn it is (`cover`, `t.covering`), the two films (`t.film`, `engine/scene-film.js`: a map flying together, a chest dug up), the rules reminders (a pop-up that points at the map, `by`), "What's that?" and the gem picture, and Pass & Play's rings on the tiles the others flipped since your last turn.
+- The main menu: Campaign (its pips, the five opponents with their small boards, locked until the one before is beaten), Pass & Play (2 to 4 names, board size, rules reminders), Continue or start a new game, How to play, Settings (the engine's screen, with prompts and Unlock all opponents).
+- The end: the board stays until a tap, then the results, confetti, Next (the next opponent), Play again, Watch it again, Main menu.
+- A computer's turn is played one move at a time at the v1 pace (`botWait`), and its finished turn stays on the table until you tap (`pauseBefore`): that tap ends it and starts your own turn. A tap while it plays skips ahead.
+- What a tile shows is worked out from what this seat may see (`read` in `table.js`).
+
+What differs from the old screen: the number on the map that a reminder points at keeps its size (it shrank), the main menu's board keeps its tiles while you look around, and after Watch it again a new game shows its "goes first" card (it was left out).
 
 What differs from v1:
 - One game in progress is kept (the engine's save), not one per way of playing. Choosing Campaign or Pass & Play with a game in progress asks first and says which kind it is.
-- Pass & Play's rings and the rules reminders already given are remembered while the page is open, not across a reload.
+- Pass & Play's rings and the rules reminders already given are remembered while the page is open; the rings also through a reload.
 - The Campaign's progress is the engine's (shared with the earlier /v2/ page); "Unlock all opponents" opens every level there; the engine's Reset game data clears it (Campaign progress).
 - The match chime plays as the second tile turns over (the engine's sound for the move) rather than when the halves meet in the film.
 
