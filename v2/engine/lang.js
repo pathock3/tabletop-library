@@ -159,7 +159,8 @@
     let busy = false;
     const mo = new root.MutationObserver(list => {
       if (busy) return; busy = true;
-      try { for (const m of list) { if (m.type === 'characterData') { if (EN) EN.delete(m.target); fix(m.target); } else if (m.type === 'attributes') { if (!m.attributeName.startsWith('data-en-')) { m.target.removeAttribute('data-en-' + m.attributeName); fix(m.target); } } else m.addedNodes.forEach(fix); } }
+      try { for (const m of list) if (m.type === 'characterData' && EN) EN.delete(m.target);          // (first: a button that changed its words and its label both is looked at whole)
+        for (const m of list) { if (m.type === 'characterData') fix(m.target); else if (m.type === 'attributes') { if (!m.attributeName.startsWith('data-en-')) { m.target.removeAttribute('data-en-' + m.attributeName); fix(m.target); } } else m.addedNodes.forEach(fix); } }
       finally { mo.takeRecords(); busy = false; }
     });
     mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });

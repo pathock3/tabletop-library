@@ -1,7 +1,7 @@
 /* =====================================================================
    Mini Roll & Writes on the engine (TL.defineGame). The four games' rules and the computer wizard are the old game's own
-   scripts, unchanged (rules.js is its Engine, bots.js its Bots), so every game comes out exactly as it did; the screens
-   are the v1 screens (look.js).
+   scripts, unchanged (rules.js is its Engine, bots.js its Bots), so every game comes out exactly as it did; the table is
+   the engine's, laid out in table.js.
    The state is { g }: the old game's own state as it always was. Every action at this screen is one move, made by the
    screen's seat, as v1 made them: yours, the other wizard's in Pass & Play, and the computer's (its screen plays it, at
    v1's pace, after each Tap to continue). The old rules say whose turn it is and refuse anything else.
@@ -33,8 +33,9 @@ const MiniRollWritesGame = (() => {
     hidden: false,          // (at one shared screen the v1 screens hand the device over themselves, with v1's own Pass to …)
     components: MiniRollWritesPieces.components, faces: MiniRollWritesPieces.faces, layout: MiniRollWritesPieces.layout,
     theme: 'night',
-    // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
-    look: (typeof window !== 'undefined' ? window : globalThis).MiniRollWritesLook, dock: { x: 'right', y: 'top' },
+    // the engine's table, in this game's own layout; and the game's own sounds
+    table: MiniRollWritesTable, dock: { x: 'right', y: 'top' },
+    soundBook: { roll: [0, 1, 2, 3].map(i => [300 + i * 40, i * .07, .06, 'square', .05]), hit: [523, 659, 784].map((f, i) => [f, i * .09, .16, 'triangle', .08]), miss: [[180, 0, .22, 'sawtooth', .05]], win: [523, 659, 784, 1047].map((f, i) => [f, i * .12, .22, 'triangle', .08]), tap: [[660, 0, .05, 'sine', .04]] },
     help: Object.keys(G).map(k => G[k].title + ': ' + D.help[k].join(' ')).join('\n\n'),
     // options: { kind: darts | ship | lie | tp, o: { vs: cpu | pass, level, rounds, goal, match } }, as the setup screen chose
     setup: o => {

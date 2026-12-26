@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'rules', 'bots', 'sound', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/mini-roll-writes/${f}.js`), { filename: `v2/games/mini-roll-writes/${f}.js` });
+for (const f of ['data', 'rules', 'bots', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/mini-roll-writes/${f}.js`), { filename: `v2/games/mini-roll-writes/${f}.js` });
 const { MiniRollWritesGame: G, MiniRollWritesPieces: P } = vm.runInThisContext('({ MiniRollWritesGame, MiniRollWritesPieces })');
 
 const plain = x => JSON.parse(JSON.stringify(x));

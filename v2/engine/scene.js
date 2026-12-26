@@ -16,12 +16,17 @@
        sheets: { name(t, arg) -> { title, kids, look, stay } }        pop-ups, opened by a part's `open: 'name'`
        menu(t)               the rows of the one menu (t.menu)
        after(t, move, before)      something to do after a move made here (open a pop-up)
+       roll: { ms, sound, when(move, before) }      a move that rolls: for ms the dice (t.die with sides) tumble through other faces and
+                             nothing can be touched (t.rolling); then landed
+       landed(t, move, before)     after a move made here, once its dice lie still
        fresh(t)              the game changed from elsewhere (Undo, online, a reload): forget what the screen was in the middle of
        carry                 [[name, old name], …]: what this device kept for the game before it was on the engine (saves.js, TL.saves.carry)
        errors                what to say when a move is refused: { code: 'words' } or a function
-       vars                  the screen's own values to start with (t.v)
+       vars                  the screen's own values to start with (t.v), afresh for every new game
        cue(t)                what happens by itself at this moment: { key, fx: [effects], ms, then what a part would do (move, do, set, run) }.
-                             It starts when key changes and is called off when it changes again: a celebration, then the next row
+                             It starts when key changes and is called off when it changes again: a celebration, then the next row; or
+                             the computer's next move, when the screen plays it at its own pace (move: () => …, asked as the wait starts;
+                             only where t.drives: this device, or the host's online). It waits while a pop-up is open or dice roll
        tip(t)                first-time tips: what could be told now, most important first: [{ key, title, text, … }]. The first one this device has not
                              seen opens as a pop-up (sheets.tip(t, tip) draws it; without it: title, text, Got it). The rows 'tips' and 'again' of
                              Settings are then the engine's. tipKey: the name they are kept under ('tips'; with a * each has its own).
@@ -99,15 +104,23 @@
   part('gauge', p => ({ inner: `<i style="width:${Math.round(Math.max(0, Math.min(1, p.share)) * 1e4) / 100}%${p.colour ? ';background:' + esc(p.colour) : ''}"></i>` }), (share, o) => Object.assign({ share }, typeof o === 'string' ? { look: o } : o));
   // a player at the table: their name, and what everyone may know about them, a line each
   part('seat', (p, c) => ({ cls: p.turn ? 'turn' : '', inner: `<b>${rich(p.name)}</b>${(p.lines || []).map(rich).join('<br>')}` + kids(p, c) }), (name, lines, o) => Object.assign({ name, lines }, o));
-  // a table of figures: rows of cells (words, or parts); a row may be { cells, head: true } or { wide: 'one line across' }
-  part('table', (p, c) => ({ tag: 'table', inner: '<tbody>' + p.rows.map(r => (r.wide !== undefined ? `<tr><td colspan="${p.cols || 9}">${rich(r.wide)}</td></tr>` : `<tr>${(r.cells || r).map((x, i) => (r.head ? `<th>${c.draw(x)}</th>` : `<td>${c.draw(x)}</td>`)).join('')}</tr>`)).join('') + '</tbody>' }), (rows, o) => Object.assign({ rows }, o));
+  // a table of figures: rows of cells (words, or parts); a row may be { cells, head: true, look } or { wide: 'one line across' }
+  part('table', (p, c) => ({ tag: 'table', inner: '<tbody>' + p.rows.map(r => (r.wide !== undefined ? `<tr><td colspan="${p.cols || 9}">${rich(r.wide)}</td></tr>` : `<tr${r.look ? ` class="${esc(r.look)}"` : ''}>${(r.cells || r).map((x, i) => (r.head ? `<th>${c.draw(x)}</th>` : `<td>${c.draw(x)}</td>`)).join('')}</tr>`)).join('') + '</tbody>' }), (rows, o) => Object.assign({ rows }, o));
   // a line of a standings list: who, what they have, the figure that counts
   part('rank', (p, c) => ({ cls: p.win ? 'win' : '', inner: `<b>${rich(p.name)}</b>${p.note !== undefined ? `<span>${rich(p.note)}</span>` : ''}<em>${rich(p.value)}</em>` + kids(p, c) }), (name, note, value, o) => Object.assign({ name, note, value }, o));
   // pieces: a card is its slots in order, each a line of text, a drawing or parts; a die and a token are an icon with a word
   const slots = (p, c) => Object.entries(p.slots || {}).filter(([, v]) => v !== undefined && v !== null && v !== false).map(([k, v]) => `<span class="s-${k}">${typeof v === 'object' ? c.draw(v) : rich(v)}</span>`).join('');
   // (a card with a front and a back turns over when `up` changes)
   part('card', (p, c) => ({ cls: (p.front ? (p.up ? 'flips up' : 'flips') : '') + (p.down ? ' down' : '') + (p.empty ? ' empty' : ''), inner: (p.front ? `<span class="t-in"><span class="t-face front">${slots({ slots: p.front }, c)}</span><span class="t-face back">${slots({ slots: p.back }, c)}</span></span>` : '') + slots(p, c) + kids(p, c) }), (s, o) => Object.assign({ slots: s }, typeof o === 'string' ? { look: o } : o));
-  part('die', p => ({ cls: p.rolled ? 'roll' : '', inner: `<i>${esc(p.icon === undefined ? p.value : p.icon)}</i>${p.text ? rich(p.text) : ''}` }), o => o);
+  // (with sides: its face is drawn here, pips on a six-sided one, a number on the others, and it tumbles while the table rolls unless still)
+  const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+  part('die', (p, c) => {
+    if (p.sides) {
+      const on = c.rolling && !p.still, v = on ? 1 + Math.floor(Math.random() * p.sides) : p.value, none = v === undefined || v === null;
+      return { cls: 'd' + p.sides + (on ? ' tumble' : ''), inner: p.sides === 6 ? `<span class="t-pips">${Array.from({ length: 9 }, (_, i) => `<i${(PIPS[v] || []).includes(i) ? ' class="on"' : ''}></i>`).join('')}</span>` : none ? '?' : String(v) };
+    }
+    return ({ cls: p.rolled ? 'roll' : '', inner: `<i>${esc(p.icon === undefined ? p.value : p.icon)}</i>${p.text ? rich(p.text) : ''}` });
+  }, o => o);
   part('token', (p, c) => ({ tag: 'span', inner: (p.icon !== undefined ? `<i>${typeof p.icon === 'object' ? c.draw(p.icon) : esc(p.icon)}</i>` : '') + (p.text !== undefined ? rich(p.text) : '') }), withText);
   // a zone: its pieces in order, each drawn as the game says (game.table.pieces)
   part('zone', (p, c) => c.zone(p), (name, o) => Object.assign({ name, zone: name }, typeof o === 'string' ? { look: o } : o));
@@ -166,6 +179,21 @@
 .t-shake { animation: t-shake .55s cubic-bezier(.36,.07,.19,.97); } @keyframes t-shake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(5px, -3px); } 30%, 50%, 70% { transform: translate(-9px, 4px); } 40%, 60% { transform: translate(9px, -4px); } }
 `;
 
+  // a theme reaches the table and nothing else of the engine's (its looks may be any words): every selector is held inside .t-root,
+  // at no cost in weight. Left as they are: the page's own (:root, html, h1 to h4) and the table's root itself
+  function scoped(css) {
+    const text = css.replace(/\/\*[^]*?\*\//g, ''); let out = '', i = 0;
+    const one = q => (/^(:root|html|body|h[1-4]|\.t-root|\.is-(front|table)|\.sh-|\.tl-)/.test(q) ? q : ':where(.t-root) ' + q);
+    const list = q => { const parts = []; let depth = 0, at = 0; for (let k = 0; k < q.length; k++) { const c = q[k]; if (c === '(' || c === '[') depth++; else if (c === ')' || c === ']') depth--; else if (c === ',' && !depth) { parts.push(q.slice(at, k)); at = k + 1; } } return parts.concat(q.slice(at)).map(x => one(x.trim())).join(', '); };
+    const end = from => { let depth = 0; for (let k = from; k < text.length; k++) { if (text[k] === '{') depth++; else if (text[k] === '}' && !--depth) return k; } return text.length; };
+    while (i < text.length) {
+      const open = text.indexOf('{', i); if (open < 0) break;
+      const head = text.slice(i, open).trim(), close = end(open), body = text.slice(open + 1, close);
+      out += /^@(media|supports)/.test(head) ? `${head} { ${scoped(body)} }\n` : `${head[0] === '@' ? head : list(head)} {${body}}\n`; i = close + 1;
+    }
+    return out;
+  }
+
   // came here from the library's shelf (then the way back to it shows)
   let shelf = null;
   function fromShelf() {
@@ -196,11 +224,11 @@
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
     if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE; doc.head.appendChild(st); }
-    if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = S.css; doc.head.appendChild(st); }
+    if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css); doc.head.appendChild(st); }
     if (S.carry && TL.saves) TL.saves.carry(game.id, 'look-carried', S.carry);
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
     const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    let frame = null, last = '', sheet = null, toast = '', toastT = null, armed = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, making = 0, just = null, first = true, first1 = true;
+    let frame = null, last = '', sheet = null, toast = '', toastT = null, armed = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, rollT = null, tick = null, playing, making = 0, just = null, first = true, first1 = true;
 
     // ---- what the game's functions are handed ----
     const t = {
@@ -214,6 +242,7 @@
       open(name, arg) { sheet = { name, arg }; redraw(); }, close() { sheet = null; redraw(); },
       toast(text, ms) { toast = text; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || 1500); },
       tips: tips(game),
+      get rolling() { return rolling; }, get drives() { const q = TL.table && TL.table.state && TL.table.state.session; return !q || q.role === 'host'; },
       play: make, redraw, set(x) { Object.assign(t.v, x); redraw(); },
       pick(id, list) { picks[id] = list; },
       keep(name, d) { const x = store.json('look-' + name); return x === null ? d : x; }, save(name, v) { store.setJSON('look-' + name, v); },
@@ -222,14 +251,15 @@
       piece: (x, zone) => pieceOf(x, { name: zone || '' }, {}, 0), fx: list => effects(list),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(),
       camera: (view, x) => TL.camera.create(view, Object.assign({ speed: t.speed, reduced: () => !!(reducedQ && reducedQ.matches) }, x || {})),
-      // the one menu's rows: 'settings' | 'library' | 'engine' (the engine's own rows) | a part; look: of the rows the engine writes
-      menu: (rows, look) => [].concat(...rows.map(r => (r === 'engine' ? (TL.menu ? TL.menu.items() : []).map(x => ({ is: 'button', look, text: x.label, off: !!x.off, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'library' ? (t.lib ? [{ is: 'link', text: '‹ Library', href: t.home, look: 'button' + (look ? ' ' + look : '') }] : []) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
+      // the one menu's rows: 'settings' | 'library' | 'engine' (the engine's own rows) | a part; look: of the rows the engine writes; icons: with their pictures
+      menu: (rows, look, icons) => [].concat(...rows.map(r => (r === 'engine' ? (TL.menu ? TL.menu.items() : []).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'library' ? (t.lib ? [{ is: 'link', text: '‹ Library', href: t.home, look: 'button' + (look ? ' ' + look : '') }] : []) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
     };
     for (const [name, make1] of Object.entries(BUILD)) t[name] = (...a) => Object.assign({ is: name }, make1(...a));
     const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
 
     // ---- the drawing's side of a part ----
     const c = drawer({
+      get rolling() { return rolling; },
       art(name, args) { const f = (S.art || {})[name]; if (!f) throw new Error('table: there is no drawing "' + name + '"'); return f(...args); },
       bind(n, act) { nodes.push({ n, act }); return nodes.length - 1; },
       // is it off, picked, waiting for its second tap?
@@ -289,7 +319,7 @@
       if (before && before.size) glide(before, M === true ? {} : M);
       first1 = false;
       if (S.drawn) S.drawn(t);
-      if (S.cue && frame) cued(S.cue(t));
+      if (S.cue && frame) cued(sheet || rolling ? null : S.cue(t));
     }
     // the biggest pieces that fit in a part (its `fit`)
     function fits() {
@@ -311,8 +341,11 @@
       cueNow = key; clearTimeout(cueT); R.parentNode && R.querySelectorAll('.t-bits').forEach(b => b.remove());
       if (!q) return;
       if (q.fx) effects(q.fx);
-      const act = ACTS.find(a => q[a] !== undefined); if (act) cueT = setTimeout(() => { if (R.isConnected && cueNow === key) run({ n: q, act }); }, q.ms || 0);
+      const n = typeof q.move === 'function' ? Object.assign({}, q, { move: q.move() || undefined }) : q, act = ACTS.find(a => n[a] !== undefined);
+      if (act) cueT = setTimeout(() => { if (!R.isConnected || cueNow !== key) return; if (away()) { cueNow = null; return; } run({ n, act }); }, q.ms || 0);
     }
+    // (behind the main menu: nothing goes on by itself there)
+    const away = () => { for (let e = R; e; e = e.parentElement) if (e.style.display === 'none') return true; return false; };
     function effects(list) {
       if (t.still()) return;
       for (const x of [].concat(list || [])) {
@@ -336,6 +369,8 @@
     }
     function render(f) {
       const text = JSON.stringify(f.view), outside = !making && text !== last;
+      if (outside && rolling) settle();
+      if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); }
       frame = f; last = text; sync(f); t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
       if (outside) { picks = {}; armed = null; if (!first || !ending) sheet = null; if (S.fresh) S.fresh(t); }
@@ -349,10 +384,15 @@
       const before = t.view; making++; let r;
       try { r = o.onPlay ? o.onPlay(mv, seat) : { ok: false, error: 'not now' }; } finally { making--; }
       if (keepArmed !== true) armed = null;
-      if (r.ok) { picks = {}; just = mv; if (S.after) S.after(t, mv, before, r); }
+      if (r.ok) {
+        picks = {}; just = mv; if (S.after) S.after(t, mv, before, r);
+        const land = () => { if (S.landed) S.landed(t, mv, before, r); };
+        if (S.roll && S.roll.when(mv, before)) { rolling = true; if (S.roll.sound) t.sound(S.roll.sound); tick = setInterval(redraw, 90); rollT = setTimeout(() => { settle(); land(); redraw(); }, S.roll.ms * Math.max(.01, t.speed())); } else land();
+      }
       else { const E = S.errors, w = typeof E === 'function' ? E(r.error, mv, t) : (E || {})[r.error] || (E || {})['*'] || r.error; if (w) { t.toast(w); return r; } }
       redraw(); return r;
     }
+    function settle() { rolling = false; clearInterval(tick); clearTimeout(rollT); }
     const setPath = (args, path, v) => { const out = JSON.parse(JSON.stringify(args || {})), ks = path.split('.'); let x = out; for (const k of ks.slice(0, -1)) x = x[k] = Object.assign({}, x[k]); x[ks[ks.length - 1]] = v; return out; };
     function start(g) { if (o.front && S.motion) arriving = TL.motion.snap(R, '[data-piece]'); const a = Object.assign({ action: 'new' }, g); if (o.front) { o.resolve(a); return; } if (ending) { const e = ending; ending = null; e.resolve(a); return; } if (o.onAgain) o.onAgain(); }
     function run(x, ev) {
@@ -369,7 +409,7 @@
         do() {
           const [w, id] = n.do.split(':');
           if (w === 'continue') { if (o.front) o.resolve({ action: 'continue', file: n.file }); return; }
-          if (w === 'home') { sheet = null; landing = n.at || null; if (ending) { const e = ending; ending = null; e.resolve('home'); } else if (o.onHome) o.onHome(); return; }
+          if (w === 'home') { sheet = null; last = ''; cueNow = null; clearTimeout(cueT); landing = n.at || null; if (ending) { const e = ending; ending = null; e.resolve('home'); } else if (o.onHome) o.onHome(); return; }
           if (w === 'again') { sheet = null; if (ending) { const e = ending; ending = null; e.resolve('again'); } else if (o.onAgain) o.onAgain(); return; }
           if (w === 'settings') { TL.settings.open(() => { if (R.isConnected) redraw(); }); return; }
           if (w === 'menu') { sheet = null; redraw(); if (o.onMenu) o.onMenu(id); return; }
@@ -431,8 +471,8 @@
       pauseBefore(mv, seat) { if (!S.pauseBefore || !S.pauseBefore(mv, seat, t)) return false; holding = true; return true; },
       // the end of the game: the screen shows it (t.ending: its words, what was won), until Play again or the main menu
       end: (text, ctx) => new Promise(resolve => { ending = Object.assign({ resolve, text }, ctx); redraw(); }),
-      destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); clearTimeout(cueT); R.remove(); },
+      destroy() { if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); clearTimeout(cueT); settle(); R.remove(); },
     };
   }
-  TL.scene = { create, part, tips, parts: () => Object.keys(PART), page, rich, morph, BASE };
+  TL.scene = { create, part, tips, scoped, parts: () => Object.keys(PART), page, rich, morph, BASE };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -50,3 +50,22 @@ test('table layouts: a stepper, a place to type, first-time tips, and a main men
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
+test('table layouts: a theme reaches the table only, and words that change on a button with a label are translated anew', { skip }, async () => {
+  const { TL } = world(null), f = TL.scene.scoped;
+  assert.equal(f('/* a */ .x, .y:is(.a, .b) > i { top: 0; } @media (max-width: 9px) { .z { left: 0; } }').replace(/\s+/g, ' ').trim(), ':where(.t-root) .x, :where(.t-root) .y:is(.a, .b) > i { top: 0; } @media (max-width: 9px) { :where(.t-root) .z { left: 0; } }');
+  for (const q of [':root { --a: 1; }', '.t-root { color: red; }', 'h2 { top: 0; }', '@keyframes k { from { top: 0; } }']) assert.equal(f(q).trim(), q);
+  const p = await page('mini-roll-writes', {});
+  try { tap(p, button(p, /Wizard Darts/)); await later(5); assert.ok(button(p, /^‹ Games/), 'the first button says Games now'); } finally { p.close(); }
+});
+test('table layouts: dice tumble before what they bring is told, and the computer moves by itself after it (Mini Roll & Writes)', { skip }, async () => {
+  const p = await page('mini-roll-writes', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-mini-roll-writes-game')).state.g, told = () => p.d.querySelector('.result');
+  try {
+    tap(p, button(p, /Target Practice/)); tap(p, button(p, /^Play!/)); await later(60); tap(p, button(p, /^OK$/));
+    for (let k = 0; k < 40 && !(g().turn === 0 && g().phase === 'roll' && !told()); k++) { if (told()) tap(p, told()); await later(200); }          // (the computer may have begun)
+    tap(p, p.d.querySelector('.t-die[data-n]')); assert.equal(p.d.querySelectorAll('.t-die.tumble').length, 2); assert.ok(!button(p, /^End turn/), 'nothing to touch while they tumble');
+    await later(900); assert.ok(!p.d.querySelector('.t-die.tumble')); const end = button(p, /^End turn/);
+    if (end) tap(p, end); else tap(p, p.d.querySelector('.t-card.glow')); assert.ok(told()); assert.equal(g().turn, 1);
+    await later(800); assert.equal(g().phase, 'roll', 'the computer waits for the tap'); tap(p, told()); await later(800); assert.notEqual(g().phase, 'roll');
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});

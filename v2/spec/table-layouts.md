@@ -29,12 +29,13 @@ A game never writes HTML, reads the page or listens for a touch: `tests/scene.te
 - **A move that takes several pieces** is one move with `ui: { id, select, values, arg }` from `table.moves(t)`: tapping the pieces picks them, and a part with `commit: id` makes it.
 - **First-time tips**: `tip(t)` lists what could be told now; the engine shows each once (`tipKey`), and `'tips', 'again'` in `settings` are its rows. **Things to set**: `t.choice`, `t.stepper`, `t.field`. An example with all of them is Kingslayer's Rules Lab.
 - **More than one screen on the main menu**: keep which in `t.v` (`set: { screen: 'lab' }`); from the table, `do: 'home', at: { screen: 'lab' }`.
-- **Things that happen by themselves** (a celebration, then the next row): `cue(t)` returns `{ key, fx, ms, … }`, once for each `key`. **`motion`** makes pieces glide when they change place, from the main menu to the table too. **`fit`** on a part gives its pieces the biggest size that fits (`--w`, `--g`).
+- **Things that happen by themselves** (a celebration, then the next row): `cue(t)` returns `{ key, fx, ms, … }`, once for each `key`. The computer's next move can be one, when the screen plays it at its own pace (Mini Roll & Writes). **`motion`** makes pieces glide when they change place, from the main menu to the table too. **`fit`** on a part gives its pieces the biggest size that fits (`--w`, `--g`).
+- **Dice**: `t.die({ sides, value })`. A move that rolls (`roll: { ms, when }`) has them tumble first; then `landed`.
 - **After a move** made at this screen, `after(t, move, before)` may open a pop-up or say something. **`t.just`** is that move, for the one drawing that follows it (a die that tumbles). **`fresh(t)`** runs when the game changed from elsewhere.
 
 ## The theme
 
-- One stylesheet, for the engine's parts only: `.t-<part>`, plus the look (`.t-button.go`) and the states the engine sets: `on`, `off`, `can` (may be touched), `picked`, `armed` (waits for the second tap), `down`, `new`, `flips` and `up` (a card with a front and a back).
+- One stylesheet, for the engine's parts only (the engine holds it inside the table, so a look may have any name): `.t-<part>`, plus the look (`.t-button.go`) and the states the engine sets: `on`, `off`, `can` (may be touched), `picked`, `armed` (waits for the second tap), `down`, `new`, `flips` and `up` (a card with a front and a back).
 - The slots of a card are `.s-<slot>`. A zone can be named: `.t-zone[data-zone=dice]`.
 - Set the background, the fonts and the colours on `.t-root`.
 

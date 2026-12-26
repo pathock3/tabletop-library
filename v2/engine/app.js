@@ -208,7 +208,7 @@
       // own: the one seat this screen is for, when the other people play on their own devices (online), else -1. A look that
       // has its own pass-the-iPad covers and hand-offs drops them then: this device is one player's, and sees as that player.
       const S = TL.table && TL.table.state && TL.table.state.session, mineNow = mineSeats(), own = S && S.role !== 'watcher' && mineNow.length === 1 && nSeats() > 1 ? mineNow[0] : -1;
-      return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, mine: mineNow, own, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, over: G.isOver(state), moves, banner, bots, timer };
+      return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, mine: mineNow, own, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, over: G.isOver(state), moves, banner, bots, timer, playing: save ? save.game : undefined };
     }
     function render() {
       if (screen !== 'table' || !state) return;
