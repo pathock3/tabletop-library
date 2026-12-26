@@ -48,7 +48,11 @@ The engine never reads the clock. The page passes time in (`TL.advance`), and a 
 
 ## Undo
 
-Free for every game, from a snapshot before each move. It can't fish for a better roll, because the random position is in the snapshot. **Fair play** (the start) takes back your own actions in your own turn while nobody else has acted and nothing hidden was shown. Where the table goes on by itself (a legal move with `ui.auto`: a gym leader's card, a lone card that goes down), Undo goes back past it to your last choice, for it would only happen again. **Playtest** has no limit. A game whose computer players act on their own clocks gives an Undo of its own (`undo`, top of `engine/app.js`), as Dig Dig BOOM! does.
+Free for every game, from a snapshot before each move. It can't fish for a better roll, because the random position is in the snapshot. **Fair play** (the start) takes back your own actions in your own turn while nobody else has acted and nothing hidden was shown. Where the table goes on by itself (a legal move with `ui.auto`: a gym leader's card, a lone card that goes down), Undo goes back past it to your last choice, for it would only happen again. **Playtest** has no limit.
+
+**Each game says what may not be taken back** in Fair play (Patrick, December 26, 2026): `undoStops(before, after, usual)` in `TL.defineGame`, asked about every step. It answers true (it showed something new), `'played'` (a computer player's move that the game makes itself) or words of its own, which the greyed button then says. `TL.changed(s => [what players see of s])` writes most of them: true when any of it is different. `usual()` is the engine's own answer (a die rolled, a card turned up or drawn), and the one for a game that says nothing. Leave nothing out that a player learns: a card from a deck shuffled earlier moves no random number. `v2/tests/undo.test.js` asks every game.
+
+A game whose computer players act on their own clocks gives an Undo of its own (`undo`, top of `engine/app.js`), as Dig Dig BOOM! does.
 
 ## What each seat sees
 

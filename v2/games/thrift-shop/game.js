@@ -54,6 +54,7 @@ const ThriftShopGame = (() => {
     candidates: s => candidates(s),
     viewFor: s => ({ g: s.g }),
     describe: m => (m.args && m.args.a && m.args.a.type) || m.move,
-    reveals: (a, b) => a.g.rng !== b.g.rng,
+    // what Undo may not take back: anything that happens at the shelves (a card you take is seen), the looks and swaps shown after you are done, and a new round's invites
+    undoStops: (a, b) => a.g.phase === 'thrift' || a.g.round !== b.g.round || a.g.rng !== b.g.rng || (a.g.phase !== b.g.phase && ['swap', 'reveal'].includes(b.g.phase)),
   });
 })();

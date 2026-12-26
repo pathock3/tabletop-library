@@ -524,7 +524,7 @@ const DigDigBoomGame = (() => {
     active: s => (s.m.result ? [] : humans(s)),
     isOver: s => !!s.m.result,
     result, resultText,
-    reveals: () => true,                // a dig, a roll or a shuffle shows something new (Undo is the game's own)
+    undoStops: () => true,              // (Undo is the game's own: undo, below)
     viewFor: (s, seat) => viewFor(s, seat),
     banner: v => v.say,
     legalMoves,

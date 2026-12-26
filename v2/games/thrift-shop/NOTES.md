@@ -18,6 +18,7 @@ Everything you see and tap: the main menu, Settings (bots, rounds, the thrift's 
 ## What differs from v1
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move.
+- What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): nothing at the shelves (a card you take is seen), nor the looks shown after you are done; cards you place may be.
 - The menu also has the engine's rows: Play with others, Watch a replay, Report a problem.
 - With the Changing Room Key, the card you tap in your hand lights up and so does the space it fits (the old screen kept both to itself), and cards you are wearing can't be picked.
 - After a reload in the middle of a thrift the computer shoppers go on (they stood still until the next round), and Back from the invite rules returns to the table, not to the main menu.

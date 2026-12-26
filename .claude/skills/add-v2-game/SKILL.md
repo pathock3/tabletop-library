@@ -52,6 +52,7 @@ Then rename, in the new folder:
 
 ## 5. Computer players, help and tips
 
+- `undoStops(before, after, usual)` says what Undo may not take back in Fair play (`v2/spec/core.md`). Needed when the game keeps its cards, dice or computer players outside the engine's own modules.
 - `score(s, seat)` gives the engine's Medium and Hard something to aim for. That looks one move ahead, on a few guesses at what is hidden, so it suits games of choices. Push-your-luck and other games of odds need Medium and Hard of their own (`bots: { medium, hard }`; Easy may stay the engine's).
 - **Check it with `node v2/tools/balance.js <id>`** (`v2/spec/testing.md`): Hard should beat Medium, and Medium beat Easy. If one seat wins far more than its share, tell Patrick; don't change his rules to fix it.
 - `help` states every rule and every judgment call, with numbers taken from the data. `tips` for what comes up the first time.

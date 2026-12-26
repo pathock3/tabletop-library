@@ -104,12 +104,12 @@ test('hidden cards stay hidden: another seat\'s hand and the draw pile show only
 test('app: Undo stops at a move that showed something hidden (a card drawn), not at an ordinary move', () => {
   const s = TL.newGame(Sample, { seed: 6, seats: 2 });
   const drew = TL.apply(Sample, s, 0, { move: 'draw' }).state;
-  assert.equal(TL.app.revealed(Sample, s, drew, 2), true);
+  assert.equal(TL.app.revealed(s, drew, 2), true);
   const b0 = TL.newGame(Bench, { seed: 1 }), card = TL.cards.draw(b0, 'deck', 'hand@0', 1)[0];
   const b1 = TL.apply(Bench, b0, 0, { move: 'play', args: { card } }).state;
-  assert.equal(TL.app.revealed(Bench, b0, b1, 1), false, 'playing a card you already saw shows nothing new to you');
+  assert.equal(TL.app.revealed(b0, b1, 1), false, 'playing a card you already saw shows nothing new to you');
   const b2 = TL.apply(Bench, b1, 0, { move: 'roll' }).state;
-  assert.equal(TL.app.revealed(Bench, b1, b2, 1), true, 'a roll stands');
+  assert.equal(TL.app.revealed(b1, b2, 1), true, 'a roll stands');
 });
 
 test('the template page loads the whole engine, then its game, from where a new game will sit (v2/games/<id>/)', () => {

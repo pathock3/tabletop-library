@@ -79,7 +79,11 @@
       isOver: s => !!s.over,
       result: s => s.result || null,
       viewFor: (s, seat) => (TL.zones && s && s.zones ? TL.zones.view(s, seat, g) : s),
-      reveals: () => false,              // did this step show anyone something that was hidden? (then fair-play undo stops there)
+      // What Undo may not take back, in Fair play: each game says so for itself. undoStops(before, after, usual): did the step between
+      // these two states show something new (true, or 'shown'), or did somebody else make it ('played': a computer player whose moves the
+      // game makes itself), or may it not be taken back for a reason of the game's own (the words to say why)? Nothing: it may be taken
+      // back. usual() is the engine's own answer, and the one for a game that says nothing: a die rolled, a card turned up or drawn.
+      undoStops: (before, after, usual) => usual(),
       describe: m => m.move,
     }, def);
     checkSeats(def.id, g.seats);
@@ -225,12 +229,13 @@
   // History keeps every distinct state the game has been in (as the saved text the game writes), oldest first.
   // The game tells it, for a saved text: info(text) -> { game, turn, humans, over }   (game: changes when a new game starts;
   // turn: the seat whose decision it is, or -1; humans: the seats people play; itself: true where the table makes the next move by itself), same(a, b) -> only screen details differ,
-  // and reveals(a, b) -> going from a to b showed something hidden (a card drawn, a die rolled, a tile flipped).
+  // and stops(a, b) -> the step from a to b is not to be taken back in fair play: true or 'shown' (it showed something new), 'played'
+  // (somebody else made it) or the words that say why.
   //   Fair play (the default): take back your own actions in your own turn, as long as nobody else has acted since and
   //   nothing hidden was shown. Playtest: step back (and forward again) through everything, skipping computer moves.
   class History {
     constructor(o) {
-      this.info = o.info; this.same = o.same || ((a, b) => a === b); this.reveals = o.reveals || (() => false);
+      this.info = o.info; this.same = o.same || ((a, b) => a === b); this.stops = o.stops || (() => false);
       this.max = o.max || 400;
       this.items = []; this.at = -1;
     }
@@ -259,7 +264,9 @@
         const q = it[j].info;
         // fair play: every step on the way back was made on this device, and none of them showed anything hidden
         if (mode !== 'playtest' && (!isMine(q.turn) || q.over)) return no(isMine(q.turn) ? '' : 'Someone else has played since your last move.');
-        if (mode !== 'playtest' && this.reveals(it[j].text, it[j + 1].text)) return no('Your last move showed something new, so it stands. (Playtest mode can undo anything.)');
+        const stop = this.stops(it[j].text, it[j + 1].text);
+        if (mode !== 'playtest' && stop) return no(stop === true || stop === 'shown' ? 'Your last move showed something new, so it stands. (Playtest mode can undo anything.)' : stop === 'played' ? 'Someone else has played since your last move.' : String(stop));
+        if (stop === 'played') continue;          // (a computer player's choice: it would only make it again)
         if (isMine(q.turn) && !q.over && !q.itself) return { j, why: '' };
       }
       return no(mode === 'playtest' ? 'Nothing of yours to undo.' : 'Nothing to undo yet.');
@@ -274,6 +281,9 @@
     redoTo(mine) { const j = this.redoTarget(mine); if (j < 0) return null; this.at = j; return this.items[j].text; }
   }
 
-  Object.assign(TL, { version: '2.0.0-pilot', SEAT_COLOURS, MAX_SEATS, rngNext, random, mulberry32, seedFrom, clone, defineGame, newGame, active, apply, illegal, legalMoves, playRandom, History, setTimer, clearTimer, timeLeft, advance, view, fill, replay, recordMove });
+  // for undoStops: TL.changed(s => [what is seen of s]) says whether any of it is different after a step
+  const changed = seen => (a, b) => JSON.stringify(seen(a)) !== JSON.stringify(seen(b));
+
+  Object.assign(TL, { changed, version: '2.0.0-pilot', SEAT_COLOURS, MAX_SEATS, rngNext, random, mulberry32, seedFrom, clone, defineGame, newGame, active, apply, illegal, legalMoves, playRandom, History, setTimer, clearTimer, timeLeft, advance, view, fill, replay, recordMove });
   if (typeof module !== 'undefined' && module.exports) module.exports = TL;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -106,15 +106,15 @@ test('a lone card with one place to go goes down by itself, unless you just took
   assert.ok(auto >= 3 && held >= 1, auto + ' ' + held);
 });
 
-test('fair Undo: a roll, a draw or a shuffle counts as something shown, and plenty of moves show nothing', () => {
-  let s = TL.newGame(G, { seed: 42 }); const saw = { shown: 0, quiet: 0 };
-  for (let i = 0; i < 600 && !G.isOver(s); i++) {
-    const ms = TL.legalMoves(G, s, 0), mv = ms.find(m => m.move === 'auto') || ms[0], r = TL.apply(G, s, 0, mv);
-    assert.ok(r.ok, r.error);
-    if (G.reveals(s, r.state)) saw.shown++; else saw.quiet++;
-    s = r.state;
-  }
-  assert.ok(saw.shown > 10 && saw.quiet > 10, JSON.stringify(saw));
+// Patrick's game of December 26, 2026, which stopped with an error: on the way to a battle the camera still showed a copy of the map while the battle was drawn again
+const HIS = [{ t: 'go', node: 'L2' }, 'their', { t: 'place', side: 0, uid: 1, join: 0 }, { t: 'ready' }, { t: 'rollseen' }, { t: 'reroll', side: 0, all: true }, { t: 'assign', side: 0, uid: 2, die: 0 }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: 'unassign', side: 0, uid: 2 }, { t: '_go' }, { t: 'next' }, { t: 'take', i: 0 }];
+
+test('fair Undo: what you have seen stands (a wild card, your dice, a round played), and Fight! may be taken back until you roll', () => {
+  const step = (s, a) => { const r = TL.apply(G, s, 0, typeof a === 'string' ? { move: a } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); return [r.state, G.undoStops(s, r.state, () => false)]; }, said = {};
+  let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } });
+  for (const a of HIS) { const [t, stop] = step(s, a), k = a.t || a; (said[k] = said[k] || new Set()).add(!!stop); s = t; }
+  const is = (k, v) => assert.deepEqual([...said[k]], [v], k);
+  is('go', false); is('their', true); is('place', false); is('ready', false); is('rollseen', true); is('reroll', true); is('assign', false); is('unassign', false); is('_autoassign', false); is('_go', true);
 });
 
 test('earlier v2 saves (the old game\'s own state, up to five of them) come over as they are', () => {
@@ -191,8 +191,6 @@ test('its table, and the engine moves its buttons use', () => {
   assert.equal(TL.apply(G, s, 0, { move: 'keepgoing' }).ok, false, 'Keep playing only once Champion');
 });
 
-// Patrick's game of December 26, 2026, which stopped with an error: on the way to a battle the camera still showed a copy of the map while the battle was drawn again
-const HIS = [{ t: 'go', node: 'L2' }, 'their', { t: 'place', side: 0, uid: 1, join: 0 }, { t: 'ready' }, { t: 'rollseen' }, { t: 'reroll', side: 0, all: true }, { t: 'assign', side: 0, uid: 2, die: 0 }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: 'unassign', side: 0, uid: 2 }, { t: '_go' }, { t: 'next' }, { t: 'take', i: 0 }];
 const his = n => { let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } }); for (const a of HIS.slice(0, n)) { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; } return s; };
 // that game as it stood after n of its moves, on the real page, carried on with
 async function onPage(n, state) {

@@ -96,7 +96,7 @@ const OmgBabiesGame = (() => {
     viewFor: (s, seat) => ({ g: s.g, recap: (s.recaps || {})[seat] || [], say: { morning: 'Morning', afternoon: 'Afternoon', night: 'Night', over: 'Game over' }[s.g.phase] }),
     banner: v => v.say,
     describe: m => label((m.args && m.args.a) || {}),
-    // every roll and draw moves the game's one random number, so a change in it means something was shown
-    reveals: (a, b) => a.g.rng !== b.g.rng,
+    // what Undo may not take back: a roll, a baby drawn, a new Goal turned up
+    undoStops: TL.changed(s => [s.g.rng, s.g.babyDeck.length, s.g.goalDeck.length]),
   });
 })();

@@ -54,7 +54,7 @@ const MiniRollWritesGame = (() => {
     candidates: s => candidates(s),
     viewFor: (s, seat) => ({ g: s.two && seat >= 0 ? Object.assign(E.viewFor(s.g, seat), { rng: 0 }) : s.g }),
     describe: m => (m.args && m.args.a && m.args.a.t) || m.move,
-    // every roll moves the game's one random number, so a change in it means something was shown
-    reveals: (a, b) => a.g.rng !== b.g.rng,
+    // what Undo may not take back: the computer wizard's move, and a roll (each moves the game's one random number)
+    undoStops: (a, b) => { const p = a.g.vs === 'cpu' && Engine.pending(a.g); return p && p.seat === 1 ? 'played' : a.g.rng !== b.g.rng; },
   });
 })();

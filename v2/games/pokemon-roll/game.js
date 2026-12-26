@@ -463,8 +463,9 @@ const PokemonRollGame = (() => {
     banner: v => v.say,
     bots: { easy: bot('easy'), medium: bot('medium'), hard: bot('hard') },
     describe: m => (m.ui && m.ui.label) || (m.args && m.args.a && m.args.a.t) || m.move,
-    // every roll, draw and shuffle moves the game's one random number, so a change in it means something was shown
-    reveals: (a, b) => a.g.rng !== b.g.rng,
+    // what Undo may not take back: your dice once you have seen them, the round once it is played (their dice are shown), a wild card once it is on the table, a prize (each moves
+    // the game's one random number), and a card shown with its leader's line. (Dice still waiting for your tap are not seen: Fight! may be taken back until then.)
+    undoStops: (a, b, usual) => { const p = a.g.battle, q = b.g.battle, wild = x => (x && x.mode === 'wild' ? x.units.filter(u => u.side === 1).length : 0); return wild(q) > wild(p) || (waits(a) && !waits(b)) || (!!p && !!q && p.stage === 'assign' && q.stage !== 'assign') || (a.g.rng !== b.g.rng && !(waits(b) && !(p && p.stage === 'assign'))) || usual(); },
     soundFor(before, after, mv) {
       const t = mv.move === 'act' ? mv.args.a.t : mv.move;
       if (t === 'their' || t === 'place' || t === 'rearrange') return 'place';

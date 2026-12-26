@@ -49,6 +49,8 @@ What differs from v1:
 
 Undo is a part of this table (`dock: 'table'`, `t.undo`), in the corner beside ☰, so that it lies on no card, name or place at any size (Patrick, December 26, 2026): under ☰ on the map (left of the dice on an upright iPad and a sideways phone, where a place would lie under it), beside or under ☰ while cards go down and in a fight, and in the top right corner on the screens without a menu button (left of your pile).
 
+In Fair play it may not take back what you have seen (`undoStops` in `game.js`): your dice once you rolled, a round once it is played, a wild card on the table, a prize, a card shown with its leader's line. Fight! may be taken back until you roll, and a leader's other cards with your own choice before them.
+
 ## Fixed since
 
 - December 26, 2026 (Patrick: "both"): Undo right after a gym leader puts a card down takes back your own last choice and their answer with it; it took back only their card, which went straight down again (`back` in `engine/core.js`). A card shown with the leader's line still stops it, in Fair play. The Champion screen's three buttons fit on a phone.

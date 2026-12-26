@@ -29,6 +29,7 @@ No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.j
 | File in `v2/tests/` | Checks |
 |---|---|
 | `core.test.js` | moves, randomness, Undo |
+| `undo.test.js` | what each game says Undo may not take back (`undoStops`) |
 | `modules.test.js` | every rules module, each shown in use |
 | `tabletop.test.js` | the engine's table and touch, on the two sample games |
 | `scene.test.js` | a table in a game's own layout: its parts and touches, and that no game on one draws a screen itself |

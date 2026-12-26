@@ -50,8 +50,8 @@
   const TL = root.TL || (root.TL = {});
   const TICK = 100;
 
-  // did going from state a to state b show a player something hidden from them? (then fair-play Undo stops there)
-  function revealed(G, a, b, seats) {
+  // did going from state a to state b show a player something hidden from them? (then fair-play Undo stops there, unless the game says otherwise: undoStops)
+  function revealed(a, b, seats) {
     if (!a || !b) return false;
     if ((a.lastRoll && a.lastRoll.n) !== (b.lastRoll && b.lastRoll.n)) return true;
     if ((a.showing && a.showing.n) !== (b.showing && b.showing.n) && b.showing) return true;        // cards were shown
@@ -617,7 +617,7 @@
         info: text => { try { const x = JSON.parse(text), s = G.decode(x.state), act = TL.active(G, s), hs = x.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0); let goes;          // (itself: worked out when Undo asks, once)
           return { get itself() { if (goes === undefined) { try { goes = act.some(i => TL.legalMoves(G, s, i).some(m => m.ui && m.ui.auto)); } catch (e) { goes = false; } } return goes; }, game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), humans: hs, names: x.players.map(p => p.name), over: G.isOver(s), bots: x.players.map((p, i) => (p.kind === 'bot' ? i : -1)).filter(i => i >= 0) }; } catch (e) { return null; } },
         same: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); delete x.seen; delete y.seen; delete x.at; delete y.at; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return a === b; } },
-        reveals: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); return revealed(G, G.decode(x.state), G.decode(y.state), y.players.length); } catch (e) { return false; } },
+        stops: (a, b) => { const x = JSON.parse(a), y = JSON.parse(b), p = G.decode(x.state), q = G.decode(y.state); return G.undoStops(p, q, () => revealed(p, q, y.players.length)); },
         inGame: () => screen === 'table',
         passive: on => { passive = !!on; if (passive) for (const d of Object.values(drivers)) d.cancel(); render(); tick(); },
         home: () => toStart(),
