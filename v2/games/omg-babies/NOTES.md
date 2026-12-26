@@ -18,6 +18,7 @@ Everything you see and tap: the main menu with the bouncing babies, the number o
 
 - A Goal you can't pay for says so when you tap it. The old screen marked it, asked for a second tap, and then said so.
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and a game saved after every move.
+- What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): no roll, baby drawn or Goal turned up; Daycare, Deep Clean and finishing the afternoon may be.
 - The menu also has the engine's rows: Play with others, Game log and replay, Report a problem.
 
 ## Known limits

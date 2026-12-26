@@ -325,7 +325,8 @@
       if (Z.count(s, 'dig-site') !== s.tiles.length - s.matchedCount) return 'the board and the matches disagree';
       return null;
     },
-    reveals: (a, b) => {
+    // what Undo may not take back: a tile that was looked at or turned over
+    undoStops: (a, b) => {
       const shown = s => s.t.revealed.length + (s.t.peeked !== null && s.t.peeked !== undefined ? 1 : 0);
       return b.turnCount !== a.turnCount ? shown(b) > 0 : shown(b) > shown(a);
     },

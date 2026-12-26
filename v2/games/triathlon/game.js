@@ -61,6 +61,6 @@ const TriathlonGame = (() => {
     viewFor: (s, seat) => ({ g: E.viewFor(s.g, seat) }),
     banner: v => (v.g.phase === 'race' ? E.course(v.g).name : { course: 'Lay out the race', train: 'Training', results: 'Results', over: 'Game over' }[v.g.phase]),
     describe: m => label((m.args && m.args.a) || {}),
-    reveals: (a, b) => a.g.shown !== b.g.shown,          // every draw shows somebody new cards
+    undoStops: TL.changed(s => s.g.shown),          // what Undo may not take back: every draw shows somebody new cards
   });
 })();

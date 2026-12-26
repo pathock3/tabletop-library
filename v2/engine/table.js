@@ -21,7 +21,8 @@
                          whose decision it is (-1 if nobody's); humans = seats people play; names = seat names; itself (optional) = the
                          table makes the next move by itself, so Undo goes back past it
      same(a, b)          true when two saves differ only in screen details (optional)
-     reveals(a, b)       true when going from a to b showed something hidden: a draw, a roll, a flip (optional)
+     stops(a, b)         what keeps Undo from taking back the step from a to b in fair play: true or 'shown' (a draw, a roll, a flip),
+                         'played' (somebody else made it) or words that say why (optional)
      inGame()            a game is on the table (the buttons show only then)
      passive(on)         on: this screen only follows (computer players do not move here; someone else's device runs them)
      home()              go to the game's own menu
@@ -118,7 +119,7 @@
     const doc = root.document;
     const st = TL.store(h.id);
     const info = text => { try { return h.info(text); } catch (e) { return null; } };
-    const hist = new TL.History({ info, same: (a, b) => (h.same ? h.same(a, b) : a === b), reveals: (a, b) => { try { return !!(h.reveals && h.reveals(a, b)); } catch (e) { return false; } }, max: h.historyMax });
+    const hist = new TL.History({ info, same: (a, b) => (h.same ? h.same(a, b) : a === b), stops: (a, b) => { try { return (h.stops && h.stops(a, b)) || false; } catch (e) { return false; } }, max: h.historyMax });
     const S = {
       mode: st.get('undo') === 'playtest' ? 'playtest' : 'fair',
       room: null,             // the host's open link: { net, code, key, name, invites: { id: { role, seat, share } } }; it stays open when everyone has left

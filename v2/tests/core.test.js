@@ -58,7 +58,7 @@ const save = (game, turn, n, hidden = 0, over = false) => JSON.stringify({ game,
 const H = () => new TL.History({
   info: t => { const x = JSON.parse(t); return { game: x.game, turn: x.turn, humans: [0], over: x.over }; },
   same: (a, b) => JSON.parse(a).n === JSON.parse(b).n && JSON.parse(a).game === JSON.parse(b).game,
-  reveals: (a, b) => JSON.parse(b).hidden > JSON.parse(a).hidden,
+  stops: (a, b) => JSON.parse(b).hidden > JSON.parse(a).hidden,
 });
 const me = seat => seat === 0;
 
@@ -97,15 +97,26 @@ test('undo, playtest: back through everything (skipping computer moves), and red
 });
 
 test('undo goes back past what the table did by itself, to where you chose (there it would only go on again)', () => {
-  const I = () => new TL.History({ info: t => { const x = JSON.parse(t); return { game: 'g', turn: x.turn, humans: [0], over: false, itself: !!x.itself }; }, reveals: (a, b) => JSON.parse(b).hidden > JSON.parse(a).hidden }), at = (n, o) => JSON.stringify(Object.assign({ n, turn: 0, hidden: 0 }, o)), n = x => x && JSON.parse(x).n;
+  const I = () => new TL.History({ info: t => { const x = JSON.parse(t); return { game: 'g', turn: x.turn, humans: [0], over: false, itself: !!x.itself }; }, stops: (a, b) => JSON.parse(b).hidden > JSON.parse(a).hidden }), at = (n, o) => JSON.stringify(Object.assign({ n, turn: 0, hidden: 0 }, o)), n = x => x && JSON.parse(x).n;
   let h = I(); h.observe(at(0)); h.observe(at(1)); h.observe(at(2, { itself: true })); h.observe(at(3, { itself: true })); h.observe(at(4));
   assert.equal(n(h.undo('fair', me)), 1, 'your last choice'); assert.equal(n(h.redoTo(me)), 4, 'and forward again past them'); assert.equal(n(h.undo('playtest', me)), 1); assert.equal(n(h.undo('fair', me)), 0);
   // what was shown on the way stands, wherever on the way it was
   h = I(); h.observe(at(0)); h.observe(at(1, { itself: true, hidden: 1 })); h.observe(at(2, { hidden: 1 })); assert.equal(h.undoTarget('fair', me), -1); assert.match(h.why('fair', me), /showed something new/); assert.equal(h.undoTarget('playtest', me), 0);
   // and someone else's move, too
   h = I(); h.observe(at(0, { turn: 1 })); h.observe(at(1, { itself: true })); h.observe(at(2)); assert.equal(h.undoTarget('fair', me), -1); assert.match(h.why('fair', me), /someone else/i);
+  // the words a game has of its own, and a computer player's choice made at this seat: Playtest goes past it, for it would only be made again
+  const W = w => new TL.History({ info: t => ({ game: 'g', turn: 0, humans: [0], over: false }), stops: (a, b) => w(JSON.parse(b).n) });
+  h = W(k => k === 1 && 'The fight has begun.'); h.observe(at(0)); h.observe(at(1)); assert.equal(h.why('fair', me), 'The fight has begun.'); assert.equal(h.undoTarget('playtest', me), 0);
+  h = W(k => k === 2 && 'played'); h.observe(at(0)); h.observe(at(1)); h.observe(at(2)); assert.match(h.why('fair', me), /someone else/i); assert.equal(n(h.undo('playtest', me)), 0);
   // nothing before it but the table's own doing
   h = I(); h.observe(at(0, { itself: true })); h.observe(at(1)); assert.equal(h.undoTarget('fair', me), -1); assert.match(h.why('fair', me), /Nothing to undo/);
+});
+
+test('undoStops: each game says what Undo may not take back; one that says nothing has the engine\'s own answer', () => {
+  const base = { setup: () => ({ n: 0, seen: 0 }), moves: { step() {} } }, plain = TL.defineGame(Object.assign({ id: 'u1' }, base)), own = TL.defineGame(Object.assign({ id: 'u2', undoStops: TL.changed(s => s.seen) }, base)), both = TL.defineGame(Object.assign({ id: 'u3', undoStops: (a, b, usual) => (b.n > 3 ? 'Too late.' : usual()) }, base));
+  assert.equal(plain.undoStops({}, {}, () => 'usual'), 'usual');
+  assert.equal(own.undoStops({ n: 0, seen: 1 }, { n: 5, seen: 1 }, () => true), false, 'the game has the last word'); assert.equal(own.undoStops({ seen: 1 }, { seen: 2 }, () => false), true);
+  assert.equal(both.undoStops({ n: 3 }, { n: 4 }, () => false), 'Too late.'); assert.equal(both.undoStops({ n: 1 }, { n: 2 }, () => true), true);
 });
 
 test('handOver: a computer player\'s seat goes to a person and back as the move _seat, all-or-nothing, at any time', () => {

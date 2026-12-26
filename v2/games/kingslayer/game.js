@@ -56,6 +56,7 @@ const KingslayerGame = (() => {
     candidates: s => candidates(s),
     viewFor: (s, seat) => ({ g: s.g, ack: ackOf(s, seat > 0 ? seat : ME) }),
     describe: m => (m.args && m.args.a && m.args.a.type) || m.move,
-    reveals: (a, b) => a.g.rng !== b.g.rng,
+    // what Undo may not take back: whatever told you something: the houses' answers and votes, cards that came to you, a card drawn or shuffled
+    undoStops: TL.changed(s => { const g = s.g, ps = people(s); return [g.rng, g.round, g.beat, g.phase, g.deck.length, (g.msgs || []).filter(m => !ps.includes(m.from)).length, ps.map(i => (g.houses[i].hand || []).length), (g.sparrowUsed || []).length, (g.whispered || []).length]; }),
   });
 })();

@@ -32,6 +32,7 @@ const StackjackGame = (() => {
     for (const p of E.openPlayers(g) || []) for (const o of E.turnOptions(g, p)) out.push({ move: 'act', args: { p, id: o.id } });
     return out;
   }
+  const news = TL.changed(({ g }) => [g.rng, g.phase, g.round, g.wild.length, g.pl.map(p => [p.deck.length, p.known.top, p.known.all, p.known.bottom])]);
   return TL.defineGame({
     id: 'stackjack', version: 1,
     title: D.title, tagline: D.tagline, credits: 'By Patrick Blim-Hockberger',
@@ -52,6 +53,7 @@ const StackjackGame = (() => {
     candidates: s => candidates(s),
     viewFor: s => ({ g: s.g }),
     describe: m => String((m.args && m.args.id) || m.move),
-    reveals: (a, b) => a.g.rng !== b.g.rng,
+    // what Undo may not take back: a computer player's move, a card drawn, a look into a deck, a shuffle, the end of a round
+    undoStops(a, b) { const p = a.g.pending ? a.g.pending.who : (E.openPlayers(a.g) || [])[0]; return p !== undefined && p !== null && a.g.pl[p] && a.g.pl[p].kind === 'ai' ? 'played' : news(a, b); },
   });
 })();

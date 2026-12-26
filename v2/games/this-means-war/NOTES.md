@@ -17,6 +17,7 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 ## What differs from v1
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move (Continue).
+- What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): no computer's move, card drawn, castle turned over or battle begun (its own Undo in your turn is as it was).
 - The menu also has the engine's rows (Play with others, Game log and replay, Report a problem); New Game chooses the sides on the front screen (‹ Back returns to the game).
 - A game in progress saved by the old page is not carried over.
 

@@ -18,6 +18,7 @@ const ThisMeansWarGame = (() => {
     const a = B.nextAction(E.viewFor(g, p), rngOf(s));
     return a ? [{ move: 'act', args: { a } }] : [];
   }
+  const news = TL.changed(s => [s.g.rng, s.g.revealN || 0, s.g.decks.map(d => d.length), s.g.step === 'battle']);
   return TL.defineGame({
     id: 'this-means-war', version: 1,
     title: D.title, tagline: D.texts.tagline, credits: 'By Patrick Blim-Hockberger',
@@ -45,6 +46,7 @@ const ThisMeansWarGame = (() => {
     candidates: s => candidates(s),
     viewFor: s => ({ g: s.g, mode: s.mode, human: s.human }),
     describe: m => (m.args && m.args.a && m.args.a.type) || m.move,
-    reveals: (a, b) => a.g.rng !== b.g.rng || (a.g.revealN || 0) !== (b.g.revealN || 0),
+    // what Undo may not take back: the computer's move, a card drawn or dealt by chance, a castle turned over, a battle begun
+    undoStops: (a, b) => { E.use(a.g); return a.mode === 'ai' && E.actor(a.g) === 1 - a.human ? 'played' : news(a, b); },
   });
 })();
