@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'rules', 'ai', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/stackjack/${f}.js`), { filename: `v2/games/stackjack/${f}.js` });
+for (const f of ['data', 'rules', 'ai', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/stackjack/${f}.js`), { filename: `v2/games/stackjack/${f}.js` });
 const { StackjackGame: G, StackjackPieces: P } = vm.runInThisContext('({ StackjackGame, StackjackPieces })');
 
 const SEATS = [{ name: 'You', kind: 'human' }, { name: 'Easy', kind: 'ai', level: 'easy' }, { name: 'Medium', kind: 'ai', level: 'medium' }, { name: 'Hard', kind: 'ai', level: 'hard' }];

@@ -81,10 +81,11 @@
       note: () => { const u = G.undo || {}; return store.get('undo') === 'playtest' ? u.playtestText || 'Undo and redo anything, back through the whole game. Dice and cards come out the same again.' : u.fairText || 'Take back your own moves in your turn, as long as nothing hidden was shown and nobody has played since.'; },
       set: v => { store.set('undo', v); if (TL.table && TL.table.setMode) TL.table.setMode(v); } };
     // first-time tips of a table laid out by the game (scene.js, `tip`)
-    if ((id === 'tips' || id === 'again') && G.table && G.table.tip) { const T = TL.scene.tips(G); return id === 'tips' ? Object.assign(USES.tips(), { get: T.on, set: T.set }) : Object.assign(USES.again(), { run() { T.set(true); } }); }
+    if ((id === 'tips' || id === 'again') && G.table && G.table.tip) return tipRow(G, id);
     if (id === 'reset') return { id: 'reset', reset: true };
     throw new Error('settings: there is no shared row "' + id + '"');
   }
+  function tipRow(G, id) { const T = TL.scene.tips(G); return id === 'tips' ? Object.assign(USES.tips(), { get: T.on, set: T.set }) : Object.assign(USES.again(), { run() { T.set(true); } }); }
   const USES = {
     hints: r => ({ id: 'hints', label: 'Prompts above the table', note: 'Auto shows them until you have finished one game.', choices: [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']], default: 'auto' }),
     tips: r => ({ id: 'tips', label: 'First-time tips', note: 'A short note the first time something comes up', choices: ONOFF }),
@@ -98,7 +99,7 @@
     for (const id of ORDER) if (!named.has(id)) list.push(id);
     const out = [];
     for (const x of list.filter(x => x !== 'reset').concat('reset')) {
-      let r = typeof x === 'string' ? standard(G, x, store) : x.use ? Object.assign(USES[x.use](x), x) : Object.assign({}, x);
+      let r = typeof x === 'string' ? standard(G, x, store) : x.use ? Object.assign((G.table && G.table.tip && x.use !== 'hints' && tipRow(G, x.use)) || USES[x.use](x), x) : Object.assign({}, x);
       if (!r) continue;
       if (r.toggle) r.choices = ONOFF;
       if (r.key && !r.get) {          // kept under its own name in the game's store

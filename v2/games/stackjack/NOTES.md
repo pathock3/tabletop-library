@@ -1,11 +1,11 @@
 # Stackjack in v2
 
-Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens.
+Moved onto the engine on December 23, 2026 (roadmap step 3); its table is the engine's own since December 26, 2026, in the same layout.
 
 ## How it is built
 
-- `data.js`, `rules.js` and `ai.js`: the old game's data, rules (its `Engine` script) and computer players (its `AI` script). `data.js` and `rules.js` carry Patrick's playtest changes (below). `look.css.js` is its stylesheet and `look-ui.js` its screens. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `look.js` connects the v1 screens to the engine: every action at the screen is an engine move (your hits, stands and answers, and the computer players', which the screen plays each on its own clock as in v1; online, only the host's screen plays them). The main menu is the engine's front screen, and its Continue is the engine's saved game. The Undo buttons sit at the top right, left of ☰ Menu.
+- `data.js`, `rules.js` and `ai.js`: the old game's data, rules (its `Engine` script) and computer players (its `AI` script). `data.js` and `rules.js` carry Patrick's playtest changes (below). They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
+- `table.js` lays the screens out from the engine's parts (`engine/scene.js`) and `theme.js` holds their sizes and colours: nothing in this game draws a page of its own. The computer players' next move is the table's `cue` (online, only the host's screen plays them). A card drawn flies in from its deck, and a chip slides to its new space (`motion`). The Undo buttons sit at the top right, left of ☰ Menu.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state. The old rules keep one object per card and share it between the card list, the decks and the lines; every copy through JSON (each move, each save) splits them, so `decode` joins them up again.
 - `pieces.js`: each player's nine number cards, the wild cards (two of each), score chips and the score track, for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
@@ -44,7 +44,7 @@ His notes: the computers played far too fast and always held the tiebreaker; few
 
 ## Settings (2026-12-25)
 
-Settings is the engine's screen, with Show every tip again. The rows and the parts of Reset game data are in `look.js` (`settings`, `resets`).
+Settings is the engine's screen, with Show every tip again. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
 
 ## Earlier rulings
 

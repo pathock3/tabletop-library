@@ -83,3 +83,15 @@ test('table layouts: the time of the touch goes with a move, and a clock stops w
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
+test('table layouts: the computers go on behind a card you look at, wait behind the menu, and the menu has its own log (Stackjack)', { skip }, async () => {
+  const p = await page('stackjack', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-stackjack-game')).state.g, title = () => (p.d.querySelector('.t-sheet .t-title') || {}).textContent;
+  try {
+    tap(p, button(p, /^New Game/)); await later(60); assert.equal(title(), 'Welcome'); tap(p, button(p, /^Got it/)); if (title()) tap(p, button(p, /^Got it/));
+    assert.ok(p.d.querySelector('.t-root').style.getPropertyValue('--u') > 0, 'sizes');
+    for (let k = 0; k < 30 && !button(p, /^Pass/); k++) { if (title()) tap(p, button(p, /^Got it/)); await later(200); }
+    if (!g().pending) tap(p, button(p, /^Pass/)); if (title()) tap(p, button(p, /^Got it/));
+    tap(p, p.d.querySelector('[aria-label=Menu]')); assert.ok(button(p, /^Log$/) && button(p, /^Watch a replay/) && !button(p, /^Game log/)); const n = g().log.length; await later(1100); assert.equal(g().log.length, n, 'they wait'); tap(p, button(p, /^Back to/));
+    if (g().phase === 'play' && !g().pending) { tap(p, p.d.querySelector('.line .t-card')); assert.ok(button(p, /^Close/)); await later(1100); assert.ok(g().log.length > n, 'they go on'); }
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});

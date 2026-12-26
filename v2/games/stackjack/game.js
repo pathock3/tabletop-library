@@ -1,8 +1,8 @@
 /* =====================================================================
    Stackjack on the engine (TL.defineGame). The rules and the computer players are the old game's own scripts (rules.js is
-   its Engine, ai.js its AI), with Patrick's playtest changes of Dec 24 listed in data.patches.json and rules.patches.json
-   (turns around the table, 4/3/2/1 points and 0 for a bust, one each of 1 to 8, land on exactly 21, two rows of wildcards); the screens are
-   the v1 screens (look.js).
+   its Engine, ai.js its AI), with Patrick's playtest changes of Dec 24
+   (turns around the table, 4/3/2/1 points and 0 for a bust, one each of 1 to 8, land on exactly 21, two rows of wildcards); the table
+   is laid out in table.js from the engine's parts.
    The state is { g }: the old game's own state as it always was. Every action at this screen is one move, made by the
    screen's seat, as v1 made them: your hits and stands, your answers, and the computer players' (its screen plays each on
    its turn). The old rules say who may act and refuse anything else.
@@ -38,8 +38,7 @@ const StackjackGame = (() => {
     seats: { min: 1, max: 1 },
     components: StackjackPieces.components, faces: StackjackPieces.faces, layout: StackjackPieces.layout,
     theme: 'felt',
-    // its own screens: the v1 screens themselves (look.js, look-ui.js), the engine running everything else
-    look: (typeof window !== 'undefined' ? window : globalThis).StackjackLook, dock: { x: 'right', y: 'top', dx: 120, narrow: { x: 'left', y: 'top' } },
+    table: StackjackTable, dock: { x: 'right', y: 'top', dx: 120, narrow: { x: 'left', y: 'top' } },
     help: D.texts.steps.map(x => x.title + ': ' + x.text).join('\n\n'),
     // options: the seats (you against Easy, Medium and Hard) and the old game's switches; the seed deals the cards
     setup: o => { const opt = o.options || {}; return { g: E.newGame({ seats: opt.seats, seed: o.seed | 0, quick: opt.quick, friendly: opt.friendly, showAll: opt.showAll }) }; },

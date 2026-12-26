@@ -13,7 +13,7 @@
        moves(t)              extra moves for the screen: one that takes the pieces a player picks (ui.select), say
        screen(t)             the table: a part (or a list of them)
        front(t)              the main menu; t.saved, t.savedGame(), and buttons with go: { players, options } or do: 'continue'
-       sheets: { name(t, arg) -> { title, kids, look, stay } }        pop-ups, opened by a part's `open: 'name'`
+       sheets: { name(t, arg) -> { title, kids, look, stay } }        pop-ups, opened by a part's `open: 'name'` (live: true, what happens by itself goes on behind it)
        menu(t)               the rows of the one menu (t.menu)
        after(t, move, before)      something to do after a move made here (open a pop-up)
        roll: { ms, sound, when(move, before) }      a move that rolls: for ms the dice (t.die with sides) tumble through other faces and
@@ -31,7 +31,9 @@
                              seen opens as a pop-up (sheets.tip(t, tip) draws it; without it: title, text, Got it). The rows 'tips' and 'again' of
                              Settings are then the engine's. tipKey: the name they are kept under ('tips'; with a * each has its own).
                              tipNote: 'Tap to close'   as a note above the table instead (.t-tip), there while it is true and until it is tapped
-       motion                how pieces move when they change place: { ms, enter: 'right' | 'fade' } (engine/motion.js); true for the usual
+       motion                how pieces move when they change place: { ms, enter: 'right' | 'fade' } (engine/motion.js); true for the usual.
+                             from(piece, zone): the key of the part a new piece flies in from (its deck); glow: true, a new one lights up as it lands
+       sizes(t)              sizes for the whole theme, worked out from t.W and t.H: { '--u': 1.2 }
        stamp(move, t)        what every move made at this screen carries besides: { now: t.clock() }, the time of the touch
        pause(t, on)          a game with a clock: on when nobody can see the table (the main menu, Settings, a sheet that returns stops: true, the page
                              hidden), off when it is back
@@ -130,7 +132,7 @@
     return ({ cls: p.rolled ? 'roll' : '', inner: `<i>${esc(p.icon === undefined ? p.value : p.icon)}</i>${p.text ? rich(p.text) : ''}` });
   }, o => o);
   part('token', (p, c) => ({ tag: 'span', inner: (p.icon !== undefined ? `<i>${typeof p.icon === 'object' ? c.draw(p.icon) : esc(p.icon)}</i>` : '') + (p.text !== undefined ? rich(p.text) : '') }), withText);
-  // a zone: its pieces in order, each drawn as the game says (game.table.pieces)
+  // a zone: its pieces in order, each drawn as the game says (game.table.pieces), then its kids
   part('zone', (p, c) => c.zone(p), (name, o) => Object.assign({ name, zone: name }, typeof o === 'string' ? { look: o } : o));
 
   // ---------------- drawing: a string, then only what changed on the page ----------------
@@ -260,8 +262,8 @@
       piece: (x, zone) => pieceOf(x, { name: zone || '' }, {}, 0), fx: list => effects(list),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(),
       camera: (view, x) => TL.camera.create(view, Object.assign({ speed: t.speed, reduced: () => !!(reducedQ && reducedQ.matches) }, x || {})),
-      // the one menu's rows: 'settings' | 'library' | 'engine' (the engine's own rows) | a part; look: of the rows the engine writes; icons: with their pictures
-      menu: (rows, look, icons) => [].concat(...rows.map(r => (r === 'engine' ? (TL.menu ? TL.menu.items() : []).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'library' ? (t.lib ? [{ is: 'link', text: '‹ Library', href: t.home, look: 'button' + (look ? ' ' + look : '') }] : []) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
+      // the one menu's rows: 'settings' | 'library' | 'engine' (the engine's own rows; { engine: { ownLog: true } } for a game that shows its own log) | a part; look: of the rows the engine writes; icons: with their pictures
+      menu: (rows, look, icons) => [].concat(...rows.map(r => (r === 'engine' || (r && r.engine) ? (TL.menu ? TL.menu.items(r.engine) : []).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'library' ? (t.lib ? [{ is: 'link', text: '‹ Library', href: t.home, look: 'button' + (look ? ' ' + look : '') }] : []) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
     };
     for (const [name, make1] of Object.entries(BUILD)) t[name] = (...a) => Object.assign({ is: name }, make1(...a));
     const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
@@ -283,7 +285,7 @@
       zone(p) {
         const z = (t.view.zones || {})[p.name] || {}, items = z.items || [];
         const inner = items.map((x, i) => c.draw(pieceOf(x, p, z, i))).join('');
-        return { cls: items.length ? '' : 'empty', inner: inner || (p.empty === undefined ? '' : typeof p.empty === 'object' ? c.draw(p.empty) : `<span class="t-none">${rich(p.empty)}</span>`) };
+        return { cls: items.length ? '' : 'empty', inner: (inner || (p.empty === undefined ? '' : typeof p.empty === 'object' ? c.draw(p.empty) : `<span class="t-none">${rich(p.empty)}</span>`)) + kids(p, c) };
       },
     });
     const keyOf = n => n.key || (n.is + ':' + (n.text || n.label || n.piece || ''));
@@ -304,7 +306,7 @@
     function sheetPart() {
       if (!sheet) return null;
       const f = sheet.name === '_choose' ? (x, list) => ({ look: 'choose', kids: list.map((m, i) => ({ is: 'button', key: 'choose-' + i, text: (i + 1) + '. ' + ((m.ui && (m.ui.label || m.ui.button)) || m.move), move: m })) }) : sheet.name === 'menu' && S.menu ? () => ({ title: 'Menu', look: 'menu', kids: S.menu(t) }) : (S.sheets || {})[sheet.name] || (sheet.name === 'tip' ? (t, q) => ({ title: q.title, kids: [t.page(q.text), t.button('Got it', { look: 'go', close: true })] }) : null); if (!f) throw new Error('table: there is no sheet "' + sheet.name + '"');
-      const x = f(t, sheet.arg); if (!x) return null; stops = !!x.stops;
+      const x = f(t, sheet.arg); if (!x) return null; stops = !!x.stops; live = !!x.live;
       return { is: 'box', cls: 't-shade', look: x.shade, shade: true, key: 'sheet', close: x.stay ? undefined : true, self: true, kids: { is: 'box', cls: 't-sheet', look: x.look, key: 'sheet-' + sheet.name, kids: [x.title !== undefined ? { is: 'title', text: x.title } : null].concat(x.kids) } };
     }
     // a first-time tip as a note above the table (tipNote)
@@ -315,24 +317,25 @@
       const q = note; return { is: 'button', cls: 't-tip', key: 'tip', kids: [{ is: 'title', text: q.title }, { is: 'text', text: q.text }, { is: 'text', look: 'small', text: S.tipNote }], run: () => { t.tips.see(q.key); note = null; } };
     }
     function redraw() {
-      if (!frame && !o.front) return; stops = false;
+      if (!frame && !o.front) return; stops = live = false;
       if (S.tip && !S.tipNote && !o.front && !sheet && !ending && t.tips.on()) { const q = [].concat(S.tip(t) || []).find(q => q && !t.tips.seen(q.key)); if (q) { t.tips.see(q.key); sheet = { name: 'tip', arg: q }; } }
       nodes = []; if (frame) touch(frame);
       const tree = [].concat((o.front ? S.front : S.screen)(t), notePart(), sheetPart(), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
       const T = doc.createElement('template'); T.innerHTML = `<div>${c.draw(tree)}</div>`;
       const M = S.motion, before = M && !t.still() ? (first1 && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null;
+      if (S.sizes) for (const [k, v] of Object.entries(S.sizes(t))) R.style.setProperty(k, v);
       const next = T.content.firstChild; for (const a of R.attributes) next.setAttribute(a.name, a.value);
       if (doc !== T.content.ownerDocument) doc.adoptNode(next);
       const dealt = new Set(R.querySelectorAll('[data-deals]')); morph(R, next); just = null; fits(); deal([...R.querySelectorAll('[data-deals]')].filter(e => !dealt.has(e)));
       for (const e of R.querySelectorAll('[data-field]')) { const v = String(nodes[+e.dataset.field].n.value === undefined ? '' : nodes[+e.dataset.field].n.value); if (e.value !== v) e.value = v; }
-      if (before && before.size) glide(before, M === true ? {} : M);
+      if (before && (before.size || M.from)) glide(before, M === true ? {} : M);
       first1 = false;
       if (S.drawn) S.drawn(t);
-      if (S.cue && frame) cued(sheet || rolling ? null : S.cue(t));
+      if (S.cue && frame) cued((sheet && !live) || setting || rolling ? null : S.cue(t));
       rest();
     }
     // is the table out of sight? then a game with a clock stops it
-    let stops = false, gone = false, setting = false, resting = null;
+    let stops = false, live = false, gone = false, setting = false, resting = null;
     function rest() { const on = stops || gone || setting || !!doc.hidden; if (!S.pause || o.front || !frame || on === resting) return; resting = on; S.pause(t, on); }
     // new cards that are dealt: face down, then turned up, one after another
     function deal(list) {
@@ -355,7 +358,8 @@
     // pieces that changed place glide there; ones that were not here come in as the game says
     function glide(before, M) {
       const news = [...R.querySelectorAll('[data-piece]')].filter(e => !before.has(e.dataset.key));
-      TL.motion.play(R, before, { sel: '[data-piece]', ms: M.ms || 380, mark: null, only: e => before.has(e.dataset.key) });
+      const from = e => { const z = e.closest('[data-zone]'), k = M.from(e.dataset.piece, z ? z.dataset.zone : ''); return k ? R.querySelector(`[data-key="${CSS_ESC(k)}"]`) : undefined; };
+      TL.motion.play(R, before, { sel: '[data-piece]', ms: M.ms || 380, mark: M.glow ? undefined : null, from, only: e => before.has(e.dataset.key) || !!M.from });
       if (M.enter) news.forEach((e, i) => { if (e.animate) e.animate([{ transform: M.enter === 'right' ? 'translateX(60vw)' : 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 18, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' }); });
     }
     // what happens by itself at this moment of the game
@@ -440,7 +444,7 @@
           if (w === 'continue') { if (o.front) o.resolve({ action: 'continue', file: n.file }); return; }
           if (w === 'home') { gone = true; rest(); sheet = null; last = ''; cueNow = null; clearTimeout(cueT); landing = n.at || null; if (ending) { const e = ending; ending = null; e.resolve('home'); } else if (o.onHome) o.onHome(); return; }
           if (w === 'again') { sheet = null; if (ending) { const e = ending; ending = null; e.resolve('again'); } else if (o.onAgain) o.onAgain(); return; }
-          if (w === 'settings') { setting = true; rest(); TL.settings.open(() => { setting = false; if (R.isConnected) redraw(); }); return; }
+          if (w === 'settings') { setting = true; redraw(); TL.settings.open(() => { setting = false; if (R.isConnected) redraw(); }); return; }
           if (w === 'menu') { sheet = null; redraw(); if (o.onMenu) o.onMenu(id); return; }
           if (w === 'help' && o.front) { o.front.help(); return; }
           if (w === 'replay' && o.onReplay) o.onReplay(() => redraw());
