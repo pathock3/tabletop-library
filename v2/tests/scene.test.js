@@ -191,3 +191,45 @@ test('table layouts: a picture above the table (the camera\'s copy, a film\'s ac
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
+
+test('table layouts: a menu that would not fit is drawn smaller, just enough, and scrolls when that is not enough (whole)', { skip }, async () => {
+  const p = await page('kingslayer', {}), P = p.w.Element.prototype, tall = { menu: 700 }, E = () => p.d.querySelector('.is-front [data-whole]');
+  // (no layout in a test page: its height is made up here)
+  const fake = (name, f) => Object.defineProperty(P, name, { configurable: true, get() { return f(this); } });
+  fake('clientWidth', () => 1180); fake('clientHeight', e => (e === E() && e.style.height ? parseFloat(e.style.height) : 788)); fake('scrollHeight', e => (e === E() ? tall.menu : 0));
+  const again = () => p.w.dispatchEvent(new p.w.Event('resize')), k = () => +(/scale\((.*)\)/.exec(E().style.transform) || [0, 1])[1];
+  try {
+    tap(p, button(p, /^Take the throne/)); tap(p, button(p, /^Begin/)); await later(60); p.w.APP.toStart(); await later(60); assert.ok(button(p, /^Continue/));
+    again(); assert.equal(k(), 1, 'it fits'); assert.equal(E().style.width, '');
+    tall.menu = 876; again(); assert.ok(k() > .88 && k() <= 788 / 875, 'as big as it goes: ' + k()); assert.ok(Math.abs(parseFloat(E().style.height) * k() - 788) < 1, 'and it still fills the screen');
+    tall.menu = 5000; again(); assert.equal(k(), 1); assert.equal(E().style.overflowY, 'auto', 'far too long: it scrolls'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+test('table layouts: a note goes with the screen it was said on, and Undo is on the table only where nothing beside it is free (Thrift Shop)', { skip }, async () => {
+  const p = await page('thrift-shop', {}), $ = q => p.d.querySelector(q), t = () => p.w.APP.table.t, size = (w, h) => { p.w.innerWidth = w; p.w.innerHeight = h; p.w.dispatchEvent(new p.w.Event('resize')); };
+  try {
+    tap(p, button(p, /^Go thrifting/)); await later(60); t().toast('Hand full', 60000); tap(p, button(p, /^Start$/)); assert.equal($('.t-toast').textContent, 'Hand full', 'still the thrift');
+    t().play({ move: 'endThrift' }); assert.equal(t().view.g.phase, 'build'); assert.ok(!$('.t-toast'), 'the thrift is over, and so is its note');
+    size(1180, 820); assert.ok($('.corner .t-undo')); assert.ok($('.tl-dock').hidden, 'a part of the table'); size(820, 1180); assert.ok(!$('.t-undo')); assert.ok(!$('.tl-dock').hidden, 'in the corner under the table');
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+test('table layouts: a page loaded again goes back to its table where the game asks for it; a fresh one shows the main menu (reload)', { skip }, async () => {
+  const p = await page('one-more', {}); let kept, tab; const at = () => p.w.sessionStorage.getItem('tl2-at-table');
+  try { tap(p, button(p, /^Play$/)); tap(p, button(p, /^Pass and Play/)); await later(60); tap(p, p.d.querySelector('[data-key=draw]')); kept = p.all(); tab = at(); assert.ok(tab); p.w.APP.toStart(); assert.equal(at(), null, 'left for the main menu'); } finally { p.close(); }
+  for (const [session, table] of [[{ 'tl2-at-table': tab }, true], [{}, false], [{ 'tl2-at-table': 'another' }, false]]) {
+    const q = await page('one-more', kept, session); try { assert.equal(!q.d.querySelector('.tl-front'), table); assert.equal(!!button(q, /^Continue/), !table); assert.deepEqual(q.errors, []); } finally { q.close(); }
+  }
+  const s = await page('stackjack', {}); try { tap(s, button(s, /^New Game/)); await later(60); assert.equal(s.w.sessionStorage.getItem('tl2-at-table'), null, 'only where it is asked for'); } finally { s.close(); }
+});
+test('say: a reaction that is to cover nothing goes to the highest free place, narrower if that helps', () => {
+  const { TL, box } = world(null), rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+  const at = busy => {
+    const el = { style: { maxWidth: '520px', setProperty() {} }, offsetTop: 10, offsetHeight: 50, classList: { add() {} }, setAttribute() {}, remove() {}, get offsetWidth() { return Math.min(300, parseInt((/(\d+)px/.exec(el.style.maxWidth) || [0, 520])[1], 10)); } };
+    const doc = { getElementById: () => ({}), createElement: () => el, defaultView: { setTimeout() {}, getComputedStyle: () => ({ position: 'absolute' }) } };
+    TL.say({ ownerDocument: doc, querySelectorAll: q => (/tl-say/.test(q) ? [] : busy.map(r => ({ contains: () => false, closest: () => null, getBoundingClientRect: () => r }))), appendChild() {}, style: {}, getBoundingClientRect: () => rect(0, 0, 400, 800) }, 'Mine!', { clear: ['bar'] });
+    const x = parseFloat(el.style.left), y = parseFloat(el.style.top), w = el.offsetWidth; for (const r of busy) assert.ok(x + w / 2 <= r.left || x - w / 2 >= r.right || y + 50 <= r.top || y >= r.bottom || Number.isNaN(x), 'it lies on nothing'); return [x, y, w];
+  };
+  assert.deepEqual(at([]), [200, 10, 300]); assert.ok(at([rect(0, 0, 390, 120)])[1] >= 120, 'below what is at the top');
+  const [x, y, w] = at([rect(0, 0, 150, 800), rect(150, 300, 250, 500)]); assert.ok(w < 300 && x > 200 && y < 300, 'narrower, beside it'); assert.ok(Number.isNaN(at([rect(0, 0, 390, 800)])[0]), 'no free place: the top, as ever'); assert.ok(box);
+});

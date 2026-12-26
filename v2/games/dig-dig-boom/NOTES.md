@@ -56,8 +56,8 @@ What differs from the screen before it (December 21 to 26):
 ### Different from v1
 
 - The Escape Bonus is rolled by the engine as the round ends; the tally still shows it when its die lands.
-- A game is saved by the engine (one game, solo or two players); Continue is on the front screen. After a reload the screen picks up at the
-  step your game is at (the Prep screen, your Dig, the end), not a Leaderboard playback that was showing.
+- A game is saved by the engine (one game, solo or two players). A reload goes straight back to the step your game is at (the Prep screen,
+  your Dig, the end; `reload: 'table'`), not to a Leaderboard playback that was showing; a fresh visit shows Continue on the front screen.
 
 ## December 22: the table camera, Playtest kept, two players on a sideways iPad
 

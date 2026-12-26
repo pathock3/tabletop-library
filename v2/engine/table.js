@@ -45,7 +45,7 @@
      hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the
                          screen while someone else takes a private turn)
      dock                where the buttons sit: { x: 'left' | 'right', y: 'top' | 'bottom', dx, dy (pixels in from that corner) }, or a function giving that (asked again at each redraw,
-                         so the buttons can move off whatever this screen needs); false: no buttons (a game's own screen has Undo and the menu in its own menu);
+                         so the buttons can move off whatever this screen needs; it may also answer 'table' or false); within: px, for a table that is at most so wide and in the middle of the screen: the corner is the table's; narrow: { x, y, dx, dy, upTo }: another place on a narrow screen (upTo: 480 px wide, or as it says); false: no buttons (a game's own screen has Undo and the menu in its own menu);
                          'table': Undo is a part of the game's own table instead (t.undo(), scene.js)
      undo                the game's own Undo, used instead of the toolkit's when nobody is connected (optional):
                          { can(mode, seat), run(mode, seat), why(mode, seat), seat(), fairText, playtestText }; mode is 'fair' or 'playtest'.
@@ -134,7 +134,7 @@
       let want = false; try { want = !!h.relay.wants(action); } catch (e) { want = false; }
       if (want) s.conns.forEach(c => c.send({ t: 'act', action: JSON.parse(JSON.stringify(action)) }));
     };
-    const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), redo: () => doRedo(), can: () => able(), refresh: () => refresh(), leave: () => { endSession('', true); closeRoom(); },
+    const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), redo: () => doRedo(), can: () => able(), docked: () => docked(), refresh: () => refresh(), leave: () => { endSession('', true); closeRoom(); },
       // the undo rule: 'fair' or 'playtest' (a row on the Settings screen, settings.js)
       setMode: v => { S.mode = v === 'playtest' ? 'playtest' : 'fair'; refresh(); } };
     TL.table = api;
@@ -172,11 +172,12 @@
     const style = doc.createElement('style'); style.textContent = CSS; doc.head.appendChild(style);
     const dock = doc.createElement('div'); dock.className = 'tl-dock';
     // where the buttons sit; dx / dy (pixels) move them in from that corner, beside a game's own button there
-    // narrow: { x, y, dx, dy }: another place for them on a phone (480 px wide or less), where Undo is also only its arrow
-    const small = () => (root.innerWidth || 1000) <= 480;
-    const placeDock = d => { d = d || {}; if (d.narrow && small()) d = d.narrow; dock.dataset.x = d.x || 'left'; dock.dataset.y = d.y || 'bottom'; const edge = (side, n) => (n ? `calc(max(8px, env(safe-area-inset-${side})) + ${Number(n) || 0}px)` : ''); dock.style.left = dock.dataset.x === 'left' ? edge('left', d.dx) : ''; dock.style.right = dock.dataset.x === 'right' ? edge('right', d.dx) : ''; dock.style.top = dock.dataset.y === 'top' ? edge('top', d.dy) : ''; dock.style.bottom = dock.dataset.y === 'bottom' ? edge('bottom', d.dy) : ''; };
-    const putDock = () => placeDock(typeof h.dock === 'function' ? null : h.dock); putDock();
-    if (root.addEventListener) root.addEventListener('resize', putDock);
+    // narrow: { x, y, dx, dy, upTo }: another place for them on a phone (480 px wide or less, or upTo), where Undo is also only its arrow
+    const small = d => (root.innerWidth || 1000) <= (d.narrow.upTo || 480);
+    const placeDock = d => { d = d || {}; if (d.narrow && small(d)) d = d.narrow; dock.dataset.x = d.x || 'left'; dock.dataset.y = d.y || 'bottom'; const mid = d.within ? Math.max(0, Math.round(((root.innerWidth || 0) - d.within) / 2)) : 0, edge = (side, n) => (n ? `calc(max(8px, env(safe-area-inset-${side})) + ${Number(n) || 0}px)` : ''); dock.style.left = dock.dataset.x === 'left' ? edge('left', (d.dx || 0) + mid) : ''; dock.style.right = dock.dataset.x === 'right' ? edge('right', (d.dx || 0) + mid) : ''; dock.style.top = dock.dataset.y === 'top' ? edge('top', d.dy) : ''; dock.style.bottom = dock.dataset.y === 'bottom' ? edge('bottom', d.dy) : ''; };
+    const docked = () => { if (typeof h.dock !== 'function') return h.dock; try { return h.dock(); } catch (e) { return null; } };
+    const putDock = () => { const d = docked(); if (d && d !== 'table') placeDock(d); }; placeDock(typeof h.dock === 'object' ? h.dock : null);
+    if (root.addEventListener) root.addEventListener('resize', () => { putDock(); refresh(); });
     dock.innerHTML = `<button class="tl-b tl-undo" aria-label="Undo">${ICON.undo}<span>Undo</span></button><button class="tl-b tl-redo" aria-label="Redo" hidden>${ICON.redo}</button><button class="tl-b tl-more" aria-label="New engine menu: undo, online play, watching">${ICON.more}</button>`;
     const block = doc.createElement('div'); block.className = 'tl-block'; block.hidden = true; block.innerHTML = '<div class="tl-pill"></div>';
     ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t => block.addEventListener(t, e => { e.stopPropagation(); if (t !== 'touchstart' && t !== 'pointerdown') e.preventDefault(); }, true));
@@ -206,7 +207,7 @@
       const inGame = (() => { try { return !!h.inGame(); } catch (e) { return false; } })();
       const s = S.session, inf = curInfo();
       if (s && s.role === 'host' && inf && inf.humans && String(inf.humans) !== String(s.humans)) { s.humans = inf.humans.slice(); return syncRoles(); }          // (a new game with other people's seats in it)
-      dock.hidden = h.dock === false || h.dock === 'table' || !(inGame || s);          // ('table': they are parts of the game's own table, t.undo())
+      const at = docked(); dock.hidden = at === false || at === 'table' || !(inGame || s);          // ('table': they are parts of the game's own table, t.undo())
       online.hidden = !(s || S.room);
       if (s || S.room) {
         let who, wait = false;
@@ -216,7 +217,7 @@
         const t = '<i' + (wait ? ' class="tl-wait"' : '') + '></i>' + (s && s.role === 'host' && s.conns.length > 1 ? s.conns.filter(c => c.state === 'open').length : '') + '<span>' + esc(who) + '</span>';
         if (online.dataset.t !== t) { online.dataset.t = t; online.innerHTML = t; online.classList.remove('mini'); clearTimeout(S.miniT); S.miniT = setTimeout(() => online.classList.add('mini'), 6000); }          // (news in words, then only its dot, so it does not sit on the game's title)
       }
-      if (typeof h.dock === 'function') { let d = null; try { d = h.dock(); } catch (e) { d = null; } placeDock(d); }          // (a game whose free corner moves from screen to screen)
+      if (typeof h.dock === 'function' && !dock.hidden) placeDock(at);          // (a game whose free corner moves from screen to screen)
       const u = $('.tl-undo'), r = $('.tl-redo');
       const can = able();
       u.classList.toggle('off', !can.undo); u.hidden = !can.shown;

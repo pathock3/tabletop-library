@@ -31,7 +31,7 @@ const ThriftShopGame = (() => {
     seats: { min: 1, max: 1 },
     components: ThriftShopPieces.components, faces: ThriftShopPieces.faces, layout: ThriftShopPieces.layout,
     theme: 'wood',
-    table: ThriftShopTable, dock: { x: 'left', y: 'bottom' },
+    table: ThriftShopTable, dock: { x: 'left', y: 'bottom', stage: true },
     // options.settings: the main menu's own (bots, rounds, the thrift's seconds, …), as the old game took them
     setup: o => ({ g: E.newGame({ seed: o.seed | 0, settings: (o.options && o.options.settings) || {} }) }),
     active: () => [ME],

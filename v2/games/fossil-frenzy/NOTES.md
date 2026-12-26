@@ -33,7 +33,8 @@ What differs from v1:
 - One game in progress is kept (the engine's save), not one per way of playing. Choosing Campaign or Pass & Play with a game in progress asks first and says which kind it is.
 - Pass & Play's rings and the rules reminders already given are remembered while the page is open; the rings also through a reload.
 - The Campaign's progress is the engine's (shared with the earlier /v2/ page); "Unlock all opponents" opens every level there; the engine's Reset game data clears it (Campaign progress).
-- The match chime plays as the second tile turns over (the engine's sound for the move) rather than when the halves meet in the film.
+- The match chime plays as the second tile turns over (the engine's sound for the move) rather than when the halves meet in the film; for a computer's match too, once, with its second tile.
+- Undo is a part of the table (`dock: 'table'`, `t.undo`): beside Tiles on a wide screen, at the top left above the board on an upright one, and under the buttons of the results. What an opponent says goes to the highest place where it covers nothing (`clear`).
 
 ## Known limits
 

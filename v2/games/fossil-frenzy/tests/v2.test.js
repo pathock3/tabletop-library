@@ -124,3 +124,10 @@ test('the characters and your top three (Patrick, Dec 24): each level is an oppo
   assert.deepEqual(G.campaignResult(s).tops, { 'level:novice': { entry: { diff: -5, me: 18, them: 23 }, o: { keep: 3, by: ['diff', 'me'] } } }, 'a loss goes on the list too, with its score');
   assert.equal(G.campaignResult(Object.assign({}, s, { players: [{ points: 30 }, { points: 12 }], result: { winners: [0] } })).tops['level:novice'].entry.diff, 18);
 });
+
+test('its sounds: a computer that finds a map gives one flip and one chime, with its second tile (as in version 1)', () => {
+  let s = TL.newGame(G, { seats: 2, seed: 3, level: 0, players: [{ kind: 'bot', level: 'easy' }, { kind: 'bot', level: 'easy' }] });
+  const x = s.tiles.findIndex(t => !t.gem), pair = s.tiles.findIndex((t, i) => i !== x && !t.gem && t.value === s.tiles[x].value), other = s.tiles.findIndex(t => !t.gem && t.value !== s.tiles[x].value);
+  const heard = second => { let a = s; return [['peek', { tid: x }], ['flipOther', { tid: second }], ['flipOwn', {}]].map(([move, args]) => { const r = TL.apply(G, a, a.turn, { move, args }); assert.ok(r.ok, r.error); const out = [].concat(G.soundFor(a, r.state, { move, args }, a.turn) || []).map(q => q.name || q); a = r.state; return out.join('+'); }); };
+  assert.deepEqual(heard(pair), ['peek', 'flip+match', '']); assert.deepEqual(heard(other), ['peek', 'flip+miss', '']);
+});

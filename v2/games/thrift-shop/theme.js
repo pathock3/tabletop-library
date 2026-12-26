@@ -26,7 +26,8 @@ const ThriftShopTheme = String.raw`
 .t-stage > .topbar, .t-stage > .handwrap { flex: none; }
 .rotate { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 30; background: var(--gold); color: var(--ink); border-radius: 14px; padding: 8px 12px; font-weight: 800; font-size: 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .topbar { height: 106px; display: flex; align-items: stretch; }
-.menubtn { width: 56px; border-radius: 14px; background: #0008; border: 2px solid var(--gold-d); font-size: 28px; flex: none; }
+.corner { width: 56px; flex: none; gap: 6px; } .menubtn { flex: 1; min-height: 0; width: 56px; border-radius: 14px; background: #0008; border: 2px solid var(--gold-d); font-size: 28px; }
+.undobtn { display: grid; place-items: center; } .undobtn svg { width: 28px; height: 28px; } .undobtn.dim { opacity: .45; }
 .invitecard { flex: 1; border-radius: 14px; background: linear-gradient(170deg, #fff8e4, #ecdcae); color: var(--ink); border: 3px solid var(--gold-d); display: flex; flex-direction: column; justify-content: center; }
 .invitecard .h2 { align-items: baseline; gap: 10px; }
 .invitecard .h2 .small { font-family: var(--sans); font-weight: 800; text-transform: uppercase; color: #7a5410; }
@@ -179,7 +180,7 @@ const ThriftShopTheme = String.raw`
 .bulb { width: 11px; height: 11px; border-radius: 50%; background: #ffe9a8; box-shadow: 0 0 10px 3px #ffd36a; animation: bulb 1.1s infinite alternate; animation-delay: var(--d); }
 @keyframes bulb { to { opacity: .35; box-shadow: 0 0 3px 0 #ffd36a; } }
 .open { position: absolute; right: -14px; top: -20px; transform: rotate(8deg); background: #e0584f; color: #fff; font-weight: 900; letter-spacing: 3px; font-size: 14px; padding: 4px 12px; border-radius: 8px; border: 3px solid #fff6dc; box-shadow: 0 0 14px #ff6a6a; animation: bulb 1.4s infinite alternate; }
-.hero { position: relative; flex: 1; min-height: 0; width: min(760px, 100%); display: flex; align-items: flex-end; justify-content: center; margin-top: 30px; padding-bottom: 4px; }
+.hero { position: relative; flex: 1; min-height: 130px; width: min(760px, 100%); display: flex; align-items: flex-end; justify-content: center; margin-top: 30px; padding-bottom: 4px; }
 .fanwrap { position: absolute; left: 0; right: 0; bottom: 4%; height: 62%; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .fc { position: absolute; bottom: 0; height: 58%; aspect-ratio: .78; transform: translateX(calc(var(--x) * 5.6)) rotate(var(--r)); transform-origin: 50% 110%; filter: drop-shadow(0 6px 4px #0006); }
 .fc .hc { height: 100%; width: 100%; pointer-events: none; animation: sway 4s ease-in-out infinite alternate; }
@@ -188,7 +189,7 @@ const ThriftShopTheme = String.raw`
 .shopper svg { width: 100%; height: 100%; display: block; }
 .bubble { position: absolute; right: -34px; top: 6%; background: #fff6dc; color: var(--ink); font-weight: 900; font-size: 13px; padding: 4px 10px; border-radius: 12px; border: 2px solid var(--ink); transform: rotate(8deg); white-space: nowrap; }
 @keyframes bob { 50% { transform: translateY(-6px) rotate(-1deg); } }
-.tags { display: flex; gap: 12px; align-items: flex-end; justify-content: center; flex-wrap: wrap; padding: 10px 14px 6px; width: min(760px, 100%); flex: none; position: relative; z-index: 6; }
+.tags { display: flex; gap: 12px; align-items: flex-end; justify-content: center; flex-wrap: wrap; padding: 10px 14px 6px; width: min(760px, 100%); flex: none; position: relative; z-index: 6; } .tags.four { width: min(1000px, 100%); }          /* (with Continue in it, still one row on a sideways iPad) */
 .tag { position: relative; min-height: 64px; min-width: 150px; padding: 8px 24px 8px 38px; background: linear-gradient(#fff6dc, #ecdcae); color: var(--ink); border: 3px solid #7a5410; border-radius: 6px 22px 22px 6px; font-size: 20px; font-weight: 900; box-shadow: 0 6px 0 #0008; display: flex; flex-direction: column; justify-content: center; text-align: left; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0); }
 .tag::before { content: ""; position: absolute; left: 10px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: #17595a; border: 3px solid #7a5410; }
 .tag b, .tag .w { font-family: var(--serif); }

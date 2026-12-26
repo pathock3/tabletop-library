@@ -4,6 +4,8 @@
      TL.say(root, 'Har! Mine, all mine!', { who: 'Captain Barnaby Gull', face: '🐦', colour: '#e8c14a' })
    A small speech bubble pops in at the top of root (or o.at: 'bottom'), stays a moment (o.ms, about 2.6 seconds) and
    fades away by itself. It never takes a tap (taps go through to the game), and a newer line replaces the one showing.
+   clear: [looks]: it covers nothing: it goes to the highest place where it lies on no words, button, piece or drawing of the table, nor on
+   a part with one of those looks (where words will come), narrower if that helps. No such place: the top, as without it.
    It is read out to screen readers once. Reduced motion: it simply shows and goes. Any game's look can use it.
    ===================================================================== */
 (function (root) {
@@ -30,9 +32,22 @@
     el.innerHTML = (o.face ? `<span class="f" aria-hidden="true">${esc(o.face)}</span>` : '') + `<span>${o.who ? `<span class="w">${esc(o.who)}</span>` : ''}${esc(text)}</span>`;
     if (getComputedStyleSafe(where) === 'static') where.style.position = 'relative';
     where.appendChild(el);
+    if (o.clear) find(where, el, o.clear);
     const ms = o.ms || 2600, win = doc.defaultView || root;
     win.setTimeout(() => { el.classList.add('out'); win.setTimeout(() => el.remove(), 480); }, ms);
     return el;
+  }
+  function find(where, el, looks) {
+    const R = where.getBoundingClientRect(), safe = el.offsetTop, gap = 6; if (!R.width || !R.height) return;
+    const busy = [...where.querySelectorAll('.t-text, .t-count, .t-button, .t-title, .t-space, .t-art, [data-piece], [data-n]' + looks.map(x => ', .' + x).join(''))]
+      .filter(e => !e.contains(el) && !e.closest('[data-fx]')).map(e => e.getBoundingClientRect()).filter(r => r.width > 1 && r.height > 1 && (r.width < R.width * .98 || r.height < R.height * .5)).map(r => [r.left - R.left - gap, r.top - R.top - gap, r.right - R.left + gap, r.bottom - R.top + gap]);
+    for (const wide of [520, 340, 260, 200]) {
+      el.style.maxWidth = `min(86%, ${wide}px)`; const w = el.offsetWidth, h = el.offsetHeight + 10, half = w / 2; if (!w) return;
+      for (let y = safe; y + h <= R.height - safe; y += 6) for (let d = 0; d <= R.width / 2 - half - 8; d += 12) for (const x of d ? [R.width / 2 - d, R.width / 2 + d] : [R.width / 2]) {
+        if (!busy.some(b => b[0] < x + half && b[2] > x - half && b[1] < y + h && b[3] > y)) { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.bottom = 'auto'; return; }
+      }
+    }
+    el.style.maxWidth = '';
   }
   function getComputedStyleSafe(el) { try { return (el.ownerDocument.defaultView.getComputedStyle(el) || {}).position || ''; } catch (e) { return ''; } }
   TL.say = say;

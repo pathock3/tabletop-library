@@ -28,6 +28,7 @@
                              or null for another game)
        carry                 [[name, old name], …]: what this device kept for the game before it was on the engine (saves.js, TL.saves.carry)
        toast: ms             how long a note (t.toast) stays: 1500
+       place(t)              which of its screens the table shows, as a name ('dig', 'reveal'): a note goes with the screen it was said on, however long it had left
        errors                what to say when a move is refused: { code: 'words' } or a function
        vars                  the screen's own values to start with (t.v), afresh for every new game
        cue(t)                what happens by itself at this moment: { key, fx: [effects], ms, then what a part would do (move, do, set, run) }.
@@ -88,6 +89,9 @@
      within: ms (the second tap of `confirm` is waited for so long), hold: t => … (a finger that stays on it), swipe: (t, 1 or -1) => …, self: true (only the part itself, not what lies in it), enter, grows, shrink, side (scene-drawn.js)
      shut: true (close the pop-up it is in first), fit: { cols, lines, ratio, gap } (the biggest pieces that fit in this part: sets --w and --g;
                             with tall and wide, the slimmest and the widest a piece may be, --w and --h; max: the widest; pad: [x, y])
+     whole: true (or how small it may get: .6)   on a t.screen: everything in it is on the screen at once. When it would not fit (a main menu with Continue in it, on a
+                            sideways iPad), all of it is drawn a little smaller, by just as much as it takes; still too long at its smallest (a phone on its side), it keeps its own size and scrolls. What gives
+                            way first is what the theme lets shrink: give a picture the min-height it needs
      A zone may have order: (from, to) => move: its pieces can be dragged into another order (the one under the finger is t-before or t-after). t.art(name, args,
      { crop: '.part' }) shows only that part of a drawing, as big as it goes. ui.inOrder: the pieces picked for a move are handed over as they lie, not as they were picked.
    ===================================================================== */
@@ -198,7 +202,7 @@
       const size = n.shrink && c.size && c.size(n.shrink.key), tag = r.tag || 'div', off = act ? !!(n.off || st.off) : !!n.off, why = off && n.why !== undefined, live = (act && !off) || why;
       const cls = ['t-' + n.is, n.look, r.cls, n.on ? 'on' : '', st.picked ? 'picked' : '', st.can ? 'can' : '', st.armed ? 'armed' : '', c.mark ? c.mark(n) : '', off && (tag !== 'button' || why) ? 'off' : '', n.cls].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
       if (tag === 'input') return `<input class="${esc(cls)}"${r.attr}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.label ? ` aria-label="${esc(n.label)}"` : ''}>`;
-      return `<${tag} class="${esc(cls)}"${r.attr || ''}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.zone !== undefined ? ` data-zone="${esc(n.zone)}"` : ''}${n.target !== undefined ? ` data-target="${esc(n.target)}"` : ''}${n.piece !== undefined ? ` data-piece="${esc(n.piece)}"` : ''}${n.by !== undefined ? ` data-by="${esc(n.by)}"` : ''}${n.order ? ` data-order="${c.bind(n, 'order')}"` : ''}${n.hold ? ` data-hold="${c.bind(n, 'hold')}"` : ''}${n.swipe ? ` data-swipe="${c.bind(n, 'swipe')}"` : ''}${TL.scene.drawn && TL.scene.drawn.wants(n) ? ` data-drawn="${c.bind(n, 'drawn')}"${n.side ? ' data-side="1"' : ''}` : ''}${n.fit ? ` data-fit="${esc(JSON.stringify(n.fit))}"` : ''}`
+      return `<${tag} class="${esc(cls)}"${r.attr || ''}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.zone !== undefined ? ` data-zone="${esc(n.zone)}"` : ''}${n.target !== undefined ? ` data-target="${esc(n.target)}"` : ''}${n.piece !== undefined ? ` data-piece="${esc(n.piece)}"` : ''}${n.by !== undefined ? ` data-by="${esc(n.by)}"` : ''}${n.order ? ` data-order="${c.bind(n, 'order')}"` : ''}${n.hold ? ` data-hold="${c.bind(n, 'hold')}"` : ''}${n.swipe ? ` data-swipe="${c.bind(n, 'swipe')}"` : ''}${TL.scene.drawn && TL.scene.drawn.wants(n) ? ` data-drawn="${c.bind(n, 'drawn')}"${n.side ? ' data-side="1"' : ''}` : ''}${n.fit ? ` data-fit="${esc(JSON.stringify(n.fit))}"` : ''}${n.whole ? ` data-whole="${n.whole === true ? .6 : +n.whole}"` : ''}`
         + `${live ? ` data-n="${c.bind(n, why ? 'why' : act)}"` : ''}${tag === 'button' ? (off && !why ? ' disabled' : '') : live && tag !== 'a' && !n.shade ? ' role="button" tabindex="0"' : ''}${n.label !== undefined && n.is !== 'meter' ? ` aria-label="${esc(n.label)}"` : ''}${n.style || r.style || size ? ` style="${esc(css(Object.assign({}, r.style, n.style, size && { '--k': size })))}"` : ''}>${r.inner || ''}</${tag}>`;
     };
     return c;
@@ -294,7 +298,7 @@
     const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(), flicks = new Map(), cams = new Map();
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
     const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    let frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, armed = null, armedT = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, playing, making = 0, just = null, first = true;
+    let frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, toastOn = null, armed = null, armedT = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, playing, making = 0, just = null, first = true;
 
     // ---- what the game's functions are handed ----
     // (what the status bar and the home bar of a tablet take off the screen)
@@ -309,7 +313,7 @@
       can: target => !!(G.tap[target] || G.drag[target]) || G.buttons.some(b => b.label === target),
       picks: id => (picks[id] || []).slice(), armed: k => armed === k,
       open(name, arg, over) { sheet = { name, arg, under: over ? sheet : null }; redraw(); }, close() { sheet = (sheet && sheet.under) || null; redraw(); },
-      toast(text, ms) { toast = text; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || S.toast || 1500); },
+      toast(text, ms) { toast = text; toastOn = null; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || S.toast || 1500); },
       lay: TL.scene.loose && TL.scene.loose.lay, within: (name, e, margin) => TL.scene.loose.within(loose, name, e, margin),
       hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
       unpick() { picks = {}; redraw(); },
@@ -333,7 +337,7 @@
       menu: (rows, look, icons) => [].concat(...rows.map(r => (r === 'engine' || (r && r.engine) ? (TL.menu ? TL.menu.items(r.engine) : []).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'library' ? (t.lib ? [{ is: 'link', text: '‹ Library', href: t.home, look: 'button' + (look ? ' ' + look : '') }] : []) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
     };
     for (const [name, make1] of Object.entries(BUILD)) t[name] = (...a) => Object.assign({ is: name }, make1(...a));
-    t.undo = (look, x) => { const T = TL.table, can = T && T.can && !o.front && !t.replaying ? T.can() : { shown: false }; return !can.shown ? [] : (can.both ? ['undo', 'redo'] : ['undo']).map(does => Object.assign({ is: 'undo', look, does, dim: !can[does], label: does === 'undo' ? 'Undo' : 'Redo', run: () => T[does]() }, x, { key: does })); };
+    t.undo = (look, x) => { const T = TL.table, can = T && T.can && T.docked && T.docked() === 'table' && !o.front && !t.replaying ? T.can() : { shown: false }; return !can.shown ? [] : (can.both ? ['undo', 'redo'] : ['undo']).map(does => Object.assign({ is: 'undo', look, does, dim: !can[does], label: does === 'undo' ? 'Undo' : 'Redo', run: () => T[does]() }, x, { key: does })); };
     const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, replaying: !!f.replaying, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
 
     // ---- the drawing's side of a part ----
@@ -417,13 +421,14 @@
     // the page brought in line with the parts as they are now
     function paint() {
       nodes = []; if (frame) touch(frame);
+      if (toast && S.place && !o.front) { const on = String(S.place(t)); if (toastOn === null) toastOn = on; else if (on !== toastOn) toast = ''; }          // (said on another screen than this one: it is over)
       const tip = notePart(), tree = [].concat((o.front ? S.front : S.screen)(t), tip, allSheets(sheet), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
       const T = doc.createElement('template'); T.innerHTML = `<div>${c.draw(tree)}</div>`;
       if (S.stage) R.style.setProperty('--s', Math.min(t.W / S.stage.w, t.H / S.stage.h));
       if (S.sizes) for (const [k, v] of Object.entries(S.sizes(t))) R.style.setProperty(k, v);
       const next = T.content.firstChild; for (const a of R.attributes) next.setAttribute(a.name, a.value);
       if (doc !== T.content.ownerDocument) doc.adoptNode(next);
-      morph(R, next); crop(R); fits();
+      morph(R, next); crop(R); wholes(); fits();
     }
     const measured = TL.scene.measured.create(R, { find: k => find(k), draw: k => c.draw(k) }), find = key => R.querySelector(`[data-key="${CSS_ESC(key)}"]`) || R.querySelector(`[data-piece="${CSS_ESC(key)}"]`);
     function where(key) { const e = find(key); if (!e) return null; const r = e.getBoundingClientRect(), o = R.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, w: r.width, h: r.height }; }
@@ -475,6 +480,18 @@
       for (const e of list) { const d = +e.dataset.deals, i = e.querySelector('.t-in'), q = i && i.animate && root.getComputedStyle(i); if (q) i.animate([{ transform: 'rotateY(180deg)' }, { transform: 'none' }], { duration: parseFloat(q.transitionDuration) * 1000, delay: d, fill: 'backwards', easing: q.transitionTimingFunction }); hop([e], { delays: [d] }); }
     }
     function hop(list, f) { list.forEach((e, i) => { if (e && e.animate) e.animate([Object.assign({ scale: f.appear ? .2 : 1, easing: 'ease-in-out' }, f.appear && { opacity: 0 }), Object.assign({ scale: f.size || 1.07, offset: f.at || .45, easing: 'ease-in-out' }, f.appear && { opacity: 1 }), Object.assign({ scale: 1 }, f.appear && { opacity: 1 })], { duration: f.ms || 460, delay: (f.delays || [])[i] || f.delay || 0, fill: 'backwards' }); }); }
+    // a screen that is on show whole (its `whole`): as big as it goes, up to its own size
+    function wholes() {
+      for (const E of R.querySelectorAll('[data-whole]')) {
+        if (E.closest('[data-fx]')) continue; const W = R.clientWidth, H = R.clientHeight, least = +E.dataset.whole; if (!W || !H) continue;
+        const put = k => { Object.assign(E.style, k === 1 ? { width: '', height: '', right: '', bottom: '', transform: '', transformOrigin: '' } : { width: W / k + 'px', height: H / k + 'px', right: 'auto', bottom: 'auto', transform: `scale(${k})`, transformOrigin: '0 0' }); };
+        // (what lies in the middle of its screen sticks out at the top, too, and a scroll height knows nothing of that)
+        const fits = () => E.scrollHeight <= E.clientHeight + 1 && [...E.children].every(e => e.offsetTop === undefined || e.offsetTop >= -1 || root.getComputedStyle(e).position === 'absolute');
+        E.style.overflowY = ''; put(1); if (fits()) continue;
+        let lo = least, hi = 1; put(lo); if (!fits()) { put(1); E.style.overflowY = 'auto'; E.style.touchAction = 'pan-y'; continue; }
+        for (let i = 0; i < 7; i++) { const k = (lo + hi) / 2; put(k); if (fits()) lo = k; else hi = k; } put(Math.floor(lo * 1000) / 1000);
+      }
+    }
     // the biggest pieces that fit in a part (its `fit`)
     function fits() {
       for (const { el: E, f } of [...R.querySelectorAll('[data-fit]')].map(E => ({ el: E, f: JSON.parse(E.dataset.fit) }))) {

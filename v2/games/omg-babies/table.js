@@ -116,7 +116,7 @@ const OmgBabiesTable = (() => {
         t.row([t.button('How to play', { look: 'sky', open: 'how' }), t.button('Settings', { do: 'settings' })], 'two'),
       ], 'stack'),
       t.text(`A game by Emily & Patrick Blim-Hockberger · ${t.build}`, 'credit'),
-    ], 'menu');
+    ], { look: 'menu', whole: true });
   }
 
   // ---------------- the pop-ups ----------------

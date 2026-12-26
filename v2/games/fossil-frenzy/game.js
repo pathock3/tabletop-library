@@ -318,7 +318,7 @@
       return s.phase === 'peeked' ? D.pace.peek : D.pace.flip;
     },
     table: TornTreasureTable,          // (its table in Patrick's v1 layout: table.js, theme.js)
-    dock: { x: 'left', y: 'bottom', dx: 186, dy: 8 },
+    dock: 'table',          // (Undo is a part of its table: a third button beside ☰ and Tiles)
     check(s) {
       const all = Z.all(s);
       if (all.length !== s.tiles.length || new Set(all).size !== all.length) return 'a tile is lost or doubled';
@@ -356,8 +356,10 @@
       if (['flip', 'flipOther', 'third', 'flipSecond', 'flipOwn'].includes(mv.move)) {
         const T = after.t.T === null ? null : tile(after, after.t.T), F = after.t.F === null ? null : tile(after, after.t.F);
         const popped = after.matchedCount > before.matchedCount, gems = T && F && T.gem && F.gem;
-        const chime = popped ? (gems ? 'gem' : 'match') : gems && (mv.move === 'flip' || mv.move === 'flipOther') ? '' : 'miss';          // two gems stay quiet until the third lands (the chime would give it away)
-        return mv.move === 'flipOwn' && !popped ? null : ['flip'].concat(chime ? [{ name: chime, delay: 110 }] : []);
+        // a computer flips its second tile, then turns its own over: the chime comes with the first of the two, as when a person's pair turns at once
+        if (mv.move === 'flipOwn') return null; const pair = T && F && !T.gem && !F.gem && T.value === F.value;
+        const chime = popped || pair ? (gems ? 'gem' : 'match') : gems && (mv.move === 'flip' || mv.move === 'flipOther') ? '' : 'miss';          // two gems stay quiet until the third lands (the chime would give it away)
+        return ['flip'].concat(chime ? [{ name: chime, delay: 110 }] : []);
       }
       return null;
     },

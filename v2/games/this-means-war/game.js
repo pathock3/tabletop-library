@@ -25,7 +25,7 @@ const ThisMeansWarGame = (() => {
     hidden: false,          // (at one shared screen the table hands the device over itself, with its own cover)
     components: ThisMeansWarPieces.components, faces: ThisMeansWarPieces.faces, layout: ThisMeansWarPieces.layout,
     theme: 'felt',
-    table: ThisMeansWarTable, dock: { x: 'left', y: 'bottom' },
+    table: ThisMeansWarTable, dock: { x: 'left', y: 'bottom', narrow: { x: 'left', y: 'top', upTo: 760 } },
     help: D.texts.help.join('\n\n'),
     // options: { mode: ai | pass, factions: [red, blue], map }, as v1's side and board pick chose them
     setup: o => {

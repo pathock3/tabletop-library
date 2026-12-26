@@ -23,6 +23,8 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 
 What differs from the old screen: after Undo the score goes back too (it kept the old number until the next bank), and cards still landing lie in the order they will stay in.
 
+A page that is loaded again goes back to its table, as in version 1 (`reload: 'table'`); a fresh visit shows Continue.
+
 ## Known limits
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only.

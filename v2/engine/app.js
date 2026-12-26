@@ -23,6 +23,11 @@
      levels: [{ id, name, blurb }]           the game's own names for its computer levels (shell.js)
      settings: [rows]                        its rows on the Settings screen, in its own order (settings.js)
      resets: [parts]                         what Reset game data can delete, in plain words (saves.js)
+     reload: 'table'                         a page that was loaded again while its game was on the table (iPad Safari does that by itself to a page
+                                             left in the background) goes straight back to the table; opened afresh it shows the main menu,
+                                             where Continue waits. Without it, always the main menu
+     dock: { …, stage: true }                for a table of one size (table.stage): Undo sits in that corner while the stage leaves room beside or
+                                             below it, and is a part of the table (t.undo(), scene.js) while it does not
      saves: 'many'                           as many saved games as its player likes (files.js); without it, one game in progress.
                                              saveInfo(state, players) -> { title, note, picture (an <svg> or an image address) } for the
                                              list the engine draws; slotsWere: { n, at(k) }: the save slots it had before (files.js)
@@ -440,7 +445,7 @@
       if (G.tips && G.tips.start && !ownTips) shell.tip('start');
       after();
     }
-    function toTable() { screen = 'table'; buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(!OWN); startClock(); }          // (a game's own screen has its own menu button: api.menu)
+    function toTable() { screen = 'table'; wasAt(!theirs); buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(!OWN); startClock(); }          // (a game's own screen has its own menu button: api.menu)
     // a game kept before the game moved onto the engine is carried over once (G.importSave), and save slots become files (files.js)
     function importOld() {
       if (files) files.adopt();
@@ -475,10 +480,19 @@
       if (files) o2.files = filesFor();
       return o2;
     }
+    // where this page was, for when it is loaded again (reload: 'table'): remembered by the page itself, so a fresh visit knows nothing of it
+    const AT = 'tl2-at-table', session1 = f => { try { return f(root.sessionStorage); } catch (e) { return null; } };
+    const wasAt = on => { if (G.reload === 'table') session1(s => (on ? s.setItem(AT, TL.running) : s.removeItem(AT))); };
+    function backToTable() {
+      const way = root.performance && root.performance.getEntriesByType && root.performance.getEntriesByType('navigation')[0];
+      if (G.reload !== 'table' || (way && way.type === 'navigate') || session1(s => s.getItem(AT)) !== TL.running || /#tl-/.test(root.location.hash || '')) return false;
+      const text = savedText(); if (!text || !savedOk() || !load(text)) return false;
+      openCampaign(); toTable(); after(); if (TL.table) TL.table.refresh(); return true;
+    }
     function toStart() {
       dropFront(); stopReplay(); if (files) openFile(null); if (!visiting()) { theirs = false; store.del('visit'); }
       importOld();
-      const screen0 = screen;
+      const screen0 = screen; wasAt(false);
       screen = 'start'; stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
       if (ownFront && screen0 === 'table' && TL.camera) TL.camera.move(splitOn() ? splitBox : table.el, () => curFront, { how: 'pan', dx: 0, dy: -1 }, camOpts);          // (the front screen is above the table: the camera goes up to it)
       table.el.style.display = 'none'; splitBox.style.display = 'none'; shell.showMenuButton(false);
@@ -587,6 +601,12 @@
     }
     function resume() { for (const d of Object.values(drivers)) d.resume(); lastT = Date.now(); tick(); }
 
+    // is there room for the Undo buttons beside a table of one size, or below it?
+    function beside() {
+      const Z = G.table && G.table.stage, W = root.innerWidth || 1180, H = root.innerHeight || 820; if (!Z) return true;
+      const k = Math.min(W / Z.w, H / Z.h); return W - Z.w * k >= 200 || H - Z.h * k >= 120;
+    }
+
     // ---- Undo, online play and watching (table.js) ----
     if (TL.attach) {
       if (!doc.getElementById('tl-run-css')) { const s = doc.createElement('style'); s.id = 'tl-run-css'; s.textContent = '* { box-sizing: border-box; } :where(button) { padding: 0; } body { -webkit-tap-highlight-color: transparent; } .tl-dock .tl-more { display: none !important; }'; doc.head.appendChild(s); }
@@ -622,10 +642,10 @@
         } : undefined,
         privateTurns: !!G.privateTurns,
         seat: { take: (seat, name) => handOver(seat, true, name), give: seat => handOver(seat, false) },
-        dock: G.dock === false ? false : G.dock || { x: 'left', y: 'top' },          // (false: no buttons on the table; a game's own screen has them in its own menu)
+        dock: G.dock === false ? false : G.dock && G.dock.stage ? () => (beside() ? G.dock : 'table') : G.dock || { x: 'left', y: 'top' },          // (false: no buttons on the table; a game's own screen has them in its own menu)
       });
     }
-    toStart();
+    if (!backToTable()) toStart();
     if (whose()) shell.toast('Playing as ' + whose());
     TL.store.onFull(() => shell.ask({ title: 'No room left for saves', text: 'This browser gives the library about 5 MB, and it is full. You can play on, but what you do from now on is not saved. What was saved before is still there. To make room, delete saves or a profile you don\u2019t need any more.', no: 'OK', only: true }));
     try { if (root.sessionStorage.getItem('tl2-reset-done') === G.id) { root.sessionStorage.removeItem('tl2-reset-done'); shell.toast('Done. The game data was reset.'); } } catch (e) { /* no session storage */ }

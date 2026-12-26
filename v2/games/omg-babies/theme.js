@@ -20,8 +20,9 @@ const OmgBabiesTheme = String.raw`
 .t-title.logo { font-size: clamp(46px, 11vw, 96px); font-weight: 400; line-height: .9; text-align: center; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink); letter-spacing: 1px; transform: rotate(-2deg); }
 .t-title.logo b { color: var(--pink); display: block; font-size: 1.15em; }
 .t-text.tagline { font-size: clamp(16px, 2.6vw, 22px); font-weight: 800; text-align: center; max-width: 560px; }
-.t-box.crib { position: relative; flex: 1; min-height: 0; width: min(640px, 96vw); display: flex; align-items: center; justify-content: center; }
-.t-art.bb { position: absolute; width: clamp(90px, 24vw, 170px); animation: ob-bounce 2.4s ease-in-out infinite; filter: drop-shadow(0 8px 0 #4a2f5a33); } .t-art.bb > svg { display: inline; } .t-text.toys { position: absolute; bottom: 2%; font-size: 54px; }
+/* (the babies fit their crib, so they lie on no button when it is low: a sideways iPad) */
+.t-box.crib { position: relative; flex: 1; min-height: 140px; width: min(640px, 96vw); display: flex; align-items: center; justify-content: center; container-type: size; }
+.t-art.bb { position: absolute; width: clamp(90px, 24vw, 170px); width: min(clamp(90px, 24vw, 170px), 74cqh); animation: ob-bounce 2.4s ease-in-out infinite; filter: drop-shadow(0 8px 0 #4a2f5a33); } .t-art.bb > svg { display: inline; } .t-text.toys { position: absolute; bottom: 2%; font-size: 54px; font-size: min(54px, 27cqh); }
 @keyframes ob-bounce { 50% { transform: translateY(-14px) rotate(3deg); } }
 .t-col.stack { gap: 12px; width: min(460px, 92vw); } .t-row.two { width: 100%; flex-wrap: nowrap; } .t-row.two .t-button { flex: 1; min-width: 0; width: auto; }
 .t-text.credit { font-size: 13px; text-align: center; opacity: .75; font-weight: 700; }

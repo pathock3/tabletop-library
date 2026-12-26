@@ -34,7 +34,7 @@ const ThriftShopTable = (() => {
   function bar(t, mode) {
     const g = t.view.g, round = t.text(`Round ${g.round}/${g.cfg.rounds}`, 'rd'), left = t => Math.max(0, Math.ceil(g.cfg.thriftSecs - t.v.elapsed));
     return t.bar([
-      t.button('☰', { look: 'menubtn', label: 'Menu', open: 'menu' }),
+      t.col([t.button('☰', { look: 'menubtn', label: 'Menu', open: 'menu' }), t.undo('menubtn undobtn')], 'corner'),          // (Undo is under ☰ while the stage fills the screen)
       E.invitesOf(g).map((v, k) => t.col([t.box([t.text(k ? 'Invite B' : 'Invite A', 'small'), t.text(v.name)], 'h2'), t.text(v.payout, 'pay'), chips(t, v)], 'invitecard')),
       mode === 'thrift' ? t.live(t => t.col([round, t.art('sand', [Math.max(0, 1 - t.v.elapsed / g.cfg.thriftSecs)]), t.text(String(left(t)), 'secs')], left(t) <= 10 ? 'timerbox low' : 'timerbox'))
         : t.col([round, t.text({ build: 'Build your look', swap: 'Key swap', invite: 'Get ready' }[mode] || 'Likes', 'small')], 'timerbox'),
@@ -168,9 +168,9 @@ const ThriftShopTable = (() => {
         t.button('', { look: 'shopper', label: 'Give the shopper a new look', kids: [t.art('figure', [L.board]), t.text('New look!', 'bubble')], run: t => { t.v.look = dressed(); } })], 'hero'),
       t.row([go ? t.button('Continue', { note: 'Your game as you left it', look: 'tag go', do: 'continue' }) : null,
         t.button('Go thrifting', { note: '2–8 players · 15 min', look: go ? 'tag' : 'tag go', go: t => ({ players: [{ kind: 'human', name: 'You' }], options: { settings: settings(t) } }) }),
-        t.button('', { look: 'tag', kids: t.text('⚙ Settings', 'w'), do: 'settings' }), t.button('', { look: 'tag', kids: t.text('How to play', 'w'), open: 'how' })], 'tags'),
+        t.button('', { look: 'tag', kids: t.text('⚙ Settings', 'w'), do: 'settings' }), t.button('', { look: 'tag', kids: t.text('How to play', 'w'), open: 'how' })], go ? 'tags four' : 'tags'),
       t.box([t.row(Array.from({ length: 36 }, (_, i) => t.box(null, { look: 'old', style: { '--i': i } })), 'mess-strip'), t.text(`A game by Latrelle Bright, Emily Blim & Patrick Blim-Hockberger · ${t.build}`, 'credit')], 'counter'),
-    ], { look: 'shopfront', key: 'front' });
+    ], { look: 'shopfront', key: 'front', whole: true });
   }
 
   // ---------------- behind the scenes (Debug): the art gallery, and the rules of every invite ----------------
@@ -265,7 +265,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
   return {
     css: ThriftShopTheme, stage: { w: 1180, h: 820 }, tips: false, sounds: false, endSounds: false, pieces, moves, sheets, front, after, tick, errors, drag: { hold: true },
     art: { card: c => Art.card(c), figure: b => Art.figure(b), sand },
-    vars: () => ({ screen: '', elapsed: 0, next: [] }),
+    vars: () => ({ screen: '', elapsed: 0, next: [] }), place: t => (t.v.screen || { invite: 'thrift', swap: 'build' }[t.view.g.phase] || t.view.g.phase),
     carry: [['look-settings', 'thriftshop26-settings']],
     zones: v => ({ hand: { items: v.g.players[ME].hand.map(id) } }),
     screen(t) {

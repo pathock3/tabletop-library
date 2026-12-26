@@ -47,6 +47,7 @@ Both leave the same kind of mark, `tl2-reset:<space>` = `{ "<name or name*>": wh
 - `'one'` (the default): the game in progress is the entry `game`; a new game replaces it.
 - `'many'`: each save is a file of its own, `file:<id>:save`, with the name a person gave it in `file:<id>:name`. The id comes from the game's own (when it was dealt and its seed). There is no limit but the device's space. `engine/files.js` lists, names and deletes them (a deleted file leaves a mark, `file:<id>:*`); `game.saveInfo(state, players)` gives `{ title, note, picture }` for the list the engine draws, and a look can draw its own from `ctx.files`. Two devices playing two files never touch each other's.
 - Both: a save carries when it was last played (`at`), and Continue picks up the latest.
+- A page that is loaded again (iPad Safari does that by itself to one left in the background) shows the main menu with Continue. `reload: 'table'` in `TL.defineGame` has it go straight back to the table instead; a fresh visit still opens on the main menu (One More…, Dig Dig BOOM!, as in version 1).
 - A guest's screen online keeps the host's game under `visit` (never synced), never over a save of their own, so closing the page in the middle costs nothing. Leaving puts back the game of theirs that was on the table, or their start screen.
 - There are no save slots, and no profiles inside a game.
 - Read a save's moves with `TL.pack.whole(save)`, never `save.steps` alone: the oldest are packed.

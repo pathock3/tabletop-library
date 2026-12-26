@@ -33,7 +33,8 @@ let JSDOM = null;
 for (const d of [process.env.TL_NODE_DEPS && path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom'), 'jsdom'].filter(Boolean)) { try { JSDOM = require(d); break; } catch (e) { /* next */ } }
 const skip = !JSDOM && 'needs jsdom';
 const later = ms => new Promise(r => setTimeout(r, ms));
-async function page(id, saved) {
+// session: what this tab remembers (a page that is loaded again)
+async function page(id, saved, session) {
   const errors = [], vc = new JSDOM.VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented|parse CSS/.test(e.message)) errors.push(e.message + ' ' + (e.detail && e.detail.stack || '')); }); vc.on('error', (...a) => errors.push(a.join(' ')));
   let html = read(`v2/games/${id}/index.html`).replace(/TL\.run\((\w+)(?:, \{)?/, (t, g) => `window.APP = TL.run(window.GAME = ${g}, { reload: () => { window.RELOADED = true; }${/\{$/.test(t) ? ',' : ' }'}`).replace(/<script type="(text\/csv|application\/json)" id="([\w-]+)" src="([^"]+)"><\/script>/g, (t, type, n, src) => `<script type="${type}" id="${n}">${read(path.join('v2/games', id, src))}</script>`);
   html = html.replace(/<script src="([^"]+)"><\/script>/g, (t, src) => (/all\.js$/.test(src) ? engineFiles().map(f => 'v2/engine/' + f + '.js') : ['v2/games/' + id + '/' + src]).map(f => `<script>${read(f).replace(/<\/script/gi, '<\\/script')}</script>`).join('\n'));
@@ -48,6 +49,7 @@ async function page(id, saved) {
       const q = w.setTimeout(() => A.finish(), ((n.duration || 0) * (n.iterations || 1) + (n.delay || 0)) || 0); A.finished = new w.Promise(() => {}); return A;
     };
     for (const [k, v] of Object.entries(saved || {})) w.localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries(session || {})) w.sessionStorage.setItem(k, v);
   } });
   await later(60);
   return { w: dom.window, d: dom.window.document, errors, close: () => dom.window.close(), all: () => Object.fromEntries(Object.keys(dom.window.localStorage).map(k => [k, dom.window.localStorage.getItem(k)])) };

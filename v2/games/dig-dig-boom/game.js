@@ -509,7 +509,7 @@ const DigDigBoomGame = (() => {
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'felt',
     // its own layout on the engine's table (table.js), with Undo and the engine's menu in its own Pause menu
-    table: typeof DigDigBoomTable === 'undefined' ? undefined : DigDigBoomTable, dock: false,
+    table: typeof DigDigBoomTable === 'undefined' ? undefined : DigDigBoomTable, dock: false, reload: 'table',
     tokens: { gems: { label: 'Gems', colour: '#7fd1ff' }, survived: { label: 'Survived', colour: '#ff8a5c' }, plan: { label: 'Grit in the roll', colour: '#ffb02e' } },
     help: [
       'Dig: tap your Mine to flip its top card. Gems go in your Bank.',
