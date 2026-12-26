@@ -17,8 +17,9 @@
      read()              the game in progress as saved text (also a finished game), or null on a menu
      load(text)          put this saved game on the table and redraw (as if it had just been resumed). While this device is a guest
                          (state.session.role is not 'host') the game is someone else's: save it apart, never over their own
-     info(text)          { game, turn, humans, names, over }: game = changes when a new game starts; turn = the seat
-                         whose decision it is (-1 if nobody's); humans = seats people play; names = seat names
+     info(text)          { game, turn, humans, names, over, itself }: game = changes when a new game starts; turn = the seat
+                         whose decision it is (-1 if nobody's); humans = seats people play; names = seat names; itself (optional) = the
+                         table makes the next move by itself, so Undo goes back past it
      same(a, b)          true when two saves differ only in screen details (optional)
      reveals(a, b)       true when going from a to b showed something hidden: a draw, a roll, a flip (optional)
      inGame()            a game is on the table (the buttons show only then)

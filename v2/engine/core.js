@@ -224,7 +224,7 @@
   // ---------------- undo and redo ----------------
   // History keeps every distinct state the game has been in (as the saved text the game writes), oldest first.
   // The game tells it, for a saved text: info(text) -> { game, turn, humans, over }   (game: changes when a new game starts;
-  // turn: the seat whose decision it is, or -1; humans: the seats people play), same(a, b) -> only screen details differ,
+  // turn: the seat whose decision it is, or -1; humans: the seats people play; itself: true where the table makes the next move by itself), same(a, b) -> only screen details differ,
   // and reveals(a, b) -> going from a to b showed something hidden (a card drawn, a die rolled, a tile flipped).
   //   Fair play (the default): take back your own actions in your own turn, as long as nobody else has acted since and
   //   nothing hidden was shown. Playtest: step back (and forward again) through everything, skipping computer moves.
@@ -250,34 +250,27 @@
       this.at = this.items.length - 1;
       return cur ? 'new' : 'reset';
     }
-    // Where Undo would go (an index), or -1. mine(seat): is that seat played by a person on this device?
-    undoTarget(mode, mine) {
-      const it = this.items, isMine = seat => seat >= 0 && mine(seat);
-      if (this.at <= 0) return -1;
-      if (mode === 'playtest') {
-        for (let j = this.at - 1; j >= 0; j--) if (isMine(it[j].info.turn) && !it[j].info.over) return j;
-        return -1;
+    // Where Undo would go: { j: an index, or -1; why: why there is none }. mine(seat): is that seat played by a person on this device?
+    // A state the table goes on from by itself (info.itself) is no place to go back to, for it would only go on again: Undo goes back past it, to where somebody chose.
+    back(mode, mine) {
+      const it = this.items, isMine = seat => seat >= 0 && mine(seat), no = why => ({ j: -1, why });
+      if (this.at <= 0) return no('Nothing to undo yet.');
+      for (let j = this.at - 1; j >= 0; j--) {
+        const q = it[j].info;
+        // fair play: every step on the way back was made on this device, and none of them showed anything hidden
+        if (mode !== 'playtest' && (!isMine(q.turn) || q.over)) return no(isMine(q.turn) ? '' : 'Someone else has played since your last move.');
+        if (mode !== 'playtest' && this.reveals(it[j].text, it[j + 1].text)) return no('Your last move showed something new, so it stands. (Playtest mode can undo anything.)');
+        if (isMine(q.turn) && !q.over && !q.itself) return { j, why: '' };
       }
-      // fair play: one step back, if this device's player made that step and it showed nothing hidden
-      const prev = it[this.at - 1], cur = it[this.at];
-      if (!isMine(prev.info.turn) || prev.info.over) return -1;
-      if (this.reveals(prev.text, cur.text)) return -1;
-      return this.at - 1;
+      return no(mode === 'playtest' ? 'Nothing of yours to undo.' : 'Nothing to undo yet.');
     }
-    why(mode, mine) {              // why Undo is not available (shown under the greyed button)
-      if (this.undoTarget(mode, mine) >= 0) return '';
-      if (this.at <= 0) return 'Nothing to undo yet.';
-      if (mode === 'playtest') return 'Nothing of yours to undo.';
-      const prev = this.items[this.at - 1], cur = this.items[this.at];
-      if (!(prev.info.turn >= 0 && mine(prev.info.turn))) return 'Someone else has played since your last move.';
-      if (this.reveals(prev.text, cur.text)) return 'Your last move showed something new, so it stands. (Playtest mode can undo anything.)';
-      return '';
-    }
+    undoTarget(mode, mine) { return this.back(mode, mine).j; }
+    why(mode, mine) { return this.back(mode, mine).why; }          // (shown under the greyed button)
     undo(mode, mine) { const j = this.undoTarget(mode, mine); if (j < 0) return null; this.at = j; return this.items[j].text; }
     canRedo() { return this.at >= 0 && this.at < this.items.length - 1; }
     redo() { if (!this.canRedo()) return null; this.at++; return this.items[this.at].text; }
     // the next state after the current one, skipping computer moves (Playtest's Redo puts you back where you can act again)
-    redoTarget(mine) { for (let j = this.at + 1; j < this.items.length; j++) if ((this.items[j].info.turn >= 0 && mine(this.items[j].info.turn)) || this.items[j].info.over || j === this.items.length - 1) return j; return -1; }
+    redoTarget(mine) { for (let j = this.at + 1; j < this.items.length; j++) if ((this.items[j].info.turn >= 0 && mine(this.items[j].info.turn) && !this.items[j].info.itself) || this.items[j].info.over || j === this.items.length - 1) return j; return -1; }
     redoTo(mine) { const j = this.redoTarget(mine); if (j < 0) return null; this.at = j; return this.items[j].text; }
   }
 

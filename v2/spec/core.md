@@ -48,7 +48,7 @@ The engine never reads the clock. The page passes time in (`TL.advance`), and a 
 
 ## Undo
 
-Free for every game, from a snapshot before each move. It can't fish for a better roll, because the random position is in the snapshot. **Fair play** (the start) takes back your own actions in your own turn while nobody else has acted and nothing hidden was shown. **Playtest** has no limit. A game whose computer players act on their own clocks gives an Undo of its own (`undo`, top of `engine/app.js`), as Dig Dig BOOM! does.
+Free for every game, from a snapshot before each move. It can't fish for a better roll, because the random position is in the snapshot. **Fair play** (the start) takes back your own actions in your own turn while nobody else has acted and nothing hidden was shown. Where the table goes on by itself (a legal move with `ui.auto`: a gym leader's card, a lone card that goes down), Undo goes back past it to your last choice, for it would only happen again. **Playtest** has no limit. A game whose computer players act on their own clocks gives an Undo of its own (`undo`, top of `engine/app.js`), as Dig Dig BOOM! does.
 
 ## What each seat sees
 

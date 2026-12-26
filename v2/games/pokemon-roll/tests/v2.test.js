@@ -238,6 +238,12 @@ test('on the real page: Undo is part of the table, a first-time tip holds the di
       } finally { q.close(); }
     } finally { p.close(); }
   });
+  await t.test('Undo after a gym leader has put a card down', async () => {
+    const p = await onPage(HIS.length), cards = () => p.d.querySelectorAll('.is-table .board .card').length; p.$('.maptop').dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true })); try {
+      tap(p, p.$('[data-key=at-B1]')); assert.ok(await until(() => cards() === 1 && p.$('.t-undo:not(.dim)')), 'Brock has put one down'); await later(100); tap(p, p.$('.t-undo'));
+      assert.ok(await until(() => p.$('[data-key=at-B1]')), 'back to where you chose him'); await later(1200); assert.ok(p.$('[data-key=at-B1]') && !cards(), 'and there it stays: his card does not go down again'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
   await t.test('tips', async () => {
     const s = his(4); s.g.battle.units.find(u => u.side === 1).sh = 1; const p = await onPage(0, s); try {
       assert.ok(await until(() => p.$('.tipoak')), 'a shiny: Professor Oak says what that is'); assert.match(p.say(), /Tap anywhere to roll/);

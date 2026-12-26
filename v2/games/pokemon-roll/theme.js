@@ -694,6 +694,7 @@ img { object-fit:contain; }
 .dark > img { filter: brightness(0); }
 .picks { flex-wrap: wrap; justify-content: center; overflow: visible; gap: 12px; } .picks > .card { min-width: 0; }
 .champs { flex-wrap: wrap; justify-content: center; overflow: visible; gap: 12px; padding: 10px 12px; } .champs + .dock { flex-direction: row; justify-content: center; gap: 12px; }
+@media (max-width: 640px) { .champs + .dock { gap: 8px; } .champs + .dock .btn.big { flex: 1 1 0; min-width: 0; padding: 8px 6px; font-size: clamp(18px, 5.2vw, 24px); } }          /* (all three on the screen of a phone) */
 .saverow { display: flex; gap: 8px; align-items: stretch; border: 3px dashed #ffffff44; }
 .newsline { font: 800 24px system-ui; max-width: 520px; text-align: center; } .rowof { display: flex; gap: 18px; }
 .lend { max-width: 440px; text-align: center; } .oneof { font: 700 20px system-ui; margin: 4px 0 12px; } .oneof > .b { display: inline; }

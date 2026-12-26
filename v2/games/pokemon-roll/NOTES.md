@@ -51,6 +51,7 @@ Undo is a part of this table (`dock: 'table'`, `t.undo`), in the corner beside ‚
 
 ## Fixed since
 
+- December 26, 2026 (Patrick: "both"): Undo right after a gym leader puts a card down takes back your own last choice and their answer with it; it took back only their card, which went straight down again (`back` in `engine/core.js`). A card shown with the leader's line still stops it, in Fair play. The Champion screen's three buttons fit on a phone.
 - December 26, 2026 (Patrick: "Fix all nine", the differences from version 1 found by playing both side by side): an attack flies as the attacker's element; your dice wait for your tap in every round, not only the first (`toRoll` in the state; a Pok√©mon can still be returned before the first roll only, as the rules say); the map no longer flashes back as a battle starts; a caught card stays gone after "Gotcha!"; the deck flies off after Fight!; a tap beside Professor Oak's tip rolls nothing, and a card opened big lies over the tip; Undo's place (above); every row of the menu fits on a sideways iPad and phone; the Hall of Fame's pictures fill their tiles on a phone. `tests/v2.test.js` holds most of them on the real page.
 
 - December 26, 2026 (Patrick's game log): going from the map into a battle could stop the game with an error, from the second place you visited on. The engine took the camera's copy of the map for the map itself (`own` in `engine/scene.js`). `tests/v2.test.js` plays his game to that point on the real page.
