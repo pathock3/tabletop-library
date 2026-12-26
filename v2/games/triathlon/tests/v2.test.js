@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'cards', 'standins', 'rules', 'bots', 'pieces', 'look.css', 'look-ui', 'look', 'game']) vm.runInThisContext(read(`v2/games/triathlon/${f}.js`), { filename: `v2/games/triathlon/${f}.js` });
+for (const f of ['data', 'cards', 'standins', 'rules', 'bots', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/triathlon/${f}.js`), { filename: `v2/games/triathlon/${f}.js` });
 const { TriathlonGame: G, TriathlonPieces: P, Engine: E, Bots: B, GAME_DATA: D, TRIATHLON_CARDS: REAL } = vm.runInThisContext('({ TriathlonGame, TriathlonPieces, Engine, Bots, GAME_DATA, TRIATHLON_CARDS })');
 const same = (a, b, m) => assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m);
 // a race where every seat is a person, so nothing happens by itself

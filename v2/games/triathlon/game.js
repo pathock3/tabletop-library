@@ -1,5 +1,5 @@
 /* =====================================================================
-   Triathlon on the engine (TL.defineGame). The rules are rules.js, the computer players bots.js, the screens look.js.
+   Triathlon on the engine (TL.defineGame). The rules are rules.js, the computer players bots.js, the table table.js (drawn by the engine).
    The state is { g }. The computer players take their turns inside each of your moves, until it is a person's turn.
    ===================================================================== */
 const TriathlonGame = (() => {
@@ -36,7 +36,7 @@ const TriathlonGame = (() => {
     seats: { min: 1, max: D.limits.bots[1] + 1 },
     components: TriathlonPieces.components, faces: TriathlonPieces.faces, layout: TriathlonPieces.layout,
     theme: 'felt',
-    look: (typeof window !== 'undefined' ? window : globalThis).TriathlonLook, dock: { x: 'left', y: 'top', dx: 62 },
+    table: TriathlonTable, dock: { x: 'left', y: 'top', dx: 62 },
     help: [
       'Swim, then bike, then run. Finish first. Score points in every race of the circuit; the most points wins.',
       'Your turn: draw ' + R.draw + ' cards and play one. The rest are discarded, and shuffled back in when your deck runs out. Played cards are gone for the race.',

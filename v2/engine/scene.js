@@ -24,7 +24,8 @@
                              It starts when key changes and is called off when it changes again: a celebration, then the next row
        tip(t)                first-time tips: what could be told now, most important first: [{ key, title, text, … }]. The first one this device has not
                              seen opens as a pop-up (sheets.tip(t, tip) draws it; without it: title, text, Got it). The rows 'tips' and 'again' of
-                             Settings are then the engine's. tipKey: the name they are kept under ('tips'; with a * each has its own)
+                             Settings are then the engine's. tipKey: the name they are kept under ('tips'; with a * each has its own).
+                             tipNote: 'Tap to close'   as a note above the table instead (.t-tip), there while it is true and until it is tapped
        motion                how pieces move when they change place: { ms, enter: 'right' | 'fade' } (engine/motion.js); true for the usual
        drawn(t)              after every drawing (to remember something on the device)
        settings, resets, tips, sounds, endSounds, autoMoves, split, frontMove     as in tabletop.js, "A table of the game's own"
@@ -152,13 +153,14 @@
 :where(.t-root) * { box-sizing: border-box; } :where(.t-root) button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; } :where(.t-root) a { color: inherit; } :where(.t-root) h2, :where(.t-root) h3, :where(.t-root) h4, :where(.t-root) p { margin: 0; } .t-field { user-select: text; -webkit-user-select: text; touch-action: auto; }
 .t-screen { position: absolute; inset: 0; } :where(.t-root) [role=button] { cursor: pointer; } :where(.t-root) i { font-style: normal; } :where(.t-text, .t-page) i { font-style: italic; } :where(.t-root) [data-n]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 .t-row { display: flex; } .t-col { display: flex; flex-direction: column; } .t-grid { display: grid; } .t-scroll { overflow-y: auto; touch-action: pan-y; }
-.t-art > svg, .t-art > img { display: block; }
+:where(.t-art) { display: block; } .t-art > svg, .t-art > img { display: block; }
 .t-card.flips { perspective: 700px; } .t-in { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .14s ease-out; } .t-card.up > .t-in { transform: none; } .t-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .t-face.back { transform: rotateY(180deg); }
 .t-bits { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; } .t-bits i { position: absolute; top: 0; width: 14px; height: 20px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .t-in { transition: none; } }
 .t-shade { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
 .t-sheet { max-height: 92%; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; }
 .t-toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 50; pointer-events: none; }
+.t-tip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); z-index: 30; }
 .t-ghost { position: fixed !important; z-index: 9000; pointer-events: none; margin: 0 !important; transform: translate(-50%, -60%) rotate(-3deg) scale(1.06) !important; }
 .t-lift { opacity: .25; }
 .t-shake { animation: t-shake .55s cubic-bezier(.36,.07,.19,.97); } @keyframes t-shake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(5px, -3px); } 30%, 50%, 70% { transform: translate(-9px, 4px); } 40%, 60% { transform: translate(9px, -4px); } }
@@ -266,11 +268,18 @@
       const x = f(t, sheet.arg); if (!x) return null;
       return { is: 'box', cls: 't-shade', look: x.shade, shade: true, key: 'sheet', close: x.stay ? undefined : true, self: true, kids: { is: 'box', cls: 't-sheet', look: x.look, key: 'sheet-' + sheet.name, kids: [x.title !== undefined ? { is: 'title', text: x.title } : null].concat(x.kids) } };
     }
+    // a first-time tip as a note above the table (tipNote)
+    let note = null;
+    function notePart() {
+      if (!S.tip || !S.tipNote || o.front || sheet || !t.tips.on()) return null;
+      const list = [].concat(S.tip(t) || []).filter(Boolean); note = list.find(q => note && q.key === note.key) || list.find(q => !t.tips.seen(q.key)) || null; if (!note) return null;
+      const q = note; return { is: 'button', cls: 't-tip', key: 'tip', kids: [{ is: 'title', text: q.title }, { is: 'text', text: q.text }, { is: 'text', look: 'small', text: S.tipNote }], run: () => { t.tips.see(q.key); note = null; } };
+    }
     function redraw() {
       if (!frame && !o.front) return;
-      if (S.tip && !o.front && !sheet && !ending && t.tips.on()) { const q = [].concat(S.tip(t) || []).find(q => q && !t.tips.seen(q.key)); if (q) { t.tips.see(q.key); sheet = { name: 'tip', arg: q }; } }
+      if (S.tip && !S.tipNote && !o.front && !sheet && !ending && t.tips.on()) { const q = [].concat(S.tip(t) || []).find(q => q && !t.tips.seen(q.key)); if (q) { t.tips.see(q.key); sheet = { name: 'tip', arg: q }; } }
       nodes = []; if (frame) touch(frame);
-      const tree = [].concat((o.front ? S.front : S.screen)(t), sheetPart(), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
+      const tree = [].concat((o.front ? S.front : S.screen)(t), notePart(), sheetPart(), toast ? { is: 'box', cls: 't-toast', kids: toast } : null);
       const T = doc.createElement('template'); T.innerHTML = `<div>${c.draw(tree)}</div>`;
       const M = S.motion, before = M && !t.still() ? (first1 && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null;
       const next = T.content.firstChild; for (const a of R.attributes) next.setAttribute(a.name, a.value);

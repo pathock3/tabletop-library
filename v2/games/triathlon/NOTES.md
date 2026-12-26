@@ -14,7 +14,7 @@ The cards themselves are not on Drive, so `cards.js` is empty, no game can start
 
 ## How it is built
 
-`data.js` rule numbers · `cards.js` the cards · `rules.js` the rules (`Engine`; what cards do is the `FX` list) · `bots.js` computer players, choosing from `Engine.viewFor` only · `look-ui.js`, `look.css.js`, `look.js` the screens · `game.js` the engine definition · `pieces.js` Tabletop Simulator pieces (the cards join when `cards.js` is filled in).
+`data.js` rule numbers · `cards.js` the cards · `rules.js` the rules (`Engine`; what cards do is the `FX` list) · `bots.js` computer players, choosing from `Engine.viewFor` only · `table.js` the screens (which of the engine's parts stand where), `theme.js` their sizes and colours · `game.js` the engine definition · `pieces.js` Tabletop Simulator pieces (the cards join when `cards.js` is filled in).
 
 ## Calls where the rules are silent (Patrick may change any of them)
 
