@@ -10,7 +10,7 @@ Patrick: "default to if we're making a new setting for a game. If it makes sense
 
 - One Settings screen serves every game: `TL.settings.open()`. No game draws its own.
 - Sound, animation, text size and language are kept once for every game (`tl2-settings`). Prompts, tips and "Show every tip again" are the engine's rows too, but their value stays with the game.
-- A game lists its rows in `look.settings` or `game.settings`, shared and its own mixed, **in whatever order suits that game**. A shared row it leaves out is added at the end, so a new one reaches every game. Reset game data always comes last.
+- A game lists its rows in `table.settings` or `game.settings`, shared and its own mixed, **in whatever order suits that game**. A shared row it leaves out is added at the end, so a new one reaches every game. Reset game data always comes last.
 - A game with no sounds shows no Sound row.
 
 ## Reset game data
@@ -18,7 +18,7 @@ Patrick: "default to if we're making a new setting for a game. If it makes sense
 The last row in Settings, for the game you are in and the profile playing.
 
 - It lists what the game keeps, in plain words with checkboxes, all ticked: one tap resets the whole game, and unticking keeps a part. **Keep my data** is the big button.
-- A game names its parts in `look.resets` or `game.resets`. **Every name a game stores belongs to a part**; `tests/settings.test.js` fails otherwise.
+- A game names its parts in `table.resets` or `game.resets`. **Every name a game stores belongs to a part**; `tests/settings.test.js` fails otherwise.
 - Never touched: other games, the shared settings, the sync code, version 1's saves.
 - Online, a host's reset ends the game for everyone; a guest leaves it first.
 

@@ -26,10 +26,10 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-film.js` | Its short films above the table: `t.film`, `t.filming` (Torn Treasure's two halves that fly together, its chest). |
 | `engine/scene-drawn.js` | What it does to parts once they lie on the page: `enter`, `grows`, `shrink`, `side`, and pictures that move, `t.sprite` (Pokémon Roll!). |
 | `engine/scene-measure.js` | Sizes a layout works out from the page itself: `t.measure` (where a part stands inside another), `t.ruler` (writing that must fit), and drawings that `flick` past other faces (Dig Dig BOOM!). |
-| `engine/look.js` | Runs a game's own look in place of the engine's table (only games not yet moved to a layout). |
+| `engine/look.js` | Not loaded any more: it ran screens that games drew themselves, before the table layouts. |
 | `engine/shell.js` | The page around the table: new-game screen, menu, Settings screen, tips, pass-the-iPad screen, prompts, end screen. |
 | `engine/table.js` | Undo and Redo buttons, the online panel, who is connected, a guest's and a watcher's view. |
-| `engine/camera.js` | `TL.camera`: moves between a look's screens as places on one table. |
+| `engine/camera.js` | `TL.camera`: moves between a game's screens as places on one table (`spec/camera.md`). |
 | `engine/motion.js` | `TL.motion`: glides pieces on a screen that redraws itself. |
 | `engine/say.js` | `TL.say`: a character's short speech bubble. |
 | `engine/sound.js` | `TL.sound`: sounds made in code. |

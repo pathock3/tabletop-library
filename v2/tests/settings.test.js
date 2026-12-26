@@ -26,7 +26,7 @@ for (const id of GAMES) test('settings: ' + id + ' lists its rows in its own ord
   const w = world(id), rows = w.TL.settings.rows(w.G, w.TL.store(id), { inGame: false }), ids = rows.map(r => r.id || r.heading);
   assert.equal(ids[ids.length - 1], 'reset'); assert.equal(new Set(ids).size, ids.length, 'no row twice: ' + ids);
   for (const k of ['speed', 'text', 'lang']) assert.ok(ids.includes(k), k);
-  assert.equal(ids.includes('sound'), !((w.G.table || w.G.look || {}).sounds === false && !(w.G.table || w.G.look).sound), 'the sound switch shows where there are sounds');
+  assert.equal(ids.includes('sound'), !((w.G.table || {}).sounds === false && !w.G.table.sound), 'the sound switch shows where there are sounds');
   for (const r of rows) {
     if (r.heading || r.reset || r.run) continue;
     assert.ok(r.label && typeof r.get === 'function' && typeof r.set === 'function', r.id);
@@ -34,21 +34,11 @@ for (const id of GAMES) test('settings: ' + id + ' lists its rows in its own ord
     if (r.choices) assert.ok(r.choices.some(c => JSON.stringify(c[0]) === JSON.stringify(r.get())), r.id + ' shows what is chosen');
     if (r.number) { const v = r.get(); assert.ok(v >= r.number.min && v <= r.number.max); r.set(v + (v < r.number.max ? r.number.step : -r.number.step)); assert.notEqual(r.get(), v, r.id + ' can be changed'); }
   }
-  // the game's own screens have no settings panel, sound switch or reset of their own left
-  const src = ['look.js', 'look-ui.js'].filter(f => fs.existsSync(path.join(ROOT, 'v2/games', id, f))).map(f => read(`v2/games/${id}/${f}`)).join('\n');
-  assert.ok(!/settingsHTML|settingsSheet|data-act="sound"|data-act="reset(ask|go|tips|settings)"|reset-(ask|yes)/.test(src), id + ' has a settings panel of its own left');
-  if (w.G.look) assert.ok(/TL\.settings\.open/.test(src), id + ' opens the engine\'s');          // (a game on the engine's own table has the engine's menu, which does)
 });
 
 // every name the game's own code stores, as written in it
 function storedNames(id) {
   const out = new Set(), add = (re, pre, src) => { for (const m of src.matchAll(re)) out.add(pre + m[1]); };
-  for (const f of ['look.js', 'look-ui.js']) {
-    const p = path.join(ROOT, 'v2/games', id, f); if (!fs.existsSync(p)) continue;
-    const src = fs.readFileSync(p, 'utf8'), ns = /NS = (?:TL\.store\('[\w-]+'\)\.prefix(?: \+ '(look-)')?|STORE \+ '(look-)')/.exec(read(`v2/games/${id}/look.js`)), pre = ns && (ns[1] || ns[2]) || '';
-    add(/\b(?:NS|HOST\.ns) \+ '([^']+)'/g, pre, src); add(/\bDDBLookKey\('([^']+)'\)/g, 'look-', src); add(new RegExp("'tl2-" + id + "-([^']+)'", 'g'), '', src);
-    if (f === 'look-ui.js') add(/\b(?:store\.(?:get|set|del)|lsGet|lsSet)\('([^']+)'/g, 'look-', src);          // (their little store writes under the look's names)
-  }
   const own = path.join(ROOT, 'v2/games', id, 'table.js');          // a table in the game's own layout: t.keep and t.save (scene.js)
   if (fs.existsSync(own)) add(/\bt\.(?:keep|save)\('([^']+)'/g, 'look-', fs.readFileSync(own, 'utf8'));
   for (const n of ['look-', '']) out.delete(n);

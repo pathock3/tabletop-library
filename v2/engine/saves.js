@@ -44,7 +44,7 @@
 
   // ---- the parts of a game ----
   function parts(G) {
-    const L = G.table || G.look || {}, mine = !!(G.table || G.look), own = G.resets || L.resets || [];
+    const L = G.table || {}, mine = !!G.table, own = G.resets || L.resets || [];
     const std = {
       game: { label: G.saves === 'many' ? 'Saved games' : 'Game in progress', keys: ['game', 'file:*', 'files-from', 'visit', 'slot', 'slot:*', 'stash', 'room', 'joined'].concat(G.importSave ? G.importSave.key : []) },
       campaign: { label: 'Campaign progress', keys: ['campaign'], with: ['game'] },

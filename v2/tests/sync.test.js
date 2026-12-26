@@ -87,7 +87,7 @@ test('sync: inside a game, saves from another device wait for a reload instead o
 });
 
 // ---- Reset game data (engine/saves.js) on synced devices ----
-const POKE = { id: 'poke', look: { resets: [{ id: 'dex', label: 'Pokédex', keys: ['look-dex'] }] } };          // a game with two parts: the game and the Pokédex
+const POKE = { id: 'poke', table: { resets: [{ id: 'dex', label: 'Pokédex', keys: ['look-dex'] }] } };          // a game with two parts: the game and the Pokédex
 const pokeAll = { 'tl2-poke-game': 'battle', 'tl2-poke-look-dex': '25 caught', 'tl2-other-game': 'other', 'poke-save': 'version 1' };
 async function pair() {
   const w = await loadWorker(), env = { DB: d1() }, net = server(w, env), a = device(net);

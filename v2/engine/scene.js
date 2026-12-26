@@ -289,7 +289,7 @@
     const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(), flicks = new Map(), cams = new Map();
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
     const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    let frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, armed = null, armedT = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, playing, making = 0, just = null, first = true, first1 = true;
+    let frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, armed = null, armedT = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, playing, making = 0, just = null, first = true;
 
     // ---- what the game's functions are handed ----
     // (what the status bar and the home bar of a tablet take off the screen)
@@ -389,7 +389,7 @@
     function redraw() {
       if (!frame && !o.front) return; stops = live = false;
       if (S.tip && !S.tipNote && !o.front && !sheet && !ending && t.tips.on()) { const q = [].concat(S.tip(t) || []).find(q => q && !t.tips.seen(q.key)); if (q) { t.tips.see(q.key); sheet = { name: 'tip', arg: q }; } }
-      const M = S.motion, before = M && !t.still() ? (first1 && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null;
+      const M = S.motion, before = M && !t.still() ? (!o.front && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null;
       const at = S.camera && S.camera.at(t), views = !at ? [] : typeof at === 'object' ? Object.entries(at).filter(([, p]) => p) : [['view', at]], view = k => R.querySelector(`[data-key="${CSS_ESC(k)}"]`);
       const camOf = k => { let q = cams.get(k); if (!q || !q.view.isConnected) { const e = view(k); q = e ? { view: e, go: t.camera(e, S.camera) } : null; if (q) cams.set(k, q); else cams.delete(k); } return q; };
       for (const [k, place] of views) { const q = camOf(k); if (q) q.go.before(place); }
@@ -399,7 +399,6 @@
       for (const [k, place] of views) { const q = camOf(k); if (q) q.go.after(place); } point(); deal([...R.querySelectorAll('[data-deals]')].filter(e => !dealt.has(e)));
       for (const e of R.querySelectorAll('[data-field]')) { const v = String(nodes[+e.dataset.field].n.value === undefined ? '' : nodes[+e.dataset.field].n.value); if (e.value !== v) e.value = v; }
       if (before && (before.size || M.from)) glide(before, M === true ? {} : M);
-      first1 = false;
       if (S.drawn) S.drawn(t);
       if (film && !film.on && !telling) roll();
       if (later.length && !telling) { const list = later; later = []; effects(list); }

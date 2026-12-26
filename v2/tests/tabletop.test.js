@@ -153,7 +153,8 @@ test('balance tester: computer against computer reports seats, levels and length
 test('engine/all.js lists every engine file, so one tag gives a game the whole engine', () => {
   const listed = engineFiles(), dir = path.join(ROOT, 'v2/engine');
   const files = [...fs.readdirSync(dir).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)), ...fs.readdirSync(path.join(dir, 'modules')).filter(f => f.endsWith('.js')).map(f => 'modules/' + f.slice(0, -3))];
-  for (const f of files) if (f !== 'all' && f !== 'testing') assert.ok(listed.includes(f), f + '.js is not in engine/all.js');
+  for (const f of files) if (f !== 'all' && f !== 'testing' && f !== 'look') assert.ok(listed.includes(f), f + '.js is not in engine/all.js');
+  // (look.js is no longer used, and goes when Patrick says so)
   for (const f of listed) assert.ok(files.includes(f), f + ' in all.js has no file');
   assert.ok(listed.indexOf('core') === 0 && listed.indexOf('app') === listed.length - 1);
 });

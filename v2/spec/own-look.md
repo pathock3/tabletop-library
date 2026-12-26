@@ -1,4 +1,6 @@
-# A game's own look (SPEC 3.5)
+# No longer used: a game's own look
+
+Every game has been on the engine's table since December 26, 2026 (`spec/table-layouts.md`), and nothing loads `engine/look.js` any more. The camera part lives on in `spec/camera.md`. Both files go when Patrick says so. What follows is how it was.
 
 `game.look` draws the table, front screen and end screen; the engine runs the rules, computer players, Undo, saving, online play, sounds and Settings. `v2/CLAUDE.md` says which games have one. Files: `engine/look.js`, `engine/camera.js`, `engine/motion.js`, `engine/say.js`, each with its full manual at the top.
 
@@ -7,7 +9,7 @@
 - **A moved game's look is Patrick's v1 screen.** Keep its sizes, places, drawings and films. Changing the layout is his call.
 - Anything a look needs that the engine lacks is added to `engine/look.js` as an option, never worked around inside one game.
 - Every action is an engine move: `api.move(mv)`, `api.tap(target)` or `api.play(mv, seat)`. The screen is redrawn from `frame.view` and keeps no game state of its own.
-- It draws one menu and adds the engine's rows to it: `TL.menu.html(cls, o)` gives the buttons (Play with others, Game log and replay, Report a problem), and its handler closes the menu and calls `api.menu(item)`.
+- It draws one menu and adds the engine's rows to it: `menu.html(cls, o)` gives the buttons (Play with others, Game log and replay, Report a problem), and its handler closes the menu and calls `api.menu(item)`.
 - Its Settings button calls `TL.settings.open()`. Its rows are in `look.settings`, its saved parts in `look.resets` (`spec/saves-and-settings.md`).
 - Its front screen offers Continue (`ctx.savedGame()`).
 - Online, `frame.own` is the one seat this device is for: drop the pass-the-iPad covers and draw as that seat.

@@ -1,7 +1,7 @@
 /* =====================================================================
    OMG Babies! on the engine (TL.defineGame). The rules and the computer parents are the old game's own scripts,
-   unchanged (rules.js is its Engine, bots.js its Bots), so every game comes out exactly as it did; the screens are the
-   v1 screens (look.js).
+   unchanged (rules.js is its Engine, bots.js its Bots), so every game comes out exactly as it did; the screens are
+   laid out on the engine's table (table.js).
    The state is { g, recap }: g is the old game's state as it always was, recap what the computer parents did while you
    slept (the old screen's recap). One seat, yours. The computer parents play their whole turns inside your Next, as
    the old screen did.

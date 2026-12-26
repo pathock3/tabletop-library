@@ -27,7 +27,7 @@ Nothing, for most games: a seat a computer plays can be handed to a friend and t
 
 - A game whose computer players live in its own rules gives `handOver(s, seat, person, name)`, and can name its seats once dealt with `seatNames(s)`.
 - A game that moves on its own clock gives `relay`, so a guest's taps are done on the host's game as it stands.
-- What each device may see comes from `viewFor`. A look reads `frame.own`, the one seat the device is for.
+- What each device may see comes from `viewFor`. A layout reads `t.own`, the one seat the device is for (-1 when they share a screen).
 - `privateTurns` covers the screen while someone else takes a private turn.
 
 The hooks are explained at the top of `engine/table.js`. Tests: `tests/together.test.js` joins ten pages through the real room. After a change to the engine GitHub plays a game between two real browsers. Changing `room.js` needs no migration; renaming its class does.

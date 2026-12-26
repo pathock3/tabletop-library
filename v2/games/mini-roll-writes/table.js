@@ -146,7 +146,7 @@ const MiniRollWritesTable = (() => {
     const s = t.view.g, h = holder(t, s), hold = due(t, s);
     if (h !== null && t.v.viewer !== h) return t.box([t.title(`Pass to ${name(s, h)}`), t.text(s.kind === 'ship' ? 'Hide your numbers where the other wizard cannot see.' : 'Make sure nobody else is looking at the screen.', 'p'), btn(t, "I'm ready", { set: { viewer: h } }, 'gold')], 'handoff');
     const inside = s.kind === 'ship' && s.phase === 'setup' ? hiding(t, s) : [top(t, `${G[s.kind].icon} ${G[s.kind].title}`), t.box({ darts, tp: targets, lie, ship }[s.kind](t, s), 'board')];
-    return [t.screen(inside, 'game'), hold ? banner(t, s, hold) : ended(s) && !t.rolling ? over(t, s) : null];
+    return [t.screen(inside, { look: 'game', key: ['step', s.phase, s.turn].join('-') }), hold ? banner(t, s, hold) : ended(s) && !t.rolling ? over(t, s) : null];
   }
 
   // ---------------- the pop-ups ----------------

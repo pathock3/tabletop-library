@@ -84,9 +84,8 @@
     if (G.soundBook && TL.sound) TL.sound.book(G.soundBook);
     const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: () => openMenu() });
     // the table is the engine's (tabletop.js), in its own layout or in the game's (G.table, scene.js). OWN: what that layout says about itself.
-    // (G.look, look.js: a game that still draws its own screen)
-    const Table = G.look && TL.look ? TL.look : TL.tabletop, OWN = G.table || G.look || null;
-    const lookOpts = () => (OWN ? { busy: () => shell.busy(), onMenu: id => openMenu(typeof id === 'string' ? id : undefined), onSettings: () => openSettings(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat), onReplay: done => startReplay({ onDone: done, play: true }) } : {});
+    const Table = TL.tabletop, OWN = G.table || null;
+    const ownOpts = () => (OWN ? { busy: () => shell.busy(), onMenu: id => openMenu(typeof id === 'string' ? id : undefined), onSettings: () => openSettings(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: () => newGame(players(), { options: save && save.opts && save.opts.options, level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat), onReplay: done => startReplay({ onDone: done, play: true }) } : {});
     // a move made at once, its answer straight back (a game's own screen that goes on with what the move did: api.play)
     function playNow(mv, from) {
       if (!state || !mayMove() || coverFor !== null || replaying || screen !== 'table') return { ok: false, error: 'not now' };
@@ -104,7 +103,7 @@
       const sp = shell.settings.speed; if (sp === 1 || !e.target.getAnimations) return;
       for (const a of e.target.getAnimations()) { try { const T = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : {}; if (sp > 0.05) a.playbackRate = 1 / sp; else if (T.endTime === Infinity) a.pause(); else a.finish(); } catch (x) { /* it plays as it was */ } }
     }, true);
-    const table = Table.create(el, Object.assign({ game: G, theme: o.theme, speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: tryMove, toast: t => shell.toast(t) }, lookOpts()));
+    const table = Table.create(el, Object.assign({ game: G, theme: o.theme, speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: tryMove, toast: t => shell.toast(t) }, ownOpts()));
     // Face to face: two to four people share one iPad, each with their own side of the screen (the far side turned to
     // face them), all able to act at once. Chosen on the new-game screen (save.split); no pass-the-iPad covers.
     let panes = [];
@@ -120,7 +119,7 @@
       const turned = i => (seats.length === 2 ? i === 0 : i < 2);
       seats.forEach((seat, i) => {
         const P = doc.createElement('div'); P.className = 'tl-pane' + (turned(i) ? ' turned' : ''); splitBox.appendChild(P);
-        panes.push({ seat, el: P, table: Table.create(P, Object.assign({ game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }, lookOpts(), OWN ? { onPlay: (mv, s) => playNow(mv, s !== undefined && s !== null ? s : seat) } : {})) });
+        panes.push({ seat, el: P, table: Table.create(P, Object.assign({ game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }, ownOpts(), OWN ? { onPlay: (mv, s) => playNow(mv, s !== undefined && s !== null ? s : seat) } : {})) });
       });
     }
     el.appendChild(shell.el);                // the shell sits over the table
@@ -289,7 +288,7 @@
       const v = viewer();
       if (needsCover(v) && coverFor !== v) {
         coverFor = v; render();
-        (table.cover ? table.cover(names()[v], v) : G.look && G.look.cover ? G.look.cover(table.el, names()[v], { seat: v, text: G.coverText }) : shell.cover(names()[v], G.coverText)).then(() => { coverFor = null; save.seen = v; write(true); render(); tick(); });
+        (table.cover ? table.cover(names()[v], v) : shell.cover(names()[v], G.coverText)).then(() => { coverFor = null; save.seen = v; write(true); render(); tick(); });
         return;
       }
       render();
@@ -330,7 +329,7 @@
       if (TL.sound && !ownEnd) TL.sound.play(mineWon || humans().length !== 1 ? 'win' : 'lose');
       const previous = G.result(state);
       const lvDone = camp && save.opts && save.opts.level ? (camp.levels || []).find(l => l.id === save.opts.level) : null, beat = R.news && R.news.some(x => / beaten$/.test(x)) && lvDone && lvDone.story && lvDone.story.after;
-      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (table.end && G.table.end !== false ? (r, x) => table.end(R, x) : G.look && G.look.end ? (r, x) => G.look.end(table.el, R, x) : () => shell.end(R))(R, { result: G.result(state), names: names(), news: R.news || [], level: save.opts && save.opts.level, options: save.opts && save.opts.options, campaign: C, camp, players: players(), sound: (n, x) => TL.sound && TL.sound.play(n, x) })).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); else if (a && a.action === 'new') newGame(a.players || players(), { previous, options: a.options, level: a.level, split: save.split }); }), 700 * shell.settings.speed);
+      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (table.end && G.table.end !== false ? (r, x) => table.end(R, x) : () => shell.end(R))(R, { result: G.result(state), names: names(), news: R.news || [], level: save.opts && save.opts.level, options: save.opts && save.opts.options, campaign: C, camp, players: players(), sound: (n, x) => TL.sound && TL.sound.play(n, x) })).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); else if (a && a.action === 'new') newGame(a.players || players(), { previous, options: a.options, level: a.level, split: save.split }); }), 700 * shell.settings.speed);
     }
     function defaultResult() {
       const r = G.result(state) || {}, w = [].concat(r.winner !== undefined ? r.winner : r.winners || []);
@@ -339,7 +338,7 @@
     }
 
     // ---- computer players ----
-    let held = null;          // a computer player's move that a game's own screen holds until a tap (look.pauseBefore)
+    let held = null;          // a computer player's move that a game's own screen holds until a tap (pauseBefore)
     function tick() {
       if (screen !== 'table' || passive || !state || G.isOver(state) || coverFor !== null || replaying) return;
       if (table.holding && table.holding()) return;          // (a game's own screen holds the next computer player until a tap)
@@ -384,7 +383,7 @@
       clock = setInterval(() => {
         const t = Date.now(), dt = t - lastT; lastT = t;
         if (screen !== 'table' || shell.busy() || passive || coverFor !== null || replaying || G.isOver(state)) return;
-        if (table.paused && table.paused()) return;          // (a game's own screen has the game standing still: look.paused)
+        if (table.paused && table.paused()) return;          // (a game's own screen has the game standing still: paused)
         if (!G.realtime && !Object.keys(state.timers || {}).length) return;
         const before = JSON.stringify(state.timers || {});
         state = TL.advance(G, state, dt);
@@ -483,7 +482,7 @@
       screen = 'start'; stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
       if (ownFront && screen0 === 'table' && TL.camera) TL.camera.move(splitOn() ? splitBox : table.el, () => curFront, { how: 'pan', dx: 0, dy: -1 }, camOpts);          // (the front screen is above the table: the camera goes up to it)
       table.el.style.display = 'none'; splitBox.style.display = 'none'; shell.showMenuButton(false);
-      const front = ownFront ? lookFront() : shell.start(startOpts());
+      const front = ownFront ? ownStart() : shell.start(startOpts());
       tellBroken();
       const no = ++frontNo;
       front.then(c => {
@@ -495,25 +494,25 @@
         else { const lv = camp && c.level ? (camp.levels || []).find(l => l.id === c.level) : null; shell.story(lv && lv.story && lv.story.before, { title: lv && lv.name, art: lv && lv.story && lv.story.art }).then(() => newGame(c.players || players(), { options: c.options, level: c.level, split: c.split, seed: c.seed })); }
       });
     }
-    // a game's own front screen (G.look.start): Continue, or a new game with its players and options
-    const ownFront = !!(G.table ? G.table.front : G.look && G.look.start);
+    // a game's own main menu (G.table.front): Continue, or a new game with its players and options
+    const ownFront = !!(G.table && G.table.front);
     let curFront = null, frontNo = 0;
     // a game that arrives while the front screen is up (joining someone online, a game sent as a link): the front screen goes
     function dropFront() { frontNo++; if (curFront) curFront.remove(); curFront = null; shell.dropStart(); }
     const camOpts = { speed: () => shell.settings.speed, reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) };
-    function lookFront() {
-      const F = doc.createElement('div'); F.className = 'tl-look-front'; F.style.cssText = 'position:absolute;inset:0;z-index:50;'; el.appendChild(F);
+    function ownStart() {
+      const F = doc.createElement('div'); F.className = 'tl-front'; F.style.cssText = 'position:absolute;inset:0;z-index:50;'; el.appendChild(F);
       openCampaign();
       curFront = F;
       // the saved game, read for a front screen's Continue (its state as the game keeps it, its players), or null
       const savedGame = () => { const r = readSave(savedText()); return r.ok ? { state: r.state, players: r.x.players, over: G.isOver(r.state) } : null; };
       const ctx = { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], files: files ? filesFor() : null };
-      const asked = G.table ? new Promise(resolve => TL.scene.create(F, { game: G, front: ctx, resolve, speed: () => shell.settings.speed, onMenu: id => openMenu(id) })) : G.look.start(F, ctx);
+      const asked = new Promise(resolve => TL.scene.create(F, { game: G, front: ctx, resolve, speed: () => shell.settings.speed, onMenu: id => openMenu(id) }));
       return asked.then(c => { if (TL.camera && OWN.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
     }
     // ---- the menu ----
-    // One menu per game (Patrick, 2026-12-25). A game with its own menu asks for these rows and draws them in its own look
-    // (TL.menu.html, below); a game without one gets shell.js's menu with the same rows. Nothing opens a second menu.
+    // One menu per game (Patrick, 2026-12-25). A game with its own menu lists these rows in it (t.menu, scene.js: TL.menu.items,
+    // below); a game without one gets shell.js's menu with the same rows. Nothing opens a second menu.
     //   online  Play with others: playing together, one seat each, watching, sending the game (table.js)
     //   log     Game log, with its replay       replay  just the replay, for a game that has a log of its own
     //   report  Report a problem
@@ -535,9 +534,6 @@
     }
     TL.menu = {
       items: menuItems, open: openMenu,
-      // the rows as buttons for a game's own menu: cls is its button class; each is data-act="engine" (or o.attr), data-item="<id>",
-      // and the game's handler closes its menu and calls api.menu(item). o: { ownLog, icons, attr }
-      html: (cls, o2 = {}) => menuItems(o2).map(x => `<button ${cls ? 'class="' + cls + '" ' : ''}${o2.attr || 'data-act="engine"'} data-item="${x.id}"${x.off ? ' disabled' : ''}>${o2.icons ? x.icon + ' ' : ''}${String(x.label).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</button>`).join(''),
     };
     // ---- Settings, and Reset game data in it (settings.js, saves.js) ----
     // back: what Done goes to (the engine's menu); without it, whatever the game's own screen had open under it

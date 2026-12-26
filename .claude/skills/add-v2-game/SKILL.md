@@ -27,7 +27,7 @@ Patrick's document is the source. Where it is silent, follow rule 2 in the root 
 
 Go through what the game needs: modules (`v2/spec/rules-modules.md`), pieces (`v2/spec/parts.md`), touch and screen (`v2/spec/table.md`). Whatever is missing and could serve another game is built in the engine now (`.claude/skills/extend-engine/SKILL.md`), before the game's details are settled.
 
-**Screen:** use the engine's own table. A look of the game's own is only for a screen design Patrick gave that the table can't show (`v2/CLAUDE.md`, "Which screen a game uses").
+**Screen:** use the engine's own table, and a layout of the game's own (`v2/spec/table-layouts.md`) when Patrick gave a design. What the table can't show yet is added to the engine; a game never draws a screen itself (`v2/CLAUDE.md`, "Every game's screen is the engine's table").
 
 ## 3. Copy the template
 

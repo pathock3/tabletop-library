@@ -108,7 +108,7 @@ const AdvancedCountingTable = (() => {
     errors: () => '',
     // once: the profiles (with their records) from the old game come along
     carry: [['look-profiles', 'tabletop-library-advanced-counting-profiles']],
-    tips: false, sounds: false, sound: true, endSounds: false, frontMove: false, end: false,
+    tips: false, sounds: false, sound: true, endSounds: false, end: false,
     settings: ['sound', 'speed', 'text', 'lang'],
     resets: [
       { id: 'game', label: 'Round in progress' },
