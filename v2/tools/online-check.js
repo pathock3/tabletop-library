@@ -14,7 +14,7 @@ const SITE = process.argv[2], OUT = process.argv[3];
   const step = { at: 'start' };
   try {
     await host.goto(SITE + 'v2/games/stackjack/index.html');
-    await host.getByRole('button', { name: 'New Game' }).click();
+    await host.getByRole('button', { name: 'New game' }).click();
     const tips = async p => { for (let i = 0; i < 3; i++) { const g = p.getByRole('button', { name: 'Got it' }); if (await g.count()) await g.first().click().catch(() => {}); await p.waitForTimeout(500); } };
     await tips(host); await host.waitForTimeout(3000); await tips(host);
     step.at = 'making the link';

@@ -101,7 +101,7 @@ const ThisMeansWarTable = (() => {
     const idle = turn && v.units.some(u => u.owner === me && !u.acted && E.reachable(v, u).length), left = [idle ? 'units that can move' : '', v.hand.length ? 'cards in your hand (they stay there)' : ''].filter(Boolean);
     const phase = v.step === 'battle' ? 2 : 1, fallen = p => t.button(`Fallen ${v.fallen[p].length}`, { look: 'fallenbtn', style: { borderColor: col(p) }, open: 'fallen', arg: p });
     return t.screen([
-      t.bar(t.button('☰ Menu', { look: 'chip', label: 'Menu', open: 'menu' }), 'topbar'),
+      t.bar(t.menuButton('chip'), 'topbar'),
       t.box([
         v.step === 'play' || v.step === 'flag' ? t.row(Array.from({ length: Math.min(v.oppHand, 9) }, (_, i) => t.box(null, { look: 'obk', key: i ? undefined : 'their-hand' })), { look: 'oppstrip', style: { '--fc': col(v.opp) }, label: `${nm(v.opp)}'s hand` }) : null,
         t.box(board(t, x, { unit: unit && unit.id, reach: ask ? ask.hexes : flee || (going ? E.reachable(v, unit) : []), tunnels: going && !ask ? E.tunnelTo(v, unit).concat(E.flyTo(v, unit)) : [], deploying: (turn && picked.length) || (v.step === 'flag' && mine), canMove, clash }), 'boardwrap'),
@@ -114,7 +114,7 @@ const ThisMeansWarTable = (() => {
           v.step !== 'battle' && v.step !== 'over' ? t.row([t.button('Your units', { look: 'chip', open: 'units' }), t.button('Your cards', { look: 'chip', open: 'faction', arg: { id: fac[me], other: fac[1 - me] } })], 'tools') : null,
           t.row([t.text(`You: deck ${v.deck[me]} · hand ${v.hand.length}`), fallen(me), t.text(`${nm(v.opp)}: deck ${v.deck[v.opp]} · hand ${v.oppHand}`), fallen(v.opp)], 'deckline')], 'side')], 'main'),
       v.step === 'battle' && !clash ? battle(t, x) : null, v.step === 'discard' && mine && !v.prompt ? discard(t, x) : null, question(t, x),
-      v.step === 'over' && !pending(s.outcomes, t.v.outN) && !pending(s.reveals, t.v.revN) ? asked(t, [t.title(v.winner === -1 ? 'Draw' : nm(v.winner) + ' wins!', v.winner >= 0 ? { style: { color: col(v.winner) } } : { look: 'plain' }), big(t, 'Play again', again(t), 'gold'), big(t, 'Main Menu', { do: 'home' }, 'ghost')]) : null,
+      v.step === 'over' && !pending(s.outcomes, t.v.outN) && !pending(s.reveals, t.v.revN) ? asked(t, [t.title(v.winner === -1 ? 'Draw' : nm(v.winner) + ' wins!', v.winner >= 0 ? { style: { color: col(v.winner) } } : { look: 'plain' }), big(t, 'Play again', again(t), 'gold'), big(t, 'Main menu', { do: 'home' }, 'ghost')]) : null,
     ], { look: 'game', style: { '--me': col(me) } });
   }
   // something the game asks, over the table (it stays until it is answered)
@@ -198,12 +198,11 @@ const ThisMeansWarTable = (() => {
   }
 
   // ---------------- the main menu, and choosing a board and a side ----------------
-  const library = t => (t.lib ? t.link('', D.library.href, { look: 'libback', kids: [t.text('‹'), D.library.name] }) : null);
   function saved(t) { const x = t.savedGame(); return !!(x && x.state && x.state.g && x.state.g.step !== 'over'); }
   function home(t) {
     const on = saved(t);
-    return t.screen([library(t), t.box([t.art('hero', [], 'herosvg'), t.text('THIS MEANS', 'kicker'), t.title('WAR!', 'h1'), t.text(D.texts.tagline, 'tag')], 'hero'),
-      t.col([on ? big(t, 'Continue', { do: 'continue' }, 'gold') : null].concat(D.texts.modes.map(([mode, name, note], i) => big(t, note ? name : `**${name}**`, { note: note || undefined, set: { pick: { mode, first: null, map: 'small' }, back: false } }, !i && !on && 'gold')), t.row([big(t, 'How to Play', { open: 'help' }, 'ghost half'), big(t, 'Settings', { do: 'settings' }, 'ghost half')], 'pair')), 'choices'),
+    return t.screen([t.library('libback'), t.box([t.art('hero', [], 'herosvg'), t.text('THIS MEANS', 'kicker'), t.title('WAR!', 'h1'), t.text(D.texts.tagline, 'tag')], 'hero'),
+      t.col([on ? big(t, 'Continue', { do: 'continue' }, 'gold') : null].concat(D.texts.modes.map(([mode, name, note], i) => big(t, note ? name : `**${name}**`, { note: note || undefined, set: { pick: { mode, first: null, map: 'small' }, back: false } }, !i && !on && 'gold')), t.row([big(t, 'How to play', { open: 'help' }, 'ghost half'), big(t, 'Settings', { do: 'settings' }, 'ghost half')], 'pair')), 'choices'),
       t.text(`By Patrick Blim-Hockberger · Version ${t.build}`, 'ver')], 'home');
   }
   const whole = set => set.sides.every(id => E.isComplete(E.FAC[id]));
@@ -223,7 +222,7 @@ const ThisMeansWarTable = (() => {
   const close = (t, text) => big(t, text, { close: true }, 'gold');
   const wide = (t, kids) => ({ stay: true, look: 'wide', shade: 'wide', kids: kids.concat(close(t, 'Close')) });
   const sheets = {
-    help: (t, from) => ({ stay: true, kids: [t.title('How to Play')].concat(D.texts.help.map(x => t.text(x, 'p')), big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')) }),
+    help: (t, from) => ({ stay: true, kids: [t.title('How to play')].concat(D.texts.help.map(x => t.text(x, 'p')), big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')) }),
     faction(t, { id, other }) {
       const f = E.FAC[id], g = t.view.g, owner = g && g.fac.includes(id) ? g.fac.indexOf(id) : 1;
       return wide(t, [t.title(f.name, { style: { color: f.color } }), t.text(`${f.universe} · every card in the faction (each side's deck has these 17 cards)`, 'p'),
@@ -243,7 +242,7 @@ const ThisMeansWarTable = (() => {
     },
     menu(t) {
       const { s, me } = look(t);
-      return { stay: true, kids: [t.title('Menu'), close(t, 'Back to the game')].concat(t.menu([big(t, "Your faction's cards", { open: 'faction', arg: { id: s.fac[me], other: s.fac[1 - me] } }), big(t, 'Your units', { open: 'units' }), big(t, 'How to Play', { open: 'help', arg: 'menu' }), big(t, 'Settings', { do: 'settings' }), 'engine', big(t, 'New Game', again(t)), big(t, 'Main Menu', { do: 'home' }, 'ghost')], 'big')) };
+      return { stay: true, kids: [t.title('Menu'), close(t, 'Back to the game')].concat(t.menu([big(t, "Your faction's cards", { open: 'faction', arg: { id: s.fac[me], other: s.fac[1 - me] } }), big(t, 'Your units', { open: 'units' }), big(t, 'How to play', { open: 'help', arg: 'menu' }), big(t, 'Settings', { do: 'settings' }), 'engine', big(t, 'New game', again(t)), big(t, 'Main menu', { do: 'home' }, 'ghost')], 'big')) };
     },
   };
 

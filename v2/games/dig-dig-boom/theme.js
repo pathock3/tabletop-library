@@ -1018,4 +1018,5 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .pcard.t-ghost:not([style*="--gr"]) { transform-origin: 0 0; }
 .chip.on { background: linear-gradient(180deg, #3d2c1f, #2a1e15); }
 .ol { counter-reset: list-item; } .ol > .li { list-style: decimal; }
+.pbar .pausebtn { font-size: 24px; padding: 0; min-width: 56px; }
 `;

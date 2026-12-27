@@ -66,7 +66,7 @@
     const store = o.store || TL.store(G.id);
     TL.running = TL.profiles.space(G.id); TL.home = o.home === undefined ? '../index.html' : o.home;          // (the game this page is, and whose: a reset made on another device stops it, saves.js)
     const build = (doc.querySelector('meta[name=build]') || {}).content || '';
-    el.style.position = el.style.position || 'fixed'; if (el === doc.body) { el.style.inset = '0'; el.style.margin = '0'; el.style.overflow = 'hidden'; el.style.background = '#0d0a14'; }
+    el.style.position = el.style.position || 'fixed'; if (el === doc.body) { el.style.inset = '0'; el.style.margin = '0'; el.style.overflow = 'hidden'; el.style.background = '#0d0a14'; if (TL.full) TL.full.watch(el); }
     // where this game's saves are: one entry ('game'), or a file each (G.saves 'many': files.js). fileId: the one on the table
     const files = G.saves === 'many' ? TL.files(G, store) : null; let fileId = null;
     const visiting = () => { const S = TL.table && TL.table.state && TL.table.state.session; return !!S && S.role !== 'host'; };

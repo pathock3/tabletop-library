@@ -80,7 +80,7 @@ const OneMoreTable = (() => {
     return t.screen([
       cave(t),
       t.box([
-        t.row(t.button('☰', { look: 'mbtn', label: 'Menu', do: 'menu' }), 'topbar'),
+        t.row(t.menuButton('mbtn', { do: 'menu' }), 'topbar'),
         t.grid(g.order.map((s, k) => seat(t, g, s, k)), `seats n${g.order.length}${d.tight ? ' tight' : ''}`),
         t.grid([
           t.col([t.box(t.box(null, { look: 'stackedge', style: { '--t': thick.toFixed(1) + 'px' } }), { look: 'well', key: 'well-draw' }), t.text(`**${g.draw.length}** ${g.draw.length === 1 ? 'card' : 'cards'}`, 'zcount')], { look: 'zone zdraw' + (can && t.can('draw') ? ' can' : ''), key: 'draw', label: 'Draw pile', run: t => touch(t, 'draw') }),
@@ -140,7 +140,7 @@ const OneMoreTable = (() => {
     const fan = (id, r, x, d) => t.card({ face: t.card(face(t, ALL[id]), 'facecard') }, { look: 'hc ' + colour(ALL[id]), style: { '--r': r + 'deg', '--x': x + 'px', '--d': d + 's' } });
     const human = name => ({ kind: 'human', name });
     const home = () => t.box([
-      t.link('', '../../index.html', { look: 'back libback', kids: [t.text('‹', 'arrow'), ' ' + ((D.library && D.library.name) || 'Tabletop Library')] }),
+      t.library('back libback'),
       t.col([
         t.box([fan(0, -17, -62, 0), fan(1, -3, -4, -1.2), fan(D.deck.gems, 13, 56, -2.4)], 'fan'), t.box([t.text('One More', 'w'), t.text('…', 'dots')], 'logo'), t.text(`Push your luck to be the first to collect ${D.rules.race.target} gems!`, 'tag'),
         t.saved ? t.button('Continue', { look: 'mode primary', do: 'continue' }) : null, t.button(t.saved ? 'New game' : 'Play', { look: t.saved ? 'mode' : 'mode primary', set: { page: 'new' }, confirm: t.saved ? 'Tap again to replace your game' : undefined }),

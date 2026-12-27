@@ -321,7 +321,7 @@ const DigDigBoomTable = (() => {
     const title = tab ? `Round ${tab}` : w === run.me ? 'You win!' : w ? `${(run.board.players.find(p => p.id === w) || { name: 'The AI' }).name} wins` : 'Nobody took the Crown', playing = an && an.k < an.events.length, best = x.t.v.best;
     return box('panel setup bigboard enddone', [box('dtabs', Array.from({ length: run.rounds }, (_, i) => btn('dtab' + (sel === i + 1 ? ' on' : ''), String(i + 1), Object.assign({ label: `Round ${i + 1}${i + 1 === run.rounds ? ', the end of the game' : ''}` }, tap(x, 'tab', { k: i + 1 }))))), lbHelp(x),
       box('scroll', [box('h2 endtitle' + (won ? ' won' : ''), won ? '♛ ' + title : title), grid(x, run, an, true), an && an.k > 0 && caption(x, an, W.says(run, an.events[an.k - 1]).replace('New Best!', 'New Best!\u200b'))]),
-      box('foot', [box('endbtns', [tab && (playing ? speedBtn(x, an) : btn('btn alt', 'Watch again', tap(x, 'again'))), run.owned.length > 0 && btn('btn alt', `Your cards (${run.owned.length})`, tap(x, 'owned'))]), best ? btn('btn', '‹ Back', { run: t => { t.v.best = null; t.v.s[0] = blank(); t.v.at = 'more'; } }) : [btn('btn alt', 'Main menu', { do: 'home' }), btn('btn', 'New game', { do: 'home', at: { at: 'mode' } })]])], { style: { '--bv': boardSize(x) } });
+      box('foot', [box('endbtns', [tab && (playing ? speedBtn(x, an) : btn('btn alt', 'Watch again', tap(x, 'again'))), run.owned.length > 0 && btn('btn alt', `Your cards (${run.owned.length})`, tap(x, 'owned'))]), best ? btn('btn', '‹ Back', { run: t => { t.v.best = null; t.v.s[0] = blank(); t.v.at = 'menu'; } }) : [btn('btn alt', 'Main menu', { do: 'home' }), btn('btn', 'New game', { do: 'home', at: { at: 'mode' } })]])], { style: { '--bv': boardSize(x) } });
   }
 
   // ---------------- between Digs: the tally, the pack, the cards to keep, the Starter Kit ----------------
@@ -566,13 +566,16 @@ const DigDigBoomTable = (() => {
   const seatScale = t => { const K = Math.min(1, t.H / D.screen.designHeight); return { K }; };
   function menuPanel(t) {
     const on = going(t), mine = playOf(t), g = on && !mine && t.savedGame(), two = !!(g && g.state && g.state.mode === 'duel'), run = g && !two && g.state && g.state.m && Match.human(g.state.m);
+    const best = t.keep('ddb.bestgame.v1', null);
     // one circle per round: filled for the rounds you have finished, ringed for the one you are in
     const pips = run && box('pips', Array.from({ length: run.rounds }, (_, i) => box('pip' + (i < run.round - 1 ? ' on' : i === run.round - 1 ? ' now' : ''))), { label: `Round ${Math.min(run.round, run.rounds)} of ${run.rounds}` });
-    return box('home', [t.lib && { is: 'link', look: 'libback', href: t.home, kids: [box('', '‹'), ' ' + D.library.name] }, box('homegrid', [hero(t), box('homemenu', [
+    return box('home', [t.library('libback'), box('homegrid', [hero(t), box('homemenu', [
       box('h1 logo', [box('l1', 'Dig Dig'), box('l2', ['BOOM!', box('', '✦')], { style: { animationDelay: t.v.pulse } })], { style: t.v.logo ? { animation: 'none' } : {} }), box('para tagline', 'Strap into a drill and launch yourself toward the center of the earth!'),
       on && btn('mode primary row', [b('Continue'), two ? box('cmode', 'Two players') : pips], mine ? { run: t => goTo(t, mine.at || 'dig') } : { do: 'continue' }),
       { is: 'button', look: 'mode' + (on ? '' : ' primary'), text: on ? '**New game**' : '**Play**', key: 'newgame', confirm: on ? REPLACE : undefined, run: t => goTo(t, 'mode') },
-      box('ghostrow', [btn('ghost', 'How to play', { run: t => { t.v.s[0].help = true; } }), btn('ghost', 'More', { run: t => goTo(t, 'more') })]),
+      box('ghostrow', [btn('ghost', 'How to play', { run: t => { t.v.s[0].help = true; } }), btn('ghost', 'Settings', { do: 'settings' })]),
+      box('ghostrow', [btn('ghost', 'The cards', { run: t => goTo(t, 'cards') }), best && btn('ghost', 'Best game', { run: t => { try { t.v.best = Match.load(A.ALL, best.match); t.v.s[0] = blank(); t.v.at = 'done'; } catch (e) { t.v.best = null; } } }),          // (a card has changed since: it cannot be shown)
+        { is: 'button', look: 'ghost', key: 'playtest', text: 'Playtest', confirm: on ? REPLACE : undefined, run: t => { if (t.saved && !t.v.dropped) { t.store.del('game'); t.v.dropped = true; } t.v.play = Object.assign(newPlay(), t.v.play, { st: null, at: 'setup' }); savePlay(t); goTo(t, 'setup'); } }]),
       box('para vers homeby', `By Patrick Blim-Hockberger · Version ${t.build}`)])])]);
   }
   const headed = (title, look, words) => box('shead', [btn('chip back', words, { run: t => goTo(t, look) }), box('h2', title)]);
@@ -588,17 +591,10 @@ const DigDigBoomTable = (() => {
     const names = t.v.names || (t.v.names = Object.assign({}, t.keep('ddb.duel.names', null))), half = (id, i, look) => box('nhalf ' + look, [box('ndot', null, { style: { background: D.table.playerColors[i] } }), box('ncap', `Player ${i + 1}: type your name`), field(t, names[id] || '', (t, w) => { names[id] = w; }, { look: 'ninput', max: 12, hint: `Player ${i + 1}`, key: 'name-' + id })]);
     return box('panel setup namepick', [half('p2', 1, 'top'), box('nmid', [btn('chip back', '‹ Back', { run: t => goTo(t, 'mode') }), btn('btn', 'Start game', { go: t => { t.save('ddb.duel.names', names); t.save('ddb.solo.save.v1', null); return { players: ['p1', 'p2'].map((id, i) => ({ kind: 'human', name: (names[id] || '').trim() || `Player ${i + 1}` })) }; } })]), half('p1', 0, 'bottom')]);
   }
-  function morePanel(t) {
-    const top = t.keep('ddb.solo.best', null) || { survived: 0, gems: 0 }, on = going(t), g = t.keep('ddb.bestgame.v1', null), row = (title, note, control) => box('srow', [box('stext', [b(title), note && box('', note)]), control]);
-    return box('panel setup settings', [headed('More', 'menu', '‹ Main menu'), box('scroll', [box('slist', [row('Settings', 'Tips and reset game data', btn('btn alt', 'Open', { do: 'settings' })), row('The cards', 'Every card, as designed', btn('btn alt', 'See the cards', { run: t => goTo(t, 'cards') })),
-      g && row('Your best game', `Final score ${g.score}${g.won ? ' · a win' : ''} · ${new Date(g.at).toLocaleDateString()}`, btn('btn alt', 'See it', { run: t => { try { t.v.best = Match.load(A.ALL, g.match); t.v.s[0] = blank(); t.v.at = 'done'; } catch (e) { t.v.best = null; } } })),          // (a card has changed since: it cannot be shown)
-      row('Playtest', `Pick any cards and try one Dig${on ? '. Starting one replaces your game in progress' : ''}${top.survived || top.gems ? `. Best: ${top.survived} Monsters survived · ${top.gems} gems banked` : ''}`,
-        { is: 'button', look: 'btn alt', key: 'playtest', text: 'Playtest', confirm: on ? 'Tap again to replace your game' : undefined, run: t => { if (t.saved && !t.v.dropped) { t.store.del('game'); t.v.dropped = true; } t.v.play = Object.assign(newPlay(), t.v.play, { st: null, at: 'setup' }); savePlay(t); goTo(t, 'setup'); } })]), box('para vers', `Version ${t.build}`)])]);
-  }
   function cardsPanel(t) {
     const only = t.v.only || 'all', types = Object.keys(D.types), s = Math.min(t.W - 40, 1000) < 500 ? .78 : 1, first = R.beyond.firstDamage, cell = (c, o) => box('cell', card(t, c, s, Object.assign({ even: true }, o)));
     const list = A.ALL.filter(c => Dig.supported(c) && (only === 'all' || c.type === only)).sort((p, q) => types.indexOf(p.type) - types.indexOf(q.type)), more = only === 'all' || only === 'Monster' ? Array.from({ length: 4 }, (_, i) => ({ id: 'BONUS-' + (first + i), name: 'Gauntlet Monster', type: 'Monster', number: null, deck: 'Bonus', count: 1, text: `{damage} ${first + i}`, bonus: true, damageNow: first + i, uid: -(first + i) })) : [];          // (and the Monsters from beyond the Mine: one card for each damage)
-    return box('allcards', [box('cardshead', [btn('chip back', '‹ More', { run: t => goTo(t, 'more') }), box('h1', 'The cards')]), box('filters', ['all', ...types].map(k => btn('chip', k === 'all' ? 'All' : A.typeName(k), { on: only === k, run: t => { t.v.only = k; } }))),
+    return box('allcards', [box('cardshead', [btn('chip back', '‹ Main menu', { run: t => goTo(t, 'menu') }), box('h1', 'The cards')]), box('filters', ['all', ...types].map(k => btn('chip', k === 'all' ? 'All' : A.typeName(k), { on: only === k, run: t => { t.v.only = k; } }))),
       box('dir', box('cells', [...list, ...more].map(c => (c.type === 'Treasure' ? D.gems.map((g, i) => cell(c, { gem: i })) : cell(c)))))], { key: 'allcards' });
   }
 
@@ -623,7 +619,7 @@ const DigDigBoomTable = (() => {
     const p = t.v.play || (t.v.play = newPlay()), shown = boosters.filter(c => c.type === p.tab), inKit = k => p.kit.filter(id => (boosters.find(c => c.id === id) || {}).type === k).length, set = f => ({ run: f });
     const step = (v, f) => t.stepper(v, { run: () => f(-1) }, { run: () => f(1) }, 'steps'), stat = (k, name) => [ic(k === 'reroll' ? 'extraroll' : k), ` ${name} `, step(p.start[k], d => { p.start = Object.assign({}, p.start, { [k]: clamp(p.start[k] + d, k === 'heart' ? 1 : 0, R.caps[k]) }); })];
     const piece = c => { const ty = D.types[c.type], on = p.kit.includes(c.id); return btn('piece' + (on ? ' sel' : ''), [box('h', [pic('sym', ty.icon), box('', c.name), on && box('tg', '✓ in kit'), c.number !== null && box('n', String(c.number))]), box('tx', words(c.text))], { key: 'kit-' + c.id, style: { '--c': ty.color, '--on': ty.on }, run: () => { p.kit = on ? p.kit.filter(id => id !== c.id) : p.kit.length < p.kitSize ? [...p.kit, c.id] : p.kit; } }); };
-    return box('panel setup', [headed('Playtest: choose your Starter Kit', 'more', '‹ More'), box('scroll', [
+    return box('panel setup', [headed('Playtest: choose your Starter Kit', 'menu', '‹ Main menu'), box('scroll', [
       box('para note', `Your Mine is the ${DECK} Starting cards. Pick Booster cards to start this Dig with: they are the first cards you dig, in the order you pick them.`),
       box('tabs', [KINDS.map(k => btn('chip', `${A.typeName(k)} (${boosters.filter(c => c.type === k).length})${inKit(k) ? ` · ${inKit(k)} in kit` : ''}`, Object.assign({ on: p.tab === k }, set(() => { p.tab = k; })))), box('note kitsize', ['Kit size ', step(p.kitSize, d => { p.kitSize = clamp(p.kitSize + d, 0, 8); p.kit = p.kit.slice(0, p.kitSize); })]),
         btn('chip', 'Random kit', set(() => { const pool = boosters, r = Dig.makeRng(); p.kit = []; while (p.kit.length < Math.min(p.kitSize, pool.length)) { const c = pool[Math.floor(r() * pool.length)]; if (!p.kit.includes(c.id)) p.kit.push(c.id); } })), btn('chip', 'Clear', set(() => { p.kit = []; }))]),
@@ -638,7 +634,7 @@ const DigDigBoomTable = (() => {
     if (old && old.v === 2 && !old.match && !old.run && old.st) try { back = Object.assign(newPlay(), { st: Dig.load(A.ALL, old.st), kit: old.kit || [], kitSize: old.kitSize, start: old.start, at: old.panel === 'setup' ? 'setup' : 'dig' }); } catch (e) { back = null; }
     t.v.play = back; t.v.at = t.v.at || (back && (!way || way.type !== 'navigate') ? back.at : 'menu');
   }
-  const FRONT = { menu: menuPanel, mode: modePanel, duelnames: namesPanel, more: morePanel, setup: setupPanel, cards: cardsPanel };
+  const FRONT = { menu: menuPanel, mode: modePanel, duelnames: namesPanel, setup: setupPanel, cards: cardsPanel };
   const PULSE = Date.now();
   function front(t) {
     const v = t.v; if (!v.at) arrive(t);
@@ -652,7 +648,7 @@ const DigDigBoomTable = (() => {
   function seatView(t, i) {
     const x = seat(t, i), { S, run } = x; x.over = []; if ((run || (x.play && x.panel === 'dig')) && !t.v.best) tell(x);
     const body = t.front && FRONT[x.panel] ? FRONT[x.panel](t) : x.panel === 'board' ? boardPanel(x) : x.panel === 'done' ? donePanel(x) : x.panel === 'prep' ? prepPanel(x) : digPanel(x);
-    const pause = btn('chip pausebtn', 'Pause', tap(x, 'menu')), bare = t.front ? x.panel !== 'dig' : x.panel === 'done';
+    const pause = t.menuButton('chip pausebtn', tap(x, 'menu')), bare = t.front ? x.panel !== 'dig' : x.panel === 'done';
     const bar = bare ? null : x.both ? null : x.panel === 'dig' ? box('pbar', [run ? box('lb', strip(x, run, x.st), Object.assign({ label: 'Leaderboard' }, tap(x, 'lbopen'))) : box('pgrow'), pause]) : box('pbar slim', pause);
     const play = box('play' + (x.K < 1 ? ' scaled' : '') + (x.panel === 'dig' ? ' digging' : ''), [bar, body, x.over, popups(x), x.duel && box('duelname', [box('dot', null, { style: { background: colourOf(x).color } }), colourOf(x).name])],
       { key: x.key('seat'), style: { width: px(x.w / x.K), height: px(x.h / x.K), transform: x.K < 1 ? `scale(${x.K})` : undefined, '--k': x.K, '--vh': px(x.vh / 100), '--vw': px(x.vw / 100) } });
@@ -660,7 +656,7 @@ const DigDigBoomTable = (() => {
   }
   function screen(t) {
     const list = here(t); if (!gameOf(t.view)) return null; if (list.length < 2) return seatView(t, list[0]);
-    const m = gameOf(t.view), side = aside(t), full = m.stage === 'dig', pause = btn('chip pausebtn', 'Pause', { run: t => { t.v.menu = true; t.v.sure = false; } }), room = (i, look) => { const q = t.measure('room' + i) || { w: t.W, h: t.H / 2 - 30 }; return box('seatbox ' + look, box('duelseat', seatView(t, i), side ? { style: { width: px(q.h), height: px(q.w) } } : {}), { key: 'room' + i }); };
+    const m = gameOf(t.view), side = aside(t), full = m.stage === 'dig', pause = t.menuButton('chip pausebtn', { run: t => { t.v.menu = true; t.v.sure = false; } }), room = (i, look) => { const q = t.measure('room' + i) || { w: t.W, h: t.H / 2 - 30 }; return box('seatbox ' + look, box('duelseat', seatView(t, i), side ? { style: { width: px(q.h), height: px(q.w) } } : {}), { key: 'room' + i }); };
     const shows = m.runs.p1, close = { run: t => { t.v.menu = false; } };
     return box('duel' + (side ? ' side' : ''), [room(1, 'top'), box('duelband ' + (full ? 'full' : 'slim'), box('pbar' + (full ? '' : ' mid'), [full && box('lb', strip({ t, m }, Object.assign({}, shows, { me: '' }), null), { label: 'Leaderboard' }), pause], side ? { style: { width: px(t.H - 16) } } : {})), room(0, 'bottom'),
       t.v.roll && box('duelroll', [Object.assign(rolls('escape' + t.v.roll.key, t.v.roll.n, 12, 70)), box('rolltxt', ['Escape Bonus: ', b(String(t.v.roll.n), 'in'), ' gems for everyone who banked'])], { key: 'duelroll' }),
@@ -677,7 +673,7 @@ const DigDigBoomTable = (() => {
     const beat = a.fast ? 120 : 480, ms = an.k === 0 ? (a.first ? beat * 2 : beat) : last && last.k !== 'move' ? beat * 2.6 : beat;          // (a bank or a BOOM! stays for a moment)
     return { key: x.key('replay' + a.round + '-' + an.k + (a.fast ? 'f' : '')), ms, run: t => { const S = t.v.s[x.i], a = S.anim; if (!a) return; S.anim = Object.assign({}, a, { k: Math.min(a.k, an.events.length) + 1 }); } };
   }
-  const placeOf = x => ({ dig: 'dig', prep: x.panel === 'prep' && prepNow(x).step === 'kit' ? 'kit' : 'pack', board: 'board', done: 'done', menu: 'menu', mode: 'mode', duelnames: 'duelnames', more: 'more', setup: 'setup' }[x.panel] || null);
+  const placeOf = x => ({ dig: 'dig', prep: x.panel === 'prep' && prepNow(x).step === 'kit' ? 'kit' : 'pack', board: 'board', done: 'done', menu: 'menu', mode: 'mode', duelnames: 'duelnames', setup: 'setup' }[x.panel] || null);
   const NS = 'look-ddb.', best = t => {          // the finished game with the highest final score is kept, with its whole Leaderboard, so you can look at each round and watch it again
     if (t.front || !t.view || !t.view.old || isDuel(t.view)) return; const m = gameOf(t.view); if (!m.result || t.v.kept === m.seed) return; t.v.kept = m.seed;
     const score = m.result.bests.me || 0, old = t.keep('ddb.bestgame.v1', null); if (!old || score > old.score) t.save('ddb.bestgame.v1', { v: 1, score, won: !!m.result.human, at: Date.now(), match: Match.save(m) });
@@ -692,7 +688,7 @@ const DigDigBoomTable = (() => {
     motion: { ms: t => (t.v.s.some(S => S.anim && S.anim.fast) ? 75 : 300), easing: 'cubic-bezier(.4,.1,.3,1)', above: 5, only: (piece, t) => t.v.s.some(S => S.anim) && /^(disc|chip)/.test(piece) },
     // one table, everything in its own spot (Patrick, 2026-12-27): left to right the Booster Packs, your Starter Kit, your Mine, the Leaderboard; the next round sweeps all the way back left.
     // The main menu and the end are the table from above; on the main menu New game is to the right, More to the left, Playtest beyond it
-    camera: { places: { pack: { x: 0, y: 0, name: 'Booster Packs' }, kit: { x: 1, y: 0, name: 'Starter Kit' }, dig: { x: 2, y: 0, name: 'Mine' }, board: { x: 3, y: 0, name: 'Leaderboard' }, done: { x: 0, y: -1 }, menu: { x: 0, y: -2 }, mode: { x: 1, y: -2 }, duelnames: { x: 2, y: -2 }, more: { x: -1, y: -2 }, setup: { x: -2, y: -2 } }, above: true,
+    camera: { places: { pack: { x: 0, y: 0, name: 'Booster Packs' }, kit: { x: 1, y: 0, name: 'Starter Kit' }, dig: { x: 2, y: 0, name: 'Mine' }, board: { x: 3, y: 0, name: 'Leaderboard' }, done: { x: 0, y: -1 }, menu: { x: 0, y: -2 }, mode: { x: 1, y: -2 }, duelnames: { x: 2, y: -2 }, setup: { x: -2, y: -2 } }, above: true,
       moves: { 'board>done': 'rise', 'dig>done': 'rise', 'pack>done': 'rise', 'kit>done': 'rise', 'done>pack': 'land', 'done>kit': 'land', 'done>dig': 'land', 'done>board': 'land', 'setup>dig': 'zoom', 'dig>setup': 'zoom', 'dig>menu': 'zoom', 'menu>dig': 'zoom', 'more>done': 'zoom', 'done>more': 'zoom' },
       surface: () => 'radial-gradient(130% 75% at 50% -10%, #74401e 0%, #3a2211 36%, #1b120c 80%)', at: t => (t.front ? { 'view:0': t.v.at === 'cards' ? null : placeOf(seat(t, 0)) } : t.view.old ? Object.fromEntries(here(t).map(i => ['view:' + i, placeOf(seat(t, i))])) : null) },
     // the pack and the Starter Kit work the same way: drop a card on a place to put it there or swap, drop it anywhere else to take it out

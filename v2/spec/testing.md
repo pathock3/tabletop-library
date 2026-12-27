@@ -41,6 +41,7 @@ No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.j
 | `sync.test.js` | save syncing, both sides |
 | `offline.test.js` | the offline copy, with the network on, slow and off |
 | `menu.test.js` | the library's menu and profiles |
+| `v2/tests/full.test.js` | The page as tall as the screen when iOS lays it out short. |
 | `together.test.js` | online play between pages, through the real room |
 | `balance.test.js` | the fairness tool can play every game that has computer players |
 | `guides.test.js` | the guides match the code |

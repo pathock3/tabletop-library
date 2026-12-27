@@ -28,17 +28,17 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
 `table.js` lays Patrick's v1 screens out from the engine's parts (`engine/scene.js`), since December 26, 2026; `theme.js` holds their sizes and colours, `art.js` the drawings and `show.js` what the Leaderboard has to tell. Nothing in this game draws a page of its own. (The few hours it spent on another layout of the engine's table are in `docs/archive/first-v2-screens-2026-12.md`.)
 
 - As in v1: the main menu with the drill digging under the title, New game (the computer opponents or two players), Teach me how to
-  play, How to play, More (the cards page, your best game, Playtest), the tally after a bank (Treasure, Monsters, the Escape Bonus die, the
+  play, How to play, Settings, The cards, Best game (once there is one) and Playtest as buttons on the main menu, the tally after a bank (Treasure, Monsters, the Escape Bonus die, the
   thermometer), the pack torn open, the cards to keep and the Starter Kit (tap or drag onto a place), the table, the little Leaderboard at
   the top and the big one, the Leaderboard played back after each round, the final round's note, the end with a tab for each round, v1's
-  tips and notes, and the two-player game (one seat on each side of the iPad, the Leaderboard and Pause in the middle, one Escape Bonus die).
+  tips and notes, and the two-player game (one seat on each side of the iPad, the Leaderboard and ☰ in the middle, one Escape Bonus die).
 - A seat is drawn from its player's run in the engine's game (`viewFor`'s `old`, read back into the rules' own objects) and from its own values
   (`t.v.s[seat]`); two seats are the same screen twice. How big the cards may be follows from the room they really have (`t.measure`), and the
   words on a card from trying them out (`t.ruler`).
 - Every step is an engine move (the moves above, plus `gset`, v1's Grit button that goes back to none after the most, and `movekit` /
   `movekeep`, a card dragged onto a place).
-- The computer opponents run on the engine's clocks; the clocks stand still while the screen does (Pause, How to play, a tip, a note), as v1's did.
-- Undo (in Pause, one step of your Dig) is the engine's. Pause also has the engine's rows (Play with others, Report a problem). With two players the
+- The computer opponents run on the engine's clocks; the clocks stand still while the screen does (the menu, How to play, a tip, a note), as v1's did.
+- Undo (in the ☰ menu, one step of your Dig) is the engine's. The menu also has the engine's rows (Play with others, Report a problem). With two players the
   menu has an Undo for each (`undoRow: false`: the engine adds none).
 - Two players: each digs once they have read the final round's note (v1).
 - Playtest stays on the front screen, played there as in v1: it is not a game the engine keeps.
@@ -49,7 +49,7 @@ What differs from the screen before it (December 21 to 26):
 - Two players on a sideways iPad each see their half the right way round and whole; it lay turned the wrong way and was cut off.
 - The words on a few cards break elsewhere (Matter Inverter, Workbench, Rage Potion), so none is cut off and the last full stop is there.
 - The first tip about packs points at the pack. A card that slides in the seat across the table comes from the right side.
-- Online, each player's own device shows one seat with Pause and the Leaderboard.
+- Online, each player's own device shows one seat with ☰ and the Leaderboard.
 - After a note over the Leaderboard's replay is closed, the replay waits its full beat before it goes on.
 - A Playtest you left is still there after a look at New game.
 
@@ -65,11 +65,11 @@ What differs from the screen before it (December 21 to 26):
   cards to keep), your Starter Kit, your Mine, the Leaderboard. Within a round every step is a slide to the right; the next round is one
   sweep all the way back left, past the Mine and the Starter Kit as you left them. The main menu and the end are the table from above:
   Start and Continue come down to where you are, Main menu and the last Leaderboard go up until all four are in view (a spot you
-  haven't been to yet shows its name). On the main menu, New game is to the right, More to the left, Playtest beyond it. In the
+  haven't been to yet shows its name). On the main menu, New game is to the right, Playtest to the left. In the
   two-player game each seat has its own camera, on the same path.
 - A Playtest Dig is kept through a reload, as in v1: a reload puts you straight back in it, a fresh visit shows Continue. Starting a
   Playtest replaces a game in progress, as its button says, and a new game replaces a Playtest you left.
-- Two players on a sideways iPad: the seats sit side by side, each turned to face its own short end, with the Leaderboard and Pause in a
+- Two players on a sideways iPad: the seats sit side by side, each turned to face its own short end, with the Leaderboard and ☰ in a
   strip between them (v1 asked you to turn the iPad upright). Upright it is v1's layout.
 
 ## Pieces for Tabletop Simulator (SPEC 3.8)
@@ -93,7 +93,7 @@ What differs from the screen before it (December 21 to 26):
 
 ## Settings (2026-12-25)
 
-Settings (under More) is the engine's screen; Reset game data covers the game in progress, your best game, tips and player names. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
+Settings is the engine's screen; Reset game data covers the game in progress, your best game, tips and player names. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
 
 ## Decisions from version 1 that still hold
 

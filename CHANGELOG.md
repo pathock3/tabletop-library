@@ -1,5 +1,8 @@
 # Changelog
 
+- **The same buttons in every game (Patrick, Dec 27):** ☰ opens the menu, Settings is the word, and a main menu goes back with ‹ Library. A game's own menu goes to its main menu, not to the library. Dig Dig BOOM! and Pokémon Roll! have no More button: what was in it is on the main menu.
+- **The whole screen (Patrick, Dec 27):** a game opened from the Home Screen fills the iPad to the bottom edge.
+- **Stackjack (Patrick, Dec 27):** the main menu's buttons are easier to read, and all of them fit.
 - **Mini Roll & Writes (Patrick, Dec 27):** you see every die roll across the table and stop on its number, in all four games, and a win is a party with a trophy, fireworks and confetti.
 - **Target Practice (Patrick, Dec 27):** a re-roll shows its dice and total before it is scored, and stays until you tap; the die you keep does not move; "targets left" is beside the right name. No End turn while you can still roll again.
 - **Mini Roll & Writes (Patrick, Dec 27):** every screen fits and is centered both ways up; sideways, the board and the dice are side by side, and Tap to continue never covers the dice.

@@ -1,7 +1,6 @@
 /* Dig Dig BOOM!: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 const DDB = {
   title: 'Dig Dig BOOM!',
-  library: { name: 'Tabletop Library', href: '../../index.html' },
   // The cards, imported once from the owner's "v2.7.1 Cards" tab and kept here: the game never reads the sheet while it runs (no network, no saved copy).
   // Columns: Name, Type, Number (the power number of an Ongoing card), Deck (Starting / Booster), Count, Card Text, Can't Start ("Yes" = may not go in a Starter Kit; cantStart here).
   // To change a card, edit its line. Source: tools/cards-v271.psv, printed by tools/embed-cards.js.

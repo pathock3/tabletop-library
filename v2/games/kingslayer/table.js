@@ -59,10 +59,10 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     if (t.v.screen !== 'menu') return t.v.screen === 'lab' ? labScreen(t) : setup(t);
     const kept = t.savedGame(), going = !!kept && !kept.over, n = changed(t);
     return t.screen([
-      t.lib ? t.link('‹ Library', D.library.href, 'libback') : null, t.art('crest', [], 'crest'), t.title('Kingslayer', 'big'), t.text('A negotiation game of thrones. Swear, bribe, betray, take the crown.', 'sub'),
+      t.library('libback'), t.art('crest', [], 'crest'), t.title('Kingslayer', 'big'), t.text('A negotiation game of thrones. Swear, bribe, betray, take the crown.', 'sub'),
       t.col([
         going ? btn(t, 'Continue', { do: 'continue' }, 'gold') : null, btn(t, 'Take the throne', { set: { screen: 'setup' } }, going ? '' : 'gold'),
-        btn(t, `⚙ Rules Lab & Simulate${n ? ` · ${n} changed` : ''}`, { set: { screen: 'lab' } }),
+        btn(t, `Rules Lab & Simulate${n ? ` · ${n} changed` : ''}`, { set: { screen: 'lab' } }),
         t.row([btn(t, 'How to play', { open: 'how' }, 'alt'), btn(t, 'Settings', { do: 'settings' }, 'alt')], 'halves'),
       ], 'stack'),
       t.text(`A game by Patrick Blim-Hockberger · ${t.build}`, 'credit'),
@@ -209,7 +209,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     const s = t.view.g, v = E.viewFor(s, t.me), me = v.houses[t.me], order = v.houses.map((_, i) => i).filter(i => i !== t.me).concat(t.me);
     const sub = { negotiate: `Argue · beat ${s.beat} of ${s.maxBeat}`, vote: 'Fly a banner', after: 'The banners are up' }[s.phase] || 'Round counted', small = (label, value, look) => t.box([t.text(label, 'small'), t.text(value, 'big')], look);
     return [t.screen([
-      t.bar([t.button('☰', { look: 'menubtn', label: 'Menu', open: 'menu' }), t.box([t.text(`Round ${s.round} · ${s.dur.kind === 'sovereign' ? 'Sovereign vote' : 'Assassins'}`, 'big'), t.token(sub, 'sub')], 'status'), t.score(`🪙 ${me.coins}`, undefined, { look: 'vault', label: 'Your vault' })]),
+      t.bar([t.menuButton('menubtn'), t.box([t.text(`Round ${s.round} · ${s.dur.kind === 'sovereign' ? 'Sovereign vote' : 'Assassins'}`, 'big'), t.token(sub, 'sub')], 'status'), t.score(`🪙 ${me.coins}`, undefined, { look: 'vault', label: 'Your vault' })]),
       t.row([small('Royal Treasury', `🪙 ${s.treasury}`), small('Next payout', String(E.payoutAmount(s, s.tracker))), small('Duration card', `${kindName(s.dur.kind)} · ${s.dur.secs}s`, 'dur ' + s.dur.kind)], 'throne'),
       t.grid(order.map(i => house(t, s, v, i)), { look: 'houses', style: { '--cols': t.W < 560 ? 2 : 3 } }),
       inbox(t, s, v),
@@ -253,7 +253,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     tip: (t, q) => ({ title: q.title, kids: [t.text(q.text, 'words'), close(t, 'Got it', 'gold'), q.more ? btn(t, 'Full rules', { open: 'how' }, 'alt') : null] }),
   };
   const menu = t => t.menu([btn(t, 'How to play', { open: 'how' }), t.text(`Rules in this game: ${changed(t) ? changed(t) + ' changed from the 2022 rulebook' : 'the 2022 rulebook'}. Council cards: ${rules(t).cards.map(id => D.cards[id].title).join(', ')}.`, 'hint'),
-    btn(t, 'New game', { do: 'again', confirm: 'Tap again to abandon this game' }), 'settings', 'engine', btn(t, 'Main menu', { do: 'home' }), 'library', close(t, 'Back to the table', 'alt')], 'btn');
+    btn(t, 'New game', { do: 'again', confirm: 'Tap again to abandon this game' }), 'settings', 'engine', btn(t, 'Main menu', { do: 'home' }), close(t, 'Back to the table', 'alt')], 'btn');
   // the first time something comes up
   function tip(t) {
     const s = t.view.g; if (s.phase !== 'negotiate' || summaryDue(t.view)) return null;

@@ -2,7 +2,6 @@
 // All Kingslayer rules, numbers, cards, ravens and lab controls live here. Engine and bots read these; they hard-code none.
 const GAME_DATA = {
   title: 'Kingslayer',
-  library: { href: '../../index.html' },
   // The rules. Every key can be changed in the Rules Lab; `RULES_DEFAULT` is the 2022 rulebook plus my gap-fillers (see DECISIONS.md).
   rules: {
     winCoins: 10,            // first to this many coins wins (ties: all win)

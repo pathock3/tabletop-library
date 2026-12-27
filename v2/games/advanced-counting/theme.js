@@ -156,4 +156,5 @@ const AdvancedCountingTheme = String.raw`
 .colh { flex: none; display: grid; grid-template-columns: 52px minmax(70px, 1fr) minmax(76px, 1fr) minmax(52px, .6fr) 22px; gap: 6px; padding: 6px 14px 6px 10px; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: var(--gold); }
 /* the list is one readable column, never stretched across a wide screen, with its column headings always shown */
 .scores .shead, .scores .sub, .scores .colh, .scores .rows { width: min(100%, 560px); margin-left: auto; margin-right: auto; }
+.mbtn { font-size: 24px; min-width: 52px; justify-content: center; padding: 0; }
 `;

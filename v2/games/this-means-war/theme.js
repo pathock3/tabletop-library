@@ -18,10 +18,10 @@ const ThisMeansWarTheme = String.raw`
 .cover .h1 { font-size: 64px; }
 .tag { margin: 6px 0 0; color: #f1dcc0; text-align: center; font-size: 19px; max-width: 460px; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
 .choices { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
-.big { min-width: 300px; max-width: 92%; padding: 14px 28px; min-height: 58px; border-radius: 16px; background: linear-gradient(#7a4e28, #4d2f16); border: 3px solid #e0b052; font-size: 21px; font-weight: 800; color: #fbefd0; box-shadow: 0 5px 0 #20110a, inset 0 2px 0 rgba(255,255,255,.2); text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+.big { min-width: 300px; max-width: 92%; padding: 14px 28px; min-height: 58px; border-radius: 16px; background: linear-gradient(#7a4e28, #4d2f16); border: 3px solid #e0b052; font-size: 21px; font-weight: 800; color: #fbefd0; box-shadow: 0 5px 0 #20110a, inset 0 2px 0 rgba(255,255,255,.2); }
 .big:active { transform: translateY(2px); box-shadow: 0 3px 0 #20110a; }
 .big b { display: block; } .big small { display: block; font-weight: 600; font-size: 14px; color: #e9d2a6; margin-top: 2px; }
-.big.gold { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; text-shadow: none; border-color: #fff1bd; }
+.big.gold { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; border-color: #fff1bd; }
 .big.go { background: linear-gradient(#e2503a, #a82114); border-color: #ffb09c; font-size: 24px; min-height: 64px; } .big.dull { opacity: .35; }
 .big.ghost { background: rgba(0,0,0,.28); box-shadow: none; }
 .ver { color: rgba(255,255,255,.55); font-size: 12px; margin: 0; }
@@ -160,4 +160,5 @@ const ThisMeansWarTheme = String.raw`
 .pt { text-transform: capitalize; } .popts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; width: 100%; } .popt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; min-height: 64px; border-radius: 14px; border: 3px solid #e0b052; background: linear-gradient(#7a4e28, #4d2f16); color: #fbefd0; font-weight: 800; font-size: 18px; } .popt.sel { outline: 4px solid var(--gold); background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; } .popt .t-card { --w: 84px; }
 .chip.pw { background: linear-gradient(#b48cf0, #6d45c0); border-color: #e6d4ff; min-height: 52px; font-size: 18px; } .known { border: 2px dashed #8fd3ff; border-radius: 12px; padding: 4px; } .t-card.stunned { outline: 4px dashed #ffd45e; } .t-card.stunned::after { content: '⚡'; position: absolute; right: 4px; top: 4px; font-size: 26px; } .t-card.flipped { box-shadow: 0 0 18px 4px #fff7c2; }
 .stamp.saved { font-size: 34px; letter-spacing: 0; padding: 2px 10px; }
+.topbar .chip { font-size: 24px; padding: 0; min-width: 54px; }
 `;

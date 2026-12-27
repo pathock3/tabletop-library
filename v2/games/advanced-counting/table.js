@@ -24,7 +24,7 @@ const AdvancedCountingTable = (() => {
   function menu(t) {
     const btn = (w, o) => t.button(w, Object.assign({ look: 'btn' }, o)), first = P.continueIndex(records(t)) === null && !left(t);          // (nothing to choose from yet: Play goes straight to level A)
     return t.screen([
-      t.lib ? t.link('', D.library.href, { look: 'libback', kids: [t.text('‹'), D.library.name] }) : null,
+      t.library('libback'),
       t.box([t.title(D.title), t.text(T.tagline, 'tag')], 'head'),
       t.box(t.grid([3, 1, 4, 2].map((n, i) => card(t, n, true, { style: { '--i': i } })), 'fan'), { look: 'hero', fit: fits(2, 2, { max: 150, pad: [30, 48] }) }),
       t.box([btn(T.play, first ? { go: level(0, false) } : { set: { screen: 'levels' }, sound: 'tick' }), btn(T.highScores, { set: { screen: 'scores' }, sound: 'tick' }), btn(T.howToPlay, { open: 'rules' }), btn(T.settings, { do: 'settings' })], 'buttons'),
@@ -71,7 +71,7 @@ const AdvancedCountingTable = (() => {
   function screen(t) {
     const r = t.view.r, label = E.primaryLabel(r);
     return t.screen([
-      t.bar([t.button(`☰ ${T.menu}`, { look: 'mbtn', label: 'Menu', open: 'menu' }), t.row([t.text(r.def.id, 'id'), r.practice ? t.text(T.practice, 'mode') : null], 'lvl'), t.box()], 'top'),
+      t.bar([t.menuButton('mbtn'), t.row([t.text(r.def.id, 'id'), r.practice ? t.text(T.practice, 'mode') : null], 'lvl'), t.box()], 'top'),
       t.box(t.zone('board', { look: 'board', style: { '--cols': r.def.cols } }), { look: 'boardwrap', key: 'board ' + key(r), fit: fits(r.def.rows, r.def.cols, { pad: [2 * D.ui.boardPadding, 2 * D.ui.boardPadding] }) }),
       t.box(t.button(label || T.flip, { look: 'btn gold flip' + (label ? '' : ' none'), tap: 'flip' }), 'dock'),
       r.phase === 'done' ? results(t, r) : null,

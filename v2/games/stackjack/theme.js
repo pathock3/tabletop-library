@@ -16,9 +16,9 @@ const StackjackTheme = String.raw`
 .over .h1 { font-size: 56px; }
 .tag { margin: 8px 0 0; color: #d6e8d2; text-align: center; font-size: 19px; max-width: 460px; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
 .choices { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
-.big { min-width: 280px; max-width: 92%; padding: 14px 26px; min-height: 56px; border-radius: 16px; background: linear-gradient(#2f6b4b, #1b4430); border: 3px solid #e0b052; font-size: 20px; font-weight: 800; color: #fbf3d8; box-shadow: 0 5px 0 #06140d, inset 0 2px 0 rgba(255,255,255,.2); text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+.big { min-width: 280px; max-width: 92%; padding: 14px 26px; min-height: 56px; border-radius: 16px; background: linear-gradient(#2f6b4b, #1b4430); border: 3px solid #e0b052; font-size: 20px; font-weight: 800; color: #fbf3d8; box-shadow: 0 5px 0 #06140d, inset 0 2px 0 rgba(255,255,255,.2); }
 .big:active { transform: translateY(2px); }
-.big.gold { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; text-shadow: none; border-color: #fff1bd; }
+.big.gold { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; border-color: #fff1bd; }
 .big.ghost { background: rgba(0,0,0,.28); box-shadow: none; } .big.armed { background: linear-gradient(#e0583a, #a02612); border-color: #ffd0c0; }
 .ver { color: rgba(255,255,255,.55); font-size: 12px; margin: 0; }
 .libback { position: absolute; z-index: 3; left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 8px); display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px 10px 12px; min-height: 44px; border-radius: 99px; background: rgba(8,20,14,.85); border: 2px solid var(--gold); color: var(--text); font-size: 16px; font-weight: 800; text-decoration: none; }
@@ -121,7 +121,7 @@ const StackjackTheme = String.raw`
 .home .h1 { font-size: calc(124px * var(--u, 1)); letter-spacing: 1px; background: linear-gradient(#fffbe0 10%, #f6cf5a 55%, #d58a1c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; paint-order: normal; text-shadow: none; filter: drop-shadow(0 4px 0 #6b3d08) drop-shadow(0 12px 14px rgba(0,0,0,.65)); margin: calc(-6px * var(--u, 1)) 0 0; }
 .home .tag { font-size: calc(26px * var(--u, 1)); font-weight: 800; letter-spacing: 1px; color: #ffeebe; margin: 0; }
 .choices { gap: calc(12px * var(--u, 1)); margin-top: calc(6px * var(--u, 1)); }
-.choices .big { min-width: calc(360px * var(--u, 1)); min-height: max(60px, calc(68px * var(--u, 1))); font-size: calc(26px * var(--u, 1)); border-radius: 14px; letter-spacing: .5px; background: linear-gradient(#8a5a2b, #5a3519 55%, #46280f); border: 3px solid #e0b052; box-shadow: 0 6px 0 #1e1006, inset 0 2px 0 rgba(255,220,160,.45), inset 0 0 18px rgba(0,0,0,.35); text-shadow: 0 2px 0 rgba(0,0,0,.6); }
+.choices .big { min-width: calc(360px * var(--u, 1)); min-height: max(60px, calc(68px * var(--u, 1))); font-size: calc(26px * var(--u, 1)); border-radius: 14px; letter-spacing: .5px; background: linear-gradient(#8a5a2b, #5a3519 55%, #46280f); border: 3px solid #e0b052; box-shadow: 0 6px 0 #1e1006, inset 0 2px 0 rgba(255,220,160,.45), inset 0 0 18px rgba(0,0,0,.35); }
 .choices .big.gold { background: linear-gradient(#ffe48f, #e8a92c 60%, #c68416); color: #3b230a; border-color: #fff4c4; }
 .choices .big.armed { background: linear-gradient(#e0583a, #a02612); }
 /* the table */
@@ -156,4 +156,10 @@ const StackjackTheme = String.raw`
 @media (prefers-reduced-motion: reduce) { .fc { animation: none; } }
 .pnl.turn { background: rgba(255,255,255,.07); box-shadow: 0 0 0 2px var(--pc, #888), 0 0 22px 4px color-mix(in srgb, var(--pc, #888) 55%, transparent); }
 .pnl.turn .phead .who::after { content: " · turn"; font-weight: 600; opacity: .8; }
+.topbar .chip { font-size: 24px; padding: 0; min-width: 54px; }
+/* the main menu's buttons: flat, dark and plain, so the words are easy to read */
+.choices .big { min-height: max(50px, calc(66px * var(--u, 1))); font-size: max(19px, calc(25px * var(--u, 1))); font-weight: 700; letter-spacing: 0; color: #fff; background: #43260f; box-shadow: 0 5px 0 #1e1006; padding: 6px 18px; }
+.choices .big.gold { background: #f4c04a; color: #241300; }
+.choices .big.armed { background: #a02612; color: #fff; }
+.choices .two { display: flex; gap: 12px; width: calc(100% - 8px); max-width: max(320px, calc(420px * var(--u, 1))); } .choices .two .big { flex: 1; min-width: 0; max-width: none; } .choices > .big { width: calc(100% - 8px); min-width: 0; max-width: max(320px, calc(420px * var(--u, 1))); }
 `;

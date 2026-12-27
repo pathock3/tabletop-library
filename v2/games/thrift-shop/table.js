@@ -34,7 +34,7 @@ const ThriftShopTable = (() => {
   function bar(t, mode) {
     const g = t.view.g, round = t.text(`Round ${g.round}/${g.cfg.rounds}`, 'rd'), left = t => Math.max(0, Math.ceil(g.cfg.thriftSecs - t.v.elapsed));
     return t.bar([
-      t.col([t.button('☰', { look: 'menubtn', label: 'Menu', open: 'menu' })], 'corner'),
+      t.col([t.menuButton('menubtn')], 'corner'),
       E.invitesOf(g).map((v, k) => t.col([t.box([t.text(k ? 'Invite B' : 'Invite A', 'small'), t.text(v.name)], 'h2'), t.text(v.payout, 'pay'), chips(t, v)], 'invitecard')),
       mode === 'thrift' ? t.live(t => t.col([round, t.art('sand', [Math.max(0, 1 - t.v.elapsed / g.cfg.thriftSecs)]), t.text(String(left(t)), 'secs')], left(t) <= 10 ? 'timerbox low' : 'timerbox'))
         : t.col([round, t.text({ build: 'Build your look', swap: 'Key swap', invite: 'Get ready' }[mode] || 'Likes', 'small')], 'timerbox'),
@@ -161,14 +161,14 @@ const ThriftShopTable = (() => {
     if (t.v.screen) return own(t);
     const L = t.v.look = t.v.look || dressed(), saved = t.savedGame(), go = saved && !saved.over;
     return t.screen([
-      t.lib ? t.link('‹ Library', t.home, 'libback') : null,
+      t.library('libback'),
       t.box(null, 'awning'),
       t.box([t.box(Array.from({ length: 22 }, (_, i) => t.box(null, { look: 'bulb', style: { '--d': (i % 4) * .25 + 's' } })), 'bulbs'), t.text('OPEN', 'open'), t.box([t.text('Patrick’s', 'small'), t.text('THRIFT \nSHOP')], 'h1'), t.text('Dig. Dress. Post your fit.', 'slogan')], 'sign'),
       t.box([t.box(L.fan.map((c, k) => t.box(card(t, c), { look: 'fc', style: { '--r': [-18, -9, 0, 9, 18][k] + 'deg', '--x': (k - 2) * 44 + 'px', zIndex: k < 3 ? k : 4 - k } })), 'fanwrap'),
         t.button('', { look: 'shopper', label: 'Give the shopper a new look', kids: [t.art('figure', [L.board]), t.text('New look!', 'bubble')], run: t => { t.v.look = dressed(); } })], 'hero'),
       t.row([go ? t.button('Continue', { note: 'Your game as you left it', look: 'tag go', do: 'continue' }) : null,
         t.button('Go thrifting', { note: '2–8 players · 15 min', look: go ? 'tag' : 'tag go', go: t => ({ players: [{ kind: 'human', name: 'You' }], options: { settings: settings(t) } }) }),
-        t.button('', { look: 'tag', kids: t.text('⚙ Settings', 'w'), do: 'settings' }), t.button('', { look: 'tag', kids: t.text('How to play', 'w'), open: 'how' })], go ? 'tags four' : 'tags'),
+        t.button('', { look: 'tag', kids: t.text('Settings', 'w'), do: 'settings' }), t.button('', { look: 'tag', kids: t.text('How to play', 'w'), open: 'how' })], go ? 'tags four' : 'tags'),
       t.box([t.row(Array.from({ length: 36 }, (_, i) => t.box(null, { look: 'old', style: { '--i': i } })), 'mess-strip'), t.text(`A game by Latrelle Bright, Emily Blim & Patrick Blim-Hockberger · ${t.build}`, 'credit')], 'counter'),
     ], { look: 'shopfront', key: 'front', whole: true });
   }
@@ -205,9 +205,9 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
   const sheets = {
     how: t => ({ look: 'sheet full', kids: [t.page(how(settings(t)), 'howto'), t.button('Got it', { look: 'btn gold', close: true })] }),
     menu: t => ({ look: 'sheet', kids: [t.text('Menu', 'h3')].concat(t.menu([
-      t.button('How to play', { look: 'btn', open: 'how' }), t.button('Round log', { look: 'btn', open: 'log' }), t.button('⚙ Settings', { look: 'btn', do: 'settings' }),
+      t.button('How to play', { look: 'btn', open: 'how' }), t.button('Round log', { look: 'btn', open: 'log' }), t.button('Settings', { look: 'btn', do: 'settings' }),
       t.v.debug ? t.button('🎨 Art gallery', { look: 'btn alt', set: { screen: 'gallery' }, shut: true }) : null, t.v.debug ? t.button('📋 Invite rules', { look: 'btn alt', set: { screen: 'rules' }, shut: true }) : null,
-      t.button('New game', { look: 'btn', do: 'again', confirm: 'Tap again to abandon this game' }), 'engine', t.button('Main menu', { look: 'btn', do: 'home' }), 'library',
+      t.button('New game', { look: 'btn', do: 'again', confirm: 'Tap again to abandon this game' }), 'engine', t.button('Main menu', { look: 'btn', do: 'home' }),
       t.button('Back to the table', { look: 'btn alt', close: true })], 'btn')) }),
     log: (t, copied) => ({ look: 'sheet sheetwide', kids: [t.text('Round log', 'h3'), t.field(E.logText(t.view.g), null, { look: 'log', lines: 2, read: true }), t.row([t.button(copied ? 'Copied' : 'Copy', { look: 'btn gold', run: t => { if (t.copy(E.logText(t.view.g))) t.open('log', true); } }), t.button('Close', { look: 'btn alt', close: true })], 'choices')] }),
   };

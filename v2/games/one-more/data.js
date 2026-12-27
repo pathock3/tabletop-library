@@ -1,7 +1,5 @@
 /* One More…: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
 const GAME_DATA = {
-  // Where the Tabletop Library's front page is (relative to this file). Shown only when hosted over http(s).
-  library: { name: 'Tabletop Library', href: '../../index.html' },
   title: 'One More…',
 
   // 2-6 people on one device; each seat is a person or a computer.

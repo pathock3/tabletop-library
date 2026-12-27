@@ -88,7 +88,7 @@ const OmgBabiesTable = (() => {
   function screen(t) {
     const s = t.view.g, p = s.players[t.me], over = s.phase === 'over', at = Math.min(s.round, s.cfg.rounds);
     return t.screen([
-      t.bar([t.button('☰', { look: 'menu', label: 'Menu', open: 'menu' }), t.title(`Round ${at} of ${s.cfg.rounds}`, { note: PHASE[s.phase], look: 'round' }), t.score(p.joy, `best ${p.peak}`)]),
+      t.bar([t.menuButton('menu'), t.title(`Round ${at} of ${s.cfg.rounds}`, { note: PHASE[s.phase], look: 'round' }), t.score(p.joy, `best ${p.peak}`)]),
       t.row(s.players.map((q, i) => (i === t.me ? null : t.seat(q.name, [`${q.joy} Joy · best ${q.peak}`, `👶${E.home(q).length} 💩${q.poop} ⚡${q.energy}`], { turn: s.turn === i }))), 'rivals'),
       home(t, s, p),
       t.scroll(over ? final(t, s) : s.turn !== t.me ? t.text(`**${s.players[s.turn].name}** is taking their turn: ${PHASE[s.phase]}.`, 'say') : { morning, afternoon, night }[s.phase](t, s, p), 'panel'),
@@ -106,7 +106,7 @@ const OmgBabiesTable = (() => {
     const c = settings(t), kept = t.savedGame(), going = !!kept && !kept.over, start = { players: playersFor(c), options: { settings: c } };
     const change = x => ({ run: () => t.save('settings', E.cleanSettings(Object.assign({}, c, x))) });
     return t.screen([
-      t.lib ? t.link('‹ Library', D.library.href, 'back') : null, t.title('OMG**Babies!**', 'logo'), t.text('Take care of babies. Roll the dice. Clean up the poop. Collect the most Joy!', 'tagline'),
+      t.library('back'), t.title('OMG**Babies!**', 'logo'), t.text('Take care of babies. Roll the dice. Clean up the poop. Collect the most Joy!', 'tagline'),
       t.box([0, 7, 14].map((id, k) => t.art('baby', id, { look: 'bb', style: { left: [6, 36, 66][k] + '%', top: [18, 4, 22][k] + '%', 'animation-delay': k * .4 + 's' } })).concat(t.text('💩 ⭐ 🧸', 'toys')), 'crib'),
       t.col([
         t.choice(c.bots, [1, 3, 5, 7].map(n => [n, `${n + 1} players`]), bots => change({ bots })),
@@ -130,7 +130,7 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
 - **Night**: −1 Joy per ${R.nightJoyPerPoops} Poop, then +1 Poop and −1⚡ for each baby at home.`), t.button('Got it', { look: 'go', close: true })] }),
     recap: (t, list) => ({ title: 'While you slept…', kids: list.map(r => t.text(`**${r.name}**: ${r.joy >= 0 ? '+' : ''}${r.joy} Joy now (${r.joy2} Joy, best ${r.peak}). ${r.notes}`, 'line')).concat(t.button(t.view.g.phase === 'over' ? 'See the winner' : 'My turn!', { look: 'go', close: true })) }),
   };
-  const menu = t => t.menu([t.button('How to play', { look: 'sky', open: 'how' }), t.button('New game', { go: {}, confirm: 'Tap again to abandon this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), 'library', t.button('Back to the babies', { look: 'go', close: true })]);
+  const menu = t => t.menu([t.button('How to play', { look: 'sky', open: 'how' }), t.button('New game', { go: {}, confirm: 'Tap again to abandon this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the babies', { look: 'go', close: true })]);
 
   const seen = {};          // the recaps already shown at this screen (a recap is shown when it comes round to your turn)
   return {

@@ -3,7 +3,6 @@
 const GAME_DATA = {
   version: '1.0',
   title: 'Mini Roll & Writes',
-  library: { name: "Patrick's Tabletop Library", href: '../../index.html' },
   levels: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']],
   matchOptions: [3, 1],          // best of three games, or a single game
   games: {

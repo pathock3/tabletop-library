@@ -286,7 +286,7 @@ test('on the real page: Undo is in the menu, a first-time tip holds the dice, an
 test('the Pokédex: it comes up, opens and you go into its screen; a touch takes the film to its end', { skip }, async () => {
   const p = await page('pokemon-roll', {}), $ = q => p.d.querySelector(q);
   try {
-    tap(p, button(p, /^More$/)); tap(p, button(p, /^Pokédex$/)); assert.ok($('.t-film.high .pdex .pdlid') && $('.dexbox'), 'the film, over the Pokédex itself');
+    tap(p, button(p, /^Pokédex$/)); assert.ok($('.t-film.high .pdex .pdlid') && $('.dexbox'), 'the film, over the Pokédex itself');
     tap(p, $('.dexbox')); assert.ok(!$('.t-film') && $('.dexbox')); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

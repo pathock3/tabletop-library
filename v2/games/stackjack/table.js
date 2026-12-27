@@ -16,6 +16,8 @@ const StackjackTable = (() => {
 
   // ---------------- sizes ----------------
   function dims(t) { const W = t.W, H = t.H, land = W > H * 1.05, u = land ? Math.min(W / 1180, H / 820) : Math.min(W / 820, H / 1180); return { W, H, land, u: Math.max(.55, Math.min(u, 1.7)) }; }
+  // the main menu's: also small enough for everything on it to fit between the edges, with Continue or without
+  const frontSize = (t, saved) => Math.max(.4, Math.min(dims(t).u, (t.H - t.safe.top - t.safe.bottom - 60) / (saved ? 850 : 770)));
   // the widest a card can be so that n of them fit in a w x h box (a card is 1.42 times as tall as it is wide)
   const fitW = (n, w, h, max) => Math.max(34, Math.floor(Math.min(max, (w - 8) / Math.max(n, 1) - 8, (h - 6) / 1.42)));
   // how big the cards are so that the table fills the screen: the others on top, you below
@@ -123,17 +125,16 @@ const StackjackTable = (() => {
         t.row(x.line.map(l => face(t, s.cards[l.u].id, { look: 'flipin' })).concat(x.load ? load(t, x.load) : null), 'rline')], { look: cls('rrow', x.busted && 'bad'), style: Object.assign({ '--d': (.5 + k * .6) + 's' }, colour(x.p)) })), 'rrows'),
       points(t, s, null), t.row([t.button('Skip', { look: 'chip', set: { skip: true } }), big(t, s.tiebreak ? 'Continue' : Math.max(...s.pl.map(p => p.pts)) >= s.winAt ? 'Finish' : 'Continue to the draft', { tap: 'answer continue' }, 'gold')], 'ractions')], { look: cls('results', t.v.skip && 'skip'), key: 'results-' + r.round });
   }
-  const library = t => (t.lib ? t.link('', D.library.href, { look: 'libback', kids: [t.text('‹'), D.library.name] }) : null);
   function over(t, s) {
     const order = s.pl.map((p, i) => i).sort((a, b) => s.pl[b].pts - s.pl[a].pts), H = s.history;
-    return t.screen([library(t), t.box([t.text('21', 'suits'), t.title(`${s.pl[s.winner].name} wins!`, 'h1')], 'hero'),
+    return t.screen([t.box([t.text('21', 'suits'), t.title(`${s.pl[s.winner].name} wins!`, 'h1')], 'hero'),
       t.box(order.map((i, k) => t.row([t.text(`${k + 1}. ${s.pl[i].name}`, 'who'), t.text(`${s.pl[i].pts} / ${s.winAt} pts`)], 'frow')), 'final'),
       t.table([{ head: true, cells: [''].concat(H.map(h => `R${h.round}${h.tiebreak ? 'T' : ''}`)) }].concat(order.map(i => [s.pl[i].name].concat(H.map(h => (h.pts[i] != null ? String(h.pts[i]) : '–'))))), { look: 'hist' }),
-      big(t, 'Play again', { do: 'again' }, 'gold'), big(t, 'Main Menu', { do: 'home' }, 'ghost')], 'over');
+      big(t, 'Play again', { do: 'again' }, 'gold'), big(t, 'Main menu', { do: 'home' }, 'ghost')], 'over');
   }
   function screen(t) {
     const s = game(t); if (s.phase === 'over') return over(t, s);
-    return t.screen([t.bar([t.text(`${s.tiebreak ? 'Tiebreak round' : 'Round ' + s.round} · Land on ${s.winAt} points`, 'rnd'), t.button('☰ Menu', { look: 'chip', label: 'Menu', open: 'menu' })], 'topbar'),
+    return t.screen([t.bar([t.text(`${s.tiebreak ? 'Tiebreak round' : 'Round ' + s.round} · Land on ${s.winAt} points`, 'rnd'), t.menuButton('chip')], 'topbar'),
       s.phase === 'draft' ? draft(t, s) : s.phase === 'results' ? results(t, s) : table(t, s), question(t, s)], 'game');
   }
 
@@ -142,10 +143,10 @@ const StackjackTable = (() => {
     const x = t.savedGame(), saved = !!(x && x.state && x.state.g && x.state.g.phase !== 'over');
     const stack = (side, ...list) => t.box([].concat(...list.map(([n, c]) => Array.from({ length: n }, () => t.box(null, { look: 'pchip', style: { '--c': c } })))), 'chipstack ' + side);
     const start = () => ({ players: [{ kind: 'human', name: 'You' }], options: { seats: SEATS }, seed: (Math.random() * 2 ** 31) | 0 });
-    return t.screen([library(t), t.box(null, 'spot'), t.box([['eight', -26], ['four', -13], ['seven', 0], ['two', 13], ['five', 26]].map(([id, r], k) => t.box(face(t, id), { look: 'fc', style: { '--r': r + 'deg', '--k': k } })), 'fan'),
+    return t.screen([t.library('libback'), t.box(null, 'spot'), t.box([['eight', -26], ['four', -13], ['seven', 0], ['two', 13], ['five', 26]].map(([id, r], k) => t.box(face(t, id), { look: 'fc', style: { '--r': r + 'deg', '--k': k } })), 'fan'),
       stack('l', [6, '#c8321a'], [3, '#1f6fc0']), stack('r', [5, '#1c1c24'], [4, '#e0a82e']), t.box([t.title('Stackjack', 'h1'), t.text(D.tagline, 'tag')], 'hero'),
-      t.col([saved ? big(t, 'Continue', { do: 'continue' }, 'gold') : null, big(t, 'New Game', saved ? { go: start, confirm: 'Tap again to erase your current game', key: 'new' } : { go: start, key: 'new' }, !saved && 'gold'), big(t, 'How to Play', { open: 'help' }), big(t, 'Settings', { do: 'settings' })], 'choices'),
-      t.text(`By Patrick Blim-Hockberger · Version ${t.build}`, 'ver')], 'home');
+      t.col([saved ? big(t, 'Continue', { do: 'continue' }, 'gold') : null, big(t, 'New game', saved ? { go: start, confirm: 'Tap again to erase your current game', key: 'new' } : { go: start, key: 'new' }, !saved && 'gold'), t.row([big(t, 'How to play', { open: 'help' }), big(t, 'Settings', { do: 'settings' })], 'two')], 'choices'),
+      t.text(`By Patrick Blim-Hockberger · Version ${t.build}`, 'ver')], { look: 'home', style: { '--u': frontSize(t, saved).toFixed(3) } });
   }
 
   // ---------------- the pop-ups ----------------
@@ -157,7 +158,7 @@ const StackjackTable = (() => {
     return [t.text(`3 players: 1st **${P[0]}** · 2nd **${P[1]}** · 3rd **${P[2]}**`, 'tbl'), f('hi-lo'), f('squeeze'), t.text(`**14 / ${R.WIN_POINTS}** points`, 'tbl')];
   }
   const sheets = {
-    help: (t, from) => ({ stay: true, look: 'wide-sheet', kids: [t.title('How to Play'), t.col(D.texts.steps.map((x, i) => t.box([t.text(String(i + 1), 'num'), t.box([t.title(x.title, 'h3'), t.text(x.text, 'p')]), t.row(steps(t, i), 'vis')], 'step')), 'steps'), big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')] }),
+    help: (t, from) => ({ stay: true, look: 'wide-sheet', kids: [t.title('How to play'), t.col(D.texts.steps.map((x, i) => t.box([t.text(String(i + 1), 'num'), t.box([t.title(x.title, 'h3'), t.text(x.text, 'p')]), t.row(steps(t, i), 'vis')], 'step')), 'steps'), big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')] }),
     tip: (t, q) => ({ stay: true, kids: [t.title(q.title), t.text(q.text, 'p'), close(t, 'Got it', 'gold')] }),
     deck(t) {
       const s = game(t), list = E.deckList(s, ME), count = {}; list.forEach(id => { count[id] = (count[id] || 0) + 1; });
@@ -171,7 +172,7 @@ const StackjackTable = (() => {
         use ? big(t, 'Use ' + d.name, { tap: 'act ' + use.id, shut: true }, 'gold') : null, close(t, 'Close', 'ghost')] };
     },
   };
-  const menu = t => [close(t, 'Back to the game', 'gold')].concat(t.menu([big(t, 'How to Play', { open: 'help', arg: 'menu' }), 'engine', big(t, 'Settings', { do: 'settings' }), big(t, 'Main Menu', { do: 'home' }, 'ghost')], 'big'));
+  const menu = t => [close(t, 'Back to the game', 'gold')].concat(t.menu([big(t, 'How to play', { open: 'help', arg: 'menu' }), 'engine', big(t, 'Settings', { do: 'settings' }), big(t, 'Main menu', { do: 'home' }, 'ghost')], 'big'));
 
   // the first-time tips, the most important first
   function tip(t) {

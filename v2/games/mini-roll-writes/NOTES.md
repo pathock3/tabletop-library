@@ -44,7 +44,7 @@ Everything you see and tap: the main menu with the wizard's hat and the four gam
 
 ## Settings (2026-12-25)
 
-Settings is the engine's screen, opened by v1's gear. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
+Settings is the engine's screen, opened by the word Settings. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
 
 ## Decisions from version 1 that still hold
 

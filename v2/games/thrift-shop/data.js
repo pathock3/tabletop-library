@@ -2,7 +2,6 @@
 // Thrift Shop 2026: every tunable number and label lives here (the cards and invites come from the generated "sheet" script).
 const GAME_DATA = {
   title: 'Thrift Shop',
-  library: { href: '../../index.html' },
   // The four traits (the sheet calls them traits; the code says Impression), always in this order.
   impressions: [
     { id: 'Fancy', icon: '👑', color: '#d9a21b' },

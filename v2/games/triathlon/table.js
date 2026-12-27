@@ -50,7 +50,7 @@ const TriathlonTable = (() => {
     const S = settings(t), kept = t.savedGame(), going = !!kept && !kept.over, change = x => t.save('settings', E.cleanSettings(Object.assign({}, S, x)));
     const opt = (label, key, list) => t.row([t.text(label, 'small'), t.choice(S[key], list, v => ({ run: () => change({ [key]: v }) }), 'chips')], 'opt');
     return t.screen([
-      t.lib ? t.link('‹ Library', '../../index.html', 'libback') : null,
+      t.library('libback'),
       t.box([t.art('sunset', [], 'scene'), [[0, 2], [1, 0], [2, 1]].map(([leg, i], k) => t.art('racer', [leg, i], 'hero h' + k)), t.title('TRIATHLON', 'logo'), t.text('Train, Race, Score!', 'tagline')], 'poster'),
       t.col([
         opt('Rivals', 'bots', [[1, '1'], [2, '2'], [3, '3']]), opt('Level', 'level', [['easy', 'Easy'], ['normal', 'Medium'], ['hard', 'Hard']]),
@@ -66,7 +66,7 @@ const TriathlonTable = (() => {
   }
 
   // ---------------- the race ----------------
-  const bar = (t, title, sub) => t.bar([t.button('☰', { look: 'menubtn', label: 'Menu', open: 'menu' }), t.box([t.box(title, 'name'), t.token(sub, 'small')], 'where')]);
+  const bar = (t, title, sub) => t.bar([t.menuButton('menubtn'), t.box([t.box(title, 'name'), t.token(sub, 'small')], 'where')]);
   const raceNo = g => `Race ${g.race + 1} of ${g.cfg.races}`, distances = c => c.dist.map((d, i) => L[i].icon + ' ' + d).join('  ');
   const legName = (t, k) => t.token(L[k].name, { look: 'leg-name', style: { color: L[k].color } });
   // playing a card: some make you choose a rival to change places with
@@ -147,7 +147,7 @@ const TriathlonTable = (() => {
 - **Randomized circuits:** a Sprint first. Then whoever came last draws three race cards and picks a leg for each: the card times ${R.base.join(', ')}. All three short or all three long: they may replace one. Points: the three cards added up, divided by ${D.randomScorePer} and rounded.
 - **Between races** speed, fatigue and speed cards are cleared.`;
   const sheets = { how: t => ({ title: 'How to play', kids: [t.page(how), btn(t, 'Got it', { close: true }, 'go')] }) };
-  const menu = t => t.menu([btn(t, 'How to play', { open: 'how' }), 'settings', btn(t, 'New game', { go: { options: options(t) }, confirm: 'Tap again to leave this circuit' }), 'engine', btn(t, 'Main menu', { do: 'home' }), 'library', btn(t, 'Back to the race', { close: true }, 'go')], 'btn');
+  const menu = t => t.menu([btn(t, 'How to play', { open: 'how' }), 'settings', btn(t, 'New game', { go: { options: options(t) }, confirm: 'Tap again to leave this circuit' }), 'engine', btn(t, 'Main menu', { do: 'home' }), btn(t, 'Back to the race', { close: true }, 'go')], 'btn');
   function tip(t) {
     const g = t.view.g, p = g.players[t.me], racing = g.phase === 'race', training = g.phase === 'train', q = (key, now, title, text) => (now ? { key, title, text } : null);
     return !settings(t).teach ? null : [

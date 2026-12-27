@@ -169,7 +169,7 @@
             <button class="sh-b ${opts.saved ? '' : 'go'}" data-a="new">${opts.saved ? 'New game' : 'Start'}</button>
             ${game.tutorial ? '<button class="sh-b" data-a="learn">Learn by playing</button>' : ''}
             ${opts.records && opts.records.length ? '<button class="sh-b quiet" data-a="records">Records</button>' : ''}
-            ${o.home ? `<a class="sh-b quiet" href="${esc(o.home)}">Back to the library</a>` : ''}</div>
+            ${o.home ? `<a class="sh-b quiet" href="${esc(o.home)}">‹ Library</a>` : ''}</div>
             ${game.credits ? `<div class="sh-sub" style="font-size:13px;margin-top:14px">${esc(game.credits)}</div>` : ''}`;
         };
         draw();
@@ -208,7 +208,6 @@
         ${items.map((it, i) => `<button class="sh-b" data-i="${i}"${it.off ? ' disabled' : ''}>${esc(it.label)}${it.off ? `<small class="sh-off"> \u00b7 ${esc(it.off)}</small>` : ''}</button>`).join('')}
         ${m.onSettings ? '<button class="sh-b" data-a="settings">Settings</button>' : ''}
         <button class="sh-b" data-a="new">New game</button>
-        ${o.home ? `<a class="sh-b" href="${esc(o.home)}">Back to the library</a>` : ''}
         <button class="sh-b go" data-a="close">Back to the game</button>
         <p style="text-align:center;color:#8f86a3;font-size:12px;margin-top:14px">${esc(o.build || '')}</p></div>`);
       L.el.addEventListener('click', e => {

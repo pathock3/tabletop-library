@@ -2,7 +2,6 @@
 // ---- THE RULES AND THE CARDS: everything a rule or a card is lives here; the engine below only does what this says ----
 const GAME_DATA = {
   title: 'Stackjack',
-  library: { name: 'Tabletop Library', href: '../../index.html' },
   tagline: 'Stack the deck. Hit 21.',
   rules: {
     target: 21,                    // the number you try to reach without going over

@@ -2,7 +2,6 @@
 // OMG Babies! All rules, numbers, goal cards and baby names live here (rulebook Dec 2023 + the Babies Photo Cards sheet).
 const GAME_DATA = {
   title: 'OMG Babies!',
-  library: { href: '../../index.html' },
   rules: {
     rounds: 7,              // "a week"; the rulebook says play as long as it is fun, so the app ends after this many rounds (settings)
     energyMax: 10,          // the trackers' top (not in the rulebook)

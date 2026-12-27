@@ -17,12 +17,11 @@ const MiniRollWritesTable = (() => {
 
   // ---------------- the main menu: the four games, then each one's setup ----------------
   const cfg = { vs: 'cpu', rounds: 3, goal: 0, match: 3 };          // (as chosen last, while the page is open)
-  const library = (t, text, look) => (t.lib ? t.link(text, D.library.href, look) : null);
   function front(t) {
     if (t.v.kind) return setup(t, t.v.kind);
     const kept = t.savedGame(), k = kept && kept.state.g && kept.state.g.kind;
     return t.screen([
-      library(t, '‹ Library', 'libback'), t.button('⚙️', { look: 'gear', label: 'Settings', do: 'settings' }), t.art('hat', [], 'banner'),
+      t.library('libback'), t.button('Settings', { look: 'gear', do: 'settings' }), t.art('hat', [], 'banner'),
       t.title(D.title), t.text('Four tiny dice games for two wizards', 'sub'), kept && !kept.over ? btn(t, 'Continue' + (G[k] ? ' ' + G[k].title : ''), { do: 'continue' }, 'gold') : null,
       t.grid(Object.keys(G).map(id => t.button(null, { look: 'tile', set: { kind: id }, kids: [t.token('2 players', 'two'), t.text(G[id].icon, 'ic'), t.box([t.token(G[id].title, 'name'), t.token(G[id].tag, 'tag')], 'words')] })), 'tiles'),
       t.text(`A game by Patrick Blim-Hockberger · ${t.build}`, 'credit'),
@@ -60,7 +59,7 @@ const MiniRollWritesTable = (() => {
     if (s.kind === 'lie') return ['roll', 'claim', 'brag'].includes(s.phase) ? s.turn : s.phase === 'accuse' ? other(s.turn) : null;
     return s.kind === 'ship' && s.phase === 'setup' ? p.seat : null;
   }
-  const top = (t, title) => t.bar([t.button('☰', { look: 'mbtn', label: 'Menu', open: 'menu' }), t.text(title, 'ttl'), t.box(null, 'side')]);
+  const top = (t, title) => t.bar([t.menuButton('mbtn'), t.text(title, 'ttl'), t.box(null, 'side')]);
   const who = (t, s, seat, big, small, on) => t.box([t.text(name(s, seat) + (small ? ' · ' + small : ''), 'small'), t.text(String(big), 'n')], cls('who', on ? 'act' : '')), scores = (t, a, b) => t.row([a, b], 'scorebar');
   const die = (t, value, sides, size, o) => t.die(Object.assign({ value, sides, solid: true, style: { '--ds': size + 'px' } }, o));
 
@@ -93,7 +92,7 @@ const MiniRollWritesTable = (() => {
       t.text(again && keep.length ? (keep.includes(i) ? 'Keep' : 'Roll again') : ' ', cls('fate', keep.includes(i) ? 'kept' : ''))], 'onedie');
     const mid = [hint(t, s.flying ? `${name(s, s.turn)} is rolling…` : waiting ? (my ? 'Tap the dice to roll' : name(s, s.turn) + ' is rolling…') : `${name(s, s.turn)} rolled **${d[0] + d[1]}**${hit >= 0 || (s.phase === 'told' && s.last.hit >= 0) ? ' — it hits!' : s.phase === 'told' ? ' — no target left there' : ''}`), t.row([one(0), one(1)], 'row'),
       foot(t, s, deciding && my ? [s.left > 0 ? btn(t, `🎲 ${keep.length ? 'Keep 1, roll the other' : 'Roll both again'}${s.left > 1 ? ' (' + s.left + ' left)' : ''}`, act({ t: 'reroll', keep }), 'gold again') : null] : null)];
-    const aims = (seat, aimed, look) => t.box([t.text(`${name(s, seat)}'s targets`, 'lbl'), row(seat, aimed)], 'aims ' + look);
+    const aims = (seat, aimed, look) => t.box([t.text(name(s, seat) === 'You' ? 'Your targets' : `${name(s, seat)}’s targets`, 'lbl'), row(seat, aimed)], 'aims ' + look);
     return board('tp', scores(t, who(t, s, foe, E.tpLeft(s, foe), 'targets left', s.turn === foe), who(t, s, me, E.tpLeft(s, me), 'targets left', s.turn === me)),
 [aims(foe, s.turn === me, 'theirs'), aims(me, s.turn === foe, 'own')], mid)(t);
   }
@@ -172,7 +171,7 @@ const MiniRollWritesTable = (() => {
     help: (t, k) => ({ title: G[k].title, kids: [D.help[k].map(p => t.text(p, 'p')), t.title('Judgment calls', 'calls'), D.judgments.filter(j => j.startsWith(G[k].title)).map(p => t.text(p, 'p call')), close(t, 'Got it')] }),
     tip: (t, q) => ({ title: '💡 Tip', stay: true, kids: [t.text(q.text, 'p'), close(t, 'OK')] }),
   };
-  const menu = t => { const k = t.view.g.kind; return t.menu([btn(t, `📖 How to play ${G[k].title}`, { open: 'help', arg: k }), btn(t, '⚙️ Settings', { do: 'settings' }), 'engine', btn(t, '🔄 New game', { do: 'again' }), btn(t, '🎲 Other games', { do: 'home' }), library(t, '‹ Back to the library', 'btn'), close(t, 'Keep playing')], 'btn', true); };
+  const menu = t => { const k = t.view.g.kind; return t.menu([btn(t, `📖 How to play ${G[k].title}`, { open: 'help', arg: k }), btn(t, 'Settings', { do: 'settings' }), 'engine', btn(t, '🔄 New game', { do: 'again' }), btn(t, '🎲 Other games', { do: 'home' }), close(t, 'Keep playing')], 'btn', true); };
 
   const rolls = { darts: ['throw'], tp: ['roll', 'reroll'], lie: ['roll'], ship: ['radar'] }, CLEAR = () => ({ hold: null, beat: null, pick: null, nums: [], keep: [] });
   const tell = (t, h) => t.sound(h.tone === 'good' ? 'hit' : h.tone === 'bad' ? 'miss' : 'tap');

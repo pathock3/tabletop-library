@@ -28,7 +28,7 @@ const MemorizePiTable = (() => {
   function front(t) {
     const p = progress(t), open = r => ({ go: { players: [{ kind: 'human', name: 'You' }], options: { progress: p, mode: 'row', row: r } } });
     return t.screen([
-      t.bar([t.lib ? t.link('‹ Library', '../../index.html', 'lib') : t.box(null, 'lib'), t.title('Memorize Pi'), t.button('☰', { look: 'round', label: 'Menu', open: 'menu' })]),
+      t.bar([t.library('lib') || t.box(null, 'lib'), t.title('Memorize Pi'), t.menuButton('round')]),
       t.col(grid(t, i => p.rows[Math.floor(i / PER)], r => Object.assign({ label: `Row ${r + 1}${p.rows[r] ? ', cleared' : ''}` }, open(r))), { look: 'board', fit: sizes(t) }),
       t.panel([t.text('Tap a row to practice it.', 'say'), t.grid([t.button('Checkpoints', Object.assign({ look: 'go', note: `${E.cleared(p)} of ${E.ROWS}` }, open(E.firstOpen(p)))),
         t.button('Gauntlet', { look: 'dare', note: best(p), go: { players: [{ kind: 'human', name: 'You' }], options: { progress: p, mode: 'gauntlet' } } })], 'two')]),
@@ -36,7 +36,7 @@ const MemorizePiTable = (() => {
   }
   const close = (t, text) => t.button(text, { look: 'go', close: true });
   const sheets = {
-    menu: t => ({ title: 'Menu', kids: t.menu([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings', shut: true }), t.button('Reset progress', { open: 'wipe' }), 'library', close(t, 'Close'), t.text('By Patrick Blim-Hockberger', 'credit')]) }),
+    menu: t => ({ title: 'Menu', kids: t.menu([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings', shut: true }), t.button('Reset progress', { open: 'wipe' }), close(t, 'Close'), t.text('By Patrick Blim-Hockberger', 'credit')]) }),
     how: t => ({ title: 'How to play', kids: [t.page('**Checkpoints.** Say each digit. Then flip its card to check. Flip all ten with no mistakes to clear the row.\n**Gauntlet.** Start at 3. and flip the cards in order. How far can you go?\n**Made a mistake?** Tap “I messed up” and try again.'), close(t, 'Got it')] }),
     wipe: t => ({ title: 'Reset progress?', kids: [t.page('This erases your cleared rows and your best Gauntlet.'), close(t, 'Keep my progress'), t.button('Yes, reset it', { look: 'miss', run: () => t.save('progress', null), shut: true })] }),
   };

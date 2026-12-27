@@ -3,7 +3,6 @@
 const GAME_DATA = {
   title: 'Pokémon Roll!',
   version: 4,
-  library: { name: 'Tabletop Library', href: '../../index.html' },
   rules: {
     shinyHp: 1,                 // a shiny card has this much more health than the same card that is not
     starterShinyChance: 0.10,   // a 10% chance that ONE starter (picked at random) is shiny, with all its levels and evolutions; never more than one. The starters are not rolled with the others

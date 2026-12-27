@@ -17,6 +17,10 @@ test('table layouts: a game on one says what stands where, and never draws: no H
     assert.ok(!src.some(([f]) => /^look/.test(f)), id + ' has no screen code of its own left');
   }
 });
+test('table layouts: every game has the same ☰ for its menu, the same ‹ Library on its main menu only, and Settings in words', () => {
+  for (const id of GAMES) { const f = path.join(ROOT, 'v2/games', id, 'table.js'); if (!fs.existsSync(f)) continue; const text = fs.readFileSync(f, 'utf8').replace(/tabletop-library-/g, '');
+    assert.ok(!/[☰⚙]|'Pause'|'More'|Tabletop Library|‹ Library|'library'/.test(text), id + ': t.menuButton, t.library'); assert.match(text, /How to play|howToPlay/, id); assert.match(text, /t\.menuButton\(/, id); assert.equal((text.match(/t\.library\(/g) || []).length > 0, true, id); }
+});
 test('table layouts: a page of text, and what a game writes is never taken for HTML', () => {
   const { TL } = world(null), S = TL.scene;
   assert.equal(S.page('# How\nOne **two**\n- a\n- b\n\nEnd'), '<h3>How</h3><p>One <b>two</b></p><ul><li>a</li><li>b</li></ul><p>End</p>'); assert.equal(S.page('1. a\n2. b\n- c'), '<ol><li>a</li><li>b</li></ol><ul><li>c</li></ul>');
@@ -85,22 +89,22 @@ test('table layouts: the time of the touch goes with a move, and a clock stops w
   const down = (q, e) => { for (const k of ['pointerdown', 'click']) e.dispatchEvent(new q.w.Event(k, { bubbles: true, cancelable: true })); };
   try {
     tap(p, button(p, /^How to play/)); const fold = p.d.querySelector('details'); fold.open = true; tap(p, button(p, /^Done/)); tap(p, button(p, /^Play$/)); await later(60);          // (nothing unlocked yet: straight to level A)
-    assert.equal(r().paused, false); tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Rules/)); assert.equal(r().paused, true, 'How to play stops the clock');
+    assert.equal(r().paused, false); tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^How to play/)); assert.equal(r().paused, true, 'How to play stops the clock');
     const acc = r().acc; await later(120); tap(p, button(p, /^Done/)); assert.equal(r().paused, false); assert.equal(r().acc, acc);
     tap(p, button(p, /^Flip/)); assert.ok(!p.d.querySelector('.is-table .t-card.up')); for (const n of [1, 2, 3, 4]) down(p, card(n));
     assert.equal(r().phase, 'done'); assert.ok(r().timeMs > 0 && r().timeMs < 60000, 'the time of the touches, not of the rules'); assert.ok(/NEW RECORD/.test(p.d.querySelector('.results').textContent));
     tap(p, button(p, /^Next level/)); assert.equal(r().levelIndex, 1); assert.equal(p.d.querySelectorAll('.is-table .t-card.up').length, 6);
-    tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Main Menu/)); assert.equal(r().paused, true, 'so does the main menu'); 
+    tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Main menu/)); assert.equal(r().paused, true, 'so does the main menu'); 
     tap(p, button(p, /^Play$/)); const lv = [...p.d.querySelectorAll('.lv')]; assert.equal(lv.length, 13); assert.deepEqual(lv.filter(b => !b.disabled).map(b => b.textContent), ['A2×2', 'BIn progress'], 'the levels unlocked');
     tap(p, lv[1]); await later(60); assert.equal(r().levelIndex, 1); assert.equal(r().paused, false, 'the round left goes on');
-    tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Main Menu/)); tap(p, button(p, /^Play$/)); tap(p, p.d.querySelector('.lv')); await later(60); assert.equal(r().levelIndex, 0); assert.equal(r().practice, false);
+    tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Main menu/)); tap(p, button(p, /^Play$/)); tap(p, p.d.querySelector('.lv')); await later(60); assert.equal(r().levelIndex, 0); assert.equal(r().practice, false);
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 test('table layouts: the computers go on behind a card you look at, wait behind the menu, and the menu has its own log (Stackjack)', { skip }, async () => {
   const p = await page('stackjack', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-stackjack-game')).state.g, title = () => (p.d.querySelector('.t-sheet .t-title') || {}).textContent;
   try {
-    tap(p, button(p, /^New Game/)); await later(60); assert.equal(title(), 'Welcome'); tap(p, button(p, /^Got it/)); if (title()) tap(p, button(p, /^Got it/));
+    tap(p, button(p, /^New game/)); await later(60); assert.equal(title(), 'Welcome'); tap(p, button(p, /^Got it/)); if (title()) tap(p, button(p, /^Got it/));
     assert.ok(p.d.querySelector('.t-root').style.getPropertyValue('--u') > 0, 'sizes');
     for (let k = 0; k < 30 && !button(p, /^Pass/); k++) { if (title()) tap(p, button(p, /^Got it/)); await later(200); }
     if (!g().pending) tap(p, button(p, /^Pass/)); if (title()) tap(p, button(p, /^Got it/));
@@ -197,7 +201,7 @@ test('table layouts: writing tried out in a strip nobody sees, and where a part 
 test('table layouts: many saved games on the main menu, a tip, a round played back as films, a pop-up over a pop-up (Pokémon Roll!)', { skip }, async () => {
   const p = await page('pokemon-roll', {}), $ = q => p.d.querySelector(q), files = () => Object.keys(p.w.localStorage).filter(k => /^tl2-pokemon-roll-file:.*:save$/.test(k)), g = () => JSON.parse(p.w.localStorage.getItem(files()[0])).state.g, words = () => ($('.status') || {}).textContent || '';
   try {
-    tap(p, button(p, /^New Game/)); await later(60); assert.match($('.bubble').textContent, /Professor Oak/); tap(p, $('.oakcards .card, .card')); tap(p, button(p, /^Start/)); await later(1200);
+    tap(p, button(p, /^New game/)); await later(60); assert.match($('.bubble').textContent, /Professor Oak/); tap(p, $('.oakcards .card, .card')); tap(p, button(p, /^Start/)); await later(1200);
     tap(p, $('[aria-label^="Viridian Forest"]')); await later(1500); assert.equal(files().length, 1, 'a game is a file of its own'); for (let k = 0; k < 30 && !(g().battle && g().battle.cols.length); k++) await later(200); assert.equal(g().phase, 'battle');
     for (let k = 0; k < 40 && !$('.tipoak'); k++) await later(200); assert.match($('.tipoak').textContent, /They put a card down|A shiny/); const before = g().battle.stage; tap(p, button(p, /^OK/)); assert.ok(!$('.tipoak'), 'told once'); assert.equal(g().battle.stage, before, 'OK is only OK');
     tap(p, $('[aria-label=Menu]')); tap(p, button(p, /^Pokédex/)); assert.ok($('.dxgrid')); tap(p, p.d.querySelector('.dexbox')); /* its film is over */ tap(p, $('.dxc.got')); assert.equal(p.d.querySelectorAll('.t-shade').length, 2, 'the card lies over the list'); tap(p, p.d.querySelectorAll('.t-shade')[1].querySelector('.sheet')); assert.equal(p.d.querySelectorAll('.t-shade').length, 1, 'and closes back to it');
@@ -209,7 +213,7 @@ test('table layouts: a picture above the table (the camera\'s copy, a film\'s ac
   try {
     // numbers from an earlier, longer drawing, on every kind of picture there is above a table
     const old = p.d.createElement('div'); old.dataset.fx = '1'; old.innerHTML = ['drawn', 'count', 'live', 'loose', 'field'].map(k => `<div data-${k}="99999"></div>`).join(''); $('.is-front').appendChild(old);
-    tap(p, button(p, /^New Game/)); await later(60); assert.ok(old.isConnected, 'it is there until it goes by itself'); assert.match($('.bubble').textContent, /Professor Oak/, 'and the table is drawn under it');
+    tap(p, button(p, /^New game/)); await later(60); assert.ok(old.isConnected, 'it is there until it goes by itself'); assert.match($('.bubble').textContent, /Professor Oak/, 'and the table is drawn under it');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
@@ -241,7 +245,7 @@ test('table layouts: a page loaded again goes back to its table where the game a
   for (const [session, table] of [[{ 'tl2-at-table': tab }, true], [{}, false], [{ 'tl2-at-table': 'another' }, false]]) {
     const q = await page('one-more', kept, session); try { assert.equal(!q.d.querySelector('.tl-front'), table); assert.equal(!!button(q, /^Continue/), !table); assert.deepEqual(q.errors, []); } finally { q.close(); }
   }
-  const s = await page('stackjack', {}); try { tap(s, button(s, /^New Game/)); await later(60); assert.equal(s.w.sessionStorage.getItem('tl2-at-table'), null, 'only where it is asked for'); } finally { s.close(); }
+  const s = await page('stackjack', {}); try { tap(s, button(s, /^New game/)); await later(60); assert.equal(s.w.sessionStorage.getItem('tl2-at-table'), null, 'only where it is asked for'); } finally { s.close(); }
 });
 test('say: a reaction that is to cover nothing goes to the highest free place, narrower if that helps', () => {
   const { TL, box } = world(null), rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });

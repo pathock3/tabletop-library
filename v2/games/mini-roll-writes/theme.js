@@ -20,7 +20,7 @@ h1, h2, h3 { font-family: var(--serif); }
 /* menu */
 .t-screen.menu { justify-content: flex-start; padding-top: max(56px, env(safe-area-inset-top)); }
 .libback { position: absolute; z-index: 3; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); padding: 10px 16px; border-radius: 22px; background: #0b0820aa; border: 2px solid var(--gold); font-weight: 800; font-size: 16px; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
-.gear { position: absolute; z-index: 3; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 48px; height: 48px; border-radius: 50%; background: #0b0820aa; border: 2px solid #ffffff44; font-size: 22px; }
+.gear { position: absolute; z-index: 3; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); min-height: 44px; padding: 0 16px; border-radius: 22px; background: #0b0820aa; border: 2px solid #ffffff44; font-weight: 800; font-size: 16px; }
 .banner { width: min(560px, 92vw); flex: none; } .banner > svg { width: 100%; }
 .t-screen.menu > .t-title { font-size: clamp(34px, 7.5vw, 62px); line-height: 1; text-align: center; color: #fff6d8; text-shadow: 0 3px 0 #3b2a96, 0 0 24px #8f7bff; }
 .menu .sub { font-size: clamp(16px, 3vw, 22px); color: var(--dim); text-align: center; margin: -4px 0 4px; }

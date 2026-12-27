@@ -2,7 +2,6 @@
 // ---- THE RULES, THE BOARD AND THE TEXTS: everything a rule is lives here; the engine below only does what this says ----
 const GAME_DATA = {
   title: 'This Means WAR!',
-  library: { name: 'Tabletop Library', href: '../../index.html' },
   players: 2,
   sides: [{ id: 'red', name: 'Red', color: '#e0482c' }, { id: 'blue', name: 'Blue', color: '#2f7fe0' }],
 

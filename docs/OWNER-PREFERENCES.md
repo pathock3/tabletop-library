@@ -39,9 +39,9 @@ Read this before changing anything a player sees. It comes from feedback he has 
 
 ## Menus
 
-- **One menu in each game** holds everything: how to play, settings, new game, playing with others, the way back to the library. The rest of the table is about the game.
+- **One menu in each game** holds everything: how to play, settings, new game, playing with others, the game's main menu; never the library, which is left from the main menu. Its button is ☰ alone, in every game (`t.menuButton`). Settings is one screen inside it, and on the main menu: the word, no gear. The rest of the table is about the game.
 - **The library and each game's main menu are very attractive**: art, a clear title, the game's theme, big friendly buttons. Never a plain list.
-- Every game has a small, quiet way back to the library, and a credits line. It shows only when the player came from the shelf.
+- Every game's main menu has a small, quiet way back to the library, always **‹ Library** (`t.library`), How to play and Settings as buttons of their own (no More), and a credits line. The rows are written How to play, New game, Main menu. It shows only when the player came from the shelf.
 - Don't label the player with their own name or colour ("You are Blue"). Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
 - The shelf shows games as proper boxes on wooden shelves.
 
@@ -70,7 +70,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 ## Before calling a game finished
 
 1. Fills the screen at both upright sizes and works sideways, nothing cut off, text big enough to read.
-2. One menu, an attractive main menu, the way back to the library.
+2. One menu, an attractive main menu, ‹ Library on the main menu only.
 3. Every action is a touch on the table, and the player sets the pace.
 4. Tips and "Teach me how to play"; the help matches the data.
 5. Easy, Medium and Hard computer players, if it has opponents.
