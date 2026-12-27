@@ -749,6 +749,8 @@ const PokemonRollTable = (() => {
       if (b.stage === 'resolved' && !v.play && !t.tip && !E.hauntAsk(b) && !(b.fzAsk && b.fzAsk.length)) return { key: 'next' + v.n, ms: 1300, run: t => act(t, { t: 'next' }) };
       return null;
     },
+    // a battle won: confetti; Champion: the whole party
+    won: t => { const g = t.view.g, r = g && g.res; return !g ? null : g.phase === 'won' ? { key: 'champion', words: 'CHAMPION!', note: 'You beat the Elite Four and the secret champion!' } : g.phase === 'result' && r && r.win ? { key: g.turn + ':' + r.node, small: true } : null; },
     camera: { places: PLACES, at: t => { const g = t.view && t.view.g; return g && PLACES[g.phase] ? g.phase : null; }, moves: (from, to, t) => (from === 'map' && to === 'battle' && t.v.swept ? 'cut' : { 'map>battle': 'wipe-thump', 'battle>result': 'fade', 'result>battle': 'fade', 'battle>won': 'thump', 'result>won': 'thump' }[from + '>' + to]) },          // (once the map has been swept away, the battle is there)
     // a card or a die under a finger: where it can go lights up, and what it is let go on decides
     drag: {

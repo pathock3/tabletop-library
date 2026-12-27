@@ -38,6 +38,23 @@ test('the strengths are halved (Patrick, Dec 24): 1 to 7, the factions\' changes
   for (const old of ['+6', '+8', '-4', '12 P', '11 P', 'for +4 P. The next', '+4 P for the next round', 'Ranger, +2 P', 'Warrior, +3 P', '+4 for one round']) assert.ok(!txt.includes(old), 'no card text still says ' + old);
 });
 
+test('every card is in one place only, whatever the abilities do, and each ability can be used at its moment', () => {
+  const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), F = E.offered.map(f => f.id), asked = new Set();
+  for (let g = 0; g < 49; g++) {
+    const s = E.createGame({ seed: g * 77 + 5, first: g % 2, map: ['small', 'classic'][g % 2], factions: [F[g % F.length], F[Math.floor(g / F.length) % F.length]] }), r = rng(g + 1);
+    for (let k = 0; k < 4000 && s.step !== 'over'; k++) {
+      const p = E.actor(s), a = B.nextAction(E.viewFor(s, p), r); if (s.prompt && s.prompt.step === 'psychic') { asked.add('psychic'); assert.equal(s.battle.first, 1 - p, 'asked just before the other side leads'); }
+      assert.ok(E.apply(s, a).ok); const b = s.battle, ids = [].concat(...s.hands, ...s.decks, ...s.fallen, ...s.units.map(u => u.cards), ...(b ? b.side.flatMap(d => [d.hand, d.aside]) : []), b && b.stage !== 'result' ? b.played.filter(Boolean) : []).map(c => c.id);
+      assert.equal(new Set(ids).size, ids.length, `game ${g}: a card in two places after ${a.type}`);
+    }
+  }
+  assert.ok(asked.has('psychic'));
+  // the All-Seeing Eye: "when deployed"
+  const s = E.createGame({ seed: 3, first: 1, map: 'small', factions: ['basic', 'mordor'] }); while (s.step === 'flag') E.apply(s, { type: 'flag', castle: E.map.starts[E.actor(s)][0] });
+  s.hands[1].push({ id: 'w', type: 'general', owner: 1 }); s.units.push({ id: 90, owner: 0, at: '0,0', cards: [{ id: 'x', type: 'spy', owner: 0 }] }); const eye = () => E.viewFor(s, 1).powers.some(x => x.ability === 'eye');
+  assert.ok(E.apply(s, { type: 'deploy', cards: ['w'], castle: E.supplied(s, 1)[0] }).ok); assert.ok(eye()); s.turns += 2; assert.ok(!eye());
+});
+
 test('pass and play is two seats: online, each side plays only for itself from its own device', () => {
   const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots');
   const players = [{ kind: 'human', name: 'Red' }, { kind: 'human', name: 'Blue' }];

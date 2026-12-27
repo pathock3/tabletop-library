@@ -163,6 +163,7 @@ const TriathlonTable = (() => {
     css: typeof TriathlonTheme === 'string' ? TriathlonTheme : '', art: { racer, sunset }, front, sheets, menu, tip, tipNote: 'Tap to close',
     screen: t => ({ course: layOut, train, race, results, over })[t.view.g.phase](t, t.view.g),
     vars: () => Object.assign({}, START), fresh: t => Object.assign(t.v, START), after: t => Object.assign(t.v, START), errors: () => '',
+    won: t => { const g = t.view.g; return g.phase !== 'over' ? null : { key: 'over', lost: !g.winners.includes(t.me), words: 'You win!', note: 'Champion of the circuit' }; },
     tips: false, sounds: false, endSounds: false, settings: [],
     resets: [{ id: 'game' }, { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'The rivals, level and circuit on the main menu', keys: ['look-settings'] }],
   };

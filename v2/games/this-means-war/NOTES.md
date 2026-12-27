@@ -22,6 +22,14 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 - The menu also has the engine's rows (Play with others, Report a problem); New Game chooses the sides on the front screen (‹ Back returns to the game).
 - A game in progress saved by the old page is not carried over.
 
+## Battles, abilities and dragging (Patrick, December 27, 2026)
+
+- **A battle is on one screen**, never scrolled: the two cards and what is asked, the cards out of it for now ("Waiting"), and the hand as big as it fits (`fit`, with `whole` for small screens). No card is see-through.
+- **Every ability at its proper time.** Checked for all six factions. Fixed: Mewtwo's Psychic could never be used (its button was only drawn on your own turn): now the side that has it is asked just before the other side leads. The Witch-king's All-Seeing Eye, "when deployed", works on the turn he is placed (it worked every turn). Hyper Beam and Mega Evolve said +4 and +8 on their buttons; they are +2 and +4. A stunned card cannot be picked while another can be played. Ditto shows the ability it copied. A card with an ability you can use has a gold ring, and picking it shows its ✨ button. Every question says which ability asks.
+- **A stolen card stays with the side that stole it** (Flip Allegiances, Mind Capture): it used to go back to its owner's survivors, and could be in two places after the battle (1 game in 8).
+- **Dragging:** a card, or all the cards you picked, onto a castle; a unit to where it goes; a card into the battle (one that may do more as it is played is chosen first, and asked); your hand into any order (this screen's own). Tapping does all of it too.
+- Sabotage, a 2 on Cause Chaos, does nothing: his card says "(?)".
+
 ## Known limits
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (games against the computer to a captured flag, and random taps).
@@ -54,6 +62,5 @@ What was settled in version 1 is in `v2/games/this-means-war/history/DECISIONS.m
 
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js this-means-war`), so people may fare differently.
 
-- **The factions are uneven:** Benders win 70% of their games, Mordor 45%, Fellowship 43%, Survivor 38%, Game of Thrones 36%, Pokémon 26%. Even would be 43%, since 14% end with no winner. The computer plays them simply, and the bug below may be part of it.
-- **A bug, not fixed (found December 25, 2026 by the fairness tool):** with the Survivor or Benders factions a card can end up in two places at once, mostly after a retreat or Allegiances. About 1 game in 8 with factions; never with the Basic cards.
+- **The factions are uneven:** Benders win 70% of their games, Mordor 45%, Fellowship 43%, Survivor 38%, Game of Thrones 36%, Pokémon 26%. Even would be 43%, since 14% end with no winner. The computer plays them simply. (Measured before the ability fixes below.)
 - Between two computers, about 1 game in 4 with the Basic cards runs into `maxTurns` and is a draw.

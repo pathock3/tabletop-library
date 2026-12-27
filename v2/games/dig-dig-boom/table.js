@@ -683,6 +683,8 @@ const DigDigBoomTable = (() => {
     art: A.art, css: typeof DigDigBoomTheme === 'undefined' ? '' : DigDigBoomTheme, vars, front, screen,
     frontCue: t => (t.v.at === 'menu' && !t.v.s[0].help ? (h => ({ key: 'hero' + h.loop + '-' + h.n, ms: h.wait, run: t => { t.v.hero = heroStep(h); } }))(t.v.hero || Object.assign(heroStart(0), { wait: 900 })) : null),
     cue: t => (!t.view.old ? null : [t.v.roll && { key: 'roll' + t.v.roll.key, ms: 2600, run: t => { t.v.roll = null; const m = gameOf(t.view); for (const i of here(t)) if (t.v.s[i].held) showBoard(t.v.s[i], m.runs[idOf(t.view, i)]); } }, ...here(t).map(i => cueFor(seat(t, i)))].filter(Boolean)),
+    won(t) { if (!t.view || !t.view.old) return null; const m = gameOf(t.view), list = here(t); if (!m.result || !list.some(i => seat(t, i).panel === 'done')) return null;
+      const w = m.result.winner, mine = list.some(i => idOf(t.view, i) === w), x = seat(t, list[0]); return { key: 'end' + m.seed, lost: !w || !mine, words: list.length > 1 ? (x.run.board.players.find(p => p.id === w) || { name: 'You' }).name + ' wins!' : 'You win!', note: 'The Crown is yours!' }; },
     after: (t, mv, before) => follow(t, before), fresh: (t, before) => follow(t, before), drawn: best, errors: () => '',
     paused: t => !!t.view && !!t.view.old && (t.v.menu || here(t).some(i => waiting(seat(t, i)))),
     motion: { ms: t => (t.v.s.some(S => S.anim && S.anim.fast) ? 75 : 300), easing: 'cubic-bezier(.4,.1,.3,1)', above: 5, only: (piece, t) => t.v.s.some(S => S.anim) && /^(disc|chip)/.test(piece) },

@@ -148,6 +148,7 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
       const g = t.view.g, key = t.me + ':' + g.round + ':' + g.turn; t.v.daycare = false;
       if (g.phase === 'morning' && g.turn === t.me && t.view.recap.length && !seen[key] && g.players.some((p, i) => p.human && i !== t.me)) { seen[key] = 1; t.open('recap', t.view.recap); }
     },
+    won: t => { const s = t.view.g, W = s.winners || []; return s.phase !== 'over' ? null : { key: 'over', lost: !W.includes(t.me), words: W.length > 1 ? 'A tie for the win!' : 'You win!', note: 'The most Joy of all!' }; },
     tips: false, sounds: false, endSounds: false, settings: [],
     resets: [{ id: 'game' }, { id: 'choices', note: 'The players, level and rounds on the main menu', keys: ['look-settings'] }],
   };

@@ -26,13 +26,17 @@ const ThisMeansWarTable = (() => {
 
   // ---------------- a card: its strength, its name, who it beats and who beats it, and its ability written out ----------------
   function card(t, c, fac, o = {}) {
-    const T = CT[c.type], f = E.FAC[fac[c.owner]] || E.FAC.basic, beats = D.cards.find(x => x.weakness === T.id), power = E.powerOf(c, fac), name = short(E.nameOf(c, fac)), ab = (f.abilities || {})[c.type] || ['', ''], len = ab[0].length + ab[1].length;
+    const T = CT[c.type], f = E.FAC[fac[c.owner]] || E.FAC.basic, beats = D.cards.find(x => x.weakness === T.id), power = E.powerOf(c, fac), name = short(E.nameOf(c, fac)), copied = c.copy && D.abilities[c.copy], ab = copied ? [copied.name, copied.short] : (f.abilities || {})[c.type] || ['', ''], len = ab[0].length + ab[1].length;
     const side = (word, who, look) => t.box([t.text(word, 'small'), t.text(who, 'n')], 'cside ' + look);
     return t.card(null, Object.assign({}, o, { look: cls(o.look, c.stun && 'stunned', c.flip && 'flipped'), style: { '--cc': col(c.owner) }, kids: [
       t.box([side('Weak', T.weakness ? CT[T.weakness].name : '', 'weak'), t.text(String(power), cls('cpow', power % 1 && 'half')), side('Strong', beats ? beats.name : '', 'strong')], 'ctop'),
       t.text(name, cls('cname', name.length > 16 ? 'x2' : name.length > 11 && 'x1')), t.text(name === T.name ? '\u00a0' : T.name, 'crole'), t.box([ab[0] ? t.text(ab[0], 'n') : null, ab[1] ? t.text(ab[1]) : null], cls('cab', len > 200 ? 'a2' : len > 110 && 'a1'))] }));
   }
   const back = (t, look) => t.card(null, { look: cls('back', look) });
+  // a hand in the order you left it (this screen's own: drag a card along it), the strongest first until then, new cards at its end
+  const held = (t, list, v) => { const o = t.v.order, at = c => (i => (i < 0 ? 999 : i))(o.indexOf(c.id)); return list.slice().sort(strong(v)).sort((a, b) => at(a) - at(b)); };
+  const reorder = (t, list) => (from, to) => { if (from < 0 || to < 0) return; const ids = list.map(c => c.id); ids.splice(to, 0, ids.splice(from, 1)[0]); t.v.order = ids; t.v.sel = t.v.was; };
+  const pieceOf = c => 'card:' + c.id;
   const small = (t, list, fac, look) => t.row(list.map(c => card(t, c, fac, { look: 'small' })), look);
 
   // ---------------- drawings ----------------
@@ -53,7 +57,7 @@ const ThisMeansWarTable = (() => {
     const { v, name, pw } = x, m = E.map, supply = v.supply || [], hex = k => E.parse(k);
     const spaces = E.allHexes.map(k => {
       const [q, r] = hex(k), cn = E.hexCastle[k], c = cn && v.castles[cn], mine = c && c.owner === v.me, fed = supply.includes(cn), cut = mine && !fed && v.step !== 'flag', tun = o.tunnels.includes(k);
-      return t.space([q, r], { key: k, fill: !c ? GRASS[(((q * 7 + r * 13) % 4) + 4) % 4] : c.owner == null ? '#b7ad94' : c.owner === 0 ? '#e58a74' : '#7fa9e6', shine: true, look: cls(o.reach.includes(k) && 'reach', tun && 'reach tun', o.deploying && mine && fed && 'dep', cut && 'cut', c && 'cas'), label: c ? E.castleName(cn) : 'space ' + k, run: t => tapped(t, k), kids: [c ? t.art('castle', [c.flag]) : null, cut ? t.label('cut off', { y: -.55, look: 'cutx' }) : null] });
+      return t.space([q, r], { key: k, target: 'hex-' + k, fill: !c ? GRASS[(((q * 7 + r * 13) % 4) + 4) % 4] : c.owner == null ? '#b7ad94' : c.owner === 0 ? '#e58a74' : '#7fa9e6', shine: true, look: cls(o.reach.includes(k) && 'reach', tun && 'reach tun', o.deploying && mine && fed && 'dep', cut && 'cut', c && 'cas'), label: c ? E.castleName(cn) : 'space ' + k, run: t => tapped(t, k), kids: [c ? t.art('castle', [c.flag]) : null, cut ? t.label('cut off', { y: -.55, look: 'cutx' }) : null] });
     });
     // tunnels: a dotted line between castles close to each other; gold where you hold both ends
     const ways = m.tunnels.map(([a, b]) => t.way(hex(m.castleHex[a]), hex(m.castleHex[b]), cls('tunl', v.castles[a].owner === v.me && v.castles[b].owner === v.me && 'mine')));
@@ -94,9 +98,9 @@ const ThisMeansWarTable = (() => {
       : v.step === 'discard' ? (mine ? `Your hand is over ${R.handMax}: choose ${cards(over)} to lose.` : waits('choosing cards to lose')) : ask ? '▶ ' + ask.title : flee ? '🏃 Tap a glowing space' : v.step === 'battle' ? (clash ? '⚔' : '…')
         : !turn ? `${nm(a)}…` : picked.length ? (picked.length > 1 ? `${picked.length} cards: tap a castle` : 'Tap a castle') : unit ? (unit.acted ? 'Moved. Tap it again to close' : 'Tap a glowing space (tap the unit again to cancel)')
           : v.hand.length ? 'Tap cards, then a castle' : canMove ? 'Tap a unit, then where it goes' : 'Tap Resolve!';
-    const toggle = id => ({ sel: (l => (l.length ? { cards: l } : null))(picked.includes(id) ? picked.filter(y => y !== id) : picked.concat(id)) }), hand = v.hand.slice().sort(strong(v));
+    const toggle = id => ({ sel: (l => (l.length ? { cards: l } : null))(picked.includes(id) ? picked.filter(y => y !== id) : picked.concat(id)) }), hand = held(t, v.hand, v), ready = v.powers.filter(p => (picked.length ? picked.includes(p.card) : unit && p.unit === unit.id));
     const low = v.step === 'battle' ? null : unit ? t.box([t.text(`Cards in this unit (${unit.cards.length})`, 'small'), small(t, unit.cards.slice().sort(strong(v)), fac, 'hand')], 'unitinfo')
-      : hand.length ? t.row(hand.map(c => card(t, c, fac, Object.assign({ look: picked.includes(c.id) ? 'sel' : '' }, turn ? { set: toggle(c.id) } : null))), { look: 'hand', style: { '--n': hand.length } }) : t.row(t.text('No cards in hand', 'small hint'), 'hand');
+      : hand.length ? t.row(hand.map(c => card(t, c, fac, Object.assign({ key: pieceOf(c), piece: pieceOf(c), look: cls(picked.includes(c.id) && 'sel', v.powers.some(p => p.card === c.id) && 'hasab') }, turn ? { set: toggle(c.id) } : null))), { look: 'hand', order: reorder(t, hand), style: { '--n': hand.length } }) : t.row(t.text('No cards in hand', 'small hint'), 'hand');
     // Resolve asks once more when something could still be done
     const idle = turn && v.units.some(u => u.owner === me && !u.acted && E.reachable(v, u).length), left = [idle ? 'units that can move' : '', v.hand.length ? 'cards in your hand (they stay there)' : ''].filter(Boolean);
     const phase = v.step === 'battle' ? 2 : 1, fallen = p => t.button(`Fallen ${v.fallen[p].length}`, { look: 'fallenbtn', style: { borderColor: col(p) }, open: 'fallen', arg: p });
@@ -109,6 +113,7 @@ const ThisMeansWarTable = (() => {
           t.row([t.text(`${nm(v.cur)}'s turn · ${E.FAC[fac[v.cur]].name}`, { look: 'who', style: { background: col(v.cur) } }), t.text('1 · Deploy & Move', cls('ph', phase === 1 && 'on')), t.text('2 · Resolve', cls('ph', phase === 2 && 'on'))], 'phases'),
           t.text(status, 'status'),
           ask && ask.cancel ? big(t, '✕', act({ type: 'cancel' }), 'ghost') : flee ? big(t, 'Cancel: stay and play the card', { set: { retreating: false } }) : clash ? big(t, 'Start battle', { set: { announced: battleKey(s) } }, 'go') : low,
+          turn && !clash && ready.length ? t.row(ready.map(p => t.button(`✨ ${p.name}`, Object.assign({ look: 'chip pw', key: 'use-' + p.ability + p.card }, act({ type: 'power', ability: p.ability, card: p.card })))), 'tools') : null,
           turn && !clash ? big(t, 'Resolve!', Object.assign({ key: 'resolve' }, left.length ? { confirm: 'You still have ' + left.join(' and ') + '. Tap again to Resolve' } : null, act({ type: 'endMove' })), 'go') : null,
           turn && !clash ? t.row([v.powers.length ? t.button(`✨ Powers ${v.powers.length}`, { look: 'chip pw', open: 'powers' }) : null, v.hand.length > 1 ? t.button(picked.length === v.hand.length ? 'None' : 'All cards', { look: 'chip', set: { sel: picked.length === v.hand.length ? null : { cards: v.hand.map(c => c.id) } } }) : null], 'tools') : null,
           v.step !== 'battle' && v.step !== 'over' ? t.row([t.button('Your units', { look: 'chip', open: 'units' }), t.button('Your cards', { look: 'chip', open: 'faction', arg: { id: fac[me], other: fac[1 - me] } })], 'tools') : null,
@@ -123,25 +128,26 @@ const ThisMeansWarTable = (() => {
   function discard(t, { v, s }) {
     const need = v.hand.length - R.handMax, chosen = t.v.dsel.filter(id => v.hand.some(c => c.id === id)), cards = `${need} card${need === 1 ? '' : 's'}`;
     return asked(t, [t.title('Too many cards'), t.text(`You may keep ${R.handMax}. Tap ${cards} to lose to your Fallen pile (${chosen.length} of ${need} chosen).`, 'p'),
-      t.row(v.hand.slice().sort(strong(v)).map(c => card(t, c, s.fac, { look: cls('small', chosen.includes(c.id) && 'sel'), set: { dsel: chosen.includes(c.id) ? chosen.filter(y => y !== c.id) : chosen.concat(c.id) } })), 'hand mini big'),
+      t.row(v.hand.slice().sort(strong(v)).map(c => card(t, c, s.fac, { look: cls('small', chosen.includes(c.id) && 'sel'), set: { dsel: chosen.includes(c.id) ? chosen.filter(y => y !== c.id) : chosen.concat(c.id) } })), 'hand mini larger'),
       big(t, `Lose these ${need}`, chosen.length === need ? act({ type: 'discard', cards: chosen }) : null, cls('go', chosen.length !== need && 'dull'))], true);
   }
   // a question from an ability: pick one or several, or look (a space on the board is asked for on the board)
   function question(t, { v, s }) {
     const q = v.prompt; if (!q || q.waiting || q.kind === 'hex') return null;
-    const title = t.title(q.title, 'pt'), strip = q.cards.length ? small(t, q.cards, s.fac, 'hand mini big') : null, answer = choice => act({ type: 'answer', choice }), sel = t.v.psel, many = q.max > 1;
+    const ab = D.abilities[q.ab === 'rq' ? q.step : q.ab], title = [t.title(q.title, 'pt'), ab ? t.text(`**${ab.name}** · ${ab.short}`, 'p why') : null], strip = q.cards.length ? small(t, q.cards, s.fac, 'hand mini larger') : null, answer = choice => act({ type: 'answer', choice }), sel = t.v.psel, many = q.max > 1;
     if (q.kind === 'look') return asked(t, [title, strip, big(t, '▶', answer('ok'), 'gold')], true);
     return asked(t, [title, strip, t.grid(q.options.map(o => { const id = String(o.id), on = sel.includes(id); return t.button('', Object.assign({ look: cls('popt', on && 'sel'), kids: [o.card ? card(t, o.card, s.fac, { look: 'small' }) : o.hidden ? back(t, 'small') : null, t.text(o.label)] }, many ? { set: { psel: on ? sel.filter(y => y !== id) : sel.concat(id) } } : answer(id))); }), 'popts'),
       many ? big(t, `▶ ${sel.length}`, answer(sel), cls('go', sel.length < q.min && 'dull')) : null, q.cancel ? big(t, '✕', act({ type: 'cancel' }), 'ghost') : null], true);
   }
 
   // ---------------- a battle ----------------
-  const FX = { idol: '🗿', rest: '💤', troll: '🛡', gandalf: '✨', frodo: '🕊', protector: '🛡', capture: '🪤', fury: '🔥' }, MIGHT = { hyper: '＋4', mega: '＋8' };
+  const FX = { idol: '🗿', rest: '💤', troll: '🛡', gandalf: '✨', frodo: '🕊', protector: '🛡', capture: '🪤', fury: '🔥' }, MIGHT = { hyper: '＋2', mega: '＋4' };
   function battle(t, x) {
-    const { v, s, me, name, pw } = x, b = v.battle, opp = v.opp, mine = v.actor === me, stage = b.stage, pl = b.played, fac = s.fac, told = c => `${name(c)} (${pw(c)})`, line = n => ({ look: 'hand', style: { '--n': n } }), hand = b.mine.hand.slice().sort(strong(v));
+    const { v, s, me, name, pw } = x, b = v.battle, opp = v.opp, mine = v.actor === me, stage = b.stage, pl = b.played, fac = s.fac, told = c => `${name(c)} (${pw(c)})`, line = n => ({ look: 'hand', style: { '--n': n } }), hand = held(t, b.mine.hand, v), stuck = c => c.stun && hand.some(y => !y.stun);
     const fate = p => (stage !== 'result' ? '' : b.dies[p] ? 'lose' : b.saved[p] ? 'saved' : b.result === 'both' ? '' : 'win'), idol = k => (k ? t.text(k === 'down' ? 'idol card (face down)' : k === 'idol' ? 'IDOL' : 'NO IDOL', cls('idolchip', k === 'idol' && 'good')) : null);
+    const choosing = mine && (stage === 'first' || stage === 'second'), swapping = mine && stage === 'swap' && b.swapKind !== 'arya';
     const slot = (p, c, hidden) => { const f = fate(p), mark = { lose: '✕', win: '✔', saved: (b.fx && b.fx[p] || []).map(k => FX[k] || '').join('') || '🛡' }[f];
-      return t.col([t.text(`${p === me ? 'You' : nm(p)}${p === b.first ? ' · played first' : ''}`, { look: 'small', style: { color: col(p) } }), t.box([c ? card(t, c, fac) : back(t, hidden ? '' : 'empty'), mark ? t.text(mark, 'stamp ' + f) : null], 'slotcard'), idol(p === me ? b.idol.mine : b.idol.theirs)], cls('slot', f)); };
+      return t.col([t.text(`${p === me ? 'You' : nm(p)}${p === b.first ? ' · played first' : ''}`, { look: 'small', style: { color: col(p) } }), t.box([c ? card(t, c, fac) : back(t, hidden ? '' : 'empty'), mark ? t.text(mark, 'stamp ' + f) : null], 'slotcard'), idol(p === me ? b.idol.mine : b.idol.theirs)], { look: cls('slot', f), target: p === me ? 'battle-slot' : undefined }); };
     let msg = '', panel = null;
     if (stage === 'result') {
       const wins = !b.dies[me] ? me : !b.dies[opp] ? opp : null, w = wins === me ? pl.mine : pl.theirs, l = wins === me ? pl.theirs : pl.mine;
@@ -159,25 +165,49 @@ const ThisMeansWarTable = (() => {
       if (mine) panel = t.row([c ? card(t, c, fac, Object.assign({ look: 'small' }, act({ type: 'swap', card: c.id }))) : null, big(t, '✔', act({ type: 'swap', card: null }), 'gold')], 'playrow');
     } else if (stage === 'swap') {
       msg = mine ? `${nm(opp)} played ${pl.theirs ? told(pl.theirs) : 'a card'}. Anyone But Me: swap your exposed card for one in your hand, or keep it.` : `${nm(v.actor)} may swap their exposed card…`;
-      if (mine) panel = [t.row(hand.map(c => card(t, c, fac, act({ type: 'swap', card: c.id }))), line(hand.length)), big(t, `Keep ${name(pl.mine)}`, act({ type: 'swap', card: null }), 'gold')];
+      if (mine) panel = [t.text('Tap a card in your hand to swap, or:', 'hint'), big(t, `Keep ${name(pl.mine)}`, act({ type: 'swap', card: null }), 'gold')];
     } else if (mine) {
       const c = t.v.bsel && hand.find(y => y.id === t.v.bsel), flags = c ? b.flags.filter(f => f.card === c.id) : [], power = flags.find(f => f.ability === t.v.bpow), chip = (k, on, title, note, o) => t.button('', Object.assign({ look: cls('idolcard', on && 'sel'), kids: [t.text(title, 'n'), t.text(note, 'small')] }, o)), might = k => MIGHT[k] || '🛡';
       const idolCard = k => chip(k, t.v.idol === k, k === 'idol' ? 'IDOL' : 'NO IDOL', k !== 'idol' ? 'a bluff' : b.idol.spent ? 'already used' : 'your card is safe', { set: { idol: t.v.idol === k ? null : k }, off: k === 'idol' && !!b.idol.spent });
       msg = stage === 'first' ? 'You lead' : 'Your card';
-      panel = [flags.length ? t.row(flags.map(f => chip(f.ability, t.v.bpow === f.ability, might(f.ability), D.abilities[f.ability].name, { set: { bpow: t.v.bpow === f.ability ? null : f.ability } })), 'idolrow') : null, b.psychic ? big(t, '🔮 Go first', psychic(t, me)) : null,
+      panel = [flags.length ? t.row(flags.map(f => chip(f.ability, t.v.bpow === f.ability, might(f.ability), D.abilities[f.ability].name, { set: { bpow: t.v.bpow === f.ability ? null : f.ability } })), 'idolrow') : null,
         b.idol.ok ? t.col([t.text('Idol Play (Parvati): put an idol card down with your card. Optional.', 'small'), t.row([idolCard('idol'), idolCard('noidol')], 'idolrow')], 'idols') : null,
-        t.row([c ? big(t, `Play ${name(c)}${t.v.bpow ? ' ' + might(t.v.bpow) : ''}${t.v.idol ? ' with ' + (t.v.idol === 'idol' ? 'the Idol' : 'No Idol') : ''}`, act({ type: 'play', card: c.id, idol: t.v.idol || undefined, power: power ? power.ability : undefined }), 'go') : t.text('Choose a card, then tap Play.', 'hint'), b.retreat.length ? big(t, 'Retreat', { set: { retreating: true } }, 'retreat') : null], 'playrow')];
+        t.row([c ? big(t, `Play ${name(c)}${t.v.bpow ? ' ' + might(t.v.bpow) : ''}${t.v.idol ? ' with ' + (t.v.idol === 'idol' ? 'the Idol' : 'No Idol') : ''}`, act({ type: 'play', card: c.id, idol: t.v.idol || undefined, power: power ? power.ability : undefined }), 'go') : t.text('Tap a card, then Play. Or drag it here.', 'hint'), b.retreat.length ? big(t, 'Retreat', { set: { retreating: true } }, 'retreat') : null], 'playrow')];
     } else msg = `${nm(v.actor)} is choosing a card…`;
-    const choosing = mine && (stage === 'first' || stage === 'second'), able = c => (stage === 'start' && b.abil.some(a => a.card === c.id)) || (b.idol.ok && c.type === 'sorcerer');
-    return t.box([t.title(`Battle at ${placeName(b.hex)}`), t.text(`${nm(opp)}: ${b.oppReady} ready · ${b.oppAside} aside`, { look: 'foe', style: { color: col(opp) } }),
-      stage === 'start' ? null : t.row([slot(me, pl.mine, false), slot(opp, pl.theirs, pl.theirsHidden)], 'slots'), t.text(msg, { look: cls('msg', stage === 'result' && 'verdict'), key: 'msg-' + stage }),
-      b.known && b.known.length ? small(t, b.known, fac, 'hand mini known') : null, b.notes.length ? t.box(b.notes.slice(-3).map(n => t.text(n.text)), 'bnotes') : null, panel,
-      t.text(`Your cards (${b.mine.aside.length} aside)`, { look: 'foe', style: { color: col(me) } }),
-      stage === 'swap' ? null : t.row(hand.map(c => card(t, c, fac, Object.assign({ look: cls(c.id === t.v.bsel && 'sel', !choosing && 'dim', able(c) && 'hasab') }, choosing ? { set: { bsel: t.v.bsel === c.id ? null : c.id } } : null))), line(hand.length)),
-      b.mine.aside.length ? t.row(b.mine.aside.map(c => card(t, c, fac, { look: 'small dim' })), 'hand asidehand') : null], 'battle');
+    const able = c => (stage === 'start' && b.abil.some(a => a.card === c.id)) || (b.idol.ok && c.type === 'sorcerer') || b.flags.some(f => f.card === c.id);
+    // the whole battle is on the screen at once: the two cards and what is asked, the cards that are out of it for now, and your hand as big as it fits
+    const upright = t.H > t.W, lines = upright && hand.length > 4 ? 2 : 1, cols = Math.max(Math.ceil(hand.length / lines), upright ? 3 : 5), aside = b.mine.aside.slice().sort(strong(v)), pile = (label, list, look) => (list && list.length ? t.col([t.text(label, 'small'), small(t, list, fac, 'brow')], cls('bpile', look)) : null);
+    return t.box([t.box([t.title(`Battle at ${placeName(b.hex)}`), t.text(`${nm(opp)}: ${b.oppReady} ready · ${b.oppAside} waiting`, { look: 'foe', style: { color: col(opp) } })], 'bhead'),
+      t.box([stage === 'start' ? null : t.row([slot(me, pl.mine, false), slot(opp, pl.theirs, pl.theirsHidden)], 'slots'),
+        t.col([t.text(msg, { look: cls('msg', stage === 'result' && 'verdict'), key: 'msg-' + stage }), b.notes.length ? t.box(b.notes.slice(-3).map(n => t.text(n.text)), 'bnotes') : null, panel], 'btalk')], cls('bmid', stage)),
+      (b.known && b.known.length) || aside.length ? t.row([pile(`Seen in ${nm(opp)}'s hand`, b.known, 'known'), pile('Waiting: back when your hand is empty', aside, 'waits')], 'bpiles') : null,
+      t.text(`Your cards (${hand.length})`, { look: 'foe', style: { color: col(me) } }),
+      t.row(hand.map(c => card(t, c, fac, Object.assign({ key: pieceOf(c), piece: pieceOf(c), look: cls(c.id === t.v.bsel && 'sel', able(c) && 'hasab') }, choosing && !stuck(c) ? { set: { bsel: t.v.bsel === c.id ? null : c.id } } : swapping ? act({ type: 'swap', card: c.id }) : null))), { look: 'bhand', order: reorder(t, hand), fit: { cols, lines, gap: 8, pad: [12, 26] } })], { look: 'battle', whole: .4, key: 'battle' });
   }
-  // (Psychic is used by the side that is not acting: in pass and play that is the other seat)
-  const psychic = (t, me) => act({ type: 'ability', ability: 'psychic', by: me }, t.view.mode === 'pass' ? me : undefined);
+
+  // ---------------- dragging: a card (or all the cards you picked) onto a castle, a unit to where it goes, a card into the battle ----------------
+  const play = a => ({ move: 'act', args: { a } }), onto = (m, drag, to) => Object.assign(m, { ui: { drag, to } });
+  const loadOf = (t, id) => { const l = (t.v.sel && t.v.sel.cards) || []; return l.includes(id) ? l : [id]; };
+  function moves(t) {
+    if (t.front || !t.view || !t.view.g || covered(t, t.view.g)) return []; const { s, v, me } = look(t), b = v.battle; if (E.actor(s) !== me || v.prompt) return [];
+    if (v.step === 'battle') return b.stage !== 'first' && b.stage !== 'second' ? [] : b.mine.hand.filter(c => !c.stun || b.mine.hand.every(x => x.stun)).map(c => onto(play({ type: 'play', card: c.id, idol: t.v.idol || undefined, power: t.v.bsel === c.id && t.v.bpow || undefined }), pieceOf(c), 'battle-slot'));
+    if (v.step !== 'play') return [];
+    return v.hand.flatMap(c => v.supply.map(cn => onto(play({ type: 'deploy', cards: loadOf(t, c.id), castle: cn }), pieceOf(c), 'hex-' + E.castleHex[cn])))
+      .concat(v.units.filter(u => u.owner === me && !u.acted).flatMap(u => [...new Set([E.reachable, E.tunnelTo, E.flyTo].flatMap(f => f(v, u)))].map(k => onto(play({ type: 'move', unit: u.id, to: k }), unitId(u), 'hex-' + k))));
+  }
+  const drag = {
+    ghost(t, piece) {
+      const { v, s, me } = look(t), id = piece.slice(5), c = v.hand.concat(v.battle ? v.battle.mine.hand : []).find(c => pieceOf(c) === piece), u = v.units.find(u => unitId(u) === piece), n = v.battle ? 1 : loadOf(t, id).length;
+      return c ? t.box([card(t, c, s.fac), n > 1 ? t.text(String(n), 'many') : null], 'dragcard') : u ? t.box([t.text(CT[(u.cards || []).slice().sort(strong(v))[0].type].mark), t.text(String(u.n), 'many')], { look: 'dragunit', style: { '--c': col(me) } }) : null;
+    },
+    // where it may go lights up, as when it is tapped
+    lift(t, piece) { const { v } = look(t), u = v.units.find(u => unitId(u) === piece); t.v.was = t.v.sel; if (v.step === 'play') t.v.sel = u ? { unit: u.id } : { cards: loadOf(t, piece.slice(5)) }; },
+    drop(t, piece, move) {
+      const { v } = look(t), b = v.battle, id = piece.slice(5); if (!move) { t.v.sel = t.v.was; return false; }
+      // a card that may do something more as it is played (Mega Evolve, the Idol): it is chosen, and what it can do is asked first
+      if (b && ((b.flags.some(f => f.card === id) && !(t.v.bsel === id && t.v.bpow)) || (b.idol.ok && !t.v.idol))) { t.v.bsel = id; return false; }
+    },
+  };
 
   // ---------------- what a move brought, over everything: is the flag here? and how a clash ended ----------------
   function reveal(t, r) {
@@ -258,7 +288,7 @@ const ThisMeansWarTable = (() => {
   const CLEAR = () => ({ sel: null, bsel: null, idol: null, bpow: null, psel: [], dsel: [], retreating: false });
   function after(t, m, before) {
     const s = t.view.g, was = before.g; E.use(was); const who = E.actor(was); E.use(s);
-    if (t.view.mode !== 'ai' || who === t.view.human || m.args.a.by != null) Object.assign(t.v, CLEAR());
+    if (t.view.mode !== 'ai' || who === t.view.human) Object.assign(t.v, CLEAR());
     // see it happen: a card dealt onto the board flies there from the other side's hand, its unit pops, and a castle that changes hands lights up
     const me = seeing(t, s), had = new Map(was.units.map(u => [u.id, u]));
     for (const u of s.units) { const w = had.get(u.id); if (w && (w.at !== u.at || w.cards.length >= u.cards.length)) continue;
@@ -267,10 +297,11 @@ const ThisMeansWarTable = (() => {
     for (const cn of Object.keys(s.castles)) if (was.castles[cn] && was.castles[cn].owner !== s.castles[cn].owner) t.fx({ kind: 'light', of: E.castleHex[cn] });
   }
   return {
-    css: typeof ThisMeansWarTheme === 'string' ? ThisMeansWarTheme : '', art, screen, sheets, cue, after, front: t => (t.v.pick ? pick : home)(t),
-    vars: () => Object.assign({ pick: null, back: false, seen: null, revN: 0, outN: 0, announced: null }, CLEAR()),
+    css: typeof ThisMeansWarTheme === 'string' ? ThisMeansWarTheme : '', art, screen, sheets, cue, moves, drag, after, front: t => (t.v.pick ? pick : home)(t),
+    vars: () => Object.assign({ pick: null, back: false, seen: null, revN: 0, outN: 0, announced: null, order: [], was: null }, CLEAR()),
     // the game as it is now, from a save, Undo or another device: what happened before is not shown again
     fresh(t) { const s = t.view.g; Object.assign(t.v, CLEAR(), { seen: null, revN: s.revealN || 0, outN: (s.outcomes || []).length, announced: battleKey(s) }); },
+    won: t => { const s = t.view.g, w = s.winner, me = t.own >= 0 ? t.own : t.view.mode === 'ai' ? t.view.human : -1; return s.step !== 'over' || w == null || pending(s.outcomes, t.v.outN) || pending(s.reveals, t.v.revN) ? null : { key: 'over', lost: w < 0 || (me >= 0 && w !== me), words: me >= 0 ? 'You win the war!' : nm(w) + ' wins the war!', colours: [col(w < 0 ? 0 : w), '#ffd45e', '#ffffff'] }; },
     errors: () => '', motion: { ms: 650, easing: 'cubic-bezier(.3,.7,.3,1)' },
     tips: false, sounds: false, endSounds: false, end: false, settings: [], resets: [{ id: 'game', keys: ['look-save'] }],
   };

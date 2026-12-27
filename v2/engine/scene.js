@@ -32,6 +32,7 @@
        place(t)              which of its screens the table shows, as a name ('dig', 'reveal'): a note goes with the screen it was said on, however long it had left
        errors                what to say when a move is refused: { code: 'words' } or a function
        vars                  the screen's own values to start with (t.v), afresh for every new game
+       won(t)                somebody won: { key, words: 'You win!', note, lost, small }: the engine's party, over the game's own end screen (scene-win.js)
        cue(t)                what happens by itself at this moment: { key, fx: [effects], sound, ms, then what a part would do (move, do, set, run) }.
                              It starts when key changes and is called off when it changes again: a celebration, then the next row; or
                              the computer's next move, when the screen plays it at its own pace (move: () => …, asked as the wait starts;
@@ -95,7 +96,8 @@
                             sideways iPad), all of it is drawn a little smaller, by just as much as it takes; still too long at its smallest (a phone on its side), it keeps its own size and scrolls. What gives
                             way first is what the theme lets shrink: give a picture the min-height it needs
      grow: 1.5              with whole: when there is room to spare, everything in it is drawn bigger, up to so many times, until it fills the screen
-     A zone may have order: (from, to) => move: its pieces can be dragged into another order (the one under the finger is t-before or t-after). t.art(name, args,
+     A zone (or any part that pieces lie in) may have order: (from, to) => move: its pieces can be dragged into another order (the one under the finger is t-before or t-after);
+     when the order is only this screen's (a hand held as you like), it keeps it in t.v and returns nothing. t.art(name, args,
      { crop: '.part' }) shows only that part of a drawing, as big as it goes. ui.inOrder: the pieces picked for a move are handed over as they lie, not as they were picked.
    ===================================================================== */
 (function (root) {
@@ -432,7 +434,7 @@
       if (S.drawn) S.drawn(t);
       if (film && !film.on && !telling) roll();
       if (later.length && !telling) { const list = later; later = []; effects(list); }
-      const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling ? null : cue(t));
+      party(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling ? null : cue(t));
       rest();
     }
     // the page brought in line with the parts as they are now
@@ -445,7 +447,7 @@
       if (S.sizes) for (const [k, v] of Object.entries(S.sizes(t))) R.style.setProperty(k, v);
       const next = T.content.firstChild; for (const a of R.attributes) next.setAttribute(a.name, a.value);
       if (doc !== T.content.ownerDocument) doc.adoptNode(next);
-      morph(R, next); crop(R); wholes(); fits();
+      morph(R, next); crop(R); if (R.querySelector('[data-whole] [data-fit]')) fits(); wholes(); fits();          // (what fills the room left over is sized first, so a screen on show whole is not measured with pieces that are too big)
     }
     const measured = TL.scene.measured.create(R, { find: k => find(k), draw: k => c.draw(k) }), find = key => R.querySelector(`[data-key="${CSS_ESC(key)}"]`) || R.querySelector(`[data-piece="${CSS_ESC(key)}"]`);
     function where(key) { const e = find(key); if (!e) return null; const r = e.getBoundingClientRect(), o = R.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, w: r.width, h: r.height }; }
@@ -531,13 +533,22 @@
       TL.motion.play(R, before, { sel: '[data-piece]', ms: (typeof M.ms === 'function' ? M.ms(t) : M.ms) || 380, above: M.above, mark: M.glow ? undefined : null, from, easing: M.easing, only: e => (before.has(e.dataset.key) || !!M.from) && (!M.only || M.only(e.dataset.piece, t)) });
       if (M.enter) news.forEach((e, i) => { if (e.animate) e.animate([{ transform: M.enter === 'right' ? 'translateX(60vw)' : 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 18, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' }); });
     }
+    // somebody won: the party (table.won, scene-win.js), once for each thing that is won; a game that was won before it was opened has had its own
+    let partied = null, opened = null;
+    function party() {
+      if (!S.won || o.front || !frame || rolling || film || making || away()) return;
+      const w = S.won(t) || null, k = w && String(w.key), old = opened !== playing; opened = playing;
+      if (k === partied) return; partied = k; if (!w || old || w.lost) return;
+      effects(TL.scene.win.party(w)); if (S.sound && w.sound !== false) t.sound('win');
+      if (!w.small && !t.still()) TL.scene.win.show(R, w);
+    }
     // what happens by itself at this moment of the game
     const cues = new Map();          // (key: its timer, for each that has started)
     const calm = () => { for (const q of cues.values()) clearTimeout(q.timer); cues.clear(); };
     function cued(list) {
       const all = [].concat(list || []).filter(Boolean), gone = [...cues.keys()].filter(k => !all.some(q => q.key === k)), come = all.filter(q => !cues.has(q.key));
       if (!gone.length && !come.length) return;
-      for (const k of gone) { clearTimeout(cues.get(k).timer); cues.delete(k); } R.parentNode && R.querySelectorAll('.t-bits').forEach(b => b.remove());
+      for (const k of gone) { clearTimeout(cues.get(k).timer); cues.delete(k); } R.parentNode && R.querySelectorAll('.t-bits:not(.high)').forEach(b => b.remove());
       for (const q of come) {
         const me = {}; cues.set(q.key, me); if (q.sound) t.sound(q.sound); if (q.fx) effects(q.fx);
         const n = typeof q.move === 'function' ? Object.assign({}, q, { move: q.move() || undefined }) : q, act = ACTS.find(a => n[a] !== undefined);
@@ -705,7 +716,7 @@
       if (!press || e.pointerId !== press.id) return; if (!ghost) { press = null; return; } const g = e.type === 'pointerup' ? goal(e) : null, p = press; press = null; R.querySelectorAll('.t-over').forEach(x => x.classList.remove('t-over'));
       const on = e.type === 'pointerup' ? over(e, p.el) : null; unmark(); ghost.remove(); ghost = null; skip = true; p.el.classList.remove('t-lift'); R.querySelectorAll('.t-open').forEach(z => z.classList.remove('t-open'));
       if (e.type === 'pointercancel') { if (S.drag && S.drag.drop) { S.drag.drop(t, p.piece); redraw(); } return; }
-      if (on) { const z = on.closest('[data-order]'), all = places(z); make(nodes[+z.dataset.order].n.order(all.indexOf(p.el), all.indexOf(on))); return; }
+      if (on) { const z = on.closest('[data-order]'), all = places(z); const mv = nodes[+z.dataset.order].n.order(all.indexOf(p.el), all.indexOf(on)); if (mv) make(mv); else redraw(); return; }
       if (S.drag && S.drag.drop && S.drag.drop(t, p.piece, g ? g.move : null, g && g.h.dataset.target) === false) { redraw(); return; }          // (the game says no: it asks first, say)
       if (g) make(g.move); else redraw();
     };

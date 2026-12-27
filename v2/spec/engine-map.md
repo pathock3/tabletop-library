@@ -25,6 +25,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-loose.js` | Its pieces that lie above the table and fly from place to place: `t.loose`, with light and sparks (`flash`, `burst`). |
 | `engine/scene-film.js` | Its short films above the table: `t.film`, `t.filming` (Torn Treasure's two halves that fly together, its chest). |
 | `engine/full.js` | The page as tall as the screen when iOS, from the Home Screen, lays it out short by the status bar. |
+| `engine/scene-win.js` | The party when somebody wins, in every game: `won(t)` in its table. |
 | `engine/scene-dice.js` | Its solid dice with 6, 10 or 20 sides, thrown across the table: `t.die` with `solid`, `roll.throws` (Mini Roll & Writes). |
 | `engine/scene-drawn.js` | What it does to parts once they lie on the page: `enter`, `grows`, `shrink`, `side`, and pictures that move, `t.sprite` (Pokémon Roll!). |
 | `engine/scene-measure.js` | Sizes a layout works out from the page itself: `t.measure` (where a part stands inside another), `t.ruler` (writing that must fit), and drawings that `flick` past other faces (Dig Dig BOOM!). |

@@ -1,5 +1,7 @@
 # Changelog
 
+- **Every game celebrates a win (Patrick, Dec 27):** a golden cup, dancing letters, fireworks and confetti; a smaller burst for a level counted or a gym beaten on the way. Losing to the computer stays calm.
+- **This Means WAR! (Patrick, Dec 27):** a battle fits on one screen, without scrolling or see-through cards. Drag cards onto castles, units across the board, cards into the battle, and your hand into any order. Abilities come at the right time: Mewtwo can go first, the Witch-king looks on the turn he is placed, stolen cards stay stolen.
 - **Bigger, better shaped buttons in every game (Patrick, Dec 27):** menus stand two by two instead of in long thin bars, small buttons are bigger, no shadow behind their words, and main menus and set-up screens grow to fill the iPad.
 - **The same buttons in every game (Patrick, Dec 27):** ☰ opens the menu, Settings is the word, and a main menu goes back with ‹ Library. A game's own menu goes to its main menu, not to the library. Dig Dig BOOM! and Pokémon Roll! have no More button: what was in it is on the main menu.
 - **The whole screen (Patrick, Dec 27):** a game opened from the Home Screen fills the iPad to the bottom edge.

@@ -61,7 +61,7 @@ const GAME_DATA = {
   bot: { names: ['Computer'], thinkMs: 1000, quickMs: 300, deployMs: 550, moveMs: 900 },
 
   // ---- Factions (from the owner's "This Means WAR!" cards sheet). A faction gives each of the seven roles a character: the same role, power and weakness, and a power change where the sheet says "+1 P" or "-1 P".
-  // `abilities` are the sheet's special abilities, kept here for later: nothing in the game plays them yet. A faction is "complete" when all seven roles have a character, and only complete ones are offered.
+  // `abilities` are the sheet's special abilities, as written there; `play` says which ability below plays each. A faction is "complete" when all seven roles have a character, and only complete ones are offered.
   factions: [
     { id: "basic", basic: true, name: "Basic", universe: "The standard roles", color: "#c9a96a",
       names: {"leader": "Leader", "general": "General", "warrior": "Warrior", "ranger": "Ranger", "sorcerer": "Sorcerer", "spy": "Spy", "assassin": "Assassin"},
@@ -104,7 +104,7 @@ const GAME_DATA = {
     { id: "survivor", name: "Survivor", universe: "Survivor", color: "#d98a1f",
       names: {"leader": "Boston Rob", "general": "Cirie Fields", "warrior": "Tony Vlachos", "ranger": "Yul Kwon", "sorcerer": "Parvati Shallow", "spy": "Sandra Diaz-Twine", "assassin": "Russell Hantz"},
       power: {"assassin": 0.5},
-      /* the abilities the game plays (by role): each is used on purpose, never by just tapping the card. Spy Shack and Cause Chaos are written on the cards but not played yet. */
+      /* the abilities the game plays (by role): each is used on purpose, never by just tapping the card. */
       play: {"leader": "blindsided", "general": "allegiances", "warrior": "shack", "ranger": "outwit", "sorcerer": "idol", "spy": "anyone", "assassin": "chaos"},
       abilities: {"warrior": ["Spy Shack", "To build this structure, discard other cards in this unit, flip this card face up, and it can no longer move. At the start of your turn, you may look at any opposing unit within one space of this structure"], "sorcerer": ["Idol Play", "Setup: Grab the two idol cards. One says Idol, the other No Idol. In battle, each time you must play a card first, first play either idol card. After the other player plays their card, reveal your idol card. If you played the Idol, your card is safe, but you may not play another idol this battle"], "assassin": ["Cause Chaos", "Reveal from your hand to roll a d6. 6: Bury it (look at an opposing unit and bury one card at the bottom of their deck). 5: Division (halve an opposing unit and move the cards to any other space). 4: Hidden advantage (draw a card). 3: Confusion (swap two opposing units). 2: Sabotage (?). 1: Betrayal (send Russell to your opponent's hand)"], "leader": ["Blindsided", "At the start of a battle, reveal Rob from an allied unit to move him to your battle hand"], "general": ["Flip Allegiances", "When attacked, reveal Cirie to steal a card from your opponent's hand. If it is a duplicate role, discard one"], "ranger": ["Outwit", "When attacking, reveal at the start of battle to have your opponent play their first card face down. Guess the role, and if correct, the card is defeated and they must play another"], "spy": ["Anyone But Me", "In battle, when Sandra is exposed, after the other player plays a card, you may swap Sandra for a card in your hand"]}, },
     { id: "pokemon", name: "Pokémon", universe: "Pokémon", color: "#e0b800",
@@ -143,7 +143,7 @@ const GAME_DATA = {
     rally:       { name: 'Rallying Cry', when: 'hand', short: 'If you hold fewer castles, draw a card.' },
     frodo:       { name: 'Slips Through Your Fingers', when: 'auto', short: 'Once per game, when defeated, returns to your hand.' },
     darklord:    { name: 'The Dark Lord Rises', when: 'hand', short: 'Shuffle cards from your Fallen pile into your deck.' },
-    eye:         { name: 'All-Seeing Eye', when: 'unit', short: 'Look at any enemy unit.' },
+    eye:         { name: 'All-Seeing Eye', when: 'unit', short: 'The turn you place it: look at any enemy unit.' },
     troll:       { name: 'It Takes Two', when: 'auto', short: 'First time defeated in a battle, it survives.' },
     horde:       { name: 'There are too many!', when: 'auto', short: 'When played in battle, draw a card.' },
     whisper:     { name: 'Poisonous Whisper', when: 'start', short: 'Move a card of theirs from their battle hand to their survivors.' },
@@ -167,7 +167,7 @@ const GAME_DATA = {
     hyper:       { name: 'Hyper Beam', when: 'play', short: '+2 once per battle; -2 the next time it is played.' },
     rest:        { name: 'Rest', when: 'play', short: 'Played first, once per battle: it survives this round.' },
     fly:         { name: 'Fly', when: 'unit', short: 'Fly to any empty space (no unit, no castle).' },
-    psychic:     { name: 'Psychic', when: 'start', short: 'Once per battle: go first this round.' },
+    psychic:     { name: 'Psychic', when: 'start', short: 'Once per battle, when they would play first: you go first instead.' },
     transform:   { name: 'Transform', when: 'hand', short: 'Gain the ability of an enemy role.' },
     mega:        { name: 'Mega Evolve', when: 'play', short: '+4 once per battle.' },
   },
@@ -190,8 +190,8 @@ const GAME_DATA = {
       'Part 2, Resolve: tap Resolve! Your units on the same space merge, and any undefended castle you stand on is captured. If your unit is on an enemy unit, you fight: the defender plays a card, then the attacker. Survivors wait aside and become the new hand when the hand is empty. The players take turns playing first: the defender plays first in the first round, the attacker in the second, and so on. Whoever runs out of cards loses the battle; the winner keeps the survivors and, on an enemy castle, captures it.',
       'Every turn ends by drawing 2 cards (or as many as are left). The deck is never reshuffled, and a card defeated in battle is gone for good: it goes to your Fallen pile, which both players can see. You may keep cards in your hand instead of deploying them, but at the end of your turn you keep at most 7: the rest are lost. Lose all your cards and units and you lose the game.',
       'Tunnels: castles 2 or fewer spaces apart are joined by tunnels. A unit on a castle you hold may use its one action to travel through the tunnels to any castle in the same chain of castles you hold. You may only deploy at a castle that is in supply: one of your starting castles, or any castle in a chain with one. Retreat: when you must play your last card in a battle you may retreat it to a neighbouring space instead (you lose the battle).',
-      'Abilities: every card of the factions you can pick (Fellowship, Mordor, Benders, Game of Thrones, Survivor, Pokémon) has its ability played by the game. Board powers are in the Powers button, battle ones come up as a panel or chips; a card is never used just by tapping it. At the start of a battle you get a panel to use abilities, then Start fighting. Tapping a card in a battle only chooses it; the Play button plays it.',
-      'Look inside any of your units by tapping it (tap it again to put it away), or open Your units. The menu has Your faction\'s cards. Not in this version yet: tunnels, Spy Shack, Cause Chaos and the abilities of the other factions.',
+      'Abilities: every card of the factions you can pick (Fellowship, Mordor, Benders, Game of Thrones, Survivor, Pokémon) has its ability played by the game. A card with a gold ring has an ability you can use now: pick it, then tap ✨ (or open Powers). Battle ones come up by themselves at the right moment; a card is never used just by tapping it. At the start of a battle you get a panel to use abilities, then Start fighting. Tapping a card in a battle only chooses it; the Play button plays it.',
+      'Look inside any of your units by tapping it (tap it again to put it away), or open Your units. The menu has Your faction\'s cards. You can also drag: a card onto a castle, a unit to where it goes, a card into the battle, and your hand into any order.',
     ],
     modes: [['ai', 'Play the Computer', ''], ['pass', 'Pass and Play', 'Two players, one device']],
   },

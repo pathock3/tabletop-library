@@ -55,7 +55,7 @@ const ThisMeansWarTheme = String.raw`
 .num { font-size: .32px; fill: #fff; font-weight: 800; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 40px; align-items: center; }
 .hint { color: var(--dim); } .deckline { font-size: 12px; color: var(--dim); }
-.t-card.sel { transform: translateY(-10px); outline: 4px solid var(--gold); } .t-card.dim { opacity: .5; } .t-card.back { background: repeating-linear-gradient(45deg, #5a3a22, #5a3a22 6px, #3a2414 6px, #3a2414 12px); } .t-card.empty { background: transparent; border-style: dashed; box-shadow: none; }
+.t-card.sel { transform: translateY(-10px); outline: 4px solid var(--gold); } .t-card.back { background: repeating-linear-gradient(45deg, #5a3a22, #5a3a22 6px, #3a2414 6px, #3a2414 12px); } .t-card.empty { background: transparent; border-style: dashed; box-shadow: none; }
 .battle { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, #3a2616, #140d08 80%); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 16px) 16px 16px; z-index: 10; overflow: hidden; }
 .battle .t-title { margin: 6px 0 0; color: var(--gold); }
 .slots { display: flex; gap: 28px; } .slot { display: flex; flex-direction: column; align-items: center; gap: 6px; } .slot .t-card { --w: min(46vw, 190px); }
@@ -90,7 +90,7 @@ const ThisMeansWarTheme = String.raw`
 .hand { container-type: inline-size; width: 100%; --cw: 148px; }
 .t-card { --w: var(--cw, 148px); width: var(--w); aspect-ratio: 5 / 7; flex: none; border-radius: 10px; background: linear-gradient(#fbf1d8, #e8d4a6); color: #2b1d12; border: 4px solid var(--cc, #7c5a38); display: flex; flex-direction: column; align-items: stretch; padding: calc(var(--w) * 0.035) calc(var(--w) * 0.04) calc(var(--w) * 0.04); box-shadow: 0 3px 0 #000; text-align: center; overflow: hidden; }
 .hand .t-card { --w: clamp(92px, calc(100cqw / var(--n, 4) - 8px), 150px); }
-.t-card.small { --w: 104px; } .asidehand .t-card { --w: 80px; }
+.t-card.small { --w: 104px; }
 .ctop { display: flex; align-items: flex-start; justify-content: space-between; gap: calc(var(--w) * 0.01); }
 .cside { flex: 0 0 calc(var(--w) * 0.29); min-height: calc(var(--w) * 0.17); border-radius: calc(var(--w) * 0.018); background: rgba(255,255,255,.35); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .cside .small { font-size: calc(var(--w) * 0.046); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; opacity: .7; line-height: 1.1; } .cside .n { font-size: calc(var(--w) * 0.058); line-height: 1.1; }
@@ -100,7 +100,7 @@ const ThisMeansWarTheme = String.raw`
 .crole { font-size: calc(var(--w) * 0.056); font-weight: 800; color: #6b5a3a; text-transform: uppercase; letter-spacing: .06em; }
 .cab { flex: 1; min-height: 0; margin-top: calc(var(--w) * 0.024); padding-top: calc(var(--w) * 0.02); font-size: calc(var(--w) * 0.074); line-height: 1.17; font-weight: 600; display: flex; flex-direction: column; justify-content: flex-start; gap: calc(var(--w) * 0.01); text-align: left; }
 .cab .n { font-weight: 900; } .cab.a1 { font-size: calc(var(--w) * 0.064); } .cab.a2 { font-size: calc(var(--w) * 0.054); line-height: 1.12; }
-.t-card.sel { transform: translateY(-10px); outline: 4px solid var(--gold); } .t-card.dim { opacity: .55; } .t-card.back { background: repeating-linear-gradient(45deg, #5a3a22, #5a3a22 6px, #3a2414 6px, #3a2414 12px); } .t-card.empty { background: transparent; border-style: dashed; box-shadow: none; }
+.t-card.sel { transform: translateY(-10px); outline: 4px solid var(--gold); } .t-card.back { background: repeating-linear-gradient(45deg, #5a3a22, #5a3a22 6px, #3a2414 6px, #3a2414 12px); } .t-card.empty { background: transparent; border-style: dashed; box-shadow: none; }
 
 @media (max-height: 560px) { .status { font-size: 15px; } .herosvg, .kicker { display: none; } .h1 { font-size: 64px; margin: 0; } .home { gap: 10px; } .big { min-height: 48px; padding: 8px 24px; } }
 
@@ -110,7 +110,7 @@ const ThisMeansWarTheme = String.raw`
 .refgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 196px), 1fr)); gap: 12px; width: 100%; justify-items: center; } .refcard { display: flex; flex-direction: column; align-items: center; gap: 4px; } .refcard .small { color: var(--dim); font-size: 13px; }
 .refgrid .t-card { --w: min(44vw, 190px); }
 .urow { width: 100%; text-align: left; border-bottom: 1px solid rgba(255,255,255,.14); padding: 8px 0; font-size: 17px; } .hand.mini { justify-content: flex-start; min-height: 0; margin-top: 6px; } .hand.mini .t-card { --w: 82px; }
-.unitinfo { width: 100%; text-align: center; } .unitinfo .small { color: var(--dim); font-weight: 700; }
+.unitinfo { width: 100%; text-align: center; } .unitinfo > .small { color: var(--dim); font-weight: 700; }
 .tools { display: flex; gap: 8px; justify-content: center; }
 .big.armed { background: linear-gradient(#ffd45e, #e0a21b); color: #3b230a; border-color: #fff1bd; font-size: 18px; }
 .clashring { fill: rgba(255,200,60,.18); stroke: #ffd45e; stroke-width: .12; animation: clashp 1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; } .clashx { text-anchor: middle; font-size: 1.1px; fill: #fff; stroke: #3b0d05; stroke-width: .05; } .clashn { text-anchor: middle; font-size: .42px; font-weight: 900; fill: #fff; }
@@ -122,7 +122,7 @@ const ThisMeansWarTheme = String.raw`
 .idolchip { font-weight: 900; font-size: 13px; background: #223; border: 2px solid #8a8; border-radius: 99px; padding: 2px 10px; color: #cfe; } .idolchip.good { border-color: var(--gold); color: var(--gold); }
 .bnotes { font-size: 14px; color: var(--dim); text-align: center; max-width: 620px; } .hint { margin: 0; color: var(--dim); }
 .slotcard { position: relative; } .slot.win .slotcard .t-card { animation: winpop .7s .55s both; } .slot.saved .slotcard .t-card { animation: winpop .7s .55s both; } .slot.lose .slotcard .t-card { animation: losefall .8s .55s both; }
-@keyframes winpop { 0% { transform: none; } 50% { transform: scale(1.14) translateY(-12px); box-shadow: 0 0 30px 10px rgba(255,212,94,.85); } 100% { transform: scale(1.06) translateY(-8px); box-shadow: 0 0 22px 6px rgba(255,212,94,.6); } }
+@keyframes winpop { 0% { transform: none; } 50% { transform: scale(1.14) translateY(-12px); box-shadow: 0 0 30px 10px rgba(255,212,94,.85); } 100% { transform: scale(1.03); box-shadow: 0 0 22px 6px rgba(255,212,94,.6); } }
 @keyframes losefall { 0% { transform: none; } 25% { transform: translateX(-8px) rotate(-3deg); } 50% { transform: translateX(8px) rotate(3deg); } 100% { transform: scale(.88) rotate(-4deg); filter: grayscale(1) brightness(.6); opacity: .7; } }
 .stamp { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-12deg) scale(1); font-weight: 1000; font-size: 22px; letter-spacing: 2px; padding: 2px 12px; border: 4px solid; border-radius: 8px; background: rgba(0,0,0,.55); animation: stampin .4s 1.15s cubic-bezier(.2,1.6,.4,1) both; pointer-events: none; } .stamp.lose { color: #ff5a4a; border-color: #ff5a4a; } .stamp.win { color: #ffd45e; border-color: #ffd45e; } .stamp.saved { color: #8be28b; border-color: #8be28b; }
 @keyframes stampin { from { transform: translate(-50%, -50%) rotate(-12deg) scale(2.6); opacity: 0; } }
@@ -131,8 +131,20 @@ const ThisMeansWarTheme = String.raw`
 .oc { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; animation: ocpop .6s cubic-bezier(.2,1.4,.4,1) both; } @keyframes ocpop { from { transform: scale(.6); opacity: 0; } }
 .ocswords { font-size: 96px; line-height: 1; filter: drop-shadow(0 0 24px var(--oc)); } .ocwho { font-size: 56px; font-weight: 1000; color: var(--oc); text-shadow: 0 4px 0 #000, 0 0 30px var(--oc); } .ocsub { font-size: 22px; font-weight: 700; color: #f1e3c4; }
 @media (prefers-reduced-motion: reduce) { .slot .t-card, .stamp, .msg.verdict, .oc, .clashring { animation: none !important; } }
-/* the battle fits any screen: its cards shrink with the height, and it scrolls if it still does not fit */
-.battle { overflow-y: auto; justify-content: flex-start; } .slot .t-card { --w: min(46vw, 190px, 24vh) !important; } .battle .hand .t-card { --w: clamp(84px, min(calc(100cqw / var(--n, 4) - 8px), 26vh * .72), 150px); }
+/* the battle: everything on one screen, no scrolling (Patrick, December 27, 2026). The hand takes what is left (its fit); a small screen has all of it smaller (whole) */
+.battle { gap: 8px; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px); justify-content: flex-start; } .battle > * { flex: none; }
+.bhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 20px; } .battle .t-title { margin: 0; }
+.bmid { display: flex; align-items: center; justify-content: center; gap: 28px; width: 100%; } .btalk { align-items: center; justify-content: center; gap: 10px; flex: 0 1 520px; min-width: 0; } .bmid.start .btalk, .bmid.guess .btalk { flex-basis: 760px; }
+.slot .t-card { --w: min(200px, 21vh) !important; } .btalk .big { margin: 0; }
+.bhand { flex: 1 1 0 !important; min-height: 170px; width: 100%; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 8px; } .bhand .t-card { --w: inherit; }
+.bpiles { display: flex; justify-content: center; gap: 28px; max-width: 100%; } .bpile { align-items: center; gap: 4px; } .bpile > .small { font-weight: 700; font-size: 14px; color: var(--dim); } .brow { display: flex; gap: 6px; } .brow .t-card { --w: 76px; } .waits .t-card { filter: saturate(.45) brightness(.8); }
+@media (orientation: portrait) { .bmid { flex-direction: column; gap: 10px; } .btalk, .bmid.start .btalk, .bmid.guess .btalk { flex: none; width: 100%; } .slot .t-card { --w: min(40vw, 17vh, 210px) !important; } }
+@media (orientation: landscape) and (min-width: 1000px) { .main > .side { flex: 0 0 412px !important; width: 412px; max-width: none; } }
+/* dragging */
+.hand .t-card, .bhand .t-card { touch-action: none; } .t-lift { opacity: .35; } .t-before { translate: 10px 0; } .t-after { translate: -10px 0; } .t-over > .hex { fill: #fff; stroke: #fff; } .slot.t-open .slotcard .t-card { outline: 4px solid var(--gold); } .slot.t-over .slotcard { transform: scale(1.06); }
+.dragcard { position: relative; } .dragcard .t-card { --w: 130px; box-shadow: 0 16px 30px rgba(0,0,0,.6); } .dragcard .many, .dragunit .many { position: absolute; right: -12px; top: -12px; min-width: 38px; height: 38px; padding: 0 8px; border-radius: 19px; display: grid; place-items: center; background: #111; border: 3px solid #fff; color: #fff; font-weight: 900; font-size: 20px; }
+.dragunit { position: relative; width: 74px; height: 74px; border-radius: 50%; background: var(--c); border: 5px solid var(--gold); display: grid; place-items: center; font-size: 38px; box-shadow: 0 14px 24px rgba(0,0,0,.6); }
+.why { text-align: center; color: #f1e3c4; }
 
 /* ---- v3: boards, tunnels, supply, retreat, fallen piles ---- */
 .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 0 0 6px; } .btile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px; min-height: 120px; border-radius: 16px; background: linear-gradient(#3a2814, #26180b); border: 3px solid #6b4a24; box-shadow: 0 4px 0 #000; text-align: center; } .btile.chosen { border-color: var(--gold); background: linear-gradient(#5a3e18, #38250f); outline: 3px solid var(--gold); } .btile .n { font-size: 22px; } .btile .em { color: var(--gold); font-weight: 800; font-size: 14px; } .btile .small { color: var(--dim); font-size: 13px; } .btile .mini { width: 100%; max-height: 150px; }
@@ -140,7 +152,7 @@ const ThisMeansWarTheme = String.raw`
 .tun > .hex { stroke: #ffd45e; stroke-width: .16; stroke-dasharray: .25 .15; } .cut > .hex { opacity: .55; filter: grayscale(.6); } .cutx { text-anchor: middle; font-size: .3px; font-weight: 900; fill: #fff; stroke: #4a1008; stroke-width: .06; paint-order: stroke; }
 .playrow { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; } .big.retreat { background: linear-gradient(#6b6b6b, #3a3a3a); border-color: #cfcfcf; }
 .deckline { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: center; font-size: 14px; color: var(--dim); } .fallenbtn { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 3px solid; background: rgba(0,0,0,.35); color: #f3dfae; font-weight: 800; font-size: 15px; }
-.hand.mini.big .t-card { --w: 96px; }
+.hand.mini.larger { justify-content: center; } .hand.mini.larger .t-card { --w: 124px; }
 .tools .chip { min-height: 48px; }
 
 /* ---- v4: see it happen ---- */

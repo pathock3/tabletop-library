@@ -115,6 +115,8 @@ const AdvancedCountingTable = (() => {
     // the clock stops while nobody can see the cards
     pause(t, on) { const r = t.view.r; if (r.phase !== 'done' && r.paused !== on) t.play({ move: on ? 'pause' : 'resume', args: {} }); },
     errors: () => '',
+    // a level counted: confetti; the last one: the whole party (its own fanfare plays with both)
+    won(t) { const r = t.view.r; return r.phase !== 'done' ? null : { key: key(r), sound: false, small: r.practice || r.levelIndex + 1 < E.levelCount(), words: 'You did it!', note: 'Every level counted' }; },
     // once: the profiles (with their records) from the old game come along
     carry: [['look-profiles', 'tabletop-library-advanced-counting-profiles']],
     tips: false, sounds: false, sound: true, endSounds: false, end: false,

@@ -263,6 +263,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
 
   const sand = f => `<svg viewBox="0 0 40 56" width="36" height="52"><defs><clipPath id="hgT"><path d="M6 4H34L20 28Z"/></clipPath><clipPath id="hgB"><path d="M20 28L34 52H6Z"/></clipPath></defs><path d="M6 4H34L20 28L34 52H6L20 28Z" fill="#ffffff14" stroke="#fff1cc" stroke-width="2.5" stroke-linejoin="round"/><rect x="0" y="${4 + (1 - f) * 24}" width="40" height="${f * 24}" fill="#f2b63a" clip-path="url(#hgT)"/><rect x="0" y="${52 - (1 - f) * 24}" width="40" height="${(1 - f) * 24}" fill="#f2b63a" clip-path="url(#hgB)"/></svg>`;
   return {
+    won: t => { const g = t.view.g, tot = g.players.map((_, i) => E.totalLikes(g, i)), top = Math.max(...tot); return g.phase !== 'over' ? null : { key: 'over', lost: tot[ME] < top, words: tot.filter(x => x === top).length > 1 ? 'You share the crown!' : 'You win!', note: 'The best dressed of them all' }; },
     css: ThriftShopTheme, stage: { w: 1180, h: 820 }, tips: false, sounds: false, endSounds: false, pieces, moves, sheets, front, after, tick, errors, drag: { hold: true },
     art: { card: c => Art.card(c), figure: b => Art.figure(b), sand },
     vars: () => ({ screen: '', elapsed: 0, next: [] }), place: t => (t.v.screen || { invite: 'thrift', swap: 'build' }[t.view.g.phase] || t.view.g.phase),

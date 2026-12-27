@@ -195,6 +195,7 @@ const StackjackTable = (() => {
     // a card drawn flies in from its deck; a chip slides to its new space
     motion: { ms: 420, from: (id, zone) => (zone ? 'pile-' + zone.slice(5) : null), glow: true },
     carry: [['look-tips', 'tabletop-library-stackjack-tips']],          // (once: the tips already seen in the old game)
+    won: t => { const s = game(t); return s.phase !== 'over' ? null : { key: 'over', lost: s.pl[s.winner].kind !== 'human', words: s.pl[s.winner].name === 'You' ? 'You win!' : s.pl[s.winner].name + ' wins!' }; },
     tips: false, sounds: false, endSounds: false, end: false,
     settings: [{ use: 'again', note: 'As if it were your first game' }],
     resets: [{ id: 'game', keys: ['look-save'] }, { id: 'tips', keys: ['look-tips'] }],

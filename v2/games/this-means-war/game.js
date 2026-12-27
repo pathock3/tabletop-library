@@ -40,7 +40,7 @@ const ThisMeansWarGame = (() => {
     moves: { act: { anytime: true, run: (s, m, c) => {
       E.use(s.g); const a = m.a || {};
       // two sides, two seats (pass and play, or online): each side acts only for itself
-      if (s.mode === 'pass' && c && c.seat >= 0 && s.players2) { const who = a.by != null ? a.by : E.actor(s.g); if (who != null && c.seat !== who) return 'not your side'; }
+      if (s.mode === 'pass' && c && c.seat >= 0 && s.players2) { const who = E.actor(s.g); if (who != null && c.seat !== who) return 'not your side'; }
       const r = E.apply(s.g, a); if (!r.ok) return r.error;
     } } },
     candidates: s => candidates(s),
