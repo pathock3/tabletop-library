@@ -16,6 +16,8 @@ An auction game for 2 to 6 by Patrick (July 2023; playtester Emily Blim). Built 
 
 ## Readings of ours, until Patrick says otherwise
 
+**Confirmed by Patrick, December 27, 2026 ("Keep them all"):** 49 treasures; emoji as pictures for now; the next auction starts at once, with no Ready. The rest of this list is still ours.
+
 - **Number of treasures**: the rulebook says 65, but its list and the card sheet make 49 (four eras of 12, and the wild card).
 - **Half**: with an odd number of cards the first round has one more.
 - **Bid cards in between**: "each draws a bid card" happens after every lot that is sold or that nobody wants; not when a treasure goes back on auction.

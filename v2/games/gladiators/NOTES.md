@@ -18,6 +18,8 @@ An auction and then a battle, for 2 to 6, by Patrick (July 2023; playtester Emil
 
 ## Readings of ours, until Patrick says otherwise
 
+**Confirmed by Patrick, December 27, 2026 ("Keep them all"):** a 1 beats the highest number of that game, and survives it when it is on top; everybody's monsters stay in sight in the arena; a sixth set of bid cards; the next auction starts at once, with no Ready. The rest of this list is still ours.
+
 - **"The highest-power monsters in the game"** are the highest number at this table (the 6s with two players, the 10s with six), of every element, even if they were all taken out. It works both ways: a 1 on top also stays when the highest is played on it.
 - **Everybody's monsters stay in sight** in the arena, since they were bought in the open.
 - **Six players** need a sixth set of bid cards: the rulebook lists 50 cards, five sets.

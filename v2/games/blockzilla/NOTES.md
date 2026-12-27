@@ -20,6 +20,8 @@ Patrick's abstract area game for 2 to 4 players. Built December 27, 2026 from hi
 
 ## Readings of ours, until he says otherwise
 
+**Confirmed by Patrick, December 27, 2026 ("Keep them all"):** a match with 3 or 4 players goes to the first to win 2 games (3 in the longer match). The rest of this list is still ours.
+
 - A match for three or four players is "first to 2" or "first to 3" wins. His document weighs points per place (1 to 4) and knock-out tournaments and settles on neither.
 - Tied all the way down: nobody gets that game and the next one decides. In a single game it is a shared win.
 - The first player of the first game is chosen at random.

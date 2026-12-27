@@ -19,6 +19,8 @@ A real-time memory duel for two by Robert Warmka and Patrick. Built December 27,
 
 ## Readings of ours, until they say otherwise
 
+**Confirmed by Patrick, December 27, 2026 ("Keep them all"):** 42 cards and 42 health; a wrong card stays in sight until the next flip and then lies face down again; healing can go above the starting health; the handicap is on unless turned off. The rest of this list is still ours.
+
 - **Cards**: the rulebook says "set of 36" but its list adds up to 42 (36 singles and 6 doubles) and says it is "out of date with the printed copy". We use the list: 42 each.
 - **Health** is "equal to the number of cards per player": 42.
 - A wrong card stays in sight, marked red, until your next flip, then lies face down again. Right cards stay up.
