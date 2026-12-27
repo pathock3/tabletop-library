@@ -337,6 +337,8 @@ const Engine = (() => {
   // ---------------------------------------------------------------- placing the cards
   // a new column may be started while there are fewer columns than cards in play (each side's next card counts)
   const colLimit = (b, side) => b.mode === 'wild' ? Math.max(b.placed[0] + (side === 0 ? 1 : 0), b.placed[1] + (side === 1 ? 1 : 0)) : b.limit;
+  // may this card of yours still be moved: sent out since they last put one down, or (at a place) while someone has no opponent across from it
+  const movable = (b, u) => !u.ko && ((b.fresh || []).indexOf(u.uid) >= 0 || !!(b.pl && b.pl.fix) || (b.mode === 'wild' && !!b.fcols && unmatched(b)));
   // what a trainer says as their signature Pokémon comes out: held back until now, or out from the start with the rest
   const sigLine = (b, id) => { const n = b.node, ls = D.sigLines; return (b.allOut ? D.sigFirst : ls[(n.charCodeAt(0) + n.charCodeAt(n.length - 1)) % ls.length]).replace('{mon}', CARDS[id].name); };
   function slotsFor(b, side) {
@@ -398,7 +400,7 @@ const Engine = (() => {
     else if (a.at != null) { if (b.cols.length >= colLimit(b, a.side) || a.at < 0 || a.at > b.cols.length) return 'no room for another column'; }
     else return 'choose a space';
     let uid = a.uid; if (b.hcards) { uid = mkUnit(b, b.hcards[a.uid], a.side).uid; delete b.hcards[a.uid]; }
-    if (a.side === 1) b.lastMine = null;
+    if (a.side === 1) { b.lastMine = null; b.fresh = []; }          // what they put down locks in the matchups: from now on you can only move what you send out after it
     if (a.side === 1) { const nd0 = node(b.node); if (nd0 && nd0.kind === 'boss') { const u1 = U(b, uid), seen = (s.seenCards = s.seenCards || {}); (seen[nd0.id] = seen[nd0.id] || []).push({ id: u1.id, sh: u1.sh }); } }          // a gym leader's card is only known once it has been put down in front of you
     let ci;
     if (a.join != null) { b.cols[a.join][a.side] = uid; ci = a.join; } else { const c = [null, null]; c[a.side] = uid; b.cols.splice(a.at, 0, c); ci = a.at; }
@@ -1329,12 +1331,12 @@ const Engine = (() => {
         if (!u || u.side !== 0 || u.ko || ((b.fresh || []).indexOf(u.uid) < 0 && !(b.pl && b.pl.fix))) return 'that card is locked in'; b.fresh = (b.fresh || []).filter(x => x !== u.uid); const ci = colIdx(b, u.uid);
         if (ci >= 0) b.cols[ci][0] = null; u.ko = true; u.gone = true; const hid = addHand(b, 0, { id: u.id, sh: u.sh }); b.placed[0]--; b.pl.left++; if (b.pl.optional) b.pl = { side: 0, left: 1, optional: false }; if (b.lastMine === u.uid) b.lastMine = null; return null;
       }
-      case 'rearrange': {                                              // any card of yours can be moved to another spot (or swapped with another of yours) until you tap Fight!, also the ones from earlier rounds
+      case 'rearrange': {                                              // a card you sent out since they last put one down can be moved to another spot (or swapped with another such card)
         if (b.stage !== 'place' || !b.pl || b.pl.side !== 0) return 'not now'; const u = U(b, a.uid);
-        if (!u || u.side !== 0 || u.ko) return 'that card cannot move';
+        if (!u || u.side !== 0 || !movable(b, u)) return 'that card is locked in';
         const t = b.cols[a.join], ci = colIdx(b, u.uid); if (!t || ci < 0) return 'choose a space'; if (ci === a.join) return 'it is already there';
         if (t[0] == null) { b.cols[ci][0] = null; t[0] = u.uid; if (!b.fcols && b.cols[ci][0] == null && b.cols[ci][1] == null) b.cols.splice(ci, 1); }
-        else { const w = U(b, t[0]); if (!w || w.ko) return 'that space is taken'; b.cols[ci][0] = w.uid; t[0] = u.uid; w.pseq = b.seq = (b.seq || 0) + 1; }
+        else { const w = U(b, t[0]); if (!w || !movable(b, w)) return 'that space is taken'; b.cols[ci][0] = w.uid; t[0] = u.uid; w.pseq = b.seq = (b.seq || 0) + 1; }
         u.pseq = b.seq = (b.seq || 0) + 1; return null;
       }
       case 'roll': return doRoll(s);
@@ -1399,6 +1401,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { sigLine, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { sigLine, movable, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

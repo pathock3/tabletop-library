@@ -184,7 +184,7 @@ const PokemonRollGame = (() => {
       for (const u of mine) {
         if ((b.fresh || []).indexOf(u.uid) >= 0 || b.pl.fix) out.push(A({ t: 'pickup', uid: u.uid }, { drag: unitPiece(u), to: 'hand@0', label: 'Take ' + name(u.id) + ' back' }));
         const ci = E.colIdx(b, u.uid);
-        b.cols.forEach((c, j) => { if (j !== ci) out.push(A({ t: 'rearrange', side: 0, uid: u.uid, join: j }, { drag: unitPiece(u), to: slot(j, 0), label: c[0] == null ? 'Move ' + name(u.id) + ' here' : 'Swap with ' + name(E.U(b, c[0]).id) })); });
+        if (E.movable(b, u)) b.cols.forEach((c, j) => { if (j !== ci && (c[0] == null || E.movable(b, E.U(b, c[0])))) out.push(A({ t: 'rearrange', side: 0, uid: u.uid, join: j }, { drag: unitPiece(u), to: slot(j, 0), label: c[0] == null ? 'Move ' + name(u.id) + ' here' : 'Swap with ' + name(E.U(b, c[0]).id) })); });
       }
       if (b.pl.optional) out.push(A({ t: 'ready' }, { button: 'Fight!' }));
       if (b.mode === 'wild' && b.pl.optional && b.pl.canDraw) out.push(A({ t: 'drawwild' }, { tap: 'wild', label: 'Draw the next wild card' }));
@@ -361,7 +361,7 @@ const PokemonRollGame = (() => {
     if (b.stage === 'place') {
       if (!b.pl || b.pl.side !== 0) return 'Their turn…';
       if (b.mode === 'wild' && b.fcols && E.unmatched(b) && (b.pl.fix || b.pl.optional)) return 'Everyone needs an opponent';
-      if (b.pl.optional) return pre + (b.pl.canDraw ? 'Tap the deck for another wild card, add a card of yours, or Fight!' : b.mode === 'wild' && E.canExpand(s.g) ? 'Another card, or Fight!' : 'Drag your cards to rearrange · Fight! when you are happy');
+      if (b.pl.optional) return pre + (b.pl.canDraw ? 'Tap the deck for another wild card, add a card of yours, or Fight!' : b.mode === 'wild' && E.canExpand(s.g) ? 'Another card, or Fight!' : E.living(b, 0).some(u => E.movable(b, u)) ? 'Drag your cards to rearrange · Fight! when you are happy' : 'The matchups are set. Fight!');
       return pre + 'Drag a Pokémon from your hand to where it goes';
     }
     if (b.stage === 'match') return b.mt && b.mt.side === 0 ? 'Cards with no opponent may slide next to a lone enemy: drag one, or Stay put' : 'They are choosing where to slide…';

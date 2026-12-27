@@ -268,7 +268,7 @@ const PokemonRollTable = (() => {
     if (S.asking && b.ask.kind !== 'yn' && b.ask.opts) cls += b.ask.opts.some(o => o.includes(u.uid)) ? ' tgt' : ' notgt'; if (S.asking && b.ask.uid === u.uid) cls += ' act';
     if ((v.returning && mine && !ko) || (v.slide && v.slide.opts.includes(u.uid)) || (S.mine && v.psel === u.uid)) cls += ' sel act';
     if (S.moves.some(q => q.uid === u.uid)) cls += S.msel === u.uid ? ' sel act' : ' sel';
-    if (S.mine && mine && !ko) cls += ' mov';
+    if (S.mine && mine && E.movable(b, u)) cls += ' mov';
     if (v.swap && !mine && !ko) cls += v.swap.picks.includes(u.uid) ? ' sel act' : ' sel';
     // an ability you can use is the ability box itself: lit when you can use it now, greyed when you cannot
     let ab = null; const tw = tg.find(q => ['incDie', 'setDie', 'turnDie', 'addDie'].includes(q.t)), ready = assign && !S.wait && !S.rolling, canMv = ready && mine && !ko && !u.skip && !E.blocksMove(b, 0);
@@ -280,7 +280,7 @@ const PokemonRollTable = (() => {
     const change = cur ? cur.evs.filter(e => e.u === u.uid && (e.t === 'dmg' || e.t === 'heal')) : [], entered = t.marked('in-' + key), flying = t.marked('fly-' + key);
     const d = reveal ? { v: vals.join('+'), land: !!t.marked('land-' + key) } : null, movable = d && mine && assign && !a.dice.some(fixed);
     if (movable) { d.tap = t => act(t, { t: 'unassign', side: 0, uid: u.uid }); if (a.dice.length === 1) d.piece = 'die#' + (a.dice[0] + 1); }
-    const col = E.colIdx(b, u.uid), pickable = S.mine && mine && !ko, from = flying && flying.value;
+    const col = E.colIdx(b, u.uid), pickable = S.mine && mine && E.movable(b, u), from = flying && flying.value;
     return card(u, { cw, key, down: true, foe: !mine, ko, hp, now: p && p.now[u.uid] != null ? p.now[u.uid] : hp, statuses: ko ? [] : statuses(u), face: reveal ? vals[0] : 0, pf: ready && mine && !ko && v.die != null ? b.dice[0][v.die] : 0, die: d, ab,
       chg: change.length ? { n: sum(change.map(e => e.n)), heal: change.some(e => e.t === 'heal'), weak: change.some(e => e.weak) } : null, mark: ko ? '✕' : u.skip && (assign || p || done) ? (u.asleep ? '💤' : '💫') : '',
       cls: cls.trim() + (t.marked('burst-' + key) ? ' burst' : '') + (flying ? ' flying' : ''), anim: ko ? null : 'once', at: key + ':' + (u.pseq || 0),
@@ -307,8 +307,9 @@ const PokemonRollTable = (() => {
     if (v.slide && v.slide.opts.includes(uid)) { const from = v.slide.uid; v.slide = null; act(t, { t: 'recall', uid: from, slide: uid }); return; }
     if (b.copyAsk && b.copyAsk.length && !u.ko) { act(t, { t: 'copy', uid: b.copyAsk[0], tgt: uid }); return; }          // Ditto: the card to copy
     if (b.stage === 'place' && mine && b.pl && b.pl.side === 0) {
-      if (v.psel != null && v.psel !== uid) { const a = v.psel; v.psel = null; act(t, { t: 'rearrange', side: 0, uid: a, join: E.colIdx(b, uid) }); return; }          // one card of yours, then another: they swap
-      v.psel = v.psel === uid ? null : uid; return;
+      const may = E.movable(b, u);
+      if (v.psel != null && v.psel !== uid && may) { const a = v.psel; v.psel = null; act(t, { t: 'rearrange', side: 0, uid: a, join: E.colIdx(b, uid) }); return; }          // one card of yours, then another: they swap
+      if (may) { v.psel = v.psel === uid ? null : uid; return; }
     }
     if (b.stage === 'match' && b.mt && b.mt.side === 0 && E.matchMoves(b, 0).some(m => m.uid === uid)) { v.msel = v.msel === uid ? null : uid; return; }
     if (b.ask && b.ask.kind === 'yn') return;
@@ -345,7 +346,7 @@ const PokemonRollTable = (() => {
   // ---- what is said, and the buttons that go with it ----
   function said(t, S) {
     const { b, g, p, assign, placing, wild } = S, v = t.v, hard = b.sudden ? 'SUDDEN DEATH · ' : '', opt = S.mine && b.pl.optional, name = uid => '**' + nameOf(b, uid) + '**', blink = w => text(w, 'rollhint'), B = (w, look, run, o) => btn(w, look, Object.assign({ run, key: w }, o));
-    if (placing) return [hard + (S.mine && b.mode === 'wild' && b.fcols && E.unmatched(b) && (b.pl.fix || opt) ? 'Everyone needs an opponent' : S.mine ? (v.psel != null && S.sel == null ? 'Tap a spot or another card of yours to move it, or drag it back to your hand' : S.sel != null ? 'Tap a spot' : opt ? (b.pl.canDraw ? 'Tap the deck, add a card, or Fight!' : b.mode === 'wild' && E.canExpand(g) ? 'Another card, or Fight!' : 'Drag your cards to rearrange · Fight! when you are happy') : 'Pick a Pokémon from your hand to put down') : 'Their turn…')];
+    if (placing) return [hard + (S.mine && b.mode === 'wild' && b.fcols && E.unmatched(b) && (b.pl.fix || opt) ? 'Everyone needs an opponent' : S.mine ? (v.psel != null && S.sel == null ? 'Tap a spot or another card of yours to move it, or drag it back to your hand' : S.sel != null ? 'Tap a spot' : opt ? (b.pl.canDraw ? 'Tap the deck, add a card, or Fight!' : b.mode === 'wild' && E.canExpand(g) ? 'Another card, or Fight!' : E.living(b, 0).some(u => E.movable(b, u)) ? 'Drag your cards to rearrange · Fight! when you are happy' : 'The matchups are set. Fight!') : 'Pick a Pokémon from your hand to put down') : 'Their turn…')];
     if (b.stage === 'match' && b.mt) return b.mt.side === 0 ? [S.msel != null ? 'Tap the empty spot to slide there' : 'Cards with no opponent may slide next to a lone enemy. Tap one.', B('Stay put', 'btn alt', t => act(t, { t: 'matchpass', side: 0 }))] : ['They are choosing where to slide…'];
     if (assign && v.returning) return ['Tap the Pokémon to return', B('Cancel', 'btn alt', t => { t.v.returning = false; })];
     if (assign && v.slide) return ['Slide a neighbour over to face the opponent? Tap it.', B('Leave it empty', 'btn alt', t => { const s = t.v.slide; t.v.slide = null; act(t, { t: 'recall', uid: s.uid }); })];

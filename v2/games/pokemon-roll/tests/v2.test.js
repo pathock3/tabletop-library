@@ -95,13 +95,13 @@ test('the other side puts its cards down one at a time (a move the table makes i
   assert.ok(theirMoves > 10 && hidden > 10);
 });
 
-test('until Fight! every card of yours can be moved or swapped, also one from an earlier round; Brock\u2019s line, and Misty and Surge hold their best back', () => {
+test('once they put a card down yours are locked in, and only what you sent out since can be moved; Brock\u2019s line, and Misty and Surge hold their best back', () => {
   const go = (s, a) => { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); return r.state; };
   let s = go(his(HIS.length), { t: 'go', node: 'B1' }); assert.ok(s.g.battle.allOut); assert.match(L.Engine.sigLine(s.g.battle, s.g.battle.sigId), /my signature Pok\u00e9mon/);
-  s = theirs(s); s = go(s, { t: 'place', side: 0, uid: 1, join: 0 }); s = go(s, { t: 'place', side: 0, uid: 2, join: 1 }); s = theirs(s);
-  const at = () => s.g.battle.cols.map(c => c[0]), was = at(); s = go(s, { t: 'rearrange', side: 0, uid: was[0], join: 1 }); assert.deepEqual(at(), [was[1], was[0]], 'after they have answered');
-  s.g.battle.fresh = [was[1]]; s = go(s, { t: 'rearrange', side: 0, uid: was[0], join: 0 }); assert.deepEqual(at(), was, 'one from an earlier round too');
-  assert.ok(!TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'pickup', uid: was[0] } } }).ok, 'but it does not go back to the hand');
+  const no = a => assert.ok(!TL.apply(G, s, 0, { move: 'act', args: { a } }).ok), at = () => s.g.battle.cols.map(c => c[0]);
+  s = theirs(s); s = go(s, { t: 'place', side: 0, uid: 1, join: 0 }); const one = at()[0]; s = go(s, { t: 'rearrange', side: 0, uid: one, join: 1 }); assert.equal(at()[1], one, 'they have not answered yet: it may move');
+  s = go(s, { t: 'place', side: 0, uid: 2, join: 0 }); s = theirs(s); const two = at()[0]; no({ t: 'rearrange', side: 0, uid: one, join: 0 }); no({ t: 'pickup', uid: two }); assert.ok(!TL.legalMoves(G, s, 0).some(m => m.args && m.args.a && m.args.a.t === 'rearrange'), 'Brock has shown his second: the matchups are set');
+  const later = plain(s); later.g.battle.fresh = [two]; assert.ok(!TL.apply(G, later, 0, { move: 'act', args: { a: { t: 'rearrange', side: 0, uid: two, join: 1 } } }).ok, 'a new one does not swap with one that is locked in');
   s = go(s, { t: 'ready' }); assert.equal(s.g.battle.stage, 'assign');
   for (const id of ['B2', 'B3']) assert.deepEqual([D.trainers[id].n, D.trainers[id].out], [3, 2]);
 });
