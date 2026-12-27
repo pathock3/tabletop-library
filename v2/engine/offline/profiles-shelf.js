@@ -50,7 +50,7 @@
       var on = p.id === now;
       return '<div class="tlp-row"><button type="button" class="tlp-pick" data-id="' + p.id + '"' + (on ? ' aria-current="true"' : '') + '>' + face(p.name) + '<span>' + esc(p.name) + '<small>' + (on ? '<b>Playing now</b> \u00b7 ' : '') + esc(has(p.id)) + '</small></span></button>'
         + '<button type="button" class="tlp-act" data-do="name" data-id="' + p.id + '" aria-label="Rename ' + esc(p.name) + '">\u270e</button>' + (all.length > 1 ? '<button type="button" class="tlp-act" data-do="delete" data-id="' + p.id + '" aria-label="Delete ' + esc(p.name) + '">\u2715</button>' : '') + '</div>';
-    }).join('') + '<button type="button" class="tlp-b" data-do="add">+ Add a profile</button><p>Each profile has its own saves and records in every game. Sound and text size are shared.</p>';
+    }).join('') + '<button type="button" class="tlp-b" data-do="add">+ Add a profile</button><p>Each profile has its own saves and records in every game. Sound is shared.</p>';
   }
   function show(v) { view = v; draw(); }
   function open() {

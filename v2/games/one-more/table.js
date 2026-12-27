@@ -165,7 +165,7 @@ const OneMoreTable = (() => {
     after: (t, m, before) => told(t, before), fresh(t, before) { if (t.v.hold) { t.v.hold = false; t.hold(false); } told(t, before); },
     // a touch on the table saves only on the gems, or just beside them: a stray one on the empty felt never banks a turn
     nothing: (t, e) => { if (!t.front && !t.ending) touch(t, t.within('table', e, 18) ? 'bank' : ''); },
-    settings: ['sound', { use: 'hints', key: 'hints' }, 'speed', 'text'],
+    settings: ['sound', { use: 'hints', key: 'hints' }],
     resets: [{ id: 'game' }, { id: 'choices', note: 'Prompts above the table', keys: ['hints', 'games-finished'] }],
   };
 })();

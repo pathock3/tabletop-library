@@ -18,7 +18,7 @@ Everything you see and tap: the main menu with the wizard's hat and the four gam
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move.
 - What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): no roll and no move of the computer wizard.
-- The menu also has the engine's rows: Play with others, Game log and replay, Report a problem.
+- The menu also has the engine's rows: Play with others, Report a problem.
 
 ## Known limits
 

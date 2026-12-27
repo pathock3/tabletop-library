@@ -118,7 +118,7 @@ const AdvancedCountingTable = (() => {
     // once: the profiles (with their records) from the old game come along
     carry: [['look-profiles', 'tabletop-library-advanced-counting-profiles']],
     tips: false, sounds: false, sound: true, endSounds: false, end: false,
-    settings: ['sound', 'speed', 'text'],
+    settings: ['sound'],
     resets: [
       { id: 'game', label: 'Round in progress' },
       { id: 'scores', label: 'High scores', note: 'And the levels you have unlocked', keys: ['look-records', 'look-profiles', 'look-profiles-from'] },

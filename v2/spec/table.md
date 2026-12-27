@@ -35,13 +35,13 @@ A move with no hint can't be made on the table, so test that every legal move ha
 - **Animation**: a piece that changes zone glides there, cards flip, dice tumble. Nothing waits for it.
 - **Tokens** show from `view.tokens`, looks in `game.tokens`. **Tracks** can carry notes and a legend. **Scoreboards**: `TL.scoring.summary`. **Cards shown to someone**: `TL.cards.show`. **Effects**: `fxFor`.
 - **Sharing one iPad**: a pass-the-iPad screen comes up between people when something is hidden (`hidden: false` says nothing is). Two to four people can also each take a side of the screen (`faceToFace`).
-- **Access**: every touchable thing is a named button for VoiceOver and a keyboard, seats have a shape as well as a colour, and text size is a setting.
+- **Access**: every touchable thing is a named button for VoiceOver and a keyboard, seats have a shape as well as a colour.
 
 ## The new-game screen, the menu and tips
 
 - **New-game screen**: title art, players and computers, "Teach me how to play", Continue when a game is saved. A game with no `art` gets a box made from its own cards. `options` adds setup choices; `campaign` adds levels, a map, records and story pages.
 - **Learn by playing**: `tutorial: { seed, players, steps: [{ say, move, args }], done }` is a guided first game.
-- **One menu**: How to play (`help`), Settings, Play with others, Game log and replay, Report a problem, New game, Library.
+- **One menu**: How to play (`help`), Settings, Play with others, Report a problem, New game, Library.
 - **Tips** (`tips`, `tipsFor`) show once on each device, the first time they matter.
 - **`banner(view, seat, info)`** is the line at the top. **`resultText`** is the end screen; Play again passes the result to `setup` as `o.previous`.
 

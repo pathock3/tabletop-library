@@ -8,7 +8,6 @@
      TL.net.guest({ code, id })   a guest: a conn, with on('host', here => ...) when the host comes and goes
      conn: id, state ('open' | 'away' | 'closed'), send(obj), on('message' | 'open' | 'away' | 'close', f), close()
      TL.net.ask(code)             { open, by, host }: is there a game behind this link?
-   With no internet, "Send this game as a link" still works: the whole game travels in a link (pack / unpack).
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -16,33 +15,8 @@
   const CHUNK = 100000;                      // a message is sent in pieces this size (a big game is bigger than one message may be)
   const BEAT = 20000, QUIET = 45000;         // a sign of life every 20 s; nothing heard for 45 s: the connection is dead
 
-  // ---------------- text <-> a short code that fits in a link ----------------
+  // ---------------- bytes as a short code that fits in a link ----------------
   const b64url = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-  const unb64url = str => { const s = atob(str.replace(/-/g, '+').replace(/_/g, '/')); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; };
-  const canZip = () => typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
-  async function pipe(bytes, stream) { const r = new Response(new Blob([bytes]).stream().pipeThrough(stream)); return new Uint8Array(await r.arrayBuffer()); }
-  // 'z' + deflated, or 'p' + plain (an older browser)
-  async function pack(obj) {
-    const bytes = new TextEncoder().encode(JSON.stringify(obj));
-    if (canZip()) { try { return 'z' + b64url(await pipe(bytes, new CompressionStream('deflate-raw'))); } catch (e) { /* fall through */ } }
-    return 'p' + b64url(bytes);
-  }
-  async function unpack(code) {
-    code = String(code || '').trim();
-    const kind = code[0], body = code.slice(1);
-    if (!body) throw new Error('empty');
-    let bytes = unb64url(body);
-    if (kind === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
-    else if (kind !== 'p') throw new Error('not a game link');
-    return JSON.parse(new TextDecoder().decode(bytes));
-  }
-  // A link (or just its code) the person pasted: pull out the code after #tl-xxx=
-  function codeFrom(text, tag) {
-    const t = String(text || '').trim();
-    const m = new RegExp('#' + tag + '=([A-Za-z0-9_-]+)').exec(t);
-    if (m) return m[1];
-    return /^[zp][A-Za-z0-9_-]+$/.test(t) ? t : null;
-  }
 
   // ---------------- one connection to the room, made again whenever it drops ----------------
   const newId = n => { const a = new Uint8Array(n || 12); root.crypto.getRandomValues(a); return b64url(a); };
@@ -123,5 +97,5 @@
   }
   async function ask(code) { const r = await root.fetch(at(code)); if (!r.ok) throw new Error('The game server did not answer.'); return r.json(); }
 
-  TL.net = { pack, unpack, codeFrom, host, guest, ask, newId, supported };
+  TL.net = { host, guest, ask, newId, supported };
 })(typeof window !== 'undefined' ? window : globalThis);

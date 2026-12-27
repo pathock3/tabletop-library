@@ -46,7 +46,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/pack.js` | `TL.pack`: packs a long save's oldest moves small. |
 | `engine/saves.js` | `TL.saves`: what a game keeps, by parts, and resetting it. |
 | `engine/settings.js` | `TL.settings`: the rows of the one Settings screen, and the shared settings. |
-| `engine/net.js` | `TL.net`: the connection to an online room, and play by link. |
+| `engine/net.js` | `TL.net`: the connection to an online room. |
 
 ## Rules modules (`spec/rules-modules.md`)
 

@@ -9,7 +9,7 @@
      S.prompt({ title, kind: 'text' | 'number' | 'pick', options, min, max }) -> Promise of the answer (null = cancelled)
      S.end({ title, lines }) -> Promise of 'again' | 'home'
      S.busy()            a cover, prompt or menu is open (computer players wait)
-     S.settings          the settings every game shares: { sound, speed, text, lang } (TL.settings.values)
+     S.settings          the settings every game shares: { sound } (TL.settings.values)
      S.settingsScreen({ rows: () => rows, who, onReset, onChange, onClose })   the Settings screen, drawn from TL.settings.rows (settings.js)
      S.resetScreen({ parts, notes, who }) -> Promise of the ids of the parts to reset, or null (saves.js)
      S.ask({ title, text, yes, no }) -> Promise of true or false; the safe answer is the big one (only: true: just that one, a notice)
@@ -69,7 +69,6 @@
 .sh-title { font-size: clamp(34px, 7vw, 56px); font-weight: 900; text-align: center; margin: 8px 0 2px; letter-spacing: .5px; text-shadow: 0 4px 18px rgba(0,0,0,.6); }
 .sh-sub { color: #c6bdd8; text-align: center; margin-bottom: 14px; }
 .sh-start .sh-card { margin-top: 10px; }
-.sh[data-text="1.2"] .sh-card { zoom: 1.2; } .sh[data-text="1.4"] .sh-card { zoom: 1.4; }
 .sh-player .dot { display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .sh-check { display: flex; gap: 10px; align-items: center; min-height: 48px; margin-top: 8px; font-weight: 600; cursor: pointer; }
 .sh-check input { width: 24px; height: 24px; }
@@ -118,7 +117,7 @@
     if (!doc.getElementById('sh-css')) { const s = doc.createElement('style'); s.id = 'sh-css'; s.textContent = CSS; doc.head.appendChild(s); }
     const R = doc.createElement('div'); R.className = 'sh'; el.appendChild(R);
     const settings = TL.settings.values;          // shared by every game (settings.js)
-    const useSettings = () => { if (TL.sound) TL.sound.on(settings.sound); R.dataset.text = String(settings.text || 1); };
+    const useSettings = () => { if (TL.sound) TL.sound.on(settings.sound); };
     TL.settings.on(useSettings); useSettings();
     let open = 0, teach = !!(st && st.get('teach') === '1'), tipShown = null, toastT = null;
     const seen = new Set((st && st.json('tips-seen')) || []);

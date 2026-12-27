@@ -34,7 +34,7 @@ test('table layouts: picking, a second tap, a pop-up and the menu, on a real pag
     tap(p, p.d.querySelector('.t-zone[data-zone=home] .t-card')); tap(p, go()); assert.ok(p.d.querySelector('.t-card.down'), 'the baby is at daycare');
     assert.equal(p.d.querySelector('.is-table .t-bar'), bar, 'what stays on the screen keeps its element');
     tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^New game/)); assert.ok(has(/^Tap again to abandon/)); tap(p, button(p, /^Back to/)); assert.ok(!p.d.querySelector('.t-shade'));
-    tap(p, p.d.querySelector('[aria-label=Menu]')); assert.ok(has(/^New game/), 'the first tap is forgotten'); assert.ok(has(/^Game log/), 'the engine\'s rows are in the one menu');
+    tap(p, p.d.querySelector('[aria-label=Menu]')); assert.ok(has(/^New game/), 'the first tap is forgotten'); assert.ok(has(/^Play with others/) && !has(/^Game log/), 'the engine\'s rows are in the one menu');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
@@ -93,7 +93,7 @@ test('table layouts: the computers go on behind a card you look at, wait behind 
     assert.ok(p.d.querySelector('.t-root').style.getPropertyValue('--u') > 0, 'sizes');
     for (let k = 0; k < 30 && !button(p, /^Pass/); k++) { if (title()) tap(p, button(p, /^Got it/)); await later(200); }
     if (!g().pending) tap(p, button(p, /^Pass/)); if (title()) tap(p, button(p, /^Got it/));
-    tap(p, p.d.querySelector('[aria-label=Menu]')); assert.ok(button(p, /^Log$/) && button(p, /^Watch a replay/) && !button(p, /^Game log/)); const n = g().log.length; await later(1100); assert.equal(g().log.length, n, 'they wait'); tap(p, button(p, /^Back to/));
+    tap(p, p.d.querySelector('[aria-label=Menu]')); assert.ok(button(p, /^Play with others/) && !button(p, /^(Log$|Game log|Watch a replay)/)); const n = g().log.length; await later(1100); assert.equal(g().log.length, n, 'they wait'); tap(p, button(p, /^Back to/));
     if (g().phase === 'play' && !g().pending) { tap(p, p.d.querySelector('.line .t-card')); assert.ok(button(p, /^Close/)); await later(1100); assert.ok(g().log.length > n, 'they go on'); }
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }

@@ -207,7 +207,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
     menu: t => ({ look: 'sheet', kids: [t.text('Menu', 'h3')].concat(t.menu([
       t.button('How to play', { look: 'btn', open: 'how' }), t.button('Round log', { look: 'btn', open: 'log' }), t.button('⚙ Settings', { look: 'btn', do: 'settings' }),
       t.v.debug ? t.button('🎨 Art gallery', { look: 'btn alt', set: { screen: 'gallery' }, shut: true }) : null, t.v.debug ? t.button('📋 Invite rules', { look: 'btn alt', set: { screen: 'rules' }, shut: true }) : null,
-      t.button('New game', { look: 'btn', do: 'again', confirm: 'Tap again to abandon this game' }), { engine: { ownLog: true } }, t.button('Main menu', { look: 'btn', do: 'home' }), 'library',
+      t.button('New game', { look: 'btn', do: 'again', confirm: 'Tap again to abandon this game' }), 'engine', t.button('Main menu', { look: 'btn', do: 'home' }), 'library',
       t.button('Back to the table', { look: 'btn alt', close: true })], 'btn')) }),
     log: (t, copied) => ({ look: 'sheet sheetwide', kids: [t.text('Round log', 'h3'), t.field(E.logText(t.view.g), null, { look: 'log', lines: 2, read: true }), t.row([t.button(copied ? 'Copied' : 'Copy', { look: 'btn gold', run: t => { if (t.copy(E.logText(t.view.g))) t.open('log', true); } }), t.button('Close', { look: 'btn alt', close: true })], 'choices')] }),
   };
@@ -256,7 +256,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
     row('botSpeed', 'Computer shoppers’ speed', { choices: Object.keys(D.botSpeeds).map(k => [k, D.botSpeeds[k].label]) }),
     row('typeBacks', 'Colour-coded card backs', { note: 'Each back in the mess shows its type: Head, Top, Bottom or Accessory', toggle: true }),
     { id: 'defaults', label: 'Back to the usual numbers', done: 'Back to the usual numbers ✓', run: () => put(Object.assign({}, D.settings, { debug: now().debug })) },
-    { heading: 'Everything else' }, 'speed', 'text',
+    { heading: 'Everything else' },
     row('debug', 'Debug', { note: 'Shows every face-down card and the computer shoppers’ hands, and opens the art gallery and the invite rules', toggle: true }),
     ...(now().debug ? [{ id: 'gallery', label: '🎨 Art gallery', go: { screen: 'gallery' } }, { id: 'rulesview', label: '📋 Invite rules', go: { screen: 'rules' } }] : []),
   ];

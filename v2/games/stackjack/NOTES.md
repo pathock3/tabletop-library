@@ -18,7 +18,7 @@ Everything you see and tap: the main menu with its fan of cards and chips, the t
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move (Continue).
 - What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): no computer player's move, card drawn, look into a deck or end of a round.
-- The menu also has the engine's rows: Play with others, Game log and replay, Report a problem.
+- The menu also has the engine's rows: Play with others, Report a problem.
 - A game in progress saved by the old page is not carried over (it would start fresh here).
 
 ## Known limits

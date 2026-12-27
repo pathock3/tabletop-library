@@ -1,5 +1,8 @@
 # Changelog
 
+- **Fewer settings (Patrick, Dec 26).** Animation speed and Text size are gone; every game plays at its normal pace and size. A device set to Reduce Motion still gets less movement.
+- **No Game log in the menus (Patrick, Dec 26).** "Game log and replay" is gone from every game's menu, and Stackjack's own Log with it. Watch it again at the end of a game stays.
+- **Play with others is simpler (Patrick, Dec 26).** Far less text, and every step has a Back link to the sharing choices in place of a Cancel that closed everything. "Send this game as a link" is gone.
 - **"Tap again" waits for you (Patrick, Dec 26).** In Dig Dig BOOM!, New game's "Tap again to replace your game" went away after a second or two, whenever the picture beside it moved. It now stays until you tap it or something else.
 - **Undo is always Fair play (Patrick, Dec 26).** The Undo setting, its Playtest choice and the Redo button are gone from every game.
 - **No Language setting (Patrick, Dec 26).** It is gone from every game's Settings, and the games follow the device's language.

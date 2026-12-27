@@ -1,7 +1,7 @@
 /* =====================================================================
    TL TABLE: what every v2 game gets on screen without writing it.
    - Undo, from snapshots of the game's own auto-saves
-   - Play with others: Play together online, Play online (one seat each), Let someone watch, Send this game as a link
+   - Play with others: Play together online, Play online (one seat each), Let someone watch
    - online play: the other player's turns arrive on your screen; you can only tap on your own turn
    - playing together: guests play the host's own seats with the host (even in a game for one), and every move shows on every screen
    - watching: a read-only copy of the game that follows every move
@@ -91,6 +91,7 @@
 .tl-card label.tl-opt input { margin-top: 3px; width: 20px; height: 20px; flex: none; }
 .tl-card label.tl-opt b { display: block; } .tl-card label.tl-opt span { color: #b9b2cc; font-size: 14px; }
 .tl-card textarea { width: 100%; box-sizing: border-box; min-height: 64px; margin-top: 8px; border-radius: 10px; border: 1px solid #4a4360; background: #14111c; color: #fff; font: 13px/1.3 ui-monospace, Menlo, monospace; padding: 8px; word-break: break-all; }
+.tl-card button.tl-back { display: inline-block; width: auto; min-height: 44px; margin: -8px 0 0 -6px; padding: 0 12px 0 6px; background: none; color: #b9a4ff; }
 .tl-row { display: flex; gap: 8px; } .tl-row > * { flex: 1; }
 .tl-card input.tl-name { width: 100%; box-sizing: border-box; min-height: 46px; margin-top: 8px; border-radius: 10px; border: 1px solid #4a4360; background: #14111c; color: #fff; font: 16px -apple-system, system-ui, sans-serif; padding: 0 12px; }
 .tl-guest { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #2a2538; }
@@ -299,78 +300,57 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         if (s && s.role === 'host') {
           const watchOnly = s.conns.every(c => c.mode === 'watch');
           online = `<h3>${watchOnly ? 'Being watched' : 'Playing together'}</h3>
-          <p class="tl-sub">You are in charge: switch anyone between watching and playing whenever you like.</p>
-          ${s.conns.map((c, i) => `<div class="tl-guest"><b>${esc(c.peerName || 'Guest')}${c.state === 'open' ? '' : ' (away, will come back by themselves)'}</b><div class="tl-seg">
+          ${s.conns.map((c, i) => `<div class="tl-guest"><b>${esc(c.peerName || 'Guest')}${c.state === 'open' ? '' : ' (away)'}</b><div class="tl-seg">
             <button data-tl="mode" data-i="${i}" data-mode="watch" class="${c.mode === 'watch' ? 'on' : ''}">Watch</button>
             ${together ? `<button data-tl="mode" data-i="${i}" data-mode="with" class="${c.mode === 'with' ? 'on' : ''}">Play with me</button>` : ''}
             ${seatPlay ? seatsToOffer(c).map(j => `<button data-tl="mode" data-i="${i}" data-mode="seat:${j}" class="${c.mode === 'seat' && c.seats.includes(j) ? 'on' : ''}">Play ${esc(c.tookSeats && c.tookSeats.includes(j) && c.computerName ? c.computerName : name(j))}</button>`).join('') : ''}
             <button class="tl-x" data-tl="kick" data-i="${i}" aria-label="Disconnect ${esc(c.peerName || 'them')}">✕</button></div></div>`).join('')}
-          ${s.conns.length < MAX_GUESTS ? '<button class="tl-go" data-tl="add">Invite someone else…</button>' : `<p class="tl-sub">That is as many people as can join at once (${MAX_GUESTS}).</p>`}
-          <button data-tl="stop">Stop sharing this game</button>`;
+          ${s.conns.length < MAX_GUESTS ? '<button class="tl-go" data-tl="add">Invite someone else…</button>' : `<p class="tl-sub">Full: ${MAX_GUESTS} people.</p>`}
+          <button data-tl="stop">Stop sharing</button>`;
         } else if (s) {
-          online = `<h3>${s.role === 'watcher' ? 'Watching' : 'Playing together'}</h3>
-          <p>${s.role === 'watcher' ? 'You are watching ' + esc(s.peerName || 'someone') + ' play.' : s.seats.length > 1 || (inf && s.seats.length === (inf.humans || []).length) ? 'You are playing together with ' + esc(s.peerName || 'the host') + ': either of you can make a move.' : 'You are playing ' + esc(s.peerName || 'someone') + ' online.'}</p>
-          <p class="tl-sub">${esc(s.peerName || 'The host')} can switch you between watching and playing.</p>
+          online = `<h3>${s.role === 'watcher' ? 'Watching' : 'Playing with'} ${esc(s.peerName || 'the host')}</h3>
           <button data-tl="stop">Leave</button>`;
-        } else if (S.room) {
-          online = `<h3>Your link is ready</h3><p>Nobody has opened it yet, or everyone has left. It still works.</p>
-          <button class="tl-go" data-tl="add">Show a link…</button><button data-tl="stop">Stop sharing this game</button>`;
-        } else if (inGame) {
+        } else if (S.room || inGame) {          // (a link that is out can be shown again: the same choice gives the same link)
           const off = offline() ? ' disabled' : '';
-          online = `${off ? '<p class="tl-sub tl-offnote">You\u2019re offline. Playing online and watching need the internet; Send this game as a link still works.</p>' : ''}
-          ${together ? `<button class="tl-go" data-tl="together"${off}>Play together online…</button>` : ''}
-          ${seatPlay ? `<button ${together ? '' : 'class="tl-go"'} data-tl="online"${off}>Play online, one seat each…</button>` : ''}
-          <button data-tl="watch"${off}>Let someone watch…</button>
-          <button data-tl="sendgame">Send this game as a link…</button>
-          <p class="tl-sub">One device each, no accounts, nothing to pay.${together ? '' : ' This game can be watched, but not played together.'}${h.online && !seatPlay ? ' One seat each needs a game with two people in it.' : ''}${bots.length ? ' Someone online can take over a computer player\'s seat.' : ''}</p>`;
+          online = `${off ? '<p class="tl-sub">You\u2019re offline.</p>' : ''}
+          ${together ? `<button class="tl-go" data-tl="together"${off}>Play together</button>` : ''}
+          ${seatPlay ? `<button ${together ? '' : 'class="tl-go"'} data-tl="online"${off}>One seat each</button>` : ''}
+          <button data-tl="watch"${off}>Let someone watch</button>
+          ${S.room ? '<button data-tl="stop">Stop sharing</button>' : ''}`;
         }
         return `<h2>Play with others</h2>${online}<button data-tl="close">Close</button>`;
       }
+      // every step has the way back to the choices (Patrick, 2026-12-26), and says only what its title doesn't
+      const back = '<button class="tl-back" data-tl="menu">\u2039 Back</button>', secret = label => (h.privateTurns ? `<label class="tl-opt"><input type="checkbox" name="tl-share"><div><b>${label}</b></div></label>` : '');
       if (kind === 'online') {
         const bots = h.seat && inf ? inf.bots || [] : [], offer = humans.concat(bots).sort((a, b) => a - b);
-        if (humans.length < 2 && !(bots.length && humans.length)) return '<h2>Play online</h2><p>Start a game with two people in it first, then come back here.</p><button data-tl="close">Close</button>';
+        if (humans.length < 2 && !(bots.length && humans.length)) return `${back}<h2>One seat each</h2><p>Start a game with two people in it first.</p>`;
         const def = humans.length >= 2 ? humans[humans.length - 1] : bots[0];
-        return `<h2>Play online</h2><p>Which seat does the other person play? You play the rest on this device.${bots.length ? ' A computer player\'s seat becomes theirs while they play it, and goes back to the computer when they leave.' : ''}</p>
-          ${offer.filter(i => !(humans.length === 1 && humans.includes(i))).map(i => `<label class="tl-opt"><input type="radio" name="tl-seat" value="${i}" ${i === def ? 'checked' : ''}><div><b>${esc(name(i))}</b>${bots.includes(i) ? '<span>Now a computer player</span>' : ''}</div></label>`).join('')}
-          ${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="player">Make the link</button><button data-tl="close">Cancel</button>`;
+        return `${back}<h2>Which seat is theirs?</h2>
+          ${offer.filter(i => !(humans.length === 1 && humans.includes(i))).map(i => `<label class="tl-opt"><input type="radio" name="tl-seat" value="${i}" ${i === def ? 'checked' : ''}><div><b>${esc(name(i))}</b>${bots.includes(i) ? '<span>Computer</span>' : ''}</div></label>`).join('')}
+          ${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="player">Make the link</button>`;
       }
-      if (kind === 'together') {
-        return `<h2>Play together online</h2><p>Send someone a link. Once you are connected, either of you can make a move, and every move shows up on both screens straight away.</p>
-          <p class="tl-sub">It stays your game: up to ${MAX_GUESTS} people can open the same link, and you can switch anyone to watching at any time.</p>
-          ${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="with">Make the link</button><button data-tl="close">Cancel</button>`;
-      }
+      if (kind === 'together') return `${back}<h2>Play together</h2><p>Either of you can make a move.</p>${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="with">Make the link</button>`;
       if (kind === 'add') {
-        return `<h2>Invite someone else</h2><p>You can switch anyone between watching and playing later.</p>
+        return `${back}<h2>Invite someone else</h2>
           ${h.together !== false ? '<button class="tl-go" data-tl="mkinvite" data-role="with">A link to play with me</button>' : ''}
-          ${h.privateTurns ? `<label class="tl-opt"><input type="checkbox" name="tl-share"><div><b>If they watch, show them what only I can see</b><span>Off: they see what the whole table sees.</span></div></label>` : ''}
-          <button data-tl="mkinvite" data-role="watcher">A link to watch</button><button data-tl="close">Cancel</button>`;
+          ${secret('If they watch, show them what only I can see')}
+          <button data-tl="mkinvite" data-role="watcher">A link to watch</button>`;
       }
-      if (kind === 'watch') {
-        return `<h2>Let someone watch</h2><p>They see each move as you make it, but cannot touch anything.</p>
-          ${h.privateTurns ? `<label class="tl-opt"><input type="checkbox" name="tl-share"><div><b>Show them what only I can see</b><span>Off: they see what the whole table sees.</span></div></label>` : ''}
-          ${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="watcher">Make the link</button><button data-tl="close">Cancel</button>`;
-      }
+      if (kind === 'watch') return `${back}<h2>Let someone watch</h2>${secret('Show them what only I can see')}${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="watcher">Make the link</button>`;
       if (kind === 'making') return `<h2>${d.role === 'watcher' ? 'Watch link' : 'Invite link'}</h2><p>Making the link…</p>`;
-      if (kind === 'full') return `<h2>Nobody else can join</h2><p>${MAX_GUESTS} people are already connected, which is as many as can join at once.</p><button data-tl="close">OK</button>`;
+      if (kind === 'full') return `<h2>Nobody else can join</h2><p>${MAX_GUESTS} people are already connected.</p><button data-tl="close">OK</button>`;
       if (kind === 'invite') {
-        return `<h2>${d.role === 'watcher' ? 'Watch link' : 'Your link'}</h2>
-          <p>Send this link to ${d.role === 'watcher' ? 'whoever wants to watch' : d.role === 'with' ? 'whoever you want to play with' : 'the person who plays that seat'} (Messages, email, anything). They open it and tap Join, and that\u2019s it.</p>${linkBox(d.link, 'Link')}
-          <p class="tl-sub">Keep this game open while you play together. If anyone\u2019s connection drops, it comes back by itself.</p><button data-tl="close">Done</button>`;
+        return `${back}<h2>${d.role === 'watcher' ? 'Watch link' : 'Your link'}</h2>${linkBox(d.link, 'Link')}
+          <p class="tl-sub">Keep this game open so they can join.</p><button data-tl="close">Done</button>`;
       }
       if (kind === 'join') {
         const by = d.by || 'Someone';
-        return `<h2>${esc(by)} invited you</h2><p>Join ${esc(d.by ? d.by + '\u2019s game' : 'their game')} of ${esc(h.title || 'this game')}. Every move shows on both screens.</p>
-          ${nameBox()}
-          <p class="tl-sub">Your own game on this device is kept and comes back when you leave.</p>
-          <button class="tl-go" data-tl="join">Join</button><button data-tl="nojoin">Not now</button>`;
+        return `<h2>${esc(by)} invited you</h2><p>Your own game is kept for when you leave.</p>
+          ${nameBox()}<button class="tl-go" data-tl="join">Join</button><button data-tl="nojoin">Not now</button>`;
       }
       if (kind === 'joining') return `<h2>${d.wait ? 'Almost there' : 'Joining\u2026'}</h2><p>${d.wait ? esc(d.by || 'The other person') + ' doesn\u2019t have the game open right now. You\u2019ll join as soon as they\u2019re back.' : 'Connecting to ' + esc(d.by || 'the game') + '\u2026'}</p><button data-tl="nojoin">Cancel</button>`;
-      if (kind === 'sendgame') {
-        if (d.tooBig) return `<h2>Send this game</h2><p>This game is too big to fit in a link.</p><button data-tl="close">Close</button>`;
-        return `<h2>Send this game as a link</h2><p>Whoever opens it gets this game exactly as it is now and can carry on from here. After their turn, they can send you a link back.</p>${linkBox(d.link, 'Game link')}<button data-tl="close">Done</button>`;
-      }
-      if (kind === 'opengame') return `<h2>Open this game?</h2><p>${esc((d.meta && d.meta.by) || 'Someone')} sent you a game of ${esc(h.title || 'this game')}. Opening it replaces the game in progress on this device.</p><button class="tl-go" data-tl="opengame">Open it</button><button data-tl="close">Not now</button>`;
-      if (kind === 'offline') return `<h2>You\u2019re offline</h2><p>Playing online needs the internet. Everything else works without it, so you can keep playing on this device, and send this game as a link once you\u2019re connected again.</p><button data-tl="close">OK</button>`;
+      if (kind === 'offline') return `<h2>You\u2019re offline</h2><p>Playing with others online needs the internet.</p><button data-tl="close">OK</button>`;
       if (kind === 'ended') return `<h2>${esc(d.title || 'The connection ended')}</h2><p>${esc(d.why || '')}</p><button data-tl="close">OK</button>`;
       if (kind === 'error') return `<h2>Something went wrong</h2><p>${esc(d.why || '')}</p><button data-tl="close">OK</button>`;
       return '';
@@ -379,16 +359,9 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       const box = () => scrim && scrim.querySelector('.tl-link');
       try {
         if (what === 'close') return closePanel();
-        if (what === 'together' || what === 'add') return openPanel(what);
+        if (['menu', 'together', 'add', 'online', 'watch'].includes(what)) return openPanel(what);
         if (what === 'mode') return setMode(+el.dataset.i, el.dataset.mode);
         if (what === 'kick') { const s = S.session, c = s && s.role === 'host' && s.conns[+el.dataset.i]; if (c) { try { c.send({ t: 'bye', removed: true }); } catch (e) { /* gone */ } setTimeout(() => c.close(), 300); } return; }
-        if (what === 'online' || what === 'watch' || what === 'sendgame') {
-          if (what !== 'sendgame') return openPanel(what);
-          const text = current(); if (text === null) return closePanel();
-          const inf = curInfo();
-          const code = await TL.net.pack({ v: 1, game: h.id, by: inf && inf.names ? inf.names.find((n, i) => mine(i)) : '', text });
-          return openPanel('sendgame', code.length > 60000 ? { tooBig: true } : { link: here() + '#tl-game=' + code });
-        }
         if (what === 'share' || what === 'copy') {
           const link = box() ? box().value : '';
           if (what === 'share' && root.navigator && navigator.share) { try { await navigator.share({ url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -398,7 +371,6 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         if (what === 'mkinvite') return await makeInvite(el.dataset.role);          // (awaited: a server that can't be reached is told in the panel)
         if (what === 'join') return doJoin(d);
         if (what === 'nojoin') { if (S.joining) S.joining.close(); S.joining = null; ownBack(!!S.own); return closePanel(); }
-        if (what === 'opengame') { clearHash(); closePanel(); put(d.text, false); toast('Here is the game ' + ((d.meta && d.meta.by) || 'you were sent') + '.'); return; }
         if (what === 'stop') { endSession('', true); closeRoom(); return closePanel(); }
       } catch (e) {
         openPanel('error', { why: e && e.message ? e.message : String(e) });
@@ -480,7 +452,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       if (!TL.net.supported()) return Promise.reject(new Error('Playing online works only on the library\u2019s own web page.'));
       return new Promise((ok, no) => {
         const net = useRoom({ code: TL.net.newId(12), key: TL.net.newId(18), name });
-        let done = false; const fail = () => { if (done) return; done = true; net.stop(); S.room = null; st.del('room'); no(new Error('The game server could not be reached. You can still play by sending the game back and forth: Play with others, then Send this game as a link.')); };
+        let done = false; const fail = () => { if (done) return; done = true; net.stop(); S.room = null; st.del('room'); no(new Error('The game server could not be reached. Try again in a moment.')); };
         const t = setTimeout(fail, 12000);
         net.on('open', () => { if (done) return; done = true; clearTimeout(t); saveRoom(); ok(); }).on('failed', n => { if (n >= 3) fail(); }).on('close', fail);
       });
@@ -661,7 +633,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
     // ---------------- links opened on this page ----------------
     async function readHash() {
       const hash = root.location.hash || '';
-      const room = /#tl-room=([A-Za-z0-9_-]{12,40})\.([A-Za-z0-9_-]+)/.exec(hash), game = TL.net.codeFrom(hash, 'tl-game');
+      const room = /#tl-room=([A-Za-z0-9_-]{12,40})\.([A-Za-z0-9_-]+)/.exec(hash);
       try {
         if (room) {
           const d = { code: room[1], inv: room[2] }, was = st.json('joined');
@@ -673,17 +645,12 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
           if (!x.open) { clearHash(); return openPanel('ended', { why: 'That game has ended. Ask for a new link.' }); }
           openPanel('join', Object.assign(d, { by: x.by }));
         } else if (/#tl-(join|reply)=/.test(hash)) { clearHash(); openPanel('ended', { title: 'That is an old link', why: 'Joining takes just one link now. Ask for a new one.' }); }
-        else if (game) {
-          const x = await TL.net.unpack(game);
-          if (!x || x.game !== h.id || typeof x.text !== 'string') throw new Error('That link is for a different game.');
-          openPanel('opengame', { text: x.text, meta: { by: x.by } });
-        }
       } catch (e) { clearHash(); openPanel('error', { why: 'That link could not be opened: ' + e.message }); }
     }
 
     // start: what is on the table now is the first snapshot
     const start = () => { onSaved(); resumeRoom(); readHash(); };
-    root.addEventListener('hashchange', () => { if (/#tl-(room|game|join|reply)=/.test(root.location.hash)) readHash(); });
+    root.addEventListener('hashchange', () => { if (/#tl-(room|join|reply)=/.test(root.location.hash)) readHash(); });
     if (st.get('joined') !== null && !/#tl-room=/.test(root.location.hash || '')) ownBack(false);          // (this page was a guest's and is now opened without the link)
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
     return api;

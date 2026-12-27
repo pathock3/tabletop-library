@@ -9,7 +9,7 @@ Contents: settings · reset game data · what belongs to what · where things li
 Patrick: "default to if we're making a new setting for a game. If it makes sense, make it part of the engine rather than adding settings for each specific game."
 
 - One Settings screen serves every game: `TL.settings.open()`. No game draws its own.
-- Sound, animation and text size are kept once for every game (`tl2-settings`). Prompts, tips and "Show every tip again" are the engine's rows too, but their value stays with the game.
+- Sound is kept once for every game (`tl2-settings`). There is no Animation speed and no Text size setting (Patrick, December 26, 2026): one good pace and size; the device's Reduce Motion still counts. Prompts, tips and "Show every tip again" are the engine's rows too, but their value stays with the game.
 - A game lists its rows in `table.settings` or `game.settings`, shared and its own mixed, **in whatever order suits that game**. A shared row it leaves out is added at the end, so a new one reaches every game. Reset game data always comes last.
 - A game with no sounds shows no Sound row.
 
@@ -24,7 +24,7 @@ The last row in Settings, for the game you are in and the profile playing.
 
 ## What belongs to what
 
-A *profile* is a person: every game's saves, campaigns, records, Pokédex, tips and choices are kept apart for each. A *save* is one game being played: its state, moves and log. A *device* keeps what is about the device: sound, animation, text size and language (`tl2-settings`), the name given to friends online (`tl2-name`), and which profile is playing now.
+A *profile* is a person: every game's saves, campaigns, records, Pokédex, tips and choices are kept apart for each. A *save* is one game being played: its state, moves and log. A *device* keeps what is about the device: sound (`tl2-settings`), the name given to friends online (`tl2-name`), and which profile is playing now.
 
 ## Where a profile's things live
 

@@ -133,6 +133,16 @@ test('playing together: up to 9 guests at once (10 people), and every one of the
   await wait(() => [host].concat(guests).every(w => n(w) === 2), 'the ninth guest\'s move on all ten screens');
 });
 
+test('play with others: every step goes back to the choices, also once the link is made; Done closes; no sending a game as a link', { skip }, async () => {
+  const host = page('https://backs.test'), T = host.TL.table, card = () => host.document.querySelector('.tl-card'), choices = () => !!card() && !!card().querySelector('[data-tl=together]') && !!card().querySelector('[data-tl=watch]'); host.move();
+  T.openPanel('menu'); assert.ok(choices()); assert.doesNotMatch(card().textContent, /as a link/); assert.ok(!card().querySelector('[data-tl=stop]'), 'nothing is shared yet');
+  for (const k of ['together', 'watch']) { click(host, `[data-tl=${k}]`); assert.ok(!choices() && !/Cancel/.test(card().textContent)); click(host, '.tl-back'); assert.ok(choices(), k + ': back'); }
+  click(host, '[data-tl=together]'); click(host, '[data-tl=mkinvite]'); await wait(() => host.document.querySelector('.tl-link'), 'the link'); const link = host.document.querySelector('.tl-link').value;
+  click(host, '.tl-back'); assert.ok(choices(), 'back from the link'); assert.ok(card().querySelector('[data-tl=stop]'), 'and it can be stopped'); assert.ok(T.state.room, 'the link goes on working');
+  click(host, '[data-tl=together]'); click(host, '[data-tl=mkinvite]'); await wait(() => host.document.querySelector('.tl-link'), 'the link again'); assert.equal(host.document.querySelector('.tl-link').value, link, 'the same one');
+  click(host, '[data-tl=close]'); assert.ok(!card()); T.openPanel('menu'); click(host, '[data-tl=stop]'); assert.equal(T.state.room, null);
+});
+
 test('playing together: one link lets several people in; a dropped connection and a reloaded page come back to their own place', { skip, timeout: 60000 }, async () => {
   const host = page('https://hostr.test'); host.move();
   const ann = await connect(host, 'https://annr.test', 'with', 'Ann'), hash = ann.location.hash;

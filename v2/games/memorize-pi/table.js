@@ -77,7 +77,7 @@ const MemorizePiTable = (() => {
     drawn(t) { if (!t.front && JSON.stringify(t.keep('progress', null)) !== JSON.stringify(t.view.s.progress)) t.save(NAME, t.view.s.progress); },
     motion: { ms: 380, enter: 'right' },          // (a row opens from its place on the grid; the next row slides in)
     tips: false, sounds: false, endSounds: false, frontMove: false, end: false,
-    settings: ['speed', 'text'],
+    settings: [],
     resets: [{ id: 'game', label: 'The row or run on the table' }, { id: 'progress', label: 'Progress', note: 'Rows cleared and the best Gauntlet', keys: ['look-progress'], with: ['game'] }],
   };
 })();

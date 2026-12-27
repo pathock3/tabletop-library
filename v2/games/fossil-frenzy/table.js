@@ -360,7 +360,7 @@ const TornTreasureTable = (() => {
     cover: t => { const g = read(t.view), s = t.v.skip; return !(!campaign(t.view) && s !== null && s !== undefined && (g.no === s + 1 || g.no === s)); },
     settings: ctx => { const C = ctx.campaign, all = !!C && LV.every(l => C.unlocked(l.id) || C.beaten(l.id));
       return ['sound', { use: 'hints', key: 'look-hints', note: 'Auto shows them until you have finished one game.' }, { use: 'again', run: () => TL.store('fossil-frenzy').del('look-tips') }].concat(C ? { id: 'unlock', label: all ? '\u2713 All opponents are unlocked' : 'Unlock all opponents\u2026', off: all, run: () => LV.forEach(l => C.unlock(l.id)),
-        ask: { title: 'Unlock all opponents?', text: 'Every level opens right away. Playing through the campaign, beating each opponent to unlock the next, is the intended way to learn the game. To lock them again, reset the campaign here.', yes: 'Unlock all', no: 'Keep the campaign as is', risky: false } } : [], 'speed', 'text'); },
+        ask: { title: 'Unlock all opponents?', text: 'Every level opens right away. Playing through the campaign, beating each opponent to unlock the next, is the intended way to learn the game. To lock them again, reset the campaign here.', yes: 'Unlock all', no: 'Keep the campaign as is', risky: false } } : []); },
     resets: [{ id: 'campaign', note: 'The opponents you beat or unlocked, and your top three against each' }, { id: 'game', keys: ['look-recall'] }, { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'Prompts, and the names and board of Pass & Play', keys: ['look-hints', 'look-games-finished', 'look-passplay'] }],
   };
 })();

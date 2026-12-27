@@ -103,12 +103,7 @@
       return { ok: true, out: r.out };
     }
     const ownTips = !!(OWN && OWN.tips === false);          // (a game's own screen gives its own first-time notes)
-    // Animation: Fast and Off reach the films a game's own stylesheet plays, too (the engine's own follow speed())
-    if (el.addEventListener) for (const t of ['animationstart', 'transitionrun']) el.addEventListener(t, e => {
-      const sp = shell.settings.speed; if (sp === 1 || !e.target.getAnimations) return;
-      for (const a of e.target.getAnimations()) { try { const T = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : {}; if (sp > 0.05) a.playbackRate = 1 / sp; else if (T.endTime === Infinity) a.pause(); else a.finish(); } catch (x) { /* it plays as it was */ } }
-    }, true);
-    const table = Table.create(el, Object.assign({ game: G, theme: o.theme, speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: tryMove, toast: t => shell.toast(t) }, ownOpts()));
+    const table = Table.create(el, Object.assign({ game: G, theme: o.theme, onMove: tryMove, toast: t => shell.toast(t) }, ownOpts()));
     // Face to face: two to four people share one iPad, each with their own side of the screen (the far side turned to
     // face them), all able to act at once. Chosen on the new-game screen (save.split); no pass-the-iPad covers.
     let panes = [];
@@ -124,7 +119,7 @@
       const turned = i => (seats.length === 2 ? i === 0 : i < 2);
       seats.forEach((seat, i) => {
         const P = doc.createElement('div'); P.className = 'tl-pane' + (turned(i) ? ' turned' : ''); splitBox.appendChild(P);
-        panes.push({ seat, el: P, table: Table.create(P, Object.assign({ game: G, theme: o.theme, turned: turned(i), speed: () => shell.settings.speed, textSize: () => shell.settings.text || 1, onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }, ownOpts(), OWN ? { onPlay: (mv, s) => playNow(mv, s !== undefined && s !== null ? s : seat) } : {})) });
+        panes.push({ seat, el: P, table: Table.create(P, Object.assign({ game: G, theme: o.theme, turned: turned(i), onMove: mv => tryMove(mv, seat), toast: t => shell.toast(t) }, ownOpts(), OWN ? { onPlay: (mv, s) => playNow(mv, s !== undefined && s !== null ? s : seat) } : {})) });
       });
     }
     el.appendChild(shell.el);                // the shell sits over the table
@@ -225,7 +220,6 @@
     // ---- the game log, replays and bug reports ----
     const record = () => ({ seed: save.seed, seats: nSeats(), opts: save.opts, steps: allSteps() });
     const allSteps = () => TL.pack.whole(save).steps;          // (the oldest are packed: pack.js)
-    function showLog() { shell.sheet('Game log', TL.pack.whole(save).log, { empty: 'No moves yet.', buttons: save.steps ? [{ label: 'Watch a replay of this game', value: 'replay' }] : [] }).then(v => { if (v === 'replay') startReplay(); else resume(); }); }
     // o.onDone: called when the replay is closed (a game's own end screen comes back); o.play: it starts playing at once
     function startReplay(o = {}) {
       if (!save || !save.steps) return false;
@@ -240,7 +234,7 @@
       bar.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; const r = b.dataset.r;
         if (r !== 'play' && replaying.timer) { clearInterval(replaying.timer); replaying.timer = null; bar.querySelector('[data-r=play]').textContent = '▶'; }
         if (r === 'start') go(0); if (r === 'back') go(replaying.at - 1); if (r === 'next') go(replaying.at + 1);
-        if (r === 'play') { if (replaying.timer) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; } else { b.textContent = '⏸'; replaying.timer = setInterval(() => { if (replaying.at >= replaying.n) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; return; } go(replaying.at + 1); }, 700 * Math.max(0.3, shell.settings.speed)); } }
+        if (r === 'play') { if (replaying.timer) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; } else { b.textContent = '⏸'; replaying.timer = setInterval(() => { if (replaying.at >= replaying.n) { clearInterval(replaying.timer); replaying.timer = null; b.textContent = '▶'; return; } go(replaying.at + 1); }, 700); } }
         if (r === 'done') stopReplay(); });
       go(0);
       if (o.onDone) { const b = bar.querySelector('[data-r=done]'); if (b) b.textContent = 'Back to the end'; }
@@ -279,12 +273,12 @@
       if (TL.sound && !(OWN && OWN.sounds === false)) {          // (a game whose v1 screen had no sounds keeps it that way)
         const snd = G.soundFor ? G.soundFor(before, state, mv, seat) : undefined;
         if (snd === undefined) TL.sound.play((mv.ui && mv.ui.sound) || (G.sounds || {})[mv.move] || 'place');
-        else for (const x of [].concat(snd || [])) { const one = typeof x === 'string' ? { name: x } : x; const go = () => TL.sound.play(one.name, one); if (one.delay) setTimeout(go, one.delay * Math.max(0.2, shell.settings.speed)); else go(); }
+        else for (const x of [].concat(snd || [])) { const one = typeof x === 'string' ? { name: x } : x; const go = () => TL.sound.play(one.name, one); if (one.delay) setTimeout(go, one.delay); else go(); }
       }
       if (G.fxFor) { const f = G.fxFor(before, state, mv, seat); if (f && (!Array.isArray(f) || f.length)) setTimeout(() => { if (panes.length) panes.forEach(p => p.table.fx(f)); else table.fx(f); }, 0); }
       if (r.out && typeof r.out === 'object' && r.out.say) shell.toast(r.out.say);
       if (G.tipsFor && !ownTips) for (const id of G.tipsFor(state, mv, seat) || []) if (shell.tip(id)) break;
-      if (lesson && humans().includes(seat) && lessonStep() && lessonStep().move && lessonAllows(mv)) { lesson.i++; setTimeout(showLesson, 300 * shell.settings.speed); }
+      if (lesson && humans().includes(seat) && lessonStep() && lessonStep().move && lessonAllows(mv)) { lesson.i++; setTimeout(showLesson, 300); }
       write(true);
       after();
     }
@@ -316,7 +310,7 @@
           if (state !== was || passive || screen !== 'table') return;
           if (shell.busy()) { autoMoves(); return; }
           const r = TL.apply(G, state, i, mv); if (r.ok) commit(r, mv, i);
-        }, mv.ui.auto * Math.max(0.2, shell.settings.speed));
+        }, mv.ui.auto);
         return;
       }
     }
@@ -327,14 +321,14 @@
       for (const d of Object.values(drivers)) d.cancel();
       const R = G.resultText ? G.resultText(state, names()) : defaultResult();
       const ownEnd = !!(OWN && OWN.endSounds === false);
-      if (C && G.campaignResult) { const news = C.apply(G.campaignResult(state, { level: save.opts && save.opts.level, progress: save.opts && save.opts.progress }) || {}, camp); if (news.length) { R.lines = (R.lines || []).concat(news); R.news = news; if (TL.sound && !ownEnd) setTimeout(() => TL.sound.play('win'), 900 * shell.settings.speed); } }
+      if (C && G.campaignResult) { const news = C.apply(G.campaignResult(state, { level: save.opts && save.opts.level, progress: save.opts && save.opts.progress }) || {}, camp); if (news.length) { R.lines = (R.lines || []).concat(news); R.news = news; if (TL.sound && !ownEnd) setTimeout(() => TL.sound.play('win'), 900); } }
       if (!R.scores && state.summary) R.scores = { rows: state.summary.rows.map(r => ({ name: names()[r.seat] || 'Player ' + (r.seat + 1), lines: r.lines, total: r.total })) };
       const openSum = el.querySelector('.tt-summary'); if (openSum) openSum.remove();
       const mineWon = (() => { const res = G.result(state) || {}; const w = [].concat(res.winner !== undefined ? res.winner : res.winners || []); return w.some(i => humans().includes(i)); })();
       if (TL.sound && !ownEnd) TL.sound.play(mineWon || humans().length !== 1 ? 'win' : 'lose');
       const previous = G.result(state);
       const lvDone = camp && save.opts && save.opts.level ? (camp.levels || []).find(l => l.id === save.opts.level) : null, beat = R.news && R.news.some(x => / beaten$/.test(x)) && lvDone && lvDone.story && lvDone.story.after;
-      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (table.end && G.table.end !== false ? (r, x) => table.end(R, x) : () => shell.end(R))(R, { result: G.result(state), names: names(), news: R.news || [], level: save.opts && save.opts.level, options: save.opts && save.opts.options, campaign: C, camp, players: players(), sound: (n, x) => TL.sound && TL.sound.play(n, x) })).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); else if (a && a.action === 'new') newGame(a.players || players(), { previous, options: a.options, level: a.level, split: save.split }); }), 700 * shell.settings.speed);
+      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (table.end && G.table.end !== false ? (r, x) => table.end(R, x) : () => shell.end(R))(R, { result: G.result(state), names: names(), news: R.news || [], level: save.opts && save.opts.level, options: save.opts && save.opts.options, campaign: C, camp, players: players(), sound: (n, x) => TL.sound && TL.sound.play(n, x) })).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); else if (a && a.action === 'new') newGame(a.players || players(), { previous, options: a.options, level: a.level, split: save.split }); }), 700);
     }
     function defaultResult() {
       const r = G.result(state) || {}, w = [].concat(r.winner !== undefined ? r.winner : r.winners || []);
@@ -351,7 +345,7 @@
       const act = TL.active(G, state);
       const botSeats = act.filter(i => players()[i] && players()[i].kind === 'bot');
       for (const i of botSeats) {
-        const d = drivers[i] || (drivers[i] = new TL.bots.Driver({ speed: 1 / Math.max(0.2, shell.settings.speed) }));
+        const d = drivers[i] || (drivers[i] = new TL.bots.Driver());
         if (d.busy) continue;
         d.schedule(() => {
           if (shell.busy()) { setTimeout(tick, 400); return; }
@@ -511,9 +505,9 @@
     // a game's own main menu (G.table.front): Continue, or a new game with its players and options
     const ownFront = !!(G.table && G.table.front);
     let curFront = null, frontNo = 0;
-    // a game that arrives while the front screen is up (joining someone online, a game sent as a link): the front screen goes
+    // a game that arrives while the front screen is up (joining someone online): the front screen goes
     function dropFront() { frontNo++; if (curFront) curFront.remove(); curFront = null; shell.dropStart(); }
-    const camOpts = { speed: () => shell.settings.speed, reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) };
+    const camOpts = { reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) };
     function ownStart() {
       const F = doc.createElement('div'); F.className = 'tl-front'; F.style.cssText = 'position:absolute;inset:0;z-index:50;'; el.appendChild(F);
       openCampaign();
@@ -521,21 +515,18 @@
       // the saved game, read for a front screen's Continue (its state as the game keeps it, its players), or null
       const savedGame = () => { const r = readSave(savedText()); return r.ok ? { state: r.state, players: r.x.players, over: G.isOver(r.state) } : null; };
       const ctx = { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], files: files ? filesFor() : null };
-      const asked = new Promise(resolve => TL.scene.create(F, { game: G, front: ctx, resolve, speed: () => shell.settings.speed, onMenu: id => openMenu(id) }));
+      const asked = new Promise(resolve => TL.scene.create(F, { game: G, front: ctx, resolve, onMenu: id => openMenu(id) }));
       return asked.then(c => { if (TL.camera && OWN.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
     }
     // ---- the menu ----
     // One menu per game (Patrick, 2026-12-25). A game with its own menu lists these rows in it (t.menu, scene.js: TL.menu.items,
     // below); a game without one gets shell.js's menu with the same rows. Nothing opens a second menu.
-    //   online  Play with others: playing together, one seat each, watching, sending the game (table.js)
-    //   log     Game log, with its replay       replay  just the replay, for a game that has a log of its own
+    //   online  Play with others: playing together, one seat each, watching (table.js)
     //   report  Report a problem
-    function menuItems(o2 = {}) {
+    function menuItems() {
       const S = session(), n = S && S.role === 'host' ? S.conns.length : 1, items = [];
       if (TL.table && TL.table.openPanel) items.push({ id: 'online', icon: '\ud83d\udc65', label: !S ? 'Play with others' : S.role === 'watcher' ? 'Watching ' + (S.peerName || 'a game') : S.role === 'host' ? 'Playing with others (' + n + ')' : 'Playing with ' + (S.peerName || 'the host'), run: () => { TL.table.openPanel('menu'); resume(); } });
       if (state && state.scoreHistory && state.scoreHistory.length) items.push({ id: 'scores', icon: '\ud83c\udfc6', label: 'Scores', run: () => { const t = TL.scoring.totals(state); shell.sheet('Scores', state.scoreHistory.map(r => r.label + ': ' + Object.entries(r.scores).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')).concat(['Total: ' + Object.entries(t).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')])).then(resume); } });
-      if (save && save.log && !o2.ownLog) items.push({ id: 'log', icon: '\ud83d\udcdc', label: 'Game log and replay', run: showLog });
-      if (save && save.steps && o2.ownLog) items.push({ id: 'replay', icon: '\u23ee\ufe0f', label: 'Watch a replay', run: () => startReplay() });
       if (TL.csv && TL.csv.links && Object.keys(TL.csv.links()).length) items.push({ id: 'sheets', icon: '\ud83d\udcc4', label: 'Reload the sheets from Google Sheets', off: root.navigator && root.navigator.onLine === false ? 'Needs the internet' : '', run: () => { if (root.navigator && root.navigator.onLine === false) { shell.toast('Reloading the sheets needs the internet. The sheets built into the game still work.'); return resume(); } shell.toast('Fetching the sheets\u2026'); TL.csv.reload().then(r => { shell.sheet('Sheets', r.concat(['The page starts again to use them.'])).then(() => root.location.reload()); }).catch(e => { shell.toast('The sheets did not load: ' + (e && e.message || e)); resume(); }); } });
       if (TL.csv && TL.csv.overridden && TL.csv.overridden().length) items.push({ id: 'sheets-built', icon: '\ud83d\udcc4', label: 'Use the sheets built into the page', run: () => { TL.csv.useBuilt(); root.location.reload(); } });
       if (save && save.steps) items.push({ id: 'report', icon: '\ud83d\udee0\ufe0f', label: 'Report a problem', run: bugReport });
@@ -543,7 +534,7 @@
     }
     function openMenu(id) {
       for (const d of Object.values(drivers)) d.pause();
-      if (id) { const it = menuItems().concat(menuItems({ ownLog: true })).find(x => x.id === id); if (it && !it.off) it.run(); else resume(); return; }
+      if (id) { const it = menuItems().find(x => x.id === id); if (it && !it.off) it.run(); else resume(); return; }
       shell.menu({ items: menuItems(), onNew: () => { resume(); toStart(); }, onClose: resume, onSettings: back => openSettings(back) });
     }
     TL.menu = {

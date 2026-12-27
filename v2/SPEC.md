@@ -15,7 +15,7 @@ The index to the engine's description. It says what is true now, not how it got 
 | 3.8 | declare a game's physical pieces, or export to Tabletop Simulator | `spec/tabletop-simulator.md` |
 | 3.9 | need a token, counter, track, card or card back | `spec/parts.md` |
 | 3.10 | write tests, record games, check balance | `spec/testing.md` |
-| 4 | touch online play, watching or play by link | `spec/online.md` |
+| 4 | touch online play or watching | `spec/online.md` |
 
 ## What the engine is for
 

@@ -80,7 +80,6 @@ const StackjackTheme = String.raw`
 .opts2 { display: flex; flex-direction: column; gap: 8px; width: 100%; align-items: center; } .opts2 .big { width: 100%; max-width: 420px; }
 .pickrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; } .pickrow .small { width: 100%; color: var(--dim); } .pickc { padding: 2px; border-radius: 10px; } .pickc .t-card { --w: calc(84px * var(--u, 1)); } .showrow .t-card { --w: calc(84px * var(--u, 1)); }
 .decklist { width: 100%; max-height: 52vh; overflow-y: auto; text-align: left; } .drow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,.12); } .drow .small { width: 100%; color: var(--dim); font-size: 12px; }
-.logsheet .logbody { width: 100%; max-height: 56vh; overflow-y: auto; text-align: left; } .ll { padding: 3px 0; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
 /* ---- draft ---- */
 .draft { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: calc(8px * var(--u, 1)); text-align: center; } .draft .t-title { margin: 0; color: var(--gold); font-size: calc(30px * var(--u, 1)); } .dsub { margin: 0; color: var(--dim); font-size: calc(18px * var(--u, 1)); }
 .market { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: calc(12px * var(--u, 1)); justify-content: center; align-content: center; } .mk { padding: 3px; border-radius: 14px; } .mk.canpick { outline: 4px dashed var(--gold); outline-offset: 2px; }

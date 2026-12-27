@@ -11,13 +11,13 @@ const { GAMES, world, skip, later, page, tap, button } = require('./pages');
 const plain = x => JSON.parse(JSON.stringify(x));
 
 test('settings: kept once for every game; until one is changed, what the games kept one by one still counts', () => {
-  const { TL, box } = world(null, { 'tl2-one-more-settings': '{"sound":true,"speed":0.5,"text":1,"lang":"auto"}', 'tl2-stackjack-settings': '{"sound":true,"speed":0.5}', 'tl2-kingslayer-settings': '{"sound":true,"speed":0.01,"text":1.2}',
+  const { TL, box } = world(null, { 'tl2-one-more-settings': '{"sound":true,"speed":0.5}', 'tl2-stackjack-settings': '{"sound":true,"speed":0.5}', 'tl2-kingslayer-settings': '{"sound":true,"speed":0.01,"text":1.2}',
     'tl2-advanced-counting-look-sound': 'off', 'tl2-thrift-shop-look-settings': '{"bots":3,"sound":"loud","botSpeed":"fast"}' });
-  assert.deepEqual(plain(TL.settings.values), { sound: false, speed: 0.5, text: 1.2 }, 'a choice made in any game counts; where two differ, the one more games have');
+  assert.deepEqual(plain(TL.settings.values), { sound: false }, 'a choice made in any game counts; an old animation speed or text size does not');
   assert.equal(box.localStorage.getItem('tl2-settings'), null, 'nothing is written until something is changed');
   const told = []; TL.settings.on(v => told.push(v.sound));
   TL.settings.set('sound', true); TL.settings.set('speed', 7);
-  assert.deepEqual(JSON.parse(box.localStorage.getItem('tl2-settings')), { sound: true, speed: 0.5, text: 1.2 }); assert.deepEqual(told, [true]);
+  assert.deepEqual(JSON.parse(box.localStorage.getItem('tl2-settings')), { sound: true }); assert.deepEqual(told, [true]);
   const again = world(null, Object.fromEntries(box.localStorage._m));
   assert.equal(again.TL.settings.values.sound, true, 'from then on only the shared ones are read');
 });
@@ -25,7 +25,7 @@ test('settings: kept once for every game; until one is changed, what the games k
 for (const id of GAMES) test('settings: ' + id + ' lists its rows in its own order, with every shared one, and Reset game data last', () => {
   const w = world(id), rows = w.TL.settings.rows(w.G, w.TL.store(id), { inGame: false }), ids = rows.map(r => r.id || r.heading);
   assert.equal(ids[ids.length - 1], 'reset'); assert.equal(new Set(ids).size, ids.length, 'no row twice: ' + ids);
-  for (const k of ['speed', 'text']) assert.ok(ids.includes(k), k); assert.ok(!ids.includes('lang'), 'no Language row: games follow the device (Patrick)'); assert.ok(!ids.includes('undo'), 'Undo is always Fair play (Patrick)');
+  for (const k of ['speed', 'text']) assert.ok(!ids.includes(k), k + ': no such row (Patrick)'); assert.ok(!ids.includes('lang'), 'no Language row: games follow the device (Patrick)'); assert.ok(!ids.includes('undo'), 'Undo is always Fair play (Patrick)');
   assert.equal(ids.includes('sound'), !((w.G.table || {}).sounds === false && !w.G.table.sound), 'the sound switch shows where there are sounds');
   for (const r of rows) {
     if (r.heading || r.reset || r.run) continue;
@@ -78,10 +78,10 @@ test('reset: the whole game goes, nothing else does, and version 1\'s saves do n
   fresh.TL.saves.carry('pokemon-roll', 'look-carried', [['look-dex', 'tl2-pokemon-roll-dex', 'pokemon-roll-dex']]); assert.equal(fresh.box.localStorage.getItem('tl2-pokemon-roll-look-dex'), '{"1":1}');
 });
 test('reset: only what is ticked goes, with what cannot stay without it; settings still read from the old names are kept first', () => {
-  const { TL, box, G } = world('advanced-counting', { 'tl2-advanced-counting-look-records': '{}', 'tl2-advanced-counting-game': 'g', 'tl2-advanced-counting-settings': '{"text":1.4}' }), ls = box.localStorage;
+  const { TL, box, G } = world('advanced-counting', { 'tl2-advanced-counting-look-records': '{}', 'tl2-advanced-counting-game': 'g', 'tl2-advanced-counting-settings': '{"sound":false}' }), ls = box.localStorage;
   TL.saves.reset(G, ['scores'], 5);
   assert.equal(ls.getItem('tl2-advanced-counting-look-records'), null); assert.equal(ls.getItem('tl2-advanced-counting-game'), 'g');
-  assert.equal(JSON.parse(ls.getItem('tl2-settings')).text, 1.4);
+  assert.equal(JSON.parse(ls.getItem('tl2-settings')).sound, false);
   const ff = world('fossil-frenzy'); assert.deepEqual(plain(ff.TL.saves.closure(ff.TL.saves.parts(ff.G), ['campaign'])).sort(), ['campaign', 'game'], 'a campaign game left on the table would unlock levels in the new campaign');
 });
 
@@ -108,10 +108,10 @@ for (const id of GAMES) test('the page: ' + id + ' opens Settings from its own s
     const card = () => p.d.querySelector('.sh-card[aria-label="Settings"]');
     assert.ok(card(), 'the engine\'s Settings screen'); assert.equal(p.d.querySelectorAll('.sh-card[role=dialog]').length, 1);
     // each choice can be picked, and shows as picked
-    const n = card().querySelectorAll('.sh-seg').length; assert.ok(n >= 2);
+    const n = card().querySelectorAll('.sh-seg').length; 
     for (let i = 0; i < n; i++) { const seg = card().querySelectorAll('.sh-seg')[i], off = [...seg.querySelectorAll('button:not(.on)')]; if (!off.length) continue; const label = seg.getAttribute('aria-label'), pick = label === 'Language' ? off.find(b => /English/.test(b.textContent)) : off[off.length - 1], want = pick.textContent; tap(p, pick); const now = [...card().querySelectorAll('.sh-seg')].find(s => s.getAttribute('aria-label') === label); assert.equal(now.querySelector('.on').textContent, want, label); }
     for (const x of card().querySelectorAll('[data-run]')) if (!/\u2026$|gallery|rules/i.test(x.textContent)) { tap(p, card().querySelector(`[data-run="${x.dataset.run}"]`)); }
-    assert.ok(p.all()['tl2-settings'], 'the shared ones are kept in one place'); assert.equal(p.all()['tl2-' + id + '-settings'], undefined);
+    if (card().querySelector('[aria-label=Sound]')) assert.ok(p.all()['tl2-settings'], 'the shared one is kept in one place'); assert.equal(p.all()['tl2-' + id + '-settings'], undefined);
     // Reset game data: everything ticked; keeping the data is the big button and changes nothing
     tap(p, card().querySelector('[data-a=reset]')); await later(20);
     let ask = p.d.querySelector('.sh-card[aria-label="Reset game data"]'); assert.ok(ask);
@@ -122,7 +122,7 @@ for (const id of GAMES) test('the page: ' + id + ' opens Settings from its own s
     tap(p, card().querySelector('[data-a=reset]')); await later(20);
     ask = p.d.querySelector('.sh-card[aria-label="Reset game data"]'); assert.equal(ask.querySelector('.danger').textContent, 'Reset the whole game'); tap(p, ask.querySelector('.danger')); await later(40);
     assert.ok(p.w.RELOADED, 'the page starts again');
-    const after = p.all(); assert.deepEqual(Object.keys(after).filter(k => k.startsWith('tl2-' + id + '-')), []); assert.equal(after['tl2-other-game'], 'x'); assert.equal(after['tl2-settings'], before['tl2-settings']);
+    const after = p.all(); assert.deepEqual(Object.keys(after).filter(k => k.startsWith('tl2-' + id + '-')), []); assert.equal(after['tl2-other-game'], 'x'); assert.equal(after['tl2-settings'], before['tl2-settings'] || '{"sound":true}');
     assert.deepEqual(p.errors, []);
     // and opens as new
     const q = await page(id, after); try { assert.ok(q.d.body.textContent.length > 20); assert.ok(!button(q, /^Continue/)); assert.deepEqual(q.errors, []); } finally { q.close(); }

@@ -166,7 +166,7 @@ test('offline copy: saved once online, both libraries and every v2 game open in 
   }
   for (const p of GAME_PAGES) await opens(d.w, p, SITE);
   assert.equal((await d.w.get('/assets/apple-touch-icon.png', { navigate: false })).status, 200);
-  assert.equal((await d.w.get('/v2/games/one-more/?x=1#tl-game=abc')).status, 200, 'a game link with something after the address still opens');
+  assert.equal((await d.w.get('/v2/games/one-more/?x=1#tl-room=abc')).status, 200, 'a link to a game with something after the address still opens');
   const missing = await d.w.get('/v2/games/not-a-game/');
   assert.equal(missing.status, 503); assert.match(await missing.text(), /isn\u2019t saved on this device/);
 });

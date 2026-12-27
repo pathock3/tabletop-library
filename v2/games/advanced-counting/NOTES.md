@@ -18,7 +18,7 @@ Everything you see and tap: the fan of cards on the main menu, the High Scores w
 
 - The main menu (below).
 - The engine keeps the round: Undo, online play (play together, or let someone watch) and the round saved after every move.
-- The game menu also has the engine's rows: Play with others, Game log and replay, Report a problem.
+- The game menu also has the engine's rows: Play with others, Report a problem.
 
 ## Known limits
 

@@ -159,7 +159,6 @@ const StackjackTable = (() => {
   const sheets = {
     help: (t, from) => ({ stay: true, look: 'wide-sheet', kids: [t.title('How to Play'), t.col(D.texts.steps.map((x, i) => t.box([t.text(String(i + 1), 'num'), t.box([t.title(x.title, 'h3'), t.text(x.text, 'p')]), t.row(steps(t, i), 'vis')], 'step')), 'steps'), big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')] }),
     tip: (t, q) => ({ stay: true, kids: [t.title(q.title), t.text(q.text, 'p'), close(t, 'Got it', 'gold')] }),
-    log: t => ({ live: true, look: 'logsheet', kids: [t.title('Log', 'h3'), t.scroll(game(t).log.slice(-60).reverse().map(l => t.text(l.t, 'll')), 'logbody'), close(t, 'Close')] }),
     deck(t) {
       const s = game(t), list = E.deckList(s, ME), count = {}; list.forEach(id => { count[id] = (count[id] || 0) + 1; });
       const ids = Object.keys(count).sort((a, b) => (DEF[a].cat === 'Number card') - (DEF[b].cat === 'Number card') || DEF[a].name.localeCompare(DEF[b].name));
@@ -172,7 +171,7 @@ const StackjackTable = (() => {
         use ? big(t, 'Use ' + d.name, { tap: 'act ' + use.id, shut: true }, 'gold') : null, close(t, 'Close', 'ghost')] };
     },
   };
-  const menu = t => [close(t, 'Back to the game', 'gold')].concat(t.menu([big(t, 'How to Play', { open: 'help', arg: 'menu' }), { engine: { ownLog: true } }, big(t, 'Log', { open: 'log' }), big(t, 'Settings', { do: 'settings' }), big(t, 'Main Menu', { do: 'home' }, 'ghost')], 'big'));
+  const menu = t => [close(t, 'Back to the game', 'gold')].concat(t.menu([big(t, 'How to Play', { open: 'help', arg: 'menu' }), 'engine', big(t, 'Settings', { do: 'settings' }), big(t, 'Main Menu', { do: 'home' }, 'ghost')], 'big'));
 
   // the first-time tips, the most important first
   function tip(t) {
@@ -196,7 +195,7 @@ const StackjackTable = (() => {
     motion: { ms: 420, from: (id, zone) => (zone ? 'pile-' + zone.slice(5) : null), glow: true },
     carry: [['look-tips', 'tabletop-library-stackjack-tips']],          // (once: the tips already seen in the old game)
     tips: false, sounds: false, endSounds: false, end: false,
-    settings: [{ use: 'again', note: 'As if it were your first game' }, 'speed', 'text'],
+    settings: [{ use: 'again', note: 'As if it were your first game' }],
     resets: [{ id: 'game', keys: ['look-save'] }, { id: 'tips', keys: ['look-tips'] }],
   };
 })();

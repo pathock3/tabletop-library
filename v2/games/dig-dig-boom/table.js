@@ -193,7 +193,7 @@ const DigDigBoomTable = (() => {
   function menuPart(x) {
     if (!x.S.menu) return null; const t = x.t, on = !t.front;
     return [box('gmenu-back', null, Object.assign({ key: x.key('menuback') }, tap(x, 'shut'))), box('gmenu', [btn('', 'Back to the game', tap(x, 'shut')), x.panel === 'dig' && btn('', 'Undo', Object.assign({ off: !undoReady(x) }, tap(x, 'undo'))),
-      on && t.menu([{ engine: {} }], '').map(m => Object.assign(m, { also: () => { x.S.menu = false; } })), btn('', 'How to play', tap(x, 'help')), on && btn('', 'Settings', { do: 'settings' }), btn('', 'Main menu', t.front ? { run: t => leavePlay(t) } : { do: 'home' })], { key: x.key('menu') })];
+      on && t.menu(['engine'], '').map(m => Object.assign(m, { also: () => { x.S.menu = false; } })), btn('', 'How to play', tap(x, 'help')), on && btn('', 'Settings', { do: 'settings' }), btn('', 'Main menu', t.front ? { run: t => leavePlay(t) } : { do: 'home' })], { key: x.key('menu') })];
   }
   const undoReady = x => (x.play ? !!(x.play.undo && x.play.undo.dig === digOf(x.st) && !x.st.over) : !!(x.old.undo && x.old.undo[x.i]));
   function helpPart(x) {
@@ -590,7 +590,7 @@ const DigDigBoomTable = (() => {
   }
   function morePanel(t) {
     const top = t.keep('ddb.solo.best', null) || { survived: 0, gems: 0 }, on = going(t), g = t.keep('ddb.bestgame.v1', null), row = (title, note, control) => box('srow', [box('stext', [b(title), note && box('', note)]), control]);
-    return box('panel setup settings', [headed('More', 'menu', '‹ Main menu'), box('scroll', [box('slist', [row('Settings', 'Tips, animation, and reset game data', btn('btn alt', 'Open', { do: 'settings' })), row('The cards', 'Every card, as designed', btn('btn alt', 'See the cards', { run: t => goTo(t, 'cards') })),
+    return box('panel setup settings', [headed('More', 'menu', '‹ Main menu'), box('scroll', [box('slist', [row('Settings', 'Tips and reset game data', btn('btn alt', 'Open', { do: 'settings' })), row('The cards', 'Every card, as designed', btn('btn alt', 'See the cards', { run: t => goTo(t, 'cards') })),
       g && row('Your best game', `Final score ${g.score}${g.won ? ' · a win' : ''} · ${new Date(g.at).toLocaleDateString()}`, btn('btn alt', 'See it', { run: t => { try { t.v.best = Match.load(A.ALL, g.match); t.v.s[0] = blank(); t.v.at = 'done'; } catch (e) { t.v.best = null; } } })),          // (a card has changed since: it cannot be shown)
       row('Playtest', `Pick any cards and try one Dig${on ? '. Starting one replaces your game in progress' : ''}${top.survived || top.gems ? `. Best: ${top.survived} Monsters survived · ${top.gems} gems banked` : ''}`,
         { is: 'button', look: 'btn alt', key: 'playtest', text: 'Playtest', confirm: on ? 'Tap again to replace your game' : undefined, run: t => { if (t.saved && !t.v.dropped) { t.store.del('game'); t.v.dropped = true; } t.v.play = Object.assign(newPlay(), t.v.play, { st: null, at: 'setup' }); savePlay(t); goTo(t, 'setup'); } })]), box('para vers', `Version ${t.build}`)])]);
@@ -664,7 +664,7 @@ const DigDigBoomTable = (() => {
     const shows = m.runs.p1, close = { run: t => { t.v.menu = false; } };
     return box('duel' + (side ? ' side' : ''), [room(1, 'top'), box('duelband ' + (full ? 'full' : 'slim'), box('pbar' + (full ? '' : ' mid'), [full && box('lb', strip({ t, m }, Object.assign({}, shows, { me: '' }), null), { label: 'Leaderboard' }), pause], side ? { style: { width: px(t.H - 16) } } : {})), room(0, 'bottom'),
       t.v.roll && box('duelroll', [Object.assign(rolls('escape' + t.v.roll.key, t.v.roll.n, 12, 70)), box('rolltxt', ['Escape Bonus: ', b(String(t.v.roll.n), 'in'), ' gems for everyone who banked'])], { key: 'duelroll' }),
-      t.v.menu && [box('duelmenuback', null, Object.assign({ key: 'duelmenuback' }, close)), box('duelmenu', [btn('', 'Back to the game', close), btn('', 'Settings', { do: 'settings' }), t.menu([{ engine: {} }], '').map(q => Object.assign(q, { also: t => { t.v.menu = false; } })), { is: 'button', text: 'Main menu', key: 'leave', confirm: 'Tap again to leave the game', do: 'home' }, small('Your game is kept: Continue brings you back.')], { key: 'duelmenu' })]]);
+      t.v.menu && [box('duelmenuback', null, Object.assign({ key: 'duelmenuback' }, close)), box('duelmenu', [btn('', 'Back to the game', close), btn('', 'Settings', { do: 'settings' }), t.menu(['engine'], '').map(q => Object.assign(q, { also: t => { t.v.menu = false; } })), { is: 'button', text: 'Main menu', key: 'leave', confirm: 'Tap again to leave the game', do: 'home' }, small('Your game is kept: Continue brings you back.')], { key: 'duelmenu' })]]);
   }
 
   // ---------------- what goes on by itself ----------------
@@ -706,7 +706,7 @@ const DigDigBoomTable = (() => {
     // what this device kept for the game before it was on the engine: your best game, your personal bests, the names, the tips you have seen, Teach me how to play
     carry: ['ddb.solo.best', 'ddb.bestgame.v1', 'ddb.duel.names', 'ddb.tips.seen', 'ddb.teach', 'ddb.played'].map(k => ['look-' + k, k]),
     tips: false, autoMoves: false, endSounds: false, sounds: false, split: false,
-    settings: ctx => [{ use: 'again', note: 'And Teach me how to play is ticked for the next game', run: () => { const s = ctx.store || TL.store('dig-dig-boom'); s.setJSON(NS + 'tips.seen', {}); s.setJSON(NS + 'teach', 1); s.del(NS + 'played'); } }, 'speed', 'text'],
+    settings: ctx => [{ use: 'again', note: 'And Teach me how to play is ticked for the next game', run: () => { const s = ctx.store || TL.store('dig-dig-boom'); s.setJSON(NS + 'tips.seen', {}); s.setJSON(NS + 'teach', 1); s.del(NS + 'played'); } }],
     resets: [
       { id: 'game', note: 'And a Playtest you left', keys: [NS + 'solo.save.v1', NS + 'duel.save.v1'] }, { id: 'best', label: 'Your best game', note: 'And your best Playtest', keys: [NS + 'solo.best', NS + 'bestgame.v1'] },
       { id: 'tips', keys: [NS + 'tips.seen', NS + 'teach', NS + 'played'] }, { id: 'choices', label: 'Player names', note: 'For the two-player game', keys: [NS + 'duel.names'] }],

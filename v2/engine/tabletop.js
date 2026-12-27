@@ -252,8 +252,6 @@
 .tt-chip.on { background: #6b4bd8; border-color: #a58cff; color: #fff; }
 .tt-row { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 .tt-btn.quiet { background: #3a3150; color: #fff; box-shadow: none; }
-[data-text="1.2"] .tt-banner, [data-text="1.2"] .tt-label, [data-text="1.2"] .tt-btn, [data-text="1.2"] .tt-who, [data-text="1.2"] .tt-count, [data-text="1.2"] .tt-offer-text, [data-text="1.2"] .tt-chips, [data-text="1.2"] .tt-show-box { zoom: 1.2; }
-[data-text="1.4"] .tt-banner, [data-text="1.4"] .tt-label, [data-text="1.4"] .tt-btn, [data-text="1.4"] .tt-who, [data-text="1.4"] .tt-count, [data-text="1.4"] .tt-offer-text, [data-text="1.4"] .tt-chips, [data-text="1.4"] .tt-show-box { zoom: 1.4; }
 .tt [data-tl-btn]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .tt * { animation-duration: .01s !important; transition-duration: .01s !important; } }
 @keyframes tt-point { 0%, 100% { box-shadow: 0 0 0 3px #ffd23f, 0 0 0 0 rgba(255,210,63,.7); } 50% { box-shadow: 0 0 0 3px #ffd23f, 0 0 0 14px rgba(255,210,63,0); } }
@@ -567,7 +565,6 @@
     function render(f) {
       const prevFrame = frame;
       frame = f; G = gestures(f.moves || []);
-      R.dataset.text = String(o.textSize ? o.textSize() : 1);
       R.classList.toggle('tt-coach', !!f.coach);
       const mk = JSON.stringify((f.moves || []).map(m => [m.move, m.args])); if (mk !== movesKey) { movesKey = mk; movesAt = Date.now(); }
       if (selected && !G.draggable.has(selected)) selected = null;

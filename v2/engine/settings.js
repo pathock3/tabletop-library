@@ -5,15 +5,15 @@
    game only when it is truly about that game.
 
    Shared by every game, kept once in tl2-settings:
-     sound (on, off), speed (animation: 1, 0.5, 0.01), text (size: 1, 1.2, 1.4)
+     sound (on, off). Animation speed and Text size are gone (Patrick, 2026-12-26): one good pace and size for everyone.
      TL.settings.values.sound · TL.settings.set('sound', false) · TL.settings.on(values => …)
-   Until one of them is changed they are read out of what the games kept one by one before this screen existed: a choice made
+   Until it is changed it is read out of what the games kept one by one before this screen existed: a choice made
    in any game counts, one never touched does not.
 
    A game lists its rows in the order that suits it, shared ones by name, in game.settings (or look.settings): a list, or a
    function giving one, asked again each time the screen is drawn (its argument: { inGame, play(move), campaign, camp }). A shared row it leaves out is added at the end, so a new shared
    setting reaches every game; Reset game data always comes last.
-     'sound' 'speed' 'text'                    the shared ones
+     'sound'                                   the shared one
      { use: 'hints', key, note }               the prompts above the table: Auto (until one game is finished), On, Off
      'tips' 'again'                            first-time tips on or off, and every tip again, for a game with table.tip (scene.js)
      { use: 'tips', get, set }                 first-time tips on or off, kept by the game
@@ -30,15 +30,15 @@
 (function (root) {
   'use strict';
   const TL = root.TL || (root.TL = {});
-  const KEY = 'tl2-settings', DEFAULTS = { sound: true, speed: 1, text: 1 };
-  const OK = { sound: v => typeof v === 'boolean', speed: v => [1, 0.5, 0.01].includes(v), text: v => [1, 1.2, 1.4].includes(v) };
+  const KEY = 'tl2-settings', DEFAULTS = { sound: true };
+  const OK = { sound: v => typeof v === 'boolean' };
   const ls = () => { try { return root.localStorage || null; } catch (e) { return null; } };
   const get = k => { try { return ls().getItem(k); } catch (e) { return null; } };
   const listeners = [], values = Object.assign({}, DEFAULTS);
 
   // what the games kept one by one: for each setting the changed value most of them have
   function fromGames() {
-    const votes = { sound: {}, speed: {}, text: {} }, s = ls(), out = {};
+    const votes = { sound: {} }, s = ls(), out = {};
     const vote = (k, v) => { if (OK[k](v) && v !== DEFAULTS[k]) { const j = JSON.stringify(v); votes[k][j] = (votes[k][j] || 0) + 1; } };
     if (s) for (let i = 0; i < s.length; i++) {
       const k = s.key(i) || '';
@@ -68,13 +68,11 @@
   if (root.addEventListener && root.document) root.addEventListener('storage', e => { if (e.key === KEY) S.refresh(); });
 
   // ---- the rows ----
-  const SPEEDS = [[1, 'Normal'], [0.5, 'Fast'], [0.01, 'Off']], TEXTS = [[1, 'Normal'], [1.2, 'Large'], [1.4, 'Largest']], ONOFF = [[true, 'On'], [false, 'Off']];
+  const ONOFF = [[true, 'On'], [false, 'Off']];
   const shared = (id, label, choices, note) => ({ id, label, note, choices, get: () => values[id], set: v => S.set(id, v), shared: true });
   function standard(G, id, store) {
     const L = G.table || null;
     if (id === 'sound') return L && L.sounds === false && !L.sound ? null : shared('sound', 'Sound', ONOFF);          // (a game with no sounds does not offer to turn them off)
-    if (id === 'speed') return shared('speed', 'Animation', SPEEDS);
-    if (id === 'text') return shared('text', 'Text size', TEXTS, L ? 'In the menus. The table keeps its own size.' : '');
     // first-time tips of a table laid out by the game (scene.js, `tip`)
     if ((id === 'tips' || id === 'again') && G.table && G.table.tip) return tipRow(G, id);
     if (id === 'reset') return { id: 'reset', reset: true };
@@ -86,7 +84,7 @@
     tips: r => ({ id: 'tips', label: 'First-time tips', note: 'A short note the first time something comes up', choices: ONOFF }),
     again: r => ({ id: 'again', label: 'Show every tip again', done: 'Every tip will show again' }),
   };
-  const ORDER = ['sound', 'speed', 'text'];
+  const ORDER = ['sound'];
   // a game's rows, ready to draw
   function rows(G, store, ctx) {
     const own = G.settings || ((G.table || {}).settings) || (G.tips ? ['sound', { use: 'tips', get: () => store.get('tips') !== '0', set: v => store.set('tips', v ? '1' : '0') }, { use: 'again', run: () => store.del('tips-seen') }] : []);
