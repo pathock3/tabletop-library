@@ -89,6 +89,17 @@ const LIBRARY = {
   },
   games: [
     {
+      id: 'treasures-of-time',
+      title: 'Treasures of Time',
+      tagline: 'Outbid your rivals for the treasures of four eras.',
+      players: '2–6 players',
+      icon: '🏺',
+      art: 'treasures-of-time',
+      accent: '#f0bd45',
+      path: 'games/treasures-of-time/index.html',
+      listed: true,
+    },
+    {
       id: 'flip-wizard',
       title: 'Flip Wizard',
       tagline: 'Memorise your spells. Flip them fast. Outwit the other wizard.',
@@ -412,6 +423,19 @@ const LIBRARY = {
     },
     // OMG Babies!: three cartoon babies in a pastel nursery with dice and a poop
     // Shadow Academy: the school at night under a big moon, and two creatures that face each other in front of it, only shapes and eyes.
+    // Treasures of Time: an auctioneer's gavel comes down on an hourglass of gold, with a treasure of each era around it.
+    'treasures-of-time': () => {
+      const O = 'stroke="#2a1608" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+      return `<svg viewBox="0 0 300 380" role="img" aria-label="Treasures of Time"><defs><radialGradient id="ttSky" cx=".5" cy=".55" r=".75"><stop offset="0" stop-color="#ffdf8a"/><stop offset=".5" stop-color="#c0772a"/><stop offset="1" stop-color="#4a240c"/></radialGradient></defs><rect width="300" height="380" fill="url(#ttSky)"/>
+        ${Array.from({ length: 16 }, (_, i) => `<path d="M150 224L${(150 + 330 * Math.cos(i * Math.PI / 8 - .06)).toFixed(0)} ${(224 + 330 * Math.sin(i * Math.PI / 8 - .06)).toFixed(0)}L${(150 + 330 * Math.cos(i * Math.PI / 8 + .06)).toFixed(0)} ${(224 + 330 * Math.sin(i * Math.PI / 8 + .06)).toFixed(0)}Z" fill="#fff" opacity=".14"/>`).join('')}
+        <path d="M0 330H300V380H0Z" fill="#5a2f12"/><path d="M0 330H300V338H0Z" fill="#8a5628"/>
+        <path d="M14 332L58 250 102 332Z" fill="#e0532f" ${O}/><path d="M58 250L70 332H102Z" fill="#a83318" ${O}/>
+        <path d="M204 332V322H212V268H204V256H284V268H276V322H284V332Z" fill="#3aa0dc" ${O}/><path d="M228 270V320M244 270V320M260 270V320" stroke="#0d3f66" stroke-width="7"/>
+        <path d="M106 146H194V160Q194 200 162 224Q194 248 194 290V304H106V290Q106 248 138 224Q106 200 106 160Z" fill="#fff6dd" fill-opacity=".85" ${O}/><path d="M118 176H182Q178 198 150 220Q122 198 118 176Z" fill="#f2b83c"/><path d="M116 296Q118 268 150 256Q182 268 184 296Z" fill="#f2b83c"/><path d="M150 216V262" stroke="#f2b83c" stroke-width="5"/><path d="M94 130H206V148H94ZM94 302H206V320H94Z" fill="#8a4a1c" ${O}/><path d="M86 320H214V334H86Z" fill="#6b3512" ${O}/>
+        <path d="M22 186Q22 162 54 160Q86 162 86 186Q84 220 54 234Q24 220 22 186Z" fill="#8c9dab" ${O}/><path d="M54 162V232M24 190H84" stroke="#2c3942" stroke-width="5"/><circle cx="54" cy="190" r="10" fill="#f2b83c" ${O}/>
+        <rect x="216" y="166" width="62" height="60" rx="12" fill="#9a5ae0" ${O}/><path d="M232 190V202M264 190V202" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M238 212H258" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M247 166V150" ${O}/><circle cx="247" cy="147" r="6" fill="#ffd45e" ${O}/>
+        <text x="150" y="58" text-anchor="middle" font-family="Georgia, serif" font-size="46" font-weight="900" textLength="250" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#2a1608" stroke-width="10" stroke-linejoin="round" paint-order="stroke">Treasures</text><text x="150" y="104" text-anchor="middle" font-family="Georgia, serif" font-size="44" font-weight="900" fill="#ffd45e" stroke="#2a1608" stroke-width="10" stroke-linejoin="round" paint-order="stroke">of Time</text></svg>`;
+    },
     // Flip Wizard: a wizard's hat and beard behind a fan of cards, one of them turning over into a fireball.
     'flip-wizard': () => {
       const O = 'stroke="#1a1330" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';

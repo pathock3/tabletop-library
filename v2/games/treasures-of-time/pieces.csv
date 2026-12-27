@@ -1,0 +1,111 @@
+id,deck,count,name,back
+egypt-1,treasures,1,Ancient Egypt 1,back-treasure
+egypt-2,treasures,1,Ancient Egypt 2,back-treasure
+egypt-3,treasures,1,Ancient Egypt 3,back-treasure
+egypt-4,treasures,1,Ancient Egypt 4,back-treasure
+egypt-5,treasures,1,Ancient Egypt 5,back-treasure
+egypt-6,treasures,1,Ancient Egypt 6,back-treasure
+egypt-7,treasures,1,Ancient Egypt 7,back-treasure
+egypt-8,treasures,1,Ancient Egypt 8,back-treasure
+egypt-9,treasures,1,Ancient Egypt 9,back-treasure
+egypt-10,treasures,1,Ancient Egypt 10,back-treasure
+egypt-11,treasures,1,Ancient Egypt 11,back-treasure
+egypt-12,treasures,1,Ancient Egypt 12,back-treasure
+greece-1,treasures,1,Ancient Greece 1,back-treasure
+greece-2,treasures,1,Ancient Greece 2,back-treasure
+greece-3,treasures,1,Ancient Greece 3,back-treasure
+greece-4,treasures,1,Ancient Greece 4,back-treasure
+greece-5,treasures,1,Ancient Greece 5,back-treasure
+greece-6,treasures,1,Ancient Greece 6,back-treasure
+greece-7,treasures,1,Ancient Greece 7,back-treasure
+greece-8,treasures,1,Ancient Greece 8,back-treasure
+greece-9,treasures,1,Ancient Greece 9,back-treasure
+greece-10,treasures,1,Ancient Greece 10,back-treasure
+greece-11,treasures,1,Ancient Greece 11,back-treasure
+greece-12,treasures,1,Ancient Greece 12,back-treasure
+viking-1,treasures,1,Viking Age 1,back-treasure
+viking-2,treasures,1,Viking Age 2,back-treasure
+viking-3,treasures,1,Viking Age 3,back-treasure
+viking-4,treasures,1,Viking Age 4,back-treasure
+viking-5,treasures,1,Viking Age 5,back-treasure
+viking-6,treasures,1,Viking Age 6,back-treasure
+viking-7,treasures,1,Viking Age 7,back-treasure
+viking-8,treasures,1,Viking Age 8,back-treasure
+viking-9,treasures,1,Viking Age 9,back-treasure
+viking-10,treasures,1,Viking Age 10,back-treasure
+viking-11,treasures,1,Viking Age 11,back-treasure
+viking-12,treasures,1,Viking Age 12,back-treasure
+modern-1,treasures,1,21st Century 1,back-treasure
+modern-2,treasures,1,21st Century 2,back-treasure
+modern-3,treasures,1,21st Century 3,back-treasure
+modern-4,treasures,1,21st Century 4,back-treasure
+modern-5,treasures,1,21st Century 5,back-treasure
+modern-6,treasures,1,21st Century 6,back-treasure
+modern-7,treasures,1,21st Century 7,back-treasure
+modern-8,treasures,1,21st Century 8,back-treasure
+modern-9,treasures,1,21st Century 9,back-treasure
+modern-10,treasures,1,21st Century 10,back-treasure
+modern-11,treasures,1,21st Century 11,back-treasure
+modern-12,treasures,1,21st Century 12,back-treasure
+wild,treasures,1,Wild,back-treasure
+bid-1-1,bids-1,1,1 gold,back-bid
+bid-1-2,bids-1,1,2 gold,back-bid
+bid-1-3,bids-1,1,3 gold,back-bid
+bid-1-4,bids-1,1,4 gold,back-bid
+bid-1-5,bids-1,1,5 gold,back-bid
+bid-1-6,bids-1,1,6 gold,back-bid
+bid-1-7,bids-1,1,7 gold,back-bid
+bid-1-8,bids-1,1,8 gold,back-bid
+bid-1-9,bids-1,1,9 gold,back-bid
+bid-1-10,bids-1,1,10 gold,back-bid
+bid-2-1,bids-2,1,1 gold,back-bid
+bid-2-2,bids-2,1,2 gold,back-bid
+bid-2-3,bids-2,1,3 gold,back-bid
+bid-2-4,bids-2,1,4 gold,back-bid
+bid-2-5,bids-2,1,5 gold,back-bid
+bid-2-6,bids-2,1,6 gold,back-bid
+bid-2-7,bids-2,1,7 gold,back-bid
+bid-2-8,bids-2,1,8 gold,back-bid
+bid-2-9,bids-2,1,9 gold,back-bid
+bid-2-10,bids-2,1,10 gold,back-bid
+bid-3-1,bids-3,1,1 gold,back-bid
+bid-3-2,bids-3,1,2 gold,back-bid
+bid-3-3,bids-3,1,3 gold,back-bid
+bid-3-4,bids-3,1,4 gold,back-bid
+bid-3-5,bids-3,1,5 gold,back-bid
+bid-3-6,bids-3,1,6 gold,back-bid
+bid-3-7,bids-3,1,7 gold,back-bid
+bid-3-8,bids-3,1,8 gold,back-bid
+bid-3-9,bids-3,1,9 gold,back-bid
+bid-3-10,bids-3,1,10 gold,back-bid
+bid-4-1,bids-4,1,1 gold,back-bid
+bid-4-2,bids-4,1,2 gold,back-bid
+bid-4-3,bids-4,1,3 gold,back-bid
+bid-4-4,bids-4,1,4 gold,back-bid
+bid-4-5,bids-4,1,5 gold,back-bid
+bid-4-6,bids-4,1,6 gold,back-bid
+bid-4-7,bids-4,1,7 gold,back-bid
+bid-4-8,bids-4,1,8 gold,back-bid
+bid-4-9,bids-4,1,9 gold,back-bid
+bid-4-10,bids-4,1,10 gold,back-bid
+bid-5-1,bids-5,1,1 gold,back-bid
+bid-5-2,bids-5,1,2 gold,back-bid
+bid-5-3,bids-5,1,3 gold,back-bid
+bid-5-4,bids-5,1,4 gold,back-bid
+bid-5-5,bids-5,1,5 gold,back-bid
+bid-5-6,bids-5,1,6 gold,back-bid
+bid-5-7,bids-5,1,7 gold,back-bid
+bid-5-8,bids-5,1,8 gold,back-bid
+bid-5-9,bids-5,1,9 gold,back-bid
+bid-5-10,bids-5,1,10 gold,back-bid
+bid-6-1,bids-6,1,1 gold,back-bid
+bid-6-2,bids-6,1,2 gold,back-bid
+bid-6-3,bids-6,1,3 gold,back-bid
+bid-6-4,bids-6,1,4 gold,back-bid
+bid-6-5,bids-6,1,5 gold,back-bid
+bid-6-6,bids-6,1,6 gold,back-bid
+bid-6-7,bids-6,1,7 gold,back-bid
+bid-6-8,bids-6,1,8 gold,back-bid
+bid-6-9,bids-6,1,9 gold,back-bid
+bid-6-10,bids-6,1,10 gold,back-bid
+wild-token,,1,Wild token,wild-token-face

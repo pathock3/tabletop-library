@@ -1,0 +1,29 @@
+# Treasures of Time
+
+An auction game for 2 to 6 by Patrick (July 2023; playtester Emily Blim). Built December 27, 2026 from the "Treasures of Time Rulebook" and the "Treasures of Time cards" sheet (Google Drive).
+
+## How it is built
+
+- The auctions are the engine's: `TL.house` (`engine/modules/house.js`, on top of `TL.auction`) for the rules, `TL.scene.house` (`engine/scene-house.js`) for the screen. GLADIATORS uses the same two.
+- `data.js` every number; `rules.js` the treasures, the two rounds, the wild card and the score; `bots.js` how the computers value a treasure; `table.js` and `theme.js` how a treasure and a collection look.
+- Everybody bids at once (`atOnce`), so there is no Undo. People at one iPad (up to four) each have a part of it, with their bid cards face down until they tap Look.
+
+## What the rulebook decides
+
+- Treasures 1 to 4 of each era with two players, 1 to 6 with three, 8 with four, 10 with five, 12 with six, plus the wild card. Two rounds of half the cards; with two players one round of all.
+- Bids from 1 to 19; at most two bid cards to pay; you may bid more than you have. Not paying costs your highest bid card, and the treasure is auctioned again. No bids: it is gone. Hand limit 5.
+- Your two best of each era; the lowest era dropped, except with two players; the wild card is worth the highest number in the game, and joins an era when you win it. Ties: most of the highest treasure, then of the next.
+
+## Readings of ours, until Patrick says otherwise
+
+- **Number of treasures**: the rulebook says 65, but its list and the card sheet make 49 (four eras of 12, and the wild card).
+- **Half**: with an odd number of cards the first round has one more.
+- **Bid cards in between**: "each draws a bid card" happens after every lot that is sold or that nobody wants; not when a treasure goes back on auction.
+- **No "Ready"** between auctions ("or perhaps right away"): the next one comes up at once. Nothing hurries you: an auction ends only when everybody else has passed. Whoever passed may still bid until then.
+- **The same bid at the same moment** (rock paper scissors in the rulebook) cannot happen: the first tap counts.
+- With no bid cards left you cannot bid.
+- The pictures of the treasures are placeholders: the sheet has none yet.
+
+## What the computers say (December 27, 2026)
+
+The seat does not matter. The middle price is about 11. Hard beats one Medium 77 times in 100 with two players; at a table with Mediums it wins about 4 games in 10 with four players, where 2.5 is an even share. What makes the difference: with two players, save your cards; with more, spend them, for new ones come in fast.

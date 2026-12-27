@@ -1,0 +1,15 @@
+{
+ "games": {
+  "the computer in every seat, every level": [
+   "251 steps 9c2d118383a382cc",
+   "462 steps 2e655e7ff99be969",
+   "728 steps 56de0394748ced5d",
+   "987 steps b05e2c4aa149f7a3",
+   "111 steps 2069414c7eca9036"
+  ]
+ },
+ "save": {
+  "version": 1,
+  "state": {"rng":3215543248,"seats":3,"round":1,"phase":"sale","won":[[],["egypt-4"],["modern-2","viking-2"]],"wild":null,"ready":[],"later":["viking-3","greece-1","wild","greece-2","modern-5","greece-6","egypt-6","modern-3","modern-4","viking-1","egypt-1","viking-4"],"house":{"lots":["greece-3","greece-5","modern-6","modern-1","viking-6","egypt-3","egypt-5","egypt-2"],"queue":["viking-5","greece-4"],"step":"bid","hands":[[6,8,3,4,9],[7,8,2,1],[10,9]],"decks":[[5,7,1,10],[3,6,4,9],[6,8,4,3]],"discards":[[2],[5,10],[2,5,7,1]],"n":4,"last":{"n":3,"lot":"egypt-4","seat":1,"price":14,"paid":[5,10],"what":"sold"}},"auction":{"lot":"viking-5","kind":"open","seats":[0,1,2],"min":1,"step":1,"ties":"first","maxCards":0,"high":{"seat":2,"amount":15,"bid":15,"order":7},"bids":{"0":{"seat":0,"amount":13,"bid":13,"order":6},"1":{"seat":1,"amount":4,"bid":4,"order":0},"2":{"seat":2,"amount":15,"bid":15,"order":7}},"passed":[],"turn":null,"order":8,"closed":false,"winner":null,"price":0}}
+ }
+}

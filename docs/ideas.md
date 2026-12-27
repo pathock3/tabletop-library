@@ -10,7 +10,6 @@ Read from his Google Drive (Games, Designs) in December 2026. His own document i
 |---|---|---|
 | **Rummy Remix** | contract rummy, 6 hands | standard 52-card decks with jokers (1–3 decks by player count), sets and runs checker, multi-hand match with running score, "Bang!" out-of-turn claim of a discard |
 | **PIVOT** | open-contract rummy | same sets/runs checker, contracts table, once-per-game wild token, "everyone gets one more turn" ending |
-| **Treasures of Time** | auction + set collection | **live open auction** (anyone bids any time), two-card auction queue, personal bid decks, hand limit, set scoring (best two per era, drop lowest era), wild assigned to a set |
 | **GLADIATORS (but monsters)** | auction, then battle | the same live auction, trick-taking-style battle with an element cycle, player elimination |
 | **Definitive Ranking** | party ranking game | **typed text answers**, veto chains open to every player with rising costs, pooled coins, 2–10 players, no winner |
 | **Mountaineering** | push-your-luck climb | path/track board, drawing a die blind from a bag, dice with their own result tables, checkpoints, solo play |

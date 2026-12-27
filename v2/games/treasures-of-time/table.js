@@ -1,0 +1,85 @@
+/* =====================================================================
+   Treasures of Time: its table, laid out from the engine's parts (engine/scene.js). The auction itself is the engine's screen (engine/scene-house.js);
+   here is how a treasure and a collection look, the main menu, the break between the rounds and the end. Sizes and colours: theme.js.
+   ===================================================================== */
+const TreasuresTable = (() => {
+  const D = GAME_DATA, E = TreasureRules, H = E.H, house = typeof TL !== 'undefined' && TL.scene ? TL.scene.house : null, LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']];
+  const says = (n, you, they) => (n === 'You' ? 'You ' + you : n + ' ' + they);
+
+  // ---------------- a treasure ----------------
+  function treasure(t, id, look) {
+    if (id === 'wild') return t.card({ num: '★', pic: '🌈', name: 'Wild', note: look === 'big' ? `Any era, worth ${E.top(t.view)}` : null }, { look: look + ' wild', key: 'lot-wild-' + look, label: 'The wild card' });
+    const [e, n] = id.split('-'), era = D.eras[e]; return t.card({ num: n, sign: t.art('sign', [e]), pic: era.pictures[n - 1], name: era.name }, { look, key: `lot-${id}-${look}`, style: { '--e': era.colour, '--d': era.dark }, label: `${era.name} ${n}` });
+  }
+  // what somebody has: an era each, with the treasures that count in front
+  function collection(t, i, look) {
+    const v = t.view, S = E.score(v, i), wild = v.wild && v.wild.seat === i ? v.wild.era : null;
+    return t.row(E.ERAS.map(e => { const x = S.eras[e]; return t.row([t.art('sign', [e], 'sg'), t.text(x.cards.length ? x.cards.slice(0, D.best).map((n, k) => (wild === e && k === 0 ? '★' : '') + n).join(' + ') : '–', 'vals'), look === 'full' && x.cards.length > D.best ? t.text(x.cards.slice(D.best).join(' '), 'spare') : null], { look: 'era' + (x.cards.length ? '' : ' none') + (x.dropped && x.score ? ' dropped' : ''), key: `era-${i}-${e}`, style: { '--e': D.eras[e].colour }, label: D.eras[e].name }); }).concat(t.text(String(S.total), 'total')), 'eras' + (look ? ' ' + look : ''));
+  }
+
+  // ---------------- the screens ----------------
+  function bar(t) { const v = t.view, n = v.house.lots.length + v.house.queue.length; return t.bar([t.menuButton('menu'), t.title(D.rounds[v.seats] > 1 ? `Round ${v.round} of ${D.rounds[v.seats]}` : 'The auction', { look: 'say', note: v.phase === 'sale' ? (n === 1 ? 'the last treasure' : `${n} treasures left`) : undefined }), t.box(null, 'gap')]); }
+  const sale = (t, seat) => (t.view.wild && t.view.wild.seat === seat && !t.view.wild.era ? t.col([t.text('Which era does your wild card join?', 'hs-say'), t.row(E.ERAS.map(e => t.button(D.eras[e].name, { icon: t.art('sign', [e], 'sg'), look: 'pickera', tap: 'era-' + e, style: { '--e': D.eras[e].colour } })), 'hs-acts eras4')], 'hs-do') : null);
+  function standings(t) {
+    const v = t.view, L = E.places(v);
+    return t.col(L.map(x => t.col([t.row([t.text(String(x.place), 'place'), t.text(`**${t.names[x.who]}**`, 'hs-name')], 'hs-line'), collection(t, x.who, 'full')], { look: 'rankrow' + (x.place === 1 ? ' first' : ''), key: 'rank-' + x.who })), 'ranks');
+  }
+  function screen(t) {
+    const v = t.view;
+    if (v.phase === 'sale') return house(t, { H, bar: bar(t), lot: treasure, seat: (t, i) => (i === t.me ? collection(t, i, 'full') : collection(t, i)), sale });
+    const over = v.phase === 'over', W = over ? E.places(v).filter(x => x.place === 1) : [];
+    return t.screen([bar(t), t.title(!over ? 'Half of the treasures are sold' : W.length > 1 ? W.map(x => t.names[x.who]).join(' and ') + ' share the win' : says(t.names[W[0].who], 'win!', 'wins!'), 'big'),
+      t.text((D.drop[v.seats] ? 'Your two best of each era count. The lowest era is dropped.' : 'Your two best of each era count.') + (over ? '' : ' Everybody starts the second round with all ten bid cards.'), 'hs-say'), standings(t),
+      over ? t.row([t.button('Play again', { look: 'go', go: start(t) }), t.button('Main menu', { do: 'home' })], 'ends') : t.button(v.ready[t.me] ? 'Waiting for the others…' : 'Round two', { look: 'go big', tap: 'ready', off: v.ready[t.me] })], { look: 'between', whole: .5, grow: 1.35 });
+  }
+
+  // ---------------- the main menu ----------------
+  function choices(t) { const k = t.keep('choices', {}) || {}, n = k.n >= 2 && k.n <= 6 ? k.n | 0 : 4; return { n, people: Math.max(1, Math.min(4, n, k.people | 0 || 1)), level: LEVELS.some(([id]) => id === k.level) ? k.level : 'medium' }; }
+  const seats = c => Array.from({ length: c.n }, (_, i) => (i < c.people ? { kind: 'human', name: c.people === 1 ? 'You' : 'Player ' + (i + 1) } : { kind: 'bot', level: c.level, name: D.names[i - 1] }));
+  const start = t => { const c = choices(t); return { players: seats(c), split: c.people > 1 }; };
+  function front(t) {
+    const c = choices(t), kept = t.savedGame(), going = !!kept && !kept.over, set = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) }), up = n => Array.from({ length: n }, (_, i) => i + 1);
+    return t.screen([
+      t.library('back'), t.box([t.art('cover', [], 'cover'), t.title('Treasures **of Time**', 'logo')], 'scene'), t.text('Outbid your rivals for the treasures of four eras.', 'tagline'),
+      t.col([
+        t.text('Players', 'label'), t.choice(c.n, up(D.players[1]).slice(1).map(n => [n, String(n)]), n => set({ n })),
+        t.text('People at this iPad', 'label'), t.choice(c.people, up(Math.min(4, c.n)).map(n => [n, n === 1 ? 'Just you' : String(n)]), people => set({ people })),
+        c.people < c.n ? t.text('The computer', 'label') : null, c.people < c.n ? t.choice(c.level, LEVELS, level => set({ level })) : null,
+        going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
+        t.button('Play', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: going ? 'Tap again for a new game' : undefined }),
+        t.button('Play online', { look: 'big', do: 'versus', confirm: going ? 'Tap again for a new game' : undefined }),
+        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })], 'two'),
+      ], 'stack'),
+      t.text(`A game by Patrick Blim-Hockberger · ${t.build}`, 'credit'),
+    ], { look: 'front', whole: true, grow: 1.4 });
+  }
+
+  // ---------------- the pop-ups ----------------
+  const how = n => `# How to play Treasures of Time
+Buy the most valuable collection.
+- **The auction**: the big treasure is up, the small one comes next. Anyone can bid at any time, higher than the last bid, up to ${D.max}. When everybody else has passed, it is yours.
+- **Pay** with one or two of your bid cards. You get no change.
+- **Cannot pay, or do not want to?** You lose your highest bid card, and the treasure is auctioned again.
+- **Between auctions** everybody draws a bid card. You may keep ${D.limit}. Cards you spent come back when your deck runs out.
+- **The wild card** is worth as much as the highest treasure in the game${n ? ` (${D.highest[n]})` : ''}. Whoever buys it chooses its era.
+- **Two rounds**: each sells half of the treasures. You start each round with all your bid cards again, so spend them.
+- **Score**: your two best treasures of each era count. Your lowest era is dropped.
+- **A tie** goes to whoever has more of the highest treasures.
+- **Two players**: one round, and all four eras count.`;
+  const sheets = { how: t => ({ kids: [t.page(how(t.view && t.view.seats)), t.button('Got it', { look: 'go', close: true })] }) };
+  const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { go: start(t), confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the auction', { look: 'go', close: true })]);
+  function cover() {
+    const card = (x, y, r, e, n) => { const E0 = D.eras[e]; return `<g transform="translate(${x} ${y}) rotate(${r}) scale(.72)"><rect x="-52" y="-72" width="104" height="144" rx="12" fill="${E0.colour}" stroke="#2a1608" stroke-width="5"/><rect x="-42" y="-34" width="84" height="74" rx="8" fill="#fff3d6"/><text y="24" font-size="56" text-anchor="middle">${E0.pictures[n - 1]}</text><text x="-32" y="-44" font-size="26" font-weight="900" fill="#fff" text-anchor="middle">${n}</text><g transform="translate(16 -68) scale(.28)">${TreasuresPieces.sign(e).replace(/<\/?svg[^>]*>/g, '')}</g></g>`; };
+    return `<svg viewBox="0 0 640 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 252H640V330H0Z" fill="#4a2a12"/><path d="M0 252H640V262H0Z" fill="#7a4a20"/>${card(162, 172, -11, 'egypt', 12)}${card(267, 160, -4, 'greece', 12)}${card(373, 160, 4, 'viking', 12)}${card(478, 172, 11, 'modern', 12)}</svg>`;
+  }
+
+  return {
+    versus: { now: true, start: t => { const c = choices(t); return { players: seats(Object.assign({}, c, { people: 1 })) }; } },          // (Play online: friends take the computer's places)
+    css: (house ? house.css : '') + (typeof TreasuresTheme === 'string' ? TreasuresTheme : ''), art: { sign: TreasuresPieces.sign, cover }, screen, front, sheets, menu, cover: () => false,
+    vars: house ? Object.assign({}, house.vars) : {}, after: (t, m, before) => house.fx(t, before), fresh: (t, before) => house.fx(t, before),
+    errors: text => text[0].toUpperCase() + text.slice(1) + '.',
+    won(t) { const v = t.view; if (v.phase !== 'over') return null; const W = E.places(v).filter(x => x.place === 1).map(x => x.who); return { key: 'over', lost: !W.some(i => t.mine.includes(i)), words: W.length > 1 ? 'A shared win!' : says(t.names[W[0]], 'win!', 'wins!'), note: 'The finest collection of all time' }; },
+    settings: ['sound'],
+    resets: [{ id: 'game' }, { id: 'choices', note: 'The players and the level on the main menu', keys: ['look-choices'] }],
+  };
+})();

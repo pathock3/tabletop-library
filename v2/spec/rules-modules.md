@@ -26,6 +26,7 @@ Plain functions over the game's plain state, in `engine/modules/`. They never to
 | `TL.track` | numbered tracks and paths with spaces, checkpoints, laps and legs, score tracks with caps | `engine/modules/track.js` |
 | `TL.places` | named spaces that pieces or workers occupy, with limits; majorities for area control | `engine/modules/places.js` |
 | `TL.auction` | live open bidding, once-around, sealed bids, ties, pay with up to N cards, an auction queue | `engine/modules/auction.js` |
+| `TL.house` | an auction house on top of it: a queue of lots sold live one after another, each seat paying with cards from a bid deck of its own, hand limits, refusing to pay; computer bidders (`think`); its screen is `TL.scene.house` | `engine/modules/house.js` |
 | `TL.secret` | everyone picks in secret, then reveal together; votes and their tally | `engine/modules/secret.js` |
 | `TL.effects` | card text to effects through a phrase book; triggers (start of turn, on buy, on reveal, during another player's turn); lasting modifiers and statuses that count down | `engine/modules/effects.js` |
 | `TL.scoring` | sets (best N per set, drop the lowest), majorities, tiebreak chains, ranking, end triggers; `summary` puts a round or final scoreboard on the table (each seat's lines and total, best first, `low` for penalty scores; the end screen shows it too); `record`/`totals` keep a running scoreboard the menu's Scores shows | `engine/modules/scoring.js` |

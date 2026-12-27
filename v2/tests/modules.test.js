@@ -281,6 +281,21 @@ test('auction: live open bidding, once around, sealed bids with ties, paying wit
   TL.auction.queue(s, ['x', 'y']); assert.equal(TL.auction.nextLot(s), 'x');
 });
 
+test('house: lots sold live one after another, paid with up to two bid cards; refusing costs the best card; a card each in between, and a hand limit', () => {
+  const got = [], H = TL.house.make({ cards: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], sold: (s, seat, lot) => { got.push([seat, lot]); return lot === 'odd'; }, over: s => { s.done = true; } }), s = { seats: 3, rng: 5 }, h = () => s.house, no = (x, re) => assert.match(String(x), re);
+  H.open(s, ['a', 'b', 'odd', 'd']); assert.deepEqual([h().queue, h().lots, h().hands.map(c => c.length)], [['a', 'b'], ['odd', 'd'], [3, 3, 3]]); assert.deepEqual(H.waiting(s).sort(), [0, 1, 2]);
+  h().hands = [[4, 6, 9], [1, 2, 3], [10, 8, 5]]; assert.equal(H.bid(s, 0, 3), undefined); no(H.bid(s, 0, 4), /yours/); refuses(() => H.bid(s, 1, 3), /at least 4/); no(H.bid(s, 1, 20), /19/); H.pass(s, 1); H.pass(s, 2); assert.equal(h().step, 'pay');
+  no(H.pay(s, 1, [1]), /not now/); no(H.pay(s, 0, [4, 6, 9]), /one or 2/); no(H.pay(s, 0, [7]), /your cards/); H.pay(s, 0, [4]); assert.deepEqual(got, [[0, 'a']]); assert.deepEqual(h().queue, ['b', 'odd']); assert.deepEqual(h().hands.map(c => c.length), [3, 4, 4]);
+  // more than it can pay: it loses its best card, and the lot is up again; a passed seat may still bid
+  h().hands[1] = [1, 2, 3]; H.pass(s, 0); H.pass(s, 2); H.bid(s, 1, 19); assert.deepEqual(H.waiting(s).sort(), [0, 2]); H.pass(s, 0); H.pass(s, 2); no(H.pay(s, 1, [2, 3]), /less than 19/); H.refuse(s, 1); assert.deepEqual(h().hands[1], [1, 2]); assert.equal(h().queue[0], 'b'); assert.equal(h().last.what, 'refused');
+  for (const i of [0, 1, 2]) H.pass(s, i); assert.equal(h().last.what, 'none'); assert.equal(h().queue[0], 'odd');
+  // too many cards: discard first
+  h().hands[2] = [1, 2, 3, 4, 5]; H.bid(s, 0, 1); H.pass(s, 1); H.pass(s, 2); H.pay(s, 0, [h().hands[0][0]]); assert.equal(h().step, 'hold'); H.resume(s); assert.equal(h().step, 'trim'); assert.deepEqual(H.waiting(s), [2]); H.discard(s, 2, 1); assert.equal(h().step, 'bid'); assert.equal(h().queue.length, 1);
+  const v = H.view(JSON.parse(JSON.stringify(s)), 0); assert.ok(v.house.hands[1].every(c => c === 0) && v.house.hands[0].every(c => c > 0));
+  for (const i of [0, 1, 2]) H.pass(s, i); assert.ok(s.done);
+  assert.deepEqual(TL.house.cheapest([1, 4, 5, 9], 9), [4, 5]); assert.deepEqual(TL.house.cheapest([2, 3], 9), null); assert.equal(TL.house.most([2, 9, 5]), 14);
+});
+
 test('secret: everyone chooses, the choices stay hidden from the others until all have chosen, votes tally', () => {
   const s = {};
   TL.secret.open(s, 'shot', [0, 1, 2]);

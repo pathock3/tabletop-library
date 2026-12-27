@@ -21,6 +21,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 |---|---|
 | `engine/tabletop.js` | The engine's own table: draws the zones and pieces, turns each legal move's `ui` hint into touch. |
 | `engine/scene.js` | The same table in a game's own layout (`game.table`): the parts it draws, what they do when touched, the main menu and pop-ups. |
+| `engine/scene-house.js` | The screen of an auction house: `TL.scene.house`. |
 | `engine/scene-map.js` | Its board of hex or square spaces: `t.map`, `t.space`, `t.way`, `t.counter`, `t.spot`. |
 | `engine/scene-loose.js` | Its pieces that lie above the table and fly from place to place: `t.loose`, with light and sparks (`flash`, `burst`). |
 | `engine/scene-film.js` | Its short films above the table: `t.film`, `t.filming` (Torn Treasure's two halves that fly together, its chest). |
@@ -81,6 +82,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/modules/memory.js` | Face-down grids: peek, flip, match. |
 | `engine/modules/tiles.js` | Tiles whose edges must match. |
 | `engine/modules/roles.js` | Roles and hidden roles. |
+| `engine/modules/house.js` | An auction house: lots one after another, bid decks, paying with cards. |
 | `engine/modules/match.js` | Several games in a row: best of, circuits. |
 
 ## The site around the games (`spec/publishing.md`, `spec/online.md`)
