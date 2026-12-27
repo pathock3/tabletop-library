@@ -19,7 +19,7 @@ const v2Pages = [...['index.html'].filter(f => fs.existsSync(path.join(root, 'v2
 
 const pages = ['index.html', 'offline/index.html', ...v2Pages];
 // the games added after the addresses had changed: there never was an old address to send on (a new game goes in this list)
-const NEWER = ['memorize-pi', 'triathlon', 'shadow-academy', 'blockzilla'];
+const NEWER = ['memorize-pi', 'triathlon', 'shadow-academy', 'blockzilla', 'flip-wizard'];
 
 test('build: every page is built and stamped with commit, date and branch', () => {
   const dir = build({ WORKERS_CI_COMMIT_SHA: 'abcdef1234567', WORKERS_CI_BRANCH: 'claude/test-branch' });

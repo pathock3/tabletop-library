@@ -1,0 +1,14 @@
+{
+ "games": {
+  "two computer wizards, every level": [
+   "345 steps b51649e259af2f26",
+   "231 steps 940f68647df4ca30",
+   "245 steps 32666694a41faba1",
+   "311 steps 63103b65acaa226b"
+  ]
+ },
+ "save": {
+  "version": 1,
+  "state": {"rng":3647979027,"seats":2,"cfg":{"secs":60,"keep":true,"handicap":[1,0]},"bots":[true,true],"hp":[41,42],"round":1,"ready":[false,false],"phase":"flip","grid":[["sword#6","force#2","fireball#6","fireball#7","shield#6","fireball2#1","shield#3","force#6","shield#5","force#1","sword#3","fireball#4","sword#8","fireball#11","sword#4","fireball#8","fireball#1","force#4","sword#9","force#7","force2#1","shield#2","fireball#5","sword#10","sword#2"],["shield#1","force#4","sword#4","shield#7","force#7","fireball#11","shield2#1","fireball#1","sword2#1","force#2","force2#1","fireball#3","force#1","force#3","shield#2","shield#3","fireball#2","sword#6","fireball#4","sword#1","sword#3","fireball#8","fireball#7","shield#5","fireball#5"]],"up":[{"0":true,"1":true,"4":true,"5":true,"6":true,"8":true,"9":true,"11":true,"12":true,"13":true,"14":true,"15":true,"16":true,"19":true,"20":true,"21":true,"22":true,"24":true},{"4":true,"5":true,"7":true,"10":true,"11":true,"16":true,"17":true,"18":true,"19":true,"22":true}],"line":[4,0],"done":[false,true],"wrong":[null,1],"pairs":[{"symbol":"fireball","arrow":"up"},{"symbol":"sword","arrow":"left"},{"symbol":"force","arrow":"right"},{"symbol":"shield","arrow":"down"}],"k":3,"mind":[[0.532,0.076,0.808,0.854,0.273,0.164,0.303,0.894,0.29,0.144,0.655,0.549,0.325,0.12,0.141,0.067,0.301,0.676,0.651,0.117,0.508,0.523,0.212,0.792,0.252],[0.992,0.954,0.87,0.004,0.183,0.028,0.984,0.33,0.721,0.865,0.094,0.251,0.87,0.795,0.792,0.221,0.096,0.149,0.409,0.543,0.287,0.885,0.312,0.909,0.862]],"report":null}
+ }
+}

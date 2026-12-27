@@ -1,0 +1,27 @@
+id,deck,count,name,back
+black-sword,black,11,Sword,back-black
+black-sword2,black,2,Double sword,back-black
+black-fireball,black,11,Fireball,back-black
+black-fireball2,black,2,Double fireball,back-black
+black-shield,black,7,Shield,back-black
+black-shield2,black,1,Double shield,back-black
+black-force,black,7,Force field,back-black
+black-force2,black,1,Double force field,back-black
+white-sword,white,11,Sword,back-white
+white-sword2,white,2,Double sword,back-white
+white-fireball,white,11,Fireball,back-white
+white-fireball2,white,2,Double fireball,back-white
+white-shield,white,7,Shield,back-white
+white-shield2,white,1,Double shield,back-white
+white-force,white,7,Force field,back-white
+white-force2,white,1,Double force field,back-white
+random-sword,symbols,1,Swords,back-random
+random-fireball,symbols,1,Fireballs,back-random
+random-shield,symbols,1,Shields,back-random
+random-force,symbols,1,Force fields,back-random
+random-right,arrows,1,Arrow right,back-random
+random-down,arrows,1,Arrow down,back-random
+random-left,arrows,1,Arrow left,back-random
+random-up,arrows,1,Arrow up,back-random
+health-1,,24,1 health,health-1-face
+health-10,,10,10 health,health-10-face

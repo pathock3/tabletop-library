@@ -105,7 +105,7 @@
   // one game between the engine's own computer players
   function playOne(g, o, { seed, seats, lineup, random }) {
     const maxSteps = o.maxSteps || 20000, time = o.time || [200, 1500], wait = () => time[0] + Math.floor(random.next() * (time[1] - time[0])), moves = {};
-    let s = TL.newGame(g, Object.assign({ seats, seed }, o.options ? { options: o.options } : {})), step = 0;
+    let s = TL.newGame(g, Object.assign({ seats, seed, players: lineup.map(level => ({ kind: 'bot', level })) }, o.options ? { options: o.options } : {})), step = 0;
     const start = TL.active(g, s), first = start.length === 1 ? start[0] : 0, ahead = [];
     // who is ahead, every few moves (game.score): the report says how often whoever leads early goes on to win
     const lead = () => { if (!g.score || seats < 2) return; const x = lineup.map((_, i) => g.score(s, i)), hi = Math.max(...x); ahead.push(x.filter(y => y > hi - 1e-9).length === 1 ? x.indexOf(hi) : -1); };

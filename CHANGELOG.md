@@ -1,5 +1,6 @@
 # Changelog
 
+- **Flip Wizard, a new game (Patrick, Dec 27):** memorise 25 spell cards in 60 seconds, then flip as many swords, shields, fireballs and force fields as you can, the way the arrows point. Both wizards play at the same time: against the computer, face to face on one iPad, or online.
 - **Blockzilla, a new game (Patrick, Dec 27):** place your monsters on a square or hex board and end up with the biggest connected area. Two to four players, three sizes of board, one game or a match, your own colours; against the computer, on one iPad or online.
 - **Play online (Patrick, Dec 27):** a link to play against each other, right where you start a new game, in Dig Dig BOOM!, One More, This Means WAR!, Mini Roll & Writes, Torn Treasure, Kingslayer, OMG Babies!, Shadow Academy, Stackjack, Thrift Shop and Triathlon. In This Means WAR! you choose the board and send the link, then each of you chooses a faction. The menu keeps what joins the game you are in: Play together, Play against each other when there is a free seat, and Let someone watch.
 - **Playing online, fixed (Dec 27):** in Dig Dig BOOM! both players dig at the same time (the one who joined was told to wait), and its screens fit. This Means WAR! no longer tells the host to pass the device.
