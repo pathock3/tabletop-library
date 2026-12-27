@@ -762,7 +762,7 @@ const PokemonRollTable = (() => {
     settings: ctx => { const s = choices(); return [
       { id: 'avatar', label: 'You', choices: [['M', 'Boy'], ['F', 'Girl']].map(([k, l]) => [k, l, who('PLAYER_' + k)]), get: () => choices().avatar || 'M', set: x => choose('avatar', x) },
       { id: 'ai', label: 'Computer', note: D.ai[s.ai].blurb, choices: ['easy', 'normal', 'master'].map(k => [k, D.ai[k].label]), get: () => choices().ai, set: x => { choose('ai', x); if (ctx.inGame && ctx.play) ctx.play({ move: 'ai', args: { level: x } }); } },
-      'tips', 'again', 'speed', 'text', 'lang']; },
+      'tips', 'again', 'speed', 'text']; },
     resets: [
       { id: 'game', label: 'Saved games', note: 'All of them: your team, your badges and how far you got', keys: ['look-at:*', 'look-save', 'look-recorded'] },
       { id: 'dex', label: 'Pokédex', note: 'Every Pokémon and trainer you have met. A saved game you keep adds its own cards again when you open it.', keys: ['look-dex*', 'look-trainers-seen', 'dex*', 'trainers-seen'] },

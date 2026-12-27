@@ -1,5 +1,8 @@
 # Changelog
 
+- **No Language setting (Patrick, Dec 26).** It is gone from every game's Settings, and the games follow the device's language.
+- **About Patrick Blim-Hockberger (Patrick, Dec 26).** The box under the shelf has his full name and speaks in the first person.
+- **Advanced Counting's main menu is simpler (Patrick, Dec 26).** One Play button in place of Start, Resume and Continue: pick any level you have unlocked, or go on with the one in progress. Its four buttons now look alike.
 - **The library opens the new games first (Patrick, Dec 26).** The main address goes to the new library, laid out like the old one with About Patrick at the bottom. Its Menu fills the screen and holds everything: profiles, Offline mode (on or off, and its size), Sync saves with three buttons, and Switch to the old engine.
 - **Back to the library is quicker.** The library opens at once from the copy on the device, and says it is opening when it can't.
 - **No profiles inside games.** They are shown and changed only in the library.

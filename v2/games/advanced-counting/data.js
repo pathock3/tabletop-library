@@ -16,11 +16,7 @@ const GAME_DATA = {
 
   // ---- SIZES FROM THE BUILD SPEC (px) AND TIMINGS (ms) ----
   ui: {
-    menuButtonHeight: 58,      // High scores / How to play
-    continueHeight: 58,        // Continue button (under Start, once a level has been beaten)
-    startHeight: 124,          // Start button
-    startHeightSmall: 112,     // ... on small phones
-    startWidthPct: 72,         // ... as a percentage of the screen width
+    menuButtonHeight: 58,      // the main menu's buttons, all alike
     smallPhoneMaxWidth: 430,   // "small phone": a screen this narrow ...
     smallPhoneMaxHeight: 520,  // ... or this short (landscape phones)
     flipMs: 440,               // one card turning over
@@ -44,8 +40,8 @@ const GAME_DATA = {
   // ---- TEXTS ----
   texts: {
     tagline: 'How high can you count?',
-    flip: 'Flip', start: 'Start', continueAt: 'Continue · Level {L}',
-    settings: 'Settings', soundLabel: 'Sound', highScores: 'High scores ▸', howToPlay: 'How to play',
+    flip: 'Flip', start: 'Start', play: 'Play', pickLevel: 'Choose a level', inProgress: 'In progress',
+    settings: 'Settings', soundLabel: 'Sound', highScores: 'High scores', howToPlay: 'How to play',
     menu: 'Menu', menuItems: ['Rules', 'Main Menu'],
     best: 'Best', nextLevel: 'Next level', mainMenu: 'Main menu', newRecord: 'NEW RECORD!',
     columns: ['LEVEL', 'MISTAKES', 'TIME'],
@@ -66,16 +62,16 @@ const GAME_DATA = {
     finePrint: [
       'Levels: A 2×2 (cards 1–4), B 2×3, C 3×3, D 3×4, E 4×4, F 4×5, G 5×5, H 5×6, I 6×6, J 6×7, K 7×7, L 7×8, M 8×8 (cards 1–64). Each level is a fresh shuffle.',
       'The Flip button turns every card face down. There is no attempt switch: whenever every card is face down, your next tap begins counting — tap 1, 2, 3… in order. A correct tap leaves the card face up. A wrong tap counts one mistake and turns every card face up again, on the identical layout. Only finishing a level deals a new layout. Turning every card down by hand and then counting them in order counts too.',
-      'The clock starts when a level is dealt (your tap on Start, Continue or Next level) and stops on the last correct tap, so it includes studying and every retry. It is not shown during play, and it never runs while a results sheet is up.',
-      'The climb: Start begins at A. After each level the results wait for your tap on Next level; the next level’s clock starts on that tap. After M the button reads Main menu. Menu → Main Menu leaves the round without asking; finished levels are already saved.',
-      'Start always begins a fresh climb at level A. Once you have beaten a level, a Continue button appears under Start and picks up at the first level you have not yet beaten (whatever your last run was; if you have beaten them all, the top level).',
+      'The clock starts when a level is dealt (your tap on Play, a level or Next level) and stops on the last correct tap, so it includes studying and every retry. It is not shown during play, and it never runs while a results sheet is up.',
+      'The climb: Play lists the levels, and you start at any you have unlocked. After each level the results wait for your tap on Next level; the next level’s clock starts on that tap. After M the button reads Main menu. Menu → Main Menu leaves the round without asking; finished levels are already saved.',
+      'Level A is always open, and completing a level unlocks the one after it. The first time, Play goes straight to level A.',
       'Practising: when some cards are face up, tap any card to turn it face down or face up again — for example turn just 10, 11 and 12 down and test yourself; this costs nothing and works in every round. Practice rounds (tap a level in High scores) are the same, but never change your records or show NEW RECORD!; their button reads Start, and their clock starts with the first counting tap.',
       'Records: highest level completed in the climb, and for each level the best time and the fewest mistakes (kept separately). NEW RECORD! under LEVEL when you complete a level above your previous highest; under MISTAKES or TIME when you beat your earlier best for that level. The first time you complete a level only sets the mark to beat. Times are kept to a tenth of a second and a tie is not a record.',
       'High scores lists all 13 levels with — for levels not yet completed, and a star on your highest level.',
       'The clock also pauses while this Rules panel is open or the page is hidden.',
       'While counting, the Flip button stays out of sight (it has nothing to do); in practice it reads Start whenever the cards are face up. Cards you have turned correctly keep a soft gold edge, and the card you got wrong glows red for a moment; neither says what comes next.',
       'The results appear as soon as the last card is turned. Times are shown as 7.3s, 1:05.3 or 1:02:05.',
-      'There is no mid-round save: closing the page returns you to the main menu.',
+      'A round you leave is kept: it is marked In progress under Play (a practice round goes on from its row in High scores), and its clock waits for you. Starting another round replaces it.',
       'Tapping a card while the Menu is open only closes the Menu. While counting, tapping a card that is already face up does nothing.',
       'Sound is synthesised (no files). Sound can be switched off under Settings on the main menu; it is remembered on this device.',
     ],

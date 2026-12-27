@@ -706,7 +706,7 @@ const DigDigBoomTable = (() => {
     // what this device kept for the game before it was on the engine: your best game, your personal bests, the names, the tips you have seen, Teach me how to play
     carry: ['ddb.solo.best', 'ddb.bestgame.v1', 'ddb.duel.names', 'ddb.tips.seen', 'ddb.teach', 'ddb.played'].map(k => ['look-' + k, k]),
     tips: false, autoMoves: false, endSounds: false, sounds: false, split: false,
-    settings: ctx => [{ use: 'again', note: 'And Teach me how to play is ticked for the next game', run: () => { const s = ctx.store || TL.store('dig-dig-boom'); s.setJSON(NS + 'tips.seen', {}); s.setJSON(NS + 'teach', 1); s.del(NS + 'played'); } }, 'speed', 'text', 'lang'],
+    settings: ctx => [{ use: 'again', note: 'And Teach me how to play is ticked for the next game', run: () => { const s = ctx.store || TL.store('dig-dig-boom'); s.setJSON(NS + 'tips.seen', {}); s.setJSON(NS + 'teach', 1); s.del(NS + 'played'); } }, 'speed', 'text'],
     resets: [
       { id: 'game', note: 'And a Playtest you left', keys: [NS + 'solo.save.v1', NS + 'duel.save.v1'] }, { id: 'best', label: 'Your best game', note: 'And your best Playtest', keys: [NS + 'solo.best', NS + 'bestgame.v1'] },
       { id: 'tips', keys: [NS + 'tips.seen', NS + 'teach', NS + 'played'] }, { id: 'choices', label: 'Player names', note: 'For the two-player game', keys: [NS + 'duel.names'] }],

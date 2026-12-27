@@ -128,8 +128,8 @@
       });
     }
     el.appendChild(shell.el);                // the shell sits over the table
-    // other languages (engine/lang.js): the game's own words, then the whole page kept translated as it changes
-    if (TL.lang) { for (const [c, words] of Object.entries(G.strings || {})) TL.lang.add(c, words); TL.lang.use(shell.settings.lang || 'auto'); TL.lang.watch(el); }
+    // other languages (engine/lang.js), always the device's own, with no setting (Patrick, 2026-12-26): the game's own words, then the whole page kept translated as it changes
+    if (TL.lang) { for (const [c, words] of Object.entries(G.strings || {})) TL.lang.add(c, words); TL.lang.use('auto'); TL.lang.watch(el); }
     table.el.style.display = 'none';
 
     // ---- which seat this screen shows ----

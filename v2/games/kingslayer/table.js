@@ -276,7 +276,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
       if (a.type === 'sparrow') say(out.correct ? `Caught them! ${out.got} coins to you.` : 'Wrong: nobody paid you.');
       if (a.type === 'reveal') say('Council cards: ' + hs.map((h, i) => (i !== t.me && h.hand.length ? h.name + ': ' + h.hand.map(c => D.cards[c].title).join(', ') : '')).filter(Boolean).join(' · '));
     },
-    tips: false, sounds: false, endSounds: false, settings: ['tips', 'again', 'speed', 'text', 'lang'],
+    tips: false, sounds: false, endSounds: false, settings: ['tips', 'again', 'speed', 'text'],
     resets: [{ id: 'game' }, { id: 'lab', label: 'Rules Lab', note: 'The rules you changed, your notes and your presets', keys: ['look-rules', 'look-note', 'look-presets'] },
       { id: 'tips', keys: ['look-tip-*'] }, { id: 'choices', note: 'Houses, the computer’s level and Teach me', keys: ['look-houses', 'look-level', 'look-teach'] }],
   };

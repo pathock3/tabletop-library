@@ -60,7 +60,7 @@ Made in code (`engine/sound.js`): tap, draw, flip, shuffle, place, roll, coin, w
 
 ## Other languages
 
-`engine/lang.js` swaps the engine's English for Spanish, French or German on screen. A game gives its own words in `strings: { es: { … } }`.
+`engine/lang.js` swaps the engine's English for Spanish, French or German on screen, following the device's language. There is no Language setting (Patrick, December 26, 2026). A game gives its own words in `strings: { es: { … } }`.
 
 ## The example
 

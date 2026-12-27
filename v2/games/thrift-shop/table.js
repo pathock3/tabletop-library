@@ -256,7 +256,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
     row('botSpeed', 'Computer shoppers’ speed', { choices: Object.keys(D.botSpeeds).map(k => [k, D.botSpeeds[k].label]) }),
     row('typeBacks', 'Colour-coded card backs', { note: 'Each back in the mess shows its type: Head, Top, Bottom or Accessory', toggle: true }),
     { id: 'defaults', label: 'Back to the usual numbers', done: 'Back to the usual numbers ✓', run: () => put(Object.assign({}, D.settings, { debug: now().debug })) },
-    { heading: 'Everything else' }, 'speed', 'text', 'lang',
+    { heading: 'Everything else' }, 'speed', 'text',
     row('debug', 'Debug', { note: 'Shows every face-down card and the computer shoppers’ hands, and opens the art gallery and the invite rules', toggle: true }),
     ...(now().debug ? [{ id: 'gallery', label: '🎨 Art gallery', go: { screen: 'gallery' } }, { id: 'rulesview', label: '📋 Invite rules', go: { screen: 'rules' } }] : []),
   ];

@@ -9,7 +9,7 @@ Contents: settings · reset game data · what belongs to what · where things li
 Patrick: "default to if we're making a new setting for a game. If it makes sense, make it part of the engine rather than adding settings for each specific game."
 
 - One Settings screen serves every game: `TL.settings.open()`. No game draws its own.
-- Sound, animation, text size and language are kept once for every game (`tl2-settings`). Prompts, tips and "Show every tip again" are the engine's rows too, but their value stays with the game.
+- Sound, animation and text size are kept once for every game (`tl2-settings`). Prompts, tips and "Show every tip again" are the engine's rows too, but their value stays with the game.
 - A game lists its rows in `table.settings` or `game.settings`, shared and its own mixed, **in whatever order suits that game**. A shared row it leaves out is added at the end, so a new one reaches every game. Reset game data always comes last.
 - A game with no sounds shows no Sound row.
 

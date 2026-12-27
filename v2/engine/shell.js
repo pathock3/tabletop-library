@@ -118,7 +118,7 @@
     if (!doc.getElementById('sh-css')) { const s = doc.createElement('style'); s.id = 'sh-css'; s.textContent = CSS; doc.head.appendChild(s); }
     const R = doc.createElement('div'); R.className = 'sh'; el.appendChild(R);
     const settings = TL.settings.values;          // shared by every game (settings.js)
-    const useSettings = () => { if (TL.sound) TL.sound.on(settings.sound); R.dataset.text = String(settings.text || 1); if (TL.lang) TL.lang.use(settings.lang || 'auto'); };
+    const useSettings = () => { if (TL.sound) TL.sound.on(settings.sound); R.dataset.text = String(settings.text || 1); };
     TL.settings.on(useSettings); useSettings();
     let open = 0, teach = !!(st && st.get('teach') === '1'), tipShown = null, toastT = null;
     const seen = new Set((st && st.json('tips-seen')) || []);

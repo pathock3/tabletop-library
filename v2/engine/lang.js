@@ -2,7 +2,7 @@
    TL LANG: the engine in other languages (SPEC 3.5).
    The engine writes its words in English; this layer swaps them on the screen as they appear, so the shell, the table
    and a game's own words change language together without either one being written twice.
-     TL.lang.use('es')                 'en' turns it back to English; 'auto' follows the device's language
+     TL.lang.use('es')                 'en' turns it back to English; 'auto' follows the device's language, which is what every game does: there is no setting (Patrick, 2026-12-26)
      TL.lang.add('es', { 'Draw': 'Robar', 'Roll {n} dice': 'Tira {n} dados' })   a game's own words (game.strings)
      TL.lang.t('New game') -> 'Partida nueva' · TL.lang.watch(element) keeps an element translated as it changes
      TL.lang.names -> { en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch' }: the languages with words for the engine itself

@@ -273,6 +273,6 @@ const ThisMeansWarTable = (() => {
     // the game as it is now, from a save, Undo or another device: what happened before is not shown again
     fresh(t) { const s = t.view.g; Object.assign(t.v, CLEAR(), { seen: null, revN: s.revealN || 0, outN: (s.outcomes || []).length, announced: battleKey(s) }); },
     errors: () => '', motion: { ms: 650, easing: 'cubic-bezier(.3,.7,.3,1)' },
-    tips: false, sounds: false, endSounds: false, end: false, settings: ['speed', 'text', 'lang'], resets: [{ id: 'game', keys: ['look-save'] }],
+    tips: false, sounds: false, endSounds: false, end: false, settings: ['speed', 'text'], resets: [{ id: 'game', keys: ['look-save'] }],
   };
 })();

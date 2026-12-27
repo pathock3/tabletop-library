@@ -26,7 +26,7 @@ test('menu: its links are nowhere else on the shelf, which is laid out and worde
   assert.doesNotMatch(src, /(check|demo|template)\/index\.html|\.\.\/index\.html/);
   assert.doesNotMatch(src, /new engine|\(beta\)|Version [12]/);
   const about = /  about: \{[\s\S]*?\n  \},\n/;
-  if (fs.existsSync(path.join(ROOT, 'index.html'))) assert.equal(about.exec(src)[0], about.exec(read('index.html'))[0], 'About Patrick');
+  assert.match(about.exec(src)[0], /About Patrick Blim-Hockberger[\s\S]*I am a composer[\s\S]*my game designs, contact me at/);
 });
 
 test('front: the main address opens the new library, unless the old one was asked for or is being come back to', () => {

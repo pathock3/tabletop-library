@@ -1,5 +1,5 @@
 /* =====================================================================
-   Advanced Counting: its table, laid out from the engine's parts (engine/scene.js): the main menu with its fan of cards, the High scores (and
+   Advanced Counting: its table, laid out from the engine's parts (engine/scene.js): the main menu with its fan of cards, the levels to pick from, the High scores (and
    practice from them), How to play, the cards on the table, and the results with their records. The records are those of the player this
    device is set to (engine/profiles.js). The clock is the device's: every move carries the time of the touch. Sizes and colours: theme.js.
    ===================================================================== */
@@ -11,31 +11,40 @@ const AdvancedCountingTable = (() => {
   const fits = (rows, cols, more) => Object.assign({ cols, lines: rows, gap: gap(rows, cols), tall: G.aspectTall, wide: G.aspectWide, max: G.maxCardWidth }, more);
   const card = (t, n, up, o) => t.card(null, Object.assign({ front: { num: n }, back: {}, up }, o, { look: [n > 9 ? 'n2' : '', o && o.look].filter(Boolean).join(' ') }));
   const seed = () => Math.floor(Math.random() * 4294967296);
-  // a level from its start: from the main menu (Start, Continue, practice from the scores)
+  // a level from its start: from the main menu (a level picked, or practice from the scores)
   const level = (levelIndex, practice) => t => { t.sound('tick'); return { players: [{ kind: 'human', name: 'You' }], options: { levelIndex, practice, now: t.clock() }, seed: seed() }; };
 
   // ---------------- the main menu ----------------
-  function resume(t) {
-    const x = t.savedGame(), r = x && x.state && x.state.r; if (!r || r.phase === 'done' || !E.levels[r.levelIndex]) return null;
-    return t.button(`Resume · ${r.practice ? 'Practice' : 'Level'} ${E.levels[r.levelIndex].id}`, { look: 'cont', do: 'continue', sound: 'tick' });
+  // the round left on the table: { index, practice }, or null
+  function left(t) {
+    const x = t.savedGame(), r = x && x.state && x.state.r;
+    return !r || r.phase === 'done' || !E.levels[r.levelIndex] ? null : { index: r.levelIndex, practice: !!r.practice };
   }
+  const goOn = { do: 'continue', sound: 'tick' };
   function menu(t) {
-    const next = P.continueIndex(records(t));
+    const btn = (w, o) => t.button(w, Object.assign({ look: 'btn' }, o)), first = P.continueIndex(records(t)) === null && !left(t);          // (nothing to choose from yet: Play goes straight to level A)
     return t.screen([
       t.lib ? t.link('', D.library.href, { look: 'libback', kids: [t.text('‹'), D.library.name] }) : null,
       t.box([t.title(D.title), t.text(T.tagline, 'tag')], 'head'),
-      t.col([t.button(T.highScores, { look: 'btn', set: { screen: 'scores' }, sound: 'tick' }), t.button(T.howToPlay, { look: 'btn', open: 'rules' }), t.button(T.settings, { look: 'quiet', do: 'settings' })], 'buttons'),
       t.box(t.grid([3, 1, 4, 2].map((n, i) => card(t, n, true, { style: { '--i': i } })), 'fan'), { look: 'hero', fit: fits(2, 2, { max: 150, pad: [30, 48] }) }),
-      t.col([t.button(T.start, { look: 'gold start', go: level(0, false) }), resume(t), next === null ? null : t.button(T.continueAt.replace('{L}', E.levels[next].id), { look: 'cont', go: level(next, false) })], 'bottom'),
+      t.box([btn(T.play, first ? { go: level(0, false) } : { set: { screen: 'levels' }, sound: 'tick' }), btn(T.highScores, { set: { screen: 'scores' }, sound: 'tick' }), btn(T.howToPlay, { open: 'rules' }), btn(T.settings, { do: 'settings' })], 'buttons'),
       t.text(`By Patrick Blim-Hockberger · Version ${t.build}`, 'credit by'),
     ], { look: t.lib ? 'menu haslib' : 'menu', key: 'menu' });
   }
+  const heading = (t, title) => t.bar([t.button('‹', { look: 'back-btn', label: 'Back', set: { screen: 'menu' }, sound: 'tick' }), t.title(title), t.box()], 'shead');
+  // Play: every level, the ones not reached yet dimmed. The round left on the table goes on where it stopped.
+  function levels(t) {
+    const next = P.continueIndex(records(t)), top = next === null ? 0 : next, on = left(t);
+    const tile = L => { const going = !!on && !on.practice && on.index === L.index, open = L.index <= top || going;
+      return t.button('', Object.assign({ look: 'lv' + (going ? ' going' : ''), off: !open, label: `Level ${L.id}${going ? ', ' + T.inProgress : open ? '' : ', locked'}`, kids: [t.text(L.id, 'ln'), t.text(going ? T.inProgress : `${L.rows}×${L.cols}`, 'lg')] }, going ? goOn : { go: level(L.index, false) })); };
+    return t.screen([heading(t, T.pickLevel), t.scroll(t.grid(E.levels.map(tile), 'lvgrid'), 'lvs')], { look: 'levels', key: 'levels' });
+  }
   function scores(t) {
-    const p = records(t), hi = P.highestIndex(p);
+    const p = records(t), hi = P.highestIndex(p), on = left(t);
     const line = L => { const rec = P.recordsFor(p, L.index), none = rec ? '' : ' none';
-      return t.button('', { look: 'line' + (L.index === hi ? ' hi' : ''), go: level(L.index, true), kids: [t.text(L.id, 'rl'), t.text(`${L.rows}×${L.cols}`, 'rg'), t.text(rec ? E.formatTime(rec.timeMs) : T.noRecord, 'rt' + none), t.text(rec ? String(rec.mistakes) : T.noRecord, 'rm' + none), t.text('▸', 'ch')] }); };
+      return t.button('', Object.assign({ look: 'line' + (L.index === hi ? ' hi' : ''), kids: [t.text(L.id, 'rl'), t.text(`${L.rows}×${L.cols}`, 'rg'), t.text(rec ? E.formatTime(rec.timeMs) : T.noRecord, 'rt' + none), t.text(rec ? String(rec.mistakes) : T.noRecord, 'rm' + none), t.text('▸', 'ch')] }, on && on.practice && on.index === L.index ? goOn : { go: level(L.index, true) })); };
     return t.screen([
-      t.bar([t.button('‹', { look: 'back-btn', label: 'Back', set: { screen: 'menu' }, sound: 'tick' }), t.title(T.highScoresTitle), t.box()], 'shead'),
+      heading(t, T.highScoresTitle),
       hi >= 0 ? t.row([t.text(`★ ${E.levels[hi].id}`, 'hi')], 'sub') : null,
       t.grid(T.scoreColumns.map(w => t.text(w)).concat(t.box()), 'colh'),
       t.scroll(E.levels.map(line), 'rows'),
@@ -99,7 +108,7 @@ const AdvancedCountingTable = (() => {
       return { board: { items: r.layout.map((n, i) => ({ id: cardId(n), up: r.faceUp[i], deals: w[i], look: r.faceUp[i] && counted ? 'gilt' : t.v.wrong === i ? 'wrong' : '' })) } }; },
     ui: (m, t) => ({ tap: m.move === 'tap' ? cardId(t.view.r.layout[m.args.pos]) : m.move }),
     vars: () => ({ screen: 'menu', delays: [], wrong: null, won: null, key: null }),
-    front: t => (t.v.screen === 'scores' ? scores : menu)(t), screen, sheets, after,
+    front: t => (t.v.screen === 'scores' ? scores : t.v.screen === 'levels' ? levels : menu)(t), screen, sheets, after,
     fresh(t) { const k = key(t.view.r); t.v.won = t.v.wrong = null; t.v.delays = []; if (t.v.key !== k) { t.v.key = k; t.sound('riffle'); } },
     // the time of the touch goes with every move, and a level that is dealt gets a chance of its own
     stamp: (m, t) => Object.assign({ now: t.clock() }, m.move === 'deal' ? { seed: seed() } : null),
@@ -109,10 +118,10 @@ const AdvancedCountingTable = (() => {
     // once: the profiles (with their records) from the old game come along
     carry: [['look-profiles', 'tabletop-library-advanced-counting-profiles']],
     tips: false, sounds: false, sound: true, endSounds: false, end: false,
-    settings: ['sound', 'speed', 'text', 'lang'],
+    settings: ['sound', 'speed', 'text'],
     resets: [
       { id: 'game', label: 'Round in progress' },
-      { id: 'scores', label: 'High scores', note: 'And the level Continue goes to', keys: ['look-records', 'look-profiles', 'look-profiles-from'] },
+      { id: 'scores', label: 'High scores', note: 'And the levels you have unlocked', keys: ['look-records', 'look-profiles', 'look-profiles-from'] },
     ],
   };
 })();

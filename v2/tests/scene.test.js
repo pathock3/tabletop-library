@@ -73,13 +73,16 @@ test('table layouts: the time of the touch goes with a move, and a clock stops w
   const p = await page('advanced-counting', {}), r = () => JSON.parse(p.w.localStorage.getItem('tl2-advanced-counting-game')).state.r, card = n => p.d.querySelector(`[data-piece="card-${n}#1"]`);
   const down = (q, e) => { for (const k of ['pointerdown', 'click']) e.dispatchEvent(new q.w.Event(k, { bubbles: true, cancelable: true })); };
   try {
-    tap(p, button(p, /^How to play/)); const fold = p.d.querySelector('details'); fold.open = true; tap(p, button(p, /^Done/)); tap(p, button(p, /^Start$/)); await later(60);
+    tap(p, button(p, /^How to play/)); const fold = p.d.querySelector('details'); fold.open = true; tap(p, button(p, /^Done/)); tap(p, button(p, /^Play$/)); await later(60);          // (nothing unlocked yet: straight to level A)
     assert.equal(r().paused, false); tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Rules/)); assert.equal(r().paused, true, 'How to play stops the clock');
     const acc = r().acc; await later(120); tap(p, button(p, /^Done/)); assert.equal(r().paused, false); assert.equal(r().acc, acc);
     tap(p, button(p, /^Flip/)); assert.ok(!p.d.querySelector('.is-table .t-card.up')); for (const n of [1, 2, 3, 4]) down(p, card(n));
     assert.equal(r().phase, 'done'); assert.ok(r().timeMs > 0 && r().timeMs < 60000, 'the time of the touches, not of the rules'); assert.ok(/NEW RECORD/.test(p.d.querySelector('.results').textContent));
     tap(p, button(p, /^Next level/)); assert.equal(r().levelIndex, 1); assert.equal(p.d.querySelectorAll('.is-table .t-card.up').length, 6);
-    tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Main Menu/)); assert.equal(r().paused, true, 'so does the main menu'); assert.ok(button(p, /^Resume · Level B/));
+    tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Main Menu/)); assert.equal(r().paused, true, 'so does the main menu'); 
+    tap(p, button(p, /^Play$/)); const lv = [...p.d.querySelectorAll('.lv')]; assert.equal(lv.length, 13); assert.deepEqual(lv.filter(b => !b.disabled).map(b => b.textContent), ['A2×2', 'BIn progress'], 'the levels unlocked');
+    tap(p, lv[1]); await later(60); assert.equal(r().levelIndex, 1); assert.equal(r().paused, false, 'the round left goes on');
+    tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Main Menu/)); tap(p, button(p, /^Play$/)); tap(p, p.d.querySelector('.lv')); await later(60); assert.equal(r().levelIndex, 0); assert.equal(r().practice, false);
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

@@ -13,11 +13,11 @@ const plain = x => JSON.parse(JSON.stringify(x));
 test('settings: kept once for every game; until one is changed, what the games kept one by one still counts', () => {
   const { TL, box } = world(null, { 'tl2-one-more-settings': '{"sound":true,"speed":0.5,"text":1,"lang":"auto"}', 'tl2-stackjack-settings': '{"sound":true,"speed":0.5}', 'tl2-kingslayer-settings': '{"sound":true,"speed":0.01,"text":1.2}',
     'tl2-advanced-counting-look-sound': 'off', 'tl2-thrift-shop-look-settings': '{"bots":3,"sound":"loud","botSpeed":"fast"}' });
-  assert.deepEqual(plain(TL.settings.values), { sound: false, speed: 0.5, text: 1.2, lang: 'auto' }, 'a choice made in any game counts; where two differ, the one more games have');
+  assert.deepEqual(plain(TL.settings.values), { sound: false, speed: 0.5, text: 1.2 }, 'a choice made in any game counts; where two differ, the one more games have');
   assert.equal(box.localStorage.getItem('tl2-settings'), null, 'nothing is written until something is changed');
   const told = []; TL.settings.on(v => told.push(v.sound));
   TL.settings.set('sound', true); TL.settings.set('speed', 7);
-  assert.deepEqual(JSON.parse(box.localStorage.getItem('tl2-settings')), { sound: true, speed: 0.5, text: 1.2, lang: 'auto' }); assert.deepEqual(told, [true]);
+  assert.deepEqual(JSON.parse(box.localStorage.getItem('tl2-settings')), { sound: true, speed: 0.5, text: 1.2 }); assert.deepEqual(told, [true]);
   const again = world(null, Object.fromEntries(box.localStorage._m));
   assert.equal(again.TL.settings.values.sound, true, 'from then on only the shared ones are read');
 });
@@ -25,7 +25,7 @@ test('settings: kept once for every game; until one is changed, what the games k
 for (const id of GAMES) test('settings: ' + id + ' lists its rows in its own order, with every shared one, and Reset game data last', () => {
   const w = world(id), rows = w.TL.settings.rows(w.G, w.TL.store(id), { inGame: false }), ids = rows.map(r => r.id || r.heading);
   assert.equal(ids[ids.length - 1], 'reset'); assert.equal(new Set(ids).size, ids.length, 'no row twice: ' + ids);
-  for (const k of ['speed', 'text', 'lang']) assert.ok(ids.includes(k), k);
+  for (const k of ['speed', 'text']) assert.ok(ids.includes(k), k); assert.ok(!ids.includes('lang'), 'no Language row: games follow the device (Patrick)');
   assert.equal(ids.includes('sound'), !((w.G.table || {}).sounds === false && !w.G.table.sound), 'the sound switch shows where there are sounds');
   for (const r of rows) {
     if (r.heading || r.reset || r.run) continue;

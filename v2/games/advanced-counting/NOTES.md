@@ -12,10 +12,11 @@ Moved onto the engine on December 23, 2026 (roadmap step 3); its table is the en
 
 ## What is the same
 
-Everything you see and tap: the main menu with its fan of cards, Start and Continue, the High Scores with practice from any level, How to play, Settings (sound), the table, Turn them down, the cards that answer as your finger lands, the wave of turning cards, the shake on a wrong tap, the results with their records, and v1's sounds. The profiles, records and sound setting from the old game come along once, and stay on the device.
+Everything you see and tap: the fan of cards on the main menu, the High Scores with practice from any level, How to play, Settings (sound), the table, Turn them down, the cards that answer as your finger lands, the wave of turning cards, the shake on a wrong tap, the results with their records, and v1's sounds. The profiles, records and sound setting from the old game come along once, and stay on the device.
 
 ## What differs from v1
 
+- The main menu (below).
 - The engine keeps the round: Undo, online play (play together, or let someone watch) and the round saved after every move.
 - The game menu also has the engine's rows: Play with others, Game log and replay, Report a problem.
 
@@ -32,8 +33,11 @@ Everything you see and tap: the main menu with its fan of cards, Start and Conti
 
 None so far.
 
-## Resume (Dec 24)
-- Patrick asked for a way to pick up a game where you left it. The main menu now shows **Resume · Level C** (or **Resume · Practice C**) above v1's own Continue when the saved round isn't finished. Leaving the table (Main menu) pauses its clock, and Resume starts it again from where it stopped. 
+## The main menu (Patrick, December 26, 2026)
+
+- One way in, not Start, Resume and Continue: **Play** lists levels A to M, and you pick any you have unlocked (the one after your highest completed level is open too). With nothing completed and no round left, Play goes straight to level A.
+- The round you left is marked **In progress** in that list and goes on from where it stopped; its clock waits. A practice round goes on from its row in High scores. Starting another round replaces it.
+- Play, High scores, How to play and Settings are four buttons of one look, under the cards.
 
 ## Settings (2026-12-25)
 

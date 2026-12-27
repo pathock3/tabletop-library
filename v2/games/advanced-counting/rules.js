@@ -140,8 +140,8 @@ const Engine = (() => {
   const Records = (() => {
     const blank = () => ({ v: 1, highest: null, levels: {} });
     const highestIndex = p => (p.highest ? levelIndexOf(p.highest) : -1);
-    // Where Continue picks up: the lowest level above the highest one beaten, whatever the last run was.
-    // Nothing beaten yet: null (there is nothing to continue). Everything beaten: the top level.
+    // The highest level unlocked: the lowest level above the highest one beaten, whatever the last run was.
+    // Nothing beaten yet: null (only level A is open). Everything beaten: the top level.
     const continueIndex = p => { const hi = highestIndex(p); return hi < 0 ? null : Math.min(hi + 1, levels.length - 1); };
     // A finished climb level updates the records and says which ones are new.  Practice never does.
     function applyResult(p, res) {

@@ -169,7 +169,7 @@ const MiniRollWritesTable = (() => {
     cue(t) { const s = t.view.g, p = E.pending(s); return s.vs !== 'cpu' || !t.drives || t.v.hold || !p || p.seat !== 1 || ended(s) || s.phase === 'result' ? null : { key: JSON.stringify(s), ms: D.ai.delay, move() { const a = Bots.step(s); return a && move(a); } }; },
     // once: the computer's level, Teach me and the tips already seen in the old game come along
     carry: ['level', 'teach', 'tips'].map(k => ['look-' + k, 'tabletop-library-mini-roll-writes-' + k]),
-    tips: false, sounds: false, sound: true, endSounds: false, settings: ['sound', 'tips', 'again', 'speed', 'text', 'lang'],
+    tips: false, sounds: false, sound: true, endSounds: false, settings: ['sound', 'tips', 'again', 'speed', 'text'],
     resets: [{ id: 'game' }, { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'The computer’s level, and Teach me as I play', keys: ['look-level', 'look-teach'] }],
   };
 })();

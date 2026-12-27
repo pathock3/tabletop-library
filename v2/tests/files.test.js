@@ -109,7 +109,7 @@ async function started(p, id, seed) {
   p.w.APP.newGame(p.w.eval(`Array.from({ length: ${n} }, (_, i) => ({ kind: i ? 'bot' : 'human', level: 'easy', name: 'P' + i }))`), p.w.eval('(' + JSON.stringify({ seed, options: options[id] }) + ')')); await later(80);
 }
 const findContinue = async p => {
-  const at = () => [...p.d.querySelectorAll('button')].find(b => /^\s*(Continue|Resume)/.test(b.textContent)); if (at()) return at();
+  const at = () => [...p.d.querySelectorAll('button')].find(b => /^\s*(Continue|Resume)|In progress$/.test(b.textContent)); if (at()) return at();
   for (const b of [...p.d.querySelectorAll('button')].filter(b => /Pass|Play/.test(b.textContent)).slice(0, 3)) { tap(p, b); await later(20); if (at()) return at(); }          // (Fossil Frenzy asks which kind of game first)
 };
 // (Memorize Pi keeps its progress, not a game: a row is a minute long and starts from the grid)
