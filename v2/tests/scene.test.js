@@ -153,6 +153,14 @@ test('table layouts: a film above the table, a pop-up that points at a part, a t
     assert.deepEqual(q.errors, []);
   } finally { q.close(); }
 });
+test('table layouts: a button waiting for its second tap goes on waiting while a picture plays beside it (Dig Dig BOOM!\u2019s New game)', { skip }, async () => {
+  const p = await page('dig-dig-boom', {}), hero = () => p.d.querySelector('.hcnt').textContent;
+  try {
+    tap(p, button(p, /^Play/)); tap(p, button(p, /Play the AI/)); await later(60); p.w.APP.toStart(); await later(60);
+    tap(p, button(p, /^New game/)); assert.ok(button(p, /^Tap again to replace/)); const was = hero(); await later(2300); assert.notEqual(hero(), was, 'the picture went on');
+    tap(p, button(p, /^Tap again to replace/)); await later(20); assert.ok(button(p, /Two players/), 'and the second tap counts'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
 test('table layouts: two seats at one screen, each with its own cues and camera, and a die that flicks past other faces (Dig Dig BOOM!)', { skip }, async () => {
   const p = await page('dig-dig-boom', {}), $$ = q => [...p.d.querySelectorAll(q)].filter(e => !e.closest('.tl-cam-copy')), $ = q => p.d.querySelector(q), m = () => JSON.parse(p.w.localStorage.getItem('tl2-dig-dig-boom-game')).state.m, seat = k => $$('.seatbox')[k], b = (k, re) => [...seat(k).querySelectorAll('button')].find(x => re.test(x.textContent) && !x.disabled);
   try {

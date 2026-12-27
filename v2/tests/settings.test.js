@@ -25,7 +25,7 @@ test('settings: kept once for every game; until one is changed, what the games k
 for (const id of GAMES) test('settings: ' + id + ' lists its rows in its own order, with every shared one, and Reset game data last', () => {
   const w = world(id), rows = w.TL.settings.rows(w.G, w.TL.store(id), { inGame: false }), ids = rows.map(r => r.id || r.heading);
   assert.equal(ids[ids.length - 1], 'reset'); assert.equal(new Set(ids).size, ids.length, 'no row twice: ' + ids);
-  for (const k of ['speed', 'text']) assert.ok(ids.includes(k), k); assert.ok(!ids.includes('lang'), 'no Language row: games follow the device (Patrick)');
+  for (const k of ['speed', 'text']) assert.ok(ids.includes(k), k); assert.ok(!ids.includes('lang'), 'no Language row: games follow the device (Patrick)'); assert.ok(!ids.includes('undo'), 'Undo is always Fair play (Patrick)');
   assert.equal(ids.includes('sound'), !((w.G.table || {}).sounds === false && !w.G.table.sound), 'the sound switch shows where there are sounds');
   for (const r of rows) {
     if (r.heading || r.reset || r.run) continue;
@@ -108,7 +108,7 @@ for (const id of GAMES) test('the page: ' + id + ' opens Settings from its own s
     const card = () => p.d.querySelector('.sh-card[aria-label="Settings"]');
     assert.ok(card(), 'the engine\'s Settings screen'); assert.equal(p.d.querySelectorAll('.sh-card[role=dialog]').length, 1);
     // each choice can be picked, and shows as picked
-    const n = card().querySelectorAll('.sh-seg').length; assert.ok(n >= 3);
+    const n = card().querySelectorAll('.sh-seg').length; assert.ok(n >= 2);
     for (let i = 0; i < n; i++) { const seg = card().querySelectorAll('.sh-seg')[i], off = [...seg.querySelectorAll('button:not(.on)')]; if (!off.length) continue; const label = seg.getAttribute('aria-label'), pick = label === 'Language' ? off.find(b => /English/.test(b.textContent)) : off[off.length - 1], want = pick.textContent; tap(p, pick); const now = [...card().querySelectorAll('.sh-seg')].find(s => s.getAttribute('aria-label') === label); assert.equal(now.querySelector('.on').textContent, want, label); }
     for (const x of card().querySelectorAll('[data-run]')) if (!/\u2026$|gallery|rules/i.test(x.textContent)) { tap(p, card().querySelector(`[data-run="${x.dataset.run}"]`)); }
     assert.ok(p.all()['tl2-settings'], 'the shared ones are kept in one place'); assert.equal(p.all()['tl2-' + id + '-settings'], undefined);

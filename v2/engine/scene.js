@@ -144,7 +144,7 @@
   // buttons
   part('button', (p, c) => ({ tag: 'button', attr: ' type="button"', inner: (p.icon ? `<i class="t-icon">${typeof p.icon === 'string' ? esc(p.icon) : c.draw(p.icon)}</i>` : '') + (p.note !== undefined ? `<b>${rich(p.text)}</b><small>${rich(p.note)}</small>` : rich(p.text)) + kids(p, c) }), withText);
   // the engine's Undo as a part of the table, for a game whose table has no corner to spare (with dock: 'table' in its definition): t.undo(look, { key, style, … }) gives the
-  // buttons to put in a row, one, or two while Undo and redo may take back anything (Settings). A picture each; .dim while there is nothing to take back (a touch says why)
+  // buttons to put in a row, as a list of one (or none). A picture; .dim while there is nothing to take back (a touch says why)
   part('undo', p => ({ tag: 'button', cls: p.dim ? 'dim' : '', attr: ` type="button" data-does="${p.does}"`, inner: TL.attach && TL.attach.ICON ? TL.attach.ICON[p.does] : '' }));
   part('link', (p, c) => ({ tag: 'a', attr: ` href="${esc(p.href)}"`, inner: rich(p.text) + kids(p, c) }), (text, href, o) => Object.assign({ text, href }, typeof o === 'string' ? { look: o } : o));
   // a row of choices, one of them on: t.choice(value, [[value, label], …], v => what a tap does, look)
@@ -337,7 +337,7 @@
       menu: (rows, look, icons) => [].concat(...rows.map(r => (r === 'engine' || (r && r.engine) ? (TL.menu ? TL.menu.items(r.engine) : []).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'library' ? (t.lib ? [{ is: 'link', text: '‹ Library', href: t.home, look: 'button' + (look ? ' ' + look : '') }] : []) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
     };
     for (const [name, make1] of Object.entries(BUILD)) t[name] = (...a) => Object.assign({ is: name }, make1(...a));
-    t.undo = (look, x) => { const T = TL.table, can = T && T.can && T.docked && T.docked() === 'table' && !o.front && !t.replaying ? T.can() : { shown: false }; return !can.shown ? [] : (can.both ? ['undo', 'redo'] : ['undo']).map(does => Object.assign({ is: 'undo', look, does, dim: !can[does], label: does === 'undo' ? 'Undo' : 'Redo', run: () => T[does]() }, x, { key: does })); };
+    t.undo = (look, x) => { const T = TL.table, can = T && T.can && T.docked && T.docked() === 'table' && !o.front && !t.replaying ? T.can() : { shown: false }; return !can.shown ? [] : [Object.assign({ is: 'undo', look, does: 'undo', dim: !can.undo, label: 'Undo', run: () => T.undo() }, x, { key: 'undo' })]; };
     const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, replaying: !!f.replaying, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
 
     // ---- the drawing's side of a part ----
@@ -522,7 +522,7 @@
         const me = {}; cues.set(q.key, me); if (q.fx) effects(q.fx);
         const n = typeof q.move === 'function' ? Object.assign({}, q, { move: q.move() || undefined }) : q, act = ACTS.find(a => n[a] !== undefined);
         if (!act) continue;
-        const go = () => { if (!R.isConnected || cues.get(q.key) !== me) return; if (away()) { cues.delete(q.key); return; } if (o.busy && o.busy()) { me.timer = setTimeout(go, 400); return; } run({ n, act }); };          // (it waits behind the engine's own screens: the game log, playing online)
+        const go = () => { if (!R.isConnected || cues.get(q.key) !== me) return; if (away()) { cues.delete(q.key); return; } if (o.busy && o.busy()) { me.timer = setTimeout(go, 400); return; } run({ n, act }, null, true); };          // (it waits behind the engine's own screens: the game log, playing online)
         me.timer = setTimeout(go, q.ms || 0);
       }
     }
@@ -595,7 +595,8 @@
     function settle() { rolling = false; clearInterval(tick); clearTimeout(rollT); }
     const setPath = (args, path, v) => { const out = JSON.parse(JSON.stringify(args || {})), ks = path.split('.'); let x = out; for (const k of ks.slice(0, -1)) x = x[k] = Object.assign({}, x[k]); x[ks[ks.length - 1]] = v; return out; };
     function start(g) { if (o.front && S.motion) arriving = TL.motion.snap(R, '[data-piece]'); const a = Object.assign({ action: 'new' }, typeof g === 'function' ? g(t) : g); if (o.front) { o.resolve(a); return; } if (ending) { const e = ending; ending = null; e.resolve(a); return; } if (o.onAgain) o.onAgain(); }
-    function run(x, ev) {
+    // itself: a cue's doing, not a touch, so a button waiting for its second tap goes on waiting
+    function run(x, ev, itself) {
       const { n, act } = x, calls = {
         tap() {
           const list = G.tap[n.tap] || G.buttons.filter(b => b.label === n.tap).flatMap(b => b.moves); if (!list.length) return;
@@ -620,7 +621,7 @@
         },
       };
       if (act !== 'why' && n.confirm && armed !== keyOf(n)) { const k = armed = keyOf(n); clearTimeout(armedT); if (n.within) armedT = setTimeout(() => { if (armed === k) { armed = null; if (R.isConnected) redraw(); } }, n.within); redraw(); return; }
-      if (armed && !(armed.startsWith('tap:') ? ['tap', 'pick', 'set', 'open', 'close'] : ['open']).includes(act)) armed = null;          // (a second tap is still waited for after a look at something else)
+      if (armed && !itself && !(armed.startsWith('tap:') ? ['tap', 'pick', 'set', 'open', 'close'] : ['open']).includes(act)) armed = null;          // (a second tap is still waited for after a look at something else)
       if (n.sound !== undefined) t.sound(n.sound);
       if (n.also) n.also(t);
       if (n.shut && sheet) { sheet = null; if (act === 'do') redraw(); }

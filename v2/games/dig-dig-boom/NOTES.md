@@ -11,7 +11,7 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
   forward makes them quick, and it stops with a note if one of them takes the lead from you in the final round.
 - The final round waits until you have read its note (the opponents too). Careful! comes up once a Dig when the next card could put you out.
   What a card lets you look at (Scan, Old Map and the rest) comes up as a pop-up of those cards.
-- Undo is the game's own: one step of your Dig (Fair play), or step after step through the Dig (Playtest), and the opponents keep going.
+- Undo is the game's own: one step of your Dig, and the opponents keep going.
   The die is put back as it was, so a roll comes out the same.
 - The two-player game (Duel): two people, each digging their own Mine at the same time; a round begins when both are ready and ends
   when both go on.

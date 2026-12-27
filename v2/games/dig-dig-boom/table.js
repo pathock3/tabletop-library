@@ -136,7 +136,7 @@ const DigDigBoomTable = (() => {
     owned: x => { x.S.owned = true; }, notowned: x => { x.S.owned = false; }, lbopen: x => { if (x.panel === 'dig') x.S.lbFull = true; }, lbclose: x => { x.S.lbFull = false; }, lbhelp: x => { x.S.lbHelp = true; }, nolbhelp: x => { x.S.lbHelp = false; },
     term: (x, d) => { x.S.say = term(x, d.k, d.i); x.S.asked = d.k === 'pack' ? 'pack' + d.i : null; }, lbtip: (x, d) => { x.S.say = W.explain(x.run, x.m, shownAnim(x), d.what, d.pid); }, unsay: x => { x.S.say = null; x.S.asked = null; },
     finalhow: x => { x.S.finalHow = !x.S.finalHow; }, finalok: x => { x.S.finalSeen = digOf(x.st); x.S.finalHow = false; dig(x, { t: 'finalok' }); },
-    undo: (x, d, t) => { if (x.play) undoPlay(t); else step(x, 'undo', { seat: x.i, mode: 'fair' }); x.S.menu = false; x.S.zoom = null; },
+    undo: (x, d, t) => { if (x.play) undoPlay(t); else step(x, 'undo', { seat: x.i }); x.S.menu = false; x.S.zoom = null; },
     // the tally, the pack, the cards to keep, the Starter Kit
     info: (x, d) => { x.S.info = x.S.info === d.k ? null : d.k; }, skip: x => { const q = x.S.tally; if (q) q.stage = q.stage >= 4 ? 6 : 4; },
     openpack: x => { const q = at(x, 'pack'); if (x.S.opening) return; x.S.opening = true; const from = q && prepNow(x).banked ? { x: q.x + q.w / 2, y: q.y + q.h / 2 } : null; prep(x, { t: 'open' }); x.t.v.s[x.i].opening = false; x.t.v.s[x.i].packFrom = from; },

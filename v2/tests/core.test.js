@@ -65,51 +65,37 @@ const me = seat => seat === 0;
 test('undo, fair play: your own last steps in your own turn; not past a computer move or something revealed', () => {
   const h = H();
   assert.equal(h.observe(save('g1', 0, 0)), 'reset');
-  assert.equal(h.undoTarget('fair', me), -1, 'nothing to undo yet');
+  assert.equal(h.undoTarget(me), -1, 'nothing to undo yet');
   h.observe(save('g1', 0, 1));                          // I moved a piece: still my turn
   assert.equal(h.observe(JSON.stringify(Object.assign(JSON.parse(save('g1', 0, 1)), { screen: 'zoomed' }))), 'same', 'screen details are not a step');
   h.observe(save('g1', 0, 2));                          // another step of mine
-  assert.equal(JSON.parse(h.undo('fair', me)).n, 1);
-  assert.equal(JSON.parse(h.undo('fair', me)).n, 0, 'back to the start of my turn');
-  assert.equal(h.undo('fair', me), null);
-  assert.ok(h.canRedo());
-  h.observe(save('g1', 0, 5));                          // a new step after undoing: redo is gone
-  assert.equal(h.canRedo(), false);
+  assert.equal(JSON.parse(h.undo(me)).n, 1);
+  assert.equal(JSON.parse(h.undo(me)).n, 0, 'back to the start of my turn');
+  assert.equal(h.undo(me), null);
+  h.observe(save('g1', 0, 5));                          // a new step after undoing
   h.observe(save('g1', 1, 6));                          // my move ended my turn: the computer (seat 1) is to play
-  assert.equal(JSON.parse(h.undo('fair', me)).n, 5, 'taking back the move that ended my turn, before anyone else acted');
+  assert.equal(JSON.parse(h.undo(me)).n, 5, 'taking back the move that ended my turn, before anyone else acted');
   h.observe(save('g1', 1, 6)); h.observe(save('g1', 0, 7));          // the computer played
-  assert.equal(h.undoTarget('fair', me), -1, 'someone else has played since');
-  assert.match(h.why('fair', me), /someone else/i);
+  assert.equal(h.undoTarget(me), -1, 'someone else has played since');
+  assert.match(h.why(me), /someone else/i);
   h.observe(save('g1', 0, 8, 1));                       // I drew a card: something hidden was shown
-  assert.equal(h.undoTarget('fair', me), -1); assert.match(h.why('fair', me), /showed something new/);
-});
-
-test('undo, playtest: back through everything (skipping computer moves), and redo forward again', () => {
-  const h = H();
-  h.observe(save('g1', 0, 0)); h.observe(save('g1', 0, 1, 1)); h.observe(save('g1', 1, 2, 1)); h.observe(save('g1', 1, 3, 2)); h.observe(save('g1', 0, 4, 2));
-  assert.equal(JSON.parse(h.undo('playtest', me)).n, 1, 'past the computer\'s two steps to my last decision');
-  assert.equal(JSON.parse(h.undo('playtest', me)).n, 0, 'and past the card I drew');
-  assert.equal(h.undo('playtest', me), null);
-  assert.equal(JSON.parse(h.redoTo(me)).n, 1);
-  assert.equal(JSON.parse(h.redoTo(me)).n, 4, 'redo skips the computer steps too');
-  h.observe(save('g2', 0, 0));
-  assert.equal(h.items.length, 1, 'a new game starts a new history');
+  assert.equal(h.undoTarget(me), -1); assert.match(h.why(me), /showed something new/);
 });
 
 test('undo goes back past what the table did by itself, to where you chose (there it would only go on again)', () => {
   const I = () => new TL.History({ info: t => { const x = JSON.parse(t); return { game: 'g', turn: x.turn, humans: [0], over: false, itself: !!x.itself }; }, stops: (a, b) => JSON.parse(b).hidden > JSON.parse(a).hidden }), at = (n, o) => JSON.stringify(Object.assign({ n, turn: 0, hidden: 0 }, o)), n = x => x && JSON.parse(x).n;
   let h = I(); h.observe(at(0)); h.observe(at(1)); h.observe(at(2, { itself: true })); h.observe(at(3, { itself: true })); h.observe(at(4));
-  assert.equal(n(h.undo('fair', me)), 1, 'your last choice'); assert.equal(n(h.redoTo(me)), 4, 'and forward again past them'); assert.equal(n(h.undo('playtest', me)), 1); assert.equal(n(h.undo('fair', me)), 0);
+  assert.equal(n(h.undo(me)), 1, 'your last choice'); assert.equal(n(h.undo(me)), 0);
   // what was shown on the way stands, wherever on the way it was
-  h = I(); h.observe(at(0)); h.observe(at(1, { itself: true, hidden: 1 })); h.observe(at(2, { hidden: 1 })); assert.equal(h.undoTarget('fair', me), -1); assert.match(h.why('fair', me), /showed something new/); assert.equal(h.undoTarget('playtest', me), 0);
+  h = I(); h.observe(at(0)); h.observe(at(1, { itself: true, hidden: 1 })); h.observe(at(2, { hidden: 1 })); assert.equal(h.undoTarget(me), -1); assert.match(h.why(me), /showed something new/);
   // and someone else's move, too
-  h = I(); h.observe(at(0, { turn: 1 })); h.observe(at(1, { itself: true })); h.observe(at(2)); assert.equal(h.undoTarget('fair', me), -1); assert.match(h.why('fair', me), /someone else/i);
-  // the words a game has of its own, and a computer player's choice made at this seat: Playtest goes past it, for it would only be made again
+  h = I(); h.observe(at(0, { turn: 1 })); h.observe(at(1, { itself: true })); h.observe(at(2)); assert.equal(h.undoTarget(me), -1); assert.match(h.why(me), /someone else/i);
+  // the words a game has of its own, and a computer player's choice made at this seat
   const W = w => new TL.History({ info: t => ({ game: 'g', turn: 0, humans: [0], over: false }), stops: (a, b) => w(JSON.parse(b).n) });
-  h = W(k => k === 1 && 'The fight has begun.'); h.observe(at(0)); h.observe(at(1)); assert.equal(h.why('fair', me), 'The fight has begun.'); assert.equal(h.undoTarget('playtest', me), 0);
-  h = W(k => k === 2 && 'played'); h.observe(at(0)); h.observe(at(1)); h.observe(at(2)); assert.match(h.why('fair', me), /someone else/i); assert.equal(n(h.undo('playtest', me)), 0);
+  h = W(k => k === 1 && 'The fight has begun.'); h.observe(at(0)); h.observe(at(1)); assert.equal(h.why(me), 'The fight has begun.');
+  h = W(k => k === 2 && 'played'); h.observe(at(0)); h.observe(at(1)); h.observe(at(2)); assert.match(h.why(me), /someone else/i);
   // nothing before it but the table's own doing
-  h = I(); h.observe(at(0, { itself: true })); h.observe(at(1)); assert.equal(h.undoTarget('fair', me), -1); assert.match(h.why('fair', me), /Nothing to undo/);
+  h = I(); h.observe(at(0, { itself: true })); h.observe(at(1)); assert.equal(h.undoTarget(me), -1); assert.match(h.why(me), /Nothing to undo/);
 });
 
 test('undoStops: each game says what Undo may not take back; one that says nothing has the engine\'s own answer', () => {

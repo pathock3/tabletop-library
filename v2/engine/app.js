@@ -11,7 +11,7 @@
      resultText(s, names) -> { title, lines } the end screen
      sounds: { move: 'draw' }                the sound a move makes (otherwise mv.ui.sound, then 'place')
      realtime: true                          time runs (TL.advance every tick); showTimer: 'name' shows a timer
-     undo: { move(s, seat, mode) -> move | null, why(s, seat, mode), fairText, playtestText }
+     undo: { move(s, seat) -> move | null, why(s, seat) }
                                              the game's own Undo (one player's step back, the rest of the game going on): move gives
                                              the game's undo move (anytime), or null when there is nothing to take back; seat null
                                              means several people at one screen (take back the last step made here)
@@ -628,12 +628,11 @@
         // a game's own Undo (G.undo): a game that runs on its own clock takes back one player's step without taking back the
         // computer players' (Dig Dig BOOM!); the step back is the game's own move, so it saves and goes online like any other
         undo: G.undo ? {
-          fairText: G.undo.fairText, playtestText: G.undo.playtestText,
           seat: () => undoSeat(),
-          can: (mode, seat) => !!state && !replaying && !G.isOver(state) && !!G.undo.move(state, seat !== undefined ? seat : undoSeat(), mode),
-          why: (mode, seat) => (state && G.undo.why ? G.undo.why(state, seat !== undefined ? seat : undoSeat(), mode) : ''),
-          run: (mode, seat) => {
-            const who = seat !== undefined ? seat : undoSeat(), mv = state && G.undo.move(state, who, mode); if (!mv) return;
+          can: seat => !!state && !replaying && !G.isOver(state) && !!G.undo.move(state, seat !== undefined ? seat : undoSeat()),
+          why: seat => (state && G.undo.why ? G.undo.why(state, seat !== undefined ? seat : undoSeat()) : ''),
+          run: seat => {
+            const who = seat !== undefined ? seat : undoSeat(), mv = state && G.undo.move(state, who); if (!mv) return;
             const r = TL.apply(G, state, who === null ? (humans()[0] || 0) : who, mv); if (r.ok) commit(r, mv, who === null ? (humans()[0] || 0) : who);
           },
         } : undefined,

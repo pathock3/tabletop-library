@@ -97,7 +97,7 @@ const DigDigBoomGame = (() => {
 
   // ---------------- Undo: a step of your own Dig, with the opponents going on ----------------
   // Before each step at the table the Dig is kept (its log as a length: the log only grows), so the step can be taken back:
-  // Fair play one step, Playtest back step after step through the Dig. The die is put back as it was, so a roll comes out the same.
+  // one step. The die is put back as it was, so a roll comes out the same.
   const UNDO_MAX = 30;
   function keep(s, seat) { const st = runOf(s, seat).dig; const snap = Dig.save(st); snap.log = snap.log.length; return snap; }
   function kept(s, seat, snap, logLen) {
@@ -105,10 +105,10 @@ const DigDigBoomGame = (() => {
     const u = s.x.undo[seat] && s.x.undo[seat].tok === tokOf(run) ? s.x.undo[seat] : (s.x.undo[seat] = { tok: tokOf(run), list: [] });
     u.list.push(snap); if (u.list.length > UNDO_MAX) u.list.shift(); u.fair = true;
   }
-  function undoReady(s, seat, mode) {
+  function undoReady(s, seat) {
     if (seat === null || seat === undefined || seat < 0) return false;
     const run = runOf(s, seat), u = s.x.undo[seat];
-    return !!run && run.phase === 'dig' && !!run.dig && !run.dig.over && !!u && u.tok === tokOf(run) && u.list.length > 0 && (mode === 'playtest' || u.fair);
+    return !!run && run.phase === 'dig' && !!run.dig && !run.dig.over && !!u && u.tok === tokOf(run) && u.list.length > 0 && !!u.fair;
   }
   function undoNow(s, seat) {
     const run = runOf(s, seat), u = s.x.undo[seat], snap = clone(u.list.pop());
@@ -245,12 +245,12 @@ const DigDigBoomGame = (() => {
   }
   function undo(s, a, ctx) {
     let seat = a.seat;
-    if (seat === null || seat === undefined) seat = latest(s, a.mode);
-    if (!undoReady(s, seat, a.mode)) return no('nothing to undo');
+    if (seat === null || seat === undefined) seat = latest(s);
+    if (!undoReady(s, seat)) return no('nothing to undo');
     undoNow(s, seat); tail(s, seat);
   }
   // several people at one screen: the last step taken (by whoever has the most recent step kept)
-  function latest(s, mode) { let best = null, n = -1; for (const i of humans(s)) if (undoReady(s, i, mode)) { const st = runOf(s, i).dig; if (st.log.length > n) { n = st.log.length; best = i; } } return best; }
+  function latest(s) { let best = null, n = -1; for (const i of humans(s)) if (undoReady(s, i)) { const st = runOf(s, i).dig; if (st.log.length > n) { n = st.log.length; best = i; } } return best; }
 
   // ---------------- legal moves, with where they are on the table ----------------
   function legalMoves(s, seat) {
@@ -341,7 +341,7 @@ const DigDigBoomGame = (() => {
     if (s.summary) v.summary = s.summary;
     const nt = s.x.notes[seat]; if (nt) v.showing = { n: nt.n, title: nt.title, pieces: nt.pieces, result: nt.result };
     // the game as the table reads it (table.js loads it back into the rules' own objects): nothing is hidden in this game
-    v.old = { mode: s.mode, m: s.mode === 'duel' ? Duel.save(s.m) : Match.save(s.m), x: { ff: !!s.x.ff, undo: Object.fromEntries(humans(s).map(i => [i, undoReady(s, i, 'fair')])) } };
+    v.old = { mode: s.mode, m: s.mode === 'duel' ? Duel.save(s.m) : Match.save(s.m), x: { ff: !!s.x.ff, undo: Object.fromEntries(humans(s).map(i => [i, undoReady(s, i)])) } };
     v.tracks.board = boardTrack(s, names);
     v.zones.board = Z('track', []);
     v.tracks.round = { def: { min: 1, max: run.rounds, start: 1 }, at: { round: run.round }, notes: { [run.rounds]: '♛' } };
@@ -535,10 +535,8 @@ const DigDigBoomGame = (() => {
     },
     timers: { bot: { onExpire: (s, ctx) => botStep(s, ctx) } },
     undo: {
-      fairText: 'Take back your last step in a Dig. Your opponents keep digging.',
-      playtestText: 'Go back step after step through the Dig you are in. Your opponents keep digging.',
-      move: (s, seat, mode) => { const who = seat === null || seat === undefined ? latest(s, mode) : seat; return undoReady(s, who, mode) ? { move: 'undo', args: { seat: who, mode } } : null; },
-      why: (s, seat, mode) => { const who = seat === null || seat === undefined ? 0 : seat, run = runOf(s, who) || {}; if (run.phase !== 'dig' || !run.dig || run.dig.over) return 'Undo works while you dig.'; const u = s.x.undo[who]; return !u || u.tok !== tokOf(run) || !u.list.length ? 'Nothing to undo yet.' : mode === 'playtest' ? 'Nothing more to undo in this Dig.' : 'Fair play takes back one step at a time. (Playtest mode can go further back.)'; },
+      move: (s, seat) => { const who = seat === null || seat === undefined ? latest(s) : seat; return undoReady(s, who) ? { move: 'undo', args: { seat: who } } : null; },
+      why: (s, seat) => { const who = seat === null || seat === undefined ? 0 : seat, run = runOf(s, who) || {}; if (run.phase !== 'dig' || !run.dig || run.dig.over) return 'Undo works while you dig.'; const u = s.x.undo[who]; return !u || u.tok !== tokOf(run) || !u.list.length ? 'Nothing to undo yet.' : 'Undo takes back one step at a time.'; },
     },
     importSave: { key: 'solo.save.v1', convert: fromOld },          // (the earlier v2 page's save: tl2-dig-dig-boom-solo.save.v1)
     // the game log: what your step did, card by card, in the Dig's own words

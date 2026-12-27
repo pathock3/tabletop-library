@@ -1,5 +1,7 @@
 # Changelog
 
+- **"Tap again" waits for you (Patrick, Dec 26).** In Dig Dig BOOM!, New game's "Tap again to replace your game" went away after a second or two, whenever the picture beside it moved. It now stays until you tap it or something else.
+- **Undo is always Fair play (Patrick, Dec 26).** The Undo setting, its Playtest choice and the Redo button are gone from every game.
 - **No Language setting (Patrick, Dec 26).** It is gone from every game's Settings, and the games follow the device's language.
 - **About Patrick Blim-Hockberger (Patrick, Dec 26).** The box under the shelf has his full name and speaks in the first person.
 - **Advanced Counting's main menu is simpler (Patrick, Dec 26).** One Play button in place of Start, Resume and Continue: pick any level you have unlocked, or go on with the one in progress. Its four buttons now look alike.

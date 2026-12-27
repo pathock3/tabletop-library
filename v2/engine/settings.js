@@ -14,7 +14,6 @@
    function giving one, asked again each time the screen is drawn (its argument: { inGame, play(move), campaign, camp }). A shared row it leaves out is added at the end, so a new shared
    setting reaches every game; Reset game data always comes last.
      'sound' 'speed' 'text'                    the shared ones
-     'undo'                                    the undo rule, Fair play or Playtest (kept with each game; table.js obeys it)
      { use: 'hints', key, note }               the prompts above the table: Auto (until one game is finished), On, Off
      'tips' 'again'                            first-time tips on or off, and every tip again, for a game with table.tip (scene.js)
      { use: 'tips', get, set }                 first-time tips on or off, kept by the game
@@ -76,10 +75,6 @@
     if (id === 'sound') return L && L.sounds === false && !L.sound ? null : shared('sound', 'Sound', ONOFF);          // (a game with no sounds does not offer to turn them off)
     if (id === 'speed') return shared('speed', 'Animation', SPEEDS);
     if (id === 'text') return shared('text', 'Text size', TEXTS, L ? 'In the menus. The table keeps its own size.' : '');
-    // the undo rule: a game with an Undo of its own words it itself (G.undo.fairText, playtestText)
-    if (id === 'undo') return { id: 'undo', label: 'Undo', shared: true, choices: [['fair', 'Fair play'], ['playtest', 'Playtest']], get: () => (store.get('undo') === 'playtest' ? 'playtest' : 'fair'),
-      note: () => { const u = G.undo || {}; return store.get('undo') === 'playtest' ? u.playtestText || 'Undo and redo anything, back through the whole game. Dice and cards come out the same again.' : u.fairText || 'Take back your own moves in your turn, as long as nothing hidden was shown and nobody has played since.'; },
-      set: v => { store.set('undo', v); if (TL.table && TL.table.setMode) TL.table.setMode(v); } };
     // first-time tips of a table laid out by the game (scene.js, `tip`)
     if ((id === 'tips' || id === 'again') && G.table && G.table.tip) return tipRow(G, id);
     if (id === 'reset') return { id: 'reset', reset: true };
@@ -91,7 +86,7 @@
     tips: r => ({ id: 'tips', label: 'First-time tips', note: 'A short note the first time something comes up', choices: ONOFF }),
     again: r => ({ id: 'again', label: 'Show every tip again', done: 'Every tip will show again' }),
   };
-  const ORDER = ['sound', 'speed', 'text', 'undo'];
+  const ORDER = ['sound', 'speed', 'text'];
   // a game's rows, ready to draw
   function rows(G, store, ctx) {
     const own = G.settings || ((G.table || {}).settings) || (G.tips ? ['sound', { use: 'tips', get: () => store.get('tips') !== '0', set: v => store.set('tips', v ? '1' : '0') }, { use: 'again', run: () => store.del('tips-seen') }] : []);

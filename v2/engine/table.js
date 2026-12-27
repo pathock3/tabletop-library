@@ -1,6 +1,6 @@
 /* =====================================================================
    TL TABLE: what every v2 game gets on screen without writing it.
-   - Undo (and Redo in Playtest mode), from snapshots of the game's own auto-saves
+   - Undo, from snapshots of the game's own auto-saves
    - Play with others: Play together online, Play online (one seat each), Let someone watch, Send this game as a link
    - online play: the other player's turns arrive on your screen; you can only tap on your own turn
    - playing together: guests play the host's own seats with the host (even in a game for one), and every move shows on every screen
@@ -49,9 +49,8 @@
                          so the buttons can move off whatever this screen needs; it may also answer 'table' or false); within: px, for a table that is at most so wide and in the middle of the screen: the corner is the table's; narrow: { x, y, dx, dy, upTo }: another place on a narrow screen (upTo: 480 px wide, or as it says); false: no buttons (a game's own screen has Undo and the menu in its own menu);
                          'table': Undo is a part of the game's own table instead (t.undo(), scene.js)
      undo                the game's own Undo, used instead of the toolkit's when nobody is connected (optional):
-                         { can(mode, seat), run(mode, seat), why(mode, seat), seat(), fairText, playtestText }; mode is 'fair' or 'playtest'.
+                         { can(seat), run(seat), why(seat), seat() }
                          seat() says whose Undo this screen's is: a guest's is done on the host for that seat (seat is then given).
-                         fairText / playtestText replace the menu's descriptions of the two modes.
      historyMax          how many snapshots Undo keeps (optional; default 400)
    TL.together is true on the host while someone else is playing (not only watching): a game can then keep its clock running while the
    host reads a tip or How to play, since that screen is only theirs (Dig Dig BOOM!'s opponents do).
@@ -110,7 +109,6 @@
 `;
   const ICON = {
     undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
-    redo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>',
     more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>',
   };
 
@@ -121,7 +119,6 @@
     const info = text => { try { return h.info(text); } catch (e) { return null; } };
     const hist = new TL.History({ info, same: (a, b) => (h.same ? h.same(a, b) : a === b), stops: (a, b) => { try { return (h.stops && h.stops(a, b)) || false; } catch (e) { return false; } }, max: h.historyMax });
     const S = {
-      mode: st.get('undo') === 'playtest' ? 'playtest' : 'fair',
       room: null,             // the host's open link: { net, code, key, name, invites: { id: { role, seat, share } } }; it stays open when everyone has left
       session: null,          // { role: 'host' | 'guest' | 'watcher', conns: [], seats: [my seats], guestSeats: [...], peerName, share }
       remote: 0,              // > 0 while a game that came from the other device is being put on the table
@@ -135,9 +132,7 @@
       let want = false; try { want = !!h.relay.wants(action); } catch (e) { want = false; }
       if (want) s.conns.forEach(c => c.send({ t: 'act', action: JSON.parse(JSON.stringify(action)) }));
     };
-    const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), redo: () => doRedo(), can: () => able(), docked: () => docked(), refresh: () => refresh(), leave: () => { endSession('', true); closeRoom(); },
-      // the undo rule: 'fair' or 'playtest' (a row on the Settings screen, settings.js)
-      setMode: v => { S.mode = v === 'playtest' ? 'playtest' : 'fair'; refresh(); } };
+    const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), can: () => able(), docked: () => docked(), refresh: () => refresh(), leave: () => { endSession('', true); closeRoom(); } };
     TL.table = api;
 
     // ---------------- following the game's saves ----------------
@@ -179,7 +174,7 @@
     const docked = () => { if (typeof h.dock !== 'function') return h.dock; try { return h.dock(); } catch (e) { return null; } };
     const putDock = () => { const d = docked(); if (d && d !== 'table') placeDock(d); }; placeDock(typeof h.dock === 'object' ? h.dock : null);
     if (root.addEventListener) root.addEventListener('resize', () => { putDock(); refresh(); });
-    dock.innerHTML = `<button class="tl-b tl-undo" aria-label="Undo">${ICON.undo}<span>Undo</span></button><button class="tl-b tl-redo" aria-label="Redo" hidden>${ICON.redo}</button><button class="tl-b tl-more" aria-label="More: undo, online play, watching">${ICON.more}</button>`;
+    dock.innerHTML = `<button class="tl-b tl-undo" aria-label="Undo">${ICON.undo}<span>Undo</span></button><button class="tl-b tl-more" aria-label="More: undo, online play, watching">${ICON.more}</button>`;
     const block = doc.createElement('div'); block.className = 'tl-block'; block.hidden = true; block.innerHTML = '<div class="tl-pill"></div>';
     ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t => block.addEventListener(t, e => { e.stopPropagation(); if (t !== 'touchstart' && t !== 'pointerdown') e.preventDefault(); }, true));
     // a small sign on the table while you play together online: who is connected; a tap opens the online menu
@@ -190,20 +185,19 @@
     const $ = sel => dock.querySelector(sel);
     const tap = (el, f) => el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); f(); });
     tap($('.tl-undo'), () => doUndo());
-    tap($('.tl-redo'), () => doRedo());
     tap($('.tl-more'), () => openPanel('menu'));
     online.addEventListener('click', () => openPanel('menu'));
     // the game's own tap handlers must not see taps on these buttons
     ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(t => dock.addEventListener(t, e => e.stopPropagation()));
     root.addEventListener('keydown', e => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || S.panel) return;
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.shiftKey || S.panel) return;
       if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
-      e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo();
+      e.preventDefault(); doUndo();
     });
 
     const awayText = s => (s.away === 'host' ? 'Waiting for ' + (s.peerName || 'the host') + ' to come back\u2026' : 'Reconnecting\u2026');
-    // what the buttons can do now: shown (a watcher has none), undo (else it is dimmed and says why not), redo; both: there is a Redo at all
-    const able = () => { const s = S.session; return { shown: !(s && s.role === 'watcher'), undo: own() ? (s && s.role === 'guest' ? true : ownCan()) : hist.undoTarget(S.mode, mine) >= 0, both: S.mode === 'playtest' && !s && !own(), redo: S.mode === 'playtest' && !s && !own() && hist.canRedo() }; };
+    // what the buttons can do now: shown (a watcher has none), undo (else it is dimmed and says why not)
+    const able = () => { const s = S.session; return { shown: !(s && s.role === 'watcher'), undo: own() ? (s && s.role === 'guest' ? true : ownCan()) : hist.undoTarget(mine) >= 0 }; };
     function refresh() {
       const inGame = (() => { try { return !!h.inGame(); } catch (e) { return false; } })();
       const s = S.session, inf = curInfo();
@@ -219,10 +213,9 @@
         if (online.dataset.t !== t) { online.dataset.t = t; online.innerHTML = t; online.classList.remove('mini'); clearTimeout(S.miniT); S.miniT = setTimeout(() => online.classList.add('mini'), 6000); }          // (news in words, then only its dot, so it does not sit on the game's title)
       }
       if (typeof h.dock === 'function' && !dock.hidden) placeDock(at);          // (a game whose free corner moves from screen to screen)
-      const u = $('.tl-undo'), r = $('.tl-redo');
+      const u = $('.tl-undo');
       const can = able();
       u.classList.toggle('off', !can.undo); u.hidden = !can.shown;
-      r.hidden = !can.redo;
       for (const e of doc.querySelectorAll('.t-undo')) e.classList.toggle('dim', !can[e.dataset.does]);
       $('.tl-more').classList.toggle('live', !!(s || S.room));
       // who may touch the screen
@@ -253,36 +246,26 @@
     }
     api.toast = toast;
 
-    // ---------------- undo / redo ----------------
-    // A game with an Undo of its own (h.undo: { can(mode), run(mode), why(mode) }) keeps it: the button asks the game.
+    // ---------------- undo ----------------
+    // A game with an Undo of its own (h.undo: { can(seat), run(seat), why(seat) }) keeps it: the button asks the game.
     // (Dig Dig BOOM!: its opponents dig at the same time as you, so taking back your step must not take back theirs.)
     const own = () => !!(h.undo && (!S.session || h.relay));
-    const ownCan = () => { try { return !!h.undo.can(S.mode); } catch (e) { return false; } };
+    const ownCan = () => { try { return !!h.undo.can(); } catch (e) { return false; } };
     function doUndo() {
       const s = S.session;
       if (s && s.role === 'watcher') return;
-      if (own() && s && s.role === 'guest') { let seat; try { seat = h.undo.seat ? h.undo.seat() : undefined; } catch (e) { seat = undefined; } send({ t: 'undoAct', mode: S.mode, seat }); return; }          // (done on the host's game, for the guest's own seat)
+      if (own() && s && s.role === 'guest') { let seat; try { seat = h.undo.seat ? h.undo.seat() : undefined; } catch (e) { seat = undefined; } send({ t: 'undoAct', seat }); return; }          // (done on the host's game, for the guest's own seat)
       if (own()) {
-        if (!ownCan()) { let w = ''; try { w = h.undo.why ? h.undo.why(S.mode) : ''; } catch (e) { w = ''; } toast(w || 'Nothing to undo.'); return; }
-        try { h.undo.run(S.mode); } catch (e) { toast('Undo did not work there.'); }
+        if (!ownCan()) { let w = ''; try { w = h.undo.why ? h.undo.why() : ''; } catch (e) { w = ''; } toast(w || 'Nothing to undo.'); return; }
+        try { h.undo.run(); } catch (e) { toast('Undo did not work there.'); }
         onSaved(); return;
       }
-      const j = hist.undoTarget(S.mode, mine);
-      if (j < 0) { toast(hist.why(S.mode, mine) || 'Nothing to undo.'); return; }
-      if (s && S.mode === 'playtest') {                        // online, taking back more than your own last step: the other player is asked
-        S.askUndo = true; send({ t: 'undoAsk', from: s.myName });
-        toast('Asking ' + (s.peerName || 'the other player') + '…'); return;
-      }
-      const text = hist.undo(S.mode, mine);
+      const j = hist.undoTarget(mine);
+      if (j < 0) { toast(hist.why(mine) || 'Nothing to undo.'); return; }
+      const text = hist.undo(mine);
       put(text, false);
       if (s) pushState(text);
     }
-    function doRedo() {
-      if (S.session || S.mode !== 'playtest') return;
-      const text = hist.redoTo(mine);
-      if (text !== null) put(text, false);
-    }
-
     // ---------------- panels ----------------
     let scrim = null;
     function closePanel() { if (scrim) scrim.remove(); scrim = null; S.panel = null; refresh(); }
@@ -387,7 +370,6 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         return `<h2>Send this game as a link</h2><p>Whoever opens it gets this game exactly as it is now and can carry on from here. After their turn, they can send you a link back.</p>${linkBox(d.link, 'Game link')}<button data-tl="close">Done</button>`;
       }
       if (kind === 'opengame') return `<h2>Open this game?</h2><p>${esc((d.meta && d.meta.by) || 'Someone')} sent you a game of ${esc(h.title || 'this game')}. Opening it replaces the game in progress on this device.</p><button class="tl-go" data-tl="opengame">Open it</button><button data-tl="close">Not now</button>`;
-      if (kind === 'undoask') return `<h2>Take back a move?</h2><p>${esc(d.from || 'The other player')} wants to undo. Is that OK?</p><div class="tl-row"><button class="tl-go" data-tl="undoyes">Yes</button><button data-tl="undono">No</button></div>`;
       if (kind === 'offline') return `<h2>You\u2019re offline</h2><p>Playing online needs the internet. Everything else works without it, so you can keep playing on this device, and send this game as a link once you\u2019re connected again.</p><button data-tl="close">OK</button>`;
       if (kind === 'ended') return `<h2>${esc(d.title || 'The connection ended')}</h2><p>${esc(d.why || '')}</p><button data-tl="close">OK</button>`;
       if (kind === 'error') return `<h2>Something went wrong</h2><p>${esc(d.why || '')}</p><button data-tl="close">OK</button>`;
@@ -418,8 +400,6 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         if (what === 'nojoin') { if (S.joining) S.joining.close(); S.joining = null; ownBack(!!S.own); return closePanel(); }
         if (what === 'opengame') { clearHash(); closePanel(); put(d.text, false); toast('Here is the game ' + ((d.meta && d.meta.by) || 'you were sent') + '.'); return; }
         if (what === 'stop') { endSession('', true); closeRoom(); return closePanel(); }
-        if (what === 'undoyes') { send({ t: 'undoYes' }); return closePanel(); }
-        if (what === 'undono') { send({ t: 'undoNo' }); return closePanel(); }
       } catch (e) {
         openPanel('error', { why: e && e.message ? e.message : String(e) });
       }
@@ -650,8 +630,8 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         onSaved();          // (so Undo keeps the game as it was before their tap)
         try {
           if (m.t === 'act') h.relay.run(m.action);
-          else if (h.undo && h.undo.can(m.mode, m.seat)) h.undo.run(m.mode, m.seat);
-          else { let w = ''; try { w = h.undo && h.undo.why ? h.undo.why(m.mode, m.seat) : ''; } catch (e) { w = ''; } conn.send({ t: 'toast', text: w || 'Nothing to undo.' }); }
+          else if (h.undo && h.undo.can(m.seat)) h.undo.run(m.seat);
+          else { let w = ''; try { w = h.undo && h.undo.why ? h.undo.why(m.seat) : ''; } catch (e) { w = ''; } conn.send({ t: 'toast', text: w || 'Nothing to undo.' }); }
         } catch (e) { if (root.console) console.error(e); }
         onSaved();
         return;
@@ -665,9 +645,6 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         if (S.panel === 'menu') openPanel('menu');
         refresh();
       }
-      if (m.t === 'undoAsk') openPanel('undoask', { from: m.from || (s.role === 'host' ? conn.peerName : s.peerName) });
-      if (m.t === 'undoYes' && S.askUndo) { S.askUndo = false; const text = hist.undo(S.mode, mine); if (text !== null) { put(text, false); pushState(text); } }
-      if (m.t === 'undoNo' && S.askUndo) { S.askUndo = false; toast(((s.role === 'host' ? conn.peerName : s.peerName) || 'They') + ' said no.'); }
       if (m.t === 'bye') { if (s.role === 'host') { conn.close(); } else endSession((s.peerName || 'The host') + (m.removed ? ' disconnected you.' : ' ended the game.'), false); }
     }
     function send(msg) { const s = S.session; if (!s) return; s.conns.forEach(c => c.send(msg)); }

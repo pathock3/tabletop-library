@@ -127,7 +127,7 @@ test('Undo takes back your last step in the Dig (the die comes out the same agai
   let s = toDig(21);
   s = TL.advance(G, s, 20000);
   const theirs = () => Match.bots(s.m).map(r => r.dig.digs + ':' + r.dig.log.length).join(',');
-  assert.equal(G.undo.move(s, 0, 'fair'), null, 'nothing to undo yet');
+  assert.equal(G.undo.move(s, 0), null, 'nothing to undo yet');
   for (let k = 0; k < 60 && !Match.human(s.m).dig.fight; k++) s = dig(s, { t: 'dig' });
   const st0 = Match.human(s.m).dig; assert.ok(st0.fight, 'a Monster');
   const before = JSON.stringify(Dig.save(st0)), them = theirs();
@@ -135,19 +135,14 @@ test('Undo takes back your last step in the Dig (the die comes out the same agai
   const die = Match.human(s.m).dig.fight.die;
   s = TL.advance(G, s, 15000);
   const them2 = theirs(); assert.notEqual(them2, them, 'they dug on meanwhile');
-  const u = G.undo.move(s, 0, 'fair'); assert.ok(u);
+  const u = G.undo.move(s, 0); assert.ok(u);
   s = TL.apply(G, s, 0, u).state;
   const noBoard = x => { const y = JSON.parse(x); delete y.board; return y; };          // (its copy of the Leaderboard's numbers follows the others: they banked meanwhile)
   assert.deepEqual(noBoard(JSON.stringify(Dig.save(Match.human(s.m).dig))), noBoard(before), 'your Dig is as it was before the roll');
   assert.equal(theirs(), them2, 'the opponents keep what they did');
-  assert.equal(G.undo.move(s, 0, 'fair'), null, 'Fair play: one step at a time');
+  assert.equal(G.undo.move(s, 0), null, 'one step at a time');
   s = dig(s, { t: 'roll' });
   assert.equal(Match.human(s.m).dig.fight.die, die, 'the die comes out the same again');
-  const m2 = first(s, 'trig', 'all', 'face'); s = TL.apply(G, s, 0, m2).state;
-  assert.ok(G.undo.move(s, 0, 'playtest'));
-  s = TL.apply(G, s, 0, G.undo.move(s, 0, 'playtest')).state;
-  assert.ok(G.undo.move(s, 0, 'playtest'), 'Playtest: and again');
-  assert.equal(G.undo.move(s, 0, 'fair'), null);
 });
 
 test('a game saves and loads back the same (the opponents, the Leaderboard, the clocks and every random source)', () => {

@@ -3,7 +3,7 @@
    - defineGame: one shape for every game (seats, setup, moves, who may act, views, legal moves, the end)
    - seeded randomness whose position is a plain number in the state, so it saves, undoes and goes online
    - apply: a move is all-or-nothing (refused halfway = the state is as it was)
-   - History: the snapshots behind Undo and Redo, with the fair-play rule and Playtest mode
+   - History: the snapshots behind Undo, with the fair-play rule (the only one: Patrick, 2026-12-26)
    - playRandom: the random-legal-move bot the tests use to play whole games
    - phases: a game may list which moves each phase allows (s.phase); a move from another phase is refused
    - time: the engine never reads the clock. TL.advance(Game, s, ms) moves s.now on and fires the timers in s.timers
@@ -225,14 +225,13 @@
     throw new Error(g.id + ': the game did not end within ' + maxSteps + ' moves (seed ' + opts.seed + ')');
   }
 
-  // ---------------- undo and redo ----------------
+  // ---------------- undo ----------------
   // History keeps every distinct state the game has been in (as the saved text the game writes), oldest first.
   // The game tells it, for a saved text: info(text) -> { game, turn, humans, over }   (game: changes when a new game starts;
   // turn: the seat whose decision it is, or -1; humans: the seats people play; itself: true where the table makes the next move by itself), same(a, b) -> only screen details differ,
   // and stops(a, b) -> the step from a to b is not to be taken back in fair play: true or 'shown' (it showed something new), 'played'
   // (somebody else made it) or the words that say why.
-  //   Fair play (the default): take back your own actions in your own turn, as long as nobody else has acted since and
-  //   nothing hidden was shown. Playtest: step back (and forward again) through everything, skipping computer moves.
+  //   Fair play: take back your own actions in your own turn, as long as nobody else has acted since and nothing hidden was shown.
   class History {
     constructor(o) {
       this.info = o.info; this.same = o.same || ((a, b) => a === b); this.stops = o.stops || (() => false);
@@ -257,28 +256,22 @@
     }
     // Where Undo would go: { j: an index, or -1; why: why there is none }. mine(seat): is that seat played by a person on this device?
     // A state the table goes on from by itself (info.itself) is no place to go back to, for it would only go on again: Undo goes back past it, to where somebody chose.
-    back(mode, mine) {
+    back(mine) {
       const it = this.items, isMine = seat => seat >= 0 && mine(seat), no = why => ({ j: -1, why });
       if (this.at <= 0) return no('Nothing to undo yet.');
       for (let j = this.at - 1; j >= 0; j--) {
         const q = it[j].info;
         // fair play: every step on the way back was made on this device, and none of them showed anything hidden
-        if (mode !== 'playtest' && (!isMine(q.turn) || q.over)) return no(isMine(q.turn) ? '' : 'Someone else has played since your last move.');
+        if (!isMine(q.turn) || q.over) return no(isMine(q.turn) ? '' : 'Someone else has played since your last move.');
         const stop = this.stops(it[j].text, it[j + 1].text);
-        if (mode !== 'playtest' && stop) return no(stop === true || stop === 'shown' ? 'Your last move showed something new, so it stands. (Playtest mode can undo anything.)' : stop === 'played' ? 'Someone else has played since your last move.' : String(stop));
-        if (stop === 'played') continue;          // (a computer player's choice: it would only make it again)
-        if (isMine(q.turn) && !q.over && !q.itself) return { j, why: '' };
+        if (stop) return no(stop === true || stop === 'shown' ? 'Your last move showed something new, so it stands.' : stop === 'played' ? 'Someone else has played since your last move.' : String(stop));
+        if (!q.itself) return { j, why: '' };
       }
-      return no(mode === 'playtest' ? 'Nothing of yours to undo.' : 'Nothing to undo yet.');
+      return no('Nothing to undo yet.');
     }
-    undoTarget(mode, mine) { return this.back(mode, mine).j; }
-    why(mode, mine) { return this.back(mode, mine).why; }          // (shown under the greyed button)
-    undo(mode, mine) { const j = this.undoTarget(mode, mine); if (j < 0) return null; this.at = j; return this.items[j].text; }
-    canRedo() { return this.at >= 0 && this.at < this.items.length - 1; }
-    redo() { if (!this.canRedo()) return null; this.at++; return this.items[this.at].text; }
-    // the next state after the current one, skipping computer moves (Playtest's Redo puts you back where you can act again)
-    redoTarget(mine) { for (let j = this.at + 1; j < this.items.length; j++) if ((this.items[j].info.turn >= 0 && mine(this.items[j].info.turn) && !this.items[j].info.itself) || this.items[j].info.over || j === this.items.length - 1) return j; return -1; }
-    redoTo(mine) { const j = this.redoTarget(mine); if (j < 0) return null; this.at = j; return this.items[j].text; }
+    undoTarget(mine) { return this.back(mine).j; }
+    why(mine) { return this.back(mine).why; }          // (shown under the greyed button)
+    undo(mine) { const j = this.undoTarget(mine); if (j < 0) return null; this.at = j; return this.items[j].text; }
   }
 
   // for undoStops: TL.changed(s => [what is seen of s]) says whether any of it is different after a step
