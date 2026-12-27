@@ -198,7 +198,6 @@ const PokemonRollTheme = String.raw`
 .place.deck.lock .pile { filter:grayscale(.85) brightness(.6) drop-shadow(0 6px 6px #0008); }
 .place.deck .lk { top:60px; }
 .pilebay { z-index:26; }
-.dbackov { position:absolute;inset:0;border-radius:inherit;background-size:100% 100%;z-index:30;pointer-events:none; }
 .mypile { position:absolute;right:84px;top:4px;width:46px;height:87px;z-index:30;background:none;border:0;padding:0;filter:drop-shadow(0 4px 4px #0008); }
 .mypile .layer { position:absolute;inset:0;border-radius:6px;background:#16233f;border:2px solid #ffffff55; }
 .mypile .m2 { transform:translate(2px,3px) rotate(3deg); }
@@ -706,7 +705,7 @@ img { object-fit:contain; }
 .pfan.pslide .card { touch-action: pan-x; }
 .ctxt { text-align: center; } .rename { align-self: center; margin: 0 auto 10px; display: block; } .kopic > .pix > img { display: inline-block; }
 .dark > img { filter: brightness(0); }
-.picks { flex-wrap: wrap; justify-content: center; overflow: visible; gap: 12px; } .picks > .card { min-width: 0; }
+.picks { flex-wrap: wrap; justify-content: center; overflow: visible; gap: 12px; } .t-box.picks > .card.card { min-width: 0; flex: none; } .t-box.picks::before, .t-box.picks::after { content: none; }
 .champs { flex-wrap: wrap; justify-content: center; overflow: visible; gap: 12px; padding: 10px 12px; } .champs + .dock { flex-direction: row; justify-content: center; gap: 12px; }
 @media (max-width: 640px) { .champs + .dock { gap: 8px; } .champs + .dock .btn.big { flex: 1 1 0; min-width: 0; padding: 8px 6px; font-size: clamp(18px, 5.2vw, 24px); } }          /* (all three on the screen of a phone) */
 .saverow { display: flex; gap: 8px; align-items: stretch; border: 3px dashed #ffffff44; }

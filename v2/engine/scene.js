@@ -431,7 +431,7 @@
       for (const [k, place] of views) { const q = camOf(k); if (q) q.go.before(place, { left }); }
       const dealt = new Set(R.querySelectorAll('[data-deals]')), was = new Set(own('drawn'));
       measured.settled(paint); just = null;
-      if (TL.scene.drawn) TL.scene.drawn.run(R, own('drawn'), nodes, was, sprites, { at: where, still: t.still(), speed: t.speed() }); lifted(); count(); for (const e of own('loose')) TL.scene.loose.place(R, e, nodes[+e.dataset.loose].n, loose, t.still());
+      if (TL.scene.drawn) TL.scene.drawn.run(R, own('drawn'), nodes, was, sprites, { at: where, still: t.still(), speed: t.speed(), draw: c.draw }); lifted(); count(); for (const e of own('loose')) TL.scene.loose.place(R, e, nodes[+e.dataset.loose].n, loose, t.still());
       for (const [k, place] of views) { const q = camOf(k); if (q) q.go.after(place); } point(); deal([...R.querySelectorAll('[data-deals]')].filter(e => !dealt.has(e)));
       for (const e of own('field')) { const v = String(nodes[+e.dataset.field].n.value === undefined ? '' : nodes[+e.dataset.field].n.value); if (e.value !== v) e.value = v; }
       if (before && (before.size || M.from)) glide(before, M === true ? {} : M);

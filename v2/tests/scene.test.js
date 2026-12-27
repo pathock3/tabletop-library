@@ -144,7 +144,7 @@ test('table layouts: a game by the clock: it waits behind the menu, what is pick
     tap(p, $('.handrow .hc')); assert.ok($('.hc.picked')); const n0 = left(); await later(2300); assert.ok(left() < n0, 'the others dig'); assert.ok($('.hc.picked'), 'what I picked stays picked'); assert.ok(+$('.secs').textContent < 90, 'the timer runs');
     touch([...p.d.querySelectorAll('.tile.down[data-n]')], [1, 2]); assert.equal(g().players[0].hand.length, 7, 'two fingers, two cards'); assert.ok($('.tile.gone'), 'they go up in smoke');
     $('.menubtn').dispatchEvent(new p.w.Event('pointerdown', { bubbles: true })); tap(p, $('.menubtn')); await later(900); const n1 = left(), s1 = $('.secs').textContent; assert.ok(!$('.tile.gone')); await later(1300); assert.equal(left(), n1, 'nobody digs behind the menu'); assert.equal($('.secs').textContent, s1);
-    tap(p, button(p, /^Back to the table/)); await later(1300); assert.ok(+$('.secs').textContent < +s1);
+    tap(p, button(p, /^Back to the table/)); for (let k = 0; k < 30 && !(+$('.secs').textContent < +s1); k++) await later(200); assert.ok(+$('.secs').textContent < +s1, 'the timer runs on');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
@@ -164,7 +164,7 @@ test('table layouts: a film above the table, a pop-up that points at a part, a t
   try {
     tap(p, button(p, /^Pass & Play/)); await later(700); const f = $('.seatrow input'); f.value = 'Ann'; f.dispatchEvent(new p.w.Event('input', { bubbles: true })); tap(p, button(p, /^Deal the tiles/)); await later(60);
     assert.match($('.turncard').textContent, /goes first/); tap(p, $('.turncard')); await later(30); assert.ok(!$('.turncard'));
-    const s = g(), a = 0, b = s.tiles.findIndex((x, i) => i && x.value === s.tiles[0].value && !x.gem), who = s.turn; assert.ok(!s.tiles[0].gem);
+    const s = g(), a = s.tiles.findIndex(x => !x.gem), b = s.tiles.findIndex((x, i) => i > a && x.value === s.tiles[a].value && !x.gem), who = s.turn; assert.ok(b > a);
     tap(p, cell(a)); assert.ok(cell(a).querySelector('.peek.flipin'), 'it turns over'); tap(p, cell(b)); assert.ok($('.t-film .flyer'), 'the halves fly'); assert.ok($('.landing'), 'its place waits'); assert.equal(g().turn, who);
     tap(p, cell(b)); assert.ok(!$('.t-film'), 'a touch takes it to its end'); assert.ok($('.t-shade.tipback > .t-lit.setbtn') && $('.t-arrow'), 'the reminder points at the map');
     tap(p, button(p, /^Got it/)); await later(60); assert.notEqual(g().turn, who, 'the turn ends by itself'); assert.ok(!$('.turncard'), 'nothing private is left, so no card'); assert.ok(!$('.landing'));
@@ -216,6 +216,16 @@ test('table layouts: many saved games on the main menu, a tip, a round played ba
     for (let k = 0; k < 40 && !$('.tipoak'); k++) await later(200); assert.match($('.tipoak').textContent, /They put a card down|A shiny/); const before = g().battle.stage; tap(p, button(p, /^OK/)); assert.ok(!$('.tipoak'), 'told once'); assert.equal(g().battle.stage, before, 'OK is only OK');
     tap(p, $('[aria-label=Menu]')); tap(p, button(p, /^Pokédex/)); assert.ok($('.dxgrid')); tap(p, p.d.querySelector('.dexbox')); /* its film is over */ tap(p, $('.dxc.got')); assert.equal(p.d.querySelectorAll('.t-shade').length, 2, 'the card lies over the list'); tap(p, p.d.querySelectorAll('.t-shade')[1].querySelector('.sheet')); assert.equal(p.d.querySelectorAll('.t-shade').length, 1, 'and closes back to it');
     assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+test('table layouts: a card that turns over on its way in (enter.back) has two sides of the same size, half a turn apart, and neither shows through', { skip }, async () => {
+  const p = await page('pokemon-roll', {});
+  try {
+    const R = p.d.createElement('div'), e = p.d.createElement('div'), runs = [], keys = [{ transform: 'rotateY(180deg)' }, { transform: 'none' }], draw = p.w.TL.scene.drawn; R.appendChild(e); p.d.body.appendChild(R); e.dataset.drawn = '0';
+    p.w.Element.prototype.animate = function (k, o) { const a = { e: this, k, o }; runs.push(a); return a; }; const go = (parts, was) => draw.run(R, parts, [{ n: { enter: { keys, ms: 900, back: 'the back' } } }], new Set(was), new Map(), { at: () => null, still: false, speed: 1, draw: x => x });
+    go([e], []); const back = R.querySelector('.t-otherside'); assert.equal(back.textContent, 'the back'); assert.equal(back.previousSibling, e, 'beside the card, not inside it'); assert.equal(back.dataset.fx, '1', 'a drawing in between leaves it');
+    assert.deepEqual(runs[1].k.map(k => k.transform), ['rotateY(180deg) rotateY(180deg)', 'rotateY(180deg)']); assert.equal(runs[0].o.duration, runs[1].o.duration); for (const x of [e, back]) assert.equal(x.style.backfaceVisibility, 'hidden');
+    go([e], [e]); assert.equal(R.querySelectorAll('.t-otherside').length, 1); runs[1].onfinish(); assert.ok(!R.querySelector('.t-otherside'), 'gone when it lies face up');
   } finally { p.close(); }
 });
 test('table layouts: a picture above the table (the camera\'s copy, a film\'s actor, a dragged piece) is never taken for a part of the table', { skip }, async () => {

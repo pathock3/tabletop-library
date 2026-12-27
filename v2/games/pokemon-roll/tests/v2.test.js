@@ -83,6 +83,11 @@ test('a round is played back on the table: health counts down card by card, and 
   assert.equal(seen, 5);
 });
 
+test('the cards to choose from come right after each other, however many there are', () => {
+  const T = vm.runInThisContext('PokemonRollTable'), ids = Object.values(L.Engine.CARDS).filter(c => c.loc === 1).map(c => c.id).slice(0, 4), g = TL.apply(G, TL.newGame(G, { seed: 5 }), 0, { move: 'act', args: { a: { t: 'start', starter: D.starters[0].key } } }).state.g;
+  Object.assign(g, { phase: 'result', res: { win: true, node: 'L1', pick: ids.map(id => ({ id, sh: 0 })) } }); const t = { v: {}, view: { g }, drives: true }; let ms = 0, n = 0; for (let q; (q = T.cue(t)) && n < 9; n++) { ms += q.ms; q.run(t); }
+  assert.equal(n, 3); assert.ok(ms < 700, 'four cards are there in ' + ms + ' ms');
+});
 test('the other side puts its cards down one at a time (a move the table makes itself), and its dice stay hidden until the round is shown', () => {
   let s = TL.newGame(G, { seed: 3 }), theirMoves = 0, hidden = 0;
   for (let k = 0; k < 1500 && !G.isOver(s); k++) {

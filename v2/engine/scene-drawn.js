@@ -3,6 +3,8 @@
 
      enter: { keys, ms, delay, ease }     it comes in when it was not there before: a card out of its deck, a trainer who steps in. keys: the keyframes, or
                                           (at, me) => keyframes: at(key) is where another part stands ({ x, y, w, h }: middle and size), me where this one does; null: it is simply there
+     enter: { …, back: part }             it has two sides, and turns over on its way in: back is what is on its other side (it fills it). The keys turn the front: rotateY(180deg) is the
+                                          back towards you, rotateY(0deg) the front. Nothing of the front shows before it faces you, nor of the back after that
      grows: { key, size }                 its size in the game's own measure: when that changes (for this key), the part zooms from the old size to the new one
      shrink: { key, of: '.look', least }  small writing: --k (1, down to least) is lowered until everything in that part of it fits; key: the same key, the same answer
      side: { at: px }                     a row that slides sideways: where it stands at first. A mouse can pull it too, and it is .more-l and .more-r while there is more that way
@@ -42,9 +44,19 @@
   }
   function edges(e) { e.classList.toggle('more-l', e.scrollLeft > 4); e.classList.toggle('more-r', e.scrollLeft < e.scrollWidth - e.clientWidth - 4); }
 
+  // the other side of a part that turns over: a thing of exactly its size beside it, moved by the same keys, half a turn further
+  function otherSide(e, f, keys, time, draw) {
+    const d = e.ownerDocument.createElement('div'), hide = { backfaceVisibility: 'hidden', webkitBackfaceVisibility: 'hidden' }, half = k => (k.transform === undefined ? k : Object.assign({}, k, { transform: (k.transform === 'none' ? '' : k.transform + ' ') + 'rotateY(180deg)' }));
+    d.className = 't-otherside'; d.dataset.fx = '1'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = draw(f.back); d._of = e;
+    Object.assign(d.style, { left: e.offsetLeft + 'px', top: e.offsetTop + 'px', width: e.offsetWidth + 'px', height: e.offsetHeight + 'px', borderRadius: root.getComputedStyle(e).borderRadius }, hide);
+    e._hold = Object.assign(e._hold || {}, hide); Object.assign(e.style, hide); e.parentNode.insertBefore(d, e.nextSibling);          // (_hold: a drawing in between leaves it)
+    const a = d.animate(keys.map(half), time); a.onfinish = a.oncancel = () => d.remove();
+  }
+
   /* after every drawing. parts: those on the table that have something of the above (never a copy or a film's actor); was: the ones there were before it; M: what the table remembers of its sprites; at(key): where a part stands */
-  function run(R, parts, nodes, was, M, { at, still, speed }) {
+  function run(R, parts, nodes, was, M, { at, still, speed, draw }) {
     const now = root.performance.now(), box = e => { const r = e.getBoundingClientRect(), o = R.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, w: r.width, h: r.height }; }, come = [];
+    for (const d of R.querySelectorAll('.t-otherside')) if (!d._of || !d._of.isConnected) d.remove();
     for (const e of parts) {
       const n = nodes[+e.dataset.drawn].n, fresh = !was.has(e);
       if (n.shrink && !sizes.has(n.shrink.key)) shrink(e, n.shrink);
@@ -54,9 +66,10 @@
       if (n.is === 'sprite') { if (still) { const i = e.querySelector('i'); if (i) i.remove(); e.firstElementChild.style.visibility = ''; } else { if (n.anew && fresh) M.delete(n.start); sprite(e, n, M, now); } }
     }
     const real = e => (root.getComputedStyle(e).display === 'contents' && e.firstElementChild) || e;
-    for (const [e, f, keys] of come.map(([x, f]) => [real(x), f]).map(([e, f]) => [e, f, typeof f.keys === 'function' ? f.keys(at, box(e)) : f.keys])) if (keys) e.animate(keys, { duration: (f.ms || 400) * speed, delay: (f.delay || 0) * speed, easing: f.ease || EASE, fill: 'backwards' });
+    for (const [e, f, keys] of come.map(([x, f]) => [real(x), f]).map(([e, f]) => [e, f, typeof f.keys === 'function' ? f.keys(at, box(e)) : f.keys])) if (keys) { const time = { duration: (f.ms || 400) * speed, delay: (f.delay || 0) * speed, easing: f.ease || EASE, fill: 'backwards' }; e.animate(keys, time); if (f.back) otherSide(e, f, keys, time, draw); }
   }
   S.drawn = { run, wants, size: key => sizes.get(key), css: `
+.t-otherside { position: absolute; overflow: hidden; pointer-events: none; } .t-otherside > *, .t-otherside > * > svg { display: block; width: 100%; height: 100%; }
 .t-sprite { position: relative; display: block; } .t-sprite > img { display: block; } [data-drawn].t-scroll { scrollbar-width: none; } [data-drawn].t-scroll::-webkit-scrollbar { display: none; }
 ` };
 })(typeof window !== 'undefined' ? window : globalThis);

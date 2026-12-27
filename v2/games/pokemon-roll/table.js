@@ -119,7 +119,7 @@ const PokemonRollTable = (() => {
   // ---------------- THE card: one design at every size ----------------
   // u: { id, sh, … } (a card you own, or one in a fight). o: cw (how wide), face (the number lit), pf (a number on offer), die (the die on it: { v, piece, land, tap }), mark (a cover),
   // hp, down (health counts to where it is), chg (what just happened to it), statuses, ab (its ability can be used), big (tap a part of it to read what it does), anim ('once', 'loop'; at: which film; fresh),
-  // sel, foe, ko, cls, back (it comes out of a deck, this side first), kids, and anything a part may have
+  // sel, foe, ko, cls, kids, and anything a part may have
   const hash = k => { let h = 7; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h; };
   const film = id => D.anim && D.anim[C[id].dex], length = f => sum(f.enter.concat(f.idle).map(x => x[1])) || 1;
   const STAR = [[8, 12], [86, 16], [14, 76], [82, 70], [50, 40]].map(([x, y], i) => box('star', '✦', { style: { left: x + '%', top: y + '%', fontSize: 12 + (i % 3) * 4 + 'px', animationDelay: (i * .3).toFixed(1) + 's' } }));
@@ -131,7 +131,7 @@ const PokemonRollTable = (() => {
     const weak = D.elements[c.weak] ? [el(c.weak).color, `weak: ${el(c.weak).icon} ${c.weak} ×2`] : c.weak === 'Enemy Heals' ? ['#d81b60', 'weak: ❤️ Enemy heals ×2'] : null;
     const still = mon(u.id, sh), picture = o.anim && f ? { is: 'sprite', src: still, label: c.name, strip: png(f[sh ? 's' : 'n']), frames: f.f, size: f.w, box: f.box, play: o.anim === 'once' ? f.enter : f.enter.concat(f.idle), once: o.anim === 'once', start: o.at || 'c' + u.id + ':' + (sh ? 1 : 0), phase: o.fresh ? 0 : hash('c' + u.id + ':' + (sh ? 1 : 0) + ':1'), anew: o.fresh } : pic(still);
     const nm = c.name.length > 10 ? .095 : c.name.length > 8 ? .108 : .125, ab = c.ability ? abText(c.ability) : 'No ability', abf = !c.ability ? null : c.ability.length > 80 ? .04 : c.ability.length > 60 ? .044 : .05, d = o.die, count = o.key && o.down ? { is: 'count', look: 'hpn', key: o.key + '-hp', value: now, down: true, step: n => Math.min(260, 700 / n), delay: 140 } : box('hpn', String(now));
-    const { cw: _1, face: _2, pf: _3, die: _4, mark, hp: _5, now: _6, down: _7, chg, statuses: sts, ab: able, big, anim: _8, at: _9, fresh: _10, sel, foe, ko, cls, back, kids, style, held, ...more } = o;
+    const { cw: _1, face: _2, pf: _3, die: _4, mark, hp: _5, now: _6, down: _7, chg, statuses: sts, ab: able, big, anim: _8, at: _9, fresh: _10, sel, foe, ko, cls, kids, style, held, ...more } = o;
     return Object.assign(box(`card grid${sh ? ' shiny' : ''}${foe ? ' foe' : ''}${ko ? ' ko' : ''}${sel ? ' sel' : ''}${cls ? ' ' + cls : ''}`, [
       box('wkt2', [box('wt', `${e.icon} ${c.type}`, Object.assign({ style: { background: e.bg } }, read('el'))), weak ? box('ww', weak[1], Object.assign({ style: { background: weak[0] } }, read('wk'))) : box('ww')]),
       box('cbox', [
@@ -141,7 +141,7 @@ const PokemonRollTable = (() => {
         box('side', [box('hprow', [box('hpc' + (pct <= 33 ? ' lo' : pct <= 66 ? ' mid' : ''), ['♥ ', count, sm('/' + mx)], read('hp')), chg ? box('hpchg' + (chg.heal ? ' up' : ''), [(chg.heal ? '+' : '−') + chg.n, chg.weak ? [' ', box('b', '×2')] : null]) : null]), u.shield && o.down ? box('shd', '🛡 ' + u.shield) : null, box('lv', 'Lv ' + lvName(c.level))]),
       ]),
       box('ab' + (able ? ' ' + able.state + (able.on ? ' on' : '') : ''), ab, Object.assign({ style: abf ? { fontSize: `calc(var(--cw)*${abf}) !important` } : undefined }, able && able.state === 'ready' ? { run: able.run } : read('ab'))),
-      box('faces', moves), kids, back ? box('dbackov', back, { key: 'back' }) : null,
+      box('faces', moves), kids,
     ], { style: Object.assign({ '--cw': cw + 'px', '--bg': e.bg, '--c': e.color }, style), shrink: { key: 'pr:' + u.id + ':' + cw, of: '.faces' }, hold: big || held === false ? undefined : t => t.open('big', { id: u.id, sh: u.sh }, true) }), more);
   }
   const looping = { anim: 'loop' }, biggest = (t, below, most) => Math.max(200, Math.min(most, t.W - 24, Math.floor((t.H - below) / CH)));
@@ -286,7 +286,7 @@ const PokemonRollTable = (() => {
       cls: cls.trim() + (t.marked('burst-' + key) ? ' burst' : '') + (flying ? ' flying' : ''), anim: ko ? null : 'once', at: key + ':' + (u.pseq || 0),
       kids: [entered ? box('pop', '-' + entered.value + ' 💥', { key: 'in' }) : null, hit.length ? hits(hit, p.bi) : null],
       // out of the deck: it slides to its spot face down, waits a second, turns over, and settles
-      back: from ? from.top : null, enter: from ? { ms: 2400, ease: 'linear', keys(at, me) { const q = at('deck'); if (!q) return null; const T = (x, y, s, r, ry) => `perspective(1000px) translate(${x}px,${y}px) scale(${s}) rotate(${r}deg) rotateY(${ry}deg)`; return [{ transform: T(q.x - me.x, q.y - me.y, q.w / me.w, -8, 0), offset: 0, easing: 'ease-out' }, { transform: T(0, 0, 1.03, 0, 0), offset: .2 }, { transform: T(0, 0, 1.03, 0, 0), offset: .6, easing: 'ease-in' }, { transform: T(0, 0, 1.2, 0, 90), offset: .75 }, { transform: T(0, 0, 1.2, 0, 0), offset: .9, easing: 'ease-out' }, { transform: T(0, 0, 1, 0, 0), offset: 1 }]; } } : undefined,
+      enter: from ? { ms: 2400, back: from.top, ease: 'linear', keys(at, me) { const q = at('deck'); if (!q) return null; const T = (x, y, s, r, ry) => `perspective(1000px) translate(${x}px,${y}px) scale(${s}) rotate(${r}deg) rotateY(${ry}deg)`; return [{ transform: T(q.x - me.x, q.y - me.y, q.w / me.w, -8, 180), offset: 0, easing: 'ease-out' }, { transform: T(0, 0, 1.03, 0, 180), offset: .2 }, { transform: T(0, 0, 1.03, 0, 180), offset: .6, easing: 'ease-in' }, { transform: T(0, 0, 1.2, 0, 90), offset: .75, easing: 'ease-out' }, { transform: T(0, 0, 1.2, 0, 0), offset: .9, easing: 'ease-out' }, { transform: T(0, 0, 1, 0, 0), offset: 1 }]; } } : undefined,
       target: assign ? unitPiece(u) : mine ? 'slot:field:' + col + ':0' : undefined, piece: pickable ? unitPiece(u) : undefined, run: S.live ? t => touch(t, u.uid) : undefined });
   }
   // what a hit looks like on the card it lands on
@@ -465,8 +465,8 @@ const PokemonRollTable = (() => {
   // ---------------- the results ----------------
   // cards that come one at a time, each playing its little film; a tap shows them all
   const seqOf = (t, key) => (t.v.seq && t.v.seq.key === key ? t.v.seq.shown : 1), seqAll = t => { const s = coming(t); if (s) t.v.seq = { key: s.key, shown: 99 }; return !!s; };
-  function comes(g) { const r = g.res || {}, sd = E.starterOf(g.starter); if (g.phase === 'result' && r.win && r.pick) return { key: `pick:${g.turn}:${r.node}`, ids: r.pick.map(c => c.id), half: .5 }; if (g.phase === 'result' && r.win && r.evolve) return { key: `evo:${g.turn}:${r.node}`, ids: [sd.levels[r.evolve - 1], sd.evolve[r.evolve]], half: 1 }; if (g.phase === 'won') return { key: 'won:' + g.turn, ids: champions(g).map(c => c.id), half: 1 }; return null; }
-  const coming = t => { const g = t.view && t.view.g, q = g && comes(g); if (!q || (g.phase === 'result' && !onTeam(t, g))) return null; const n = seqOf(t, q.key); return n < q.ids.length ? { key: q.key, shown: n, ms: film(q.ids[n - 1]) ? Math.round(length(film(q.ids[n - 1])) * q.half) : 500 } : null; };
+  function comes(g) { const r = g.res || {}, sd = E.starterOf(g.starter); if (g.phase === 'result' && r.win && r.pick) return { key: `pick:${g.turn}:${r.node}`, ids: r.pick.map(c => c.id), gap: 180 }; if (g.phase === 'result' && r.win && r.evolve) return { key: `evo:${g.turn}:${r.node}`, ids: [sd.levels[r.evolve - 1], sd.evolve[r.evolve]], half: 1 }; if (g.phase === 'won') return { key: 'won:' + g.turn, ids: champions(g).map(c => c.id), half: 1 }; return null; }
+  const coming = t => { const g = t.view && t.view.g, q = g && comes(g); if (!q || (g.phase === 'result' && !onTeam(t, g))) return null; const n = seqOf(t, q.key); return n < q.ids.length ? { key: q.key, shown: n, ms: q.gap ? q.gap : film(q.ids[n - 1]) ? Math.round(length(film(q.ids[n - 1])) * q.half) : 500 } : null; };
   const champions = g => (g.res && g.res.team && g.res.team.length ? g.res.team : g.coll.slice(0, 5)).map(c => ({ id: c.id, sh: c.sh }));          // only the cards of the final battle
   const inTurn = (t, key, i, o) => { const on = i < seqOf(t, key); return Object.assign(on ? { anim: 'loop', at: 'q' + key + ':' + i, fresh: true } : { style: { visibility: 'hidden' } }, { key: 'q' + i }, o, coming(t) ? { run: seqAll, open: undefined } : null); };
   // a leader's thanks come first (what they hand you, how long you took); then what it did for your team
@@ -506,7 +506,7 @@ const PokemonRollTable = (() => {
         Object.assign({ look: 'cball', kids: box('dot'), moves: [{ ms: 480, ease: 'cubic-bezier(.2,.7,.3,1)', keys: [{ transform: `translate(0,${from}px) rotate(0)` }, { transform: `translate(0,${from * .35}px) rotate(360deg)`, offset: .6 }, { transform: 'translate(0,0) rotate(720deg)' }] },
           { ms: 950, delay: 840, ease: 'ease-in-out', keys: [0, -28, 26, -20, 16, -8, 0].map(r => ({ rotate: r + 'deg' })) }, { of: '.dot', ms: 1, delay: 1790, keys: [{ background: '#fff', boxShadow: 'none' }, { background: '#ffd23f', boxShadow: '0 0 14px #ffd23f' }] }], style: { opacity: 1 } }, ball),
         Object.assign({ look: 'cring', moves: [{ ms: 380, delay: 1790, late: true, ease: 'ease-out', keys: [{ transform: 'scale(1)', opacity: .9 }, { transform: 'scale(3.2)', opacity: 0 }] }], style: { opacity: 0 } }, ball),
-        { look: 'ctxt', kids: 'Gotcha!', x: c.x, y: c.y + c.h / 2 + 8, w: 260, h: 36, moves: [{ ms: 260, delay: 1790, ease: 'ease', keys: [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }] }] }];
+        { look: 'ctxt', kids: 'Gotcha!', x: c.x, y: c.y + s / 2 + 28, w: 260, h: 36, moves: [{ ms: 260, delay: 1790, ease: 'ease', keys: [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }] }] }];
     } })) keep(t);
   }
   function champion(t, g) {
