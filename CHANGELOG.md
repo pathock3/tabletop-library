@@ -1,5 +1,7 @@
 # Changelog
 
+- **Pokémon Roll! fixes (Patrick, Dec 27):** Fight! and the Tabletop Library button work again (something invisible lay over them), a card can be dragged by its picture, and you can move or swap any of your Pokémon until you tap Fight!.
+- **Pokémon Roll! gym leaders (Patrick, Dec 27):** Misty and Lt. Surge send out two Pokémon at a time and hold back their best, and Surge has three Pokémon, not four. Brock now says his is his signature Pokémon.
 - **Pokémon Roll! (Patrick, Dec 27):** the catch button says "Throw Pokéball", without the baseball, and the thrown ball lands the right way up. **Dig Dig BOOM!:** with two players, the table's middle strip no longer lies on top of the Pause menu.
 - **Undo lives in the menu (Patrick, Dec 27).** In every game it is the first row of the menu, and no longer a button on the table.
 - **Dig Dig BOOM! is one table (Patrick, Dec 27).** Booster Packs, Starter Kit, Mine and Leaderboard each have their own spot, left to right. Every step slides right; the next round sweeps all the way back left. The main menu and the end show the table from above.

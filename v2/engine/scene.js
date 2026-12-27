@@ -227,7 +227,7 @@
     while (at) { const x = at.nextSibling; if (!(at.dataset && at.dataset.fx)) at.remove(); at = x; }          // (an effect that is playing removes itself)
   }
   const BASE = `
-.t-root { position: absolute; inset: 0; overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.t-root { position: absolute; inset: 0; overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; } .t-root img, .t-root a { -webkit-user-drag: none; }
 :where(.t-root) * { box-sizing: border-box; } :where(.t-root) button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; } :where(.t-root) a { color: inherit; } :where(.t-root) h2, :where(.t-root) h3, :where(.t-root) h4, :where(.t-root) p { margin: 0; } .t-field { user-select: text; -webkit-user-select: text; touch-action: auto; }
 .t-screen { position: absolute; inset: 0; } .t-stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--s, 1)); } .t-live { display: contents; } :where(.t-root) [role=button] { cursor: pointer; } :where(.t-root) i { font-style: normal; } :where(.t-text, .t-page) i { font-style: italic; } :where(.t-root) [data-n]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 .t-root .t-map [data-n], .t-root .t-map [data-n]:focus { outline: none; } .t-root .t-map [data-n]:focus-visible > :is(.hex, .body) { stroke: #ffe08a; stroke-width: .16; }
@@ -683,7 +683,7 @@
     });
     R.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const h = at(e); if (!h || h.tagName === 'BUTTON' || h.tagName === 'A' || h !== e.target) return; e.preventDefault(); if (!e.repeat) run(nodes[+h.dataset.n], e); });
     R.addEventListener('input', e => { const f = e.target.dataset && e.target.dataset.field; if (f !== undefined && nodes[+f]) { nodes[+f].n.value = e.target.value; nodes[+f].n.input(t, e.target.value); } });
-    R.addEventListener('contextmenu', e => e.preventDefault());
+    R.addEventListener('contextmenu', e => e.preventDefault()); R.addEventListener('dragstart', e => e.preventDefault());          // (the browser would drag a card's picture away by itself, and the piece would stay)
     // the game's own clock, and the parts that follow it
     let beatAt = Date.now(), beatT = null;
     function beat() {

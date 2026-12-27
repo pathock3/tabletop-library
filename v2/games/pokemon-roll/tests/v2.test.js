@@ -95,6 +95,17 @@ test('the other side puts its cards down one at a time (a move the table makes i
   assert.ok(theirMoves > 10 && hidden > 10);
 });
 
+test('until Fight! every card of yours can be moved or swapped, also one from an earlier round; Brock\u2019s line, and Misty and Surge hold their best back', () => {
+  const go = (s, a) => { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); return r.state; };
+  let s = go(his(HIS.length), { t: 'go', node: 'B1' }); assert.ok(s.g.battle.allOut); assert.match(L.Engine.sigLine(s.g.battle, s.g.battle.sigId), /my signature Pok\u00e9mon/);
+  s = theirs(s); s = go(s, { t: 'place', side: 0, uid: 1, join: 0 }); s = go(s, { t: 'place', side: 0, uid: 2, join: 1 }); s = theirs(s);
+  const at = () => s.g.battle.cols.map(c => c[0]), was = at(); s = go(s, { t: 'rearrange', side: 0, uid: was[0], join: 1 }); assert.deepEqual(at(), [was[1], was[0]], 'after they have answered');
+  s.g.battle.fresh = [was[1]]; s = go(s, { t: 'rearrange', side: 0, uid: was[0], join: 0 }); assert.deepEqual(at(), was, 'one from an earlier round too');
+  assert.ok(!TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'pickup', uid: was[0] } } }).ok, 'but it does not go back to the hand');
+  s = go(s, { t: 'ready' }); assert.equal(s.g.battle.stage, 'assign');
+  for (const id of ['B2', 'B3']) assert.deepEqual([D.trainers[id].n, D.trainers[id].out], [3, 2]);
+});
+
 test('a lone card with one place to go goes down by itself, unless you just took it back', () => {
   let s = TL.newGame(G, { seed: 21 }), auto = 0, held = 0;
   for (let k = 0; k < 3000 && auto < 3; k++) {
@@ -252,7 +263,7 @@ test('on the real page: Undo is in the menu, a first-time tip holds the dice, an
     } finally { p.close(); }
   });
   await t.test('attacks', async () => {
-    const s = his(7), p = await onPage(0, s); try {
+    const s = his(16), p = await onPage(0, s); try {
       assert.ok(await until(() => p.$('.rail.rgo'))); const orbs = new Set(); tap(p, p.$('.rail.rgo')); await until(() => { for (const e of p.d.querySelectorAll('.orb')) orbs.add(e.textContent); }, 3000);
       const own = new Set(s.g.battle.units.map(u => { const k = L.Engine.typeOf(u); return D.elements[k[0].toUpperCase() + k.slice(1)].icon; }).concat('✚')); assert.ok(orbs.size > 0, 'something flew'); assert.deepEqual([...orbs].filter(q => !own.has(q)), [], 'each the picture of an element that fights here (' + [...own].join(' ') + ')'); assert.deepEqual(p.errors, []);
     } finally { p.close(); }

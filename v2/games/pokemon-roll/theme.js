@@ -263,7 +263,7 @@ const PokemonRollTheme = String.raw`
 .tip .t-button { margin-top:8px; }
 @media (max-height:600px) { .center { gap:8px; } }
 @media (max-height:760px) { .logo { font-size:42px; } .logo .small { font-size:20px; } .sprites img { width:64px;height:64px; } .center { gap:10px; } .btn.big { min-height:60px;font-size:24px; } }
-.libback { position:absolute;z-index:3;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 8px);display:inline-flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;min-height:44px;border-radius:99px;background:#0a1229d9;border:2px solid var(--gold);color:#fff;font-size:16px;font-weight:800;text-decoration:none; }
+.libback { position:absolute;z-index:5;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 8px);display:inline-flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;min-height:44px;border-radius:99px;background:#0a1229d9;border:2px solid var(--gold);color:#fff;font-size:16px;font-weight:800;text-decoration:none; }
 .libback .chev { font-size:22px;line-height:1;color:var(--gold); }
 .card .f.elm { background:var(--mb);box-shadow:inset 3px 0 0 var(--mc); }
 .card .f .me { flex:none;margin-left:auto;font-size:.85em;line-height:1; }
@@ -603,6 +603,7 @@ img { object-fit:contain; }
 .pfan.pslide.more-l { -webkit-mask-image:linear-gradient(90deg,transparent,#000 10%);mask-image:linear-gradient(90deg,transparent,#000 10%); }
 .pfan.pslide.more-l.more-r { -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 90%,transparent); }
 .bt.pl .pfan { position:relative;z-index:20;overflow:visible; }
+.bt.pl .prail { z-index:21; }          /* over the hand, whose strip is as wide as the screen: else it takes the touch meant for Fight! */
 .bt.pl .board { z-index:1; }
 .pfan .pc.sel, .pfan .pc.up { z-index:30; }
 .prail .btn.big { width:calc(100% - 8px);min-width:0;box-sizing:border-box;padding:0 6px;min-height:64px;font-size:26px; }

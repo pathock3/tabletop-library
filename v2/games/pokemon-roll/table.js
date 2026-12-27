@@ -268,7 +268,7 @@ const PokemonRollTable = (() => {
     if (S.asking && b.ask.kind !== 'yn' && b.ask.opts) cls += b.ask.opts.some(o => o.includes(u.uid)) ? ' tgt' : ' notgt'; if (S.asking && b.ask.uid === u.uid) cls += ' act';
     if ((v.returning && mine && !ko) || (v.slide && v.slide.opts.includes(u.uid)) || (S.mine && v.psel === u.uid)) cls += ' sel act';
     if (S.moves.some(q => q.uid === u.uid)) cls += S.msel === u.uid ? ' sel act' : ' sel';
-    if (S.mine && mine && (b.fresh || []).includes(u.uid)) cls += ' mov';
+    if (S.mine && mine && !ko) cls += ' mov';
     if (v.swap && !mine && !ko) cls += v.swap.picks.includes(u.uid) ? ' sel act' : ' sel';
     // an ability you can use is the ability box itself: lit when you can use it now, greyed when you cannot
     let ab = null; const tw = tg.find(q => ['incDie', 'setDie', 'turnDie', 'addDie'].includes(q.t)), ready = assign && !S.wait && !S.rolling, canMv = ready && mine && !ko && !u.skip && !E.blocksMove(b, 0);
@@ -280,7 +280,7 @@ const PokemonRollTable = (() => {
     const change = cur ? cur.evs.filter(e => e.u === u.uid && (e.t === 'dmg' || e.t === 'heal')) : [], entered = t.marked('in-' + key), flying = t.marked('fly-' + key);
     const d = reveal ? { v: vals.join('+'), land: !!t.marked('land-' + key) } : null, movable = d && mine && assign && !a.dice.some(fixed);
     if (movable) { d.tap = t => act(t, { t: 'unassign', side: 0, uid: u.uid }); if (a.dice.length === 1) d.piece = 'die#' + (a.dice[0] + 1); }
-    const col = E.colIdx(b, u.uid), pickable = S.mine && mine && !ko && ((b.fresh || []).includes(u.uid) || b.pl.fix), from = flying && flying.value;
+    const col = E.colIdx(b, u.uid), pickable = S.mine && mine && !ko, from = flying && flying.value;
     return card(u, { cw, key, down: true, foe: !mine, ko, hp, now: p && p.now[u.uid] != null ? p.now[u.uid] : hp, statuses: ko ? [] : statuses(u), face: reveal ? vals[0] : 0, pf: ready && mine && !ko && v.die != null ? b.dice[0][v.die] : 0, die: d, ab,
       chg: change.length ? { n: sum(change.map(e => e.n)), heal: change.some(e => e.t === 'heal'), weak: change.some(e => e.weak) } : null, mark: ko ? '✕' : u.skip && (assign || p || done) ? (u.asleep ? '💤' : '💫') : '',
       cls: cls.trim() + (t.marked('burst-' + key) ? ' burst' : '') + (flying ? ' flying' : ''), anim: ko ? null : 'once', at: key + ':' + (u.pseq || 0),
@@ -307,9 +307,8 @@ const PokemonRollTable = (() => {
     if (v.slide && v.slide.opts.includes(uid)) { const from = v.slide.uid; v.slide = null; act(t, { t: 'recall', uid: from, slide: uid }); return; }
     if (b.copyAsk && b.copyAsk.length && !u.ko) { act(t, { t: 'copy', uid: b.copyAsk[0], tgt: uid }); return; }          // Ditto: the card to copy
     if (b.stage === 'place' && mine && b.pl && b.pl.side === 0) {
-      const fresh = (b.fresh || []).includes(uid);
-      if (v.psel != null && v.psel !== uid && fresh) { const a = v.psel; v.psel = null; act(t, { t: 'rearrange', side: 0, uid: a, join: E.colIdx(b, uid) }); return; }          // one card you put down, then another: they swap
-      if (fresh || b.pl.fix) { v.psel = v.psel === uid ? null : uid; return; }
+      if (v.psel != null && v.psel !== uid) { const a = v.psel; v.psel = null; act(t, { t: 'rearrange', side: 0, uid: a, join: E.colIdx(b, uid) }); return; }          // one card of yours, then another: they swap
+      v.psel = v.psel === uid ? null : uid; return;
     }
     if (b.stage === 'match' && b.mt && b.mt.side === 0 && E.matchMoves(b, 0).some(m => m.uid === uid)) { v.msel = v.msel === uid ? null : uid; return; }
     if (b.ask && b.ask.kind === 'yn') return;
@@ -710,7 +709,7 @@ const PokemonRollTable = (() => {
           const k = unitKey(g, u.uid); if (u.sh) t.mark('burst-' + k, '', 1000);
           if (deckAt && b.stage === 'place') { t.mark('fly-' + k, '', 2450, { top: node(b.node).kind === 'loc' ? draw('back', node(b.node).loc) : draw('guest', node(b.node).art) }); t.fx({ kind: 'keys', of: 'deck', ms: 500, ease: 'linear', keys: [{ transform: 'none' }, { transform: 'translate(-3px,-5px) rotate(-2deg)', offset: .1 }, { transform: 'none' }] }); }
           t.mark('drawn', '', 2500);
-          if (b.kind === 'boss' && b.sigId != null && u.id === b.sigId && !was.sigShown && b.sigShown) { const n = node(b.node), ls = D.sigLines; v.sig = { name: n.name, art: n.art || n.id, line: ls[(n.id.charCodeAt(0) + n.id.charCodeAt(n.id.length - 1)) % ls.length].replace('{mon}', C[u.id].name) }; t.mark('sig', '', 2700); }          // (once its card has turned over the trainer says something about it)
+          if (b.kind === 'boss' && b.sigId != null && u.id === b.sigId && !was.sigShown && b.sigShown) { const n = node(b.node); v.sig = { name: n.name, art: n.art || n.id, line: E.sigLine(b, u.id) }; t.mark('sig', '', 2700); }          // (once its card has turned over the trainer says something about it)
         }
         if (a.t === 'place') { const x = b.units.filter(q => q.side === 0 && q.sh && !q.ko && !was.units.some(w => w.uid === q.uid && !w.ko)).pop(); if (x) t.mark('burst-' + unitKey(g, x.uid), '', 1000); }
         if (b.stage !== 'place') {          // the fight starts: what is left of your hand, and the deck, fly away
@@ -743,7 +742,7 @@ const PokemonRollTable = (() => {
         if (/^die#/.test(piece)) { const i = +piece.slice(4) - 1, had = Object.keys(b.asg[0]).find(k => b.asg[0][k].dice.includes(i)), u = b.units.find(x => x.side === 0 && !x.ko && unitPiece(x) === target); if (u && +had !== u.uid) give(t, u.uid, i); else if (!u && had !== undefined) act(t, { t: 'unassign', side: 0, uid: +had }); return false; }
         const c = E.handOf(b, 0).find(c => handPiece(c) === piece), u = b.units.find(x => x.side === 0 && !x.ko && unitPiece(x) === piece);
         if (c) { const k = handId(c); v.sel = null; if (gap) act(t, { t: 'place', side: 0, uid: k, at: +gap[1] }); else if (spot && E.slotsFor(b, 0).some(s => s.join === +spot[1])) join(t, k, +spot[1]); return false; }
-        v.sel = v.psel = null; v.noAuto = false; if (u && spot && +spot[1] !== E.colIdx(b, u.uid)) act(t, { t: 'rearrange', side: 0, uid: u.uid, join: +spot[1] }); else if (u && target === 'hand@0') act(t, { t: 'pickup', uid: u.uid }); return false;
+        v.sel = v.psel = null; v.noAuto = false; if (u && spot && +spot[1] !== E.colIdx(b, u.uid)) act(t, { t: 'rearrange', side: 0, uid: u.uid, join: +spot[1] }); else if (u && target === 'hand@0' && ((b.fresh || []).includes(u.uid) || b.pl.fix)) act(t, { t: 'pickup', uid: u.uid }); return false;
       },
     },
     // Professor Oak's tips, one after a move; one on show stays until OK

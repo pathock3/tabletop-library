@@ -14,7 +14,9 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2).
 - The rules, the map, the decks, the gym leaders and their teams, the shiny odds, the dice, the abilities, Ditto, the Elite Four and the secret last opponent: all the old game's own code.
 - The other side plays exactly as before (Easy, Normal or Master, chosen on the new-game screen as "The other trainers").
 - The old screen's helpers: a lone card with one place to go goes down by itself (not after you took it back); Auto-assign when every die shows the same number; Fight! hands out the dice when there is nothing to decide; catching a card goes straight back to the map; the next round starts by itself after a moment.
-- A gym leader's signature Pokémon comes out with its line.
+- A gym leader's signature Pokémon comes out with its line. Where the whole team is out from the start (Brock; or you own few Pokémon), the line says it is their signature Pokémon instead (`sigFirst`, Patrick, December 27, 2026).
+- While you put cards down, every card of yours can be moved or swapped until Fight!, also the ones out since an earlier round and after the other side has answered (Patrick, December 27, 2026; v1 locked the earlier ones). Only a card put down in this phase can go back to your hand.
+- Misty and Lt. Surge have three Pokémon, two out at a time (Patrick, December 27, 2026; Surge had four). Surge's level points went from 10-12 to 9-11, what they were when he had three before.
 - Games saved on the earlier /v2/ page (up to five) come over as saved games.
 
 ## Its table

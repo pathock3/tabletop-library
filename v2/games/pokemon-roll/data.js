@@ -39,6 +39,8 @@ const GAME_DATA = {
     "Everything I've trained for comes down to this. {mon}, it's your moment!",
     "Most trainers never get to see {mon}. Let's see if you can handle it!",
   ],
+  // and when their whole team is out from the start (Brock), so nothing was held back
+  sigFirst: "This is my signature Pokémon, {mon}. Let's see how you do against it!",
   elements: {
     Grass:    { color: '#4caf50', bg: '#bfe8a5', icon: '🌿' },
     Fire:     { color: '#ef6c00', bg: '#ffc79a', icon: '🔥' },
@@ -81,12 +83,12 @@ const GAME_DATA = {
   // beating a boss lifts your starter to lvl+1. `draws`: [location, cards, extra cards in the long game].
   dieLine: 'Here, you get another die.',           // said by the leader who hands you a new die
   // The trainers (the V3 Trainers tab). Teams are built at random at the start of each battle. A card's level is its rank 1-6 (the names 1, 10, 20, 30, 40, 50): a level point is its rank.
-  // n cards, `out` on the table at once (the player's dice, or `out` for Blue and Red); sig = the card drawn first (it plays last); pool = where the other cards come from;
+  // n cards, `out` on the table at once (the player's dice, or `out` where a trainer has it); sig = the card drawn first (it plays last); pool = where the other cards come from;
   // quotas count the signature; pts = the team's level points (a team may land anywhere in this range); other = a rank range for the other cards.
   trainers: {
     B1: { name: 'Brock', stage: 'Gym, Area 1', n: 2, sig: { el: ['Ground'], lv: [2, 3], locs: [2], tagged: true }, pool: { locs: [1, 2], tagged: true }, quotas: [], pts: [4, 5] },
-    B2: { name: 'Misty', stage: 'Gym, Area 2', n: 3, sig: { el: ['Water'], lv: [3, 4], locs: [4, 7] }, pool: { locs: [2, 4] }, quotas: [{ el: 'Water', n: 2 }], pts: [6, 7] },
-    B3: { name: 'Lt. Surge', stage: 'Gym, Area 2', n: 4, sig: { el: ['Electric'], lv: [4, 5], locs: [3, 4] }, pool: { locs: [3, 2], tagged: true }, quotas: [{ el: 'Electric', n: 2 }], pts: [10, 12] },
+    B2: { name: 'Misty', stage: 'Gym, Area 2', n: 3, out: 2, sig: { el: ['Water'], lv: [3, 4], locs: [4, 7] }, pool: { locs: [2, 4] }, quotas: [{ el: 'Water', n: 2 }], pts: [6, 7] },
+    B3: { name: 'Lt. Surge', stage: 'Gym, Area 2', n: 3, out: 2, sig: { el: ['Electric'], lv: [4, 5], locs: [3, 4] }, pool: { locs: [3, 2], tagged: true }, quotas: [{ el: 'Electric', n: 2 }], pts: [9, 11] },
     B4: { name: 'Erika', stage: 'Gym, Area 3A', n: 4, sig: { el: ['Grass'], lv: [4, 5], locs: [6, 4] }, pool: { locs: [6, 5], tagged: true }, quotas: [{ el: 'Grass', n: 2 }], pts: [12, 14] },
     B5: { name: 'Koga', stage: 'Gym, Area 4A', n: 4, sig: { tags: ['bug', 'poison'], lv: [4, 5], anyLoc: true }, pool: { locs: [6, 3, 5], tags: ['bug', 'poison'] }, quotas: [{ tags: ['bug', 'poison'], n: 2 }], pts: [15, 17] },
     B6: { name: 'Sabrina', stage: 'Gym, Area 3B', n: 4, sig: { el: ['Psychic', 'Dark'], lv: [4, 5], locs: [5, 7] }, pool: { locs: [5], tagged: true }, quotas: [{ el: 'Psychic', n: 2 }], pts: [13, 15] },

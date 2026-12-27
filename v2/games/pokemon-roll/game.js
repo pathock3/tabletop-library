@@ -182,10 +182,9 @@ const PokemonRollGame = (() => {
         }
       }
       for (const u of mine) {
-        if ((b.fresh || []).indexOf(u.uid) < 0 && !b.pl.fix) continue;
-        out.push(A({ t: 'pickup', uid: u.uid }, { drag: unitPiece(u), to: 'hand@0', label: 'Take ' + name(u.id) + ' back' }));
+        if ((b.fresh || []).indexOf(u.uid) >= 0 || b.pl.fix) out.push(A({ t: 'pickup', uid: u.uid }, { drag: unitPiece(u), to: 'hand@0', label: 'Take ' + name(u.id) + ' back' }));
         const ci = E.colIdx(b, u.uid);
-        if ((b.fresh || []).indexOf(u.uid) >= 0) b.cols.forEach((c, j) => { if (j !== ci) out.push(A({ t: 'rearrange', side: 0, uid: u.uid, join: j }, { drag: unitPiece(u), to: slot(j, 0), label: c[0] == null ? 'Move ' + name(u.id) + ' here' : 'Swap with ' + name(E.U(b, c[0]).id) })); });
+        b.cols.forEach((c, j) => { if (j !== ci) out.push(A({ t: 'rearrange', side: 0, uid: u.uid, join: j }, { drag: unitPiece(u), to: slot(j, 0), label: c[0] == null ? 'Move ' + name(u.id) + ' here' : 'Swap with ' + name(E.U(b, c[0]).id) })); });
       }
       if (b.pl.optional) out.push(A({ t: 'ready' }, { button: 'Fight!' }));
       if (b.mode === 'wild' && b.pl.optional && b.pl.canDraw) out.push(A({ t: 'drawwild' }, { tap: 'wild', label: 'Draw the next wild card' }));
@@ -449,8 +448,8 @@ const PokemonRollGame = (() => {
         const a = B.step(g, g.ai); if (!a || !E.apply(g, a).ok) return 'they have nothing to do';
         const bb = g.battle, u = bb && bb.units.filter(x => x.side === 1 && !x.ko).pop();
         if (u && bb.kind === 'boss' && bb.sigId != null && u.id === bb.sigId && !bb.sigShown) {          // a gym leader's signature Pokémon comes out with a line of its own
-          bb.sigShown = true; const nd = E.node(bb.node), ls = D.sigLines;
-          TL.cards.show(s, { title: nd.name, pieces: [unitPiece(u)], result: '“' + ls[(nd.id.charCodeAt(0) + nd.id.charCodeAt(nd.id.length - 1)) % ls.length].replace('{mon}', name(u.id)) + '”' });
+          bb.sigShown = true; const nd = E.node(bb.node);
+          TL.cards.show(s, { title: nd.name, pieces: [unitPiece(u)], result: '“' + E.sigLine(bb, u.id) + '”' });
         }
         after(s);
       },

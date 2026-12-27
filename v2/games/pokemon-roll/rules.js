@@ -337,6 +337,8 @@ const Engine = (() => {
   // ---------------------------------------------------------------- placing the cards
   // a new column may be started while there are fewer columns than cards in play (each side's next card counts)
   const colLimit = (b, side) => b.mode === 'wild' ? Math.max(b.placed[0] + (side === 0 ? 1 : 0), b.placed[1] + (side === 1 ? 1 : 0)) : b.limit;
+  // what a trainer says as their signature Pokémon comes out: held back until now, or out from the start with the rest
+  const sigLine = (b, id) => { const n = b.node, ls = D.sigLines; return (b.allOut ? D.sigFirst : ls[(n.charCodeAt(0) + n.charCodeAt(n.length - 1)) % ls.length]).replace('{mon}', CARDS[id].name); };
   function slotsFor(b, side) {
     if (b.fcols && b.mode === 'wild') {          // a wild fight: a card may go in any open column
       const open = b.cols.map((c, i) => ({ c, i })).filter(x => x.c[side] == null), facing = open.filter(x => x.c[other(side)] != null);
@@ -1294,7 +1296,7 @@ const Engine = (() => {
         else {
           const T = D.trainers[nd.id], team = s.bosses[nd.id];               // the same team every time, the signature last
           const gm = team.slice(-Math.max(1, Math.min(team.length, s.coll.length))).map(i => ({ id: i.id, sh: i.sh })), want = Math.min(T.out || Math.min(slots(s), R.gymMax), gm.length), n = Math.max(1, Math.min(want, s.coll.length));
-          const b0 = startBattle(s, nd.kind, nd.id, hero, gm, { lazy: true, nOut: n, fixed: n, need: [n, n], cap0: Math.min(s.coll.length, gm.length) }); b0.sigId = team.length ? team[team.length - 1].id : null; if (T.out && T.out > slots(s) && s.coll.length >= T.out) b0.lend = T.out - slots(s);          // too few dice: the trainer lends you the rest for this fight
+          const b0 = startBattle(s, nd.kind, nd.id, hero, gm, { lazy: true, nOut: n, fixed: n, need: [n, n], cap0: Math.min(s.coll.length, gm.length) }); b0.sigId = team.length ? team[team.length - 1].id : null; b0.allOut = n >= gm.length; if (T.out && T.out > slots(s) && s.coll.length >= T.out) b0.lend = T.out - slots(s);          // too few dice: the trainer lends you the rest for this fight
         }
         return null;
       }
@@ -1327,12 +1329,12 @@ const Engine = (() => {
         if (!u || u.side !== 0 || u.ko || ((b.fresh || []).indexOf(u.uid) < 0 && !(b.pl && b.pl.fix))) return 'that card is locked in'; b.fresh = (b.fresh || []).filter(x => x !== u.uid); const ci = colIdx(b, u.uid);
         if (ci >= 0) b.cols[ci][0] = null; u.ko = true; u.gone = true; const hid = addHand(b, 0, { id: u.id, sh: u.sh }); b.placed[0]--; b.pl.left++; if (b.pl.optional) b.pl = { side: 0, left: 1, optional: false }; if (b.lastMine === u.uid) b.lastMine = null; return null;
       }
-      case 'rearrange': {                                              // any card you put down in this placing phase can still be moved to another spot (or swapped with another of yours) until you tap Fight!
+      case 'rearrange': {                                              // any card of yours can be moved to another spot (or swapped with another of yours) until you tap Fight!, also the ones from earlier rounds
         if (b.stage !== 'place' || !b.pl || b.pl.side !== 0) return 'not now'; const u = U(b, a.uid);
-        if (!u || u.side !== 0 || u.ko || (b.fresh || []).indexOf(u.uid) < 0) return 'that card is locked in';
+        if (!u || u.side !== 0 || u.ko) return 'that card cannot move';
         const t = b.cols[a.join], ci = colIdx(b, u.uid); if (!t || ci < 0) return 'choose a space'; if (ci === a.join) return 'it is already there';
         if (t[0] == null) { b.cols[ci][0] = null; t[0] = u.uid; if (!b.fcols && b.cols[ci][0] == null && b.cols[ci][1] == null) b.cols.splice(ci, 1); }
-        else { const w = U(b, t[0]); if (!w || w.ko || (b.fresh || []).indexOf(w.uid) < 0) return 'that space is taken'; b.cols[ci][0] = w.uid; t[0] = u.uid; w.pseq = b.seq = (b.seq || 0) + 1; }
+        else { const w = U(b, t[0]); if (!w || w.ko) return 'that space is taken'; b.cols[ci][0] = w.uid; t[0] = u.uid; w.pseq = b.seq = (b.seq || 0) + 1; }
         u.pseq = b.seq = (b.seq || 0) + 1; return null;
       }
       case 'roll': return doRoll(s);
@@ -1397,6 +1399,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { sigLine, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 
