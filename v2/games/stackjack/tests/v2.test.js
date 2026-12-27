@@ -86,3 +86,17 @@ test('random choices among every option are always accepted, and the cards all s
     }
   }
 });
+
+// Patrick, December 27, 2026: "I want them to support online play with humans."
+test('online: a friend takes a computer player\'s seat, plays only for it, and hands it back', () => {
+  let s = TL.newGame(G, { seed: 4, options: { seats: SEATS } }), k = 0; const two = () => TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person: true, name: 'Emily', by: 'Pat' } });
+  s = two().state; assert.deepEqual(s.g.pl.map(p => p.name + ' ' + p.kind), ['Pat human', 'Emily human', 'Medium ai', 'Hard ai']); assert.equal(two().ok, false);
+  const did = [0, 0];
+  for (; k < 20000 && s.g.phase !== 'over'; k++) {
+    const g = s.g, who = g.pending ? g.pending.who : OPEN(g)[0], person = who === 0 || who === 1, mv = g.pending ? { move: 'answer', args: { id: AI.answer(g, who != null ? who : 0) || g.pending.opts[0].id } } : { move: 'act', args: { p: who, id: AI.answer(g, who) } };
+    assert.deepEqual(TL.active(G, s), person ? [who] : [0, 1]); if (person) { did[who]++; assert.equal(TL.apply(G, s, 1 - who, mv).ok, false, 'nobody plays for somebody else'); }
+    const r = TL.apply(G, s, person ? who : 0, mv); assert.ok(r.ok, r.error); s = r.state;
+  }
+  assert.equal(s.g.phase, 'over'); assert.ok(did[0] > 5 && did[1] > 5);
+  s = TL.newGame(G, { seed: 4, options: { seats: SEATS } }); s = two().state; const back = TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person: false } }); assert.ok(back.ok); assert.equal(back.state.g.pl[1].name, 'Easy'); assert.equal(back.state.g.pl[1].kind, 'ai');
+});

@@ -36,6 +36,7 @@ tests/v2.test.js        its tests;  tests/golden.json: whole recorded games and 
 
 - **Randomness** comes from `ctx.random` or `TL.random(s)`, never `Math.random`. **Time** comes from `ctx.now` and `TL.setTimer`, never the clock.
 - **A move refuses** by returning a string (or a module throws `TL.illegal`). The state goes back as it was, so a move may refuse halfway.
+- **Nobody is "player 0".** Every player is an engine seat: a move acts for `ctx.seat`, a screen draws `t.me`. Then the computer, one iPad and online all work (`spec/online.md`).
 - **Computer players see only their own view** (`viewFor`). Never hand them the state.
 - **Numbers live in the data**, never in the logic, and every text that states one changes with it.
 - **Storage names are never written by hand.** Use `TL.store(id)` or its `prefix`; a test refuses `tl2-` in a game's code. Every name a game stores belongs to a part in its `resets`, or `tests/settings.test.js` fails.

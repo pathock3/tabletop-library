@@ -6,6 +6,8 @@ Patrick Blim-Hockberger's tabletop game designs as browser games, made for an iP
 
 On an iPad, Safari → Share → *Add to Home Screen* on the library page gives a full-screen app. The games also play with no internet.
 
+Games for more than one can be played against the computer, together on one iPad, or online, each on their own device (New game → Play online).
+
 ## In this repository
 
 | Folder | What |

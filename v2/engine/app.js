@@ -83,6 +83,7 @@
     const nSeats = () => players().length;
     const humans = () => players().map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
     const names = () => players().map(p => p.name);
+    const atOnce = () => (typeof G.atOnce === 'function' ? !!state && !!G.atOnce(state) : !!G.atOnce);          // (several people act at the same moment: core.js)
     const rng = TL.random({ rng: TL.seedFrom(Date.now()) });
 
     if (G.soundBook && TL.sound) TL.sound.book(G.soundBook);
@@ -95,7 +96,7 @@
       if (!state || !mayMove() || coverFor !== null || screen !== 'table') return { ok: false, error: 'not now' };
       if (from !== undefined && from !== null && !mineSeats().includes(from)) return { ok: false, error: 'not your seat' };          // (a screen plays only for the seats at it)
       const seat = from !== undefined && from !== null ? from : viewer();
-      if (G.realtime && TL.relay) TL.relay({ seat, mv: TL.recordMove(mv) });
+      if ((G.realtime || G.atOnce) && TL.relay) TL.relay({ seat, mv: TL.recordMove(mv) });
       const r = TL.apply(G, state, seat, mv);
       if (!r.ok) return { ok: false, error: r.error };
       commit(r, mv, seat);
@@ -226,7 +227,7 @@
     async function tryMove(mv, from) {
       if (!mayMove() || coverFor !== null) return;
       const seat = from !== undefined ? from : viewer();
-      if (G.realtime && TL.relay) TL.relay({ seat, mv: TL.recordMove(mv) });          // a guest's move in a game on its own clock goes to the host's game too (done there on the game as it stands)
+      if ((G.realtime || G.atOnce) && TL.relay) TL.relay({ seat, mv: TL.recordMove(mv) });          // a guest's move in a game on its own clock goes to the host's game too (done there on the game as it stands)
       if (mv.ui && mv.ui.prompt) {
         const pane = panes.find(p => p.seat === seat); shell.facing(!!(pane && pane.el.classList.contains('turned')));
         const ans = await shell.prompt(mv.ui.prompt); shell.facing(false); if (ans === null || ans === undefined) return;
@@ -444,7 +445,7 @@
     });
     function startOpts() {
       openCampaign();
-      const o2 = { saved: savedOk() };
+      const o2 = { saved: savedOk(), online: TL.table && TL.table.versus ? c => { chosen = c; TL.table.versus(); } : null };
       if (C && camp.levels && camp.levels.length) o2.campaign = { levels: C.status(camp) };
       if (C) o2.records = recordsList();
       if (files) o2.files = filesFor();
@@ -490,8 +491,10 @@
     // a game that arrives while the front screen is up (joining someone online): the front screen goes
     function dropFront() { frontNo++; if (curFront) curFront.remove(); curFront = null; shell.dropStart(); }
     // Play online, from the main menu: a new game for people on their own devices (the table's versus says who and how)
-    let frontTable = null;
+    // (the engine's own New game screen has the button too: chosen, the seats and choices made there)
+    let frontTable = null, chosen = null;
     function startVersus(names) {
+      if (!ownFront) { dropFront(); newGame(chosen.players, { options: chosen.options, level: chosen.level }); return; }
       const g = frontTable.versus(names); dropFront(); newGame(g.players, g);
     }
     const isAbove = () => !!(OWN && OWN.camera && OWN.camera.above && table.above);
@@ -569,10 +572,11 @@
     function handOver(seat, person, name) {
       if (!state || !save || G.isOver(state)) return false;
       const p = save.players[seat]; if (!p || (person ? p.kind !== 'bot' : p.kind !== 'human' || !p.computer)) return false;
-      const swap = () => { save.players = save.players.slice(); save.players[seat] = person ? { kind: 'human', name: name || p.name, computer: { name: p.name, level: p.level } } : { kind: 'bot', name: p.computer.name, level: p.computer.level }; };
+      const by = (TL.table && TL.table.state && TL.table.state.room && TL.table.state.room.name) || 'Player 1';          // (on somebody else's screen the host is not 'You')
+      const swap = () => { save.players = save.players.slice(); save.players[seat] = person ? { kind: 'human', name: name || p.name, computer: { name: p.name, level: p.level } } : { kind: 'bot', name: p.computer.name, level: p.computer.level }; if (person) save.players = save.players.map((q, i) => (i !== seat && q.kind === 'human' && q.name === 'You' ? Object.assign({}, q, { name: by }) : q)); };
       // a game whose computer players are the engine's own (TL.bots): the seat simply changes hands, with no game code at all
       if (!G.handOver) { for (const d of Object.values(drivers)) d.cancel(); swap(); write(true); render(); tick(); return true; }
-      const mv = { move: '_seat', args: person ? { seat, person: true, name: name || p.name } : { seat, person: false } };
+      const mv = { move: '_seat', args: person ? { seat, person: true, name: name || p.name, by } : { seat, person: false } };
       const r = TL.apply(G, state, seat, mv); if (!r.ok) return false;
       const seen = save.seen;
       swap();
@@ -603,7 +607,7 @@
         online: G.seats.max > 1,
         together: true,
         // a game on its own clock: a guest's moves are done on the host's game as it stands (TL.relay), not by sending a whole save
-        relay: G.realtime ? { wants: x => !!(x && x.mv), run: x => { if (!state || G.isOver(state)) return; const r = TL.apply(G, state, x.seat, x.mv); if (r.ok) commit(r, x.mv, x.seat); } } : undefined,
+        relay: G.realtime || G.atOnce ? { on: () => !!G.realtime || atOnce(), wants: x => !!(x && x.mv) && (!!G.realtime || atOnce()), run: x => { if (!state || G.isOver(state)) return; const r = TL.apply(G, state, x.seat, x.mv); if (r.ok) commit(r, x.mv, x.seat); } } : undefined,
         // a game's own Undo (G.undo): a game that runs on its own clock takes back one player's step without taking back the
         // computer players' (Dig Dig BOOM!); the step back is the game's own move, so it saves and goes online like any other
         undo: G.undo ? {
@@ -618,7 +622,7 @@
         privateTurns: !!G.privateTurns,
         seat: { take: (seat, name) => handOver(seat, true, name), give: seat => handOver(seat, false) },
         undoRow: G.undoRow,
-        versus: OWN && OWN.versus ? { names: !!OWN.versus.names, now: !!OWN.versus.now, start: startVersus } : undefined,
+        versus: OWN && OWN.versus ? { names: !!OWN.versus.names, now: !!OWN.versus.now, start: startVersus } : !ownFront && G.seats.max > 1 ? { now: true, start: startVersus } : undefined,
       });
     }
     if (!backToTable()) toStart();

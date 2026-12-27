@@ -37,6 +37,8 @@
                          host. The game calls TL.relay(action) at the top of its tap handler, with an action it can run again (plain data);
                          the guest's own screen still does the tap straight away, and the host's game, sent back, then has the last word.
                          With relay, Undo is the game's own (h.undo) also online: a guest's Undo is done on the host.
+                         on(): for a game in which people act at once only some of the time (G.atOnce): is it so now? Meanwhile a game without an
+                         Undo of its own has none online: a step back would take back what the others did.
      load(text, how)     how.remote: the game came from another device; how.first: the first one, as this device joins (optional second argument)
      privateTurns        true: what the player whose turn it is sees is private (a memory game's peek)
      seat                computer players' seats handed to people and back (every game; G.handOver where its computer players live in its
@@ -118,9 +120,9 @@
     TL.seesPrivate = seat => { const s = S.session; return !s || (s.role === 'watcher' ? !!s.share : s.seats.includes(seat)); };
     // a tap on a guest's screen in a game with relay: it goes to the host's game too (the host does it on the game as it stands)
     TL.relay = action => {
-      const s = S.session; if (!s || s.role !== 'guest' || !h.relay || S.remote) return;
+      S.relayed = false; const s = S.session; if (!s || s.role !== 'guest' || !h.relay || S.remote) return;
       let want = false; try { want = !!h.relay.wants(action); } catch (e) { want = false; }
-      if (want) s.conns.forEach(c => c.send({ t: 'act', action: JSON.parse(JSON.stringify(action)) }));
+      S.relayed = want; if (want) s.conns.forEach(c => c.send({ t: 'act', action: JSON.parse(JSON.stringify(action)) }));
     };
     const api = { hooks: h, history: hist, state: S, undo: () => doUndo(), can: () => able(), why: () => whyNot(), refresh: () => refresh(), leave: () => { endSession('', true); closeRoom(); } };
     TL.table = api;
@@ -173,7 +175,7 @@
 
     const awayText = s => (s.away === 'host' ? 'Waiting for ' + (s.peerName || 'the host') + ' to come back\u2026' : 'Reconnecting\u2026');
     // Undo in the menu: shown (a watcher has none), undo (else its row says why not)
-    const able = () => { const s = S.session; return { shown: h.undoRow !== false && !(s && s.role === 'watcher'), undo: own() ? (s && s.role === 'guest' ? true : ownCan()) : hist.undoTarget(mine) >= 0 }; };
+    const able = () => { const s = S.session; return { shown: h.undoRow !== false && !(s && s.role === 'watcher'), undo: own() ? (s && s.role === 'guest' ? true : ownCan()) : !atOnce() && hist.undoTarget(mine) >= 0 }; };
     function refresh() {
       const inGame = (() => { try { return !!h.inGame(); } catch (e) { return false; } })();
       const s = S.session, inf = curInfo();
@@ -219,9 +221,10 @@
     // ---------------- undo ----------------
     // A game with an Undo of its own (h.undo: { can(seat), run(seat), why(seat) }) keeps it: the button asks the game.
     // (Dig Dig BOOM!: its opponents dig at the same time as you, so taking back your step must not take back theirs.)
+    const relaying = () => !!h.relay && (!h.relay.on || !!h.relay.on()), atOnce = () => !!S.session && !h.undo && relaying();
     const own = () => !!(h.undo && (!S.session || h.relay));
     const ownCan = () => { try { return !!h.undo.can(); } catch (e) { return false; } };
-    const whyNot = () => { let w = ''; try { w = own() ? (h.undo.why ? h.undo.why() : '') : hist.why(mine); } catch (e) { w = ''; } return w || 'Nothing to undo.'; };
+    const whyNot = () => { if (atOnce()) return 'Not while everyone plays at the same time.'; let w = ''; try { w = own() ? (h.undo.why ? h.undo.why() : '') : hist.why(mine); } catch (e) { w = ''; } return w || 'Nothing to undo.'; };
     function doUndo() {
       const s = S.session;
       if (s && s.role === 'watcher') return;
@@ -231,7 +234,7 @@
         try { h.undo.run(); } catch (e) { toast('Undo did not work there.'); }
         onSaved(); return;
       }
-      const j = hist.undoTarget(mine);
+      const j = atOnce() ? -1 : hist.undoTarget(mine);
       if (j < 0) { toast(whyNot()); return; }
       const text = hist.undo(mine);
       put(text, false);
@@ -577,13 +580,13 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       }
       if ((m.t === 'act' || m.t === 'undoAct') && s.role === 'host' && h.relay) {          // a guest's tap, done here on the game as it stands now
         if (conn.mode === 'watch') { conn.send({ t: 'state', text: current() || (hist.current && hist.current.text), seq: s.seq }); return; }
-        onSaved();          // (so Undo keeps the game as it was before their tap)
+        onSaved(); const was = current();          // (so Undo keeps the game as it was before their tap)
         try {
           if (m.t === 'act') h.relay.run(m.action);
           else if (h.undo && h.undo.can(m.seat)) h.undo.run(m.seat);
           else { let w = ''; try { w = h.undo && h.undo.why ? h.undo.why(m.seat) : ''; } catch (e) { w = ''; } conn.send({ t: 'toast', text: w || 'Nothing to undo.' }); }
         } catch (e) { if (root.console) console.error(e); }
-        onSaved();
+        onSaved(); if (m.t === 'act' && was !== null && current() === was) conn.send({ t: 'state', text: was, seq: s.seq });          // (it came to nothing here, somebody took that card first: their screen is put right)
         return;
       }
       if (m.t === 'toast' && s.role !== 'host' && typeof m.text === 'string') toast(m.text);
@@ -603,7 +606,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
     function pushState(text) {
       const s = S.session; if (!s || s.role === 'watcher') return;
       if (s.role === 'host') { s.seq++; if (S.room && Date.now() - S.room.at > 600000) saveRoom(); s.conns.forEach(c => c.send({ t: 'state', text, seq: s.seq })); return; }
-      if (h.relay) return;          // (their taps went to the host already: see TL.relay)
+      if (h.relay && (S.relayed || relaying())) { S.relayed = false; return; }          // (their taps went to the host already: see TL.relay)
       s.conns.forEach(c => c.send({ t: 'state', text, base: s.seq, epoch: s.epoch }));
       s.seq++;
     }

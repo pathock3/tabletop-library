@@ -10,9 +10,9 @@ const TriathlonGame = (() => {
     Bots.run(s.g);
   }
   // a computer player's seat handed to a person online (they keep its deck, points and place in the race), or back to the computer
-  function handOver(s, seat, person, name) {
+  function handOver(s, seat, person, name, by) {
     const g = s.g, p = g.players[seat]; if (!p || g.phase === 'over') return 'no such seat';
-    if (person) { if (p.human) return 'a person plays that seat'; p.human = true; p.computerName = p.name; p.name = String(name || p.name).slice(0, 24); }
+    if (person) { if (p.human) return 'a person plays that seat'; if (by) for (const q of g.players) if (q.human && q.name === 'You') q.name = by; p.human = true; p.computerName = p.name; p.name = String(name || p.name).slice(0, 24); }
     else { if (!p.human || p.computerName === undefined) return 'that seat was never the computer\'s'; p.human = false; p.name = p.computerName; delete p.computerName; Bots.run(g); }
   }
   // what a seat could do now (the tests, the random player, the engine's checks)

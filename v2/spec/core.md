@@ -36,7 +36,7 @@ What it assumes when you leave something out: `active` is `[s.turn]`, or nobody 
 
 ## Who may act
 
-`active(s)` gives one seat (ordinary turns), several (everyone choosing at once) or all (real time). A move marked `anytime` can be made out of turn: a claim, a veto, a counter, a live bid. After a move a game can open a window for answers (`TL.turns.openWindow`), which closes when everyone has answered or passed.
+`active(s)` gives one seat (ordinary turns), several (everyone choosing at once) or all (real time). `atOnce` says so for online play (`spec/online.md`). A move marked `anytime` can be made out of turn: a claim, a veto, a counter, a live bid. After a move a game can open a window for answers (`TL.turns.openWindow`), which closes when everyone has answered or passed.
 
 ## Randomness
 

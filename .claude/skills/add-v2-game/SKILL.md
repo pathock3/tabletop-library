@@ -12,7 +12,7 @@ Paths are from the repository's root. Work through the steps in order and keep t
 - [ ] 2. Engine checked for what the game needs; missing parts built there first
 - [ ] 3. Template copied and renamed
 - [ ] 4. Pieces, layout, setup, moves
-- [ ] 5. Computer players, help, tips
+- [ ] 5. Computer, one iPad and online; help, tips
 - [ ] 6. A test for every rule; recorded games
 - [ ] 7. NOTES.md
 - [ ] 8. On the shelf
@@ -27,7 +27,13 @@ Patrick's document is the source. Where it is silent, follow rule 2 in the root 
 
 Go through what the game needs: modules (`v2/spec/rules-modules.md`), pieces (`v2/spec/parts.md`), touch and screen (`v2/spec/table.md`). Whatever is missing and could serve another game is built in the engine now (`.claude/skills/extend-engine/SKILL.md`), before the game's details are settled.
 
-**Screen:** use the engine's own table, and a layout of the game's own (`v2/spec/table-layouts.md`) when Patrick gave a design. What the table can't show yet is added to the engine; a game never draws a screen itself (`v2/CLAUDE.md`, "Every game's screen is the engine's table"). With a layout of its own, its table says who won (`won(t)`), and the engine holds the party.
+**Who plays:** a game with room for somebody else has all three ways from its first version (Patrick, December 27, 2026): against the computer, several people on one iPad, and online against each other. Leave one out only where his design rules it out, and tell him. So decide now:
+
+- **Each player is an engine seat** (`seats: { min, max }`), and a computer player is the engine's own (`bots`, step 5), never something inside the rules: then a friend can take its seat online with no code in the game.
+- **State and view by seat:** nothing says "player 0 is you". A move acts for `ctx.seat`; the screen draws `t.me`.
+- **At once or in turns?** `active` returns everybody who may act. Where people act at the same moment, say `atOnce` (`v2/spec/online.md`).
+
+**Screen:** use the engine's own table, and a layout of the game's own (`v2/spec/table-layouts.md`) when Patrick gave a design. What the table can't show yet is added to the engine; a game never draws a screen itself (`v2/CLAUDE.md`, "Every game's screen is the engine's table"). With a layout of its own, its table says who won (`won(t)`), and the engine holds the party; and if it has a main menu of its own, that has the three ways to play, with `versus` for **Play online** (the engine's New game screen has them already). What kind of game it is (the board, the length) is chosen before sides or factions, and online each player chooses their own.
 
 ## 3. Copy the template
 
@@ -50,7 +56,9 @@ Then rename, in the new folder:
 - The template is a card game. For a deck of the game's own, tokens or a track, copy from `v2/tests/samples/workbench/` and a shelf game's `pieces.js` (One More… is the shortest).
 - A script added to `index.html` goes after the engine tag, in the order it is needed, and in the list of files at the top of `tests/v2.test.js` in the same order.
 
-## 5. Computer players, help and tips
+## 5. Computer players, one iPad, online; help and tips
+
+- **One iPad:** what is private is hidden by `viewFor`, and the engine covers the screen between turns. **Online:** each device sees only its own seat; try both sides of anything private or simultaneous.
 
 - `undoStops(before, after, usual)` says what Undo may not take back in Fair play (`v2/spec/core.md`). Needed when the game keeps its cards, dice or computer players outside the engine's own modules.
 - `score(s, seat)` gives the engine's Medium and Hard something to aim for. That looks one move ahead, on a few guesses at what is hidden, so it suits games of choices. Push-your-luck and other games of odds need Medium and Hard of their own (`bots: { medium, hard }`; Easy may stay the engine's).
@@ -60,7 +68,7 @@ Then rename, in the new folder:
 
 ## 6. Tests
 
-Rewrite the rule tests in `tests/v2.test.js`: one for each rule, on a state made for it. Keep the ones that check the id, the pieces, whole random games and the recorded games.
+Rewrite the rule tests in `tests/v2.test.js`: one for each rule, on a state made for it. For a game with several seats, also: nobody can move for another seat, and a view shows nothing of another's secrets. Keep the ones that check the id, the pieces, whole random games and the recorded games.
 
 ```sh
 node v2/tools/pieces-csv.js <id>

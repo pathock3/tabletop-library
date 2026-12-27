@@ -30,11 +30,13 @@ Every step has **‹ Back** to the choices, also once the link is made, and the 
 
 Nothing, for most games: a seat a computer plays can be handed to a friend and taken back (Patrick: "Ensure you are adding this to the engine, not building for each game").
 
-- A game whose computer players live in its own rules gives `handOver(s, seat, person, name)`, and can name its seats once dealt with `seatNames(s)`.
+- A game whose computer players live in its own rules gives `handOver(s, seat, person, name, by)`, and can name its seats once dealt with `seatNames(s)`.
 - A game that moves on its own clock gives `relay`, so a guest's taps are done on the host's game as it stands.
 - What each device may see comes from `viewFor`. A layout reads `t.own`, the one seat the device is for (-1 when they share a screen).
-- A game with a seat for somebody else gives `versus: { names, now, start(t, names) }` in its table and a **Play online** button. A test holds every game to it.
-- When several may act at once, `active` returns all of them: nobody is told to wait (Dig Dig BOOM!).
+- The engine's own New game screen has **Play online** for every game with two seats or more. A game with a main menu of its own gives `versus: { names, now, start(t, names) }` in its table and has the button there. A test holds every game to it.
+- When several may act at once, `active` returns all of them: nobody is told to wait (Dig Dig BOOM!). Without a clock of its own, such a game also says `atOnce: true`, or `(s) => …` for a part of the game (Thrift Shop; the factions in This Means WAR!): each tap is done on the host's game as it stands, somebody else's move leaves what you have picked, and there is no Undo meanwhile.
+- A clock everyone sees is a `tick` with `all: true` (`engine/scene.js`).
+- On a friend's screen the host is never "You": the engine gives the seat their name, and hands it to `handOver` as `by`.
 - `privateTurns` covers the screen while someone else takes a private turn.
 
 The hooks are explained at the top of `engine/table.js`. Tests: `tests/together.test.js` joins ten pages through the real room. After a change to the engine GitHub plays a game between two real browsers. Changing `room.js` needs no migration; renaming its class does.

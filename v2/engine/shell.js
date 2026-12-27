@@ -168,6 +168,7 @@
             ${!always && game.faceToFace !== false && players.slice(0, n).filter(p => p.kind === 'human').length >= 2 && players.slice(0, n).filter(p => p.kind === 'human').length <= 4 ? `<label class="sh-check"><input type="checkbox" data-a="split" ${split ? 'checked' : ''}> Face to face: each person gets their own side of the screen</label>` : ''}
             ${game.help ? `<label class="sh-check"><input type="checkbox" data-a="teach" ${teach ? 'checked' : ''}> Teach me how to play</label>` : ''}
             <button class="sh-b ${opts.saved ? '' : 'go'}" data-a="new">${opts.saved ? 'New game' : 'Start'}</button>
+            ${max > 1 && opts.online ? '<button class="sh-b" data-a="online">Play online</button>' : ''}
             ${game.tutorial ? '<button class="sh-b" data-a="learn">Learn by playing</button>' : ''}
             ${opts.records && opts.records.length ? '<button class="sh-b quiet" data-a="records">Records</button>' : ''}
             ${o.home ? `<a class="sh-b quiet" href="${esc(o.home)}">‹ Library</a>` : ''}</div>
@@ -191,13 +192,16 @@
           if (a.dataset.a === 'files') { savedGames(opts.files).then(id => { if (id) { L.close(); menuBtn.hidden = false; resolve({ action: 'continue', file: id }); } else { opts.saved = opts.files.list().some(f => !f.broken && !f.over); draw(); } }); return; }
           if (a.dataset.a === 'learn') { L.close(); menuBtn.hidden = false; resolve({ action: 'learn' }); return; }
           if (a.dataset.a === 'continue') { L.close(); menuBtn.hidden = false; resolve({ action: 'continue' }); }
-          if (a.dataset.a === 'new') {
+          if (a.dataset.a === 'new' || a.dataset.a === 'online') {
+            const online = a.dataset.a === 'online'; if (online) n = Math.max(2, n);          // (a seat for the friend: a computer player's, or the second person's)
             const list = players.slice(0, n).map((p, i) => ({ kind: p.kind, level: p.level, name: (p.name || '').trim() || (p.kind === 'bot' ? 'Computer ' + (i + 1) : 'Player ' + (i + 1)) }));
             // 'You' only makes sense when one person plays
             if (list.filter(p => p.kind === 'human').length > 1) list.forEach((p, i) => { if (p.kind === 'human' && p.name === 'You') p.name = 'Player ' + (i + 1); });
             if (st) { st.setJSON('players', list); st.set('teach', teach ? '1' : '0'); }
             if (teach) { seen.clear(); if (st) st.setJSON('tips-seen', []); }
-            L.close(); menuBtn.hidden = false; resolve({ action: 'new', players: list, teach, split: split && list.filter(p => p.kind === 'human').length >= 2, options: game.options ? Object.assign({}, ...game.options.map(x => ({ [x.id]: pv(x) }))) : undefined, level: (shows(game.campaign || {}) && level) || undefined });
+            const choice = { action: 'new', players: list, teach, split: !online && split && list.filter(p => p.kind === 'human').length >= 2, options: game.options ? Object.assign({}, ...game.options.map(x => ({ [x.id]: pv(x) }))) : undefined, level: (shows(game.campaign || {}) && level) || undefined };
+            if (online) { opts.online(choice); return; }          // (the app starts it and makes the link; offline it says so, and this screen stays)
+            L.close(); menuBtn.hidden = false; resolve(choice);
           }
         });
       });

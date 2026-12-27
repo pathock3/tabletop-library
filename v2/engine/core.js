@@ -78,6 +78,9 @@
       active: s => (s.over ? [] : [s.turn | 0]),
       isOver: s => !!s.over,
       result: s => s.result || null,
+      // atOnce: true, or (s) => true while it is so: several people act at the same moment (everybody digs, both choose a side). Online each
+      // tap is then done on the host's game as it stands (table.js, relay), and nobody's move sets back what another is doing.
+      atOnce: false,
       viewFor: (s, seat) => (TL.zones && s && s.zones ? TL.zones.view(s, seat, g) : s),
       // What Undo may not take back, in Fair play: each game says so for itself. undoStops(before, after, usual): did the step between
       // these two states show something new (true, or 'shown'), or did somebody else make it ('played': a computer player whose moves the
@@ -97,13 +100,13 @@
     g.moves = {};
     for (const [name, m] of Object.entries(def.moves)) g.moves[name] = typeof m === 'function' ? { run: m, anytime: false } : Object.assign({ anytime: false }, m);
     // A game whose computer players live inside its own rules can hand one of their seats to a person (online) and back:
-    // def.handOver(s, seat, person, name) changes the game's own state (person true: a person now plays that seat, called
-    // name; false: the game's computer player takes it back) and returns an error text, or nothing. The engine makes it the
+    // def.handOver(s, seat, person, name, by) changes the game's own state (person true: a person now plays that seat, called
+    // name; false: the game's computer player takes it back; by: the host's name, for a game that wrote down 'You' for them) and returns an error text, or nothing. The engine makes it the
     // move _seat, so it saves, undoes and goes online like any other (engine/app.js and table.js offer it to the host).
     // (A game that names its seats only once it is dealt can also give def.seatNames(s): its computer players are named so.)
     if (typeof def.handOver === 'function') {
       if (g.moves._seat) throw new Error(def.id + ': the move name _seat is the engine\'s (handOver)');
-      g.moves._seat = { anytime: true, run: (s, m) => def.handOver(s, m.seat | 0, !!m.person, m.name === undefined ? undefined : String(m.name)) };
+      g.moves._seat = { anytime: true, run: (s, m) => def.handOver(s, m.seat | 0, !!m.person, m.name === undefined ? undefined : String(m.name), m.by) };
     }
     g.copy = s => g.decode(clone(g.encode(s)));
     return Object.freeze(g);

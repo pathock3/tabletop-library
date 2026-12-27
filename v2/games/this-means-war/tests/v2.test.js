@@ -69,3 +69,12 @@ test('pass and play is two seats: online, each side plays only for itself from i
   }
   assert.ok(moved > 50);
 });
+
+// Patrick, December 27, 2026: "it should let you start an online game, then each player chooses their faction."
+test('Play online: the game starts with its board, then each side chooses its own faction, unseen until both have', () => {
+  let s = TL.newGame(G, { seed: 11, players: [{ kind: 'human', name: 'Red' }, { kind: 'human', name: 'Blue' }], options: { mode: 'pass', net: true, map: 'large' } });
+  const go = (seat, id) => { const r = TL.apply(G, s, seat, { move: 'faction', args: { id } }); if (r.ok) s = r.state; return r.ok; };
+  assert.deepEqual(TL.active(G, s), [0, 1]); assert.ok(G.atOnce(s)); assert.equal(go(1, 'nobody'), false); assert.ok(go(1, 'mordor')); assert.equal(go(1, 'basic'), false, 'chosen once'); assert.deepEqual(TL.active(G, s), [0]);
+  assert.equal(TL.view(G, s, 0).picking[1], true, 'only that they have chosen'); assert.equal(TL.view(G, s, 1).picking[1], 'mordor');
+  assert.ok(go(0, 'benders')); assert.equal(s.picking, undefined); assert.equal(G.atOnce(s), false); assert.deepEqual(plain(s.g.fac), ['benders', 'mordor']); assert.equal(s.g.map, 'large'); assert.equal(s.g.step, 'flag'); assert.deepEqual(TL.active(G, s), [0]);
+});

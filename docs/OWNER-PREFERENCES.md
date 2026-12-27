@@ -6,6 +6,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 
 - **Cards use the whole screen.** Battle cards and hand cards are as big as the screen allows and the same size as each other, battle cards reaching the top edge, the hand running off the bottom edge. Fill every gap before adding anything else.
 - **Never lose what already works.** Before changing a screen, list what it shows (icons, counts, rails, decks) and keep all of it. If he says "we already did this", find it in git history and restore it.
+- **Few settings, few words.** One good default for most players beats a setting; no sentence that explains what a button or a screen already shows (December 27, 2026).
 - **Quick notes are short and sit on the right**, never a long sentence on the board.
 - **Draw piles are card-sized and animate**: a card flies out face down, then flips.
 
@@ -18,6 +19,8 @@ Read this before changing anything a player sees. It comes from feedback he has 
 | iPad sideways | 1180 × 820 | must work; Thrift Shop is built for it |
 
 - **Buttons are shaped for a finger on an iPad:** big, never long and thin, no shadow behind their words; where there is room, screens and buttons grow into it (December 27, 2026).
+- **Every game with room for somebody else can be played against the computer, on one iPad and online**, from its first version (December 27, 2026).
+- **What kind of game comes first** (who plays, the board, the length), then sides or factions; online each player chooses their own (December 27, 2026).
 - **Who plays is chosen at New game** (the computer, one iPad, **Play online**); what can join a game that is going, like somebody watching, is in its menu (December 27, 2026).
 - **Every win is celebrated**, big (the engine's party); a loss to the computer stays calm (December 27, 2026).
 - **Cards can be dragged** where they can be tapped, and never lie see-through over other cards (December 27, 2026).
@@ -35,6 +38,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - The fewest taps possible. If a tap isn't a real decision, remove it.
 - The player sets the pace: nothing moves on by a timer, except short animations, a result that clears itself when there is nothing to decide (One More…'s boom), and games that are about time.
 - Taps register at once. No checkmarks on tapped cards.
+- **Everything a decision needs is on one screen**, without scrolling: a battle, a draft (December 27, 2026). A card's ability is offered at the moment it can be used, and never missed.
 - State is shown in place, on the board. No tables of numbers, no narration of instructions.
 - A pop-up that shows cards numbers them and says the result plainly ("+4 hearts").
 - A risky tap asks for a second tap, not a dialog.
@@ -43,9 +47,11 @@ Read this before changing anything a player sees. It comes from feedback he has 
 
 ## Menus
 
+- **One way to start.** Never Start, Resume and Continue side by side: one or two buttons, and a list of levels where there are levels. The buttons of a menu match: same font, colour and shape (December 27, 2026).
 - **One menu in each game** holds everything: how to play, settings, new game, playing with others, the game's main menu; never the library, which is left from the main menu. Its button is ☰ alone, in every game (`t.menuButton`). Settings is one screen inside it, and on the main menu: the word, no gear. The rest of the table is about the game.
 - **The library and each game's main menu are very attractive**: art, a clear title, the game's theme, big friendly buttons. Never a plain list.
 - Every game's main menu has a small, quiet way back to the library, always **‹ Library** (`t.library`), How to play and Settings as buttons of their own (no More), and a credits line. The rows are written How to play, New game, Main menu. It shows only when the player came from the shelf.
+- **What has its own button on the table is not in the menu too** (Torn Treasure's Tiles). Nothing that starts a new game stands among the ways to join this one. A panel closes with a tap beside it, without an X (December 27, 2026).
 - Don't label the player with their own name or colour ("You are Blue"). Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
 - The shelf shows games as proper boxes on wooden shelves.
 
@@ -58,6 +64,9 @@ Read this before changing anything a player sees. It comes from feedback he has 
 
 ## Feel
 
+- **Screens have a place.** The steps of a game lie side by side on one table and the view slides between them, always the same way; no hard cuts, no random directions (Dig Dig BOOM!, December 26 and 27, 2026).
+- **A button answers at once.** What takes a moment to load shows that it is loading. A question waits until it is answered: it never goes away by itself (December 26 and 27, 2026).
+- **What a character says must be true in the game** (Brock's "not many trainers get to see this one", which everyone saw).
 - Animation with meaning: open the box, flip the card, tear the pack, replay the round. Smooth on an iPad, never a wait for nothing.
 - A visual theme for each game (Torn Treasure's map and sand, Stackjack's casino felt). Dark, rich, high contrast; concealed things deep and dark, public things bright.
 - Computer players come in Easy, Medium and Hard. They may decide at once, but the player must be able to see what each one did.
@@ -77,5 +86,5 @@ Read this before changing anything a player sees. It comes from feedback he has 
 2. One menu, an attractive main menu, ‹ Library on the main menu only.
 3. Every action is a touch on the table, and the player sets the pace.
 4. Tips and "Teach me how to play"; the help matches the data.
-5. Easy, Medium and Hard computer players, if it has opponents.
+5. If it has opponents: Easy, Medium and Hard computer players, several people on one iPad, and Play online.
 6. Every rule has a test.

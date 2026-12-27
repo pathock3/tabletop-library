@@ -57,3 +57,7 @@ Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring t
 
 - **Hard is no better than Medium** at a table of four (27% and 28%; Easy 20%).
 - **A bug, not fixed (found December 25, 2026 by the fairness tool):** with two Last Calls face up at the end of a round, the first can make the other's owner discard theirs (Holdout), and the round then stops with an error (`H.reveal` in `rules.js` looks for the card that is gone). About 1 game in 2,000 between computers: `node v2/tools/balance.js stackjack --levels hard,easy,medium,hard --seed 1098 --games 1`.
+
+## Play online
+
+- **Play online** (Patrick, December 27, 2026) is under New game: a friend takes the place of Easy, Medium or Hard, up to three friends, and the computer plays the rest. It takes the seat back when someone leaves (`handOver` in `game.js`), so the table still seats four.

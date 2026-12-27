@@ -38,9 +38,9 @@ const OmgBabiesGame = (() => {
     if (!r.ok) return r.error;
   }
   // a computer parent's seat handed to a person online (they keep the seat's babies, Joy and everything), or back to the computer
-  function handOver(s, seat, person, name) {
+  function handOver(s, seat, person, name, by) {
     const g = s.g, p = g.players[seat]; if (!p || g.phase === 'over') return 'no such seat';
-    if (person) { if (p.human) return 'a person plays that seat'; p.human = true; p.computerName = p.name; p.name = String(name || p.name).slice(0, 24); s.recaps[seat] = []; }
+    if (person) { if (p.human) return 'a person plays that seat'; if (by) for (const q of g.players) if (q.human && q.name === 'You') q.name = by; p.human = true; p.computerName = p.name; p.name = String(name || p.name).slice(0, 24); s.recaps[seat] = []; }
     else { if (!p.human || p.computerName === undefined) return 'that seat was never the computer\'s'; p.human = false; p.name = p.computerName; delete p.computerName; delete s.recaps[seat]; bots(s); }
   }
 

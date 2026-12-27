@@ -224,7 +224,7 @@ test('playing together a game on its own clock (relay): every tap a guest makes 
 const APP = ['core', 'profiles', 'store', 'saves', 'pack', 'files', 'settings', 'net', 'table', 'components', 'parts', 'bots', 'sound', 'tabletop', 'shell', 'app'].map(f => fs.readFileSync(path.join(ROOT, `v2/engine/${f}.js`), 'utf8'));
 const ENGINE_TOY = realtime => `
   window.EngineToy = TL.defineGame({
-    id: 'engine-toy${realtime ? '-clock' : ''}', title: 'Engine toy', seats: { min: 1, max: 1 }, ${realtime ? 'realtime: true,' : ''}
+    id: 'engine-toy${realtime ? '-clock' : ''}', title: 'Engine toy', seats: { min: 1, max: 1 }, ${realtime === 'once' ? 'atOnce: s => s.n < 90,' : realtime ? 'realtime: true,' : ''}
     setup: () => ({ n: 0 }),
     moves: { add(s) { s.n++; } },
     legalMoves: (s, seat) => s.n < 99 ? [{ move: 'add', ui: { button: 'Add one' } }] : [],
@@ -245,9 +245,9 @@ function enginePage(origin, hash, realtime) {
 }
 const count = w => { const b = w.document.querySelector('.tt-banner'); const m = b && /Count (\d+)/.exec(b.textContent); return m ? +m[1] : -1; };
 const add = w => { const b = w.document.querySelector('[data-button^="Add one"]'); assert.ok(b, 'no Add one button on ' + w.location.host); b.click(); };
-for (const realtime of [false, true]) {
-  test(`playing together an engine game${realtime ? ' on its own clock (relay)' : ''}: the guest sees the host's game and makes moves on it`, { skip, timeout: 60000 }, async () => {
-    const tag = realtime ? 'clock-' : '';
+for (const realtime of [false, true, 'once']) {
+  test(`playing together an engine game${realtime === 'once' ? ' in which people act at once' : realtime ? ' on its own clock (relay)' : ''}: the guest sees the host's game and makes moves on it`, { skip, timeout: 60000 }, async () => {
+    const tag = realtime ? realtime === 'once' ? 'once-' : 'clock-' : '';
     const host = enginePage(`https://${tag}engine.test`, '', realtime);
     await wait(() => host.document.querySelector('[data-a=new]'), 'the start screen');
     click(host, '[data-a=new]');
@@ -262,12 +262,14 @@ for (const realtime of [false, true]) {
     await wait(() => stored(host) === 2, 'the host keeping the guest\'s move, for a reload or a guest who comes back');
     add(host); await wait(() => count(g) === 3 && count(host) === 3, 'the host\'s next move on the guest');
     add(g); add(g); await wait(() => count(host) === 5 && count(g) === 5, 'two more guest moves on both screens');
+    if (realtime) { add(host); add(g); await wait(() => count(host) === 7 && count(g) === 7, 'both at the same moment: neither move is lost'); add(g); add(host); await wait(() => count(host) === 9 && count(g) === 9, 'and again'); }
+    if (realtime === 'once') { assert.equal(host.TL.table.can().undo, false); assert.match(host.TL.table.why(), /same time/); }
     // the guest's own saves are never touched by someone else's game, and theirs is gone once they leave
     const own = g.TL.store('engine-toy' + (realtime ? '-clock' : ''));
     assert.equal(own.get('game'), null); assert.ok(own.get('visit'));
     g.TL.table.openPanel('menu'); click(g, '[data-tl=stop]');
     await wait(() => g.document.querySelector('[data-a=new]'), 'the guest back on their own start screen');
-    assert.equal(own.get('game'), null); assert.equal(own.get('visit'), null); assert.equal(count(host), 5);
+    assert.equal(own.get('game'), null); assert.equal(own.get('visit'), null); assert.equal(count(host), realtime ? 9 : 5);
   });
 }
 
@@ -283,8 +285,16 @@ test('Play online: a main menu starts a game for two and makes its link in one g
   await new Promise(r => setTimeout(r, 900)); const block = w => [...w.document.querySelectorAll('.tl-block')].filter(e => !e.hidden).length;
   assert.equal(block(guest), 0, 'the guest is not kept waiting'); assert.equal(block(host), 0);
 });
+test('Play online is on the engine\'s own New game screen, for every game with two seats or more: it starts what is chosen there, and asks which seat is theirs', { skip, timeout: 60000 }, async () => {
+  const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://first.test/v2/games/toy/index.html', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window; pages.push(w); online(w);
+  w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }); w.HTMLElement.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
+  APP.forEach(code => w.eval(code)); w.eval(ENGINE_TOY(false).replace('seats: { min: 1, max: 1 }', 'seats: { min: 1, max: 3 }'));
+  await wait(() => w.document.querySelector('[data-a=online]'), 'the button'); assert.ok(w.document.querySelector('[data-k=kind] [data-v=bot]') && w.document.querySelector('[data-k=kind] [data-v=human]'), 'and people and computers at this screen'); click(w, '[data-a=online]');
+  await wait(() => w.document.querySelector('[name=tl-seat]'), 'which seat is theirs'); assert.ok(!w.document.querySelector('.sh-start')); assert.equal(count(w), 0); click(w, '[data-tl=mkinvite]'); await wait(() => w.document.querySelector('.tl-link'), 'the link');
+});
 test('Play online is on the main menu of every game with a seat for somebody else, and what it starts has one', () => {
   const { GAMES, world } = require('./pages');
   for (const id of GAMES) { const { G } = world(id); if (G.seats.max < 2) { assert.ok(!(G.table && G.table.versus), id); continue; }
+    if (!(G.table && G.table.front)) continue;          // (the engine's own New game screen: above)
     assert.ok(G.table && G.table.versus && typeof G.table.versus.start === 'function', id + ': versus in its table'); assert.match(fs.readFileSync(path.join(ROOT, 'v2/games', id, 'table.js'), 'utf8'), /do: 'versus'|TL\.table\.versus\(\)/, id); }
 });

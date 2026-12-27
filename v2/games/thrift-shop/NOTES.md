@@ -28,8 +28,7 @@ Everything you see and tap: the main menu, Settings (bots, rounds, the thrift's 
 ## Known limits
 
 - Look and feel on a real iPad are unchecked: the page was compared with the old one, picture by picture, in a simulated browser (iPad both ways up, and a phone): 116 moments of whole games, taps, drags and pop-ups.
-- The thrift's clock is the screen's, as in v1: after a reload in the middle of a thrift it starts that thrift's seconds again.
-- Online, someone playing together taps on the host's game through the host's screen; the bots and the clock run there.
+- After a reload in the middle of a thrift the clock goes on from the last computer shopper's move (`at` in the state); with nobody but people playing it starts that thrift's seconds again.
 
 ## Bugs found in the old version
 
@@ -46,3 +45,9 @@ Settings is the engine's screen, with v1's numbers for the next game in it. The 
 - **Cards come from the sheet tabs "Cards 2026" and "Invites 2026"**: `node v2/games/thrift-shop/tools/sync-sheet.js` refreshes `sheet.js` and stops on a bad row. Prints no longer exist.
 - **Card art is drawn in code** in `art.js`. A new or changed card needs its entry there.
 - Earlier rulings: `v2/games/thrift-shop/history/DECISIONS.md`.
+
+## Play online
+
+- **Play online** (Patrick, December 27, 2026) is beside Go thrifting: friends take computer shoppers' places (as many as Settings has), and the computer plays the rest (`handOver` in `game.js`).
+- Everybody thrifts and dresses at once (`atOnce`): a grab is done on the host's game, and whoever got there first has the card. The thrift starts when everyone has tapped Start; the looks are shown when everyone is done. The sand timer runs on every device and follows the host's.
+- There is no Undo online, since it would take back what the others did: cards on the outfit come off with a tap.

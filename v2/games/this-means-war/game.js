@@ -8,6 +8,8 @@
    rules say whose action it is and refuse anything else. The old game's own one-step undo stays as it was.
    Pass and play is two seats (side 0 and side 1), so it can also be played online, each side on its own device, where
    neither sees the other's hand: there a move is refused unless it is made by the side whose action it is.
+   Play online begins with picking: [red's faction, blue's], each chosen on its own device (the move faction) and unseen by
+   the other until both have; only then are the decks dealt. Until then g is a game nobody plays.
    ===================================================================== */
 const ThisMeansWarGame = (() => {
   const E = Engine, B = Bots, D = GAME_DATA;
@@ -28,25 +30,33 @@ const ThisMeansWarGame = (() => {
     theme: 'felt',
     table: ThisMeansWarTable,
     help: D.texts.help.join('\n\n'),
-    // options: { mode: ai | pass, factions: [red, blue], map }, as v1's side and board pick chose them
+    // options: { mode: ai | pass, factions: [red, blue], map }, as v1's side and board pick chose them; net: online, where each side chooses its own faction
     setup: o => {
       const opt = o.options || {}, mode = opt.mode === 'pass' ? 'pass' : 'ai';
       const s = { g: E.createGame({ first: mode === 'ai' ? 1 : 0, factions: opt.factions, map: opt.map || 'small', seed: o.seed | 0 }), mode, human: 1 };
       if (mode === 'pass' && (o.players || []).length === 2) s.players2 = true;          // (a side for each seat)
+      if (s.players2 && opt.net) { s.net = true; s.seed = o.seed | 0; s.picking = [null, null]; }
       return s;
     },
-    active: s => { if (s.mode !== 'pass') return [0]; E.use(s.g); const p = E.actor(s.g); return [p == null ? 0 : p]; },
+    atOnce: s => !!s.picking,
+    active: s => { if (s.picking) return [0, 1].filter(i => !s.picking[i]); if (s.mode !== 'pass') return [0]; E.use(s.g); const p = E.actor(s.g); return [p == null ? 0 : p]; },
     isOver: () => false,          // (v1's own end screen)
-    moves: { act: { anytime: true, run: (s, m, c) => {
+    moves: { faction: (s, m, c) => {
+      if (!s.picking || s.picking[c.seat]) return 'not now'; if (!E.offered.some(f => f.id === m.id)) return 'no such faction';
+      s.picking[c.seat] = m.id; if (!s.picking.every(Boolean)) return;
+      s.g = E.createGame({ first: 0, factions: s.picking, map: s.g.map, seed: s.seed }); delete s.picking; delete s.seed;
+    }, act: { anytime: true, run: (s, m, c) => {
+      if (s.picking) return 'the factions are not chosen yet';
       E.use(s.g); const a = m.a || {};
       // two sides, two seats (pass and play, or online): each side acts only for itself
       if (s.mode === 'pass' && c && c.seat >= 0 && s.players2) { const who = E.actor(s.g); if (who != null && c.seat !== who) return 'not your side'; }
       const r = E.apply(s.g, a); if (!r.ok) return r.error;
     } } },
-    candidates: s => candidates(s),
-    viewFor: s => ({ g: s.g, mode: s.mode, human: s.human }),
+    candidates: (s, seat) => (s.picking ? E.offered.map(f => ({ move: 'faction', args: { id: f.id } })) : candidates(s)),
+    // (picking: your own faction, and only whether the other side has chosen)
+    viewFor: (s, seat) => Object.assign({ g: s.g, mode: s.mode, human: s.human }, s.net ? { net: true } : {}, s.picking ? { picking: s.picking.map((f, i) => (i === seat ? f : !!f)) } : {}),
     describe: m => (m.args && m.args.a && m.args.a.type) || m.move,
     // what Undo may not take back: the computer's move, a card drawn or dealt by chance, a castle turned over, a battle begun
-    undoStops: (a, b) => { E.use(a.g); return a.mode === 'ai' && E.actor(a.g) === 1 - a.human ? 'played' : news(a, b); },
+    undoStops: (a, b) => { if (a.picking) return true; E.use(a.g); return a.mode === 'ai' && E.actor(a.g) === 1 - a.human ? 'played' : news(a, b); },
   });
 })();

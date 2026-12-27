@@ -67,4 +67,5 @@ Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring t
 
 ## Play online
 
-- **Play online** (Patrick, December 27, 2026) is on the main menu: the host chooses both factions, as in Pass and Play, and plays Red.
+- **Play online** (Patrick, December 27, 2026: "it should let you start an online game, then each player chooses their faction") is on the main menu. The host chooses the board and sends the link; then each player chooses a faction on their own device (`picking` in `game.js`). The host plays Red, who starts, as in Pass and Play.
+- Settled here, since he didn't say: neither sees the other's faction until both have chosen, a choice stands, and both may choose the same one (as in Pass and Play).

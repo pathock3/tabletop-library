@@ -53,7 +53,8 @@
        hints: true           (or what their names on the device begin with: 'look-') t.hints(): are the prompts above the table wanted (Settings' row 'hints': Auto, until one game is finished; On; Off)
        stage: { w, h }       a table of one fixed size, whatever the screen: t.stage(kids) is scaled to fit it (--s, the scale, is there for the theme)
        tick: { every, run(t, secs) }      a game that runs by the clock: called every `every` ms with the seconds gone by, while the table is on show with no pop-up over it (only
-                             where t.drives). t.live(t => part) is a part drawn again at every tick without the rest of the table: a sand timer (nothing in it can be touched)
+                             where t.drives; all: true: on every device, for a clock everybody sees, and a pop-up doesn't stop it while others play: its run asks t.drives before it
+                             makes a move). t.live(t => part) is a part drawn again at every tick without the rest of the table: a sand timer (nothing in it can be touched)
        nothing(t)            a touch on nothing at all (never while a tipNote is on show: beside it, only what has a touch of its own answers)
        drag: { hold: true }  a piece that is dragged stays under the finger where it was taken
              ghost(t, piece) => part      what is under the finger, when it is not simply the piece; lift(t, piece): it was picked up (show where it may go); the target under it is t-over;
@@ -604,7 +605,7 @@
       const list = (f.moves || []).map(m => (m.ui || !S.ui ? m : Object.assign({}, m, { ui: S.ui(m, t) || undefined }))).concat((f.moves || []).length || game.table.anytime ? (S.moves ? S.moves(t) || [] : []) : []);
       sel = {};
       for (const m of list) if (m.ui && m.ui.select) sel[m.ui.id || m.ui.button || m.move] = { mv: m, targets: m.ui.select.map(String), values: m.ui.values, min: m.ui.min === undefined ? 1 : m.ui.min, max: m.ui.max === undefined ? m.ui.select.length : m.ui.max, arg: m.ui.arg || 'pieces', inOrder: m.ui.inOrder };
-      for (const id of Object.keys(picks)) if (!sel[id]) delete picks[id];          // (what was picked for a move that is gone)
+      for (const id of Object.keys(picks)) if (!sel[id]) delete picks[id]; else if (sel[id].values) picks[id] = picks[id].filter(v => sel[id].values.includes(v));          // (what was picked for a move that is gone)
       G = TL.tabletop.gestures(list.filter(m => !(m.ui && m.ui.select)));
     }
     function render(f) {
@@ -614,7 +615,8 @@
       if (f.viewer >= 0) covering = null;
       frame = f; last = text; sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
-      if (outside) { picks = {}; armed = null; if (!first || !ending) sheet = null; if (S.fresh) { telling++; try { S.fresh(t, was); } finally { telling--; } } }
+      if (outside) { const others = game.atOnce === true && was && TL.table && TL.table.state && TL.table.state.session;          // (people who act at once: somebody else's move leaves what this one has picked, or is reading)
+        if (!others) { picks = {}; armed = null; if (!first || !ending) sheet = null; } if (S.fresh) { telling++; try { S.fresh(t, was); } finally { telling--; } } }
       first = false;
       if (!making) redraw();
     }
@@ -740,7 +742,7 @@
     let beatAt = Date.now(), beatT = null;
     function beat() {
       const now = Date.now(), secs = Math.min(500, now - beatAt) / 1000; beatAt = now;
-      if (!frame || !R.isConnected || doc.hidden || setting || (sheet && !live) || !t.drives || away() || (o.busy && o.busy())) return;
+      if (!frame || !R.isConnected || doc.hidden || setting || (sheet && !live && !(S.tick.all && TL.together)) || !(t.drives || S.tick.all) || away() || (o.busy && o.busy())) return;
       ticking = true; try { S.tick.run(t, secs); } finally { ticking = false; }
       for (const e of own('live')) { const x = e.cloneNode(false); x.innerHTML = c.draw(nodes[+e.dataset.live].n.of(t)); morph(e, x); }
     }

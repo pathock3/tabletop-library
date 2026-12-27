@@ -4,7 +4,7 @@
    from here, each at its own pace. The sizes and colours are in theme.js; --u is how big everything is on this screen.
    ===================================================================== */
 const StackjackTable = (() => {
-  const D = GAME_DATA, R = D.rules, E = Engine, DEF = E.DEF, ME = 0;
+  const D = GAME_DATA, R = D.rules, E = Engine, DEF = E.DEF;
   const COLOURS = ['#e8c14a', '#58b6f0', '#e8744c', '#7ad08a', '#b48cf0', '#f08ab4'], colour = p => ({ '--pc': COLOURS[p % 6] });
   const SEATS = [{ name: 'You', kind: 'human' }, { name: 'Easy', kind: 'ai', level: 'easy' }, { name: 'Medium', kind: 'ai', level: 'medium' }, { name: 'Hard', kind: 'ai', level: 'hard' }];
   const cls = (...x) => x.filter(Boolean).join(' '), big = (t, text, o, look) => t.button(text, Object.assign({}, o, { look: cls('big', look) }));
@@ -17,16 +17,16 @@ const StackjackTable = (() => {
   // ---------------- sizes ----------------
   function dims(t) { const W = t.W, H = t.H, land = W > H * 1.05, u = land ? Math.min(W / 1180, H / 820) : Math.min(W / 820, H / 1180); return { W, H, land, u: Math.max(.55, Math.min(u, 1.7)) }; }
   // the main menu's: also small enough for everything on it to fit between the edges, with Continue or without
-  const frontSize = (t, saved) => Math.max(.4, Math.min(dims(t).u, (t.H - t.safe.top - t.safe.bottom - 60) / (saved ? 850 : 770)));
+  const frontSize = (t, saved) => Math.max(.4, Math.min(dims(t).u, (t.H - t.safe.top - t.safe.bottom - 60) / (saved ? 930 : 850)));
   // the widest a card can be so that n of them fit in a w x h box (a card is 1.42 times as tall as it is wide)
   const fitW = (n, w, h, max) => Math.max(34, Math.floor(Math.min(max, (w - 8) / Math.max(n, 1) - 8, (h - 6) / 1.42)));
   // how big the cards are so that the table fills the screen: the others on top, you below
   function tableSizes(t, s, occupied) {
     const d = dims(t), px = n => Math.round(n * d.u), body = d.H - (px(56) + 8) - px(50) - 28 - (px(26 + 40 * occupied) + 10), others = s.pl.length - 1, longest = i => s.pl[i].line.length;
     const cols = Math.max(1, Math.min(others, d.land ? 3 : 2)), rows = Math.max(1, Math.ceil(others / cols)), oppH = Math.round(body * (d.land ? .4 : .36)), head = px(40) + 14;
-    const oppCw = fitW(Math.max(4, ...s.pl.map((p, i) => (i === ME ? 0 : longest(i)))), (d.W - 28 - (cols - 1) * 8) / cols - 24 - px(56), oppH / rows - head - 8, px(190));
+    const oppCw = fitW(Math.max(4, ...s.pl.map((p, i) => (i === t.me ? 0 : longest(i)))), (d.W - 28 - (cols - 1) * 8) / cols - 24 - px(56), oppH / rows - head - 8, px(190));
     const actions = d.land ? px(210) + 12 : 0, mine = body - oppH - (d.land ? 0 : px(90)) - 8;
-    return { cols, oppH, oppCw, meCw: fitW(Math.max(4, longest(ME)), d.W - 28 - actions - 28 - px(92), mine - head - 12, px(300)) };
+    return { cols, oppH, oppCw, meCw: fitW(Math.max(4, longest(t.me)), d.W - 28 - actions - 28 - px(92), mine - head - 12, px(300)) };
   }
 
   // ---------------- cards ----------------
@@ -36,15 +36,16 @@ const StackjackTable = (() => {
     return t.card(null, Object.assign({ look: cls(o.big && 'lg', start && 'start', o.look), kids: [start ? t.text(val, 'cn tl') : null, start ? t.text(val, 'cn br') : null, t.text(val, cls('cval', val.length > 3 && 'wide')), start ? null : t.text(d.name, cls('cname', d.name.length > 11 && 'x1')), o.big && d.text ? t.text(d.text, cls('cab', long)) : null] }, o.more));
   }
   // what you may do now (null: it is not your turn)
-  const options = s => (E.isOpen(s) && s.pl[ME].status === 'active' && !s.pl[ME].locked && s.active === ME ? E.turnOptions(s, ME) : null);
-  const mineToAnswer = (s, pd) => !!pd && pd.who !== null && pd.who !== undefined && s.pl[pd.who].kind === 'human';
+  const options = (t, s) => (E.isOpen(s) && s.pl[t.me].status === 'active' && !s.pl[t.me].locked && s.active === t.me ? E.turnOptions(s, t.me) : null);
+  const mineToAnswer = (t, pd) => !!pd && pd.who === t.me;
+  const named = (t, s, p) => (p === t.me ? 'You' : s.pl[p].name);
   function lines(v, t) {
-    const s = game(t), zones = {}, can = new Set((options(s) || []).map(o => o.u).filter(Boolean));
+    const s = game(t), zones = {}, can = new Set((options(t, s) || []).map(o => o.u).filter(Boolean));
     s.pl.forEach((pl, p) => {
       const vals = E.lineValuesFor(s, p, null);
       zones['line-' + p] = { items: pl.line.map((e, i) => {
         const m = s.mod[e.c.u] || {}, kind = DEF[e.c.id].val.kind, shown = m.chosen != null || kind === 'fixed' || kind === 'headcount' ? vals[i] : valText(e.c.id);
-        return { id: cardId(s, e.c), u: e.c.u, card: e.c.id, big: p === ME, val: shown + (m.chosen == null && (m.fd || m.half) ? ` (${vals[i]})` : ''), look: cls(m.side && 'side', p === ME && can.has(e.c.u) && 'glow') };
+        return { id: cardId(s, e.c), u: e.c.u, card: e.c.id, big: p === t.me, val: shown + (m.chosen == null && (m.fd || m.half) ? ` (${vals[i]})` : ''), look: cls(m.side && 'side', p === t.me && can.has(e.c.u) && 'glow') };
       }) };
     });
     return zones;
@@ -55,9 +56,9 @@ const StackjackTable = (() => {
   const badges = pl => (pl.status === 'busted' ? ['Busted'] : pl.getaway !== null ? ['Getaway 17'] : pl.locked ? ['Locked in'] : []);
   const load = (t, n, dots) => t.row(Array.from({ length: dots ? Math.min(n, 5) : 0 }, () => t.box(null, 'dot')).concat(t.text(`**${n}**`), 'Load'), { look: 'load', label: n + ' Load' });
   function player(t, s, p, target, cw) {
-    const pl = s.pl[p], turn = E.isOpen(s) && s.active === p && pl.status === 'active' && !pl.locked, mine = p === ME;
+    const pl = s.pl[p], turn = E.isOpen(s) && s.active === p && pl.status === 'active' && !pl.locked, mine = p === t.me;
     return t.box([
-      t.row([t.text(pl.name, 'who'), t.text(`${pl.pts} / ${s.winAt}`, 'pts')].concat(badges(pl).map(x => t.text(x, cls('bdg', x === 'Busted' && 'bad'))), t.text(total(s, p), 'tot')), 'phead'),
+      t.row([t.text(named(t, s, p), 'who'), t.text(`${pl.pts} / ${s.winAt}`, 'pts')].concat(badges(pl).map(x => t.text(x, cls('bdg', x === 'Busted' && 'bad'))), t.text(total(s, p), 'tot')), 'phead'),
       t.row([t.box([t.box(null, 'bk'), t.box(null, 'bk'), t.box(null, 'bk'), t.text(String(pl.deck.length), 'n')], { look: 'pile', key: 'pile-' + p, label: pl.deck.length + ' cards in the deck' }), t.zone('line-' + p, { look: cls('line', mine && 'bigline'), kids: pl.load ? load(t, pl.load, true) : null })], { look: 'pbody', style: { '--cw': (cw || 54) + 'px' } }),
       pl.status === 'busted' ? t.text('BUST', 'stamp') : null,
     ], Object.assign({ look: cls('pnl', mine && 'me', pl.status === 'busted' && 'busted', target && 'tgt', turn && 'turn'), key: 'player-' + p, style: colour(p) }, target ? { tap: 'answer ' + target } : mine ? { open: 'deck' } : null));
@@ -72,28 +73,28 @@ const StackjackTable = (() => {
   }
   const crowd = cols => Math.max(1, ...Object.values(cols).map(c => c.length));
   function leaderboard(t, s, cols) {
-    const cell = (k, label) => t.box([t.text(label, 'lbn')].concat(cols[k].map((i, n, all) => t.box([t.text(s.pl[i].name.slice(0, 1), 'n'), all.length > 1 && !n ? t.text('1st', 'first') : null], { look: cls('lbchip', i === ME && 'me'), key: 'chip-' + i, piece: `score-chip#${i + 1}`, label: s.pl[i].name, style: colour(i) }))), cls('lbc', k === 21 && 'top', k === 'bust' && 'bust'));
+    const cell = (k, label) => t.box([t.text(label, 'lbn')].concat(cols[k].map((i, n, all) => t.box([t.text(s.pl[i].name.slice(0, 1), 'n'), all.length > 1 && !n ? t.text('1st', 'first') : null], { look: cls('lbchip', i === t.me && 'me'), key: 'chip-' + i, piece: `score-chip#${i + 1}`, label: s.pl[i].name, style: colour(i) }))), cls('lbc', k === 21 && 'top', k === 'bust' && 'bust'));
     return t.grid(Array.from({ length: 21 }, (_, k) => cell(k + 1, String(k + 1))).concat(cell('bust', 'BUST')), { look: 'lb', style: { '--rows': crowd(cols) } });
   }
 
   // ---------------- the table ----------------
-  function saying(s, ho) {
-    const pl = s.pl[ME], pd = s.pending, turn = E.isOpen(s) && s.pl[s.active] && s.active !== ME ? s.pl[s.active].name + "'s turn…" : '';
+  function saying(t, s, ho) {
+    const pl = s.pl[t.me], pd = s.pending, turn = E.isOpen(s) && s.pl[s.active] && s.active !== t.me ? s.pl[s.active].name + "'s turn…" : '';
     if (ho) return 'Your turn: hit, or pass to lock in your score.';
     if (pl.status === 'busted') return 'You busted.' + (turn ? ' ' + turn : '');
     if (pl.locked) return 'Your score is locked in. ' + (turn || 'Waiting for the others…');
-    return pd && pd.who != null && !mineToAnswer(s, pd) ? s.pl[pd.who].name + ' is deciding…' : turn;
+    return pd && pd.who != null && !mineToAnswer(t, pd) ? s.pl[pd.who].name + ' is deciding…' : turn;
   }
   function table(t, s) {
-    const pd = s.pending, ho = options(s), cols = spaces(s), z = tableSizes(t, s, crowd(cols)), aim = p => { const o = mineToAnswer(s, pd) && pd.kind === 'target' && pd.opts.find(o => o.p === p); return o ? o.id : null; };
-    const order = s.pl.map((p, i) => i).filter(i => i !== ME).sort((a, b) => s.part.includes(b) - s.part.includes(a)), can = id => ho && ho.some(o => o.id === id), act = (id, text, look) => t.button(text, { look: 'act ' + look, tap: 'act ' + id });
+    const pd = s.pending, ho = options(t, s), cols = spaces(s), z = tableSizes(t, s, crowd(cols)), aim = p => { const o = mineToAnswer(t, pd) && pd.kind === 'target' && pd.opts.find(o => o.p === p); return o ? o.id : null; };
+    const order = s.pl.map((p, i) => i).filter(i => i !== t.me).sort((a, b) => s.part.includes(b) - s.part.includes(a)), can = id => ho && ho.some(o => o.id === id), act = (id, text, look) => t.button(text, { look: 'act ' + look, tap: 'act ' + id });
     return [leaderboard(t, s, cols), t.grid(order.map(i => player(t, s, i, aim(i), z.oppCw)), { look: 'opps', style: { '--cols': z.cols, '--oppH': z.oppH + 'px' } }),
-      t.box([t.text(saying(s, ho)), t.text(s.log.length ? s.log[s.log.length - 1].t : '', 'small')], 'status'),
-      t.row([player(t, s, ME, aim(ME), z.meCw), t.row(ho ? [can('hit') ? act('hit', 'Hit', 'hit') : null, act('pass', 'Pass', 'pass'), can('double') ? act('double', 'Double Down', 'dd') : null] : null, 'actions')], 'merow')];
+      t.box([t.text(saying(t, s, ho)), t.text(s.log.length ? s.log[s.log.length - 1].t : '', 'small')], 'status'),
+      t.row([player(t, s, t.me, aim(t.me), z.meCw), t.row(ho ? [can('hit') ? act('hit', 'Hit', 'hit') : null, act('pass', 'Pass', 'pass'), can('double') ? act('double', 'Double Down', 'dd') : null] : null, 'actions')], 'merow')];
   }
   // the question a card asks
   function question(t, s) {
-    const pd = s.pending; if (!mineToAnswer(s, pd) || pd.kind === 'pick' || (t.sheet && ['card', 'deck'].includes(t.sheet.name))) return null;
+    const pd = s.pending; if (!mineToAnswer(t, pd) || pd.kind === 'pick' || (t.sheet && ['card', 'deck'].includes(t.sheet.name))) return null;
     const show = (pd.show || []).map(u => s.cards[u]).filter(Boolean), ans = o => ({ tap: 'answer ' + o.id });
     const inside = pd.kind === 'target' ? t.col(pd.opts.map(o => big(t, '', Object.assign({ kids: [t.box(null, { look: 'sdot', style: { background: COLOURS[o.p % 6] } }), ' ' + o.label] }, ans(o)))), 'opts2')
       : pd.kind === 'card' ? t.row(pd.opts.map(o => t.button('', Object.assign({ look: 'pickc', kids: face(t, s.cards[o.u].id) }, ans(o)))), 'pickrow')
@@ -102,15 +103,15 @@ const StackjackTable = (() => {
   }
 
   // ---------------- the draft, the round's results, the end ----------------
-  const points = (t, s, now) => t.row(s.pl.map((p, i) => t.box([p.name, t.text(`${p.pts} / ${s.winAt} points`, 'small'), t.gauge(Math.round(p.pts / s.winAt * 100) / 100, 'bar')], { look: cls('sc', now === i && 'now'), style: colour(i) })), 'score');
+  const points = (t, s, now) => t.row(s.pl.map((p, i) => t.box([named(t, s, i), t.text(`${p.pts} / ${s.winAt} points`, 'small'), t.gauge(Math.round(p.pts / s.winAt * 100) / 100, 'bar')], { look: cls('sc', now === i && 'now'), style: colour(i) })), 'score');
   function draft(t, s) {
-    const dr = s.draft, mine = mineToAnswer(s, s.pending) && s.pending.kind === 'pick', who = dr && dr.k < dr.order.length ? dr.order[dr.k] : null, d = dims(t), px = n => Math.round(n * d.u);
+    const dr = s.draft, mine = mineToAnswer(t, s.pending) && s.pending.kind === 'pick', who = dr && dr.k < dr.order.length ? dr.order[dr.k] : null, d = dims(t), px = n => Math.round(n * d.u);
     const n = Math.max(1, s.market.length), W = d.W - 36, H = d.H - px(56) - 8 - px(64) - px(84) - px(58) - 44; let cw = 40;
     for (let c = 1; c <= n; c++) { const rows = Math.ceil(n / c); cw = Math.max(cw, Math.floor(Math.min((W - (c - 1) * 14) / c - 8, (H - (rows - 1) * 14) / rows / 1.42 - 6, 320))); }
     return t.box([points(t, s, who), t.title('Draft wildcards'),
       t.text(`${who === null ? '' : mine ? 'Pick a wildcard! Tap a card.' : s.pl[who].name + ' is picking…'} Row ${dr && dr.row || 1} of ${R.picksPerPlayer}: one pick each, fewest points first${dr && dr.tie ? ' (ties broken at random)' : ''}.`, 'dsub'),
       t.row(s.market.map(c => t.button('', Object.assign({ look: cls('mk', mine && 'canpick'), key: 'm' + c.u, kids: face(t, c.id, { big: true }) }, mine ? { tap: 'answer c' + c.u } : { open: 'card', arg: c.u }))), { look: 'market', style: { '--cw': cw + 'px' } }),
-      t.row([t.button('Your deck', { look: 'chip', open: 'deck' })].concat(dr ? dr.picks.map(x => t.text(`${s.pl[x.p].name}: ${DEF[s.cards[x.u].id].name}`, 'pk')) : []), 'dfoot')], 'draft');
+      t.row([t.button('Your deck', { look: 'chip', open: 'deck' })].concat(dr ? dr.picks.map(x => t.text(`${named(t, s, x.p)}: ${DEF[s.cards[x.u].id].name}`, 'pk')) : []), 'dfoot')], 'draft');
   }
   // the totals as spaces on a track: chips that share one stand in the order they arrived, the first in front
   function track(t, s, rows) {
@@ -121,15 +122,15 @@ const StackjackTable = (() => {
   function results(t, s) {
     const r = s.result; if (!r) return null; const rows = r.rows.slice().sort((a, b) => (b.pts - a.pts) || ((a.place || 99) - (b.place || 99)));
     return t.box([t.title(s.tiebreak ? 'Tiebreak round results' : `Round ${r.round} results`), track(t, s, r.rows),
-      t.col(rows.map((x, k) => t.box([t.row([t.text(s.pl[x.p].name, 'who'), t.text(x.busted ? 'BUST' : String(x.total), 'rt'), t.text(`${x.busted ? 'bust' : 'place ' + x.place} · +${x.pts}${x.over ? ` (+${x.over} would pass ${s.winAt})` : ''}`, 'rp')], 'rtop'),
+      t.col(rows.map((x, k) => t.box([t.row([t.text(named(t, s, x.p), 'who'), t.text(x.busted ? 'BUST' : String(x.total), 'rt'), t.text(`${x.busted ? 'bust' : 'place ' + x.place} · +${x.pts}${x.over ? ` (+${x.over} would pass ${s.winAt})` : ''}`, 'rp')], 'rtop'),
         t.row(x.line.map(l => face(t, s.cards[l.u].id, { look: 'flipin' })).concat(x.load ? load(t, x.load) : null), 'rline')], { look: cls('rrow', x.busted && 'bad'), style: Object.assign({ '--d': (.5 + k * .6) + 's' }, colour(x.p)) })), 'rrows'),
       points(t, s, null), t.row([t.button('Skip', { look: 'chip', set: { skip: true } }), big(t, s.tiebreak ? 'Continue' : Math.max(...s.pl.map(p => p.pts)) >= s.winAt ? 'Finish' : 'Continue to the draft', { tap: 'answer continue' }, 'gold')], 'ractions')], { look: cls('results', t.v.skip && 'skip'), key: 'results-' + r.round });
   }
   function over(t, s) {
     const order = s.pl.map((p, i) => i).sort((a, b) => s.pl[b].pts - s.pl[a].pts), H = s.history;
-    return t.screen([t.box([t.text('21', 'suits'), t.title(`${s.pl[s.winner].name} wins!`, 'h1')], 'hero'),
-      t.box(order.map((i, k) => t.row([t.text(`${k + 1}. ${s.pl[i].name}`, 'who'), t.text(`${s.pl[i].pts} / ${s.winAt} pts`)], 'frow')), 'final'),
-      t.table([{ head: true, cells: [''].concat(H.map(h => `R${h.round}${h.tiebreak ? 'T' : ''}`)) }].concat(order.map(i => [s.pl[i].name].concat(H.map(h => (h.pts[i] != null ? String(h.pts[i]) : '–'))))), { look: 'hist' }),
+    return t.screen([t.box([t.text('21', 'suits'), t.title(s.winner === t.me ? 'You win!' : `${s.pl[s.winner].name} wins!`, 'h1')], 'hero'),
+      t.box(order.map((i, k) => t.row([t.text(`${k + 1}. ${named(t, s, i)}`, 'who'), t.text(`${s.pl[i].pts} / ${s.winAt} pts`)], 'frow')), 'final'),
+      t.table([{ head: true, cells: [''].concat(H.map(h => `R${h.round}${h.tiebreak ? 'T' : ''}`)) }].concat(order.map(i => [named(t, s, i)].concat(H.map(h => (h.pts[i] != null ? String(h.pts[i]) : '–'))))), { look: 'hist' }),
       big(t, 'Play again', { do: 'again' }, 'gold'), big(t, 'Main menu', { do: 'home' }, 'ghost')], 'over');
   }
   function screen(t) {
@@ -139,13 +140,13 @@ const StackjackTable = (() => {
   }
 
   // ---------------- the main menu ----------------
+  const start = () => ({ players: SEATS.map(x => (x.kind === 'human' ? { kind: 'human', name: x.name } : { kind: 'bot', name: x.name, level: x.level })), options: { seats: SEATS }, seed: (Math.random() * 2 ** 31) | 0 });
   function front(t) {
     const x = t.savedGame(), saved = !!(x && x.state && x.state.g && x.state.g.phase !== 'over');
     const stack = (side, ...list) => t.box([].concat(...list.map(([n, c]) => Array.from({ length: n }, () => t.box(null, { look: 'pchip', style: { '--c': c } })))), 'chipstack ' + side);
-    const start = () => ({ players: [{ kind: 'human', name: 'You' }], options: { seats: SEATS }, seed: (Math.random() * 2 ** 31) | 0 });
     return t.screen([t.library('libback'), t.box(null, 'spot'), t.box([['eight', -26], ['four', -13], ['seven', 0], ['two', 13], ['five', 26]].map(([id, r], k) => t.box(face(t, id), { look: 'fc', style: { '--r': r + 'deg', '--k': k } })), 'fan'),
       stack('l', [6, '#c8321a'], [3, '#1f6fc0']), stack('r', [5, '#1c1c24'], [4, '#e0a82e']), t.box([t.title('Stackjack', 'h1'), t.text(D.tagline, 'tag')], 'hero'),
-      t.col([saved ? big(t, 'Continue', { do: 'continue' }, 'gold') : null, big(t, 'New game', saved ? { go: start, confirm: 'Tap again to erase your current game', key: 'new' } : { go: start, key: 'new' }, !saved && 'gold'), t.row([big(t, 'How to play', { open: 'help' }), big(t, 'Settings', { do: 'settings' })], 'two')], 'choices'),
+      t.col([saved ? big(t, 'Continue', { do: 'continue' }, 'gold') : null, big(t, 'New game', saved ? { go: start, confirm: 'Tap again to erase your current game', key: 'new' } : { go: start, key: 'new' }, !saved && 'gold'), big(t, 'Play online', { do: 'versus', confirm: saved ? 'Tap again to erase your current game' : undefined }), t.row([big(t, 'How to play', { open: 'help' }), big(t, 'Settings', { do: 'settings' })], 'two')], 'choices'),
       t.text(`By Patrick Blim-Hockberger · Version ${t.build}`, 'ver')], { look: 'home', style: { '--u': frontSize(t, saved).toFixed(3) } });
   }
 
@@ -161,13 +162,13 @@ const StackjackTable = (() => {
     help: (t, from) => ({ stay: true, look: 'wide-sheet', kids: [t.title('How to play'), t.col(D.texts.steps.map((x, i) => t.box([t.text(String(i + 1), 'num'), t.box([t.title(x.title, 'h3'), t.text(x.text, 'p')]), t.row(steps(t, i), 'vis')], 'step')), 'steps'), big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')] }),
     tip: (t, q) => ({ stay: true, kids: [t.title(q.title), t.text(q.text, 'p'), close(t, 'Got it', 'gold')] }),
     deck(t) {
-      const s = game(t), list = E.deckList(s, ME), count = {}; list.forEach(id => { count[id] = (count[id] || 0) + 1; });
+      const s = game(t), list = E.deckList(s, t.me), count = {}; list.forEach(id => { count[id] = (count[id] || 0) + 1; });
       const ids = Object.keys(count).sort((a, b) => (DEF[a].cat === 'Number card') - (DEF[b].cat === 'Number card') || DEF[a].name.localeCompare(DEF[b].name));
-      return { live: true, kids: [t.title(`${s.pl[ME].name}'s deck (${list.length} cards)`, 'h3'), t.scroll(ids.map(id => t.row([t.text(DEF[id].name, 'who'), count[id] > 1 ? t.text('×' + count[id]) : null, t.text(`${valText(id)} · ${DEF[id].text || DEF[id].cat}`, 'small')], 'drow')), 'decklist'), close(t, 'Close')] };
+      return { live: true, kids: [t.title(`Your deck (${list.length} cards)`, 'h3'), t.scroll(ids.map(id => t.row([t.text(DEF[id].name, 'who'), count[id] > 1 ? t.text('×' + count[id]) : null, t.text(`${valText(id)} · ${DEF[id].text || DEF[id].cat}`, 'small')], 'drow')), 'decklist'), close(t, 'Close')] };
     },
     card(t, u) {
       const s = game(t), c = s.cards[u]; if (!c) return null;
-      const d = DEF[c.id], at = s.pl.findIndex(p => p.line.some(e => e.c.u === c.u)), use = at === ME && (options(s) || []).find(o => o.u === c.u);
+      const d = DEF[c.id], at = s.pl.findIndex(p => p.line.some(e => e.c.u === c.u)), use = at === t.me && (options(t, s) || []).find(o => o.u === c.u);
       return { live: true, kids: [face(t, c.id, { big: true, look: 'zoom' }), t.title(d.name, 'h3'), t.text(`**${d.cat}** · value ${valText(c.id)}${at >= 0 ? ` · in ${s.pl[at].name}'s line` : ''}${c.o >= 0 && c.o !== at ? ' · owned by ' + s.pl[c.o].name : ''}`, 'p'), t.text(d.text || 'No ability.', 'p'),
         use ? big(t, 'Use ' + d.name, { tap: 'act ' + use.id, shut: true }, 'gold') : null, close(t, 'Close', 'ghost')] };
     },
@@ -176,8 +177,8 @@ const StackjackTable = (() => {
 
   // the first-time tips, the most important first
   function tip(t) {
-    const s = game(t), pd = s.pending, pl = s.pl[ME], tied = s.phase === 'results' && s.result && s.result.rows.some((x, k, a) => !x.busted && a.some((y, m) => m !== k && !y.busted && y.total === x.total));
-    return [[s.phase === 'play', 'welcome'], [options(s), 'turn'], [pl.load > 0, 'load'], [mineToAnswer(s, pd) && pd.kind === 'window', 'window'], [pl.status === 'busted', 'bust'], [s.phase === 'results', 'reveal'], [tied, 'tied'], [s.phase === 'draft', 'draft']]
+    const s = game(t), pd = s.pending, pl = s.pl[t.me], tied = s.phase === 'results' && s.result && s.result.rows.some((x, k, a) => !x.busted && a.some((y, m) => m !== k && !y.busted && y.total === x.total));
+    return [[s.phase === 'play', 'welcome'], [options(t, s), 'turn'], [pl.load > 0, 'load'], [mineToAnswer(t, pd) && pd.kind === 'window', 'window'], [pl.status === 'busted', 'bust'], [s.phase === 'results', 'reveal'], [tied, 'tied'], [s.phase === 'draft', 'draft']]
       .filter(x => x[0]).map(([, k]) => ({ key: k, title: D.texts.tips[k][0], text: D.texts.tips[k][1] }));
   }
   // the computer players: one decides on its turn, the move before it staying in view for a moment; or it answers a question
@@ -189,13 +190,14 @@ const StackjackTable = (() => {
   return {
     css: typeof StackjackTheme === 'string' ? StackjackTheme : '', sizes: t => ({ '--u': dims(t).u.toFixed(3) }),
     pieces: { '*': (c, t) => face(t, c.card, { big: c.big, look: c.look, val: c.val, more: { open: 'card', arg: c.u, label: DEF[c.card].name } }) },
+    versus: { now: true, start },          // (Play online: a friend takes a computer player's seat)
     zones: lines, front, screen, sheets, menu, tip, cue,
-    ui: m => ({ tap: m.move === 'answer' ? 'answer ' + m.args.id : m.args.p === ME ? 'act ' + m.args.id : 'act ' + m.args.p + ' ' + m.args.id }),
+    ui: (m, t) => ({ tap: m.move === 'answer' ? 'answer ' + m.args.id : m.args.p === t.me ? 'act ' + m.args.id : 'act ' + m.args.p + ' ' + m.args.id }),
     vars: { skip: false }, after(t, m) { if (m.move === 'answer') t.v.skip = false; }, fresh: t => { t.v.skip = false; },
     // a card drawn flies in from its deck; a chip slides to its new space
     motion: { ms: 420, from: (id, zone) => (zone ? 'pile-' + zone.slice(5) : null), glow: true },
     carry: [['look-tips', 'tabletop-library-stackjack-tips']],          // (once: the tips already seen in the old game)
-    won: t => { const s = game(t); return s.phase !== 'over' ? null : { key: 'over', lost: s.pl[s.winner].kind !== 'human', words: s.pl[s.winner].name === 'You' ? 'You win!' : s.pl[s.winner].name + ' wins!' }; },
+    won: t => { const s = game(t); return s.phase !== 'over' ? null : { key: 'over', lost: s.winner !== t.me, words: s.winner === t.me ? 'You win!' : s.pl[s.winner].name + ' wins!' }; },
     tips: false, sounds: false, endSounds: false, end: false,
     settings: [{ use: 'again', note: 'As if it were your first game' }],
     resets: [{ id: 'game', keys: ['look-save'] }, { id: 'tips', keys: ['look-tips'] }],

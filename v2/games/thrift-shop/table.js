@@ -3,17 +3,18 @@
    two invites, the thrift through the face-down mess against the sand timer (tick), the hand (put cards back, drag them into order),
    the figure to build with its bonus spaces and trait choices, the Changing Room Key, the reveal, the final standings, the round log,
    the art gallery and the invite rules. Sizes and colours: theme.js. Pictures: art.js.
-   The thrift's clock and the computer shoppers run on this screen (online, on the host's): every grab of theirs is a move.
+   The computer shoppers run on this screen (online, on the host's): every grab of theirs is a move. The thrift's clock runs on every
+   device (tick.all), set by the host's at each of those moves.
    ===================================================================== */
 const ThriftShopTable = (() => {
-  const D = GAME_DATA, E = Engine, B = Bots, SH = SHEET, CARDS = SH.cards, ME = 0;
+  const D = GAME_DATA, E = Engine, B = Bots, SH = SHEET, CARDS = SH.cards;
   const IMP = Object.fromEntries(D.impressions.map(i => [i.id, i])), SLOT = Object.fromEntries(D.slots.map(s => [s.id, s]));
   const INK = { Head: '#8a55d0', Top: '#e0584f', Bottom: '#3f7fd0', Accessory: '#d9a21b' };          // a card's edge and its type
   const lighter = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + 255 * k).toString(16).padStart(2, '0')).join('');
   const BACK = Object.fromEntries(Object.entries(D.typeColors).map(([k, c]) => [k, { '--tc': c, '--tc2': lighter(c, .22) }]));          // a card's back
   const PAIRS = [['Fancy', 'Wacky'], ['Cute', 'Spooky']], BONUS_LABEL = { Head: '2nd Head', Top: '2nd Top', Bottom: '2nd Bottom', Accessory: '2nd accessory' };
-  const id = c => `card-${c + 1}#1`, act = a => ({ move: 'act', args: { a: Object.assign({ seat: ME }, a) } });
-  const settings = t => E.cleanSettings(t.keep('settings', {})), mine = t => t.view.g.players[ME], slotOf = (p, c) => E.ALLSLOTS.find(k => p.board[k] === c);
+  const id = c => `card-${c + 1}#1`, act = a => ({ move: 'act', args: { a } });          // (made by this screen's seat)
+  const settings = t => E.cleanSettings(t.keep('settings', {})), mine = t => t.view.g.players[t.me], slotOf = (p, c) => E.ALLSLOTS.find(k => p.board[k] === c);
   let sideways = false;          // "Carry on" was tapped on the strip that asks for a sideways iPad
 
   // ---------------- cards ----------------
@@ -30,6 +31,11 @@ const ThriftShopTable = (() => {
   } };
   const chips = (t, inv) => t.row(D.impressions.map(im => (inv.rewards.includes(im.id) ? t.text(`${im.icon} ${im.id}`, { look: 'ichip on', style: { '--c': im.color } }) : inv.penalizes.includes(im.id) ? t.text(`− ${im.icon} ${im.id}`, { look: 'ichip minus', style: { '--c': im.color } }) : null)), 'impchips');
 
+  const you = (t, i) => (i === t.me ? 'You' : t.view.g.players[i].name);
+  // online: this screen's player has done their part, and waits for the others
+  const waiting = t => { const g = t.view.g, i = t.me; return g.phase === 'invite' ? g.ready.includes(i) : g.phase === 'build' ? g.players[i].done : g.phase === 'swap' && (!g.swapSeats.includes(i) || g.swapped.includes(i)); };
+  const hold = t => t.text('Waiting for the others…', 'say');
+
   // ---------------- the bar on top ----------------
   function bar(t, mode) {
     const g = t.view.g, round = t.text(`Round ${g.round}/${g.cfg.rounds}`, 'rd'), left = t => Math.max(0, Math.ceil(g.cfg.thriftSecs - t.v.elapsed));
@@ -38,7 +44,7 @@ const ThriftShopTable = (() => {
       E.invitesOf(g).map((v, k) => t.col([t.box([t.text(k ? 'Invite B' : 'Invite A', 'small'), t.text(v.name)], 'h2'), t.text(v.payout, 'pay'), chips(t, v)], 'invitecard')),
       mode === 'thrift' ? t.live(t => t.col([round, t.art('sand', [Math.max(0, 1 - t.v.elapsed / g.cfg.thriftSecs)]), t.text(String(left(t)), 'secs')], left(t) <= 10 ? 'timerbox low' : 'timerbox'))
         : t.col([round, t.text({ build: 'Build your look', swap: 'Key swap', invite: 'Get ready' }[mode] || 'Likes', 'small')], 'timerbox'),
-      t.grid(g.players.map((p, i) => t.row([t.text(p.name), t.text(String(E.totalLikes(g, i)), 'n')], i === ME ? 'ln me' : 'ln')), 'board'),
+      t.grid(g.players.map((p, i) => t.row([t.text(you(t, i)), t.text(String(E.totalLikes(g, i)), 'n')], i === t.me ? 'ln me' : 'ln')), 'board'),
     ], 'topbar');
   }
 
@@ -56,7 +62,7 @@ const ThriftShopTable = (() => {
       t.row(E.invitesOf(g).map((v, k) => t.col([t.text(k ? 'Invite B' : 'Invite A', 'small'), t.text(v.name, 'h1'), t.text(v.story, 'story'), t.text(v.payout, 'pay'), chips(t, v)], 'one')), 'two'),
       t.text(`${g.cfg.startHand ? 'Look over your hand, then start' : 'Everyone starts with an empty hand. Start'} the ${g.cfg.thriftSecs}-second scramble.`, 'say'),
       g.cfg.typeBacks ? t.row(E.SLOTS.map(k => t.text(`${SLOT[k].icon} ${k}`, { look: 'back', style: BACK[k] })).concat(t.text('Card backs show the type', 'small')), 'legend') : null,
-      t.button('Start', { look: 'btn gold start', move: { move: 'begin' } }),
+      waiting(t) ? hold(t) : t.button('Start', { look: 'btn gold start', move: { move: 'begin' } }),
     ], { look: 'invitepanel', key: 'invites' });
   }
   function thrift(t) {
@@ -68,7 +74,7 @@ const ThriftShopTable = (() => {
         t.zone('hand', { look: cols >= 7 ? 'handrow dense' : 'handrow', key: 'hand', style: { gridTemplateColumns: `repeat(${cols},1fr)` }, order: g.phase === 'thrift' ? reorder : undefined }),
         t.col([t.text('Your hand', 'small'), t.text(`${p.hand.length}/${g.cfg.handLimit}`, 'n'), t.button(`Put back${n ? ` (${n})` : ''}`, { look: 'btn gold', commit: 'back' }), t.text(n ? 'Tap Put back to confirm' : E.handFull(g, p) ? 'Hand full: select cards to put back' : 'Tap cards to select', 'small')], 'handside'),
       ], 'handwrap'),
-      t.v.debug ? t.box(g.players.map((q, i) => (i === ME ? null : t.text(`**${q.name}**: ${q.hand.map(c => CARDS[c].name).join(', ')}`))), 'dbgpanel') : null,
+      t.v.debug ? t.box(g.players.map((q, i) => (i === t.me ? null : t.text(`**${q.name}**: ${q.hand.map(c => CARDS[c].name).join(', ')}`))), 'dbgpanel') : null,
     ];
   }
   const reorder = (from, to) => act({ type: 'reorder', from, to });
@@ -114,32 +120,31 @@ const ThriftShopTable = (() => {
     ], 'totals');
   }
   function build(t) {
-    const g = t.view.g, p = mine(t), swap = g.phase === 'swap', used = p.mem && p.mem.swapUsed;
+    const g = t.view.g, p = mine(t), swap = g.phase === 'swap' && !waiting(t), used = p.mem && p.mem.swapUsed;
     return [bar(t, g.phase), t.row([
       t.zone('hand', { look: 'handrow dense', key: 'hand', order: reorder }), figure(t, p),
       t.col([swap ? t.col([t.text('🔑 Changing Room Key', 'n'), t.text(used ? 'Swapped! You can still change a trait choice.' : 'Tap a card in your hand, then the matching part of your outfit, to swap them. Or keep your outfit.', 'small')], 'swapnote') : null,
-        choices(t, p), bonus(t, p), totals(t, g, p), t.button(swap && !used ? 'Keep my outfit' : 'Done', { look: 'btn gold ok', move: swap ? act({ type: 'keepSwap' }) : { move: 'done' } })], 'buildside'),
+        choices(t, p), bonus(t, p), totals(t, g, p), waiting(t) ? hold(t) : t.button(swap && !used ? 'Keep my outfit' : 'Done', { look: 'btn gold ok', move: swap ? act({ type: 'keepSwap' }) : { move: 'done' } })], 'buildside'),
     ], 'build')];
   }
 
   // ---------------- the reveal, and the final standings ----------------
-  const you = (g, i) => (i === ME ? 'You' : g.players[i].name);
   function reveal(t) {
     const g = t.view.g, R = g.results, best = Math.max(...R.players.map(r => r.likes)), nm = c => CARDS[c].name;
     const mini = (c, hit) => t.col([t.art('card', c, 'mt'), t.text(nm(c), 'i')], hit ? 'mini hit' : 'mini');
-    const notes = (R.swaps || []).map(w => t.text(`🔑 **${you(g, w.seat)}** swapped **${nm(w.out)}** for **${nm(w.in)}**`, 'flip'))
-      .concat((R.flips || []).map(f => t.box([`🎲 **${you(g, f.seat)}**'s ${f.accessory} flipped `, f.cards.map(c => mini(c, c === f.hit)), f.hit == null ? t.text('no clothing left in the mess', 'em') : null, t.text('(back in the mess, face down)', 'small')], 'flip')));
+    const notes = (R.swaps || []).map(w => t.text(`🔑 **${you(t, w.seat)}** swapped **${nm(w.out)}** for **${nm(w.in)}**`, 'flip'))
+      .concat((R.flips || []).map(f => t.box([`🎲 **${you(t, f.seat)}**'s ${f.accessory} flipped `, f.cards.map(c => mini(c, c === f.hit)), f.hit == null ? t.text('no clothing left in the mess', 'em') : null, t.text('(back in the mess, face down)', 'small')], 'flip')));
     return [bar(t, 'reveal'), t.col([
       t.text(E.invitesOf(g).map(v => `**${v.name}**: ${v.story}`).join('  ·  '), 'say'),
       notes.length ? t.col(notes, 'flips') : null,
       t.row(R.players.map((r, i) => {
         const win = r.likes === best && best > 0, also = ['Top', 'Bottom'].filter(k => r.board[E.BONUS[k]] != null).map(k => nm(r.board[E.BONUS[k]]));
         return t.col([
-          t.row([t.text(g.players[i].name + (win ? ' 🎉' : '')), t.text('+' + r.likes, 'em')], 'h4'), t.art('figure', [r.board], 'fig'),
+          t.row([t.text(you(t, i) + (win ? ' 🎉' : '')), t.text('+' + r.likes, 'em')], 'h4'), t.art('figure', [r.board], 'fig'),
           t.row(D.impressions.map(im => t.text(im.icon + r.totals[im.id], { look: r.totals[im.id] === 0 ? 'ichip zero' : 'ichip', style: { '--c': im.color } })), 'tot'),
           also.length ? t.text('Also wearing: ' + also.join(', '), 'fx') : null, t.text(r.effects.join('\n'), 'fx'),
           r.byInvite.map((b, k) => t.box([t.box([`${k ? 'B' : 'A'} ${b.name} `, t.text('+' + b.likes, 'pts')], 'n'), b.parts.map(x => t.box([x.text + ' ', t.text(x.likes ? '+' + x.likes : '0', 'pts')]))], 'parts')),
-        ], { look: ['rv', i === ME ? 'me' : '', win ? 'win' : ''].filter(Boolean).join(' '), style: { animationDelay: i * 120 + 'ms' } });
+        ], { look: ['rv', i === t.me ? 'me' : '', win ? 'win' : ''].filter(Boolean).join(' '), style: { animationDelay: i * 120 + 'ms' } });
       }), 'rvrow'),
       t.button(g.round >= g.cfg.rounds ? 'See final results' : 'Next round', { look: 'btn gold next', move: act({ type: 'next' }) }),
     ], { look: 'reveal', key: 'reveal ' + g.round })];
@@ -147,8 +152,8 @@ const ThriftShopTable = (() => {
   function final(t) {
     const g = t.view.g, tot = g.players.map((_, i) => E.totalLikes(g, i)), top = Math.max(...tot), win = tot.map((x, i) => (x === top ? i : -1)).filter(i => i >= 0);
     return t.col([
-      t.text(`👑 ${win.map(i => you(g, i)).join(' and ')} ${win.length > 1 ? 'share the crown' : win[0] === ME ? 'win' : 'wins'}!`, 'crown'),
-      t.col(tot.map((_, i) => i).sort((a, b) => tot[b] - tot[a]).map(i => t.rank(you(g, i), g.players[i].likes.join(' + '), String(tot[i]), { look: 'row2', win: tot[i] === top })), 'final'),
+      t.text(`👑 ${win.map(i => you(t, i)).join(' and ')} ${win.length > 1 ? 'share the crown' : win[0] === t.me ? 'win' : 'wins'}!`, 'crown'),
+      t.col(tot.map((_, i) => i).sort((a, b) => tot[b] - tot[a]).map(i => t.rank(you(t, i), g.players[i].likes.join(' + '), String(tot[i]), { look: 'row2', win: tot[i] === top })), 'final'),
       t.row([t.button('Play again', { look: 'btn gold', do: 'again' }), t.button('Round log', { look: 'btn', open: 'log' }), t.button('Menu', { look: 'btn alt', do: 'home' })], 'choices last'),
     ], { look: 'reveal end', key: 'final' });
   }
@@ -157,6 +162,7 @@ const ThriftShopTable = (() => {
   // a shopper in a random goofy outfit, five cards in a fan, and the mess on the table
   const some = type => { const l = CARDS.map((_, i) => i).filter(i => CARDS[i].type === type); return l[Math.floor(Math.random() * l.length)]; };
   const dressed = () => ({ board: { Head: some('Head'), Top: some('Top'), Bottom: some('Bottom'), Accessory: some('Accessory') }, fan: ['Head', 'Accessory', 'Top', 'Bottom', 'Accessory'].map(some) });
+  const start = t => { const o = settings(t); return { players: [{ kind: 'human', name: 'You' }].concat(Array.from({ length: o.bots }, (_, k) => ({ kind: 'bot', name: D.names[k % D.names.length] }))), options: { settings: o } }; };
   function front(t) {
     if (t.v.screen) return own(t);
     const L = t.v.look = t.v.look || dressed(), saved = t.savedGame(), go = saved && !saved.over;
@@ -167,8 +173,8 @@ const ThriftShopTable = (() => {
       t.box([t.box(L.fan.map((c, k) => t.box(card(t, c), { look: 'fc', style: { '--r': [-18, -9, 0, 9, 18][k] + 'deg', '--x': (k - 2) * 44 + 'px', zIndex: k < 3 ? k : 4 - k } })), 'fanwrap'),
         t.button('', { look: 'shopper', label: 'Give the shopper a new look', kids: [t.art('figure', [L.board]), t.text('New look!', 'bubble')], run: t => { t.v.look = dressed(); } })], 'hero'),
       t.row([go ? t.button('Continue', { note: 'Your game as you left it', look: 'tag go', do: 'continue' }) : null,
-        t.button('Go thrifting', { note: '2–8 players · 15 min', look: go ? 'tag' : 'tag go', go: t => ({ players: [{ kind: 'human', name: 'You' }], options: { settings: settings(t) } }) }),
-        t.button('', { look: 'tag', kids: t.text('Settings', 'w'), do: 'settings' }), t.button('', { look: 'tag', kids: t.text('How to play', 'w'), open: 'how' })], go ? 'tags four' : 'tags'),
+        t.button('Go thrifting', { note: '2–8 players · 15 min', look: go ? 'tag' : 'tag go', go: start }), t.button('', { look: 'tag', kids: t.text('Play online', 'w'), do: 'versus', confirm: go ? 'Tap again to start' : undefined }),
+        t.button('', { look: 'tag', kids: t.text('Settings', 'w'), do: 'settings' }), t.button('', { look: 'tag', kids: t.text('How to play', 'w'), open: 'how' })], 'tags four'),
       t.box([t.row(Array.from({ length: 36 }, (_, i) => t.box(null, { look: 'old', style: { '--i': i } })), 'mess-strip'), t.text(`A game by Latrelle Bright, Emily Blim & Patrick Blim-Hockberger · ${t.build}`, 'credit')], 'counter'),
     ], { look: 'shopfront', key: 'front', whole: true });
   }
@@ -215,17 +221,20 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
   // ---------------- what a move does on the screen, and the thrift's clock ----------------
   const after = (t, m, before, res) => {
     const out = res.out || {}, a = m.move === 'bot' ? out.a : (m.args || {}).a, bot = m.move === 'bot';
-    if (m.move === 'begin') { t.v.elapsed = 0; t.v.next = out.map(w => t.clock() + w * 1000); }
+    if (m.move === 'begin' && out.waits) { t.v.on = t.view.g.round; t.v.elapsed = 0; t.v.next = out.waits.map(w => t.clock() + w * 1000); }
     if (bot) t.v.next[m.args.i] = t.clock() + out.wait * 1000;
     if (!a) return;
     if (a.type === 'take') { t.mark('cell-' + a.cell, 'gone', 380, before.g.cells[a.cell]); if (!bot) t.mark(id(out.card), 'arrive', 400); }
     if (a.type === 'putBack') t.mark(out.cells.map(c => 'cell-' + c), bot ? 'landed flash' : 'landed', bot ? 1200 : 400);
     if (a.type === 'next') t.v.elapsed = 0;
   };
-  const tick = { every: 100, run(t, secs) {
+  const tick = { every: 100, all: true, run(t, secs) {
     const g = t.view.g; if (g.phase !== 'thrift' || t.v.screen) return;
+    // the thrift began on another device, or this page was opened in the middle of it
+    if (t.v.on !== g.round) { t.v.on = g.round; t.v.elapsed = t.view.at || 0; t.v.next = g.players.map(() => t.clock() + B.delaySecs(g.cfg, Math.random()) * 1000); }
     t.v.elapsed += secs;
-    for (let i = 1; i < g.n; i++) if (t.clock() >= (t.v.next[i] || 0)) t.play({ move: 'bot', args: { i } });
+    if (!t.drives) { t.v.elapsed = Math.max(t.v.elapsed, t.view.at || 0); return; }
+    for (let i = 1; i < g.n; i++) if (!g.players[i].human && t.clock() >= (t.v.next[i] || 0)) t.play({ move: 'bot', args: { i, at: Math.round(t.v.elapsed * 10) / 10 } });
     if (t.v.elapsed >= g.cfg.thriftSecs) t.play({ move: 'endThrift' });
   } };
   function errors(code, m, t) {
@@ -241,7 +250,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
   function moves(t) {
     const g = t.view.g, p = mine(t), pick = (name, cards, max, a) => (cards.length ? [Object.assign(act(a), { ui: { id: name, select: cards.map(id), values: cards, min: 1, max, arg: 'a.cards', inOrder: true } })] : []);
     if (g.phase === 'thrift') return pick('back', p.hand, p.hand.length, { type: 'putBack' });
-    if (g.phase !== 'build' && g.phase !== 'swap') return [];
+    if ((g.phase !== 'build' && g.phase !== 'swap') || waiting(t)) return [];
     const free = p.hand.filter(c => !slotOf(p, c));
     return pick('wear', free, 1, { type: 'place' }).concat(p.hand.flatMap(c => spaces(p).map(k => Object.assign(wear(g, p, c, k), { ui: { drag: id(c), to: k } }))));
   }
@@ -263,12 +272,13 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
 
   const sand = f => `<svg viewBox="0 0 40 56" width="36" height="52"><defs><clipPath id="hgT"><path d="M6 4H34L20 28Z"/></clipPath><clipPath id="hgB"><path d="M20 28L34 52H6Z"/></clipPath></defs><path d="M6 4H34L20 28L34 52H6L20 28Z" fill="#ffffff14" stroke="#fff1cc" stroke-width="2.5" stroke-linejoin="round"/><rect x="0" y="${4 + (1 - f) * 24}" width="40" height="${f * 24}" fill="#f2b63a" clip-path="url(#hgT)"/><rect x="0" y="${52 - (1 - f) * 24}" width="40" height="${(1 - f) * 24}" fill="#f2b63a" clip-path="url(#hgB)"/></svg>`;
   return {
-    won: t => { const g = t.view.g, tot = g.players.map((_, i) => E.totalLikes(g, i)), top = Math.max(...tot); return g.phase !== 'over' ? null : { key: 'over', lost: tot[ME] < top, words: tot.filter(x => x === top).length > 1 ? 'You share the crown!' : 'You win!', note: 'The best dressed of them all' }; },
+    won: t => { const g = t.view.g, tot = g.players.map((_, i) => E.totalLikes(g, i)), top = Math.max(...tot); return g.phase !== 'over' ? null : { key: 'over', lost: tot[t.me] < top, words: tot.filter(x => x === top).length > 1 ? 'You share the crown!' : 'You win!', note: 'The best dressed of them all' }; },
+    versus: { now: true, start },          // (Play online: a friend takes a computer shopper's place)
     css: ThriftShopTheme, stage: { w: 1180, h: 820 }, tips: false, sounds: false, endSounds: false, pieces, moves, sheets, front, after, tick, errors, drag: { hold: true },
     art: { card: c => Art.card(c), figure: b => Art.figure(b), sand },
-    vars: () => ({ screen: '', elapsed: 0, next: [] }), place: t => (t.v.screen || { invite: 'thrift', swap: 'build' }[t.view.g.phase] || t.view.g.phase),
+    vars: () => ({ screen: '', elapsed: 0, next: [], on: 0 }), place: t => (t.v.screen || { invite: 'thrift', swap: 'build' }[t.view.g.phase] || t.view.g.phase),
     carry: [['look-settings', 'thriftshop26-settings']],
-    zones: v => ({ hand: { items: v.g.players[ME].hand.map(id) } }),
+    zones: (v, t) => ({ hand: { items: v.g.players[t.me].hand.map(id) } }),
     screen(t) {
       t.v.debug = settings(t).debug; if (t.v.screen) return own(t);
       const f = t.view.g.phase, on = f === 'invite' || f === 'thrift' ? thrift : f === 'build' || f === 'swap' ? build : f === 'reveal' ? reveal : final;
