@@ -14,7 +14,7 @@ const TreasuresTable = (() => {
   // what somebody has: an era each, with the treasures that count in front
   function collection(t, i, look) {
     const v = t.view, S = E.score(v, i), wild = v.wild && v.wild.seat === i ? v.wild.era : null;
-    return t.row(E.ERAS.map(e => { const x = S.eras[e]; return t.row([t.art('sign', [e], 'sg'), t.text(x.cards.length ? x.cards.slice(0, D.best).map((n, k) => (wild === e && k === 0 ? '★' : '') + n).join(' + ') : '–', 'vals'), look === 'full' && x.cards.length > D.best ? t.text(x.cards.slice(D.best).join(' '), 'spare') : null], { look: 'era' + (x.cards.length ? '' : ' none') + (x.dropped && x.score ? ' dropped' : ''), key: `era-${i}-${e}`, style: { '--e': D.eras[e].colour }, label: D.eras[e].name }); }).concat(t.text(String(S.total), 'total')), 'eras' + (look ? ' ' + look : ''));
+    return t.row(E.ERAS.map(e => { const x = S.eras[e]; return t.row([t.art('sign', [e], 'sg'), t.text(x.cards.length ? x.cards.slice(0, D.best).map((n, k) => (wild === e && k === 0 ? '★' : '') + n).join(look === 'full' ? ' + ' : '+') : '–', 'vals'), look === 'full' && x.cards.length > D.best ? t.text(x.cards.slice(D.best).join(' '), 'spare') : null], { look: 'era' + (x.cards.length ? '' : ' none') + (x.dropped && x.score ? ' dropped' : ''), key: `era-${i}-${e}`, style: { '--e': D.eras[e].colour }, label: D.eras[e].name }); }).concat(t.text(String(S.total), 'total')), 'eras' + (look ? ' ' + look : ''));
   }
 
   // ---------------- the screens ----------------

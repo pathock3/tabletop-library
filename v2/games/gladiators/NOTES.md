@@ -1,0 +1,32 @@
+# GLADIATORS (but monsters)
+
+An auction and then a battle, for 2 to 6, by Patrick (July 2023; playtester Emily Blim). Built December 27, 2026 from the rulebook "GLADIATORS (but monsters)" (Google Drive).
+
+## How it is built
+
+- The auctions are the engine's, the same as in Treasures of Time: `TL.house` (`engine/modules/house.js`) and `TL.scene.house` (`engine/scene-house.js`).
+- `data.js` every number; `rules.js` the elements, the order of play and the battles; `bots.js` the computer players; `pieces.js` draws the 40 monsters: a body for each element, and what they wear by their number; `table.js` and `theme.js` the arena.
+- Everybody bids at once (`atOnce`), so there is no Undo. People at one iPad (up to four) each have a part of it, with their bid cards face down until they tap Look.
+
+## What the rulebook decides
+
+- Monsters of power 1 to 6 with two players, up to 7, 8, 9 and 10 with three, four, five and six; 6, 7, 8, 9 or 10 of them taken out, face up (the button Taken out shows them).
+- Bids from 1 to 19, at most two bid cards to pay, the highest one lost if you do not pay, hand limit 5.
+- Most monsters goes first; a tie is fought out with hidden monsters, which go back, and the winner chooses who goes first.
+- A battle: everybody plays one; a stronger one replaces the one on top; the loser is out of the game; the last one on top lies in front of its owner, who goes first next. Pick those up when your hand is empty. The last player with monsters wins.
+- Water beats Magma, Magma beats Gears, Gears beats Electricity, Electricity beats Water: double power. A 1 defeats the highest.
+
+## Readings of ours, until Patrick says otherwise
+
+- **"The highest-power monsters in the game"** are the highest number at this table (the 6s with two players, the 10s with six), of every element, even if they were all taken out. It works both ways: a 1 on top also stays when the highest is played on it.
+- **Everybody's monsters stay in sight** in the arena, since they were bought in the open.
+- **Six players** need a sixth set of bid cards: the rulebook lists 50 cards, five sets.
+- **40 monsters**, 10 of each element (another line says 12).
+- **A tie in the arena**: the one on top stays ("higher than").
+- **The tie for the first turn**: whoever's monster beats all the others wins. After three ties lots are drawn.
+- Whoever bought no monster is out before the battles; if nobody bought one, nobody wins.
+- Bid cards in between, no Ready, and the first tap counting for the same bid: as in Treasures of Time.
+
+## What the computers say (December 27, 2026)
+
+The seat does not matter. The middle price is 10 with two players and 16 with six; there are 8 to 16 battles. Hard thinks every battle through to the end and beats Mediums nearly always (40 of 40 at a table of four, 33 of 40 with two); Medium beats three Easy ones 57 times in 80.

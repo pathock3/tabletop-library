@@ -1,0 +1,15 @@
+{
+ "games": {
+  "the computer in every seat, every level": [
+   "264 steps 61adc6a15ebfcc85",
+   "411 steps 3c83d08063739d9b",
+   "555 steps 8ad73d51cef8c134",
+   "723 steps 5d8c38e2a8b2efc7",
+   "148 steps 902a73f26c801256"
+  ]
+ },
+ "save": {
+  "version": 1,
+  "state": {"rng":120306095,"seats":3,"phase":"sale","removed":["water-2","water-5","magma-1","magma-3","magma-4","magma-5","gears-3"],"hand":[["magma-6"],["gears-1","electricity-1"],[]],"front":[[],[],[]],"gone":[],"reveal":null,"chooser":null,"ring":null,"battles":0,"last":null,"outs":[],"house":{"lots":["gears-7","water-4","electricity-2","water-3","electricity-7","gears-6","gears-5","magma-2","gears-2","electricity-5","water-7","electricity-3","electricity-4","magma-7","water-1","gears-4"],"queue":["electricity-6","water-6"],"step":"bid","hands":[[3,9,2,4],[3,8],[2,3,5,6,10]],"decks":[[1,8,10,7],[4,5,6,1],[7,8,9,4]],"discards":[[6,5],[2,10,7,9],[1]],"n":4,"last":{"n":3,"lot":"electricity-1","seat":1,"price":13,"paid":[7,9],"what":"sold"}},"auction":{"lot":"electricity-6","kind":"open","seats":[0,1,2],"min":1,"step":1,"ties":"first","maxCards":0,"high":{"seat":2,"amount":11,"bid":11,"order":7},"bids":{"0":{"seat":0,"amount":10,"bid":10,"order":6},"1":{"seat":1,"amount":2,"bid":2,"order":0},"2":{"seat":2,"amount":11,"bid":11,"order":7}},"passed":[],"turn":null,"order":8,"closed":false,"winner":null,"price":0}}
+ }
+}

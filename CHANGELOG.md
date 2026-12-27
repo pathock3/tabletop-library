@@ -1,5 +1,6 @@
 # Changelog
 
+- **GLADIATORS (but monsters), a new game (Patrick, Dec 27):** buy monsters at a live auction, then send them into the arena until one player is left. 2 to 6 players, against the computer, around one iPad, or online.
 - **Treasures of Time, a new game (Patrick, Dec 27):** an auction for the treasures of four eras, for 2 to 6. Anyone can bid at any time; pay with your bid cards; your two best of each era count. Against the computer, around one iPad, or online.
 - **Flip Wizard, a new game (Patrick, Dec 27):** memorise 25 spell cards in 60 seconds, then flip as many swords, shields, fireballs and force fields as you can, the way the arrows point. Both wizards play at the same time: against the computer, face to face on one iPad, or online.
 - **Blockzilla, a new game (Patrick, Dec 27):** place your monsters on a square or hex board and end up with the biggest connected area. Two to four players, three sizes of board, one game or a match, your own colours; against the computer, on one iPad or online.

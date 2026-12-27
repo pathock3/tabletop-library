@@ -28,6 +28,8 @@ const TreasuresTheme = String.raw`
 .t-row.full .t-row.era { min-height: 38px; } .t-row.full .vals { font-size: 17px; } .t-row.full .sg svg { width: 20px; height: 20px; } .t-row.full .total { font-size: 27px; min-width: 46px; }
 .t-button.pickera { background: var(--e); flex: 1; min-width: 150px; } .t-button.pickera .sg svg { width: 26px; height: 26px; } .t-row.eras4 { flex-wrap: wrap; }
 .t-screen.between { justify-content: center; } .t-screen.between .t-bar { margin-bottom: auto; } .t-title.big { font-size: 34px; text-align: center; } .t-col.ranks { width: min(760px, 100%); gap: 8px; } .t-col.rankrow { background: var(--panel); border: 2px solid transparent; border-radius: 14px; padding: 8px 12px; gap: 6px; } .t-col.rankrow.first { border-color: var(--gold); } .t-text.place { font-size: 22px; font-weight: 900; color: var(--gold); min-width: 24px; } .t-row.ends { gap: 10px; margin: 6px 0 auto; } .t-screen.between > .t-button.big { margin: 6px 0 auto; }
-@container (max-width: 210px) { .t-row.eras { flex-wrap: wrap; } .t-row.era { flex: 1 1 38%; } .t-text.total { margin: 0 auto; } }
+@container (max-width: 420px) { .t-text.spare { display: none; } }
+@container (max-width: 330px) { .t-row.eras:not(.full) { flex-wrap: wrap; } .t-row.eras:not(.full) .t-row.era { flex: 1 1 38%; } .t-row.eras:not(.full) .t-text.total { margin: 0 auto; } }
+@container (max-width: 150px) { .t-row.era { flex-direction: column; gap: 1px; } .t-text.vals { font-size: 13px; } }
 @media (max-width: 560px) { .t-row.hs-acts .t-button { padding: 6px 12px; } }
 `;
