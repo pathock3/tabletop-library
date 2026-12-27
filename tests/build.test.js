@@ -18,6 +18,9 @@ const v2Games = fs.existsSync(path.join(root, 'v2', 'games')) ? fs.readdirSync(p
 const v2Pages = [...['index.html'].filter(f => fs.existsSync(path.join(root, 'v2', f))).map(f => 'v2/' + f), ...v2Games.map(g => `v2/games/${g}/index.html`)];
 
 const pages = ['index.html', 'offline/index.html', ...v2Pages];
+// the games added after the addresses had changed: there never was an old address to send on (a new game goes in this list)
+const NEWER = ['memorize-pi', 'triathlon', 'shadow-academy'];
+
 test('build: every page is built and stamped with commit, date and branch', () => {
   const dir = build({ WORKERS_CI_COMMIT_SHA: 'abcdef1234567', WORKERS_CI_BRANCH: 'claude/test-branch' });
   assert.ok(v2Games.includes('fossil-frenzy'));
@@ -30,7 +33,7 @@ test('build: only the pages and the icons are published (no tests, docs or tools
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => (e.isDirectory() ? walk(path.join(d, e.name)) : files.push(path.relative(dir, path.join(d, e.name)))));
   walk(dir);
   const icons = fs.readdirSync(path.join(root, 'assets')).filter(f => f.endsWith('.png'));
-  assert.deepEqual(files.sort(), ['index.html', '_redirects', '_headers', 'sw.js', 'manifest.webmanifest', path.join('v2', 'manifest.webmanifest'), path.join('offline', 'index.html'), ...[...new Set(v2Pages.flatMap(p => [...read(dir, p).matchAll(/<script src="(?:\.\.\/)+files\/([^"]+)"/g)].map(m => path.join('v2', 'files', m[1]))))], ...icons.map(f => path.join('assets', f)), ...v2Games.filter(g => !['memorize-pi', 'triathlon'].includes(g)).concat('loaded-blackjack').map(g => path.join('games', g, 'index.html')), ...v2Pages.map(p => path.normalize(p))].sort(), '(the extra files are the pages that send old addresses on, the cache rule, the offline copy, and the v2 files: exactly the ones the pages name)');
+  assert.deepEqual(files.sort(), ['index.html', '_redirects', '_headers', 'sw.js', 'manifest.webmanifest', path.join('v2', 'manifest.webmanifest'), path.join('offline', 'index.html'), ...[...new Set(v2Pages.flatMap(p => [...read(dir, p).matchAll(/<script src="(?:\.\.\/)+files\/([^"]+)"/g)].map(m => path.join('v2', 'files', m[1]))))], ...icons.map(f => path.join('assets', f)), ...v2Games.filter(g => !NEWER.includes(g)).concat('loaded-blackjack').map(g => path.join('games', g, 'index.html')), ...v2Pages.map(p => path.normalize(p))].sort(), '(the extra files are the pages that send old addresses on, the cache rule, the offline copy, and the v2 files: exactly the ones the pages name)');
 });
 
 test('icons: every page has a Home Screen / Favorites icon that exists, and the page title is the Home Screen name', () => {
@@ -65,7 +68,7 @@ test('analytics: the Cloudflare beacon is in every page of a production (main) b
 
 test('build: the addresses the games once had lead to where they are now', () => {
   const dir = build(), rules = read(dir, '_redirects');
-  for (const [from, to] of [...v2Games.filter(g => !['memorize-pi', 'triathlon'].includes(g)).map(g => [g, g]), ['loaded-blackjack', 'stackjack']]) {          // (those two were never there)
+  for (const [from, to] of [...v2Games.filter(g => !NEWER.includes(g)).map(g => [g, g]), ['loaded-blackjack', 'stackjack']]) {
     assert.ok(read(dir, `games/${from}/index.html`).includes(`location.replace("../../v2/games/${to}/index.html"`), from);
     assert.ok(rules.includes(`/games/${from}/* /v2/games/${to}/:splat 301\n`), from); assert.ok(fs.existsSync(path.join(dir, 'v2', 'games', to, 'index.html')), to);
   }

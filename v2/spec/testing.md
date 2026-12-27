@@ -65,7 +65,7 @@ Helpers: `helpers.js` (load the engine or a game in Node, `piecesProblems`), `pa
 node v2/tools/balance.js <game id>      # or --all; 400 games a test, a minute each at most
 ```
 
-It plays the computers against each other, twice: everybody at one level (does turn order matter?), then the levels against each other (does a stronger one win more?). `--seats 3`, `--games 2000`, `--seconds 300`, `--levels hard,easy`, `--variant darts` change that; the top of the tool lists them all. "Player 1" is whoever starts, so it is turn order even when the starter is drawn by lot.
+It plays the computers against each other, twice: everybody at one level (does turn order matter?), then the levels against each other (does a stronger one win more?). `--seats 3`, `--games 2000`, `--seconds 300`, `--levels hard,easy`, `--variant darts` change that; the top of the tool lists them all. "Player 1" is whoever starts, so it is turn order even when the starter is drawn by lot. For a game with a `score` it also says how often whoever was ahead a quarter of the way in, and half way, went on to win: near an even share, an early lead decides little; near 100%, the game is over long before it ends.
 
 - **Read `Stands out` first.** It names only what chance would almost never explain. "Too few games" means just that: raise `--games` and `--seconds` (Dig Dig BOOM! needs about a second a game).
 - **Computer players are not people.** A result says how the game goes in their hands. Give Patrick the numbers as findings; the rules are his to change.

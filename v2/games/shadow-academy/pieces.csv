@@ -1,0 +1,44 @@
+id,deck,count,name,back
+crownfish,cards,12,Crownfish,sa-back
+shell-bro,cards,8,Shell Bro,sa-back
+stingray,cards,8,Stingray,sa-back
+swordfish,cards,8,Swordfish,sa-back
+thick-walrus,cards,6,Thick Walrus,sa-back
+plated-okapi,cards,6,Plated Okapi,sa-back
+ancient-turtle,cards,8,Ancient Turtle,sa-back
+cloud-walker,cards,6,Cloud Walker,sa-back
+crystal-whale,cards,8,Crystal Whale,sa-back
+acorn-cutie,cards,12,Acorn Cutie,sa-back
+killer-zebra,cards,8,Killer Zebra,sa-back
+boiling-frog,cards,8,Boiling Frog,sa-back
+cage-caribou,cards,8,Cage Caribou,sa-back
+crocodile,cards,6,Crocodile,sa-back
+electric-woodpecker,cards,6,Electric Woodpecker,sa-back
+giant-ancient-owl,cards,8,Giant Ancient Owl,sa-back
+burrowing-elephant,cards,6,Burrowing Elephant,sa-back
+crystal-stag,cards,8,Crystal Stag,sa-back
+shadow-bat,cards,12,Shadow Bat,sa-back
+silver-snake,cards,8,Silver Snake,sa-back
+fire-ant-soldier,cards,8,Fire Ant Soldier,sa-back
+wheeled-jackrabbit,cards,8,Wheeled Jackrabbit,sa-back
+grouchy-giant-octopus,cards,6,Grouchy Giant Octopus,sa-back
+carnivorous-plant,cards,6,Carnivorous Plant,sa-back
+giant-mole-bear,cards,8,Giant Mole Bear,sa-back
+fire-ant-queen,cards,6,Fire Ant Queen,sa-back
+burrowing-worm-dragon,cards,8,Burrowing Worm Dragon,sa-back
+cinder-snail,cards,12,Cinder Snail,sa-back
+fire-salamander,cards,8,Fire Salamander,sa-back
+boulder-boy,cards,8,Boulder Boy,sa-back
+giant-lazy-lava-turtle,cards,8,Giant Lazy Lava Turtle,sa-back
+mercury-scorpion,cards,6,Mercury Scorpion,sa-back
+cloud-guardian,cards,6,Cloud Guardian,sa-back
+lava-shark,cards,8,Lava Shark,sa-back
+phoenix,cards,6,Phoenix,sa-back
+volcanosaurus-rex,cards,8,Volcanosaurus Rex,sa-back
+scatter,cards,6,Scatter,sa-back
+lure,cards,6,Lure,sa-back
+magic-1,cards,20,1 Magic,sa-back
+magic-2,cards,15,2 Magic,sa-back
+magic-3,cards,15,3 Magic,sa-back
+token-magic,,40,Magic,token-magic-face
+token-damage,,60,10 damage,token-damage-face

@@ -89,6 +89,17 @@ const LIBRARY = {
   },
   games: [
     {
+      id: 'shadow-academy',
+      title: 'Shadow Academy',
+      tagline: 'Build the wild. Recruit your creatures. Win the duel.',
+      players: '1–2 players',
+      icon: '🌙',
+      art: 'shadow-academy',
+      accent: '#8a63d6',
+      path: 'games/shadow-academy/index.html',
+      listed: true,
+    },
+    {
       id: 'one-more',
       title: 'One More…',
       tagline: 'Push your luck to be the first to collect 20 gems!',
@@ -378,6 +389,18 @@ const LIBRARY = {
         <rect x="26" y="352" width="248" height="22" rx="11" fill="#0f2a2b" fill-opacity=".9" stroke="#f2b63a" stroke-opacity=".7"/><text x="150" y="364" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="800" textLength="214" lengthAdjust="spacing" fill="#ffe9a8" font-family="Arial,sans-serif">DIG · DRESS · POST YOUR FIT</text></svg>`;
     },
     // OMG Babies!: three cartoon babies in a pastel nursery with dice and a poop
+    // Shadow Academy: the school at night under a big moon, and two creatures that face each other in front of it, only shapes and eyes.
+    'shadow-academy': () => `<svg viewBox="0 0 300 380" role="img" aria-label="Shadow Academy"><defs>
+        <linearGradient id="saSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1036"/><stop offset=".55" stop-color="#5a2a86"/><stop offset="1" stop-color="#e8803f"/></linearGradient>
+        <radialGradient id="saMoon"><stop offset="0" stop-color="#fff8dc"/><stop offset="1" stop-color="#f1c65a"/></radialGradient></defs>
+        <rect width="300" height="380" fill="url(#saSky)"/>${[[34, 118], [70, 150], [262, 126], [238, 168], [28, 196], [272, 206]].map(([x, y]) => `<path d="M${x} ${y - 6}l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#fff" opacity=".85"/>`).join('')}
+        <circle cx="150" cy="176" r="66" fill="url(#saMoon)"/><path d="M0 268L44 224 86 256 214 256 256 222 300 262V380H0Z" fill="#2e1657"/>
+        <path d="M84 296V212l14-26 14 26v-26l16-40 16 40v14h12v-14l16-40 16 40v26l14-26 14 26v84Z" fill="#150a2b"/>${[[98, 224], [128, 196], [172, 196], [202, 224], [139, 236], [161, 236]].map(([x, y]) => `<path d="M${x - 5} ${y + 16}v-11a5 6 0 0 1 10 0v11z" fill="#ffcf5c"/>`).join('')}
+        <path d="M0 380V300Q10 262 40 262L48 232 66 254 84 246 82 270Q116 280 118 316Q136 330 134 380Z" fill="#0a0415"/><path d="M300 380V292Q292 250 262 252L250 224 238 246 222 226 218 256Q186 268 184 312Q166 328 168 380Z" fill="#0a0415"/>
+        <path d="M54 276l17 5-16 8zM98 278l-17 4 16 8z" fill="#7fe8ff"/><path d="M202 274l17 6-17 7zM252 272l-18 7 18 7z" fill="#ff6a5c"/>
+        <path d="M150 292l7 20 20 7-20 7-7 20-7-20-20-7 20-7z" fill="#ffe9a8"/>
+        <text x="150" y="52" text-anchor="middle" font-family="Georgia, serif" font-size="50" font-weight="900" textLength="236" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#140a28" stroke-width="9" stroke-linejoin="round" paint-order="stroke">Shadow</text>
+        <text x="150" y="100" text-anchor="middle" font-family="Georgia, serif" font-size="50" font-weight="900" textLength="262" lengthAdjust="spacingAndGlyphs" fill="#ffcf5c" stroke="#140a28" stroke-width="9" stroke-linejoin="round" paint-order="stroke">Academy</text></svg>`,
     // Triathlon: the three legs climbing to a neon finish: a swimmer, a cyclist and a runner, each in their own band.
     triathlon: () => {
       const O = 'stroke="#06263c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';

@@ -15,11 +15,13 @@ Plain functions over the game's plain state, in `engine/modules/`. They never to
 | `TL.deck52` | 52 cards with jokers, several decks shuffled together, suits/colours/ranks, ace high or low, with face drawings | `engine/modules/deck52.js` |
 | `TL.melds` | sets and runs, same suit or colour, aces high or low, wilds, finding melds in a hand | `engine/modules/melds.js` |
 | `TL.decks` | each seat's draw, discard and trash; draw up to five; clean up; gain; build a deck before play within limits | `engine/modules/decks.js` |
-| `TL.market` | face-up rows refilled from decks, tiers, prices, private markets per seat, a discount bin | `engine/modules/market.js` |
+| `TL.market` | face-up rows refilled from decks, tiers, prices, private markets per seat, a discount bin; a conveyor belt (`slide`: one in, the rest move along, the last falls off; `toFront`) | `engine/modules/market.js` |
 | `TL.draft` | draw N keep 1, pick-and-pass | `engine/modules/draft.js` |
 | `TL.tricks` | play to a trick, follow suit, trumps, compare, winner leads | `engine/modules/tricks.js` |
 | `TL.dice` | roll a pool, custom faces, keep and reroll (Yahtzee style), shared rerolls, dice that lock, patterns (n of a kind, straights, sums, counts), dice drawn from a bag, a die as a card that maps faces to effects | `engine/modules/dice.js` |
 | `TL.tokens` | resource pools by seat and type, pay and gain, conversion rates, shared pools, once-per-game tokens, supply limits | `engine/modules/tokens.js` |
+| `TL.marks` | counted things that lie on a piece: damage, coins put towards a card, charges; a seat is not told about marks on a piece it cannot see | `engine/modules/marks.js` |
+| `TL.duel` | one fighter a side, a bench behind it and shields behind both: come in, step up, switch once a turn, rest, attack, damage that stays, defeats, shields that break in order | `engine/modules/duel.js` |
 | `TL.grid` | square and hex grids, neighbours, distance, lines, paths, movement range, pushing, blocked or destroyed cells, connected areas and their sizes; fog (`fog: true` on a zone: covered cells hide what stands on them from each seat until `TL.zones.reveal`); big boards (`zoom: true`) sit in a window you pinch to zoom and drag to look around, with + − and Fit | `engine/modules/grid.js` |
 | `TL.track` | numbered tracks and paths with spaces, checkpoints, laps and legs, score tracks with caps | `engine/modules/track.js` |
 | `TL.places` | named spaces that pieces or workers occupy, with limits; majorities for area control | `engine/modules/places.js` |

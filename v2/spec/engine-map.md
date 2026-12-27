@@ -61,11 +61,13 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/modules/deck52.js` | The standard 52-card deck, with drawings. |
 | `engine/modules/melds.js` | Sets and runs. |
 | `engine/modules/decks.js` | Each player's own deck (deckbuilders). |
-| `engine/modules/market.js` | Face-up rows to buy from, refilled. |
+| `engine/modules/market.js` | Face-up rows to buy from, refilled, or moving like a conveyor belt. |
 | `engine/modules/draft.js` | Draw some and keep one; pick and pass. |
 | `engine/modules/tricks.js` | Trick-taking. |
 | `engine/modules/dice.js` | Rolling, keeping, locking, patterns. |
-| `engine/modules/tokens.js` | Counted things: coins, energy, damage. |
+| `engine/modules/tokens.js` | Counted things a player has: coins, energy. |
+| `engine/modules/marks.js` | Counted things lying on a piece: damage, charges, coins put towards it. |
+| `engine/modules/duel.js` | Creature duels: a fighter, a bench, shields. |
 | `engine/modules/grid.js` | Square and hex boards: distance, paths, areas. |
 | `engine/modules/track.js` | Score tracks and race courses. |
 | `engine/modules/places.js` | Named spaces for workers; majorities. |

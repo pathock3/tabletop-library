@@ -10,7 +10,7 @@
   'use strict';
   const FILES = ["core", "profiles", "store", "saves", "pack", "files", "settings", "net", "table", "csv", "components", "parts",
     "modules/zones", "modules/turns", "modules/cards", "modules/deck52", "modules/melds", "modules/decks", "modules/market",
-    "modules/draft", "modules/tricks", "modules/dice", "modules/tokens", "modules/grid", "modules/track", "modules/places",
+    "modules/draft", "modules/tricks", "modules/dice", "modules/tokens", "modules/marks", "modules/duel", "modules/grid", "modules/track", "modules/places",
     "modules/sheet", "modules/trade", "modules/auction", "modules/secret", "modules/effects", "modules/scoring",
     "modules/campaign", "modules/memory", "modules/tiles", "modules/roles", "modules/match",
     "bots", "sound", "tabletop", "scene", "scene-map", "scene-loose", "scene-film", "scene-dice", "scene-win", "full", "scene-drawn", "scene-measure", "camera", "motion", "say", "lang", "shell", "trouble", "leave", "app"];

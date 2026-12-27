@@ -76,7 +76,7 @@
      t.tips.on()  t.tips.set(on)                            first-time tips
      t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'fireworks', n: how many, ms: over how long, colours } (both: high: true, above everything), { kind: 'wave', each, times },
                            { kind: 'hop', of: pieces, size, ms, delays }, { kind: 'no', of: pieces } (it shakes its head), { kind: 'shake', zone, by, ms }, { kind: 'light', of }
-                           (it lights up), { kind: 'keys', of, keys, ms, delay, ease } (your own keyframes, or (at, me) => keyframes), { kind: 'say', text, who, face, colour } (somebody at the table says something: say.js), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another).
+                           (it lights up), { kind: 'keys', of, keys, ms, delay, ease } (your own keyframes, or (at, me) => keyframes), { kind: 'say', text, who, face, colour } (somebody at the table says something: say.js), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another), { kind: 'rise', of: piece or key, text: '−30', look, ms, delay } (a number that rises out of it and is gone: damage, points).
                            Asked for while a move is made (after, landed), they start once its new pieces are drawn. hop with appear: true: it comes out of nothing
      t.menuButton(look, { … })  ☰, the way into the menu     t.library(look)  ‹ Library, for the main menu only: a game's own menu goes to its main menu
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
@@ -246,6 +246,7 @@
 .t-toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 50; pointer-events: none; }
 .t-tip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); z-index: 30; }
 .t-ghost { position: fixed !important; z-index: 9000; pointer-events: none; margin: 0 !important; transform: translate(-50%, var(--gy, -60%)) rotate(calc(var(--gr, 0deg) - 3deg)) scale(calc(var(--gs, 1) * var(--lift, 1.06))) !important; }
+.t-rise { position: absolute; z-index: 60; pointer-events: none; font-weight: 900; font-size: 44px; line-height: 1; color: #fff; text-shadow: 0 2px 0 #000, 0 0 12px #000; white-space: nowrap; }
 .t-lift { opacity: .25; } .t-arrow { position: absolute; transform: translateX(-50%); pointer-events: none; } .t-shade > .t-lit { position: absolute; pointer-events: none; margin: 0; }
 .t-shake { animation: t-shake .55s cubic-bezier(.36,.07,.19,.97); } @keyframes t-shake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(5px, -3px); } 30%, 50%, 70% { transform: translate(-9px, 4px); } 40%, 60% { transform: translate(9px, -4px); } }
 `;
@@ -588,6 +589,8 @@
           e.animate([{ transform: 'none' }, { transform: `translate(${B.left + B.width / 2 - A.left - A.width / 2}px, ${B.top + B.height / 2 - A.top - A.height / 2}px) rotate(200deg) scale(.7)` }], { duration: f.ms || 480, easing: 'ease-in' }).onfinish = () => e.remove(); } }
         if (f.kind === 'keys') for (const id of [].concat(f.of)) { const e = one(id), keys = e && e.animate && (typeof f.keys === 'function' ? f.keys(where, where(id)) : f.keys); if (keys) e.animate(keys, { duration: (f.ms || 400) * t.speed(), delay: (f.delay || 0) * t.speed(), easing: f.ease || 'ease-out', fill: 'backwards' }); }
         if (f.kind === 'hop') hop(of, f);
+        if (f.kind === 'rise') for (const id of [].concat(f.of)) { const q = where(id); if (!q) continue; const e = doc.createElement('div'); e.className = 't-rise ' + (f.look || ''); e.dataset.fx = '1'; e.textContent = f.text; e.style.left = q.x + 'px'; e.style.top = q.y + 'px'; R.appendChild(e); if (!e.animate) { e.remove(); continue; }
+          e.animate([{ transform: 'translate(-50%,-30%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-60%) scale(1.25)', opacity: 1, offset: .2 }, { transform: 'translate(-50%,-75%) scale(1)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-150%) scale(.9)', opacity: 0 }], { duration: (f.ms || 1000) * t.speed(), delay: (f.delay || 0) * t.speed(), fill: 'both', easing: 'ease-out' }).onfinish = () => e.remove(); }
         if (f.kind === 'no') for (const e of of) if (e && e.animate) e.animate([[0, 0], [-7, -2], [7, 2], [-4, 0], [0, 0]].map(([x, a], i) => ({ translate: x + 'px 0', rotate: a + 'deg', offset: [0, .2, .45, .7, 1][i], easing: 'ease-out' })), { duration: f.ms || 380 });
         if (f.kind === 'shake' && f.zone) { const e = R.querySelector(`[data-zone="${CSS_ESC(f.zone)}"]`), b = f.by || 5; if (e && e.animate) e.animate([0, -b, b, -b * .4, 0].map((x, i) => ({ translate: x + 'px 0', offset: [0, .25, .55, .8, 1][i], easing: 'ease-out' })), { duration: f.ms || 380 }); continue; }
         if (f.kind === 'shake' && f.delay) { setTimeout(() => effects([Object.assign({}, f, { delay: 0 })]), f.delay); continue; }

@@ -247,6 +247,18 @@ test('table layouts: a page loaded again goes back to its table where the game a
   }
   const s = await page('stackjack', {}); try { tap(s, button(s, /^New game/)); await later(60); assert.equal(s.w.sessionStorage.getItem('tl2-at-table'), null, 'only where it is asked for'); } finally { s.close(); }
 });
+test('table layouts: a card tapped once shows what it can do and tapped again does it; a number that rises out of a piece (Shadow Academy)', { skip }, async () => {
+  const p = await page('shadow-academy', {}), $ = q => p.d.querySelector(q), all = q => [...p.d.querySelectorAll(q)], st = () => p.w.APP.table.t.view, tips = () => { while ($('.t-tip')) tap(p, $('.t-tip')); };
+  try {
+    tap(p, button(p, /^A friend/)); tap(p, button(p, /^Start the duel/)); await later(60); const show = () => { const b = button(p, /show me/); if (b) tap(p, b); };
+    for (let k = 0; k < 40 && st().phase === 'shields'; k++) { show(); await later(20); tips(); const c = $('.hiding .t-card.can'); if (c) tap(p, c); await later(20); } show(); await later(40); tips();
+    assert.equal(st().phase, 'turn'); assert.equal(all('.wildbox.mine .t-card.belt').length, 6, 'five in the wild and the last chance'); assert.equal(st().magic, 5);
+    const card = () => $('.wildbox.mine .t-card.can'), t = p.w.APP.table.t; let shown = null; p.w.Element.prototype.animate = function () { if (/t-rise/.test(this.className)) shown = this.textContent; return { finished: Promise.resolve(), cancel() {}, pause() {} }; };
+    tap(p, card()); assert.ok($('.t-card.sel')); assert.ok(button(p, /^Put \d/), 'what it can do is beside it'); assert.equal(st().magic, 5, 'one tap only shows it'); tap(p, $('.wildbox.mine .t-card.sel')); assert.ok(st().magic < 5); tips();
+    t.fx([{ kind: 'rise', of: $('.fighter').closest('[data-key]').dataset.key, text: '−30' }]); assert.equal(shown, '−30'); assert.ok($('.t-rise'));
+    tap(p, button(p, /^End turn/)); if ($('.t-button.end.armed')) tap(p, $('.t-button.end')); assert.notEqual(st().turn, undefined); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
 test('say: a reaction that is to cover nothing goes to the highest free place, narrower if that helps', () => {
   const { TL, box } = world(null), rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
   const at = busy => {
