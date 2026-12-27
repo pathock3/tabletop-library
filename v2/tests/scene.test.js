@@ -189,7 +189,7 @@ test('table layouts: many saved games on the main menu, a tip, a round played ba
     tap(p, button(p, /^New Game/)); await later(60); assert.match($('.bubble').textContent, /Professor Oak/); tap(p, $('.oakcards .card, .card')); tap(p, button(p, /^Start/)); await later(1200);
     tap(p, $('[aria-label^="Viridian Forest"]')); await later(1500); assert.equal(files().length, 1, 'a game is a file of its own'); for (let k = 0; k < 30 && !(g().battle && g().battle.cols.length); k++) await later(200); assert.equal(g().phase, 'battle');
     for (let k = 0; k < 40 && !$('.tipoak'); k++) await later(200); assert.match($('.tipoak').textContent, /They put a card down|A shiny/); const before = g().battle.stage; tap(p, button(p, /^OK/)); assert.ok(!$('.tipoak'), 'told once'); assert.equal(g().battle.stage, before, 'OK is only OK');
-    tap(p, $('[aria-label=Menu]')); tap(p, button(p, /^Pokédex/)); assert.ok($('.dxgrid')); tap(p, $('.dxc.got')); assert.equal(p.d.querySelectorAll('.t-shade').length, 2, 'the card lies over the list'); tap(p, p.d.querySelectorAll('.t-shade')[1].querySelector('.sheet')); assert.equal(p.d.querySelectorAll('.t-shade').length, 1, 'and closes back to it');
+    tap(p, $('[aria-label=Menu]')); tap(p, button(p, /^Pokédex/)); assert.ok($('.dxgrid')); tap(p, p.d.querySelector('.dexbox')); /* its film is over */ tap(p, $('.dxc.got')); assert.equal(p.d.querySelectorAll('.t-shade').length, 2, 'the card lies over the list'); tap(p, p.d.querySelectorAll('.t-shade')[1].querySelector('.sheet')); assert.equal(p.d.querySelectorAll('.t-shade').length, 1, 'and closes back to it');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

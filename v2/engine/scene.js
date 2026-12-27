@@ -68,7 +68,7 @@
      t.mark(keys, look, ms, value)  parts and pieces that have a look for a while (a tile that goes up in smoke); t.marked(key) -> { look, value } or null
      t.safe  { top, bottom }: what a tablet's status bar and home bar take off the table, in px
      t.at(key)  where a part or a piece stood when the table was last drawn: { x, y, w, h }, its middle and its size
-     t.film(name, …)  a short film above the table, t.filming (scene-film.js)
+     t.film(name, …)  a short film above the table, t.filming, t.into: going into a little screen (scene-film.js)
      t.tell()  every number that is counting up (t.count) is there at once      t.hold(on)  the next computer player waits for a tap      t.hurry()  it plays its turn out at once
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
      t.measure(key, inside)  t.ruler(look)  t.flicked(key)   sizes that follow from the page itself, and drawings that flick (scene-measure.js)
@@ -314,7 +314,7 @@
       open(name, arg, over) { sheet = { name, arg, under: over ? sheet : null }; redraw(); }, close() { sheet = (sheet && sheet.under) || null; redraw(); },
       toast(text, ms) { toast = text; toastOn = null; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || S.toast || 1500); },
       lay: TL.scene.loose && TL.scene.loose.lay, within: (name, e, margin) => TL.scene.loose.within(loose, name, e, margin),
-      hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
+      hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, into: (...a) => TL.scene.film.into(...a), tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
       unpick() { picks = {}; redraw(); },
       copy(text) { try { if (root.navigator.clipboard) { root.navigator.clipboard.writeText(text).catch(() => {}); return true; } } catch (e) { /* the old way */ }
         const a = doc.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; doc.body.appendChild(a); a.select(); let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { /* not here */ } a.remove(); return ok; },
@@ -442,7 +442,7 @@
     let left = null;
     function shoot(name, x) { if (name === null) { cut(); return false; } if (t.still() && !(x.told && t.speed() >= .1)) return false; cut(); film = { name, x, on: null, settling: false }; if (!telling) redraw(); return true; }
     function roll() {
-      const f = film, made = f.x.make ? f.x.make(where) : [], actors = made && t.still() ? made.map(a => Object.assign({}, a, { moves: [] })) : made, sp = t.speed(); f.k = 0; f.ts = actors ? (f.x.moments || []).map(([ms], i) => setTimeout(() => { if (film === f) { moments(f, i + 1); redraw(); } }, ms * sp)) : []; f.on = actors ? TL.scene.film.play(R, actors, { find, draw: c.draw, css, speed: sp }) : { stop() {} };
+      const f = film, made = f.x.make ? f.x.make(where) : [], actors = made && t.still() ? made.map(a => Object.assign({}, a, { moves: [] })) : made, sp = t.speed(); f.k = 0; f.ts = actors ? (f.x.moments || []).map(([ms], i) => setTimeout(() => { if (film === f) { moments(f, i + 1); redraw(); } }, ms * sp)) : []; f.on = actors ? TL.scene.film.play(R, actors, { find, draw: c.draw, css, speed: sp, high: f.x.high }) : { stop() {} };
       const over = () => { f.settling = true; left = f.on.stop(); moments(f); telling++; try { if (f.x.landed) f.x.landed(t); } finally { telling--; } redraw(); left = null; if (film === f) f.timer = setTimeout(() => { if (film === f) wrap(); }, (f.x.settle || 0) * sp); };
       f.timer = setTimeout(() => { if (film === f) over(); }, actors ? f.x.ms * sp : 0);
     }

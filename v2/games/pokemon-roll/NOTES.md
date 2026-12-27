@@ -15,6 +15,8 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2).
 - The other side plays exactly as before (Easy, Normal or Master, chosen on the new-game screen as "The other trainers").
 - The old screen's helpers: a lone card with one place to go goes down by itself (not after you took it back); Auto-assign when every die shows the same number; Fight! hands out the dice when there is nothing to decide; catching a card goes straight back to the map; the next round starts by itself after a moment.
 - A gym leader's signature Pokémon comes out with its line. Where the whole team is out from the start (Brock; or you own few Pokémon), the line says it is their signature Pokémon instead (`sigFirst`, Patrick, December 27, 2026).
+- The Pokédex button plays a film (`openDex` in `table.js`): a Pokédex comes up, opens, and you go into its screen, which is the Pokédex itself (Patrick, December 27, 2026). A touch skips it.
+- In a fight the buttons at the top right stand in one line, the menu in the corner; on a phone the other two are under it (Patrick, December 27, 2026).
 - Once the other side puts a Pokémon down, yours are locked in: "the matchups are locked in once Brock reveals his second" (Patrick, December 27, 2026). You can only move, swap or take back what you sent out since then (`fresh`). At a place, a card may still move while someone has no opponent across from it (`movable` in `rules.js`), or the fight could not start. v1 left them loose until Fight!.
 - Misty and Lt. Surge have three Pokémon, two out at a time (Patrick, December 27, 2026; Surge had four). Surge's level points went from 10-12 to 9-11, what they were when he had three before.
 - Games saved on the earlier /v2/ page (up to five) come over as saved games.

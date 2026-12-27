@@ -14,17 +14,16 @@
     + '.tlm-back{position:fixed;inset:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;padding:max(22px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(8,5,3,.6)}'
     + '@media (min-width:600px){.tlm-back{justify-content:flex-end}}'
     + '.tlm{width:min(440px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px;border:1px solid #4a3524;border-radius:20px;background:#271a12;color:#f1e6d2;box-shadow:0 24px 60px rgba(0,0,0,.6);font:17px/1.35 ' + font + ';text-align:left}'
-    + '.tlm-top{display:flex;align-items:center;justify-content:space-between;padding:0 0 6px 8px}.tlm-top h2{margin:0;font-size:24px}'
-    + '.tlm-x{width:48px;height:48px;border:0;border-radius:14px;background:#3a281b;color:#f1e6d2;font:700 20px ' + font + ';cursor:pointer}'
+    + '.tlm{outline:0}.tlm-top{padding:0 0 6px 8px}.tlm-top h2{margin:0;font-size:24px}'
     // the menu's panel: one section under the other
-    + '.tlm-menu{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr);width:min(480px,100%);box-sizing:border-box;padding:18px}.tlm-menu .tlm-top{order:-2;padding:0 0 0 4px}.tlm-menu .tlm-top h2{font-size:28px}.tlm-menu .tlm-x{width:52px;height:52px}'
+    + '.tlm-menu{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr);width:min(480px,100%);box-sizing:border-box;padding:18px}.tlm-menu .tlm-top{order:-2;padding:0 0 0 4px}.tlm-menu .tlm-top h2{font-size:28px}'
     + '.tlm-card{min-width:0;box-sizing:border-box;padding:18px;border:1px solid #4a3524;border-radius:18px;background:#35241a}.tlm-card h3{margin:0;font-size:22px;line-height:1.25}.tlm-menu .tlm-card p{margin:4px 0 0;overflow-wrap:anywhere}.tlm-card .dim{color:#b9a78b}.tlm-card .ok{color:#8ed47c}.tlm-card .warn{color:#ffb15e}'
     + '.tlm-line{display:flex;align-items:center;gap:16px}.tlm-line>span{flex:1;min-width:0}.tlm-line small{display:block;margin-top:2px;font-size:17px;color:#b9a78b;overflow-wrap:anywhere}label.tlm-line{cursor:pointer}'
     + '.tlm-sw{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:68px;height:40px;margin:0;border-radius:20px;background:#5a4634;cursor:pointer;transition:background .15s}.tlm-sw::after{content:"";position:absolute;top:4px;left:4px;width:32px;height:32px;border-radius:50%;background:#f1e6d2;transition:transform .15s}.tlm-sw:checked{background:#f5a524}.tlm-sw:checked::after{transform:translateX(28px)}.tlm-sw:disabled{opacity:.45;cursor:default}'
     + '.tlm-prog{height:8px;margin-top:14px;border-radius:4px;background:#160e09;overflow:hidden}.tlm-prog i{display:block;height:100%;background:#f5a524}'
     + '.tlm-do{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.tlm-b{flex:1 1 100%;min-height:54px;padding:8px 16px;border:0;border-radius:14px;background:#503826;color:#f1e6d2;font:700 18px/1.2 ' + font + ';cursor:pointer;touch-action:manipulation}.tlm-b.go{background:#f5a524;color:#1b130e}.tlm-b.small{flex:none}.tlm-b.quiet{flex-basis:100%;background:none;color:#f5a524}'
     + '@media (prefers-reduced-motion:reduce){.tlm-sw,.tlm-sw::after{transition:none}}'
-    + '.tlm-btn:focus-visible,.tlm a:focus-visible,.tlm-x:focus-visible,.tlm-menu :focus-visible{outline:3px solid #f5a524;outline-offset:2px}';
+    + '.tlm-btn:focus-visible,.tlm a:focus-visible,.tlm-menu :focus-visible{outline:3px solid #f5a524;outline-offset:2px}';
   document.head.appendChild(css);
   var bar = document.createElement('div'); bar.className = 'tlm-bar';
 
@@ -72,16 +71,16 @@
   function open() {
     if (back) return;
     back = document.createElement('div'); back.className = 'tlm-back';
-    back.innerHTML = '<div class="tlm tlm-menu" role="dialog" aria-modal="true" aria-labelledby="tlm-h"><div class="tlm-top"><h2 id="tlm-h">Menu</h2><button type="button" class="tlm-x" aria-label="Close">\u2715</button></div>'
+    back.innerHTML = '<div class="tlm tlm-menu" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tlm-h"><div class="tlm-top"><h2 id="tlm-h">Menu</h2></div>'
       + '<section class="tlm-card" id="offline"><label class="tlm-line"><span><h3>Offline mode</h3><small>Play without the internet.</small><small class="tlm-state" role="status"></small></span><input type="checkbox" role="switch" class="tlm-sw" aria-label="Offline mode"></label><div class="tlm-prog" hidden><i></i></div><p class="dim" hidden></p></section>'
       + '<section class="tlm-card" id="sync" aria-label="Sync saves"></section></div>';
     document.body.appendChild(back); document.documentElement.style.overflow = 'hidden';
     drawOffline(); look(); poll = setInterval(function () { if (!st || !whole(st)) look(); }, 3000);
     if (window.TLSyncPanel) window.TLSyncPanel.mount($('#sync')); else $('#sync').remove();
     $('#offline input').addEventListener('change', function (e) { if (st && !busy) choose(e.target.checked); });
-    // the X, or a tap on the shelf beside it (not while a sync link waits for an answer: it would be lost)
-    back.addEventListener('click', function (e) { if (e.target.closest('.tlm-x') || (e.target === back && !$('.tlm-card.first'))) close(); });
-    $('.tlm-x').focus({ preventScroll: true });
+    // a tap on the shelf beside it closes it; there is no X (Patrick, 2026-12-27) (not while a sync link waits for an answer: it would be lost)
+    back.addEventListener('click', function (e) { if (e.target === back && !$('.tlm-card.asks')) close(); });
+    back.firstChild.focus({ preventScroll: true });
   }
   function close() { if (!back) return; clearInterval(poll); if (window.TLSyncPanel) window.TLSyncPanel.unmount(); back.remove(); back = null; document.documentElement.style.overflow = ''; btn.focus({ preventScroll: true }); }
   btn.addEventListener('click', open);

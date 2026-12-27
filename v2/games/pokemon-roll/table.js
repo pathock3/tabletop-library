@@ -403,7 +403,7 @@ const PokemonRollTable = (() => {
     const ready = S.assign && !S.wait && !S.rolling && !v.slide && !S.asking && b.gmReady && (E.readyToGo(b, 0) || noDecision(b)), back = S.wait && !b.rolled && E.living(b, 0).length > 1, gone = t.marked('fan');
     const ball = back ? btn('', 'ib pball' + (v.returning ? ' on' : ''), { key: 'back', kids: box('ballmark'), label: 'Return a Pokémon', run: t => { t.v.returning = !t.v.returning; t.v.slide = null; } }) : null;
     return box('bt', [box('board', cols, Object.assign({ key: 'board' }, zoom)),
-      box('rail' + (ready ? ' rgo' : ''), [box('rtop', RW >= 150 && ball ? [ball, leaveButton(S), menuButton()] : [ball, leaveButton(S), menuButton()]), trainer, box('rmid', [box('status', words), box('dice', myDice(t, S))]), box('acts', buttons), me], Object.assign({ key: 'rail', style: { width: RW + 'px', '--dw': (RW >= 200 ? 78 : RW >= 150 ? 62 : 46) + 'px' } }, ready ? { run: t => { if (t.v.die != null || t.v.tweak != null) t.v.die = t.v.tweak = null; else act(t, { t: '_go' }); } } : null)),
+      box('rail' + (ready ? ' rgo' : ''), [box('rtop', [ball, leaveButton(S), menuButton()]), trainer, box('rmid', [box('status', words), box('dice', myDice(t, S))]), box('acts', buttons), me], Object.assign({ key: 'rail', style: { width: RW + 'px', '--dw': (RW >= 200 ? 78 : RW >= 150 ? 62 : 46) + 'px', '--ib': (RW >= 200 ? 60 : RW >= 160 ? 45 : RW >= 150 ? 62 : 47) + 'px' } }, ready ? { run: t => { if (t.v.die != null || t.v.tweak != null) t.v.die = t.v.tweak = null; else act(t, { t: '_go' }); } } : null)),
       phase, gone ? box('fanaway', fan(t, gone.value, gone.value.cards), { key: 'fanaway', style: { height: gone.value.HH + 'px' } }) : null, t.marked('deck') ? box('pilebay deckaway', t.marked('deck').value.top, { key: 'deckaway', style: t.marked('deck').value.at }) : null], { key: 'fighting' });
   }
 
@@ -516,8 +516,24 @@ const PokemonRollTable = (() => {
       box('dock', [btn('Keep playing', 'btn big', { key: 'on', run: t => t.play({ move: 'keepgoing' }) }), btn('Main menu', 'btn big alt', { key: 'home', do: 'home' })])], { key: 'won' });
   }
 
+  // the Pokédex comes up, its lid swings open, its screen lights up, and you go into it: what is on the little screen is the Pokédex itself
+  function openDex(t) {
+    t.open('dex');
+    t.film('dex', { ms: 1850, high: true, make(at) {
+      const r = at('dexbox'); if (!r) return null;
+      const k = Math.min(.4 * t.H / r.h, .56 * t.W / r.w), w = r.w * k, h = r.h * k, u = Math.sqrt(w * h) / 100, small = { x: t.W / 2, y: t.H / 2 - 3 * u, w, h }, go = t.into(small, r, { ms: 620, delay: 1160 });
+      return [{ on: 'dexbox', moves: [go.page, { ms: 700, keys: [{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }] }] },
+        Object.assign({ look: 'pdex', style: { '--u': u + 'px' }, kids: box('pdin', [box('pdbody', [box('pdlens'), ['r', 'y', 'g'].map(c => box('pdled ' + c)), box('pdbtn'), box('pdbar'), box('pdpad')]), box('pdscr'), box('pdlid', [box('pdf'), box('pdb')])]),
+          moves: [go.frame, { ms: 200, delay: 1640, keys: [{ opacity: 1 }, { opacity: 0 }] },
+            { of: '.pdin', ms: 400, ease: 'pop', keys: [{ transform: `translateY(${t.H * .7}px) rotate(-10deg)` }, { transform: 'none' }] },
+            { of: '.pdlens', ms: 360, delay: 380, keys: [{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }, { filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }] },
+            { of: '.pdlid', ms: 460, delay: 500, ease: 'inout', keys: [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-165deg)' }] },
+            { of: '.pdscr', ms: 260, delay: 900, keys: [{ opacity: 1, background: '#0c1a22' }, { opacity: 1, background: '#d8fbff', offset: .35 }, { opacity: 0, background: '#d8fbff' }] }] }, small)];
+    } });
+  }
+
   // ---------------- the pop-ups ----------------
-  const sheet = (kids, o) => ({ look: 'plain', kids: box('sheet' + (o && o.tall ? ' column' : ''), kids, Object.assign({ close: true, self: true }, o)) }), panel = (kids, look, style) => box('box' + (look ? ' ' + look : ''), kids, { style }), h2 = (w, o) => text(w, 'h2', o), cap = (w, size) => text(w, 'hcap', size ? { style: { fontSize: size + 'px' } } : undefined);
+  const sheet = (kids, o) => ({ look: 'plain', kids: box('sheet' + (o && o.tall ? ' column' : ''), kids, Object.assign({ close: true, self: true }, o)) }), panel = (kids, look, style, key) => box('box' + (look ? ' ' + look : ''), kids, key ? { style, key } : { style }), h2 = (w, o) => text(w, 'h2', o), cap = (w, size) => text(w, 'hcap', size ? { style: { fontSize: size + 'px' } } : undefined);
   const COLUMN = w => ({ maxWidth: w + 'px', display: 'flex', flexDirection: 'column', gap: '12px' }), close = (words = 'Close', look = 'btn ghost') => btn(words, look, { close: true });
   const sprites = (list, px) => list.map(c => pic(mon(c.id, c.sh), 'pix', { style: { width: px } }));
   const byType = m => Object.keys(m).sort((a, b) => m[b] - m[a] || (a < b ? -1 : 1)).map(k => box('eyerow', [box('tyb', el(k).icon, { style: { background: el(k).color } }), box('plainbox', box('b', k)), box('tycount', String(m[k]))]));
@@ -527,7 +543,7 @@ const PokemonRollTable = (() => {
     told: (t, x) => Object.assign(sheet(panel([h2(x.h), cap(x.p, 20), close('OK', 'btn')], '', COLUMN(x.wide || 440))), { shade: 'high' }),
     explain: (t, x) => sheets.told(t, explain(x.id, x.p, x.i)),
     big: (t, c) => Object.assign(sheet(box('one', card({ id: c.id, sh: c.sh }, { cw: biggest(t, 90, 700), big: true, anim: 'loop', fresh: true, at: 'big' + c.id + (c.sh ? 's' : '') }))), { shade: 'high' }),          // (over Professor Oak's tip too)
-    menu: t => { const inside = !!(t.view.g && t.view.g.battle); const rows = t.menu(['engine'], 'btn alt'), undo = q => (q.key === 'menu-undo'); return sheet(panel([h2('Menu'), rows.filter(undo), btn('How to Play', 'btn alt', { open: 'help' }), btn('Settings', 'btn alt', { do: 'settings', shut: true }), btn('Pokédex', 'btn alt', { open: 'dex' }), inside ? null : btn('Hall of Fame', 'btn alt', { open: 'records' }), rows.filter(q => !undo(q)), btn('Save & main menu', 'btn', { do: 'home', at: { deal: inside || t.view.g.phase !== 'map' ? undefined : false }, also: t => { t.v.trip = (t.v.trip || 0) + 1; t.v.deal = undefined; } }), close()], 'menubox', { maxWidth: '420px' }), { shrink: { key: ['pr:menu', rows.length, inside, t.W, viewH(t)].join(':'), of: '.menubox', least: .55 } }); },          // (every row fits, however low the screen)
+    menu: t => { const inside = !!(t.view.g && t.view.g.battle); const rows = t.menu(['engine'], 'btn alt'), undo = q => (q.key === 'menu-undo'); return sheet(panel([h2('Menu'), rows.filter(undo), btn('How to Play', 'btn alt', { open: 'help' }), btn('Settings', 'btn alt', { do: 'settings', shut: true }), btn('Pokédex', 'btn alt', { key: 'dex', run: openDex }), inside ? null : btn('Hall of Fame', 'btn alt', { open: 'records' }), rows.filter(q => !undo(q)), btn('Save & main menu', 'btn', { do: 'home', at: { deal: inside || t.view.g.phase !== 'map' ? undefined : false }, also: t => { t.v.trip = (t.v.trip || 0) + 1; t.v.deal = undefined; } }), close()], 'menubox', { maxWidth: '420px' }), { shrink: { key: ['pr:menu', rows.length, inside, t.W, viewH(t)].join(':'), of: '.menubox', least: .55 } }); },          // (every row fits, however low the screen)
     dice: t => { const n = E.slots(t.view.g); return sheet(panel([box('infoi', 'i'), h2('🎲 ×' + n), cap('This is how many dice you have, which is how many Pokémon you may use at once. Defeat gym leaders to earn more.', 22)], 'hbox', { height: 'auto', maxWidth: '520px' })); },
     // your cards: picked up from the pile and splayed across the table like a hand; tap one to see it big, tap the table to put them back
     coll(t) {
@@ -554,7 +570,7 @@ const PokemonRollTable = (() => {
       const by = dexList(), nums = dexNums(), seen = keep('dex') || {}, cg = keep('dexcaught') || {}, got = new Set(Object.values(C).filter(c => cg[c.id]).map(c => c.dex)), f = t.v.dexf || '', ball = box('pbi');
       return sheet(panel([h2('Pokédex'), box('dxcount', [box('words', `${nums.filter(d => seen[d]).length} of ${nums.length} seen`), box('words', [ball, `${nums.filter(d => got.has(d)).length} of ${nums.length} caught`])]),
         box('dxfilter', [['seen', 'Seen'], ['caught', 'Caught']].map(([k, l]) => btn('', 'chip' + (f === k ? ' on' : ''), { key: k, kids: [k === 'caught' ? [ball, ' '] : null, l], run: t => { t.v.dexf = t.v.dexf === k ? '' : k; } }))),
-        box('dxgrid', nums.map(d => { const k = !!seen[d], mine = got.has(d), dim = f === 'seen' ? !k : f === 'caught' ? !mine : false; return box('dxc' + (k ? ' got' : '') + (dim ? ' dim' : '') + (f === 'caught' && k && !mine ? ' grey' : ''), [k ? pic(png(D.art[d].n), 'pix') : box('dxq', '?'), box('no', 'No. ' + String(d).padStart(3, '0')), box('b', k ? by[d].name : '???')], k ? { open: 'dexcard', arg: { d }, over: true } : null); })), close('Done', 'btn')], 'hbox dexbox', { maxWidth: '760px', maxHeight: '92vh', overflow: 'auto' }));
+        box('dxgrid', nums.map(d => { const k = !!seen[d], mine = got.has(d), dim = f === 'seen' ? !k : f === 'caught' ? !mine : false; return box('dxc' + (k ? ' got' : '') + (dim ? ' dim' : '') + (f === 'caught' && k && !mine ? ' grey' : ''), [k ? pic(png(D.art[d].n), 'pix') : box('dxq', '?'), box('no', 'No. ' + String(d).padStart(3, '0')), box('b', k ? by[d].name : '???')], k ? { open: 'dexcard', arg: { d }, over: true } : null); })), close('Done', 'btn')], 'hbox dexbox', { maxWidth: '760px', maxHeight: '92vh', overflow: 'auto' }, 'dexbox'));
     },
     // every version of a Pokémon: its card, and beside it the back it is found under; a version you never had is a silhouette
     dexcard(t, { d }) {
@@ -606,7 +622,7 @@ const PokemonRollTable = (() => {
       return sheet([box('one', card({ id: c.id, sh: c.sh }, { cw: biggest(t, 130, 760), big: true, anim: 'loop', fresh: true, at: 'seen' + x.k, key: 'seen' + x.k })), box('hnav', [many ? btn('◀', 'ib', { run: t => step(t, -1) }) : null, close('Close', 'btn'), many ? btn('▶', 'ib', { run: t => step(t, 1) }) : null])]);
     },
     // ---- on the main menu ----
-    more: () => sheet(panel([h2('More'), btn('How to Play', 'btn alt', { open: 'help' }), btn('Hall of Fame', 'btn alt', { open: 'records' }), btn('Pokédex', 'btn alt', { open: 'dex' }), btn('Settings', 'btn alt', { do: 'settings', shut: true }), close()], '', COLUMN(420))),
+    more: () => sheet(panel([h2('More'), btn('How to Play', 'btn alt', { open: 'help' }), btn('Hall of Fame', 'btn alt', { open: 'records' }), btn('Pokédex', 'btn alt', { key: 'dex', run: openDex }), btn('Settings', 'btn alt', { do: 'settings', shut: true }), close()], '', COLUMN(420))),
     // the saved games: tap one to carry on; the red cross deletes it (tap twice)
     slots(t) {
       const l = saved(t); if (!l.length) return null;

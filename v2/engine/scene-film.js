@@ -12,6 +12,9 @@
        ms: how long until its actors go. landed(t): called then. settle: how long the table is left as it is after that. then(t): what follows (the turn ends, say)
        moments: [[ms, t => …], …]      what happens on the table itself meanwhile (a card is hit); a touch that ends the film brings those that are left, in their order
        lets: true: a part that can be touched still answers a touch. told: true: it tells what happened, so it is played with reduced motion too (nothing moves then, its moments come in time)
+       high: true: above the pop-ups too (one that opens while the film plays)
+     t.into(small, big, { ms, delay, ease })  -> { frame, page }      going into a screen: the moves for a thing with a little screen in it (small: { x, y, w, h }, its middle and size; the thing is an
+                    actor with just that place and size, the rest of it sticks out) and for the part that is on that screen (big: where that part really stands). They grow as one, until the part is itself
      t.film(null)   the film is over, and nothing more of it is called
      t.filming      { name, value, settling } while it plays, else null: so the table can leave out what the film is showing
    ===================================================================== */
@@ -19,8 +22,8 @@
   'use strict';
   const S = root.TL.scene, EASE = { in: 'cubic-bezier(.55,0,.9,.5)', out: 'cubic-bezier(.15,.7,.3,1)', inout: 'cubic-bezier(.45,0,.2,1)', pop: 'cubic-bezier(.2,1.5,.4,1)' };
   // R: the table's root; find(key): its element; draw(parts): what they look like; speed: 1 as written, .5 twice as fast. stop() takes everything away
-  function play(R, actors, { find, draw, css, speed }) {
-    const doc = R.ownerDocument, layer = doc.createElement('div'), runs = []; layer.className = 't-film'; layer.dataset.fx = '1'; layer.setAttribute('aria-hidden', 'true');
+  function play(R, actors, { find, draw, css, speed, high }) {
+    const doc = R.ownerDocument, layer = doc.createElement('div'), runs = []; layer.className = 't-film' + (high ? ' high' : ''); layer.dataset.fx = '1'; layer.setAttribute('aria-hidden', 'true');
     const px = n => n.toFixed(1) + 'px', todo = [];
     for (const a of actors) {
       let e;
@@ -38,7 +41,11 @@
       for (const r of runs) { try { r.cancel(); } catch (e) { /* it is over */ } } layer.remove(); return left;
     } };
   }
-  S.film = { play, css: `
-.t-film { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; } .t-film > * { position: absolute; will-change: transform, opacity; }
+  function into(small, big, o) {
+    const x = Object.assign({ ms: 600, delay: 0, ease: 'inout' }, o), dx = big.x - small.x, dy = big.y - small.y, go = (a, b) => ({ ms: x.ms, delay: x.delay, ease: x.ease, keys: [{ transform: a }, { transform: b }] });
+    return { frame: go('translate(0px,0px) scale(1,1)', `translate(${dx}px,${dy}px) scale(${big.w / small.w},${big.h / small.h})`), page: go(`translate(${-dx}px,${-dy}px) scale(${small.w / big.w},${small.h / big.h})`, 'translate(0px,0px) scale(1,1)') };
+  }
+  S.film = { play, into, css: `
+.t-film { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; } .t-film.high { z-index: 90; } .t-film > * { position: absolute; will-change: transform, opacity; }
 ` };
 })(typeof window !== 'undefined' ? window : globalThis);

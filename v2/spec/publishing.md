@@ -35,7 +35,7 @@ Why this way:
 
 ## The library's one menu
 
-`engine/offline/menu.js`: a panel over the shelf, in one column, that holds its settings itself (Patrick, December 27, 2026: clearer, and "over the tabletop library, not a separate screen"): Offline mode and Sync saves (`engine/offline/sync-panel.js`). Profiles are not in it: they have a button of their own beside it (`engine/offline/profiles-shelf.js`). A new option gets a section of its own there, never a link on the page.
+`engine/offline/menu.js`: a panel over the shelf, in one column, that holds its settings itself (Patrick, December 27, 2026: clearer, and "over the tabletop library, not a separate screen"): Offline mode and Sync saves (`engine/offline/sync-panel.js`). Profiles are not in it: they have a button of their own beside it (`engine/offline/profiles-shelf.js`). A tap on the shelf closes either panel; neither has an X (December 27, 2026). A new option gets a section of its own there, never a link on the page.
 
 - Sync saves is Turn on or I have a sync link; once on, Add a device, Restore an earlier save and Turn off. It syncs by itself and when the menu opens, so there is no Sync now, and no new code to make: Turn off everywhere ends the old link.
 - `/offline/` was the page for both. It sends old links on to the menu, a sync link with its code.

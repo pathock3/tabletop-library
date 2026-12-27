@@ -44,15 +44,14 @@ function open(f, { online = true } = {}) {
   return { w: dom.window, d, $, close: () => dom.window.close() };
 }
 
-test('menu: a panel over the shelf with offline mode and syncing, no profiles and no links; closes by the X, Escape and a tap beside it', { skip }, () => {
+test('menu: a panel over the shelf with offline mode and syncing, no profiles and no links; closes by a tap beside it or Escape, and has no X', { skip }, () => {
   const p = open('v2/index.html'), menu = () => p.$('.tlm-menu'), show = () => { p.$('.tlm-btn').click(); assert.ok(menu()); };
   assert.equal(menu(), null); show(); assert.ok(p.$('a.box'), 'the shelf is still there under it');
   assert.equal(p.d.querySelectorAll('.tlm-menu a').length, 0); assert.doesNotMatch(menu().textContent, /profile|playing as|engine|Version [12]|beta/i);
   assert.ok(p.$('#offline input[role=switch]')); assert.match(p.$('#sync').textContent, /Sync saves/); assert.equal(p.d.querySelectorAll('#sync button').length, 2);
   p.$('#offline h3').click(); assert.ok(menu(), 'a tap inside leaves it open');
-  p.$('.tlm-x').click(); assert.equal(menu(), null); assert.equal(p.d.activeElement, p.$('.tlm-btn'));
+  assert.equal(p.$('.tlm-x'), null); p.$('.tlm-back').click(); assert.equal(menu(), null); assert.equal(p.d.activeElement, p.$('.tlm-btn'));
   show(); p.d.dispatchEvent(new p.w.KeyboardEvent('keydown', { key: 'Escape' })); assert.equal(menu(), null);
-  show(); p.$('.tlm-back').click(); assert.equal(menu(), null);
   p.w.location.hash = '#sync=' + 'a'.repeat(30); p.w.dispatchEvent(new p.w.Event('hashchange')); assert.match(menu().textContent, /Link this device\?/); p.$('.tlm-back').click(); assert.ok(menu(), 'a sync link is not lost by a tap beside it');
   p.close();
 });
@@ -81,7 +80,7 @@ test('shelf: who is playing is beside the menu; adding, renaming, picking and de
   click($('.tlp-btn')); assert.match($('.tlm h2').textContent, /Who is playing/); assert.equal($('[data-do=delete]'), null, 'the only one cannot be deleted');
   click($('[data-do=name]')); type('Patrick'); assert.match($('.tlp-btn').textContent, /Patrick/);
   click($('[data-do=add]')); type('patrick'); assert.match($('.tlp-why').textContent, /already/); type('Emily <b>'); assert.equal($('.tlm'), null); assert.match($('.tlp-btn').textContent, /Emily <b>/); assert.notEqual(P.now(), 'main');
-  w.localStorage.setItem('tl2-' + P.space('stackjack') + '-game', 'x'); click($('.tlp-btn')); assert.equal(d.querySelectorAll('.tlp-row').length, 2); assert.match($('.tlp-pick[aria-current]').textContent, /Playing now.*Stackjack/);
+  w.localStorage.setItem('tl2-' + P.space('stackjack') + '-game', 'x'); click($('.tlp-btn')); assert.equal(d.querySelectorAll('.tlp-row').length, 2); assert.match($('.tlp-pick[aria-current]').textContent, /Playing now$/); assert.doesNotMatch($('.tlm').textContent, /played|Stackjack|saves|records/i);
   click(d.querySelectorAll('[data-do=delete]')[1]); assert.match($('.tlm').textContent, /saves, campaigns, records and settings in Stackjack/); click($('[data-do=list]')); assert.equal(P.list().length, 2);
   click(d.querySelectorAll('[data-do=delete]')[1]); click($('[data-do=gone]')); assert.equal(P.list().length, 1); assert.match($('.tlp-btn').textContent, /Patrick/); assert.equal(w.localStorage.getItem('tl2-' + P.space('stackjack') + '-game'), null);
   w.close();

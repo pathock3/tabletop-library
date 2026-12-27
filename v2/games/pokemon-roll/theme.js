@@ -441,8 +441,11 @@ const PokemonRollTheme = String.raw`
 .pickbar .btn[disabled] { opacity:.35; }
 .pwarn { font:800 17px system-ui;color:#ffd23f; }
 .pickbar { flex-direction:column; }
-.rail .rtop { flex-wrap:wrap;gap:8px;justify-content:flex-end; }
-.rail .rtop .ib { width:62px;height:62px; }
+/* the buttons in one line, the menu in the corner; a rail too narrow for three (a phone) puts the other two under it, never above */
+.rail .rtop { flex-wrap:wrap-reverse;gap:5px;justify-content:flex-end; }
+.rail .rtop .ib { flex:none;box-sizing:border-box;width:var(--ib);height:var(--ib);min-width:0;padding:0;font-size:calc(var(--ib)*.54);border-radius:calc(var(--ib)*.28); }
+.rail .rtop .ib.armed { font-size:calc(var(--ib)*.32)!important; }
+.rail .rtop .ballmark { box-sizing:border-box;width:calc(var(--ib)*.72);height:calc(var(--ib)*.72); }
 img { object-fit:contain; }
 .dxc img { width:56px;height:56px; }
 .pbi { display:inline-block;width:22px;height:22px;border-radius:50%;border:3px solid #14110f;background:linear-gradient(#e53935 0 46%,#14110f 46% 54%,#fff 54%);position:relative;vertical-align:middle;margin-right:6px;box-sizing:border-box; }
@@ -606,6 +609,20 @@ img { object-fit:contain; }
 .bt.pl .prail { z-index:21; }          /* over the hand, whose strip is as wide as the screen: else it takes the touch meant for Fight! */
 .bt.pl .board { z-index:1; }
 .pfan .pc.sel, .pfan .pc.up { z-index:30; }
+/* the Pokédex that opens (openDex in table.js): .pdex is its screen, everything else stands around it; --u is a hundredth of the screen */
+.pdex { overflow:visible; } .pdin { position:absolute;inset:0;perspective:calc(var(--u)*420); }
+.pdbody { position:absolute;left:calc(var(--u)*-13);right:calc(var(--u)*-13);top:calc(var(--u)*-36);bottom:calc(var(--u)*-42);border:solid #d32f2f;border-width:calc(var(--u)*36) calc(var(--u)*13) calc(var(--u)*42);border-radius:calc(var(--u)*9);box-shadow:0 0 0 calc(var(--u)*1.2) #5f0f0f,0 calc(var(--u)*6) calc(var(--u)*14) #000a; }
+.pdbody::before { content:'';position:absolute;inset:calc(var(--u)*-6);border:calc(var(--u)*6) solid #e3e7ea;border-radius:calc(var(--u)*3);box-shadow:0 0 0 calc(var(--u)*1) #5f0f0f,inset 0 0 0 calc(var(--u)*1) #26323a; }
+.pdlens { position:absolute;left:calc(var(--u)*-6);top:calc(var(--u)*-32);width:calc(var(--u)*20);height:calc(var(--u)*20);box-sizing:border-box;border-radius:50%;border:calc(var(--u)*2.4) solid #fff;background:radial-gradient(circle at 34% 30%,#e1f7ff 0 14%,#4fc3f7 30%,#0277bd 78%);box-shadow:0 0 0 calc(var(--u)*1) #5f0f0f; }
+.pdled { position:absolute;top:calc(var(--u)*-31);width:calc(var(--u)*5.5);height:calc(var(--u)*5.5);border-radius:50%;box-shadow:0 0 0 calc(var(--u)*.9) #5f0f0f; } .pdled.r { left:calc(var(--u)*20);background:#ff6b5e; } .pdled.y { left:calc(var(--u)*29);background:#ffe04a; } .pdled.g { left:calc(var(--u)*38);background:#5fd36a; }
+.pdbtn { position:absolute;left:0;bottom:calc(var(--u)*-26);width:calc(var(--u)*13);height:calc(var(--u)*13);border-radius:50%;background:#26323a;box-shadow:0 0 0 calc(var(--u)*1) #5f0f0f; }
+.pdbar { position:absolute;left:calc(var(--u)*20);bottom:calc(var(--u)*-32);width:calc(var(--u)*30);height:calc(var(--u)*16);border-radius:calc(var(--u)*2);background:#69c46d;box-shadow:0 0 0 calc(var(--u)*1) #5f0f0f; }
+.pdpad { position:absolute;right:0;bottom:calc(var(--u)*-34);width:calc(var(--u)*22);height:calc(var(--u)*22);background:linear-gradient(#26323a,#26323a) center/100% 34% no-repeat,linear-gradient(#26323a,#26323a) center/34% 100% no-repeat; }
+.pdscr { position:absolute;inset:calc(var(--u)*-.5);background:#0c1a22; }
+.pdlid { position:absolute;left:calc(var(--u)*-13);right:calc(var(--u)*-13);top:calc(var(--u)*-8);bottom:calc(var(--u)*-42);transform-origin:0 50%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d; }
+.pdf,.pdb { position:absolute;inset:0;border-radius:calc(var(--u)*3) calc(var(--u)*3) calc(var(--u)*9) calc(var(--u)*9);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 0 calc(var(--u)*1.2) #5f0f0f; }
+.pdf { background:linear-gradient(#e53935,#c62828); } .pdf::after { content:'';position:absolute;left:calc(var(--u)*10);top:46%;border:solid transparent;border-width:calc(var(--u)*7) calc(var(--u)*13) calc(var(--u)*7) 0;border-right-color:#ffd23f; }
+.pdb { background:linear-gradient(90deg,#8e1b1b,#b32626);transform:rotateY(180deg); }
 .prail .btn.big { width:calc(100% - 8px);min-width:0;box-sizing:border-box;padding:0 6px;min-height:64px;font-size:26px; }
 .st-sleep { border-color:#7986cb; }
 .st-dodge { border-color:#4dd0e1; }

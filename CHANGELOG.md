@@ -1,5 +1,8 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Dec 27):** the Pokédex button shows a Pokédex that opens, and you go into its screen. A tap skips it.
+- **The library (Patrick, Dec 27):** the profile list says only who is playing, and the menu and the profiles have no X: a tap outside closes them.
+- **Pokémon Roll! (Patrick, Dec 27):** in a battle, the three buttons at the top right stand in one line, with the menu in the corner.
 - **The old engine is gone (Patrick, Dec 27),** and so is the switch to it. Old links open the same game in the library, and progress made in the old games still comes along.
 - **The library's menu (Patrick, Dec 27)** is a panel over the shelf, in one column: Offline mode and Sync saves. Profiles keep their own button.
 - **Pokémon Roll! fixes (Patrick, Dec 27):** Fight! and the Tabletop Library button work again (something invisible lay over them), and a card can be dragged by its picture. Once the other side puts a Pokémon down, yours are locked in.

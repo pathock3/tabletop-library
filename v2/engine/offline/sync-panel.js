@@ -69,7 +69,7 @@
     if (view === 'stop') return `<h3>Turn off sync?</h3><p class="dim">Your saves stay on every device.</p>${warn()}${row(b('unlink', 'Turn off on this device', 'go'), b('forget', 'Turn off everywhere'), b('back', 'Cancel', 'quiet'))}`;
     return `${newsHTML()}<h3>Sync saves</h3><p class="dim" role="status">${state(s)}</p>${s.tooBig.length ? `<p class="warn">Too big to sync: ${esc(s.tooBig.map(nameOf).join(', '))}.</p>` : ''}${warn()}${row(b('link-show', 'Add a device', 'go'), b('history', 'Restore an earlier save'), b('stop', 'Turn off', 'quiet'))}`;
   }
-  const render = () => { if (box) { box.innerHTML = html(); box.classList.toggle('first', !!(fromLink || news || view === 'linking')); } };
+  const render = () => { if (box) { box.innerHTML = html(); box.classList.toggle('first', !!(fromLink || news || view === 'linking')); box.classList.toggle('asks', !!fromLink || view === 'linking'); } };
   const at = id => box.querySelector('#' + id);
   const run = p => { msg = ''; render(); return Promise.resolve(p).catch(e => { msg = e.message || String(e); }).then(render); };
   const link = code => { fromLink = null; apart = null; view = 'linking'; msg = ''; render(); return S.link(code).then(r => { news = linked(r); }, e => { news = { ok: false, head: 'This device could not be linked', text: e.message || String(e) }; }).then(() => { view = 'main'; render(); }); };

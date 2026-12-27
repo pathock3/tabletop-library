@@ -27,16 +27,14 @@
   var face = function (n) { return '<span class="tlp-face" aria-hidden="true">' + esc((Array.from(n)[0] || '?').toUpperCase()) + '</span>'; };
   var back = null, view = null, from = null;          // view: { is: 'list' | 'name' | 'delete', id, why }
   function chip() { var n = P.name(); btn.innerHTML = face(n) + '<span>' + esc(n) + '</span>'; btn.setAttribute('aria-label', 'Playing as ' + n + '. Change or add profiles'); }
-  function listed(g) { var t = g.map(titleOf); return t.length < 4 ? t.join(', ').replace(/, ([^,]*)$/, ' and $1') : t.slice(0, 2).join(', ') + ' and ' + (t.length - 2) + ' more'; }
-  function has(id) { var g = P.played(id, ids); return g.length ? 'Has played ' + listed(g) : 'Nothing played yet'; }
   var synced = function () { var s = window.TLSync && window.TLSync.status(); return !!(s && s.linked); };
 
   function draw() {
-    var box = back.firstChild, now = P.now(), all = P.list(), v = view, top = function (t) { return '<div class="tlm-top"><h2 id="tlp-h">' + t + '</h2><button type="button" class="tlm-x" aria-label="Close">\u2715</button></div>'; };
+    var box = back.firstChild, now = P.now(), all = P.list(), v = view, top = function (t) { return '<div class="tlm-top"><h2 id="tlp-h">' + t + '</h2></div>'; };
     var why = { blank: 'Type a name first.', taken: 'There is already a profile with that name.', full: 'This device has no room left. Delete saves or a profile you don\u2019t need first.' }[v.why];
     if (v.is === 'name') {
       box.innerHTML = top(v.id ? 'Rename ' + esc(P.name(v.id)) : 'New profile') + '<form><input class="tlp-in" maxlength="' + P.LONGEST + '" value="' + esc(v.text !== undefined ? v.text : v.id ? P.name(v.id) : '') + '" placeholder="Name" aria-label="Name" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">'
-        + (why ? '<p class="tlp-why" role="alert">' + why + '</p>' : v.id ? '' : '<p>A new profile starts every game fresh, with its own saves and records.</p>') + '<button class="tlp-b go" type="submit">' + (v.id ? 'Save the name' : 'Add and play as them') + '</button></form><button class="tlp-b" data-do="list">Cancel</button>';
+        + (why ? '<p class="tlp-why" role="alert">' + why + '</p>' : v.id ? '' : '') + '<button class="tlp-b go" type="submit">' + (v.id ? 'Save the name' : 'Add and play as them') + '</button></form><button class="tlp-b" data-do="list">Cancel</button>';
       var i = box.querySelector('input'); i.focus(); i.select(); return;
     }
     if (v.is === 'delete') {
@@ -48,21 +46,20 @@
     }
     box.innerHTML = top('Who is playing?') + all.map(function (p) {
       var on = p.id === now;
-      return '<div class="tlp-row"><button type="button" class="tlp-pick" data-id="' + p.id + '"' + (on ? ' aria-current="true"' : '') + '>' + face(p.name) + '<span>' + esc(p.name) + '<small>' + (on ? '<b>Playing now</b> \u00b7 ' : '') + esc(has(p.id)) + '</small></span></button>'
+      return '<div class="tlp-row"><button type="button" class="tlp-pick" data-id="' + p.id + '"' + (on ? ' aria-current="true"' : '') + '>' + face(p.name) + '<span>' + esc(p.name) + (on ? '<small><b>Playing now</b></small>' : '') + '</span></button>'
         + '<button type="button" class="tlp-act" data-do="name" data-id="' + p.id + '" aria-label="Rename ' + esc(p.name) + '">\u270e</button>' + (all.length > 1 ? '<button type="button" class="tlp-act" data-do="delete" data-id="' + p.id + '" aria-label="Delete ' + esc(p.name) + '">\u2715</button>' : '') + '</div>';
-    }).join('') + '<button type="button" class="tlp-b" data-do="add">+ Add a profile</button><p>Each profile has its own saves and records in every game. Sound is shared.</p>';
+    }).join('') + '<button type="button" class="tlp-b" data-do="add">+ Add a profile</button>';
   }
   function show(v) { view = v; draw(); }
   function open() {
     if (back) return; from = document.activeElement; if (window.TLShelfMenu) window.TLShelfMenu.close();
     P.refresh(); chip();
-    back = document.createElement('div'); back.className = 'tlm-back'; back.innerHTML = '<div class="tlm" role="dialog" aria-modal="true" aria-labelledby="tlp-h"></div>';
+    back = document.createElement('div'); back.className = 'tlm-back'; back.innerHTML = '<div class="tlm" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tlp-h"></div>';
     document.body.appendChild(back); show({ is: 'list' });
-    back.querySelector('.tlm-x').focus({ preventScroll: true });
+    back.firstChild.focus({ preventScroll: true });
     back.addEventListener('click', function (e) {
       if (e.target === back) return close();
       var b = e.target.closest('button'); if (!b) return;
-      if (b.className === 'tlm-x') return close();
       if (b.className === 'tlp-pick') { P.use(b.dataset.id); chip(); return close(); }
       var d = b.dataset.do;
       if (d === 'list') show({ is: 'list' }); else if (d === 'add') show({ is: 'name' }); else if (d === 'name' || d === 'delete') show({ is: d, id: b.dataset.id });
