@@ -70,3 +70,7 @@ None so far.
 - **Campaign levels are shown by name only**, never as percentages.
 - A match and a dig each play a short film, and the turn then ends by itself.
 - Earlier rulings: `v2/games/fossil-frenzy/history/DECISIONS.md`; how the opponents think: `v2/games/fossil-frenzy/history/AI.md`.
+
+## Play online
+
+- **Play online** (Patrick, December 27, 2026) is under Deal the tiles in Pass & Play: the same names and board, each on their own device.

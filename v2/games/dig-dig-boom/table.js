@@ -374,8 +374,8 @@ const DigDigBoomTable = (() => {
   }
   function prepPanel(x) {
     const { run, S, t } = x, real = run.prep, pr = prepNow(x), step = pr.step, w = Math.min(x.vw, 1180) - 48, fresh = S.is === step;
-    // how much room the cards have: on a seat of two there is nothing else, so they get nearly all of it
-    const room = extra => (x.duel ? { h: x.vh - 120 - extra / 2, up: .9, down: 1 } : { h: x.vh - 324 - extra, up: .6, down: .8 }), sizes = (places, hand, extra = 0) => { const q = room(extra), up = Math.min(q.up, fitCards(places, q.up, w, q.h * .46)); return { up, down: Math.min(q.down, fitCards(hand, q.down, w, q.h - 350 * up - 14, 12)) }; };
+    // how much room the cards have: with two seats on one screen there is nothing else, so they get nearly all of it
+    const room = extra => (x.both ? { h: x.vh - 120 - extra / 2, up: .9, down: 1 } : { h: x.vh - 324 - extra, up: .6, down: .8 }), sizes = (places, hand, extra = 0) => { const q = room(extra), up = Math.min(q.up, fitCards(places, q.up, w, q.h * .46)); return { up, down: Math.min(q.down, fitCards(hand, q.down, w, q.h - 350 * up - 14, 12)) }; };
     const place = (i, s, c, empty) => box('kslot' + (c ? '' : ' empty'), c || empty, { target: x.key('place' + i), key: x.key('place' + i), style: { width: px(250 * s), height: px(350 * s) } }), bar = text => box('kitbar', b(text)), what = btn('btn alt whatprep', 'What is this?', tap(x, 'term', { k: 'whatprep' })), pks = s => clamp(350 * s / 270, .45, 1).toFixed(3);
     let body, foot;
     if (pr.banked && (step === 'escape' || step === 'pack')) { body = box('prepstage', tally(x, pr)); foot = [what]; }
@@ -583,7 +583,8 @@ const DigDigBoomTable = (() => {
     const teach = t.v.teach === undefined || t.v.teach === null ? firstEver(t) : t.v.teach;
     return box('panel setup modepick', [headed('New game', 'menu', '‹ Main menu'), box('scroll', [box('modelist', [
       btn('modebtn', [b('Play the AI'), box('', `Compete against ${D.ai.opponents.length} AI opponents`)], { go: t => { t.save('ddb.teach', teach ? 1 : 0); t.save('ddb.played', 1); t.save('ddb.solo.save.v1', null); return { players: [{ kind: 'human', name: 'You' }] }; } }),
-      btn('modebtn', [b('Two players'), box('', 'One iPad, sitting across from each other')], { run: t => goTo(t, 'duelnames') })]),
+      btn('modebtn', [b('Two players'), box('', 'One iPad, sitting across from each other')], { run: t => goTo(t, 'duelnames') }),
+      btn('modebtn', [b('Play online'), box('', 'Two players, each on your own device')], { do: 'versus' })]),
       btn('teachbox', [box('tick', teach ? '✓' : ''), box('', 'Teach me how to play')], { on: teach, run: t => { t.v.teach = !teach; } })])]);
   }
   // two players: each types a name (the top half is turned round for the player opposite); the names are remembered for next time
@@ -650,7 +651,7 @@ const DigDigBoomTable = (() => {
     const body = t.front && FRONT[x.panel] ? FRONT[x.panel](t) : x.panel === 'board' ? boardPanel(x) : x.panel === 'done' ? donePanel(x) : x.panel === 'prep' ? prepPanel(x) : digPanel(x);
     const pause = t.menuButton('chip pausebtn', tap(x, 'menu')), bare = t.front ? x.panel !== 'dig' : x.panel === 'done';
     const bar = bare ? null : x.both ? null : x.panel === 'dig' ? box('pbar', [run ? box('lb', strip(x, run, x.st), Object.assign({ label: 'Leaderboard' }, tap(x, 'lbopen'))) : box('pgrow'), pause]) : box('pbar slim', pause);
-    const play = box('play' + (x.K < 1 ? ' scaled' : '') + (x.panel === 'dig' ? ' digging' : ''), [bar, body, x.over, popups(x), x.duel && box('duelname', [box('dot', null, { style: { background: colourOf(x).color } }), colourOf(x).name])],
+    const play = box('play' + (x.K < 1 ? ' scaled' : '') + (x.panel === 'dig' ? ' digging' : ''), [bar, body, x.over, popups(x), x.both && box('duelname', [box('dot', null, { style: { background: colourOf(x).color } }), colourOf(x).name])],
       { key: x.key('seat'), style: { width: px(x.w / x.K), height: px(x.h / x.K), transform: x.K < 1 ? `scale(${x.K})` : undefined, '--k': x.K, '--vh': px(x.vh / 100), '--vw': px(x.vw / 100) } });
     return box('camera', play, { key: x.key('view') });
   }
@@ -704,6 +705,8 @@ const DigDigBoomTable = (() => {
     anytime: true,
     moves: t => (!t.view.old ? [] : here(t).flatMap(i => { const x = seat(t, i), pr = x.panel === 'prep' && x.run.prep, kit = pr && pr.step === 'kit'; if (!pr || (!kit && pr.step !== 'keep')) return []; const places = kit ? pr.kitMax : Run.keepCount(x.run); return (kit ? x.run.owned : pr.offer).flatMap(c => Array.from({ length: places }, (_, k) => ({ move: 'prep', args: { t: kit ? 'movekit' : 'movekeep', uid: c.uid, i: k }, ui: { drag: x.key('hand' + c.uid), to: x.key('place' + k) } }))); })),
     // what this device kept for the game before it was on the engine: your best game, your personal bests, the names, the tips you have seen, Teach me how to play
+    // against each other, each on their own iPad (Patrick, December 27, 2026)
+    versus: { names: true, start(t, names) { t.save('ddb.solo.save.v1', null); return { players: names.map((n, i) => ({ kind: 'human', name: (n || '').slice(0, 12) || `Player ${i + 1}` })) }; } },
     carry: ['ddb.solo.best', 'ddb.bestgame.v1', 'ddb.duel.names', 'ddb.tips.seen', 'ddb.teach', 'ddb.played'].map(k => ['look-' + k, k]),
     tips: false, autoMoves: false, endSounds: false, sounds: false, split: false,
     settings: ctx => [{ use: 'again', note: 'And Teach me how to play is ticked for the next game', run: () => { const s = ctx.store || TL.store('dig-dig-boom'); s.setJSON(NS + 'tips.seen', {}); s.setJSON(NS + 'teach', 1); s.del(NS + 'played'); } }],

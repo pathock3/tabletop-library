@@ -18,6 +18,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 | iPad sideways | 1180 × 820 | must work; Thrift Shop is built for it |
 
 - **Buttons are shaped for a finger on an iPad:** big, never long and thin, no shadow behind their words; where there is room, screens and buttons grow into it (December 27, 2026).
+- **Who plays is chosen at New game** (the computer, one iPad, **Play online**); what can join a game that is going, like somebody watching, is in its menu (December 27, 2026).
 - **Every win is celebrated**, big (the engine's party); a loss to the computer stays calm (December 27, 2026).
 - **Cards can be dragged** where they can be tapped, and never lie see-through over other cards (December 27, 2026).
 - **Use the whole screen.** No dead space, no big empty margins. If there is a gap, grow the content into it.

@@ -21,7 +21,7 @@ h1, h2, h3 { font-family: var(--serif); }
 .crest { flex: none; } .crest > svg { width: min(420px, 70vw); filter: drop-shadow(0 10px 18px #000a); }
 .t-title.big { font-size: clamp(40px, 9vw, 74px); letter-spacing: 3px; line-height: 1; text-align: center; color: #fff1cc; text-shadow: 0 3px 0 var(--wine), 0 0 24px #e8b84a66; text-transform: uppercase; }
 .menu .sub { font-size: clamp(16px, 3vw, 22px); color: var(--dim); text-align: center; max-width: 560px; }
-.stack { gap: 14px; width: min(460px, 92vw); margin-top: 8px; } .halves { gap: 10px; width: 100%; } .halves .btn { flex: 1; min-width: 0; }
+.begin { gap: 14px; width: min(620px, 100%); flex: none; } .begin .btn { flex: 1; min-width: 0; min-height: 72px; } .stack { gap: 14px; width: min(460px, 92vw); margin-top: 8px; } .halves { gap: 10px; width: 100%; } .halves .btn { flex: 1; min-width: 0; }
 .credit { font-size: 13px; color: var(--dim); text-align: center; opacity: .8; margin-top: auto; }
 /* the new-game screen and the Rules Lab */
 .t-panel { width: min(760px, 100%); background: #00000040; border: 2px solid #ffffff22; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }

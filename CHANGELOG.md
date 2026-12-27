@@ -1,5 +1,7 @@
 # Changelog
 
+- **Play online (Patrick, Dec 27):** a link to play against each other, right where you start a new game, in Dig Dig BOOM!, One More, This Means WAR!, Mini Roll & Writes, Torn Treasure, Kingslayer, OMG Babies! and Triathlon. The menu keeps what joins the game you are in: Play together, Play against each other when there is a free seat, and Let someone watch.
+- **Playing online, fixed (Dec 27):** in Dig Dig BOOM! both players dig at the same time (the one who joined was told to wait), and its screens fit. This Means WAR! no longer tells the host to pass the device.
 - **Fix (Patrick, Dec 27):** the screen no longer jumps between the bottom edge and a little above it when a game is opened from the Home Screen.
 - **Wizard Battleship, Pass & Play (Patrick, Dec 27):** a "Pass to Player 2" screen between turns, so nobody sees the other's hidden numbers. On two devices, the wizard who waits is told so while the other hides theirs.
 - **Every game celebrates a win (Patrick, Dec 27):** a golden cup, dancing letters, fireworks and confetti; a smaller burst for a level counted or a gym beaten on the way. Losing to the computer stays calm.

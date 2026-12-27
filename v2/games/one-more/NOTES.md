@@ -53,3 +53,7 @@ Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring t
 
 - **Going first helps:** the first of four players wins 32% (even would be 25%), the first of two wins 52% against 43%.
 - **The three computer levels are about equal:** Careful 23%, Steady 26%, Daring 26% at a table of four.
+
+## Play online
+
+- **Play online** (Patrick, December 27, 2026) is under New game: two players, each on their own device.

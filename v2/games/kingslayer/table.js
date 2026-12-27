@@ -54,6 +54,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     const n = Math.max(D.houseRange.min, Math.min(D.houseRange.max, houses(t)));
     return [{ kind: 'human', name: 'You' }].concat(Array.from({ length: n - 1 }, (_, k) => ({ kind: 'bot', name: 'House ' + (k + 2), level: level(t) })));
   }
+  const start = t => ({ players: playersFor(t), options: { houses: houses(t), level: level(t), rules: clone(edits(t)) } });
   const back = t => btn(t, '‹ Back', { set: { screen: 'menu' }, also: () => { if (lab.stop) lab.stop(); } }, 'sm alt');
   function front(t) {
     if (t.v.screen !== 'menu') return t.v.screen === 'lab' ? labScreen(t) : setup(t);
@@ -79,7 +80,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
         t.panel([t.title('Rules', 'h3'), t.text(n ? `**${plural(n, 'rule')} changed** from the 2022 rulebook.` : 'The 2022 rulebook (with my guesses where it is silent).', 'hint gilt'), btn(t, 'Open the Rules Lab', { set: { screen: 'lab' } }, 'sm alt')]),
         t.panel(t.row([t.text('Teach me: short tips the first time something comes up', 'label'), t.button(teach ? 'On' : 'Off', { look: 'chip', on: teach, run: () => t.tips.set(!teach) })], 'ctl plain')),
       ]),
-      btn(t, 'Begin', { go: { players: playersFor(t), options: { houses: houses(t), level: level(t), rules: clone(edits(t)) } } }, 'gold wide'),
+      t.row([btn(t, 'Begin', { go: start(t) }, 'gold'), btn(t, 'Play online', { do: 'versus' })], 'begin'),
     ], { whole: true, grow: 1.35 });
   }
 
@@ -264,6 +265,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
 
   const START = { sel: null, mow: false, mode: null, voter: null };          // what a move, or a game from elsewhere, clears
   return {
+    versus: { now: true, start },          // (Play online: a friend takes a seat, in the game as it is set up)
     css: typeof KingslayerTheme === 'string' ? KingslayerTheme : '', art: { crest }, screen, front, sheets, menu, tip, tipKey: 'tip-*',
     vars: () => Object.assign({ screen: 'menu', coins: 0, preset: '' }, START), fresh: t => Object.assign(t.v, START),
     // once: what the old game kept (its settings, the lab's changes, notes and presets, and the tips already seen) comes along

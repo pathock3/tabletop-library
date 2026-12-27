@@ -59,6 +59,8 @@
              ghost(t, piece) => part      what is under the finger, when it is not simply the piece; lift(t, piece): it was picked up (show where it may go); the target under it is t-over;
              drop(t, piece, move or null, target)      it was let go: false when that move is not to be made (yet)
        drawn(t)              after every drawing (to remember something on the device)
+       versus: { names, now, start(t, names) }   Play online, each on their own device: the game to start ({ players, options }, as go), from the main menu
+                             (do: 'versus'). names: it shows the players' names; now: it has several seats to hand out (table.js, versus)
        settings, resets, tips, sounds, endSounds, autoMoves, split, frontMove     as in tabletop.js, "A table of the game's own"
      }
    t, handed to all of them: { view, me, seats, names, mine, own, active, over, v (the screen's values), just (the move just made
@@ -84,7 +86,7 @@
      tap: target       makes the legal move on that target (off while there is none)       move: { move, args }   makes that move
      pick: id, value   ticks it for the move `id` that takes several (ui.select)           commit: id            makes that move
      set: { name: value }   changes the screen's values      open: 'sheet', arg      close: true
-     go: { players, options, seed, level }   starts a game (or a function that says so as it is touched)     do: 'continue' | 'home' | 'again' | 'settings' | 'help' | 'ready' | 'seen' | 'menu:<row>'
+     go: { players, options, seed, level }   starts a game (or a function that says so as it is touched)     do: 'continue' | 'home' | 'again' | 'versus' (Play online) | 'settings' | 'help' | 'ready' | 'seen' | 'menu:<row>'
                             (do: 'home', at: { name: value }   the main menu starts with these values, so it can open on another of its screens)
      confirm: 'Tap again …'   asks for a second tap, with these words instead of its own        run: t => …  something else
      off: true (not now), why: 'words' (said when it is touched while it is off), on: true (chosen), key (which one it is, when its place can change), quick: true (as the finger lands; 'lift': as it lifts, also with several fingers at once),
@@ -656,6 +658,7 @@
           if (w === 'continue') { if (o.front) o.resolve({ action: 'continue', file: n.file }); return; }
           if (w === 'home') { gone = true; rest(); sheet = null; last = ''; calm(); landing = n.at || null; if (ending) { const e = ending; ending = null; e.resolve('home'); } else if (o.onHome) o.onHome(); return; }
           if (w === 'again') { sheet = null; if (ending) { const e = ending; ending = null; e.resolve('again'); } else if (o.onAgain) o.onAgain(); return; }
+          if (w === 'versus') { TL.table.versus(); return; }
           if (w === 'settings') { setting = true; redraw(); TL.settings.open(() => { setting = false; if (R.isConnected) redraw(); }); return; }
           if (w === 'menu') { sheet = null; redraw(); if (o.onMenu) o.onMenu(id); return; }
           if (w === 'ready') { const c = covering; covering = null; if (c) c.resolve(); redraw(); return; }
@@ -744,7 +747,7 @@
 
     if (o.front) { if (landing) Object.assign(t.v, landing); landing = null; sync({ view: {}, viewer: 0, seats: 0, names: [], mine: [], own: -1 }); redraw(); }
     const me = {
-      el: R, render, t, redraw,
+      el: R, render, t, redraw, versus: S.versus ? names => S.versus.start(t, names) : null,
       above: (way, fresh) => Math.max(0, ...[...cams.values()].map(q => q.go[way](fresh))),          // the camera up from the table until all of it is in view ('rise'), or down to it ('land'): how long it takes (camera.js)
       fx(list) { if (S.fx) S.fx(list, t); },
       holding: () => holding, paused: () => { try { return !!(S.paused && frame && S.paused(t)); } catch (e) { return false; } },

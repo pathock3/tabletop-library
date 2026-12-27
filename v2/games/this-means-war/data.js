@@ -193,6 +193,6 @@ const GAME_DATA = {
       'Abilities: every card of the factions you can pick (Fellowship, Mordor, Benders, Game of Thrones, Survivor, Pokémon) has its ability played by the game. A card with a gold ring has an ability you can use now: pick it, then tap ✨ (or open Powers). Battle ones come up by themselves at the right moment; a card is never used just by tapping it. At the start of a battle you get a panel to use abilities, then Start fighting. Tapping a card in a battle only chooses it; the Play button plays it.',
       'Look inside any of your units by tapping it (tap it again to put it away), or open Your units. The menu has Your faction\'s cards. You can also drag: a card onto a castle, a unit to where it goes, a card into the battle, and your hand into any order.',
     ],
-    modes: [['ai', 'Play the Computer', ''], ['pass', 'Pass and Play', 'Two players, one device']],
+    modes: [['ai', 'Play the Computer', ''], ['pass', 'Pass and Play', 'Two players, one device'], ['net', 'Play online', 'Each on your own device']],
   },
 };

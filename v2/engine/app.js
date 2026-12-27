@@ -489,6 +489,11 @@
     let curFront = null, frontNo = 0;
     // a game that arrives while the front screen is up (joining someone online): the front screen goes
     function dropFront() { frontNo++; if (curFront) curFront.remove(); curFront = null; shell.dropStart(); }
+    // Play online, from the main menu: a new game for people on their own devices (the table's versus says who and how)
+    let frontTable = null;
+    function startVersus(names) {
+      const g = frontTable.versus(names); dropFront(); newGame(g.players, g);
+    }
     const isAbove = () => !!(OWN && OWN.camera && OWN.camera.above && table.above);
     const camOpts = { reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) };
     function ownStart() {
@@ -498,7 +503,7 @@
       // the saved game, read for a front screen's Continue (its state as the game keeps it, its players), or null
       const savedGame = () => { const r = readSave(savedText()); return r.ok ? { state: r.state, players: r.x.players, over: G.isOver(r.state) } : null; };
       const ctx = { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], files: files ? filesFor() : null };
-      const asked = new Promise(resolve => TL.scene.create(F, { game: G, front: ctx, resolve, onMenu: id => openMenu(id) }));
+      const asked = new Promise(resolve => { frontTable = TL.scene.create(F, { game: G, front: ctx, resolve, onMenu: id => openMenu(id) }); });
       return asked.then(c => {
         if (isAbove() && !c.split) { TL.camera.move(F, () => (screen === 'table' ? (table.above('land', c.action !== 'continue'), table.el) : null), { how: 'fade' }, camOpts); F.remove(); curFront = null; return c; }          // (down from above to where you are)
         if (TL.camera && OWN.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
@@ -588,10 +593,11 @@
         load: text => { if (!load(text)) return false; store.set(saveName(), text);          // (kept, so a reload, Undo and whose turn it is go by it; someone else's game apart from yours)
           dropFront(); shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } return true; },
         info: text => { try { const x = JSON.parse(text), s = G.decode(x.state), act = TL.active(G, s), hs = x.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0); let goes;          // (itself: worked out when Undo asks, once)
-          return { get itself() { if (goes === undefined) { try { goes = act.some(i => TL.legalMoves(G, s, i).some(m => m.ui && m.ui.auto)); } catch (e) { goes = false; } } return goes; }, game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), humans: hs, names: x.players.map(p => p.name), over: G.isOver(s), bots: x.players.map((p, i) => (p.kind === 'bot' ? i : -1)).filter(i => i >= 0) }; } catch (e) { return null; } },
+          return { get itself() { if (goes === undefined) { try { goes = act.some(i => TL.legalMoves(G, s, i).some(m => m.ui && m.ui.auto)); } catch (e) { goes = false; } } return goes; }, game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), turns: act, humans: hs, names: x.players.map(p => p.name), over: G.isOver(s), bots: x.players.map((p, i) => (p.kind === 'bot' ? i : -1)).filter(i => i >= 0) }; } catch (e) { return null; } },
         same: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); delete x.seen; delete y.seen; delete x.at; delete y.at; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return a === b; } },
         stops: (a, b) => { const x = JSON.parse(a), y = JSON.parse(b), p = G.decode(x.state), q = G.decode(y.state); return G.undoStops(p, q, () => revealed(p, q, y.players.length)); },
         inGame: () => screen === 'table',
+        redraw: () => render(),
         passive: on => { passive = !!on; if (passive) for (const d of Object.values(drivers)) d.cancel(); render(); tick(); },
         home: () => toStart(),
         online: G.seats.max > 1,
@@ -612,6 +618,7 @@
         privateTurns: !!G.privateTurns,
         seat: { take: (seat, name) => handOver(seat, true, name), give: seat => handOver(seat, false) },
         undoRow: G.undoRow,
+        versus: OWN && OWN.versus ? { names: !!OWN.versus.names, now: !!OWN.versus.now, start: startVersus } : undefined,
       });
     }
     if (!backToTable()) toStart();

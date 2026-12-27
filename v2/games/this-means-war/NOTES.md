@@ -64,3 +64,7 @@ Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring t
 
 - **The factions are uneven:** Benders win 70% of their games, Mordor 45%, Fellowship 43%, Survivor 38%, Game of Thrones 36%, Pokémon 26%. Even would be 43%, since 14% end with no winner. The computer plays them simply. (Measured before the ability fixes below.)
 - Between two computers, about 1 game in 4 with the Basic cards runs into `maxTurns` and is a draw.
+
+## Play online
+
+- **Play online** (Patrick, December 27, 2026) is on the main menu: the host chooses both factions, as in Pass and Play, and plays Red.

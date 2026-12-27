@@ -270,3 +270,21 @@ for (const realtime of [false, true]) {
     assert.equal(own.get('game'), null); assert.equal(own.get('visit'), null); assert.equal(count(host), 5);
   });
 }
+
+// Patrick, December 27, 2026: "I see an option to create a link to play collaboratively. I don't see an option to create a link to play a competitive game together. I want that."
+test('Play online: a main menu starts a game for two and makes its link in one go; both act at once, and each screen is drawn again as its own seat', { skip, timeout: 60000 }, async () => {
+  const TWO = TOY.replace("title: 'Toy', online: false", "title: 'Toy', online: true").replace('inGame: () => true', 'inGame: () => !!window.on, redraw() { window.drawn = (window.drawn || 0) + 1; }, versus: { names: true, start(names) { window.on = true; window.names = names; window.move(); } }')
+    .replace("turn: 0, humans: [0], names: ['You']", "turn: 0, turns: [0, 1], humans: [0, 1], names: ['Pat', 'Emily']");
+  const origin = 'https://library.test', host = page(origin, '', TWO); host.TL.table.versus(); await wait(() => host.document.querySelector('[data-tl=mkversus]'), 'the panel');
+  host.document.querySelector('[name=tl-myname]').value = 'Pat'; host.document.querySelector('[name=tl-theirname]').value = 'Emily'; click(host, '[data-tl=mkversus]'); await wait(() => host.document.querySelector('.tl-link'), 'the link');
+  assert.deepEqual([...host.names], ['Pat', 'Emily']); const link = host.document.querySelector('.tl-link').value, guest = page(origin, link.slice(link.indexOf('#')), TWO);
+  await wait(() => guest.document.querySelector('[data-tl=join]'), 'the join panel'); click(guest, '[data-tl=join]'); await wait(() => guest.TL.table.state.session && host.TL.table.state.session && host.TL.table.state.session.conns.length, 'both in');
+  await wait(() => host.drawn && host.TL.table.state.session.seats.join() === '0', 'the host drawn again as seat 0'); assert.deepEqual([...guest.TL.table.state.session.seats], [1]);
+  await new Promise(r => setTimeout(r, 900)); const block = w => [...w.document.querySelectorAll('.tl-block')].filter(e => !e.hidden).length;
+  assert.equal(block(guest), 0, 'the guest is not kept waiting'); assert.equal(block(host), 0);
+});
+test('Play online is on the main menu of every game with a seat for somebody else, and what it starts has one', () => {
+  const { GAMES, world } = require('./pages');
+  for (const id of GAMES) { const { G } = world(id); if (G.seats.max < 2) { assert.ok(!(G.table && G.table.versus), id); continue; }
+    assert.ok(G.table && G.table.versus && typeof G.table.versus.start === 'function', id + ': versus in its table'); assert.match(fs.readFileSync(path.join(ROOT, 'v2/games', id, 'table.js'), 'utf8'), /do: 'versus'|TL\.table\.versus\(\)/, id); }
+});

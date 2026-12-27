@@ -38,3 +38,7 @@ The September ideas: trophies, upgrades, the championship race, Nerf races.
 ## Known limits
 
 The computer players' strength and the balance cannot be judged until the real cards are in. Checked in a simulated browser only, not on a real iPad.
+
+## Play online
+
+- **Play online** (Patrick, December 27, 2026) is under Start racing: a friend takes a rival's place.

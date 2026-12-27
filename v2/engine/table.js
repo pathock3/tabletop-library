@@ -1,7 +1,7 @@
 /* =====================================================================
    TL TABLE: what every v2 game gets on screen without writing it.
    - Undo, from snapshots of the game's own auto-saves
-   - Play with others: Play together online, Play online (one seat each), Let someone watch
+   - Play with others: Play together online, Play against each other (one seat each), Let someone watch
    - online play: the other player's turns arrive on your screen; you can only tap on your own turn
    - playing together: guests play the host's own seats with the host (even in a game for one), and every move shows on every screen
    - watching: a read-only copy of the game that follows every move
@@ -18,7 +18,7 @@
      load(text)          put this saved game on the table and redraw (as if it had just been resumed). While this device is a guest
                          (state.session.role is not 'host') the game is someone else's: save it apart, never over their own
      info(text)          { game, turn, humans, names, over, itself }: game = changes when a new game starts; turn = the seat
-                         whose decision it is (-1 if nobody's); humans = seats people play; names = seat names; itself (optional) = the
+                         whose decision it is (-1 if nobody's); turns (optional) = all of them, when several act at once; humans = seats people play; names = seat names; itself (optional) = the
                          table makes the next move by itself, so Undo goes back past it
      same(a, b)          true when two saves differ only in screen details (optional)
      stops(a, b)         what keeps Undo from taking back the step from a to b in fair play: true or 'shown' (a draw, a roll, a flip),
@@ -43,6 +43,13 @@
                          own rules): { take(seat, name), give(seat) }.
                          info then also gives bots (the computer seats). The host may let a guest play a computer's seat: the seat
                          becomes theirs (take), and goes back to the computer when they stop playing it, leave or are disconnected (give).
+     versus              Play online, on the main menu's New game: a game with a seat for somebody else is started and its link made at once
+                         (optional; a game says how in its table, scene.js): { names, now, start([mine, theirs]) }. Who plays is chosen as a game is
+                         made; what joins the game you are in (Play together, watching, a free seat) is in its menu (Patrick, December 27, 2026).
+                         names true: the game shows the players' names, so theirs is asked for too. now true: the game has seats to choose from
+                         (computer players, more than two people), so it starts at once and the panel asks which seat is theirs.
+                         TL.table.versus() is the way in: a main menu's Play online button (do: 'versus')
+     redraw()            the seats this screen is for changed (optional)
      hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the
                          screen while someone else takes a private turn)
      undoRow: false      no Undo among the menu's rows (a game that has none, or has its own in its menu). Undo is only ever in the menu, never on the table (Patrick, 2026-12-27)
@@ -187,11 +194,12 @@
         const name = i => (inf.names && inf.names[i]) || 'the other player';
         if (s.role === 'watcher') { msg = inf.over ? 'Watching: the game is over' : inf.turn >= 0 ? 'Watching ' + name(inf.turn) : 'Watching'; curtain = !!(h.privateTurns && !s.share && !inf.over && inf.turn >= 0 && inf.humans.includes(inf.turn)); if (curtain) msg = name(inf.turn) + ' is taking a turn'; }
         else if (inf.over) { if (s.role === 'guest') msg = 'Game over. ' + (s.peerName || 'The host') + ' can start a rematch.'; }
-        else if (inf.turn >= 0 && !s.seats.includes(inf.turn)) {
+        else if (inf.turn >= 0 && !(inf.turns || [inf.turn]).some(i => s.seats.includes(i))) {
           const theirs = s.role === 'host' ? s.guestSeats.includes(inf.turn) : true;
           if (theirs) { msg = 'Waiting for ' + name(inf.turn) + '…'; curtain = !!(h.privateTurns && inf.humans.includes(inf.turn)); }
         }
       }
+      const now = s ? s.role + s.seats : ''; if (now !== (S.drawnFor || '')) { S.drawnFor = now; if (h.redraw) h.redraw(); }          // (somebody took a seat or gave it back: a screen that is one player's has no pass-the-iPad covers)
       const blocked = !!msg && !(s && s.role === 'host' && inf && inf.over);
       // A game that can hide its own private details (hidePrivate) keeps the board in view; otherwise a curtain covers it.
       if (typeof h.hidePrivate === 'function') { if (S.hidden !== curtain) { S.hidden = curtain; try { h.hidePrivate(curtain); } catch (e) { /* the curtain is a courtesy */ } } curtain = false; }
@@ -235,7 +243,7 @@
     // online play needs the internet: offline (airplane mode), its panels say so instead, and the game goes on
     const offline = () => !!(root.navigator && root.navigator.onLine === false);
     function openPanel(kind, data) {
-      if (['online', 'together', 'watch', 'add'].includes(kind) && offline()) { kind = 'offline'; data = {}; }
+      if (['online', 'versus', 'together', 'watch', 'add'].includes(kind) && offline()) { kind = 'offline'; data = {}; }
       if (scrim) scrim.remove();
       S.panel = kind;
       scrim = doc.createElement('div'); scrim.className = 'tl-scrim';
@@ -246,6 +254,7 @@
             doc.body.appendChild(scrim);
     }
     api.openPanel = openPanel; api.closePanel = closePanel;
+    api.versus = async () => { if (offline()) return openPanel('offline'); if (!h.versus.now) return openPanel('versus'); h.versus.start([myName(), '']); await Promise.resolve(); openPanel('online'); };          // (the new game's save is noticed a moment later)
     // going on or offline while the menu is open: draw it again, so what needs the internet is greyed out (or back)
     ['online', 'offline'].forEach(t => root.addEventListener && root.addEventListener(t, () => { if (S.panel === 'menu') openPanel('menu'); }));
     const linkBox = (link, what) => `<textarea readonly class="tl-link" aria-label="${esc(what)}">${esc(link)}</textarea>
@@ -276,9 +285,9 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
           const off = offline() ? ' disabled' : '';
           online = `${off ? '<p class="tl-sub">You\u2019re offline.</p>' : ''}
           ${together ? `<button class="tl-go" data-tl="together"${off}>Play together</button>` : ''}
-          ${seatPlay ? `<button ${together ? '' : 'class="tl-go"'} data-tl="online"${off}>One seat each</button>` : ''}
+          ${seatPlay ? `<button ${together ? '' : 'class="tl-go"'} data-tl="online"${off}>Play against each other</button>` : ''}
           <button data-tl="watch"${off}>Let someone watch</button>
-          ${S.room ? '<button data-tl="stop">Stop sharing</button>' : ''}`;
+          ${S.room ? '<button data-tl="stop">Stop sharing</button>' : ''}${h.online && h.versus && !seatPlay ? '<p class="tl-sub">To play against each other, start a new game and choose Play online.</p>' : ''}`;
         }
         return `<h2>Play with others</h2>${online}<button data-tl="close">Close</button>`;
       }
@@ -286,12 +295,15 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       const back = '<button class="tl-back" data-tl="menu">\u2039 Back</button>', secret = label => (h.privateTurns ? `<label class="tl-opt"><input type="checkbox" name="tl-share"><div><b>${label}</b></div></label>` : '');
       if (kind === 'online') {
         const bots = h.seat && inf ? inf.bots || [] : [], offer = humans.concat(bots).sort((a, b) => a - b);
-        if (humans.length < 2 && !(bots.length && humans.length)) return `${back}<h2>One seat each</h2><p>Start a game with two people in it first.</p>`;
+        if (humans.length < 2 && !(bots.length && humans.length)) return `${back}<h2>Play against each other</h2><p>Start a game with two people in it first.</p>`;
         const def = humans.length >= 2 ? humans[humans.length - 1] : bots[0];
         return `${back}<h2>Which seat is theirs?</h2>
           ${offer.filter(i => !(humans.length === 1 && humans.includes(i))).map(i => `<label class="tl-opt"><input type="radio" name="tl-seat" value="${i}" ${i === def ? 'checked' : ''}><div><b>${esc(name(i))}</b>${bots.includes(i) ? '<span>Computer</span>' : ''}</div></label>`).join('')}
           ${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="player">Make the link</button>`;
       }
+      // Play online, from the main menu: a new game for two, and its link
+      if (kind === 'versus') return `<h2>Play online</h2><p>A new game, each on your own device.</p>
+          ${nameBox()}${h.versus.names ? '<input class="tl-name" name="tl-theirname" maxlength="24" autocomplete="off" placeholder="Their name">' : ''}<button class="tl-go" data-tl="mkversus">Start and make the link</button><button data-tl="close">Not now</button>`;
       if (kind === 'together') return `${back}<h2>Play together</h2><p>Either of you can make a move.</p>${nameBox()}<button class="tl-go" data-tl="mkinvite" data-role="with">Make the link</button>`;
       if (kind === 'add') {
         return `${back}<h2>Invite someone else</h2>
@@ -331,6 +343,10 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
           return;
         }
         if (what === 'mkinvite') return await makeInvite(el.dataset.role);          // (awaited: a server that can't be reached is told in the panel)
+        if (what === 'mkversus') {
+          if (offline()) return openPanel('offline');
+          const q = scrim.querySelector('input[name=tl-theirname]'); await h.versus.start([takeName(), q ? q.value.trim() : '']); return await makeInvite('player');
+        }
         if (what === 'join') return doJoin(d);
         if (what === 'nojoin') { if (S.joining) S.joining.close(); S.joining = null; ownBack(!!S.own); return closePanel(); }
         if (what === 'stop') { endSession('', true); closeRoom(); return closePanel(); }

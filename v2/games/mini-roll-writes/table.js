@@ -31,17 +31,17 @@ const MiniRollWritesTable = (() => {
     const c = G[k], level = t.keep('level', 'normal'), teach = t.tips.on(), change = x => () => { Object.assign(cfg, x); };
     const row = (value, list, f) => t.choice(value, list, v => ({ run: f(v) }), 'row'), head = (text, look) => t.title(text, cls('h3', look));
     const match = () => [head('Match', 'more'), row(cfg.match, [[3, 'Best of 3 games'], [1, 'One game']], v => change({ match: v }))];
-    const o = { vs: cfg.vs, level, rounds: cfg.rounds, goal: cfg.goal, match: cfg.match };
+    const o = { vs: cfg.vs === 'net' ? 'pass' : cfg.vs, level, rounds: cfg.rounds, goal: cfg.goal, match: cfg.match };
     return t.screen([
       t.button('‹ Games', { look: 'libback', set: { kind: null } }), t.title(`${c.icon} ${c.title}`), t.text(c.tag, 'tag'),
       t.panel([
-        head('Who do you play?'), row(cfg.vs === 'pass' ? 'pass' : level, D.levels.map(([v, l]) => [v, '🤖 ' + l]).concat([['pass', '👥 Pass & Play']]), v => () => { cfg.vs = v === 'pass' ? 'pass' : 'cpu'; if (v !== 'pass') t.save('level', v); }),
+        head('Who do you play?'), row(cfg.vs === 'cpu' ? level : cfg.vs, D.levels.map(([v, l]) => [v, '🤖 ' + l]).concat([['pass', '👥 Pass & Play'], ['net', '🌐 Online']]), v => () => { cfg.vs = v === 'pass' || v === 'net' ? v : 'cpu'; if (cfg.vs === 'cpu') t.save('level', v); }),
         k === 'darts' ? [head('How long?', 'more'), row(cfg.goal || cfg.rounds, [[3, '3 rounds'], [4, '4 rounds'], [21, 'First to 21'], [25, 'First to 25']], v => change(v <= 4 ? { rounds: v, goal: 0 } : { goal: v }))] : null,
         k === 'darts' || k === 'ship' ? match() : null,
         head('Help', 'more'), t.row([t.button((teach ? '✓ ' : '') + 'Teach me as I play', { look: 'chip', on: teach, run: () => t.save('teach', !teach) }), t.button('📖 How to play', { look: 'chip', open: 'help', arg: k })], 'row'),
       ]),
       // (Pass & Play is a seat for each wizard, so it can be played online too, each on their own device)
-      btn(t, 'Play!', { go: { players: cfg.vs === 'pass' ? [{ kind: 'human', name: 'Player 1' }, { kind: 'human', name: 'Player 2' }] : [{ kind: 'human', name: 'You' }], options: { kind: k, o } } }, 'gold play'),
+      btn(t, 'Play!', cfg.vs === 'net' ? { do: 'versus' } : { go: { players: cfg.vs === 'pass' ? [{ kind: 'human', name: 'Player 1' }, { kind: 'human', name: 'Player 2' }] : [{ kind: 'human', name: 'You' }], options: { kind: k, o } } }, 'gold play'),
     ], { look: 'setup', whole: .4, grow: 1.35 });
   }
 
@@ -188,6 +188,7 @@ const MiniRollWritesTable = (() => {
       if (t.v.beat) return { key: 'beat', ms: D.ai.look, run: t => { t.v.beat = null; if (t.v.hold) tell(t, t.v.hold); } };
       if (ended(s) && !t.v.hold) return Object.assign({ key: 'won ' + s.gameNo + s.phase }, lost(s) ? {} : { sound: 'win', fx: [{ kind: 'confetti', high: true, n: big ? 120 : 50, ms: big ? 5000 : 3000, colours: PARTY }, { kind: 'fireworks', high: true, n: big ? 14 : 5, ms: big ? 7000 : 2500, colours: PARTY }] });
       return s.vs !== 'cpu' || !t.drives || t.v.hold || !p || p.seat !== 1 || ended(s) || s.phase === 'result' ? null : { key: JSON.stringify(s), ms: D.ai.delay, move() { const a = Bots.step(s); return a && move(a); } }; },
+    versus: { start(t) { return { players: [1, 2].map(n => ({ kind: 'human', name: 'Player ' + n })), options: { kind: t.v.kind, o: { vs: 'pass', rounds: cfg.rounds, goal: cfg.goal, match: cfg.match } } }; } },
     // once: the computer's level, Teach me and the tips already seen in the old game come along
     carry: ['level', 'teach', 'tips'].map(k => ['look-' + k, 'tabletop-library-mini-roll-writes-' + k]),
     tips: false, sounds: false, sound: true, endSounds: false, settings: ['sound', 'tips', 'again'],

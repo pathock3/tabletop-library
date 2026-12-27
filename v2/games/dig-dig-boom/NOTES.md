@@ -107,3 +107,7 @@ Settings is the engine's screen; Reset game data covers the game in progress, yo
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js dig-dig-boom`), so people may fare differently.
 
 - **Not settled in the rules (found December 25, 2026 by the fairness tool):** if two players in the final round both have Mines that can no longer be beaten, neither Dig ever ends. 1 game in 368 between computers (seed 368, all Medium).
+
+## Play online
+
+- **Play online** (Patrick, December 27, 2026) is under New game: the two-player game, each on their own device. There each seat has the whole screen, laid out as against the computer, and no name in the corner.

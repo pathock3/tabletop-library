@@ -102,8 +102,9 @@ const OmgBabiesTable = (() => {
     const level = { easy: 'easy', normal: 'medium', hard: 'hard' }[c.level] || 'medium';
     return [{ kind: 'human', name: 'You' }].concat(Array.from({ length: c.bots }, (_, k) => ({ kind: 'bot', level, name: D.names[k % D.names.length] })));
   }
+  const start = t => { const c = settings(t); return { players: playersFor(c), options: { settings: c } }; };
   function front(t) {
-    const c = settings(t), kept = t.savedGame(), going = !!kept && !kept.over, start = { players: playersFor(c), options: { settings: c } };
+    const c = settings(t), kept = t.savedGame(), going = !!kept && !kept.over;
     const change = x => ({ run: () => t.save('settings', E.cleanSettings(Object.assign({}, c, x))) });
     return t.screen([
       t.library('back'), t.title('OMG**Babies!**', 'logo'), t.text('Take care of babies. Roll the dice. Clean up the poop. Collect the most Joy!', 'tagline'),
@@ -112,7 +113,8 @@ const OmgBabiesTable = (() => {
         t.choice(c.bots, [1, 3, 5, 7].map(n => [n, `${n + 1} players`]), bots => change({ bots })),
         t.row([t.choice(c.level, ['easy', 'normal', 'hard'].map(k => [k, k[0].toUpperCase() + k.slice(1)]), level => change({ level })), t.button(`${c.rounds} rounds ▸`, Object.assign({ look: 'chip' }, change({ rounds: c.rounds + 2 > 11 ? 3 : c.rounds + 2 })))], 'chips'),
         going ? t.button('Continue', { look: 'go', do: 'continue' }) : null,
-        t.button('Start the day!', { look: going ? '' : 'go', go: start, confirm: going ? 'Tap again to start a new game' : undefined }),
+        t.button('Start the day!', { look: going ? '' : 'go', go: start(t), confirm: going ? 'Tap again to start a new game' : undefined }),
+        t.button('Play online', { do: 'versus', confirm: going ? 'Tap again to start a new game' : undefined }),
         t.row([t.button('How to play', { look: 'sky', open: 'how' }), t.button('Settings', { do: 'settings' })], 'two'),
       ], 'stack'),
       t.text(`A game by Emily & Patrick Blim-Hockberger · ${t.build}`, 'credit'),
@@ -134,6 +136,7 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
 
   const seen = {};          // the recaps already shown at this screen (a recap is shown when it comes round to your turn)
   return {
+    versus: { now: true, start },          // (Play online: a friend takes a seat, in the game as it is set up)
     css: typeof OmgBabiesTheme === 'string' ? OmgBabiesTheme : '', art: { baby }, pieces, zones, ui, moves, screen, front, sheets, menu,
     vars: { daycare: false }, carry: [['look-settings', 'omgbabies-settings']],
     errors: { energy: 'Not enough Energy', cost: 'You cannot pay for that', deck: 'No more babies', '*': 'Not allowed' },

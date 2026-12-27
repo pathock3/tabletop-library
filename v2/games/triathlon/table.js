@@ -46,6 +46,7 @@ const TriathlonTable = (() => {
     const level = { easy: 'easy', normal: 'medium', hard: 'hard' }[c.level];
     return [{ kind: 'human', name: 'You' }].concat(Array.from({ length: c.bots }, (_, k) => ({ kind: 'bot', level, name: D.names[k] })));
   }
+  const start = t => ({ players: playersFor(settings(t)), options: options(t) });
   function front(t) {
     const S = settings(t), kept = t.savedGame(), going = !!kept && !kept.over, change = x => t.save('settings', E.cleanSettings(Object.assign({}, S, x)));
     const opt = (label, key, list) => t.row([t.text(label, 'small'), t.choice(S[key], list, v => ({ run: () => change({ [key]: v }) }), 'chips')], 'opt');
@@ -57,7 +58,8 @@ const TriathlonTable = (() => {
         opt('Races', 'races', [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)])), opt('Circuit', 'circuit', [['set', 'Set races'], ['random', 'Randomized']]),
         opt('Decks', 'start', Object.keys(D.starts).map(k => [k, D.starts[k].name])), t.text(D.starts[S.start].note + '.', 'note'),
         !(STANDINS || E.ready(false)) ? t.text('**Missing its cards**Triathlon is built and waiting. The cards are coming soon.', 'soon') : [
-          going ? btn(t, 'Continue', { do: 'continue' }, 'go') : null, btn(t, 'Start racing', { go: { players: playersFor(S), options: options(t) }, confirm: going ? 'Tap again to start a new game' : undefined }, going ? '' : 'go')],
+          going ? btn(t, 'Continue', { do: 'continue' }, 'go') : null, btn(t, 'Start racing', { go: start(t), confirm: going ? 'Tap again to start a new game' : undefined }, going ? '' : 'go'),
+          btn(t, 'Play online', { do: 'versus', confirm: going ? 'Tap again to start a new game' : undefined })],
         t.grid([btn(t, 'How to play', { open: 'how' }), btn(t, 'Settings', { do: 'settings' })], 'two'),
         t.button('Teach me how to play: ' + (S.teach ? 'on' : 'off'), { look: 'teach', on: S.teach, run: () => { change({ teach: !S.teach }); if (!S.teach) t.tips.again(); } }),
         t.text(`A game by Emily & Patrick Blim-Hockberger · ${t.build}`, 'credit'),
@@ -160,6 +162,7 @@ const TriathlonTable = (() => {
 
   const START = { aim: null, order: [], swapping: false };          // what the screen is in the middle of
   return {
+    versus: { now: true, start },          // (Play online: a friend takes a seat, in the game as it is set up)
     css: typeof TriathlonTheme === 'string' ? TriathlonTheme : '', art: { racer, sunset }, front, sheets, menu, tip, tipNote: 'Tap to close',
     screen: t => ({ course: layOut, train, race, results, over })[t.view.g.phase](t, t.view.g),
     vars: () => Object.assign({}, START), fresh: t => Object.assign(t.v, START), after: t => Object.assign(t.v, START), errors: () => '',

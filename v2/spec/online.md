@@ -4,7 +4,14 @@ Files: `engine/table.js` (the panel, who does what), `engine/net.js` (the connec
 
 ## Joining with one link (4.1)
 
-1. The host taps **Play with others** in the game's menu, picks how, and sends the link.
+**What is where (Patrick, December 27, 2026).** Who plays is chosen as a game is made; what joins the game you are in is in its menu.
+
+| Where | What |
+|---|---|
+| New game (main menu) | the computer, one iPad, or **Play online**: starts the game and makes its link (`versus` in the table, `do: 'versus'`, `TL.table.versus()`). Every game with a seat for somebody else has it. |
+| ☰ → Play with others | **Play together** (the same side), **Play against each other** (only when this game has a seat to give: another person's, or a computer's), **Let someone watch**. It never ends the game you are in. |
+
+1. The host chooses **Play online**, or **Play with others** in the game's menu, and sends the link.
 2. Whoever opens it taps **Join**. That is all; the same link works for several people.
 
 Every step has **‹ Back** to the choices, also once the link is made, and the panels say only what their titles don't (Patrick, December 26, 2026). There is no sending a game as a link: he took it out.
@@ -26,6 +33,8 @@ Nothing, for most games: a seat a computer plays can be handed to a friend and t
 - A game whose computer players live in its own rules gives `handOver(s, seat, person, name)`, and can name its seats once dealt with `seatNames(s)`.
 - A game that moves on its own clock gives `relay`, so a guest's taps are done on the host's game as it stands.
 - What each device may see comes from `viewFor`. A layout reads `t.own`, the one seat the device is for (-1 when they share a screen).
+- A game with a seat for somebody else gives `versus: { names, now, start(t, names) }` in its table and a **Play online** button. A test holds every game to it.
+- When several may act at once, `active` returns all of them: nobody is told to wait (Dig Dig BOOM!).
 - `privateTurns` covers the screen while someone else takes a private turn.
 
 The hooks are explained at the top of `engine/table.js`. Tests: `tests/together.test.js` joins ten pages through the real room. After a change to the engine GitHub plays a game between two real browsers. Changing `room.js` needs no migration; renaming its class does.

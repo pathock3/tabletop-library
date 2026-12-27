@@ -48,3 +48,7 @@ Settings is new here (v1 had none): beside How to play on the main menu, and in 
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js kingslayer`), so people may fare differently.
 
 - **Hard is the weakest computer level.** With four houses, two of each: Easy wins 35% a house, Hard 15%. With six and all three levels: Normal 19%, Easy 16%, Hard 15%.
+
+## Play online
+
+- **Play online** (Patrick, December 27, 2026) is beside Begin: a friend takes one of the computer houses.

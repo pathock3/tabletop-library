@@ -148,7 +148,8 @@ const OneMoreTable = (() => {
       ], 'hero'),
     ], { look: 'page home', whole: true, grow: 1.3 });
     const choose = () => t.box(t.box([t.button('‹ One More…', { look: 'back', set: { page: 'home' } }), t.text('New game', 'h1'),
-      t.button('Pass and Play', { note: 'Two players, one device', look: 'mode primary two', go: { players: [human('Player 1'), human('Player 2')] } }), t.button('Play the AI', { note: 'You against the computer', look: 'mode two', go: { players: [human('You'), { kind: 'bot', level: 'medium', name: 'Computer' }] } })], 'inner'), { look: 'page', whole: true, grow: 1.5 });
+      t.button('Pass and Play', { note: 'Two players, one device', look: 'mode primary two', go: { players: [human('Player 1'), human('Player 2')] } }), t.button('Play the AI', { note: 'You against the computer', look: 'mode two', go: { players: [human('You'), { kind: 'bot', level: 'medium', name: 'Computer' }] } }),
+      t.button('Play online', { note: 'Two players, each on your own device', look: 'mode two', do: 'versus' })], 'inner'), { look: 'page', whole: true, grow: 1.5 });
     return t.screen([cave(t), t.box(t.v.page === 'new' ? choose() : home(), { look: 'view', key: 'view' })], t.still() ? 'calm' : '');
   }
   const help = t => ({ shade: 'scrim', look: 'panel help', kids: [
@@ -159,6 +160,7 @@ const OneMoreTable = (() => {
     t.fold('The fine print', t.page(T.judgments.map(j => '- ' + j).join('\n')), { look: 'fine' }), t.button('Close', { look: 'bigbtn', close: true })] });
 
   return {
+    versus: { names: true, start: (t, names) => ({ players: names.map((n, i) => ({ kind: 'human', name: n || 'Player ' + (i + 1) })) }) },
     css: OneMoreTheme, art, pieces, screen, front, sheets: { help }, hints: true, tips: false,
     camera: { places: { home: { x: 0, y: 0 }, new: { x: 1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
     sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--sc': d.sc + 'px' }; },

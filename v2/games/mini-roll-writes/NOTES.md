@@ -58,3 +58,7 @@ Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring t
 
 - **Where's the Lie?: whoever starts wins 59%.** The other three games are fair.
 - **Hard is no better than Normal** in Wizard Battleship (65% and 67%) and Target Practice (55% and 57%).
+
+## Play online
+
+- **Online** (Patrick, December 27, 2026) is one of the answers to Who do you play?: Pass & Play's two seats, each on their own device.
