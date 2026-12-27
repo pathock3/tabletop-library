@@ -175,6 +175,8 @@ test('table camera: places side by side pan (one screen at most), a place inside
   assert.equal(C.decide(P, 'map', 'room').how, 'dive', 'two levels down');
   assert.equal(C.decide(P, 'room', 'dig').how, 'surface');
   assert.equal(C.decide(P, 'dig', 'nowhere').how, 'fade');
-  for (const m of ['pan', 'dive', 'surface', 'zoom', 'wipe', 'thump', 'wipe-thump', 'fade', 'cut']) assert.ok(C.MOVES.includes(m));
+  const row = { pack: { x: 0, name: 'Packs' }, kit: { x: 1, name: 'Kit' }, mine: { x: 2, name: 'Mine' } };
+  assert.deepEqual(C.decide(row, 'mine', 'pack'), { how: 'sweep', dx: -2, dy: 0 }, 'things in a row: the camera passes what lies between'); assert.deepEqual(C.decide(row, 'pack', 'kit'), { how: 'pan', dx: 1, dy: 0 });
+  for (const m of ['pan', 'sweep', 'rise', 'land', 'dive', 'surface', 'zoom', 'wipe', 'thump', 'wipe-thump', 'fade', 'cut']) assert.ok(C.MOVES.includes(m));
   assert.ok(engineFiles().includes('camera'), 'part of the engine');
 });

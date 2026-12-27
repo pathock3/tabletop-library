@@ -34,7 +34,7 @@ const ThriftShopTable = (() => {
   function bar(t, mode) {
     const g = t.view.g, round = t.text(`Round ${g.round}/${g.cfg.rounds}`, 'rd'), left = t => Math.max(0, Math.ceil(g.cfg.thriftSecs - t.v.elapsed));
     return t.bar([
-      t.col([t.button('☰', { look: 'menubtn', label: 'Menu', open: 'menu' }), t.undo('menubtn undobtn')], 'corner'),          // (Undo is under ☰ while the stage fills the screen)
+      t.col([t.button('☰', { look: 'menubtn', label: 'Menu', open: 'menu' })], 'corner'),
       E.invitesOf(g).map((v, k) => t.col([t.box([t.text(k ? 'Invite B' : 'Invite A', 'small'), t.text(v.name)], 'h2'), t.text(v.payout, 'pay'), chips(t, v)], 'invitecard')),
       mode === 'thrift' ? t.live(t => t.col([round, t.art('sand', [Math.max(0, 1 - t.v.elapsed / g.cfg.thriftSecs)]), t.text(String(left(t)), 'secs')], left(t) <= 10 ? 'timerbox low' : 'timerbox'))
         : t.col([round, t.text({ build: 'Build your look', swap: 'Key swap', invite: 'Get ready' }[mode] || 'Likes', 'small')], 'timerbox'),

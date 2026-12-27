@@ -141,7 +141,7 @@ const ThisMeansWarTheme = String.raw`
 .playrow { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; } .big.retreat { background: linear-gradient(#6b6b6b, #3a3a3a); border-color: #cfcfcf; }
 .deckline { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: center; font-size: 14px; color: var(--dim); } .fallenbtn { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 3px solid; background: rgba(0,0,0,.35); color: #f3dfae; font-weight: 800; font-size: 15px; }
 .hand.mini.big .t-card { --w: 96px; }
-.chip.undo { min-height: 52px; font-size: 18px; padding: 0 22px; background: linear-gradient(#ffd45e, #e0a21b); color: #3b230a; border-color: #fff1bd; } .tools .chip { min-height: 48px; }
+.tools .chip { min-height: 48px; }
 
 /* ---- v4: see it happen ---- */
 .oppstrip { display: flex; gap: 5px; justify-content: center; align-items: center; min-height: 54px; flex: none; } .obk { width: 30px; height: 44px; border-radius: 5px; border: 3px solid var(--fc); background: repeating-linear-gradient(45deg, #5a3a22, #5a3a22 5px, #3a2414 5px, #3a2414 10px); box-shadow: 0 2px 0 #000; }

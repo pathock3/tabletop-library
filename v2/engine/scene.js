@@ -6,6 +6,7 @@
 
      game.table = {
        css                   the theme: sizes, colours and fonts for the engine's parts (their classes are t-<part> and the looks)
+       defs: '<svg …>'       gradients and patterns the theme or the drawings fill with by name (url(#…)): kept once on the page. Never put them in a screen: the main menu's going away would take them from the table (Safari)
        art: { name: (...args) => '<svg…>' }     drawings the parts can show
        pieces: { <component id>: (piece, t) => part }   how a piece in a zone looks (piece: { id, n, copy, zone, index, …what the zone says })
        zones(view, t)        for a game whose rules do not keep their pieces in the engine's zones yet: { name: { items: [id or { id, … }] } }
@@ -47,7 +48,7 @@
        pause(t, on)          a game with a clock: on when nobody can see the table (the main menu, Settings, a sheet that returns stops: true, the page
                              hidden), off when it is back
        camera: { places, at(t), moves }      the game's screens as places on one table (camera.js; moves as there, a function is also handed t): what lies in the part with key 'view' pans, dives or zooms from one to the next.
-                             at(t) may also be { key: place }: several views, each with its own camera (two seats side by side)
+                             at(t) may also be { key: place }: several views, each with its own camera (two seats side by side). above: true: the front screen is the table seen from above (camera.js, places with a name)
        hints: true           (or what their names on the device begin with: 'look-') t.hints(): are the prompts above the table wanted (Settings' row 'hints': Auto, until one game is finished; On; Off)
        stage: { w, h }       a table of one fixed size, whatever the screen: t.stage(kids) is scaled to fit it (--s, the scale, is there for the theme)
        tick: { every, run(t, secs) }      a game that runs by the clock: called every `every` ms with the seconds gone by, while the table is on show with no pop-up over it (only
@@ -66,7 +67,7 @@
      t.unpick()  nothing is picked any more      t.copy(text)  onto the clipboard
      t.mark(keys, look, ms, value)  parts and pieces that have a look for a while (a tile that goes up in smoke); t.marked(key) -> { look, value } or null
      t.safe  { top, bottom }: what a tablet's status bar and home bar take off the table, in px
-     t.at(key)  where a part or a piece stood when the table was last drawn: { x, y, w, h }, its middle and its size      t.replaying  the game is only being played back
+     t.at(key)  where a part or a piece stood when the table was last drawn: { x, y, w, h }, its middle and its size
      t.film(name, …)  a short film above the table, t.filming (scene-film.js)
      t.tell()  every number that is counting up (t.count) is there at once      t.hold(on)  the next computer player waits for a tap      t.hurry()  it plays its turn out at once
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
@@ -81,7 +82,7 @@
      tap: target       makes the legal move on that target (off while there is none)       move: { move, args }   makes that move
      pick: id, value   ticks it for the move `id` that takes several (ui.select)           commit: id            makes that move
      set: { name: value }   changes the screen's values      open: 'sheet', arg      close: true
-     go: { players, options, seed, level }   starts a game (or a function that says so as it is touched)     do: 'continue' | 'home' | 'again' | 'settings' | 'help' | 'replay' | 'ready' | 'seen' | 'menu:<row>'
+     go: { players, options, seed, level }   starts a game (or a function that says so as it is touched)     do: 'continue' | 'home' | 'again' | 'settings' | 'help' | 'ready' | 'seen' | 'menu:<row>'
                             (do: 'home', at: { name: value }   the main menu starts with these values, so it can open on another of its screens)
      confirm: 'Tap again …'   asks for a second tap, with these words instead of its own        run: t => …  something else
      off: true (not now), why: 'words' (said when it is touched while it is off), on: true (chosen), key (which one it is, when its place can change), quick: true (as the finger lands; 'lift': as it lifts, also with several fingers at once),
@@ -143,9 +144,6 @@
   }, (name, args, o) => Object.assign({ name, args: args === undefined ? [] : [].concat(args) }, typeof o === 'string' ? { look: o } : o));
   // buttons
   part('button', (p, c) => ({ tag: 'button', attr: ' type="button"', inner: (p.icon ? `<i class="t-icon">${typeof p.icon === 'string' ? esc(p.icon) : c.draw(p.icon)}</i>` : '') + (p.note !== undefined ? `<b>${rich(p.text)}</b><small>${rich(p.note)}</small>` : rich(p.text)) + kids(p, c) }), withText);
-  // the engine's Undo as a part of the table, for a game whose table has no corner to spare (with dock: 'table' in its definition): t.undo(look, { key, style, … }) gives the
-  // buttons to put in a row, as a list of one (or none). A picture; .dim while there is nothing to take back (a touch says why)
-  part('undo', p => ({ tag: 'button', cls: p.dim ? 'dim' : '', attr: ` type="button" data-does="${p.does}"`, inner: TL.attach && TL.attach.ICON ? TL.attach.ICON[p.does] : '' }));
   part('link', (p, c) => ({ tag: 'a', attr: ` href="${esc(p.href)}"`, inner: rich(p.text) + kids(p, c) }), (text, href, o) => Object.assign({ text, href }, typeof o === 'string' ? { look: o } : o));
   // a row of choices, one of them on: t.choice(value, [[value, label], …], v => what a tap does, look)
   part('choice', (p, c) => ({ inner: c.draw(p.list.map(([v, label, more]) => Object.assign({ is: 'button', text: label, look: p.chip || 'chip', on: v === p.value, key: 'choice-' + v }, p.act(v), more))) }), (value, list, act, o) => Object.assign({ value, list, act }, typeof o === 'string' ? { look: o } : o));
@@ -294,6 +292,7 @@
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
     if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css); doc.head.appendChild(st); }
+    if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
     const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(), flicks = new Map(), cams = new Map();
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
@@ -308,7 +307,7 @@
       v: typeof S.vars === 'function' ? S.vars() : Object.assign({}, S.vars), front: o.front || null, game, store,
       lib: fromShelf(), build: build(doc), home: TL.home || '../../index.html',
       get W() { return R.clientWidth || root.innerWidth || 820; }, get H() { return R.clientHeight || root.innerHeight || 1180; }, get safe() { return safe(); },
-      get saved() { return !!(o.front && o.front.saved); }, get ending() { return t.replaying ? null : ending; }, get covering() { return covering && { name: covering.name, seat: covering.seat }; }, get filming() { return film && { name: film.name, value: film.x.value, settling: film.settling }; }, get just() { return just; }, get frame() { return frame; }, get tip() { return note && note.key; }, get sheet() { return sheet; }, get root() { return R; },
+      get saved() { return !!(o.front && o.front.saved); }, get ending() { return ending; }, get covering() { return covering && { name: covering.name, seat: covering.seat }; }, get filming() { return film && { name: film.name, value: film.x.value, settling: film.settling }; }, get just() { return just; }, get frame() { return frame; }, get tip() { return note && note.key; }, get sheet() { return sheet; }, get root() { return R; },
       savedGame: () => (o.front && o.front.savedGame ? o.front.savedGame() : null),
       can: target => !!(G.tap[target] || G.drag[target]) || G.buttons.some(b => b.label === target),
       picks: id => (picks[id] || []).slice(), armed: k => armed === k,
@@ -333,12 +332,11 @@
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(),
       measure: (key, inside) => measured.measure(key, inside), ruler: look => measured.ruler(look), flicked: key => { const q = flicks.get(key); return !!q && q.done; },
       camera: (view, x) => TL.camera.create(view, Object.assign({ speed: t.speed, reduced: () => !!(reducedQ && reducedQ.matches) }, x || {}, x && typeof x.moves === 'function' ? { moves: (from, to) => x.moves(from, to, t) } : null)),
-      // the one menu's rows: 'settings' | 'library' | 'engine' (the engine's own rows) | a part; look: of the rows the engine writes; icons: with their pictures
-      menu: (rows, look, icons) => [].concat(...rows.map(r => (r === 'engine' ? (TL.menu ? TL.menu.items() : []).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'library' ? (t.lib ? [{ is: 'link', text: '‹ Library', href: t.home, look: 'button' + (look ? ' ' + look : '') }] : []) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
+      // the one menu's rows: 'settings' | 'library' | 'engine' (the engine's own rows; Undo comes first) | a part; look: of the rows the engine writes; icons: with their pictures
+      menu: (rows, look, icons) => [].concat(...(rows.includes('engine') ? ['undo'] : []).concat(rows).map(r => (r === 'engine' || r === 'undo' ? (TL.menu ? TL.menu.items() : []).filter(x => (x.id === 'undo') === (r === 'undo')).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, why: x.off || undefined, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'library' ? (t.lib ? [{ is: 'link', text: '‹ Library', href: t.home, look: 'button' + (look ? ' ' + look : '') }] : []) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
     };
     for (const [name, make1] of Object.entries(BUILD)) t[name] = (...a) => Object.assign({ is: name }, make1(...a));
-    t.undo = (look, x) => { const T = TL.table, can = T && T.can && T.docked && T.docked() === 'table' && !o.front && !t.replaying ? T.can() : { shown: false }; return !can.shown ? [] : [Object.assign({ is: 'undo', look, does: 'undo', dim: !can.undo, label: 'Undo', run: () => T.undo() }, x, { key: 'undo' })]; };
-    const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, replaying: !!f.replaying, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
+    const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
 
     // ---- the drawing's side of a part ----
     const c = drawer({
@@ -567,10 +565,10 @@
       const text = JSON.stringify(f.view), outside = !making && text !== last, was = f.playing === playing && frame ? t.view : null;
       if (outside && rolling) settle();
       if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); for (const q of tallies.values()) q.timers.forEach(clearTimeout); tallies.clear(); shows.clear(); cut(); covering = null; }
-      if (f.viewer >= 0) covering = null; const back = frame && frame.replaying && !f.replaying; if (f.replaying) cut();
+      if (f.viewer >= 0) covering = null;
       frame = f; last = text; sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
-      if (outside) { picks = {}; armed = null; if (!first || !ending) sheet = null; if (S.fresh) { telling++; try { if (back) t.replaying = true; S.fresh(t, was); } finally { telling--; t.replaying = !!f.replaying; } } }
+      if (outside) { picks = {}; armed = null; if (!first || !ending) sheet = null; if (S.fresh) { telling++; try { S.fresh(t, was); } finally { telling--; } } }
       first = false;
       if (!making) redraw();
     }
@@ -617,7 +615,6 @@
           if (w === 'ready') { const c = covering; covering = null; if (c) c.resolve(); redraw(); return; }
           if (w === 'seen') { if (note) t.tips.see(note.key); note = null; redraw(); return; }
           if (w === 'help' && o.front) { o.front.help(); return; }
-          if (w === 'replay' && o.onReplay) o.onReplay(() => redraw());
         },
       };
       if (act !== 'why' && n.confirm && armed !== keyOf(n)) { const k = armed = keyOf(n); clearTimeout(armedT); if (n.within) armedT = setTimeout(() => { if (armed === k) { armed = null; if (R.isConnected) redraw(); } }, n.within); redraw(); return; }
@@ -702,6 +699,7 @@
     if (o.front) { if (landing) Object.assign(t.v, landing); landing = null; sync({ view: {}, viewer: 0, seats: 0, names: [], mine: [], own: -1 }); redraw(); }
     const me = {
       el: R, render, t, redraw,
+      above: (way, fresh) => Math.max(0, ...[...cams.values()].map(q => q.go[way](fresh))),          // the camera up from the table until all of it is in view ('rise'), or down to it ('land'): how long it takes (camera.js)
       fx(list) { if (S.fx) S.fx(list, t); },
       holding: () => holding, paused: () => { try { return !!(S.paused && frame && S.paused(t)); } catch (e) { return false; } },
       pauseBefore(mv, seat) { if (!S.pauseBefore || !S.pauseBefore(mv, seat, t)) return false; holding = true; return true; },

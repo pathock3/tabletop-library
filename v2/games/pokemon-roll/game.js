@@ -399,7 +399,6 @@ const PokemonRollGame = (() => {
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'felt', saves: 'many', slotsWere: { n: 5, at: k => 'look-at:' + k },          // (as many saved games as you like; until 2026-12-25 it had five slots)
     table: PokemonRollTable,          // its layout (table.js), drawn by the engine
-    dock: 'table',          // (Undo is a part of its table, beside the menu button)
     levels: [{ id: 'easy', name: 'Easy', blurb: D.ai.easy.label }, { id: 'medium', name: 'Normal', blurb: D.ai.normal.label }, { id: 'hard', name: 'Master', blurb: D.ai.master.label }],
     options: [{ id: 'ai', label: 'The other trainers', choices: [['easy', D.ai.easy.label], ['normal', D.ai.normal.label], ['master', D.ai.master.label]], default: 'normal', note: v => D.ai[v].blurb }],
     tokens: { dice: { label: 'Dice', colour: '#ffffff' }, badges: { label: 'Badges', colour: '#ffd23f' } },

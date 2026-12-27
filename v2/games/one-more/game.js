@@ -206,7 +206,7 @@
       return Math.round(P.botDraw * (1 + P.botTension * tension));
     },
     table: OneMoreTable,          // (its table in Patrick's v1 layout: table.js, theme.js)
-    reload: 'table', dock: { x: 'right', y: 'top' },          // (Undo and ⋯ beside the v1 table, clear of its menu button)
+    reload: 'table',
     check(s) {
       const all = Z.all(s);
       if (all.length !== TOTAL || new Set(all).size !== TOTAL) return 'a card is lost or doubled';

@@ -35,7 +35,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - A pop-up that shows cards numbers them and says the result plainly ("+4 hearts").
 - A risky tap asks for a second tap, not a dialog.
 - What is hidden stays hidden: computers see only what a player in their seat would, and a shared device gets a hand-off screen.
-- Undo is always there.
+- Undo is always there, in the menu (its first row), never a button on the table (December 27, 2026).
 
 ## Menus
 

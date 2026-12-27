@@ -318,7 +318,6 @@
       return s.phase === 'peeked' ? D.pace.peek : D.pace.flip;
     },
     table: TornTreasureTable,          // (its table in Patrick's v1 layout: table.js, theme.js)
-    dock: 'table',          // (Undo is a part of its table: a third button beside ☰ and Tiles)
     check(s) {
       const all = Z.all(s);
       if (all.length !== s.tiles.length || new Set(all).size !== all.length) return 'a tile is lost or doubled';

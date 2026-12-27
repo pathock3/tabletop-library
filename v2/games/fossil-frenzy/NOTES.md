@@ -22,8 +22,8 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). The folder, ids and s
 
 `table.js` lays Patrick's v1 screen out from the engine's parts (`engine/scene.js`), since December 26, 2026, and `theme.js` holds its sizes and colours. Nothing in this game draws a page of its own.
 - The table: the scoreboard along the top (big scores, each player's found maps under them, tap one to dig it), the line that says what happened, the board of sand tiles (`t.map`, `engine/scene-map.js`) with the torn map faces, the dashed ring of a peek and the eye as a computer peeks, End turn bottom right, ☰ and Tiles bottom left, the card that says whose turn it is (`cover`, `t.covering`), the two films (`t.film`, `engine/scene-film.js`: a map flying together, a chest dug up), the rules reminders (a pop-up that points at the map, `by`), "What's that?" and the gem picture, and Pass & Play's rings on the tiles the others flipped since your last turn.
-- The main menu: Campaign (its pips, the five opponents with their small boards, locked until the one before is beaten), Pass & Play (2 to 4 names, board size, rules reminders), Continue or start a new game, How to play, Settings (the engine's screen, with prompts and Unlock all opponents).
-- The end: the board stays until a tap, then the results, confetti, Next (the next opponent), Play again, Watch it again, Main menu.
+- The main menu: Campaign (its pips, the five opponents with their small boards, locked until the one before is beaten), Pass & Play (2 to 4 names, board size, rules reminders), Continue or start a new game, How to play, Settings (the engine's screen, with prompts).
+- The end: the board stays until a tap, then the results, confetti, Next (the next opponent), Play again, Main menu.
 - A computer's turn is played one move at a time at the v1 pace (`botWait`), and its finished turn stays on the table until you tap (`pauseBefore`): that tap ends it and starts your own turn. A tap while it plays skips ahead.
 - What a tile shows is worked out from what this seat may see (`read` in `table.js`).
 
@@ -32,20 +32,21 @@ What differs from the old screen: the number on the map that a reminder points a
 What differs from v1:
 - One game in progress is kept (the engine's save), not one per way of playing. Choosing Campaign or Pass & Play with a game in progress asks first and says which kind it is.
 - Pass & Play's rings and the rules reminders already given are remembered while the page is open; the rings also through a reload.
-- The Campaign's progress is the engine's (shared with the earlier /v2/ page); "Unlock all opponents" opens every level there; the engine's Reset game data clears it (Campaign progress).
+- The Campaign's progress is the engine's (shared with the earlier /v2/ page); an opponent opens only by beating the one before (no button unlocks them all: Patrick, December 27, 2026); the engine's Reset game data clears it (Campaign progress).
 - The match chime plays as the second tile turns over (the engine's sound for the move) rather than when the halves meet in the film; for a computer's match too, once, with its second tile.
-- Undo is a part of the table (`dock: 'table'`, `t.undo`): beside Tiles on a wide screen, at the top left above the board on an upright one, and under the buttons of the results. What an opponent says goes to the highest place where it covers nothing (`clear`).
+- Undo is in the ☰ menu. What an opponent says goes to the highest place where it covers nothing (`clear`).
 
 ## Known limits
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole games in the Campaign and in Pass & Play, with and without the films).
 
-## December 22: the table camera, the rings kept, Watch it again
+## December 22: the table camera, the rings kept
 
 - The front screen's pages are places side by side: the Campaign to the right, Pass & Play to the left, "a game in progress" below.
   Starting or continuing a game moves the camera down from the front screen to the dig site; Main menu moves it back up (SPEC 3.5).
 - Pass & Play's rings (the flips a player has not seen yet) are kept on this device, so a reload or Continue brings them back; a new game starts with none.
-- The results have Watch it again: the engine plays the whole game back on the table (no films or notes), and Back to the end returns to the results.
+- The Tiles list says only how many there are of each tile, and how many in all (Patrick, December 27, 2026).
+- The sand and paper of the tiles are named patterns, once on the page (`defs`): when the main menu had a copy of its own, Safari took the sand from every tile drawn before it went, and a tile looked at since had it back.
 
 ## Bugs found in the old version
 
@@ -56,7 +57,7 @@ None so far.
 
 ## Playtest notes built (Dec 24)
 - **Characters:** the five campaign opponents are Pip (Beginner, a cheerful, forgetful sea-turtle hatchling), Captain Barnaby Gull (Novice, a seagull who thinks he's a pirate), Rosa (Normal, a beachcomber with a metal detector), Professor Odessa Finch (Challenging, a precise map collector) and the Sand Sphinx (Master, ancient, remembers everything). They're in `characters.js` . When a map is dug, the opponent says its line in a small bubble at the top that fades by itself (the engine's new `TL.say`): its own line when it digs, the other when you do.
-- **Tiles button:** beside the menu during a game; it opens "Tiles in this game", how many of each there are, never which are still face down (the same sheet as Menu → Tiles).
+- **Tiles button:** beside the menu during a game; it opens "Tiles in this game", how many of each there are. It is not in the menu as well (Patrick, December 27, 2026).
 - **Top three:** every finished campaign game goes on that opponent's top three (the engine's new campaign leaderboards, `C.top`), ranked by how much you won or lost by, then the most points you scored, then whichever came first, each with its score. They show under each opponent on the Campaign screen, and the end screen says when a game made the list.
 - **Pass & Play peek:** your peeked tile is for you; once your second tile is no match, it hides again, so you can show the screen to the next player, and their turn starts with no hand-over card. The card still comes for who goes first, and when a peeked tile is still showing (two gem pieces, without trying a third).
 - **Tile numbers:** unchanged, as Patrick decided.

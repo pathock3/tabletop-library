@@ -6,7 +6,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), and onto the engine
 
 - `data.js`, `sheet.js`, `rules.js`, `bots.js` and `art.js`: the old game's data, card sheet (generated from the Google Sheet by `tools/sync-sheet.js`, with the invites' scoring in `tools/scoring.json`), rules (its `Engine` script), bots (its `Bots` script) and code-drawn card art (its `Art` script).  They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
 - `table.js` lays the screens out from the engine's parts (`engine/scene.js`) on a fixed 1180 × 820 stage, and `theme.js` holds their sizes and colours: nothing in this game draws a page of its own. The thrift runs by the table's `tick`: its sand timer (a `t.live` part) and the computer shoppers, whose grabs and put-backs are moves, each after its own wait (online, only on the host's screen). A garment fills its card because the engine crops the drawing to it (`crop`); it was measured by the old page in the same way.
-- Undo stands in the bottom left corner while the screen has room beside or below the stage, and under the ☰ button where it has none (a sideways iPad), so it never covers a card (`dock: { stage: true }` and `t.undo` in `table.js`). A note ("Hand full") goes with its screen (`place`). With a saved game the main menu's four buttons stay in one row and the shopper keeps their size (`tags four`, `whole`).
+- Undo is in the ☰ menu. A note ("Hand full") goes with the screen it was said on.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The steps where v1 let the bots act at once are one move each: Start thrifting (they choose the invite they aim for), the end of the thrift (they build), Done (they swap).
 - `pieces.js`: the 120 clothing and accessory cards, the 37 invites, a figure board for each player and the Likes counters, for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
@@ -19,11 +19,11 @@ Everything you see and tap: the main menu, Settings (bots, rounds, the thrift's 
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move.
 - What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): nothing at the shelves (a card you take is seen), nor the looks shown after you are done; cards you place may be.
-- The menu also has the engine's rows: Play with others, Watch a replay, Report a problem.
+- The menu also has the engine's rows: Play with others, Report a problem.
 - With the Changing Room Key, the card you tap in your hand lights up and so does the space it fits (the old screen kept both to itself), and cards you are wearing can't be picked.
 - After a reload in the middle of a thrift the computer shoppers go on (they stood still until the next round), and Back from the invite rules returns to the table, not to the main menu.
 - Several fingers can grab cards at the same moment.
-- The clock waits behind the engine's own screens too (Play with others, a replay, Settings).
+- The clock waits behind the engine's own screens too (Play with others, Settings).
 
 ## Known limits
 

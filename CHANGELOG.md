@@ -1,5 +1,10 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Dec 27):** the catch button says "Throw Pokéball", without the baseball, and the thrown ball lands the right way up. **Dig Dig BOOM!:** with two players, the table's middle strip no longer lies on top of the Pause menu.
+- **Undo lives in the menu (Patrick, Dec 27).** In every game it is the first row of the menu, and no longer a button on the table.
+- **Dig Dig BOOM! is one table (Patrick, Dec 27).** Booster Packs, Starter Kit, Mine and Leaderboard each have their own spot, left to right. Every step slides right; the next round sweeps all the way back left. The main menu and the end show the table from above.
+- **Torn Treasure (Patrick, Dec 27).** Tiles no longer lose their sand, or look different once you've looked at them. The Tiles list just says how many there are of each, with a bigger Close button, and is no longer in the menu as well. "Unlock all opponents" is gone from its Settings.
+- **No playing back a game (Patrick, Dec 27).** "Watch it again" is gone from the end of Torn Treasure and Pokémon Roll!.
 - **Fewer settings (Patrick, Dec 26).** Animation speed and Text size are gone; every game plays at its normal pace and size. A device set to Reduce Motion still gets less movement.
 - **No Game log in the menus (Patrick, Dec 26).** "Game log and replay" is gone from every game's menu, and Stackjack's own Log with it. Watch it again at the end of a game stays.
 - **Play with others is simpler (Patrick, Dec 26).** Far less text, and every step has a Back link to the sharing choices in place of a Cancel that closed everything. "Send this game as a link" is gone.

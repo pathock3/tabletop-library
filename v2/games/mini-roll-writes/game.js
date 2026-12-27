@@ -34,7 +34,7 @@ const MiniRollWritesGame = (() => {
     components: MiniRollWritesPieces.components, faces: MiniRollWritesPieces.faces, layout: MiniRollWritesPieces.layout,
     theme: 'night',
     // the engine's table, in this game's own layout; and the game's own sounds
-    table: MiniRollWritesTable, dock: { x: 'right', y: 'top' },
+    table: MiniRollWritesTable,
     soundBook: { roll: [0, 1, 2, 3].map(i => [300 + i * 40, i * .07, .06, 'square', .05]), hit: [523, 659, 784].map((f, i) => [f, i * .09, .16, 'triangle', .08]), miss: [[180, 0, .22, 'sawtooth', .05]], win: [523, 659, 784, 1047].map((f, i) => [f, i * .12, .22, 'triangle', .08]), tap: [[660, 0, .05, 'sine', .04]] },
     help: Object.keys(G).map(k => G[k].title + ': ' + D.help[k].join(' ')).join('\n\n'),
     // options: { kind: darts | ship | lie | tp, o: { vs: cpu | pass, level, rounds, goal, match } }, as the setup screen chose

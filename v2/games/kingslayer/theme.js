@@ -76,6 +76,4 @@ h1, h2, h3 { font-family: var(--serif); }
 .events { font-size: 17px; line-height: 1.4; } .events .t-text { padding: 3px 0; border-top: 1px solid #ffffff18; }
 .t-toast { bottom: 120px; background: var(--gold); color: var(--ink); padding: 10px 18px; border-radius: 22px; font-weight: 800; font-size: 17px; animation: fadein .15s; max-width: 90%; text-align: center; } @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
 @media (max-width: 520px) { .btn.gold { font-size: 21px; min-height: 60px; } .council { flex-basis: 84%; } .council .s-text { font-size: 15px; } }
-/* on a phone the engine's Undo arrow sits beside the menu button: the title starts after it */
-@media (max-width: 480px) { .status { padding-left: 46px; } }
 `;

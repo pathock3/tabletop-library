@@ -81,8 +81,6 @@
 .sh-cover .sh-b { max-width: 360px; }
 .sh-help { white-space: pre-wrap; }
 .sh-log { margin: 6px 0 0; padding-left: 34px; max-height: 60vh; overflow: auto; } .sh-log li { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.06); color: #e7e0f2; }
-.sh-replay { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 30px; background: rgba(18,14,26,.88); box-shadow: 0 8px 24px rgba(0,0,0,.5); z-index: 5; }
-.sh-replay button { min-width: 52px; min-height: 52px; border-radius: 26px; border: 0; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; } .sh-replay .at { min-width: 90px; text-align: center; font-weight: 700; }
 .sh-field { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid #4b4163; background: #15111d; color: #fff; font: 20px -apple-system, system-ui, sans-serif; padding: 0 12px; box-sizing: border-box; }
 .sh-end-lines p { font-size: 18px; }
 .sh-end-lines .sh-news { display: inline-block; margin: 4px; padding: 6px 14px; border-radius: 20px; background: #ffd23f; color: #2a2116; font-weight: 800; animation: sh-pop .6s cubic-bezier(.2,1.6,.4,1) both; }

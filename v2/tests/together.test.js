@@ -101,7 +101,7 @@ test('playing together: a host and three guests; the host switches each between 
   click(host, '[data-tl=mode][data-i="1"][data-mode=with]');
   click(host, '[data-tl=mode][data-i="0"][data-mode=watch]');
   await wait(() => bo.TL.table.state.session.role === 'guest' && ann.TL.table.state.session.role === 'watcher', 'the switches reaching Bo and Ann');
-  assert.ok(ann.document.querySelector('.tl-undo').hidden, 'a watcher has no Undo');
+  assert.ok(!ann.TL.table.can().shown, 'a watcher has no Undo');
   bo.move();
   await wait(() => n(host) === 6 && n(ann) === 6 && n(cy) === 6, "Bo's move on every screen");
 

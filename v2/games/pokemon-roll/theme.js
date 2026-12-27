@@ -676,11 +676,6 @@ img { object-fit:contain; }
 .card.grid .f.sz3 .n { font-size:calc(var(--cw)*.068); }
 .card.grid .f.sz3 .mt { line-height:calc(var(--cw)*.06); }
 .card.grid .f.sz3 .n { width:calc(var(--cw)*.09);height:calc(var(--cw)*.09); }
-/* Undo, beside the menu button: it has a place of its own there, so it lies on nothing */
-.t-undo { padding: 0; color: #fff; cursor: pointer; } .t-undo > svg { width: 60%; height: 60%; } .t-undo.dim { opacity: .45; }
-.undobar { position: fixed; right: 8px; top: calc(env(safe-area-inset-top) + 6px); z-index: 20; display: flex; gap: 6px; } .undobar.bypile { right: 74px; } .undobar .ib { width: 60px; height: 60px; border-radius: 16px; }
-.top .t-undo.under { position: absolute; right: 8px; top: 72px; } .top .t-undo.under + .t-undo.under { right: 74px; } .topr > .t-undo:not(.under) { flex: none; }
-.prail .rbar { display: grid; grid-template-columns: repeat(2, minmax(0, 68px)); justify-content: end; } .prail .rbar > .ib { width: 100%; } .prail .rbar > .t-undo:nth-child(3):last-child { grid-column: 2; }
 /* the menu: every row on the screen at once (--k: smaller rows where they would not fit) */
 .sheet .menubox { display: flex; flex-direction: column; gap: calc(12px * var(--k, 1)); padding: calc(18px * var(--k, 1)); max-height: 94vh; } .menubox > .btn { flex: none; min-height: calc(56px * var(--k, 1)); padding: calc(8px * var(--k, 1)) 26px; font-size: calc(22px * var(--k, 1)); line-height: 1.1; } .menubox > .h2 { flex: none; margin-bottom: 0; }
 /* what the old page wrote by hand, and what is the engine's */

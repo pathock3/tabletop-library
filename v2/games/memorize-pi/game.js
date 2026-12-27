@@ -8,7 +8,7 @@ const MemorizePiGame = (() => {
     seats: { min: 1, max: 1 },
     components: MemorizePiPieces.components, faces: MemorizePiPieces.faces, layout: MemorizePiPieces.layout,
     theme: 'felt',
-    table: MemorizePiTable, dock: false,          // (no Undo: a flip is taken back by flipping again)
+    table: MemorizePiTable, undoRow: false,          // (no Undo: a flip is taken back by flipping again)
     help: 'Checkpoints: say each digit, then flip its card to check. Flip all ten with no mistakes to clear the row.\n\nGauntlet: start at 3. and see how far you get.\n\nMade a mistake? Tap I messed up.',
     setup: o => ({ s: E.newState(o.options || {}) }),
     active: () => [0],

@@ -16,23 +16,29 @@
      cam.after(place)            just after it has drawn
      cam.memo(place, value)      a note kept for a place (read it back with cam.memo(place)): coming back finds it as it was
      cam.at()                    the place in view
+   A place with a `name` is one of the things that lie on the table in a row (their x: 0, 1, 2 …). From one to one further off is
+   a sweep: the camera passes what lies between, as you last saw it (never seen: its name on the bare table). Two more moves
+   show the whole row from above: 'rise' (up from a place until all of them are in view) and 'land' (from up there down to one).
+     cam.rise() -> ms, cam.land(fresh)     the same with nothing else moving: the front screen comes and goes over the table
+                                 (app.js: table.camera.above in a game's layout). fresh: a new game, nothing has been seen yet
    TL.camera.move(oldEl, newEl, how, o)   the same moves between two elements (the front screen and the table)
-   Moves: pan, dive, surface, zoom, wipe, thump, wipe-thump, fade, cut. Reduced motion: a short fade. Speed 0: cut.
+   Moves: pan, sweep, rise, land, dive, surface, zoom, wipe, thump, wipe-thump, fade, cut. Reduced motion: a short fade. Speed 0: cut.
    ===================================================================== */
 (function (root) {
   'use strict';
   const TL = root.TL || (root.TL = {});
-  const MOVES = ['pan', 'dive', 'surface', 'zoom', 'wipe', 'thump', 'wipe-thump', 'fade', 'cut'];
+  const MOVES = ['pan', 'sweep', 'rise', 'land', 'dive', 'surface', 'zoom', 'wipe', 'thump', 'wipe-thump', 'fade', 'cut'];
   const BASE_MS = 520;
   const sign = n => (n > 0 ? 1 : n < 0 ? -1 : 0);
   const doc = () => root.document;
   const canAnimate = el => !!(el && typeof el.animate === 'function');
-  let cssIn = false;
+  let cssIn = false, copies = 0;
   function css() {
     if (cssIn || !doc()) return; cssIn = true;
     const s = doc().createElement('style'); s.id = 'tl-camera-css';
     s.textContent = '.tl-cam-copy, .tl-cam-copy * { animation-delay: -60s !important; animation-play-state: paused !important; transition: none !important; pointer-events: none !important; }'
-      + ' .tl-cam-copy { margin: 0 !important; } .tl-cam-tile { position: absolute; pointer-events: none; }';
+      + ' .tl-cam-copy { margin: 0 !important; } .tl-cam-tile { position: absolute; pointer-events: none; }'
+      + ' .tl-cam-blank { display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box; color: rgba(255,240,215,.55); font: 800 40px -apple-system, system-ui, sans-serif; } .tl-cam-blank > span { border: 3px dashed currentColor; border-radius: 28px; padding: 1.4em .5em; width: 72%; }';
     doc().head.appendChild(s);
   }
 
@@ -44,6 +50,7 @@
     if (A.in === to) return { how: 'surface' };
     if ((A.in || null) === (B.in || null)) {
       const dx = sign((B.x || 0) - (A.x || 0)), dy = sign((B.y || 0) - (A.y || 0));
+      if (A.name && B.name && !dy && Math.abs(B.x - A.x) > 1) return { how: 'sweep', dx: B.x - A.x, dy: 0 };
       return dx || dy ? { how: 'pan', dx, dy } : { how: 'fade' };
     }
     // further apart in the nesting: deeper is a dive, shallower a surface
@@ -61,6 +68,12 @@
       for (let i = 0; i < a.length && i < b.length; i++) { if (a[i].scrollTop || a[i].scrollLeft) b[i].dataset.camScroll = a[i].scrollTop + ',' + a[i].scrollLeft; if (left && left.has(a[i])) Object.assign(b[i].style, left.get(a[i])); }
     } catch (e) { /* the copy just starts at the top */ }
     for (const e of [c, ...c.querySelectorAll('*')]) for (const x of [...e.attributes]) if (/^data-(field|loose|count|live|key|piece|fit|deals|by|crop)$/.test(x.name)) e.removeAttribute(x.name);          // (a picture: the table does not take it for its own parts)
+    // names inside its drawings (gradients, clips) get their own: with two of one name, Safari can lose it for both when the copy goes
+    const no = ++copies, names = new Set([...c.querySelectorAll('svg [id]')].map(e => e.id));
+    if (names.size) for (const e of c.querySelectorAll('svg, svg *')) for (const x of [...e.attributes]) {
+      if (x.name === 'id') { if (names.has(x.value)) e.setAttribute('id', x.value + '-c' + no); }
+      else if (x.value.includes('#')) { const v = x.value.replace(/#([\w-]+)/g, (m, n) => (names.has(n) ? '#' + n + '-c' + no : m)); if (v !== x.value) e.setAttribute(x.name, v); }
+    }
     return c;
   }
   function placeCopy(el, c) {
@@ -78,9 +91,9 @@
     const tiles = [];
     if (mv.how === 'cut' || !(sp > 0) || !canAnimate(live)) { done(); return { finish: done }; }
     const D = Math.round(BASE_MS * Math.max(0.3, Math.min(3, sp)));
-    const R = rectOf(live) || { left: 0, top: 0, width: 0, height: 0 }, W = R.width || live.offsetWidth || 1, H = R.height || live.offsetHeight || 1;
     // the screen's own transform (an inline scale, or a turn its stylesheet gives it) stays under the camera's move
     const turned = el => { if (el.style.transform) return ''; try { const t = root.getComputedStyle(el).transform; return t && t !== 'none' ? t : ''; } catch (e) { return ''; } };
+    const R = rectOf(live) || { left: 0, top: 0, width: 0, height: 0 }, own = !turned(live), W = (own && live.offsetWidth) || R.width || 1, H = (own && live.offsetHeight) || R.height || 1;          // (its own sizes: it may stand in a seat that is turned)
     const base = el => el.style.transform || turned(el);
     const tf = (el, pre) => ({ transform: pre + (base(el) ? ' ' + base(el) : '') });
     const keepOrigin = el => { if (!base(el)) el.style.transformOrigin = '0 0'; };
@@ -90,11 +103,12 @@
     const about = (P, s, extra = '') => `translate(${P.x}px, ${P.y}px) scale(${s}) translate(${-P.x}px, ${-P.y}px)${extra}`;
     let how = reduced ? 'fade' : mv.how;
     if (!MOVES.includes(how)) how = 'fade';
+    if (/rise|land|sweep/.test(how) && (!mv.row || turned(live))) how = 'fade';
     if (turned(live) && /dive|surface|zoom|thump/.test(how)) how = 'fade';          // (a screen its stylesheet turns, such as a seat on a sideways iPad: zooms would turn about the wrong point)
     if (copy) { keepOrigin(copy); copy.style.zIndex = how === 'wipe' || how === 'wipe-thump' || how === 'fade' ? 3 : 1; }
     const liveZ = live.style.zIndex, livePos = live.style.position, liveOrigin = live.style.transformOrigin;
     keepOrigin(live);
-    if (how === 'thump' || how === 'pan' || how === 'dive' || how === 'zoom') { if (!livePos && root.getComputedStyle && root.getComputedStyle(live).position === 'static') live.style.position = 'relative'; live.style.zIndex = 2; }
+    if (how === 'thump' || how === 'pan' || how === 'sweep' || how === 'land' || (how === 'rise' && copy) || how === 'dive' || how === 'zoom') { if (!livePos && root.getComputedStyle && root.getComputedStyle(live).position === 'static') live.style.position = 'relative'; live.style.zIndex = 2; }
     live._hold = { position: live.style.position, zIndex: live.style.zIndex, transformOrigin: live.style.transformOrigin };          // (a redraw while it moves leaves these as they are: scene.js, morph)
     let total = D;
     if (how === 'fade') { if (copy) an(copy, [{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 160 : Math.round(D * 0.7), easing: 'ease-out', fill: 'forwards' }); total = reduced ? 160 : D * 0.7; }
@@ -109,6 +123,30 @@
       }
       an(live, [tf(live, `translate(${dx * W}px, ${dy * H}px)`), tf(live, 'translate(0px, 0px)')]);
       if (copy) an(copy, [tf(copy, 'translate(0px, 0px)'), tf(copy, `translate(${-dx * W}px, ${-dy * H}px)`)], { fill: 'forwards' });
+    } else if (how === 'sweep' || how === 'rise' || how === 'land') {
+      // everything in the row lies on one surface and moves as one: each part goes from one spot (x, y, scale) to another
+      const { row, seen } = mv, xs = row.map(q => q.x), lo = Math.min(...xs), n = Math.max(...xs) - lo + 1, s = 0.94 / n, cur = row.find(q => q.place === mv.cur).x;
+      const box = `left:${live.offsetLeft}px;top:${live.offsetTop}px;width:${live.offsetWidth}px;height:${live.offsetHeight}px;`, extra = [];
+      const lay = cls => { const e = doc().createElement('div'); e.className = 'tl-cam-tile ' + cls; e.dataset.fx = '1'; e.style.cssText = box; live.parentNode.insertBefore(e, live); tiles.push(e); return e; };
+      const ground = lay(''); if (o.surface) ground.style.background = typeof o.surface === 'function' ? o.surface() : o.surface; ground.style.zIndex = 0;
+      const part = q => {
+        if (how !== 'rise' && q.place === mv.to) return live; if (q.place === mv.cur) return how === 'rise' && !copy ? live : how === 'land' ? live : copy;
+        const c = seen[q.place]; if (c) { placeCopy(live, c); c.style.zIndex = 1; extra.push(c); return c; }
+        const e = lay('tl-cam-blank'); e.style.zIndex = 1; e.style.transformOrigin = '0 0'; e.style.fontSize = Math.round(W * 0.1) + 'px'; const w = doc().createElement('span'); w.textContent = q.name; e.appendChild(w); return e;
+      };
+      tiles.push({ remove() { for (const c of extra) c.remove(); } });
+      const near = x => `translate(${(x - cur) * W}px, 0px) scale(1)`, high = x => `translate(${W / 2 + s * (x - lo - n / 2) * W}px, ${(H / 2) * (1 - s)}px) scale(${s})`;
+      total = how === 'sweep' ? Math.round(D * (0.8 + 0.4 * Math.abs(mv.dx))) : Math.round(D * 1.8);
+      const opts = { duration: total, easing: 'cubic-bezier(.5,.05,.2,1)', fill: 'both' };
+      if (how === 'sweep') {
+        const a = Math.min(cur, cur + mv.dx), b = Math.max(cur, cur + mv.dx);
+        for (const q of row) if (q.x >= a && q.x <= b) { const e = part(q); an(e, [tf(e, near(q.x)), tf(e, near(q.x - mv.dx))], opts); }
+      } else {
+        for (const q of row) { const e = part(q), f = [tf(e, near(q.x)), tf(e, high(q.x))]; an(e, how === 'rise' ? f : f.reverse(), opts); }
+        // the screen that is no part of the row comes over it, or goes
+        if (copy && how === 'rise') an(live, [{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: total, easing: 'linear', fill: 'both' });
+        if (copy && how === 'land') { copy.style.zIndex = 3; an(copy, [{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], { duration: total, easing: 'linear', fill: 'both' }); }
+      }
     } else if (how === 'dive' || how === 'surface' || how === 'zoom') {
       const P = mv.at ? { x: Math.max(0, Math.min(W, mv.at.x * W)), y: Math.max(0, Math.min(H, mv.at.y * H)) } : { x: W / 2, y: H / 2 };
       const dur = how === 'zoom' ? D : Math.round(D * 1.15);
@@ -134,12 +172,14 @@
     let finished = false;
     const finish = () => { if (finished) return; finished = true; for (const a of anims) { try { a.cancel(); } catch (e) { /* gone */ } } delete live._hold; live.style.zIndex = liveZ; live.style.position = livePos; live.style.transformOrigin = liveOrigin; done(); };
     const t = setTimeout(finish, Math.round(total) + 60);
-    return { finish: () => { clearTimeout(t); finish(); } };
+    return { ms: how === 'rise' || how === 'land' ? Math.round(total) : 0, finish: () => { clearTimeout(t); finish(); } };
   }
 
   function create(view, o = {}) {
     const places = o.places || {};
     let at = null, pending = null, running = null;
+    const row = Object.keys(places).filter(k => places[k].name).map(k => ({ place: k, x: places[k].x || 0, name: places[k].name })), named = k => !!(places[k] && places[k].name);
+    let seen = {};          // the places of the row as you last saw them
     const anchors = {}, memos = {};          // anchors: for each place, the spot on it the last dive into one of its places started from
     let lastTap = null;          // (where the last touch on this screen was: a dive starts from what was tapped)
     try { view.addEventListener('pointerdown', e => { const t = e.target && e.target.closest ? e.target.closest('button, [data-act], [data-p], a') || e.target : e.target; if (t && t.getBoundingClientRect) lastTap = { r: t.getBoundingClientRect(), t: Date.now() }; }, true); } catch (e) { /* no touches to follow */ }
@@ -166,6 +206,7 @@
           mv.at = spot;
         } else if (mv.how === 'surface' || outer) mv.at = anchors[place] || (places[at] && places[at].spot) || null;
         else if (ar && vr && vr.width) mv.at = { x: (ar.left + ar.width / 2 - vr.left) / vr.width, y: (ar.top + ar.height / 2 - vr.top) / vr.height };
+        if (/sweep|rise|land/.test(mv.how)) { if (mv.how === 'land') seen = {}; Object.assign(mv, { row, seen, to: place, cur: mv.how === 'land' ? place : at }); if (!named(mv.cur) || (mv.how === 'sweep' && !named(place))) mv.how = 'fade'; }          // (from a screen above the row, such as the end: a new game)
         pending = { from: at, to: place, mv, copy: mv.how === 'cut' ? null : freeze(view, opts.left) };
       },
       after(place) {
@@ -175,7 +216,10 @@
         if (!p || p.to !== place || !view.isConnected) return;
         if (p.copy) placeCopy(view, p.copy);
         running = play(view, p.copy, p.mv, o);
+        if (p.copy && named(p.from)) seen[p.from] = p.copy;
       },
+      rise() { if (!named(at) || !view.isConnected) return 0; if (running) running.finish(); running = play(view, null, { how: 'rise', row, seen, cur: at }, o); return running.ms || 0; },
+      land(fresh) { if (running) running.finish(); running = null; if (fresh) seen = {}; if (!named(at) || !view.isConnected) return 0; running = play(view, null, { how: 'land', row, seen, to: at, cur: at }, o); return running.ms || 0; },
       memo(place, v) { if (arguments.length > 1) memos[place] = v; return memos[place]; },
       reset(place) { if (running) running.finish(); running = null; pending = null; at = place === undefined ? null : place; },
       destroy() { if (running) running.finish(); running = null; pending = null; },

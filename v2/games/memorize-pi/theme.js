@@ -26,6 +26,4 @@ const MemorizePiTheme = String.raw`
 @media (min-width: 700px) and (min-height: 700px) { .t-screen:not(.side) .t-panel .t-button { min-height: 78px; font-size: 26px; } }
 @media (max-width: 480px) { .t-button { font-size: 19px; padding: 6px 10px; } .t-button small { font-size: 15px; } }
 @media (max-height: 480px) { .t-screen { gap: 6px; } .t-button { min-height: 46px; font-size: 17px; } .t-panel { gap: 7px; } .t-text.say { font-size: 17px; height: 26px; } .party .t-text.say { font-size: 24px; } .t-text.result { font-size: 30px; } .t-screen:not(.side) .t-panel { display: grid; grid-template-columns: 2fr 1fr; width: 100%; } .t-screen:not(.side) .say { grid-column: 1 / -1; } }
-/* this game has no Undo button, so its rule is not among the settings */
-.sh-set:has([aria-label="Undo"]) { display: none; }
 `;

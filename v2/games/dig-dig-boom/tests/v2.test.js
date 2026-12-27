@@ -242,7 +242,7 @@ const L0 = () => L, Run0 = () => L.Run;
 test('its table, and the moves it makes', () => {
   const L = G.table;
   assert.ok(!G.look && L && L.screen && L.front && L.cue && L.drag && L.camera, 'a layout of the engine\'s table with its main menu, its replays, cards to drag and its camera');
-  assert.equal(G.dock, false, 'Undo and the menu are in the game\'s own Pause menu');
+  assert.equal(G.undoRow, false, 'Undo and the menu are in the game\'s own Pause menu');
   // Grit set in one tap (round to none after the most), cards dragged onto a place
   let s = toDig(21);
   const v = G.viewFor(s, 0);

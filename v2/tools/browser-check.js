@@ -42,15 +42,14 @@ const tappable = () => {
   return out;
 };
 const saved = () => { for (let i = 0; i < localStorage.length; i++) { const v = localStorage.getItem(localStorage.key(i)); if (v && v.startsWith('{"app":1')) return v.length; } return 0; };
-// text that is cut off, or that the engine's Undo button lies on
+// text that is cut off
 const faults = () => {
-  const out = new Set(), dock = document.querySelector('.tl-dock:not([hidden]) .tl-undo'), d = dock && dock.getBoundingClientRect();
+  const out = new Set();
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) {
-    const t = n.data.trim(), e = n.parentElement; if (!t || !e || e.closest('script, style, .tl-dock, svg')) continue;
+    const t = n.data.trim(), e = n.parentElement; if (!t || !e || e.closest('script, style, svg')) continue;
     const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || b.right < 0 || b.bottom < 0 || b.left > innerWidth || b.top > innerHeight) continue;
     const top = document.elementFromPoint(Math.min(innerWidth - 2, Math.max(1, b.left + b.width / 2)), Math.min(innerHeight - 2, Math.max(1, b.top + b.height / 2)));
-    if (d && b.left < d.right - 4 && b.right > d.left + 4 && b.top < d.bottom - 4 && b.bottom > d.top + 4) out.add('under Undo: "' + t.slice(0, 40) + '"');
     if (!top || !(top === e || e.contains(top) || top.contains(e))) continue;          // (something is over it: a sheet, a card)
     for (let a = e; a && a !== document.body; a = a.parentElement) {
       const c = getComputedStyle(a); if (c.overflowX === 'visible') continue; if (/auto|scroll/.test(c.overflowX)) break;

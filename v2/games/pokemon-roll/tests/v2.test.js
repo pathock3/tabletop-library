@@ -225,20 +225,21 @@ test('your dice wait for a tap in every round, not only the first; a Pokémon ca
   const old = his(9); assert.ok(old.toRoll); delete old.toRoll; assert.ok(!G.viewFor(old, 0).waits); assert.ok(TL.apply(G, old, 0, { move: 'act', args: { a: { t: 'reroll', side: 0, all: true } } }).ok);
 });
 
-test('on the real page: Undo is part of the table, a first-time tip holds the dice, an attack flies as its own element, the deck flies off, a caught card stays gone', { skip, timeout: 60000 }, async t => {
-  await t.test('Undo beside the menu button, on every screen, never in a corner of its own', async () => {
+test('on the real page: Undo is in the menu, a first-time tip holds the dice, an attack flies as its own element, the deck flies off, a caught card stays gone', { skip, timeout: 60000 }, async t => {
+  const undoRow = p => { tap(p, p.$('[data-key=menu]')); return p.$('[data-key=menu-undo]'); }, shutMenu = p => tap(p, [...p.d.querySelectorAll('.is-table button')].find(b => /^(Back|Close)/.test(b.textContent)) || p.$('.t-shade'));
+  await t.test('Undo is the first row of the menu, on the map and in a fight, and never on the table', async () => {
     const p = await onPage(HIS.length); try {
-      assert.ok(p.d.querySelector('.tl-dock').hidden, 'the engine\'s own buttons are not drawn over the cards'); assert.equal(p.d.querySelectorAll('.is-table .maptop .t-undo').length, 1); assert.ok(p.$('.t-undo.dim'), 'nothing to take back yet');
-      tap(p, p.$('[data-key=at-B1]')); assert.ok(await until(() => p.$('.prail .t-undo, .phead .t-undo'))); assert.deepEqual(p.errors, []); p.close();
+      const u = undoRow(p); assert.ok(u && u.classList.contains('off'), 'nothing to take back yet'); shutMenu(p);
+      tap(p, p.$('[data-key=at-B1]')); assert.ok(await until(() => p.$('.prail, .phead'))); assert.deepEqual(p.errors, []); p.close();
       const q = await onPage(6), given = () => q.d.querySelectorAll('.is-table .board .dbadge').length, had = given(); try {
-        assert.equal(q.d.querySelectorAll('.is-table .rail .t-undo').length, 1); for (const e of ['pointerdown', 'pointerup', 'click']) q.$('.rail .die:not(.used)').dispatchEvent(new q.w.MouseEvent(e, { bubbles: true, cancelable: true })); await later(60); tap(q, q.$('.board .card:not(.foe)')); assert.ok(await until(() => given() > had && q.$('.t-undo:not(.dim)')), 'a die given, and it may be taken back');
-        tap(q, q.$('.t-undo')); assert.ok(await until(() => given() === had), 'taken back'); assert.deepEqual(q.errors, []);
+        for (const e of ['pointerdown', 'pointerup', 'click']) q.$('.rail .die:not(.used)').dispatchEvent(new q.w.MouseEvent(e, { bubbles: true, cancelable: true })); await later(60); tap(q, q.$('.board .card:not(.foe)')); assert.ok(await until(() => given() > had), 'a die given'); await later(60); const u = undoRow(q); assert.ok(u && !u.classList.contains('off'), 'and it may be taken back');
+        tap(q, u); assert.ok(await until(() => given() === had), 'taken back'); assert.deepEqual(q.errors, []);
       } finally { q.close(); }
     } finally { p.close(); }
   });
   await t.test('Undo after a gym leader has put a card down', async () => {
     const p = await onPage(HIS.length), cards = () => p.d.querySelectorAll('.is-table .board .card').length; p.$('.maptop').dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true })); try {
-      tap(p, p.$('[data-key=at-B1]')); assert.ok(await until(() => cards() === 1 && p.$('.t-undo:not(.dim)')), 'Brock has put one down'); await later(100); tap(p, p.$('.t-undo'));
+      tap(p, p.$('[data-key=at-B1]')); assert.ok(await until(() => cards() === 1), 'Brock has put one down'); await later(100); tap(p, undoRow(p));
       assert.ok(await until(() => p.$('[data-key=at-B1]')), 'back to where you chose him'); await later(1200); assert.ok(p.$('[data-key=at-B1]') && !cards(), 'and there it stays: his card does not go down again'); assert.deepEqual(p.errors, []);
     } finally { p.close(); }
   });

@@ -874,13 +874,11 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .duel .duelroll .d10 { width: 150px; height: 150px; }
 .duel .duelroll .rolltxt { font-size: 22px; font-weight: 800; color: #fff3d6; text-align: center; max-width: 320px; }
 .duel .duelroll .rolltxt :is(b, .b) { color: #ffd45e; font-size: 30px; }
-.duelmenuback { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
-.duelmenu { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 300px; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: linear-gradient(180deg, #3d2c1f, #2a1e15); border: 2px solid #6a4e34; box-shadow: 0 14px 30px rgba(0,0,0,.55); }
+.duelmenuback { position: absolute; inset: 0; z-index: 90; background: rgba(0,0,0,.55); }
+.duelmenu { position: absolute; z-index: 91; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 300px; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: linear-gradient(180deg, #3d2c1f, #2a1e15); border: 2px solid #6a4e34; box-shadow: 0 14px 30px rgba(0,0,0,.55); }
 .duelmenu .t-button { min-height: 60px; border-radius: 14px; background: rgba(255,255,255,.08); font-weight: 800; font-size: 20px; color: #fff3d6; }
 .duelmenu .t-button.armed { background: #e0481c; }
 .duel .play .pbar.slim { top: auto; bottom: 14px; right: 14px; }
-:where(.duel .seatundo) { min-height: 52px; padding: 8px 20px; font-size: 18px; font-weight: 800; border-radius: 16px; }
-:where(.duel .seatundo:disabled) { opacity: .35; }
 .duel .duelband.slim .pbar, .duel .duelband.full .pbar { padding: 6px 10px; }
 .duel .duelband .pbar.mid { justify-content: center; }
 .duel .duelband .pbar .pausebtn { min-height: 52px; }
@@ -1012,7 +1010,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .steps b { font-weight: 800; min-width: 34px; text-align: center; } .kitsize { margin-left: auto; } .testing { margin-top: 12px; } .testing .t-art > svg { width: 26px; height: 26px; vertical-align: middle; } .seed { width: 130px; min-height: 40px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--text); padding: 0 10px; font-size: 16px; font-family: inherit; }
 .hot { color: var(--accent); }
 .duel .pbar .pausebtn { top: 0; }
-.duel .pbar .seatundo { min-height: 52px; border-radius: 16px; font-weight: 800; }
 .gemsbig .ic { width: 54px; height: 54px; vertical-align: -12px; }
 .gemsmid .ic { width: 30px; height: 30px; vertical-align: -6px; }
 .duel .duelroll .d10 { width: 100%; height: 100%; }

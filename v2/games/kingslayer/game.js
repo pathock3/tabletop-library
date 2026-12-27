@@ -33,7 +33,7 @@ const KingslayerGame = (() => {
     components: KingslayerPieces.components, faces: KingslayerPieces.faces, layout: KingslayerPieces.layout,
     theme: 'wood',
     // the engine's table, in this game's own layout
-    table: KingslayerTable, dock: { x: 'left', y: 'top', dx: 62 },
+    table: KingslayerTable,
     // options: { houses, level, rules } as the new-game screen and the Rules Lab chose them
     setup: o => {
       const opt = o.options || {}, ps = o.players || [{ kind: 'human' }], hs = ps.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);

@@ -216,12 +216,11 @@ test('table layouts: a menu that would not fit is drawn smaller, just enough, an
     tall.menu = 5000; again(); assert.equal(k(), 1); assert.equal(E().style.overflowY, 'auto', 'far too long: it scrolls'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
-test('table layouts: a note goes with the screen it was said on, and Undo is on the table only where nothing beside it is free (Thrift Shop)', { skip }, async () => {
-  const p = await page('thrift-shop', {}), $ = q => p.d.querySelector(q), t = () => p.w.APP.table.t, size = (w, h) => { p.w.innerWidth = w; p.w.innerHeight = h; p.w.dispatchEvent(new p.w.Event('resize')); };
+test('table layouts: a note goes with the screen it was said on (Thrift Shop)', { skip }, async () => {
+  const p = await page('thrift-shop', {}), $ = q => p.d.querySelector(q), t = () => p.w.APP.table.t;
   try {
     tap(p, button(p, /^Go thrifting/)); await later(60); t().toast('Hand full', 60000); tap(p, button(p, /^Start$/)); assert.equal($('.t-toast').textContent, 'Hand full', 'still the thrift');
     t().play({ move: 'endThrift' }); assert.equal(t().view.g.phase, 'build'); assert.ok(!$('.t-toast'), 'the thrift is over, and so is its note');
-    size(1180, 820); assert.ok($('.corner .t-undo')); assert.ok($('.tl-dock').hidden, 'a part of the table'); size(820, 1180); assert.ok(!$('.t-undo')); assert.ok(!$('.tl-dock').hidden, 'in the corner under the table');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

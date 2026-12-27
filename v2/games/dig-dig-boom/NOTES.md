@@ -38,8 +38,8 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
 - Every step is an engine move (the moves above, plus `gset`, v1's Grit button that goes back to none after the most, and `movekit` /
   `movekeep`, a card dragged onto a place).
 - The computer opponents run on the engine's clocks; the clocks stand still while the screen does (Pause, How to play, a tip, a note), as v1's did.
-- Undo (in Pause, one step of your Dig) is the engine's. Pause also has the engine's rows (Play with others, a replay, Report a problem). The engine's corner
-  buttons are off for this game (`dock: false`), as v1 had none.
+- Undo (in Pause, one step of your Dig) is the engine's. Pause also has the engine's rows (Play with others, Report a problem). With two players the
+  menu has an Undo for each (`undoRow: false`: the engine adds none).
 - Two players: each digs once they have read the final round's note (v1).
 - Playtest stays on the front screen, played there as in v1: it is not a game the engine keeps.
 - Kept on this device under v2's own keys (`tl2-dig-dig-boom-look-…`): your best game, your Playtest bests, the two players' names, the
@@ -61,11 +61,12 @@ What differs from the screen before it (December 21 to 26):
 
 ## December 22: the table camera, Playtest kept, two players on a sideways iPad
 
-- One table, left to right (Patrick, December 26, 2026): the Booster Deck (the tally, the pack, the cards to keep), then the Starter Kit, then your Mine, each a slide to the next with its cards already lying there;
-  the Leaderboard is above it (the little one at the top of your Dig is its edge), and the end is the camera pulled back from it. So
-  starting a Dig pans right from the Starter Kit to the Mine, To the Leaderboard pans up, Booster Pack pans down and to the left. On
-  the front screen, New game is to the right of the main menu, More to the left, Playtest beyond it. Starting or continuing a game moves
-  down from the front screen to the table, and Main menu moves back up (SPEC 3.5). In the two-player game each seat has its own camera.
+- One table, each thing always in its own spot (Patrick, December 27, 2026): from left to right the Booster Packs (the tally, the pack, the
+  cards to keep), your Starter Kit, your Mine, the Leaderboard. Within a round every step is a slide to the right; the next round is one
+  sweep all the way back left, past the Mine and the Starter Kit as you left them. The main menu and the end are the table from above:
+  Start and Continue come down to where you are, Main menu and the last Leaderboard go up until all four are in view (a spot you
+  haven't been to yet shows its name). On the main menu, New game is to the right, More to the left, Playtest beyond it. In the
+  two-player game each seat has its own camera, on the same path.
 - A Playtest Dig is kept through a reload, as in v1: a reload puts you straight back in it, a fresh visit shows Continue. Starting a
   Playtest replaces a game in progress, as its button says, and a new game replaces a Playtest you left.
 - Two players on a sideways iPad: the seats sit side by side, each turned to face its own short end, with the Leaderboard and Pause in a

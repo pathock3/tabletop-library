@@ -5,7 +5,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3); its table is the en
 ## How it is built
 
 - `data.js`, `rules.js` and `bots.js`: the old game's data (the factions, the boards, every card), rules (its `Engine` script) and computer (its `Bots` script). They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `table.js` lays the screens out from the engine's parts (`engine/scene.js`; the hex board from `engine/scene-map.js`) and `theme.js` holds their sizes and colours: nothing in this game draws a page of its own. The computer's next move is the table's `cue`, at version 1's pace (online, only the host's screen plays it). Units slide to where they go, and a card dealt onto the board flies there (`after`). The Undo buttons sit at the bottom left, and at the top left on a screen up to 760 px wide, so the Fallen buttons keep their place in the middle. The old game's own one-step undo while moving is still there.
+- `table.js` lays the screens out from the engine's parts (`engine/scene.js`; the hex board from `engine/scene-map.js`) and `theme.js` holds their sizes and colours: nothing in this game draws a page of its own. The computer's next move is the table's `cue`, at version 1's pace (online, only the host's screen plays it). Units slide to where they go, and a card dealt onto the board flies there (`after`).
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state, with what the old page saved beside it (against the computer or pass and play, and your side).
 - `pieces.js`: a deck of role cards for each side, the flags, castle markers and unit markers, for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
@@ -17,7 +17,8 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 ## What differs from v1
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move (Continue).
-- What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): no computer's move, card drawn, castle turned over or battle begun (its own Undo in your turn is as it was).
+- Undo is in the menu only; the table's own Undo button is gone (Patrick, December 27, 2026).
+- What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): no computer's move, card drawn, castle turned over or battle begun.
 - The menu also has the engine's rows (Play with others, Report a problem); New Game chooses the sides on the front screen (‹ Back returns to the game).
 - A game in progress saved by the old page is not carried over.
 

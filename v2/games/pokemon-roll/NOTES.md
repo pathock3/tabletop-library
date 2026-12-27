@@ -21,7 +21,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2).
 
 `table.js` lays Patrick's v1 screens out from the engine's parts (`engine/scene.js`), since December 26, 2026; `theme.js` holds their sizes and colours and `art.js` the drawings (deck backs, the trainers' and places' scenes, the roads on the map). Nothing in this game draws a page of its own.
 - The main menu with the map dealt out under the title; Professor Oak and the starters (boy or girl trainer, the other trainers' level); the saved games (as many as you like since December 25, 2026; each with its starter, badges, dice and cards, or the name you gave it).
-- The map; a fight with the trainers sliding in, cards and dice that are dragged or tapped into place, the deck a card is drawn from; the results, the Poké Ball catch, the Champion screen with Keep playing and Watch it again.
+- The map; a fight with the trainers sliding in, cards and dice that are dragged or tapped into place, the deck a card is drawn from; the results, the Poké Ball catch, the Champion screen with Keep playing.
 - A round is played back card by card as films (`t.film`, `engine/scene-film.js`): `next`, `strikes` and `hitNow` in `table.js` go through what the rules worked out (`beatsOf` in `game.js`), all heals first, then attacks, blocks and damage. A tap takes it to the end.
 - The pictures that move (`t.sprite`), cards that come out of the deck (`enter`), small writing that shrinks until it fits (`shrink`) and the rows that slide sideways (`side`) are `engine/scene-drawn.js`.
 - The Pokédex, Hall of Fame, records, How to Play, the deck and team sheets, one card big: pop-ups, one over another (`over`). A long press shows a card big (`hold`).
@@ -45,9 +45,9 @@ What differs from v1:
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole fights won and lost, catches, a gym leader, a level-up, the saved games and the main menu).
 
-## Undo's place
+## Undo
 
-Undo is a part of this table (`dock: 'table'`, `t.undo`), in the corner beside ☰, so that it lies on no card, name or place at any size (Patrick, December 26, 2026): under ☰ on the map (left of the dice on an upright iPad and a sideways phone, where a place would lie under it), beside or under ☰ while cards go down and in a fight, and in the top right corner on the screens without a menu button (left of your pile).
+Undo is the first row of the ☰ menu, never a button on the table (Patrick, December 27, 2026).
 
 In Fair play it may not take back what you have seen (`undoStops` in `game.js`): your dice once you rolled, a round once it is played, a wild card on the table, a prize, a card shown with its leader's line. Fight! may be taken back until you roll, and a leader's other cards with your own choice before them.
 
