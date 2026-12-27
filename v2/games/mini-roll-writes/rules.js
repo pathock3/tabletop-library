@@ -58,7 +58,6 @@ const Engine = (() => {
       if (s.left === 0) { if (tpHitIndex(s) >= 0) tpTake(s); else { s.last = { seat: s.turn, dice: s.dice.slice(), sum: s.dice[0] + s.dice[1], hit: -1, rerolled: s.rerolled }; tpEnd(s); } }
       return null;
     }
-    if (a.t === 'end') { if (s.phase !== 'decide') return 'not now'; s.last = { seat: s.turn, dice: s.dice.slice(), sum: s.dice[0] + s.dice[1], hit: -1, rerolled: s.rerolled }; tpEnd(s); return null; }
     if (a.t === 'nextgame') { if (s.phase !== 'gameover') return 'not now'; const loser = other(s.winner); s.flipped = [Array(c.cards.length).fill(false), Array(c.cards.length).fill(false)]; s.winner = null; s.turn = loser; s.phase = 'roll'; s.dice = null; s.last = null; s.gameNo++; return null; }
     return 'unknown action';
   }
@@ -129,14 +128,14 @@ const Engine = (() => {
     if (s.phase === 'gameover' || s.phase === 'matchover') return null;
     if (s.kind === 'darts') return { seat: s.turn };
     if (s.kind === 'tp') return { seat: s.turn };
-    if (s.kind === 'ship') return s.phase === 'setup' ? { seat: s.targets[0] ? 1 : 0 } : { seat: s.turn };
+    if (s.kind === 'ship') return s.phase === 'setup' ? { seat: (s.hid || s.targets)[0] ? 1 : 0 } : { seat: s.turn };
     if (s.kind === 'lie') return { seat: s.phase === 'accuse' ? other(s.turn) : s.turn };
     return null;
   }
   // a copy of the state with what `seat` may not see taken out (the other wizard's targets, a die nobody has revealed)
   function viewFor(s, seat) {
     const v = JSON.parse(JSON.stringify(s)); delete v.rng;
-    if (v.kind === 'ship') { const foe = other(seat); v.targets = v.targets.map((t, i) => i === seat ? t : null); v.dead = v.dead; if (v.phase === 'gameover' || v.phase === 'matchover') v.targets = s.targets.slice(); }
+    if (v.kind === 'ship') { const foe = other(seat); v.hid = s.targets.map(Boolean); v.targets = v.targets.map((t, i) => i === seat ? t : null); v.dead = v.dead; if (v.phase === 'gameover' || v.phase === 'matchover') v.targets = s.targets.slice(); }
     if (v.kind === 'lie') { if (seat !== s.turn && v.phase !== 'gameover') v.secret = null; if (v.last && v.last.secret != null && !(v.last.accused || v.last.revealed)) v.last.secret = null; }
     return v;
   }

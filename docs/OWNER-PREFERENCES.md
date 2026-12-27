@@ -61,7 +61,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 
 ## Turning a tabletop game into a screen game
 
-1. Components look and move like components: flips flip, pieces slide, dice tumble.
+1. Components look and move like components: flips flip, pieces slide, dice tumble. A die is really seen rolling, and "players need to see the reroll and the result before moving on": the table goes on only after a tap (December 27, 2026). A win gets an exciting screen.
 2. Automate bookkeeping, never decisions. Scoring, shuffling and checking moves are the machine's job.
 3. Don't automate what the game is about. In a memory game, a list of revealed tiles would break it.
 4. Show what the table shows and hide what it hides.

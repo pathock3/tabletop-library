@@ -20,7 +20,7 @@
        menu(t)               the rows of the one menu (t.menu)
        after(t, move, before)      something to do after a move made here (open a pop-up)
        roll: { ms, sound, when(move, before) }      a move that rolls: for ms the dice (t.die with sides) tumble through other faces and
-                             nothing can be touched (t.rolling); then landed
+                             nothing can be touched (t.rolling; t.before: the view until this move); then landed. throws: solid dice are thrown across the table (scene-dice.js)
        landed(t, move, before)     after a move made here, once its dice lie still
        cover(t, seat)        people who take turns at one screen: the table itself shows whose turn it is (t.covering: { name, seat }, until something with do: 'ready' is touched);
                              false: no need to this time
@@ -32,7 +32,7 @@
        place(t)              which of its screens the table shows, as a name ('dig', 'reveal'): a note goes with the screen it was said on, however long it had left
        errors                what to say when a move is refused: { code: 'words' } or a function
        vars                  the screen's own values to start with (t.v), afresh for every new game
-       cue(t)                what happens by itself at this moment: { key, fx: [effects], ms, then what a part would do (move, do, set, run) }.
+       cue(t)                what happens by itself at this moment: { key, fx: [effects], sound, ms, then what a part would do (move, do, set, run) }.
                              It starts when key changes and is called off when it changes again: a celebration, then the next row; or
                              the computer's next move, when the screen plays it at its own pace (move: () => …, asked as the wait starts;
                              only where t.drives: this device, or the host's online). It waits while a pop-up is open or dice roll. A list of them: each with its own key and
@@ -73,7 +73,7 @@
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
      t.measure(key, inside)  t.ruler(look)  t.flicked(key)   sizes that follow from the page itself, and drawings that flick (scene-measure.js)
      t.tips.on()  t.tips.set(on)                            first-time tips
-     t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'wave', each, times },
+     t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'fireworks', n: how many, ms: over how long, colours } (both: high: true, above everything), { kind: 'wave', each, times },
                            { kind: 'hop', of: pieces, size, ms, delays }, { kind: 'no', of: pieces } (it shakes its head), { kind: 'shake', zone, by, ms }, { kind: 'light', of }
                            (it lights up), { kind: 'keys', of, keys, ms, delay, ease } (your own keyframes, or (at, me) => keyframes), { kind: 'say', text, who, face, colour } (somebody at the table says something: say.js), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another).
                            Asked for while a move is made (after, landed), they start once its new pieces are drawn. hop with appear: true: it comes out of nothing
@@ -176,6 +176,7 @@
   // (with sides: its face is drawn here, pips on a six-sided one, a number on the others, and it tumbles while the table rolls unless still)
   const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
   part('die', (p, c) => {
+    if (p.solid) { const D = TL.scene.dice, flies = c.rolling && !p.still && c.throws(p); return { cls: 'solid d' + p.sides + (flies ? ' thrown' : ''), attr: ` data-solid="${c.bind(p, 'solid')}"` + (p.value === undefined || p.value === null ? '' : ` data-value="${+p.value}"`), inner: D.picture(p) }; }
     if (p.sides) {
       const on = c.rolling && !p.still, v = on ? 1 + Math.floor(Math.random() * p.sides) : p.value, none = v === undefined || v === null;
       return { cls: 'd' + p.sides + (on ? ' tumble' : ''), inner: p.sides === 6 ? `<span class="t-pips">${Array.from({ length: 9 }, (_, i) => `<i${(PIPS[v] || []).includes(i) ? ' class="on"' : ''}></i>`).join('')}</span>` : none ? '?' : String(v) };
@@ -234,7 +235,7 @@
 .t-row { display: flex; } .t-col { display: flex; flex-direction: column; } .t-grid { display: grid; } .t-scroll { overflow-y: auto; touch-action: pan-y; }
 :where(.t-art) { display: block; } .t-art > svg, .t-art > img { display: block; }
 .t-card.flips { perspective: 700px; } .t-in { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .14s ease-out; } .t-card.up > .t-in { transform: none; } .t-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .t-face.back { transform: rotateY(180deg); }
-.t-bits { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; } .t-bits i { position: absolute; top: 0; width: 14px; height: 20px; border-radius: 4px; }
+.t-bits { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; } .t-bits.high { z-index: 95; } .t-bits.fire i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px 2px var(--c); } .t-bits.fire .spark { opacity: 0; } .t-bits i { position: absolute; top: 0; width: 14px; height: 20px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .t-in { transition: none; } }
 .t-shade { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
 .t-sheet { max-height: 92%; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; }
@@ -290,14 +291,14 @@
      TL.scene.create(element, { game, onPlay, onMenu, … , front, resolve }) -> { render(frame), destroy(), el, … } */
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
-    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
+    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css); doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
     const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(), flicks = new Map(), cams = new Map();
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
     const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    let frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, toastOn = null, armed = null, armedT = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, playing, making = 0, just = null, first = true;
+    let frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, toastOn = null, armed = null, armedT = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, rollFrom = null, tossing = null, playing, making = 0, just = null, first = true;
 
     // ---- what the game's functions are handed ----
     // (what the status bar and the home bar of a tablet take off the screen)
@@ -321,7 +322,7 @@
       marked: key => marks.get(String(key)) || null,
       mark(keys, look, ms, value) { const m = { look, value }, list = [].concat(keys).map(String); for (const k of list) marks.set(k, m); if (!telling) redraw(); setTimeout(() => { let had = false; for (const k of list) if (marks.get(k) === m) { marks.delete(k); had = true; } if (had && R.isConnected) redraw(); }, ms); },
       tips: tips(game),
-      get rolling() { return rolling; }, get drives() { const q = TL.table && TL.table.state && TL.table.state.session; return !q || q.role === 'host'; },
+      get rolling() { return rolling; }, get before() { return rolling ? rollFrom : null; }, get drives() { const q = TL.table && TL.table.state && TL.table.state.session; return !q || q.role === 'host'; },
       clock: () => root.performance.now(),
       play: make, redraw, set(x) { Object.assign(t.v, x); redraw(); },
       pick(id, list) { picks[id] = list; },
@@ -340,7 +341,7 @@
 
     // ---- the drawing's side of a part ----
     const c = drawer({
-      size: key => TL.scene.drawn && TL.scene.drawn.size(key), get rolling() { return rolling; }, get t() { return t; }, get stage() { return S.stage; },
+      size: key => TL.scene.drawn && TL.scene.drawn.size(key), get rolling() { return rolling; }, throws: p => !!(tossing && (!tossing.keys || tossing.keys.includes(p.key))), get t() { return t; }, get stage() { return S.stage; },
       piece: (x, p, i) => c.draw(pieceOf(x, p, {}, i)),
       flick: p => TL.scene.measured.flick(flicks, p, { still: t.still(), show: (n, args) => { const e = find(n.key); if (e) e.innerHTML = c.art(n.name, [].concat(args)); }, over: () => { if (R.isConnected) redraw(); } }),
       bumped(p) { const q = tallies.get(p.key); return q && Date.now() < q.bump ? 'bump' : ''; },
@@ -517,7 +518,7 @@
       if (!gone.length && !come.length) return;
       for (const k of gone) { clearTimeout(cues.get(k).timer); cues.delete(k); } R.parentNode && R.querySelectorAll('.t-bits').forEach(b => b.remove());
       for (const q of come) {
-        const me = {}; cues.set(q.key, me); if (q.fx) effects(q.fx);
+        const me = {}; cues.set(q.key, me); if (q.sound) t.sound(q.sound); if (q.fx) effects(q.fx);
         const n = typeof q.move === 'function' ? Object.assign({}, q, { move: q.move() || undefined }) : q, act = ACTS.find(a => n[a] !== undefined);
         if (!act) continue;
         const go = () => { if (!R.isConnected || cues.get(q.key) !== me) return; if (away()) { cues.delete(q.key); return; } if (o.busy && o.busy()) { me.timer = setTimeout(go, 400); return; } run({ n, act }, null, true); };          // (it waits behind the engine's own screens: the game log, playing online)
@@ -536,9 +537,17 @@
         const f = typeof x === 'string' ? { kind: x } : x, W = R.clientWidth, H = R.clientHeight;
         if (f.kind === 'wave') R.querySelectorAll(f.zone ? `[data-zone="${CSS_ESC(f.zone)}"] [data-piece]` : '[data-piece]').forEach((e, i) => { if (e.animate) e.animate([{ transform: 'none' }, { transform: 'translateY(-14%) scale(1.08)' }, { transform: 'none' }], { duration: 420, delay: i * (f.each || 45), iterations: f.times || 1 }); });
         if (f.kind === 'confetti') {
-          const box = doc.createElement('div'), ms = f.ms || 1500; box.className = 't-bits'; box.dataset.fx = '1'; R.appendChild(box);
+          const box = doc.createElement('div'), ms = f.ms || 1500; box.className = 't-bits' + (f.high ? ' high' : ''); box.dataset.fx = '1'; R.appendChild(box);
           for (let i = 0; i < (f.n || 36); i++) { const b = doc.createElement('i'), x0 = Math.random() * W; b.style.background = f.colours[i % f.colours.length]; b.style.left = x0 + 'px'; box.appendChild(b);
             if (b.animate) b.animate([{ transform: 'translateY(-30px) rotate(0)' }, { transform: `translate(${(Math.random() - .5) * 160}px,${H + 40}px) rotate(${Math.random() * 1440 - 720}deg)` }], { duration: ms * (.55 + Math.random() * .4), delay: Math.random() * ms * .3, fill: 'both', easing: 'cubic-bezier(.3,.2,.7,1)' }); }
+        }
+        if (f.kind === 'fireworks') {
+          const box = doc.createElement('div'), n = f.n || 6, ms = f.ms || 3000; box.className = 't-bits fire' + (f.high ? ' high' : ''); box.dataset.fx = '1'; R.appendChild(box);
+          for (let k = 0; k < n; k++) {
+            const x0 = W * (.12 + .76 * ((k * .618 + Math.random() * .2) % 1)), y0 = H * (.1 + Math.random() * .35), colour = f.colours[k % f.colours.length], delay = ms * k / n, far = Math.min(W, H) * (.16 + Math.random() * .1), put = look => { const b = doc.createElement('i'); b.className = look; b.style.cssText = `left:${x0}px;top:${y0}px;--c:${colour}`; box.appendChild(b); return b.animate ? b : null; };
+            const up = put('up'); if (up) up.animate([{ transform: `translateY(${H - y0}px) scaleY(3)`, opacity: 1 }, { transform: 'none', opacity: .6 }], { duration: 520, delay, easing: 'cubic-bezier(.1,.7,.4,1)', fill: 'backwards' }).onfinish = () => up.remove();
+            for (let i = 0; i < 22; i++) { const b = put('spark'), a = i / 22 * Math.PI * 2, d = far * (i % 2 ? 1 : .62); if (b) b.animate([{ transform: 'scale(1.4)', opacity: 0 }, { opacity: 1, offset: .01 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px)`, opacity: 1, offset: .55, easing: 'ease-in' }, { transform: `translate(${Math.cos(a) * d * 1.1}px,${Math.sin(a) * d * 1.1 + far * .45}px) scale(.2)`, opacity: 0 }], { duration: 1300, delay: delay + 500, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' }); }
+          }
         }
         if (f.kind === 'flash' || f.kind === 'burst') TL.scene.loose.effect(f, R, loose);
         const of = [].concat(f.of || []).map(one);
@@ -585,12 +594,17 @@
         if (!ticking) picks = {};          // (what happens by the clock leaves alone what the player has picked)
         just = mv; telling++; try { if (S.after) S.after(t, mv, before, r); } finally { telling--; }
         const land = () => { telling++; try { if (S.landed) S.landed(t, mv, before, r); } finally { telling--; } };
-        if (S.roll && S.roll.when(mv, before)) { rolling = true; if (S.roll.sound) t.sound(S.roll.sound); tick = setInterval(redraw, 90); rollT = setTimeout(() => { settle(); land(); redraw(); }, S.roll.ms * Math.max(.01, t.speed())); } else land();
+        if (S.roll && S.roll.when(mv, before)) { rolling = true; rollFrom = before; if (S.roll.sound) t.sound(S.roll.sound); const T = S.roll.throws; if (T) tossing = t.still() ? null : Object.assign({}, typeof T === 'function' ? T(t, mv, before) : null); else tick = setInterval(redraw, 90); rollT = setTimeout(() => { settle(); land(); redraw(); }, S.roll.ms * Math.max(.01, t.speed())); } else land();
       }
       else { const E = S.errors, w = typeof E === 'function' ? E(r.error, mv, t) : (E || {})[r.error] || (E || {})['*'] || r.error; if (w) { t.toast(w); return r; } }
-      redraw(); return r;
+      redraw(); if (r.ok && rolling && tossing && !tossing.go) toss(); return r;
     }
-    function settle() { rolling = false; clearInterval(tick); clearTimeout(rollT); }
+    function settle() { rolling = false; rollFrom = null; clearInterval(tick); clearTimeout(rollT); if (tossing && tossing.go) tossing.go.back(); tossing = null; }
+    // the solid dice on the table that this move throws (scene-dice.js)
+    function toss() {
+      const dice = own('solid').map(e => ({ e, n: nodes[+e.dataset.solid].n })).filter(q => q.n.key !== undefined && !q.n.still && c.throws(q.n)).map(({ e, n }) => ({ e, find: () => find(n.key), sides: n.sides, value: n.value, colour: n.colour, ink: n.ink }));
+      tossing.go = TL.scene.dice.toss(R, dice, { ms: S.roll.ms * t.speed(), from: tossing.from });
+    }
     const setPath = (args, path, v) => { const out = JSON.parse(JSON.stringify(args || {})), ks = path.split('.'); let x = out; for (const k of ks.slice(0, -1)) x = x[k] = Object.assign({}, x[k]); x[ks[ks.length - 1]] = v; return out; };
     function start(g) { if (o.front && S.motion) arriving = TL.motion.snap(R, '[data-piece]'); const a = Object.assign({ action: 'new' }, typeof g === 'function' ? g(t) : g); if (o.front) { o.resolve(a); return; } if (ending) { const e = ending; ending = null; e.resolve(a); return; } if (o.onAgain) o.onAgain(); }
     // itself: a cue's doing, not a touch, so a button waiting for its second tap goes on waiting

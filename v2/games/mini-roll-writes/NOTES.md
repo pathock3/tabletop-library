@@ -5,14 +5,14 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 ## How it is built
 
 - `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer wizard (its `Bots` script). They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-- `table.js`: the screens, laid out from the engine's parts (`engine/scene.js`), in version 1's layout; `theme.js` has their sizes and colours. Every action is an engine move: yours, the other wizard's in Pass & Play, and the computer's, which this screen makes at its own pace after each Tap to continue (`cue`; online, only the host's screen). The dice tumble in the engine (`roll`). The Undo buttons sit at the top right. The main menu is drawn just small enough to fit when a saved game makes it longer (`whole`), and a game's tile is never cut.
+- `table.js`: the screens, laid out from the engine's parts (`engine/scene.js`), in version 1's layout; `theme.js` has their sizes and colours. Every action is an engine move: yours, the other wizard's in Pass & Play, and the computer's, which this screen makes at its own pace after each Tap to continue (`cue`; online, only the host's screen). The dice are solid ones, thrown across the table by the engine (`roll`, `engine/scene-dice.js`). The main menu is drawn just small enough to fit when a saved game makes it longer (`whole`), and a game's tile is never cut.
 - `game.js`: the game's sounds (`soundBook`), and the old rules wrapped in `TL.defineGame`. The state is the old game's own state; the old rules say whose turn it is.
 - `pieces.js`: a pad of sheets for each of the four games and their dice (two ten-sided, two six-sided), for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 
-Everything you see and tap: the main menu with the wizard's hat and the four games, each game's setup (the computer at Easy, Normal or Hard, or Pass & Play; how long; the match; Teach me as I play), the four boards, the tumbling dice, the Tap to continue results, the pass-the-iPad screens, the tips, How to play with the judgment calls, the menu, and v1's sounds. Your settings and the tips you have seen come along once.
+Everything you see and tap: the main menu with the wizard's hat and the four games, each game's setup (the computer at Easy, Normal or Hard, or Pass & Play; how long; the match; Teach me as I play), the four boards, the Tap to continue results, the pass-the-iPad screens, the tips, How to play with the judgment calls, the menu, and v1's sounds. Your settings and the tips you have seen come along once.
 
 ## What differs from v1
 
@@ -25,9 +25,19 @@ Everything you see and tap: the main menu with the wizard's hat and the four gam
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (a Wizard Darts match and a Target Practice game against the computer, and random taps through all four games).
 - Online, two people play together at one screen's seat; each playing one wizard on their own device is not offered yet (v1 had no online play).
 
-## Bugs found in the old version
+## Changed by Patrick (December 27, 2026)
 
-None so far.
+- **A die is really rolled**, in all four games: it rolls in from the edge (the computer's from the top), bounces and stops. In Where's the Lie? the other wizard sees only the cup shaking. The roll-off for who goes first still happens unseen.
+- **"Players need to see the reroll and the result before moving on"**: `shown` in `table.js` keeps the table as it was while the dice are in the air, then the dice lie there with their total for `ai.look` ms (`beat`), then it is scored, and all of it stays until the tap. Before this the screen had already gone to the next player, with dice that always said 1 and 2, so a re-roll of one die looked like both. A die that is kept does not move.
+- **Targets left** (Target Practice) beside a name counts that wizard's own targets, like the row with their name. It was the other way round.
+- **No End turn in Target Practice** while a re-roll is left. Both dice can always be rolled again, so there is always a chance to hit: the button and the move are gone, and the turn ends by itself after the last re-roll.
+- **Every screen fits, both ways up** ("some of the roll and write games had parts of the screen cut off or not centered in some orientations"): `board` in `table.js` makes two halves, under each other upright and side by side sideways, and `whole` draws them smaller where that is not enough. What a roll or a move brought has a place of its own (`foot`), so Tap to continue never lies over the dice.
+- In Wizard Battleship too the board stays with the wizard who just moved until the tap.
+- **A win is a party**: a trophy, the winner's name, rays, confetti, fireworks and a fanfare; more of it for a match than for a game in one. When the computer wins it stays calm.
+
+## Bugs found
+
+- Wizard Battleship in Pass & Play at one screen asked Player 1 to hide numbers for ever: the view leaves out the other wizard's numbers, so it looked as if they had none. The view now says who has hidden theirs (`hid`). Fixed December 27, 2026.
 
 ## Each wizard on their own device (Dec 24)
 - Pass & Play is now two engine seats, so it can be played online (Menu → Play with others), each wizard on their own device. Each device is sent only what that wizard may see (the old rules' own viewFor: the other wizard's hidden Battleship numbers, an unrevealed Liar's Dice die), each wizard can act only on their own turn, and the "Pass to …" screens drop away because the device is theirs (the engine's frame.own). At one shared screen everything is as in v1, with v1's own hand-over screens.

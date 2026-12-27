@@ -1,5 +1,9 @@
 # Changelog
 
+- **Mini Roll & Writes (Patrick, Dec 27):** you see every die roll across the table and stop on its number, in all four games, and a win is a party with a trophy, fireworks and confetti.
+- **Target Practice (Patrick, Dec 27):** a re-roll shows its dice and total before it is scored, and stays until you tap; the die you keep does not move; "targets left" is beside the right name. No End turn while you can still roll again.
+- **Mini Roll & Writes (Patrick, Dec 27):** every screen fits and is centered both ways up; sideways, the board and the dice are side by side, and Tap to continue never covers the dice.
+- **Wizard Battleship fix (Dec 27):** Pass & Play gets past hiding your numbers.
 - **Pokémon Roll! (Patrick, Dec 27):** the Pokédex button shows a Pokédex that opens, and you go into its screen. A tap skips it.
 - **The library (Patrick, Dec 27):** the profile list says only who is playing, and the menu and the profiles have no X: a tap outside closes them.
 - **Pokémon Roll! (Patrick, Dec 27):** in a battle, the three buttons at the top right stand in one line, with the menu in the corner.

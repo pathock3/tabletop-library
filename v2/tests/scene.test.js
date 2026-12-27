@@ -57,14 +57,25 @@ test('table layouts: a theme reaches the table only, and words that change on a 
   const p = await page('mini-roll-writes', {});
   try { tap(p, button(p, /Wizard Darts/)); await later(5); assert.ok(button(p, /^‹ Games/), 'the first button says Games now'); } finally { p.close(); }
 });
-test('table layouts: dice tumble before what they bring is told, and the computer moves by itself after it (Mini Roll & Writes)', { skip }, async () => {
+test('table layouts: the solid dice: every side once, opposite sides add up, and a die at rest shows its number to the front', () => {
+  const { TL } = world(null), D = TL.scene.dice, dot = (a, b) => a.reduce((x, y, i) => x + y * b[i], 0);
+  for (const n of D.SIDES) {
+    const F = D.solid(n).faces; assert.deepEqual([...F].map(f => f.value).sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i + 1));
+    for (const f of F) { assert.equal(F.find(q => dot(q.n, f.n) < -.99).value, n + 1 - f.value); for (const p of f.at) assert.ok(Math.abs(dot(p, f.n) - dot(f.at[0], f.n)) < 1e-6, 'flat'); const M = D.rest(n, f.value), front = q => dot(M[2], q.n); assert.equal(F.slice().sort((a, b) => front(b) - front(a))[0].value, f.value); }
+  }
+});
+test('table layouts: dice are thrown before what they bring is told, and the computer moves by itself after it (Mini Roll & Writes)', { skip }, async () => {
   const p = await page('mini-roll-writes', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-mini-roll-writes-game')).state.g, told = () => p.d.querySelector('.result');
   try {
     tap(p, button(p, /Target Practice/)); tap(p, button(p, /^Play!/)); await later(60); tap(p, button(p, /^OK$/));
     for (let k = 0; k < 40 && !(g().turn === 0 && g().phase === 'roll' && !told()); k++) { if (told()) tap(p, told()); await later(200); }          // (the computer may have begun)
-    tap(p, p.d.querySelector('.t-die[data-n]')); assert.equal(p.d.querySelectorAll('.t-die.tumble').length, 2); assert.ok(!button(p, /^End turn/), 'nothing to touch while they tumble');
-    await later(900); assert.ok(!p.d.querySelector('.t-die.tumble')); const end = button(p, /^End turn/);
-    if (end) tap(p, end); else tap(p, p.d.querySelector('.t-card.glow')); assert.ok(told()); assert.equal(g().turn, 1);
+    const again = () => button(p, /Roll both again|roll the other/), thrown = () => p.d.querySelectorAll('.t-die.thrown').length, shown = () => [...p.d.querySelectorAll('.board .t-die')].map(e => +e.dataset.value);
+    tap(p, p.d.querySelector('.t-die[data-n]')); assert.equal(thrown(), 2); assert.equal(p.d.querySelectorAll('.t-toss > *').length, 2, 'two dice in the air'); assert.ok(!again(), 'nothing to touch while they roll');
+    await later(1500); assert.ok(!thrown() && !p.d.querySelector('.t-toss')); assert.ok(!button(p, /End turn/), 'a turn is never given up while it can still hit');
+    // keep one die: only the other is thrown; what they show is told before it is scored, and stays until the tap
+    const kept = g().dice[0], left = () => p.d.querySelectorAll('.t-card.down').length, was = left(); tap(p, p.d.querySelector('.t-die[data-n]')); tap(p, again()); assert.equal(thrown(), 1); assert.equal(shown()[0], kept); assert.equal(left(), was, 'the roll keeps its secret');
+    await later(1500); const l = g().last; assert.deepEqual(shown(), l.dice); assert.equal(l.dice[0], kept); assert.match(p.d.querySelector('.board').textContent, new RegExp('rolled ' + l.sum)); assert.equal(left(), was); assert.ok(!told());
+    await later(1200); assert.ok(told()); assert.deepEqual(shown(), l.dice); assert.equal(left(), was + (l.hit >= 0 ? 1 : 0)); assert.equal(g().turn, 1);
     await later(800); assert.equal(g().phase, 'roll', 'the computer waits for the tap'); tap(p, told()); await later(800); assert.notEqual(g().phase, 'roll');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }

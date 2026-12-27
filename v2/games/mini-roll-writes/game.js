@@ -17,7 +17,7 @@ const MiniRollWritesGame = (() => {
     if (g.phase === 'gameover') { A({ t: 'nextgame' }); return out; }
     if (!p) return out;
     if (g.kind === 'darts') { for (let n = 1; n <= 10; n++) A({ t: 'declare', n }); A({ t: 'throw' }); }
-    if (g.kind === 'tp') { A({ t: 'roll' }); A({ t: 'take' }); A({ t: 'end' }); A({ t: 'reroll', keep: [] }); for (let i = 0; i < 3; i++) A({ t: 'reroll', keep: [i] }); }
+    if (g.kind === 'tp') { A({ t: 'roll' }); A({ t: 'take' }); A({ t: 'reroll', keep: [] }); for (let i = 0; i < 3; i++) A({ t: 'reroll', keep: [i] }); }
     if (g.kind === 'lie') { A({ t: 'roll' }); A({ t: 'continue' }); for (let n = 1; n <= 10; n++) A({ t: 'claim', n }); for (const yes of [true, false]) { A({ t: 'accuse', yes }); A({ t: 'brag', yes }); } }
     if (g.kind === 'ship') {
       if (g.phase === 'setup') { const a = 1 + ((g.rng >>> 0) % c.range), b = 1 + (((g.rng >>> 0) + 3) % c.range); A({ t: 'setup', seat: p.seat, nums: [a, b === a ? 1 + (a % c.range) : b] }); }
@@ -35,7 +35,7 @@ const MiniRollWritesGame = (() => {
     theme: 'night',
     // the engine's table, in this game's own layout; and the game's own sounds
     table: MiniRollWritesTable,
-    soundBook: { roll: [0, 1, 2, 3].map(i => [300 + i * 40, i * .07, .06, 'square', .05]), hit: [523, 659, 784].map((f, i) => [f, i * .09, .16, 'triangle', .08]), miss: [[180, 0, .22, 'sawtooth', .05]], win: [523, 659, 784, 1047].map((f, i) => [f, i * .12, .22, 'triangle', .08]), tap: [[660, 0, .05, 'sine', .04]] },
+    soundBook: { roll: [.37, .39, .68, .71, .9, .93, 1.05].map((at, i) => [i % 2 ? 210 : 290, at, .05, 'square', .06 - i * .005]), hit: [523, 659, 784].map((f, i) => [f, i * .09, .16, 'triangle', .08]), miss: [[180, 0, .22, 'sawtooth', .05]], win: [523, 523, 523, 659, 784, 659, 784, 1047].map((f, i) => [f, [0, .12, .24, .36, .54, .72, .84, .96][i], i === 7 ? .7 : .16, 'triangle', .09]).concat([[523, .96, .7, 'triangle', .05], [659, .96, .7, 'triangle', .05]]), tap: [[660, 0, .05, 'sine', .04]] },
     help: Object.keys(G).map(k => G[k].title + ': ' + D.help[k].join(' ')).join('\n\n'),
     // options: { kind: darts | ship | lie | tp, o: { vs: cpu | pass, level, rounds, goal, match } }, as the setup screen chose
     setup: o => {

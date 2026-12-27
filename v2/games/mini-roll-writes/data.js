@@ -25,7 +25,7 @@ const GAME_DATA = {
       cards: [[2, 3], [4], [5], [6], [7], [8], [9], [10], [11, 12]], dice: 2, die: 6, rerolls: 1, finalRerolls: 2, keepMax: 1,
     },
   },
-  ai: { delay: 650 },            // ms the computer waits before it acts, so you can follow
+  ai: { delay: 650, look: 1100 },            // ms the computer waits before it acts, so you can follow; ms the dice lie there with their total before it is scored
   help: {
     darts: [
       'Set the magic dart wall to a difficulty of 1–10, then make a dart of light and throw it: roll a d10. If you roll that number or higher you hit, and score that many points. The harder the shot, the more it is worth — and the less likely you are to hit it.',
