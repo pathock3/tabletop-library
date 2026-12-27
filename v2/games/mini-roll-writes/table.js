@@ -57,7 +57,7 @@ const MiniRollWritesTable = (() => {
   function holder(t, s) {
     if (s.vs !== 'pass' || t.own >= 0) return null; const p = E.pending(s); if (!p) return null;
     if (s.kind === 'lie') return ['roll', 'claim', 'brag'].includes(s.phase) ? s.turn : s.phase === 'accuse' ? other(s.turn) : null;
-    return s.kind === 'ship' && s.phase === 'setup' ? p.seat : null;
+    return s.kind === 'ship' && !t.v.hold && !ended(s) ? p.seat : null;          // (every turn shows your own hidden numbers; what the last move brought is read first, by the wizard who made it)
   }
   const top = (t, title) => t.bar([t.menuButton('mbtn'), t.text(title, 'ttl'), t.box(null, 'side')]);
   const who = (t, s, seat, big, small, on) => t.box([t.text(name(s, seat) + (small ? ' · ' + small : ''), 'small'), t.text(String(big), 'n')], cls('who', on ? 'act' : '')), scores = (t, a, b) => t.row([a, b], 'scorebar');
@@ -126,6 +126,7 @@ const MiniRollWritesTable = (() => {
   }
   function hiding(t, s) {
     const c = G.ship, seat = E.pending(s).seat, n = t.v.nums, tap = x => (n.includes(x) ? n.filter(y => y !== x) : n.length < c.targets ? n.concat(x) : n);
+    if (t.own >= 0 && t.own !== seat) return [top(t, `${c.icon} ${c.title}`), t.box([hint(t, `${name(s, seat)} is hiding their numbers…`)], 'board hide')];          // (each on their own device: the other wizard waits)
     return [top(t, `${c.icon} Hide your numbers`), t.box([hint(t, `${name(s, seat)}: tap two different numbers to hide`), t.grid(upTo(c.range).map(x => t.button(String(x), { look: cls('cell', n.includes(x) ? 'mine' : ''), set: { nums: tap(x) } })), 'sea'),
       hint(t, `${n.length} of ${c.targets} chosen`), btn(t, 'Hide them!', Object.assign({ off: n.length !== c.targets }, act({ t: 'setup', seat, nums: n })), 'gold')], 'board hide')];
   }
@@ -160,7 +161,7 @@ const MiniRollWritesTable = (() => {
 
   function screen(t) {
     const s = t.view.g, h = holder(t, s), hold = due(t, s), on = shown(t, s);
-    if (h !== null && t.v.viewer !== h) return t.box([t.title(`Pass to ${name(s, h)}`), t.text(s.kind === 'ship' ? 'Hide your numbers where the other wizard cannot see.' : 'Make sure nobody else is looking at the screen.', 'p'), btn(t, "I'm ready", { set: { viewer: h } }, 'gold')], 'handoff');
+    if (h !== null && t.v.viewer !== h) return t.box([t.title(`Pass to ${name(s, h)}`), t.text(s.kind === 'ship' && s.phase === 'setup' ? 'Hide your numbers where the other wizard cannot see.' : 'Make sure nobody else is looking at the screen.', 'p'), btn(t, "I'm ready", { set: { viewer: h } }, 'gold')], 'handoff');
     const inside = s.kind === 'ship' && s.phase === 'setup' ? hiding(t, s) : [top(t, `${G[s.kind].icon} ${G[s.kind].title}`), { darts, tp: targets, lie, ship }[s.kind](t, on)];
     return [t.screen(inside, { look: 'game', whole: .4, key: ['step', s.kind === 'darts' || s.kind === 'tp' ? on.turn : s.phase + s.turn].join('-') }), !hold && ended(s) && !t.rolling ? over(t, s) : null];
   }
@@ -180,7 +181,7 @@ const MiniRollWritesTable = (() => {
     vars: () => Object.assign({ kind: null, viewer: null }, CLEAR()), fresh: t => Object.assign(t.v, CLEAR()), errors: () => '',
     tip: t => ({ key: t.view.g.kind, text: D.tips[t.view.g.kind] }),
     roll: { ms: 1350, sound: 'roll', throws: (t, m, was) => ({ from: was.g.vs === 'cpu' && was.g.turn === 1 ? 'top' : 'bottom', keys: m.args.a.t === 'reroll' ? [0, 1].filter(i => !(m.args.a.keep || []).includes(i)).map(i => 'die-' + i) : undefined }), when: (m, was) => (rolls[was.g.kind] || []).includes(m.args.a.t) },
-    after(t, m) { const a = m.args.a; t.v.keep = []; t.v.pick = null; if (a.t === 'setup') { t.v.nums = []; if (t.view.g.vs === 'pass') t.v.viewer = null; } },
+    after(t, m) { const a = m.args.a; t.v.keep = []; t.v.pick = null; if (a.t === 'setup') t.v.nums = []; if (a.t === 'nextgame') t.v.viewer = null; },
     landed(t, m, was) { const s = t.view.g, h = told(s, was.g, m.args.a); if (!h) return; t.v.hold = h; if (rolls[s.kind].includes(m.args.a.t) && s.last && s.kind !== 'lie') t.v.beat = was.g; else tell(t, h); },
     // the computer wizard's next move
     cue(t) { const s = t.view.g, p = E.pending(s), big = s.phase === 'matchover' || !(s.opts.match > 1);

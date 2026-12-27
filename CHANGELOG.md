@@ -1,5 +1,6 @@
 # Changelog
 
+- **Wizard Battleship, Pass & Play (Patrick, Dec 27):** a "Pass to Player 2" screen between turns, so nobody sees the other's hidden numbers. On two devices, the wizard who waits is told so while the other hides theirs.
 - **Every game celebrates a win (Patrick, Dec 27):** a golden cup, dancing letters, fireworks and confetti; a smaller burst for a level counted or a gym beaten on the way. Losing to the computer stays calm.
 - **This Means WAR! (Patrick, Dec 27):** a battle fits on one screen, without scrolling or see-through cards. Drag cards onto castles, units across the board, cards into the battle, and your hand into any order. Abilities come at the right time: Mewtwo can go first, the Witch-king looks on the turn he is placed, stolen cards stay stolen.
 - **Bigger, better shaped buttons in every game (Patrick, Dec 27):** menus stand two by two instead of in long thin bars, small buttons are bigger, no shadow behind their words, and main menus and set-up screens grow to fill the iPad.

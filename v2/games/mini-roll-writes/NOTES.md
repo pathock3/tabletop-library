@@ -33,11 +33,13 @@ Everything you see and tap: the main menu with the wizard's hat and the four gam
 - **No End turn in Target Practice** while a re-roll is left. Both dice can always be rolled again, so there is always a chance to hit: the button and the move are gone, and the turn ends by itself after the last re-roll.
 - **Every screen fits, both ways up** ("some of the roll and write games had parts of the screen cut off or not centered in some orientations"): `board` in `table.js` makes two halves, under each other upright and side by side sideways, and `whole` draws them smaller where that is not enough. What a roll or a move brought has a place of its own (`foot`), so Tap to continue never lies over the dice.
 - In Wizard Battleship too the board stays with the wizard who just moved until the tap.
+- **Battleship, Pass & Play at one screen: a cover between turns** (he said yes to it): the hidden numbers of the next wizard showed as soon as the turn passed. Now the wizard who moved reads the result and taps, then "Pass to Player 2 / I'm ready" (the same screen as for hiding numbers, `holder` in `table.js`). No cover when the device stays with the same wizard, or online.
 - **A win is a party**: a trophy, the winner's name, rays, confetti, fireworks and a fanfare; more of it for a match than for a game in one. When the computer wins it stays calm.
 
 ## Bugs found
 
-- Wizard Battleship in Pass & Play at one screen asked Player 1 to hide numbers for ever: the view leaves out the other wizard's numbers, so it looked as if they had none. The view now says who has hidden theirs (`hid`). Fixed December 27, 2026.
+- Wizard Battleship in Pass & Play at one screen asked Player 1 to hide numbers for ever: the view leaves out the other wizard's numbers, so it looked as if they had none. The view now says who has hidden theirs (`hid`). Fixed December 27, 2026. Patrick met it again that day ("I chose my numbers and we tried to start the game and it didn't start"), most likely in a copy from before the fix: every way into the game was tried (loaded again halfway, the same numbers, a match, Play again) and all start.
+- Battleship, each on their own device: the wizard who waits was shown the other's Hide your numbers screen, with a button that did nothing. It now says who is hiding theirs. Fixed December 27, 2026.
 
 ## Each wizard on their own device (Dec 24)
 - Pass & Play is now two engine seats, so it can be played online (Menu → Play with others), each wizard on their own device. Each device is sent only what that wizard may see (the old rules' own viewFor: the other wizard's hidden Battleship numbers, an unrevealed Liar's Dice die), each wizard can act only on their own turn, and the "Pass to …" screens drop away because the device is theirs (the engine's frame.own). At one shared screen everything is as in v1, with v1's own hand-over screens.

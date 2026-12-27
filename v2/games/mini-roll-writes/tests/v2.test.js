@@ -56,19 +56,28 @@ test('Pass & Play is two seats: online, each wizard acts only on their own turn 
   let b = TL.newGame(G, { seed: 9, players, options: { kind: 'ship', o: { vs: 'pass' } } });
   const q = E.pending(b.g).seat; r = TL.apply(G, b, q, { move: 'act', args: { a: { t: 'setup', seat: q, nums: [1, 2] } } }); assert.ok(r.ok, r.error); b = r.state;
   assert.deepEqual(G.viewFor(b, q).g.targets[q], [1, 2]); assert.equal(G.viewFor(b, 1 - q).g.targets[q], null, 'hidden numbers stay hidden');
+  // while one hides, the other's own device says so, and has nothing to tap
+  const part = (...x) => JSON.stringify(x), sees = own => { const t = new Proxy({ view: G.viewFor(b, own), v: G.table.vars(), own, before: null, rolling: false }, { get: (o, k) => (k in o ? o[k] : part) }); return part(G.table.screen(t)); };
+  assert.match(sees(q), /Player 2 is hiding their numbers/); assert.doesNotMatch(sees(q), /Hide them/); assert.match(sees(1 - q), /Player 2: tap two different numbers/);
 });
 
 test('Target Practice: a turn cannot be given up while there is a re-roll', () => {
   const E = vm.runInThisContext('Engine'), g = E.newGame('tp', { vs: 'pass', seed: 4 }); assert.ok(E.apply(g, { t: 'roll' }).ok); assert.equal(E.apply(g, { t: 'end' }).ok, false); assert.equal(g.phase, 'decide');
 });
 
-test('Wizard Battleship, Pass & Play at one screen: both hide their numbers, one after the other; and somebody wins', { skip }, async () => {
+test('Wizard Battleship, Pass & Play at one screen: both hide their numbers, one after the other; a cover between turns; and somebody wins', { skip }, async () => {
   const p = await page('mini-roll-writes', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-mini-roll-writes-game')).state.g, cell = n => p.d.querySelector(`[data-key=cell-${n}]`) || [...p.d.querySelectorAll('.cell')][n - 1];
   try {
     tap(p, button(p, /Wizard Battleship/)); tap(p, button(p, /Pass & Play/)); tap(p, button(p, /One game/)); tap(p, button(p, /^Play!/)); await later(60); tap(p, button(p, /^OK$/));
     for (const who of [1, 2]) { assert.match(p.d.querySelector('.handoff').textContent, new RegExp('Pass to Player ' + who)); tap(p, button(p, /I'm ready/)); tap(p, cell(4)); tap(p, cell(9)); tap(p, button(p, /^Hide them/)); }
     assert.equal(g().phase, 'choose'); const first = g().turn;
-    for (const n of [4, 1, 9]) { tap(p, button(p, /Attack$/)); tap(p, cell(n)); tap(p, p.d.querySelector('.result')); }
+    // Patrick, December 27, 2026: the next wizard's numbers wait behind "Pass to …" until they are ready
+    let holds = 1; const cover = () => p.d.querySelector('.handoff'), numbers = () => p.d.querySelector('.mymini');
+    for (const n of [4, 1, 9]) {
+      const turn = g().turn; if (turn !== holds) { assert.match(cover().textContent, new RegExp('Pass to Player ' + (turn + 1))); assert.equal(numbers(), null, 'no numbers on the cover'); tap(p, button(p, /I'm ready/)); holds = turn; }
+      assert.equal(cover(), null, 'no cover for the wizard who has the device'); assert.ok(numbers());
+      tap(p, button(p, /Attack$/)); tap(p, cell(n)); assert.equal(cover(), null, 'the result is read first'); tap(p, p.d.querySelector('.result'));
+    }
     assert.equal(g().winner, first); assert.match(p.d.querySelector('.party .champion').textContent, new RegExp('Player' + (first + 1) + 'wins')); assert.ok(p.d.querySelector('.t-bits.fire') && button(p, /^Play again/)); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
