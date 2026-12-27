@@ -65,4 +65,7 @@ const OmgBabiesTheme = String.raw`
 .t-sheet .t-title, .t-page h3 { font-size: 26px; } .t-text.line { background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 6px 10px; font-weight: 700; font-size: 16px; line-height: 1.3; } .t-text.line b { font-family: var(--serif); }
 .t-page p, .t-page li { font-size: 17px; line-height: 1.4; font-weight: 600; } .t-page ul { margin: 4px 0; padding-left: 22px; }
 .t-toast { background: var(--sun); border: 3px solid var(--ink); padding: 8px 16px; border-radius: 20px; font-weight: 900; }
+/* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
+.stack .t-button { min-height: 62px; } .chip { min-height: 52px; font-size: 17px; }
+@media (min-width: 700px) { .t-shade { align-items: center; } .t-sheet { border-radius: 24px; border-bottom: 4px solid var(--ink); } }
 `;

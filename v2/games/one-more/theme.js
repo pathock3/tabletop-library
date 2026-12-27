@@ -168,4 +168,7 @@ const OneMoreTheme = String.raw`
 .back .arrow { display: inline; } .logo > .t-text { display: inline; } .fan .hc { z-index: 0; } .para, .hcard .line { font-size: 15px; line-height: 1.45; } .para { margin: 1em 0; } .panel .t-page ul { margin: 1em 0; }
 .why, .next { font-size: 15px; line-height: 1.45; } .cards > .t-card { width: var(--cw); height: var(--ch); } .ver { margin-bottom: 1em; }
 .t-face .t-art, .facecard .t-art { display: contents; } .mbtn { flex: none; }
+/* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
+.mode { min-height: 68px; font-size: 21px; } .bigbtn { display: block; width: 100%; max-width: 380px; margin-left: auto; margin-right: auto; min-height: 66px; } .back:not(.libback) { display: inline-flex; align-items: center; min-height: 52px; padding: 0 18px; margin: 0 0 12px; font-size: 18px; }
+@media (min-width: 700px) { .inner { min-height: 100%; display: flex; flex-direction: column; justify-content: center; } .inner > .back { align-self: flex-start; } .inner > .mode.two { min-height: 120px; font-size: 26px; } }
 `;

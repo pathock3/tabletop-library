@@ -718,4 +718,7 @@ img { object-fit:contain; }
 @keyframes deckaway { to { transform: translate(60vw,40vh) rotate(24deg) scale(.5); opacity: 0; } }
 .h64 > img { width: 64px; height: 64px; } .s224 > img { width: 224px !important; height: 224px !important; } .s150 > img { width: 150px !important; height: 150px !important; } .s140 > img { width: 140px !important; height: 140px !important; }
 .full { overflow: auto; } .center.mid { justify-content: center; min-height: 100%; padding-top: 20px; }
+/* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
+.chip { min-height: 50px; min-width: 54px; font-size: 17px; }
+@media (min-aspect-ratio: 1/1) and (min-width: 900px) { .mextra { position: absolute; right: calc(env(safe-area-inset-right) + 16px); top: calc(env(safe-area-inset-top) + 16px); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; } .tbtn.more { min-height: 68px; min-width: 150px !important; font-size: 19px; } }
 `;

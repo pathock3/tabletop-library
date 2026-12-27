@@ -92,7 +92,7 @@ const OmgBabiesTable = (() => {
       t.row(s.players.map((q, i) => (i === t.me ? null : t.seat(q.name, [`${q.joy} Joy · best ${q.peak}`, `👶${E.home(q).length} 💩${q.poop} ⚡${q.energy}`], { turn: s.turn === i }))), 'rivals'),
       home(t, s, p),
       t.scroll(over ? final(t, s) : s.turn !== t.me ? t.text(`**${s.players[s.turn].name}** is taking their turn: ${PHASE[s.phase]}.`, 'say') : { morning, afternoon, night }[s.phase](t, s, p), 'panel'),
-    ]);
+    ], { whole: .7, grow: 1.4 });
   }
 
   // ---------------- the main menu ----------------
@@ -116,7 +116,7 @@ const OmgBabiesTable = (() => {
         t.row([t.button('How to play', { look: 'sky', open: 'how' }), t.button('Settings', { do: 'settings' })], 'two'),
       ], 'stack'),
       t.text(`A game by Emily & Patrick Blim-Hockberger · ${t.build}`, 'credit'),
-    ], { look: 'menu', whole: true });
+    ], { look: 'menu', whole: true, grow: 1.4 });
   }
 
   // ---------------- the pop-ups ----------------

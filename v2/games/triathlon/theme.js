@@ -65,4 +65,7 @@ a { text-decoration: none; }
 }
 @media (max-height: 480px) { .s-txt { font-size: 13px; padding: 3px 5px; } .hand .s-txt { min-height: 0; } .s-big .n { font-size: 44px; } .s-band { padding: 3px; } .s-band b { font-size: 15px; } .s-band .small, .s-stand { font-size: 11px; } .menu .options { justify-content: flex-start; } .r { min-height: 48px; } .podium { display: none; } .racer { width: 46px; } .tray { min-height: 56px; } .t-meter { display: none; } }
 @media (prefers-reduced-motion: reduce) { .t-root * { animation: none !important; transition: none !important; } }
+/* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
+.chip { min-height: 54px; } .teach { min-height: 54px; font-size: 18px; align-self: center; width: auto; padding: 0 24px; }
+@media (min-width: 700px) { .t-shade { align-items: center; } .t-sheet { border-radius: 24px; } }
 `;

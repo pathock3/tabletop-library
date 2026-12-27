@@ -316,4 +316,8 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .t-film .flyer .t-art { position: absolute; inset: 0; } .t-shade.backdrop { background: rgba(0,0,0,.45); } .t-shade.whole { background: none; display: block; } .t-sheet { max-height: none; }
 .t-sheet.page { flex-direction: row; } .t-sheet.tip { display: block; } .help .para, .help .total { font-size: 15px; line-height: 1.45; } .help .para, .pass-note { margin: 1em 0; } .help .hline { line-height: 1.45; }
 .allbeaten { margin-top: 16px; } .hero-art > .t-art, .lvl > .t-art, .hcard > .t-art, .setbtn > .t-art, .hero-menu > .t-art, .t-film .chest > .t-art, .tip > .t-art { display: contents; } .t-lit { container-type: inline-size; } .t-lit .v { font-size: 50cqw; } .t-lit.gem .v { font-size: 40cqw; }
+/* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
+.ghost { min-height: 62px; font-size: 19px; } .hero-menu .mode { min-height: 84px; font-size: 24px; } .big { min-height: 68px; width: 100%; max-width: 380px; margin-left: auto; margin-right: auto; display: block; font-size: 21px; }
+.opt { min-height: 54px; min-width: 60px; font-size: 18px; } .back { min-height: 52px; font-size: 18px; }
+.hero-menu .mode { display: flex; align-items: center; justify-content: space-between; } @media (min-width: 700px) and (min-height: 700px) { .page .sheet.wide { max-width: 860px; } .lvl { min-height: 112px; } .lv-name { font-size: 26px; } .lv-rank { font-size: 17px; } }
 `;

@@ -158,4 +158,8 @@ h1, h2, h3 { font-family: var(--serif); }
 .handoff .t-title { font-size: clamp(30px, 7vw, 54px); color: #fff6d8; }
 .handoff .p { margin: 1em 0; font-size: 20px; color: var(--dim); max-width: 440px; }
 .shake { animation: shake .35s; } @keyframes shake { 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+/* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
+.libback, .gear { min-height: 52px; padding: 0 20px; border-radius: 26px; font-size: 18px; display: inline-flex; align-items: center; } .btn.play { min-width: 300px; min-height: 76px; font-size: 28px; } .chip { min-height: 54px; }
+.t-sheet > .btn.gold { width: 100%; max-width: 360px; align-self: center; }
+[data-whole] > :is(.gear, .libback) { transform: scale(calc(1 / var(--grow, 1))); top: calc(max(10px, env(safe-area-inset-top)) / var(--grow, 1)); } [data-whole] > .gear { transform-origin: 100% 0; right: calc(max(12px, env(safe-area-inset-right)) / var(--grow, 1)); } [data-whole] > .libback { transform-origin: 0 0; left: calc(max(12px, env(safe-area-inset-left)) / var(--grow, 1)); }
 `;

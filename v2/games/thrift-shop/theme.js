@@ -285,4 +285,6 @@ const ThriftShopTheme = String.raw`
 .sheet .btn.armed { background: linear-gradient(#ffe6a0, #f2b63a 55%, #d19320); color: var(--ink); border: 0; box-shadow: 0 6px 0 #7a5410, 0 12px 22px #0008; font-size: 24px; min-height: 66px; }
 .rrow .small { font-size: 11.67px; } .rrow .code { font-family: monospace; }
 .howto h3:first-child { font-size: 28px; }
+/* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
+@media (min-width: 700px) { .t-shade { align-items: center; } .t-sheet { border-radius: 24px; } }
 `;

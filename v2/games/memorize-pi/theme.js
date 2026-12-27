@@ -26,4 +26,7 @@ const MemorizePiTheme = String.raw`
 @media (min-width: 700px) and (min-height: 700px) { .t-screen:not(.side) .t-panel .t-button { min-height: 78px; font-size: 26px; } }
 @media (max-width: 480px) { .t-button { font-size: 19px; padding: 6px 10px; } .t-button small { font-size: 15px; } }
 @media (max-height: 480px) { .t-screen { gap: 6px; } .t-button { min-height: 46px; font-size: 17px; } .t-panel { gap: 7px; } .t-text.say { font-size: 17px; height: 26px; } .party .t-text.say { font-size: 24px; } .t-text.result { font-size: 30px; } .t-screen:not(.side) .t-panel { display: grid; grid-template-columns: 2fr 1fr; width: 100%; } .t-screen:not(.side) .say { grid-column: 1 / -1; } }
+/* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
+.lib { min-height: 52px; }
+.t-bar .lib { white-space: nowrap; padding: 0 4px; } .round { flex: none; } @media (orientation: landscape) { .t-screen.side .t-bar .t-title { font-size: 26px; } }
 `;

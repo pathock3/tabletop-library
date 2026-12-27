@@ -66,7 +66,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
         t.row([btn(t, 'How to play', { open: 'how' }, 'alt'), btn(t, 'Settings', { do: 'settings' }, 'alt')], 'halves'),
       ], 'stack'),
       t.text(`A game by Patrick Blim-Hockberger · ${t.build}`, 'credit'),
-    ], { look: 'menu', whole: going || t.H < 780 });          // (without a saved game only the last small line is cut on a sideways iPad, as in version 1)
+    ], { look: 'menu', whole: true, grow: 1.45 });          // (without a saved game only the last small line is cut on a sideways iPad, as in version 1)
   }
   const keep = (name, v) => ({ run: t => t.save(name, v) }), chips = (t, now, list, name) => t.choice(now, list, v => keep(name, v), 'row');
   function setup(t) {
@@ -80,7 +80,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
         t.panel(t.row([t.text('Teach me: short tips the first time something comes up', 'label'), t.button(teach ? 'On' : 'Off', { look: 'chip', on: teach, run: () => t.tips.set(!teach) })], 'ctl plain')),
       ]),
       btn(t, 'Begin', { go: { players: playersFor(t), options: { houses: houses(t), level: level(t), rules: clone(edits(t)) } } }, 'gold wide'),
-    ]);
+    ], { whole: true, grow: 1.35 });
   }
 
   // ---------------- the Rules Lab ----------------

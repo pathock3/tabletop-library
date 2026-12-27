@@ -17,6 +17,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 | iPhone 17 upright | 402 × 874 | second |
 | iPad sideways | 1180 × 820 | must work; Thrift Shop is built for it |
 
+- **Buttons are shaped for a finger on an iPad:** big, never long and thin, no shadow behind their words; where there is room, screens and buttons grow into it (December 27, 2026).
 - **Use the whole screen.** No dead space, no big empty margins. If there is a gap, grow the content into it.
 - Don't shrink things to make room for a button. Put the button inside the row or area it belongs to.
 - Matching things match in size (draw and discard pile; a card in a row and the same card elsewhere).

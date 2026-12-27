@@ -1019,4 +1019,11 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .chip.on { background: linear-gradient(180deg, #3d2c1f, #2a1e15); }
 .ol { counter-reset: list-item; } .ol > .li { list-style: decimal; }
 .pbar .pausebtn { font-size: 24px; padding: 0; min-width: 56px; }
+/* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
+.chip { min-height: 52px; font-size: 17px; padding: 0 20px; } .less, .more { min-width: 52px; min-height: 52px; }
+.ghost { min-height: 62px; font-size: 19px; } .homemenu .mode { min-height: 86px; font-size: 26px; }
+.menu .t-menu > .t-button, .duelmenu .t-button { min-height: 58px; font-size: 18px; }
+@media (min-width: 700px) { .modelist { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: min(980px, 100%); max-width: none; margin: 6vh auto 24px; } .modebtn { min-height: min(36vh, 300px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; font-size: 21px; } .modebtn :is(b, .b) { font-size: 34px; } .teachbox { min-height: 72px; font-size: 21px; padding: 0 28px; } }
+.shead .back, .cardshead .back, .chip.back { min-height: 52px; font-size: 17px; padding: 0 20px; }
+.gmenu { width: min(460px, 94%); } .gmenu > .t-button { min-height: 58px; font-size: 19px; } .duelmenu { width: min(460px, 90%); }
 `;

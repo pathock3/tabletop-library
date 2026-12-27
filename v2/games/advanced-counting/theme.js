@@ -157,4 +157,8 @@ const AdvancedCountingTheme = String.raw`
 /* the list is one readable column, never stretched across a wide screen, with its column headings always shown */
 .scores .shead, .scores .sub, .scores .colh, .scores .rows { width: min(100%, 560px); margin-left: auto; margin-right: auto; }
 .mbtn { font-size: 24px; min-width: 52px; justify-content: center; padding: 0; }
+/* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
+.mbtn, .back-btn { width: 56px; min-width: 56px; height: 56px; border-radius: 28px; }
+@media (min-width: 600px) { .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(660px, 92%); max-width: none; } .buttons .btn { width: auto; max-width: none; min-height: 84px; margin: 0; font-size: 23px; } }
+.gmenu { min-width: 290px; } .gmenu .t-menu { gap: 4px; } .gmenu .t-menu > .t-button { min-height: 58px; font-size: 19px; justify-content: flex-start; text-align: left; }
 `;

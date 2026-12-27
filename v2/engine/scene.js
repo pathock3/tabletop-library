@@ -94,6 +94,7 @@
      whole: true (or how small it may get: .6)   on a t.screen: everything in it is on the screen at once. When it would not fit (a main menu with Continue in it, on a
                             sideways iPad), all of it is drawn a little smaller, by just as much as it takes; still too long at its smallest (a phone on its side), it keeps its own size and scrolls. What gives
                             way first is what the theme lets shrink: give a picture the min-height it needs
+     grow: 1.5              with whole: when there is room to spare, everything in it is drawn bigger, up to so many times, until it fills the screen
      A zone may have order: (from, to) => move: its pieces can be dragged into another order (the one under the finger is t-before or t-after). t.art(name, args,
      { crop: '.part' }) shows only that part of a drawing, as big as it goes. ui.inOrder: the pieces picked for a move are handed over as they lie, not as they were picked.
    ===================================================================== */
@@ -144,7 +145,7 @@
     return { tag: c.map ? 'g' : 'span', attr: ' aria-hidden="true"' + (k && !box ? ` data-crop="${esc(k)}"` : ''), inner: box ? svg.replace(/viewBox="[^"]*"/, `viewBox="${box}"`) : svg };
   }, (name, args, o) => Object.assign({ name, args: args === undefined ? [] : [].concat(args) }, typeof o === 'string' ? { look: o } : o));
   // buttons
-  part('button', (p, c) => ({ tag: 'button', attr: ' type="button"', inner: (p.icon ? `<i class="t-icon">${typeof p.icon === 'string' ? esc(p.icon) : c.draw(p.icon)}</i>` : '') + (p.note !== undefined ? `<b>${rich(p.text)}</b><small>${rich(p.note)}</small>` : rich(p.text)) + kids(p, c) }), withText);
+  part('button', (p, c) => ({ tag: 'button', cls: p.close === true && p.text ? 't-close' : '', attr: ' type="button"', inner: (p.icon ? `<i class="t-icon">${typeof p.icon === 'string' ? esc(p.icon) : c.draw(p.icon)}</i>` : '') + (p.note !== undefined ? `<b>${rich(p.text)}</b><small>${rich(p.note)}</small>` : rich(p.text)) + kids(p, c) }), withText);
   part('link', (p, c) => ({ tag: 'a', attr: ` href="${esc(p.href)}"`, inner: rich(p.text) + kids(p, c) }), (text, href, o) => Object.assign({ text, href }, typeof o === 'string' ? { look: o } : o));
   // a row of choices, one of them on: t.choice(value, [[value, label], …], v => what a tap does, look)
   part('choice', (p, c) => ({ inner: c.draw(p.list.map(([v, label, more]) => Object.assign({ is: 'button', text: label, look: p.chip || 'chip', on: v === p.value, key: 'choice-' + v }, p.act(v), more))) }), (value, list, act, o) => Object.assign({ value, list, act }, typeof o === 'string' ? { look: o } : o));
@@ -202,7 +203,7 @@
       const size = n.shrink && c.size && c.size(n.shrink.key), tag = r.tag || 'div', off = act ? !!(n.off || st.off) : !!n.off, why = off && n.why !== undefined, live = (act && !off) || why;
       const cls = ['t-' + n.is, n.look, r.cls, n.on ? 'on' : '', st.picked ? 'picked' : '', st.can ? 'can' : '', st.armed ? 'armed' : '', c.mark ? c.mark(n) : '', off && (tag !== 'button' || why) ? 'off' : '', n.cls].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
       if (tag === 'input') return `<input class="${esc(cls)}"${r.attr}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.label ? ` aria-label="${esc(n.label)}"` : ''}>`;
-      return `<${tag} class="${esc(cls)}"${r.attr || ''}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.zone !== undefined ? ` data-zone="${esc(n.zone)}"` : ''}${n.target !== undefined ? ` data-target="${esc(n.target)}"` : ''}${n.piece !== undefined ? ` data-piece="${esc(n.piece)}"` : ''}${n.by !== undefined ? ` data-by="${esc(n.by)}"` : ''}${n.order ? ` data-order="${c.bind(n, 'order')}"` : ''}${n.hold ? ` data-hold="${c.bind(n, 'hold')}"` : ''}${n.swipe ? ` data-swipe="${c.bind(n, 'swipe')}"` : ''}${TL.scene.drawn && TL.scene.drawn.wants(n) ? ` data-drawn="${c.bind(n, 'drawn')}"${n.side ? ' data-side="1"' : ''}` : ''}${n.fit ? ` data-fit="${esc(JSON.stringify(n.fit))}"` : ''}${n.whole ? ` data-whole="${n.whole === true ? .6 : +n.whole}"` : ''}`
+      return `<${tag} class="${esc(cls)}"${r.attr || ''}${n.key !== undefined ? ` data-key="${esc(n.key)}"` : ''}${n.zone !== undefined ? ` data-zone="${esc(n.zone)}"` : ''}${n.target !== undefined ? ` data-target="${esc(n.target)}"` : ''}${n.piece !== undefined ? ` data-piece="${esc(n.piece)}"` : ''}${n.by !== undefined ? ` data-by="${esc(n.by)}"` : ''}${n.order ? ` data-order="${c.bind(n, 'order')}"` : ''}${n.hold ? ` data-hold="${c.bind(n, 'hold')}"` : ''}${n.swipe ? ` data-swipe="${c.bind(n, 'swipe')}"` : ''}${TL.scene.drawn && TL.scene.drawn.wants(n) ? ` data-drawn="${c.bind(n, 'drawn')}"${n.side ? ' data-side="1"' : ''}` : ''}${n.fit ? ` data-fit="${esc(JSON.stringify(n.fit))}"` : ''}${n.whole ? ` data-whole="${n.whole === true ? .6 : +n.whole}"${n.grow ? ` data-grow="${+n.grow}"` : ''}` : ''}`
         + `${live ? ` data-n="${c.bind(n, why ? 'why' : act)}"` : ''}${tag === 'button' ? (off && !why ? ' disabled' : '') : live && tag !== 'a' && !n.shade ? ' role="button" tabindex="0"' : ''}${n.label !== undefined && n.is !== 'meter' ? ` aria-label="${esc(n.label)}"` : ''}${n.style || r.style || size ? ` style="${esc(css(Object.assign({}, r.style, n.style, size && { '--k': size })))}"` : ''}>${r.inner || ''}</${tag}>`;
     };
     return c;
@@ -249,6 +250,16 @@
 
   // a theme reaches the table and nothing else of the engine's (its looks may be any words): every selector is held inside .t-root,
   // at no cost in weight. Left as they are: the page's own (:root, html, h1 to h4) and the table's root itself
+  // the sizes for a finger that are the same in every game, whatever its theme says (after it, so it counts)
+  const TOUCH = `
+.t-root .t-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, 34%), 1fr)); gap: 12px; width: 100%; align-self: stretch; }
+.t-root .t-menu > .t-button { width: auto; min-width: 0; max-width: none; min-height: clamp(54px, 8.4vh, 76px); margin: 0; padding: 6px 14px; font-size: 19px; text-align: center; justify-content: center; align-items: center; }
+.t-root .t-menu > .t-wide { grid-column: 1 / -1; }
+.t-root .t-sheet > .t-button.t-close, .t-root .t-menu > .t-close { width: 100%; max-width: 360px; min-height: 60px; font-size: 20px; align-self: center; justify-self: center; margin-left: auto; margin-right: auto; }
+.t-root .t-lib { display: inline-flex; align-items: center; min-height: 52px; padding: 0 20px; border-radius: 26px; font-size: 18px; }
+.t-root [data-whole] > .t-lib { transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 0; top: calc(max(10px, env(safe-area-inset-top)) / var(--grow, 1)); left: calc(max(12px, env(safe-area-inset-left)) / var(--grow, 1)); }
+.t-root .t-button { text-shadow: none; }
+`;
   function scoped(css) {
     const text = css.replace(/\/\*[^]*?\*\//g, ''); let out = '', i = 0;
     const one = q => (/^(:root|html|body|h[1-4]|\.t-root|\.is-(front|table)|\.sh-|\.tl-)/.test(q) ? q : ':where(.t-root) ' + q);
@@ -293,7 +304,7 @@
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
     if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
-    if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css); doc.head.appendChild(st); }
+    if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css) + TOUCH; doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
     const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(), flicks = new Map(), cams = new Map();
@@ -335,12 +346,15 @@
       measure: (key, inside) => measured.measure(key, inside), ruler: look => measured.ruler(look), flicked: key => { const q = flicks.get(key); return !!q && q.done; },
       camera: (view, x) => TL.camera.create(view, Object.assign({ speed: t.speed, reduced: () => !!(reducedQ && reducedQ.matches) }, x || {}, x && typeof x.moves === 'function' ? { moves: (from, to) => x.moves(from, to, t) } : null)),
       // the one menu's rows: 'settings' | 'engine' (the engine's own rows; Undo comes first) | a part; look: of the rows the engine writes; icons: with their pictures
-      menu: (rows, look, icons) => [].concat(...(rows.includes('engine') ? ['undo'] : []).concat(rows).map(r => (r === 'engine' || r === 'undo' ? (TL.menu ? TL.menu.items() : []).filter(x => (x.id === 'undo') === (r === 'undo')).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, why: x.off || undefined, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
+      menuRows: (rows, look, icons) => [].concat(...(rows.includes('engine') ? ['undo'] : []).concat(rows).map(r => (r === 'engine' || r === 'undo' ? (TL.menu ? TL.menu.items() : []).filter(x => (x.id === 'undo') === (r === 'undo')).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, why: x.off || undefined, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
+      menu: (rows, look, icons) => tiles(t.menuRows(rows, look, icons)),          // (menuRows: the same rows loose, for a game that adds something to them first)
     };
+    // the menu's rows stand two by two, as big as a finger likes them; the way back to the game, and words, have a line to themselves
+    const tiles = rows => { const small = rows.filter(r => r.is === 'button' && r.close === undefined), odd = small.length % 2 ? small[small.length - 1] : null; return [{ is: 'box', look: 't-menu', kids: rows.map(r => (r === odd || !small.includes(r) ? Object.assign({}, r, { look: ((r.look || '') + ' t-wide').trim() }) : r)) }]; };
     for (const [name, make1] of Object.entries(BUILD)) t[name] = (...a) => Object.assign({ is: name }, make1(...a));
     // the same in every game: the way into the one menu, and from a game's main menu back to the library (only when it was opened from there)
     t.menuButton = (look, x) => t.button('☰', Object.assign({ look, label: 'Menu' }, x || { open: 'menu' }));
-    t.library = look => (t.lib ? t.link('‹ Library', t.home, look) : null);
+    t.library = look => (t.lib ? t.link('‹ Library', t.home, (look ? look + ' ' : '') + 't-lib') : null);
     const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
 
     // ---- the drawing's side of a part ----
@@ -486,11 +500,14 @@
     // a screen that is on show whole (its `whole`): as big as it goes, up to its own size
     function wholes() {
       for (const E of R.querySelectorAll('[data-whole]')) {
-        if (E.closest('[data-fx]')) continue; const W = R.clientWidth, H = R.clientHeight, least = +E.dataset.whole; if (!W || !H) continue;
-        const put = k => { Object.assign(E.style, k === 1 ? { width: '', height: '', right: '', bottom: '', transform: '', transformOrigin: '' } : { width: W / k + 'px', height: H / k + 'px', right: 'auto', bottom: 'auto', transform: `scale(${k})`, transformOrigin: '0 0' }); };
+        if (E.closest('[data-fx]')) continue; const W = R.clientWidth, H = R.clientHeight, least = +E.dataset.whole, most = +E.dataset.grow || 1; if (!W || !H) continue;
+        const put = k => { E.style.setProperty('--grow', k); Object.assign(E.style, k === 1 ? { width: '', height: '', right: '', bottom: '', transform: '', transformOrigin: '' } : { width: W / k + 'px', height: H / k + 'px', right: 'auto', bottom: 'auto', transform: `scale(${k})`, transformOrigin: '0 0' }); };
         // (what lies in the middle of its screen sticks out at the top, too, and a scroll height knows nothing of that)
         const fits = () => E.scrollHeight <= E.clientHeight + 1 && [...E.children].every(e => e.offsetTop === undefined || e.offsetTop >= -1 || root.getComputedStyle(e).position === 'absolute');
-        E.style.overflowY = ''; put(1); if (fits()) continue;
+        // (growing: nothing may stick out sideways either, and a list in it that scrolls keeps showing all of itself)
+        const sides = () => [...E.children].filter(e => e.offsetLeft !== undefined && root.getComputedStyle(e).position !== 'absolute').map(e => Math.min(10, e.offsetLeft, E.clientWidth - e.offsetLeft - e.offsetWidth)); let first = null;
+        const roomy = () => fits() && sides().every((x, i) => x >= first[i] - .5) && [...E.children].every(e => e.offsetTop === undefined || root.getComputedStyle(e).position === 'absolute' || (e.offsetTop >= 10 && e.offsetTop + e.offsetHeight <= E.clientHeight - 6)) && E.scrollWidth <= E.clientWidth + 1 && [...E.querySelectorAll('.t-scroll')].every(e => e.scrollHeight <= e.clientHeight + 1);
+        E.style.overflowY = ''; put(1); if (fits()) { first = sides(); if (most > 1 && roomy()) { let a = 1, b = most; put(b); if (!roomy()) { for (let i = 0; i < 6; i++) { const k = (a + b) / 2; put(k); if (roomy()) a = k; else b = k; } put(Math.floor(a * 1000) / 1000); } } continue; }
         let lo = least, hi = 1; put(lo); if (!fits()) { put(1); E.style.overflowY = 'auto'; E.style.touchAction = 'pan-y'; continue; }
         for (let i = 0; i < 7; i++) { const k = (lo + hi) / 2; put(k); if (fits()) lo = k; else hi = k; } put(Math.floor(lo * 1000) / 1000);
       }

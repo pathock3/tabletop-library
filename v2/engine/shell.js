@@ -46,19 +46,20 @@
 .sh-card h2 { margin: 0 0 8px; font-size: 24px; } .sh-card h3 { margin: 18px 0 6px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #c6bdd8; }
 .sh-card p { margin: 8px 0; color: #e7e0f2; }
 .sh-b { display: block; width: 100%; min-height: 54px; margin-top: 10px; border: 0; border-radius: 14px; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; cursor: pointer; text-align: center; text-decoration: none; line-height: 54px; }
+.sh-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, 34%), 1fr)); gap: 12px; margin-bottom: 14px; } .sh-tiles .sh-b { margin: 0; min-height: clamp(54px, 8.4vh, 76px); line-height: 1.2; } .sh-tiles .sh-b:last-child:nth-child(odd) { grid-column: 1 / -1; } .sh-tiles .sh-off { display: block; }
 .sh-b.go { background: linear-gradient(#ffd977, #f3a73a); color: #2a1606; box-shadow: 0 4px 0 #a8641d; }
 .sh-b:disabled { opacity: .45; cursor: default; } .sh-b .sh-off { font-size: 13px; font-weight: 600; }
 .sh-b.danger { background: #8f2430; color: #fff; } .sh-reset { margin-top: 22px; color: #ff9f9f; }
 .sh-set { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); } .sh-set.wide, .sh-set.one { display: block; } .sh-set.wide .sh-seg { margin-top: 8px; }
 .sh-set-t { flex: 1 1 80px; min-width: 0; } .sh-set-t.n { flex-basis: 170px; } @media (max-width: 430px) { .sh-set.wide .sh-seg button { font-size: 13px; padding: 0 3px; } } .sh-set-t b { font-size: 17px; } .sh-set small, .sh-check small { display: block; color: #a99fc0; font-size: 14px; font-weight: 500; line-height: 1.3; }
 .sh-set .sh-b { margin-top: 0; } .sh-set.one small { margin-top: 6px; } .sh-set .sh-seg { flex: 0 0 auto; } .sh-set .sh-seg button { flex: 1 0 auto; padding: 0 12px; } .sh-set.wide .sh-seg button { flex: 1 1 auto; padding: 0 6px; } .sh-seg img { height: 34px; vertical-align: middle; margin-right: 6px; image-rendering: pixelated; }
-.sh-step { display: flex; align-items: center; gap: 4px; } .sh-step button { width: 48px; height: 44px; border: 0; border-radius: 12px; background: #3a3150; color: #fff; font: 700 22px -apple-system, system-ui, sans-serif; cursor: pointer; } .sh-step button:disabled { opacity: .35; } .sh-step b { min-width: 44px; text-align: center; font-size: 19px; }
+.sh-step { display: flex; align-items: center; gap: 4px; } .sh-step button { width: 54px; height: 50px; border: 0; border-radius: 12px; background: #3a3150; color: #fff; font: 700 22px -apple-system, system-ui, sans-serif; cursor: pointer; } .sh-step button:disabled { opacity: .35; } .sh-step b { min-width: 44px; text-align: center; font-size: 19px; }
 .sh-parts { margin: 6px 0; } .sh-parts .sh-check { align-items: flex-start; padding: 8px 0; margin: 0; border-bottom: 1px solid rgba(255,255,255,.07); } .sh-parts input { flex: none; margin: 0; } .sh-parts input:disabled { opacity: .5; }
-.sh-b.quiet { background: transparent; color: #c6bdd8; font-weight: 600; min-height: 44px; line-height: 44px; }
+.sh-b.quiet { background: transparent; color: #c6bdd8; font-weight: 600; min-height: 50px; line-height: 50px; }
 .sh-file { display: flex; gap: 8px; } .sh-file .sh-b { flex: none; width: 54px; line-height: 1.25; } .sh-file .sh-b[data-open] { flex: 1; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; } .sh-file small { display: block; font-size: 14px; font-weight: 500; color: #c6bdd8; } .sh-file img, .sh-file svg { flex: none; width: 48px; height: 48px; object-fit: contain; }
 .sh-row { display: flex; gap: 8px; align-items: center; }
 .sh-seg { display: flex; border-radius: 12px; overflow: hidden; border: 1px solid #4b4163; }
-.sh-seg button { flex: 1; min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: #2a2338; color: #d8d0e8; font: 600 15px -apple-system, system-ui, sans-serif; cursor: pointer; }
+.sh-seg button { flex: 1; min-height: 50px; min-width: 50px; padding: 0 10px; border: 0; background: #2a2338; color: #d8d0e8; font: 600 16px -apple-system, system-ui, sans-serif; cursor: pointer; }
 .sh-seg button.on { background: #6b4bd8; color: #fff; }
 .sh-player { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07); flex-wrap: wrap; }
 .sh-player .dot { width: 18px; height: 18px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
@@ -203,11 +204,11 @@
     }
     function menu(m = {}) {
       const items = m.items || [];
-      const L = layer('sh-scrim', `<div class="sh-card" role="dialog"><h2>${esc(game.title || 'Menu')}</h2>
+      const L = layer('sh-scrim', `<div class="sh-card" role="dialog"><h2>${esc(game.title || 'Menu')}</h2><div class="sh-tiles">
         ${game.help ? '<button class="sh-b" data-a="help">How to play</button>' : ''}
         ${items.map((it, i) => `<button class="sh-b" data-i="${i}"${it.off ? ' disabled' : ''}>${esc(it.label)}${it.off ? `<small class="sh-off"> \u00b7 ${esc(it.off)}</small>` : ''}</button>`).join('')}
         ${m.onSettings ? '<button class="sh-b" data-a="settings">Settings</button>' : ''}
-        <button class="sh-b" data-a="new">New game</button>
+        <button class="sh-b" data-a="new">Main menu</button></div>
         <button class="sh-b go" data-a="close">Back to the game</button>
         <p style="text-align:center;color:#8f86a3;font-size:12px;margin-top:14px">${esc(o.build || '')}</p></div>`);
       L.el.addEventListener('click', e => {

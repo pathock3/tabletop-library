@@ -146,9 +146,9 @@ const OneMoreTable = (() => {
         t.saved ? t.button('Continue', { look: 'mode primary', do: 'continue' }) : null, t.button(t.saved ? 'New game' : 'Play', { look: t.saved ? 'mode' : 'mode primary', set: { page: 'new' }, confirm: t.saved ? 'Tap again to replace your game' : undefined }),
         t.row([t.button('How to play', { look: 'mode', open: 'help' }), t.button('Settings', { look: 'mode', do: 'settings' })], 'modes2'), t.text('By Patrick Blim-Hockberger and Robert Warmka', 'ver'),
       ], 'hero'),
-    ], 'page home');
+    ], { look: 'page home', whole: true, grow: 1.3 });
     const choose = () => t.box(t.box([t.button('‹ One More…', { look: 'back', set: { page: 'home' } }), t.text('New game', 'h1'),
-      t.button('Pass and Play', { note: 'Two players, one device', look: 'mode primary two', go: { players: [human('Player 1'), human('Player 2')] } }), t.button('Play the AI', { note: 'You against the computer', look: 'mode two', go: { players: [human('You'), { kind: 'bot', level: 'medium', name: 'Computer' }] } })], 'inner'), 'page');
+      t.button('Pass and Play', { note: 'Two players, one device', look: 'mode primary two', go: { players: [human('Player 1'), human('Player 2')] } }), t.button('Play the AI', { note: 'You against the computer', look: 'mode two', go: { players: [human('You'), { kind: 'bot', level: 'medium', name: 'Computer' }] } })], 'inner'), { look: 'page', whole: true, grow: 1.5 });
     return t.screen([cave(t), t.box(t.v.page === 'new' ? choose() : home(), { look: 'view', key: 'view' })], t.still() ? 'calm' : '');
   }
   const help = t => ({ shade: 'scrim', look: 'panel help', kids: [

@@ -1,5 +1,6 @@
 # Changelog
 
+- **Bigger, better shaped buttons in every game (Patrick, Dec 27):** menus stand two by two instead of in long thin bars, small buttons are bigger, no shadow behind their words, and main menus and set-up screens grow to fill the iPad.
 - **The same buttons in every game (Patrick, Dec 27):** ☰ opens the menu, Settings is the word, and a main menu goes back with ‹ Library. A game's own menu goes to its main menu, not to the library. Dig Dig BOOM! and Pokémon Roll! have no More button: what was in it is on the main menu.
 - **The whole screen (Patrick, Dec 27):** a game opened from the Home Screen fills the iPad to the bottom edge.
 - **Stackjack (Patrick, Dec 27):** the main menu's buttons are easier to read, and all of them fit.

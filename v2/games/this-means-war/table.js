@@ -203,7 +203,7 @@ const ThisMeansWarTable = (() => {
     const on = saved(t);
     return t.screen([t.library('libback'), t.box([t.art('hero', [], 'herosvg'), t.text('THIS MEANS', 'kicker'), t.title('WAR!', 'h1'), t.text(D.texts.tagline, 'tag')], 'hero'),
       t.col([on ? big(t, 'Continue', { do: 'continue' }, 'gold') : null].concat(D.texts.modes.map(([mode, name, note], i) => big(t, note ? name : `**${name}**`, { note: note || undefined, set: { pick: { mode, first: null, map: 'small' }, back: false } }, !i && !on && 'gold')), t.row([big(t, 'How to play', { open: 'help' }, 'ghost half'), big(t, 'Settings', { do: 'settings' }, 'ghost half')], 'pair')), 'choices'),
-      t.text(`By Patrick Blim-Hockberger · Version ${t.build}`, 'ver')], 'home');
+      t.text(`By Patrick Blim-Hockberger · Version ${t.build}`, 'ver')], { look: 'home', whole: true, grow: 1.5 });
   }
   const whole = set => set.sides.every(id => E.isComplete(E.FAC[id]));
   function pick(t) {
