@@ -89,6 +89,17 @@ const LIBRARY = {
   },
   games: [
     {
+      id: 'blockzilla',
+      title: 'Blockzilla',
+      tagline: 'Claim the biggest block in town.',
+      players: '1–4 players',
+      icon: '🟩',
+      art: 'blockzilla',
+      accent: '#4fc26b',
+      path: 'games/blockzilla/index.html',
+      listed: true,
+    },
+    {
       id: 'shadow-academy',
       title: 'Shadow Academy',
       tagline: 'Build the wild. Recruit your creatures. Win the duel.',
@@ -390,6 +401,19 @@ const LIBRARY = {
     },
     // OMG Babies!: three cartoon babies in a pastel nursery with dice and a poop
     // Shadow Academy: the school at night under a big moon, and two creatures that face each other in front of it, only shapes and eyes.
+    // Blockzilla: a giant green block of a monster over the city at night, with small blocks of the other colours around its feet.
+    blockzilla: () => {
+      const O = 'stroke="#0d0b20" stroke-width="5" stroke-linejoin="round"', city = [[0, 214, 44], [40, 176, 38], [226, 186, 40], [262, 150, 40]];
+      const small = (x, y, c, eyes) => `<g transform="translate(${x} ${y})"><rect x="-23" y="-23" width="46" height="46" rx="9" fill="${c}" ${O} stroke-width="4"/>${eyes.map(e => `<circle cx="${e}" cy="-4" r="7" fill="#fff" ${O} stroke-width="3"/><circle cx="${e}" cy="-3" r="3" fill="#0d0b20"/>`).join('')}<path d="M-8 11H8" ${O} stroke-width="4" stroke-linecap="round"/></g>`;
+      return `<svg viewBox="0 0 300 380" role="img" aria-label="Blockzilla"><defs><linearGradient id="bzSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1548"/><stop offset=".7" stop-color="#7a3a9c"/><stop offset="1" stop-color="#ff8a5c"/></linearGradient></defs>
+        <rect width="300" height="380" fill="url(#bzSky)"/><circle cx="246" cy="128" r="26" fill="#fff3c4"/>
+        ${city.map(([x, y, w], k) => `<rect x="${x}" y="${y}" width="${w}" height="200" fill="#1c1742"/>` + Array.from({ length: 12 }, (_, i) => ((i + k) % 3 ? `<rect x="${x + 8 + (i % 2) * 16}" y="${y + 12 + (i >> 1) * 20}" width="8" height="11" fill="#ffd76a"/>` : '')).join('')).join('')}
+        <path d="M92 150L104 112 124 150ZM132 150L150 100 168 150ZM176 150L196 112 208 150Z" fill="#2f9c50" ${O}/><rect x="66" y="144" width="168" height="176" rx="26" fill="#4fc26b" ${O}/><path d="M84 176Q86 160 104 160H170" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="9" stroke-linecap="round"/>
+        <rect x="40" y="222" width="36" height="36" rx="9" fill="#4fc26b" ${O}/><rect x="224" y="222" width="36" height="36" rx="9" fill="#4fc26b" ${O}/>
+        <circle cx="150" cy="204" r="34" fill="#fff" ${O}/><circle cx="150" cy="208" r="15" fill="#0d0b20"/><circle cx="156" cy="201" r="5" fill="#fff"/><path d="M96 258H204L192 282 180 260 168 282 156 260 144 282 132 260 120 282 108 260Z" fill="#fff" ${O}/>
+        <path d="M0 322H300V380H0Z" fill="#141031"/><path d="M0 351H300" stroke="#ffd45e" stroke-width="4" stroke-dasharray="22 16"/>${small(44, 318, '#ff8a3c', [-9, 9])}${small(150, 336, '#4b9bff', [-14, 0, 14].slice(0, 2).concat(14))}${small(256, 318, '#f56fb5', [-9, 9])}
+        <text x="150" y="58" text-anchor="middle" font-size="46" font-weight="900" textLength="276" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#0d0b20" stroke-width="11" stroke-linejoin="round" paint-order="stroke">BLOCK<tspan fill="#ffd45e">ZILLA</tspan></text></svg>`;
+    },
     'shadow-academy': () => `<svg viewBox="0 0 300 380" role="img" aria-label="Shadow Academy"><defs>
         <linearGradient id="saSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1036"/><stop offset=".55" stop-color="#5a2a86"/><stop offset="1" stop-color="#e8803f"/></linearGradient>
         <radialGradient id="saMoon"><stop offset="0" stop-color="#fff8dc"/><stop offset="1" stop-color="#f1c65a"/></radialGradient></defs>

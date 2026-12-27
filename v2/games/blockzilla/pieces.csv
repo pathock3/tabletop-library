@@ -1,0 +1,7 @@
+id,deck,count,name,back
+chip-green,,33,Green chip,
+chip-orange,,33,Orange chip,
+chip-blue,,33,Blue chip,
+chip-pink,,33,Pink chip,
+board-square,,1,Square board,
+board-hex,,1,Hex board,

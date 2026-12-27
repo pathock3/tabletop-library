@@ -126,6 +126,16 @@ test('table layouts: a hex board that can be tapped, turned so you sit at the bo
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
+test('table layouts: a board of squares, and of hexes: a tap shows the piece, a second one places it, and Settings can turn that off (Blockzilla)', { skip }, async () => {
+  const p = await page('blockzilla', { 'tl2-blockzilla-look-choices': JSON.stringify({ n: 2, seats: [{}, { kind: 'person' }] }) }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-blockzilla-game')).state, put = k => p.d.querySelector(`.t-space[aria-label="space ${k}"]`);
+  try {
+    tap(p, button(p, /^Play$/)); await later(60); assert.equal(p.d.querySelectorAll('svg.board .t-space').length, 36);
+    const corner = (k, i) => put(k).querySelector('polygon').getAttribute('points').split(' ')[i].split(',').map(Number); assert.equal(corner('0,0', 0)[1], corner('0,0', 1)[1], 'square'); assert.ok(corner('1,0', 0)[0] > corner('0,0', 1)[0] && corner('0,1', 0)[1] > corner('0,0', 2)[1], 'side by side, never over each other');
+    tap(p, put('2,3')); assert.equal(Object.keys(g().on).length, 0); assert.ok(put('2,3').querySelector('.ghost')); tap(p, put('2,3')); assert.equal(Object.keys(g().on).length, 1);
+    p.w.localStorage.setItem('tl2-blockzilla-look-confirm', 'false'); await later(500); tap(p, put('2,4')); if (Object.keys(g().on).length === 1) tap(p, put('3,4')); assert.ok(Object.keys(g().on).length >= 2, 'one tap');
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
 test('table layouts: a game by the clock: it waits behind the menu, what is picked stays picked, a look for a while (Thrift Shop)', { skip }, async () => {
   const p = await page('thrift-shop', { 'tl2-thrift-shop-look-settings': JSON.stringify({ bots: 7, startHand: 5, botSpeed: 'fast' }) }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-thrift-shop-game')).state.g, $ = q => p.d.querySelector(q), left = () => p.d.querySelectorAll('.tile.down').length;
   const touch = (e, ids) => { for (const k of ['pointerdown', 'pointerup']) for (const id of ids) { const ev = new p.w.Event(k, { bubbles: true, cancelable: true }); Object.assign(ev, { pointerId: id, clientX: 5, clientY: 5 }); e[id - 1].dispatchEvent(ev); } };

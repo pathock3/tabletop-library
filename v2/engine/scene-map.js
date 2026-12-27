@@ -1,8 +1,8 @@
 /* =====================================================================
-   TL SCENE, THE MAP: a board of hex spaces drawn as one picture, for a table laid out by the game (scene.js; spec/table-layouts.md).
+   TL SCENE, THE MAP: a board of hex or square spaces drawn as one picture, for a table laid out by the game (scene.js; spec/table-layouts.md).
    A space is named by its two hex coordinates [q, r]; sizes are in spaces (1 is from the middle of a space to its corner, or `unit`).
 
-     t.map(kids, { hex: 'flat' | 'pointy', turned: true, rim: colour, pad: [x, y] })    the whole board, as big as its box; turned: seen from the
+     t.map(kids, { hex: 'flat' | 'pointy' | 'square' (spaces are [column, row]), turned: true, rim: colour, pad: [x, y] })    the whole board, as big as its box; turned: seen from the
                                                        other side; rim: the edge drawn under every space; pad: the room left around it;
                                                        unit: how long 1 is in its drawings (34: a game's drawings and lines are in those units)
      t.space([q, r], { fill, size, shine, kids, … })   a space (any touch a part may have); kids stand on it, in its own coordinates
@@ -16,10 +16,13 @@
   'use strict';
   const S = root.TL.scene, SQ = Math.sqrt(3), n2 = x => x.toFixed(2);
   function hexAt([q, r], flat, turned) { const x = flat ? 1.5 * q : SQ * (q + r / 2), y = flat ? SQ * (r + q / 2) : 1.5 * r; return turned ? [-x, -y] : [x, y]; }
-  const corners = (x, y, size, flat) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - (flat ? 0 : 30)); return n2(x + size * Math.cos(a)) + ',' + n2(y + size * Math.sin(a)); }).join(' ');
-  const at = (c, a) => hexAt(a, c.map.flat, c.map.turned).map(n => n * c.map.u), look = o => (typeof o === 'string' ? { look: o } : o);
+  // (squares stand as far apart as pointy hexes do, so a piece drawn for one board fits the other)
+  const squareAt = ([x, y], turned) => (turned ? [-SQ * x, -SQ * y] : [SQ * x, SQ * y]);
+  const box = (x, y, size) => { const h = size * SQ / 2; return [[-h, -h], [h, -h], [h, h], [-h, h]].map(([a, b]) => n2(x + a) + ',' + n2(y + b)).join(' '); };
+  const corners = (x, y, size, flat) => flat === 'square' ? box(x, y, size) : Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - (flat ? 0 : 30)); return n2(x + size * Math.cos(a)) + ',' + n2(y + size * Math.sin(a)); }).join(' ');
+  const at = (c, a) => (c.map.flat === 'square' ? squareAt(a, c.map.turned) : hexAt(a, c.map.flat, c.map.turned)).map(n => n * c.map.u), look = o => (typeof o === 'string' ? { look: o } : o);
   S.part('map', (p, c) => {
-    const flat = p.hex !== 'pointy', was = c.map, u = p.unit || 1, pad = (p.pad || (flat ? [1.05, .95] : [.95, 1.05])).map(n => n * u); c.map = { flat, turned: !!p.turned, u };
+    const flat = p.hex === 'square' ? 'square' : p.hex !== 'pointy', was = c.map, u = p.unit || 1, pad = (p.pad || (flat === 'square' ? [.95, .95] : flat ? [1.05, .95] : [.95, 1.05])).map(n => n * u); c.map = { flat, turned: !!p.turned, u };
     const spaces = [p.kids].flat(9).filter(k => k && k.is === 'space').map(k => at(c, k.at)), xs = spaces.map(s => s[0]), ys = spaces.map(s => s[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
     const rim = p.rim ? spaces.map(([x, y]) => `<polygon points="${corners(x, y, u, flat)}" fill="${p.rim}" stroke="${p.rim}" stroke-width="${.5 * u}" stroke-linejoin="round"></polygon>`).join('') : '', inner = rim + c.draw(p.kids); c.map = was;
     return { tag: 'svg', attr: ` viewBox="${n2(x0 - pad[0])} ${n2(y0 - pad[1])} ${n2(Math.max(...xs) - x0 + 2 * pad[0])} ${n2(Math.max(...ys) - y0 + 2 * pad[1])}" preserveAspectRatio="xMidYMid meet"`, inner };
