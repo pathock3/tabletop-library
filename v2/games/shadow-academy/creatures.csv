@@ -1,0 +1,37 @@
+id,name,level,element,wild,copies,cost,health,move,damage,big,bigdamage,bigcost,icon
+crownfish,Crownfish,1,water,beach,0,2,30,Splash,10,Crown Bash,30,2,🐠
+shell-bro,Shell Bro,2,water,beach,3,3,50,Shell Bump,20,Shell Slam,60,3,🐚
+stingray,Stingray,2,heat,beach,3,3,50,Tail Flick,20,Solar Sting,60,3,🐡
+swordfish,Swordfish,3,water,beach,3,5,90,Slice,30,Sword Rush,80,3,🐟
+thick-walrus,Thick Walrus,3,water,beach,3,5,100,Belly Bump,20,Tusk Drop,80,3,🦭
+plated-okapi,Plated Okapi,3,ground,beach,3,5,90,Kick,30,Armor Charge,80,3,🦒
+ancient-turtle,Ancient Turtle,4,water,beach,3,7,120,Slow Bite,40,Tidal Shell,110,4,🐢
+cloud-walker,Cloud Walker,4,water,beach,3,7,110,Mist Step,40,Downpour,120,4,☁️
+crystal-whale,Crystal Whale,5,water,beach,3,9,150,Crystal Tail,50,Diamond Wave,150,5,🐋
+acorn-cutie,Acorn Cutie,1,gaia,rainforest,0,2,30,Nut Toss,10,Acorn Storm,30,2,🌰
+killer-zebra,Killer Zebra,2,gaia,rainforest,3,3,50,Nip,20,Fang Stampede,60,3,🦓
+boiling-frog,Boiling Frog,2,heat,rainforest,3,3,50,Hot Hop,20,Steam Burst,60,3,🐸
+cage-caribou,Cage Caribou,3,gaia,rainforest,3,5,80,Antler Jab,30,Cage Crash,90,3,🫎
+crocodile,Crocodile,3,water,rainforest,3,5,90,Snap,30,Death Roll,80,3,🐊
+electric-woodpecker,Electric Woodpecker,3,heat,rainforest,3,5,80,Peck,30,Thunder Drill,90,3,🐦
+giant-ancient-owl,Giant Ancient Owl,4,gaia,rainforest,3,7,130,Swoop,40,Wisdom Gale,100,4,🦉
+burrowing-elephant,Burrowing Elephant,4,ground,rainforest,3,7,120,Trunk Slap,40,Tunnel Quake,110,4,🐘
+crystal-stag,Crystal Stag,5,gaia,rainforest,3,9,140,Prism Kick,50,Crystal Forest,160,5,🦌
+shadow-bat,Shadow Bat,1,ground,caves,0,2,30,Flutter,10,Shadow Dive,30,2,🦇
+silver-snake,Silver Snake,2,ground,caves,3,3,50,Bite,20,Silver Coil,60,3,🐍
+fire-ant-soldier,Fire Ant Soldier,2,heat,caves,3,3,50,Pinch,20,Flame March,60,3,🐜
+wheeled-jackrabbit,Wheeled Jackrabbit,3,ground,caves,3,5,80,Roll By,30,Full Speed,90,3,🐇
+grouchy-giant-octopus,Grouchy Giant Octopus,3,water,caves,3,5,100,Slap,20,Eight Arm Smash,80,3,🐙
+carnivorous-plant,Carnivorous Plant,3,gaia,caves,3,5,90,Chomp,30,Swallow Whole,80,3,🌺
+giant-mole-bear,Giant Mole Bear,4,ground,caves,3,7,130,Claw,40,Cave In,100,4,🐻
+fire-ant-queen,Fire Ant Queen,4,heat,caves,3,7,110,Royal Order,40,Colony Blaze,120,4,👑
+burrowing-worm-dragon,Burrowing Worm Dragon,5,ground,caves,3,9,150,Burrow,50,Dragon Quake,150,5,🐉
+cinder-snail,Cinder Snail,1,heat,volcano,0,2,30,Ember,10,Hot Trail,30,2,🐌
+fire-salamander,Fire Salamander,2,heat,volcano,3,3,50,Singe,20,Fire Dash,60,3,🦎
+boulder-boy,Boulder Boy,2,ground,volcano,3,3,60,Bonk,10,Rock Throw,60,3,🪨
+giant-lazy-lava-turtle,Giant Lazy Lava Turtle,3,heat,volcano,3,5,100,Yawn,20,Lava Belch,80,3,🐢
+mercury-scorpion,Mercury Scorpion,3,ground,volcano,3,5,80,Pincer,30,Mercury Sting,90,3,🦂
+cloud-guardian,Cloud Guardian,3,water,volcano,3,5,90,Gust,30,Storm Wall,80,3,🌧️
+lava-shark,Lava Shark,4,heat,volcano,3,7,120,Fin Cut,40,Magma Jaws,110,4,🦈
+phoenix,Phoenix,4,heat,volcano,3,7,110,Wing Beat,40,Rebirth Flame,120,4,🔥
+volcanosaurus-rex,Volcanosaurus Rex,5,heat,volcano,3,9,150,Stomp,50,Eruption,150,5,🦖

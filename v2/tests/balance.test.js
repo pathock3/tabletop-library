@@ -27,3 +27,7 @@ test('fairness tool: the command says who can\u2019t be tested, and refuses a na
   const out = run('one-more', '--games', '4'); assert.match(out, /Wins by turn order/); assert.match(out, /Careful \d/, 'the game\u2019s own names for its levels');
   assert.throws(() => run('no-such-game'), /games: /);
 });
+
+test('fairness tool: for a game with a score it counts how often whoever was ahead early went on to win', () => {
+  const r = plan('shadow-academy').run({ games: 24, levels: ['easy', 'medium'] }); assert.ok([r.early.quarter, r.early.half].every(x => x >= 0 && x <= 100)); assert.match(r.text, /ahead a quarter of the way in won [\d.]+% of the time, and half way [\d.]+%/);
+});

@@ -137,6 +137,7 @@
     delete v.fog;
     // a pop-up showing some cards (TL.cards.show) shows them only to the seats it names
     if (v.showing && v.showing.seats && !v.showing.seats.includes(seat)) v.showing.pieces = v.showing.pieces.map(p => hiddenAs(p, game));
+    if (v.marks) for (const k of Object.keys(v.marks)) if (where(s, k) && !visible(s, k, seat)) delete v.marks[k];          // (what lies on a hidden piece would name it: modules/marks.js)
     if (v.dice) for (const k of Object.keys(v.dice)) if (!s.zones || (where(s, k) && !visible(s, k, seat))) delete v.dice[k];
     if (v.sheets && TL.sheet) TL.sheet.view(v, seat);
     return v;

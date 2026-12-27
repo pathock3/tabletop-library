@@ -123,6 +123,31 @@ test('market: a row refilled from its deck, prices with discounts, buying refuse
   assert.equal(TL.market.price(s, game, TL.zones.top(s, 'bin')), Math.max(0, TL.cards.info(game, TL.zones.top(s, 'bin')).cost - 2));
 });
 
+test('market: a conveyor belt: one in at the front, one off the far end when it is full; a card back to the front, also from the discard', () => {
+  const s = {}, z = n => TL.zones.items(s, n).slice(); TL.zones.make(s, 'deck', { kind: 'pile' }); TL.zones.add(s, 'deck', ['k#1', 'k#2', 'k#3', 'k#4', 'k#5', 'k#6']); TL.zones.make(s, 'gone', { kind: 'pile', face: 'up' });
+  TL.market.create(s, 'belt', { deck: 'deck', discard: 'gone', size: 3 }); const [a, b, c] = z('belt');
+  let r = TL.market.slide(s, 'belt'); assert.equal(r.out, c); assert.deepEqual(z('belt'), [r.came, a, b]); assert.deepEqual(z('gone'), [c]);
+  TL.zones.move(s, a, 'deck', { at: 'bottom' }); r = TL.market.slide(s, 'belt'); assert.equal(r.out, null, 'a gap closes first'); assert.equal(z('belt').length, 3); assert.equal(z('belt')[2], b);
+  assert.equal(TL.market.toFront(s, b), null); assert.equal(z('belt')[0], b); const end = z('belt')[2];
+  assert.equal(TL.market.toFront(s, c, 'belt'), end, 'the row stays as long as it was'); assert.equal(z('belt')[0], c); assert.deepEqual(z('gone'), [end]); refuses(() => TL.market.toFront(s, end), /not in a row/);
+});
+
+test('marks: counted things on a piece, up to a most; nobody is told about those on a card they cannot see', () => {
+  const s = { zones: {} }, M = TL.marks; TL.zones.make(s, 'hand@0', { kind: 'hand' }); TL.zones.make(s, 'field', { kind: 'area' }); TL.zones.add(s, 'hand@0', 'a#1'); TL.zones.add(s, 'field', 'b#1');
+  assert.equal(M.put(s, 'b#1', 'damage', 30), 30); assert.equal(M.put(s, 'b#1', 'charge', 5, { max: 3 }), 3); assert.equal(M.take(s, 'b#1', 'charge', 9), 3); assert.deepEqual(M.all(s, 'b#1'), { damage: 30 });
+  M.put(s, 'a#1', 'charge', 2); assert.deepEqual(Object.keys(TL.zones.view(s, 1).marks), ['b#1']); assert.equal(TL.zones.view(s, 0).marks['a#1'].charge, 2);
+  assert.deepEqual(M.clear(s, 'b#1'), { damage: 30 }); assert.equal(M.count(s, 'b#1', 'damage'), 0); assert.equal(M.clear(s, 'a#1', 'charge'), 2); assert.deepEqual(s.marks, {}); refuses(() => M.set(s, 'a#1', 'charge', -1), /cannot have/);
+});
+
+test('duel: one fights and the rest wait; a switch a turn; damage stays; defeats; shields break in order', () => {
+  const s = {}, game = { components: [{ id: 'cat', health: 50 }, { id: 'ox', health: 100 }] }, U = TL.duel, Z = TL.zones; U.create(s, 2, { bench: 1 }); Z.make(s, 'box', { kind: 'pile' }); Z.add(s, 'box', ['cat#1', 'cat#2', 'cat#3', 'ox#1', 'w#1', 'w#2']);
+  assert.equal(U.join(s, 0, 'cat#1'), 'active'); assert.ok(!U.ready(s, 0), 'a new one rests'); U.turn(s, 0); assert.ok(U.ready(s, 0)); assert.equal(U.join(s, 0, 'cat#2'), 'bench'); refuses(() => U.join(s, 0, 'cat#3'), /bench is full/);
+  U.join(s, 1, 'ox#1', { ready: true }); assert.ok(U.ready(s, 1)); U.act(s, 0); refuses(() => U.act(s, 0), /cannot act/); assert.deepEqual(U.hit(s, game, 'ox#1', 30, { times: 2 }), { dealt: 60, left: 40, out: false }); assert.deepEqual(U.health(s, game, 'ox#1'), { of: 100, left: 40 });
+  U.turn(s, 0); U.swap(s, 0, 'cat#2'); assert.equal(U.active(s, 0), 'cat#2'); assert.ok(!U.ready(s, 0)); refuses(() => U.swap(s, 0, 'cat#1'), /switched/);
+  assert.ok(U.hit(s, game, 'ox#1', 40).out); assert.equal(Z.where(s, 'ox#1'), 'lost'); assert.equal(U.active(s, 1), null); assert.deepEqual(s.marks, {}); assert.equal(U.hit(s, game, 'cat#2', 50, { to: 'box' }).out, true); assert.equal(Z.where(s, 'cat#2'), 'box'); U.send(s, 0, 'cat#1'); assert.ok(!s.duel.sides[0].acted);
+  U.shield(s, 1, 'w#1'); U.shield(s, 1, 'w#2'); assert.ok(Z.visible(s, 'w#1', 1) && !Z.visible(s, 'w#1', 0)); Z.make(s, 'hand@1', { kind: 'hand' }); assert.equal(U.crack(s, 1, 'hand@1'), 'w#1', 'the first one laid breaks first'); assert.equal(U.crack(s, 1, 'hand@1'), 'w#2'); assert.equal(U.crack(s, 1, 'hand@1'), null);
+});
+
 test('draft: draw three keep one; pick and pass, everyone picking at once', () => {
   const s = {}, r = R(3);
   TL.zones.make(s, 'deck', { kind: 'pile' }); TL.zones.add(s, 'deck', [...Array(12).keys()].map(i => 'k' + i + '#1'));

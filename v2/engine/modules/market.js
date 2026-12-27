@@ -6,6 +6,10 @@
    Tiers: create one row per tier, each with its own deck. A private market is a row owned by a seat (name@seat).
    price(s, game, piece): the card's own cost (component.cost, or o.cost(component)) less any discount, never below 0.
    A discount bin is a row whose o.discount is taken off every price in it. sweep(s, row) clears a row and refills it.
+   A conveyor belt: slide(s, row, { random }) brings one new card in at the front (the start of the row) and moves the rest along;
+   when the row was full, the one at the far end falls off, into the row's discard. A gap (a card that was bought) is closed first, so
+   then nothing falls off. -> { out, came }, a piece or null each. toFront(s, piece) puts a card back at the front of its row;
+   toFront(s, piece, row) one from elsewhere (the discard, say), and the last falls off when that makes the row too long (-> that one, or null).
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -40,8 +44,21 @@
     return row;
   }
   function sweep(s, row, o = {}) { const m = M(s)[row]; Z().moveAll(s, row, o.to || m.discard || m.deck); return refill(s, row, o); }
+  // the conveyor belt: one in at the front, one off the far end when it was full
+  function slide(s, row, o = {}) {
+    const m = M(s)[row] || no('there is no market ' + row), full = Z().count(s, row) >= m.size, out = full ? Z().top(s, row) : null;
+    if (out) Z().move(s, out, o.to || m.discard || m.deck, o.to || m.discard ? {} : { at: 'bottom' });
+    const came = m.deck ? TL.cards.draw(s, m.deck, row, 1, { face: 'up', reshuffle: m.discard || undefined, random: o.random })[0] || null : null;
+    if (came) Z().move(s, came, row, { at: 'bottom', face: 'up' });
+    return { out, came };
+  }
+  function toFront(s, piece, row) {
+    const at = Z().where(s, piece), to = row || at; if (!at || !M(s)[to]) no(piece + ' is not in a row');
+    Z().move(s, piece, to, { at: 'bottom', face: 'up' }); if (at === to || !M(s)[to].size || Z().count(s, to) <= M(s)[to].size) return null;
+    const out = Z().top(s, to); Z().move(s, out, M(s)[to].discard, { face: 'up' }); return out;
+  }
   const rows = s => Object.keys(M(s));
 
-  TL.market = { create, refill, price, buy, sweep, rows };
+  TL.market = { create, refill, price, buy, sweep, slide, toFront, rows };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.market;
 })(typeof window !== 'undefined' ? window : globalThis);
