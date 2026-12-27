@@ -69,4 +69,4 @@ None so far.
 - **The theme:** a tile is sand face down and half a torn map face up; a match is a map put back together; "bank" is "dig up". The rules and numbers are the same as Fossil Frenzy's.
 - **Campaign levels are shown by name only**, never as percentages.
 - A match and a dig each play a short film, and the turn then ends by itself.
-- Earlier rulings: `games/fossil-frenzy/DECISIONS.md`; how the opponents think: `games/fossil-frenzy/docs/AI.md`.
+- Earlier rulings: `v2/games/fossil-frenzy/history/DECISIONS.md`; how the opponents think: `v2/games/fossil-frenzy/history/AI.md`.

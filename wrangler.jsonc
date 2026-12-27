@@ -1,5 +1,5 @@
 {
-  // Cloudflare Workers Builds: publish the Tabletop Library (the front page and every game under games/).
+  // Cloudflare Workers Builds: publish the Tabletop Library (the library and every game in v2/).
   // `npm run build` creates _site/. "name" must match the Worker's name in the Cloudflare dashboard, and it
   // is what the web address is built from — see docs/site.md, "The name", before changing it.
   "name": "tabletop-library",

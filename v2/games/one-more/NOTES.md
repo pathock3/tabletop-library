@@ -45,7 +45,7 @@ Settings is the engine's screen, with the prompts. The rows and the parts of Res
 
 ## Earlier rulings
 
-What was settled in version 1 is in `games/one-more/DECISIONS.md`. Where this file says something newer, this file wins.
+What was settled in version 1 is in `v2/games/one-more/history/DECISIONS.md`. Where this file says something newer, this file wins.
 
 ## To consider when revising
 

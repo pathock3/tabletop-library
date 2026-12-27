@@ -1,5 +1,5 @@
 // Shared by the v2 tests: load a v2 game (the toolkit, the game's own rule scripts and its game.js) into this Node process,
-// the way the old games' tests/load.js do, and compare a v2 page with the old page it came from.
+// in one place, for the tests in v2/tests and in each game's folder.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');

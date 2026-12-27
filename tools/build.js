@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the deployable site into _site/: the library's index.html plus games/<id>/index.html for every game,
+// Builds the deployable site into _site/: the library (v2/index.html), every game (v2/games/<id>/index.html) and the pages that send old addresses on,
 // each stamped with the commit, date and branch it came from.   node tools/build.js [outDir]
 // The v2 pages share one published copy of the engine (v2/files/engine-<fingerprint>.js); see v2/SPEC.md 3.3.
 // node tools/build.js --single <v2 game id> <file.html>   makes one v2 game as a single file that needs nothing else
@@ -28,9 +28,6 @@ const beacon = ANALYTICS_TOKEN && process.env.WORKERS_CI_BRANCH === 'main'
   : '';
 const label = [sha, date, branch && branch !== 'main' ? 'preview: ' + branch : ''].filter(Boolean).join(' · ');
 
-const gamesDir = path.join(root, 'games');
-const games = fs.existsSync(gamesDir) ? fs.readdirSync(gamesDir).filter(d => fs.existsSync(path.join(gamesDir, d, 'index.html'))).sort() : [];
-const pages = ['index.html', ...games.map(g => path.join('games', g, 'index.html'))];
 // v2 (the shared engine): its homepage and each game moved onto it
 const v2Dir = path.join(root, 'v2');
 const v2Games = fs.existsSync(path.join(v2Dir, 'games')) ? fs.readdirSync(path.join(v2Dir, 'games')).filter(d => fs.existsSync(path.join(v2Dir, 'games', d, 'index.html'))).sort() : [];
@@ -109,10 +106,10 @@ const rel0 = path.relative(out, root);
 if (rel0 === '' || !rel0.startsWith('..')) throw new Error('Refusing to build into ' + out + ': it is the repository or contains it');
 fs.rmSync(out, { recursive: true, force: true });
 // The offline copy (v2/engine/offline/): every published page registers /sw.js, which saves the whole library on the
-// device so each game opens with no internet; the two library pages also link their web-app manifest.
+// device so each game opens with no internet; the library and the main address also link their web-app manifest.
 const OFFLINE = path.join(v2Dir, 'engine', 'offline');
 const registerJs = fs.readFileSync(path.join(OFFLINE, 'register.js'), 'utf8');
-const menuJs = fs.readFileSync(path.join(OFFLINE, 'menu.js'), 'utf8');          // the libraries' one menu
+const menuJs = fs.readFileSync(path.join(OFFLINE, 'menu.js'), 'utf8');          // the library's one menu
 const profilesJs = fs.readFileSync(path.join(v2Dir, 'engine', 'profiles.js'), 'utf8');          // who is playing: in the engine for the games, pasted into the shelf
 const shelfJs = fs.readFileSync(path.join(OFFLINE, 'profiles-shelf.js'), 'utf8');          // and its buttons, on the /v2/ shelf
 const panelJs = fs.readFileSync(path.join(OFFLINE, 'sync-panel.js'), 'utf8');          // and syncing, in its menu
@@ -121,19 +118,15 @@ const MANIFESTS = {
   'index.html': { file: 'manifest.webmanifest', name: "Patrick's Tabletop Library", short_name: 'Tabletop Library', start_url: './', scope: './', icons: 'assets/' },
   [path.join('v2', 'index.html')]: { file: path.join('v2', 'manifest.webmanifest'), name: "Patrick's Tabletop Library", short_name: 'Tabletop Library', start_url: './', scope: '../', icons: '../assets/' },
 };
-// The main address opens the v2 library (Patrick, 2026-12-26). The old library is still published there, and stays when it is
-// asked for: ?old (the v2 menu's link, remembered until the app is closed), or coming back from one of its games.
-const FRONT = `<script>(function () { var old = /[?&]old\\b/.test(location.search), s; try { s = sessionStorage; if (old) s.setItem('tl-old', '1'); else old = s.getItem('tl-old') === '1'; } catch (e) { /* no storage */ }
-if (old || location.pathname.replace(/index\\.html$/, '') + 'games/' === document.referrer.replace(/^https?:\\/\\/[^/]*/, '').replace(/(\\/games\\/).*$/, '$1')) return;
-document.documentElement.style.display = 'none'; location.replace('v2/index.html' + location.search + location.hash); })();</script>\n`;
 const upTo = rel => '../'.repeat(rel.split(path.sep).length - 1) || './';
+const FRONT_PAGE = 'index.html';          // the main address: it opens the library
 const OFFLINE_PAGE = path.join('offline', 'index.html');          // the old address of offline play and syncing: it sends its links on to the library's menu
 const V2_SHELF = path.join('v2', 'index.html');
-const offlineTag = rel => (rel === V2_SHELF ? '<script data-from="engine/profiles.js">\n' + profilesJs + '</script>\n' : '') + '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + !!MANIFESTS[rel]) + '</script>\n'
-  + (MANIFESTS[rel] ? '<script data-from="engine/offline/menu.js">\n' + menuJs.replace('first = __FIRST__', 'first = ' + (rel === 'index.html')) + '</script>\n' : '')
+const offlineTag = rel => (rel === V2_SHELF ? '<script data-from="engine/profiles.js">\n' + profilesJs + '</script>\n' : '') + '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + (rel === V2_SHELF)) + '</script>\n'
+  + (rel === V2_SHELF ? '<script data-from="engine/offline/menu.js">\n' + menuJs + '</script>\n' : '')
   + (rel === V2_SHELF ? '<script data-from="engine/offline/profiles-shelf.js">\n' + shelfJs + '</script>\n<script data-from="engine/offline/sync-panel.js">\n' + panelJs + '</script>\n' : '')
-  + '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('library = __LIBRARY__', 'library = ' + !!MANIFESTS[rel]) + '</script>\n';
-for (const rel of pages.concat(v2Pages, [OFFLINE_PAGE])) {
+  + '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('library = __LIBRARY__', 'library = ' + (rel === V2_SHELF)) + '</script>\n';
+for (const rel of [FRONT_PAGE, ...v2Pages, OFFLINE_PAGE]) {
   let html = fs.readFileSync(rel === OFFLINE_PAGE ? path.join(OFFLINE, 'page.html') : path.join(root, rel), 'utf8');
   if (v2Pages.includes(rel)) html = shareScripts(rel, html);
   if (!html.includes('content="__BUILD__"')) throw new Error(rel + ' is missing the <meta name="build" content="__BUILD__"> placeholder');
@@ -141,17 +134,18 @@ for (const rel of pages.concat(v2Pages, [OFFLINE_PAGE])) {
   let page = html.replace('content="__BUILD__"', () => 'content="' + label + '"');
   const tail = offlineTag(rel) + beacon;
   { const i = page.lastIndexOf('</body>'); page = i < 0 ? page + tail : page.slice(0, i) + tail + page.slice(i); }
-  if (MANIFESTS[rel]) { const i = page.indexOf('</head>'); if (i < 0) throw new Error(rel + ' has no </head>'); page = page.slice(0, i) + (rel === 'index.html' ? FRONT : '') + '<link rel="manifest" href="manifest.webmanifest">\n' + page.slice(i); }
+  if (MANIFESTS[rel]) { const i = page.indexOf('</head>'); if (i < 0) throw new Error(rel + ' has no </head>'); page = page.slice(0, i) + '<link rel="manifest" href="manifest.webmanifest">\n' + page.slice(i); }
   fs.writeFileSync(path.join(out, rel), page);
 }
 fs.mkdirSync(path.join(out, FILES_DIR), { recursive: true });
 for (const [name, js] of v2Files) fs.writeFileSync(path.join(out, FILES_DIR, name), js);
-// old addresses that still work: Loaded Blackjack was renamed Stackjack (a redirect page, plus a _redirects rule for the host)
-const MOVED = { 'games/loaded-blackjack': 'games/stackjack' };
+// old addresses that still work: the games were once at games/<id>/, and Stackjack was Loaded Blackjack (a page that sends each on, plus a _redirects rule for the host)
+const MOVED = Object.fromEntries(['advanced-counting', 'dig-dig-boom', 'fossil-frenzy', 'kingslayer', 'mini-roll-writes', 'omg-babies', 'one-more', 'pokemon-roll', 'stackjack', 'this-means-war', 'thrift-shop'].map(g => ['games/' + g, 'v2/games/' + g]));
+MOVED['games/loaded-blackjack'] = 'v2/games/stackjack';
 for (const [from, to] of Object.entries(MOVED)) {
   fs.mkdirSync(path.join(out, from), { recursive: true });
-  const dest = '/' + to + '/';
-  fs.writeFileSync(path.join(out, from, 'index.html'), '<!doctype html><meta charset="utf-8"><title>Stackjack</title><meta http-equiv="refresh" content="0;url=../../' + to + '/index.html"><link rel="canonical" href="' + dest + '"><script>location.replace("../../' + to + '/index.html" + location.search + location.hash)</script><p><a href="../../' + to + '/index.html">Stackjack has moved here.</a></p>\n');
+  const dest = '../../' + to + '/index.html';
+  fs.writeFileSync(path.join(out, from, 'index.html'), '<!doctype html><meta charset="utf-8"><title>Tabletop Library</title><link rel="canonical" href="/' + to + '/"><script>location.replace("' + dest + '" + location.search + location.hash)</script><a href="' + dest + '">This game has moved</a>\n');
 }
 // always ask the server whether a page has changed (cheap: it answers "unchanged" when it has not), so reopening the app after a deploy shows the new version instead of an old cached copy
 // (the v2 files never change under their names, so those are kept for good; "! Cache-Control" takes the first rule's value off them.
@@ -163,7 +157,7 @@ const assets = path.join(root, 'assets');
 const icons = fs.existsSync(assets) ? fs.readdirSync(assets).filter(f => f.endsWith('.png')) : [];
 fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
 for (const f of icons) fs.copyFileSync(path.join(assets, f), path.join(out, 'assets', f));
-// web-app manifests for the two library pages (the Home Screen name, icon and look)
+// web-app manifests for the library and the main address (the Home Screen name, icon and look)
 for (const m of Object.values(MANIFESTS)) {
   fs.mkdirSync(path.dirname(path.join(out, m.file)), { recursive: true });
   fs.writeFileSync(path.join(out, m.file), JSON.stringify({ name: m.name, short_name: m.short_name, start_url: m.start_url, scope: m.scope, display: 'standalone', orientation: 'any', background_color: '#1b130e', theme_color: '#1b130e',
@@ -171,7 +165,7 @@ for (const m of Object.values(MANIFESTS)) {
 }
 // the offline copy's list: every published file it saves, with a fingerprint of what it holds (a page's build stamp is
 // left out, so a deploy that changes nothing else downloads nothing new), and one fingerprint for the whole list.
-// Only the v2 games are for offline play (Patrick, 2026-12-25): the original games under games/ are left out.
+// The pages that only send old addresses on (games/) are left out: sw.js sends those on itself.
 const published = [];
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else published.push(path.relative(out, f)); } })(out);
 const offlineFiles = {};
@@ -193,4 +187,4 @@ const offlineShared = [...v2Files.keys()].filter(f => f.startsWith('engine-')).r
 const offlineVersion = fingerprint(JSON.stringify([offlineFiles, offlineGames, offlineShared]));
 fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.join(OFFLINE, 'sw.js'), 'utf8')
   .replace('__VERSION__', () => JSON.stringify(offlineVersion)).replace('__FILES__', () => JSON.stringify(offlineFiles, null, 1)).replace('__GAMES__', () => JSON.stringify(offlineGames, null, 1)).replace('__SHARED__', () => String(offlineShared)));
-console.log('built', pages.length, 'pages,', v2Pages.length, 'v2 pages sharing', v2Files.size, 'files, and', icons.length, 'icons into', path.relative(root, out) || '.', '—', label);
+console.log('built', v2Pages.length, 'pages sharing', v2Files.size, 'files, and', icons.length, 'icons into', path.relative(root, out) || '.', '—', label);

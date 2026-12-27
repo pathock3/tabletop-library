@@ -48,7 +48,7 @@ Settings is new here (v1 had none): beside How to Play on the main menu, and in 
 
 ## Earlier rulings
 
-What was settled in version 1 is in `games/this-means-war/DECISIONS.md`. Where this file says something newer, this file wins.
+What was settled in version 1 is in `v2/games/this-means-war/history/DECISIONS.md`. Where this file says something newer, this file wins.
 
 ## To consider when revising
 

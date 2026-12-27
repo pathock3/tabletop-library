@@ -41,7 +41,7 @@ Settings is new here (v1 had none): beside How to play on the main menu, and in 
 
 - Emily and Patrick's game: the highest **peak** Joy wins, not the Joy at the end.
 - Everything on the table is public, so there is no hidden view.
-- Gaps in the rulebook (starting Energy, the Skill cost, seven rounds, names for twelve goal cards) were filled by Claude: `games/omg-babies/DECISIONS.md`. Events and Items are not built.
+- Gaps in the rulebook (starting Energy, the Skill cost, seven rounds, names for twelve goal cards) were filled by Claude: `v2/games/omg-babies/history/DECISIONS.md`. Events and Items are not built.
 
 ## To consider when revising
 

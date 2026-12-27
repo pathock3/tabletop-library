@@ -3,7 +3,7 @@
 ## How a change goes live
 
 1. Push to `main`. Cloudflare runs `npm run build`: every test, then `tools/build.js`, which makes `_site/` and stamps commit, date and branch into each page. Then it deploys with `npx wrangler deploy`.
-2. A failing test stops the build, and the version before stays live. It takes about six minutes.
+2. A failing test stops the build, and the version before stays live. It takes a few minutes.
 3. **Check it:** the commit's check named "Workers Builds: tabletop-library" says success.
 
    ```sh
@@ -21,9 +21,10 @@ Patrick doesn't use branch previews. A branch is only for something he asked to 
 
 | Address | What |
 |---|---|
-| `https://tabletop-library.patrick-blim-hockberger.workers.dev/` | opens the library at `/v2/`; `/?old` is the old one (version 1) |
+| `https://tabletop-library.patrick-blim-hockberger.workers.dev/` | opens the library at `/v2/` |
 | `…/v2/` | the library |
 | `…/v2/games/<id>/index.html` | one game. Opened this way it shows no way back to the library, so it is the link for sharing one game; the shelf adds `?from=library`. |
+| `…/games/<id>/` | where the games were until December 27, 2026: leads to `/v2/games/<id>/` |
 | `…/offline/` | an old address: sends its links on to the library's menu |
 
 ## Hosting

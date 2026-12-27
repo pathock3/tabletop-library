@@ -1,5 +1,5 @@
 /* =====================================================================
-   TL OFFLINE: the service worker that keeps a copy of the v2 games on the device, so they open with no internet
+   TL OFFLINE: the service worker that keeps a copy of the games on the device, so they open with no internet
    (airplane mode), from the Home Screen or from Safari.
 
    tools/build.js publishes this file as /sw.js with its lists filled in: VERSION (a fingerprint of everything in them),
@@ -7,9 +7,8 @@
    each with the files it needs) and SHARED (the size of what they share, the engine).
    Every built page carries a few lines (offline/register.js) that register it.
 
-   - The v2 games are for offline play; the original games (games/...) are never saved and need the internet (Patrick,
-     2026-12-25). It is one switch for all of them, never a choice per game (Patrick, 2026-12-25), in the library's menu
-     (offline/menu.js): on (the start) saves every game, off removes them. The two libraries,
+   - One switch for all the games, never a choice per game (Patrick, 2026-12-25), in the library's menu
+     (offline/menu.js): on (the start) saves every game, off removes them. The library, the main address,
      /offline/ (which sends old links on), the icons and the manifests are always saved. The switch is kept in its own cache. Saves and progress
      are not in here (they are localStorage), so nothing here can touch them.
    - A published v2 page is a few lines that name two files: the engine, shared by every game, and the game's own
@@ -173,8 +172,8 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
 const sorry = (head, text, href, link) => new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>' + head + '</title>'
   + '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1b130e;color:#f4ecd6;font:20px/1.45 system-ui,-apple-system,sans-serif;text-align:center}main{max-width:30em;padding:24px}a{display:inline-block;margin-top:16px;padding:14px 22px;border-radius:12px;background:#e0772a;color:#1b130e;font-weight:700;text-decoration:none}</style></head>'
   + '<body><main><h1>You\u2019re offline</h1><p>' + text + '</p><a href="' + scope.pathname + href + '">' + link + '</a></main></body></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-const notSaved = k => (k.startsWith('games/')
-  ? sorry('Needs the internet', 'The old engine\u2019s games need the internet. The new engine plays without it.', 'v2/', 'Go to the library')
+const notSaved = k => (k.startsWith('games/')          // where the games once were: on to where they are now
+  ? Response.redirect(addr('v2/' + k.replace('loaded-blackjack', 'stackjack')), 302)
   : sorry('Not saved yet', 'This page isn\u2019t saved on this device. Open the library while you\u2019re online, with Offline mode on in its menu, and the games open without the internet after that.', 'v2/', 'Back to the library'));
 
 // the files a fresh page names, for a page this device also has saved: anything new is downloaded (once, however many
@@ -188,7 +187,7 @@ async function haveFile(k) {
 
 const fromGame = r => (keyOf(r.referrer || '') || '').startsWith('v2/games/');
 async function page(event, k) {
-  if (!(k in FILES)) { try { return await fetch(event.request); } catch (e) { return (await fromAnyCache(k)) || notSaved(k); } }          // an original game, or an address that is not a page
+  if (!(k in FILES)) { try { return await fetch(event.request); } catch (e) { return (await fromAnyCache(k)) || notSaved(k); } }          // an old address, or one that is not a page
   const saved = await fromAnyCache(k);
   if (saved && k === 'v2/' && fromGame(event.request)) return saved;          // back from a game: at once (it was looked at a moment ago, and a new version puts its own copy here)
   const fresh = fetch(event.request).then(async res => {

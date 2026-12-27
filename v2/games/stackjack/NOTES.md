@@ -49,7 +49,7 @@ Settings is the engine's screen, with Show every tip again. The rows and the par
 
 ## Earlier rulings
 
-What was settled in version 1 is in `games/stackjack/DECISIONS.md`. Where this file says something newer, this file wins.
+What was settled in version 1 is in `v2/games/stackjack/history/DECISIONS.md`. Where this file says something newer, this file wins.
 
 ## To consider when revising
 

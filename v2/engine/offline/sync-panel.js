@@ -16,7 +16,7 @@
     // another profile's (engine/profiles.js): whose it is, or that they were deleted
     const m = /^tl2-@([a-z0-9]+)-/.exec(k), P = profiles(), whose = m && P ? P.there(m[1]) ? P.name(m[1]) : 'a deleted profile' : '';
     if (/^tl2-@[a-z0-9]+-profile$/.test(k)) return 'Profile name' + (whose ? ', ' + whose : '');
-    const about = k.startsWith('tl2-') ? whose : 'old engine';          // (an old game and its new version have the same name)
+    const about = k.startsWith('tl2-') ? whose : 'from before';          // (version 1's saves are still here: a game's first visit takes its progress from them)
     return g ? g.title + (about ? ' (' + about + ')' : '') : k.startsWith('tl2-') ? 'Settings' : 'Other saves'; };
   // a game's reset (Settings → Reset game data) removes several saves at one moment: one line brings them all back
   // and so does deleting a profile, in every game at once
@@ -99,7 +99,7 @@
     msg = was;
   }
   const css = document.createElement('style');
-  css.textContent = '.tlm-card.first{border-color:#f5a524}@media (max-width:759px){.tlm-card.first{order:-1}}.tls-news{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:#160e09}'
+  css.textContent = '.tlm-card.first{border-color:#f5a524}.tlm-card.first{order:-1}.tls-news{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:#160e09}'
     + '.tls-in{display:block;box-sizing:border-box;width:100%;min-height:54px;margin-top:14px;padding:12px 14px;border:2px solid #4a3524;border-radius:14px;background:#160e09;color:#f1e6d2;font:600 18px/1.35 -apple-system,system-ui,sans-serif;resize:none;overflow-wrap:anywhere}'
     + '.tls-list{list-style:none;margin:10px 0 0;padding:0;max-height:46vh;overflow:auto}.tls-list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #3a281b}.tls-list li>span{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}.tls-list small{display:block;font-size:15px;font-weight:500;color:#b9a78b}';
   document.head.appendChild(css);

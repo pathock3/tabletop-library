@@ -89,7 +89,7 @@ What differs from the screen before it (December 21 to 26):
 
 ## Bugs found in the old version
 
-- **The last round can freeze (fixed in v2, still in the old version).** See the fix above; also in `games/dig-dig-boom/QUESTIONS.md`.
+- **The last round can freeze (fixed in v2).** See the fix above; also in `v2/games/dig-dig-boom/history/QUESTIONS.md`.
 
 ## Settings (2026-12-25)
 
@@ -100,7 +100,7 @@ Settings (under More) is the engine's screen; Reset game data covers the game in
 - **A card's text is its rules**: what a card does comes from its words through the phrase book in `data.js`, never from a table for each card.
 - The cards are v2.7.1, imported once from Patrick's sheet; the game never reads the sheet.
 - The layout was designed for a sideways iPad and scales down on shorter screens (`DDB.screen.designHeight`). Inside it use `VW()`, `VH()` and `rr(el)`, not `innerWidth`, `innerHeight` or `getBoundingClientRect`.
-- Open rules questions: `games/dig-dig-boom/QUESTIONS.md`. How the opponents think and the balance studies: `AI.md`, `BALANCE.md` and `GRIT-EXPERIMENT.md` beside it.
+- Open rules questions: `v2/games/dig-dig-boom/history/QUESTIONS.md`. How the opponents think and the balance studies: `history/AI.md`, `history/BALANCE.md` and `history/GRIT-EXPERIMENT.md`.
 
 ## To consider when revising
 

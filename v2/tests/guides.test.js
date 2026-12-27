@@ -15,7 +15,7 @@ const GAMES = fs.readdirSync(path.join(ROOT, 'v2/games')).filter(d => has(`v2/ga
 const SKILLS = has('.claude/skills') ? fs.readdirSync(path.join(ROOT, '.claude/skills')).map(d => `.claude/skills/${d}/SKILL.md`) : [];
 const MAIN = ['CLAUDE.md', 'v2/CLAUDE.md'];
 const NOTES = GAMES.map(g => `v2/games/${g}/NOTES.md`);
-const GUIDES = [...MAIN, 'README.md', 'v2/SPEC.md', ...list('v2/spec', /\.md$/), ...list('docs', /\.md$/), ...SKILLS, ...(has('games/CLAUDE.md') ? ['games/CLAUDE.md'] : [])];
+const GUIDES = [...MAIN, 'README.md', 'v2/SPEC.md', ...list('v2/spec', /\.md$/), ...list('docs', /\.md$/), ...SKILLS];
 const none = (bad, why) => assert.deepEqual(bad, [], why);
 
 test('guides: what loads into every session stays short; the rest stays in pieces worth reading whole', () => {
@@ -36,7 +36,7 @@ test('guides: every file they name exists', () => {
       // from the guide's own folder, v2/, the engine, a game's folder, the tests or the root
       const places = [from, 'v2', 'v2/engine', 'v2/spec', 'v2/tests', '.github/workflows', '.', ...(g.startsWith('docs/archive') ? ['docs/archive'] : [])], games = /<(id|game|game id)>/.test(x) ? GAMES : [''];
       if (places.some(p => games.some(id => has(path.join(p, x.replace(/<[\w ]+>/, id)))))) continue;
-      if ([...GAMES.flatMap(id => ['v2/games/' + id, `v2/games/${id}/tests`, 'games/' + id]), 'v2/engine/sync'].some(p => has(path.join(p, x)))) continue;
+      if ([...GAMES.flatMap(id => ['v2/games/' + id, `v2/games/${id}/tests`]), 'v2/engine/sync'].some(p => has(path.join(p, x)))) continue;
       if (x === 'sheets.json') continue;          // a file a game may have, and none has today
       bad.push(`${g}: ${x}`);
     }

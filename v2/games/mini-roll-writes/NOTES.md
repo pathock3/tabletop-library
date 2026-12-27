@@ -38,7 +38,7 @@ Settings is the engine's screen, opened by v1's gear. The rows and the parts of 
 
 ## Decisions from version 1 that still hold
 
-- Four two-player games in one box, from Patrick's "Mini Roll & Writes" doc. Open rules questions and earlier rulings: `games/mini-roll-writes/DECISIONS.md`.
+- Four two-player games in one box, from Patrick's "Mini Roll & Writes" doc. Open rules questions and earlier rulings: `v2/games/mini-roll-writes/history/DECISIONS.md`.
 
 ## To consider when revising
 

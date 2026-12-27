@@ -45,4 +45,4 @@ Settings is the engine's screen; a reset can clear the high scores and keep the 
 
 ## Earlier rulings
 
-What was settled in version 1 is in `games/advanced-counting/DECISIONS.md`. Where this file says something newer, this file wins.
+What was settled in version 1 is in `v2/games/advanced-counting/history/DECISIONS.md`. Where this file says something newer, this file wins.

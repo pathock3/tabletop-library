@@ -70,4 +70,4 @@ None so far.
 - **Only you reroll.** The computer gets no base rerolls: Easy hands its dice out at random, Normal plays as well as it can, Hard is Normal with one reroll at the start of every round.
 - **The cards come from the V6 tab** of Patrick's sheet; the old rule tests used the V4 moves. Shiny: 10% for each card, rolled once a game, one more health.
 - **Card design (Patrick approved):** the 2 × 3 move grid on trading-card proportions. Type and weakness across the top; one flat element colour behind the top half; the art a square flush under the strip; name, health and level flush left; the ability box right on the moves; the moves edge to edge, 6-5-4 down the left and 3-2-1 down the right, each with a white number box. Symbols only for attack, heal, block, counter and pierce; everything else is words; empty cells are one pale grey.
-- Earlier rulings, and the sheet's abilities that are not in: `games/pokemon-roll/DECISIONS.md`.
+- Earlier rulings, and the sheet's abilities that are not in: `v2/games/pokemon-roll/history/DECISIONS.md`.

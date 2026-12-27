@@ -56,7 +56,7 @@ A game never writes HTML, reads the page or listens for a touch: `tests/scene.te
 
 ## Matching an old screen
 
-A game moved from version 1 keeps Patrick's layout to the pixel. Open the old page and the new one with the same clock and chance, make the same taps on both, and compare the pictures after each (and, where things move, during: hold every animation and step it by hand), at 820 × 1180, 1180 × 820 and 402 × 874, through whole games. Replace the old screen only when they are the same, and write what differs in the game's `NOTES.md`.
+A game moved from version 1 keeps Patrick's layout to the pixel. All of them have moved; the old pages are in git (`git show 221f543:games/kingslayer/index.html`), if one has to be looked at again. Open the old page and the new one with the same clock and chance, make the same taps on both, and compare the pictures after each (and, where things move, during: hold every animation and step it by hand), at 820 × 1180, 1180 × 820 and 402 × 874, through whole games. Replace the old screen only when they are the same, and write what differs in the game's `NOTES.md`.
 
 ## When the engine lacks something
 

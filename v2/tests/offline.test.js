@@ -9,7 +9,6 @@ const vm = require('vm');
 const { execFileSync } = require('child_process');
 const { ROOT } = require('./helpers');
 
-// (version 1 may be gone one day: what is about it is only checked while games/ is here)
 const ORIGIN = 'https://library.test';
 const temp = what => fs.mkdtempSync(path.join(os.tmpdir(), 'tl-offline-' + what + '-'));
 function buildSite(from = ROOT) {
@@ -118,10 +117,10 @@ async function device(dir, wait) {
   return { files, log, net, b, w, online: d => { net.fetch = host(siteFiles(d), log); log.length = 0; }, offline: () => { net.fetch = offline; } };
 }
 
-test('offline copy: every published page registers /sw.js from the top of the site, and /sw.js lists every file but the original games', () => {
+test('offline copy: every published page registers /sw.js from the top of the site, and /sw.js lists every file but the pages that send old addresses on', () => {
   const keys = published.filter(f => !['_headers', '_redirects', 'sw.js'].includes(f) && !f.startsWith('games/')).map(f => f.replace(/(^|\/)index\.html$/, '$1'));
   assert.deepEqual(Object.keys(listOf(SITE, 'FILES')).sort(), keys.sort());
-  for (const f of published.filter(f => f.endsWith('index.html') && f !== 'games/loaded-blackjack/index.html')) {
+  for (const f of published.filter(f => f.endsWith('index.html') && !f.startsWith('games/'))) {
     const html = fs.readFileSync(path.join(SITE, f), 'utf8');
     const m = /<script data-from="engine\/offline\/register\.js">[\s\S]*?var nav = navigator, root = "([^"]*)"/.exec(html);
     assert.ok(m, f + ' registers the offline copy');
@@ -139,7 +138,7 @@ test('offline copy: every published page registers /sw.js from the top of the si
 
 test('offline copy: every game lists the files its page names, and the sizes count the engine once', () => {
   const games = listOf(SITE, 'GAMES'), files = listOf(SITE, 'FILES');
-  assert.deepEqual(games.map(g => '/' + g.key).sort(), GAME_PAGES.slice().sort(), 'the v2 games; no original game');
+  assert.deepEqual(games.map(g => '/' + g.key).sort(), GAME_PAGES.slice().sort(), 'every game');
   const engine = new Set();
   for (const g of games) {
     const html = fs.readFileSync(path.join(SITE, g.key, 'index.html'), 'utf8');
@@ -153,7 +152,7 @@ test('offline copy: every game lists the files its page names, and the sizes cou
   assert.equal(+/const SHARED = (\d+);/.exec(fs.readFileSync(path.join(SITE, 'sw.js'), 'utf8'))[1], fs.statSync(path.join(SITE, [...engine][0])).size);
 });
 
-test('offline copy: saved once online, both libraries and every v2 game open in airplane mode (by any address), with their files', async () => {
+test('offline copy: saved once online, the library and every game open in airplane mode (by any address), with their files', async () => {
   const d = await device(SITE); d.offline();
   for (const f of published.filter(f => f.endsWith('.html') && !f.startsWith('games/'))) {
     const dirUrl = '/' + f.replace(/index\.html$/, '');
@@ -171,13 +170,11 @@ test('offline copy: saved once online, both libraries and every v2 game open in 
   assert.equal(missing.status, 503); assert.match(await missing.text(), /isn\u2019t saved on this device/);
 });
 
-test('offline copy: the original games are never saved: online they open as always, offline they say so and point to version 2', async () => {
+test('offline copy: the addresses the games once had are not saved, and offline they still lead to the games', async () => {
   const d = await device(SITE);
-  if (d.files['games/kingslayer/index.html']) assert.equal(await (await d.w.get('/games/kingslayer/')).text(), d.files['games/kingslayer/index.html'].toString('utf8'));
   for (const c of d.b.stores.values()) for (const r of await c.keys()) assert.doesNotMatch(new URL(r.url).pathname, /^\/games\//);
   d.offline();
-  const res = await d.w.get('/games/kingslayer/'), text = await res.text();
-  assert.equal(res.status, 503); assert.match(text, /old engine\u2019s games need the internet/); assert.match(text, /href="\/v2\/"/);
+  for (const [from, to] of [['kingslayer', 'kingslayer'], ['loaded-blackjack', 'stackjack']]) { const r = await d.w.get('/games/' + from + '/'); assert.equal(r.status, 302); assert.equal(r.headers.get('Location'), ORIGIN + '/v2/games/' + to + '/'); }
 });
 
 test('offline copy: a device from before, when games were picked one by one: some picked becomes on, all removed stays off, and the original games\u2019 copies go', async () => {
@@ -194,7 +191,6 @@ test('offline copy: a device from before, when games were picked one by one: som
     for (const c of b.stores.values()) for (const r of await c.keys()) assert.doesNotMatch(new URL(r.url).pathname, /^\/games\//);
     net.fetch = offline;
     if (on) await opens(w, '/v2/games/kingslayer/', SITE); else assert.equal((await w.get('/v2/games/kingslayer/')).status, 503);
-    assert.equal((await w.get('/games/kingslayer/')).status, 503);
   }
 });
 
@@ -330,9 +326,9 @@ test('Offline mode in the menu: one switch, which does what it says, leaves the 
     w.localStorage.setItem('tl2-stackjack-game', 'a game being played');
   } });
   await until(() => dom.window.document.querySelector('#offline input'), 'the menu opens');
-  const w = dom.window, box = w.document.querySelector('#offline input'), text = () => w.document.querySelector('#offline').textContent.replace('Offline mode', '');
+  const w = dom.window, box = w.document.querySelector('#offline input'), text = () => w.document.querySelector('#offline').textContent.replace('Offline modePlay without the internet.', '');
   try {
-    assert.equal(w.document.querySelectorAll('.tlm-full input[type=checkbox]').length, 1, 'no choice per game');
+    assert.equal(w.document.querySelectorAll('.tlm-menu input[type=checkbox]').length, 1, 'no choice per game');
     await until(() => /^On \u00b7 [\d.]+ MB/.test(text()), 'says it is on'); assert.ok(box.checked && !box.disabled);
     box.click(); assert.ok(box.disabled, 'busy');
     await until(() => /^Off/.test(text()) && !box.disabled, 'says it is off'); assert.equal(box.checked, false);

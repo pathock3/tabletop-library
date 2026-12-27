@@ -13,23 +13,15 @@ const build = (env = {}) => {
 };
 const read = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
 const stamp = html => html.match(/<meta name="build" content="([^"]*)">/)[1];
-const games = fs.readdirSync(path.join(root, 'games')).filter(d => fs.existsSync(path.join(root, 'games', d, 'index.html')));
 // v2: its homepage and the games moved onto it
 const v2Games = fs.existsSync(path.join(root, 'v2', 'games')) ? fs.readdirSync(path.join(root, 'v2', 'games')).filter(d => fs.existsSync(path.join(root, 'v2', 'games', d, 'index.html'))) : [];
 const v2Pages = [...['index.html'].filter(f => fs.existsSync(path.join(root, 'v2', f))).map(f => 'v2/' + f), ...v2Games.map(g => `v2/games/${g}/index.html`)];
 
-test('build: the library page and every game are built, each stamped with commit, date and branch', () => {
+const pages = ['index.html', 'offline/index.html', ...v2Pages];
+test('build: every page is built and stamped with commit, date and branch', () => {
   const dir = build({ WORKERS_CI_COMMIT_SHA: 'abcdef1234567', WORKERS_CI_BRANCH: 'claude/test-branch' });
-  const pages = ['index.html', ...games.map(g => `games/${g}/index.html`)];
-  assert.ok(games.includes('fossil-frenzy'));
-  for (const rel of pages) {
-    assert.match(stamp(read(dir, rel)), /^abcdef1 · \d{4}-\d\d-\d\d · preview: claude\/test-branch$/, rel);
-    const src = fs.readFileSync(path.join(root, rel), 'utf8');
-    const offline = (read(dir, rel).match(/<script data-from="engine\/sync\/client\.js">[\s\S]*?<\/script>\n<script data-from="engine\/offline\/register\.js">[\s\S]*?<\/script>\n/) || [''])[0];
-    const manifest = rel === 'index.html' ? read(dir, rel).match(/<script>\(function \(\) \{ var old[\s\S]*?<\/script>\n<link rel="manifest" href="manifest\.webmanifest">\n/)[0].length : 0;
-    assert.ok(offline, rel + ': registers the offline copy');
-    assert.equal(read(dir, rel).length - src.length, stamp(read(dir, rel)).length - '__BUILD__'.length + offline.length + manifest, rel + ': only the stamp and the offline copy change');
-  }
+  assert.ok(v2Games.includes('fossil-frenzy'));
+  for (const rel of pages) assert.match(stamp(read(dir, rel)), /^abcdef1 · \d{4}-\d\d-\d\d · preview: claude\/test-branch$/, rel);
 });
 
 test('build: only the pages and the icons are published (no tests, docs or tools)', () => {
@@ -38,12 +30,12 @@ test('build: only the pages and the icons are published (no tests, docs or tools
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => (e.isDirectory() ? walk(path.join(d, e.name)) : files.push(path.relative(dir, path.join(d, e.name)))));
   walk(dir);
   const icons = fs.readdirSync(path.join(root, 'assets')).filter(f => f.endsWith('.png'));
-  assert.deepEqual(files.sort(), ['index.html', '_redirects', '_headers', 'sw.js', 'manifest.webmanifest', path.join('v2', 'manifest.webmanifest'), path.join('offline', 'index.html'), ...[...new Set(v2Pages.flatMap(p => [...read(dir, p).matchAll(/<script src="(?:\.\.\/)+files\/([^"]+)"/g)].map(m => path.join('v2', 'files', m[1]))))], path.join('games', 'loaded-blackjack', 'index.html'), ...icons.map(f => path.join('assets', f)), ...games.map(g => path.join('games', g, 'index.html')), ...v2Pages.map(p => path.normalize(p))].sort(), '(the extra files are the redirect from the old Loaded Blackjack address, the cache rule, the offline copy, and the v2 files: exactly the ones the pages name)');
+  assert.deepEqual(files.sort(), ['index.html', '_redirects', '_headers', 'sw.js', 'manifest.webmanifest', path.join('v2', 'manifest.webmanifest'), path.join('offline', 'index.html'), ...[...new Set(v2Pages.flatMap(p => [...read(dir, p).matchAll(/<script src="(?:\.\.\/)+files\/([^"]+)"/g)].map(m => path.join('v2', 'files', m[1]))))], ...icons.map(f => path.join('assets', f)), ...v2Games.filter(g => !['memorize-pi', 'triathlon'].includes(g)).concat('loaded-blackjack').map(g => path.join('games', g, 'index.html')), ...v2Pages.map(p => path.normalize(p))].sort(), '(the extra files are the pages that send old addresses on, the cache rule, the offline copy, and the v2 files: exactly the ones the pages name)');
 });
 
 test('icons: every page has a Home Screen / Favorites icon that exists, and the page title is the Home Screen name', () => {
   const dir = build();
-  for (const rel of ['index.html', ...games.map(g => `games/${g}/index.html`)]) {
+  for (const rel of pages) {
     const html = read(dir, rel);
     const href = html.match(/<link rel="apple-touch-icon" href="([^"]+)">/);
     assert.ok(href, rel + ' has no apple-touch-icon');
@@ -61,7 +53,6 @@ test('build: production (main) builds are not labelled as previews', () => {
 });
 
 test('analytics: the Cloudflare beacon is in every page of a production (main) build, and nowhere else', () => {
-  const pages = ['index.html', ...games.map(g => `games/${g}/index.html`)];
   const count = (dir, rel) => (read(dir, rel).match(/static\.cloudflareinsights\.com\/beacon\.min\.js/g) || []).length;
   const prod = build({ WORKERS_CI_BRANCH: 'main', CF_ANALYTICS_TOKEN: 'tok123' });
   for (const rel of pages) { assert.equal(count(prod, rel), 1, rel); assert.match(read(prod, rel), /data-cf-beacon='\{"token": "tok123"\}'/, rel); }
@@ -69,24 +60,15 @@ test('analytics: the Cloudflare beacon is in every page of a production (main) b
   const local = build({ WORKERS_CI_BRANCH: '' , CF_ANALYTICS_TOKEN: 'tok123' });
   const none = build({ WORKERS_CI_BRANCH: 'main', CF_ANALYTICS_TOKEN: '' });
   for (const rel of pages) for (const d of [prev, local, none]) assert.equal(count(d, rel), 0, rel);
-  for (const rel of pages) assert.doesNotMatch(fs.readFileSync(path.join(root, rel), 'utf8'), /cloudflareinsights/, rel + ' (source) stays offline');
+  for (const rel of pages) assert.doesNotMatch(fs.readFileSync(path.join(root, rel === 'offline/index.html' ? 'v2/engine/offline/page.html' : rel), 'utf8'), /cloudflareinsights/, rel + ' (source) stays offline');
 });
 
-test('build: the unbuilt files still open on their own and call themselves a local file', () => {
-  for (const rel of ['index.html', ...games.map(g => `games/${g}/index.html`)]) {
-    const src = fs.readFileSync(path.join(root, rel), 'utf8');
-    assert.equal(stamp(src), '__BUILD__', rel);
-    assert.match(src, /'local file'/, rel);
+test('build: the addresses the games once had lead to where they are now', () => {
+  const dir = build(), rules = read(dir, '_redirects');
+  for (const [from, to] of [...v2Games.filter(g => !['memorize-pi', 'triathlon'].includes(g)).map(g => [g, g]), ['loaded-blackjack', 'stackjack']]) {          // (those two were never there)
+    assert.ok(read(dir, `games/${from}/index.html`).includes(`location.replace("../../v2/games/${to}/index.html"`), from);
+    assert.ok(rules.includes(`/games/${from}/* /v2/games/${to}/:splat 301\n`), from); assert.ok(fs.existsSync(path.join(dir, 'v2', 'games', to, 'index.html')), to);
   }
-});
-
-test('build: the old Loaded Blackjack address redirects to Stackjack', () => {
-  const { execFileSync } = require('child_process'), os = require('os');
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
-  execFileSync('node', [path.join(__dirname, '..', 'tools', 'build.js'), out], { stdio: 'ignore' });
-  assert.match(fs.readFileSync(path.join(out, 'games', 'loaded-blackjack', 'index.html'), 'utf8'), /stackjack\/index\.html/);
-  assert.match(fs.readFileSync(path.join(out, '_redirects'), 'utf8'), /\/games\/loaded-blackjack\/\* \/games\/stackjack\/:splat 301/);
-  assert.ok(fs.existsSync(path.join(out, 'games', 'stackjack', 'index.html')));
 });
 
 test('build: pages are always revalidated, so a reopened app shows the latest deploy; the v2 files, whose names change with what they hold, are kept for good', () => {

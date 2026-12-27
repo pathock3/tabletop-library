@@ -45,4 +45,4 @@ Settings is the engine's screen, with v1's numbers for the next game in it. The 
 - **Made for a sideways iPad**: a fixed 1180 × 820 stage; upright gets a "turn your iPad" strip.
 - **Cards come from the sheet tabs "Cards 2026" and "Invites 2026"**: `node v2/games/thrift-shop/tools/sync-sheet.js` refreshes `sheet.js` and stops on a bad row. Prints no longer exist.
 - **Card art is drawn in code** in `art.js`. A new or changed card needs its entry there.
-- Earlier rulings: `games/thrift-shop/DECISIONS.md`.
+- Earlier rulings: `v2/games/thrift-shop/history/DECISIONS.md`.

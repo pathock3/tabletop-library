@@ -1,5 +1,7 @@
 # Changelog
 
+- **The old engine is gone (Patrick, Dec 27),** and so is the switch to it. Old links open the same game in the library, and progress made in the old games still comes along.
+- **The library's menu (Patrick, Dec 27)** is a panel over the shelf, in one column: Offline mode and Sync saves. Profiles keep their own button.
 - **Pokémon Roll! fixes (Patrick, Dec 27):** Fight! and the Tabletop Library button work again (something invisible lay over them), and a card can be dragged by its picture. Once the other side puts a Pokémon down, yours are locked in.
 - **Pokémon Roll! gym leaders (Patrick, Dec 27):** Misty and Lt. Surge send out two Pokémon at a time and hold back their best, and Surge has three Pokémon, not four. Brock now says his is his signature Pokémon.
 - **Pokémon Roll! (Patrick, Dec 27):** the catch button says "Throw Pokéball", without the baseball, and the thrown ball lands the right way up. **Dig Dig BOOM!:** with two players, the table's middle strip no longer lies on top of the Pause menu.

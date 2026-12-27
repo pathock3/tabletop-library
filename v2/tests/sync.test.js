@@ -181,11 +181,11 @@ test('sync server: limits (one save too big is skipped, a full code, too many ne
   assert.equal((await net('/api/sync', { method: 'POST', headers: { 'X-TL-Sync': 'bad code' }, body: '{}' })).status, 400);
 });
 
-test('sync: every published page carries the device side, before the offline copy, and only the libraries put saves in straight away', { skip }, () => {
+test('sync: every published page carries the device side, before the offline copy, and only the library puts saves in straight away', { skip }, () => {
   const os = require('os'), { execFileSync } = require('child_process');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tl-sync-'));
   execFileSync('node', [path.join(ROOT, 'tools', 'build.js'), dir], { stdio: 'ignore' });
-  for (const [rel, applies] of [['index.html', true], ['v2/index.html', true], ['offline/index.html', false], ['v2/games/one-more/index.html', false], ['v2/games/pokemon-roll/index.html', false]]) {
+  for (const [rel, applies] of [['index.html', false], ['v2/index.html', true], ['offline/index.html', false], ['v2/games/one-more/index.html', false], ['v2/games/pokemon-roll/index.html', false]]) {
     const html = fs.readFileSync(path.join(dir, rel), 'utf8');
     const i = html.indexOf('<script data-from="engine/sync/client.js">'), j = html.indexOf('<script data-from="engine/offline/register.js">');
     assert.ok(i > 0 && j > i, rel);

@@ -100,7 +100,7 @@ const GAME_DATA = {
       random: { style: 'random' },                                          // the tutorial opponent: it just taps at random
       expert: { memory: 10, selfAwareness: 10, valueSense: 10, leadSense: 10, endSense: 10, setsSense: 10, gemSense: 10 },
     },
-    // How the smart opponent weighs things, and what the 0-10 scores mean in numbers. Calibration numbers (see games/fossil-frenzy/docs/AI.md), shared by every level.
+    // How the smart opponent weighs things, and what the 0-10 scores mean in numbers. Calibration numbers (see v2/games/fossil-frenzy/history/AI.md), shared by every level.
     tuning: {
       retentionAtZero: 0.5,                                      // memory skill 0 = a memory survives a turn half the time; skill 10 = always
       freshTurns: 2, freshFade: 0.2,                             // ...but what was seen this very round is almost always still there: for a fact up to `freshTurns` old, memory fades at only `freshFade` of its normal speed (never to certain: even a fresh memory can be off)

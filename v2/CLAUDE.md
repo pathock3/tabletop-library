@@ -44,5 +44,4 @@ tests/v2.test.js        its tests;  tests/golden.json: whole recorded games and 
 - **Piece ids never change** and are never reused (`spec/tabletop-simulator.md`).
 - **Saves outlive changes.** After a rule change follow `.claude/skills/change-game-rules/SKILL.md` (from the repository's root): recorded games, the kept save, and when to raise `version`.
 - **Load order:** a new engine file goes in the list in `engine/all.js`. No script starts with a file-wide `'use strict'`; put it inside the function.
-- **Nothing in `v2/` reads version 1's files.**
 - An edit to a shared engine file reaches every game: run `npm run test:v2`.

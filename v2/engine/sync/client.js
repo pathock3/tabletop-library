@@ -1,13 +1,13 @@
 /* =====================================================================
    TL SYNC (device): keeps this device's game saves in step with the player's other devices, through the site's
    /api/sync (sync/worker.js), once the player has a sync code (made or linked in the library's menu).
-   tools/build.js pastes this into every published page, old and new, with __ROOT__ (the way up to the site's top
-   folder) and __APPLY__ (true on the two libraries) filled in.
+   tools/build.js pastes this into every published page, with __ROOT__ (the way up to the site's top
+   folder) and __APPLY__ (true on the library's page) filled in.
 
    - Every save the games make is a localStorage entry. This watches them (and looks for changes made while it
      was not running), and sends what changed a few seconds later, when the page opens or comes back, and when the
      device is online again. Offline, nothing is lost: it sends once it can.
-   - What another device changed is put on this device straight away on the libraries.
+   - What another device changed is put on this device straight away in the library.
      Inside a game it never changes the saves under the running game: a bar offers to reload with them. Everything that is
      not the running game's (another game's, or another profile's: engine/profiles.js) is put in place at once there too.
    - One code covers every profile on the device; which one is playing here (tl-sync-who) stays here, like every name
@@ -91,11 +91,10 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || ('The sync server answered ' + r.status)); e.info = j; e.status = r.status; throw e; } return j; }); });
   }
   var came = {};          // what linking up put on this device (link() says so, for the confirmation)
-  // does this entry wait until the page is opened again? (the running game's own; on a version 1 game's page, every version 1 one)
+  // does this entry wait until the page is opened again? (the running game's own)
   function waits(k) {
     if (apply) return false;
-    var r = w.TL && w.TL.running; if (!r) return k.indexOf('tl2-') !== 0;
-    if (k.indexOf('tl2-' + r + '-') !== 0) return false;
+    var r = w.TL && w.TL.running; if (!r || k.indexOf('tl2-' + r + '-') !== 0) return false;
     return !(w.TL.elsewhere && w.TL.elsewhere(k.slice(5 + r.length)));          // (a save file that is not the open one: app.js)
   }
   function putLocal(c) {

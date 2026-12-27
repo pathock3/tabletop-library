@@ -547,7 +547,7 @@
       if (S) notes.push(S.role === 'host' ? 'You are playing online: this ends the game for everyone connected.' : 'You are in someone else\u2019s online game: you leave it first. Their game goes on.');
       if (Y && Y.linked) notes.push('Your saves sync, so this also deletes them on your other devices' + (off ? ', once this one is back online' : '') + '. Until you play it again, the last synced copy can be brought back in the library: Menu, then Restore an earlier save.');
       else notes.push('This can\u2019t be undone.');
-      notes.push('Other games, the settings every game shares and the old engine\u2019s games keep what they have.');
+      notes.push('Other games and the settings every game shares keep what they have.');
       const ids = await shell.resetScreen({ parts: TL.saves.parts(G), notes });
       if (!ids) { back(); return; }
       if (session() && TL.table.leave) { TL.table.leave(); await new Promise(r => setTimeout(r, 400)); }          // (the others hear goodbye; a guest's own game comes back before anything is deleted)

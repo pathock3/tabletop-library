@@ -2,7 +2,7 @@
 
 `tools/build.js` makes the site. Hosting, addresses and checking that a push is live are in `docs/site.md`.
 
-Contents: one engine file · offline play · the library's menu · one game as one file · version 1's pages.
+Contents: one engine file · offline play · the library's menu · one game as one file.
 
 ## One engine file, shared by every page
 
@@ -24,25 +24,25 @@ Why this way:
 
 ## Offline play
 
-`engine/offline/sw.js` is published as `/sw.js` with the list of files it saves. **Only the v2 games are for offline play** (Patrick); version 1 needs the internet.
+`engine/offline/sw.js` is published as `/sw.js` with the list of files it saves. The addresses the games once had (`games/<id>/`) are not saved; offline it leads them to the games itself.
 
 - **A page is saved only after the files it names**, and only when they are that version's files, so a saved game can always run. A version is saved whole before it takes over, so an update cut short leaves the last complete copy in charge.
 - Coming back from a game, the library opens from the saved copy at once. Otherwise, online, a page comes from the internet with its files; the saved copy opens when that takes over 4 seconds. An open page is never reloaded.
-- **One switch for all the games, never a choice per game** (Patrick, December 25, 2026: they take up so little space). It is in the library's menu and starts on; it says On with the space it takes, or Off. Off removes the games' files and the engine, never a save; the two libraries stay. It can't be switched without the internet, so a slip on a flight can't lose the games.
+- **One switch for all the games, never a choice per game** (Patrick, December 25, 2026: they take up so little space). It is in the library's menu and starts on; it says On with the space it takes, or Off. Off removes the games' files and the engine, never a save; the library stays. It can't be switched without the internet, so a slip on a flight can't lose the games.
 - A new game is saved by itself: the build lists every folder in `v2/games/`.
 - Anything that needs the internet checks `navigator.onLine` and says so, or is greyed out.
 - Tests: `tests/offline.test.js` runs the built worker with the network on, slow and off.
 
 ## The library's one menu
 
-`engine/offline/menu.js`: a full screen that holds its settings itself, never a page behind a row (Patrick, December 26, 2026): Profiles, Offline mode, Sync saves (`engine/offline/sync-panel.js`) and Switch to the old engine. A new option goes in it (`TLShelfMenu.add`), never as a link on the page. The old library has only Switch to the new engine.
+`engine/offline/menu.js`: a panel over the shelf, in one column, that holds its settings itself (Patrick, December 27, 2026: clearer, and "over the tabletop library, not a separate screen"): Offline mode and Sync saves (`engine/offline/sync-panel.js`). Profiles are not in it: they have a button of their own beside it (`engine/offline/profiles-shelf.js`). A new option gets a section of its own there, never a link on the page.
 
 - Sync saves is Turn on or I have a sync link; once on, Add a device, Restore an earlier save and Turn off. It syncs by itself and when the menu opens, so there is no Sync now, and no new code to make: Turn off everywhere ends the old link.
 - `/offline/` was the page for both. It sends old links on to the menu, a sync link with its code.
 
 ## The main address
 
-`/` is still the old library's page, with a few lines the build puts in its head (`FRONT` in `tools/build.js`): it opens `/v2/`, unless the address has `?old` (the menu's switch, remembered until the app is closed) or the player comes back from an old game.
+`/` (`index.html`) only opens `/v2/`, with whatever came after the address, such as a sync link. The addresses the games had in version 1 lead to the games as they are now (`MOVED` in `tools/build.js`).
 
 ## Save syncing's server
 
@@ -51,7 +51,3 @@ Why this way:
 ## One game as one file
 
 `node tools/build.js --single <id> <file.html>` makes one game that needs nothing else. It is not published.
-
-## Version 1's pages
-
-They come out of the build byte for byte as they were in December 2026, plus the lines for syncing, offline play and opening the new library. `tests/old-pages.test.js` proves it.

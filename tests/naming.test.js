@@ -20,16 +20,7 @@ test('naming: the docs point at the tabletop-library web addresses, not the old 
   assert.match(read('README.md'), /https:\/\/tabletop-library\.patrick-blim-hockberger\.workers\.dev\//);
 });
 
-test('naming: the game stores everything under tabletop-library-fossil-frenzy-…; the old fossil-frenzy-… keys appear only in the cleanup list', () => {
-  const html = read('games/fossil-frenzy/index.html');
-  const code = html.match(/<script id="ui">([\s\S]*?)<\/script>/)[1];
-  assert.match(code, /const NS = 'tabletop-library-fossil-frenzy-'/);
-  const outsideLegacy = code.split('\n').filter(l => !l.includes('LEGACY_KEYS')).join('\n');
-  assert.doesNotMatch(outsideLegacy, /'fossil-frenzy-[a-z0-9-]+'/, 'an old-style storage key is still in use');
-});
-
-test('naming: the library is titled Patrick\'s Tabletop Library; the game keeps its own title', () => {
-  assert.match(read('index.html'), /<title>Patrick's Tabletop Library<\/title>/);
-  assert.match(read('index.html'), /apple-mobile-web-app-title" content="Patrick's Tabletop Library"/);
-  assert.match(read('games/fossil-frenzy/index.html'), /<title>Torn Treasure<\/title>/);
+test('naming: the library is titled Patrick\'s Tabletop Library, at the main address too; the game keeps its own title', () => {
+  for (const f of ['index.html', 'v2/index.html']) { assert.match(read(f), /<title>Patrick's Tabletop Library<\/title>/, f); assert.match(read(f), /apple-mobile-web-app-title" content="Patrick's Tabletop Library"/, f); }
+  assert.match(read('v2/games/fossil-frenzy/index.html'), /<title>Torn Treasure<\/title>/);
 });

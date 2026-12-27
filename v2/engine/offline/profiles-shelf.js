@@ -86,10 +86,9 @@
   });
   // changed by another tab, or by another device (syncing puts them in place here), or while this page was away
   var seen = '';
-  function again() { P.refresh(); var s = JSON.stringify([P.now(), P.list()]); if (s === seen) return; seen = s; chip(); if (window.TLShelfMenu && window.TLShelfMenu.redraw) window.TLShelfMenu.redraw(); if (back && view.is === 'list') draw(); }
+  function again() { P.refresh(); var s = JSON.stringify([P.now(), P.list()]); if (s === seen) return; seen = s; chip(); if (back && view.is === 'list') draw(); }
   addEventListener('storage', again); addEventListener('pageshow', again); document.addEventListener('visibilitychange', again);
   if (window.TLSync) window.TLSync.onChange(again);
   again();
-  if (window.TLShelfMenu && window.TLShelfMenu.add) window.TLShelfMenu.add({ name: 'Profiles', button: 'Change', what: function () { var n = P.list().length; return esc('Playing as ' + P.name() + (n > 1 ? ' \u00b7 ' + n + ' profiles' : '')); }, run: open });
   window.TLShelfProfiles = { open: open, close: close };
 })();

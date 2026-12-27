@@ -117,7 +117,7 @@ for (const id of GAMES) test('the page: ' + id + ' opens Settings from its own s
     let ask = p.d.querySelector('.sh-card[aria-label="Reset game data"]'); assert.ok(ask);
     const boxes = [...ask.querySelectorAll('input[type=checkbox]')], parts = p.w.TL.saves.parts(p.w.GAME).length;
     assert.ok(boxes.every(x => x.checked)); assert.equal(boxes.length, parts === 1 ? 0 : parts, 'one part shows no checkbox');
-    assert.match(ask.textContent, /old engine/); assert.ok(ask.querySelector('.go').textContent === 'Keep my data');
+    assert.match(ask.textContent, /Other games/); assert.ok(ask.querySelector('.go').textContent === 'Keep my data');
     const before = p.all(); tap(p, ask.querySelector('[data-a=no]')); await later(20); assert.deepEqual(p.all(), before); assert.ok(card(), 'back in Settings');
     tap(p, card().querySelector('[data-a=reset]')); await later(20);
     ask = p.d.querySelector('.sh-card[aria-label="Reset game data"]'); assert.equal(ask.querySelector('.danger').textContent, 'Reset the whole game'); tap(p, ask.querySelector('.danger')); await later(40);

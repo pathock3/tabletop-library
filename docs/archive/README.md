@@ -13,4 +13,4 @@ Old plans, audits and guides, kept word for word. They describe how things were,
 | `readme-2026-12-25.md` | The old README |
 | `first-v2-screens-2026-12.md` | Dig Dig BOOM!'s and One More…'s first v2 screens, on the engine's own table, replaced the same day by Patrick's v1 screens |
 
-The roadmap's last step is the one still open: version 2 replaces version 1 at the main address when Patrick says so.
+The roadmap is finished: version 1 was removed on December 27, 2026. Its pages, tests and tools are in git, last at commit `221f543`; each game's rulebook and rulings are in `v2/games/<id>/history/`.
