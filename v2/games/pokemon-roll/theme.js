@@ -323,7 +323,7 @@ const PokemonRollTheme = String.raw`
 .mm2 .logo .small { display:block; margin:0; font-size:clamp(30px,6.4vw,54px); color:#fff; text-shadow:0 4px 0 #14110f,0 0 26px #ffd23f88,2px 2px 0 #14110f,-2px 2px 0 #14110f,2px -2px 0 #14110f,-2px -2px 0 #14110f; }
 .mm2 .mmenu { display:flex;flex-direction:column;gap:12px;width:min(440px,88vw); }
 .mm2 .mapwrap.mmapbox { position:absolute;left:0;right:0;bottom:0;flex:none;transform:scale(.8);transform-origin:50% 100%;pointer-events:none;overflow:visible;z-index:1;opacity:.95; }
-.mm2 .foot { position:absolute;z-index:4;left:0;right:0;bottom:0;padding:4px 10px;font-size:11px;background:#14110fb0;color:#fff; }
+.mm2 > .t-credits.t-credits { bottom:0;padding:6px 10px max(8px,env(safe-area-inset-bottom));background:#14110fd0;color:#fff;opacity:1; }
 @media (min-aspect-ratio:1/1) { .mm2 .mmenu { flex-direction:row;width:auto;gap:14px; } .mm2 .mmenu .tbtn { min-width:200px; } }
 @media (max-height:760px) { .mm2 .mhead { gap:8px;padding-top:calc(env(safe-area-inset-top) + 40px); } .mm2 .logo .small { font-size:26px; } .mm2 .tbtn { min-height:52px;font-size:22px; } .mm2 .mmenu { gap:8px; } }
 .oakov { position:absolute;inset:0;z-index:30;background:#0b1a12d9;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px;overflow:auto;animation:oakin .35s ease-out; }

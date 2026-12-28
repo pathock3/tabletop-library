@@ -187,7 +187,7 @@
   const Game = TL.defineGame({
     id: 'fossil-frenzy', version: 2,
     title: D.theme.title, tagline: 'Peek, flip and put torn treasure maps back together',
-    credits: 'By Patrick Blim-Hockberger',
+    credits: 'A game by Patrick Blim-Hockberger',
     seats: { min: D.players.min, max: D.players.max },
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'sand', privateTurns: true, defaultLevel: 'medium',

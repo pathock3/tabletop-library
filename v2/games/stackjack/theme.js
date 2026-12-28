@@ -20,7 +20,7 @@ const StackjackTheme = String.raw`
 .big:active { transform: translateY(2px); }
 .big.gold { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; border-color: #fff1bd; }
 .big.ghost { background: rgba(0,0,0,.28); box-shadow: none; } .big.armed { background: linear-gradient(#e0583a, #a02612); border-color: #ffd0c0; }
-.ver { color: rgba(255,255,255,.55); font-size: 12px; margin: 0; }
+
 .libback { position: absolute; z-index: 3; left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 8px); display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px 10px 12px; min-height: 44px; border-radius: 99px; background: rgba(8,20,14,.85); border: 2px solid var(--gold); color: var(--text); font-size: 16px; font-weight: 800; text-decoration: none; }
 .libback .t-text { font-size: 22px; line-height: 1; color: var(--gold); }
 .topbar { width: 100%; min-height: max(46px, calc(54px * var(--u, 1))); display: flex; align-items: center; justify-content: flex-end; gap: 8px; position: relative; flex: none; }
@@ -108,7 +108,7 @@ const StackjackTheme = String.raw`
 .t-root::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 45; border: calc(9px * var(--u, 1)) solid transparent; border-image: linear-gradient(135deg, #8a5a2b, #5a3519 40%, #7a4b25 60%, #3d2310) 1; box-shadow: inset 0 0 0 2px rgba(0,0,0,.55), inset 0 0 70px 14px rgba(0,0,0,.55); }
 .spot { position: absolute; left: 50%; top: 4%; width: min(120vw, 1100px); height: 70%; transform: translateX(-50%); pointer-events: none; background: radial-gradient(ellipse at 50% 35%, rgba(255,240,180,.38), rgba(255,240,180,0) 62%); }
 .home { gap: calc(14px * var(--u, 1)); justify-content: center; }
-.home > *:not(.libback):not(.spot):not(.chipstack) { position: relative; z-index: 1; } .home > .spot { z-index: 0; position: absolute; }
+.home > *:not(.libback):not(.spot):not(.chipstack):not(.t-credits) { position: relative; z-index: 1; } .home > .spot { z-index: 0; position: absolute; }
 .fan { position: relative; width: min(94vw, calc(760px * var(--u, 1))); height: calc(310px * var(--u, 1)); flex: none; margin-bottom: calc(30px * var(--u, 1)); }
 .fc { position: absolute; left: 50%; bottom: 0; --cw: calc(150px * var(--u, 1)); transform-origin: 50% 135%; transform: translateX(-50%) rotate(var(--r)); animation: dealin .7s calc(var(--k) * 90ms + .15s) cubic-bezier(.2,.9,.3,1.1) backwards; filter: drop-shadow(0 12px 10px rgba(0,0,0,.55)); }
 .fc .t-card { transform: scale(1.0); }
@@ -119,6 +119,7 @@ const StackjackTheme = String.raw`
 .chipstack { bottom: 34%; }
 .pchip { display: block; width: calc(92px * var(--u, 1)); height: calc(34px * var(--u, 1)); border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, var(--c) 0 52%, #fff 53% 60%, var(--c) 61% 100%); box-shadow: inset 0 -4px 0 rgba(0,0,0,.35), 0 4px 0 rgba(0,0,0,.5); border: 3px dashed rgba(255,255,255,.9); }
 .home .h1 { font-size: calc(124px * var(--u, 1)); letter-spacing: 1px; background: linear-gradient(#fffbe0 10%, #f6cf5a 55%, #d58a1c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; paint-order: normal; text-shadow: none; filter: drop-shadow(0 4px 0 #6b3d08) drop-shadow(0 12px 14px rgba(0,0,0,.65)); margin: calc(-6px * var(--u, 1)) 0 0; }
+.home > .t-credits.t-credits { bottom: calc(max(4px, env(safe-area-inset-bottom)) + 9px * var(--u, 1)); z-index: 46; }
 .home .tag { font-size: calc(26px * var(--u, 1)); font-weight: 800; letter-spacing: 1px; color: #ffeebe; margin: 0; }
 .choices { gap: calc(12px * var(--u, 1)); margin-top: calc(6px * var(--u, 1)); }
 .choices .big { min-width: calc(360px * var(--u, 1)); min-height: max(60px, calc(68px * var(--u, 1))); font-size: calc(26px * var(--u, 1)); border-radius: 14px; letter-spacing: .5px; background: linear-gradient(#8a5a2b, #5a3519 55%, #46280f); border: 3px solid #e0b052; box-shadow: 0 6px 0 #1e1006, inset 0 2px 0 rgba(255,220,160,.45), inset 0 0 18px rgba(0,0,0,.35); }

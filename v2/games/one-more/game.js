@@ -105,7 +105,7 @@
   const Game = TL.defineGame({
     id: 'one-more', version: 2,
     title: D.title, tagline: `Push your luck to be the first to collect ${R.race.target} gems!`,
-    credits: 'By Patrick Blim-Hockberger and Robert Warmka',
+    credits: 'A game by Patrick Blim-Hockberger & Robert Warmka',
     seats: { min: D.players.min, max: D.players.max, colours: ['Teal', 'Pink', 'Yellow', 'Blue', 'Purple', 'Green'] },          // the old game's gem colours, as Tabletop Simulator colours
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'night', hidden: false,

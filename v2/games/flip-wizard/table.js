@@ -83,7 +83,7 @@ const FlipWizardTable = (() => {
         t.button('Play online', { look: 'big', do: 'versus', confirm: going ? 'Tap again for a new game' : undefined }),
         t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })], 'two'),
       ], 'stack'),
-      t.text(`A game by Robert Warmka and Patrick Blim-Hockberger · ${t.build}`, 'credit'),
+      t.credits(),
     ], { look: 'front', whole: true, grow: 1.4 });
   }
 

@@ -1,5 +1,6 @@
 # Changelog
 
+- **Every game (Patrick, Dec 28):** main menus end on the same line, in the same place: who made the game and its version.
 - **Pokémon Roll! (Patrick, Dec 28):** the Hall of Fame is a hall you walk into, with your best runs on a podium. Tapping beside the Pokédex shuts it and puts it away. Choosing a computer level no longer makes the screen jump.
 - **Pokémon Roll! (Patrick, Dec 28):** in a trainer battle you can really use as many Pokémon as they have (some could get lost after the first knock-out). The table fills the screen while you put Pokémon down, and a trainer's line about their last Pokémon comes right as it turns over.
 - **Pokémon Roll! (Patrick, Dec 28):** when your starter evolves, both choices appear right away, and both fit on a phone.

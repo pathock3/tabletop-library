@@ -17,6 +17,14 @@ test('table layouts: a game on one says what stands where, and never draws: no H
     assert.ok(!src.some(([f]) => /^look/.test(f)), id + ' has no screen code of its own left');
   }
 });
+test('main menus: every game ends on the same line, who made it and the version (t.credits), and it says so nowhere else', { skip }, async () => {
+  for (const id of GAMES) {
+    assert.match(world(id).G.credits, /^A game by [A-Z]/, id); assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'v2/games', id, 'table.js'), 'utf8'), /Blim-Hockberger/, id);
+    const p = await page(id, {});
+    try { const l = p.d.querySelectorAll('.is-front .t-credits'); assert.equal(l.length, 1, id);
+      assert.deepEqual([...l[0].querySelectorAll('.t-made')].map(e => e.textContent), [world(id).G.credits, 'local file'], id); assert.deepEqual(p.errors, [], id); } finally { p.close(); }
+  }
+});
 test('table layouts: every game has the same ☰ for its menu, the same ‹ Library on its main menu only, and Settings in words', () => {
   for (const id of GAMES) { const f = path.join(ROOT, 'v2/games', id, 'table.js'); if (!fs.existsSync(f)) continue; const text = fs.readFileSync(f, 'utf8').replace(/tabletop-library-/g, '');
     assert.ok(!/[☰⚙]|'Pause'|'More'|Tabletop Library|‹ Library|'library'/.test(text), id + ': t.menuButton, t.library'); assert.match(text, /How to play|howToPlay/, id); assert.match(text, /t\.menuButton\(/, id); assert.equal((text.match(/t\.library\(/g) || []).length > 0, true, id); }

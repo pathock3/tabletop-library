@@ -4,7 +4,7 @@ const MemorizePiGame = (() => {
   const moves = {}; for (const m of Object.keys(WORDS)) moves[m] = (st, a) => E.move(st.s, m, a && a.i);
   return TL.defineGame({
     id: 'memorize-pi', version: 1,
-    title: D.title, tagline: 'Learn 100 digits of pi, one row at a time.', credits: 'By Patrick Blim-Hockberger',
+    title: D.title, tagline: 'Learn 100 digits of pi, one row at a time.', credits: 'A game by Patrick Blim-Hockberger',
     seats: { min: 1, max: 1 },
     components: MemorizePiPieces.components, faces: MemorizePiPieces.faces, layout: MemorizePiPieces.layout,
     theme: 'felt',

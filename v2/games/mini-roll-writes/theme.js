@@ -32,7 +32,7 @@ h1, h2, h3 { font-family: var(--serif); }
 .tile .name { font-weight: 700; font-family: var(--serif); font-size: clamp(20px, 3.6vw, 30px); color: #fff6d8; }
 .tile .tag { font-size: clamp(14px, 2.3vw, 17px); color: #d8d0ff; line-height: 1.25; }
 .tile .two { position: absolute; top: 8px; right: 10px; font-size: 13px; font-weight: 800; color: var(--gold); }
-.credit { font-size: 13px; color: var(--dim); text-align: center; opacity: .8; }
+
 @media (max-width: 520px) { .tiles { grid-template-columns: 1fr; gap: 10px; } .tile { flex-direction: row; text-align: left; justify-content: flex-start; gap: 14px; padding: 10px 14px; } .tile .ic { font-size: 44px; } .tile .ic, .tile .words { align-items: flex-start; } }
 
 /* setup */

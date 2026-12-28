@@ -576,7 +576,7 @@ const DigDigBoomTable = (() => {
       box('ghostrow', [btn('ghost', 'How to play', { run: t => { t.v.s[0].help = true; } }), btn('ghost', 'Settings', { do: 'settings' })]),
       box('ghostrow', [btn('ghost', 'The cards', { run: t => goTo(t, 'cards') }), best && btn('ghost', 'Best game', { run: t => { try { t.v.best = Match.load(A.ALL, best.match); t.v.s[0] = blank(); t.v.at = 'done'; } catch (e) { t.v.best = null; } } }),          // (a card has changed since: it cannot be shown)
         { is: 'button', look: 'ghost', key: 'playtest', text: 'Playtest', confirm: on ? REPLACE : undefined, run: t => { if (t.saved && !t.v.dropped) { t.store.del('game'); t.v.dropped = true; } t.v.play = Object.assign(newPlay(), t.v.play, { st: null, at: 'setup' }); savePlay(t); goTo(t, 'setup'); } }]),
-      box('para vers homeby', `By Patrick Blim-Hockberger · Version ${t.build}`)])])]);
+    ])]), t.credits()]);
   }
   const headed = (title, look, words) => box('shead', [btn('chip back', words, { run: t => goTo(t, look) }), box('h2', title)]);
   function modePanel(t) {

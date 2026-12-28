@@ -18,7 +18,7 @@ const AdvancedCountingGame = (() => {
   }
   return TL.defineGame({
     id: 'advanced-counting', version: 1,
-    title: D.title, tagline: D.texts.tagline, credits: 'By Patrick Blim-Hockberger',
+    title: D.title, tagline: D.texts.tagline, credits: 'A game by Patrick Blim-Hockberger',
     seats: { min: 1, max: 1 },
     components: AdvancedCountingPieces.components, faces: AdvancedCountingPieces.faces, layout: AdvancedCountingPieces.layout,
     theme: 'felt',

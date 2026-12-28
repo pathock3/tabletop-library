@@ -82,6 +82,7 @@
                            (it lights up), { kind: 'keys', of, keys, ms, delay, ease } (your own keyframes, or (at, me) => keyframes), { kind: 'say', text, who, face, colour } (somebody at the table says something: say.js), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another), { kind: 'rise', of: piece or key, text: '−30', look, ms, delay } (a number that rises out of it and is gone: damage, points).
                            Asked for while a move is made (after, landed), they start once its new pieces are drawn. hop with appear: true: it comes out of nothing
      t.menuButton(look, { … })  ☰, the way into the menu     t.library(look)  ‹ Library, for the main menu only: a game's own menu goes to its main menu
+     t.credits(note)       who made it (game.credits) and the version: the last line of the main menu, a child of its screen. It looks the same in every game; note: a line above it
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
    What a part does when touched (any part may have one):
      tap: target       makes the legal move on that target (off while there is none)       move: { move, args }   makes that move
@@ -267,6 +268,10 @@
 .t-root .t-lib { display: inline-flex; align-items: center; min-height: 52px; padding: 0 20px; border-radius: 26px; font-size: 18px; }
 .t-root [data-whole] > .t-lib { transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 0; top: calc(max(10px, env(safe-area-inset-top)) / var(--grow, 1)); left: calc(max(12px, env(safe-area-inset-left)) / var(--grow, 1)); }
 .t-root .t-button { text-shadow: none; }
+.t-root .t-credits { position: absolute; z-index: 4; left: 0; right: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) / var(--grow, 1)); width: calc(100% * var(--grow, 1)); transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 100%; box-sizing: border-box; margin: 0; padding: 0 12px; font: 600 13px/16px system-ui, sans-serif; letter-spacing: 0; text-align: center; text-transform: none; text-shadow: none; opacity: .8; pointer-events: none; }
+.t-credits > .t-made { display: inline; } .t-credits > .t-build::before { content: ' · '; } .t-root :has(> .t-credits) { padding-bottom: calc((max(8px, env(safe-area-inset-bottom)) + 26px) / var(--grow, 1)) !important; }
+@media (max-width: 560px) { .t-root .t-credits { font-size: 12px; padding: 0 6px; text-wrap: balance; } .t-credits > .t-made { display: block; } .t-credits > .t-build::before { content: none; } .t-root :has(> .t-credits) { padding-bottom: calc((max(8px, env(safe-area-inset-bottom)) + 40px) / var(--grow, 1)) !important; } }
+.t-root [data-scrolls] > .t-credits { position: static; flex: none; width: 100%; margin-top: auto; } .t-root [data-scrolls]:has(> .t-credits) { padding-bottom: max(8px, env(safe-area-inset-bottom)) !important; }
 `;
   function scoped(css) {
     const text = css.replace(/\/\*[^]*?\*\//g, ''); let out = '', i = 0;
@@ -363,6 +368,8 @@
     // the same in every game: the way into the one menu, and from a game's main menu back to the library (only when it was opened from there)
     t.menuButton = (look, x) => t.button('☰', Object.assign({ look, label: 'Menu' }, x || { open: 'menu' }));
     t.library = look => (t.lib ? t.link('‹ Library', t.home, (look ? look + ' ' : '') + 't-lib') : null);
+    // who made the game, and which version this is: the last line of every main menu, the same everywhere (the names are game.credits). A child of the screen itself; note: a line above it
+    t.credits = note => ({ is: 'box', cls: 't-credits', kids: [note ? { is: 'box', kids: note } : null, { is: 'box', look: 't-made', kids: game.credits }, { is: 'box', look: 't-made t-build', kids: t.build }] });
     const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
 
     // ---- the drawing's side of a part ----
@@ -511,12 +518,14 @@
         if (E.closest('[data-fx]')) continue; const W = R.clientWidth, H = R.clientHeight, least = +E.dataset.whole, most = +E.dataset.grow || 1; if (!W || !H) continue;
         const put = k => { E.style.setProperty('--grow', k); Object.assign(E.style, k === 1 ? { width: '', height: '', right: '', bottom: '', transform: '', transformOrigin: '' } : { width: W / k + 'px', height: H / k + 'px', right: 'auto', bottom: 'auto', transform: `scale(${k})`, transformOrigin: '0 0' }); };
         // (what lies in the middle of its screen sticks out at the top, too, and a scroll height knows nothing of that)
-        const fits = () => E.scrollHeight <= E.clientHeight + 1 && [...E.children].every(e => e.offsetTop === undefined || e.offsetTop >= -1 || root.getComputedStyle(e).position === 'absolute');
+        // (nor does it know of the room kept for the last line, t.credits: nothing may stand on it)
+        const foot = [...E.children].some(e => e.classList.contains('t-credits')), floor = () => E.clientHeight - (foot ? (parseFloat(root.getComputedStyle(E).paddingBottom) || 0) - 4 : 0);
+        const fits = () => E.scrollHeight <= E.clientHeight + 1 && (!foot || [...E.children].every(e => e.offsetTop === undefined || e.offsetTop + e.offsetHeight <= floor() || root.getComputedStyle(e).position === 'absolute')) && [...E.children].every(e => e.offsetTop === undefined || e.offsetTop >= -1 || root.getComputedStyle(e).position === 'absolute');
         // (growing: nothing may stick out sideways either, and a list in it that scrolls keeps showing all of itself)
         const sides = () => [...E.children].filter(e => e.offsetLeft !== undefined && root.getComputedStyle(e).position !== 'absolute').map(e => Math.min(10, e.offsetLeft, E.clientWidth - e.offsetLeft - e.offsetWidth)); let first = null;
-        const roomy = () => fits() && sides().every((x, i) => x >= first[i] - .5) && [...E.children].every(e => e.offsetTop === undefined || root.getComputedStyle(e).position === 'absolute' || (e.offsetTop >= 10 && e.offsetTop + e.offsetHeight <= E.clientHeight - 6)) && E.scrollWidth <= E.clientWidth + 1 && [...E.querySelectorAll('.t-scroll')].every(e => e.scrollHeight <= e.clientHeight + 1);
-        E.style.overflowY = ''; put(1); if (fits()) { first = sides(); if (most > 1 && roomy()) { let a = 1, b = most; put(b); if (!roomy()) { for (let i = 0; i < 6; i++) { const k = (a + b) / 2; put(k); if (roomy()) a = k; else b = k; } put(Math.floor(a * 1000) / 1000); } } continue; }
-        let lo = least, hi = 1; put(lo); if (!fits()) { put(1); E.style.overflowY = 'auto'; E.style.touchAction = 'pan-y'; continue; }
+        const roomy = () => fits() && sides().every((x, i) => x >= first[i] - .5) && [...E.children].every(e => e.offsetTop === undefined || root.getComputedStyle(e).position === 'absolute' || (e.offsetTop >= 10 && e.offsetTop + e.offsetHeight <= Math.min(floor(), E.clientHeight - 6))) && E.scrollWidth <= E.clientWidth + 1 && [...E.querySelectorAll('.t-scroll')].every(e => e.scrollHeight <= e.clientHeight + 1);
+        E.style.overflowY = ''; E.removeAttribute('data-scrolls'); put(1); if (fits()) { first = sides(); if (most > 1 && roomy()) { let a = 1, b = most; put(b); if (!roomy()) { for (let i = 0; i < 6; i++) { const k = (a + b) / 2; put(k); if (roomy()) a = k; else b = k; } put(Math.floor(a * 1000) / 1000); } } continue; }
+        let lo = least, hi = 1; put(lo); if (!fits()) { put(1); E.style.overflowY = 'auto'; E.setAttribute('data-scrolls', ''); E.style.touchAction = 'pan-y'; continue; }
         for (let i = 0; i < 7; i++) { const k = (lo + hi) / 2; put(k); if (fits()) lo = k; else hi = k; } put(Math.floor(lo * 1000) / 1000);
       }
     }

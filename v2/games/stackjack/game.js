@@ -45,7 +45,7 @@ const StackjackGame = (() => {
   const theirs = (g, who, c) => who !== null && who !== undefined && g.pl[who] && g.pl[who].kind === 'human' && c && c.seat >= 0 && c.seat !== who;          // (somebody else's to do)
   return TL.defineGame({
     id: 'stackjack', version: 1,
-    title: D.title, tagline: D.tagline, credits: 'By Patrick Blim-Hockberger',
+    title: D.title, tagline: D.tagline, credits: 'A game by Patrick Blim-Hockberger',
     seats: { min: 1, max: 6 }, hidden: false,
     components: StackjackPieces.components, faces: StackjackPieces.faces, layout: StackjackPieces.layout,
     theme: 'felt',

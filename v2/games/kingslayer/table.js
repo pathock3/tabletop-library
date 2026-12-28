@@ -66,7 +66,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
         btn(t, `Rules Lab & Simulate${n ? ` · ${n} changed` : ''}`, { set: { screen: 'lab' } }),
         t.row([btn(t, 'How to play', { open: 'how' }, 'alt'), btn(t, 'Settings', { do: 'settings' }, 'alt')], 'halves'),
       ], 'stack'),
-      t.text(`A game by Patrick Blim-Hockberger · ${t.build}`, 'credit'),
+      t.credits(),
     ], { look: 'menu', whole: true, grow: 1.45 });          // (without a saved game only the last small line is cut on a sideways iPad, as in version 1)
   }
   const keep = (name, v) => ({ run: t => t.save(name, v) }), chips = (t, now, list, name) => t.choice(now, list, v => keep(name, v), 'row');

@@ -24,7 +24,7 @@ const MiniRollWritesTable = (() => {
       t.library('libback'), t.button('Settings', { look: 'gear', do: 'settings' }), t.art('hat', [], 'banner'),
       t.title(D.title), t.text('Four tiny dice games for two wizards', 'sub'), kept && !kept.over ? btn(t, 'Continue' + (G[k] ? ' ' + G[k].title : ''), { do: 'continue' }, 'gold') : null,
       t.grid(Object.keys(G).map(id => t.button(null, { look: 'tile', set: { kind: id }, kids: [t.token('2 players', 'two'), t.text(G[id].icon, 'ic'), t.box([t.token(G[id].title, 'name'), t.token(G[id].tag, 'tag')], 'words')] })), 'tiles'),
-      t.text(`A game by Patrick Blim-Hockberger · ${t.build}`, 'credit'),
+      t.credits(),
     ], { look: 'menu', whole: true, grow: 1.35 });
   }
   function setup(t, k) {

@@ -393,7 +393,7 @@ const PokemonRollGame = (() => {
   return TL.defineGame({
     id: 'pokemon-roll', version: 2,
     title: D.title, tagline: 'Roll the dice, build your team, beat the gym leaders.',
-    credits: 'By Patrick Blim-Hockberger',
+    credits: 'A game by Patrick Blim-Hockberger',
     seats: { min: 1, max: 1 },
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'felt', saves: 'many', slotsWere: { n: 5, at: k => 'look-at:' + k },          // (as many saved games as you like; until 2026-12-25 it had five slots)

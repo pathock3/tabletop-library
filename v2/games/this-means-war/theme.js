@@ -24,7 +24,7 @@ const ThisMeansWarTheme = String.raw`
 .big.gold { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; border-color: #fff1bd; }
 .big.go { background: linear-gradient(#e2503a, #a82114); border-color: #ffb09c; font-size: 24px; min-height: 64px; } .big.dull { opacity: .35; }
 .big.ghost { background: rgba(0,0,0,.28); box-shadow: none; }
-.ver { color: rgba(255,255,255,.55); font-size: 12px; margin: 0; }
+
 .libback { position: absolute; z-index: 3; left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 8px); display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px 10px 12px; min-height: 44px; border-radius: 99px; background: rgba(20,12,6,.8); border: 2px solid var(--gold); color: var(--text); font-size: 16px; font-weight: 800; text-decoration: none; }
 .libback .t-text { font-size: 22px; line-height: 1; color: var(--gold); }
 /* ---- the table ---- */

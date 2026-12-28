@@ -175,7 +175,7 @@ const ThriftShopTable = (() => {
       t.row([go ? t.button('Continue', { note: 'Your game as you left it', look: 'tag go', do: 'continue' }) : null,
         t.button('Go thrifting', { note: '2–8 players · 15 min', look: go ? 'tag' : 'tag go', go: start }), t.button('', { look: 'tag', kids: t.text('Play online', 'w'), do: 'versus', confirm: go ? 'Tap again to start' : undefined }),
         t.button('', { look: 'tag', kids: t.text('Settings', 'w'), do: 'settings' }), t.button('', { look: 'tag', kids: t.text('How to play', 'w'), open: 'how' })], 'tags four'),
-      t.box([t.row(Array.from({ length: 36 }, (_, i) => t.box(null, { look: 'old', style: { '--i': i } })), 'mess-strip'), t.text(`A game by Latrelle Bright, Emily Blim & Patrick Blim-Hockberger · ${t.build}`, 'credit')], 'counter'),
+      t.box([t.row(Array.from({ length: 36 }, (_, i) => t.box(null, { look: 'old', style: { '--i': i } })), 'mess-strip'), t.credits()], 'counter'),
     ], { look: 'shopfront', key: 'front', whole: true });
   }
 

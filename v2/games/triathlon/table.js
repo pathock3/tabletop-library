@@ -62,8 +62,7 @@ const TriathlonTable = (() => {
           btn(t, 'Play online', { do: 'versus', confirm: going ? 'Tap again to start a new game' : undefined })],
         t.grid([btn(t, 'How to play', { open: 'how' }), btn(t, 'Settings', { do: 'settings' })], 'two'),
         t.button('Teach me how to play: ' + (S.teach ? 'on' : 'off'), { look: 'teach', on: S.teach, run: () => { change({ teach: !S.teach }); if (!S.teach) t.tips.again(); } }),
-        t.text(`A game by Emily & Patrick Blim-Hockberger · ${t.build}`, 'credit'),
-      ], 'options'),
+      ], 'options'), t.credits(),
     ], 'menu');
   }
 

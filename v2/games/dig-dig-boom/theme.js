@@ -391,7 +391,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .srow .stext :is(b, .b) { font-size: 20px; }
 .srow .stext > .t-box:not(.b) { font-size: 14px; color: var(--dim); }
 .srow .btn { flex: none; min-width: 150px; }
-.vers { text-align: center; color: var(--dim); font-size: 12px; margin: 14px 0 0; }
+
 .how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 1000px; margin: 8px auto; }
 @media (max-aspect-ratio: 1/1) { .how { grid-template-columns: 1fr; } }
 .hcard { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }

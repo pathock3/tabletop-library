@@ -17,7 +17,7 @@ const StackjackTable = (() => {
   // ---------------- sizes ----------------
   function dims(t) { const W = t.W, H = t.H, land = W > H * 1.05, u = land ? Math.min(W / 1180, H / 820) : Math.min(W / 820, H / 1180); return { W, H, land, u: Math.max(.55, Math.min(u, 1.7)) }; }
   // the main menu's: also small enough for everything on it to fit between the edges, with Continue or without
-  const frontSize = (t, saved) => Math.max(.4, Math.min(dims(t).u, (t.H - t.safe.top - t.safe.bottom - 60) / (saved ? 930 : 850)));
+  const frontSize = (t, saved) => Math.max(.4, Math.min(dims(t).u, (t.H - t.safe.top - t.safe.bottom - 74) / (saved ? 930 : 850)));
   // the widest a card can be so that n of them fit in a w x h box (a card is 1.42 times as tall as it is wide)
   const fitW = (n, w, h, max) => Math.max(34, Math.floor(Math.min(max, (w - 8) / Math.max(n, 1) - 8, (h - 6) / 1.42)));
   // how big the cards are so that the table fills the screen: the others on top, you below
@@ -147,7 +147,7 @@ const StackjackTable = (() => {
     return t.screen([t.library('libback'), t.box(null, 'spot'), t.box([['eight', -26], ['four', -13], ['seven', 0], ['two', 13], ['five', 26]].map(([id, r], k) => t.box(face(t, id), { look: 'fc', style: { '--r': r + 'deg', '--k': k } })), 'fan'),
       stack('l', [6, '#c8321a'], [3, '#1f6fc0']), stack('r', [5, '#1c1c24'], [4, '#e0a82e']), t.box([t.title('Stackjack', 'h1'), t.text(D.tagline, 'tag')], 'hero'),
       t.col([saved ? big(t, 'Continue', { do: 'continue' }, 'gold') : null, big(t, 'New game', saved ? { go: start, confirm: 'Tap again to erase your current game', key: 'new' } : { go: start, key: 'new' }, !saved && 'gold'), big(t, 'Play online', { do: 'versus', confirm: saved ? 'Tap again to erase your current game' : undefined }), t.row([big(t, 'How to play', { open: 'help' }), big(t, 'Settings', { do: 'settings' })], 'two')], 'choices'),
-      t.text(`By Patrick Blim-Hockberger · Version ${t.build}`, 'ver')], { look: 'home', style: { '--u': frontSize(t, saved).toFixed(3) } });
+      t.credits()], { look: 'home', style: { '--u': frontSize(t, saved).toFixed(3) } });
   }
 
   // ---------------- the pop-ups ----------------

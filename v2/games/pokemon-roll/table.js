@@ -667,12 +667,12 @@ const PokemonRollTable = (() => {
   // ---------------- the main menu: the map itself, dealt out on the table, with the title and the buttons above it ----------------
   let blank = null;
   function front(t) {
-    const l = saved(t), one = l.length === 1 && !l[0].stuck, foot = `A game by Patrick Blim-Hockberger · Sprites © Nintendo / Game Freak / The Pokémon Company, for private play\nbuild: ${t.build}`; blank = blank || E.newGame({ seed: 1, starter: 'bulbasaur' });
+    const l = saved(t), one = l.length === 1 && !l[0].stuck; blank = blank || E.newGame({ seed: 1, starter: 'bulbasaur' });
     return t.screen([t.library('libback'),
       box('mm2', [box('mhead', [box('logo', [box('small', 'Pokémon'), box('rl', 'Roll!')]), box('mmenu', [
         l.length ? btn('Continue', 'tbtn go', Object.assign({ key: 'go' }, one ? { do: 'continue', file: l[0].file } : { open: 'slots' })) : null,
         btn('New game', 'tbtn ' + (l.length ? 'alt' : 'go'), { key: 'new', run: t => { Object.assign(t.v, { screen: 'new', seed: t.v.seed || Date.now() % 2147483647, pick: null }); } })]),
-        box('mextra', [btn('How to play', 'tbtn more', { open: 'help' }), btn('Settings', 'tbtn more', { do: 'settings' }), btn('Pokédex', 'tbtn more', { key: 'dex', run: openDex }), btn('Hall of Fame', 'tbtn more', { key: 'hof', run: openHall })])]), map(t, blank, true), text(foot, 'foot')], { key: 'mm' }), t.v.screen === 'new' ? oak(t) : null], 'app');
+        box('mextra', [btn('How to play', 'tbtn more', { open: 'help' }), btn('Settings', 'tbtn more', { do: 'settings' }), btn('Pokédex', 'tbtn more', { key: 'dex', run: openDex }), btn('Hall of Fame', 'tbtn more', { key: 'hof', run: openHall })])]), map(t, blank, true), t.credits('Sprites © Nintendo / Game Freak / The Pokémon Company, for private play')], { key: 'mm' }), t.v.screen === 'new' ? oak(t) : null], 'app');
   }
   // Professor Oak and the starters: tap one, then Start
   function oak(t) {

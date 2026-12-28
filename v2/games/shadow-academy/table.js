@@ -200,7 +200,7 @@ const ShadowAcademyTable = (() => {
         t.button('Play online', { do: 'versus', confirm: going ? 'Tap again to start a new duel' : undefined }),
         t.row([t.button('How to play', { open: 'how' }), t.button('Rules to try', { open: 'rules' }), t.button('Settings', { do: 'settings' })], 'three'),
       ], 'stack'),
-      t.text(`A game by Patrick Blim-Hockberger · ${t.build}`, 'credit'),
+      t.credits(),
     ], { look: 'menu', whole: true, grow: 1.4 });
   }
 

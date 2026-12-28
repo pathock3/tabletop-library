@@ -28,7 +28,7 @@ const AdvancedCountingTable = (() => {
       t.box([t.title(D.title), t.text(T.tagline, 'tag')], 'head'),
       t.box(t.grid([3, 1, 4, 2].map((n, i) => card(t, n, true, { style: { '--i': i } })), 'fan'), { look: 'hero', fit: fits(2, 2, { max: 150, pad: [30, 48] }) }),
       t.box([btn(T.play, first ? { go: level(0, false) } : { set: { screen: 'levels' }, sound: 'tick' }), btn(T.highScores, { set: { screen: 'scores' }, sound: 'tick' }), btn(T.howToPlay, { open: 'rules' }), btn(T.settings, { do: 'settings' })], 'buttons'),
-      t.text(`By Patrick Blim-Hockberger · Version ${t.build}`, 'credit by'),
+      t.credits(),
     ], { look: t.lib ? 'menu haslib' : 'menu', key: 'menu' });
   }
   const heading = (t, title) => t.bar([t.button('‹', { look: 'back-btn', label: 'Back', set: { screen: 'menu' }, sound: 'tick' }), t.title(title), t.box()], 'shead');

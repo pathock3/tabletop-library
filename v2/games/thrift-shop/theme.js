@@ -18,7 +18,7 @@ const ThriftShopTheme = String.raw`
 .chip.on { background: linear-gradient(#ffe6a0, #f2b63a); color: var(--ink); border-color: #fff3; }
 .choices { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
 .libback { position: absolute; z-index: 3; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); padding: 10px 16px; border-radius: 22px; background: #0008; border: 2px solid var(--gold-d); font-weight: 700; font-size: 16px; text-decoration: none; min-height: 44px; display: flex; align-items: center; }
-.credit { font-size: 13px; color: var(--dim); text-align: center; opacity: .8; margin-top: auto; }
+
 .scroll { flex: 1; min-height: 0; width: min(760px, 100%); overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; touch-action: pan-y; }
 .top { width: min(760px, 100%); display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .top .h2 { flex: 1; font-size: 26px; color: #fff1cc; }
@@ -201,7 +201,7 @@ const ThriftShopTheme = String.raw`
 .counter { width: 100%; flex: none; background: linear-gradient(#5c3a1e, #3a2412); border-top: 6px solid #2a180c; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); position: relative; }
 .mess-strip { display: flex; justify-content: center; gap: 4px; height: clamp(24px, 4.5vh, 40px); overflow: hidden; margin-bottom: 6px; }
 .mess-strip .old { flex: 1; max-width: 46px; border-radius: 5px; background: repeating-linear-gradient(45deg, #1d6f72, #1d6f72 4px, #2a8a8c 4px, #2a8a8c 8px); border: 2px solid #0a2a2b; transform: rotate(calc((var(--i) * 37 % 9 - 4) * 1deg)) translateY(calc((var(--i) * 13 % 5) * 1px)); }
-.counter .credit { color: #e8d5b0; margin: 0; }
+
 @media (max-width: 520px) { .tag { min-width: 0; flex: 1 1 130px; font-size: 17px; } .tag.go { flex-basis: 100%; } .fc { transform: translateX(calc(var(--x) * 2.7)) rotate(var(--r)); height: 50%; } }
 @media (max-height: 640px) { .hero { display: none; } }
 @media (min-aspect-ratio: 5/4) { .sign .h1 br { display: none; } .sign { width: min(780px, 90vw); } .sign .h1 { font-size: clamp(40px, 9vh, 70px); } .fc { transform: translateX(calc(var(--x) * 4.2)) rotate(var(--r)); height: 66%; } .fc .nm { font-size: 13px; } }

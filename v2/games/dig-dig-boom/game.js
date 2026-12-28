@@ -499,7 +499,7 @@ const DigDigBoomGame = (() => {
   return TL.defineGame({
     id: 'dig-dig-boom', version: 2,
     title: D.title, tagline: 'Push your luck in your Mine, survive the Monsters, take the Crown.',
-    credits: 'By Patrick Blim-Hockberger',
+    credits: 'A game by Patrick Blim-Hockberger',
     seats: { min: 1, max: 2, colours: COLOURS },
     bots: false,                      // the computer opponents are the game's own (you against all three at once)
     defaultSeats: 1,

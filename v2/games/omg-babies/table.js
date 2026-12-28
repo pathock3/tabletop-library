@@ -117,7 +117,7 @@ const OmgBabiesTable = (() => {
         t.button('Play online', { do: 'versus', confirm: going ? 'Tap again to start a new game' : undefined }),
         t.row([t.button('How to play', { look: 'sky', open: 'how' }), t.button('Settings', { do: 'settings' })], 'two'),
       ], 'stack'),
-      t.text(`A game by Emily & Patrick Blim-Hockberger · ${t.build}`, 'credit'),
+      t.credits(),
     ], { look: 'menu', whole: true, grow: 1.4 });
   }
 

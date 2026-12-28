@@ -25,7 +25,7 @@ const OmgBabiesTheme = String.raw`
 .t-art.bb { position: absolute; width: clamp(90px, 24vw, 170px); width: min(clamp(90px, 24vw, 170px), 74cqh); animation: ob-bounce 2.4s ease-in-out infinite; filter: drop-shadow(0 8px 0 #4a2f5a33); } .t-art.bb > svg { display: inline; } .t-text.toys { position: absolute; bottom: 2%; font-size: 54px; font-size: min(54px, 27cqh); }
 @keyframes ob-bounce { 50% { transform: translateY(-14px) rotate(3deg); } }
 .t-col.stack { gap: 12px; width: min(460px, 92vw); } .t-row.two { width: 100%; flex-wrap: nowrap; } .t-row.two .t-button { flex: 1; min-width: 0; width: auto; }
-.t-text.credit { font-size: 13px; text-align: center; opacity: .75; font-weight: 700; }
+
 /* the table */
 .t-bar { width: 100%; display: flex; gap: 8px; align-items: center; flex: none; max-width: 860px; }
 .t-button.menu { width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 16px; font-size: 24px; font-weight: 400; box-shadow: 0 4px 0 var(--ink); flex: none; } .t-button.menu:active { transform: none; box-shadow: 0 4px 0 var(--ink); }

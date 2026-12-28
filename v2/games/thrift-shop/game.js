@@ -47,7 +47,7 @@ const ThriftShopGame = (() => {
   }
   return TL.defineGame({
     id: 'thrift-shop', version: 1,
-    title: D.title, tagline: 'Dig through the thrift shop for the outfit that wins the most Likes.', credits: 'By Patrick, Latrelle & Emily',
+    title: D.title, tagline: 'Dig through the thrift shop for the outfit that wins the most Likes.', credits: 'A game by Latrelle Bright, Emily Blim & Patrick Blim-Hockberger',
     components: ThriftShopPieces.components, faces: ThriftShopPieces.faces, layout: ThriftShopPieces.layout,
     theme: 'wood',
     seats: { min: 1, max: D.limits.bots[1] + 1 }, hidden: false, atOnce: true,

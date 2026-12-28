@@ -23,7 +23,7 @@ const ThisMeansWarGame = (() => {
   const news = TL.changed(s => [s.g.rng, s.g.revealN || 0, s.g.decks.map(d => d.length), s.g.step === 'battle']);
   return TL.defineGame({
     id: 'this-means-war', version: 1,
-    title: D.title, tagline: D.texts.tagline, credits: 'By Patrick Blim-Hockberger',
+    title: D.title, tagline: D.texts.tagline, credits: 'A game by Patrick Blim-Hockberger',
     seats: { min: 1, max: 2 },          // (against the computer: you; pass and play: the two sides)
     hidden: false,          // (at one shared screen the table hands the device over itself, with its own cover)
     components: ThisMeansWarPieces.components, faces: ThisMeansWarPieces.faces, layout: ThisMeansWarPieces.layout,

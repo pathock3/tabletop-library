@@ -6,7 +6,7 @@ const FlipWizardGame = (() => {
   const D = GAME_DATA, E = FlipRules, P = FlipWizardPieces;
   const run = f => ({ anytime: true, run: f });
   return TL.defineGame({
-    id: 'flip-wizard', version: 1, title: D.title, tagline: 'Memorise your spells. Flip them fast. Outwit the other wizard.', credits: 'A game by Robert Warmka and Patrick Blim-Hockberger',
+    id: 'flip-wizard', version: 1, title: D.title, tagline: 'Memorise your spells. Flip them fast. Outwit the other wizard.', credits: 'A game by Robert Warmka & Patrick Blim-Hockberger',
     seats: { min: 2, max: 2, colours: ['Purple', 'White'] },
     components: P.components, faces: P.faces, layout: P.layout, theme: 'night', reload: 'table', atOnce: true, undoRow: false,
     table: FlipWizardTable,
