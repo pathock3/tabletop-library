@@ -569,7 +569,6 @@ img { object-fit:contain; }
 .oakgo { display:flex;gap:14px;justify-content:center;align-items:center;margin-top:6px; }
 .oakgo .btn.big { min-height:64px;font-size:26px;padding:8px 40px; }
 .oakgo .btn[disabled] { opacity:.4; }
-.board .deckcol { flex:none; align-self:flex-start; display:flex; justify-content:center; }
 .leadtalk { width:min(780px,calc(100vw - 24px));gap:12px; }
 .leadtalk .bubble { min-width:0; box-sizing:border-box; }
 .leadimg > img { width:clamp(96px,27vw,250px); }
@@ -581,7 +580,6 @@ img { object-fit:contain; }
 .scr .center .btn.big { min-width:clamp(220px,34vw,320px);min-height:72px;font-size:clamp(24px,3.6vw,34px); }
 .scr .center .banner { font-size:clamp(46px,8vw,78px); }
 .scr .center { gap:clamp(14px,2.6vh,28px); }
-.board .deckcol { position:relative; }
 .pilebay .eye { width:46px;height:46px;font-size:28px;bottom:8px;right:8px;pointer-events:auto;z-index:9;cursor:pointer; }
 .board .fieldw { flex:1;min-width:0;height:100%;display:flex;justify-content:center;align-items:stretch;gap:6px; }
 .prail .rbar .ib { width:68px;height:68px;font-size:34px;border-radius:18px; }
@@ -608,6 +606,7 @@ img { object-fit:contain; }
 .bt.pl .pfan { position:relative;z-index:20;overflow:visible; }
 .bt.pl .prail { z-index:21; }          /* over the hand, whose strip is as wide as the screen: else it takes the touch meant for Fight! */
 .bt.pl .board { z-index:1; }
+.bt.pl .pfan.low, .fanaway .pfan.low { align-items:flex-start;padding-bottom:0; } .prail .pilebay { margin:0; }
 .pfan .pc.sel, .pfan .pc.up { z-index:30; }
 /* the Pokédex that opens (openDex in table.js): .pdex is its screen, everything else stands around it; --u is a hundredth of the screen */
 .pdex { overflow:visible; } .pdin { position:absolute;inset:0;perspective:calc(var(--u)*420); }

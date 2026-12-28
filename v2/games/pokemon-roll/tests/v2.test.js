@@ -83,6 +83,17 @@ test('a round is played back on the table: health counts down card by card, and 
   assert.equal(seen, 5);
 });
 
+test('a trainer fight: you may use as many Pokémon as they have, all the way through, also when only they sent in a new one', () => {
+  let only = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    let s = TL.apply(G, TL.newGame(G, { seed, options: { ai: 'normal' } }), 0, { move: 'act', args: { a: { t: 'start', starter: D.starters[seed % D.starters.length].key } } }).state;
+    for (let k = 0; k < 1500 && s.g.phase !== 'won'; k++) {
+      const b = s.g.battle; if (b && b.cap0 != null) { const mine = b.units.filter(u => u.side === 0 && !u.recalled && !u.gone).length + b.rsv[0].length + (b.stage === 'place' ? b.hand[0].length : 0); assert.ok(mine >= b.cap0, `seed ${seed}: ${mine} of yours left to use in a fight for ${b.cap0}`); if (b.refill && !b.refillSent) only++; }
+      let r = TL.apply(G, s, 0, { move: 'their' }); if (!r.ok) r = TL.apply(G, s, 0, { move: 'auto', args: { level: 'normal' } }); if (!r.ok) break; s = r.state;
+    }
+  }
+  assert.ok(only > 0, 'it happened that only they sent one in');
+});
 test('the cards to choose from come right after each other, however many there are', () => {
   const T = vm.runInThisContext('PokemonRollTable'), ids = Object.values(L.Engine.CARDS).filter(c => c.loc === 1).map(c => c.id).slice(0, 4), g = TL.apply(G, TL.newGame(G, { seed: 5 }), 0, { move: 'act', args: { a: { t: 'start', starter: D.starters[0].key } } }).state.g;
   Object.assign(g, { phase: 'result', res: { win: true, node: 'L1', pick: ids.map(id => ({ id, sh: 0 })) } }); const t = { v: {}, view: { g }, drives: true }; let ms = 0, n = 0; for (let q; (q = T.cue(t)) && n < 9; n++) { ms += q.ms; q.run(t); }
