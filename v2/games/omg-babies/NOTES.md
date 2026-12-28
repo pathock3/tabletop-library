@@ -14,6 +14,8 @@ Moved onto the engine on December 23, 2026 (roadmap step 3). Since December 25, 
 
 Everything you see and tap: the main menu with the bouncing babies, the number of players, the computer parents' level and the rounds; the home with its babies, Poop and Energy; the morning tiles, Daycare picking, the afternoon dice and rerolls, the Goals (tap again to buy), the night table, the recap of the computer parents' turns, the final scores, How to play and the ☰ menu. The settings chosen in the old game come along once.
 
+The afternoon dice are the engine's solid dice, with the six pictures on their sides (Patrick, December 28, 2026). Tap the ones to reroll, then fling them, or tap Reroll. While they roll, nothing on the screen says what they will show.
+
 ## What differs from v1
 
 - A Goal you can't pay for says so when you tap it. The old screen marked it, asked for a second tap, and then said so.

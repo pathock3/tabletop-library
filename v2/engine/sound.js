@@ -1,6 +1,6 @@
 /* =====================================================================
    TL SOUND: short sounds made in code with WebAudio (no files), and one setting that turns them off.
-     TL.sound.play('draw')     tap, draw, flip, shuffle, place, roll, coin, win, lose, error, turn, tick
+     TL.sound.play('draw')     tap, draw, flip, shuffle, place, roll, clack (one knock of a die), coin, win, lose, error, turn, tick
      TL.sound.on(false)        off (the shell's settings remember it)
    A game may add its own: TL.sound.add('boom', [[freq, start, length, type, volume], ...]), or a whole book of them at
    once (TL.sound.book({ boom: [...], ... }), which TL.run does with a game's soundBook). A sound may also be a list of
@@ -20,6 +20,7 @@
     shuffle: [...Array(6).keys()].map(i => [200 + i * 40, i * 0.03, 0.03, 'sawtooth', 0.03]),
     place: [[180, 0, 0.06, 'triangle', 0.18, 120]],
     roll: [...Array(5).keys()].map(i => [140 + (i % 2) * 60, i * 0.05, 0.04, 'square', 0.05]),
+    clack: [[1900, 0, 0.012, 'square', 0.03, 900], [260, 0, 0.03, 'triangle', 0.14, 150]],
     coin: [[988, 0, 0.06, 'square', 0.06], [1319, 0.06, 0.12, 'square', 0.06]],
     win: [[523, 0, 0.12, 'triangle', 0.14], [659, 0.12, 0.12, 'triangle', 0.14], [784, 0.24, 0.3, 'triangle', 0.14]],
     lose: [[392, 0, 0.18, 'triangle', 0.12], [311, 0.18, 0.34, 'triangle', 0.12]],

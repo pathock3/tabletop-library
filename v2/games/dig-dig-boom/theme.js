@@ -2,7 +2,7 @@
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const DigDigBoomTheme = String.raw`
 .t-root { color: var(--text); background: radial-gradient(130% 75% at 50% -10%, #74401e 0%, #3a2211 36%, #1b120c 80%); font-family: var(--font); }
-.camera { position: absolute; inset: 0; } .play { position: absolute; left: 0; top: 0; transform-origin: 0 0; } .t-art:not(.d10) { display: contents; }
+.camera { position: absolute; inset: 0; } .play { position: absolute; left: 0; top: 0; transform-origin: 0 0; } .t-art { display: contents; }
 .b { font-weight: bolder; } .h1, .h2, .h3, .h4 { font-weight: 700; } .para { margin: 1em 0; } .sm { font-size: smaller; } .in, .b, .sm, .nw { display: inline; unicode-bidi: normal; }
 .ul, .ol { padding-left: 40px; margin: 1em 0; } .li { display: list-item; list-style: disc; }
 .t-root { --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --bg: #1c1410; --panel: #2a1f18; --line: #4b3a2c; --text: #f4ead8; --dim: #c4b49c; --accent: #ffb13b; --good: #52d28a; }
@@ -157,7 +157,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .gemline.fx-bump { animation: bump .45s ease-out; }
 .flipwrap { display: block; position: relative; }
 .mcard { overflow: visible; }
-.fx-tumble { animation: tumble .9s cubic-bezier(.2,.8,.3,1) both; }
 .burst { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
 .burst .bit { position: absolute; left: 50%; top: 46%; width: 22px; height: 22px; margin: -11px 0 0 -11px; animation: burst .8s cubic-bezier(.15,.7,.3,1) both; }
 .burst svg { width: 22px; height: 22px; }
@@ -166,11 +165,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .confetti .bit { position: absolute; top: -26px; width: 22px; height: 22px; animation: fall 2.2s ease-in both; }
 .confetti svg { width: 22px; height: 22px; }
 .d10 { display: block; width: 100%; height: 100%; overflow: visible; }
-.d10 .dbody { stroke-linejoin: round; }
-.d10 .dfacet { stroke-linejoin: round; }
-.d10 .dnum { fill: #1d1712; font-weight: 900; font-family: inherit; }
-.d10.idle .dbody { fill: #f5ead2; }
-.d10.fx-tumble { animation: tumble .9s cubic-bezier(.2,.8,.3,1) both; }
 .mpile { flex: none; display: flex; flex-direction: column; min-height: 0; }
 .mpile .h4 { margin: 0; letter-spacing: .08em; text-transform: uppercase; }
 .mset { display: flex; align-items: center; gap: 6px; }
@@ -239,7 +233,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .gmenu .t-button:disabled { opacity: .35; }
 .gmenu .t-button:active { background: rgba(255,255,255,.16); }
 @keyframes slam { 0% { transform: translateY(-46px) scale(1.25) rotate(-3deg); opacity: 0; } 50% { transform: translateY(5px) scale(.97) rotate(1deg); opacity: 1; } 68% { transform: translateX(-5px); } 82% { transform: translateX(4px); } 100% { transform: none; } }
-@keyframes tumble { 0% { transform: rotate(-220deg) scale(.4); opacity: 0; } 70% { transform: rotate(10deg) scale(1.12); opacity: 1; } 100% { transform: none; } }
 @keyframes burst { 0% { transform: translate(0, 0) scale(.2) rotate(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(200deg); opacity: 0; } }
 @keyframes bump { 40% { transform: scale(1.3); } }
 @keyframes boomin { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
@@ -327,11 +320,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .pbar .lbc .lm { min-height: 14px; }
 .pbar .mk { width: 14px; height: 14px; font-size: 9px; }
 .pbar .crownmk { font-size: 14px; }
-.d10 .dbody { fill: #fffaf0; stroke: #1d1712; stroke-width: 5; }
-.d10 .dfacet { fill: none; stroke: #cdbf9f; stroke-width: 2.5; }
-.d10 .dword { fill: #7a6a52; font-weight: 900; font-size: 26px; font-family: inherit; letter-spacing: .02em; }
-.d10 .dnum { font-size: 46px; }
-.d10 .dnum.ten { font-size: 38px; }
 .kitbar :is(b, .b), .kitbar .count { font-weight: 900; }
 .kitbar .count { color: var(--accent); }
 .panel.prep { position: relative; }
@@ -441,7 +429,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .stamp.survived { color: #168a4a; }
 .stamp.defeated { color: #7a3fb8; }
 @keyframes stampin { 0% { transform: translate(-50%, -50%) rotate(-14deg) scale(2.2); opacity: 0; } 70% { transform: translate(-50%, -50%) rotate(-14deg) scale(.94); opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(-14deg) scale(1); opacity: 1; } }
-.action .d10.fx-tumble { animation-duration: .55s; }
 .aprompt .useall { min-height: 52px; padding: 8px 22px; border-radius: 16px; border: 3px solid #e9d4ff; background: linear-gradient(180deg, #a15be0, #6d2fb0); color: #fff; font-size: 20px; font-weight: 900; box-shadow: 0 5px 0 #3b1766, 0 10px 18px rgba(0,0,0,.4); }
 .aprompt .useall:active { transform: translateY(3px); box-shadow: 0 2px 0 #3b1766; }
 .dieb { position: relative; }
@@ -644,10 +631,9 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .ownedpanel .h3 { margin: 0 0 12px; font-size: 26px; font-weight: 900; color: #ffd45e; }
 .ownedpanel .cards { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .ownedpanel .ocard { position: relative; display: block; flex: none; }
-.takedmg.waitroll { visibility: hidden; pointer-events: none; }
 .stack { position: relative; }
 .deckdie { position: absolute; z-index: 4; left: 0; top: 0; width: calc(250px * var(--ca)); height: calc(350px * var(--ca)); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
-.deckdie .d10 { width: calc(250px * var(--ca) * .74); height: calc(250px * var(--ca) * .74); filter: drop-shadow(0 6px 0 rgba(0,0,0,.5)); }
+.deckdie .d10 { width: calc(250px * var(--ca) * .74); height: calc(250px * var(--ca) * .74); }
 .deckdie .dieb { width: auto; height: auto; filter: none; }
 .deck.rolling { opacity: 1; }
 .deck.rolling .cw { opacity: .45; }
@@ -995,7 +981,8 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .gemsbig .ic { width: 54px; height: 54px; vertical-align: -12px; }
 .gemsmid .ic { width: 30px; height: 30px; vertical-align: -6px; }
 .duel .duelroll .d10 { width: 100%; height: 100%; }
-.duelroll > .t-art, .duelroll > .t-art > svg { display: block; width: 100%; }
+
+.duelroll > .d10 { display: block; width: 100%; }
 .pcard.t-ghost { --lift: 1.05; filter: drop-shadow(0 16px 20px rgba(0,0,0,.6)); }
 .pcard.t-ghost:not([style*="--gr"]) { transform-origin: 0 0; }
 .chip.on { background: linear-gradient(180deg, #3d2c1f, #2a1e15); }

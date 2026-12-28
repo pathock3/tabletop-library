@@ -1,5 +1,6 @@
 # Changelog
 
+- **Real dice (Patrick, Dec 28):** in Mini Roll & Writes, OMG Babies!, Dig Dig BOOM! and Pokémon Roll! you can pick the dice up with a finger and fling them. They tumble, bounce off the edges and each other, and stop on the number you rolled. A tap still rolls them, and a tap beside them ends the roll early.
 - **Every game (Patrick, Dec 28):** ‹ Library looks the same and sits in the same corner everywhere, and How to play and Settings are always two buttons on the main menu. Memorize Pi no longer hides them behind ☰ (Reset progress is now in Settings, under Reset game data), and Mini Roll & Writes has a How to play for all four games.
 - **Cards and tiles really turn over (Patrick, Dec 28):** you see the back turn away and the front come round in Torn Treasure, Stackjack, Dig Dig BOOM!, This Means WAR!, OMG Babies!, Target Practice, Thrift Shop, Shadow Academy, Treasures of Time and GLADIATORS.
 - **Every game (Patrick, Dec 28):** main menus end on the same line, in the same place: who made the game and its version.

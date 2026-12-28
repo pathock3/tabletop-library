@@ -27,7 +27,7 @@ Everything you see and tap: the main menu with the wizard's hat and the four gam
 
 ## Changed by Patrick (December 27, 2026)
 
-- **A die is really rolled**, in all four games: it rolls in from the edge (the computer's from the top), bounces and stops. In Where's the Lie? the other wizard sees only the cup shaking. The roll-off for who goes first still happens unseen.
+- **A die is really rolled**, in all four games: tap it or fling it with a finger (December 28, 2026), and it rolls, bounces and stops (the computer's comes in from the top). In Where's the Lie? the other wizard sees only the cup shaking. The roll-off for who goes first still happens unseen.
 - **"Players need to see the reroll and the result before moving on"**: `shown` in `table.js` keeps the table as it was while the dice are in the air, then the dice lie there with their total for `ai.look` ms (`beat`), then it is scored, and all of it stays until the tap. Before this the screen had already gone to the next player, with dice that always said 1 and 2, so a re-roll of one die looked like both. A die that is kept does not move.
 - **Targets left** (Target Practice) beside a name counts that wizard's own targets, like the row with their name. It was the other way round.
 - **No End turn in Target Practice** while a re-roll is left. Both dice can always be rolled again, so there is always a chance to hit: the button and the move are gone, and the turn ends by itself after the last re-roll.

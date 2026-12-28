@@ -16,12 +16,14 @@ const OmgBabiesTable = (() => {
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 100Q22 80 50 80Q78 80 78 100Z" fill="${su}" stroke="#4a2f5a" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="48" r="30" fill="${sk}" stroke="#4a2f5a" stroke-width="3"/><circle cx="20" cy="50" r="6" fill="${sk}" stroke="#4a2f5a" stroke-width="3"/><circle cx="80" cy="50" r="6" fill="${sk}" stroke="#4a2f5a" stroke-width="3"/>${tuft}${eye}<circle cx="30" cy="58" r="5" fill="#ff9aa8" opacity=".55"/><circle cx="70" cy="58" r="5" fill="#ff9aa8" opacity=".55"/>${mouth}</svg>`;
   }
 
+  const mix = c => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(c.slice(i, i + 2), 16)) * .5).toString(16).padStart(2, '0')).join('');
+  const FACES = F.map(f => ({ icon: f.icon, fill: mix(f.color), size: .95 }));
   // ---------------- the pieces: which are in which zone, and how each looks ----------------
   const babyId = b => `baby-${b.id + 1}#1`, goalId = gi => `goal-${gi + 1}#1`, dieId = i => 'die#' + (i + 1);
   const act = a => ({ move: 'act', args: { a } }), did = (t, ...types) => !!t.just && types.includes(t.just.args.a.type);
   const pieces = {
     baby(p, t) { const side = down => t.card({ art: t.art('baby', p.n - 1), name: D.babyNames[p.n - 1] }, { look: 'baby', down }); return t.sides(side(false), side(true), { up: p.up, look: 'babe' + (did(t, 'newBaby') && p.last ? ' new' : ''), label: D.babyNames[p.n - 1] + (p.up ? '' : ', at daycare') }); },
-    die: (p, t) => { const f = F[p.f - 1]; return t.die({ icon: f.icon, text: f.name, look: p.fixed ? 'fixed' : '', rolled: did(t, 'toAfternoon', 'reroll'), style: { background: f.color + '33' } }); },
+    die: (p, t) => t.die({ sides: 6, solid: true, value: p.f, faces: FACES, text: F[p.f - 1].name, look: p.fixed ? 'fixed' : '', still: !!p.fixed, fling: t.picks('reroll').includes(p.index) ? { commit: 'reroll' } : undefined }),
     goal(p, t) {
       const g = D.goals[p.n - 1], skill = g.type === 'Skill', armed = t.armed('tap:' + p.id);
       return t.card({ top: [t.row(Object.entries(E.goalCost(g)).map(([k, n]) => t.token(n + face(k).icon)), 'cost'), t.token(skill ? 'Skill' : `+${g.joy} Joy`, 'worth')], name: `**${g.name}**`, gives: skill ? `forever +1 ${face(g.gives).name}` : null, again: armed ? '**Tap again to buy**' : null }, { look: 'goal' + (skill ? ' skill' : ''), why: 'You cannot pay for that' });
@@ -68,10 +70,10 @@ const OmgBabiesTable = (() => {
   }
   function afternoon(t, s, p) {
     const u = E.bestUse(p, p.dice), n = E.home(p).length, held = t.picks('reroll').length;
-    return [t.text(`Afternoon: tap dice to pick the ones to reroll (${R.rerollCost}⚡ per reroll, you have ${p.energy}⚡). ⭐ is wild. Spend dice on Goals, then finish.`, 'say'),
+    return [t.text(`Afternoon: tap dice to pick the ones to reroll, then fling them (${R.rerollCost}⚡ per reroll, you have ${p.energy}⚡). ⭐ is wild. Spend dice on Goals, then finish.`, 'say'),
       t.zone('dice', { empty: t.text('No dice left.', 'say') }),
       t.row([t.button(`Reroll ${held || ''} (${R.rerollCost}⚡)`, { look: 'sun', commit: 'reroll', off: p.energy < R.rerollCost }), t.button('Finish afternoon ▸', { look: 'mint', tap: 'finish' })]),
-      t.text(`If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'} · 🧷 −${u.poop} poop · 😴 +${u.energy}⚡\nThen night: −${Math.floor((p.poop - u.poop) / R.nightJoyPerPoops)} Joy, +${n} 💩, −${n}⚡`, 'say'),
+      t.text(t.rolling ? 'Rolling…\n\u00a0' : `If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'} · 🧷 −${u.poop} poop · 😴 +${u.energy}⚡\nThen night: −${Math.floor((p.poop - u.poop) / R.nightJoyPerPoops)} Joy, +${n} 💩, −${n}⚡`, 'say'),
       t.title('Goals to buy', 'small'), t.zone('goals')];
   }
   function night(t, s) {
@@ -140,6 +142,7 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
     css: typeof OmgBabiesTheme === 'string' ? OmgBabiesTheme : '', art: { baby }, pieces, zones, ui, moves, screen, front, sheets, menu,
     vars: { daycare: false }, carry: [['look-settings', 'omgbabies-settings']],
     errors: { energy: 'Not enough Energy', cost: 'You cannot pay for that', deck: 'No more babies', '*': 'Not allowed' },
+    roll: { ms: 0, when: m => ['toAfternoon', 'reroll'].includes(m.args.a.type), throws: (t, m) => ({ keys: m.args.a.type === 'reroll' ? m.args.a.dice.map(dieId) : undefined }) },
     after(t, m, was) {
       const a = m.args.a; t.v.daycare = false;
       if (a.type === 'deepClean') t.toast('All clean (and tired)');

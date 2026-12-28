@@ -12,9 +12,9 @@ const DigDigBoomTable = (() => {
   const btn = (look, kids, more) => Object.assign({ is: 'button', look, kids }, more), inl = (look, kids, more) => box('in ' + look, kids, more), b = (kids, look = '') => box('b ' + look, kids), small = kids => box('sm', kids);
   const px = n => n + 'px', round = Math.round, clamp = (v, a, z) => Math.max(a, Math.min(z, v)), plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const fill = (text, from, more) => String(text).replace(/\[\[([\w.]+)\]\]/g, (_, k) => k.split('.').reduce((o, x) => (o || {})[x], from)).replace(/\{(\w+)\}/g, (m, k) => (more && more[k] !== undefined ? more[k] : m));
-  const d10 = (n, look = '', word = /idle/.test(look) ? 'D10' : undefined, more) => Object.assign(pic('d10', n, word), { look: 'd10 ' + look }, more);
-  // the die as it is rolled: numbers flick past and settle on the real one (it is already decided; this is only for the eye)
-  const rolls = (key, n, times, every) => d10(n, 'fx-tumble', undefined, { key, flick: { times, every, args: k => [k ? 1 + Math.floor(Math.random() * 10) : ''] } });
+  const d10 = (n, look = '', more) => Object.assign({ is: 'die', solid: true, sides: 10, value: n === '' ? null : n, colour: '#fffaf0', ink: '#1d1712', look: 'd10 ' + look }, more);
+  // a die that has just been rolled: it is thrown the first time it is drawn with this id (engine/scene-dice.js)
+  const rolls = (key, id, n) => d10(n, '', { key, rolls: { id } });
 
   // ---------------- a seat: whose run it is, how much room it has ----------------
   const blank = () => ({ fx: null, is: null, board: false, anim: null, held: null, tally: null, tipQ: [] });
@@ -41,6 +41,7 @@ const DigDigBoomTable = (() => {
 
   // ---------------- what is new: each flourish plays once, on the thing that just happened ----------------
   const rollOf = st => (st.fight && st.fight.phase === 'after' ? `${st.digs}:${st.fight.rolls}:${st.fight.die}` : null);
+  const dieId = (x, st) => x.key('roll' + digOf(st) + ':' + rollOf(st)), isFresh = ({ S }, st) => !!rollOf(st) && !!S.fx && S.fx.dig === digOf(st) && S.fx.roll !== rollOf(st), inAir = (x, st) => isFresh(x, st) && !x.t.still() && !x.t.rolled(dieId(x, st));          // (the die is still rolling)
   const firedOf = st => (st.fight ? st.fight.fired.filter(e => e.tapped).map(e => e.card.uid + ':' + st.monstersDug) : []);
   const heldOf = st => (st.last && !st.over && !st.fight && (st.last.type === 'Ongoing' || st.last.type === 'Consumable') ? st.last : null);          // (still lying where it was dug: it moves up when you dig the next card)
   const rowOf = st => { const h = heldOf(st); return [...st.line.map(e => e.card), ...st.ongoing, ...st.cons].filter(c => c !== h).map(c => c.uid); };
@@ -364,7 +365,7 @@ const DigDigBoomTable = (() => {
     const says = { geo: `${plural(pr.geodes, 'gem')} from Geode cards.`, mon: `${plural(pr.monsters, 'gem')} from Monster cards: ${R.survivedGems} for each Monster you survived.`, die: `The Escape Bonus: when you escape, you get a random bonus from 1 to ${R.die}.`, sum: 'Your gems this round. The more you have, the bigger your Booster Pack.' };
     return box('tallyrow', [box('h2 steptitle tallytop', 'Booster Pack'), box('tallymain', [
       box('eq', [part('geo', up(1), 'Geode cards', [sym('Treasure'), String(pr.geodes)]), op(2, '+'), part('mon', up(2), 'Monster cards', [sym('Monster'), String(pr.monsters)]), op(4, '+'),
-        part('die', 'die ' + up(4), 'Escape Bonus', rolled ? (stage < 6 || x.S.tally ? rolls(key, pr.escape, 11, 70) : d10(pr.escape)) : d10('', 'idle')), op(5, '='),
+        part('die', 'die ' + up(4), 'Escape Bonus', rolled && stage >= 4 ? (stage < 6 && x.S.tally ? rolls(x.key('esc'), key, pr.escape) : d10(pr.escape, '', { key: x.key('esc') })) : d10('', 'idle')), op(5, '='),
         part('sum', 'sum ' + up(5), 'Gems', [x.t.count(stage >= 5 ? pr.gems : pr.geodes + pr.monsters, { key: x.key('sum'), over: 1300, now: stage !== 5, look: 'b cnt' }), ic('gem')])]),
       box('tnote', says[x.S.info] || ''), stage >= 6 ? packBtn(x, info, 'pop') : box('pack ghostpack')]), chart(x, n, stage >= 6, stage === 5)], stage < 6 ? tap(x, 'skip') : {});
   }
@@ -422,8 +423,8 @@ const DigDigBoomTable = (() => {
     box('trow', [label(x, 'grit', 'Grit: what is this?'), box('tbody', track(x, 'grit', R.caps.grit, st.grit, can.gritBefore || can.gritAfter, '#e8731a', 'Grit', st.fight && st.fight.phase === 'before' ? st.fight.plan : 0))])]), monsterPile(x, st)], { key: x.key('drill') });
   // the cards you have in play. With a number: from the smallest to the biggest (on their side once they have fired); then your other Ongoing cards, then your Consumables: you check "what can I do?" from left to right
   function groups(x, st) {
-    const f = st.fight, after = !!f && f.phase === 'after', total = after ? f.result : null, held = heldOf(st), fx = x.S.fx, isNew = c => !!fx && fx.dig === digOf(st) && !fx.row.includes(c.uid);
-    const has = (list, c) => list.some(q => q === c || q.card === c), elig = after ? Dig.eligible(st) : [], ready = Dig.defeatReady(st), acts = Dig.actions(st), use = Dig.usable(st), mod = after ? Dig.mayUse(st) : [];
+    const f = st.fight, after = !!f && f.phase === 'after' && !inAir(x, st), total = after ? f.result : null, held = heldOf(st), fx = x.S.fx, isNew = c => !!fx && fx.dig === digOf(st) && !fx.row.includes(c.uid);
+    const has = (list, c) => list.some(q => q === c || q.card === c), elig = after ? Dig.eligible(st) : [], ready = inAir(x, st) ? [] : Dig.defeatReady(st), acts = Dig.actions(st), use = Dig.usable(st), mod = after ? Dig.mayUse(st) : [];
     const under = c => (st.under[c.uid] || []).map((m, i) => box('underc', sized(card(x.t, m, 1), 'var(--cb)'), { style: { '--k': i } })), look = (c, more) => 'tcard ' + more + (isNew(c) ? ' arrive' : '') + ((st.under[c.uid] || []).length ? ' hasunder' : '') + glows(x, 'c' + c.uid);
     const one = (c, more, kids, how, say, q = {}) => btn(look(c, more), [under(c), sized(card(x.t, q.at === undefined ? c : Object.assign({}, c, { number: q.at }), 1), 'var(--cb)'), kids], Object.assign({ key: x.key('c' + c.uid), label: say, style: q.style }, tap(x, how, { uid: c.uid })));
     // the cards that have just fired do it one at a time: each lifts, glows, and lies down in turn
@@ -481,19 +482,20 @@ const DigDigBoomTable = (() => {
     if (f && f.phase !== 'after') {          // a Monster is in front of you: Grit goes into the roll (+1 each) if you want, right beside the die to tap: you stop, look, decide, then roll
       const plan = f.plan, left = Dig.gritLeft(st, f);
       return { kids: box('action prea', [box('gwrap', [f.again && says([ic('extraroll'), ' Rolling again']), (st.grit > 0 || plan > 0) && [box('gritplan', [box('gval', [ic('grit'), b(String(plan))]), box('gbtns', [btn('gbtn', '−', Object.assign({ off: !(plan > 0), label: 'Less Grit' }, tap(x, 'gritminus'))), btn('gbtn', '+', Object.assign({ off: !(plan < left), label: 'More Grit' }, tap(x, 'gritplus')))])]), box('gnote', plan ? `+${Dig.planBoost(st)} to your roll` : left ? 'Put Grit in the roll?' : '')]]),
-        btn('rollgo', [d10('', 'idle'), b('Tap to roll')], Object.assign({ label: 'Roll the die' }, tap(x, 'roll')))]) };
+        btn('rollgo', [d10('', 'idle', { key: x.key('die'), hand: x.key('die'), fling: tap(x, 'roll') }), b('Tap to roll')], Object.assign({ label: 'Roll the die' }, tap(x, 'roll')))]) };
     }
     if (f) {
-      const shown = f.fixed !== null ? f.fixed : f.die, key = x.key('die' + digOf(st) + ':' + rollOf(st)), fresh = !!S.fx && S.fx.dig === digOf(st) && S.fx.roll !== rollOf(st), waits = fresh && !x.t.flicked(key);
+      const shown = f.fixed !== null ? f.fixed : f.die, key = x.key('die'), fresh = isFresh(x, st), waits = inAir(x, st), lies = box('deckdie', box('dieb rollbtn still', fresh ? rolls(key, dieId(x, st), shown) : d10(shown, '', { key })));
+      if (waits) return { die: lies, kids: box('action', says('Rolling…')) };          // (what it brings is told once it lies still)
       // the die says the roll; one line adds up the result: 7 + 2 Grit + 1 cards = 10
       const parts = f.parts || [], sum = parts.length > 1 ? [parts.map((p, i) => [i ? ' ' : '', i === 0 ? String(p.v) : p.set ? `→ ${p.v}` : [`${p.v >= 0 ? '+' : '−'} ${Math.abs(p.v)}`, (p.label === 'Grit' || p.label === 'Grit after') && [' ', ic('grit')]]]), ' ='] : 'Result';
       const elig = Dig.eligible(st), ready = Dig.defeatReady(st), names = ready.map(r => r.card.name).join(' and '), them = ready.length > 1 ? 'them' : 'it', all = elig.length + ready.length, asks = S.confirm && S.confirm.skip === fightOf(st);
       const grit = can.gritAfter && Dig.gritUseful(st), dmg = Dig.previewDamage(st), lethal = dmg >= st.heart && dmg > 0;          // (Grit is only suggested when it would power up another card)
       const could = [(elig.length || Dig.mayUse(st).length) && 'use cards', lethal && can.reroll && (st.reroll > 0 ? 'use an Extra Roll' : 'spend Health on an Extra Roll'), lethal && grit && 'spend Grit', lethal && Dig.usable(st).length && 'use a Single-Use card'].filter(Boolean), sure = could.length > 0 && S.confirm && S.confirm.face;          // this would end your Dig and you can still do something: the first tap only asks
-      return { die: box('deckdie', box('dieb rollbtn still', fresh ? rolls(key, shown, 8, 55) : d10(shown, '', undefined, { key }))), kids: box('action', [box('calc', [sum, ' ', b(String(f.result), 'in')]),
+      return { die: lies, kids: box('action', [box('calc', [sum, ' ', b(String(f.result), 'in')]),
         ready.length > 0 && box('skipnote' + (asks ? ' ask' : ''), asks ? `You can still use ${names}.\nTap again to go on without ${them}.` : `The Monster is defeated: tap ${names} to use ${them}.`),
         box('astack', [all > 1 && btn('chip useall', `Use all ${all}`, tap(x, 'triggerall')),
-          !f.defeat && btn('takedmg' + (lethal ? ' lethal' : '') + (sure ? ' sure' : '') + (waits ? ' waitroll' : ''), [sure ? `You can still ${could.join(' or ')}.\nTap again to take ${dmg} ` : `Take ${dmg || 0} `, ic('damage')], Object.assign({ off: waits }, tap(x, 'face'))),          // (a defeated Monster needs no tap: dig on, or bank)
+          !f.defeat && btn('takedmg' + (lethal ? ' lethal' : '') + (sure ? ' sure' : ''), [sure ? `You can still ${could.join(' or ')}.\nTap again to take ${dmg} ` : `Take ${dmg || 0} `, ic('damage')], tap(x, 'face')),          // (a defeated Monster needs no tap: dig on, or bank)
           box('abtns', [can.reroll && btn('rerollbtn', [ic('extraroll'), box('', 'Extra Roll'), small(`${st.reroll} left`)], Object.assign({ label: 'Extra Roll' }, tap(x, 'reroll'))), grit && btn('gritbtn', [ic('grit'), box('', `${Dig.gritAfterCost(st)} → +1`), small(`${st.grit} left`)], Object.assign({ label: `Spend ${Dig.gritAfterCost(st)} Grit for +1` }, tap(x, 'gritspend')))])])]) };
     }
     if (st.pending && st.pending.kind === 'dug') return { kids: box('action', [says(st.pending.card.name), box('abtns', [st.pending.options.map(o => btn('chip dugopt', [o.kind === 'shoo' ? 'Put it on the bottom ' : 'Shuffle it back ', inl('sm', `(${o.name})`)], tap(x, 'dugchoose', { v: o.card.uid }))), btn('chip dugopt', 'Use it', tap(x, 'dugchoose', { v: 'resolve' }))])]) };
@@ -521,7 +523,7 @@ const DigDigBoomTable = (() => {
     return boom ? box('over boom' + (fx ? ' fx' : ''), [explosion(), box('h2', 'BOOM!'), box('obody', [what, next])], { key: x.key('over') }) : box('over' + (fx ? ' fx' : ''), [fx && confetti(16), box('h2', run && last ? 'In the lead!' : 'Banked!'), box('obody', [words, next])], { key: x.key('over') });
   }
   function digPanel(x) {
-    const { st, S } = x, can = Dig.can(st), f = st.fight, final = !!(st.board && st.board.final), won = !!f && f.defeat && f.phase === 'after' && !st.over && !st.pending;          // (a Monster you have defeated needs no "continue": tapping the Mine to dig on, or the Bank, is how you go on)
+    const { st, S } = x, can = Dig.can(st), f = st.fight, final = !!(st.board && st.board.final), won = !!f && f.defeat && f.phase === 'after' && !st.over && !st.pending && !inAir(x, st);          // (a Monster you have defeated needs no "continue": tapping the Mine to dig on, or the Bank, is how you go on)
     const live = can.dig || won, bank = can.bank || (won && !final), gems = st.geodeGems + st.monsterGems, known = st.mine.slice(0, st.known), a = action(x, st, can), waits = !!f && f.phase === 'before' && !st.over;
     const g = groups(x, st), n = g.list.reduce((k, q) => k + q.length, 0), z = fit(x, n, g.list.length > 1, g.lying), row = [];
     g.list.forEach((q, i) => { if (i) row.push(box('tsep')); row.push(...q); }); if (z.rows === 2 && z.lap) { const c = row.filter(q => q.is === 'button')[z.per]; if (c) c.style = Object.assign({ marginLeft: '0px' }, c.style); }
@@ -661,7 +663,7 @@ const DigDigBoomTable = (() => {
     const m = gameOf(t.view), side = aside(t), full = m.stage === 'dig', pause = t.menuButton('chip pausebtn', { run: t => { t.v.menu = true; t.v.sure = false; } }), room = (i, look) => { const q = t.measure('room' + i) || { w: t.W, h: t.H / 2 - 30 }; return box('seatbox ' + look, box('duelseat', seatView(t, i), side ? { style: { width: px(q.h), height: px(q.w) } } : {}), { key: 'room' + i }); };
     const shows = m.runs.p1, close = { run: t => { t.v.menu = false; } };
     return box('duel' + (side ? ' side' : ''), [room(1, 'top'), box('duelband ' + (full ? 'full' : 'slim'), box('pbar' + (full ? '' : ' mid'), [full && box('lb', strip({ t, m }, Object.assign({}, shows, { me: '' }), null), { label: 'Leaderboard' }), pause], side ? { style: { width: px(t.H - 16) } } : {})), room(0, 'bottom'),
-      t.v.roll && box('duelroll', [Object.assign(rolls('escape' + t.v.roll.key, t.v.roll.n, 12, 70)), box('rolltxt', ['Escape Bonus: ', b(String(t.v.roll.n), 'in'), ' gems for everyone who banked'])], { key: 'duelroll' }),
+      t.v.roll && box('duelroll', [rolls('escape', 'escape' + t.v.roll.key, t.v.roll.n), box('rolltxt', ['Escape Bonus: ', b(t.still() || t.rolled('escape' + t.v.roll.key) ? String(t.v.roll.n) : '…', 'in'), ' gems for everyone who banked'])], { key: 'duelroll' }),
       t.v.menu && [box('duelmenuback', null, Object.assign({ key: 'duelmenuback' }, close)), box('duelmenu', [btn('', 'Back to the game', close), t.menu([].concat(full && here(t).map(i => seat(t, i)).map(x => btn('', `Undo: ${colourOf(x).name}`, { key: x.key('undo'), off: !undoReady(x), run: t => { t.v.menu = false; act(t, x.i, 'undo', {}); } })), btn('', 'Settings', { do: 'settings' }), t.menuRows(['engine'], '').map(q => Object.assign(q, { also: t => { t.v.menu = false; } })), { is: 'button', text: 'Main menu', key: 'leave', confirm: 'Tap again to leave the game', do: 'home', also: t => { t.v.menu = false; } }).filter(Boolean)), small('Your game is kept: Continue brings you back.')], { key: 'duelmenu' })]]);
   }
 
@@ -669,7 +671,7 @@ const DigDigBoomTable = (() => {
   const waiting = x => { const { S } = x; return !!(S.menu || S.help || S.ffNote || S.tip || peekOpen(x) || finalUnread(x)); };
   function cueFor(x) {
     const { S, t } = x, a = S.anim, busy = S.menu || S.help || S.say || S.lbHelp || (S.tip && x.panel === 'board') || t.v.menu;
-    if (x.panel === 'prep' && tallying(x)) { const n = tallyOf(x), after = { 0: [1, 1100], 1: [2, 900], 2: [4, 900], 4: [5, 1200], 5: [6, 1300] }[n]; return { key: x.key('tally' + x.run.round + '-' + n), ms: after[1], run: () => { const q = x.t.v.s[x.i].tally; if (q && q.stage === n) q.stage = after[0]; } }; }
+    if (x.panel === 'prep' && tallying(x)) { const n = tallyOf(x), after = { 0: [1, 1100], 1: [2, 900], 2: [4, 900], 4: [5, 1900], 5: [6, 1300] }[n]; return { key: x.key('tally' + x.run.round + '-' + n), ms: after[1], run: () => { const q = x.t.v.s[x.i].tally; if (q && q.stage === n) q.stage = after[0]; } }; }
     if (!a || busy || (x.panel !== 'board' && x.panel !== 'done')) return null;
     const an = animOf(x, a), last = an.events[an.k - 1]; if (an.k >= an.events.length) return null;
     const beat = a.fast ? 120 : 480, ms = an.k === 0 ? (a.first ? beat * 2 : beat) : last && last.k !== 'move' ? beat * 2.6 : beat;          // (a bank or a BOOM! stays for a moment)
@@ -684,7 +686,7 @@ const DigDigBoomTable = (() => {
   return {
     art: A.art, css: typeof DigDigBoomTheme === 'undefined' ? '' : DigDigBoomTheme, vars, front, screen,
     frontCue: t => (t.v.at === 'menu' && !t.v.s[0].help ? (h => ({ key: 'hero' + h.loop + '-' + h.n, ms: h.wait, run: t => { t.v.hero = heroStep(h); } }))(t.v.hero || Object.assign(heroStart(0), { wait: 900 })) : null),
-    cue: t => (!t.view.old ? null : [t.v.roll && { key: 'roll' + t.v.roll.key, ms: 2600, run: t => { t.v.roll = null; const m = gameOf(t.view); for (const i of here(t)) if (t.v.s[i].held) showBoard(t.v.s[i], m.runs[idOf(t.view, i)]); } }, ...here(t).map(i => cueFor(seat(t, i)))].filter(Boolean)),
+    cue: t => (!t.view.old ? null : [t.v.roll && { key: 'roll' + t.v.roll.key, ms: 3400, run: t => { t.v.roll = null; const m = gameOf(t.view); for (const i of here(t)) if (t.v.s[i].held) showBoard(t.v.s[i], m.runs[idOf(t.view, i)]); } }, ...here(t).map(i => cueFor(seat(t, i)))].filter(Boolean)),
     won(t) { if (!t.view || !t.view.old) return null; const m = gameOf(t.view), list = here(t); if (!m.result || !list.some(i => seat(t, i).panel === 'done')) return null;
       const w = m.result.winner, mine = list.some(i => idOf(t.view, i) === w), x = seat(t, list[0]); return { key: 'end' + m.seed, lost: !w || !mine, words: list.length > 1 ? (x.run.board.players.find(p => p.id === w) || { name: 'You' }).name + ' wins!' : 'You win!', note: 'The Crown is yours!' }; },
     after: (t, mv, before) => follow(t, before), fresh: (t, before) => follow(t, before), drawn: best, errors: () => '',

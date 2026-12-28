@@ -76,6 +76,7 @@
      t.tell()  every number that is counting up (t.count) is there at once      t.hold(on)  the next computer player waits for a tap      t.hurry()  it plays its turn out at once
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
      t.measure(key, inside)  t.ruler(look)  t.flicked(key)   sizes that follow from the page itself, and drawings that flick (scene-measure.js)
+     t.rolled(id)            has the die with rolls: { id } landed? (scene-dice.js)
      t.tips.on()  t.tips.set(on)                            first-time tips
      t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'fireworks', n: how many, ms: over how long, colours } (both: high: true, above everything), { kind: 'wave', each, times },
                            { kind: 'hop', of: pieces, size, ms, delays }, { kind: 'no', of: pieces } (it shakes its head), { kind: 'shake', zone, by, ms }, { kind: 'light', of }
@@ -186,7 +187,7 @@
   // (with sides: its face is drawn here, pips on a six-sided one, a number on the others, and it tumbles while the table rolls unless still)
   const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
   part('die', (p, c) => {
-    if (p.solid) { const D = TL.scene.dice, flies = c.rolling && !p.still && c.throws(p); return { cls: 'solid d' + p.sides + (flies ? ' thrown' : ''), attr: ` data-solid="${c.bind(p, 'solid')}"` + (p.value === undefined || p.value === null ? '' : ` data-value="${+p.value}"`), inner: D.picture(p) }; }
+    if (p.solid) { const D = TL.scene.dice, flies = c.throws(p); return { cls: 'solid d' + p.sides + (flies ? ' thrown' : ''), attr: ` data-solid="${c.bind(p, 'solid')}"` + (p.fling && !flies ? ' data-fling="1"' : '') + (p.value === undefined || p.value === null ? '' : ` data-value="${+p.value}"`), inner: D.picture(p) + (p.text ? rich(p.text) : '') }; }
     if (p.sides) {
       const on = c.rolling && !p.still, v = on ? 1 + Math.floor(Math.random() * p.sides) : p.value, none = v === undefined || v === null;
       return { cls: 'd' + p.sides + (on ? ' tumble' : ''), inner: p.sides === 6 ? `<span class="t-pips">${Array.from({ length: 9 }, (_, i) => `<i${(PIPS[v] || []).includes(i) ? ' class="on"' : ''}></i>`).join('')}</span>` : none ? '?' : String(v) };
@@ -320,10 +321,10 @@
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css) + TOUCH; doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
-    const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(), flicks = new Map(), cams = new Map();
+    const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(), flicks = new Map(), rolls = new Set(), cams = new Map();
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
     const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    let frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, toastOn = null, armed = null, armedT = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, rollFrom = null, tossing = null, playing, making = 0, just = null, first = true;
+    let frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, toastOn = null, armed = null, armedT = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, rollFrom = null, tossing = null, tosses = [], hand = null, flung = null, playing, making = 0, just = null, first = true;
 
     // ---- what the game's functions are handed ----
     // (what the status bar and the home bar of a tablet take off the screen)
@@ -356,7 +357,7 @@
       speed: () => (o.speed ? o.speed() : 1), still: () => !!(reducedQ && reducedQ.matches) || (o.speed ? o.speed() : 1) < 0.1,
       piece: (x, zone) => pieceOf(x, { name: zone || '' }, {}, 0), fx: list => effects(list),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(),
-      measure: (key, inside) => measured.measure(key, inside), ruler: look => measured.ruler(look), flicked: key => { const q = flicks.get(key); return !!q && q.done; },
+      measure: (key, inside) => measured.measure(key, inside), ruler: look => measured.ruler(look), flicked: key => { const q = flicks.get(key); return !!q && q.done; }, rolled: id => rolls.has(id) && !tosses.some(q => q.id === id),
       camera: (view, x) => TL.camera.create(view, Object.assign({ speed: t.speed, reduced: () => !!(reducedQ && reducedQ.matches) }, x || {}, x && typeof x.moves === 'function' ? { moves: (from, to) => x.moves(from, to, t) } : null)),
       // the one menu's rows: 'settings' | 'engine' (the engine's own rows; Undo comes first) | a part; look: of the rows the engine writes; icons: with their pictures
       menuRows: (rows, look, icons) => [].concat(...(rows.includes('engine') ? ['undo'] : []).concat(rows).map(r => (r === 'engine' || r === 'undo' ? (TL.menu ? TL.menu.items() : []).filter(x => (x.id === 'undo') === (r === 'undo')).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, why: x.off || undefined, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
@@ -374,7 +375,7 @@
 
     // ---- the drawing's side of a part ----
     const c = drawer({
-      size: key => TL.scene.drawn && TL.scene.drawn.size(key), get rolling() { return rolling; }, throws: p => !!(tossing && (!tossing.keys || tossing.keys.includes(p.key))), get t() { return t; }, get stage() { return S.stage; },
+      size: key => TL.scene.drawn && TL.scene.drawn.size(key), get rolling() { return rolling; }, throws: p => inAir(p), get t() { return t; }, get stage() { return S.stage; },
       piece: (x, p, i) => c.draw(pieceOf(x, p, {}, i)),
       flick: p => TL.scene.measured.flick(flicks, p, { still: t.still(), show: (n, args) => { const e = find(n.key); if (e) e.innerHTML = c.art(n.name, [].concat(args)); }, over: () => { if (R.isConnected) redraw(); } }),
       bumped(p) { const q = tallies.get(p.key); return q && Date.now() < q.bump ? 'bump' : ''; },
@@ -385,9 +386,9 @@
       // is it off, picked, waiting for its second tap?
       state(n, act) {
         const st = {}, k = n.confirm ? keyOf(n) : null;
-        if (act === 'tap') { st.off = !t.can(n.tap); st.can = !st.off; const list = G.tap[n.tap]; if (list && list[0].ui.confirm && armed === 'tap:' + n.tap) st.armed = true; }
-        if (act === 'pick') { const x = sel[n.pick]; st.off = !x || (x.targets && n.piece !== undefined && !x.targets.includes(n.piece)); st.picked = (picks[n.pick] || []).includes(n.value); }
-        if (act === 'commit') { const x = sel[n.commit], m = (picks[n.commit] || []).length; st.off = !x || m < x.min || m > x.max; }
+        if (act === 'tap') { st.off = !!tossing || !t.can(n.tap); st.can = !st.off; const list = G.tap[n.tap]; if (list && list[0].ui.confirm && armed === 'tap:' + n.tap) st.armed = true; }
+        if (act === 'pick') { const x = sel[n.pick]; st.off = !x || (x.targets && n.piece !== undefined && !x.targets.includes(n.piece)); st.picked = (picks[n.pick] || []).includes(n.takes === undefined ? n.value : n.takes); }
+        if (act === 'commit') { const x = sel[n.commit], m = (picks[n.commit] || []).length; st.off = !!tossing || !x || m < x.min || m > x.max; }
         if (n.confirm && armed === k) { st.armed = true; if (typeof n.confirm === 'string') st.words = n.confirm; }
         return st;
       },
@@ -409,7 +410,7 @@
       const n = f(Object.assign({}, info, { n: Number((/-(\d+)$/.exec(base) || [])[1]), copy: u ? u.copy : 0, comp, zone: p.name, index: i, hidden }), t); if (!n) return null;
       const act = ACTS.some(a => n[a] !== undefined), more = { key: n.key || String(info.id), piece: String(info.id) };
       if (!act && (G.tap[info.id] || n.why !== undefined)) more.tap = String(info.id);
-      if (!act && !more.tap) for (const [id, q] of Object.entries(sel)) { const k = (q.targets || []).indexOf(String(info.id)); if (k >= 0) { more.pick = id; more.value = q.values ? q.values[k] : info.id; } }
+      if (!act && !more.tap) for (const [id, q] of Object.entries(sel)) { const k = (q.targets || []).indexOf(String(info.id)); if (k >= 0) { more.pick = id; more.takes = q.values ? q.values[k] : info.id; } }
       return Object.assign({}, n, more);
     }
 
@@ -447,7 +448,7 @@
       if (S.drawn) S.drawn(t);
       if (film && !film.on && !telling) roll();
       if (later.length && !telling) { const list = later; later = []; effects(list); }
-      party(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling ? null : cue(t));
+      launch(); party(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling ? null : cue(t));
       rest();
     }
     // the page brought in line with the parts as they are now
@@ -622,7 +623,7 @@
     function render(f) {
       const text = JSON.stringify(f.view), outside = !making && text !== last, was = f.playing === playing && frame ? t.view : null;
       if (outside && rolling) settle();
-      if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); for (const q of tallies.values()) q.timers.forEach(clearTimeout); tallies.clear(); shows.clear(); cut(); covering = null; }
+      if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); for (const q of tallies.values()) q.timers.forEach(clearTimeout); tallies.clear(); shows.clear(); tosses.slice().forEach(catches); rolls.clear(); if (hand && hand.held) hand.held.stop(); hand = null; cut(); covering = null; }
       if (f.viewer >= 0) covering = null;
       frame = f; last = text; sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
@@ -644,16 +645,40 @@
         if (!ticking) picks = {};          // (what happens by the clock leaves alone what the player has picked)
         just = mv; telling++; try { if (S.after) S.after(t, mv, before, r); } finally { telling--; }
         const land = () => { telling++; try { if (S.landed) S.landed(t, mv, before, r); } finally { telling--; } };
-        if (S.roll && S.roll.when(mv, before)) { rolling = true; rollFrom = before; if (S.roll.sound) t.sound(S.roll.sound); const T = S.roll.throws; if (T) tossing = t.still() ? null : Object.assign({}, typeof T === 'function' ? T(t, mv, before) : null); else tick = setInterval(redraw, 90); rollT = setTimeout(() => { settle(); land(); redraw(); }, S.roll.ms * Math.max(.01, t.speed())); } else land();
+        if (S.roll && S.roll.when(mv, before)) { rolling = true; rollFrom = before; const T = S.roll.throws, lie = () => { settle(); land(); redraw(); }, throws = T && !t.still(); if (S.roll.sound && !throws) t.sound(S.roll.sound); if (throws) tossing = throwing(Object.assign({ ms: S.roll.ms, then: lie }, typeof T === 'function' ? T(t, mv, before) : null)); else { if (!T) tick = setInterval(redraw, 90); rollT = setTimeout(lie, T ? 10 : S.roll.ms * Math.max(.01, t.speed())); } } else land();
       }
       else { const E = S.errors, w = typeof E === 'function' ? E(r.error, mv, t) : (E || {})[r.error] || (E || {})['*'] || r.error; if (w) { t.toast(w); return r; } }
-      redraw(); if (r.ok && rolling && tossing && !tossing.go) toss(); return r;
+      redraw(); return r;
     }
-    function settle() { rolling = false; rollFrom = null; clearInterval(tick); clearTimeout(rollT); if (tossing && tossing.go) tossing.go.back(); tossing = null; }
-    // the solid dice on the table that this move throws (scene-dice.js)
-    function toss() {
-      const dice = own('solid').map(e => ({ e, n: nodes[+e.dataset.solid].n })).filter(q => q.n.key !== undefined && !q.n.still && c.throws(q.n)).map(({ e, n }) => ({ e, find: () => find(n.key), sides: n.sides, value: n.value, colour: n.colour, ink: n.ink }));
-      tossing.go = TL.scene.dice.toss(R, dice, { ms: S.roll.ms * t.speed(), from: tossing.from });
+    function settle() { rolling = false; rollFrom = null; clearInterval(tick); clearTimeout(rollT); if (tossing) catches(tossing); tossing = null; }
+    // ---- solid dice in the air and in the hand (scene-dice.js) ----
+    // a throw: { keys: which dice (none: every solid die there is that is not `still`), from, ms: how long it takes when no die is seen, then }. It begins with the next drawing, from where the dice lay before it
+    function throwing(q) { q.start = lying(); if (flung && (!q.keys || flung.dice.some(d => q.keys.map(String).includes(d.key)))) { q.flung = flung; flung = null; } tosses.push(q); return q; }
+    const lying = () => new Map([...R.querySelectorAll('.t-die.solid[data-key]')].filter(e => !e.closest('[data-fx]')).map(e => [e.dataset.key, Object.assign(TL.scene.dice.lies(R, e), { value: +e.dataset.value || 0 })]));
+    function inAir(p) {
+      if (p.key === undefined || p.still) return false; const k = String(p.key);
+      if (p.rolls && !rolls.has(p.rolls.id)) { rolls.add(p.rolls.id); if (!t.still()) throwing({ keys: [k], id: p.rolls.id, from: p.rolls.from }); }
+      return !!(hand && hand.keys.includes(k)) || tosses.some(q => !q.keys || q.keys.map(String).includes(k));
+    }
+    const diceOf = pass => own('solid').map(e => ({ e, n: nodes[+e.dataset.solid].n })).filter(q => q.n.key !== undefined && !q.n.still && pass(q.n)).map(({ e, n }) => ({ e, find: () => find(n.key), key: String(n.key), sides: n.sides, value: n.value, look: TL.scene.dice.looks(n) }));
+    function launch() {
+      for (const q of tosses.filter(q => !q.at)) {
+        const dice = diceOf(n => !q.keys || q.keys.map(String).includes(String(n.key))); q.at = Date.now();
+        if (dice.length) q.go = TL.scene.dice.toss(R, dice, { from: q.from, start: q.start, flung: q.flung, speed: t.speed(), sound: t.sound });
+        q.timer = setTimeout(() => landed(q), q.go ? q.go.ms : (q.ms || 0) * t.speed());
+      }
+    }
+    function catches(q) { clearTimeout(q.timer); if (q.go) q.go.back(); tosses = tosses.filter(x => x !== q); }
+    function landed(q) { if (!tosses.includes(q)) return; catches(q); if (!R.isConnected) return; if (q.then) q.then(); else redraw(); }
+    // a die with `fling`: the finger takes it up, with every other die of the same hand, and lets them go
+    const spot = e => { const o = R.getBoundingClientRect(), z = o.width / (R.clientWidth || o.width || 1) || 1; return { x: (e.clientX - o.left) / z, y: (e.clientY - o.top) / z }; };
+    function takeUp(e) {
+      const n = hand.n, dice = diceOf(q => q.fling && q.hand === n.hand); hand.keys = dice.map(d => d.key); hand.held = TL.scene.dice.grab(R, dice, spot(e), t.sound); try { R.setPointerCapture(e.pointerId); } catch (_) { /* (no such finger any more) */ } redraw();          // (the table holds on to the finger: also past the edge of the screen, and when the part under it is drawn again)
+    }
+    function letGo(e, on) {
+      const h = hand; hand = null; if (!h.held) return; skip = true;
+      if (on) { h.held.move(spot(e)); flung = h.held.let(); const f = h.n.fling === true ? h.n : h.n.fling, act = ACTS.find(a => f[a] !== undefined); if (act) run({ n: f, act }, e); flung = null; }
+      h.held.stop(); redraw();
     }
     const setPath = (args, path, v) => { const out = JSON.parse(JSON.stringify(args || {})), ks = path.split('.'); let x = out; for (const k of ks.slice(0, -1)) x = x[k] = Object.assign({}, x[k]); x[ks[ks.length - 1]] = v; return out; };
     function start(g) { if (o.front && S.motion) arriving = TL.motion.snap(R, '[data-piece]'); const a = Object.assign({ action: 'new' }, typeof g === 'function' ? g(t) : g); if (o.front) { o.resolve(a); return; } if (ending) { const e = ending; ending = null; e.resolve(a); return; } if (o.onAgain) o.onAgain(); }
@@ -666,7 +691,7 @@
           if (list[0].ui.confirm && armed !== 'tap:' + n.tap) { armed = 'tap:' + n.tap; redraw(); return; }
           make(list[0]);
         },
-        pick() { const p = picks[n.pick] = picks[n.pick] || [], i = p.indexOf(n.value), q = sel[n.pick]; if (i >= 0) p.splice(i, 1); else if (p.length < q.max) p.push(n.value); else if (q.max === 1) picks[n.pick] = [n.value]; redraw(); },
+        pick() { const v = n.takes === undefined ? n.value : n.takes, p = picks[n.pick] = picks[n.pick] || [], i = p.indexOf(v), q = sel[n.pick]; if (i >= 0) p.splice(i, 1); else if (p.length < q.max) p.push(v); else if (q.max === 1) picks[n.pick] = [v]; redraw(); },
         commit() { const q = sel[n.commit]; make(Object.assign({}, q.mv, { args: setPath(q.mv.args, q.arg, q.inOrder ? (q.values || q.targets).filter(v => (picks[n.commit] || []).includes(v)) : (picks[n.commit] || []).slice()) }), undefined, true); },
         move: () => make(n.move, n.seat), set: () => t.set(n.set), open: () => t.open(n.open, n.arg, n.over), close: () => t.close(), run: () => { n.run(t, ev); redraw(); }, why: () => t.toast(n.why), go: () => { sheet = null; start(n.go); },
         do() {
@@ -704,7 +729,9 @@
     const under = e => { const g = goal(e); R.querySelectorAll('.t-over').forEach(x => { if (!g || x !== g.h) x.classList.remove('t-over'); }); if (g) g.h.classList.add('t-over'); };
     const quick = x => x && x.n.quick;          // (a part that answers as the finger lands, not as it lifts)
     R.addEventListener('pointerdown', e => {
-      if (e.button > 0) return; skip = false; const h = at(e), x = h && nodes[+h.dataset.n]; if (film && !(film.x.lets && h)) return;
+      if (e.button > 0 || hand) return; skip = false; const h = at(e), x = h && nodes[+h.dataset.n]; if (film && !(film.x.lets && h)) return;
+      if (!h && tosses.some(q => q.go && Date.now() - q.at > 300)) { skip = true; for (const q of tosses.slice()) if (q.go) landed(q); return; }          // (a tap on nothing while dice roll: they lie there at once)
+      const fd = e.target.closest('[data-fling]'); if (fd && !fd.closest('[data-fx]') && !t.still()) { hand = { id: e.pointerId, x: e.clientX, y: e.clientY, n: nodes[+fd.dataset.solid].n, keys: [] }; return; }
       if (quick(x) === true) { skip = true; e.preventDefault(); run(x, e); return; }
       if (x && x.n.quick === 'lift') { lifts.set(e.pointerId, { h, x: e.clientX, y: e.clientY }); return; }
       const sl = e.pointerType === 'mouse' && e.target.closest('[data-side]'); pull = sl ? { el: sl, x: e.clientX, from: sl.scrollLeft, on: false } : null;
@@ -713,6 +740,7 @@
       const p = e.target.closest('[data-piece]'); if (p && (G.draggable.has(p.dataset.piece) || p.closest('[data-order]'))) press = { id: e.pointerId, x: e.clientX, y: e.clientY, el: p, piece: p.dataset.piece };
     });
     R.addEventListener('pointermove', e => {
+      if (hand) { if (e.pointerId === hand.id) { if (hand.held) hand.held.move(spot(e)); else if (Math.hypot(e.clientX - hand.x, e.clientY - hand.y) > 10) takeUp(e); } return; }
       if (holdAt && Math.hypot(e.clientX - holdAt.x, e.clientY - holdAt.y) >= 10) { clearTimeout(holdT); holdAt = null; }
       if (pull && !ghost) { if (Math.abs(e.clientX - pull.x) > 5 && !press) pull.on = true; if (pull.on) { pull.el.scrollLeft = pull.from - (e.clientX - pull.x); return; } }
       if (!press || e.pointerId !== press.id) return;
@@ -729,6 +757,7 @@
     });
     const CSS_ESC = s => String(s).replace(/["\\]/g, '\\$&');
     const drop = e => {
+      if (hand) { if (e.pointerId === hand.id) letGo(e, e.type === 'pointerup'); return; }
       clearTimeout(holdT); holdAt = null; const pl = pull, sw = swipe; pull = swipe = null; if (pl && pl.on) { press = null; skip = true; return; }
       if (sw && !ghost && e.type === 'pointerup') { const dx = e.clientX - sw.x; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - sw.y) * 1.4) { press = null; skip = true; sw.n.swipe(t, dx < 0 ? 1 : -1); redraw(); return; } }
       const l = lifts.get(e.pointerId); if (l) { lifts.delete(e.pointerId); if (e.type === 'pointerup' && l.h.isConnected && l.h.dataset.n && Math.hypot(e.clientX - l.x, e.clientY - l.y) <= 12) { skip = true; run(nodes[+l.h.dataset.n], e); } return; }
@@ -739,7 +768,7 @@
       if (S.drag && S.drag.drop && S.drag.drop(t, p.piece, g ? g.move : null, g && g.h.dataset.target) === false) { redraw(); return; }          // (the game says no: it asks first, say)
       if (g) make(g.move); else redraw();
     };
-    R.addEventListener('pointerup', drop); R.addEventListener('pointercancel', drop);
+    R.addEventListener('pointerup', drop); R.addEventListener('pointercancel', drop); R.addEventListener('lostpointercapture', e => { if (hand && hand.held && e.pointerId === hand.id) letGo(e, false); });
     R.addEventListener('click', e => {
       if (skip) { skip = false; return; }
       const h = at(e); if (film && !(film.x.lets && h && !(nodes[+h.dataset.n].n.self && e.target !== h))) { wrap(); return; } if (!h) { if (S.nothing && !sheet && !note) S.nothing(t, e); return; }          // (beside a first-time tip nothing goes on: it is read first)
@@ -772,7 +801,7 @@
       cover: S.cover ? (name, seat) => (S.cover(t, seat) === false ? Promise.resolve() : new Promise(resolve => { covering = { name, seat, resolve }; if (!making) redraw(); })) : null,
       // the end of the game: the screen shows it (t.ending: its words, what was won), until Play again or the main menu
       end: (text, ctx) => new Promise(resolve => { ending = Object.assign({ resolve, text }, ctx); if (S.hints) store.set(HINTS + 'games-finished', (+store.get(HINTS + 'games-finished') || 0) + 1); redraw(); }),
-      destroy() { doc.removeEventListener('visibilitychange', rest); if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); calm(); for (const q of flicks.values()) clearInterval(q.timer); clearInterval(beatT); settle(); R.remove(); shown.splice(shown.indexOf(me), 1); },
+      destroy() { doc.removeEventListener('visibilitychange', rest); if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); calm(); for (const q of flicks.values()) clearInterval(q.timer); clearInterval(beatT); settle(); tosses.slice().forEach(catches); if (hand && hand.held) hand.held.stop(); R.remove(); shown.splice(shown.indexOf(me), 1); },
     };
     shown.push(me); return me;
   }

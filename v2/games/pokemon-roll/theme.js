@@ -134,8 +134,7 @@ const PokemonRollTheme = String.raw`
 .die.sel { transform:translateY(-10px) scale(1.1);box-shadow:0 0 0 5px var(--gold),0 12px 0 #0006; }
 .die.used { opacity:.4; }
 .die.foe { background:#7b1e1e;color:#fff;border-color:#2a0e0e; }
-.die.tumble { animation:tumble .75s cubic-bezier(.3,.7,.4,1); }
-@keyframes tumble { 0%{transform:translateY(-90px) rotate(0) scale(.5);opacity:0}25%{opacity:1}50%{transform:translateY(0) rotate(400deg) scale(1.15)}65%{transform:translateY(-26px) rotate(520deg) scale(1.05)}82%{transform:translateY(0) rotate(680deg)}92%{transform:translateY(-6px) rotate(715deg)}100%{transform:none} }
+.die.solid { background:none;border:0;box-shadow:none; } .die.solid > svg { transform:scale(1.32); } .die.solid.sel { filter:drop-shadow(0 0 4px var(--gold)) drop-shadow(0 0 7px var(--gold)); }
 .rollhint { animation:blink 1.2s ease-in-out infinite; }
 @keyframes blink { 50%{opacity:.45} }
 .acts { display:flex;gap:10px;justify-content:center;align-items:center; }

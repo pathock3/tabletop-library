@@ -36,7 +36,6 @@ const DigDigBoomArt = (() => {
     sym,
     gem: (i, size, style = '') => { const g = D.gems[i % D.gems.length]; return `<svg viewBox="0 0 24 24" style="--g:${g.color};--gl:${g.light};--gd:${g.dark};width:${size};height:${size};flex:none;${style}">${SYM['gem-' + g.cut]}</svg>`; },
     // a ten-sided die, as you see it looking down at one: n, the number it shows ('' for a blank one); word: D10 on a blank one that waits
-    d10: (n, word) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="dbody" d="M50 4 L91 27 L91 73 L50 96 L9 73 L9 27 Z"/><path class="dfacet" d="M50 13 L83 32 L83 68 L50 87 L17 68 L17 32 Z"/>${word ? `<text class="dword" x="50" y="60" text-anchor="middle">${esc(word)}</text>` : ''}<text class="dnum${String(n) === '10' ? ' ten' : ''}" x="50" y="66" text-anchor="middle">${esc(n)}</text></svg>`,
     // the roll a card needs, in the same die
     power: n => `<svg viewBox="0 0 100 100" style="width:100%;height:100%;filter:drop-shadow(0 ${u(2)} 0 rgba(0,0,0,.35))" aria-hidden="true"><path d="M50 4 L91 27 L91 73 L50 96 L9 73 L9 27 Z" fill="#fffaf0" stroke="#14110e" stroke-width="7" stroke-linejoin="round"/><path d="M50 14 L82 33 L82 67 L50 86 L18 67 L18 33 Z" fill="none" stroke="#14110e" stroke-width="2.5" opacity=".3"/><text x="50" y="${n > 9 ? 63 : 66}" text-anchor="middle" font-size="${n > 9 ? 44 : 58}" font-weight="900" fill="#14110e" font-family="inherit">${n}</text></svg>`,
   };

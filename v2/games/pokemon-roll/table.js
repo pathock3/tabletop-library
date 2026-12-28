@@ -15,6 +15,7 @@ const PokemonRollTable = (() => {
 
   // ---------------- small words ----------------
   const box = (look, kids, o) => Object.assign({ is: 'box', look, kids }, o), text = (words, look, o) => Object.assign({ is: 'text', text: words, look }, o), btn = (words, look, o) => Object.assign({ is: 'button', text: words, look }, o);
+  const die = (value, look = '', o) => Object.assign({ is: 'die', solid: true, sides: 6, digits: true, value, colour: '#ffffff', ink: '#1b1b2b', look: 'die' + look }, o);          // (a real die with numbers: engine/scene-dice.js)
   const pic = (src, look, o) => Object.assign({ is: 'art', src, look }, o), draw = (name, args, look, o) => Object.assign({ is: 'art', name, args: [].concat(args), look }, o);
   const sm = x => box('sm', x), png = x => 'data:image/png;base64,' + x, who = id => png(D.trainerArt[id]);
   const mon = (id, sh) => png((D.art[C[id].dex] || D.art[1])[sh ? 's' : 'n']), el = k => D.elements[k] || D.elements.Normal, big1 = w => w[0].toUpperCase() + w.slice(1);
@@ -378,10 +379,12 @@ const PokemonRollTable = (() => {
   }
   // your dice, the highest first; the ones thrown again come after the others, so they never trade places with the dice you kept
   function myDice(t, S) {
-    const b = S.b, v = t.v, hd = b.dice[0], used = E.assignedDice(b, 0), lk = (b.locked && b.locked[0]) || {}, fx = (b.fixed && b.fixed[0]) || {}; if (S.wait || !(S.assign || S.done || S.p) || !hd.length) return null;
-    return hd.map((x, i) => [x, i]).sort((x, y) => (S.rolling ? x[1] - y[1] : (lk[x[1]] ? 1 : 0) - (lk[y[1]] ? 1 : 0) || y[0] - x[0] || x[1] - y[1])).map(([x, i]) => { const spin = S.rolling && (!v.thrown || v.thrown.includes(i)), free = S.assign && !S.rolling && !fx[i];
-      return box('die' + (v.die === i ? ' sel' : '') + (used.has(i) ? ' used' : '') + (spin ? ' tumble' : ''), spin ? '' : String(x), Object.assign({ key: 'die' + i }, free ? { piece: used.has(i) ? undefined : 'die#' + (i + 1), run: t => { if (t.v.tweak != null) { const uid = t.v.tweak; t.v.tweak = null; act(t, { t: 'tweak', side: 0, uid, die: i }); } else t.v.die = t.v.die === i ? null : i; } } : null)); });
+    const b = S.b, v = t.v, hd = b.dice[0], used = E.assignedDice(b, 0), lk = (b.locked && b.locked[0]) || {}, fx = (b.fixed && b.fixed[0]) || {}; if (!(S.wait || S.assign || S.done || S.p) || !hd.length) return null;
+    if (S.wait) return hd.map((_, i) => die(null, '', { key: 'die' + i, fling: { run: rollAll } }));          // (not rolled yet: they lie there to be flung, or a tap anywhere rolls them)
+    return hd.map((x, i) => [x, i]).sort((x, y) => (lk[x[1]] ? 1 : 0) - (lk[y[1]] ? 1 : 0) || y[0] - x[0] || x[1] - y[1]).map(([x, i]) => { const free = S.assign && !S.rolling && !fx[i];
+      return die(x, (v.die === i ? ' sel' : '') + (used.has(i) ? ' used' : ''), Object.assign({ key: 'die' + i }, free ? { piece: used.has(i) ? undefined : 'die#' + (i + 1), run: t => { if (t.v.tweak != null) { const uid = t.v.tweak; t.v.tweak = null; act(t, { t: 'tweak', side: 0, uid, die: i }); } else t.v.die = t.v.die === i ? null : i; } } : null)); });
   }
+  const rollAll = t => { if (!t.v.returning && !t.v.slide) { t.v.thrown = null; act(t, { t: 'rollseen' }); } };
   const leaveButton = S => btn('🏃', 'ib', { key: 'leave', label: 'Leave', confirm: 'Flee?', within: 3000, run: t => act(t, S.next ? { t: 'next' } : { t: 'forfeit' }) }), menuButton = t => t.menuButton('ib', { key: 'menu', open: 'menu' });
   const stepIn = (from, key) => ({ keys: [{ transform: `translateX(${from * 135}%)` }, { transform: 'none' }], ms: 520, ease: 'steps(7, end)' });          // (trainers step in as they did in the old games)
   const face = n => (D.trainerArt[n.art || n.id] ? who(n.art || n.id) : null);
@@ -480,7 +483,7 @@ const PokemonRollTable = (() => {
     const on = g.phase === 'won' ? 'Hall of Fame' : 'Continue', leave = o => btn(on, 'btn big', Object.assign({ key: 'on', run: t => act(t, { t: 'done' }) }, o)), rec = (keep('recorded') || {})[recKey(g)];
     const team = !!(r.levelUp || r.evolve || r.legend || r.pick || r.took), page = (kids, key) => box('scr full', [box('center mid', kids)], { key });
     if (!onTeam(t, g)) return page([box('banner', ended(n) ? 'CHAMPION!' : 'Victory!'),
-      speech(n, n.say || 'Well fought!', r.newDie || r.keepDie ? box('gift', [box('die', '6'), box('says', [`${n.name} ${r.newDie ? 'hands you a die' : 'lets you keep the die'}. `, box('ital', '“' + D.dieLine + '”')])]) : null),
+      speech(n, n.say || 'Well fought!', r.newDie || r.keepDie ? box('gift', [die(6), box('says', [`${n.name} ${r.newDie ? 'hands you a die' : 'lets you keep the die'}. `, box('ital', '“' + D.dieLine + '”')])]) : null),
       rec ? box('turnsline', [`${ended(n) ? 'You beat the game' : 'You beat ' + n.name} in `, box('b', `${rec.turns} turn${rec.turns === 1 ? '' : 's'}`), rec.newBest ? [' ', box('nb', 'New best!')] : rec.best != null ? [' ', box('pb', `(best ${rec.best})`)] : null]) : null,
       team ? btn('Continue', 'btn big', { key: 'team', run: t => { t.v.resFor = g.turn + ':' + r.node; } }) : leave()], 'thanks');
     // the cards you choose between are as big as they can be while all of them fit on the screen at once
@@ -580,7 +583,7 @@ const PokemonRollTable = (() => {
     },
     help: t => sheet(panel([h2('How to play'),
       ...[[['10', '4.2'].map((id, i) => [i ? box('vs', 'VS') : null, pic(mon(id, 0), 'pix h64')]), 'Put your Pokémon down', 'Take turns with the wild Pokémon. Each of your cards faces one of theirs.'],
-        [[3, 6, 1].map(n => box('die', String(n))).concat(box('arrow', '➜'), box('hs hsd', [pic(mon('4.2', 0), 'pix h64'), box('die small', '6')])), 'Roll the dice and give them out', 'Each number is a different move on the card. Then tap the side bar to play the round.'],
+        [[3, 6, 1].map(n => die(n)).concat(box('arrow', '➜'), box('hs hsd', [pic(mon('4.2', 0), 'pix h64'), die(6, ' small')])), 'Roll the dice and give them out', 'Each number is a different move on the card. Then tap the side bar to play the round.'],
         [['L1', 'B1', 'B2'].map((id, i) => [i ? box('arrow', '➜') : null, box('hmap', draw('scene', node(id)))]), 'Win cards and beat the gym leaders', 'Collect Pokémon, earn more dice, and beat Lance to become Champion.']]
         .map(([show, head, words], i) => box('hstep', [box('hn', String(i + 1)), box('hvis', box('hv', show)), box('ht', [box('b', head), box('words', words)])])), close('Done', 'btn')], 'hbox howto')),
     // the Pokédex: a toggle only dims the ones that do not match it
@@ -727,9 +730,9 @@ const PokemonRollTable = (() => {
     // a touch that is on nothing: the dice, the next round, or the rest of the cards that are coming
     nothing(t) {
       const g = t.view.g, b = g && g.phase === 'battle' ? g.battle : null; if (seqAll(t)) { t.redraw(); return; } if (!b) return; const S = scene(t, g);
-      if (S.wait && !t.v.returning && !t.v.slide) { t.v.thrown = null; act(t, { t: 'rollseen' }); } else if (S.next && !t.tip) act(t, { t: 'next' });
+      if (S.wait && !t.v.returning && !t.v.slide) rollAll(t); else if (S.next && !t.tip) act(t, { t: 'next' });
     },
-    roll: { ms: 700, when: mv => mv.move === 'act' && (mv.args.a.t === 'rollseen' || mv.args.a.t === 'reroll') },
+    roll: { ms: 700, throws: t => ({ keys: t.v.thrown ? t.v.thrown.map(i => 'die' + i) : undefined }), when: mv => mv.move === 'act' && (mv.args.a.t === 'rollseen' || mv.args.a.t === 'reroll') },
     landed(t, mv) { if (mv.move === 'act' && mv.args.a.t === 'rollseen') t.v.due = 'dice'; },
     after(t, mv, before) {
       const v = t.v, a = mv.move === 'act' ? mv.args.a : { t: mv.move }, g = t.view.g, b = g.phase === 'battle' ? g.battle : null, was = before.g.phase === 'battle' ? before.g.battle : null; v.n++;
@@ -776,7 +779,7 @@ const PokemonRollTable = (() => {
     camera: { places: PLACES, at: t => { const g = t.view && t.view.g; return g && PLACES[g.phase] ? g.phase : null; }, moves: (from, to, t) => (from === 'map' && to === 'battle' && t.v.swept ? 'cut' : { 'map>battle': 'wipe-thump', 'battle>result': 'fade', 'result>battle': 'fade', 'battle>won': 'thump', 'result>won': 'thump' }[from + '>' + to]) },          // (once the map has been swept away, the battle is there)
     // a card or a die under a finger: where it can go lights up, and what it is let go on decides
     drag: {
-      ghost: (t, piece) => (/^die#/.test(piece) ? box('die ghost', String(t.view.g.battle.dice[0][+piece.slice(4) - 1])) : null),
+      ghost: (t, piece) => (/^die#/.test(piece) ? die(t.view.g.battle.dice[0][+piece.slice(4) - 1], ' ghost') : null),
       lift(t, piece) { const b = t.view.g.battle, c = E.handOf(b, 0).find(c => handPiece(c) === piece); if (b.stage === 'place') { t.v.sel = c ? handId(c) : null; t.v.psel = null; } },
       drop(t, piece, move, target) {
         const v = t.v, b = t.view.g.battle, spot = /^slot:field:(\d+):0$/.exec(target || ''), gap = /^gap:field:(\d+)$/.exec(target || '');

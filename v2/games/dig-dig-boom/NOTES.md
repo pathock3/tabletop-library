@@ -56,6 +56,7 @@ What differs from the screen before it (December 21 to 26):
 ### Different from v1
 
 - The Escape Bonus is rolled by the engine as the round ends; the tally still shows it when its die lands.
+- The die is the engine's solid ten-sided die (Patrick, December 28, 2026): tap Tap to roll, or fling the die on it. The result, the cards it lights up and the damage appear once it lies still (`inAir` in `table.js`); in a two-player game each side's die rolls on its own. The Escape Bonus die is thrown too.
 - A game is saved by the engine (one game, solo or two players). A reload goes straight back to the step your game is at (the Prep screen,
   your Dig, the end; `reload: 'table'`), not to a Leaderboard playback that was showing; a fresh visit shows Continue on the front screen.
 
