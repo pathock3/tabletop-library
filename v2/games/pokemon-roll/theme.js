@@ -257,8 +257,7 @@ const PokemonRollTheme = String.raw`
 .tip .t-button { margin-top:8px; }
 @media (max-height:600px) { .center { gap:8px; } }
 @media (max-height:760px) { .logo { font-size:42px; } .logo .small { font-size:20px; } .sprites img { width:64px;height:64px; } .center { gap:10px; } .btn.big { min-height:60px;font-size:24px; } }
-.libback { position:absolute;z-index:5;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 8px);display:inline-flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;min-height:44px;border-radius:99px;background:#0a1229d9;border:2px solid var(--gold);color:#fff;font-size:16px;font-weight:800;text-decoration:none; }
-.libback .chev { font-size:22px;line-height:1;color:var(--gold); }
+.libback { background:#0a1229d9;border-color:var(--gold);color:#fff; }
 .card .f.elm { background:var(--mb);box-shadow:inset 3px 0 0 var(--mc); }
 .card .f .me { flex:none;margin-left:auto;font-size:.85em;line-height:1; }
 .card .f.elm.hot { background:#ffe46b; }

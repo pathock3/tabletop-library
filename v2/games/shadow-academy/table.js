@@ -57,8 +57,10 @@ const ShadowAcademyTable = (() => {
     }, { look: [look, c.kind, free ? 'can' : '', t.v.sel === p ? 'sel' : '', aim ? 'aim' : '', t.v.aim && !aim ? 'dim' : ''].filter(Boolean).join(' '), style: { '--e': tint(c) }, target: p, run: () => touch(t, p), label: c.name });
   }
   const back = (t, look) => t.card({ pic: '🌙' }, { look: look + ' down' });
-  const small = (p, t) => (p.hidden ? back(t, 'mini') : face(t, p.id, 'mini', { bar: true }));
-  const inWild = mine => (p, t) => (p.hidden ? back(t, 'belt') : face(t, p.id, 'belt' + (mine ? '' : ' far') + (p.index === R.belt - 1 ? ' last' : ''), { price: true, dmg: mine }));
+  // a card that was face down a moment ago (on top of the deck, in the rival's hand) turns over as it comes in
+  const turning = (part, t, look, yes) => (yes ? Object.assign(part, { enter: { ms: 460, keys: [{ transform: 'perspective(700px) rotateY(180deg)' }, { transform: 'perspective(700px) rotateY(0deg)' }], back: back(t, look) } }) : part), entered = (t, p) => !!t.v.came && t.v.came.includes(p);
+  const small = (p, t) => (p.hidden ? back(t, 'mini') : turning(face(t, p.id, 'mini', { bar: true }), t, 'mini', entered(t, p.id)));
+  const inWild = mine => (p, t) => (p.hidden ? back(t, 'belt') : turning(face(t, p.id, 'belt' + (mine ? '' : ' far') + (p.index === R.belt - 1 ? ' last' : ''), { price: true, dmg: mine }), t, 'belt' + (mine ? '' : ' far'), p.index === 0));
   // the one that has just left the wild: still for sale until the next one covers it
   const gone = (t, seat, p) => (p ? Object.assign(face(t, p, 'belt gone' + (seat === t.me ? '' : ' far'), { price: true, dmg: seat === t.me }), { key: p, piece: p }) : t.card({ name: 'Last chance' }, { look: 'belt gone none' + (seat === t.me ? '' : ' far'), empty: true }));
   const inHand = (p, t) => (p.hidden ? back(t, 'held') : face(t, p.id, 'held'));
@@ -274,8 +276,8 @@ Recruit creatures from your wild, and break through your rival\u2019s shields.
   return {
     versus: { now: true, start: t => start(choices(t)) },          // (Play online: a friend takes the rival's place)
     css: typeof ShadowAcademyTheme === 'string' ? ShadowAcademyTheme : '', art: { cover }, pieces: { '*': small }, screen, front, sheets, menu, sizes, tip, tipNote: 'Tap to close', fx,
-    vars: { sel: null, aim: null },
-    after(t) { t.v.sel = t.v.aim = null; },
+    vars: { sel: null, aim: null, came: null },
+    after(t, m, before) { t.v.sel = t.v.aim = null; const n = ((before && before.told) || []).reduce((k, e) => Math.max(k, e.n), 0); t.v.came = (t.view.told || []).filter(e => e.n > n && e.what === 'enter' && e.seat !== t.me).map(e => e.card); },
     fresh(t) { t.v.sel = t.v.aim = null; },
     errors: (text) => text[0].toUpperCase() + text.slice(1) + '.',
     motion: { ms: 420, enter: 'fade' },

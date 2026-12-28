@@ -25,8 +25,7 @@ const ThisMeansWarTheme = String.raw`
 .big.go { background: linear-gradient(#e2503a, #a82114); border-color: #ffb09c; font-size: 24px; min-height: 64px; } .big.dull { opacity: .35; }
 .big.ghost { background: rgba(0,0,0,.28); box-shadow: none; }
 
-.libback { position: absolute; z-index: 3; left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 8px); display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px 10px 12px; min-height: 44px; border-radius: 99px; background: rgba(20,12,6,.8); border: 2px solid var(--gold); color: var(--text); font-size: 16px; font-weight: 800; text-decoration: none; }
-.libback .t-text { font-size: 22px; line-height: 1; color: var(--gold); }
+.libback { background: rgba(20,12,6,.8); border-color: var(--gold); color: var(--text); }
 /* ---- the table ---- */
 .topbar { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: flex-end; position: relative; flex: none; }
 .chip { min-width: 46px; height: 46px; padding: 0 16px; border-radius: 23px; background: linear-gradient(#7a4e28, #4d2f16); border: 2px solid #e0b052; font-size: 17px; font-weight: 800; box-shadow: 0 3px 0 #20110a; }
@@ -67,12 +66,12 @@ const ThisMeansWarTheme = String.raw`
 .reveal { position: absolute; inset: 0; z-index: 50; background: rgba(8,5,3,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; }
 .revtxt.top { font-size: 22px; font-weight: 800; text-align: center; max-width: 480px; }
 .revtxt.bot { text-align: center; opacity: 0; animation: fadein .5s 2.1s forwards; } .revtxt .res { font-size: 34px; font-weight: 900; color: var(--gold); } .revtxt .small { display: inline; color: var(--dim); font-size: 15px; }
-.flipper { position: relative; width: 230px; height: 290px; perspective: 900px; transform-style: preserve-3d; animation: shake .5s .5s 2, flip 1.1s 1.2s forwards cubic-bezier(.3,1.4,.5,1); }
-.face { position: absolute; inset: 0; border-radius: 22px; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 6px solid #e0b052; box-shadow: 0 14px 30px rgba(0,0,0,.7); }
-.face.front { background: linear-gradient(#cdbf99, #8d8061); } .face.front .t-art { width: 80%; } .face.front .q { position: absolute; bottom: 14px; font-size: 56px; font-weight: 900; color: #2f2418; opacity: .8; }
-.face.behind { transform: rotateY(180deg); background: radial-gradient(circle at 50% 40%, #fff6cf, #e9c35c); color: #3b230a; gap: 6px; } .no .face.behind { background: linear-gradient(#cfd3d8, #8f969e); } .face.behind .n { font-size: 32px; } .flagbig { font-size: 110px; line-height: 1; }
-.yes .face.behind { box-shadow: 0 0 40px 10px rgba(255,214,90,.85); }
-@keyframes flip { to { transform: rotateY(180deg); } } @keyframes shake { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } } @keyframes fadein { to { opacity: 1; } }
+.flipper { position: relative; width: 230px; height: 290px; animation: shake .5s .5s 2; }
+.face { position: relative; height: 100%; box-sizing: border-box; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 6px solid #e0b052; box-shadow: 0 14px 30px rgba(0,0,0,.7); }
+.face.shut { background: linear-gradient(#cdbf99, #8d8061); } .face.shut .t-art { width: 80%; } .face.shut .q { position: absolute; bottom: 14px; font-size: 56px; font-weight: 900; color: #2f2418; opacity: .8; }
+.face.found { background: radial-gradient(circle at 50% 40%, #fff6cf, #e9c35c); color: #3b230a; gap: 6px; } .no .face.found { background: linear-gradient(#cfd3d8, #8f969e); } .face.found .n { font-size: 32px; } .flagbig { font-size: 110px; line-height: 1; }
+.yes .face.found { box-shadow: 0 0 40px 10px rgba(255,214,90,.85); }
+@keyframes shake { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } } @keyframes fadein { to { opacity: 1; } }
 
 .pick { background: radial-gradient(ellipse at 50% 0, #3a2616, #140d08 80%); justify-content: flex-start; }
 .pick .topbar { margin-bottom: 0; }

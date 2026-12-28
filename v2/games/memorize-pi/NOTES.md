@@ -16,6 +16,6 @@ Patrick's memory app for the first 100 decimal places of pi, and the prototype o
 - **The missed card gets a red outline** when a run ends.
 - **No Undo button and no online rows** (the spec leaves out anything online; a flip is taken back by flipping again), so the menu does not have the engine's rows, and Settings leaves out the Undo rule.
 - **No sounds.**
-- Reset progress is in the ☰ menu on the grid and asks first. Settings also has the engine's own Reset game data.
+- **No ☰ on the grid** (Patrick, December 28, 2026: main menus are alike): How to play and Settings are buttons under Checkpoints and Gauntlet, and Reset progress is in Settings, under Reset game data (Progress). Sideways the buttons are on the left, under ‹ Library, and the cards on the right.
 
 Checked in a simulated browser only, not on a real iPad.

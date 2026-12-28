@@ -217,7 +217,7 @@ const TornTreasureTable = (() => {
       const kids = tid < 0 && lost !== undefined ? [t.art('gone', colour)] : [];
       if (tid >= 0) {
         const s = seen.get(tid), up = g.up.includes(tid) && g.tiles[tid].value !== null, x = s && !up ? s : g.tiles[tid], peeking = own && tid === g.peek, shown = up || peeking || !!s, lifts = !!t.marked('tile-' + tid) && !shown;
-        kids.push(t.art(shown ? 'map' : 'sand', shown ? [x, tid, tear(tid)] : [tid, ...TL.scene.hexAt([c.q, c.r]).map(n => n * U)], { key: 'tile-' + tid, look: ['tile', up || s ? 'up' : '', s ? 'seen' : '', peeking ? 'peek' : ''].filter(Boolean).join(' '), change: [shown, 'flipin', 320] }));
+        kids.push(t.sides(shown ? t.art('map', [x, tid, tear(tid)]) : null, t.art('sand', [tid, ...TL.scene.hexAt([c.q, c.r]).map(n => n * U)]), { key: 'tile-' + tid, up: shown, look: ['tile', up || s ? 'up' : '', s ? 'seen' : '', peeking ? 'peek' : ''].filter(Boolean).join(' ') }));
         if (up || s) kids.push(t.art('ring', up ? colour : COLORS[s.by])); else if (tid === g.peek) kids.push(t.art('ring', [colour, true], { key: 'ring-' + tid }), lifts ? t.art('eye') : null);
       }
       return t.space([c.q, c.r], { size: 1, key: 'cell-' + id, look: 'cell', kids, run: t => touchCell(t, id) });
@@ -334,7 +334,7 @@ const TornTreasureTable = (() => {
   const SEG = { look: 'seg', chip: 'opt' };
   function front(t) {
     const L = levels(t), beaten = L.filter(l => l.state === 'beaten').length, kept = t.saved && t.savedGame(), at = page => ({ set: { mode: page, page: kept ? 'resume' : page } });
-    const home = () => t.box([t.library('back libback'), t.grid([t.box(t.art('hero'), 'hero-art'), t.col([t.text('Torn\nTreasure', 'logo'), t.text('Peek. Flip. Match. Dig.', 'sub'), t.art('trail'),
+    const home = () => t.box([t.library('libback'), t.grid([t.box(t.art('hero'), 'hero-art'), t.col([t.text('Torn\nTreasure', 'logo'), t.text('Peek. Flip. Match. Dig.', 'sub'), t.art('trail'),
       t.button('**Campaign**', Object.assign({ look: 'mode primary row', kids: t.row(L.map(l => t.box(null, l.state === 'beaten' ? 'pip on' : 'pip')), { look: 'pips', label: `${beaten} of ${LV.length} opponents beaten` }) }, at('campaign'))), t.button('**Pass & Play**', Object.assign({ look: 'mode' }, at('pass'))),
       t.row([t.button('How to play', { look: 'ghost', open: 'help' }), t.button('Settings', { look: 'ghost', do: 'settings' })], 'ghostrow')], 'hero-menu')], 'sheet hero'), t.credits()], 'page home');
     const resume = () => { const s = kept.state, camp = campaign(s), other = camp !== (t.v.mode === 'campaign') ? (camp ? 'Campaign ' : 'Pass & Play ') : '', names = kept.players.map((p, i) => p.name || 'Player ' + (i + 1));

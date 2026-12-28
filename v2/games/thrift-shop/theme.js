@@ -17,7 +17,7 @@ const ThriftShopTheme = String.raw`
 .chip { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 17px; font-weight: 700; background: #ffffff14; border: 2px solid #ffffff30; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-align: center; }
 .chip.on { background: linear-gradient(#ffe6a0, #f2b63a); color: var(--ink); border-color: #fff3; }
 .choices { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
-.libback { position: absolute; z-index: 3; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); padding: 10px 16px; border-radius: 22px; background: #0008; border: 2px solid var(--gold-d); font-weight: 700; font-size: 16px; text-decoration: none; min-height: 44px; display: flex; align-items: center; }
+.libback { background: #12302fe6; border-color: var(--gold-d); }
 
 .scroll { flex: 1; min-height: 0; width: min(760px, 100%); overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; touch-action: pan-y; }
 .top { width: min(760px, 100%); display: flex; align-items: center; gap: 10px; min-height: 48px; }
@@ -55,8 +55,6 @@ const ThriftShopTheme = String.raw`
 .handwrap { display: flex; gap: 8px; }
 .handrow { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .hc { position: relative; border-radius: 12px; background: linear-gradient(170deg, #fff8e4, #ecdcae); color: var(--ink); border: 4px solid var(--t); min-width: 0; touch-action: none; box-shadow: 0 3px 0 #0006; }
-.hc.arrive { animation: arrive .4s; }
-@keyframes arrive { from { transform: translateY(60px) scale(.8); opacity: 0; } }
 .hc.t-before { box-shadow: -8px 0 0 -2px var(--gold); }
 .hc.t-after { box-shadow: 8px 0 0 -2px var(--gold); }
 .hc.played::after { content: "ON"; position: absolute; right: 6px; top: 4px; background: var(--ink); color: var(--gold); font-weight: 900; font-size: 11px; padding: 0 6px; border-radius: 8px; }
@@ -168,7 +166,7 @@ const ThriftShopTheme = String.raw`
 .rrow .code { display: block; font-size: 11px; color: #9fe3c8; user-select: text; -webkit-user-select: text; word-break: break-all; }
 .rrow .small { color: var(--gold); }
 .shopfront { padding: 0 0 0; gap: 0; justify-content: flex-start; background: radial-gradient(ellipse 80% 50% at 50% 38%, #3aa6a0 0%, #17595a 55%, #0f2a2b 100%); overflow: hidden; }
-.shopfront .libback { top: max(10px, env(safe-area-inset-top)); z-index: 8; }
+.shopfront .t-link.libback { z-index: 8; }
 .awning { width: 100%; height: clamp(54px, 9vh, 84px); flex: none; background: repeating-linear-gradient(90deg, #e0584f 0 36px, #fff6dc 36px 72px); position: relative; box-shadow: 0 6px 0 #0006; }
 .awning::after { content: ""; position: absolute; left: 0; right: 0; bottom: -17px; height: 18px; background: radial-gradient(circle at 18px 0, transparent 17px, transparent 17px), repeating-linear-gradient(90deg, #e0584f 0 36px, #fff6dc 36px 72px); -webkit-mask: radial-gradient(circle at 18px 0, #000 17px, transparent 18px) 0 0 / 36px 18px repeat-x; mask: radial-gradient(circle at 18px 0, #000 17px, transparent 18px) 0 0 / 36px 18px repeat-x; }
 .sign { position: relative; margin-top: 26px; width: min(560px, 90vw); padding: 14px 20px 12px; border-radius: 22px; background: linear-gradient(#1f6d70, #123f42); border: 5px solid #f2b63a; box-shadow: 0 8px 0 #0008, 0 0 40px #f2b63a55; text-align: center; flex: none; }
@@ -190,6 +188,7 @@ const ThriftShopTheme = String.raw`
 @keyframes bob { 50% { transform: translateY(-6px) rotate(-1deg); } }
 .tags { display: flex; gap: 12px; align-items: flex-end; justify-content: center; flex-wrap: wrap; padding: 10px 14px 6px; width: min(760px, 100%); flex: none; position: relative; z-index: 6; } .tags.four { width: min(1000px, 100%); }          /* (with Continue in it, still one row on a sideways iPad) */
 .tag { position: relative; min-height: 64px; min-width: 150px; padding: 8px 24px 8px 38px; background: linear-gradient(#fff6dc, #ecdcae); color: var(--ink); border: 3px solid #7a5410; border-radius: 6px 22px 22px 6px; font-size: 20px; font-weight: 900; box-shadow: 0 6px 0 #0008; display: flex; flex-direction: column; justify-content: center; text-align: left; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0); }
+.t-row.asks { display: flex; gap: 12px; } @media (max-width: 520px) { .t-row.asks { flex: 1 1 100%; } }
 .tag::before { content: ""; position: absolute; left: 10px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: #17595a; border: 3px solid #7a5410; }
 .tag b, .tag .w { font-family: var(--serif); }
 .tag small { font-size: 12px; font-weight: 800; color: #7a5410; letter-spacing: .5px; }

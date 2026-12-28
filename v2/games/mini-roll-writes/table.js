@@ -21,10 +21,10 @@ const MiniRollWritesTable = (() => {
     if (t.v.kind) return setup(t, t.v.kind);
     const kept = t.savedGame(), k = kept && kept.state.g && kept.state.g.kind;
     return t.screen([
-      t.library('libback'), t.button('Settings', { look: 'gear', do: 'settings' }), t.art('hat', [], 'banner'),
+      t.library('libback'), t.art('hat', [], 'banner'),
       t.title(D.title), t.text('Four tiny dice games for two wizards', 'sub'), kept && !kept.over ? btn(t, 'Continue' + (G[k] ? ' ' + G[k].title : ''), { do: 'continue' }, 'gold') : null,
       t.grid(Object.keys(G).map(id => t.button(null, { look: 'tile', set: { kind: id }, kids: [t.token('2 players', 'two'), t.text(G[id].icon, 'ic'), t.box([t.token(G[id].title, 'name'), t.token(G[id].tag, 'tag')], 'words')] })), 'tiles'),
-      t.credits(),
+      t.row([btn(t, 'How to play', { open: 'helps' }), btn(t, 'Settings', { do: 'settings' })], 'asks'), t.credits(),
     ], { look: 'menu', whole: true, grow: 1.35 });
   }
   function setup(t, k) {
@@ -85,7 +85,7 @@ const MiniRollWritesTable = (() => {
   // ---------------- Target Practice ----------------
   function targets(t, s) {
     const my = mine(t, s), me = at(t, s), foe = other(me), deciding = s.phase === 'decide', hit = deciding ? E.tpHitIndex(s) : -1, keep = t.v.keep;
-    const row = (seat, aimed) => t.grid(G.tp.cards.map((c, i) => { const down = s.flipped[seat][i], glow = aimed && !down && (hit === i || (s.phase === 'told' && s.last.hit === i)); return t.card({ n: c.join('/') }, Object.assign({ key: `target-${seat}-${i}`, down, look: glow ? 'glow' : '' }, glow && my ? act({ t: 'take' }) : {})); }), 'cards');
+    const row = (seat, aimed) => t.grid(G.tp.cards.map((c, i) => { const down = s.flipped[seat][i], glow = aimed && !down && (hit === i || (s.phase === 'told' && s.last.hit === i)); return t.sides(t.card({ n: c.join('/') }), t.card({ n: c.join('/') }, { down: true }), Object.assign({ key: `target-${seat}-${i}`, up: !down, look: 'target' + (glow ? ' glow' : '') }, glow && my ? act({ t: 'take' }) : {})); }), 'cards');
     // (the dice as they lie, or as they will land; a die that was kept does not move)
     const now = s.flying || s, d = now.dice || (now.last && now.last.dice) || [1, 2], waiting = s.phase === 'roll', again = my && deciding && s.left > 0;
     const one = i => t.box([die(t, waiting && !s.flying ? i + 1 : d[i], 6, 110, Object.assign({ key: 'die-' + i, look: deciding && keep.includes(i) ? 'keep' : '' }, my && waiting ? act({ t: 'roll' }) : again ? { set: { keep: keep.includes(i) ? [] : [i] } } : {})),
@@ -169,6 +169,7 @@ const MiniRollWritesTable = (() => {
   // ---------------- the pop-ups ----------------
   const close = (t, text) => btn(t, text, { close: true }, 'gold');
   const sheets = {
+    helps: t => ({ title: 'How to play', kids: t.menu(Object.keys(G).map(k => btn(t, G[k].icon + ' ' + G[k].title, { open: 'help', arg: k })).concat(close(t, 'Close')), 'btn', true) }),
     help: (t, k) => ({ title: G[k].title, kids: [D.help[k].map(p => t.text(p, 'p')), t.title('Judgment calls', 'calls'), D.judgments.filter(j => j.startsWith(G[k].title)).map(p => t.text(p, 'p call')), close(t, 'Got it')] }),
     tip: (t, q) => ({ title: '💡 Tip', stay: true, kids: [t.text(q.text, 'p'), close(t, 'OK')] }),
   };

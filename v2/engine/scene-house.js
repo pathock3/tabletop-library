@@ -2,10 +2,11 @@
    TL SCENE, THE AUCTION HOUSE: the screen of an auction (modules/house.js), for a table laid out by the game (scene.js; spec/table-layouts.md):
    the lot that is up with the highest bid, the one after it, everybody at the sale, your bid cards, and what you can do. Games: Treasures of Time, GLADIATORS.
 
-     TL.scene.house(t, { H, bar, lot, seat, mine, note }) -> a t.screen
+     TL.scene.house(t, { H, bar, lot, back, seat, mine, note }) -> a t.screen
        H                 the game's TL.house.make(…)
        bar               a part (or a list) for the top: the menu button, a title
        lot(t, lot, look) how a lot looks; look: 'big' (it is up), 'next', 'mini' (in what happened last)
+       back(t)           what is on the back of a lot: the next one turns over as it comes off the pile
        seat(t, i)        what else stands with a player: what they bought
        mine              a part with what is yours, above your cards
        sale(t, seat)     instead of the buttons, while the house waits for something of the game's own (step 'hold'); or null
@@ -18,6 +19,8 @@
   'use strict';
   const TL = root.TL, S = TL.scene, sum = a => a.reduce((x, y) => x + y, 0), named = (t, i, you, they) => (t.names[i] === 'You' ? 'You ' + you : t.names[i] + ' ' + they);
   const gold = (t, n, o = {}) => t.card({ n: n || '✦', g: n ? 'gold' : '' }, Object.assign({ key: 'gold-' + (n || 'x' + o.i), look: ['hs-gold', n ? '' : 'hs-down', o.on ? 'on' : ''].filter(Boolean).join(' '), label: n ? n + ' gold' : 'A bid card, face down' }, o.act));
+  // the lot that comes next has just been taken off the pile, where it lay face down: it turns over
+  const off = (t, o, lot) => (o.back && lot ? Object.assign(lot, { enter: { ms: 480, keys: [{ transform: 'perspective(800px) rotateY(180deg)' }, { transform: 'perspective(800px) rotateY(0deg)' }], back: o.back(t) } }) : lot);
   function last(t, o) {
     const l = t.view.house.last; if (!l) return t.text('The first lot is up!', 'hs-last');
     const words = l.what === 'none' ? 'Nobody wanted it.' : l.what === 'refused' ? `${named(t, l.seat, 'do', 'does')} not pay ${l.price}, and ${t.names[l.seat] === 'You' ? 'lose' : 'loses'} a ${l.paid[0]}. Bid again!` : `${named(t, l.seat, 'bought', 'bought')} it for ${l.price}${l.paid.length > 1 || l.paid[0] !== l.price ? ` (${l.paid.join(' + ')})` : ''}.`;
@@ -56,7 +59,7 @@
     const v = t.view, h = v.house, a = v.auction, wide = t.W > t.H * 1.15, others = [...Array(v.seats).keys()].filter(i => i !== t.me), lot = Math.round(Math.max(130, wide ? Math.min(t.W * .24, (t.H - 210) * .6) : Math.min(t.W * .42, (t.H - (others.length > 3 ? 640 : 560)) * .56)));
     const stage = t.row([
       t.col([t.box(h.queue[0] ? o.lot(t, h.queue[0], 'big') : null, { look: 'hs-lot', key: 'lot' }), t.text(a && a.high ? `**${a.high.amount}** · ${t.names[a.high.seat]}` : 'No bids yet', { look: 'hs-high' + (a && a.high ? ' on' : ''), key: 'high' })], 'hs-up'),
-      t.col([t.text(h.queue[1] ? 'Next' : 'The last one', 'hs-label'), h.queue[1] ? o.lot(t, h.queue[1], 'next') : null, t.text(h.lots.length ? `${h.lots.length} more` : ' ', 'hs-label')], 'hs-next')], { look: 'hs-stage', key: 'stage', style: { '--lot': lot + 'px', '--next': Math.round(lot * .5) + 'px' } });
+      t.col([t.text(h.queue[1] ? 'Next' : 'The last one', 'hs-label'), h.queue[1] ? off(t, o, o.lot(t, h.queue[1], 'next')) : null, t.text(h.lots.length ? `${h.lots.length} more` : ' ', 'hs-label')], 'hs-next')], { look: 'hs-stage', key: 'stage', style: { '--lot': lot + 'px', '--next': Math.round(lot * .5) + 'px' } });
     const seats = t.grid(others.map(i => person(t, o, i)), 'hs-seats n' + others.length), mine = t.col([person(t, o, t.me), o.mine || null], 'hs-mine'), low = t.col([hand(t, o), act(t, o)], 'hs-low');
     return t.screen(wide ? [o.bar, t.row([t.col([stage, last(t, o)], 'hs-left'), t.col([seats, mine, low], 'hs-right')], 'hs-wide')] : [o.bar, seats, stage, last(t, o), mine, low], { look: 'house' + (wide ? ' wide' : ''), whole: .5, grow: 1.35 });
   }

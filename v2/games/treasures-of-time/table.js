@@ -26,7 +26,7 @@ const TreasuresTable = (() => {
   }
   function screen(t) {
     const v = t.view;
-    if (v.phase === 'sale') return house(t, { H, bar: bar(t), lot: treasure, seat: (t, i) => (i === t.me ? collection(t, i, 'full') : collection(t, i)), sale });
+    if (v.phase === 'sale') return house(t, { H, bar: bar(t), lot: treasure, back: t => t.box(t.text('Treasures of Time'), 'lotbk'), seat: (t, i) => (i === t.me ? collection(t, i, 'full') : collection(t, i)), sale });
     const over = v.phase === 'over', W = over ? E.places(v).filter(x => x.place === 1) : [];
     return t.screen([bar(t), t.title(!over ? 'Half of the treasures are sold' : W.length > 1 ? W.map(x => t.names[x.who]).join(' and ') + ' share the win' : says(t.names[W[0].who], 'win!', 'wins!'), 'big'),
       t.text((D.drop[v.seats] ? 'Your two best of each era count. The lowest era is dropped.' : 'Your two best of each era count.') + (over ? '' : ' Everybody starts the second round with all ten bid cards.'), 'hs-say'), standings(t),

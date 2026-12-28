@@ -21,6 +21,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 |---|---|
 | `engine/tabletop.js` | The engine's own table: draws the zones and pieces, turns each legal move's `ui` hint into touch. |
 | `engine/scene.js` | The same table in a game's own layout (`game.table`): the parts it draws, what they do when touched, the main menu and pop-ups. |
+| `engine/scene-sides.js` | A thing with two sides that really turns over, a card or a tile, on the table or on a map: `t.sides`. |
 | `engine/scene-house.js` | The screen of an auction house: `TL.scene.house`. |
 | `engine/scene-map.js` | Its board of hex or square spaces: `t.map`, `t.space`, `t.way`, `t.counter`, `t.spot`. |
 | `engine/scene-loose.js` | Its pieces that lie above the table and fly from place to place: `t.loose`, with light and sparks (`flash`, `burst`). |

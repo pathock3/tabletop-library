@@ -20,7 +20,7 @@ const OmgBabiesTable = (() => {
   const babyId = b => `baby-${b.id + 1}#1`, goalId = gi => `goal-${gi + 1}#1`, dieId = i => 'die#' + (i + 1);
   const act = a => ({ move: 'act', args: { a } }), did = (t, ...types) => !!t.just && types.includes(t.just.args.a.type);
   const pieces = {
-    baby: (p, t) => t.card({ art: t.art('baby', p.n - 1), name: D.babyNames[p.n - 1] }, { look: 'baby' + (did(t, 'newBaby') && p.last ? ' new' : ''), down: !p.up }),
+    baby(p, t) { const side = down => t.card({ art: t.art('baby', p.n - 1), name: D.babyNames[p.n - 1] }, { look: 'baby', down }); return t.sides(side(false), side(true), { up: p.up, look: 'babe' + (did(t, 'newBaby') && p.last ? ' new' : ''), label: D.babyNames[p.n - 1] + (p.up ? '' : ', at daycare') }); },
     die: (p, t) => { const f = F[p.f - 1]; return t.die({ icon: f.icon, text: f.name, look: p.fixed ? 'fixed' : '', rolled: did(t, 'toAfternoon', 'reroll'), style: { background: f.color + '33' } }); },
     goal(p, t) {
       const g = D.goals[p.n - 1], skill = g.type === 'Skill', armed = t.armed('tap:' + p.id);

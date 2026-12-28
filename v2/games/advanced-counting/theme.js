@@ -23,9 +23,7 @@ const AdvancedCountingTheme = String.raw`
 .gold:active { transform: translateY(5px); filter: none; box-shadow: 0 1px 0 #86601a, 0 5px 12px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.55); }
 
 /* ---------- main menu ---------- */
-.libback { position: absolute; z-index: 3; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px 10px 12px; min-height: 44px; border-radius: 99px;
-  background: rgba(8,42,28,.72); border: 2px solid #ffd36a; color: #fff6d8; font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
-.libback .t-text { font-size: 22px; line-height: 1; color: #ffd36a; }
+.libback { background: rgba(8,42,28,.72); border-color: #ffd36a; color: #fff6d8; }
 .libback:active { transform: translateY(2px); }
 .head { flex: none; text-align: center; padding-top: 4px; }
 .haslib .head { padding-top: 58px; }                 /* the way-back chip sits above the title, never over it */

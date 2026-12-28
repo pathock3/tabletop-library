@@ -117,8 +117,7 @@ const OneMoreTheme = String.raw`
 .mode.primary { background: linear-gradient(135deg, #8e6cff, #d25cff 70%, #ff5cc4); border-color: transparent; box-shadow: 0 0 34px -4px rgba(170,100,255,.85), 0 5px 0 rgba(30,10,80,.7); }
 .mode:active { transform: translateY(3px); }
 
-.libback { position: absolute; z-index: 3; left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 10px); margin: 0; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px 10px 12px; min-height: 44px; border-radius: 99px; background: rgba(20,10,48,.75); border: 2px solid #7affe6; color: #f1ecff; font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
-.libback .arrow { font-size: 22px; line-height: 1; color: #7affe6; }
+.libback { background: rgba(20,10,48,.75); border-color: #7affe6; color: #f1ecff; }
 @media (max-height: 560px) { .fan { transform: scale(.7); margin: -24px 0; } .tag { margin: 4px 0 8px; } .mode { padding: 11px 16px; font-size: 19px; } }
 .modes2 { display: flex; gap: 10px; width: 100%; max-width: 360px; margin-top: 12px; }
 .modes2 .mode { margin-top: 0; flex: 1 1 0; min-width: 0; max-width: none; padding-left: 8px; padding-right: 8px; }

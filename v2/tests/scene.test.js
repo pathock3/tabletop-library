@@ -25,15 +25,33 @@ test('main menus: every game ends on the same line, who made it and the version 
       assert.deepEqual([...l[0].querySelectorAll('.t-made')].map(e => e.textContent), [world(id).G.credits, 'local file'], id); assert.deepEqual(p.errors, [], id); } finally { p.close(); }
   }
 });
+test('main menus: How to play and then Settings are buttons, once each and without a ☰, and ‹ Library stands in the engine’s place on every one', { skip }, async () => {
+  for (const id of GAMES) {
+    const p = await page(id, {});
+    try { const F = p.d.querySelector('.is-front'), words = [...F.querySelectorAll('.t-button')].map(e => e.textContent.replace(/^\W+/, '').trim()).filter(x => /^(How to play|Settings|Menu)$/.test(x) || x === ''), asks = words.filter(Boolean);
+      assert.deepEqual(asks, ['How to play', 'Settings'], id); assert.ok(!/[☰⚙]/.test(F.textContent), id + ': no ☰ on a main menu'); } finally { p.close(); }
+    const css = fs.readFileSync(path.join(ROOT, 'v2/games', id, 'theme.js'), 'utf8'), own = [...css.matchAll(/(?:^|[}\s])(\.libback|\.lib|\.t-link\.back)\s*\{([^}]*)\}/g)].map(m => m[2]).join(';');
+    assert.ok(!/(^|[;\s])(position|top|left|padding|font|font-size|font-weight|height|min-height|border-radius)\s*:/.test(own), id + ': its shape and place are the engine’s (.t-lib in scene.js); a game gives its colours');
+  }
+});
+test('table layouts: a thing with two sides turns over when `up` changes, and a front the screen no longer knows stays on it only while it turns away (t.sides)', () => {
+  const { TL } = world(null), S = TL.scene, part = S.parts; assert.ok(part().includes('sides')); assert.match(S.sides.css, /backface-visibility: hidden/); assert.match(S.sides.css, /prefers-reduced-motion/);
+  const c = { map: null, draw: n => (n ? String(n) : '') }, draw = p => S.drawPart('sides', p, c), seen = draw({ key: 'a', up: true, front: '<b data-n="4" data-key="x">7</b>', back: 'BACK' });
+  assert.match(seen.cls, /t-up/); assert.ok(!/t-turns/.test(seen.cls)); assert.match(seen.inner, /side front"><b data-n="4" data-key="x">7<\/b>/); assert.match(seen.inner, /side back">BACK/);
+  const away = draw({ key: 'a', up: false, front: null, back: 'BACK', ms: 300 }); assert.ok(!/t-up/.test(away.cls)); assert.match(away.inner, /side front"><b data-key="x">7<\/b>/, 'it is seen to turn away, and cannot be touched any more');
+  const now = Date.now; try { Date.now = () => now() + 1000; assert.match(draw({ key: 'a', up: false, front: null, back: 'BACK' }).inner, /side front"><\/div>/, 'then it is gone'); } finally { Date.now = now; }
+  assert.match(draw({ key: 'b', up: true, front: 'F', back: 'B', turns: { delay: 200, ms: 500, from: ['-90px', '0px'] } }).inner, /--turn:500ms;--after:200ms;--from:-90px,0px/); assert.equal(draw({ key: 'c', front: null, back: 'B' }).inner.includes('front"></div>'), true, 'a secret is never on the page');
+  c.map = {}; assert.equal(draw({ key: 'd', up: true, front: 'F', back: 'B' }).tag, 'g');
+});
 test('table layouts: every game has the same ☰ for its menu, the same ‹ Library on its main menu only, and Settings in words', () => {
   for (const id of GAMES) { const f = path.join(ROOT, 'v2/games', id, 'table.js'); if (!fs.existsSync(f)) continue; const text = fs.readFileSync(f, 'utf8').replace(/tabletop-library-/g, '');
-    assert.ok(!/[☰⚙]|'Pause'|'More'|Tabletop Library|‹ Library|'library'/.test(text), id + ': t.menuButton, t.library'); assert.match(text, /How to play|howToPlay/, id); assert.match(text, /t\.menuButton\(/, id); assert.equal((text.match(/t\.library\(/g) || []).length > 0, true, id); }
+    assert.ok(!/[☰⚙]|'Pause'|'More'|Tabletop Library|‹ Library|'library'/.test(text), id + ': t.menuButton, t.library'); assert.match(text, /How to play|howToPlay/, id); if (id !== 'memorize-pi') assert.match(text, /t\.menuButton\(/, id); assert.equal((text.match(/t\.library\(/g) || []).length > 0, true, id); }
 });
 test('table layouts: a page of text, and what a game writes is never taken for HTML', () => {
   const { TL } = world(null), S = TL.scene;
   assert.equal(S.page('# How\nOne **two**\n- a\n- b\n\nEnd'), '<h3>How</h3><p>One <b>two</b></p><ul><li>a</li><li>b</li></ul><p>End</p>'); assert.equal(S.page('1. a\n2. b\n- c'), '<ol><li>a</li><li>b</li></ol><ul><li>c</li></ul>');
   assert.equal(S.rich('<img> & "x"\n**y**'), '&lt;img&gt; &amp; &quot;x&quot;<br><b>y</b>'); assert.equal(S.rich('one *other* house, 2 * 3 * 4'), 'one <i>other</i> house, 2 * 3 * 4');
-  for (const n of ['row', 'col', 'grid', 'panel', 'text', 'title', 'page', 'button', 'choice', 'score', 'meter', 'seat', 'table', 'rank', 'card', 'die', 'token', 'zone', 'art', 'stepper', 'field', 'gauge', 'fold', 'stage', 'live', 'loose', 'count', 'map', 'space', 'way', 'counter', 'spot', 'label']) assert.ok(S.parts().includes(n), n);
+  for (const n of ['row', 'col', 'grid', 'panel', 'text', 'title', 'page', 'button', 'choice', 'score', 'meter', 'seat', 'table', 'rank', 'card', 'die', 'token', 'zone', 'art', 'stepper', 'field', 'gauge', 'fold', 'stage', 'live', 'loose', 'count', 'map', 'space', 'way', 'counter', 'spot', 'label', 'sides']) assert.ok(S.parts().includes(n), n);
 });
 test('table layouts: picking, a second tap, a pop-up and the menu, on a real page (OMG Babies!)', { skip }, async () => {
   const p = await page('omg-babies', {}); const has = re => !!button(p, re);
@@ -41,9 +59,9 @@ test('table layouts: picking, a second tap, a pop-up and the menu, on a real pag
     tap(p, button(p, /Start the day/)); await later(60); assert.ok(p.d.querySelector('.is-table .t-zone[data-zone=home] .t-card'));
     const bar = p.d.querySelector('.is-table .t-bar');
     tap(p, button(p, /Daycare/)); const go = () => button(p, /^Do it/); assert.ok(go().disabled, 'nothing picked yet');
-    tap(p, p.d.querySelector('.t-zone[data-zone=home] .t-card')); assert.ok(p.d.querySelector('.t-card.picked')); assert.ok(!go().disabled);
+    tap(p, p.d.querySelector('.t-zone[data-zone=home] .t-card')); assert.ok(p.d.querySelector('.babe.picked')); assert.ok(!go().disabled);
     tap(p, button(p, /^Cancel/)); tap(p, button(p, /Daycare/)); assert.ok(go().disabled, 'cancelled: nothing is picked');
-    tap(p, p.d.querySelector('.t-zone[data-zone=home] .t-card')); tap(p, go()); assert.ok(p.d.querySelector('.t-card.down'), 'the baby is at daycare');
+    tap(p, p.d.querySelector('.t-zone[data-zone=home] .t-card')); tap(p, go()); assert.ok(p.d.querySelector('.babe:not(.t-up)'), 'the baby is at daycare');
     assert.equal(p.d.querySelector('.is-table .t-bar'), bar, 'what stays on the screen keeps its element');
     tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^New game/)); assert.ok(has(/^Tap again to abandon/)); tap(p, button(p, /^Back to/)); assert.ok(!p.d.querySelector('.t-shade'));
     tap(p, p.d.querySelector('[aria-label=Menu]')); assert.ok(has(/^New game/), 'the first tap is forgotten'); assert.ok(has(/^Play with others/) && !has(/^Game log/), 'the engine\'s rows are in the one menu');
@@ -85,7 +103,7 @@ test('table layouts: dice are thrown before what they bring is told, and the com
     tap(p, p.d.querySelector('.t-die[data-n]')); assert.equal(thrown(), 2); assert.equal(p.d.querySelectorAll('.t-toss > *').length, 2, 'two dice in the air'); assert.ok(!again(), 'nothing to touch while they roll');
     await later(1500); assert.ok(!thrown() && !p.d.querySelector('.t-toss')); assert.ok(!button(p, /End turn/), 'a turn is never given up while it can still hit');
     // keep one die: only the other is thrown; what they show is told before it is scored, and stays until the tap
-    const kept = g().dice[0], left = () => p.d.querySelectorAll('.t-card.down').length, was = left(); tap(p, p.d.querySelector('.t-die[data-n]')); tap(p, again()); assert.equal(thrown(), 1); assert.equal(shown()[0], kept); assert.equal(left(), was, 'the roll keeps its secret');
+    const kept = g().dice[0], left = () => p.d.querySelectorAll('.target:not(.t-up)').length, was = left(); tap(p, p.d.querySelector('.t-die[data-n]')); tap(p, again()); assert.equal(thrown(), 1); assert.equal(shown()[0], kept); assert.equal(left(), was, 'the roll keeps its secret');
     await later(1500); const l = g().last; assert.deepEqual(shown(), l.dice); assert.equal(l.dice[0], kept); assert.match(p.d.querySelector('.board').textContent, new RegExp('rolled ' + l.sum)); assert.equal(left(), was); assert.ok(!told());
     await later(1200); assert.ok(told()); assert.deepEqual(shown(), l.dice); assert.equal(left(), was + (l.hit >= 0 ? 1 : 0)); assert.equal(g().turn, 1);
     await later(800); assert.equal(g().phase, 'roll', 'the computer waits for the tap'); tap(p, told()); await later(800); assert.notEqual(g().phase, 'roll');
@@ -173,7 +191,7 @@ test('table layouts: a film above the table, a pop-up that points at a part, a t
     tap(p, button(p, /^Pass & Play/)); await later(700); const f = $('.seatrow input'); f.value = 'Ann'; f.dispatchEvent(new p.w.Event('input', { bubbles: true })); tap(p, button(p, /^Deal the tiles/)); await later(60);
     assert.match($('.turncard').textContent, /goes first/); tap(p, $('.turncard')); await later(30); assert.ok(!$('.turncard'));
     const s = g(), a = s.tiles.findIndex(x => !x.gem), b = s.tiles.findIndex((x, i) => i > a && x.value === s.tiles[a].value && !x.gem), who = s.turn; assert.ok(b > a);
-    tap(p, cell(a)); assert.ok(cell(a).querySelector('.peek.flipin'), 'it turns over'); tap(p, cell(b)); assert.ok($('.t-film .flyer'), 'the halves fly'); assert.ok($('.landing'), 'its place waits'); assert.equal(g().turn, who);
+    tap(p, cell(a)); assert.ok(cell(a).querySelector('.t-sides.peek.t-up'), 'it turns over'); tap(p, cell(b)); assert.ok($('.t-film .flyer'), 'the halves fly'); assert.ok($('.landing'), 'its place waits'); assert.equal(g().turn, who);
     tap(p, cell(b)); assert.ok(!$('.t-film'), 'a touch takes it to its end'); assert.ok($('.t-shade.tipback > .t-lit.setbtn') && $('.t-arrow'), 'the reminder points at the map');
     tap(p, button(p, /^Got it/)); await later(60); assert.notEqual(g().turn, who, 'the turn ends by itself'); assert.ok(!$('.turncard'), 'nothing private is left, so no card'); assert.ok(!$('.landing'));
     assert.deepEqual(p.errors, []);
@@ -280,7 +298,7 @@ test('table layouts: a card tapped once shows what it can do and tapped again do
   try {
     tap(p, button(p, /^A friend/)); tap(p, button(p, /^Start the duel/)); await later(60); const show = () => { const b = button(p, /show me/); if (b) tap(p, b); };
     for (let k = 0; k < 40 && st().phase === 'shields'; k++) { show(); await later(20); tips(); const c = $('.hiding .t-card.can'); if (c) tap(p, c); await later(20); } show(); await later(40); tips();
-    assert.equal(st().phase, 'turn'); assert.equal(all('.wildbox.mine .t-card.belt').length, 6, 'five in the wild and the last chance'); assert.equal(st().magic, 5);
+    assert.equal(st().phase, 'turn'); assert.equal(all('.wildbox.mine .t-card.belt:not(.down)').length, 6, 'five in the wild and the last chance'); assert.equal(st().magic, 5);
     const card = () => $('.wildbox.mine .t-card.can'), t = p.w.APP.table.t; let shown = null; p.w.Element.prototype.animate = function () { if (/t-rise/.test(this.className)) shown = this.textContent; return { finished: Promise.resolve(), cancel() {}, pause() {} }; };
     tap(p, card()); assert.ok($('.t-card.sel')); assert.ok(button(p, /^Put \d/), 'what it can do is beside it'); assert.equal(st().magic, 5, 'one tap only shows it'); tap(p, $('.wildbox.mine .t-card.sel')); assert.ok(st().magic < 5); tips();
     t.fx([{ kind: 'rise', of: $('.fighter').closest('[data-key]').dataset.key, text: '−30' }]); assert.equal(shown, '−30'); assert.ok($('.t-rise'));

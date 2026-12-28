@@ -123,7 +123,7 @@ const StackjackTable = (() => {
     const r = s.result; if (!r) return null; const rows = r.rows.slice().sort((a, b) => (b.pts - a.pts) || ((a.place || 99) - (b.place || 99)));
     return t.box([t.title(s.tiebreak ? 'Tiebreak round results' : `Round ${r.round} results`), track(t, s, r.rows),
       t.col(rows.map((x, k) => t.box([t.row([t.text(named(t, s, x.p), 'who'), t.text(x.busted ? 'BUST' : String(x.total), 'rt'), t.text(`${x.busted ? 'bust' : 'place ' + x.place} · +${x.pts}${x.over ? ` (+${x.over} would pass ${s.winAt})` : ''}`, 'rp')], 'rtop'),
-        t.row(x.line.map(l => face(t, s.cards[l.u].id, { look: 'flipin' })).concat(x.load ? load(t, x.load) : null), 'rline')], { look: cls('rrow', x.busted && 'bad'), style: Object.assign({ '--d': (.5 + k * .6) + 's' }, colour(x.p)) })), 'rrows'),
+        t.row(x.line.map(l => t.sides(face(t, s.cards[l.u].id), t.box(t.text(DEF[s.cards[l.u].id].cat === 'Number card' ? '21' : 'Wild'), 'cardbk' + (DEF[s.cards[l.u].id].cat === 'Number card' ? '' : ' wild')), { key: `end-${r.round}-${x.p}-${l.u}`, up: true, turns: { ms: 700, delay: 'calc(var(--d, 0s) + .5s)' } })).concat(x.load ? load(t, x.load) : null), 'rline')], { look: cls('rrow', x.busted && 'bad'), style: Object.assign({ '--d': (.5 + k * .6) + 's' }, colour(x.p)) })), 'rrows'),
       points(t, s, null), t.row([t.button('Skip', { look: 'chip', set: { skip: true } }), big(t, s.tiebreak ? 'Continue' : Math.max(...s.pl.map(p => p.pts)) >= s.winAt ? 'Finish' : 'Continue to the draft', { tap: 'answer continue' }, 'gold')], 'ractions')], { look: cls('results', t.v.skip && 'skip'), key: 'results-' + r.round });
   }
   function over(t, s) {

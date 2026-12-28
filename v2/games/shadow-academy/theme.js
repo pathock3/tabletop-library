@@ -15,7 +15,7 @@ const ShadowAcademyTheme = String.raw`
 .t-text.label { font-size: 15px; font-weight: 800; color: var(--dim); }
 /* the main menu */
 .t-screen.menu { gap: 12px; justify-content: flex-start; padding-top: 0; }
-.t-link.back { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); background: #1c1030; border: 2px solid #8a63d6; font-weight: 800; text-decoration: none; }
+.t-link.back { background: #1c1030; border-color: #8a63d6; }
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -10px; flex: 1 1 260px; min-height: 190px; overflow: hidden; } .t-art.cover { position: absolute; inset: 0; } .t-art.cover > svg { width: 100%; height: 100%; }
 .t-title.logo { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: clamp(40px, 9vw, 76px); line-height: .95; color: #fff; -webkit-text-stroke: 8px #140a28; paint-order: stroke fill; } .t-title.logo b { color: var(--gold); }
 .t-text.tagline { font-size: 18px; font-weight: 700; text-align: center; padding: 0 12px; } .t-col.stack { width: min(720px, 94vw); gap: 8px; align-items: center; } .t-col.stack > .t-button { width: min(400px, 100%); min-height: 62px; font-size: 22px; margin-top: 4px; }

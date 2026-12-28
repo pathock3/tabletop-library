@@ -339,7 +339,7 @@ const DigDigBoomTable = (() => {
     const front = card(x.t, c, s);
     return btn('pcard' + (o.act === 'kit' ? ' tokit' : o.act ? ' topick' : '') + (o.sel ? ' sel' : '') + (o.deal ? ' deal' : '') + (o.look ? ' ' + o.look : ''), [
       o.act && box('pinfo', 'i', Object.assign({ label: `What does ${c.name} do?` }, tap(x, 'zoom', { uid: c.uid }))), o.badge && box('badge', String(o.badge)), o.tag && box('ctag ' + (o.tagLook || ''), o.tag),
-      o.deal ? [box('dback', back()), box('pface', front)] : front],
+      o.deal ? turned(front, back(), 'dealt', { delay: 'calc(var(--deal, .98s) + .2s + var(--i) * .2s)', ms: 420 }) : front],
     Object.assign({ key: x.key('offer' + c.uid), piece: o.act ? x.key('hand' + c.uid) : undefined, label: c.name, style: { width: px(250 * s), height: px(350 * s), '--i': o.i || 0, '--dx': px(round(o.dx || 0)), '--tc': (D.types[c.type] || {}).color || '#fff' } }, o.act ? tap(x, o.act, { uid: c.uid }) : {}, o.more));
   }
   // the pack, torn open: the top strip rips off and the cards come out of it (decoration only: the cards can be tapped at once)
@@ -393,7 +393,7 @@ const DigDigBoomTable = (() => {
       const kept = pr.offer.filter(c => pr.picked.includes(c.uid)), rest = pr.offer.filter(c => !pr.picked.includes(c.uid)), s = sizes(kept.length, rest.length);
       if (fresh) x.over.push(sweep(x, rest, .5));
       body = [bar(packTitle(pr.pack.name) + ' Pack'), box('kslots', kept.map((c, i) => place(i, s.up, pcard(x, c, s.up, { sel: true, badge: i + 1 })))), box('poolhead', 'You also keep the next card of the deck'),
-        box('cards pool revealpool', pr.extra.map((c, i) => box('flipcard' + (fresh ? '' : ' still'), [box('fback', back()), box('ffront', card(t, c, s.down))], { key: x.key('flip' + c.uid), style: { '--i': i, width: px(250 * s.down), height: px(350 * s.down) } })), { style: { height: px(350 * s.down) } })];
+        box('cards pool revealpool', pr.extra.map((c, i) => turned(card(t, c, s.down), back(), 'flipcard' + (fresh ? '' : ' still'), fresh && { delay: 990, ms: 450, ease: 'ease-in-out' }, { key: x.key('flip' + c.uid), style: { '--i': i, width: px(250 * s.down), height: px(350 * s.down) } })), { style: { height: px(350 * s.down) } })];
       foot = [btn('btn', 'Choose your Starter Kit', tap(x, 'reveal'))];
     } else {          // the Starter Kit: your places on top (last round's kit is already in them), the rest of your cards below, what you just won first
       const was = (run.kit || []).map(c => c.uid), kit = pr.kitPick.map(id => run.owned.find(c => c.uid === id)).filter(Boolean), won = c => pr.gained.includes(c.uid), hand = run.owned.filter(c => !pr.kitPick.includes(c.uid)).sort((p, q) => won(q) - won(p)), s = sizes(pr.kitMax, Math.max(1, hand.length), 32);
@@ -449,7 +449,8 @@ const DigDigBoomTable = (() => {
     return { s: s.toFixed(3), rows, per, over: need > 0 ? `-${Math.ceil(need / Math.max(1, per - 1))}px` : '0px', lap: need > 0 };
   }
   // drawing a card: it comes off the Mine (face down), slides into the flip spot and turns over on the way; the one that was there stays under it meanwhile
-  const drawn = (front, hidden) => box('draw', [box('drface', front), box('drback', hidden)]);
+  const turned = (front, hidden, look, turns, more) => Object.assign({ is: 'sides', front, back: hidden, up: true, turns, look }, more);          // (the engine's two-sided card: scene-sides.js)
+  const drawn = (front, hidden) => turned(front, hidden, 'draw', { ms: 550, ease: 'cubic-bezier(.3,.7,.3,1)', from: ['var(--mine)', '0px'] });
   const burst = n => box('burst', Array.from({ length: n }, (_, i) => { const a = i / n * 6.283 + .35, d = 90 + (i * 37) % 55; return pic2('gem', i % D.gems.length, '22px', { '--dx': px(round(Math.cos(a) * d)), '--dy': px(round(Math.sin(a) * d)), animationDelay: (i % 3) * 35 + 'ms' }); }));
   const pic2 = (name, a, c, style) => box('bit', pic(name, a, c), { style });
   const confetti = n => box('confetti', Array.from({ length: n }, (_, i) => pic2('gem', (i * 5) % D.gems.length, '22px', { left: 4 + (i * 53) % 92 + '%', animationDelay: (i * 97) % 900 + 'ms' })));

@@ -265,8 +265,8 @@
 .t-root .t-menu > .t-button { width: auto; min-width: 0; max-width: none; min-height: clamp(54px, 8.4vh, 76px); margin: 0; padding: 6px 14px; font-size: 19px; text-align: center; justify-content: center; align-items: center; }
 .t-root .t-menu > .t-wide { grid-column: 1 / -1; }
 .t-root .t-sheet > .t-button.t-close, .t-root .t-menu > .t-close { width: 100%; max-width: 360px; min-height: 60px; font-size: 20px; align-self: center; justify-self: center; margin-left: auto; margin-right: auto; }
-.t-root .t-lib { display: inline-flex; align-items: center; min-height: 52px; padding: 0 20px; border-radius: 26px; font-size: 18px; }
-.t-root [data-whole] > .t-lib { transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 0; top: calc(max(10px, env(safe-area-inset-top)) / var(--grow, 1)); left: calc(max(12px, env(safe-area-inset-left)) / var(--grow, 1)); }
+.t-root .t-link.t-lib { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: auto; bottom: auto; box-sizing: border-box; display: inline-flex; align-items: center; width: auto; height: 52px; min-height: 52px; margin: 0; padding: 0 20px; border-width: 2px; border-style: solid; border-radius: 26px; font: 800 18px/1.2 system-ui, sans-serif; letter-spacing: 0; text-decoration: none; text-transform: none; white-space: nowrap; box-shadow: none; }
+.t-root [data-whole] > .t-link.t-lib { transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 0; top: calc(max(10px, env(safe-area-inset-top)) / var(--grow, 1)); left: calc(max(12px, env(safe-area-inset-left)) / var(--grow, 1)); }
 .t-root .t-button { text-shadow: none; }
 .t-root .t-credits { position: absolute; z-index: 4; left: 0; right: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) / var(--grow, 1)); width: calc(100% * var(--grow, 1)); transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 100%; box-sizing: border-box; margin: 0; padding: 0 12px; font: 600 13px/16px system-ui, sans-serif; letter-spacing: 0; text-align: center; text-transform: none; text-shadow: none; opacity: .8; pointer-events: none; }
 .t-credits > .t-made { display: inline; } .t-credits > .t-build::before { content: ' · '; } .t-root :has(> .t-credits) { padding-bottom: calc((max(8px, env(safe-area-inset-bottom)) + 26px) / var(--grow, 1)) !important; }
@@ -316,7 +316,7 @@
      TL.scene.create(element, { game, onPlay, onMenu, … , front, resolve }) -> { render(frame), destroy(), el, … } */
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
-    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
+    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css) + TOUCH; doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
@@ -543,10 +543,10 @@
     }
     // pieces that changed place glide there; ones that were not here come in as the game says
     function glide(before, M) {
-      const news = [...R.querySelectorAll('[data-piece]')].filter(e => !before.has(e.dataset.key));
+      const news = [...R.querySelectorAll('[data-piece]')].filter(e => !before.has(e.dataset.key)), turning = e => e.dataset.drawn && (nodes[+e.dataset.drawn] || { n: {} }).n.enter;          // (one that turns over as it comes in has its own way in)
       const from = e => { const z = e.closest('[data-zone]'), k = M.from(e.dataset.piece, z ? z.dataset.zone : ''); return k ? R.querySelector(`[data-key="${CSS_ESC(k)}"]`) : undefined; };
       TL.motion.play(R, before, { sel: '[data-piece]', ms: (typeof M.ms === 'function' ? M.ms(t) : M.ms) || 380, above: M.above, mark: M.glow ? undefined : null, from, easing: M.easing, only: e => (before.has(e.dataset.key) || !!M.from) && (!M.only || M.only(e.dataset.piece, t)) });
-      if (M.enter) news.forEach((e, i) => { if (e.animate) e.animate([{ transform: M.enter === 'right' ? 'translateX(60vw)' : 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 18, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+      if (M.enter) news.forEach((e, i) => { if (e.animate && !turning(e)) e.animate([{ transform: M.enter === 'right' ? 'translateX(60vw)' : 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 18, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' }); });
     }
     // somebody won: the party (table.won, scene-win.js), once for each thing that is won; a game that was won before it was opened has had its own
     let partied = null, opened = null;
@@ -778,5 +778,5 @@
   }
   // from Settings to one of the game's own screens (a row with go: { name: value })
   const go = values => { const x = shown.filter(x => x.el.isConnected).pop(); if (x) { x.t.close(); x.t.set(values); } };
-  TL.scene = { esc, create, go, part, tips, scoped, parts: () => Object.keys(PART), page, rich, morph, BASE };
+  TL.scene = { esc, create, go, part, tips, scoped, parts: () => Object.keys(PART), drawPart: (name, p, c) => PART[name](p, c), page, rich, morph, BASE };
 })(typeof window !== 'undefined' ? window : globalThis);

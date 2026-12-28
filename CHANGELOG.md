@@ -1,5 +1,7 @@
 # Changelog
 
+- **Every game (Patrick, Dec 28):** ‹ Library looks the same and sits in the same corner everywhere, and How to play and Settings are always two buttons on the main menu. Memorize Pi no longer hides them behind ☰ (Reset progress is now in Settings, under Reset game data), and Mini Roll & Writes has a How to play for all four games.
+- **Cards and tiles really turn over (Patrick, Dec 28):** you see the back turn away and the front come round in Torn Treasure, Stackjack, Dig Dig BOOM!, This Means WAR!, OMG Babies!, Target Practice, Thrift Shop, Shadow Academy, Treasures of Time and GLADIATORS.
 - **Every game (Patrick, Dec 28):** main menus end on the same line, in the same place: who made the game and its version.
 - **Pokémon Roll! (Patrick, Dec 28):** the Hall of Fame is a hall you walk into, with your best runs on a podium. Tapping beside the Pokédex shuts it and puts it away. Choosing a computer level no longer makes the screen jump.
 - **Pokémon Roll! (Patrick, Dec 28):** in a trainer battle you can really use as many Pokémon as they have (some could get lost after the first knock-out). The table fills the screen while you put Pokémon down, and a trainer's line about their last Pokémon comes right as it turns over.

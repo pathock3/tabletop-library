@@ -10,7 +10,7 @@ const TreasuresTheme = String.raw`
 .t-button.chip { min-height: 50px; min-width: 54px; padding: 0 16px; border-radius: 25px; font-size: 18px; } .t-button.chip.on { background: var(--gold); color: var(--ink); border-color: #fff0c0; }
 .t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; } .t-button.menu { width: 54px; padding: 0; font-size: 24px; } .t-box.gap { width: 54px; } .t-title.say { flex: 1; text-align: center; font-size: 25px; line-height: 1.1; } .t-title.say small { display: block; font: 700 15px/1.3 -apple-system, system-ui, sans-serif; color: #ecd2a4; }
 /* the main menu */
-.t-screen.front { padding-top: 0; justify-content: flex-start; gap: 8px; } .t-link.back { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); background: #2c180a; border: 2px solid var(--line); font-weight: 800; text-decoration: none; }
+.t-screen.front { padding-top: 0; justify-content: flex-start; gap: 8px; } .t-link.back { background: #2c180a; border-color: var(--line); }
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -12px; flex: 1 1 280px; min-height: 180px; overflow: hidden; } .t-art.cover { position: absolute; inset: 0; } .t-art.cover > svg { width: 100%; height: 100%; }
 .t-title.logo { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: clamp(38px, 9vw, 78px); line-height: 1; color: #fff; -webkit-text-stroke: 9px #2a1608; paint-order: stroke fill; } .t-title.logo b { color: var(--gold); }
 .t-text.tagline { font-size: 19px; font-weight: 700; text-align: center; } .t-col.stack { width: min(640px, 94vw); gap: 7px; align-items: center; } .t-text.label { font-size: 15px; font-weight: 700; color: #ecd2a4; margin-top: 3px; }
@@ -32,4 +32,5 @@ const TreasuresTheme = String.raw`
 @container (max-width: 330px) { .t-row.eras:not(.full) { flex-wrap: wrap; } .t-row.eras:not(.full) .t-row.era { flex: 1 1 38%; } .t-row.eras:not(.full) .t-text.total { margin: 0 auto; } }
 @container (max-width: 150px) { .t-row.era { flex-direction: column; gap: 1px; } .t-text.vals { font-size: 13px; } }
 @media (max-width: 560px) { .t-row.hs-acts .t-button { padding: 6px 12px; } }
+.lotbk { display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; box-sizing: border-box; border: 3px solid #f0bd45; border-radius: inherit; background: #3a2412; box-shadow: inset 0 0 0 4px #3a2412, inset 0 0 0 5px #f0bd45; color: #f0bd45; font-size: calc(var(--next, 104px) * .13); font-weight: 900; line-height: 1.1; overflow: hidden; }
 `;

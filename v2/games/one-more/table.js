@@ -140,7 +140,7 @@ const OneMoreTable = (() => {
     const fan = (id, r, x, d) => t.card({ face: t.card(face(t, ALL[id]), 'facecard') }, { look: 'hc ' + colour(ALL[id]), style: { '--r': r + 'deg', '--x': x + 'px', '--d': d + 's' } });
     const human = name => ({ kind: 'human', name });
     const home = () => t.box([
-      t.library('back libback'),
+      t.library('libback'),
       t.col([
         t.box([fan(0, -17, -62, 0), fan(1, -3, -4, -1.2), fan(D.deck.gems, 13, 56, -2.4)], 'fan'), t.box([t.text('One More', 'w'), t.text('…', 'dots')], 'logo'), t.text(`Push your luck to be the first to collect ${D.rules.race.target} gems!`, 'tag'),
         t.saved ? t.button('Continue', { look: 'mode primary', do: 'continue' }) : null, t.button(t.saved ? 'New game' : 'Play', { look: t.saved ? 'mode' : 'mode primary', set: { page: 'new' }, confirm: t.saved ? 'Tap again to replace your game' : undefined }),

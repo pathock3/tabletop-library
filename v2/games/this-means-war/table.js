@@ -213,7 +213,7 @@ const ThisMeansWarTable = (() => {
   function reveal(t, r) {
     const who = nm(r.by);
     return t.box([t.text(`${who} took ${E.castleName(r.castle)}. Is the flag here?`, 'revtxt top'),
-      t.box([t.box([t.art('gate'), t.text('?', 'q')], 'face front'), t.box([t.text(r.flag ? '🚩' : '🏳️', 'flagbig'), t.text(r.flag ? 'THE FLAG!' : 'No flag', 'n')], 'face behind')], 'flipper ' + (r.flag ? 'yes' : 'no')),
+      t.sides(t.box([t.text(r.flag ? '🚩' : '🏳️', 'flagbig'), t.text(r.flag ? 'THE FLAG!' : 'No flag', 'n')], 'face found'), t.box([t.art('gate'), t.text('?', 'q')], 'face shut'), { key: 'castle-' + r.n, up: true, turns: { delay: 1200, ms: 1100, ease: 'cubic-bezier(.3,1.4,.5,1)' }, look: 'flipper ' + (r.flag ? 'yes' : 'no') }),
       t.box([t.text(r.flag ? who + ' wins!' : 'Nothing here. The hunt goes on.', 'res'), t.text('Tap to continue', 'small')], 'revtxt bot')], { look: 'reveal', key: 'reveal-' + r.n, set: { revN: r.n } });
   }
   function outcome(t, o) {

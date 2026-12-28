@@ -15,7 +15,7 @@ h1, h2, h3 { font-family: var(--serif); }
 .chip { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 17px; font-weight: 700; background: #ffffff14; border: 2px solid #ffffff30; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-align: center; }
 .chip.on { background: linear-gradient(#ffe6a0, #e8b84a); color: var(--ink); border-color: #fff3; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; } .row.one { flex-wrap: nowrap; }
-.libback { position: absolute; z-index: 3; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); padding: 10px 16px; border-radius: 22px; background: #0008; border: 2px solid var(--gold-d); font-weight: 700; font-size: 16px; text-decoration: none; min-height: 44px; display: flex; align-items: center; }
+.libback { background: #0008; border-color: var(--gold-d); }
 /* the main menu */
 .t-screen.menu { justify-content: flex-start; padding-top: max(60px, env(safe-area-inset-top)); }
 .crest { flex: none; } .crest > svg { width: min(420px, 70vw); filter: drop-shadow(0 10px 18px #000a); }

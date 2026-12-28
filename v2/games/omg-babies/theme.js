@@ -14,7 +14,7 @@ const OmgBabiesTheme = String.raw`
 .t-button:disabled { opacity: .4; pointer-events: none; }
 .t-button.chip { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 17px; font-weight: 800; background: #fff; box-shadow: none; gap: 6px; } .t-button.chip:active { transform: none; } .t-button.chip.on { background: var(--sun); }
 .t-row { gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; } .t-choice { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; } .t-row.chips { gap: 6px; } .t-row.chips .t-choice { display: contents; } .t-row.ends { margin-top: 10px; }
-.t-link.back { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); padding: 10px 16px; border-radius: 22px; background: #fff; border: 3px solid var(--ink); font-weight: 800; font-size: 16px; text-decoration: none; min-height: 44px; display: flex; align-items: center; }
+.t-link.back { background: #fff; border-color: var(--ink); }
 /* the main menu */
 .t-screen.menu { justify-content: flex-start; padding-top: max(76px, env(safe-area-inset-top)); overflow: hidden; }
 .t-title.logo { font-size: clamp(46px, 11vw, 96px); font-weight: 400; line-height: .9; text-align: center; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink); letter-spacing: 1px; transform: rotate(-2deg); }
@@ -38,7 +38,7 @@ const OmgBabiesTheme = String.raw`
 .t-zone.babies { display: flex; gap: 8px; flex-wrap: wrap; min-height: 92px; align-items: stretch; }
 .t-card.baby { width: 84px; border-radius: 14px; border: 3px solid var(--ink); background: #fff; padding: 2px 2px 3px; text-align: center; font-size: 13px; font-weight: 900; line-height: 1.1; position: relative; display: flex; flex-direction: column; justify-content: center; } .t-card.baby .s-art svg { width: 100%; height: 66px; display: block; }
 .t-card.down { background: repeating-linear-gradient(45deg, #cfd8f5, #cfd8f5 6px, #e4eafc 6px, #e4eafc 12px); } .t-card.down svg { opacity: .35; } .t-card.down::after { content: "Daycare"; position: absolute; left: 0; right: 0; top: 24px; font-size: 12px; font-weight: 900; }
-.t-card.baby.picked { outline: 4px solid var(--pink-d); transform: translateY(-4px); } .t-card.baby.new { animation: ob-pop .45s; } @keyframes ob-pop { from { transform: scale(.3) rotate(-10deg); } }
+.babe { border-radius: 14px; } .babe .t-card.baby { height: 100%; box-sizing: border-box; } .babe.picked { outline: 4px solid var(--pink-d); transform: translateY(-4px); } .babe.new { animation: ob-pop .45s; } @keyframes ob-pop { from { transform: scale(.3) rotate(-10deg); } }
 .t-row.meters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-weight: 900; font-size: 16px; align-items: stretch; }
 .t-meter { background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 3px 8px; min-height: 40px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; line-height: 1; } .t-meter small { font-size: 12px; opacity: .8; width: 100%; } .t-none { opacity: .5; }
 .t-pip { font-size: 18px; } .t-pip.off { opacity: .2; }

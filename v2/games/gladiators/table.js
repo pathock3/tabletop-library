@@ -23,7 +23,7 @@ const GladiatorsTable = (() => {
     if (v.phase === 'reveal' || v.phase === 'choose') {
       const L = v.phase === 'choose' ? R.last : null, show = L || R.picks, names = R.who.map(i => t.names[i]);
       return t.col([t.text(v.phase === 'choose' ? (R.lots ? 'Nobody won, so lots were drawn: ' : '') + `**${says(t.names[v.chooser], 'choose', 'chooses')}** who goes first.` : R.tries ? 'Nobody beat all the others. Reveal again!' : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} have the most monsters. Each reveals one: the winner chooses who goes first.`, 'talk'),
-        t.row(R.who.map(i => t.col([show[i] && show[i] !== '?' ? monster(t, show[i], 'next') : t.box(t.text('?'), 'hid' + (show[i] ? ' in' : '')), t.text(t.names[i], 'hs-label')], 'hs-next')), 'reveals'), t.text('The monsters go back to their owners.', 'hs-label')], 'ringside');
+        t.row(R.who.map(i => t.col([show[i] ? t.sides(show[i] === '?' ? null : monster(t, show[i], 'next'), t.box(t.text('?'), 'hid in'), { key: `shown-${v.battles}-${R.tries || 0}-${i}`, up: show[i] !== '?', turns: true, look: 'shown' }) : t.box(t.text('?'), 'hid'), t.text(t.names[i], 'hs-label')], 'hs-next')), 'reveals'), t.text('The monsters go back to their owners.', 'hs-label')], 'ringside');
     }
     const T = r.top, fresh = !r.plays.length && v.last, plays = fresh ? v.last.plays : r.plays, show = fresh ? { seat: v.last.seat, card: v.last.card } : T;
     return t.col([t.box(show ? monster(t, show.card, 'big' + (fresh ? ' past' : '')) : t.text(says(t.names[r.order[0]], 'go first', 'goes first'), 'talk'), { look: 'hs-lot', key: 'lot' }),
@@ -39,7 +39,7 @@ const GladiatorsTable = (() => {
   }
   function screen(t) {
     const v = t.view;
-    if (v.phase === 'sale') return house(t, { H, bar: bar(t), lot: (t, c, look) => monster(t, c, look), seat: stable, mine: cycle(t) });
+    if (v.phase === 'sale') return house(t, { H, bar: bar(t), lot: (t, c, look) => monster(t, c, look), back: t => t.box(t.text('GLADI­ATORS'), 'lotbk'), seat: stable, mine: cycle(t) });
     if (v.phase === 'over') {
       const W = E.alive(v), L = W.concat(v.outs.slice().reverse().filter(i => !W.includes(i)));
       return t.screen([bar(t), t.title(W.length ? says(t.names[W[0]], 'win!', 'wins!') : 'Nobody bought a monster', 'big'), W.length ? t.row(sorted(v.hand[W[0]].concat(v.front[W[0]])).slice(0, 4).map(c => monster(t, c, 'next')), 'reveals') : null, t.text(W.length ? `The last one standing, after ${v.battles} battles` : 'No battle, and no winner.', 'hs-say'),

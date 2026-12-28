@@ -9,7 +9,7 @@ const FlipWizardTheme = String.raw`
 .t-button:active { transform: translateY(2px); } .t-button:disabled { opacity: .55; } .t-button.go { background: linear-gradient(#ffe89a, #f7be3a); color: var(--ink); border-color: #fff0b8; } .t-button.armed { background: linear-gradient(#ffb199, #ef6a4c); color: #200a06; border-color: #ffd9cc; }
 .t-button.chip { min-height: 50px; padding: 0 16px; border-radius: 25px; font-size: 17px; } .t-button.chip.on { background: var(--gold); color: var(--ink); border-color: #fff0b8; }
 /* the main menu */
-.t-screen.front { padding-top: 0; justify-content: flex-start; gap: 10px; } .t-link.back { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); background: #1d1440; border: 2px solid var(--line); font-weight: 800; text-decoration: none; }
+.t-screen.front { padding-top: 0; justify-content: flex-start; gap: 10px; } .t-link.back { background: #1d1440; border-color: var(--line); }
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -10px; flex: 1 1 260px; min-height: 180px; overflow: hidden; } .t-art.cover { position: absolute; inset: 0; } .t-art.cover > svg { width: 100%; height: 100%; }
 .t-title.logo { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: clamp(44px, 10vw, 84px); line-height: 1; color: #fff; -webkit-text-stroke: 9px #150f2c; paint-order: stroke fill; } .t-title.logo b { color: var(--gold); }
 .t-text.tagline { font-size: 19px; font-weight: 700; text-align: center; } .t-col.stack { width: min(680px, 94vw); gap: 8px; align-items: center; } .t-text.label { font-size: 15px; font-weight: 700; color: #cdbdf5; text-align: center; margin-top: 4px; }

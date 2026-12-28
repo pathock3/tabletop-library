@@ -7,7 +7,7 @@ a { text-decoration: none; }
 .btn { min-height: 56px; padding: 6px 18px; border-radius: 14px; font-size: 20px; font-weight: 800; background: #fff; box-shadow: 0 4px 0 #9db4c4; display: flex; align-items: center; justify-content: center; text-align: center; flex: none; width: 100%; }
 .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #9db4c4; } .btn.go { background: #ffe600; box-shadow: 0 4px 0 #b39b00; font-size: 24px; min-height: 66px; font-style: italic; font-weight: 900; } .btn[disabled] { opacity: .5; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: none; }
-.libback { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: 12px; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #06263ccc; color: #fff; font-weight: 700; display: flex; align-items: center; }
+.libback { background: #06263ccc; border-color: #ffffff90; color: #fff; }
 /* the main menu */
 .t-screen.menu { padding: 0; gap: 0; background: #06263c; } .menu > .t-credits { color: #fff; } .poster { position: relative; flex: 1; min-height: 0; overflow: hidden; } .scene, .scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .logo { position: absolute; top: max(68px, calc(env(safe-area-inset-top) + 56px)); left: 0; right: 0; text-align: center; font-size: clamp(50px, 14.5vw, 124px); line-height: .95; font-weight: 900; font-style: italic; letter-spacing: -.03em; color: #fff; -webkit-text-stroke: 10px #06263c; paint-order: stroke fill; }

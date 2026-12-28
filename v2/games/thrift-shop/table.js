@@ -27,7 +27,9 @@ const ThriftShopTable = (() => {
   }
   const pieces = { card(p, t) {
     const g = t.view.g, c = p.n - 1, on = g && !p.show && ['build', 'swap'].includes(g.phase) ? slotOf(mine(t), c) : null;
-    return card(t, c, on ? Object.assign({ look: 'played' }, g.phase === 'build' ? { move: act({ type: 'unplace', slot: on }) } : {}) : {});
+    // (just taken out of the mess: it lay face down there, so it turns over on its way into the hand)
+    const ty = g && g.cfg.typeBacks ? CARDS[c].type : null, turn = t.marked(p.id) ? { enter: { ms: 420, keys: [{ transform: 'translateY(60px) scale(.8) rotateY(180deg)' }, { transform: 'none' }], back: t.box(t.text(ty ? SLOT[ty].icon : '🧥', 'ic'), { look: 'tile down' + (ty ? ' typed' : ''), style: ty ? BACK[ty] : undefined }) } } : {};
+    return card(t, c, on ? Object.assign({ look: 'played' }, turn, g.phase === 'build' ? { move: act({ type: 'unplace', slot: on }) } : {}) : turn);
   } };
   const chips = (t, inv) => t.row(D.impressions.map(im => (inv.rewards.includes(im.id) ? t.text(`${im.icon} ${im.id}`, { look: 'ichip on', style: { '--c': im.color } }) : inv.penalizes.includes(im.id) ? t.text(`− ${im.icon} ${im.id}`, { look: 'ichip minus', style: { '--c': im.color } }) : null)), 'impchips');
 
@@ -174,7 +176,7 @@ const ThriftShopTable = (() => {
         t.button('', { look: 'shopper', label: 'Give the shopper a new look', kids: [t.art('figure', [L.board]), t.text('New look!', 'bubble')], run: t => { t.v.look = dressed(); } })], 'hero'),
       t.row([go ? t.button('Continue', { note: 'Your game as you left it', look: 'tag go', do: 'continue' }) : null,
         t.button('Go thrifting', { note: '2–8 players · 15 min', look: go ? 'tag' : 'tag go', go: start }), t.button('', { look: 'tag', kids: t.text('Play online', 'w'), do: 'versus', confirm: go ? 'Tap again to start' : undefined }),
-        t.button('', { look: 'tag', kids: t.text('Settings', 'w'), do: 'settings' }), t.button('', { look: 'tag', kids: t.text('How to play', 'w'), open: 'how' })], 'tags four'),
+        t.row([t.button('', { look: 'tag', kids: t.text('How to play', 'w'), open: 'how' }), t.button('', { look: 'tag', kids: t.text('Settings', 'w'), do: 'settings' })], 'asks')], 'tags four'),
       t.box([t.row(Array.from({ length: 36 }, (_, i) => t.box(null, { look: 'old', style: { '--i': i } })), 'mess-strip'), t.credits()], 'counter'),
     ], { look: 'shopfront', key: 'front', whole: true });
   }

@@ -9,7 +9,7 @@ const BlockzillaTheme = String.raw`
 .t-row { display: flex; gap: 10px; align-items: center; } .t-col { display: flex; flex-direction: column; } .t-choice { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 /* the main menu */
 .t-screen.front { padding-top: 0; justify-content: flex-start; }
-.t-link.back { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); background: #17142e; border: 2px solid var(--line); font-weight: 800; text-decoration: none; }
+.t-link.back { background: #17142e; border-color: var(--line); }
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -12px; flex: 1 1 240px; min-height: 150px; overflow: hidden; container-type: size; } @container (max-height: 250px) { .crowd { display: none; } } .t-art.city { position: absolute; inset: 0; } .t-art.city > svg { width: 100%; height: 100%; }
 .t-title.logo { position: absolute; left: 0; right: 0; top: max(12%, 50px); text-align: center; font-size: clamp(44px, 11vw, 92px); font-weight: 900; letter-spacing: 1px; line-height: 1; color: #fff; -webkit-text-stroke: 9px #0f0c24; paint-order: stroke fill; } .t-title.logo b { color: var(--gold); }
 .t-text.tagline { font-size: 20px; font-weight: 700; } .t-col.stack { width: min(700px, 94vw); gap: 10px; align-items: center; } .t-row.line { gap: 8px 22px; flex-wrap: wrap; justify-content: center; }
