@@ -304,6 +304,10 @@ test('the Pokédex: it comes up, opens and you go into its screen; a touch takes
   const p = await page('pokemon-roll', {}), $ = q => p.d.querySelector(q);
   try {
     tap(p, button(p, /^Pokédex$/)); assert.ok($('.t-film.high .pdex .pdlid') && $('.dexbox'), 'the film, over the Pokédex itself');
-    tap(p, $('.dexbox')); assert.ok(!$('.t-film') && $('.dexbox')); assert.deepEqual(p.errors, []);
+    tap(p, $('.dexbox')); assert.ok(!$('.t-film') && $('.dexbox'));
+    tap(p, p.d.querySelector('.t-shade .sheet')); assert.ok($('.t-film .pdex'), 'a touch beside it shuts it'); await later(900); assert.ok(!$('.dexbox') && !$('.t-film'));
+    tap(p, button(p, /^Hall of Fame/)); assert.ok($('.t-film .t-doorway .t-leaf.l') && $('.hall'), 'through its doors'); tap(p, $('.hall')); assert.ok(!$('.t-film') && p.d.querySelectorAll('.pod').length === 3 && $('.hframe'));
+    tap(p, button(p, /^Done/)); await later(900); assert.ok(!$('.hall') && !$('.t-film'), 'and out again');
+    tap(p, button(p, /^New game/)); const all = p.d.querySelectorAll('.aiblurb > *'), on = () => [...all].filter(e => !e.classList.contains('t-not')); assert.equal(all.length, 3, 'every level keeps its place'); assert.equal(on().length, 1); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

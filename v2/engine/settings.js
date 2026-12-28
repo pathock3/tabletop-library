@@ -19,7 +19,7 @@
      { use: 'tips', get, set }                 first-time tips on or off, kept by the game
      { use: 'again', run }                     show every tip again
      { heading: 'The next game', note }
-     { id, label, note, choices: [[value, 'Label', image], …], get, set }     get and set, or key: the store name it is kept under
+     { id, label, note, choices: [[value, 'Label', image], …], get, set }     get and set, or key: the store name it is kept under; noteOf(value) instead of note: what each choice means (nothing moves when another is picked)
      { id, label, note, toggle: true, get, set }                              On / Off
      { id, label, note, number: { min, max, step }, get, set }                − 5 +
      { id, label, note, run, done, ask: { title, text, yes, no } }            a button; ask: it asks first; done: what it says after

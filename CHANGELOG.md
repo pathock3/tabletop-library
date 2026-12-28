@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Dec 28):** the Hall of Fame is a hall you walk into, with your best runs on a podium. Tapping beside the Pokédex shuts it and puts it away. Choosing a computer level no longer makes the screen jump.
 - **Pokémon Roll! (Patrick, Dec 28):** in a trainer battle you can really use as many Pokémon as they have (some could get lost after the first knock-out). The table fills the screen while you put Pokémon down, and a trainer's line about their last Pokémon comes right as it turns over.
 - **Pokémon Roll! (Patrick, Dec 28):** when your starter evolves, both choices appear right away, and both fit on a phone.
 - **Pokémon Roll! (Patrick, Dec 27):** cards that come out of a deck have a real back and front, so nothing peeks out before they turn over and the front is there as they turn. All the Pokémon you can catch appear right away, and Gotcha! is next to the Poké Ball. On an upright screen the cards to choose from are bigger, in two rows when that helps.

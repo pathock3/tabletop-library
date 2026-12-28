@@ -72,7 +72,7 @@
      t.mark(keys, look, ms, value)  parts and pieces that have a look for a while (a tile that goes up in smoke); t.marked(key) -> { look, value } or null
      t.safe  { top, bottom }: what a tablet's status bar and home bar take off the table, in px
      t.at(key)  where a part or a piece stood when the table was last drawn: { x, y, w, h }, its middle and its size
-     t.film(name, …)  a short film above the table, t.filming, t.into: going into a little screen (scene-film.js)
+     t.film(name, …)  a short film above the table, t.filming, t.into: going into a little screen, t.doors: through a double door into a room (scene-film.js)
      t.tell()  every number that is counting up (t.count) is there at once      t.hold(on)  the next computer player waits for a tap      t.hurry()  it plays its turn out at once
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
      t.measure(key, inside)  t.ruler(look)  t.flicked(key)   sizes that follow from the page itself, and drawings that flick (scene-measure.js)
@@ -137,6 +137,8 @@
   // words
   part('text', p => ({ inner: rich(p.text) }), withText);
   part('title', p => ({ tag: 'h2', inner: rich(p.text) + (p.note !== undefined ? `<small>${rich(p.note)}</small>` : '') }), withText);
+  // one of several, in a place as big as the biggest of them, so nothing around it moves when another is on (what a level means, under the levels): t.oneof([kids, …], which)
+  part('oneof', (p, c) => ({ inner: p.of.map((k, i) => `<div${i === p.on ? '' : ' class="t-not" aria-hidden="true"'}>${typeof k === 'string' ? rich(k) : c.draw(k)}</div>`).join('') }), (of, on, o) => Object.assign({ of, on }, typeof o === 'string' ? { look: o } : o));
   part('page', p => ({ inner: page(p.text) }), withText);
   // things to set: a number with − and + (each a touch), and a place to type (input: (t, words) => …, called at every letter; lines: more than one; read: only to look at and copy; plain: true, a name, which no keyboard corrects; digits: true, a number)
   part('stepper', (p, c) => ({ inner: c.draw(Object.assign({ is: 'button', text: '−', look: 'less', label: 'less' }, p.less)) + `<b>${rich(p.value)}</b>` + c.draw(Object.assign({ is: 'button', text: '+', look: 'more', label: 'more' }, p.more)) }), (value, less, more, o) => Object.assign({ value, less, more }, typeof o === 'string' ? { look: o } : o));
@@ -250,7 +252,7 @@
 .t-tip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); z-index: 30; }
 .t-ghost { position: fixed !important; z-index: 9000; pointer-events: none; margin: 0 !important; transform: translate(-50%, var(--gy, -60%)) rotate(calc(var(--gr, 0deg) - 3deg)) scale(calc(var(--gs, 1) * var(--lift, 1.06))) !important; }
 .t-rise { position: absolute; z-index: 60; pointer-events: none; font-weight: 900; font-size: 44px; line-height: 1; color: #fff; text-shadow: 0 2px 0 #000, 0 0 12px #000; white-space: nowrap; }
-.t-lift { opacity: .25; } .t-arrow { position: absolute; transform: translateX(-50%); pointer-events: none; } .t-shade > .t-lit { position: absolute; pointer-events: none; margin: 0; }
+.t-oneof { display: grid; } .t-oneof > * { grid-area: 1 / 1; } .t-oneof > .t-not { visibility: hidden; } .t-lift { opacity: .25; } .t-arrow { position: absolute; transform: translateX(-50%); pointer-events: none; } .t-shade > .t-lit { position: absolute; pointer-events: none; margin: 0; }
 .t-shake { animation: t-shake .55s cubic-bezier(.36,.07,.19,.97); } @keyframes t-shake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(5px, -3px); } 30%, 50%, 70% { transform: translate(-9px, 4px); } 40%, 60% { transform: translate(9px, -4px); } }
 `;
 
@@ -333,7 +335,7 @@
       open(name, arg, over) { sheet = { name, arg, under: over ? sheet : null }; redraw(); }, close() { sheet = (sheet && sheet.under) || null; redraw(); },
       toast(text, ms) { toast = text; toastOn = null; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || S.toast || 1500); },
       lay: TL.scene.loose && TL.scene.loose.lay, within: (name, e, margin) => TL.scene.loose.within(loose, name, e, margin),
-      hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, into: (...a) => TL.scene.film.into(...a), tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
+      hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, into: (...a) => TL.scene.film.into(...a), doors: x => TL.scene.film.doors(t, x), tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
       unpick() { picks = {}; redraw(); },
       copy(text) { try { if (root.navigator.clipboard) { root.navigator.clipboard.writeText(text).catch(() => {}); return true; } } catch (e) { /* the old way */ }
         const a = doc.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; doc.body.appendChild(a); a.select(); let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { /* not here */ } a.remove(); return ok; },

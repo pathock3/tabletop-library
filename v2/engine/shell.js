@@ -35,6 +35,7 @@
 (function (root) {
   'use strict';
   const TL = root.TL || (root.TL = {});
+  const oneOf = (texts, on) => `<span class="sh-oneof">${texts.map((x, i) => `<span${i === on ? '' : ' class="not" aria-hidden="true"'}>${esc(x)}</span>`).join('')}</span>`;
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const CSS = `
 .sh { position: absolute; inset: 0; pointer-events: none; z-index: 100; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #f6f1e6; }
@@ -104,6 +105,7 @@
 .sh-map { position: relative; border-radius: 14px; overflow: hidden; background: #1d1828; }
 .sh-map > svg { display: block; width: 100%; height: auto; }
 .sh-map .sh-level { position: absolute; transform: translate(-50%, -50%); min-height: 44px; min-width: 64px; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+.sh-oneof { display: grid; } .sh-oneof > span { grid-area: 1 / 1; } .sh-oneof > .not { visibility: hidden; }
 .sh-blurb { color: #c6bdd8; margin: 8px 2px 0; }
 .sh-score { border-collapse: collapse; margin: 6px auto 14px; font-size: 17px; }
 .sh-score th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; padding: 4px 8px; }
@@ -156,9 +158,10 @@
           const body = cam.map
             ? `<div class="sh-map">${cam.map}${c.levels.map(l => lvBtn(l, `style="left:${(l.at || [50, 50])[0]}%;top:${(l.at || [50, 50])[1]}%"`)).join('')}</div>`
             : `<div class="sh-levels">${c.levels.map(l => lvBtn(l)).join('')}</div>`;
-          return `<h3>${esc(cam.title || 'Level')}</h3>${body}${sel && sel.blurb ? `<p class="sh-blurb">${esc(sel.blurb)}</p>` : ''}`;
+          return `<h3>${esc(cam.title || 'Level')}</h3>${body}${c.levels.some(l => l.blurb) ? `<div class="sh-blurb">${oneOf(c.levels.map(l => l.blurb || ''), c.levels.indexOf(sel))}</div>` : ''}`;
         };
-        const optionsHtml = () => (game.options || []).filter(shows).map(x => `<h3>${esc(x.label)}</h3><div class="sh-seg" data-k="opt" data-id="${esc(x.id)}">${x.choices.map(([v, l]) => `<button data-v="${esc(JSON.stringify(v))}" class="${JSON.stringify(pv(x)) === JSON.stringify(v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>${x.note ? `<p class="sh-blurb">${esc(typeof x.note === 'function' ? x.note(pv(x), n) : x.note)}</p>` : ''}`).join('');
+        // (what the choice means: every one of them lies in the same place, as tall as the tallest, so nothing moves when another is picked)
+        const optionsHtml = () => (game.options || []).filter(shows).map(x => `<h3>${esc(x.label)}</h3><div class="sh-seg" data-k="opt" data-id="${esc(x.id)}">${x.choices.map(([v, l]) => `<button data-v="${esc(JSON.stringify(v))}" class="${JSON.stringify(pv(x)) === JSON.stringify(v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>${typeof x.note === 'function' ? `<div class="sh-blurb">${oneOf(x.choices.map(([v]) => x.note(v, n)), x.choices.findIndex(([v]) => JSON.stringify(v) === JSON.stringify(pv(x))))}</div>` : x.note ? `<p class="sh-blurb">${esc(x.note)}</p>` : ''}`).join('');
         const draw = () => {
           const rows = players.slice(0, n).map((p, i) => `<div class="sh-player" data-i="${i}"><span class="dot" style="background:${colour(i)}" aria-hidden="true">${TL.tabletop && TL.tabletop.SHAPES ? TL.tabletop.SHAPES[i % TL.tabletop.SHAPES.length] : ''}</span><input value="${esc(p.name)}" maxlength="18" aria-label="Name"><div class="sh-seg" data-k="kind"><button data-v="human" class="${p.kind === 'human' ? 'on' : ''}">Person</button><button data-v="bot" class="${p.kind === 'bot' ? 'on' : ''}">Computer</button></div>${p.kind === 'bot' ? `<div class="sh-seg" data-k="level">${LEVELS.map(l => `<button data-v="${l.id}" class="${p.level === l.id ? 'on' : ''}" title="${esc(l.blurb || '')}">${esc(l.name)}</button>`).join('')}</div>` : ''}</div>`).join('');
           L.el.innerHTML = `<div class="sh-art">${game.art || (game.boxArt !== false && TL.parts && TL.parts.boxArt && game.components ? TL.parts.boxArt(game) : '')}</div><div class="sh-title">${esc(game.title || game.id)}</div>${game.tagline ? `<div class="sh-sub">${esc(game.tagline)}</div>` : ''}
@@ -235,9 +238,9 @@
       const html = (r, i) => {
         if (r.heading) return `<h3>${esc(r.heading)}</h3>${r.note ? `<p class="sh-blurb">${esc(r.note)}</p>` : ''}`;
         if (r.reset) return `<button class="sh-b quiet sh-reset" data-a="reset">Reset game data\u2026</button>`;
-        const note = r.note ? `<small>${esc(r.note)}</small>` : '';
+        const note = r.noteOf ? `<small>${oneOf(r.choices.map(c => r.noteOf(c[0])), r.choices.findIndex(c => same(c[0], r.get())))}</small>` : r.note ? `<small>${esc(r.note)}</small>` : '';
         if (r.run) return `<div class="sh-set one"><button class="sh-b" data-run="${i}"${r.off ? ' disabled' : ''}>${esc(said[r.id] || r.label)}</button>${note}</div>`;
-        const label = `<div class="sh-set-t${r.note ? ' n' : ''}"><b>${esc(r.label)}</b>${note}</div>`, v = r.get();
+        const label = `<div class="sh-set-t${r.note || r.noteOf ? ' n' : ''}"><b>${esc(r.label)}</b>${note}</div>`, v = r.get();
         if (r.number) return `<div class="sh-set">${label}<div class="sh-step"><button data-num="${i}" data-d="-1" aria-label="${esc(r.label)}: less"${v <= r.number.min ? ' disabled' : ''}>\u2212</button><b>${esc(v)}</b><button data-num="${i}" data-d="1" aria-label="${esc(r.label)}: more"${v >= r.number.max ? ' disabled' : ''}>+</button></div></div>`;
         return `<div class="sh-set${r.choices.length > 3 || r.choices.some(c => c[2]) ? ' wide' : ''}">${label}<div class="sh-seg" role="group" aria-label="${esc(r.label)}">${r.choices.map((c, k) => `<button data-row="${i}" data-c="${k}" aria-pressed="${same(c[0], v)}" class="${same(c[0], v) ? 'on' : ''}">${c[2] ? `<img src="${esc(c[2])}" alt="">` : ''}${esc(c[1])}</button>`).join('')}</div></div>`;
       };
