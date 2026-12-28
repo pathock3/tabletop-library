@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Dec 28):** when your starter evolves, both choices appear right away, and both fit on a phone.
 - **Pokémon Roll! (Patrick, Dec 27):** cards that come out of a deck have a real back and front, so nothing peeks out before they turn over and the front is there as they turn. All the Pokémon you can catch appear right away, and Gotcha! is next to the Poké Ball. On an upright screen the cards to choose from are bigger, in two rows when that helps.
 - **GLADIATORS (but monsters), a new game (Patrick, Dec 27):** buy monsters at a live auction, then send them into the arena until one player is left. 2 to 6 players, against the computer, around one iPad, or online.
 - **Treasures of Time, a new game (Patrick, Dec 27):** an auction for the treasures of four eras, for 2 to 6. Anyone can bid at any time; pay with your bid cards; your two best of each era count. Against the computer, around one iPad, or online.

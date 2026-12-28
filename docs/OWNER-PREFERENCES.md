@@ -64,6 +64,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 
 ## Feel
 
+- **Things are physical objects, with the traits of the real thing** (December 28, 2026). A card has two sides: turned, it shows its back up to the edge and its front after it; nothing of the hidden side peeks out, nothing appears on it after it has landed, and cards laid out together are there together. In the engine: `t.card` with `front` and `back`, and `enter.back` for a part that turns over on its way in (`v2/spec/table-layouts.md`).
 - **Screens have a place.** The steps of a game lie side by side on one table and the view slides between them, always the same way; no hard cuts, no random directions (Dig Dig BOOM!, December 26 and 27, 2026).
 - **A button answers at once.** What takes a moment to load shows that it is loading. A question waits until it is answered: it never goes away by itself (December 26 and 27, 2026).
 - **What a character says must be true in the game** (Brock's "not many trainers get to see this one", which everyone saw).
