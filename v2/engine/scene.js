@@ -83,7 +83,7 @@
                            (it lights up), { kind: 'keys', of, keys, ms, delay, ease } (your own keyframes, or (at, me) => keyframes), { kind: 'say', text, who, face, colour } (somebody at the table says something: say.js), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another), { kind: 'rise', of: piece or key, text: '−30', look, ms, delay } (a number that rises out of it and is gone: damage, points).
                            Asked for while a move is made (after, landed), they start once its new pieces are drawn. hop with appear: true: it comes out of nothing
      t.menuButton(look, { … })  ☰, the way into the menu     t.library(look)  ‹ Library, for the main menu only: a game's own menu goes to its main menu
-     t.credits(note)       who made it (game.credits) and the version: the last line of the main menu, a child of its screen. It looks the same in every game; note: a line above it
+     t.credits(note)       who made it (game.credits) and the version: the last line of the main menu, a child of its screen. It looks the same in every game; note: a line under it
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
    What a part does when touched (any part may have one):
      tap: target       makes the legal move on that target (off while there is none)       move: { move, args }   makes that move
@@ -370,7 +370,7 @@
     t.menuButton = (look, x) => t.button('☰', Object.assign({ look, label: 'Menu' }, x || { open: 'menu' }));
     t.library = look => (t.lib ? t.link('‹ Library', t.home, (look ? look + ' ' : '') + 't-lib') : null);
     // who made the game, and which version this is: the last line of every main menu, the same everywhere (the names are game.credits). A child of the screen itself; note: a line above it
-    t.credits = note => ({ is: 'box', cls: 't-credits', kids: [note ? { is: 'box', kids: note } : null, { is: 'box', look: 't-made', kids: game.credits }, { is: 'box', look: 't-made t-build', kids: t.build }] });
+    t.credits = note => ({ is: 'box', cls: 't-credits', kids: [{ is: 'box', look: 't-made', kids: game.credits }, { is: 'box', look: 't-made t-build', kids: t.build }, note ? { is: 'box', kids: note } : null] });
     const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
 
     // ---- the drawing's side of a part ----

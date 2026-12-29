@@ -1,6 +1,6 @@
 # Changelog
 
-- **Pokémon Roll! (Patrick, Dec 29):** a shorter credit on the main menu, which says it's an unofficial fan game.
+- **Pokémon Roll! (Patrick, Dec 29):** a shorter credit on the main menu, which says it's an unofficial fan game, under who made it.
 - **Pokémon Roll!: opponents (Patrick, Dec 29):** computer opponents now use the abilities of their cards, like changing a die (Starmie, Golduck, Cubone and others). Normal and Hard use them where they help most, Easy at random.
 - **Pokémon Roll!: turn order (Patrick, Dec 29):** they put down one, you two, they two, and so on. You can no longer put a third in a row, or draw a wild Pokémon when it's your turn. Against wild Pokémon you may stop with Fight! whenever both sides are equal. Trainers and the Fighting Dojo send their weakest first.
 - **Pokémon Roll!: abilities (Patrick, Dec 29):** every ability was checked, and the ones that didn't do what the card says are fixed: all the extra rerolls (Electrode, Eevee, Ninetales and others), Mewtwo, Zapdos, Rapidash, Alakazam, Psyduck, Hypno and Tyranitar.

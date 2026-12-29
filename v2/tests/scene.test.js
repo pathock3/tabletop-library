@@ -22,7 +22,7 @@ test('main menus: every game ends on the same line, who made it and the version 
     assert.match(world(id).G.credits, /^A game by [A-Z]/, id); assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'v2/games', id, 'table.js'), 'utf8'), /Blim-Hockberger/, id);
     const p = await page(id, {});
     try { const l = p.d.querySelectorAll('.is-front .t-credits'); assert.equal(l.length, 1, id);
-      assert.deepEqual([...l[0].querySelectorAll('.t-made')].map(e => e.textContent), [world(id).G.credits, 'local file'], id); assert.deepEqual(p.errors, [], id); } finally { p.close(); }
+      assert.deepEqual([...l[0].querySelectorAll('.t-made')].map(e => e.textContent), [world(id).G.credits, 'local file'], id); assert.ok(l[0].firstElementChild.matches('.t-made'), id + ': who made it comes first'); assert.deepEqual(p.errors, [], id); } finally { p.close(); }
   }
 });
 test('main menus: How to play and then Settings are buttons, once each and without a ☰, and ‹ Library stands in the engine’s place on every one', { skip }, async () => {
