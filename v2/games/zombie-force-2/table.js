@@ -14,7 +14,7 @@ const ZombieTable = (() => {
   // ---------------- where everything lies (engine/scene-cards.js: TL.scene.ring) ----------------
   function plan(t, seats, me) {
     const wide = t.W > t.H && t.W >= 700, phone = t.W < 560, W = wide ? t.W - 392 : t.W - 24, H = wide ? t.H - 86 : t.H - (phone ? 300 : 372);
-    return TL.scene.ring({ W, H, seats, me, base: [seats === 2 ? Math.min(W, phone ? 330 : 460) : phone ? 96 : 176, phone ? 96 : 134], lanes: { red: -1, black: 1 }, slots: D.high - D.low + 1, max: phone ? 38 : 62, end: phone ? 11 : 20 });
+    return TL.scene.ring({ W, H, seats, me, base: [seats === 2 ? Math.min(W, phone ? 330 : 460) : phone ? 96 : 176, phone ? 96 : 134], lanes: { red: -1, black: 1 }, slots: D.high - D.low + 1, max: phone ? 38 : 62, end: phone ? 11 : 20, gap: phone ? 4 : 8 });
   }
   // ---------------- a base, and the two tracks that lead into it ----------------
   // where the chosen card would go: { base, colour, tap }
@@ -26,12 +26,12 @@ const ZombieTable = (() => {
     const v = t.view, B = v.bridges[c][base], K = P.lane(c, base), here = items(v, at(c, base)), go = goes(t).find(g => g.base === base && g.colour === c), who = B ? [] : E.builders(v, c, base), mine = who.includes(t.me) && !v.out.includes(t.me), num = p => (E.isAce(p) && B ? B.ace : E.rank(p));
     const strip = t.box([t.row(who.map(i => t.token('', { look: 'dot', style: { '--c': D.colours[i][1] } })), 'who'), t.text('›', 'tip')], Object.assign({ look: cls('track', c, B ? 'built' : '', mine ? 'mine' : '', go ? 'go' : '', v.last && v.last.colour === c && v.last.base === base ? 'just' : ''), key: `track-${c}-${base}`,
       label: `The ${c} ${B ? 'bridge' : 'Worksite'} from ${t.names[K.from]} to ${t.names[base]}`, style: { left: px(K.mid[0] - K.length / 2), top: px(K.mid[1] - K.thick / 2), width: px(K.length), height: px(K.thick), transform: `rotate(${Math.round(K.turn * 10) / 10}deg)` } }, go ? { tap: go.tap } : {}));
-    // a Worksite has a place for every number; a bridge is its straight, from one base to the other
+    // a Worksite has a place for every number, 2 beside the player whose it is and 10 farthest away; a bridge is its straight, from one base to the other
     const cards = B ? here.slice().sort((a, b) => num(a) - num(b)).map(p => card(t, p, 'on')) : Array.from({ length: D.high - D.low + 1 }, (_, i) => { const r = D.low + i, p = here.find(x => num(x) === r); return p ? card(t, p, 'on') : t.text(String(r), { look: 'no', key: `no-${c}-${base}-${r}` }); });
     return [strip, t.spread(cards, { line: K.line, card: K.card, key: `cards-${c}-${base}` })];
   }
   function base(t, P, i) {
-    const v = t.view, out = v.out.includes(i), n = E.taken(v, i), turn = v.turn === i && ['draw', 'play', 'keep'].includes(v.phase), [x, y] = P.at(i), own = i === t.me, side = E.COLOURS.slice().sort((a, b) => P.lane(a, i).mid[0] - P.lane(b, i).mid[0]);          // (each Leader on the side its enemy comes from)
+    const v = t.view, out = v.out.includes(i), n = E.taken(v, i), turn = v.turn === i && ['draw', 'play'].includes(v.phase), [x, y] = P.at(i), own = i === t.me, side = E.COLOURS.slice().sort((a, b) => P.lane(a, i).mid[0] - P.lane(b, i).mid[0]);          // (each Leader on the side its enemy comes from)
     const lead = c => { const p = items(v, at('leaders', i)).find(p => E.colour(p) === c); return p ? card(t, p, 'leader') : t.box(t.text('taken', 'gone'), 'leader empty'); };
     return t.col([t.text(`**${own && you(t.names[i]) ? 'You' : t.names[i]}**${out ? ' · out' : ''}`, 'name'), t.row([lead(side[0]), t.col([t.text('★'.repeat(v.wins[i]) + '☆'.repeat(D.wins - v.wins[i]), 'stars'), t.text(`**${n}**`, 'got'), t.text('captured', 'cap')], 'mid'), lead(side[1])], 'leaders')],
       { look: cls('base', turn ? 'turn' : '', out ? 'out' : '', own ? 'own' : ''), key: 'base-' + i, style: { '--c': D.colours[i][1], left: px(x - P.base[0] / 2), top: px(y - P.base[1] / 2), width: px(P.base[0]), height: px(P.base[1]) } });
@@ -40,13 +40,12 @@ const ZombieTable = (() => {
   // ---------------- your hand, the two decks and what the chosen card can do ----------------
   function told(t) {
     const L = t.view.last; if (!L) return ' '; const n = t.names[L.seat], y = you(n), v = (a, b) => `${n} ${y ? a : b}`;
-    return { draw: () => v('drew', 'drew') + ` a ${L.colour} card`, build: () => v('added', 'added') + ` a ${L.colour} ${called(L.card)} on the way to ${whose(t.names[L.base])} base`, defend: () => v('removed', 'removed') + ` a ${L.colour} ${called(L.card)} from the way to ${y ? 'your' : 'their'} base`,
+    return { draw: () => v('drew', 'drew') + ` a ${L.colour} card`, build: () => v('added', 'added') + ` a ${L.colour} ${called(L.card)} on the way to ${whose(t.names[L.base])} base`, defend: () => v('used', 'used') + ` a ${L.colour} ${called(L.card)} to knock the same card off the way to ${y ? 'your' : 'their'} base`,
       jack: () => v('cleared', 'cleared') + ` the ${L.colour} Worksite into ${L.base === L.seat && !y ? 'their' : whose(t.names[L.base])} base with a Jack`, exchange: () => v('exchanged', 'exchanged') + ` the ${L.colour && E.colour(L.card)} ${called(L.card)} for a ${L.colour} card`, discard: () => v('discarded', 'discarded') + ` the ${E.colour(L.card)} ${called(L.card)}`,
       bridge: () => v('built', 'built') + ` a bridge and captured ${whose(t.names[L.base])} ${L.colour} leader${L.gone ? `. ${big(t.names[L.base])} ${you(t.names[L.base]) ? 'are' : 'is'} out!` : ''}` }[L.what]();
   }
   function deeds(t) {
-    const v = t.view, p = chosen(t); if (v.phase === 'keep' && t.mine.includes(v.turn)) return t.row(v.pending.lows.map(low => t.button(`${low} to ${low + E.length(v) - 1}`, { look: 'go', tap: 'keep-' + low })), 'deeds');
-    if (!p) return t.row([], 'deeds'); const b = E.site(v, t.me, p), m = E.match(v, t.me, p), j = E.jackHits(v, t.me, p), why = E.exchangeable(v, t.me, p), done = b && E.straights(v, p, b.colour, b.base).length;
+    const v = t.view, p = chosen(t); if (!p) return t.row([], 'deeds'); const b = E.site(v, t.me, p), m = E.match(v, t.me, p), j = E.jackHits(v, t.me, p), why = E.exchangeable(v, t.me, p), done = b && E.straights(v, p, b.colour, b.base).length;
     return t.row([
       b ? t.button(done ? 'Complete the bridge!' : 'Build', { look: 'go', tap: 'build-' + p, note: `to ${whose(t.names[b.base])} base` }) : null,
       m ? t.button('Defend', { look: b ? '' : 'go', tap: 'defend-' + p, note: `remove their ${called(p)}` }) : null,
@@ -57,7 +56,7 @@ const ZombieTable = (() => {
   }
   function hint(t) {
     const v = t.view, mine = t.mine.includes(v.turn), p = chosen(t); if (!mine) return told(t);
-    if (v.phase === 'draw') return (v.last && !t.mine.includes(v.last.seat) ? told(t) + '. ' : '') + 'Draw a red or a black card.'; if (v.phase === 'keep') return 'Your straight is longer than you need. Which cards stay?';
+    if (v.phase === 'draw') return (v.last && !t.mine.includes(v.last.seat) ? told(t) + '. ' : '') + 'Draw a red or a black card.';
     if (!p) return 'Tap a card to play it.'; if (E.site(v, t.me, p) || E.match(v, t.me, p) || E.jackHits(v, t.me, p)) return ' ';
     return E.isAce(p) ? 'An Ace can only complete a bridge.' : E.isJack(p) ? 'There is nothing for this Jack to clear.' : E.active(v, t.me, E.colour(p)) === null ? 'Every enemy leader of this colour is gone.' : 'This number is in your Worksite already.';
   }
@@ -66,12 +65,17 @@ const ZombieTable = (() => {
     const held = items(v, at('hand', t.me)).filter(seen).slice().sort((a, b) => (E.colour(a) === 'red' ? 1 : 0) - (E.colour(b) === 'red' ? 1 : 0) || E.rank(a) - E.rank(b)), can = v.phase === 'play' && t.mine.includes(v.turn);
     return t.col([t.text(hint(t), 'hint'), t.row([deck('black'), t.row(held.map(p => card(t, p, cls('held', can ? 'can' : '', chosen(t) === p ? 'sel' : ''), can ? { run: () => { t.v.pick = t.v.pick === p ? null : p; } } : {})), 'cards'), deck('red')], 'hand'), deeds(t)], 'dock');
   }
+  // the end of a match: who captured whom, card by card (Patrick, December 29, 2026)
+  function podium(t) {
+    const v = t.view, party = v.phase === 'over' && t.mine.includes(v.places[0]), got = i => E.COLOURS.flatMap(c => Object.entries(v.bridges[c]).filter(([, B]) => B.by === i && B.leader).map(([base, B]) => t.col([card(t, B.leader, 'prize', { piece: undefined, key: 'prize-' + B.leader }), t.text(t.names[base], { look: 'whose', style: { '--c': D.colours[base][1] } })], 'prizebox')));
+    return t.box([t.podium(v.places.map((i, k) => ({ name: t.names[i], note: `**${'★'.repeat(v.wins[i])}${'☆'.repeat(D.wins - v.wins[i])}**`, colour: D.colours[i][1], win: !k, kids: got(i), none: 'Captured nobody' })), { wait: party ? 3600 : 1500 })], { look: 'ending', key: 'ending-' + v.match, style: { '--wait': (party ? 3300 : 1200) + 'ms' } });
+  }
   function screen(t) {
     const v = t.view, me = t.me < 0 ? 0 : t.me, P = plan(t, v.seats, me), all = [...Array(v.seats).keys()], mine = t.mine.includes(v.turn), done = v.phase === 'scored' || v.phase === 'over', name = t.names[v.turn], first = done && v.places[0];
     return t.screen([
       t.bar([t.menuButton('menu'), t.title(done ? 'The match is over' : mine ? (you(name) ? 'Your turn' : name + '’s turn') : name + ' is thinking…', { look: 'say', note: `Match ${v.match} · first to ${D.wins}` }), t.button('Discards', { look: 'heap', open: 'heap' })]),
-      t.box([all.flatMap(i => E.COLOURS.flatMap(c => track(t, P, i, c))), all.map(i => base(t, P, i))], { look: 'field n' + v.seats, style: { width: px(P.W), height: px(P.H) } }),
-      done ? t.col([t.title(you(t.names[first]) ? 'You win the match!' : t.names[first] + ' wins the match!', 'won'), t.text(v.places.map(i => `${t.names[i]}: ${E.taken(v, i)}`).join(' · ') + ' leaders captured', 'hint'),
+      t.box([all.flatMap(i => E.COLOURS.flatMap(c => track(t, P, i, c))), all.map(i => base(t, P, i)), done ? podium(t) : null], { look: 'field n' + v.seats, style: { width: px(P.W), height: px(P.H) } }),
+      done ? t.col([t.title(you(t.names[first]) ? 'You win the match!' : t.names[first] + ' wins the match!', 'won'), 
         v.phase === 'over' ? t.row([t.button('Play again', { look: 'go', do: 'again' }), t.button('Main menu', { do: 'home' })], 'deeds') : t.row([t.button('Next match', { look: 'go', tap: 'next' })], 'deeds')], 'dock') : hand(t),
     ], { look: 'play' });
   }
@@ -127,8 +131,8 @@ Build bridges into the other bases and capture their leaders before they capture
 
   return {
     versus: { now: true, start: t => start(t, true) },
-    css: typeof ZombieTheme === 'string' ? ZombieTheme : '', art: { invasion }, front, screen, sheets, menu, motion: { ms: 480 },
-    won(t) { const v = t.view, w = v.places && v.places[0]; if (!v.places) return null; const over = v.phase === 'over', n = t.names[w]; return { key: `won-${v.match}`, lost: !t.mine.includes(w), small: !over, words: you(n) ? 'You win!' : n + ' wins!', note: over ? `${D.wins} matches won` : `Match ${v.match}` }; },
+    css: typeof ZombieTheme === 'string' ? ZombieTheme : '', art: { invasion }, front, screen, sheets, menu, motion: { ms: 480 }, endSounds: false,
+    won(t) { const v = t.view, w = v.places && v.places[0]; if (!v.places) return null; const over = v.phase === 'over', n = t.names[w]; return { key: `won-${v.match}`, lost: !t.mine.includes(w), small: !over, sound: 'fanfare', words: you(n) ? 'You win!' : n + ' wins!', note: over ? `${D.wins} matches won` : `Match ${v.match}` }; },
     settings: ['sound'], resets: [{ id: 'game' }, { id: 'choices', note: 'The players on the main menu', keys: ['look-choices'] }],
   };
 })();

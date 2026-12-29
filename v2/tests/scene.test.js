@@ -44,11 +44,22 @@ test('table layouts: cards arranged in any way: a row that fits, a fan, a line, 
   assert.equal(P(3, { row: { gap: 7 } }).W, 203); assert.equal(P(5, { row: { w: 200 } }).W, 200); const F = P(3, { fan: { w: 200, turn: 10 } }).at; assert.equal(F.map(x => x[2]).join(), '-10,0,10'); assert.ok(F[0][1] > F[1][1]);
   assert.equal(JSON.stringify(P(2, { line: { from: [0, 0], to: [100, 40] } }).at), '[[25,10,0],[75,30,0]]');
   const html = S.drawPart('spread', { kids: [{ is: 'x' }, null, { is: 'y' }], card: 63, at: [[50, 60, 0], [1, 1], [90, 60, 5]] }, { draw: k => `<${k.is} ${JSON.stringify(k.style)}>` }); assert.equal(html.cls, 'over'); assert.match(html.inner, /<x .*"left":"18.5px","top":"16px".*<y .*"rotate":"5deg"/);
+  // nothing lies over anything else: every base and every lane, turned as it is, on every size of screen
+  const quad = ([x, y], w, h, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + i * w / 2 * c - j * h / 2 * s, y + i * w / 2 * s + j * h / 2 * c]); };
+  const apart = (p, q) => [p, q].some(k => k.some((a, i) => { const b = k[(i + 1) % 4], m = [b[1] - a[1], a[0] - b[0]], on = r => r.map(z => z[0] * m[0] + z[1] * m[1]), x = on(p), y = on(q); return Math.max(...x) <= Math.min(...y) + .01 || Math.max(...y) <= Math.min(...x) + .01; }));
+  for (const [W, H, base] of [[796, 808, [176, 134]], [788, 734, [176, 134]], [378, 574, [96, 96]], [1000, 640, [176, 134]], [1500, 800, [176, 134]], [1048, 814, [176, 134]]]) for (const n of [2, 3, 4]) {
+    const R = S.ring({ W, H, seats: n, base: n === 2 ? [Math.min(W, 330), base[1]] : base, lanes: { red: -1, black: 1 }, slots: 9, max: 62, end: 11 }), ids = [...Array(n).keys()], lie = ids.map(i => ['base ' + i, quad(R.at(i), ...R.base, 0)]).concat(ids.flatMap(i => ['red', 'black'].map(c => { const k = R.lane(c, i); assert.ok(k.card > 15, `cards of ${k.card}`); assert.ok(Math.hypot(k.spot(0)[0] - R.at(k.from)[0], k.spot(0)[1] - R.at(k.from)[1]) < Math.hypot(k.spot(1)[0] - R.at(k.from)[0], k.spot(1)[1] - R.at(k.from)[1]), 'it starts at whose lane it is'); return [c + ' ' + i, quad(k.mid, k.length, k.thick, k.turn)]; })));
+    lie.forEach(([a, p], i) => lie.slice(i + 1).forEach(([b, q]) => assert.ok(apart(p, q), `${W}x${H}, ${n} players: ${a} and ${b}`)));
+  }
   for (const n of [2, 3, 4, 6]) {
     const R = S.ring({ W: 800, H: 800, seats: n, me: 1, base: [120, 100], lanes: { red: -1, black: 1 }, slots: 5 }); assert.ok(R.at(1)[1] > 700, 'you at the bottom'); if (n > 2) assert.ok(R.at(2)[0] < R.at(1 + n - 1)[0], 'the next one clockwise on your left');
     const L = [...Array(n).keys()].flatMap(i => [R.lane('red', i), R.lane('black', i)]); for (const a of L) { assert.ok(a.card > 20 && a.length > 100); assert.ok(L.every(b => a === b || Math.hypot(a.mid[0] - b.mid[0], a.mid[1] - b.mid[1]) >= Math.min(a.thick, b.thick)), 'no two lanes lie over each other'); }
     assert.deepEqual([R.lane('red', 0).from, R.lane('black', 0).from], [1, n - 1]);
   }
+});
+test('table layouts: what everybody has at the end (t.podium): the last row first, the winner at the end, its pieces one after another', () => {
+  const { TL } = world(null), S = TL.scene, html = S.drawPart('podium', { wait: 1000, rows: [{ name: 'Ana', value: 2, win: true, colour: '#abc', kids: [{ is: 'k' }, null, { is: 'q' }] }, { name: 'Ben <x>', value: 0, none: 'Nobody' }] }, { draw: k => `<${k.is}>` }).inner;
+  assert.match(html, /^<div class="win" style="--t:2050ms;--c:#abc">.*Ana.*<em>2<.*--j:0"><k>.*--j:1"><q>.*<div class="" style="--t:1000ms">.*&lt;x&gt;.*Nobody/); assert.match(S.win.css, /prefers-reduced-motion/); assert.ok(TL.sound.has('fanfare'));
 });
 test('table layouts: a thing with two sides turns over when `up` changes, and a front the screen no longer knows stays on it only while it turns away (t.sides)', () => {
   const { TL } = world(null), S = TL.scene, part = S.parts; assert.ok(part().includes('sides')); assert.match(S.sides.css, /backface-visibility: hidden/); assert.match(S.sides.css, /prefers-reduced-motion/);

@@ -1,7 +1,8 @@
 /* =====================================================================
    Zombie Force 2: the computer players. They see their own hand, the table and the discards, like anybody.
-   Easy finishes a bridge when it can and otherwise plays anything; Medium builds towards the nearest straight and defends when an enemy is close; Hard also counts which cards are
-   still to come, does not set up a bridge that the next one finishes, and defends its last Leader first.
+   A card that can do something is never thrown away (Patrick, December 29, 2026: "I think they were discarding cards instead of adding to their bridges?"): a useless one is exchanged first, and only what is left over is discarded.
+   Easy finishes a bridge when it can and otherwise builds with whatever fits; Medium builds towards the nearest straight and defends when an enemy is close; Hard also counts which cards are
+   still to come, would rather not set up a bridge that the next one finishes, and defends its last Leader first.
    ===================================================================== */
 const ZombieBots = (() => {
   const D = GAME_DATA, E = ZombieRules, at = TL.zones.at, WORTH = [100, 34, 14, 5, 1, 0];
@@ -26,6 +27,8 @@ const ZombieBots = (() => {
     if (m.move === 'jack') { const w = E.jackHits(s, seat, card); return danger(w.colour, w.base, []) * (w.base === seat ? 1.2 * (hard ? dear : 1) : .3) - (hard ? 9 : 5); }
     return m.move === 'discard' ? -keep : 0;
   }
+  // what a card can do; throwing one away only when none can do anything
+  const does = moves => { const good = moves.filter(m => ['build', 'defend', 'jack'].includes(m.move)); return good.length ? good : moves.filter(m => m.move === 'discard'); };
   function pull(s, seat, moves, hard, random) {          // the colour whose Worksite is nearest to a bridge; with both hands full of one, the other
     const good = c => { const base = E.active(s, seat, c); return base === null ? -50 : worth(s, E.ranks(s, c, base), hard ? left(s, c) : undefined) + random.next() * 6 - 4 * E.items(s, at('hand', seat)).filter(p => E.colour(p) === c).length; };
     return moves.slice().sort((a, b) => good(b.args.colour) - good(a.args.colour))[0];
@@ -35,12 +38,16 @@ const ZombieBots = (() => {
     if (s.phase !== 'play') return moves[0];
     // a card that is no use here goes back for another one, for nothing
     const useless = moves.filter(m => m.move === 'exchange' && ['double', 'gone'].includes(E.exchangeable(s, seat, m.args.card)) && !E.match(s, seat, m.args.card)), jack = moves.filter(m => hard && m.move === 'exchange' && E.isJack(m.args.card) && E.built(s, E.colour(m.args.card), seat) && !E.jackHits(s, seat, m.args.card));
-    const best = moves.filter(m => m.move !== 'exchange').map(m => [value(s, seat, m, hard), random.next(), m]).sort((a, b) => b[0] - a[0] || a[1] - b[1])[0];
+    const best = does(moves).map(m => [value(s, seat, m, hard), random.next(), m]).sort((a, b) => b[0] - a[0] || a[1] - b[1])[0];
     if (best[0] < 100 && useless.concat(jack).length) return pull(s, seat, useless.concat(jack), hard, random);
     return best[2];
   };
   return {
-    easy: (s, seat, moves, random) => { const win = moves.find(m => m.move === 'build' && E.straights(s, m.args.card, E.site(s, seat, m.args.card).colour, E.site(s, seat, m.args.card).base).length), play = moves.filter(m => m.move === 'build' || m.move === 'defend'); return win && random.next() < .8 ? win : random.pick(play.length && random.next() < .8 ? play : moves.filter(m => m.move !== 'exchange').length ? moves.filter(m => m.move !== 'exchange') : moves); },
+    easy: (s, seat, moves, random) => {
+      if (s.phase !== 'play') return random.pick(moves);
+      const build = moves.filter(m => m.move === 'build'), win = build.find(m => { const w = E.site(s, seat, m.args.card); return E.straights(s, m.args.card, w.colour, w.base).length; }), swap = moves.filter(m => m.move === 'exchange');
+      return win || (build.length && random.next() < .85 ? random.pick(build) : random.pick(does(moves).some(m => m.move !== 'discard') || !swap.length ? does(moves) : swap));
+    },
     medium: think(false), hard: think(true),
   };
 })();

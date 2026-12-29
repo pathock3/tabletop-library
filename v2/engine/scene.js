@@ -317,7 +317,7 @@
      TL.scene.create(element, { game, onPlay, onMenu, … , front, resolve }) -> { render(frame), destroy(), el, … } */
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
-    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
+    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css) + TOUCH; doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
@@ -554,8 +554,8 @@
     function party() {
       if (!S.won || o.front || !frame || rolling || film || making || away()) return;
       const w = S.won(t) || null, k = w && String(w.key), old = opened !== playing; opened = playing;
-      if (k === partied) return; partied = k; if (!w || old || w.lost) return;
-      effects(TL.scene.win.party(w)); if (S.sound && w.sound !== false) t.sound('win');
+      if (k === partied) return; partied = k; if (!w || old) return;
+      if (w.sound || (S.sound && w.sound !== false && !w.lost)) t.sound(w.sound || 'win'); if (w.lost) return; effects(TL.scene.win.party(w));
       if (!w.small && !t.still()) TL.scene.win.show(R, w);
     }
     // what happens by itself at this moment of the game

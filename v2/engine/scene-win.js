@@ -9,7 +9,10 @@
        small: true            something on the way was won (a level, a gym): confetti only
        colours, ms            the confetti's colours; how long the words stay (3600)
    A game that was over already when it was opened is not celebrated again. With "reduce motion" on, the game's end screen says it alone.
-   A game with sounds (sound: true, or the engine's own) plays 'win' with it; sound: false in what won() says keeps its own.
+   A game with sounds (sound: true, or the engine's own) plays 'win' with it; sound: false in what won() says keeps its own, a name ('fanfare') plays that one in any game, also when lost (then endSounds: false in the table, so that the end of the game has one sound).
+
+     t.podium(rows, { wait })                         what everybody has at the end, on the game's own end screen: the last one's row comes up first, the winner's at the end, and what it holds drops in piece by piece
+       rows: best first, each { name, note, value, colour, win, kids: [cards, tokens …], none: 'words when there are no kids' }; wait: ms before the first (so that the last move is seen)
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -33,5 +36,15 @@
     R.appendChild(E); setTimeout(leave, w.ms || 3600); return E;
   }
   const party = (w, colours = w.colours || COLOURS) => (w.small ? [{ kind: 'confetti', high: true, n: 60, ms: 2600, colours }] : [{ kind: 'confetti', high: true, n: 130, ms: 5000, colours }, { kind: 'fireworks', high: true, n: 12, ms: 5200, colours }]);
-  S.win = { show, party, CUP };
+  // what everybody has at the end
+  const HELD = `.t-podium { display: flex; flex-direction: column; gap: 12px; justify-content: center; } .t-podium > * { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 14px; padding: 12px 16px; border-radius: 18px; background: #1d2430; border: 3px solid var(--c, #ffffff55); color: #fff; animation: t-pod-in .45s var(--t) cubic-bezier(.2,1.3,.4,1) backwards; }
+.t-podium b { font-size: 24px; } .t-podium em { font-size: 34px; line-height: 1; font-weight: 900; font-style: normal; grid-column: 3; } .t-podium p { margin: 0; font-size: 16px; opacity: .85; } .t-podium .t-held { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; } .t-podium .t-held > * { animation: t-pod-drop .5s calc(var(--t) + .35s + var(--j) * .28s) cubic-bezier(.2,1.4,.4,1) backwards; } .t-podium p.t-none { grid-column: 2; grid-row: 1; }
+.t-podium > .win { background: linear-gradient(120deg, #7a5410, #d79f2c 50%, #7a5410); border-color: #ffe48f; box-shadow: 0 0 34px #ffd45e88; } .t-podium > .win b { font-size: 34px; } .t-podium > .win em { font-size: 46px; }
+@keyframes t-pod-in { from { opacity: 0; transform: translateY(40px) scale(.9); } } @keyframes t-pod-drop { from { opacity: 0; transform: translateY(-60px) rotate(-14deg) scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .t-podium > *, .t-podium .t-held > * { animation: none; } }`;
+  S.part('podium', (p, c) => {
+    const n = p.rows.length, at = i => Math.round((p.wait || 0) + (n - 1 - i) * 700 + (i ? 0 : 350)); return { inner: p.rows.map((r, i) => { const held = (r.kids || []).filter(Boolean);
+      return `<div class="${r.win ? 'win' : ''}" style="--t:${at(i)}ms${r.colour ? ';--c:' + esc(r.colour) : ''}"><div><b>${S.rich(r.name)}</b>${r.note ? `<p>${S.rich(r.note)}</p>` : ''}</div>${r.value === undefined ? '' : `<em>${S.rich(String(r.value))}</em>`}${held.length ? `<div class="t-held">${held.map((k, j) => `<div style="--j:${j}">${c.draw(k)}</div>`).join('')}</div>` : r.none ? `<p class="t-none">${S.rich(r.none)}</p>` : ''}</div>`; }).join('') };
+  }, (rows, o) => Object.assign({ rows }, o));
+  S.win = { show, party, CUP, css: HELD };
 })(typeof window !== 'undefined' ? window : globalThis);

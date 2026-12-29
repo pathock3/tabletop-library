@@ -6,7 +6,7 @@ Patrick's bridge-building card game with a standard deck, from his rulebook (a f
 
 `data.js` the numbers · `rules.js` the rules, on `TL.zones` · `bots.js` computer players · `pieces.js` the deck in its two halves (`TL.deck52`) · `table.js` and `theme.js` the screens · `game.js` the engine definition. A Worksite is known by the base it leads into (`red@2`), so a bridge, its Leader and who builds there all follow from that.
 
-**The arrangement of the cards is part of the game** (Patrick, December 29, 2026: "the way that they're arranged is really important to the game"). Everybody's base is a corner of the table, you at the bottom, with two tracks side by side between neighbours: mine to you and yours to me. All bridges together form a triangle with three players and a square with four. The engine lays it out (`TL.scene.ring`, `t.spread`, `t.playing`: `v2/engine/scene-cards.js`). A track has a place for every number from 2 to 10, so Resources lie in order and in plain sight; a finished bridge spreads its straight from base to base.
+**The arrangement of the cards is part of the game** (Patrick, December 29, 2026: "the way that they're arranged is really important to the game"). Everybody's base is a corner of the table, you at the bottom, with two tracks side by side between neighbours: mine to you and yours to me. All bridges together form a triangle with three players and a square with four. The engine lays it out (`TL.scene.ring`, `t.spread`, `t.playing`: `v2/engine/scene-cards.js`). A track has a place for every number, 2 beside the player whose it is and 10 farthest from them (Patrick, the same day), so Resources lie in order and in plain sight; a finished bridge spreads its straight from base to base.
 
 He remembers that you cannot build on the bridge of the player across from you: "they're like parallel tracks". That is how the rulebook has it too: theirs is the other colour. What the rulebook does let you do is cross your own bridge and go on building beyond it, on the next track of the same colour, together with the player who starts there.
 
@@ -17,7 +17,7 @@ He remembers that you cannot build on the bridge of the player across from you: 
 - **Defending with a Resource** works only on the two Worksites that lead into your own base.
 - **A number that is in your Worksite already** cannot be put there a second time (you may exchange or discard it).
 - **You cannot go all the way round** to your own Leader: when every enemy Leader of a colour is gone you have no Worksite of it.
-- **An Ace that fits more than one straight**: you choose which one, like any straight that came out longer.
+- **A straight that came out longer** keeps its lowest cards by itself, also when an Ace fits more than one. Patrick, December 29, 2026: "I don't care which 4 cards stay, when the straight is too long. Automate it."
 - **The next match** starts with somebody chosen at random again.
 - **An empty draw pile** is refilled at the end of the turn, or at once if somebody draws from it. If a colour has no cards at all, you draw the other one.
 - **Backs**: the red and the black deck have a back each, so everybody can see which colour was drawn.
@@ -25,7 +25,11 @@ He remembers that you cannot build on the bridge of the player across from you: 
 
 ## Computer players
 
-Easy finishes most bridges and otherwise plays about anything. Medium builds towards the nearest straight and defends. Hard also counts cards that are gone, does not set up a bridge for the next player, and guards its last Leader. With four at the table who goes first makes no difference. A match lasts about 13 to 20 turns each.
+Nobody throws away a card that can build, defend or clear something (Patrick, December 29, 2026: they seemed to discard instead of building; Easy did so on two turns in five, Hard when a bridge would have helped the next player). A card with no use is exchanged when the rules allow it, else discarded: 0 to 3 turns in a hundred. All three finish a bridge whenever they can. Easy otherwise builds with whatever fits. Medium builds towards the nearest straight and defends. Hard also counts cards that are gone, avoids setting up a bridge for the next player, and guards its last Leader. With four at the table who goes first makes no difference. A match lasts about 13 to 20 turns each.
+
+## The end of a match
+
+The last bridge stands for a moment, then everybody's captured leaders drop in, card by card, with whose they were; the winner's row comes last, with a fanfare, whoever won (Patrick, December 29, 2026: "I want to see a display of which cards each player captured, and a sound effect for the winner"). It is the engine's `t.podium` and its sound `fanfare`.
 
 ## Known limits
 

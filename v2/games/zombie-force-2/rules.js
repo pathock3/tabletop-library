@@ -2,8 +2,8 @@
    Zombie Force 2: the rules, on the engine's zones (modules/zones.js). Seats sit clockwise: seat + 1 is on your left, seat - 1 on your right.
    Red bridges point counter-clockwise (to the right), black ones clockwise (to the left). Between two neighbours there is one Worksite of each colour, so each is
    known by the base it leads INTO: the zone 'red@2' holds the cards of the red Worksite (or, once built, the bridge) into the base of seat 2, whose red Leader it takes.
-   State: { rng, seats, people, match, wins: [by seat], phase: draw | play | keep | scored | over, turn, first, out: [seats, in the order they went],
-     bridges: { red: { <base>: { by, low, ace } }, black }, pending: { colour, base, card, lows }, last: what just happened, places, zones }
+   State: { rng, seats, people, match, wins: [by seat], phase: draw | play | scored | over, turn, first, out: [seats, in the order they went],
+     bridges: { red: { <base>: { by, low, ace, leader } }, black }, last: what just happened, places, zones }
    Zones: red-deck, black-deck, red-discard, black-discard, hand@seat, leaders@seat, won@seat (captured, face down), red@seat, black@seat
    ===================================================================== */
 const ZombieRules = (() => {
@@ -43,7 +43,7 @@ const ZombieRules = (() => {
   const tell = (s, x) => { s.last = Object.assign({ n: (s.last ? s.last.n : 0) + 1, seat: s.turn }, x); };
 
   function deal(s, random) {
-    s.match++; s.out = []; s.bridges = { red: {}, black: {} }; s.pending = null; s.places = null; s.last = null; s.zones = {};
+    s.match++; s.out = []; s.bridges = { red: {}, black: {} }; s.places = null; s.last = null; s.zones = {};
     for (const c of COLOURS) {
       Z.make(s, c + '-deck', { kind: 'pile', face: 'down' }); Z.make(s, c + '-discard', { kind: 'pile', face: 'up' });
       Z.add(s, c + '-deck', TL.deck52.ids({ suits: D.suits[c], ranks: TL.deck52.RANKS.slice(0, 11) })); Z.shuffle(s, c + '-deck', random);
@@ -68,13 +68,12 @@ const ZombieRules = (() => {
     refill(s, random); do { s.turn = step(s, s.turn, 1); } while (s.out.includes(s.turn));
     s.phase = COLOURS.some(c => canDraw(s, c)) ? 'draw' : 'play';          // (not a card left to draw: only play)
   }
-  // the bridge stands: only its straight stays, the Leader is taken, and whoever has none left is out
-  function build(s, low, random) {
-    const { colour: c, base, card } = s.pending, z = at(c, base), n = length(s), num = p => (p === card && isAce(card) ? Array.from({ length: n }, (_, i) => low + i).find(r => !ranks(s, c, base).includes(r)) : rank(p));
+  // the bridge stands: only its straight stays (the lowest one, when it came out longer), the Leader is taken, and whoever has none left is out
+  function finished(s, { colour: c, base }, card, low, random) {
+    const z = at(c, base), n = length(s), num = p => (p === card && isAce(card) ? Array.from({ length: n }, (_, i) => low + i).find(r => !ranks(s, c, base).includes(r)) : rank(p));
     const ace = isAce(card) ? num(card) : undefined;
     for (const p of items(s, z).slice()) { const r = p === card && ace ? ace : rank(p); if (r < low || r >= low + n) toss(s, p); }
-    s.bridges[c][base] = Object.assign({ by: s.turn, low }, ace ? { ace } : {}); s.pending = null;
-    Z.move(s, items(s, at('leaders', base)).find(p => colour(p) === c), at('won', s.turn));
+    const leader = items(s, at('leaders', base)).find(p => colour(p) === c); s.bridges[c][base] = Object.assign({ by: s.turn, low, leader }, ace ? { ace } : {}); Z.move(s, leader, at('won', s.turn));
     const gone = !items(s, at('leaders', base)).length; if (gone) { s.out.push(base); for (const p of items(s, at('hand', base)).slice()) toss(s, p); }
     tell(s, { what: 'bridge', colour: c, base, card, gone }); endTurn(s, random);
   }
@@ -86,9 +85,8 @@ const ZombieRules = (() => {
       const w = s.phase === 'play' && holds(s, ctx.seat, card) && site(s, ctx.seat, card); if (!w) return 'not there';
       const lows = straights(s, card, w.colour, w.base); Z.move(s, card, at(w.colour, w.base));
       if (!lows.length) { tell(s, { what: 'build', colour: w.colour, base: w.base, card }); return endTurn(s, ctx.random); }
-      s.pending = Object.assign({ card, lows }, w); if (lows.length === 1) return build(s, lows[0], ctx.random); s.phase = 'keep';
+      finished(s, w, card, lows[0], ctx.random);
     },
-    keep(s, { low }, ctx) { if (s.phase !== 'keep' || !s.pending.lows.includes(low)) return 'not now'; build(s, low, ctx.random); },
     defend(s, { card }, ctx) { const p = s.phase === 'play' && holds(s, ctx.seat, card) && match(s, ctx.seat, card); if (!p) return 'nothing to take away'; toss(s, p); toss(s, card); tell(s, { what: 'defend', colour: colour(card), base: ctx.seat, card }); endTurn(s, ctx.random); },
     jack(s, { card }, ctx) { const w = s.phase === 'play' && holds(s, ctx.seat, card) && jackHits(s, ctx.seat, card); if (!w) return 'nothing to take away'; for (const p of items(s, at(w.colour, w.base)).slice()) toss(s, p); toss(s, card); tell(s, { what: 'jack', colour: w.colour, base: w.base, card }); endTurn(s, ctx.random); },
     exchange(s, { card, colour: c }, ctx) { if (s.phase !== 'play' || !holds(s, ctx.seat, card) || !exchangeable(s, ctx.seat, card)) return 'this card may not be exchanged'; toss(s, card); refill(s, ctx.random); if (!items(s, c + '-deck').length) return 'none left'; Z.moveTop(s, c + '-deck', at('hand', ctx.seat)); tell(s, { what: 'exchange', colour: c, card }); },
@@ -99,7 +97,6 @@ const ZombieRules = (() => {
     if (s.phase === 'scored') return s.people.includes(seat) ? [{ move: 'next', ui: { tap: 'next' } }] : [];
     if (s.phase === 'over' || seat !== s.turn) return [];
     if (s.phase === 'draw') return COLOURS.filter(c => canDraw(s, c)).map(c => ({ move: 'draw', args: { colour: c }, ui: { tap: 'draw-' + c } }));
-    if (s.phase === 'keep') return s.pending.lows.map(low => ({ move: 'keep', args: { low }, ui: { tap: 'keep-' + low } }));
     return items(s, at('hand', seat)).flatMap(card => {
       if (card === '?') return []; const one = (move, more = {}, id = '') => ({ move, args: Object.assign({ card }, more), ui: { tap: `${move}-${card}${id}` } });
       return [site(s, seat, card) && one('build'), match(s, seat, card) && one('defend'), jackHits(s, seat, card) && one('jack'),

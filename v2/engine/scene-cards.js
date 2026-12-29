@@ -18,7 +18,7 @@
      TL.scene.ring({ W, H, seats, me, base: [w, h], lanes, slots, max, end, gap })     players around the table, each at a corner, with lanes side by side between neighbours
         me at the bottom, the others clockwise: 2 face each other, 3 make a triangle, 4 a square, more an oval. lanes: { name: 1 | -1 }, each from every player to the next one clockwise (1)
         or the other way; slots: how many cards fit in one. Gives { at(seat), lane(name, to) }, and a lane is { from, to, mid, length, thick, turn, card, spot(0 to 1), line }: `card` is
-        the widest card that fits there upright, `line` goes into t.spread, `spot` runs down or to the right, so numbers read the usual way. Zombie Force 2 is laid out with it.
+        the widest card that fits there upright, `line` goes into t.spread, `spot` runs from `from` to `to`. No lane touches a base or another lane. Zombie Force 2 is laid out with it.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -42,22 +42,34 @@
     return { cls: L.W ? '' : 'over', style: Object.assign({ '--card': px(w) }, L.W ? { width: px(L.W), height: px(L.H) } : {}), inner: p.kids.map((k, i) => (k && L.at[i] ? c.draw(Object.assign({}, k, { style: Object.assign({}, k.style, { left: px(L.at[i][0] - w / 2), top: px(L.at[i][1] - h / 2), rotate: L.at[i][2] ? round(L.at[i][2]) + 'deg' : undefined, 'z-index': i }) })) : '')).join('') };
   }, (kids, o) => Object.assign({ kids }, o));
   function ring(o) {
-    const { W, H, seats: n, me = 0, base: [bw, bh], lanes = {}, slots = 5, max = 64, end = 0, gap = 6 } = o, L = bw / 2, R = W - L, T = bh / 2, B = H - T;
+    const { W, H, seats: n, me = 0, base: [bw, bh], lanes = {}, slots = 5, max = 64, end = 0, gap = 8 } = o, L = bw / 2, R = W - L, T = bh / 2, B = H - T;
     const corner = { 2: [[W / 2, B], [W / 2, T]], 3: [[W / 2, B], [L, T], [R, T]], 4: [[L, B], [L, T], [R, T], [R, B]] }[n] || Array.from({ length: n }, (_, k) => { const a = Math.PI / 2 + k / n * 2 * Math.PI; return [W / 2 + Math.cos(a) * (R - L) / 2, H / 2 + Math.sin(a) * (B - T) / 2]; });
-    const seat = i => ((i % n) + n) % n, at = i => corner[seat(i - me)];
+    const seat = i => ((i % n) + n) % n, at = i => corner[seat(i - me)], dot = (p, q) => p[0] * q[0] + p[1] * q[1];
+    // from where to where along a strip (the middle M, the way u, across v, half as thick as h) the base around C lies in it
+    function under(C, M, u, v, h, w = bw) {          // (w: how wide that base counts)
+      const box = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [C[0] + x * w / 2 - M[0], C[1] + y * bh / 2 - M[1]]), s = [];
+      box.forEach((p, i) => { const q = box[(i + 1) % 4], a = dot(p, v), b = dot(q, v); if (Math.abs(a) <= h) s.push(dot(p, u)); for (const e of [-h, h]) if ((a - e) * (b - e) < 0) { const f = (e - a) / (b - a); s.push(dot([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f], u)); } });
+      const mid = dot([C[0] - M[0], C[1] - M[1]], u); return s.length ? [Math.min(...s), Math.max(...s)] : [mid, mid];
+    }
     function lane(name, to) {
       const dir = lanes[name], from = seat(to - dir), P = at(from), Q = at(to), lean = (a, b, i) => (n === 3 && seat(i - me) === 0 ? [a[0] + Math.sign(b[0] - a[0]) * bw * .3, a[1]] : a), A = lean(P, Q, from), Z = lean(Q, P, to), far = Math.hypot(Z[0] - A[0], Z[1] - A[1]), u = [(Z[0] - A[0]) / far, (Z[1] - A[1]) / far], v = [-u[1], u[0]];          // (v: to the right of whoever walks along it, so two lanes never cross; at the tip of a triangle they start a little apart)
-      const edge = Math.min(Math.abs(u[0]) < .01 ? 1e9 : (bw / 2) / Math.abs(u[0]), Math.abs(u[1]) < .01 ? 1e9 : bh / 2 / Math.abs(u[1])) + gap / 2, length = far - 2 * edge, d = (length - 2 * end) / slots;
-      const card = Math.min(max, .94 * Math.max(d * Math.abs(u[0]), d * Math.abs(u[1]) / RATIO)), thick = card * Math.abs(v[0]) + RATIO * card * Math.abs(v[1]) + gap * .7, off = thick / 2 + gap / 2;
-      const aside = n === 2 ? ((dir < 0) === (seat(from - me) === 0) ? 1 : -1) * Math.max(thick + gap, bw / 2 - thick - gap) : 0, mid = [(A[0] + Z[0]) / 2 + v[0] * off + aside, (A[1] + Z[1]) / 2 + v[1] * off];          // (two players have both ways between them)
-      const flip = Math.abs(u[1]) > .3 ? u[1] < 0 : u[0] < 0, spot = f => { const k = ((flip ? 1 - f : f) - .5) * (length - 2 * end); return [mid[0] + u[0] * k, mid[1] + u[1] * k]; };
+      const straight = Math.min(Math.abs(u[0]), Math.abs(u[1])) < .01, room = straight ? ((Math.abs(u[0]) < .01 ? bw : bh) / (n === 2 ? 2 : 1) - gap) / 2 : 1e9, most = Math.min(max, (room - gap * .7) / (Math.abs(v[0]) + RATIO * Math.abs(v[1])));          // (two straight lanes are no wider together than the bases they join)
+      const wide = C => (n === 3 && !straight && C[1] < H / 2 ? 2 * W : bw);          // (a slanting lane also stays below the straight ones between the two bases on top)
+      const side = n === 2 ? ((dir < 0) === (seat(from - me) === 0) ? 1 : -1) : 0; let card = most * .6, thick, length, mid;          // (two players have both ways between them)
+      // the lane begins and ends where its whole width is clear of the bases; the wider its cards, the sooner that is, so both are found together
+      for (let k = 0; k < 12; k++) {
+        thick = card * Math.abs(v[0]) + RATIO * card * Math.abs(v[1]) + gap * .7; const off = thick / 2 + gap / 2, M = [(A[0] + Z[0]) / 2 + v[0] * off + side * Math.max(thick + gap, bw / 2 - thick - gap), (A[1] + Z[1]) / 2 + v[1] * off];
+        const a = under(P, M, u, v, thick / 2 + gap / 2, wide(P))[1] + gap, z = under(Q, M, u, v, thick / 2 + gap / 2, wide(Q))[0] - gap; length = z - a; mid = [M[0] + u[0] * (a + z) / 2, M[1] + u[1] * (a + z) / 2];
+        const d = (length - 2 * end) / slots, fits = Math.min(most, .94 * Math.max(d * Math.abs(u[0]), d * Math.abs(u[1]) / RATIO)); if (k < 11) card = (card + fits) / 2; else card = Math.min(card, fits);
+      }
+      const spot = f => { const k = (f - .5) * (length - 2 * end); return [mid[0] + u[0] * k, mid[1] + u[1] * k]; };
       return { from, to, mid, length, thick, card, turn: Math.atan2(u[1], u[0]) * 180 / Math.PI, spot, line: { from: spot(0), to: spot(1) } };
     }
     return { W, H, at, lane, base: [bw, bh] };
   }
   S.ring = ring;
   S.cards = { places, css: `
-.t-spread { position: relative; flex: none; } .t-spread.over { position: absolute; inset: 0; pointer-events: none; } .t-spread > * { position: absolute; }
+.t-spread { position: relative; flex: none; isolation: isolate; } .t-spread.over { position: absolute; inset: 0; pointer-events: none; } .t-spread > * { position: absolute; }
 :where(.t-playing) { position: relative; } .t-playing { display: block; flex: none; box-sizing: border-box; width: var(--card, 64px); aspect-ratio: 63 / 88; border-radius: calc(var(--card, 64px) * .06); } .t-playing svg { display: block; width: 100%; height: 100%; }
 .t-pcturn { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transition: transform .4s cubic-bezier(.45,.05,.35,1); } .t-playing.down > .t-pcturn { transform: rotateY(180deg); } .t-pcside { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .t-pcside.other { transform: rotateY(180deg); }
 @media (prefers-reduced-motion: reduce) { .t-pcturn { transition: none; } }

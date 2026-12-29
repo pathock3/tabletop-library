@@ -1,5 +1,6 @@
 # Changelog
 
+- **Zombie Force 2 (Patrick, Dec 29):** the end of a match shows which leaders everybody captured, with a fanfare for the winner. Computer players no longer discard cards they could use. Tracks count from 2 beside their owner to 10 at the far end, nothing on the table covers anything else, and a straight that is too long is shortened by itself.
 - **Thrift Shop: a new round, and Social accessories (Patrick, Dec 29):** between rounds you see the next two invites and keep one card; all your others go back into the mess and the timer starts. Six new accessories depend on what the players next to you wear: Unique Glasses, Insecure Glasses, Friendship Bracelet, Roller Skates, Instant Camera and the Woke Up Like This Mug. Pinwheel gives +1 to all four traits.
 - **Zombie Force 2: The Invasion (Patrick, Dec 29):** a new game. Build bridges of cards into the other bases and capture their leaders before they capture yours. 2 to 4 players, against the computer, on one iPad or online.
 - **Mountaineering (Patrick, Dec 29):** a new game. Climb Kilimanjaro: a die is pulled out blind, the weather says how far you get, and you push your luck or go back to camp. 1 to 8 climbers, alone, against the computer, on one iPad or online. Everest is coming soon.

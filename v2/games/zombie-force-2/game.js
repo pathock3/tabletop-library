@@ -19,7 +19,7 @@ const ZombieForceGame = (() => {
     bots: ZombieBots, botWait: s => (s.phase === 'draw' ? 700 : 1300),
     score: (s, seat) => s.wins[seat] * 10 + E.taken(s, seat),          // (only for the fairness tool)
     undoStops: TL.changed(s => [s.rng, s.turn, s.match, s.phase === 'draw']),          // (a card drawn, or your turn over)
-    sounds: { draw: 'draw', build: 'place', keep: 'place', defend: 'flip', jack: 'flip', exchange: 'draw', discard: 'flip', next: 'shuffle' },
+    sounds: { draw: 'draw', build: 'place', defend: 'flip', jack: 'flip', exchange: 'draw', discard: 'flip', next: 'shuffle' },
     banner: v => (v.phase === 'draw' ? 'Draw a card' : v.phase === 'play' ? 'Play or discard a card' : 'The match is over'),
     check(s) {
       const all = Object.values(s.zones).flatMap(z => z.items); if (all.length !== 44 + 2 * s.seats || new Set(all).size !== all.length) return 'a card is lost';

@@ -1,6 +1,6 @@
 /* =====================================================================
    TL SOUND: short sounds made in code with WebAudio (no files), and one setting that turns them off.
-     TL.sound.play('draw')     tap, draw, flip, shuffle, place, roll, clack (one knock of a die), coin, win, lose, error, turn, tick
+     TL.sound.play('draw')     tap, draw, flip, shuffle, place, roll, clack (one knock of a die), coin, win, fanfare (longer and louder than win), lose, error, turn, tick
      TL.sound.on(false)        off (the shell's settings remember it)
    A game may add its own: TL.sound.add('boom', [[freq, start, length, type, volume], ...]), or a whole book of them at
    once (TL.sound.book({ boom: [...], ... }), which TL.run does with a game's soundBook). A sound may also be a list of
@@ -23,6 +23,8 @@
     clack: [[1900, 0, 0.012, 'square', 0.03, 900], [260, 0, 0.03, 'triangle', 0.14, 150]],
     coin: [[988, 0, 0.06, 'square', 0.06], [1319, 0.06, 0.12, 'square', 0.06]],
     win: [[523, 0, 0.12, 'triangle', 0.14], [659, 0.12, 0.12, 'triangle', 0.14], [784, 0.24, 0.3, 'triangle', 0.14]],
+    fanfare: [[392, 0], [392, .13], [392, .26], [523, .39, .34], [392, .75, .15], [523, .92, .15], [659, 1.09, .15], [784, 1.26, .95]].flatMap(([f, at, d = .12]) => [{ w: 'sawtooth', f, at, d: d + .08, g: .2, lp: 2400, a: .015 }, { w: 'triangle', f: f / 2, at, d: d + .08, g: .3 }])
+      .concat([523, 659, 1047].map(f => ({ w: 'sawtooth', f, at: 1.26, d: 1.1, g: .1, lp: 2600, a: .02 })), [.39, 1.26].map(at => ({ w: 'noise', at, d: .5, g: .16, hp: 5000 })), [0, .13, .26, .39, 1.26].map(at => ({ w: 'sine', f: [150, 55], at, d: .2, g: .45 }))),
     lose: [[392, 0, 0.18, 'triangle', 0.12], [311, 0.18, 0.34, 'triangle', 0.12]],
     error: [[160, 0, 0.12, 'square', 0.06]],
     turn: [[660, 0, 0.08, 'sine', 0.1], [880, 0.08, 0.1, 'sine', 0.08]],

@@ -44,9 +44,8 @@ test('a straight of 5, 4 or 3 cards (2, 3 or 4 players) is a bridge: it takes th
     assert.equal(E.active(s, 0, 'red'), n === 2 ? null : base - 1); if (n > 2) assert.deepEqual(E.builders(s, 'red', base - 1).sort(), [0, base].sort(), 'both work on the same one now');
   }
 });
-test('a straight that came out longer: its owner says which cards stay', () => {
-  let s = table(4, 'd6 c2 c3', { 'red@3': 'h4 d5 h7 d8' }); s = go(s, 'build', { card: id('d6') }); assert.equal(s.phase, 'keep'); assert.deepEqual(s.pending.lows, [4, 5, 6]); assert.equal(s.turn, 0);
-  s = go(s, 'keep', { low: 5 }); assert.deepEqual(E.ranks(s, 'red', 3).sort(), [5, 6, 7]); assert.equal(s.turn, 1); assert.equal(s.phase, 'draw');
+test('a straight that came out longer keeps its lowest cards by itself, and the turn goes on', () => {
+  let s = table(4, 'd6 c2 c3', { 'red@3': 'h4 d5 h7 d8' }); s = go(s, 'build', { card: id('d6') }); assert.deepEqual(E.ranks(s, 'red', 3).sort(), [4, 5, 6]); assert.equal(s.turn, 1); assert.equal(s.phase, 'draw'); assert.equal(E.colour(s.bridges.red[3].leader), 'red');
 });
 test('defending: a card takes the same card out of the Worksite into your own base, and both are discarded', () => {
   let s = table(3, 'h5 c8 h9', { 'red@0': 'd5 d6', 'black@0': 's8' }); assert.ok(can(s).includes('defend hearts-5') && can(s).includes('defend clubs-8') && !can(s).includes('defend hearts-9'));
@@ -57,7 +56,7 @@ test('an Ace is any number, only to complete a bridge, on its own colour (or on 
   let s = table(3, 'ha c2 c3', { 'red@2': 'h5 d6 h9' }); assert.ok(!can(s).some(x => x.startsWith('build hearts-a'))); assert.ok(can(s).includes('exchange hearts-a black'));
   s = table(3, 'ha c2 c3', { 'red@2': 'h5 d6 h8' }); s = go(s, 'build', { card: id('ha') }); assert.equal(s.bridges.red[2].ace, 7); assert.equal(E.items(s, 'red@2').length, 4); assert.equal(E.taken(s, 0), 1);
   s = table(3, 'ha c2 c3', { 'black@1': 'c5 s6 c7' }); assert.ok(!can(s).some(x => x.startsWith('build hearts-a')));
-  s = table(3, 'ha c2 c3', { 'black@1': 'c5 s6 c7' }, [['red', 2, 1, 'h2 h3 h4 h5'], ['red', 1, 2, 'd6 d7 d8 d9']]); assert.equal(E.active(s, 0, 'red'), null); s = go(s, 'build', { card: id('ha') }); assert.deepEqual(s.pending.lows, [4, 5], 'a 4 or an 8'); s = go(s, 'keep', { low: 5 }); assert.equal(s.bridges.black[1].ace, 8); assert.ok(E.built(s, 'black', 1));
+  s = table(3, 'ha c2 c3', { 'black@1': 'c5 s6 c7' }, [['red', 2, 1, 'h2 h3 h4 h5'], ['red', 1, 2, 'd6 d7 d8 d9']]); assert.equal(E.active(s, 0, 'red'), null); s = go(s, 'build', { card: id('ha') }); assert.equal(s.bridges.black[1].ace, 4, 'a 4 or an 8: the lower one'); assert.ok(E.built(s, 'black', 1));
 });
 test('a Jack clears the Worksite of its colour into your base; once a bridge stands there, the one on the other side of it', () => {
   let s = table(3, 'hj c2 c3', { 'red@0': 'h5 d6' }); s = go(s, 'jack', { card: id('hj') }); assert.equal(E.items(s, 'red@0').length, 0); assert.equal(E.items(s, 'red-discard').length, 3);
@@ -81,6 +80,16 @@ test('the match ends with one player left: the most leaders win, a tie goes to w
   let s = table(3, 'd7 c2 c3', { 'red@2': 'h4 d5 h6' }, [['black', 2, 1, 'c4 c5 c6 c7']]); Z.move(s, E.items(s, 'leaders@1')[0], 'won@2'); Z.move(s, E.items(s, 'leaders@1')[0], 'won@2'); s.out = [1]; s.zones['hand@1'].items = [];
   s = TL.apply(G, s, 0, { move: 'build', args: { card: id('d7') } }).state; assert.equal(s.phase, 'scored'); assert.deepEqual(s.places, [2, 0, 1], 'two leaders win, though out'); assert.deepEqual(s.wins, [0, 0, 1]); assert.ok(end);
   assert.equal(TL.apply(G, s, 0, { move: 'next' }).state.match, 2); s = TL.newGame(G, { seats: 2, seed: 1, players: [{ kind: 'human' }, { kind: 'bot' }] }); s.phase = 'scored'; assert.deepEqual(TL.active(G, s), [0], 'only people start the next match');
+});
+test('computer players never throw away a card that can do something, and always finish a bridge they can finish', () => {
+  for (const level of ['easy', 'medium', 'hard']) for (let seed = 1; seed < 4; seed++) {
+    const random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: 2 + seed % 3, seed });
+    for (let k = 0; k < 500 && !G.isOver(s); k++) {
+      const i = TL.active(G, s)[0], all = TL.legalMoves(G, s, i), m = TL.bots.choose(G, s, i, level, random), wins = x => { const w = x.move === 'build' && E.site(s, i, x.args.card); return w && E.straights(s, x.args.card, w.colour, w.base).length > 0; };
+      if (m.move === 'discard') assert.ok(!all.some(x => ['build', 'defend', 'jack'].includes(x.move)), level + ' threw away a card it could use'); if (all.some(wins)) assert.ok(wins(m), level + ' did not finish its bridge');
+      s = TL.apply(G, s, i, m).state;
+    }
+  }
 });
 test('whole random games', () => { TL.fuzz(G, { seeds: 3, seats: [2, 3, 4], maxSteps: 60000 }); });
 golden('zombie-force-2', G, { 'computer players': { seeds: 9, play(seed, note) {
