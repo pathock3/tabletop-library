@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll!: opponents (Patrick, Dec 29):** computer opponents now use the abilities of their cards, like changing a die (Starmie, Golduck, Cubone and others). Normal and Hard use them where they help most, Easy at random.
 - **Pokémon Roll!: turn order (Patrick, Dec 29):** they put down one, you two, they two, and so on. You can no longer put a third in a row, or draw a wild Pokémon when it's your turn. Against wild Pokémon you may stop with Fight! whenever both sides are equal. Trainers and the Fighting Dojo send their weakest first.
 - **Pokémon Roll!: abilities (Patrick, Dec 29):** every ability was checked, and the ones that didn't do what the card says are fixed: all the extra rerolls (Electrode, Eevee, Ninetales and others), Mewtwo, Zapdos, Rapidash, Alakazam, Psyduck, Hypno and Tyranitar.
 - **Pokémon Roll!: battles (Patrick, Dec 29):** on a phone held upright the side bar is now a strip above and below, so the cards are much bigger. Dice roll quickly where they lie. Cards turn over sooner and faster. A Poké Ball is only crossed out when its Pokémon falls. The Fighting Dojo and Bill have an info button.

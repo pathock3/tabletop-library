@@ -1,5 +1,5 @@
 /* Pokémon Roll!: the computer players. It started as version 1's script; this copy is version 2's own now, so change it here. */
-/* Pokémon Roll! computer players: they see only the public view (the other side's dice and plans are hidden). The three levels are levers in GAME_DATA.ai: Easy is pure chance, Normal is Master without the reroll, Master searches everything and rerolls by expected value. */
+/* Pokémon Roll! computer players: they see only the public view (the other side's dice and plans are hidden). The three levels are levers in GAME_DATA.ai: Easy is pure chance (also in how it uses its cards' abilities), Normal is Master without the reroll, Master searches everything and rerolls by expected value. */
 const Bots = (() => {
   'use strict';
   const E = Engine, C = E.CARDS;
@@ -49,12 +49,47 @@ const Bots = (() => {
     return best;
   }
 
+  // ---- abilities that change a side's own dice, used by every level (Patrick, December 29, 2026): Normal and Hard where they help most, Easy by chance (`whim`)
+  // Golduck, Exeggcute and Exeggutor add 1 to the die they were given, so that is part of giving the dice out (`assignment`)
+  const incOf = (b, u) => { const t = E.tags(u).find(g => g.t === 'incDie'); return t && b.round - u.lastTweak >= t.every ? t : null; };
+  // the others: every change of one die that is allowed now, and what it would then show. cost: what it must bring, so that a power that has to rest, or works once a battle, is not spent on next to nothing
+  function dieChanges(b, side) {
+    const out = [], fx = (b.fixed && b.fixed[side]) || {};
+    E.living(b, side).forEach(u => E.tags(u).forEach(g => {
+      if (g.t === 'turnDie' ? g.once && u.onceTurn : !(g.t === 'addDie' || g.t === 'setDie') || b.round - u.lastTweak < g.every) return;
+      const seen = new Set(); b.dice[side].forEach((v, i) => { if (fx[i] || seen.has(v)) return; const to = g.t === 'turnDie' ? (v === +g.from ? +g.to : v) : g.t === 'addDie' ? Math.min(6, v + +g.n) : +g.v; if (to === v) return; seen.add(v); out.push({ a: { t: 'tweak', side, uid: u.uid, die: i }, die: i, to, cost: g.t === 'turnDie' ? (g.once ? 1 : 0.01) : 0.3 }); });
+    }));
+    return out;
+  }
+  // the change that makes its dice worth the most, or null; score: what they are worth then
+  function bestChange(s, side, level, base) {
+    const b = s.battle, d = b.dice[side]; let best = null;
+    dieChanges(b, side).forEach(c => { const was = d[c.die]; d[c.die] = c.to; const v = assignment(s, side, level).score || 0; d[c.die] = was; if (v > base + c.cost && (!best || v - c.cost > best.score - best.cost)) best = { a: c.a, score: v, cost: c.cost }; });
+    return best;
+  }
+  // Easy: each ability that asks for a choice is used every other time or so, on anything it may be used on
+  function whim(s, side) {
+    const b = s.battle, all = b.whim = b.whim && b.whim.r === b.round ? b.whim : { r: b.round, did: {} };
+    const once = k => { k = side + ':' + k; if (all.did[k]) return false; all.did[k] = 1; return E.ri(s, 2) === 0; }, us = E.living(b, side), foes = E.living(b, other(side));
+    if (!E.blocksMove(b, side)) for (const u of us) {
+      const tg = E.tags(u), z = us.filter(x => x !== u);
+      if (!u.skip && z.length && !Object.keys(b.asg[side]).length && (tg.some(g => g.t === 'swapOnce') ? !u.onceUsed : tg.some(g => g.t === 'swapSelf' || g.t === 'mover') && u.swapR !== b.round) && once('move' + u.uid)) return { t: 'gswap', uid: u.uid, with: pick(s, z).uid };
+      if (!u.skip && foes.length > 1 && tg.some(g => g.t === 'swapper') && u.swapR !== b.round && once('swap' + u.uid)) { const p = pick(s, foes); return { t: 'swap', side, uid: u.uid, a: p.uid, b: pick(s, foes.filter(x => x !== p)).uid }; }
+    }
+    const lk = (b.locked && b.locked[side]) || {}, fx = (b.fixed && b.fixed[side]) || {}, free = b.dice[side].map((v, i) => i).filter(i => !lk[i] && !fx[i]);
+    if (side === 1 && b.rr[1] > 0 && free.length && once('rr' + b.rr[1])) { const some = free.filter(() => E.ri(s, 2)); return { t: 'reroll', side, dice: some.length ? some : [pick(s, free)] }; }          // (only what its cards give it: Easy has no reroll of its own)
+    const fr = freeReroll(s, side); if (fr) return fr;
+    for (const u of us) { const l = dieChanges(b, side).filter(c => c.a.uid === u.uid); if (l.length && once('die' + u.uid)) return pick(s, l).a; }
+    return null;
+  }
+
   // dice -> cards. `side` is whose dice; the view hides the other side's dice, which is all this needs.
   function assignment(s, side, level) {
     const b = s.battle, fx = (b.fixed && b.fixed[side]) || {}, held = new Set(Object.keys(b.asg[side]).filter(k => b.asg[side][k].dice.some(i => fx[i])).map(Number));       // a frozen die stays where it is
     const units = E.living(b, side).filter(u => !u.skip && !held.has(u.uid)), n = b.dice[side].length;
     if (!units.length || !n) return [];
-    const memo = new Map(), vals = (u, di) => { const key = u.uid * 64 + di; let v = memo.get(key); if (v === undefined) { v = E.preview(b, u, b.dice[side][di], undefined, di).value; memo.set(key, v); } return v; };
+    const plus = (u, di) => { const t = lv(level).random < 1 && incOf(b, u); return t ? E.preview(b, u, b.dice[side][di] % 6 + 1, undefined, di).value - (t.every > 1 ? 0.3 : 0.01) : -1e9; };          // the same die with its own 1 added
+    const memo = new Map(), vals = (u, di) => { const key = u.uid * 64 + di; let v = memo.get(key); if (v === undefined) { v = E.preview(b, u, b.dice[side][di], undefined, di).value; const up = plus(u, di); if (up > v) v = up; memo.set(key, v); } return v; };
     const dieIdx = Array.from({ length: n }, (_, i) => i).filter(i => !fx[i]);
     let perm = dieIdx.slice(); if (lv(level).random >= 1) for (let i = perm.length - 1; i > 0; i--) { const j = E.ri(s, i + 1); [perm[i], perm[j]] = [perm[j], perm[i]]; }   // perm[k] = the die that card k gets
     const total = p => units.reduce((t, u, k) => t + (p[k] != null ? vals(u, p[k]) : 0), 0);
@@ -92,13 +127,14 @@ const Bots = (() => {
         if (alt > score + 0.5) { score = alt; out = [{ uid: u.uid, dice: use }].concat(q); }
       });
     }
+    out.forEach(x => { const u = E.U(b, x.uid); if (x.dice.length === 1 && incOf(b, u) && (lv(level).random >= 1 ? E.ri(s, 2) === 0 : plus(u, x.dice[0]) > E.preview(b, u, b.dice[side][x.dice[0]], undefined, x.dice[0]).value)) x.inc = true; });          // inc: it adds 1 to its die
     out.score = score;
     return out;
   }
   // which dice to throw again, all together and once: Master tries throwing away its weakest 1..n dice and compares the average plan with the one it has;
   // Normal and Easy never reroll. (A small fixed random stream is used so thinking about it never disturbs the game's own dice.)
   // a card that says "you may always reroll 1s": any such die is thrown again for free, every time it comes up (every level)
-  function freeReroll(s, side, level) {
+  function freeReroll(s, side) {
     const b = s.battle; if (!b.rrFace[side].length) return null;          // a card that gives a free reroll is always used: every level throws its 1s again
     const used = E.assignedDice(b, side), i = b.dice[side].findIndex((v, k) => b.rrFace[side].indexOf(v) >= 0 && !used.has(k));
     return i >= 0 ? { t: 'reroll', side, die: i } : null;
@@ -106,14 +142,15 @@ const Bots = (() => {
   function rerollPlan(s, side, level) {
     const b = s.battle, L = lv(level); if (L.rerolls === 'never' || b.rr[side] <= 0) return null;
     const dice = b.dice[side], units = E.living(b, side).filter(u => !u.skip); if (!dice.length || !units.length) return null;
-    const cur = assignment(s, side, level), base = cur.score || 0, worth = new Array(dice.length).fill(0);
+    const change = dieChanges(b, side).length > 0, outlook = () => { const v = assignment(s, side, level).score || 0, c = change ? bestChange(s, side, level, v) : null; return c ? c.score : v; };          // (what an ability could still make of them counts)
+    const cur = assignment(s, side, level), base = change ? outlook() : cur.score || 0, worth = new Array(dice.length).fill(0);
     cur.forEach(x => x.dice.forEach(d => { worth[d] += E.preview(b, E.U(b, x.uid), dice[d], x.dice.map(i => dice[i]), x.dice.length === 1 ? d : undefined).value / x.dice.length; }));
     const lk = (b.locked && b.locked[side]) || {}, order = dice.map((_, i) => i).filter(i => !lk[i]).sort((p, q) => worth[p] - worth[q]); if (!order.length) return null;
     let seed = (b.round * 7919 + side * 104729 + dice.reduce((t, v) => t * 7 + v, 3)) >>> 0; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     let best = null, bestGain = L.rerollMargin;
     for (let k = 1; k <= Math.min(order.length, 4); k++) {
       const R = order.slice(0, k), keep = R.map(i => dice[i]); let sum = 0; const N = 10;
-      for (let t = 0; t < N; t++) { R.forEach(i => { dice[i] = 1 + Math.floor(rnd() * 6); }); sum += assignment(s, side, level).score || 0; }
+      for (let t = 0; t < N; t++) { R.forEach(i => { dice[i] = 1 + Math.floor(rnd() * 6); }); sum += outlook(); }
       R.forEach((i, j) => { dice[i] = keep[j]; });
       const gain = sum / N - base; if (gain > bestGain) { bestGain = gain; best = R.slice().sort((p, q) => p - q); }
     }
@@ -162,6 +199,12 @@ const Bots = (() => {
     if (lv.placeSmart >= 2 && sc(best) < -3) return { t: 'matchpass', side };
     return Object.assign({ t: 'matchslide', side }, best);
   }
+  // everything its cards let it do before it gives its dice out, one at a time: places, rerolls, then its dice
+  function powers(s, side, level) {
+    if (lv(level).random >= 1) return whim(s, side);
+    const p = movements(s, side, level) || freeReroll(s, side) || rerollPlan(s, side, level); if (p) return p;
+    const c = dieChanges(s.battle, side).length ? bestChange(s, side, level, assignment(s, side, level).score || 0) : null; return c && c.a;
+  }
   function step(s, level) {
     const b = s.battle; if (!b) return null; level = level || s.ai || 'normal';
     if (b.copyAsk && b.copyAsk.length) return null;          // wait for your Ditto to choose
@@ -173,9 +216,7 @@ const Bots = (() => {
       return null;
     }
     if (b.stage === 'assign' && !b.gmReady) {
-      const m = movements(s, 1, level); if (m) return m;
-      const fr = freeReroll(s, 1, level); if (fr) return fr;
-      const rr = rerollPlan(s, 1, level); if (rr) return rr;
+      const p = powers(s, 1, level); if (p) return p;
       return { t: 'gm', asg: assignment(s, 1, level) };
     }
     return null;
@@ -214,7 +255,7 @@ const Bots = (() => {
       return b.gmReady ? { t: 'go2' } : null;
     }
     if (b.stage === 'assign') {
-      if (!b.hero) { const m = movements(s, 0, level); if (m) return m; const fr = freeReroll(s, 0, level); if (fr) return fr; const rr = rerollPlan(s, 0, level); if (rr) return rr; }
+      if (!b.hero) { const p = Object.keys(b.asg[0]).length && E.readyToGo(b, 0) ? null : powers(s, 0, level); if (p) return p; }
       const need = !E.readyToGo(b, 0) || (Object.keys(b.asg[0]).length === 0 && b.dice[0].length > 0);
       if (need) {
         const list = assignment(s, 0, level);
@@ -231,7 +272,7 @@ const Bots = (() => {
     if (a.t === '_heroAssign') {
       let r = { ok: true }; const b = s.battle, fx = (b.fixed && b.fixed[0]) || {}, held = new Set(Object.keys(b.asg[0]).filter(k => b.asg[0][k].dice.some(i => fx[i])).map(Number));      // a frozen die stays on its card
       Object.keys(b.asg[0]).forEach(k => { if (!held.has(+k)) E.apply(s, { t: 'unassign', side: 0, uid: +k }); });
-      a.list.forEach(x => { if (held.has(x.uid)) return; x.dice.forEach(d => { if (fx[d]) return; r = E.apply(s, { t: 'assign', side: 0, uid: x.uid, die: d }); }); }); return r; }
+      a.list.forEach(x => { if (held.has(x.uid)) return; x.dice.forEach(d => { if (fx[d]) return; r = E.apply(s, { t: 'assign', side: 0, uid: x.uid, die: d }); }); if (x.inc && r.ok) E.apply(s, { t: 'tweak', side: 0, uid: x.uid }); }); return r; }
     return E.apply(s, a);
   }
   return { step, heroStep, applyHero, assignment, placement, matchScore };

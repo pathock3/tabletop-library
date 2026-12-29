@@ -24,11 +24,11 @@ const GAME_DATA = {
     baseRerolls: 1,             // every side may throw one die again each round (cards add more); Easy never uses it
     firstPlaceCount: 1, placeCount: 2,   // the first player puts down one card, then both put down two at a time
   },
-  // the computer's three levels: Master is the best play we can build; Normal is Master without the reroll; Easy is pure chance.
+  // the computer's three levels: Master is the best play we can build; Normal is Master without the reroll; Easy is pure chance. All of them use their cards' abilities.
   // random = share of decisions made blindly · search = looks for swaps and specials · rerollBelow = rerolls a die only when nothing it could do is worth this much (Master compares against a fresh throw instead)
   ai: {
-    easy:   { startRerolls: 0, label: 'Easy', blurb: 'The computer hands out its dice and places its cards at random.',   random: 1,    search: false, specials: false, rerolls: 'never',  placeRandom: 1, placeSmart: 0,    lookahead: false },
-    normal: { startRerolls: 0, label: 'Normal', blurb: 'No bonuses: the computer plays as well as it can. It gives each die to the move that does the most good, weighs recoil and empty faces, picks its targets well, and uses any rerolls its cards give it.', random: 0,    search: true,  specials: true,  rerolls: 'expect', placeRandom: 0, placeSmart: 2,    lookahead: true, rerollMargin: 0.25 },
+    easy:   { startRerolls: 0, label: 'Easy', blurb: 'The computer hands out its dice, places its cards and uses their abilities at random.',   random: 1,    search: false, specials: false, rerolls: 'never',  placeRandom: 1, placeSmart: 0,    lookahead: false },
+    normal: { startRerolls: 0, label: 'Normal', blurb: 'No bonuses: the computer plays as well as it can. It gives each die to the move that does the most good, weighs recoil and empty faces, picks its targets well, and uses every ability of its cards where it helps most.', random: 0,    search: true,  specials: true,  rerolls: 'expect', placeRandom: 0, placeSmart: 2,    lookahead: true, rerollMargin: 0.25 },
     master: { startRerolls: 1, label: 'Hard', blurb: 'Plays like Normal, plus one reroll at the start of every round (Normal gets none unless its cards give it).',   random: 0,    search: true,  specials: true,  rerolls: 'expect', placeRandom: 0, placeSmart: 2,    lookahead: true,  rerollMargin: 0.25 },
   },
   // what a trainer says when their signature Pokémon (the last card of their team) comes out; {mon} is its name

@@ -1366,6 +1366,7 @@ const Engine = (() => {
         const kept = {}, usedD = new Set(); Object.keys(b.asg[1]).forEach(k => { const x = b.asg[1][k]; if (x.dice.some(i => b.fixed[1][i])) { kept[k] = x; x.dice.forEach(i => usedD.add(i)); } }); b.asg[1] = kept;       // frozen dice stay where they are
         (a.asg || []).forEach(x => { if (x.uid != null && !kept[x.uid] && x.dice && x.dice.every(i => b.dice[1][i] != null && !usedD.has(i))) { b.asg[1][x.uid] = { dice: x.dice.slice(), tgt: x.tgt == null ? null : x.tgt }; x.dice.forEach(i => usedD.add(i)); } });
         if (Object.keys(kept).length) { const free = b.dice[1].map((_, i) => i).filter(i => !usedD.has(i)); living(b, 1).filter(u => !u.skip && !b.asg[1][u.uid]).forEach(u => { const i = free.shift(); if (i != null) b.asg[1][u.uid] = { dice: [i], tgt: null }; }); }
+        (a.asg || []).forEach(x => { if (x.inc && b.asg[1][x.uid] && !b.asg[1][x.uid].dice.some(i => b.fixed[1][i])) doTweak(s, { uid: x.uid }); });          // (a card that adds 1 to its own die)
         b.gmReady = true; return null;
       }
       case 'go2': {

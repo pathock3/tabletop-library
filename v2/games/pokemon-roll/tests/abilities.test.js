@@ -170,3 +170,27 @@ test('against a trainer: the same order, at the start and for replacements; thei
   }
   assert.ok(refills > 30 && shiny > 8);
 });
+
+// ---- the computer uses its cards' abilities: Normal and Hard where they help, Easy by chance ----
+const USES = { Starmie: 'tweak', Staryu: 'tweak', Paras: 'tweak', Parasect: 'tweak', Poliwag: 'tweak', Cubone: 'tweak', Magnemite: 'tweak', Golduck: 'inc', Exeggcute: 'inc', Abra: 'swap', Kadabra: 'gswap', Celebi: 'gswap', Gyarados: 'gswap', Voltorb: 'reroll', Electrode: 'reroll', Rattata: 'reroll', Growlithe: 'reroll' };
+// their side of a round, step by step: what it did
+function theirRound(f, level) { const did = []; f.b.gmReady = false; f.b.asg[1] = {}; for (let k = 0; k < 80 && !f.b.gmReady; k++) { const a = B.step(f.s, level); assert.ok(a, 'it goes on'); const r = E.apply(f.s, a); assert.ok(r.ok, JSON.stringify(a) + ' ' + r.error); did.push(a); } assert.ok(f.b.gmReady); return did; }
+for (const level of ['easy', 'normal', 'master']) test('the computer uses the abilities that ask for a choice, and never gets stuck on one: ' + level, () => {
+  const never = [], always = [];
+  for (const [n, kind] of Object.entries(USES)) {
+    let used = 0; const N = 40;
+    for (let k = 0; k < N; k++) {
+      const f = field([L, DR, 'Weezing'], [n, n === 'Magnemite' ? 'Mr. Mime' : 'Muk', 'Flareon']); for (let q = 0; q < k; q++) E.ri(f.s, 6); f.s.ai = level; f.b.dice[1] = [0, 1, 2].map(() => 1 + E.ri(f.s, 6)); f.b.rr[1] = (kind === 'reroll' && /Volt|Elec/.test(n) ? 1 : 0) + (level === 'master' ? 1 : 0);
+      const did = theirRound(f, level); if (did.some(a => a.t === kind || (kind === 'inc' && a.t === 'gm' && a.asg.some(x => x.inc)))) used++;
+      assert.ok(f.b.dice[1].every(v => v >= 1 && v <= 6)); assert.equal(new Set(Object.values(f.b.asg[1]).flatMap(x => x.dice)).size, 3, 'every card has its die');
+    }
+    if (!used) never.push(n); if (used === N && level === 'easy') always.push(n);
+  }
+  assert.deepEqual(never, []); assert.deepEqual(always, [], 'Easy leaves it to chance');
+});
+test('Normal uses them where they help: a 5 for its worst die, a 1 into a 6, a blank past its own number', () => {
+  const at = (n, dice) => { const f = field([L, L], [n, DR]); f.b.dice[1] = dice.slice(); f.b.rr[1] = 0; const did = theirRound(f, 'normal'); return { did, dice: f.b.dice[1], f }; };
+  assert.deepEqual(at('Cubone', [1, 5]).dice, [6, 5]); assert.ok(at('Starmie', [2, 5]).dice.every(v => v === 5)); assert.deepEqual(at('Starmie', [5, 5]).did.map(a => a.t), ['gm'], 'nothing to gain: it is saved');
+  for (const n of ['Exeggcute', 'Golduck']) { const c = E.CARDS[idOf(n)], worth = (f, v) => E.preview(f.b, f.foe[0], v).value; for (let v = 1; v <= 6; v++) { const f = field([L], [n]); f.b.dice[1] = [v]; f.b.rr[1] = 0; const a = worth(f, v), z = worth(f, v % 6 + 1); theirRound(f, 'normal'); if (z > a + .4) assert.equal(f.b.dice[1][0], v % 6 + 1, c.name + ' ' + v); if (z < a) assert.equal(f.b.dice[1][0], v, c.name + ' ' + v); } }
+  const two = field([L, L], ['Starmie', DR]); two.b.rr[1] = 0; two.b.dice[1] = [2, 2]; assert.equal(theirRound(two, 'normal').filter(a => a.t === 'tweak').length, 1); two.b.round++; two.b.dice[1] = [2, 2]; assert.equal(theirRound(two, 'normal').filter(a => a.t === 'tweak').length, 0, 'not two rounds in a row');
+});
