@@ -22,9 +22,9 @@ function parseCsv(text) {
   return rows.filter(r => r.some(x => x.trim() !== ''));
 }
 
-// Pinwheel's cell in the sheet reads #ERROR! (its text starts with "+", which Sheets takes for a formula). Until that cell is fixed
-// (put an apostrophe before the +) the importer uses this wording; any other "#" cell is an error.
-const ABILITY_OVERRIDES = { Pinwheel: '+1 to each trait whose total, after clothing, is above 0.' };
+// Pinwheel's cell in the sheet read #ERROR! (its text starts with "+", which Sheets takes for a formula unless an apostrophe stands
+// before it). If it ever does again the importer uses this wording (Patrick's, December 29, 2026); any other "#" cell is an error.
+const ABILITY_OVERRIDES = { Pinwheel: '+1 to all four traits.' };
 
 // Accessory abilities. Returns { kind, step, pick, ... } or null if the text matches none.
 //   step: 1 clothing totals, 2 other bonuses/penalties, 3 Mixtape/Reversible Tote, 4 Invisible Dog Leash, 5 Golden Trophy; 0 = a rule (no totals)
@@ -44,12 +44,19 @@ function parseAbility(text) {
     if ((m = t.match(/^\+(\d+) if none of your clothing has a negative amount of it$/))) return { kind: 'ifNoneNegative', step: 2, pick, n: num(m[1]) };
     if ((m = t.match(/^\+(\d+) for each empty clothing slot$/))) return { kind: 'perEmpty', step: 2, pick, n: num(m[1]) };
     if ((m = t.match(/^\+(\d+) for each negative number in your outfit$/))) return { kind: 'perNegative', step: 2, pick, n: num(m[1]) };
+    // Social accessories: what the players to your left and right wear
+    if ((m = t.match(/^\+(\d+) if neither neighbor's (Head|Top|Bottom) has a positive amount of it$/))) return { kind: 'unique', social: true, step: 2, pick, n: num(m[1]), slot: m[2] };
+    if ((m = t.match(/^\+(\d+) if at least one neighbor's (Head|Top|Bottom) has a positive amount of it\. Otherwise, (-\d+)$/))) return { kind: 'insecure', social: true, step: 2, pick, n: num(m[1]), miss: num(m[3]), slot: m[2] };
+    if ((m = t.match(/^\+(\d+) for each neighbor whose (Head|Top|Bottom) has a positive amount of it$/))) return { kind: 'twins', social: true, step: 2, pick, n: num(m[1]), slot: m[2] };
+    if ((m = t.match(/^add the highest amount of it on a neighbor's (Head|Top|Bottom) to your outfit$/))) return { kind: 'snap', social: true, step: 2, pick, slot: m[1] };
+    if ((m = t.match(/^\+(\d+) if your (Head|Top|Bottom) has more of it than each neighbor's \2$/))) return { kind: 'outdo', social: true, step: 2, pick, n: num(m[1]), slot: m[2] };
+    if ((m = t.match(/^\+(\d+) if you have an empty clothing slot and neither neighbor does$/))) return { kind: 'standOut', social: true, step: 2, pick, n: num(m[1]) };
     if (/^the amount of it on your single best clothing card counts double$/.test(t)) return { kind: 'brooch', step: 1, pick };
     if (/^your negative amounts of it count as 0$/.test(t)) return { kind: 'ductTape', step: 1, pick };
     if (/^it becomes 0$/.test(t)) return { kind: 'zero', step: 4, pick };
     if ((m = t.match(/^At the reveal, flip random face-down cards from the mess until you hit clothing\. If it has a positive amount of your trait, \+(\d+)\. Return it face down$/))) return { kind: 'scratch', step: 2, pick, n: num(m[1]) };
   }
-  if ((m = t.match(/^\+(\d+) to each trait whose total, after clothing, is above 0$/))) return { kind: 'pinwheel', step: 2, pick: 0, n: num(m[1]) };
+  if ((m = t.match(/^\+(\d+) to all four traits$/))) return { kind: 'pinwheel', step: 2, pick: 0, n: num(m[1]) };
   if (/^Swap a trait with its opposite \(Fancy and Wacky, or Cute and Spooky\)$/.test(t)) return { kind: 'swap', step: 3, pick: 'pair' };
   if (/^Add any one trait to any other trait$/.test(t)) return { kind: 'mixtape', step: 3, pick: 2 };
   if ((m = t.match(/^You may wear two (Head|Top|Bottom)(?: cards|s)\. Both count$/))) return { kind: 'extraSlot', step: 0, pick: 0, slot: m[1] };

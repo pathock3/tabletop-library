@@ -44,7 +44,27 @@ Settings is the engine's screen, with v1's numbers for the next game in it. The 
 - **Made for a sideways iPad**: a fixed 1180 × 820 stage; upright gets a "turn your iPad" strip.
 - **Cards come from the sheet tabs "Cards 2026" and "Invites 2026"**: `node v2/games/thrift-shop/tools/sync-sheet.js` refreshes `sheet.js` and stops on a bad row. Prints no longer exist.
 - **Card art is drawn in code** in `art.js`. A new or changed card needs its entry there.
+- **A new round (Patrick, December 29, 2026, in place of hands that carry over):** the next two invites come out, everybody keeps one card they wore or had in hand (or none), all the others go back into the mess face down at random, and the timer starts at once: there is no Start after round 1. Nobody is shown what a computer shopper keeps.
+- **Social accessories (same day):** six cards that depend on the players to your left and right, in place of Charm Bracelet, Tiny Umbrella, Pocket Mirror, Anklet, Matching Belt and Statement Earrings, at their places in the list, so a game in progress still opens. Unique and Insecure Glasses are his; the other four were chosen from his directions. They read printed numbers and empty slots only, after the Changing Room Key's swaps; with a second Top (Safety Pins) either one counts. Results of the measurement are below.
+- **Pinwheel is "+1 to all four traits"** (same day).
 - Earlier rulings: `v2/games/thrift-shop/history/DECISIONS.md`.
+
+## How often the Social accessories pay off
+
+Measured in 1,052 games of four computer shoppers, on everybody's own clothing, with a trait their invite asks for and chosen without seeing anybody (December 29, 2026). Points are what the card adds to that trait on average. For comparison: Rhinestone Brooch 4.0, Statement Necklace 3.3, Pocket Square 2.9, Mood Ring 2.0.
+
+| Card | Pays off | Adds |
+|---|---|---|
+| Insecure Glasses | 85% | 3.1 |
+| Instant Camera | 86% | 3.0 |
+| Friendship Bracelet | 86% | 2.6 |
+| Roller Skates | 44% | 1.8 |
+| Woke Up Like This Mug | 85% | 1.7, after what the empty slot costs |
+| Unique Glasses | 17% | 0.7 |
+
+With two players: Mug 88%, Insecure Glasses 66%, Friendship Bracelet and Instant Camera 65%, Roller Skates 61%, Unique Glasses 38%. With eight, about as with four.
+
+Clothing was not changed. The computer shoppers estimate their neighbors with a table of what is usually worn (`WORN` in `bots.js`), from the same games; they never look. When neither invite suits a hand better they now choose at random: they all went for Invite A, which made everybody's outfit easy to guess.
 
 ## Play online
 

@@ -5,7 +5,7 @@
    The state is { g }, the old game's own state, and at: how far the thrift's clock had run at the last bot's move, so that
    another device, or a reload, goes on from there. Every action is one move, made by the seat whose it is, as v1 made them: your grabs, put-backs and looks, and the bots' grabs and put-backs (the screen plays each on its own
    wait, while the thrift's clock runs on the screen). The steps where v1 let the bots act at once are one move each:
-   Start thrifting (the bots choose the invite they aim for), the end of the thrift (they build), Done (they swap).
+   Start thrifting (the bots choose the invite they aim for), Next round (they choose the card they keep), the end of the thrift (they build), Done (they swap).
    Online, a friend can take a computer shopper's place (handOver). Everybody acts at once (atOnce): the thrift starts when all
    are ready, and the looks are shown when all are done.
    ===================================================================== */
@@ -14,7 +14,7 @@ const ThriftShopGame = (() => {
   const people = g => g.players.map((p, i) => (p.human ? i : -1)).filter(i => i >= 0), seatOf = c => (c && c.seat >= 0 ? c.seat : ME);
   // the people the game waits for now (never nobody: with one person it is always them)
   function due(s) {
-    const g = s.g, all = people(g), w = g.phase === 'invite' ? all.filter(i => !g.ready.includes(i)) : g.phase === 'build' ? all.filter(i => !g.players[i].done) : g.phase === 'swap' ? all.filter(i => g.swapSeats.includes(i) && !g.swapped.includes(i)) : all;
+    const g = s.g, all = people(g), w = g.phase === 'invite' ? all.filter(i => !g.ready.includes(i)) : g.phase === 'build' || g.phase === 'keep' ? all.filter(i => !g.players[i].done) : g.phase === 'swap' ? all.filter(i => g.swapSeats.includes(i) && !g.swapped.includes(i)) : all;
     return w.length ? w : all.length ? all : [ME];
   }
   // the bots pick the invite each aims for, as the thrift starts
@@ -26,9 +26,12 @@ const ThriftShopGame = (() => {
     if (!p.human || p.computerName === undefined) return 'that seat was never the computer\'s';
     p.human = false; p.name = p.computerName; delete p.computerName; g.ready = g.ready.filter(i => i !== seat);
     if (g.phase === 'invite' && g.ready.length) { E.apply(g, { type: 'start', seat: g.ready[0] }); if (g.phase === 'thrift') aims(g); }
+    if (g.phase === 'keep' && !p.done) { B.keep(g, seat); if (g.phase === 'thrift') aims(g); }
     if (g.phase === 'build' && !p.done) { for (const k of E.ALLSLOTS) if (p.board[k] != null) E.apply(g, { type: 'unplace', seat, slot: k }); B.build(g, seat); }
     if (g.phase === 'swap') B.swapAll(g);
   }
+  // the thrift starts: the bots choose what they aim for; each one's first wait (in seconds)
+  const off = g => { aims(g); return { waits: g.players.map(p => (p.human ? 0 : B.delaySecs(g.cfg, E.rnd(g)))) }; };
   const fail = r => (r && r.ok ? null : (r && r.error) || 'not now');
   // what could be done now (for the tests and the random player)
   function candidates(s) {
@@ -41,6 +44,7 @@ const ThriftShopGame = (() => {
       out.push({ move: 'endThrift' });
     }
     if (g.phase === 'build') { for (const c of p.hand) A({ type: 'place', card: c }); out.push({ move: 'done' }); }
+    if (g.phase === 'keep') { A({ type: 'keep', card: null }); for (const c of p.hand) A({ type: 'keep', card: c }); }
     if (g.phase === 'swap') A({ type: 'keepSwap' });
     if (g.phase === 'reveal') A({ type: 'next' });
     return out;
@@ -57,9 +61,9 @@ const ThriftShopGame = (() => {
     active: due, handOver,
     isOver: () => false,          // (v1's own final standings, with Play again)
     moves: {
-      act: { anytime: true, run: (s, m, c) => { const r = E.apply(s.g, Object.assign({}, m.a, { seat: seatOf(c) })); if (!r.ok) return r.error; return r; } },
+      act: { anytime: true, run: (s, m, c) => { const r = E.apply(s.g, Object.assign({}, m.a, { seat: seatOf(c) })); if (!r.ok) return r.error; if (m.a.type === 'next') { B.keepAll(s.g); delete s.at; } return m.a.type === 'keep' && s.g.phase === 'thrift' ? off(s.g) : r; } },
       // Start thrifting: you are ready; each bot picks the invite it aims for; then each bot's first wait (in seconds)
-      begin: { anytime: true, run: (s, m, c) => { const g = s.g, err = fail(E.apply(g, { type: 'start', seat: seatOf(c) })); if (err) return err; delete s.at; if (g.phase !== 'thrift') return { waits: null }; aims(g); return { waits: g.players.map(p => (p.human ? 0 : B.delaySecs(g.cfg, E.rnd(g)))) }; } },
+      begin: { anytime: true, run: (s, m, c) => { const g = s.g, err = fail(E.apply(g, { type: 'start', seat: seatOf(c) })); if (err) return err; delete s.at; if (g.phase !== 'thrift') return { waits: null }; return off(g); } },
       // one bot's turn at the shelves: a grab or a put-back (or nothing), then how long it waits next
       bot: { anytime: true, run: (s, m) => {
         const g = s.g, i = m.i | 0; if (g.phase !== 'thrift' || i <= 0 || i >= g.n || g.players[i].human) return 'not now';

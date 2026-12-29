@@ -15,6 +15,7 @@ module.exports = {
       }
       else if (s.phase === 'build') B.buildAll(s);
       else if (s.phase === 'swap') B.swapAll(s);
+      else if (s.phase === 'keep') { for (const i of ids) if (s.phase === 'keep') B.keep(s, i); for (const i of ids) B.targetInvite(s, i); }
       else E.apply(s, { type: 'next', seat: 0 });
       steps++;
     }

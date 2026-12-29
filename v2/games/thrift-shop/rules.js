@@ -82,9 +82,23 @@ const Engine = (() => {
     if (ab.pick === 'pair') return tr.length === 2 && PAIRS.some(p => p.includes(tr[0]) && p.includes(tr[1]) && tr[0] !== tr[1]);
     return tr.length === 2 && tr[0] !== tr[1];
   }
+  // Social accessories (Patrick, December 29, 2026) look only at the printed numbers and empty spaces of the players to your left and right (two players: the other one).
+  // near = what those wear; without it (you are still building) nobody knows. guess: a computer shopper's own estimate instead, made without seeing anybody.
+  const neighbors = (n, i) => [...new Set([(i + 1) % n, (i - 1 + n) % n])].filter(j => j !== i);
+  const printed = (board, type, x) => Math.max(0, ...[type, BONUS[type]].filter(k => board[k] != null).map(k => cardOf(board[k]).v[IMPS.indexOf(x)]));          // (an empty space counts as 0)
+  const bare = board => CLOTHING.some(k => board[k] == null);
+  function social(ab, x, board, near) {
+    const has = near.filter(b => printed(b, ab.slot || 'Head', x) > 0).length;
+    if (ab.kind === 'unique') return has ? 0 : ab.n;
+    if (ab.kind === 'insecure') return has ? ab.n : ab.miss;
+    if (ab.kind === 'twins') return ab.n * has;
+    if (ab.kind === 'snap') return Math.max(...near.map(b => printed(b, ab.slot, x)));
+    if (ab.kind === 'outdo') return near.every(b => printed(board, ab.slot, x) > printed(b, ab.slot, x)) ? ab.n : 0;
+    return bare(board) && !near.some(bare) ? ab.n : 0;          // standOut
+  }
   // Totals for one board, in the rules' order: (1) clothing incl. bonus slots, Duct Tape, Rhinestone Brooch, Mystery Grab Bag;
   // (2) every other bonus/penalty, each read from the step-1 snapshot; (3) Mixtape then Reversible Tote; (4) Invisible Dog Leash; (5) Golden Trophy.
-  // ctx = { picks: {slot: [traits]}, names: the round's invites, grab: {slot: card the reveal flipped} }.
+  // ctx = { picks: {slot: [traits]}, names: the round's invites, grab: {slot: card the reveal flipped}, near: the neighbors' boards, guess: see social }.
   function impressionTotals(board, ctx = {}) {
     const picks = ctx.picks || {}, names = ctx.names || [], grab = ctx.grab || {}, fx = [];
     const t = Object.fromEntries(IMPS.map(i => [i, 0])), ix = x => IMPS.indexOf(x);
@@ -97,12 +111,13 @@ const Engine = (() => {
     for (const a of of('ductTape')) say(a, `negative ${a.pick[0]} counts as 0`);
     for (const a of of('brooch')) { const x = a.pick[0], best = Math.max(0, ...worn.map(w => w.c.v[ix(x)])); t[x] += best; say(a, `${sg(best)} ${x}`); }
     for (const a of of('grabBag')) { const g = grab[a.slot]; if (g != null) { IMPS.forEach((imp, i) => { t[imp] += cardOf(g).v[i]; }); say(a, `added ${cardOf(g).name}`); } else say(a, 'found no clothing'); }
-    const s1 = Object.assign({}, t), emptyN = CLOTHING.filter(k => board[k] == null).length;
+    const emptyN = CLOTHING.filter(k => board[k] == null).length;
     for (const a of accs.filter(a => a.ab.step === 2)) {
       const b = a.ab, x = a.pick[0]; let d = 0, label = x;
       if (b.kind === 'flat') d = b.n;
       else if (b.kind === 'flatEach') { for (const y of a.pick) t[y] += b.n; say(a, `${sg(b.n)} ${a.pick.join(' and ')}`); continue; }
-      else if (b.kind === 'pinwheel') { const up = IMPS.filter(i => s1[i] > 0); for (const y of up) t[y] += b.n; say(a, up.length ? `+${b.n} ${up.join(', ')}` : 'nothing above 0'); continue; }
+      else if (b.kind === 'pinwheel') { for (const y of IMPS) t[y] += b.n; say(a, `${sg(b.n)} to all four`); continue; }
+      else if (b.social) { if (ctx.near) d = social(b, x, board, ctx.near); else if (ctx.guess) d = ctx.guess(b, x, board); else { say(a, `${x}, if your neighbors play along`); continue; } }
       else if (b.kind === 'perPositive') d = b.n * worn.filter(w => pos(w, x)).length;
       else if (b.kind === 'orIf') d = worn.some(w => w.type === b.slot && pos(w, x)) ? b.bonus : b.base;
       else if (b.kind === 'ifAll') d = b.slots.every(S => worn.some(w => w.type === S && pos(w, x))) ? b.n : 0;
@@ -167,7 +182,7 @@ const Engine = (() => {
   function scoreRound(s) {
     const names = inviteNames(s), grabs = s.players.map(() => ({})); s.flips = [];
     s.players.forEach((p, i) => { for (const a of wornAcc(p.board)) if (a.c.ability.kind === 'grabBag' || a.c.ability.kind === 'scratch') { const r = flipUntilClothing(s); grabs[i][a.slot] = r.hit; s.flips.push({ seat: i, slot: a.slot, accessory: a.c.name, cards: r.seen, hit: r.hit }); } });
-    const calc = s.players.map((p, i) => impressionTotals(p.board, ctxOf(s, p, grabs[i]))), tl = calc.map(c => c.totals), pen = s.players.map(p => hasPenny(p.board));
+    const calc = s.players.map((p, i) => impressionTotals(p.board, Object.assign(ctxOf(s, p, grabs[i]), { near: neighbors(s.n, i).map(j => s.players[j].board) }))), tl = calc.map(c => c.totals), pen = s.players.map(p => hasPenny(p.board));
     const per = names.map(nm => scoreInvite(nm, tl, pen)), total = s.players.map((_, i) => per.reduce((a, r) => a + r.likes[i], 0));
     s.results = { invites: names, flips: s.flips, swaps: s.swaps, players: s.players.map((p, i) => ({ totals: calc[i].totals, effect: calc[i].effect, effects: calc[i].effects, likes: total[i], board: clone(p.board), picks: clone(p.picks), byInvite: per.map((r, k) => ({ name: names[k], likes: r.likes[i], parts: r.parts[i] })) })) };
     s.players.forEach((p, i) => p.likes.push(total[i]));
@@ -265,7 +280,14 @@ const Engine = (() => {
       case 'next': {
         if (s.phase !== 'reveal') return err('phase');
         if (s.round >= s.cfg.rounds) { s.phase = 'over'; return { ok: true }; }
-        startRound(s); return { ok: true };
+        startRound(s); s.phase = 'keep'; return { ok: true };          // (the new invites are out; everybody chooses the one card they keep)
+      }
+      case 'keep': { // one card, worn or not, or none; once everybody has chosen, all the others go back into the mess, face down, and the thrift starts
+        if (s.phase !== 'keep' || !p || p.done) return err('phase'); if (a.card != null && !p.hand.includes(a.card)) return err('card');
+        p.keep = a.card == null ? null : a.card; p.done = true; if (!s.players.every(q => q.done)) return { ok: true };
+        const back = [], empty = []; s.cells.forEach((c, i) => { if (!c) empty.push(i); }); shuffle(s, empty);
+        for (const q of s.players) { back.push(...q.hand.filter(c => c !== q.keep)); q.hand = q.keep == null ? [] : [q.keep]; delete q.keep; q.done = false; }
+        shuffle(s, back).forEach((c, k) => { s.cells[empty[k]] = { c }; }); s.phase = 'thrift'; return { ok: true };
       }
       default: return err('type');
     }
@@ -287,5 +309,5 @@ const Engine = (() => {
     if (s.phase === 'over') lines.push('Final: ' + s.players.map((p, i) => `${p.name} ${totalLikes(s, i)}`).join(', '));
     return lines.join('\n');
   }
-  return { newGame, apply, viewFor, cleanSettings, impressionTotals, scoreInvite, scoreRound, metricValue, denseRanks, traitOrder, defaultPick, validPick, normalize, openBonus, capOf, wornAcc, hasPenny, hasKey, ctxOf, ALLSLOTS, BONUS, ACCSLOTS, typeOfSlot, inviteImpOrder, invitesOf, inviteNames, handFull, filled, totalLikes, logText, cardOf, shuffle, rnd, clone, IMPS, SLOTS, CLOTHING, ACC };
+  return { newGame, apply, viewFor, neighbors, printed, bare, cleanSettings, impressionTotals, scoreInvite, scoreRound, metricValue, denseRanks, traitOrder, defaultPick, validPick, normalize, openBonus, capOf, wornAcc, hasPenny, hasKey, ctxOf, ALLSLOTS, BONUS, ACCSLOTS, typeOfSlot, inviteImpOrder, invitesOf, inviteNames, handFull, filled, totalLikes, logText, cardOf, shuffle, rnd, clone, IMPS, SLOTS, CLOTHING, ACC };
 })();

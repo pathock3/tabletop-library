@@ -69,10 +69,10 @@ const ThriftShopTheme = String.raw`
 .handside .btn { min-height: 52px; font-size: 18px; }
 .t-toast { top: calc(50% - 82px * var(--s)); bottom: auto; width: max-content; max-width: 590px; transform: translateX(-50%) scale(var(--s)); transform-origin: 50% 0; background: var(--gold); color: var(--ink); border-radius: 22px; padding: 10px 20px; font-weight: 900; font-size: 20px; }
 .invitepanel { position: absolute; inset: 0; z-index: 15; background: #0f2a2bf0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
-.invitepanel .h1 { color: #fff1cc; }
-.invitepanel .story { font-style: italic; color: #f0e3c8; max-width: 760px; }
-.invitepanel .pay { font-weight: 800; color: var(--gold); max-width: 760px; }
-.invitepanel .impchips .ichip { font-size: 18px; padding: 3px 14px; }
+:is(.invitepanel, .keep) .h1 { color: #fff1cc; }
+:is(.invitepanel, .keep) .story { font-style: italic; color: #f0e3c8; max-width: 760px; }
+:is(.invitepanel, .keep) .pay { font-weight: 800; color: var(--gold); max-width: 760px; }
+:is(.invitepanel, .keep) .impchips .ichip { font-size: 18px; padding: 3px 14px; }
 .build { flex: 1; min-height: 0; display: flex; }
 .build .handrow { flex: none; gap: 6px; }
 .totals { border-radius: 12px; background: #00000055; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
@@ -133,12 +133,12 @@ const ThriftShopTheme = String.raw`
 .tile.gone { animation: poof .36s forwards; }
 @keyframes poof { 0% { transform: scale(1); } 40% { transform: scale(1.25) rotate(6deg); } 100% { transform: scale(.1); opacity: 0; } }
 .invitepanel { gap: 10px; }
-.invitepanel .two { display: flex; gap: 20px; width: 100%; max-width: 1040px; justify-content: center; }
-.invitepanel .one { flex: 1; background: #ffffff10; border: 2px solid #ffffff25; border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
-.invitepanel .one .small { letter-spacing: 2px; font-weight: 800; color: var(--gold); font-size: 13px; }
-.invitepanel .h1 { font-size: 36px; }
-.invitepanel .story { font-size: 18px; }
-.invitepanel .pay { font-size: 18px; }
+:is(.invitepanel, .keep) .two { display: flex; gap: 20px; width: 100%; max-width: 1040px; justify-content: center; }
+:is(.invitepanel, .keep) .one { flex: 1; background: #ffffff10; border: 2px solid #ffffff25; border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+:is(.invitepanel, .keep) .one .small { letter-spacing: 2px; font-weight: 800; color: var(--gold); font-size: 13px; }
+:is(.invitepanel, .keep) .h1 { font-size: 36px; }
+:is(.invitepanel, .keep) .story { font-size: 18px; }
+:is(.invitepanel, .keep) .pay { font-size: 18px; }
 .build { gap: 8px; }
 .build .hc { padding: 5px; }
 .figwrap { position: relative; align-self: center; height: 100%; aspect-ratio: 240 / 340; flex: none; }
@@ -215,6 +215,9 @@ const ThriftShopTheme = String.raw`
 .hc .s-art svg { width: 100%; height: 100%; display: block; }
 .hc .s-ab { grid-area: ab; font-size: .95em; font-weight: 800; line-height: 1.18; color: #6a1f12; display: flex; align-items: center; background: #fff0c8; border-radius: .5em; padding: .3em .5em; }
 .handwrap { height: 158px; }
+.keep { position: absolute; inset: 0; padding: 12px 14px 16px; gap: 10px; display: flex; flex-direction: column; align-items: center; text-align: center; background: #0f2a2b; }
+.keep .keeptop { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px; } .keep .two { flex: none; }
+.keep .keephand { width: 100%; flex: 1; gap: 8px; } 
 .handrow { min-height: 0; }
 .fc .hc { font-size: 13px; flex-direction: initial; }
 .fc .hc .nm { font-size: 1em; }
@@ -273,8 +276,12 @@ const ThriftShopTheme = String.raw`
 /* the parts of the table that the old page wrote by hand */
 .middle { position: relative; flex: 1; min-height: 0; display: flex; }
 .tile .ic { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.keep .menubtn { flex: none; width: 64px; height: 52px; } .keep .s-imps { flex-flow: row; justify-content: center; }
+.keep .hc { font-size: 17px; padding: .4em; grid-template-columns: minmax(0, 1fr); grid-template-rows: 3.9em minmax(0, 1fr) auto; grid-template-areas: "hd" "art" "imps"; gap: .4em; }
+.keep .hc .s-hd { flex-direction: column; align-items: center; } .keep .hc .im { font-size: 1.2em; }
+.keep .hc.acc { grid-template-columns: minmax(0, 1fr); grid-template-rows: 3.9em minmax(0, 1fr) auto; grid-template-areas: "hd" "art" "ab"; } .keep .hc.acc .s-art { height: auto; align-self: stretch; } .keep .hc.acc .s-ab { font-size: 15px; min-height: 8em; } .keep .hc.long .s-ab { font-size: 12.5px; }
 .hc.long .s-ab { font-size: .88em; } .s-art > .t-art, .fig, .figwrap > .t-art, .shopper > .t-art { width: 100%; height: 100%; } .rv > .fig { height: auto; }
-.over { font-size: 13.33px; letter-spacing: 2px; font-weight: 800; color: var(--dim); } .invitepanel .say { width: auto; padding: 8px 18px; } .start { min-width: 300px; }
+.over { font-size: 13.33px; letter-spacing: 2px; font-weight: 800; color: var(--dim); } :is(.invitepanel, .keep) .say { width: auto; padding: 8px 18px; } .start { min-width: 300px; }
 .buildside .ok { min-height: 64px; flex: none; } .reveal > .say { font-size: 18px; } .next { align-self: center; min-width: 320px; }
 .reveal.end { padding-top: 10px; } .crown { text-align: center; font-size: 40px; color: #fff1cc; } .last { margin-top: auto; } .tight { gap: 6px; }
 .im .ic, .im .v, .pts, .rrow .small, .flip .em { display: inline; } .flip .em { font-style: italic; }
