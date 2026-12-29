@@ -211,6 +211,17 @@ const LIBRARY = {
       waiting: 'Coming soon!',
     },
     {
+      id: 'mountaineering',
+      title: 'Mountaineering',
+      tagline: 'Read the weather. Push your luck. Reach the summit.',
+      players: '1–8 players',
+      icon: '🏔️',
+      art: 'mountaineering',
+      accent: '#3f7fb8',
+      path: 'games/mountaineering/index.html',
+      listed: true,
+    },
+    {
       id: 'advanced-counting',
       title: 'Advanced Counting',
       tagline: 'How high can you count? Memorise the cards, flip them down, then find 1, 2, 3… in order — and climb from a 2×2 grid to 8×8.',
@@ -392,7 +403,7 @@ const LIBRARY = {
         <g transform="translate(150 212)"><ellipse cx="0" cy="56" rx="112" ry="20" fill="#2b1f72" stroke="#f2c14e" stroke-width="5"/><path d="M-62 50 Q-28 2 -6 -60 Q22 -26 20 -10 Q58 -2 64 50 Z" fill="#4a36ad" stroke="#f2c14e" stroke-width="5" stroke-linejoin="round"/><path d="M-60 36 Q0 56 60 36" fill="none" stroke="#f2c14e" stroke-width="9"/><path d="M-12 10l4 8 8 4-8 4-4 8-4-8-8-4 8-4z" fill="#ffe9a8"/><circle cx="26" cy="26" r="4" fill="#ffe9a8"/></g>
         <g transform="rotate(-12 96 310)"><rect x="70" y="284" width="52" height="52" rx="11" fill="#fff" stroke="#2a1f3d" stroke-width="3"/>${pips(96, 310, 5)}</g><g transform="rotate(14 206 304)"><rect x="180" y="278" width="52" height="52" rx="11" fill="#fff" stroke="#2a1f3d" stroke-width="3"/>${pips(206, 304, 3)}</g>
         ${title('MINI ROLL', 60, 46)}${title('&amp; WRITES', 108, 38)}
-        <rect x="30" y="344" width="240" height="26" rx="13" fill="#0b0820" fill-opacity=".88" stroke="#f2c14e" stroke-opacity=".7"/><text x="150" y="358" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="800" textLength="206" lengthAdjust="spacing" fill="#ffe9a8">FOUR TINY DICE GAMES</text></svg>`;
+        <rect x="30" y="344" width="240" height="26" rx="13" fill="#0b0820" fill-opacity=".88" stroke="#f2c14e" stroke-opacity=".7"/><text x="150" y="358" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="800" textLength="206" lengthAdjust="spacing" fill="#ffe9a8">FIVE TINY DICE GAMES</text></svg>`;
     },
     // Kingslayer: a crown over a dagger on a blood-red field
     'kingslayer': () => {
@@ -496,6 +507,13 @@ const LIBRARY = {
         <path d="M150 292l7 20 20 7-20 7-7 20-7-20-20-7 20-7z" fill="#ffe9a8"/>
         <text x="150" y="52" text-anchor="middle" font-family="Georgia, serif" font-size="50" font-weight="900" textLength="236" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#140a28" stroke-width="9" stroke-linejoin="round" paint-order="stroke">Shadow</text>
         <text x="150" y="100" text-anchor="middle" font-family="Georgia, serif" font-size="50" font-weight="900" textLength="262" lengthAdjust="spacingAndGlyphs" fill="#ffcf5c" stroke="#140a28" stroke-width="9" stroke-linejoin="round" paint-order="stroke">Academy</text></svg>`,
+    // Mountaineering: a snowy peak at dawn, a flag on top and three climbers on the way up
+    mountaineering: () => `<svg viewBox="0 0 300 380" role="img" aria-label="Mountaineering"><defs><linearGradient id="mnS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17335e"/><stop offset=".55" stop-color="#e98a5b"/><stop offset="1" stop-color="#ffd98f"/></linearGradient><linearGradient id="mnR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d86a6"/><stop offset="1" stop-color="#1d2c44"/></linearGradient></defs>
+        <rect width="300" height="380" fill="url(#mnS)"/><circle cx="246" cy="206" r="26" fill="#fff0bd"/><path d="M-20 340L50 220L110 290L140 340ZM170 340L250 236L320 320V340Z" fill="#48628a" opacity=".8"/>
+        <path d="M-10 380L156 142L310 380Z" fill="url(#mnR)" stroke="#0e2036" stroke-width="4" stroke-linejoin="round"/><path d="M156 142L103 218L124 212L140 232L158 206L178 234L192 212L206 219Z" fill="#fff"/><path d="M156 144V110" stroke="#3a2413" stroke-width="4" stroke-linecap="round"/><path d="M158 110L188 119L158 129Z" fill="#cf3b34" stroke="#0e2036" stroke-width="2"/>
+        <path d="M70 332Q112 316 128 290T170 246" fill="none" stroke="#f4c52e" stroke-width="3.5" stroke-dasharray="8 6"/>${[[72, 332, '#e8503f'], [128, 292, '#3f82e8'], [168, 250, '#f4c52e']].map(([x, y, c]) => `<g transform="translate(${x} ${y})" stroke="#0e2036" stroke-width="2"><path d="M10 4L15 -24" stroke="#3a2413" stroke-width="3.5"/><path d="M-9 3L-7 -17H7L9 3Z" fill="${c}"/><circle cy="-25" r="8" fill="#f2c19a"/></g>`).join('')}
+        <g fill="#fff" opacity=".9"><ellipse cx="50" cy="362" rx="80" ry="18"/><ellipse cx="170" cy="374" rx="110" ry="18"/><ellipse cx="280" cy="358" rx="60" ry="18"/></g>
+        <text x="150" y="58" text-anchor="middle" font-size="36" font-weight="900" textLength="272" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#0e2036" stroke-width="9" stroke-linejoin="round" paint-order="stroke" font-family="Arial,sans-serif">MOUNTAINEERING</text><text x="150" y="88" text-anchor="middle" font-size="19" font-weight="900" fill="#ffd45e" stroke="#0e2036" stroke-width="6" stroke-linejoin="round" paint-order="stroke" font-family="Arial,sans-serif">The Seven Summits</text></svg>`,
     // Triathlon: the three legs climbing to a neon finish: a swimmer, a cyclist and a runner, each in their own band.
     triathlon: () => {
       const O = 'stroke="#06263c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';

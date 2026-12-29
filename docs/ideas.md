@@ -11,7 +11,6 @@ Read from his Google Drive (Games, Designs) in December 2026. His own document i
 | **Rummy Remix** | contract rummy, 6 hands | standard 52-card decks with jokers (1–3 decks by player count), sets and runs checker, multi-hand match with running score, "Bang!" out-of-turn claim of a discard |
 | **PIVOT** | open-contract rummy | same sets/runs checker, contracts table, once-per-game wild token, "everyone gets one more turn" ending |
 | **Definitive Ranking** | party ranking game | **typed text answers**, veto chains open to every player with rising costs, pooled coins, 2–10 players, no winner |
-| **Mountaineering** | push-your-luck climb | path/track board, drawing a die blind from a bag, dice with their own result tables, checkpoints, solo play |
 | **Space Jam ("Dice Jam")** | 2-player dice basketball | tiered decks, ladder of 5 levels, players swap roles, **simultaneous hidden dice**, **24-second shot clock** with a timeout rule, halftime |
 | **Dice Heroes** | 3-on-3 dice battler | custom-face dice per hero, one shared reroll, small grid with rows and columns, damage types, block/heal/buffs, floors and bosses, loot "draw 2 keep 1" |
 | **Ultimate Wizard Duel** | dice + deckbuilder duel | Yahtzee-style keep and reroll, six energy types with conversion, market of 7–10 cards, 5×5 board with floor that breaks, **hidden position** (decoys, reveal when casting), 2–6 players |

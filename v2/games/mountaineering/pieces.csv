@@ -1,0 +1,23 @@
+id,deck,count,name,back
+climber-red,,1,Red climber,climber-red-face
+climber-blue,,1,Blue climber,climber-blue-face
+climber-yellow,,1,Yellow climber,climber-yellow-face
+climber-purple,,1,Purple climber,climber-purple-face
+climber-orange,,1,Orange climber,climber-orange-face
+climber-white,,1,White climber,climber-white-face
+climber-pink,,1,Pink climber,climber-pink-face
+climber-teal,,1,Teal climber,climber-teal-face
+fatigue,,1,Fatigue,fatigue-face
+weather-rainforest-green,weather,1,Overcast,back-weather
+weather-rainforest-yellow,weather,1,Light Rain,back-weather
+weather-rainforest-red,weather,1,Thunderstorm,back-weather
+weather-desert-green,weather,1,Overcast,back-weather
+weather-desert-yellow,weather,1,Hot,back-weather
+weather-desert-red,weather,1,Excessive Heat,back-weather
+weather-arctic-green,weather,1,Fog,back-weather
+weather-arctic-yellow,weather,1,Freezing,back-weather
+weather-arctic-red,weather,1,Blizzard,back-weather
+board-kilimanjaro,,1,Kilimanjaro board,
+die-green,,1,Green weather die,
+die-yellow,,1,Yellow weather die,
+die-red,,1,Red weather die,

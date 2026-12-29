@@ -1,0 +1,18 @@
+{
+ "games": {
+  "random games": [
+   "84 steps c542e1b636ec50a6",
+   "101 steps 7e957d3800a2badc",
+   "348 steps 2a927c8ec3db6181",
+   "74 steps 95d7d986ff290670",
+   "114 steps bf924aa8717ab40f",
+   "511 steps c855aab2c3c14b1b",
+   "62 steps f766137649ab7433",
+   "28 steps 4fefd667c3f257bd"
+  ]
+ },
+ "save": {
+  "version": 1,
+  "state": {"rng":560318174,"mountain":"kilimanjaro","seats":2,"fatigue":0,"steps":0,"turns":[4,5],"last":{"what":"retreat","n":39,"seat":1,"from":15,"to":15},"winner":null,"order":[0,1],"turn":0,"round":6,"out":[],"turnCount":9,"tracks":{"climb":{"def":{"min":0,"start":0,"length":30,"checkpoints":[10,25]},"at":{"0":10,"1":15},"laps":{},"done":[]}},"die":"red"}
+ }
+}

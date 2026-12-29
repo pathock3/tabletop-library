@@ -1,5 +1,6 @@
 # Changelog
 
+- **Mountaineering (Patrick, Dec 29):** a new game. Climb Kilimanjaro: a die is pulled out blind, the weather says how far you get, and you push your luck or go back to camp. 1 to 8 climbers, alone, against the computer, on one iPad or online. Everest is coming soon.
 - **Mini Roll & Writes (Patrick, Dec 29):** a fifth game, the Survivor Dice Game. Roll flames for a better advantage and stop before every die is a skull. Three players: against the computer, on one iPad or online.
 - **Triathlon (Patrick, Dec 29):** its box now just says Coming soon!
 - **Pokémon Roll! (Patrick, Dec 29):** a shorter credit on the main menu, which says it's an unofficial fan game, under who made it.
