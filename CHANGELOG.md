@@ -1,5 +1,11 @@
 # Changelog
 
+- **Pokémon Roll!: turn order (Patrick, Dec 29):** they put down one, you two, they two, and so on. You can no longer put a third in a row, or draw a wild Pokémon when it's your turn. Against wild Pokémon you may stop with Fight! whenever both sides are equal. Trainers and the Fighting Dojo send their weakest first.
+- **Pokémon Roll!: abilities (Patrick, Dec 29):** every ability was checked, and the ones that didn't do what the card says are fixed: all the extra rerolls (Electrode, Eevee, Ninetales and others), Mewtwo, Zapdos, Rapidash, Alakazam, Psyduck, Hypno and Tyranitar.
+- **Pokémon Roll!: battles (Patrick, Dec 29):** on a phone held upright the side bar is now a strip above and below, so the cards are much bigger. Dice roll quickly where they lie. Cards turn over sooner and faster. A Poké Ball is only crossed out when its Pokémon falls. The Fighting Dojo and Bill have an info button.
+- **Every game (Patrick, Dec 29):** while you hold a die or card with one finger, a second finger slides the table.
+- **Dice (Dec 29):** a flung die that stopped balanced on an edge now tips over onto a side.
+- **Library (Patrick, Dec 29):** no more message about being offline while your saved games still open.
 - **Real dice (Patrick, Dec 28):** in Mini Roll & Writes, OMG Babies!, Dig Dig BOOM! and Pokémon Roll! you can pick the dice up with a finger and fling them. They tumble, bounce off the edges and each other, and stop on the number you rolled. A tap still rolls them, and a tap beside them ends the roll early.
 - **Every game (Patrick, Dec 28):** ‹ Library looks the same and sits in the same corner everywhere, and How to play and Settings are always two buttons on the main menu. Memorize Pi no longer hides them behind ☰ (Reset progress is now in Settings, under Reset game data), and Mini Roll & Writes has a How to play for all four games.
 - **Cards and tiles really turn over (Patrick, Dec 28):** you see the back turn away and the front come round in Torn Treasure, Stackjack, Dig Dig BOOM!, This Means WAR!, OMG Babies!, Target Practice, Thrift Shop, Shadow Academy, Treasures of Time and GLADIATORS.

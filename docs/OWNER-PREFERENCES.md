@@ -23,6 +23,8 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - **What kind of game comes first** (who plays, the board, the length), then sides or factions; online each player chooses their own (December 27, 2026).
 - **Who plays is chosen at New game** (the computer, one iPad, **Play online**); what can join a game that is going, like somebody watching, is in its menu (December 27, 2026).
 - **Every win is celebrated**, big (the engine's party); a loss to the computer stays calm (December 27, 2026).
+- **While one finger holds a card or die, a second one slides the table** (December 29, 2026; the engine does it).
+- **Nothing on the screen gives away what an animation is about to show** (a ball crossed out before its Pokémon falls; December 29, 2026).
 - **Cards can be dragged** where they can be tapped, and never lie see-through over other cards (December 27, 2026).
 - **Use the whole screen.** No dead space, no big empty margins. If there is a gap, grow the content into it.
 - Don't shrink things to make room for a button. Put the button inside the row or area it belongs to.
@@ -75,7 +77,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 
 ## Turning a tabletop game into a screen game
 
-1. Components look and move like components: flips flip, pieces slide, dice are "actual 3d pieces you fling and roll around" (December 28, 2026): in every game with dice a finger can fling them, a tap rolls them too, they stop on the rolled number by themselves, and a tap beside them ends the roll. A die is really seen rolling, and "players need to see the reroll and the result before moving on": the table goes on only after a tap (December 27, 2026). A win gets an exciting screen.
+1. Components look and move like components: flips flip, pieces slide, dice are "actual 3d pieces you fling and roll around" (December 28, 2026): where the rolls are the excitement, a finger can fling them and they bounce around the table ("we want the suspense"), and a tap rolls them too. Where numbers are rolled all the time and are not the fun part (Pokémon Roll!), a tap turns them quickly where they lie (December 29, 2026). They stop on the rolled number by themselves, and a tap beside them ends the roll. A die is really seen rolling, and "players need to see the reroll and the result before moving on": the table goes on only after a tap (December 27, 2026). A win gets an exciting screen.
 2. Automate bookkeeping, never decisions. Scoring, shuffling and checking moves are the machine's job.
 3. Don't automate what the game is about. In a memory game, a list of revealed tiles would break it.
 4. Show what the table shows and hide what it hides.

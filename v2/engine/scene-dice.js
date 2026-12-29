@@ -8,10 +8,12 @@
          fling: true | { run | move | commit … }    a finger can take it up and fling it: that does what a tap on it does, or this. What it does must roll the die (below).
                                                     Give it a tap too: some people tap, and a mouse or a keyboard cannot fling
          hand: 'red'                                dice with the same hand (or none) are taken up together
-         rolls: { id, from }                        it is thrown when it is first drawn with this id; t.rolled(id): it has landed (until then, don't tell what it shows)
+         rolls: { id, from, quick }                       it is thrown when it is first drawn with this id; t.rolled(id): it has landed (until then, don't tell what it shows)
          still: true                                it is never thrown
      roll: { ms, when, throws }     (in the layout) throws: true, or (t, move, before) => { keys, from }: a move that rolls throws these dice (without keys, every solid die the screen
-                                    shows). Until they lie still t.rolling is true and t.before is the view before the move, so the table can keep to itself what the roll brought.
+                                    shows). quick: true (here or in a die's rolls): they turn over fast where they lie, half a second in all, and show what was rolled: for a game that
+                                    rolls all the time. A finger that flings them still sends them round the table. Leave it out where the rolls are what the game is about.
+                                    Until they lie still t.rolling is true and t.before is the view before the move, so the table can keep to itself what the roll brought.
                                     ms: how long it takes when no die is seen (a cup)
      from: 'bottom' | 'top'         they come in from that edge (another player's roll). Without it they leap up from where they lay, or fly on from the hand that flung them
    A throw takes one to two seconds. A tap on nothing ends it: they lie there at once. With reduced motion they simply lie there.
@@ -71,7 +73,7 @@
   // ---- the throw: real dice. Each is a solid body that falls, bounces on its corners, rubs along the table and knocks against the edges and the other dice ----
   // Lengths are in halves of a die (the drawing's own unit), y upwards, z towards you. How it is thrown decides how it rolls; the rules decide the number: the throw is worked out to
   // its end first, and the die is then taken in the hand the way round that brings that number to the top. Nothing is turned over or swapped on the way.
-  const G = 78, STEP = 1 / 240, KEEP = 2, LONG = 2.4, MOST = 46, rnd = (a, b) => a + Math.random() * (b - a), Z = [0, 0, 1], flip = M => [0, 1, 2].map(i => M.map(r => r[i])), I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const G = 78, STEP = 1 / 240, KEEP = 2, TIP = 18, LONG = 2.24, MOST = 46, rnd = (a, b) => a + Math.random() * (b - a), Z = [0, 0, 1], flip = M => [0, 1, 2].map(i => M.map(r => r[i])), I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   const corners = n => { const B = solid(n); if (!B.corners) { const seen = new Set(); B.corners = B.faces.flatMap(f => f.at).filter(p => { const k = p.map(x => x.toFixed(2)).join(); return !seen.has(k) && seen.add(k); }); } return B.corners; };
   const frame = f => flip([cross(f.up, f.n), f.up, f.n]), clean = M => { const n = unit(M[2]), r = unit(cross(M[1], n)); return [r, cross(n, r), n]; };
   const LEAN = { 6: lean(.16, -.12), 10: lean(.26, -.2), 20: lean(.16, -.12) };
@@ -106,7 +108,13 @@
       for (const b of B) { const s = Math.hypot(...b.w); if (s > 40) b.w = mul(b.w, 40 / s); if (s > 1e-5) b.M = clean(times(turn(mul(b.w, 1 / s), s * STEP), b.M)); b.p = add(b.p, mul(b.v, STEP)); if (Math.hypot(...b.v) > .7 || s > .7) quiet = false; }
       calm = quiet ? calm + 1 : 0;
     }
-    frames.push(B.map(b => ({ p: b.p, M: b.M }))); return { frames, secs: n * STEP, knocks };
+    frames.push(B.map(b => ({ p: b.p, M: b.M })));
+    // a die that stopped on an edge or a corner tips over onto the side nearest to the table
+    const tips = B.map((b, i) => { const n = solid(bodies[i].sides).faces.map(f => on(b.M, f.n)).reduce((x, y) => (y[2] > x[2] ? y : x)); return { by: Math.acos(Math.min(1, n[2])), axis: unit([n[1], -n[0], 0]) }; });
+    if (tips.some(q => q.by > .02)) for (let k = 1; k <= TIP; k++) {
+      frames.push(B.map((b, i) => { if (tips[i].by <= .02) return { p: b.p, M: b.M }; const M = times(turn(tips[i].axis, tips[i].by * (k / TIP) ** 2), b.M); return { p: [b.p[0], b.p[1], -Math.min(...b.V.map(c => on(M, c)[2]))], M }; })); n += KEEP;
+    }
+    return { frames, secs: n * STEP, knocks };
   }
   // the way round a die has to be taken so that it ends on `value`: the side that came to lie on top, and the side that should
   function takenSo(sides, end, value) { const F = solid(sides).faces, top = F.reduce((a, f) => (on(end, f.n)[2] > on(end, a.n)[2] ? f : a)), want = F.find(f => f.value === value) || F[0]; return times(frame(top), flip(frame(want))); }
@@ -159,7 +167,23 @@
     };
     step(); return { ms, back() { over = true; root.cancelAnimationFrame(id); layer.remove(); } };
   }
-  S.dice = { looks, lies, SIDES: [6, 10, 20], picture, draw, rest, solid, corners, simulate, takenSo, grab, toss, css: `
+  // the quick roll: every die jumps up where it lies, turning, and comes down on its number. dice, speed, sound, and what comes back: as for toss
+  const SPIN = 440, LATER = 35;
+  function spin(R, dice, { speed = 1, sound } = {}) {
+    const { layer, all } = above(R, dice.length), home = dice.map(d => lies(R, d.e)), t0 = root.performance.now(), how = dice.map((d, i) => ({ end: times(turn(Z, home[i].turn), times(flip(LEAN[d.sides]), rest(d.sides, d.value || d.sides))), axis: unit([rnd(.6, 1) * (Math.random() < .5 ? -1 : 1), rnd(-.7, .7), rnd(-.35, .35)]), by: rnd(8.5, 11.5), up: rnd(1.5, 2) })), ms = (SPIN + LATER * (dice.length - 1)) * speed; let id = 0, over = false, down = false;
+    const step = () => {
+      if (over || !R.isConnected) return; const now = (root.performance.now() - t0) / speed;
+      dice.forEach((d, i) => {
+        if (!d.e.isConnected) { const e = d.find && d.find(); if (e) d.e = e; } if (d.e.isConnected) Object.assign(home[i], lies(R, d.e));
+        const g = Math.max(0, Math.min(1, (now - i * LATER) / SPIN)), a = Math.min(1, g / .78), b = Math.max(0, (g - .78) / .22), h = how[i], q = home[i];          // (up and down, turning all the way; then one small bounce)
+        if (g >= .78 && !down) { down = true; if (sound) sound('clack'); }
+        show(all[i], d, q.x, q.y, q.u, a < 1 ? h.up * 4 * a * (1 - a) : .22 * 4 * b * (1 - b), times(turn(h.axis, h.by * (1 - a) * (1 - a * .35)), h.end));
+      });
+      if (now < ms / speed) id = root.requestAnimationFrame(step);
+    };
+    step(); return { ms, back() { over = true; root.cancelAnimationFrame(id); layer.remove(); } };
+  }
+  S.dice = { spin, looks, lies, SIDES: [6, 10, 20], picture, draw, rest, solid, corners, simulate, takenSo, grab, toss, css: `
 .t-die.solid { display: block; position: relative; } .t-die.solid > svg, .t-toss svg { display: block; width: 100%; height: 100%; overflow: visible; font-family: inherit; } .t-die.solid.thrown { visibility: hidden; }
 .t-toss { position: absolute; inset: 0; z-index: 95; pointer-events: none; overflow: hidden; } .t-die[data-fling] { touch-action: none; cursor: grab; } .t-toss > * { position: absolute; left: 0; top: 0; will-change: transform; }
 ` };

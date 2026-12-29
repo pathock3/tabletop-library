@@ -269,7 +269,7 @@ const GAME_DATA = {
     ["^Neighbors' attacks deal \\+(\\d)$", { t: 'aura', n: '$1', kind: 'a', range: 1 }],
     ["^Neighbors' (\\w+) moves get \\+(\\d)$", { t: 'aura', n: '$2', kind: 'any', el: '$1', range: 1 }],
     ["^Neighbors' heals get \\+(\\d)$", { t: 'aura', n: '$1', kind: 'h', range: 1 }],
-    ["^Neighbors' counters get \\+(\\d)$", { t: 'aura', n: '$1', kind: 'b', range: 1 }],
+    ["^Neighbors' counters get \\+(\\d)$", { t: 'aura', n: '$1', kind: 'c', range: 1 }],
     ["^Neighbors' moves reach one extra column to the (left|right)$", { t: 'aura', n: 1, kind: 'any', range: 1, side: '$1' }],
     ['^Allies within 2 columns deal \\+1 with attacks$', { t: 'aura', n: 1, kind: 'a', range: 2 }],
     ['^Allies within 2 columns deal \\+1 with (\\w+) attacks$', { t: 'aura', n: 1, kind: 'a', el: '$1', range: 2 }],

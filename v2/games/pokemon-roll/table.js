@@ -170,9 +170,9 @@ const PokemonRollTable = (() => {
     const M = road(t, g, menu), { all, k, h, w, at } = M, guests = (g.visitors || []).map(id => E.visitorNode(id)).filter(Boolean), [sx, sy] = at({ stage: 0, lane: 4 }), [lx, ly] = at({ stage: 1, lane: 4 }), legend = E.hidingLegend(g);
     const go = n => (menu ? {} : { run: t => visit(t, n) }), quiet = !menu && t.v.deal, dealing = menu && t.v.deal !== false, lefts = [];
     const tile = (id, look, x, y, kids, o) => { lefts.push(x); return btn('', 'place ' + look, Object.assign({ key: 'at-' + id, kids, style: { left: x + 'px', top: y + 'px' }, _x: x, _y: y }, o)); };
-    const square = (n, x, y, picture, words, o) => tile(n, 'visitor next', x, y, [box('vsc', picture), box('vbang', '!'), box('pl', box('b', words))], o);
+    const square = (n, x, y, picture, words, o, info) => tile(n, 'visitor next', x, y, [box('vsc', picture), box('vbang', '!'), box('pl', box('b', words)), info], o);
     const tiles = [legend ? square('legend', lx - TILE / 2, ly - 92, pic(mon(legend, 0), 'dark'), 'Legendary!', menu ? {} : { run: t => t.open('told', { h: '✨ A legendary is hiding', p: C[legend].name + ' was spotted at ' + D.locations.find(l => l.id === C[legend].loc).name + '. Find it there and it can be yours.' }) }) : null].concat(all.concat(guests).map(n => {
-      if (n.kind === 'visitor') return square(n.id, sx - TILE / 2, sy - 92, pic(who(n.art)), n.name, go(n));
+      if (n.kind === 'visitor') return square(n.id, sx - TILE / 2, sy - 92, pic(who(n.art)), n.name, go(n), eye(n.id, 'Who is here'));
       const open = E.unlocked(g, n), done = n.kind !== 'loc' && g.done[n.id], [x, y] = at(n);
       if (n.kind === 'loc') return tile(n.id, 'deck' + (open ? '' : ' lock'), x - 62, y - 87, [deck(n.loc, 124), open ? null : box('lk', '🔒'), menu ? box('eye', 'i') : eye(n.id, 'What is left in this deck')], Object.assign({ label: n.name + ', ' + E.deckSize(g, n.loc) + ' cards' }, go(n)));
       const hid = !!slotOf(n) && secret(g, n);          // (a trainer is a square, so it cannot be mistaken for a place, a pile of cards)
@@ -229,19 +229,20 @@ const PokemonRollTable = (() => {
   }
   // every die still to give out shows the same number and there are enough of them: one tap can hand them all out
   function canHandOut(b) { if (b.stage !== 'assign' || !b.gmReady) return false; const used = E.assignedDice(b, 0), free = b.dice[0].map((v, i) => i).filter(i => !used.has(i)), us = E.living(b, 0).filter(x => !x.skip && !b.asg[0][x.uid]), lk = (b.locked && b.locked[0]) || {}; if (b.rr[0] > 0 && free.some(i => !lk[i])) return false; return us.length > 0 && free.length >= us.length && free.every(i => b.dice[0][i] === b.dice[0][free[0]]); }
-  // how many Pokémon each side has left: a ball for each, and a crossed one for each that has fallen (a trainer's best is always the last)
-  function balls(b, sd) {
-    const fallen = b.units.filter(u => u.side === sd && u.ko && !u.recalled && !u.gone).length, raw = E.living(b, sd).length + (b.rsv && b.rsv[sd] ? b.rsv[sd].length : 0) + (b.stage === 'place' ? b.hand[sd].length : 0), alive = b.cap0 != null && sd === 0 ? Math.max(0, Math.min(raw + fallen, b.cap0) - fallen) : raw;
+  // how many Pokémon each side has left: a ball for each, and a crossed one for each that has fallen (a trainer's best is always the last). p: the round being played back; a ball is crossed as its card falls there, not before
+  function balls(b, sd, p) {
+    const falls = u => b.events.some(e => e.t === 'ko' && e.u === u.uid), down = u => u.ko && !(p && !p.ko[u.uid] && falls(u) && !(p.fall && p.cur && p.cur.evs.some(e => e.t === 'ko' && e.u === u.uid)));
+    const fallen = b.units.filter(u => u.side === sd && down(u) && !u.recalled && !u.gone).length, raw = b.units.filter(u => u.side === sd && !down(u)).length + (b.rsv && b.rsv[sd] ? b.rsv[sd].length : 0) + (b.stage === 'place' ? b.hand[sd].length : 0), alive = b.cap0 != null && sd === 0 ? Math.max(0, Math.min(raw + fallen, b.cap0) - fallen) : raw;
     const some = (n, dead) => Array.from({ length: Math.max(0, n) }, () => draw('ball', dead)), best = sd === 1 && b.sigId != null ? b.units.find(u => u.side === 1 && u.id === b.sigId) : null;
-    if (best && alive + fallen > 0) return box('balls', [some(fallen - (best.ko ? 1 : 0), true), some(alive - (best.ko ? 0 : 1), false), some(1, !!best.ko)]);
+    if (best && alive + fallen > 0) return box('balls', [some(fallen - (down(best) ? 1 : 0), true), some(alive - (down(best) ? 0 : 1), false), some(1, !!down(best))]);
     return box('balls', [some(fallen, true), some(alive, false)]);
   }
   // everything about the fight that the screen works out first: who may do what, and how big the cards can be
   function scene(t, g) {
     const v = t.v, b = g.battle, n = node(b.node), p = v.play, placing = b.stage === 'place', assign = b.stage === 'assign', wild = n.kind === 'loc';
     const S = { g, b, n, p, placing, assign, wild, done: b.stage === 'resolved' && !p, H: viewH(t), narrow: t.W < 700 };
-    S.railP = placing && t.W >= 700; S.RW = placing && !S.railP ? 0 : t.W >= 1000 ? 212 : t.W >= 700 ? 160 : t.W >= 500 ? 150 : 118;
-    const W = Math.min(t.W, 1000 + S.RW) - S.RW; S.HEAD = S.narrow ? 52 : placing ? 6 : 0; S.STAT = placing && S.narrow ? 78 : 0; S.HB = S.H;
+    S.railP = placing && t.W >= 700; S.strips = !placing && S.narrow && S.H > t.W; S.RW = (placing && !S.railP) || S.strips ? 0 : t.W >= 1000 ? 212 : t.W >= 700 ? 160 : t.W >= 500 ? 150 : 118;
+    const W = Math.min(t.W, 1000 + S.RW) - S.RW; S.HEAD = S.narrow ? 52 : placing ? 6 : 0; S.STAT = placing && S.narrow ? 78 : 0; S.LOW = S.strips ? 104 : 0; S.HB = S.strips ? S.H - S.HEAD - S.LOW : S.H;          // (strips: a phone held upright has its side bar above and below the cards, which get the whole width)
     S.mine = placing && b.pl.side === 0; S.sel = v.sel != null && b.hand[0].includes(v.sel) ? v.sel : null;
     S.slots = S.mine && S.sel != null ? E.slotsFor(b, 0) : []; S.ins = S.slots.filter(s => s.at != null).map(s => s.at);          // (where a new column could go: a spot the size of a card)
     S.moves = b.stage === 'match' && b.mt && b.mt.side === 0 ? E.matchMoves(b, 0) : []; S.msel = v.msel != null && S.moves.some(m => m.uid === v.msel) ? v.msel : null;
@@ -252,7 +253,7 @@ const PokemonRollTable = (() => {
       // beside a side bar the cards are as big as in the fight. What is left under them is your hand's; too little: it is held lower, past the edge of the screen (S.low: how much of it), over the feet of the cards, and the one you pick comes up
       if (S.railP) { const full = Math.min(640, across, Math.floor((S.H - 12) / 2 / CH)), left = S.H - S.HEAD - Math.ceil(2 * full * CH) - 22, peek = Math.round(S.fcw * CH * .42) + 6; S.low = Math.max(0, S.HH - Math.max(peek, left)); S.HH -= S.low; S.over = left < peek; S.HB = S.over ? S.H : S.H - S.HEAD - S.HH; }
     }
-    S.cw = Math.max(placing ? 50 : S.ins.length ? 90 : 120, Math.min(640, across, Math.floor((S.HB - 12) / 2 / CH))); if (placing) S.fcw = Math.min(S.fcw, S.cw);
+    S.cw = Math.max(placing ? 50 : S.ins.length ? 90 : S.strips ? (m > 3 ? 140 : 108) : 120, Math.min(640, across, Math.floor((S.HB - 12) / 2 / CH))); if (placing) S.fcw = Math.min(S.fcw, S.cw);
     S.wait = assign && !!t.view.waits; S.rolling = t.rolling; S.asking = b.stage === 'resolving' && !!b.ask && (!p || p.waiting);
     S.haunt = S.done && E.hauntAsk(b); S.frozen = S.done && b.fzAsk && b.fzAsk.length ? E.U(b, b.fzAsk[0]) : null; S.next = S.done && !S.haunt && !S.frozen;          // (next: a touch anywhere goes on)
     S.live = !(p && !p.waiting) && (!!t.tip || (!S.wait && !S.next));          // (the cards answer a touch: beside a first-time tip nothing goes on, but a card can still be read)
@@ -288,8 +289,8 @@ const PokemonRollTable = (() => {
       chg: change.length ? { n: sum(change.map(e => e.n)), heal: change.some(e => e.t === 'heal'), weak: change.some(e => e.weak) } : null, mark: ko ? '✕' : u.skip && (assign || p || done) ? (u.asleep ? '💤' : '💫') : '',
       cls: cls.trim() + (t.marked('burst-' + key) ? ' burst' : '') + (flying ? ' flying' : ''), anim: ko ? null : 'once', at: key + ':' + (u.pseq || 0),
       kids: [entered ? box('pop', '-' + entered.value + ' 💥', { key: 'in' }) : null, hit.length ? hits(hit, p.bi) : null],
-      // out of the deck: it slides to its spot face down, waits a second, turns over, and settles
-      enter: from ? { ms: 2400, back: from.top, ease: 'linear', keys(at, me) { const q = at('deck'); if (!q) return null; const T = (x, y, s, r, ry) => `perspective(1000px) translate(${x}px,${y}px) scale(${s}) rotate(${r}deg) rotateY(${ry}deg)`; return [{ transform: T(q.x - me.x, q.y - me.y, q.w / me.w, -8, 180), offset: 0, easing: 'ease-out' }, { transform: T(0, 0, 1.03, 0, 180), offset: .2 }, { transform: T(0, 0, 1.03, 0, 180), offset: .6, easing: 'ease-in' }, { transform: T(0, 0, 1.2, 0, 90), offset: .75, easing: 'ease-out' }, { transform: T(0, 0, 1.2, 0, 0), offset: .9, easing: 'ease-out' }, { transform: T(0, 0, 1, 0, 0), offset: 1 }]; } } : undefined,
+      // out of the deck: it slides to its spot face down, waits half a second, turns over, and settles
+      enter: from ? { ms: 1550, back: from.top, ease: 'linear', keys(at, me) { const q = at('deck'); if (!q) return null; const T = (x, y, s, r, ry) => `perspective(1000px) translate(${x}px,${y}px) scale(${s}) rotate(${r}deg) rotateY(${ry}deg)`; return [{ transform: T(q.x - me.x, q.y - me.y, q.w / me.w, -8, 180), offset: 0, easing: 'ease-out' }, { transform: T(0, 0, 1.03, 0, 180), offset: .28 }, { transform: T(0, 0, 1.03, 0, 180), offset: .63, easing: 'ease-in' }, { transform: T(0, 0, 1.2, 0, 90), offset: .76, easing: 'ease-out' }, { transform: T(0, 0, 1.2, 0, 0), offset: .89, easing: 'ease-out' }, { transform: T(0, 0, 1, 0, 0), offset: 1 }]; } } : undefined,
       target: assign ? unitPiece(u) : mine ? 'slot:field:' + col + ':0' : undefined, piece: pickable ? unitPiece(u) : undefined, run: S.live ? t => touch(t, u.uid) : undefined });
   }
   // what a hit looks like on the card it lands on
@@ -336,7 +337,7 @@ const PokemonRollTable = (() => {
     v.sure = null; act(t, { t: 'place', side: 0, uid: k, join: col });
   }
   function hand(t, k) {
-    const v = t.v, b = t.view.g.battle; if (b.stage !== 'place' || !b.pl || b.pl.side !== 0) return; v.sel = v.sel === k ? null : k; if (v.sel == null) return;
+    const v = t.v, b = t.view.g.battle; if (b.stage !== 'place' || !b.pl || b.pl.side !== 0) return; if (b.pl.canDraw) { t.toast('They go next. Tap the deck for their Pokémon, or Fight!'); return; } v.sel = v.sel === k ? null : k; if (v.sel == null) return;
     const s = E.slotsFor(b, 0); if (s.length === 1 && !(s[0].join != null && weakTo(b, inHand(b, k).id, s[0].join))) { v.sel = null; act(t, Object.assign({ t: 'place', side: 0, uid: k }, s[0])); }          // one spot: no need to tap it
   }
   // ---- your hand, fanned out ----
@@ -349,7 +350,7 @@ const PokemonRollTable = (() => {
   // ---- what is said, and the buttons that go with it ----
   function said(t, S) {
     const { b, g, p, assign, placing, wild } = S, v = t.v, hard = b.sudden ? 'SUDDEN DEATH · ' : '', opt = S.mine && b.pl.optional, name = uid => '**' + nameOf(b, uid) + '**', blink = w => text(w, 'rollhint'), B = (w, look, run, o) => btn(w, look, Object.assign({ run, key: w }, o));
-    if (placing) return [hard + (S.mine && b.mode === 'wild' && b.fcols && E.unmatched(b) && (b.pl.fix || opt) ? 'Everyone needs an opponent' : S.mine ? (v.psel != null && S.sel == null ? 'Tap a spot or another card of yours to move it, or drag it back to your hand' : S.sel != null ? 'Tap a spot' : opt ? (b.pl.canDraw ? 'Tap the deck, add a card, or Fight!' : b.mode === 'wild' && E.canExpand(g) ? 'Another card, or Fight!' : E.living(b, 0).some(u => E.movable(b, u)) ? 'Drag your cards to rearrange · Fight! when you are happy' : 'The matchups are set. Fight!') : 'Pick a Pokémon from your hand to put down') : 'Their turn…')];
+    if (placing) return [hard + (S.mine && b.mode === 'wild' && b.fcols && E.unmatched(b) && (b.pl.fix || opt) ? 'Everyone needs an opponent' : S.mine ? (v.psel != null && S.sel == null ? 'Tap a spot or another card of yours to move it, or drag it back to your hand' : S.sel != null ? 'Tap a spot' : opt ? (b.pl.canDraw ? 'They go next: tap the deck, or Fight!' : b.mode === 'wild' && E.canExpand(g) ? 'Another card, or Fight!' : E.living(b, 0).some(u => E.movable(b, u)) ? 'Drag your cards to rearrange · Fight! when you are happy' : 'The matchups are set. Fight!') : 'Pick a Pokémon from your hand to put down') : 'Their turn…')];
     if (b.stage === 'match' && b.mt) return b.mt.side === 0 ? [S.msel != null ? 'Tap the empty spot to slide there' : 'Cards with no opponent may slide next to a lone enemy. Tap one.', B('Stay put', 'btn alt', t => act(t, { t: 'matchpass', side: 0 }))] : ['They are choosing where to slide…'];
     if (assign && v.returning) return ['Tap the Pokémon to return', B('Cancel', 'btn alt', t => { t.v.returning = false; })];
     if (assign && v.slide) return ['Slide a neighbour over to face the opponent? Tap it.', B('Leave it empty', 'btn alt', t => { const s = t.v.slide; t.v.slide = null; act(t, { t: 'recall', uid: s.uid }); })];
@@ -372,15 +373,15 @@ const PokemonRollTable = (() => {
   const tweakWords = q => (q.t === 'turnDie' ? 'Tap a ' + q.from + ' to turn it into a ' + q.to : q.t === 'addDie' ? 'Tap a die to add ' + q.n + ' to it' : 'Tap the die to change to ' + q.v);
   function diceButtons(t, S) {
     const b = S.b, v = t.v, hd = b.dice[0], used = E.assignedDice(b, 0), lk = (b.locked && b.locked[0]) || {}, free = hd.map((_, i) => i).filter(i => !used.has(i) && !lk[i]); if (S.wait) return null;
-    const again = !S.rolling && b.rr[0] > 0 && free.length > 0, one = !S.rolling && v.die != null && !lk[v.die] && b.rrFace[0].includes(hd[v.die]) && !b.rrUsed[0][v.die];
+    const again = !S.rolling && b.rr[0] > 0 && free.length > 0, one = !S.rolling && v.die != null && !used.has(v.die) && b.rrFace[0].includes(hd[v.die]);
     return [canHandOut(b) && !S.rolling ? btn('Auto-assign', 'btn big', { key: 'auto', run: t => { t.v.die = null; act(t, { t: '_autoassign' }); } }) : null,
-      b.rr[0] > 0 ? btn('🔄 Reroll', 'btn alt', { key: 'again', off: !again, run: t => { t.v.thrown = free; t.v.die = null; act(t, { t: 'reroll', side: 0, all: true }); } }) : null,          // (every die not on a card yet is thrown again, together; they are locked in after that)
+      b.rr[0] > 0 ? btn('🔄 Reroll', 'btn alt', { key: 'again', off: !again, run: t => { t.v.thrown = free; t.v.die = null; act(t, { t: 'reroll', side: 0, all: true }); } }) : null,          // (every die not on a card yet is thrown again, together; with no reroll left they are locked in after that)
       one ? btn('🔄 Free reroll', 'btn alt', { key: 'free', run: t => { const i = t.v.die; t.v.thrown = [i]; t.v.die = null; act(t, { t: 'reroll', side: 0, die: i }); } }) : null];
   }
   // your dice, the highest first; the ones thrown again come after the others, so they never trade places with the dice you kept
   function myDice(t, S) {
-    const b = S.b, v = t.v, hd = b.dice[0], used = E.assignedDice(b, 0), lk = (b.locked && b.locked[0]) || {}, fx = (b.fixed && b.fixed[0]) || {}; if (!(S.wait || S.assign || S.done || S.p) || !hd.length) return null;
-    if (S.wait) return hd.map((_, i) => die(null, '', { key: 'die' + i, fling: { run: rollAll } }));          // (not rolled yet: they lie there to be flung, or a tap anywhere rolls them)
+    const b = S.b, v = t.v, hd = b.dice[0], used = E.assignedDice(b, 0), lk = (b.again && b.again[0]) || (b.locked && b.locked[0]) || {}, fx = (b.fixed && b.fixed[0]) || {}; if (!(S.wait || S.assign || S.done || S.p) || !hd.length) return null;
+    if (S.wait) return hd.map((_, i) => die(null, '', { key: 'die' + i, run: rollAll }));          // (not rolled yet: a tap on them, or anywhere, rolls them where they lie)
     return hd.map((x, i) => [x, i]).sort((x, y) => (lk[x[1]] ? 1 : 0) - (lk[y[1]] ? 1 : 0) || y[0] - x[0] || x[1] - y[1]).map(([x, i]) => { const free = S.assign && !S.rolling && !fx[i];
       return die(x, (v.die === i ? ' sel' : '') + (used.has(i) ? ' used' : ''), Object.assign({ key: 'die' + i }, free ? { piece: used.has(i) ? undefined : 'die#' + (i + 1), run: t => { if (t.v.tweak != null) { const uid = t.v.tweak; t.v.tweak = null; act(t, { t: 'tweak', side: 0, uid, die: i }); } else t.v.die = t.v.die === i ? null : i; } } : null)); });
   }
@@ -395,21 +396,24 @@ const PokemonRollTable = (() => {
       return box('slot' + (here || slide ? ' ok' : ''), here || slide ? '＋' : null, Object.assign({ key: 's' + ci + side, style: wd, target: side === 0 ? 'slot:field:' + ci + ':0' : undefined }, slide ? { run: t => { const uid = t.v.msel; t.v.msel = null; act(t, { t: 'matchslide', side: 0, uid, to: ci }); } } : here ? { run: t => join(t, S.sel, ci) } : move ? { run: t => { const uid = t.v.psel; t.v.psel = null; act(t, { t: 'rearrange', side: 0, uid, join: ci }); } } : null)); };
     const ins = at => (S.ins.includes(at) ? box('col insc', [box('slot ghost', null, { style: wd }), box('slot ok', '＋', { style: wd, target: 'gap:field:' + at, run: t => act(t, { t: 'place', side: 0, uid: S.sel, at }) })], { key: 'gap' + at, style: wd }) : null);
     const cols = b.cols.length || S.ins.length ? [ins(0)].concat(b.cols.flatMap((c, i) => [box('col', [place(i, 1), place(i, 0)], { key: 'col' + i, style: wd }), ins(i + 1)])) : box('vsl', placing ? 'Cards go here' : '');
-    const trainer = !S.wild && face(n) ? box('trainer', [pic(face(n), 'pix tsp', { key: 'foe', enter: stepIn(1) }), box('b', n.name), balls(b, 1)]) : null, me = !S.wild ? box('me', [pic(who('PLAYER_B' + (choices().avatar || 'M')), 'pix', { key: 'you', enter: stepIn(-1) }), balls(b, 0)]) : null;
+    const trainer = !S.wild && face(n) ? box('trainer', [pic(face(n), 'pix tsp', { key: 'foe', enter: stepIn(1) }), box('b', n.name), balls(b, 1, p)]) : null, me = !S.wild ? box('me', [pic(who('PLAYER_B' + (choices().avatar || 'M')), 'pix', { key: 'you', enter: stepIn(-1) }), balls(b, 0, p)]) : null;
     const zoom = { grows: { key: 'cards' + g.turn, size: cw } }, phase = p && p.show ? box('mvbub phase', box('mvt', PHASE[p.show] || ''), { key: 'phase' + p.bi, style: { left: `calc((100% - ${RW}px) / 2)`, top: '50%' } }) : null;
     if (placing) {
       const draws = S.mine && b.pl.optional && b.pl.canDraw, pw = narrow ? 54 : Math.min(cw, RW - 24, S.wild ? 999 : Math.floor((S.H - 610) / CH)), from = v.from, glide = from ? { enter: { ms: 950, ease: 'cubic-bezier(.2,.8,.2,1)', keys: (at, q) => [{ transform: `translate(${from.x - q.x}px,${from.y - q.y}px) scale(${from.w / q.w})` }, { transform: 'none' }] } } : null;
       const bay = kids => box('pilebay' + (draws ? ' tappable' : ''), kids, Object.assign({ key: 'bay', style: { '--pw': pw + 'px' } }, draws ? { run: t => act(t, { t: 'drawwild' }) } : null));
-      const stock = n.kind === 'visitor' ? bay(pile(draw('guest', n.art), pw, { count: b.bill ? b.bill.length : 0, dark: '#283593', key: 'deck' })) : S.wild ? bay([deck(n.loc, pw, Object.assign({ count: E.deckSize(g, n.loc), key: 'deck' }, glide)), eye(n.id, 'What this holds')]) : null;
+      const stock = n.kind === 'visitor' ? bay([pile(draw('guest', n.art), pw, { count: b.bill ? b.bill.length : 0, dark: '#283593', key: 'deck' }), eye(n.id, 'Who is here')]) : S.wild ? bay([deck(n.loc, pw, Object.assign({ count: E.deckSize(g, n.loc), key: 'deck' }, glide)), eye(n.id, 'What this holds')]) : null;
       const go = S.mine && b.pl.optional && !(b.mode === 'wild' && b.fcols && E.unmatched(b)) ? btn('Fight!', 'btn big', { key: 'fight', run: t => act(t, { t: 'ready' }) }) : null, bar = [leaveButton(S), menuButton(t)], cards = fan(t, S, E.handOf(b, 0));
       if (narrow) return box('bt pl', [box('phead', [box('ptr', S.wild ? null : [face(n) ? pic(face(n), 'pix', { key: 'foe', enter: stepIn(1) }) : null, box('b', n.name)]), bar]), box('board', cols, Object.assign({ key: 'board', style: { height: S.HB + 'px' } }, zoom)), box('pstat', [stock, box('status', words), go]), cards], { key: 'placing' });
       return box('bt pl', [box('board', box('fieldw', cols), Object.assign({ key: 'board', style: { height: S.HB + 'px', width: `calc(100% - ${RW}px)` } }, zoom)), box('prail', [box('rbar', bar), trainer, stock, me, /^Pick a Pokémon/.test(words) || !words ? null : box('status small', words), go], { style: { top: 0, width: RW + 'px' } }), cards], { key: 'placing' });
     }
     const ready = S.assign && !S.wait && !S.rolling && !v.slide && !S.asking && b.gmReady && (E.readyToGo(b, 0) || noDecision(b)), back = S.wait && !b.rolled && E.living(b, 0).length > 1, gone = t.marked('fan');
     const ball = back ? btn('', 'ib pball' + (v.returning ? ' on' : ''), { key: 'back', kids: box('ballmark'), label: 'Return a Pokémon', run: t => { t.v.returning = !t.v.returning; t.v.slide = null; } }) : null;
-    return box('bt', [box('board', cols, Object.assign({ key: 'board' }, zoom)),
-      box('rail' + (ready ? ' rgo' : ''), [box('rtop', [ball, leaveButton(S), menuButton(t)]), trainer, box('rmid', [box('status', words), box('dice', myDice(t, S))]), box('acts', buttons), me], Object.assign({ key: 'rail', style: { width: RW + 'px', '--dw': (RW >= 200 ? 78 : RW >= 150 ? 62 : 46) + 'px', '--ib': (RW >= 200 ? 60 : RW >= 160 ? 45 : RW >= 150 ? 62 : 47) + 'px' } }, ready ? { run: t => { if (t.v.die != null || t.v.tweak != null) t.v.die = t.v.tweak = null; else act(t, { t: '_go' }); } } : null)),
-      phase, gone ? box('fanaway', fan(t, gone.value, gone.value.cards), { key: 'fanaway', style: { height: gone.value.HH + 'px' } }) : null, t.marked('deck') ? box('pilebay deckaway', t.marked('deck').value.top, { key: 'deckaway', style: t.marked('deck').value.at }) : null], { key: 'fighting' });
+    const deal = ready ? { run: t => { if (t.v.die != null || t.v.tweak != null) t.v.die = t.v.tweak = null; else act(t, { t: '_go' }); } } : null;
+    const bars = S.strips ? [box('sttop', [box('ptr', S.wild ? null : [face(n) ? pic(face(n), 'pix', { key: 'foe', enter: stepIn(1) }) : null, box('ptrn', [box('b', n.name), balls(b, 1, p)])]), box('rtop', [ball, leaveButton(S), menuButton(t)])]), box('board', cols, Object.assign({ key: 'board' }, zoom)),
+      box('rail stlow' + (ready ? ' rgo' : ''), [me, box('rmid', [words ? box('status', words) : null, box('dice', myDice(t, S))]), box('acts', buttons)], Object.assign({ key: 'rail', style: { minHeight: S.LOW + 'px', '--dw': (b.dice[0].length > 4 ? 40 : b.dice[0].length > 3 ? 46 : 52) + 'px' } }, deal))] : [box('board', cols, Object.assign({ key: 'board' }, zoom)),
+      box('rail' + (ready ? ' rgo' : ''), [box('rtop', [ball, leaveButton(S), menuButton(t)]), trainer, box('rmid', [box('status', words), box('dice', myDice(t, S))]), box('acts', buttons), me], Object.assign({ key: 'rail', style: { width: RW + 'px', '--dw': (RW >= 200 ? 78 : RW >= 150 ? 62 : 46) + 'px', '--ib': (RW >= 200 ? 60 : RW >= 160 ? 45 : RW >= 150 ? 62 : 47) + 'px' } }, deal))];
+    return box('bt' + (S.strips ? ' strips' : ''), bars.concat([
+      phase, gone ? box('fanaway', fan(t, gone.value, gone.value.cards), { key: 'fanaway', style: { height: gone.value.HH + 'px' } }) : null, t.marked('deck') ? box('pilebay deckaway', t.marked('deck').value.top, { key: 'deckaway', style: t.marked('deck').value.at }) : null]), { key: 'fighting' });
   }
 
   // ---------------- a round, played back ----------------
@@ -582,7 +586,7 @@ const PokemonRollTable = (() => {
       return Object.assign(sheet([box('one', card(c, { cw: biggest(t, 130, 760), big: true, anim: 'loop', fresh: true, at: 'zoom' + c.uid, key: 'zoom' + c.uid })), x.only ? null : box('hnav', [btn('◀', 'ib', { run: t => step(t, -1) }), close('Close', 'btn'), btn('▶', 'ib', { run: t => step(t, 1) })])]), x.only ? null : { swipe: step });
     },
     help: t => sheet(panel([h2('How to play'),
-      ...[[['10', '4.2'].map((id, i) => [i ? box('vs', 'VS') : null, pic(mon(id, 0), 'pix h64')]), 'Put your Pokémon down', 'Take turns with the wild Pokémon. Each of your cards faces one of theirs.'],
+      ...[[['10', '4.2'].map((id, i) => [i ? box('vs', 'VS') : null, pic(mon(id, 0), 'pix h64')]), 'Put your Pokémon down', 'They put down one, you two, they two, and so on; whoever is left puts down the last one. Against wild Pokémon you may stop earlier. Each of your cards faces one of theirs.'],
         [[3, 6, 1].map(n => die(n)).concat(box('arrow', '➜'), box('hs hsd', [pic(mon('4.2', 0), 'pix h64'), die(6, ' small')])), 'Roll the dice and give them out', 'Each number is a different move on the card. Then tap the side bar to play the round.'],
         [['L1', 'B1', 'B2'].map((id, i) => [i ? box('arrow', '➜') : null, box('hmap', draw('scene', node(id)))]), 'Win cards and beat the gym leaders', 'Collect Pokémon, earn more dice, and beat Lance to become Champion.']]
         .map(([show, head, words], i) => box('hstep', [box('hn', String(i + 1)), box('hvis', box('hv', show)), box('ht', [box('b', head), box('words', words)])])), close('Done', 'btn')], 'hbox howto')),
@@ -660,7 +664,7 @@ const PokemonRollTable = (() => {
     },
   };
   // a trainer's cards in the order they play them, and which of them you have seen (k: its number among those)
-  function seenTeam(g, n) { const pool = ((g.seenCards || {})[n.id] || []).slice(); let k = 0; return (g.bosses[n.id] || []).map(c => { const i = pool.findIndex(q => q.id === c.id && !!q.sh === !!c.sh); if (i < 0) return { c, seen: false }; pool.splice(i, 1); return { c, seen: true, k: k++ }; }); }
+  function seenTeam(g, n) { const pool = ((g.seenCards || {})[n.id] || []).slice(); let k = 0; return E.inOrder(g.bosses[n.id] || []).map(c => { const i = pool.findIndex(q => q.id === c.id && !!q.sh === !!c.sh); if (i < 0) return { c, seen: false }; pool.splice(i, 1); return { c, seen: true, k: k++ }; }); }
   const starterName = s => (D.starters.find(x => x.key === s.starter) || {}).name || 'Game';
   // the saved games, newest first; stuck: why one cannot be played now (it can still be deleted)
   function saved(t) {
@@ -704,8 +708,8 @@ const PokemonRollTable = (() => {
   // ---------------- what the engine asks for ----------------
   const TIPS = {
     placeGym: 'They put a card down. Pick one of your Pokémon, then tap the column it goes in. The rest of your Pokémon wait in reserve and step in when one is knocked out.',
-    place: 'They put a card down. Pick one of your Pokémon, then tap where it goes. If you have dice to spare you can bring more cards (they draw one more each time), or press Fight!',
-    dice: 'Everyone rolls one die per card. Tap a die, then tap the card that should use it (or drag it). Give out the dice you like, then 🔄 throws the rest again together, once a round: those stay as they land. Each card does something different on each number: the rows on the card show what.',
+    place: 'They put a card down. Pick one of your Pokémon, then tap where it goes. With dice to spare the fight can grow: you put down another, they put down two, you two, and so on. Press Fight! to stop there.',
+    dice: 'Everyone rolls one die per card. Tap a die, then tap the card that should use it (or drag it). Give out the dice you like, then 🔄 throws the rest again together, once a round (some Pokémon give you more): after the last one they stay as they land. Each card does something different on each number: the rows on the card show what.',
     shiny: 'A shiny! Shinies have +1 heart more than usual.',
     bill: 'Bill is here! He brought three evolutions. Beat them all and you may keep one you do not have yet.',
     roll: 'Now tap anywhere to roll the dice for the next round.',
@@ -732,7 +736,7 @@ const PokemonRollTable = (() => {
       const g = t.view.g, b = g && g.phase === 'battle' ? g.battle : null; if (seqAll(t)) { t.redraw(); return; } if (!b) return; const S = scene(t, g);
       if (S.wait && !t.v.returning && !t.v.slide) rollAll(t); else if (S.next && !t.tip) act(t, { t: 'next' });
     },
-    roll: { ms: 700, throws: t => ({ keys: t.v.thrown ? t.v.thrown.map(i => 'die' + i) : undefined }), when: mv => mv.move === 'act' && (mv.args.a.t === 'rollseen' || mv.args.a.t === 'reroll') },
+    roll: { ms: 500, throws: t => ({ quick: true, keys: t.v.thrown ? t.v.thrown.map(i => 'die' + i) : undefined }), when: mv => mv.move === 'act' && (mv.args.a.t === 'rollseen' || mv.args.a.t === 'reroll') },
     landed(t, mv) { if (mv.move === 'act' && mv.args.a.t === 'rollseen') t.v.due = 'dice'; },
     after(t, mv, before) {
       const v = t.v, a = mv.move === 'act' ? mv.args.a : { t: mv.move }, g = t.view.g, b = g.phase === 'battle' ? g.battle : null, was = before.g.phase === 'battle' ? before.g.battle : null; v.n++;
@@ -749,14 +753,14 @@ const PokemonRollTable = (() => {
         const u = mv.move === 'their' ? b.units.filter(x => x.side === 1 && !x.ko).pop() : null;
         if (u) {          // a card out of their deck
           const k = unitKey(g, u.uid); if (u.sh) t.mark('burst-' + k, '', 1000);
-          if (deckAt && b.stage === 'place') { t.mark('fly-' + k, '', 2450, { top: node(b.node).kind === 'loc' ? draw('back', node(b.node).loc) : draw('guest', node(b.node).art) }); t.fx({ kind: 'keys', of: 'deck', ms: 500, ease: 'linear', keys: [{ transform: 'none' }, { transform: 'translate(-3px,-5px) rotate(-2deg)', offset: .1 }, { transform: 'none' }] }); }
-          t.mark('drawn', '', 2500);
-          if (b.kind === 'boss' && b.sigId != null && u.id === b.sigId && !was.sigShown && b.sigShown) { const n = node(b.node); v.sig = { name: n.name, art: n.art || n.id, line: E.sigLine(b, u.id) }; t.mark('sig', '', 1950); }          // (as its card shows its face the trainer says something about it)
+          if (deckAt && b.stage === 'place') { t.mark('fly-' + k, '', 1600, { top: node(b.node).kind === 'loc' ? draw('back', node(b.node).loc) : draw('guest', node(b.node).art) }); t.fx({ kind: 'keys', of: 'deck', ms: 500, ease: 'linear', keys: [{ transform: 'none' }, { transform: 'translate(-3px,-5px) rotate(-2deg)', offset: .1 }, { transform: 'none' }] }); }
+          t.mark('drawn', '', 1650);
+          if (b.kind === 'boss' && b.sigId != null && u.id === b.sigId && !was.sigShown && b.sigShown) { const n = node(b.node); v.sig = { name: n.name, art: n.art || n.id, line: E.sigLine(b, u.id) }; t.mark('sig', '', 1300); }          // (as its card shows its face the trainer says something about it)
         }
         if (a.t === 'place') { const x = b.units.filter(q => q.side === 0 && q.sh && !q.ko && !was.units.some(w => w.uid === q.uid && !w.ko)).pop(); if (x) t.mark('burst-' + unitKey(g, x.uid), '', 1000); }
         if (b.stage !== 'place') {          // the fight starts: what is left of your hand, and the deck, fly away
           t.mark('fan', '', 600, Object.assign(S, { away: true, sel: null, cards: E.handOf(was, 0).filter(c => !(a.t === 'place' && handId(c) === a.uid)) }));
-          if (deckAt) { const n = node(was.node); t.mark('deck', '', 650, { top: n.kind === 'loc' ? [deck(n.loc, deckAt.w, { count: E.deckSize(before.g, n.loc) }), box('eye', 'i')] : pile(draw('guest', n.art), deckAt.w, { dark: '#283593', count: 0 }), at: { left: deckAt.x - deckAt.w / 2 + 'px', top: deckAt.y - deckAt.h / 2 + 'px', width: deckAt.w + 'px' } }); }
+          if (deckAt) { const n = node(was.node); t.mark('deck', '', 650, { top: n.kind === 'loc' ? [deck(n.loc, deckAt.w, { count: E.deckSize(before.g, n.loc) }), box('eye', 'i')] : [pile(draw('guest', n.art), deckAt.w, { dark: '#283593', count: 0 }), box('eye', 'i')], at: { left: deckAt.x - deckAt.w / 2 + 'px', top: deckAt.y - deckAt.h / 2 + 'px', width: deckAt.w + 'px' } }); }
         }
       }
       // damage from an ability when a card enters a column shows on the card straight away

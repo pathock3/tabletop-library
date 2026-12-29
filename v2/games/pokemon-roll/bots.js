@@ -23,7 +23,7 @@ const Bots = (() => {
   }
   function placement(s, side, level) {
     const b = s.battle; let units = E.handOf(b, side); if (!units.length) return null;
-    if (side === 1 && b.kind === 'boss' && units.length > 1) units = units.slice(0, -1);          // a trainer's signature (the last card of their team) is put down last
+    if (side === 1 && b.kind === 'boss' && units.length > 1) units = units.slice(0, 1);          // a trainer's team comes out weakest first, the signature last (Patrick): the computer only chooses where
     const key = u => u.hid != null ? u.hid : u.uid;
     let slots = E.slotsFor(b, side);
     if (b.mode === 'wild' && side === 1) { const f = slots.filter(sl => sl.join != null && b.cols[sl.join][0] != null); if (f.length) slots = f; }          // the place answers your card across from it
@@ -97,11 +97,10 @@ const Bots = (() => {
   }
   // which dice to throw again, all together and once: Master tries throwing away its weakest 1..n dice and compares the average plan with the one it has;
   // Normal and Easy never reroll. (A small fixed random stream is used so thinking about it never disturbs the game's own dice.)
-  // a card that says "you may always reroll 1s": any such die is thrown again for free, once each (every level)
+  // a card that says "you may always reroll 1s": any such die is thrown again for free, every time it comes up (every level)
   function freeReroll(s, side, level) {
     const b = s.battle; if (!b.rrFace[side].length) return null;          // a card that gives a free reroll is always used: every level throws its 1s again
-    const lk = (b.locked && b.locked[side]) || {}, used = E.assignedDice(b, side);
-    const i = b.dice[side].findIndex((v, k) => b.rrFace[side].indexOf(v) >= 0 && !b.rrUsed[side][k] && !lk[k] && !used.has(k));
+    const used = E.assignedDice(b, side), i = b.dice[side].findIndex((v, k) => b.rrFace[side].indexOf(v) >= 0 && !used.has(k));
     return i >= 0 ? { t: 'reroll', side, die: i } : null;
   }
   function rerollPlan(s, side, level) {
@@ -215,7 +214,7 @@ const Bots = (() => {
       return b.gmReady ? { t: 'go2' } : null;
     }
     if (b.stage === 'assign') {
-      if (!b.hero) { const m = movements(s, 0, level); if (m) return m; const rr = rerollPlan(s, 0, level); if (rr) return rr; }
+      if (!b.hero) { const m = movements(s, 0, level); if (m) return m; const fr = freeReroll(s, 0, level); if (fr) return fr; const rr = rerollPlan(s, 0, level); if (rr) return rr; }
       const need = !E.readyToGo(b, 0) || (Object.keys(b.asg[0]).length === 0 && b.dice[0].length > 0);
       if (need) {
         const list = assignment(s, 0, level);

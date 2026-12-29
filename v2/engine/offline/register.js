@@ -25,7 +25,7 @@
       + '.tl-unsaved{filter:grayscale(1);opacity:.4}.tl-unsaved-tag{position:absolute;z-index:5;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap;padding:4px 10px;border-radius:10px;background:#1b130e;color:#f4ecd6;font:700 13px -apple-system,system-ui,sans-serif;pointer-events:none}';
     document.head.appendChild(css);
     var line = document.createElement('p'); line.className = 'tl-offline';
-    line.hidden = true; line.setAttribute('role', 'status');
+    line.hidden = true; line.setAttribute('role', 'status'); line.textContent = 'You\u2019re offline. No games are saved on this device.';
     document.body.insertBefore(line, document.getElementById('app'));
     var keyOf = function (href) {
       var u = new URL(href, location.href); if (u.origin !== top.origin || u.pathname.indexOf(top.pathname) !== 0) return null;
@@ -34,8 +34,7 @@
     function paint() {
       var off = nav.onLine === false, games = st ? st.games : [], byKey = {};
       games.forEach(function (g) { byKey[g.key] = g; });
-      line.hidden = !off;
-      line.textContent = 'You\u2019re offline. ' + (st && !games.some(function (g) { return g.saved; }) ? 'No games are saved on this device.' : 'The games saved on this device still open.');
+      line.hidden = !(off && st && !games.some(function (g) { return g.saved; }));          // (only when nothing opens: games that are saved just open)
       var boxes = document.querySelectorAll('a.box');
       for (var i = 0; i < boxes.length; i++) {
         var b = boxes[i], key = keyOf(b.getAttribute('href')) || '', g = byKey[key], dim = !!(off && st && g && !g.saved), tag = b.querySelector('.tl-unsaved-tag');

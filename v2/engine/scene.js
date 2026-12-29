@@ -652,19 +652,19 @@
     }
     function settle() { rolling = false; rollFrom = null; clearInterval(tick); clearTimeout(rollT); if (tossing) catches(tossing); tossing = null; }
     // ---- solid dice in the air and in the hand (scene-dice.js) ----
-    // a throw: { keys: which dice (none: every solid die there is that is not `still`), from, ms: how long it takes when no die is seen, then }. It begins with the next drawing, from where the dice lay before it
+    // a throw: { keys: which dice (none: every solid die there is that is not `still`), from, quick, ms: how long it takes when no die is seen, then }. It begins with the next drawing, from where the dice lay before it
     function throwing(q) { q.start = lying(); if (flung && (!q.keys || flung.dice.some(d => q.keys.map(String).includes(d.key)))) { q.flung = flung; flung = null; } tosses.push(q); return q; }
     const lying = () => new Map([...R.querySelectorAll('.t-die.solid[data-key]')].filter(e => !e.closest('[data-fx]')).map(e => [e.dataset.key, Object.assign(TL.scene.dice.lies(R, e), { value: +e.dataset.value || 0 })]));
     function inAir(p) {
       if (p.key === undefined || p.still) return false; const k = String(p.key);
-      if (p.rolls && !rolls.has(p.rolls.id)) { rolls.add(p.rolls.id); if (!t.still()) throwing({ keys: [k], id: p.rolls.id, from: p.rolls.from }); }
+      if (p.rolls && !rolls.has(p.rolls.id)) { rolls.add(p.rolls.id); if (!t.still()) throwing({ keys: [k], id: p.rolls.id, from: p.rolls.from, quick: p.rolls.quick }); }
       return !!(hand && hand.keys.includes(k)) || tosses.some(q => !q.keys || q.keys.map(String).includes(k));
     }
     const diceOf = pass => own('solid').map(e => ({ e, n: nodes[+e.dataset.solid].n })).filter(q => q.n.key !== undefined && !q.n.still && pass(q.n)).map(({ e, n }) => ({ e, find: () => find(n.key), key: String(n.key), sides: n.sides, value: n.value, look: TL.scene.dice.looks(n) }));
     function launch() {
       for (const q of tosses.filter(q => !q.at)) {
         const dice = diceOf(n => !q.keys || q.keys.map(String).includes(String(n.key))); q.at = Date.now();
-        if (dice.length) q.go = TL.scene.dice.toss(R, dice, { from: q.from, start: q.start, flung: q.flung, speed: t.speed(), sound: t.sound });
+        if (dice.length) q.go = q.quick && !q.flung ? TL.scene.dice.spin(R, dice, { speed: t.speed(), sound: t.sound }) : TL.scene.dice.toss(R, dice, { from: q.from, start: q.start, flung: q.flung, speed: t.speed(), sound: t.sound });
         q.timer = setTimeout(() => landed(q), q.go ? q.go.ms : (q.ms || 0) * t.speed());
       }
     }
@@ -717,7 +717,7 @@
 
     // ---- touch ----
     const at = e => { const h = e.target.closest && e.target.closest('[data-n]'); return h && R.contains(h) ? h : null; };
-    let ghost = null, press = null, skip = false, holdT = null, holdAt = null, swipe = null, pull = null; const lifts = new Map();
+    let ghost = null, press = null, skip = false, holdT = null, holdAt = null, swipe = null, pull = null, pan = null; const lifts = new Map();
     // a drag goes on while the table is drawn again under it; when its piece is gone, it ends
     function lifted() { if (!ghost) return; if (!press.el.isConnected) { press.el = find(press.piece); if (!press.el) { ghost.remove(); ghost = press = null; return; } } press.el.classList.add('t-lift'); open(); if (ghost.style.left) under(press.at); if (press.by && press.by.isConnected) press.by.classList.add(press.how); }
     const open = () => { for (const k of Object.keys(G.drag[press.piece] || {})) R.querySelectorAll(`[data-target="${CSS_ESC(k)}"],[data-zone="${CSS_ESC(k)}"]`).forEach(z => z.classList.add('t-open')); };
@@ -727,8 +727,19 @@
     // where a dragged piece would go: the target under the finger
     const goal = e => { const to = G.drag[press.piece] || {}, h = (doc.elementsFromPoint ? doc.elementsFromPoint(e.clientX, e.clientY) : []).map(x => x.closest('[data-target],[data-zone]')).find(z => z && z !== press.el && (to[z.dataset.target] || to[z.dataset.zone])); return h ? { h, move: (to[h.dataset.target] || to[h.dataset.zone])[0] } : null; };
     const under = e => { const g = goal(e); R.querySelectorAll('.t-over').forEach(x => { if (!g || x !== g.h) x.classList.remove('t-over'); }); if (g) g.h.classList.add('t-over'); };
+    // while one finger holds a piece (or dice), another moves the table under it: what scrolls under that finger, else the part of the table where the piece can go
+    const scrolls = el => { for (; el && el !== R.parentElement; el = el.parentElement) { if (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1) continue; const c = root.getComputedStyle(el), way = { x: /auto|scroll/.test(c.overflowX) && el.scrollWidth > el.clientWidth + 1, y: /auto|scroll/.test(c.overflowY) && el.scrollHeight > el.clientHeight + 1 }; if (way.x || way.y) return Object.assign(way, { el }); } return null; };
+    const holds = () => !!(ghost || (hand && hand.held) || (press && Date.now() - press.since > 150)), roams = el => scrolls(el) || [...R.querySelectorAll('.t-open, [data-target], [data-side]')].map(scrolls).find(Boolean) || null;
+    function moves2(e) {
+      const p = pan; if (!p.on && Math.hypot(e.clientX - p.x, e.clientY - p.y) <= 4) return; if (!p.on) { p.on = true; if (press && !ghost) lift(press.last || { clientX: press.x, clientY: press.y }); }
+      const s = p.way, z = lies2(s.el); if (s.x) s.el.scrollLeft = p.left - (e.clientX - p.x) / z; if (s.y) s.el.scrollTop = p.top - (e.clientY - p.y) / z; if (ghost && press.at) under(press.at);
+    }
+    const lies2 = el => { const w = el.getBoundingClientRect().width; return (el.offsetWidth && w / el.offsetWidth) || 1; };
+    // (the browser must not take either finger for a scroll or a pinch of its own)
+    for (const k of ['touchstart', 'touchmove']) R.addEventListener(k, e => { if (e.cancelable && (pan || (e.touches && e.touches.length > 1 && holds()))) e.preventDefault(); }, { passive: false });
     const quick = x => x && x.n.quick;          // (a part that answers as the finger lands, not as it lifts)
     R.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' && !pan && holds() && !(press && press.id === e.pointerId) && !(hand && hand.id === e.pointerId)) { const way = roams(e.target); if (way) { clearTimeout(holdT); holdAt = null; pan = { id: e.pointerId, x: e.clientX, y: e.clientY, way, left: way.el.scrollLeft, top: way.el.scrollTop, on: false }; } return; }
       if (e.button > 0 || hand) return; skip = false; const h = at(e), x = h && nodes[+h.dataset.n]; if (film && !(film.x.lets && h)) return;
       if (!h && tosses.some(q => q.go && Date.now() - q.at > 300)) { skip = true; for (const q of tosses.slice()) if (q.go) landed(q); return; }          // (a tap on nothing while dice roll: they lie there at once)
       const fd = e.target.closest('[data-fling]'); if (fd && !fd.closest('[data-fx]') && !t.still()) { hand = { id: e.pointerId, x: e.clientX, y: e.clientY, n: nodes[+fd.dataset.solid].n, keys: [] }; return; }
@@ -737,26 +748,33 @@
       const sl = e.pointerType === 'mouse' && e.target.closest('[data-side]'); pull = sl ? { el: sl, x: e.clientX, from: sl.scrollLeft, on: false } : null;
       const hl = e.target.closest('[data-hold]'), sw = e.target.closest('[data-swipe]'); swipe = sw ? { n: nodes[+sw.dataset.swipe].n, x: e.clientX, y: e.clientY } : null; clearTimeout(holdT);
       if (hl) { const n = nodes[+hl.dataset.hold].n; holdAt = { x: e.clientX, y: e.clientY }; holdT = setTimeout(() => { if (ghost || !R.isConnected) return; press = null; skip = true; n.hold(t); redraw(); }, 480); }
-      const p = e.target.closest('[data-piece]'); if (p && (G.draggable.has(p.dataset.piece) || p.closest('[data-order]'))) press = { id: e.pointerId, x: e.clientX, y: e.clientY, el: p, piece: p.dataset.piece };
+      const p = e.target.closest('[data-piece]'); if (p && (G.draggable.has(p.dataset.piece) || p.closest('[data-order]'))) press = { id: e.pointerId, x: e.clientX, y: e.clientY, el: p, piece: p.dataset.piece, since: Date.now() };
     });
     R.addEventListener('pointermove', e => {
+      if (pan && e.pointerId === pan.id) { moves2(e); return; }
       if (hand) { if (e.pointerId === hand.id) { if (hand.held) hand.held.move(spot(e)); else if (Math.hypot(e.clientX - hand.x, e.clientY - hand.y) > 10) takeUp(e); } return; }
       if (holdAt && Math.hypot(e.clientX - holdAt.x, e.clientY - holdAt.y) >= 10) { clearTimeout(holdT); holdAt = null; }
       if (pull && !ghost) { if (Math.abs(e.clientX - pull.x) > 5 && !press) pull.on = true; if (pull.on) { pull.el.scrollLeft = pull.from - (e.clientX - pull.x); return; } }
       if (!press || e.pointerId !== press.id) return;
       if (!ghost && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) {
         const side = press.el.closest('[data-side]'); if (side && side.scrollWidth > side.clientWidth && Math.abs(e.clientX - press.x) > Math.abs(e.clientY - press.y) * .8) { press = null; return; }          // (sideways in a row that slides: the row moves, the piece stays)
-        const r = press.el.getBoundingClientRect(), lies = TL.motion.lies(press.el, R), round = Math.abs(lies.turn % 180) > 45, s = S.stage ? Math.min(t.W / S.stage.w, t.H / S.stage.h) : lies.size, hold = S.drag && S.drag.hold; press.dx = hold ? r.left + r.width / 2 - press.x : 0; press.dy = hold ? r.top + r.height / 2 - press.y : 0;
-        const own = S.drag && S.drag.ghost && S.drag.ghost(t, press.piece); if (own) { const T = doc.createElement('template'); T.innerHTML = c.draw(own); ghost = doc.adoptNode(T.content.firstElementChild); } else ghost = press.el.cloneNode(true);
-        ghost.classList.add('t-ghost'); ghost.dataset.fx = '1'; if (!own) Object.assign(ghost.style, { width: (round ? r.height : r.width) / s + 'px', height: (round ? r.width : r.height) / s + 'px' }); if (lies.turn) ghost.style.setProperty('--gr', lies.turn + 'deg'); ghost.style.setProperty('--gs', s); if (hold) ghost.style.setProperty('--gy', '-50%'); R.appendChild(ghost); lifted(); if (S.drag && S.drag.lift) { S.drag.lift(t, press.piece); redraw(); if (!ghost) return; }
+        lift(e); if (!ghost) return;
       }
       if (ghost) {
         press.at = { clientX: e.clientX, clientY: e.clientY }; under(e); ghost.style.left = e.clientX + press.dx + 'px'; ghost.style.top = e.clientY + press.dy + 'px';
         unmark(); const p = press.by = over(e, press.el); if (p) { const all = places(p.closest('[data-order]')); p.classList.add(press.how = all.indexOf(p) > all.indexOf(press.el) ? 't-after' : 't-before'); }
       }
     });
+    // the piece comes up off the table: from now on it is under the finger
+    function lift(e) {
+        const r = press.el.getBoundingClientRect(), lies = TL.motion.lies(press.el, R), round = Math.abs(lies.turn % 180) > 45, s = S.stage ? Math.min(t.W / S.stage.w, t.H / S.stage.h) : lies.size, hold = S.drag && S.drag.hold; press.dx = hold ? r.left + r.width / 2 - press.x : 0; press.dy = hold ? r.top + r.height / 2 - press.y : 0;
+        const own = S.drag && S.drag.ghost && S.drag.ghost(t, press.piece); if (own) { const T = doc.createElement('template'); T.innerHTML = c.draw(own); ghost = doc.adoptNode(T.content.firstElementChild); } else ghost = press.el.cloneNode(true);
+        ghost.classList.add('t-ghost'); ghost.dataset.fx = '1'; if (!own) Object.assign(ghost.style, { width: (round ? r.height : r.width) / s + 'px', height: (round ? r.width : r.height) / s + 'px' }); if (lies.turn) ghost.style.setProperty('--gr', lies.turn + 'deg'); ghost.style.setProperty('--gs', s); if (hold) ghost.style.setProperty('--gy', '-50%'); R.appendChild(ghost); lifted(); if (S.drag && S.drag.lift) { S.drag.lift(t, press.piece); redraw(); if (!ghost) return; }
+        press.at = { clientX: e.clientX, clientY: e.clientY }; ghost.style.left = e.clientX + press.dx + 'px'; ghost.style.top = e.clientY + press.dy + 'px';
+    }
     const CSS_ESC = s => String(s).replace(/["\\]/g, '\\$&');
     const drop = e => {
+      if (pan && e.pointerId === pan.id) { pan = null; return; }
       if (hand) { if (e.pointerId === hand.id) letGo(e, e.type === 'pointerup'); return; }
       clearTimeout(holdT); holdAt = null; const pl = pull, sw = swipe; pull = swipe = null; if (pl && pl.on) { press = null; skip = true; return; }
       if (sw && !ghost && e.type === 'pointerup') { const dx = e.clientX - sw.x; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - sw.y) * 1.4) { press = null; skip = true; sw.n.swipe(t, dx < 0 ? 1 : -1); redraw(); return; } }

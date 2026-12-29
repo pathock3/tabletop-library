@@ -688,6 +688,16 @@ img { object-fit:contain; }
 .place.sq .pl .b { font-size:17px;white-space:nowrap; }
 .place.sq .eye { position:absolute;right:0;bottom:0;width:62px;height:62px;border:0;border-radius:0;box-shadow:none;z-index:6;display:grid;place-items:center;font:900 26px/1 Georgia,'Times New Roman',serif;color:#14110f;background:radial-gradient(circle at 50% 50%,#fff 0 20px,#14110f 20px 23px,transparent 23px); }
 .place.deck .eye { width:62px;height:62px;right:-14px;bottom:-14px;border:0;border-radius:0;box-shadow:none;z-index:6;background:radial-gradient(circle at 50% 50%,#fff 0 18px,#14110f 18px 21px,transparent 21px);font-size:24px; }
+.place.visitor { overflow:visible; } .place.visitor .eye { right:-14px;bottom:34px;width:48px;height:48px;font-size:26px;z-index:6; }
+/* a phone held upright: the side bar is a strip above the cards and one below them */
+.bt.strips { flex-direction:column;position:relative; } .bt.strips .board { flex:1;min-height:0;width:100%;height:auto;margin-bottom:104px; } .bt.strips .board .col { gap:8px; }
+.sttop { flex:none;height:52px;display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box;background:linear-gradient(#3a2412f2,#26150af2);border-bottom:3px solid #1c0e05; }
+.sttop .ptr { gap:6px; } .sttop .ptrn { min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;font-size:17px;line-height:1.1;text-shadow:0 2px 0 #000; } .sttop .balls { justify-content:flex-start; } .sttop .rtop { flex:none;display:flex;gap:7px; }
+.sttop .ib { flex:none;box-sizing:border-box;width:44px;height:42px;min-width:0;padding:0;font-size:24px;border-radius:12px; } .sttop .ib.armed { width:auto;padding:0 8px;font-size:17px!important; } .sttop .pball { display:grid;place-items:center; } .sttop .ballmark { box-sizing:border-box;width:32px;height:32px; }
+.rail.stlow { position:absolute;left:0;right:0;bottom:0;z-index:30;height:auto;box-sizing:border-box;flex-direction:row;align-items:center;gap:8px;padding:5px 8px;border-left:0;border-top:3px solid #1c0e05;box-shadow:0 -6px 14px #0006; }
+.stlow .me { flex:none;width:58px;margin:0;padding:0;gap:2px; } .stlow .me img { width:50px;height:50px; } .stlow .balls svg { width:15px;height:15px; } .stlow .balls { gap:2px; }
+.rail.stlow .rmid { gap:5px;min-width:0;width:auto; } .rail.stlow .status { font-size:16px;line-height:1.12;padding:0; } .rail.stlow .dice { gap:7px;flex-wrap:nowrap; }
+.rail.stlow .die.sel { transform:scale(1.08); } .rail.stlow .acts { flex:none;width:auto;max-width:42%;gap:6px; } .rail.stlow .acts:empty { display:none; } .rail.stlow .btn { width:100%;min-height:44px;font-size:17px;padding:4px 10px; } .rail.stlow .btn.big { min-height:48px;font-size:19px;padding:4px 10px; }
 .pickbar { position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:14px;z-index:30;pointer-events:none; }
 .pickbar .btn, .pickbar .pwarn { pointer-events:auto; }
 .card.grid .f .mt { line-height:calc(var(--cw)*.09); }

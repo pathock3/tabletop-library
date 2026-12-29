@@ -104,10 +104,10 @@ const Engine = (() => {
         if (t.t === 'immune' || t.t === 'typeShield') t.types = String(t.types).toLowerCase().split(/,| and | or /).map(x => x.trim()).filter(Boolean);
         if (t.t === 'aura' && (t.side === 'left' || t.side === 'right')) { t.reach = t.side === 'left' ? -1 : 1; delete t.side; }          // Doduo / Dodrio: the moves of the neighbours reach one more column
         if (t.t === 'aura' && typeof t.range === 'string') t.range = (t.range.match(/</g) || []).length || 1;
-        if ((t.t === 'aura' || t.t === 'nido') && (t.kind === 'c' || t.k === 'c')) { if (t.kind) t.kind = 'b'; if (t.k) t.k = 'b'; } if (t.t === 'aura' && !t.kind) t.kind = 'any'; if (t.t === 'aura' && t.el) t.el = lc(t.el);
+        if (t.t === 'nido' && t.k === 'c') t.k = 'b'; if (t.t === 'aura' && !t.kind) t.kind = 'any'; if (t.t === 'aura' && t.el) t.el = lc(t.el);
         if (t.t === 'noHeal') t.offs = runs(t.spec); if (t.t === 'alone' && t.spec) t.sp = parseSpec(t.spec);
         if (t.t === 'grant') t.el = lc(t.el), t.team = !!t.scope;
-        if (t.t === 'dodgeIfType') t.el = lc(t.el);
+        if (t.t === 'dodgeIfType' || t.t === 'absorb') t.el = lc(t.el);
         out.push(t); break;
       }
     });
@@ -226,6 +226,9 @@ const Engine = (() => {
     s.held = Object.assign(s.held || {}, { [tid]: [] });
     return rest.concat([sg]).map(c => inst(s, c.id, s.sh[c.id]));
   }
+  // the order a team comes out in: the weakest first, by level, then the shiny ones after the others; the signature (never a lower level than the rest) stays last
+  const byStrength = team => team.map((c, i) => ({ c, i })).sort((p, q) => (p.c.sig || 0) - (q.c.sig || 0) || CARDS[p.c.id].level - CARDS[q.c.id].level || (p.c.sh || 0) - (q.c.sh || 0) || p.i - q.i).map(x => x.c);
+  const inOrder = held => byStrength(held.map((c, i) => Object.assign({}, c, { sig: i === held.length - 1 ? 1 : 0 })));          // a trainer's team as it is kept, the signature last
   // when the fight is over the team goes back: won, they join the wild (the places' piles; a legendary is now hiding in its place); lost, they simply return
   function releaseTeam(s, tid, win) {
     const ids = (s.held && s.held[tid]) || []; if (s.held) delete s.held[tid]; const out = [];
@@ -342,6 +345,7 @@ const Engine = (() => {
   // what a trainer says as their signature Pokémon comes out: held back until now, or out from the start with the rest
   const sigLine = (b, id) => { const n = b.node, ls = D.sigLines; return (b.allOut ? D.sigFirst : ls[(n.charCodeAt(0) + n.charCodeAt(n.length - 1)) % ls.length]).replace('{mon}', CARDS[id].name); };
   function slotsFor(b, side) {
+    if (side === 0 && b.pl && b.pl.canDraw) return [];          // the next one is theirs
     if (b.fcols && b.mode === 'wild') {          // a wild fight: a card may go in any open column
       const open = b.cols.map((c, i) => ({ c, i })).filter(x => x.c[side] == null), facing = open.filter(x => x.c[other(side)] != null);
       return open.map(x => ({ join: x.i }));          // any open column (the fight cannot start while anyone is without a matchup)
@@ -376,15 +380,17 @@ const Engine = (() => {
     for (let k = 0; k < m1; k++) { const i = b.rsv[1].shift(); addHand(b, 1, i); }
     if (m0 > 0) { b.rsv[0].forEach(i => addHand(b, 0, i)); b.rsv[0] = []; }
     b.need = [b.placed[0] + m0, b.placed[1] + m1];
-    b.pl = m1 > 0 ? { side: 1, left: R.placeCount } : { side: 0, left: R.placeCount };
+    b.pl = m1 > 0 ? { side: 1, left: R.firstPlaceCount } : { side: 0, left: R.placeCount };          // the same order as at the start: they one, you two, they two
   }
   function afterPlace(s, side) {
     const b = s.battle;
     if (b.mode === 'wild') {
-      // the order: they put one down, you put one down; then, as long as you have dice and cards, you may bring another (it is answered at once from the place), or tap the deck for them to bring another first (you answer it); the two sides always end up equal
-      if (side === 1) { if (b.placed[0] < b.placed[1] && b.hand[0].length) b.pl = { side: 0, left: 1, optional: false }; else if (canExpand(s)) b.pl = { side: 0, left: 1, optional: true, canDraw: true }; else confirmPlace(s); return; }          // canDraw: only after they have answered a second card of yours may you tap the deck
-      if (b.placed[1] < b.placed[0]) { const w = wildLeft(s, b) > 0 ? wildDraw(s, b, 1) : []; if (w.length) { addHand(b, 1, w[0]); b.pl = { side: 1, left: 1 }; } else confirmPlace(s); return; }        // your extra card: the place answers it
-      if (canExpand(s)) b.pl = { side: 0, left: 1, optional: true }; else confirmPlace(s);
+      // the order is the same as against a trainer: they put one down, you two, they two, you two ... and whoever is left puts down the last one. You may stop whenever the two sides are equal, which cuts a pair in half:
+      // after an odd number each it is your card or Fight! (never the deck), after an even number each it is theirs (tap the deck) or Fight! (never another of yours)
+      if (b.placed[0] < b.placed[1] && b.hand[0].length) { b.pl = { side: 0, left: 1, optional: false }; return; }          // you answer theirs
+      if (b.placed[1] < b.placed[0]) { const w = wildLeft(s, b) > 0 ? wildDraw(s, b, 1) : []; if (w.length) { addHand(b, 1, w[0]); b.pl = { side: 1, left: 1 }; } else confirmPlace(s); return; }        // they answer yours
+      if (!canExpand(s)) { confirmPlace(s); return; }
+      b.pl = { side: 0, left: 1, optional: true }; if (b.placed[0] % 2 === 0) b.pl.canDraw = true;
       return;
     }
     if (b.placed[0] >= b.need[0] && b.placed[1] >= b.need[1]) { confirmPlace(s); return; }
@@ -395,6 +401,7 @@ const Engine = (() => {
     const b = s.battle; if (b.stage !== 'place') return 'not placing now';
     if (!b.pl || b.pl.side !== a.side) return 'not your turn to place';
     if (b.mode === 'wild' && b.pl.optional && !canExpand(s)) return 'no room for another card';
+    if (b.pl.canDraw) return 'they go next: tap the deck, or Fight!';
     if (b.hand[a.side].indexOf(a.uid) < 0) return 'that card is not in the tray';
     if (a.join != null) { const c = b.cols[a.join]; if (!c || c[a.side] != null) return 'that space is taken'; }
     else if (a.at != null) { if (b.cols.length >= colLimit(b, a.side) || a.at < 0 || a.at > b.cols.length) return 'no room for another column'; }
@@ -415,7 +422,7 @@ const Engine = (() => {
     settle(s, b);
     const h0 = living(b, 0).length, g0 = living(b, 1).length;
     if (!h0 || !g0) { b.stage = 'resolved'; b.events = []; b.out = g0 && !h0 ? 'gm' : h0 && !g0 ? 'hero' : 'gm'; return; }     // a burn on entry can end it before a die is thrown
-    b.round++; b.stage = 'assign'; b.events = []; b.asg = [{}, {}]; b.gmReady = false; b.pools = []; b.out = null;
+    b.round++; b.stage = 'assign'; b.events = []; b.asg = [{}, {}]; b.gmReady = false; b.pools = []; b.out = null; b.again = [{}, {}];
     if (b.round === 1) b.units.forEach(u => { if (u.ko || !has(u, 'ditto') || u.copied) return; if (u.side === 0) { if (dittoPick(b, u)) (b.copyAsk = b.copyAsk || []).push(u.uid); } else { const t = dittoPick(b, u); if (t) dittoCopy(b, u, t); } });
     nidoMax(b); b.units.forEach(u => { if (!u.ko) u.shield = shieldMax(b, u); });
     b.units.forEach(u => { if (u.ko) return; u.skip = u.skipNext; u.skipNext = false; u.lastHurt = u.hurt; u.hurt = 0; u.lastBlk = u.blk; u.blk = 0; u.lastCnt = u.cnt || 0; u.cnt = 0; u.dodging = false; u.dodgeSpent = false;
@@ -468,7 +475,7 @@ const Engine = (() => {
     return null;
   }
   function doUnassign(s, a) { const b = s.battle; if (b.stage !== 'assign') return 'not assigning now'; const x = b.asg[a.side][a.uid], fx = (b.fixed && b.fixed[a.side]) || {}; if (x && x.dice.some(i => fx[i])) return 'that die is locked in after the reroll'; delete b.asg[a.side][a.uid]; return null; }
-  // a reroll: throw the dice you have not given out again, together, once. They are locked in after that.
+  // a reroll: throw the dice you have not given out again, together. With no reroll left they are locked in after that.
   // `all` = every die not on a card yet; `dice` = a chosen set (the computer decides before it gives any out); `die` = one die (a card that lets you reroll a face for free)
   function doReroll(s, a) {
     const b = s.battle; if (b.stage !== 'assign') return 'not assigning now';
@@ -479,18 +486,19 @@ const Engine = (() => {
     }
     const side = a.side, locked = (b.locked = b.locked || [{}, {}])[side], used = assignedDice(b, side), n = b.dice[side].length;
     if (a.die != null) {
-      const v = b.dice[side][a.die]; if (v == null) return 'no such die'; if (locked[a.die]) return 'that die is locked in';
-      const free = b.rrFace[side].indexOf(v) >= 0 && !b.rrUsed[side][a.die];
-      if (free) b.rrUsed[side][a.die] = 1; else if (b.rr[side] > 0) { b.rr[side]--; locked[a.die] = 1; } else return 'no rerolls left';
+      const v = b.dice[side][a.die]; if (v == null) return 'no such die'; const free = b.rrFace[side].indexOf(v) >= 0; if (locked[a.die] && !free) return 'that die is locked in'; if (b.fixed && b.fixed[side] && b.fixed[side][a.die]) return 'that die is locked in after the reroll';
+      if (!free) { if (b.rr[side] > 0) { b.rr[side]--; spent(b, side, [a.die]); } else return 'no rerolls left'; }          // (a free one never runs out: every time that number comes up)
       b.dice[side][a.die] = die(s); return null;
     }
     const set = (a.all ? Array.from({ length: n }, (_, i) => i) : (a.dice || [])).filter(i => b.dice[side][i] != null && !locked[i] && !used.has(i));
     if (!set.length) return 'nothing to reroll: dice you have given out, or already rerolled, stay as they are';
     if (b.rr[side] <= 0) return 'no rerolls left';
-    b.rr[side]--; set.forEach(i => { b.dice[side][i] = die(s); locked[i] = 1; });
+    b.rr[side]--; set.forEach(i => { b.dice[side][i] = die(s); }); spent(b, side, set);
     const fx = (b.fixed = b.fixed || [{}, {}])[side]; used.forEach(i => { fx[i] = 1; });              // the dice you had already given out stay where they are: no shuffling them once you have seen the new roll
     return null;
   }
+  // dice thrown again are locked in once the last reroll of the round is used (with a card that gives an extra one they may all be thrown once more)
+  function spent(b, side, dice) { const a = (b.again = b.again || [{}, {}])[side]; dice.forEach(i => { a[i] = 1; }); if (b.rr[side] <= 0) Object.keys(a).forEach(i => { b.locked[side][i] = 1; }); }
   function doTweak(s, a) {
     const b = s.battle; if (b.stage !== 'assign') return 'not assigning now';
     const u = U(b, a.uid), t = u && (tag(u, 'incDie') || tag(u, 'setDie') || tag(u, 'turnDie') || tag(u, 'addDie')); if (!t || u.ko) return 'no such power';
@@ -586,7 +594,7 @@ const Engine = (() => {
         else if (t.t === 'onceA' && !u.onceUsed && !e.bonus) n += t.n; else if (t.t === 'lowA' && u.hp < t.hp) n += t.n; else if (t.t === 'soloEl' && typeOf(u) === 'electric' && soloElectric(b, u)) n += t.n;
       });
     } else if (e.k === 'b') {
-      n += auraBonus(b, u, 'b'); tags(u).forEach(t => { if (t.t === 'nido' && t.k === 'b') n += b.units.filter(x => !x.ko && x.side === u.side && x !== u && /^Nido/.test(CARDS[x.id].name)).length; });
+      n += auraBonus(b, u, e.counter ? 'c' : 'b'); tags(u).forEach(t => { if (t.t === 'nido' && t.k === 'b') n += b.units.filter(x => !x.ko && x.side === u.side && x !== u && /^Nido/.test(CARDS[x.id].name)).length; });
     } else if (e.k === 'h') n += auraBonus(b, u, 'h');
     return n;
   }
@@ -611,8 +619,8 @@ const Engine = (() => {
       if (n > 0) go(0, []); return out;
     }
     let opts = reachOpts(b, u, e.spec.opts);
-    if (enemy && has(u, 'anyTarget') && typeOf(u) === 'psychic') { const ci = colIdx(b, u.uid); opts = living(b, other(u.side)).map(x => [colIdx(b, x.uid) - ci]); }
-    if (enemy && spreadsDragon(b, u, e)) opts = [[-1], [0], [1]];
+    if (roams(b, u, e)) { const ci = colIdx(b, u.uid); opts = living(b, other(u.side)).map(x => [colIdx(b, x.uid) - ci]); }
+    if (enemy && spreadsDragon(b, u, e)) opts = [[-1, 0], [0, 1]];          // Dratini: the target and one neighbour of it
     const out = opts.map(o => unitsAt(b, u, o, enemy)).filter(c => c.length);
     { const seenG = new Set(); const uniq = out.filter(g => { const k = g.map(t => t.u.uid).sort().join(','); if (seenG.has(k)) return false; seenG.add(k); return true; }); out.splice(0, out.length, ...uniq); }          // two options that hit exactly the same cards are one option: nothing to choose
     const sub = (x, y) => x !== y && x.every(t => y.some(z => z.u === t.u));
@@ -623,10 +631,11 @@ const Engine = (() => {
     }
     return out;
   }
-  const spreadsDragon = (b, u, e) => typeOf(u) === 'dragon' && e.spec.opts.length === 1 && e.spec.opts[0].length === 1 && e.spec.opts[0][0] === 0 && b.units.some(x => !x.ko && x.side === u.side && has(x, 'dragonSpread'));
+  const roams = (b, u, e) => (e.k === 'a' || e.k === 's') && has(u, 'anyTarget') && atkEl(b, u) === 'psychic';          // Mewtwo: any enemy, so which one is a choice
+  const spreadsDragon = (b, u, e) => e.k === 'a' && atkEl(b, u) === 'dragon' && e.spec.opts.length === 1 && e.spec.opts[0].length === 1 && e.spec.opts[0][0] === 0 && b.units.some(x => !x.ko && x !== u && x.side === u.side && has(x, 'dragonSpread'));
   function pickTargets(b, u, e, amt, hint) {
     const cand = candidates(b, u, e); if (!cand.length) return [];
-    if ((e.spec.all && !spreadsDragon(b, u, e) && !cand.some(c => c[0] && c[0].ghost)) || cand.length === 1) return cand[0];
+    if ((e.spec.all && !spreadsDragon(b, u, e) && !roams(b, u, e) && !cand.some(c => c[0] && c[0].ghost)) || cand.length === 1) return cand[0];
     if (hint != null) { const h = Array.isArray(hint) ? cand.find(c => c.length === hint.length && c.every(t => hint.indexOf(t.u.uid) >= 0)) : cand.find(c => c.some(t => t.u.uid === hint)); if (h) return h; }
     const score = c => c.reduce((sum, t) => sum + (e.k === 'a' ? hitValue(b, u, t.u, amt) : t.ghost ? hitValue(b, u, t.u, amt * 2) : Math.min(amt, t.u.max - t.u.hp)), 0);
     return cand.reduce((best, c) => score(c) > score(best) ? c : best);
@@ -674,7 +683,7 @@ const Engine = (() => {
   }
 
   // ---- moving cards between columns (Kadabra, Celebi, Abra, the Machop line, Rhyhorn and Rhydon); Golbat and Tangela forbid it for the other side
-  const blocksMove = (b, side) => b.units.some(x => !x.ko && x.side !== side && has(x, 'noMove') || has(x, 'noMoveAb'));
+  const blocksMove = (b, side) => b.units.some(x => !x.ko && x.side !== side && (has(x, 'noMove') || has(x, 'noMoveAb')));
   // after a card is called back, which of your living neighbours could slide over to face its opponent (only when there is an opponent there)
   function slideOpts(b, uid) {
     const ci = colIdx(b, uid); if (ci < 0 || b.cols[ci][1] == null || U(b, b.cols[ci][1]).ko) return [];
@@ -805,15 +814,15 @@ const Engine = (() => {
     if (!b.redirecting && T.side !== A.side) {                    // Alakazam: the attack of the card opposite it can be turned onto that card's own team (even itself), but not two rounds in a row
       const ai = colIdx(b, A.uid), z = b.units.find(x => !x.ko && x.side === T.side && has(x, 'redirect') && colIdx(b, x.uid) === ai && !(x.redirR >= b.round - 1));
       if (z) {
-        let best = null, bv = hitValue(b, A, T, n) - 0.5;
-        living(b, A.side).forEach(x => { if (x === T) return; const v = hitValue(b, A, x, n); if (v < bv) { bv = v; best = x; } });
+        let best = null, bv = 0;          // (to where it does its own team the most harm)
+        living(b, A.side).forEach(x => { if (x === T) return; const v = hitValue(b, A, x, n); if (v > bv) { bv = v; best = x; } });
         if (best) { z.redirR = b.round; ev(b, { t: 'text', msg: CARDS[z.id].name + ' sends the attack to ' + CARDS[best.id].name }); b.redirecting = true; hit(s, b, A, best, n, Math.abs(colIdx(b, best.uid) - colIdx(b, A.uid)), opt); b.redirecting = false; return; }
       }
     }
     if (T.dodging && !T.dodgeSpent) { T.dodgeSpent = true; ev(b, { t: 'dodge', u: T.uid }); return; }          // the first attack against a card that used dodge misses completely (pierce too), and triggers nothing
     const ta = tags(T), at = has(A, 'ancestor') ? lc(CARDS[T.id].weak) : atkEl(b, A);
     if (off !== 0 && ta.some(g => g.t === 'onlyOpp')) { ev(b, { t: 'immune', u: T.uid }); return; }
-    if (ta.some(g => g.t === 'nullLevels' && R.levelLabels[CARDS[A.id].level - 1] >= +g.min)) { ev(b, { t: 'immune', u: T.uid }); return; }
+    if (ta.some(g => g.t === 'nullLevels' && R.levelLabels[CARDS[A.id].level - 1] >= +g.min)) { ev(b, { t: 'immune', u: T.uid }); (opt.sts || []).concat(tags(A).filter(g => g.t === 'atkStatus').map(g => g.st)).forEach(st => applyStatus(b, A, T, st)); return; }          // no damage, but a status still takes
     const ab = ta.find(g => g.t === 'absorb' && g.el === at); if (ab) { healUnit(b, T, n, T); return; }
     if (has(A, 'distFall')) n = Math.max(0, n - Math.abs(off));
     if (n <= 0) return;
@@ -822,6 +831,7 @@ const Engine = (() => {
       const want = b.curDec && b.curDec[T.uid] != null ? b.curDec[T.uid] : true;
       if (want) { dodgeSpend(b, T); ev(b, { t: 'dodge', u: T.uid }); return; }
     }
+    ((b.landed = b.landed || {})[A.uid] = b.landed[A.uid] || {})[T.uid] = b.landed[A.uid][T.uid] || 0;          // it hit (not dodged); below: the damage it did
     b.thornFlag = true; const pr = !!(opt.pierce || has(A, 'pierce') || has(A, 'pierceAll'));
     const raw = n, m = wm(b, A, T); n *= m; const weak = m === 2;
     const sh = ta.find(g => g.t === 'typeShield' && g.types.indexOf(at) >= 0); if (sh && !pr) n = Math.max(0, n - (sh.n != null ? sh.n : R.typeShield));          // "Immune to ground": three less from that type
@@ -845,6 +855,7 @@ const Engine = (() => {
     }
     if (n > 0) {
       const dealt = dealDamage(s, b, T, n, A, false, weak, pr);
+      b.landed[A.uid][T.uid] += dealt;
       if (dealt > 0) {                                                   // a fully blocked, countered or soaked attack applies nothing
         if (opt.drain) healUnit(b, A, dealt, A);                       // drain: the attacker heals for the damage it really dealt
         (opt.sts || []).concat(tags(A).filter(g => g.t === 'atkStatus').map(g => g.st)).forEach(st => applyStatus(b, A, T, st));
@@ -896,7 +907,7 @@ const Engine = (() => {
       const opt = { pierce: !!e.pierce, sts: e.sts, drain: !!e.drain };
       if (e.spec.spread) { const g = b.curAlloc ? T.map(t => b.curAlloc[t.u.uid] || 0) : spreadOut(amt, T, t => Math.ceil(t.u.hp / wm(b, u, t.u))); T.forEach((t, j) => { if (g[j] > 0) hit(s, b, u, t.u, g[j], t.off, opt); }); }
       else T.forEach(t => hit(s, b, u, t.u, amt, t.off, opt));
-      if (b.planning && !has(u, 'first')) b.pend.push({ k: 'after', A: u.uid, T: T.map(t => ({ u: t.u.uid, off: t.off })), amt }); else after(s, b, u, T, amt);
+      if (b.planning && !has(u, 'first')) b.pend.push({ k: 'after', A: u.uid, T: T.map(t => ({ u: t.u.uid, off: t.off })), amt, opt }); else after(s, b, u, T, amt, opt);
     } else if (e.k === 'd') { const rn = amountOf(b, u, e); ev(b, { t: 'strike', u: u.uid, to: [u.uid] }); if (b.planning && !has(u, 'first')) b.pend.push({ k: 'raw', T: u.uid, n: rn, src: u.uid }); else dealDamage(s, b, u, rn, u, true); }
     else if (e.k === 'o') { u.dodging = true; ev(b, { t: 'status', u: u.uid, st: 'dodge' }); }          // dodge protects only the card that used it, for the whole round
     else if (e.k === 's') { if (e.self) applyStatus(b, u, u, e.st); else pickTargets(b, u, e, 0, hint).forEach(t => applyStatus(b, u, t.u, e.st)); }
@@ -929,7 +940,7 @@ const Engine = (() => {
     if (e.k === 'b') { const c = blockCands(b, u, e); return c.length < 2 ? null : c.map(x => [x.u.uid]); }
     if (e.k !== 'a' && e.k !== 'h') return null;
     let cand = candidates(b, u, e); if (e.k === 'h') cand = cand.filter(c => c.some(t => t.ghost || (t.u.hp > 0 && t.u.hp < t.u.max)));         // only cards that are hurt can be healed: if one choice is left, there is nothing to ask
-    if (cand.length < 2 || (e.spec.all && !spreadsDragon(b, u, e) && !cand.some(c => c[0].ghost))) return null;
+    if (cand.length < 2 || (e.spec.all && !spreadsDragon(b, u, e) && !roams(b, u, e) && !cand.some(c => c[0].ghost))) return null;
     return cand.map(c => c.map(t => t.u.uid));
   }
   function setDitto(b, act, src) {
@@ -947,7 +958,7 @@ const Engine = (() => {
     list.forEach(x => {
       if (x.k === 'hit') { const A = U(b, x.A), T = U(b, x.T); b.curDec = x.dec || null; hit(s, b, A, T, x.n, x.off, x.opt); b.curDec = null; }
       else if (x.k === 'raw') { const T = U(b, x.T); if (!T.ko) dealDamage(s, b, T, x.n, U(b, x.src), true); }
-      else if (x.k === 'after') after(s, b, U(b, x.A), x.T.map(t => ({ u: U(b, t.u), off: t.off })), x.amt);
+      else if (x.k === 'after') after(s, b, U(b, x.A), x.T.map(t => ({ u: U(b, t.u), off: t.off })), x.amt, x.opt);
     });
   }
   function advance(s) {
@@ -961,17 +972,21 @@ const Engine = (() => {
       }
       r.dittoDone = true;
     }
-    if (!r.started) { r.started = true; if (r.acts.some(x => { const q = U(b, x.uid); return !q.ko && !x.sp && effsFor(b, q, x).some(f => f.k === 'h' || f.k === 'o'); })) ev(b, { t: 'phase', p: 'heal' }); else { r.phase = 'attack'; ev(b, { t: 'phase', p: 'attack' }); } }          // no one is healing this round: the heal step is skipped                  // the screen plays the round in four steps: heals, attacks, blocks, damage
+    const quick = x => has(U(b, x.uid), 'first');          // Rapidash makes its whole move before anyone else does anything, healing included
+    if (!r.started && !r.firstDone) { r.firstDone = true; if (r.acts.some(x => quick(x) && !x.sp && effsFor(b, U(b, x.uid), x).length)) { r.phase = 'first'; ev(b, { t: 'phase', p: 'attack' }); } }
+    const begin = () => { r.started = true; r.phase = 'heal'; if (r.acts.some(x => { const q = U(b, x.uid); return !q.ko && !x.sp && !quick(x) && effsFor(b, q, x).some(f => f.k === 'h' || f.k === 'o'); })) ev(b, { t: 'phase', p: 'heal' }); else { r.phase = 'attack'; ev(b, { t: 'phase', p: 'attack' }); } };          // no one is healing this round: the heal step is skipped                  // the screen plays the round in four steps: heals, attacks, blocks, damage
+    if (!r.started && r.phase !== 'first') begin();
     while (r.phase !== 'done') {
       b.planning = r.phase === 'attack';                                            // attacks are only declared; the damage lands in the last step, after the blocks
       if (r.phase === 'damage') { applyPending(s, b); r.phase = 'done'; continue; }
+      if (r.i >= r.acts.length && r.phase === 'first') { r.i = 0; r.ei = 0; r.main = false; begin(); continue; }
       if (r.i >= r.acts.length) { r.i = 0; r.ei = 0; r.main = false; r.phase = r.phase === 'heal' ? 'attack' : r.phase === 'attack' ? 'block' : r.phase === 'block' ? 'damage' : 'done'; if (r.phase !== 'done') ev(b, { t: 'phase', p: r.phase }); continue; }
       const act = r.acts[r.i], u = U(b, act.uid);
-      if (u.ko || (u.zero && u.zeroBy != null && has(U(b, u.zeroBy), 'first'))) { r.i++; r.ei = 0; r.main = false; continue; }          // Rapidash acts first, and a card it knocks out does not get to act
+      if (u.ko || (u.zero && u.zeroBy != null && has(U(b, u.zeroBy), 'first')) || (!act.sp && (r.phase === 'first') !== quick(act))) { r.i++; r.ei = 0; r.main = false; continue; }          // Rapidash acts first, and a card it knocks out does not get to act
       if (r.phase === 'attack' && act.sp) { doSpecial(s, b, u, parseSpecial(CARDS[u.id].special), null); r.i++; r.ei = 0; r.main = false; continue; }
       const effs = act.sp ? [] : effsFor(b, u, act);
       if (r.ei >= effs.length) { r.i++; r.ei = 0; r.main = false; continue; }
-      const e = effs[r.ei], mine = r.phase === 'heal' ? (e.k === 'h' || e.k === 'o') : r.phase === 'block' ? e.k === 'b' : (e.k === 'a' || e.k === 'd' || e.k === 's' || e.k === 'g');
+      const e = effs[r.ei], mine = r.phase === 'first' ? true : r.phase === 'heal' ? (e.k === 'h' || e.k === 'o') : r.phase === 'block' ? e.k === 'b' : (e.k === 'a' || e.k === 'd' || e.k === 's' || e.k === 'g');
       if (!mine || (e.bonus && !r.main)) { r.ei++; continue; }
       const key = act.uid + ':' + r.ei, chosen = r.ch[key];
       if (chosen == null) { const opts = choiceOf(b, u, e); if (opts) { b.ask = { uid: u.uid, ei: r.ei, k: e.k, opts, pickN: e.spec.pick || 0 }; b.stage = 'resolving'; return; } }
@@ -1028,19 +1043,19 @@ const Engine = (() => {
     b.res.ch[b.ask.uid + ':' + b.ask.ei] = a.tgt; b.ask = null; b.stage = 'resolving'; advance(s); return null;
   }
   // what happens after an attack lands: ability side effects
-  function after(s, b, A, T, amt) {
-    const at = atkEl(b, A);
+  function after(s, b, A, T, amt, opt) {
+    const at = atkEl(b, A), did = (b.landed || {})[A.uid] || {};          // did: the cards it really hit this round, and for how much
     tags(A).forEach(g => {
       if (g.t === 'recoil') dealDamage(s, b, A, g.n, A, true);
       if (g.t === 'splash' && at === 'fighting') [-1, 1].forEach(o => { const t = unitsAt(b, A, [o], false)[0]; if (t) dealDamage(s, b, t.u, g.n, A, true); });
-      if (g.t === 'tire') A.skipNext = true;
+      if (g.t === 'tire' && Object.keys(did).length) A.skipNext = true;
       if (g.t === 'pushFight' && at === 'fighting') T.forEach(t => { if (!t.u.ko && t.off !== 0 && !blocksMove(b, A.side) && shiftUnit(b, t.u, Math.sign(t.off))) ev(b, { t: 'text', msg: CARDS[t.u.id].name + ' is pushed' }); });
       if (g.t === 'pushAll' && at === g.el && !blocksMove(b, A.side)) { pushSide(b, other(A.side), g.dir); ev(b, { t: 'text', msg: CARDS[A.id].name + ' pushes the whole line' }); }
-      if (g.t === 'hitMatchSkip') T.forEach(t => { if (!t.u.ko) { t.u.skipNext = true; ev(b, { t: 'skip', u: t.u.uid }); } });
+      if (g.t === 'hitMatchSkip') T.forEach(t => { if (!t.u.ko && colIdx(b, t.u.uid) === colIdx(b, A.uid) && did[t.u.uid] > 0) { t.u.skipNext = true; ev(b, { t: 'skip', u: t.u.uid }); } });
       if (g.t === 'freeze' && at === 'ice') T.forEach(t => freezeDie(b, t.u));
       if (g.t === 'chain' && at === 'electric' && T[0] && !b.chaining) {
         b.chaining = true; const el = typeOf(T[0].u);
-        living(b, other(A.side)).forEach(x => { if (x !== T[0].u && typeOf(x) === el) hit(s, b, A, x, amt, Math.abs(colIdx(b, x.uid) - colIdx(b, A.uid))); });
+        living(b, other(A.side)).forEach(x => { if (!T.some(t => t.u === x) && typeOf(x) === el) hit(s, b, A, x, amt, Math.abs(colIdx(b, x.uid) - colIdx(b, A.uid)), opt); });
         b.chaining = false;
       }
     });
@@ -1083,7 +1098,7 @@ const Engine = (() => {
     return list.filter(u => has(u, 'first')).concat(list.filter(u => !has(u, 'first')));
   }
   function resolveRound(s) {
-    const b = s.battle; b.events = []; b.pools = []; b.actType = {}; b.moveEl = {}; b.pend = []; b.planning = false;
+    const b = s.battle; b.events = []; b.pools = []; b.actType = {}; b.moveEl = {}; b.landed = {}; b.pend = []; b.planning = false;
     living(b, 0).concat(living(b, 1)).forEach(u => {              // free counters for the round: a neighbour's Krabby / Larvitar ability, or a Nidorino's own
       let n = 0; const ci = colIdx(b, u.uid);
       b.units.forEach(v => { if (!v.ko && v.side === u.side && v !== u && Math.abs(colIdx(b, v.uid) - ci) === 1 && has(v, 'giveCounter')) n += 1; });
@@ -1276,7 +1291,8 @@ const Engine = (() => {
   function doCopy(s, a) {
     const b = s.battle, u = U(b, a.uid), t = U(b, a.tgt);
     if (!b.copyAsk || b.copyAsk.indexOf(a.uid) < 0 || !u || !t || t.ko || t === u || has(t, 'ditto')) return 'pick a card for Ditto to copy';
-    dittoCopy(b, u, t); return null;
+    dittoCopy(b, u, t); if (!b.colMode && b.rr) tags(u).forEach(g => { if (g.t === 'reroll') b.rr[u.side] += +g.n; if (g.t === 'rerollFace' && b.rrFace[u.side].indexOf(g.face) < 0) b.rrFace[u.side].push(g.face); });          // (this round's rerolls were counted before it became that card)
+    return null;
   }
   function run(s, a) {
     const b = s.battle;
@@ -1293,10 +1309,10 @@ const Engine = (() => {
         s.turn++; if (nd.kind === 'boss') (s.seen = s.seen || {})[nd.id] = true;                  // once you have faced a gym leader their team is no longer a secret
         s.slotsAtGo = slots(s);                                                       // special events count from the first battle you start with three dice
         const hero = s.coll.map(c => ({ id: c.id, sh: c.sh })); s.phase = 'battle';
-        if (nd.kind === 'visitor') { const ids = visitorCards(nd.special, s); startBattle(s, 'loc', nd.id, hero, [], { lazy: true, wild: { loc: 1, cap: Math.min(slots(s), s.coll.length, ids.length) }, bill: ids, need: [0, 0], fixed: Math.max(1, Math.min(slots(s), s.coll.length, ids.length)) }); }
+        if (nd.kind === 'visitor') { const ids = byStrength(visitorCards(nd.special, s).map(id => inst(s, id, s.sh[id]))).map(c => c.id); startBattle(s, 'loc', nd.id, hero, [], { lazy: true, wild: { loc: 1, cap: Math.min(slots(s), s.coll.length, ids.length) }, bill: ids, need: [0, 0], fixed: Math.max(1, Math.min(slots(s), s.coll.length, ids.length)) }); }
         else if (nd.kind === 'loc') startBattle(s, 'loc', nd.id, hero, [], { lazy: true, wild: { loc: nd.loc, cap: Math.min(slots(s), s.coll.length, deckSize(s, nd.loc)) }, need: [0, 0], fixed: Math.max(1, Math.min(slots(s), s.coll.length, deckSize(s, nd.loc))) });
         else {
-          const T = D.trainers[nd.id], team = s.bosses[nd.id];               // the same team every time, the signature last
+          const T = D.trainers[nd.id], held = s.bosses[nd.id], team = inOrder(held);               // the same team every time, the weakest first and the signature last
           const gm = team.slice(-Math.max(1, Math.min(team.length, s.coll.length))).map(i => ({ id: i.id, sh: i.sh })), want = Math.min(T.out || Math.min(slots(s), R.gymMax), gm.length), n = Math.max(1, Math.min(want, s.coll.length));
           const b0 = startBattle(s, nd.kind, nd.id, hero, gm, { lazy: true, nOut: n, fixed: n, need: [n, n], cap0: Math.min(s.coll.length, gm.length) }); b0.sigId = team.length ? team[team.length - 1].id : null; b0.allOut = n >= gm.length; if (T.out && T.out > slots(s) && s.coll.length >= T.out) b0.lend = T.out - slots(s);          // too few dice: the trainer lends you the rest for this fight
         }
@@ -1320,7 +1336,7 @@ const Engine = (() => {
     if (!b) return 'no battle';
     switch (a.t) {
       case 'drawwild': {                                              // tap the deck: the next wild card comes up, the computer puts it down, and you must answer it
-        if (b.stage !== 'place' || b.mode !== 'wild' || !b.pl || !b.pl.optional || !b.pl.canDraw || b.pl.side !== 0 || !canExpand(s)) return 'put a second card down first: they answer it, and then you may draw'; if (b.placed[0] < 1 || b.placed[0] !== b.placed[1]) return 'put your own card down first';
+        if (b.stage !== 'place' || b.mode !== 'wild' || !b.pl || !b.pl.optional || !b.pl.canDraw || b.pl.side !== 0 || !canExpand(s)) return 'it is not their turn to bring one'; if (b.placed[0] < 1 || b.placed[0] !== b.placed[1]) return 'put your own card down first';
         const w = wildDraw(s, b, 1); if (!w.length) return 'the deck is empty'; addHand(b, 1, w[0]); b.pl = { side: 1, left: 1 }; return null;
       }
       case 'ready': if (b.stage !== 'place' || !b.pl || !b.pl.optional || b.pl.side !== 0) return 'not now'; if (b.mode === 'wild') { if (unmatched(b)) return 'every Pokémon needs an opponent across from it'; startOrFix(s); } else beginFight(s); return null;
@@ -1401,6 +1417,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { sigLine, movable, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { inOrder, sigLine, movable, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

@@ -96,11 +96,19 @@ test('table layouts: the solid dice: every side once, opposite sides add up, and
 });
 test('table layouts: a throw: the dice stay on the table, come to rest flat on a side, and show the number that was rolled without being turned over', () => {
   const { TL } = world(null), D = TL.scene.dice, I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], up = (M, n) => M[2].reduce((x, y, i) => x + y * n[i], 0), times = (A, B) => A.map(r => [0, 1, 2].map(j => r.reduce((x, y, i) => x + y * B[i][j], 0)));
-  for (const sides of D.SIDES) for (let k = 0; k < 6; k++) {
-    const S = D.simulate([0, 1, 2].map(i => ({ sides, k: 1, p: [6 + 2 * i, 2, 2], v: [15 * Math.sin(k * 7 + i), 14 + 5 * k, 0], w: [9 - 4 * k, 5 * i, k], M: I })), { x0: 0, x1: 20, y0: 0, y1: 28 }), F = D.solid(sides).faces;
+  for (const sides of D.SIDES) for (let k = 0; k < 24; k++) {
+    const S = D.simulate([0, 1, 2].map(i => ({ sides, k: 1, p: [6 + 2 * i, 2, 2], v: [15 * Math.sin(k * 7 + i), 14 + 5 * (k % 6), 0], w: [9 - 4 * (k % 6), 5 * i, k % 6], M: I })), { x0: 0, x1: 20, y0: 0, y1: 28 }), F = D.solid(sides).faces;
     assert.ok(S.secs <= 2.4 && S.knocks.length); for (const f of S.frames) for (const q of f) assert.ok(q.p[0] > 0 && q.p[0] < 20 && q.p[1] > -.5 && q.p[1] < 28 && q.p[2] > 0, 'on the table');
-    for (const q of S.frames[S.frames.length - 1]) { assert.ok(Math.max(...F.map(f => up(q.M, f.n))) > .8, 'flat'); for (const v of [1, sides]) { const M = times(q.M, D.takenSo(sides, q.M, v)); assert.equal(F.slice().sort((a, b) => up(M, b.n) - up(M, a.n))[0].value, v); } }
+    for (const q of S.frames[S.frames.length - 1]) { assert.ok(Math.max(...F.map(f => up(q.M, f.n))) > .995, 'flat'); for (const v of [1, sides]) { const M = times(q.M, D.takenSo(sides, q.M, v)); assert.equal(F.slice().sort((a, b) => up(M, b.n) - up(M, a.n))[0].value, v); } }
   }
+});
+test('table layouts: a quick roll turns the dice where they lie, in half a second (Pok\u00e9mon Roll!)', { skip }, async () => {
+  const p = await page('pokemon-roll', {}), D = p.w.TL.scene.dice, R = p.d.createElement('div'); p.d.body.appendChild(R);
+  try {
+    const dice = [4, 1, 6].map((v, i) => { const e = R.appendChild(p.d.createElement('div')); e.className = 't-die solid'; return { e, key: 'd' + i, sides: 6, value: v, look: D.looks({ sides: 6 }) }; }), heard = [];
+    for (const [speed, most] of [[1, 600], [.5, 300]]) { const go = D.spin(R, dice, { speed, sound: x => heard.push(x) }); assert.ok(go.ms > 100 && go.ms <= most, 'it takes ' + go.ms); assert.equal(R.querySelectorAll('.t-toss > *').length, 3); await later(go.ms + 60); go.back(); assert.equal(R.querySelectorAll('.t-toss').length, 0); }
+    assert.equal(heard.length, 2, 'one clack for all of them'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
 });
 test('table layouts: a finger takes the dice up and flings them; a tap rolls them too, and a tap on nothing ends the roll (Mini Roll & Writes)', { skip }, async () => {
   const p = await page('mini-roll-writes', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-mini-roll-writes-game')).state.g, die = () => p.d.querySelector('.t-die[data-fling]'), at = (e, type, x, y) => { const q = new p.w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }); Object.defineProperty(q, 'pointerId', { value: 7 }); e.dispatchEvent(q); };

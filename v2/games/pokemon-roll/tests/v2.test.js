@@ -292,6 +292,24 @@ test('on the real page: Undo is in the menu, a first-time tip holds the dice, an
       assert.ok(await until(() => !deck.isConnected)); await later(30); assert.equal(moved, 0, 'it flies off in one go (put in again, its film would start over)'); assert.deepEqual(p.errors, []);
     } finally { p.close(); }
   });
+  await t.test('a second finger moves the table while the first holds a die', async () => {
+    const p = await onPage(5); try {
+      const root = p.d.querySelector('.t-root'), board = () => p.$('.board'), die = () => p.$('.rail [data-piece]'), at = (e, type, id, x, y) => { const q = new p.w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }); Object.defineProperty(q, 'pointerId', { value: id }); Object.defineProperty(q, 'pointerType', { value: 'touch' }); e.dispatchEvent(q); };
+      assert.ok(await until(die)); for (const [k, v] of [['scrollWidth', 900], ['clientWidth', 400]]) Object.defineProperty(p.w.HTMLElement.prototype, k, { configurable: true, get() { return this.classList.contains('board') ? v : 0; } });
+      at(board(), 'pointerdown', 2, 300, 100); at(board(), 'pointermove', 2, 200, 100); assert.equal(board().scrollLeft, 0, 'one finger alone scrolls the usual way'); at(board(), 'pointerup', 2, 200, 100);
+      at(die(), 'pointerdown', 1, 50, 50); at(root, 'pointermove', 1, 90, 90); const held = () => root.querySelectorAll('.t-ghost').length; assert.equal(held(), 1);
+      at(board(), 'pointerdown', 2, 300, 100); at(board(), 'pointermove', 2, 200, 100); assert.equal(board().scrollLeft, 100); at(board(), 'pointerup', 2, 200, 100); assert.equal(held(), 1, 'the die stays in the hand');
+      at(root, 'pointermove', 1, 120, 90); assert.equal(root.querySelector('.t-ghost').style.left, '120px'); at(root, 'pointerup', 1, 120, 90); assert.equal(held(), 0); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('a ball is crossed when its card falls, not before', async () => {
+    let n = 5, s; for (; n < HIS.length; n++) if (HIS[n].t === '_go' && his(n + 1).g.battle.units.some(u => u.side === 1 && u.ko)) break; assert.ok(n < HIS.length);
+    const p = await onPage(n); try {
+      const dead = () => (p.$('.board').innerHTML.match(/kofall/) ? 1 : 0), balls = () => [...p.d.querySelectorAll('.balls')].map(b => (b.innerHTML.match(/#8a8f98/g) || []).length).reduce((a, b) => a + b, 0), before = balls(); let early = 0;
+      assert.ok(await until(() => p.$('.rgo'))); tap(p, p.$('.rgo')); for (let k = 0; k < 400 && !dead() && balls() === before; k++) await later(10); if (balls() > before && !dead()) early++;
+      assert.equal(early, 0); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
   await t.test('Gotcha!', async () => {
     const p = await onPage(HIS.length - 1); try {
       assert.ok(await until(() => p.$('[data-key=pick0]'))); tap(p, p.$('.scr')); await later(60); tap(p, p.$('[data-key=pick0]')); await later(60); tap(p, p.$('[data-key=throw]'));
