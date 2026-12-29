@@ -7,18 +7,29 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 - `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer wizard (its `Bots` script). They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
 - `table.js`: the screens, laid out from the engine's parts (`engine/scene.js`), in version 1's layout; `theme.js` has their sizes and colours. Every action is an engine move: yours, the other wizard's in Pass & Play, and the computer's, which this screen makes at its own pace after each Tap to continue (`cue`; online, only the host's screen). The dice are solid ones, thrown across the table by the engine (`roll`, `engine/scene-dice.js`). The main menu is drawn just small enough to fit when a saved game makes it longer (`whole`), and a game's tile is never cut.
 - `game.js`: the game's sounds (`soundBook`), and the old rules wrapped in `TL.defineGame`. The state is the old game's own state; the old rules say whose turn it is.
-- `pieces.js`: a pad of sheets for each of the four games and their dice (two ten-sided, two six-sided), for Tabletop Simulator.
+- `pieces.js`: a pad of sheets for each of the five games and their dice (two ten-sided, two six-sided, five with flames, skulls and blanks), for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 
-Everything you see and tap: the main menu with the wizard's hat and the four games, each game's setup (the computer at Easy, Normal or Hard, or Pass & Play; how long; the match; Teach me as I play), the four boards, the Tap to continue results, the pass-the-iPad screens, the tips, How to play with the judgment calls, the menu, and v1's sounds. Your settings and the tips you have seen come along once.
+Everything you see and tap: the main menu with the wizard's hat and the games, each game's setup (the computer at Easy, Normal or Hard, or Pass & Play; how long; the match; Teach me as I play), the four boards, the Tap to continue results, the pass-the-iPad screens, the tips, How to play with the judgment calls, the menu, and v1's sounds. Your settings and the tips you have seen come along once.
 
 ## What differs from v1
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move.
 - What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): no roll and no move of the computer wizard.
 - The menu also has the engine's rows: Play with others, Report a problem.
+
+## Survivor Dice Game (Patrick, December 29, 2026: "let's add Survivor Dice Game to mini roll and writes")
+
+From his "Survivor dice game" doc (March 2025): five dice with flames, skulls and blanks, three contestants, seven rewards. `kind: 'survivor'`; the only one of the five with three seats (`Engine.seats`).
+
+Calls where the doc is silent (he may change any of them):
+- **Rolling again rolls every die that is not a skull.** The doc says flames and blanks "can be rerolled"; keeping some back would make it safer.
+- **No winner**: each contestant keeps what they earned, as in the doc. They play one after another, and see how the others did.
+- 5 flames earn what 4 do; more than 11 what 11 do; fewer than 4 nothing, and the vote is kept.
+- "Playing is optional" is the Don't play button before the first roll.
+- The computer: Easy stops at random once it has a reward; Normal goes for an Idol, or stops with less when few dice are left; Hard weighs each roll (a step up the rewards against losing the vote).
 
 ## Known limits
 

@@ -57,7 +57,7 @@ const TriathlonTable = (() => {
         opt('Rivals', 'bots', [[1, '1'], [2, '2'], [3, '3']]), opt('Level', 'level', [['easy', 'Easy'], ['normal', 'Medium'], ['hard', 'Hard']]),
         opt('Races', 'races', [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)])), opt('Circuit', 'circuit', [['set', 'Set races'], ['random', 'Randomized']]),
         opt('Decks', 'start', Object.keys(D.starts).map(k => [k, D.starts[k].name])), t.text(D.starts[S.start].note + '.', 'note'),
-        !(STANDINS || E.ready(false)) ? t.text('**Missing its cards**Triathlon is built and waiting. The cards are coming soon.', 'soon') : [
+        !(STANDINS || E.ready(false)) ? t.text('**Coming soon!**', 'soon') : [
           going ? btn(t, 'Continue', { do: 'continue' }, 'go') : null, btn(t, 'Start racing', { go: start(t), confirm: going ? 'Tap again to start a new game' : undefined }, going ? '' : 'go'),
           btn(t, 'Play online', { do: 'versus', confirm: going ? 'Tap again to start a new game' : undefined })],
         t.grid([btn(t, 'How to play', { open: 'how' }), btn(t, 'Settings', { do: 'settings' })], 'two'),

@@ -1,7 +1,7 @@
 /* =====================================================================
    Mini Roll & Writes: the physical pieces, the way Tabletop Simulator sees them (SPEC 3.8), from the game's own data:
-   a pad of sheets for each of the four games (its title, its icon and the boxes to write in), and the dice they roll
-   (two ten-sided for Wizard Darts, Battleship's radar and Where's the Lie?, two six-sided for Target Practice).
+   a pad of sheets for each of the five games (its title, its icon and the boxes to write in), and the dice they roll
+   (two ten-sided for Wizard Darts, Battleship's radar and Where's the Lie?, two six-sided for Target Practice, five with flames, skulls and blanks for the Survivor Dice Game).
    Nothing here changes play. pieces.csv is the sheet list in the required columns (id, deck, count, name, back).
    ===================================================================== */
 const MiniRollWritesPieces = (() => {
@@ -9,7 +9,7 @@ const MiniRollWritesPieces = (() => {
   const PAD = 20;          // sheets in each pad
   const csv = TL.csv.format([['id', 'deck', 'count', 'name', 'back', 'game']].concat(Object.keys(G).map(k => ['sheet-' + k, 'sheets', PAD, G[k].title + ' sheet', 'back', k])));
   const components = C.fromRows(TL.csv.components(csv, { name: 'mini-roll-writes/pieces.csv' }), { kind: 'card', size: [105, 148], face: 'sheet', extra: r => ({ game: r.game }) })
-    .concat([{ id: 'd10', kind: 'die', sides: 10, count: 2, name: 'Ten-sided die' }, { id: 'd6', kind: 'die', sides: 6, count: 2, name: 'Six-sided die' }]);
+    .concat([{ id: 'd10', kind: 'die', sides: 10, count: 2, name: 'Ten-sided die' }, { id: 'd6', kind: 'die', sides: 6, count: 2, name: 'Six-sided die' }, { id: 'survivor-die', kind: 'die', sides: 6, count: G.survivor.dice, name: 'Survivor die', labels: G.survivor.faces }]);
   const font = 'font-family="Georgia, \'Times New Roman\', serif"';
   // the boxes each sheet has to write in: one row per round or turn, a box per number
   const boxes = k => {
@@ -17,6 +17,7 @@ const MiniRollWritesPieces = (() => {
     if (k === 'darts') return { cols: ['Round', 'Aim', 'Roll', 'Points'], rows: (c.rounds + 2) * c.match };
     if (k === 'ship') return { grid: c.range };
     if (k === 'lie') return { cols: ['Roll', 'Said', 'Caught?', 'Score'], rows: 16 };
+    if (k === 'survivor') return { cols: ['Player', 'Flames', 'Skulls', 'Reward'], rows: 12 };
     return { cols: ['Target', '1st roll', 'Re-roll', 'Hit'], rows: 12 };
   };
   const faces = {
@@ -40,7 +41,7 @@ const MiniRollWritesPieces = (() => {
       sheet: { kind: 'area', owner: 'seat', at: [0, 80], label: 'My sheet', face: 'up' },
       dice: { kind: 'tray', at: [150, 0], label: 'Dice' },
     },
-    setup: [{ deck: 'sheets', zone: 'sheets', faceDown: false }, { component: 'd10', zone: 'dice' }, { component: 'd6', zone: 'dice' }],
+    setup: [{ deck: 'sheets', zone: 'sheets', faceDown: false }, { component: 'd10', zone: 'dice' }, { component: 'd6', zone: 'dice' }, { component: 'survivor-die', zone: 'dice' }],
   };
   return { csv, components, faces, layout };
 })();

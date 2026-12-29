@@ -1,6 +1,6 @@
 /* =====================================================================
-   Mini Roll & Writes: its table, laid out from the engine's parts (engine/scene.js): the main menu with the four games, each one's
-   setup, the four boards, the results, passing the device and the menu. The sizes and colours are in theme.js.
+   Mini Roll & Writes: its table, laid out from the engine's parts (engine/scene.js): the main menu with the five games, each one's
+   setup, the five boards, the results, passing the device and the menu. The sizes and colours are in theme.js.
    The computer's moves are made here, one at a time, at the pace of D.ai.delay and after each Tap to continue (`cue`).
    ===================================================================== */
 const MiniRollWritesTable = (() => {
@@ -15,18 +15,19 @@ const MiniRollWritesTable = (() => {
   const prize = () => `<svg viewBox="0 0 240 230" role="img" aria-label="A trophy in a wizard hat"><path d="M66 112h108c0 52-20 78-44 82v14h26v14H84v-14h26v-14c-24-4-44-30-44-82z" fill="#f2c14e" stroke="#8a5f12" stroke-width="5" stroke-linejoin="round"/><path d="M68 124c-40-6-40 44 12 46M172 124c40-6 40 44-12 46" fill="none" stroke="#f2c14e" stroke-width="10" stroke-linecap="round"/><path d="M82 124c2 30 10 46 22 56" fill="none" stroke="#fff3c4" stroke-width="7" stroke-linecap="round"/><path d="M120 128l7 14 15 2-11 11 3 15-14-7-14 7 3-15-11-11 15-2z" fill="#fff6d8"/>
         <ellipse cx="120" cy="106" rx="84" ry="16" fill="#2b1f72" stroke="#fff0b8" stroke-width="5"/><path d="M72 102Q100 60 112 14 136 36 134 50 164 62 168 102 120 116 72 102z" fill="#5a43cf" stroke="#fff0b8" stroke-width="5" stroke-linejoin="round"/><path d="M75 94Q120 108 166 94" fill="none" stroke="#f2c14e" stroke-width="8"/><g fill="#ffe9a8"><path d="M112 58l4 8 8 4-8 4-4 8-4-8-8-4 8-4z"/><circle cx="144" cy="78" r="4"/></g></svg>`;
 
-  // ---------------- the main menu: the four games, then each one's setup ----------------
+  // ---------------- the main menu: the five games, then each one's setup ----------------
   const cfg = { vs: 'cpu', rounds: 3, goal: 0, match: 3 };          // (as chosen last, while the page is open)
   function front(t) {
     if (t.v.kind) return setup(t, t.v.kind);
     const kept = t.savedGame(), k = kept && kept.state.g && kept.state.g.kind;
     return t.screen([
       t.library('libback'), t.art('hat', [], 'banner'),
-      t.title(D.title), t.text('Four tiny dice games for two wizards', 'sub'), kept && !kept.over ? btn(t, 'Continue' + (G[k] ? ' ' + G[k].title : ''), { do: 'continue' }, 'gold') : null,
-      t.grid(Object.keys(G).map(id => t.button(null, { look: 'tile', set: { kind: id }, kids: [t.token('2 players', 'two'), t.text(G[id].icon, 'ic'), t.box([t.token(G[id].title, 'name'), t.token(G[id].tag, 'tag')], 'words')] })), 'tiles'),
+      t.title(D.title), t.text('Five tiny dice games', 'sub'), kept && !kept.over ? btn(t, 'Continue' + (G[k] ? ' ' + G[k].title : ''), { do: 'continue' }, 'gold') : null,
+      t.grid(Object.keys(G).map(id => t.button(null, { look: 'tile', set: { kind: id }, kids: [t.token(E.seats(id) + ' players', 'two'), t.text(G[id].icon, 'ic'), t.box([t.token(G[id].title, 'name'), t.token(G[id].tag, 'tag')], 'words')] })), 'tiles'),
       t.row([btn(t, 'How to play', { open: 'helps' }), btn(t, 'Settings', { do: 'settings' })], 'asks'), t.credits(),
     ], { look: 'menu', whole: true, grow: 1.35 });
   }
+  const people = k => upTo(E.seats(k)).map(n => ({ kind: 'human', name: 'Player ' + n }));
   function setup(t, k) {
     const c = G[k], level = t.keep('level', 'normal'), teach = t.tips.on(), change = x => () => { Object.assign(cfg, x); };
     const row = (value, list, f) => t.choice(value, list, v => ({ run: f(v) }), 'row'), head = (text, look) => t.title(text, cls('h3', look));
@@ -41,16 +42,16 @@ const MiniRollWritesTable = (() => {
         head('Help', 'more'), t.row([t.button((teach ? '✓ ' : '') + 'Teach me as I play', { look: 'chip', on: teach, run: () => t.save('teach', !teach) }), t.button('📖 How to play', { look: 'chip', open: 'help', arg: k })], 'row'),
       ]),
       // (Pass & Play is a seat for each wizard, so it can be played online too, each on their own device)
-      btn(t, 'Play!', cfg.vs === 'net' ? { do: 'versus' } : { go: { players: cfg.vs === 'pass' ? [{ kind: 'human', name: 'Player 1' }, { kind: 'human', name: 'Player 2' }] : [{ kind: 'human', name: 'You' }], options: { kind: k, o } } }, 'gold play'),
+      btn(t, 'Play!', cfg.vs === 'net' ? { do: 'versus' } : { go: { players: cfg.vs === 'pass' ? people(k) : [{ kind: 'human', name: 'You' }], options: { kind: k, o } } }, 'gold play'),
     ], { look: 'setup', whole: .4, grow: 1.35 });
   }
 
   // ---------------- who is who, and whose turn it is ----------------
-  const name = (s, seat) => (s.vs === 'cpu' ? (seat === 0 ? 'You' : 'Computer') : 'Player ' + (seat + 1)), ended = s => s.phase === 'gameover' || s.phase === 'matchover';
+  const name = (s, seat) => (s.vs === 'cpu' ? (seat === 0 ? 'You' : E.seats(s.kind) > 2 ? 'Computer ' + seat : 'Computer') : 'Player ' + (seat + 1)), ended = s => s.phase === 'gameover' || s.phase === 'matchover';
   // may this screen act now? (one shared screen plays both wizards)
-  function mine(t, s) { const p = E.pending(s); if (!p || t.v.hold || t.rolling) return false; return s.vs === 'pass' ? t.own < 0 || p.seat === t.own : p.seat === 0; }
+  function mine(t, s) { const p = E.pending(s); if (!p || t.v.hold || t.rolling) return false; return s.vs !== 'pass' ? p.seat === 0 : s.kind === 'survivor' ? t.mine.includes(p.seat) : t.own < 0 || p.seat === t.own; }          // (three seats: one device may have two of them)
   // what the table shows: while dice are in the air, how it was before them (the roll keeps its secret until it lies still); while a result waits for its tap, still the wizard who rolled
-  const shown = (t, s) => (t.before && t.before.g && s.kind !== 'lie' && s.kind !== 'ship' ? Object.assign({}, t.before.g, { flying: s }) : t.v.hold && s.last && (s.kind === 'darts' || s.kind === 'tp') ? Object.assign({}, t.v.beat || s, { turn: s.last.seat, phase: 'told', last: s.last, dice: null }) : t.v.hold && s.kind === 'ship' && s.log.length ? Object.assign({}, s, { turn: s.log[s.log.length - 1].seat, phase: 'told' }) : s);          // (beat: the dice lie there with their total, and only then it is scored)
+  const shown = (t, s) => (t.before && t.before.g && s.kind !== 'lie' && s.kind !== 'ship' ? Object.assign({}, t.before.g, { flying: s }) : t.v.hold && s.last && ['darts', 'tp', 'survivor'].includes(s.kind) ? Object.assign({}, t.v.beat || s, { turn: s.last.seat, phase: 'told', last: s.last, dice: null }) : t.v.hold && s.kind === 'ship' && s.log.length ? Object.assign({}, s, { turn: s.log[s.log.length - 1].seat, phase: 'told' }) : s);          // (beat: the dice lie there with their total, and only then it is scored)
   const holds = (t, s) => (s.vs === 'cpu' ? s.turn === 0 : t.own < 0 || t.own === s.turn);          // (does this screen belong to the wizard whose turn it is?)
   const at = (t, s) => (s.vs === 'cpu' ? 0 : t.own >= 0 ? t.own : s.turn);          // the wizard at the bottom of the screen
   // one shared screen: who has to hold the device now, before something secret shows
@@ -60,7 +61,7 @@ const MiniRollWritesTable = (() => {
     return s.kind === 'ship' && !t.v.hold && !ended(s) ? p.seat : null;          // (every turn shows your own hidden numbers; what the last move brought is read first, by the wizard who made it)
   }
   const top = (t, title) => t.bar([t.menuButton('mbtn'), t.text(title, 'ttl'), t.box(null, 'side')]);
-  const who = (t, s, seat, big, small, on) => t.box([t.text(name(s, seat) + (small ? ' · ' + small : ''), 'small'), t.text(String(big), 'n')], cls('who', on ? 'act' : '')), scores = (t, a, b) => t.row([a, b], 'scorebar');
+  const who = (t, s, seat, big, small, on) => t.box([t.text(name(s, seat) + (small ? ' · ' + small : ''), 'small'), t.text(String(big), 'n')], cls('who', on ? 'act' : '')), scores = (t, ...all) => t.row(all, 'scorebar');
   const rollsNow = s => name(s, s.turn) + (name(s, s.turn) === 'You' ? ' are' : ' is') + ' rolling…';
   const die = (t, value, sides, size, o) => t.die(Object.assign({ value, sides, solid: true, style: { '--ds': size + 'px' } }, o));
 
@@ -96,6 +97,25 @@ const MiniRollWritesTable = (() => {
     const aims = (seat, aimed, look) => t.box([t.text(name(s, seat) === 'You' ? 'Your targets' : `${name(s, seat)}’s targets`, 'lbl'), row(seat, aimed)], 'aims ' + look);
     return board('tp', scores(t, who(t, s, foe, E.tpLeft(s, foe), 'targets left', s.turn === foe), who(t, s, me, E.tpLeft(s, me), 'targets left', s.turn === me)),
 [aims(foe, s.turn === me, 'theirs'), aims(me, s.turn === foe, 'own')], mid)(t);
+  }
+
+  // ---------------- Survivor Dice Game ----------------
+  const FACE = { flame: { icon: '🔥', fill: '#fff0cf', size: 1.35 }, skull: { icon: '💀', fill: '#54406e', size: 1.35 }, blank: { icon: '', fill: '#fff0cf' } }, SIDES = G.survivor.faces.map(f => FACE[f]), REWARD = i => G.survivor.rewards[i];
+  function survivor(t, s) {
+    const c = G.survivor, my = mine(t, s), now = s.flying || s, dice = s.phase === 'told' ? s.last.dice : s.flying ? now.dice || now.last.dice : s.dice, p = s.players[s.turn], live = E.svLive(s), told = s.phase === 'told', at = E.svReward(p);
+    const box = i => { const q = s.players[i], done = i < s.turn, r = E.svReward(q); return t.box([t.text(name(s, i), 'small'), t.text('🔥 ' + q.flames, 'n'), t.text(q.out ? '💀 Lost their vote'.replace('their', name(s, i) === 'You' ? 'your' : 'their') : done && r < 0 ? 'No advantage' : r >= 0 ? REWARD(r)[1] : ' ', 'small')], cls('who', i === s.turn && s.phase !== 'gameover' ? 'act' : '', q.out ? 'out' : '')); };
+    const ladder = c.rewards.map((r, i) => t.row([t.text('🔥 ' + r[0], 'n'), t.text(r[1], 'what'), t.text(r[2], 'long')], cls('rung', i === at ? 'now' : i < at ? 'did' : ''))).reverse();
+    const skull = i => !!s.dice && !told && !live.includes(i), roll = my ? act({ t: 'roll' }) : {};
+    const one = i => die(t, dice ? dice[i] : null, 6, 96, Object.assign({ key: 'die-' + i, faces: SIDES, look: skull(i) ? 'locked' : '' }, told ? { still: true } : my && !skull(i) ? Object.assign({ fling: true }, roll) : {}));
+    const say = told ? ' ' : s.flying ? rollsNow(s) : !my ? rollsNow(s) : !s.dice ? `${name(s, s.turn)}: tap the dice, or fling them` : 'Roll again, or stop?';
+    const ask = my && !told ? t.row(s.dice ? [btn(t, `Roll ${live.length} ${live.length === 1 ? 'die' : 'dice'}`, roll, 'gold again'), btn(t, at >= 0 ? 'Stop: ' + REWARD(at)[1] : 'Stop', act({ t: 'stop' }), 'gold again stop')] : [btn(t, 'Don’t play', act({ t: 'stop' }), 'alt')], 'row') : null;
+    return board('sv', scores(t, ...s.players.map((_, i) => box(i))), t.col(ladder, 'ladder'), [hint(t, say), t.row(upTo(c.dice).map(n => one(n - 1)), 'row svdice'), foot(t, s, ask)])(t);
+  }
+  function journeyOver(t, s) {
+    const party = !lost(s), you = s.players[0], r = E.svReward(you), say = s.vs === 'pass' ? 'Journey over' : you.out ? 'You lose your vote' : r < 0 ? 'No advantage' : r ? 'You win an Idol' : 'You win safety', sub = s.vs === 'pass' || r < 0 ? '' : r ? REWARD(r)[2] : REWARD(r)[1] + '. ' + REWARD(r)[2];
+    const side = i => { const q = s.players[i], k = E.svReward(q); return t.box([t.text(name(s, i), 'small'), t.text('🔥 ' + q.flames, 'n'), t.text(q.out ? '💀 Loses the vote'.replace('Loses', name(s, i) === 'You' ? 'You lose' : 'Loses') : k < 0 ? (q.rolls ? 'No advantage' : 'Didn’t play') : REWARD(k)[1], 'small'), k < 0 ? null : t.text(REWARD(k)[2], 'small')], cls('side2', k >= 0 ? 'best' : '')); };
+    return t.box([party ? t.box(null, 'rays') : null, t.box([t.text(party ? '🔥' : s.vs === 'pass' || you.out ? '💀' : '🕯️', 'torch'), t.box(say.split(' ').map((word, n) => t.box([...word].map((ch, i) => t.token(ch, { look: 'ch', style: { '--i': n * 6 + i } })), 'word')), 'champion'), sub ? t.text(sub, 'won') : null,
+      t.row(s.players.map((_, i) => side(i)), 'final'), t.box([btn(t, 'Play again', { do: 'again' }, 'gold'), btn(t, 'Other games', { do: 'home' })], 'ends')], 'finale')], { look: cls('cover', party ? 'party big' : 'calmly'), key: 'over' });
   }
 
   // ---------------- Where's the Lie? ----------------
@@ -138,6 +158,7 @@ const MiniRollWritesTable = (() => {
     if (s.kind === 'darts' && a.t === 'throw' && l) return how(l.hit ? 'good' : 'bad', l.hit ? `🎯 ${nm(l.seat)} hit! +${l.pts}` : `${nm(l.seat)} missed`, `Needed ${l.n} or more — rolled ${l.roll}`);
     if (s.kind === 'tp' && l && a.t !== 'nextgame') return how(l.hit >= 0 ? 'good' : 'bad', l.hit >= 0 ? `🎯 ${nm(l.seat)} hit the ${G.tp.cards[l.hit].join('/')}!` : `${nm(l.seat)} missed`, `Final total ${l.sum}${l.rerolled ? ' after ' + l.rerolled + ' re-roll' + (l.rerolled > 1 ? 's' : '') : ''}`);
     if (s.kind === 'lie' && s.phase === 'result') return lieTold(s);
+    if (s.kind === 'survivor' && l && a.t !== 'nextgame') { const me = nm(l.seat), You = me === 'You'; return l.out ? how('bad', '💀 All skulls!', `${me} ${You ? 'lose your' : 'loses their'} vote`) : !l.played ? how('', `${me} ${You ? 'don’t' : 'doesn’t'} play`, `${You ? 'Your vote is' : 'Their vote is'} safe`) : l.reward < 0 ? how('', `${me} ${You ? 'stop' : 'stops'} with ${l.flames} 🔥`, 'No advantage, no vote lost') : how('good', `${me} ${You ? 'win' : 'wins'} ${l.reward ? 'an Idol' : REWARD(0)[1]}!`, `${l.flames} flames. ${REWARD(l.reward)[2]}`); }
     if (s.kind === 'ship' && s.log.length > was.log.length) { const e = s.log[s.log.length - 1]; return e.k === 'radar' ? how(e.yes ? 'good' : '', `📡 ${nm(e.seat)}: around ${e.c} (±${e.w})`, e.yes ? 'Something is within range!' : 'Nothing in range.') : how(e.hit ? 'good' : 'bad', e.hit ? `💥 ${nm(e.seat)} destroyed ${e.n}!` : `${nm(e.seat)} attacked ${e.n}: miss`, ''); }
     return null;
   }
@@ -150,6 +171,7 @@ const MiniRollWritesTable = (() => {
   const due = (t, s) => t.v.hold || (s.kind === 'lie' && s.phase === 'result' && !t.rolling ? lieTold(s) : null);          // (a lie's result waits for the tap, after a reload too)
   const banner = (t, s, h) => t.box([t.text(h.title, 'n'), h.body ? t.text(h.body, 'small') : null, t.text('Tap to continue', 'small faint')], Object.assign({ look: cls('result', h.tone), key: 'result' }, s.kind === 'lie' && s.phase === 'result' ? Object.assign({ also: () => { t.v.hold = null; } }, act({ t: 'continue' })) : { set: { hold: null } }));
   function over(t, s) {
+    if (s.kind === 'survivor') return journeyOver(t, s);
     const w = s.winner, match = s.phase === 'matchover', you = s.vs === 'cpu' ? (w === 0 ? 'You win' : 'Computer wins') : name(s, w) + ' wins', wins = s.wins;
     const again = match || s.kind === 'lie' || s.kind === 'tp' ? btn(t, 'Play again', { do: 'again' }, 'gold') : btn(t, `Next game (${name(s, other(w))} has the ${s.kind === 'darts' ? 'advantage' : 'first move'})`, act({ t: 'nextgame' }), 'gold');
     const party = !lost(s), big = match || !(s.opts.match > 1), score = s.kind === 'darts' || s.kind === 'lie' ? s.score : null, side = i => t.box([t.text(name(s, i), 'small'), score ? t.text(String(score[i]), 'n') : null, s.opts.match > 1 ? t.text('⭐'.repeat(wins[i]) || '–', 'stars') : null], cls('side2', i === w ? 'best' : ''));
@@ -157,14 +179,14 @@ const MiniRollWritesTable = (() => {
       t.box(you.split(' ').map((word, n) => t.box([...word].map((ch, i) => t.token(ch, { look: 'ch', style: { '--i': n * 6 + i } })), 'word')), 'champion'), t.text(match ? 'the match!' : 'the game!', 'won'),
       score || s.opts.match > 1 ? t.row([side(0), side(1)], 'final') : null, t.box([again, btn(t, 'Other games', { do: 'home' })], 'ends')], 'finale')], { look: cls('cover', party ? 'party' : '', big ? 'big' : ''), key: 'over' });
   }
-  const lost = s => s.vs === 'cpu' && s.winner !== 0;
+  const lost = s => (s.kind === 'survivor' ? !s.players.some((p, i) => (i === 0 || s.vs === 'pass') && E.svReward(p) >= 0) : s.vs === 'cpu' && s.winner !== 0);          // (nothing to celebrate)
   const PARTY = ['#ffe07a', '#ff7a9a', '#6df0d8', '#a08bff', '#ffffff', '#ff9a4a'];
 
   function screen(t) {
     const s = t.view.g, h = holder(t, s), hold = due(t, s), on = shown(t, s);
     if (h !== null && t.v.viewer !== h) return t.box([t.title(`Pass to ${name(s, h)}`), t.text(s.kind === 'ship' && s.phase === 'setup' ? 'Hide your numbers where the other wizard cannot see.' : 'Make sure nobody else is looking at the screen.', 'p'), btn(t, "I'm ready", { set: { viewer: h } }, 'gold')], 'handoff');
-    const inside = s.kind === 'ship' && s.phase === 'setup' ? hiding(t, s) : [top(t, `${G[s.kind].icon} ${G[s.kind].title}`), { darts, tp: targets, lie, ship }[s.kind](t, on)];
-    return [t.screen(inside, { look: 'game', whole: .4, key: ['step', s.kind === 'darts' || s.kind === 'tp' ? on.turn : s.phase + s.turn].join('-') }), !hold && ended(s) && !t.rolling ? over(t, s) : null];
+    const inside = s.kind === 'ship' && s.phase === 'setup' ? hiding(t, s) : [top(t, `${G[s.kind].icon} ${G[s.kind].title}`), { darts, tp: targets, lie, ship, survivor }[s.kind](t, on)];
+    return [t.screen(inside, { look: 'game', whole: .4, key: ['step', ['darts', 'tp', 'survivor'].includes(s.kind) ? on.turn : s.phase + s.turn].join('-') }), !hold && ended(s) && !t.rolling ? over(t, s) : null];
   }
 
   // ---------------- the pop-ups ----------------
@@ -176,21 +198,21 @@ const MiniRollWritesTable = (() => {
   };
   const menu = t => { const k = t.view.g.kind; return t.menu([btn(t, `📖 How to play ${G[k].title}`, { open: 'help', arg: k }), btn(t, 'Settings', { do: 'settings' }), 'engine', btn(t, '🔄 New game', { do: 'again' }), btn(t, '🎲 Other games', { do: 'home' }), close(t, 'Keep playing')], 'btn', true); };
 
-  const rolls = { darts: ['throw'], tp: ['roll', 'reroll'], lie: ['roll'], ship: ['radar'] }, CLEAR = () => ({ hold: null, beat: null, pick: null, nums: [], keep: [] });
+  const rolls = { darts: ['throw'], tp: ['roll', 'reroll'], lie: ['roll'], ship: ['radar'], survivor: ['roll'] }, CLEAR = () => ({ hold: null, beat: null, pick: null, nums: [], keep: [] });
   const tell = (t, h) => t.sound(h.tone === 'good' ? 'hit' : h.tone === 'bad' ? 'miss' : 'tap');
   return {
     css: typeof MiniRollWritesTheme === 'string' ? MiniRollWritesTheme : '', art: { hat, cup: prize }, front, screen, sheets, menu,
     vars: () => Object.assign({ kind: null, viewer: null }, CLEAR()), fresh: t => Object.assign(t.v, CLEAR()), errors: () => '',
     tip: t => ({ key: t.view.g.kind, text: D.tips[t.view.g.kind] }),
-    roll: { ms: 1350, sound: 'roll', throws: (t, m, was) => ({ from: was.g.vs === 'cpu' && was.g.turn === 1 ? 'top' : undefined, keys: m.args.a.t === 'reroll' ? [0, 1].filter(i => !(m.args.a.keep || []).includes(i)).map(i => 'die-' + i) : undefined }), when: (m, was) => (rolls[was.g.kind] || []).includes(m.args.a.t) },
+    roll: { ms: 1350, sound: 'roll', throws: (t, m, was) => ({ from: was.g.vs === 'cpu' && was.g.turn > 0 ? 'top' : undefined, keys: was.g.kind === 'survivor' ? E.svLive(was.g).map(i => 'die-' + i) : m.args.a.t === 'reroll' ? [0, 1].filter(i => !(m.args.a.keep || []).includes(i)).map(i => 'die-' + i) : undefined }), when: (m, was) => (rolls[was.g.kind] || []).includes(m.args.a.t) },
     after(t, m) { const a = m.args.a; t.v.keep = []; t.v.pick = null; if (a.t === 'setup') t.v.nums = []; if (a.t === 'nextgame') t.v.viewer = null; },
     landed(t, m, was) { const s = t.view.g, h = told(s, was.g, m.args.a); if (!h) return; t.v.hold = h; if (rolls[s.kind].includes(m.args.a.t) && s.last && s.kind !== 'lie') t.v.beat = was.g; else tell(t, h); },
     // the computer wizard's next move
     cue(t) { const s = t.view.g, p = E.pending(s), big = s.phase === 'matchover' || !(s.opts.match > 1);
       if (t.v.beat) return { key: 'beat', ms: D.ai.look, run: t => { t.v.beat = null; if (t.v.hold) tell(t, t.v.hold); } };
       if (ended(s) && !t.v.hold) return Object.assign({ key: 'won ' + s.gameNo + s.phase }, lost(s) ? {} : { sound: 'win', fx: [{ kind: 'confetti', high: true, n: big ? 120 : 50, ms: big ? 5000 : 3000, colours: PARTY }, { kind: 'fireworks', high: true, n: big ? 14 : 5, ms: big ? 7000 : 2500, colours: PARTY }] });
-      return s.vs !== 'cpu' || !t.drives || t.v.hold || !p || p.seat !== 1 || ended(s) || s.phase === 'result' ? null : { key: JSON.stringify(s), ms: D.ai.delay, move() { const a = Bots.step(s); return a && move(a); } }; },
-    versus: { start(t) { return { players: [1, 2].map(n => ({ kind: 'human', name: 'Player ' + n })), options: { kind: t.v.kind, o: { vs: 'pass', rounds: cfg.rounds, goal: cfg.goal, match: cfg.match } } }; } },
+      return s.vs !== 'cpu' || !t.drives || t.v.hold || !p || p.seat < 1 || ended(s) || s.phase === 'result' ? null : { key: JSON.stringify(s), ms: s.kind === 'survivor' && s.dice ? D.ai.look : D.ai.delay, move() { const a = Bots.step(s); return a && move(a); } }; },
+    versus: { start(t) { return { players: people(t.v.kind), options: { kind: t.v.kind, o: { vs: 'pass', rounds: cfg.rounds, goal: cfg.goal, match: cfg.match } } }; } },
     // once: the computer's level, Teach me and the tips already seen in the old game come along
     carry: ['level', 'teach', 'tips'].map(k => ['look-' + k, 'tabletop-library-mini-roll-writes-' + k]),
     tips: false, sounds: false, sound: true, endSounds: false, settings: ['sound', 'tips', 'again'],

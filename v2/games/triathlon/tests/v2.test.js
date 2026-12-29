@@ -16,9 +16,10 @@ const does = (g, a, seat = g.turn) => { const r = E.apply(g, Object.assign({ sea
 
 test('the pieces: everything draws, and pieces.csv matches', () => { assert.deepEqual(piecesProblems('triathlon', G, P), []); });
 
-test('while cards.js is not filled in the shelf says the cards are missing (and stops saying so once it is)', () => {
+test('while cards.js is not filled in the shelf says Coming soon! (and stops saying so once it is)', () => {
   const lib = vm.runInNewContext(read('v2/index.html').match(/<script id="data">([\s\S]*?)<\/script>/)[1] + ';LIBRARY').games.find(g => g.id === 'triathlon');
   assert.ok(lib && lib.listed); assert.equal(!!lib.waiting, !E.ready(false), 'take `waiting` off Triathlon in v2/index.html when the cards are in');
+  if (lib.waiting) assert.equal(lib.waiting, 'Coming soon!');
   if (!E.ready(false)) assert.throws(() => E.newGame({ seed: 1, settings: {} }), /missing its cards/);
   same(E.missing(E.setOf(true)), []);
 });

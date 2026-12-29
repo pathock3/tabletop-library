@@ -4,7 +4,7 @@ Emily and Patrick's deck-building race (rules: the "Triathlon rules" doc on Patr
 
 ## Waiting for the cards
 
-The cards themselves are not on Drive, so `cards.js` is empty, no game can start, and tapping the box on the shelf only says that the cards are missing. To switch the game on:
+The cards themselves are not on Drive, so `cards.js` is empty, no game can start, and tapping the box on the shelf only says "Coming soon!" (Patrick, December 29, 2026: no word about what is missing). To switch the game on:
 
 1. Fill in `cards.js` (its top comment gives the format): the deck cards with their tier, count, swim/bike/run numbers and words; the speed cards; the two circuit cards; the nine random race cards; the Olympic, Half Ironman and Ironman distances (the rules give only the Sprint's, 10/30/20).
 2. Take `waiting` off Triathlon in `v2/index.html`.

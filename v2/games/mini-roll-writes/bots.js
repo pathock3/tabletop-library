@@ -103,14 +103,31 @@ const Bots = (() => {
     return null;
   }
 
+  // ---- Survivor Dice Game: is one more roll worth it? A step up the rewards counts 1, losing the vote is as bad as one step
+  const WORTH = f => G.survivor.rewards.filter(r => f >= r[0]).length, LOSS = -1, memo = {}, many = (n, k) => { let x = 1; for (let i = 0; i < k; i++) x = x * (n - i) / (i + 1); return x; };
+  const TOP = G.survivor.rewards[G.survivor.rewards.length - 1][0], chance = f => G.survivor.faces.filter(x => x === f).length / G.survivor.faces.length;
+  function best(f, n) { if (f >= TOP) return WORTH(f); const k = f + ' ' + n; if (memo[k] === undefined) memo[k] = Math.max(WORTH(f), again(f, n)); return memo[k]; }          // (what stands to be won with f flames and n dice that are no skull)
+  function again(f, n) {          // the same, when all n are rolled once more (a roll without a flame or a skull changes nothing, so it is left out)
+    const [F, S, B] = ['flame', 'skull', 'blank'].map(chance); let sum = 0;
+    for (let a = 0; a <= n; a++) for (let b = 0; a + b <= n; b++) { if (!a && !b) continue; sum += many(n, a) * many(n - a, b) * F ** a * S ** b * B ** (n - a - b) * (b === n ? LOSS : best(f + a, n - b)); }
+    return sum / (1 - B ** n);
+  }
+  function survivor(v, seat, level) {
+    const f = v.players[seat].flames, n = Engine.svLive(v).length, on = { t: 'roll' }, stop = { t: 'stop' };
+    if (level === 'hard') return f < TOP && again(f, n) > WORTH(f) ? on : stop;
+    if (level === 'normal') return WORTH(f) >= 2 || (WORTH(f) && n < 3) ? stop : on;          // an Idol, or what it has when few dice are left
+    return WORTH(f) && Math.random() < .5 ? stop : on;
+  }
+
   // the next move of a computer seat, or null when it is a person's turn (or nothing is pending)
   function step(s, level, forceSeat) {
-    const p = Engine.pending(s); if (!p) return null; if (forceSeat == null && !(s.vs === 'cpu' && p.seat === 1)) return null;
+    const p = Engine.pending(s); if (!p) return null; if (forceSeat == null && !(s.vs === 'cpu' && p.seat > 0)) return null;
     const seat = p.seat, v = Engine.viewFor(s, seat), lv = level || s.level;
     if (s.kind === 'darts') return darts(v, seat, lv);
     if (s.kind === 'tp') return tp(v, seat, lv);
     if (s.kind === 'lie') return lie(v, seat, lv);
     if (s.kind === 'ship') return ship(v, seat, lv);
+    if (s.kind === 'survivor') return survivor(v, seat, lv);
     return null;
   }
   return { step };

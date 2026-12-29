@@ -21,7 +21,6 @@ Read from his Google Drive (Games, Designs) in December 2026. His own document i
 | **Shadow Academy** | deckbuilder duel / 2v2 | draw/discard/trash piles, supply piles plus a **private pool market** per player, typed energy with conversion, creatures on the field, **counters during the other player's turn**, gear on creatures, **teams (2v2)**, building your own pool deck before play. A first playable version is in v2 (December 27, 2026, `v2/games/shadow-academy/`); counters, gear, building your own wild and 2v2 are not in it yet |
 | **Dino Snacks** | memory + movement | square grid movement and pushing, **private peeks**, memory matching, carrying capacity, asymmetric dinos, power-ups |
 | **Monster Hunting Competition** | memory matching | face-down token grid, matches of 2–3 |
-| **Survivor dice game** | push your luck | custom dice that lock (skulls), stop any time, reward table |
 
 ## Set aside for the engine and the site
 

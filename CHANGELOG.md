@@ -1,5 +1,7 @@
 # Changelog
 
+- **Mini Roll & Writes (Patrick, Dec 29):** a fifth game, the Survivor Dice Game. Roll flames for a better advantage and stop before every die is a skull. Three players: against the computer, on one iPad or online.
+- **Triathlon (Patrick, Dec 29):** its box now just says Coming soon!
 - **Pokémon Roll! (Patrick, Dec 29):** a shorter credit on the main menu, which says it's an unofficial fan game, under who made it.
 - **Pokémon Roll!: opponents (Patrick, Dec 29):** computer opponents now use the abilities of their cards, like changing a die (Starmie, Golduck, Cubone and others). Normal and Hard use them where they help most, Easy at random.
 - **Pokémon Roll!: turn order (Patrick, Dec 29):** they put down one, you two, they two, and so on. You can no longer put a third in a row, or draw a wild Pokémon when it's your turn. Against wild Pokémon you may stop with Fight! whenever both sides are equal. Trainers and the Fighting Dojo send their weakest first.

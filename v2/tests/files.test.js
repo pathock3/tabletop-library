@@ -116,7 +116,7 @@ const findContinue = async p => {
 for (const id of GAMES.filter(g => g !== 'memorize-pi')) test('the page: ' + id + ' offers Continue on its own menu, and picks the game up where it was left', { skip }, async () => {
   const p = await page(id, {}); let kept, was;
   try { await started(p, id, 7); assert.deepEqual(p.errors, []); p.w.APP.render(); kept = p.all(); was = plain(p.w.APP.save); } finally { p.close(); }
-  const q = await page(id, kept); if (/cards are coming soon/.test(q.d.body.textContent)) return q.close();          // (a game that can't be played yet)
+  const q = await page(id, kept); if (/Coming soon!/.test(q.d.body.textContent)) return q.close();          // (a game that can't be played yet)
   try {
     const b = await findContinue(q); assert.ok(b, 'Continue is there'); tap(q, b); for (let i = 0; i < 40 && !q.w.APP.state; i++) await later(5);
     assert.ok(q.w.APP.state, 'on the table'); assert.equal(q.w.APP.save.game, was.game); await later(80); assert.deepEqual(q.errors, []);

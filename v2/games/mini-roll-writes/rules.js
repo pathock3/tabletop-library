@@ -1,5 +1,5 @@
 /* Mini Roll & Writes: the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
-// The rules of the four games, as pure functions over a JSON-able state. No DOM, no hidden information leaks except through `viewFor`.
+// The rules of the five games, as pure functions over a JSON-able state. No DOM, no hidden information leaks except through `viewFor`.
 const Engine = (() => {
   const D = GAME_DATA, G = D.games, other = x => 1 - x;
   const rnd = s => { let t = (s.rng = (s.rng + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -16,6 +16,7 @@ const Engine = (() => {
     else if (kind === 'ship') { s.opts.match = o.match || c.match; const r = rollOff(s, c.range); s.rollOff = r; s.first = r[0] > r[1] ? 0 : 1; startShip(s); }
     else if (kind === 'lie') { s.opts.goal = o.goal || c.goal; s.score = [0, 0]; s.hist = []; const r = rollOff(s, c.die); s.rollOff = r; s.turn = r[0] > r[1] ? 0 : 1; s.phase = 'roll'; }
     else if (kind === 'tp') { s.flipped = [Array(c.cards.length).fill(false), Array(c.cards.length).fill(false)]; const r = rollOff(s, c.die); s.rollOff = r; s.turn = r[0] > r[1] ? 0 : 1; s.phase = 'roll'; s.dice = null; s.left = 0; s.last = null; }
+    else if (kind === 'survivor') startSurvivor(s);
     return s;
   }
 
@@ -117,9 +118,26 @@ const Engine = (() => {
     return 'unknown action';
   }
 
+  // ---------------------------------------------------------------- Survivor Dice Game: three contestants, one after another, each for themselves
+  function startSurvivor(s) { s.players = Array.from({ length: G.survivor.players }, () => ({ flames: 0, rolls: 0, out: false })); s.turn = 0; s.phase = 'roll'; s.dice = null; s.last = null; }
+  const face = v => G.survivor.faces[v - 1], svLive = s => (s.dice || Array(G.survivor.dice).fill(0)).map((v, i) => (v && face(v) === 'skull' ? -1 : i)).filter(i => i >= 0);          // the dice that can be rolled
+  const svReward = p => (p.out ? -1 : G.survivor.rewards.reduce((best, r, i) => (p.flames >= r[0] ? i : best), -1));          // which advantage a contestant has (-1: none)
+  function svEnd(s, dice) { const p = s.players[s.turn]; s.last = { seat: s.turn, dice, flames: p.flames, out: p.out, reward: svReward(p), played: p.rolls > 0 }; s.dice = null; if (s.turn === s.players.length - 1) s.phase = 'gameover'; else s.turn++; }
+  function survivorApply(s, a) {
+    if (a.t === 'nextgame') { if (s.phase !== 'gameover') return 'not now'; s.gameNo++; startSurvivor(s); return null; }
+    if (s.phase !== 'roll') return 'not now'; const p = s.players[s.turn];
+    if (a.t === 'stop') { svEnd(s, s.dice); return null; }
+    if (a.t !== 'roll') return 'unknown action';
+    const live = svLive(s), dice = s.dice ? s.dice.slice() : Array(G.survivor.dice).fill(0);
+    for (const i of live) { dice[i] = roll(s, G.survivor.faces.length); if (face(dice[i]) === 'flame') p.flames++; }
+    p.rolls++; s.dice = dice; s.last = null;
+    if (!svLive(s).length) { p.out = true; svEnd(s, dice); }
+    return null;
+  }
+
   // ---------------------------------------------------------------- the common door
   function apply(s, a) {
-    const f = { darts: dartsApply, tp: tpApply, lie: lieApply, ship: shipApply }[s.kind];
+    const f = { darts: dartsApply, tp: tpApply, lie: lieApply, ship: shipApply, survivor: survivorApply }[s.kind];
     if (s.phase === 'matchover') return { ok: false, error: 'the match is over' };
     const err = f(s, a || {}); return err ? { ok: false, error: err } : { ok: true };
   }
@@ -127,7 +145,7 @@ const Engine = (() => {
   function pending(s) {
     if (s.phase === 'gameover' || s.phase === 'matchover') return null;
     if (s.kind === 'darts') return { seat: s.turn };
-    if (s.kind === 'tp') return { seat: s.turn };
+    if (s.kind === 'tp' || s.kind === 'survivor') return { seat: s.turn };
     if (s.kind === 'ship') return s.phase === 'setup' ? { seat: (s.hid || s.targets)[0] ? 1 : 0 } : { seat: s.turn };
     if (s.kind === 'lie') return { seat: s.phase === 'accuse' ? other(s.turn) : s.turn };
     return null;
@@ -139,5 +157,5 @@ const Engine = (() => {
     if (v.kind === 'lie') { if (seat !== s.turn && v.phase !== 'gameover') v.secret = null; if (v.last && v.last.secret != null && !(v.last.accused || v.last.revealed)) v.last.secret = null; }
     return v;
   }
-  return { newGame, apply, pending, viewFor, other, rnd, roll, tpIndex, tpLeft, tpRerolls, tpHitIndex, shipLive, needWins };
+  return { newGame, apply, pending, viewFor, other, rnd, roll, tpIndex, tpLeft, tpRerolls, tpHitIndex, shipLive, needWins, seats: kind => (G[kind] && G[kind].players) || 2, face, svLive, svReward };
 })();

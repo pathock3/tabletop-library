@@ -1,4 +1,4 @@
-// Mini Roll & Writes on the engine: whole recorded games of all four, their pieces, and Pass & Play as two seats.
+// Mini Roll & Writes on the engine: whole recorded games of all five, their pieces, and Pass & Play as two seats.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('vm');
@@ -18,6 +18,11 @@ test('the pieces: every sheet and die, and pieces.csv matches', () => {
 
 const KINDS = ['darts', 'ship', 'lie', 'tp'];
 golden('mini-roll-writes', G, {
+  'the Survivor Dice Game, against the computer and pass and play': { seeds: 12, play(seed, note) {
+    const B = vm.runInThisContext('Bots'); let s = TL.newGame(G, { seed, options: { kind: 'survivor', o: { vs: seed % 2 ? 'cpu' : 'pass', level: ['easy', 'normal', 'hard'][seed % 3] } } }), k = 0; note(s);
+    for (; k < 500 && s.g.phase !== 'gameover'; k++) { const r = TL.apply(G, s, 0, { move: 'act', args: { a: B.step(plain(s.g), 'hard', true) } }); assert.ok(r.ok, r.error); s = r.state; note(s, s.g); }
+    assert.equal(s.g.phase, 'gameover');
+  } },
   'all four, against the computer and pass and play': { seeds: 12, play(seed, note) {
     const B = vm.runInThisContext('Bots'), kind = KINDS[seed % 4], o = { vs: seed % 3 ? 'cpu' : 'pass', level: ['easy', 'normal', 'hard'][seed % 3], rounds: 3, goal: kind === 'lie' ? 30 : 0, match: seed % 2 ? 3 : 1 };
     let s = TL.newGame(G, { seed, options: { kind, o } }), k = 0;
@@ -59,6 +64,44 @@ test('Pass & Play is two seats: online, each wizard acts only on their own turn 
   // while one hides, the other's own device says so, and has nothing to tap
   const part = (...x) => JSON.stringify(x), sees = own => { const t = new Proxy({ view: G.viewFor(b, own), v: G.table.vars(), own, before: null, rolling: false }, { get: (o, k) => (k in o ? o[k] : part) }); return part(G.table.screen(t)); };
   assert.match(sees(q), /Player 2 is hiding their numbers/); assert.doesNotMatch(sees(q), /Hide them/); assert.match(sees(1 - q), /Player 2: tap two different numbers/);
+});
+
+test('Survivor Dice Game: flames add up, skulls stay, stop any time for the reward, all skulls loses it', () => {
+  const E = vm.runInThisContext('Engine'), D = vm.runInThisContext('GAME_DATA').games.survivor, count = (d, f) => d.filter(v => E.face(v) === f).length;
+  for (const f of ['flame', 'skull', 'blank']) assert.equal(D.faces.filter(x => x === f).length, 2, 'as many of each side');
+  let busts = 0, stops = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const g = E.newGame('survivor', { vs: 'pass', seed }); assert.equal(g.players.length, 3); let flames = 0, was = null;
+    while (g.turn === 0) {
+      assert.ok(E.apply(g, { t: 'roll' }).ok); const d = g.dice || g.last.dice; assert.equal(d.length, 5);
+      d.forEach((v, i) => { if (was && E.face(was[i]) === 'skull') assert.equal(v, was[i], 'a skull is not rolled again'); else if (E.face(v) === 'flame') flames++; });
+      assert.equal(g.players[0].flames, flames); was = d;
+      if (count(d, 'skull') === 5) { busts++; assert.ok(g.players[0].out); assert.equal(E.svReward(g.players[0]), -1); assert.equal(g.turn, 1); }
+      else if (flames >= 6) { stops++; assert.ok(E.apply(g, { t: 'stop' }).ok); assert.equal(D.rewards[g.last.reward][0], Math.min(flames, 11)); assert.equal(g.turn, 1); }
+    }
+  }
+  assert.ok(busts > 20 && stops > 20, busts + ' ' + stops);
+  assert.deepEqual([0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14].map(f => E.svReward({ flames: f })), [-1, -1, 0, 0, 1, 2, 3, 4, 5, 6, 6]);
+  const g = E.newGame('survivor', { vs: 'pass', seed: 3 }); for (let i = 0; i < 3; i++) assert.ok(E.apply(g, { t: 'stop' }).ok, 'playing is optional'); assert.equal(g.phase, 'gameover'); assert.ok(!g.last.played && !g.last.out); assert.equal(E.apply(g, { t: 'roll' }).ok, false);
+  assert.ok(E.apply(g, { t: 'nextgame' }).ok); assert.equal(g.turn, 0);
+});
+
+test('Survivor Dice Game: three seats, each acts only on their own turn; the computer earns more the harder it is', () => {
+  const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), players = [1, 2, 3].map(n => ({ kind: 'human', name: 'Player ' + n })), roll = { move: 'act', args: { a: { t: 'roll' } } };
+  const s = TL.newGame(G, { seed: 5, players, options: { kind: 'survivor', o: { vs: 'pass' } } }); assert.ok(s.two); assert.deepEqual(TL.active(G, s), [0]);
+  assert.equal(TL.apply(G, s, 2, roll).ok, false); assert.ok(TL.apply(G, s, 0, roll).ok);
+  const mean = level => { let sum = 0; for (let seed = 1; seed <= 3000; seed++) { const g = E.newGame('survivor', { vs: 'pass', seed }); while (g.phase !== 'gameover') E.apply(g, B.step(g, level, true)); g.players.forEach(p => { sum += p.out ? -1 : E.svReward(p) + 1; }); } return sum / 9000; };
+  const [easy, normal, hard] = ['easy', 'normal', 'hard'].map(mean); assert.ok(hard > normal && normal > easy, [easy, normal, hard].join(' '));
+});
+
+test('Survivor Dice Game against the computer: roll, stop, both computers play, and everyone sees what they earned', { skip }, async () => {
+  const p = await page('mini-roll-writes', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-mini-roll-writes-game')).state.g;
+  try {
+    tap(p, button(p, /Survivor Dice Game/)); tap(p, button(p, /^Play!/)); await later(60); tap(p, button(p, /^OK$/)); assert.equal(p.d.querySelectorAll('.svdice .t-die').length, 5); assert.equal(p.d.querySelectorAll('.rung').length, 7);
+    tap(p, button(p, /Don.t play/)); assert.match(p.d.querySelector('.result').textContent, /You don.t play/); assert.equal(g().turn, 1);
+    for (let i = 0; i < 400 && !p.d.querySelector('.torch'); i++) { const r = p.d.querySelector('.result'); if (r) tap(p, r); await later(100); }
+    assert.equal(g().phase, 'gameover'); assert.equal(p.d.querySelectorAll('.side2').length, 3); assert.ok(button(p, /^Play again/)); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
 });
 
 test('Target Practice: a turn cannot be given up while there is a re-roll', () => {

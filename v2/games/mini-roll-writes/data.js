@@ -1,5 +1,5 @@
 /* Mini Roll & Writes: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
-// Mini Roll & Writes — Patrick Blim-Hockberger's four tiny dice games, one box. Every rule and number lives here.
+// Mini Roll & Writes — Patrick Blim-Hockberger's five tiny dice games, one box. Every rule and number lives here.
 const GAME_DATA = {
   version: '1.0',
   title: 'Mini Roll & Writes',
@@ -23,6 +23,11 @@ const GAME_DATA = {
       title: 'Target Practice', icon: '🎲', tag: 'Roll two dice to knock out every one of your opponent’s targets.',
       cards: [[2, 3], [4], [5], [6], [7], [8], [9], [10], [11, 12]], dice: 2, die: 6, rerolls: 1, finalRerolls: 2, keepMax: 1,
     },
+    survivor: {
+      title: 'Survivor Dice Game', icon: '🔥', tag: 'Roll flames for a better advantage. Stop before every die is a skull, or lose your vote.',
+      players: 3, dice: 5, faces: ['flame', 'flame', 'skull', 'skull', 'blank', 'blank'],
+      rewards: [[4, 'Safety Without Power', 'Good for 1 Tribal'], [6, 'Idol', 'Good for 1 Tribal'], [7, 'Idol', 'Good for 2 Tribals'], [8, 'Idol', 'Good until the merge'], [9, 'Idol', 'Good until Final 9'], [10, 'Idol', 'Good until Final 7'], [11, 'Idol', 'Good until Final 5']],          // [flames, advantage, how long it is good]
+    },
   },
   ai: { delay: 650, look: 1100 },            // ms the computer waits before it acts, so you can follow; ms the dice lie there with their total before it is scored
   help: {
@@ -45,17 +50,26 @@ const GAME_DATA = {
       'Each player has nine targets: 2/3, 4, 5, 6, 7, 8, 9, 10 and 11/12. Knock out all of your opponent’s targets by rolling the numbers on them.',
       'On your turn roll both dice. If the total hits one of their targets you may stop and hit it. Or you may keep one die and roll the other again (or roll both again). Then check for a hit, and it is the next player’s turn. When either player has only one target left, you may re-roll up to two times a turn.',
     ],
+    survivor: [
+      'Three contestants are on a journey, and each one decides alone. Playing is optional: win an advantage, or risk your vote.',
+      'Roll five dice. Each has two flames, two skulls and two blanks. Every flame you roll is +1 flame point. Flames and blanks can be rolled again for more. Skulls stay.',
+      'Stop at any time to take the advantage your flames are worth. If all five dice become skulls, you win nothing and lose your vote.',
+      '4 flames: Safety Without Power (1 Tribal). 6: an Idol (1 Tribal). 7: an Idol (2 Tribals). 8: an Idol until the merge. 9: until Final 9. 10: until Final 7. 11: until Final 5.',
+    ],
   },
   judgments: [
     'Where’s the Lie? — a lie’s size is the difference between what you said and what you rolled, whichever way it goes.',
     'Wizard Darts — when the rounds are over and the score is level, extra rounds are played; the player with the advantage throws second when the score is tied.',
     'Wizard Battleship — radar only reports targets that are still standing. Attack and radar are one action per turn.',
     'Target Practice — after a re-roll the total is checked automatically; you may stop on a hit before re-rolling.',
+    'Survivor Dice Game — rolling again rolls every die that is not a skull. An amount between two rewards earns the lower one; fewer than 4 flames earn nothing, and you keep your vote. More than 11 earn the same as 11.',
+    'Survivor Dice Game — the contestants play one after another. There is no winner: each keeps what they earned.',
   ],
   tips: {
     darts: 'Pick a difficulty on the wall, then throw the die. You need that number or higher, and you score the number you picked.',
     ship: 'Hide two numbers, then take turns: radar tells you if a target is near a number, attack tries to destroy one.',
     lie: 'Roll your die in secret and say any number. If someone calls you out and you lied, they score!',
     tp: 'Tap the glowing target to hit it. Tap a die to keep it, then roll again to try for a different total.',
+    survivor: 'Every flame is a point. Skulls stay where they are. Stop whenever you like: if every die is a skull, you lose your vote.',
   },
 };
