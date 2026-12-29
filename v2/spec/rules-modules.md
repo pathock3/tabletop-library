@@ -12,7 +12,7 @@ Plain functions over the game's plain state, in `engine/modules/`. They never to
 | `TL.zones` | every piece's place: zones from the layout, per-seat zones (`hand@2`), move, top, find, face up or down per piece, who may see what (the default `viewFor`) | `engine/modules/zones.js` |
 | `TL.turns` | turn order (clockwise, reversed, by standings), rounds, phases and steps, response windows, passing, elimination, teams, "everyone gets one more turn" | `engine/modules/turns.js` |
 | `TL.cards` | draw, deal, discard, reshuffle the discard when the deck runs out, trash, move, flip, peek at the top, search, hand limits | `engine/modules/cards.js` |
-| `TL.deck52` | 52 cards with jokers, several decks shuffled together, suits/colours/ranks, ace high or low, with face drawings | `engine/modules/deck52.js` |
+| `TL.deck52` | 52 cards with jokers, several decks shuffled together, suits/colours/ranks, ace high or low, part of a deck, the red and the black half as two decks, with drawings (on a table: `t.playing`) | `engine/modules/deck52.js` |
 | `TL.melds` | sets and runs, same suit or colour, aces high or low, wilds, finding melds in a hand | `engine/modules/melds.js` |
 | `TL.decks` | each seat's draw, discard and trash; draw up to five; clean up; gain; build a deck before play within limits | `engine/modules/decks.js` |
 | `TL.market` | face-up rows refilled from decks, tiers, prices, private markets per seat, a discount bin; a conveyor belt (`slide`: one in, the rest move along, the last falls off; `toFront`) | `engine/modules/market.js` |

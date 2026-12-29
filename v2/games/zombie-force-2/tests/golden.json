@@ -1,0 +1,19 @@
+{
+ "games": {
+  "computer players": [
+   "446 steps b564ef375fb35442",
+   "296 steps 62b4b8e68595cf7f",
+   "186 steps e2993190c57b6a1e",
+   "462 steps aa5313335d7f4572",
+   "276 steps ebfbd25fc958daf3",
+   "349 steps 1a815a31877e3f27",
+   "314 steps 062006413520b553",
+   "682 steps a762fbab6a0a6ec6",
+   "220 steps c378280892e104ce"
+  ]
+ },
+ "save": {
+  "version": 1,
+  "state": {"rng":3847378918,"seats":3,"people":[0,1,2],"match":1,"wins":[0,0,0],"out":[],"bridges":{"red":{"0":{"by":1,"low":5,"ace":7}},"black":{"1":{"by":0,"low":3,"ace":3}}},"pending":null,"places":null,"last":{"n":38,"seat":1,"what":"build","colour":"black","base":2,"card":"clubs-3#1"},"zones":{"red-deck":{"kind":"pile","owner":null,"face":"down","items":["hearts-9#1","diamonds-6#1","diamonds-4#1","hearts-7#1","diamonds-10#1","hearts-3#1","hearts-8#1","diamonds-5#1","hearts-4#1","hearts-2#1"],"shown":{},"seen":{}},"red-discard":{"kind":"pile","owner":null,"face":"up","items":["hearts-10#1","hearts-j#1","diamonds-7#1","diamonds-9#1","diamonds-j#1"],"shown":{},"seen":{}},"black-deck":{"kind":"pile","owner":null,"face":"down","items":["spades-8#1","spades-6#1","spades-5#1","spades-9#1","spades-10#1","spades-2#1","clubs-2#1","clubs-j#1","clubs-7#1"],"shown":{},"seen":{}},"black-discard":{"kind":"pile","owner":null,"face":"up","items":["clubs-9#1","spades-4#1","clubs-8#1","spades-j#1"],"shown":{},"seen":{}},"hand@0":{"kind":"hand","owner":0,"face":"owner","items":["diamonds-3#1","clubs-10#1"],"shown":{},"seen":{}},"leaders@0":{"kind":"row","owner":0,"face":"up","items":["clubs-k#1"],"shown":{},"seen":{}},"won@0":{"kind":"pile","owner":0,"face":"down","items":["spades-q#1"],"shown":{},"seen":{}},"red@0":{"kind":"row","owner":0,"face":"up","items":["diamonds-8#1","hearts-5#1","hearts-6#1","hearts-a#1"],"shown":{},"seen":{}},"black@0":{"kind":"row","owner":0,"face":"up","items":[],"shown":{},"seen":{}},"hand@1":{"kind":"hand","owner":1,"face":"owner","items":["clubs-a#1","diamonds-a#1"],"shown":{},"seen":{}},"leaders@1":{"kind":"row","owner":1,"face":"up","items":["hearts-k#1"],"shown":{},"seen":{}},"won@1":{"kind":"pile","owner":1,"face":"down","items":["diamonds-k#1"],"shown":{},"seen":{}},"red@1":{"kind":"row","owner":1,"face":"up","items":[],"shown":{},"seen":{}},"black@1":{"kind":"row","owner":1,"face":"up","items":["clubs-5#1","clubs-6#1","clubs-4#1","spades-a#1"],"shown":{},"seen":{}},"hand@2":{"kind":"hand","owner":2,"face":"owner","items":["diamonds-2#1","spades-3#1"],"shown":{},"seen":{}},"leaders@2":{"kind":"row","owner":2,"face":"up","items":["diamonds-q#1","spades-k#1"],"shown":{},"seen":{}},"won@2":{"kind":"pile","owner":2,"face":"down","items":[],"shown":{},"seen":{}},"red@2":{"kind":"row","owner":2,"face":"up","items":[],"shown":{},"seen":{}},"black@2":{"kind":"row","owner":2,"face":"up","items":["spades-7#1","clubs-3#1"],"shown":{},"seen":{}}},"first":1,"turn":2,"phase":"draw"}
+ }
+}

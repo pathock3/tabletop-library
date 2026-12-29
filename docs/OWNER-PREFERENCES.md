@@ -7,6 +7,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - **Cards use the whole screen.** Battle cards and hand cards are as big as the screen allows and the same size as each other, battle cards reaching the top edge, the hand running off the bottom edge. Fill every gap before adding anything else.
 - **Never lose what already works.** Before changing a screen, list what it shows (icons, counts, rails, decks) and keep all of it. If he says "we already did this", find it in git history and restore it.
 - **Few settings, few words.** One good default for most players beats a setting; no sentence that explains what a button or a screen already shows (December 27, 2026).
+- **How the pieces lie on the table is part of a game's design** (December 29, 2026). Before building a screen, work out from the rules what the real table looks like (who sits where, what runs between them, what shape it makes) and show that, never a list or panels of the same facts. If the rules leave it open, ask.
 - **Quick notes are short and sit on the right**, never a long sentence on the board.
 - **Draw piles are card-sized and animate**: a card flies out face down, then flips.
 

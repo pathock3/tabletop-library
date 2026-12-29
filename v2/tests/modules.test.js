@@ -69,6 +69,10 @@ test('deck52: 52 cards and jokers, ranks, suits, colours and faces that draw', (
   assert.deepEqual(TL.components.checkFaces(game), []);
   const big = TL.deck52.make({ look: 'big', back: 'red' });
   assert.deepEqual(TL.components.checkFaces({ id: 'b', components: big.components, faces: big.faces }), []);
+  const half = TL.deck52.make({ split: true, ranks: ['a', '7'], decks: 2, back: { red: { fill: '#a00', mark: '<path d="M0 0H9"/>' } } });          // (the red and the black cards as two decks, each with its back)
+  assert.deepEqual([half.components.length, ...new Set(half.components.map(c => c.deck + ' ' + c.back))], [8, 'black black-back', 'red red-back']); assert.deepEqual(TL.components.checkFaces({ id: 'h', components: half.components, faces: half.faces }), []);
+  assert.deepEqual(TL.deck52.ids({ suits: ['spades'], ranks: ['j', '2'], decks: 2 }), ['spades-j#1', 'spades-j#2', 'spades-2#1', 'spades-2#2']);
+  for (const id of TL.deck52.ids()) assert.ok(!/[♠♥♦♣]/.test(TL.deck52.svg(id)), 'suits are drawn: a tablet may show the letters as emoji');
 });
 
 test('melds: sets, runs with aces high or low, wilds, and finding melds in a hand', () => {

@@ -1,0 +1,134 @@
+/* =====================================================================
+   Zombie Force 2: its table, laid out from the engine's parts (engine/scene.js). Sizes and colours: theme.js.
+   The table is laid as it is played (Patrick, December 29, 2026: "the way that they're arranged is really important to the game"): everybody's base is a corner, you at the bottom,
+   and between two neighbours run two tracks side by side, a red and a black one, each the way for one of them to the other. All the bridges together make a triangle, or a square.
+   Tap a card in your hand to choose it: what it can do now stands under the hand, and the track it goes to lights up (a tap there does the same).
+   ===================================================================== */
+const ZombieTable = (() => {
+  const D = GAME_DATA, E = ZombieRules, at = (n, i) => n + '@' + i, SYM = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' }, LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']];
+  const cls = (...a) => a.filter(Boolean).join(' '), items = (v, z) => (v.zones[z] || { items: [] }).items, seen = p => typeof p === 'string' && p[0] !== '?', you = n => n === 'You', whose = n => (you(n) ? 'your' : n + '’s'), big = x => x[0].toUpperCase() + x.slice(1);
+  const called = p => ({ 1: 'Ace', 11: 'Jack' }[E.rank(p)] || E.rank(p));
+  const chosen = t => { const v = t.view; return v.phase === 'play' && t.v.pick && items(v, at('hand', t.me)).includes(t.v.pick) ? t.v.pick : null; };
+  const px = n => Math.round(n * 10) / 10 + 'px', card = (t, p, look, o) => t.playing(p, Object.assign({ face: 'big', look }, o)), back = (t, c, look, o) => t.playing('?', Object.assign({ back: ZombiePieces.BACKS[c], look: cls(c, look) }, o));
+
+  // ---------------- where everything lies (engine/scene-cards.js: TL.scene.ring) ----------------
+  function plan(t, seats, me) {
+    const wide = t.W > t.H && t.W >= 700, phone = t.W < 560, W = wide ? t.W - 392 : t.W - 24, H = wide ? t.H - 86 : t.H - (phone ? 300 : 372);
+    return TL.scene.ring({ W, H, seats, me, base: [seats === 2 ? Math.min(W, phone ? 330 : 460) : phone ? 96 : 176, phone ? 96 : 134], lanes: { red: -1, black: 1 }, slots: D.high - D.low + 1, max: phone ? 38 : 62, end: phone ? 11 : 20 });
+  }
+  // ---------------- a base, and the two tracks that lead into it ----------------
+  // where the chosen card would go: { base, colour, tap }
+  function goes(t) {
+    const v = t.view, p = chosen(t), c = p && E.colour(p); if (!p) return []; const b = E.site(v, t.me, p), j = E.jackHits(v, t.me, p);
+    return [b && { base: b.base, colour: b.colour, tap: 'build-' + p }, E.match(v, t.me, p) && { base: t.me, colour: c, tap: 'defend-' + p }, j && { base: j.base, colour: j.colour, tap: 'jack-' + p }].filter(Boolean);
+  }
+  function track(t, P, base, c) {
+    const v = t.view, B = v.bridges[c][base], K = P.lane(c, base), here = items(v, at(c, base)), go = goes(t).find(g => g.base === base && g.colour === c), who = B ? [] : E.builders(v, c, base), mine = who.includes(t.me) && !v.out.includes(t.me), num = p => (E.isAce(p) && B ? B.ace : E.rank(p));
+    const strip = t.box([t.row(who.map(i => t.token('', { look: 'dot', style: { '--c': D.colours[i][1] } })), 'who'), t.text('›', 'tip')], Object.assign({ look: cls('track', c, B ? 'built' : '', mine ? 'mine' : '', go ? 'go' : '', v.last && v.last.colour === c && v.last.base === base ? 'just' : ''), key: `track-${c}-${base}`,
+      label: `The ${c} ${B ? 'bridge' : 'Worksite'} from ${t.names[K.from]} to ${t.names[base]}`, style: { left: px(K.mid[0] - K.length / 2), top: px(K.mid[1] - K.thick / 2), width: px(K.length), height: px(K.thick), transform: `rotate(${Math.round(K.turn * 10) / 10}deg)` } }, go ? { tap: go.tap } : {}));
+    // a Worksite has a place for every number; a bridge is its straight, from one base to the other
+    const cards = B ? here.slice().sort((a, b) => num(a) - num(b)).map(p => card(t, p, 'on')) : Array.from({ length: D.high - D.low + 1 }, (_, i) => { const r = D.low + i, p = here.find(x => num(x) === r); return p ? card(t, p, 'on') : t.text(String(r), { look: 'no', key: `no-${c}-${base}-${r}` }); });
+    return [strip, t.spread(cards, { line: K.line, card: K.card, key: `cards-${c}-${base}` })];
+  }
+  function base(t, P, i) {
+    const v = t.view, out = v.out.includes(i), n = E.taken(v, i), turn = v.turn === i && ['draw', 'play', 'keep'].includes(v.phase), [x, y] = P.at(i), own = i === t.me, side = E.COLOURS.slice().sort((a, b) => P.lane(a, i).mid[0] - P.lane(b, i).mid[0]);          // (each Leader on the side its enemy comes from)
+    const lead = c => { const p = items(v, at('leaders', i)).find(p => E.colour(p) === c); return p ? card(t, p, 'leader') : t.box(t.text('taken', 'gone'), 'leader empty'); };
+    return t.col([t.text(`**${own && you(t.names[i]) ? 'You' : t.names[i]}**${out ? ' · out' : ''}`, 'name'), t.row([lead(side[0]), t.col([t.text('★'.repeat(v.wins[i]) + '☆'.repeat(D.wins - v.wins[i]), 'stars'), t.text(`**${n}**`, 'got'), t.text('captured', 'cap')], 'mid'), lead(side[1])], 'leaders')],
+      { look: cls('base', turn ? 'turn' : '', out ? 'out' : '', own ? 'own' : ''), key: 'base-' + i, style: { '--c': D.colours[i][1], left: px(x - P.base[0] / 2), top: px(y - P.base[1] / 2), width: px(P.base[0]), height: px(P.base[1]) } });
+  }
+
+  // ---------------- your hand, the two decks and what the chosen card can do ----------------
+  function told(t) {
+    const L = t.view.last; if (!L) return ' '; const n = t.names[L.seat], y = you(n), v = (a, b) => `${n} ${y ? a : b}`;
+    return { draw: () => v('drew', 'drew') + ` a ${L.colour} card`, build: () => v('added', 'added') + ` a ${L.colour} ${called(L.card)} on the way to ${whose(t.names[L.base])} base`, defend: () => v('removed', 'removed') + ` a ${L.colour} ${called(L.card)} from the way to ${y ? 'your' : 'their'} base`,
+      jack: () => v('cleared', 'cleared') + ` the ${L.colour} Worksite into ${L.base === L.seat && !y ? 'their' : whose(t.names[L.base])} base with a Jack`, exchange: () => v('exchanged', 'exchanged') + ` the ${L.colour && E.colour(L.card)} ${called(L.card)} for a ${L.colour} card`, discard: () => v('discarded', 'discarded') + ` the ${E.colour(L.card)} ${called(L.card)}`,
+      bridge: () => v('built', 'built') + ` a bridge and captured ${whose(t.names[L.base])} ${L.colour} leader${L.gone ? `. ${big(t.names[L.base])} ${you(t.names[L.base]) ? 'are' : 'is'} out!` : ''}` }[L.what]();
+  }
+  function deeds(t) {
+    const v = t.view, p = chosen(t); if (v.phase === 'keep' && t.mine.includes(v.turn)) return t.row(v.pending.lows.map(low => t.button(`${low} to ${low + E.length(v) - 1}`, { look: 'go', tap: 'keep-' + low })), 'deeds');
+    if (!p) return t.row([], 'deeds'); const b = E.site(v, t.me, p), m = E.match(v, t.me, p), j = E.jackHits(v, t.me, p), why = E.exchangeable(v, t.me, p), done = b && E.straights(v, p, b.colour, b.base).length;
+    return t.row([
+      b ? t.button(done ? 'Complete the bridge!' : 'Build', { look: 'go', tap: 'build-' + p, note: `to ${whose(t.names[b.base])} base` }) : null,
+      m ? t.button('Defend', { look: b ? '' : 'go', tap: 'defend-' + p, note: `remove their ${called(p)}` }) : null,
+      j ? t.button('Clear Worksite', { look: 'go', tap: 'jack-' + p, note: `into ${whose(t.names[j.base])} base` }) : null,
+      why ? E.COLOURS.map(c => t.button('Exchange', { look: 'x' + c, tap: `exchange-${p}-${c}`, note: `for a ${c} card` })) : null,
+      t.button('Discard', { tap: 'discard-' + p, confirm: 'Tap again' }),
+    ], 'deeds');
+  }
+  function hint(t) {
+    const v = t.view, mine = t.mine.includes(v.turn), p = chosen(t); if (!mine) return told(t);
+    if (v.phase === 'draw') return (v.last && !t.mine.includes(v.last.seat) ? told(t) + '. ' : '') + 'Draw a red or a black card.'; if (v.phase === 'keep') return 'Your straight is longer than you need. Which cards stay?';
+    if (!p) return 'Tap a card to play it.'; if (E.site(v, t.me, p) || E.match(v, t.me, p) || E.jackHits(v, t.me, p)) return ' ';
+    return E.isAce(p) ? 'An Ace can only complete a bridge.' : E.isJack(p) ? 'There is nothing for this Jack to clear.' : E.active(v, t.me, E.colour(p)) === null ? 'Every enemy leader of this colour is gone.' : 'This number is in your Worksite already.';
+  }
+  function hand(t) {
+    const v = t.view, deck = c => t.button('', { look: cls('deck', c), tap: 'draw-' + c, label: `Draw a ${c} card`, key: 'deck-' + c, kids: [back(t, c, 'pile', { key: c + '-deck', piece: c + '-deck' }), t.text(String(items(v, c + '-deck').length), 'left')] });
+    const held = items(v, at('hand', t.me)).filter(seen).slice().sort((a, b) => (E.colour(a) === 'red' ? 1 : 0) - (E.colour(b) === 'red' ? 1 : 0) || E.rank(a) - E.rank(b)), can = v.phase === 'play' && t.mine.includes(v.turn);
+    return t.col([t.text(hint(t), 'hint'), t.row([deck('black'), t.row(held.map(p => card(t, p, cls('held', can ? 'can' : '', chosen(t) === p ? 'sel' : ''), can ? { run: () => { t.v.pick = t.v.pick === p ? null : p; } } : {})), 'cards'), deck('red')], 'hand'), deeds(t)], 'dock');
+  }
+  function screen(t) {
+    const v = t.view, me = t.me < 0 ? 0 : t.me, P = plan(t, v.seats, me), all = [...Array(v.seats).keys()], mine = t.mine.includes(v.turn), done = v.phase === 'scored' || v.phase === 'over', name = t.names[v.turn], first = done && v.places[0];
+    return t.screen([
+      t.bar([t.menuButton('menu'), t.title(done ? 'The match is over' : mine ? (you(name) ? 'Your turn' : name + '’s turn') : name + ' is thinking…', { look: 'say', note: `Match ${v.match} · first to ${D.wins}` }), t.button('Discards', { look: 'heap', open: 'heap' })]),
+      t.box([all.flatMap(i => E.COLOURS.flatMap(c => track(t, P, i, c))), all.map(i => base(t, P, i))], { look: 'field n' + v.seats, style: { width: px(P.W), height: px(P.H) } }),
+      done ? t.col([t.title(you(t.names[first]) ? 'You win the match!' : t.names[first] + ' wins the match!', 'won'), t.text(v.places.map(i => `${t.names[i]}: ${E.taken(v, i)}`).join(' · ') + ' leaders captured', 'hint'),
+        v.phase === 'over' ? t.row([t.button('Play again', { look: 'go', do: 'again' }), t.button('Main menu', { do: 'home' })], 'deeds') : t.row([t.button('Next match', { look: 'go', tap: 'next' })], 'deeds')], 'dock') : hand(t),
+    ], { look: 'play' });
+  }
+
+  // ---------------- the main menu ----------------
+  function choices(t) { const k = t.keep('choices', {}) || {}; return { n: [2, 3, 4].includes(k.n) ? k.n : 3, who: k.who === 'here' ? 'here' : 'bots', level: LEVELS.some(([id]) => id === k.level) ? k.level : 'medium' }; }
+  function start(t, online) { const c = choices(t), here = c.who === 'here' && !online; return { players: Array.from({ length: c.n }, (_, i) => (here ? { kind: 'human', name: 'Player ' + (i + 1) } : i ? { kind: 'bot', level: c.level, name: D.names[i - 1] } : { kind: 'human', name: 'You' })) }; }
+  function front(t) {
+    const c = choices(t), kept = t.savedGame(), going = !!kept && !kept.over, put = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) }), again = going ? 'Tap again for a new game' : undefined;
+    return t.screen([
+      t.library('back'), t.box([t.art('invasion', [], 'invasion'), t.title('ZOMBIE FORCE **2**', { look: 'logo', note: D.subtitle })], 'scene'), t.text(D.tagline, 'tagline'),
+      t.col([
+        t.choice(c.n, [2, 3, 4].map(n => [n, n + ' players']), n => put({ n })), t.text(c.n === 3 ? 'The best number' : ' ', 'small'),
+        t.choice(c.who, [['bots', 'Computers'], ['here', 'One iPad']], who => put({ who })), c.who === 'bots' ? t.choice(c.level, LEVELS, level => put({ level })) : null,
+        going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
+        t.button('Play', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: again }), t.button('Play online', { look: 'big', do: 'versus', confirm: again }),
+        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })], 'two'),
+      ], 'stack'), t.credits(),
+    ], { look: 'front', whole: true, grow: 1.4 });
+  }
+
+  // ---------------- the pop-ups ----------------
+  const how = n => `# How to play Zombie Force 2
+Build bridges into the other bases and capture their leaders before they capture yours.
+- **Your turn**: draw a red or a black card, then play or discard one. You always end with two cards.
+- **Build**: put a card (2 to 10) in your Worksite of its colour. Red goes to the right, black to the left.
+- **A bridge** is a straight of ${D.straight[n]} cards with ${n} players (${[2, 3, 4].map(k => `${D.straight[k]} with ${k}`).join(', ')}). It captures the leader of that colour, and your Worksite moves on to the next base. The player there builds on it too: whoever finishes it first gets the leader.
+- **Defend**: throw a card away to remove the same number and colour from a Worksite into your own base.
+- **Ace**: any number, but only to complete a bridge. If you have no Worksite of its colour left, use it on the other one.
+- **Jack**: clears the Worksite of its colour into your base. If a bridge stands there already, it clears the one on the other side of it.
+- **Exchange**: before you play, you may swap a card for a new one of either colour, as often as you like, if it is an Ace or a Jack, if its number is in your Worksite already, or if every enemy leader of its colour is gone.
+- **Out**: whoever has lost both leaders is out. Their bridges stay.
+- **The match** ends when one player is left. The most captured leaders win, even if you are out. If it is a tie, whoever survived longest wins.
+- **The game**: the first to win ${D.wins} matches.
+# Tips
+- There are two of each number in each colour. Keep track of them.
+- 5 to 7 fit the most straights. 2 and 10 fit only one.
+- Two of the same card in your hand? Play one soon, and exchange the other on your next turn.`;
+  function heap(t) {
+    const v = t.view, of = c => items(v, c + '-discard').slice().sort((a, b) => E.rank(a) - E.rank(b));
+    return { kids: [t.title('Discards'), ...E.COLOURS.map(c => t.col([t.text(`**${big(c)}**`), t.row(of(c).length ? of(c).map(p => card(t, p, 'mini', { piece: undefined, key: 'heap-' + p })) : [t.text('None yet')], 'heaprow')], 'heapcol')), t.button('Close', { look: 'go', close: true })] };
+  }
+  const sheets = { how: t => ({ kids: [t.page(how(t.view && t.view.seats ? t.view.seats : choices(t).n)), t.button('Got it', { look: 'go', close: true })] }), heap };
+  const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { do: 'again', confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
+
+  // ---------------- the drawings ----------------
+  const zombie = (x, y, s, shirt, skin = '#8fc46a') => `<g transform="translate(${x} ${y}) scale(${s})" stroke="#131a14" stroke-width="2.5" stroke-linejoin="round"><path d="M-15 0L-13 -30H13L15 0Z" fill="#3c4558"/><path d="M-17 -26L-15 -62H15L17 -26L9 -30L3 -24L-5 -30Z" fill="${shirt}"/><path d="M-13 -58L-40 -66L-42 -58L-14 -46ZM13 -58L44 -70L46 -61L15 -46Z" fill="${skin}"/><path d="M-15 -66Q-17 -96 1 -96Q18 -95 15 -66Q0 -58 -15 -66Z" fill="${skin}"/><circle cx="-6" cy="-80" r="5" fill="#fff"/><circle cx="7" cy="-81" r="6.500" fill="#fff"/><circle cx="-5" cy="-79" r="1.500"/><circle cx="8" cy="-80" r="1.800"/><path d="M-7 -69H8M-3 -72V-66M3 -72V-66" fill="none"/></g>`;
+  // zombies come over a bridge towards a base at night
+  const invasion = () => `<svg viewBox="0 0 620 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="zfSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12201c"/><stop offset="1" stop-color="#5d8a3a"/></linearGradient></defs><rect width="620" height="330" fill="url(#zfSky)"/><circle cx="500" cy="122" r="44" fill="#e9f5c4"/>
+    <path d="M0 330V214L40 196V170H64V196H100V160H128V214L176 236V330ZM620 330V206L584 196V166H556V200H520V176H492V214L446 236V330Z" fill="#0c1512"/><g fill="#ffcf4a"><path d="M44 206h12v14h-12zM108 176h10v14h-10zM562 182h12v14h-12zM500 192h10v14h-10z"/></g>
+    <path d="M150 254Q310 214 470 254V276Q310 238 150 276Z" fill="#7a5533" stroke="#131a14" stroke-width="4"/>${Array.from({ length: 13 }, (_, i) => { const x = 164 + i * 24.300, y = 234 + Math.pow((x - 310) / 160, 2) * 20; return `<path d="M${x} ${y}V${y + 22}" stroke="#131a14" stroke-width="3"/>`; }).join('')}
+    ${zombie(212, 252, .92, '#b3202f')}${zombie(302, 242, 1.050, '#4f7fb8', '#a3cf74')}${zombie(398, 250, .92, '#c98a2e')}<path d="M0 330V306Q90 292 170 312T360 306T620 300V330Z" fill="#0a100e"/></svg>`;
+
+  return {
+    versus: { now: true, start: t => start(t, true) },
+    css: typeof ZombieTheme === 'string' ? ZombieTheme : '', art: { invasion }, front, screen, sheets, menu, motion: { ms: 480 },
+    won(t) { const v = t.view, w = v.places && v.places[0]; if (!v.places) return null; const over = v.phase === 'over', n = t.names[w]; return { key: `won-${v.match}`, lost: !t.mine.includes(w), small: !over, words: you(n) ? 'You win!' : n + ' wins!', note: over ? `${D.wins} matches won` : `Match ${v.match}` }; },
+    settings: ['sound'], resets: [{ id: 'game' }, { id: 'choices', note: 'The players on the main menu', keys: ['look-choices'] }],
+  };
+})();

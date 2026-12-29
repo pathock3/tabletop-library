@@ -34,6 +34,22 @@ test('main menus: How to play and then Settings are buttons, once each and witho
     assert.ok(!/(^|[;\s])(position|top|left|padding|font|font-size|font-weight|height|min-height|border-radius)\s*:/.test(own), id + ': its shape and place are the engine’s (.t-lib in scene.js); a game gives its colours');
   }
 });
+test('table layouts: a playing card: its face, its back when it is hidden, and both when it can turn over (t.playing)', () => {
+  const { TL } = world(null), S = TL.scene, draw = (card, o) => S.drawPart('playing', Object.assign({ card }, o), { draw: () => '' }); assert.ok(S.parts().includes('playing'));
+  assert.equal(draw('hearts-7#1').cls, 'red'); assert.match(draw('hearts-7#1').inner, />7</); assert.equal(draw('?1').cls, 'back'); assert.doesNotMatch(draw('?1').inner, /<text/); assert.notEqual(draw('spades-q#1', { face: 'big' }).inner, draw('spades-q#1').inner);
+  const d = draw('spades-2#1', { down: true, back: 'red' }); assert.equal(d.cls, 'black down'); assert.match(d.inner, /t-pcside other/); assert.match(d.inner, /#a3172f/); assert.match(S.cards.css, /prefers-reduced-motion/);
+});
+test('table layouts: cards arranged in any way: a row that fits, a fan, a line, places of your own (t.spread), and players around the table with lanes between them (TL.scene.ring)', () => {
+  const { TL } = world(null), S = TL.scene, P = (n, o) => S.cards.places(n, Object.assign({ card: 63 }, o)); assert.ok(S.parts().includes('spread'));
+  assert.equal(P(3, { row: { gap: 7 } }).W, 203); assert.equal(P(5, { row: { w: 200 } }).W, 200); const F = P(3, { fan: { w: 200, turn: 10 } }).at; assert.equal(F.map(x => x[2]).join(), '-10,0,10'); assert.ok(F[0][1] > F[1][1]);
+  assert.equal(JSON.stringify(P(2, { line: { from: [0, 0], to: [100, 40] } }).at), '[[25,10,0],[75,30,0]]');
+  const html = S.drawPart('spread', { kids: [{ is: 'x' }, null, { is: 'y' }], card: 63, at: [[50, 60, 0], [1, 1], [90, 60, 5]] }, { draw: k => `<${k.is} ${JSON.stringify(k.style)}>` }); assert.equal(html.cls, 'over'); assert.match(html.inner, /<x .*"left":"18.5px","top":"16px".*<y .*"rotate":"5deg"/);
+  for (const n of [2, 3, 4, 6]) {
+    const R = S.ring({ W: 800, H: 800, seats: n, me: 1, base: [120, 100], lanes: { red: -1, black: 1 }, slots: 5 }); assert.ok(R.at(1)[1] > 700, 'you at the bottom'); if (n > 2) assert.ok(R.at(2)[0] < R.at(1 + n - 1)[0], 'the next one clockwise on your left');
+    const L = [...Array(n).keys()].flatMap(i => [R.lane('red', i), R.lane('black', i)]); for (const a of L) { assert.ok(a.card > 20 && a.length > 100); assert.ok(L.every(b => a === b || Math.hypot(a.mid[0] - b.mid[0], a.mid[1] - b.mid[1]) >= Math.min(a.thick, b.thick)), 'no two lanes lie over each other'); }
+    assert.deepEqual([R.lane('red', 0).from, R.lane('black', 0).from], [1, n - 1]);
+  }
+});
 test('table layouts: a thing with two sides turns over when `up` changes, and a front the screen no longer knows stays on it only while it turns away (t.sides)', () => {
   const { TL } = world(null), S = TL.scene, part = S.parts; assert.ok(part().includes('sides')); assert.match(S.sides.css, /backface-visibility: hidden/); assert.match(S.sides.css, /prefers-reduced-motion/);
   const c = { map: null, draw: n => (n ? String(n) : '') }, draw = p => S.drawPart('sides', p, c), seen = draw({ key: 'a', up: true, front: '<b data-n="4" data-key="x">7</b>', back: 'BACK' });
