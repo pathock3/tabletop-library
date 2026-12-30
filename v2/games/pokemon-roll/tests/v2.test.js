@@ -352,6 +352,17 @@ test('the Pokédex: a card\'s back is the place it has in the game now, wherever
   } finally { p.close(); }
 });
 
+test('the i on the map: the cards you have met at a place, a "?" for the others; Bill shows his three', { skip }, async () => {
+  const E = L.Engine, g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }); g.phase = 'map'; g.visitors = ['bill']; g.notes = []; const ids = g.decks[5].concat(g.discard[5] || []), one = ids[0], vap = Object.values(E.CARDS).find(c => c.name === 'Vaporeon'); g.sh[one] = 1;
+  const p = await onPage(0, { g, pb: null, noAuto: false }), put = (k, v) => p.w.localStorage.setItem('tl2-pokemon-roll-look-' + k, JSON.stringify(v)); try {
+    put('dexfound2', { [one]: [5] }); put('dexshiny', { [one]: 1 }); put('dexcards', { [vap.id]: 1 });
+    tap(p, p.d.querySelector('[data-key="at-L5"] .eye')); await later(80); const at = q => [...p.d.querySelectorAll('.glance ' + q)];
+    assert.equal(at('.glc').length, ids.length); assert.equal(at('.glq').length, ids.length - 1); assert.equal(at('.card').length, 1); assert.ok(at('.card')[0].classList.contains('shiny')); assert.match(at('.card')[0].textContent, new RegExp(E.CARDS[one].name)); assert.equal(at('.glkind').length, new Set(ids.map(i => E.CARDS[i].type)).size);
+    for (const i of ids.slice(1)) if (E.CARDS[i].name !== E.CARDS[one].name) assert.ok(!p.d.querySelector('.glance').textContent.includes(E.CARDS[i].name), 'a card you have not met is not named'); tap(p, button(p, /^OK$/)); await later(80);
+    tap(p, p.d.querySelector('.place.visitor .eye')); await later(80); const three = [...p.d.querySelectorAll('.glcards .glc')]; assert.equal(three.length, 3); assert.deepEqual(three.map(e => !!e.querySelector('.card.sil')), [false, true, true]); assert.deepEqual(three.slice(1).map(e => e.querySelector(':scope > .b').textContent), ['Jolteon', 'Flareon']); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
 test('"<^ or ^>": you pick a side, never the card both sides hit', { skip }, async () => {
   const E = L.Engine, id = n => Object.values(E.CARDS).find(c => c.name === n).id, g = E.newGame({ seed: 5, starter: 'bulbasaur', ai: 'normal' }), team = l => l.map(n => ({ id: id(n), sh: 0 })), P = 'Lickitung';
   const b0 = E._t.startBattle(g, 'loc', 'L1', team([P, 'Butterfree', P]), team([P, P, P])), side = k => b0.units.filter(u => u.side === k); g.phase = 'battle'; b0.cols = [0, 1, 2].map(i => [side(0)[i].uid, side(1)[i].uid]); b0.hand = [[], []]; E._t.startRound(g); const b = g.battle; b.gmReady = true; for (const u of b.units) { u.max = 20; u.hp = 9; }

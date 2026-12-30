@@ -179,7 +179,7 @@ const PokemonRollTable = (() => {
     const tile = (id, look, x, y, kids, o) => { lefts.push(x); return btn('', 'place ' + look, Object.assign({ key: 'at-' + id, kids, style: { left: x + 'px', top: y + 'px' }, _x: x, _y: y }, o)); };
     const square = (n, x, y, picture, words, o, info) => tile(n, 'visitor next', x, y, [box('vsc', picture), box('vbang', '!'), box('pl', box('b', words)), info], o);
     const tiles = [legend ? square('legend', lx - TILE / 2, ly - 92, pic(mon(legend, 0), 'dark'), 'Legendary!', menu ? {} : { run: t => t.open('told', { h: '✨ A legendary is hiding', p: C[legend].name + ' was spotted at ' + D.locations.find(l => l.id === C[legend].loc).name + '. Find it there and it can be yours.' }) }) : null].concat(all.concat(guests).map(n => {
-      if (n.kind === 'visitor') return square(n.id, sx - TILE / 2, sy - 92, pic(who(n.art)), n.name, go(n), eye(n.id, 'Who is here'));
+      if (n.kind === 'visitor') return square(n.id, sx - TILE / 2, sy - 92, A.hasScene(n.art) ? draw('portrait', n.art) : pic(who(n.art)), n.name, go(n), eye(n.id, 'Who is here'));
       const open = E.unlocked(g, n), done = n.kind !== 'loc' && g.done[n.id], [x, y] = at(n);
       if (n.kind === 'loc') return tile(n.id, 'deck' + (open ? '' : ' lock'), x - 62, y - 87, [deck(n.loc, 124), open ? null : box('lk', '🔒'), menu ? box('eye', 'i') : eye(n.id, 'What is left in this deck')], Object.assign({ label: n.name + ', ' + E.deckSize(g, n.loc) + ' cards' }, go(n)));
       const hid = !!slotOf(n) && secret(g, n);          // (a trainer is a square, so it cannot be mistaken for a place, a pile of cards)
@@ -583,8 +583,20 @@ const PokemonRollTable = (() => {
   const sheet = (kids, o) => ({ look: 'plain', kids: box('sheet' + (o && o.tall ? ' column' : ''), kids, Object.assign({ close: true, self: true }, o)) }), panel = (kids, look, style, key) => box('box' + (look ? ' ' + look : ''), kids, key ? { style, key } : { style }), h2 = (w, o) => text(w, 'h2', o), cap = (w, size) => text(w, 'hcap', size ? { style: { fontSize: size + 'px' } } : undefined);
   const COLUMN = w => ({ maxWidth: w + 'px', display: 'flex', flexDirection: 'column', gap: '12px' }), close = (words = 'Close', look = 'btn ghost') => btn(words, look, { close: true });
   const sprites = (list, px) => list.map(c => pic(mon(c.id, c.sh), 'pix', { style: { width: px } }));
-  const byType = m => Object.keys(m).sort((a, b) => m[b] - m[a] || (a < b ? -1 : 1)).map(k => box('eyerow', [box('tyb', el(k).icon, { style: { background: el(k).color } }), box('plainbox', box('b', k)), box('tycount', String(m[k]))]));
-  const count = ids => { const m = {}; for (const id of ids) m[C[id].type] = (m[C[id].type] || 0) + 1; return m; };
+  // what the Pokédex knows of the cards at a place (Patrick, December 30, 2026: "you can actually see at a glance what's in there, what you've encountered"): type by type, the cards you have met in the wild and a "?" for each of the others.
+  // The cards are as big as lets all of them show at once (w x h: the room there is); touch one to read it. It is shown shiny when it is shiny in this game and you have met a shiny one
+  function glCard(g, id, cw, known, named) {
+    const c = C[id], sh = known && !!(g.sh || {})[id] && !!(keep('dexshiny') || {})[id] ? 1 : 0, r = { width: cw + 'px' };
+    return known ? box('glc', card({ id, sh }, { cw, open: 'big', arg: { id, sh }, over: true }), { key: 'gl' + id, style: r }) : named ? box('glc', [card({ id, sh: 0 }, { cw, cls: 'sil', held: false }), box('b', c.name)], { key: 'gl' + id, style: r })
+      : box('glc', box('glq', '?', { style: { height: Math.round(cw * CH) + 'px', fontSize: cw * .6 + 'px', borderRadius: cw * .07 + 'px', background: el(c.type).color } }), { style: r });
+  }
+  function glance(g, ids, w, h) {
+    const by = {}, met = keep('dexfound2') || {}, knows = id => !!(met[id] || []).length; for (const id of ids) (by[C[id].type] = by[C[id].type] || []).push(id);
+    const kinds = Object.keys(by).sort((a, b) => by[b].length - by[a].length || (a < b ? -1 : 1)), high = cw => { const per = Math.max(1, Math.floor((w - 14) / (cw + 6))); let x = 0, row = 0, all = 0; for (const k of kinds) { const n = by[k].length, me = Math.max(118, 64 + 9.5 * k.length, Math.min(n, per) * (cw + 6) + 10), tall = Math.ceil(n / per) * (cw * CH + 6) + 50; if (x && x + me > w) { all += row; x = row = 0; } x += me + 8; row = Math.max(row, tall); } return all + row; };
+    let cw = Math.min(190, Math.floor((w - 14) / 2) - 6); const least = Math.min(84, Math.floor(((w - 8) / 2 - 10) / 2) - 6); while (cw > least && high(cw) > h) cw -= 2;
+    return box('glance', kinds.map(k => box('glkind', [box('glhead', [box('tyb', el(k).icon, { style: { background: el(k).color } }), box('b', k), box('tycount', String(by[k].length))]),
+      box('glcards', by[k].slice().sort((a, b) => knows(b) - knows(a) || (knows(a) ? C[a].level - C[b].level : 0)).map(id => glCard(g, id, cw, knows(id))))], { key: 'kind-' + k })));
+  }
   const dexList = () => { const by = {}; for (const c of Object.values(C)) if (c.dex && (!by[c.dex] || c.level < by[c.dex].level)) by[c.dex] = c; return by; }, dexNums = () => Object.keys(dexList()).map(Number).sort((a, b) => a - b);
   const sheets = {
     status: (t, x) => { const b = t.view.g.battle, u = b && E.U(b, x.uid); if (!u) return null; const on = statuses(u), list = x.k ? on.filter(q => q[0] === x.k) : on;
@@ -651,17 +663,19 @@ const PokemonRollTable = (() => {
     eye(t, x) {
       const g = t.view.g, n = node(x.id), H = viewH(t);
       if (n.kind === 'loc') {
-        const drawn = g.decks[n.loc] || [], disc = g.discard[n.loc] || [], here = count(drawn.concat(disc));
-        if (x.back) return sheet(panel([h2(n.name), box('bigpile', deck(n.loc, 120, { count: 1, plain: true })), box('eyelist', byType((g.deck0 && g.deck0[n.loc]) || here)), btn('‹ Back', 'btn alt', { open: 'eye', arg: { id: x.back } })], 'hbox', { height: 'auto', maxHeight: '92vh', overflow: 'auto' }));
-        const rows = byType(here);
-        return sheet(panel([box('infoi', 'i'), h2(n.name), box('locrow', [box('loccol', [box('bigpile', deck(n.loc, 200, { count: drawn.length + disc.length })), box('piles', [[drawn.length, 'in the draw pile'], [disc.length, 'in the discard pile']].map(([k, w]) => box('pbox', [box('b', String(k)), box('words', w)]))), cap('When the draw pile runs out, the discard pile is shuffled back in.', 17)]),
-          box('loccol', [box('hcap', [box('b', lvRange(n.loc)), ' · every card here, by type'], { style: { fontSize: '19px' } }), box('eyelist locgrid', rows.length ? rows : cap('Nothing left here.'))])])], 'hbox locinfo'));
+        const drawn = g.decks[n.loc] || [], disc = g.discard[n.loc] || [];
+        const ids = x.back ? Object.values(C).filter(c => c.loc === n.loc && !c.legend).map(c => c.id) : drawn.concat(disc), W = Math.min(t.W * .96, 1080) - 44;
+        return sheet(panel([box('loctop', [box('bigpile', deck(n.loc, 88, { count: x.back ? 1 : ids.length, plain: !!x.back })), box('loctx', [h2(n.name), cap(lvRange(n.loc) + (x.back ? ' · every card with this back' : ''), 18), x.back ? null : box('piles', [[drawn.length, 'in the draw pile'], [disc.length, 'in the discard pile']].map(([k, w]) => box('pbox', [box('b', String(k)), box('words', w)])))])]),
+          ids.length ? glance(g, ids, W, H * .94 - (x.back ? 280 : 290)) : cap('Nothing left here.'), x.back ? null : cap('When the draw pile runs out, the discard pile is shuffled back in.', 16), x.back ? btn('‹ Back', 'btn alt', { open: 'eye', arg: { id: x.back } }) : close('OK', 'btn')], 'hbox locinfo'));
       }
       if (!x.slot && slotOf(n) && secret(g, n)) {          // one of several trainers: how many there could be, and the ones you have met
         const sl = SLOTS[slotOf(n)], seen = keep('trainers-seen') || {};
         return sheet(panel([box('infoi', 'i'), h2(sl.name), box('oneof', ['One of ', box('b', String(sl.ids.length)), ' possible trainers. You will find out who when it opens.']), box('slotrow', sl.ids.map(id => (seen[id] ? btn('', 'slotc', { key: id, kids: [pic(who(node(id).art || id), 'pix'), box('b', node(id).name)], open: 'eye', arg: { id, slot: x.id } }) : box('slotc unk', [box('q', '?'), box('b', '?')])))), text(sl.ids.some(id => seen[id]) ? 'Tap one you have met to see their team.' : 'You have not met any of them yet.', 'hcap', { style: { fontSize: '16px', marginTop: '10px' } }), close('OK', 'btn')], 'hbox', { height: 'auto', maxWidth: '560px' }));
       }
-      if (n.kind === 'visitor') { const d = D.specials.defs[n.special] || {}; return sheet(panel([box('infoi', 'i'), face(n) ? pic(face(n), 'pix infospr') : null, h2(n.name), cap(d.info || d.say || '', 21)], 'hbox', { height: 'auto', maxWidth: '520px' })); }
+      if (n.kind === 'visitor') {          // a visitor: the very cards you will fight. One you have met is shown; of another, Bill's guests give away their names, the Dojo's nothing
+        const d = D.specials.defs[n.special] || {}, ids = E.visitorCards(n.special, g), cw = Math.floor(Math.max(90, Math.min(230, (Math.min(t.W * .96, 860) - 56) / Math.max(1, ids.length) - 12, (H - 400) / CH)));
+        return sheet(panel([A.hasScene(n.art) ? box('tscene', draw('portrait', n.art), { style: { width: '150px', height: '150px', borderRadius: '18px', margin: '0 auto' } }) : face(n) ? pic(face(n), 'pix infospr') : null, h2(n.name), box('glcards', ids.map(id => glCard(g, id, cw, !!(keep('dexcards') || {})[id], !!d.cards))), cap(d.info || d.say || '', 19), close('OK', 'btn')], 'hbox', { height: 'auto', maxHeight: '94vh', overflow: 'auto', maxWidth: 'min(96vw, 860px)', width: 'fit-content' }));
+      }
       // a trainer: the backs of their cards, in the order they play (one you have seen them put down is face up), as big as the screen allows
       const team = seenTeam(g, n), nT = Math.max(1, team.length), Wa = Math.min(t.W * .96, 1000) - 72, Hs = H * .92, gap = 12, s = Math.round(Math.max(150, Math.min(320, t.W * .42, Hs * .3))), nameH = Math.round(Math.max(34, Math.min(54, s / 5.2))), room = Hs - s - nameH * 1.5 - 70;
       let w = 40; for (let r = 1; r <= 3; r++) { const per = Math.ceil(nT / r), q = Math.floor(Math.min(250, (Wa - (per - 1) * gap) / per, (room - (r - 1) * gap) / r / 1.42)); if (q > w) w = q; }
