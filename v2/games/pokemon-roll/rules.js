@@ -1009,6 +1009,8 @@ const Engine = (() => {
     }
     finishRound(s);
   }
+  // a choice between groups of cards ("<^ or ^>"): each with the one card only it has, which names it; null when every choice is a single card
+  function sidesOf(b) { const k = b.ask; if (!k || k.kind || k.pickN || k.what === 'ditto' || !k.opts.some(o => o.length > 1)) return null; const own = o => o.find(id => k.opts.every(q => q === o || !q.includes(id))); return k.opts.every(o => own(o) !== undefined) ? k.opts.map(o => ({ all: o, tgt: own(o) })) : null; }
   // for the computer playing the player's side: the choice the game would make
   function autoChoice(b) {
     if (b.ask && (b.ask.kind === 'yn' || b.ask.kind === 'alloc')) return null;
@@ -1421,6 +1423,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { inOrder, sigLine, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { inOrder, sidesOf, sigLine, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

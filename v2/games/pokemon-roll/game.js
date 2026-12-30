@@ -234,6 +234,7 @@ const PokemonRollGame = (() => {
       if (k.kind === 'yn') { out.push(A({ t: 'decide', yes: true }, { button: 'Dodge!' })); out.push(A({ t: 'decide', yes: false }, { button: 'Take it' })); }
       else if (k.kind === 'alloc') for (const o of k.opts) out.push(A({ t: 'alloc', tgt: o[0] }, { tap: unitPiece(E.U(b, o[0])), label: 'Give ' + name(E.U(b, o[0]).id) + ' one' }));
       else if (k.pickN) for (const o of k.opts) out.push(A({ t: 'choose', tgts: o.slice() }, { button: 'Choose ' + k.pickN, label: o.map(u => name(E.U(b, u).id)).join(' + ') }));
+      else if (E.sidesOf(b)) for (const q of E.sidesOf(b)) out.push(A({ t: 'choose', tgt: q.tgt }, { tap: unitPiece(E.U(b, q.tgt)), label: q.all.map(u => name(E.U(b, u).id)).join(' + ') }));          // (a card both sides have would not say which)
       else for (const uid of [...new Set([].concat(...k.opts))]) out.push(A({ t: 'choose', tgt: uid }, { tap: unitPiece(E.U(b, uid)), label: name(E.U(b, uid).id) }));
       return out;
     }

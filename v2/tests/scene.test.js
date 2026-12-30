@@ -365,6 +365,7 @@ test('table layouts: a card tapped once shows what it can do and tapped again do
     const card = () => $('.wildbox.mine .t-card.can'), t = p.w.APP.table.t; let shown = null; p.w.Element.prototype.animate = function () { if (/t-rise/.test(this.className)) shown = this.textContent; return { finished: Promise.resolve(), cancel() {}, pause() {} }; };
     tap(p, card()); assert.ok($('.t-card.sel')); assert.ok(button(p, /^Put \d/), 'what it can do is beside it'); assert.equal(st().magic, 5, 'one tap only shows it'); tap(p, $('.wildbox.mine .t-card.sel')); assert.ok(st().magic < 5); tips();
     t.fx([{ kind: 'rise', of: $('.fighter').closest('[data-key]').dataset.key, text: '−30' }]); assert.equal(shown, '−30'); assert.ok($('.t-rise'));
+    t.fx([{ kind: 'confetti', n: 5, ms: 100, high: true, colours: ['#f00'] }]); assert.equal(p.d.querySelectorAll('.t-bits i').length, 5); await new Promise(r => setTimeout(r, 400)); assert.ok(!$('.t-bits'), 'gone once it has fallen: turning the device would show it again');
     tap(p, button(p, /^End turn/)); if ($('.t-button.end.armed')) tap(p, $('.t-button.end')); assert.notEqual(st().turn, undefined); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

@@ -262,7 +262,7 @@ const PokemonRollTable = (() => {
       if (S.railP) { const full = Math.min(640, across, Math.floor((S.H - 12) / 2 / CH)), left = S.H - S.HEAD - Math.ceil(2 * full * CH) - 22, peek = Math.round(S.fcw * CH * .42) + 6; S.low = Math.max(0, S.HH - Math.max(peek, left)); S.HH -= S.low; S.over = left < peek; S.HB = S.over ? S.H : S.H - S.HEAD - S.HH; }
     }
     S.cw = Math.max(placing ? 50 : S.ins.length ? 90 : S.strips ? (m > 3 ? 140 : 108) : 120, Math.min(640, across, Math.floor((S.HB - 12) / 2 / CH))); if (placing) S.fcw = Math.min(S.fcw, S.cw);
-    S.wait = assign && !!t.view.waits; S.rolling = t.rolling; S.asking = b.stage === 'resolving' && !!b.ask && (!p || p.waiting);
+    S.wait = assign && !!t.view.waits; S.rolling = t.rolling; S.asking = b.stage === 'resolving' && !!b.ask && (!p || p.waiting); S.sides = S.asking ? E.sidesOf(b) : null;
     S.haunt = S.done && E.hauntAsk(b); S.frozen = S.done && b.fzAsk && b.fzAsk.length ? E.U(b, b.fzAsk[0]) : null; S.next = S.done && !S.haunt && !S.frozen;          // (next: a touch anywhere goes on)
     S.live = !(p && !p.waiting) && (!!t.tip || (!S.wait && !S.next));          // (the cards answer a touch: beside a first-time tip nothing goes on, but a card can still be read)
     return S;
@@ -278,7 +278,7 @@ const PokemonRollTable = (() => {
     if (u.skip && !ko) cls += ' out';          // (it loses this round: grey all over, and a touch says why)
     if (hp <= 0 && !ko) cls += ' zero';
     if (hit.length) cls += hit.some(e => e.t === 'heal') ? ' heal2' : hit.some(e => e.t === 'dmg') ? ' hurt2' : ''; if (p && p.fall && cur && cur.evs.some(e => e.t === 'ko' && e.u === u.uid)) cls += ' kofall';
-    if (S.asking && b.ask.kind !== 'yn' && b.ask.opts) cls += (b.ask.opts.some(o => o.includes(u.uid)) ? ' tgt' : b.ask.uid === u.uid ? '' : ' notgt') + (b.ask.uid === u.uid ? ' asker' : ''); if (S.asking && b.ask.uid === u.uid) cls += ' act';          // (asker: whose move it is, never greyed, its move lit: Patrick, December 30, 2026)
+    const pair = S.asking && S.sides && S.sides.some(q => q.all.length > 1 && q.all.includes(u.uid)); if (S.asking && b.ask.kind !== 'yn' && b.ask.opts) cls += (pair ? ' both' : b.ask.opts.some(o => o.includes(u.uid)) ? ' tgt' : b.ask.uid === u.uid ? '' : ' notgt') + (b.ask.uid === u.uid ? ' asker' : ''); if (S.asking && b.ask.uid === u.uid) cls += ' act';          // (asker: whose move it is, never greyed, its move lit: Patrick, December 30, 2026)
     if ((v.returning && mine && !ko) || (v.slide && v.slide.opts.includes(u.uid)) || (S.mine && v.psel === u.uid)) cls += ' sel act';
     if (S.moves.some(q => q.uid === u.uid)) cls += S.msel === u.uid ? ' sel act' : ' sel';
     if (S.mine && mine && E.movable(b, u)) cls += ' mov';
@@ -329,6 +329,7 @@ const PokemonRollTable = (() => {
     if (b.ask && b.ask.kind === 'alloc') { if (b.ask.opts.some(o => o[0] === uid)) act(t, { t: 'alloc', tgt: uid }); return; }
     if (b.ask && b.ask.opts) {
       if (!b.ask.opts.some(o => o.includes(uid))) return;
+      const sides = E.sidesOf(b); if (sides && !sides.some(q => q.tgt === uid)) { t.toast('Both choices hit this one. Tap the arrows of the side you want'); return; }
       if (!b.ask.pickN) { act(t, { t: 'choose', tgt: uid }); return; }
       const l = v.picked = v.picked || [], i = l.indexOf(uid); if (i >= 0) l.splice(i, 1); else l.push(uid);          // "pick N": the last one sends them all
       if (l.length >= b.ask.pickN) { v.picked = null; act(t, { t: 'choose', tgts: l }); } return;
@@ -372,6 +373,7 @@ const PokemonRollTable = (() => {
       if (k.kind === 'yn') return [`${name(k.uid)} is attacked by ${nameOf(b, k.by)} for ${k.n}. Dodge?`, [B('Dodge!', 'btn big', t => act(t, { t: 'decide', yes: true })), B('Take it', 'btn alt', t => act(t, { t: 'decide', yes: false }))]];
       if (k.kind === 'alloc') { const left = k.n - sum(Object.values(k.given)), given = Object.keys(k.given); return [`Share ${left} ${k.k === 'a' ? 'attack' : 'heal'} point${left === 1 ? '' : 's'} from ${name(k.uid)}: tap a card for each` + (given.length ? '\n' + given.map(u => nameOf(b, +u) + ' ' + k.given[u]).join(' · ') : '')]; }
       if (k.what === 'ditto') return [`Tap whose move **${nameOf(b, k.uid)}** copies`];
+      if (S.sides) return [box('askw', [text(`Pick a side for **${nameOf(b, k.uid)}**`), usedMove(b, k.uid)])];
       return [box('askw', [text(k.pickN ? `Tap **${k.pickN}** cards for **${nameOf(b, k.uid)}** (${(v.picked || []).length} chosen)` : `Tap who **${nameOf(b, k.uid)}** ${k.k === 'a' ? 'attacks' : k.k === 'b' ? 'blocks for' : 'heals'}`), usedMove(b, k.uid)])];
     }
     if (p) return [p.bi < 0 ? 'Here is what everyone rolled…' : p.cur ? box('phl', PHASE[p.cur.ph] || '') : ''];
@@ -381,6 +383,12 @@ const PokemonRollTable = (() => {
     return [''];
   }
   // the move a card is using, as it is written on the card (Ditto and Mew: the one they copy)
+  // "<^ or ^>": a frame round each choice, and its arrows on it to tap; a card both have lies in both frames (Patrick, December 30, 2026: "it should clearly show that … you're picking either left up or up right")
+  function sides(t, S, i) {
+    const b = S.b; if (!S.sides) return null; const me = E.colIdx(b, b.ask.uid), many = S.sides.filter(q => q.all.length > 1);
+    return many.map((q, n) => { const at = q.all.map(u => E.colIdx(b, u)).sort((x, y) => x - y), first = at[0], wide = at[at.length - 1] - first + 1; if (first !== i) return null; const row = E.U(b, q.all[0]).side, left = E.colIdx(b, q.tgt) === first;
+      return box('duo d' + n % 2 + (row ? '' : ' mine'), btn(at.map(c => (c < me ? '◀' : c > me ? '▶' : row ? '▲' : '▼') + '\uFE0E').join(' '), 'duob', { key: 'side' + n, label: q.all.map(u => nameOf(b, u)).join(' and '), run: t => act(t, { t: 'choose', tgt: q.tgt }), style: { [left ? 'left' : 'right']: S.cw + 6 + 'px', translate: (left ? '-50%' : '50%') + ' 0' } }), { key: 'duo' + n, style: { '--cw': S.cw + 'px', width: wide * (S.cw + 12) - 12 + 'px' } }); });
+  }
   function usedMove(b, uid) { const u = E.U(b, uid), a = b.asg[u.side][uid], m = a && E.chosenMove(b, u, a.dice.map(i => b.dice[u.side][i])); return m && m.str && !m.sp ? box('askm', moveParts(m.str)) : null; }
   const tweakWords = q => (q.t === 'turnDie' ? 'Tap a ' + q.from + ' to turn it into a ' + q.to : q.t === 'addDie' ? 'Tap a die to add ' + q.n + ' to it' : 'Tap the die to change to ' + q.v);
   function diceButtons(t, S) {
@@ -407,7 +415,7 @@ const PokemonRollTable = (() => {
     const place = (ci, side) => { const uid = b.cols[ci][side]; if (uid != null) return fighter(t, S, E.U(b, uid)); const slide = S.msel != null && side === 0 && S.moves.some(m => m.uid === S.msel && m.to === ci), here = side === 0 && S.slots.some(s => s.join === ci), move = side === 0 && S.mine && v.psel != null && S.sel == null;
       return box('slot' + (here || slide ? ' ok' : ''), here || slide ? '＋' : null, Object.assign({ key: 's' + ci + side, style: wd, target: side === 0 ? 'slot:field:' + ci + ':0' : undefined }, slide ? { run: t => { const uid = t.v.msel; t.v.msel = null; act(t, { t: 'matchslide', side: 0, uid, to: ci }); } } : here ? { run: t => join(t, S.sel, ci) } : move ? { run: t => { const uid = t.v.psel; t.v.psel = null; act(t, { t: 'rearrange', side: 0, uid, join: ci }); } } : null)); };
     const ins = at => (S.ins.includes(at) ? box('col insc' + (S.half ? ' half' : ''), [box('slot ghost', null, { style: wd }), box('slot ok', '＋', { style: wd, target: 'gap:field:' + at, run: t => { const uid = t.v.psel; t.v.psel = null; act(t, S.sel != null ? { t: 'place', side: 0, uid: S.sel, at } : { t: 'rearrange', side: 0, uid, at }); } })], { key: 'gap' + (at ? 'r' : 'l'), style: wd }) : null);
-    const cols = b.cols.length || S.ins.length ? [ins(0)].concat(b.cols.flatMap((c, i) => [box('col', [place(i, 1), place(i, 0)], { key: 'col' + i, style: wd }), ins(i + 1)])) : box('vsl', placing ? 'Cards go here' : '');
+    const cols = b.cols.length || S.ins.length ? [ins(0)].concat(b.cols.flatMap((c, i) => [box('col', [place(i, 1), place(i, 0), sides(t, S, i)], { key: 'col' + i, style: wd }), ins(i + 1)])) : box('vsl', placing ? 'Cards go here' : '');
     const trainer = !S.wild && face(n) ? box('trainer', [pic(face(n), 'pix tsp', { key: 'foe', enter: stepIn(1) }), box('b', n.name), balls(b, 1, p)]) : null, me = !S.wild ? box('me', [pic(who('PLAYER_B' + (choices().avatar || 'M')), 'pix', { key: 'you', enter: stepIn(-1) }), balls(b, 0, p)]) : null;
     const zoom = { grows: { key: 'cards' + g.turn, size: cw } }, phase = p && p.show ? box('mvbub phase', box('mvt', PHASE[p.show] || ''), { key: 'phase' + p.bi, style: { left: `calc((100% - ${RW}px) / 2)`, top: '50%' } }) : null;
     if (placing) {

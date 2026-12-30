@@ -548,6 +548,10 @@ img { object-fit:contain; }
 /* a card that loses this round is grey, all but the tokens on it */
 .card.out { background:#8d8d8d; } .card.out > .wkt2, .card.out > .cbox, .card.out > .ab, .card.out > .faces { filter:grayscale(1) brightness(.72); }
 .stl { display:flex;flex-direction:column;gap:14px;width:100%; } .stw { --token:76px;display:flex;gap:16px;align-items:center;text-align:left; } .stx { flex:1;min-width:0;font-size:18px;line-height:1.3; } .stx > .b { font-size:22px;font-weight:900; }
+.card.both { z-index:5; }
+.duo { position:absolute;left:3px;top:calc(50% - 5px - var(--cw)*1.4);height:calc(var(--cw)*1.4);pointer-events:none;border-radius:calc(var(--cw)*.1 + 6px);--d:#ffe23c; } .duo.mine { top:calc(50% + 5px); } .duo.d1 { --d:#4fe0ff; }
+.duo::before { content:'';position:absolute;z-index:8;inset:-7px;border:6px solid var(--d);border-radius:inherit;box-shadow:0 0 0 2px #14110f,inset 0 0 0 2px #14110f,0 0 26px 4px var(--d); } .duo.d1::before { inset:3px;border-radius:calc(var(--cw)*.08); }
+.duob { position:absolute;z-index:9;bottom:calc(var(--cw)*.16);pointer-events:auto;min-width:calc(var(--cw)*.74);min-height:max(48px,calc(var(--cw)*.36));padding:0 8px;border:4px solid #14110f;border-radius:999px;background:var(--d);color:#14110f;font:900 calc(var(--cw)*.21)/1 system-ui;white-space:nowrap;box-shadow:0 5px 0 #14110f,0 0 0 4px #fff;cursor:pointer;animation:duop .8s ease-in-out infinite alternate; } @keyframes duop { to { scale:1.07; } } @media (prefers-reduced-motion:reduce) { .duob { animation:none; } }
 .card.notgt { opacity:.45;filter:saturate(.55) brightness(.85); }
 /* whose move it is while you choose: in full colour with a white edge, the move it uses lit and the others faded */
 .card.asker { z-index:7; } .card.asker:not(.tgt) { box-shadow:0 0 0 5px #fff,0 0 30px 8px #fff9; }

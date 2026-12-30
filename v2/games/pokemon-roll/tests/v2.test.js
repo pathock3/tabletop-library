@@ -320,7 +320,7 @@ test('on the real page: Undo is in the menu, a first-time tip holds the dice, an
 
 test('choosing a target: whose move it is keeps its colours, with its move lit and named; other cards that cannot be chosen are greyed', { skip }, async () => {
   const E = L.Engine, id = n => Object.values(E.CARDS).find(c => c.name === n).id;
-  for (const [who, face, words, own] of [['Butterfree', 4, /Tap who Butterfree attacks/, false], ['Clefairy', 3, /Tap who Clefairy heals/, true]]) {
+  for (const [who, face, words, own] of [['Butterfree', 4, /Pick a side for Butterfree/, false], ['Clefairy', 3, /Tap who Clefairy heals/, true]]) {
     const g = E.newGame({ seed: 5, starter: 'bulbasaur', ai: 'normal' }), team = l => l.map(n => ({ id: id(n), sh: 0 })), b0 = E._t.startBattle(g, 'loc', 'L1', team(['Lickitung', who, 'Lickitung']), team(['Lickitung', 'Lickitung', 'Lickitung'])), side = k => b0.units.filter(u => u.side === k);
     g.phase = 'battle'; b0.cols = [0, 1, 2].map(i => [side(0)[i].uid, side(1)[i].uid]); b0.hand = [[], []]; E._t.startRound(g); const b = g.battle; b.gmReady = true; for (const u of b.units) { u.max = 20; u.hp = 9; }
     [[1, face, 1], [1, 1, 1]].forEach((d, k) => { b.dice[k] = d; b.asg[k] = {}; side(k).forEach((u, i) => { b.asg[k][u.uid] = { dice: [i], tgt: null }; }); }); assert.ok(E.apply(g, { t: 'go2' }).ok); assert.ok(b.ask && b.ask.opts);
@@ -349,6 +349,18 @@ test('the Pokédex: a card\'s back is the place it has in the game now, wherever
     tap(p, button(p, /^Pokédex$/)); tap(p, $('.dexbox')); tap(p, [...p.d.querySelectorAll('.dxc')].find(e => /Vaporeon/.test(e.textContent)));
     assert.equal($('.dxplace').textContent, '📍 ' + now); assert.ok($('.dxv2 .dxsays .dxinfo')); assert.ok($('.dxturn .t-side.back').textContent.includes(now)); for (const k of ['width', 'height']) assert.equal($('.dxone').style[k], $('.dexbox').style[k], 'as big as the list');
     const open = () => tap(p, [...p.d.querySelectorAll('.dxc')].find(e => /Vaporeon/.test(e.textContent))); tap(p, button(p, /^‹ All/)); assert.ok(!$('.dxone') && $('.dexbox')); open(); tap(p, [...p.d.querySelectorAll('.t-shade .sheet')].pop()); await later(900); assert.ok(!$('.dxone') && !$('.dexbox'), 'a touch beside it leaves the Pokédex'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('"<^ or ^>": you pick a side, never the card both sides hit', { skip }, async () => {
+  const E = L.Engine, id = n => Object.values(E.CARDS).find(c => c.name === n).id, g = E.newGame({ seed: 5, starter: 'bulbasaur', ai: 'normal' }), team = l => l.map(n => ({ id: id(n), sh: 0 })), P = 'Lickitung';
+  const b0 = E._t.startBattle(g, 'loc', 'L1', team([P, 'Butterfree', P]), team([P, P, P])), side = k => b0.units.filter(u => u.side === k); g.phase = 'battle'; b0.cols = [0, 1, 2].map(i => [side(0)[i].uid, side(1)[i].uid]); b0.hand = [[], []]; E._t.startRound(g); const b = g.battle; b.gmReady = true; for (const u of b.units) { u.max = 20; u.hp = 9; }
+  [[1, 4, 1], [1, 1, 1]].forEach((d, k) => { b.dice[k] = d; b.asg[k] = {}; side(k).forEach((u, i) => { b.asg[k][u.uid] = { dice: [i], tgt: null }; }); }); assert.ok(E.apply(g, { t: 'go2' }).ok); const foe = side(1).map(u => u.uid);
+  assert.deepEqual(E.sidesOf(b), [{ all: [foe[0], foe[1]], tgt: foe[0] }, { all: [foe[1], foe[2]], tgt: foe[2] }]);
+  const p = await onPage(0, { g, pb: null, noAuto: false }); try {
+    assert.ok(await until(() => p.d.querySelectorAll('.duob').length === 2, 6000)); const two = [...p.d.querySelectorAll('.duob')].map(e => e.textContent.replace(/[^◀▲▶]/g, '')); assert.deepEqual(two, ['◀▲', '▲▶']); assert.equal(p.d.querySelectorAll('.card.both').length, 3); assert.ok(!p.d.querySelector('.card.tgt'));
+    tap(p, p.d.querySelectorAll('.card.both')[1]); await later(60); assert.equal(p.d.querySelectorAll('.duob').length, 2, 'the middle one says nothing'); assert.match(p.d.body.textContent, /Both choices hit this one/);
+    tap(p, p.d.querySelectorAll('.duob')[1]); await later(80); assert.equal(p.d.querySelectorAll('.duob').length, 0); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 

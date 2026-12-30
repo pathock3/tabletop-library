@@ -590,12 +590,12 @@
         const f = typeof x === 'string' ? { kind: x } : x, W = R.clientWidth, H = R.clientHeight;
         if (f.kind === 'wave') R.querySelectorAll(f.zone ? `[data-zone="${CSS_ESC(f.zone)}"] [data-piece]` : '[data-piece]').forEach((e, i) => { if (e.animate) e.animate([{ transform: 'none' }, { transform: 'translateY(-14%) scale(1.08)' }, { transform: 'none' }], { duration: 420, delay: i * (f.each || 45), iterations: f.times || 1 }); });
         if (f.kind === 'confetti') {
-          const box = doc.createElement('div'), ms = f.ms || 1500; box.className = 't-bits' + (f.high ? ' high' : ''); box.dataset.fx = '1'; R.appendChild(box);
+          const box = doc.createElement('div'), ms = f.ms || 1500; box.className = 't-bits' + (f.high ? ' high' : ''); box.dataset.fx = '1'; R.appendChild(box); setTimeout(() => box.remove(), ms * 1.3 + 80);          // (gone once it has fallen: left under the edge, it was back on an iPad turned upright)
           for (let i = 0; i < (f.n || 36); i++) { const b = doc.createElement('i'), x0 = Math.random() * W; b.style.background = f.colours[i % f.colours.length]; b.style.left = x0 + 'px'; box.appendChild(b);
             if (b.animate) b.animate([{ transform: 'translateY(-30px) rotate(0)' }, { transform: `translate(${(Math.random() - .5) * 160}px,${H + 40}px) rotate(${Math.random() * 1440 - 720}deg)` }], { duration: ms * (.55 + Math.random() * .4), delay: Math.random() * ms * .3, fill: 'both', easing: 'cubic-bezier(.3,.2,.7,1)' }); }
         }
         if (f.kind === 'fireworks') {
-          const box = doc.createElement('div'), n = f.n || 6, ms = f.ms || 3000; box.className = 't-bits fire' + (f.high ? ' high' : ''); box.dataset.fx = '1'; R.appendChild(box);
+          const box = doc.createElement('div'), n = f.n || 6, ms = f.ms || 3000; box.className = 't-bits fire' + (f.high ? ' high' : ''); box.dataset.fx = '1'; R.appendChild(box); setTimeout(() => box.remove(), ms + 1900);
           for (let k = 0; k < n; k++) {
             const x0 = W * (.12 + .76 * ((k * .618 + Math.random() * .2) % 1)), y0 = H * (.1 + Math.random() * .35), colour = f.colours[k % f.colours.length], delay = ms * k / n, far = Math.min(W, H) * (.16 + Math.random() * .1), put = look => { const b = doc.createElement('i'); b.className = look; b.style.cssText = `left:${x0}px;top:${y0}px;--c:${colour}`; box.appendChild(b); return b.animate ? b : null; };
             const up = put('up'); if (up) up.animate([{ transform: `translateY(${H - y0}px) scaleY(3)`, opacity: 1 }, { transform: 'none', opacity: .6 }], { duration: 520, delay, easing: 'cubic-bezier(.1,.7,.4,1)', fill: 'backwards' }).onfinish = () => up.remove();
