@@ -14,4 +14,6 @@ Built in `engine/parts.js` (`TL.parts`) and checked by `tests/parts.test.js`. `T
 
 Options every kind takes: `look` (a name, `{ name, ...style }` to restyle it, or a drawing function for a look of the game's own), `fill`, `ink`, `edge`, `font`, `icon` (`TL.parts.icons()`), `label`, `byCopy` (copy *k* looks different, such as each player's colour) and `variants` (several pieces of one kind and look, each its own component: four status tokens, eight badges). `TL.parts.addLook(kind, name, draw)` adds a look that every game can then pick. A new kind goes in `parts.js` with at least two looks and a test. `TL.parts.draw(kind, look, component, copy, style)` draws any look for a game's own component (Pokémon Roll! draws its whole card sheet with the moves look).
 
+**On the screen**: `t.token(text, { of: 'stun' })` shows that piece of the game's own as it is made, with its thickness, as wide as `--token` (a CSS length); text: how many, in its corner. So the screen and the box show one and the same piece.
+
 The counts and track lengths a game asks for come from its own rules (its data), so the pieces change when the rules do.

@@ -173,7 +173,7 @@
   part('table', (p, c) => ({ tag: 'table', inner: '<tbody>' + p.rows.map(r => (r.wide !== undefined ? `<tr><td colspan="${p.cols || 9}">${rich(r.wide)}</td></tr>` : `<tr${r.look ? ` class="${esc(r.look)}"` : ''}>${(r.cells || r).map((x, i) => (r.head ? `<th>${c.draw(x)}</th>` : `<td>${c.draw(x)}</td>`)).join('')}</tr>`)).join('') + '</tbody>' }), (rows, o) => Object.assign({ rows }, o));
   // a line of a standings list: who, what they have, the figure that counts
   part('rank', (p, c) => ({ cls: p.win ? 'win' : '', inner: `<b>${rich(p.name)}</b>${p.note !== undefined ? `<span>${rich(p.note)}</span>` : ''}<em>${rich(p.value)}</em>` + kids(p, c) }), (name, note, value, o) => Object.assign({ name, note, value }, o));
-  // pieces: a card is its slots in order, each a line of text, a drawing or parts; a die and a token are an icon with a word
+  // pieces: a card is its slots in order, each a line of text, a drawing or parts; a die and a token are an icon with a word (a token of: 'stun' is the game's own piece)
   function crop(R) {
     for (const e of R.querySelectorAll('[data-crop]')) {
       const k = e.dataset.crop, svg = e.querySelector('svg'), g = svg && svg.querySelector(k.slice(k.lastIndexOf(' ') + 1)); if (!g || !g.getBBox) continue;
@@ -194,7 +194,9 @@
     }
     return ({ cls: p.rolled ? 'roll' : '', inner: `<i>${esc(p.icon === undefined ? p.value : p.icon)}</i>${p.text ? rich(p.text) : ''}` });
   }, o => o);
-  part('token', (p, c) => ({ tag: 'span', inner: (p.icon !== undefined ? `<i>${typeof p.icon === 'object' ? c.draw(p.icon) : esc(p.icon)}</i>` : '') + (p.text !== undefined ? rich(p.text) : '') }), withText);
+  // of: one of the game's own pieces (the id of a component): it lies there as it is made, thick cardboard and all, as wide as --token; text: how many, in its corner
+  const pressed = new Map(), made = (game, id) => { const k = game.id + ' ' + id, x = (game.components || []).find(x => x.id === id); if (!x) throw new Error('t.token: the game has no piece "' + id + '"'); if (!pressed.has(k)) pressed.set(k, game.faces[x.face](x, 1)); return [pressed.get(k), x]; };
+  part('token', (p, c) => { if (p.of !== undefined) { const [svg, x] = made(c.t.game, p.of); return { tag: 'span', cls: 't-made-of' + (x.shape === 'circle' ? ' t-round' : ''), attr: p.label === undefined ? ` role="img" aria-label="${esc(x.name)}"` : '', inner: svg + (p.text !== undefined ? `<b>${rich(p.text)}</b>` : ''), style: { '--edge': x.part && x.part.style && x.part.style.fill || '#cbb892' } }; } return ({ tag: 'span', inner: (p.icon !== undefined ? `<i>${typeof p.icon === 'object' ? c.draw(p.icon) : esc(p.icon)}</i>` : '') + (p.text !== undefined ? rich(p.text) : '') }); }, withText);
   // a zone: its pieces in order, each drawn as the game says (game.table.pieces), then its kids
   part('zone', (p, c) => c.zone(p), (name, o) => Object.assign({ name, zone: name }, typeof o === 'string' ? { look: o } : o));
 
@@ -239,6 +241,9 @@
     while (at) { const x = at.nextSibling; if (!(at.dataset && at.dataset.fx)) at.remove(); at = x; }          // (an effect that is playing removes itself)
   }
   const BASE = `
+.t-made-of { --thick: calc(var(--token, 48px) * .07); position: relative; display: inline-block; flex: none; width: var(--token, 48px); line-height: 0; filter: drop-shadow(0 var(--thick) 0 color-mix(in srgb, var(--edge) 55%, #000)) drop-shadow(0 calc(var(--token, 48px) * .06) calc(var(--token, 48px) * .05) #000a); } .t-made-of > svg { display: block; width: 100%; height: auto; }
+.t-made-of.t-round::after { content: ''; position: absolute; inset: 3%; border-radius: 50%; background: linear-gradient(145deg, #ffffff73, #fff0 42%, #0000 60%, #0000002e); pointer-events: none; }
+.t-made-of > b { position: absolute; right: -8%; bottom: -8%; z-index: 1; min-width: 42%; box-sizing: border-box; padding: .1em .2em; border-radius: 99px; background: #fff; color: #14110f; border: 2px solid #14110f; font: 900 calc(var(--token, 48px) * .3)/1 system-ui, sans-serif; text-align: center; }
 .t-root { position: absolute; inset: 0; overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; } .t-root img, .t-root a { -webkit-user-drag: none; }
 :where(.t-root) * { box-sizing: border-box; } :where(.t-root) button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; } :where(.t-root) a { color: inherit; } :where(.t-root) h2, :where(.t-root) h3, :where(.t-root) h4, :where(.t-root) p { margin: 0; } .t-field { user-select: text; -webkit-user-select: text; touch-action: auto; }
 .t-screen { position: absolute; inset: 0; } .t-stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--s, 1)); } .t-live { display: contents; } :where(.t-root) [role=button] { cursor: pointer; } :where(.t-root) i { font-style: normal; } :where(.t-text, .t-page) i { font-style: italic; } :where(.t-root) [data-n]:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
@@ -441,7 +446,7 @@
       for (const [k, place] of views) { const q = camOf(k); if (q) q.go.before(place, { left }); }
       const dealt = new Set(R.querySelectorAll('[data-deals]')), was = new Set(own('drawn'));
       measured.settled(paint); just = null;
-      if (TL.scene.drawn) TL.scene.drawn.run(R, own('drawn'), nodes, was, sprites, { at: where, still: t.still(), speed: t.speed(), draw: c.draw }); lifted(); count(); for (const e of own('loose')) TL.scene.loose.place(R, e, nodes[+e.dataset.loose].n, loose, t.still());
+      if (TL.scene.drawn) TL.scene.drawn.run(R, own('drawn'), nodes, was, sprites, { at: where, still: t.still(), speed: t.speed(), draw: c.draw }); lifted(); count(); for (const e of own('loose')) TL.scene.loose.place(R, e, nodes[+e.dataset.loose].n, loose, t.still()); for (const e of own('spin')) TL.scene.sides.spin(e, t.still());
       for (const [k, place] of views) { const q = camOf(k); if (q) q.go.after(place); } point(); deal([...R.querySelectorAll('[data-deals]')].filter(e => !dealt.has(e)));
       for (const e of own('field')) { const v = String(nodes[+e.dataset.field].n.value === undefined ? '' : nodes[+e.dataset.field].n.value); if (e.value !== v) e.value = v; }
       if (before && (before.size || M.from)) glide(before, M === true ? {} : M);

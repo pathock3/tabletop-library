@@ -40,10 +40,12 @@ const PokemonRollPieces = (() => {
     P.make('token', { id: 'shiny', name: 'Shiny', count: Math.ceil(cards.length * shinyOdds / 10) * 10, look: 'disc', icon: 'star', label: '+' + D.rules.shinyHp, fill: '#ffd23f', size: [16, 16] }),
     // health: one counter for each card in the biggest fight, up to the most health a card can have (a shiny's)
     P.make('counter', { id: 'health', name: 'Health', count: 2 * side, look: 'dial', min: 0, max: maxHp, start: maxHp, icon: 'heart', fill: '#ffffff' }),
-    // statuses (V4 keywords): poison, stun, freeze, and charge; one each for every card in the biggest fight
+    // statuses (V4 keywords): poison, stun, sleep, dodge, freeze and charge; one each for every card in the biggest fight
     P.make('token', { id: 'status', name: 'Status', count: 2 * side, look: 'disc', size: [16, 16], variants: [
       { id: 'poison', name: 'Poison', icon: 'drop', fill: '#8e24aa' },
       { id: 'stun', name: 'Stun', icon: 'bolt', fill: D.elements.Electric.color },
+      { id: 'sleep', name: 'Sleep', icon: 'sleep', fill: '#3f51b5' },
+      { id: 'dodge', name: 'Dodge', icon: 'wind', fill: '#e3edf2' },
       { id: 'freeze', name: 'Freeze', icon: 'snowflake', fill: D.elements.Ice.color },
       { id: 'charge', name: 'Charge', icon: 'plus', fill: D.elements.Fire.color },
     ] }),

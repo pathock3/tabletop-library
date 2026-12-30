@@ -192,7 +192,7 @@ test('pieces (SPEC 3.9): shiny stars, health counters, statuses, badges, trainer
   assert.equal(get('shiny').count, Math.ceil(cards.length * D.rules.shinyChance / 10) * 10);
   assert.deepEqual(get('health').counter, { min: 0, max: Math.max(...cards.map(c => c.hp)) + D.rules.shinyHp, start: Math.max(...cards.map(c => c.hp)) + D.rules.shinyHp });
   assert.equal(get('health').count, 2 * side);
-  for (const s of ['poison', 'stun', 'freeze', 'charge']) assert.equal(get(s).count, 2 * side, s);
+  for (const s of ['poison', 'stun', 'sleep', 'dodge', 'freeze', 'charge']) assert.equal(get(s).count, 2 * side, s);
   const gyms = D.nodes.filter(n => n.gym), bosses = D.nodes.filter(n => n.kind === 'boss');
   assert.equal(G.components.filter(c => c.id.startsWith('badge-')).length, gyms.length);
   const trainers = G.components.filter(c => c.deck === 'trainers');
@@ -329,6 +329,17 @@ test('choosing a target: whose move it is keeps its colours, with its move lit a
       assert.equal(c.querySelector('.f.hot .n').textContent, String(face)); assert.match(p.say(), words); assert.ok(p.$('.askm').textContent.length); assert.equal(p.d.querySelectorAll('.is-table .card.asker').length, 1); assert.ok(p.$('.card.notgt')); assert.deepEqual(p.errors, []);
     } finally { p.close(); }
   }
+});
+
+test('a status is one token on the card; a card that loses this round is grey, and a touch anywhere on it says why', { skip }, async () => {
+  const E = L.Engine, id = n => Object.values(E.CARDS).find(c => c.name === n).id, g = E.newGame({ seed: 5, starter: 'bulbasaur', ai: 'normal' }), team = l => l.map(n => ({ id: id(n), sh: 0 }));
+  for (const c of Object.values(E.CARDS)) g.discard[c.loc] = g.discard[c.loc] || []; const b0 = E._t.startBattle(g, 'loc', 'L1', team(['Lickitung', 'Butterfree']), team(['Pikachu', 'Lickitung'])), side = k => b0.units.filter(u => u.side === k);
+  g.phase = 'battle'; b0.cols = [0, 1].map(i => [side(0)[i].uid, side(1)[i].uid]); b0.hand = [[], []]; side(0)[0].skipNext = true; side(0)[1].poison = true; E._t.startRound(g); Object.assign(g.battle, { gmReady: true, rolled: true, dice: [[3], []], asg: [{}, {}] });
+  const p = await onPage(0, { g, pb: null, noAuto: false }); try {
+    assert.ok(await until(() => p.$('.card.out'), 6000)); const c = p.$('.card.out'), names = e => [...e.querySelectorAll('.t-made-of')].map(x => x.getAttribute('aria-label')); assert.deepEqual(names(c), ['Stun']); assert.doesNotMatch(c.textContent.replace(c.querySelector('.faces').textContent, ''), /💫/);
+    const sick = [...p.d.querySelectorAll('.is-table .board .card:not(.out)')].find(e => names(e).length); assert.deepEqual(names(sick), ['Poison']);
+    tap(p, c.querySelector('.faces')); await later(80); const s = p.d.querySelector('.stl'); assert.match(s.textContent, /^Stun.*loses its next turn/); assert.ok(s.querySelector('.t-made-of svg')); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
 });
 
 test('the Pokédex: it comes up, opens and you go into its screen; a touch takes the film to its end', { skip }, async () => {
