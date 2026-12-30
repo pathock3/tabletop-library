@@ -541,12 +541,12 @@ const PokemonRollTable = (() => {
   // and back, quickly: out of its screen, the lid shuts, and it is put away
   function shutDex(t) {
     if (t.filming) return; const back = m => Object.assign({}, m, { keys: m.keys.slice().reverse() });
-    if (!t.film('undex', { ms: 420, high: true, landed: t => t.close(), make(at) {
-      const r = at('dexbox'); if (!r) return null; const { u, small } = dexSize(t, r), go = t.into(small, r, { ms: 170 });
-      return [{ on: 'dexbox', moves: [back(go.page), { ms: 180, keys: [{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: 0 }] }] },
-        Object.assign({ look: 'pdex', style: { '--u': u + 'px' }, kids: PDEX(), moves: [back(go.frame), { ms: 60, keys: [{ opacity: 0 }, { opacity: 1 }] },
-          { of: '.pdscr', ms: 80, delay: 120, keys: [{ opacity: 0 }, { opacity: 1 }] }, { of: '.pdlid', ms: 140, delay: 145, ease: 'inout', keys: [{ transform: 'rotateY(-165deg)' }, { transform: 'rotateY(0deg)' }] },
-          { of: '.pdin', ms: 140, delay: 275, ease: 'in', keys: [{ transform: 'none' }, { transform: `translateY(${t.H}px) rotate(8deg)` }] }] }, small)];
+    if (!t.film('undex', { ms: 530, high: true, landed: t => t.close(), make(at) {
+      const r = at('dexbox'); if (!r) return null; const { u, small } = dexSize(t, r), go = t.into(small, r, { ms: 215 });
+      return [{ on: 'dexbox', moves: [back(go.page), { ms: 225, keys: [{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: 0 }] }] },
+        Object.assign({ look: 'pdex', style: { '--u': u + 'px' }, kids: PDEX(), moves: [back(go.frame), { ms: 75, keys: [{ opacity: 0 }, { opacity: 1 }] },
+          { of: '.pdscr', ms: 100, delay: 150, keys: [{ opacity: 0 }, { opacity: 1 }] }, { of: '.pdlid', ms: 175, delay: 183, ease: 'inout', keys: [{ transform: 'rotateY(-165deg)' }, { transform: 'rotateY(0deg)' }] },
+          { of: '.pdin', ms: 180, delay: 350, ease: 'in', keys: [{ transform: 'none' }, { transform: `translateY(${t.H}px) rotate(8deg)` }] }] }, small)];
     } })) t.close();
   }
   // the Hall of Fame is a place: its doors swing open and you walk in; Done, or a touch on the hall itself, and you are back outside
@@ -556,15 +556,15 @@ const PokemonRollTable = (() => {
   // the Pokédex comes up, its lid swings open, its screen lights up, and you go into it: what is on the little screen is the Pokédex itself
   function openDex(t) {
     t.open('dex');
-    t.film('dex', { ms: 980, high: true, make(at) {
-      const r = at('dexbox'); if (!r) return null; const { u, small } = dexSize(t, r), go = t.into(small, r, { ms: 400, delay: 540 });
-      return [{ on: 'dexbox', moves: [go.page, { ms: 400, keys: [{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }] }] },
+    t.film('dex', { ms: 1400, high: true, make(at) {
+      const r = at('dexbox'); if (!r) return null; const { u, small } = dexSize(t, r), go = t.into(small, r, { ms: 480, delay: 900 });
+      return [{ on: 'dexbox', moves: [go.page, { ms: 600, keys: [{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }] }] },
         Object.assign({ look: 'pdex', style: { '--u': u + 'px' }, kids: PDEX(),
-          moves: [go.frame, { ms: 130, delay: 840, keys: [{ opacity: 1 }, { opacity: 0 }] },
-            { of: '.pdin', ms: 240, ease: 'pop', keys: [{ transform: `translateY(${t.H * .7}px) rotate(-10deg)` }, { transform: 'none' }] },
-            { of: '.pdlens', ms: 240, delay: 160, keys: [{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }, { filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }] },
-            { of: '.pdlid', ms: 280, delay: 200, ease: 'inout', keys: [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-165deg)' }] },
-            { of: '.pdscr', ms: 170, delay: 400, keys: [{ opacity: 1, background: '#0c1a22' }, { opacity: 1, background: '#d8fbff', offset: .35 }, { opacity: 0, background: '#d8fbff' }] }] }, small)];
+          moves: [go.frame, { ms: 160, delay: 1230, keys: [{ opacity: 1 }, { opacity: 0 }] },
+            { of: '.pdin', ms: 340, ease: 'pop', keys: [{ transform: `translateY(${t.H * .7}px) rotate(-10deg)` }, { transform: 'none' }] },
+            { of: '.pdlens', ms: 280, delay: 260, keys: [{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }, { filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }] },
+            { of: '.pdlid', ms: 420, delay: 400, ease: 'inout', keys: [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-165deg)' }] },
+            { of: '.pdscr', ms: 230, delay: 720, keys: [{ opacity: 1, background: '#0c1a22' }, { opacity: 1, background: '#d8fbff', offset: .35 }, { opacity: 0, background: '#d8fbff' }] }] }, small)];
     } });
   }
 
