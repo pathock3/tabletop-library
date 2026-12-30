@@ -23,7 +23,7 @@ const Bots = (() => {
   }
   function placement(s, side, level) {
     const b = s.battle; let units = E.handOf(b, side); if (!units.length) return null;
-    if (side === 1 && b.kind === 'boss' && units.length > 1) units = units.slice(0, 1);          // a trainer's team comes out weakest first, the signature last (Patrick): the computer only chooses where
+    if (side === 1 && (b.kind === 'boss' || b.isBill) && units.length > 1) units = units.slice(0, 1);          // a trainer's team comes out weakest first, the signature last (Patrick): the computer only chooses where
     const key = u => u.hid != null ? u.hid : u.uid;
     let slots = E.slotsFor(b, side);
     if (b.mode === 'wild' && side === 1) { const f = slots.filter(sl => sl.join != null && b.cols[sl.join][0] != null); if (f.length) slots = f; }          // the place answers your card across from it

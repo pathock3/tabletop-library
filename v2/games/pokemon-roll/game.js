@@ -416,15 +416,15 @@ const PokemonRollGame = (() => {
       placeGym: 'They put a card down. Drag one of your Pokémon into a column. The rest wait in reserve and step in when one is knocked out.',
       dice: 'Everyone rolls one die per card. Drag a die onto the card that should use it (or tap the die, then the card). 🔄 Reroll throws the rest again together, once a round.',
       shiny: 'A shiny! Shinies have +1 heart more than usual.',
-      bill: 'Bill is here! He brought three rare Pokémon. Beat them all and you may keep one you do not have yet.',
+      bill: 'Bill is here! He brought three rare Pokémon. Send three of yours against them. Beat them all and you may keep one you do not have yet.',
       end: 'Win by knocking out every card on their side. A card that reaches 0 health is out right away.',
     },
     tipsFor(s) {
       const b = s.g.battle; if (!b) return [];
       const out = [];
-      if (b.isBill) out.push('bill');
+      if (b.node === 'V_bill') out.push('bill');
       if (b.units.some(u => u.sh && !u.ko)) out.push('shiny');
-      if (b.stage === 'place' && b.pl && b.pl.side === 0) out.push(b.mode === 'wild' ? 'place' : 'placeGym');
+      if (b.stage === 'place' && b.pl && b.pl.side === 0 && !b.isBill) out.push(b.mode === 'wild' ? 'place' : 'placeGym');
       if (b.stage === 'assign' && !waits(s)) out.push('dice');
       if (b.stage === 'resolved' && (b.out === 'hero' || b.out === 'gm')) out.push('end');
       return out;

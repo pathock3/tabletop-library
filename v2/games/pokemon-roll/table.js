@@ -421,7 +421,7 @@ const PokemonRollTable = (() => {
     if (placing) {
       const draws = S.mine && b.pl.optional && b.pl.canDraw, pw = narrow ? 54 : Math.min(cw, RW - 24, S.wild ? 999 : Math.floor((S.H - 610) / CH)), from = v.from, glide = from ? { enter: { ms: 950, ease: 'cubic-bezier(.2,.8,.2,1)', keys: (at, q) => [{ transform: `translate(${from.x - q.x}px,${from.y - q.y}px) scale(${from.w / q.w})` }, { transform: 'none' }] } } : null;
       const bay = kids => box('pilebay' + (draws ? ' tappable' : ''), kids, Object.assign({ key: 'bay', style: { '--pw': pw + 'px' } }, draws ? { run: t => act(t, { t: 'drawwild' }) } : null));
-      const stock = n.kind === 'visitor' ? bay([pile(draw('guest', n.art), pw, { count: b.bill ? b.bill.length : 0, dark: '#283593', key: 'deck' }), eye(n.id, 'Who is here')]) : S.wild ? bay([deck(n.loc, pw, Object.assign({ count: E.deckSize(g, n.loc), key: 'deck' }, glide)), eye(n.id, 'What this holds')]) : null;
+      const guests = b.bill ? b.bill.length : b.hand[1].length, stock = n.kind === 'visitor' ? (guests || b.bill ? bay([pile(draw('guest', n.art), pw, { count: guests, dark: '#283593', key: 'deck' }), eye(n.id, 'Who is here')]) : null) : S.wild ? bay([deck(n.loc, pw, Object.assign({ count: E.deckSize(g, n.loc), key: 'deck' }, glide)), eye(n.id, 'What this holds')]) : null;
       const go = S.mine && b.pl.optional && !(b.mode === 'wild' && b.fcols && E.unmatched(b)) ? btn('Fight!', 'btn big', { key: 'fight', run: t => act(t, { t: 'ready' }) }) : null, bar = [leaveButton(S), menuButton(t)], cards = fan(t, S, E.handOf(b, 0));
       if (narrow) return box('bt pl', [box('phead', [box('ptr', S.wild ? null : [face(n) ? pic(face(n), 'pix', { key: 'foe', enter: stepIn(1) }) : null, box('b', n.name)]), bar]), box('board', cols, Object.assign({ key: 'board', style: { height: S.HB + 'px' } }, zoom)), box('pstat', [stock, box('status', words), go]), cards], { key: 'placing' });
       return box('bt pl', [box('board', box('fieldw', cols), Object.assign({ key: 'board', style: { height: S.HB + 'px', width: `calc(100% - ${RW}px)` } }, zoom)), box('prail', [box('rbar', bar), trainer, stock, me, /^Pick a Pokémon/.test(words) || !words ? null : box('status small', words), go], { style: { top: 0, width: RW + 'px' } }), cards], { key: 'placing' });
@@ -752,7 +752,7 @@ const PokemonRollTable = (() => {
     place: 'They put a card down. Pick one of your Pokémon, then tap where it goes: across from theirs, or to the left or right to start a new column. With dice to spare the fight can grow: you put down another, they put down two, you two, and so on. Press Fight! to stop there.',
     dice: 'Everyone rolls one die per card. Tap a die, then tap the card that should use it (or drag it). Give out the dice you like, then 🔄 throws the rest again together, once a round (some Pokémon give you more): after the last one they stay as they land. Each card does something different on each number: the rows on the card show what.',
     shiny: 'A shiny! Shinies have +1 heart more than usual.',
-    bill: 'Bill is here! He brought three rare Pokémon. Beat them all and you may keep one you do not have yet.',
+    bill: 'Bill is here! He brought three rare Pokémon. Send three of yours against them. Beat them all and you may keep one you do not have yet.',
     roll: 'Now tap anywhere to roll the dice for the next round.',
     end: 'Win by knocking out every card on their side. A card that reaches 0 health is out right away.',
   };
@@ -809,7 +809,7 @@ const PokemonRollTable = (() => {
         }
       }
       // damage from an ability when a card enters a column shows on the card straight away
-      if (b && mv.move === 'act' && b.entered && b.entered.length) { const k = g.turn + ':' + b.round + ':' + JSON.stringify(b.entered); if (v.entered !== k) { v.entered = k; for (const x of b.entered) t.mark('in-' + unitKey(g, x.u), '', 1500, x.n); } }
+      if (b && mv.move === 'act' && b.entered && b.entered.length) { const k = g.turn + ':' + b.round + ':' + JSON.stringify(b.entered); if (v.entered !== k) { v.entered = k; for (const x of b.entered.slice(was && was.round === b.round ? (was.entered || []).length : 0)) t.mark('in-' + unitKey(g, x.u), '', 1500, x.n); } }
       if (a.t !== 'rollseen' && !v.play) v.due = v.due === 'round' ? 'round' : 'move'; readyUp(t);
     },
     fresh(t) { t.film(null); t.v.swept = false; const { deal, n } = t.v; Object.assign(t.v, vars(), { n: (n || 0) + 1, deal: t.view.g && t.view.g.phase === 'map' ? deal : true, resFor: null, sig: null }); if (t.view.g) { record(t.view.g); readyUp(t); } },
@@ -842,7 +842,7 @@ const PokemonRollTable = (() => {
     tip(t) {
       const v = t.v, g = t.view.g, b = g && g.battle, q = k => ({ key: k, text: TIPS[k] }); if (t.tip) return [q(t.tip)]; if (!b || !v.due || v.play || theirs(b) || t.marked('drawn') || v.sig) return []; const l = lone(t, b); if (l && l.spot) return [];
       if (v.due === 'round') return [q(b.out === 'hero' || b.out === 'gm' ? 'end' : 'roll')];
-      return [b.isBill && 'bill', b.units.some(u => u.sh) && 'shiny', b.stage === 'place' && b.pl && (b.mode === 'wild' ? 'place' : 'placeGym'), v.due === 'dice' && b.stage === 'assign' && 'dice'].filter(Boolean).map(q);
+      return [b.node === 'V_bill' && 'bill', b.units.some(u => u.sh) && 'shiny', b.stage === 'place' && b.pl && !b.isBill && (b.mode === 'wild' ? 'place' : 'placeGym'), v.due === 'dice' && b.stage === 'assign' && 'dice'].filter(Boolean).map(q);
     },
     tipNote: (t, q) => oakSays(who('OAK'), 'Professor Oak', q.text, { do: 'seen', also: t => { t.v.due = null; } }),
     drawn(t) { const g = t.view && t.view.g; if (!g || !g.coll) return; dexUp(g); if (g.phase === 'map') note1('trainers-seen', D.nodes.filter(n => slotOf(n) && shown(g)(n) && !secret(g, n)).map(n => n.id)); },

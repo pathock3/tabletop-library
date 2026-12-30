@@ -360,6 +360,13 @@ const Engine = (() => {
     const foe = b.cols[ci][other(u.side)]; if (foe == null) return;
     const f = U(b, foe), t = tag(f, 'enter'); if (t && !f.ko) { ev(b, { t: 'text', msg: CARDS[f.id].name + ' burns ' + CARDS[u.id].name }); dealDamage(s, b, u, t.n, f, true); (b.entered = b.entered || []).push({ u: u.uid, by: f.uid, n: t.n }); }
   }
+  // a card put down (or sliding over between rounds) has arrived; what that sets off (Charizard's burn) waits until every card is in place, and happens just before the dice (Patrick, December 30, 2026). Of two that face each other, the one that came later arrived opposite the other
+  const arrive = (b, u) => { u.arr = b.arrs = (b.arrs || 0) + 1; };
+  function arrivals(s, b) {
+    b.entered = []; const came = [];
+    b.cols.forEach((c, i) => { if (c[0] == null || c[1] == null) return; const x = U(b, c[0]), y = U(b, c[1]), late = (x.arr || 0) > (y.arr || 0) ? x : y; if (late.arr) came.push([late, i]); });
+    b.units.forEach(u => { delete u.arr; }); came.forEach(([u, i]) => enterHit(s, b, u, i));
+  }
   const canExpand = s => { const b = s.battle; return b.mode === 'wild' && b.placed[0] < b.cap && b.hand[0].length > 0 && wildLeft(s, b) > 0; };
   const unmatched = b => b.cols.some(c => (c[0] == null) !== (c[1] == null));
   // a wild fight starts only when every card faces another; if someone does not, you move a card
@@ -414,14 +421,14 @@ const Engine = (() => {
     let ci;
     if (a.join != null) { b.cols[a.join][a.side] = uid; ci = a.join; } else { const c = [null, null]; c[a.side] = uid; b.cols.splice(a.at, 0, c); ci = a.at; }
     b.hand[a.side].splice(b.hand[a.side].indexOf(a.uid), 1); b.pl.left--; b.firstChosen = true; b.placed[a.side]++; b.lastMine = a.side === 0 ? uid : null; if (a.side === 0) (b.fresh = b.fresh || []).push(uid); U(b, uid).pseq = b.seq = (b.seq || 0) + 1;          // your latest card is not locked in until someone else moves
-    enterHit(s, b, U(b, uid), ci);
+    arrive(b, U(b, uid));
     afterPlace(s, a.side); return null;
   }
 
   // ---------------------------------------------------------------- a round: roll, assign, resolve
   function startRound(s) {
     const b = s.battle;
-    settle(s, b);
+    arrivals(s, b); settle(s, b);
     const h0 = living(b, 0).length, g0 = living(b, 1).length;
     if (!h0 || !g0) { b.stage = 'resolved'; b.events = []; b.out = g0 && !h0 ? 'gm' : h0 && !g0 ? 'hero' : 'gm'; return; }     // a burn on entry can end it before a die is thrown
     b.round++; b.stage = 'assign'; b.events = []; b.asg = [{}, {}]; b.gmReady = false; b.pools = []; b.out = null; b.again = [{}, {}];
@@ -1206,7 +1213,7 @@ const Engine = (() => {
     const b = s.battle, u = U(b, mv.uid), sd = u.side;
     b.cols[mv.from][sd] = null; b.cols[mv.to][sd] = u.uid;
     ev(b, { t: 'text', msg: CARDS[u.id].name + ' slides over to ' + CARDS[U(b, b.cols[mv.to][other(sd)]).id].name });
-    enterHit(s, b, u, mv.to); closeVacant(b);
+    arrive(b, u); closeVacant(b);
   }
   // runs the turns that need no decision: a side with no move passes, a lone move is taken; stops when the hero (or the computer's own thinking) has to choose
   function autoMatch(s) {
@@ -1313,7 +1320,10 @@ const Engine = (() => {
         s.turn++; if (nd.kind === 'boss') (s.seen = s.seen || {})[nd.id] = true;                  // once you have faced a gym leader their team is no longer a secret
         s.slotsAtGo = slots(s);                                                       // special events count from the first battle you start with three dice
         const hero = s.coll.map(c => ({ id: c.id, sh: c.sh })); s.phase = 'battle';
-        if (nd.kind === 'visitor') { const ids = byStrength(visitorCards(nd.special, s).map(id => inst(s, id, s.sh[id]))).map(c => c.id); startBattle(s, 'loc', nd.id, hero, [], { lazy: true, wild: { loc: 1, cap: Math.min(slots(s), s.coll.length, ids.length) }, bill: ids, need: [0, 0], fixed: Math.max(1, Math.min(slots(s), s.coll.length, ids.length)) }); }
+        if (nd.kind === 'visitor') {          // three against three (Patrick, December 30, 2026): all of theirs come out at once, you put down as many, and that is the whole fight. Bill's in any order, the Dojo's the weakest first
+          const all = shuffle(s, visitorCards(nd.special, s).slice()).map(id => inst(s, id, s.sh[id])), gm = (spDef(nd.special).cards ? all : byStrength(all)).map(i => ({ id: i.id, sh: i.sh })), k = gm.length, n = Math.min(k, s.coll.length);
+          const b0 = startBattle(s, 'loc', nd.id, hero, gm, { lazy: true, nOut: k, fixed: k, need: [n, k], cap0: n }); b0.isBill = true; b0.pl.left = k;
+        }
         else if (nd.kind === 'loc') startBattle(s, 'loc', nd.id, hero, [], { lazy: true, wild: { loc: nd.loc, cap: Math.min(slots(s), s.coll.length, deckSize(s, nd.loc)) }, need: [0, 0], fixed: Math.max(1, Math.min(slots(s), s.coll.length, deckSize(s, nd.loc))) });
         else {
           const T = D.trainers[nd.id], held = s.bosses[nd.id], team = inOrder(held);               // the same team every time, the weakest first and the signature last
@@ -1354,11 +1364,11 @@ const Engine = (() => {
       case 'rearrange': {                                              // a card you sent out since they last put one down can be moved to another spot (or swapped with another such card)
         if (b.stage !== 'place' || !b.pl || b.pl.side !== 0) return 'not now'; const u = U(b, a.uid);
         if (!u || u.side !== 0 || !movable(b, u)) return 'that card is locked in';
-        if (a.at != null) { if (!moveOut(b, u).some(x => x.at === a.at)) return 'no room for another column'; const c0 = b.cols[colIdx(b, u.uid)]; c0[0] = null; if (a.at) b.cols.push([u.uid, null]); else b.cols.unshift([u.uid, null]); if (c0[1] == null) b.cols.splice(b.cols.indexOf(c0), 1); u.pseq = b.seq = (b.seq || 0) + 1; return null; }
+        if (a.at != null) { if (!moveOut(b, u).some(x => x.at === a.at)) return 'no room for another column'; const c0 = b.cols[colIdx(b, u.uid)]; c0[0] = null; if (a.at) b.cols.push([u.uid, null]); else b.cols.unshift([u.uid, null]); if (c0[1] == null) b.cols.splice(b.cols.indexOf(c0), 1); arrive(b, u); u.pseq = b.seq = (b.seq || 0) + 1; return null; }
         const t = b.cols[a.join], ci = colIdx(b, u.uid); if (!t || ci < 0) return 'choose a space'; if (ci === a.join) return 'it is already there';
         if (t[0] == null) { b.cols[ci][0] = null; t[0] = u.uid; if ((b.grow || !b.fcols) && b.cols[ci][0] == null && b.cols[ci][1] == null) b.cols.splice(ci, 1); }
-        else { const w = U(b, t[0]); if (!w || !movable(b, w)) return 'that space is taken'; b.cols[ci][0] = w.uid; t[0] = u.uid; w.pseq = b.seq = (b.seq || 0) + 1; }
-        u.pseq = b.seq = (b.seq || 0) + 1; return null;
+        else { const w = U(b, t[0]); if (!w || !movable(b, w)) return 'that space is taken'; b.cols[ci][0] = w.uid; t[0] = u.uid; arrive(b, w); w.pseq = b.seq = (b.seq || 0) + 1; }
+        arrive(b, u); u.pseq = b.seq = (b.seq || 0) + 1; return null;
       }
       case 'roll': return doRoll(s);
       case 'assign': if (b.colMode) return 'each card has its own die'; return doAssign(s, a);
