@@ -192,6 +192,12 @@ test('Charizard burns whoever arrived opposite it once every card is in place, j
   assert.equal(mine('Snorlax').max - mine('Snorlax').hp, 2); assert.equal(mine('Lickitung').hp, mine('Lickitung').max); assert.deepEqual(b.entered.map(e => e.u), [mine('Snorlax').uid]); assert.ok(b.units.filter(u => u.side === 1).every(u => u.hp === u.max));
 });
 
+test('a shield over two protects both, each by the full number; over one of several, only that one', () => {
+  const go = (mine, faces, pick) => { const f = field(mine, mine.map(() => DR)); f.me.concat(f.foe).forEach(u => { u.hp = u.max = 60; }); f.round(faces, mine.map(() => 4), pick == null ? {} : { pick: f.me[pick] }); return f.me.map(u => f.lost(u)); };
+  assert.deepEqual(go(['Kakuna', L], [6, 1]), [0, 0], 'nobody on the other side: nothing to choose'); assert.deepEqual(go([L, 'Kakuna', L], [1, 6, 1], 0), [0, 0, 3]); assert.deepEqual(go([L, 'Kakuna', L], [1, 6, 1], 2), [3, 0, 0]);
+  assert.deepEqual(go([L, 'Kakuna', L], [1, 5, 1]), [3, 0, 3], 'a 5 is for itself'); assert.deepEqual(go([L, 'Mr. Mime', L], [1, 1, 1]), [0, 0, 0], 'all three'); assert.deepEqual(go([L, 'Sandslash', L], [1, 6, 1], 0), [0, 3, 3], 'one of them');
+});
+
 test('against a trainer: the same order, at the start and for replacements; their team comes out weakest first, the shiny ones after the others, the best last', () => {
   let refills = 0, shiny = 0;
   for (let seed = 1; seed <= 16; seed++) for (const nd of D.nodes.filter(n => n.kind === 'boss')) {

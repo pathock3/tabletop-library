@@ -165,43 +165,36 @@ const PokemonRollTable = (() => {
   const slotOf = n => (n.final ? 'F' : n.elite ? 'E' : null), secret = (g, n) => (n.final ? !g.done.E4 : n.elite ? !(E.unlocked(g, n) || g.done[n.id]) : false);          // (the place does not say who it holds until it opens)
   const shown = g => n => (!n.elite || !g.elite || g.elite === n.id) && (!n.final || !g.final || g.final === n.id);          // the whole road is on show from the start
   const needs = (g, n) => (n.badges ? 'Win ' + n.badges + ' gym badges first' : n.needs.length ? 'Beat ' + n.needs.filter(id => shown(g)(node(id))).map(id => node(id).name).join(n.any ? ' or ' : ' and ') + ' first' : 'Open from the start');
-  const TILE = 160, PADX = 20, LANES = 5, GAPS = [300, 260, 260, 260, 260, 210, 210, 210, 210];          // (how far apart the columns stand)
+  const K = PokemonRollKanto, BW = 190, BH = 262, DW = 150, DH = 210;          // (a trainer's building and a deck, in the map's units)
+  // what still shuts a place, in a word or two: the tag on it
+  const shut = (g, n) => { const l = n.needs.filter(id => shown(g)(node(id)) && !g.done[id]); return l.length > 2 || l.some(id => node(id).elite) ? 'Elite Four' : l.map(id => node(id).name).join(n.any ? ' or ' : ', '); };
   const DEAL = 'cubic-bezier(.2,.8,.3,1)';
-  // how the map lies: everything scales so that its rows fill the height
-  function road(t, g, menu) {
-    const all = D.nodes.filter(shown(g)), stages = Math.max(...all.map(n => n.stage)) + 1, xs = [PADX + 100]; for (let i = 1; i < stages; i++) xs.push(xs[i - 1] + (GAPS[i - 1] || 210));
-    const high = viewH(t) - (menu ? 60 : 0), k = Math.max(0.72, Math.min(1.7, (high - 12) / (LANES * 200))), h = high / k, w = xs[stages - 1] + 100 + PADX, lane = (h - 16) / LANES;
-    return { all, high, k, h, w, at: n => [xs[n.stage], 8 + (n.lane + 0.5) * lane] };
-  }
+  // how the map lies: Kanto as high as the screen; the rest of it is to the side
+  // (on the main menu it lies under the buttons, as big as the room there; what does not fit runs off its edges)
+  function road(t, g, menu) { const H = viewH(t), k = menu ? Math.max((t.W - 16) / K.W, Math.min(1, (H - (t.W > H ? 330 : t.W < 700 ? 480 : 490)) / K.H)) : H / K.H, high = Math.round(K.H * k); return { all: D.nodes.filter(shown(g)), high, k, h: K.H, w: K.W }; }
   function map(t, g, menu) {
-    const M = road(t, g, menu), { all, k, h, w, at } = M, guests = (g.visitors || []).map(id => E.visitorNode(id)).filter(Boolean), [sx, sy] = at({ stage: 0, lane: 4 }), [lx, ly] = at({ stage: 1, lane: 4 }), legend = E.hidingLegend(g);
+    const M = road(t, g, menu), { all, k, h, w } = M, guests = (g.visitors || []).map(id => E.visitorNode(id)).filter(Boolean), legend = E.hidingLegend(g);
     const go = n => (menu ? {} : { run: t => visit(t, n) }), quiet = !menu && t.v.deal, dealing = menu && t.v.deal !== false, lefts = [];
-    const tile = (id, look, x, y, kids, o) => { lefts.push(x); return btn('', 'place ' + look, Object.assign({ key: 'at-' + id, kids, style: { left: x + 'px', top: y + 'px' }, _x: x, _y: y }, o)); };
-    const square = (n, x, y, picture, words, o, info) => tile(n, 'visitor next', x, y, [box('vsc', picture), box('vbang', '!'), box('pl', box('b', words)), info], o);
-    const tiles = [legend ? square('legend', lx - TILE / 2, ly - 92, pic(mon(legend, 0), 'dark'), 'Legendary!', menu ? {} : { run: t => t.open('told', { h: '✨ A legendary is hiding', p: C[legend].name + ' was spotted at ' + D.locations.find(l => l.id === C[legend].loc).name + '. Find it there and it can be yours.' }) }) : null].concat(all.concat(guests).map(n => {
-      if (n.kind === 'visitor') return square(n.id, sx - TILE / 2, sy - 92, A.hasScene(n.art) ? draw('portrait', n.art) : pic(who(n.art)), n.name, go(n), eye(n.id, 'Who is here'));
-      const open = E.unlocked(g, n), done = n.kind !== 'loc' && g.done[n.id], [x, y] = at(n);
-      if (n.kind === 'loc') return tile(n.id, 'deck' + (open ? '' : ' lock'), x - 62, y - 87, [deck(n.loc, 124), open ? null : box('lk', '🔒'), menu ? box('eye', 'i') : eye(n.id, 'What is left in this deck')], Object.assign({ label: n.name + ', ' + E.deckSize(g, n.loc) + ' cards' }, go(n)));
-      const hid = !!slotOf(n) && secret(g, n);          // (a trainer is a square, so it cannot be mistaken for a place, a pile of cards)
-      return tile(n.id, 'sq' + (open ? '' : ' lock') + (done ? ' done' : '') + (open && !done ? ' next' : ''), x - 75, y - 75, [draw('trainer', [n.id, n.color || '#78909c', hid]), open && !hid ? null : box('lk', '🔒'), done ? box('ck', draw('done')) : null, box('pl', box('b', hid ? '???' : n.name)), menu ? box('eye', 'i') : eye(n.id, hid ? 'Who could this be?' : 'Their team')], Object.assign({ label: hid ? 'A mystery opponent' : n.name }, go(n)));
+    const tile = (id, look, [cx, cy], [tw, th], kids, o) => { const x = cx - tw / 2, y = cy - th / 2; lefts.push(x); return btn('', 'place ' + look, Object.assign({ key: 'at-' + id, kids, style: { left: x + 'px', top: y + 'px' }, _x: x, _y: y }, o)); };
+    // a building: a roof in its own colour, the whole picture, and the name on a plate under it (a wild place is a pile of cards, so the two cannot be mistaken for each other)
+    const house = (id, look, colour, picture, words, more, o) => tile(id, 'bld ' + look, K.SPOT[id] || K.at(node(id)), [BW, BH], [draw('roof', [colour, /visitor/.test(look)], 'roof'), box('bpic', picture), box('bname', words), more], o);
+    const lock = n => box('lktag', '🔒 ' + shut(g, n)), info = (n, label) => (menu ? box('eye', 'i') : eye(n.id, label));
+    const tiles = [legend ? house('legend', 'visitor next', '#6a1b9a', pic(mon(legend, 0), 'dark'), 'Legendary!', box('vbang', '!'), menu ? {} : { run: t => t.open('told', { h: '✨ A legendary is hiding', p: C[legend].name + ' was spotted at ' + D.locations.find(l => l.id === C[legend].loc).name + '. Find it there and it can be yours.' }) }) : null].concat(all.concat(guests).map(n => {
+      if (n.kind === 'visitor') return house(n.id, 'visitor next', '#3949ab', A.hasScene(n.art) ? draw('portrait', n.art) : pic(who(n.art)), n.name, box('vbang', '!'), menu ? {} : { open: 'eye', arg: { id: n.id } });          // (a touch says who it is and asks, so nothing else has to)
+      const open = E.unlocked(g, n), done = n.kind !== 'loc' && g.done[n.id];
+      if (n.kind === 'loc') return tile(n.id, 'deck' + (open ? '' : ' lock'), K.at(n), [DW, DH], [deck(n.loc, DW), open ? null : lock(n), info(n, 'What is left in this deck')], Object.assign({ label: n.name + ', ' + E.deckSize(g, n.loc) + ' cards' }, go(n)));
+      const hid = !!slotOf(n) && secret(g, n);
+      return house(n.id, (open ? '' : 'lock') + (done ? ' done' : '') + (open && !done ? ' next' : ''), hid ? '#78909c' : n.color || '#78909c', draw('trainer', [n.id, n.color || '#78909c', hid]), hid ? '???' : n.name, [open || done ? null : lock(n), done ? box('ck', draw('done')) : null, info(n, hid ? 'Who could this be?' : 'Their team')], Object.assign({ label: hid ? 'A mystery opponent' : n.name }, go(n)));
     })).filter(Boolean);
     const lo = Math.min(...lefts), hi = Math.max(...lefts, lo + 1); let won = 0;
     for (const x of tiles) {          // the places are dealt out from the left, or (out of the menu) what you have done lights up
       if (dealing) x.enter = { keys: [{ transform: 'translate(-90px,-26px) rotate(-16deg) scale(.45)', opacity: 0 }, { transform: 'translate(0,4px) rotate(2deg) scale(1.04)', opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], ms: 850, delay: 150 + (x._x - lo) / (hi - lo) * 1500 + x._y % 120, ease: DEAL };
       else if (!menu && !quiet && / done/.test(x.look)) x.enter = { keys: [{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-3deg)', offset: .4 }, { transform: 'none' }], ms: 650, delay: 500 + won++ * 140, ease: 'ease-out' };
     }
-    // what a leader opens is grouped on a tinted panel in the leader's colour, with an arrow from the leader to it
-    const pos = {}, opens = {}, panels = [], arrows = [], on = id => (g.done[id] ? .95 : E.unlocked(g, node(id)) ? .85 : .35); for (const n of all) pos[n.id] = at(n);
-    for (const n of all) if (n.needs.length === 1 && pos[n.needs[0]]) (opens[n.needs[0]] = opens[n.needs[0]] || []).push(n);
-    for (const [id, list] of Object.entries(opens)) {
-      const L = node(id), colour = L.color || '#cfd8dc';
-      if (L.gym && list.length > 1) { const x = pos[list[0].id][0] - 96, ys = list.map(m => pos[m.id][1]), top = Math.min(...ys) - 104, bot = Math.max(...ys) + 104; panels.push({ x, y: top, w: 192, h: bot - top, colour, on: on(id) }); arrows.push({ a: pos[id], b: [x, Math.max(top + 40, Math.min(bot - 40, pos[id][1]))], colour, on: on(id) }); }
-      else for (const m of list) arrows.push({ a: pos[id], b: [pos[m.id][0] - 84, pos[m.id][1]], colour, on: on(id) });
-    }
-    for (const n of all) if (n.any && n.needs.length > 1) for (const id of n.needs) if (pos[id]) arrows.push({ a: pos[id], b: [pos[n.id][0] - 84, pos[n.id][1]], colour: node(id).color || '#cfd8dc', on: on(id) });
-    const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [box('roads', draw('roads', [w, h, panels, arrows]), { key: 'roads', enter: dealing ? { keys: [{ opacity: 0 }, { opacity: 1 }], ms: 500, delay: 1500, ease: 'ease' } : undefined }), tiles], { style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
-    if (menu) return box('mapwrap mmapbox', inner, { style: { height: M.high + 'px', left: '8px', right: 'auto', width: Math.round(w * k) + 'px', transform: `scale(${Math.min(0.8, (t.W - 16) / ((w - PADX - 10) * k)).toFixed(3)})`, transformOrigin: '0 100%' } });
-    const next = D.nodes.find(n => n.kind === 'boss' && !g.done[n.id] && E.unlocked(g, n)), opensAt = Math.min(Math.max(0, w * k - t.W), next ? Math.max(0, (20 + next.stage * 190 + 95) * k - t.W / 2) : 0);
+    const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [box('roads', draw('kanto'), { key: 'roads', enter: dealing ? { keys: [{ opacity: 0 }, { opacity: 1 }], ms: 500, delay: 1500, ease: 'ease' } : undefined }), tiles], { style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
+    if (menu) return box('mapwrap mmapbox', box('mmin', inner, { style: { left: -Math.round(Math.max(0, Math.min(w * k - (t.W - 16), 900 * k - (t.W - 16) / 2))) + 'px' } }), { style: { height: M.high + 'px' } });
+    // it opens where you were last (while there is something to do there), else at the next leader
+    const last = t.v.last && (/^V_/.test(t.v.last) ? guests.find(n => n.id === t.v.last) : all.find(n => n.id === t.v.last && !g.done[n.id])), next = last || all.find(n => n.kind === 'boss' && !g.done[n.id] && E.unlocked(g, n)), opensAt = next ? Math.max(0, Math.min(w * k - t.W, (K.SPOT[next.id] || K.at(next))[0] * k - t.W / 2)) : 0;
     const fromMenu = keys => (quiet || dealing ? undefined : keys);
     return [box('top maptop', [box('topl'), box('topr', [btn('🎲 ×' + E.slots(g), 'chip', { open: 'dice', label: 'Your dice', key: 'dice' }), myPile(t, g, { enter: dealing ? { keys: [{ transform: 'translate(40px,-30px) scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], ms: 800, delay: 40, ease: DEAL } : undefined }), t.menuButton('ib mbtn', { open: 'menu', key: 'menu' })])], { key: 'top' + (t.v.trip || 0), enter: fromMenu({ keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 500, delay: 250, ease: 'ease' }) }),
       { is: 'scroll', look: 'mapwrap', key: 'road' + (t.v.trip || 0), kids: inner, side: { at: opensAt }, enter: fromMenu({ keys: [{ transform: 'scale(.8)', transformOrigin: '50% 100%' }, { transform: 'none', transformOrigin: '50% 100%' }], ms: 750, ease: 'cubic-bezier(.2,.8,.2,1)' }) }];
@@ -213,7 +206,7 @@ const PokemonRollTable = (() => {
     if (!E.unlocked(g, n)) return t.toast(needs(g, n));
     if (n.kind !== 'loc' && n.kind !== 'visitor' && g.done[n.id]) return t.toast('You already beat them!');
     if (n.kind === 'loc' && !E.deckSize(g, n.loc)) return t.toast('That deck is empty');
-    const me = 'at-' + n.id, go = (t, swept) => { t.v.swept = !!swept; t.v.from = n.kind === 'loc' ? t.at(me) : null; act(t, { t: 'go', node: n.id }); }, others = D.nodes.filter(shown(g)).map(x => x.id).concat(g.visitors || [], 'legend').map(id => 'at-' + id).filter(k => k !== me);
+    t.v.last = n.id; const me = 'at-' + n.id, go = (t, swept) => { t.v.swept = !!swept; t.v.from = n.kind === 'loc' ? t.at(me) : null; act(t, { t: 'go', node: n.id }); }, others = D.nodes.filter(shown(g)).map(x => x.id).concat(g.visitors || [], 'legend').map(id => 'at-' + id).filter(k => k !== me);
     if (!t.film('sweep', { ms: 600, make(at) {
       const a = at(me), gone = k => { const b = at(k); if (!b) return null; const dx = b.x - a.x, dy = b.y - a.y, q = 1500 / (Math.hypot(dx, dy) || 1); return { on: k, moves: [{ ms: 560, ease: 'cubic-bezier(.55,0,.9,.55)', keys: [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * q * .5}px,${dy * q * .5}px) rotate(${dx >= 0 ? 24 : -24}deg) scale(.55)`, opacity: 0 }] }] }; };
       return others.map(gone).filter(Boolean).concat(['roads', 'top' + (t.v.trip || 0)].map(k => ({ on: k, moves: [{ ms: 420, ease: 'ease', keys: [{ opacity: 1 }, { opacity: 0 }] }] })), { on: me, moves: [{ ms: 320, ease: 'ease-out', keys: [{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.12)' }] }] });
@@ -674,7 +667,7 @@ const PokemonRollTable = (() => {
       }
       if (n.kind === 'visitor') {          // a visitor: who it is and what you can win. The cards stay a surprise, whatever the Pokédex knows
         const d = D.specials.defs[n.special] || {}, many = E.visitorCards(n.special, g).length, cw = Math.floor(Math.max(84, Math.min(130, (Math.min(t.W * .96, 860) - 56) / Math.max(1, many) - 12)));
-        return sheet(panel([A.hasScene(n.art) ? box('tscene', draw('portrait', n.art), { style: { width: '150px', height: '150px', borderRadius: '18px', margin: '0 auto' } }) : face(n) ? pic(face(n), 'pix infospr') : null, h2(n.name), box('glcards', Array.from({ length: many }, () => unknown(cw, '#5c6bc0'))), cap(d.info || d.say || '', 19), close('OK', 'btn')], 'hbox', { height: 'auto', maxHeight: '94vh', overflow: 'auto', maxWidth: 'min(96vw, 860px)', width: 'fit-content' }));
+        return sheet(panel([A.hasScene(n.art) ? box('tscene', draw('portrait', n.art), { style: { width: '150px', height: '150px', borderRadius: '18px', margin: '0 auto' } }) : face(n) ? pic(face(n), 'pix infospr') : null, h2(n.name), box('glcards', Array.from({ length: many }, () => unknown(cw, '#5c6bc0'))), cap(d.info || d.say || '', 19), g.phase === 'map' && (g.visitors || []).includes(n.special) ? box('hrow', [close('Not now', 'btn alt'), btn('Challenge!', 'btn', { key: 'challenge', run: t => { t.close(); visit(t, n); } })]) : close('OK', 'btn')], 'hbox', { height: 'auto', maxHeight: '94vh', overflow: 'auto', maxWidth: 'min(96vw, 860px)', width: 'fit-content' }));
       }
       // a trainer: the backs of their cards, in the order they play (one you have seen them put down is face up), as big as the screen allows
       const team = seenTeam(g, n), nT = Math.max(1, team.length), Wa = Math.min(t.W * .96, 1000) - 72, Hs = H * .92, gap = 12, s = Math.round(Math.max(150, Math.min(320, t.W * .42, Hs * .3))), nameH = Math.round(Math.max(34, Math.min(54, s / 5.2))), room = Hs - s - nameH * 1.5 - 70;

@@ -1,6 +1,6 @@
 /* =====================================================================
    Pokémon Roll!: its pictures, drawn in code (table.js shows them through the engine's t.art): the places as little scenes, the trainers in
-   front of theirs, the back of every deck, the roads on the map, the badges and balls. Each function gives one drawing.
+   front of theirs, the back of every deck, the roofs on the map (the land itself: kanto.js), the badges and balls. Each function gives one drawing.
    ===================================================================== */
 const PokemonRollArt = (() => {
   'use strict';
@@ -105,8 +105,9 @@ const PokemonRollArt = (() => {
     scene: n => `<svg viewBox="0 0 160 120">${n ? sceneOf(n) : finaleScene()}</svg>`,
     done: () => '<svg viewBox="0 0 100 100"><path d="M18 54L40 76 84 24" fill="none" stroke="#0a3d1f" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 54L40 76 84 24" fill="none" stroke="#2fd16b" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     ball,
-    // the map's roads: panels { x, y, w, h, colour, on }, arrows { a: [x, y], b: [x, y], colour, on }
-    roads: (w, h, panels, arrows) => `<svg class="mapsvg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${panels.map(p => `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="26" fill="${p.colour}" fill-opacity="${p.on > .5 ? .2 : .1}" stroke="${p.colour}" stroke-opacity="${p.on}" stroke-width="4"/>`).join('')}${arrows.map(({ a, b, colour, on }) => { const x0 = a[0] + 82, y0 = a[1], [x1, y1] = b, dx = Math.max(30, (x1 - x0) / 2); return `<g opacity="${on}"><path d="M${x0} ${y0}C${x0 + dx} ${y0} ${x1 - dx} ${y1} ${x1 - 10} ${y1}" fill="none" stroke="${colour}" stroke-width="7" stroke-linecap="round"/><path d="M${x1} ${y1}l-16 -10v20Z" fill="${colour}"/></g>`; }).join('')}</svg>`,
+    // the map of Kanto under everything (kanto.js), and the roof of a building on it: pitched, in its colour, with a ball for a sign; guest: a plain house
+    kanto: () => once('kanto', () => PokemonRollKanto.svg()),
+    roof: (colour, guest) => `<svg viewBox="0 0 214 46"><path d="M4 42L34 6H180L210 42Z" fill="${colour}" stroke="#14110f" stroke-width="5" stroke-linejoin="round"/><path d="M36 9H178L185 17H29Z" fill="#fff" opacity=".35"/><path d="M22 26H192M14 34H200" stroke="#14110f" stroke-opacity=".28" stroke-width="2.5"/>${guest ? '' : '<circle cx="107" cy="25" r="15" fill="#fff" stroke="#14110f" stroke-width="4"/><path d="M92 25a15 15 0 0 1 30 0Z" fill="#e53935" stroke="#14110f" stroke-width="4"/><circle cx="107" cy="25" r="4.5" fill="#fff" stroke="#14110f" stroke-width="3"/>'}</svg>`,
     // who reaches whom in a fight: lines { x0, y0, x1, y1 }, green when they heal
     aims: (w, h, heal, lines) => `<svg class="aims" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><marker id="aim" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${heal ? '#4cd964' : '#ffd23f'}" stroke="#14110f" stroke-width="1.4"/></marker></defs>${lines.map(l => { const d = `M${l.x0} ${l.y0} L${l.x1} ${l.y1}`; return `<path d="${d}" stroke="#14110f" stroke-width="13" stroke-linecap="round" fill="none"/><path class="fxl" d="${d}" stroke="${heal ? '#4cd964' : '#ffd23f'}" stroke-width="7" stroke-linecap="round" fill="none" marker-end="url(#aim)"/>`; }).join('')}</svg>`,
   };

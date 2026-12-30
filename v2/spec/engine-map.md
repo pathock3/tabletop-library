@@ -24,6 +24,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-sides.js` | A thing with two sides that really turns over, a card or a tile, on the table or on a map: `t.sides`. |
 | `engine/scene-cards.js` | Playing cards of the standard deck (`t.playing`), cards arranged in a row, a fan, a line or anywhere (`t.spread`), and players around the table with lanes between them (`TL.scene.ring`). |
 | `engine/scene-house.js` | The screen of an auction house: `TL.scene.house`. |
+| `engine/pixels.js` | A picture painted in code out of small square pixels, a map or a scene: `TL.pixels` (Pokémon Roll!'s Kanto). |
 | `engine/scene-map.js` | Its board of hex or square spaces: `t.map`, `t.space`, `t.way`, `t.counter`, `t.spot`. |
 | `engine/scene-loose.js` | Its pieces that lie above the table and fly from place to place: `t.loose`, with light and sparks (`flash`, `burst`). |
 | `engine/scene-film.js` | Its short films above the table: `t.film`, `t.filming` (Torn Treasure's two halves that fly together, its chest). |

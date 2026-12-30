@@ -903,9 +903,9 @@ const Engine = (() => {
       if (e.spec.spread) { const g = b.curAlloc ? T.map(t => b.curAlloc[t.u.uid] || 0) : spreadOut(amt, T, t => t.u.hp <= 0 ? 0 : t.u.max - t.u.hp); T.forEach((t, j) => healUnit(b, t.u, g[j], u, true)); }
       else T.forEach(t => { if (t.ghost) { ev(b, { t: 'strike', u: u.uid, to: [t.u.uid] }); const pl = b.planning; b.planning = true; hit(s, b, u, t.u, amt * 2, 0); b.planning = pl; } else healUnit(b, t.u, amt, u, true); });          // a heal aimed at a ghost is an attack for double: blocks and counters work on it, and it cures nothing
     } else if (e.k === 'b') {
-      const cands = blockCands(b, u, e), pick = hint != null ? cands.find(x => x.u.uid === hint) : bestBlock(b, u, e, cands);
+      const all = blockGroups(b, u, e), pick = (hint != null && (all.find(g => ownOf(g, all) === hint) || all.find(g => g.some(x => x.u.uid === hint)))) || bestBlock(b, u, e, all);
       if (!pick) return;                                                         // nobody there to protect
-      b.pools.push({ uid: u.uid, n: amountOf(b, u, e), cover: [pick.off], el: atkEl(b, u), counter: !!e.counter }); ev(b, { t: 'guard', u: u.uid, n: amountOf(b, u, e), for: pick.u.uid });
+      pick.forEach(x => b.pools.push({ uid: u.uid, n: amountOf(b, u, e), cover: [x.off], el: atkEl(b, u), counter: !!e.counter })); ev(b, { t: 'guard', u: u.uid, n: amountOf(b, u, e), for: pick[pick.length - 1].u.uid });
     } else if (e.k === 'a') {
       const amt = amountOf(b, u, e);
       if (!e.bonus && has(u, 'onceA') && !u.onceUsed) u.onceUsed = true;
@@ -925,28 +925,29 @@ const Engine = (() => {
   // the effects a card has this round (read again each time, so it plays out one card at a time)
   const effsFor = (b, u, act) => { const m = chosenMove(b, u, act.dice); if (!m || m.sp || !m.mv) return []; return effectsOf(b, u, m.mv.clauses[act.ci] || m.mv.clauses[0]); };
   // an "or" for the player to settle when this card's turn comes: the groups of cards it could reach
-  // a block protects ONE card: the blocker itself or a neighbour it can reach. Which one is the player's call, when the blocker's turn comes.
-  function blockCands(b, u, e) {
-    const ci = colIdx(b, u.uid), seen = {}, out = [];
-    reachOpts(b, u, e.spec.opts).forEach(o => o.forEach(off => { const c = b.cols[ci + off]; if (!c || c[u.side] == null || seen[c[u.side]]) return; const t = U(b, c[u.side]); if (t.ko) return; seen[t.uid] = 1; out.push({ u: t, off }); }));
-    return out;
+  // who a block protects: "< or v or >" is one card, "<v or v>" the blocker and one neighbour, "<v>" all three; each of them gets the full number. Where there is a choice it is the player's, when the blocker's turn comes.
+  function blockGroups(b, u, e) {
+    const ci = colIdx(b, u.uid), has = (g, x) => g.some(y => y.u.uid === x.u.uid);
+    const l = reachOpts(b, u, e.spec.opts).map(o => o.map(off => { const c = b.cols[ci + off], t = c && c[u.side] != null ? U(b, c[u.side]) : null; return t && !t.ko ? { u: t, off } : null; }).filter(Boolean)).filter(g => g.length);
+    return l.filter((g, i) => !l.some((q, j) => j !== i && g.every(x => has(q, x)) && (q.length > g.length || j < i)));          // (a side with nobody on it is no choice)
   }
-  // the computer's pick (and the best guess for the player's auto-play): the card that faces the biggest hit, itself on a tie
-  function bestBlock(b, u, e, cands) {
+  const ownOf = (g, all) => { const x = g.find(x => all.every(q => q === g || !q.some(y => y.u.uid === x.u.uid))) || g[0]; return x.u.uid; };          // the card that names a choice: the one only it has
+  // the computer's pick (and the best guess for the player's auto-play): whoever faces the biggest hit, itself on a tie
+  function bestBlock(b, u, e, all) {
     const r = b.res; let best = null, bv = -1e9;
-    cands.forEach(c => {
+    all.forEach(g => { let sum = 0; g.forEach(c => {
       const ci = colIdx(b, c.u.uid), fid = b.cols[ci] && b.cols[ci][other(c.u.side)], foe = fid != null ? U(b, fid) : null; let threat = 0;
       const pend = (b.pend || []).filter(x => x.k === 'hit' && x.T === c.u.uid);
       if (pend.length) pend.forEach(x => { threat += x.n * wm(b, U(b, x.A), c.u); });
       else if (foe && !foe.ko) { const act = r && r.acts.find(a => a.uid === foe.uid); if (act && !act.sp) effsFor(b, foe, act).forEach(f => { if (f.k === 'a') threat += amountOf(b, foe, f) * wm(b, foe, c.u); }); }
-      const v = Math.min(threat, Math.max(c.u.hp, 0) + e.n) + (threat >= c.u.hp ? 2 : 0) + (c.off === 0 ? .01 : 0);
-      if (v > bv) { bv = v; best = c; }
+      sum += Math.min(threat, Math.max(c.u.hp, 0) + e.n) + (threat >= c.u.hp ? 2 : 0) + (c.off === 0 ? .01 : 0); });
+      if (sum > bv) { bv = sum; best = g; }
     });
     return best;
   }
   function choiceOf(b, u, e) {
     if (u.side !== 0) return null;
-    if (e.k === 'b') { const c = blockCands(b, u, e); return c.length < 2 ? null : c.map(x => [x.u.uid]); }
+    if (e.k === 'b') { const c = blockGroups(b, u, e); return c.length < 2 ? null : c.map(g => g.map(x => x.u.uid)); }
     if (e.k !== 'a' && e.k !== 'h') return null;
     let cand = candidates(b, u, e); if (e.k === 'h') cand = cand.filter(c => c.some(t => t.ghost || (t.u.hp > 0 && t.u.hp < t.u.max)));         // only cards that are hurt can be healed: if one choice is left, there is nothing to ask
     if (cand.length < 2 || (e.spec.all && !spreadsDragon(b, u, e) && !roams(b, u, e) && !cand.some(c => c[0].ghost))) return null;
@@ -1023,7 +1024,7 @@ const Engine = (() => {
     if (b.ask && (b.ask.kind === 'yn' || b.ask.kind === 'alloc')) return null;
     if (b.ask.what === 'ditto') { const act = b.res.acts.find(x => x.uid === b.ask.uid); return dittoBest(b, U(b, act.uid), act).uid; }
     const r = b.res, act = r.acts[r.i], u = U(b, act.uid), e = effsFor(b, u, act)[r.ei];
-    if (e.k === 'b') return bestBlock(b, u, e, blockCands(b, u, e)).u.uid;
+    if (e.k === 'b') { const all = blockGroups(b, u, e); return ownOf(bestBlock(b, u, e, all), all); }
     if (b.ask.pickN) return pickTargets(b, u, e, amountOf(b, u, e), null).map(t => t.u.uid);
     const T = pickTargets(b, u, e, amountOf(b, u, e), null), cnt = id => b.ask.opts.filter(o => o.indexOf(id) >= 0).length, ok = T.filter(t => cnt(t.u.uid) > 0).sort((p, q) => cnt(p.u.uid) - cnt(q.u.uid))[0]; return ok ? ok.u.uid : b.ask.opts[0][0];          // name the card that belongs to that group alone, when there is one
   }

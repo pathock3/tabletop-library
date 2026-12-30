@@ -337,10 +337,10 @@ Wartortle|8.4|Water|Electric|4|0 Starter|7|Attack, defend|Its attacks deal +1 fo
 Blastoise|9.5|Water|Electric|5|7 Seafoam Islands|8|Attack, defend|Its attacks deal +1 for each damage it countered last round|7a over <^>|5a over <^>|3c < or v or >|2c < or v or >||||water,water,water,water,,||6–5 Hydro Pump · 4–3 Withdraw
 Blastoise|9.6|Water|Electric|6|0 Starter|9|Attack, defend|Its attacks deal +1 for each damage it countered last round|9a over <^>|7a over <^>|4c < or v or >|3c < or v or >||||water,water,water,water,,||6–5 Hydro Pump · 4–3 Withdraw
 Caterpie|10|Grass|Fire|1|1 Viridian Forest|2|Support|When KO'd, stun the card that KO'd it|2a, freeze|2a|1a|||recoil 1||grass,grass,grass,,,|Bug|6–4 String Shot → Bug Bite · 1 recoil
-Metapod|11|Grass|Fire|2|1 Viridian Forest|3|Defend|Has 1 block against each attack|3b|3b|3b|3b|3b|recoil 2||,,,,,|Bug|6–2 Harden · 1 recoil 2
+Metapod|11|Grass|Fire|2|1 Viridian Forest|3|Defend|Has 1 block against each attack|2a, freeze|4b|2b|1a||recoil 2||grass,,,grass,,|Bug|6 String Shot · 5–4 Harden · 3 Tackle · 1 recoil 2
 Butterfree|12|Grass|Fire|4|4 S.S. Anne|5|Support|When KO'd, stun the card that KO'd it|sleep <^>|sleep < or ^ or >|1a <^ or ^>|1a||recoil 1||,,,,,|Bug|6–5 Sleep Powder · 4–3 Gust · 1 recoil
 Weedle|13|Grass|Fire|1|1 Viridian Forest|2|Support|When KO'd, deal 4 pierce to the card that KO'd it|2a, poison|2a|1a|||recoil 1||grass,grass,grass,,,|Bug, Poison|6–4 Poison Sting · 1 recoil
-Kakuna|14|Grass|Fire|2|1 Viridian Forest|4|Defend|Has 1 block against each attack|3b|3b|3b|3b|3b|recoil 2||,,,,,|Bug, Poison|6–2 Harden · 1 recoil 2
+Kakuna|14|Grass|Fire|2|1 Viridian Forest|4|Defend|Has 1 block against each attack|4b <v or v>|4b|2b|1a||recoil 2||,,,grass,,|Bug, Poison|6–4 Harden · 3 Poison Sting · 1 recoil 2
 Beedrill|15|Grass|Fire|4|6 Safari Zone|5|Attack|When KO'd, deal 4 pierce to the card that KO'd it|3p <^ or ^>, poison|3a, poison|3a|1a <^ or ^>|recoil 1|recoil 2||grass,grass,grass,,,|Bug, Poison|6 Twineedle · 5–4 Poison Sting · 3 Fury Attack · 2–1 recoil
 Pidgey|16|Normal|Electric|1|1 Viridian Forest|2|Support|When KO'd, stun the card that KO'd it|1a <^ or ^>, dodge|1a <^ or ^>|1a|||recoil 1||,,,,,||6–5 Gust · 4 Quick Attack · 1 recoil
 Pidgeotto|17|Normal|Electric|3|1 Viridian Forest|5|Attack|Only the card opposite can hit it with attacks|2a <^ or ^>, dodge|2a <^ or ^>|2a|1a||recoil 1||,,,,,||6–5 Gust · 4–3 Quick Attack · 1 recoil
@@ -395,7 +395,7 @@ Arcanine|59|Fire|Water|4|8 Cinnabar Island|7|Attack|Its attacks deal +1 for each
 Poliwag|60|Water|Electric|2|4 S.S. Anne|3|Support|You may turn any 3 you roll into a 4|1a, sleep|sleep|1a|||recoil 1||psychic,,water,,,||6–5 Hypnosis · 4 Water Gun · 1 recoil
 Poliwhirl|61|Water|Electric|3|4 S.S. Anne|5|Attack, heal|You may turn any 3 you roll into a 4|2a, sleep|sleep|2a|1a||recoil 1||psychic,,water,water,,||6–5 Hypnosis · 4–3 Water Gun · 1 recoil
 Poliwrath|62|Water|Electric|5|7 Seafoam Islands|8|Attack, heal|You may turn any 3 you roll into a 4|5a, sleep|5a|4a|3a||recoil 1||fighting,fighting,fighting,fighting,,|Bruno|6–3 Submission (6 adds Hypnosis) · 1 recoil
-Abra|63|Psychic|Dark|2|5 Pokemon Tower|2|Support|At the start of each round, you may swap two enemy cards|dodge|dodge|dodge|dodge|dodge|||,,,,,||6–2 Teleport
+Abra|63|Psychic|Dark|2|5 Pokemon Tower|2|Support|At the start of each round, you may swap two enemy cards|2a, dodge|dodge|2a|1a||||psychic,,psychic,psychic,,||6 Hidden Power · 5 Teleport · 4–3 Confusion
 Kadabra|64|Psychic|Dark|3|5 Pokemon Tower|5|Attack, support|Between rounds, you may swap this card with an ally|2a <^ or ^>, dodge|2a <^ or ^>|2a|1a||recoil 1||psychic,psychic,psychic,psychic,,||6–5 Psybeam · 4–3 Confusion · 1 recoil
 Alakazam|65|Psychic|Dark|5|5 Pokemon Tower|8|Attack|May redirect the attack of the card opposite onto its own team (even itself), but not two rounds in a row|3a <^ or ^>, dodge|3a <^ or ^>|3a|2a||recoil 1||psychic,psychic,psychic,psychic,,||6–5 Psychic · 4–3 Confusion · 1 recoil
 Machop|66|Fighting|Psychic|2|4 S.S. Anne|3|Attack, support|Each charge it receives counts double (+2 instead of +1)|3a, charge|3a|2a|1a|recoil 1|recoil 2||fighting,fighting,fighting,fighting,,||6–4 Karate Chop · 3 Low Kick · 2–1 recoil

@@ -7,7 +7,7 @@ const { golden } = require('../../../tests/golden');
 const { page, skip, later, tap, button } = require('../../../tests/pages');
 
 const TL = loadToolkit();
-for (const f of ['data', 'rules', 'bots', 'pieces', 'art', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
+for (const f of ['data', 'rules', 'bots', 'pieces', 'kanto', 'art', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
 const L = vm.runInThisContext('({ GAME_DATA, Engine, Bots, PokemonRollGame, PokemonRollPieces })');
 const { PokemonRollGame: G, GAME_DATA: D } = L;
 
@@ -361,7 +361,8 @@ test('the i on the map: the cards you have met at a place, a "?" for the others;
     tap(p, p.d.querySelector('[data-key="at-L5"] .eye')); await later(80); const at = q => [...p.d.querySelectorAll('.glance ' + q)];
     assert.equal(at('.glc').length, ids.length); assert.equal(at('.glq').length, ids.length - 1); assert.equal(at('.card').length, 1); assert.ok(at('.card')[0].classList.contains('shiny')); assert.match(at('.card')[0].textContent, new RegExp(E.CARDS[one].name)); assert.equal(at('.glkind').length, new Set(ids.map(i => E.CARDS[i].type)).size);
     for (const i of ids.slice(1)) if (E.CARDS[i].name !== E.CARDS[one].name) assert.ok(!p.d.querySelector('.glance').textContent.includes(E.CARDS[i].name), 'a card you have not met is not named'); tap(p, button(p, /^OK$/)); await later(80);
-    tap(p, p.d.querySelector('.place.visitor .eye')); await later(80); assert.equal(p.d.querySelectorAll('.glcards .glq').length, 3); assert.equal(p.d.querySelectorAll('.glcards .card').length, 0, 'not even one the Pokédex knows'); for (const d of Object.values(L.GAME_DATA.specials.defs)) assert.doesNotMatch((d.info || '') + (d.say || ''), /Vaporeon|Jolteon|Flareon|Eevee|evolution/i); assert.deepEqual(p.errors, []);
+    assert.equal(p.d.querySelector('.place.visitor .eye'), null, 'a visitor has no i: the touch itself tells'); tap(p, p.d.querySelector('.place.visitor')); await later(80); assert.ok(button(p, /^Not now$/) && button(p, /^Challenge!$/)); assert.equal(p.d.querySelectorAll('.glcards .glq').length, 3); assert.equal(p.d.querySelectorAll('.glcards .card').length, 0, 'not even one the Pokédex knows'); for (const d of Object.values(L.GAME_DATA.specials.defs)) assert.doesNotMatch((d.info || '') + (d.say || ''), /Vaporeon|Jolteon|Flareon|Eevee|evolution/i);
+    tap(p, button(p, /^Not now$/)); await later(80); assert.ok(p.d.querySelector('.place.visitor'), 'still on the map'); tap(p, p.d.querySelector('.place.visitor')); await later(80); tap(p, button(p, /^Challenge!$/)); await later(1500); assert.equal(p.d.querySelector('.place'), null, 'the fight has begun'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 
@@ -387,4 +388,11 @@ test('the Pokédex: it comes up, opens and you go into its screen; a touch takes
     tap(p, button(p, /^Done/)); await later(900); assert.ok(!$('.hall') && !$('.t-film'), 'and out again');
     tap(p, button(p, /^New game/)); const all = p.d.querySelectorAll('.aiblurb > *'), on = () => [...all].filter(e => !e.classList.contains('t-not')); assert.equal(all.length, 3, 'every level keeps its place'); assert.equal(on().length, 1); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
+});
+
+test('the map: every place, trainer and visitor has a spot of its own on Kanto, and none lies on another', () => {
+  const K = vm.runInThisContext('PokemonRollKanto');
+  const box = (n, deck) => { const [x, y] = K.at(n) || [], w = deck ? 150 : 190, h = deck ? 210 : 262; assert.ok(x - w / 2 >= 0 && x + w / 2 <= K.W && y - h / 2 >= 0 && y + h / 2 <= K.H, n.id + ' is on the map'); return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
+  const all = new Map(); for (const n of D.nodes) all.set(K.at(n), [n.id, box(n, n.kind === 'loc')]); for (const id of ['V_bill', 'V_dojo', 'legend']) all.set(K.SPOT[id], [id, box({ id })]);
+  const l = [...all.values()]; l.forEach(([a, p], i) => l.slice(i + 1).forEach(([b, q]) => assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], a + ' lies on ' + b)));
 });
