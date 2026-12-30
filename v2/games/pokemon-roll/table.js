@@ -21,7 +21,7 @@ const PokemonRollTable = (() => {
   const mon = (id, sh) => png((D.art[C[id].dex] || D.art[1])[sh ? 's' : 'n']), el = k => D.elements[k] || D.elements.Normal, big1 = w => w[0].toUpperCase() + w.slice(1);
   const lvName = n => (R.levelLabels || [])[n - 1] || n, viewH = t => t.H - t.safe.top, sum = l => l.reduce((a, x) => a + x, 0);
   const node = id => E.node(id), nameOf = (b, uid) => C[E.U(b, uid).id].name, ended = n => !!n.final;          // (the game is won when the secret last opponent is beaten)
-  const lvRange = loc => { const ls = Object.values(C).filter(c => c.loc === loc && !c.legend).map(c => c.level); if (!ls.length) return ''; const a = lvName(Math.min(...ls)), b = lvName(Math.max(...ls)); return a === b ? 'Level ' + a : 'Levels ' + a + '–' + b; };
+  const lvRange = ids => { const ls = ids.map(id => C[id].level); if (!ls.length) return ''; const a = lvName(Math.min(...ls)), b = lvName(Math.max(...ls)); return a === b ? 'Level ' + a : 'Levels ' + a + '–' + b; };
   const ago = at => { if (!at) return ''; const m = Math.round((Date.now() - at) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
   // your team, left to right: highest level first, then the order you got them
   const teamSort = (list, at) => list.slice().sort((a, b) => C[b.id].level - C[a.id].level || at(a) - at(b)), teamOf = g => teamSort(g.coll, c => c.uid);
@@ -665,7 +665,7 @@ const PokemonRollTable = (() => {
       if (n.kind === 'loc') {
         const drawn = g.decks[n.loc] || [], disc = g.discard[n.loc] || [];
         const ids = x.back ? Object.values(C).filter(c => c.loc === n.loc && !c.legend).map(c => c.id) : drawn.concat(disc), W = Math.min(t.W * .96, 1080) - 44;
-        return sheet(panel([box('loctop', [box('bigpile', deck(n.loc, 88, { count: x.back ? 1 : ids.length, plain: !!x.back })), box('loctx', [h2(n.name), cap(lvRange(n.loc) + (x.back ? ' · every card with this back' : ''), 18), x.back ? null : box('piles', [[drawn.length, 'in the draw pile'], [disc.length, 'in the discard pile']].map(([k, w]) => box('pbox', [box('b', String(k)), box('words', w)])))])]),
+        return sheet(panel([box('loctop', [box('bigpile', deck(n.loc, 88, { count: x.back ? 1 : ids.length, plain: !!x.back })), box('loctx', [h2(n.name), ids.length ? cap(lvRange(ids) + (x.back ? ' · every card with this back' : ' right now'), 18) : null, x.back ? null : box('piles', [[drawn.length, 'in the draw pile'], [disc.length, 'in the discard pile']].map(([k, w]) => box('pbox', [box('b', String(k)), box('words', w)])))])]),
           ids.length ? glance(g, ids, W, H * .94 - (x.back ? 280 : 290)) : cap('Nothing left here.'), x.back ? null : cap('When the draw pile runs out, the discard pile is shuffled back in.', 16), x.back ? btn('‹ Back', 'btn alt', { open: 'eye', arg: { id: x.back } }) : close('OK', 'btn')], 'hbox locinfo'));
       }
       if (!x.slot && slotOf(n) && secret(g, n)) {          // one of several trainers: how many there could be, and the ones you have met

@@ -354,7 +354,9 @@ test('the Pokédex: a card\'s back is the place it has in the game now, wherever
 
 test('the i on the map: the cards you have met at a place, a "?" for the others; Bill and the Dojo keep theirs a surprise', { skip }, async () => {
   const E = L.Engine, g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }); g.phase = 'map'; g.visitors = ['bill']; g.notes = []; const ids = g.decks[5].concat(g.discard[5] || []), one = ids[0], vap = Object.values(E.CARDS).find(c => c.name === 'Vaporeon'); g.sh[one] = 1;
+  const low = Math.min(...g.decks[4].map(i => E.CARDS[i].level)); g.decks[4] = g.decks[4].filter(i => E.CARDS[i].level === low); g.discard[4] = [];
   const p = await onPage(0, { g, pb: null, noAuto: false }), put = (k, v) => p.w.localStorage.setItem('tl2-pokemon-roll-look-' + k, JSON.stringify(v)); try {
+    tap(p, p.d.querySelector('[data-key="at-L4"] .eye')); await later(80); assert.match(p.d.querySelector('.loctx').textContent, /Level \d+ right now/, 'only the levels still in the piles'); tap(p, button(p, /^OK$/)); await later(80);
     put('dexfound2', { [one]: [5] }); put('dexshiny', { [one]: 1 }); put('dexcards', { [vap.id]: 1 });
     tap(p, p.d.querySelector('[data-key="at-L5"] .eye')); await later(80); const at = q => [...p.d.querySelectorAll('.glance ' + q)];
     assert.equal(at('.glc').length, ids.length); assert.equal(at('.glq').length, ids.length - 1); assert.equal(at('.card').length, 1); assert.ok(at('.card')[0].classList.contains('shiny')); assert.match(at('.card')[0].textContent, new RegExp(E.CARDS[one].name)); assert.equal(at('.glkind').length, new Set(ids.map(i => E.CARDS[i].type)).size);

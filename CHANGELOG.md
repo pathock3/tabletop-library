@@ -1,6 +1,6 @@
 # Changelog
 
-- **Pokémon Roll! (Patrick, Dec 30):** the i on a place shows its cards by type: the ones you have met, and a ? for the others. Bill stands in his laboratory and the Fighting Dojo has its mats. Which Pokémon they bring is a surprise.
+- **Pokémon Roll! (Patrick, Dec 30):** the i on a place shows its cards by type: the ones you have met, and a ? for the others. Its levels are those of the cards in there right now. Bill stands in his laboratory and the Fighting Dojo has its mats. Which Pokémon they bring is a surprise.
 - **Pokémon Roll! (Patrick, Dec 30):** when a move goes left and center or center and right, you pick one of two marked sides. In every game, old confetti no longer shows up again when you turn the iPad.
 - **Pokémon Roll! (Patrick, Dec 30):** a fight starts with one card on an empty table. Put yours across from it, or to its left or right to start a new column, until there are as many columns as Pokémon.
 - **Pokémon Roll! (Patrick, Dec 30):** Stun, Sleep, Poison, Freeze, Charge and Dodge are tokens that land on the card, once each. A Pokémon that loses its turn is grey, and a tap on it says why. The Pokédex opens a little faster, its cards turn in your hand, and Shiny is a switch. One Pokémon's page is as big as the list, so a tap beside it always leaves. On a phone its cards are bigger.
