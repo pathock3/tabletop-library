@@ -541,9 +541,10 @@ img { object-fit:contain; }
 .prail { overflow:visible; }
 .card.tgt { z-index:6;outline:6px solid #fff35c;outline-offset:2px;box-shadow:0 0 0 12px #ffd23f88,0 0 46px 16px #ffd23fcc;animation:tgtp .8s ease-in-out infinite; }
 .card.tgt::after { content:'TAP';position:absolute;left:50%;top:-16px;transform:translateX(-50%);background:#ffd23f;color:#14110f;font:900 20px system-ui;padding:4px 16px;border-radius:999px;border:3px solid #14110f;z-index:7;box-shadow:0 3px 0 #0007; }
-.sts { position:absolute;z-index:4;top:calc(var(--cw)*.19);right:0;width:calc(var(--cw)*.485);display:flex;gap:calc(var(--cw)*.015);--token:calc(var(--cw)*.23);line-height:0; } .sts.n2 { --token:calc(var(--cw)*.18); } .sts.n3 { --token:calc(var(--cw)*.148); }
+/* one size of token on every card; only where a card has two or more are they smaller, to fit on its art */
+.sts { position:absolute;z-index:4;top:calc(var(--cw)*.175);right:calc(var(--cw)*.02);width:calc(var(--cw)*.47);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:calc(var(--cw)*.01);--token:calc(var(--cw)*.28);line-height:0; } .sts.n2 { --token:calc(var(--cw)*.228); } .sts.n3 { --token:calc(var(--cw)*.19); }
 /* a card that loses this round is grey, all but the tokens on it */
-.card.out { background:#8d8d8d; } .card.out > .wkt2, .card.out > .cbox, .card.out > .ab, .card.out > .faces { filter:grayscale(1) brightness(.72); } .card.out .sts.n1 { --token:calc(var(--cw)*.34);justify-content:center; }
+.card.out { background:#8d8d8d; } .card.out > .wkt2, .card.out > .cbox, .card.out > .ab, .card.out > .faces { filter:grayscale(1) brightness(.72); }
 .stl { display:flex;flex-direction:column;gap:14px;width:100%; } .stw { --token:76px;display:flex;gap:16px;align-items:center;text-align:left; } .stx { flex:1;min-width:0;font-size:18px;line-height:1.3; } .stx > .b { font-size:22px;font-weight:900; }
 .card.notgt { opacity:.45;filter:saturate(.55) brightness(.85); }
 /* whose move it is while you choose: in full colour with a white edge, the move it uses lit and the others faded */

@@ -342,6 +342,15 @@ test('a status is one token on the card; a card that loses this round is grey, a
   } finally { p.close(); }
 });
 
+test('the Pokédex: a card\'s back is the place it has in the game now, wherever an older game met it', { skip }, async () => {
+  const E = L.Engine, D = L.GAME_DATA, c = Object.values(E.CARDS).find(x => x.name === 'Vaporeon'), was = c.loc === 1 ? 2 : 1, now = D.locations.find(l => l.id === c.loc).name, K = 'tl2-pokemon-roll-look-';
+  const p = await page('pokemon-roll', { [K + 'dex']: JSON.stringify({ [c.dex]: 1 }), [K + 'dexcards']: JSON.stringify({ [c.id]: 1 }), [K + 'dexfound2']: JSON.stringify({ [c.id]: [was] }) }), $ = q => p.d.querySelector(q);
+  try {
+    tap(p, button(p, /^Pokédex$/)); tap(p, $('.dexbox')); tap(p, [...p.d.querySelectorAll('.dxc')].find(e => /Vaporeon/.test(e.textContent)));
+    assert.equal($('.dxplace').textContent, '📍 ' + now); assert.ok($('.dxturn .t-side.back').textContent.includes(now)); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
 test('the Pokédex: it comes up, opens and you go into its screen; a touch takes the film to its end', { skip }, async () => {
   const p = await page('pokemon-roll', {}), $ = q => p.d.querySelector(q);
   try {
