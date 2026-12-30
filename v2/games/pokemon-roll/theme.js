@@ -451,6 +451,7 @@ img { object-fit:contain; }
 .sheet .box.locinfo { height:auto;max-height:94vh;max-width:min(96vw,1080px);width:fit-content;overflow:auto;padding:14px 20px; }
 .loctop { display:flex;gap:16px;align-items:center;justify-content:center;margin-bottom:10px; } .loctop .bigpile { --pw:88px;min-height:0;margin:0 8px 0 0;flex:none; } .loctx { display:flex;flex-direction:column;gap:6px;min-width:0; } .loctx .h2 { margin:0; }
 .locinfo .pbox { flex-direction:row;gap:8px;justify-content:center;padding:6px 12px; } .locinfo .pbox .b { font-size:26px; } .locinfo .pbox .words { font-size:15px;text-align:left;line-height:1.1; }
+.pstat .status:has(+ .t-button) { font-size:15px!important;line-height:1.15!important;padding:0!important; } .pstat .btn.big { min-width:0!important;padding-left:18px!important;padding-right:18px!important;font-size:24px!important; }          /* beside Fight! there is room for four short lines, no more */
 .glance, .hbox > .glcards, .loctop, .glc > .card { flex:none; } .card.grid.sil .art img { filter:brightness(0); }
 @media (min-width:641px) { .locinfo .pbox .words { white-space:nowrap; } }
 .glance { display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px; }
