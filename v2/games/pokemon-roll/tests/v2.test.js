@@ -318,6 +318,19 @@ test('on the real page: Undo is in the menu, a first-time tip holds the dice, an
   });
 });
 
+test('choosing a target: whose move it is keeps its colours, with its move lit and named; other cards that cannot be chosen are greyed', { skip }, async () => {
+  const E = L.Engine, id = n => Object.values(E.CARDS).find(c => c.name === n).id;
+  for (const [who, face, words, own] of [['Butterfree', 4, /Tap who Butterfree attacks/, false], ['Clefairy', 3, /Tap who Clefairy heals/, true]]) {
+    const g = E.newGame({ seed: 5, starter: 'bulbasaur', ai: 'normal' }), team = l => l.map(n => ({ id: id(n), sh: 0 })), b0 = E._t.startBattle(g, 'loc', 'L1', team(['Lickitung', who, 'Lickitung']), team(['Lickitung', 'Lickitung', 'Lickitung'])), side = k => b0.units.filter(u => u.side === k);
+    g.phase = 'battle'; b0.cols = [0, 1, 2].map(i => [side(0)[i].uid, side(1)[i].uid]); b0.hand = [[], []]; E._t.startRound(g); const b = g.battle; b.gmReady = true; for (const u of b.units) { u.max = 20; u.hp = 9; }
+    [[1, face, 1], [1, 1, 1]].forEach((d, k) => { b.dice[k] = d; b.asg[k] = {}; side(k).forEach((u, i) => { b.asg[k][u.uid] = { dice: [i], tgt: null }; }); }); assert.ok(E.apply(g, { t: 'go2' }).ok); assert.ok(b.ask && b.ask.opts);
+    const p = await onPage(0, { g, pb: null, noAuto: false }); try {
+      assert.ok(await until(() => p.$('.card.asker'), 6000)); const c = p.$('.card.asker'); assert.match(c.textContent, new RegExp(who)); assert.ok(!c.classList.contains('notgt')); assert.equal(c.classList.contains('tgt'), own, 'it may be a target itself');
+      assert.equal(c.querySelector('.f.hot .n').textContent, String(face)); assert.match(p.say(), words); assert.ok(p.$('.askm').textContent.length); assert.equal(p.d.querySelectorAll('.is-table .card.asker').length, 1); assert.ok(p.$('.card.notgt')); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  }
+});
+
 test('the Pokédex: it comes up, opens and you go into its screen; a touch takes the film to its end', { skip }, async () => {
   const p = await page('pokemon-roll', {}), $ = q => p.d.querySelector(q);
   try {

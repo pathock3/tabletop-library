@@ -548,6 +548,10 @@ img { object-fit:contain; }
 .card.tgt { z-index:6;outline:6px solid #fff35c;outline-offset:2px;box-shadow:0 0 0 12px #ffd23f88,0 0 46px 16px #ffd23fcc;animation:tgtp .8s ease-in-out infinite; }
 .card.tgt::after { content:'TAP';position:absolute;left:50%;top:-16px;transform:translateX(-50%);background:#ffd23f;color:#14110f;font:900 20px system-ui;padding:4px 16px;border-radius:999px;border:3px solid #14110f;z-index:7;box-shadow:0 3px 0 #0007; }
 .card.notgt { opacity:.45;filter:saturate(.55) brightness(.85); }
+/* whose move it is while you choose: in full colour with a white edge, the move it uses lit and the others faded */
+.card.asker { z-index:7; } .card.asker:not(.tgt) { box-shadow:0 0 0 5px #fff,0 0 30px 8px #fff9; }
+.card.asker .f:not(.hot) { opacity:.4; } .card.asker .f.hot { z-index:3;background:#ffd23f;outline:calc(var(--cw)*.012 + 1px) solid #e5383b;outline-offset:calc(var(--cw)*-.006);box-shadow:none;animation:askp .8s ease-in-out infinite; } @keyframes askp { 50% { background:#fff9a8; } }
+.askw { display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:center; } .askm { display:block;white-space:pre-line;background:#ffd23f;color:#14110f;border-radius:10px;padding:2px 10px;font-weight:900; }
 @keyframes tgtp { 50%{transform:scale(1.035);box-shadow:0 0 0 18px #ffd23f55,0 0 60px 22px #ffd23fff} }
 .sts { position:absolute; display:flex; gap:4px; z-index:4; }
 .sts .st { min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:#14110fd9;border:2px solid #fff;display:grid;place-items:center;font:900 15px system-ui;color:#fff;box-shadow:0 2px 0 #0007; }

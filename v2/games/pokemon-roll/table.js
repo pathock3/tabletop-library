@@ -269,7 +269,7 @@ const PokemonRollTable = (() => {
     if (cur) { const r = roleOf(cur, u.uid); if (r) cls += ' ' + r; }
     if (hp <= 0 && !ko) cls += ' zero';
     if (hit.length) cls += hit.some(e => e.t === 'heal') ? ' heal2' : hit.some(e => e.t === 'dmg') ? ' hurt2' : ''; if (p && p.fall && cur && cur.evs.some(e => e.t === 'ko' && e.u === u.uid)) cls += ' kofall';
-    if (S.asking && b.ask.kind !== 'yn' && b.ask.opts) cls += b.ask.opts.some(o => o.includes(u.uid)) ? ' tgt' : ' notgt'; if (S.asking && b.ask.uid === u.uid) cls += ' act';
+    if (S.asking && b.ask.kind !== 'yn' && b.ask.opts) cls += (b.ask.opts.some(o => o.includes(u.uid)) ? ' tgt' : b.ask.uid === u.uid ? '' : ' notgt') + (b.ask.uid === u.uid ? ' asker' : ''); if (S.asking && b.ask.uid === u.uid) cls += ' act';          // (asker: whose move it is, never greyed, its move lit: Patrick, December 30, 2026)
     if ((v.returning && mine && !ko) || (v.slide && v.slide.opts.includes(u.uid)) || (S.mine && v.psel === u.uid)) cls += ' sel act';
     if (S.moves.some(q => q.uid === u.uid)) cls += S.msel === u.uid ? ' sel act' : ' sel';
     if (S.mine && mine && E.movable(b, u)) cls += ' mov';
@@ -361,8 +361,8 @@ const PokemonRollTable = (() => {
       const k = b.ask;
       if (k.kind === 'yn') return [`${name(k.uid)} is attacked by ${nameOf(b, k.by)} for ${k.n}. Dodge?`, [B('Dodge!', 'btn big', t => act(t, { t: 'decide', yes: true })), B('Take it', 'btn alt', t => act(t, { t: 'decide', yes: false }))]];
       if (k.kind === 'alloc') { const left = k.n - sum(Object.values(k.given)), given = Object.keys(k.given); return [`Share ${left} ${k.k === 'a' ? 'attack' : 'heal'} point${left === 1 ? '' : 's'} from ${name(k.uid)}: tap a card for each` + (given.length ? '\n' + given.map(u => nameOf(b, +u) + ' ' + k.given[u]).join(' · ') : '')]; }
-      if (k.opts) return [k.pickN ? `Tap **${k.pickN}** cards (${(v.picked || []).length} chosen)` : 'Choose a target: **tap the glowing card**'];
-      return [k.what === 'ditto' ? `Tap whose move ${nameOf(b, k.uid)} copies` : `Tap who ${nameOf(b, k.uid)} ${k.k === 'a' ? 'attacks' : k.k === 'b' ? 'blocks for' : 'heals'}`];
+      if (k.what === 'ditto') return [`Tap whose move **${nameOf(b, k.uid)}** copies`];
+      return [box('askw', [text(k.pickN ? `Tap **${k.pickN}** cards for **${nameOf(b, k.uid)}** (${(v.picked || []).length} chosen)` : `Tap who **${nameOf(b, k.uid)}** ${k.k === 'a' ? 'attacks' : k.k === 'b' ? 'blocks for' : 'heals'}`), usedMove(b, k.uid)])];
     }
     if (p) return [p.bi < 0 ? 'Here is what everyone rolled…' : p.cur ? box('phl', PHASE[p.cur.ph] || '') : ''];
     if (S.frozen) { const u = S.frozen; return [`❄ ${name(u.uid)} is frozen. It rolled a **${u.lastDie}**. Lock that number for next round (no reroll), or let it go?`, [B('Lock the ' + u.lastDie, 'btn big', t => act(t, { t: 'freeze', uid: u.uid, keep: true })), B('Let it go', 'btn alt', t => act(t, { t: 'freeze', uid: u.uid, keep: false }))]]; }
@@ -370,6 +370,8 @@ const PokemonRollTable = (() => {
     if (S.next) return [blink(b.out === 'hero' ? '🏆 You win! Tap anywhere to continue' : b.out === 'gm' ? 'You lose this one. Tap anywhere to continue' : b.out === 'sudden' ? 'Everyone fell! Tap anywhere for sudden death' : '🎲 Tap anywhere to roll')];
     return [''];
   }
+  // the move a card is using, as it is written on the card (Ditto and Mew: the one they copy)
+  function usedMove(b, uid) { const u = E.U(b, uid), a = b.asg[u.side][uid], m = a && E.chosenMove(b, u, a.dice.map(i => b.dice[u.side][i])); return m && m.str && !m.sp ? box('askm', moveParts(m.str)) : null; }
   const tweakWords = q => (q.t === 'turnDie' ? 'Tap a ' + q.from + ' to turn it into a ' + q.to : q.t === 'addDie' ? 'Tap a die to add ' + q.n + ' to it' : 'Tap the die to change to ' + q.v);
   function diceButtons(t, S) {
     const b = S.b, v = t.v, hd = b.dice[0], used = E.assignedDice(b, 0), lk = (b.locked && b.locked[0]) || {}, free = hd.map((_, i) => i).filter(i => !used.has(i) && !lk[i]); if (S.wait) return null;
