@@ -416,7 +416,7 @@ const PokemonRollGame = (() => {
       placeGym: 'They put a card down. Drag one of your Pokémon into a column. The rest wait in reserve and step in when one is knocked out.',
       dice: 'Everyone rolls one die per card. Drag a die onto the card that should use it (or tap the die, then the card). 🔄 Reroll throws the rest again together, once a round.',
       shiny: 'A shiny! Shinies have +1 heart more than usual.',
-      bill: 'Bill is here! He brought three evolutions. Beat them all and you may keep one you do not have yet.',
+      bill: 'Bill is here! He brought three rare Pokémon. Beat them all and you may keep one you do not have yet.',
       end: 'Win by knocking out every card on their side. A card that reaches 0 health is out right away.',
     },
     tipsFor(s) {

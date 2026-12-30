@@ -352,14 +352,14 @@ test('the Pokédex: a card\'s back is the place it has in the game now, wherever
   } finally { p.close(); }
 });
 
-test('the i on the map: the cards you have met at a place, a "?" for the others; Bill shows his three', { skip }, async () => {
+test('the i on the map: the cards you have met at a place, a "?" for the others; Bill and the Dojo keep theirs a surprise', { skip }, async () => {
   const E = L.Engine, g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }); g.phase = 'map'; g.visitors = ['bill']; g.notes = []; const ids = g.decks[5].concat(g.discard[5] || []), one = ids[0], vap = Object.values(E.CARDS).find(c => c.name === 'Vaporeon'); g.sh[one] = 1;
   const p = await onPage(0, { g, pb: null, noAuto: false }), put = (k, v) => p.w.localStorage.setItem('tl2-pokemon-roll-look-' + k, JSON.stringify(v)); try {
     put('dexfound2', { [one]: [5] }); put('dexshiny', { [one]: 1 }); put('dexcards', { [vap.id]: 1 });
     tap(p, p.d.querySelector('[data-key="at-L5"] .eye')); await later(80); const at = q => [...p.d.querySelectorAll('.glance ' + q)];
     assert.equal(at('.glc').length, ids.length); assert.equal(at('.glq').length, ids.length - 1); assert.equal(at('.card').length, 1); assert.ok(at('.card')[0].classList.contains('shiny')); assert.match(at('.card')[0].textContent, new RegExp(E.CARDS[one].name)); assert.equal(at('.glkind').length, new Set(ids.map(i => E.CARDS[i].type)).size);
     for (const i of ids.slice(1)) if (E.CARDS[i].name !== E.CARDS[one].name) assert.ok(!p.d.querySelector('.glance').textContent.includes(E.CARDS[i].name), 'a card you have not met is not named'); tap(p, button(p, /^OK$/)); await later(80);
-    tap(p, p.d.querySelector('.place.visitor .eye')); await later(80); const three = [...p.d.querySelectorAll('.glcards .glc')]; assert.equal(three.length, 3); assert.deepEqual(three.map(e => !!e.querySelector('.card.sil')), [false, true, true]); assert.deepEqual(three.slice(1).map(e => e.querySelector(':scope > .b').textContent), ['Jolteon', 'Flareon']); assert.deepEqual(p.errors, []);
+    tap(p, p.d.querySelector('.place.visitor .eye')); await later(80); assert.equal(p.d.querySelectorAll('.glcards .glq').length, 3); assert.equal(p.d.querySelectorAll('.glcards .card').length, 0, 'not even one the Pokédex knows'); for (const d of Object.values(L.GAME_DATA.specials.defs)) assert.doesNotMatch((d.info || '') + (d.say || ''), /Vaporeon|Jolteon|Flareon|Eevee|evolution/i); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 

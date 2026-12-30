@@ -66,8 +66,8 @@ const GAME_DATA = {
   specials: {
     chance: 0.1, fromSlots: 3, order: ['bill', 'dojo'], then: 'legendary', legendBadges: 4,
     defs: {
-      bill: { kind: 'visitor', name: 'Bill', art: 'BILL', stage: 3, lane: 1, cards: ['Vaporeon', 'Jolteon', 'Flareon'], fallback: 'Eevee', info: 'Bill has three Eevee evolutions: Vaporeon, Jolteon and Flareon. Beat them and you keep one you do not have yet (or Eevee if you have all three).', say: "Hi! I'm Bill. Beat my Eevee evolutions and take your pick of them to keep." },
-      dojo: { kind: 'visitor', name: 'Fighting Dojo', art: 'DOJO', stage: 3, lane: 1, pick: { type: 'Fighting', n: 3 }, say: "Welcome to the Dojo! Beat my three fighters and take your pick of them to keep.", info: 'Three random Fighting Pokémon train here. Beat all three and you keep one of them.' },
+      bill: { kind: 'visitor', name: 'Bill', art: 'BILL', stage: 3, lane: 1, cards: ['Vaporeon', 'Jolteon', 'Flareon'], fallback: 'Eevee', info: 'Bill studies rare Pokémon, and he brought three of them. Which ones? Challenge him to find out! Beat all three and you keep one you do not have yet.', say: "Hi! I'm Bill. I study rare Pokémon. Beat the three I brought and take your pick of them to keep." },
+      dojo: { kind: 'visitor', name: 'Fighting Dojo', art: 'DOJO', stage: 3, lane: 1, pick: { type: 'Fighting', n: 3 }, say: "Welcome to the Dojo! Beat my three fighters and take your pick of them to keep.", info: 'Three fighters train here, and nobody knows who they are until they step onto the mat. Beat all three and you keep one of them.' },
       legendary: { kind: 'legendary' },
     },
   },

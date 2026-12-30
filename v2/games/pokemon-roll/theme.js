@@ -452,12 +452,12 @@ img { object-fit:contain; }
 .loctop { display:flex;gap:16px;align-items:center;justify-content:center;margin-bottom:10px; } .loctop .bigpile { --pw:88px;min-height:0;margin:0 8px 0 0;flex:none; } .loctx { display:flex;flex-direction:column;gap:6px;min-width:0; } .loctx .h2 { margin:0; }
 .locinfo .pbox { flex-direction:row;gap:8px;justify-content:center;padding:6px 12px; } .locinfo .pbox .b { font-size:26px; } .locinfo .pbox .words { font-size:15px;text-align:left;line-height:1.1; }
 .pstat .status:has(+ .t-button) { font-size:15px!important;line-height:1.15!important;padding:0!important; } .pstat .btn.big { min-width:0!important;padding-left:18px!important;padding-right:18px!important;font-size:24px!important; }          /* beside Fight! there is room for four short lines, no more */
-.glance, .hbox > .glcards, .loctop, .glc > .card { flex:none; } .card.grid.sil .art img { filter:brightness(0); }
+.glance, .hbox > .glcards, .loctop, .glc > .card { flex:none; }
 @media (min-width:641px) { .locinfo .pbox .words { white-space:nowrap; } }
 .glance { display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px; }
 .glkind { background:#ffffff14;border-radius:14px;padding:6px 7px 7px;box-sizing:border-box;min-width:118px;max-width:100%; }
 .glhead { display:flex;gap:8px;align-items:center;margin-bottom:5px;font:800 17px system-ui; } .glhead .tyb { width:28px;height:28px;font-size:15px;border-width:2px; } .glhead .tycount { font-size:20px;min-width:0; }
-.glcards { display:flex;flex-wrap:wrap;gap:6px;justify-content:center; } .glc { display:flex;flex-direction:column;align-items:center;gap:4px;font:800 18px system-ui; } .glc > .b { font:800 18px system-ui; }
+.glcards { display:flex;flex-wrap:wrap;gap:6px;justify-content:center; } .glc { display:flex;flex-direction:column;align-items:center;gap:4px;font:800 18px system-ui; }
 .glq { width:100%;box-sizing:border-box;display:grid;place-items:center;border:3px solid #14110f;font-family:system-ui;font-weight:900;color:#fffd;text-shadow:0 3px 0 #0006;box-shadow:inset 0 0 0 400px #0f172a66; }
 .dxc.dim { opacity:.28; }
 .dxc.grey img { filter:grayscale(1) brightness(.9); }

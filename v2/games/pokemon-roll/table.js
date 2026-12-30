@@ -585,10 +585,10 @@ const PokemonRollTable = (() => {
   const sprites = (list, px) => list.map(c => pic(mon(c.id, c.sh), 'pix', { style: { width: px } }));
   // what the Pokédex knows of the cards at a place (Patrick, December 30, 2026: "you can actually see at a glance what's in there, what you've encountered"): type by type, the cards you have met in the wild and a "?" for each of the others.
   // The cards are as big as lets all of them show at once (w x h: the room there is); touch one to read it. It is shown shiny when it is shiny in this game and you have met a shiny one
-  function glCard(g, id, cw, known, named) {
-    const c = C[id], sh = known && !!(g.sh || {})[id] && !!(keep('dexshiny') || {})[id] ? 1 : 0, r = { width: cw + 'px' };
-    return known ? box('glc', card({ id, sh }, { cw, open: 'big', arg: { id, sh }, over: true }), { key: 'gl' + id, style: r }) : named ? box('glc', [card({ id, sh: 0 }, { cw, cls: 'sil', held: false }), box('b', c.name)], { key: 'gl' + id, style: r })
-      : box('glc', box('glq', '?', { style: { height: Math.round(cw * CH) + 'px', fontSize: cw * .6 + 'px', borderRadius: cw * .07 + 'px', background: el(c.type).color } }), { style: r });
+  const unknown = (cw, colour) => box('glc', box('glq', '?', { style: { height: Math.round(cw * CH) + 'px', fontSize: cw * .6 + 'px', borderRadius: cw * .07 + 'px', background: colour } }), { style: { width: cw + 'px' } });
+  function glCard(g, id, cw, known) {
+    if (!known) return unknown(cw, el(C[id].type).color); const sh = (g.sh || {})[id] && (keep('dexshiny') || {})[id] ? 1 : 0;
+    return box('glc', card({ id, sh }, { cw, open: 'big', arg: { id, sh }, over: true }), { key: 'gl' + id, style: { width: cw + 'px' } });
   }
   function glance(g, ids, w, h) {
     const by = {}, met = keep('dexfound2') || {}, knows = id => !!(met[id] || []).length; for (const id of ids) (by[C[id].type] = by[C[id].type] || []).push(id);
@@ -672,9 +672,9 @@ const PokemonRollTable = (() => {
         const sl = SLOTS[slotOf(n)], seen = keep('trainers-seen') || {};
         return sheet(panel([box('infoi', 'i'), h2(sl.name), box('oneof', ['One of ', box('b', String(sl.ids.length)), ' possible trainers. You will find out who when it opens.']), box('slotrow', sl.ids.map(id => (seen[id] ? btn('', 'slotc', { key: id, kids: [pic(who(node(id).art || id), 'pix'), box('b', node(id).name)], open: 'eye', arg: { id, slot: x.id } }) : box('slotc unk', [box('q', '?'), box('b', '?')])))), text(sl.ids.some(id => seen[id]) ? 'Tap one you have met to see their team.' : 'You have not met any of them yet.', 'hcap', { style: { fontSize: '16px', marginTop: '10px' } }), close('OK', 'btn')], 'hbox', { height: 'auto', maxWidth: '560px' }));
       }
-      if (n.kind === 'visitor') {          // a visitor: the very cards you will fight. One you have met is shown; of another, Bill's guests give away their names, the Dojo's nothing
-        const d = D.specials.defs[n.special] || {}, ids = E.visitorCards(n.special, g), cw = Math.floor(Math.max(90, Math.min(230, (Math.min(t.W * .96, 860) - 56) / Math.max(1, ids.length) - 12, (H - 400) / CH)));
-        return sheet(panel([A.hasScene(n.art) ? box('tscene', draw('portrait', n.art), { style: { width: '150px', height: '150px', borderRadius: '18px', margin: '0 auto' } }) : face(n) ? pic(face(n), 'pix infospr') : null, h2(n.name), box('glcards', ids.map(id => glCard(g, id, cw, !!(keep('dexcards') || {})[id], !!d.cards))), cap(d.info || d.say || '', 19), close('OK', 'btn')], 'hbox', { height: 'auto', maxHeight: '94vh', overflow: 'auto', maxWidth: 'min(96vw, 860px)', width: 'fit-content' }));
+      if (n.kind === 'visitor') {          // a visitor: who it is and what you can win. The cards stay a surprise, whatever the Pokédex knows
+        const d = D.specials.defs[n.special] || {}, many = E.visitorCards(n.special, g).length, cw = Math.floor(Math.max(84, Math.min(130, (Math.min(t.W * .96, 860) - 56) / Math.max(1, many) - 12)));
+        return sheet(panel([A.hasScene(n.art) ? box('tscene', draw('portrait', n.art), { style: { width: '150px', height: '150px', borderRadius: '18px', margin: '0 auto' } }) : face(n) ? pic(face(n), 'pix infospr') : null, h2(n.name), box('glcards', Array.from({ length: many }, () => unknown(cw, '#5c6bc0'))), cap(d.info || d.say || '', 19), close('OK', 'btn')], 'hbox', { height: 'auto', maxHeight: '94vh', overflow: 'auto', maxWidth: 'min(96vw, 860px)', width: 'fit-content' }));
       }
       // a trainer: the backs of their cards, in the order they play (one you have seen them put down is face up), as big as the screen allows
       const team = seenTeam(g, n), nT = Math.max(1, team.length), Wa = Math.min(t.W * .96, 1000) - 72, Hs = H * .92, gap = 12, s = Math.round(Math.max(150, Math.min(320, t.W * .42, Hs * .3))), nameH = Math.round(Math.max(34, Math.min(54, s / 5.2))), room = Hs - s - nameH * 1.5 - 70;
@@ -752,7 +752,7 @@ const PokemonRollTable = (() => {
     place: 'They put a card down. Pick one of your Pokémon, then tap where it goes: across from theirs, or to the left or right to start a new column. With dice to spare the fight can grow: you put down another, they put down two, you two, and so on. Press Fight! to stop there.',
     dice: 'Everyone rolls one die per card. Tap a die, then tap the card that should use it (or drag it). Give out the dice you like, then 🔄 throws the rest again together, once a round (some Pokémon give you more): after the last one they stay as they land. Each card does something different on each number: the rows on the card show what.',
     shiny: 'A shiny! Shinies have +1 heart more than usual.',
-    bill: 'Bill is here! He brought three evolutions. Beat them all and you may keep one you do not have yet.',
+    bill: 'Bill is here! He brought three rare Pokémon. Beat them all and you may keep one you do not have yet.',
     roll: 'Now tap anywhere to roll the dice for the next round.',
     end: 'Win by knocking out every card on their side. A card that reaches 0 health is out right away.',
   };
