@@ -394,7 +394,6 @@ const PokemonRollTheme = String.raw`
 .phl { font-size:1.25em; }
 .mm2 .mhead { padding-top:calc(env(safe-area-inset-top) + 62px); }
 @media (max-height:760px) { .mm2 .mhead { padding-top:calc(env(safe-area-inset-top) + 56px); } }
-.card.sil { filter:brightness(0);opacity:.6; }
 .place.visitor { background:#e8eaf6;border:4px solid #3949ab;border-radius:14px;width:160px;height:184px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px;box-shadow:0 6px 0 #1a237e,0 0 0 0 #ffd23f;animation:pulse2 1.4s infinite; }
 .vsc { flex:1;display:grid;place-items:center;width:100%; }
 .vsc img { height:128px;width:128px;image-rendering:pixelated; }
@@ -514,8 +513,11 @@ img { object-fit:contain; }
 .dxplace { font:800 15px system-ui;color:#fffc;text-align:center;cursor:pointer;max-width:100%; } .dxinfo { display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:46px; } .dxinfo.two { grid-template-columns:1fr; } .dxplace { white-space:nowrap;overflow:hidden;text-overflow:ellipsis; } .dxv2 { min-width:0; }
 .dxmark { display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font:700 15px system-ui;color:#fff9;cursor:pointer;white-space:nowrap; } .dxmark.on { color:#fff; } .dxmark:not(.on) .pbi, .dxmark .si { filter:grayscale(1);opacity:.7; }
 .dxtog { display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 10px;border:0;border-radius:12px;background:#fff2;color:#fff;font:800 15px system-ui;white-space:nowrap;cursor:pointer; } .dxsw { position:relative;flex:none;width:44px;height:26px;border-radius:13px;background:#0009;border:2px solid #fff9;box-sizing:border-box;transition:background .15s; } .dxsw::after { content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s; } .dxtog.on .dxsw { background:#e0a100;border-color:#fff; } .dxtog.on .dxsw::after { transform:translateX(18px); }
-.dxhint { align-self:center;font:700 16px system-ui;color:#fffb;text-align:center; }
-.dxvs2 { overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:10px 14px;box-sizing:border-box; }
+.dxsays { display:contents; } .dxv2.left { flex-direction:row-reverse;gap:8px; } .dxv2.left .dxsays { display:flex;flex-direction:column;gap:16px;width:92px; } .dxv2.left .dxplace { line-height:1.25; white-space:normal; } .dxv2.left .dxinfo { display:flex;flex-direction:column;align-items:stretch;gap:16px; } .dxv2.left .dxmark, .dxv2.left .dxtog { flex-direction:column;gap:5px;padding:7px 0; }
+/* a version you never had: a dark card with only its shape on it */
+.card.sil { background:linear-gradient(#37474f,#1c262b); } .card.sil * { visibility:hidden; } .card.grid.sil .art { top:calc(var(--cw)*.3);right:calc(var(--cw)*.13);width:calc(var(--cw)*.7);height:calc(var(--cw)*.7); } .card.sil .art > *, .card.sil .art > * * { visibility:visible; } .card.sil .art > * { filter:brightness(0);opacity:.8; }
+.sheet .dxone { display:flex;flex-direction:column;gap:8px;padding:10px;overflow:hidden; } .dxtop { flex:none;display:flex;align-items:center;gap:8px;min-height:48px; } .dxtop .btn { flex:none;margin:0;padding:8px 14px;min-height:46px;font-size:18px; } .dxname { flex:1;min-width:0;text-align:center;color:#fff;line-height:1.2; } .dxname .b { display:block;font:900 20px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; } .dxname .sm { display:block;font:700 12px system-ui;white-space:nowrap;opacity:.75; }
+.dxvs2 { overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:8px 4px;box-sizing:border-box;flex:1;min-height:0;align-content:safe center;max-width:none; }
 .balls { display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-width:100%; }
 .balls svg { width:19px;height:19px; }
 .me { margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px; }
