@@ -132,6 +132,25 @@ const theirs = s => { for (let k = 0; k < 30 && s.battle && s.battle.stage === '
 const strength = x => E.CARDS[x.id].level * 2 + (x.sh ? 1 : 0), rising = l => l.every((x, i) => !i || strength(l[i - 1]) <= strength(x));
 const order = b => b.units.filter(u => !u.gone).sort((p, q) => p.pseq - q.pseq).map(u => u.side).join('');
 
+test('the table starts empty: a card goes across from another, or starts a column at either end, up to the most Pokémon the fight can have (Patrick, December 30, 2026)', () => {
+  const ends = [0, 0]; let half = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = E.newGame({ seed, starter: 'pikachu', ai: ['easy', 'normal', 'master'][seed % 3] }); if (s.phase === 'start') E.chooseStarter(s, D.starters[0].key); team(s, 6); for (const n of D.nodes) if (n.id !== 'B6') s.done[n.id] = 1; const wild = seed % 2;
+    const r = E.apply(s, { t: 'go', node: wild ? 'L1' : 'B6' }); assert.ok(r.ok, r.error); const b = s.battle, most = b.grow; assert.ok(most >= 3 && b.cols.length === 0); theirs(s); assert.equal(b.cols.length, 1);
+    assert.deepEqual(E.slotsFor(b, 0), [{ join: 0 }, { at: 0 }, { at: 1 }]); const lead = b.cols[0][1], uid = b.hand[0][0];
+    assert.ok(E.apply(s, { t: 'place', side: 0, uid, at: seed % 3 ? 0 : 1 }).ok); const me = b.fresh[0]; assert.equal(b.cols.length, 2); assert.deepEqual(E.moveOut(b, b.units.find(u => u.uid === me)), seed % 3 ? [{ at: 2 }] : [{ at: 0 }], 'alone at one end: it can go to the other');
+    if (seed % 5 === 0) { assert.ok(E.apply(s, { t: 'pickup', uid: me }).ok); assert.deepEqual(b.cols, [[null, lead]], 'taken back: its column is gone'); continue; }
+    if (wild) assert.ok(!E.apply(s, { t: 'ready' }).ok, 'nobody across from them');
+    for (let k = 0; k < 60 && b.stage === 'place' && b.placed[1] < most; k++) {
+      const was = b.cols.map(c => c.join()), n = b.placed[1]; theirs(s); if (b.stage !== 'place') break; if (b.placed[1] === n + 1 && b.cols.length === was.length + 1) ends[b.cols[0][1] != null && !was.includes(b.cols[0].join()) ? 0 : 1]++;
+      if (b.pl.side !== 0) continue; assert.ok(b.cols.length <= most); if (b.cols.length === most) { half++; assert.ok(E.slotsFor(b, 0).every(x => x.at == null)); } else assert.ok(!E.apply(JSON.parse(JSON.stringify(s)), { t: 'place', side: 0, uid: b.hand[0][0], at: 1 }).ok || b.cols.length === 1, 'never between two');
+      if (b.pl.confirm) break; if (b.pl.optional && b.pl.canDraw) { E.apply(s, { t: 'drawwild' }); continue; } const q = E.apply(s, B.placement(s, 0, 'easy')); assert.ok(q.ok, q.error);
+    }
+    if (b.placed[0] === most && b.placed[1] === most) { assert.equal(b.cols.length, most); assert.ok(!E.unmatched(b), 'full: everyone has an opponent'); assert.ok(E.apply(s, { t: 'ready' }).ok); assert.equal(b.grow, undefined); }
+  }
+  assert.ok(half > 20 && ends[0] > 5 && ends[1] > 5, 'theirs come out on both sides: ' + ends);
+});
+
 test('against wild Pokémon: they one, you two, they two, you two …, and you may only stop when both sides are equal', () => {
   const lens = new Set();
   for (let seed = 1; seed <= 70; seed++) for (const node of ['L1', 'dojo', 'bill']) {

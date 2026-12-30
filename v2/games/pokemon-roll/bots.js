@@ -27,14 +27,14 @@ const Bots = (() => {
     const key = u => u.hid != null ? u.hid : u.uid;
     let slots = E.slotsFor(b, side);
     if (b.mode === 'wild' && side === 1) { const f = slots.filter(sl => sl.join != null && b.cols[sl.join][0] != null); if (f.length) slots = f; }          // the place answers your card across from it
-    if (!slots.length) return null;
+    if (!slots.length) return null; if (slots.length > 1 && chance(s, .5)) slots = slots.slice().reverse();          // of two spots that are worth the same, now one and now the other: they do not always build to the same side
     const L = lv(level);
     if (side === 0 && b.cap0 != null && units.length > b.cap0) units = units.slice().sort((x, y) => C[y.id].level - C[x.id].level).slice(0, b.cap0);          // the test player, with everyone you caught to pick from, chooses among the strongest
     if (chance(s, L.placeRandom)) return { t: 'place', side, uid: key(pick(s, units)), ...pick(s, slots) };          // Easy always, Normal now and then: any card into any open column
     const smart = L.placeSmart || 1; let best = null, bv = -1e9;
-    units.forEach(u => slots.forEach(sl => {
-      let v = (C[u.id].level * 0.5 + u.hp * 0.1);
-      if (sl.join != null) {
+    units.forEach(u => slots.forEach(sl0 => {
+      let v = (C[u.id].level * 0.5 + u.hp * 0.1); const sl = sl0.at != null ? { join: sl0.at } : sl0; if (sl0.at != null) b.cols.splice(sl0.at, 0, [null, null]);          // (a new column is judged as if it stood there)
+      {
         const foe = b.cols[sl.join][other(side)]; v += foe != null ? matchScore(u, E.U(b, foe)) + 2 : 1;
         if (smart >= 2) {          // Hard: the range of its own moves from there, and of theirs against its neighbours and itself
           v += reach(b, u, sl.join, side);
@@ -43,8 +43,8 @@ const Bots = (() => {
           if (foe == null) v -= 1.2;          // a card with nobody across from it is wasted for now
         }
       }
-      else { v += 0.6; const mine = b.units.filter(x => x.side === side && !x.ko && E.colIdx(b, x.uid) >= 0).length; v += mine ? -0.2 : 0; }
-      if (v > bv) { bv = v; best = { t: 'place', side, uid: key(u), ...sl }; }
+      if (sl0.at != null) b.cols.splice(sl0.at, 1);
+      if (v > bv) { bv = v; best = { t: 'place', side, uid: key(u), ...sl0 }; }
     }));
     return best;
   }

@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Dec 30):** a fight starts with one card on an empty table. Put yours across from it, or to its left or right to start a new column, until there are as many columns as Pokémon.
 - **Pokémon Roll! (Patrick, Dec 30):** Stun, Sleep, Poison, Freeze, Charge and Dodge are tokens that land on the card, once each. A Pokémon that loses its turn is grey, and a tap on it says why. The Pokédex opens a little faster, its cards turn in your hand, and Shiny is a switch. One Pokémon's page is as big as the list, so a tap beside it always leaves. On a phone its cards are bigger.
 - **Pokémon Roll! (Patrick, Dec 30):** when you choose a target, the Pokémon using the move stays in full color with its move lit up, and the words say who is attacking, blocking or healing, and with what.
 - **Zombie Force 2 (Patrick, Dec 29):** the end of a match shows which leaders everybody captured, with a fanfare for the winner. Computer players no longer discard cards they could use. Tracks count from 2 beside their owner to 10 at the far end, nothing on the table covers anything else, and a straight that is too long is shortened by itself.

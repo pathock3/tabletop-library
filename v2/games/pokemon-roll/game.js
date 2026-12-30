@@ -185,6 +185,7 @@ const PokemonRollGame = (() => {
         if ((b.fresh || []).indexOf(u.uid) >= 0 || b.pl.fix) out.push(A({ t: 'pickup', uid: u.uid }, { drag: unitPiece(u), to: 'hand@0', label: 'Take ' + name(u.id) + ' back' }));
         const ci = E.colIdx(b, u.uid);
         if (E.movable(b, u)) b.cols.forEach((c, j) => { if (j !== ci && (c[0] == null || E.movable(b, E.U(b, c[0])))) out.push(A({ t: 'rearrange', side: 0, uid: u.uid, join: j }, { drag: unitPiece(u), to: slot(j, 0), label: c[0] == null ? 'Move ' + name(u.id) + ' here' : 'Swap with ' + name(E.U(b, c[0]).id) })); });
+        for (const { at } of E.moveOut(b, u)) out.push(A({ t: 'rearrange', side: 0, uid: u.uid, at }, { drag: unitPiece(u), to: gap(at), label: 'Move ' + name(u.id) + ' to a new column' }));
       }
       if (b.pl.optional) out.push(A({ t: 'ready' }, { button: 'Fight!' }));
       if (b.mode === 'wild' && b.pl.optional && b.pl.canDraw) out.push(A({ t: 'drawwild' }, { tap: 'wild', label: 'Draw the next wild card' }));

@@ -90,7 +90,7 @@ const PokemonRollTheme = String.raw`
 .slot { width:var(--cw); height:calc(var(--cw)*1.4); border:3px dashed #ffffff44; border-radius:calc(var(--cw)*.1); place-items:center; font-size:calc(var(--cw)*.3); color:#ffffff66; }
 .slot.ok { border-color:var(--gold);color:var(--gold);background:#ffd23f22;animation:pulse 1s infinite; }
 .slot.ghost { visibility:hidden; }
-.col.insc { background:none; }
+.col.insc { background:none; } .col.insc.half .slot { width:calc(var(--cw)*.5 - 6px); }
 .ins { width:calc(var(--cw)*.28);align-self:stretch;border:3px dashed var(--gold);border-radius:12px;display:grid;place-items:center;color:var(--gold);font:900 calc(var(--cw)*.25) system-ui;background:#ffd23f1a;animation:pulse 1s infinite; }
 @keyframes pulse { 50%{background:#ffd23f44} }
 .vsl { font:900 14px system-ui;letter-spacing:.2em;color:#ffffff88;text-align:center;padding:2px; }

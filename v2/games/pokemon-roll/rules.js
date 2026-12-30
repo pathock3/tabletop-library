@@ -331,7 +331,7 @@ const Engine = (() => {
     else { heroI.forEach(i => b.hand[0].push(mkUnit(b, i, 0).uid)); gmI.forEach(i => b.hand[1].push(mkUnit(b, i, 1).uid)); nidoMax(b); }
     b.pl = { side: 1, left: R.firstPlaceCount };
     if (opt.cap0 != null) { b.cap0 = opt.cap0; b.sendLeft = Math.max(0, opt.cap0 - (b.nOut || 0)); }          // you may use as many Pokémon in all as the leader has; the ones past those on the field are the replacements you may still send
-    if (opt.fixed) { b.fcols = true; b.cols = Array.from({ length: opt.fixed }, () => [null, null]); }          // the columns are fixed and shown from the start
+    if (opt.fixed) { b.fcols = true; b.grow = opt.fixed; }          // the table starts empty: every card goes across from another or starts a column at either end, up to this many (Patrick, December 30, 2026); once the fight starts they are fixed
     if (opt.bill) { b.bill = opt.bill.slice(); b.isBill = true; }
     if (opt.wild) wildDraw(s, b, 1).forEach(i => addHand(b, 1, i));            // the first wild card comes up
     return b;
@@ -346,13 +346,15 @@ const Engine = (() => {
   const sigLine = (b, id) => { const n = b.node, ls = D.sigLines; return (b.allOut ? D.sigFirst : ls[(n.charCodeAt(0) + n.charCodeAt(n.length - 1)) % ls.length]).replace('{mon}', CARDS[id].name); };
   function slotsFor(b, side) {
     if (side === 0 && b.pl && b.pl.canDraw) return [];          // the next one is theirs
-    if (b.fcols && b.mode === 'wild') {          // a wild fight: a card may go in any open column
-      const open = b.cols.map((c, i) => ({ c, i })).filter(x => x.c[side] == null), facing = open.filter(x => x.c[other(side)] != null);
-      return open.map(x => ({ join: x.i }));          // any open column (the fight cannot start while anyone is without a matchup)
-    }
     const out = []; b.cols.forEach((c, i) => { if (c[side] == null) out.push({ join: i }); });
-    if (!b.fcols && b.cols.length < colLimit(b, side)) for (let j = 0; j <= b.cols.length; j++) out.push({ at: j });
+    if (b.grow) { if (b.cols.length < b.grow) out.push(...(b.cols.length ? [{ at: 0 }, { at: b.cols.length }] : [{ at: 0 }])); }          // a new column goes at either end, never between two
+    else if (!b.fcols && b.cols.length < colLimit(b, side)) for (let j = 0; j <= b.cols.length; j++) out.push({ at: j });
     return out;
+  }
+  // the new columns a card of yours that is already down could start instead (a card alone at an end is already there)
+  function moveOut(b, u) {
+    if (!b.grow || (b.pl && b.pl.fix) || !movable(b, u)) return []; const ci = colIdx(b, u.uid), alone = b.cols[ci][other(u.side)] == null, n = b.cols.length;
+    return (n === 1 ? (alone ? [] : [0, n]) : [0, n].filter(at => !(alone && ci === (at ? n - 1 : 0)))).filter(() => n - (alone ? 1 : 0) < b.grow).map(at => ({ at }));
   }
   function enterHit(s, b, u, ci) {
     const foe = b.cols[ci][other(u.side)]; if (foe == null) return;
@@ -367,7 +369,7 @@ const Engine = (() => {
   function beginFight(s) {
     const b = s.battle, wasRefill = !!b.refill;
     if (b.nOut != null && b.hcards) { const rest = b.hand[0].map(h => ({ id: b.hcards[h].id, sh: b.hcards[h].sh })); b.rsv[0] = b.rsv[0].concat(rest); b.refill = false; if (wasRefill && b.sendLeft != null) b.sendLeft = Math.max(0, b.sendLeft - (b.refillSent || 0)); b.refillSent = 0; }          // everyone you caught who is not out waits (you may send in ANYONE of them), and goes on waiting when only they sent somebody in; how many replacements you may still send is `sendLeft` (the leader's team size is the most you can use in all)          // in a trainer fight you can use as many as they have: the rest stay home (the strongest of the ones you did not put out come along)          // the cards you did not put out wait in reserve
-    b.hand = [[], []]; if (b.hcards) b.hcards = {}; b.fresh = [];
+    b.hand = [[], []]; if (b.hcards) b.hcards = {}; b.fresh = []; delete b.grow;
     if (b.fcols && b.mode === 'wild') b.cols = b.cols.filter(c => c[0] != null || c[1] != null);
     nidoMax(b); if (wasRefill) enterMatch(s); else startRound(s);
   }
@@ -404,7 +406,7 @@ const Engine = (() => {
     if (b.pl.canDraw) return 'they go next: tap the deck, or Fight!';
     if (b.hand[a.side].indexOf(a.uid) < 0) return 'that card is not in the tray';
     if (a.join != null) { const c = b.cols[a.join]; if (!c || c[a.side] != null) return 'that space is taken'; }
-    else if (a.at != null) { if (b.cols.length >= colLimit(b, a.side) || a.at < 0 || a.at > b.cols.length) return 'no room for another column'; }
+    else if (a.at != null) { if (b.grow ? !slotsFor(b, a.side).some(x => x.at === a.at) : b.cols.length >= colLimit(b, a.side) || a.at < 0 || a.at > b.cols.length) return 'no room for another column'; }
     else return 'choose a space';
     let uid = a.uid; if (b.hcards) { uid = mkUnit(b, b.hcards[a.uid], a.side).uid; delete b.hcards[a.uid]; }
     if (a.side === 1) { b.lastMine = null; b.fresh = []; }          // what they put down locks in the matchups: from now on you can only move what you send out after it
@@ -1345,13 +1347,14 @@ const Engine = (() => {
       case 'pickup': {                                                // take your latest card back (not locked in yet), or, while replacing a fallen card, retreat any card of yours to the reserve
         if (b.stage !== 'place' || !b.pl || b.pl.side !== 0 || !b.hcards) return 'not now'; const u = U(b, a.uid);
         if (!u || u.side !== 0 || u.ko || ((b.fresh || []).indexOf(u.uid) < 0 && !(b.pl && b.pl.fix))) return 'that card is locked in'; b.fresh = (b.fresh || []).filter(x => x !== u.uid); const ci = colIdx(b, u.uid);
-        if (ci >= 0) b.cols[ci][0] = null; u.ko = true; u.gone = true; const hid = addHand(b, 0, { id: u.id, sh: u.sh }); b.placed[0]--; b.pl.left++; if (b.pl.optional) b.pl = { side: 0, left: 1, optional: false }; if (b.lastMine === u.uid) b.lastMine = null; return null;
+        if (ci >= 0) { b.cols[ci][0] = null; if (b.grow && b.cols[ci][1] == null) b.cols.splice(ci, 1); } u.ko = true; u.gone = true; const hid = addHand(b, 0, { id: u.id, sh: u.sh }); b.placed[0]--; b.pl.left++; if (b.pl.optional) b.pl = { side: 0, left: 1, optional: false }; if (b.lastMine === u.uid) b.lastMine = null; return null;
       }
       case 'rearrange': {                                              // a card you sent out since they last put one down can be moved to another spot (or swapped with another such card)
         if (b.stage !== 'place' || !b.pl || b.pl.side !== 0) return 'not now'; const u = U(b, a.uid);
         if (!u || u.side !== 0 || !movable(b, u)) return 'that card is locked in';
+        if (a.at != null) { if (!moveOut(b, u).some(x => x.at === a.at)) return 'no room for another column'; const c0 = b.cols[colIdx(b, u.uid)]; c0[0] = null; if (a.at) b.cols.push([u.uid, null]); else b.cols.unshift([u.uid, null]); if (c0[1] == null) b.cols.splice(b.cols.indexOf(c0), 1); u.pseq = b.seq = (b.seq || 0) + 1; return null; }
         const t = b.cols[a.join], ci = colIdx(b, u.uid); if (!t || ci < 0) return 'choose a space'; if (ci === a.join) return 'it is already there';
-        if (t[0] == null) { b.cols[ci][0] = null; t[0] = u.uid; if (!b.fcols && b.cols[ci][0] == null && b.cols[ci][1] == null) b.cols.splice(ci, 1); }
+        if (t[0] == null) { b.cols[ci][0] = null; t[0] = u.uid; if ((b.grow || !b.fcols) && b.cols[ci][0] == null && b.cols[ci][1] == null) b.cols.splice(ci, 1); }
         else { const w = U(b, t[0]); if (!w || !movable(b, w)) return 'that space is taken'; b.cols[ci][0] = w.uid; t[0] = u.uid; w.pseq = b.seq = (b.seq || 0) + 1; }
         u.pseq = b.seq = (b.seq || 0) + 1; return null;
       }
@@ -1418,6 +1421,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { inOrder, sigLine, movable, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { inOrder, sigLine, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

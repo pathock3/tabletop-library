@@ -17,10 +17,10 @@ const LV = ['easy', 'normal', 'master'];
 function theirs(s) { for (let k = 0; k < 200; k++) { const r = TL.apply(G, s, 0, { move: 'their' }); if (!r.ok) return s; s = r.state; } throw new Error('their turn did not end'); }
 
 golden('pokemon-roll', G, { 'campaigns with the computer in your seat': { seeds: 3, play(seed, note) {
-  const ai = LV[seed % 3], level = LV[(seed + 1) % 3], starter = D.starters[seed % D.starters.length].key;
+  const ai = LV[seed % 3], level = LV[(seed + 1) % 3 || 1], starter = D.starters[seed % D.starters.length].key;
   let s = TL.apply(G, TL.newGame(G, { seed, options: { ai } }), 0, { move: 'act', args: { a: { t: 'start', starter } } }).state, k = 0;
   note(s, s.g);
-  for (; k < 20000 && s.g.phase !== 'won'; k++) { const r = TL.apply(G, s, 0, { move: 'auto', args: { level } }); assert.ok(r.ok, r.error); s = theirs(r.state); note(s, s.g); }
+  for (; k < 20000 && s.g.phase !== 'won'; k++) { const r = TL.apply(G, s, 0, { move: 'auto', args: { level } }); assert.ok(r.ok, r.error); s = theirs(r.state); note(s, s.g); }          // (never Easy in your seat: against Hard computers that can go on for ever)
   if (s.g.res) s = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'done' } } }).state;          // (the last result is read, then the game is over)
   assert.ok(G.isOver(s), 'seed ' + seed + ' finished after ' + k + ' steps');
   const more = TL.apply(G, s, 0, { move: 'keepgoing' });
@@ -116,7 +116,7 @@ test('once they put a card down yours are locked in, and only what you sent out 
   const go = (s, a) => { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); return r.state; };
   let s = go(his(HIS.length), { t: 'go', node: 'B1' }); assert.ok(s.g.battle.allOut); assert.match(L.Engine.sigLine(s.g.battle, s.g.battle.sigId), /my signature Pok\u00e9mon/);
   const no = a => assert.ok(!TL.apply(G, s, 0, { move: 'act', args: { a } }).ok), at = () => s.g.battle.cols.map(c => c[0]);
-  s = theirs(s); s = go(s, { t: 'place', side: 0, uid: 1, join: 0 }); const one = at()[0]; s = go(s, { t: 'rearrange', side: 0, uid: one, join: 1 }); assert.equal(at()[1], one, 'they have not answered yet: it may move');
+  s = theirs(s); assert.equal(s.g.battle.cols.length, 1, 'one card on an empty table'); s = go(s, { t: 'place', side: 0, uid: 1, join: 0 }); const one = at()[0]; s = go(s, { t: 'rearrange', side: 0, uid: one, at: 1 }); assert.equal(at()[1], one, 'they have not answered yet: it may move');
   s = go(s, { t: 'place', side: 0, uid: 2, join: 0 }); s = theirs(s); const two = at()[0]; no({ t: 'rearrange', side: 0, uid: one, join: 0 }); no({ t: 'pickup', uid: two }); assert.ok(!TL.legalMoves(G, s, 0).some(m => m.args && m.args.a && m.args.a.t === 'rearrange'), 'Brock has shown his second: the matchups are set');
   const later = plain(s); later.g.battle.fresh = [two]; assert.ok(!TL.apply(G, later, 0, { move: 'act', args: { a: { t: 'rearrange', side: 0, uid: two, join: 1 } } }).ok, 'a new one does not swap with one that is locked in');
   s = go(s, { t: 'ready' }); assert.equal(s.g.battle.stage, 'assign');
