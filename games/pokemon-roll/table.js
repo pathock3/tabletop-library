@@ -928,7 +928,7 @@ const PokemonRollTable = (() => {
     tip(t) {
       const v = t.v, g = t.view.g, b = g && g.battle, q = k => ({ key: k, text: TIPS[k] }); if (v.play) return []; if (t.tip) return [q(t.tip)]; if (!b || !v.due || v.play || theirs(b) || t.marked('drawn') || v.sig) return []; const l = lone(t, b); if (l && l.spot) return [];
       if (v.due === 'round') return [q(b.out === 'hero' || b.out === 'gm' ? 'end' : 'roll')];
-      return [b.node === 'V_bill' && 'bill', b.units.some(u => u.sh) && 'shiny', b.stage === 'place' && b.pl && !b.isBill && !t.marked('starts') && (b.starts === 0 && !b.firstChosen ? (b.mode === 'wild' ? 'placeWildFirst' : 'placeFirst') : b.mode !== 'wild' ? 'placeGym' : b.placed[0] < b.placed[1] && 'place'), v.due === 'dice' && b.stage === 'assign' && 'dice'].filter(Boolean).map(q);
+      return [b.node === 'V_bill' && 'bill', b.units.some(u => u.sh) && 'shiny', b.stage === 'place' && b.pl && !b.isBill && !t.marked('starts') && (b.starts === 0 && !b.firstChosen ? (b.mode === 'wild' ? 'placeWildFirst' : 'placeFirst') : b.mode !== 'wild' ? 'placeGym' : (b.starts !== 0 || b.placed[0] < b.placed[1]) && 'place'), v.due === 'dice' && b.stage === 'assign' && 'dice'].filter(Boolean).map(q);
     },
     tipNote: (t, q) => oakSays(who('OAK'), 'Professor Oak', q.text, { do: 'seen', also: t => { t.v.due = null; } }),
     drawn(t) { const g = t.view && t.view.g; if (!g || !g.coll) return; dexUp(g); if (g.phase === 'battle') t.v.stood = { turn: g.turn, youat: t.at('youat'), foeat: t.at('foeat') }; if (g.phase === 'map') note1('trainers-seen', D.nodes.filter(n => slotOf(n) && shown(g)(n) && !secret(g, n)).map(n => n.id)); },

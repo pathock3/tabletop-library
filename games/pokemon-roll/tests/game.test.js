@@ -153,6 +153,16 @@ test('a wild fight, when you go first: nothing of theirs comes out before your c
   D.rules.starts = 'them'; let old = act(new1(), go); delete old.g.battle.starts; D.rules.starts = 'you'; old = G.decode(plain(G.encode(old))); old = act(old, 'their'); old = act(old, { t: 'place', side: 0, uid: old.g.battle.hand[0][0], join: 0 }); old = act(old, { t: 'ready' }); assert.equal(old.g.battle.stage, 'assign');
 });
 
+test('Professor Oak\u2019s first tip in the wild: when they go first, once their card is down, also when your only Pokémon has gone down by itself; when you go first, what that means, and nothing about their card before there is one to answer', t => {
+  const T = vm.runInThisContext('PokemonRollTable'), act = (s, a) => { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); return r.state; };
+  const keys = (s, due = 'move') => T.tip({ v: { due }, view: { g: s.g }, marked: () => false, tip: null }).map(q => q.key).filter(k => k !== 'shiny');
+  const start = (who, more) => { starts(t, who); let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } }); if (more) s.g.coll.push({ uid: s.g.nextUid++, id: '46', sh: 0 }); return act(s, { t: 'go', node: 'L2' }); }, mine = (s, to) => act(s, { t: 'place', side: 0, uid: s.g.battle.hand[0][0], ...to });
+  for (const more of [false, true]) {
+    let s = start('them', more); assert.deepEqual(keys(s), [], 'their card comes first'); s = act(s, 'their'); if (more) assert.deepEqual(keys(s), ['place']); s = mine(s, { join: 0 }); assert.deepEqual(keys(s), ['place']);
+    s = start('you', more); if (more) assert.deepEqual(keys(s), ['placeWildFirst']); s = act(mine(s, { at: 0 }), 'their'); assert.deepEqual(keys(s), [], 'nothing to answer');
+  }
+});
+
 test('saves from earlier in December 2026 (the original game\'s own state, up to five of them) come over as they are', () => {
   const { Engine: E, Bots: B } = L, o = E.newGame({ seed: 77, starter: D.starters[2].key, ai: 'master' });
   for (let k = 0; k < 40; k++) { const a = B.heroStep(o, 'normal'); if (!a || !B.applyHero(o, a).ok) break; for (let g; (g = B.step(o, o.ai)); ) if (!E.apply(o, g).ok) break; }

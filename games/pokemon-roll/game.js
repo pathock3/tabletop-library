@@ -426,7 +426,7 @@ const PokemonRollGame = (() => {
       const out = [];
       if (b.node === 'V_bill') out.push('bill');
       if (b.units.some(u => u.sh && !u.ko)) out.push('shiny');
-      if (b.stage === 'place' && b.pl && b.pl.side === 0 && !b.isBill && (b.mode !== 'wild' || b.placed[0] < b.placed[1])) out.push(b.mode === 'wild' ? 'place' : 'placeGym');
+      if (b.stage === 'place' && b.pl && b.pl.side === 0 && !b.isBill && (b.mode !== 'wild' || b.starts !== 0 || b.placed[0] < b.placed[1])) out.push(b.mode === 'wild' ? 'place' : 'placeGym');
       if (b.stage === 'assign' && !waits(s)) out.push('dice');
       if (b.stage === 'resolved' && (b.out === 'hero' || b.out === 'gm')) out.push('end');
       return out;

@@ -327,6 +327,7 @@ test('table layouts: writing tried out in a strip nobody sees, and where a part 
 test('table layouts: many saved games on the main menu, a tip, a round played back as films, a pop-up over a pop-up (Pokémon Roll!)', { skip }, async () => {
   const p = await page('pokemon-roll', {}), $ = q => p.d.querySelector(q), files = () => Object.keys(p.w.localStorage).filter(k => /^tl2-pokemon-roll-file:.*:save$/.test(k)), g = () => JSON.parse(p.w.localStorage.getItem(files()[0])).state.g, words = () => ($('.status') || {}).textContent || '';
   try {
+    p.w.eval("GAME_DATA.rules.starts = 'them'");          // (it is luck who puts down the first card: here they do, so that there is a tip about it)
     tap(p, button(p, /^New game/)); await later(60); assert.match($('.bubble').textContent, /Professor Oak/); tap(p, $('.oakcards .card, .card')); tap(p, button(p, /^Start/)); for (let k = 0; k < 30 && !$(".maptop"); k++) await later(100);          // (the camera comes closer to the map first)
     tap(p, $('[aria-label^="Viridian Forest"]')); await later(1500); assert.equal(files().length, 1, 'a game is a file of its own'); for (let k = 0; k < 30 && !(g().battle && g().battle.cols.length); k++) await later(200); assert.equal(g().phase, 'battle');
     for (let k = 0; k < 40 && !$('.tipoak'); k++) await later(200); assert.match($('.tipoak').textContent, /They put a card down|A shiny/); const before = g().battle.stage; tap(p, button(p, /^OK/)); assert.ok(!$('.tipoak'), 'told once'); assert.equal(g().battle.stage, before, 'OK is only OK');
