@@ -132,18 +132,22 @@ const ThriftShopTable = (() => {
     });
     return rows.length ? t.col(rows, 'strip') : null;
   }
+  // the Changing Room Key: every look is out, so its totals are too (but for what the mess still hides)
+  const seen = (g, i) => E.impressionTotals(g.players[i].board, Object.assign(E.ctxOf(g, g.players[i]), g.phase === 'swap' ? { near: E.neighbors(g.n, i).map(j => g.players[j].board) } : {}));
+  const others = (t, g) => t.row(g.players.map((q, i) => (i === t.me ? null : t.col([t.text(q.name, 'n'), t.art('figure', [q.board], 'fig'), t.grid(D.impressions.map(im => t.text(im.icon + seen(g, i).totals[im.id], { look: 'ichip', style: { '--c': im.color } })), 'tot')], 'other'))), 'others');
   function totals(t, g, p) {
-    const { totals: T, effects } = E.impressionTotals(p.board, E.ctxOf(g, p)), words = m => (typeof m === 'string' ? m : m.sum ? m.sum.join(' + ') : m.diff ? m.diff.join(' − ') : 'lower of ' + m.min.join(' & '));
+    const { totals: T, effects } = seen(g, t.me), words = m => (typeof m === 'string' ? m : m.sum ? m.sum.join(' + ') : m.diff ? m.diff.join(' − ') : 'lower of ' + m.min.join(' & '));
     return t.col([
       D.impressions.map(im => t.row([t.box([t.text(im.icon, 'ic'), ' ' + im.id]), t.text(String(T[im.id]), T[im.id] < 0 ? 'v neg' : 'v')], { look: 'im', style: { '--c': im.color } })),
       E.invitesOf(g).map((v, k) => { const m = SH.scoring[v.name][0].metric; return t.text(`${k ? 'B' : 'A'}: ${words(m)} **${E.metricValue(m, T)}**`, 'metric'); }), effects.map(f => t.text(f, 'metric fxl')),
     ], 'totals');
   }
   function build(t) {
-    const g = t.view.g, p = mine(t), swap = g.phase === 'swap' && !waiting(t), used = p.mem && p.mem.swapUsed;
+    const g = t.view.g, p = mine(t), out = g.phase === 'swap', swap = out && !waiting(t), used = p.mem && p.mem.swapUsed;
+    const hand = t.zone('hand', { look: 'handrow dense', key: 'hand', order: reorder, style: out ? { gridTemplateRows: `repeat(${Math.max(3, Math.ceil(p.hand.length / 2))},minmax(0,1fr))` } : undefined });
     return [bar(t, g.phase), t.row([
-      t.zone('hand', { look: 'handrow dense', key: 'hand', order: reorder }), figure(t, p),
-      t.col([swap ? t.col([t.text('🔑 Changing Room Key', 'n'), t.text(used ? 'Swapped! You can still change a trait choice.' : 'Tap a card in your hand, then the matching part of your outfit, to swap them. Or keep your outfit.', 'small')], 'swapnote') : null,
+      out ? t.col([hand, others(t, g)], 'handcol') : hand, figure(t, p),
+      t.col([swap ? t.col([t.text('🔑 Changing Room Key', 'n'), t.text(used ? 'Swapped! You can still change a trait choice.' : 'Every look is out. Tap a card in your hand, then the matching part of your outfit, to swap them. Or keep your outfit.', 'small')], 'swapnote') : null,
         choices(t, p), bonus(t, p), totals(t, g, p), waiting(t) ? hold(t) : t.button(swap && !used ? 'Keep my outfit' : 'Done', { look: 'btn gold ok', move: swap ? act({ type: 'keepSwap' }) : { move: 'done' } })], 'buildside'),
     ], 'build')];
   }
@@ -227,7 +231,7 @@ Win the most **Likes** over ${S.rounds} rounds. Each round has **two Invites**; 
 - Clothes add their traits. Accessories add bonuses; when one says “Choose a trait”, pick it in the panel on the right. Order: clothing, then other bonuses, then Mixtape and Reversible Tote, then Invisible Dog Leash, then Golden Trophy.
 - **Social accessories** depend on your neighbors: the players to your left and right (with two players, each other). They look only at the numbers printed on what your neighbors wear, and an empty slot counts as 0. Choose your trait, then see who shows up in what.
 # Reveal
-Everyone’s look is shown on their figure with the totals, the accessory effects and the Likes from each Invite. A Changing Room Key lets its owner swap one worn card for one in their hand just before scoring; Mystery Grab Bag and Scratch-Off Ticket flip cards from the mess, then put them back face down.
+Everyone’s look is shown on their figure with the totals, the accessory effects and the Likes from each Invite. A Changing Room Key lets its owner see every look first, then swap one worn card for one of the same type in their hand, before anything scores; Mystery Grab Bag and Scratch-Off Ticket flip cards from the mess, then put them back face down.
 # Ties
 Tied players share a place and both get the better payout. Lucky Penny wins every tie.`;
   const sheets = {

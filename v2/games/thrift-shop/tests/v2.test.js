@@ -71,6 +71,18 @@ test('a computer shopper that reads the Invites stops short of the most where th
   for (const nm of SHEET.invites.map(v => v.name)) for (const n of [2, 3, 8]) for (const f of [-9, 0, 6, 30]) { const x = B.hopes(nm, [nm, 'Prom'], { Fancy: f, Wacky: -f, Cute: f, Spooky: 0 }, n); assert.ok(x >= 0 && x <= 9, nm + ' ' + n + ' ' + f + ' ' + x); }
 });
 
+test('Changing Room Key: every look is out, so a medium shopper swaps for the Likes, an easy one for the trait', () => {
+  const { E, B, SHEET } = vm.runInThisContext('({ E: Engine, B: Bots, SHEET })'), at = n => { const i = SHEET.cards.findIndex(c => c.name === n); assert.ok(i >= 0, n); return i; }, inv = n => SHEET.invites.findIndex(v => v.name === n);
+  const play = level => {
+    const s = E.newGame({ seed: 3, humans: [], settings: { bots: 2, botSpeed: level } }); s.invites = [inv('Wedding'), inv('Student Council Election'), ...s.invites.slice(2)]; s.phase = 'build';
+    [['Changing Room Key', 'Beach Ball Hat', 'Tiara'], ['Black Lace Veil'], []].forEach((names, i) => { s.players[i].hand = names.map(at); s.players[i].mem.target = 0; });
+    E.apply(s, { type: 'place', seat: 0, card: at('Changing Room Key') }); E.apply(s, { type: 'place', seat: 0, card: at('Beach Ball Hat') }); E.apply(s, { type: 'place', seat: 1, card: at('Black Lace Veil') });
+    for (let i = 0; i < 3; i++) E.apply(s, { type: 'done', seat: i }); assert.equal(s.phase, 'swap'); B.swapAll(s); assert.equal(s.phase, 'reveal'); return s.players[0].board.Head;
+  };
+  // (the Tiara would make it the Fanciest at the Wedding: 0 Likes; without it, it shares second place and is the Cutest)
+  assert.equal(play('slow'), at('Tiara')); assert.equal(play('normal'), at('Beach Ball Hat'));
+});
+
 // Patrick, December 29, 2026: "NEW ROUND TRANSITION (replaces hands carrying over)"
 test('between rounds: the new invites, one card kept (or none), all the others back in the mess, and the thrift starts', () => {
   const { Engine: E, SHEET } = vm.runInThisContext('({ Engine, SHEET })'); let s = TL.newGame(G, { seed: 4, options: { settings: { bots: 3 } } });

@@ -50,6 +50,7 @@ Settings is the engine's screen, with the numbers for the next game in it; the d
 - **Pinwheel is "+1 to all four traits"** (same day).
 - **Seven rounds, a 60-second thrift, a hand of 6** (Patrick's written rules, December 2026; built December 31, 2026 in Claude's overnight review, in place of 5, 90 and 7, all three in `data.js`). A device where somebody chose other numbers keeps those; `usualWas` in `data.js` tells an old usual number from a choice. Fourteen of the 37 invites come out in a game, and 8 players hold 48 of the 120 cards, so nothing runs out, at the limits of Settings either.
 - His rules also say "play up to 5 cards". His cards have four types, so an outfit is 4 cards, 5 with an accessory that opens a second space, 6 with Second Handbag and one of the other three. `maxPlayed` stays at 4: a higher one would change nothing. The five fits his November 2026 idea of a shoes space, which no card has yet. Asked December 31, 2026.
+- **The Changing Room Key shows every look before the swap** (December 31, 2026, Claude's overnight review): the card says "After everyone reveals", but its owner chose without seeing anybody, so it was the smallest reading that agrees with the card. Medium and Hard shoppers use it the same way. Until then, outfits stay hidden.
 - Earlier rulings: `v2/games/thrift-shop/history/DECISIONS.md`.
 
 ## How often the Social accessories pay off

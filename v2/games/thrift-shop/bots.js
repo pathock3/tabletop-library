@@ -65,9 +65,9 @@ const Bots = (() => {
   const judge = (target, names, n, level) => (OTHER[level] ? t => names.reduce((a, nm) => a + (nm === target ? 1 : OTHER[level]) * hopes(nm, names, t, n), 0) : t => E.metricValue(firstMetric(target), t));
   const pickCombos = board => { let combos = [{}]; for (const k of E.ACCSLOTS) if (board[k] != null && abOf(board[k]) && abOf(board[k]).pick) { const ch = pickChoices(abOf(board[k])); combos = combos.flatMap(cb => ch.map(c => Object.assign({}, cb, { [k]: c }))); } return combos; };
   // The best a board can do, as `worth` judges its totals, with the picks that give it.
-  function bestPicks(board, worth, names, n) {
+  function bestPicks(board, worth, names, n, near) {
     let best = { score: -Infinity, picks: {} }; const g = guess(names, n || 4);
-    for (const picks of pickCombos(board)) { const score = worth(E.impressionTotals(board, { picks, names, guess: g }).totals); if (score > best.score) best = { score, picks }; }
+    for (const picks of pickCombos(board)) { const score = worth(E.impressionTotals(board, { picks, names, guess: g, near }).totals); if (score > best.score) best = { score, picks }; }
     return best;
   }
   // The best look from a hand for one invite, as a shopper of that level judges it (no level: its first block's metric): every subset of the hand, every pick.
@@ -123,16 +123,18 @@ const Bots = (() => {
     E.apply(s, { type: 'done', seat });
   }
   const buildAll = s => { for (let i = 0; i < s.n; i++) if (!s.players[i].human && !s.players[i].done) build(s, i); };
-  // Changing Room Key: the swap that raises the target invite's score most, or keep.
+  // Changing Room Key: every look is out, so a medium or hard shopper takes the swap that earns the most Likes against them (an easy one the most of its invite's trait), or keeps its outfit.
   function swap(s, seat) {
-    const p = s.players[seat], names = E.inviteNames(s), worth = judge(names[targetInvite(s, seat)], names, s.n, levelOf(s, seat));
-    let best = { score: bestPicks(p.board, worth, names, s.n).score, a: null };
+    const p = s.players[seat], names = E.inviteNames(s), level = levelOf(s, seat), hoped = judge(names[targetInvite(s, seat)], names, s.n, level), boards = s.players.map(q => q.board), near = E.neighbors(s.n, seat).map(j => boards[j]);
+    const rest = s.players.map((q, i) => (i === seat ? null : E.impressionTotals(q.board, Object.assign(E.ctxOf(s, q), { near: E.neighbors(s.n, i).map(j => boards[j]) })).totals)), penny = s.players.map(q => E.hasPenny(q.board));
+    const worth = OTHER[level] ? mine => { const all = rest.map(x => x || mine); return names.reduce((a, nm) => a + E.scoreInvite(nm, all, penny).likes[seat], 0) + hoped(mine) / 100; } : hoped;
+    let best = { score: bestPicks(p.board, worth, names, s.n, near).score, a: null };
     for (const k of E.ALLSLOTS) {
       if (p.board[k] == null) continue;
       for (const h of new Set(p.hand)) {
         if (E.ALLSLOTS.some(x => p.board[x] === h) || CARDS[h].type !== CARDS[p.board[k]].type) continue;
         const sim = E.clone({ board: p.board, picks: p.picks }); sim.board[k] = h; delete sim.picks[k]; E.normalize(s, sim);
-        const r = bestPicks(sim.board, worth, names, s.n);
+        const r = bestPicks(sim.board, worth, names, s.n, near);
         if (r.score > best.score) best = { score: r.score, a: { type: 'swap', seat, slot: k, card: h, traits: r.picks[k] } };
       }
     }

@@ -237,6 +237,10 @@ const ThriftShopTheme = String.raw`
 .handrow.dense .hc .s-imps { font-size: 1em; }
 .build .handrow { grid-template-columns: 1fr 1fr; width: 500px; }
 .build .hc { font-size: 14px; }
+/* the Changing Room Key: everybody's look, under your hand */
+.handcol { flex: none; width: 500px; min-height: 0; display: flex; flex-direction: column; gap: 6px; } .handcol .handrow { flex: 1; }
+.others { flex: none; height: 218px; display: flex; gap: 5px; } .other { flex: 1; min-width: 0; max-width: 165px; border-radius: 12px; background: #00000055; border: 2px solid #ffffff25; padding: 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.other .n { font-family: var(--serif); font-size: 15px; color: #fff1cc; } .other .fig { flex: 1; min-height: 0; } .other .fig svg { width: 100%; height: 100%; display: block; } .other .tot { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 100%; } .other .ichip { background: var(--c); color: #fff; justify-content: center; padding: 1px 0; font-size: 11px; white-space: nowrap; }
 .buildside { width: 240px; overflow-y: auto; touch-action: pan-y; }
 .strip { display: flex; flex-direction: column; gap: 6px; background: #f2b63a22; border: 3px solid var(--gold); border-radius: 12px; padding: 6px; flex: none; }
 .pick { display: flex; flex-direction: column; gap: 3px; }
