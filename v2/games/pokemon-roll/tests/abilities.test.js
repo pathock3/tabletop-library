@@ -274,3 +274,6 @@ test('Normal uses them where they help: a 5 for its worst die, a 1 into a 6, a b
   for (const n of ['Exeggcute', 'Golduck']) { const c = E.CARDS[idOf(n)], worth = (f, v) => E.preview(f.b, f.foe[0], v).value; for (let v = 1; v <= 6; v++) { const f = field([L], [n]); f.b.dice[1] = [v]; f.b.rr[1] = 0; const a = worth(f, v), z = worth(f, v % 6 + 1); theirRound(f, 'normal'); if (z > a + .4) assert.equal(f.b.dice[1][0], v % 6 + 1, c.name + ' ' + v); if (z < a) assert.equal(f.b.dice[1][0], v, c.name + ' ' + v); } }
   const two = field([L, L], ['Starmie', DR]); two.b.rr[1] = 0; two.b.dice[1] = [2, 2]; assert.equal(theirRound(two, 'normal').filter(a => a.t === 'tweak').length, 1); two.b.round++; two.b.dice[1] = [2, 2]; assert.equal(theirRound(two, 'normal').filter(a => a.t === 'tweak').length, 0, 'not two rounds in a row');
 });
+test('nobody stays in the fight at 0: a card taken along by the one it beat falls in the same round, wherever it stands', () => {
+  const f = field([DR, L], ['Weedle', L]); f.foe[0].hp = 1; f.me[0].hp = 3; f.round([4, 1], [2, 1]); assert.ok(f.foe[0].ko); assert.ok(f.me[0].ko, 'the sting hurt it for 4');
+});

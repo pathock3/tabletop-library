@@ -785,7 +785,8 @@ const Engine = (() => {
   }
   // the end of a round: every card at 0 falls (it has made its move, and nobody could heal it)
   function settle(s, b) {
-    b.units.forEach(u => { if (!u.ko && u.hp <= 0) { const src = u.zeroBy != null ? U(b, u.zeroBy) : null; u.zero = false; knockOut(s, b, u, src && !src.ko ? src : null); } });
+    const fell = () => b.units.filter(u => !u.ko && u.hp <= 0);
+    for (let l = fell(); l.length; l = fell()) l.forEach(u => { const src = u.zeroBy != null ? U(b, u.zeroBy) : null; u.zero = false; knockOut(s, b, u, src && !src.ko ? src : null); });          // (until nobody is left at 0: a card that falls can take the one that beat it along)
   }
   const shieldMax = (b, T) => tags(T).reduce((t, g) => t + (g.t === 'shield' ? g.n : g.t === 'nido' && g.k === 'd' ? b.units.filter(x => !x.ko && x.side === T.side && x !== T && /^Nido/.test(CARDS[x.id].name)).length : 0), 0);
   function dealDamage(s, b, T, n, src, raw, weak, pierced) {

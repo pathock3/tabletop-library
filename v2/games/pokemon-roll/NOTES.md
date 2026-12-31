@@ -59,6 +59,8 @@ In Fair play it may not take back what you have seen (`undoStops` in `game.js`):
 
 ## Fixed since
 
+- December 31, 2026 (Claude's overnight review, thousands of battles played by a script; bugs only, nothing decided):
+  - A card that Weedle's or Beedrill's last sting brought to 0 as the round ended now falls with it. Sometimes it stayed on the table with less than no health, with a die, for one more round (`settle` in `rules.js`).
 - December 29, 2026 (Patrick):
   - The main menu's credit, chosen by Patrick: "Unofficial fan game. Pokémon © Nintendo / Creatures / GAME FREAK", under "A game by …".
   - **Turn order.** "They go first, then you do two in a row, then they do two in a row, and so on, until the player voluntarily stops before filling the field (only an option against wild Pokemon), or the field is full, and the other player responds with one final Pokemon". The state between two of your cards let you both draw and place, so you could put down three in a row or draw out of turn. Now only one of the two is ever possible (`afterPlace`, `canDraw`): Fight! when both sides are equal, the deck when they go next. Replacements for fallen Pokémon follow the same order. `tests/abilities.test.js` checks it card by card in random battles of every kind.
