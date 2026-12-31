@@ -37,7 +37,7 @@ const AdvancedCountingGame = (() => {
     },
     candidates: s => candidates(s),
     // Undo turns back only cards turned while looking: a Flip, a tap while counting (so a mistake too), the clock and a level that was dealt stand, or the records would say nothing
-    undoStops: (a, b) => a.r.seed !== b.r.seed || a.r.levelIndex !== b.r.levelIndex || a.r.paused !== b.r.paused || a.r.phase !== 'study' || b.r.phase !== 'study' || b.r.faceUp.every(f => !f),
+    undoStops: (a, b) => a.r.seed !== b.r.seed || a.r.levelIndex !== b.r.levelIndex || a.r.paused !== b.r.paused || a.r.phase !== 'study' || b.r.phase !== 'study' || b.r.faceUp.every(f => !f) ? 'It counts, so it stands.' : false,
     viewFor: s => ({ r: s.r }),
     describe: m => ({ tap: 'Tap a card', flip: 'Turn them down', deal: 'Next level', pause: 'Pause', resume: 'Go on' }[m.move] || m.move),
     // nothing is hidden from the player in this game: what you see face down you have already seen

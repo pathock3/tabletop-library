@@ -47,7 +47,7 @@ test('the clock stops while paused, as before', () => {
 
 test('Undo takes back cards turned while looking, never a Flip, a tap while counting or a mistake', () => {
   let s = TL.newGame(G, { seed: 9, options: { levelIndex: 0, now: 0 } });
-  const step = (move, args) => { const was = s, r = TL.apply(G, s, 0, { move, args: Object.assign({ now: 1000 }, args) }); assert.ok(r.ok, r.error); s = r.state; return G.undoStops(was, s, () => false); }, at = n => ({ pos: s.r.layout.indexOf(n) });
+  const step = (move, args) => { const was = s, r = TL.apply(G, s, 0, { move, args: Object.assign({ now: 1000 }, args) }); assert.ok(r.ok, r.error); s = r.state; return !!G.undoStops(was, s, () => false); }, at = n => ({ pos: s.r.layout.indexOf(n) });
   assert.equal(step('tap', at(3)), false); assert.equal(step('tap', at(3)), false);
   assert.equal(step('pause'), true); assert.equal(step('resume'), true);
   assert.equal(step('flip'), true); assert.equal(step('tap', at(1)), true); assert.equal(step('tap', at(4)), true); assert.equal(s.r.mistakes, 1);
