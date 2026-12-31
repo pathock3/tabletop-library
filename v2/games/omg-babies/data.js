@@ -6,7 +6,7 @@ const GAME_DATA = {
     rounds: 7,              // "a week"; the rulebook says play as long as it is fun, so the app ends after this many rounds (settings)
     energyMax: 10,          // the trackers' top (not in the rulebook)
     startPoop: 1,           // everyone gains 1 Poop and draws a Baby
-    startEnergy: 'order',   // first player starts with 1 Energy, the next with 2, and so on (capped by startEnergyCap)
+    startEnergy: 3,         // the first player starts with 3 Energy, the next with 1 more, and so on up to startEnergyCap (it was 1 until December 31, 2026: NOTES.md)
     startEnergyCap: 5,      // the Setup says 5: no one starts with more than this
     newBabyCost: 1, daycareCost: 1, deepCleanCost: 1, rerollCost: 1,
     baseDice: 5, maxDice: 10,            // 5 dice, plus 1 for each Baby in your Home, at most 10

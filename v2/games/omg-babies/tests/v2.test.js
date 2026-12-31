@@ -79,3 +79,6 @@ test('the computer parents: Hard beats Medium beats Easy, and none of them touch
   const s = E.newGame({ seed: 9, humans: [], settings: { bots: 1, level: 'hard' } }), p = s.players[0]; s.cfg.rounds = 2; s.round = 2;
   E.apply(s, { type: 'toAfternoon', seat: 0 }); p.energy = 0; const rng = s.rng; s.goalRow = [null, null, null, null, null]; B.afternoon(s, 0); assert.equal(s.rng, rng, 'no roll, so the game\'s dice are where they were');
 });
+test('starting Energy: 3, then 4, then 5 for everyone after', () => {
+  assert.deepEqual(plain(E.newGame({ seed: 1, humans: [0], settings: { bots: 5 } }).players.map(p => p.energy)), [3, 4, 5, 5, 5, 5]);
+});

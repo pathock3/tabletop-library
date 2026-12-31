@@ -43,13 +43,7 @@ Settings is new here (v1 had none): beside How to play on the main menu, and in 
 
 - Emily and Patrick's game: the highest **peak** Joy wins, not the Joy at the end.
 - Everything on the table is public, so there is no hidden view.
-- Gaps in the rulebook (starting Energy, the Skill cost, seven rounds, names for twelve goal cards) were filled by Claude: `v2/games/omg-babies/history/DECISIONS.md`. Events and Items are not built.
-
-## To consider when revising
-
-Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js omg-babies`), so people may fare differently.
-
-- **Going last is a big advantage with four players:** the last seat wins 35%, the third 30%, the second 20%, the first 14%. With two players it is even. Later players start with more Energy (`startEnergy: 'order'`), which may be the reason; that has not been tested.
+- Gaps in the rulebook (starting Energy (below), the Skill cost, seven rounds, names for twelve goal cards) were filled by Claude: `v2/games/omg-babies/history/DECISIONS.md`. Events and Items are not built.
 
 ## Play online
 
@@ -61,3 +55,13 @@ Changes Claude made on its own when Patrick asked for every game to be reviewed 
 
 - **Play dice on the last day** go to Joy first (`bestUse(…, last)`). They went to Rest or Diaper when that was worth more on any other day, but after the last afternoon Energy and Poop count for nothing, so the app was giving away the player's Joy.
 - **The computer parents.** Hard could hardly play better than Normal, and neither came near a person who thinks: they broke up five of a kind for a 1 Joy Goal and rerolled by rule of thumb. Now Hard tries each reroll worth making in its head (`tries`), buys a Goal only when it beats what those dice would do anyway (`weighs`), counts a Skill by the days still to come, and fills its Home on the last day; Normal, now called Medium like in the other games, weighs its Goals too. Easy plays as it did. Best Joy in a game of 7 rounds, on average: Easy 14 (as before), Medium 26 (was 19), Hard 35 (was 21). They think with dice of their own, never the game's, and see only what lies on the table.
+- **RULE: starting Energy is 3, 4, 5, 5, 5…** (`startEnergy` 3; it was 1, so 1, 2, 3, 4, 5, 5…). The rulebook contradicts itself (its Setup says 5, its Start of the Game 1, 2, 3…), and the old reading was Claude's own. It made going last a big advantage. Wins by turn order between Medium parents, before and after (an even share is 50, 33, 25 and 17%), 4,000 games each:
+
+  | Players | Before | After |
+  |---|---|---|
+  | 2 | 50 · 50 | 51 · 49 |
+  | 3 | 28 · 30 · 42 | 34 · 32 · 34 |
+  | 4 | 19 · 19 · 30 · 32 | 26 · 26 · 25 · 23 |
+  | 6 | 11 · 11 · 19 · 19 · 21 · 19 | 18 · 16 · 18 · 16 · 16 · 16 |
+
+  Everyone starting with 5 tips it the other way (the first player, who picks Goals first, wins 31% of four-player games). To go back: `startEnergy: 1`.

@@ -12,7 +12,7 @@ Sources: "OMG Babies! Rulebook" (Dec 2023, a draft) and the "Babies Photo Cards"
 - **Winning**: the highest **peak** Joy at any point in the game, after 7 rounds (a setting, 3–19).
 
 ## Where the rulebook is silent or contradicts itself (my defaults)
-1. **Starting Energy**: the Setup says 5, the "Start of the Game" says the first player starts with 1, the next with 2 and so on. I follow the second (a catch-up for later seats), capped at 5. (`startEnergy`, `startEnergyCap`.)
+1. **Starting Energy**: the Setup says 5, the "Start of the Game" says the first player starts with 1, the next with 2 and so on. I follow the second (a catch-up for later seats), capped at 5. (`startEnergy`, `startEnergyCap`.) Since December 31, 2026 the first player starts with 3, the next with 4 and everybody after with 5: `../NOTES.md`.
 2. **Game length**: "play as long as players are having fun" does not work in an app, so the game ends after 7 rounds ("a week", the rulebook's other idea).
 3. **Skill costs** are blank on the sheet: 3 of the matching die (`skillCost`).
 4. **Unnamed goal cards**: the sheet lists 12 cards with no name (Memory 2M/2L/2S/2R = 1 Joy, 3M/3L/3S/3R = 2, 4M/4L/4S/4R = 4); I gave them names (Tummy Time, Bedtime Story, Peekaboo, Cozy Nap, Crawling Race, Picture Book, Giggle Party, Lazy Sunday, Big Adventure, First Birthday, Family Reunion, Perfect Day). Costs: M = Move, L = Learn, S = Social, R = Rest.

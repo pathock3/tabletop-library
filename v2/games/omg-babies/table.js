@@ -126,7 +126,7 @@ const OmgBabiesTable = (() => {
   // ---------------- the pop-ups ----------------
   const sheets = {
     how: t => ({ kids: [t.page(`# How to play OMG Babies!
-You take care of babies. The player with the most **Joy at any point** wins. Play ${settings(t).rounds} rounds; each turn has a Morning, an Afternoon and a Night.
+You take care of babies. The player with the most **Joy at any point** wins. Play ${settings(t).rounds} rounds; each turn has a Morning, an Afternoon and a Night. Everyone starts with a baby and ${R.startPoop} 💩; the first player has ${R.startEnergy}⚡, the next ${R.startEnergy + 1}⚡, everyone after that ${R.startEnergyCap}⚡.
 - **Morning** (each costs ${R.newBabyCost}⚡): draw a **New Baby**; send babies to **Daycare** (face down: they are not in your Home) or bring them back; or **Deep Clean** (lose all Poop, Joy and Energy).
 - **Afternoon**: roll ${R.baseDice} dice plus 1 for each baby at home (at most ${R.maxDice}). Reroll any dice for ${R.rerollCost}⚡. 💡 Learn, 👟 Move, 💬 Social, 🧷 Diaper (removes up to ${R.diaperRemoves} Poop each), 😴 Rest (+${R.restGives}⚡ each), ⭐ Play (wild).
 - **Joy** (you need a baby at home): matching Learn, Move or Social dice: 2 of a kind 1 Joy, 3 → 2, 4 → 4, 5 → 6 … 10 → 15.

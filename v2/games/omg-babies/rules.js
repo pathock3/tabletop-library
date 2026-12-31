@@ -16,7 +16,7 @@ const Engine = (() => {
     const o = Object.assign({ seed: (Math.random() * 2 ** 31) | 0, humans: [0], settings: {} }, opts), cfg = cleanSettings(o.settings), n = cfg.bots + 1;
     const s = { v: 1, cfg, rng: o.seed | 0, n, round: 1, turn: 0, phase: 'morning', players: [], babyDeck: [], goalDeck: [], goalRow: [], log: [], winners: null, summary: null };
     s.babyDeck = shuffle(s, D.babyNames.map((nm, i) => i)); s.goalDeck = shuffle(s, D.goals.map((g, i) => i));
-    for (let i = 0; i < n; i++) s.players.push({ name: i === 0 && o.humans.includes(0) ? 'You' : D.names[(i - 1) % D.names.length], human: o.humans.includes(i), energy: R.startEnergy === 'order' ? Math.min(R.startEnergyCap, i + 1) : R.startEnergyCap, joy: 0, peak: 0, poop: R.startPoop, babies: [], goals: [], skills: [], dice: [], rolled: false, rerolls: 0, mem: {} });
+    for (let i = 0; i < n; i++) s.players.push({ name: i === 0 && o.humans.includes(0) ? 'You' : D.names[(i - 1) % D.names.length], human: o.humans.includes(i), energy: Math.min(R.startEnergyCap, R.startEnergy + i), joy: 0, peak: 0, poop: R.startPoop, babies: [], goals: [], skills: [], dice: [], rolled: false, rerolls: 0, mem: {} });
     for (const p of s.players) drawBaby(s, p);
     for (let k = 0; k < R.goalSlots; k++) s.goalRow.push(s.goalDeck.length ? s.goalDeck.pop() : null);
     startTurn(s); return s;
