@@ -87,7 +87,7 @@ Fill in the template's headings: how it is built, Patrick's decisions with dates
 
 ## 8. The shelf
 
-In `v2/index.html`, add an entry to `LIBRARY.games` (id, title, tagline, players, icon, art, accent, path, `listed: true`) and its box art to `ART` under the same name: an SVG scene, 300 × 380, attractive, with the title on it. Never copy a published game's art or a known character.
+In `v2/index.html`, add an entry to `LIBRARY.games` (id, title, tagline, players, icon, art, accent, path, `listed: true`) and its box art to `BOX_ART` under the same name: an SVG scene, 300 × 380, attractive, with the title on it. Never copy a published game's art or a known character.
 
 - Not ready to be seen: `listed: false` (open the shelf with `?unlisted`).
 - Built but missing something from Patrick: `waiting: 'Coming soon!'` shows the box and says just that, never what is missing (Patrick, December 29, 2026).

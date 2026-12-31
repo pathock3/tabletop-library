@@ -34,6 +34,8 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-dice.js` | Its solid dice with 6, 10 or 20 sides: taken up, flung, rolling and bouncing: or, `quick`, turning where they lie: `t.die` with `solid`, `fling`, `rolls`; `roll.throws` (every game with dice). |
 | `engine/scene-drawn.js` | What it does to parts once they lie on the page: `enter`, `grows`, `shrink`, `side`, and pictures that move, `t.sprite` (Pokémon Roll!). |
 | `engine/scene-measure.js` | Sizes a layout works out from the page itself: `t.measure` (where a part stands inside another), `t.ruler` (writing that must fit), and drawings that `flick` past other faces (Dig Dig BOOM!). |
+| `engine/medals.js` | An achievement reached in a game, shown: the note, the strip under the end screen, the box that turns to gold. |
+| `engine/box.js` | A game's box in 3D: on the library's shelf, and when it turns to gold or platinum. |
 | `engine/shell.js` | The page around the table: new-game screen, menu, Settings screen, tips, pass-the-iPad screen, prompts, end screen. |
 | `engine/table.js` | Undo, the online panel, who is connected, a guest's and a watcher's view. |
 | `engine/camera.js` | `TL.camera`: moves between a game's screens as places on one table (`spec/camera.md`). |
@@ -49,6 +51,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | File | What it does |
 |---|---|
 | `engine/store.js` | `TL.store(id)`: saving on the device under the right name. |
+| `engine/achievements.js` | `TL.achievements`: each game's gold and platinum achievements, and who has them. |
 | `engine/profiles.js` | `TL.profiles`: who is playing; each person's saves apart. |
 | `engine/files.js` | `TL.files`: many saved games in one game. |
 | `engine/pack.js` | `TL.pack`: packs a long save's oldest moves small. |
@@ -100,6 +103,7 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `engine/offline/retry.js` | Opens a page again when its engine or game file did not arrive. |
 | `engine/offline/menu.js` | The library's one menu, with Offline mode. |
 | `engine/offline/sync-panel.js` | Sync saves in that menu. |
+| `engine/offline/achievements-shelf.js` | Achievements in the library's menu: the two goals over every game, then each game's. |
 | `engine/offline/profiles-shelf.js` | The profile button and list on the v2 shelf. |
 | `engine/offline/page.html` | The old `/offline/` address: sends its links on to the menu. |
 | `engine/sync/client.js` | Save syncing on the device. |

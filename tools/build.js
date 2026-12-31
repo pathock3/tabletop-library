@@ -113,19 +113,19 @@ fs.rmSync(out, { recursive: true, force: true });
 const OFFLINE = path.join(SOURCE, 'engine', 'offline');
 const registerJs = fs.readFileSync(path.join(OFFLINE, 'register.js'), 'utf8');
 const menuJs = fs.readFileSync(path.join(OFFLINE, 'menu.js'), 'utf8');          // the library's one menu
-const profilesJs = fs.readFileSync(path.join(SOURCE, 'engine', 'profiles.js'), 'utf8');          // who is playing: in the engine for the games, pasted into the shelf
+const goalsJs = fs.readFileSync(path.join(OFFLINE, 'achievements-shelf.js'), 'utf8');          // the achievements of every game, in its menu
 const shelfJs = fs.readFileSync(path.join(OFFLINE, 'profiles-shelf.js'), 'utf8');          // and its buttons, on the shelf
 const panelJs = fs.readFileSync(path.join(OFFLINE, 'sync-panel.js'), 'utf8');          // and syncing, in its menu
 const syncJs = fs.readFileSync(path.join(SOURCE, 'engine', 'sync', 'client.js'), 'utf8');          // save syncing between devices (v2/engine/sync/)
 const upTo = rel => '../'.repeat(rel.split(path.sep).length - 1) || './';
 const OFFLINE_PAGE = path.join('offline', 'index.html');          // the old address of offline play and syncing: it sends its links on to the library's menu
-const offlineTag = rel => (rel === LIBRARY ? '<script data-from="engine/profiles.js">\n' + profilesJs + '</script>\n' : '') + '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + (rel === LIBRARY)) + '</script>\n'
+const offlineTag = rel => '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + (rel === LIBRARY)) + '</script>\n'
   + (rel === LIBRARY ? '<script data-from="engine/offline/menu.js">\n' + menuJs + '</script>\n' : '')
-  + (rel === LIBRARY ? '<script data-from="engine/offline/profiles-shelf.js">\n' + shelfJs + '</script>\n<script data-from="engine/offline/sync-panel.js">\n' + panelJs + '</script>\n' : '')
+  + (rel === LIBRARY ? '<script data-from="engine/offline/profiles-shelf.js">\n' + shelfJs + '</script>\n<script data-from="engine/offline/sync-panel.js">\n' + panelJs + '</script>\n<script data-from="engine/offline/achievements-shelf.js">\n' + goalsJs + '</script>\n' : '')
   + '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('library = __LIBRARY__', 'library = ' + (rel === LIBRARY)) + '</script>\n';
 for (const rel of [...PAGES, OFFLINE_PAGE]) {
   let html = rel === OFFLINE_PAGE ? fs.readFileSync(path.join(OFFLINE, 'page.html'), 'utf8') : sourceOf(rel);
-  if (PAGES.includes(rel)) html = shareScripts(rel, html);
+  if (PAGES.includes(rel)) html = rel === LIBRARY ? inlineScripts(rel, html) : shareScripts(rel, html);          // (the library needs four of the engine's files, not all of it: they are in its page)
   if (!html.includes('content="__BUILD__"')) throw new Error(rel + ' is missing the <meta name="build" content="__BUILD__"> placeholder');
   fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true });
   let page = html.replace('content="__BUILD__"', () => 'content="' + label + '"');

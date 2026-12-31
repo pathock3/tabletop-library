@@ -14,9 +14,9 @@ const run = (code, file) => vm.runInThisContext(code, { filename: file });
 
 // the engine's files that have no DOM (the rules modules too), in the order a page loads them
 const MODULES = ['zones', 'turns', 'cards', 'deck52', 'melds', 'decks', 'market', 'draft', 'tricks', 'dice', 'tokens', 'marks', 'duel', 'grid', 'track', 'places', 'auction', 'secret', 'effects', 'scoring', 'campaign', 'memory', 'tiles', 'roles', 'match', 'house', 'sheet', 'trade'];
-const ENGINE = ['core', 'profiles', 'store', 'net', 'csv', 'components', 'parts', ...MODULES.map(m => 'modules/' + m), 'bots', 'testing'];
-function loadToolkit() { if (!globalThis.TL || !globalThis.TL.History) for (const f of ['core', 'profiles', 'store', 'net', 'csv', 'components', 'parts']) run(read(`v2/engine/${f}.js`), `v2/engine/${f}.js`);
-  if (!globalThis.TL.zones) for (const f of ENGINE.slice(7)) run(read(`v2/engine/${f}.js`), `v2/engine/${f}.js`);
+const ENGINE = ['core', 'profiles', 'store', 'achievements', 'net', 'csv', 'components', 'parts', ...MODULES.map(m => 'modules/' + m), 'bots', 'testing'];
+function loadToolkit() { if (!globalThis.TL || !globalThis.TL.History) for (const f of ['core', 'profiles', 'store', 'achievements', 'net', 'csv', 'components', 'parts']) run(read(`v2/engine/${f}.js`), `v2/engine/${f}.js`);
+  if (!globalThis.TL.zones) for (const f of ENGINE.slice(8)) run(read(`v2/engine/${f}.js`), `v2/engine/${f}.js`);
   return globalThis.TL; }
 // rules: the ids of the page's own scripts to run (never the screen), in page order; names: the globals to hand back
 function loadGame(id, rules, names) {

@@ -95,7 +95,7 @@ test('build: the engine is published once, and each page loads it and its own fi
     const out = read(dir, rel), { src, files } = sources(rel);
     assert.match(stamp(out), /^abcdef1 · /, rel);
     const named = [...out.matchAll(/<script src="([^"]+)"([^>]*)><\/script>/g)];
-    let all = '';
+    let all = rel === 'index.html' ? out : '';          // (the library has its few engine files in its own page)
     for (const [, s, attrs] of named) {
       assert.match(s, /^(\.\.\/)+files\/[\w-]+-[0-9a-f]{16}\.js$/, rel);
       assert.equal(attrs, ' onerror="tlFileMissing()"', rel + ': loaded in order, before what follows it, and noticed when it does not arrive');

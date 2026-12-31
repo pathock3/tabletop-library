@@ -113,7 +113,7 @@ const ZombieTable = (() => {
         t.choice(c.who, [['bots', 'Computers'], ['here', 'One iPad']], who => put({ who })), c.who === 'bots' ? t.choice(c.level, LEVELS, level => put({ level })) : null,
         going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
         t.button('Play', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: again }), t.button('Play online', { look: 'big', do: 'versus', confirm: again }),
-        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })], 'two'),
+        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
       ], 'stack'), t.credits(),
     ], { look: 'front', whole: true, grow: 1.4 });
   }

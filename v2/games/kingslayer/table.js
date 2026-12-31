@@ -64,7 +64,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
       t.col([
         going ? btn(t, 'Continue', { do: 'continue' }, 'gold') : null, btn(t, 'Take the throne', { set: { screen: 'setup' } }, going ? '' : 'gold'),
         btn(t, `Rules Lab & Simulate${n ? ` · ${n} changed` : ''}`, { set: { screen: 'lab' } }),
-        t.row([btn(t, 'How to play', { open: 'how' }, 'alt'), btn(t, 'Settings', { do: 'settings' }, 'alt')], 'halves'),
+        t.row([btn(t, 'How to play', { open: 'how' }, 'alt'), btn(t, 'Settings', { do: 'settings' }, 'alt'), t.achievements('btn alt')], 'halves'),
       ], 'stack'),
       t.credits(),
     ], { look: 'menu', whole: true, grow: 1.45 });          // (without a saved game only the last small line is cut on a sideways iPad, as in version 1)

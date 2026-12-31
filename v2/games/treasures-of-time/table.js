@@ -53,7 +53,7 @@ const TreasuresTable = (() => {
         going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
         t.button('Play', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: going ? 'Tap again for a new game' : undefined }),
         t.button('Play online', { look: 'big', do: 'versus', confirm: going ? 'Tap again for a new game' : undefined }),
-        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })], 'two'),
+        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
       ], 'stack'),
       t.credits(),
     ], { look: 'front', whole: true, grow: 1.4 });

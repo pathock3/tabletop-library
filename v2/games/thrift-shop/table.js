@@ -198,7 +198,7 @@ const ThriftShopTable = (() => {
         t.button('', { look: 'shopper', label: 'Give the shopper a new look', kids: [t.art('figure', [L.board]), t.text('New look!', 'bubble')], run: t => { t.v.look = dressed(); } })], 'hero'),
       t.row([go ? t.button('Continue', { note: 'Your game as you left it', look: 'tag go', do: 'continue' }) : null,
         t.button('Go thrifting', { note: '2–8 players · 15 min', look: go ? 'tag' : 'tag go', go: start }), t.button('', { look: 'tag', kids: t.text('Play online', 'w'), do: 'versus', confirm: go ? 'Tap again to start' : undefined }),
-        t.row([t.button('', { look: 'tag', kids: t.text('How to play', 'w'), open: 'how' }), t.button('', { look: 'tag', kids: t.text('Settings', 'w'), do: 'settings' })], 'asks')], 'tags four'),
+        t.row([t.button('', { look: 'tag', kids: t.text('How to play', 'w'), open: 'how' }), t.button('', { look: 'tag', kids: t.text('Settings', 'w'), do: 'settings' }), t.achievements('tag', { inline: true, words: t.text('Achievements', 'w') })], 'asks')], 'tags four'),
       t.box([t.row(Array.from({ length: 36 }, (_, i) => t.box(null, { look: 'old', style: { '--i': i } })), 'mess-strip'), t.credits()], 'counter'),
     ], { look: 'shopfront', key: 'front', whole: true });
   }

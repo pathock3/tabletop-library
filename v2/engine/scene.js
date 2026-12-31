@@ -86,6 +86,7 @@
                            (it lights up), { kind: 'keys', of, keys, ms, delay, ease } (your own keyframes, or (at, me) => keyframes), { kind: 'say', text, who, face, colour } (somebody at the table says something: say.js), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another), { kind: 'rise', of: piece or key, text: '−30', look, ms, delay } (a number that rises out of it and is gone: damage, points).
                            Asked for while a move is made (after, landed), they start once its new pieces are drawn. hop with appear: true: it comes out of nothing
      t.menuButton(look, { … })  ☰, the way into the menu     t.library(look)  ‹ Library, for the main menu only: a game's own menu goes to its main menu
+     t.achievements(look, { inline, loose, words })   Achievements, the main menu's button after How to play and Settings, on a line of its own unless inline (beside them, but on a phone) or loose (achievements.js); words: a part to say it with
      t.credits(note)       who made it (game.credits) and the version: the last line of the main menu, a child of its screen. It looks the same in every game; note: a line under it
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
    What a part does when touched (any part may have one):
@@ -284,6 +285,8 @@
 .t-root .t-link.t-lib { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: auto; bottom: auto; box-sizing: border-box; display: inline-flex; align-items: center; width: auto; height: 52px; min-height: 52px; margin: 0; padding: 0 20px; border-width: 2px; border-style: solid; border-radius: 26px; font: 800 18px/1.2 system-ui, sans-serif; letter-spacing: 0; text-decoration: none; text-transform: none; white-space: nowrap; box-shadow: none; }
 .t-root [data-whole] > .t-link.t-lib { transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 0; top: calc(max(10px, env(safe-area-inset-top)) / var(--grow, 1)); left: calc(max(12px, env(safe-area-inset-left)) / var(--grow, 1)); }
 .t-root .t-button { text-shadow: none; }
+.t-root :has(> .t-goals:not(.in)) { flex-wrap: wrap; } .t-root .t-goals:not(.in) { grid-column: 1 / -1; flex: 1 0 100%; max-width: none; white-space: nowrap; }
+@media (max-width: 560px) { .t-root :has(> .t-goals) { flex-wrap: wrap; } .t-root .t-goals { grid-column: 1 / -1; flex: 1 0 100%; max-width: none; white-space: nowrap; } }
 .t-root .t-credits { position: absolute; z-index: 4; left: 0; right: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) / var(--grow, 1)); width: calc(100% * var(--grow, 1)); transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 100%; box-sizing: border-box; margin: 0; padding: 0 12px; font: 600 13px/16px system-ui, sans-serif; letter-spacing: 0; text-align: center; text-transform: none; text-shadow: none; opacity: .8; pointer-events: none; }
 .t-credits > .t-made { display: inline; } .t-credits > .t-build::before { content: ' · '; } .t-root :has(> .t-credits) { padding-bottom: calc((max(8px, env(safe-area-inset-bottom)) + 26px) / var(--grow, 1)) !important; }
 @media (max-width: 560px) { .t-root .t-credits { font-size: 12px; padding: 0 6px; text-wrap: balance; } .t-credits > .t-made { display: block; } .t-credits > .t-build::before { content: none; } .t-root :has(> .t-credits) { padding-bottom: calc((max(8px, env(safe-area-inset-bottom)) + 40px) / var(--grow, 1)) !important; } }
@@ -384,6 +387,9 @@
     // the same in every game: the way into the one menu, and from a game's main menu back to the library (only when it was opened from there)
     t.menuButton = (look, x) => t.button('☰', Object.assign({ look, label: 'Menu' }, x || { open: 'menu' }));
     t.library = look => (t.lib ? t.link('‹ Library', t.home, (look ? look + ' ' : '') + 't-lib') : null);
+    // the way to the game's achievements from its main menu, beside How to play and Settings (in the one menu they are one of the engine's rows)
+    // (a line of its own under them; inline: on a phone only, elsewhere it stands beside them; loose: wherever its row puts it)
+    t.achievements = (look, x) => { const { inline, loose, words } = x || {}; return t.button(words ? '' : 'Achievements', { look: ((look || '') + (loose ? '' : inline ? ' t-goals in' : ' t-goals')).trim(), kids: words, do: 'menu:achievements' }); };
     // who made the game, and which version this is: the last line of every main menu, the same everywhere (the names are game.credits). A child of the screen itself; note: a line above it
     t.credits = note => ({ is: 'box', cls: 't-credits', kids: [{ is: 'box', look: 't-made', kids: game.credits }, { is: 'box', look: 't-made t-build', kids: t.build }, note ? { is: 'box', kids: note } : null] });
     // the camera is on its way to this screen, closer to a thing it shares with the one before (t.comes): it is drawn as that one left it, nothing goes on by itself, and once the camera is there it is drawn again
@@ -832,6 +838,8 @@
       el: R, render, t, redraw, versus: S.versus ? names => S.versus.start(t, names) : null,
       above: (way, fresh) => Math.max(0, ...[...cams.values()].map(q => q.go[way](fresh))),          // the camera up from the table until all of it is in view ('rise'), or down to it ('land'): how long it takes (camera.js)
       fx(list) { if (S.fx) S.fx(list, t); }, coming,
+      // something is told that nothing else may talk over (a film, a throw, the party); what the table says is won (table.won: null while it still has something to show first), and whether that is the whole game (medals.js)
+      telling: () => !!(rolling || film || making || R.querySelector('.t-win')), won: () => { try { return (S.won && frame && S.won(t)) || null; } catch (e) { return null; } }, ended: () => { const w = me.won(); return !!w && !w.small; },
       holding: () => holding, paused: () => { try { return !!(S.paused && frame && S.paused(t)); } catch (e) { return false; } },
       pauseBefore(mv, seat) { if (!S.pauseBefore || !S.pauseBefore(mv, seat, t)) return false; holding = true; return true; },
       // whose turn it is, said by the table itself, until its `do: 'ready'` is touched

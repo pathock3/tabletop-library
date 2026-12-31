@@ -770,7 +770,7 @@ const PokemonRollTable = (() => {
       box('mm2', [box('mhead', [box('logo', [box('small', 'Pokémon'), box('rl', 'Roll!')]), box('mmenu', [
         l.length ? btn('Continue', 'tbtn go', Object.assign({ key: 'go' }, one ? { do: 'continue', file: l[0].file } : { open: 'slots' })) : null,
         btn('New game', 'tbtn ' + (l.length ? 'alt' : 'go'), { key: 'new', run: t => { Object.assign(t.v, { screen: 'new', seed: t.v.seed || Date.now() % 2147483647, pick: null }); } })]),
-        box('mextra', [btn('How to play', 'tbtn more', { open: 'help' }), btn('Settings', 'tbtn more', { do: 'settings' }), btn('Pokédex', 'tbtn more', { key: 'dex', run: openDex }), btn('Hall of Fame', 'tbtn more', { key: 'hof', run: openHall })])]), map(t, blank, true), t.credits('Unofficial fan game. Pokémon\u00a0©\u00a0Nintendo\u00a0/ Creatures\u00a0/ GAME\u00a0FREAK')], { key: 'mm' }), t.v.screen === 'new' ? oak(t) : null], 'app');
+        box('mextra', [btn('How to play', 'tbtn more', { open: 'help' }), btn('Settings', 'tbtn more', { do: 'settings' }), t.achievements('tbtn more', { loose: true }), btn('Pokédex', 'tbtn more', { key: 'dex', run: openDex }), btn('Hall of Fame', 'tbtn more', { key: 'hof', run: openHall })])]), map(t, blank, true), t.credits('Unofficial fan game. Pokémon\u00a0©\u00a0Nintendo\u00a0/ Creatures\u00a0/ GAME\u00a0FREAK')], { key: 'mm' }), t.v.screen === 'new' ? oak(t) : null], 'app');
   }
   // Professor Oak and the starters: tap one, then Start
   function oak(t) {

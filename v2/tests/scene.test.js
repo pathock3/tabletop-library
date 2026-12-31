@@ -25,11 +25,11 @@ test('main menus: every game ends on the same line, who made it and the version 
       assert.deepEqual([...l[0].querySelectorAll('.t-made')].map(e => e.textContent), [world(id).G.credits, 'local file'], id); assert.ok(l[0].firstElementChild.matches('.t-made'), id + ': who made it comes first'); assert.deepEqual(p.errors, [], id); } finally { p.close(); }
   }
 });
-test('main menus: How to play and then Settings are buttons, once each and without a ☰, and ‹ Library stands in the engine’s place on every one', { skip }, async () => {
+test('main menus: How to play, Settings and then Achievements are buttons, once each and without a ☰, and ‹ Library stands in the engine’s place on every one', { skip }, async () => {
   for (const id of GAMES) {
     const p = await page(id, {});
-    try { const F = p.d.querySelector('.is-front'), words = [...F.querySelectorAll('.t-button')].map(e => e.textContent.replace(/^\W+/, '').trim()).filter(x => /^(How to play|Settings|Menu)$/.test(x) || x === ''), asks = words.filter(Boolean);
-      assert.deepEqual(asks, ['How to play', 'Settings'], id); assert.ok(!/[☰⚙]/.test(F.textContent), id + ': no ☰ on a main menu'); } finally { p.close(); }
+    try { const F = p.d.querySelector('.is-front'), words = [...F.querySelectorAll('.t-button')].map(e => e.textContent.replace(/^\W+/, '').trim()).filter(x => /^(How to play|Settings|Achievements|Menu)$/.test(x) || x === ''), asks = words.filter(Boolean);
+      assert.deepEqual(asks, ['How to play', 'Settings', 'Achievements'], id); assert.ok(!/[☰⚙]/.test(F.textContent), id + ': no ☰ on a main menu'); } finally { p.close(); }
     const css = fs.readFileSync(path.join(ROOT, 'v2/games', id, 'theme.js'), 'utf8'), own = [...css.matchAll(/(?:^|[}\s])(\.libback|\.lib|\.t-link\.back)\s*\{([^}]*)\}/g)].map(m => m[2]).join(';');
     assert.ok(!/(^|[;\s])(position|top|left|padding|font|font-size|font-weight|height|min-height|border-radius)\s*:/.test(own), id + ': its shape and place are the engine’s (.t-lib in scene.js); a game gives its colours');
   }

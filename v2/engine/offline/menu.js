@@ -1,4 +1,4 @@
-/* TL SHELF MENU: the library's one menu, a panel over the shelf in one column (Patrick, 2026-12-27): offline mode and syncing
+/* TL SHELF MENU: the library's one menu, a panel over the shelf in one column (Patrick, 2026-12-27): achievements (offline/achievements-shelf.js), offline mode and syncing
    saves (offline/sync-panel.js). Profiles have a button of their own beside it (offline/profiles-shelf.js), so they are not in it.
    tools/build.js pastes this into the library's page only, before offline/register.js.
    register.js tells it what is saved for offline (TLShelfMenu.offline). */
@@ -72,10 +72,12 @@
     if (back) return;
     back = document.createElement('div'); back.className = 'tlm-back';
     back.innerHTML = '<div class="tlm tlm-menu" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tlm-h"><div class="tlm-top"><h2 id="tlm-h">Menu</h2></div>'
+      + '<section class="tlm-card" id="goals" aria-label="Achievements"></section>'
       + '<section class="tlm-card" id="offline"><label class="tlm-line"><span><h3>Offline mode</h3><small>Play without the internet.</small><small class="tlm-state" role="status"></small></span><input type="checkbox" role="switch" class="tlm-sw" aria-label="Offline mode"></label><div class="tlm-prog" hidden><i></i></div><p class="dim" hidden></p></section>'
       + '<section class="tlm-card" id="sync" aria-label="Sync saves"></section></div>';
     document.body.appendChild(back); document.documentElement.style.overflow = 'hidden';
     drawOffline(); look(); poll = setInterval(function () { if (!st || !whole(st)) look(); }, 3000);
+    if (window.TLShelfGoals) window.TLShelfGoals.mount($('#goals')); else $('#goals').remove();
     if (window.TLSyncPanel) window.TLSyncPanel.mount($('#sync')); else $('#sync').remove();
     $('#offline input').addEventListener('change', function (e) { if (st && !busy) choose(e.target.checked); });
     // a tap on the shelf beside it closes it; there is no X (Patrick, 2026-12-27) (not while a sync link waits for an answer: it would be lost)

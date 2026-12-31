@@ -32,7 +32,7 @@ const MemorizePiTable = (() => {
       t.library('lib'), t.bar(t.title('Memorize Pi'), 'name'),
       t.col(grid(t, i => p.rows[Math.floor(i / PER)], r => Object.assign({ label: `Row ${r + 1}${p.rows[r] ? ', cleared' : ''}` }, open(r))), { look: 'board', fit: sizes(t) }),
       t.panel([t.text('Tap a row to practice it.', 'say'), t.grid([t.button('Checkpoints', Object.assign({ look: 'go', note: `${E.cleared(p)} of ${E.ROWS}` }, open(E.firstOpen(p)))),
-        t.button('Gauntlet', { look: 'dare', note: best(p), go: { players: [{ kind: 'human', name: 'You' }], options: { progress: p, mode: 'gauntlet' } } })], 'two'), t.grid([t.button('How to play', { look: 'quiet', open: 'how' }), t.button('Settings', { look: 'quiet', do: 'settings' })], 'pair')]), t.credits(),
+        t.button('Gauntlet', { look: 'dare', note: best(p), go: { players: [{ kind: 'human', name: 'You' }], options: { progress: p, mode: 'gauntlet' } } })], 'two'), t.grid([t.button('How to play', { look: 'quiet', open: 'how' }), t.button('Settings', { look: 'quiet', do: 'settings' }), t.achievements('quiet')], 'pair')]), t.credits(),
     ], 'side');
   }
   const close = (t, text) => t.button(text, { look: 'go', close: true });

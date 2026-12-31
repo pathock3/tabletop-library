@@ -585,7 +585,7 @@ const DigDigBoomTable = (() => {
       box('h1 logo', [box('l1', 'Dig Dig'), box('l2', ['BOOM!', box('', '✦')], { style: { animationDelay: t.v.pulse } })], { style: t.v.logo ? { animation: 'none' } : {} }), box('para tagline', 'Strap into a drill and launch yourself toward the center of the earth!'),
       on && btn('mode primary row', [b('Continue'), two ? box('cmode', 'Two players') : pips], mine ? { run: t => goTo(t, mine.at || 'dig') } : { do: 'continue' }),
       { is: 'button', look: 'mode' + (on ? '' : ' primary'), text: on ? '**New game**' : '**Play**', key: 'newgame', confirm: on ? REPLACE : undefined, run: t => goTo(t, 'mode') },
-      box('ghostrow', [btn('ghost', 'How to play', { run: t => { t.v.s[0].help = true; } }), btn('ghost', 'Settings', { do: 'settings' })]),
+      box('ghostrow', [btn('ghost', 'How to play', { run: t => { t.v.s[0].help = true; } }), btn('ghost', 'Settings', { do: 'settings' }), t.achievements('ghost', { inline: true })]),
       box('ghostrow', [btn('ghost', 'The cards', { run: t => goTo(t, 'cards') }), best && btn('ghost', 'Best game', { run: t => { try { t.v.best = Match.load(A.ALL, best.match); t.v.s[0] = blank(); t.v.at = 'done'; } catch (e) { t.v.best = null; } } }),          // (a card has changed since: it cannot be shown)
         { is: 'button', look: 'ghost', key: 'playtest', text: 'Playtest', confirm: on ? REPLACE : undefined, run: t => { if (t.saved && !t.v.dropped) { t.store.del('game'); t.v.dropped = true; } t.v.play = Object.assign(newPlay(), t.v.play, { st: null, at: 'setup' }); savePlay(t); goTo(t, 'setup'); } }]),
     ])]), t.credits()]);

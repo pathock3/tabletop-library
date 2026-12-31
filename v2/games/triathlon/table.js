@@ -60,7 +60,7 @@ const TriathlonTable = (() => {
         !(STANDINS || E.ready(false)) ? t.text('**Coming soon!**', 'soon') : [
           going ? btn(t, 'Continue', { do: 'continue' }, 'go') : null, btn(t, 'Start racing', { go: start(t), confirm: going ? 'Tap again to start a new game' : undefined }, going ? '' : 'go'),
           btn(t, 'Play online', { do: 'versus', confirm: going ? 'Tap again to start a new game' : undefined })],
-        t.grid([btn(t, 'How to play', { open: 'how' }), btn(t, 'Settings', { do: 'settings' })], 'two'),
+        t.grid([btn(t, 'How to play', { open: 'how' }), btn(t, 'Settings', { do: 'settings' }), t.achievements('btn')], 'two'),
         t.button('Teach me how to play: ' + (S.teach ? 'on' : 'off'), { look: 'teach', on: S.teach, run: () => { change({ teach: !S.teach }); if (!S.teach) t.tips.again(); } }),
       ], 'options'), t.credits(),
     ], 'menu');

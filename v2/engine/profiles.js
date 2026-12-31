@@ -94,6 +94,7 @@
     del(GOING);
   }
   function remove(id, games) {
+    games = (games || []).concat('library');          // (what is the library's own: the goals over every game, achievements.js)
     const l = list(); if (l.length < 2 || !l.some(p => p.id === id)) return false;
     const spare = [].concat(...(games || []).map(g => starting('tl2-' + space(g, id) + '-')));
     if (!journal({ id, games: games || [], t: Date.now() }, spare)) return false;
@@ -105,7 +106,7 @@
   // saves of the person whose sync link was opened
   function moveMain(text, games) {
     const c = check(text, MAIN); if (c.why) return { ok: false, why: c.why };
-    const id = newId();
+    const id = newId(); games = (games || []).concat('library');
     if (!journal({ id, move: true, name: c.name, games: games || [], t: Date.now() }, [])) return { ok: false, why: 'full' };
     finish(); now = chosen();
     return { ok: true, id };

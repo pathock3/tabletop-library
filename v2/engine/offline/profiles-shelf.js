@@ -1,7 +1,7 @@
 /* TL SHELF PROFILES: who is playing, on the shelf (SPEC 3.5b). A button beside the Menu shows the name; it opens the
    list: tap a name to play as them, rename one, delete one, add one. Nobody is asked who they are when the shelf opens.
    tools/build.js pastes this into the library's page only, after engine/profiles.js, sync/client.js and offline/menu.js.
-   The page's own catalogue (LIBRARY) gives the games' names. */
+   The page's own catalogue (LIBRARY) gives the games' names. 'tl-profile' tells the shelf to look again. */
 (function () {
   'use strict';
   var P = window.TL && window.TL.profiles, bar = document.querySelector('.tlm-bar'); if (!P || !bar) return;
@@ -26,7 +26,7 @@
   bar.insertBefore(btn, bar.firstChild);
   var face = function (n) { return '<span class="tlp-face" aria-hidden="true">' + esc((Array.from(n)[0] || '?').toUpperCase()) + '</span>'; };
   var back = null, view = null, from = null;          // view: { is: 'list' | 'name' | 'delete', id, why }
-  function chip() { var n = P.name(); btn.innerHTML = face(n) + '<span>' + esc(n) + '</span>'; btn.setAttribute('aria-label', 'Playing as ' + n + '. Change or add profiles'); }
+  function chip() { dispatchEvent(new Event('tl-profile')); var n = P.name(); btn.innerHTML = face(n) + '<span>' + esc(n) + '</span>'; btn.setAttribute('aria-label', 'Playing as ' + n + '. Change or add profiles'); }
   var synced = function () { var s = window.TLSync && window.TLSync.status(); return !!(s && s.linked); };
 
   function draw() {

@@ -53,10 +53,21 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - **One way to start.** Never Start, Resume and Continue side by side: one or two buttons, and a list of levels where there are levels. The buttons of a menu match: same font, colour and shape (December 27, 2026).
 - **One menu in each game** holds everything: how to play, settings, new game, playing with others, the game's main menu; never the library, which is left from the main menu. Its button is ☰ alone, in every game (`t.menuButton`). Settings is one screen inside it, and on the main menu: the word, no gear. The rest of the table is about the game.
 - **The library and each game's main menu are very attractive**: art, a clear title, the game's theme, big friendly buttons. Never a plain list.
-- Every game's main menu has a small, quiet way back to the library, always **‹ Library** (`t.library`), then How to play and Settings as buttons of their own, in that order (never behind a ☰, no More), and the same last line at the bottom in every game (`t.credits()`: "A game by … · version"; Patrick, December 28, 2026: "The games should have consistent footers"). ‹ Library has one shape and one place, the engine's; a game only gives its colours. The rows are written How to play, New game, Main menu. It shows only when the player came from the shelf.
+- Every game's main menu has a small, quiet way back to the library, always **‹ Library** (`t.library`), then How to play, Settings and Achievements as buttons of their own, in that order (never behind a ☰, no More), and the same last line at the bottom in every game (`t.credits()`: "A game by … · version"; Patrick, December 28, 2026: "The games should have consistent footers"). ‹ Library has one shape and one place, the engine's; a game only gives its colours. The rows are written How to play, New game, Main menu. It shows only when the player came from the shelf.
 - **What has its own button on the table is not in the menu too** (Torn Treasure's Tiles). Nothing that starts a new game stands among the ways to join this one. A panel closes with a tap beside it, without an X (December 27, 2026).
 - Don't label the player with their own name or colour ("You are Blue"). Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
-- The shelf shows games as proper boxes on wooden shelves.
+- The shelf shows games as proper boxes on wooden shelves: every box at the same angle and depth, its name on the spine, a border in its own colour (December 31, 2026). None starts out gold or silver.
+
+## Achievements
+
+December 31, 2026. How it is built: `v2/spec/achievements.md`.
+
+- **Gold** is for beating the main game, **platinum** for "people who want to keep playing beyond beating the main game". No bronze or silver, and no set number in a game.
+- **Patrick designs them.** Until he has, a game has the two placeholders nobody can reach. Suggest, don't add.
+- Each can be reached alone. None is grinding or pure luck, and none is ever taken away. A game that is a work in progress has none.
+- They add to the victory screen and never cover what matters on it: the win first, then the results, then the achievements.
+- The box itself turns gold or platinum. Gold in every game and platinum in every game are goals too, shown from the start.
+- There is one badge for all of them, in gold or platinum. The app calls them achievements, never medals.
 
 ## Teaching
 

@@ -2,7 +2,7 @@
 
 `tools/build.js` makes the site. Hosting, addresses and checking that a push is live are in `docs/site.md`.
 
-Contents: one engine file · offline play · the library's menu · one game as one file.
+Contents: one engine file · offline play · the shelf · the library's menu · one game as one file.
 
 ## One engine file, shared by every page
 
@@ -33,9 +33,13 @@ Why this way:
 - Anything that needs the internet checks `navigator.onLine` and says so, or is greyed out.
 - Tests: `tests/offline.test.js` runs the built worker with the network on, slow and off.
 
+## The shelf
+
+`v2/index.html`: the catalogue (`LIBRARY`), the box art (`BOX_ART`, in a block of its own because a game reads its box from there) and the shelves. The boxes are the engine's (`engine/box.js`); that file, `profiles.js`, `store.js` and `achievements.js` are pasted into the page by the build. A box is faded until this profile has played the game, then in the game's own colour, gold or platinum (`spec/achievements.md`); no game's `accent` looks gold or silver. Four boxes on a shelf on an iPad on its side, three upright, two on a phone. A tap turns the box to face you as you fly into its art.
+
 ## The library's one menu
 
-`engine/offline/menu.js`: a panel over the shelf, in one column, that holds its settings itself (Patrick, December 27, 2026: clearer, and "over the tabletop library, not a separate screen"): Offline mode and Sync saves (`engine/offline/sync-panel.js`). Profiles are not in it: they have a button of their own beside it (`engine/offline/profiles-shelf.js`). A tap on the shelf closes either panel; neither has an X (December 27, 2026). A new option gets a section of its own there, never a link on the page.
+`engine/offline/menu.js`: a panel over the shelf, in one column, that holds its settings itself (Patrick, December 27, 2026: clearer, and "over the tabletop library, not a separate screen"): Achievements (`engine/offline/achievements-shelf.js`, which opens a panel of its own), Offline mode and Sync saves (`engine/offline/sync-panel.js`). Profiles are not in it: they have a button of their own beside it (`engine/offline/profiles-shelf.js`). A tap on the shelf closes either panel; neither has an X (December 27, 2026). A new option gets a section of its own there, never a link on the page.
 
 - Sync saves is Turn on or I have a sync link; once on, Add a device, Restore an earlier save and Turn off. It syncs by itself and when the menu opens, so there is no Sync now, and no new code to make: Turn off everywhere ends the old link.
 - `/offline/` was the page for both. It sends old links on to the menu, a sync link with its code.

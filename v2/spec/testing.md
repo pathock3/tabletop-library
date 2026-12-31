@@ -44,6 +44,7 @@ No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.j
 | `trouble.test.js` | the "something broke" card, and saves a rule change broke |
 | `sync.test.js` | save syncing, both sides |
 | `offline.test.js` | the offline copy, with the network on, slow and off |
+| `achievements.test.js` | achievements, the box on the shelf |
 | `menu.test.js` | the library's menu and profiles |
 | `full.test.js` | The page as tall as the screen when iOS lays it out short. |
 | `together.test.js` | online play between pages, through the real room |

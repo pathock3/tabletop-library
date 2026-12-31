@@ -200,7 +200,7 @@ const ShadowAcademyTable = (() => {
         going ? t.button('Continue', { look: 'go', do: 'continue' }) : null,
         t.button('Start the duel', { look: going ? '' : 'go', go: start(c), confirm: going ? 'Tap again to start a new duel' : undefined }),
         t.button('Play online', { do: 'versus', confirm: going ? 'Tap again to start a new duel' : undefined }),
-        t.row([t.button('How to play', { open: 'how' }), t.button('Rules to try', { open: 'rules' }), t.button('Settings', { do: 'settings' })], 'three'),
+        t.row([t.button('How to play', { open: 'how' }), t.button('Rules to try', { open: 'rules' }), t.button('Settings', { do: 'settings' }), t.achievements('', { inline: true })], 'three'),
       ], 'stack'),
       t.credits(),
     ], { look: 'menu', whole: true, grow: 1.4 });

@@ -123,7 +123,7 @@ const OmgBabiesTable = (() => {
         going ? t.button('Continue', { look: 'go', do: 'continue' }) : null,
         t.button('Start the day!', { look: going ? '' : 'go', go: start(t), confirm: going ? 'Tap again to start a new game' : undefined }),
         t.button('Play online', { do: 'versus', confirm: going ? 'Tap again to start a new game' : undefined }),
-        t.row([t.button('How to play', { look: 'sky', open: 'how' }), t.button('Settings', { do: 'settings' })], 'two'),
+        t.row([t.button('How to play', { look: 'sky', open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
       ], 'stack'),
       t.credits(),
     ], { look: 'menu', whole: true, grow: 1.4 });

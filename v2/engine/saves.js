@@ -9,7 +9,7 @@
        keys   short names; one ending in * stands for every name that starts so
        with   parts that go too when this one does, because one without the other would make no sense
      The parts the engine knows for itself are added by id, so a game can reword them or add names to them:
-       game (the game in progress, or the save slots), campaign, tips, choices (settings, names and set-up choices)
+       game (the game in progress, or the save slots), achievements (once there are any), campaign, tips, choices (settings, names and set-up choices)
      Every short name a game stores must belong to a part (tests/settings.test.js checks every game), except the two flags
      that say the version 1 saves have come along (FLAGS): those go only with a reset of everything.
 
@@ -51,6 +51,7 @@
       tips: { label: 'Tips you have seen', note: 'They show again, as in a first game', keys: ['tips-seen', 'teach', 'tips'] },
       choices: { label: 'This game\u2019s settings', note: 'And its names and set-up choices', keys: ['players', 'options', 'split', 'undo', 'settings'] },
     };
+    if (TL.achievements && TL.achievements.any(G.id)) std.achievements = { label: 'Achievements', keys: ['medal:*', 'medals:*'] };          // (only once there are any)
     if (!G.campaign) delete std.campaign;
     // a game with its own screen says itself whether it has tips and choices; if it names none, the little the engine keeps goes with the game
     if (mine) for (const id of ['tips', 'choices']) if (!own.some(p => p.id === id)) { std.game.keys = std.game.keys.concat(std[id].keys); delete std[id]; } else if (id === 'choices') std[id].keys.push('look-sound');

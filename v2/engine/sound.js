@@ -2,7 +2,7 @@
    TL SOUND: every sound of the library, made in code with WebAudio (no files), and one setting that turns them off. No music and no tunes
    (Patrick, December 31, 2026: he may write music for the games). How a game gets its sounds: spec/sound.md; heard and measured: tools/sounds.js.
      TL.sound.play('draw')           the shared ones: tap, draw, flip, place, piece, shuffle, clack (one knock of a die), roll, coin, bid, gavel, tick,
-                                     turn (your turn), good, error (can't do that), miss (a mistake), win, fanfare (the big win), lose
+                                     turn (your turn), good, error (can't do that), miss (a mistake), win, fanfare (the big win), lose, medal (an achievement), metal (a box turns to gold)
      TL.sound.play('gem', { rate: 1.5, after: 260, far: true })      rate multiplies every pitch, after starts it that many ms later,
                                      far: somebody else's move, the same sound from across the table (softer and duller)
      TL.sound.on(false)              off (the shell's settings remember it)
@@ -64,6 +64,8 @@
     win: { v: [0, 7, 12, 19, 24].flatMap((n, i) => pluck(n, 1.5 - i * .12, .3, i * .024)).concat(noise(1, .1, { hp: 6000, a: .08 }), { w: 'sine', f: [160, 80], d: .22, g: .45, a: .002 }), level: 0.74, room: 'moment' },
     fanfare: { v: [-12, 0, 7, 12, 19, 24, 31].flatMap((n, i) => pluck(n, 2.2 - i * .16, .28, .02 + i * .02)).concat({ w: 'sine', f: [150, 48], d: .5, g: .8, a: .002 }, noise(.09, .5, { lp: 2500 }), noise(1.7, .16, { hp: 5200, a: .12 }),
       [.2, .31, .39, .52, .6, .74, .87, .95, 1.1, 1.24].flatMap((t, i) => at(t, glass(2300 + (i * 5 % 7) * 260, .3, .07 - i * .004)))), level: 0.7, room: 'moment' },
+    medal: { v: pluck(12, .7, .3).concat(pluck(19, .9, .3, .07), at(.14, metal(2600, .7, .16)), noise(.01, .4, { hp: 3000 })), level: 0.7, room: 'moment' },          // an achievement lands
+    metal: { v: [noise(1.1, .22, { bp: [600, 5200], q: 1.1, a: .7 })].concat(at(1, metal(1180, 1.6, .3)), at(1, pluck(12, 1.4, .3)), at(1.04, pluck(19, 1.5, .28)), at(1.08, pluck(24, 1.6, .24))), level: 0.7, room: 'moment' },          // a box turns to metal
     lose: { v: [-12, -5, 0].flatMap((n, i) => [{ w: 'triangle', n, d: 1.1 - i * .15, g: .3, a: .012, lp: [1800, 400] }]).concat({ w: 'sine', f: [120, 60], d: .35, g: .18, a: .004 }, [{ w: 'triangle', n: 12, d: .6, g: .24, a: .01, lp: [2400, 900] }], noise(.3, .3, { bp: [1100, 420], q: .8, a: .02 })), level: 1.33, room: 'moment' },
   };
 

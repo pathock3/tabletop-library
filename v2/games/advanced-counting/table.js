@@ -27,7 +27,7 @@ const AdvancedCountingTable = (() => {
       t.library('libback'),
       t.box([t.title(D.title), t.text(T.tagline, 'tag')], 'head'),
       t.box(t.grid([3, 1, 4, 2].map((n, i) => card(t, n, true, { style: { '--i': i } })), 'fan'), { look: 'hero', fit: fits(2, 2, { max: 150, pad: [30, 48] }) }),
-      t.box([btn(T.play, first ? { go: level(0, false) } : { set: { screen: 'levels' } }), btn(T.highScores, { set: { screen: 'scores' } }), btn(T.howToPlay, { open: 'rules' }), btn(T.settings, { do: 'settings' })], 'buttons'),
+      t.box([btn(T.play, first ? { go: level(0, false) } : { set: { screen: 'levels' } }), btn(T.highScores, { set: { screen: 'scores' } }), btn(T.howToPlay, { open: 'rules' }), btn(T.settings, { do: 'settings' }), t.achievements('btn')], 'buttons'),
       t.credits(),
     ], { look: t.lib ? 'menu haslib' : 'menu', key: 'menu' });
   }

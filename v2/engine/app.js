@@ -214,6 +214,7 @@
       return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, mine: mineNow, own, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, over: G.isOver(state), moves, banner, bots, timer, playing: save ? save.game : undefined };
     }
     function render() {
+      if (medals) medals.look();
       if (screen !== 'table' || !state) return;
       if (splitOn()) { if (panes.length !== mineSeats().length) buildPanes(); table.el.style.display = 'none'; splitBox.style.display = ''; for (const p of panes) p.table.render(frame(p.seat)); return; }
       if (panes.length) buildPanes();
@@ -225,6 +226,18 @@
     const allSteps = () => TL.pack.whole(save).steps;          // (the oldest are packed: pack.js)
     function bugReport() {
       shell.copyBox('Report a problem', report(trouble.last), 'This holds the game from the start (its seed and every move), so the problem can be played again exactly. Copy it and send it with a sentence about what went wrong.').then(resume);
+    }
+
+    // ---- achievements (achievements.js: which; medals.js: how they are shown) ----
+    let ending = false;          // (the engine's own end screen is open)
+    const medals = TL.medals && TL.achievements ? TL.medals.create(el, { game: G, home: TL.home || '../../index.html',
+      where: () => (screen !== 'table' ? 'front' : state && (G.isOver(state) || (table.ended && table.ended())) ? 'end' : 'table'),
+      busy: () => (shell.busy() && !ending) || coverFor !== null || (screen === 'table' && !!table.telling && (table.telling() || (!!state && G.isOver(state) && !!OWN && !!OWN.won && !table.won()))),          // (over, and its table has not said yet who won)
+      room: px => { for (const e of [table.el, splitBox, shell.el]) e.style.bottom = px ? px + 'px' : ''; if (table.redraw) table.redraw(); for (const p of panes) if (p.table.redraw) p.table.redraw(); } }) : null;
+    function goals() {
+      if (!medals || !state) return; const seats = mineSeats(); if (!seats.length) return;
+      const over = G.isOver(state), r = (over && G.result(state)) || {};
+      medals.add(TL.achievements.check(G.id, state, { seats, over, result: r, winners: [].concat(r.winner !== undefined ? r.winner : r.winners || []), level: save.opts && save.opts.level, options: (save.opts && save.opts.options) || {}, players: players(), progress: camp }));
     }
 
     // ---- moves ----
@@ -267,7 +280,7 @@
       if (G.tipsFor && !ownTips) for (const id of G.tipsFor(state, mv, seat) || []) if (shell.tip(id)) break;
       if (lesson && humans().includes(seat) && lessonStep() && lessonStep().move && lessonAllows(mv)) { lesson.i++; setTimeout(showLesson, 300); }
       write(true);
-      after();
+      after(); goals();
     }
     function after() {
       if (screen !== 'table') return;
@@ -316,7 +329,7 @@
       const previous = G.result(state);
       if (G.rematch && !visiting()) store.setJSON('last', { who: sameSeats(players()), previous });
       const lvDone = camp && save.opts && save.opts.level ? (camp.levels || []).find(l => l.id === save.opts.level) : null, beat = R.news && R.news.some(x => / beaten$/.test(x)) && lvDone && lvDone.story && lvDone.story.after;
-      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (table.end && G.table.end !== false ? (r, x) => table.end(R, x) : () => shell.end(R))(R, { result: G.result(state), names: names(), news: R.news || [], level: save.opts && save.opts.level, options: save.opts && save.opts.options, campaign: C, camp, players: players(), sound: (n, x) => TL.sound && TL.sound.play(n, x) })).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); else if (a && a.action === 'new') newGame(a.players || players(), { previous, options: a.options, level: a.level, split: save.split }); }), 700);
+      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (table.end && G.table.end !== false ? (r, x) => table.end(R, x) : () => { ending = true; return shell.end(R).then(a => { ending = false; return a; }); })(R, { result: G.result(state), names: names(), news: R.news || [], level: save.opts && save.opts.level, options: save.opts && save.opts.options, campaign: C, camp, players: players(), sound: (n, x) => TL.sound && TL.sound.play(n, x) })).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); else if (a && a.action === 'new') newGame(a.players || players(), { previous, options: a.options, level: a.level, split: save.split }); }), 700);
     }
     function defaultResult() {
       const r = G.result(state) || {}, w = [].concat(r.winner !== undefined ? r.winner : r.winners || []);
@@ -543,6 +556,7 @@
       if (state && state.scoreHistory && state.scoreHistory.length) items.push({ id: 'scores', icon: '\ud83c\udfc6', label: 'Scores', run: () => { const t = TL.scoring.totals(state); shell.sheet('Scores', state.scoreHistory.map(r => r.label + ': ' + Object.entries(r.scores).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')).concat(['Total: ' + Object.entries(t).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')])).then(resume); } });
       if (TL.csv && TL.csv.links && Object.keys(TL.csv.links()).length) items.push({ id: 'sheets', icon: '\ud83d\udcc4', label: 'Reload the sheets from Google Sheets', off: root.navigator && root.navigator.onLine === false ? 'Needs the internet' : '', run: () => { if (root.navigator && root.navigator.onLine === false) { shell.toast('Reloading the sheets needs the internet. The sheets built into the game still work.'); return resume(); } shell.toast('Fetching the sheets\u2026'); TL.csv.reload().then(r => { shell.sheet('Sheets', r.concat(['The page starts again to use them.'])).then(() => root.location.reload()); }).catch(e => { shell.toast('The sheets did not load: ' + (e && e.message || e)); resume(); }); } });
       if (TL.csv && TL.csv.overridden && TL.csv.overridden().length) items.push({ id: 'sheets-built', icon: '\ud83d\udcc4', label: 'Use the sheets built into the page', run: () => { TL.csv.useBuilt(); root.location.reload(); } });
+      if (TL.achievements) items.push({ id: 'achievements', icon: '\ud83c\udfc5', label: 'Achievements', run: () => { shell.achievements().then(resume); } });
       if (save && save.steps) items.push({ id: 'report', icon: '\ud83d\udee0\ufe0f', label: 'Report a problem', run: bugReport });
       return items;
     }
@@ -614,7 +628,7 @@
         saved: () => { const text = savedText(); return readSave(text).ok ? text : null; },
         load: text => { const was = state, had = save && save.game, told = save && save.steps && TL.pack.whole(save).steps.length; if (!load(text)) return false; store.set(saveName(), text);          // (kept, so a reload, Undo and whose turn it is go by it; someone else's game apart from yours)
           if (passive && was && screen === 'table' && had === save.game && save.steps) { const all = TL.pack.whole(save).steps, last = all[all.length - 1]; if (all.length > told && last.move && !mineSeats().includes(last.seat)) heard(was, last.move, last.seat); }          // (online: what the others do is heard here too)
-          dropFront(); shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } return true; },
+          dropFront(); shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } if (passive) goals(); return true; },
         info: text => { try { const x = JSON.parse(text), s = G.decode(x.state), act = TL.active(G, s), hs = x.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0); let goes;          // (itself: worked out when Undo asks, once)
           return { get itself() { if (goes === undefined) { try { goes = act.some(i => TL.legalMoves(G, s, i).some(m => m.ui && m.ui.auto)); } catch (e) { goes = false; } } return goes; }, game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), turns: act, humans: hs, names: x.players.map(p => p.name), over: G.isOver(s), bots: x.players.map((p, i) => (p.kind === 'bot' ? i : -1)).filter(i => i >= 0) }; } catch (e) { return null; } },
         same: (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); delete x.seen; delete y.seen; delete x.at; delete y.at; return JSON.stringify(x) === JSON.stringify(y); } catch (e) { return a === b; } },

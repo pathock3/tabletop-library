@@ -24,7 +24,7 @@ const MiniRollWritesTable = (() => {
       t.library('libback'), t.art('hat', [], 'banner'),
       t.title(D.title), t.text('Five tiny dice games', 'sub'), kept && !kept.over ? btn(t, 'Continue' + (G[k] ? ' ' + G[k].title : ''), { do: 'continue' }, 'gold') : null,
       t.grid(Object.keys(G).map(id => t.button(null, { look: 'tile', set: { kind: id }, kids: [t.token(E.seats(id) + ' players', 'two'), t.text(G[id].icon, 'ic'), t.box([t.token(G[id].title, 'name'), t.token(G[id].tag, 'tag')], 'words')] })), 'tiles'),
-      t.row([btn(t, 'How to play', { open: 'helps' }), btn(t, 'Settings', { do: 'settings' })], 'asks'), t.credits(),
+      t.row([btn(t, 'How to play', { open: 'helps' }), btn(t, 'Settings', { do: 'settings' }), t.achievements('btn', { inline: true })], 'asks'), t.credits(),
     ], { look: 'menu', whole: true, grow: 1.35 });
   }
   const people = k => upTo(E.seats(k)).map(n => ({ kind: 'human', name: 'Player ' + n }));

@@ -145,7 +145,7 @@ const OneMoreTable = (() => {
       t.col([
         t.box([fan(0, -17, -62, 0), fan(1, -3, -4, -1.2), fan(D.deck.gems, 13, 56, -2.4)], 'fan'), t.box([t.text('One More', 'w'), t.text('…', 'dots')], 'logo'), t.text(`Push your luck to be the first to collect ${D.rules.race.target} gems!`, 'tag'),
         t.saved ? t.button('Continue', { look: 'mode primary', do: 'continue' }) : null, t.button(t.saved ? 'New game' : 'Play', { look: t.saved ? 'mode' : 'mode primary', set: { page: 'new' }, confirm: t.saved ? 'Tap again to replace your game' : undefined }),
-        t.row([t.button('How to play', { look: 'mode', open: 'help' }), t.button('Settings', { look: 'mode', do: 'settings' })], 'modes2'),
+        t.row([t.button('How to play', { look: 'mode', open: 'help' }), t.button('Settings', { look: 'mode', do: 'settings' }), t.achievements('mode')], 'modes2'),
       ], 'hero'), t.credits(),
     ], { look: 'page home', whole: true, grow: 1.3 });
     const choose = () => t.box(t.box([t.button('‹ One More…', { look: 'back', set: { page: 'home' } }), t.text('New game', 'h1'),

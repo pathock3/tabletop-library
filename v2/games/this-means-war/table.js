@@ -247,7 +247,7 @@ const ThisMeansWarTable = (() => {
   function home(t) {
     const on = saved(t);
     return t.screen([t.library('libback'), t.box([t.art('hero', [], 'herosvg'), t.text('THIS MEANS', 'kicker'), t.title('WAR!', 'h1'), t.text(D.texts.tagline, 'tag')], 'hero'),
-      t.col([on ? big(t, 'Continue', { do: 'continue' }, 'gold') : null].concat(D.texts.modes.map(([mode, name, note], i) => big(t, note ? name : `**${name}**`, Object.assign({ note: note || undefined }, mode === 'net' ? { do: 'versus', confirm: on ? 'Tap again to erase your current game' : undefined } : { set: { pick: { mode, first: null }, back: false } }), !i && !on && 'gold')), t.row([big(t, 'How to play', { open: 'help' }, 'ghost half'), big(t, 'Settings', { do: 'settings' }, 'ghost half')], 'pair')), 'choices'),
+      t.col([on ? big(t, 'Continue', { do: 'continue' }, 'gold') : null].concat(D.texts.modes.map(([mode, name, note], i) => big(t, note ? name : `**${name}**`, Object.assign({ note: note || undefined }, mode === 'net' ? { do: 'versus', confirm: on ? 'Tap again to erase your current game' : undefined } : { set: { pick: { mode, first: null }, back: false } }), !i && !on && 'gold')), t.row([big(t, 'How to play', { open: 'help' }, 'ghost half'), big(t, 'Settings', { do: 'settings' }, 'ghost half'), t.achievements('big ghost half')], 'pair')), 'choices'),
       t.credits()], { look: 'home', whole: true, grow: 1.5 });
   }
   const whole = set => set.sides.every(id => E.isComplete(E.FAC[id]));

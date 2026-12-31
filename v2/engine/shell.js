@@ -12,6 +12,7 @@
      S.settings          the settings every game shares: { sound } (TL.settings.values)
      S.settingsScreen({ rows: () => rows, who, onReset, onChange, onClose })   the Settings screen, drawn from TL.settings.rows (settings.js)
      S.resetScreen({ parts, notes, who }) -> Promise of the ids of the parts to reset, or null (saves.js)
+     S.achievements()    the game's achievements -> Promise once it is closed
      S.ask({ title, text, yes, no }) -> Promise of true or false; the safe answer is the big one (only: true: just that one, a notice)
    game.credits: a line under the new-game screen (who made the game). With no game.art, the screen shows box art made
    from the game itself (TL.parts.boxArt: title, tagline, player count, a fan of its own cards); game.boxArt = false turns it off.
@@ -291,6 +292,10 @@
     function help() {
       return new Promise(res => { const L = layer('sh-scrim', `<div class="sh-card"><h2>How to play</h2><div class="sh-help">${esc(game.help || '')}</div><button class="sh-b go" data-a="ok">Got it</button></div>`); L.el.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target === L.el) { L.close(); res(); } }); });
     }
+    // the game's achievements: the ones this profile has, and the ones still to get (achievements.js)
+    function achievements() {
+      return new Promise(res => { const A = TL.achievements, L = layer('sh-scrim', `<div class="sh-card"><style>${A.css}</style><h2>Achievements</h2>${A.cards(A.list(game.id))}<button class="sh-b go" data-a="ok">Done</button></div>`); L.el.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target === L.el) { L.close(); res(); } }); });
+    }
     // a scrolling list (the game log): newest first
     function sheet(title, lines, o = {}) {
       return new Promise(res => {
@@ -397,7 +402,7 @@
       });
     }
     const forgetTips = () => { seen.clear(); };
-    return { el: R, start, dropStart, menu, help, settingsScreen, resetScreen, ask, forgetTips, sheet, copyBox, savedGames, toast, tip, coach, story, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
+    return { el: R, start, dropStart, menu, help, achievements, settingsScreen, resetScreen, ask, forgetTips, sheet, copyBox, savedGames, toast, tip, coach, story, cover, prompt, end, settings, busy: () => open > 0, showMenuButton: on => { menuBtn.hidden = !on; menuBtn2.hidden = !on || !split; }, setSplit: on => { split = !!on; if (split) R.dataset.split = '1'; else delete R.dataset.split; menuBtn2.hidden = menuBtn.hidden || !split; if (!split) facing = false; }, facing: on => { facing = !!on && split; }, get teach() { return teach; } };
   }
   TL.shell = { create };
 })(typeof window !== 'undefined' ? window : globalThis);
