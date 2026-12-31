@@ -39,3 +39,4 @@ Whoever goes first wins as often as whoever goes second (two players, Basic squa
 - On the Mini square board for two, good players nearly always tie all the way down (Hard against Medium: 12 of 14). It is his practice size, so it stays.
 - While you play, each monster's biggest area stands on a brighter ground, so the number beside its name can be found on the board. Areas of the same size all do; a single piece never does.
 - On an iPhone the name on the main menu stands lower, clear of ‹ Library, which lay over it.
+- On an iPhone on its side the names and the end stand beside the board, which has the whole height (above it they left the finished board less than an inch).

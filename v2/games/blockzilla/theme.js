@@ -30,4 +30,11 @@ const BlockzillaTheme = String.raw`
 .t-space.lit .mon { animation: bz-hop 1s ease-in-out infinite; } @keyframes bz-hop { 50% { transform: translateY(-5px); } }
 .t-col.ending { flex: none; align-items: center; gap: 8px; } .t-title.won { font-size: 28px; font-weight: 900; } .t-text.say { font-size: 18px; font-weight: 600; } .t-row.ends { justify-content: center; }
 @media (max-width: 560px) { .t-title.logo { top: max(12%, calc(max(10px, env(safe-area-inset-top)) + 54px)); } .t-grid.n3 { grid-template-columns: 1fr 1fr; } .t-art.face, .t-art.face svg { width: 40px; height: 40px; } .t-text.name { font-size: 15px; } .t-score b { font-size: 24px; } .t-row.who .t-field, .t-row.who:first-child .t-field { flex: 1 1 180px; } .t-row.seat { padding-right: 9px; gap: 6px; } .t-score small { font-size: 11px; } .t-choice.kinds .t-button { padding: 0 10px; } }
+/* an iPhone on its side: the names and the end stand beside the board, which has the whole height (above it they left the board an inch) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .t-screen.play { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 8px 12px; align-items: start; }
+  .play > .t-bar, .play > .t-grid.seats, .play > .t-col.ending { grid-column: 1; } .play > .t-map.board { grid-column: 2; grid-row: 1 / -1; height: 100%; } .play > .t-col.ending { align-self: center; justify-self: center; text-align: center; }
+  .t-grid.n2 { grid-template-columns: 1fr; } .t-grid.n3 { grid-template-columns: 1fr 1fr; } .t-title.say { font-size: 23px; } .t-box.gap { width: 0; }
+  .t-art.face, .t-art.face svg { width: 34px; height: 34px; } .t-text.name { font-size: 15px; } .t-score b { font-size: 23px; } .t-score small { font-size: 11px; } .t-row.seat { padding: 4px 9px 4px 5px; gap: 6px; } .t-text.say { font-size: 16px; }
+}
 `;
