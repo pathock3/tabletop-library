@@ -21,6 +21,8 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 
 `table.js` lays Patrick's v1 screen out from the engine's parts (`engine/scene.js`), since December 26, 2026, and `theme.js` holds its sizes and colours: the cave, the seats along the top with their big scores, the draw pile, the gems dug this turn, the boom pile, the Bank bar, the main menu, How to play and the end with its confetti. Nothing in this game draws a page of its own. The 44 cards are the engine's loose pieces (`engine/scene-loose.js`), which fly between these places at version 1's pace; the score that counts up with them is `t.count`. Compared with the old screen in play, moment by moment while cards fly, and in 197 saved moments with 2 to 6 players.
 
+Banking is a tap on Bank, on the gems themselves, or on your own pile beside your score, which glows then (the pile answers since December 31, 2026, Claude's overnight review; it only glowed before).
+
 What differs from the old screen: after Undo the score goes back too (it kept the old number until the next bank), and cards still landing lie in the order they will stay in.
 
 Since December 31, 2026 (Claude's overnight review) nothing lies over the Bank bar any more: on a sideways iPad eight or more gems covered the Bank button, so the gems keep above it; on an iPhone the line that says what happened ran over the counts of booms and cards, so it stands above Bank there. The iPad upright is as it was.

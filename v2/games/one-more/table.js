@@ -71,7 +71,7 @@ const OneMoreTable = (() => {
   // ---------------- the table ----------------
   function seat(t, g, s, k) {
     const v = t.view, turn = s === v.turn && !v.over;
-    return t.row([t.box(null, { look: 'pilezone', key: 'pile-' + s }), t.col([t.text(name(t, s), 'nm'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 }), t.text(isBot(t, s) ? levelOf(t, s) : '\u00a0', 'sub')], 'sinfo')],
+    return t.row([t.box(null, Object.assign({ look: 'pilezone', key: 'pile-' + s }, turn && mayPlay(t) && g.table.length ? { label: 'Bank ' + g.table.length, run: t => touch(t, 'bank') } : {})), t.col([t.text(name(t, s), 'nm'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 }), t.text(isBot(t, s) ? levelOf(t, s) : '\u00a0', 'sub')], 'sinfo')],
       { look: ['seat', turn ? 'cur' : '', turn && mayPlay(t) && g.table.length ? 'can' : ''].filter(Boolean).join(' '), key: 'seat-' + s, style: { '--c': colourOf(s) } });
   }
   function screen(t) {
