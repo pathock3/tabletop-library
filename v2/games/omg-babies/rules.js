@@ -22,8 +22,13 @@ const Engine = (() => {
     startTurn(s); return s;
   }
   function drawBaby(s, p) { if (!s.babyDeck.length) return false; p.babies.push({ id: s.babyDeck.pop(), up: true }); return true; }
-  function startTurn(s) { const p = s.players[s.turn]; p.dice = []; p.rolled = false; p.rerolls = 0; s.phase = 'morning'; s.summary = { before: { joy: p.joy, poop: p.poop, energy: p.energy, babies: home(p).length }, notes: [] }; }
-  const refill = s => { for (let k = 0; k < R.goalSlots; k++) if (s.goalRow[k] == null && s.goalDeck.length) s.goalRow[k] = s.goalDeck.pop(); };
+  function startTurn(s) { refill(s); const p = s.players[s.turn]; p.dice = []; p.rolled = false; p.rerolls = 0; s.phase = 'morning'; s.summary = { before: { joy: p.joy, poop: p.poop, energy: p.energy, babies: home(p).length }, notes: [] }; }
+  // Goals never run out (Patrick, December 31, 2026): with the deck empty, the Memories people bought are shuffled and are the deck again.
+  // A Skill stays with whoever bought it, because it goes on working (so nobody gets the same one twice).
+  const refill = s => { for (let k = 0; k < R.goalSlots; k++) if (s.goalRow[k] == null) {
+    if (!s.goalDeck.length) s.goalDeck = shuffle(s, D.goals.map((g, i) => i).filter(i => D.goals[i].type !== 'Skill' && !s.goalRow.includes(i)));
+    if (s.goalDeck.length) s.goalRow[k] = s.goalDeck.pop();
+  } };
   const roll1 = s => 1 + Math.floor(rnd(s) * 6);
   const lastDay = s => s.round >= s.cfg.rounds;
   const diceCount = p => Math.min(R.maxDice, R.baseDice + home(p).length);

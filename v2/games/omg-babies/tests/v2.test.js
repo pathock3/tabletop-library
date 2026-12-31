@@ -103,3 +103,17 @@ test('several people at one iPad: their turns go round before the computer paren
   for (let r = 0; r < 3; r++) for (const seat of [0, 1]) { assert.deepEqual(G.active(s), [seat]); for (const t of ['toAfternoon', 'finish', 'next']) s = plays(s, seat, t); if (!G.isOver(s) && !seat) assert.equal(G.viewFor(s, 1).recap.at(-1).name, 'Player 1'); }
   assert.ok(G.isOver(s)); assert.equal(E.cleanSettings({ bots: 1, people: 4 }).people, 2, 'never more people than players'); assert.equal(E.cleanSettings({ bots: 3 }).people, 1);
 });
+test('Goals never run out: the Memories people bought come back, and everybody keeps what they bought (Patrick, December 31, 2026)', () => {
+  const D = vm.runInThisContext('GAME_DATA'), skill = i => D.goals[i].type === 'Skill'; let back = 0;
+  for (const [bots, rounds] of [[7, 7], [5, 20], [7, 20]]) for (let seed = 0; seed < 4; seed++) {
+    const s = E.newGame({ seed, humans: [], settings: { bots, rounds, level: 'easy' } });
+    for (let k = 0; k < 400 && s.phase !== 'over'; k++) {
+      B.turn(s, s.turn); assert.ok(s.goalRow.every(g => g != null), 'always five to buy'); assert.equal(new Set(s.goalRow.concat(s.goalDeck)).size, s.goalRow.length + s.goalDeck.length, 'one of each at a time');
+      for (const p of s.players) { const all = p.goals.map(i => D.goals[i]); assert.deepEqual(plain(p.skills), plain(all.filter(g => g.type === 'Skill').map(g => g.gives))); }
+      E.apply(s, { type: 'next', seat: s.turn });
+    }
+    const sold = s.players.flatMap(p => plain(p.goals)); assert.equal(sold.filter(skill).length, new Set(sold.filter(skill)).size, 'a Skill stays with whoever bought it'); back += sold.length > new Set(sold).size;
+  }
+  assert.ok(back > 0, 'some came back');
+  const old = E.newGame({ seed: 2, humans: [0], settings: { bots: 1 } }); old.goalDeck = []; old.goalRow = [null, null, null, null, null]; old.phase = 'night'; E.apply(old, { type: 'next', seat: 0 }); assert.ok(old.goalRow.every(g => g != null), 'a game saved when they had run out has Goals again');
+});

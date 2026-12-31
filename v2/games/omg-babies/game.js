@@ -74,7 +74,7 @@ const OmgBabiesGame = (() => {
       'You take care of babies. The player with the most Joy at any point wins. Each turn has a Morning, an Afternoon and a Night.',
       'Morning (each costs ' + R.newBabyCost + '⚡): draw a New Baby; send babies to Daycare (face down: they are not in your Home) or bring them back; or Deep Clean (lose all Poop, Joy and Energy).',
       'Afternoon: roll ' + R.baseDice + ' dice plus 1 for each baby at home (at most ' + R.maxDice + '). Reroll any dice for ' + R.rerollCost + '⚡. Learn, Move, Social, Diaper (removes up to ' + R.diaperRemoves + ' Poop each), Rest (+' + R.restGives + '⚡ each), Play (wild).',
-      'Joy (you need a baby at home): matching Learn, Move or Social dice: 2 of a kind 1 Joy, 3 → 2, 4 → 4, 5 → 6 … 10 → 15. Goals: spend dice to buy a Memory (gain its Joy) or a Skill (a permanent extra die face).',
+      'Joy (you need a baby at home): matching Learn, Move or Social dice: 2 of a kind 1 Joy, 3 → 2, 4 → 4, 5 → 6 … 10 → 15. Goals: spend dice to buy a Memory (gain its Joy) or a Skill (a permanent extra die face). When the Goals run out, the Memories that were bought are shuffled and come back; you keep their Joy.',
       'Night: −1 Joy per ' + R.nightJoyPerPoops + ' Poop, then +1 Poop and −1⚡ for each baby at home.',
     ].join('\n\n'),
     // options.settings: the main menu's own (the number of computer parents, their level, the rounds), as the old game took them

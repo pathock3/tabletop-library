@@ -27,8 +27,8 @@ const OmgBabiesPieces = (() => {
     P.make('counter', { id: 'joy', name: 'Joy', count: SEATS, look: 'plate', min: 0, max: 99, start: 0, icon: 'star', fill: '#ff8fb8' }),
     P.make('counter', { id: 'best-joy', name: 'Best Joy', count: SEATS, look: 'plate', min: 0, max: 99, start: 0, icon: 'crown', fill: '#8fe3c0' }),
   );
-  // the dice: one face per kind, in the rules' order (1 Learn … 6 Play); as many as anyone rolls, plus a Skill die for each kind
-  const dice = { id: 'die', kind: 'die', sides: 6, count: R.maxDice + 3, name: 'Die', labels: D.faces.map(f => f.name) };
+  // the dice: one face per kind, in the rules' order (1 Learn … 6 Play); as many as anyone rolls, plus a die for each Skill card
+  const dice = { id: 'die', kind: 'die', sides: 6, count: R.maxDice + D.goals.filter(g => g.type === 'Skill').length, name: 'Die', labels: D.faces.map(f => f.name) };
   const components = cards.components.concat([dice], parts.components);
   const faces = Object.assign({}, cards.faces, parts.faces);
 

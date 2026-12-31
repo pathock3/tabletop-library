@@ -57,7 +57,7 @@ const OmgBabiesTable = (() => {
     return t.panel([
       t.zone('home', { look: 'babies n' + p.babies.length, empty: t.text('No babies yet.', 'say') }),
       t.row([t.meter({ label: `Poop (−1 Joy per ${R.nightJoyPerPoops})`, icon: '💩', n: p.poop, max: 24, none: 'none!' }), t.meter({ label: `Energy ${p.energy}`, icon: '⚡', n: p.energy, of: R.energyMax, max: R.energyMax })], 'meters'),
-      p.skills.length ? t.text('Skills: ' + p.skills.map(k => `${face(k).icon} +1 ${face(k).name}`).join(' · '), 'say') : null,
+      p.skills.length ? t.text('Skills: ' + [...new Set(p.skills)].map(k => `${face(k).icon} +${p.skills.filter(q => q === k).length} ${face(k).name}`).join(' · '), 'say') : null,
     ], { look: 'home', title: (several(t) ? p.name + '\u2019s' : 'Your') + ' Home ', note: `${n === 1 ? '1 baby' : n + ' babies'} at home${p.babies.length - n ? ` · ${p.babies.length - n} at daycare` : ''}` });
   }
   const tile = (t, text, note, o) => t.button(text, Object.assign({ note, look: 'tile' }, o));
@@ -77,7 +77,7 @@ const OmgBabiesTable = (() => {
       t.zone('dice', { empty: t.text('No dice left.', 'say') }),
       t.row([t.button(`Reroll ${held || ''} (${R.rerollCost}⚡)`, { look: 'sun', commit: 'reroll', off: p.energy < R.rerollCost }), t.button('Finish afternoon ▸', { look: 'mint', tap: 'finish' })]),
       t.text(t.rolling ? 'Rolling…\n\u00a0' : E.lastDay(s) ? `If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'}\nThe last day: only Joy counts now.` : `If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'} · 🧷 −${u.poop} poop · 😴 +${u.energy}⚡\nThen night: ${signed(-Math.min(p.joy + u.joy, Math.floor((p.poop - u.poop) / R.nightJoyPerPoops)))} Joy, +${n} 💩, ${signed(-Math.min(n, p.energy + u.energy))}⚡`, 'say'),
-      t.title(s.goalRow.some(g => g !== null) ? 'Goals to buy' : 'Every Goal is taken', 'small'), s.goalRow.some(g => g !== null) ? t.zone('goals') : null];
+      t.title('Goals to buy', 'small'), t.zone('goals')];
   }
   function night(t, s) {
     const m = s.summary, b = m.before, d = m.dice || {}, n = m.night || {}, a = m.after || {}, mid = m.mid, did = mid && ['joy', 'poop', 'energy'].map(k => signed(mid[k] - b[k]));
@@ -135,7 +135,7 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
 - **Morning** (each costs ${R.newBabyCost}⚡): draw a **New Baby**; send babies to **Daycare** (face down: they are not in your Home) or bring them back; or **Deep Clean** (lose all Poop, Joy and Energy).
 - **Afternoon**: roll ${R.baseDice} dice plus 1 for each baby at home (at most ${R.maxDice}). Reroll any dice for ${R.rerollCost}⚡. 💡 Learn, 👟 Move, 💬 Social, 🧷 Diaper (removes up to ${R.diaperRemoves} Poop each), 😴 Rest (+${R.restGives}⚡ each), ⭐ Play (wild).
 - **Joy** (you need a baby at home): matching Learn, Move or Social dice: 2 of a kind 1 Joy, 3 → 2, 4 → 4, 5 → 6 … 10 → 15.
-- **Goals**: spend dice to buy a Memory (gain its Joy) or a Skill (a permanent extra die face).
+- **Goals**: spend dice to buy a Memory (gain its Joy) or a Skill (a permanent extra die face). When the Goals run out, the Memories that were bought are shuffled and come back; you keep their Joy.
 - **Night**: −1 Joy per ${R.nightJoyPerPoops} Poop, then +1 Poop and −1⚡ for each baby at home.`), t.button('Got it', { look: 'go', close: true })] }),
     recap: (t, list) => ({ title: several(t) && t.view.g.phase !== 'over' ? `${t.view.g.players[t.me].name}, while you slept…` : 'While you slept…', kids: list.map(r => t.text(`**${r.name}: ${r.joy2} Joy** (${signed(r.joy)} today, best ${r.peak})${r.notes ? '\n' + r.notes : ''}`, 'line')).concat(t.button(t.view.g.phase === 'over' ? 'See the winner' : 'My turn!', { look: 'go', close: true })) }),
   };
