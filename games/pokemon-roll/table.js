@@ -66,10 +66,10 @@ const PokemonRollTable = (() => {
     charge: ['⚡ Charge', 'Next round every number on this card\'s move goes up by 1 per charge: attacks, pierce, heals, blocks, counters and recoil. Charges stack, arrive at the end of the round and are all used next round. A blank roll wastes them. "charge ◀▶" charges its neighbours instead.'],
   };
   const statuses = u => { const out = [], ch = (u.chargeNow || 0) + (u.chargeNext || 0); if (u.asleep) out.push(['sleep']); else if (u.skip || u.skipNext) out.push(['stun']); if (u.poison || u.poisonNew) out.push(['poison']); if (u.dodging) out.push(['dodge']); if (u.frozen != null || u.fzBy != null) out.push(['freeze']); if (ch > 0) out.push(['charge', ch]); return out; };
-  // while a round is played back, a token lands with the hit that brings it, not before
-  function shownStatuses(p, u) {
-    if (!p) return statuses(u); const soon = new Set(p.beats.slice(p.hit ? p.bi + 1 : Math.max(0, p.cur ? p.bi : p.bi + 1)).flatMap(x => x.evs).filter(e => e.u === u.uid).map(e => (e.t === 'skip' ? 'stun' : e.t === 'status' ? e.st : ''))), old = { stun: u.skip, sleep: u.skip, charge: u.chargeNow, freeze: u.frozen != null };
-    return statuses(u).filter(([k]) => old[k] || !soon.has(k));
+  // while a round is played back, a token lands with the step that brings it, not before
+  function shownStatuses(p, u, b) {
+    if (!p) return statuses(u); const seen = new Set(p.shown), cur = p.cur, came = cur && p.beat >= 2 ? cur.evs.concat(p.beat >= 3 ? cur.end || [] : []) : [], soon = new Set(stepsOf(b).filter(x => !seen.has(x.key) || x.key === (cur || {}).key).flatMap(x => x.evs.concat(x.end || [])).concat(b.ask ? b.events : []).filter(e => e.u === u.uid && (e.t === 'skip' || e.t === 'status') && !came.some(c => c.u === e.u && c.t === e.t && c.st === e.st)).map(e => (e.t === 'skip' ? 'stun' : e.st)));
+    const old = { stun: u.skip, sleep: u.skip, charge: u.chargeNow, freeze: u.frozen != null }; return statuses(u).filter(([k]) => old[k] || !soon.has(k));
   }
   const tell = (h, p) => ({ open: 'told', arg: { h, p }, over: true });
   // a status is a token lying on the card's picture, the same piece as in the box (pieces.js), and it drops onto it (Patrick, December 30, 2026)
@@ -245,7 +245,7 @@ const PokemonRollTable = (() => {
   function canHandOut(b) { if (b.stage !== 'assign' || !b.gmReady) return false; const used = E.assignedDice(b, 0), free = b.dice[0].map((v, i) => i).filter(i => !used.has(i)), us = E.living(b, 0).filter(x => !x.skip && !b.asg[0][x.uid]), lk = (b.locked && b.locked[0]) || {}; if (b.rr[0] > 0 && free.some(i => !lk[i])) return false; return us.length > 0 && free.length >= us.length && free.every(i => b.dice[0][i] === b.dice[0][free[0]]); }
   // how many Pokémon each side has left: a ball for each, and a crossed one for each that has fallen (a trainer's best is always the last). p: the round being played back; a ball is crossed as its card falls there, not before
   function balls(b, sd, p) {
-    const falls = u => b.events.some(e => e.t === 'ko' && e.u === u.uid), down = u => u.ko && !(p && !p.ko[u.uid] && falls(u) && !(p.fall && p.cur && p.cur.evs.some(e => e.t === 'ko' && e.u === u.uid)));
+    const falls = u => b.events.some(e => e.t === 'ko' && e.u === u.uid), down = u => u.ko && !(p && falls(u) && !shownOn(p, u.uid).ko);
     const fallen = b.units.filter(u => u.side === sd && down(u) && !u.recalled && !u.gone).length, raw = b.units.filter(u => u.side === sd && !down(u)).length + (b.rsv && b.rsv[sd] ? b.rsv[sd].length : 0) + (b.stage === 'place' ? b.hand[sd].length : 0), alive = b.cap0 != null && sd === 0 ? Math.max(0, Math.min(raw + fallen, b.cap0) - fallen) : raw;
     const some = (n, dead) => Array.from({ length: Math.max(0, n) }, () => draw('ball', dead)), best = sd === 1 && b.sigId != null ? b.units.find(u => u.side === 1 && u.id === b.sigId) : null;
     if (best && alive + fallen > 0) return box('balls', [some(fallen - (down(best) ? 1 : 0), true), some(alive - (down(best) ? 0 : 1), false), some(1, !!down(best))]);
@@ -280,14 +280,13 @@ const PokemonRollTable = (() => {
   const myTurn = S => S.mine && !S.p;
   // ---- one card in the fight ----
   function fighter(t, S, u) {
-    const { g, b, p, assign, done, cw } = S, v = t.v, mine = u.side === 0, cur = p && p.cur, key = unitKey(g, u.uid), ko = p ? !!p.ko[u.uid] : u.ko, hp = p && p.hp[u.uid] != null ? p.hp[u.uid] : u.hp, hit = p && p.hit ? S.hits[u.uid] || [] : [];
-    const a = b.asg[u.side][u.uid], vals = a ? a.dice.map(i => b.dice[u.side][i]) : null, m = vals && E.chosenMove(b, u, vals), reveal = m && (mine || done || (p && p.revealed[u.uid])), tg = E.tags(u), fixed = i => !!(b.fixed && b.fixed[0] && b.fixed[0][i]);
+    const { g, b, p, assign, done, cw } = S, v = t.v, mine = u.side === 0, q = p ? shownOn(p, u.uid) : null, key = unitKey(g, u.uid), fell = u.ko && b.events.some(e => e.t === 'ko' && e.u === u.uid), ko = p ? q.ko || (u.ko && !fell) : u.ko, hp = q && q.hp != null ? q.hp : u.hp;
+    const a = b.asg[u.side][u.uid], vals = a ? a.dice.map(i => b.dice[u.side][i]) : null, m = vals && E.chosenMove(b, u, vals), reveal = m && (mine || done || p), tg = E.tags(u), fixed = i => !!(b.fixed && b.fixed[0] && b.fixed[0][i]);
     let cls = '';
-    if (cur && cur.actors[0] != null && !(cur.actors.includes(u.uid) || (cur.to || []).includes(u.uid) || cur.evs.some(e => e.u === u.uid))) cls += ' dim';          // spotlight
-    if (cur) { const r = roleOf(cur, u.uid); if (r) cls += ' ' + r; }
+    if (q && q.look) cls += q.look;          // (who is in this step, and how)
     if (u.skip && !ko) cls += ' out';          // (it loses this round: grey all over, and a touch says why)
     if (hp <= 0 && !ko) cls += ' zero';
-    if (hit.length) cls += hit.some(e => e.k === 'hurt') ? ' hurt2' : hit.some(e => e.k === 'heal') ? ' heal2' : ''; if (p && p.fall && cur && cur.evs.some(e => e.t === 'ko' && e.u === u.uid)) cls += ' kofall';
+    if (q && q.falls) cls += ' kofall';
     const pair = S.asking && S.sides && S.sides.some(q => q.all.length > 1 && q.all.includes(u.uid)); if (S.asking && b.ask.kind !== 'yn' && b.ask.opts) cls += (pair ? ' both' : b.ask.opts.some(o => o.includes(u.uid)) ? ' tgt' : b.ask.uid === u.uid ? '' : ' notgt') + (b.ask.uid === u.uid ? ' asker' : ''); if (S.asking && b.ask.uid === u.uid) cls += ' act';          // (asker: whose move it is, never greyed, its move lit: Patrick, December 30, 2026)
     if ((v.returning && mine && !ko) || (v.slide && v.slide.opts.includes(u.uid)) || (S.mine && v.psel === u.uid)) cls += ' sel act';
     if (S.moves.some(q => q.uid === u.uid)) cls += S.msel === u.uid ? ' sel act' : ' sel';
@@ -300,29 +299,17 @@ const PokemonRollTable = (() => {
       else if (tg.some(q => ['swapOnce', 'swapSelf', 'mover'].includes(q.t))) { const once = tg.some(q => q.t === 'swapOnce'), ok = canMv && (once ? !u.onceUsed : u.swapR !== b.round) && b.cols.length > 1 && !Object.keys(b.asg[0]).length; ab = { state: ok ? 'ready' : 'off', on: v.gsw === u.uid, run: t => { t.v.gsw = t.v.gsw === u.uid ? null : u.uid; } }; }
       else if (tg.some(q => q.t === 'swapper')) ab = { state: canMv && u.swapR !== b.round && E.living(b, 1).length > 1 ? 'ready' : 'off', on: !!(v.swap && v.swap.uid === u.uid), run: t => { t.v.swap = t.v.swap && t.v.swap.uid === u.uid ? null : { uid: u.uid, picks: [] }; } };
     }
-    const net = !p && done && S.rcs && (S.rcs[u.uid] || []).length > 1 && b.before && b.before[u.uid] != null ? Math.max(0, u.hp) - b.before[u.uid] : 0, entered = t.marked('in-' + key), flying = t.marked('fly-' + key);
-    const d = reveal ? { v: vals.join('+'), land: !!t.marked('land-' + key) } : null, movable = d && mine && assign && !a.dice.some(fixed);
+    const entered = t.marked('in-' + key), did = !q && t.marked('did-' + key), flying = t.marked('fly-' + key);
+    const slowed = p && b.events.find(e => e.t === 'ab' && e.k === 'slow' && e.to === u.uid), whole = slowed && !(p.shown.length > 1 || (p.cur && p.beat > 0) || (!p.cur && p.shown.length)) ? slowed.was : null, d = reveal ? { v: whole || vals.join('+'), land: !!t.marked('land-' + key) } : null, movable = d && mine && assign && !a.dice.some(fixed);
     if (movable) { d.tap = t => act(t, { t: 'unassign', side: 0, uid: u.uid }); if (a.dice.length === 1) d.piece = 'die#' + (a.dice[0] + 1); }
     const col = E.colIdx(b, u.uid), pickable = S.mine && mine && E.movable(b, u), from = flying && flying.value;
-    return card(u, { cw: S.tall ? Math.round(Math.max(118, cw * 1.72)) : cw, tall: S.tall, key, down: true, foe: !mine, ko, hp, now: p && p.now[u.uid] != null ? p.now[u.uid] : hp, statuses: ko ? [] : shownStatuses(p, u), face: reveal ? vals[0] : 0, pf: ready && mine && !ko && v.die != null ? b.dice[0][v.die] : 0, die: d, ab,
-      chg: net ? { n: Math.abs(net), heal: net > 0 } : null, mark: ko ? '✕' : '', uid: u.uid,
+    return card(u, { cw: S.tall ? Math.round(Math.max(118, cw * 1.72)) : cw, tall: S.tall, key, down: true, foe: !mine, ko, hp, now: hp, statuses: ko ? [] : shownStatuses(p, u, b), face: reveal ? whole || vals[0] : 0, pf: ready && mine && !ko && v.die != null ? b.dice[0][v.die] : 0, die: d, ab,
+      mark: ko ? '✕' : '', uid: p ? undefined : u.uid,
       cls: cls.trim() + (t.marked('burst-' + key) ? ' burst' : '') + (flying ? ' flying' : ''), anim: ko ? null : 'once', at: key + ':' + (u.pseq || 0),
-      kids: [entered ? box('pop', '-' + entered.value + ' 💥', { key: 'in' }) : null, hit.length ? hits(hit, p.bi) : null, S.rcs && S.rcs[u.uid] ? tags(b, S.rcs[u.uid]) : null],
+      kids: [entered ? box('pop', '-' + entered.value + ' 💥', { key: 'in' }) : null, did ? box('told', box('say', did.value), { key: 'told' }) : null, q && q.was != null ? box('nett' + (q.hp < q.was ? '' : ' up'), ['♥ ' + q.was + ' ➜ ', box('b', String(q.hp))], { key: 'nett' }) : null, q && q.chips && (q.chips.length || q.says.length) ? box('told', [q.chips.length ? tags(b, q.chips) : null, q.says.map(x => box('say', x.words, { key: x.words }))], { key: 'told' }) : null],
       // out of the deck: it slides to its spot face down, waits half a second, turns over, and settles
       enter: from ? { ms: 1550, back: from.top, ease: 'linear', keys(at, me) { const q = at('deck'); if (!q) return null; const T = (x, y, s, r, ry) => `perspective(1000px) translate(${x}px,${y}px) scale(${s}) rotate(${r}deg) rotateY(${ry}deg)`; return [{ transform: T(q.x - me.x, q.y - me.y, q.w / me.w, -8, 180), offset: 0, easing: 'ease-out' }, { transform: T(0, 0, 1.03, 0, 180), offset: .28 }, { transform: T(0, 0, 1.03, 0, 180), offset: .63, easing: 'ease-in' }, { transform: T(0, 0, 1.2, 0, 90), offset: .76, easing: 'ease-out' }, { transform: T(0, 0, 1.2, 0, 0), offset: .89, easing: 'ease-out' }, { transform: T(0, 0, 1, 0, 0), offset: 1 }]; } } : undefined,
       target: assign ? unitPiece(u) : mine ? 'slot:field:' + col + ':0' : undefined, piece: pickable ? unitPiece(u) : undefined, run: S.live ? t => touch(t, u.uid) : undefined });
-  }
-  // what a hit looks like on the card it lands on
-  function hits(list, k) {
-    const out = [], add = (look, words, o) => out.push((Array.isArray(words) ? box(look, words, { key: k + '-' + out.length }) : text(words, look, Object.assign({ key: k + '-' + out.length }, o))));
-    const again = list.filter(e => e.k === 'hurt').length > 1;
-    for (const e of list) {
-      if (e.k === 'hurt') { add('pop' + (again ? ' two' : ''), [(e.back ? '↩ ' : '') + '−' + e.n, e.sum ? box('popsum', e.sum) : e.self ? box('popsum', 'Recoil') : e.back ? box('popsum', 'Counter') : e.by == null ? box('popsum', '☠ Poison') : null]); if (e.weak) add('weakb', 'WEAK ×2'); }
-      else if (e.k === 'heal') { add('pop heal', '+' + e.n); if (e.x2) add('weakb', '×2 element'); for (let i = 0; i < 6; i++) add('plus', '✚', { style: { left: 10 + i * 15 + '%', animationDelay: i * .07 + 's' } }); }
-      else if (e.k === 'block') add('pop txt', '🛡 Blocked'); else if (e.k === 'cover') add('pop txt', '🛡 −' + e.n); else if (e.k === 'guard') { if (e.n) add('pop txt', (e.back ? '↩ ' : '🛡 ') + e.n); }
-      else if (e.k === 'dodge') add('pop txt', 'Dodged!'); else if (e.k === 'none') add('pop txt', 'No effect'); else if (e.k === 'skip') add('pop txt', 'Loses a round');
-    }
-    return out;
   }
   // ---- a touch on a card in the fight ----
   function touch(t, uid) {
@@ -387,7 +374,7 @@ const PokemonRollTable = (() => {
       if (S.sides) return [box('askw', [text(`Pick a side for **${nameOf(b, k.uid)}**`), usedMove(b, k.uid)])];
       return [box('askw', [text(k.pickN ? `Tap **${k.pickN}** cards for **${nameOf(b, k.uid)}** (${(v.picked || []).length} chosen)` : `Tap who **${nameOf(b, k.uid)}** ${k.k === 'a' ? 'attacks' : k.k === 'b' ? 'blocks for' : 'heals'}`), usedMove(b, k.uid)])];
     }
-    if (p) return [p.bi < 0 ? 'Here is what everyone rolled…' : p.cur ? telling(b, p.cur) : ''];
+    if (p) return [stepWords(t, p)];
     if (S.frozen) { const u = S.frozen; return [`❄ ${name(u.uid)} is frozen. It rolled a **${u.lastDie}**. Lock that number for next round (no reroll), or let it go?`, [B('Lock the ' + u.lastDie, 'btn big', t => act(t, { t: 'freeze', uid: u.uid, keep: true })), B('Let it go', 'btn alt', t => act(t, { t: 'freeze', uid: u.uid, keep: false }))]]; }
     if (S.haunt) return [name(S.haunt.hid) + ' can keep an ability — tap one', S.haunt.opts.map(id => B('Keep ' + nameOf(b, id), 'btn alt', t => act(t, { t: 'haunt', uid: id }))).concat(B('No thanks', 'btn ghost', t => act(t, { t: 'haunt', uid: null })))];
     if (S.next) return [blink(b.out === 'hero' ? '🏆 You win! Tap anywhere to continue' : b.out === 'gm' ? 'You lose this one. Tap anywhere to continue' : b.out === 'sudden' ? 'Everyone fell! Tap anywhere for sudden death' : '🎲 Tap anywhere to roll')];
@@ -427,7 +414,7 @@ const PokemonRollTable = (() => {
   const stepIn = (from, key) => ({ keys: [{ transform: `translateX(${from * 135}%)` }, { transform: 'none' }], ms: 520, ease: 'steps(7, end)' });          // (trainers step in as they did in the old games)
   const face = n => (D.trainerArt[n.art || n.id] ? who(n.art || n.id) : null);
   function fight(t, g) {
-    const S = scene(t, g), { b, n, p, placing, cw, RW, narrow } = S, v = t.v; S.hits = {}; S.rcs = p ? ledger(p.beats.slice(0, p.cur ? p.bi : p.bi + 1).flatMap(x => x.evs)) : S.done ? ledger(b.events) : {}; if (p && p.hit && p.cur) { S.hits = ledger(p.cur.evs); for (const e of p.cur.evs) if (e.t === 'guard' || e.t === 'skip') (S.hits[e.u] = S.hits[e.u] || []).push({ k: e.t, n: e.n, back: e.back }); }
+    const S = scene(t, g), { b, n, p, placing, cw, RW, narrow } = S, v = t.v; 
     const [words, buttons] = said(t, S), wd = Object.assign({ '--cw': cw + 'px' }, S.tall ? { '--th': S.tall.h + 'px' } : null);
     const place = (ci, side) => { const uid = b.cols[ci][side]; if (uid != null) return fighter(t, S, E.U(b, uid)); const slide = S.msel != null && side === 0 && S.moves.some(m => m.uid === S.msel && m.to === ci), here = side === 0 && S.slots.some(s => s.join === ci), move = side === 0 && S.mine && v.psel != null && S.sel == null;
       return box('slot' + (here || slide ? ' ok' : ''), here || slide ? '＋' : null, Object.assign({ key: 's' + ci + side, style: wd, target: side === 0 ? 'slot:field:' + ci + ':0' : undefined }, slide ? { run: t => { const uid = t.v.msel; t.v.msel = null; act(t, { t: 'matchslide', side: 0, uid, to: ci }); } } : here ? { run: t => (S.pick ? first(t) : join(t, S.sel, ci)) } : move ? { run: t => { const uid = t.v.psel; t.v.psel = null; act(t, { t: 'rearrange', side: 0, uid, join: ci }); } } : null)); };
@@ -456,86 +443,124 @@ const PokemonRollTable = (() => {
   }
 
   // ---------------- a round, played back ----------------
-  // The rules have worked the round out already; here everyone does the same step together: all the heals, then the attacks, the blocks, the damage.
-  // t.v.play: hp and now (health as shown, and where its number is counting to), ko, revealed, beats, bi (the one on show), cur, show, hit, fall, eidx (how far the round's events are read), waiting (it waits for a choice of yours)
-  function beatsOf(evs, p) {
-    const list = []; let cur = null, ph = p.ph || 'heal'; const open = (kind, actor) => { cur = { kind, actor, evs: [], ph }; list.push(cur); return cur; };
+  // The rules have worked the round out already, one attack after another, from left to right; what it did is shown in steps, each only when there is something in it, with a tap between them (Patrick, December 31, 2026):
+  // first (whatever comes before healing), heal (both sides), 0 (your attacks), 1 (theirs). In a step, quickly: everyone in it acts at the same time (beat 0), what the others put against it (1), what it comes to,
+  // each health from old to new (2), and in the last one the end of the round, when poison hurts and those at 0 fall (3). A tap goes on at once. The rules stay as they are: a step gathers what belongs together,
+  // and its numbers add up to the real ones (stepsOf).
+  // t.v.play: { cur: the step on show, beat, shown: the keys of the steps so far, hp: health as shown when no step is, waiting: a choice of yours comes first }
+  const ACTS = ['strike', 'miss', 'status', 'hit', 'recoil', 'heal'];
+  function stepsOf(b) {
+    const L = { first: [], heal: [], 0: [], 1: [], end: [] }, side = u => E.U(b, u).side, evs = b.events, last = evs.map(e => (e.t === 'phase' ? e.p : '')).filter(Boolean).pop(), done = !b.ask, hung = new Set(evs.filter(e => e.t === 'ab' && e.k === 'survive').map(e => e.u)); let ph = 'pre', who = 0;
     for (const e of evs) {
-      if (e.t === 'phase') { ph = p.ph = e.p; cur = null; continue; }
-      if (e.t === 'move') continue;          // (what a card rolled stays hidden until its turn comes)
-      if (e.t === 'hit' || e.t === 'recoil') { if (!(cur && cur.actor === e.by && ['hit', 'strike', 'special'].includes(cur.kind))) open('hit', e.by); cur.to = (cur.to || []).concat(e.u); cur.evs.push(e); continue; }
-      if (e.t === 'strike') { if (!(cur && cur.kind === 'special' && cur.actor === e.u && !cur.struck)) open('strike', e.u); cur.struck = true; cur.to = e.to; }
-      else if (e.t === 'special' || e.t === 'guard' || e.t === 'miss') open(e.t, e.u);
-      else if (e.t === 'heal' && e.by != null && !(cur && cur.actor === e.by && cur.kind === 'heal')) open('heal', e.by);
-      else if (e.t === 'ko') { if (!(cur && cur.kind === 'misc' && cur.evs.every(x => x.t === 'ko'))) open('misc', null); }          // the cards at 0 fall together, once everyone has moved
-      else if (!cur) open('misc', null);
-      cur.evs.push(e);
+      if (e.t === 'phase') { ph = e.p; continue; } if (e.t === 'move' || e.t === 'text' || (e.t === 'ab' && e.k === 'survive')) continue;
+      if (ph === 'pre') { if (e.t === 'ab') (e.k === 'tireOn' ? L.end : e.k === 'slow' ? L.first : L[side(e.u)]).push(e); }
+      else if (ph === 'first') L.first.push(e); else if (ph === 'end') L.end.push(e); else if (ph === 'heal') (e.t === 'strike' ? L[side(e.u)] : L.heal).push(e);
+      else if (e.t === 'guard') continue;          // (seen when it stops something)
+      else if (ph === 'block') L[1 - side(e.u)].push(e);
+      else if (ph === 'attack') (e.t === 'ab' && e.k === 'first' ? L.first : L[side(e.by != null && e.t !== 'ab' ? e.by : e.u)]).push(e);
+      else { if (e.t === 'hit' || e.t === 'recoil' || e.t === 'after') who = side(e.by); else if (e.t === 'ab' && e.k === 'redirect') who = side(e.by); if (e.t !== 'after') L[who].push(e); }
     }
-    const out = [], bare = x => ph !== 'first' && x.kind === 'strike' && x.evs.every(e => e.t === 'strike');          // (an attack that is only declared: it is shown when it lands)
-    for (const x of list) { if (bare(x)) continue; const last = out[out.length - 1]; if (last && last.ph === x.ph && x.kind === 'guard' && last.subs[0].kind === 'guard') { last.subs.push(x); last.evs = last.evs.concat(x.evs); last.actors.push(x.actor); } else out.push({ ph: x.ph, kind: x.kind, actors: [x.actor], subs: [x], evs: x.evs.slice(), to: (x.to || []).slice() }); }
-    return out;
+    const has = (l, ...k) => l.some(e => k.includes(e.t)), after = (...k) => evs.some(e => e.t === 'phase' && k.includes(e.p)), keys = [];
+    if (L.first.length && (done || after('heal', 'attack'))) keys.push('first'); if ((has(L.heal, 'heal') || L.heal.some(e => e.t === 'ab')) && (done || after('attack'))) keys.push('heal'); if (done) for (const k of [0, 1]) if (has(L[k], ...ACTS)) keys.push(k);
+    if (done && (!keys.length || !b.events.length)) keys.push('end');
+    // health, step by step: what each did to it, added up. The two sides' attacks really land one by one, so a heal that only had room after the other side's hits (or kept a card above 0 before them) goes to the step where it fits
+    const now = {}, truth = {}, atEnd = {}; for (const u of b.units) now[u.uid] = b.before && b.before[u.uid] != null ? Math.max(0, b.before[u.uid]) : Math.max(0, u.hp);
+    { let end = false; for (const e of evs) { if (e.t === 'phase' && e.p === 'end') end = true; if (e.t === 'dmg' || e.t === 'heal') { atEnd[e.u] = e.hp; if (!end) truth[e.u] = e.hp; } } }
+    const by = (l, uid) => l.reduce((n, e) => n + (e.u !== uid ? 0 : e.t === 'dmg' ? -e.n : e.t === 'heal' ? e.n : 0), 0), send = (from, to, uid) => { for (const e of L[from].filter(e => e.t === 'heal' && e.u === uid)) { L[from].splice(L[from].indexOf(e), 1); L[to].push({ t: 'recoil', u: uid, by: e.by }, e); } };
+    if (keys.includes(0) && keys.includes(1)) for (const u of b.units) { const h = now[u.uid] + by(L.first, u.uid) + by(L.heal, u.uid), d = by(L[0], u.uid); if (h + d > u.max) send(0, 1, u.uid); else if (h + d <= 0) send(1, 0, u.uid); }
+    const two = keys.filter(k => k !== 'end').pop();
+    return keys.map(key => {
+      const evs = L[key], x = { key, evs, from: Object.assign({}, now), hung: [] }; if (key !== 'end') for (const u of b.units) {
+        const uid = u.uid, hits = evs.filter(e => e.u === uid && (e.t === 'dmg' || e.t === 'heal')); if (!hits.length) continue; let h = now[uid];
+        for (const e of hits) { h += e.t === 'dmg' ? -e.n : e.n; if (h <= 0 && hung.has(uid)) { h = 1; hung.delete(uid); x.hung.push(uid); } } now[uid] = Math.max(0, Math.min(u.max + 9, h)); }
+      if (done && key === two) for (const k in truth) now[k] = truth[k];
+      x.to = Object.assign({}, now); if (done && key === (two === undefined ? 'end' : two)) { x.end = L.end; Object.assign(now, atEnd); x.last = Object.assign({}, now); if (key === 'end') x.evs = []; } return x;
+    });
   }
   // who did what to whom, for each card, out of what the rules noted (Patrick, December 31, 2026: "still not that illuminating as to what actually transpired"):
-  // { k: hurt, heal, block, dodge or none; n; by: the card that did it (null: poison); self; back: a counter; sum: how the number came about, where something changed it }
+  // { k: hurt, heal, cover (what a block, a counter or an ability took off), dodge or none; n; by: the card that did it (null: poison); self; back: a counter; x2 }
   function ledger(evs) {
-    const out = {}, add = (u, x) => (out[u] = out[u] || []).push(x); let h = null, cut = 0, stopped = false, told = false, back = null;
-    const close = () => { if (h && stopped && !told) add(h.u, { k: 'block', by: h.by }); h = null; cut = 0; stopped = told = false; back = null; };
+    const out = {}, add = (u, x) => (out[u] = out[u] || []).push(x); let h = null, back = null;
     for (const e of evs) {
-      if (e.t === 'hit') { close(); h = e; }
-      else if (e.t === 'recoil' || e.t === 'phase') close();
+      if (e.t === 'hit') { h = e; back = null; } else if (e.t === 'recoil' || e.t === 'phase' || e.t === 'ko') { h = null; back = null; }
       else if (e.t === 'counter') back = e;
-      else if (e.t === 'blocked') { if (h && e.for != null) { add(e.u, { k: 'cover', n: e.n, by: h.by }); add(e.for, { k: 'block', by: h.by, who: e.u }); told = true; } else { stopped = true; if (h && e.u === h.u) cut += e.n; } }
-      else if (e.t === 'dodge' || e.t === 'immune') { add(e.u, { k: e.t === 'dodge' ? 'dodge' : 'none', by: h ? h.by : null }); told = true; }
-      else if (e.t === 'heal') { add(e.u, { k: 'heal', n: e.n, by: e.by, self: e.by === e.u, x2: e.x2 }); if (h && e.u === h.u) told = true; }
-      else if (e.t === 'dmg') {
-        const mine = h && h.u === e.u && h.by === e.by, whole = mine && h.n * (e.weak ? 2 : 1) - cut === e.n && (e.weak || cut), ret = !!(back && back.to === e.u && back.u === e.by); if (mine) told = true;
-        add(e.u, { k: 'hurt', n: e.n, by: e.by, self: e.by === e.u, back: ret, weak: e.weak, sum: whole ? h.n + (e.weak ? ' ×2' : '') + (cut ? ' − ' + cut + ' 🛡' : '') : '' }); if (ret) back = null;
-      }
+      else if (e.t === 'blocked') { if (e.n > 0) add(e.u, { k: 'cover', n: e.n, by: h ? h.by : null }); }
+      else if (e.t === 'dodge' || e.t === 'immune') add(e.u, { k: e.t === 'dodge' ? 'dodge' : 'none', by: h ? h.by : null });
+      else if (e.t === 'heal') add(e.u, { k: 'heal', n: e.n, by: e.by, self: e.by === e.u, x2: e.x2 });
+      else if (e.t === 'dmg') { const ret = !!(back && back.to === e.u && back.u === e.by); add(e.u, { k: 'hurt', n: e.n, by: e.by, self: e.by === e.u, own: !!h && h.by === e.u, back: ret, x2: e.weak }); if (ret) back = null; }
     }
-    close(); return out;
+    return out;
   }
-  // the same, small, on the card: it stays there until the next roll
+  // the same, small, on the card: who, and how much. It stays until the step is over
   function tags(b, list) {
-    return box('rcs', list.map((x, i) => { const w = x.by != null && !x.self ? E.U(b, x.by) : null, words = x.k === 'hurt' ? '−' + x.n : x.k === 'heal' ? '+' + x.n : x.k === 'dodge' ? 'Dodged' : x.k === 'none' ? 'No effect' : '🛡';
-      return box('rc ' + x.k, [w ? pic(mon(w.id, w.sh)) : box('rcw', x.k === 'heal' ? '✚' : x.self ? 'Recoil' : '☠'), box('b', (x.back ? '↩' : '') + words)], { key: 'rc' + i }); }));
+    return box('rcs', list.map((x, i) => { const w = x.by != null && (!x.self || x.own) ? E.U(b, x.by) : null, words = x.k === 'hurt' ? '−' + x.n : x.k === 'heal' ? '+' + x.n : x.k === 'dodge' ? 'Dodged' : x.k === 'none' ? 'No effect' : '🛡 ' + x.n;
+      return box('rc ' + x.k, [w ? pic(mon(w.id, w.sh)) : x.k === 'cover' || x.k === 'dodge' || x.k === 'heal' ? null : box('rcw', x.self ? 'Recoil' : '☠'), box('b', (x.back ? '↩' : '') + words), x.x2 ? box('x2', '×2') : null], { key: 'rc' + x.k + i }); }));
   }
-  // what is happening, in a line
-  function telling(b, beat) {
-    const nm = u => '**' + nameOf(b, u) + '**', list = l => l.map(nm).join(' and '), a = beat.actors[0], to = beat.subs[0].to || [], others = [...new Set(to)].filter(u => u !== a), said = beat.evs.filter(e => e.t === 'text').map(e => e.msg), out = beat.evs.filter(e => e.t === 'ko').map(e => e.u);
-    const first = out.length ? list(out) + (out.length > 1 ? ' are' : ' is') + ' knocked out' : beat.kind === 'guard' ? '🛡 ' + list([...new Set(beat.actors)]) + (new Set(beat.actors).size > 1 ? ' block' : ' blocks') : beat.kind === 'heal' ? nm(a) + ' heals ' + (list([...new Set(beat.evs.filter(e => e.t === 'heal' && e.u !== a).map(e => e.u))]) || 'itself') : beat.kind === 'miss' ? nm(a) + ' hits nobody' : a == null ? '' : others.length ? nm(a) + ' attacks ' + list(others) : to.length ? nm(a) + ' hurts itself' : nm(a) + ' uses its special';
-    return [first].concat(said).filter(Boolean).join('\n');
+  // an ability that did something says so on its own card, at the moment it matters, in a few words (Patrick, December 31, 2026: "if an ability is used, that should also be like animated or indicated at the proper time").
+  // For each: the beat it belongs to, and the words. Every ability that can do something in a round is here (tests/abilities.test.js counts them)
+  const elWord = k => big1(k || ''), SAYS = {
+    first: [0, (e, nm) => (e.to ? nm(e.to) + ' can’t act' : 'Acts first')], slow: [0, (e, nm) => `${nm(e.to)}’s die ${e.was} ➜ ${e.n}`], swapped: [0, (e, nm) => `Changed places with ${nm(e.with)}`], swapper: [0, (e, nm) => `Swapped ${nm(e.to)} and ${nm(e.with)}`], dieUp: [0, e => `Changed a die: ${e.was} ➜ ${e.n}`], retype: [0, (e, nm) => `${nm(e.to)}’s move is ${elWord(e.el)}`], tireOn: [3, e => `Rolled a ${e.n}: stunned`],
+    aura: [0, (e, nm) => `${nm(e.to)} ${e.for === 'h' ? 'heals' : e.for === 'c' ? 'counters' : e.for === 'b' ? 'blocks' : 'hits'} +${e.n}`], reach: [0, (e, nm) => nm(e.to) + ' reaches further'], dragonSpread: [0, (e, nm) => nm(e.to) + ' hits one more'], anyTarget: [0, () => 'Can hit any enemy'], alone: [0, () => 'Alone: heals are attacks'],
+    perBlocked: [0, e => `+${e.n} for its counters`], perHurt: [0, e => `+${e.n} for damage it took`], onceA: [0, e => `Once per battle: +${e.n}`], lowA: [0, e => `Low health: +${e.n}`], soloEl: [0, e => `Only electric card: +${e.n}`], chargeDouble: [0, () => 'Charge counts double'], distFall: [0, e => `Far away: −${e.n}`],
+    nido: [e => (e.d ? 1 : 0), e => (e.d ? `Nido allies block ${e.n}` : `Nido allies: +${e.n}`)], shield: [1, e => `Blocks ${e.n}`], typeShield: [1, e => `Blocks ${e.n} ${e.el}`], matchShield: [1, e => `With allies: blocks ${e.n}`], onlyOpp: [1, () => 'Only hit from opposite'], nullLevels: [1, () => 'Immune to level 30+'],
+    absorb: [1, e => `${elWord(e.el)} heals it${e.n ? ' +' + e.n : ''}`], dodgeMatch: [1, () => 'Dodged it!'], dodgeAfterFirst: [1, () => 'Only the first can hit'], dodgeIfType: [1, () => 'Digs in and dodges'], giveCounter: [1, (e, nm) => `${nm(e.to)} counters ${e.n}`], nidoCounter: [1, e => `Nido allies: counters ${e.n}`],
+    redirect: [1, (e, nm) => `Turns it on ${nm(e.to)}!`], noWeak: [1, () => 'No bonus with fire'], pierceAll: [1, () => 'Goes through blocks'], ancestor: [1, e => `Counts as ${elWord(e.el)}: ×2`], noHeal: [1, (e, nm) => nm(e.to) + ' can’t be healed'], doubleHeal: [2, () => 'Healed double'],
+    thorns: [2, (e, nm) => `${nm(e.to)} takes ${e.n}`], hitSkip: [2, (e, nm) => `Stuns ${nm(e.to)}`], hitMatchSkip: [2, (e, nm) => `Stuns ${nm(e.to)}`], bigHit: [2, (e, nm) => `Big hit: ${nm(e.to)} takes ${e.n}`], survive: [2, () => 'Hangs on with 1 ♥'], tire: [2, () => 'Tired: stunned'], atkStatus: [2, (e, nm) => `Freezes ${nm(e.to)}`],
+    splash: [2, e => `Its neighbors take ${e.n}`], chain: [0, e => `Hits every ${elWord(e.el)} card`], grant: [2, (e, nm) => `${elWord(e.el)} attack: ${e.to === e.u ? 'heals' : nm(e.to)} +${e.n}`], edgeRecoil: [2, e => `Hit nobody: takes ${e.n}`], rhySwap: [2, (e, nm) => `Swaps ${nm(e.to)} and ${nm(e.with)}`], enter: [2, (e, nm) => `Burns ${nm(e.to)}: ${e.n}`],
+    giveDamage: [3, (e, nm) => `Hands ${nm(e.to)} 1 damage`], koSkip: [3, (e, nm) => `Stuns ${nm(e.to)}`], koThorn: [3, (e, nm) => `Stings ${nm(e.to)}: ${e.n}`], koHeal: [3, e => `Neighbors heal ${e.n}`], koAnyHeal: [3, e => `A KO heals it ${e.n}`], koFreeze: [3, (e, nm) => `Freezes ${nm(e.to)}’s die`], haunt: [3, (e, nm) => `Keeps ${nm(e.to)}’s ability`],
+  };
+  function saysOf(b, st) {
+    const out = {}, nm = u => nameOf(b, u), put = (u, beat, words) => { const l = out[u] = out[u] || []; if (!l.some(q => q.words === words)) l.push({ beat, words }); };
+    if (st.key === 'first') for (const e of st.evs) if (e.t === 'strike') put(e.u, 0, SAYS.first[1]({}));
+    for (const [l, at] of [[st.evs], [st.end || [], 3]]) for (const e of l) { if (e.t === 'charged') put(e.u, 0, `⚡ Charged: +${e.n}`); if (e.t !== 'ab') continue; const q = SAYS[e.k]; if (q) put(e.u, at || (typeof q[0] === 'function' ? q[0](e) : q[0]), q[1](e, nm)); }
+    for (const u of st.hung || []) put(u, 2, SAYS.survive[1]()); return out;
   }
-  const aimed = s => (s.to || []).concat(s.kind === 'heal' ? s.evs.filter(e => e.t === 'heal').map(e => e.u) : []).filter((x, i, a) => x !== s.actor && a.indexOf(x) === i);
-  const roleOf = (beat, uid) => { let r = ''; for (const s of beat.subs) if (s.actor != null) { if (s.actor === uid) r += ' fx-actor'; if (aimed(s).includes(uid)) r += s.kind === 'heal' ? ' fx-heal' : ' fx-target'; } return r.trim(); };
-  function read(t) { const p = t.v.play, evs = t.view.g.battle.events; p.beats = p.beats.concat(beatsOf(evs.slice(p.eidx), p)); p.eidx = evs.length; }
-  const round = (t, x) => { if (!t.film('round', Object.assign({ lets: true, told: true, make: () => [], then: next }, x))) allShown(t); };          // (a touch takes the step to its end)
+  // who does something to whom in a step
+  function actsOf(b, st) {
+    const m = new Map(), add = (a, u, heal) => { if (a == null || a === u) { if (a != null && !m.has(a)) m.set(a, { actor: a, to: [], heal }); return; } const x = m.get(a) || { actor: a, to: [], heal }; m.set(a, x); if (!x.to.includes(u)) x.to.push(u); };
+    for (const e of st.evs) { if (e.t === 'hit' || e.t === 'heal') add(e.by, e.u, e.t === 'heal' && st.key === 'heal'); else if (e.t === 'strike') { if (st.key !== 'heal') for (const u of e.to) add(e.u, u); } else if (e.t === 'miss') add(e.u, e.u); else if (e.t === 'status' && e.by != null) add(e.by, e.u); else if (e.t === 'ab' && e.k === 'slow') add(e.u, e.to); }
+    if (typeof st.key === 'number') for (const [k, x] of m) { if (E.U(b, k).side !== st.key) m.delete(k); else x.to = x.to.filter(u => E.U(b, u).side !== st.key || st.evs.some(e => (e.t === 'status' || e.t === 'hit') && e.by === k && e.u === u)); } return [...m.values()];
+  }
+  // a step, ready to be drawn
+  function prepare(b, st) { const l = ledger(st.evs), pick = f => Object.fromEntries(Object.entries(l).map(([u, x]) => [u, x.filter(f)]).filter(([, x]) => x.length)), hurt = x => x.k === 'hurt' || x.k === 'heal';
+    return Object.assign(st, { acts: actsOf(b, st), says: saysOf(b, st), guards: pick(x => !hurt(x)), nets: pick(hurt), ends: ledger(st.end || []) }); }
+  const HEADS = { first: 'Before the attacks', heal: 'Healing', 0: 'Your attacks', 1: 'Their attacks', end: 'The end of the round' };
+  const stepWords = (t, p) => (p.cur ? [text(`**${HEADS[p.cur.key]}**`), t.step && t.step.waits ? text('Tap to go on', 'rollhint') : null] : '');
+  const rest = (t, p) => stepsOf(t.view.g.battle).filter(x => !p.shown.includes(x.key));
   function start(t) {
-    const b = t.view.g.battle, hp = {}; for (const u of b.units) hp[u.uid] = b.before[u.uid];
-    t.v.play = { hp, now: {}, ko: {}, revealed: {}, beats: [], bi: -1, cur: null, hit: false, fall: false, eidx: 0, waiting: false }; read(t); round(t, { ms: 700 });          // (everyone's dice are shown first)
+    const b = t.view.g.battle, hp = {}; for (const u of b.units) hp[u.uid] = b.before && b.before[u.uid] != null ? b.before[u.uid] : u.hp; t.v.play = { cur: null, beat: 0, shown: [], hp, ko: {}, waiting: false }; onward(t);
   }
-  function next(t) {
-    const p = t.v.play; if (!p) return; p.hit = p.fall = false;
-    if (p.bi + 1 >= p.beats.length) { p.cur = null; if (t.view.g.battle.ask) p.waiting = true; else over(t); return; }
-    const beat = p.cur = p.beats[++p.bi], falls = beat.evs.some(e => e.t === 'ko'), many = p.beats.length > 7, ms = falls ? 850 : beat.kind === 'guard' ? 750 : many ? 950 : 1150; for (const a of beat.actors) if (a != null) p.revealed[a] = true;
-    const shiny = beat.actors.find(a => a != null && E.U(t.view.g.battle, a).sh); if (shiny != null) t.mark('burst-' + unitKey(t.view.g, shiny), '', ms);
-    round(t, { ms: ms + 160, make: at => strikes(t, beat, at), moments: [[beat.kind === 'guard' || beat.actors[0] == null ? 60 : 480, hitNow], falls ? [120, t => { if (t.v.play) { t.v.play.fall = true; t.sound('faint', { after: 420 }); } }] : null, [ms, stepDone]].filter(Boolean) });
+  function onward(t) {
+    const p = t.v.play; p.waiting = false; t.steps('round', {
+      show(t) { const b = t.view.g.battle, st = rest(t, p)[0]; if (p.cur) p.hp = p.cur.last || p.cur.to; p.cur = null; if (!st) return null; p.shown.push(st.key); p.cur = prepare(b, st); p.beat = 0; return playing(t, p.cur); },
+      over(t) { if (t.view.g.battle.ask) p.waiting = true; else { t.v.play = null; t.v.due = 'round'; t.v.read = true; } } });
   }
-  function hitNow(t) { const p = t.v.play; if (!p || !p.cur) return; p.hit = true; for (const e of p.cur.evs) if (e.t === 'dmg' || e.t === 'heal') p.now[e.u] = e.hp; const did = k => p.cur.evs.some(e => e.t === k); t.sound(did('dmg') ? (p.cur.evs.some(e => e.weak) ? 'bighit' : 'hit') : p.cur.kind === 'guard' || did('blocked') ? 'shield' : did('miss') ? 'miss' : ''); if (did('heal')) t.sound('mend', { after: did('dmg') ? 160 : 0 }); }
-  const settle = (p, evs) => { for (const e of evs) { if (e.t === 'dmg' || e.t === 'heal') p.hp[e.u] = p.now[e.u] = e.hp; if (e.t === 'ko') p.ko[e.u] = true; } };
-  function stepDone(t) { const p = t.v.play; if (!p || !p.cur) return; settle(p, p.cur.evs); p.cur = null; p.hit = p.fall = false; t.tell(); }
-  function over(t) { t.v.play = null; t.v.due = 'round'; }
-  // nothing may move (or time is off): the round as it ended
-  function allShown(t) { const p = t.v.play, b = t.view.g.battle; if (!p) return; settle(p, b.events); for (const e of b.events) if (e.t === 'move') p.revealed[e.u] = true; p.bi = p.beats.length - 1; p.cur = null; if (b.ask) p.waiting = true; else over(t); }
-  // who reaches whom: an arrow, the card that lunges, and its element flying across
-  function strikes(t, beat, at) {
-    const b = t.view.g.battle, g = t.view.g, out = [], lines = [], spot = uid => at(unitKey(g, uid)), edge = (r, ux, uy) => Math.min(ux ? r.w / 2 / Math.abs(ux) : 1e9, uy ? r.h / 2 / Math.abs(uy) : 1e9), heal = beat.subs.some(s => s.kind === 'heal' && s.actor != null);
-    for (const s of beat.subs) {
-      const a = s.actor != null && spot(s.actor), to = aimed(s).map(spot).filter(Boolean); if (!a || !to.length) continue; const [dx, dy] = [to[0].x - a.x, to[0].y - a.y], d = Math.hypot(dx, dy) || 1, ty = E.typeOf(E.U(b, s.actor));
+  function playing(t, st) {
+    const g = t.view.g, p = t.v.play, does = k => st.evs.some(e => e.t === k), falls = (st.end || []).some(e => e.t === 'ko'), says = n => Object.values(st.says).some(l => l.some(q => q.beat === n)), beat = (n, sound) => t => { p.beat = n; if (t.filming) sound(t); };          // (a touch that hurries on makes no noise)
+    const def = Object.keys(st.guards).length || says(1), net = Object.keys(st.nets).length || does('status') || says(2), end = st.end && (falls || Object.keys(st.ends).length || says(3)), A = st.acts.length || says(0) ? 560 : 60, D = A + (def ? 480 : 0), N = D + (net ? 560 : 0);
+    for (const a of st.acts) if (E.U(g.battle, a.actor).sh) t.mark('burst-' + unitKey(g, a.actor), '', 900);
+    return { ms: N + (end ? (falls ? 900 : 520) : 60), make: at => strikes(t, st, at), moments: [
+      def ? [A, beat(1, t => t.sound(Object.values(st.guards).some(l => l.some(x => x.k === 'cover')) ? 'shield' : does('dodge') ? 'miss' : 'shield'))] : null,
+      [D, beat(2, t => { if (does('dmg')) t.sound(st.evs.some(e => e.weak) ? 'bighit' : 'hit'); else if (does('miss') && !net) t.sound('miss'); if (does('heal')) t.sound('mend', { after: does('dmg') ? 160 : 0 }); })],
+      end ? [N, beat(3, t => { if (falls) t.sound('faint', { after: 200 }); else if (st.end.some(e => e.t === 'dmg')) t.sound('hit'); })] : null].filter(Boolean) };
+  }
+  // what a card shows while a round is played back: its health, what was put against what, what it comes to, and what its ability says
+  function shownOn(p, uid) {
+    const st = p.cur, n = p.beat; if (!st) return { hp: p.hp[uid], ko: !!p.ko[uid] }; const falls = (st.end || []).some(e => e.t === 'ko' && e.u === uid), act = st.acts.find(a => a.actor === uid), hit = st.acts.some(a => a.to.includes(uid) && a.actor !== uid);
+    const a = st.from[uid], z = n >= 3 && st.last ? st.last[uid] : n >= 2 ? st.to[uid] : a, chips = (n >= 1 && st.guards[uid] ? st.guards[uid] : []).concat(n >= 2 && st.nets[uid] ? st.nets[uid] : []).concat(n >= 3 && st.ends[uid] ? st.ends[uid] : []), says = (st.says[uid] || []).filter(q => q.beat <= n);
+    const touched = act || hit || st.says[uid] || st.guards[uid] || st.nets[uid] || st.ends[uid] || falls || st.evs.concat(st.end || []).some(e => e.u === uid && (e.t === 'status' || e.t === 'skip'));
+    return { hp: z, was: z !== a && n >= 2 ? a : null, ko: !!p.ko[uid] || (falls && n >= 3), falls: falls && n >= 3, chips, says, look: (touched ? '' : ' dim') + (act ? ' fx-actor' : '') + (hit ? (st.key === 'heal' ? ' fx-heal' : ' fx-target') : '') + (n === 2 && st.nets[uid] ? (st.nets[uid].some(x => x.k === 'hurt') ? ' hurt2' : ' heal2') : '') };
+  }
+  // who reaches whom: an arrow, the cards that lunge, and their elements flying across, all at the same time
+  function strikes(t, st, at) {
+    const b = t.view.g.battle, g = t.view.g, out = [], lines = [], spot = uid => at(unitKey(g, uid)), edge = (r, ux, uy) => Math.min(ux ? r.w / 2 / Math.abs(ux) : 1e9, uy ? r.h / 2 / Math.abs(uy) : 1e9), heal = st.key === 'heal';
+    for (const s of st.acts) {
+      const a = spot(s.actor), to = s.to.map(spot).filter(Boolean); if (!a) continue; const ty = E.typeOf(E.U(b, s.actor)), mine = E.U(b, s.actor).side === 0, [dx, dy] = to.length ? [to[0].x - a.x, to[0].y - a.y] : [0, mine ? -1 : 1], d = Math.hypot(dx, dy) || 1;
       out.push({ on: unitKey(g, s.actor), moves: [{ ms: 500, ease: 'ease-out', back: true, keys: [{ transform: 'none' }, { transform: `translate(${dx / d * 40}px,${dy / d * 40}px) scale(1.07)`, offset: .35, easing: 'ease-out' }, { transform: 'none' }] }] });
       for (const r of to) {
         const x = r.x - a.x, y = r.y - a.y, l = Math.hypot(x, y) || 1, ux = x / l, uy = y / l, s1 = edge(a, ux, uy), s2 = edge(r, ux, uy);
         if (l - s1 - s2 >= 28) lines.push({ x0: a.x + ux * s1, y0: a.y + uy * s1, x1: r.x - ux * s2, y1: r.y - uy * s2 });          // (side by side: the outlines say it)
-        const T = (p, k) => `translate(${p.x - 24}px,${p.y - 24}px) scale(${k})`; out.push({ look: 'orb', kids: s.kind === 'heal' ? '✚' : el(big1(ty)).icon, x: 24, y: 24, w: 48, style: { width: 'auto', height: 'auto', color: s.kind === 'heal' ? '#4cd964' : '#fff', opacity: 0 }, moves: [{ ms: 330, delay: 150, late: true, ease: 'ease-in', keys: [{ transform: T(a, .6), opacity: 1 }, { transform: T(r, 1.5), opacity: 1, offset: .999 }, { transform: T(r, 1.5), opacity: 0 }] }] });
+        const T = (p, k) => `translate(${p.x - 24}px,${p.y - 24}px) scale(${k})`; out.push({ look: 'orb', kids: s.heal ? '✚' : el(big1(ty)).icon, x: 24, y: 24, w: 48, style: { width: 'auto', height: 'auto', color: s.heal ? '#4cd964' : '#fff', opacity: 0 }, moves: [{ ms: 330, delay: 150, late: true, ease: 'ease-in', keys: [{ transform: T(a, .6), opacity: 1 }, { transform: T(r, 1.5), opacity: 1, offset: .999 }, { transform: T(r, 1.5), opacity: 0 }] }] });
       }
     }
     return lines.length ? [{ look: 'aimlayer', x: t.W / 2, y: t.H / 2, w: t.W, h: t.H, kids: draw('aims', [t.W, t.H, heal, lines]) }].concat(out) : out;
@@ -804,7 +829,7 @@ const PokemonRollTable = (() => {
     roll: 'Now tap anywhere to roll the dice for the next round.',
     end: 'Win by knocking out every card on their side. A round is played from left to right, and a card at 0 health is out when the round ends.',
   };
-  const vars = () => ({ sel: null, psel: null, die: null, msel: null, returning: false, slide: null, tweak: null, gsw: null, swap: null, picked: null, sure: null, noAuto: false, play: null, take: null, n: 0, due: 'start', thrown: null, show: null, near: false });
+  const vars = () => ({ read: false, sel: null, psel: null, die: null, msel: null, returning: false, slide: null, tweak: null, gsw: null, swap: null, picked: null, sure: null, noAuto: false, play: null, take: null, n: 0, due: 'start', thrown: null, show: null, near: false });
   const theirs = b => !!b && ((b.stage === 'place' && b.pl && b.pl.side === 1) || (b.stage === 'match' && b.mt && b.mt.side === 1));
   // a lone card with a lone spot goes down by itself (unless you took it back, or it is weak to what it would face); with several spots it is already picked
   function lone(t, b) { if (!b || b.stage !== 'place' || !b.pl || b.pl.side !== 0 || b.pl.optional || t.v.noAuto) return null; const h = E.handOf(b, 0); if (h.length !== 1) return null; const k = handId(h[0]), s = E.slotsFor(b, 0); return { k, spot: s.length === 1 && !(s[0].join != null && weakTo(b, h[0].id, s[0].join)) ? s[0] : null }; }
@@ -815,7 +840,7 @@ const PokemonRollTable = (() => {
   return {
     css: typeof PokemonRollTheme === 'undefined' ? '' : PokemonRollTheme, art: A.art, vars, toast: 2400,
     carry: KEPT.map(k => ['look-' + k, store.prefix + k, 'pokemon-roll-' + k]),
-    front, sheets, frontMove: { on: 'kanto' },
+    _t: { stepsOf, prepare, SAYS }, front, sheets, frontMove: { on: 'kanto' },
     screen(t) {
       const g = t.view.g; if (!g) return null; const sig = t.v.sig && !t.marked('sig') ? t.v.sig : null;
       return t.screen([box('app', g.phase === 'map' ? map(t, g) : g.phase === 'battle' ? fight(t, g) : g.phase === 'result' ? result(t, g) : g.phase === 'won' ? champion(t, g) : null, { key: 'view' }), news(t, g), sig ? oakSays(who(sig.art), sig.name, '“' + sig.line + '”', { run: t => { t.v.sig = null; } }) : null]);
@@ -834,10 +859,10 @@ const PokemonRollTable = (() => {
       if (a.t === 'place') v.noAuto = false; if (a.t === 'pickup') v.noAuto = true;
       if (['place', 'pickup', 'rearrange', 'ready', 'drawwild', 'matchslide', 'matchpass'].includes(a.t) || mv.move === 'their') { if (a.t !== 'rearrange') v.sel = null; v.psel = v.msel = null; }
       if (a.t === 'go' && b && b.starts != null) t.mark('starts', '', 2300);
-      record(g); if (!b) { v.play = null; if (was) t.film(null); }
+      record(g); if (!b) { v.play = null; if (was) t.steps(null); }
       if (a.t === 'next') v.die = null;
       if (a.t === '_go') start(t);
-      if (['choose', 'decide', 'alloc'].includes(a.t) && b && !(a.t === 'alloc' && b.ask)) { if (v.play) { read(t); v.play.waiting = false; next(t); } else start(t); }
+      if (['choose', 'decide', 'alloc'].includes(a.t) && b && !(a.t === 'alloc' && b.ask)) { if (v.play) onward(t); else start(t); }
       if (b && was && b.units && was.stage === 'place') {
         const S = scene(Object.assign(Object.create(t), { v: Object.assign({}, v, { sel: null }) }), before.g), deckAt = t.at('deck');
         if (b.stage === 'place' && b.grow) {          // a column more or less: the cards that lay there slide along to make room
@@ -858,10 +883,10 @@ const PokemonRollTable = (() => {
         }
       }
       // damage from an ability when a card enters a column shows on the card straight away
-      if (b && mv.move === 'act' && b.entered && b.entered.length) { const k = g.turn + ':' + b.round + ':' + JSON.stringify(b.entered); if (v.entered !== k) { v.entered = k; for (const x of b.entered.slice(was && was.round === b.round ? (was.entered || []).length : 0)) t.mark('in-' + unitKey(g, x.u), '', 1500, x.n); } }
+      if (b && mv.move === 'act' && b.entered && b.entered.length) { const k = g.turn + ':' + b.round + ':' + JSON.stringify(b.entered); if (v.entered !== k) { v.entered = k; for (const x of b.entered.slice(was && was.round === b.round ? (was.entered || []).length : 0)) { t.mark('in-' + unitKey(g, x.u), '', 1800, x.n); const f = b.units.find(q => q.uid === x.by); if (f) t.mark('did-' + unitKey(g, f.uid), '', 1800, SAYS.enter[1]({ to: x.u, n: x.n }, u => nameOf(b, u))); } } }
       if (a.t !== 'rollseen' && !v.play) v.due = v.due === 'round' ? 'round' : 'move'; readyUp(t);
     },
-    fresh(t) { t.film(null); t.v.swept = false; const { deal, n } = t.v; Object.assign(t.v, vars(), { n: (n || 0) + 1, deal: t.view.g && t.view.g.phase === 'map' ? deal : true, resFor: null, sig: null, show: t.comes && t.view.g && t.view.g.phase === 'map' ? 0 : null }); t.v.near = t.v.show === 0; if (t.view.g) { record(t.view.g); readyUp(t); } },
+    fresh(t) { t.steps(null); t.v.swept = false; const { deal, n } = t.v; Object.assign(t.v, vars(), { n: (n || 0) + 1, deal: t.view.g && t.view.g.phase === 'map' ? deal : true, resFor: null, sig: null, show: t.comes && t.view.g && t.view.g.phase === 'map' ? 0 : null }); t.v.near = t.v.show === 0; if (t.view.g) { record(t.view.g); readyUp(t); const b = t.view.g.phase === 'battle' && t.view.g.battle; if (b && b.events.length && (b.stage === 'resolved' || b.stage === 'resolving') && !b.colMode) start(t); } },          // (a round that has not been read to its end is shown again)
     // what goes on by itself: their cards one at a time, a lone card of yours, the cards that come one by one, the next round
     cue(t) {
       const g = t.view.g, b = g && g.phase === 'battle' ? g.battle : null, v = t.v; if (!g) return null; const s = coming(t);
@@ -870,7 +895,7 @@ const PokemonRollTable = (() => {
       if (!b || !t.drives) return null;
       if (theirs(b)) return { key: 'their' + v.n, ms: b.starts === 1 && !b.firstChosen ? 2300 : 650, move: { move: 'their' } };
       const q = lone(t, b); if (q && q.spot) return { key: 'lone' + v.n, ms: 450, run: t => act(t, Object.assign({ t: 'place', side: 0, uid: q.k }, q.spot)) };
-      if (b.stage === 'resolved' && !v.play && !t.tip && !E.hauntAsk(b) && !(b.fzAsk && b.fzAsk.length)) return { key: 'next' + v.n, ms: 1300, run: t => act(t, { t: 'next' }) };
+      if (b.stage === 'resolved' && !v.play && !t.tip && !E.hauntAsk(b) && !(b.fzAsk && b.fzAsk.length)) return { key: 'next' + v.n, ms: v.read ? 40 : 1300, run: t => act(t, { t: 'next' }) };
       return null;
     },
     // a battle won: confetti; Champion: the whole party
@@ -890,7 +915,7 @@ const PokemonRollTable = (() => {
     },
     // Professor Oak's tips, one after a move; one on show stays until OK; what the trainer says goes first
     tip(t) {
-      const v = t.v, g = t.view.g, b = g && g.battle, q = k => ({ key: k, text: TIPS[k] }); if (t.tip) return [q(t.tip)]; if (!b || !v.due || v.play || theirs(b) || t.marked('drawn') || v.sig) return []; const l = lone(t, b); if (l && l.spot) return [];
+      const v = t.v, g = t.view.g, b = g && g.battle, q = k => ({ key: k, text: TIPS[k] }); if (v.play) return []; if (t.tip) return [q(t.tip)]; if (!b || !v.due || v.play || theirs(b) || t.marked('drawn') || v.sig) return []; const l = lone(t, b); if (l && l.spot) return [];
       if (v.due === 'round') return [q(b.out === 'hero' || b.out === 'gm' ? 'end' : 'roll')];
       return [b.node === 'V_bill' && 'bill', b.units.some(u => u.sh) && 'shiny', b.stage === 'place' && b.pl && !b.isBill && !t.marked('starts') && (b.mode === 'wild' ? 'place' : b.starts === 0 && !b.firstChosen ? 'placeFirst' : 'placeGym'), v.due === 'dice' && b.stage === 'assign' && 'dice'].filter(Boolean).map(q);
     },

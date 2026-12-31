@@ -19,6 +19,9 @@
                     look: the door's own (its colours: --wall, --far (the wall beyond the screen), --door, --trim), kids: what is above the doorway (a sign)
      t.from(rect, { ms, ease })       the `enter` of a part that comes from where something else was ({ x, y, w }, as t.at gives it): it starts there, at that size, and goes to its own place as one piece
                     (a picture left alone by a film, then in its place on the next screen: Pokémon Roll!'s trainers). null when there is no such place
+     t.steps(name, { show(t, i) -> a film's description, or null when there are no more steps, over(t) })       a story told in steps, such as what a round did: each step is a film (with reduced
+                    motion everything is there at once), and the player's touch goes from one to the next. A touch while it plays does not wait for its end, and a step that has played to its end stays on
+                    the table until a touch. What can be touched itself (a menu button) still answers. over: after the last touch. t.step: { name, i, waits } meanwhile, else null; t.steps(null) stops it
      t.film(null)   the film is over, and nothing more of it is called
      t.filming      { name, value, settling } while it plays, else null: so the table can leave out what the film is showing
    ===================================================================== */

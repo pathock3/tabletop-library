@@ -29,7 +29,7 @@ const PokemonRollTheme = String.raw`
 .menu { display:flex;flex-direction:column;gap:14px;width:min(420px,86vw); }
 .foot { font-size:14px;opacity:.65;padding:10px;text-align:center; }
 .card { --cw:190px; --ink:#14110f; width:var(--cw); flex:none; position:relative; color:var(--ink); background:var(--bg); border:calc(var(--cw)*.022 + 1px) solid var(--ink); border-radius:calc(var(--cw)*.07); overflow:hidden; box-shadow:0 5px 12px #0008; display:flex; flex-direction:column; transition:transform .15s,filter .3s,opacity .3s; text-align:left; }
-.card.zero { filter:saturate(.55) brightness(.9);outline:3px solid #e5383b88;outline-offset:-2px; }
+.card.zero > :not(.nett):not(.told) { filter:saturate(.55) brightness(.9); } .card.zero { outline:3px solid #e5383b88;outline-offset:-2px; }
 .card.foe { --ink:#2a0e0e; }
 .card { height:calc(var(--cw)*1.4); min-height:0; }
 .card.rows { height:calc(var(--cw)*1.58); }
@@ -111,15 +111,24 @@ const PokemonRollTheme = String.raw`
 .card.dim { filter:brightness(.62) saturate(.7); }
 .popsum { font:800 .52em/1.1 system-ui;text-align:center;white-space:nowrap;opacity:.95; } .card .pop.two { font-size:calc(var(--cw)*.19); } .card .pop.two + .pop.two { top:68%; }
 /* what happened to a card this round: who, and how much. It stays until the next roll */
-.rcs { position:absolute;z-index:5;left:calc(var(--cw)*.02);right:calc(var(--cw)*.02);bottom:calc(var(--cw)*.625);display:flex;flex-wrap:wrap-reverse;gap:calc(var(--cw)*.02);pointer-events:none; }
+/* (over the picture and the ability's own words; the six moves stay in sight) */
+.told { position:absolute;z-index:8;left:calc(var(--cw)*.015);right:calc(var(--cw)*.015);bottom:calc(var(--cw)*.625);display:flex;flex-direction:column;gap:calc(var(--cw)*.012);pointer-events:none; }
+.rcs { display:flex;flex-wrap:wrap-reverse;gap:calc(var(--cw)*.02); }
 .rc { display:flex;align-items:center;gap:calc(var(--cw)*.015);padding:0 calc(var(--cw)*.04) 0 calc(var(--cw)*.015);border:2px solid #fff;border-radius:99px;background:#c1121f;color:#fff;font:900 calc(var(--cw)*.1)/1 system-ui;box-shadow:0 2px 0 #0006;height:calc(var(--cw)*.17);animation:oakin .25s ease-out; }
 .rc.heal { background:#1f9d55; } .rc.block, .rc.dodge, .rc.none, .rc.cover { background:#101a33; } .rc.dodge, .rc.none { font-size:calc(var(--cw)*.07); }
 .rc img { width:calc(var(--cw)*.17);height:calc(var(--cw)*.17);object-fit:contain;image-rendering:pixelated; } .rcw { font:800 calc(var(--cw)*.065)/1 system-ui;padding-left:calc(var(--cw)*.03); } .rc .b { white-space:nowrap; }
+.rc .x2 { font-size:.8em;color:#ffe46b; }
+/* a step of a round: each health from old to new, and what an ability did, on its own card */
+.nett { position:absolute;z-index:9;left:0;right:0;top:calc(var(--cw)*.19);margin:0 auto;width:fit-content;padding:0 calc(var(--cw)*.055);border:calc(var(--cw)*.012 + 1.5px) solid #fff;border-radius:99px;background:#c1121f;color:#ffd9d9;font:900 calc(var(--cw)*.135)/1.35 system-ui;white-space:nowrap;box-shadow:0 3px 0 #0008;pointer-events:none;animation:oakin .3s cubic-bezier(.2,1.6,.4,1); } .nett .b { display:inline;color:#fff;font-size:1.25em; } .nett.up { background:#1f9d55;color:#d5ffe4; }
+.say { background:linear-gradient(#fff3b0,#ffd23f);color:#14110f;border:2px solid #14110f;border-radius:calc(var(--cw)*.045);font:900 max(11px,calc(var(--cw)*.085))/1.12 system-ui;text-align:center;padding:calc(var(--cw)*.018) calc(var(--cw)*.02);box-shadow:0 0 0 2px #fff,0 0 14px #ffd23f;animation:sayin .45s cubic-bezier(.2,1.7,.4,1); }
+@keyframes sayin { from{transform:scale(.4);opacity:0} }
 .card.hurt2 { animation:shake .45s; }
 .card.heal2 { animation:glowg .9s; }
 @keyframes glowg { 30%{box-shadow:0 0 0 6px #7dff9c,0 0 40px 14px #7dff9c} }
 .card.kofall { animation:kofall .9s forwards; }
-@keyframes kofall { to{transform:rotate(14deg) translateY(14px) scale(.9);filter:grayscale(1) brightness(.55);opacity:.45} }
+@keyframes kofall { to{transform:rotate(7deg) translateY(8px) scale(.94)} }
+/* (it goes grey, but what brought it down can still be read) */
+.card.ko.kofall { opacity:1;filter:none;background:#5d5550; } .card.kofall > :not(.nett):not(.told) { filter:grayscale(1) brightness(.6);transition:filter .5s; }
 @keyframes ringo { to{transform:translate(-50%,-50%) scale(6.5);opacity:0} }
 .card .weakb { position:absolute;left:0;right:0;margin:0 auto;width:fit-content;top:44%;z-index:7;font:900 calc(var(--cw)*.14)/1 system-ui;padding:calc(var(--cw)*.02) calc(var(--cw)*.06);background:#ffd23f;color:#14110f;border:calc(var(--cw)*.018 + 2px) solid #14110f;border-radius:calc(var(--cw)*.05);box-shadow:0 4px 0 #0008;transform:rotate(-8deg);animation:weakb 1.2s ease-out forwards;pointer-events:none; }
 @keyframes weakb { 0%{transform:rotate(-8deg) scale(.3);opacity:0}25%{opacity:1;transform:rotate(-8deg) scale(1.2)}80%{opacity:1}100%{transform:rotate(-8deg) translateY(-20px);opacity:0} }
@@ -664,7 +673,7 @@ img { object-fit:contain; }
 .card.grid.tall .ab { height:auto;min-height:0;max-height:58px;padding:2px 3px;font-size:8.5px!important;line-height:1.12; }
 .card.grid.tall .faces { flex:none;display:flex;flex-direction:column;height:min(162px,48%); } .card.grid.tall .f { flex:1 1 0;border-right:0;border-bottom:var(--hb) solid var(--ink)!important;font-size:calc(11px*var(--k,1));line-height:1.1; } .card.grid.tall .f.blank { flex:.45 1 0; }
 .card.grid.tall .f:nth-child(1) { order:1; } .card.grid.tall .f:nth-child(3) { order:2; } .card.grid.tall .f:nth-child(5) { order:3; } .card.grid.tall .f:nth-child(2) { order:4; } .card.grid.tall .f:nth-child(4) { order:5; } .card.grid.tall .f:nth-child(6) { order:6;border-bottom:0!important; }
-.card.grid.tall .f .gm { white-space:normal;text-align:center; } .card.grid.tall .f.elm .mt { right:5px; } .card.grid.tall .rcs { bottom:auto;top:calc(26px + var(--cw)*.17);flex-wrap:wrap; } .card.grid.tall .sts { top:38px;right:1px;--token:26px; }
+.card.grid.tall .f .gm { white-space:normal;text-align:center; } .card.grid.tall .f.elm .mt { right:5px; } .card.grid.tall .told { bottom:max(162px,48%); } .card.grid.tall .rcs { justify-content:center; } .card.grid.tall .nett { font-size:15px;padding:0 5px;top:18px; } .card.grid.tall .sts { top:38px;right:1px;--token:26px; }
 .talls .duo { left:2px;height:var(--th);top:calc(50% - 6px - var(--th)); } .talls .duo.mine { top:calc(50% + 6px); } .talls .duob { min-width:44px;font-size:17px;bottom:14px; }
 .card.grid.tall .f .n { font-size:11px;width:13px;height:13px; } .card.grid.tall .f .mt, .card.grid.tall .f.sz1 .mt, .card.grid.tall .f.sz2 .mt { position:absolute;left:14px;right:0;top:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;padding:0;line-height:1.05; }
 .card.grid.tall .f.sz1 .mt { font-size:calc(15px*var(--k,1)); } .card.grid.tall .f.sz2 .mt { font-size:calc(13px*var(--k,1)); } .card.grid.tall .f .eic { font-size:8px; }
