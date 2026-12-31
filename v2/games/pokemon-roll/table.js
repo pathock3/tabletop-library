@@ -196,7 +196,7 @@ const PokemonRollTable = (() => {
       x.enter = { keys: fall.concat(done < 0 ? [{ transform: 'none', opacity: 1 }] : [{ transform: 'none', offset: .6 }, { transform: 'scale(1.16) rotate(-3deg)', offset: .8 }, { transform: 'none', opacity: 1 }]), ms: done < 0 ? 420 : 760, delay: after + Math.round(x._y / h * 160), ease: 'ease-out' };
     }
     const routes = box('routes', draw('routes', [Object.keys(g.done).filter(id => g.done[id]).map(id => (node(id).elite ? 'E' : id))]), { key: 'routes', enter: move ? { keys: [{ opacity: 0 }, { opacity: 1 }], ms: 350, delay: delay + ms * .8, ease: 'ease' } : undefined });
-    const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [mat.parts([draw('kanto')], move ? { ms, delay } : {}), routes, tiles], { style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
+    const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + (menu || t.H >= 500 ? 0 : 120) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [mat.parts([draw('kanto')], move ? { ms, delay } : {}), routes, tiles], { style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
     if (menu) return box('mapwrap mmapbox', box('mmin', inner, { style: { left: -off + 'px' } }), { style: { height: M.high + 'px' } });
     return [box('top maptop', [box('topl'), box('topr', [myPile(t, g), t.menuButton('ib mbtn', { open: 'menu', key: 'menu' })])], { key: 'top' + (t.v.trip || 0), enter: { keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 400, delay: 250, ease: 'ease' } }),
       { is: 'scroll', look: 'mapwrap', key: 'road' + (t.v.trip || 0), kids: inner, side: { at: opensAt } }];

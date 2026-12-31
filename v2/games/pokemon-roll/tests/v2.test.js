@@ -415,6 +415,15 @@ test('the map: every place, trainer and visitor has a spot of its own on Kanto, 
   const l = [...all.values()]; l.forEach(([a, p], i) => l.slice(i + 1).forEach(([b, q]) => assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], a + ' lies on ' + b)));
 });
 
+// Patrick, December 31, 2026, about the road to Mt. Silver: "it gets covered up by another mountain on the way there"
+test('the map: nothing lies over a road, the towns stand clear of the buildings you tap, and the Power Plant comes before Misty and Lt. Surge', () => {
+  vm.runInThisContext(read('v2/engine/pixels.js'), { filename: 'v2/engine/pixels.js' });
+  const K = vm.runInThisContext('PokemonRollKanto'), { p, road } = K.paint(), paved = new Set(['#7d5638', '#a37348', '#c79762', '#8794b8', '#b99a62', '#fdfaf0', '#d9deeb', '#f3e2b0'].map(K.calm)), hidden = [];
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (road.has(x, y) && !paved.has(p.at(x, y))) hidden.push([x * K.PX, y * K.PX].map(Math.round)); assert.deepEqual(hidden.slice(0, 5), [], hidden.length + ' pixels of road are covered');
+  for (const [k, x, y] of K.STANDS) if (/house|tower/.test(k)) for (const n of D.nodes) { const [a, b] = K.at(n), deck = n.kind === 'loc', w = (deck ? K.DW : K.BW) / 2 + 6, h = (deck ? K.DH : K.BH) / 2; assert.ok(Math.abs(x - a) >= w || y <= b - h || y - 8 >= b + h, `a ${k} at ${x},${y} under ${n.id}`); }
+  assert.ok(K.SPOT.L3[0] < K.SPOT.B2[0] && K.SPOT.L3[0] < K.SPOT.B3[0]);
+});
+
 test('every wild place has its picture and every trainer a room: one for the first Elite Four opponent, another for Lance, one for all the last opponents', () => {
   vm.runInThisContext(read('v2/engine/pixels.js'), { filename: 'v2/engine/pixels.js' });
   const A = vm.runInThisContext('PokemonRollArt'), P = vm.runInThisContext('PokemonRollPlaces'), room = id => A.art.portrait(id).split('<image')[0];
