@@ -266,6 +266,8 @@ const ThriftShopTheme = String.raw`
 .hc.acc .s-art { border: 0; background: transparent; align-self: start; height: 3.4em; }
 .hc.acc .s-ab { align-items: flex-start; }
 .handrow.dense .hc.acc .nm { -webkit-line-clamp: 2; }
+/* (in the thrift's narrow cards the name has a line of its own under the type, or the picture would leave it no room) */
+.handwrap .hc.acc { grid-template-columns: minmax(0, 1fr) 2.9em; } .handwrap .hc.acc .s-hd { flex-direction: column; align-items: flex-start; gap: .15em; } .handwrap .hc.acc .s-art { height: 2.9em; } .handwrap .hc.acc .nm { font-size: .95em; } .handwrap .hc.acc .s-ab { font-size: .92em; } .handwrap .hc.long { gap: .1em .4em; } .handwrap .hc.long .s-ab { font-size: .76em; line-height: 1.07; padding: .1em .4em; } .handwrap .dense .hc.long .s-ab { font-size: .86em; }
 .build .hc.acc .s-art { height: 4.6em; }
 .build .hc.acc { grid-template-columns: 1fr 4.6em; }
 .pick .chip:not(.wide) .w { display: none; }
