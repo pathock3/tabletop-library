@@ -1,5 +1,6 @@
 # Changelog
 
+- **Zombie Force 2 (Patrick, Dec 31):** both decks lie in the middle of the table, and you tap one to draw from it. The cards in your hand are bigger, and a phone on its side now has a table that fits.
 - **Zombie Force 2 (Patrick, Dec 31):** nothing on the table gives away the card that finishes a bridge any more: no number stands out, the button just says Build, and an Ace tells you only when you try it.
 - **OMG Babies! (Patrick, Dec 31):** under every Play die ⭐ you see what it counts as right now, before you finish the afternoon. Buying a Goal says how many ⭐ it uses, the night says what they counted as, and How to play explains it.
 - **OMG Babies! (Patrick, Dec 31):** Goals never run out: when the deck is empty, the Memories people bought are shuffled and come back. You keep their Joy, and Skills stay with you.

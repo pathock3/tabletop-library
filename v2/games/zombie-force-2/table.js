@@ -13,8 +13,9 @@ const ZombieTable = (() => {
 
   // ---------------- where everything lies (engine/scene-cards.js: TL.scene.ring) ----------------
   function plan(t, seats, me) {
-    const wide = t.W > t.H && t.W >= 700, phone = t.W < 560, W = wide ? t.W - 392 : t.W - 24, H = wide ? t.H - 86 : t.H - (phone ? 300 : 372);
-    return TL.scene.ring({ W, H, seats, me, base: [seats === 2 ? Math.min(W, phone ? 330 : 460) : phone ? 96 : 176, phone ? 96 : 134], lanes: { red: -1, black: 1 }, slots: D.high - D.low + 1, max: phone ? 38 : 62, end: phone ? 11 : 20, gap: phone ? 4 : 8 });
+    const low = t.H < 500 && t.W > t.H, wide = !low && t.W > t.H && t.W >= 700, phone = low || t.W < 560, W = low ? t.W - 326 : wide ? t.W - 392 : t.W - 24, H = low ? t.H - 18 : wide ? t.H - 86 : t.H - (phone ? 268 : 330), pile = phone ? 52 : 84;          // (low: a phone on its side, everything but the table in a column beside it)
+    const P = TL.scene.ring({ W, H, seats, me, base: [seats === 2 ? Math.min(W, low ? 400 : phone ? 330 : 460) : phone ? 96 : 176, low ? 78 : phone ? 96 : 134], lanes: { red: -1, black: 1 }, slots: D.high - D.low + 1, max: phone ? 38 : 62, end: phone ? 11 : 20, gap: phone ? 4 : 8, middle: [pile * 2 + (phone ? 12 : 24), pile * 1.4 + (phone ? 32 : 34)] });
+    return Object.assign(P, { pile: Math.min(pile, (P.middle[2] - (phone ? 12 : 24)) / 2) });
   }
   // what the others did since your last turn (while somebody else is on turn, what the last one did)
   const news = t => { const v = t.view, d = (v.did || []).filter(x => x.what !== 'exchange'); return t.mine.includes(v.turn) ? d.filter(x => x.seat !== t.me) : d.slice(-1); };
@@ -45,7 +46,12 @@ const ZombieTable = (() => {
       { look: cls('base', turn ? 'turn' : '', out ? 'out' : '', own ? 'own' : ''), key: 'base-' + i, style: { '--c': D.colours[i][1], left: px(x - P.base[0] / 2), top: px(y - P.base[1] / 2), width: px(P.base[0]), height: px(P.base[1]) } });
   }
 
-  // ---------------- your hand, the two decks and what the chosen card can do ----------------
+  // the two decks lie in the middle, between everybody; tap one to draw from it (Patrick, December 31, 2026). The ones you may draw from now have a gold edge
+  function decks(t, P) {
+    const v = t.view, deck = c => t.button('', { look: cls('deck', c), tap: 'draw-' + c, label: `Draw a ${c} card`, key: 'deck-' + c, kids: [back(t, c, 'pile', { key: c + '-deck', piece: c + '-deck' }), t.text(String(items(v, c + '-deck').length), 'left')] });
+    return t.row([deck('black'), deck('red')], { look: 'decks', key: 'decks', style: { left: px(P.middle[0]), top: px(P.middle[1]), '--card': px(P.pile) } });
+  }
+  // ---------------- your hand and what the chosen card can do ----------------
   function told(t) {
     const all = t.view.did || [], L = t.view.last && t.view.last.what === 'draw' && all.length ? all[all.length - 1] : t.view.last; if (!L) return ' ';          // (a card drawn is no news while there is something to tell)
      const n = t.names[L.seat], y = you(n), v = (a, b) => `${n} ${y ? a : b}`;
@@ -67,14 +73,13 @@ const ZombieTable = (() => {
   const idle = (t, p) => { const c = E.colour(p), b = E.jackAt(t.view, t.me, c); return b === null ? 'There is no Worksite left for this Jack.' : `This Jack clears the ${c} Worksite into ${whose(t.names[b])} base, but it is empty.`; };
   function hint(t) {
     const v = t.view, mine = t.mine.includes(v.turn), p = chosen(t); if (!mine) return told(t);
-    if (v.phase === 'draw') return (v.last && !t.mine.includes(v.last.seat) ? told(t) + '. ' : '') + 'Draw a red or a black card.';
+    if (v.phase === 'draw') return (v.last && !t.mine.includes(v.last.seat) ? told(t) + '. ' : '') + 'Tap a deck to draw.';
     if (!p) return 'Tap a card to play it.'; if (E.isAce(p)) return 'An Ace can only finish a bridge.'; if (E.site(v, t.me, p) || E.match(v, t.me, p) || E.jackHits(v, t.me, p)) return ' ';
     return E.isJack(p) ? idle(t, p) : E.active(v, t.me, E.colour(p)) === null ? 'Every enemy leader of this colour is gone.' : 'This number is in your Worksite already.';
   }
   function hand(t) {
-    const v = t.view, deck = c => t.button('', { look: cls('deck', c), tap: 'draw-' + c, label: `Draw a ${c} card`, key: 'deck-' + c, kids: [back(t, c, 'pile', { key: c + '-deck', piece: c + '-deck' }), t.text(String(items(v, c + '-deck').length), 'left')] });
-    const held = items(v, at('hand', t.me)).filter(seen).slice().sort((a, b) => (E.colour(a) === 'red' ? 1 : 0) - (E.colour(b) === 'red' ? 1 : 0) || E.rank(a) - E.rank(b)), can = v.phase === 'play' && t.mine.includes(v.turn);
-    return t.col([t.text(hint(t), 'hint'), t.row([deck('black'), t.row(held.map(p => card(t, p, cls('held', can ? 'can' : '', chosen(t) === p ? 'sel' : ''), can ? { run: () => { t.v.pick = t.v.pick === p ? null : p; } } : {})), 'cards'), deck('red')], 'hand'), deeds(t)], 'dock');
+    const v = t.view, held = items(v, at('hand', t.me)).filter(seen).slice().sort((a, b) => (E.colour(a) === 'red' ? 1 : 0) - (E.colour(b) === 'red' ? 1 : 0) || E.rank(a) - E.rank(b)), can = v.phase === 'play' && t.mine.includes(v.turn);
+    return t.col([t.text(hint(t), 'hint'), t.row(held.map(p => card(t, p, cls('held', can ? 'can' : '', chosen(t) === p ? 'sel' : ''), can ? { run: () => { t.v.pick = t.v.pick === p ? null : p; } } : {})), 'cards'), deeds(t)], 'dock');
   }
   // the end of a match: who captured whom, card by card (Patrick, December 29, 2026)
   function podium(t) {
@@ -85,7 +90,7 @@ const ZombieTable = (() => {
     const v = t.view, me = t.me < 0 ? 0 : t.me, P = plan(t, v.seats, me), all = [...Array(v.seats).keys()], mine = t.mine.includes(v.turn), done = v.phase === 'scored' || v.phase === 'over', name = t.names[v.turn], first = done && v.places[0];
     return t.screen([
       t.bar([t.menuButton('menu'), t.title(done ? 'The match is over' : mine ? (you(name) ? 'Your turn' : name + '’s turn') : name + ' is thinking…', { look: 'say', note: `Match ${v.match} · first to ${D.wins}` }), t.button('Discards', { look: 'heap', open: 'heap' })]),
-      t.box([all.flatMap(i => E.COLOURS.flatMap(c => track(t, P, i, c))), all.map(i => base(t, P, i)), done ? podium(t) : null], { look: 'field n' + v.seats, style: { width: px(P.W), height: px(P.H) } }),
+      t.box([all.flatMap(i => E.COLOURS.flatMap(c => track(t, P, i, c))), all.map(i => base(t, P, i)), done ? null : decks(t, P), done ? podium(t) : null], { look: 'field n' + v.seats, style: { width: px(P.W), height: px(P.H) } }),
       done ? t.col([t.title(you(t.names[first]) ? 'You win the match!' : t.names[first] + ' wins the match!', 'won'), 
         v.phase === 'over' ? t.row([t.button('Play again', { look: 'go', do: 'again' }), t.button('Main menu', { do: 'home' })], 'deeds') : t.row([t.button('Next match', { look: 'go', tap: 'next' })], 'deeds')], 'dock') : hand(t),
     ], { look: 'play' });
@@ -111,7 +116,7 @@ const ZombieTable = (() => {
   // ---------------- the pop-ups ----------------
   const how = n => `# How to play Zombie Force 2
 Build bridges into the other bases and capture their leaders before they capture yours.
-- **Your turn**: draw a red or a black card, then play or discard one. You always end with two cards.
+- **Your turn**: tap the red or the black deck in the middle to draw a card, then play or discard one. You always end with two cards.
 - **Build**: put a card (2 to 10) in your Worksite of its colour. Red goes to the right, black to the left.
 - **A bridge** is a straight of ${D.straight[n]} cards with ${n} players (${[2, 3, 4].map(k => `${D.straight[k]} with ${k}`).join(', ')}). It captures the leader of that colour, and your Worksite moves on to the next base. The player there builds on it too: whoever finishes it first gets the leader.
 - **Defend**: throw a card away to remove the same number and colour from a Worksite into your own base.

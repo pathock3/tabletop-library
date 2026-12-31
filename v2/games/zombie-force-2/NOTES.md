@@ -8,6 +8,10 @@ Patrick's bridge-building card game with a standard deck, from his rulebook (a f
 
 **The arrangement of the cards is part of the game** (Patrick, December 29, 2026: "the way that they're arranged is really important to the game"). Everybody's base is a corner of the table, you at the bottom, with two tracks side by side between neighbours: mine to you and yours to me. All bridges together form a triangle with three players and a square with four. The engine lays it out (`TL.scene.ring`, `t.spread`, `t.playing`: `v2/engine/scene-cards.js`). A track has a place for every number, 2 beside the player whose it is and 10 farthest from them (Patrick, the same day), so Resources lie in order and in plain sight; a finished bridge spreads its straight from base to base.
 
+**Both decks lie in the middle**, between everybody, and a tap on one draws from it (Patrick, December 31, 2026: "the idea of like putting the deck of cards into the center of the table sounds great. So then if you're going to draw from one, you would tap the deck"). The decks you may draw from have a gold edge, and the line above your hand says to tap one. The ring keeps that room free (`middle`). The room beside your hand went to bigger cards and a bigger table.
+
+**A phone on its side** has the table on the left, as high as the screen, and the rest in a column beside it; before December 31, 2026 the cards were far too big for the tracks there and the main menu ran off the screen.
+
 He remembers that you cannot build on the bridge of the player across from you: "they're like parallel tracks". That is how the rulebook has it too: theirs is the other colour. What the rulebook does let you do is cross your own bridge and go on building beyond it, on the next track of the same colour, together with the player who starts there.
 
 ## Calls where the rules are silent (Patrick may change any of them)

@@ -55,6 +55,11 @@ test('table layouts: cards arranged in any way: a row that fits, a fan, a line, 
     const R = S.ring({ W: 800, H: 800, seats: n, me: 1, base: [120, 100], lanes: { red: -1, black: 1 }, slots: 5 }); assert.ok(R.at(1)[1] > 700, 'you at the bottom'); if (n > 2) assert.ok(R.at(2)[0] < R.at(1 + n - 1)[0], 'the next one clockwise on your left');
     const L = [...Array(n).keys()].flatMap(i => [R.lane('red', i), R.lane('black', i)]); for (const a of L) { assert.ok(a.card > 20 && a.length > 100); assert.ok(L.every(b => a === b || Math.hypot(a.mid[0] - b.mid[0], a.mid[1] - b.mid[1]) >= Math.min(a.thick, b.thick)), 'no two lanes lie over each other'); }
     assert.deepEqual([R.lane('red', 0).from, R.lane('black', 0).from], [1, n - 1]);
+    // room kept free in the middle: nothing lies in it, and the cards only get smaller when they must
+    if (n < 6) for (const [W, H, base, mid] of [[800, 800, [120, 100], [190, 150]], [378, 590, [96, 96], [116, 105]], [548, 384, [96, 78], [116, 105]]]) {
+      const M = S.ring({ W, H, seats: n, base: n === 2 ? [330, base[1]] : base, lanes: { red: -1, black: 1 }, slots: 5, max: 60, end: 11, middle: mid }), free = quad(M.middle, ...mid, 0); assert.ok(M.middle[2] >= mid[0], `${W}x${H}, ${n} players: ${M.middle[2]} wide`);
+      for (const i of Array(n).keys()) { assert.ok(apart(free, quad(M.at(i), ...M.base, 0)), 'no base in the middle'); for (const c of ['red', 'black']) { const k = M.lane(c, i); assert.ok(k.card > 12 && apart(free, quad(k.mid, k.length, k.thick, k.turn)), `${W}x${H}, ${n} players: ${c} ${i} is clear of the middle`); } }
+    }
   }
 });
 test('table layouts: what everybody has at the end (t.podium): the last row first, the winner at the end, its pieces one after another', () => {
