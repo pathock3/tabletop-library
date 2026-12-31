@@ -137,7 +137,8 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
   }
   function labScreen(t) {
     const presets = t.keep('presets', []), note = t.keep('note', ''), drop = i => presets.filter((_, k) => k !== i);
-    const savePreset = () => { const name = (t.v.preset || '').trim() || 'Preset ' + (presets.length + 1); t.save('presets', presets.concat({ name, rules: clone(edits(t)), note })); t.v.preset = ''; t.toast('Saved “' + name + '”', 1600); };
+    const savePreset = () => { const name = (t.v.preset || '').trim() || 'Preset ' + (presets.length + 1); t.save('presets', presets.concat({ name, rules: clone(edits(t)), note: t.keep('note', '') })); t.v.preset = '';          // (the note as it stands now: typing one does not draw the page again)
+      t.toast('Saved “' + name + '”', 1600); };
     return t.screen([
       t.row([back(t), t.title('Rules Lab'), btn(t, 'Reset to 2022', { run: () => t.save('rules', {}), off: !changed(t) }, 'sm alt')], 'top'),
       t.scroll([
