@@ -32,6 +32,7 @@ Nobody throws away a card that can build, defend or clear something (Patrick, De
 - **What the others did since your last turn**: the cards that came have a gold edge, and so has every track that changed; it stays until your turn is over. The line under the table keeps saying what was played while the next one draws.
 - **A number that would finish a bridge** stands out in its Worksite, yours and the ones into your base.
 - **A Jack or an Ace that can do nothing now** says where it would work.
+- **When nobody at the table is still in the match**, the computers play about twice as fast.
 
 ## The end of a match
 

@@ -16,7 +16,7 @@ const ZombieForceGame = (() => {
     isOver: s => s.phase === 'over',
     result: s => (s.phase === 'over' ? { winners: [s.places[0]] } : null),
     resultText: (s, names) => ({ title: names[s.places[0]] + ' won', lines: s.places.map(i => `${names[i]}: ${s.wins[i]} ${s.wins[i] === 1 ? 'match' : 'matches'}`) }),
-    bots: ZombieBots, botWait: s => (s.phase === 'draw' ? 700 : 1300),
+    bots: ZombieBots, botWait: s => (s.phase === 'draw' ? 700 : 1300) * (s.people.every(i => s.out.includes(i)) ? .5 : 1),          // (quicker when every person is out and only watches)
     score: (s, seat) => s.wins[seat] * 10 + E.taken(s, seat),          // (only for the fairness tool)
     undoStops: TL.changed(s => [s.rng, s.turn, s.match, s.phase === 'draw']),          // (a card drawn, or your turn over)
     sounds: { draw: 'draw', build: 'place', defend: 'flip', jack: 'flip', exchange: 'draw', discard: 'flip', next: 'shuffle' },
