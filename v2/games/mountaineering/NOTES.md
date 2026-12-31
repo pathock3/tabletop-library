@@ -22,6 +22,10 @@ Patrick's push-your-luck climb. From his "Mountaineering Rulebook" (January 2019
 - **Alone**: the game counts your turns.
 - The sheet's other tab ("weather", one table for the whole mountain) looks like the earlier version and is not used. The 7 Wonders coin of the components is taken as the fatigue marker.
 
+## Computer players
+
+Easy is glad to stop in a camp and often climbs on tired; Medium stops when it is tired and the weather is bad, or in a camp when it is tired; Hard works out where each choice leaves it. Two at the table: Medium wins 73 in 100 against Easy (97 before December 31, 2026, when Easy stopped or went on at random; Claude's overnight review), Hard 64 in 100 against Medium. With Medium players the winner needs about 16 turns alone, 10 with three, 9 with four and 7 with eight.
+
 ## What the table tells (December 31, 2026, Claude's overnight review)
 
 - **The risk before you choose**: once the climber is tired, a number that makes them fall is a red "fall"; a number that ends at a star just in time shows the star, one that reaches the peak its flag. The line at the top names where a fall ends, Back to camp the camp it goes to.

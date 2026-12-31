@@ -1,6 +1,6 @@
 /* =====================================================================
    Mountaineering: the computer players. They know the weather tables and the die that lies there, nothing else (nor does anybody).
-   Easy goes on or stops as it likes; Medium stops when it is tired and the weather is bad, or has reached a camp tired; Hard works out where each choice leaves it.
+   Easy is glad to stop in a camp, and often climbs on when it is tired; Medium stops when it is tired and the weather is bad, or has reached a camp tired; Hard works out where each choice leaves it.
    ===================================================================== */
 const ClimbBots = (() => {
   const D = GAME_DATA, E = Climb, find = (moves, name) => moves.find(m => m.move === name) || moves[0];
@@ -12,7 +12,7 @@ const ClimbBots = (() => {
     return on;
   }
   return {
-    easy: (v, seat, moves, random) => (moves.length < 2 ? moves[0] : find(moves, random.next() < .6 ? 'climb' : 'retreat')),
+    easy: (v, seat, moves, random) => find(moves, moves.length > 1 && random.next() < (E.map(v)[E.at(v, seat)].camp ? .6 : v.fatigue ? .3 : .08) ? 'retreat' : 'climb'),
     medium: (v, seat, moves) => find(moves, moves.length > 1 && v.fatigue && (v.die === 'red' || E.map(v)[E.at(v, seat)].camp) ? 'retreat' : 'climb'),
     hard: (v, seat, moves) => { const pos = E.at(v, seat); return find(moves, moves.length > 1 && chances(v)(pos, v.fatigue, v.die) <= E.back(v, pos) ? 'retreat' : 'climb'); },
   };
