@@ -289,3 +289,10 @@ test('a card you got from Bill or the Dojo does not come back into the wild with
   s.phase = 'result'; s.visitors = ['bill']; s.res = { win: true, node: 'V_bill', bill: true, visitor: 'bill', pick: [{ id: mine, sh: 0 }], have: [] }; assert.ok(E.apply(s, { t: 'take', i: 0 }).ok);
   E._t.releaseTeam(s, tid, true); const wild = Object.values(s.decks).flat(); assert.ok(!wild.includes(mine)); if (theirs) assert.ok(wild.includes(theirs));
 });
+test('Charizard burns the last card on the table: whoever still has Pokémon waiting sends them in, and the fight goes on', () => {
+  for (const wait of [1, 0]) {
+    const f = field([L], ['Charizard']); f.b.fcols = true; f.b.nOut = 1; f.b.hcards = {}; f.b.sendLeft = wait; f.b.rsv = [[{ id: idOf(DR), sh: 0 }], []]; f.me[0].hp = 1; f.me[0].arr = 2; f.foe[0].arr = 1; E._t.startRound(f.s);
+    assert.ok(f.me[0].ko); assert.equal(f.b.out, wait ? null : 'gm'); assert.ok(f.do({ t: 'next' }).ok); if (!wait) { assert.equal(f.s.phase, 'result'); continue; }
+    assert.equal(f.b.stage, 'place'); const h = f.b.hand[0][0]; assert.ok(f.do(Object.assign({ t: 'place', side: 0, uid: h }, E.slotsFor(f.b, 0)[0])).ok); assert.ok(f.do({ t: 'ready' }).ok); assert.equal(f.b.stage, 'assign'); assert.equal(E.living(f.b, 0).length, 1);
+  }
+});

@@ -438,7 +438,7 @@ const Engine = (() => {
     const b = s.battle;
     arrivals(s, b); settle(s, b);
     const h0 = living(b, 0).length, g0 = living(b, 1).length;
-    if (!h0 || !g0) { b.stage = 'resolved'; b.events = []; b.out = g0 && !h0 ? 'gm' : h0 && !g0 ? 'hero' : 'gm'; return; }     // a burn on entry can end it before a die is thrown
+    if (!h0 || !g0) { const h = h0 + rsvN(b, 0), g = g0 + rsvN(b, 1); b.stage = 'resolved'; b.events = []; b.out = h && g ? null : h && !g ? 'hero' : 'gm'; return; }     // a burn on entry can end it before a die is thrown (unless others are waiting: they come in first)
     b.round++; b.stage = 'assign'; b.events = []; b.asg = [{}, {}]; b.gmReady = false; b.pools = []; b.out = null; b.again = [{}, {}];
     if (b.round === 1) b.units.forEach(u => { if (u.ko || !has(u, 'ditto') || u.copied) return; if (u.side === 0) { if (dittoPick(b, u)) (b.copyAsk = b.copyAsk || []).push(u.uid); } else { const t = dittoPick(b, u); if (t) dittoCopy(b, u, t); } });
     nidoMax(b); b.units.forEach(u => { if (!u.ko) u.shield = shieldMax(b, u); });
