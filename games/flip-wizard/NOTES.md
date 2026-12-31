@@ -1,0 +1,48 @@
+# Flip Wizard
+
+A real-time memory duel for two by Robert Warmka and Patrick. Built December 27, 2026 from the "Flip Wizard Rulebook" (Google Drive, last updated December 2022).
+
+## How it is built
+
+- `data.js` every number: the cards, the health, the time, what is left over does, how much each computer wizard remembers. `rules.js` the rules; `bots.js` the computer wizards. No card that lies face down is in what a seat may see (`viewFor`).
+- Both wizards act at once (`atOnce`), so there is no Undo. Two people at one iPad each have half of it, face to face: the engine's split screen draws `table.js` twice.
+- The minute runs on the screen (`tick`), on every device; the one that drives the game ends it with the move `time`.
+- `pieces.js` holds the drawings of the four symbols, for the screen and for the cards.
+
+## What the rulebook decides
+
+- 25 of your cards face up in a 5 by 5 grid; 60 seconds, "you may adjust this timer" (30, 60 or 90 on the main menu).
+- Four symbols, each with an arrow; one row or column after the other, never back; a wrong card ends that symbol for you.
+- Swords against shields, fireballs against force fields. Left over: swords, fireballs and shields 1 damage each, force fields 2 health each. Then shuffle everything and go again.
+- No health left: you lose. Both: both lose, and whoever is most below nothing lost most.
+- Handicap: 1 less health after a win, 2 after two in a row, back to 0 after a loss.
+
+## Readings of ours, until they say otherwise
+
+**Confirmed by Patrick, December 27, 2026 ("Keep them all"):** 42 cards and 42 health; a wrong card stays in sight until the next flip and then lies face down again; healing can go above the starting health; the handicap is on unless turned off. The rest of this list is still ours.
+
+- **Cards**: the rulebook says "set of 36" but its list adds up to 42 (36 singles and 6 doubles) and says it is "out of date with the printed copy". We use the list: 42 each.
+- **Health** is "equal to the number of cards per player": 42.
+- A wrong card stays in sight, marked red, until your next flip, then lies face down again. Right cards stay up.
+- On a screen the cards turn down by themselves when the time is up, or when both wizards say they are ready; nothing is discarded. You can turn single cards down while you memorise, to test yourself.
+- All four pairs are shown at once, when the cards are down. There is no time limit while you flip.
+- Damage and healing count at the same moment. Healing can take you above where you started.
+- After a game that both lose, the handicap starts again from 0.
+
+## What the computers say (December 27, 2026)
+
+A game lasts about 7 rounds (3 to 14) between equal wizards. Each level beats the one below it every time (60 of 60). Easy remembers 40% of its cards, Medium 62%, Hard 85%; all remember a few wrongly.
+
+## Claude's overnight review (December 31, 2026)
+
+- In the first 0.6 seconds after the cards turn down, after the next symbol comes up and after the battle appears, a tap does nothing (`early` in `table.js`). Before, a tap to test yourself as the time ran out turned a card for real, and a double tap on Done with these skipped the next symbol too.
+- The last five seconds of the minute tick, and the number beats from ten on.
+- The computer flips a card every 1.1 seconds, and every 0.45 once you are done with that symbol and only wait.
+- When your wrong card brings up the next symbol, the line above the cards says "Wrong card!" first.
+- How strong the computers are, against an imagined person who remembers a share of the 25 cards and 6% of the rest wrongly (200 games each): with 45% you beat Easy 83% of the time; with 60% Medium 29%, with 75% Medium 85%; with 95% Hard 55%. So each level stands about right and none was changed. The longest usual games are weak memories against Easy: 10 to 12 rounds.
+- With two people at one iPhone the battle has no room for the cards: there it shows only the four lines (`t.H < 560`). On an iPad the cards stay.
+- The handicap goes on with Play again. A game started from the main menu begins without it, in every way to play.
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: sparks. A right card crackles, a wrong one fizzles; then steel, fire and force, whichever were in the battle. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.

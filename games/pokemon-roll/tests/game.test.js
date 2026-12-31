@@ -1,0 +1,467 @@
+// Pokémon Roll! rebuilt on the engine: whole recorded campaigns, the table, fair Undo, earlier saves, its pieces and its screens.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('vm');
+const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
+const { golden } = require('../../../tests/golden');
+const { page, skip, later, tap, button } = require('../../../tests/pages');
+
+const TL = loadToolkit();
+for (const f of ['data', 'rules', 'bots', 'pieces', 'kanto', 'places', 'art', 'theme', 'table', 'game']) vm.runInThisContext(read(`games/pokemon-roll/${f}.js`), { filename: `games/pokemon-roll/${f}.js` });
+const L = vm.runInThisContext('({ GAME_DATA, Engine, Bots, PokemonRollGame, PokemonRollPieces })');
+const { PokemonRollGame: G, GAME_DATA: D } = L;
+
+const plain = x => JSON.parse(JSON.stringify(x));
+const LV = ['easy', 'normal', 'master'];
+const starts = (t, who) => { D.rules.starts = who; t.after(() => { D.rules.starts = 'random'; }); };          // against a trainer it is luck who puts down the first card: here always one of the two, for the length of one test
+
+function theirs(s) { for (let k = 0; k < 200; k++) { const r = TL.apply(G, s, 0, { move: 'their' }); if (!r.ok) return s; s = r.state; } throw new Error('their turn did not end'); }
+
+golden('pokemon-roll', G, { 'campaigns with the computer in your seat': { seeds: 3, play(seed, note) {
+  const ai = LV[seed % 3], level = LV[(seed + 1) % 3 || 1], starter = D.starters[seed % D.starters.length].key;
+  let s = TL.apply(G, TL.newGame(G, { seed, options: { ai } }), 0, { move: 'act', args: { a: { t: 'start', starter } } }).state, k = 0;
+  note(s, s.g);
+  for (; k < 20000 && s.g.phase !== 'won'; k++) { const r = TL.apply(G, s, 0, { move: 'auto', args: { level } }); assert.ok(r.ok, r.error); s = theirs(r.state); note(s, s.g); }          // (never Easy in your seat: against Hard computers that can go on for ever)
+  if (s.g.res) s = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'done' } } }).state;          // (the last result is read, then the game is over)
+  assert.ok(G.isOver(s), 'seed ' + seed + ' finished after ' + k + ' steps');
+  const more = TL.apply(G, s, 0, { move: 'keepgoing' });
+  assert.ok(more.ok && !G.isOver(more.state) && more.state.g.phase === 'map', 'Keep playing goes back to the map');
+} } });
+
+// every legal move with a gesture: a tap, drag or button names something that is on the table right now
+function onTable(v, ui) {
+  const pieces = new Set([].concat(...Object.values(v.zones).map(z => z.items), ...Object.values(v.attached || {})));
+  const zones = new Set(Object.keys(v.zones)), lanes = (v.zones.field || {}).lanes || [];
+  const target = t => zones.has(t) || pieces.has(t) || (/^place:/.test(t) && v.places && v.places[t.slice(6)]) || (/^slot:field:(\d+):[01]$/.test(t) && +t.split(':')[2] < lanes.length) || (/^gap:field:(\d+)$/.test(t) && +t.split(':')[2] <= lanes.length);
+  if (ui.button !== undefined) return true;
+  if (ui.tap !== undefined) return !!target(ui.tap);
+  if (ui.drag !== undefined) return pieces.has(ui.drag) && !!target(ui.to);
+  return true;
+}
+
+test('the same rules for people: random taps, drags and buttons are all taken, each names something on the table, and the game goes on', () => {
+  let n = 0; const kinds = {};
+  for (let seed = 1; seed <= 6; seed++) {
+    const pick = TL.random({ rng: TL.seedFrom('taps' + seed) });
+    let s = TL.newGame(G, { seed, options: { ai: LV[seed % 3] } });
+    for (let k = 0; k < 900 && !G.isOver(s); k++) {
+      const ms = TL.legalMoves(G, s, 0), v = G.viewFor(s, 0), ui = ms.filter(m => m.ui);
+      assert.ok(ms.length, 'seed ' + seed + ' step ' + k + ': something to do');
+      for (const m of ui) assert.ok(onTable(v, m.ui), 'seed ' + seed + ' step ' + k + ': ' + JSON.stringify(m.ui) + ' is on the table');
+      assert.equal(typeof G.banner(v), 'string');
+      // mostly what a person might tap (fleeing now and then), sometimes the computer's choice so the campaign moves on
+      const people = ui.filter(m => !(m.args.a && m.args.a.t === 'forfeit') || pick.next() < 0.05);
+      const mv = people.length && pick.next() < 0.7 ? people[pick.int(0, people.length - 1)] : ms.find(m => m.move === 'auto') || ms[0];
+      const r = TL.apply(G, s, 0, mv); assert.ok(r.ok, 'seed ' + seed + ' step ' + k + ': ' + JSON.stringify(mv.args) + ' ' + r.error);
+      s = r.state; n++; const t = mv.move === 'act' ? mv.args.a.t : mv.move; kinds[t] = (kinds[t] || 0) + 1;
+      assert.equal(new Set(s.g.coll.map(c => c.uid)).size, s.g.coll.length, 'no card twice');
+      assert.ok(s.g.coll.length >= 1);
+    }
+  }
+  for (const t of ['start', 'go', 'place', 'their', 'rollseen', 'assign', '_go', 'beat', 'skip', 'next', 'take', 'pickup', 'rearrange', 'reroll', 'done']) assert.ok(kinds[t] > 0, t + ' was played: ' + JSON.stringify(kinds));
+  assert.ok(n > 3000);
+});
+
+test('a round is played back on the table: health counts down card by card, and Skip shows the end', () => {
+  let s = TL.newGame(G, { seed: 11 }), seen = 0;
+  for (let k = 0; k < 3000 && seen < 5; k++) {
+    const ms = TL.legalMoves(G, s, 0), beat = ms.find(m => m.move === 'beat');
+    if (beat && s.pb.n === 0) {
+      const b = s.g.battle, v0 = G.viewFor(s, 0);
+      for (const u of b.units.filter(x => !x.gone && !x.recalled && b.before[x.uid] !== undefined && !(v0.statuses[`x`]))) {
+        const p = Object.keys(v0.statuses).find(q => q.endsWith('#' + (100000 + u.uid * 2 + (u.sh ? 1 : 0))) && q.startsWith(L.PokemonRollPieces.pieceId(u.id)));
+        if (p && v0.statuses[p][0].name.startsWith('♥')) assert.equal(v0.statuses[p][0].name, '♥ ' + Math.max(0, b.before[u.uid]) + '/' + u.max, 'before the play-back: health as the round began');
+      }
+      assert.ok(ms.some(m => m.move === 'skip'));
+      const r = TL.apply(G, s, 0, ms.find(m => m.move === 'skip')); assert.ok(r.ok); s = r.state;
+      const v1 = G.viewFor(s, 0);
+      for (const u of s.g.battle.units.filter(x => !x.gone && !x.recalled && !x.ko)) { const p = Object.keys(v1.statuses).find(q => q.endsWith('#' + (100000 + u.uid * 2 + (u.sh ? 1 : 0)))); if (p) assert.equal(v1.statuses[p][0].name, '♥ ' + Math.max(0, u.hp) + '/' + u.max, 'after Skip: health now'); }
+      seen++; continue;
+    }
+    const mv = ms.find(m => m.move === 'auto' && m.args.level === 'master') || ms.find(m => m.move === 'their') || ms[0];
+    s = TL.apply(G, s, 0, mv).state;
+  }
+  assert.equal(seen, 5);
+});
+
+test('a trainer fight: you may use as many Pokémon as they have, all the way through, also when only they sent in a new one', () => {
+  let only = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    let s = TL.apply(G, TL.newGame(G, { seed, options: { ai: 'normal' } }), 0, { move: 'act', args: { a: { t: 'start', starter: D.starters[seed % D.starters.length].key } } }).state;
+    for (let k = 0; k < 1500 && s.g.phase !== 'won'; k++) {
+      const b = s.g.battle; if (b && b.cap0 != null) { const mine = b.units.filter(u => u.side === 0 && !u.recalled && !u.gone).length + b.rsv[0].length + (b.stage === 'place' ? b.hand[0].length : 0); assert.ok(mine >= b.cap0, `seed ${seed}: ${mine} of yours left to use in a fight for ${b.cap0}`); if (b.refill && !b.refillSent) only++; }
+      let r = TL.apply(G, s, 0, { move: 'their' }); if (!r.ok) r = TL.apply(G, s, 0, { move: 'auto', args: { level: 'normal' } }); if (!r.ok) break; s = r.state;
+    }
+  }
+  assert.ok(only > 0, 'it happened that only they sent one in');
+});
+test('the cards to choose from come right after each other, however many there are', () => {
+  const T = vm.runInThisContext('PokemonRollTable'), ids = Object.values(L.Engine.CARDS).filter(c => c.loc === 1).map(c => c.id).slice(0, 4), g = TL.apply(G, TL.newGame(G, { seed: 5 }), 0, { move: 'act', args: { a: { t: 'start', starter: D.starters[0].key } } }).state.g;
+  Object.assign(g, { phase: 'result', res: { win: true, node: 'L1', pick: ids.map(id => ({ id, sh: 0 })) } }); const t = { v: {}, view: { g }, drives: true }; let ms = 0, n = 0; for (let q; (q = T.cue(t)) && n < 9; n++) { ms += q.ms; q.run(t); }
+  assert.equal(n, 3); assert.ok(ms < 700, 'four cards are there in ' + ms + ' ms');
+  g.starter = 'pikachu'; g.res = { win: true, node: 'L1', evolve: 5 }; t.v = {}; const q = T.cue(t); assert.ok(q.ms < 300, 'and both ways to evolve'); q.run(t); assert.equal(T.cue(t), null);
+});
+test('the other side puts its cards down one at a time (a move the table makes itself), and its dice stay hidden until the round is shown', () => {
+  let s = TL.newGame(G, { seed: 3 }), theirMoves = 0, hidden = 0;
+  for (let k = 0; k < 1500 && !G.isOver(s); k++) {
+    const ms = TL.legalMoves(G, s, 0), th = ms.find(m => m.move === 'their');
+    if (th) { assert.equal(ms.length, 1, 'nothing else to do while they place'); assert.ok(th.ui.auto > 0); theirMoves++; }
+    const b = s.g.battle;
+    if (b && b.stage === 'assign') { const v = G.viewFor(s, 0); assert.ok(!Object.keys(v.dice).some(p => +p.split('#')[1] > 10), 'their dice are not shown while you give out yours'); hidden++; }
+    s = TL.apply(G, s, 0, ms.find(m => m.move === 'auto') || ms[0]).state;
+  }
+  assert.ok(theirMoves > 10 && hidden > 10);
+});
+
+test('once they put a card down yours are locked in, and only what you sent out since can be moved; Brock\u2019s line, and Misty and Surge hold their best back', t => { starts(t, 'them');
+  const go = (s, a) => { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); return r.state; };
+  let s = go(his(HIS.length), { t: 'go', node: 'B1' }); assert.ok(s.g.battle.allOut); assert.match(L.Engine.sigLine(s.g.battle, s.g.battle.sigId), /my signature Pok\u00e9mon/);
+  const no = a => assert.ok(!TL.apply(G, s, 0, { move: 'act', args: { a } }).ok), at = () => s.g.battle.cols.map(c => c[0]);
+  s = theirs(s); assert.equal(s.g.battle.cols.length, 1, 'one card on an empty table'); s = go(s, { t: 'place', side: 0, uid: 1, join: 0 }); const one = at()[0]; s = go(s, { t: 'rearrange', side: 0, uid: one, at: 1 }); assert.equal(at()[1], one, 'they have not answered yet: it may move');
+  s = go(s, { t: 'place', side: 0, uid: 2, join: 0 }); s = theirs(s); const two = at()[0]; no({ t: 'rearrange', side: 0, uid: one, join: 0 }); no({ t: 'pickup', uid: two }); assert.ok(!TL.legalMoves(G, s, 0).some(m => m.args && m.args.a && m.args.a.t === 'rearrange'), 'Brock has shown his second: the matchups are set');
+  const later = plain(s); later.g.battle.fresh = [two]; assert.ok(!TL.apply(G, later, 0, { move: 'act', args: { a: { t: 'rearrange', side: 0, uid: two, join: 1 } } }).ok, 'a new one does not swap with one that is locked in');
+  s = go(s, { t: 'ready' }); assert.equal(s.g.battle.stage, 'assign');
+  for (const id of ['B2', 'B3']) assert.deepEqual([D.trainers[id].n, D.trainers[id].out], [3, 2]);
+});
+
+test('a lone card with one place to go goes down by itself, unless you just took it back', () => {
+  let s = TL.newGame(G, { seed: 21 }), auto = 0, held = 0;
+  for (let k = 0; k < 3000 && auto < 3; k++) {
+    const ms = TL.legalMoves(G, s, 0), a = ms.find(m => m.ui && m.ui.auto && m.args.a && m.args.a.t === 'place');
+    if (a) { auto++; const r = TL.apply(G, s, 0, a); assert.ok(r.ok); const up = TL.legalMoves(G, r.state, 0).find(m => m.args.a && m.args.a.t === 'pickup');
+      if (up) { const r2 = TL.apply(G, r.state, 0, up); assert.ok(r2.ok); assert.ok(!TL.legalMoves(G, r2.state, 0).some(m => m.ui && m.ui.auto && m.args.a && m.args.a.t === 'place'), 'taken back: it stays in your hand'); held++; } }
+    s = TL.apply(G, s, 0, ms.find(m => m.move === 'auto') || ms.find(m => m.move === 'their') || ms[0]).state;
+  }
+  assert.ok(auto >= 3 && held >= 1, auto + ' ' + held);
+});
+
+// Patrick's game of December 26, 2026, which stopped with an error: on the way to a battle the camera still showed a copy of the map while the battle was drawn again
+const HIS = [{ t: 'go', node: 'L2' }, 'their', { t: 'place', side: 0, uid: 1, join: 0 }, { t: 'ready' }, { t: 'rollseen' }, { t: 'reroll', side: 0, all: true }, { t: 'assign', side: 0, uid: 2, die: 0 }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: 'unassign', side: 0, uid: 2 }, { t: '_go' }, { t: 'next' }, { t: 'take', i: 0 }];
+
+test('fair Undo: what you have seen stands (a wild card, your dice, a round played), and Fight! may be taken back until you roll', () => {
+  const step = (s, a) => { const r = TL.apply(G, s, 0, typeof a === 'string' ? { move: a } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); return [r.state, G.undoStops(s, r.state, () => false)]; }, said = {};
+  let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } });
+  for (const a of HIS) { const [t, stop] = step(s, a), k = a.t || a; (said[k] = said[k] || new Set()).add(!!stop); s = t; }
+  const is = (k, v) => assert.deepEqual([...said[k]], [v], k);
+  is('go', false); is('their', true); is('place', false); is('ready', false); is('rollseen', true); is('reroll', true); is('assign', false); is('unassign', false); is('_autoassign', false); is('_go', true);
+});
+
+test('saves from earlier in December 2026 (the original game\'s own state, up to five of them) come over as they are', () => {
+  const { Engine: E, Bots: B } = L, o = E.newGame({ seed: 77, starter: D.starters[2].key, ai: 'master' });
+  for (let k = 0; k < 40; k++) { const a = B.heroStep(o, 'normal'); if (!a || !B.applyHero(o, a).ok) break; for (let g; (g = B.step(o, o.ai)); ) if (!E.apply(o, g).ok) break; }
+  o.slot = 2; o.at = 12345;
+  const x = G.importSave.convert(JSON.stringify(o));
+  assert.deepEqual(x.players, [{ kind: 'human', name: 'You' }]);
+  const want = plain(o); delete want.slot; delete want.at;
+  assert.deepEqual(plain(x.state.g), plain(E.repair(want)));
+  assert.deepEqual(G.importSave.key, ['save', 'save-2', 'save-3', 'save-4', 'save-5']);
+  assert.equal(G.saves, 'many'); assert.equal(G.slotsWere.n, 5); assert.equal(G.slotsWere.at(3), 'look-at:3');
+  const s = G.decode(JSON.parse(JSON.stringify(G.encode(x.state))));
+  assert.ok(TL.legalMoves(G, s, 0).length > 0, 'it plays on');
+  assert.throws(() => G.importSave.convert(JSON.stringify({ v: 1, phase: 'map' })), 'a save from another version is left alone');
+});
+
+test('a move the rules refuse is a refusal, not a crash', () => {
+  const s = TL.newGame(G, { seed: 9 });
+  assert.equal(TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter: 'nobody' } } }).ok, false);
+  const s2 = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter: D.starters[0].key } } }).state;
+  assert.equal(TL.apply(G, s2, 0, { move: 'act', args: { a: { t: 'go', node: 'no-such-place' } } }).ok, false);
+  assert.equal(TL.apply(G, s2, 0, { move: 'their' }).ok, false);
+  assert.equal(TL.apply(G, s2, 0, { move: 'beat' }).ok, false);
+});
+test('pieces (SPEC 3.8): every card on the card sheet is one physical card in its location\'s deck, with the map and ten dice', () => {
+  const { PokemonRollGame: G, PokemonRollPieces: P, GAME_DATA: D } = L;
+  assert.deepEqual(piecesProblems('pokemon-roll', G, P), []);
+  const ids = D.cardsPsv.trim().split('\n').map(l => l.split('|')[1].trim());
+  const cards = G.components.filter(c => c.kind === 'card' && !c.part);          // the card sheet's cards (the trainer cards are engine parts)
+  assert.equal(cards.length, ids.length, 'one card per line of the sheet');
+  const box = new Set(TL.components.copies(G.components).map(c => c.uid));
+  for (const id of ids) assert.ok(box.has(P.uidOf(id)), id + ' is a card in the box');
+  assert.equal(new Set(ids.map(P.uidOf)).size, ids.length, 'no two sheet ids are the same card');
+  for (const c of cards) {
+    const f = D.cardsPsv.trim().split('\n').map(l => l.split('|')).find(r => r[1].trim() === c.card);
+    assert.equal(c.hp, +f[6], c.id + ': health'); assert.equal(c.level, +f[4], c.id + ': level');
+    assert.deepEqual(c.moves, f.slice(9, 15).map(x => x.trim()), c.id + ': the six moves, Roll of 6 first');
+  }
+  const die = G.components.find(c => c.kind === 'die');
+  assert.equal(die.sides, 6); assert.equal(die.count, 2 * D.rules.maxDice);
+});
+
+test('pieces (SPEC 3.9): shiny stars, health counters, statuses, badges, trainer cards and a back per deck are engine parts', () => {
+  const { PokemonRollGame: G, GAME_DATA: D } = L, get = id => G.components.find(c => c.id === id), side = D.rules.locationMax;
+  const cards = G.components.filter(c => c.kind === 'card' && !c.part);
+  assert.equal(get('shiny').count, Math.ceil(cards.length * D.rules.shinyChance / 10) * 10);
+  assert.deepEqual(get('health').counter, { min: 0, max: Math.max(...cards.map(c => c.hp)) + D.rules.shinyHp, start: Math.max(...cards.map(c => c.hp)) + D.rules.shinyHp });
+  assert.equal(get('health').count, 2 * side);
+  for (const s of ['poison', 'stun', 'sleep', 'dodge', 'freeze', 'charge']) assert.equal(get(s).count, 2 * side, s);
+  const gyms = D.nodes.filter(n => n.gym), bosses = D.nodes.filter(n => n.kind === 'boss');
+  assert.equal(G.components.filter(c => c.id.startsWith('badge-')).length, gyms.length);
+  const trainers = G.components.filter(c => c.deck === 'trainers');
+  assert.equal(trainers.length, bosses.length);
+  assert.ok(trainers.every(c => c.image && c.image.startsWith('data:image/png')), 'every trainer card has the game\'s art');
+  // a back for each deck: every location deck, the starters and the trainers
+  const decks = new Set(G.components.filter(c => c.kind === 'card').map(c => c.deck));
+  for (const d of decks) assert.ok(G.components.filter(c => c.deck === d).every(c => c.back === 'back-' + d), d + ' has its own back');
+  assert.equal(decks.size, D.locations.length + 2);
+  assert.equal(G.components.filter(c => c.kind === 'die').length, 1, 'no coloured dice: no gym leader has a die colour');
+  assert.ok(!D.nodes.some(n => n.die && n.die.length));
+});
+
+test('its table, and the engine moves its buttons use', () => {
+  const L = G.table;
+  assert.ok(!G.look && L && L.screen && L.front && L.sheets.dex && L.sheets.slots, 'a layout of the engine\'s table with its main menu, Pokédex and saved games');
+  assert.equal(L.autoMoves, false); assert.equal(L.tips, false);
+  // what its buttons change besides the rules' actions are engine moves: the other trainers' level, a note read, Keep playing
+  let s = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'bulbasaur' } });
+  assert.equal(s.g.phase, 'map', 'a starter chosen on the main menu starts the game on the map');
+  assert.equal(TL.view(G, s, 0).g.seed, s.g.seed, 'the view carries the game for the table');
+  s = TL.apply(G, s, 0, { move: 'ai', args: { level: 'master' } }).state; assert.equal(s.g.ai, 'master');
+  s.g.notes.push('rivals'); s = TL.apply(G, s, 0, { move: 'clearnote' }).state; assert.equal(s.g.notes.length, 0);
+  assert.equal(TL.apply(G, s, 0, { move: 'keepgoing' }).ok, false, 'Keep playing only once Champion');
+});
+
+const his = n => { let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } }); for (const a of HIS.slice(0, n)) { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; } return s; };
+// that game as it stood after n of its moves, on the real page, carried on with
+async function onPage(n, state) {
+  const save = { app: 1, version: G.version, game: 'pokemon-roll-t1-abc', players: [{ kind: 'human', name: 'You' }], state: G.encode(state || his(n)) };
+  const p = await page('pokemon-roll', { 'tl2-pokemon-roll-file:t1-abc:save': JSON.stringify(save) }); p.w.eval(`GAME_DATA.rules.starts = '${D.rules.starts === 'random' ? 'them' : D.rules.starts}'`); p.$ = q => p.d.querySelector('.is-table ' + q); p.say = () => (p.$('.status') || {}).textContent || '';
+  tap(p, p.d.querySelector('[data-key=go]')); await later(700); await until(() => p.$('.prail, .phead, .maptop')); await later(60); return p;          // (on the map the camera comes closer first)
+}
+const until = async (f, ms = 4000) => { for (const t = Date.now(); Date.now() - t < ms; await later(20)) if (f()) return true; return false; };
+
+test('from the map into a battle, on the real page: the road closes, then the battle is there, and the map does not come back for a moment', { skip }, async () => {
+  const p = await onPage(HIS.length);
+  try {
+    tap(p, p.$('[data-key=at-L2]')); let back = false; assert.ok(await until(() => { if (p.$('[data-key=placing]') && p.d.querySelector('.tl-cam-copy')) back = true; return p.$('[data-key=placing]'); }), 'the battle is on the table');
+    await until(() => { if (p.d.querySelector('.tl-cam-copy')) back = true; }, 900); assert.ok(!back, 'no copy of the map over it');
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('a saved game: the camera comes closer to the map that is already there, nothing rolls out, and then those you have beaten are marked from left to right', { skip }, async () => {
+  const s = his(HIS.length); for (const id of ['B1', 'B2', 'B3', 'B4']) s.g.done[id] = true; s.g.notes = [];
+  const save = { app: 1, version: G.version, game: 'pokemon-roll-t1-abc', players: [{ kind: 'human', name: 'You' }], state: G.encode(s) }, p = await page('pokemon-roll', { 'tl2-pokemon-roll-file:t1-abc:save': JSON.stringify(save) }); p.$ = q => p.d.querySelector('.is-table ' + q);
+  try {
+    const rolls = [], animate = p.w.Element.prototype.animate; await later(300); p.w.Element.prototype.animate = function (k, o) { if (this.closest('.is-table') && this.classList.contains('mat-roll')) rolls.push(1); return animate.call(this, k, o); };
+    const marks = () => p.d.querySelectorAll('.is-table .place.done').length, seen = [];
+    tap(p, p.d.querySelector('[data-key=go]')); await later(500); assert.ok(p.$('[data-key=at-B1]'), 'the map'); assert.equal(marks(), 0, 'as the main menu has it'); assert.ok(!p.$('.maptop')); assert.ok(p.$('[data-key=at-B2] .lktag'));
+    tap(p, p.$('[data-key=at-B1]')); await later(60); assert.ok(p.$('[data-key=at-B1]'), 'a touch on the way in goes nowhere');
+    await until(() => { const n = marks(); if (seen[seen.length - 1] !== n) seen.push(n); return n === 4; }); assert.deepEqual(seen, seen.slice().sort()); assert.ok(seen.length > 2, 'one after another: ' + seen); await until(() => !p.$('[data-key=at-B2] .lktag')); assert.ok(p.$('.maptop')); assert.equal(rolls.length, 0, 'no fresh map'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('a trainer you tap is left alone on the table, and is one picture all the way to their place in the fight', { skip }, async () => {
+  const p = await onPage(HIS.length), $ = q => p.$(q); try {
+    const spot = { left: 200, top: 300, width: 156, height: 220 }, own = p.w.Element.prototype.getBoundingClientRect, r = q => Object.assign({ right: q.left + q.width, bottom: q.top + q.height, x: q.left, y: q.top }, q);
+    p.w.Element.prototype.getBoundingClientRect = function () { return this.dataset && this.dataset.key === 'at-B1' ? r(spot) : this.tagName === 'IMG' && this.closest('.ptr, .trainer') ? r({ left: 10, top: 4, width: 44, height: 44 }) : own.call(this); };
+    const calls = [], animate = p.w.Element.prototype.animate; p.w.Element.prototype.animate = function (k, o) { calls.push({ e: this, k }); return animate.call(this, k, o); };
+    const back = calls.length; tap(p, $('[data-key=at-B1]')); await until(() => p.d.querySelector('.figure img')); const f = p.d.querySelector('.figure'), at = ['left', 'top', 'width'].map(k => parseFloat(f.style[k]));
+    assert.ok(at[0] > 200 && at[0] + at[2] < 356 && at[1] > 334 && at[1] + at[2] < 490, 'inside the room on their building: ' + at); assert.ok(calls.slice(back).some(c => c.e.dataset.key === 'at-B1' && c.k[c.k.length - 1].opacity === 0), 'the room, the roof and the name go');
+    assert.ok(await until(() => $('[data-key=placing]'))); const c = calls.find(q => q.e.tagName === 'IMG' && q.e.closest('.ptr, .trainer') && /scale/.test(q.k[0].transform)); assert.ok(c, 'they come from there'); assert.ok(!p.d.querySelector('.figure'), 'there is one of them');
+    const [x, y, s] = /translate\((.+)px,(.+)px\) scale\((.+)\)/.exec(c.k[0].transform).slice(1).map(Number), near = (a, b) => assert.ok(Math.abs(a - b) < .2, a + ' is ' + b); near(32 + x - 22 * s, at[0]); near(26 + y - 22 * s, at[1]); near(44 * s, at[2]); assert.equal(c.k[c.k.length - 1].transform, 'none'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('your dice wait for a tap in every round, not only the first; a Pokémon can be returned before the first roll only', () => {
+  let s = TL.newGame(G, { seed: 5 }), first = 0, later1 = 0;
+  for (let k = 0; k < 2500 && !G.isOver(s); k++) {
+    const ms = TL.legalMoves(G, s, 0), b = s.g.battle, waits = !!(b && G.viewFor(s, 0).waits);
+    if (waits) {
+      assert.ok(ms.some(m => m.args && m.args.a && m.args.a.t === 'rollseen'), 'the roll is offered'); assert.ok(!Object.keys(G.viewFor(s, 0).dice).some(q => +q.split('#')[1] <= 10), 'your dice are not shown before it');
+      const recall = ms.some(m => m.args && m.args.a && m.args.a.t === 'recall'); if (b.rolled) { later1++; assert.ok(!recall, 'nobody goes back in a later round'); } else first++;
+      const r = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'rollseen' } } }); assert.ok(r.ok, r.error); assert.ok(!G.viewFor(r.state, 0).waits); assert.deepEqual(plain(r.state.g.battle.dice), plain(b.dice), 'the same dice'); s = r.state; continue;
+    }
+    s = TL.apply(G, s, 0, ms.find(m => m.move === 'auto') || ms.find(m => m.move === 'their') || ms[0]).state;
+  }
+  assert.ok(first > 5 && later1 > 5, first + ' first rounds, ' + later1 + ' later');
+  // a game saved in the middle of a round before this was so: its dice are on the table, and it goes on
+  const old = his(9); assert.ok(old.toRoll); delete old.toRoll; assert.ok(!G.viewFor(old, 0).waits); assert.ok(TL.apply(G, old, 0, { move: 'act', args: { a: { t: 'reroll', side: 0, all: true } } }).ok);
+});
+
+test('on the real page: Undo is in the menu, a first-time tip holds the dice, an attack flies as its own element, the deck flies off, a caught card stays gone', { skip, timeout: 120000 }, async t => {
+  const undoRow = p => { tap(p, p.$('[data-key=menu]')); return p.$('[data-key=menu-undo]'); }, shutMenu = p => tap(p, [...p.d.querySelectorAll('.is-table button')].find(b => /^(Back|Close)/.test(b.textContent)) || p.$('.t-shade'));
+  await t.test('Undo is the first row of the menu, on the map and in a fight, and never on the table', async () => {
+    const p = await onPage(HIS.length); try {
+      const u = undoRow(p); assert.ok(u && u.classList.contains('off'), 'nothing to take back yet'); shutMenu(p);
+      tap(p, p.$('[data-key=at-B1]')); assert.ok(await until(() => p.$('.prail, .phead'))); assert.deepEqual(p.errors, []); p.close();
+      const q = await onPage(6), given = () => q.d.querySelectorAll('.is-table .board .dbadge').length, had = given(); try {
+        for (const e of ['pointerdown', 'pointerup', 'click']) q.$('.rail .die:not(.used)').dispatchEvent(new q.w.MouseEvent(e, { bubbles: true, cancelable: true })); await later(60); tap(q, q.$('.board .card:not(.foe)')); assert.ok(await until(() => given() > had), 'a die given'); await later(60); const u = undoRow(q); assert.ok(u && !u.classList.contains('off'), 'and it may be taken back');
+        tap(q, u); assert.ok(await until(() => given() === had), 'taken back'); assert.deepEqual(q.errors, []);
+      } finally { q.close(); }
+    } finally { p.close(); }
+  });
+  await t.test('Undo after a gym leader has put a card down', async () => {
+    const p = await onPage(HIS.length), cards = () => p.d.querySelectorAll('.is-table .board .card').length; p.$('.maptop').dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true })); try {
+      tap(p, p.$('[data-key=at-B1]')); assert.ok(await until(() => cards() === 1), 'Brock has put one down'); await later(100); tap(p, undoRow(p));
+      assert.ok(await until(() => p.$('[data-key=at-B1]')), 'back to where you chose him'); await later(1200); assert.ok(p.$('[data-key=at-B1]') && !cards(), 'and there it stays: his card does not go down again'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('a card you sent out goes back when it is let go over your hand', async () => {
+    const p = await onPage(HIS.length), $ = q => p.$(q), hand = () => p.d.querySelectorAll('.pfan .card').length, at = (e, type, x, y) => e.dispatchEvent(Object.assign(new p.w.MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), { pointerId: 1 })); try {
+      tap(p, $('[data-key=at-B1]')); assert.ok(await until(() => $('.pfan .card') && $('.slot.ok')), 'your turn: the open spots show before a card is picked'); await later(300); assert.equal($('.vsn').textContent, '2 vs 2'); const n = hand();
+      tap(p, $('.pfan .card')); await later(60); if (!$('.board .card.mov')) tap(p, $('.board .slot.ok')); assert.ok(await until(() => $('.board .card.mov')), 'put down'); await later(300); assert.equal(hand(), n - 1); const ok = [...p.d.querySelectorAll('button')].find(b => /^OK/.test(b.textContent)); if (ok) { tap(p, ok); await later(300); }
+      p.d.elementsFromPoint = () => [$('[data-zone="hand@0"]')]; const c = $('.board .card.mov'), root = $('.bt'); at(c, 'pointerdown', 50, 50); at(root, 'pointermove', 52, 90); at(root, 'pointermove', 54, 140); at(root, 'pointerup', 54, 140);
+      assert.ok(await until(() => hand() === n), 'back in the hand'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('the Poké Ball, then one of your cards: it goes back', async () => {
+    const E = L.Engine; let s = his(HIS.length); const step = move => { const r = TL.apply(G, s, 0, move); assert.ok(r.ok, r.error); s = r.state; }; step({ move: 'act', args: { a: { t: 'go', node: 'B1' } } });
+    for (let k = 0; k < 20 && s.g.battle.stage === 'place'; k++) { const ms = TL.legalMoves(G, s, 0), put = ms.find(m => m.args && m.args.a && m.args.a.t === 'place'); step(ms.find(m => m.move === 'their') || put || ms.find(m => m.args && m.args.a && m.args.a.t === 'ready')); } assert.ok(G.viewFor(s, 0).waits); const n = E.living(s.g.battle, 0).length, p = await onPage(0, s), $ = q => p.$(q); try {
+      assert.ok(await until(() => $('.pball'))); for (let k = 0; k < 4; k++) { const ok = [...p.d.querySelectorAll('button')].find(b => /^OK/.test(b.textContent)); if (!ok) break; tap(p, ok); await later(200); }
+      tap(p, $('.pball')); assert.ok(await until(() => $('.pball.on'))); const mine = () => [...p.d.querySelectorAll('.board .card.act')]; assert.equal(mine().length, n, 'yours can be tapped'); tap(p, mine()[0]); await later(300);
+      const gap = [...p.d.querySelectorAll('button')].find(b => /Leave it empty/.test(b.textContent)); if (gap) { assert.ok(mine().length, 'a neighbour can be tapped'); tap(p, mine()[0]); }
+      assert.ok(await until(() => { tap(p, $('.pball') || $('.bt')); return mine().length === n - 1 || !$('.pball'); }), 'one fewer'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('tips', async () => {
+    const s = his(4); s.g.battle.units.find(u => u.side === 1).sh = 1; const p = await onPage(0, s); try {
+      assert.ok(await until(() => p.$('.tipoak')), 'a shiny: Professor Oak says what that is'); assert.match(p.say(), /Tap anywhere to roll/);
+      const card = p.$('.board .card'); tap(p, p.$('.board')); await later(80); assert.match(p.say(), /Tap anywhere to roll/, 'a tap beside the tip rolls nothing'); assert.ok(p.$('.tipoak'));
+      tap(p, card); await later(80); assert.ok(p.d.querySelector('.t-shade.high'), 'a card opens over it'); tap(p, p.d.querySelector('.t-shade .sheet')); await later(60);
+      tap(p, button(p, /^OK/)); await later(60); assert.ok(!p.$('.tipoak')); tap(p, p.$('.board')); assert.ok(await until(() => !/Tap anywhere/.test(p.say())), 'now it rolls'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('attacks', async () => {
+    const s = his(16), p = await onPage(0, s); try {
+      assert.ok(await until(() => p.$('.rail.rgo'))); const orbs = new Set(); tap(p, p.$('.rail.rgo')); await until(() => { for (const e of p.d.querySelectorAll('.orb')) orbs.add(e.textContent); }, 3000);
+      const own = new Set(s.g.battle.units.map(u => { const k = L.Engine.typeOf(u); return D.elements[k[0].toUpperCase() + k.slice(1)].icon; }).concat('✚')); assert.ok(orbs.size > 0, 'something flew'); assert.ok(await until(() => p.$('.rcs .rc')), 'and what it did stays on the card'); assert.ok(p.$('.rcs .rc .b').textContent, 'with its number or word'); assert.deepEqual([...orbs].filter(q => !own.has(q)), [], 'each the picture of an element that fights here (' + [...own].join(' ') + ')'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('the deck after Fight!', async () => {
+    const p = await onPage(3); try {
+      const go = button(p, /^Fight!/); assert.ok(go); tap(p, go); assert.ok(await until(() => p.$('.deckaway'))); const deck = p.$('.deckaway'); let moved = 0;
+      new p.w.MutationObserver(l => { for (const m of l) for (const e of m.addedNodes) if (e === deck) moved++; }).observe(p.$('[data-key=fighting]'), { childList: true });
+      assert.ok(await until(() => !deck.isConnected)); await later(30); assert.equal(moved, 0, 'it flies off in one go (put in again, its film would start over)'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('a second finger moves the table while the first holds a die', async () => {
+    const p = await onPage(5); try {
+      const root = p.d.querySelector('.t-root'), board = () => p.$('.board'), die = () => p.$('.rail [data-piece]'), at = (e, type, id, x, y) => { const q = new p.w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }); Object.defineProperty(q, 'pointerId', { value: id }); Object.defineProperty(q, 'pointerType', { value: 'touch' }); e.dispatchEvent(q); };
+      assert.ok(await until(die)); for (const [k, v] of [['scrollWidth', 900], ['clientWidth', 400]]) Object.defineProperty(p.w.HTMLElement.prototype, k, { configurable: true, get() { return this.classList.contains('board') ? v : 0; } });
+      at(board(), 'pointerdown', 2, 300, 100); at(board(), 'pointermove', 2, 200, 100); assert.equal(board().scrollLeft, 0, 'one finger alone scrolls the usual way'); at(board(), 'pointerup', 2, 200, 100);
+      at(die(), 'pointerdown', 1, 50, 50); at(root, 'pointermove', 1, 90, 90); const held = () => root.querySelectorAll('.t-ghost').length; assert.equal(held(), 1);
+      at(board(), 'pointerdown', 2, 300, 100); at(board(), 'pointermove', 2, 200, 100); assert.equal(board().scrollLeft, 100); at(board(), 'pointerup', 2, 200, 100); assert.equal(held(), 1, 'the die stays in the hand');
+      at(root, 'pointermove', 1, 120, 90); assert.equal(root.querySelector('.t-ghost').style.left, '120px'); at(root, 'pointerup', 1, 120, 90); assert.equal(held(), 0); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('a ball is crossed when its card falls, not before', async () => {
+    let n = 5, s; for (; n < HIS.length; n++) if (HIS[n].t === '_go' && his(n + 1).g.battle.units.some(u => u.side === 1 && u.ko)) break; assert.ok(n < HIS.length);
+    const p = await onPage(n); try {
+      const dead = () => (p.$('.board').innerHTML.match(/kofall/) ? 1 : 0), balls = () => [...p.d.querySelectorAll('.balls')].map(b => (b.innerHTML.match(/#8a8f98/g) || []).length).reduce((a, b) => a + b, 0), before = balls(); let early = 0;
+      assert.ok(await until(() => p.$('.rgo'))); tap(p, p.$('.rgo')); for (let k = 0; k < 400 && !dead() && balls() === before; k++) await later(10); if (balls() > before && !dead()) early++;
+      assert.equal(early, 0); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('Gotcha!', async () => {
+    const p = await onPage(HIS.length - 1); try {
+      assert.ok(await until(() => p.$('[data-key=pick0]'))); tap(p, p.$('.scr')); await later(60); tap(p, p.$('[data-key=pick0]')); await later(60); tap(p, p.$('[data-key=throw]'));
+      assert.ok(await until(() => p.d.querySelector('.tl-cam-copy'), 6000), 'the camera goes to the map'); const c = p.d.querySelector('.tl-cam-copy .picks > .card'); assert.ok(c); assert.equal(c.style.opacity, '0', 'the caught card does not come back in the picture it leaves'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+});
+
+test('choosing a target: whose move it is keeps its colours, with its move lit and named; other cards that cannot be chosen are greyed', { skip }, async () => {
+  const E = L.Engine, id = n => Object.values(E.CARDS).find(c => c.name === n).id;
+  for (const [who, face, words, own] of [['Butterfree', 4, /Pick a side for Butterfree/, false], ['Clefairy', 3, /Tap who Clefairy heals/, true]]) {
+    const g = E.newGame({ seed: 5, starter: 'bulbasaur', ai: 'normal' }), team = l => l.map(n => ({ id: id(n), sh: 0 })), b0 = E._t.startBattle(g, 'loc', 'L1', team(['Lickitung', who, 'Lickitung']), team(['Lickitung', 'Lickitung', 'Lickitung'])), side = k => b0.units.filter(u => u.side === k);
+    g.phase = 'battle'; b0.cols = [0, 1, 2].map(i => [side(0)[i].uid, side(1)[i].uid]); b0.hand = [[], []]; E._t.startRound(g); const b = g.battle; b.gmReady = true; for (const u of b.units) { u.max = 20; u.hp = 9; }
+    [[1, face, 1], [1, 1, 1]].forEach((d, k) => { b.dice[k] = d; b.asg[k] = {}; side(k).forEach((u, i) => { b.asg[k][u.uid] = { dice: [i], tgt: null }; }); }); assert.ok(E.apply(g, { t: 'go2' }).ok); assert.ok(b.ask && b.ask.opts);
+    const p = await onPage(0, { g, pb: null, noAuto: false }); try {
+      assert.ok(await until(() => p.$('.card.asker'), 6000)); const c = p.$('.card.asker'); assert.match(c.textContent, new RegExp(who)); assert.ok(!c.classList.contains('notgt')); assert.equal(c.classList.contains('tgt'), own, 'it may be a target itself');
+      assert.equal(c.querySelector('.f.hot .n').textContent, String(face)); assert.match(p.say(), words); assert.ok(p.$('.askm').textContent.length); assert.equal(p.d.querySelectorAll('.is-table .card.asker').length, 1); assert.ok(p.$('.card.notgt')); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  }
+});
+
+test('a status is one token on the card; a card that loses this round is grey, and a touch anywhere on it says why', { skip }, async () => {
+  const E = L.Engine, id = n => Object.values(E.CARDS).find(c => c.name === n).id, g = E.newGame({ seed: 5, starter: 'bulbasaur', ai: 'normal' }), team = l => l.map(n => ({ id: id(n), sh: 0 }));
+  for (const c of Object.values(E.CARDS)) g.discard[c.loc] = g.discard[c.loc] || []; const b0 = E._t.startBattle(g, 'loc', 'L1', team(['Lickitung', 'Butterfree']), team(['Pikachu', 'Lickitung'])), side = k => b0.units.filter(u => u.side === k);
+  g.phase = 'battle'; b0.cols = [0, 1].map(i => [side(0)[i].uid, side(1)[i].uid]); b0.hand = [[], []]; side(0)[0].skipNext = true; side(0)[1].poison = true; E._t.startRound(g); Object.assign(g.battle, { gmReady: true, rolled: true, dice: [[3], []], asg: [{}, {}] });
+  const p = await onPage(0, { g, pb: null, noAuto: false }); try {
+    assert.ok(await until(() => p.$('.card.out'), 6000)); const c = p.$('.card.out'), names = e => [...e.querySelectorAll('.t-made-of')].map(x => x.getAttribute('aria-label')); assert.deepEqual(names(c), ['Stun']); assert.doesNotMatch(c.textContent.replace(c.querySelector('.faces').textContent, ''), /💫/);
+    const sick = [...p.d.querySelectorAll('.is-table .board .card:not(.out)')].find(e => names(e).length); assert.deepEqual(names(sick), ['Poison']);
+    tap(p, c.querySelector('.faces')); await later(80); const s = p.d.querySelector('.stl'); assert.match(s.textContent, /^Stun.*loses its next turn/); assert.ok(s.querySelector('.t-made-of svg')); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('the Pokédex: a card\'s back is the place it has in the game now, wherever an older game met it', { skip }, async () => {
+  const E = L.Engine, D = L.GAME_DATA, c = Object.values(E.CARDS).find(x => x.name === 'Vaporeon'), was = c.loc === 1 ? 2 : 1, now = D.locations.find(l => l.id === c.loc).name, K = 'tl2-pokemon-roll-look-';
+  const p = await page('pokemon-roll', { [K + 'dex']: JSON.stringify({ [c.dex]: 1 }), [K + 'dexcards']: JSON.stringify({ [c.id]: 1 }), [K + 'dexfound2']: JSON.stringify({ [c.id]: [was] }) }), $ = q => p.d.querySelector(q);
+  try {
+    tap(p, button(p, /^Pokédex$/)); tap(p, $('.dexbox')); tap(p, [...p.d.querySelectorAll('.dxc')].find(e => /Vaporeon/.test(e.textContent)));
+    assert.equal($('.dxplace').textContent, '📍 ' + now); assert.ok($('.dxv2 .dxsays .dxinfo')); assert.ok($('.dxturn .t-side.back').textContent.includes(now)); for (const k of ['width', 'height']) assert.equal($('.dxone').style[k], $('.dexbox').style[k], 'as big as the list');
+    const open = () => tap(p, [...p.d.querySelectorAll('.dxc')].find(e => /Vaporeon/.test(e.textContent))); tap(p, button(p, /^‹ All/)); assert.ok(!$('.dxone') && $('.dexbox')); open(); tap(p, [...p.d.querySelectorAll('.t-shade .sheet')].pop()); await later(900); assert.ok(!$('.dxone') && !$('.dexbox'), 'a touch beside it leaves the Pokédex'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('the i on the map: the cards you have met at a place, a "?" for the others; Bill and the Dojo keep theirs a surprise', { skip }, async () => {
+  const E = L.Engine, g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }); g.phase = 'map'; g.visitors = ['bill']; g.notes = []; const ids = g.decks[5].concat(g.discard[5] || []), one = ids[0], vap = Object.values(E.CARDS).find(c => c.name === 'Vaporeon'); g.sh[one] = 1;
+  const low = Math.min(...g.decks[4].map(i => E.CARDS[i].level)); g.decks[4] = g.decks[4].filter(i => E.CARDS[i].level === low); g.discard[4] = [];
+  const p = await onPage(0, { g, pb: null, noAuto: false }), put = (k, v) => p.w.localStorage.setItem('tl2-pokemon-roll-look-' + k, JSON.stringify(v)); try {
+    tap(p, p.d.querySelector('[data-key="at-L4"] .eye')); await later(80); assert.match(p.d.querySelector('.loctx').textContent, /Level \d+ right now/, 'only the levels still in the piles'); tap(p, button(p, /^OK$/)); await later(80);
+    put('dexfound2', { [one]: [5] }); put('dexshiny', { [one]: 1 }); put('dexcards', { [vap.id]: 1 });
+    tap(p, p.d.querySelector('[data-key="at-L5"] .eye')); await later(80); const at = q => [...p.d.querySelectorAll('.glance ' + q)];
+    assert.equal(at('.glc').length, ids.length); assert.equal(at('.glq').length, ids.length - 1); assert.equal(at('.card').length, 1); assert.ok(at('.card')[0].classList.contains('shiny')); assert.match(at('.card')[0].textContent, new RegExp(E.CARDS[one].name)); assert.equal(at('.glkind').length, new Set(ids.map(i => E.CARDS[i].type)).size);
+    for (const i of ids.slice(1)) if (E.CARDS[i].name !== E.CARDS[one].name) assert.ok(!p.d.querySelector('.glance').textContent.includes(E.CARDS[i].name), 'a card you have not met is not named'); tap(p, button(p, /^OK$/)); await later(80);
+    assert.equal(p.d.querySelector('.place.visitor .eye'), null, 'a visitor has no i: the touch itself tells'); tap(p, p.d.querySelector('.place.visitor')); await later(80); assert.ok(button(p, /^Not now$/) && button(p, /^Challenge!$/)); assert.equal(p.d.querySelectorAll('.glcards .glq').length, 3); assert.equal(p.d.querySelectorAll('.glcards .card').length, 0, 'not even one the Pokédex knows'); for (const d of Object.values(L.GAME_DATA.specials.defs)) assert.doesNotMatch((d.info || '') + (d.say || ''), /Vaporeon|Jolteon|Flareon|Eevee|evolution/i);
+    tap(p, button(p, /^Not now$/)); await later(80); assert.ok(p.d.querySelector('.place.visitor'), 'still on the map'); tap(p, p.d.querySelector('.place.visitor')); await later(80); tap(p, button(p, /^Challenge!$/)); await later(1500); assert.equal(p.d.querySelector('.place'), null, 'the fight has begun'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('"<^ or ^>": you pick a side, never the card both sides hit', { skip }, async () => {
+  const E = L.Engine, id = n => Object.values(E.CARDS).find(c => c.name === n).id, g = E.newGame({ seed: 5, starter: 'bulbasaur', ai: 'normal' }), team = l => l.map(n => ({ id: id(n), sh: 0 })), P = 'Lickitung';
+  const b0 = E._t.startBattle(g, 'loc', 'L1', team([P, 'Butterfree', P]), team([P, P, P])), side = k => b0.units.filter(u => u.side === k); g.phase = 'battle'; b0.cols = [0, 1, 2].map(i => [side(0)[i].uid, side(1)[i].uid]); b0.hand = [[], []]; E._t.startRound(g); const b = g.battle; b.gmReady = true; for (const u of b.units) { u.max = 20; u.hp = 9; }
+  [[1, 4, 1], [1, 1, 1]].forEach((d, k) => { b.dice[k] = d; b.asg[k] = {}; side(k).forEach((u, i) => { b.asg[k][u.uid] = { dice: [i], tgt: null }; }); }); assert.ok(E.apply(g, { t: 'go2' }).ok); const foe = side(1).map(u => u.uid);
+  assert.deepEqual(E.sidesOf(b), [{ all: [foe[0], foe[1]], tgt: foe[0] }, { all: [foe[1], foe[2]], tgt: foe[2] }]);
+  const p = await onPage(0, { g, pb: null, noAuto: false }); try {
+    assert.ok(await until(() => p.d.querySelectorAll('.duob').length === 2, 6000)); const two = [...p.d.querySelectorAll('.duob')].map(e => e.textContent.replace(/[^◀▲▶]/g, '')); assert.deepEqual(two, ['◀▲', '▲▶']); assert.equal(p.d.querySelectorAll('.card.both').length, 3); assert.ok(!p.d.querySelector('.card.tgt'));
+    tap(p, p.d.querySelectorAll('.card.both')[1]); await later(60); assert.equal(p.d.querySelectorAll('.duob').length, 2, 'the middle one says nothing'); assert.match(p.d.body.textContent, /Both choices hit this one/);
+    tap(p, p.d.querySelectorAll('.duob')[1]); await later(80); assert.equal(p.d.querySelectorAll('.duob').length, 0); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('the Pokédex: it comes up, opens and you go into its screen; a touch takes the film to its end', { skip }, async () => {
+  const p = await page('pokemon-roll', {}), $ = q => p.d.querySelector(q);
+  try {
+    tap(p, button(p, /^Pokédex$/)); assert.ok($('.t-film.high .pdex .pdlid') && $('.dexbox'), 'the film, over the Pokédex itself');
+    tap(p, $('.dexbox')); assert.ok(!$('.t-film') && $('.dexbox'));
+    tap(p, p.d.querySelector('.t-shade .sheet')); assert.ok($('.t-film .pdex'), 'a touch beside it shuts it'); await later(900); assert.ok(!$('.dexbox') && !$('.t-film'));
+    tap(p, button(p, /^Hall of Fame/)); assert.ok($('.t-film .t-doorway .t-leaf.l') && $('.hall'), 'through its doors'); tap(p, $('.hall')); assert.ok(!$('.t-film') && p.d.querySelectorAll('.pod').length === 3 && $('.hframe'));
+    tap(p, button(p, /^Done/)); await later(900); assert.ok(!$('.hall') && !$('.t-film'), 'and out again');
+    tap(p, button(p, /^New game/)); const all = p.d.querySelectorAll('.aiblurb > *'), on = () => [...all].filter(e => !e.classList.contains('t-not')); assert.equal(all.length, 3, 'every level keeps its place'); assert.equal(on().length, 1); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('the map: every place, trainer and visitor has a spot of its own on Kanto, and none lies on another', () => {
+  const K = vm.runInThisContext('PokemonRollKanto');
+  const box = (n, deck) => { const [x, y] = K.at(n) || [], w = deck ? K.DW : K.BW, h = deck ? K.DH : K.BH; assert.ok(x - w / 2 >= 0 && x + w / 2 <= K.W && y - h / 2 >= 0 && y + h / 2 <= K.H, n.id + ' is on the map'); return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
+  const all = new Map(); for (const n of D.nodes) all.set(K.at(n), [n.id, box(n, n.kind === 'loc')]); assert.deepEqual(K.SPOT.V_bill, K.SPOT.V_dojo, 'only one visitor at a time'); for (const id of ['V_bill']) all.set(K.SPOT[id], [id, box({ id })]);
+  assert.ok(K.DW * K.DH > K.BW * K.BH, 'the wild places are the bigger ones'); for (const [k, x, y] of K.STANDS) assert.ok(K.MARKS[k] && x > 0 && x < K.W && y > 0 && y <= K.H, k + ' stands on the map');
+  const l = [...all.values()]; l.forEach(([a, p], i) => l.slice(i + 1).forEach(([b, q]) => assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], a + ' lies on ' + b)));
+});
+
+// Patrick, December 31, 2026, about the road to Mt. Silver: "it gets covered up by another mountain on the way there"
+test('the map: nothing lies over a road, the towns stand clear of the buildings you tap, and the Power Plant comes before Misty and Lt. Surge', () => {
+  vm.runInThisContext(read('engine/pixels.js'), { filename: 'engine/pixels.js' });
+  const K = vm.runInThisContext('PokemonRollKanto'), { p, road } = K.paint(), paved = new Set(['#7d5638', '#a37348', '#c79762', '#8794b8', '#b99a62', '#fdfaf0', '#d9deeb', '#f3e2b0'].map(K.calm)), hidden = [];
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (road.has(x, y) && !paved.has(p.at(x, y))) hidden.push([x * K.PX, y * K.PX].map(Math.round)); assert.deepEqual(hidden.slice(0, 5), [], hidden.length + ' pixels of road are covered');
+  for (const [k, x, y] of K.STANDS) if (/house|tower/.test(k)) for (const n of D.nodes) { const [a, b] = K.at(n), deck = n.kind === 'loc', w = (deck ? K.DW : K.BW) / 2 + 6, h = (deck ? K.DH : K.BH) / 2; assert.ok(Math.abs(x - a) >= w || y <= b - h || y - 8 >= b + h, `a ${k} at ${x},${y} under ${n.id}`); }
+  assert.ok(K.SPOT.L3[0] < K.SPOT.B2[0] && K.SPOT.L3[0] < K.SPOT.B3[0]);
+  for (const n of D.nodes) if (n.gym && n.id !== 'B8') { assert.deepEqual([...K.RINGS[n.id]].sort(), D.nodes.filter(q => (q.needs || []).includes(n.id)).map(q => q.id).sort(), 'the ring of ' + n.name); for (const q of K.RINGS[n.id]) { const r = K.ring(n.id), [x, y] = K.SPOT[q]; assert.ok(x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h); } }
+});
+
+test('every wild place has its picture and every trainer a room: one for the first Elite Four opponent, another for Lance, one for all the last opponents', () => {
+  vm.runInThisContext(read('engine/pixels.js'), { filename: 'engine/pixels.js' });
+  const A = vm.runInThisContext('PokemonRollArt'), P = vm.runInThisContext('PokemonRollPlaces'), room = id => A.art.portrait(id).split('<image')[0];
+  for (const n of D.nodes) if (n.kind === 'loc') { assert.match(P.wild(n.loc), /fill="#[0-9a-f]{6}"/, n.name); assert.ok(A.art.back(n.loc).includes(P.wild(n.loc)), n.name); } else if (n.kind === 'boss') assert.ok(A.hasScene(n.id), n.name);
+  assert.equal(room('E1'), room('E2')); assert.equal(room('E1'), room('E3')); assert.notEqual(room('E1'), room('E4')); assert.equal(room('F1'), room('F2')); assert.equal(room('F1'), room('F3')); assert.equal(new Set(['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'E1', 'E4', 'F1'].map(room)).size, 11);
+});
+
+test('a round is heard beat by beat as it is played, and nothing before it lands', { skip, timeout: 60000 }, async () => {
+  const p = await onPage(16), heard = [], play = p.w.TL.sound.play; p.w.TL.sound.play = (n, o) => { heard.push(n); return play(n, o); };
+  try {
+    const own = p.w.TL.sound.names(); for (const n of ['spring', 'hit', 'bighit', 'shield', 'mend', 'faint', 'badge']) assert.ok(own.includes(n), n);
+    const hits = () => heard.filter(n => ['hit', 'bighit', 'shield', 'mend', 'miss'].includes(n)).length, go = '.rail.rgo'; assert.ok(await until(() => p.$(go))); tap(p, p.$(go)); assert.equal(hits(), 0, 'not as the button is touched');
+    assert.ok(await until(hits, 9000), 'the first beat is heard: ' + heard); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});

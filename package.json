@@ -4,8 +4,7 @@
   "private": true,
   "description": "Tabletop Library \u2014 Patrick Blim-Hockberger's tabletop games as browser games",
   "scripts": {
-    "test": "node --test \"tests/*.test.js\" \"v2/tests/*.test.js\" \"v2/games/*/tests/*.test.js\"",
-    "build": "npm test && node tools/build.js",
-    "test:v2": "node --test \"v2/tests/*.test.js\" \"v2/games/*/tests/*.test.js\""
+    "test": "node --test \"tests/*.test.js\" \"games/*/tests/*.test.js\"",
+    "build": "npm test && node tools/build.js"
   }
 }

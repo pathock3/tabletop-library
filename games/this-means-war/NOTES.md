@@ -1,0 +1,92 @@
+# This Means WAR!
+
+Moved onto the engine on December 23, 2026 (roadmap step 3); its table is the engine's own since December 26, 2026, in the same layout.
+
+## How it is built
+
+- `data.js`, `rules.js` and `bots.js`: the original game's data (the factions, the board, every card), rules (its `Engine` script) and computer (its `Bots` script). Since December 25, 2026 they are this game's own files: change them directly (every difference from the original up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
+- `table.js` lays the screens out from the engine's parts (`engine/scene.js`; the hex board from `engine/scene-map.js`) and `theme.js` holds their sizes and colours: nothing in this game draws a page of its own. The computer's next move is the table's `cue`, at the original's pace (online, only the host's screen plays it). Units slide to where they go, and a card dealt onto the board flies there (`after`).
+- `game.js`: the original rules wrapped in `TL.defineGame`. The state is the original game's own state, with what the original page saved beside it (against the computer or pass and play, and your side).
+- `pieces.js`: a deck of role cards for each side, the flags, castle markers and unit markers, for Tabletop Simulator.
+- `tests/game.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
+
+## What is the same
+
+Everything you see and tap: the main menu with the shields and the sword, choosing a side (with the paired sets), the hex board with castles, units and tunnels that turns so you sit at the bottom, your hand, deploying and moving, the battles with their cards, flags, idols, swaps and guesses, the reveals and outcomes, the pass-the-iPad covers, the faction and unit sheets, the fallen cards, How to Play and the menu.
+
+## What differs from the original
+
+- **Every war is on the Large board** (Patrick, December 31, 2026: "I think we just remove the small board. We only play on the big board"), so there is no board to choose, and Play online goes straight to the link. The Small board stays in `data.js` only so that a war begun on it can be finished.
+- The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move (Continue).
+- Undo is in the menu only; the table's own Undo button is gone (Patrick, December 27, 2026).
+- What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): no computer's move, card drawn, castle turned over or battle begun.
+- The menu also has the engine's rows (Play with others, Report a problem); New Game chooses the sides on the front screen (‹ Back returns to the game).
+- A game in progress saved by the original page is not carried over.
+
+## Battles, abilities and dragging (Patrick, December 27, 2026)
+
+- **A battle is on one screen**, never scrolled: the two cards and what is asked, the cards out of it for now ("Waiting"), and the hand as big as it fits (`fit`, with `whole` for small screens). No card is see-through.
+- **Every ability at its proper time.** Checked for all six factions. Fixed: Mewtwo's Psychic could never be used (its button was only drawn on your own turn): now the side that has it is asked just before the other side leads. The Witch-king's All-Seeing Eye, "when deployed", works on the turn he is placed (it worked every turn). Hyper Beam and Mega Evolve said +4 and +8 on their buttons; they are +2 and +4. A stunned card cannot be picked while another can be played. Ditto shows the ability it copied. A card with an ability you can use has a gold ring, and picking it shows its ✨ button. Every question says which ability asks.
+- **A stolen card stays with the side that stole it** (Flip Allegiances, Mind Capture): it used to go back to its owner's survivors, and could be in two places after the battle (1 game in 8).
+- **Dragging:** a card, or all the cards you picked, onto a castle; a unit to where it goes; a card into the battle (one that may do more as it is played is chosen first, and asked); your hand into any order (this screen's own). Tapping does all of it too.
+- Sabotage, a 2 on Cause Chaos, does nothing: his card says "(?)".
+
+## Claude's overnight review (December 31, 2026)
+
+Found and settled by Claude, not by Patrick, unless a line says otherwise.
+
+- **The computer comes in Easy, Medium and Hard** (`bots.js` explains each), chosen above the sides and kept for the next game (`choices` in `table.js`). A game from before goes on at Medium. Easy often does the first thing that comes to mind; Medium guards its flag, weighs its fights and uses every ability; Hard also plays its likely moves out in its head on games it deals from what it can see (`ponder`; `Engine.think` is a move without the Undo). On the Large board Medium wins 86% against Easy and Hard about 73% against Medium; the one computer there was before wins about 29% against Medium.
+- **No more dithering:** of 19,000 games between computers none was a draw (before: 1 in 6). They are shorter too: about 12 turns in all (it was 21).
+- **What the computer leaves alone:** the Spy Shack (it costs its own unit), the All-Seeing Eye and the Spy Network (they only tell what it would not remember), and Mewtwo's Psychic (playing second is worth more).
+- **The factions, measured on the Large board after the Benders' change below**, every pair equally often (share of games won, 50 is even; Medium against Medium in 21,000 wars, Easy against Easy in 16,800): Benders 59, 74; Fellowship 54, 46; Game of Thrones 54, 58; Pokémon 53, 44; Mordor 48, 43; Survivor 48, 55; Basic 35, 30. The first player wins 56% (Medium) and 51% (Easy).
+- **The computer goes for your starting castles from its first turn** (Patrick, December 31, 2026: "I don't think it's right for the computer to always leave your starting castles alone. I need to use this app to playtest the game"). For a few hours that day it left them alone until each side had had a turn. On the Small board, since gone, that could end a war on the very first turn. On Large it never happened in 40,000 wars: none was over within three turns.
+- **The Benders' two best cards reach adjacent enemy units only** (Patrick, December 31, 2026: "It sounds like we should go for the slight nerf of both of the top two cards for benders"). Tacullu's Counter Summon (a card of that unit falls; it was any enemy unit within 3 spaces) and Sorgwen's Telepathic Command (another card of the unit safely attacks one of theirs; it was within 2 spaces). Counter Summon may still be used every turn. Between Medium computers the Benders won 79% on Large before it and 55% after; the computer now also walks up to an enemy to use them (`strike` in `bots.js`), which makes it 59%. Easy ones do not run from Tacullu, so there the Benders still win 74%. Ditto copies the abilities as they are now.
+- **A battle says why.** The result names the stronger card with its sums ("Dragonite (6 + 2 = 8) ▶ Cave Troll (5)") and, under it, the reason: a weakness, equal strength, or the ability that saved the card. It used to say that a card won when it was beaten and survived (the Cave Troll, an Idol, Snorlax at rest). A card with a bonus wears its sum under it from the moment it is played. Before a battle the board says who attacks which castle; after it, who takes or holds it, and then whether the flag was there (that came first, before you knew who had won). The end says how the war was decided and where the winner's own flag was.
+- **"Which unit?" is asked on the board** (`askedHere` in `table.js`): the units an ability may be used on glow, and a tap on one chooses it. It was a list ("the field · 2" twice, when two of them stood in the open). Resolve waits until the question is answered.
+- **You read what the other side's abilities did** ("✨ Tacullu · Counter Summon: Brienne of Tarth falls"), under the line that says whose turn it is, until your turn is over: `did` in the game's state, written by `told` in `rules.js`, and only what both sides may know. Before, a card of yours was simply gone. Russell's die says what the number brings, also when it brings nothing.
+- **Mewtwo's Psychic** asked its question over the board, before "Start battle" and before you had seen your cards; now it waits until the battle is on the screen.
+- **Jon Snow's escape** (Guardian of the Wall) stopped the game: the battle lay over the board he should escape on. Any space asked for in a battle now shows the board.
+- **An iPhone with many cards had no board**: with seven cards in hand, or a unit of seven picked to move, three rows of cards left the board no height at all, so nothing could be deployed or moved. Now the cards take two rows, the buttons and the decks share lines and the other side's cards stand beside the menu button; on its side, the cards are one row and Resolve! is always on the screen, as is the ▶ after a battle. On an iPad upright nothing moved; on its side a unit of seven takes two rows, for the last button was pushed off.
+
+## Known limits
+
+- Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (games against the computer to a captured flag, and random taps).
+
+## What changed with the engine's table (December 26, 2026)
+
+- An ability that shows cards to choose from draws each card on its own button (they came apart, with empty buttons between them).
+
+## Bugs found in the original game
+
+None so far.
+
+## Strengths halved (Dec 24)
+- Patrick: back to seven classes with strengths 1 to 7 (Assassin 1 … Leader 7), the in-between ones as halves. Everything is halved: the cards, the factions' +1/-1 (now +0.5/-0.5), the dragons (Drogon 6, Rhaegal and Viserion 5.5), Gandalf the White (+3), Last Stand (+2), Hyper Beam (+2, then -2), Mega Evolve (+4), Friendly Competition (+1 and +1.5), and The Power of Friendship's text (+0.5 each; that faction isn't offered yet). The original was left as it was.
+- Nothing else needed changing: no rule or computer decision compares a strength with a fixed number, so halving everything keeps every battle's result as it was (checked move for move against the original when it was made). The other numbers in the rules are spaces, cards and turns.
+
+## Each side on its own device (Dec 24)
+- Pass and play is now two engine seats (Red and Blue), so it can be played online, each side on its own device: each side acts only for itself, sees the board as its own side, and gets no pass-the-device cover (the engine's frame.own). At one shared screen the original's own cover is the hand-over, as before.
+- Known limit: each device is sent the whole game and draws only its own side's hand, as the original's screen does; a curious player with the browser's developer tools could read the other hand. Hiding it in the data too would mean changing what the original's screen reads.
+
+## Settings (2026-12-25)
+
+Settings is new here (the original had none): beside How to Play on the main menu, and in the menu. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
+
+## Earlier rulings
+
+What was settled before the move to the engine is in `games/this-means-war/history/DECISIONS.md`. Where this file says something newer, this file wins.
+
+## To consider when revising
+
+Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node tools/balance.js this-means-war`), so people may fare differently.
+
+- **The Benders are still the strongest between Easy computers, and Basic the weakest everywhere** (the numbers are under Claude's overnight review). Counter Summon still takes a card every turn, for nothing.
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: boots, drums and canvas, in single hits. The computer's moves come from across the table. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.
+
+## Play online
+
+- **Play online** (Patrick, December 27, 2026: "it should let you start an online game, then each player chooses their faction") is on the main menu. The host sends the link; then each player chooses a faction on their own device (`picking` in `game.js`). The host plays Red, who starts, as in Pass and Play.
+- Settled here, since he didn't say: neither sees the other's faction until both have chosen, a choice stands, and both may choose the same one (as in Pass and Play).

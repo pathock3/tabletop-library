@@ -1,6 +1,6 @@
 # How Patrick wants games to look, feel and teach
 
-Read this before changing anything a player sees. It comes from feedback he has repeated across many games, so building to it saves him asking twice. For a game moved from version 1, his layout already does most of it: keep it.
+Read this before changing anything a player sees. It comes from feedback he has repeated across many games, so building to it saves him asking twice. For a game that has the layout he made for it, that layout already does most of it: keep it.
 
 ## Asked for again and again
 
@@ -56,11 +56,12 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - Every game's main menu has a small, quiet way back to the library, always **‹ Library** (`t.library`), then How to play, Settings and Achievements as buttons of their own, in that order (never behind a ☰, no More), and the same last line at the bottom in every game (`t.credits()`: "A game by … · version"; Patrick, December 28, 2026: "The games should have consistent footers"). ‹ Library has one shape and one place, the engine's; a game only gives its colours. The rows are written How to play, New game, Main menu. It shows only when the player came from the shelf.
 - **What has its own button on the table is not in the menu too** (Torn Treasure's Tiles). Nothing that starts a new game stands among the ways to join this one. A panel closes with a tap beside it, without an X (December 27, 2026).
 - Don't label the player with their own name or colour ("You are Blue"). Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
-- The shelf shows games as proper boxes on wooden shelves: every box at the same angle and depth, its name on the spine, a border in its own colour (December 31, 2026). None starts out gold or silver.
+- The shelf shows games as proper boxes on wooden shelves. A box feels like the game itself, true to it, exciting, and like a toy you want to pick up (`docs/box-art.md`).
+- Every box stands at the same angle and depth, its name on the spine, a border in its own colour (December 31, 2026). None starts out gold or silver.
 
 ## Achievements
 
-December 31, 2026. How it is built: `v2/spec/achievements.md`.
+December 31, 2026. How it is built: `spec/achievements.md`.
 
 - **Gold** is for beating the main game, **platinum** for "people who want to keep playing beyond beating the main game". No bronze or silver, and no set number in a game.
 - **Patrick designs them.** Until he has, a game has the two placeholders nobody can reach. Suggest, don't add.
@@ -78,7 +79,7 @@ December 31, 2026. How it is built: `v2/spec/achievements.md`.
 
 ## Feel
 
-- **Things are physical objects, with the traits of the real thing** (December 28, 2026). A card has two sides: turned, it shows its back up to the edge and its front after it; nothing of the hidden side peeks out, nothing appears on it after it has landed, and cards laid out together are there together. In the engine: `t.card` with `front` and `back`, `t.sides` for any other part, and `enter.back` for a part that turns over on its way in (`v2/spec/table-layouts.md`).
+- **Things are physical objects, with the traits of the real thing** (December 28, 2026). A card has two sides: turned, it shows its back up to the edge and its front after it; nothing of the hidden side peeks out, nothing appears on it after it has landed, and cards laid out together are there together. In the engine: `t.card` with `front` and `back`, `t.sides` for any other part, and `enter.back` for a part that turns over on its way in (`spec/table-layouts.md`).
 - **Screens have a place.** The steps of a game lie side by side on one table and the view slides between them, always the same way; no hard cuts, no random directions (Dig Dig BOOM!, December 26 and 27, 2026).
 - **A button answers at once.** What takes a moment to load shows that it is loading. A question waits until it is answered: it never goes away by itself (December 26 and 27, 2026).
 - **What a character says must be true in the game** (Brock's "not many trainers get to see this one", which everyone saw).

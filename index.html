@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Patrick's Tabletop Library">
+<meta name="theme-color" content="#1b130e">
+<meta name="build" content="__BUILD__">
+<title>Patrick's Tabletop Library</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20180%20180%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cx%3D%2250%25%22%20cy%3D%220%25%22%20r%3D%22110%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235b3a22%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231b130e%22%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22180%22%20height%3D%22180%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Crect%20x%3D%2222%22%20y%3D%2252%22%20width%3D%2244%22%20height%3D%2292%22%20rx%3D%225%22%20fill%3D%22%23e0772a%22%20stroke%3D%22%231b130e%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%2227%22%20y%3D%2258%22%20width%3D%2234%22%20height%3D%2233.1%22%20rx%3D%223%22%20fill%3D%22%23ffd45e%22%2F%3E%3Ccircle%20cx%3D%2244%22%20cy%3D%22106%22%20r%3D%2211%22%20fill%3D%22%23fff3d6%22%20stroke%3D%22%231b130e%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%2270%22%20y%3D%2236%22%20width%3D%2246%22%20height%3D%22108%22%20rx%3D%225%22%20fill%3D%22%232b86d1%22%20stroke%3D%22%231b130e%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%2275%22%20y%3D%2242%22%20width%3D%2236%22%20height%3D%2238.9%22%20rx%3D%223%22%20fill%3D%22%239ed3ff%22%2F%3E%3Cpolygon%20points%3D%2293%2C86%20105%2C106%2093%2C126%2081%2C106%22%20fill%3D%22%23fff3d6%22%20stroke%3D%22%231b130e%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%22120%22%20y%3D%2262%22%20width%3D%2240%22%20height%3D%2282%22%20rx%3D%225%22%20fill%3D%22%23e8344e%22%20stroke%3D%22%231b130e%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%22125%22%20y%3D%2268%22%20width%3D%2230%22%20height%3D%2229.5%22%20rx%3D%223%22%20fill%3D%22%23ffb3be%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%2298%22%20width%3D%2220%22%20height%3D%2220%22%20rx%3D%224%22%20fill%3D%22%23fff3d6%22%20stroke%3D%22%231b130e%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%22144%22%20width%3D%22160%22%20height%3D%2216%22%20rx%3D%225%22%20fill%3D%22%23c98a43%22%20stroke%3D%22%231b130e%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<style>
+:root { --bg: #1b130e; --panel: #271a12; --line: #4a3524; --text: #f1e6d2; --dim: #a8957a; --accent: #f5a524; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; overscroll-behavior: none; background: var(--bg); color: var(--text);   /* no pull-to-refresh or rubber-banding on the shelf */
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Segoe UI, Roboto, sans-serif; }
+body { background: repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, rgba(255,255,255,.012) 2px 46px), radial-gradient(ellipse at 50% -10%, #3a2616, var(--bg) 65%) fixed; padding: max(22px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+main { max-width: 1120px; margin: 0 auto; }
+header { text-align: center; margin: 14px 0 26px; }
+h1 { margin: 0; font-size: clamp(34px, 7vw, 54px); letter-spacing: .5px; }
+.tag { margin: 6px 0 0; color: var(--dim); font-size: clamp(15px, 2.4vw, 18px); }
+/* the shelf: a wooden bookcase with every game's box on it, all at the same angle (engine/box.js draws them). --k: how big it all is, 1 for a place 280 wide */
+.case { --k: 1; margin: 0 auto; max-width: 1152px; border: 12px solid #5a3519; border-bottom-width: 0; border-radius: 12px 12px 0 0; background: radial-gradient(ellipse at 50% 0, #3a281b, #20140c 60%, #150c07);
+  box-shadow: inset 8px 0 18px rgba(0,0,0,.45), inset -8px 0 18px rgba(0,0,0,.45), 0 0 0 2px #2c1a0b, 0 24px 40px rgba(0,0,0,.5); }
+.case::after { content: ""; display: block; height: 14px; margin: 0 -12px; background: linear-gradient(#5a3519, #3d2310); border-radius: 0 0 6px 6px; }
+.shelf { position: relative; display: flex; justify-content: center; list-style: none; margin: 0; padding: 0; height: calc(352px * var(--k)); }
+.shelf::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(26px * var(--k)); height: calc(46px * var(--k)); background: linear-gradient(#4a2d16, #8a5729 55%, #b57b41); box-shadow: inset 0 14px 16px -6px rgba(0,0,0,.67); }
+.shelf::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(26px * var(--k)); background: linear-gradient(#cf9a5c 0, #a06a34 9%, #6d4220 100%); box-shadow: 0 12px 20px rgba(0,0,0,.73); }
+.shelf li { position: relative; flex: 0 0 calc(280px * var(--k)); height: calc(326px * var(--k)); }
+.box { position: absolute; inset: 0; display: block; color: inherit; text-decoration: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform .14s ease; }
+.box:active { transform: translateY(3px) scale(.985); } .box:focus-visible { outline: 3px solid var(--accent); outline-offset: -4px; border-radius: 12px; }
+.box .tlb { --z: calc(.545 * var(--k)); left: calc(58px * var(--k)); bottom: calc(18px * var(--k)); }
+/* gold in every game: a line of gold let into every shelf. Platinum in every game: the room is a night sky */
+.case.inlaid .shelf > .inlay { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(8px * var(--k)); height: calc(9px * var(--k)); background: linear-gradient(90deg, #a87314, #ffe99b 18%, #d99f27 38%, #fff3bd 55%, #b57d18 78%, #ffe08a); box-shadow: 0 1px 2px rgba(0,0,0,.67); }
+body.night { background: radial-gradient(ellipse at 50% -10%, #2b3470, #0c0f2c 60%, #060716) fixed; } body.night .case { background: linear-gradient(#141a42, #0a0d26); }
+.sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; } .sky i { position: absolute; border-radius: 50%; background: #fff; animation: twinkle 7s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .15; } } @media (prefers-reduced-motion: reduce) { .sky i { animation: none; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* About the designer: a few plain lines under the shelf */
+.about { max-width: 620px; margin: 46px auto 0; padding: 22px 26px 24px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); text-align: left; }
+.about h2 { margin: 0 0 10px; font-size: 22px; letter-spacing: .3px; }
+.about p { margin: 8px 0; font-size: 17px; line-height: 1.45; color: var(--text); }
+.about a { color: var(--accent); font-weight: 700; display: inline-block; }
+footer { margin-top: 34px; text-align: center; color: var(--dim); font-size: 12px; }
+/* opening a box: it turns to face you as you fly into its art, and arrive in the game */
+.openfx { position: fixed; inset: 0; z-index: 50; pointer-events: all; touch-action: none; background: rgba(8,5,3,0); }
+.openstage { position: absolute; z-index: 51; pointer-events: none; }          /* in the page's own coordinates, so it starts exactly on the box however far the shelf is scrolled */
+.openstage .tlb { left: 0; bottom: 0; } .openstage .tlb-s { visibility: hidden; }
+  .waiting { position: fixed; inset: 0; z-index: 60; border: 0; padding: 24px; background: rgba(8,5,3,.72); display: grid; place-items: center; font: inherit; color: #06263c; cursor: pointer; }
+  .waiting span { display: block; max-width: 420px; background: #fff; border-radius: 20px; padding: 24px 26px; font-size: 21px; line-height: 1.35; } .waiting b { display: block; font-size: 30px; margin-bottom: 8px; } .waiting em { display: block; margin-top: 18px; background: #ffe600; border-radius: 12px; padding: 13px; font-style: normal; font-weight: 800; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<!-- =====================================================================
+     DATA BLOCK — the catalogue.  To add a game: put it in games/<id>/index.html and add an entry here.
+     `waiting: '…'` keeps a game on the shelf but not open yet: tapping its box shows those words.
+     `listed: false` keeps a game off the shelf (open the library with ?unlisted to see it).
+     An entry with `url` instead of `path` links out to a separate site (e.g. the flagship).
+     ===================================================================== -->
+<script id="data">
+const LIBRARY = {
+  name: "Patrick's Tabletop Library",
+  tagline: 'Games designed by Patrick Blim-Hockberger',   // all games in the library share one designer, so it is said once, at the top
+  about: {                                              // the About section, under the shelf (a publisher may read it)
+    heading: 'About Patrick Blim-Hockberger',
+    lines: [
+      'I am a composer and elementary music teacher in Boulder, Colorado. These are some of my board game designs, turned into web apps using Claude Code.',
+    ],
+    contact: { lead: 'To inquire about any of my game designs, contact me at', email: 'patrickhockberger@gmail.com' },
+  },
+  games: [
+    {
+      id: 'gladiators',
+      title: 'GLADIATORS (but monsters)',
+      tagline: 'Buy monsters. Send them into the arena. Be the last one standing.',
+      players: '2–6 players',
+      icon: '👹',
+      accent: '#e2563a',
+      path: 'games/gladiators/index.html',
+      listed: true,
+    },
+    {
+      id: 'treasures-of-time',
+      title: 'Treasures of Time',
+      tagline: 'Outbid your rivals for the treasures of four eras.',
+      players: '2–6 players',
+      icon: '🏺',
+      accent: '#b5475f',
+      path: 'games/treasures-of-time/index.html',
+      listed: true,
+    },
+    {
+      id: 'flip-wizard',
+      title: 'Flip Wizard',
+      tagline: 'Memorise your spells. Flip them fast. Outwit the other wizard.',
+      players: '1–2 players',
+      icon: '🔥',
+      accent: '#8f6cf0',
+      path: 'games/flip-wizard/index.html',
+      listed: true,
+    },
+    {
+      id: 'blockzilla',
+      title: 'Blockzilla',
+      tagline: 'Claim the biggest block in town.',
+      players: '1–4 players',
+      icon: '🟩',
+      accent: '#4fc26b',
+      path: 'games/blockzilla/index.html',
+      listed: true,
+    },
+    {
+      id: 'shadow-academy',
+      title: 'Shadow Academy',
+      tagline: 'Build the wild. Recruit your creatures. Win the duel.',
+      players: '1–2 players',
+      icon: '🌙',
+      art: 'shadow-academy',
+      accent: '#8a63d6',
+      path: 'games/shadow-academy/index.html',
+      listed: true,
+    },
+    {
+      id: 'one-more',
+      title: 'One More…',
+      tagline: 'Push your luck to be the first to collect 20 gems!',
+      players: '2–6 players',
+      icon: '💎',
+      accent: '#7a4bd8',
+      path: 'games/one-more/index.html',
+      listed: true,
+    },
+    {
+      id: 'fossil-frenzy',
+      title: 'Torn Treasure',
+      tagline: 'A fast memory game: peek, flip and match torn treasure maps, then dig them — pass and play, or take on five opponents in the campaign.',
+      players: '1–4 players',
+      icon: '🗺️',
+      art: 'fossil-frenzy',        // which picture in BOX_ART below is its box (a game with a covers/<id>.js has no `art`)
+      accent: '#1f8f8a',
+      path: 'games/fossil-frenzy/index.html',
+      listed: true,
+    },
+    {
+      id: 'pokemon-roll',
+      title: 'Pokémon Roll!',
+      tagline: 'Roll the dice, build your team, beat the gym leaders!',
+      players: '1 player',
+      icon: '🎲',
+      art: 'pokemon-roll',
+      accent: '#e5383b',
+      path: 'games/pokemon-roll/index.html',
+      listed: true,
+    },
+    {
+      id: 'dig-dig-boom',
+      title: 'Dig Dig BOOM!',
+      tagline: 'Strap into a drill and launch yourself toward the center of the earth!',
+      players: '1–6 players',
+      icon: '💣',
+      art: 'dig-dig-boom',
+      accent: '#c4553b',
+      path: 'games/dig-dig-boom/index.html',
+      listed: true,
+    },
+    {
+      id: 'omg-babies',
+      title: 'OMG Babies!',
+      tagline: 'Take care of babies, roll the dice, clean up the poop, and collect the most Joy. Play against computer parents.',
+      players: '1 player + 1–7 computer parents',
+      icon: '👶',
+      accent: '#ff8fb8',
+      path: 'games/omg-babies/index.html',
+      listed: true,
+    },
+    {
+      id: 'triathlon',
+      title: 'Triathlon',
+      tagline: 'Train, Race, Score!',
+      players: '1–4 players',
+      icon: '🏅',
+      art: 'triathlon',
+      accent: '#1296d4',
+      path: 'games/triathlon/index.html',
+      listed: true,
+      waiting: 'Coming soon!',
+    },
+    {
+      id: 'zombie-force-2',
+      title: 'Zombie Force 2',
+      tagline: 'Build bridges into enemy bases. Capture their leaders.',
+      players: '2–4 players',
+      icon: '🧟',
+      accent: '#5d8a3a',
+      path: 'games/zombie-force-2/index.html',
+      listed: true,
+    },
+    {
+      id: 'mountaineering',
+      title: 'Mountaineering',
+      tagline: 'Read the weather. Push your luck. Reach the summit.',
+      players: '1–8 players',
+      icon: '🏔️',
+      accent: '#3f7fb8',
+      path: 'games/mountaineering/index.html',
+      listed: true,
+    },
+    {
+      id: 'advanced-counting',
+      title: 'Advanced Counting',
+      tagline: 'How high can you count? Memorise the cards, flip them down, then find 1, 2, 3… in order — and climb from a 2×2 grid to 8×8.',
+      players: '1 player',
+      icon: '🔢',
+      art: 'advanced-counting',
+      accent: '#2f8a5f',
+      path: 'games/advanced-counting/index.html',
+      listed: true,
+    },
+    {
+      id: 'memorize-pi',
+      title: 'Memorize Pi',
+      tagline: 'Learn 100 digits of pi, one row at a time.',
+      players: '1 player',
+      icon: '🥧',
+      accent: '#2b3078',
+      path: 'games/memorize-pi/index.html',
+      listed: true,
+    },
+    {
+      id: 'mini-roll-writes',
+      title: 'Mini Roll & Writes',
+      tagline: 'Five tiny dice games: Wizard Darts, Wizard Battleship, Where’s the Lie?, Target Practice and the Survivor Dice Game.',
+      players: '2–3 players',
+      icon: '🧙',
+      accent: '#5b3fd1',
+      path: 'games/mini-roll-writes/index.html',
+      listed: true,
+    },
+    {
+      id: 'kingslayer',
+      title: 'Kingslayer',
+      tagline: 'A negotiation game of thrones: swear, bribe, betray, take the crown. Play against computer houses and playtest your own rules.',
+      players: '1 player + 3–9 computer houses',
+      icon: '👑',
+      accent: '#a3222f',
+      path: 'games/kingslayer/index.html',
+      listed: true,
+    },
+    {
+      id: 'stackjack',
+      title: 'Stackjack',
+      tagline: 'Stack the deck. Hit 21.',
+      players: '2–6 players',
+      icon: '🃏',
+      art: 'stackjack',
+      accent: '#1f7a4f',
+      path: 'games/stackjack/index.html',
+      listed: true,
+    },
+    {
+      id: 'this-means-war',
+      title: 'This Means WAR!',
+      tagline: 'Capture the hidden flag before they capture yours!',
+      players: '2 players',
+      icon: '⚔️',
+      accent: '#c0392b',
+      path: 'games/this-means-war/index.html',
+      listed: true,
+    },
+    {
+      id: 'thrift-shop',
+      title: 'Thrift Shop',
+      tagline: 'A real-time scramble through the thrift pile: grab clothes, build a look, and win the most Likes at five events. Best on an iPad turned sideways.',
+      players: '1 player + 1–7 computer shoppers',
+      icon: '👚',
+      accent: '#2d8a85',
+      path: 'games/thrift-shop/index.html',
+      listed: true,
+    },
+  ],
+};
+</script>
+
+<!-- the covers that are files of their own (docs/box-art.md): COVERS[<game id>] is a picture, 300 x 380 -->
+<script>const COVERS = {};</script>
+<script src="covers/blockzilla.js"></script>
+<script src="covers/flip-wizard.js"></script>
+<script src="covers/gladiators.js"></script>
+<script src="covers/kingslayer.js"></script>
+<script src="covers/memorize-pi.js"></script>
+<script src="covers/mini-roll-writes.js"></script>
+<script src="covers/mountaineering.js"></script>
+<script src="covers/omg-babies.js"></script>
+<script src="covers/one-more.js"></script>
+<script src="covers/this-means-war.js"></script>
+<script src="covers/thrift-shop.js"></script>
+<script src="covers/treasures-of-time.js"></script>
+<script src="covers/zombie-force-2.js"></script>
+
+<!-- (the build pastes these into the page: tools/build.js. A game with achievements of its own has its games/<id>/achievements.js here too) -->
+<script src="engine/profiles.js"></script>
+<script src="engine/store.js"></script>
+<script src="engine/achievements.js"></script>
+<script src="engine/box.js"></script>
+
+<script id="box-art">
+// the boxes without a covers/<id>.js, apart from the rest of the page: a game reads its own from here when it turns to gold (engine/box.js)
+const BOX_ART = (() => {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // ---- the cover art: one picture per game, drawn as a toy-like scene (never text-heavy: the name, and what you get to play with) ----
+  const hex = (cx, cy, r) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - 30); return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
+  return {
+    // Torn Treasure: a treasure map torn in two (the dotted route runs across the tear to a red X), and a row of sand tiles with a matching pair of map halves turned up
+    'fossil-frenzy': () => {
+      const S = 19, W = Math.sqrt(3) * S, y0 = 318;
+      const zig = [[156, 168], [147, 189], [158, 212], [148, 236], [157, 260], [150, 282]];
+      const L = `M24,146 L152,146 ${zig.map(p => 'L' + p.join(',')).join(' ')} L152,296 L24,296 Z`;
+      const R = `M164,146 L276,146 L276,296 L164,296 ${zig.slice().reverse().map(p => 'L' + (p[0] + 12) + ',' + p[1]).join(' ')} Z`;
+      const tile = (i, kind) => {
+        const x = 150 + (i - 2) * (W + 2), y = y0;
+        if (kind === 'sand') return `<polygon points="${hex(x, y, S)}" fill="#0c1a20" stroke="#25414a" stroke-width="1.5"/><polygon points="${hex(x, y, S * 0.8)}" fill="#a47c46" stroke="#5e4527" stroke-width="2"/><path d="M${(x - 7).toFixed(1)},${(y + 2).toFixed(1)} q3.5,-3 7,0 t7,0" fill="none" stroke="#ffeab4" stroke-opacity=".3" stroke-width="1.5" stroke-linecap="round"/><circle cx="${(x + 5).toFixed(1)}" cy="${(y - 5).toFixed(1)}" r="1.2" fill="#4a2f14" fill-opacity=".6"/>`;
+        return `<polygon points="${hex(x, y, S)}" fill="#0c1a20" stroke="#25414a" stroke-width="1.5"/><polygon points="${hex(x, y, S * 0.8)}" fill="#ecd9a8" stroke="#a58a58" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y + 1).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="900" fill="#12306b">7</text><polygon points="${hex(x, y, S * 0.92)}" fill="none" stroke="${kind === 'a' ? '#4f8cff' : '#ff5a5f'}" stroke-width="3"/>`;
+      };
+      const title = (t, y, size = 58) => `<text x="150" y="${y}" text-anchor="middle" font-size="${size}" font-weight="900" font-family="ui-serif, 'Iowan Old Style', Palatino, Georgia, serif" letter-spacing="-1" fill="url(#ffT)" stroke="#0a1418" stroke-width="9" stroke-linejoin="round" paint-order="stroke">${t}</text>`;
+      return `<svg viewBox="0 0 300 380" role="img" aria-label="Torn Treasure"><defs>
+        <radialGradient id="ffB" cx="50%" cy="58%" r="80%"><stop offset="0" stop-color="#2b6371"/><stop offset=".55" stop-color="#143441"/><stop offset="1" stop-color="#08151b"/></radialGradient>
+        <linearGradient id="ffP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4e5b8"/><stop offset="1" stop-color="#d3b87c"/></linearGradient>
+        <linearGradient id="ffT" x1="0" y1="0" x2="0" y2="1"><stop offset=".1" stop-color="#ffe9a8"/><stop offset=".55" stop-color="#f5b83a"/><stop offset="1" stop-color="#c8721a"/></linearGradient></defs>
+        <rect width="300" height="380" fill="url(#ffB)"/>
+        <g fill="none" stroke="#9fd6e0" stroke-opacity=".10" stroke-width="2" stroke-linecap="round"><path d="M-10 130 q20 -10 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0"/><path d="M-10 346 q20 -10 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0"/><path d="M-10 366 q20 -10 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0"/></g>
+        <g transform="rotate(-3 90 220)"><path d="${L}" transform="translate(4 7)" fill="#000" opacity=".4"/><path d="${L}" fill="url(#ffP)" stroke="#a58a58" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M40,262 q22,-18 44,-4 t42,-6" fill="none" stroke="#7a5a2a" stroke-opacity=".5" stroke-width="2.5"/><path d="M52,230 q18,-14 36,-2 q12,10 -2,20 q-22,8 -34,-18Z" fill="#a58a58" fill-opacity=".35" stroke="#7a5a2a" stroke-opacity=".6" stroke-width="1.5"/>
+          <path d="M44,284 Q84,236 126,252 T150,244" fill="none" stroke="#8a1a14" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 8"/>
+          <g transform="translate(52 172)" fill="none" stroke="#1d3f86" stroke-width="1.6"><circle r="14"/><path d="M0,-18 L4,-4 L18,0 L4,4 L0,18 L-4,4 L-18,0 L-4,-4Z" fill="#1d3f86" fill-opacity=".35"/></g></g>
+        <g transform="rotate(3 220 220)"><path d="${R}" transform="translate(4 7)" fill="#000" opacity=".4"/><path d="${R}" fill="url(#ffP)" stroke="#a58a58" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M170,250 Q196,274 222,236 T240,206" fill="none" stroke="#8a1a14" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 8"/>
+          <path d="M236,198 l28,28 m0,-28 l-28,28" stroke="#c4271c" stroke-width="9" stroke-linecap="round"/><path d="M190,170 q16,-12 34,-4 t38,-4" fill="none" stroke="#7a5a2a" stroke-opacity=".5" stroke-width="2.5"/></g>
+        ${tile(0, 'sand')}${tile(1, 'sand')}${tile(2, 'a')}${tile(3, 'b')}${tile(4, 'sand')}
+        ${title('TORN', 66)}${title('TREASURE', 116, 47)}
+        <rect x="30" y="344" width="240" height="26" rx="13" fill="#08151b" fill-opacity=".88" stroke="#f5b83a" stroke-opacity=".7"/>
+        <text x="150" y="358" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="800" textLength="206" lengthAdjust="spacing" fill="#ffe9a8">PEEK · FLIP · MATCH · DIG</text></svg>`;
+    },
+    // Advanced Counting: a felt table, a 3x3 grid of cards — the first three of the count turned up, the rest face down
+    'advanced-counting': () => {
+      const W = 52, H = 66, G = 8, x0 = 150 - (3 * W + 2 * G) / 2, y0 = 122, layout = [5, 8, 2, 9, 1, 6, 3, 7, 4], up = { 1: 0, 2: 1, 3: 2 };
+      let cards = '';
+      layout.forEach((n, i) => {
+        const x = x0 + (i % 3) * (W + G), y = y0 + Math.floor(i / 3) * (H + G), u = up[n] !== undefined;
+        cards += u
+          ? `<g transform="rotate(${[-3, 2, -2][up[n]]} ${x + W / 2} ${y + H / 2})"><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="7" fill="#fbf3dc" stroke="#d9c58f" stroke-width="2"/><rect x="${x - 3}" y="${y - 3}" width="${W + 6}" height="${H + 6}" rx="9" fill="none" stroke="#ffd36a" stroke-width="3" opacity=".9"/><text x="${x + W / 2}" y="${y + H / 2 + 2}" text-anchor="middle" dominant-baseline="central" font-size="36" font-weight="900" fill="${['#2b3a8f', '#b3261e', '#1f7a4a'][up[n]]}">${n}</text></g>`
+          : `<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="7" fill="#2d2f86" stroke="#16174a" stroke-width="2"/><rect x="${x + 5}" y="${y + 5}" width="${W - 10}" height="${H - 10}" rx="4" fill="none" stroke="#8d90e8" stroke-width="1.5"/><path d="M${x + W / 2} ${y + 14} L${x + W - 12} ${y + H / 2} L${x + W / 2} ${y + H - 14} L${x + 12} ${y + H / 2}Z" fill="#8d90e8" fill-opacity=".55"/>`;
+      });
+      const title = (t, y) => `<text x="150" y="${y}" text-anchor="middle" font-size="45" font-weight="900" letter-spacing="1" fill="#fff6d8" stroke="#0a2a1d" stroke-width="9" stroke-linejoin="round" paint-order="stroke">${t}</text>`;
+      return `<svg viewBox="0 0 300 380" role="img" aria-label="Advanced Counting"><defs>
+        <radialGradient id="acB" cx="50%" cy="58%" r="80%"><stop offset="0" stop-color="#2f8a5f"/><stop offset=".6" stop-color="#155238"/><stop offset="1" stop-color="#082a1c"/></radialGradient></defs>
+        <rect width="300" height="380" fill="url(#acB)"/><ellipse cx="150" cy="250" rx="118" ry="122" fill="#000" opacity=".12"/>
+        ${Array.from({ length: 9 }, (_, i) => `<text x="${[40, 262, 24, 276, 150, 60, 246, 30, 270][i]}" y="${[170, 200, 250, 290, 318, 330, 150, 320, 240][i]}" font-size="${[70, 60, 80, 70, 50, 60, 44, 50, 56][i]}" font-weight="900" fill="#fff" opacity=".07" text-anchor="middle">${i + 1}</text>`).join('')}
+        <path d="${(() => { const c = n => { const i = layout.indexOf(n); return [x0 + (i % 3) * (W + G) + W / 2, y0 + Math.floor(i / 3) * (H + G) + H / 2]; }; const [a, b, d] = [c(1), c(2), c(3)]; return `M${a[0]} ${a[1]} L${b[0]} ${b[1]} M${a[0]} ${a[1]} L${d[0]} ${d[1]}`; })()}" stroke="#ffd36a" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round" opacity=".8" fill="none"/>
+        ${title('ADVANCED', 56)}${title('COUNTING', 104)}${cards}
+        ${[[34, 140, 8], [266, 118, 7], [38, 330, 6], [264, 322, 8]].map(([x, y, r]) => `<path d="M${x} ${y - r}L${x + r * .3} ${y - r * .3} ${x + r} ${y} ${x + r * .3} ${y + r * .3} ${x} ${y + r} ${x - r * .3} ${y + r * .3} ${x - r} ${y} ${x - r * .3} ${y - r * .3}Z" fill="#fff6c8" opacity=".85"/>`).join('')}
+        <rect x="26" y="344" width="248" height="26" rx="13" fill="#082a1c" fill-opacity=".88" stroke="#ffd36a" stroke-opacity=".7"/>
+        <text x="150" y="358" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="800" textLength="216" lengthAdjust="spacing" fill="#fff0c0">HOW HIGH CAN YOU COUNT?</text></svg>`;
+    },
+    // Shadow Academy: the school at night under a big moon, and two creatures that face each other in front of it, only shapes and eyes.
+    'shadow-academy': () => `<svg viewBox="0 0 300 380" role="img" aria-label="Shadow Academy"><defs>
+        <linearGradient id="saSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1036"/><stop offset=".55" stop-color="#5a2a86"/><stop offset="1" stop-color="#e8803f"/></linearGradient>
+        <radialGradient id="saMoon"><stop offset="0" stop-color="#fff8dc"/><stop offset="1" stop-color="#f1c65a"/></radialGradient></defs>
+        <rect width="300" height="380" fill="url(#saSky)"/>${[[34, 118], [70, 150], [262, 126], [238, 168], [28, 196], [272, 206]].map(([x, y]) => `<path d="M${x} ${y - 6}l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#fff" opacity=".85"/>`).join('')}
+        <circle cx="150" cy="176" r="66" fill="url(#saMoon)"/><path d="M0 268L44 224 86 256 214 256 256 222 300 262V380H0Z" fill="#2e1657"/>
+        <path d="M84 296V212l14-26 14 26v-26l16-40 16 40v14h12v-14l16-40 16 40v26l14-26 14 26v84Z" fill="#150a2b"/>${[[98, 224], [128, 196], [172, 196], [202, 224], [139, 236], [161, 236]].map(([x, y]) => `<path d="M${x - 5} ${y + 16}v-11a5 6 0 0 1 10 0v11z" fill="#ffcf5c"/>`).join('')}
+        <path d="M0 380V300Q10 262 40 262L48 232 66 254 84 246 82 270Q116 280 118 316Q136 330 134 380Z" fill="#0a0415"/><path d="M300 380V292Q292 250 262 252L250 224 238 246 222 226 218 256Q186 268 184 312Q166 328 168 380Z" fill="#0a0415"/>
+        <path d="M54 276l17 5-16 8zM98 278l-17 4 16 8z" fill="#7fe8ff"/><path d="M202 274l17 6-17 7zM252 272l-18 7 18 7z" fill="#ff6a5c"/>
+        <path d="M150 292l7 20 20 7-20 7-7 20-7-20-20-7 20-7z" fill="#ffe9a8"/>
+        <text x="150" y="52" text-anchor="middle" font-family="Georgia, serif" font-size="50" font-weight="900" textLength="236" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#140a28" stroke-width="9" stroke-linejoin="round" paint-order="stroke">Shadow</text>
+        <text x="150" y="100" text-anchor="middle" font-family="Georgia, serif" font-size="50" font-weight="900" textLength="262" lengthAdjust="spacingAndGlyphs" fill="#ffcf5c" stroke="#140a28" stroke-width="9" stroke-linejoin="round" paint-order="stroke">Academy</text></svg>`,
+    // Triathlon: the three legs climbing to a neon finish: a swimmer, a cyclist and a runner, each in their own band.
+    triathlon: () => {
+      const O = 'stroke="#06263c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+      const limb = (d, c, w) => `<path d="${d}" fill="none" stroke="#06263c" stroke-width="${w + 6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const head = (x, y, s, c) => `<circle cx="${x}" cy="${y}" r="15" fill="${s}" ${O}/><path d="M${x - 15} ${y - 2}a15 15 0 0 1 30 0Z" fill="${c}" ${O}/>`;
+      return `<svg viewBox="0 0 300 380" role="img" aria-label="Triathlon"><defs>
+        <linearGradient id="trSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123f7a"/><stop offset=".6" stop-color="#f0566a"/><stop offset="1" stop-color="#ffc45c"/></linearGradient>
+        <linearGradient id="trSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3dbcf0"/><stop offset="1" stop-color="#0b5f96"/></linearGradient></defs>
+        <rect width="300" height="380" fill="url(#trSky)"/><circle cx="214" cy="112" r="40" fill="#fff3b0"/><path d="M0 142L60 96L112 138L176 100L236 142L300 112V200H0Z" fill="#4a2a63"/>
+        <path d="M0 150L300 128V214L0 236Z" fill="#c9354a"/><path d="M0 178L300 156M0 208L300 186" stroke="#fff" stroke-width="2.5" opacity=".75"/>
+        <path d="M0 236L300 214V296L0 318Z" fill="#454e5c"/><path d="M0 277L300 255" stroke="#ffe600" stroke-width="5" stroke-dasharray="26 17"/>
+        <path d="M0 318L300 296V380H0Z" fill="url(#trSea)"/>
+        <g transform="translate(186 82)">${limb('M34 58L16 74L-6 70', '#8a5a3c', 9)}${limb('M34 58L54 72L48 96', '#8a5a3c', 9)}${limb('M42 34L22 46L14 32', '#8a5a3c', 7)}${limb('M35 57L44 32', '#3ddc97', 17)}${limb('M46 35L60 48L72 38', '#8a5a3c', 7)}${head(53, 12, '#8a5a3c', '#3ddc97')}</g>
+        <g transform="translate(84 176)"><circle cx="20" cy="80" r="22" fill="none" ${O} stroke-width="7"/><circle cx="98" cy="74" r="22" fill="none" ${O} stroke-width="7"/><path d="M20 80L44 50L86 47L58 78ZM86 47L98 74M86 47L82 34h13" fill="none" stroke="#ff5d8f" stroke-width="7" stroke-linejoin="round"/>${limb('M42 42L64 56L58 78', '#fbe0c8', 9)}${limb('M42 40L70 22', '#ff5d8f', 16)}${limb('M70 24L88 38', '#fbe0c8', 7)}${head(84, 10, '#fbe0c8', '#ff5d8f')}</g>
+        <g transform="translate(14 262)">${limb('M12 60L56 54', '#ffe600', 15)}${limb('M58 54Q70 10 98 36', '#f2c19a', 9)}${head(82, 52, '#f2c19a', '#ffe600')}<path d="M-14 70q13 -11 26 0t26 0t26 0t26 0t26 0v18H-14Z" fill="#2aa5de"/><path d="M-14 70q13 -11 26 0t26 0t26 0t26 0t26 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>
+        <text x="150" y="56" text-anchor="middle" font-size="47" font-weight="900" font-style="italic" textLength="272" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#06263c" stroke-width="10" stroke-linejoin="round" paint-order="stroke">TRIATHLON</text>
+        <path d="M0 348H300V380H0Z" fill="#ffe600"/><text x="150" y="370" text-anchor="middle" font-size="18" font-weight="900" font-style="italic" fill="#06263c">Train, Race, Score!</text></svg>`;
+    },
+    // Pokémon Roll!: a red-and-white ball with a die for a button, rolling dice around it
+    'pokemon-roll': () => {
+      const pip = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#14110f"/>`;
+      const die = (x, y, r, n) => { const P = { 1: [[0, 0]], 2: [[-9, -9], [9, 9]], 3: [[-9, -9], [0, 0], [9, 9]], 4: [[-9, -9], [9, -9], [-9, 9], [9, 9]], 5: [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]], 6: [[-9, -9], [9, -9], [-9, 0], [9, 0], [-9, 9], [9, 9]] }; return `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-24" y="-24" width="48" height="48" rx="9" fill="#fff" stroke="#14110f" stroke-width="4"/>${P[n].map(([a, b]) => pip(a, b)).join('')}</g>`; };
+      // a tiny trading card: coloured frame, art window, two move bars
+      const tc = (x, y, r, c1, c2) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-38" y="-54" width="76" height="108" rx="8" fill="${c1}" stroke="#14110f" stroke-width="4"/><rect x="-30" y="-46" width="60" height="50" rx="5" fill="${c2}" stroke="#14110f" stroke-width="2.5"/><circle cx="0" cy="-21" r="14" fill="#fff" opacity=".85"/><rect x="-30" y="9" width="60" height="13" rx="4" fill="#fffd" stroke="#14110f" stroke-width="2"/><rect x="-30" y="26" width="60" height="13" rx="4" fill="#fffd" stroke="#14110f" stroke-width="2"/></g>`;
+      return `<svg viewBox="0 0 300 380" role="img" aria-label="Pokémon Roll!"><defs>
+        <linearGradient id="prB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a63c4"/><stop offset=".55" stop-color="#15295c"/><stop offset="1" stop-color="#080e22"/></linearGradient>
+        <linearGradient id="prT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7b8"/><stop offset="1" stop-color="#ffb703"/></linearGradient>
+        <radialGradient id="prG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe066" stop-opacity=".7"/><stop offset="1" stop-color="#ffe066" stop-opacity="0"/></radialGradient>
+        <radialGradient id="prS" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfd8e6"/></radialGradient></defs>
+        <rect width="300" height="380" fill="url(#prB)"/>
+        ${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5; return `<path d="M150 190L${(150 + 260 * Math.cos(a - .09)).toFixed(0)} ${(190 + 260 * Math.sin(a - .09)).toFixed(0)} ${(150 + 260 * Math.cos(a + .09)).toFixed(0)} ${(190 + 260 * Math.sin(a + .09)).toFixed(0)}Z" fill="#fff" opacity=".05"/>`; }).join('')}
+        <circle cx="150" cy="190" r="140" fill="url(#prG)"/>
+        ${[[28, 120, 3], [272, 150, 2], [40, 250, 2], [262, 262, 3]].map(([x, y]) => `<path d="M${x} ${y - 9}L${x + 3} ${y - 3} ${x + 9} ${y} ${x + 3} ${y + 3} ${x} ${y + 9} ${x - 3} ${y + 3} ${x - 9} ${y} ${x - 3} ${y - 3}Z" fill="#fff6a8" opacity=".9"/>`).join('')}
+        ${tc(70, 214, -20, '#ff8a3d', '#ffd9a8')}${tc(230, 214, 20, '#46b3ff', '#c9ecff')}${tc(150, 216, 0, '#7bd155', '#d8f5c6')}
+        <g transform="translate(150 128) scale(.8) translate(-150 -150)"><circle cx="150" cy="150" r="82" fill="url(#prS)" stroke="#14110f" stroke-width="7"/>
+        <path d="M68 150a82 82 0 0 1 164 0Z" fill="#e5383b" stroke="#14110f" stroke-width="7" stroke-linejoin="round"/>
+        <path d="M84 112a74 74 0 0 1 36-30" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".6"/>
+        <rect x="64" y="143" width="172" height="14" fill="#14110f"/>
+        <circle cx="150" cy="150" r="28" fill="#fff" stroke="#14110f" stroke-width="7"/>
+        <g transform="translate(150 150) scale(.5)"><rect x="-24" y="-24" width="48" height="48" rx="9" fill="#ffd23f" stroke="#14110f" stroke-width="5"/>${[[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]].map(([a, b]) => pip(a, b)).join('')}</g></g>
+        ${die(52, 318, -14, 6)}${die(150, 346, 8, 3)}${die(248, 316, 16, 5)}
+        <text x="150" y="36" text-anchor="middle" font-size="25" font-weight="900" letter-spacing="6" fill="#fff" stroke="#14110f" stroke-width="7" stroke-linejoin="round" paint-order="stroke">Pokémon</text>
+        <text x="150" y="296" text-anchor="middle" font-size="58" font-weight="900" fill="url(#prT)" stroke="#14110f" stroke-width="10" stroke-linejoin="round" paint-order="stroke">Roll!</text>
+        </svg>`;
+    },
+    // Stackjack: a green felt table, a fan of numbered cards (no suits) and a die
+    'stackjack': () => {
+      const card = (x, y, r, face) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-44" y="-62" width="88" height="124" rx="9" fill="${face ? '#fffaf0' : '#8a1d1d'}" stroke="#101010" stroke-width="3"/>${face ? face : '<rect x="-34" y="-52" width="68" height="104" rx="5" fill="none" stroke="#e8d49a" stroke-width="3"/><text x="0" y="14" text-anchor="middle" font-size="40" font-weight="900" fill="#e8d49a" font-family="Georgia,serif">21</text>'}</g>`;
+      const num = (n, c) => `<text x="0" y="22" text-anchor="middle" font-size="80" font-weight="900" fill="${c}" font-family="Georgia,serif">${n}</text>`;
+      return `<svg viewBox="0 0 300 380" role="img" aria-label="Stackjack"><defs>
+        <radialGradient id="lbB" cx="50%" cy="42%" r="80%"><stop offset="0" stop-color="#2f9a68"/><stop offset=".6" stop-color="#16573a"/><stop offset="1" stop-color="#082116"/></radialGradient>
+        <linearGradient id="lbT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset="1" stop-color="#e8962a"/></linearGradient></defs>
+        <rect width="300" height="380" fill="url(#lbB)"/>
+        <ellipse cx="150" cy="250" rx="150" ry="96" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".45"/>
+        ${[[28, 40], [264, 60], [40, 330], [262, 318], [150, 172]].map(([x, y]) => `<g transform="translate(${x} ${y})"><circle r="9" fill="#f2c14e" opacity=".7"/><circle r="5" fill="none" stroke="#173e2a" stroke-width="2"/></g>`).join('')}
+        ${card(66, 196, -30, num(9, '#101010'))}
+        ${card(108, 170, -15, num(4, '#c0262e'))}
+        ${card(150, 160, 0, num(7, '#101010'))}
+        ${card(192, 170, 15, num(2, '#c0262e'))}
+        ${card(234, 196, 30, num(8, '#101010'))}
+        ${[0,1,2,3,4].slice(0,5).map(k => `<g transform="translate(46 ${318-k*9})"><ellipse rx="27" ry="11" fill="#000" opacity=".4" cy="4"/><ellipse rx="27" ry="11" fill="#c8321a" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 5"/></g>`).join('')}${[0,1,2,3,4].slice(0,2).map(k => `<g transform="translate(46 ${264-k*9})"><ellipse rx="27" ry="11" fill="#000" opacity=".4" cy="4"/><ellipse rx="27" ry="11" fill="#1f6fc0" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 5"/></g>`).join('')}
+        ${[0,1,2,3,4].slice(0,4).map(k => `<g transform="translate(254 ${318-k*9})"><ellipse rx="27" ry="11" fill="#000" opacity=".4" cy="4"/><ellipse rx="27" ry="11" fill="#1c1c24" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 5"/></g>`).join('')}${[0,1,2,3,4].slice(0,3).map(k => `<g transform="translate(254 ${282-k*9})"><ellipse rx="27" ry="11" fill="#000" opacity=".4" cy="4"/><ellipse rx="27" ry="11" fill="#e0a82e" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 5"/></g>`).join('')}
+        <g transform="translate(150 292) rotate(-8) scale(.92)"><rect x="-24" y="-24" width="48" height="48" rx="9" fill="#fff" stroke="#101010" stroke-width="3"/>${[[-11, -11], [11, -11], [-11, 11], [11, 11], [0, 0]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.6" fill="#101010"/>`).join('')}<path d="M-24 14L-14 24" stroke="#d6402a" stroke-width="3"/></g>
+        
+        <text x="150" y="346" text-anchor="middle" font-size="40" font-weight="900" font-style="italic" fill="#fff7d6" stroke="#07140d" stroke-width="9" stroke-linejoin="round" paint-order="stroke">STACKJACK</text>
+        </svg>`;
+    },
+    // Dig Dig BOOM!: the front of the box, taken from the game's main menu — two Monster cards looming over a fan of Geodes, each a different gem.
+    'dig-dig-boom': () => {
+      const G = [['#2f7fe6', '#a9d2ff', '#0d2f73', 'M-9-13H9L16-4 0 15-16-4Z'], ['#1fae5f', '#a6f0c4', '#0b4a28', 'M-6-14H6L14-6V6L6 14H-6L-14 6V-6Z'], ['#f29a1f', '#ffe0a3', '#7a4300', 'M0-14L15 12H-15Z'],
+        ['#ec5fa6', '#ffc3df', '#7a1c4e', 'M-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0Z'], ['#9b52e0', '#dcb8ff', '#431a73', 'M0-15L13-7.5V7.5L0 15-13 7.5V-7.5Z'], ['#1bbdc2', '#a5f3f3', '#065255', 'M0-15C2-8 12-2 12 5a12 12 0 0 1-24 0C-12-2-2-8 0-15Z']];
+      const geode = (i, x, y, r) => { const [c, l, d, path] = G[i]; return `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-29" y="-40" width="58" height="80" rx="7" fill="#8a5a2b" stroke="#3b2410" stroke-width="2"/><rect x="-24" y="-35" width="48" height="11" rx="3" fill="#a8723a"/><rect x="-24" y="-21" width="48" height="56" rx="5" fill="${l}" stroke="${d}" stroke-width="2"/><circle cx="8" cy="3" r="22" fill="${c}" opacity=".35"/><text x="-21" y="26" font-size="25" font-weight="900" fill="#1d1712">1</text><g transform="translate(9 4)"><path d="${path}" fill="${c}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/><path d="M-6-6l4-4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g></g>`; };
+      const rays = (cx, cy, c1, c2, id) => Array.from({ length: 16 }, (_, i) => { const a = i * 22.5 * Math.PI / 180, b = (i + 1) * 22.5 * Math.PI / 180; return `<polygon points="${cx},${cy} ${(cx + 120 * Math.cos(a)).toFixed(1)},${(cy + 120 * Math.sin(a)).toFixed(1)} ${(cx + 120 * Math.cos(b)).toFixed(1)},${(cy + 120 * Math.sin(b)).toFixed(1)}" fill="${i % 2 ? c1 : c2}"/>`; }).join('');
+      const mon = (x, y, r, edge, c1, c2, ink, face, tiles, id) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-52" y="-72" width="104" height="144" rx="9" fill="${edge}" stroke="#3a0d0d" stroke-width="2"/><rect x="-46" y="-66" width="92" height="132" rx="6" fill="#fffaf0"/><rect x="-46" y="-66" width="92" height="22" rx="5" fill="${edge}"/>
+        <clipPath id="${id}"><rect x="-42" y="-40" width="84" height="64" rx="5"/></clipPath><g clip-path="url(#${id})">${rays(0, -8, c1, c2)}<circle cx="0" cy="-8" r="26" fill="#fff" opacity=".35"/></g><rect x="-42" y="-40" width="84" height="64" rx="5" fill="none" stroke="${edge}" stroke-width="2"/>${face}
+        ${tiles.map((v, i) => `<rect x="${-42 + i * (84 / tiles.length)}" y="32" width="${84 / tiles.length - 3}" height="26" rx="5" fill="#cf2f2f" stroke="#1d1712" stroke-width="2"/><text x="${-42 + i * (84 / tiles.length) + (84 / tiles.length - 3) / 2}" y="46" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="900" fill="#fff">${v}</text>`).join('')}</g>`;
+      const beast = `<g transform="translate(0 -8)"><path d="M-20-16L-26-34-10-22ZM20-16L26-34 10-22Z" fill="#2a0d0d"/><circle r="22" fill="#2a0d0d"/><circle cx="-8" cy="-3" r="5" fill="#fffaf0"/><circle cx="8" cy="-3" r="5" fill="#fffaf0"/><path d="M-9 10l3 6 3-6 3 6 3-6" fill="none" stroke="#fffaf0" stroke-width="2"/></g>`;
+      const slime = `<g transform="translate(0 -6)"><path d="M-24 16C-28-8-16-24 0-24S28-8 24 16C18 22 12 18 6 22S-6 18-12 22-20 20-24 16Z" fill="#0d2a14"/><path d="M0-24V-34M-5-34h10" stroke="#0d2a14" stroke-width="3" stroke-linecap="round"/><circle cx="0" cy="-4" r="11" fill="#fffaf0"/><circle cx="2" cy="-2" r="5.5" fill="#1d1712"/></g>`;
+      return `<svg viewBox="0 0 300 380" role="img" aria-label="Dig Dig BOOM!"><defs>
+        <radialGradient id="dbBg" cx="30%" cy="26%" r="95%"><stop offset="0" stop-color="#7a431d"/><stop offset=".45" stop-color="#3a2110"/><stop offset="1" stop-color="#150d08"/></radialGradient>
+        <radialGradient id="dbGl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffa032" stop-opacity=".6"/><stop offset="1" stop-color="#ffa032" stop-opacity="0"/></radialGradient>
+        <linearGradient id="dbT1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".6" stop-color="#ffb62e"/><stop offset="1" stop-color="#d9731a"/></linearGradient>
+        <linearGradient id="dbT2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".4" stop-color="#ffa42b"/><stop offset=".8" stop-color="#ee4a1c"/><stop offset="1" stop-color="#b81d12"/></linearGradient></defs>
+        <rect width="300" height="380" fill="url(#dbBg)"/><circle cx="150" cy="170" r="150" fill="url(#dbGl)"/>
+        ${mon(98, 126, -7, '#cf2f2f', '#f25a3c', '#d23a27', '#2a0d0d', beast, [1, 3, 5, 7], 'dbcA')}${mon(202, 136, 6, '#cf2f2f', '#6fd16a', '#3fa84a', '#0d2a14', slime, [2, 4, 6], 'dbcB')}
+        <g transform="translate(0 -22)">${geode(0, 50, 246, -22)}${geode(1, 98, 258, -13)}${geode(2, 148, 264, -4)}${geode(3, 198, 262, 5)}${geode(4, 247, 252, 15)}</g>
+        ${[[30, 196, 9], [276, 190, 7], [150, 214, 6], [18, 120, 6], [284, 112, 8]].map(([x, y, r]) => `<path d="M${x} ${y - r}L${x + r * .3} ${y - r * .3} ${x + r} ${y} ${x + r * .3} ${y + r * .3} ${x} ${y + r} ${x - r * .3} ${y + r * .3} ${x - r} ${y} ${x - r * .3} ${y - r * .3}Z" fill="#fff6c8" opacity=".9"/>`).join('')}
+        <polygon points="${Array.from({ length: 24 }, (_, i) => { const a = i * 15 * Math.PI / 180, r = i % 2 ? 98 : 140; return (150 + r * Math.cos(a)).toFixed(1) + ',' + (338 + r * .42 * Math.sin(a)).toFixed(1); }).join(' ')}" fill="#ff8a1d" opacity=".42"/>
+        <text x="150" y="46" text-anchor="middle" font-size="42" font-weight="900" fill="url(#dbT1)" stroke="#2a0f0a" stroke-width="8" stroke-linejoin="round" paint-order="stroke">DIG DIG</text>
+        <g transform="rotate(-4 150 346)"><text x="150" y="354" text-anchor="middle" font-size="70" font-weight="900" fill="url(#dbT2)" stroke="#2a0f0a" stroke-width="10" stroke-linejoin="round" paint-order="stroke">BOOM!</text></g>
+        <polygon points="268,318 272,330 284,332 275,340 278,352 268,345 258,352 261,340 252,332 264,330" fill="#ffd54a" stroke="#e8731a" stroke-width="2"/></svg>`;
+    },
+  };
+})();
+</script>
+
+<script id="ui">
+(() => {
+  'use strict';
+  const L = LIBRARY;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const BUILD = (() => { const m = document.querySelector('meta[name=build]'); const v = m ? m.content : ''; return !v || v.startsWith('__') ? 'local file' : v; })();
+  const showUnlisted = /[?&]unlisted\b/.test(location.search);
+  const href = g => g.path ? (/^http/.test(location.protocol) ? g.path.replace(/index\.html$/, '') : g.path) + '?from=library' : g.url || '';          // (a game opened from the shelf shows its way back here; the game's own address, shared on its own, does not)
+
+  const art = g => COVERS[g.id] || (BOX_ART[g.art] ? BOX_ART[g.art]() : `<svg viewBox="0 0 300 380" role="img" aria-label="${esc(g.title)}"><rect width="300" height="380" fill="${esc(g.accent || '#d9953a')}"/><text x="150" y="190" text-anchor="middle" font-size="64">${esc(g.icon || '🎲')}</text></svg>`);
+
+  const shown = L.games.filter(g => (g.listed || showUnlisted) && href(g)).sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base', ignorePunctuation: true }));          // alphabetical
+  const app = document.getElementById('app'), room = () => Math.min(app.clientWidth, 1152) - 24, perRow = () => (room() < 560 ? 2 : Math.max(2, Math.min(4, Math.floor(room() / 235))));          // four boxes on a shelf on an iPad on its side, three upright, two on a phone
+  const A = TL.achievements, ids = L.games.map(g => g.id), counted = shown.filter(g => g.listed && !g.waiting).map(g => g.id);          // (counted: the games the goals over every game ask for)
+  // what a box looks like: faded until it has been played, its own colour, gold, platinum
+  const looks = () => { const played = new Set(TL.profiles.played(TL.profiles.now(), ids)); return Object.fromEntries(shown.map(g => [g.id, A.tier(g.id) || (played.has(g.id) ? '' : 'dust')])); };
+  const boxHTML = (g, look) => `
+      <li><a class="box" data-id="${esc(g.id)}"${g.waiting ? ' data-waiting="1"' : ''} href="${esc(href(g))}" style="--accent-c:${esc(g.accent || '#d9953a')}" aria-label="${esc(g.title)}${g.players ? ", " + esc(g.players) : ""}${look === 'dust' ? ', not played yet' : look ? ', ' + look : ''}">
+        ${TL.box.html({ title: g.title, art: art(g), colour: g.accent, look })}
+        <h2 class="sr">${esc(g.title)}</h2>
+      </a></li>`;
+  { const e = document.createElement('style'); e.textContent = TL.box.css; document.head.insertBefore(e, document.head.querySelector('style')); }
+  let drawn = '';
+  const state = () => JSON.stringify([perRow(), looks(), A.library(counted).map(g => g.done)]);
+  const size = () => { const c = app.querySelector('.case'); if (c) c.style.setProperty('--k', Math.min(1, room() / perRow() / 280).toFixed(4)); };
+  const draw = () => { const per = perRow(), rows = [], look = looks(), [gold, platinum] = A.library(counted); for (let i = 0; i < shown.length; i += per) rows.push(shown.slice(i, i + per)); drawn = state();
+  app.innerHTML = `
+    <header><h1>🎲 ${esc(L.name)}</h1><p class="tag">${esc(L.tagline)}</p></header>
+    <div class="case${gold.done ? ' inlaid' : ''}">${rows.map(r => `<ul class="shelf">${r.map(g => boxHTML(g, look[g.id])).join('')}${gold.done ? '<li class="inlay" aria-hidden="true"></li>' : ''}</ul>`).join('')}</div>
+    <section class="about" aria-label="${esc(L.about.heading)}"><h2>${esc(L.about.heading)}</h2>${L.about.lines.map(t => `<p>${esc(t)}</p>`).join('')}<p>${esc(L.about.contact.lead)}<br><a href="mailto:${esc(L.about.contact.email)}">${esc(L.about.contact.email)}</a></p></section>
+    <footer>Version ${esc(BUILD)}</footer>`;
+  size(); TL.box.fit(app); sky(!!platinum.done); };
+  // the night sky behind the shelves: a few dozen stars that come and go slowly
+  function sky(on) {
+    document.body.classList.toggle('night', on); const old = document.querySelector('.sky'); if (!on) { if (old) old.remove(); return; } if (old) return;
+    const e = document.createElement('div'); e.className = 'sky'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${i * 61.8 % 100}%;top:${i * 38.2 % 97}%;width:${1 + i % 3}px;height:${1 + i % 3}px;animation-delay:${-(i * 1.7 % 7)}s"></i>`).join(''); document.body.appendChild(e);
+  }
+  draw(); addEventListener('resize', () => { if (state() !== drawn) draw(); else size(); });
+  // the shelf follows what was played and reached: coming back from a game, another profile, another tab, another device
+  const again = () => { TL.profiles.refresh(); if (state() !== drawn) draw(); };
+  for (const n of ['pageshow', 'storage', 'tl-profile']) addEventListener(n, again); document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+  window.TLShelf = { games: shown.map(g => ({ id: g.id, title: g.title, accent: g.accent, waiting: !!g.waiting })), counted };          // (offline/achievements-shelf.js)
+
+  // a game still waiting for something (its cards): its box says so, and stays shut
+  document.getElementById('app').addEventListener('click', e => {
+    const box = e.target.closest('a.box[data-waiting]'); if (!box) return; e.preventDefault();
+    const g = shown.find(x => x.id === box.dataset.id), n = document.createElement('button'); document.querySelectorAll('.waiting').forEach(x => x.remove());
+    n.className = 'waiting'; n.innerHTML = `<span role="alert"><b>${esc(g.title)}</b>${esc(g.waiting)}<em>OK</em></span>`; n.onclick = () => { n.remove(); box.focus({ preventScroll: true }); }; document.body.appendChild(n); n.focus();
+  });
+  // Tapping a box flies into its art, quickly, and arrives in the game.
+  document.getElementById('app').addEventListener('click', e => {
+    const box = e.target.closest('a.box'); if (!box || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !box.animate) return;
+    e.preventDefault();
+    /* start loading the game the moment the box is tapped (it is then in the cache when we arrive), and go when the animation has finished and the game has loaded, or after a short wait at most */
+    const loaded = fetch(box.href).then(x => x.text()).catch(() => 0), anim = new Promise(ok => setTimeout(ok, 550)), cap = new Promise(ok => setTimeout(ok, 3000));          /* (the zoom keeps going the whole time we wait: it never stops and freezes) */
+    const go = () => { location.href = box.href; }, one = box.querySelector('.tlb'), K = +getComputedStyle(box.closest('.case')).getPropertyValue('--k') || 1, z = .545 * K, o = box.getBoundingClientRect(), fx = document.createElement('div');
+    const r = { width: 400 * z, height: 496 * z, left: o.left + 58 * K }; r.top = o.bottom - 18 * K - r.height;          /* the front of the box */
+    fx.className = 'openfx';
+    const st = document.createElement('div'); st.className = 'openstage'; st.style.cssText = `left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;height:${r.height}px;--z:${z}`; st.appendChild(one.cloneNode(true));
+    document.body.appendChild(fx); document.body.appendChild(st); one.style.visibility = 'hidden';
+    const S = Math.max(innerWidth / r.width, innerHeight / r.height) * 2.4, dx = innerWidth / 2 - (r.left + r.width / 2), dy = innerHeight / 2 - (r.top + r.height / 2);
+    /* snappy: it turns to face you while you fly straight into its art, fades to the game's dark, then go */
+    st.querySelector('.tlb-b').animate([{ transform: 'rotateY(31deg)' }, { transform: 'rotateY(0deg)' }], { duration: 420, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
+    st.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx}px,${dy}px) scale(${S})` }], { duration: 3000, easing: 'cubic-bezier(.3,0,.7,.6)', fill: 'forwards' });
+    fx.animate([{ background: 'rgba(8,5,3,0)', offset: 0 }, { background: 'rgba(8,5,3,.35)', offset: .35 }, { background: 'rgb(7,4,3)', offset: .75 }, { background: 'rgb(7,4,3)' }], { duration: 3000, fill: 'forwards' });
+    Promise.race([Promise.all([anim, loaded]), cap]).then(go);
+  });
+  /* warm the cache for every game on the shelf, so a tap arrives almost at once */
+  setTimeout(() => document.querySelectorAll('a.box:not([data-waiting])').forEach(a => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.appendChild(l); }), 600);
+  window.addEventListener('pageshow', () => { document.querySelectorAll('.openfx, .openstage').forEach(n => n.remove()); document.querySelectorAll('.box .tlb').forEach(n => { n.style.visibility = ''; }); });          // coming back with the Back button: the box is closed again
+
+})();
+</script>
+</body>
+</html>
