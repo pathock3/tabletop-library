@@ -17,7 +17,16 @@ const GladiatorsTable = (() => {
   function bar(t) { const v = t.view, n = v.house.lots.length + v.house.queue.length; return t.bar([t.menuButton('menu'), t.title(v.phase === 'sale' ? 'The auction' : v.phase === 'battle' ? `Battle ${v.battles}` : 'The arena', { look: 'say', note: v.phase === 'sale' ? (n === 1 ? 'the last monster' : `${n} monsters left`) : v.phase === 'battle' ? `${E.alive(v).length} players left` : undefined }), v.phase === 'sale' ? t.button('Taken out', { look: 'side', open: 'out' }) : t.box(null, 'gap')]); }
   const fighter = (t, i) => { const v = t.view, r = v.ring, p = r && r.plays.find(x => x.seat === i), up = v.phase === 'battle' && r.order[r.i] === i; return t.col([t.row([t.text(`**${t.names[i]}**`, 'hs-name'), t.text(p ? (r.top.seat === i ? 'on top' : 'beaten') : up ? '…' : '', 'hs-now')], 'hs-line'), stable(t, i)], { look: 'hs-seat' + (up ? ' high' : '') + (E.count(v, i) || p ? '' : ' out'), key: 'seat-' + i }); };
   // what a card of yours would do against the one on top
-  function forecast(v, c) { const T = v.ring && v.ring.top; if (!T) return null; const a = E.worth(c, T.card), b = E.worth(T.card, c), win = E.beats(c, T.card, E.top(v)); return { win, text: win && a <= b ? 'beats it' : `${win ? '✓ ' : ''}${a} v ${b}` }; }
+  function forecast(v, c) { const T = v.ring && v.ring.top; if (!T) return null; const a = E.worth(c, T.card), b = E.worth(T.card, c), win = E.beats(c, T.card, E.top(v)); return { win, text: win && a <= b ? 'beats it' : !win && a > b ? 'loses to it' : `${win ? '✓ ' : ''}${a} v ${b}` }; }
+  // the last fight of a battle in words: who beat whom, and why
+  function fight(v, plays) {
+    let top = null, last = null; for (const p of plays) { if (top) last = { a: p, b: top }; if (p.beat) top = p; } if (!last) return '';
+    const [x, y] = last.a.beat ? [last.a.card, last.b.card] : [last.b.card, last.a.card], n = E.worth(x, y), m = E.worth(y, x), N = E.top(v), side = (a, b) => E.worth(a, b) + (E.strong(a, b) ? ' (double)' : '');
+    if (n === m && !last.a.beat) return `${called(y)} v ${called(x)}: a tie, so the one on top stays`;
+    return `${called(x)} beats ${called(y)}: ` + (E.power(x) === 1 && E.power(y) === N ? `a 1 beats the ${N}s` : `${side(x, y)} v ${side(y, x)}`);
+  }
+  // the players who lost their last monster in the battle that has just ended
+  const fell = (t, plays) => plays.map(p => p.seat).filter(i => !E.count(t.view, i)).map(i => says(t.names[i], 'are out!', 'is out!')).join(' ');
   function middle(t) {
     const v = t.view, r = v.ring, R = v.reveal;
     if (v.phase === 'reveal' || v.phase === 'choose') {
@@ -28,11 +37,12 @@ const GladiatorsTable = (() => {
     const T = r.top, fresh = !r.plays.length && v.last, plays = fresh ? v.last.plays : r.plays, show = fresh ? { seat: v.last.seat, card: v.last.card } : T;
     return t.col([t.box(show ? monster(t, show.card, 'big' + (fresh ? ' past' : '')) : t.text(says(t.names[r.order[0]], 'go first', 'goes first'), 'talk'), { look: 'hs-lot', key: 'lot' }),
       t.text(!show ? 'The arena is empty' : fresh ? `**${t.names[show.seat]}** won battle ${v.battles - 1}` : `On top: **${t.names[show.seat]}**`, { look: 'hs-high' + (show ? ' on' : ''), key: 'high' }),
+      t.text([fight(v, plays), fresh ? fell(t, plays) : ''].filter(Boolean).join('. ') || ' ', 'why'),
       t.row(plays.map(p => t.col([monster(t, p.card, 'mini' + (show && p.card === show.card ? '' : ' dead')), t.text(t.names[p.seat], 'who')], 'play')), 'plays')], 'ringside');
   }
   function hand(t) {
     const v = t.view, me = t.me, H = v.hand[me], up = E.active(v).includes(me), r = v.ring; let say = '';
-    if (v.phase === 'battle') say = up ? (r.top ? 'Play a monster.' : 'You go first. Play a monster.') : r.order.includes(me) ? (r.plays.some(p => p.seat === me) ? 'Wait for the others…' : `${t.names[r.order[r.i]]} ${t.names[r.order[r.i]] === 'You' ? 'play' : 'plays'} first…`) : 'You are out of monsters.';
+    if (v.phase === 'battle') say = up ? (r.top ? 'Play a monster.' : 'You go first. Play a monster.') : r.order.includes(me) ? (r.plays.some(p => p.seat === me) ? 'Wait for the others…' : `${t.names[r.order[r.i]]} ${r.i ? 'is choosing' : 'goes first'}…`) : 'You are out of monsters.';
     if (v.phase === 'reveal') say = up ? 'Choose a monster to reveal.' : v.reveal.who.includes(me) ? 'Waiting for the others…' : 'The others reveal a monster…';
     if (v.phase === 'choose') return t.col([t.text(v.chooser === me ? 'Who goes first?' : `Waiting for ${t.names[v.chooser]}…`, 'hs-say'), v.chooser === me ? t.row(E.alive(v).map(i => t.button(i === me ? 'Me' : t.names[i], { tap: 'first-' + i })), 'hs-acts') : null], 'hs-low');
     return t.col([t.text(say + (up ? ' Tap it twice.' : ''), 'hs-say'), t.row(sorted(H).map(c => { const f = up && v.phase === 'battle' ? forecast(v, c) : null; return monster(t, c, 'own' + (f && f.win ? ' wins' : ''), { badge: f ? t.text(f.text, 'badge') : null, act: { key: 'mine-' + c, tap: 'mine-' + c, confirm: true } }); }), { look: 'own' + (H.length > 6 ? ' many' : '') })], 'hs-low');
@@ -42,7 +52,7 @@ const GladiatorsTable = (() => {
     if (v.phase === 'sale') return house(t, { H, bar: bar(t), lot: (t, c, look) => monster(t, c, look), back: t => t.box(t.text('GLADI­ATORS'), 'lotbk'), seat: stable, mine: cycle(t) });
     if (v.phase === 'over') {
       const W = E.alive(v), L = W.concat(v.outs.slice().reverse().filter(i => !W.includes(i)));
-      return t.screen([bar(t), t.title(W.length ? says(t.names[W[0]], 'win!', 'wins!') : 'Nobody bought a monster', 'big'), W.length ? t.row(sorted(v.hand[W[0]].concat(v.front[W[0]])).slice(0, 4).map(c => monster(t, c, 'next')), 'reveals') : null, t.text(W.length ? `The last one standing, after ${v.battles} battles` : 'No battle, and no winner.', 'hs-say'),
+      return t.screen([bar(t), t.title(W.length ? says(t.names[W[0]], 'win!', 'wins!') : 'Nobody bought a monster', 'big'), W.length ? t.row(sorted(v.hand[W[0]].concat(v.front[W[0]])).slice(0, 4).map(c => monster(t, c, 'next')), 'reveals') : null, t.text(W.length ? `The last one standing, after ${v.battles} battle${v.battles === 1 ? '' : 's'}` : 'No battle, and no winner.', 'hs-say'), v.last ? t.text(`The last battle: ${fight(v, v.last.plays)}.`, 'why') : null,
         t.col(L.map((i, k) => t.row([t.text(String(k + 1), 'place'), t.text(`**${t.names[i]}**`, 'hs-name')], 'rankrow' + (k ? '' : ' first'))), 'ranks'), t.row([t.button('Play again', { look: 'go', go: start(t) }), t.button('Main menu', { do: 'home' })], 'ends')], { look: 'between', whole: .5, grow: 1.35 });
     }
     const wide = t.W > t.H * 1.15, others = [...Array(v.seats).keys()].filter(i => i !== t.me), lot = Math.round(Math.max(120, wide ? Math.min(t.W * .22, (t.H - 300) * .55) : Math.min(t.W * .4, (t.H - 640) * .5))), seats = t.grid(others.map(i => fighter(t, i)), 'hs-seats n' + others.length);
