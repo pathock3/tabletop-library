@@ -7,6 +7,8 @@ const ZombieTheme = String.raw`
 .t-button:active { transform: translateY(2px); } .t-button.go { background: linear-gradient(#ffe48f, #f7be3a); color: var(--ink); border-color: #fff0b8; } .t-button.armed { background: linear-gradient(#ffb199, #ef6a4c); color: #200a06; border-color: #ffd9cc; } .t-button.off { opacity: .45; }
 .t-button.chip { min-height: 52px; font-size: 18px; } .t-button.chip.on { background: var(--gold); color: var(--ink); border-color: #fff0b8; } .t-button.xred { background: #9d2230; border-color: #f0808a; } .t-button.xblack { background: #22262d; border-color: #9aa3b0; }
 .t-row { display: flex; gap: 8px; align-items: center; justify-content: center; } .t-col { display: flex; flex-direction: column; } .t-choice { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+/* the pop-ups */
+.t-sheet { box-sizing: border-box; width: min(720px, 94vw); background: #1b2a20; border: 3px solid #5f7d57; border-radius: 22px; padding: 18px; gap: 12px; box-shadow: 0 12px 40px #000a; } .t-page { font-size: 18px; line-height: 1.4; } .t-page ul { padding-left: 22px; } .t-button:disabled { opacity: .45; } .t-button.deck:disabled { opacity: .75; }
 /* the main menu */
 .t-screen.front { padding-top: 0; justify-content: flex-start; } .t-link.back { background: #131a14; border-color: var(--line); }
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -12px; flex: 1 1 240px; min-height: 190px; overflow: hidden; } .t-art.invasion { position: absolute; inset: 0; } .t-art.invasion > svg { width: 100%; height: 100%; }
