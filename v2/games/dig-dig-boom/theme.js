@@ -1011,6 +1011,8 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
   .fnote { padding: 20px 18px 18px; } .fnote .fbig { font-size: 46px; } .fnote .fwhere { font-size: 20px; } .fnote .frules .ul { font-size: 16px; padding-left: 20px; }
   .over.boom .h2 { font-size: 92px; } .over .h2 { font-size: 44px; } .over .big { font-size: 34px; } .over .row2 .btn { min-width: 0; font-size: 26px; min-height: 72px; }
   .panel.playback .foot { flex-wrap: nowrap; gap: 8px; padding-left: 92px; } .panel.playback .lbhelpbtn.t-button { left: 10px; width: 84px; padding: 0 6px; font-size: 15px; } .panel.playback .foot .btn.t-button { flex: 1; padding: 0 4px; font-size: 16px; white-space: nowrap; }
+  .dtabs { gap: 5px; left: 10px; } .panel.enddone .lbhelpbtn.t-button { right: 10px; min-height: 44px; height: 44px; padding: 0 12px; font-size: 15px; } .enddone .endtitle { font-size: 44px; margin: 34px 0 10px; }
+  .panel.enddone .foot, .enddone .foot .endbtns { gap: 8px; flex-wrap: nowrap; } .panel.enddone .foot .btn.t-button { padding: 0 10px; font-size: 16px; flex: 1 1 auto; white-space: nowrap; } .over .h2 { letter-spacing: .03em; }
   .bigboard .bplayers { gap: 6px 16px; } .bigboard .bcap { margin-top: 8px; font-size: 21px; min-height: 0; }
 }
 `;
