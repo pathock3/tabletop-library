@@ -43,6 +43,13 @@ His notes: the computers played far too fast and always held the tiebreaker; few
 - **Follows from the points:** the Hard computer's "close to winning" was one first-place round (6 points); it is now 4.
 - With one each of 1 to 8 (Dec 25), 60 games of four computers: about 9 rounds a game (7 to 12 in most; 13 at most), a bust in 13% of lines, about 5 cards in a line. With the Dec 24 deck (two each of 1 to 5): 9.3 rounds (6 to 13; 20 at most), 13% busts, 6.5 cards. A quick game (13 points): 5.6 rounds either way. With three cards to start (Dec 25): 8.8 rounds (6 to 11 in most; 16 at most), 13% busts, 5.1 cards in a line, 2.1 hits a round per player (3.1 with two cards).
 
+## Claude's overnight review (December 31, 2026)
+
+Patrick asked for every game to be reviewed and improved overnight; what follows was settled by Claude, not by him.
+
+- **Last Call** works only from its owner's line: if its player busted, or gave the card up after an earlier Last Call (Holdout, Stacker), it does nothing. The round used to stop with an error there. Two Last Calls in one line now give 1 Load each (only the first did).
+- **An ability under way is finished** even if its card leaves the line meanwhile: Double Down's second hit still comes when Double Down itself was given up after the first.
+
 ## Settings (2026-12-25)
 
 Settings is the engine's screen, with Show every tip again. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
@@ -56,7 +63,6 @@ What was settled in version 1 is in `v2/games/stackjack/history/DECISIONS.md`. W
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js stackjack`), so people may fare differently.
 
 - **Hard is no better than Medium** at a table of four (27% and 28%; Easy 20%).
-- **A bug, not fixed (found December 25, 2026 by the fairness tool):** with two Last Calls face up at the end of a round, the first can make the other's owner discard theirs (Holdout), and the round then stops with an error (`H.reveal` in `rules.js` looks for the card that is gone). About 1 game in 2,000 between computers: `node v2/tools/balance.js stackjack --levels hard,easy,medium,hard --seed 1098 --games 1`.
 
 ## Play online
 

@@ -87,6 +87,33 @@ test('random choices among every option are always accepted, and the cards all s
   }
 });
 
+// a round about to end, with these cards in the lines (the rest of each deck as it was): everyone passes, and any question left is answered by `say`
+function lastPasses(lines, say) {
+  const g = Engine.newGame({ seed: 3, seats: SEATS });
+  g.stack = [{ t: 'turn', step: 0 }]; g.pending = null; g.first = 0; g.active = 0; g.cause = {}; g.mod = {};
+  lines.forEach((ids, p) => {
+    const pl = g.pl[p]; pl.status = 'active'; pl.locked = false; pl.load = 0; for (const e of pl.line.splice(0)) (e.c.o >= 0 ? g.pl[e.c.o].deck : g.wild).push(e.c);
+    for (const id of ids) { let k = pl.deck.findIndex(c => c.id === id), c = k >= 0 ? pl.deck.splice(k, 1)[0] : g.wild.splice(g.wild.findIndex(x => x.id === id), 1)[0]; c.o = p; pl.line.push({ c, down: false, unk: false }); }
+  });
+  Engine.trackAll(g); Engine.run(g); const asked = [];
+  for (let n = 0; n < 60 && g.phase === 'play'; n++) {
+    if (g.pending) { const id = say(g.pending, g); asked.push([g.pending.who, g.pending.prompt, id]); assert.ok(Engine.answer(g, id).ok); }
+    else assert.ok(Engine.act(g, Engine.openPlayers(g)[0], 'pass').ok);
+    if (!g.pending) Engine.auditCards(g);
+  }
+  assert.equal(g.phase, 'results'); return { g, asked };
+}
+
+test('Last Call: one given up before its turn does nothing, and two in one line are two', () => {
+  // the first player's Last Call pushes the second over 21, who gives up their own Last Call with Holdout: the round still ends
+  const a = lastPasses([['last-call', 'eight'], ['last-call', 'holdout', 'eight', 'seven'], ['eight'], ['seven']], (pd, g) =>
+    pd.kind === 'target' ? 'p1' : pd.kind === 'window' ? 'holdout' : pd.kind === 'card' ? 'c' + g.pl[1].line.find(e => e.c.id === 'last-call').c.u : pd.opts[0].id);
+  assert.deepEqual(a.asked.map(x => x[0]), [0, 1, 1]); assert.deepEqual(a.g.result.rows.map(r => r.total), [13, 16, 8, 7]);
+  // both copies in one line each give 1 Load
+  const b = lastPasses([['last-call', 'last-call', 'eight'], ['eight'], ['seven'], ['six']], (pd, g) => (g.pl[1].load ? 'p2' : 'p1'));
+  assert.deepEqual(b.g.result.rows.map(r => r.load), [0, 1, 1, 0]);
+});
+
 // Patrick, December 27, 2026: "I want them to support online play with humans."
 test('online: a friend takes a computer player\'s seat, plays only for it, and hands it back', () => {
   let s = TL.newGame(G, { seed: 4, options: { seats: SEATS } }), k = 0; const two = () => TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person: true, name: 'Emily', by: 'Pat' } });

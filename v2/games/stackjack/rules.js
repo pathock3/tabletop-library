@@ -231,10 +231,10 @@ const Engine = (() => {
   const ABIL = {};
   H.abil = (s, t, a) => {
     const e = s.pl[t.h].line.find(x => x.c.u === t.u);
-    if (!e) { done(s, t); return; }
-    const f = ABIL[e.c.id];
+    if (!e && t.step === 0) { done(s, t); return; }          // the card left before its ability began; one already under way is finished (Double Down's second hit, after its card was given up to stay under 21)
+    const c = s.cards[t.u], f = ABIL[c.id];
     if (!f) { done(s, t); return; }
-    f(s, t, a, e, t.h, e.c);
+    f(s, t, a, e, t.h, c);
   };
   const yes = [opt('yes', 'Yes'), opt('no', 'No')];
   const markUsed = (s, c) => { mod(s, c.u).side = true; };
@@ -537,20 +537,24 @@ const Engine = (() => {
     if (t.step === 0) {
       alive(s).forEach(i => s.pl[i].line.forEach(e => { e.down = false; e.unk = false; }));
       log(s, 'The round is over: scores are counted.');
-      const calls = seatOrder(s, s.first).filter(i => s.pl[i].status === 'active' && faceUp(s, i, 'last-call'));
-      t.calls = calls; t.k = 0; t.step = 1;
+      t.calls = []; t.cards = [];          // one call for every Last Call face up, in seat order: whose it is, and which card
+      for (const i of seatOrder(s, s.first)) if (s.pl[i].status === 'active') for (const e of s.pl[i].line) if (!e.down && e.c.id === 'last-call') { t.calls.push(i); t.cards.push(e.c.u); }
+      t.k = 0; t.step = 1;
     }
+    /* RULING: a Last Call works only from its owner's line. If its player busted, or an earlier Last Call made them give the card up (Holdout, Stacker), it does nothing. (A save from before has no t.cards: any Last Call of theirs) */
+    const call = () => { const pl = s.pl[t.calls[t.k]]; return pl && pl.status === 'active' ? pl.line.find(e => !e.down && (t.cards ? e.c.u === t.cards[t.k] : e.c.id === 'last-call')) : null; };
+    const give = to => { s.stack.push({ t: 'bustcheck' }, { t: 'tgt', from: t.calls[t.k], to, fx: { k: 'load', n: 1 }, src: call().c.u, step: 0 }); t.k++; t.step = 1; };
     if (t.step === 1) {
-      while (t.k < t.calls.length && s.pl[t.calls[t.k]].status !== 'active') t.k++;
+      while (t.k < t.calls.length && !call()) t.k++;
       if (t.k >= t.calls.length) { t.step = 3; }
       else {
         const p = t.calls[t.k], ids = others(s, p);
         if (!ids.length) { t.k++; return; }
-        if (ids.length === 1) { s.stack.push({ t: 'bustcheck' }); s.stack.push({ t: 'tgt', from: p, to: ids[0], fx: { k: 'load', n: 1 }, src: entry(s, p, 'last-call').c.u, step: 0 }); t.k++; return; }
-        ask(s, p, 'target', 'Last Call: give 1 Load to which player?', targetOpts(s, ids), { src: entry(s, p, 'last-call').c.u }); t.step = 2; return;
+        if (ids.length === 1) { give(ids[0]); return; }
+        ask(s, p, 'target', 'Last Call: give 1 Load to which player?', targetOpts(s, ids), { src: call().c.u }); t.step = 2; return;
       }
     }
-    if (t.step === 2) { const p = t.calls[t.k]; s.stack.push({ t: 'bustcheck' }); s.stack.push({ t: 'tgt', from: p, to: idx(a), fx: { k: 'load', n: 1 }, src: entry(s, p, 'last-call').c.u, step: 0 }); t.k++; t.step = 1; return; }
+    if (t.step === 2) { give(idx(a)); return; }
     if (t.step === 3) { t.step = 4; s.stack.push({ t: 'bustcheck' }); return; }
     if (t.step === 4) { done(s, t); finish(s); }
   };
