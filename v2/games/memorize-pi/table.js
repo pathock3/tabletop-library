@@ -81,6 +81,6 @@ const MemorizePiTable = (() => {
     motion: { ms: 380, enter: 'right' },          // (a row opens from its place on the grid; the next row slides in)
     tips: false, sounds: false, endSounds: false, frontMove: false, end: false,
     settings: [],
-    resets: [{ id: 'game', label: 'The row or run on the table' }, { id: 'progress', label: 'Progress', note: 'Rows cleared and the best Gauntlet', keys: ['look-progress'], with: ['game'] }],
+    resets: [{ id: 'game', label: 'Rows cleared and the best Gauntlet', keys: ['look-progress'] }],          // (one part, so nothing to tick: there is no Continue here, so the row on the table is nothing to keep)
   };
 })();

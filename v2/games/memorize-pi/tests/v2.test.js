@@ -64,6 +64,10 @@ test('the tenth row to be cleared is a celebration of its own, once', () => {
   const again = row(4, s.progress); flips(again, TEN); assert.equal(E.allCleared(again), false); const first = row(0); flips(first, TEN); assert.equal(E.allCleared(first), false);
 });
 
+test('Reset game data is one question: everything the game keeps is one part', () => {
+  assert.deepEqual(G.table.resets, [{ id: 'game', label: 'Rows cleared and the best Gauntlet', keys: ['look-progress'] }]);
+});
+
 golden('memorize-pi', G, { 'random taps': { seeds: 6, play(seed, note) {
   const pick = TL.random({ rng: TL.seedFrom('pi' + seed) }); let s = TL.newGame(G, { seed, options: seed % 2 ? { mode: 'gauntlet' } : { mode: 'row', row: seed } }); note(s);
   for (let k = 0; k < 150; k++) { const ms = TL.legalMoves(G, s, 0), quiet = ms.filter(m => m.move === 'flip'), m = quiet.length && pick.next() < .97 ? quiet[pick.int(0, quiet.length - 1)] : ms[pick.int(0, ms.length - 1)]; const r = TL.apply(G, s, 0, m); assert.ok(r.ok, r.error); s = r.state; note(s, s.s); }
