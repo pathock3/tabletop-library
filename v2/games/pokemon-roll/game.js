@@ -82,7 +82,7 @@ const PokemonRollGame = (() => {
     const open = (kind, actor) => { cur = { kind, actor, evs: [], ph }; beats.push(cur); return cur; };
     for (const e of b.events || []) {
       if (e.t === 'phase') { ph = e.p; cur = null; continue; }
-      if (e.t === 'move') continue;
+      if (e.t === 'move' || e.t === 'hit' || e.t === 'recoil') continue;
       if (e.t === 'strike') { if (!(cur && cur.kind === 'special' && cur.actor === e.u && !cur.struck)) open('strike', e.u); cur.struck = true; cur.to = e.to; }
       else if (e.t === 'special') open('special', e.u);
       else if (e.t === 'guard') open('guard', e.u);
@@ -96,7 +96,7 @@ const PokemonRollGame = (() => {
     for (const bt of beats) { const last = out[out.length - 1]; if (last && last.ph === bt.ph) { last.subs.push(bt); last.evs = last.evs.concat(bt.evs); } else out.push({ ph: bt.ph, subs: [bt], evs: bt.evs.slice() }); }
     return out;
   }
-  const PHASE = { heal: '✚ Healing', attack: '⚔ Attacks', block: '🛡 Blocks', damage: '💥 Damage' };
+  const PHASE = { heal: '✚ Healing', attack: '⚔ Attacks', block: '🛡 Blocks', damage: '💥 Damage', end: 'After the round' };
   const BEAT_MS = { heal: 900, attack: 900, block: 650, damage: 1050 };
   const playing = (s, b) => !!(s.pb && b && (s.pb.n < beatsOf(b).length || !s.pb.done));
   // what the beat on show says, in one line: who did what to whom, and health from this to that

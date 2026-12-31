@@ -108,7 +108,13 @@ const PokemonRollTheme = String.raw`
 .card.fx-actor { box-shadow:0 0 0 6px #ffd23f,0 0 30px 10px #ffd23fb0;z-index:5; }
 .card.fx-target { box-shadow:0 0 0 6px #ff4d4d,0 0 30px 10px #ff4d4db0;z-index:5; }
 .card.fx-heal { box-shadow:0 0 0 6px #4cd964,0 0 30px 10px #4cd964b0;z-index:5; }
-.card.dim { filter:brightness(.5) saturate(.6); }
+.card.dim { filter:brightness(.62) saturate(.7); }
+.popsum { font:800 .52em/1.1 system-ui;text-align:center;white-space:nowrap;opacity:.95; } .card .pop.two { font-size:calc(var(--cw)*.19); } .card .pop.two + .pop.two { top:68%; }
+/* what happened to a card this round: who, and how much. It stays until the next roll */
+.rcs { position:absolute;z-index:5;left:calc(var(--cw)*.02);right:calc(var(--cw)*.02);bottom:calc(var(--cw)*.625);display:flex;flex-wrap:wrap-reverse;gap:calc(var(--cw)*.02);pointer-events:none; }
+.rc { display:flex;align-items:center;gap:calc(var(--cw)*.015);padding:0 calc(var(--cw)*.04) 0 calc(var(--cw)*.015);border:2px solid #fff;border-radius:99px;background:#c1121f;color:#fff;font:900 calc(var(--cw)*.1)/1 system-ui;box-shadow:0 2px 0 #0006;height:calc(var(--cw)*.17);animation:oakin .25s ease-out; }
+.rc.heal { background:#1f9d55; } .rc.block, .rc.dodge, .rc.none, .rc.cover { background:#101a33; } .rc.dodge, .rc.none { font-size:calc(var(--cw)*.07); }
+.rc img { width:calc(var(--cw)*.17);height:calc(var(--cw)*.17);object-fit:contain;image-rendering:pixelated; } .rcw { font:800 calc(var(--cw)*.065)/1 system-ui;padding-left:calc(var(--cw)*.03); } .rc .b { white-space:nowrap; }
 .card.hurt2 { animation:shake .45s; }
 .card.heal2 { animation:glowg .9s; }
 @keyframes glowg { 30%{box-shadow:0 0 0 6px #7dff9c,0 0 40px 14px #7dff9c} }
@@ -119,7 +125,7 @@ const PokemonRollTheme = String.raw`
 @keyframes weakb { 0%{transform:rotate(-8deg) scale(.3);opacity:0}25%{opacity:1;transform:rotate(-8deg) scale(1.2)}80%{opacity:1}100%{transform:rotate(-8deg) translateY(-20px);opacity:0} }
 .card .plus { position:absolute;top:70%;font-size:calc(var(--cw)*.12);color:#7dff9c;text-shadow:0 0 6px #0a0;z-index:6;animation:plusup 1s ease-out forwards;opacity:0;pointer-events:none; }
 @keyframes plusup { 20%{opacity:1}to{transform:translateY(calc(var(--cw)*-.7));opacity:0} }
-.card .pop { animation:rise 1.3s ease-out forwards;font-size:calc(var(--cw)*.25);left:0;right:0;margin:0 auto;width:fit-content;top:12%;padding:0 calc(var(--cw)*.07);background:#c1121f;color:#fff;border:calc(var(--cw)*.02 + 2px) solid #fff;border-radius:calc(var(--cw)*.08);text-shadow:0 2px 0 #0007;box-shadow:0 5px 0 #0008,0 0 18px #000a; }
+.card .pop { animation:rise 1.3s ease-out forwards;font-size:calc(var(--cw)*.25);left:0;right:0;margin:0 auto;width:fit-content;top:46%;padding:0 calc(var(--cw)*.07);background:#c1121f;color:#fff;border:calc(var(--cw)*.02 + 2px) solid #fff;border-radius:calc(var(--cw)*.08);text-shadow:0 2px 0 #0007;box-shadow:0 5px 0 #0008,0 0 18px #000a; }
 .aims .fxl { stroke-dasharray:16 12;animation:fxdash .45s linear infinite;filter:drop-shadow(0 3px 0 #0008); }
 @keyframes fxdash { to{stroke-dashoffset:-28} }
 @keyframes lunge2 { 35%{transform:translate(var(--dx),var(--dy)) scale(1.07)}100%{transform:none} }

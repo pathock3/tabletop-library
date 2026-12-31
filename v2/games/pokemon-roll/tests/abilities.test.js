@@ -218,6 +218,12 @@ test('against a trainer: the same order, at the start and for replacements; at E
   assert.ok(refills > 30 && shiny > 8);
 });
 
+test('every number of a round says which attack it came from, before anything changed it (for the screen)', () => {
+  const f = field([DR, L], ['Lickitung', DR]).big(); f.big(...f.me, ...f.foe).round([4, 1], [1, 4]); const ev = f.b.events, hits = ev.filter(e => e.t === 'hit'); assert.ok(hits.length >= 2);
+  for (const h of hits) { const next = ev[ev.indexOf(h) + 1]; assert.ok(next && next.t !== 'hit' && next.u === h.u); if (next.t === 'dmg') { assert.equal(next.by, h.by); assert.equal(next.n, h.n * (next.weak ? 2 : 1)); } }
+  assert.equal(ev.filter(e => e.t === 'phase').pop().p, 'end');
+});
+
 test('a card of your hand goes onto one of yours that is not locked in yet, and takes its place', () => {
   const s = E.newGame({ seed: 4, starter: 'pikachu', ai: 'easy' }); team(s, 5); const r = E.apply(s, { t: 'go', node: 'B1' }); assert.ok(r.ok, r.error); const b = s.battle; theirs(s);
   assert.ok(E.apply(s, { t: 'place', side: 0, uid: b.hand[0][0], join: 0 }).ok); const old = E.U(b, b.cols[0][0]), n = b.hand[0].length, k = b.hand[0][1], id = b.hcards[k].id, pl = JSON.stringify([b.pl, b.placed]);
