@@ -56,7 +56,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - Every game's main menu has a small, quiet way back to the library, always **‹ Library** (`t.library`), then How to play and Settings as buttons of their own, in that order (never behind a ☰, no More), and the same last line at the bottom in every game (`t.credits()`: "A game by … · version"; Patrick, December 28, 2026: "The games should have consistent footers"). ‹ Library has one shape and one place, the engine's; a game only gives its colours. The rows are written How to play, New game, Main menu. It shows only when the player came from the shelf.
 - **What has its own button on the table is not in the menu too** (Torn Treasure's Tiles). Nothing that starts a new game stands among the ways to join this one. A panel closes with a tap beside it, without an X (December 27, 2026).
 - Don't label the player with their own name or colour ("You are Blue"). Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
-- The shelf shows games as proper boxes on wooden shelves.
+- The shelf shows games as proper boxes on wooden shelves. A box feels like the game itself, true to it, exciting, and like a toy you want to pick up (`docs/box-art.md`).
 
 ## Teaching
 

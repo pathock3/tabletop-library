@@ -70,7 +70,7 @@ const pasteSheets = (rel, html) => html.replace(/<script type="(text\/csv|applic
   return '<script type="' + type + '" id="' + id + '" data-from="' + src.replace(/^(\.\.\/)+/, '') + '">' + text + '</script>';
 });
 function shareScripts(rel, html) {
-  const up = '../'.repeat(rel.split(path.sep).length - 1), name = path.basename(path.dirname(rel));
+  const up = '../'.repeat(rel.split(path.sep).length - 1), name = rel === LIBRARY ? 'shelf' : path.basename(path.dirname(rel));          // (the shelf's own scripts are its covers, covers/<id>.js)
   const tag = f => '<script src="' + up + 'files/' + f + '" onerror="tlFileMissing()"></script>';
   let first = true;
   const once = t => { const r = first ? '<script data-from="engine/offline/retry.js">\n' + fs.readFileSync(path.join(root, 'engine', 'offline', 'retry.js'), 'utf8') + '</script>\n' + t : t; first = false; return r; };

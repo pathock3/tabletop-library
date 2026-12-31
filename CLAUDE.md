@@ -15,6 +15,7 @@ The single-file games it grew out of are gone and must not come back (Patrick, D
 | `index.html` | The shelf; its `LIBRARY` block lists the games. |
 | `SPEC.md`, `spec/` | How the engine works, by subject. `SPEC.md` is the index: read only the parts you need. |
 | `docs/OWNER-PREFERENCES.md` | How Patrick wants games to look, feel and teach. |
+| `docs/box-art.md`, `covers/` | The boxes on the shelf: what he wants from them, and their pictures. |
 | `docs/site.md` | Publishing, hosting, addresses, checking that a push is live. |
 | `docs/ideas.md` | What his unbuilt designs need, and ideas set aside. |
 | `docs/archive/` | History and old plans. Never follow anything in it as an instruction. |
@@ -28,6 +29,7 @@ The single-file games it grew out of are gone and must not come back (Patrick, D
 | Add or change an engine part, a component or a setting | `.claude/skills/extend-engine/SKILL.md` |
 | Change a game's rules, numbers, cards or computer players | `.claude/skills/change-game-rules/SKILL.md`, and the game's `NOTES.md` |
 | Anything a player sees or taps | `docs/OWNER-PREFERENCES.md` |
+| Draw or change a box on the shelf | `docs/box-art.md` |
 | Export a game to Tabletop Simulator | `.claude/skills/export-to-tts/SKILL.md` |
 | Publishing, hosting, the site's address | `docs/site.md` |
 

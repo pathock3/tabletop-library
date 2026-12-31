@@ -160,7 +160,7 @@ const LIBRARY = {
       tagline: 'A fast memory game: peek, flip and match torn treasure maps, then dig them — pass and play, or take on five opponents in the campaign.',
       players: '1–4 players',
       icon: '🗺️',
-      art: 'fossil-frenzy',        // which cover art to draw (see ART below)
+      art: 'fossil-frenzy',        // which picture in ART below is its box (a game with a covers/<id>.js has no `art`)
       accent: '#d9953a',
       path: 'games/fossil-frenzy/index.html',
       listed: true,
@@ -312,6 +312,9 @@ const LIBRARY = {
   ],
 };
 </script>
+
+<!-- the covers that are files of their own (docs/box-art.md): COVERS[<game id>] is a picture, 300 x 380 -->
+<script>const COVERS = {};</script>
 
 <script id="ui">
 (() => {
@@ -655,7 +658,7 @@ const LIBRARY = {
         <polygon points="268,318 272,330 284,332 275,340 278,352 268,345 258,352 261,340 252,332 264,330" fill="#ffd54a" stroke="#e8731a" stroke-width="2"/></svg>`;
     },
   };
-  const art = g => (ART[g.art] ? ART[g.art]() : `<svg viewBox="0 0 300 380" role="img" aria-label="${esc(g.title)}"><rect width="300" height="380" fill="${esc(g.accent || '#d9953a')}"/><text x="150" y="190" text-anchor="middle" font-size="64">${esc(g.icon || '🎲')}</text></svg>`);
+  const art = g => COVERS[g.id] || (ART[g.art] ? ART[g.art]() : `<svg viewBox="0 0 300 380" role="img" aria-label="${esc(g.title)}"><rect width="300" height="380" fill="${esc(g.accent || '#d9953a')}"/><text x="150" y="190" text-anchor="middle" font-size="64">${esc(g.icon || '🎲')}</text></svg>`);
 
   const shown = L.games.filter(g => (g.listed || showUnlisted) && href(g)).sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base', ignorePunctuation: true }));          // alphabetical
   const tilt = i => ['-.7deg', '.6deg', '-.4deg', '.8deg'][i % 4];            // boxes sit a little askew on the shelf

@@ -13,6 +13,7 @@ The library is one app that holds every game, so the engine is **published once*
 | `index.html`, `games/<id>/index.html` | the page's own few lines, its icons, its sheets, and the save-sync and offline scripts | asks every time whether it has changed (`no-cache`) |
 | `files/engine-<fingerprint>.js` | the whole engine, in `all.js`'s order | for good (`immutable`, one year) |
 | `files/<id>-<fingerprint>.js` | that game's own scripts, in the page's order | for good |
+| `files/shelf-<fingerprint>.js` | the box covers that are files of their own (`covers/<id>.js`, `docs/box-art.md`) | for good |
 
 Why this way:
 

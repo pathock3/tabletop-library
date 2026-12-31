@@ -1,0 +1,51 @@
+# Box art
+
+How the boxes on the shelf are drawn. Read it before drawing or changing one.
+
+## What Patrick wants from a box
+
+His words, December 31, 2026:
+
+> "I wanted to feel like the actual game in a way that we can kind of feel like when we open the box, we're like diving into the art on the front of the box. And … I wanted to be an accurate representation of the game. I want it to be really exciting. I want you to feel like, wow, I can't wait to open this and play with this. So maybe a toyetic property where it feels like a toy. So you want to reach out and just start manipulating the things. While also conveying the theme of the game and what's fun about it. And again, the actual pieces of the game. These are all part of it."
+
+And about the shelf: "somewhat more consistency across all the games, but also we do want unique personalities."
+
+So, before a cover is done, look at the game's main menu and table beside it:
+
+1. **It feels like the game.** Same place, colours, light and mood, so that opening the box is diving into its picture.
+2. **It is true.** What is on it is in the game and looks as it does there. Look at the game as it is today, not at an older box.
+3. **The game's own pieces are the picture**: its cards, tiles, dice, monsters, board. Nothing it doesn't have.
+4. **It is a toy.** Big, solid, a bit shiny, near enough to grab: you want to reach in and start moving the things.
+5. **It says what the game is about and what is fun in it**, at a glance, at the width of a phone.
+6. **It is exciting.** One big moment, not a list of things.
+
+An idea that is only clever (a mascot, a joke, a scene beside the game) is not enough: it has to pass 1 to 3 too.
+
+## What he picked
+
+He was shown two new ideas beside the old box for every game, and picks for himself; nothing goes on the shelf before he has.
+
+- **New:** Blockzilla, Flip Wizard, GLADIATORS, Kingslayer, Memorize Pi, Mini Roll & Writes, Mountaineering, OMG Babies!, One More…, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2.
+- **The old box stays:** Advanced Counting, Dig Dig BOOM!, Pokémon Roll!, Shadow Academy, Stackjack, Torn Treasure, Triathlon. Their art is his choice: don't redraw it or put the shared border on it unasked.
+
+## The look the new boxes share
+
+For the shelf to read as one set. The six points above come first; where one of these gets in their way, it gives.
+
+- **300 × 380**, the picture up to every edge.
+- **One thin line just inside the edge** (`c.frame`), in a colour of the game. The big things stand in front of it, so they come out of the box.
+- **Lettering** (`c.title`): a typeface of the game's own, ink all round, a hard edge below, light along the top. In the upper part, or where the picture leaves room; readable at the width of a phone, spelled as the shelf spells it.
+- **One dark outline** round every form, about 4 thick and thinner inside; light from the top left; shading as flat shapes kept inside the form (`c.ink`).
+- **Three depths**: a quiet ground, a middle, and one big thing in front.
+- **No filters or blurs**: twenty boxes are on one page of an iPad.
+- Everything is drawn here. Never a published game's art, a known character or a real logo (Pokémon Roll! and the themed armies of This Means WAR! included), and no names or taglines but the title.
+
+## Making one
+
+1. `covers/drawings/<id>.js` draws it with the kit (`covers/drawings/kit.js`); the shortest to copy from is `covers/drawings/treasures-of-time.js`. A typeface goes in `covers/drawings/fonts/`, under the Open Font License.
+2. `TL_NODE_DEPS=/tmp/deps node tools/covers.js <id>` writes `covers/<id>.js`, and refuses one a browser would not show. It needs opentype.js there, as `spec/testing.md` says.
+3. In `index.html`, a line `<script src="covers/<id>.js"></script>` with the others. A game without one has its picture in `ART` there, under the name in its `art`.
+4. Look at it in a real browser, on the shelf at the width of an iPhone and an iPad, among its neighbours.
+5. Show Patrick two ideas that really differ, side by side with the old box, before anything changes on the shelf. One commit for each box, so any can be put back.
+
+`tests/covers.test.js` checks that every game has a box, that a browser can show it, and that the pictures match their drawings.
