@@ -324,7 +324,7 @@ const DigDigBoomTable = (() => {
     const run = x.run, m = x.m, w = m && m.result ? m.result.winner : null, sel = x.S.tab && x.S.tab <= run.rounds ? x.S.tab : run.rounds, tab = sel === run.rounds ? null : sel, an = shownAnim(x), won = w === run.me && !tab;
     const title = tab ? `Round ${tab}` : w === run.me ? 'You win!' : w ? `${(run.board.players.find(p => p.id === w) || { name: 'The AI' }).name} wins` : 'Nobody took the Crown', playing = an && an.k < an.events.length, best = x.t.v.best;
     return box('panel setup bigboard enddone', [box('dtabs', Array.from({ length: run.rounds }, (_, i) => btn('dtab' + (sel === i + 1 ? ' on' : ''), String(i + 1), Object.assign({ label: `Round ${i + 1}${i + 1 === run.rounds ? ', the end of the game' : ''}` }, tap(x, 'tab', { k: i + 1 }))))), lbHelp(x),
-      box('scroll', [box('h2 endtitle' + (won ? ' won' : ''), won ? '♛ ' + title : title), grid(x, run, an, true), an && an.k > 0 && caption(x, an, W.says(run, an.events[an.k - 1]).replace('New Best!', 'New Best!\u200b'))]),
+      box('scroll', [box('h2 endtitle' + (won ? ' won' : ''), title), grid(x, run, an, true), an && an.k > 0 && caption(x, an, W.says(run, an.events[an.k - 1]).replace('New Best!', 'New Best!\u200b'))]),
       box('foot', [box('endbtns', [tab && (playing ? speedBtn(x, an) : btn('btn alt', 'Watch again', tap(x, 'again'))), run.owned.length > 0 && btn('btn alt', `Your cards (${run.owned.length})`, tap(x, 'owned'))]), best ? btn('btn', '‹ Back', { run: t => { t.v.best = null; t.v.s[0] = blank(); t.v.at = 'menu'; } }) : [btn('btn alt', 'Main menu', { do: 'home' }), btn('btn', 'New game', { do: 'home', at: { at: 'mode' } })]])], { style: { '--bv': boardSize(x) } });
   }
 
