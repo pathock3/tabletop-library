@@ -12,7 +12,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). The folder, ids and s
 ## What is the same
 
 - The rules, the boards, the tiles, who goes first (the die roll), the tie-breaks.
-- The opponents: Beginner, Normal and Master on the new-game screen are the campaign's three kinds of opponent (levels 1, 2 to 4, and 5), with the same memory, slips and judgment.
+- The opponents: Beginner, Normal and Master on the new-game screen are the campaign's levels 1, 3 and 5, with the same memory, slips and judgment. Levels 2 and 4 have numbers of their own since December 31, 2026 (below).
 - The Campaign: one person against one computer shows the engine's campaign screen with the five levels (Beginner to Master), each with its own board and its own opponent; beating a level outright opens the next. Progress already made on the earlier /v2/ page is kept (same storage key and shape).
 - Pass & Play (any other seating): the five board sizes (Tiny to Huge, each a campaign level's board and tiles), chosen by the number of players until someone picks one.
 - The old sounds, a match or a dig-up ending the turn by itself after a moment, two gems staying quiet until the third lands.
@@ -70,6 +70,7 @@ None so far.
 - **After a loss** it is "Your closest game yet", not "Your best yet"; "unlock the next level" is said only when there is one still to unlock.
 - **Nothing hides on a phone with three or four people:** names are whole, maps shrink (never under 30 px) before they cover each other's numbers, "Tap to dig" (which lay over the name) is left to the green edge, what was dug has its own line, and "What's that?" stands above End turn and Tiles instead of over them.
 - **A score that goes up grows from its left edge** (it grew out over the edge of the screen); a gem map on the results is as easy to read as the others; an opponent still locked can be read.
+- **Five opponents, each tougher than the last.** Levels 2, 3 and 4 were the same opponent on a bigger board, so level 4 was no harder than level 2 for somebody with a good memory. Captain Barnaby Gull (2) now remembers less (memory 8.5 to 7.8, judgment 5 to 4: he also always goes for a third gem) and Professor Odessa Finch (4) more (memory 8.5 to 9.1, judgment 5 to 6). Pip, Rosa and the Sand Sphinx are as they were. Wins of a simulated player, levels 1 to 5, 200 to 300 games each: a fair memory (6 of 10) 59, 32, 25, 27, 4% before and 59, 47, 25, 14, 4% now; a good one (8 of 10) 64, 46, 43, 48, 10% before and 64, 57, 43, 34, 10% now. To go back: the `ai` lines of `novice` and `challenging` in `data.js`.
 
 ## Decisions from version 1 that still hold
 

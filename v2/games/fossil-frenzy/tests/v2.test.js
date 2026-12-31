@@ -144,3 +144,7 @@ test('the line above the board tells an opponent\'s turn as it was: its map is i
   const dug = play(found, ['endTurn', {}], ['peek', { tid: other }], ['flipOther', { tid: s.tiles.findIndex((t, i) => ![x, pair, other].includes(i) && t.value !== s.tiles[other].value) }], ['endTurn', {}], ['bank', { set: 0 }]);
   assert.equal(line(dug)[0], `Rosa dug up treasure: +${value}`, 'its dig, not the one before it');
 });
+
+test('the five opponents: each remembers more and judges better than the one before', () => {
+  for (let i = 1; i < LV.length; i++) for (const k of Object.keys(LV[i].ai)) assert.ok(LV[i].ai[k] > LV[i - 1].ai[k], `${LV[i].id}: ${k}`);
+});
