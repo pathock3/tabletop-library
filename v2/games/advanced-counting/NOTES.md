@@ -39,6 +39,10 @@ Everything you see and tap: the fan of cards on the main menu, the High Scores w
 - **Again**, beside Next level (or Main menu, or Done after practice), deals the level just finished once more, in a new order: before, beating your time took Menu, Main menu, Play and the level. It is the `deal` move with the same level, so it counts for the records like any other round; a practice round stays practice.
 - How to play opens at once (it waited half a second, as the results do).
 
+## A phone on its side (Claude's overnight review, December 31, 2026)
+
+- The menu lies in two columns there: in one, Report a problem hung off the bottom of the screen, even scrolled. Checked at that size: the main menu, How to play, Settings, Choose a level, High scores and practice at levels C and M, to the results.
+
 ## Bugs found in the old version
 
 None so far.
