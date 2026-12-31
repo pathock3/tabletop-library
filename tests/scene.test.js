@@ -202,7 +202,7 @@ test('table layouts: the time of the touch goes with a move, and a clock stops w
     tap(p, button(p, /^Flip/)); down(p, card(4)); tap(p, button(p, /^Flip/)); for (const n of [1, 2, 3, 4]) down(p, card(n)); assert.equal(r().mistakes, 1); assert.deepEqual(rec(), { mistakes: 0, timeMs: Math.min(first.timeMs, r().timeMs) }, 'each record keeps its best'); assert.match(p.d.querySelector('.results').textContent, /Best 0/);
     tap(p, button(p, /^Next level/)); assert.equal(r().levelIndex, 1); assert.equal(p.d.querySelectorAll('.is-table .t-card.up').length, 6);
     tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Main menu/)); assert.equal(r().paused, true, 'so does the main menu'); 
-    tap(p, button(p, /^Play$/)); const lv = [...p.d.querySelectorAll('.lv')]; assert.equal(lv.length, 13); assert.deepEqual(lv.filter(b => !b.disabled).map(b => b.textContent.replace(/(2×2)\d+\.\ds$/, '$1TIME')), ['A2×2TIME', 'BIn progress'], 'the levels unlocked, with your best time');
+    tap(p, button(p, /^Play$/)); const lv = [...p.d.querySelectorAll('.lv')]; assert.equal(lv.length, 11); assert.deepEqual(lv.filter(b => !b.disabled).map(b => b.textContent), ['2×2', '2×3In progress'], 'the levels unlocked, by their grids');
     tap(p, lv[1]); await later(60); assert.equal(r().levelIndex, 1); assert.equal(r().paused, false, 'the round left goes on');
     tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Main menu/)); tap(p, button(p, /^Play$/)); tap(p, p.d.querySelector('.lv')); await later(60); assert.equal(r().levelIndex, 0); assert.equal(r().practice, false);
     assert.deepEqual(p.errors, []);

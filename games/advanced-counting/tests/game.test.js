@@ -66,3 +66,10 @@ test('Undo takes back cards turned while looking, never a Flip, a tap while coun
   for (const n of [1, 2, 3, 4]) assert.equal(step('tap', at(n)), true); assert.equal(s.r.phase, 'done');
   assert.equal(step('deal', { levelIndex: 1, seed: 11 }), true);
 });
+
+test('levels are called by their grid, up to 7×7; whoever finished 7×8 or 8×8 before has every level, and keeps those records', () => {
+  const E = vm.runInThisContext('Engine'), R = E.Records, rec = { mistakes: 1, timeMs: 90000 }, top = E.levelCount() - 1;
+  assert.deepEqual(E.levels.map(E.nameOf), ['2×2', '2×3', '3×3', '3×4', '4×4', '4×5', '5×5', '5×6', '6×6', '6×7', '7×7']);
+  for (const old of [{ highest: 'M', levels: {} }, { highest: 'L', levels: { A: rec, L: rec } }, { levels: { M: rec } }]) { const p = R.restore(old); assert.equal(R.highestIndex(p), top); assert.equal(R.continueIndex(p), top); assert.deepEqual(R.restore(R.serialize(p)), p); for (const k of Object.keys(old.levels)) assert.deepEqual(p.levels[k], rec); }
+  assert.equal(R.highestIndex(R.restore({ highest: 'C', levels: {} })), 2); assert.equal(R.restore({ highest: 'Q' }).highest, null);
+});

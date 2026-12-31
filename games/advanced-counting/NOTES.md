@@ -7,7 +7,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3); its table is the en
 - `data.js` and `rules.js`: the original game's data and rules (its `Engine` script). They are this game's own files now.
 - `table.js` lays the screens out from the engine's parts (`engine/scene.js`) and `theme.js` holds their sizes and colours: nothing in this game draws a page of its own. The main menu, the High scores, How to play, the cards, the results and the menu. The engine tells the table when it goes out of sight (`pause`), and every move carries the time of the touch (`stamp`). Its one sound of its own, the chime that climbs with the numbers, is in `game.js` (its steps in `data.js`); the rest is the engine's shared set.
 - `game.js`: the original rules wrapped in `TL.defineGame`. The state is the original round itself. One game is one climb (Next level is a move) or one practice round. Each move carries the device's time, as the original screen passed it in, so a round's clock comes out exactly the same.
-- `pieces.js`: 64 number cards with the screen's cream faces and indigo back, for Tabletop Simulator.
+- `pieces.js`: 49 number cards with the screen's cream faces and indigo back, for Tabletop Simulator.
 - `tests/game.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
@@ -49,9 +49,9 @@ None so far.
 
 ## The main menu (Patrick, December 26, 2026)
 
-- One way in, not Start, Resume and Continue: **Play** lists levels A to M, and you pick any you have unlocked (the one after your highest completed level is open too). With nothing completed and no round left, Play goes straight to level A.
+- One way in, not Start, Resume and Continue: **Play** lists the levels, and you pick any you have unlocked (the one after your highest completed level is open too). With nothing completed and no round left, Play goes straight to 2×2.
 - The round you left is marked **In progress** in that list and goes on from where it stopped; its clock waits. A practice round goes on from its row in High scores. Starting another round replaces it.
-- Each level you have finished shows its best time in that list (Claude's overnight review, December 31, 2026), so you see what there is to beat without a trip to High scores.
+- The list shows no times (Patrick, December 31, 2026: "we also don't need to say how fast you've completed each level on the level select screen"); High scores has them.
 - Play, High scores, How to play and Settings are four buttons of one look, under the cards.
 
 ## Settings (2026-12-25)
@@ -62,6 +62,11 @@ Settings is the engine's screen; a reset can clear the high scores and keep the 
 
 What was settled before the move to the engine is in `games/advanced-counting/history/DECISIONS.md`. Where this file says something newer, this file wins.
 
+## The levels (Patrick, December 31, 2026)
+
+- "I don't think the levels should be called by letters anymore. They should just be called 2 by 2, etc." A level is called by its grid everywhere (`Engine.nameOf`). The letters are only the names of the records in a save, so they stay in `data.js`.
+- "I don't think the game needs to go past 6 by 6 … I guess it can go to 7 by 7": 7×7 is the last level. 7×8 and 8×8 are gone; whoever finished one of them has every level open, and its record stays in the save, unseen (`pastLevels`). A round left on one of the two can't be gone on with.
+
 ## Achievements (Patrick, December 31, 2026)
 
-"Give an achievement for every level" and "6x5 for gold": levels A to H (4 to 30 cards) are gold. Levels I to M (36 to 64) are platinum, which is Claude's reading of the two together; `GOLD` in `achievements.js` moves the line. Mistakes and time do not matter, practice does not count, and levels finished before do (from the high scores). How: `spec/achievements.md`.
+"Give an achievement for every level", then "5 by 5 should be good enough for gold" and "platinum is for 6 by 6". So every level up to 5×5 is gold, and 5×6 and 6×6 are platinum (5×6 is on the way there: Claude's reading). 6×7 and 7×7 have none, so platinum never asks for them. Mistakes and time do not matter, practice does not count, and levels finished before do (from the high scores). How: `spec/achievements.md`.

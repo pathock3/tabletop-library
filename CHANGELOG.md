@@ -1,5 +1,6 @@
 # Changelog
 
+- **Advanced Counting (Patrick, Dec 31):** levels are called by their grid, 2×2, 2×3 and so on, instead of by letters, and 7×7 is the last one. Gold is every level up to 5×5, and platinum goes up to 6×6. The list of levels no longer shows your times; they are in High scores. Whoever had finished 7×8 or 8×8 has every level open.
 - **Achievements (Patrick, Dec 31):** when new content takes the gold or platinum of a box, one note says so when the library opens: every game it happened to, what each box lost and what is left to earn.
 - **Achievements (Patrick, Dec 31):** when a game gets another achievement, its gold or platinum box goes back to its own color until you have earned that one too. What you have earned stays yours. Gold and platinum in every game work the same way.
 - **The library (Patrick, Dec 31):** achievements you have already earned show as soon as the library opens, in every game at once and for whichever profile is playing. The boxes that belong in gold are gold, and one note says what was found. A tap on it opens the list. It used to take opening each game.
