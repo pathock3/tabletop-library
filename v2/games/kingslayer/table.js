@@ -27,7 +27,7 @@ const KingslayerTable = (() => {
 Be the first house to hold **${R.winCoins} coins**. If several get there together, they all win. Everyone starts with ${R.startCoins}.${R.openVaults ? '' : ' Vaults are secret: they are opened at the end.'}
 # A round
 - A duration card says **Sovereign** or **Assassins** and how long the arguing lasts (here: a beat of ${R.beatSecs} seconds each, set by the card).
-- **Argue.** Tap a house to send it a raven (a ready-made message).${R.bribes ? ' Add coins to make it a bribe.' : ''} Computer houses answer, plot and lie. “Vote now” skips the wait.
+- **Argue.** Tap a house to send it a raven (a ready-made message).${R.bribes ? ' Add coins to make it a bribe.' : ''} Computer houses answer, plot and lie; asking one of them again in the same round adds nothing. “Vote now” skips the wait.
 - **Vote.** Everyone flies the banner of one *other* house at the same moment, the sovereign too.
 # Sovereign round
 - Most votes becomes sovereign. A tie with the sitting sovereign: the sovereign stays. A tie between challengers is decided by rock-paper-scissors (the app draws it).${R.sovereignBlocksByVote ? ' **Lab rule:** the sovereign voting for the top challenger blocks the coup.' : ''}
