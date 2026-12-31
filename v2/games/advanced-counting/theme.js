@@ -129,11 +129,12 @@ const AdvancedCountingTheme = String.raw`
 .t-scroll.lvs { flex: 1 1 0; min-height: 0; display: flex; }
 .lvgrid { width: min(100%, 720px); margin: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px; padding: 8px 2px 16px; }
 @media (min-width: 700px) { .lvgrid { grid-template-columns: repeat(4, 1fr); gap: 16px; } }
-.lv { min-height: 92px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--cream); background: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.02)), rgba(4,36,24,.62); border: 1.5px solid rgba(232,196,106,.55); box-shadow: 0 5px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14); }
+.lv { min-height: 92px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--cream); background: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.02)), rgba(4,36,24,.62); border: 1.5px solid rgba(232,196,106,.55); box-shadow: 0 5px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14); }
 @media (min-width: 700px) and (min-height: 700px) { .lv { min-height: 124px; } }
 .lv:active { filter: brightness(1.25); }
 .lv .ln { font-family: var(--serif); font-size: 36px; font-weight: 800; line-height: 1; }
 .lv .lg { font-size: 15px; color: var(--dim); white-space: nowrap; }
+.lv .lg, .lv .lt { line-height: 1.15; } .lv .lt { font-size: 16px; font-weight: 700; color: var(--gold); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lv.going { border-color: var(--gold); } .lv.going .lg { color: var(--gold); font-weight: 700; }
 .lv:disabled { opacity: .35; box-shadow: none; }
 

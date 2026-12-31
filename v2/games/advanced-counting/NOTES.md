@@ -47,6 +47,7 @@ None so far.
 
 - One way in, not Start, Resume and Continue: **Play** lists levels A to M, and you pick any you have unlocked (the one after your highest completed level is open too). With nothing completed and no round left, Play goes straight to level A.
 - The round you left is marked **In progress** in that list and goes on from where it stopped; its clock waits. A practice round goes on from its row in High scores. Starting another round replaces it.
+- Each level you have finished shows its best time in that list (Claude's overnight review, December 31, 2026), so you see what there is to beat without a trip to High scores.
 - Play, High scores, How to play and Settings are four buttons of one look, under the cards.
 
 ## Settings (2026-12-25)

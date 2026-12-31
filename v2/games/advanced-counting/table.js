@@ -32,11 +32,11 @@ const AdvancedCountingTable = (() => {
     ], { look: t.lib ? 'menu haslib' : 'menu', key: 'menu' });
   }
   const heading = (t, title) => t.bar([t.button('‹', { look: 'back-btn', label: 'Back', set: { screen: 'menu' }, sound: 'tick' }), t.title(title), t.box()], 'shead');
-  // Play: every level, the ones not reached yet dimmed. The round left on the table goes on where it stopped.
+  // Play: every level with its best time, the ones not reached yet dimmed. The round left on the table goes on where it stopped.
   function levels(t) {
-    const next = P.continueIndex(records(t)), top = next === null ? 0 : next, on = left(t);
-    const tile = L => { const going = !!on && !on.practice && on.index === L.index, open = L.index <= top || going;
-      return t.button('', Object.assign({ look: 'lv' + (going ? ' going' : ''), off: !open, label: `Level ${L.id}${going ? ', ' + T.inProgress : open ? '' : ', locked'}`, kids: [t.text(L.id, 'ln'), t.text(going ? T.inProgress : `${L.rows}×${L.cols}`, 'lg')] }, going ? goOn : { go: level(L.index, false) })); };
+    const p = records(t), next = P.continueIndex(p), top = next === null ? 0 : next, on = left(t);
+    const tile = L => { const going = !!on && !on.practice && on.index === L.index, open = L.index <= top || going, rec = P.recordsFor(p, L.index), time = rec && E.formatTime(rec.timeMs);
+      return t.button('', Object.assign({ look: 'lv' + (going ? ' going' : ''), off: !open, label: `Level ${L.id}${going ? ', ' + T.inProgress : open ? '' : ', locked'}${time ? `, ${T.best.toLowerCase()} time ${time}` : ''}`, kids: [t.text(L.id, 'ln'), t.text(going ? T.inProgress : `${L.rows}×${L.cols}`, 'lg'), time ? t.text(time, 'lt') : null] }, going ? goOn : { go: level(L.index, false) })); };
     return t.screen([heading(t, T.pickLevel), t.scroll(t.grid(E.levels.map(tile), 'lvgrid'), 'lvs')], { look: 'levels', key: 'levels' });
   }
   function scores(t) {
