@@ -141,13 +141,40 @@ test('Memorize Pi: all ten rows', () => {
   assert.deepEqual(at(Array(10).fill(1).fill(0, 9), 'cleared'), []); assert.deepEqual(at(Array(10).fill(1), 'cleared'), ['all-rows']);
 });
 
+// what a device keeps of games played before there were achievements, and what it shows
+const kept = {
+  'fossil-frenzy': ['campaign', { beaten: ['beginner', 'novice'] }, ['beat-beginner', 'beat-novice']], 'pokemon-roll': ['look-scores', { 5: { B1: 3, B2: 9, game: 40, E4: 38, F2: 40 } }, ['beat-b1', 'beat-b2', 'beat-e4', 'champion']],
+  'advanced-counting': ['look-records', { highest: 'C', levels: { C: { mistakes: 1, timeMs: 9000 } } }, ['level-a', 'level-b', 'level-c']], 'memorize-pi': ['look-progress', { rows: Array(10).fill(1), best: 12 }, ['all-rows']], 'dig-dig-boom': ['look-ddb.bestgame.v1', { v: 1, score: 9, won: true }, ['crown']] };
+// the library: the engine's few files and every game's achievements.js, and nothing else of any game
+const shelf = saved => { const box = vm.createContext({ console, localStorage: undefined }); box.window = box; const m = new Map(Object.entries(saved || {})); box.localStorage = { get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { if (box.full) throw new Error('full'); m.set(k, String(v)); }, removeItem: k => m.delete(k) };
+  for (const f of ['engine/profiles.js', 'engine/store.js', 'engine/achievements.js'].concat(GAMES.map(id => `games/${id}/achievements.js`).filter(f => fs.existsSync(path.join(ROOT, f))))) vm.runInContext(read(f), box, { filename: f }); return { TL: box.TL, box, m }; };
+const saves = (at = 'tl2-') => Object.fromEntries(Object.entries(kept).map(([id, [name, value]]) => [at + id + '-' + name, JSON.stringify(value)])), all = Object.entries(kept).flatMap(([id, k]) => k[2].map(g => id + ' ' + g)).sort();
+const names = list => plain(list.map(r => r.game + ' ' + r.goal.id)).sort();
+
 test('what was reached before there were achievements counts, once, from what the device kept', () => {
-  const kept = { 'fossil-frenzy': ['campaign', { beaten: ['beginner', 'novice'] }, ['beat-beginner', 'beat-novice']], 'pokemon-roll': ['look-scores', { 5: { B1: 3, B2: 9, game: 40, E4: 38, F2: 40 } }, ['beat-b1', 'beat-b2', 'beat-e4', 'champion']],
-    'advanced-counting': ['look-records', { highest: 'C', levels: { C: { mistakes: 1, timeMs: 9000 } } }, ['level-a', 'level-b', 'level-c']], 'memorize-pi': ['look-progress', { rows: Array(10).fill(1), best: 12 }, ['all-rows']], 'dig-dig-boom': ['look-ddb.bestgame.v1', { v: 1, score: 9, won: true }, ['crown']] };
   for (const [id, [name, value, want]] of Object.entries(kept)) {
     assert.deepEqual(plain(world(id).TL.achievements.before(id)), [], id + ': a new player'); const { TL } = world(id); TL.store(id).setJSON(name, value);
     assert.deepEqual(plain(TL.achievements.before(id).map(r => r.goal.id)), want, id); assert.deepEqual(plain(TL.achievements.before(id)), [], id);
   }
+});
+
+test('the library finds all of it at once, for each profile its own, without any game\'s other files; damaged saves show nothing', () => {
+  const was = console.error, said = []; console.error = (...a) => said.push(a.join(' '));
+  try {
+    const { TL, box } = shelf(saves()), A = TL.achievements, r = A.catchUp(GAMES);
+    assert.deepEqual(names(r), all); assert.deepEqual(plain(r.filter(q => q.tier).map(q => [q.game, q.tier])).sort(), [['dig-dig-boom', 'gold'], ['memorize-pi', 'gold']]); assert.deepEqual(names(A.catchUp(GAMES)), [], 'once');
+    const id = TL.profiles.add('Emily').id; TL.profiles.use(id); assert.deepEqual(names(A.catchUp(GAMES)), [], 'somebody else has done nothing yet');
+    for (const [k, v] of Object.entries(saves('tl2-@' + id + '-'))) box.localStorage.setItem(k, v); assert.deepEqual(names(A.catchUp(GAMES)), all);
+    const later1 = shelf(saves()); later1.box.full = true; assert.deepEqual(names(later1.TL.achievements.catchUp(GAMES)), [], 'no room to keep them: not told over and over'); later1.box.full = false; assert.deepEqual(names(later1.TL.achievements.catchUp(GAMES)), all);
+    assert.deepEqual(said, [], 'no `before` needs the game itself');
+    for (const bad of ['', 'null', '7', '[]', '"x"', '{', '{"rows":7,"levels":7,"beaten":7,"highest":"Z"}', '{"levels":{"C":{"mistakes":"1"}},"rows":[1,1]}']) assert.deepEqual(names(shelf(Object.fromEntries(Object.keys(saves()).map(k => [k, bad]))).TL.achievements.catchUp(GAMES)), [], bad);
+  } finally { console.error = was; }
+});
+
+test('the library reads those saves the way their games do', () => {
+  const AC = world('advanced-counting'), E = vm.runInContext('Engine', AC.box), PI = vm.runInContext('Engine', world('memorize-pi').box), ok = { mistakes: 0, timeMs: 1 }, reads = (id, v) => shelf({ [`tl2-${id}-${kept[id][0]}`]: JSON.stringify(v) }).TL.achievements.catchUp([id]).length;
+  for (const v of [{ highest: 'B' }, { highest: 'B', levels: { D: ok } }, { levels: { A: ok, M: ok } }, { highest: 'Q', levels: { C: { mistakes: -1, timeMs: 5 } } }, { highest: 'H', levels: { A: ok } }]) assert.equal(reads('advanced-counting', v), E.Records.highestIndex(E.Records.restore(JSON.stringify(v))) + 1, JSON.stringify(v));
+  for (const rows of [Array(10).fill(true), Array(12).fill(1), Array(9).fill(1), Array(10).fill(1).fill(0, 0, 1), {}]) assert.equal(reads('memorize-pi', { rows }), +(PI.cleared(PI.cleanProgress({ rows })) === PI.ROWS), JSON.stringify(rows));
 });
 
 test('on the main menu: what was reached before says so there', { skip }, async () => {
@@ -162,4 +189,21 @@ test('a win in a game that ends in its own rules: nothing is said before the tab
     const got = A.check('this-means-war', { mode: 'ai', level: 'hard', human: 1, g: { step: 'over', winner: 1 } }, { seats: [0], winners: [], players: [{ kind: 'human' }] }); assert.equal(got[0].goal.end, true); assert.equal(got[0].tier, 'gold');
     M.add(got); await later(1500); assert.equal(el.querySelector('.tl-note, .tl-strip, .tl-boxed'), null); at = 'end'; await later(3500); assert.match(el.querySelector('.tl-strip').textContent, /War hero/); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
+});
+
+test('the library\'s page: gold boxes and one note when it opens, for a profile chosen later too, and never twice', { skip }, async () => {
+  const os = require('os'), { execFileSync } = require('child_process'), { JSDOM } = require(process.env.TL_NODE_DEPS ? path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom') : 'jsdom');
+  const SITE = fs.mkdtempSync(path.join(os.tmpdir(), 'tl-found-')); execFileSync('node', [path.join(ROOT, 'tools', 'build.js'), SITE], { stdio: 'ignore' }); const errors = [], opened = [];
+  const open = saved => { const w = new JSDOM(fs.readFileSync(path.join(SITE, 'index.html'), 'utf8'), { url: 'https://library.test/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(x) {
+    x.matchMedia = () => ({ matches: false, addEventListener() {} }); x.fetch = async () => { throw new x.TypeError('offline'); }; Object.defineProperty(x.navigator, 'onLine', { get: () => false }); x.addEventListener('error', e => errors.push(e.message)); for (const [k, v] of Object.entries(saved)) x.localStorage.setItem(k, v); } }).window; opened.push(w); return w; };
+  const has = w => Object.fromEntries(Object.keys(w.localStorage).map(k => [k, w.localStorage.getItem(k)])), box = (w, id) => w.document.querySelector(`a.box[data-id="${id}"]`).getAttribute('aria-label');
+  try {
+    let w = open(saves()), notes = w.document.querySelectorAll('.tlg-new'); assert.equal(notes.length, 1, 'one note for all of them'); assert.match(notes[0].textContent, /11 new achievements.*Torn Treasure, .*and 2 more games\. 2 boxes are gold now\./);
+    assert.match(box(w, 'memorize-pi'), /, gold$/); assert.doesNotMatch(box(w, 'fossil-frenzy'), /gold/); notes[0].click(); assert.equal(w.document.querySelector('.tlg-new'), null); assert.match(w.document.querySelector('.tlg').textContent, /Achievements/);
+    const kept1 = has(w); w.close(); w = open(kept1); assert.equal(w.document.querySelector('.tlg-new'), null, 'the next time there is nothing new');
+    const P = w.TL.profiles, id = P.add('Emily').id; w.localStorage.setItem(`tl2-@${id}-fossil-frenzy-campaign`, JSON.stringify({ beaten: ['beginner'] })); assert.equal(w.document.querySelector('.tlg-new'), null);
+    P.use(id); w.dispatchEvent(new w.Event('tl-profile')); assert.match(w.document.querySelector('.tlg-new').textContent, /Beat Pip\s*You had already earned this in Torn Treasure\.$/); P.use('main'); w.dispatchEvent(new w.Event('tl-profile')); assert.equal(w.document.querySelector('.tlg-new'), null, 'it was hers');
+    w.dispatchEvent(new w.Event('storage')); w.localStorage.setItem('tl2-fossil-frenzy-campaign', JSON.stringify({ beaten: ['beginner', 'novice', 'normal'] })); w.dispatchEvent(new w.Event('storage')); assert.equal(w.document.querySelector('.tlg-new'), null, 'a game in another tab tells it itself'); w.TLShelf.again(); assert.match(w.document.querySelector('.tlg-new').textContent, /Beat Rosa/);
+    assert.deepEqual(errors, []);
+  } finally { for (const w of opened) w.close(); fs.rmSync(SITE, { recursive: true, force: true }); }
 });

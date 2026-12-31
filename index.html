@@ -453,11 +453,14 @@ const BOX_ART = (() => {
     document.body.classList.toggle('night', on); const old = document.querySelector('.sky'); if (!on) { if (old) old.remove(); return; } if (old) return;
     const e = document.createElement('div'); e.className = 'sky'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${i * 61.8 % 100}%;top:${i * 38.2 % 97}%;width:${1 + i % 3}px;height:${1 + i % 3}px;animation-delay:${-(i * 1.7 % 7)}s"></i>`).join(''); document.body.appendChild(e);
   }
-  draw(); addEventListener('resize', () => { if (state() !== drawn) draw(); else size(); });
+  // what this profile had already done when its achievement came (a level beaten, a record): found here for every game at once, so nobody has to open them one by one (Patrick, December 31, 2026)
+  const found = [], catchUp = () => { const l = A.catchUp(ids); if (l.length) { found.push(...l); dispatchEvent(new Event('tl-found')); } };
+  catchUp(); draw(); addEventListener('resize', () => { if (state() !== drawn) draw(); else size(); });
   // the shelf follows what was played and reached: coming back from a game, another profile, another tab, another device
-  const again = () => { TL.profiles.refresh(); if (state() !== drawn) draw(); };
-  for (const n of ['pageshow', 'storage', 'tl-profile']) addEventListener(n, again); document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
-  window.TLShelf = { games: shown.map(g => ({ id: g.id, title: g.title, accent: g.accent, waiting: !!g.waiting })), counted, unfinished: L.shelves.find(s => s[0] === 'progress')[1] };          // (offline/achievements-shelf.js)
+  const again = (look = true) => { TL.profiles.refresh(); if (look) catchUp(); if (state() !== drawn) draw(); };
+  for (const n of ['pageshow', 'storage', 'tl-profile']) addEventListener(n, () => again(n !== 'storage'));          // (a game open in another tab says itself what was reached in it)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+  window.TLShelf = { games: shown.map(g => ({ id: g.id, title: g.title, accent: g.accent, waiting: !!g.waiting })), counted, unfinished: L.shelves.find(s => s[0] === 'progress')[1], found, again };          // (offline/achievements-shelf.js)
 
   // a game still waiting for something (its cards): its box says so, and stays shut
   document.getElementById('app').addEventListener('click', e => {

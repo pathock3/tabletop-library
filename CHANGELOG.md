@@ -1,5 +1,6 @@
 # Changelog
 
+- **The library (Patrick, Dec 31):** achievements you have already earned show as soon as the library opens, in every game at once and for whichever profile is playing. The boxes that belong in gold are gold, and one note says what was found. A tap on it opens the list. It used to take opening each game.
 - **The library (Patrick, Dec 31):** ten more games stand under Works in Progress: Flip Wizard, GLADIATORS, Kingslayer, Memorize Pi, Mountaineering, OMG Babies!, Stackjack, Thrift Shop, Treasures of Time and Zombie Force 2. Their achievements stay and work as before. Gold and platinum in every game ask for the finished games only, so the list of achievements shows works in progress apart.
 - **The library: Patrick's Picks (Patrick, Dec 31):** a shelf at the top with Dig Dig BOOM!, Pokémon Roll!, Torn Treasure, This Means WAR! and Mini Roll & Writes. Blockzilla is one of the Mini Games. The heading below it says More Games again.
 - **The library (Patrick, Dec 31):** the game boxes are bigger on every screen. On an iPhone the bookcase now fills the screen from side to side. The first heading says Games instead of More Games, until Patrick's Picks stand above it.

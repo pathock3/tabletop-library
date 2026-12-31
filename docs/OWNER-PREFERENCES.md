@@ -71,6 +71,7 @@ December 31, 2026. How it is built: `spec/achievements.md`.
 - **Several golds along the way are more fun** where a game has steps of its own: "have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Gold need not ask for everything ("6x5 for gold" in Advanced Counting, not 8×8).
 - When several people play on one device and any of them reaches one, the account gets it.
 - Each can be reached alone. None is grinding or pure luck, and none is ever taken away. A work in progress keeps the ones it has, and they work as anywhere: "if we've already been working on achievements for them, that's fine. Leave them. That's part of what we're working on" (December 31, 2026).
+- What somebody had already done counts as soon as the library opens, "so I don't have to open up every game to see which achievements I have" (December 31, 2026).
 - They add to the victory screen and never cover what matters on it: the win first, then the results, then the achievements.
 - The box itself turns gold or platinum. Gold in every game and platinum in every game are goals too, shown from the start.
 - There is one badge for all of them, in gold or platinum. The app calls them achievements, never medals.
