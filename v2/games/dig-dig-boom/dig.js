@@ -4,7 +4,7 @@
    state = one player's Dig. Actions mutate it and write to state.log. Cards are plain objects from Engine.cards().
 
    A battle: a Monster is dug (phase "before") -> you may spend Grit before the roll (plan it, 1 Grit = +1) and use "before any roll" Consumables ->
-   you roll (phase "after"): the result is the die plus Grit plus the cards' bonuses, never the bare die -> every upright numbered Ongoing card at or below the result
+   you roll (phase "after"): the result is the die plus Grit plus the cards' bonuses, never the bare die -> every upright Power card at or below the result (your power, on the screen)
    is powered up: you tap the ones you want (its effect, then it lies down; a card that lies down cannot be used again in this battle) -> you may spend Grit (3 = +1 to the result),
    take an Extra Roll (the new roll is your result; tapped cards stay tapped, and the roll powers up the cards that are still upright), or use Consumables -> you face the Monster:
    damage minus damage markers. After the battle every card is untapped and the markers go away.
@@ -16,7 +16,7 @@ const Dig = (() => {
   const match = (list, s) => { for (const [op, re] of list) { const m = re.exec(s); if (m) return { op, m }; } return null; };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const RESNAME = { heart: 'heart', grit: 'grit', extraroll: 'reroll', reroll: 'reroll' };       // the icon code in a card's text -> the track in the state
-  const isNumbered = c => c.type === 'Ongoing' && c.number !== null && c.number !== undefined;
+  const isNumbered = c => c.type === 'Power';
 
   // ---------------- random numbers ----------------
   // Real play uses the device's secure random source (crypto.getRandomValues): fair dice and shuffles, nothing to predict or replay.
@@ -75,7 +75,7 @@ const Dig = (() => {
     }
     return { effects, dug, unsupported };
   }
-  // An Ongoing card without a number: one sentence of its text at a time.
+  // An Ongoing card: one sentence of its text at a time.
   function parseOngoing(text) {
     const o = { watchers: [], mods: [], transforms: [], flags: {}, startDig: [], dug: [], actions: [], unsupported: [] };
     const w = match(PH.whole, text); if (w && w.op === 'clone') { o.flags.clone = true; return o; }
@@ -125,7 +125,7 @@ const Dig = (() => {
     return o;
   }
   // A Consumable: what it does when dug, and each way you can use it.
-  function parseConsumable(text, number) {          // number: the roll a card with a number in its corner needs (the same rule as an Ongoing card's number)
+  function parseConsumable(text, number) {          // number: the roll a card with a number in its corner needs (the same rule as a Power card's number)
     const c = { dug: [], abilities: [], unsupported: [] }, min = number === null || number === undefined ? 0 : number;
     const whole = match(PH.consumable, text.replace(/\.\s*$/, '')), sentences = whole && whole.op !== 'dug' ? [text.replace(/\.\s*$/, '')] : splitSentences(text);          // (a few cards are one idea over two sentences)
     for (const s of sentences) {
@@ -148,7 +148,7 @@ const Dig = (() => {
     const b = { kind: card.type, effects: [], dug: [], unsupported: [] };
     if (card.type === 'Treasure') b.worth = Engine.gemWorth(card.text);
     else if (card.type === 'Monster') { b.ladder = Engine.damageSteps(card.text); b.loot = Engine.lootOf(card.text); if (!b.ladder) b.unsupported.push(card.text); }
-    else if (card.type === 'Ongoing' && isNumbered(card)) { const e = parseEffects(card.text); b.effects = e.effects; b.dug = e.dug; b.unsupported = e.unsupported; }
+    else if (isNumbered(card)) { const e = parseEffects(card.text); b.effects = e.effects; b.dug = e.dug; b.unsupported = e.unsupported; }
     else if (card.type === 'Ongoing') { b.ongoing = parseOngoing(card.text); b.dug = b.ongoing.dug; b.unsupported = b.ongoing.unsupported; }
     else if (card.type === 'Consumable') { b.cons = parseConsumable(card.text, card.number); b.dug = b.cons.dug; b.unsupported = b.cons.unsupported; }
     else { const e = parseEffects(card.text); b.effects = e.effects; b.dug = e.dug; b.unsupported = e.unsupported; }
@@ -237,9 +237,9 @@ const Dig = (() => {
   const per = (st, key, ctx) => {
     switch (key) {
       case 'otherTriggers': return Math.max(0, (st.fight ? st.fight.rollFired.length : 1) - 1);
-      case 'ongoing': return st.line.length + st.ongoing.length;
+      case 'ongoing': return st.ongoing.length;          // (a Power card is no Ongoing card)
       case 'immediateInDiscard': return st.discard.filter(c => c.type === 'Immediate').length;
-      case 'immediateInDiscardThis': return st.discard.filter(c => c.type === 'Immediate').length + ((ctx.by || ctx.src || {}).type === 'Ongoing' ? 0 : 1);          // (Magpie doing it is no Immediate card itself)
+      case 'immediateInDiscardThis': return st.discard.filter(c => c.type === 'Immediate').length + ((ctx.by || ctx.src || {}).type === 'Power' ? 0 : 1);          // (Magpie doing it is no Immediate card itself)
       case 'consumableInDiscard': return st.discard.filter(c => c.type === 'Consumable').length;
       case 'survivedDig': return st.survived;
     }
@@ -393,7 +393,7 @@ const Dig = (() => {
   const peekNames = (st, n) => st.mine.slice(0, n).map(c => c.name).join(', ') || 'nothing';
 
   // ---------------- digging ----------------
-  function place(st, c, depth) {                           // an Ongoing card comes into play
+  function place(st, c, depth) {                           // a Power or an Ongoing card comes into play
     const b = compile(c);
     if (isNumbered(c)) { st.line.push({ card: c, at: c.number, base: c.number, tapped: false }); log(st, 'dig', `${c.name} is in play at ${c.number}`); }
     else { st.ongoing.push(c); log(st, 'dig', `${c.name} is in play`); if (b.ongoing.flags.clone) st.pending = { kind: 'clone', card: c }; }
@@ -427,7 +427,7 @@ const Dig = (() => {
     const b = compile(c);
     if (c.type === 'Treasure') { st.discard.push(c); st.geodeGems += b.worth || 0; log(st, 'dig', `${c.name}: +${b.worth} {gem}`); }
     else if (c.type === 'Immediate') playImmediate(st, c, depth);
-    else if (c.type === 'Ongoing') place(st, c, depth);
+    else if (isNumbered(c) || c.type === 'Ongoing') place(st, c, depth);
     else if (c.type === 'Consumable') placeConsumable(st, c, depth);
     else if (c.type === 'Monster') startFight(st, c, opt);
     refreshPet(st);
@@ -491,7 +491,7 @@ const Dig = (() => {
     if (opt.autoDefeat) { fire(st, 'digMonster', { damage: dmg }, 1); f.defeat = true; log(st, 'effect', `The Monster is defeated without a roll`); if (!over(st)) finishFight(st, true, 0, !!prev); st.fight = over(st) ? null : prev; return; }
     fire(st, 'digMonster', { damage: dmg }, 1);
     if (over(st)) return;
-    if (st.flags.clover !== undefined) { f.fixed = st.flags.clover; delete st.flags.clover; f.phase = 'after'; f.result = f.fixed; f.parts = [{ label: 'Fixed', v: f.fixed }]; log(st, 'roll', `No roll: your result is ${f.fixed}`); }
+    if (st.flags.clover !== undefined) { f.fixed = st.flags.clover; delete st.flags.clover; f.phase = 'after'; f.result = f.fixed; f.parts = [{ label: 'Fixed', v: f.fixed }]; log(st, 'roll', `No roll: your power is ${f.fixed}`); }
   }
   // What a roll adds up to: the die (or dice), the Grit you spent, the cards' bonuses, then what cards change the result into. Never the bare die.
   function modsTotal(st, f) {
@@ -551,7 +551,7 @@ const Dig = (() => {
     const cost = steps * gritAfterCost(st); if (steps < 1 || cost > gritLeft(st, f)) return false;
     st.grit -= cost; f.spent += cost; f.rollSpent += cost;
     f.result += steps; f.parts = [...f.parts, { label: 'Grit after', v: steps }];
-    log(st, 'effect', `You spend ${cost} {grit}: +${steps} to your result → ${f.result}`);
+    log(st, 'effect', `You spend ${cost} {grit}: +${steps} to your power → ${f.result}`);
     spentOnRoll(st, f); return true;
   }
   // Would one more spend of Grit after the roll power up a card you cannot use now? (Otherwise the game does not suggest it.)
@@ -589,7 +589,7 @@ const Dig = (() => {
   function afterRoll(st, f) {                                // free Extra Rolls from Ongoing cards that look at the result
     if (over(st) || st.fight !== f) return;
     const lim = flag(st, 'sparkLow');
-    if (lim !== undefined && !f.sparkUsed && f.result <= lim && f.fixed === null) { f.sparkUsed = true; const o = flagCard(st, 'sparkLow'); log(st, 'roll', `${o.name}: your result is ${lim} or less — a free Extra Roll`); f.phase = 'before'; f.again = true; }
+    if (lim !== undefined && !f.sparkUsed && f.result <= lim && f.fixed === null) { f.sparkUsed = true; const o = flagCard(st, 'sparkLow'); log(st, 'roll', `${o.name}: your power is ${lim} or less — a free Extra Roll`); f.phase = 'before'; f.again = true; }
   }
   const freeSpin = st => false;
   function reroll(st, opt = {}) {
@@ -776,14 +776,13 @@ const Dig = (() => {
       case 'timeTurner': { const i = opt.pick !== undefined ? st.discard.findIndex(x => x.uid === opt.pick && x.type === 'Immediate') : lastIndex(st.discard, x => x.type === 'Immediate'); if (i >= 0) { const [x] = st.discard.splice(i, 1); st.mine.unshift(x); st.known = Math.min(st.mine.length, st.known + 1); log(st, 'effect', `${src}: ${x.name} goes on top of your Mine`); } break; }
       case 'untapAll': untapAll(st, src); break;
       case 'refresh': untapAll(st, src); gain(st, 'heart', ab.a, src); break;
-      case 'unstable': f.result = ab.a; f.parts = [...f.parts, { label: 'Made a', v: ab.a, set: true }]; log(st, 'effect', `${src}: your roll becomes a ${ab.a}`); break;
+      case 'unstable': f.result = ab.a; f.parts = [...f.parts, { label: 'Made a', v: ab.a, set: true }]; log(st, 'effect', `${src}: your power becomes ${ab.a}`); break;
     }
     if (discard && st.cons.includes(c)) discardCons(st, c);
     refreshPet(st);
     return true;
   }
-  const downRoosters = st => st.ongoing.filter(o => compile(o).ongoing.actions.some(a => a.op === 'untapTwo') && st.fight && (st.fight.untapUsed || []).includes(o.uid));          // (Wake-Up Rooster lies down too when it is used)
-  function untapAll(st, src) { let n = 0; for (const e of st.line) if (e.tapped) { e.tapped = false; n++; } for (const o of downRoosters(st)) { st.fight.untapUsed.splice(st.fight.untapUsed.indexOf(o.uid), 1); n++; } log(st, 'effect', `${src}: ${n} card${n === 1 ? '' : 's'} stand${n === 1 ? 's' : ''} up again`); }
+  function untapAll(st, src) { let n = 0; for (const e of st.line) if (e.tapped) { e.tapped = false; n++; } log(st, 'effect', `${src}: ${n} card${n === 1 ? '' : 's'} stand${n === 1 ? 's' : ''} up again`); }
   // ---- Ongoing cards with an "any time" ability ----
   function actions(st) {
     const out = [];
@@ -806,7 +805,7 @@ const Dig = (() => {
     if (ab.op === 'workbench') { if (a.dir === 'g2e') { st.grit -= ab.g; gain(st, 'reroll', ab.e, src); } else { st.reroll -= ab.e2; gain(st, 'grit', ab.g2, src); } return true; }
     if (ab.op === 'discardSelf') { removeOngoing(st, c); gain(st, ab.res, ab.n, src); return true; }
     if (ab.op === 'untapAll') { (st.fight.untapUsed || (st.fight.untapUsed = [])).push(c.uid); untapAll(st, src); return true; }
-    if (ab.op === 'tapFor') {          // tap numbered cards you choose (they lie down: they cannot be used this battle), +n for each
+    if (ab.op === 'tapFor') {          // tap Power cards you choose (they lie down: they cannot be used this battle), +n for each
       const room = R.caps[ab.res] - st[ab.res], mine = (opt.pick || []).map(u => st.line.find(e => e.card.uid === u && !e.tapped)).filter(Boolean).slice(0, Math.max(0, Math.ceil(room / ab.n)));
       if (!mine.length) return false;
       for (const e of mine) { e.tapped = true; gain(st, ab.res, ab.n, src); }
@@ -820,7 +819,7 @@ const Dig = (() => {
       log(st, 'effect', `${src}: ${mine.map(e => e.card.name).join(' and ')} stand${mine.length === 1 ? 's' : ''} up again`); return true;
     }
     if (ab.op === 'scrap') {
-      const mine = (opt.pick || []).map(u => allOngoing(st).find(x => x.uid === u)).filter(Boolean);          // (the Pet is just another Ongoing card)
+      const mine = (opt.pick || []).map(u => st.ongoing.find(x => x.uid === u)).filter(Boolean);          // (Ongoing cards only, so never the Pet)
       if (!mine.length) return false;
       for (const x of mine) { removeOngoing(st, x); gain(st, ab.res, ab.n, src); }
       return true;
@@ -833,7 +832,6 @@ const Dig = (() => {
     }
     return false;
   }
-  const allOngoing = st => [...st.line.map(e => e.card), ...st.ongoing];
   function removeOngoing(st, c) {
     const e = entryOf(st, c); if (e) st.line.splice(st.line.indexOf(e), 1);
     const i = st.ongoing.indexOf(c); if (i >= 0) st.ongoing.splice(i, 1);
@@ -852,7 +850,7 @@ const Dig = (() => {
     const f = st.fight; if (!f || !mayUse(st).includes(o)) return false;
     const t = compile(o).ongoing.transforms.find(x => x.may); f.used.push(o.uid);
     f.result = t.to; f.parts = [...f.parts, { label: o.name, v: t.to, set: true }];
-    log(st, 'roll', `You use ${o.name}: your result is now ${f.result}`); return true;
+    log(st, 'roll', `You use ${o.name}: your power is now ${f.result}`); return true;
   }
   // The most the next card you dig could do to you: the next Monster of each set you still have in the Mine; with the Mine known on top, only that card; at the bottom, the gauntlet.
   function maxNextDamage(st) {
@@ -971,8 +969,8 @@ const Dig = (() => {
   // What a card is worth RIGHT NOW, for the cards whose number depends on the game: a short line for the zoomed card, or null when the card does not depend on anything.
   function dynamic(st, card) {
     const b = compile(card), imm = st.discard.filter(c => c.type === 'Immediate').length;
-    const count = key => key === 'ongoing' ? st.line.length + st.ongoing.length : key === 'immediateInDiscard' ? imm : key === 'immediateInDiscardThis' ? imm + 1 : key === 'consumableInDiscard' ? st.discard.filter(c => c.type === 'Consumable').length : key === 'survivedDig' ? st.survived : null;
-    const find = effs => { for (const e of effs || []) { if (e.op === 'gainPer') { const c = count(e.per); if (c !== null) return `+${e.n * c} {${e.res === 'reroll' ? 'extraroll' : e.res}}`; } if (e.op === 'markPer') { const c = count(e.per); if (c !== null) return `${e.n * c} damage`; } if (e.op === 'seq') { const r = find(e.list); if (r) return r; } if (e.op === 'if') { const r = find([e.then]); if (r) return r; } } return null; };
+    const count = key => key === 'ongoing' ? st.ongoing.length : key === 'immediateInDiscard' ? imm : key === 'immediateInDiscardThis' ? imm + 1 : key === 'consumableInDiscard' ? st.discard.filter(c => c.type === 'Consumable').length : key === 'survivedDig' ? st.survived : null;
+    const find = effs => { for (const e of effs || []) { if (e.op === 'gainPer') { const c = count(e.per); if (c !== null) return `+${e.n * c + (effs.length > 1 ? flatOps(effs) : []).reduce((n, x) => n + (x.op === 'list' ? x.items.reduce((m, it) => m + (it.res === e.res && !it.lose ? it.n : 0), 0) : 0), 0)} {${e.res === 'reroll' ? 'extraroll' : e.res}}`; } if (e.op === 'markPer') { const c = count(e.per); if (c !== null) return `${e.n * c} damage`; } if (e.op === 'seq') { const r = find(e.list); if (r) return r; } if (e.op === 'if') { const r = find([e.then]); if (r) return r; } } return null; };
     const fromEffects = find(b.effects) || find(b.dug);
     if (fromEffects) return fromEffects;
     for (const m of (b.ongoing ? b.ongoing.mods : [])) {

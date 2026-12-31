@@ -121,6 +121,16 @@ Settings is the engine's screen; Reset game data covers the game in progress, yo
 - The layout was designed for a sideways iPad and scales down on shorter screens (`DDB.screen.designHeight`). Inside it use `VW()`, `VH()` and `rr(el)`, not `innerWidth`, `innerHeight` or `getBoundingClientRect`.
 - Open rules questions: `v2/games/dig-dig-boom/history/QUESTIONS.md`. How the opponents think and the balance studies: `history/AI.md`, `history/BALANCE.md` and `history/GRIT-EXPERIMENT.md`.
 
+## Card types: Power is its own type (Patrick, December 31, 2026)
+
+"Cards that require you to roll a certain number should be called power cards and be a different card type than ongoing cards, because it just makes it crystal clear at a glance." The 33 Ongoing cards with a number (the Pet too) are **Power** cards now, green with a fist.
+
+- **One type only:** "no power cards would not count as ongoing cards … every card would be one of a very small number of card types." The four Single-Use cards with a number (Beating Heart, Fletching Tools, Rage Potion, Steroids) stay Single-Use: you discard them. Their number works the same.
+- **Power is what you rolled, with every bonus** (the wording was left to Claude). Cards, tips and the screen say "your power" where they said "your result"; the code still says `result`. "Roll" is the die itself: "+1 to your rolls", "When you roll 1-2" and Luck Potion's "If your roll was 5+" look at that.
+- **Cards about untapping, tapping and cloning say Power cards:** Encore Parrot, Refresh Elixir, Wake-Up Rooster, Battery Beetle, Cloning Machine. So Encore Parrot and Refresh Elixir no longer wake a used Wake-Up Rooster, which is an Ongoing card.
+- **Rebalanced, because far fewer cards are Ongoing now** ("We would rebalance other cards to accommodate that"). In simulated Digs a player had about 2 cards in play that counted, and has about 0.5 now. The new numbers give about the same on average: Tool Shed +1 Grit for each → **+1 Grit, and +2 for each**; Patch-Up +2 Health for each → **+2 Health, and +4 for each**; Crystal Ball looks at **5** cards (3); Scrap Dealer **+3** Grit each (2); Last Stand **+2** Extra Rolls each (1). Salvage Yard and Duct Tape keep their words and find Ongoing cards only. The sheet has not been changed.
+- **Still open: what stops a stack of roll bonuses from beating everything for ever.** Patrick: "It's important that you should be able to roll something that can always defeat a monster" and "I want to make it so that there's a 20% chance that you beat a monster, even if they would make you go boom." Damage + 5 to defeat fails that: from 6 damage on, no bare roll is enough. Claude's advice (not decided): keep the flat 9, and rework the cards whose bonus never runs out. Giant Slayer, Monster Scope and Depth Gauge are strongest in the Gauntlet, and Flywheel keeps its +3 there. In a simple model of flat 9, always +3 survives about 6 Monsters, +6 about 11, and +8 never stops.
+
 ## Cards that now do what they say (Claude's overnight review, December 31, 2026)
 
 Every card's words were read against its code, and the suspicious ones played in a Mine built for them. No card's words or numbers changed; these did something else than they say (tests: "what cards say is what they do"):
@@ -129,14 +139,14 @@ Every card's words were read against its code, and the suspicious ones played in
 - **Magpie doing Pet Treat** changed the Pet for the battle going on, not "your next Monster". **Magpie doing Wrench Rat**: "+2 to your next roll" missed an Extra Roll in the same battle. **Magpie doing Scrap Heap** counted Magpie as an Immediate card.
 - **Sneak Attack** stopped after one card when that was the Cloning Machine: it digs both, then the Machine is placed.
 - **Old Map, Stink Bomb, Crystal Ball, Fuzzy Radar**: cards you had already seen on top of your Mine went face down again.
-- **Recycler** gives its Grit for a Comeback Kit too (it is discarded, then goes under the Mine). **Refresh Elixir** and **Encore Parrot** untap a used Wake-Up Rooster ("all your Ongoing cards").
+- **Recycler** gives its Grit for a Comeback Kit too (it is discarded, then goes under the Mine).
 - **Time Turner** and **Good Fortune** let you choose which Immediate cards come back from your discard pile (they always took the top ones). With no real choice they work at once, as before.
 - A Cloning Machine that turns up in the middle of a battle (Magpie doing Crystal Ball, say) asks for its place there and then.
 
 ## A card that does nothing says so (Claude's overnight review, December 31, 2026)
 
 - A card that finds nothing to do wears "No effect" above it, and the line beside it gives the reason until the next card: Dynamo dug from the Mine ("It only works from your Starter Kit"), Med Kit at full
-  Health, Echo or Rewind Tape with no Immediate card yet, Wrecking Ball after your first Monster, Bounty Poster in the last round. A numbered card used for nothing in a battle wears it too. No rule or card text changed.
+  Health, Echo or Rewind Tape with no Immediate card yet, Wrecking Ball after your first Monster, Bounty Poster in the last round. A Power card used for nothing in a battle wears it too. No rule or card text changed.
 - One mechanism for every card: `doing` in `dig.js` compares the Dig before and after; whatever finds nothing to do names its reason with `why`. A new card effect that can come to nothing calls `why` too.
   The reasons are kept in `st.idle` until the next card is dug. The recorded games were made again for that note alone: with it switched off they play out exactly as before.
 

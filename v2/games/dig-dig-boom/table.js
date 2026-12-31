@@ -43,7 +43,7 @@ const DigDigBoomTable = (() => {
   const rollOf = st => (st.fight && st.fight.phase === 'after' ? `${st.digs}:${st.fight.rolls}:${st.fight.die}` : null);
   const dieId = (x, st) => x.key('roll' + digOf(st) + ':' + rollOf(st)), isFresh = ({ S }, st) => !!rollOf(st) && !!S.fx && S.fx.dig === digOf(st) && S.fx.roll !== rollOf(st), inAir = (x, st) => isFresh(x, st) && !x.t.still() && !x.t.rolled(dieId(x, st));          // (the die is still rolling)
   const firedOf = st => (st.fight ? st.fight.fired.filter(e => e.tapped).map(e => e.card.uid + ':' + st.monstersDug) : []);
-  const heldOf = st => (st.last && !st.over && !st.fight && (st.last.type === 'Ongoing' || st.last.type === 'Consumable') ? st.last : null);          // (still lying where it was dug: it moves up when you dig the next card)
+  const heldOf = st => (st.last && !st.over && !st.fight && (st.last.type === 'Power' || st.last.type === 'Ongoing' || st.last.type === 'Consumable') ? st.last : null);          // (still lying where it was dug: it moves up when you dig the next card)
   const rowOf = st => { const h = heldOf(st); return [...st.line.map(e => e.card), ...st.ongoing, ...st.cons].filter(c => c !== h).map(c => c.uid); };
   const seen = st => (st ? { dig: digOf(st), last: st.last ? st.last.uid : null, mon: st.fight ? st.fight.monster.uid : null, dug: st.fight ? st.fight.monster : st.last || null, roll: rollOf(st), gems: st.geodeGems + st.monsterGems, over: !!st.over, row: rowOf(st), fired: firedOf(st) } : null);
   const sign = (view, id) => JSON.stringify(view.old.m.runs[id], (k, v) => (k === 'board' ? undefined : v));          // (an opponent's step moves the Board, not your own run)
@@ -100,7 +100,7 @@ const DigDigBoomTable = (() => {
   }
   function nextTip(x) { const id = x.S.tip = x.S.tipQ.shift() || null; if (id) x.t.save('ddb.tips.seen', Object.assign({}, seenTips(x.t), { [id]: 1 })); }
   const kitNext = x => x.run.owned.find(c => !c.cantStart && !x.run.prep.kitPick.includes(c.uid));          // a card you could still put in your Starter Kit
-  const kindOf = c => (c.type === 'Immediate' ? 'imm' : c.type === 'Ongoing' ? (c.number === null ? 'ong' : 'pow') : c.type === 'Consumable' ? 'one' : '');
+  const kindOf = c => (c.type === 'Immediate' ? 'imm' : c.type === 'Power' ? 'pow' : c.type === 'Ongoing' ? 'ong' : c.type === 'Consumable' ? 'one' : '');
   // a tip about a kind of card points at one of that kind instead of covering the screen
   function pointsAt(x, id) {
     const st = x.st, pr = x.run && x.run.prep, m = /^(imm|pow|ong|one)-(pack|dug)$/.exec(id);
@@ -201,11 +201,11 @@ const DigDigBoomTable = (() => {
   }
   const undoReady = x => (x.play ? !!(x.play.undo && x.play.undo.dig === digOf(x.st) && !x.st.over) : !!(x.old.undo && x.old.undo[x.i]));
   function helpPart(x) {
-    if (!x.S.help) return null; const all = A.ALL, geo = all.find(c => c.type === 'Treasure'), mon = A.STARTERS[0], pet = all.find(c => c.type === 'Ongoing' && c.number !== null && c.deck === R.startingDeck);
+    if (!x.S.help) return null; const all = A.ALL, geo = all.find(c => c.type === 'Treasure'), mon = A.STARTERS[0], pet = all.find(c => c.type === 'Power' && c.deck === R.startingDeck);
     const mini = (c, o = {}) => sized(card(x.t, c, 1, o), .36, 'hmini ' + (o.look || '')), arrow = box('harrow', '→'), one = (title, p, line) => box('hcard', [box('hpic', p), b(title), box('para', line)]);
     return box('panel helppanel', [box('shead', [btn('chip back', '‹ Back', tap(x, 'nohelp')), box('h2', 'How to play')]), box('scroll', [box('how', [
       one('1 · Dig', [sized(back(), .36, 'hmini'), arrow, mini(geo, { gem: 2 })], 'Tap the Mine to flip a card. Gems go in your Bank.'),
-      one('2 · Face the Monster', [mini(mon, { step: 1 }), box('hdie', d10(6)), mini(pet, { look: 'glow' })], 'Tap the die. Every upright numbered card at or below your result glows: tap the ones you want, and each lies down. Survive, and take the Loot.'),
+      one('2 · Face the Monster', [mini(mon, { step: 1 }), box('hdie', d10(6)), mini(pet, { look: 'glow' })], 'Tap the die. Your roll plus bonuses is your power. Every upright Power card with that number or less glows: tap the ones you want, and each lies down. Survive, and take the Loot.'),
       one('3 · Bank or push on', [box('hbankpic', ['5 ', ic('gem')]), arrow, box('hsafe', 'Safe')], 'Bank to keep your gems. Health at 0 is BOOM: you lose everything.')]),
       box('hline', [ic('heart'), ' **Win rounds** to open Booster Packs and build a better Mine. Be in the lead when the last round ends.'])])], { key: x.key('help') });
   }
@@ -214,7 +214,7 @@ const DigDigBoomTable = (() => {
     const c = x.S.zoom; if (!c) return null; const terms = [];
     if (c.type !== 'Monster' && c.type !== 'Treasure') {
       terms.push({ key: 't:' + c.type, name: A.typeName(c.type), text: D.types[c.type].role });
-      if (c.number !== null) terms.push({ key: 'number', name: 'Number ' + c.number, text: c.type === 'Ongoing' ? `When you roll ${c.number} or more against a Monster (any bonuses count too), this card is powered up and glows. Tap it to use it; it lies down until the battle ends.` : `You can only use this card when you roll ${c.number} or more (any bonuses count too).` });
+      if (c.number !== null) terms.push({ key: 'number', name: 'Number ' + c.number, text: c.type === 'Power' ? `When your power is ${c.number} or more against a Monster (your roll plus any bonuses), this card glows. Tap it to use it; it lies down until the battle ends.` : `You can only use this card when your power is ${c.number} or more (your roll plus any bonuses).` });
       for (const g of D.glossary) if (g.re.test(c.text)) terms.push({ key: g.key, name: g.name, icon: g.icon, text: fill(g.text, R) });
     }
     const on = terms.find(g => g.key === x.S.gloss), now = x.st && x.panel === 'dig' ? Dig.dynamic(x.st, c) : null, scale = Math.min(1.35, (x.vh - (c.type === 'Monster' ? 330 : terms.length ? 290 : 110)) / 350);
@@ -251,7 +251,7 @@ const DigDigBoomTable = (() => {
     else if (q.op === 'workbench') body = box('pickbtns col', [acts.map(a => (a.dir === 'g2e' ? go([`${a.ab.g} `, ic('grit'), ` → ${a.ab.e} `, ic('extraroll')], 'g2e') : go([`${a.ab.e2} `, ic('extraroll'), ` → ${a.ab.g2} `, ic('grit')], 'e2g'))), no]);
     else if (q.op === 'discardSelf') body = [box('para', [`Discard it for +${ab.n} `, icon(ab.res), '?']), box('pickbtns', [go('Discard it', 'go'), no])];
     else if (q.op === 'tapFor' || q.op === 'untapTwo') { const put = q.op === 'tapFor', ents = st.line.filter(e => (put ? !e.tapped : e.tapped)), left = put ? Math.max(0, Math.ceil((R.caps[ab.res] - st[ab.res]) / ab.n)) : ab.n; body = [box('para', put ? [`Tap the cards to tap: +${ab.n} `, icon(ab.res), ` for each (room for ${left}). A tapped card cannot be used this battle.`] : `Tap up to ${ab.n} cards to stand up again.`), box('pickrow', ents.map(e => mini(Object.assign({}, e.card, { number: e.at }), 'toggle'))), some(`${put ? 'Tap' : 'Untap'} ${n}`)]; }
-    else { const pool = q.op === 'compactor' ? st.cons : [...st.line.map(e => e.card), ...st.ongoing]; body = [box('para', [`Tap the cards to discard, +${ab ? ab.n : ''} `, ab && icon(q.op === 'compactor' ? 'heart' : ab.res), ' each.']), box('pickrow', pool.map(c => mini(c, 'toggle'))), some(`Discard ${n}`)]; }
+    else { const pool = q.op === 'compactor' ? st.cons : st.ongoing; body = [box('para', [`Tap the cards to discard, +${ab ? ab.n : ''} `, ab && icon(q.op === 'compactor' ? 'heart' : ab.res), ' each.']), box('pickrow', pool.map(c => mini(c, 'toggle'))), some(`Discard ${n}`)]; }
     return note('pick', [box('h3', c.name), body], { label: 'Choose', key: x.key('pick') });
   }
   const howOpen = x => (x.S.finalHow === undefined ? wants(x) : !!x.S.finalHow);          // (someone who is learning sees the last round's rules straight away)
@@ -427,7 +427,7 @@ const DigDigBoomTable = (() => {
     box('trow', [label(x, 'heart', 'Health: what is this?'), box('tbody', track(x, 'heart', R.caps.heart, st.heart, false, '#e8344e', 'Health'))]),
     box('trow', [label(x, 'extraroll', 'Extra Rolls: what are these?'), box('tbody', track(x, 'reroll', R.caps.reroll, st.reroll, can.reroll, '#2eaf68', 'Extra Rolls'))]),
     box('trow', [label(x, 'grit', 'Grit: what is this?'), box('tbody', track(x, 'grit', R.caps.grit, st.grit, can.gritBefore || can.gritAfter, '#e8731a', 'Grit', st.fight && st.fight.phase === 'before' ? st.fight.plan : 0))])]), monsterPile(x, st)], { key: x.key('drill') });
-  // the cards you have in play. With a number: from the smallest to the biggest (on their side once they have fired); then your other Ongoing cards, then your Consumables: you check "what can I do?" from left to right
+  // the cards you have in play. Power cards from the smallest number to the biggest (on their side once they have fired); then your Ongoing cards, then your Consumables: you check "what can I do?" from left to right
   const idle = (st, c) => (st.idle || {})[c.uid];          // why a card did nothing, if it just did nothing (dig.js, `doing`)
   function groups(x, st) {
     const f = st.fight, after = !!f && f.phase === 'after' && !inAir(x, st), total = after ? f.result : null, held = heldOf(st), fx = x.S.fx, isNew = c => !!fx && fx.dig === digOf(st) && !fx.row.includes(c.uid);
@@ -440,7 +440,7 @@ const DigDigBoomTable = (() => {
     const power = st.line.filter(e => e.card !== held).map((e, i) => ({ e, i })).sort((p, q) => p.e.at - q.e.at || p.i - q.i).map(({ e }) => {
       const k = firing.indexOf(e), can = elig.includes(e), need = after && !e.tapped ? Dig.unmetFor(st, e) : null;          // (reached by the result, but not everything it asks for is true)
       const tag = (e.cloned ? '×2' : e.at > e.base ? '↑' + e.at : e.at < e.base ? '↓' + e.at : '') + (f && f.deferred.includes(e) ? ' waits' : '') + (need !== null ? `needs ≤${need} ♥` : '') + (idle(st, e.card) ? ' no effect' : '');
-      return one(e.card, (cloning ? 'pick ' : '') + (can ? 'elig ' : '') + (e.tapped ? 'done ' : '') + (k >= 0 ? 'firenow ' : '') + ((total !== null && e.at > total && !e.tapped) || need !== null ? 'off' : ''), tag && box('tg', tag), 'card', `${e.card.name}, Ongoing ${e.at}${e.tapped ? ', used' : ''}${can ? ', you can use it now' : ''}`, { at: e.at, style: k >= 0 ? { '--k': k } : undefined });
+      return one(e.card, (cloning ? 'pick ' : '') + (can ? 'elig ' : '') + (e.tapped ? 'done ' : '') + (k >= 0 ? 'firenow ' : '') + ((total !== null && e.at > total && !e.tapped) || need !== null ? 'off' : ''), tag && box('tg', tag), 'card', `${e.card.name}, Power ${e.at}${e.tapped ? ', used' : ''}${can ? ', you can use it now' : ''}`, { at: e.at, style: k >= 0 ? { '--k': k } : undefined });
     });
     const used = c => !!f && ((f.defeat && (f.defeatUsed || []).includes(c.uid)) || (f.untapUsed || []).includes(c.uid));
     const ongoing = st.ongoing.filter(c => c !== held).map(c => one(c, 'inplay ' + (has(acts, c) || has(mod, c) || has(ready, c) ? 'elig ' : '') + (used(c) ? 'done' : ''), used(c) && box('tg', '✓'), has(ready, c) ? 'usedefeat' : has(mod, c) ? 'usemod' : has(acts, c) ? 'action' : 'zoom', `${c.name}, Ongoing${has(ready, c) ? ', you can use it now' : ''}`));
@@ -496,7 +496,7 @@ const DigDigBoomTable = (() => {
       const shown = f.fixed !== null ? f.fixed : f.die, key = x.key('die'), fresh = isFresh(x, st), waits = inAir(x, st), lies = box('deckdie', box('dieb rollbtn still', fresh ? rolls(key, dieId(x, st), shown) : d10(shown, '', { key })));
       if (waits) return { die: lies, kids: box('action', says('Rolling…')) };          // (what it brings is told once it lies still)
       // the die says the roll; one line adds up the result: 7 + 2 Grit + 1 cards = 10
-      const parts = f.parts || [], sum = parts.length > 1 ? [parts.map((p, i) => [i ? ' ' : '', i === 0 ? String(p.v) : p.set ? `→ ${p.v}` : [`${p.v >= 0 ? '+' : '−'} ${Math.abs(p.v)}`, (p.label === 'Grit' || p.label === 'Grit after') && [' ', ic('grit')]]]), ' ='] : 'Result';
+      const parts = f.parts || [], sum = parts.length > 1 ? [parts.map((p, i) => [i ? ' ' : '', i === 0 ? String(p.v) : p.set ? `→ ${p.v}` : [`${p.v >= 0 ? '+' : '−'} ${Math.abs(p.v)}`, (p.label === 'Grit' || p.label === 'Grit after') && [' ', ic('grit')]]]), ' ='] : 'Power';
       const elig = Dig.eligible(st), ready = Dig.defeatReady(st), names = ready.map(r => r.card.name).join(' and '), them = ready.length > 1 ? 'them' : 'it', all = elig.length + ready.length, asks = S.confirm && S.confirm.skip === fightOf(st);
       const grit = can.gritAfter && Dig.gritUseful(st), dmg = Dig.previewDamage(st), lethal = dmg >= st.heart && dmg > 0;          // (Grit is only suggested when it would power up another card)
       const could = [(elig.length || Dig.mayUse(st).length) && 'use cards', lethal && can.reroll && (st.reroll > 0 ? 'use an Extra Roll' : 'spend Health on an Extra Roll'), lethal && grit && 'spend Grit', lethal && Dig.usable(st).length && 'use a Single-Use card'].filter(Boolean), sure = could.length > 0 && S.confirm && S.confirm.face;          // this would end your Dig and you can still do something: the first tap only asks
@@ -552,7 +552,7 @@ const DigDigBoomTable = (() => {
   const REPLACE = '**Tap again to replace your game**';
   const goTo = (t, at) => { t.v.at = at; Object.assign(t.v.s[0], { zoom: null, help: false, menu: false, say: null }); };
   // the picture: the game in motion, reduced to its bones. A deck flips one card at a time into the same spot: gems go in the Bank, a Monster knocks Health down. One loop ends in a bank, the next in BOOM
-  const LOOPS = [{ cards: ['g', 'g', 'g', ['A', 1], 'g', ['B', 1]] }, { cards: ['g', ['A', 2], 'g', ['B', 2], ['A', 3]], boom: true }], DECK = A.ALL.filter(c => c.deck === R.startingDeck && c.type !== 'Ongoing').reduce((n, c) => n + (c.count || 1), 0) || 30;
+  const LOOPS = [{ cards: ['g', 'g', 'g', ['A', 1], 'g', ['B', 1]] }, { cards: ['g', ['A', 2], 'g', ['B', 2], ['A', 3]], boom: true }], DECK = A.ALL.filter(c => c.deck === R.startingDeck && c.type !== 'Power').reduce((n, c) => n + (c.count || 1), 0) || 30;
   const heroStart = loop => ({ loop, i: 0, hp: R.start.heart, gems: 0, met: 0, n: 0, card: null, was: null, wait: loop.first ? 900 : 700 });
   function heroStep(h) {          // -> the next moment of it, and how long that one lasts
     const L = LOOPS[h.loop], next = Object.assign({}, h, { n: h.n + 1, hit: null, hurt: false });
@@ -612,7 +612,7 @@ const DigDigBoomTable = (() => {
   }
 
   // Playtest: one Dig with any cards, on this device only (it is not a game the engine keeps)
-  const newPlay = () => ({ st: null, kit: [], kitSize: R.soloKit, start: Object.assign({}, R.start), seed: undefined, tab: 'Ongoing', at: 'setup' }), KINDS = ['Ongoing', 'Consumable', 'Immediate'], boosters = A.ALL.filter(c => c.deck === 'Booster' && KINDS.includes(c.type) && !c.cantStart && Dig.supported(c));
+  const newPlay = () => ({ st: null, kit: [], kitSize: R.soloKit, start: Object.assign({}, R.start), seed: undefined, tab: 'Power', at: 'setup' }), KINDS = ['Power', 'Ongoing', 'Consumable', 'Immediate'], boosters = A.ALL.filter(c => c.deck === 'Booster' && KINDS.includes(c.type) && !c.cantStart && Dig.supported(c));
   const savePlay = t => { const p = t.v.play; t.save('ddb.solo.save.v1', p && p.st ? { v: 2, panel: p.at, match: null, run: null, st: Dig.save(p.st), opp: true, bests0: null, kit: p.kit, kitSize: p.kitSize, start: p.start, rounds: RN.rounds } : null); };
   function startPlay(t) { const p = t.v.play; p.st = Dig.start(A.ALL, p.kit.map(id => A.ALL.find(c => c.id === id)).filter(Boolean), { start: p.start, seed: p.seed }); p.undo = null; p.best = null; p.at = 'dig'; t.v.s[0] = Object.assign(blank(), { fx: seen(p.st) }); t.v.at = 'dig'; savePlay(t); }
   const leavePlay = t => goTo(t, 'menu');

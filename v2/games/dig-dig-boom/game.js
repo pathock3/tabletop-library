@@ -303,7 +303,7 @@ const DigDigBoomGame = (() => {
     if (f && f.phase === 'after') {
       const el = Dig.eligible(st), may = Dig.mayUse(st);
       for (const e of el) mv('dig', { t: 'trig', uid: e.card.uid }, { tap: pieceOf(e.card), label: 'Use ' + e.card.name });
-      for (const o of may) mv('dig', { t: 'mod', uid: o.uid }, { tap: pieceOf(o), label: o.name + ': change the result' });
+      for (const o of may) mv('dig', { t: 'mod', uid: o.uid }, { tap: pieceOf(o), label: o.name + ': change your power' });
       if (el.length + may.length > 1) mv('dig', { t: 'all' }, { button: 'Use all' });
       if (c.reroll) mv('dig', { t: 'reroll' }, { button: 'Extra Roll' });
       if (c.gritAfter) mv('dig', { t: 'gspend' }, { button: 'Spend ' + Dig.gritAfterCost(st) + ' Grit: +1' });
@@ -332,7 +332,7 @@ const DigDigBoomGame = (() => {
       else if (ab.op === 'discardSelf') mv('dig', { t: 'act', uid: card.uid, pick: [] }, { tap, label: card.name + ': discard it for +' + ab.n + ' ' + res(ab.res), confirm: true });
       else if (ab.op === 'untapAll') mv('dig', { t: 'act', uid: card.uid, pick: [] }, { tap, label: card.name + ': stand your cards up again' });
       else {
-        const pool = ab.op === 'tapFor' ? st.line.filter(e => !e.tapped).map(e => e.card) : ab.op === 'untapTwo' ? st.line.filter(e => e.tapped).map(e => e.card) : ab.op === 'scrap' ? [...st.line.map(e => e.card), ...st.ongoing] : st.cons;
+        const pool = ab.op === 'tapFor' ? st.line.filter(e => !e.tapped).map(e => e.card) : ab.op === 'untapTwo' ? st.line.filter(e => e.tapped).map(e => e.card) : ab.op === 'scrap' ? st.ongoing : st.cons;
         const max = ab.op === 'tapFor' ? Math.max(1, Math.ceil((R.caps[ab.res] - st[ab.res]) / ab.n)) : ab.op === 'untapTwo' ? ab.n : pool.length;
         if (pool.length) mv('dig', { t: 'act', uid: card.uid }, { select: pool.map(pieceOf), min: 1, max: Math.min(max, pool.length), arg: 'pick',
           button: ab.op === 'tapFor' ? card.name + ': tap cards, +' + ab.n + ' ' + res(ab.res) + ' each' : ab.op === 'untapTwo' ? card.name + ': stand up to ' + ab.n + ' again' : ab.op === 'scrap' ? card.name + ': discard cards, +' + ab.n + ' ' + res(ab.res) + ' each' : card.name + ': discard Single-Use cards, +' + ab.n + ' Health each' });
@@ -375,7 +375,7 @@ const DigDigBoomGame = (() => {
     tbl('mine', 'pile', st.mine.length ? [...st.mine.slice(st.known).map(() => BACK), ...known.slice().reverse().map(pieceOf)] : [pieceOf(next)], { label: st.mine.length ? 'Mine · ' + st.mine.length : 'Mine: empty, the Gauntlet' });
     tbl('discard', 'pile', st.discard.map(pieceOf), { label: 'Discard · ' + st.discard.length });
     tbl('survived', 'pile', st.monsterPile.map(pieceOf), { label: 'Survived · ' + st.survived });
-    // your cards in play: the numbered ones in a row by number, the rest, and your Single-Use cards
+    // your cards in play: the Power cards in a row by number, the rest, and your Single-Use cards
     const line = st.line.slice().sort((a, b) => a.at - b.at || st.line.indexOf(a) - st.line.indexOf(b));
     own('line', 'row', line.map(e => pieceOf(e.card)));
     for (const e of line) {
@@ -446,13 +446,13 @@ const DigDigBoomGame = (() => {
     }
     if (finalWaitFor(s, seat)) return 'The final round is a race: nobody banks';
     const f = st.fight, p = st.pending;
-    if (p) return p.kind === 'clone' ? 'Tap a numbered card for ' + p.card.name + ': it triggers twice' : 'You dug ' + p.card.name + ': use a card on it, or dig it as it is';
+    if (p) return p.kind === 'clone' ? 'Tap a Power card for ' + p.card.name + ': it triggers twice' : 'You dug ' + p.card.name + ': use a card on it, or dig it as it is';
     if (f) {
       const dmg = Dig.previewDamage(st);
       if (f.phase === 'before') return f.monster.name + ': ' + f.damage + ' damage. ' + (f.plan ? '+' + f.plan + ' Grit in the roll. Tap the die' : st.grit ? 'Add Grit, or tap the die to roll' : 'Tap the die to roll');
       const parts = (f.parts || []).map(x => (x.set ? '= ' : '+') + x.v).join(' ').replace(/^\+/, '');
       if (f.defeat) return 'Defeated! ' + (Dig.defeatReady(st).length ? 'Tap the cards that react to it, then dig on' : 'Dig on, or bank');
-      return 'Result ' + f.result + (parts && f.parts.length > 1 ? ' (' + parts + ')' : '') + ': ' + (Dig.eligible(st).length ? 'tap the cards it reaches, then ' : '') + (dmg ? 'take ' + dmg + ' damage' : 'no damage');
+      return 'Power ' + f.result + (parts && f.parts.length > 1 ? ' (' + parts + ')' : '') + ': ' + (Dig.eligible(st).length ? 'tap the cards it reaches, then ' : '') + (dmg ? 'take ' + dmg + ' damage' : 'no damage');
     }
     if (st.board && st.board.allOut) return 'Everyone else went BOOM: stand and win, or dig on';
     if (st.board && st.board.final) return st.board.lead ? 'You are in the lead: wait, or dig on' : 'Dig on to take the lead';
@@ -518,7 +518,7 @@ const DigDigBoomGame = (() => {
     tokens: { gems: { label: 'Gems', colour: '#7fd1ff' }, survived: { label: 'Survived', colour: '#ff8a5c' }, plan: { label: 'Grit in the roll', colour: '#ffb02e' } },
     help: [
       'Dig: tap your Mine to flip its top card. Gems go in your Bank.',
-      'Face the Monster: tap the die. Your roll plus bonuses is your result. Every upright numbered card at or below it lights up: tap the ones you want, and each lies down until the fight is over. Then take the damage (less the damage tokens on the Monster). Survive, and take its Loot.',
+      'Face the Monster: tap the die. Your roll plus bonuses is your power. Every upright Power card (green) with that number or less lights up: tap the ones you want, and each lies down until the fight is over. Then take the damage (less the damage tokens on the Monster). Survive, and take its Loot.',
       'Grit: before a roll, each Grit you put in is +1. After a roll, Grit can still buy +1. An Extra Roll rolls again (the new roll counts).',
       'Bank or push on: Bank between any two cards to keep your gems and end your Dig. Health at 0 is BOOM: you lose what you were carrying.',
       'After each round, gems buy a Booster Pack: the more you banked, the more cards you see and keep. Then choose your Starter Kit, the cards on top of your Mine next round.',

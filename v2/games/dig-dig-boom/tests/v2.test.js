@@ -355,13 +355,21 @@ test('Sneak Attack digs both cards, a Cloning Machine among them; cards you have
   const left = st.known - 1; Dig.dig(st); assert.equal(seen, 5); assert.equal(st.known, Math.max(left, 3));
 });
 
-test('Recycler counts a discarded Comeback Kit; untapping all your cards wakes the Rooster too', () => {
+test('Recycler counts a discarded Comeback Kit; untapping your Power cards leaves the Rooster down', () => {
   let st = mineOf(['Recycler', 'Comeback Kit', 'Geode'], { digs: 2, start: { heart: 5 } });
   Dig.useConsumable(st, st.cons[0]); assert.deepEqual([st.heart, st.grit], [7, 1]);
   st = mineOf(['Wake-Up Rooster', 'Snack Raccoon', 'Refresh Elixir', 'Ember Imp'], { digs: 4, dice: [8], start: { heart: 1 } });
   Dig.roll(st); use(st, 'Snack Raccoon'); Dig.useAction(st, st.ongoing[0], { pick: [lineOf(st, 'Snack Raccoon').card.uid] });
   use(st, 'Snack Raccoon'); assert.equal(Dig.actions(st).length, 0); Dig.useConsumable(st, st.cons[0]);
-  use(st, 'Snack Raccoon'); assert.deepEqual(Dig.actions(st).map(a => a.card.name), ['Wake-Up Rooster']);
+  use(st, 'Snack Raccoon'); assert.equal(Dig.actions(st).length, 0, 'it is an Ongoing card');
+});
+
+test('a card is one type: Power cards need a number, and are no Ongoing cards for the cards that count or find those (Patrick, December 31, 2026)', () => {
+  const D = DDB.cards; for (const c of D) { if (c.type === 'Power') assert.ok(c.number >= 1 && c.number <= 10, c.name); if (c.type === 'Ongoing') assert.equal(c.number, null, c.name); assert.ok(!/result|numbered|power number/.test(c.text), c.name + ' says power'); }
+  let st = mineOf(['Nurse Newt', 'Tool Shed', 'Geode'], { digs: 2 }); assert.equal(st.grit, 1, 'the Pet and Nurse Newt do not count');
+  st = mineOf(['Nurse Newt', 'Tune-Up', 'Tool Shed', 'Geode'], { digs: 3 }); assert.equal(st.grit, 3); assert.equal(Dig.dynamic(st, D.find(c => c.name === 'Tool Shed')), '+3 {grit}', 'large, it says what it is worth now, both parts');
+  st = mineOf(['Crystal Ball', 'Nurse Newt', 'Tune-Up', 'Geode', 'Geode', 'Geode'], { digs: 1 }); assert.deepEqual(st.ongoing.map(c => c.name), ['Tune-Up']); assert.equal(st.line.length, 1, 'only the Pet'); assert.equal(st.mine[0].name, 'Nurse Newt');
+  st = mineOf(['Nurse Newt', 'Scrap Dealer', 'Geode'], { digs: 2 }); const pet = st.line[0].card.uid; assert.ok(!Dig.useAction(st, st.ongoing[0], { pick: [pet] }), 'the Pet cannot be scrapped'); assert.equal(st.line.length, 2);
 });
 
 test('Time Turner and Good Fortune: you choose which cards come back', () => {

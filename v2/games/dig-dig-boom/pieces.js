@@ -128,7 +128,7 @@ const DigDigBoomPieces = (() => {
       roll: { kind: 'tray', at: [120, 10], label: 'Die', order: 3 },
       offer: { kind: 'row', owner: 'seat', at: [40, -40], label: 'Booster Pack', order: 4 },
       keep: { kind: 'row', owner: 'seat', at: [40, 40], label: 'Keep', order: 5 },
-      line: { kind: 'row', owner: 'seat', at: [40, 110], label: 'Numbered cards in play', region: 'me', order: 10 },
+      line: { kind: 'row', owner: 'seat', at: [40, 110], label: 'Power cards', region: 'me', order: 10 },
       gear: { kind: 'row', owner: 'seat', at: [40, 190], label: 'Ongoing cards', region: 'me', order: 11 },
       cons: { kind: 'row', owner: 'seat', at: [160, 190], label: 'Single-Use cards', region: 'me', order: 12 },
       kit: { kind: 'row', owner: 'seat', at: [40, 230], label: 'Starter Kit', region: 'me', order: 13 },
@@ -140,7 +140,7 @@ const DigDigBoomPieces = (() => {
     },
     // the screen's zones (the engine's table draws these; in Tabletop Simulator they are more snap areas): the Leaderboard and the
     // Round tracker; the Monster you face, your die, your Mine, discard pile and the Monsters you survived; your cards in play
-    // (numbered, the rest, Single-Use) and your Drill's three tracks; in Prep the Booster Pack, the cards you keep, your Starter Kit
+    // (Power, Ongoing, Single-Use) and your Drill's three tracks; in Prep the Booster Pack, the cards you keep, your Starter Kit
     // and the cards you own
     // (order: where each sits on the screen, top to bottom)
     setup: [
