@@ -54,6 +54,11 @@ test('I messed up in a row names the card flipped last, until Flip all down', ()
   E.move(s, 'miss'); assert.equal(s.missed, null, 'nothing flipped yet'); E.move(s, 'down'); flips(s, [4, 4]); E.move(s, 'miss'); assert.equal(s.missed, null, 'turned back down');
   const old = row(1); delete old.last; delete old.missed; E.move(old, 'miss'); assert.equal(old.missed, null, 'a row from before this');
 });
+test('the bright button: study a new row first, then turn the cards down; nothing during a try', () => {
+  let s = row(4); assert.equal(E.nextStep(s), 'up'); E.move(s, 'up'); assert.equal(E.nextStep(s), 'down'); E.move(s, 'down'); assert.equal(E.nextStep(s), null, 'looked at: now the try');
+  flips(s, [0, 1]); assert.equal(E.nextStep(s), null); E.move(s, 'miss'); assert.equal(E.nextStep(s), 'down'); E.move(s, 'down'); flips(s, TEN); assert.equal(E.nextStep(s), null); E.move(s, 'next'); assert.equal(E.nextStep(s), 'up', 'the next row is new');
+  s = row(4); flips(s, [3, 3]); assert.equal(E.nextStep(s), null, 'started without studying'); assert.equal(E.nextStep(row(4, { rows: [0, 0, 0, 0, 1] })), null, 'cleared before');
+});
 test('the tenth row to be cleared is a celebration of its own, once', () => {
   const nine = { rows: [1, 1, 1, 1, 0, 1, 1, 1, 1, 1] }, s = row(4, nine); assert.equal(E.allCleared(s), false); flips(s, TEN); assert.equal(E.allCleared(s), true);
   const again = row(4, s.progress); flips(again, TEN); assert.equal(E.allCleared(again), false); const first = row(0); flips(first, TEN); assert.equal(E.allCleared(first), false);

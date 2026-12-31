@@ -48,7 +48,7 @@ const MemorizePiTable = (() => {
       t.bar([back(t), t.title(`Row ${s.row + 1} `, { note: `${a + 1} to ${a + PER}` })]),
       t.box([s.row ? null : three(t, f.lines === 2 ? 'top' : ''), t.zone('row', { look: 'cards', style: { '--cols': PER / f.lines } })], { look: 'board one', fit: f }),
       t.panel([t.text(done ? (E.allCleared(s) ? `All ${E.ROWS} rows cleared!` : `Row ${s.row + 1} cleared!`) : s.live ? 'Say each digit. Then flip to check.' : missed ? missedIt(a + s.missed) + ' Flip all down to try again.' : 'Practice time! Then flip all down.', 'say'),
-        t.grid([t.button('Flip all up', { tap: 'up' }), t.button('Flip all down', { look: 'go', tap: 'down' })], 'two'), miss(t)]),
+        t.grid([['up', 'Flip all up'], ['down', 'Flip all down']].map(([k, w]) => t.button(w, { look: E.nextStep(s) === k ? 'go' : '', tap: k })), 'two'), miss(t)]),
     ], done ? 'party' : '');
   }
   const newBest = s => s.phase === 'over' && s.result > (s.before || 0);
