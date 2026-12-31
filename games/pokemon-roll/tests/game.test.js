@@ -360,6 +360,15 @@ test('on the real page: Undo is in the menu, a first-time tip holds the dice, an
       assert.equal(early, 0); assert.deepEqual(p.errors, []);
     } finally { p.close(); }
   });
+  await t.test('the cards to catch: a Poké Ball on the very cards that have been yours, in any game; the menu and the Pokédex, and the same choice afterwards', async () => {
+    const ids = his(HIS.length - 1).g.res.pick.map(c => c.id), K = 'tl2-pokemon-roll-look-dexcaught', p = await onPage(HIS.length - 1), balls = () => ids.map((id, i) => !!p.$(`[data-key=pick${i}] .been .pbi`)); try {
+      assert.ok(await until(() => p.$('[data-key=pick0]'))); tap(p, p.$('.scr')); await later(60); assert.deepEqual(balls(), ids.map(() => false), 'none has been caught yet, and standing here to be chosen is not being caught');
+      p.w.localStorage.setItem(K, JSON.stringify(Object.assign(JSON.parse(p.w.localStorage.getItem(K)), { [ids[0]]: 1 }))); tap(p, p.$('[data-key=pick0]')); await later(60); assert.deepEqual(balls(), ids.map((id, i) => i === 0)); assert.ok(!p.$('[data-key=pick0]').classList.contains('owned'), 'it can still be caught');
+      const same = () => p.$('[data-key=pick0]').classList.contains('sel') && !p.$('[data-key=throw]').classList.contains('off') && !p.d.querySelector('.t-shade');
+      tap(p, p.$('[data-key=menu]')); await later(60); tap(p, button(p, /^Close$/)); await later(60); assert.ok(same(), 'after the menu');
+      tap(p, p.$('[data-key=menu]')); await later(60); tap(p, p.$('[data-key=dex]')); await later(60); assert.ok(p.d.querySelector('.dexbox')); tap(p, p.d.querySelector('.dexbox')); await later(60); tap(p, button(p, /^Done$/)); await later(900); assert.ok(same(), 'after the Pokédex'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
   await t.test('Gotcha!', async () => {
     const p = await onPage(HIS.length - 1); try {
       assert.ok(await until(() => p.$('[data-key=pick0]'))); tap(p, p.$('.scr')); await later(60); tap(p, p.$('[data-key=pick0]')); await later(60); tap(p, p.$('[data-key=throw]'));

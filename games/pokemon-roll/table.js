@@ -165,6 +165,8 @@ const PokemonRollTable = (() => {
   const deck = (loc, pw, o) => pile(draw('back', loc), pw, Object.assign({ dark: A.deckColours(loc)[0] }, o));
   // "Your cards": a pile with your starter on top
   const myPile = (t, g, o) => { const st = g.coll.find(c => c.starter) || g.coll[0], away = t.sheet && t.sheet.name === 'coll' && !t.marked('coll-back'); return btn('', 'mypile' + (away ? ' away' : ''), Object.assign({ kids: [box('layer m3'), box('layer m2'), box('mtop', card(st, { cw: 46, held: false })), box('pcount', String(g.coll.length))], key: 'mypile', label: 'Your cards', open: 'coll' }, o)); };
+  // the corner of the map and of the screens where you choose a card: your cards, and the menu
+  const corner = (t, g) => [box('topl'), box('topr', [myPile(t, g), t.menuButton('ib mbtn', { open: 'menu', key: 'menu' })])];
   const eye = (id, label, o) => box('eye', 'i', Object.assign({ open: 'eye', arg: { id }, label }, o));
 
   // ---------------- the map ----------------
@@ -206,7 +208,7 @@ const PokemonRollTable = (() => {
     const routes = box('routes', draw('routes', [Object.keys(g.done).filter(id => g.done[id]).map(id => (node(id).elite ? 'E' : id))]), { key: 'routes', enter: move ? { keys: [{ opacity: 0 }, { opacity: 1 }], ms: 350, delay: delay + ms * .8, ease: 'ease' } : undefined });
     const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + (menu || t.H >= 500 ? 0 : 120) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [mat.parts([draw('kanto')], move ? { ms, delay } : {}), routes, tiles], { key: 'kanto', style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
     if (menu) return box('mapwrap mmapbox', box('mmin', inner, { style: { left: -off + 'px' } }), { style: { height: M.high + 'px' } });
-    return [t.comes ? null : box('top maptop', [box('topl'), box('topr', [myPile(t, g), t.menuButton('ib mbtn', { open: 'menu', key: 'menu' })])], { key: 'top' + (t.v.trip || 0), enter: { keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 400, delay: 250, ease: 'ease' } }),
+    return [t.comes ? null : box('top maptop', corner(t, g), { key: 'top' + (t.v.trip || 0), enter: { keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 400, delay: 250, ease: 'ease' } }),
       { is: 'scroll', look: 'mapwrap', key: 'road' + (t.v.trip || 0), kids: inner, side: { at: opensAt } }];
   }
   const STAMP = { ms: 420, ease: 'cubic-bezier(.2,1.5,.4,1)', keys: [{ transform: 'scale(2.6) rotate(-30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }] };
@@ -603,15 +605,15 @@ const PokemonRollTable = (() => {
     // the cards you choose between are as big as they can be while all of them fit on the screen at once
     const low = t.H < 500, fit = (k, w, h) => { let best = low ? 90 : 120; for (let rows = 1; rows <= 3; rows++) { const per = Math.ceil(k / rows), c = Math.min(Math.floor((w - (per - 1) * 12) / per), Math.floor((h - (rows - 1) * 12) / rows / CH)); if (c > best * (rows > 1 ? 1.12 : 1)) best = c; } return Math.min(best, 420); };
     const guest = n.kind === 'visitor', many = r.pick ? r.pick.length : r.evolve ? 2 : 0, cw = many ? fit(many, t.W - 84, H - (low ? (r.pick ? (guest ? 218 : 140) : 110) : r.pick ? (guest ? 470 : 360) : 230)) : 230, room = H - (low ? 190 : 360), one = (c, words) => [box('status', words), box('hrow mids', card(c, Object.assign({ cw: Math.max(140, Math.min(360, Math.floor(room / CH), t.W - 60)) }, looping)))], seq = comes(g);
-    const top = r.pick ? Math.max(...r.pick.map(c => C[c.id].level)) : 0, take = t.v.take != null && r.pick && r.pick[t.v.take] ? t.v.take : null, have = c => !!(r.have && r.have.includes(c.id));
+    const top = r.pick ? Math.max(...r.pick.map(c => C[c.id].level)) : 0, take = t.v.take != null && r.pick && r.pick[t.v.take] ? t.v.take : null, have = c => !!(r.have && r.have.includes(c.id)), ever = r.pick ? keep('dexcaught') || {} : {};          // (ever: this very card has been yours, in any game: the Pokédex's Poké Ball)
     const before = (() => { const lv = r.levelUp - 1; return lv >= 1 ? (g.evolved && sd.evolve && sd.evolve[lv] ? sd.evolve[lv] : sd.levels[lv - 1]) : st.id; })(), lcw = Math.max(110, Math.min(330, Math.floor(room / CH), Math.floor((t.W - 150) / 2)));
-    return [r.pick || r.evolve ? myPile(t, g, { look: 'mypile respile' }) : null, page([
+    return [r.pick || r.evolve ? box('top maptop choosing', corner(t, g), { key: 'restop' }) : null, page([
       box('banner', r.pick ? 'Catch one!' : r.evolve ? 'Evolution!' : r.levelUp ? 'Level up!' : ended(n) ? 'CHAMPION!' : 'Victory!'),
       guest ? speech(n, r.allHave ? 'Wow, you already have all the evolutions!' : r.fallback ? 'You have all three already! Here, take an Eevee.' : 'Take your pick!') : null,
       r.levelUp && !r.evolve ? [box('status', `Your starter grew to level ${lvName(r.levelUp)}!`), box('hrow lvrow', [card({ id: before, sh: st.sh }, Object.assign({ cw: lcw }, looping)), box('lvarrow', '➜'), card({ id: st.id, sh: st.sh }, Object.assign({ cw: lcw, open: 'zoom', arg: { uid: st.uid, only: true } }, looping))])] : null,
       r.legend ? one(r.legend, `${C[r.legend.id].name}${r.legend.sh ? ' ✨' : ''} joins your team!`) : null,
       r.evolve ? [box('status', `${C[sd.levels[r.evolve - 1]].name} is ready to evolve! Which will it be?`), box('hrow picks', [[sd.levels[r.evolve - 1], false], [sd.evolve[r.evolve], true]].map(([id, yes], i) => card({ id, sh: 0 }, inTurn(t, seq.key, i, { cw, run: t => act(t, { t: 'evolve', yes }) }))))] : null,
-      r.pick ? [box('hrow picks', r.pick.map((c, i) => card(c, inTurn(t, seq.key, i, { cw, key: 'pick' + i, sel: take === i, mark: have(c) ? 'You have it' : '', cls: have(c) ? 'owned' : '', run: have(c) ? undefined : t => { t.v.take = t.v.take === i ? null : i; } })))),
+      r.pick ? [box('hrow picks', r.pick.map((c, i) => card(c, inTurn(t, seq.key, i, { cw, key: 'pick' + i, sel: take === i, mark: have(c) ? 'You have it' : '', cls: have(c) ? 'owned' : '', kids: ever[c.id] ? box('been', box('pbi'), { label: 'Caught before' }) : null, run: have(c) ? undefined : t => { t.v.take = t.v.take === i ? null : i; } })))),
         box('pickbar', [btn('Throw Pokéball', 'btn big', { key: 'throw', off: take === null, run: caught }), take !== null && C[r.pick[take].id].level < top ? box('pwarn', `⚠ ${C[r.pick[take].id].name} is not the highest level here`) : null])]
         : r.took ? [box('status', `You caught ${C[r.took.id].name}${r.took.sh ? ' ✨' : ''}!`), box('hrow', card(r.took, Object.assign({ cw }, looping)))] : null,
       r.pick || r.evolve ? null : leave()], 'team')];

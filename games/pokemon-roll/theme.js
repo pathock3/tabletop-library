@@ -399,7 +399,9 @@ const PokemonRollTheme = String.raw`
 .gback.tap:active { transform:translateY(-4px); }
 .lvarrow { flex:none;font:900 54px system-ui;color:#ffd23f;text-shadow:0 4px 0 #14110f; }
 .scr>.center { margin:auto; }
-.respile { position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:20; }
+.been { position:absolute;left:calc(var(--cw)*.31);top:calc(var(--cw)*.432);z-index:3; } .been .pbi { display:block;width:calc(var(--cw)*.135);height:calc(var(--cw)*.135);margin:0;border-width:max(1.5px,calc(var(--cw)*.014)); } .been .pbi::after { width:34%;height:34%;margin:0;transform:translate(-50%,-50%);border-width:max(1px,calc(var(--cw)*.011)); }
+/* (on a phone held upright the title would lie under your cards: there they are in the other corner) */
+@media (max-width:560px) { .maptop.choosing .mypile { right:auto;left:14px; } }
 .gline { display:flex; flex-wrap:nowrap; justify-content:center; align-items:flex-start; padding:8px 0; }
 .gcell { flex:none; justify-content:center; }
 .gcell .card { flex:none; }
