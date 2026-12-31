@@ -72,11 +72,12 @@ h1, h2, h3 { font-family: var(--serif); }
 .over > button.vrow { width: 100%; } .over .t-title { font-size: clamp(26px, 5vw, 38px); text-align: center; color: #fff1cc; } .quip { text-align: center; color: var(--dim); } .t-panel.tally { padding: 10px; }
 .vrow { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #ffffff10; font-size: 17px; border-left: 12px solid var(--c); text-align: left; animation: flip .45s backwards; } .vrow .nm { flex: 1; font-weight: 700; } .vrow .arrow { color: var(--gold); font-weight: 800; }
 .vrow .to { display: flex; align-items: center; gap: 6px; font-weight: 800; border-left: 10px solid var(--c2); padding-left: 8px; } @keyframes flip { from { transform: rotateX(90deg); opacity: 0; } }
-.vrow .word { white-space: nowrap; font-size: 14px; font-weight: 700; color: #bfe6a8; } .vrow .word.broke { color: #ffb0a0; } .over > button.vrow { min-height: 50px; max-width: 760px; } .tallyrow .t-gauge i { box-shadow: inset 0 0 0 1px #ffffff55; border-radius: 5px; } .tally.coins .n { width: 62px; }
+.vrow .word { white-space: nowrap; font-size: 14px; font-weight: 700; color: #bfe6a8; } .vrow .word.broke { color: #ffb0a0; } @media (max-width: 520px) { .vrow { gap: 6px; } .vrow .word { font-size: 13px; letter-spacing: -.3px; } } .over > button.vrow { min-height: 50px; max-width: 760px; } .tallyrow .t-gauge i { box-shadow: inset 0 0 0 1px #ffffff55; border-radius: 5px; } .tally.coins .n { width: 62px; }
 /* (the way on stays in reach however long the page is) */
 .over > .foot { position: sticky; bottom: 0; z-index: 2; flex: none; width: min(720px, 100%); padding: 12px 0 4px; background: linear-gradient(#14070c00, #14070c 30%); box-shadow: 0 40px 0 #14070c; } .over > .foot > .btn:only-child { flex: 1; }
-/* (many houses on a phone, or a sideways iPad: smaller shields, so that no name is cut off) */
-.many .house { padding: 2px 6px; gap: 0; } .many .shield { width: 20px; } .many .house .crown { font-size: 18px; } @media (orientation: landscape) and (max-height: 900px) { .house .shield { width: 36px; } }
+/* (a house with little height, on a phone or a sideways iPad: a smaller shield, so that no name is cut off) */
+.house { container-type: size; padding: 0 8px; gap: 1px; } @container (max-height: 84px) { .shield { width: 24px; } .crown { font-size: 18px; } }
+@container (max-height: 66px) { .shield { width: 17px; } .house b { font-size: 16px; } .house small { line-height: 1; } }
 .tallyrow { align-items: center; gap: 8px; font-size: 16px; } .tallyrow .nm { width: 38%; text-align: right; } .tallyrow .t-gauge { flex: 1; height: 16px; } .tallyrow .n { width: 38px; font-weight: 800; }
 .events { font-size: 17px; line-height: 1.4; } .events .t-text { padding: 3px 0; border-top: 1px solid #ffffff18; }
 .t-toast { bottom: 120px; background: var(--gold); color: var(--ink); padding: 10px 18px; border-radius: 22px; font-weight: 800; font-size: 17px; animation: fadein .15s; max-width: 90%; text-align: center; } @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
