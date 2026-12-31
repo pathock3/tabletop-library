@@ -49,6 +49,12 @@ Settings is new here (v1 had none): beside How to play on the main menu, and in 
 - **What the houses do with a raven, at every level**: asking for a vote, or kind words in an Assassins round, count once a round from each house (five "Vote for me" to everybody won a scripted person nine games in ten); a raven or bribe in the last beat is heard (it was ignored); coins from the sitting sovereign count (they were thrown away); the house that votes last with the Grand Maester looks at the banners it saw.
 - A scripted person who writes to every house once a round, never bribes, and votes with last round's votes in mind wins about 80% against five Easy houses, 70% against Normal and 45% against Hard.
 
+## The round summary (December 31, 2026, Claude's overnight review)
+
+- It names who backed a new sovereign, says when a tie kept the old one, and lists the council cards used in the open (`told` in the state: a theft, an accusation, the Lord Commander's change were never shown before). Beside a house that promised you its support: whether it kept its word (not when the Lord Commander changed its banner).
+- At the end every vault is opened. How to play says they are secret until then.
+- During the argument a short note says what another house just did, and who was named to the council; a card you played for this round stays in sight. The Lord Commander sees the count of votes. The button to go on stays in reach on a long summary.
+
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is beside Begin: a friend takes one of the computer houses.

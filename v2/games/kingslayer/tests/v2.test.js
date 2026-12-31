@@ -76,3 +76,12 @@ test('the computer levels: Hard wins more than Normal, Normal more than Easy', (
   }
   assert.ok(won.hard > won.normal && won.normal > won.easy, JSON.stringify(won));
 });
+
+test('the summary says who backed the new sovereign, that a tie keeps the old one, and which council cards were used in the open', () => {
+  const at = votes => { const s = E.newGame({ houses: 4, humans: [0, 1, 2, 3], seed: 3, rules: { duration: [{ kind: 'sovereign', secs: 30 }] } }); s.sov = 0; s.houses[3].hand = ['royalExecutioner']; s.houses[1].hand = ['decoy', 'propaganda'];
+    assert.ok(E.apply(s, { type: 'execute', seat: 3, target: 1 }).ok); for (let i = 0; i < 4; i++) E.apply(s, { type: 'early', seat: i }); votes.forEach((target, seat) => assert.ok(E.apply(s, { type: 'vote', seat, target }).ok)); return s; };
+  const name = (s, i) => s.houses[i].name, coup = at([1, 2, 1, 1]), tie = at([1, 0, 0, 1]);
+  assert.ok(coup.last.events.includes(`${name(coup, 0)}, ${name(coup, 2)} and ${name(coup, 3)} backed the new sovereign: +1 each.`), coup.last.events.join(' '));
+  assert.ok(coup.last.events[0].startsWith(name(coup, 3) + ' the Royal Executioner stole 2 council cards from ' + name(coup, 1)));
+  assert.equal(tie.sov, 0); assert.ok(tie.last.events.some(e => e.startsWith('A tie leaves the crown where it is')), tie.last.events.join(' '));
+});

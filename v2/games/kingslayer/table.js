@@ -24,7 +24,7 @@ const KingslayerTable = (() => {
   function rulesText(t) {
     const R = rules(t), tr = R.tracker.join(', ') + (R.trackerWrap ? ', then +' + R.trackerWrap + ' each time round' : '');
     return `# The goal
-Be the first house to hold **${R.winCoins} coins**. If several get there together, they all win. Everyone starts with ${R.startCoins}.
+Be the first house to hold **${R.winCoins} coins**. If several get there together, they all win. Everyone starts with ${R.startCoins}.${R.openVaults ? '' : ' Vaults are secret: they are opened at the end.'}
 # A round
 - A duration card says **Sovereign** or **Assassins** and how long the arguing lasts (here: a beat of ${R.beatSecs} seconds each, set by the card).
 - **Argue.** Tap a house to send it a raven (a ready-made message).${R.bribes ? ' Add coins to make it a bribe.' : ''} Computer houses answer, plot and lie. “Vote now” skips the wait.
@@ -170,7 +170,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
       kids: [sov ? t.token('👑', 'crown') : null, ravens ? t.token(`✉ ${ravens}`, 'badge') : null] }, mine ? { off: true } : tapHouse(t, s, i)));
   }
   // whose banner a house flies: a line
-  const line = (t, v, i, to, word, o, make) => (make || t.row)(make ? null : [], Object.assign({ look: 'vrow' }, o, { style: Object.assign({ '--c': v.houses[i].color }, (o || {}).style), kids: [t.text(v.houses[i].name + ((o || {}).you ? ' (you)' : ''), 'nm'), to === undefined ? null : [t.token(word, 'arrow'), t.token(v.houses[to].name, { look: 'to', style: { '--c2': v.houses[to].color } })]] }));
+  const line = (t, v, i, to, word, o, make) => (make || t.row)(make ? null : [], Object.assign({ look: 'vrow' }, o, { style: Object.assign({ '--c': v.houses[i].color }, (o || {}).style), kids: [t.text(v.houses[i].name + ((o || {}).you ? ' (you)' : ''), 'nm'), (o || {}).word || null, to === undefined ? null : [t.token(word, 'arrow'), t.token(v.houses[to].name, { look: 'to', style: { '--c2': v.houses[to].color } })]] }));
   function inbox(t, s, v) {
     if (s.phase === 'vote' && s.flags['late' + t.me]) return t.scroll(Object.keys(v.votes).map(k => line(t, v, k, v.votes[k], 'flies')), 'inbox');
     const list = v.msgs.filter(x => x.round === s.round).reverse(); if (!list.length) return null;
@@ -214,30 +214,37 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
       t.row([small('Royal Treasury', `🪙 ${s.treasury}`), small('Next payout', String(E.payoutAmount(s, s.tracker))), small('Duration card', `${kindName(s.dur.kind)} · ${s.dur.secs}s`, 'dur ' + s.dur.kind)], 'throne'),
       t.grid(order.map(i => house(t, s, v, i)), { look: 'houses', style: { '--cols': t.W < 560 ? 2 : 3 } }),
       inbox(t, s, v),
-      t.row(me.hand.length ? me.hand.map(id => councilCard(t, s, v, id)) : t.card({}, { look: 'council none', kids: 'No council card.\nThe sovereign may name you to the small council.' }), 'hand'),
+      t.row([me.hand.map(id => councilCard(t, s, v, id)), s.armed.filter(a => a.seat === t.me).map(a => t.card({}, { look: 'council none', key: 'played-' + a.id, kids: `Played this round:\n${D.cards[a.id].title}` })),
+        me.hand.length || s.armed.some(a => a.seat === t.me) ? null : t.card({}, { look: 'council none', kids: 'No council card.\nThe sovereign may name you to the small council.' })], 'hand'),
       t.col(actions(t, s, v), 'actions'),
     ], 'game'), summaryDue(t.view) ? summary(t, s, v) : s.phase === 'after' && E.pending(s).includes(t.me) ? lordCommander(t, s, v) : null];
   }
 
   // ---------------- the round summary, and the Lord Commander ----------------
+  // a house that promised you its support this round, and what it did (a vote the Lord Commander changed says nothing about it)
+  function word(t, s, v, L, i) {
+    if (i === t.me || L.forced === i || !v.msgs.some(m => m.round === L.round && m.from === i && m.to === t.me && raven(m.msg).intent === 'pledge')) return null;
+    const kept = L.kind === 'assassins' ? L.votes[i] !== t.me : L.votes[i] === t.me; return t.token((kept ? '✓ kept ' : '✗ broke ') + (t.W < 560 ? 'word' : 'their word'), kept ? 'word' : 'word broke');
+  }
+  const tally = (t, hs, tallied, look) => { const most = Math.max(1, ...tallied); return t.panel(hs.map((h, i) => ({ i, n: tallied[i] })).filter(x => x.n || look || t.W >= 560).sort((a, b) => b.n - a.n).map(({ i, n }) => t.row([t.token(hs[i].name, 'nm'), t.gauge(n / most, { colour: hs[i].color }), t.token(look === 'coins' ? `🪙 ${n}` : String(n), 'n')], 'tallyrow')), 'tally' + (look ? ' ' + look : '')); };
   function summary(t, s, v) {
-    const L = s.last, hs = v.houses, over = s.phase === 'over', name = i => hs[i].name + (i === t.me ? ' (you)' : ''), most = Math.max(1, ...L.tally);
+    const L = s.last, hs = v.houses, over = s.phase === 'over', name = i => hs[i].name + (i === t.me ? ' (you)' : '');
     const title = L.outcome === 'assassins' ? 'The assassins strike' : `${hs[L.winner].name} ${L.outcome === 'repeat' ? 'stays sovereign' : 'takes the throne'}`;
     return t.scroll([
-      over ? [t.title(`👑 ${s.winners.map(name).join(' and ')} ${s.winners.length > 1 ? 'win' : 'wins'}!`), t.text(`${s.winners.includes(t.me) ? 'Your savvy and ruthlessness have broken your fellow houses.' : 'They will despise you, and you them.'} ${s.round} rounds.`, 'quip')] : null,
+      over ? [t.title(`👑 ${s.winners.map(name).join(' and ')} ${s.winners.length > 1 ? 'win' : 'wins'}!`), t.text(`${s.winners.includes(t.me) ? 'Your savvy and ruthlessness have broken your fellow houses.' : 'They will despise you, and you them.'} ${s.round} rounds.`, 'quip'), t.title('The vaults are opened', 'h3'), tally(t, hs, s.houses.map(h => h.coins), 'coins')] : null,
       t.title(over ? 'Last round' : `Round ${L.round}: ${title}`), L.rps ? t.text('Challengers tied: rock-paper-scissors decided it.', 'say') : null,
-      hs.map((h, i) => line(t, v, i, L.votes[i], L.kind === 'assassins' ? 'strikes' : 'flies', { you: i === t.me, style: { 'animation-delay': i * 90 + 'ms' } })),
-      t.panel(hs.map((h, i) => ({ i, n: L.tally[i] })).sort((a, b) => b.n - a.n).map(({ i, n }) => t.row([t.token(hs[i].name, 'nm'), t.gauge(n / most, { colour: hs[i].color }), t.token(String(n), 'n')], 'tallyrow')), 'tally'),
+      hs.map((h, i) => line(t, v, i, L.votes[i], L.kind === 'assassins' ? 'strikes' : 'flies', { you: i === t.me, word: word(t, s, v, L, i), style: { 'animation-delay': i * 90 + 'ms' } })),
+      tally(t, hs, L.tally),
       t.col(L.events.concat(`**Your vault: ${L.before[t.me]} → ${hs[t.me].coins}**`).map(e => t.text(e)), 'events'),
-      over ? t.row([btn(t, 'Play again', { do: 'again' }, 'gold'), btn(t, 'Menu', { do: 'home' }), changed(t) ? btn(t, 'Rules Lab', { do: 'home', at: { screen: 'lab' } }, 'alt') : null], 'row') : btn(t, 'Continue', { move: { move: 'read' } }, 'gold'),
+      over ? t.row([btn(t, 'Play again', { do: 'again' }, 'gold'), btn(t, 'Menu', { do: 'home' }), changed(t) ? btn(t, 'Rules Lab', { do: 'home', at: { screen: 'lab' } }, 'alt') : null], 'row foot') : t.row(btn(t, 'Continue', { move: { move: 'read' } }, 'gold'), 'foot'),
     ], { look: 'over', key: 'summary-' + L.round });
   }
   function lordCommander(t, s, v) {
     const who = t.v.voter, me = t.me, pick = (i, to, o) => line(t, v, i, to, 'flies', o, t.button);
     return t.scroll([
-      t.title('The banners are up'), t.text(who === null ? 'You hold the Lord Commander: tap a vote to change it…' : `…and tap who ${v.houses[who].name} will vote for instead.`, 'say'),
+      t.title('The banners are up'), tally(t, v.houses, v.houses.map((_, i) => Object.values(s.votes).filter(x => x === i).length)), t.text(who === null ? 'You hold the Lord Commander: tap a vote to change it…' : `…and tap who ${v.houses[who].name} will vote for instead.`, 'say'),
       who === null ? Object.keys(s.votes).map(Number).filter(k => k !== me).map(k => pick(k, s.votes[k], { set: { voter: k } })) : v.houses.map((h, i) => (i === who ? null : pick(i, undefined, act({ type: 'lc', seat: me, voter: who, target: i })))),
-      btn(t, who === null ? 'Keep every vote' : 'Back', who === null ? act({ type: 'lc', seat: me, pass: true }) : { set: { voter: null } }, 'gold'),
+      t.row(btn(t, who === null ? 'Keep every vote' : 'Back', who === null ? act({ type: 'lc', seat: me, pass: true }) : { set: { voter: null } }, 'gold'), 'foot'),
     ], { look: 'over', key: 'commander' });
   }
 
@@ -272,10 +279,14 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     carry: ['rules', 'note', 'presets', 'houses', 'level', 'teach', 'tip-first', 'tip-assassins', 'tip-card'].map(k => ['look-' + k, 'kingslayer-' + k]),
     errors(e, m, t) { t.v.mode = null; return m.args && m.args.a.type === 'vote' && !m.args.a.late ? 'Not allowed' : 'Not allowed: ' + e; },
     after(t, m, was, r) {
-      Object.assign(t.v, START); const a = (m.args || {}).a || {}, out = r.out || {}, say = x => t.toast(x, 1600), hs = t.view.g.houses;
+      Object.assign(t.v, START); const a = (m.args || {}).a || {}, out = r.out || {}, say = (x, ms) => t.toast(x, ms || 1600), g = t.view.g, o = was && was.g, hs = g.houses;
       if (a.type === 'raven') say('Raven sent' + (a.coins ? ` with ${a.coins} 🪙` : ''));
       if (a.type === 'play') say('Played for this round');
       if (a.type === 'sparrow') say(out.correct ? `Caught them! ${out.got} coins to you.` : 'Wrong: nobody paid you.');
+      // what the other houses did meanwhile: a card used in the open, and who joined the council
+      const news = o && o.round === g.round && a.type !== 'sparrow' && !summaryDue(t.view) ? (g.told || []).slice((o.told || []).length) : [];
+      if (news.length) say(news.join(' '), 3200);
+      if (o && g.round > o.round && g.last && g.last.named !== undefined && g.last.sovAfter !== t.me) say(`${hs[g.last.sovAfter].name} names ${g.last.named === t.me ? 'you' : hs[g.last.named].name} to the small council`, 2400);
       if (a.type === 'reveal') say('Council cards: ' + hs.map((h, i) => (i !== t.me && h.hand.length ? h.name + ': ' + h.hand.map(c => D.cards[c].title).join(', ') : '')).filter(Boolean).join(' · '));
     },
     won: t => { const s = t.view.g, W = s.winners || []; return s.phase !== 'over' ? null : { key: 'over', lost: !W.includes(t.me), words: W.length > 1 ? 'You share the throne!' : 'You win!', note: 'The crown is yours.' }; },

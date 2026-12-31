@@ -9,7 +9,8 @@ const Engine = (() => {
   const mergeRules = over => Object.assign(clone(D.rules), clone(over || {}));
   const card = id => D.cards[id];
   const nm = (s, i) => s.houses[i].name;
-  const log = (s, t) => { s.log.push(t); if (s.log.length > 60) s.log.shift(); };
+  // (`told`: what everybody saw happen this round, for its summary)
+  const log = (s, t) => { (s.told = s.told || []).push(t); s.log.push(t); if (s.log.length > 60) s.log.shift(); };
 
   function newGame(opts = {}) {
     const o = Object.assign({ houses: D.houseRange.default, humans: [0], seed: (Math.random() * 2 ** 31) | 0, level: 'normal', rules: {} }, opts);
@@ -37,7 +38,7 @@ const Engine = (() => {
   function startRound(s) {
     s.round++; s.dur = drawDuration(s); s.maxBeat = Math.max(1, Math.round(s.dur.secs / s.rules.beatSecs)); s.beat = 1;
     if (s.msgs.length > 400) s.msgs = s.msgs.filter(m => m.round >= s.round - 6);
-    s.done = []; s.early = []; s.bribes = []; s.tongues = []; s.sparrowUsed = []; s.armed = []; s.votes = {}; s.flags = {}; s.afterPass = []; s.phase = 'negotiate';
+    s.done = []; s.early = []; s.bribes = []; s.tongues = []; s.sparrowUsed = []; s.armed = []; s.votes = {}; s.flags = {}; s.afterPass = []; s.told = []; s.phase = 'negotiate';
   }
 
   const sovereignRound = s => s.dur.kind === 'sovereign';
@@ -77,7 +78,7 @@ const Engine = (() => {
         if (s.tongues.includes(i)) return err('tongue');
         const coins = s.rules.bribes ? Math.max(0, Math.min(a.coins | 0, H.coins)) : 0;
         const r = D.ravens.find(x => x.id === a.msg); if (!r) return err('raven');
-        if (coins) { pay(s, i, a.to, coins); s.bribes.push({ from: i, to: a.to, coins }); const to = s.houses[a.to]; if (holds(s, a.to, 'masterOfCoin')) { discardCard(s, a.to, 'masterOfCoin'); gain(s, a.to, card('masterOfCoin').gain); log(s, to.name + ' used the Master of Coin.'); } }
+        if (coins) { pay(s, i, a.to, coins); s.bribes.push({ from: i, to: a.to, coins }); const to = s.houses[a.to]; if (holds(s, a.to, 'masterOfCoin')) { discardCard(s, a.to, 'masterOfCoin'); gain(s, a.to, card('masterOfCoin').gain); log(s, to.name + ' the Master of Coin took a bribe and gains ' + card('masterOfCoin').gain + '.'); } }
         s.msgs.push({ round: s.round, beat: s.beat, from: i, to: a.to, msg: a.msg, coins });
         return { ok: true };
       }
@@ -102,7 +103,7 @@ const Engine = (() => {
       }
       case 'execute': {
         if (!holds(s, i, 'royalExecutioner') || a.target === i || !s.houses[a.target] || !['negotiate', 'vote', 'name'].includes(s.phase)) return err('card');
-        discardCard(s, i, 'royalExecutioner'); const T = s.houses[a.target]; H.hand.push(...T.hand); log(s, nm(s, i) + ' stole ' + T.hand.length + ' card(s) from ' + T.name + '.'); T.hand = []; return { ok: true };
+        discardCard(s, i, 'royalExecutioner'); const T = s.houses[a.target]; H.hand.push(...T.hand); log(s, nm(s, i) + ' the Royal Executioner stole ' + (T.hand.length === 1 ? 'a council card' : T.hand.length + ' council cards') + ' from ' + T.name + '.'); T.hand = []; return { ok: true };
       }
       case 'beat': case 'early': {
         if (s.phase !== 'negotiate' || s.done.includes(i)) return err('done');
@@ -117,7 +118,7 @@ const Engine = (() => {
         if (s.phase !== 'vote' || (i in s.votes) || !pending(s).includes(i)) return err('vote');
         if (a.late) { if (!holds(s, i, 'grandMaester') || s.flags['late' + i] || !sovereignRound(s) && false) return err('late'); s.flags['late' + i] = 1; s.houses[i].open = s.houses[i].open; discardCard(s, i, 'grandMaester'); log(s, nm(s, i) + ' reveals the Grand Maester and votes last.'); return { ok: true, late: true }; }
         if (a.target === i || !s.houses[a.target]) return err('target');
-        if (a.mow) { if (!holds(s, i, 'masterOfWar') || !sovereignRound(s)) return err('mow'); discardCard(s, i, 'masterOfWar'); s.flags['mow' + i] = 1; log(s, nm(s, i) + ' reveals the Master of War.'); }
+        if (a.mow) { if (!holds(s, i, 'masterOfWar') || !sovereignRound(s)) return err('mow'); discardCard(s, i, 'masterOfWar'); s.flags['mow' + i] = 1; log(s, nm(s, i) + ' reveals the Master of War: +' + card('masterOfWar').votes + ' votes.'); }
         s.votes[i] = a.target;
         if (!pending(s).length) afterVote(s);
         return { ok: true };
@@ -126,7 +127,7 @@ const Engine = (() => {
         if (s.phase !== 'after' || !pending(s).includes(i)) return err('lc');
         if (a.pass) { s.afterPass.push(i); } else {
           if (a.voter === i || !(a.voter in s.votes) || a.target === a.voter || !s.houses[a.target]) return err('lc');
-          discardCard(s, i, 'lordCommander'); s.votes[a.voter] = a.target; log(s, nm(s, i) + ' made ' + nm(s, a.voter) + ' vote for ' + nm(s, a.target) + '.');
+          discardCard(s, i, 'lordCommander'); s.votes[a.voter] = a.target; s.flags.forced = a.voter; log(s, nm(s, i) + ' the Lord Commander made ' + nm(s, a.voter) + ' vote for ' + nm(s, a.target) + '.');
         }
         if (!pending(s).length) resolve(s);
         return { ok: true };
@@ -152,7 +153,7 @@ const Engine = (() => {
   }
 
   function resolve(s) {
-    const n = s.n, R = s.rules, ev = [], old = s.sov;
+    const n = s.n, R = s.rules, ev = (s.told || []).slice(), old = s.sov;
     const before = s.houses.map(h => h.coins), tally = Array(n).fill(0), valid = {}; let outcome, winner = old, payout = 0, rps = false;
     const armed = id => s.armed.filter(x => x.id === id).map(x => x.seat);
     const psy = armed('psychopath'), prince = armed('prince');
@@ -164,6 +165,7 @@ const Engine = (() => {
     }
     for (let i = 0; i < n; i++) if (s.flags['mow' + i]) tally[i] += card('masterOfWar').votes;
     const result = { before, round: s.round, kind: s.dur.kind, votes: Object.assign({}, s.votes), tally: tally.slice(), sovBefore: old, events: ev, supporters: [], flags: {} };
+    if (s.flags.forced !== undefined) result.forced = s.flags.forced;
     s.last = result;
     if (s.dur.kind === 'assassins') {
       outcome = 'assassins'; s.stats.assassins++;
@@ -185,7 +187,7 @@ const Engine = (() => {
       result.supporters = sup;
       if (repeat) {
         payout = payoutAmount(s, s.tracker); s.tracker++; gain(s, old, payout); s.treasury += R.treasuryAddRepeat; s.stats.repeats++;
-        ev.push(nm(s, old) + ' stays sovereign and takes ' + payout + '.');
+        ev.push((tops.length > 1 && tops.includes(old) ? 'A tie leaves the crown where it is: ' : '') + nm(s, old) + ' stays sovereign and takes the payout of ' + payout + '.');
       } else {
         s.stats.coups++;
         const tr = s.treasury;
@@ -195,7 +197,7 @@ const Engine = (() => {
         } else { gain(s, winner, tr); ev.push(nm(s, winner) + ' is the new sovereign and takes the treasury (' + tr + ').'); }
         payout = tr; s.treasury = R.treasuryAddNew; s.tracker = 0;
         for (const v of sup) gain(s, v, R.supporterCoins);
-        if (R.supporterCoins) ev.push(sup.length + ' supporter(s) take ' + R.supporterCoins + ' each.');
+        if (R.supporterCoins && sup.length) ev.push(sup.map(v => nm(s, v)).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' backed the new sovereign: +' + R.supporterCoins + (sup.length > 1 ? ' each.' : '.'));
         s.sov = winner;
       }
       // council cards that fire now
