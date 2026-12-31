@@ -1,6 +1,7 @@
 # Changelog
 
 - **The library (Patrick, Dec 31):** the library and every game open at the main address, and there is no other one. Links, invites and sync links from before go on to it by themselves. Saves, profiles, settings and the Home Screen icon are as they were.
+- **Pokémon Roll! (Patrick, Dec 31):** what the gym leaders say when you beat them no longer sounds as if they hand you something. Each wishes you well on your journey in their own way.
 - **Pokémon Roll! (Patrick, Dec 31):** on the map the Power Plant now comes before Misty and Lt. Surge, whom it helps you beat, and every gym has its houses close round it, on a square of its own. What opens what is as it was.
 - **Pokémon Roll! (Patrick, Dec 31):** two rings that overlap show what Koga and Blaine open: Seafoam Islands and Giovanni, Victory Road and Giovanni.
 - **Pokémon Roll! (Patrick, Dec 31):** Mt. Silver stands in the night, under northern lights, with the last opponent between its two horns and red flags at the bends of the road. No mountain, tree or house covers a road any more, there or anywhere else on the map.
