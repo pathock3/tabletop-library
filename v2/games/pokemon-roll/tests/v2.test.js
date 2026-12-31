@@ -392,7 +392,7 @@ test('the Pokédex: it comes up, opens and you go into its screen; a touch takes
 
 test('the map: every place, trainer and visitor has a spot of its own on Kanto, and none lies on another', () => {
   const K = vm.runInThisContext('PokemonRollKanto');
-  const box = (n, deck) => { const [x, y] = K.at(n) || [], w = deck ? 150 : 190, h = deck ? 210 : 262; assert.ok(x - w / 2 >= 0 && x + w / 2 <= K.W && y - h / 2 >= 0 && y + h / 2 <= K.H, n.id + ' is on the map'); return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
-  const all = new Map(); for (const n of D.nodes) all.set(K.at(n), [n.id, box(n, n.kind === 'loc')]); for (const id of ['V_bill', 'V_dojo', 'legend']) all.set(K.SPOT[id], [id, box({ id })]);
+  const box = (n, deck) => { const [x, y] = K.at(n) || [], w = deck ? K.DW : K.BW, h = deck ? K.DH : K.BH; assert.ok(x - w / 2 >= 0 && x + w / 2 <= K.W && y - h / 2 >= 0 && y + h / 2 <= K.H, n.id + ' is on the map'); return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
+  const all = new Map(); for (const n of D.nodes) all.set(K.at(n), [n.id, box(n, n.kind === 'loc')]); assert.deepEqual(K.SPOT.V_bill, K.SPOT.V_dojo, 'only one visitor at a time'); for (const id of ['V_bill', 'legend']) all.set(K.SPOT[id], [id, box({ id })]);
   const l = [...all.values()]; l.forEach(([a, p], i) => l.slice(i + 1).forEach(([b, q]) => assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], a + ' lies on ' + b)));
 });

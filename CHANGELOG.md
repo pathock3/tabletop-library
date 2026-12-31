@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Dec 31):** the map rolls out over the table and rolls up again when a fight begins. It goes from left to right in the order you play, with a ring around what opens together, in quieter colors, and ends at a snowy mountain. Trainers keep it short when their signature Pokémon comes out, and stand still on the victory page.
 - **Pokémon Roll! (Patrick, Dec 30):** the map is now Kanto itself, with its towns, roads, mountains and sea. The gym leaders have buildings with their whole picture, everything is bigger, and a locked place says who opens it.
 - **Pokémon Roll! (Patrick, Dec 30):** new moves for Metapod, Kakuna and Abra. A shield that covers several Pokémon now protects all of them (Mew and Mr. Mime too).
 - **Pokémon Roll! (Patrick, Dec 30):** Charizard and the like burn the card that arrived opposite once every card is in place, just before the roll.

@@ -8,6 +8,7 @@
        p.disc(cx, cy, rx, ry, c)             a filled ellipse
        p.fill(shape, c)                      every pixel of a shape (below); c may be a function (x, y, depth) => colour (undefined: leave it)
        p.stamp(rows, colours, x, y, flip)    a small drawing: rows of letters, colours: { letter: colour } (a letter without one is see-through)
+       p.recolour(f)                         every colour through f(colour) once: a picture made calmer, darker, all in one tint
        p.url()                               the picture as an address for an <image> or a background ('' where there is no page to paint on)
 
      Shapes: which pixels, and how deep inside they are (a coast, a beach, a wall can be drawn from that).
@@ -62,10 +63,11 @@
     const join = (...l) => { const on = new Uint8Array(w * h); for (const s of l) for (let i = 0; i < on.length; i++) if (s.on[i]) on[i] = 1; return made(on); };
     function fill(s, c) { const f = typeof c === 'function'; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (s.on[i]) { const q = f ? c(x, y, c.length > 2 ? s.depth(x, y) : 0) : c; if (q !== undefined) px[i] = code(q); } }
     const stamp = (rows, colours, x, y, flip) => rows.forEach((row, j) => [...row].forEach((ch, i) => { if (colours[ch]) dot(Math.round(x) + (flip ? row.length - 1 - i : i), Math.round(y) + j, colours[ch]); }));
+    const recolour = f => { const to = new Map(); for (let i = 0; i < px.length; i++) if (px[i]) { let c = to.get(px[i]); if (c === undefined) to.set(px[i], c = num(f(hex(px[i])))); px[i] = c; } };
     function url() {
       const c = canvas(w, h); if (!c) return ''; const { cv, g } = c, d = g.createImageData(w, h); for (let i = 0; i < px.length; i++) if (px[i]) { const n = px[i] - 1; d.data[i * 4] = n >> 16; d.data[i * 4 + 1] = n >> 8 & 255; d.data[i * 4 + 2] = n & 255; d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); return cv.toDataURL('image/png');
     }
-    return { w, h, dot, at: (x, y) => (inside(x, y) ? hex(px[y * w + x]) : null), rect, disc, shape, path, join, fill, stamp, chance, cloud, url };
+    return { w, h, dot, at: (x, y) => (inside(x, y) ? hex(px[y * w + x]) : null), rect, disc, shape, path, join, fill, stamp, recolour, chance, cloud, url };
   };
   root.TL.pixels.can = () => !!canvas(1, 1);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

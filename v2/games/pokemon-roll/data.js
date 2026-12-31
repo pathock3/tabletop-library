@@ -33,13 +33,13 @@ const GAME_DATA = {
   },
   // what a trainer says when their signature Pokémon (the last card of their team) comes out; {mon} is its name
   sigLines: [
-    "You've made me work for this. Now meet my very best: {mon}!",
-    "This is the one I trust most. Go, {mon}! Show them everything!",
-    "Everything I've trained for comes down to this. {mon}, it's your moment!",
-    "Most trainers never get to see {mon}. Let's see if you can handle it!",
+    "Now meet my very best: {mon}!",
+    "Go, {mon}! Show them everything!",
+    "{mon}, it's your moment!",
+    "Let's see if you can handle {mon}!",
   ],
   // and when their whole team is out from the start (Brock), so nothing was held back
-  sigFirst: "This is my signature Pokémon, {mon}. Let's see how you do against it!",
+  sigFirst: "This is my signature Pokémon, {mon}!",
   elements: {
     Grass:    { color: '#4caf50', bg: '#bfe8a5', icon: '🌿' },
     Fire:     { color: '#ef6c00', bg: '#ffc79a', icon: '🔥' },

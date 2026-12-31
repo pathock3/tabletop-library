@@ -21,5 +21,5 @@ test('a rough edge wanders, but always the same way', () => {
 });
 test('a small drawing in letters, also the other way round; without a page there is no address', () => {
   const p = TL.pixels(10, 4), rows = ['ab.', '..a'], c = { a: '#010101', b: '#020202' }; p.stamp(rows, c, 1, 1); assert.equal(p.at(1, 1), '#010101'); assert.equal(p.at(2, 1), '#020202'); assert.equal(p.at(3, 1), null); assert.equal(p.at(3, 2), '#010101');
-  p.stamp(rows, c, 5, 1, true); assert.equal(p.at(7, 1), '#010101'); assert.equal(p.at(5, 2), '#010101'); assert.equal(p.url(), ''); assert.equal(TL.pixels.can(), false);
+  p.stamp(rows, c, 5, 1, true); assert.equal(p.at(7, 1), '#010101'); assert.equal(p.at(5, 2), '#010101'); p.recolour(c => (c === '#010101' ? '#0a0a0a' : c)); assert.equal(p.at(1, 1), '#0a0a0a'); assert.equal(p.at(2, 1), '#020202'); assert.equal(p.at(0, 0), null); assert.equal(p.url(), ''); assert.equal(TL.pixels.can(), false);
 });

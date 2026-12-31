@@ -692,22 +692,21 @@ img { object-fit:contain; }
 .chip { min-height: 50px; min-width: 54px; font-size: 17px; }
 @media (min-aspect-ratio: 1/1) and (min-width: 900px) { .mextra { position: absolute; right: calc(env(safe-area-inset-right) + 16px); top: calc(env(safe-area-inset-top) + 16px); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; } .tbtn.more { min-height: 68px; min-width: 150px !important; font-size: 19px; } }
 /* ---- the map: Kanto, and what stands on it (its units: kanto.js) ---- */
-.mapwrap { background:#4f97e6; }
-.towns text { font:900 25px system-ui;fill:#fff;stroke:#2a2433;stroke-width:6px;paint-order:stroke;stroke-linejoin:round;letter-spacing:.02em; }
+.mat-roll { z-index:2;background:linear-gradient(90deg,#8f7140,#fbf0cf 34%,#e9d8a8 55%,#8f7140);border:3px solid #6b4a24;border-radius:14px;box-shadow:16px 0 22px #0008; }
 .place { position:absolute;z-index:1;padding:0;border:0;background:none;overflow:visible;color:#14110f;text-align:center;transition:transform .15s; }
 .place:active { transform:translateY(-4px); }
-.bld { width:190px;height:262px;display:block;filter:drop-shadow(0 7px 5px #0007); }
+.bld { width:190px;height:268px;display:block;filter:drop-shadow(0 7px 5px #0007); }
 .bld .roof { display:block;position:absolute;left:-12px;top:0;width:214px;height:46px;z-index:2; } .bld .roof svg { width:100%;height:100%;display:block; }
-.bld .bpic { position:absolute;left:0;top:38px;width:190px;height:186px;box-sizing:border-box;border:4px solid #14110f;border-bottom:0;background:#e8eaf6;overflow:hidden;display:grid;place-items:center; }
+.bld .bpic { position:absolute;left:0;top:41px;width:190px;height:190px;box-sizing:border-box;border:4px solid #14110f;background:#e8eaf6;overflow:hidden;display:grid;place-items:center; }
 .bld .bpic svg { width:182px;height:182px;display:block; } .bld .bpic img { width:150px;height:150px;image-rendering:pixelated; }
-.bld .bname { position:absolute;left:0;bottom:0;width:190px;height:42px;box-sizing:border-box;border:4px solid #14110f;border-radius:0 0 12px 12px;background:#fffdf4;font:900 22px/34px system-ui;white-space:nowrap;letter-spacing:-.01em; }
-.bld.next .bpic, .bld.next .bname { animation:mapnext 1.5s infinite; }
-@keyframes mapnext { 50% { border-color:#ffd23f; } }
-.bld.lock .bpic svg { filter:saturate(.5) brightness(.8); } .bld.lock .roof { filter:grayscale(.85) brightness(.78); } .bld .lktag { top:auto;bottom:50px;transform:translateX(-50%); } .bld.lock .bname { background:#b9b4aa; }
+.bld .bname { position:absolute;left:0;bottom:0;width:190px;height:41px;box-sizing:border-box;border:4px solid #14110f;border-radius:0 0 12px 12px;background:#fffdf4;font:900 22px/34px system-ui;white-space:nowrap;letter-spacing:-.01em; }
+.bld.next .bpic { animation:mapnext 1.5s infinite; }
+@keyframes mapnext { 50% { border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f; } }
+.bld.lock .bpic svg { filter:saturate(.5) brightness(.8); } .bld.lock .roof { filter:grayscale(.85) brightness(.78); } .bld .lktag { top:auto;bottom:52px;transform:translateX(-50%); } .bld.lock .bname { background:#b9b4aa; }
 .place.deck { width:150px;height:210px;display:block; } .place.deck .pile { filter:drop-shadow(0 7px 5px #0007); } .place.deck.lock .pile { filter:grayscale(.85) brightness(.72) drop-shadow(0 7px 5px #0007); }
 .lktag { position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;padding:7px 12px;border-radius:12px;border:3px solid #14110f;background:#ffd96a;font:900 19px/1.15 system-ui;white-space:nowrap;box-shadow:0 3px 0 #0007; } .deck .lktag { white-space:normal;width:138px;padding:6px 3px;font-size:18px;box-sizing:border-box; }
 .bld .ck { position:absolute;left:-22px;top:20px;width:66px;height:66px;z-index:4;pointer-events:none;filter:drop-shadow(0 3px 2px #0008); } .bld .ck svg { width:100%;height:100%; }
-.place .eye { position:absolute;right:-36px;bottom:-36px;width:76px;height:76px;z-index:6;display:grid;place-items:center;font:900 29px/1 Georgia,'Times New Roman',serif;color:#14110f;background:radial-gradient(circle at 50% 50%,#fff 0 22px,#14110f 22.5px 26px,transparent 26.5px); }
+.place .eye { position:absolute;right:-38px;bottom:-10px;width:76px;height:76px;z-index:6;display:grid;place-items:center;font:900 29px/1 Georgia,'Times New Roman',serif;color:#14110f;background:radial-gradient(circle at 50% 50%,#fff 0 22px,#14110f 22.5px 26px,transparent 26.5px); }
 .bld.visitor .bpic { background:#e8eaf6; }
 .vbang { position:absolute;right:-20px;top:-6px;width:52px;height:52px;box-sizing:border-box;border-radius:50%;background:#ffd23f;border:4px solid #14110f;font:900 34px/43px system-ui;text-align:center;color:#c0392b;z-index:4;animation:vhop 1.4s infinite; }
 @keyframes vhop { 0%,60%,100% { transform:none; } 75% { transform:translateY(-10px); } }

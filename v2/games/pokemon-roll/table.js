@@ -165,7 +165,7 @@ const PokemonRollTable = (() => {
   const slotOf = n => (n.final ? 'F' : n.elite ? 'E' : null), secret = (g, n) => (n.final ? !g.done.E4 : n.elite ? !(E.unlocked(g, n) || g.done[n.id]) : false);          // (the place does not say who it holds until it opens)
   const shown = g => n => (!n.elite || !g.elite || g.elite === n.id) && (!n.final || !g.final || g.final === n.id);          // the whole road is on show from the start
   const needs = (g, n) => (n.badges ? 'Win ' + n.badges + ' gym badges first' : n.needs.length ? 'Beat ' + n.needs.filter(id => shown(g)(node(id))).map(id => node(id).name).join(n.any ? ' or ' : ' and ') + ' first' : 'Open from the start');
-  const K = PokemonRollKanto, BW = 190, BH = 262, DW = 150, DH = 210;          // (a trainer's building and a deck, in the map's units)
+  const K = PokemonRollKanto, { BW, BH, DW, DH } = K;          // (a trainer's building and a deck, in the map's units)
   // what still shuts a place, in a word or two: the tag on it
   const shut = (g, n) => { const l = n.needs.filter(id => shown(g)(node(id)) && !g.done[id]); return l.length > 2 || l.some(id => node(id).elite) ? 'Elite Four' : l.map(id => node(id).name).join(n.any ? ' or ' : ', '); };
   const DEAL = 'cubic-bezier(.2,.8,.3,1)';
@@ -174,8 +174,8 @@ const PokemonRollTable = (() => {
   function road(t, g, menu) { const H = viewH(t), k = menu ? Math.max((t.W - 16) / K.W, Math.min(1, (H - (t.W > H ? 330 : t.W < 700 ? 480 : 490)) / K.H)) : H / K.H, high = Math.round(K.H * k); return { all: D.nodes.filter(shown(g)), high, k, h: K.H, w: K.W }; }
   function map(t, g, menu) {
     const M = road(t, g, menu), { all, k, h, w } = M, guests = (g.visitors || []).map(id => E.visitorNode(id)).filter(Boolean), legend = E.hidingLegend(g);
-    const go = n => (menu ? {} : { run: t => visit(t, n) }), quiet = !menu && t.v.deal, dealing = menu && t.v.deal !== false, lefts = [];
-    const tile = (id, look, [cx, cy], [tw, th], kids, o) => { const x = cx - tw / 2, y = cy - th / 2; lefts.push(x); return btn('', 'place ' + look, Object.assign({ key: 'at-' + id, kids, style: { left: x + 'px', top: y + 'px' }, _x: x, _y: y }, o)); };
+    const go = n => (menu ? {} : { run: t => visit(t, n) }), dealing = menu && t.v.deal !== false;
+    const tile = (id, look, [cx, cy], [tw, th], kids, o) => { const x = cx - tw / 2, y = cy - th / 2; return btn('', 'place ' + look, Object.assign({ key: 'at-' + id, kids, style: { left: x + 'px', top: y + 'px' }, _x: x, _y: y }, o)); };
     // a building: a roof in its own colour, the whole picture, and the name on a plate under it (a wild place is a pile of cards, so the two cannot be mistaken for each other)
     const house = (id, look, colour, picture, words, more, o) => tile(id, 'bld ' + look, K.SPOT[id] || K.at(node(id)), [BW, BH], [draw('roof', [colour, /visitor/.test(look)], 'roof'), box('bpic', picture), box('bname', words), more], o);
     const lock = n => box('lktag', '🔒 ' + shut(g, n)), info = (n, label) => (menu ? box('eye', 'i') : eye(n.id, label));
@@ -186,30 +186,31 @@ const PokemonRollTable = (() => {
       const hid = !!slotOf(n) && secret(g, n);
       return house(n.id, (open ? '' : 'lock') + (done ? ' done' : '') + (open && !done ? ' next' : ''), hid ? '#78909c' : n.color || '#78909c', draw('trainer', [n.id, n.color || '#78909c', hid]), hid ? '???' : n.name, [open || done ? null : lock(n), done ? box('ck', draw('done')) : null, info(n, hid ? 'Who could this be?' : 'Their team')], Object.assign({ label: hid ? 'A mystery opponent' : n.name }, go(n)));
     })).filter(Boolean);
-    const lo = Math.min(...lefts), hi = Math.max(...lefts, lo + 1); let won = 0;
-    for (const x of tiles) {          // the places are dealt out from the left, or (out of the menu) what you have done lights up
-      if (dealing) x.enter = { keys: [{ transform: 'translate(-90px,-26px) rotate(-16deg) scale(.45)', opacity: 0 }, { transform: 'translate(0,4px) rotate(2deg) scale(1.04)', opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], ms: 850, delay: 150 + (x._x - lo) / (hi - lo) * 1500 + x._y % 120, ease: DEAL };
-      else if (!menu && !quiet && / done/.test(x.look)) x.enter = { keys: [{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-3deg)', offset: .4 }, { transform: 'none' }], ms: 650, delay: 500 + won++ * 140, ease: 'ease-out' };
-    }
-    const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [box('roads', draw('kanto'), { key: 'roads', enter: dealing ? { keys: [{ opacity: 0 }, { opacity: 1 }], ms: 500, delay: 1500, ease: 'ease' } : undefined }), tiles], { style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
-    if (menu) return box('mapwrap mmapbox', box('mmin', inner, { style: { left: -Math.round(Math.max(0, Math.min(w * k - (t.W - 16), 900 * k - (t.W - 16) / 2))) + 'px' } }), { style: { height: M.high + 'px' } });
     // it opens where you were last (while there is something to do there), else at the next leader
     const last = t.v.last && (/^V_/.test(t.v.last) ? guests.find(n => n.id === t.v.last) : all.find(n => n.id === t.v.last && !g.done[n.id])), next = last || all.find(n => n.kind === 'boss' && !g.done[n.id] && E.unlocked(g, n)), opensAt = next ? Math.max(0, Math.min(w * k - t.W, (K.SPOT[next.id] || K.at(next))[0] * k - t.W / 2)) : 0;
-    const fromMenu = keys => (quiet || dealing ? undefined : keys);
-    return [box('top maptop', [box('topl'), box('topr', [btn('🎲 ×' + E.slots(g), 'chip', { open: 'dice', label: 'Your dice', key: 'dice' }), myPile(t, g, { enter: dealing ? { keys: [{ transform: 'translate(40px,-30px) scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], ms: 800, delay: 40, ease: DEAL } : undefined }), t.menuButton('ib mbtn', { open: 'menu', key: 'menu' })])], { key: 'top' + (t.v.trip || 0), enter: fromMenu({ keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 500, delay: 250, ease: 'ease' }) }),
-      { is: 'scroll', look: 'mapwrap', key: 'road' + (t.v.trip || 0), kids: inner, side: { at: opensAt }, enter: fromMenu({ keys: [{ transform: 'scale(.8)', transformOrigin: '50% 100%' }, { transform: 'none', transformOrigin: '50% 100%' }], ms: 750, ease: 'cubic-bezier(.2,.8,.2,1)' }) }];
+    // the map rolls out over the table, and what stands on it is put down behind the roll; what you have done then lights up
+    const off = Math.round(Math.max(0, Math.min(w * k - (t.W - 16), (menu ? 780 : 0) * k - (t.W - 16) / 2))), left = (menu ? off : opensAt) / k, mat = TL.mat({ w, h, key: 'roads', from: left, to: left + t.W / k, roll: 110 }), ms = 900, delay = menu ? 250 : 120, move = !menu || dealing; let won = 0;
+    if (move) for (const x of tiles) {
+      const after = mat.at(x._x, ms, delay), seen = x._x > left - BW && x._x < left + t.W / k; if (!seen) continue; const done = !menu && / done/.test(x.look) ? won++ : -1, fall = [{ transform: 'translateY(-110px) scale(1.3)', opacity: 0 }, { transform: 'translateY(0) scale(1)', opacity: 1, offset: done < 0 ? .7 : .4 }, { transform: 'scale(1.05,.95)', offset: done < 0 ? .82 : .5 }];
+      x.enter = { keys: fall.concat(done < 0 ? [{ transform: 'none', opacity: 1 }] : [{ transform: 'none', offset: .6 }, { transform: 'scale(1.16) rotate(-3deg)', offset: .8 }, { transform: 'none', opacity: 1 }]), ms: done < 0 ? 420 : 760, delay: after + Math.round(x._y / h * 160), ease: 'ease-out' };
+    }
+    const routes = box('routes', draw('routes', [Object.keys(g.done).filter(id => g.done[id]).map(id => (node(id).elite ? 'E' : id))]), { key: 'routes', enter: move ? { keys: [{ opacity: 0 }, { opacity: 1 }], ms: 350, delay: delay + ms * .8, ease: 'ease' } : undefined });
+    const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [mat.parts([draw('kanto')], move ? { ms, delay } : {}), routes, tiles], { style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
+    if (menu) return box('mapwrap mmapbox', box('mmin', inner, { style: { left: -off + 'px' } }), { style: { height: M.high + 'px' } });
+    return [box('top maptop', [box('topl'), box('topr', [btn('🎲 ×' + E.slots(g), 'chip', { open: 'dice', label: 'Your dice', key: 'dice' }), myPile(t, g), t.menuButton('ib mbtn', { open: 'menu', key: 'menu' })])], { key: 'top' + (t.v.trip || 0), enter: { keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 400, delay: 250, ease: 'ease' } }),
+      { is: 'scroll', look: 'mapwrap', key: 'road' + (t.v.trip || 0), kids: inner, side: { at: opensAt } }];
   }
-  // you picked a place: everything else on the map is swept away, and the one you chose rises
+  // you picked a place: it rises, everything else is swept away, and the map rolls up; the table is free for the fight
   function visit(t, n) {
     const g = t.view.g;
     if (slotOf(n) && secret(g, n)) return t.toast(n.final ? 'A mystery opponent: beat Lance first' : 'A mystery opponent: beat Giovanni first');
     if (!E.unlocked(g, n)) return t.toast(needs(g, n));
     if (n.kind !== 'loc' && n.kind !== 'visitor' && g.done[n.id]) return t.toast('You already beat them!');
     if (n.kind === 'loc' && !E.deckSize(g, n.loc)) return t.toast('That deck is empty');
-    t.v.last = n.id; const me = 'at-' + n.id, go = (t, swept) => { t.v.swept = !!swept; t.v.from = n.kind === 'loc' ? t.at(me) : null; act(t, { t: 'go', node: n.id }); }, others = D.nodes.filter(shown(g)).map(x => x.id).concat(g.visitors || [], 'legend').map(id => 'at-' + id).filter(k => k !== me);
-    if (!t.film('sweep', { ms: 600, make(at) {
-      const a = at(me), gone = k => { const b = at(k); if (!b) return null; const dx = b.x - a.x, dy = b.y - a.y, q = 1500 / (Math.hypot(dx, dy) || 1); return { on: k, moves: [{ ms: 560, ease: 'cubic-bezier(.55,0,.9,.55)', keys: [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * q * .5}px,${dy * q * .5}px) rotate(${dx >= 0 ? 24 : -24}deg) scale(.55)`, opacity: 0 }] }] }; };
-      return others.map(gone).filter(Boolean).concat(['roads', 'top' + (t.v.trip || 0)].map(k => ({ on: k, moves: [{ ms: 420, ease: 'ease', keys: [{ opacity: 1 }, { opacity: 0 }] }] })), { on: me, moves: [{ ms: 320, ease: 'ease-out', keys: [{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.12)' }] }] });
+    t.v.last = n.id; const me = 'at-' + n.id, go = (t, swept) => { t.v.swept = !!swept; t.v.from = n.kind === 'loc' ? t.at(me) : null; act(t, { t: 'go', node: n.id }); }, others = D.nodes.filter(shown(g)).map(x => x.id).concat((g.visitors || []).map(id => (E.visitorNode(id) || {}).id), 'legend').map(id => 'at-' + id).filter(k => k !== me);
+    if (!t.film('sweep', { ms: 980, make(at) {
+      const a = at(me), m = at('roads'), k = m.w / K.W, side = m.w / 2 - m.x, gone = k => { const b = at(k); if (!b) return null; const dx = b.x - a.x, dy = b.y - a.y, q = 1500 / (Math.hypot(dx, dy) || 1); return { on: k, moves: [{ ms: 560, ease: 'cubic-bezier(.55,0,.9,.55)', keys: [{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * q * .5}px,${dy * q * .5}px) rotate(${dx >= 0 ? 24 : -24}deg) scale(.55)`, opacity: 0 }] }] }; };
+      return others.map(gone).filter(Boolean).concat(['routes', 'top' + (t.v.trip || 0)].map(k => ({ on: k, moves: [{ ms: 260, ease: 'ease', keys: [{ opacity: 1 }, { opacity: 0 }] }] })), TL.mat({ w: K.W, h: K.H, key: 'roads', from: side / k, to: (side + t.W) / k, roll: 110 }).up(620, 320), { on: me, moves: [{ ms: 320, ease: 'ease-out', keys: [{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.12)' }] }] });
     }, landed: t => go(t, true) })) go(t);
   }
 
@@ -493,7 +494,7 @@ const PokemonRollTable = (() => {
   const inTurn = (t, key, i, o) => { const on = i < seqOf(t, key); return Object.assign(on ? { anim: 'loop', at: 'q' + key + ':' + i, fresh: true } : { style: { visibility: 'hidden' } }, { key: 'q' + i }, o, coming(t) ? { run: seqAll, open: undefined } : null); };
   // a leader's thanks come first (what they hand you, how long you took); then what it did for your team
   const onTeam = (t, g) => node(g.res.node).kind !== 'boss' || t.v.resFor === g.turn + ':' + g.res.node;
-  const speech = (n, words, more) => box('leadtalk', [D.trainerArt[n.art || n.id] ? pic(who(n.art || n.id), 'pix leadimg', { key: 'lead', enter: stepIn(1) }) : null, box('bubble', [box('who', n.name), box('para', '“' + words + '”'), more])]);
+  const speech = (n, words, more) => box('leadtalk', [D.trainerArt[n.art || n.id] ? pic(who(n.art || n.id), 'pix leadimg', { key: 'lead' }) : null, box('bubble', [box('who', n.name), box('para', '“' + words + '”'), more])]);
   function result(t, g) {
     const r = g.res, n = node(r.node), sd = E.starterOf(g.starter), H = viewH(t), st = g.coll.find(c => c.starter) || g.coll[0];
     if (!r.win) return box('scr kos', [box('kobox', [box('kopic', [pic(mon(st.id, st.sh), 'pix'), box('spark', '✦'), box('spark', '✦'), box('spark', '✦')]), box('kotxt', 'You are KO\'d!'), box('kotap', 'Tap anywhere to continue')])], { key: 'ko', run: t => act(t, { t: 'done' }) });
