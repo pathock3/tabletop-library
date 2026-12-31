@@ -152,8 +152,8 @@ Build bridges into the other bases and capture their leaders before they capture
 
   return {
     versus: { now: true, start: t => start(t, true) },
-    css: typeof ZombieTheme === 'string' ? ZombieTheme : '', art: { invasion }, front, screen, moves, drag, sheets, menu, motion: { ms: 480 }, endSounds: false,
-    won(t) { const v = t.view, w = v.places && v.places[0]; if (!v.places) return null; const over = v.phase === 'over', n = t.names[w]; return { key: `won-${v.match}`, lost: !t.mine.includes(w), small: !over, sound: 'fanfare', words: you(n) ? 'You win!' : n + ' wins!', note: over ? `${D.wins} matches won` : `Match ${v.match}` }; },
+    css: typeof ZombieTheme === 'string' ? ZombieTheme : '', art: { invasion }, front, screen, moves, drag, sheets, menu, motion: { ms: 480 },
+    won(t) { const v = t.view, w = v.places && v.places[0]; if (!v.places) return null; const over = v.phase === 'over', n = t.names[w]; return { key: `won-${v.match}`, lost: !t.mine.includes(w), small: !over, sound: !over && !t.mine.includes(w) ? 'cage' : undefined, words: you(n) ? 'You win!' : n + ' wins!', note: over ? `${D.wins} matches won` : `Match ${v.match}` }; },
     settings: ['sound'], resets: [{ id: 'game' }, { id: 'choices', note: 'The players on the main menu', keys: ['look-choices'] }],
   };
 })();

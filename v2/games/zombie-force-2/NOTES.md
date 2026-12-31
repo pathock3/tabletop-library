@@ -43,8 +43,12 @@ Nobody throws away a card that can build, defend or clear something (Patrick, De
 
 ## The end of a match
 
-The last bridge stands for a moment, then everybody's captured leaders drop in, card by card, with whose they were; the winner's row comes last, with a fanfare, whoever won (Patrick, December 29, 2026: "I want to see a display of which cards each player captured, and a sound effect for the winner"). It is the engine's `t.podium` and its sound `fanfare`.
+The last bridge stands for a moment, then everybody's captured leaders drop in, card by card, with whose they were; the winner's row comes last, with a sound whoever won (Patrick, December 29, 2026: "I want to see a display of which cards each player captured, and a sound effect for the winner"). It is the engine's `t.podium`; the sound is a win for you, the cage shutting for somebody else, and the shared loss at the very end.
 
 ## Known limits
 
 Not seen on a real iPad.
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: planks and iron. A bridge is nailed, locks into place, and the cage shuts on the Leader. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
