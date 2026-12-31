@@ -10,13 +10,13 @@ const BlockzillaTable = (() => {
 
   // ---------------- the board ----------------
   function board(t) {
-    const v = t.view, C = v.cfg, G = E.gridOf(v), lit = new Set(), late = new Set();
-    // while playing: what the others placed last. At the end: the area that won, which after a tie is a smaller one
-    if (v.phase === 'play') { for (let i = 0; i < v.seats; i++) if (i !== v.turn) for (const c of v.last[i] || []) late.add(c); }
+    const v = t.view, C = v.cfg, G = E.gridOf(v), lit = new Set(), late = new Set(), big = new Set();
+    // while playing: each monster's biggest area stands out, and what the others placed last. At the end: the area that won, which after a tie is a smaller one
+    if (v.phase === 'play') for (let i = 0; i < v.seats; i++) { if (i !== v.turn) for (const c of v.last[i] || []) late.add(c); const L = E.areas(v, i); for (const a of L) if (a.length > 1 && a.length === L[0].length) for (const c of a) big.add(c); }
     else for (const x of v.places) if (x.place === 1) for (const c of E.areas(v, x.seat)[E.decided(v.places)] || []) lit.add(c);
     const spaces = G.cells().map(c => {
       const who = v.on[c], target = 'at-' + c, armed = t.armed('tap:' + target);
-      return t.space(xy(c), { tap: who === undefined && v.phase === 'play' ? target : undefined, fill: who === undefined ? '#3d3870' : colour(C, who), shine: who === undefined, label: 'space ' + c, look: [who === undefined ? 'free' : 'full', late.has(c) ? 'late' : '', lit.has(c) ? 'lit' : lit.size ? 'dim' : ''].filter(Boolean).join(' '), kids: who !== undefined ? mon(t, C, who) : armed ? mon(t, C, v.turn, 'ghost') : null });
+      return t.space(xy(c), { tap: who === undefined && v.phase === 'play' ? target : undefined, fill: who === undefined ? '#3d3870' : colour(C, who), shine: who === undefined, label: 'space ' + c, look: [who === undefined ? 'free' : 'full', late.has(c) ? 'late' : '', big.has(c) ? 'big' : '', lit.has(c) ? 'lit' : lit.size ? 'dim' : ''].filter(Boolean).join(' '), kids: who !== undefined ? mon(t, C, who) : armed ? mon(t, C, v.turn, 'ghost') : null });
     });
     return t.map([C.board === 'hex' ? t.space([0, 0], { fill: '#141129', look: 'middle' }) : null, spaces], { hex: C.board === 'hex' ? 'pointy' : 'square', unit: 34, rim: '#0b0919', look: 'board' });
   }
