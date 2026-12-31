@@ -296,3 +296,9 @@ test('Charizard burns the last card on the table: whoever still has Pokémon wai
     assert.equal(f.b.stage, 'place'); const h = f.b.hand[0][0]; assert.ok(f.do(Object.assign({ t: 'place', side: 0, uid: h }, E.slotsFor(f.b, 0)[0])).ok); assert.ok(f.do({ t: 'ready' }).ok); assert.equal(f.b.stage, 'assign'); assert.equal(E.living(f.b, 0).length, 1);
   }
 });
+test('what the round tells adds up to the health: max health lost with a fallen neighbor, a card that hangs on, a neighbor swapped away', () => {
+  const sum = (f, u) => f.b.events.filter(e => e.u === u.uid && e.t === 'dmg').reduce((n, e) => n + e.n, 0);
+  const f = field([L, DR], [L, 'Vileplume']); f.foe[1].hp = 1; const u = f.foe[0]; assert.equal(u.hp, u.max); f.round([4, 4], [1, 1]); assert.ok(f.foe[1].ko); assert.equal(sum(f, u), f.lost(u)); assert.equal(u.hp, u.max); assert.ok(f.b.events.some(e => e.u === u.uid && e.t === 'dmg' && e.by === f.foe[1].uid));
+  const n = Object.values(E.CARDS).find(c => E.tagsOf(c).some(t => t.t === 'survive')).name, g = field([n, L], [DR, L]); g.me[0].hp = 2; g.round([4, 1], [4, 1]); assert.equal(g.me[0].hp, 1); assert.equal(g.b.events.filter(e => e.u === g.me[0].uid && e.t === 'dmg').pop().hp, 1);
+  const z = Object.values(E.CARDS).find(c => E.tagsOf(c).some(t => t.t === 'swapper')); if (z) { const q = field([z.id, L, L], [L, 'Vileplume', DR]), a = q.foe[0], m = q.foe.map(x => x.max); assert.ok(q.do({ t: 'swap', side: 0, uid: q.me[0].uid, a: q.foe[1].uid, b: q.foe[2].uid }).ok); assert.deepEqual(q.foe.map(x => x.max), [m[0] - 3, m[1], m[2]]); assert.equal(a.hp, a.max); }
+});

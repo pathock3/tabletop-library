@@ -315,7 +315,7 @@ const Engine = (() => {
     const ci = colIdx(b, u.uid); if (ci >= 0) b.units.forEach(v => { if (v.ko || v.side !== u.side || v === u) return; const vi = colIdx(b, v.uid); if (vi < 0 || Math.abs(vi - ci) !== 1) return; tags(v).forEach(g => { if (g.t === 'auraMax') n += +g.n; }); });
     return n;
   };
-  const nidoMax = b => b.units.forEach(u => { if (u.ko) return; const nb = maxBonus(b, u), d = nb - (u.mb || 0); if (!d) return; u.mb = nb; u.max += d; if (d > 0) u.hp += d; else u.hp = Math.min(u.hp, u.max); });
+  const nidoMax = (b, gone) => b.units.forEach(u => { if (u.ko) return; const nb = maxBonus(b, u), d = nb - (u.mb || 0); if (!d) return; u.mb = nb; u.max += d; if (d > 0) { if (u.hp > 0) u.hp += d; } else { const n = u.hp - u.max; u.hp = Math.min(u.hp, u.max); if (n > 0 && gone != null) ev(b, { t: 'dmg', u: u.uid, n, hp: u.hp, by: gone }); } });          // (gone: the card that fell in this round and took that health with it, for the screen)
   function addHand(b, side, i) { const hid = b.nextH++; b.hcards[hid] = { hid, id: i.id, sh: i.sh ? 1 : 0 }; b.hand[side].push(hid); return hid; }
   // the cards in a side's hand (a hand card has a `hid`; in the old, eager form a hand card is a unit with a `uid`)
   const handOf = (b, side) => b.hand[side].map(h => b.hcards ? Object.assign({ hp: CARDS[b.hcards[h].id].hp, max: CARDS[b.hcards[h].id].hp }, b.hcards[h]) : U(b, h));
@@ -727,7 +727,7 @@ const Engine = (() => {
     const u = U(b, a.uid); if (!u || u.ko || u.side !== a.side || !has(u, 'mover')) return 'that card cannot move';
     if (u.movedR === b.round) return 'once a round'; if (blocksMove(b, u.side)) return 'something stops it moving';
     if (!shiftUnit(b, u, a.dir < 0 ? -1 : 1)) return 'no column that way';
-    u.movedR = b.round; ev(b, { t: 'text', msg: CARDS[u.id].name + ' changes column' }); enterHit(s, b, u, colIdx(b, u.uid)); return null;
+    u.movedR = b.round; ev(b, { t: 'text', msg: CARDS[u.id].name + ' changes column' }); enterHit(s, b, u, colIdx(b, u.uid)); nidoMax(b); return null;
   }
   // swapping this card with an ally: Gyarados once a battle, Kadabra once a round, Celebi once a round (before the dice are given out). Between rounds, so before anything has been assigned.
   function doGSwap(s, a) {
@@ -744,7 +744,7 @@ const Engine = (() => {
     if (!z || z.ko || z.side !== a.side || !has(z, 'swapper') || z.skip) return 'that card cannot swap'; if (z.swapR === b.round) return 'once a round';
     if (!p || !q || p === q || p.ko || q.ko || p.side === z.side || q.side === z.side) return 'swap two opponents'; if (blocksMove(b, z.side)) return 'something stops it';
     const ci = colIdx(b, p.uid), cj = colIdx(b, q.uid), sd = p.side; b.cols[ci][sd] = q.uid; b.cols[cj][sd] = p.uid;
-    z.swapR = b.round; ev(b, { t: 'text', msg: CARDS[z.id].name + ' swaps ' + CARDS[p.id].name + ' and ' + CARDS[q.id].name }); enterHit(s, b, p, cj); enterHit(s, b, q, ci); return null;
+    z.swapR = b.round; ev(b, { t: 'text', msg: CARDS[z.id].name + ' swaps ' + CARDS[p.id].name + ' and ' + CARDS[q.id].name }); enterHit(s, b, p, cj); enterHit(s, b, q, ci); nidoMax(b); return null;
   }
   function doHaunt(s, a) {
     const b = s.battle, k = hauntAsk(b); if (!k) return 'nothing to keep';
@@ -767,7 +767,7 @@ const Engine = (() => {
   function doFreeze(s, a) { const b = s.battle, u = U(b, a.uid); if (!b.fzAsk || b.fzAsk.indexOf(a.uid) < 0 || !u) return 'nothing to decide'; b.fzAsk = b.fzAsk.filter(x => x !== a.uid); if (a.keep && !u.ko) { u.frozen = u.lastDie; ev(b, { t: 'text', msg: CARDS[u.id].name + "'s die is frozen" }); } return null; }
   function freezeDie(b, u) { if (u.ko || u.lastDie == null || u.frozen != null) return; u.frozen = u.lastDie; ev(b, { t: 'text', msg: CARDS[u.id].name + "'s die is frozen" }); }
   function knockOut(s, b, T, src) {
-    T.ko = true; T.hp = Math.min(T.hp, 0); ev(b, { t: 'ko', u: T.uid, hp: 0 }); nidoMax(b);
+    T.ko = true; T.hp = Math.min(T.hp, 0); ev(b, { t: 'ko', u: T.uid, hp: 0 }); nidoMax(b, T.uid);
     b.pools.forEach(p => { if (p.uid === T.uid) p.n = 0; });
     const hn = b.units.find(x => !x.ko && x.side === T.side && x !== T && has(x, 'haunt') && !x.hauntUsed);
     if (hn && tagsOf(CARDS[T.id]).length && !tagsOf(CARDS[T.id]).some(g => g.t === 'haunt')) {
@@ -794,14 +794,14 @@ const Engine = (() => {
     { const red = (pierced || raw) ? 0 : shieldMax(b, T); if (red > 0) { const cut = Math.min(red, n); n -= cut; if (n <= 0) { ev(b, { t: 'blocked', u: T.uid, n: cut }); return 0; } } }          // "takes N less damage": every time it takes damage, from anything     // a shield soaks damage of any kind (a card's own hurt included) until it is used up, once a round
     if (!raw && T.asleep) { T.asleep = false; T.sleepFresh = false; ev(b, { t: 'text', msg: CARDS[T.id].name + ' wakes up' }); }          // any attack that hurts it wakes it (pierce too)
     T.hp -= n; T.hurt += n; if (src) b.dealt[src.side] += n; b.dealtRound[src ? src.side : other(T.side)] += n;
-    if (T.hold === b.round && T.hp < 1) T.hp = 1;
-    ev(b, { t: 'dmg', u: T.uid, n, hp: Math.max(0, T.hp), by: src ? src.uid : null, weak: !!weak });
+    if (T.hold === b.round && T.hp < 1) T.hp = 1; const on = T.hp <= 0 && !T.ko && has(T, 'survive') && !T.survUsed;
+    ev(b, { t: 'dmg', u: T.uid, n, hp: on ? 1 : Math.max(0, T.hp), by: src ? src.uid : null, weak: !!weak });
     if (!raw && src) tags(T).forEach(g => {
       if (g.t === 'hitSkip') { src.skipNext = true; ev(b, { t: 'skip', u: src.uid }); }
       if (g.t === 'bigHit' && n >= g.min) dealDamage(s, b, src, g.n, T, true);
     });
     if (T.hp <= 0 && !T.ko) {
-      if (has(T, 'survive') && !T.survUsed) { T.survUsed = true; T.hp = 1; ev(b, { t: 'text', msg: CARDS[T.id].name + ' hangs on' }); }
+      if (on) { T.survUsed = true; T.hp = 1; ev(b, { t: 'text', msg: CARDS[T.id].name + ' hangs on' }); }
       else { if (src && !(src === T && T.zero)) T.zeroBy = src.uid; T.zero = true; }                 // out at 0, but it still gets to make its move: it falls when the round ends (its own recoil after that changes nothing about who beat it)
     }
     return n;
@@ -1430,7 +1430,7 @@ const Engine = (() => {
         if (a.slide != null && opts.indexOf(a.slide) < 0) return 'that card cannot slide over';
         if (ci >= 0) b.cols[ci][0] = null; u.ko = true; u.recalled = true; delete b.asg[0][u.uid];
         if (a.slide != null) { const z = U(b, a.slide), cj = colIdx(b, z.uid); b.cols[ci][0] = z.uid; b.cols[cj][0] = null; delete b.asg[0][z.uid]; ev(b, { t: 'text', msg: CARDS[z.id].name + ' slides over to ' + CARDS[U(b, b.cols[ci][1]).id].name }); enterHit(s, b, z, ci); }       // a neighbour takes the empty spot facing the opponent
-        dropEmpty(b);
+        dropEmpty(b); nidoMax(b);
         if (!b.colMode) { const need = living(b, 0).filter(x => !x.skip).length; while (b.dice[0].length > need) { let k = b.dice[0].length - 1; while (k > 0 && b.fixed[0][k]) k--; b.dice[0].splice(k, 1); if (b.dcol && b.dcol[0]) b.dcol[0].splice(k, 1); [b.fixed[0], b.locked[0]].forEach(m => { const o = {}; Object.keys(m).forEach(i => { const j = +i; if (j !== k) o[j > k ? j - 1 : j] = m[i]; }); Object.keys(m).forEach(i => delete m[i]); Object.assign(m, o); }); Object.keys(b.asg[0]).forEach(id => { const a2 = b.asg[0][id]; if (a2 && a2.dice) a2.dice = a2.dice.filter(i => i !== k).map(i => i > k ? i - 1 : i); }); } }          // the card's die goes with it
         ev(b, { t: 'text', msg: CARDS[u.id].name + ' is called back' }); return null;
       }
