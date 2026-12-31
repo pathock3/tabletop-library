@@ -744,6 +744,7 @@ img { object-fit:contain; }
 .lktag { position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;padding:7px 12px;border-radius:12px;border:3px solid #14110f;background:#ffd96a;font:900 19px/1.15 system-ui;white-space:nowrap;box-shadow:0 3px 0 #0007; } .deck .lktag { white-space:normal;width:174px;padding:6px 3px;font-size:18px;box-sizing:border-box; }
 .bld .ck { position:absolute;left:-22px;top:14px;width:60px;height:60px;z-index:4;pointer-events:none;filter:drop-shadow(0 3px 2px #0008); } .bld .ck svg { width:100%;height:100%; }
 .place .eye { position:absolute;right:-38px;bottom:-10px;width:76px;height:76px;z-index:6;display:grid;place-items:center;font:900 29px/1 Georgia,'Times New Roman',serif;color:#14110f;background:radial-gradient(circle at 50% 50%,#fff 0 22px,#14110f 22.5px 26px,transparent 26.5px); }
+.figure { pointer-events:none; } .figure img { width:100%;height:100%;image-rendering:pixelated;display:block; }
 .bld.visitor .bpic { background:#e8eaf6; }
 .vbang { position:absolute;right:-20px;top:-6px;width:52px;height:52px;box-sizing:border-box;border-radius:50%;background:#ffd23f;border:4px solid #14110f;font:900 34px/43px system-ui;text-align:center;color:#c0392b;z-index:4;animation:vhop 1.4s infinite; }
 @keyframes vhop { 0%,60%,100% { transform:none; } 75% { transform:translateY(-10px); } }

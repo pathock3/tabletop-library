@@ -250,6 +250,18 @@ test('a saved game: the camera comes closer to the map that is already there, no
   } finally { p.close(); }
 });
 
+test('a trainer you tap is left alone on the table, and is one picture all the way to their place in the fight', { skip }, async () => {
+  const p = await onPage(HIS.length), $ = q => p.$(q); try {
+    const spot = { left: 200, top: 300, width: 156, height: 220 }, own = p.w.Element.prototype.getBoundingClientRect, r = q => Object.assign({ right: q.left + q.width, bottom: q.top + q.height, x: q.left, y: q.top }, q);
+    p.w.Element.prototype.getBoundingClientRect = function () { return this.dataset && this.dataset.key === 'at-B1' ? r(spot) : this.tagName === 'IMG' && this.closest('.ptr, .trainer') ? r({ left: 10, top: 4, width: 44, height: 44 }) : own.call(this); };
+    const calls = [], animate = p.w.Element.prototype.animate; p.w.Element.prototype.animate = function (k, o) { calls.push({ e: this, k }); return animate.call(this, k, o); };
+    const back = calls.length; tap(p, $('[data-key=at-B1]')); await until(() => p.d.querySelector('.figure img')); const f = p.d.querySelector('.figure'), at = ['left', 'top', 'width'].map(k => parseFloat(f.style[k]));
+    assert.ok(at[0] > 200 && at[0] + at[2] < 356 && at[1] > 334 && at[1] + at[2] < 490, 'inside the room on their building: ' + at); assert.ok(calls.slice(back).some(c => c.e.dataset.key === 'at-B1' && c.k[c.k.length - 1].opacity === 0), 'the room, the roof and the name go');
+    assert.ok(await until(() => $('[data-key=placing]'))); const c = calls.find(q => q.e.tagName === 'IMG' && q.e.closest('.ptr, .trainer') && /scale/.test(q.k[0].transform)); assert.ok(c, 'they come from there'); assert.ok(!p.d.querySelector('.figure'), 'there is one of them');
+    const [x, y, s] = /translate\((.+)px,(.+)px\) scale\((.+)\)/.exec(c.k[0].transform).slice(1).map(Number), near = (a, b) => assert.ok(Math.abs(a - b) < .2, a + ' is ' + b); near(32 + x - 22 * s, at[0]); near(26 + y - 22 * s, at[1]); near(44 * s, at[2]); assert.equal(c.k[c.k.length - 1].transform, 'none'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
 test('your dice wait for a tap in every round, not only the first; a Pokémon can be returned before the first roll only', () => {
   let s = TL.newGame(G, { seed: 5 }), first = 0, later1 = 0;
   for (let k = 0; k < 2500 && !G.isOver(s); k++) {

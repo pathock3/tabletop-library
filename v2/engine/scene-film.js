@@ -17,6 +17,8 @@
                     actor with just that place and size, the rest of it sticks out) and for the part that is on that screen (big: where that part really stands). They grow as one, until the part is itself
      t.film('hall', t.doors({ on, look, kids, out: true, landed }))       going through a double door into a room, the part with the key `on` (it fills the table), or (out) back out of it and the doors shut.
                     look: the door's own (its colours: --wall, --far (the wall beyond the screen), --door, --trim), kids: what is above the doorway (a sign)
+     t.from(rect, { ms, ease })       the `enter` of a part that comes from where something else was ({ x, y, w }, as t.at gives it): it starts there, at that size, and goes to its own place as one piece
+                    (a picture left alone by a film, then in its place on the next screen: Pokémon Roll!'s trainers). null when there is no such place
      t.film(null)   the film is over, and nothing more of it is called
      t.filming      { name, value, settling } while it plays, else null: so the table can leave out what the film is showing
    ===================================================================== */
@@ -47,6 +49,8 @@
     const x = Object.assign({ ms: 600, delay: 0, ease: 'inout' }, o), dx = big.x - small.x, dy = big.y - small.y, go = (a, b) => ({ ms: x.ms, delay: x.delay, ease: x.ease, keys: [{ transform: a }, { transform: b }] });
     return { frame: go('translate(0px,0px) scale(1,1)', `translate(${dx}px,${dy}px) scale(${big.w / small.w},${big.h / small.h})`), page: go(`translate(${-dx}px,${-dy}px) scale(${small.w / big.w},${small.h / big.h})`, 'translate(0px,0px) scale(1,1)') };
   }
+  // (a shadow its place gives it comes on the way)
+  const from = (q, o) => (q ? Object.assign({ ms: 700, ease: EASE.inout, keys: (at, me) => [{ transform: `translate(${q.x - me.x}px,${q.y - me.y}px) scale(${q.w / (me.w || q.w)})`, filter: 'none' }, { transform: 'none' }] }, o) : null);
   function doors(t, x) {
     const box = (look, kids) => ({ is: 'box', look, kids }), W = t.W, H = t.H, w = Math.min(W * .74, H * .5), leaf = side => box('t-leaf ' + side, [box('t-panel'), box('t-panel'), box('t-knob')]);
     const swing = (side, k) => ({ of: '.t-leaf.' + side, ms: x.out ? 260 : 520, delay: x.out ? 130 : 520, ease: 'inout', keys: x.out ? [{ transform: `rotateY(${k}deg)` }, { transform: 'none' }] : [{ transform: 'none' }, { transform: `rotateY(${k}deg)` }] });
@@ -55,7 +59,7 @@
     const room = x.out ? { ms: 240, ease: 'in', keys: [{ transform: 'none', opacity: 1 }, { transform: 'scale(.72)', opacity: 0 }] } : { ms: 620, delay: 880, ease: 'out', keys: [{ transform: 'scale(.72)', opacity: 0 }, { transform: 'scale(.82)', opacity: 1, offset: .35 }, { transform: 'none', opacity: 1 }] };
     return { ms: x.out ? 640 : 1500, high: true, landed: x.landed, make: () => [{ on: x.on, moves: [room] }, { look: 't-doors ' + (x.look || ''), x: W / 2, y: H / 2, w: W, h: H, style: { '--dw': w + 'px' }, kids: [box('t-doorway', [box('t-doorlight'), leaf('l'), leaf('r')]), box('t-lintel', x.kids)], moves: [face, swing('l', -104), swing('r', 104)] }] };
   }
-  S.film = { play, into, doors, css: `
+  S.film = { play, into, from, doors, css: `
 .t-doors { background: var(--wall, #2a2140); box-shadow: 0 0 0 100vmax var(--far, #2a2140); } .t-doorway { position: absolute; left: calc(50% - var(--dw) / 2); bottom: 9%; width: var(--dw); height: calc(var(--dw) * 1.32); perspective: calc(var(--dw) * 2.4); box-shadow: 0 0 0 calc(var(--dw) * .035) var(--trim, #e8c14a), 0 0 0 calc(var(--dw) * .06) #0006, 0 calc(var(--dw) * .1) calc(var(--dw) * .2) #000a; }
 .t-doorlight { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 60%, #fff8dc, #ffd97a 60%, #b9771f); } .t-leaf { position: absolute; top: 0; bottom: 0; width: 50%; display: grid; grid-template-rows: 1fr 1.5fr; gap: calc(var(--dw) * .05); padding: calc(var(--dw) * .055); background: var(--door, #6b3a1d); box-shadow: inset 0 0 0 calc(var(--dw) * .008) #0007; } .t-leaf.l { left: 0; transform-origin: 0 50%; } .t-leaf.r { right: 0; transform-origin: 100% 50%; }
 .t-panel { border-radius: calc(var(--dw) * .015); box-shadow: inset 0 0 0 calc(var(--dw) * .01) var(--trim, #e8c14a), inset 0 calc(var(--dw) * .02) calc(var(--dw) * .05) #0006; } .t-knob { position: absolute; top: 50%; width: calc(var(--dw) * .055); height: calc(var(--dw) * .055); border-radius: 50%; background: var(--trim, #e8c14a); box-shadow: 0 2px 5px #000a; } .t-leaf.l .t-knob { right: 4%; } .t-leaf.r .t-knob { left: 4%; }
