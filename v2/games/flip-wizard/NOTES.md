@@ -42,3 +42,7 @@ A game lasts about 7 rounds (3 to 14) between equal wizards. Each level beats th
 - How strong the computers are, against an imagined person who remembers a share of the 25 cards and 6% of the rest wrongly (200 games each): with 45% you beat Easy 83% of the time; with 60% Medium 29%, with 75% Medium 85%; with 95% Hard 55%. So each level stands about right and none was changed. The longest usual games are weak memories against Easy: 10 to 12 rounds.
 - With two people at one iPhone the battle has no room for the cards: there it shows only the four lines (`t.H < 560`). On an iPad the cards stay.
 - The handicap goes on with Play again. A game started from the main menu begins without it, in every way to play.
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: sparks. A right card crackles, a wrong one fizzles; then steel, fire and force, whichever were in the battle. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
