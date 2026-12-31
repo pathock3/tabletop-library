@@ -22,7 +22,7 @@ const GladiatorsTable = (() => {
   function fight(v, plays) {
     let top = null, last = null; for (const p of plays) { if (top) last = { a: p, b: top }; if (p.beat) top = p; } if (!last) return '';
     const [x, y] = last.a.beat ? [last.a.card, last.b.card] : [last.b.card, last.a.card], n = E.worth(x, y), m = E.worth(y, x), N = E.top(v), side = (a, b) => E.worth(a, b) + (E.strong(a, b) ? ' (double)' : '');
-    if (n === m && !last.a.beat) return `${called(y)} v ${called(x)}: a tie, so the one on top stays`;
+    if (n === m && !last.a.beat) return `${called(y)} v ${called(x)}: ${E.strong(x, y) || E.strong(y, x) ? `${side(y, x)} v ${side(x, y)}, ` : ''}a tie, so the one on top stays`;
     return `${called(x)} beats ${called(y)}: ` + (E.power(x) === 1 && E.power(y) === N ? `a 1 beats the ${N}s` : `${side(x, y)} v ${side(y, x)}`);
   }
   // the players who lost their last monster in the battle that has just ended

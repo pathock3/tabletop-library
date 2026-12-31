@@ -25,6 +25,7 @@ An auction and then a battle, for 2 to 6, by Patrick (July 2023; playtester Emil
 - **Six players** need a sixth set of bid cards: the rulebook lists 50 cards, five sets.
 - **40 monsters**, 10 of each element (another line says 12).
 - **A tie in the arena**: the one on top stays ("higher than").
+  The line about such a tie shows the sums when an element doubled one of them (Gears 3 v Electricity 6: 6 (double) v 6; December 31, 2026, Claude's overnight review).
 - **The tie for the first turn**: whoever's monster beats all the others wins. After three ties lots are drawn.
 - Whoever bought no monster is out before the battles; if nobody bought one, nobody wins.
 - Bid cards in between, no Ready, the first tap counting for the same bid, a pass that stands until you bid again, and the second tap for a bid above your cards: as in Treasures of Time.
