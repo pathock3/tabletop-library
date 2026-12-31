@@ -284,7 +284,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
   const rows = () => [
     { heading: 'The next game' },
     ...Object.keys(LABELS).map(k => row(k, LABELS[k], { number: { min: D.limits[k][0], max: D.limits[k][1], step: D.steps[k] } })),
-    row('botSpeed', 'Computer shoppers’ speed', { choices: Object.keys(D.botSpeeds).map(k => [k, D.botSpeeds[k].label]) }),
+    row('botSpeed', 'Computer shoppers’ level', { note: 'Harder ones grab faster and read the Invites better', choices: Object.keys(D.botSpeeds).map(k => [k, D.botSpeeds[k].label]) }),
     row('typeBacks', 'Colour-coded card backs', { note: 'Each back in the mess shows its type: Head, Top, Bottom or Accessory', toggle: true }),
     { id: 'defaults', label: 'Back to the usual numbers', done: 'Back to the usual numbers ✓', run: () => put(Object.assign({}, D.settings, { debug: now().debug })) },
     { heading: 'Everything else' },

@@ -13,7 +13,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), and onto the engine
 
 ## What is the same
 
-Everything you see and tap: the main menu, Settings (bots, rounds, the thrift's seconds, hand limit, bot speed, coloured backs, debug), the invites, the thrift through the face-down mess with the sand timer, grabbing, multi-select Put back, dragging and reordering the hand, building the figure (with the bonus slots and trait picks), the Changing Room Key, the reveal, the final standings, the round log, the art gallery and the invite rules, all on the fixed sideways stage with its "turn your iPad" strip. Your settings come along once.
+Everything you see and tap: the main menu, Settings (bots, rounds, the thrift's seconds, hand limit, the bots' level, coloured backs, debug), the invites, the thrift through the face-down mess with the sand timer, grabbing, multi-select Put back, dragging and reordering the hand, building the figure (with the bonus slots and trait picks), the Changing Room Key, the reveal, the final standings, the round log, the art gallery and the invite rules, all on the fixed sideways stage with its "turn your iPad" strip. Your settings come along once.
 
 ## What differs from v1
 
@@ -67,6 +67,14 @@ Measured in 1,052 games of four computer shoppers, on everybody's own clothing, 
 With two players: Mug 88%, Insecure Glasses 66%, Friendship Bracelet and Instant Camera 65%, Roller Skates 61%, Unique Glasses 38%. With eight, about as with four.
 
 Clothing was not changed. The computer shoppers estimate their neighbors with a table of what is usually worn (`WORN` in `bots.js`), from the same games; they never look. When neither invite suits a hand better they now choose at random: they all went for Invite A, which made everybody's outfit easy to guess.
+
+## The computer shoppers' levels (December 31, 2026, Claude's overnight review)
+
+They used to differ only in speed, and all of them went for the most of their Invite's trait, even at the Wedding or on First Date, where the most earns nothing. Now Settings calls them Easy, Medium and Hard (the old Slow, Normal, Fast; kept choices carry over):
+
+- **Easy** plays as before. **Medium** knows what its Invite pays: it aims for second place where second place wins, for a full 6 where 6 is enough, and gives the other Invite half a thought. **Hard** weighs both Invites the same. They judge by what other shoppers usually come to (`USUAL` in `bots.js`), and never look at anybody.
+- Hard grabs every 1.2 to 2.6 seconds (was 0.8 to 2), or nobody could keep up with it in 60 seconds.
+- Measured with a stand-in for a careful person (Medium's thinking, a grab or put-back every 2.3 seconds) against three computer shoppers, where an even share is 25%: it wins 69% against Easy, 32% against Medium and 13% against Hard. One of each: Easy 5%, Medium 28%, Hard 67%.
 
 ## Play online
 

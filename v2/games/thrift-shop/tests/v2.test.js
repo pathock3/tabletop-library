@@ -65,6 +65,12 @@ test('seven rounds, 60 seconds, 6 cards; a device that never chose the old numbe
   } finally { TL.store = was; }
 });
 
+test('a computer shopper that reads the Invites stops short of the most where the most earns nothing; an easy one does not', () => {
+  const { B, SHEET } = vm.runInThisContext('({ B: Bots, SHEET })'), names = ['Wedding', 'Fall Fling'], at = n => ({ Fancy: n, Wacky: 0, Cute: 0, Spooky: 0 }), medium = B.judge('Wedding', names, 4, 'normal'), easy = B.judge('Wedding', names, 4, 'slow');
+  assert.ok(medium(at(9)) > medium(at(25))); assert.ok(easy(at(25)) > easy(at(9)));
+  for (const nm of SHEET.invites.map(v => v.name)) for (const n of [2, 3, 8]) for (const f of [-9, 0, 6, 30]) { const x = B.hopes(nm, [nm, 'Prom'], { Fancy: f, Wacky: -f, Cute: f, Spooky: 0 }, n); assert.ok(x >= 0 && x <= 9, nm + ' ' + n + ' ' + f + ' ' + x); }
+});
+
 // Patrick, December 29, 2026: "NEW ROUND TRANSITION (replaces hands carrying over)"
 test('between rounds: the new invites, one card kept (or none), all the others back in the mess, and the thrift starts', () => {
   const { Engine: E, SHEET } = vm.runInThisContext('({ Engine, SHEET })'); let s = TL.newGame(G, { seed: 4, options: { settings: { bots: 3 } } });

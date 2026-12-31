@@ -28,7 +28,8 @@ const GAME_DATA = {
   typeColors: { Head: '#4f9fe0', Top: '#e0596b', Bottom: '#4fb27a', Accessory: '#e0a53a' },
   invitesPerRound: 2,                 // both invites score for everyone; round Likes = invite A + invite B
   steps: { bots: 1, rounds: 1, thriftSecs: 10, startHand: 1, handLimit: 1, maxPlayed: 1 },
-  botSpeeds: { slow: { label: 'Slow', min: 2.5, max: 5 }, normal: { label: 'Normal', min: 1.5, max: 3.5 }, fast: { label: 'Fast', min: 0.8, max: 2 } },
+  // the computer shoppers' levels: seconds between grabs, and how well each reads the Invites (OTHER in bots.js)
+  botSpeeds: { slow: { label: 'Easy', min: 2.5, max: 5 }, normal: { label: 'Medium', min: 1.5, max: 3.5 }, fast: { label: 'Hard', min: 1.2, max: 2.6 } },
   mess: { cols: 15 },                 // the mess is a grid with one space per card (120); this many columns
   names: ['Maya', 'Theo', 'Priya', 'Jonas', 'Alma', 'Ravi', 'Lena'],
 };
