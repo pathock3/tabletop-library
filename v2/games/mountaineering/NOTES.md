@@ -32,6 +32,7 @@ Easy is glad to stop in a camp and often climbs on tired; Medium stops when it i
 - **With five climbers or more** the computers roll faster (`crowd` in `data.js`), so your turn comes round in about half the time; on a phone the names stand in rows of four.
 - **A fall of yours** shakes the table and has a sound; so has reaching a new checkpoint, which the line under the weather says too.
 - Nothing shows that somebody won before the die lies still.
+- On an iPhone the name on the main menu stands under ‹ Library (it lay half behind it) and fits its half of a sideways screen; the line about being tired has a dark edge, for the peak lies behind it.
 
 ## Known limits
 
