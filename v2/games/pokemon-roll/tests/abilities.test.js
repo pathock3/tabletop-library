@@ -284,3 +284,8 @@ test('sudden death: the last two that stood, never a card you took back before t
   const f = field(['Snorlax', L, DR], [L, DR, L]); const away = f.me[0]; away.ko = away.recalled = true; f.b.cols[0][0] = null; f.b.dice[0].pop(); f.b.units.forEach(u => { if (u !== away) u.hp = 1; }); f.foe[0].ko = f.me[1].ko = true; f.foe[0].hp = f.me[1].hp = f.foe[1].hp = 0; f.foe[1].ko = true; f.b.cols = [[f.me[2].uid, f.foe[2].uid]];
   f.round([0, 0, 1], [0, 0, 1]); if (f.b.out !== 'sudden') { f.me[2].ko = f.foe[2].ko = true; f.b.out = 'sudden'; } assert.ok(f.do({ t: 'next' }).ok); assert.deepEqual(f.b.cols, [[f.me[2].uid, f.foe[2].uid]]); assert.ok(away.ko);
 });
+test('a card you got from Bill or the Dojo does not come back into the wild with a beaten trainer\'s team', () => {
+  const s = E.newGame({ seed: 8, starter: 'bulbasaur', ai: 'normal' }), tid = Object.keys(s.held).find(k => s.held[k].length > 1), [mine, theirs] = s.held[tid].filter(id => !E.CARDS[id].legend);
+  s.phase = 'result'; s.visitors = ['bill']; s.res = { win: true, node: 'V_bill', bill: true, visitor: 'bill', pick: [{ id: mine, sh: 0 }], have: [] }; assert.ok(E.apply(s, { t: 'take', i: 0 }).ok);
+  E._t.releaseTeam(s, tid, true); const wild = Object.values(s.decks).flat(); assert.ok(!wild.includes(mine)); if (theirs) assert.ok(wild.includes(theirs));
+});

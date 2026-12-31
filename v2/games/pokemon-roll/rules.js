@@ -232,7 +232,7 @@ const Engine = (() => {
   // when the fight is over the team goes back: won, they join the wild (the places' piles; a legendary is now hiding in its place); lost, they simply return
   function releaseTeam(s, tid, win) {
     const ids = (s.held && s.held[tid]) || []; if (s.held) delete s.held[tid]; const out = [];
-    ids.forEach(id => { const loc = CARDS[id].loc; if (CARDS[id].legend && !win) { (s.legend = s.legend || []).unshift(id); return; } if (!s.decks[loc]) return; s.decks[loc].push(id); out.push(id); });
+    ids.forEach(id => { const loc = CARDS[id].loc; if (CARDS[id].legend && !win) { (s.legend = s.legend || []).unshift(id); return; } if (!s.decks[loc] || (s.banned && s.banned[id])) return; s.decks[loc].push(id); out.push(id); });          // (one you got from Bill or the Dojo stays yours alone)
     [...new Set(out.map(id => CARDS[id].loc))].forEach(l => { s.decks[l] = shuffle(s, s.decks[l]); });
     return out;
   }
