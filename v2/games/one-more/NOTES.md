@@ -46,6 +46,7 @@ Version 1's Careful, Steady and Daring were about equally strong. The levels are
 - **Easy** (saves at about 3 gems on a new pile) and **Medium** (about 4) weigh the gems at risk against the next card and save sooner than the odds say. They do not look at the score.
 - **Hard** plays the best there is in the race for two: `bots.js` works out the exact chance of winning from every position, once, in about a tenth of a second. It saves at about 6 on a new pile, and far behind it risks 10 or more. With three or more players (not on the New game page) it weighs the odds, boldly.
 - Measured, two players, thousands of games, ties left out: Hard beats Easy 67 to 33 and Medium 56 to 44; Medium beats Easy 66 to 34. It is a game of luck: the old Steady lost to the best play only 47 to 53, so nobody can be much stronger than Hard, and a person can always win.
+- **On the New game page Play the AI holds three buttons, Easy, Medium and Hard, and each starts the game**: as many taps as before, and nothing to set (Patrick had cut the page to this few choices). At the table the level stands small under the computer's score.
 - A game kept from before opens as it was; its computer plays its level's new way.
 
 ## Settings (2026-12-25)

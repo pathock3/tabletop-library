@@ -41,7 +41,7 @@ const OneMoreTable = (() => {
     const known = new Set([...table, ...pile, ...gone, ...safe.flat()]), boomed = v.phase === 'boomed' && v.lastBoom, tail = boomed ? pile.slice(-(v.lastBoom.lost + 1)) : [];
     return { order, draw: ALL.filter(id => !known.has(id)), table: boomed ? [] : table, pile, gone, safe, over: !!v.over, phase: v.over ? 'over' : v.phase, boom: boomed ? { card: tail[tail.length - 1], lost: tail.slice(0, v.lastBoom.lost) } : null };
   }
-  const name = (t, seat) => (t.names || [])[seat] || D.defaultNames[seat] || 'Player ' + (seat + 1), isBot = (t, seat) => !!(t.bots && t.bots[seat]), colourOf = seat => D.seatColours[seat % D.seatColours.length];
+  const name = (t, seat) => (t.names || [])[seat] || D.defaultNames[seat] || 'Player ' + (seat + 1), isBot = (t, seat) => !!(t.bots && t.bots[seat]), levelOf = (t, seat) => (D.levels.find(L => L.id === t.bots[seat]) || D.levels[1]).name, colourOf = seat => D.seatColours[seat % D.seatColours.length];
   const who = (t, seat, you, them) => (!isBot(t, seat) && (/^you$/i.test(name(t, seat)) || t.view.order.filter(s => !isBot(t, s)).length === 1) ? you : `${name(t, seat)} ${them}`);
   const mayPlay = t => !!t.frame && t.frame.moves.length > 0 && !t.v.hold && t.view.phase === 'turn' && !t.view.over;
 
@@ -71,7 +71,7 @@ const OneMoreTable = (() => {
   // ---------------- the table ----------------
   function seat(t, g, s, k) {
     const v = t.view, turn = s === v.turn && !v.over;
-    return t.row([t.box(null, { look: 'pilezone', key: 'pile-' + s }), t.col([t.text(name(t, s), 'nm'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 }), t.text(isBot(t, s) ? 'computer' : '\u00a0', 'sub')], 'sinfo')],
+    return t.row([t.box(null, { look: 'pilezone', key: 'pile-' + s }), t.col([t.text(name(t, s), 'nm'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 }), t.text(isBot(t, s) ? levelOf(t, s) : '\u00a0', 'sub')], 'sinfo')],
       { look: ['seat', turn ? 'cur' : '', turn && mayPlay(t) && g.table.length ? 'can' : ''].filter(Boolean).join(' '), key: 'seat-' + s, style: { '--c': colourOf(s) } });
   }
   function screen(t) {
@@ -148,7 +148,8 @@ const OneMoreTable = (() => {
       ], 'hero'), t.credits(),
     ], { look: 'page home', whole: true, grow: 1.3 });
     const choose = () => t.box(t.box([t.button('‹ One More…', { look: 'back', set: { page: 'home' } }), t.text('New game', 'h1'),
-      t.button('Pass and Play', { note: 'Two players, one device', look: 'mode primary two', go: { players: [human('Player 1'), human('Player 2')] } }), t.button('Play the AI', { note: 'You against the computer', look: 'mode two', go: { players: [human('You'), { kind: 'bot', level: 'medium', name: 'Computer' }] } }),
+      t.button('Pass and Play', { note: 'Two players, one device', look: 'mode primary two', go: { players: [human('Player 1'), human('Player 2')] } }), 
+      t.col([t.text('Play the AI', 'lead'), t.row(D.levels.map(L => t.button(L.name, { look: 'lvl', label: 'Play the AI: ' + L.name, go: { players: [human('You'), { kind: 'bot', level: L.id, name: 'Computer' }] } })), 'lvls')], 'mode two vs'),
       t.button('Play online', { note: 'Two players, each on your own device', look: 'mode two', do: 'versus' })], 'inner'), { look: 'page', whole: true, grow: 1.5 });
     return t.screen([cave(t), t.box(t.v.page === 'new' ? choose() : home(), { look: 'view', key: 'view' })], t.still() ? 'calm' : '');
   }
