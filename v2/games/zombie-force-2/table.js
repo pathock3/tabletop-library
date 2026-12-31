@@ -29,9 +29,9 @@ const ZombieTable = (() => {
     const strip = t.box([t.row(who.map(i => t.token('', { look: 'dot', style: { '--c': D.colours[i][1] } })), 'who'), t.text('›', 'tip')], Object.assign({ look: cls('track', c, B ? 'built' : '', mine ? 'mine' : '', go ? 'go' : '', did.length ? 'just' : ''), key: `track-${c}-${base}`,
       label: `The ${c} ${B ? 'bridge' : 'Worksite'} from ${t.names[K.from]} to ${t.names[base]}`, style: { left: px(K.mid[0] - K.length / 2), top: px(K.mid[1] - K.thick / 2), width: px(K.length), height: px(K.thick), transform: `rotate(${Math.round(K.turn * 10) / 10}deg)` } }, go ? { tap: go.tap } : {}));
     // a Worksite has a place for every number, 2 beside the player whose it is and 10 farthest away; a bridge is its straight, from one base to the other
-    // the cards that came since your last turn stand out
-    const fresh = p => did.some(d => d.card === p);
-    const cards = B ? here.slice().sort((a, b) => num(a) - num(b)).map(p => card(t, p, 'on')) : Array.from({ length: D.high - D.low + 1 }, (_, i) => { const r = D.low + i, p = here.find(x => num(x) === r); return p ? card(t, p, cls('on', fresh(p) ? 'new' : '')) : t.text(String(r), { look: 'no', key: `no-${c}-${base}-${r}` }); });
+    // the numbers that would finish the bridge stand out, and so do the cards that came since your last turn
+    const ends = r => !B && who.length > 0 && E.straights(v, TL.deck52.ids({ suits: [D.suits[c][0]], ranks: [String(r)] })[0], c, base).length > 0, fresh = p => did.some(d => d.card === p);
+    const cards = B ? here.slice().sort((a, b) => num(a) - num(b)).map(p => card(t, p, 'on')) : Array.from({ length: D.high - D.low + 1 }, (_, i) => { const r = D.low + i, p = here.find(x => num(x) === r); return p ? card(t, p, cls('on', fresh(p) ? 'new' : '')) : t.text(String(r), { look: cls('no', ends(r) ? 'ends' : ''), key: `no-${c}-${base}-${r}` }); });
     return [strip, t.spread(cards, { line: K.line, card: K.card, key: `cards-${c}-${base}` })];
   }
   function base(t, P, i) {
