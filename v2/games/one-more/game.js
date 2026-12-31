@@ -12,7 +12,7 @@
   const TOTAL = D.deck.gems + D.deck.booms;
   const isBoom = uid => /^boom#/.test(uid);
   const saved = seat => Z.at('saved', seat);
-  const runRate = k => Math.pow(2, D.sound.run.scale[Math.min(k, D.sound.run.scale.length - 1)] / 12);
+  const RUN = [0, 2, 5, 7, 10, 12, 14, 17], runRate = k => Math.pow(2, RUN[Math.min(k, RUN.length - 1)] / 12);          // how a run of gems climbs, in semitones (no thirds: neither glad nor sad)
 
   // ---------------- what is public ----------------
   const nSeats = s => s.order.length;
@@ -95,7 +95,14 @@
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'night', hidden: false,
     levels: D.levels,
-    soundBook: D.sound.sounds,
+    // glass in an empty cave: high and clear, with an echo, over silence
+    soundBook: ({ noise, glass, stone, at, echo }) => { const CAVE = [[.13, .34, 2600], [.29, .15, 1500]]; return {
+      dig: { level: 0.94, v: echo([noise(.02, .7, { bp: 2700, q: .9 })].concat(stone(760, .045, .45), noise(.09, .2, { bp: [1500, 700], q: 1, at: .02, a: .01 })), [[.13, .22, 1500]]), cents: 140, db: 1.5 },
+      gem: { level: 0.74, v: echo(glass(1046, .5, .34).concat(noise(.004, .3, { hp: 4000 })), CAVE), cents: 0, db: 1, room: 'cue' },
+      bank: { level: 0.7, v: [0, .06, .105, .17, .21, .29, .34].flatMap((t, i) => at(t, glass(1500 + (i * 4 % 7) * 210, .16, .22))).concat(noise(.42, .16, { bp: [2600, 1100], q: .7, a: .05 }), at(.43, [{ w: 'sine', f: [230, 120], d: .16, g: .6, a: .002 }, noise(.08, .5, { bp: 700, q: .9 })])), cents: 40, db: 1, room: 'cue' },
+      boom: { level: 0.98, v: [noise(.05, 1, { lp: 6000 }), noise(1.5, .9, { lp: [2600, 160], a: .004 }), noise(.9, .5, { bp: [900, 260], q: .8, a: .01 }), { w: 'sine', f: [130, 34], d: 1.1, g: .7, a: .003 }, { w: 'triangle', f: [310, 70], d: .4, g: .4, a: .002, lp: 1200 }]
+        .concat([.55, .7, .78, .97, 1.1, 1.32, 1.6].flatMap((t, i) => at(t, stone(620 + (i * 3 % 5) * 170, .04, .2 - i * .02).concat(noise(.012, .16 - i * .015, { bp: 1900, q: 1 }))))), room: 'moment' },
+    }; },
     get art() {          // the box art: two gems and a boom fanned out, drawn from the cards themselves
       const card = (id, x, r) => { const c = P.components.find(k => k.id === id); return `<g transform="translate(${x} 16) rotate(${r} 31.5 88)">${(id === 'boom' ? P.faces.boom : P.faces.gem)(c, 1).replace(/^<svg[^>]*>/, '<svg x="0" y="0" width="63" height="88" viewBox="0 0 63 88">')}</g>`; };
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 120">${card('gem-teal', 30, -17)}${card('gem-pink', 79, -3)}${card('boom', 126, 13)}</svg>`;
@@ -218,15 +225,12 @@
       return [];
     },
     soundFor(before, after, mv) {
-      const shuffle = after.news === 'refresh' ? [{ name: 'refresh', delay: 120 }] : [];
+      const shuffle = after.news === 'refresh' ? [{ name: 'shuffle', after: 320 }] : [];
       if (mv.move === 'dig') {
-        if (after.phase === 'boomed') return [{ name: 'draw' }, { name: 'boom', delay: 40 }, { name: 'rumble', delay: 90 }];
-        return [{ name: 'draw' }, { name: 'glint', rate: runRate(Z.count(before, 'dug')), delay: 140 }].concat(shuffle);
+        if (after.phase === 'boomed') return ['dig', { name: 'boom', after: 60 }];
+        return ['dig', { name: 'gem', rate: runRate(Z.count(before, 'dug')), after: 140 }].concat(shuffle);
       }
-      if (mv.move === 'bank') {
-        const n = after.banked || 1;
-        return [...Array(n).keys()].map(k => ({ name: 'clink', rate: runRate(k), delay: 200 + k * D.pace.countStep })).concat([{ name: 'save', delay: 230 + n * D.pace.countStep }], shuffle);
-      }
+      if (mv.move === 'bank') return ['bank'].concat(shuffle);
       return shuffle.length ? shuffle : null;
     },
     fxFor(before, after, mv) {

@@ -14,7 +14,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 
 - The rules, the deck, the shuffles and which boom leaves at each refresh: the same seed plays out exactly as before.
 - How to play says what the game does (December 31, 2026, Claude's overnight review): step 2 is Bank, like the button; a boom clears itself; the last boom never leaves.
-- The old game's own sounds (they are built from its data block), the boom that clears itself after a moment, and the guard against tapping a boom away too fast.
+- The boom that clears itself after a moment, and the guard against tapping a boom away too fast.
 - A game saved by the earlier v2 page is carried over the first time the new page opens (same cards, same seats, Careful, Steady and Daring as Easy, Medium and Hard).
 
 ## Who goes first, and the 1-gem start (Patrick, December 31, 2026)
@@ -72,6 +72,10 @@ What was settled in version 1 is in `v2/games/one-more/history/DECISIONS.md`. Wh
 From computers playing each other (`node v2/tools/balance.js one-more`), so people may fare differently.
 
 - **Going first helps with more than two as well.** The first of four Medium computers wins 31% (even would be 25%). For two, see Who goes first above.
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: glass in an empty cave, with an echo. Each gem of a run rings higher, and the boom takes the whole cave. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
 
 ## Play online
 
