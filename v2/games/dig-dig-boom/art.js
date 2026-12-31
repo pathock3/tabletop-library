@@ -49,7 +49,7 @@ const DigDigBoomArt = (() => {
     const list = E.tokens(text, D.iconCodes), out = [];
     list.forEach((x, i) => {
       const next = list[i + 1], last = list[i - 1];
-      if (x.t !== 'icon') { let v = x.v; if (last && last.t === 'icon' && /^[,.;:]/.test(v)) v = v.slice(1); if (next && next.t === 'icon') v = v.replace(/ $/, '\u00a0'); if (v) out.push(v); return; }
+      if (x.t !== 'icon') { let v = x.v; if (last && last.t === 'icon' && /^[,.;:]/.test(v)) v = v.slice(1); if (next && next.t === 'icon') v = v.replace(/ $/, '\u00a0'); v = v.replace(/(\d)-(\d)/g, '$1\u2060-\u2060$2'); if (v) out.push(v); return; }          // ("1-4" stays on one line)
       const after = next && next.t === 'text' && /^[,.;:]/.exec(next.v); out.push(after ? box('nw', [ic(x.v), after[0]]) : ic(x.v));
     });
     return out;
