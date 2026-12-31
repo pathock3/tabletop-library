@@ -118,7 +118,7 @@ const ThisMeansWarTable = (() => {
           turn && !clash ? t.row([v.powers.length ? t.button(`✨ Powers ${v.powers.length}`, { look: 'chip pw', open: 'powers' }) : null, v.hand.length > 1 ? t.button(picked.length === v.hand.length ? 'None' : 'All cards', { look: 'chip', set: { sel: picked.length === v.hand.length ? null : { cards: v.hand.map(c => c.id) } } }) : null], 'tools') : null,
           v.step !== 'battle' && v.step !== 'over' ? t.row([t.button('Your units', { look: 'chip', open: 'units' }), t.button('Your cards', { look: 'chip', open: 'faction', arg: { id: fac[me], other: fac[1 - me] } })], 'tools') : null,
           t.row([t.text(`You: deck ${v.deck[me]} · hand ${v.hand.length}`), fallen(me), t.text(`${nm(v.opp)}: deck ${v.deck[v.opp]} · hand ${v.oppHand}`), fallen(v.opp)], 'deckline')], 'side')], 'main'),
-      v.step === 'battle' && !clash ? battle(t, x) : null, v.step === 'discard' && mine && !v.prompt ? discard(t, x) : null, question(t, x),
+      v.step === 'battle' && !clash && !ask ? battle(t, x) : null, v.step === 'discard' && mine && !v.prompt ? discard(t, x) : null, question(t, x),
       v.step === 'over' && !pending(s.outcomes, t.v.outN) && !pending(s.reveals, t.v.revN) ? asked(t, [t.title(v.winner === -1 ? 'Draw' : nm(v.winner) + ' wins!', v.winner >= 0 ? { style: { color: col(v.winner) } } : { look: 'plain' }), big(t, 'Play again', again(t), 'gold'), big(t, 'Main menu', { do: 'home' }, 'ghost')]) : null,
     ], { look: 'game', style: { '--me': col(me) } });
   }

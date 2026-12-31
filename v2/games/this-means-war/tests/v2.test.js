@@ -78,3 +78,17 @@ test('Play online: the game starts with its board, then each side chooses its ow
   assert.equal(TL.view(G, s, 0).picking[1], true, 'only that they have chosen'); assert.equal(TL.view(G, s, 1).picking[1], 'mordor');
   assert.ok(go(0, 'benders')); assert.equal(s.picking, undefined); assert.equal(G.atOnce(s), false); assert.deepEqual(plain(s.g.fac), ['benders', 'mordor']); assert.equal(s.g.map, 'large'); assert.equal(s.g.step, 'flag'); assert.deepEqual(TL.active(G, s), [0]);
 });
+
+// The table as this side sees it, with every part written down instead of drawn: enough to ask what is on the screen.
+TL.scene = TL.scene || { hexAt: ([q, r]) => [q, r] };
+function screenOf(state, vars) {
+  const T = vm.runInThisContext('ThisMeansWarTable'), t = new Proxy({ view: plain(state), own: 0, viewer: 0, W: 820, H: 1180, drives: true, v: Object.assign(T.vars(), { announced: state.g.battle && [state.g.battle.hex, state.g.outcomes.length, state.g.turns].join('#') }, vars) }, { get: (o, k) => (k in o ? o[k] : (...args) => ({ part: k, args })) });
+  if (state.mode === 'ai') t.own = -1; return JSON.stringify(T.screen(t));
+}
+const atWar = (factions, body) => { const E = vm.runInThisContext('Engine'), g = E.createGame({ seed: 5, first: 0, map: 'small', factions }); while (g.step === 'flag') E.apply(g, { type: 'flag', castle: E.map.starts[E.actor(g)][0] }); body(g, E, (owner, at, ...types) => g.units.push({ id: g.uid++, owner, at, acted: false, cards: types.map(type => ({ id: `${owner}-${type}-0`, type, owner })) })); return { g, mode: 'ai', human: 1 }; };
+
+test('Jon Snow escapes: the board is there to tap, not the battle over it (a game stood still here)', () => {
+  const s = atWar(['basic', 'got'], (g, E, unit) => { unit(0, '0,1', 'warrior', 'spy'); unit(1, '0,1', 'ranger', 'sorcerer'); for (const a of [{ type: 'endMove' }, { type: 'ability', ability: 'guardian', card: '1-ranger-0' }]) assert.ok(E.apply(g, a).ok); });
+  const E = vm.runInThisContext('Engine'); assert.ok(E.apply(s.g, { type: 'answer', choice: 0 }).ok); assert.ok(E.apply(s.g, { type: 'answer', choice: 'ok' }).ok);
+  assert.equal(s.g.prompt.step, 'escape'); assert.ok(!screenOf(s).includes('"look":"battle"')); assert.ok(E.apply(s.g, { type: 'answer', choice: s.g.prompt.hexes[0] }).ok); assert.ok(screenOf(s).includes('"look":"battle"'));
+});

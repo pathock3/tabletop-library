@@ -30,6 +30,12 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 - **Dragging:** a card, or all the cards you picked, onto a castle; a unit to where it goes; a card into the battle (one that may do more as it is played is chosen first, and asked); your hand into any order (this screen's own). Tapping does all of it too.
 - Sabotage, a 2 on Cause Chaos, does nothing: his card says "(?)".
 
+## Claude's overnight review (December 31, 2026)
+
+Found and settled by Claude, not by Patrick, unless a line says otherwise.
+
+- **Jon Snow's escape** (Guardian of the Wall) stopped the game: the battle lay over the board he should escape on. Any space asked for in a battle now shows the board.
+
 ## Known limits
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (games against the computer to a captured flag, and random taps).
