@@ -285,3 +285,46 @@ test('the two-player final round: each player digs once they have read the note 
   assert.deepEqual(TL.legalMoves(G, s, 1).map(m => m.args.t), ['finalok'], 'Bo has not read it yet');
   s = dig(s, { t: 'dig' }, 0);
 });
+
+// ---------------- what cards say is what they do (Claude's overnight review, December 31, 2026) ----------------
+const CARDS = L.Engine.cards(), named = n => CARDS.find(c => c.name === n);
+let cardN = 9100000;
+function mineOf(names, o = {}) {          // a Dig whose Mine is these cards, dug so far that `o.digs` of them are out
+  const make = n => Object.assign({}, named(n), { uid: cardN++ }), st = Dig.start(CARDS, [], { seed: 1, dice: o.dice, start: o.start });
+  st.mine = names.map(make); st.known = 0; st.discard = (o.discard || []).map(make);
+  for (let i = 0; i < (o.digs || 0); i++) Dig.dig(st);
+  return st;
+}
+const lineOf = (st, n) => st.line.find(e => e.card.name === n), use = (st, n) => Dig.trigger(st, lineOf(st, n));
+
+test('Magpie doing an Immediate card in the middle of a battle: the battle and its used cards go on, and "next" means next', () => {
+  let st = mineOf(['Magpie', 'Ember Imp', 'Geode', 'Gloop', 'Gloop', 'Spore Cap'], { digs: 2, dice: [8], discard: ['Sneak Attack'] });
+  Dig.roll(st); assert.ok(use(st, 'Magpie'));
+  assert.equal(st.fight.monster.name, 'Ember Imp', 'still the same battle'); assert.ok(lineOf(st, 'Magpie').tapped, 'Magpie stays down');
+  assert.equal(use(st, 'Magpie'), false, 'so it is used once in a battle'); assert.equal(st.mine.length, 2, 'two cards were dug');
+  st = mineOf(['Magpie', 'Ember Imp', 'Gloop'], { digs: 2, dice: [8, 5], discard: ['Wrench Rat'], start: { reroll: 1 } });
+  Dig.roll(st); use(st, 'Magpie'); Dig.rerollNow(st);
+  assert.equal(st.fight.result, 7, 'Wrench Rat: +2 to the next roll, an Extra Roll too'); assert.equal(st.flags.nextRoll, undefined);
+  st = mineOf(['Magpie', 'Ember Imp', 'Gloop'], { digs: 2, dice: [8], discard: ['Pet Treat'] });
+  Dig.roll(st); use(st, 'Magpie'); assert.equal(lineOf(st, 'Pet').at, 9, 'Pet Treat is for the next Monster, not this one');
+  Dig.face(st); Dig.dig(st); assert.equal(lineOf(st, 'Pet').at, 7);
+  st = mineOf(['Magpie', 'Ember Imp'], { digs: 2, dice: [8], discard: ['Med Kit', 'Scrap Heap'], start: { heart: 1 } });
+  Dig.roll(st); use(st, 'Magpie'); assert.equal(st.heart, 3, 'Scrap Heap: two Immediate cards in the discard pile');
+});
+
+test('Sneak Attack digs both cards, a Cloning Machine among them; cards you have looked at stay face up', () => {
+  let st = mineOf(['Sneak Attack', 'Cloning Machine', 'Gloop', 'Geode'], { digs: 1 });
+  assert.equal(st.pending.kind, 'clone'); assert.equal(st.defeated, 1); assert.equal(st.mine.length, 1);
+  st = mineOf(['Pocket Scanner', 'Old Map', 'Gloop', 'Geode', 'Geode'], { digs: 2 }); assert.equal(st.known, 1, 'the Geode seen under the Monster');
+  st = mineOf(['Fuzzy Radar', 'Stink Bomb', 'Geode', 'Geode', 'Geode', 'Geode', 'Geode'], { digs: 1 }); const seen = st.known; while (st.mine[0].name !== 'Stink Bomb') Dig.dig(st);
+  const left = st.known - 1; Dig.dig(st); assert.equal(seen, 5); assert.equal(st.known, Math.max(left, 3));
+});
+
+test('Recycler counts a discarded Comeback Kit; untapping all your cards wakes the Rooster too', () => {
+  let st = mineOf(['Recycler', 'Comeback Kit', 'Geode'], { digs: 2, start: { heart: 5 } });
+  Dig.useConsumable(st, st.cons[0]); assert.deepEqual([st.heart, st.grit], [7, 1]);
+  st = mineOf(['Wake-Up Rooster', 'Snack Raccoon', 'Refresh Elixir', 'Ember Imp'], { digs: 4, dice: [8], start: { heart: 1 } });
+  Dig.roll(st); use(st, 'Snack Raccoon'); Dig.useAction(st, st.ongoing[0], { pick: [lineOf(st, 'Snack Raccoon').card.uid] });
+  use(st, 'Snack Raccoon'); assert.equal(Dig.actions(st).length, 0); Dig.useConsumable(st, st.cons[0]);
+  use(st, 'Snack Raccoon'); assert.deepEqual(Dig.actions(st).map(a => a.card.name), ['Wake-Up Rooster']);
+});

@@ -239,7 +239,7 @@ const Dig = (() => {
       case 'otherTriggers': return Math.max(0, (st.fight ? st.fight.rollFired.length : 1) - 1);
       case 'ongoing': return st.line.length + st.ongoing.length;
       case 'immediateInDiscard': return st.discard.filter(c => c.type === 'Immediate').length;
-      case 'immediateInDiscardThis': return st.discard.filter(c => c.type === 'Immediate').length + 1;
+      case 'immediateInDiscardThis': return st.discard.filter(c => c.type === 'Immediate').length + ((ctx.by || ctx.src || {}).type === 'Ongoing' ? 0 : 1);          // (Magpie doing it is no Immediate card itself)
       case 'consumableInDiscard': return st.discard.filter(c => c.type === 'Consumable').length;
       case 'survivedDig': return st.survived;
     }
@@ -292,7 +292,7 @@ const Dig = (() => {
         const b = top && compile(top);
         if (!top) log(st, 'effect', `${src}: no Immediate card in your discard pile`);
         else if (b.effects.some(x => x.op === 'echo') || (ctx.depth || 0) >= R.maxChain) log(st, 'effect', `${src}: the top Immediate is ${top.name} — nothing to copy`);
-        else { log(st, 'effect', `${src}: does ${top.name}`); run(st, b.effects, { ...ctx, src: top, depth: (ctx.depth || 0) + 1 }); }
+        else { log(st, 'effect', `${src}: does ${top.name}`); run(st, b.effects, { ...ctx, by: ctx.by || ctx.src, src: top, depth: (ctx.depth || 0) + 1 }); }
         break;
       }
       case 'slide': {
@@ -315,29 +315,30 @@ const Dig = (() => {
       }
       case 'clover': st.flags.clover = e.a; log(st, 'effect', `${src}: your next Monster is a ${e.a} without rolling`); break;
       case 'nextRoll': st.flags.nextRoll = (st.flags.nextRoll || 0) + e.n; log(st, 'effect', `${src}: +${e.n} to your next roll`); break;
-      case 'petTreat': st.flags.petTreat = e.n; refreshPet(st); log(st, 'effect', `${src}: for your next Monster, your Pet triggers on ${e.n}`); break;
+      case 'petTreat': if (f) st.flags.petTreatNext = e.n; else st.flags.petTreat = e.n; refreshPet(st);          // (done by Magpie in a battle, it waits for the next one)
+        log(st, 'effect', `${src}: for your next Monster, your Pet triggers on ${e.n}`); break;
       case 'oldmap': {
         const top = st.mine[0];
         if (!top) break;
         peek(st, src, [top], top.type === 'Monster' ? 'A Monster: it goes to the bottom of your Mine.' : 'Not a Monster: it stays on top of your Mine, face up.');
-        if (top.type === 'Monster') { st.mine.push(st.mine.shift()); st.known = 0; log(st, 'effect', `${src}: top card is ${top.name} — moved to the bottom`); } else { st.known = Math.max(st.known, 1); log(st, 'effect', `${src}: top card is ${top.name} — it stays`); }
+        if (top.type === 'Monster') { st.mine.push(st.mine.shift()); st.known = Math.max(0, st.known - 1); log(st, 'effect', `${src}: top card is ${top.name} — moved to the bottom`); } else { st.known = Math.max(st.known, 1); log(st, 'effect', `${src}: top card is ${top.name} — it stays`); }
         break;
       }
       case 'stink': {
         const n = Math.min(e.a, st.mine.length), top = st.mine.splice(0, n), keep = top.filter(c => c.type !== 'Monster'), gone = top.filter(c => c.type === 'Monster');
         peek(st, src, top, (gone.length ? `${gone.length} Monster${gone.length === 1 ? '' : 's'} moved to the bottom of your Mine.` : 'No Monsters here.') + (keep.length ? ' The rest stay on top, face up.' : ''), top.map(c => (c.type === 'Monster' ? 'bottom' : String(keep.indexOf(c) + 1))));
-        st.mine = [...keep, ...st.mine, ...gone]; st.known = keep.length; log(st, 'effect', `${src}: top ${n}: ${top.map(c => c.name).join(', ')} — ${gone.length} Monster(s) to the bottom`); break;
+        st.mine = [...keep, ...st.mine, ...gone]; st.known = Math.max(st.known, n) - gone.length; log(st, 'effect', `${src}: top ${n}: ${top.map(c => c.name).join(', ')} — ${gone.length} Monster(s) to the bottom`); break;
       }
       case 'radar': {
         const n = Math.min(e.a, st.mine.length), top = st.mine.splice(0, n), mons = top.filter(c => c.type === 'Monster').length;
-        shuffle(st, top); st.mine.unshift(...top); st.known = top.length;          // they go back on top, shuffled, and face up: nobody has to remember them
+        shuffle(st, top); st.mine.unshift(...top); st.known = Math.max(st.known, n);          // they go back on top, shuffled, and face up: nobody has to remember them
         peek(st, src, top, (mons ? `${mons} Monster${mons === 1 ? '' : 's'}: +${e.b * mons} {heart}.` : 'No Monsters, so no {heart}.') + ' They go back on top, shuffled and face up. 1 is dug next.');
         log(st, 'effect', `${src}: top ${n} had ${mons} Monster(s); shuffled back on top`); gain(st, 'heart', e.b * mons, src, depth); break;
       }
       case 'crystal': {
         const n = Math.min(e.a, st.mine.length), top = st.mine.splice(0, n);
         const play = top.filter(c => c.type === 'Ongoing'), back = top.filter(c => c.type !== 'Ongoing');
-        st.mine.unshift(...back); st.known = back.length; log(st, 'effect', `${src}: top ${n}: ${top.map(c => c.name).join(', ')}`);
+        st.mine.unshift(...back); st.known = Math.max(st.known, n) - play.length; log(st, 'effect', `${src}: top ${n}: ${top.map(c => c.name).join(', ')}`);
         peek(st, src, top, (play.length ? `${play.length} Ongoing card${play.length === 1 ? '' : 's'} put into play.` : 'No Ongoing cards.') + ' The rest go back on top, face up. 1 is dug next.', top.map(c => (c.type === 'Ongoing' ? 'played' : String(back.indexOf(c) + 1))));
         for (const c of play) { if (over(st)) break; place(st, c, depth + 1); }
         break;
@@ -361,7 +362,7 @@ const Dig = (() => {
         log(st, 'effect', `${src}: dug ${n} cards and found no Monster`); break;
       }
       case 'sneak': {
-        for (let k = 0; k < (e.a || 1) && !over(st) && !st.pending; k++) {
+        for (let k = 0; k < (e.a || 1) && !over(st); k++) {          // (a Cloning Machine among them waits for its place until both are dug)
           const c = st.mine.shift(); st.known = Math.max(0, st.known - 1);
           if (!c) { log(st, 'effect', `${src}: your Mine is empty`); break; }
           log(st, 'dig', `${src}: digs ${c.name}`); resolveDug(st, c, depth + 1, { autoDefeat: true });
@@ -461,10 +462,11 @@ const Dig = (() => {
       markers: 0, halve: false, noDamage: false, defeat: false, byPet: false, surviveAt: null, rolls: 0, again: false, plan: 0, spent: 0, rollSpent: 0, pre: {}, parts: [],
       fired: [], rollFired: [], deferred: [], used: [], n: st.monstersDug, finisher: null, finisherUsed: false, faced: false };
     log(st, 'dig', `${m.name}${m.bonus ? '' : ' #' + n} — deals ${dmg} {damage}`);
+    if (!prev && st.flags.petTreatNext) { st.flags.petTreat = st.flags.petTreatNext; delete st.flags.petTreatNext; }
     refreshPet(st);
     const cow = st.ongoing.find(o => compile(o).ongoing.flags.cowcatcher);
     if (cow) { f.noDamage = true; log(st, 'effect', `${cow.name}: this Monster deals no {damage}`); st.ongoing.splice(st.ongoing.indexOf(cow), 1); st.discard.push(cow); log(st, 'effect', `${cow.name} is discarded`); }
-    if (opt.autoDefeat) { fire(st, 'digMonster', { damage: dmg }, 1); f.defeat = true; log(st, 'effect', `The Monster is defeated without a roll`); if (!over(st)) finishFight(st, true); st.fight = over(st) ? null : prev; return; }
+    if (opt.autoDefeat) { fire(st, 'digMonster', { damage: dmg }, 1); f.defeat = true; log(st, 'effect', `The Monster is defeated without a roll`); if (!over(st)) finishFight(st, true, 0, !!prev); st.fight = over(st) ? null : prev; return; }
     fire(st, 'digMonster', { damage: dmg }, 1);
     if (over(st)) return;
     if (st.flags.clover !== undefined) { f.fixed = st.flags.clover; delete st.flags.clover; f.phase = 'after'; f.result = f.fixed; f.parts = [{ label: 'Fixed', v: f.fixed }]; log(st, 'roll', `No roll: your result is ${f.fixed}`); }
@@ -495,13 +497,13 @@ const Dig = (() => {
     return r;
   }
   // The result of one roll with this die: { total, parts }. `pre` holds the "before any roll" Consumables you used; `grit` is the roll boost from Grit.
-  function rollValue(st, f, die, grit, pre, first) {
+  function rollValue(st, f, die, grit, pre, next) {          // next: a roll that uses up "+2 to your next roll"
     const parts = []; let d = die; pre = pre || {};
     if (pre.set) { d = pre.set; parts.push({ label: 'Die made', v: d }); } else parts.push({ label: 'Die', v: d });
     if (pre.second) { d += pre.second; parts.push({ label: 'Second die', v: pre.second }); }
     let r = d;
     if (grit) { parts.push({ label: 'Grit', v: grit }); r += grit; }
-    let mt = modsTotal(st, f) + (pre.plus || 0) + (first ? (st.flags.nextRoll || 0) : 0); if (mt) { parts.push({ label: 'Cards', v: mt }); r += mt; }
+    let mt = modsTotal(st, f) + (pre.plus || 0) + (next ? (st.flags.nextRoll || 0) : 0); if (mt) { parts.push({ label: 'Cards', v: mt }); r += mt; }
     const t = transform(st, f, r, pre); if (t !== r) parts.push({ label: 'Cards change it to', v: t, set: true });
     return { total: t, parts, raw: r };
   }
@@ -540,16 +542,16 @@ const Dig = (() => {
   // ---- rolling ----
   function roll(st) {
     if (!can(st).roll) return false;
-    const f = st.fight, first = f.rolls === 0 && !f.again;
+    const f = st.fight;
     if (f.deferred.length) runDeferred(st);          // what was waiting for the other cards of the last roll happens now
     f.rollSpent = 0;
     const boost = planBoost(st, f);
     if (f.plan > 0) { st.grit -= f.plan; f.spent += f.plan; f.rollSpent = f.plan; log(st, 'effect', `You spend ${f.plan} {grit} before the roll: +${boost}`); }
     const pre = f.pre; f.pre = {}; const grit = f.plan; f.plan = 0;
     const d = pre.set ? rollDie(st) && pre.set : rollDie(st), d2 = pre.twice ? rollDie(st) : 0;
-    const rv = rollValue(st, f, d, boost, { ...pre, second: d2 || undefined }, first);
+    const rv = rollValue(st, f, d, boost, { ...pre, second: d2 || undefined }, true);
     f.die = d; f.lastDie = d; f.rolls++; f.phase = 'after'; f.again = false; f.rollFired = [];          // (damage already on the Monster may be enough: see markDefeat, after the result is added up)
-    if (first) delete st.flags.nextRoll;
+    delete st.flags.nextRoll;
     log(st, 'roll', `You roll ${pre.set ? `a 6 (made by a card)` : d}${d2 ? ` and ${d2}` : ''} → ${rv.total}`);
     if (grit) spentOnRoll(st, f);
     fire(st, 'rollExact', { die: d }, 1);
@@ -716,7 +718,7 @@ const Dig = (() => {
     switch (ab.op) {
       case 'gain': case 'digMonsterGain': case 'damageGain': case 'rollGain': case 'petDefeatGain': case 'defeatGain': case 'ifHeartIs':
         if (ab.op === 'ifHeartIs') gain(st, 'heart', ab.b, src); else run(st, [{ op: 'list', items: ab.items }], ctx); break;
-      case 'gainBottom': run(st, [{ op: 'list', items: ab.items }], ctx); st.cons.splice(st.cons.indexOf(c), 1); st.mine.push(c); st.known = Math.max(0, Math.min(st.known, st.mine.length - 1)); log(st, 'effect', `${src} goes on the bottom of your Mine`); discard = false; break;
+      case 'gainBottom': run(st, [{ op: 'list', items: ab.items }], ctx); st.cons.splice(st.cons.indexOf(c), 1); st.mine.push(c); st.known = Math.max(0, Math.min(st.known, st.mine.length - 1)); log(st, 'effect', `${src} goes on the bottom of your Mine`); discard = false; fire(st, 'discardConsumable', {}, 1); break;
       case 'gainHalfRoll': gain(st, 'heart', Math.ceil(f.result / 2), src); break;
       case 'gainPerCard': gain(st, 'heart', ab.a * (ab.b === 'Single-Use card' ? st.discard.filter(x => x.type === 'Consumable').length + (ab.c ? 1 : 0) : st.discard.filter(x => x.deck === DDB.run.boosterDeck).length), src); break;
       case 'preSet': f.pre.set = ab.a; log(st, 'effect', `${src}: your next roll's die will be a ${ab.a}`); break;
@@ -758,7 +760,8 @@ const Dig = (() => {
     refreshPet(st);
     return true;
   }
-  function untapAll(st, src) { let n = 0; for (const e of st.line) if (e.tapped) { e.tapped = false; n++; } log(st, 'effect', `${src}: ${n} card${n === 1 ? '' : 's'} stand${n === 1 ? 's' : ''} up again`); }
+  const downRoosters = st => st.ongoing.filter(o => compile(o).ongoing.actions.some(a => a.op === 'untapTwo') && st.fight && (st.fight.untapUsed || []).includes(o.uid));          // (Wake-Up Rooster lies down too when it is used)
+  function untapAll(st, src) { let n = 0; for (const e of st.line) if (e.tapped) { e.tapped = false; n++; } for (const o of downRoosters(st)) { st.fight.untapUsed.splice(st.fight.untapUsed.indexOf(o.uid), 1); n++; } log(st, 'effect', `${src}: ${n} card${n === 1 ? '' : 's'} stand${n === 1 ? 's' : ''} up again`); }
   // ---- Ongoing cards with an "any time" ability ----
   function actions(st) {
     const out = [];
@@ -861,12 +864,12 @@ const Dig = (() => {
     }
     finishFight(st, false, dmg); return true;
   }
-  function finishFight(st, auto, dmg = 0) {
+  function finishFight(st, auto, dmg = 0, within = false) {          // within: a Monster that Sneak Attack defeats in the middle of another battle (Magpie does Sneak Attack): that battle goes on, so the cards used in it stay down
     const f = st.fight, m = f.monster;
     st.flags.lastOutcome = f.defeat ? 'defeated' : 'survived';        // for the table: the Monster card says how it ended
     st.monsterPile.push(m);                                  // a Monster you are done with, defeated or not, goes in the Monster pile: you can count how many of each you have met
     const loot = m.bonus ? R.beyond.gems : Engine.lootOf(m.text);
-    const endBattle = () => { for (const e of st.line) e.tapped = false; delete st.flags.petTreat; refreshPet(st); st.fight = null; };
+    const endBattle = () => { if (within) { st.fight = null; return; } for (const e of st.line) e.tapped = false; delete st.flags.petTreat; refreshPet(st); st.fight = null; };
     if (f.defeat) {
       st.defeated++; st.survived++;
       const bounty = flag(st, 'bounty') || 0, g = m.bonus ? 0 : Math.max(bounty, loot);

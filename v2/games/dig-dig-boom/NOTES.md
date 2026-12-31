@@ -103,6 +103,16 @@ Settings is the engine's screen; Reset game data covers the game in progress, yo
 - The layout was designed for a sideways iPad and scales down on shorter screens (`DDB.screen.designHeight`). Inside it use `VW()`, `VH()` and `rr(el)`, not `innerWidth`, `innerHeight` or `getBoundingClientRect`.
 - Open rules questions: `v2/games/dig-dig-boom/history/QUESTIONS.md`. How the opponents think and the balance studies: `history/AI.md`, `history/BALANCE.md` and `history/GRIT-EXPERIMENT.md`.
 
+## Cards that now do what they say (Claude's overnight review, December 31, 2026)
+
+Every card was played in a Mine built for it and read against its words. No card's words or numbers changed; these did something else than they say (tests: "what cards say is what they do"):
+
+- **Magpie doing Sneak Attack** in the middle of a battle stood every used card up again, Magpie too, so one battle could dig and defeat a whole Mine. The battle goes on now, and used cards stay down.
+- **Magpie doing Pet Treat** changed the Pet for the battle going on, not "your next Monster". **Magpie doing Wrench Rat**: "+2 to your next roll" missed an Extra Roll in the same battle. **Magpie doing Scrap Heap** counted Magpie as an Immediate card.
+- **Sneak Attack** stopped after one card when that was the Cloning Machine: it digs both, then the Machine is placed.
+- **Old Map, Stink Bomb, Crystal Ball, Fuzzy Radar**: cards you had already seen on top of your Mine went face down again.
+- **Recycler** gives its Grit for a Comeback Kit too (it is discarded, then goes under the Mine). **Refresh Elixir** and **Encore Parrot** untap a used Wake-Up Rooster ("all your Ongoing cards").
+
 ## To consider when revising
 
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js dig-dig-boom`), so people may fare differently.
