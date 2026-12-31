@@ -77,22 +77,6 @@ const GAME_DATA = {
   },
 
   // ---- SOUND ----
-  // A voice: w = wave ('sine' | 'triangle' | 'square' | 'sawtooth' | 'noise'), f = pitch in Hz (or [from, to] for a glide),
-  // at = start (s), d = length (s), g = loudness (0-1), lp / hp = low-/high-pass filter (Hz), a = attack (s, default 0.006).
-  // 'chime' is played at a pitch multiplier that climbs with the card number (see chime below).
-  chime: { scale: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], note: 'pentatonic' },   // semitones above the base note; the whole level is spread over them
-  sound: {
-    master: 0.5,
-    maxVoices: 24,
-    minGapMs: 30,
-    sounds: {
-      tick:    [{ w: 'sine', f: 880, at: 0, d: 0.04, g: 0.08 }],
-      flip:    [{ w: 'noise', f: 0, at: 0, d: 0.05, g: 0.2, hp: 1800, lp: 7000 }, { w: 'triangle', f: [230, 130], at: 0, d: 0.09, g: 0.18 }],
-      riffle:  [0, 0.045, 0.09, 0.135, 0.18, 0.225, 0.27].map(at => ({ w: 'noise', f: 0, at, d: 0.04, g: 0.11, hp: 2200, lp: 7500 })),
-      chime:   [{ w: 'noise', f: 0, at: 0, d: 0.03, g: 0.08, hp: 3000 }, { w: 'triangle', f: 440, at: 0, d: 0.34, g: 0.2 }, { w: 'sine', f: 880, at: 0.01, d: 0.22, g: 0.07 }],
-      miss:    [{ w: 'sine', f: [196, 150], at: 0.01, d: 0.3, g: 0.2 }, { w: 'triangle', f: 98, at: 0.01, d: 0.26, g: 0.1 }],
-      fanfare: [{ w: 'triangle', f: 523, at: 0, d: 0.22, g: 0.2 }, { w: 'triangle', f: 659, at: 0.13, d: 0.22, g: 0.2 }, { w: 'triangle', f: 784, at: 0.26, d: 0.22, g: 0.2 }, { w: 'triangle', f: 1047, at: 0.39, d: 0.7, g: 0.22 }, { w: 'sine', f: 2093, at: 0.39, d: 0.6, g: 0.05 }, { w: 'triangle', f: 659, at: 0.39, d: 0.7, g: 0.1 }],
-      sparkle: [1568, 2093, 1760, 2637, 2349, 3136, 2794].map((f, i) => ({ w: 'sine', f, at: i * 0.07, d: 0.2, g: 0.07 })),
-    },
-  },
+  // The chime climbs with the card number: semitones above its lowest note, the whole level spread over them (no thirds: neither glad nor sad)
+  chime: { scale: [0, 2, 5, 7, 10, 12, 14, 17, 19, 22] },
 };
