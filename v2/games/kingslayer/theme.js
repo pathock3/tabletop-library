@@ -85,5 +85,5 @@ h1, h2, h3 { font-family: var(--serif); }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 .chip { min-width: 54px; min-height: 52px; font-size: 18px; } .btn.wide { width: 100%; max-width: 400px; min-height: 72px; } .t-panel > .btn { align-self: center; width: 100%; max-width: 400px; margin-left: auto; margin-right: auto; } .btn.sm { min-height: 54px; }
 .stack .btn { min-height: 70px; } .t-sheet > .btn { width: 100%; max-width: 360px; align-self: center; margin-left: auto; margin-right: auto; }
-@media (min-width: 700px) { .t-shade { align-items: center; } .t-sheet { border-radius: 24px; border-bottom: inherit; } }
+@media (min-width: 700px) { .t-shade { align-items: center; } .t-sheet { border-radius: 24px; border-bottom: 2px solid var(--gold-d); } }
 `;
