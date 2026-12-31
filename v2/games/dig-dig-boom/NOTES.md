@@ -64,6 +64,8 @@ over the full width with the Monsters' damage in one row under them (the tracks 
 puts Use all and Take side by side so that nothing grows over the cards, and makes BOOM!, the Leaderboard's buttons and the final round's
 rules fit. The iPad's layout is untouched.
 
+**Rolling again** (Claude's overnight review, December 31, 2026) is one short line over the Grit; its Extra Roll sign was as big as a card, pushed Tap to roll under the Bank on an iPad and the cards over the Drill on an iPhone.
+
 ### Different from v1
 
 - The Escape Bonus is rolled by the engine as the round ends; the tally still shows it when its die lands.

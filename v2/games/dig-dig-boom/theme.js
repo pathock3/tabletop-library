@@ -908,7 +908,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .panel.setup .foot { padding: 12px 0; margin-bottom: calc(-1 * env(safe-area-inset-bottom, 0px) / var(--k, 1)); }
 .lbhelpbtn { bottom: calc(12px - env(safe-area-inset-bottom, 0px) / var(--k, 1)); }
 .action.prea { flex: none; display: flex; }
-.action.prea .gwrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.action.prea .gwrap { display: flex; align-items: center; gap: 10px; min-width: 0; } .action.prea .gwrap { flex-wrap: wrap; row-gap: 4px; } .action.prea .gwrap .aprompt { flex: 1 1 100%; flex-wrap: nowrap; gap: 8px; font-size: 18px; } .aprompt .ic { width: 1.25em; height: 1.25em; }
 .rollgo { display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 10px; border-radius: 20px; background: linear-gradient(180deg, #ffd45e, #f0a21b); color: #1c1410; border: 3px solid #fff3d6; box-shadow: 0 5px 0 #6a4a05; font-size: 22px; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; }
 .rollgo .d10 { width: 74px; height: 74px; }
 .rollgo:active { transform: translateY(3px); box-shadow: 0 2px 0 #6a4a05; }
