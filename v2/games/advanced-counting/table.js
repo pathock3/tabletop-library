@@ -66,7 +66,8 @@ const AdvancedCountingTable = (() => {
     const b = t.v.won || { badges: {}, best: {} }, last = r.levelIndex + 1 >= E.levelCount(), vals = { level: r.def.id, mistakes: String(r.mistakes), time: E.formatTime(r.timeMs) };
     const col = (k, i) => t.box([t.text(T.columns[i], 'lab'), t.text(vals[k], 'val'), t.box(b.badges[k] ? t.text(T.newRecord, 'record') : b.best[k] ? t.text(`${T.best} ${b.best[k]}`, 'best') : null, 'slot')], 'col');
     const ok = r.practice ? { do: 'home', at: { screen: 'scores' }, sound: 'tick' } : last ? { do: 'home', sound: 'tick' } : { tap: 'deal', sound: 'tick' };
-    return t.box(t.box([t.grid(Object.keys(vals).map(col), 'cols'), t.button(r.practice ? T.done : last ? T.mainMenu : T.nextLevel, Object.assign({ look: 'btn gold ok' }, ok))], 'sheet'), { look: 'over results', key: 'results' });
+    const on = t.button(r.practice ? T.done : last ? T.mainMenu : T.nextLevel, Object.assign({ look: 'btn gold ok' }, ok));
+    return t.box(t.box([t.grid(Object.keys(vals).map(col), 'cols'), t.row([t.button(T.again, { look: 'btn ok', tap: 'again', sound: 'tick' }), on], 'next')], 'sheet'), { look: 'over results', key: 'results' });
   }
   function screen(t) {
     const r = t.view.r, label = E.primaryLabel(r);
@@ -106,7 +107,7 @@ const AdvancedCountingTable = (() => {
     pieces: { card: (p, t) => card(t, p.n, p.up, { look: p.look, label: p.up ? `Card ${p.n}` : 'A card, face down', deals: p.deals, style: { '--d': (t.v.delays[p.index] || 0) + 'ms' }, quick: true }) },
     zones: (v, t) => { const r = v.r, w = wave(r, 0), counted = r.phase === 'recall' || r.phase === 'done';
       return { board: { items: r.layout.map((n, i) => ({ id: cardId(n), up: r.faceUp[i], deals: w[i], look: r.faceUp[i] && counted ? 'gilt' : t.v.wrong === i ? 'wrong' : '' })) } }; },
-    ui: (m, t) => ({ tap: m.move === 'tap' ? cardId(t.view.r.layout[m.args.pos]) : m.move }),
+    ui: (m, t) => ({ tap: m.move === 'tap' ? cardId(t.view.r.layout[m.args.pos]) : m.move === 'deal' && m.args.levelIndex === t.view.r.levelIndex ? 'again' : m.move }),
     vars: () => ({ screen: 'menu', delays: [], wrong: null, won: null, key: null }),
     front: t => (t.v.screen === 'scores' ? scores : t.v.screen === 'levels' ? levels : menu)(t), screen, sheets, after,
     fresh(t) { const k = key(t.view.r); t.v.won = t.v.wrong = null; t.v.delays = []; if (t.v.key !== k) { t.v.key = k; t.sound('riffle'); } },

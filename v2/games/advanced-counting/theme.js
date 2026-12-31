@@ -101,7 +101,8 @@ const AdvancedCountingTheme = String.raw`
 .best { font-size: clamp(13px, 3.6vw, 17px); font-weight: 700; letter-spacing: .3px; color: #e8c46a; opacity: .92; white-space: nowrap; }
 .record { display: inline-block; padding: 5px 9px; border-radius: 99px; font-size: clamp(9px, 2.5vw, 12px); font-weight: 800; letter-spacing: .7px; color: #3a2a05; background: linear-gradient(180deg, #fff0b8, #e9b947); animation: glow 1.8s ease-in-out infinite; white-space: nowrap; }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 6px rgba(255,214,102,.45), 0 0 14px rgba(255,214,102,.25); } 50% { box-shadow: 0 0 14px rgba(255,226,130,.95), 0 0 30px rgba(255,214,102,.6); } }
-.ok { width: min(60%, 280px); height: 72px; margin: 18px auto 0; border-radius: 22px; font-family: var(--serif); font-size: 30px; font-weight: 800; letter-spacing: 2px; }
+.next { display: grid; grid-template-columns: 2fr 3fr; gap: 14px; width: min(100%, 460px); margin: 18px auto 0; }
+.ok { height: 72px; padding: 0 6px; border-radius: 22px; font-family: var(--serif); font-size: clamp(22px, 5.6vw, 30px); font-weight: 800; letter-spacing: 1px; white-space: nowrap; }
 .t-shade.over { display: flex; align-items: center; justify-content: center; }
 .t-sheet.rules { max-height: 100%; width: min(100%, 640px); display: flex; flex-direction: column; padding: 20px 18px 16px; text-align: left; }
 .rules .t-title { margin: 0 0 10px; font-family: var(--serif); font-size: 28px; color: var(--gold); text-align: center; }

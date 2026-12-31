@@ -185,6 +185,9 @@ test('table layouts: the time of the touch goes with a move, and a clock stops w
     const acc = r().acc; await later(120); tap(p, button(p, /^Done/)); assert.equal(r().paused, false); assert.equal(r().acc, acc);
     tap(p, button(p, /^Flip/)); assert.ok(!p.d.querySelector('.is-table .t-card.up')); for (const n of [1, 2, 3, 4]) down(p, card(n));
     assert.equal(r().phase, 'done'); assert.ok(r().timeMs > 0 && r().timeMs < 60000, 'the time of the touches, not of the rules'); assert.ok(/NEW RECORD/.test(p.d.querySelector('.results').textContent));
+    // Again: the same level, dealt afresh, and it counts for the records
+    const rec = () => JSON.parse(Object.values(Object.assign({}, p.w.localStorage)).find(x => /"highest"/.test(x))).levels.A, first = rec(), seed = r().seed; tap(p, button(p, /^Again$/)); assert.equal(r().levelIndex, 0); assert.equal(r().phase, 'study'); assert.notEqual(r().seed, seed); assert.equal(r().practice, false); assert.ok(!p.d.querySelector('.results'));
+    tap(p, button(p, /^Flip/)); down(p, card(4)); tap(p, button(p, /^Flip/)); for (const n of [1, 2, 3, 4]) down(p, card(n)); assert.equal(r().mistakes, 1); assert.deepEqual(rec(), { mistakes: 0, timeMs: Math.min(first.timeMs, r().timeMs) }, 'each record keeps its best'); assert.match(p.d.querySelector('.results').textContent, /Best 0/);
     tap(p, button(p, /^Next level/)); assert.equal(r().levelIndex, 1); assert.equal(p.d.querySelectorAll('.is-table .t-card.up').length, 6);
     tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Main menu/)); assert.equal(r().paused, true, 'so does the main menu'); 
     tap(p, button(p, /^Play$/)); const lv = [...p.d.querySelectorAll('.lv')]; assert.equal(lv.length, 13); assert.deepEqual(lv.filter(b => !b.disabled).map(b => b.textContent), ['A2×2', 'BIn progress'], 'the levels unlocked');

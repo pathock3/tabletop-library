@@ -45,6 +45,16 @@ test('the clock stops while paused, as before', () => {
   assert.equal(TL.apply(G, s, 0, { move: 'resume', args: { now: 6000 } }).ok, false);
 });
 
+test('Again deals the level just finished once more, practice as practice', () => {
+  for (const practice of [false, true]) {
+    let s = TL.newGame(G, { seed: 9, options: { levelIndex: 2, practice, now: 0 } });
+    const step = (move, args) => { const r = TL.apply(G, s, 0, { move, args: Object.assign({ now: 1000 }, args) }); assert.ok(r.ok, r.error); s = r.state; }, deals = () => TL.legalMoves(G, s, 0).filter(m => m.move === 'deal').map(m => m.args.levelIndex);
+    assert.deepEqual(deals(), []); step('flip'); for (let n = 1; n <= 9; n++) step('tap', { pos: s.r.layout.indexOf(n) });
+    assert.deepEqual(deals(), practice ? [2] : [2, 3]); const was = s.r; step('deal', Object.assign(TL.legalMoves(G, s, 0).find(m => m.move === 'deal').args, { now: 5000 }));
+    assert.equal(s.r.levelIndex, 2); assert.equal(s.r.practice, practice); assert.equal(s.r.phase, 'study'); assert.equal(s.r.since, practice ? null : 5000); assert.notDeepEqual(s.r.layout, was.layout);
+  }
+});
+
 test('Undo takes back cards turned while looking, never a Flip, a tap while counting or a mistake', () => {
   let s = TL.newGame(G, { seed: 9, options: { levelIndex: 0, now: 0 } });
   const step = (move, args) => { const was = s, r = TL.apply(G, s, 0, { move, args: Object.assign({ now: 1000 }, args) }); assert.ok(r.ok, r.error); s = r.state; return !!G.undoStops(was, s, () => false); }, at = n => ({ pos: s.r.layout.indexOf(n) });

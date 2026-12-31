@@ -13,6 +13,7 @@ const AdvancedCountingGame = (() => {
   function candidates(s) {
     const r = s.r, now = num(r.acc, 0) + 1000, out = r.layout.map((n, pos) => ({ move: 'tap', args: { pos, now } }));
     if (E.primaryLabel(r)) out.push({ move: 'flip', args: { now } });
+    if (r.phase === 'done') out.push({ move: 'deal', args: { levelIndex: r.levelIndex, practice: r.practice, seed: r.seed + 1, now } });          // (Again: the same level once more)
     if (r.phase === 'done' && !r.practice && r.levelIndex + 1 < E.levelCount()) out.push({ move: 'deal', args: { levelIndex: r.levelIndex + 1, practice: false, seed: r.seed + 1, now } });
     return out;
   }
@@ -39,7 +40,7 @@ const AdvancedCountingGame = (() => {
     // Undo turns back only cards turned while looking: a Flip, a tap while counting (so a mistake too), the clock and a level that was dealt stand, or the records would say nothing
     undoStops: (a, b) => a.r.seed !== b.r.seed || a.r.levelIndex !== b.r.levelIndex || a.r.paused !== b.r.paused || a.r.phase !== 'study' || b.r.phase !== 'study' || b.r.faceUp.every(f => !f) ? 'It counts, so it stands.' : false,
     viewFor: s => ({ r: s.r }),
-    describe: m => ({ tap: 'Tap a card', flip: 'Turn them down', deal: 'Next level', pause: 'Pause', resume: 'Go on' }[m.move] || m.move),
+    describe: m => ({ tap: 'Tap a card', flip: 'Turn them down', deal: 'Deal a level', pause: 'Pause', resume: 'Go on' }[m.move] || m.move),
     // nothing is hidden from the player in this game: what you see face down you have already seen
   });
 })();
