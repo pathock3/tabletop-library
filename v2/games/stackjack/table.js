@@ -133,9 +133,14 @@ const StackjackTable = (() => {
       t.table([{ head: true, cells: [''].concat(H.map(h => `R${h.round}${h.tiebreak ? 'T' : ''}`)) }].concat(order.map(i => [named(t, s, i)].concat(H.map(h => (h.pts[i] != null ? String(h.pts[i]) : '–'))))), { look: 'hist' }),
       big(t, 'Play again', { do: 'again' }, 'gold'), big(t, 'Main menu', { do: 'home' }, 'ghost')], 'over');
   }
+  // the round, and what you are after: the place that would win you the game, once one would
+  function goal(t, s) {
+    if (s.tiebreak) return 'Tiebreak round · The highest total wins'; const k = R.POINTS_BY_PLACE[s.n].indexOf(s.winAt - s.pl[t.me].pts);
+    return `Round ${s.round} · ` + (k < 0 ? `Land on ${s.winAt} points` : ['1st', '2nd', '3rd'][k] || k + 1 + 'th').concat(k < 0 ? '' : ' place wins you the game');
+  }
   function screen(t) {
     const s = game(t); if (s.phase === 'over') return over(t, s);
-    return t.screen([t.bar([t.text(`${s.tiebreak ? 'Tiebreak round' : 'Round ' + s.round} · Land on ${s.winAt} points`, 'rnd'), t.menuButton('chip')], 'topbar'),
+    return t.screen([t.bar([t.text(goal(t, s), 'rnd'), t.menuButton('chip')], 'topbar'),
       s.phase === 'draft' ? draft(t, s) : s.phase === 'results' ? results(t, s) : table(t, s), question(t, s)], 'game');
   }
 
