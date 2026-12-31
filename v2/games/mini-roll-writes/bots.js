@@ -39,11 +39,38 @@ const Bots = (() => {
   }
 
   // ---- Where's the Lie?
-  const liePA = (c, hist, level) => {         // how likely this player is to accuse a claim of c
-    if (level !== 'hard' || hist.length < 4) return clamp((c - 3) / 9, .05, .85);
-    const mine = hist.filter(h => h.claim >= c - 1 && h.claim <= c + 1); if (mine.length < 3) return clamp((c - 3) / 9, .05, .85);
-    return clamp((mine.filter(h => h.accused).length + 1) / (mine.length + 2), .03, .95);
-  };
+  const liePA = c => clamp((c - 3) / 9, .05, .85);         // (Normal's guess at how likely a claim of c is to be accused)
+  // Hard: one roll is a small game of its own (which number to say after each roll, how often to accuse each number), and its best mix of bluffs and accusations is worked out for the
+  // score as it stands: both sides start with anything, and whatever would have done better is done more often, a hundred times over (regret matching)
+  const reach = (a, b) => { const x = G.lie.goal - a, y = G.lie.goal - b; return x <= 0 ? 1 : y <= 0 ? 0 : 1 / (1 + Math.exp(-.95 * (y - x + 4) / Math.sqrt(Math.max(.1, x + y - 2)))); };          // the chance to win for who rolls next, with a points against b (fitted to the exact game; the roll itself is worth about 4 points)
+  function lieMix(mine, theirs) {
+    const N = G.lie.die, ROUNDS = 100, all = Array.from({ length: N }, (_, i) => i), quiet = [], caught = [], zero = () => Array(N).fill(0);          // the roller's chance to win: quiet when believed, caught when accused; [roll][claim]
+    for (const r of all) { quiet.push(all.map(c => 1 - reach(theirs, mine + c + 1 + (r === c ? 0 : G.lie.bonus)))); caught.push(all.map(c => (r === c ? reach(mine + c + 1, theirs) : 1 - reach(theirs + Math.abs(r - c), mine)))); }
+    const regret = all.map(zero), sum = all.map(zero), no = zero(), yes = zero(), says = all.map(() => zero().fill(1 / N)), accuse = zero(), often = zero(), u = zero();
+    for (let k = 1; k <= ROUNDS; k++) {
+      for (let c = 0; c < N; c++) {
+        let n = 0, y = 0; for (let r = 0; r < N; r++) { n += says[r][c] * quiet[r][c]; y += says[r][c] * caught[r][c]; }
+        const now = n + accuse[c] * (y - n); no[c] = Math.max(0, no[c] + now - n); yes[c] = Math.max(0, yes[c] + now - y);
+        if (no[c] + yes[c] > 0) accuse[c] = yes[c] / (no[c] + yes[c]); often[c] += k * accuse[c];
+      }
+      for (let r = 0; r < N; r++) {
+        let now = 0, t = 0; for (let c = 0; c < N; c++) { u[c] = quiet[r][c] + accuse[c] * (caught[r][c] - quiet[r][c]); now += u[c] * says[r][c]; }
+        for (let c = 0; c < N; c++) t += regret[r][c] = Math.max(0, regret[r][c] + u[c] - now);
+        for (let c = 0; c < N; c++) { if (t > 0) says[r][c] = regret[r][c] / t; sum[r][c] += k * says[r][c]; }
+      }
+    }
+    const w = ROUNDS * (ROUNDS + 1) / 2; return { quiet, caught, says: sum.map(row => row.map(x => x / w)), accuse: often.map(x => x / w) };
+  }
+  // what Hard says: the mix, leaning to what this opponent lets pass (how they answered claims like it in this game)
+  let mixAt = null;          // (the score worked out last: when both wizards are computers the second needs it too)
+  function lieHard(v, foe) {
+    const key = v.score[v.turn] + '-' + v.score[other(v.turn)], m = mixAt && mixAt.key === key ? mixAt.m : (mixAt = { key, m: lieMix(v.score[v.turn], v.score[other(v.turn)]) }).m, r = v.secret - 1, LIKE = [1, .6, .25];
+    if (v.phase === 'accuse') return Math.random() < m.accuse[v.claim - 1];
+    const worth = m.accuse.map((p, c) => { let n = 3, a = 3 * p; for (const h of v.hist) if (h.by === foe) { const w = LIKE[Math.abs(h.claim - c - 1)] || 0; n += w; if (h.accused) a += w; } return m.quiet[r][c] + a / n * (m.caught[r][c] - m.quiet[r][c]); });
+    const top = Math.max(...worth), w = worth.map((x, c) => (m.says[r][c] + .02) * Math.exp((x - top) / .006)); let u = Math.random() * w.reduce((t, x) => t + x, 0), n = 0;
+    while (n < w.length - 1 && (u -= w[n]) > 0) n++;
+    return n + 1;
+  }
   function lie(v, seat, level) {
     const c = G.lie, me = v.turn, foe = other(me);
     if (v.phase === 'roll') return { t: 'roll' };
@@ -51,19 +78,20 @@ const Bots = (() => {
     if (v.phase === 'brag') return { t: 'brag', yes: level !== 'easy' || Math.random() < .5 };
     if (v.phase === 'claim') {
       const secret = v.secret; if (level === 'easy') return { t: 'claim', n: Math.random() < .65 ? secret : 1 + Math.floor(Math.random() * 10) };
-      const histAbout = v.hist.filter(h => h.by === foe); let bestN = secret, bv = -1e9;
+      if (level === 'hard') return { t: 'claim', n: lieHard(v, foe) };
+      let bestN = secret, bv = -1e9;
       for (let n = 1; n <= 10; n++) {
-        const pa = liePA(n, histAbout, level), lied = n !== secret, size = Math.abs(n - secret);
+        const pa = liePA(n), lied = n !== secret, size = Math.abs(n - secret);
         const ev = (1 - pa) * (n + (lied ? c.bonus : 0)) + pa * (lied ? -size : n + 4);
-        const adj = level === 'normal' && lied ? ev - .6 : ev;          // Normal is a little shy of lying
+        const adj = lied ? ev - .6 : ev;          // Normal is a little shy of lying
         if (adj > bv + 1e-9 || (Math.abs(adj - bv) < 1e-9 && Math.random() < .5)) { bv = adj; bestN = n; }
       }
       return { t: 'claim', n: bestN };
     }
     if (v.phase === 'accuse') {
       const n = v.claim; if (level === 'easy') return { t: 'accuse', yes: Math.random() < clamp((n - 4) / 10, .05, .6) };
-      const hist = v.hist.filter(h => h.by === seat || true), liars = v.hist.filter(h => h.lied).length, rate = v.hist.length >= 4 ? (liars + 1) / (v.hist.length + 2) : .3;
-      const pLie = level === 'hard' ? clamp(rate * (.5 + n / 10), .05, .9) : clamp(.1 + n * .05, .1, .65);          // bigger claims are likelier to be lies
+      if (level === 'hard') return { t: 'accuse', yes: lieHard(v, seat) };
+      const pLie = clamp(.1 + n * .05, .1, .65);          // bigger claims are likelier to be lies
       const size = Math.max(1, Math.round((n - 1) * .45));
       return { t: 'accuse', yes: pLie * (n + size) > (1 - pLie) * 4 };
     }

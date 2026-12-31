@@ -55,11 +55,13 @@ Calls where the doc is silent (he may change any of them):
 | Wins | Hard against Normal | Normal against Easy | Hard against Easy |
 |---|---|---|---|
 | Wizard Darts (not changed) | 57% | 66% | 72% |
+| Where's the Lie? | 66% (was 54%) | 73% | 73% |
 | Target Practice | 54% (was 50%) | 58% (was 63%) | 63% |
 | Wizard Battleship | 71% (was 48%) | 73% (was 82%) | 82% |
 
 - **Wizard Battleship.** Hard weighs, before every move, how far it has come against how far you have come with its own numbers (it knows only what your radar and attacks told you both), and takes the move that leaves the best chance to be first. Normal used to play nearly perfectly, so there was no room above it; now it takes the first radar die that tells it something.
 - **Target Practice.** Hard was already close to perfect: with every position worked out, the best possible play wins 52% against it and against the old Normal. So Normal plays more like a person now: it keeps a die that still leaves something to hit, without counting which die leaves more. The dice decide most of this game; no level can be much stronger than that.
+- **Where's the Lie?** Hard works out, for the score as it stands, how often to bluff each number and how often to accuse it, so that it can't be read; and it bluffs more where you let it pass.
 
 ## Bugs found
 
