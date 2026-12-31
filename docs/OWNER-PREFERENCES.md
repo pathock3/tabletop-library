@@ -65,6 +65,7 @@ December 31, 2026. How it is built: `spec/achievements.md`.
 
 - **Gold** is for beating the main game, **platinum** for "people who want to keep playing beyond beating the main game". No bronze or silver, and no set number in a game.
 - **Patrick designs them.** Until he has, a game has the two placeholders nobody can reach. Suggest, don't add.
+- When several people play on one device and any of them reaches one, the account gets it.
 - Each can be reached alone. None is grinding or pure luck, and none is ever taken away. A game that is a work in progress has none.
 - They add to the victory screen and never cover what matters on it: the win first, then the results, then the achievements.
 - The box itself turns gold or platinum. Gold in every game and platinum in every game are goals too, shown from the start.

@@ -14,7 +14,7 @@ An `id` never changes. A goal that is dropped leaves its entry behind and does n
 ## What the engine does by itself
 
 - **The lists**: Achievements is one of the engine's rows in every game's menu, and `t.achievements(look)` puts it on the main menu.
-- **Who gets it**: the one person at this screen, for the profile playing. With several people at one screen only goals with `shared: true` count. Online, each device its own person; somebody who watches gets none.
+- **Who gets it**: the profile playing. With several people at one screen, any of them who reaches it gets it for that profile (Patrick, December 31, 2026); a computer player never does. A goal that must not be this easy to arrange (you play both sides) looks at `x.players`. Online, each device its own person; somebody who watches gets none.
 - **When it is shown**: in the middle of a game a note at the top, once dice and films are done. At the end the party first, then the end screen, then the achievements one by one in a strip under it; the end screen gives up that much room, so nothing is covered. The game says it is over with `won(t)`: while that is null (a last recap before the winner) they wait.
 - **The box**: with every gold achievement it turns gold, then platinum once both tiers are complete. The moment comes at the end of a game or on the main menu, never in the middle.
 - **The library's two goals**: every game on the shelf that is open counts. Gold everywhere lays gold into the shelves, platinum everywhere turns the room into a night sky. Both stay when a game is added.

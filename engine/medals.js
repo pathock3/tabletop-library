@@ -37,7 +37,7 @@
     const doc = el.ownerDocument, waiting = [], boxes = []; let timer = null, quiet = 0, over = 0, partied = false, note = null, strip = null, shown = null;
     const sound = n => { try { if (TL.sound) TL.sound.play(n); } catch (e) { /* sound never stops the game */ } };
     const make = (cls, html, tag) => { if (!doc.getElementById('tl-medal-css')) { const s = doc.createElement('style'); s.id = 'tl-medal-css'; s.textContent = CSS + TL.box.css; doc.head.appendChild(s); } const e = doc.createElement(tag || 'div'); e.className = cls; e.innerHTML = html; el.appendChild(e); return e; };
-    function add(list) { for (const r of list || []) { waiting.push(r.goal); if (r.tier) boxes.push(r.tier); } quiet = Date.now(); if ((waiting.length || boxes.length) && !timer) timer = setInterval(step, 100); }
+    function add(list) { if (!(list || []).length) return; for (const r of list) { waiting.push(r.goal); if (r.tier) boxes.push(r.tier); } quiet = Date.now(); if ((waiting.length || boxes.length) && !timer) timer = setInterval(step, 100); }
     function look() { if (strip && o.where() !== 'end') { strip.remove(); strip = null; o.room(0); } if (o.where() !== 'end') { over = 0; partied = false; } }
     function step() {
       look(); const now = Date.now();

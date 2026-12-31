@@ -14,7 +14,7 @@
      id     is in the saved name: never changed, never used again for another goal
      when   (state, x) => true once it is reached; asked after every move, on the whole state. x: { seat: whose achievement it would be, over, won,
             result, level, options, players, progress: the campaign }. The end of the game is only x.over; anything else can come in the middle of one
-     shared several people play at this screen, and it counts for any of them (otherwise it is only asked with one person here)
+     With several people at this screen it is asked for each of them: whoever reaches it, the profile playing gets it (Patrick, December 31, 2026)
      soon   cannot be reached yet: listed, never asked
 
    Kept (store.js; per profile, synced): one entry for each, so two devices never undo each other's: medal:<id> = when, and
@@ -69,8 +69,7 @@
     const out = [];
     for (const g of goalsOf(id)) {
       if (g.soon || when(id, 'medal:' + g.id)) continue;
-      const seats = (x.seats || []).length === 1 || g.shared ? x.seats : [];
-      let hit = false; try { hit = seats.some(seat => !!g.when(state, Object.assign({}, x, { seat, won: (x.winners || []).includes(seat) }))); } catch (e) { if (root.console) console.error(id + ' ' + g.id, e); }          // (a goal never stops a game)
+      let hit = false; try { hit = (x.seats || []).some(seat => !!g.when(state, Object.assign({}, x, { seat, won: (x.winners || []).includes(seat) }))); } catch (e) { if (root.console) console.error(id + ' ' + g.id, e); }          // (a goal never stops a game)
       if (hit) { const r = earn(id, g.id, x.now); if (r) out.push(r); }
     }
     return out;

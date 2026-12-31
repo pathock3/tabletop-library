@@ -27,11 +27,11 @@ test('reached once and kept: the box turns gold with every gold one, platinum wi
   assert.equal(box.localStorage.getItem('tl2-one-more-medal:a') > 0, true, 'an entry for each, so syncing two devices loses none');
 });
 
-test('who gets it: the one person at this screen; several only when the goal is shared; a goal that breaks stops nothing', () => {
+test('who gets it: the profile playing, whoever at this screen reaches it; nobody who only watches; a goal that breaks stops nothing', () => {
   const { TL } = world(), A = TL.achievements; const was = console.error; console.error = () => {};
   try {
-    A.define(G, [goal('a', 'gold', () => true), goal('s', 'gold', () => true, { shared: true }), goal('bad', 'platinum', () => { throw new Error('oops'); }), goal('q', 'platinum', (s, q) => q.seat === 1)]);
-    assert.deepEqual(plain(A.check(G, {}, x([]))), [], 'somebody who watches gets none'); assert.deepEqual(plain(A.check(G, {}, x([0, 1])).map(r => r.goal.id)), ['s']); assert.deepEqual(plain(A.check(G, {}, x([1])).map(r => r.goal.id)), ['a', 'q']);
+    A.define(G, [goal('a', 'gold', () => true), goal('w', 'gold', (s, q) => q.won), goal('bad', 'platinum', () => { throw new Error('oops'); }), goal('q', 'platinum', (s, q) => q.seat === 1)]);
+    assert.deepEqual(plain(A.check(G, {}, x([]))), [], 'somebody who watches gets none'); assert.deepEqual(plain(A.check(G, {}, x([0, 2], { over: true, winners: [1] })).map(r => r.goal.id)), ['a'], 'the computer won'); assert.deepEqual(plain(A.check(G, {}, x([0, 1], { over: true, winners: [1] })).map(r => r.goal.id)), ['w', 'q'], 'the second person did it');
   } finally { console.error = was; }
   for (const [bad, why] of [[[goal('a', 'silver', () => true)], /gold or platinum/], [[goal('a', 'gold')], /when, or soon/], [[goal('a', 'gold', () => 1)], /no platinum/], [[goal('A b', 'gold', () => 1)], /achievement id/]]) assert.throws(() => A.define('x', bad), why);
 });
@@ -67,9 +67,8 @@ test('in a game: Achievements on the main menu, then a note for one reached in t
     const A = p.w.TL.achievements, tapped = e => e.dispatchEvent(new p.w.MouseEvent('click', { bubbles: true, cancelable: true }));
     tapped([...p.d.querySelectorAll('.is-front .t-button')].find(b => b.textContent === 'Achievements')); assert.match(p.d.querySelector('.sh-card').textContent, /Achievements.*Gold.*Beat the game.*Coming later.*Platinum.*Extras/s); tapped(p.d.querySelector('.sh-card [data-a=ok]'));
     A.define('blockzilla', [goal('a', 'gold', () => true), goal('p', 'platinum', () => false)]);
-    p.w.APP.newGame([{ kind: 'human', name: 'You' }, { kind: 'human', name: 'Two' }], {}); await later(300); assert.equal(A.any('blockzilla'), false);
-    p.w.APP.newGame([{ kind: 'human', name: 'You' }, { kind: 'bot', level: 'easy', name: 'Bot' }], {});
-    for (let i = 0; i < 60 && !p.d.querySelector('.tl-note'); i++) { const s = p.w.APP.state, a = p.w.TL.active(p.w.GAME, s)[0]; if (a === 0) p.w.APP.table.t.play(p.w.TL.legalMoves(p.w.GAME, s, 0)[0], 0); await later(100); }
+    p.w.APP.newGame([{ kind: 'human', name: 'You' }, { kind: 'human', name: 'Two' }], {}); await later(300);          // (two people at one screen: it counts for this profile)
+    for (let i = 0; i < 60 && !p.d.querySelector('.tl-note'); i++) { const s = p.w.APP.state, a = p.w.TL.active(p.w.GAME, s)[0]; p.w.APP.table.t.play(p.w.TL.legalMoves(p.w.GAME, s, a)[0], a); await later(100); }
     assert.match(p.d.querySelector('.tl-note').textContent, /Gold achievement\s*a/); assert.equal(p.d.querySelector('.tl-boxed'), null, 'the box waits for the end of the game'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
