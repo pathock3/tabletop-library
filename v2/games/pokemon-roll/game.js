@@ -467,16 +467,21 @@ const PokemonRollGame = (() => {
     // what Undo may not take back: your dice once you have seen them, the round once it is played (their dice are shown), a wild card once it is on the table, a prize (each moves
     // the game's one random number), and a card shown with its leader's line. (Dice still waiting for your tap are not seen: Fight! may be taken back until then.)
     undoStops: (a, b, usual) => { const p = a.g.battle, q = b.g.battle, wild = x => (x && x.mode === 'wild' ? x.units.filter(u => u.side === 1).length : 0); return wild(q) > wild(p) || (waits(a) && !waits(b)) || (!!p && !!q && p.stage === 'assign' && q.stage !== 'assign') || (a.g.rng !== b.g.rng && !(waits(b) && !(p && p.stage === 'assign'))) || usual(); },
+    // quick and springy, and nothing borrowed from the real games; the round itself is heard as the table plays it (table.js)
+    soundBook: ({ noise, wood, metal, pluck, at }) => ({
+      spring: { level: 1.26, v: [noise(.04, .5, { bp: 1900, q: .9 }), { w: 'triangle', f: [260, 520], d: .1, g: .4, a: .004 }].concat(at(.09, [{ w: 'triangle', f: [440, 330], d: .08, g: .22, a: .004 }]), wood(620, .05, .3)), cents: 140, db: 1.5 },
+      hit: { level: 1.44, v: [noise(.05, 1, { bp: 1300, q: .7 }), { w: 'triangle', f: [380, 130], d: .12, g: .6, a: .002 }, noise(.012, .5, { hp: 2800 })], cents: 160, db: 1.5, room: 'cue' },
+      bighit: { level: 0.81, v: [noise(.09, 1.1, { bp: [1700, 700], q: .7 }), { w: 'triangle', f: [440, 85], d: .28, g: .8, a: .002 }, { w: 'sine', f: [170, 60], d: .3, g: .7, a: .002 }, noise(.02, .8, { hp: 2400 })].concat(at(.07, [noise(.16, .5, { bp: [2600, 900], q: .8, a: .01 })])), cents: 80, db: 1, room: 'cue' },
+      shield: { level: 0.65, v: metal(820, .28, .3).concat(wood(410, .08, .5), noise(.015, .5, { bp: 2100, q: .9 })), cents: 80, db: 1, room: 'cue' },
+      mend: { level: 0.81, v: [0, .07, .14].flatMap((t, i) => at(t, [{ w: 'sine', f: [500 + i * 170, 760 + i * 240], d: .13, g: .4, a: .03 }])).concat(noise(.3, .12, { bp: [3000, 5200], q: 1.4, a: .08 })), cents: 50, db: 1, room: 'cue' },
+      faint: { level: 1.02, v: [{ w: 'triangle', f: [620, 120], d: .42, g: .5, a: .01, lp: 2600 }, noise(.3, .2, { bp: [1800, 500], q: 1, a: .02 })].concat(at(.4, [{ w: 'sine', f: [150, 65], d: .16, g: .6, a: .002 }, noise(.04, .7, { bp: 800, q: .8 })])), cents: 40, db: 1, room: 'cue' },
+      badge: { level: 0.35, v: metal(1560, .7, .3).concat(at(.07, metal(2340, .8, .18)), noise(.008, .5, { hp: 3200 }), wood(700, .05, .3)), cents: 0, db: .5, room: 'cue' },
+    }),
     soundFor(before, after, mv) {
-      const t = mv.move === 'act' ? mv.args.a.t : mv.move;
-      if (t === 'their' || t === 'place' || t === 'rearrange') return 'place';
-      if (t === 'rollseen' || t === 'reroll') return 'roll';
-      if (t === 'assign') return 'tap';
-      if (t === 'drawwild') return 'draw';
-      if (t === 'take') return 'win';
-      if (t === 'beat') { const b = after.g.battle, bs = b ? beatsOf(b) : [], cur = bs[after.pb ? after.pb.n - 1 : -1]; if (cur && cur.evs.some(e => e.t === 'ko')) return 'lose'; if (cur && cur.evs.some(e => e.t === 'dmg')) return 'flip'; if (cur && cur.evs.some(e => e.t === 'heal')) return 'coin'; }
-      if (t === 'next' && before.g.battle && before.g.battle.out === 'hero') return 'win';
-      return null;
+      const t = mv.move === 'act' ? mv.args.a.t : mv.move, r = after.g.res, over = r && !before.g.res && after.g.phase === 'result', badges = g => D.nodes.filter(n => n.gym && g.done[n.id]).length, out = [];
+      const one = { their: { name: 'spring', far: true, after: 380 }, place: 'spring', exchange: 'spring', matchslide: 'piece', pickup: 'draw', rearrange: 'draw', recall: 'draw', drawwild: 'draw', evolve: 'good', assign: 'piece', unassign: 'piece', take: 'good', copy: 'flip', swap: 'flip', gswap: 'flip' }[t]; if (one) out.push(one);
+      if (over && !r.win) out.push({ name: 'miss', after: 200 }); if (over && r.win && badges(after.g) > badges(before.g)) out.push({ name: 'badge', after: 1000 });
+      return out.length ? out : null;          // (dice are heard as they roll)
     },
     fxFor(before, after, mv) {
       if (mv.move !== 'beat') return [];
