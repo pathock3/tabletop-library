@@ -139,3 +139,10 @@ test('what the screen says is good English for You and for the Computer; while t
   const all = [...said].join('\n').replace(/\\"/g, ''); assert.match(all, /You aim for/); assert.match(all, /Computer aims for/); assert.match(all, /You have the advantage|Computer has the advantage/);
   assert.doesNotMatch(all, /\bYou (aims|scores|says|has|is|does|wins|stops|loses)\b|\bComputer( \d)? (aim|score|say|have|are|win|stop|lose)\b/);
 });
+
+test('Wizard Battleship: numbers your own radar found nothing at get a stroke, and what it found stays in the list', () => {
+  const E = vm.runInThisContext('Engine'), g = E.newGame('ship', { vs: 'cpu', seed: 1, match: 1 }), part = Object.assign((...x) => JSON.stringify(x), {}); Object.assign(g, { targets: [[1, 2], [3, 18]], phase: 'choose', turn: 0 });
+  const radar = (seat, c, w, yes) => ({ k: 'radar', seat, dice: [c, c], pick: 0, c, w, yes }); g.log = [radar(0, 4, 1, true), radar(1, 10, 3, false), radar(0, 12, 3, false)].concat(Array.from({ length: 9 }, () => radar(1, 14, 1, false)));
+  const cells = [], t = new Proxy({ view: { g }, v: G.table.vars(), own: -1, before: null, rolling: false }, { get: (o, k) => (k in o ? o[k] : k === 'button' ? (text, x) => { cells.push([text, x.look]); return text; } : part) }), text = part(G.table.screen(t));
+  assert.deepEqual(cells.filter(c => /\bclear\b/.test(c[1])).map(c => +c[0]), [9, 10, 11, 12, 13, 14, 15]); assert.match(text, /You 📡 around \*\*4\*\*/); assert.equal(text.match(/📡 around/g).length, 8);
+});

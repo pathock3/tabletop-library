@@ -133,17 +133,20 @@ const MiniRollWritesTable = (() => {
   }
 
   // ---------------- Wizard Battleship ----------------
+  const LINES = 8;          // (how many lines of what happened are shown)
   function ship(t, s) {
     const c = G.ship, me = at(t, s), foe = other(me), my = mine(t, s), aiming = s.phase === 'choose' && my && t.v.pick === 'attack', tried = {};
     for (const e of s.log) if (e.seat === me && e.k === 'attack') tried[e.n] = e.hit ? 'hit' : 'miss';
+    // your notes, as on paper: numbers your radar found nothing at get one stroke (they can still be attacked)
+    const clear = n => !tried[n] && s.log.some(e => e.seat === me && e.k === 'radar' && !e.yes && Math.abs(e.c - n) <= e.w), found = s.log.filter(e => e.seat === me && e.k === 'radar' && e.yes).slice(-5), rest = s.log.filter(e => !found.includes(e)).slice(found.length - LINES), lines = s.log.filter(e => found.includes(e) || rest.includes(e));          // (what your radar found stays in the list, whatever happened since)
     const line = e => t.box(e.k === 'radar' ? [`${name(s, e.seat)} 📡 around **${e.c}** (±${e.w}): `, e.yes ? t.token('something is near!', 'near') : 'nothing there'] : [`${name(s, e.seat)} 💥 attacked **${e.n}**: `, e.hit ? t.token('destroyed!', 'boom') : 'miss']);
-    const grid = t.grid(upTo(c.range).map(n => t.button(String(n), Object.assign({ look: cls('cell', tried[n], aiming ? '' : 'far'), key: 'cell-' + n }, aiming && !tried[n] ? act({ t: 'attack', n }) : {}))), 'sea');
+    const grid = t.grid(upTo(c.range).map(n => t.button(String(n), Object.assign({ look: cls('cell', tried[n], clear(n) ? 'clear' : '', aiming ? '' : 'far'), key: 'cell-' + n }, aiming && !tried[n] ? act({ t: 'attack', n }) : {}))), 'sea');
     const width = (i, wide) => btn(t, `±${wide ? c.wide : c.narrow}`, act({ t: 'radarpick', pick: i, wide }), 'width');
     const mid = s.phase === 'told' ? foot(t, s, null) : s.phase === 'choose' && my ? (t.v.pick === 'attack' ? hint(t, 'Tap a number to attack it') : [hint(t, `${name(s, s.turn)}: radar or attack?`), t.row([btn(t, '📡 Radar', act({ t: 'radar' }), 'gold mode'), btn(t, '💥 Attack', { set: { pick: 'attack' } }, 'gold mode fire')], 'row')])
       : s.phase === 'radarpick' ? [hint(t, my ? 'Pick a die and how wide to look' : t.rolling ? 'The radar dice are rolling…' : name(s, s.turn) + ' is using radar…'), t.row(s.dice.map((v, i) => t.box([die(t, v, 20, 120, { key: 'radar-' + i }), holds(t, s) ? t.row([width(i, false), width(i, true)], cls('row widths', t.rolling ? 'later' : '')) : null], 'scan')), 'row')]
         : hint(t, ended(s) ? '' : name(s, s.turn) + ' is thinking…'), down = seat => s.dead[seat].filter(Boolean).length + '/' + c.targets;
     return board('ship', scores(t, who(t, s, me, down(foe), 'destroyed', s.turn === me), who(t, s, foe, down(me), 'destroyed', s.turn === foe)),
-      [t.text(`${name(s, foe)}'s numbers — ${aiming ? 'attack one' : 'attacked ✕ / destroyed 💥'}`, 'lbl'), grid], [t.box(mid, 'mid'), t.scroll(s.log.length ? s.log.slice(-8).map(line) : t.text('Nothing has happened yet.', 'quiet'), 'log'),
+      [t.text(`${name(s, foe)}'s numbers — ${aiming ? 'attack one' : 'attacked ✕ / destroyed 💥'}`, 'lbl'), grid], [t.box(mid, 'mid'), t.scroll(s.log.length ? lines.map(line) : t.text('Nothing has happened yet.', 'quiet'), 'log'),
       s.targets[me] ? t.box(['Your hidden numbers: ', s.targets[me].map((n, i) => t.token(String(n), cls('mn', s.dead[me][i] ? 'dead' : '')))], 'mymini') : null])(t);
   }
   function hiding(t, s) {

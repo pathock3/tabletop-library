@@ -47,6 +47,10 @@ Calls where the doc is silent (he may change any of them):
 - **Battleship, Pass & Play at one screen: a cover between turns** (he said yes to it): the hidden numbers of the next wizard showed as soon as the turn passed. Now the wizard who moved reads the result and taps, then "Pass to Player 2 / I'm ready" (the same screen as for hiding numbers, `holder` in `table.js`). No cover when the device stays with the same wizard, or online.
 - **A win is a party**: a trophy, the winner's name, rays, confetti, fireworks and a fanfare; more of it for a match than for a game in one. When the computer wins it stays calm.
 
+## Claude's overnight review (December 31, 2026; not Patrick's own decisions)
+
+- **Wizard Battleship keeps your notes.** Numbers your radar found nothing at get one stroke on the board (they can still be attacked; ✕ stays for an attack that missed), and what your radar did find stays in the list below, which shows eight lines and used to drop it after four turns. The last line of that list was cut off on a sideways iPad.
+
 ## Bugs found
 
 - Wizard Battleship in Pass & Play at one screen asked Player 1 to hide numbers for ever: the view leaves out the other wizard's numbers, so it looked as if they had none. The view now says who has hidden theirs (`hid`). Fixed December 27, 2026. Patrick met it again that day ("I chose my numbers and we tried to start the game and it didn't start"), most likely in a copy from before the fix: every way into the game was tried (loaded again halfway, the same numbers, a match, Play again) and all start.
