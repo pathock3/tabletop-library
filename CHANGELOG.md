@@ -1,5 +1,6 @@
 # Changelog
 
+- **Torn Treasure (Patrick, Dec 31):** the Sand Sphinx, the last Campaign opponent, forgets a little more, so somebody with a good memory wins about 1 game in 4 instead of 1 in 10. It is still the hardest.
 - **One More… (Patrick, Dec 31):** whoever wins goes second in the next game against the same opponent, also when you start it with New game. New in Settings, off unless you switch it on: the second player starts with 1 gem.
 - **Thrift Shop (Patrick, Dec 31):** back to five rounds, a 90-second thrift and seven cards in hand, as in Patrick's rules of December 29. The overnight review had changed them to 7, 60 and 6 by mistake, from an older version of the rules.
 - **Stackjack (Claude's overnight review, Dec 31):** Pass & Play for 2 to 4 people at one iPad, with the computer in the seats that are left. Only a look into a deck asks you to pass the iPad.

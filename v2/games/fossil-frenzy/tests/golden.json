@@ -2,16 +2,16 @@
  "games": {
   "every opponent on every board": [
    "86 steps bc1441cfb12b45c1",
-   "96 steps 9df366de6bd607d3",
+   "102 steps de150b1849b18ee8",
    "148 steps e943fdbb734b3800",
-   "161 steps c9c87393c3cb005a",
+   "161 steps 0e6c35732fd7f146",
    "66 steps 9397ee4cdb1f10b6",
    "91 steps 4c83edbb945a939b",
-   "122 steps 9ab9fca391361dd6",
-   "130 steps fb9b9160e7d9fb56",
+   "103 steps 153c8e45e699e786",
+   "133 steps 80fbd5e760e1f719",
    "249 steps ced0373640b78e21",
-   "65 steps 03db58e508724c18",
-   "87 steps cd3a2851bae88d78",
+   "71 steps 0f2e506fbfb6af47",
+   "99 steps 75c7578e2b3d90c7",
    "143 steps 3c27e96b3b7707e2"
   ],
   "random taps (peek, flip, a third gem, dig, end turn)": [
@@ -33,7 +33,7 @@
   ],
   "games kept by the earlier v2 page, carried over (board, maps, the opponent's memory)": [
    "123 steps 059d7546b008d4e1",
-   "247 steps 88e041af7f7359e2",
+   "264 steps cdb72a8454b4ceba",
    "177 steps f01b377684b84714",
    "72 steps 0b70a31b65abac9d"
   ],
