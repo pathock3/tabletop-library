@@ -1021,6 +1021,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
   .eq { gap: 5px; flex-wrap: nowrap; } .eq .t { min-width: 50px; height: 54px; padding: 0 6px; gap: 4px; font-size: 23px; } .eq .t svg { width: 22px; height: 22px; } .eq .t.die { width: 62px; height: 62px; } .eq .t.sum { min-width: 90px; font-size: 27px; } .eq .op { font-size: 20px; }
   .gchart { width: 214px; height: min(calc(var(--vh, 1vh) * 50), 420px); } .gtube { left: 30px; width: 28px; } .gat { width: 24px; font-size: 15px; } .gtick { left: 26px; width: 88px; } .gbubble { left: 60px; height: 36px; padding: 0 8px; font-size: 18px; bottom: calc(var(--lv) - 18px); } .gbubble .ic { width: 18px; height: 18px; }
   .gname { left: 122px; font-size: 14px; } .gname :is(b, .b) { min-width: 27px; } .grow.got .gname { font-size: 14px; padding: 4px 8px; margin-left: -8px; }
-  .bigboard .bplayers { gap: 6px 16px; } .bigboard .bcap { margin-top: 8px; font-size: 21px; min-height: 0; }
+  .bigboard .bplayers { gap: 24px 16px; } .bigboard .bcap { margin-top: 8px; font-size: 21px; min-height: 0; }
 }
 `;
