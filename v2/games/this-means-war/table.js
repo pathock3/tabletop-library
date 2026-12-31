@@ -73,11 +73,16 @@ const ThisMeansWarTable = (() => {
     const own = { red: '#e0482c', blue: '#2f7fe0' }, hex = k => E.parse(k);
     return t.map([m.allHexes.map(k => { const c = m.hexCastle[k] && m.castles.find(z => z.id === m.hexCastle[k]); return t.space(hex(k), { size: .92, fill: c ? own[c.startingOwner] || '#e6c75a' : '#8f9a96' }); }), m.tunnels.map(([a, b]) => t.way(hex(m.castleHex[a]), hex(m.castleHex[b])))], { hex: flat(m) ? 'flat' : 'pointy', turned: turned(m, 1), pad: [1, 1], look: 'mini' });
   }
+  // a question that is answered on the board: a space, or one of the units standing there
+  function askedHere(v) {
+    const q = v.prompt; if (!q || q.waiting) return null; if (q.kind === 'hex') return q;
+    return q.options.length && q.options.every(o => o.unit && o.hex) ? { title: q.title, cancel: q.cancel, hexes: q.options.map(o => o.hex), choice: (k, unit) => (q.options.find(o => o.unit === unit) || q.options.find(o => o.hex === k) || {}).id } : null;
+  }
   // a touch on a space, or on a unit standing there
   function tapped(t, k, unit) {
     const { s, v, me } = look(t), sel = t.v.sel, mine = E.actor(s) === me, u = unit && v.units.find(x => x.id === unit), own = u && u.owner === me, pick = () => t.set({ sel: own ? { unit: u.id } : null }), play = a => t.play({ move: 'act', args: { a } });
     if (s.step === 'flag') { const cn = E.hexCastle[k]; if (mine && cn) play({ type: 'flag', castle: cn }); else if (!mine) pick(); return; }
-    if (v.prompt && !v.prompt.waiting && v.prompt.kind === 'hex') { if (v.prompt.hexes.includes(k)) play({ type: 'answer', choice: k }); return; }
+    const here = askedHere(v); if (here) { if (here.hexes.includes(k)) play({ type: 'answer', choice: here.choice ? here.choice(k, unit) : k }); return; }
     if (s.step === 'battle') { if (t.v.retreating && mine && v.battle.retreat.includes(k)) play({ type: 'retreat', to: k }); return; }
     if (own && sel && sel.unit === u.id) { t.set({ sel: null }); return; }          // (the same unit again: never mind)
     if (s.step !== 'play' || !mine) { pick(); return; }          // look inside any of your units, any time
@@ -91,7 +96,7 @@ const ThisMeansWarTable = (() => {
   function table(t) {
     const x = look(t), { s, v, me } = x, a = v.actor, sel = t.v.sel || {}, mine = a === me, fac = s.fac, turn = v.step === 'play' && mine, over = v.hand.length - R.handMax;
     const unit = sel.unit && v.units.find(u => u.id === sel.unit && u.owner === me), picked = (sel.cards || []).filter(id => v.hand.some(c => c.id === id)), going = unit && !unit.acted && turn;
-    const ask = v.prompt && !v.prompt.waiting && v.prompt.kind === 'hex' ? v.prompt : null, flee = t.v.retreating && v.step === 'battle' && v.battle.retreat.length ? v.battle.retreat : null;
+    const ask = askedHere(v), flee = t.v.retreating && v.step === 'battle' && v.battle.retreat.length ? v.battle.retreat : null;
     const clash = v.step === 'battle' && (t.v.announced !== battleKey(s) || flee) ? { hex: v.battle.hex, counts: v.battle.counts } : null, canMove = turn && v.units.some(u => u.owner === me && !u.acted);
     const cards = n => `${n} card${n === 1 ? '' : 's'}`, waits = what => `${nm(a)} is ${what}…`;
     const status = v.step === 'over' ? (v.winner === -1 ? 'Nobody wins. Draw.' : `${nm(v.winner)} wins!`) : v.step === 'flag' ? (mine ? 'Hide your flag: tap a castle' : waits('hiding their flag'))
@@ -113,9 +118,9 @@ const ThisMeansWarTable = (() => {
           t.row([t.text(`${nm(v.cur)}'s turn · ${E.FAC[fac[v.cur]].name}`, { look: 'who', style: { background: col(v.cur) } }), t.text('1 · Deploy & Move', cls('ph', phase === 1 && 'on')), t.text('2 · Resolve', cls('ph', phase === 2 && 'on'))], 'phases'),
           t.text(status, 'status'),
           ask && ask.cancel ? big(t, '✕', act({ type: 'cancel' }), 'ghost') : flee ? big(t, 'Cancel: stay and play the card', { set: { retreating: false } }) : clash ? big(t, 'Start battle', { set: { announced: battleKey(s) } }, 'go') : low,
-          turn && !clash && ready.length ? t.row(ready.map(p => t.button(`✨ ${p.name}`, Object.assign({ look: 'chip pw', key: 'use-' + p.ability + p.card }, act({ type: 'power', ability: p.ability, card: p.card })))), 'tools') : null,
-          turn && !clash ? big(t, 'Resolve!', Object.assign({ key: 'resolve' }, left.length ? { confirm: 'You still have ' + left.join(' and ') + '. Tap again to Resolve' } : null, act({ type: 'endMove' })), 'go') : null,
-          turn && !clash ? t.row([v.powers.length ? t.button(`✨ Powers ${v.powers.length}`, { look: 'chip pw', open: 'powers' }) : null, v.hand.length > 1 ? t.button(picked.length === v.hand.length ? 'None' : 'All cards', { look: 'chip', set: { sel: picked.length === v.hand.length ? null : { cards: v.hand.map(c => c.id) } } }) : null], 'tools') : null,
+          turn && !clash && !ask && ready.length ? t.row(ready.map(p => t.button(`✨ ${p.name}`, Object.assign({ look: 'chip pw', key: 'use-' + p.ability + p.card }, act({ type: 'power', ability: p.ability, card: p.card })))), 'tools') : null,
+          turn && !clash && !ask ? big(t, 'Resolve!', Object.assign({ key: 'resolve' }, left.length ? { confirm: 'You still have ' + left.join(' and ') + '. Tap again to Resolve' } : null, act({ type: 'endMove' })), 'go') : null,
+          turn && !clash && !ask ? t.row([v.powers.length ? t.button(`✨ Powers ${v.powers.length}`, { look: 'chip pw', open: 'powers' }) : null, v.hand.length > 1 ? t.button(picked.length === v.hand.length ? 'None' : 'All cards', { look: 'chip', set: { sel: picked.length === v.hand.length ? null : { cards: v.hand.map(c => c.id) } } }) : null], 'tools') : null,
           v.step !== 'battle' && v.step !== 'over' ? t.row([t.button('Your units', { look: 'chip', open: 'units' }), t.button('Your cards', { look: 'chip', open: 'faction', arg: { id: fac[me], other: fac[1 - me] } })], 'tools') : null,
           t.row([t.text(`You: deck ${v.deck[me]} · hand ${v.hand.length}`), fallen(me), t.text(`${nm(v.opp)}: deck ${v.deck[v.opp]} · hand ${v.oppHand}`), fallen(v.opp)], 'deckline')], 'side')], 'main'),
       v.step === 'battle' && !clash && !ask ? battle(t, x) : null, v.step === 'discard' && mine && !v.prompt ? discard(t, x) : null, question(t, x),
@@ -138,7 +143,7 @@ const ThisMeansWarTable = (() => {
   }
   // a question from an ability: pick one or several, or look (a space on the board is asked for on the board)
   function question(t, { v, s }) {
-    const q = v.prompt; if (!q || q.waiting || q.kind === 'hex') return null;
+    const q = v.prompt; if (!q || q.waiting || askedHere(v)) return null;
     const ab = D.abilities[q.ab === 'rq' ? q.step : q.ab], title = [t.title(q.title, 'pt'), ab ? t.text(`**${ab.name}** · ${ab.short}`, 'p why') : null], strip = q.cards.length ? small(t, q.cards, s.fac, 'hand mini larger') : null, answer = choice => act({ type: 'answer', choice }), sel = t.v.psel, many = q.max > 1;
     if (q.kind === 'look') return asked(t, [title, strip, big(t, '▶', answer('ok'), 'gold')], true);
     return asked(t, [title, strip, t.grid(q.options.map(o => { const id = String(o.id), on = sel.includes(id); return t.button('', Object.assign({ look: cls('popt', on && 'sel'), kids: [o.card ? card(t, o.card, s.fac, { look: 'small' }) : o.hidden ? back(t, 'small') : null, t.text(o.label)] }, many ? { set: { psel: on ? sel.filter(y => y !== id) : sel.concat(id) } } : answer(id))); }), 'popts'),

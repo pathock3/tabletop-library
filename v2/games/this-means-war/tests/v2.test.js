@@ -110,3 +110,11 @@ test('a battle says who was the stronger and why: the sums, a weakness, a card t
   const s = atWar(['basic', 'fellowship'], (g, E, unit) => { unit(0, '0,1', 'general'); unit(1, '0,1', 'sorcerer', 'ranger'); E.apply(g, { type: 'endMove' }); E.apply(g, { type: 'play', card: '1-sorcerer-0' }); E.apply(g, { type: 'play', card: '0-general-0' }); });
   assert.ok(screenOf(s).includes('General (6)  ▶  Gandalf the Grey (3.5)')); assert.ok(screenOf(s).includes('He returns as Gandalf the White'));
 });
+
+test('an ability that asks which unit is answered on the board: the units that may be chosen glow, and a tap on one chooses it', () => {
+  const E = vm.runInThisContext('Engine'), T = vm.runInThisContext('ThisMeansWarTable'), s = atWar(['basic', 'benders'], (g, E, unit) => { unit(0, '0,-1', 'spy'); unit(0, '1,-1', 'ranger', 'leader'); unit(0, '1,-1', 'general'); unit(1, '0,1', 'leader'); g.cur = 1; assert.ok(E.apply(g, { type: 'power', ability: 'counter', card: '1-leader-0' }).ok); });
+  assert.equal(s.g.prompt.step, 'unit'); const seen = screenOf(s); assert.ok(!seen.includes('"key":"asked"') && !seen.includes('Resolve!')); let made = null;
+  // (the last unit on a space with two)
+  const u = s.g.units[2], runs = []; const t = new Proxy({ view: plain(s), own: -1, viewer: 0, W: 820, H: 1180, v: Object.assign(T.vars(), {}), play: m => { made = m; } }, { get: (o, k) => (k in o ? o[k] : (...args) => { const x = args.find(a => a && a.run && String(a.key).startsWith('unit-')); if (x) runs.push(x); return {}; }) });
+  T.screen(t); runs.find(x => x.key === 'unit-' + u.id).run(t); assert.deepEqual(plain(made.args.a), { type: 'answer', choice: u.id });
+});
