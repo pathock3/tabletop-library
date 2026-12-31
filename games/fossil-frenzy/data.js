@@ -49,15 +49,15 @@ const GAME_DATA = {
   // ---- CAMPAIGN --------------------------------------------------------
   // You against one opponent per level. Beat a level (win outright) to unlock the next; only the first starts open.
   // Each level's opponent is an `ai` profile (abilities scored 0-10; see THE OPPONENTS' BRAINS below). To make a level easier or
-  // harder, change its numbers: memory first, then the skills. Every level remembers more and judges better than the one before it (until December 31, 2026 levels 2 to 4 were one and the same opponent: Normal's numbers).
+  // harder, change its numbers: memory first, then the skills. The first is for somebody's very first game: they should win it. The second is what the first was until then (Patrick, December 31, 2026). No level remembers less or judges worse than the one before it (until December 31, 2026 levels 2 to 4 were one and the same opponent: Normal's numbers).
   campaign: {
     // Each level has its own board (`shape`, see `shapes` above) and its own fossils (value x copies; a `gem` is matched as a set of three and is worth its value).
     // The number of fossils must equal the number of spaces. Level 2 is the first with gems: the first gem a player sees is explained by a reminder (`coach.gem`), not by a note at the start of the level.
     levels: [
       { id: 'beginner',    name: 'Beginner',    shape: 'donut',    tokens: [{ value: 2, count: 4 }, { value: 3, count: 4 }, { value: 5, count: 4 }, { value: 6, count: 4 }, { value: 9, count: 2 }],
-        ai: { memory: 5.2, selfAwareness: 0, valueSense: 0, leadSense: 0, endSense: 0, setsSense: 0, gemSense: 0 } },
+        ai: { memory: 1.5, wander: .6, selfAwareness: 0, valueSense: 0, leadSense: 0, endSense: 0, setsSense: 0, gemSense: 0 } },
       { id: 'novice',      name: 'Novice',      shape: 'triangle', tokens: [{ value: 2, count: 4 }, { value: 3, count: 4 }, { value: 5, count: 4 }, { value: 6, count: 4 }, { value: 9, count: 2 }, { value: 10, count: 3, gem: true }],
-        ai: { memory: 7.8, selfAwareness: 4, valueSense: 4, leadSense: 4, endSense: 4, setsSense: 4, gemSense: 4 } },
+        ai: { memory: 5.2, selfAwareness: 0, valueSense: 0, leadSense: 0, endSense: 0, setsSense: 0, gemSense: 0 } },
       { id: 'normal',      name: 'Normal',      shape: 'sun',      tokens: [{ value: 2, count: 6 }, { value: 3, count: 4 }, { value: 5, count: 4 }, { value: 6, count: 4 }, { value: 9, count: 2 }, { value: 10, count: 2 }, { value: 11, count: 3, gem: true }],
         ai: { memory: 8.5, selfAwareness: 5, valueSense: 5, leadSense: 5, endSense: 5, setsSense: 5, gemSense: 5 } },
       { id: 'challenging', name: 'Challenging', shape: 'flower',   tokens: [{ value: 2, count: 6 }, { value: 3, count: 6 }, { value: 5, count: 4 }, { value: 6, count: 4 }, { value: 7, count: 4 }, { value: 9, count: 2 }, { value: 10, count: 2 }, { value: 12, count: 3, gem: true }],
@@ -82,7 +82,8 @@ const GAME_DATA = {
 
   // ---- THE OPPONENTS' BRAINS ------------------------------------------------------------------------------------
   // An opponent is a list of SKILLS, each scored 0 (none) to 10 (perfect). The perfect player (`expert`) scores 10 on every skill.
-  // A campaign level is just a profile of skill levels: to make a level easier or harder, change its numbers.
+  // A campaign level is just a profile of skill levels: to make a level easier or harder, change its numbers. `wander` (0 to 1, none if left out) is no skill: how often it taps any tile,
+  // whatever it remembers. Without it even memory 0 is no pushover, since what was seen this very round is hardly ever forgotten.
   skills: [
     { id: 'memory',        name: 'Memory',         blurb: 'How long it remembers where fossils are. Each turn that passes it forgets a little more, and it sometimes taps the wrong spot — often the one next to the right one.' },
     { id: 'selfAwareness', name: 'Self-awareness', blurb: 'How well it knows its own memory is fading. Low: overconfident — it goes for matches it cannot reliably make, and sometimes gets them wrong.' },

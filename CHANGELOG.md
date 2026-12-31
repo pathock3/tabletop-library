@@ -1,5 +1,6 @@
 # Changelog
 
+- **Torn Treasure (Patrick, Dec 31):** the first two opponents are easier. Pip is now one to beat in your first game or two, and Captain Barnaby Gull plays the way Pip used to.
 - **Torn Treasure (Patrick, Dec 31):** a much bigger board on a Mac, and on an iPad or iPhone held sideways. The players' boxes stand to the left and right of the board instead of above it. Upright it looks as before.
 - **Advanced Counting (Patrick, Dec 31):** levels are called by their grid, 2×2, 2×3 and so on, instead of by letters, and 7×7 is the last one. Gold is every level up to 5×5, and platinum goes up to 6×6. The list of levels no longer shows your times; they are in High scores. Whoever had finished 7×8 or 8×8 has every level open.
 - **Achievements (Patrick, Dec 31):** when new content takes the gold or platinum of a box, one note says so when the library opens: every game it happened to, what each box lost and what is left to earn.

@@ -29,7 +29,7 @@ const Bots = (() => {
   const softplus = x => (x > 20 ? x : Math.log1p(Math.exp(x)));
   const keyOf = (value, gem) => (gem ? 'g' : 'n') + value;
 
-  const DEFAULTS = { style: 'smart', memory: 10, selfAwareness: 10, valueSense: 10, leadSense: 10, endSense: 10, setsSense: 10, gemSense: 10 };
+  const DEFAULTS = { style: 'smart', memory: 10, selfAwareness: 10, valueSense: 10, leadSense: 10, endSense: 10, setsSense: 10, gemSense: 10, wander: 0 };
   function profileOf(spec) {
     if (typeof spec === 'string') { if (!AI().profiles[spec]) throw new Error('unknown bot profile ' + spec); return { ...DEFAULTS, ...AI().profiles[spec] }; }
     const base = spec && spec.profile ? AI().profiles[spec.profile] : null;
@@ -393,6 +393,7 @@ const Bots = (() => {
 
     bot.decide = v => {
       if (P.style === 'random') return randomDecide(v);
+      if (P.wander && (v.phase === 'action' ? !v.players[v.me].sets.length : v.phase === 'peeked') && rnd() < P.wander) return randomDecide(v);          // its mind wanders: it taps any tile, whatever it remembers (it never forgets to dig)
       switch (v.phase) {
         case 'action': return chooseAction(v);
         case 'peeked': return chooseFlip(v);
