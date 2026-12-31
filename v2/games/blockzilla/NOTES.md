@@ -31,3 +31,9 @@ Patrick's abstract area game for 2 to 4 players. Built December 27, 2026 from hi
 ## What the computers say (December 27, 2026)
 
 Whoever goes first wins as often as whoever goes second (two players, Basic squares, 200 games: 100 to 102). Hard beat Medium in 30 of 30 games, Medium beats random play.
+
+## Claude's overnight review (December 31, 2026)
+
+- After a tie, the board lights the area that decided (the second or third largest), and the line under it says at how many it was tied. At the end each seat shows its next areas in place of "0 left".
+- A simple imagined person, who only looks one piece ahead, beat Easy in 38 of 40 games at Basic size, Medium in 7 of 40 and Hard in 1 of 40. Hard thinks for less than a tenth of a second a piece on the review computer.
+- On the Mini square board for two, good players nearly always tie all the way down (Hard against Medium: 12 of 14). It is his practice size, so it stays.

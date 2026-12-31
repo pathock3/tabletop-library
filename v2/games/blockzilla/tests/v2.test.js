@@ -38,6 +38,7 @@ test('rule: the largest area without corners wins, and a tie goes to the next la
   const s = start(2, { size: 'mini' }), rows = (...r) => { s.on = {}; r.forEach((l, y) => [...l].forEach((c, x) => { if (c !== '.') s.on[x + ',' + y] = Number(c); })); return s; };
   rows('01..', '10..', '....', '....'); assert.deepEqual(E.sizes(s, 0), [1, 1]);
   assert.deepEqual(E.places(rows('0000', '1111', '0011', '0110')), [{ seat: 1, sizes: [8], place: 1 }, { seat: 0, sizes: [4, 3, 1], place: 2 }]);
+  assert.equal(E.decided(E.places(rows('0000', '1111', '0011', '0110'))), 0); assert.equal(E.decided([{ sizes: [4, 3, 1], place: 1 }, { sizes: [4, 2, 2], place: 2 }]), 1); assert.equal(E.decided([{ sizes: [4], place: 1 }, { sizes: [4], place: 1 }]), 0);
   assert.ok(E.compare([4, 3, 1], [4, 2, 2]) < 0); assert.equal(E.compare([4, 2], [4, 2]), 0);
 });
 test('a match: whoever goes first changes each game, a full tie counts for nobody, and enough wins end it', () => {

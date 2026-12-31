@@ -11,7 +11,9 @@ const BlockzillaTable = (() => {
   // ---------------- the board ----------------
   function board(t) {
     const v = t.view, C = v.cfg, G = E.gridOf(v), lit = new Set(), late = new Set();
-    if (v.phase === 'play') { for (let i = 0; i < v.seats; i++) if (i !== v.turn) for (const c of v.last[i] || []) late.add(c); } else for (const x of v.places) if (x.place === 1) for (const c of E.areas(v, x.seat)[0] || []) lit.add(c);
+    // while playing: what the others placed last. At the end: the area that won, which after a tie is a smaller one
+    if (v.phase === 'play') { for (let i = 0; i < v.seats; i++) if (i !== v.turn) for (const c of v.last[i] || []) late.add(c); }
+    else for (const x of v.places) if (x.place === 1) for (const c of E.areas(v, x.seat)[E.decided(v.places)] || []) lit.add(c);
     const spaces = G.cells().map(c => {
       const who = v.on[c], target = 'at-' + c, armed = t.armed('tap:' + target);
       return t.space(xy(c), { tap: who === undefined && v.phase === 'play' ? target : undefined, fill: who === undefined ? '#3d3870' : colour(C, who), shine: who === undefined, label: 'space ' + c, look: [who === undefined ? 'free' : 'full', late.has(c) ? 'late' : '', lit.has(c) ? 'lit' : lit.size ? 'dim' : ''].filter(Boolean).join(' '), kids: who !== undefined ? mon(t, C, who) : armed ? mon(t, C, v.turn, 'ghost') : null });
@@ -21,14 +23,14 @@ const BlockzillaTable = (() => {
 
   // ---------------- the table ----------------
   function seat(t, i) {
-    const v = t.view, won = v.cfg.wins > 1 && v.won[i] ? ' ' + '★'.repeat(v.won[i]) : '';
-    return t.row([mon(t, v.cfg, i, 'face'), t.col([t.text(`**${t.names[i]}**${won}`, 'name'), t.text(v.left[i] + ' left', 'left')]), t.score(E.sizes(v, i)[0] || 0, 'biggest')], { look: 'seat' + (v.phase === 'play' && v.turn === i ? ' turn' : ''), key: 'seat-' + i, style: { '--c': colour(v.cfg, i) } });
+    const v = t.view, won = v.cfg.wins > 1 && v.won[i] ? ' ' + '★'.repeat(v.won[i]) : '', S = E.sizes(v, i), rest = S.slice(1, 3);
+    return t.row([mon(t, v.cfg, i, 'face'), t.col([t.text(`**${t.names[i]}**${won}`, 'name'), t.text(v.phase === 'play' ? v.left[i] + ' left' : rest.length ? 'then ' + rest.join(', ') + (S.length > 3 ? '…' : '') : 'all in one', 'left')]), t.score(S[0] || 0, 'biggest')], { look: 'seat' + (v.phase === 'play' && v.turn === i ? ' turn' : ''), key: 'seat-' + i, style: { '--c': colour(v.cfg, i) } });
   }
   const start = t => { const c = choices(t); return { players: seats(c), options: options(c) }; };
   function ending(t) {
-    const v = t.view, best = v.places.filter(x => x.place === 1), over = v.phase === 'over', A = best[0].sizes, B = v.places.find(x => x.place > 1), k = B ? A.findIndex((n, i) => n !== (B.sizes[i] || 0)) : 0;
+    const v = t.view, best = v.places.filter(x => x.place === 1), over = v.phase === 'over', A = best[0].sizes, B = v.places.find(x => x.place > 1), k = E.decided(v.places);
     const title = best.length > 1 ? 'A tie, all the way down' : over && v.cfg.wins > 1 ? says(t.names[best[0].seat], 'win the match!', 'wins the match!') : says(t.names[best[0].seat], 'win!', 'wins!');
-    return t.col([t.title(title, 'won'), t.text(k > 0 && best.length === 1 ? `Tied so far, then ${A[k]} against ${B.sizes[k] || 0}.` : `The biggest area: ${A[0]}.`, 'say'),
+    return t.col([t.title(title, 'won'), t.text(k > 0 && best.length === 1 ? `${k > 1 ? `The first ${k} areas are tied` : `Tied at ${A[0]}`}. The next one decides: ${A[k]} against ${B.sizes[k] || 0}.` : `The biggest area: ${A[0]}.`, 'say'),
       over ? t.row([t.button('Play again', { look: 'go', go: start(t) }), t.button('Main menu', { do: 'home' })], 'ends') : t.button('Next game', { look: 'go', tap: 'next' })], 'ending');
   }
   function screen(t) {
@@ -85,7 +87,7 @@ Have the biggest connected area when every piece is on the board.
 - **Your turn**: place your pieces on any empty spaces. They need not touch each other.
 - **How many**: ${B.turn[n]} on each turn. In the first round, fewer for whoever starts: ${B.opening[n].join(', then ')}.
 - **Connected** means side by side. Corners do not count.
-- **The end**: once all pieces are placed, the largest area wins. If it is a tie, compare the second largest, and so on.
+- **The end**: once all pieces are placed, the largest area wins. If it is a tie, compare the second largest, and so on. ${v && v.cfg.wins > 1 ? 'Tied all the way down: nobody gets that game.' : 'Tied all the way down: you share the win.'}
 - **Not enough left?** Place as many as you have.
 - **Hex boards**: nobody can use the middle.
 - **More than one game**: whoever goes first changes every game.`;

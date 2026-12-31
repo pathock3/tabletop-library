@@ -28,6 +28,8 @@ const BlockRules = (() => {
     const list = Array.from({ length: s.seats }, (_, seat) => ({ seat, sizes: sizes(s, seat) })).sort((a, b) => compare(a.sizes, b.sizes) || a.seat - b.seat);
     list.forEach((x, i) => { x.place = i && !compare(list[i - 1].sizes, x.sizes) ? list[i - 1].place : i + 1; }); return list;
   }
+  // which area decided it: 0 for the largest, 1 for the second largest after a tie, and so on (0 too when all of them are tied)
+  const decided = list => { const A = list[0].sizes, B = list.find(x => x.place > 1); return B ? Math.max(0, A.findIndex((n, i) => n !== (B.sizes[i] || 0))) : 0; };
   function deal(s, first) {
     s.game++; s.first = first; s.turn = first; s.on = {}; s.last = {}; s.places = null; s.phase = 'play';
     s.left = Array(s.seats).fill(pieces(s.cfg, s.seats)); s.turns = Array(s.seats).fill(0); s.more = quota(s, first);
@@ -55,5 +57,5 @@ const BlockRules = (() => {
   const next = s => { if (s.phase !== 'scored') return 'not now'; deal(s, (s.first + 1) % s.seats); };          // (whoever goes first changes from game to game)
   const open = s => gridOf(s).cells().filter(c => s.on[c] === undefined);
   const winners = s => (s.cfg.wins === 1 ? s.places.filter(x => x.place === 1).map(x => x.seat) : [s.won.findIndex(w => w >= s.cfg.wins)]);
-  return { clean, colours, grid, gridOf, pieces, quota, areas, sizes, compare, places, setup, place, next, open, winners };
+  return { clean, colours, grid, gridOf, pieces, quota, areas, sizes, compare, places, decided, setup, place, next, open, winners };
 })();
