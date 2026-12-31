@@ -69,38 +69,33 @@ const Bots = (() => {
     return null;
   }
 
-  // ---- Wizard Battleship: keep every pair of numbers that fits what the radar and the attacks have told us
-  function consistent(v, pair) {
-    const dead = [false, false], live = () => pair.filter((t, i) => !dead[i]);
-    for (const e of v.log) {
-      if (e.seat !== v._seat) continue;
-      if (e.k === 'radar') { if (live().some(t => Math.abs(t - e.c) <= e.w) !== e.yes) return false; }
-      else { const i = pair.findIndex((t, k) => t === e.n && !dead[k]); if ((i >= 0) !== e.hit) return false; if (i >= 0) dead[i] = true; }
+  // ---- Wizard Battleship: keep every pair of numbers that fits what the radar and the attacks of a wizard have told them. fits: what may still be standing, [[a, b], …], or [[a], …] after a hit
+  function fits(log, seat) {
+    const c = G.ship, mine = log.filter(e => e.seat === seat), out = [];
+    for (let a = 1; a <= c.range; a++) for (let b = a + 1; b <= c.range; b++) {
+      let live = [a, b];
+      if (mine.every(e => { if (e.k === 'radar') return live.some(t => Math.abs(t - e.c) <= e.w) === e.yes; const hit = live.includes(e.n); if (hit) live = live.filter(t => t !== e.n); return hit === e.hit; })) out.push(live);
     }
-    return true;
+    return out;
   }
+  // how many more turns it takes, about, to destroy what is left: k numbers standing, n ways they can still lie (measured over thousands of games)
+  const RACE = 1.2, TURNS = [null, [.6, 1.03], [1.5, .96]], turnsFor = (k, n) => (k && n ? (n === 1 ? k : TURNS[k][0] + TURNS[k][1] * Math.log2(n)) : 0);
   function ship(v, seat, level) {
-    const c = G.ship; v._seat = seat;
-    if (v.phase === 'setup') { const a = 1 + Math.floor(Math.random() * c.range); let b; do { b = 1 + Math.floor(Math.random() * c.range); } while (b === a); return { t: 'setup', seat, nums: [a, b] }; }
-    // everything the opponent might be hiding
-    let cands = []; for (let a = 1; a <= c.range; a++) for (let b = a + 1; b <= c.range; b++) if (consistent(v, [a, b])) cands.push([a, b]);
-    if (!cands.length) for (let a = 1; a <= c.range; a++) for (let b = a + 1; b <= c.range; b++) cands.push([a, b]);
-    const deadNow = pair => { const d = [false, false]; for (const e of v.log) if (e.seat === seat && e.k === 'attack' && e.hit) { const i = pair.findIndex((t, k) => t === e.n && !d[k]); if (i >= 0) d[i] = true; } return d; };
-    const marg = Array(c.range + 1).fill(0); cands.forEach(p => { const d = deadNow(p); p.forEach((t, i) => { if (!d[i]) marg[t]++; }); });
-    const liveCount = cands.reduce((a, p) => a + deadNow(p).filter(x => !x).length, 0) || 1;
-    const bestN = () => { let n = 1, m = -1; for (let i = 1; i <= c.range; i++) if (marg[i] > m || (marg[i] === m && Math.random() < .3)) { m = marg[i]; n = i; } return { n, p: m / cands.length }; };
-    if (v.phase === 'choose') {
-      if (level === 'easy') { const tried = v.log.filter(e => e.seat === seat && e.k === 'attack').map(e => e.n); const free = Array.from({ length: c.range }, (_, i) => i + 1).filter(n => tried.indexOf(n) < 0); return { t: 'attack', n: pick(free.length ? free : [1]) }; }
-      const b = bestN(), thr = level === 'hard' ? .4 : .3;
-      if (b.p >= thr || cands.length <= 3) return { t: 'attack', n: b.n };
-      return { t: 'radar' };
+    const c = G.ship, range = Array.from({ length: c.range }, (_, i) => i + 1);
+    if (v.phase === 'setup') { const a = pick(range), b = pick(range.filter(n => n !== a)); return { t: 'setup', seat, nums: [a, b] }; }
+    const tried = v.log.filter(e => e.seat === seat && e.k === 'attack').map(e => e.n);
+    if (level === 'easy' && v.phase === 'choose') return { t: 'attack', n: pick(range.filter(n => !tried.includes(n)).concat(tried.length < c.range ? [] : [1])) };
+    const ways = fits(v.log, seat), all = ways.length, k = ways[0].length, near = (n, w) => ways.filter(p => p.some(t => Math.abs(t - n) <= w)).length, on = n => ways.filter(p => p.includes(n)).length;
+    if (level !== 'hard') {          // Normal: strikes once a number is likely enough; otherwise radar with whichever die comes first, wide while there is much to search
+      if (v.phase === 'radarpick') { const wide = all > 12, says = n => { const y = near(n, wide ? c.wide : c.narrow); return y > 0 && y < all; }; return { t: 'radarpick', pick: says(v.dice[0]) || !says(v.dice[1]) ? 0 : 1, wide }; }
+      const best = Math.max(...range.map(on)); return best >= .3 * all || all <= 3 ? { t: 'attack', n: pick(range.filter(n => on(n) === best)) } : { t: 'radar' };
     }
-    if (v.phase === 'radarpick') {         // choose the die and the width whose answer is the least certain (closest to a coin flip)
-      let best = { pick: 0, wide: false }, bv = 9;
-      for (let pk = 0; pk < 2; pk++) for (const wide of [false, true]) { const w = wide ? c.wide : c.narrow, ctr = v.dice[pk]; const yes = cands.filter(p => { const d = deadNow(p); return p.some((t, i) => !d[i] && Math.abs(t - ctr) <= w); }).length / cands.length, dev = Math.abs(yes - .5); if (level === 'normal' ? dev + (wide ? 0 : .05) < bv : dev < bv) { bv = dev; best = { pick: pk, wide }; } }
-      return { t: 'radarpick', pick: best.pick, wide: best.wide };
-    }
-    return null;
+    // Hard: the move that leaves the best chance to be first, against how far the other wizard has come with these numbers here
+    const them = fits(v.log, other(seat)), theirs = turnsFor(them[0].length, them.length), left = (stand, n) => (stand ? (theirs <= 1 ? 0 : 1 / (1 + Math.exp((turnsFor(stand, n) - theirs + .5) * RACE))) : 1);
+    const split = (yes, gone) => (yes ? yes / all * left(k - gone, yes) : 0) + (all > yes ? (all - yes) / all * left(k, all - yes) : 0), radar = n => [c.narrow, c.wide].map(w => split(near(n, w), 0));
+    if (v.phase === 'radarpick') { let best = null; v.dice.forEach((n, i) => radar(n).forEach((x, wide) => { if (!best || x > best.x) best = { x, pick: i, wide: !!wide }; })); return { t: 'radarpick', pick: best.pick, wide: best.wide }; }
+    const strike = range.map(n => (on(n) ? split(on(n), 1) : -1)), top = Math.max(...strike), scan = range.map(n => Math.max(...radar(n))).sort((a, b) => b - a), wait = scan.reduce((t, x, i) => t + x * (2 * (c.range - i) - 1), 0) / c.range ** 2;          // (the better of two dice)
+    return top >= wait ? { t: 'attack', n: pick(range.filter(n => strike[n - 1] === top)) } : { t: 'radar' };
   }
 
   // ---- Survivor Dice Game: is one more roll worth it? A step up the rewards counts 1, losing the vote is as bad as one step

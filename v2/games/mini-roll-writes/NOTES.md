@@ -50,6 +50,14 @@ Calls where the doc is silent (he may change any of them):
 ## Claude's overnight review (December 31, 2026; not Patrick's own decisions)
 
 - **Wizard Battleship keeps your notes.** Numbers your radar found nothing at get one stroke on the board (they can still be attacked; ✕ stays for an attack that missed), and what your radar did find stays in the list below, which shows eight lines and used to drop it after four turns. The last line of that list was cut off on a sideways iPad.
+- **The computer's levels** (`bots.js`), measured in a few thousand games each. Before, Hard was no better than Normal in Battleship and Target Practice.
+
+| Wins | Hard against Normal | Normal against Easy | Hard against Easy |
+|---|---|---|---|
+| Wizard Darts (not changed) | 57% | 66% | 72% |
+| Wizard Battleship | 71% (was 48%) | 73% (was 82%) | 82% |
+
+- **Wizard Battleship.** Hard weighs, before every move, how far it has come against how far you have come with its own numbers (it knows only what your radar and attacks told you both), and takes the move that leaves the best chance to be first. Normal used to play nearly perfectly, so there was no room above it; now it takes the first radar die that tells it something.
 
 ## Bugs found
 

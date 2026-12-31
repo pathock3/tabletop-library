@@ -146,3 +146,7 @@ test('Wizard Battleship: numbers your own radar found nothing at get a stroke, a
   const cells = [], t = new Proxy({ view: { g }, v: G.table.vars(), own: -1, before: null, rolling: false }, { get: (o, k) => (k in o ? o[k] : k === 'button' ? (text, x) => { cells.push([text, x.look]); return text; } : part) }), text = part(G.table.screen(t));
   assert.deepEqual(cells.filter(c => /\bclear\b/.test(c[1])).map(c => +c[0]), [9, 10, 11, 12, 13, 14, 15]); assert.match(text, /You 📡 around \*\*4\*\*/); assert.equal(text.match(/📡 around/g).length, 8);
 });
+
+// (Math.random is seeded, so that these come out the same every time)
+const duel = (kind, a, b, games) => { const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), chance = Math.random, dice = TL.random({ rng: TL.seedFrom(kind + a + b) }); let wins = 0; Math.random = () => dice.next(); try { for (let i = 0; i < games; i++) { const s = E.newGame(kind, { vs: 'pass', seed: i * 7919 + 13, match: 1 }); while (s.winner === null) { const p = E.pending(s).seat, r = E.apply(s, B.step(s, p === i % 2 ? a : b, true)); assert.ok(r.ok, r.error); } if (s.winner === i % 2) wins++; } } finally { Math.random = chance; } return 100 * wins / games; };
+test('Wizard Battleship: Hard beats Normal, and Normal beats Easy', () => { const a = duel('ship', 'hard', 'normal', 200), b = duel('ship', 'normal', 'easy', 200); assert.ok(a > 58 && b > 58, a + ' ' + b); });
