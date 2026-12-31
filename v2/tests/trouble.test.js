@@ -14,7 +14,7 @@ const TINY = `const Tiny = TL.defineGame({ id: 'tiny', title: 'Tiny', version: 1
 function open({ most = 2, version = 1, saved, build = 'b1' } = {}) {
   const vc = new VirtualConsole();          // (the errors are the point: not printed)
   const html = `<!doctype html><html><head><meta name="build" content="${build}"></head><body>${engineFiles().map(f => '<script>' + read(`v2/engine/${f}.js`) + '</script>').join('')}<script>const MOST = ${most};${TINY.replace('version: 1', 'version: ' + version)}</script><script>var app = TL.run(Tiny, { home: null });</script></body></html>`;
-  const dom = new JSDOM(html, { url: 'https://library.test/v2/games/tiny/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) { w.matchMedia = () => ({ matches: false, addEventListener() {} }); if (saved) w.localStorage.setItem('tl2-tiny-game', saved); } });
+  const dom = new JSDOM(html, { url: 'https://library.test/games/tiny/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) { w.matchMedia = () => ({ matches: false, addEventListener() {} }); if (saved) w.localStorage.setItem('tl2-tiny-game', saved); } });
   const w = dom.window, d = w.document, wait = (ms = 30) => new Promise(r => setTimeout(r, ms));
   return { w, d, wait, app: w.eval('app'), card: () => (d.querySelector('.tl-trouble') || {}).textContent || '', saved: () => w.localStorage.getItem('tl2-tiny-game'), close: () => w.close(),
     play: mv => { try { w.eval('app').table.api; } catch (e) { /* the engine's own table */ } const b = [...d.querySelectorAll('button')].find(x => x.textContent.trim() === mv); if (!b) throw new Error('no button ' + mv); b.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); } };

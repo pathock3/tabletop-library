@@ -611,7 +611,7 @@ test('trade: computers make offers they gain from, answer by worth, counter the 
 test('csv: a page reloads its published sheets onto this device, uses them, and can go back to the built ones', async () => {
   const store = {}, g = globalThis, keep = { document: g.document, localStorage: g.localStorage, location: g.location, fetch: g.fetch };
   g.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
-  g.location = { pathname: '/v2/x/' };
+  g.location = { pathname: '/x/' };
   g.document = { getElementById: id => (id === 'cards' ? { type: 'text/csv', textContent: 'id,name\na,Ace\n' } : id === 'sheets' ? { textContent: '{"cards":"https://docs.google.com/spreadsheets/d/e/x/pub?output=csv"}' } : null) };
   g.fetch = async url => ({ ok: true, text: async () => 'id,name\na,Ace\nb,Bee\n', url });
   try {

@@ -21,7 +21,7 @@
   // ---------------- one connection to the room, made again whenever it drops ----------------
   const newId = n => { const a = new Uint8Array(n || 12); root.crypto.getRandomValues(a); return b64url(a); };
   // the server is at the top of the site, wherever this page is in it
-  const at = (code, q) => { const l = root.location; return l.origin + l.pathname.replace(/\/v2\/.*$/, '/').replace(/[^/]*$/, '') + 'api/room/' + code + (q || ''); };
+  const at = (code, q) => { const l = root.location; return l.origin + l.pathname.replace(/\/games\/.*$/, '/').replace(/[^/]*$/, '') + 'api/room/' + code + (q || ''); };
   const supported = () => typeof root.WebSocket !== 'undefined' && /^https?:$/.test(root.location.protocol);
   const FINAL = { 4404: 'none', 4403: 'none', 4409: 'full', 4410: 'ended', 4401: 'removed', 4000: 'again' };          // (room.js) no use trying again
   function emitter() {

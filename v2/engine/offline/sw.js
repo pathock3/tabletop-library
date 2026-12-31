@@ -8,11 +8,11 @@
    Every built page carries a few lines (offline/register.js) that register it.
 
    - One switch for all the games, never a choice per game (Patrick, 2026-12-25), in the library's menu
-     (offline/menu.js): on (the start) saves every game, off removes them. The library, the main address,
-     /offline/ (which sends old links on), the icons and the manifests are always saved. The switch is kept in its own cache. Saves and progress
+     (offline/menu.js): on (the start) saves every game, off removes them. The library,
+     /offline/ (which sends old links on), the icons and the manifest are always saved. The switch is kept in its own cache. Saves and progress
      are not in here (they are localStorage), so nothing here can touch them.
-   - A published v2 page is a few lines that name two files: the engine, shared by every game, and the game's own
-     (v2/files/, SPEC 3.3). A file's name changes whenever what it holds does. THE RULE HERE: a page is only ever saved
+   - A published page is a few lines that name two files: the engine, shared by every game, and the game's own
+     (files/, SPEC 3.3). A file's name changes whenever what it holds does. THE RULE HERE: a page is only ever saved
      after the files it names are saved, and only when they are this version's files, so a saved page can always run.
    - One version is one set: a new version saves everything into its own cache first, then takes over. A file
      whose fingerprint has not changed is taken from the copy already on the device, so an update downloads only what
@@ -52,9 +52,9 @@ const isPage = k => k === '' || k.endsWith('/');
 const addr = k => new URL(k.split('/').map(encodeURIComponent).join('/'), scope).href;
 const keyReq = k => new Request(addr(k));
 
-const NAMED = 'v2/files/';         // the files pages name; each one's address changes with what it holds
+const NAMED = 'files/';         // the files pages name; each one's address changes with what it holds
 const isNamed = k => k.startsWith(NAMED);
-const namesIn = html => [...html.matchAll(/<script src="(?:\.\.\/)+files\/([\w-]+\.js)"/g)].map(m => NAMED + m[1]);
+const namesIn = html => [...html.matchAll(/<script src="(?:\.\.\/)*files\/([\w-]+\.js)"/g)].map(m => NAMED + m[1]);
 
 // a file from the internet, as a plain copy (no redirect history, so Safari will open it for a page) labelled with the
 // fingerprint of what it really holds, worked out the way the build does (a page's build stamp left out)
@@ -172,9 +172,11 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
 const sorry = (head, text, href, link) => new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>' + head + '</title>'
   + '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1b130e;color:#f4ecd6;font:20px/1.45 system-ui,-apple-system,sans-serif;text-align:center}main{max-width:30em;padding:24px}a{display:inline-block;margin-top:16px;padding:14px 22px;border-radius:12px;background:#e0772a;color:#1b130e;font-weight:700;text-decoration:none}</style></head>'
   + '<body><main><h1>You\u2019re offline</h1><p>' + text + '</p><a href="' + scope.pathname + href + '">' + link + '</a></main></body></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-const notSaved = k => (k.startsWith('games/')          // where the games once were: on to where they are now
-  ? Response.redirect(addr('v2/' + k.replace('loaded-blackjack', 'stackjack')), 302)
-  : sorry('Not saved yet', 'This page isn\u2019t saved on this device. Open the library while you\u2019re online, with Offline mode on in its menu, and the games open without the internet after that.', 'v2/', 'Back to the library'));
+// an old address (tools/build.js, MOVED): online the page there goes on by itself, offline this does
+const movedTo = k => (/^v2\/|^games\/loaded-blackjack\//.test(k) ? k.replace(/^v2\//, '').replace('games/loaded-blackjack/', 'games/stackjack/') : null);
+const notSaved = (k, url) => (movedTo(k) !== null
+  ? Response.redirect(addr(movedTo(k)) + new URL(url).search, 302)
+  : sorry('Not saved yet', 'This page isn\u2019t saved on this device. Open the library while you\u2019re online, with Offline mode on in its menu, and the games open without the internet after that.', '', 'Back to the library'));
 
 // the files a fresh page names, for a page this device also has saved: anything new is downloaded (once, however many
 // pages ask) and kept, so the page and its files arrive together or not at all
@@ -185,19 +187,22 @@ async function haveFile(k) {
   return arriving.get(k);
 }
 
-const fromGame = r => (keyOf(r.referrer || '') || '').startsWith('v2/games/');
+const fromGame = r => (keyOf(r.referrer || '') || '').startsWith('games/');
 async function page(event, k) {
-  if (!(k in FILES)) { try { return await fetch(event.request); } catch (e) { return (await fromAnyCache(k)) || notSaved(k); } }          // an old address, or one that is not a page
+  const url = event.request.url, timeout = () => new Promise(ok => setTimeout(() => ok('slow'), PAGE_WAIT));
+  if (!(k in FILES)) {          // an old address, or one that is not a page
+    try { const res = await (movedTo(k) !== null ? Promise.race([fetch(event.request), timeout()]) : fetch(event.request)); if (res !== 'slow') return res; } catch (e) { /* offline */ }
+    return (await fromAnyCache(k)) || notSaved(k, url);
+  }
   const saved = await fromAnyCache(k);
-  if (saved && k === 'v2/' && fromGame(event.request)) return saved;          // back from a game: at once (it was looked at a moment ago, and a new version puts its own copy here)
+  if (saved && k === '' && fromGame(event.request)) return saved;          // back from a game: at once (it was looked at a moment ago, and a new version puts its own copy here)
   const fresh = fetch(event.request).then(async res => {
     if (saved && res.ok && res.type === 'basic') await Promise.all(namesIn(await res.clone().text()).map(haveFile));
     return res;
   });
   event.waitUntil(fresh.then(() => {}, () => {}));
-  const timeout = new Promise(ok => setTimeout(() => ok('slow'), PAGE_WAIT));
   let res;
-  try { res = await (saved ? Promise.race([fresh, timeout]) : fresh); } catch (e) { return saved || notSaved(k); }
+  try { res = await (saved ? Promise.race([fresh, timeout()]) : fresh); } catch (e) { return saved || notSaved(k, url); }
   if (saved && (res === 'slow' || res.status >= 500)) return saved;
   return res;
 }

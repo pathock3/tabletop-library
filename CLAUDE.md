@@ -2,7 +2,7 @@
 
 Patrick Blim-Hockberger's tabletop game designs as browser games: one web app, played mostly on his iPad. Plain JavaScript, no framework, no packages, no build tools to install (Node 22 runs the tests).
 
-**All work happens in `v2/`**: one shared engine (`v2/engine/`) and a folder for each game (`v2/games/<id>/`), live at `/v2/`, which the main address opens. Version 1, the single-file games this grew out of, is gone (Patrick, December 27, 2026: "entirely remove the old engine"); it is in git, last at commit `221f543`. What players read never says version 1, version 2, beta, old engine or new engine.
+**All work happens in `v2/`**: one shared engine (`v2/engine/`) and a folder for each game (`v2/games/<id>/`). `v2/` is only a folder name: the library is published at the main address and each game at `/games/<id>/`, and nothing else may be (`docs/site.md`). Version 1, the single-file games this grew out of, is gone (Patrick, December 27, 2026: "entirely remove the old engine"); it is in git, last at commit `221f543`. What players read never says version 1, version 2, beta, old engine or new engine.
 
 ## Map
 
@@ -51,7 +51,7 @@ These are Patrick's.
 | You changed one game | `node --test v2/games/<id>/tests/v2.test.js` |
 | You changed `v2/engine/`, or finished a batch | `npm run test:v2` (under a minute) |
 | You changed only guides | `node --test v2/tests/guides.test.js` |
-| You changed `tools/`, `tests/`, `assets/`, the root `index.html` or a settings file | `npm test` (everything; Cloudflare runs it before every publish). Not needed for guides or the changelog. |
+| You changed `tools/`, `tests/`, `assets/` or a settings file | `npm test` (everything; Cloudflare runs it before every publish). Not needed for guides or the changelog. |
 | To see the built site | `node tools/build.js _site` |
 
 Many page tests skip themselves without jsdom; `v2/spec/testing.md` says how to switch them on, and is worth it before a push that changes a screen, saves or online play.

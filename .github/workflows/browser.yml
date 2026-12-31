@@ -1,5 +1,5 @@
 name: browser
-# Every /v2/ game opened in a real browser (WebKit, Safari's engine) at iPad and iPhone size after an update: it starts a
+# Every game opened in a real browser (WebKit, Safari's engine) at iPad and iPhone size after an update: it starts a
 # game, taps around, and fails on any error (v2/tools/browser-check.js). The pictures are kept with the run for two weeks.
 on:
   push:

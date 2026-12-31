@@ -1,7 +1,7 @@
 /* TL SYNC PANEL: the Sync saves card in the library's menu (offline/menu.js); sync/client.js does the work.
-   tools/build.js pastes this into the /v2/ library page only, after both of them.
+   tools/build.js pastes this into the library's page only, after both of them.
    Off: turn it on, or use a link from another device. On: add a device, restore an earlier save, turn it off. Syncing itself
-   needs no button: it happens on its own, and whenever the menu opens. A sync link that is opened (…/v2/#sync=<code>) opens the
+   needs no button: it happens on its own, and whenever the menu opens. A sync link that is opened (…/#sync=<code>) opens the
    menu with this card first, asks, and always says what happened. */
 (function () {
   'use strict';

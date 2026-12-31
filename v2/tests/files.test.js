@@ -144,7 +144,7 @@ test('the page: Pok\u00e9mon Roll!\u2019s five slots all show; continue, name, d
 test('the engine\u2019s start screen: Saved games lists them; rename, delete with a question, and going on with an older one', { skip }, async () => {
   let JSDOM = null; for (const d of [process.env.TL_NODE_DEPS && path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom'), 'jsdom'].filter(Boolean)) { try { JSDOM = require(d); break; } catch (e) { /* next */ } }
   const TINY = "window.APP = TL.run(TL.defineGame({ id: 'tiny', title: 'Tiny', saves: 'many', saveInfo: s => ({ title: 'Count ' + s.n, note: 'so far' }), seats: { min: 1, max: 1 }, setup: () => ({ n: 0 }), moves: { add(s) { s.n++; } }, legalMoves: s => (s.n < 9 ? [{ move: 'add', ui: { button: 'Add one' } }] : []), viewFor: s => ({ zones: {}, n: s.n }), banner: v => 'Count ' + v.n, isOver: s => s.n >= 9, result: () => ({ winners: [0] }) }));";
-  const dom = new JSDOM.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://library.test/v2/games/tiny/index.html', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, p = { w, d: w.document };
+  const dom = new JSDOM.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://library.test/games/tiny/index.html', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window, p = { w, d: w.document };
   w.matchMedia = () => ({ matches: false, addListener() {}, addEventListener() {} }); w.HTMLElement.prototype.animate = () => ({ cancel() {}, finished: Promise.resolve() });
   try {
     for (const f of engineFiles()) w.eval(read(`v2/engine/${f}.js`)); w.eval(TINY); await later(20);

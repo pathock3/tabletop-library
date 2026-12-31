@@ -10,9 +10,9 @@
 <!-- TL OFFLINE: the old address of offline play and save syncing (/offline/). Both are in the library's menu now
      (offline/menu.js, offline/sync-panel.js); this sends old links there, a sync link with its code. -->
 <style>body { margin: 0; background: #1b130e; } a { display: block; padding: 60px 20px; color: #f5a524; font: 700 20px -apple-system, system-ui, sans-serif; text-align: center; }</style>
-<script>location.replace('../v2/index.html' + (/^#sync=/.test(location.hash) ? location.hash : '#menu'));</script>
+<script>location.replace('../' + (/^#sync=/.test(location.hash) ? location.hash : '#menu'));</script>
 </head>
 <body>
-<a href="../v2/index.html">Go to the library</a>
+<a href="../">Go to the library</a>
 </body>
 </html>

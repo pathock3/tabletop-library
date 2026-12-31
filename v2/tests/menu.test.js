@@ -13,8 +13,8 @@ const built = f => fs.readFileSync(path.join(SITE, f), 'utf8');
 const TAG = '<script data-from="engine/offline/menu.js">';
 
 test('menu: only the library has it, before what tells it about offline', () => {
-  const html = built('v2/index.html'), i = html.indexOf(TAG); assert.ok(i > 0 && i < html.indexOf('<script data-from="engine/offline/register.js">'));
-  for (const f of ['index.html', 'v2/games/one-more/index.html', 'offline/index.html']) assert.ok(!built(f).includes(TAG), f);
+  const html = built('index.html'), i = html.indexOf(TAG); assert.ok(i > 0 && i < html.indexOf('<script data-from="engine/offline/register.js">'));
+  for (const f of ['games/one-more/index.html', 'offline/index.html']) assert.ok(!built(f).includes(TAG), f);
 });
 
 test('menu: its links are nowhere else on the shelf, and no version is named', () => {
@@ -23,12 +23,6 @@ test('menu: its links are nowhere else on the shelf, and no version is named', (
   assert.doesNotMatch(src, /new engine|\(beta\)|Version [12]/);
   const about = /  about: \{[\s\S]*?\n  \},\n/;
   assert.match(about.exec(src)[0], /About Patrick Blim-Hockberger[\s\S]*I am a composer[\s\S]*my game designs, contact me at/);
-});
-
-test('front: the main address opens the library, with whatever came after the address', () => {
-  const js = /<script>(location\.replace[\s\S]*?)<\/script>/.exec(built('index.html'))[1];
-  const go = (search, hash) => { let to; new Function('location', js)({ search, hash, replace: x => { to = x; } }); return to; };
-  assert.equal(go('', ''), 'v2/index.html'); assert.equal(go('', '#sync=abc'), 'v2/index.html#sync=abc');
 });
 
 let JSDOM = null;
@@ -45,7 +39,7 @@ function open(f, { online = true } = {}) {
 }
 
 test('menu: a panel over the shelf with offline mode and syncing, no profiles and no links; closes by a tap beside it or Escape, and has no X', { skip }, () => {
-  const p = open('v2/index.html'), menu = () => p.$('.tlm-menu'), show = () => { p.$('.tlm-btn').click(); assert.ok(menu()); };
+  const p = open('index.html'), menu = () => p.$('.tlm-menu'), show = () => { p.$('.tlm-btn').click(); assert.ok(menu()); };
   assert.equal(menu(), null); show(); assert.ok(p.$('a.box'), 'the shelf is still there under it');
   assert.equal(p.d.querySelectorAll('.tlm-menu a').length, 0); assert.doesNotMatch(menu().textContent, /profile|playing as|engine|Version [12]|beta/i);
   assert.ok(p.$('#offline input[role=switch]')); assert.match(p.$('#sync').textContent, /Sync saves/); assert.equal(p.d.querySelectorAll('#sync button').length, 2);
@@ -57,7 +51,7 @@ test('menu: a panel over the shelf with offline mode and syncing, no profiles an
 });
 
 test('menu: offline mode says on or off, and how much space it takes', { skip }, () => {
-  const p = open('v2/index.html'), g = (key, saved) => ({ key, saved, bytes: 1048576 });
+  const p = open('index.html'), g = (key, saved) => ({ key, saved, bytes: 1048576 });
   p.$('.tlm-btn').click();
   const M = p.w.TLShelfMenu, text = () => p.$('#offline .tlm-state').textContent, sw = () => p.$('#offline input');
   M.offline({ on: true, shared: 1048576, games: [g('a', true), g('b', false)] }); assert.equal(text(), 'On \u00b7 1 of 2 games saved');
@@ -70,11 +64,11 @@ test('menu: offline mode says on or off, and how much space it takes', { skip },
 test('the old Play offline page sends its links to the menu, a sync link with its code', () => {
   const js = /<script>(location\.replace[\s\S]*?)<\/script>/.exec(built('offline/index.html'))[1];
   const go = hash => { let to; new Function('location', js)({ hash, replace: x => { to = x; } }); return to; };
-  assert.equal(go(''), '../v2/index.html#menu'); assert.equal(go('#sync'), '../v2/index.html#menu'); assert.equal(go('#sync=abc'), '../v2/index.html#sync=abc');
+  assert.equal(go(''), '../#menu'); assert.equal(go('#sync'), '../#menu'); assert.equal(go('#sync=abc'), '../#sync=abc');
 });
 
 test('shelf: who is playing is beside the menu; adding, renaming, picking and deleting work, and the games follow', { skip }, () => {
-  const p = open('v2/index.html'), w = p.w || p.dom.window, d = w.document, $ = s => d.querySelector(s), P = w.TL.profiles, click = el => { assert.ok(el); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); };
+  const p = open('index.html'), w = p.w || p.dom.window, d = w.document, $ = s => d.querySelector(s), P = w.TL.profiles, click = el => { assert.ok(el); el.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); };
   const type = t => { $('.tlp-in').value = t; $('.tlm form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); };
   assert.match($('.tlp-btn').textContent, /Player 1/); assert.equal($('.tlm'), null, 'nobody is asked who they are');
   click($('.tlp-btn')); assert.match($('.tlm h2').textContent, /Who is playing/); assert.equal($('[data-do=delete]'), null, 'the only one cannot be deleted');
