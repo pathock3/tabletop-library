@@ -29,6 +29,7 @@ No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.j
 | `undo.test.js` | what each game says Undo may not take back (`undoStops`) |
 | `modules.test.js` | every rules module, each shown in use |
 | `tabletop.test.js` | the engine's table and touch, on the two sample games |
+| `camera.test.js` | the camera coming closer to a thing two screens share: it is in one spot on both, all the way |
 | `mat.test.js` | the mat that rolls out: the picture stands still, the roll stays at its edge |
 | `pixels.test.js` | the pixel painter: blocks, fades, shapes and their depth, small drawings, the same picture every time |
 | `sound.test.js` | the sounds: loudness and length, every name a game uses is there, every sound of its own is heard, Safari's interruptions, a tap for every touch |

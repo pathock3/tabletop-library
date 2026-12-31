@@ -64,6 +64,8 @@
        versus: { names, now, start(t, names) }   Play online, each on their own device: the game to start ({ players, options }, as go), from the main menu
                              (do: 'versus'). names: it shows the players' names; now: it has several seats to hand out (table.js, versus)
        settings, resets, tips, sounds, endSounds, autoMoves, split, frontMove     as in tabletop.js, "A table of the game's own"
+                             frontMove: { on: a key }: the main menu and the table both show that part (a map): a game opened from the menu, and the way back to it,
+                             is the camera coming closer to it, or drawing back (camera.js, near). t.comes: it is on its way; draw that part as the other screen has it
      }
    t, handed to all of them: { view, me, seats, names, mine, own, active, over, v (the screen's values), just (the move just made
    here, for this one drawing), W, H, ending } and
@@ -367,7 +369,7 @@
       pick(id, list) { picks[id] = list; },
       keep(name, d) { const x = store.json('look-' + name); return x === null ? d : x; }, save(name, v) { store.setJSON('look-' + name, v); },
       sound(n, x) { try { if (TL.sound && n) TL.sound.play(n, x); } catch (e) { /* sound never stops the game */ } },
-      speed: () => (o.speed ? o.speed() : 1), still: () => !!(reducedQ && reducedQ.matches) || (o.speed ? o.speed() : 1) < 0.1,
+      get comes() { return !!comes; }, speed: () => (o.speed ? o.speed() : 1), still: () => !!(reducedQ && reducedQ.matches) || (o.speed ? o.speed() : 1) < 0.1,
       piece: (x, zone) => pieceOf(x, { name: zone || '' }, {}, 0), fx: list => effects(list),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(),
       measure: (key, inside) => measured.measure(key, inside), ruler: look => measured.ruler(look), flicked: key => { const q = flicks.get(key); return !!q && q.done; }, rolled: id => rolls.has(id) && !tosses.some(q => q.id === id),
@@ -384,6 +386,8 @@
     t.library = look => (t.lib ? t.link('‹ Library', t.home, (look ? look + ' ' : '') + 't-lib') : null);
     // who made the game, and which version this is: the last line of every main menu, the same everywhere (the names are game.credits). A child of the screen itself; note: a line above it
     t.credits = note => ({ is: 'box', cls: 't-credits', kids: [{ is: 'box', look: 't-made', kids: game.credits }, { is: 'box', look: 't-made t-build', kids: t.build }, note ? { is: 'box', kids: note } : null] });
+    // the camera is on its way to this screen, closer to a thing it shares with the one before (t.comes): it is drawn as that one left it, nothing goes on by itself, and once the camera is there it is drawn again
+    let comes = null; function coming(ms) { const was = comes; clearTimeout(comes); comes = null; if (ms > 0 && !t.still()) comes = setTimeout(() => { comes = null; redraw(); }, ms); else if (was) redraw(); }
     const sync = f => Object.assign(t, { view: f.view || {}, me: f.viewer >= 0 ? f.viewer : f.mine && f.mine.length ? f.mine[0] : 0, viewer: f.viewer, seats: f.seats, names: f.names, mine: f.mine, own: f.own, active: f.active || [], bots: f.bots || {}, over: false });
 
     // ---- the drawing's side of a part ----
@@ -461,7 +465,7 @@
       if (S.drawn) S.drawn(t);
       if (film && !film.on && !telling) roll();
       if (later.length && !telling) { const list = later; later = []; effects(list); }
-      launch(); party(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling ? null : cue(t));
+      launch(); party(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling || comes ? null : cue(t));
       rest();
     }
     // the page brought in line with the parts as they are now
@@ -823,11 +827,11 @@
     if (S.pause && !o.front) doc.addEventListener('visibilitychange', rest);
     const onResize = () => redraw(); if (doc.defaultView) doc.defaultView.addEventListener('resize', onResize);
 
-    if (o.front) { if (landing) Object.assign(t.v, landing); landing = null; sync({ view: {}, viewer: 0, seats: 0, names: [], mine: [], own: -1 }); redraw(); }
+    if (o.front) { if (o.comes) coming(o.comes); if (landing) Object.assign(t.v, landing); landing = null; sync({ view: {}, viewer: 0, seats: 0, names: [], mine: [], own: -1 }); redraw(); }
     const me = {
       el: R, render, t, redraw, versus: S.versus ? names => S.versus.start(t, names) : null,
       above: (way, fresh) => Math.max(0, ...[...cams.values()].map(q => q.go[way](fresh))),          // the camera up from the table until all of it is in view ('rise'), or down to it ('land'): how long it takes (camera.js)
-      fx(list) { if (S.fx) S.fx(list, t); },
+      fx(list) { if (S.fx) S.fx(list, t); }, coming,
       holding: () => holding, paused: () => { try { return !!(S.paused && frame && S.paused(t)); } catch (e) { return false; } },
       pauseBefore(mv, seat) { if (!S.pauseBefore || !S.pauseBefore(mv, seat, t)) return false; holding = true; return true; },
       // whose turn it is, said by the table itself, until its `do: 'ready'` is touched

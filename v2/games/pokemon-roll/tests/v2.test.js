@@ -225,7 +225,7 @@ const his = n => { let s = TL.newGame(G, { seats: 1, seed: 851736128, options: {
 async function onPage(n, state) {
   const save = { app: 1, version: G.version, game: 'pokemon-roll-t1-abc', players: [{ kind: 'human', name: 'You' }], state: G.encode(state || his(n)) };
   const p = await page('pokemon-roll', { 'tl2-pokemon-roll-file:t1-abc:save': JSON.stringify(save) }); p.w.eval(`GAME_DATA.rules.starts = '${D.rules.starts === 'random' ? 'them' : D.rules.starts}'`); p.$ = q => p.d.querySelector('.is-table ' + q); p.say = () => (p.$('.status') || {}).textContent || '';
-  tap(p, p.d.querySelector('[data-key=go]')); await later(700); return p;
+  tap(p, p.d.querySelector('[data-key=go]')); await later(700); await until(() => p.$('.prail, .phead, .maptop')); await later(60); return p;          // (on the map the camera comes closer first)
 }
 const until = async (f, ms = 4000) => { for (const t = Date.now(); Date.now() - t < ms; await later(20)) if (f()) return true; return false; };
 
@@ -235,6 +235,18 @@ test('from the map into a battle, on the real page: the road closes, then the ba
     tap(p, p.$('[data-key=at-L2]')); let back = false; assert.ok(await until(() => { if (p.$('[data-key=placing]') && p.d.querySelector('.tl-cam-copy')) back = true; return p.$('[data-key=placing]'); }), 'the battle is on the table');
     await until(() => { if (p.d.querySelector('.tl-cam-copy')) back = true; }, 900); assert.ok(!back, 'no copy of the map over it');
     assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('a saved game: the camera comes closer to the map that is already there, nothing rolls out, and then those you have beaten are marked from left to right', { skip }, async () => {
+  const s = his(HIS.length); for (const id of ['B1', 'B2', 'B3', 'B4']) s.g.done[id] = true; s.g.notes = [];
+  const save = { app: 1, version: G.version, game: 'pokemon-roll-t1-abc', players: [{ kind: 'human', name: 'You' }], state: G.encode(s) }, p = await page('pokemon-roll', { 'tl2-pokemon-roll-file:t1-abc:save': JSON.stringify(save) }); p.$ = q => p.d.querySelector('.is-table ' + q);
+  try {
+    const rolls = [], animate = p.w.Element.prototype.animate; await later(300); p.w.Element.prototype.animate = function (k, o) { if (this.closest('.is-table') && this.classList.contains('mat-roll')) rolls.push(1); return animate.call(this, k, o); };
+    const marks = () => p.d.querySelectorAll('.is-table .place.done').length, seen = [];
+    tap(p, p.d.querySelector('[data-key=go]')); await later(500); assert.ok(p.$('[data-key=at-B1]'), 'the map'); assert.equal(marks(), 0, 'as the main menu has it'); assert.ok(!p.$('.maptop')); assert.ok(p.$('[data-key=at-B2] .lktag'));
+    tap(p, p.$('[data-key=at-B1]')); await later(60); assert.ok(p.$('[data-key=at-B1]'), 'a touch on the way in goes nowhere');
+    await until(() => { const n = marks(); if (seen[seen.length - 1] !== n) seen.push(n); return n === 4; }); assert.deepEqual(seen, seen.slice().sort()); assert.ok(seen.length > 2, 'one after another: ' + seen); await until(() => !p.$('[data-key=at-B2] .lktag')); assert.ok(p.$('.maptop')); assert.equal(rolls.length, 0, 'no fresh map'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 
@@ -254,7 +266,7 @@ test('your dice wait for a tap in every round, not only the first; a Pokémon ca
   const old = his(9); assert.ok(old.toRoll); delete old.toRoll; assert.ok(!G.viewFor(old, 0).waits); assert.ok(TL.apply(G, old, 0, { move: 'act', args: { a: { t: 'reroll', side: 0, all: true } } }).ok);
 });
 
-test('on the real page: Undo is in the menu, a first-time tip holds the dice, an attack flies as its own element, the deck flies off, a caught card stays gone', { skip, timeout: 60000 }, async t => {
+test('on the real page: Undo is in the menu, a first-time tip holds the dice, an attack flies as its own element, the deck flies off, a caught card stays gone', { skip, timeout: 120000 }, async t => {
   const undoRow = p => { tap(p, p.$('[data-key=menu]')); return p.$('[data-key=menu-undo]'); }, shutMenu = p => tap(p, [...p.d.querySelectorAll('.is-table button')].find(b => /^(Back|Close)/.test(b.textContent)) || p.$('.t-shade'));
   await t.test('Undo is the first row of the menu, on the map and in a fight, and never on the table', async () => {
     const p = await onPage(HIS.length); try {

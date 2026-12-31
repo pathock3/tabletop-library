@@ -174,8 +174,10 @@ const PokemonRollTable = (() => {
   // (on the main menu it lies under the buttons, as big as the room there; what does not fit runs off its edges)
   function road(t, g, menu) { const H = viewH(t), k = menu ? Math.max((t.W - 16) / K.W, Math.min(1, (H - (t.W > H ? 330 : t.W < 700 ? 480 : 490)) / K.H)) : H / K.H, high = Math.round(K.H * k); return { all: D.nodes.filter(shown(g)), high, k, h: K.H, w: K.W }; }
   function map(t, g, menu) {
+    // the camera comes closer to the map on the main menu, which knows of nobody beaten; then your road is filled in, from left to right (reveal)
+    const now = g, shows = menu ? null : reveal(t, g); if (shows) g = Object.assign({}, g, { done: shows.done, visitors: shows.left ? [] : g.visitors });
     const M = road(t, g, menu), { all, k, h, w } = M, guests = (g.visitors || []).map(id => E.visitorNode(id)).filter(Boolean);
-    const go = n => (menu ? {} : { run: t => visit(t, n) }), dealing = menu && t.v.deal !== false;
+    const go = n => (menu ? {} : { run: t => visit(t, n) }), dealing = menu && t.v.deal !== false && !t.comes;
     const tile = (id, look, [cx, cy], [tw, th], kids, o) => { const x = cx - tw / 2, y = cy - th / 2; return btn('', 'place ' + look, Object.assign({ key: 'at-' + id, kids, style: { left: x + 'px', top: y + 'px' }, _x: x, _y: y }, o)); };
     // a building: a roof in its own colour, the whole picture, and the name on a plate under it (a wild place is a pile of cards, so the two cannot be mistaken for each other)
     const house = (id, look, colour, picture, words, more, o) => tile(id, 'bld ' + look, K.SPOT[id] || K.at(node(id)), [BW, BH], [draw('roof', [colour, /visitor/.test(look)], 'roof'), box('bpic', picture), box('bname', words), /next/.test(look) ? box('bnow') : null, more], o);
@@ -185,25 +187,32 @@ const PokemonRollTable = (() => {
       const open = E.unlocked(g, n), done = n.kind !== 'loc' && g.done[n.id];
       if (n.kind === 'loc') return tile(n.id, 'deck' + (open ? '' : ' lock'), K.at(n), [DW, DH], [deck(n.loc, DW), open ? null : lock(n), info(n, 'What is left in this deck')], Object.assign({ label: n.name + ', ' + E.deckSize(g, n.loc) + ' cards' }, go(n)));
       const hid = !!slotOf(n) && secret(g, n);
-      return house(n.id, (open ? '' : 'lock') + (done ? ' done' : '') + (open && !done ? ' next' : ''), hid ? '#78909c' : n.color || '#78909c', draw('trainer', [n.id, n.color || '#78909c', hid]), hid ? '???' : n.name, [open || done ? null : lock(n), done ? box('ck', draw('done')) : null, info(n, hid ? 'Who could this be?' : 'Their team')], Object.assign({ label: hid ? 'A mystery opponent' : n.name }, go(n)));
+      return house(n.id, (open ? '' : 'lock') + (done ? ' done' : '') + (open && !done ? ' next' : ''), hid ? '#78909c' : n.color || '#78909c', draw('trainer', [n.id, n.color || '#78909c', hid]), hid ? '???' : n.name, [open || done ? null : lock(n), done ? box('ck', draw('done'), { key: 'ck-' + n.id, enter: shows ? STAMP : undefined }) : null, info(n, hid ? 'Who could this be?' : 'Their team')], Object.assign({ label: hid ? 'A mystery opponent' : n.name }, go(n)));
     }).filter(Boolean);
     // it opens where you were last (while there is something to do there), else at the next leader
-    const last = t.v.last && (/^V_/.test(t.v.last) ? guests.find(n => n.id === t.v.last) : all.find(n => n.id === t.v.last && !g.done[n.id])), next = last || all.find(n => n.kind === 'boss' && !g.done[n.id] && E.unlocked(g, n)), opensAt = next ? Math.max(0, Math.min(w * k - t.W, (K.SPOT[next.id] || K.at(next))[0] * k - t.W / 2)) : 0;
+    const last = t.v.last && (/^V_/.test(t.v.last) ? guests.find(n => n.id === t.v.last) : all.find(n => n.id === t.v.last && !now.done[n.id])), next = last || all.find(n => n.kind === 'boss' && !now.done[n.id] && E.unlocked(now, n)), opensAt = next ? Math.max(0, Math.min(w * k - t.W, (K.SPOT[next.id] || K.at(next))[0] * k - t.W / 2)) : 0;
     // the map rolls out over the table, and what stands on it is put down behind the roll; what you have done then lights up
-    const off = Math.round(Math.max(0, Math.min(w * k - (t.W - 16), (menu ? 780 : 0) * k - (t.W - 16) / 2))), left = (menu ? off : opensAt) / k, mat = TL.mat({ w, h, key: 'roads', from: left, to: left + t.W / k, roll: 110 }), ms = 900, delay = menu ? 250 : 120, move = !menu || dealing; let won = 0;
+    const off = Math.round(Math.max(0, Math.min(w * k - (t.W - 16), (menu ? 780 : 0) * k - (t.W - 16) / 2))), left = (menu ? off : opensAt) / k, mat = TL.mat({ w, h, key: 'roads', from: left, to: left + t.W / k, roll: 110 }), ms = 900, delay = menu ? 250 : 120, move = menu ? dealing : !t.v.near; let won = 0;
     if (move) for (const x of tiles) {
       const after = mat.at(x._x, ms, delay), seen = x._x > left - BW && x._x < left + t.W / k; if (!seen) continue; const done = !menu && / done/.test(x.look) ? won++ : -1, fall = [{ transform: 'translateY(-110px) scale(1.3)', opacity: 0 }, { transform: 'translateY(0) scale(1)', opacity: 1, offset: done < 0 ? .7 : .4 }, { transform: 'scale(1.05,.95)', offset: done < 0 ? .82 : .5 }];
       x.enter = { keys: fall.concat(done < 0 ? [{ transform: 'none', opacity: 1 }] : [{ transform: 'none', offset: .6 }, { transform: 'scale(1.16) rotate(-3deg)', offset: .8 }, { transform: 'none', opacity: 1 }]), ms: done < 0 ? 420 : 760, delay: after + Math.round(x._y / h * 160), ease: 'ease-out' };
     }
     const routes = box('routes', draw('routes', [Object.keys(g.done).filter(id => g.done[id]).map(id => (node(id).elite ? 'E' : id))]), { key: 'routes', enter: move ? { keys: [{ opacity: 0 }, { opacity: 1 }], ms: 350, delay: delay + ms * .8, ease: 'ease' } : undefined });
-    const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + (menu || t.H >= 500 ? 0 : 120) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [mat.parts([draw('kanto')], move ? { ms, delay } : {}), routes, tiles], { style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
+    const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + (menu || t.H >= 500 ? 0 : 120) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [mat.parts([draw('kanto')], move ? { ms, delay } : {}), routes, tiles], { key: 'kanto', style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
     if (menu) return box('mapwrap mmapbox', box('mmin', inner, { style: { left: -off + 'px' } }), { style: { height: M.high + 'px' } });
-    return [box('top maptop', [box('topl'), box('topr', [myPile(t, g), t.menuButton('ib mbtn', { open: 'menu', key: 'menu' })])], { key: 'top' + (t.v.trip || 0), enter: { keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 400, delay: 250, ease: 'ease' } }),
+    return [t.comes ? null : box('top maptop', [box('topl'), box('topr', [myPile(t, g), t.menuButton('ib mbtn', { open: 'menu', key: 'menu' })])], { key: 'top' + (t.v.trip || 0), enter: { keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 400, delay: 250, ease: 'ease' } }),
       { is: 'scroll', look: 'mapwrap', key: 'road' + (t.v.trip || 0), kids: inner, side: { at: opensAt } }];
+  }
+  const STAMP = { ms: 420, ease: 'cubic-bezier(.2,1.5,.4,1)', keys: [{ transform: 'scale(2.6) rotate(-30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }] };
+  // a saved game, opened: whom you have beaten, in the order of the road, up to where the filling in has come (v.show: how many steps of it; null: all of it is there)
+  function reveal(t, g) {
+    const v = t.v; if (v.show == null && !t.comes) return null; const at = v.show || 0, x = n => (K.SPOT[n.id] || K.at(n))[0], order = D.nodes.filter(n => g.done[n.id]).sort((a, b) => x(a) - x(b));
+    const m = t.at('roads'), left = m && m.w && !t.comes ? (m.w / 2 - m.x) / (m.w / K.W) - BW : -1e9, near = order.filter(n => x(n) >= left), far = order.length - near.length, by = Math.max(1, Math.ceil(near.length / 8));          // (what lies further back than the screen shows is there at once)
+    const n = t.comes || !at ? 0 : Math.min(order.length, far + at * by); return { done: Object.fromEntries(order.slice(0, n).map(q => [q.id, g.done[q.id]])), left: order.length - n };
   }
   // you picked a place: it rises, everything else is swept away, and the map rolls up; the table is free for the fight
   function visit(t, n) {
-    const g = t.view.g;
+    const g = t.view.g; if (t.comes) return; t.v.show = null;
     if (slotOf(n) && secret(g, n)) return t.toast(n.final ? 'A mystery opponent: beat Lance first' : 'A mystery opponent: beat Giovanni first');
     if (!E.unlocked(g, n)) return t.toast(needs(g, n));
     if (n.kind !== 'loc' && n.kind !== 'visitor' && g.done[n.id]) return t.toast('You already beat them!');
@@ -773,7 +782,7 @@ const PokemonRollTable = (() => {
 
   // ---------------- what stands over the table for a while ----------------
   function news(t, g) {          // who has come, or what was spotted: read once
-    const n = g.notes[0]; if (!n || g.phase !== 'map') return null; const seen = { run: t => t.play({ move: 'clearnote' }) }, page = (banner, picture, words, go) => box('sheet', [box('banner', banner), picture, words, btn(go, 'btn big', seen)], Object.assign({ key: 'news', self: true }, seen));
+    const n = g.notes[0]; if (!n || t.comes || t.v.show != null || g.phase !== 'map') return null; const seen = { run: t => t.play({ move: 'clearnote' }) }, page = (banner, picture, words, go) => box('sheet', [box('banner', banner), picture, words, btn(go, 'btn big', seen)], Object.assign({ key: 'news', self: true }, seen));
     if (n.startsWith('visitor:')) { const d = D.specials.defs[n.slice(8)]; return d ? page(d.name + ' is here!', pic(who(d.art), 'pix s224'), box('newsline', d.say || ''), `Go see ${d.name}!`) : null; }
     if (n === 'rivals') { const f = node(g.final || 'F2'); return page(f.name + ' is here!', box('rowof', pic(who(f.id), 'pix s150')), box('newsline', `You beat the Elite Four! ${f.name} heard and came to challenge you. ${f.name} is waiting on the Indigo Plateau.`), `Go see ${f.name}!`); }
     if (!n.startsWith('legend:')) return null; const c = C[n.slice(7)];
@@ -792,7 +801,7 @@ const PokemonRollTable = (() => {
     roll: 'Now tap anywhere to roll the dice for the next round.',
     end: 'Win by knocking out every card on their side. A round is played from left to right, and a card at 0 health is out when the round ends.',
   };
-  const vars = () => ({ sel: null, psel: null, die: null, msel: null, returning: false, slide: null, tweak: null, gsw: null, swap: null, picked: null, sure: null, noAuto: false, play: null, take: null, n: 0, due: 'start', thrown: null });
+  const vars = () => ({ sel: null, psel: null, die: null, msel: null, returning: false, slide: null, tweak: null, gsw: null, swap: null, picked: null, sure: null, noAuto: false, play: null, take: null, n: 0, due: 'start', thrown: null, show: null, near: false });
   const theirs = b => !!b && ((b.stage === 'place' && b.pl && b.pl.side === 1) || (b.stage === 'match' && b.mt && b.mt.side === 1));
   // a lone card with a lone spot goes down by itself (unless you took it back, or it is weak to what it would face); with several spots it is already picked
   function lone(t, b) { if (!b || b.stage !== 'place' || !b.pl || b.pl.side !== 0 || b.pl.optional || t.v.noAuto) return null; const h = E.handOf(b, 0); if (h.length !== 1) return null; const k = handId(h[0]), s = E.slotsFor(b, 0); return { k, spot: s.length === 1 && !(s[0].join != null && weakTo(b, h[0].id, s[0].join)) ? s[0] : null }; }
@@ -803,7 +812,7 @@ const PokemonRollTable = (() => {
   return {
     css: typeof PokemonRollTheme === 'undefined' ? '' : PokemonRollTheme, art: A.art, vars, toast: 2400,
     carry: KEPT.map(k => ['look-' + k, store.prefix + k, 'pokemon-roll-' + k]),
-    front, sheets,
+    front, sheets, frontMove: { on: 'kanto' },
     screen(t) {
       const g = t.view.g; if (!g) return null; const sig = t.v.sig && !t.marked('sig') ? t.v.sig : null;
       return t.screen([box('app', g.phase === 'map' ? map(t, g) : g.phase === 'battle' ? fight(t, g) : g.phase === 'result' ? result(t, g) : g.phase === 'won' ? champion(t, g) : null, { key: 'view' }), news(t, g), sig ? oakSays(who(sig.art), sig.name, '“' + sig.line + '”', { run: t => { t.v.sig = null; } }) : null]);
@@ -849,11 +858,12 @@ const PokemonRollTable = (() => {
       if (b && mv.move === 'act' && b.entered && b.entered.length) { const k = g.turn + ':' + b.round + ':' + JSON.stringify(b.entered); if (v.entered !== k) { v.entered = k; for (const x of b.entered.slice(was && was.round === b.round ? (was.entered || []).length : 0)) t.mark('in-' + unitKey(g, x.u), '', 1500, x.n); } }
       if (a.t !== 'rollseen' && !v.play) v.due = v.due === 'round' ? 'round' : 'move'; readyUp(t);
     },
-    fresh(t) { t.film(null); t.v.swept = false; const { deal, n } = t.v; Object.assign(t.v, vars(), { n: (n || 0) + 1, deal: t.view.g && t.view.g.phase === 'map' ? deal : true, resFor: null, sig: null }); if (t.view.g) { record(t.view.g); readyUp(t); } },
+    fresh(t) { t.film(null); t.v.swept = false; const { deal, n } = t.v; Object.assign(t.v, vars(), { n: (n || 0) + 1, deal: t.view.g && t.view.g.phase === 'map' ? deal : true, resFor: null, sig: null, show: t.comes && t.view.g && t.view.g.phase === 'map' ? 0 : null }); t.v.near = t.v.show === 0; if (t.view.g) { record(t.view.g); readyUp(t); } },
     // what goes on by itself: their cards one at a time, a lone card of yours, the cards that come one by one, the next round
     cue(t) {
       const g = t.view.g, b = g && g.phase === 'battle' ? g.battle : null, v = t.v; if (!g) return null; const s = coming(t);
       if (s) return { key: s.key + s.shown, ms: s.ms, run: t => { t.v.seq = { key: s.key, shown: s.shown + 1 }; } };
+      if (v.show != null) return { key: 'show' + v.show, ms: v.show ? 190 : 120, run: t => { t.v.show = reveal(t, g).left ? t.v.show + 1 : null; } };
       if (!b || !t.drives) return null;
       if (theirs(b)) return { key: 'their' + v.n, ms: b.starts === 1 && !b.firstChosen ? 1900 : 650, move: { move: 'their' } };
       const q = lone(t, b); if (q && q.spot) return { key: 'lone' + v.n, ms: 450, run: t => act(t, Object.assign({ t: 'place', side: 0, uid: q.k }, q.spot)) };

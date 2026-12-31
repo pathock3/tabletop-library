@@ -482,9 +482,9 @@
       screen = 'start'; stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
       const up = ownFront && screen0 === 'table' && isAbove() && !splitOn(); if (up) table.redraw();          // (without the menu that was open)
       const upMs = up ? table.above('rise') : 0;
-      if (ownFront && screen0 === 'table' && TL.camera && !up) TL.camera.move(splitOn() ? splitBox : table.el, () => curFront, { how: 'pan', dx: 0, dy: -1 }, camOpts);          // (the front screen is above the table: the camera goes up to it)
+      const near = ownFront && screen0 === 'table' && !up && nearTo(table.el); if (ownFront && screen0 === 'table' && TL.camera && !up) TL.camera.move(splitOn() ? splitBox : table.el, () => curFront, { how: near ? 'near' : 'pan', on: OWN.frontMove && OWN.frontMove.on, dx: 0, dy: -1 }, camOpts);          // (the front screen is above the table: the camera goes up to it)
       if (!upMs) table.el.style.display = 'none'; splitBox.style.display = 'none'; shell.showMenuButton(false);
-      const front = ownFront ? ownStart() : shell.start(startOpts());
+      const front = ownFront ? ownStart(near) : shell.start(startOpts());
       if (upMs) {          // the front screen is the table from above: the camera goes up until the whole table is in view, and it comes over that
         const F = curFront; if (F && F.animate) F.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: upMs, easing: 'linear' });
         setTimeout(() => { if (screen === 'start') table.el.style.display = 'none'; }, upMs);
@@ -514,17 +514,20 @@
     }
     const isAbove = () => !!(OWN && OWN.camera && OWN.camera.above && table.above);
     const camOpts = { reduced: () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) };
-    function ownStart() {
+    // a thing the front screen and the table both show (frontMove: { on: its key }, such as a map): the camera comes closer to it, and draws back, instead of going from one screen to the other
+    const nearTo = e => (TL.camera && e.animate && !splitOn() && !camOpts.reduced() && OWN.frontMove && OWN.frontMove.on && e.querySelector(`[data-key="${OWN.frontMove.on}"]`) ? TL.camera.NEAR_MS : 0);
+    function ownStart(near) {
       const F = doc.createElement('div'); F.className = 'tl-front'; F.style.cssText = 'position:absolute;inset:0;z-index:50;'; el.appendChild(F);
       openCampaign();
       curFront = F;
       // the saved game, read for a front screen's Continue (its state as the game keeps it, its players), or null
       const savedGame = () => { const r = readSave(savedText()); return r.ok ? { state: r.state, players: r.x.players, over: G.isOver(r.state) } : null; };
       const ctx = { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], files: files ? filesFor() : null };
-      const asked = new Promise(resolve => { frontTable = TL.scene.create(F, { game: G, front: ctx, resolve, onMenu: id => openMenu(id) }); });
+      const asked = new Promise(resolve => { frontTable = TL.scene.create(F, { game: G, front: ctx, resolve, comes: near, onMenu: id => openMenu(id) }); });
       return asked.then(c => {
         if (isAbove() && !c.split) { TL.camera.move(F, () => (screen === 'table' ? (table.above('land', c.action !== 'continue'), table.el) : null), { how: 'fade' }, camOpts); F.remove(); curFront = null; return c; }          // (down from above to where you are)
-        if (TL.camera && OWN.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: 'pan', dx: 0, dy: 1 }, camOpts); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
+        const ms = c && c.camera ? 0 : nearTo(F); if (ms) table.coming(ms);
+        if (TL.camera && OWN.frontMove !== false) TL.camera.move(F, () => (screen === 'table' ? (splitOn() ? splitBox : table.el) : null), (c && c.camera) || { how: ms ? 'near' : 'pan', on: OWN.frontMove && OWN.frontMove.on, dx: 0, dy: 1 }, Object.assign({ lost: () => table.coming(0) }, camOpts)); F.remove(); curFront = null; return c; });          // (down from the front screen to the table)
     }
     // ---- the menu ----
     // One menu per game (Patrick, 2026-12-25). A game with its own menu lists these rows in it (t.menu, scene.js: TL.menu.items,

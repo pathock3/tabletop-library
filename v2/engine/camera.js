@@ -22,13 +22,15 @@
      cam.rise() -> ms, cam.land(fresh)     the same with nothing else moving: the front screen comes and goes over the table
                                  (app.js: table.camera.above in a game's layout). fresh: a new game, nothing has been seen yet
    TL.camera.move(oldEl, newEl, how, o)   the same moves between two elements (the front screen and the table)
-   Moves: pan, sweep, rise, land, dive, surface, zoom, wipe, thump, wipe-thump, fade, cut. Reduced motion: a short fade. Speed 0: cut.
+   One more only move() has: { how: 'near', on: key, dx, dy }: both screens show the same thing (a map: the part with that key in each), and it stays that one
+   thing on the table while the camera comes closer to it, or draws back; what stands round it goes, or comes. A screen without it: a pan by dx, dy (and o.lost()).
+   Moves: near, pan, sweep, rise, land, dive, surface, zoom, wipe, thump, wipe-thump, fade, cut. Reduced motion: a short fade. Speed 0: cut.
    ===================================================================== */
 (function (root) {
   'use strict';
   const TL = root.TL || (root.TL = {});
-  const MOVES = ['pan', 'sweep', 'rise', 'land', 'dive', 'surface', 'zoom', 'wipe', 'thump', 'wipe-thump', 'fade', 'cut'];
-  const BASE_MS = 520;
+  const MOVES = ['near', 'pan', 'sweep', 'rise', 'land', 'dive', 'surface', 'zoom', 'wipe', 'thump', 'wipe-thump', 'fade', 'cut'];
+  const BASE_MS = 520, NEAR_MS = 1400;
   const sign = n => (n > 0 ? 1 : n < 0 ? -1 : 0);
   const doc = () => root.document;
   const canAnimate = el => !!(el && typeof el.animate === 'function');
@@ -108,11 +110,33 @@
     if (copy) { keepOrigin(copy); copy.style.zIndex = how === 'wipe' || how === 'wipe-thump' || how === 'fade' ? 3 : 1; }
     const liveZ = live.style.zIndex, livePos = live.style.position, liveOrigin = live.style.transformOrigin;
     keepOrigin(live);
-    if (how === 'thump' || how === 'pan' || how === 'sweep' || how === 'land' || (how === 'rise' && copy) || how === 'dive' || how === 'zoom') { if (!livePos && root.getComputedStyle && root.getComputedStyle(live).position === 'static') live.style.position = 'relative'; live.style.zIndex = 2; }
+    if (how === 'thump' || how === 'pan' || how === 'sweep' || how === 'land' || (how === 'rise' && copy) || how === 'dive' || how === 'zoom' || how === 'near') { if (!livePos && root.getComputedStyle && root.getComputedStyle(live).position === 'static') live.style.position = 'relative'; live.style.zIndex = 2; }
     live._hold = { position: live.style.position, zIndex: live.style.zIndex, transformOrigin: live.style.transformOrigin };          // (a redraw while it moves leaves these as they are: scene.js, morph)
     let total = D;
+    if (how === 'near' && (!copy || !mv.old || !mv.now || turned(live))) how = 'fade';
     if (how === 'fade') { if (copy) an(copy, [{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 160 : Math.round(D * 0.7), easing: 'ease-out', fill: 'forwards' }); total = reduced ? 160 : D * 0.7; }
-    else if (how === 'pan') {
+    else if (how === 'near') {
+      // a: where the thing they share lies on the screen left behind, b: on this one. Both screens go along with it, so it is in one spot, at one size, on the two of them all the way
+      const z = R, at = e => { const r = e.getBoundingClientRect(); return { x: r.left - z.left, y: r.top - z.top, w: r.width || 1 }; }, a = at(mv.old), b = at(mv.now), closer = b.w >= a.w;
+      const go = (p, q) => { const s = q.w / p.w; return `translate(${q.x - s * p.x}px, ${q.y - s * p.y}px) scale(${s})`; }, still = 'translate(0px, 0px) scale(1)', opts = { duration: NEAR_MS, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' };
+      // what stands round it on a screen: everything beside it and beside what it is in
+      const round = (part, top) => { const l = []; for (let e = part; e && e !== top; e = e.parentElement) for (const q of e.parentElement.children) if (q !== e) l.push(q); return l; };
+      an(live, [tf(live, go(b, a)), tf(live, still)], opts); an(copy, [tf(copy, still), tf(copy, go(a, b))], opts);
+      const shows = e => Number(root.getComputedStyle(e).opacity);
+      // of the screen left behind only the thing itself is left, as far as it goes; the table under it all stays where it is (what the outermost thing it lies on is painted with)
+      const up = (part, top) => { const l = []; for (let e = part.parentElement; e; e = e === top ? null : e.parentElement) l.push(e); return l; }, painted = q => q.backgroundImage !== 'none' || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(q.backgroundColor);
+      const top = closer ? copy : live, wood = up(closer ? mv.old : mv.now, top).map(e => root.getComputedStyle(e)).filter(painted).pop();
+      if (wood) { const g = doc().createElement('div'); g.className = 'tl-cam-tile'; g.dataset.fx = '1'; Object.assign(g.style, { left: live.offsetLeft + 'px', top: live.offsetTop + 'px', width: live.offsetWidth + 'px', height: live.offsetHeight + 'px', zIndex: 0 }); for (const k of ['Color', 'Image', 'Size', 'Position', 'Repeat']) g.style['background' + k] = wood['background' + k]; live.parentNode.insertBefore(g, live); tiles.push(g); }
+      for (const e of round(mv.old, copy)) an(e, [{ opacity: shows(e) }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+      for (const e of up(mv.old, copy)) if (e.scrollLeft || e.scrollTop) for (const q of e.children) q.style.translate = `${-e.scrollLeft}px ${-e.scrollTop}px`;          // (no longer cut off, it no longer scrolls either)
+      for (const e of up(mv.old, copy)) for (const [k, v] of [['overflow', 'visible'], ['background', 'none'], ['box-shadow', 'none'], ['border-color', 'transparent'], ['clip-path', 'none']]) e.style.setProperty(k, v, 'important');
+      if (closer) an(live, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'linear' });
+      else {
+        copy.style.zIndex = 3; an(copy, [{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0, offset: 0.75 }, { opacity: 0 }], { duration: NEAR_MS, easing: 'linear', fill: 'forwards' });
+        for (const e of round(mv.now, live)) an(e, [{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: shows(e) }], { duration: NEAR_MS, easing: 'linear' });
+      }
+      total = NEAR_MS;
+    } else if (how === 'pan') {
       const dx = mv.dx || 0, dy = mv.dy || 0;
       // the table's own surface goes along under both screens, so it reads as one table
       if (o.surface && copy) for (const [el, k] of [[copy, 0], [live, 1]]) {
@@ -232,17 +256,20 @@
   function move(oldEl, newEl, how, o = {}) {
     if (!oldEl || !newEl || !oldEl.parentNode) return;          // (newEl: the element, or a function that gives it once it exists)
     const mv = typeof how === 'object' && how ? how : { how: how || 'fade' };
-    const copy = freeze(oldEl), host = oldEl.parentNode;
+    const part = e => (mv.how === 'near' && e.querySelector ? e.querySelector(`[data-key="${mv.on}"]`) : null), shared = part(oldEl);
+    if (shared) shared.dataset.camOn = '1'; const copy = freeze(oldEl), host = oldEl.parentNode; if (shared) delete shared.dataset.camOn;
     const go = () => {
       const to = typeof newEl === 'function' ? newEl() : newEl;
       if (!to || !to.isConnected || !to.offsetWidth) return;
       copy.style.position = 'absolute'; copy.style.left = '0'; copy.style.top = '0'; copy.style.right = '0'; copy.style.bottom = '0'; copy.style.zIndex = 60;
       host.appendChild(copy);
       for (const n of copy.querySelectorAll('[data-cam-scroll]')) { const [t, l] = n.dataset.camScroll.split(',').map(Number); n.scrollTop = t; n.scrollLeft = l; }
-      play(to, copy, mv, o);
+      const now = part(to), near = mv.how !== 'near' ? mv : shared && now ? Object.assign({}, mv, { old: copy.querySelector('[data-cam-on]'), now }) : Object.assign({}, mv, { how: 'pan' });
+      if (near.how !== mv.how && o.lost) o.lost();
+      play(to, copy, near, o);
     };
     if (root.requestAnimationFrame) root.requestAnimationFrame(go); else setTimeout(go, 16);
   }
 
-  TL.camera = { create, move, decide, MOVES };
+  TL.camera = { create, move, decide, MOVES, NEAR_MS };
 })(typeof window !== 'undefined' ? window : globalThis);
