@@ -31,4 +31,6 @@ An auction and then a battle, for 2 to 6, by Patrick (July 2023; playtester Emil
 
 ## What the computers say (December 27, 2026)
 
-The seat does not matter. The middle price is 10 with two players and 16 with six; there are 8 to 16 battles. Hard thinks every battle through to the end and beats Mediums nearly always (40 of 40 at a table of four, 33 of 40 with two); Medium beats three Easy ones 57 times in 80.
+The seat does not matter. The middle price is 10 with two players and 16 with six; there are 8 to 16 battles. Hard thinks every battle through to the end.
+
+**The levels, evened out December 31, 2026 (Claude's overnight review):** the step from Medium to Hard was a cliff, so Medium now looks ahead too (a little), and Easy blunders less. Hard against three Mediums wins 49 games in 100 (it was 91; 25 is an even share), Hard against one Medium 64 (91), Medium against three Easy ones 89 (73).

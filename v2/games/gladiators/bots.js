@@ -1,6 +1,6 @@
 /* =====================================================================
    GLADIATORS: the computer players. Bidding: every monster is a life, a strong one a better one (TL.house.think does the bidding). In battle everything is known, since
-   the monsters were bought in the open: Easy and Medium go by simple sense, Hard also plays the battle on in its head, for every monster it could play.
+   the monsters were bought in the open: Easy goes by simple sense; Medium plays the game on in its head once for every monster it could play, Hard forty times.
    ===================================================================== */
 const ArenaBots = (() => {
   const E = ArenaRules, D = GAME_DATA, copy = x => JSON.parse(JSON.stringify(x));

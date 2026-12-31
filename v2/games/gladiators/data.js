@@ -17,8 +17,8 @@ const GAME_DATA = {
   bids: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   hand: 3, limit: 5, pay: 2, queue: 2, max: 19,
   reveals: 3,          // so many times a tie for the first turn is fought out; then lots are drawn
-  sharp: { easy: .4, medium: .7, hard: .95 }, bold: { easy: .7, medium: 1, hard: 1.2 },          // how well each level judges what a monster is worth, and how freely it spends
-  rollouts: { easy: 0, medium: 0, hard: 40 }, slips: { easy: .5, medium: .1, hard: 0 },          // in battle: games played on in its head for each monster; how often it just plays any
+  sharp: { easy: .4, medium: .8, hard: .95 }, bold: { easy: .8, medium: 1.1, hard: 1.2 },          // how well each level judges what a monster is worth, and how freely it spends
+  rollouts: { easy: 0, medium: 1, hard: 40 }, slips: { easy: .35, medium: .1, hard: 0 },          // in battle: games played on in its head for each monster; how often it just plays any
   names: ['Maximus', 'Flamma', 'Spike', 'Xena', 'Titus'],
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = GAME_DATA;
