@@ -328,3 +328,16 @@ test('Recycler counts a discarded Comeback Kit; untapping all your cards wakes t
   use(st, 'Snack Raccoon'); assert.equal(Dig.actions(st).length, 0); Dig.useConsumable(st, st.cons[0]);
   use(st, 'Snack Raccoon'); assert.deepEqual(Dig.actions(st).map(a => a.card.name), ['Wake-Up Rooster']);
 });
+
+test('Time Turner and Good Fortune: you choose which cards come back', () => {
+  for (const [name, args, check] of [
+    ['Time Turner', d => ({ pick: d[0].uid }), st => assert.equal(st.mine[0].name, 'Med Kit')],
+    ['Good Fortune', d => ({ pick: [d[0].uid] }), st => { assert.ok(st.mine.some(c => c.name === 'Med Kit')); assert.equal(st.discard.filter(c => c.type === 'Immediate').length, 2); }]]) {
+    let s = toDig(5); const me = Match.human(s.m);
+    me.dig = Object.assign(mineOf([name, 'Geode'], { digs: 1, discard: ['Med Kit', 'Rockslide', 'Lunchbox'] }), { board: me.dig.board });
+    s = G.decode(JSON.parse(JSON.stringify(G.encode(s))));
+    const st = Match.human(s.m).dig, moves = TL.legalMoves(G, s, 0).filter(m => m.args && m.args.t === 'cons');
+    assert.equal(moves.length, name === 'Time Turner' ? 3 : 1);
+    s = dig(s, Object.assign({ t: 'cons', uid: st.cons[0].uid, op: moves[0].args.op }, args(st.discard))); check(Match.human(s.m).dig);
+  }
+});

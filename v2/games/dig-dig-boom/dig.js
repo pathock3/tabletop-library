@@ -373,6 +373,7 @@ const Dig = (() => {
       case 'whenKept': break;                             // only matters in Prep (Booster Pack)
     }
   }
+  const immediates = st => st.discard.filter(c => c.type === 'Immediate');          // (the last one is on top)
   const lastIndex = (arr, fn) => { for (let i = arr.length - 1; i >= 0; i--) if (fn(arr[i])) return i; return -1; };
   // A card that looks at your Mine shows you what it saw: a pop-up with those cards and what came of it (the Mine itself may be shuffled again straight after).
   const peek = (st, src, cards, note, tags) => { st.peekN = (st.peekN || 0) + 1; st.peek = { n: st.peekN, src: String(src), cards: cards.map((c, i) => ({ id: c.id, uid: c.uid, tag: tags ? tags[i] : (cards.length > 1 ? String(i + 1) : '') })), note }; };
@@ -737,7 +738,7 @@ const Dig = (() => {
         break;
       }
       case 'finisher': { f.finisherUsed = true; f.finisher = c; f.phase = 'before'; f.again = true; discard = false; keep = true; log(st, 'effect', `${src}: you roll once more`); break; }
-      case 'goodFortune': { const moved = []; for (let k = 0; k < ab.a; k++) { const i = lastIndex(st.discard, x => x.type === 'Immediate'); if (i < 0) break; moved.push(st.discard.splice(i, 1)[0]); } st.mine.push(...moved); shuffle(st, st.mine); st.known = 0; log(st, 'effect', `${src}: ${moved.map(x => x.name).join(', ')} shuffled into your Mine`); break; }
+      case 'goodFortune': { const moved = [], take = opt.pick && opt.pick.length ? opt.pick.slice(0, ab.a) : null; for (let k = 0; k < (take ? take.length : ab.a); k++) { const i = take ? st.discard.findIndex(x => x.uid === take[k] && x.type === 'Immediate') : lastIndex(st.discard, x => x.type === 'Immediate'); if (i < 0) break; moved.push(st.discard.splice(i, 1)[0]); } st.mine.push(...moved); shuffle(st, st.mine); st.known = 0; log(st, 'effect', `${src}: ${moved.map(x => x.name).join(', ')} shuffled into your Mine`); break; }
       case 'luck': {
         if (f.result >= ab.min) {
           const want = opt.die === undefined ? R.die : clamp(Math.round(opt.die), 1, R.die), rv = rollValue(st, f, want, 0, {}, false);
@@ -1012,5 +1013,5 @@ const Dig = (() => {
     return true;
   }
   const autoFace = autoBattle;
-  return { save, load, compile, supported, parseEffects, parseOngoing, parseConsumable, start, clone, can, pledge, canPledge, dig, chooseDug, roll, reroll, rerollNow, planGrit, spendGrit, gritUseful, defeatReady, useDefeat, useAllDefeat, gritLeft, gritAfterCost, eligible, trigger, triggerFully, triggerAll, unmetFor, face, autoFace, autoBattle, usable, useConsumable, actions, useAction, mayUse, planBoost: st => (st.fight ? planBoost(st, st.fight) : 0), useMod, bank, chooseClone, cloneTargets, peekBonus, maxNextDamage, dynamic, hold, score, result, makeRng, shuffle, flag, previewDamage, isNumbered, refreshPet };
+  return { immediates, save, load, compile, supported, parseEffects, parseOngoing, parseConsumable, start, clone, can, pledge, canPledge, dig, chooseDug, roll, reroll, rerollNow, planGrit, spendGrit, gritUseful, defeatReady, useDefeat, useAllDefeat, gritLeft, gritAfterCost, eligible, trigger, triggerFully, triggerAll, unmetFor, face, autoFace, autoBattle, usable, useConsumable, actions, useAction, mayUse, planBoost: st => (st.fight ? planBoost(st, st.fight) : 0), useMod, bank, chooseClone, cloneTargets, peekBonus, maxNextDamage, dynamic, hold, score, result, makeRng, shuffle, flag, previewDamage, isNumbered, refreshPet };
 })();

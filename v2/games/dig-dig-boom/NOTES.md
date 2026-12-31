@@ -112,6 +112,8 @@ Every card was played in a Mine built for it and read against its words. No card
 - **Sneak Attack** stopped after one card when that was the Cloning Machine: it digs both, then the Machine is placed.
 - **Old Map, Stink Bomb, Crystal Ball, Fuzzy Radar**: cards you had already seen on top of your Mine went face down again.
 - **Recycler** gives its Grit for a Comeback Kit too (it is discarded, then goes under the Mine). **Refresh Elixir** and **Encore Parrot** untap a used Wake-Up Rooster ("all your Ongoing cards").
+- **Time Turner** and **Good Fortune** let you choose which Immediate cards come back from your discard pile (they always took the top ones). With no real choice they work at once, as before.
+- A Cloning Machine that turns up in the middle of a battle (Magpie doing Crystal Ball, say) asks for its place there and then.
 
 ## To consider when revising
 

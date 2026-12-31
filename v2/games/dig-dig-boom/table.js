@@ -161,13 +161,14 @@ const DigDigBoomTable = (() => {
     usedefeat: (x, d) => { const c = findCard(x, d.uid); dig(x, { t: 'defeat', uid: d.uid }, () => Dig.useDefeat(x.st, c)); }, usemod: (x, d) => { const c = findCard(x, d.uid); dig(x, { t: 'mod', uid: d.uid }, () => Dig.useMod(x.st, c)); }, dugchoose: (x, d) => dig(x, { t: 'choose', v: d.v }, () => Dig.chooseDug(x.st, d.v)),
     usecons: (x, d) => {
       const st = x.st, c = findCard(x, d.uid), can = Dig.usable(st).find(u => u.card === c); if (!can) { x.S.zoom = c; return; } const ab = can.ab;
-      if (ab.op === 'ductTape' || ab.op === 'generator' || (ab.op === 'luck' && st.fight && st.fight.result >= ab.min)) x.S.pick = { kind: 'cons', uid: c.uid, op: ab.op, sel: [] }; else dig(x, { t: 'cons', uid: c.uid, op: ab.op }, () => Dig.useConsumable(st, c, { op: ab.op }));
+      if (ab.op === 'ductTape' || ab.op === 'generator' || (ab.op === 'luck' && st.fight && st.fight.result >= ab.min) || (ab.op === 'timeTurner' && Dig.immediates(st).length > 1) || (ab.op === 'goodFortune' && Dig.immediates(st).length > ab.a)) x.S.pick = { kind: 'cons', uid: c.uid, op: ab.op, sel: [] }; else dig(x, { t: 'cons', uid: c.uid, op: ab.op }, () => Dig.useConsumable(st, c, { op: ab.op }));
     },
     action: (x, d) => { const c = findCard(x, d.uid), a = Dig.actions(x.st).find(a => a.card === c); if (a) x.S.pick = { kind: 'action', uid: c.uid, op: a.ab.op, sel: [] }; else x.S.zoom = c; },
-    toggle: (x, d) => { const q = x.S.pick, i = q.sel.indexOf(d.uid); if (i >= 0) q.sel.splice(i, 1); else { q.sel.push(d.uid); const a = q.op === 'untapTwo' && Dig.actions(x.st).find(a => a.card.uid === q.uid); if (a && q.sel.length > a.ab.n) q.sel.shift(); } }, nopick: x => { x.S.pick = null; },
+    toggle: (x, d) => { const q = x.S.pick, i = q.sel.indexOf(d.uid); if (i >= 0) q.sel.splice(i, 1); else { q.sel.push(d.uid); const a = q.op === 'untapTwo' && Dig.actions(x.st).find(a => a.card.uid === q.uid), u = q.op === 'goodFortune' && Dig.usable(x.st).find(u => u.card.uid === q.uid), most = a ? a.ab.n : u ? u.ab.a : 99; if (q.sel.length > most) q.sel.shift(); } }, nopick: x => { x.S.pick = null; },
     pickgo: (x, d) => {
       const q = x.S.pick, c = q && findCard(x, q.uid), st = x.st; x.S.pick = null; if (!c) return;
       if (q.kind === 'cons' && q.op === 'luck') dig(x, { t: 'cons', uid: c.uid, op: 'luck', die: d.v }, () => Dig.useConsumable(st, c, { op: 'luck', die: d.v }));
+      else if (q.kind === 'cons' && q.op === 'goodFortune') dig(x, { t: 'cons', uid: c.uid, op: q.op, pick: q.sel }, () => Dig.useConsumable(st, c, { op: q.op, pick: q.sel }));
       else if (q.kind === 'cons') dig(x, { t: 'cons', uid: c.uid, op: q.op, pick: d.v }, () => Dig.useConsumable(st, c, { op: q.op, pick: d.v === 'grit' ? null : d.v }));
       else if (q.op === 'workbench') dig(x, { t: 'act', uid: c.uid, dir: d.v }, () => Dig.useAction(st, c, { dir: d.v })); else dig(x, { t: 'act', uid: c.uid, pick: q.sel }, () => Dig.useAction(st, c, { pick: q.sel }));
     },
@@ -242,6 +243,8 @@ const DigDigBoomTable = (() => {
     const mini = (c, name) => btn('pickcard' + (q.sel.includes(c.uid) ? ' sel' : ''), sized(card(x.t, c, 1), .4), Object.assign({ label: c.name, key: x.key('pick' + c.uid) }, tap(x, name, { uid: c.uid, v: c.uid }))), go = (text, v, more) => btn('btn', text, Object.assign(tap(x, 'pickgo', { v }), more)), no = btn('btn alt', 'Not now', tap(x, 'nopick')), icon = k => ic(k === 'reroll' ? 'extraroll' : k);
     const acts = q.kind === 'action' ? Dig.actions(st).filter(a => a.card === c) : [], ab = acts[0] && acts[0].ab, n = q.sel.length || '', some = text => box('pickbtns', [go(text, 'go', { off: !q.sel.length }), no]); let body;
     if (q.op === 'ductTape' || q.op === 'generator') { const a = Dig.compile(c).cons.abilities.find(a => a.op === q.op), pool = st.discard.filter(c => c.type === 'Consumable' || (q.op !== 'generator' && c.type === 'Ongoing')); body = [box('para', 'Take a card from your discard pile, or take Grit.'), box('pickrow', pool.length ? pool.map(c => mini(c, 'pickgo')) : box('note', 'Nothing in your discard pile yet.')), box('pickbtns', [go([`+${a.a} `, ic('grit')], 'grit'), no])]; }
+    else if (q.op === 'timeTurner') body = [box('para', 'Which card goes on top of your Mine?'), box('pickrow', Dig.immediates(st).reverse().map(c => mini(c, 'pickgo'))), box('pickbtns', no)];
+    else if (q.op === 'goodFortune') body = [box('para', `Tap up to ${Dig.compile(c).cons.abilities.find(a => a.op === q.op).a} to shuffle back into your Mine.`), box('pickrow', Dig.immediates(st).reverse().map(c => mini(c, 'toggle'))), some(`Shuffle ${n} back`)];
     else if (q.op === 'luck') body = [box('para', 'Set the die to:'), box('pickbtns nums', Array.from({ length: R.die }, (_, i) => go(String(i + 1), i + 1))), box('pickbtns', no)];
     else if (q.op === 'workbench') body = box('pickbtns col', [acts.map(a => (a.dir === 'g2e' ? go([`${a.ab.g} `, ic('grit'), ` → ${a.ab.e} `, ic('extraroll')], 'g2e') : go([`${a.ab.e2} `, ic('extraroll'), ` → ${a.ab.g2} `, ic('grit')], 'e2g'))), no]);
     else if (q.op === 'discardSelf') body = [box('para', [`Discard it for +${ab.n} `, icon(ab.res), '?']), box('pickbtns', [go('Discard it', 'go'), no])];
@@ -479,6 +482,7 @@ const DigDigBoomTable = (() => {
   // the action zone, bottom right: the die, the button that takes the damage, and one line saying what the game is waiting for. die: the rolled die, which lies on the Mine
   function action(x, st, can) {
     const f = st.fight, { S } = x, says = kids => box('aprompt', kids);
+    if (f && st.pending && st.pending.kind === 'clone') return { kids: box('action', says(`${st.pending.card.name}: tap a card with a number`)) };          // (Magpie can turn one up in the middle of a battle: it is placed first)
     if (f && f.phase !== 'after') {          // a Monster is in front of you: Grit goes into the roll (+1 each) if you want, right beside the die to tap: you stop, look, decide, then roll
       const plan = f.plan, left = Dig.gritLeft(st, f);
       return { kids: box('action prea', [box('gwrap', [f.again && says([ic('extraroll'), ' Rolling again']), (st.grit > 0 || plan > 0) && [box('gritplan', [box('gval', [ic('grit'), b(String(plan))]), box('gbtns', [btn('gbtn', '−', Object.assign({ off: !(plan > 0), label: 'Less Grit' }, tap(x, 'gritminus'))), btn('gbtn', '+', Object.assign({ off: !(plan < left), label: 'More Grit' }, tap(x, 'gritplus')))])]), box('gnote', plan ? `+${Dig.planBoost(st)} to your roll` : left ? 'Put Grit in the roll?' : '')]]),

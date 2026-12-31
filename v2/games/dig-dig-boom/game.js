@@ -181,6 +181,7 @@ const DigDigBoomGame = (() => {
     return no('unknown Prep step');
   }
   const UNDOABLE = ['dig', 'roll', 'face', 'all', 'trig', 'cons', 'defeat', 'act', 'choose', 'clone', 'mod', 'reroll', 'gspend'];          // (as the old screen: Grit into a roll is not a step of its own)
+  const uidOf = p => { const u = String(p).split('#')[1]; return Number(u === undefined ? p : u); };          // (a chosen card comes as its piece or as its number)
   function dig(s, a, ctx) {
     const seat = ctx.seat, run = runOf(s, seat), st = run.dig;
     if (run.phase !== 'dig' || !st) return no('not digging');
@@ -212,13 +213,15 @@ const DigDigBoomGame = (() => {
         const c = find(a.uid); if (!c) { ok = false; break; }
         if (a.op === 'luck' && a.die !== undefined) ok = Dig.useConsumable(st, c, { op: 'luck', die: Number(a.die) });
         else if (a.op === 'ductTape' || a.op === 'generator') ok = Dig.useConsumable(st, c, { op: a.op, pick: a.pick === undefined || a.pick === 'grit' ? null : Number(a.pick) });
+        else if (a.op === 'timeTurner' && a.pick !== undefined) ok = Dig.useConsumable(st, c, { op: a.op, pick: Number(a.pick) });
+        else if (a.op === 'goodFortune' && a.pick) ok = Dig.useConsumable(st, c, { op: a.op, pick: a.pick.map(uidOf) });
         else ok = Dig.useConsumable(st, c, a.op ? { op: a.op } : {});
         break;
       }
       case 'act': {
         const c = find(a.uid); if (!c) { ok = false; break; }
         if (a.dir) ok = Dig.useAction(st, c, { dir: a.dir });
-        else ok = Dig.useAction(st, c, { pick: (a.pick || []).map(p => { const u = String(p).split('#')[1]; return Number(u === undefined ? p : u); }) });
+        else ok = Dig.useAction(st, c, { pick: (a.pick || []).map(uidOf) });
         break;
       }
       case 'choose': ok = !!st.pending && Dig.chooseDug(st, a.v); break;
@@ -319,7 +322,9 @@ const DigDigBoomGame = (() => {
         for (const x of pool) mv('dig', { t: 'cons', uid: card.uid, op: ab.op, pick: x.uid }, { tap, label: card.name + ': take ' + x.name + ' from your discard pile' });
       } else if (ab.op === 'luck' && f && f.result >= ab.min) {
         for (let v = 1; v <= R.die; v++) mv('dig', { t: 'cons', uid: card.uid, op: 'luck', die: v }, { tap, label: card.name + ': set the die to ' + v });
-      } else mv('dig', { t: 'cons', uid: card.uid, op: ab.op }, { tap, label: 'Use ' + card.name });
+      } else if (ab.op === 'timeTurner') for (const x of Dig.immediates(st)) mv('dig', { t: 'cons', uid: card.uid, op: ab.op, pick: x.uid }, { tap, label: card.name + ': ' + x.name + ' on top of your Mine' });
+      else if (ab.op === 'goodFortune' && Dig.immediates(st).length > ab.a) mv('dig', { t: 'cons', uid: card.uid, op: ab.op }, { select: Dig.immediates(st).map(pieceOf), min: 1, max: ab.a, arg: 'pick', button: card.name + ': shuffle up to ' + ab.a + ' back into your Mine' });
+      else mv('dig', { t: 'cons', uid: card.uid, op: ab.op }, { tap, label: 'Use ' + card.name });
     }
     for (const a of Dig.actions(st)) {
       const card = a.card, ab = a.ab, tap = pieceOf(card), res = k => (k === 'reroll' ? 'Extra Roll' : k === 'heart' ? 'Health' : 'Grit');
