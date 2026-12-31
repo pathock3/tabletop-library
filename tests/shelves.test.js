@@ -29,6 +29,8 @@ test('shelves: from top to bottom, empty ones left out; a tag; each order within
 test('Patrick\'s Picks and his order are one line each: the shelf and the choice are there once it is filled in', () => {
   const his = Object.assign({}, L, { picks: ['c', 'b'], order: ['d', 'c'] });
   assert.deepEqual(at(his, { sort: 'order' }), ['picks: c b', 'more: d a']); assert.equal(S.sortsOf(his)[0][0], 'order', 'what everybody starts with');
+  const named = picks => S.arrange(Object.assign({}, L, { picks, shelves: [['picks', 'Picks'], ['more', 'More', 'Games'], ['mini', 'Mini']] }), L.games, { sort: 'az' }).map(s => s.title);
+  assert.equal(named([])[0], 'Games', 'nothing above it: not "more"'); assert.deepEqual(named(['b']).slice(0, 2), ['Picks', 'More']);
 });
 
 let JSDOM = null;

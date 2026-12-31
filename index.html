@@ -23,20 +23,22 @@ body { background: var(--wall) no-repeat; padding: max(18px, env(safe-area-inset
 main { position: relative; max-width: 1152px; margin: 0 auto; }
 /* the top of the bookcase, with the library's name on it */
 header { position: relative; z-index: 2; margin: 8px 0 0; } h1 { margin: 0; font-size: 0; line-height: 0; } header svg { display: block; width: 100%; height: auto; overflow: visible; }
-/* the bookcase, every game's box on it at the same angle (engine/box.js draws them). --k: how big it all is, 1 for a place 280 wide; --f: how thick its sides are */
-.case { --k: 1; --f: 26px; padding: 0 var(--f); box-shadow: 0 24px 44px rgba(0,0,0,.4);
+/* the bookcase, every game's box on it at the same angle (engine/box.js draws them). --k: how big it all is, 1 for a place 244 wide, which a box nearly fills; --f: how thick its sides are; --o: how far its shelves stick out */
+.case { --k: 1; --f: 26px; --o: 6px; padding: 0 var(--f); box-shadow: 0 24px 44px rgba(0,0,0,.4);
   background: var(--grain-up), linear-gradient(90deg, #20100a, #6b3f27 7px, #4a2716 calc(var(--f) - 6px), #20100a var(--f), #23110a var(--f), #23110a calc(100% - var(--f)), #20100a calc(100% - var(--f)), #4a2716 calc(100% - var(--f) + 6px), #6b3f27 calc(100% - 7px), #20100a); }
-.case::after { content: ""; display: block; height: 26px; margin: 0 calc(-6px - var(--f)); background: linear-gradient(rgba(255,255,255,.28) 0 2px, transparent 2px), var(--grain), var(--front); border-radius: 3px; }
+.case::after { content: ""; display: block; height: 26px; margin: 0 calc(0px - var(--o) - var(--f)); background: linear-gradient(rgba(255,255,255,.28) 0 2px, transparent 2px), var(--grain), var(--front); border-radius: 3px; }
 .shelf { position: relative; display: flex; justify-content: center; list-style: none; margin: 0; padding: 0; height: calc(352px * var(--k)); background: radial-gradient(ellipse 60% 78% at 50% 0, rgba(255,184,104,.62), transparent 78%), linear-gradient(#3d2114, #23110a);
   box-shadow: inset 24px 0 24px -16px rgba(0,0,0,.6), inset -24px 0 24px -16px rgba(0,0,0,.6), inset 0 16px 18px -10px rgba(0,0,0,.6); }
 .shelf::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(26px * var(--k)); height: calc(46px * var(--k)); background: var(--grain), linear-gradient(#3a1d11, #75452b); }
-.shelf::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 0; height: calc(26px * var(--k)); border-radius: 2px; background: linear-gradient(rgba(255,255,255,.28) 0 7%, transparent 7% 84%, rgba(0,0,0,.25)), var(--grain), var(--front); box-shadow: 0 11px 18px rgba(0,0,0,.6); }
-.shelf li { position: relative; z-index: 1; flex: 0 0 calc(280px * var(--k)); height: calc(326px * var(--k)); }
+.shelf::after { content: ""; position: absolute; left: calc(0px - var(--o)); right: calc(0px - var(--o)); bottom: 0; height: calc(26px * var(--k)); border-radius: 2px; background: linear-gradient(rgba(255,255,255,.28) 0 7%, transparent 7% 84%, rgba(0,0,0,.25)), var(--grain), var(--front); box-shadow: 0 11px 18px rgba(0,0,0,.6); }
+.shelf li { position: relative; z-index: 1; flex: 0 0 calc(244px * var(--k)); height: calc(326px * var(--k)); }
 .box { position: absolute; inset: 0; display: block; color: inherit; text-decoration: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform .14s ease; }
 .box:active { transform: translateY(3px) scale(.985); } .box:focus-visible { outline: 3px solid var(--accent); outline-offset: -4px; border-radius: 12px; }
-.box .tlb { --z: calc(.545 * var(--k)); left: calc(58px * var(--k)); bottom: calc(18px * var(--k)); }
+.box .tlb { --z: calc(.545 * var(--k)); left: calc(31px * var(--k)); bottom: calc(18px * var(--k)); }
+/* on a phone the bookcase fills the screen from side to side: the wall shows above and below it only (Patrick, December 31, 2026) */
+@media (max-width: 600px) { body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); } .case { --f: 9px; --o: 0px; } .tlm-bar { padding: 0 14px; } main .about { margin-left: 14px; margin-right: 14px; } main footer { padding: 0 14px; } }
 /* gold in every game: a line of gold let into every shelf. Platinum in every game: the room is a night sky */
-.case.inlaid .shelf > .inlay { position: absolute; z-index: 1; left: -6px; right: -6px; bottom: calc(8px * var(--k)); height: calc(9px * var(--k)); background: linear-gradient(90deg, #a87314, #ffe99b 18%, #d99f27 38%, #fff3bd 55%, #b57d18 78%, #ffe08a); box-shadow: 0 1px 2px rgba(0,0,0,.67); }
+.case.inlaid .shelf > .inlay { position: absolute; z-index: 1; left: calc(0px - var(--o)); right: calc(0px - var(--o)); bottom: calc(8px * var(--k)); height: calc(9px * var(--k)); background: linear-gradient(90deg, #a87314, #ffe99b 18%, #d99f27 38%, #fff3bd 55%, #b57d18 78%, #ffe08a); box-shadow: 0 1px 2px rgba(0,0,0,.67); }
 body.night { background: none; --bg: #060716; } body.night .shelf { background: radial-gradient(ellipse 70% 90% at 50% 0, rgba(120,140,255,.4), transparent 80%), linear-gradient(#1a2152, #0a0d26); }
 .sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse at 50% -10%, #2b3470, #0c0f2c 60%, #060716); } .sky i { position: absolute; border-radius: 50%; background: #fff; animation: twinkle 7s ease-in-out infinite; }
 @keyframes twinkle { 50% { opacity: .15; } } @media (prefers-reduced-motion: reduce) { .sky i { animation: none; } }
@@ -82,7 +84,7 @@ const LIBRARY = {
   },
   picks: [],          // the games on the shelf Patrick's Picks, by id: ['one-more', …]. Until he has chosen them there is no such shelf
   order: [],          // his own order, by id: with one, it can be chosen and is what everybody starts with
-  shelves: [['picks', 'Patrick’s Picks'], ['more', 'More Games'], ['mini', 'Mini Games'], ['progress', 'Works in Progress']],          // (a new heading: node tools/bookcase.js --words draws it)
+  shelves: [['picks', 'Patrick’s Picks'], ['more', 'More Games', 'Games'], ['mini', 'Mini Games'], ['progress', 'Works in Progress']],          // (the third: what it is called while no shelf stands above it. A new heading: node tools/bookcase.js --words draws it)
   tags: [['campaign', 'Campaign'], ['luck', 'Push your luck'], ['memory', 'Memory'], ['dice', 'Dice'], ['cards', 'Cards'], ['bluffing', 'Bluffing'], ['quick', 'Quick']],
   sorts: [['order', 'Patrick’s order'], ['az', 'A to Z'], ['newest', 'Newest first'], ['fresh', 'Not played first']],
   games: [
@@ -413,7 +415,7 @@ const BOX_ART = (() => {
   const art = g => COVERS[g.id] || (BOX_ART[g.art] ? BOX_ART[g.art]() : `<svg viewBox="0 0 300 380" role="img" aria-label="${esc(g.title)}"><rect width="300" height="380" fill="${esc(g.accent || '#d9953a')}"/><text x="150" y="190" text-anchor="middle" font-size="64">${esc(g.icon || '🎲')}</text></svg>`);
 
   const shown = L.games.filter(g => (g.listed || showUnlisted) && href(g)).sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base', ignorePunctuation: true }));          // alphabetical (which shelf, and other orders: engine/offline/shelves.js)
-  const app = document.getElementById('app'), side = () => (app.clientWidth < 560 ? 14 : 26), room = () => Math.min(app.clientWidth, 1152) - 2 * side(), perRow = () => (room() < 560 ? 2 : Math.max(2, Math.min(4, Math.floor(room() / 235))));          // four boxes on a shelf on an iPad on its side, three upright, two on a phone
+  const app = document.getElementById('app'), phone = () => innerWidth <= 600, side = () => (phone() ? 9 : 26), room = () => Math.min(app.clientWidth, 1152) - 2 * side(), perRow = () => (room() < 560 ? 2 : Math.max(2, Math.min(4, Math.floor(room() / 215))));          // four boxes on a shelf on an iPad on its side, three upright, two on a phone
   const A = TL.achievements, S = TL.shelves, ids = L.games.map(g => g.id), counted = shown.filter(g => g.listed && !g.waiting && g.shelf !== 'progress').map(g => g.id);          // (counted: the games the goals over every game ask for; a work in progress has no achievements)
   // what a box looks like: faded until it has been played, its own colour, gold, platinum
   const playedNow = () => new Set(TL.profiles.played(TL.profiles.now(), ids)), looks = () => { const played = playedNow(); return Object.fromEntries(shown.map(g => [g.id, A.tier(g.id) || (played.has(g.id) ? '' : 'dust')])); };
@@ -433,13 +435,13 @@ const BOX_ART = (() => {
   const heading = t => { const n = (W.words || {})[t]; return n ? `<span class="sr">${esc(t)}</span><svg viewBox="0 0 ${n.w} ${n.h}" aria-hidden="true"><path d="${n.d}" transform="translate(0 -1.5)" fill="#170904"/><path d="${n.d}" fill="#f3e4cb"/></svg>` : esc(t); };
   let drawn = '';
   const state = () => JSON.stringify([perRow(), side(), looks(), A.library(counted).map(g => g.done), S.choice(L, shown)]);
-  const size = () => { const c = app.querySelector('.case'); if (c) { c.style.setProperty('--k', Math.min(1, room() / perRow() / 280).toFixed(4)); c.style.setProperty('--f', side() + 'px'); } };
+  const size = () => { const c = app.querySelector('.case'); if (c) { c.style.setProperty('--k', Math.min(1.25, room() / perRow() / 244).toFixed(4)); } };
   const shelves = gold => { const per = perRow(), look = looks(); return S.arrange(L, shown, Object.assign({ played: playedNow() }, S.choice(L, shown))).map(s => {
     const rows = []; for (let i = 0; i < s.games.length; i += per) rows.push(s.games.slice(i, i + per));
     return `<section class="shelves" aria-labelledby="on-${s.id}"><h2 class="name board" id="on-${s.id}">${heading(s.title)}</h2>${rows.map(r => `<ul class="shelf">${r.map(g => boxHTML(g, look[g.id])).join('')}${gold ? '<li class="inlay" aria-hidden="true"></li>' : ''}</ul>`).join('')}</section>`; }).join(''); };
   const draw = () => { const [gold, platinum] = A.library(counted); drawn = state();
   app.innerHTML = `
-    <header><h1><span class="sr">${esc(L.name)}</span>${top(side() < 20 ? W.phone : W.wide)}</h1></header>
+    <header><h1><span class="sr">${esc(L.name)}</span>${top(phone() ? W.phone : W.wide)}</h1></header>
     <div class="case${gold.done ? ' inlaid' : ''}"><div class="tls-bar board">${S.bar(L, shown, S.choice(L, shown))}</div><div id="shelves">${shelves(gold.done)}</div></div>
     <section class="about" aria-label="${esc(L.about.heading)}"><h2>${esc(L.about.heading)}</h2>${L.about.lines.map(t => `<p>${esc(t)}</p>`).join('')}<p>${esc(L.about.contact.lead)}<br><a href="mailto:${esc(L.about.contact.email)}">${esc(L.about.contact.email)}</a></p></section>
     <footer>Version ${esc(BUILD)}</footer>`;
@@ -471,7 +473,7 @@ const BOX_ART = (() => {
     /* start loading the game the moment the box is tapped (it is then in the cache when we arrive), and go when the animation has finished and the game has loaded, or after a short wait at most */
     const loaded = fetch(box.href).then(x => x.text()).catch(() => 0), anim = new Promise(ok => setTimeout(ok, 550)), cap = new Promise(ok => setTimeout(ok, 3000));          /* (the zoom keeps going the whole time we wait: it never stops and freezes) */
     const go = () => { location.href = box.href; }, one = box.querySelector('.tlb'), K = +getComputedStyle(box.closest('.case')).getPropertyValue('--k') || 1, z = .545 * K, o = box.getBoundingClientRect(), fx = document.createElement('div');
-    const r = { width: 400 * z, height: 496 * z, left: o.left + 58 * K }; r.top = o.bottom - 18 * K - r.height;          /* the front of the box */
+    const r = { width: 400 * z, height: 496 * z, left: o.left + 31 * K }; r.top = o.bottom - 18 * K - r.height;          /* the front of the box */
     fx.className = 'openfx';
     const st = document.createElement('div'); st.className = 'openstage'; st.style.cssText = `left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;height:${r.height}px;--z:${z}`; st.appendChild(one.cloneNode(true));
     document.body.appendChild(fx); document.body.appendChild(st); one.style.visibility = 'hidden';

@@ -1,7 +1,8 @@
 /* =====================================================================
    TL SHELVES: which games stand on which shelf of the library, in what order, and the row of buttons that says so. The page
    (index.html) draws the bookcase; this decides what goes on it. Everything about a game is in the page's LIBRARY block:
-     shelves  [[id, heading], …]   from top to bottom; a heading runs over as many wooden shelves as its games need, and shows only when it has some
+     shelves  [[id, heading], …]   from top to bottom; a heading runs over as many wooden shelves as its games need, and shows only when it has some.
+              [id, heading, first]: `first` is its heading while it is the top one (there are no More Games without others above them)
      picks    [game ids]           these stand on the shelf called 'picks', whatever their own `shelf` says
      order    [game ids]           Patrick's own order. With one, 'order' can be chosen and is what everybody starts with; a game not in it comes after, A to Z
      tags     [[id, word], …]      the kinds of games, as the buttons show them (one is there once a game has it)
@@ -30,7 +31,7 @@
     const place = g => { const i = (L.order || []).indexOf(g.id); return i < 0 ? 1e6 : i; }, seen = g => (played && played.has(g.id) ? 1 : 0);
     const by = { order: (a, b) => place(a) - place(b), newest: (a, b) => (a.added < b.added ? 1 : a.added > b.added ? -1 : 0), fresh: (a, b) => seen(a) - seen(b) }[sort] || (() => 0);
     const on = games.filter(g => !tag || (g.tags || []).includes(tag)).sort((a, b) => by(a, b) || az(a, b));
-    return L.shelves.map(([id, title]) => ({ id, title, games: on.filter(g => shelfOf(L, g) === id) })).filter(s => s.games.length);
+    return L.shelves.map(([id, title, first]) => ({ id, title, first, games: on.filter(g => shelfOf(L, g) === id) })).filter(s => s.games.length).map(({ id, title, first, games: list }, i) => ({ id, title: (!i && first) || title, games: list }));
   }
 
   const TAG = 'tl-shelf-tag', mine = () => TL.store('library');
