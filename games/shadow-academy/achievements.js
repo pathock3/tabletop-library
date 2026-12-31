@@ -1,2 +1,2 @@
-// A work in progress has no achievements (Patrick, December 31, 2026; spec/achievements.md). Once it is one of the finished games: its own go here, and its `shelf` in the library's index.html changes.
+// No achievements yet, and no button for them: this game is not far enough (spec/achievements.md). Once Patrick has said what beating it is, they go here.
 TL.achievements.define('shadow-academy', []);

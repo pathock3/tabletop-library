@@ -35,7 +35,7 @@ test('Patrick\'s Picks and his order are one line each: the shelf and the choice
 
 let JSDOM = null;
 for (const d of [process.env.TL_NODE_DEPS && path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom'), 'jsdom'].filter(Boolean)) { try { JSDOM = require(d).JSDOM; break; } catch (e) { /* next */ } }
-test('on the page: tags and orders move the boxes; the sort is each profile\'s own; works in progress have no achievements; offline too', { skip: !JSDOM && 'needs jsdom' }, () => {
+test('on the page: tags and orders move the boxes; the sort is each profile\'s own; works in progress keep their achievements and stand apart in the list; offline too', { skip: !JSDOM && 'needs jsdom' }, () => {
   const SITE = fs.mkdtempSync(path.join(os.tmpdir(), 'tl-shelves-')); execFileSync('node', [path.join(ROOT, 'tools', 'build.js'), SITE], { stdio: 'ignore' });
   const errors = [], w = new JSDOM(fs.readFileSync(path.join(SITE, 'index.html'), 'utf8'), { url: 'https://library.test/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(x) {
     x.matchMedia = () => ({ matches: false, addEventListener() {} }); x.fetch = async () => { throw new x.TypeError('offline'); }; Object.defineProperty(x.navigator, 'onLine', { get: () => false }); x.addEventListener('error', e => errors.push(e.message)); } }).window, d = w.document;
@@ -47,7 +47,8 @@ test('on the page: tags and orders move the boxes; the sort is each profile\'s o
     tag('memory'); assert.deepEqual(heads(), all, 'the same tag again: every game'); assert.equal(d.querySelector('.tls-tag[aria-pressed=true]').textContent, 'All');
     to('az'); w.localStorage.setItem('tl2-' + first() + '-game', 'x'); const played = first(); to('fresh'); assert.notEqual(first(), played); assert.equal(w.localStorage.getItem('tl2-library-sort'), 'fresh');
     const P = w.TL.profiles; P.use(P.add('Emily').id); w.dispatchEvent(new w.Event('tl-profile')); assert.equal(d.querySelector('.tls-sort select').value, w.TL.shelves.sortsOf(LIB)[0][0], 'somebody else has their own');
-    const wip = LIB.games.filter(g => g.shelf === 'progress').map(g => g.id); assert.ok(wip.length); for (const id of wip) { assert.ok(!w.TLShelf.counted.includes(id), id); assert.ok(w.TL.achievements.none(id), id); }
+    const wip = LIB.games.filter(g => g.shelf === 'progress').map(g => g.id); assert.ok(wip.length); for (const id of wip) assert.ok(!w.TLShelf.counted.includes(id), id + ': the two goals ask for finished games');
+    w.TLShelfGoals.open(); const listed = [...d.querySelectorAll('.tlg summary > span:first-child')].map(e => e.textContent), has = LIB.games.filter(g => !g.waiting && !w.TL.achievements.none(g.id)).map(g => g.title); assert.deepEqual(listed.slice().sort(), has.sort(), 'every game that has achievements, once'); assert.match(d.querySelector('.tlg').textContent, /Games.*Works in Progress/s); w.TLShelfGoals.close();
     assert.deepEqual(errors, []);
   } finally { w.close(); fs.rmSync(SITE, { recursive: true, force: true }); }
 });

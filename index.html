@@ -91,7 +91,7 @@ const LIBRARY = {
     {
       id: 'gladiators',
       title: 'GLADIATORS (but monsters)',
-      shelf: 'more', tags: ['cards', 'bluffing'], added: '2026-12-27',
+      shelf: 'progress', tags: ['cards', 'bluffing'], added: '2026-12-27',
       tagline: 'Buy monsters. Send them into the arena. Be the last one standing.',
       players: '2–6 players',
       icon: '👹',
@@ -102,7 +102,7 @@ const LIBRARY = {
     {
       id: 'treasures-of-time',
       title: 'Treasures of Time',
-      shelf: 'more', tags: ['cards', 'bluffing'], added: '2026-12-27',
+      shelf: 'progress', tags: ['cards', 'bluffing'], added: '2026-12-27',
       tagline: 'Outbid your rivals for the treasures of four eras.',
       players: '2–6 players',
       icon: '🏺',
@@ -113,7 +113,7 @@ const LIBRARY = {
     {
       id: 'flip-wizard',
       title: 'Flip Wizard',
-      shelf: 'more', tags: ['memory', 'quick'], added: '2026-12-27',
+      shelf: 'progress', tags: ['memory', 'quick'], added: '2026-12-27',
       tagline: 'Memorise your spells. Flip them fast. Outwit the other wizard.',
       players: '1–2 players',
       icon: '🔥',
@@ -191,7 +191,7 @@ const LIBRARY = {
     {
       id: 'omg-babies',
       title: 'OMG Babies!',
-      shelf: 'more', tags: ['dice'], added: '2026-11-26',
+      shelf: 'progress', tags: ['dice'], added: '2026-11-26',
       tagline: 'Take care of babies, roll the dice, clean up the poop, and collect the most Joy. Play against computer parents.',
       players: '1 player + 1–7 computer parents',
       icon: '👶',
@@ -215,7 +215,7 @@ const LIBRARY = {
     {
       id: 'zombie-force-2',
       title: 'Zombie Force 2',
-      shelf: 'more', tags: ['cards'], added: '2026-12-29',
+      shelf: 'progress', tags: ['cards'], added: '2026-12-29',
       tagline: 'Build bridges into enemy bases. Capture their leaders.',
       players: '2–4 players',
       icon: '🧟',
@@ -226,7 +226,7 @@ const LIBRARY = {
     {
       id: 'mountaineering',
       title: 'Mountaineering',
-      shelf: 'more', tags: ['luck', 'dice'], added: '2026-12-29',
+      shelf: 'progress', tags: ['luck', 'dice'], added: '2026-12-29',
       tagline: 'Read the weather. Push your luck. Reach the summit.',
       players: '1–8 players',
       icon: '🏔️',
@@ -248,7 +248,7 @@ const LIBRARY = {
     {
       id: 'memorize-pi',
       title: 'Memorize Pi',
-      shelf: 'more', tags: ['memory'], added: '2026-12-25',
+      shelf: 'progress', tags: ['memory'], added: '2026-12-25',
       tagline: 'Learn 100 digits of pi, one row at a time.',
       players: '1 player',
       icon: '🥧',
@@ -270,7 +270,7 @@ const LIBRARY = {
     {
       id: 'kingslayer',
       title: 'Kingslayer',
-      shelf: 'more', tags: ['bluffing'], added: '2026-11-24',
+      shelf: 'progress', tags: ['bluffing'], added: '2026-11-24',
       tagline: 'A negotiation game of thrones: swear, bribe, betray, take the crown. Play against computer houses and playtest your own rules.',
       players: '1 player + 3–9 computer houses',
       icon: '👑',
@@ -281,7 +281,7 @@ const LIBRARY = {
     {
       id: 'stackjack',
       title: 'Stackjack',
-      shelf: 'more', tags: ['luck', 'cards'], added: '2026-11-01',
+      shelf: 'progress', tags: ['luck', 'cards'], added: '2026-11-01',
       tagline: 'Stack the deck. Hit 21.',
       players: '2–6 players',
       icon: '🃏',
@@ -303,7 +303,7 @@ const LIBRARY = {
     {
       id: 'thrift-shop',
       title: 'Thrift Shop',
-      shelf: 'more', tags: ['cards'], added: '2026-11-24',
+      shelf: 'progress', tags: ['cards'], added: '2026-11-24',
       tagline: 'A real-time scramble through the thrift pile: grab clothes, build a look, and win the most Likes at five events. Best on an iPad turned sideways.',
       players: '1 player + 1–7 computer shoppers',
       icon: '👚',
@@ -416,7 +416,7 @@ const BOX_ART = (() => {
 
   const shown = L.games.filter(g => (g.listed || showUnlisted) && href(g)).sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base', ignorePunctuation: true }));          // alphabetical (which shelf, and other orders: engine/offline/shelves.js)
   const app = document.getElementById('app'), phone = () => innerWidth <= 600, side = () => (phone() ? 9 : 26), room = () => Math.min(app.clientWidth, 1152) - 2 * side(), perRow = () => (room() < 560 ? 2 : Math.max(2, Math.min(4, Math.floor(room() / 215))));          // four boxes on a shelf on an iPad on its side, three upright, two on a phone
-  const A = TL.achievements, S = TL.shelves, ids = L.games.map(g => g.id), counted = shown.filter(g => g.listed && !g.waiting && g.shelf !== 'progress').map(g => g.id);          // (counted: the games the goals over every game ask for; a work in progress has no achievements)
+  const A = TL.achievements, S = TL.shelves, ids = L.games.map(g => g.id), counted = shown.filter(g => g.listed && !g.waiting && g.shelf !== 'progress').map(g => g.id);          // (counted: the games the goals over every game ask for: the finished ones. A work in progress may have achievements; they count there once it is finished)
   // what a box looks like: faded until it has been played, its own colour, gold, platinum
   const playedNow = () => new Set(TL.profiles.played(TL.profiles.now(), ids)), looks = () => { const played = playedNow(); return Object.fromEntries(shown.map(g => [g.id, A.tier(g.id) || (played.has(g.id) ? '' : 'dust')])); };
   const boxHTML = (g, look) => `
@@ -443,7 +443,7 @@ const BOX_ART = (() => {
   app.innerHTML = `
     <header><h1><span class="sr">${esc(L.name)}</span>${top(phone() ? W.phone : W.wide)}</h1></header>
     <div class="case${gold.done ? ' inlaid' : ''}"><div class="tls-bar board">${S.bar(L, shown, S.choice(L, shown))}</div><div id="shelves">${shelves(gold.done)}</div></div>
-    <section class="about" aria-label="${esc(L.about.heading)}"><h2>${esc(L.about.heading)}</h2>${L.about.lines.map(t => `<p>${esc(t)}</p>`).join('')}<p>${esc(L.about.contact.lead)}<br><a href="mailto:${esc(L.about.contact.email)}">${esc(L.about.contact.email)}</a></p></section>
+    <section class="about" aria-label="${esc(L.about.heading)}"><h2>${esc(L.about.heading)}</h2>${L.about.lines.map(t => `<p>${esc(t)}</p>`).join('')}<p>${esc(L.about.contact.lead)}<br><a href="mailto:${esc(L.about.contact.email)}">${esc(L.about.contact.email)}</a>.</p></section>
     <footer>Version ${esc(BUILD)}</footer>`;
   size(); TL.box.fit(app); sky(!!platinum.done); };
   // another tag or another order: only the boxes change places
@@ -457,7 +457,7 @@ const BOX_ART = (() => {
   // the shelf follows what was played and reached: coming back from a game, another profile, another tab, another device
   const again = () => { TL.profiles.refresh(); if (state() !== drawn) draw(); };
   for (const n of ['pageshow', 'storage', 'tl-profile']) addEventListener(n, again); document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
-  window.TLShelf = { games: shown.map(g => ({ id: g.id, title: g.title, accent: g.accent, waiting: !!g.waiting })), counted };          // (offline/achievements-shelf.js)
+  window.TLShelf = { games: shown.map(g => ({ id: g.id, title: g.title, accent: g.accent, waiting: !!g.waiting })), counted, unfinished: L.shelves.find(s => s[0] === 'progress')[1] };          // (offline/achievements-shelf.js)
 
   // a game still waiting for something (its cards): its box says so, and stays shut
   document.getElementById('app').addEventListener('click', e => {

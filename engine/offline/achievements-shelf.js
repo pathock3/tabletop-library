@@ -1,6 +1,6 @@
 /* TL SHELF ACHIEVEMENTS: the first thing in the library's menu, and the panel it opens: the two goals over every game at the top
    (never secret: Patrick, December 31, 2026), then each game with how many of its achievements this profile has; a tap on a game
-   lists them. The library and its rewards (gold let into the shelves, the night sky) are drawn by the page itself (index.html).
+   lists them. Works in progress come after, under a heading of their own: theirs can be had, but the two goals ask for the finished games. The library and its rewards (gold let into the shelves, the night sky) are drawn by the page itself (index.html).
    tools/build.js pastes this into the library's page only, after offline/menu.js. */
 (function () {
   'use strict';
@@ -19,12 +19,13 @@
     el.innerHTML = '<button type="button" class="tlg-row">' + A.medal('gold', true) + '<span><h3>Achievements</h3><small class="dim">What you have, and what is left.</small></span><span aria-hidden="true">\u203a</span></button>';
     el.firstChild.addEventListener('click', open);
   }
+  function rows(games) { return games.map(function (g) { return '<details><summary><span>' + esc(g.title) + '</span>' + num(g.id, 'gold') + num(g.id, 'platinum') + '</summary><div>' + A.cards(A.list(g.id)) + '</div></details>'; }).join(''); }
   function open() {
-    if (back) return; window.TLShelfMenu.close();
+    if (back) return; window.TLShelfMenu.close(); var later = S.games.filter(function (g) { return S.counted.indexOf(g.id) < 0 && !g.waiting && !A.none(g.id); });
     back = document.createElement('div'); back.className = 'tlm-back';
     back.innerHTML = '<div class="tlm tlg" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tlg-h"><div class="tlm-top"><h2 id="tlg-h">Achievements</h2></div>'
       + A.library(S.counted).map(function (g) { return '<div class="macro ' + g.tier + (g.done ? ' on' : '') + '">' + A.medal(g.tier, g.done) + '<div><b>' + esc(g.title) + '</b><small>' + esc(g.text) + '</small></div><em>' + g.got + ' / ' + g.all + '</em></div>'; }).join('')
-      + '<h3>Games</h3>' + S.games.filter(function (g) { return S.counted.indexOf(g.id) >= 0; }).map(function (g) { return '<details><summary><span>' + esc(g.title) + '</span>' + num(g.id, 'gold') + num(g.id, 'platinum') + '</summary><div>' + A.cards(A.list(g.id)) + '</div></details>'; }).join('')
+      + '<h3>Games</h3>' + rows(S.games.filter(function (g) { return S.counted.indexOf(g.id) >= 0; })) + (later.length ? '<h3>' + esc(S.unfinished) + '</h3><p>These don\u2019t count toward the two at the top yet.</p>' + rows(later) : '')
       + '<button type="button" class="tlg-done">Done</button></div>';
     document.body.appendChild(back); document.documentElement.style.overflow = 'hidden'; back.firstChild.focus({ preventScroll: true });
     back.addEventListener('click', function (e) { if (e.target === back || e.target.closest('.tlg-done')) close(); });

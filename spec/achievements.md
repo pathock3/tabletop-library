@@ -21,9 +21,11 @@ An `id` never changes. A goal that is dropped leaves its entry behind and does n
 | One win against Hard | Blockzilla, Dig Dig BOOM! (its three opponents at once), Flip Wizard, GLADIATORS, Kingslayer (without Rules Lab changes), Mountaineering, OMG Babies!, One More…, Stackjack, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2 |
 | Steps of the game's own | Torn Treasure (5, the campaign's opponents), Pokémon Roll! (10: the gym leaders, the Elite Four, Champion), Advanced Counting (8, levels A to H; I to M are platinum), Mini Roll & Writes (5, Hard beaten in each game) |
 | One | Memorize Pi (all ten rows) |
-| None at all, and no button for them | Shadow Academy, Triathlon (works in progress: `define('<id>', [])`) |
+| None yet, and no button for them | Shadow Academy, Triathlon (`define('<id>', [])`) |
 
 Platinum is a placeholder everywhere but in Advanced Counting.
+
+The shelf a game stands on changes nothing here: a work in progress with achievements has its button, its notes and its gold box like any other (Patrick, December 31, 2026). Only the library's two goals leave it out.
 
 ## What the engine does by itself
 
@@ -31,4 +33,4 @@ Platinum is a placeholder everywhere but in Advanced Counting.
 - **Who gets it**: the profile playing. With several people at one screen, any of them who reaches it gets it for that profile (Patrick, December 31, 2026); a computer player never does. A goal that must not be this easy to arrange (you play both sides) looks at `x.players`. Online, each device its own person; somebody who watches gets none.
 - **When it is shown**: in the middle of a game a note at the top, once dice and films are done. At the end the party first, then the end screen, then the achievements one by one in a strip under it; the end screen gives up that much room, so nothing is covered. The game says it is over with `won(t)`: while that is null (a last recap before the winner) they wait.
 - **The box**: with every gold achievement it turns gold, then platinum once both tiers are complete. The moment comes at the end of a game or on the main menu, never in the middle.
-- **The library's two goals**: every game on the shelf that is open counts, but no work in progress. Gold everywhere lays gold into the shelves, platinum everywhere turns the room into a night sky. Both stay when a game is added.
+- **The library's two goals**: every finished game that is open counts, so no work in progress (`counted` in `index.html`); the panel lists those under a heading of their own. A game that gets finished counts from then on. Gold everywhere lays gold into the shelves, platinum everywhere turns the room into a night sky. Both stay when a game is added.

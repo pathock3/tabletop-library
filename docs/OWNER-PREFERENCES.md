@@ -58,7 +58,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - Don't label the player with their own name or colour ("You are Blue"). Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
 - The shelf shows games as proper boxes on wooden shelves. A box feels like the game itself, true to it, exciting, and like a toy you want to pick up (`docs/box-art.md`).
 - The bookcase is all wood, a dark walnut, against a deep red wall, with the library's name on its arched top (picked from ten pictures, December 31, 2026). He didn't want a gold sign, pieces standing on top, or a line up there saying who designed the games: About, at the bottom, and every game say it.
-- The library steers people to the good games by its headings ("I like the different shelves", December 31, 2026): his Picks first, works in progress last and called just that, "clearer" than any other name. Which games are Picks, and his own order, are his to say. How it works: `spec/publishing.md`.
+- The library steers people to the good games by its headings ("I like the different shelves", December 31, 2026): his Picks first, works in progress last and called just that, "clearer" than any other name. He says which games are in progress (twelve on December 31, 2026), which are Picks, and his own order. How it works: `spec/publishing.md`.
 - The boxes nearly fill the width there is, on every screen. On a phone the bookcase reaches both edges, so the red wall shows above and below it but not beside it (December 31, 2026).
 - Every box stands at the same angle and depth, its name on the spine, a border in its own colour (December 31, 2026). None starts out gold or silver.
 
@@ -70,7 +70,7 @@ December 31, 2026. How it is built: `spec/achievements.md`.
 - **Patrick designs them.** Until he has, a game has the two placeholders nobody can reach. Suggest, don't add. For gold he said yes to what is obvious: "Like completing the campaign. Or just beating the computer on hard difficulty one time."
 - **Several golds along the way are more fun** where a game has steps of its own: "have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Gold need not ask for everything ("6x5 for gold" in Advanced Counting, not 8×8).
 - When several people play on one device and any of them reaches one, the account gets it.
-- Each can be reached alone. None is grinding or pure luck, and none is ever taken away. A game that is a work in progress has none.
+- Each can be reached alone. None is grinding or pure luck, and none is ever taken away. A work in progress keeps the ones it has, and they work as anywhere: "if we've already been working on achievements for them, that's fine. Leave them. That's part of what we're working on" (December 31, 2026).
 - They add to the victory screen and never cover what matters on it: the win first, then the results, then the achievements.
 - The box itself turns gold or platinum. Gold in every game and platinum in every game are goals too, shown from the start.
 - There is one badge for all of them, in gold or platinum. The app calls them achievements, never medals.

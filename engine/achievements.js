@@ -4,8 +4,8 @@
 
    Two tiers (Patrick, December 31, 2026): gold is "beating the main game", platinum is "additional challenges for people who
    want to keep playing beyond beating the main game". No bronze or silver, no set number of them, and each can be reached alone.
-   He designs them: until he has, a game has the two of PLACEHOLDERS, which nobody can reach yet. A work in progress has none:
-   define(id, []), and then the game has no button for them either.
+   He designs them: until he has, a game has the two of PLACEHOLDERS, which nobody can reach yet. A game that is not far enough
+   for them has none: define(id, []), and then it has no button for them either.
 
    A game's own are in games/<id>/achievements.js, which its page loads before game.js and the library's page loads too (so
    nothing in it may need the game's other files except inside a `when`):
@@ -25,7 +25,7 @@
    Kept (store.js; per profile, synced): one entry for each, so two devices never undo each other's: medal:<id> = when, and
    medals:gold / medals:platinum = when all of a tier was reached. Those stay: a goal added later never takes a box's colour back.
      TL.achievements.list(id)            [{ id, tier, title, text, soon, got: when or 0 }]
-     TL.achievements.none(id)            true for a game that has none (a work in progress)
+     TL.achievements.none(id)            true for a game that has none
      TL.achievements.tier(id)            the look of its box: '' | 'gold' | 'platinum' (platinum: gold and platinum both complete)
      TL.achievements.count(id, tier)     { got, all }
      TL.achievements.earn(id, goal)      -> { goal, tier: the box's new look, or '' when it stays } or null (it had it already)
