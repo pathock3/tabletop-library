@@ -126,3 +126,8 @@ test('what the other side\'s abilities did is told until your turn is over, and 
   // Russell's die says what it brings
   const r = atWar(['basic', 'survivor'], (g, E) => { g.cur = 1; g.hands[1] = [{ id: '1-assassin-0', type: 'assassin', owner: 1 }]; assert.ok(E.apply(g, { type: 'power', ability: 'chaos', card: '1-assassin-0' }).ok); }); assert.match(r.g.prompt.title, /^🎲 [1-6] · \w[\w ]+: \w/);
 });
+
+test('Mewtwo is asked in the battle, not before "Start battle"', () => {
+  const s = atWar(['pokemon', 'basic'], (g, E, unit) => { g.cur = 0; unit(0, '0,1', 'sorcerer', 'leader'); unit(1, '0,1', 'spy'); E.apply(g, { type: 'endMove' }); }), seen = who => (x => [x.includes('Start battle'), x.includes('Go first this round?')])(screenOf(Object.assign({}, s, { human: 0 }), who));
+  assert.equal(s.g.prompt.step, 'psychic'); assert.deepEqual(seen({ announced: null }), [true, false]); assert.deepEqual(seen({}), [false, true]);
+});
