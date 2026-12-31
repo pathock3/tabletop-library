@@ -86,7 +86,7 @@ test('beatHard: you won, a Hard computer played, and none of them shares the win
 });
 
 test('one win against Hard is gold: the games whose end is the engine\'s', () => {
-  for (const id of ['blockzilla', 'flip-wizard', 'gladiators', 'omg-babies', 'one-more', 'treasures-of-time', 'zombie-force-2']) {
+  for (const id of ['blockzilla', 'flip-wizard', 'gladiators', 'mountaineering', 'omg-babies', 'one-more', 'treasures-of-time', 'zombie-force-2']) {
     const end = (winners, them, over = true) => { const { TL } = world(id); return [reached(TL, id, {}, { over, winners, players: [ME, them] }), TL.achievements.tier(id)]; };
     assert.deepEqual(end([0], HARD), [['hard'], 'gold'], id); for (const no of [end([0], EASY), end([1], HARD), end([], HARD, false)]) assert.deepEqual(no, [[], ''], id);
   }
@@ -102,6 +102,19 @@ test('one win against Hard is gold: the games that end in their own rules', () =
   each('this-means-war', [[1, war('hard', 1), { players: [ME] }], [0, war('hard', 0), { players: [ME] }], [0, war('hard', -1), { players: [ME] }], [0, war('medium', 1), { players: [ME] }], [0, war(undefined, 1), { players: [ME] }], [0, war(undefined, 1, 'pass'), { players: [ME, ME] }]]);
   const shop = (botSpeed, likes, phase = 'over') => ({ g: { phase, cfg: { botSpeed }, players: likes.map((n, i) => ({ human: !i, likes: [n] })) } });
   each('thrift-shop', [[1, shop('fast', [9, 5, 7]), {}], [0, shop('fast', [7, 5, 7]), {}], [0, shop('fast', [5, 9, 7]), {}], [0, shop('normal', [9, 5, 7]), {}], [0, shop('fast', [9, 5, 7], 'reveal'), {}]]);
+});
+
+test('Dig Dig BOOM!: one game won against the three opponents, not the two-player game', () => {
+  const id = 'dig-dig-boom', at = (mode, result) => reached(world(id).TL, id, { mode, m: { result } });
+  assert.deepEqual(at('match', { human: true }), ['crown']); assert.deepEqual([at('match', { human: false }), at('match', null), at('duel', { duel: true, winner: 'p1' })], [[], [], []]);
+});
+
+test('Mini Roll & Writes: Hard beaten in each of the five games', () => {
+  const id = 'mini-roll-writes', { TL, box } = world(id), won = (kind, more) => reached(TL, id, { g: Object.assign({ kind, vs: 'cpu', level: 'hard', phase: 'gameover', winner: 0 }, more) }), three = (...f) => ({ winner: null, players: f.map(n => ({ flames: n, out: n < 0 })) });
+  for (const no of [won('darts', { level: 'normal' }), won('darts', { winner: 1 }), won('darts', { vs: 'pass' }), won('darts', { phase: 'play', winner: null }), won('survivor', three(6, 7, -1)), won('survivor', three(6, 6, 4)), won('survivor', three(-1, -1, -1)), won('survivor', Object.assign(three(9, 4, 4), { phase: 'roll' }))]) assert.deepEqual(no, []);
+  assert.deepEqual(['darts', 'ship', 'lie', 'tp'].map(k => won(k, k === 'ship' ? { phase: 'matchover' } : {})[0]), ['hard-darts', 'hard-ship', 'hard-lie', 'hard-tp']); assert.equal(TL.achievements.tier(id), '');
+  assert.deepEqual(won('survivor', three(6, 4, -1)), ['hard-survivor']); assert.equal(TL.achievements.tier(id), 'gold');
+  for (const g of plain(TL.achievements.list(id)).filter(g => !g.soon)) assert.ok(g.text.includes(vm.runInContext('GAME_DATA.games', box)[g.id.slice(5)].title), g.text);
 });
 
 test('Torn Treasure: a gold for each opponent of the campaign, and the box turns gold with the fifth', () => {
@@ -130,7 +143,7 @@ test('Memorize Pi: all ten rows', () => {
 
 test('what was reached before there were achievements counts, once, from what the device kept', () => {
   const kept = { 'fossil-frenzy': ['campaign', { beaten: ['beginner', 'novice'] }, ['beat-beginner', 'beat-novice']], 'pokemon-roll': ['look-scores', { 5: { B1: 3, B2: 9, game: 40, E4: 38, F2: 40 } }, ['beat-b1', 'beat-b2', 'beat-e4', 'champion']],
-    'advanced-counting': ['look-records', { highest: 'C', levels: { C: { mistakes: 1, timeMs: 9000 } } }, ['level-a', 'level-b', 'level-c']], 'memorize-pi': ['look-progress', { rows: Array(10).fill(1), best: 12 }, ['all-rows']] };
+    'advanced-counting': ['look-records', { highest: 'C', levels: { C: { mistakes: 1, timeMs: 9000 } } }, ['level-a', 'level-b', 'level-c']], 'memorize-pi': ['look-progress', { rows: Array(10).fill(1), best: 12 }, ['all-rows']], 'dig-dig-boom': ['look-ddb.bestgame.v1', { v: 1, score: 9, won: true }, ['crown']] };
   for (const [id, [name, value, want]] of Object.entries(kept)) {
     assert.deepEqual(plain(world(id).TL.achievements.before(id)), [], id + ': a new player'); const { TL } = world(id); TL.store(id).setJSON(name, value);
     assert.deepEqual(plain(TL.achievements.before(id).map(r => r.goal.id)), want, id); assert.deepEqual(plain(TL.achievements.before(id)), [], id);

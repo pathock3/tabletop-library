@@ -18,10 +18,10 @@ An `id` never changes. A goal that is dropped leaves its entry behind and does n
 
 | Golds | Games |
 |---|---|
-| One win against Hard | Blockzilla, Flip Wizard, GLADIATORS, Kingslayer (without Rules Lab changes), OMG Babies!, One More…, Stackjack, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2 |
-| Steps of the game's own | Torn Treasure (5, the campaign's opponents), Pokémon Roll! (10: the gym leaders, the Elite Four, Champion), Advanced Counting (8, levels A to H; I to M are platinum) |
+| One win against Hard | Blockzilla, Dig Dig BOOM! (its three opponents at once), Flip Wizard, GLADIATORS, Kingslayer (without Rules Lab changes), Mountaineering, OMG Babies!, One More…, Stackjack, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2 |
+| Steps of the game's own | Torn Treasure (5, the campaign's opponents), Pokémon Roll! (10: the gym leaders, the Elite Four, Champion), Advanced Counting (8, levels A to H; I to M are platinum), Mini Roll & Writes (5, Hard beaten in each game) |
 | One | Memorize Pi (all ten rows) |
-| Placeholders still | Dig Dig BOOM!, Mini Roll & Writes, Mountaineering (what beating them means is Patrick's to say), Shadow Academy, Triathlon (works in progress) |
+| Placeholders still | Shadow Academy, Triathlon (works in progress) |
 
 Platinum is a placeholder everywhere but in Advanced Counting.
 

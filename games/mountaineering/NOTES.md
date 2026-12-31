@@ -41,3 +41,7 @@ Not seen on a real iPad.
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 
 Its world: snow, rope and wind. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **First to the peak**: reach the peak before a Hard climber; the other climbers may be anybody. Alone it cannot be earned. Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

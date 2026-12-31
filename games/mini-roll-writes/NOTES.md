@@ -96,3 +96,7 @@ Its world: one of its own, the pencil; the dice and the rest are the shared set'
 ## Play online
 
 - **Online** (Patrick, December 27, 2026) is one of the answers to Who do you play?: Pass & Play's two seats, each on their own device.
+
+## Achievements (Patrick, December 31, 2026)
+
+Five golds, one for beating the computer on Hard in each game; a single game is enough, also inside a match. The Survivor Dice Game names no winner, so there it is earning a better advantage than both Hard computers (Claude's reading). Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

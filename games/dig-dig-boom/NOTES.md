@@ -170,3 +170,7 @@ Its world: dirt, rock and tools. A Monster comes up lower the more damage it doe
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is under New game: the two-player game, each on their own device. There each seat has the whole screen, laid out as against the computer, and no name in the corner.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **The Crown is yours**: win a game against the AI opponents, of whom one is always Hard. The two-player game and Playtest do not count. When the best game kept on the device was won, it is given on the main menu. Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
