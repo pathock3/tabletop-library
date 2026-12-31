@@ -163,10 +163,10 @@ const StackjackTable = (() => {
   // ---------------- the pop-ups ----------------
   const close = (t, text, look) => big(t, text, { close: true }, look);
   function steps(t, i) {
-    const f = id => face(t, id), eq = (x, look) => t.text(x, cls('eq', look)), said = (name, x, look) => t.col([name, t.text(x, 'pillbtn ' + look)], 'said'), P = R.POINTS_BY_PLACE[3];
+    const f = id => face(t, id), eq = (x, look) => t.text(x, cls('eq', look)), said = (name, x, look) => t.col([name, t.text(x, 'pillbtn ' + look)], 'said'), P = R.POINTS_BY_PLACE[SEATS.length];
     if (i === 0) return [f('eight'), eq('+'), f('seven'), eq('+'), f('five'), eq('= 20'), eq('+'), f('four'), eq('= 24 BUST', 'red')];
     if (i === 1) return [said('You', 'Hit', 'h'), said('Ava', 'Pass', 'ps'), said('Ben', 'Pass', 'ps'), eq('→ in turn')];
-    return [t.text(`3 players: 1st **${P[0]}** · 2nd **${P[1]}** · 3rd **${P[2]}**`, 'tbl'), f('hi-lo'), f('squeeze'), t.text(`**14 / ${R.WIN_POINTS}** points`, 'tbl')];
+    return [t.text(`1st **${P[0]}** · 2nd **${P[1]}** · 3rd **${P[2]}** · 4th **${P[3]}**`, 'tbl'), f('hi-lo'), f('squeeze'), t.text(`**14 / ${R.WIN_POINTS}** points`, 'tbl')];
   }
   const sheets = {
     help: (t, from) => ({ stay: true, look: 'wide-sheet', kids: [t.title('How to play'), t.col(D.texts.steps.map((x, i) => t.box([t.text(String(i + 1), 'num'), t.box([t.title(x.title, 'h3'), t.text(x.text, 'p')]), t.row(steps(t, i), 'vis')], 'step')), 'steps'), big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')] }),
