@@ -19,9 +19,10 @@ test('undoStops: every game answers for every step, with true, false or words', 
   for (const id of GAMES.filter(g => g !== 'dig-dig-boom')) { const l = play(id, 120); assert.ok(l.length > 5, id + ': ' + l.length + ' steps'); for (const x of l) assert.ok(['boolean', 'string', 'undefined'].includes(typeof x.stop) || x.stop === null, id + ' ' + JSON.stringify(x.mv) + ': ' + x.stop); }
 });
 test('undoStops: a card drawn, a look at the shelves and a computer player\'s move stand; what only you chose may be taken back', () => {
-  const kinds = (id, steps) => { const m = {}; for (const x of play(id, steps)) { const k = (x.mv.args && x.mv.args.a && (x.mv.args.a.type || x.mv.args.a.t)) || (x.mv.args && x.mv.args.id) || x.mv.move; (m[k] = m[k] || new Set()).add(x.stop); } return m; }, only = (m, k, v) => assert.deepEqual([...(m[k] || [])], [v], k);
+  const kinds = (id, steps, seeds = [3]) => { const m = {}; for (const x of seeds.flatMap(n => play(id, steps, n))) { const k = (x.mv.args && x.mv.args.a && (x.mv.args.a.type || x.mv.args.a.t)) || (x.mv.args && x.mv.args.id) || x.mv.move; (m[k] = m[k] || new Set()).add(x.stop); } return m; }, only = (m, k, v) => assert.deepEqual([...(m[k] || [])], [v], k);
   const thrift = kinds('thrift-shop', 150); only(thrift, 'take', true); only(thrift, 'place', false);
-  const omg = kinds('omg-babies', 150); only(omg, 'toAfternoon', true); only(omg, 'daycare', false);
+  const omg = kinds('omg-babies', 150, [1, 2, 3, 4, 5, 6]);          // (several games, so that each kind of tap comes up, whatever the dice do)
+  only(omg, 'toAfternoon', true); only(omg, 'daycare', false);
   const war = play('this-means-war', 150), mine = war.filter(x => x.mv.args.a.type === 'deploy'); assert.ok(mine.some(x => x.stop === 'played') && mine.some(x => x.stop === false), 'the computer\'s units stand, yours may be taken back');
   const jack = play('stackjack', 120), left = x => x.g.pl.reduce((n, p) => n + p.deck.length, 0); assert.ok(jack.some(x => x.stop === 'played')); for (const x of jack) if (left(x.after) < left(x.before)) assert.ok(x.stop, 'a card drawn');
 });
