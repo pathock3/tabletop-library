@@ -67,7 +67,7 @@ const MountaineeringTable = (() => {
       t.grid(w.rolls.map((r, i) => { const e = ends(v, show.pos, worn(t), r); return t.box([t.token(String(i + 1), 'pip'), what(r, e)(t)], cls('roll', e ? 'e-' + e : '', !flying && !over ? '' : L.value === i + 1 && !flying ? 'on' : '')); }), 'rolls'),
       t.text(told(t), 'told'),
       over ? t.row([t.button('Play again', { look: 'go', do: 'again' }), t.button('Main menu', { do: 'home' })], 'acts')
-        : t.row([t.button('Climb', { look: 'go', tap: 'climb' }), t.button(E.map(v)[pos].camp ? 'Stay at camp' : 'Back to camp', { tap: 'retreat', note: E.map(v)[E.back(v, pos)].camp })], cls('acts', mine ? '' : 'wait')),
+        : t.row([t.button('Climb', { look: 'go', tap: 'climb' }), t.button(E.map(v)[pos].camp ? 'Stay at camp' : 'Back to camp', Object.assign({ note: E.map(v)[E.back(v, pos)].camp }, mine && !v.steps ? { off: true } : { tap: 'retreat' }))], cls('acts', mine ? '' : 'wait')),
     ], 'weather');
   }
   function screen(t) {
