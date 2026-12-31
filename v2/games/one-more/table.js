@@ -123,12 +123,13 @@ const OneMoreTable = (() => {
   }
 
   // ---------------- the end: who won, the places, who goes first next time, confetti in the winners' colours ----------------
+  const lost = (t, win) => { const you = (t.ending.names || []).findIndex(n => /^you$/i.test(n)); return you >= 0 && !win.includes(you); };          // (a loss to the computer stays calm)
   function end(t) {
     const r = t.ending.result || {}, win = r.winners || [], nm = s => (t.ending.names || [])[s] || 'Player ' + (s + 1), you = s => /^you$/i.test(nm(s)), first = OneMoreRules.rematchOrder(r)[0];
     const [head, why] = r.tie && r.scores.length === 2 ? ['A tie!', `${r.scores[0]} gems each — every gem is saved.`] : r.tie ? ['Shared win', win.map(nm).join(' & ') + ' tie with ' + r.scores[win[0]] + '.']
       : [you(win[0]) ? 'You win!' : nm(win[0]) + ' wins!', r.reason === 'target' ? `First to save ${D.rules.race.target} gems.` : `All ${D.deck.gems} gems are saved.`];
     return t.box([
-      t.still() ? null : t.box(Array.from({ length: 26 }, (_, k) => t.box(null, { look: 'bit', style: { left: (chance(k, 1) * 100).toFixed(1) + '%', '--d': (chance(k, 2) * 2.5).toFixed(2) + 's', '--t': (3 + chance(k, 3) * 2.5).toFixed(2) + 's', '--rot': Math.round(180 + chance(k, 4) * 540) + 'deg', '--c': colourOf(win[k % win.length]) } })), 'confetti'),
+      t.still() || lost(t, win) ? null : t.box(Array.from({ length: 26 }, (_, k) => t.box(null, { look: 'bit', style: { left: (chance(k, 1) * 100).toFixed(1) + '%', '--d': (chance(k, 2) * 2.5).toFixed(2) + 's', '--t': (3 + chance(k, 3) * 2.5).toFixed(2) + 's', '--rot': Math.round(180 + chance(k, 4) * 540) + 'deg', '--c': colourOf(win[k % win.length]) } })), 'confetti'),
       t.box([t.text(head, 'h1'), t.text(why, 'why'),
         t.grid(r.ranking.map(x => { const w = win.includes(x.seat); return t.col([t.text(w ? '👑' : '', 'crown'), t.text(nm(x.seat), 'pn'), t.text(String(x.score), 'ps'), t.text(w ? (r.tie ? 'tied' : 'winner') : ['', '1st', '2nd', '3rd'][x.place] || x.place + 'th', 'pl')], { look: w ? 'place win' : 'place', style: { '--c': colourOf(x.seat) } }); }), 'places'),
         t.text(`${you(first) ? 'You go' : nm(first) + ' goes'} first next time.`, 'next'), t.button('Play again', { look: 'bigbtn', do: 'again' }), t.button('Main menu', { look: 'bigbtn alt', do: 'home' })], 'panel over'),
@@ -168,7 +169,7 @@ const OneMoreTable = (() => {
     after: (t, m, before) => told(t, before), fresh(t, before) { if (t.v.hold) { t.v.hold = false; t.hold(false); } told(t, before); },
     // a touch on the table saves only on the gems, or just beside them: a stray one on the empty felt never banks a turn
     nothing: (t, e) => { if (!t.front && !t.ending) touch(t, t.within('table', e, 18) ? 'bank' : ''); },
-    won: t => { const r = t.ending && t.ending.result, W = r && r.winners || [], names = t.ending && t.ending.names || [], name = s => names[s] || 'Player ' + (s + 1), you = names.findIndex(n => /^you$/i.test(n)); return !r ? null : { key: 'end', lost: you >= 0 && !W.includes(you), colours: W.map(colourOf).concat('#ffffff', '#ffd45e'), words: W.length > 1 ? 'A shared win!' : you >= 0 ? 'You win!' : name(W[0]) + ' wins!' }; },
+    won: t => { const r = t.ending && t.ending.result, W = r && r.winners || [], names = t.ending && t.ending.names || [], name = s => names[s] || 'Player ' + (s + 1), you = names.findIndex(n => /^you$/i.test(n)); return !r ? null : { key: 'end', lost: lost(t, W), colours: W.map(colourOf).concat('#ffffff', '#ffd45e'), words: W.length > 1 ? 'A shared win!' : you >= 0 ? 'You win!' : name(W[0]) + ' wins!' }; },
     settings: ['sound', { use: 'hints', key: 'hints' }],
     resets: [{ id: 'game' }, { id: 'choices', note: 'Prompts above the table', keys: ['hints', 'games-finished'] }],
   };
