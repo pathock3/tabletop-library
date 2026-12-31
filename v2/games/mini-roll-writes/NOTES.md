@@ -83,8 +83,7 @@ Settings is the engine's screen, opened by the word Settings. The rows and the p
 
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js mini-roll-writes`), so people may fare differently.
 
-- **Where's the Lie?: whoever starts wins 59%.** The other three games are fair.
-- **Hard is no better than Normal** in Wizard Battleship (65% and 67%) and Target Practice (55% and 57%).
+- **Where's the Lie?: whoever starts wins 58%** (a roll of the dice says who). It is not the computers' doing: worked out exactly, with both playing perfectly it stays 58%, because a roll is worth about 4 points and the game is a race. Starting the second wizard on 4 points instead of 0 would make it even (50%). Not changed: it is Patrick's call. (December 31, 2026, Claude's overnight review; Hard being no better than Normal, the other line here, is settled above.)
 
 ## Play online
 

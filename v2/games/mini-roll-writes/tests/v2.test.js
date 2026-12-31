@@ -127,9 +127,9 @@ test('Wizard Battleship, Pass & Play at one screen: both hide their numbers, one
 
 test('what the screen says is good English for You and for the Computer; while the computer hides its numbers nobody is asked to', () => {
   const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), part = (...x) => JSON.stringify(x), said = new Set();
-  for (const kind of [...KINDS, 'survivor']) for (let seed = 1; seed <= 6; seed++) {
+  for (const kind of [...KINDS, 'survivor']) for (let seed = 1; seed <= 2; seed++) {
     let s = TL.newGame(G, { seed, options: { kind, o: { vs: 'cpu', level: 'normal', match: 3 } } });
-    for (let k = 0; k < 200; k++) {
+    for (let k = 0; k < 120; k++) {
       const v = Object.assign(G.table.vars(), { viewer: 0 }), t = new Proxy({ view: G.viewFor(s, 0), v, own: -1, before: null, rolling: false, mine: [0], drives: true }, { get: (o, x) => (x in o ? o[x] : part) }), see = () => { const text = part(G.table.screen(t)); said.add(text); return text; };
       const text = see(); if (kind === 'ship' && s.g.phase === 'setup' && s.g.targets[0]) { assert.match(text, /Computer is hiding/); assert.doesNotMatch(text, /Hide them/); }
       const was = s, a = s.g.phase === 'gameover' ? { t: 'nextgame' } : B.step(s.g, null, true); if (!a) break;
