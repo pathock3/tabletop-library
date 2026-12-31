@@ -21,9 +21,39 @@ const Bots = (() => {
     C[u.id].moves.forEach(m => { const mv = m && E.parseMove(m); if (!mv) return; mv.clauses.forEach(cl => cl.forEach(f => { if (f.k !== 'a') return; let best = 0; offsOf(f.spec).forEach(o => { let n = 0; o.forEach(off => { const c = b.cols[col + off]; if (c && c[other(side)] != null && !E.U(b, c[other(side)]).ko) n++; }); best = Math.max(best, n); }); tot += best * f.n * 0.35; })); });
     return tot / 6 * 3;
   }
+  // ---- how a trainer sends out their team (Patrick, December 31, 2026). The signature always waits until it is the only one left.
+  // Easy: the weakest first, anywhere. Hard: whichever card in whichever spot looks best. Normal: Hard's choice of a card against one of yours that stands alone; otherwise the weakest, anywhere.
+  // (Bill and the Dojo have their own order: only the spot is chosen.)
+  function sendOut(s, level) {
+    const b = s.battle, L = lv(level), hand = E.handOf(b, 1), slots = E.slotsFor(b, 1); if (!hand.length || !slots.length) return null;
+    const next = hand[0], wait = b.isBill || !b.rsv ? [] : b.rsv[1], put = (c, sl) => ({ t: 'place', side: 1, uid: next.hid != null ? next.hid : next.uid, ...(c.from != null ? { from: c.from } : {}), ...sl });
+    const alone = slots.filter(sl => sl.join != null && b.cols[sl.join][0] != null), spots = L.sends === 'best' ? slots : L.sends === 'answer' ? alone : [];
+    if (!spots.length) return put(next, slots[E.ri({ rng: s.rng + b.units.length * 977 }, slots.length)]);          // (anywhere, on luck of its own: the game's own would stop Undo)
+    const all = b.isBill ? [next] : [next].concat(wait.length ? hand.slice(1).map(c => ({ hid: c.hid, id: c.id, sh: c.sh })) : hand.slice(1, -1), wait.slice(0, -1).map((c, from) => ({ id: c.id, sh: c.sh, from }))), seen = new Set(), tries = [];
+    for (const c of all) for (const sl of spots) { const k = [c.id, c.sh, sl.join, sl.at].join(); if (seen.has(k)) continue; seen.add(k); const a = put(c, sl); if (c.from == null && c.hid != null) a.uid = c.hid; else if (c.from == null && c.uid != null) a.uid = c.uid; tries.push({ a, v: glance(b, c, sl) }); }
+    if (tries.length < 2) return tries[0].a;
+    // the most promising ones are played out in its head: a round or two with what lies on the table, a few times over, the same luck for each
+    const best = tries.sort((p, q) => q.v - p.v).slice(0, 6); for (const t of best) t.v = t.v * .15 + foresee(s, t.a); return best.sort((p, q) => q.v - p.v)[0].a;
+  }
+  // a first look at a card in a spot: against the card across from it, its level, its reach
+  function glance(b, c, sl0) {
+    const u = { id: c.id, hp: C[c.id].hp + (c.sh ? 1 : 0) }, at = sl0.at, sl = at != null ? at : sl0.join; if (at != null) b.cols.splice(at, 0, [null, null]);
+    const foe = b.cols[sl][0], v = C[u.id].level * .5 + (foe != null ? matchScore(u, E.U(b, foe)) + 2 : 0) + reach(b, u, sl, 1); if (at != null) b.cols.splice(at, 1); return v;
+  }
+  const NIGHTS = b => (b.units.length > 5 ? 3 : 5);          // (how often each is played out)
+  function foresee(s, a) {
+    let sum = 0; const plain = JSON.stringify(Object.assign({}, s, { decks: s.decks, log: undefined }));
+    const times = NIGHTS(s.battle); for (let n = 0; n < times; n++) {
+      const c = JSON.parse(plain); if (!E.apply(c, a).ok) return -99; const b = c.battle; c.rng = (n + 1) * 7919 + s.turn * 31 + b.round; if (b.stage === 'place') { b.hand = [[], []]; if (b.rsv) b.rsv = [[], []]; b.pl = null; b.refill = false; E._t.startRound(c); }
+      const was = new Map(b.units.map(u => [u.uid, Math.max(0, u.hp)])), upTo = b.round + 2; let k = 0;
+      while (c.battle === b && c.phase === 'battle' && b.round < upTo && b.stage !== 'place' && k++ < 80) { const m = !b.gmReady && step(c, 'normal'), r = m ? E.apply(c, m) : null; if (r && r.ok) continue; const h = heroStep(c, 'normal'); if (!h || !applyHero(c, h).ok) break; }
+      for (const u of b.units) if (was.has(u.uid)) { const lost = Math.max(-3, was.get(u.uid) - Math.max(0, u.hp)); sum += (u.side === 0 ? 1 : -1) * (lost + (u.ko && was.get(u.uid) > 0 ? 1 + C[u.id].level * .5 : 0)); }
+    }
+    return sum / times;
+  }
   function placement(s, side, level) {
     const b = s.battle; let units = E.handOf(b, side); if (!units.length) return null;
-    if (side === 1 && (b.kind === 'boss' || b.isBill) && units.length > 1) units = units.slice(0, 1);          // a trainer's team comes out weakest first, the signature last (Patrick): the computer only chooses where
+    if (side === 1 && (b.kind === 'boss' || b.isBill)) return sendOut(s, level);
     const key = u => u.hid != null ? u.hid : u.uid;
     let slots = E.slotsFor(b, side);
     if (b.mode === 'wild' && side === 1) { const f = slots.filter(sl => sl.join != null && b.cols[sl.join][0] != null); if (f.length) slots = f; }          // the place answers your card across from it

@@ -271,6 +271,14 @@ test('on the real page: Undo is in the menu, a first-time tip holds the dice, an
       assert.ok(await until(() => p.$('[data-key=at-B1]')), 'back to where you chose him'); await later(1200); assert.ok(p.$('[data-key=at-B1]') && !cards(), 'and there it stays: his card does not go down again'); assert.deepEqual(p.errors, []);
     } finally { p.close(); }
   });
+  await t.test('a card you sent out goes back when it is let go over your hand', async () => {
+    const p = await onPage(HIS.length), $ = q => p.$(q), hand = () => p.d.querySelectorAll('.pfan .card').length, at = (e, type, x, y) => e.dispatchEvent(Object.assign(new p.w.MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), { pointerId: 1 })); try {
+      tap(p, $('[data-key=at-B1]')); assert.ok(await until(() => $('.pfan.pick') && $('.slot.ok')), 'your turn: the open spots show before a card is picked'); await later(300); assert.equal($('.vsn').textContent, '2 vs 2'); const n = hand();
+      tap(p, $('.pfan .card')); await later(60); if (!$('.board .card.mov')) tap(p, $('.board .slot.ok')); assert.ok(await until(() => $('.board .card.mov')), 'put down'); await later(300); assert.equal(hand(), n - 1); const ok = [...p.d.querySelectorAll('button')].find(b => /^OK/.test(b.textContent)); if (ok) { tap(p, ok); await later(300); }
+      p.d.elementsFromPoint = () => [$('[data-zone="hand@0"]')]; const c = $('.board .card.mov'), root = $('.bt'); at(c, 'pointerdown', 50, 50); at(root, 'pointermove', 52, 90); at(root, 'pointermove', 54, 140); at(root, 'pointerup', 54, 140);
+      assert.ok(await until(() => hand() === n), 'back in the hand'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
   await t.test('tips', async () => {
     const s = his(4); s.g.battle.units.find(u => u.side === 1).sh = 1; const p = await onPage(0, s); try {
       assert.ok(await until(() => p.$('.tipoak')), 'a shiny: Professor Oak says what that is'); assert.match(p.say(), /Tap anywhere to roll/);
@@ -393,6 +401,6 @@ test('the Pokédex: it comes up, opens and you go into its screen; a touch takes
 test('the map: every place, trainer and visitor has a spot of its own on Kanto, and none lies on another', () => {
   const K = vm.runInThisContext('PokemonRollKanto');
   const box = (n, deck) => { const [x, y] = K.at(n) || [], w = deck ? K.DW : K.BW, h = deck ? K.DH : K.BH; assert.ok(x - w / 2 >= 0 && x + w / 2 <= K.W && y - h / 2 >= 0 && y + h / 2 <= K.H, n.id + ' is on the map'); return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
-  const all = new Map(); for (const n of D.nodes) all.set(K.at(n), [n.id, box(n, n.kind === 'loc')]); assert.deepEqual(K.SPOT.V_bill, K.SPOT.V_dojo, 'only one visitor at a time'); for (const id of ['V_bill', 'legend']) all.set(K.SPOT[id], [id, box({ id })]);
+  const all = new Map(); for (const n of D.nodes) all.set(K.at(n), [n.id, box(n, n.kind === 'loc')]); assert.deepEqual(K.SPOT.V_bill, K.SPOT.V_dojo, 'only one visitor at a time'); for (const id of ['V_bill']) all.set(K.SPOT[id], [id, box({ id })]);
   const l = [...all.values()]; l.forEach(([a, p], i) => l.slice(i + 1).forEach(([b, q]) => assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], a + ' lies on ' + b)));
 });

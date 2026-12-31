@@ -341,6 +341,7 @@ const Engine = (() => {
   // a new column may be started while there are fewer columns than cards in play (each side's next card counts)
   const colLimit = (b, side) => b.mode === 'wild' ? Math.max(b.placed[0] + (side === 0 ? 1 : 0), b.placed[1] + (side === 1 ? 1 : 0)) : b.limit;
   // may this card of yours still be moved: sent out since they last put one down, or (at a place) while someone has no opponent across from it
+  const canPickUp = (b, u) => !!u && u.side === 0 && !u.ko && !!(b.pl && b.pl.side === 0) && ((b.fresh || []).indexOf(u.uid) >= 0 || !!b.pl.fix);          // (may it go back to your hand)
   const movable = (b, u) => !u.ko && ((b.fresh || []).indexOf(u.uid) >= 0 || !!(b.pl && b.pl.fix) || (b.mode === 'wild' && !!b.fcols && unmatched(b)));
   // what a trainer says as their signature Pokémon comes out: held back until now, or out from the start with the rest
   const sigLine = (b, id) => { const n = b.node, ls = D.sigLines; return (b.allOut ? D.sigFirst : ls[(n.charCodeAt(0) + n.charCodeAt(n.length - 1)) % ls.length]).replace('{mon}', CARDS[id].name); };
@@ -406,6 +407,12 @@ const Engine = (() => {
     const done = sd => b.placed[sd] >= b.need[sd];
     if (b.pl.left <= 0 || done(side)) { const o = other(side); b.pl = done(o) ? { side, left: R.placeCount } : { side: o, left: R.placeCount }; }
   }
+  // a trainer sends out one that was waiting instead of the card that was next (never the signature, the last of them): the two change places, and the others stay in order, the weakest first
+  function callUp(b, hid, from) {
+    const wait = b.rsv && b.rsv[1], c = wait && wait[from], h = b.hcards && b.hcards[hid], of = x => ({ id: x.id, sh: x.sh }); if (!c || !h || from >= wait.length - 1) return 'that one still waits';
+    const was = of(h); Object.assign(h, of(c)); wait[from] = was; const others = b.hand[1].filter(k => k !== hid), l = byStrength(others.map(k => of(b.hcards[k])).concat(wait.slice(0, -1)));
+    others.forEach((k, i) => Object.assign(b.hcards[k], l[i])); b.rsv[1] = l.slice(others.length).concat(wait.slice(-1)); return null;
+  }
   function doPlace(s, a) {
     const b = s.battle; if (b.stage !== 'place') return 'not placing now';
     if (!b.pl || b.pl.side !== a.side) return 'not your turn to place';
@@ -415,6 +422,7 @@ const Engine = (() => {
     if (a.join != null) { const c = b.cols[a.join]; if (!c || c[a.side] != null) return 'that space is taken'; }
     else if (a.at != null) { if (b.grow ? !slotsFor(b, a.side).some(x => x.at === a.at) : b.cols.length >= colLimit(b, a.side) || a.at < 0 || a.at > b.cols.length) return 'no room for another column'; }
     else return 'choose a space';
+    if (a.side === 1 && a.from != null) { const no = callUp(b, a.uid, a.from); if (no) return no; }
     let uid = a.uid; if (b.hcards) { uid = mkUnit(b, b.hcards[a.uid], a.side).uid; delete b.hcards[a.uid]; }
     if (a.side === 1) { b.lastMine = null; b.fresh = []; }          // what they put down locks in the matchups: from now on you can only move what you send out after it
     if (a.side === 1) { const nd0 = node(b.node); if (nd0 && nd0.kind === 'boss') { const u1 = U(b, uid), seen = (s.seenCards = s.seenCards || {}); (seen[nd0.id] = seen[nd0.id] || []).push({ id: u1.id, sh: u1.sh }); } }          // a gym leader's card is only known once it has been put down in front of you
@@ -1362,6 +1370,12 @@ const Engine = (() => {
         if (!u || u.side !== 0 || u.ko || ((b.fresh || []).indexOf(u.uid) < 0 && !(b.pl && b.pl.fix))) return 'that card is locked in'; b.fresh = (b.fresh || []).filter(x => x !== u.uid); const ci = colIdx(b, u.uid);
         if (ci >= 0) { b.cols[ci][0] = null; if (b.grow && b.cols[ci][1] == null) b.cols.splice(ci, 1); } u.ko = true; u.gone = true; const hid = addHand(b, 0, { id: u.id, sh: u.sh }); b.placed[0]--; b.pl.left++; if (b.pl.optional) b.pl = { side: 0, left: 1, optional: false }; if (b.lastMine === u.uid) b.lastMine = null; return null;
       }
+      case 'exchange': {                                               // a card from your hand onto one of yours that is not locked in yet: they change places, and nothing else changes
+        if (b.stage !== 'place' || !b.pl || b.pl.side !== 0 || !b.hcards) return 'not now'; const u = U(b, a.uid), ci = u ? colIdx(b, u.uid) : -1, at = b.hand[0].indexOf(a.with);
+        if (!canPickUp(b, u) || ci < 0) return 'that card is locked in'; if (at < 0) return 'that card is not in your hand';
+        const w = mkUnit(b, b.hcards[a.with], 0); delete b.hcards[a.with]; b.hand[0].splice(at, 1); addHand(b, 0, { id: u.id, sh: u.sh }); u.ko = true; u.gone = true; b.cols[ci][0] = w.uid;
+        b.fresh = (b.fresh || []).filter(x => x !== u.uid).concat(w.uid); if (b.lastMine === u.uid) b.lastMine = w.uid; w.pseq = b.seq = (b.seq || 0) + 1; arrive(b, w); return null;
+      }
       case 'rearrange': {                                              // a card you sent out since they last put one down can be moved to another spot (or swapped with another such card)
         if (b.stage !== 'place' || !b.pl || b.pl.side !== 0) return 'not now'; const u = U(b, a.uid);
         if (!u || u.side !== 0 || !movable(b, u)) return 'that card is locked in';
@@ -1434,6 +1448,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { inOrder, sidesOf, visitorCards, sigLine, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

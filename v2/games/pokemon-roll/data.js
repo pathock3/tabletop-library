@@ -12,7 +12,7 @@ const GAME_DATA = {
                  // cards you may challenge a location with; each boss beaten adds one
     columns: false,              // (a different way to roll, one die per card, one column at a time: switched off; the pool of dice is the game)
     locationMax: 5,
-    diceRewards: [['B1'], ['B2', 'B3'], ['B8']], gymMax: 3,          // you start with two dice; Brock gives a 3rd, Misty or Lt. Surge (whichever first) a 4th, Giovanni a 5th
+    diceRewards: [['B1'], ['B2', 'B3'], ['B8']], gymMax: 3,          // (gymMax: out at once in a gym whose leader has no `out` of their own) you start with two dice; Brock gives a 3rd, Misty or Lt. Surge (whichever first) a 4th, Giovanni a 5th
     maxDice: 5,                 // the player's dice: 1 at the start, a 2nd and a 3rd from the first two badges              // never more than five cards a side (and five dice): the biggest fight is 5 on 5
     typeShield: 3,              // "Immune to ground" now means: takes 3 less damage from ground attacks
     maxLevel: 6,
@@ -27,9 +27,9 @@ const GAME_DATA = {
   // the computer's three levels: Master is the best play we can build; Normal is Master without the reroll; Easy is pure chance. All of them use their cards' abilities.
   // random = share of decisions made blindly · search = looks for swaps and specials · rerollBelow = rerolls a die only when nothing it could do is worth this much (Master compares against a fresh throw instead)
   ai: {
-    easy:   { startRerolls: 0, label: 'Easy', blurb: 'The computer hands out its dice, places its cards and uses their abilities at random.',   random: 1,    search: false, specials: false, rerolls: 'never',  placeRandom: 1, placeSmart: 0,    lookahead: false },
-    normal: { startRerolls: 0, label: 'Normal', blurb: 'No bonuses: the computer plays as well as it can. It gives each die to the move that does the most good, weighs recoil and empty faces, picks its targets well, and uses every ability of its cards where it helps most.', random: 0,    search: true,  specials: true,  rerolls: 'expect', placeRandom: 0, placeSmart: 2,    lookahead: true, rerollMargin: 0.25 },
-    master: { startRerolls: 1, label: 'Hard', blurb: 'Plays like Normal, plus one reroll at the start of every round (Normal gets none unless its cards give it).',   random: 0,    search: true,  specials: true,  rerolls: 'expect', placeRandom: 0, placeSmart: 2,    lookahead: true,  rerollMargin: 0.25 },
+    easy:   { startRerolls: 0, label: 'Easy', blurb: 'The computer hands out its dice, places its cards and uses their abilities at random.',   random: 1,    search: false, specials: false, rerolls: 'never',  placeRandom: 1, placeSmart: 0, sends: 'any',    lookahead: false },
+    normal: { startRerolls: 0, label: 'Normal', blurb: 'No bonuses: the computer plays as well as it can. It gives each die to the move that does the most good, weighs recoil and empty faces, picks its targets well, and uses every ability of its cards where it helps most.', random: 0,    search: true,  specials: true,  rerolls: 'expect', placeRandom: 0, placeSmart: 2,    sends: 'answer', lookahead: true, rerollMargin: 0.25 },
+    master: { startRerolls: 1, label: 'Hard', blurb: 'Plays like Normal, plus one reroll at the start of every round (Normal gets none unless its cards give it).',   random: 0,    search: true,  specials: true,  rerolls: 'expect', placeRandom: 0, placeSmart: 2,    sends: 'best', lookahead: true,  rerollMargin: 0.25 },
   },
   // what a trainer says when their signature Pokémon (the last card of their team) comes out; {mon} is its name
   sigLines: [
@@ -91,8 +91,8 @@ const GAME_DATA = {
     B4: { name: 'Erika', stage: 'Gym, Area 3A', n: 4, sig: { el: ['Grass'], lv: [4, 5], locs: [6, 4] }, pool: { locs: [6, 5], tagged: true }, quotas: [{ el: 'Grass', n: 2 }], pts: [12, 14] },
     B5: { name: 'Koga', stage: 'Gym, Area 4A', n: 4, sig: { tags: ['bug', 'poison'], lv: [4, 5], anyLoc: true }, pool: { locs: [6, 3, 5], tags: ['bug', 'poison'] }, quotas: [{ tags: ['bug', 'poison'], n: 2 }], pts: [15, 17] },
     B6: { name: 'Sabrina', stage: 'Gym, Area 3B', n: 4, sig: { el: ['Psychic', 'Dark'], lv: [4, 5], locs: [5, 7] }, pool: { locs: [5], tagged: true }, quotas: [{ el: 'Psychic', n: 2 }], pts: [13, 15] },
-    B7: { name: 'Blaine', stage: 'Gym, Area 4B', n: 5, sig: { el: ['Fire'], lv: [4, 5], locs: [8] }, pool: { locs: [8, 5], tagged: true }, quotas: [{ el: 'Fire', n: 3 }], pts: [16, 18] },
-    B8: { name: 'Giovanni', stage: 'Gym, Viridian City (after Koga or Blaine)', n: 5, sig: { el: ['Ground'], lv: [4, 5], locs: [9, 8], tagged: true }, pool: { locs: [9, 6, 2], tagged: true }, quotas: [{ el: 'Ground', n: 3 }], pts: [18, 20] },
+    B7: { name: 'Blaine', stage: 'Gym, Area 4B', n: 5, out: 4, sig: { el: ['Fire'], lv: [4, 5], locs: [8] }, pool: { locs: [8, 5], tagged: true }, quotas: [{ el: 'Fire', n: 3 }], pts: [16, 18] },
+    B8: { name: 'Giovanni', stage: 'Gym, Viridian City (after Koga or Blaine)', n: 5, out: 4, sig: { el: ['Ground'], lv: [4, 5], locs: [9, 8], tagged: true }, pool: { locs: [9, 6, 2], tagged: true }, quotas: [{ el: 'Ground', n: 3 }], pts: [18, 20] },
     E1: { name: 'Lorelei', stage: 'Elite Four', n: 6, out: 4, sig: { el: ['Water'], lv: [4, 5], locs: [7, 8] }, pool: { locs: [7, 8] }, quotas: [{ el: 'Water', n: 3 }, { tags: ['ice move'], n: 1 }], pts: [24, 26], other: [3, 6] },
     E2: { name: 'Bruno', stage: 'Elite Four', n: 6, out: 4, sig: { el: ['Fighting', 'Ground'], lv: [4, 5], locs: [9] }, pool: { locs: [9, 8], tagged: true }, quotas: [{ el: 'Fighting', n: 2 }, { el: 'Ground', n: 1 }], pts: [24, 26], other: [3, 6], never: ['Onix'] },
     E3: { name: 'Agatha', stage: 'Elite Four', n: 6, out: 4, sig: { el: ['Dark', 'Psychic', 'Normal'], lv: [4, 5], locs: [5, 9] }, pool: { locs: [5, 9] }, quotas: [{ el: 'Dark', n: 2 }], pts: [25, 27], other: [3, 6] },

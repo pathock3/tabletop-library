@@ -89,7 +89,7 @@ const PokemonRollTheme = String.raw`
 .col { display:flex;flex-direction:column;gap:10px;align-items:center;position:relative;padding:6px 3px;border-radius:14px;background:#ffffff0d; }
 .slot { width:var(--cw); height:calc(var(--cw)*1.4); border:3px dashed #ffffff44; border-radius:calc(var(--cw)*.1); place-items:center; font-size:calc(var(--cw)*.3); color:#ffffff66; }
 .slot.ok { border-color:var(--gold);color:var(--gold);background:#ffd23f22;animation:pulse 1s infinite; }
-.slot.ghost { visibility:hidden; }
+.slot, .slot.ok { justify-content:center;align-items:center; } .slot.ghost { border-color:#ffffff2e; }
 .col.insc { background:none; } .col.insc.half .slot { width:calc(var(--cw)*.5 - 6px); }
 .ins { width:calc(var(--cw)*.28);align-self:stretch;border:3px dashed var(--gold);border-radius:12px;display:grid;place-items:center;color:var(--gold);font:900 calc(var(--cw)*.25) system-ui;background:#ffd23f1a;animation:pulse 1s infinite; }
 @keyframes pulse { 50%{background:#ffd23f44} }
@@ -550,7 +550,7 @@ img { object-fit:contain; }
 .cball .dot { width:34%;height:34%;border-radius:50%;background:#fff;border:4px solid #14110f;box-sizing:border-box; }
 .cring { position:absolute;border-radius:50%;border:5px solid #ffd23f;opacity:0;pointer-events:none; }
 .ctxt { position:absolute;transform:translate(-50%,0);font:900 30px system-ui;color:#fff;text-shadow:0 2px 0 #14110f,0 0 10px #14110f;opacity:0;white-space:nowrap; }
-.bt.pl .pfan.pslide { overflow-x:auto;overflow-y:hidden;justify-content:flex-start;padding:16px 10px 16px;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain; }
+.bt.pl .pfan.pslide { overflow-x:auto;overflow-y:hidden;justify-content:flex-start;padding-top:26px;padding-left:10px;padding-right:10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain; }
 .pfan.pslide::-webkit-scrollbar { display:none; }
 .pfan.pslide .pc { touch-action:pan-x; }
 .pfan.pslide.more-r { -webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent); }
@@ -559,7 +559,12 @@ img { object-fit:contain; }
 .bt.pl .pfan { position:relative;z-index:20;overflow:visible; }
 .bt.pl .prail { z-index:21; }          /* over the hand, whose strip is as wide as the screen: else it takes the touch meant for Fight! */
 .bt.pl .board { z-index:1; }
-.bt.pl .pfan.low, .fanaway .pfan.low { align-items:flex-start;padding-bottom:0; } .prail .pilebay { margin:0; }
+.prail .pilebay { margin:0; }
+/* your turn to put a card down: the open spots and your hand both ask for it; and how many against how many */
+.pfan.pick .card { animation:pickme 1.5s ease-in-out infinite; } @keyframes pickme { 50% { box-shadow:0 0 0 4px var(--gold), 0 0 18px var(--gold); } }
+.vsn { font:900 26px system-ui;color:var(--gold);text-align:center;white-space:nowrap;text-shadow:0 2px 0 #0006; } .phead .vsn { font-size:22px; }
+.prail .status.small.now { font-size:20px;color:var(--gold); }
+@media (prefers-reduced-motion: reduce) { .pfan.pick .card { animation:none;box-shadow:0 0 0 3px var(--gold); } }
 .pfan .pc.sel, .pfan .pc.up { z-index:30; }
 /* the Hall of Fame: a room (records in table.js). The wall with its pillars, the podium on a red carpet, brass plates, portraits in gold frames */
 .hofdoors { --far:#141a3c;--wall:radial-gradient(ellipse at 50% 60%,#34407f,#141a3c 75%);--door:linear-gradient(90deg,#7a1322,#a3203a 50%,#7a1322);--trim:#e9bf4e; }

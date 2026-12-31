@@ -730,7 +730,7 @@
     const over = (e, el) => { const z = el.closest('[data-order]'); return z && (doc.elementsFromPoint ? doc.elementsFromPoint(e.clientX, e.clientY) : []).map(x => x.closest('[data-piece]')).find(p => p && p !== el && z.contains(p)) || null; };
     const places = z => [...z.querySelectorAll('[data-piece]')], unmark = () => R.querySelectorAll('.t-before, .t-after').forEach(x => x.classList.remove('t-before', 't-after'));
     // where a dragged piece would go: the target under the finger
-    const goal = e => { const to = G.drag[press.piece] || {}, h = (doc.elementsFromPoint ? doc.elementsFromPoint(e.clientX, e.clientY) : []).map(x => x.closest('[data-target],[data-zone]')).find(z => z && z !== press.el && (to[z.dataset.target] || to[z.dataset.zone])); return h ? { h, move: (to[h.dataset.target] || to[h.dataset.zone])[0] } : null; };
+    const goal = e => { const to = G.drag[press.piece] || {}, h = (doc.elementsFromPoint ? doc.elementsFromPoint(e.clientX, e.clientY) : []).map(x => x.closest('[data-target],[data-zone]')).find(z => z && z !== press.el && (to[z.dataset.target] || to[z.dataset.zone])); return h ? { h, on: to[h.dataset.target] ? h.dataset.target : h.dataset.zone, move: (to[h.dataset.target] || to[h.dataset.zone])[0] } : null; };
     const under = e => { const g = goal(e); R.querySelectorAll('.t-over').forEach(x => { if (!g || x !== g.h) x.classList.remove('t-over'); }); if (g) g.h.classList.add('t-over'); };
     // while one finger holds a piece (or dice), another moves the table under it: what scrolls under that finger, else the part of the table where the piece can go
     const scrolls = el => { for (; el && el !== R.parentElement; el = el.parentElement) { if (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1) continue; const c = root.getComputedStyle(el), way = { x: /auto|scroll/.test(c.overflowX) && el.scrollWidth > el.clientWidth + 1, y: /auto|scroll/.test(c.overflowY) && el.scrollHeight > el.clientHeight + 1 }; if (way.x || way.y) return Object.assign(way, { el }); } return null; };
@@ -762,7 +762,7 @@
       if (pull && !ghost) { if (Math.abs(e.clientX - pull.x) > 5 && !press) pull.on = true; if (pull.on) { pull.el.scrollLeft = pull.from - (e.clientX - pull.x); return; } }
       if (!press || e.pointerId !== press.id) return;
       if (!ghost && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) {
-        const side = press.el.closest('[data-side]'); if (side && side.scrollWidth > side.clientWidth && Math.abs(e.clientX - press.x) > Math.abs(e.clientY - press.y) * .8) { press = null; return; }          // (sideways in a row that slides: the row moves, the piece stays)
+        const side = press.el.closest('[data-side]'); if (side && side.scrollWidth > side.clientWidth && Math.abs(e.clientX - press.x) > Math.abs(e.clientY - press.y) * 1.5) { press = null; return; }          // (sideways in a row that slides: the row moves, the piece stays; a slanted pull still picks it up)
         lift(e); if (!ghost) return;
       }
       if (ghost) {
@@ -788,7 +788,7 @@
       const on = e.type === 'pointerup' ? over(e, p.el) : null; unmark(); ghost.remove(); ghost = null; skip = true; p.el.classList.remove('t-lift'); R.querySelectorAll('.t-open').forEach(z => z.classList.remove('t-open'));
       if (e.type === 'pointercancel') { if (S.drag && S.drag.drop) { S.drag.drop(t, p.piece); redraw(); } return; }
       if (on) { const z = on.closest('[data-order]'), all = places(z); const mv = nodes[+z.dataset.order].n.order(all.indexOf(p.el), all.indexOf(on)); if (mv) make(mv); else redraw(); return; }
-      if (S.drag && S.drag.drop && S.drag.drop(t, p.piece, g ? g.move : null, g && g.h.dataset.target) === false) { redraw(); return; }          // (the game says no: it asks first, say)
+      if (S.drag && S.drag.drop && S.drag.drop(t, p.piece, g ? g.move : null, g && g.on) === false) { redraw(); return; }          // (the game says no: it asks first, say)
       if (g) make(g.move); else redraw();
     };
     R.addEventListener('pointerup', drop); R.addEventListener('pointercancel', drop); R.addEventListener('lostpointercapture', e => { if (hand && hand.held && e.pointerId === hand.id) letGo(e, false); });

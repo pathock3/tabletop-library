@@ -8,9 +8,9 @@
 const PokemonRollKanto = (() => {
   'use strict';
   const W = 2960, H = 1150, PX = 2.5, BW = 190, BH = 268, DW = 150, DH = 210;          // (a trainer's building, a deck)
-  // the middle of each: the wild places and the trainers by their node's id, who comes to visit, and where a hiding legendary is announced
+  // the middle of each: the wild places and the trainers by their node's id, who comes to visit
   const SPOT = {
-    L1: [190, 145], B1: [190, 406], L2: [190, 667], V_bill: [190, 986], V_dojo: [190, 986], B2: [540, 178], L3: [540, 439], B3: [540, 700], legend: [540, 986],
+    L1: [190, 145], B1: [190, 406], L2: [190, 667], V_bill: [190, 986], V_dojo: [190, 986], B2: [540, 178], L3: [540, 439], B3: [540, 700],
     L4: [900, 147], B4: [900, 408], B6: [900, 742], L5: [900, 1003], L6: [1260, 147], B5: [1260, 408], B7: [1260, 742], L7: [1260, 1003], L8: [1620, 147], B8: [1620, 575], L9: [1620, 1003], E: [1960, 575], E4: [2280, 575], F: [2690, 760],
   };
   const at = n => SPOT[n.final ? 'F' : n.elite ? 'E' : n.id], size = id => (/^L/.test(id) ? [DW, DH] : [BW, BH]);

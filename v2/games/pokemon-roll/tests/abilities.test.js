@@ -198,7 +198,7 @@ test('a shield over two protects both, each by the full number; over one of seve
   assert.deepEqual(go([L, 'Kakuna', L], [1, 5, 1]), [3, 0, 3], 'a 5 is for itself'); assert.deepEqual(go([L, 'Mr. Mime', L], [1, 1, 1]), [0, 0, 0], 'all three'); assert.deepEqual(go([L, 'Sandslash', L], [1, 6, 1], 0), [0, 3, 3], 'one of them');
 });
 
-test('against a trainer: the same order, at the start and for replacements; their team comes out weakest first, the shiny ones after the others, the best last', () => {
+test('against a trainer: the same order, at the start and for replacements; at Easy their team comes out weakest first, the shiny ones after the others; the best is last at every level', () => {
   let refills = 0, shiny = 0;
   for (let seed = 1; seed <= 16; seed++) for (const nd of D.nodes.filter(n => n.kind === 'boss')) {
     const s = E.newGame({ seed, starter: 'pikachu', ai: ['easy', 'normal', 'master'][seed % 3] }); if (s.phase === 'start') E.chooseStarter(s, D.starters[0].key); team(s, 6 + seed % 3); for (const n of D.nodes) if (n !== nd) s.done[n.id] = 1; if (nd.elite) s.elite = nd.id; if (nd.final) s.final = nd.id;
@@ -212,9 +212,37 @@ test('against a trainer: the same order, at the start and for replacements; thei
       const h = B.step(s, s.ai) || B.heroStep(s, 'normal'); if (!h) break; const r = B.applyHero(s, h); if (!r.ok) break;
     }
     const out = b.units.filter(u => u.side === 1).map(u => ({ id: u.was || u.id, sh: u.sh })), rest = out.filter(x => x.id !== best);
-    assert.ok(rising(rest), nd.id + ' ' + JSON.stringify(out)); if (out.some(x => x.id === best)) assert.equal(out[out.length - 1].id, best, 'the best one last');
+    if (s.ai === 'easy') assert.ok(rising(rest), nd.id + ' ' + JSON.stringify(out)); if (out.some(x => x.id === best)) assert.equal(out[out.length - 1].id, best, 'the best one last');
+    assert.equal(new Set(out.map(x => x.id)).size, out.length, 'nobody twice'); assert.ok(out.every(x => s.bosses[nd.id].some(c => c.id === x.id)), 'only their own team');
   }
   assert.ok(refills > 30 && shiny > 8);
+});
+
+test('a card of your hand goes onto one of yours that is not locked in yet, and takes its place', () => {
+  const s = E.newGame({ seed: 4, starter: 'pikachu', ai: 'easy' }); team(s, 5); const r = E.apply(s, { t: 'go', node: 'B1' }); assert.ok(r.ok, r.error); const b = s.battle; theirs(s);
+  assert.ok(E.apply(s, { t: 'place', side: 0, uid: b.hand[0][0], join: 0 }).ok); const old = E.U(b, b.cols[0][0]), n = b.hand[0].length, k = b.hand[0][1], id = b.hcards[k].id, pl = JSON.stringify([b.pl, b.placed]);
+  assert.ok(E.apply(s, { t: 'exchange', uid: old.uid, with: k }).ok); const now = E.U(b, b.cols[0][0]); assert.equal(now.id, id); assert.equal(b.hand[0].length, n); assert.ok(b.hand[0].some(h => b.hcards[h].id === old.id)); assert.equal(JSON.stringify([b.pl, b.placed]), pl, 'whose turn it is stays');
+  assert.ok(E.apply(s, { t: 'pickup', uid: now.uid }).ok, 'and it may still go back'); assert.ok(E.apply(s, { t: 'place', side: 0, uid: b.hand[0][0], join: 0 }).ok); assert.ok(E.apply(s, { t: 'place', side: 0, uid: b.hand[0][0], at: 0 }).ok); theirs(s);
+  assert.equal(E.apply(s, { t: 'exchange', uid: b.cols.map(c => c[0]).find(x => x != null), with: b.hand[0][0] }).ok, false, 'they have answered: locked in');
+});
+
+test('sending out: Normal answers a card of yours that stands alone, Hard chooses card and spot, the signature waits; how many are out', () => {
+  const start = (id, ai, seed) => { const s = E.newGame({ seed, starter: 'pikachu', ai }), nd = D.nodes.find(n => n.id === id); team(s, 7); for (const n of D.nodes) if (n !== nd) s.done[n.id] = 1; if (nd.elite) s.elite = id; if (nd.final) s.final = id; const r = E.apply(s, { t: 'go', node: id }); assert.ok(r.ok, r.error); return s; };
+  for (const [id, n] of Object.entries({ B1: 2, B2: 2, B3: 2, B4: 3, B5: 3, B6: 3, B7: 4, B8: 4, E1: 4, E4: 4, F1: 5, F2: 5, F3: 5 })) { if (id === 'B1') continue; assert.equal(start(id, 'easy', 3).battle.nOut, n, id); }
+  let answers = 0, called = { easy: 0, normal: 0, master: 0 }, ends = new Set();
+  for (const ai of ['easy', 'normal', 'master']) for (let seed = 1; seed <= 8; seed++) {
+    const s = start('B8', ai, seed), b = s.battle, sig = b.sigId;
+    for (let k = 0; k < 30 && b.stage === 'place'; k++) {
+      if (b.pl.side === 0) { const r = E.apply(s, b.pl.confirm ? { t: 'ready' } : B.placement(s, 0, 'easy')); assert.ok(r.ok, r.error); continue; }
+      const alone = b.cols.some(c => c[0] != null && c[1] == null), n = b.units.length, before = JSON.stringify(s), a = B.placement(s, 1, ai);
+      assert.equal(JSON.stringify(s), before, 'thinking changes nothing, or Undo would stop');
+      if (alone && ai === 'normal') { assert.ok(a.join != null, 'it answers'); answers++; } const other = a.from != null || a.uid !== b.hand[1][0]; if (ai === 'normal' && !alone) assert.ok(!other, 'else the next one');
+      if (other) called[ai]++; const r = E.apply(s, a); assert.ok(r.ok, r.error); assert.notEqual(b.units[n].id, sig, 'four of five: the signature waits'); if (a.at != null) ends.add(a.at ? 1 : 0);
+    }
+  }
+  assert.ok(answers > 8); assert.equal(called.easy, 0); assert.ok(called.normal > 0 && called.master > 0, JSON.stringify(called)); assert.equal(ends.size, 2, 'both ends');
+  // told to call up the signature early: refused
+  const s = start('B8', 'easy', 2), b = s.battle; assert.equal(E.apply(s, { t: 'place', side: 1, uid: b.hand[1][0], at: 0, from: b.rsv[1].length - 1 }).ok, false);
 });
 
 // ---- the computer uses its cards' abilities: Normal and Hard where they help, Easy by chance ----

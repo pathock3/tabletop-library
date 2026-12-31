@@ -182,7 +182,8 @@ const PokemonRollGame = (() => {
         }
       }
       for (const u of mine) {
-        if ((b.fresh || []).indexOf(u.uid) >= 0 || b.pl.fix) out.push(A({ t: 'pickup', uid: u.uid }, { drag: unitPiece(u), to: 'hand@0', label: 'Take ' + name(u.id) + ' back' }));
+        if (E.canPickUp(b, u)) for (const hc of hand) { const k = hc.hid != null ? hc.hid : hc.uid; out.push(A({ t: 'exchange', uid: u.uid, with: k }, { drag: cardPiece('hand', k, hc.id, hc.sh), to: slot(E.colIdx(b, u.uid), 0), label: 'Put ' + name(hc.id) + ' there instead of ' + name(u.id) })); }
+        if (E.canPickUp(b, u)) out.push(A({ t: 'pickup', uid: u.uid }, { drag: unitPiece(u), to: 'hand@0', label: 'Take ' + name(u.id) + ' back' }));
         const ci = E.colIdx(b, u.uid);
         if (E.movable(b, u)) b.cols.forEach((c, j) => { if (j !== ci && (c[0] == null || E.movable(b, E.U(b, c[0])))) out.push(A({ t: 'rearrange', side: 0, uid: u.uid, join: j }, { drag: unitPiece(u), to: slot(j, 0), label: c[0] == null ? 'Move ' + name(u.id) + ' here' : 'Swap with ' + name(E.U(b, c[0]).id) })); });
         for (const { at } of E.moveOut(b, u)) out.push(A({ t: 'rearrange', side: 0, uid: u.uid, at }, { drag: unitPiece(u), to: gap(at), label: 'Move ' + name(u.id) + ' to a new column' }));
