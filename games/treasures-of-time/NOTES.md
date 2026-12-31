@@ -30,3 +30,7 @@ An auction game for 2 to 6 by Patrick (July 2023; playtester Emily Blim). Built 
 ## What the computers say (December 27, 2026)
 
 The seat does not matter. The middle price is about 11. Hard beats one Medium 77 times in 100 with two players; at a table with Mediums it wins about 4 games in 10 with four players, where 2.5 is an even share. What makes the difference: with two players, save your cards; with more, spend them, for new ones come in fast.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **The finest collection**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

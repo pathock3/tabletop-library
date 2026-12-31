@@ -23,3 +23,7 @@ Patrick's memory app for the first 100 decimal places of pi, and the prototype o
 - **No ☰ on the grid** (Patrick, December 28, 2026: main menus are alike): How to play and Settings are buttons under Checkpoints and Gauntlet, and Reset progress is in Settings, under Reset game data. That asks one question (Claude's overnight review, December 31, 2026): it had two boxes to tick, one of them for “the row or run on the table”, which nobody can go back to anyway. Sideways the buttons are on the left, under ‹ Library, and the cards on the right.
 
 Checked in a simulated browser only, not on a real iPad.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **All 100 digits**: clear all ten rows, which the game already celebrates as its biggest moment. Claude's reading of "completing the campaign". A run of all 100 in the Gauntlet is not asked for. Rows cleared before count. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

@@ -1,0 +1,6 @@
+// This game's achievements (engine/achievements.js, spec/achievements.md).
+TL.achievements.define('flip-wizard', [
+  { id: 'hard', tier: 'gold', title: 'The better memory', text: 'Win a game against the computer on Hard.', end: true,
+    when: (s, x) => TL.achievements.beatHard(x) },
+  TL.achievements.LATER,
+]);

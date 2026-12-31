@@ -62,3 +62,7 @@ Its world: steel, wax and parchment. Ravens, banners set down one after another,
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is beside Begin: a friend takes one of the computer houses.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **The crown is yours**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". A game with rules changed in the Rules Lab does not count (Claude's call: with 4 coins to win anybody could). A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

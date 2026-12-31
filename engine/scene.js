@@ -848,7 +848,7 @@
       above: (way, fresh) => Math.max(0, ...[...cams.values()].map(q => q.go[way](fresh))),          // the camera up from the table until all of it is in view ('rise'), or down to it ('land'): how long it takes (camera.js)
       fx(list) { if (S.fx) S.fx(list, t); }, coming,
       // something is told that nothing else may talk over (a film, a throw, the party); what the table says is won (table.won: null while it still has something to show first), and whether that is the whole game (medals.js)
-      telling: () => !!(rolling || film || making || R.querySelector('.t-win')), won: () => { try { return (S.won && frame && S.won(t)) || null; } catch (e) { return null; } }, ended: () => { const w = me.won(); return !!w && !w.small; },
+      telling: () => !!(rolling || film || walk || making || R.querySelector('.t-win')), won: () => { try { return (S.won && frame && S.won(t)) || null; } catch (e) { return null; } }, ended: () => { const w = me.won(); return !!w && !w.small; },
       holding: () => holding, paused: () => { try { return !!(S.paused && frame && S.paused(t)); } catch (e) { return false; } },
       pauseBefore(mv, seat) { if (!S.pauseBefore || !S.pauseBefore(mv, seat, t)) return false; holding = true; return true; },
       // whose turn it is, said by the table itself, until its `do: 'ready'` is touched

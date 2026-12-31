@@ -40,3 +40,7 @@ Whoever goes first wins as often as whoever goes second (two players, Basic squa
 - While you play, each monster's biggest area stands on a brighter ground, so the number beside its name can be found on the board. Areas of the same size all do; a single piece never does.
 - On an iPhone the name on the main menu stands lower, clear of ‹ Library, which lay over it.
 - On an iPhone on its side the names and the end stand beside the board, which has the whole height (above it they left the finished board less than an inch).
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **Biggest block in town**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". One Hard computer at the table is enough, on any board, and a single game or a match. A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

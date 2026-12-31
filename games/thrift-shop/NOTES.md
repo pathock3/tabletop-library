@@ -88,3 +88,7 @@ Its world: cloth and hangers. The others' grabs are heard from across the shop, 
 - **Play online** (Patrick, December 27, 2026) is beside Go thrifting: friends take computer shoppers' places (as many as Settings has), and the computer plays the rest (`handOver` in `game.js`).
 - Everybody thrifts and dresses at once (`atOnce`): a grab is done on the host's game, and whoever got there first has the card. The thrift starts when everyone has tapped Start; the looks are shown when everyone is done. The sand timer runs on every device and follows the host's.
 - There is no Undo online, since it would take back what the others did: cards on the outfit come off with a tap.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **Best dressed**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". Any number of shoppers and rounds. A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

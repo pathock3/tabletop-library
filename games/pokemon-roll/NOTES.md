@@ -134,3 +134,7 @@ None so far.
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 
 Its world: quick and springy: the card into its column, a hit, a bigger one when it is weak to it, a shield, healing, a knock-out, a badge. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.
+
+## Achievements (Patrick, December 31, 2026)
+
+He asked for several golds along the way where a game has steps of its own; which ones here is Claude's reading: the eight gym leaders, the Elite Four (Lance beaten, after the one before him) and Champion (the secret last opponent). At any level of the other trainers. All eight gyms fit in one game: Koga and Blaine are on two roads, but both can be fought. Wins on record from before count (`look-scores`), and those of a saved game with its next move. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

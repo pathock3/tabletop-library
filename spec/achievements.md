@@ -4,12 +4,26 @@ Files: `engine/achievements.js` (which, and who has them), `engine/medals.js` (h
 
 ## Giving a game its own
 
-1. Write `achievements.js` in the game's folder: `TL.achievements.define('<id>', [ … ])`, each `{ id, tier, title, text, when }`. The game needs at least one gold and one platinum; one that can't be reached yet has `soon: true` instead of `when`.
+1. Write `achievements.js` in the game's folder: `TL.achievements.define('<id>', [ … ])`, each `{ id, tier, title, text, when }`. The game needs at least one gold and one platinum; one that can't be reached yet has `soon: true` instead of `when` (`TL.achievements.LATER` is that platinum one, until Patrick designs the game's own).
 2. Load it in the game's `index.html` before `game.js`, and in `index.html` after `engine/achievements.js`. The library runs it without the rest of the game, so only a `when` may use the game's other files.
 3. `when(state, x)` is asked after every move, on the whole state. What a goal needs to know (never bombed, won in five turns) has to be in the state: add it there, and see `.claude/skills/change-game-rules/SKILL.md` about saves.
-4. Say in the game's `NOTES.md` what Patrick decided, and test each `when`.
+4. **A win against Hard** is `TL.achievements.beatHard(x)`: you won, a Hard computer played, and none shares the win. A game that ends in its own rules (`isOver: () => false`) or keeps its computers there says who won and who is Hard: `beatHard(x, { winners, hard })`.
+5. **`end: true`** for what comes with the end of the game: its note then waits until the table says who won.
+6. **`before(store)`** when the device already keeps something that shows it was reached before the goal existed (a level beaten, a record): it is given on the main menu, and nobody does again what they have done.
+7. Say in the game's `NOTES.md` what Patrick decided, and test each `when` (`tests/achievements.test.js` has them all).
 
 An `id` never changes. A goal that is dropped leaves its entry behind and does no harm.
+
+## Which games have their own (December 31, 2026)
+
+| Golds | Games |
+|---|---|
+| One win against Hard | Blockzilla, Flip Wizard, GLADIATORS, Kingslayer (without Rules Lab changes), OMG Babies!, One More…, Stackjack, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2 |
+| Steps of the game's own | Torn Treasure (5, the campaign's opponents), Pokémon Roll! (10: the gym leaders, the Elite Four, Champion), Advanced Counting (8, levels A to H; I to M are platinum) |
+| One | Memorize Pi (all ten rows) |
+| Placeholders still | Dig Dig BOOM!, Mini Roll & Writes, Mountaineering (what beating them means is Patrick's to say), Shadow Academy, Triathlon (works in progress) |
+
+Platinum is a placeholder everywhere but in Advanced Counting.
 
 ## What the engine does by itself
 

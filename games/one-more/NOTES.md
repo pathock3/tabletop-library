@@ -80,3 +80,7 @@ Its world: glass in an empty cave, with an echo. Each gem of a run rings higher,
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is under New game: two players, each on their own device.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **Nerves of steel**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

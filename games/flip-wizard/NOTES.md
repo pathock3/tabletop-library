@@ -46,3 +46,7 @@ A game lasts about 7 rounds (3 to 14) between equal wizards. Each level beats th
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 
 Its world: sparks. A right card crackles, a wrong one fizzles; then steel, fire and force, whichever were in the battle. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **The better memory**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

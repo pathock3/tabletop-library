@@ -61,3 +61,7 @@ Settings is the engine's screen; a reset can clear the high scores and keep the 
 ## Earlier rulings
 
 What was settled before the move to the engine is in `games/advanced-counting/history/DECISIONS.md`. Where this file says something newer, this file wins.
+
+## Achievements (Patrick, December 31, 2026)
+
+"Give an achievement for every level" and "6x5 for gold": levels A to H (4 to 30 cards) are gold. Levels I to M (36 to 64) are platinum, which is Claude's reading of the two together; `GOLD` in `achievements.js` moves the line. Mistakes and time do not matter, practice does not count, and levels finished before do (from the high scores). How: `spec/achievements.md`.

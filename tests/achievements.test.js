@@ -65,10 +65,88 @@ test('in a game: Achievements on the main menu, then a note for one reached in t
   const p = await page('blockzilla', {});
   try {
     const A = p.w.TL.achievements, tapped = e => e.dispatchEvent(new p.w.MouseEvent('click', { bubbles: true, cancelable: true }));
-    tapped([...p.d.querySelectorAll('.is-front .t-button')].find(b => b.textContent === 'Achievements')); assert.match(p.d.querySelector('.sh-card').textContent, /Achievements.*Gold.*Beat the game.*Coming later.*Platinum.*Extras/s); tapped(p.d.querySelector('.sh-card [data-a=ok]'));
+    tapped([...p.d.querySelectorAll('.is-front .t-button')].find(b => b.textContent === 'Achievements')); assert.match(p.d.querySelector('.sh-card').textContent, /Achievements.*Gold.*Biggest block in town.*Platinum.*Extras.*Coming later/s); tapped(p.d.querySelector('.sh-card [data-a=ok]'));
     A.define('blockzilla', [goal('a', 'gold', () => true), goal('p', 'platinum', () => false)]);
     p.w.APP.newGame([{ kind: 'human', name: 'You' }, { kind: 'human', name: 'Two' }], {}); await later(300);          // (two people at one screen: it counts for this profile)
     for (let i = 0; i < 60 && !p.d.querySelector('.tl-note'); i++) { const s = p.w.APP.state, a = p.w.TL.active(p.w.GAME, s)[0]; p.w.APP.table.t.play(p.w.TL.legalMoves(p.w.GAME, s, a)[0], a); await later(100); }
     assert.match(p.d.querySelector('.tl-note').textContent, /Gold achievement\s*a/); assert.equal(p.d.querySelector('.tl-boxed'), null, 'the box waits for the end of the game'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+// ---- what the games' own ask for (games/<id>/achievements.js): each on a state made for it ----
+const HARD = { kind: 'bot', level: 'hard' }, EASY = { kind: 'bot', level: 'easy' }, ME = { kind: 'human' };
+// the achievements reached by whoever sits in seat 0 at this end of a game
+const reached = (TL, id, state, more) => plain(TL.achievements.check(id, state, x([0], more)).map(r => r.goal.id));
+
+test('beatHard: you won, a Hard computer played, and none of them shares the win', () => {
+  const { TL } = world(), b = TL.achievements.beatHard, at = (winners, players, seat = 0) => b({ seat, winners, players });
+  assert.equal(at([0], [ME, HARD]), true); assert.equal(at([0], [ME, EASY, HARD]), true); assert.equal(at([1], [ME, ME, HARD], 1), true, 'the second person at this screen');
+  assert.equal(at([0], [ME, EASY]), false); assert.equal(at([0], [ME, ME]), false, 'people only'); assert.equal(at([1], [ME, HARD]), false); assert.equal(at([0, 1], [ME, HARD]), false, 'a shared win'); assert.equal(at([0, 1], [ME, ME, HARD]), true, 'shared by two people');
+  assert.equal(b({ seat: 0, players: [ME] }, { winners: [0], hard: [2] }), true);
+});
+
+test('one win against Hard is gold: the games whose end is the engine\'s', () => {
+  for (const id of ['blockzilla', 'flip-wizard', 'gladiators', 'omg-babies', 'one-more', 'treasures-of-time', 'zombie-force-2']) {
+    const end = (winners, them, over = true) => { const { TL } = world(id); return [reached(TL, id, {}, { over, winners, players: [ME, them] }), TL.achievements.tier(id)]; };
+    assert.deepEqual(end([0], HARD), [['hard'], 'gold'], id); for (const no of [end([0], EASY), end([1], HARD), end([], HARD, false)]) assert.deepEqual(no, [[], ''], id);
+  }
+});
+
+test('one win against Hard is gold: the games that end in their own rules', () => {
+  const each = (id, cases) => { for (const [want, state, more] of cases) { const { TL } = world(id); assert.deepEqual(reached(TL, id, state, more), want ? ['hard'] : [], id + ' ' + JSON.stringify(state)); } };
+  const table = { players: [ME, EASY, { kind: 'bot', level: 'medium' }, HARD] };
+  each('stackjack', [[1, { g: { phase: 'over', winner: 0 } }, table], [0, { g: { phase: 'over', winner: 3 } }, table], [0, { g: { phase: 'results', winner: null } }, table], [0, { g: { phase: 'over', winner: 0 } }, { players: [ME, ME, ME, { kind: 'bot', level: 'medium' }] }]]);
+  const houses = { players: [ME, HARD, HARD, HARD] };
+  each('kingslayer', [[1, { g: { phase: 'over', winners: [0] } }, houses], [0, { g: { phase: 'over', winners: [0, 2] } }, houses], [0, { g: { phase: 'name', winners: null } }, houses], [0, { g: { phase: 'over', winners: [0] } }, Object.assign({ options: { rules: { winCoins: 4 } } }, houses)], [0, { g: { phase: 'over', winners: [0] } }, { players: [ME, { kind: 'bot', level: 'normal' }] }]]);
+  const war = (level, winner, mode = 'ai', step = 'over') => ({ mode, level, human: 1, g: { step, winner } });
+  each('this-means-war', [[1, war('hard', 1), { players: [ME] }], [0, war('hard', 0), { players: [ME] }], [0, war('hard', -1), { players: [ME] }], [0, war('medium', 1), { players: [ME] }], [0, war(undefined, 1), { players: [ME] }], [0, war(undefined, 1, 'pass'), { players: [ME, ME] }]]);
+  const shop = (botSpeed, likes, phase = 'over') => ({ g: { phase, cfg: { botSpeed }, players: likes.map((n, i) => ({ human: !i, likes: [n] })) } });
+  each('thrift-shop', [[1, shop('fast', [9, 5, 7]), {}], [0, shop('fast', [7, 5, 7]), {}], [0, shop('fast', [5, 9, 7]), {}], [0, shop('normal', [9, 5, 7]), {}], [0, shop('fast', [9, 5, 7], 'reveal'), {}]]);
+});
+
+test('Torn Treasure: a gold for each opponent of the campaign, and the box turns gold with the fifth', () => {
+  const id = 'fossil-frenzy', { TL, box } = world(id), A = TL.achievements, levels = plain(vm.runInContext('GAME_DATA.campaign.levels', box).map(l => l.id)), beaten = [];
+  assert.deepEqual(plain(A.list(id).filter(g => g.tier === 'gold').map(g => g.id)), levels.map(l => 'beat-' + l)); assert.deepEqual(reached(TL, id, {}, { over: true, winners: [0], progress: null }), [], 'Pass & Play');
+  levels.forEach((l, i) => { beaten.push(l); assert.deepEqual(plain(A.check(id, {}, x([0], { over: true, winners: [0], progress: { beaten } })).map(r => [r.goal.id, r.tier])), [['beat-' + l, i === 4 ? 'gold' : '']]); });
+});
+
+test('Pokémon Roll!: the gym leaders, the Elite Four and the last opponent, whoever that is', () => {
+  const id = 'pokemon-roll', { TL } = world(id), at = (done, phase = 'result') => reached(TL, id, { g: { phase, done } });
+  assert.deepEqual(at({}), []); assert.deepEqual(at({ L1: true, B1: true }), ['beat-b1']); assert.deepEqual(at({ B1: true, B2: true, B3: true, B4: true, B5: true, B6: true, B7: true, B8: true, E2: true }).length, 7);
+  assert.equal(TL.achievements.tier(id), ''); assert.deepEqual(at({ E4: true }), ['beat-e4']); assert.deepEqual(at({ E4: true, F3: true }, 'won'), ['champion']); assert.equal(TL.achievements.tier(id), 'gold');
+});
+
+test('Advanced Counting: every level has one, gold up to 30 cards, platinum from 36; practice does not count', () => {
+  const id = 'advanced-counting', { TL, box } = world(id), A = TL.achievements, E = vm.runInContext('Engine', box), done = (levelIndex, practice = false, phase = 'done') => ({ r: { levelIndex, practice, phase } }), goals = A.list(id);
+  assert.deepEqual(goals.map(g => [g.id, g.tier, g.title, g.text].join('|')), E.levels.map(l => [`level-${l.id.toLowerCase()}`, l.count <= 30 ? 'gold' : 'platinum', 'Count to ' + l.count, `Finish level ${l.id}, the ${l.rows}×${l.cols} grid.`].join('|')), 'the words match the levels');
+  assert.deepEqual(reached(TL, id, done(0, false, 'recall')), []); assert.deepEqual(reached(TL, id, done(12, true)), []); assert.deepEqual(reached(TL, id, done(0)), ['level-a']); assert.equal(reached(TL, id, done(7)).length, 7); assert.equal(A.tier(id), 'gold');
+  assert.equal(reached(TL, id, done(12)).length, 5); assert.equal(A.tier(id), 'platinum');
+});
+
+test('Memorize Pi: all ten rows', () => {
+  const id = 'memorize-pi', { TL } = world(id), at = (rows, phase) => reached(TL, id, { s: { phase, progress: { rows } } });
+  assert.deepEqual(at(Array(10).fill(1).fill(0, 9), 'cleared'), []); assert.deepEqual(at(Array(10).fill(1), 'cleared'), ['all-rows']);
+});
+
+test('what was reached before there were achievements counts, once, from what the device kept', () => {
+  const kept = { 'fossil-frenzy': ['campaign', { beaten: ['beginner', 'novice'] }, ['beat-beginner', 'beat-novice']], 'pokemon-roll': ['look-scores', { 5: { B1: 3, B2: 9, game: 40, E4: 38, F2: 40 } }, ['beat-b1', 'beat-b2', 'beat-e4', 'champion']],
+    'advanced-counting': ['look-records', { highest: 'C', levels: { C: { mistakes: 1, timeMs: 9000 } } }, ['level-a', 'level-b', 'level-c']], 'memorize-pi': ['look-progress', { rows: Array(10).fill(1), best: 12 }, ['all-rows']] };
+  for (const [id, [name, value, want]] of Object.entries(kept)) {
+    assert.deepEqual(plain(world(id).TL.achievements.before(id)), [], id + ': a new player'); const { TL } = world(id); TL.store(id).setJSON(name, value);
+    assert.deepEqual(plain(TL.achievements.before(id).map(r => r.goal.id)), want, id); assert.deepEqual(plain(TL.achievements.before(id)), [], id);
+  }
+});
+
+test('on the main menu: what was reached before says so there', { skip }, async () => {
+  const p = await page('fossil-frenzy', { 'tl2-fossil-frenzy-campaign': JSON.stringify({ beaten: ['beginner'] }) });
+  try { for (let i = 0; i < 40 && !p.d.querySelector('.tl-note'); i++) await later(100); assert.match(p.d.querySelector('.tl-note').textContent, /Gold achievement\s*Beat Pip/); assert.deepEqual(p.errors, []); } finally { p.close(); }
+});
+
+test('a win in a game that ends in its own rules: nothing is said before the table has said it', { skip }, async () => {
+  const p = await page('this-means-war', {});
+  try {
+    const A = p.w.TL.achievements, el = p.d.createElement('div'); p.d.body.appendChild(el); let at = 'table'; const M = p.w.TL.medals.create(el, { game: p.w.GAME, where: () => at, busy: () => false, room() {} });
+    const got = A.check('this-means-war', { mode: 'ai', level: 'hard', human: 1, g: { step: 'over', winner: 1 } }, { seats: [0], winners: [], players: [{ kind: 'human' }] }); assert.equal(got[0].goal.end, true); assert.equal(got[0].tier, 'gold');
+    M.add(got); await later(1500); assert.equal(el.querySelector('.tl-note, .tl-strip, .tl-boxed'), null); at = 'end'; await later(3500); assert.match(el.querySelector('.tl-strip').textContent, /War hero/); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

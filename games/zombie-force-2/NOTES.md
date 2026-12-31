@@ -52,3 +52,7 @@ Not seen on a real iPad.
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 
 Its world: planks and iron. A bridge is nailed, locks into place, and the cage shuts on the Leader. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **Leader of the invasion**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". The whole game (three matches), not one match. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

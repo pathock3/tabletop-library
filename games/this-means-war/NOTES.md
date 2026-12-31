@@ -90,3 +90,7 @@ Its world: boots, drums and canvas, in single hits. The computer's moves come fr
 
 - **Play online** (Patrick, December 27, 2026: "it should let you start an online game, then each player chooses their faction") is on the main menu. The host sends the link; then each player chooses a faction on their own device (`picking` in `game.js`). The host plays Red, who starts, as in Pass and Play.
 - Settled here, since he didn't say: neither sees the other's faction until both have chosen, a choice stands, and both may choose the same one (as in Pass and Play).
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **War hero**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". A war nobody wins does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

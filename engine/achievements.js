@@ -9,11 +9,15 @@
    A game's own are in games/<id>/achievements.js, which its page loads before game.js and the library's page loads too (so
    nothing in it may need the game's other files except inside a `when`):
      TL.achievements.define('thrift-shop', [
-       { id: 'champion', tier: 'gold', title: 'Best dressed', text: 'Win a game against three Hard rivals.', when: (s, x) => x.won && … },
-       { id: 'later', tier: 'platinum', title: '…', text: '…', soon: true } ])
+       { id: 'hard', tier: 'gold', title: 'Best dressed', text: 'Win a game against the computer on Hard.', end: true, when: (s, x) => … },
+       TL.achievements.LATER ])          (the platinum one nobody can reach yet)
      id     is in the saved name: never changed, never used again for another goal
      when   (state, x) => true once it is reached; asked after every move, on the whole state. x: { seat: whose achievement it would be, over, won,
-            result, level, options, players, progress: the campaign }. The end of the game is only x.over; anything else can come in the middle of one
+            result, level, options, players, progress: what the campaign has kept (campaign.js, its data) or null }. The end of the game is only x.over;
+            anything else can come in the middle of one
+     before (store) => true when what this device already keeps shows that it was reached before the goal existed (a level beaten, a record): asked
+            on the main menu, so nobody does again what they have done. store: the game's own, for this profile (store.js)
+     end    it comes with the end of the game: its note waits until the table says who won, also in a game whose own rules show the end (isOver: false)
      With several people at this screen it is asked for each of them: whoever reaches it, the profile playing gets it (Patrick, December 31, 2026)
      soon   cannot be reached yet: listed, never asked
 
@@ -25,6 +29,9 @@
      TL.achievements.earn(id, goal)      -> { goal, tier: the box's new look, or '' when it stays } or null (it had it already)
      TL.achievements.check(id, state, x) -> [what earn answers, …] for everything reached just now
      TL.achievements.library(ids)        the two goals over all games: [{ tier, title, text, got: games that have it, all, done: when or 0, fresh }]
+     TL.achievements.before(id, store)   -> what earn answers for everything reached before its goal existed
+     TL.achievements.beatHard(x, o)      true when x.seat won, a Hard computer played, and no Hard computer won too (a shared win beats nobody). o, for a
+                                         game that ends or keeps its computers in its own rules: { winners: [seats], hard: [seats] }
      TL.achievements.medal(tier, on)     the medal, as SVG       .css, .cards(list)   the list of goals, the same in a game and in the library
    ===================================================================== */
 (function (root) {
@@ -35,7 +42,7 @@
     { id: 'soon-gold', tier: 'gold', title: 'Beat the game', text: 'For beating the game.', soon: true },
     { id: 'soon-platinum', tier: 'platinum', title: 'Extras', text: 'For going beyond beating the game.', soon: true },
   ];
-  const sets = {};
+  const LATER = PLACEHOLDERS[1], sets = {};
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function define(id, goals) {
@@ -63,7 +70,21 @@
     s.set('medal:' + goal, t);
     const c = count(id, g.tier); if (c.got === c.all && !has(id, g.tier)) s.set('medals:' + g.tier, t);
     const is = tierOf(id);
-    return { goal: { id: g.id, tier: g.tier, title: g.title, text: g.text }, tier: is !== was ? is : '' };
+    return { goal: Object.assign({ id: g.id, tier: g.tier, title: g.title, text: g.text }, g.end ? { end: true } : {}), tier: is !== was ? is : '' };
+  }
+  // what was reached before its goal existed
+  function before(id, store) {
+    const out = [], s = store || TL.store(id);
+    for (const g of goalsOf(id)) {
+      if (g.soon || !g.before || when(id, 'medal:' + g.id)) continue;
+      let hit = false; try { hit = !!g.before(s); } catch (e) { if (root.console) console.error(id + ' ' + g.id, e); }
+      if (hit) { const r = earn(id, g.id); if (r) out.push(r); }
+    }
+    return out;
+  }
+  function beatHard(x, o = {}) {
+    const won = o.winners || x.winners || [], hard = o.hard || (x.players || []).map((p, i) => (p && p.kind === 'bot' && p.level === 'hard' ? i : -1)).filter(i => i >= 0);
+    return hard.length > 0 && won.includes(x.seat) && !hard.some(i => won.includes(i));
   }
   function check(id, state, x) {
     const out = [];
@@ -100,5 +121,5 @@
   const card = g => `<div class="tla-goal ${g.tier}${g.got ? ' on' : ''}">${medal(g.tier, g.got)}<div><b>${esc(g.title)}</b><small>${esc(g.text)}</small>${g.soon ? '<em>Coming later</em>' : ''}</div></div>`;
   const cards = goals => TIERS.map(tier => { const l = goals.filter(g => g.tier === tier); return !l.length ? '' : `<h3 class="tla-tier">${NAMES[tier]}<span>${l.filter(g => g.got).length} / ${l.length}</span></h3>${l.map(card).join('')}`; }).join('');
 
-  TL.achievements = { define, list, count, tier: tierOf, has, any, earn, check, library, medal, cards, css, TIERS, NAMES, SHELF };
+  TL.achievements = { define, list, count, tier: tierOf, has, any, earn, check, before, beatHard, LATER, library, medal, cards, css, TIERS, NAMES, SHELF };
 })(typeof window !== 'undefined' ? window : globalThis);

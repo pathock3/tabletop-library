@@ -79,3 +79,7 @@ Changes Claude made on its own when Patrick asked for every game to be reviewed 
 - **What a Play die counts as is on the screen.** Nobody chooses: a Goal takes the dice it names first and Play dice for what is missing; at the end of the afternoon each one left goes where it pays best (`bestUse`). Under every ⭐ stands what it counts as right now ("= Learn", `wilds`), new after each reroll and each Goal; buying says how many ⭐ it uses, and the night says what they counted as. No rule against using them for Energy or Diapers on the last day: they go to Joy then, and the screen says so.
 - Starting Energy stays 3, 4, 5, 5.
 - Seen, not changed: Goals pay about what the same dice give anyway (three Move are 2 Joy, and so is a Goal for 3 Move), so parents who weigh it buy fewer than one a game.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **Parent of the year**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

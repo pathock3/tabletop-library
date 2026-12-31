@@ -39,3 +39,7 @@ The seat does not matter. The middle price is 10 with two players and 16 with si
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 
 Its world: sand and iron. A gate goes up for every battle; a stronger monster lands lower. The auction is the engine's: paddle, gavel, coins. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **Last one standing**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

@@ -88,3 +88,7 @@ Its world: paper, sand and brass. Two gems stay quiet until the third lands: a c
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is under Deal the tiles in Pass & Play: the same names and board, each on their own device.
+
+## Achievements (Patrick, December 31, 2026)
+
+"Have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Five golds, one for each opponent; opponents beaten before count (from the campaign's own progress). Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

@@ -91,7 +91,7 @@ In `index.html`, add an entry to `LIBRARY.games` (id, title, tagline, players, i
 
 Until he has picked a box from two ideas, put the better one on the shelf and show him both in your report.
 
-- Achievements: the main menu has `t.achievements(look)` after Settings. The game starts with the two placeholders; Patrick designs its own (`spec/achievements.md`).
+- Achievements: the main menu has `t.achievements(look)` after Settings. The game starts with the two placeholders. Where beating it is obvious (the campaign, one win on Hard) give it that gold; everything else Patrick designs (`spec/achievements.md`).
 - Not ready to be seen: `listed: false` (open the shelf with `?unlisted`).
 - Built but missing something from Patrick: `waiting: 'Coming soon!'` shows the box and says just that, never what is missing (Patrick, December 29, 2026).
 

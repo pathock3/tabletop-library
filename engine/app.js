@@ -237,8 +237,10 @@
     function goals() {
       if (!medals || !state) return; const seats = mineSeats(); if (!seats.length) return;
       const over = G.isOver(state), r = (over && G.result(state)) || {};
-      medals.add(TL.achievements.check(G.id, state, { seats, over, result: r, winners: [].concat(r.winner !== undefined ? r.winner : r.winners || []), level: save.opts && save.opts.level, options: (save.opts && save.opts.options) || {}, players: players(), progress: camp }));
+      medals.add(TL.achievements.check(G.id, state, { seats, over, result: r, winners: [].concat(r.winner !== undefined ? r.winner : r.winners || []), level: save.opts && save.opts.level, options: (save.opts && save.opts.options) || {}, players: players(), progress: C ? C.data : null }));
     }
+    // what this profile had reached before there were achievements for it: told on the main menu
+    function goalsBefore() { if (medals && !visiting()) medals.add(TL.achievements.before(G.id, store)); }
 
     // ---- moves ----
     async function tryMove(mv, from) {
@@ -502,7 +504,7 @@
         const F = curFront; if (F && F.animate) F.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: upMs, easing: 'linear' });
         setTimeout(() => { if (screen === 'start') table.el.style.display = 'none'; }, upMs);
       }
-      tellBroken();
+      tellBroken(); goalsBefore();
       const no = ++frontNo;
       front.then(c => {
         if (no !== frontNo) return;          // (dropFront)

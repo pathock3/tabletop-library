@@ -87,3 +87,7 @@ Its world: clay chips. A bust is the stack going over, and points come as chips.
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is under New game: a friend takes the place of Easy, Medium or Hard, up to three friends, and the computer plays the rest. It takes the seat back when someone leaves (`handOver` in `game.js`), so the table still seats four.
+
+## Achievements (Patrick, December 31, 2026)
+
+One gold, **Beat the table**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". Hard always sits at the table of a new game; in Pass & Play it does with two people, not with three or four. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

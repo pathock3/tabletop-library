@@ -45,9 +45,10 @@
       const at = o.where(), end = at === 'end'; if (end && !over) over = now;
       if (o.busy()) { quiet = now; if (end) partied = true; return; }
       if (now - quiet < BEAT || (end && !partied && now - over < PARTY)) return;
-      if (waiting.length) { const g = waiting.shift(); if (at === 'end') { land(g); quiet = now + NEXT - BEAT; } else say(g); return; }
-      if (boxes.length) { if (at !== 'table') turn(boxes.shift()); return; }          // (in the middle of a game it waits)
-      clearInterval(timer); timer = null;
+      const i = waiting.findIndex(g => !g.end || at !== 'table');          // (what comes with the end of the game says nothing before the table does)
+      if (i >= 0) { const g = waiting.splice(i, 1)[0]; if (at === 'end') { land(g); quiet = now + NEXT - BEAT; } else say(g); return; }
+      if (boxes.length && !waiting.length) { if (at !== 'table') turn(boxes.shift()); return; }          // (in the middle of a game it waits)
+      if (!waiting.length) { clearInterval(timer); timer = null; }
     }
     function say(g) {
       sound('medal'); note = make('tl-note', `<div class="tl-medal ${g.tier}">${words(g)}</div></div>`); note.setAttribute('role', 'status');

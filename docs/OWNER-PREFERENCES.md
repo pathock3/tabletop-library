@@ -65,7 +65,8 @@ Read this before changing anything a player sees. It comes from feedback he has 
 December 31, 2026. How it is built: `spec/achievements.md`.
 
 - **Gold** is for beating the main game, **platinum** for "people who want to keep playing beyond beating the main game". No bronze or silver, and no set number in a game.
-- **Patrick designs them.** Until he has, a game has the two placeholders nobody can reach. Suggest, don't add.
+- **Patrick designs them.** Until he has, a game has the two placeholders nobody can reach. Suggest, don't add. For gold he said yes to what is obvious: "Like completing the campaign. Or just beating the computer on hard difficulty one time."
+- **Several golds along the way are more fun** where a game has steps of its own: "have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Gold need not ask for everything ("6x5 for gold" in Advanced Counting, not 8×8).
 - When several people play on one device and any of them reaches one, the account gets it.
 - Each can be reached alone. None is grinding or pure luck, and none is ever taken away. A game that is a work in progress has none.
 - They add to the victory screen and never cover what matters on it: the win first, then the results, then the achievements.
