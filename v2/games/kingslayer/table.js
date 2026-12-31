@@ -226,7 +226,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     if (i === t.me || L.forced === i || !v.msgs.some(m => m.round === L.round && m.from === i && m.to === t.me && raven(m.msg).intent === 'pledge')) return null;
     const kept = L.kind === 'assassins' ? L.votes[i] !== t.me : L.votes[i] === t.me; return t.token((kept ? '✓ kept ' : '✗ broke ') + (t.W < 560 ? 'word' : 'their word'), kept ? 'word' : 'word broke');
   }
-  const tally = (t, hs, tallied, look) => { const most = Math.max(1, ...tallied); return t.panel(hs.map((h, i) => ({ i, n: tallied[i] })).filter(x => x.n || look || t.W >= 560).sort((a, b) => b.n - a.n).map(({ i, n }) => t.row([t.token(hs[i].name, 'nm'), t.gauge(n / most, { colour: hs[i].color }), t.token(look === 'coins' ? `🪙 ${n}` : String(n), 'n')], 'tallyrow')), 'tally' + (look ? ' ' + look : '')); };
+  const tally = (t, hs, tallied, look) => { const most = Math.max(1, ...tallied); return t.panel(hs.map((h, i) => ({ i, n: tallied[i] })).filter(x => x.n || look || (t.W >= 560 && hs.length < 7)).sort((a, b) => b.n - a.n).map(({ i, n }) => t.row([t.token(hs[i].name, 'nm'), t.gauge(n / most, { colour: hs[i].color }), t.token(look === 'coins' ? `🪙 ${n}` : String(n), 'n')], 'tallyrow')), 'tally' + (look ? ' ' + look : '')); };
   function summary(t, s, v) {
     const L = s.last, hs = v.houses, over = s.phase === 'over', name = i => hs[i].name + (i === t.me ? ' (you)' : '');
     const title = L.outcome === 'assassins' ? 'The assassins strike' : `${hs[L.winner].name} ${L.outcome === 'repeat' ? 'stays sovereign' : 'takes the throne'}`;
