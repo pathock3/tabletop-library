@@ -1,5 +1,10 @@
 # Changelog
 
+- **Stackjack (Claude's overnight review, Dec 31):** Pass & Play for 2 to 4 people at one iPad, with the computer in the seats that are left. Only a look into a deck asks you to pass the iPad.
+- **Dig Dig BOOM! (Claude's overnight review, Dec 31):** a card that does nothing now says No effect, and why (Dynamo dug from the Mine, for one). Teach me how to play explains the Starter Kit. The cards page fills the screen.
+- **Advanced Counting (Claude's overnight review, Dec 31):** an Again button on the results, and your best time on each level.
+- **Memorize Pi (Claude's overnight review, Dec 31):** after a miss in the Gauntlet, a button goes straight to the row to practice. In a new row, Flip all up is the bright button, so you can study first.
+- **This Means WAR! (Claude's overnight review, Dec 31):** on an iPhone the board no longer disappears with seven cards in hand.
 - **Treasures of Time and GLADIATORS (Claude's overnight review, Dec 31):** a pass now counts until the lot is sold, so you no longer pass again after every bid; you may still bid. A bid above your cards says what it risks and asks for a second tap. In GLADIATORS every fight says who beat whom and why; in Treasures of Time ties are explained and the wild card shows what each era would give.
 - **Mountaineering (Claude's overnight review, Dec 31):** you see the risk before you choose: which numbers make you fall and to where. Alone, your best is kept, and a fall is felt. Many computer climbers roll faster.
 - **Zombie Force 2 (Claude's overnight review, Dec 31):** what changed since your last turn is marked in gold, and the number that would finish a bridge stands out. Hard is clearly stronger. A computer player can no longer exchange cards for ever.

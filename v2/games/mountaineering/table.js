@@ -110,6 +110,6 @@ Be the first to reach the peak.
     cover: () => false,          // (nothing here is secret)
     won(t) { const v = t.view; return v.winner === null || (t.rolled && !landed(t, v.last)) ? null : { key: 'over', lost: !t.mine.includes(v.winner), words: you(t.names[v.winner]) ? 'You made it!' : t.names[v.winner] + ' made it!', note: `The summit in ${v.turns[v.winner]} ${v.turns[v.winner] === 1 ? 'turn' : 'turns'}${!alone(v) || !best(t) ? '' : v.turns[0] < best(t) ? ': a new best!' : ` · your best is ${best(t)}`}` }; },
     drawn(t) { const v = t.view, b = bests(t); if (t.front || !v || !alone(v) || v.winner === null || !t.mine.includes(0)) return; const old = b[v.mountain], game = ending(v); if (old && old.game === game) return; t.save('best', Object.assign({}, b, { [v.mountain]: { turns: Math.min(v.turns[0], old ? old.turns : Infinity), before: old ? old.turns : null, game } })); },
-    settings: [], resets: [{ id: 'game' }, { id: 'choices', note: 'The players and mountain on the main menu', keys: ['look-choices'] }, { id: 'best', note: 'Your fewest turns alone', keys: ['look-best'] }],
+    settings: [], resets: [{ id: 'game' }, { id: 'choices', note: 'The players and mountain on the main menu', keys: ['look-choices'] }, { id: 'best', label: 'Your best climb', note: 'The fewest turns to the peak alone', keys: ['look-best'] }],
   };
 })();
