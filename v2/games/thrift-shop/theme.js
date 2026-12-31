@@ -270,6 +270,9 @@ const ThriftShopTheme = String.raw`
 .mini .i { font-weight: 800; padding: 1px; }
 .build { overflow: hidden; }
 .build .handrow { grid-template-rows: repeat(4, minmax(0, 1fr)); min-height: 0; overflow: hidden; }
+/* room inside the hand's edge for a picked card, which stands a little higher in a white ring; the cards themselves stay where they were */
+.build .handrow { width: 510px; padding: 6px 5px 4px; margin: -6px -5px -4px; }
+.build { padding-top: 6px; margin-top: -6px; } .build .hc.picked { transform: translateY(-2px); }
 .build .hc { min-height: 0; overflow: hidden; }
 .hc.acc { grid-template-columns: 1fr 3.4em; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "hd art" "ab ab"; }
 .hc.acc .s-art { border: 0; background: transparent; align-self: start; height: 3.4em; }

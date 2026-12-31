@@ -110,7 +110,8 @@ const ThriftShopTable = (() => {
   const spaces = p => E.SLOTS.concat([...E.openBonus(p.board)].map(ty => E.BONUS[ty]));
   // a space of the outfit: the picked card goes there, else what is worn there comes off
   function space(t, k, ty, kids, look, style) {
-    const g = t.view.g, p = mine(t), c = t.picks('wear')[0], o = { look: ['zone', look, c !== undefined && CARDS[c].type === ty ? 'target' : ''].filter(Boolean).join(' '), key: 'zone-' + k, target: k, style };
+    const g = t.view.g, p = mine(t), c = t.picks('wear')[0], open = g.phase !== 'swap' || (p.board[k] != null && !p.mem.swapUsed);          // (the Key swaps a worn card: an empty space can take nothing)
+    const o = { look: ['zone', look, c !== undefined && CARDS[c].type === ty && open ? 'target' : ''].filter(Boolean).join(' '), key: 'zone-' + k, target: k, style };
     if (c !== undefined) o.move = wear(g, p, c, k); else if (g.phase === 'build' && p.board[k] != null) o.move = act({ type: 'unplace', slot: k });
     return t.box(kids, o);
   }
@@ -268,7 +269,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
     if (a.type === 'take') return code === 'full' ? 'Hand full. Put a card back first.' : '';
     if (a.type !== 'place' && a.type !== 'swap') return '';
     t.mark('zone-' + a.slot, 'bad', 350);
-    if (a.type === 'swap') return mine(t).mem.swapUsed ? 'You already swapped.' : 'Swap it with a card of the same type.';
+    if (a.type === 'swap') return mine(t).mem.swapUsed ? 'You already swapped.' : mine(t).board[a.slot] == null ? 'You can only swap a card you are wearing.' : 'Swap it with a card of the same type.';
     return code === 'limit' ? `You can only play ${g.cfg.maxPlayed} cards (more with an accessory that allows it).` : `That part of the figure takes a ${CARDS[a.card].type}.`;
   }
 
