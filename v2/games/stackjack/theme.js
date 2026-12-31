@@ -165,4 +165,9 @@ const StackjackTheme = String.raw`
 .choices .big.gold { background: #f4c04a; color: #241300; }
 .choices .big.armed { background: #a02612; color: #fff; }
 .choices .two { display: flex; gap: 12px; width: calc(100% - 8px); max-width: max(320px, calc(420px * var(--u, 1))); } .choices .two .big { flex: 1; min-width: 0; max-width: none; } .choices > .big { width: calc(100% - 8px); min-width: 0; max-width: max(320px, calc(420px * var(--u, 1))); }
+.asked { font-size: 24px; font-weight: 900; }
+/* Pass & Play */
+.people { gap: 14px; } .people .big.armed { color: #fff; } .people .t-choice { display: flex; gap: 10px; justify-content: center; width: 100%; } .people .chip { flex: 1; max-width: 150px; min-height: 52px; height: auto; padding: 0 6px; font-size: 18px; color: #fff; } .people .chip.on { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; border-color: #fff1bd; }
+.persons { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 420px; } .person { display: flex; align-items: center; gap: 12px; } .person .sdot { width: 24px; height: 24px; }
+.person .t-field { flex: 1; min-width: 0; height: 52px; padding: 0 16px; border-radius: 12px; border: 2px solid #e0b052; background: rgba(0,0,0,.35); color: var(--text); font: inherit; font-size: 20px; font-weight: 700; } .person .t-field::placeholder { color: var(--dim); opacity: 1; }
 `;

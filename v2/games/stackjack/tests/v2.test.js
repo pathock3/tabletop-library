@@ -151,3 +151,44 @@ test('online: a friend takes a computer player\'s seat, plays only for it, and h
   assert.equal(s.g.phase, 'over'); assert.ok(did[0] > 5 && did[1] > 5);
   s = TL.newGame(G, { seed: 4, options: { seats: SEATS } }); s = two().state; const back = TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person: false } }); assert.ok(back.ok); assert.equal(back.state.g.pl[1].name, 'Easy'); assert.equal(back.state.g.pl[1].kind, 'ai');
 });
+
+// Patrick's rule of December 27, 2026: every game with room for somebody else can be played on one iPad too.
+const { skip, later, page, tap, button } = require('../../../tests/pages');
+test('Pass & Play, the rules: each person plays only for their own seat, is told of by name, and computers fill the table', () => {
+  const seats = [{ name: 'Sam', kind: 'human' }, { name: 'Emily', kind: 'human' }, SEATS[1], SEATS[3]], did = [0, 0]; let s = TL.newGame(G, { seed: 8, options: { seats } });
+  for (let k = 0; k < 20000 && s.g.phase !== 'over'; k++) {
+    const g = s.g, who = g.pending ? g.pending.who : OPEN(g)[0], person = who === 0 || who === 1, id = AI.answer(g, who != null ? who : 0) || g.pending.opts[0].id, mv = g.pending ? { move: 'answer', args: { id } } : { move: 'act', args: { p: who, id } };
+    if (person) { did[who]++; assert.deepEqual(TL.active(G, s), [who]); assert.equal(TL.apply(G, s, 1 - who, mv).ok, false, 'nobody plays for somebody else'); }
+    const r = TL.apply(G, s, person ? who : 0, mv); assert.ok(r.ok, r.error); s = r.state;
+    for (const x of s.g.log) assert.ok(!/\b[Yy]ou(r|'s)?\b/.test(x.t), x.t);
+  }
+  assert.equal(s.g.phase, 'over'); assert.ok(did[0] > 5 && did[1] > 5);
+});
+test('Pass & Play, the screen: the names, the table that turns to whoever\'s turn it is, a look into a deck for one person alone, and the same after a reload', { skip }, async () => {
+  const KEY = 'tl2-stackjack-game', saved = p => JSON.parse(p.w.localStorage.getItem(KEY)), front = p => p.d.querySelector('.pnl.me .who').textContent, text = p => [...p.d.querySelectorAll('.t-root')].map(e => e.textContent).join(' ');
+  const ready = p => { for (let b; (b = button(p, /^Got it/)); ) tap(p, b); }, until = async (p, f) => { for (let k = 0; k < 60 && !f(); k++) { ready(p); await later(50); } assert.ok(f(), 'it came: ' + f); };
+  let p = await page('stackjack', {}), kept;
+  try {
+    tap(p, button(p, /^Pass & Play/)); assert.match(text(p), /Easy and Hard fill the table/); tap(p, button(p, /^4 people/)); assert.equal(p.d.querySelectorAll('.person input').length, 4); tap(p, button(p, /^2 people/));
+    const field = p.d.querySelector('.person input'); field.value = 'Sam'; field.dispatchEvent(new p.w.Event('input', { bubbles: true })); tap(p, button(p, /^Deal/)); await later(60); ready(p);
+    assert.deepEqual(saved(p).state.g.pl.map(q => q.name + ' ' + q.kind), ['Sam human', 'Player 2 human', 'Easy ai', 'Hard ai']); kept = p.all();
+  } finally { p.close(); }
+  // Sam to play and a Shiner in the line: Sam's deck is only for Sam
+  const x = JSON.parse(kept[KEY]), g = G.decode({ g: x.state.g }).g; g.stack = [{ t: 'turn', step: 'open' }]; g.pending = null; g.first = g.active = 0; g.pl.forEach(q => { q.locked = false; q.status = 'active'; q.load = 0; });
+  const card = g.wild.splice(g.wild.findIndex(c => c.id === 'shiner'), 1)[0]; card.o = 0; g.pl[0].line.push({ c: card, down: false, unk: false }); x.state.g = g; kept[KEY] = JSON.stringify(x);
+  p = await page('stackjack', kept);
+  try {
+    tap(p, button(p, /^Continue/)); await later(60); ready(p); assert.equal(front(p), 'Sam'); assert.match(text(p), /Sam: hit, or pass/);
+    tap(p, [...p.d.querySelectorAll('.pnl.me .t-card')].find(e => /Shiner/.test(e.textContent))); tap(p, button(p, /^Use Shiner/)); ready(p);
+    assert.match(text(p), /Only Sam looks/); assert.ok(!button(p, /^Keep it on top/), 'nothing shows yet'); assert.equal(p.d.querySelectorAll('.sheetin .t-card').length, 0); kept = p.all();
+  } finally { p.close(); }
+  p = await page('stackjack', kept);
+  try {
+    tap(p, button(p, /^Continue/)); await later(60); ready(p); assert.match(text(p), /Only Sam looks/, 'after a reload too'); tap(p, button(p, /^I'm Sam/)); assert.equal(p.d.querySelectorAll('.sheetin .t-card').length, 1); tap(p, button(p, /^Keep it on top/)); await later(20);
+    // the move stays in view with no button to touch, then the table turns to the next person
+    tap(p, button(p, /^Pass/)); assert.equal(front(p), 'Sam'); assert.ok(!button(p, /^(Hit|Pass)$/)); assert.match(text(p), /Player 2's turn…/); await until(p, () => button(p, /^Hit/)); assert.equal(front(p), 'Player 2'); assert.ok(!/Only/.test(text(p)));
+    // Undo gives the turn back at once
+    tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Undo/)); await later(60); ready(p); const back = button(p, /^Back to the game/); if (back) tap(p, back); assert.equal(front(p), 'Sam'); assert.ok(button(p, /^Hit/));
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});

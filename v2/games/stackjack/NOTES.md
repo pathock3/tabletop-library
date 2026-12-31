@@ -70,6 +70,16 @@ Settings is the engine's screen, with Show every tip again. The rows and the par
 
 What was settled in version 1 is in `v2/games/stackjack/history/DECISIONS.md`. Where this file says something newer, this file wins.
 
+## Several people at one iPad (December 31, 2026)
+
+Patrick's rule of December 27, 2026 (every game with room for somebody else can be played against the computer, on one iPad and online); how it works here was settled by Claude overnight, not by him.
+
+- **Pass & Play** on the main menu stands beside Play online, in that button's old row, so nothing else moved and a game against the computers is still one tap. It asks for 2, 3 or 4 people and their names (kept on the device; left empty they are Player 1, Player 2, …). The table still seats four: Easy and Hard join two people, Medium joins three.
+- **One seat at a time** (`seat` in `table.js`): the big line at the bottom is that of whoever's turn it is, the others above it in turn order. The move just made stays in view for 0.9 seconds (`aiTurnMs`; 0.4 after a pick in the draft, `nextPickMs`), then the table turns by itself. Until it has, there is no button to touch, so a second tap on Hit never plays for the next person. While the computers play it stays with the last person.
+- **What is private** is only a look into a deck: Marked Card, Cold Deck, Card Counter, Crimp, Nerve, Shiner and Bottom Deal. The hand-over ("Only Sam looks") comes just before that, every time, and after a reload in the middle of it; after the answer nothing private is left on the screen, so there is none. It is worked out from the state (a question that shows a card still in its player's deck: `secret`), so a new card of this kind is covered without more code. Everything else is public: lines, totals, tricks, what each deck is made of, the card Second Deal shows (it is discarded or played face up).
+- **Everybody is called by name** wherever one player reads "you". Chips show as many letters as tell the players apart (Em, Ea; P1, P2).
+- The state and the rules are the same; old saves are not touched.
+
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is under New game: a friend takes the place of Easy, Medium or Hard, up to three friends, and the computer plays the rest. It takes the seat back when someone leaves (`handOver` in `game.js`), so the table still seats four.
