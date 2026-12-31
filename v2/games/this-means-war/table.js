@@ -108,6 +108,8 @@ const ThisMeansWarTable = (() => {
       : hand.length ? t.row(hand.map(c => card(t, c, fac, Object.assign({ key: pieceOf(c), piece: pieceOf(c), look: cls(picked.includes(c.id) && 'sel', v.powers.some(p => p.card === c.id) && 'hasab') }, turn ? { set: toggle(c.id) } : null))), { look: 'hand', order: reorder(t, hand), style: { '--n': hand.length } }) : t.row(t.text('No cards in hand', 'small hint'), 'hand');
     // Resolve asks once more when something could still be done
     const idle = turn && v.units.some(u => u.owner === me && !u.acted && E.reachable(v, u).length), left = [idle ? 'units that can move' : '', v.hand.length ? 'cards in your hand (they stay there)' : ''].filter(Boolean);
+    // what the other side's abilities just did (theirs is over before you can see it)
+    const did = (s.did || []).filter(d => d.p !== me && d.turn >= s.turns - 1 && v.step !== 'over').slice(-3);
     const phase = v.step === 'battle' ? 2 : 1, fallen = p => t.button(`Fallen ${v.fallen[p].length}`, { look: 'fallenbtn', style: { borderColor: col(p) }, open: 'fallen', arg: p });
     return t.screen([
       t.bar(t.menuButton('chip'), 'topbar'),
@@ -116,7 +118,7 @@ const ThisMeansWarTable = (() => {
         t.box(board(t, x, { unit: unit && unit.id, reach: ask ? ask.hexes : flee || (going ? E.reachable(v, unit) : []), tunnels: going && !ask ? E.tunnelTo(v, unit).concat(E.flyTo(v, unit)) : [], deploying: (turn && picked.length) || (v.step === 'flag' && mine), canMove, clash }), 'boardwrap'),
         t.col([
           t.row([t.text(`${nm(v.cur)}'s turn · ${E.FAC[fac[v.cur]].name}`, { look: 'who', style: { background: col(v.cur) } }), t.text('1 · Deploy & Move', cls('ph', phase === 1 && 'on')), t.text('2 · Resolve', cls('ph', phase === 2 && 'on'))], 'phases'),
-          t.text(status, 'status'),
+          t.text(status, 'status'), did.length ? t.box(did.map(d => t.text(`✨ **${short(d.who)}** · ${d.ab}${d.text ? ': ' + d.text : ''}`)), { look: 'did', style: { color: col(v.opp) } }) : null,
           ask && ask.cancel ? big(t, '✕', act({ type: 'cancel' }), 'ghost') : flee ? big(t, 'Cancel: stay and play the card', { set: { retreating: false } }) : clash ? big(t, 'Start battle', { set: { announced: battleKey(s) } }, 'go') : low,
           turn && !clash && !ask && ready.length ? t.row(ready.map(p => t.button(`✨ ${p.name}`, Object.assign({ look: 'chip pw', key: 'use-' + p.ability + p.card }, act({ type: 'power', ability: p.ability, card: p.card })))), 'tools') : null,
           turn && !clash && !ask ? big(t, 'Resolve!', Object.assign({ key: 'resolve' }, left.length ? { confirm: 'You still have ' + left.join(' and ') + '. Tap again to Resolve' } : null, act({ type: 'endMove' })), 'go') : null,

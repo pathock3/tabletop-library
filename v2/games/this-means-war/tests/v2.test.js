@@ -118,3 +118,11 @@ test('an ability that asks which unit is answered on the board: the units that m
   const u = s.g.units[2], runs = []; const t = new Proxy({ view: plain(s), own: -1, viewer: 0, W: 820, H: 1180, v: Object.assign(T.vars(), {}), play: m => { made = m; } }, { get: (o, k) => (k in o ? o[k] : (...args) => { const x = args.find(a => a && a.run && String(a.key).startsWith('unit-')); if (x) runs.push(x); return {}; }) });
   T.screen(t); runs.find(x => x.key === 'unit-' + u.id).run(t); assert.deepEqual(plain(made.args.a), { type: 'answer', choice: u.id });
 });
+
+test('what the other side\'s abilities did is told until your turn is over, and only what both may know', () => {
+  const s = atWar(['benders', 'basic'], (g, E, unit) => { unit(0, '0,-1', 'leader'); unit(1, '0,1', 'warrior', 'ranger'); for (const a of [{ type: 'power', ability: 'counter', card: '0-leader-0' }, { type: 'answer', choice: g.units[1].id }, { type: 'answer', choice: '1-warrior-0' }]) assert.ok(E.apply(g, a).ok); }), E = vm.runInThisContext('Engine'), line = '✨ **Tacullu** · Counter Summon: Warrior falls';
+  assert.ok(screenOf(s).includes(line), 'as it happens'); assert.ok(E.apply(s.g, { type: 'endMove' }).ok); assert.equal(s.g.cur, 1); assert.ok(screenOf(s).includes(line), 'and on your own turn');
+  assert.ok(!screenOf(Object.assign({}, s, { human: 0 })).includes(line), 'not to the side that did it'); s.g.turns += 1; assert.ok(!screenOf(s).includes(line));
+  // Russell's die says what it brings
+  const r = atWar(['basic', 'survivor'], (g, E) => { g.cur = 1; g.hands[1] = [{ id: '1-assassin-0', type: 'assassin', owner: 1 }]; assert.ok(E.apply(g, { type: 'power', ability: 'chaos', card: '1-assassin-0' }).ok); }); assert.match(r.g.prompt.title, /^🎲 [1-6] · \w[\w ]+: \w/);
+});

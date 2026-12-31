@@ -228,20 +228,27 @@ const Engine = (() => {
   };
   function dropOff(s, p, card, hex) { s.units.push({ id: s.uid++, owner: p, at: hex, cards: [card], acted: true }); mergeAll(s); }
 
+  /* what each ability did, in a few words, for the other side to read (this turn's and the last one's). Only what both may know. */
+  const told = (s, text) => { const d = (s.did || [])[(s.did || []).length - 1]; if (d) d.text = text; };
+  const cards = n => n + ' card' + (n === 1 ? '' : 's');
+
   /* ---- abilities used from the hand or from a unit on the board (before you Resolve) ---- */
   const PW = {};
-  PW.rally = { loc: 'hand', can: (s, p) => { const n = q => Object.keys(s.castles).filter(id => s.castles[id].owner === q).length; return n(p) < n(other(p)); }, go: (s, p, c) => { draw(s, p, 1); s.notice = (s.notice || '') + sideName(p) + ' rallies and draws a card. '; } };
+  PW.rally = { loc: 'hand', can: (s, p) => { const n = q => Object.keys(s.castles).filter(id => s.castles[id].owner === q).length; return n(p) < n(other(p)); }, go: (s, p, c) => { draw(s, p, 1); told(s, 'draws a card'); s.notice = (s.notice || '') + sideName(p) + ' rallies and draws a card. '; } };
   PW.darklord = { loc: 'hand', can: (s, p) => s.fallen[p].length > 0, go: (s, p, c) => ask(s, p, 'darklord', 'pick', { title: 'Which cards go back into your deck?', options: s.fallen[p].map(x => faceOpt(s, x)), min: 1, max: s.fallen[p].length, cancel: true }),
-    steps: { pick: (s, pr, ch) => { ch.forEach(id => { const i = s.fallen[pr.p].findIndex(x => x.id === id); if (i >= 0) s.decks[pr.p].push(s.fallen[pr.p].splice(i, 1)[0]); }); shuffle(s, s.decks[pr.p]); } } };
-  PW.precious = { loc: 'hand', can: (s, p) => s.fallen[p].some(c => c.type === 'assassin'), go: (s, p) => { const i = s.fallen[p].findIndex(c => c.type === 'assassin'); s.hands[p].push(s.fallen[p].splice(i, 1)[0]); } };
+    steps: { pick: (s, pr, ch) => { ch.forEach(id => { const i = s.fallen[pr.p].findIndex(x => x.id === id); if (i >= 0) s.decks[pr.p].push(s.fallen[pr.p].splice(i, 1)[0]); }); shuffle(s, s.decks[pr.p]); told(s, cards(ch.length) + ' back into the deck'); } } };
+  PW.precious = { loc: 'hand', can: (s, p) => s.fallen[p].some(c => c.type === 'assassin'), go: (s, p) => { const i = s.fallen[p].findIndex(c => c.type === 'assassin'); s.hands[p].push(s.fallen[p].splice(i, 1)[0]); told(s, 'an Assassin back in hand'); } };
   PW.resurrect = { loc: 'hand', can: (s, p) => s.fallen[p].length > 0, go: (s, p) => ask(s, p, 'resurrect', 'pick', { title: 'Which card goes on top of your deck?', options: s.fallen[p].map(x => faceOpt(s, x)), cancel: true }),
-    steps: { pick: (s, pr, ch) => { const i = s.fallen[pr.p].findIndex(x => x.id === ch[0]); s.decks[pr.p].push(s.fallen[pr.p].splice(i, 1)[0]); } } };
-  PW.dragons = { loc: 'hand', can: (s, p) => (s.dragons[p] || []).length < D.allies.length, go: (s, p) => { const left = D.allies.filter(a => (s.dragons[p] || []).indexOf(a.id) < 0), a = left[Math.floor(rnd(s) * left.length)]; (s.dragons[p] = s.dragons[p] || []).push(a.id); s.hands[p].push({ id: p + '-dragon-' + a.id, type: a.id, owner: p }); } };
+    steps: { pick: (s, pr, ch) => { const i = s.fallen[pr.p].findIndex(x => x.id === ch[0]); told(s, cardName(s, s.fallen[pr.p][i]) + ' back on top of the deck'); s.decks[pr.p].push(s.fallen[pr.p].splice(i, 1)[0]); } } };
+  PW.dragons = { loc: 'hand', can: (s, p) => (s.dragons[p] || []).length < D.allies.length, go: (s, p) => { const left = D.allies.filter(a => (s.dragons[p] || []).indexOf(a.id) < 0), a = left[Math.floor(rnd(s) * left.length)]; (s.dragons[p] = s.dragons[p] || []).push(a.id); s.hands[p].push({ id: p + '-dragon-' + a.id, type: a.id, owner: p }); told(s, 'draws a dragon'); } };
   PW.glimpse = { loc: 'hand', can: (s, p) => s.decks[0].length + s.decks[1].length > 0, go: (s, p) => ask(s, p, 'glimpse', 'deck', { title: 'Look at whose deck?', options: [0, 1].filter(q => s.decks[q].length).map(q => ({ id: q, label: q === p ? 'yours' : sideName(q) + "'s" })), cancel: true }),
     steps: {
       deck: (s, pr, ch) => { const q = Number(ch[0]), top = s.decks[q].slice(-2).reverse(); ask(s, pr.p, 'glimpse', 'keep', { title: 'Which one stays on top? The other falls.', options: top.map(c => faceOpt(s, c)), data: { q } }); },
-      keep: (s, pr, ch) => { const q = pr.data.q, d = s.decks[q], top = d.slice(-2).reverse(), keep = top.find(c => c.id === ch[0]); top.forEach(c => { if (c !== keep) { d.splice(d.indexOf(c), 1); s.fallen[c.owner].push(c); } }); } } };
-  PW.chaos = { loc: 'hand', can: () => true, go: (s, p, c) => { const roll = 1 + Math.floor(rnd(s) * 6); ask(s, p, 'chaos', 'roll', { kind: 'look', title: '🎲 ' + roll, data: { roll, cid: c.id } }); },
+      keep: (s, pr, ch) => { const q = pr.data.q, d = s.decks[q], top = d.slice(-2).reverse(), keep = top.find(c => c.id === ch[0]); top.forEach(c => { if (c !== keep) { d.splice(d.indexOf(c), 1); s.fallen[c.owner].push(c); told(s, cardName(s, c) + ' falls from ' + sideName(q) + '’s deck'); } }); } } };
+  PW.chaos = { loc: 'hand', can: () => true, go: (s, p, c) => { const roll = 1 + Math.floor(rnd(s) * 6); const n = enemyUnits(s, p), some = (ok, yes, no) => (ok ? yes : 'nothing, ' + no);
+    const what = ['', 'Betrayal: he joins the other hand', 'Sabotage: nothing happens', 'Confusion: ' + some(n.length > 1, 'two units swap places', 'there are no two units to swap'), 'Hidden advantage: draw a card', 'Division: ' + some(n.some(u => u.cards.length > 1), 'a unit is halved', 'no unit has two cards'), 'Bury it: ' + some(n.length, 'a card goes under its deck', 'there are no units')][roll];
+    told(s, '🎲 ' + roll + ' · ' + what);
+    ask(s, p, 'chaos', 'roll', { kind: 'look', title: '🎲 ' + roll + ' · ' + what, data: { roll, cid: c.id } }); },
     steps: {
       roll: (s, pr) => {
         const p = pr.p, roll = pr.data.roll, foes = enemyUnits(s, p);
@@ -258,26 +265,26 @@ const Engine = (() => {
       swap1: (s, pr, ch) => { ask(s, pr.p, 'chaos', 'swap2', { title: '…with which unit?', options: unitOpts(enemyUnits(s, pr.p).filter(u => u.id !== Number(ch[0]))), data: { unit: Number(ch[0]) } }); },
       swap2: (s, pr, ch) => { const a = s.units.find(x => x.id === pr.data.unit), b = s.units.find(x => x.id === Number(ch[0])), t = a.at; a.at = b.at; b.at = t; } } };
   PW.transform = { loc: 'hand', can: (s, p, c) => true, go: (s, p, c) => ask(s, p, 'transform', 'role', { title: 'Which card does Ditto copy?', options: D.cards.map(t => ({ id: t.id, label: nameOf({ type: t.id, owner: other(p) }, s.fac) + ' · ' + t.name })), data: { cid: c.id }, cancel: true }),
-    steps: { role: (s, pr, ch) => { const c = s.hands[pr.p].find(x => x.id === pr.data.cid), ab = ((facOf(s.fac, { owner: other(pr.p) }).play) || {})[ch[0]]; if (c) { c.copy = ab || null; c.copyRole = ch[0]; } } } };
+    steps: { role: (s, pr, ch) => { const c = s.hands[pr.p].find(x => x.id === pr.data.cid), ab = ((facOf(s.fac, { owner: other(pr.p) }).play) || {})[ch[0]]; if (c) { c.copy = ab || null; c.copyRole = ch[0]; if (ab) told(s, 'copies ' + D.abilities[ab].name); } } } };
   PW.eye = { loc: 'unit', can: (s, p, c) => c.dep === s.turns && enemyUnits(s, p).length > 0,          // ("when deployed": the turn it is placed)
     go: (s, p) => ask(s, p, 'eye', 'unit', { title: 'Look at which unit?', options: unitOpts(enemyUnits(s, p)), cancel: true }),
-    steps: { unit: (s, pr, ch) => { const u = s.units.find(x => x.id === Number(ch[0])); ask(s, pr.p, 'eye', 'look', { kind: 'look', title: place(u.at), cards: u.cards.map(c => c) }); }, look: () => {} } };
+    steps: { unit: (s, pr, ch) => { const u = s.units.find(x => x.id === Number(ch[0])); told(s, 'looks at a unit'); ask(s, pr.p, 'eye', 'look', { kind: 'look', title: place(u.at), cards: u.cards.map(c => c) }); }, look: () => {} } };
   PW.counter = { loc: 'unit', can: (s, p, c) => { const u = unitOfCard(s, c.id); return !!u && enemyUnits(s, p).some(x => dist(x.at, u.at) <= 3); }, go: (s, p, c) => { const u = unitOfCard(s, c.id); ask(s, p, 'counter', 'unit', { title: 'A card of which unit?', options: unitOpts(enemyUnits(s, p).filter(x => dist(x.at, u.at) <= 3)), cancel: true }); },
-    steps: { unit: (s, pr, ch) => { const u = s.units.find(x => x.id === Number(ch[0])); ask(s, pr.p, 'counter', 'card', { title: 'Which card falls?', options: u.cards.map(c => faceOpt(s, c)), data: { unit: u.id } }); }, card: (s, pr, ch) => { const u = s.units.find(x => x.id === pr.data.unit), c = takeFromUnit(s, u, ch[0]); s.fallen[c.owner].push(c); } } };
+    steps: { unit: (s, pr, ch) => { const u = s.units.find(x => x.id === Number(ch[0])); ask(s, pr.p, 'counter', 'card', { title: 'Which card falls?', options: u.cards.map(c => faceOpt(s, c)), data: { unit: u.id } }); }, card: (s, pr, ch) => { const u = s.units.find(x => x.id === pr.data.unit), c = takeFromUnit(s, u, ch[0]); s.fallen[c.owner].push(c); told(s, cardName(s, c) + ' falls'); } } };
   const blastDest = (s, p, u, x) => { const [q, r] = parse(u.at), [xq, xr] = parse(x.at), dq = xq - q, dr = xr - r; if (!DIRS.some(d => d[0] === dq && d[1] === dr)) return null; const nq = xq + dq, nr = xr + dr; return onBoard(nq, nr) ? hk(nq, nr) : null; };
   PW.blast = { loc: 'unit', can: (s, p, c) => { const u = unitOfCard(s, c.id); return !!u && enemyUnits(s, p).some(x => blastDest(s, p, u, x)); }, go: (s, p, c) => { const u = unitOfCard(s, c.id); ask(s, p, 'blast', 'unit', { title: 'Push which unit away?', options: unitOpts(enemyUnits(s, p).filter(x => blastDest(s, p, u, x))), data: { from: u.id }, cancel: true }); },
-    steps: { unit: (s, pr, ch) => { const u = s.units.find(x => x.id === pr.data.from), x = s.units.find(y => y.id === Number(ch[0])); x.at = blastDest(s, pr.p, u, x); mergeAll(s); } } };
+    steps: { unit: (s, pr, ch) => { const u = s.units.find(x => x.id === pr.data.from), x = s.units.find(y => y.id === Number(ch[0])); x.at = blastDest(s, pr.p, u, x); told(s, 'pushes a unit away'); mergeAll(s); } } };
   PW.stun = { loc: 'unit', can: (s, p, c) => { const u = unitOfCard(s, c.id); return !!u && enemyUnits(s, p).some(x => dist(x.at, u.at) <= 2); }, go: (s, p, c) => { const u = unitOfCard(s, c.id); ask(s, p, 'stun', 'unit', { title: 'Stun a card of which unit?', options: unitOpts(enemyUnits(s, p).filter(x => dist(x.at, u.at) <= 2)), cancel: true }); },
-    steps: { unit: (s, pr, ch) => { const u = s.units.find(x => x.id === Number(ch[0])); ask(s, pr.p, 'stun', 'card', { title: 'Stun which card?', options: hiddenOpts(u.cards), data: { unit: u.id } }); }, card: (s, pr, ch) => { const u = s.units.find(x => x.id === pr.data.unit); u.cards[Number(ch[0])].stun = true; } } };
+    steps: { unit: (s, pr, ch) => { const u = s.units.find(x => x.id === Number(ch[0])); ask(s, pr.p, 'stun', 'card', { title: 'Stun which card?', options: hiddenOpts(u.cards), data: { unit: u.id } }); }, card: (s, pr, ch) => { const u = s.units.find(x => x.id === pr.data.unit); u.cards[Number(ch[0])].stun = true; told(s, 'stuns a card' + (M.hexCastle[u.at] ? ' at ' + place(u.at) : '')); } } };
   PW.telepathy = { loc: 'unit', can: (s, p, c) => { const u = unitOfCard(s, c.id); return !!u && u.cards.length > 1 && enemyUnits(s, p).some(x => dist(x.at, u.at) <= 2); }, go: (s, p, c) => { const u = unitOfCard(s, c.id); ask(s, p, 'telepathy', 'who', { title: 'Which of your cards attacks?', options: u.cards.filter(x => x.id !== c.id).map(x => faceOpt(s, x)), data: { from: u.id }, cancel: true }); },
     steps: {
       who: (s, pr, ch) => { const u = s.units.find(x => x.id === pr.data.from); ask(s, pr.p, 'telepathy', 'unit', { title: 'Attack which unit?', options: unitOpts(enemyUnits(s, pr.p).filter(x => dist(x.at, u.at) <= 2)), data: { who: ch[0] } }); },
       unit: (s, pr, ch) => { const u = s.units.find(x => x.id === Number(ch[0])); ask(s, pr.p, 'telepathy', 'card', { title: 'Attack which card?', options: hiddenOpts(u.cards), data: { who: pr.data.who, unit: u.id } }); },
-      card: (s, pr, ch) => { const att = s.units.flatMap(u => u.cards).find(c => c.id === pr.data.who), u = s.units.find(x => x.id === pr.data.unit), t = u.cards[Number(ch[0])], out = duel(att, t, s.fac); if (out === 'a' || out === 'both') { takeFromUnit(s, u, t.id); s.fallen[t.owner].push(t); } ask(s, pr.p, 'telepathy', 'seen', { kind: 'look', title: out === 'b' ? '✕' : '✔', cards: [t] }); }, seen: () => {} } };
+      card: (s, pr, ch) => { const att = s.units.flatMap(u => u.cards).find(c => c.id === pr.data.who), u = s.units.find(x => x.id === pr.data.unit), t = u.cards[Number(ch[0])], out = duel(att, t, s.fac); if (out === 'a' || out === 'both') { takeFromUnit(s, u, t.id); s.fallen[t.owner].push(t); } told(s, cardName(s, att) + ' attacks: ' + cardName(s, t) + (out === 'b' ? ' stands' : ' falls')); ask(s, pr.p, 'telepathy', 'seen', { kind: 'look', title: out === 'b' ? '✕' : '✔', cards: [t] }); }, seen: () => {} } };
   PW.shack = { loc: 'unit', can: (s, p, c) => { const u = unitOfCard(s, c.id); return !!u && !u.shack; }, go: (s, p, c) => { const u = unitOfCard(s, c.id); ask(s, p, 'shack', 'yes', { title: 'Build the Spy Shack?', options: [{ id: 'yes', label: '🛖 Build (the other ' + (u.cards.length - 1) + ' cards are lost)' }, { id: 'no', label: 'No' }], data: { unit: u.id }, cancel: true }); },
-    steps: { yes: (s, pr, ch) => { if (ch[0] !== 'yes') return; const u = s.units.find(x => x.id === pr.data.unit); u.cards.filter(c => abOf(s, c) !== 'shack').forEach(c => { u.cards.splice(u.cards.indexOf(c), 1); s.fallen[c.owner].push(c); }); u.shack = true; u.acted = true; } } };
+    steps: { yes: (s, pr, ch) => { if (ch[0] !== 'yes') return; const u = s.units.find(x => x.id === pr.data.unit); u.cards.filter(c => abOf(s, c) !== 'shack').forEach(c => { u.cards.splice(u.cards.indexOf(c), 1); s.fallen[c.owner].push(c); }); u.shack = true; u.acted = true; told(s, 'is built'); } } };
   PW.shacklook = { loc: 'unit', can: (s, p, c) => { const u = unitOfCard(s, c.id); return !!u && !!u.shack && enemyUnits(s, p).some(x => dist(x.at, u.at) <= 1); }, go: (s, p, c) => { const u = unitOfCard(s, c.id); ask(s, p, 'shacklook', 'unit', { title: 'Look at which unit?', options: unitOpts(enemyUnits(s, p).filter(x => dist(x.at, u.at) <= 1)), cancel: true }); },
-    steps: { unit: (s, pr, ch) => { const u = s.units.find(x => x.id === Number(ch[0])); ask(s, pr.p, 'shacklook', 'look', { kind: 'look', title: place(u.at), cards: u.cards.map(c => c) }); }, look: () => {} } };
+    steps: { unit: (s, pr, ch) => { const u = s.units.find(x => x.id === Number(ch[0])); told(s, 'looks at a unit'); ask(s, pr.p, 'shacklook', 'look', { kind: 'look', title: place(u.at), cards: u.cards.map(c => c) }); }, look: () => {} } };
   const flyTo = (s, u) => { use(s); if (u.shack || u.acted || !u.cards.some(c => abOf(s, c) === 'fly')) return []; return M.allHexes.filter(k => !M.hexCastle[k] && !s.units.some(x => x.at === k)); };
   // which hand and unit abilities player p can use right now (what the screen offers as Powers)
   function powersFor(s, p) {
@@ -295,6 +302,7 @@ const Engine = (() => {
     if (!h || !listed) return bad('that ability cannot be used now');
     markUsed(s, ab === 'shacklook' ? c.id + '-look' : c.id);
     s.notice = (s.notice || '') + sideName(p) + ' reveals ' + nameOf(c, s.fac) + '. ';
+    s.did = (s.did || []).filter(x => x.turn >= s.turns - 1).concat({ p, turn: s.turns, who: nameOf(c, s.fac), ab: D.abilities[ab === 'shacklook' ? 'shack' : ab].name, text: '' });
     h.go(s, p, c); return { ok: true };
   }
 
