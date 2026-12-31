@@ -30,8 +30,33 @@ test('reached once and kept: the box turns gold with every gold one, platinum wi
   assert.equal(plain(A.check(G, { d: 1 }, x([0])))[0].tier, 'platinum');
   more(goal('e', 'gold', () => false)); assert.equal(A.tier(G), ''); more(); assert.equal(A.tier(G), 'platinum', 'a goal that is dropped again holds nothing up');
   // another device, or an older version, sends the colour it had: nothing reads it
-  more(goal('e', 'gold', () => false)); for (const t of ['gold', 'platinum']) box.localStorage.setItem('tl2-one-more-medals:' + t, '1'); assert.equal(A.tier(G), ''); assert.equal([...Array(box.localStorage.length).keys()].map(i => box.localStorage.key(i)).filter(k => /medals:/.test(k)).length, 2, 'and none is written');
+  more(goal('e', 'gold', () => false)); for (const t of ['gold', 'platinum']) box.localStorage.setItem('tl2-one-more-medals:' + t, '1'); assert.equal(A.tier(G), ''); assert.equal([...Array(box.localStorage.length).keys()].map(i => box.localStorage.key(i)).filter(k => /medals:(gold|platinum)$/.test(k)).length, 2, 'and none is written');
   assert.equal(box.localStorage.getItem('tl2-one-more-medal:a') > 0, true, 'an entry for each, so syncing two devices loses none');
+});
+
+test('new content that takes a box\'s colour is told once: what was lost and what is left; never for a dropped goal, a reset or a save that is missing (Patrick)', () => {
+  const W = world(), { TL, box } = W, A = TL.achievements, yes = () => true, a = goal('a', 'gold', yes), p = goal('p', 'platinum', yes), more = (...g) => A.define(G, [a, p].concat(g)), g = id => goal(id, 'gold', yes), q = id => goal(id, 'platinum', yes);
+  const now = () => { const l = A.lost(G); return l && [l.was, l.now, l.left.map(x => x.id).join()].join('|'); }, tell = () => { const l = A.lost(G), r = now(); if (l) assert.equal(A.told(l), true); return r; };
+  more(); assert.equal(now(), null, 'nothing yet'); more(g('b')); assert.equal(now(), null, 'it was never gold'); more();
+  box.localStorage.setItem('tl2-one-more-medal:a', '5'); assert.equal(now(), null, 'gold from before this, and still all of it'); A.earn(G, 'p'); assert.equal(now(), null);
+  more(q('q')); assert.equal(now(), 'platinum|gold|q'); assert.equal(now(), 'platinum|gold|q', 'until it is shown'); assert.equal(tell(), 'platinum|gold|q'); assert.equal(now(), null, 'once');
+  more(q('q'), q('r')); assert.equal(now(), null, 'no platinum to lose any more'); more(q('q'), q('r'), g('b')); assert.equal(tell(), 'gold||b', 'now the gold'); assert.equal(now(), null);
+  more(q('q'), q('r'), g('b'), g('c')); assert.equal(now(), null, 'no colour to lose'); A.earn(G, 'b'); assert.equal(now(), null, 'c was there already'); A.earn(G, 'c'); assert.equal(now(), null); assert.equal(A.tier(G), 'gold');
+  more(q('q'), q('r'), g('b'), g('c'), g('d')); assert.equal(now(), 'gold||d', 'had again, lost again'); more(q('q'), q('r'), g('b')); assert.equal(now(), null, 'dropped goals'); more(q('q'), q('r'), g('b'), g('c'), g('d'));
+  // another device: it has heard, or it has only part of the saves; then no room
+  const dump = () => Object.fromEntries([...Array(box.localStorage.length).keys()].map(i => box.localStorage.key(i)).map(k => [k, box.localStorage.getItem(k)])), at = (saved, f) => { const w = world(null, saved); w.TL.achievements.define(G, [a, p, q('q'), q('r'), g('b'), g('c'), g('d')]); return f(w.TL.achievements, w); };
+  const part = dump(); delete part['tl2-one-more-medal:b']; assert.equal(at(part, B => B.lost(G)), null, 'the rest is still to come'); assert.equal(at(dump(), B => B.lost(G).was), 'gold');
+  at(dump(), (B, w) => { w.box.localStorage.setItem = () => { throw new Error('full'); }; assert.equal(B.told(B.lost(G)), false, 'not kept, so it is not shown over and over'); });
+  assert.equal(tell(), 'gold||d'); assert.equal(at(dump(), B => B.lost(G)), null, 'a synced device is not told again');
+  const emily = TL.profiles.add('Emily').id; TL.profiles.use(emily); assert.equal(now(), null); TL.profiles.use('main');
+  A.earn(G, 'd'); TL.saves.reset({ id: G, title: 'One More…' }, ['achievements']); more(g('z')); assert.equal(at(dump(), B => B.lost(G)), null, 'a reset is no new content'); assert.equal([...Array(box.localStorage.length).keys()].some(i => /medals?:/.test(box.localStorage.key(i)) && !/reset/.test(box.localStorage.key(i))), false);
+});
+
+test('the words of that note: one game, several, many', () => {
+  const A = world().TL.achievements, l = (game, was, now, ...left) => ({ game, was, now, left: left.map(title => ({ title })) }), say = (...ls) => { const w = A.lostWords(ls, id => id); return w.title + ' / ' + w.text; };
+  assert.equal(say(l('Boom!', 'gold', '', 'Best dressed')), 'New content in Boom! / You no longer have gold. Still to earn: Best dressed.'); assert.equal(say(l('A', 'platinum', 'gold', 'X', 'Y!')), 'New content in A / You no longer have platinum, so the box is gold again. Still to earn: X and Y!'); assert.equal(say(l('A', 'platinum', '', 'X', 'Y', 'Z', 'W')), 'New content in A / You no longer have platinum or gold. 4 new achievements to earn.');
+  assert.equal(say(l('A', 'gold', '', 'X'), l('B', 'gold', '', 'X'), l('C', 'platinum', 'gold', 'X')), 'New content in 3 games / You no longer have gold in A and B, or platinum in C. 3 new achievements to earn.');
+  assert.match(say(...'ABCDEF'.split('').map(x => l(x, 'gold', '', 'X'))), /gold in A, B, C, D, E and F\. 6 new/, 'every box is named');
 });
 
 test('who gets it: the profile playing, whoever at this screen reaches it; nobody who only watches; a goal that breaks stops nothing', () => {
@@ -50,7 +75,7 @@ test('the goals over every game: every game\'s box as it is now; a profile has i
   assert.deepEqual(at(['g1', 'g3']), [['gold', 1, 2, false], ['platinum', 0, 2, false]]); assert.deepEqual(at(['g1', 'g2'])[0], ['gold', 2, 2, true]); assert.deepEqual(at(['g1', 'g2', 'g3'])[0], ['gold', 2, 3, false], 'a game added, or finished'); assert.deepEqual(at([])[0], ['gold', 0, 0, false]);
   A.earn('g1', 'p'); A.earn('g3', 'p'); assert.deepEqual(at(['g1', 'g3'])[1], ['platinum', 1, 2, false], 'platinum without gold is no platinum box');
   A.define('g2', [goal('a', 'gold', () => true), goal('b', 'gold', () => true), goal('p', 'platinum', () => false)]); assert.equal(at(['g1', 'g2'])[0][3], false, 'a game that got another gold one'); A.earn('g2', 'b'); assert.equal(at(['g1', 'g2'])[0][3], true);
-  TL.profiles.use(TL.profiles.add('Emily').id); assert.equal(at(['g1', 'g2'])[0][1], 0); assert.equal([...Array(box.localStorage.length).keys()].some(i => /medals:/.test(box.localStorage.key(i))), false, 'no colour is kept');
+  TL.profiles.use(TL.profiles.add('Emily').id); assert.equal(at(['g1', 'g2'])[0][1], 0); assert.equal([...Array(box.localStorage.length).keys()].some(i => /medals:(gold|platinum)$/.test(box.localStorage.key(i))), false, 'no colour is kept');
 });
 
 test('Reset game data has them as a part of their own, once there are any', () => {
@@ -202,8 +227,8 @@ test('a win in a game that ends in its own rules: nothing is said before the tab
 test('the library\'s page: gold boxes and one note when it opens, for a profile chosen later too, and never twice', { skip }, async () => {
   const os = require('os'), { execFileSync } = require('child_process'), { JSDOM } = require(process.env.TL_NODE_DEPS ? path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom') : 'jsdom');
   const SITE = fs.mkdtempSync(path.join(os.tmpdir(), 'tl-found-')); execFileSync('node', [path.join(ROOT, 'tools', 'build.js'), SITE], { stdio: 'ignore' }); const errors = [], opened = [];
-  const open = saved => { const w = new JSDOM(fs.readFileSync(path.join(SITE, 'index.html'), 'utf8'), { url: 'https://library.test/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(x) {
-    x.matchMedia = () => ({ matches: false, addEventListener() {} }); x.fetch = async () => { throw new x.TypeError('offline'); }; Object.defineProperty(x.navigator, 'onLine', { get: () => false }); x.addEventListener('error', e => errors.push(e.message)); for (const [k, v] of Object.entries(saved)) x.localStorage.setItem(k, v); } }).window; opened.push(w); return w; };
+  let online = false; const open = saved => { const w = new JSDOM(fs.readFileSync(path.join(SITE, 'index.html'), 'utf8'), { url: 'https://library.test/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(x) {
+    x.matchMedia = () => ({ matches: false, addEventListener() {} }); x.fetch = async () => { throw new x.TypeError('offline'); }; Object.defineProperty(x.navigator, 'onLine', { get: () => online }); x.addEventListener('error', e => errors.push(e.message)); for (const [k, v] of Object.entries(saved)) x.localStorage.setItem(k, v); } }).window; opened.push(w); return w; };
   const has = w => Object.fromEntries(Object.keys(w.localStorage).map(k => [k, w.localStorage.getItem(k)])), box = (w, id) => w.document.querySelector(`a.box[data-id="${id}"]`).getAttribute('aria-label');
   try {
     let w = open(saves()), notes = w.document.querySelectorAll('.tlg-new'); assert.equal(notes.length, 1, 'one note for all of them'); assert.match(notes[0].textContent, /11 new achievements.*Torn Treasure, .*and 2 more games\. 2 boxes are gold now\./);
@@ -212,6 +237,12 @@ test('the library\'s page: gold boxes and one note when it opens, for a profile 
     const P = w.TL.profiles, id = P.add('Emily').id; w.localStorage.setItem(`tl2-@${id}-fossil-frenzy-campaign`, JSON.stringify({ beaten: ['beginner'] })); assert.equal(w.document.querySelector('.tlg-new'), null);
     P.use(id); w.dispatchEvent(new w.Event('tl-profile')); assert.match(w.document.querySelector('.tlg-new').textContent, /Beat Pip\s*You had already earned this in Torn Treasure\.$/); P.use('main'); w.dispatchEvent(new w.Event('tl-profile')); assert.equal(w.document.querySelector('.tlg-new'), null, 'it was hers');
     w.dispatchEvent(new w.Event('storage')); w.localStorage.setItem('tl2-fossil-frenzy-campaign', JSON.stringify({ beaten: ['beginner', 'novice', 'normal'] })); w.dispatchEvent(new w.Event('storage')); assert.equal(w.document.querySelector('.tlg-new'), null, 'a game in another tab tells it itself'); w.TLShelf.again(); assert.match(w.document.querySelector('.tlg-new').textContent, /Beat Rosa/);
+    // new content took the gold of two boxes and the platinum of one: one note, beside the other, and once
+    const had = { 'tl2-blockzilla-medals:had-gold': '["old"]', 'tl2-stackjack-medals:had-gold': '["old"]', 'tl2-memorize-pi-medals:had-platinum': '["old"]', 'tl2-memorize-pi-medals:had-gold': '["old"]' }, gone = v => [...v.document.querySelectorAll('.tlg-new.gone')].map(n => n.textContent);
+    w = open(Object.assign(saves(), had)); assert.equal(w.document.querySelectorAll('.tlg-new').length, 2); assert.equal(gone(w).length, 1); assert.match(gone(w)[0], /New content in 3 games.*no longer have gold in Blockzilla and Stackjack, or platinum in Memorize Pi\. 3 new achievements to earn\./); assert.doesNotMatch(box(w, 'blockzilla'), /gold/);
+    const heard = has(w); w = open(heard); assert.deepEqual(gone(w), [], 'the next time nothing');
+    // with Sync saves on it waits for the first answer (here: none, no internet after all)
+    online = true; w = open(Object.assign({ 'tl-sync': JSON.stringify({ code: 'x'.repeat(24), seq: 0, h: {}, dirty: {}, skip: [] }) }, had)); assert.deepEqual(gone(w), []); await w.TLSync.sync(); assert.equal(gone(w).length, 1); online = false;
     assert.deepEqual(errors, []);
   } finally { for (const w of opened) w.close(); fs.rmSync(SITE, { recursive: true, force: true }); }
 });

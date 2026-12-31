@@ -73,7 +73,7 @@ December 31, 2026. How it is built: `spec/achievements.md`.
 - Each can be reached alone. None is grinding or pure luck, and one that was reached is never taken away. A work in progress keeps the ones it has, and they work as anywhere: "if we've already been working on achievements for them, that's fine. Leave them. That's part of what we're working on" (December 31, 2026).
 - What somebody had already done counts as soon as the library opens, "so I don't have to open up every game to see which achievements I have" (December 31, 2026).
 - They add to the victory screen and never cover what matters on it: the win first, then the results, then the achievements.
-- **A box's colour is for the game as it is now**: "if more content is added …, and therefore the requirements for getting the gold box go up, then you lose the gold box until you re-earn it", and "Obviously, same for platinum" (December 31, 2026).
+- **A box's colour is for the game as it is now**: "if more content is added …, and therefore the requirements for getting the gold box go up, then you lose the gold box until you re-earn it", and "Obviously, same for platinum" (December 31, 2026). The player hears of it: "you should be notified that new content has been added to the game and that you no longer have gold or whatever", in "one notification that informs you of all boxes that reduced their status".
 - The box itself turns gold or platinum. Gold in every game and platinum in every game are goals too, shown from the start.
 - There is one badge for all of them, in gold or platinum. The app calls them achievements, never medals.
 

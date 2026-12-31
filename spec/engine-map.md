@@ -103,7 +103,7 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `engine/offline/retry.js` | Opens a page again when its engine or game file did not arrive. |
 | `engine/offline/menu.js` | The library's one menu, with Offline mode. |
 | `engine/offline/sync-panel.js` | Sync saves in that menu. |
-| `engine/offline/achievements-shelf.js` | Achievements in the library's menu: the two goals over every game, then each game's. And the one note for what was already done when the library opened. |
+| `engine/offline/achievements-shelf.js` | Achievements in the library's menu: the two goals over every game, then each game's. And the notes when the library opens: what was already done, and one that names every box new content took the gold or platinum of. |
 | `engine/offline/bookcase.js` | The wood of the library's bookcase, its top with the name on it and its headings. Written by `tools/bookcase.js`. |
 | `engine/offline/shelves.js` | `TL.shelves`: which games stand on which shelf of the library and in what order, and the row of tags and the sort. |
 | `engine/offline/profiles-shelf.js` | The profile button and list on the shelf. |

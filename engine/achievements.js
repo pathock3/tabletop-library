@@ -27,6 +27,8 @@
    A box's colour is not kept but worked out from the goals as they stand now: a game that gets another gold one loses its gold box until that is
    earned too, "Obviously, same for platinum" (Patrick, December 31, 2026). So a goal that is dropped holds nothing up, and no device can bring an old
    colour back. (medals:gold and medals:platinum, which an earlier version kept, are never read.)
+   What is kept beside them says only what somebody was told: medals:had-<tier> = the goals the box had that colour for, medals:new:<goal> = when they
+   heard that this new one took it. Both only ever grow, so a device with an older version of the game undoes nothing.
      TL.achievements.list(id)            [{ id, tier, title, text, soon, got: when or 0 }]
      TL.achievements.none(id)            true for a game that has none
      TL.achievements.tier(id)            the look of its box now: '' | 'gold' | 'platinum' (platinum: gold and platinum both complete)
@@ -36,6 +38,10 @@
      TL.achievements.library(ids)        the two goals over all games: [{ tier, title, text, got: games that have it now, all, done }]
      TL.achievements.before(id, store)   -> what earn answers for everything reached before its goal existed
      TL.achievements.catchUp(ids)        the same for all these games at once, for the library: [{ game: id, goal, tier }]. Only what could be kept, so nothing is told twice
+     TL.achievements.lost(id)            { game, was: 'gold' | 'platinum', now: '' | 'gold', left: [the goals to reach for it] } when the box lost its colour
+                                         to goals added since, and nobody has been told; else null. The library asks. A reset or a save that is missing is no new content: null
+     TL.achievements.told(l)             it is being shown: never again for these goals, on no synced device -> false when that could not be kept (then don't show it)
+     TL.achievements.lostWords(ls, title) one note that names all of them, { title, text }. title: id => a game's name.          .and(list), .stop(text) for more such sentences
      TL.achievements.beatHard(x, o)      true when x.seat won, a Hard computer played, and no Hard computer won too (a shared win beats nobody). o, for a
                                          game that ends or keeps its computers in its own rules: { winners: [seats], hard: [seats] }
      TL.achievements.medal(tier, on)     the medal, as SVG       .css, .cards(list)   the list of goals, the same in a game and in the library
@@ -72,7 +78,7 @@
 
   function earn(id, goal, now) {
     const g = goalsOf(id).find(x => x.id === goal), s = TL.store(id); if (!g || g.soon || when(id, 'medal:' + goal)) return null;
-    const was = tierOf(id); s.set('medal:' + goal, now || Date.now());
+    const was = tierOf(id); s.set('medal:' + goal, now || Date.now()); had(id);
     const is = tierOf(id);
     return { goal: Object.assign({ id: g.id, tier: g.tier, title: g.title, text: g.text }, g.end ? { end: true } : {}), tier: is !== was ? is : '' };
   }
@@ -87,6 +93,31 @@
     return out;
   }
   const catchUp = ids => ids.flatMap(id => before(id).filter(r => when(id, 'medal:' + r.goal.id)).map(r => Object.assign({ game: id }, r)));
+  // ---- a colour that new content took back (Patrick, December 31, 2026: "you should be notified that new content has been added to the game and that you no longer have gold or whatever") ----
+  const hadFor = (id, tier) => { const l = TL.store(id).json('medals:had-' + tier); return Array.isArray(l) ? l : null; };
+  const upTo = (goals, tier) => goals.filter(g => tier === 'platinum' || g.tier === tier);          // (a platinum box needs the gold ones too)
+  function had(id) {
+    const now = tierOf(id); for (const tier of TIERS) if (now === tier || now === 'platinum') {
+      const was = hadFor(id, tier) || [], more = upTo(goalsOf(id), tier).map(g => g.id).filter(g => !was.includes(g)); if (more.length) TL.store(id).setJSON('medals:had-' + tier, was.concat(more));
+    }
+  }
+  function lost(id) {
+    if (none(id)) return null; had(id);
+    const open = list(id).filter(g => !g.got), mine = TIERS.filter(t => hadFor(id, t)), told1 = g => when(id, 'medals:new:' + g.id) > 0;
+    if (!open.length || !mine.length || open.some(g => mine.some(t => hadFor(id, t).includes(g.id)))) return null;          // (one it had is missing: a reset, or the rest of the saves is still to come)
+    const was = mine.slice().reverse().find(t => !upTo(open, t).some(told1)) || '', now = tierOf(id);          // (what the box was up to now: a colour that somebody heard was gone is not lost again)
+    if (was && was !== now) return { game: id, was, now, left: upTo(open, was).map(g => ({ id: g.id, tier: g.tier, title: g.title, text: g.text })) };
+    note(id, mine.flatMap(t => upTo(open, t)).filter(g => !told1(g))); return null;          // (more of it for a box that is waiting already)
+  }
+  const note = (id, goals) => goals.every(g => TL.store(id).set('medals:new:' + g.id, Date.now()));
+  const told = l => note(l.game, l.left);
+  const and = l => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]), stop = t => (/[.!?\u2026]$/.test(t) ? t : t + '.');
+  function lostWords(ls, title) {
+    const left = ls.flatMap(l => l.left), one = ls[0];
+    const todo = ls.length === 1 && left.length < 4 ? 'Still to earn: ' + stop(and(left.map(g => g.title))) : left.length + ' new achievements to earn.';
+    if (ls.length === 1) return { title: 'New content in ' + title(one.game), text: 'You no longer have ' + (one.was === 'gold' ? 'gold. ' : one.now ? 'platinum, so the box is gold again. ' : 'platinum or gold. ') + todo };
+    return { title: 'New content in ' + ls.length + ' games', text: stop('You no longer have ' + TIERS.map(t => [t, ls.filter(l => l.was === t).map(l => title(l.game))]).filter(q => q[1].length).map(([t, l]) => t + ' in ' + and(l)).join(', or ')) + ' ' + todo };
+  }
   function beatHard(x, o = {}) {
     const won = o.winners || x.winners || [], hard = o.hard || (x.players || []).map((p, i) => (p && p.kind === 'bot' && p.level === 'hard' ? i : -1)).filter(i => i >= 0);
     return hard.length > 0 && won.includes(x.seat) && !hard.some(i => won.includes(i));
@@ -125,5 +156,5 @@
   const card = g => `<div class="tla-goal ${g.tier}${g.got ? ' on' : ''}">${medal(g.tier, g.got)}<div><b>${esc(g.title)}</b><small>${esc(g.text)}</small>${g.soon ? '<em>Coming later</em>' : ''}</div></div>`;
   const cards = goals => TIERS.map(tier => { const l = goals.filter(g => g.tier === tier); return !l.length ? '' : `<h3 class="tla-tier">${NAMES[tier]}<span>${l.filter(g => g.got).length} / ${l.length}</span></h3>${l.map(card).join('')}`; }).join('');
 
-  TL.achievements = { define, none, list, count, tier: tierOf, has, any, earn, check, before, catchUp, beatHard, LATER, library, medal, cards, css, TIERS, NAMES };
+  TL.achievements = { define, none, list, count, tier: tierOf, has, any, earn, check, before, catchUp, lost, told, lostWords, and, stop, beatHard, LATER, library, medal, cards, css, TIERS, NAMES };
 })(typeof window !== 'undefined' ? window : globalThis);

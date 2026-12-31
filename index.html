@@ -454,7 +454,7 @@ const BOX_ART = (() => {
     const e = document.createElement('div'); e.className = 'sky'; e.setAttribute('aria-hidden', 'true'); e.innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${i * 61.8 % 100}%;top:${i * 38.2 % 97}%;width:${1 + i % 3}px;height:${1 + i % 3}px;animation-delay:${-(i * 1.7 % 7)}s"></i>`).join(''); document.body.appendChild(e);
   }
   // what this profile had already done when its achievement came (a level beaten, a record): found here for every game at once, so nobody has to open them one by one (Patrick, December 31, 2026)
-  const found = [], catchUp = () => { const l = A.catchUp(ids); if (l.length) { found.push(...l); dispatchEvent(new Event('tl-found')); } };
+  const found = [], catchUp = () => { found.push(...A.catchUp(ids)); dispatchEvent(new Event('tl-found')); };          // (offline/achievements-shelf.js says what was found, and which boxes new content took the colour of)
   catchUp(); draw(); addEventListener('resize', () => { if (state() !== drawn) draw(); else size(); });
   // the shelf follows what was played and reached: coming back from a game, another profile, another tab, another device
   const again = (look = true) => { TL.profiles.refresh(); if (look) catchUp(); if (state() !== drawn) draw(); };
