@@ -515,7 +515,7 @@ const DigDigBoomTable = (() => {
   }
   // the Dig is over: BOOM! or Banked!
   function overPart(x, st) {
-    if (!st.over) return null; const boom = st.over.kind === 'boom', s = Dig.score(st), fx = !!x.S.fx && x.S.fx.dig === digOf(st) && !x.S.fx.over, run = x.run, last = run && run.round === run.rounds, big = n => inl('', ic('gem'), { style: {} });
+    if (!st.over) return null; const boom = st.over.kind === 'boom', s = Dig.score(st), fx = !!x.S.fx && x.S.fx.dig === digOf(st) && !x.S.fx.over, run = x.run, last = !!run && !!(st.board && st.board.final), big = n => inl('', ic('gem'), { style: {} });
     const what = btn('whatbtn boomwhat', 'What is this?', tap(x, 'term', { k: 'boomthis' })); let next, words;
     if (run) {
       const moved = x.duel && x.m.moved[run.me], both = x.duel && Duel.bothOver(x.m), wait = x.duel && (moved || !both) || !!x.S.held;

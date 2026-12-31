@@ -74,6 +74,8 @@ rules fit. The iPad's layout is untouched.
 - A game is saved by the engine (one game, solo or two players). A reload goes straight back to the step your game is at (the Prep screen,
   your Dig, the end; `reload: 'table'`), not to a Leaderboard playback that was showing; a fresh visit shows Continue on the front screen.
 
+- Two players: while the Escape Bonus die rolled after round 3, both Digs read "In the lead! Everyone else is out" (the round had already gone up to 4). A Dig's result is now read from that Dig (Claude's overnight review, December 31, 2026).
+
 ## December 22: the table camera, Playtest kept, two players on a sideways iPad
 
 - One table, each thing always in its own spot (Patrick, December 27, 2026): from left to right the Booster Packs (the tally, the pack, the
