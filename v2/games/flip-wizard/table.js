@@ -31,7 +31,7 @@ const FlipWizardTable = (() => {
   const left = t => Math.max(0, Math.ceil(t.view.cfg.secs - (t.v.clock || 0)));
   function status(t) {
     const v = t.view, foe = t.names[other(t)], p = v.pairs[v.k], a = p && D.arrows[p.arrow];
-    if (v.phase === 'memorise') return v.ready[t.me] ? t.text(`Waiting for ${foe}…`, 'status') : t.text('**Memorise your cards.** Tap one to turn it down and test yourself.', 'status');
+    if (v.phase === 'memorise') return v.ready[t.me] ? t.text(`Waiting for ${foe}…`, 'status') : t.text('**Memorise your cards.** Tap one to test yourself.', 'status');
     if (v.phase === 'flip' && !v.done[t.me]) return t.text(`${v.wrong[t.me] !== null ? '**Wrong card!** Now' : 'Flip'} **${Y[p.symbol].name.toLowerCase()}**, ${a.by} by ${a.by}, going **${a.name}**.`, 'status');
     if (v.phase === 'flip') return t.text(v.wrong[t.me] !== null ? `Wrong card! Waiting for ${foe}…` : `Waiting for ${foe}…`, 'status' + (v.wrong[t.me] !== null ? ' oops' : ''));
     return null;
@@ -121,7 +121,8 @@ Take the other wizard\u2019s health down to nothing.
       if (early(t)) { t.v.wait += secs; if (t.v.wait >= EARLY) t.set({ step: step(v), wait: 0 }); return; }
       if (v.phase !== 'memorise') return;
       if (t.v.round !== v.round) { t.v.round = v.round; t.v.hid = {}; const k = t.keep('clock', null); t.v.clock = k && k.game === v.rng && k.round === v.round ? k.at : 0; }
-      t.v.clock += secs; if (Math.floor(t.v.clock) !== t.v.kept) { t.v.kept = Math.floor(t.v.clock); t.save('clock', { game: v.rng, round: v.round, at: t.v.kept }); }
+      const was = left(t); t.v.clock += secs; if (left(t) < was && left(t) <= 5 && left(t) > 0 && t.me === t.mine[0]) t.sound('tick');          // (the last five seconds are heard, once for both halves of the screen)
+      if (Math.floor(t.v.clock) !== t.v.kept) { t.v.kept = Math.floor(t.v.clock); t.save('clock', { game: v.rng, round: v.round, at: t.v.kept }); }
       if (t.v.clock >= v.cfg.secs && t.drives) t.play({ move: 'time', args: {} });
     } },
     fresh(t) { if (t.v.round !== t.view.round) { t.v.hid = {}; t.v.clock = 0; } },
