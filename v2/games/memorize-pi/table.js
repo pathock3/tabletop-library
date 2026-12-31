@@ -37,7 +37,7 @@ const MemorizePiTable = (() => {
   }
   const close = (t, text) => t.button(text, { look: 'go', close: true });
   const sheets = {
-    how: t => ({ title: 'How to play', kids: [t.page('**Checkpoints.** Say each digit. Then flip its card to check. Flip all ten with no mistakes to clear the row.\n**Gauntlet.** Start at 3. and flip the cards in order. How far can you go?\n**Made a mistake?** Tap “I messed up”. The digit to learn gets a red frame.'), close(t, 'Got it')] }),
+    how: t => ({ title: 'How to play', kids: [t.page('**Learn a row.** Tap it. Flip all up and study. Then flip all down.\n**Checkpoints.** Say each digit. Then flip its card to check. Flip all ten with no mistakes to clear the row.\n**Gauntlet.** Start at 3. and flip the cards in order. How far can you go?\n**Made a mistake?** Tap “I messed up”. The digit to learn gets a red frame.'), close(t, 'Got it')] }),
   };
 
   // ---------------- one row, and the Gauntlet ----------------
