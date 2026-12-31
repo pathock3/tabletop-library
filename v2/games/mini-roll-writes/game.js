@@ -36,7 +36,9 @@ const MiniRollWritesGame = (() => {
     theme: 'night',
     // the engine's table, in this game's own layout; and the game's own sounds
     table: MiniRollWritesTable,
-    soundBook: { roll: [.37, .39, .68, .71, .9, .93, 1.05].map((at, i) => [i % 2 ? 210 : 290, at, .05, 'square', .06 - i * .005]), hit: [523, 659, 784].map((f, i) => [f, i * .09, .16, 'triangle', .08]), miss: [[180, 0, .22, 'sawtooth', .05]], win: [523, 523, 523, 659, 784, 659, 784, 1047].map((f, i) => [f, [0, .12, .24, .36, .54, .72, .84, .96][i], i === 7 ? .7 : .16, 'triangle', .09]).concat([[523, .96, .7, 'triangle', .05], [659, .96, .7, 'triangle', .05]]), tap: [[660, 0, .05, 'sine', .04]] },
+    soundBook: ({ noise, at }) => ({
+        pencil: { level: 1.08, v: [noise(.05, .5, { bp: [3000, 4600], q: 1, a: .012 })].concat(at(.07, [noise(.075, .6, { bp: [4400, 2700], q: 1, a: .015 })])), cents: 200, db: 2 },
+    }),
     help: Object.keys(G).map(k => G[k].title + ': ' + D.help[k].join(' ')).join('\n\n'),
     // options: { kind: darts | ship | lie | tp | survivor, o: { vs: cpu | pass, level, rounds, goal, match } }, as the setup screen chose
     setup: o => {

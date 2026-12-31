@@ -12,7 +12,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its v1 screens
 
 ## What is the same
 
-Everything you see and tap: the main menu with the wizard's hat and the games, each game's setup (the computer at Easy, Normal or Hard, or Pass & Play; how long; the match; Teach me as I play), the four boards, the Tap to continue results, the pass-the-iPad screens, the tips, How to play with the judgment calls, the menu, and v1's sounds. Your settings and the tips you have seen come along once.
+Everything you see and tap: the main menu with the wizard's hat and the games, each game's setup (the computer at Easy, Normal or Hard, or Pass & Play; how long; the match; Teach me as I play), the four boards, the Tap to continue results, the pass-the-iPad screens, the tips, How to play with the judgment calls, and the menu. Your settings and the tips you have seen come along once.
 
 ## What differs from v1
 
@@ -88,6 +88,10 @@ Settings is the engine's screen, opened by the word Settings. The rows and the p
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js mini-roll-writes`), so people may fare differently.
 
 - Nothing open.
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: one of its own, the pencil; the dice and the rest are the shared set's. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
 
 ## Play online
 
