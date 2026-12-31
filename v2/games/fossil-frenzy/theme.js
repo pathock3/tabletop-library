@@ -12,7 +12,7 @@ const TornTreasureTheme = String.raw`
 .chip.cur { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
 .chip .nm { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; }
-.chip .pts { font-size: clamp(46px, 9.5vw, 76px); font-weight: 800; line-height: 1.02; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.chip .pts { font-size: clamp(46px, 9.5vw, 76px); font-weight: 800; line-height: 1.02; letter-spacing: -1px; font-variant-numeric: tabular-nums; transform-origin: 0 60%; }
 .chip.cur .pts { color: #fff; }
 .chip .pts.bump { animation: bump .55s ease-out; }
 @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.35); color: var(--accent); } 100% { transform: scale(1); } }
@@ -243,8 +243,8 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .mode.resume { background: linear-gradient(172deg, #f6e8be, #e4cf98); border-color: #7ccf9f; box-shadow: 0 5px 0 rgba(0,0,0,.42), 0 0 0 3px rgba(62,207,142,.35), inset 0 0 0 3px rgba(255,248,222,.38), inset 0 0 22px rgba(120,84,32,.2); }
 .mode.resume b { color: #1d6b43; }
 .lvl.next { background: linear-gradient(172deg, #f8ebc2, #ecd7a0 50%, #dfc283); border-color: var(--leaf); box-shadow: 0 5px 0 rgba(0,0,0,.42), 0 0 0 3px rgba(245,192,74,.45), 0 0 22px rgba(245,192,74,.28), inset 0 0 0 3px rgba(255,248,222,.38), inset 0 0 22px rgba(120,84,32,.2); }
-.lvl.locked { background: linear-gradient(172deg, #3a2c20, #2b2018); border-color: #4a3524; color: #a8957a; box-shadow: none; filter: none; opacity: .55; }
-.locked .lv-name { color: #b9a57f; }
+.lvl.locked { background: linear-gradient(172deg, #3a2c20, #2b2018); border-color: #4a3524; color: #a8957a; box-shadow: none; filter: none; opacity: .7; }
+.locked .lv-name { color: #d8c69c; } .locked .lv-rank { color: #c4b08a; }
 .lvl.locked .mini-board polygon { fill: #5a4630; stroke: #3a2c20; }
 .lvl .mini-board polygon { fill: #a47c46; stroke: #5e4527; }
 .lvl.done .mini-board polygon { fill: #f6e7b8; stroke: #a58a58; }
@@ -317,4 +317,13 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .ghost { min-height: 62px; font-size: 19px; } .hero-menu .mode { min-height: 84px; font-size: 24px; } .big { min-height: 68px; width: 100%; max-width: 380px; margin-left: auto; margin-right: auto; display: block; font-size: 21px; }
 .opt { min-height: 54px; min-width: 60px; font-size: 18px; } .back { min-height: 52px; font-size: 18px; }
 .hero-menu .mode { display: flex; align-items: center; justify-content: space-between; } @media (min-width: 700px) and (min-height: 700px) { .page .sheet.wide { max-width: 860px; } .lvl { min-height: 112px; } .lv-name { font-size: 26px; } .lv-rank { font-size: 17px; } }
+/* a small picture of a gem map: the gem and its number side by side, the number as big as any other */
+.mini { grid-auto-flow: column; } .mini .gw { font-size: 1em; }
+/* three or four people on a phone: everybody's name whole, and maps that shrink before they cover each other's numbers */
+@media (max-width: 480px) {
+  .chips.n3 .bankcap, .chips.n4 .bankcap { display: none; } .chips.n4 .chip { padding-left: 6px; padding-right: 6px; } .chips.n4 .nm { font-size: 13.5px; gap: 3px; letter-spacing: -.2px; } .chips.n4 .dot { width: 9px; height: 9px; }
+  .chips.n3 .sets, .chips.n4 .sets { container-type: inline-size; } .chips.n3 .setbtn, .chips.n4 .setbtn { --set: clamp(30px, calc((100cqw - (var(--n) - 1) * 4px) / var(--n)), 46px); } .chips.n3 .sets > * + *, .chips.n4 .sets > * + * { margin-left: min(4px, calc((100cqw - var(--n) * 30px) / (var(--n) - 1))); }
+  .legend { flex-direction: column; justify-content: center; gap: 1px; } .legend .hint { margin: 0; } .legend .event { font-size: 15px; line-height: 1.15; white-space: nowrap; } .legend .event + .hint { font-size: 13px; line-height: 1.2; }
+  .whatbtn:not(.top) { bottom: 84px; }          /* (above End turn and Tiles, which fill the row under it) */
+}
 `;

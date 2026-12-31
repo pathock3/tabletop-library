@@ -68,6 +68,8 @@ None so far.
 - **The line above the board tells an opponent's turn as it was:** "Rosa found a map (5)" (it said "The map goes up to your maps", then "It peeked at the dashed ring…"), a missed gem map, and what it dug even when you had just dug one yourself (only your own dig was told). Against the computer it says plainly whether your two tiles are both gems; in Pass & Play it doesn't, because others may be looking.
 - **One map left to find and you hold some:** the line says that the next match ends the game and that maps you haven't dug score nothing. How many tiles are left is on the board; nothing about what was seen is told.
 - **After a loss** it is "Your closest game yet", not "Your best yet"; "unlock the next level" is said only when there is one still to unlock.
+- **Nothing hides on a phone with three or four people:** names are whole, maps shrink (never under 30 px) before they cover each other's numbers, "Tap to dig" (which lay over the name) is left to the green edge, what was dug has its own line, and "What's that?" stands above End turn and Tiles instead of over them.
+- **A score that goes up grows from its left edge** (it grew out over the edge of the screen); a gem map on the results is as easy to read as the others; an opponent still locked can be read.
 
 ## Decisions from version 1 that still hold
 
