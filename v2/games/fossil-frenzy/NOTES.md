@@ -15,7 +15,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). The folder, ids and s
 - The opponents: Beginner, Normal and Master on the new-game screen are the campaign's levels 1, 3 and 5, with the same memory, slips and judgment. Levels 2 and 4 have numbers of their own since December 31, 2026 (below).
 - The Campaign: one person against one computer shows the engine's campaign screen with the five levels (Beginner to Master), each with its own board and its own opponent; beating a level outright opens the next. Progress already made on the earlier /v2/ page is kept (same storage key and shape).
 - Pass & Play (any other seating): the five board sizes (Tiny to Huge, each a campaign level's board and tiles), chosen by the number of players until someone picks one.
-- The old sounds, a match or a dig-up ending the turn by itself after a moment, two gems staying quiet until the third lands.
+- A match or a dig-up ending the turn by itself after a moment, two gems staying quiet until the third lands.
 - A game saved on the earlier /v2/ page (Pass & Play first, else the campaign one) is carried over: board, maps, points and the opponent's memory.
 
 ## Its table
@@ -80,6 +80,10 @@ None so far.
 - **Campaign levels are shown by name only**, never as percentages.
 - A match and a dig each play a short film, and the turn then ends by itself.
 - Earlier rulings: `v2/games/fossil-frenzy/history/DECISIONS.md`; how the opponents think: `v2/games/fossil-frenzy/history/AI.md`.
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: paper, sand and brass. Two gems stay quiet until the third lands: a chime would give it away. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
 
 ## Play online
 

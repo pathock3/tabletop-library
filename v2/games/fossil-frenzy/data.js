@@ -129,29 +129,4 @@ const GAME_DATA = {
   // The two little films (milliseconds): a match (hold so the flip is seen, lift, slide so the torn edges meet, morph into the square map, fly to the player's maps, settle)
   // and digging a map up (the map becomes an open chest, the points count up).
   anim: { match: { hold: 320, lift: 140, slide: 260, morph: 220, pause: 60, fly: 400, settle: 380 }, dig: { open: 220, hold: 100, rain: 340, count: 340, end: 140 } },
-
-  // ---- SOUND ------------------------------------------------------------
-  // Every sound is built from a few synthesised voices (no audio files, so the game stays one file and works offline).
-  // A voice: w = wave ('sine' | 'triangle' | 'square' | 'sawtooth' | 'noise'), f = pitch in Hz (or [from, to] for a glide),
-  // at = start (s), d = length (s), g = loudness (0-1), lp / hp = low-/high-pass filter (Hz), a = attack (s, default 0.006).
-  // Kept short, soft and in a pleasant range; the table makes a "tak" for a flip, a chime for a match, a coin for a bank.
-  sound: {
-    master: 0.5,              // overall level (the device volume still rules)
-    maxVoices: 24,            // never more than this many voices sounding at once
-    minGapMs: 40,             // the same sound is not retriggered faster than this
-    sounds: {
-      peek:   [{ w: 'sine', f: [392, 523], at: 0, d: 0.14, g: 0.13 }, { w: 'sine', f: 784, at: 0.04, d: 0.12, g: 0.045 }],
-      flip:   [{ w: 'noise', f: 0, at: 0, d: 0.05, g: 0.2, hp: 1800, lp: 7000 }, { w: 'triangle', f: [230, 130], at: 0, d: 0.09, g: 0.2 }],
-      miss:   [{ w: 'sine', f: [330, 247], at: 0.02, d: 0.24, g: 0.17 }, { w: 'triangle', f: 165, at: 0.02, d: 0.22, g: 0.1 }],
-      match:  [{ w: 'triangle', f: 659, at: 0, d: 0.24, g: 0.22 }, { w: 'triangle', f: 988, at: 0.09, d: 0.36, g: 0.22 }, { w: 'sine', f: 1976, at: 0.09, d: 0.22, g: 0.05 }],
-      gem:    [{ w: 'sine', f: 1175, at: 0, d: 0.26, g: 0.14 }, { w: 'sine', f: 1568, at: 0.07, d: 0.26, g: 0.14 }, { w: 'sine', f: 2093, at: 0.14, d: 0.26, g: 0.13 }, { w: 'sine', f: 2637, at: 0.21, d: 0.34, g: 0.11 }, { w: 'triangle', f: 392, at: 0, d: 0.45, g: 0.1 }],
-      bank:   [{ w: 'noise', f: 0, at: 0, d: 0.1, g: 0.05, hp: 6000 }, { w: 'sine', f: 988, at: 0, d: 0.1, g: 0.14 }, { w: 'sine', f: 1319, at: 0.07, d: 0.4, g: 0.16 }, { w: 'sine', f: 1760, at: 0.15, d: 0.3, g: 0.08 }],
-      slip:   [{ w: 'sine', f: [520, 310], at: 0, d: 0.2, g: 0.13 }, { w: 'sine', f: [430, 250], at: 0.13, d: 0.24, g: 0.12 }],
-      win:    [{ w: 'triangle', f: 523, at: 0, d: 0.3, g: 0.2 }, { w: 'triangle', f: 659, at: 0.12, d: 0.3, g: 0.2 }, { w: 'triangle', f: 784, at: 0.24, d: 0.3, g: 0.2 }, { w: 'triangle', f: 1047, at: 0.36, d: 0.7, g: 0.22 }, { w: 'sine', f: 2093, at: 0.36, d: 0.6, g: 0.05 }],
-      lose:   [{ w: 'triangle', f: 392, at: 0, d: 0.34, g: 0.15 }, { w: 'triangle', f: 330, at: 0.22, d: 0.34, g: 0.15 }, { w: 'triangle', f: 262, at: 0.44, d: 0.7, g: 0.15 }],
-      unlock: [{ w: 'triangle', f: 523, at: 0, d: 0.26, g: 0.2 }, { w: 'triangle', f: 659, at: 0.1, d: 0.26, g: 0.2 }, { w: 'triangle', f: 784, at: 0.2, d: 0.26, g: 0.2 }, { w: 'triangle', f: 1047, at: 0.3, d: 0.5, g: 0.22 }, { w: 'sine', f: 1319, at: 0.5, d: 0.3, g: 0.12 }, { w: 'sine', f: 1568, at: 0.6, d: 0.3, g: 0.12 }, { w: 'sine', f: 2093, at: 0.7, d: 0.7, g: 0.12 }],
-      tick:   [{ w: 'sine', f: 880, at: 0, d: 0.04, g: 0.1 }],
-    },
-  },
-
 };

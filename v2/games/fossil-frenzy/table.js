@@ -127,7 +127,7 @@ const TornTreasureTable = (() => {
   function endTurn(t) { const g = read(t.view); if (!campaign(t.view)) t.v.skip = seenOnly(g) ? null : g.no; t.play({ move: 'endTurn' }); }
   const endIf = (t, key) => { const g = read(t.view); if (keyOf(g) === key && mine(t, g)) endTurn(t); };          // (after a film: only if the game is still where it started)
   function release(t) { if (!t.v.waiting) return; t.v.waiting = false; hold(t); }          // the computer's End turn is made now
-  const results = t => { if (t.ending && !t.v.seen) { t.v.seen = true; sounds(t); return true; } return false; };
+  const results = t => { if (t.ending && !t.v.seen) { t.v.seen = true; return true; } return false; };
   // before a touch on the table counts: does it only skip ahead, or show the results? A finished turn of a computer's ends with it
   function ready(t) {
     if (results(t)) return null; let g = read(t.view);
@@ -273,7 +273,6 @@ const TornTreasureTable = (() => {
     const e = t.ending, i = g.v.campaign; if (!campaign(g.v)) return null; const w = e.result.winners, won = w.length === 1 && w[0] === 0, news = e.news || [], all = e.campaign && e.camp ? e.campaign.status(e.camp) : [], top = news.find(x => /^Your (best yet|top three)/.test(x));
     return { won, before: !won && (all[i] || {}).state === 'beaten', opened: (news.map(x => (/^Now open: (.*)$/.exec(x) || [])[1]).find(Boolean)) || null, completed: won && all.length > 0 && all.every(x => x.state === 'beaten') && news.some(x => / beaten$/.test(x)), top: top ? top.replace(/ on .*$/, '').replace('Your best yet', won ? 'Your best yet' : 'Your closest game yet') + ' against ' + lvName(i) + '.' : null };
   }
-  function sounds(t) { if (t.v.sounded) return; t.v.sounded = true; const o = outcome(t, read(t.view)); t.sound(!o ? 'win' : !o.won ? 'lose' : o.completed || o.opened ? 'unlock' : 'win', { after: 200 }); }
   const small = (t, x, lost) => t.box(label(x), lost ? 'mini lost' : 'mini'), CONFETTI = ['#f5a524', '#3ecf8e', '#4f8cff', '#ff5a5f', '#f6e7b8'];
   function over(t, g) {
     const r = t.ending.result || g.v.result, o = outcome(t, g), i = g.v.campaign, W = r.winners, tie = g.v.rules.tiebreaks.find(q => r.ranking[1] && r.ranking[0][q] !== r.ranking[1][q]), next = !!o && o.won && i + 1 < LV.length;
@@ -358,7 +357,7 @@ const TornTreasureTable = (() => {
 
   return {
     versus: { now: true, start: dealt },          // (Play online: a friend takes a seat, in the game as it is set up)
-    css: TornTreasureTheme, defs: DEFS, art, screen, front, sheets: { menu, tip, tiles, help }, tips: false, autoMoves: false, endSounds: false, hints: 'look-',
+    css: TornTreasureTheme, defs: DEFS, art, screen, front, sheets: { menu, tip, tiles, help }, tips: false, autoMoves: false, hints: 'look-',
     line: t => { const g = read(t.view); return [event(t, g), hint(t, g)]; },          // (the words above the board, for the tests)
     won: t => { if (!t.ending || !t.v.seen) return null; const g = read(t.view), o = outcome(t, g), W = (t.ending.result || g.v.result).winners; return { key: 'end', lost: !!o && !o.won, words: o ? (o.completed ? 'Campaign complete!' : 'You win!') : W.length > 1 ? 'A shared win!' : name(t, W[0]) + ' wins!', note: o && o.opened ? `${Cap(o.opened)} unlocked` : undefined }; },
     vars: () => ({ page: 'home', mode: 'campaign', card: false, waiting: false, waitKey: '', note: '', say: '', slips: [], what: null, tip: false, told: [], recall: [], filmed: -1, seen: false }),
