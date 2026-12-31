@@ -54,6 +54,14 @@ const swell = (k, yb) => (x, y, u) => [x, yb + (y - yb) * (1 + k * (1 - (2 * u -
 const pinch = (k, yb) => (x, y, u) => [x, yb + (y - yb) * (1 + k * (2 * u - 1) ** 2)];         // taller at the ends
 const slope = k => (x, y, u) => [x, y - k * (u - .5)];
 
+// ---- a table seen from above and in front, and what lies on it
+// a table seen from above and in front: (u, v) on the table -> a place in the picture; v goes away from you
+const table = ({ x = 150, f = 66, yh = -84, H = 414, k = .176 }) => { const P = (u, v) => { const z = 1 + v * k; return [x + u * f / z, yh + H / z]; }; P.z = v => 1 + v * k; return P; };
+// a rounded card lying on it: corners (u0,v0)-(u1,v1), v0 nearest
+const lying = (P, u, v, w, h, r = .1, rot = 0) => { const c = Math.cos(rad(rot)), s = Math.sin(rad(rot)), q = (a, b) => { const X = a * c - b * s, Y = a * s + b * c; return P(u + X, v + Y); }, W = w / 2, Hh = h / 2, pts = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]]) for (let i = 0; i <= 3; i++) { const a = rad(a0 + i * 30); pts.push(q(sx * (W - r) + r * Math.cos(a), sy * (Hh - r) + r * Math.sin(a))); } return { d: S.poly(pts), q }; };
+// lettering lying on the table, its middle at (u, v), as high as h
+const wrote = (P, t, u, v, h, col, f, more = '', rot = 0) => { const c = Math.cos(rad(rot)), s = Math.sin(rad(rot)); return p(glyphs({ t: String(t), f, size: 100, x: 0, y: 35, warp: (x, y) => { const a = x / 100 * h, b = -y / 100 * h; return P(u + a * c - b * s, v + a * s + b * c); } }), col, more); };
+
 const cover = (id, label, draw) => {
   let n = 0; const defs = [], uid = () => id + (n++).toString(36);
   const grad = (stops, tag, attrs) => { const i = uid(); defs.push(`<${tag} id="${i}" ${attrs}>${stops.map(s => `<stop offset="${s[0]}" stop-color="${s[1]}"${s[2] != null ? ` stop-opacity="${s[2]}"` : ''}/>`).join('')}</${tag}>`); return `url(#${i})`; };
@@ -103,4 +111,4 @@ const cover = (id, label, draw) => {
   const body = draw(c);
   return `<svg viewBox="0 0 300 380" role="img" aria-label="${label.replace(/&/g, '&amp;')}"><defs>${defs.join('')}</defs>${body}</svg>`;
 };
-module.exports = { S, g, at, p, st, cover, glyphs, arch, swell, pinch, slope, rng, rad, r1, INK };
+module.exports = { S, g, at, p, st, cover, glyphs, arch, swell, pinch, slope, rng, rad, r1, INK, table, lying, wrote };
