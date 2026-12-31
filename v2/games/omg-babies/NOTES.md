@@ -65,3 +65,4 @@ Changes Claude made on its own when Patrick asked for every game to be reviewed 
   | 6 | 11 · 11 · 19 · 19 · 21 · 19 | 18 · 16 · 18 · 16 · 16 · 16 |
 
   Everyone starting with 5 tips it the other way (the first player, who picks Goals first, wins 31% of four-player games). To go back: `startEnergy: 1`.
+- **On an iPhone the dice, Reroll and Finish afternoon stay on the screen** with a full Home and ten dice (they were under its edge from four babies on, with nothing to say so). Only there, babies are smaller from the fourth on, and dice are a little smaller. A rival's "Joy · best" stays on one line everywhere.

@@ -32,7 +32,7 @@ const OmgBabiesTheme = String.raw`
 .t-title.round { flex: 1; text-align: center; font-size: 22px; font-weight: 900; line-height: 1.1; } .t-title.round small { display: block; font-size: 14px; font-weight: 800; opacity: .8; font-family: var(--sans); }
 .t-score { background: var(--sun); border: 3px solid var(--ink); border-radius: 16px; padding: 4px 12px; text-align: center; font-weight: 900; line-height: 1.05; box-shadow: 0 4px 0 var(--ink); } .t-score b { font-size: 26px; display: block; font-family: var(--serif); } .t-score small { font-size: 12px; font-weight: 800; }
 .t-row.rivals { width: 100%; max-width: 860px; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 6px; flex: none; overflow-x: auto; touch-action: pan-x; }
-.t-seat { flex: 1 0 96px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 4px 6px; text-align: center; font-size: 13px; font-weight: 800; line-height: 1.2; } .t-seat.turn { background: var(--mint); } .t-seat b { display: block; font-size: 15px; }
+.t-seat { white-space: nowrap; flex: 1 0 106px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 4px 6px; text-align: center; font-size: 13px; font-weight: 800; line-height: 1.2; } .t-seat.turn { background: var(--mint); } .t-seat b { display: block; font-size: 15px; }
 .t-panel.home { width: 100%; max-width: 860px; flex: none; background: var(--cream); border: 4px solid var(--ink); border-radius: 22px; padding: 8px 10px 10px; box-shadow: 0 6px 0 var(--ink); display: flex; flex-direction: column; gap: 6px; }
 .t-head { font-size: 18px; display: flex; justify-content: space-between; align-items: baseline; } .t-head small { font-size: 13px; font-weight: 800; opacity: .8; font-family: var(--sans); }
 .t-zone.babies { display: flex; gap: 8px; flex-wrap: wrap; min-height: 92px; align-items: stretch; }
@@ -54,10 +54,19 @@ const OmgBabiesTheme = String.raw`
 .t-card.goal.can { background: #e8ffe8; box-shadow: 0 0 0 4px var(--mint); } .t-card.goal.armed { outline: 4px solid var(--pink-d); } .t-card.goal.skill { background: #eaf6ff; } .t-card.goal.empty { opacity: .3; }
 .s-top { display: flex; align-items: center; } .s-name b { display: block; font-size: 15px; line-height: 1.1; font-family: var(--serif); } .s-gives, .s-again { font-size: 13.3333px; } .s-again b { font-size: 15px; line-height: 1.1; font-family: var(--serif); }
 .t-row.cost { gap: 3px; justify-content: flex-start; align-items: normal; font-weight: 900; font-size: 14px; } .t-row.cost .t-token { background: #f3ecff; border-radius: 8px; padding: 0 5px; border: 2px solid #4a2f5a33; }
-.t-token.worth { margin-left: auto; background: var(--sun); border-radius: 10px; padding: 0 8px; border: 2px solid var(--ink); font-weight: 900; font-size: 14px; } .goal.skill .t-token.worth { background: #bfeaff; }
+.t-token.worth { white-space: nowrap; margin-left: auto; background: var(--sun); border-radius: 10px; padding: 0 8px; border: 2px solid var(--ink); font-weight: 900; font-size: 14px; } .goal.skill .t-token.worth { background: #bfeaff; }
 .t-table { width: 100%; border-collapse: collapse; background: #fff; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; } .t-table td, .t-table th { padding: 4px 8px; text-align: left; font-weight: 800; }
 .t-title.won { font-size: 34px; text-align: center; } .t-text.why { text-align: center; font-weight: 800; }
 .t-rank { display: flex; align-items: center; gap: 10px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px; font-weight: 900; } .t-rank.win { background: var(--sun); } .t-rank b { flex: 1; font-size: 20px; } .t-rank em { font-style: normal; font-size: 28px; font-family: var(--serif); }
+@media (min-width: 700px) { .rivals:is(.n6, .n7) { gap: 4px; } .rivals:is(.n6, .n7) .t-seat { flex-basis: 0; font-size: 12px; padding: 4px 1px; } }
+/* a phone: the dice and Finish afternoon are on the screen with a full Home, too (they were under its edge) */
+@media (max-width: 500px) {
+  .t-pip { font-size: 12px; } .t-meter { min-height: 44px; gap: 1px; padding: 3px 6px; }
+  .t-zone.babies { gap: 6px; } .babies.n4 .t-card.baby { width: 81px; } .babies.n5 .t-card.baby { width: 64px; } .babies.n5 .t-card.baby .s-art svg { height: 54px; }
+  .babies:is(.n6, .n7, .n8, .n9, .n10, .n11, .n12) .t-card.baby { width: 53px; font-size: 12px; } .babies:is(.n6, .n7, .n8, .n9, .n10, .n11, .n12) .t-card.baby .s-art svg { height: 44px; } .babies:is(.n5, .n6, .n7, .n8, .n9, .n10, .n11, .n12) .t-card.down::after { font-size: 10.5px; top: 18px; }
+  .t-zone[data-zone=dice] { gap: 6px; } .t-die.solid { width: 68px; height: 82px; font-size: 12px; } .t-die.solid > svg { height: 65px; }
+  .t-scroll.panel .t-row { gap: 8px; flex-wrap: nowrap; } .t-scroll.panel .t-row .t-button { font-size: 17px; padding: 0 14px; white-space: nowrap; }
+}
 /* the pop-ups */
 .t-shade { background: #4a2f5aaa; align-items: flex-end; }
 .t-sheet { width: min(720px, 100%); background: var(--cream); border: 4px solid var(--ink); border-bottom: 0; border-radius: 24px 24px 0 0; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); gap: 10px; }
