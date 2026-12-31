@@ -196,14 +196,6 @@ const PokemonRollTheme = String.raw`
 .mypile .m3 { transform:translate(4px,6px) rotate(-3deg); }
 .mypile .mtop { position:absolute;inset:0;pointer-events:none; }
 .mypile .pcount { right:-10px;bottom:-6px; }
-.handov { position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.42);display:flex;align-items:center; }
-.handf { display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;width:100%;padding:80px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none; }
-.handf::-webkit-scrollbar { display:none; }
-.handf::before, .handf::after { content:'';flex:none;width:calc(var(--cw,200px)*.62); }
-.handf.fly { overflow:visible; } .handf.whole { justify-content:center; } .handf.whole::before, .handf.whole::after { content:none; }          /* upright phone: a few cards all show at once */
-.hc { flex:none;transform-origin:50% 130%; }
-.hci { transform-origin:50% 50%; }
-.mypile.away { opacity:0;transition:none; }
 .top .mbtn { position:absolute;right:8px;top:4px;width:62px;height:62px;border-radius:16px;font-size:32px;z-index:31; }
 @media (max-width:560px) { .top .chip { font-size:15px;padding:5px 10px; } }
 .board { display:flex; position:relative; transform-origin:center; }

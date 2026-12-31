@@ -9,6 +9,7 @@
        actor: { look, kids, x, y, w, h, style, moves }       something that is there for the film: its middle, its size (h: as w), what is in it
               { on: key, moves }                             a part of the table itself, moved for a moment
          moves: [{ keys: [keyframe, …], ms, delay, ease: 'in' | 'out' | 'inout' | 'pop', of: '.look', back: true }]       of: something inside the actor; back: as it was, afterwards; late: nothing of it shows before its delay is over
+                { to: key, ms, delay, ease }      instead of keys, for a part of the table: it flies onto that other part, as wide as it, from wherever it is now (also halfway on its way in)
        ms: how long until its actors go. landed(t): called then. settle: how long the table is left as it is after that. then(t): what follows (the turn ends, say)
        moments: [[ms, t => …], …]      what happens on the table itself meanwhile (a card is hit); a touch that ends the film brings those that are left, in their order
        lets: true: a part that can be touched still answers a touch. told: true: it tells what happened, so it is played with reduced motion too (nothing moves then, its moments come in time)
@@ -39,7 +40,11 @@
       if (e) todo.push([e, a]);
     }
     R.appendChild(layer);
-    for (const [e, a] of todo) for (const m of a.moves || []) for (const x of m.of ? e.querySelectorAll(m.of) : [e]) if (x.animate) runs.push(x.animate(m.keys, { duration: m.ms * speed, delay: (m.delay || 0) * speed, easing: EASE[m.ease] || m.ease || 'linear', fill: m.back ? 'none' : m.late ? 'forwards' : 'both' }));
+    const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; };
+    // (where it lies without what moves it now: a move or a size, never a turn)
+    const onto = (e, key) => { const to = find(key); if (!to) return null; const now = root.getComputedStyle(e).transform || 'none', q = (/^matrix\((.+)\)$/.exec(now) || [0, '1,0,0,1,0,0'])[1].split(',').map(Number), [x, y, w] = mid(e), [X, Y, W] = mid(to); return [{ transform: now }, { transform: `translate(${X - x + q[4]}px,${Y - y + q[5]}px) scale(${W / (w / (q[0] || 1) || W)})` }]; };
+    const ways = new Map(); for (const [e, a] of todo) for (const m of a.moves || []) if (m.to !== undefined) ways.set(m, onto(e, m.to) || [{ opacity: 1 }, { opacity: 0 }]);          // (all looked up before anything moves)
+    for (const [e, a] of todo) for (const m of a.moves || []) for (const x of m.of ? e.querySelectorAll(m.of) : [e]) if (x.animate) runs.push(x.animate(ways.get(m) || m.keys, { duration: m.ms * speed, delay: (m.delay || 0) * speed, easing: EASE[m.ease] || m.ease || 'linear', fill: m.back ? 'none' : m.late ? 'forwards' : 'both' }));
     // stop() takes the film away, and says how it left the table's own parts: Map(element -> style), only what it changed for good
     return { stop() {
       const left = new Map(), SHOWS = ['transform', 'opacity', 'filter', 'translate', 'rotate', 'scale'];

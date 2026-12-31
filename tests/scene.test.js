@@ -334,6 +334,17 @@ test('table layouts: many saved games on the main menu, a tip, a round played ba
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
+test('table layouts: cards fly out of a pile, lie side by side, and fly back into it, also when they are touched on the way (t.fromPile, Pokémon Roll!)', { skip }, async () => {
+  const p = await page('pokemon-roll', {}), $ = q => p.d.querySelector(q), { room } = p.w.TL.scene.pile;
+  try {
+    assert.deepEqual({ ...room(7, 796, 1060) }, { cols: 3, w: 246, all: true }); assert.deepEqual({ ...room(20, 796, 1060) }, { cols: 3, w: 257, all: false }, 'too many: they scroll'); assert.equal(room(1, 796, 1060).w, 420);
+    tap(p, button(p, /^New game/)); await later(60); tap(p, $('.oakcards .card, .card')); tap(p, button(p, /^Start/)); for (let k = 0; k < 30 && !$('.maptop'); k++) await later(100);
+    const shut = async () => { for (let k = 0; k < 30 && $('.t-lentcards'); k++) await later(50); await later(40); assert.ok(!$('.t-lentcards'), 'they are back'); assert.ok(!$('.t-lent'), 'the pile is whole'); };
+    tap(p, $('.mypile')); assert.ok($('.t-lentcard .card')); assert.ok($('.mypile.t-lent'), 'its top card has left'); tap(p, $('.t-lentcard .card')); assert.ok($('.t-homing'), 'touched on its way out, it turns round'); await shut();
+    tap(p, $('.mypile')); await later(800); tap(p, $('.t-lentcard .card')); assert.equal(p.d.querySelectorAll('.t-shade').length, 2, 'once it lies there, a touch shows it big'); tap(p, button(p, /^Close/)); tap(p, $('.t-lentcards')); assert.ok($('.t-homing')); await shut();
+    tap(p, $('.mypile')); await later(800); tap(p, $('.t-lentcards')); tap(p, $('.t-lentcards')); assert.ok(!$('.t-lentcards'), 'a second touch: back at once'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
 test('table layouts: a card that turns over on its way in (enter.back) has two sides of the same size, half a turn apart, and neither shows through', { skip }, async () => {
   const p = await page('pokemon-roll', {});
   try {

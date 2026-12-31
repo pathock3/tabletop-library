@@ -38,6 +38,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2).
   - Small tags on a card say who and how much (`ledger`, `tags`): the rules note `hit`, `recoil` and the phases for them. The rules settle everything at once; the page loaded again in the middle starts the round's steps anew.
 - The pictures that move (`t.sprite`), cards that come out of the deck (`enter`), small writing that shrinks until it fits (`shrink`) and the rows that slide sideways (`side`) are `engine/scene-drawn.js`.
 - The Pokédex, Hall of Fame, records, How to Play, the deck and team sheets, one card big: pop-ups, one over another (`over`). A long press shows a card big (`hold`).
+- **Your caught cards** (Patrick, December 31, 2026: "I literally want the top card of the little pile in the top right to come flying out, like get bigger", "so we can see the artwork a little better", "they should fly back into the pile"): the engine's `t.fromPile`. Your starter, which lies on top, leaves first and is back last. They lie side by side, nothing overlapping. Our choices: your starter first, then the highest level first (at its level's place it flew off a phone's screen); as big as fits all at once, from 200 wide on an iPad and 160 on a phone; when there are more they scroll, and Put back stands where the pile was.
 - Professor Oak's tips are the engine's first-time tips in this game's look (`tipNote`).
 - Every action is an engine move (the rules' own actions, `game.js`); the other side puts its cards down one at a time (`cue`). The other trainers' level from Settings, a note on the map read, and Keep playing are engine moves too.
 - The Pokédex, Hall of Fame, records and settings already made on the page this game had earlier in December 2026 (else in the original game) are copied over once (`carry`).
@@ -70,8 +71,8 @@ In Fair play it may not take back what you have seen (`undoStops` in `game.js`):
 - December 31, 2026 (Patrick: "make sure things fit on Pokemon Roll for iPhone"). The iPad's screens did not change (every element compared, before and after):
   - **Upright, four or five pairs** all fit side by side: narrow, tall cards (`S.tall`, `.card.tall`), the moves under each other. They were 140 wide and the table slid, which is gone.
   - **On its side** the side bar is compact, five pairs fit, and the starter screen is one row: its Start button was below the edge, so no game could be started that way.
-  - Also fitted, both ways up: results, catch one, evolution, Champion (three and two upright), Bill's arrival, what is left in a deck, a trainer's team, a Pokémon's page, How to play. A hand of a few cards on the map shows whole.
-  - Checked at 402 × 874 and 375 × 667, both ways up. A long hand, the Pokédex and How to play still slide.
+  - Also fitted, both ways up: results, catch one, evolution, Champion (three and two upright), Bill's arrival, what is left in a deck, a trainer's team, a Pokémon's page, How to play.
+  - Checked at 402 × 874 and 375 × 667, both ways up. Many caught cards, the Pokédex and How to play still slide.
 - December 31, 2026 (Claude's overnight review, thousands of battles played by a script; bugs only, nothing decided):
   - A card that Weedle's or Beedrill's last sting brought to 0 as the round ended now falls with it. Sometimes it stayed on the table with less than no health, with a die, for one more round (`settle` in `rules.js`).
   - Its own recoil no longer takes the place of "the card that KO'd it": Weedle, beaten and then hurt by its own recoil, stung nobody (and the like for Caterpie, Butterfree, Pidgey).

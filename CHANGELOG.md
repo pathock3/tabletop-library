@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Dec 31):** tap your pile of caught cards on the map and the top card flies out and grows, with the others after it. They lie side by side, so you see all of every picture. Tap beside them and they fly back into the pile. Nothing hides the top of the screen on the way anymore.
 - **Pokémon Roll! (Patrick, Dec 31):** when you choose which Pokémon to catch, a small Poké Ball marks the cards you have caught before, in any game. The menu, with the Pokédex in it, is on that screen too, and where your starter evolves.
 - **Pokémon Roll! (Patrick, Dec 31), a rule change:** in the wild it is now luck too who puts down the first card, you or they. When you do, a wild Pokémon answers it, then they put down another, then you two, and so on. You may still stop with Fight! whenever both sides are equal. A fight you had already begun goes on as it was.
 - **Pokémon Roll! (Patrick, Dec 31):** Articuno's freeze is written on its four attacks, like every other freeze, and it has no ability for now. It plays as before, except that a Mew copying its 6 now freezes too.
