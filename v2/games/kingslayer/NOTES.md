@@ -26,7 +26,7 @@ Everything you see and tap: the main menu, the new-game screen (houses, level, T
 
 ## Bugs found in the old version
 
-None so far.
+- A council card played for the round (Opportunist, Propaganda, Psychopath, Royal Spy, the Prince) went to the discard pile twice, so the deck filled up with copies of these five. Fixed December 31, 2026 (Claude's overnight review); a game saved before keeps the copies it has.
 
 ## Friends in computer houses (Dec 24)
 - Patrick asked for friends online to take the computer seats. Every house is now an engine seat: you, then a computer player for each other house, named after its house once the game is dealt (the engine's new `seatNames`). Online, the host can hand a computer house to a friend ("Play Tyrell") and take it back; the friend plays it from their own screen, with its coins and cards, and the computer carries on from where they left off when it gets the house back.
@@ -45,9 +45,9 @@ Settings is new here (v1 had none): beside How to play on the main menu, and in 
 
 ## Computer houses (December 31, 2026, Claude's overnight review)
 
-- **Hard is the strongest level now** (it was the weakest: noted December 25, 2026). It paid a bribe in half of its ravens and gave away more than the crown brought in. A level now bribes only when the crown is worth it (`bribeFor` in `data.js`: the treasury, or the sovereign's next payout), and Hard writes to every house once before it writes to one again (`spread`). Four houses, two of each: Easy 20%, Hard 30% a house (was 36 and 14); Normal 22%, Hard 28%. Six, all three levels: Easy 6%, Normal 11%, Hard 33% (was 17, 18, 15).
+- **Hard is the strongest level now** (it was the weakest: noted December 25, 2026). It paid a bribe in half of its ravens and gave away more than the crown brought in. A level now bribes only when the crown is worth it (`bribeFor` in `data.js`: the treasury, or the sovereign's next payout), and Hard writes to every house once before it writes to one again (`spread`). Four houses, two of each: Easy 18%, Hard 32% a house (was 36 and 14); Normal 22%, Hard 28%. Six, all three levels: Easy 5%, Normal 11%, Hard 34% (was 17, 18, 15).
 - **What the houses do with a raven, at every level**: asking for a vote, or kind words in an Assassins round, count once a round from each house (five "Vote for me" to everybody won a scripted person nine games in ten); a raven or bribe in the last beat is heard (it was ignored); coins from the sitting sovereign count (they were thrown away); the house that votes last with the Grand Maester looks at the banners it saw.
-- A scripted person who writes to every house once a round, never bribes, and votes with last round's votes in mind wins about 80% against five Easy houses, 70% against Normal and 45% against Hard.
+- A scripted person who writes to every house once a round, never bribes, and votes with last round's votes in mind wins about 78% against five Easy houses, 75% against Normal and 50% against Hard.
 
 ## The round summary (December 31, 2026, Claude's overnight review)
 

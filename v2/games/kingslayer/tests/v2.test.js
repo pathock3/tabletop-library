@@ -85,3 +85,13 @@ test('the summary says who backed the new sovereign, that a tie keeps the old on
   assert.ok(coup.last.events[0].startsWith(name(coup, 3) + ' the Royal Executioner stole 2 council cards from ' + name(coup, 1)));
   assert.equal(tie.sov, 0); assert.ok(tie.last.events.some(e => e.startsWith('A tie leaves the crown where it is')), tie.last.events.join(' '));
 });
+
+test('whole games never add or lose a council card, nor leave a vault below zero', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = E.newGame({ humans: [], houses: 4 + (seed % 7), seed, level: ['easy', 'normal', 'hard'][seed % 3] }), all = s.rules.cards.slice().sort();
+    for (let k = 0; k < 1e5 && s.phase !== 'over' && s.round <= D.sim.maxRounds; k++) {
+      B.step(s); assert.ok(s.houses.every(h => h.coins >= 0));
+      assert.deepEqual(s.deck.concat(s.discard, ...s.houses.map(h => h.hand), s.armed.map(a => a.id)).sort(), all, 'seed ' + seed + ' round ' + s.round);
+    }
+  }
+});

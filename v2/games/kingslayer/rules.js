@@ -85,7 +85,7 @@ const Engine = (() => {
       case 'play': { // arm a "next round" card
         if (s.phase !== 'negotiate' || !holds(s, i, a.card) || card(a.card).hook !== 'armed') return err('card');
         if (!sovereignRound(s)) return err('round');
-        discardCard(s, i, a.card); s.armed.push({ seat: i, id: a.card }); return { ok: true };
+        H.hand.splice(H.hand.indexOf(a.card), 1); s.armed.push({ seat: i, id: a.card }); return { ok: true }; // (discarded when the round is counted)
       }
       case 'sparrow': {
         if (s.phase !== 'negotiate' || !holds(s, i, 'highSparrow') || s.sparrowUsed.includes(i) || a.a === a.b || a.a === i || a.b === i) return err('sparrow');
