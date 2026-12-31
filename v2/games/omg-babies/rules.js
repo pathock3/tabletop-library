@@ -25,13 +25,15 @@ const Engine = (() => {
   function startTurn(s) { const p = s.players[s.turn]; p.dice = []; p.rolled = false; p.rerolls = 0; s.phase = 'morning'; s.summary = { before: { joy: p.joy, poop: p.poop, energy: p.energy, babies: home(p).length }, notes: [] }; }
   const refill = s => { for (let k = 0; k < R.goalSlots; k++) if (s.goalRow[k] == null && s.goalDeck.length) s.goalRow[k] = s.goalDeck.pop(); };
   const roll1 = s => 1 + Math.floor(rnd(s) * 6);
+  const lastDay = s => s.round >= s.cfg.rounds;
   const diceCount = p => Math.min(R.maxDice, R.baseDice + home(p).length);
 
   // ---------- the afternoon: what a set of dice is worth ----------
   const countsOf = dice => { const c = { L: 0, M: 0, S: 0, D: 0, R: 0, P: 0 }; for (const d of dice) c[D.faces[d.f - 1].id]++; return c; };
   const joyFor = (c, hasBaby) => hasBaby ? ['L', 'M', 'S'].reduce((a, k) => a + (D.joyTable[Math.min(10, c[k])] || 0), 0) : 0;
   // Play dice are wild: give them to whatever pays best. Returns the best split and what it does.
-  function bestUse(p, dice) {
+  // last: the last afternoon of the game (lastDay), when only Joy still counts: Poop and Energy only break ties.
+  function bestUse(p, dice, last) {
     const c = countsOf(dice), wild = c.P, hasBaby = home(p).length > 0; let best = null;
     const kinds = ['L', 'M', 'S', 'D', 'R'];
     (function go(i, left, add) {
@@ -40,7 +42,7 @@ const Engine = (() => {
     })(0, wild, {});
     function evalIt(add) {
       const t = { L: c.L + add.L, M: c.M + add.M, S: c.S + add.S, D: c.D + add.D, R: c.R + add.R };
-      const joy = joyFor(t, hasBaby), poop = Math.min(p.poop, R.diaperRemoves * t.D), energy = Math.min(R.energyMax - p.energy, R.restGives * t.R), value = joy + poop * 0.7 + energy * 0.8;
+      const joy = joyFor(t, hasBaby), poop = Math.min(p.poop, R.diaperRemoves * t.D), energy = Math.min(R.energyMax - p.energy, R.restGives * t.R), value = joy + (poop * 0.7 + energy * 0.8) * (last ? 0.01 : 1);
       if (!best || value > best.value) best = { value, joy, poop, energy, t };
     }
     return best || { value: 0, joy: 0, poop: 0, energy: 0, t: c };
@@ -95,7 +97,7 @@ const Engine = (() => {
   // Resolve the dice, then the Night, in one go; the turn waits on 'next' (so you can read what happened).
   function finishAfternoon(s, p) {
     if (s.phase !== 'afternoon') return err('phase');
-    const u = bestUse(p, p.dice); p.dice = [];
+    const u = bestUse(p, p.dice, lastDay(s)); p.dice = [];
     addJoy(p, u.joy); p.poop -= u.poop; p.energy = Math.min(R.energyMax, p.energy + u.energy);
     s.summary.dice = { joy: u.joy, poop: u.poop, energy: u.energy, t: u.t };
     // Night
@@ -111,5 +113,5 @@ const Engine = (() => {
   }
   // What a seat may see: everything on the table is public in this game (dice are rolled in the open).
   const viewFor = s => s;
-  return { newGame, apply, home, diceCount, bestUse, payment, goalCost, parseCost, countsOf, joyFor, cleanSettings, viewFor, clone, rnd, F };
+  return { newGame, apply, home, diceCount, lastDay, bestUse, payment, goalCost, parseCost, countsOf, joyFor, cleanSettings, viewFor, clone, rnd, F };
 })();

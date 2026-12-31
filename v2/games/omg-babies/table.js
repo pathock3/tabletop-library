@@ -69,7 +69,7 @@ const OmgBabiesTable = (() => {
     ], 'tiles')];
   }
   function afternoon(t, s, p) {
-    const u = E.bestUse(p, p.dice), n = E.home(p).length, held = t.picks('reroll').length;
+    const u = E.bestUse(p, p.dice, E.lastDay(s)), n = E.home(p).length, held = t.picks('reroll').length;
     return [t.text(`Afternoon: tap dice to pick the ones to reroll, then fling them (${R.rerollCost}⚡ per reroll, you have ${p.energy}⚡). ⭐ is wild. Spend dice on Goals, then finish.`, 'say'),
       t.zone('dice', { empty: t.text('No dice left.', 'say') }),
       t.row([t.button(`Reroll ${held || ''} (${R.rerollCost}⚡)`, { look: 'sun', commit: 'reroll', off: p.energy < R.rerollCost }), t.button('Finish afternoon ▸', { look: 'mint', tap: 'finish' })]),

@@ -54,3 +54,9 @@ Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring t
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is under Start the day!: a friend takes one of the computer parents' places.
+
+## Claude's overnight review (December 31, 2026)
+
+Changes Claude made on its own when Patrick asked for every game to be reviewed and improved; none of the choices in this section is his yet.
+
+- **Play dice on the last day** go to Joy first (`bestUse(…, last)`). They went to Rest or Diaper when that was worth more on any other day, but after the last afternoon Energy and Poop count for nothing, so the app was giving away the player's Joy.

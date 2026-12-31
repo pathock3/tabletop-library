@@ -58,3 +58,13 @@ test('online: a friend takes a computer parent\'s seat (and its babies), plays t
   assert.equal(s.g.players[1].name, 'Maya'); assert.deepEqual(G.active(s), [0], 'Maya played her turn at once, then Theo');
   assert.equal(TL.apply(G, s, 2, { move: '_seat', args: { seat: 0, person: true, name: 'X' } }).ok, false, 'a person\'s seat cannot be taken');
 });
+
+const { GAME_DATA: DATA, Engine: E, Bots: B } = vm.runInThisContext('({ GAME_DATA, Engine, Bots })');
+const dice = ids => [...ids].map(k => ({ f: DATA.faces.find(f => f.id === k).n }));
+test('Play dice go to whatever pays best, and on the last day only Joy still pays', () => {
+  const p = { babies: [{ id: 0, up: true }], poop: 6, energy: 0 };
+  assert.equal(E.bestUse(p, dice('LLP')).joy, 1, 'any other day the Play die rests (2 Energy) rather than add 1 Joy');
+  assert.equal(E.bestUse(p, dice('LLP'), true).joy, 2, 'on the last day it makes three of a kind');
+  const s = E.newGame({ seed: 1, humans: [0], settings: { bots: 1, rounds: 3 } }); assert.equal(E.lastDay(s), false); s.round = 3; assert.equal(E.lastDay(s), true);
+  s.phase = 'afternoon'; s.players[0].dice = dice('LLP'); E.apply(s, { type: 'finish', seat: 0 }); assert.equal(s.players[0].joy > 0 && s.summary.dice.joy, 2);
+});
