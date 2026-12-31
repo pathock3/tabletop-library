@@ -55,6 +55,10 @@ Settings is new here (v1 had none): beside How to play on the main menu, and in 
 - At the end every vault is opened. How to play says they are secret until then.
 - During the argument a short note says what another house just did, and who was named to the council; a card you played for this round stays in sight. The Lord Commander sees the count of votes. The button to go on stays in reach on a long summary.
 
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: steel, wax and parchment. Ravens, banners set down one after another, the seal of the council, a blade only when somebody is in danger, and the crown when it changes heads. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
+
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is beside Begin: a friend takes one of the computer houses.
