@@ -47,11 +47,12 @@ const MountaineeringTable = (() => {
   function told(t) {
     const L = t.view.last; if (!L || !landed(t, L)) return ' '; const n = t.names[L.seat], y = you(n), camp = E.map(t.view)[L.what === 'climb' ? L.fell || 0 : L.to].camp;
     if (L.what === 'retreat') return L.from === L.to ? `${n} ${y ? 'stay' : 'stays'} at ${camp}` : `${n} ${y ? 'go' : 'goes'} back to ${camp}`;
-    return L.fell !== undefined ? `Exhausted! ${n} ${y ? 'fall' : 'falls'} back to ${camp}` : `${n} rolled ${L.value}: ${L.spaces ? '+' + L.spaces : 'no way up'}${L.tired ? ', and tired' : ''}`;
+    return L.fell !== undefined ? `Exhausted! ${n} ${y ? 'fall' : 'falls'} back to ${camp}` : `${n} rolled ${L.value}: ${L.spaces ? '+' + L.spaces : 'no way up'}${L.tired ? ', and tired' : ''}${starred(t.view, L) ? ' ⭐ Checkpoint!' : ''}`;
   }
   // what a roll would end the turn with: the peak, a checkpoint reached just in time, or a fall (null: the climb goes on)
   const ends = (v, pos, tired, [n, f]) => { const to = Math.min(pos + n, E.top(v)); return to === E.top(v) ? 'peak' : !(f && tired) ? null : E.map(v)[to].star ? 'star' : 'down'; };
   const worn = t => { const v = t.view, L = v.last; return L && L.what === 'climb' && (v.winner !== null || !landed(t, L)) ? (L.fatigue || 0) - L.tired > 0 : v.fatigue > 0; };          // was the climber tired before this roll?
+  const starred = (v, L) => L.what === 'climb' && L.fell === undefined && L.to < E.top(v) && E.back(v, L.to, true) > E.back(v, L.from, true);          // a new checkpoint: from here nobody falls below it
   function weather(t) {
     const v = t.view, L = v.last, flying = !landed(t, L), over = v.winner !== null && !flying, mine = !over && !flying && t.can('climb'), pos = E.at(v, v.turn);
     const show = flying || over ? { seat: L.seat, die: L.die, pos: L.from } : { seat: v.turn, die: v.die, pos }, w = E.weather(v, show.pos, show.die), n = L && L.what === 'climb' ? L.n : 0;
@@ -101,6 +102,8 @@ Be the first to reach the peak.
   return {
     versus: { now: true, start: t => start(t, true) },          // (Play online: a friend takes one of the other places)
     css: typeof MountaineeringTheme === 'string' ? MountaineeringTheme : '', art: { peak, slope }, front, screen, sheets, menu, motion: { ms: 650 },
+    // a fall is felt and heard, and a new checkpoint heard, once the die lies still
+    cue(t) { const v = t.view, L = v.last; return !L || L.what !== 'climb' || !landed(t, L) || !t.mine.includes(L.seat) ? null : L.fell !== undefined ? { key: 'fall-' + L.n, sound: 'lose', fx: ['shake'] } : starred(v, L) ? { key: 'star-' + L.n, sound: 'coin' } : null; },
     cover: () => false,          // (nothing here is secret)
     won(t) { const v = t.view; return v.winner === null || (t.rolled && !landed(t, v.last)) ? null : { key: 'over', lost: !t.mine.includes(v.winner), words: you(t.names[v.winner]) ? 'You made it!' : t.names[v.winner] + ' made it!', note: `The summit in ${v.turns[v.winner]} ${v.turns[v.winner] === 1 ? 'turn' : 'turns'}` }; },
     settings: [], resets: [{ id: 'game' }, { id: 'choices', note: 'The players and mountain on the main menu', keys: ['look-choices'] }],

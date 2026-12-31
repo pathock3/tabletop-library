@@ -29,6 +29,7 @@ Easy is glad to stop in a camp and often climbs on tired; Medium stops when it i
 ## What the table tells (December 31, 2026, Claude's overnight review)
 
 - **The risk before you choose**: once the climber is tired, a number that makes them fall is a red "fall"; a number that ends at a star just in time shows the star, one that reaches the peak its flag. The line at the top names where a fall ends, Back to camp the camp it goes to.
+- **A fall of yours** shakes the table and has a sound; so has reaching a new checkpoint, which the line under the weather says too.
 - Nothing shows that somebody won before the die lies still.
 
 ## Known limits
