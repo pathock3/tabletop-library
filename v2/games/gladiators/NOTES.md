@@ -27,7 +27,7 @@ An auction and then a battle, for 2 to 6, by Patrick (July 2023; playtester Emil
 - **A tie in the arena**: the one on top stays ("higher than").
 - **The tie for the first turn**: whoever's monster beats all the others wins. After three ties lots are drawn.
 - Whoever bought no monster is out before the battles; if nobody bought one, nobody wins.
-- Bid cards in between, no Ready, and the first tap counting for the same bid: as in Treasures of Time.
+- Bid cards in between, no Ready, the first tap counting for the same bid, and a pass that stands until you bid again: as in Treasures of Time.
 
 ## What the computers say (December 27, 2026)
 

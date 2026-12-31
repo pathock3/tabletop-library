@@ -270,6 +270,8 @@ test('auction: live open bidding, once around, sealed bids with ties, paying wit
   TL.auction.bid(s, 0, 2); refuses(() => TL.auction.bid(s, 1, 2), /at least 3/);
   TL.auction.bid(s, 1, 4); TL.auction.pass(s, 0); TL.auction.pass(s, 2);
   assert.deepEqual(TL.auction.result(s), { winner: 1, price: 4, bid: 4, lot: 'lot1' });
+  TL.auction.start(s, 'lot1b', 3, { kind: 'open', min: 1, stands: true }); TL.auction.pass(s, 0); TL.auction.pass(s, 1); TL.auction.bid(s, 2, 1); assert.equal(TL.auction.result(s).winner, 2, 'a pass stands when somebody bids');
+  TL.auction.start(s, 'lot1c', 3, { kind: 'open', min: 1, stands: true }); TL.auction.pass(s, 0); TL.auction.bid(s, 1, 1); TL.auction.bid(s, 0, 2); assert.deepEqual(TL.auction.waitingOn(s), [1, 2], 'who passed is back with a bid');
   TL.auction.start(s, 'lot2', [0, 1, 2], { kind: 'round' });
   refuses(() => TL.auction.bid(s, 1, 5), /turn/);
   TL.auction.bid(s, 0, 1); TL.auction.pass(s, 1); TL.auction.bid(s, 2, 3);
@@ -291,7 +293,7 @@ test('house: lots sold live one after another, paid with up to two bid cards; re
   h().hands = [[4, 6, 9], [1, 2, 3], [10, 8, 5]]; assert.equal(H.bid(s, 0, 3), undefined); no(H.bid(s, 0, 4), /yours/); refuses(() => H.bid(s, 1, 3), /at least 4/); no(H.bid(s, 1, 20), /19/); H.pass(s, 1); H.pass(s, 2); assert.equal(h().step, 'pay');
   no(H.pay(s, 1, [1]), /not now/); no(H.pay(s, 0, [4, 6, 9]), /one or 2/); no(H.pay(s, 0, [7]), /your cards/); H.pay(s, 0, [4]); assert.deepEqual(got, [[0, 'a']]); assert.deepEqual(h().queue, ['b', 'odd']); assert.deepEqual(h().hands.map(c => c.length), [3, 4, 4]);
   // more than it can pay: it loses its best card, and the lot is up again; a passed seat may still bid
-  h().hands[1] = [1, 2, 3]; H.pass(s, 0); H.pass(s, 2); H.bid(s, 1, 19); assert.deepEqual(H.waiting(s).sort(), [0, 2]); H.pass(s, 0); H.pass(s, 2); no(H.pay(s, 1, [2, 3]), /less than 19/); H.refuse(s, 1); assert.deepEqual(h().hands[1], [1, 2]); assert.equal(h().queue[0], 'b'); assert.equal(h().last.what, 'refused');
+  h().hands[1] = [1, 2, 3]; H.pass(s, 0); H.pass(s, 2); H.legal(s, 0).length || assert.fail('a passed seat may bid'); H.bid(s, 0, 1); assert.deepEqual(H.waiting(s), [1], 'the pass of seat 2 stands'); H.bid(s, 1, 19); assert.deepEqual(H.waiting(s), [0]); H.pass(s, 0); no(H.pay(s, 1, [2, 3]), /less than 19/); H.refuse(s, 1); assert.deepEqual(h().hands[1], [1, 2]); assert.equal(h().queue[0], 'b'); assert.equal(h().last.what, 'refused');
   for (const i of [0, 1, 2]) H.pass(s, i); assert.equal(h().last.what, 'none'); assert.equal(h().queue[0], 'odd');
   // too many cards: discard first
   h().hands[2] = [1, 2, 3, 4, 5]; H.bid(s, 0, 1); H.pass(s, 1); H.pass(s, 2); H.pay(s, 0, [h().hands[0][0]]); assert.equal(h().step, 'hold'); H.resume(s); assert.equal(h().step, 'trim'); assert.deepEqual(H.waiting(s), [2]); H.discard(s, 2, 1); assert.equal(h().step, 'bid'); assert.equal(h().queue.length, 1);

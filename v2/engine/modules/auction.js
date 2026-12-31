@@ -2,7 +2,8 @@
    TL AUCTION: bidding for a lot.  No DOM.  One auction at a time in s.auction; a queue of lots in s.auctionQueue.
    Kinds:
      'open'    live: anyone may raise at any time (make the bid move anytime: true); it closes when everyone else
-               has passed since the last raise, or on a timer the game sets (TL.setTimer) that calls close()
+               has passed since the last raise, or on a timer the game sets (TL.setTimer) that calls close().
+               o.stands: a pass stands when somebody raises, so nobody has to pass twice; whoever passed may still bid again
      'round'   once around: each seat in turn bids once (higher than the last) or passes
      'sealed'  everyone bids in secret at once; reveal() when all have bid; highest wins
    o.min (lowest first bid), o.step (smallest raise), o.ties: 'first' (earliest bid wins, default) | 'order' (seat order
@@ -17,7 +18,7 @@
 
   function start(s, lot, seats, o = {}) {
     const list = Array.isArray(seats) ? seats.slice() : [...Array(seats).keys()];
-    s.auction = { lot, kind: o.kind || 'open', seats: list, min: o.min || 0, step: o.step || 1, ties: o.ties || 'first', maxCards: o.maxCards || 0,
+    s.auction = { lot, kind: o.kind || 'open', seats: list, min: o.min || 0, step: o.step || 1, ties: o.ties || 'first', stands: !!o.stands, maxCards: o.maxCards || 0,
       high: null, bids: {}, passed: [], turn: o.kind === 'round' ? 0 : null, order: 0, closed: false, winner: null, price: 0 };
     return s.auction;
   }
@@ -36,7 +37,7 @@
     if (a.kind === 'sealed') { if (seat in a.bids) no('you have bid'); a.bids[seat] = { amount, bid: b, order: a.order++ }; if (!waitingOn(s).length) reveal(s); return; }
     if (amount < minBid(s)) no('the bid must be at least ' + minBid(s));
     a.high = { seat, amount, bid: b, order: a.order++ };
-    a.passed = a.kind === 'open' ? [] : a.passed;
+    a.passed = a.kind !== 'open' ? a.passed : a.stands ? a.passed.filter(x => x !== seat) : [];
     a.bids[seat] = a.high;
     if (a.kind === 'round') nextTurn(s); else if (!waitingOn(s).length) close(s);
   }

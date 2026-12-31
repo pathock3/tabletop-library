@@ -13,7 +13,8 @@
        bold: how freely it spends (1; more is better the faster bid cards come in)
      TL.house.cheapest(hand, price, n)   the cards that pay it with the least to spare, or null
    A purchase that is refused, or cannot be paid, costs the highest bid card in the hand, and the lot is auctioned again. Between two auctions everybody draws
-   a card and keeps at most `limit`. A seat with no bid cards at all cannot bid. A lot nobody bids on is gone.
+   a card and keeps at most `limit`. A pass stands for that lot, also when somebody bids more, until the seat bids again.
+   A seat with no bid cards at all cannot bid. A lot nobody bids on is gone.
    The state: s.house = { lots: [to come], queue: [the one that is up, the next, …], step: 'bid' | 'pay' | 'hold' | 'trim' | 'over', hands, decks, discards: [by seat],
      n: how many auctions so far, last: { n, lot, seat, price, paid, what: 'sold' | 'none' | 'refused' } } and s.auction.
    ===================================================================== */
@@ -40,7 +41,7 @@
     }
     function start(s) {
       const h = s.house; if (!h.queue.length) { h.step = 'over'; delete s.auction; O.over(s); return; }
-      h.step = 'bid'; h.n++; const able = h.hands.map((c, i) => (c.length ? i : -1)).filter(i => i >= 0); A.start(s, h.queue[0], able, { kind: 'open', min: 1 });
+      h.step = 'bid'; h.n++; const able = h.hands.map((c, i) => (c.length ? i : -1)).filter(i => i >= 0); A.start(s, h.queue[0], able, { kind: 'open', min: 1, stands: true });
       if (!able.length) settle(s, A.close(s));
     }
     function settle(s, r) {
