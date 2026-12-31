@@ -138,6 +138,10 @@ Every card's words were read against its code, and the suspicious ones played in
 - One mechanism for every card: `doing` in `dig.js` compares the Dig before and after; whatever finds nothing to do names its reason with `why`. A new card effect that can come to nothing calls `why` too.
   The reasons are kept in `st.idle` until the next card is dug. The recorded games were made again for that note alone: with it switched off they play out exactly as before.
 
+## Teach me how to play: what was missing (Claude's overnight review, December 31, 2026)
+
+Read as somebody who never played: nothing said what the Starter Kit is (the first card you keep is not in it until you tap it), nor that a Monster's damage comes off your Health and 0 is BOOM. There is a tip for the Kit now, the Monster tip says it, and while you are learning the final round's rules (nobody banks) are open at once instead of behind a button.
+
 ## To consider when revising
 
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js dig-dig-boom`), so people may fare differently.

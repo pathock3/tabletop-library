@@ -86,6 +86,7 @@ const DigDigBoomTable = (() => {
       if (pr.first && pr.step === 'pack') add('welcome');
       if ((pr.step === 'pack' || pr.step === 'keep') && prepNow(x).step === pr.step && pr.banked && !pr.first && run.round > 1) add('packgems');
       if (pr.step === 'keep') { if (pr.first) add('pack'); const ty = new Set(pr.offer.map(kindOf)); for (const k of ['imm', 'pow', 'ong', 'one']) if (ty.has(k)) add(k + '-pack'); }
+      if (pr.step === 'kit' && kitNext(x)) add('kit');
       if (pr.step === 'kit' && run.round > 1 && (R.kitSizes[run.round - 1] || 0) > (R.kitSizes[run.round - 2] || 0)) add('kitgrew');
     }
     if (x.panel === 'dig' && st) {
@@ -98,13 +99,14 @@ const DigDigBoomTable = (() => {
     S.tipQ.push(...want); nextTip(x);
   }
   function nextTip(x) { const id = x.S.tip = x.S.tipQ.shift() || null; if (id) x.t.save('ddb.tips.seen', Object.assign({}, seenTips(x.t), { [id]: 1 })); }
+  const kitNext = x => x.run.owned.find(c => !c.cantStart && !x.run.prep.kitPick.includes(c.uid));          // a card you could still put in your Starter Kit
   const kindOf = c => (c.type === 'Immediate' ? 'imm' : c.type === 'Ongoing' ? (c.number === null ? 'ong' : 'pow') : c.type === 'Consumable' ? 'one' : '');
   // a tip about a kind of card points at one of that kind instead of covering the screen
   function pointsAt(x, id) {
     const st = x.st, pr = x.run && x.run.prep, m = /^(imm|pow|ong|one)-(pack|dug)$/.exec(id);
     if (m && m[2] === 'pack' && pr) { const c = pr.offer.find(c => kindOf(c) === m[1]); return c ? 'offer' + c.uid : null; }
     if (m && m[2] === 'dug') { if (m[1] === 'one' && !(st && st.last && kindOf(st.last) === 'one') && st && st.cons.length) return 'c' + st.cons[0].uid; return 'slot'; }
-    if (id === 'dig') return 'deck'; if (id === 'pack' && pr) return pr.offer[0] ? 'offer' + pr.offer[0].uid : null; if (id === 'monster') return 'slot'; return null;
+    if (id === 'dig') return 'deck'; if (id === 'kit' && pr) { const c = kitNext(x); return c ? 'offer' + c.uid : null; } if (id === 'pack' && pr) return pr.offer[0] ? 'offer' + pr.offer[0].uid : null; if (id === 'monster') return 'slot'; return null;
   }
   const glows = (x, key) => (x.S.tip && pointsAt(x, x.S.tip) === key ? ' tipglow' : '');
   // who leads the final round and with what
@@ -136,7 +138,7 @@ const DigDigBoomTable = (() => {
     danger: x => { x.S.dangerNote = false; }, peek: x => { x.S.peekSeen = x.st.peek.n; }, tip: x => nextTip(x), ff: x => { x.S.ffNote = null; }, empty: x => { x.S.emptySeen = digOf(x.st); }, pile: x => { x.S.pile = !x.S.pile; },
     owned: x => { x.S.owned = true; }, notowned: x => { x.S.owned = false; }, lbopen: x => { if (x.panel === 'dig') x.S.lbFull = true; }, lbclose: x => { x.S.lbFull = false; }, lbhelp: x => { x.S.lbHelp = true; }, nolbhelp: x => { x.S.lbHelp = false; },
     term: (x, d) => { x.S.say = term(x, d.k, d.i); x.S.asked = d.k === 'pack' ? 'pack' + d.i : null; }, lbtip: (x, d) => { x.S.say = W.explain(x.run, x.m, shownAnim(x), d.what, d.pid); }, unsay: x => { x.S.say = null; x.S.asked = null; },
-    finalhow: x => { x.S.finalHow = !x.S.finalHow; }, finalok: x => { x.S.finalSeen = digOf(x.st); x.S.finalHow = false; dig(x, { t: 'finalok' }); },
+    finalhow: x => { x.S.finalHow = !howOpen(x); }, finalok: x => { x.S.finalSeen = digOf(x.st); x.S.finalHow = undefined; dig(x, { t: 'finalok' }); },
     undo: (x, d, t) => { if (x.play) undoPlay(t); else step(x, 'undo', { seat: x.i }); x.S.menu = false; x.S.zoom = null; },
     // the tally, the pack, the cards to keep, the Starter Kit
     info: (x, d) => { x.S.info = x.S.info === d.k ? null : d.k; }, skip: x => { const q = x.S.tally; if (q) q.stage = q.stage >= 4 ? 6 : 4; },
@@ -252,12 +254,13 @@ const DigDigBoomTable = (() => {
     else { const pool = q.op === 'compactor' ? st.cons : [...st.line.map(e => e.card), ...st.ongoing]; body = [box('para', [`Tap the cards to discard, +${ab ? ab.n : ''} `, ab && icon(q.op === 'compactor' ? 'heart' : ab.res), ' each.']), box('pickrow', pool.map(c => mini(c, 'toggle'))), some(`Discard ${n}`)]; }
     return note('pick', [box('h3', c.name), body], { label: 'Choose', key: x.key('pick') });
   }
+  const howOpen = x => (x.S.finalHow === undefined ? wants(x) : !!x.S.finalHow);          // (someone who is learning sees the last round's rules straight away)
   function finalPart(x) {
     if (!finalUnread(x) || x.S.help) return null; const st = x.st, l = leader(x.run, st), need = st.board ? st.board.leadN : null;
     return box('fnote-back', box('fnote', [box('fbig', 'FINAL ROUND'), (l || need) && box('fwhere', l ? `**${l.name}** ${l.is} in the lead with **${l.n}**. ${l.me ? 'Try to beat your own score.' : 'Try to beat that score.'}` : `Nobody leads yet. To take the lead, survive ${mons(need)}.`),
-      box('frules' + (x.S.finalHow ? ' open' : ''), [three([[[box('vbank', 'Bank'), box('vx')], '**Nobody banks.** You dig until you are in the lead, or you go BOOM.'], [vCells(5, 3, vPiece()), 'The **leader** has survived the most Monsters. Level: the first there leads.'], [[box('vboom', ic('damage')), box('varrow', '→'), box('vcrown', '♛')], 'The round ends when everyone else is BOOM. The one left in the lead gets the **Crown**.']]),
+      box('frules' + (howOpen(x) ? ' open' : ''), [three([[[box('vbank', 'Bank'), box('vx')], '**Nobody banks.** You dig until you are in the lead, or you go BOOM.'], [vCells(5, 3, vPiece()), 'The **leader** has survived the most Monsters. Level: the first there leads.'], [[box('vboom', ic('damage')), box('varrow', '→'), box('vcrown', '♛')], 'The round ends when everyone else is BOOM. The one left in the lead gets the **Crown**.']]),
         list('Your best score from earlier rounds counts.', `A Dig ends, with its number kept, once it has beaten ${R.endless.gauntlet} Gauntlet Monsters.`, 'Once you lead you may **keep going** to push your score higher, or **wait** and see if everyone else goes BOOM. If someone passes you, dig again.')]),
-      box('fbtns', [btn('btn alt', x.S.finalHow ? 'Hide the rules' : 'How the final round works', tap(x, 'finalhow')), btn('btn', 'Start digging', tap(x, 'finalok'))])], { label: 'The final round' }), { key: x.key('final') });
+      box('fbtns', [btn('btn alt', howOpen(x) ? 'Hide the rules' : 'How the final round works', tap(x, 'finalhow')), btn('btn', 'Start digging', tap(x, 'finalok'))])], { label: 'The final round' }), { key: x.key('final') });
   }
   function lbHelpPart(x) {
     return x.S.lbHelp && note('lbhelp', [box('h3', 'The Leaderboard'), three([[vCells(5, 3, vPiece()), 'Each column is a number of **Monsters survived**. Further right is better.'], [[vPiece('★'), box('vsay', 'best')], 'Your **chip** is your best banked Dig. It stays between rounds.'],
@@ -406,7 +409,7 @@ const DigDigBoomTable = (() => {
       body = [bar('Starter Kit'),
         box('krow', [box('kslots', Array.from({ length: pr.kitMax }, (_, i) => place(i, s.up, kit[i] && pcard(x, kit[i], s.up, Object.assign({ act: 'kit', sel: true, badge: i + 1, i }, about(kit[i]))), [pic('sym', 'i-gem', ''), box('', 'gem')]))),
           box('kdef', ['You will draw these first.', small(['Empty spots will be filled with ', btn('wordtap', 'Geodes', tap(x, 'term', { k: 'geode' })), '.'])])]), box('poolhead', 'Your cards'),
-        box('cards pool', hand.map((c, i) => pcard(x, c, s.down, Object.assign({ act: 'kit', i }, about(c)))), { style: { minHeight: px(round(350 * s.down) + 24) } })];
+        box('cards pool', hand.map((c, i) => pcard(x, c, s.down, Object.assign({ act: 'kit', i, look: glows(x, 'offer' + c.uid) }, about(c)))), { style: { minHeight: px(round(350 * s.down) + 24) } })];
       foot = [btn('btn' + (ready ? ' waiting' : ''), x.duel ? (ready ? 'Waiting for the other player…' : `Ready · round ${run.round}/${run.rounds}`) : `Start round ${run.round}/${run.rounds}`, Object.assign({ off: !!ready }, tap(x, 'start')))];
     }
     return box('panel setup prep', [box('scroll', body), box('foot', foot)], tallying(x) ? tap(x, 'skip') : {});
