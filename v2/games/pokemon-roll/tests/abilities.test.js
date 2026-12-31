@@ -7,6 +7,8 @@ const { read } = require('../../../tests/helpers');
 for (const f of ['data', 'rules', 'bots']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
 const { GAME_DATA: D, Engine: E, Bots: B } = vm.runInThisContext('({ GAME_DATA, Engine, Bots })');
 
+// against a trainer it is luck who puts down the first card: here always one of the two, for the length of one test
+const starts = (t, who) => { D.rules.starts = who; t.after(() => { D.rules.starts = 'random'; }); };
 const idOf = n => { const c = E.CARDS[n] || Object.values(E.CARDS).find(x => x.name === n); assert.ok(c, 'there is a ' + n); return c.id; };
 const PLAIN = 'Lickitung';          // (its ability only changes heals on itself, so it does nothing in these fights)
 // a fight set up as it is written: mine and theirs, one name a column (null: nobody there), about to give out the dice
@@ -132,7 +134,7 @@ const theirs = s => { for (let k = 0; k < 30 && s.battle && s.battle.stage === '
 const strength = x => E.CARDS[x.id].level * 2 + (x.sh ? 1 : 0), rising = l => l.every((x, i) => !i || strength(l[i - 1]) <= strength(x));
 const order = b => b.units.filter(u => !u.gone).sort((p, q) => p.pseq - q.pseq).map(u => u.side).join('');
 
-test('the table starts empty: a card goes across from another, or starts a column at either end, up to the most Pokémon the fight can have (Patrick, December 30, 2026)', () => {
+test('the table starts empty: a card goes across from another, or starts a column at either end, up to the most Pokémon the fight can have (Patrick, December 30, 2026)', t => { starts(t, 'them');
   const ends = [0, 0]; let half = 0;
   for (let seed = 1; seed <= 180; seed++) {
     const s = E.newGame({ seed, starter: 'pikachu', ai: ['easy', 'normal', 'master'][seed % 3] }); if (s.phase === 'start') E.chooseStarter(s, D.starters[0].key); team(s, 6); for (const n of D.nodes) if (n.id !== 'B6') s.done[n.id] = 1; const wild = seed % 2;
@@ -179,7 +181,7 @@ test('against wild Pokémon: they one, you two, they two, you two …, and you m
   assert.deepEqual([...lens].sort(), [1, 2, 3, 4]);
 });
 
-test('Bill and the Dojo: three against three; all of theirs come out first, you put down three, and nobody follows', () => {
+test('Bill and the Dojo: three against three; all of theirs come out first, you put down three, and nobody follows', t => { starts(t, 'them');
   const first = new Set(); let won = 0;
   for (let seed = 1; seed <= 40; seed++) for (const node of ['dojo', 'bill']) {
     const s = E.newGame({ seed, starter: 'pikachu', ai: 'normal' }); team(s, 9); const real = D.rules.wildMore; for (const g of real.slice(0, 2 + seed % 3)) s.done[g[0]] = 1;
@@ -192,7 +194,15 @@ test('Bill and the Dojo: three against three; all of theirs come out first, you 
   assert.equal(first.size, 3, 'Bill sends them in any order'); assert.ok(won > 40);
 });
 
-test('Charizard burns whoever arrived opposite it once every card is in place, just before the dice; a card moved away in time is spared', () => {
+test('Bill and the Dojo, when you go first: all three of yours, then all of theirs; a fight from before says nothing about who started, and they did', t => {
+  starts(t, 'you'); for (let seed = 1; seed <= 12; seed++) for (const node of ['dojo', 'bill']) {
+    const s = E.newGame({ seed, starter: 'pikachu', ai: 'normal' }); team(s, 9); for (const g of D.rules.wildMore.slice(0, 3)) s.done[g[0]] = 1; s.vcards = { dojo: ['107', '56', '106'].map(idOf) }; s.visitors = [node]; assert.ok(E.apply(s, { t: 'go', node: 'V_' + node }).ok); const b = s.battle;
+    for (let k = 0; k < 3; k++) { assert.equal(b.pl.side, 0); assert.deepEqual(b.placed, [k, 0]); assert.ok(E.apply(s, B.placement(s, 0, 'normal')).ok); } assert.equal(b.pl.side, 1); theirs(s); assert.deepEqual(b.placed, [3, 3]); assert.ok(b.cols.every(c => c[0] != null && c[1] != null)); assert.ok(E.apply(s, { t: 'ready' }).ok); assert.equal(b.stage, 'assign');
+  }
+  const s = E.newGame({ seed: 4, starter: 'pikachu', ai: 'normal' }); team(s, 7); assert.ok(E.apply(s, { t: 'go', node: 'B1' }).ok); const b = s.battle; delete b.starts; assert.equal(E.whoStarted(b), 1);
+});
+
+test('Charizard burns whoever arrived opposite it once every card is in place, just before the dice; a card moved away in time is spared', t => { starts(t, 'them');
   const s = E.newGame({ seed: 3, starter: 'pikachu', ai: 'normal' }); const real = D.rules.wildMore; for (const g of real.slice(0, 3)) s.done[g[0]] = 1; for (const n of ['Lickitung', 'Snorlax', 'Tauros']) s.coll.push({ uid: s.nextUid++, id: idOf(n), sh: 0 });
   s.vcards = { dojo: ['6.6', '107', '106'] }; s.visitors = ['dojo']; assert.ok(E.apply(s, { t: 'go', node: 'V_dojo' }).ok); const b = s.battle, act = a => { const r = E.apply(s, a); assert.ok(r.ok, r.error); }, mine = n => b.units.find(u => u.side === 0 && !u.ko && u.id === idOf(n)); theirs(s);
   const hot = b.cols.findIndex(c => E.U(b, c[1]).id === '6.6'), rest = [0, 1, 2].filter(i => i !== hot), put = (n, join) => act({ t: 'place', side: 0, uid: E.handOf(b, 0).find(c => c.id === idOf(n)).hid, join }), whole = () => b.units.every(u => u.hp === u.max);
@@ -207,24 +217,25 @@ test('a shield over two protects both, each by the full number; over one of seve
   assert.deepEqual(go([L, 'Kakuna', L], [1, 5, 1]), [3, 0, 3], 'a 5 is for itself'); assert.deepEqual(go([L, 'Mr. Mime', L], [1, 1, 1]), [0, 0, 0], 'all three'); assert.deepEqual(go([L, 'Sandslash', L], [1, 6, 1], 0), [0, 3, 3], 'one of them');
 });
 
-test('against a trainer: the same order, at the start and for replacements; at Easy their team comes out weakest first, the shiny ones after the others; the best is last at every level', () => {
-  let refills = 0, shiny = 0;
+test('against a trainer: the same order, at the start and for replacements; at Easy their team comes out weakest first, the shiny ones after the others; the best is last at every level; who starts is luck, and then the two sides change places completely (Patrick, December 31, 2026)', () => {
+  let refills = 0, shiny = 0; const began = [0, 0];
   for (let seed = 1; seed <= 16; seed++) for (const nd of D.nodes.filter(n => n.kind === 'boss')) {
     const s = E.newGame({ seed, starter: 'pikachu', ai: ['easy', 'normal', 'master'][seed % 3] }); if (s.phase === 'start') E.chooseStarter(s, D.starters[0].key); team(s, 6 + seed % 3); for (const n of D.nodes) if (n !== nd) s.done[n.id] = 1; if (nd.elite) s.elite = nd.id; if (nd.final) s.final = nd.id;
     if (seed % 4 === 0) for (const i of s.bosses[nd.id].slice(0, -1)) if (E.ri(s, 2)) { i.sh = 1; shiny++; }
-    const r0 = E.apply(s, { t: 'go', node: nd.id }); assert.ok(r0.ok, nd.id + ' ' + r0.error); const b = s.battle; let from = 0;
+    const r0 = E.apply(s, { t: 'go', node: nd.id }); assert.ok(r0.ok, nd.id + ' ' + r0.error); const b = s.battle; let from = 0; const flip = b.starts === 0 ? 1 : 0; began[b.starts]++; assert.equal(b.pl.side, b.starts); assert.equal(b.pl.left, 1);
     const best = s.bosses[nd.id][s.bosses[nd.id].length - 1].id;
     const put = n => { const seq0 = order(b).length; for (let k = 0; k < 40 && b.stage === 'place'; k++) { theirs(s); if (b.stage !== 'place') break; if (b.pl.confirm) { assert.ok(E.apply(s, { t: 'ready' }).ok); break; } const r = E.apply(s, B.placement(s, 0, 'normal')); assert.ok(r.ok, r.error); } const got = order(b).slice(from); from = order(b).length; return got; };
-    assert.equal(put(), draft(b.nOut), nd.id);
+    assert.equal(put(), draft(b.nOut).replace(/./g, c => (flip ? 1 - c : +c)), nd.id);
     for (let k = 0; k < 400 && s.phase === 'battle' && s.battle === b; k++) {
-      if (b.stage === 'place') { const miss = [0, 1].map(sd => b.need[sd] - b.placed[sd]), got = put(); refills++; const l = []; let sd = miss[1] ? 1 : 0, first = miss[1] > 0; while (miss[0] + miss[1] > 0) { for (let q = first ? 1 : 2; q > 0 && miss[sd] > 0; q--) { l.push(sd); miss[sd]--; } first = false; if (miss[1 - sd]) sd = 1 - sd; } assert.equal(got, l.join(''), 'replacements'); continue; }
+      if (b.stage === 'place') { const miss = [0, 1].map(sd => b.need[sd] - b.placed[sd]), got = put(); refills++; const l = []; const one = b.starts; let sd = miss[one] ? one : 1 - one, first = miss[one] > 0; while (miss[0] + miss[1] > 0) { for (let q = first ? 1 : 2; q > 0 && miss[sd] > 0; q--) { l.push(sd); miss[sd]--; } first = false; if (miss[1 - sd]) sd = 1 - sd; } assert.equal(got, l.join(''), 'replacements'); continue; }
       const h = B.step(s, s.ai) || B.heroStep(s, 'normal'); if (!h) break; const r = B.applyHero(s, h); if (!r.ok) break;
     }
     const out = b.units.filter(u => u.side === 1).map(u => ({ id: u.was || u.id, sh: u.sh })), rest = out.filter(x => x.id !== best);
     if (s.ai === 'easy') assert.ok(rising(rest), nd.id + ' ' + JSON.stringify(out)); if (out.some(x => x.id === best)) assert.equal(out[out.length - 1].id, best, 'the best one last');
     assert.equal(new Set(out.map(x => x.id)).size, out.length, 'nobody twice'); assert.ok(out.every(x => s.bosses[nd.id].some(c => c.id === x.id)), 'only their own team');
   }
-  assert.ok(refills > 30 && shiny > 8);
+  assert.ok(refills > 30 && shiny > 8); assert.ok(began[0] && began[1]);
+  const luck = [0, 0]; for (let seed = 1; seed <= 600; seed++) { const s = E.newGame({ seed, starter: 'pikachu', ai: 'normal' }); assert.ok(E.apply(s, { t: 'go', node: 'B1' }).ok); luck[s.battle.starts]++; } assert.ok(Math.min(...luck) > 250, 'as often you as they: ' + luck);
 });
 
 test('every number of a round says which attack it came from, before anything changed it (for the screen)', () => {

@@ -468,6 +468,7 @@ img { object-fit:contain; }
 @keyframes fanaway { to{transform:translateY(120%) rotate(6deg);opacity:0} }
 .phead.wide { height:68px;gap:14px; }
 .phead.wide .ptr { flex:none;width:170px; }
+.starts { position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:40;display:flex;align-items:center;gap:14px;padding:12px 28px;border-radius:20px;background:#1e88e5;color:#fff;border:5px solid #fff;box-shadow:0 0 0 4px #14110f,0 14px 30px #000a;font:900 clamp(22px,4.6vmin,40px)/1.1 system-ui;white-space:nowrap;pointer-events:none; } .starts.foes { background:#c1121f; } .starts svg { width:1.3em;height:1.3em;flex:none; }
 .phead.wide .status { margin:0;flex:1;text-align:center;font-size:20px;line-height:1.15; }
 .phead.wide .pilebay { flex:none; }
 .phead.wide .btn.big { min-height:52px;font-size:22px;padding:6px 22px; }

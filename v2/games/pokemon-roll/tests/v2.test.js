@@ -13,6 +13,7 @@ const { PokemonRollGame: G, GAME_DATA: D } = L;
 
 const plain = x => JSON.parse(JSON.stringify(x));
 const LV = ['easy', 'normal', 'master'];
+const starts = (t, who) => { D.rules.starts = who; t.after(() => { D.rules.starts = 'random'; }); };          // against a trainer it is luck who puts down the first card: here always one of the two, for the length of one test
 
 function theirs(s) { for (let k = 0; k < 200; k++) { const r = TL.apply(G, s, 0, { move: 'their' }); if (!r.ok) return s; s = r.state; } throw new Error('their turn did not end'); }
 
@@ -112,7 +113,7 @@ test('the other side puts its cards down one at a time (a move the table makes i
   assert.ok(theirMoves > 10 && hidden > 10);
 });
 
-test('once they put a card down yours are locked in, and only what you sent out since can be moved; Brock\u2019s line, and Misty and Surge hold their best back', () => {
+test('once they put a card down yours are locked in, and only what you sent out since can be moved; Brock\u2019s line, and Misty and Surge hold their best back', t => { starts(t, 'them');
   const go = (s, a) => { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); return r.state; };
   let s = go(his(HIS.length), { t: 'go', node: 'B1' }); assert.ok(s.g.battle.allOut); assert.match(L.Engine.sigLine(s.g.battle, s.g.battle.sigId), /my signature Pok\u00e9mon/);
   const no = a => assert.ok(!TL.apply(G, s, 0, { move: 'act', args: { a } }).ok), at = () => s.g.battle.cols.map(c => c[0]);
@@ -223,7 +224,7 @@ const his = n => { let s = TL.newGame(G, { seats: 1, seed: 851736128, options: {
 // that game as it stood after n of its moves, on the real page, carried on with
 async function onPage(n, state) {
   const save = { app: 1, version: G.version, game: 'pokemon-roll-t1-abc', players: [{ kind: 'human', name: 'You' }], state: G.encode(state || his(n)) };
-  const p = await page('pokemon-roll', { 'tl2-pokemon-roll-file:t1-abc:save': JSON.stringify(save) }); p.$ = q => p.d.querySelector('.is-table ' + q); p.say = () => (p.$('.status') || {}).textContent || '';
+  const p = await page('pokemon-roll', { 'tl2-pokemon-roll-file:t1-abc:save': JSON.stringify(save) }); p.w.eval(`GAME_DATA.rules.starts = '${D.rules.starts === 'random' ? 'them' : D.rules.starts}'`); p.$ = q => p.d.querySelector('.is-table ' + q); p.say = () => (p.$('.status') || {}).textContent || '';
   tap(p, p.d.querySelector('[data-key=go]')); await later(700); return p;
 }
 const until = async (f, ms = 4000) => { for (const t = Date.now(); Date.now() - t < ms; await later(20)) if (f()) return true; return false; };

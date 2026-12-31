@@ -338,6 +338,9 @@ const Engine = (() => {
   }
 
   // ---------------------------------------------------------------- placing the cards
+  // against a trainer it is luck who puts down the first card (b.starts: 0 you, 1 they; kept with the fight). Whoever does puts down one, the other two, and so on: the two sides change places completely
+  const whoStarted = b => (b.starts === 0 ? 0 : 1);          // (a fight from before that day: they did)
+  const whoStarts = s => (R.starts === 'random' ? ri(s, 2) : R.starts === 'you' ? 0 : 1);
   // a new column may be started while there are fewer columns than cards in play (each side's next card counts)
   const colLimit = (b, side) => b.mode === 'wild' ? Math.max(b.placed[0] + (side === 0 ? 1 : 0), b.placed[1] + (side === 1 ? 1 : 0)) : b.limit;
   // may this card of yours still be moved: sent out since they last put one down, or (at a place) while someone has no opponent across from it
@@ -390,7 +393,8 @@ const Engine = (() => {
     for (let k = 0; k < m1; k++) { const i = b.rsv[1].shift(); addHand(b, 1, i); }
     if (m0 > 0) { b.rsv[0].forEach(i => addHand(b, 0, i)); b.rsv[0] = []; }
     b.need = [b.placed[0] + m0, b.placed[1] + m1];
-    b.pl = m1 > 0 ? { side: 1, left: R.firstPlaceCount } : { side: 0, left: R.placeCount };          // the same order as at the start: they one, you two, they two
+    const one = whoStarted(b), two = other(one), miss1 = [m0, m1];          // the same order as at the start: whoever started one, the other two, and so on
+    b.pl = miss1[one] > 0 ? { side: one, left: R.firstPlaceCount } : { side: two, left: R.placeCount };
   }
   function afterPlace(s, side) {
     const b = s.battle;
@@ -1333,13 +1337,13 @@ const Engine = (() => {
         const hero = s.coll.map(c => ({ id: c.id, sh: c.sh })); s.phase = 'battle';
         if (nd.kind === 'visitor') {          // three against three (Patrick, December 30, 2026): all of theirs come out at once, you put down as many, and that is the whole fight. Bill's in any order, the Dojo's the weakest first
           const all = shuffle(s, visitorCards(nd.special, s).slice()).map(id => inst(s, id, s.sh[id])), gm = (spDef(nd.special).cards ? all : byStrength(all)).map(i => ({ id: i.id, sh: i.sh })), k = gm.length, n = Math.min(k, s.coll.length);
-          const b0 = startBattle(s, 'loc', nd.id, hero, gm, { lazy: true, nOut: k, fixed: k, need: [n, k], cap0: n }); b0.isBill = true; b0.pl.left = k;
+          const b0 = startBattle(s, 'loc', nd.id, hero, gm, { lazy: true, nOut: k, fixed: k, need: [n, k], cap0: n }); b0.isBill = true; b0.starts = whoStarts(s); b0.pl = { side: b0.starts, left: b0.starts ? k : n };          // (all of whoever starts, then all of the other's)
         }
         else if (nd.kind === 'loc') startBattle(s, 'loc', nd.id, hero, [], { lazy: true, wild: { loc: nd.loc, cap: Math.min(wildMax(s), s.coll.length, deckSize(s, nd.loc)) }, need: [0, 0], fixed: Math.max(1, Math.min(wildMax(s), s.coll.length, deckSize(s, nd.loc))) });
         else {
           const T = D.trainers[nd.id], held = s.bosses[nd.id], team = inOrder(held);               // the same team every time, the weakest first and the signature last
           const gm = team.slice(-Math.max(1, Math.min(team.length, s.coll.length))).map(i => ({ id: i.id, sh: i.sh })), want = Math.min(T.out || gm.length, gm.length), n = Math.max(1, Math.min(want, s.coll.length));
-          const b0 = startBattle(s, nd.kind, nd.id, hero, gm, { lazy: true, nOut: n, fixed: n, need: [n, n], cap0: Math.min(s.coll.length, gm.length) }); b0.sigId = team.length ? team[team.length - 1].id : null; b0.allOut = n >= gm.length;
+          const b0 = startBattle(s, nd.kind, nd.id, hero, gm, { lazy: true, nOut: n, fixed: n, need: [n, n], cap0: Math.min(s.coll.length, gm.length) }); b0.sigId = team.length ? team[team.length - 1].id : null; b0.allOut = n >= gm.length; b0.pl.side = b0.starts = whoStarts(s);
         }
         return null;
       }
@@ -1365,7 +1369,6 @@ const Engine = (() => {
         const w = wildDraw(s, b, 1); if (!w.length) return 'the deck is empty'; addHand(b, 1, w[0]); b.pl = { side: 1, left: 1 }; return null;
       }
       case 'ready': if (b.stage !== 'place' || !b.pl || !b.pl.optional || b.pl.side !== 0) return 'not now'; if (b.mode === 'wild') { if (unmatched(b)) return 'every Pokémon needs an opponent across from it'; startOrFix(s); } else beginFight(s); return null;
-      case 'first': if (b.stage !== 'place' || b.firstChosen || b.mode === 'wild') return 'too late'; b.pl = { side: a.side === 0 ? 0 : 1, left: R.firstPlaceCount }; return null;
       case 'place': return doPlace(s, a);
       case 'pickup': {                                                // take your latest card back (not locked in yet), or, while replacing a fallen card, retreat any card of yours to the reserve
         if (b.stage !== 'place' || !b.pl || b.pl.side !== 0 || !b.hcards) return 'not now'; const u = U(b, a.uid);
@@ -1450,6 +1453,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

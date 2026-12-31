@@ -362,10 +362,10 @@ const PokemonRollGame = (() => {
     const pre = b.sudden ? 'SUDDEN DEATH · ' : '';
     if (b.copyAsk && b.copyAsk.length) return 'Tap a card for ' + name(E.U(b, b.copyAsk[0]).id) + ' to copy';
     if (b.stage === 'place') {
-      if (!b.pl || b.pl.side !== 0) return 'Their turn…';
+      if (!b.pl || b.pl.side !== 0) return b.starts === 1 && !b.firstChosen ? 'They go first' : 'Their turn…';
       if (b.mode === 'wild' && b.fcols && E.unmatched(b) && (b.pl.fix || b.pl.optional)) return 'Everyone needs an opponent';
       if (b.pl.optional) return pre + (b.pl.canDraw ? 'They go next: tap the deck, or Fight!' : b.mode === 'wild' && E.canExpand(s.g) ? 'Another card, or Fight!' : E.living(b, 0).some(u => E.movable(b, u)) ? 'Drag your cards to rearrange · Fight! when you are happy' : 'The matchups are set. Fight!');
-      return pre + 'Drag a Pokémon from your hand to where it goes';
+      return pre + (b.starts === 0 && !b.firstChosen ? 'You go first! ' : '') + 'Drag a Pokémon from your hand to where it goes';
     }
     if (b.stage === 'match') return b.mt && b.mt.side === 0 ? 'Cards with no opponent may slide next to a lone enemy: drag one, or Stay put' : 'They are choosing where to slide…';
     if (b.stage === 'assign') {
@@ -408,6 +408,7 @@ const PokemonRollGame = (() => {
       'Choose your partner: the only Pokémon that levels up and evolves with you. Every other card stays as it is.',
       'On the map, tap a place to fight the wild Pokémon there, or a gym leader to challenge them. Win a wild fight and you catch one of the cards you beat.',
       'Put your Pokémon down: drag a card from your hand into a column. Each of your cards faces one of theirs.',
+      'Wild Pokémon come out first. Against a trainer it is luck who puts down the first card: that side puts down one, the other side two, and so on.',
       'Roll! Then drag each die onto a card: each number is a different move on the card (the six boxes). 🔄 Reroll throws the dice you have not given out again, once a round.',
       'Fight! plays the round: first all the heals, then the attacks, the blocks and the damage, each from left to right. The card that brings a Pokémon to 0 health knocks it out. It falls when the round ends.',
       'Win by knocking out every card on their side. Each gym leader you beat gives you a badge, and some let you face more wild Pokémon at a time. Beat the Elite Four and the last opponent to become Champion.',
