@@ -18,5 +18,15 @@ const GAME_DATA = {
   wins: [1, 2, 3],          // one game, best of 3, best of 5: the wins it takes
   colours: [['green', '#4fc26b'], ['orange', '#ff8a3c'], ['blue', '#4b9bff'], ['pink', '#f56fb5'], ['yellow', '#f7cf3d'], ['purple', '#a074f0']],
   names: ['Chomper', 'Stompy', 'Rumbles'],          // the computer players
+  // The campaign (Patrick, December 31, 2026): five monsters, each on its own board, one game each; beat one outright to open the next. The board and its size are two of
+  // the ones above. ai: how many endings it imagines (`times`: Easy 6, Medium 40, Hard 900) and how often it puts a piece just anywhere (`wander`, 0 to 1). `level`: which of
+  // the three it counts as. `face`: how it is drawn (pieces.js); `colour`: a number in `colours`. An id never changes: it is in people's progress.
+  campaign: [
+    { id: 'mini-square', name: 'Nibbles', what: 'New in town', board: 'square', size: 'mini', colour: 3, face: 4, level: 'easy', ai: { times: 1, wander: .5 } },
+    { id: 'basic-square', name: 'Chomper', what: 'Always hungry', board: 'square', size: 'basic', colour: 1, face: 1, level: 'easy', ai: { times: 6 } },
+    { id: 'basic-hex', name: 'Stompy', what: 'Knows every corner', board: 'hex', size: 'basic', colour: 2, face: 2, level: 'medium', ai: { times: 24 } },
+    { id: 'advanced-square', name: 'Rumbles', what: 'Has four eyes on you', board: 'square', size: 'advanced', colour: 5, face: 3, level: 'medium', ai: { times: 40 } },
+    { id: 'advanced-hex', name: 'Blockzilla', what: 'The biggest of them all', board: 'hex', size: 'advanced', colour: 4, face: 5, level: 'hard', ai: { times: 900 } },
+  ],
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = GAME_DATA;

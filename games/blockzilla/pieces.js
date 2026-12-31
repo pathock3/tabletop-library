@@ -4,10 +4,12 @@
    ===================================================================== */
 const BlockzillaPieces = (() => {
   const D = GAME_DATA, P = TL.parts, four = D.colours.slice(0, 4), big = k => Math.max(...Object.values(D.boards[k].side).map(x => x.advanced));
-  // a chip's face: a block of a monster with as many eyes as its seat (1 to 4), so nobody needs to tell the colours apart
+  // a chip's face: a block of a monster with as many eyes as its seat (1 to 4), so nobody needs to tell the colours apart. Faces 4 and 5 are the campaign's first and last opponent
   function monster(seat, colour, extra = '') {
-    const eyes = [[[0, -2, 11]], [[-9, -3, 8], [9, -3, 8]], [[-12, -2, 6.5], [0, -7, 6.5], [12, -2, 6.5]], [[-9, -9, 6], [9, -9, 6], [-9, 5, 6], [9, 5, 6]]][seat];
-    const top = ['<path d="M-6 -24L0 -34L6 -24Z"/>', '<path d="M-22 -22L-20 -35L-10 -24ZM22 -22L20 -35L10 -24Z"/>', '<path d="M-18 -24L-13 -32L-8 -24ZM-5 -24L0 -34L5 -24ZM8 -24L13 -32L18 -24Z"/>', '<circle cx="-15" cy="-28" r="5"/><circle cx="15" cy="-28" r="5"/>'][seat];
+    const eyes = [[[0, -2, 11]], [[-9, -3, 8], [9, -3, 8]], [[-12, -2, 6.5], [0, -7, 6.5], [12, -2, 6.5]], [[-9, -9, 6], [9, -9, 6], [-9, 5, 6], [9, 5, 6]], [[-13, 0, 5], [13, 0, 5]], [[-10, -4, 8.5], [10, -4, 8.5]]][seat];
+    const top = ['<path d="M-6 -24L0 -34L6 -24Z"/>', '<path d="M-22 -22L-20 -35L-10 -24ZM22 -22L20 -35L10 -24Z"/>', '<path d="M-18 -24L-13 -32L-8 -24ZM-5 -24L0 -34L5 -24ZM8 -24L13 -32L18 -24Z"/>', '<circle cx="-15" cy="-28" r="5"/><circle cx="15" cy="-28" r="5"/>',
+      '<path d="M-1.5 -24V-29Q-13 -28 -12 -37Q-2 -37 0 -30Q2 -37 12 -37Q13 -28 1.5 -29V-24Z"/>', '<path d="M-24 -20L-31 -33L-15 -24ZM24 -20L31 -33L15 -24ZM-12 -24L-7 -35L-2 -24ZM2 -24L7 -35L12 -24Z"/>'][seat];
+    if (seat === 5) extra += '<path d="M-21 -15L-3 -8L-3 -13L-21 -20ZM21 -15L3 -8L3 -13L21 -20Z" fill="#141225" stroke="none"/><path d="M-17 11H17L13 20L8.500 12L4 21L0 12L-4 21L-8.500 12L-13 20Z" fill="#fff" stroke-width="1.8"/>';
     return `<g class="mon" stroke="#141225" stroke-width="2.6" stroke-linejoin="round"><g fill="${colour}">${top}</g><rect x="-25" y="-25" width="50" height="50" rx="11" fill="${colour}"/><path d="M-19 -16Q-18 -20 -13 -20H8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>${eyes.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x}" cy="${y + 1}" r="${r * .45}" fill="#141225" stroke="none"/>`).join('')}<path d="M-9 15H9L6 20L3 15L0 20L-3 15L-6 20Z" fill="#fff" stroke-width="1.8"/>${extra}</g>`;
   }
   const components = four.map(([id, colour], seat) => ({ id: 'chip-' + id, kind: 'token', name: id[0].toUpperCase() + id.slice(1) + ' chip', count: D.chips, size: [20, 20], face: 'chip-' + seat, seat, colour }));

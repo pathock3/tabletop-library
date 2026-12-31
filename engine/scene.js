@@ -87,6 +87,9 @@
                            Asked for while a move is made (after, landed), they start once its new pieces are drawn. hop with appear: true: it comes out of nothing
      t.menuButton(look, { … })  ☰, the way into the menu     t.library(look)  ‹ Library, for the main menu only: a game's own menu goes to its main menu
      t.achievements(look, { inline, loose, words })   Achievements, the main menu's button after How to play and Settings, on a line of its own unless inline (beside them, but on a phone) or loose (achievements.js); words: a part to say it with
+     t.levels()  the campaign's levels (game.campaign) as they stand: [{ id, name, blurb, index, state: 'locked' | 'open' | 'beaten', next: true for the first one still to beat }], on the main menu and at the end
+     t.ladder({ start: l => ({ players, … }), art: l => part, note: l => words, confirm, look })   those levels as buttons, one under another, each with its picture, name, blurb and note; a locked one can't be started.
+                           look 'tiles': side by side instead. A theme colours them: .t-level, .next (the one to beat), .done, .locked     t.pips()  how many are beaten, as dots
      t.credits(note)       who made it (game.credits) and the version: the last line of the main menu, a child of its screen. It looks the same in every game; note: a line under it
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
    What a part does when touched (any part may have one):
@@ -259,6 +262,10 @@
 @media (prefers-reduced-motion: reduce) { .t-in { transition: none; } }
 .t-shade { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
 .t-sheet { max-height: 92%; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; }
+.t-ladder { display: grid; gap: 10px; width: 100%; } .t-ladder.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.t-ladder > .t-level { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 8px 16px 8px 10px; text-align: left; justify-content: flex-start; } .t-level.locked { opacity: .5; } .t-level-art { flex: none; } .t-level-text { flex: 1; min-width: 0; } .t-level-name { font-size: 1.15em; font-weight: 800; line-height: 1.15; } .t-level-blurb, .t-level-note { font-size: .8em; font-weight: 600; line-height: 1.25; opacity: .85; } .t-level-state { flex: none; font-size: 1.2em; }
+.t-ladder.tiles > .t-level { flex-direction: column; justify-content: center; text-align: center; gap: 6px; padding: 12px 10px; } .t-ladder.tiles .t-level-text { flex: none; }
+.t-pips { display: inline-flex; gap: 8px; } .t-pip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; } .t-pip.on { background: currentColor; }
 .t-toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 50; pointer-events: none; }
 .t-tip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); z-index: 30; }
 .t-ghost { position: fixed !important; z-index: 9000; pointer-events: none; margin: 0 !important; transform: translate(-50%, var(--gy, -60%)) rotate(calc(var(--gr, 0deg) - 3deg)) scale(calc(var(--gs, 1) * var(--lift, 1.06))) !important; }
@@ -390,6 +397,12 @@
     // the way to the game's achievements from its main menu, beside How to play and Settings (in the one menu they are one of the engine's rows)
     // (a line of its own under them; inline: on a phone only, elsewhere it stands beside them; loose: wherever its row puts it)
     t.achievements = (look, x) => { const { inline, loose, words } = x || {}; return TL.achievements && TL.achievements.none(game.id) ? null : t.button(words ? '' : 'Achievements', { look: ((look || '') + (loose ? '' : inline ? ' t-goals in' : ' t-goals')).trim(), kids: words, do: 'menu:achievements' }); };
+    // the campaign (game.campaign; its progress is engine/modules/campaign.js's, kept by app.js)
+    t.levels = () => { const F = (o.front && o.front.campaign ? o.front : ending && ending.campaign ? ending : null), L = F ? F.campaign.status(F.camp) : ((game.campaign || {}).levels || []).map((l, i) => Object.assign({}, l, { state: i ? 'locked' : 'open' })), next = L.findIndex(l => l.state === 'open'); return L.map((l, i) => Object.assign({}, l, { index: i, next: i === next })); };
+    t.ladder = x => t.col(t.levels().map(l => { const open = l.state !== 'locked', note = x.note && x.note(l);
+      return t.button('', { look: ['t-level', l.next ? 'next' : '', l.state === 'beaten' ? 'done' : '', open ? '' : 'locked'].filter(Boolean).join(' '), key: 'level-' + l.id, label: `Level ${l.index + 1}: ${l.name}${open ? l.state === 'beaten' ? ', beaten' : '' : ', locked'}`, confirm: x.confirm, go: open ? Object.assign({ level: l.id }, x.start(l)) : undefined, off: !open, why: open ? undefined : 'Beat the one before it first.',
+        kids: [x.art ? t.box(x.art(l), 't-level-art') : null, t.col([t.text(l.name, 't-level-name'), l.blurb ? t.text(l.blurb, 't-level-blurb') : null, note ? t.text(note, 't-level-note') : null], 't-level-text'), t.text(l.state === 'beaten' ? '✓' : open ? '▶' : '🔒', 't-level-state')] }); }), ('t-ladder ' + (x.look || '')).trim());
+    t.pips = look => { const L = t.levels(), n = L.filter(l => l.state === 'beaten').length; return t.row(L.map(l => t.box(null, l.state === 'beaten' ? 't-pip on' : 't-pip')), { look: ('t-pips ' + (look || '')).trim(), label: `${n} of ${L.length} beaten` }); };
     // who made the game, and which version this is: the last line of every main menu, the same everywhere (the names are game.credits). A child of the screen itself; note: a line above it
     t.credits = note => ({ is: 'box', cls: 't-credits', kids: [{ is: 'box', look: 't-made', kids: game.credits }, { is: 'box', look: 't-made t-build', kids: t.build }, note ? { is: 'box', kids: note } : null] });
     // the camera is on its way to this screen, closer to a thing it shares with the one before (t.comes): it is drawn as that one left it, nothing goes on by itself, and once the camera is there it is drawn again

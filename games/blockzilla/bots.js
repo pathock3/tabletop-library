@@ -1,6 +1,7 @@
 /* =====================================================================
    Blockzilla: the computer players. Every piece ends up on the board, so a computer imagines how the empty spaces might be filled, many times over, and
-   sees which space decided the most: the one that did it the most good to have, and the most harm to lose. The levels differ in how many it imagines.
+   sees which space decided the most: the one that did it the most good to have, and the most harm to lose. The levels differ in how many it imagines (`times`),
+   and the campaign's opponents (data.js) also in how often they place a piece anywhere at all (`wander`, 0 to 1).
    ===================================================================== */
 const BlockBots = (() => {
   const E = BlockRules, TIMES = { easy: 6, medium: 40, hard: 900 };
@@ -25,6 +26,10 @@ const BlockBots = (() => {
     for (const m of moves) { const c = at.get(m.args.cell), v = (num[1][c] ? sum[1][c] / num[1][c] : 0) - (num[0][c] ? sum[0][c] / num[0][c] : 0) + random.next() * 1e-6; if (v > top) { top = v; pick = m; } }
     return pick;
   }
-  const level = id => (view, seat, moves, random) => (view.phase !== 'play' ? moves[0] : think(view, seat, moves, random, TIMES[id]));
+  const level = id => (view, seat, moves, random) => {
+    if (view.phase !== 'play') return moves[0];
+    const L = view.camp === undefined ? null : GAME_DATA.campaign[view.camp].ai, w = (L && L.wander) || 0;
+    return w && random.next() < w ? moves[random.int(0, moves.length - 1)] : think(view, seat, moves, random, L ? L.times : TIMES[id]);
+  };
   return { easy: level('easy'), medium: level('medium'), hard: level('hard') };
 })();

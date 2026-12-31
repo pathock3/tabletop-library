@@ -40,6 +40,7 @@ A move with no hint can't be made on the table, so test that every legal move ha
 ## The new-game screen, the menu and tips
 
 - **New-game screen**: title art, players and computers, "Teach me how to play", Continue when a game is saved. A game with no `art` gets a box made from its own cards. `options` adds setup choices; `campaign` adds levels, a map, records and story pages.
+- **A campaign in a game's own layout** (`game.campaign`, `campaignResult`): `t.ladder({ start, art, note, confirm })` is its levels as buttons, locked ones too, in rows or as `tiles`; `t.pips()` the dots of how many are beaten; `t.levels()` the list, on the main menu and at the end. The pattern is Blockzilla: Campaign first on the main menu, what there is to set behind Custom game, an easy win first (Patrick, December 31, 2026).
 - **Learn by playing**: `tutorial: { seed, players, steps: [{ say, move, args }], done }` is a guided first game.
 - **One menu**: How to play (`help`), Settings, Play with others, Report a problem, New game, Library.
 - **Tips** (`tips`, `tipsFor`) show once on each device, the first time they matter.

@@ -5,7 +5,7 @@
 const BlockzillaTable = (() => {
   const D = GAME_DATA, E = BlockRules, LEVELS = [['person', 'Person'], ['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']];
   const colour = (cfg, seat) => D.colours[cfg.colours[seat]][1], xy = c => c.split(',').map(Number);
-  const mon = (t, cfg, seat, look) => t.art('monster', [seat, colour(cfg, seat)], look);
+  const mon = (t, cfg, seat, look) => t.art('monster', [cfg.faces ? cfg.faces[seat] : seat, colour(cfg, seat)], look);
   const says = (name, you, they) => (name === 'You' ? 'You ' + you : name + ' ' + they), plain = n => (n === 1 ? '1 piece' : n + ' pieces');
 
   // ---------------- the board ----------------
@@ -26,12 +26,15 @@ const BlockzillaTable = (() => {
     const v = t.view, won = v.cfg.wins > 1 && v.won[i] ? ' ' + '★'.repeat(v.won[i]) : '', S = E.sizes(v, i), rest = S.slice(1, 3);
     return t.row([mon(t, v.cfg, i, 'face'), t.col([t.text(`**${t.names[i]}**${won}`, 'name'), t.text(v.phase === 'play' ? v.left[i] + ' left' : rest.length ? 'then ' + rest.join(', ') + (S.length > 3 ? '…' : '') : 'all in one', 'left')]), t.score(S[0] || 0, 'biggest')], { look: 'seat' + (v.phase === 'play' && v.turn === i ? ' turn' : ''), key: 'seat-' + i, style: { '--c': colour(v.cfg, i) } });
   }
-  const start = t => { const c = choices(t); return { players: seats(c), options: options(c) }; };
+  const custom = t => { const c = choices(t); return { players: seats(c), options: options(c) }; };
+  const against = (t, L) => ({ players: [{ kind: 'human', name: 'You' }, { kind: 'bot', level: L.level, name: L.name }], options: { colours: choices(t).colours }, level: L.id });
+  const start = t => { const k = t.view && t.view.camp; return D.campaign[k] ? against(t, D.campaign[k]) : custom(t); };          // (the same game again: this opponent, or the custom game)
   function ending(t) {
     const v = t.view, best = v.places.filter(x => x.place === 1), over = v.phase === 'over', A = best[0].sizes, B = v.places.find(x => x.place > 1), k = E.decided(v.places);
-    const title = best.length > 1 ? 'A tie, all the way down' : over && v.cfg.wins > 1 ? says(t.names[best[0].seat], 'win the match!', 'wins the match!') : says(t.names[best[0].seat], 'win!', 'wins!');
+    const L = D.campaign[v.camp], won = !!L && best.length === 1 && best[0].seat === 0, then = won && D.campaign[v.camp + 1];
+    const title = L && best.length > 1 ? 'A tie. So close!' : won ? then ? `You beat ${L.name}!` : 'You beat the whole campaign!' : best.length > 1 ? 'A tie, all the way down' : over && v.cfg.wins > 1 ? says(t.names[best[0].seat], 'win the match!', 'wins the match!') : says(t.names[best[0].seat], 'win!', 'wins!');
     return t.col([t.title(title, 'won'), t.text(k > 0 && best.length === 1 ? `${k > 1 ? `The first ${k} areas are tied` : `Tied at ${A[0]}`}. The next one decides: ${A[k]} against ${B.sizes[k] || 0}.` : `The biggest area: ${A[0]}.`, 'say'),
-      over ? t.row([t.button('Play again', { look: 'go', go: start(t) }), t.button('Main menu', { do: 'home' })], 'ends') : t.button('Next game', { look: 'go', tap: 'next' })], 'ending');
+      over ? t.row([then ? t.button(`Next: ${then.name}`, { look: 'go', go: against(t, then) }) : null, t.button(L && !won ? 'Try again' : 'Play again', { look: then ? '' : 'go', go: start(t) }), t.button(L ? 'Campaign' : 'Main menu', L ? { do: 'home', at: { page: 'campaign' } } : { do: 'home' })], 'ends') : t.button('Next game', { look: 'go', tap: 'next' })], 'ending');
   }
   function screen(t) {
     const v = t.view, mine = t.mine.includes(v.turn), games = v.cfg.wins > 1 ? `Game ${v.game} · first to ${v.cfg.wins}` : undefined;
@@ -51,15 +54,42 @@ const BlockzillaTable = (() => {
   const options = c => ({ board: c.board, size: c.size, wins: c.wins, colours: c.colours });
   const nameOf = (c, i) => c.seats[i].name || (!i ? 'You' : c.seats[i].kind === 'person' ? 'Player ' + (i + 1) : D.names[i - 1]);
   const seats = c => c.seats.slice(0, c.n).map((x, i) => (x.kind === 'person' ? { kind: 'human', name: nameOf(c, i) } : { kind: 'bot', level: x.kind, name: nameOf(c, i) }));
+  const left = t => { const k = t.savedGame(); return k && !k.over ? k : null; }, AGAIN = 'Tap again for a new game';
+  // the main menu (Patrick, December 31, 2026: opening the game was "a very complicated screen"): the campaign first, everything there is to set behind Custom game
   function front(t) {
-    const c = choices(t), kept = t.savedGame(), going = !!kept && !kept.over, put = x => t.save('choices', Object.assign({}, c, x)), set = x => ({ run: () => put(x) });
+    if (t.v.page === 'campaign') return ladder(t); if (t.v.page === 'custom') return setUp(t);
+    const c = choices(t), kept = left(t), L = kept && D.campaign[kept.state.camp];
+    return t.screen([
+      t.library('back'), t.box([t.art('city', [c.colours.map(k => D.colours[k][1])], 'city'), t.title('BLOCK**ZILLA**', 'logo')], 'scene'),
+      t.text('Claim the biggest block in town.', 'tagline'),
+      t.col([
+        kept ? t.button('Continue', { look: 'go big', do: 'continue', note: L ? `Against ${L.name}` : 'Your custom game' }) : null,
+        t.button('', { look: 'big camp' + (kept ? '' : ' go'), set: { page: 'campaign' }, label: 'Campaign', kids: [t.text('Campaign'), t.pips()] }),
+        t.button('Custom game', { look: 'big', set: { page: 'custom' }, note: '2 to 4 players, any board, online' }),
+        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
+      ], 'stack'),
+      t.credits(),
+    ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
+  }
+  const heading = title => t => t.row([t.button('‹ Back', { look: 'chip', set: { page: 'home' } }), t.title(title, 'where'), t.box(null, 'gap')], 'head');
+  // the campaign: the five monsters, each with its board
+  function ladder(t) {
+    const mine = choices(t).colours, done = t.levels().every(l => l.state === 'beaten');
+    return t.screen([heading('Campaign')(t), t.text(done ? 'You have beaten every monster in town.' : 'Beat a monster to meet the next one.', 'tagline'), t.col(t.ladder({
+      start: l => against(t, D.campaign[l.index]), confirm: left(t) ? AGAIN : undefined,
+      art: l => { const L = D.campaign[l.index]; return t.art('monster', [L.face, D.colours[E.against(L, { colours: mine })[1]][1]], 'face'); },
+      note: l => { const L = D.campaign[l.index], side = D.boards[L.board].side[2][L.size]; return `${L.board === 'hex' ? 'Hex board' : `${side}×${side} squares`} · ${plain(E.pieces(L, 2))} each`; },
+    }), 'stack')], { look: 'front page', key: 'campaign', whole: true, grow: 1.4 });
+  }
+  // a game set up piece by piece: who plays, the board, how many games
+  function setUp(t) {
+    const c = choices(t), again = left(t) ? AGAIN : undefined, put = x => t.save('choices', Object.assign({}, c, x)), set = x => ({ run: () => put(x) });
     const seatSet = (i, x) => put({ seats: c.seats.map((s, k) => (k === i ? Object.assign({}, s, x) : s)) });
     // a tap on a monster gives it the next colour that nobody in the game has
     const recolour = i => { const L = c.colours.slice(), taken = L.slice(0, c.n); let x = L[i]; do { x = (x + 1) % D.colours.length; } while (taken.includes(x)); const other = L.indexOf(x); if (other >= 0) L[other] = L[i]; L[i] = x; put({ colours: L }); };
     const cells = E.pieces(c, c.n);
     return t.screen([
-      t.library('back'), t.box([t.art('city', [c.colours.map(k => D.colours[k][1])], 'city'), t.title('BLOCK**ZILLA**', 'logo')], 'scene'),
-      t.text('Claim the biggest block in town.', 'tagline'),
+      heading('Custom game')(t),
       t.col([
         t.row([t.choice(c.n, [2, 3, 4].map(n => [n, n + ' players']), n => set({ n }))], 'line'),
         t.row([t.choice(c.board, Object.entries(D.boards).map(([id, b]) => [id, b.name]), board => set({ board })), t.choice(c.size, D.sizes, size => set({ size }))], 'line'),
@@ -70,13 +100,10 @@ const BlockzillaTable = (() => {
           t.field(s.name, (_, x) => seatSet(i, { name: x.slice(0, 12) }), { max: 12, plain: true, hint: nameOf(Object.assign({}, c, { seats: c.seats.map(z => Object.assign({}, z, { name: '' })) }), i), label: 'Name of player ' + (i + 1), key: 'name-' + i }),
           i ? t.choice(s.kind, LEVELS, kind => ({ run: () => seatSet(i, { kind }) }), 'kinds') : null,
         ], { look: 'who', key: 'who-' + i })), 'people'),
-        going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
-        t.button('Play', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: going ? 'Tap again for a new game' : undefined }),
-        t.button('Play online', { look: 'big', do: 'versus', confirm: going ? 'Tap again for a new game' : undefined }),
-        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
+        t.button('Play', { look: 'big go', go: custom(t), confirm: again }),
+        t.button('Play online', { look: 'big', do: 'versus', confirm: again }),
       ], 'stack'),
-      t.credits(),
-    ], { look: 'front', whole: true, grow: 1.4 });
+    ], { look: 'front page', whole: true, grow: 1.4 });
   }
 
   // ---------------- the pop-ups ----------------
@@ -103,12 +130,13 @@ Have the biggest connected area when every piece is on the board.
   }
 
   return {
-    versus: { now: true, start },          // (Play online: a friend takes one of the other places)
+    versus: { now: true, start: custom },
+    vars: () => ({ page: 'home' }), camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },          // (Play online: a friend takes one of the other places)
     css: typeof BlockzillaTheme === 'string' ? BlockzillaTheme : '', art: { monster: (seat, c) => `<svg viewBox="-38 -38 76 76" x="-25" y="-25" width="50" height="50" aria-hidden="true">${BlockzillaPieces.monster(seat, c)}</svg>`, city }, screen, front, sheets, menu,
     ui: (m, t) => (m.move === 'place' ? { tap: 'at-' + m.args.cell, confirm: t.keep('confirm', true) !== false } : null),
     cover: () => false,          // (nothing here is secret: people pass the screen as they like)
-    won(t) { const v = t.view, W = v.phase === 'over' ? E.winners(v) : []; return !W.length ? null : { key: 'over', lost: !W.some(i => t.mine.includes(i)), words: W.length > 1 ? 'A tie!' : says(t.names[W[0]], 'win!', 'wins!'), note: 'The biggest block in town' }; },
+    won(t) { const v = t.view, W = v.phase === 'over' ? E.winners(v) : []; return !W.length ? null : { key: 'over', lost: !W.some(i => t.mine.includes(i)) || (!!D.campaign[v.camp] && W.length > 1), words: W.length > 1 ? D.campaign[v.camp] ? 'A tie. So close!' : 'A tie!' : D.campaign[v.camp] && W[0] === 0 ? `You beat ${D.campaign[v.camp].name}!` : says(t.names[W[0]], 'win!', 'wins!'), note: 'The biggest block in town' }; },
     settings: ['sound', { id: 'confirm', label: 'Tap twice to place', note: 'The first tap shows the piece, the second one places it.', toggle: true, key: 'look-confirm', default: true }],
-    resets: [{ id: 'game' }, { id: 'choices', note: 'The players, colours and board on the main menu, and Tap twice', keys: ['look-choices', 'look-confirm'] }],
+    resets: [{ id: 'campaign', note: 'The monsters you beat' }, { id: 'game' }, { id: 'choices', note: 'The players, colours and board of a custom game, and Tap twice', keys: ['look-choices', 'look-confirm'] }],
   };
 })();
