@@ -426,6 +426,8 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .dieb { width: clamp(96px, calc(350px * var(--ca) * .5), 170px); }
 .deck:disabled, .pile:disabled { opacity: .38; filter: saturate(.5); }
 .stamp { position: absolute; left: 50%; top: 40%; z-index: 5; transform: translate(-50%, -50%) rotate(-14deg); padding: 4px 16px; border: 5px solid currentColor; border-radius: 10px; font-size: 32px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; background: rgba(255,255,255,.9); box-shadow: 0 6px 0 rgba(0,0,0,.35); animation: stampin .35s cubic-bezier(.2,.8,.3,1) both; pointer-events: none; }
+.noeffect { position: absolute; left: 50%; bottom: calc(100% + 5px); z-index: 5; transform: translateX(-50%); padding: 4px 12px; border-radius: 9px; background: #1d1712; color: #ffc83d; font-size: 14px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: noeffin .25s .55s both; }          /* the card just dug did nothing (why is said beside it) */
+@keyframes noeffin { from { opacity: 0; } to { opacity: 1; } }
 .stamp.survived { color: #168a4a; }
 .stamp.defeated { color: #7a3fb8; }
 @keyframes stampin { 0% { transform: translate(-50%, -50%) rotate(-14deg) scale(2.2); opacity: 0; } 70% { transform: translate(-50%, -50%) rotate(-14deg) scale(.94); opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(-14deg) scale(1); opacity: 1; } }
@@ -719,7 +721,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .mat { height: calc(350px * var(--ca) + 74px); }
 .mat .piles { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: auto; height: auto; margin: 0; z-index: 2; }
 .mat .dicez { order: 3; flex: 1; align-self: flex-start; height: calc(350px * var(--ca)); justify-content: flex-end; }
-.mat .action { align-items: flex-end; }
+.mat .action { align-items: flex-end; } .mat .action > .aprompt { align-self: center; }          /* (a short line stands in the middle, like a long one) */
 .mat .astack, .mat .abtns { align-items: flex-end; justify-content: flex-end; }
 .mat .pile.bankp, .mat .pile.bankp.live { width: 250px; min-height: 64px; padding: 6px 20px; flex-direction: row; gap: 14px; font-size: 30px; border-radius: 22px; }
 .mat .pile.bankp .gemline { font-size: 30px; }

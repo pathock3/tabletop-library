@@ -90,7 +90,7 @@ const DigDigBoomTable = (() => {
     }
     if (x.panel === 'dig' && st) {
       const l = st.last; if (!st.over && !st.fight && !st.pending && !l) add('dig');
-      if (l && !st.over && kindOf(l)) add(kindOf(l) + '-dug'); if (st.cons && st.cons.length) add('one-dug');
+      if (l && !st.over && kindOf(l) && !idle(st, l)) add(kindOf(l) + '-dug'); if (st.cons && st.cons.length) add('one-dug');
       if (st.fight && !st.over) { add('monster'); if (st.grit > 0) add('grit'); if (st.reroll > 0) add('extra'); if (st.fight.phase === 'after' && Dig.eligible(st).length) add('lit'); }
       if (st.over) add(st.over.kind === 'bank' ? 'bank' : 'boom');
     }
@@ -425,6 +425,7 @@ const DigDigBoomTable = (() => {
     box('trow', [label(x, 'extraroll', 'Extra Rolls: what are these?'), box('tbody', track(x, 'reroll', R.caps.reroll, st.reroll, can.reroll, '#2eaf68', 'Extra Rolls'))]),
     box('trow', [label(x, 'grit', 'Grit: what is this?'), box('tbody', track(x, 'grit', R.caps.grit, st.grit, can.gritBefore || can.gritAfter, '#e8731a', 'Grit', st.fight && st.fight.phase === 'before' ? st.fight.plan : 0))])]), monsterPile(x, st)], { key: x.key('drill') });
   // the cards you have in play. With a number: from the smallest to the biggest (on their side once they have fired); then your other Ongoing cards, then your Consumables: you check "what can I do?" from left to right
+  const idle = (st, c) => (st.idle || {})[c.uid];          // why a card did nothing, if it just did nothing (dig.js, `doing`)
   function groups(x, st) {
     const f = st.fight, after = !!f && f.phase === 'after' && !inAir(x, st), total = after ? f.result : null, held = heldOf(st), fx = x.S.fx, isNew = c => !!fx && fx.dig === digOf(st) && !fx.row.includes(c.uid);
     const has = (list, c) => list.some(q => q === c || q.card === c), elig = after ? Dig.eligible(st) : [], ready = inAir(x, st) ? [] : Dig.defeatReady(st), acts = Dig.actions(st), use = Dig.usable(st), mod = after ? Dig.mayUse(st) : [];
@@ -435,7 +436,7 @@ const DigDigBoomTable = (() => {
     const cloning = !!st.pending && st.pending.kind === 'clone';
     const power = st.line.filter(e => e.card !== held).map((e, i) => ({ e, i })).sort((p, q) => p.e.at - q.e.at || p.i - q.i).map(({ e }) => {
       const k = firing.indexOf(e), can = elig.includes(e), need = after && !e.tapped ? Dig.unmetFor(st, e) : null;          // (reached by the result, but not everything it asks for is true)
-      const tag = (e.cloned ? '×2' : e.at > e.base ? '↑' + e.at : e.at < e.base ? '↓' + e.at : '') + (f && f.deferred.includes(e) ? ' waits' : '') + (need !== null ? `needs ≤${need} ♥` : '');
+      const tag = (e.cloned ? '×2' : e.at > e.base ? '↑' + e.at : e.at < e.base ? '↓' + e.at : '') + (f && f.deferred.includes(e) ? ' waits' : '') + (need !== null ? `needs ≤${need} ♥` : '') + (idle(st, e.card) ? ' no effect' : '');
       return one(e.card, (cloning ? 'pick ' : '') + (can ? 'elig ' : '') + (e.tapped ? 'done ' : '') + (k >= 0 ? 'firenow ' : '') + ((total !== null && e.at > total && !e.tapped) || need !== null ? 'off' : ''), tag && box('tg', tag), 'card', `${e.card.name}, Ongoing ${e.at}${e.tapped ? ', used' : ''}${can ? ', you can use it now' : ''}`, { at: e.at, style: k >= 0 ? { '--k': k } : undefined });
     });
     const used = c => !!f && ((f.defeat && (f.defeatUsed || []).includes(c.uid)) || (f.untapUsed || []).includes(c.uid));
@@ -477,7 +478,7 @@ const DigDigBoomTable = (() => {
       return btn('mcard' + glows(x, 'slot'), [box('flipwrap' + (fresh ? ' landing' : ''), [shows, f.defeat && box('stamp defeated', 'Defeated')], { key: x.key('dug' + c.uid) }), n > 0 && box('dmarks', [Array.from({ length: Math.min(n, 7) }, () => box('mark', pic('sym', 'i-damage'))), n > 7 && b('+' + (n - 7))], { label: `${n} damage markers` })], Object.assign(key, { label: `${c.name}${n ? `, ${n} damage markers` : ''}. Tap to see how Monsters work` }, tap(x, 'zoom', { uid: c.uid })));
     }
     const end = c.type === 'Monster' && !st.over ? st.flags.lastOutcome : null, use = c.type === 'Consumable' && Dig.usable(st).some(q => q.card === c);
-    return btn('mcard' + (use ? ' elig' : '') + glows(x, 'slot'), box('flipwrap', [shows, fresh && c.type === 'Treasure' && burst(10), end && box('stamp ' + end, end === 'defeated' ? 'Defeated' : 'Survived')], { key: x.key('dug' + c.uid) }), Object.assign(key, { label: c.name + (end ? ', ' + end : '') }, tap(x, use ? 'usecons' : 'zoom', { uid: c.uid })));
+    return btn('mcard' + (use ? ' elig' : '') + glows(x, 'slot'), box('flipwrap', [shows, fresh && c.type === 'Treasure' && burst(10), idle(st, c) && box('noeffect', 'No effect'), end && box('stamp ' + end, end === 'defeated' ? 'Defeated' : 'Survived')], { key: x.key('dug' + c.uid) }), Object.assign(key, { label: c.name + (end ? ', ' + end : '') + (idle(st, c) ? ', no effect: ' + idle(st, c) : '') }, tap(x, use ? 'usecons' : 'zoom', { uid: c.uid })));
   }
   // the action zone, bottom right: the die, the button that takes the damage, and one line saying what the game is waiting for. die: the rolled die, which lies on the Mine
   function action(x, st, can) {
@@ -509,7 +510,8 @@ const DigDigBoomTable = (() => {
     const last = !!(x.run && st.board && st.board.final), best = x.run ? (Board.marker(x.run.board, x.run.me, 'best') || { n: 0 }).n : 0, past = last && st.board.lead && Math.max(st.monstersDug, st.survived) > best, l = last && leader(x.run, st), ff = !!x.old && !!x.old.ff, others = !!(x.m && !x.duel && Match.botIds(x.m).some(id => { const r = x.m.runs[id]; return r.dig && !r.dig.over; }));
     const say = !last ? (can.bank ? 'Tap your Mine deck to dig, or Bank to keep your gems' : 'Tap the Mine to dig') : st.board.allOut ? 'You are winning. Keep digging to push your score higher, but a BOOM now costs you this score: only your best from earlier rounds would count. Or see the result.'
       : st.board.lead ? (past ? `You are in the lead with ${(l || {}).n}. Keep digging to push it higher, or wait to see if everyone else goes BOOM.` : `You are in the lead with ${(l || {}).n}. Try to get one past it.`) : l ? `${l.name} ${l.is} in the lead with ${l.n}. Try to beat that score.` : 'The last round: nobody banks. Dig until you are in the lead.';
-    return { kids: box('action', [says(say), past && others && btn('btn alt ffbtn', ff ? 'Fast-forwarding…' : 'Fast-forward your opponents', Object.assign({ off: ff }, tap(x, 'hurry'))), last && st.board.allOut && btn('btn', 'See the result', tap(x, 'hold'))]) };
+    const nil = st.last && idle(st, st.last);          // (the card just dug did nothing: why, right beside it)
+    return { kids: box('action', [says(nil ? nil + (last ? '.\n' + say : '') : say), past && others && btn('btn alt ffbtn', ff ? 'Fast-forwarding…' : 'Fast-forward your opponents', Object.assign({ off: ff }, tap(x, 'hurry'))), last && st.board.allOut && btn('btn', 'See the result', tap(x, 'hold'))]) };
   }
   // the Dig is over: BOOM! or Banked!
   function overPart(x, st) {

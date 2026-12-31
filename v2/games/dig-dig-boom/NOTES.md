@@ -126,6 +126,13 @@ Every card's words were read against its code, and the suspicious ones played in
 - **Time Turner** and **Good Fortune** let you choose which Immediate cards come back from your discard pile (they always took the top ones). With no real choice they work at once, as before.
 - A Cloning Machine that turns up in the middle of a battle (Magpie doing Crystal Ball, say) asks for its place there and then.
 
+## A card that does nothing says so (Claude's overnight review, December 31, 2026)
+
+- A card that finds nothing to do wears "No effect" above it, and the line beside it gives the reason until the next card: Dynamo dug from the Mine ("It only works from your Starter Kit"), Med Kit at full
+  Health, Echo or Rewind Tape with no Immediate card yet, Wrecking Ball after your first Monster, Bounty Poster in the last round. A numbered card used for nothing in a battle wears it too. No rule or card text changed.
+- One mechanism for every card: `doing` in `dig.js` compares the Dig before and after; whatever finds nothing to do names its reason with `why`. A new card effect that can come to nothing calls `why` too.
+  The reasons are kept in `st.idle` until the next card is dug. The recorded games were made again for that note alone: with it switched off they play out exactly as before.
+
 ## To consider when revising
 
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js dig-dig-boom`), so people may fare differently.

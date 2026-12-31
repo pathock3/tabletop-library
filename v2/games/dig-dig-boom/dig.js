@@ -209,7 +209,7 @@ const Dig = (() => {
     if (over(st) || n <= 0) return;
     const bonus = depth >= R.maxChain ? 0 : amplifier(st, res); const want = n + bonus;
     const before = st[res], cap = R.caps[res]; st[res] = Math.min(cap, before + want); const got = st[res] - before;
-    log(st, 'effect', `${src}: +${n}${bonus ? ' (+' + bonus + ' more)' : ''} {${res === 'reroll' ? 'extraroll' : res}}${got < want ? ' (the track is full at ' + cap + ')' : ''}`);
+    log(st, 'effect', `${src}: +${n}${bonus ? ' (+' + bonus + ' more)' : ''} {${res === 'reroll' ? 'extraroll' : res}}${got < want ? ' (the track is full at ' + cap + ')' : ''}`); if (!got) why(st, FULL[res]);
     if ((got > 0 || RL.gainAtCapFires) && depth < R.maxChain) fire(st, res === 'heart' ? 'gainHeart' : res === 'grit' ? 'gainGrit' : 'gainReroll', { n: got }, depth + 1);
   }
   function lose(st, n, src) {
@@ -245,6 +245,18 @@ const Dig = (() => {
     }
     return 0;
   };
+  // A card that had nothing to do says so where it lies: st.idle, by card, holds the reason (the table shows it; it is empty again at the next card you dig).
+  // Whatever finds nothing to do names its reason with `why`; it counts only if nothing at all changed while the card did its thing (`doing`).
+  const FULL = { heart: 'Health is already full', grit: 'Grit is already full', reroll: 'Extra Rolls are already full' };
+  const NONE = { otherTriggers: 'No other card was used', immediateInDiscard: 'No Immediate cards discarded yet', immediateInDiscardThis: 'No Immediate cards discarded yet', consumableInDiscard: 'No Single-Use cards discarded yet', survivedDig: 'No Monsters survived yet' };
+  const why = (st, text) => { if (!st.quiet) st.why = st.why && st.why !== text ? 'Already full' : text; };
+  const sofar = st => { const f = st.fight; return JSON.stringify([st.heart, st.grit, st.reroll, st.mine.length, st.discard.length, st.line.map(e => [e.at, e.tapped]), st.ongoing.length, st.cons.length, st.flags, st.peekN, st.over, st.pending && st.pending.kind, f && [f.monster.uid, f.markers, f.result, f.rolls, f.halve, f.noDamage, f.defeat, f.surviveAt]]); };
+  function doing(st, card, go) {
+    if (st.quiet) return go();          // (the computer players trying things out)
+    const outer = st.why, was = sofar(st); st.why = null; go();
+    if (st.why && !over(st) && sofar(st) === was) { (st.idle = st.idle || {})[card.uid] = st.why; log(st, 'effect', `${card.name}: no effect. ${st.why}`); }
+    st.why = outer; if (!st.why) delete st.why;
+  }
   function run(st, effs, ctx) {
     for (const e of effs) { if (over(st)) return; apply(st, e, ctx); }
   }
@@ -261,11 +273,11 @@ const Dig = (() => {
       case 'list': for (const it of e.items) { if (over(st)) return; if (it.lose) lose(st, it.n, src); else gain(st, it.res, it.n, src, depth); } break;
       case 'gainHalf': gain(st, 'heart', Math.floor((f ? f.result : 0) / 2), src, depth); break;
       case 'gainDmg': gain(st, 'heart', f ? f.damage : 0, src, depth); break;
-      case 'gainPer': gain(st, e.res, e.n * per(st, e.per, ctx), src, depth); break;
-      case 'markPer': putMarkers(st, e.n * per(st, e.per, ctx), src); break;
+      case 'gainPer': if (!per(st, e.per, ctx)) why(st, NONE[e.per]); gain(st, e.res, e.n * per(st, e.per, ctx), src, depth); break;
+      case 'markPer': if (!per(st, e.per, ctx)) why(st, NONE[e.per]); putMarkers(st, e.n * per(st, e.per, ctx), src); break;
       case 'if': {
         const ok = e.cond.noOther ? (st.fight ? st.fight.rollFired.length : 1) <= 1 : e.cond.heartAtMost !== undefined ? st.heart <= e.cond.heartAtMost : e.cond.dmgAtMost !== undefined ? !!f && f.damage <= e.cond.dmgAtMost : true;
-        if (ok) apply(st, e.then, ctx); else log(st, 'effect', `${src}: its condition is not met`);
+        if (ok) apply(st, e.then, ctx); else { log(st, 'effect', `${src}: its condition is not met`); why(st, e.cond.noOther ? 'Another card was used too' : e.cond.heartAtMost !== undefined ? `You have more than ${e.cond.heartAtMost} Health` : `This Monster deals more than ${e.cond.dmgAtMost}`); }
         break;
       }
       case 'seq': for (const x of e.list) apply(st, x, ctx); break;
@@ -290,8 +302,8 @@ const Dig = (() => {
       case 'echo': {
         const top = [...st.discard].reverse().find(c => c.type === 'Immediate');
         const b = top && compile(top);
-        if (!top) log(st, 'effect', `${src}: no Immediate card in your discard pile`);
-        else if (b.effects.some(x => x.op === 'echo') || (ctx.depth || 0) >= R.maxChain) log(st, 'effect', `${src}: the top Immediate is ${top.name} — nothing to copy`);
+        if (!top) { log(st, 'effect', `${src}: no Immediate card in your discard pile`); why(st, 'No Immediate card to copy yet'); }
+        else if (b.effects.some(x => x.op === 'echo') || (ctx.depth || 0) >= R.maxChain) { log(st, 'effect', `${src}: the top Immediate is ${top.name} — nothing to copy`); why(st, 'Nothing to copy'); }
         else { log(st, 'effect', `${src}: does ${top.name}`); run(st, b.effects, { ...ctx, by: ctx.by || ctx.src, src: top, depth: (ctx.depth || 0) + 1 }); }
         break;
       }
@@ -304,13 +316,14 @@ const Dig = (() => {
       case 'fill': st.reroll = R.caps.reroll; log(st, 'effect', `${src}: {extraroll} filled to ${st.reroll}`); break;
       case 'rewind': {
         const i = lastIndex(st.discard, c => c.type === 'Immediate');
-        if (i < 0) log(st, 'effect', `${src}: no Immediate card in your discard pile`);
+        if (i < 0) { log(st, 'effect', `${src}: no Immediate card in your discard pile`); why(st, 'No Immediate card to bring back yet'); }
         else { const [c] = st.discard.splice(i, 1); st.mine.unshift(c); st.known = Math.min(st.mine.length, st.known + 1); log(st, 'effect', `${src}: ${c.name} goes on top of your Mine`); }
         break;
       }
       case 'shoo': if (st.mine.length) { st.mine.push(st.mine.shift()); st.known = Math.max(0, st.known - 1); log(st, 'effect', `${src}: the top card of your Mine goes to the bottom, unseen`); } break;
       case 'wishing': {
         const moved = []; for (let k = 0; k < e.n; k++) { const i = lastIndex(st.discard, c => c.type === 'Immediate'); if (i < 0) break; moved.push(st.discard.splice(i, 1)[0]); }
+        if (!moved.length) why(st, 'No Immediate cards to bring back yet');
         st.mine.push(...moved); shuffle(st, st.mine); st.known = 0; log(st, 'effect', `${src}: ${moved.length ? moved.map(c => c.name).join(', ') + ' shuffled back into your Mine' : 'no Immediate cards in your discard pile'}`); break;
       }
       case 'clover': st.flags.clover = e.a; log(st, 'effect', `${src}: your next Monster is a ${e.a} without rolling`); break;
@@ -348,7 +361,7 @@ const Dig = (() => {
         let hit = null;
         while (st.mine.length) { const c = st.mine.shift(); if (want.includes(c.type)) { hit = c; break; } seen.push(c); }
         st.mine.push(...seen); shuffle(st, st.mine); st.known = 0;
-        if (!hit) log(st, 'effect', `${src}: no ${e.a} card in your Mine`);
+        if (!hit) { log(st, 'effect', `${src}: no ${e.a} card in your Mine`); why(st, `No ${e.a} card left in your Mine`); }
         else { peek(st, src, [hit], `Found it, after looking at ${seen.length} other card${seen.length === 1 ? '' : 's'}. The rest are shuffled back.`); log(st, 'effect', `${src}: found ${hit.name} (revealed ${seen.length} others, shuffled back)`); if (hit.type === 'Immediate') playImmediate(st, hit, depth + 1, true); else place(st, hit, depth + 1); }
         break;
       }
@@ -384,18 +397,24 @@ const Dig = (() => {
     const b = compile(c);
     if (isNumbered(c)) { st.line.push({ card: c, at: c.number, base: c.number, tapped: false }); log(st, 'dig', `${c.name} is in play at ${c.number}`); }
     else { st.ongoing.push(c); log(st, 'dig', `${c.name} is in play`); if (b.ongoing.flags.clone) st.pending = { kind: 'clone', card: c }; }
-    if (b.dug.length) run(st, b.dug, { src: c, depth });
-    refreshPet(st);
-    if (!isNumbered(c) && c.fromKit && st.monstersDug === 0 && !over(st)) for (const e of b.ongoing.startDig) run(st, [e], { src: c, depth });     // "at the start of each Dig": your kit is how a Dig starts
+    doing(st, c, () => {
+      if (b.dug.length) run(st, b.dug, { src: c, depth });
+      refreshPet(st);
+      if (isNumbered(c) || over(st)) return;
+      if (c.fromKit && st.monstersDug === 0) for (const e of b.ongoing.startDig) run(st, [e], { src: c, depth });     // "at the start of each Dig": your kit is how a Dig starts
+      else if (b.ongoing.startDig.length) why(st, 'It only works from your Starter Kit');
+      if (st.monstersDug > 0 && !st.fight && b.ongoing.transforms.some(t => t.kind === 'double')) why(st, 'You have already met your first Monster');
+      if (b.ongoing.flags.bounty !== undefined && st.board && st.board.final) why(st, 'Gems do not count in the last round');
+    });
   }
   function placeConsumable(st, c, depth) {                 // a Consumable goes to your play area; you use it when you choose (see useConsumable)
     st.cons.push(c); log(st, 'dig', `${c.name} is in your play area`);
-    const b = compile(c); if (b.dug.length) run(st, b.dug, { src: c, depth });
+    const b = compile(c); if (b.dug.length) doing(st, c, () => run(st, b.dug, { src: c, depth }));
   }
   function playImmediate(st, c, depth, revealed = false) {
     const ctx = { src: c, depth };
     log(st, 'dig', `${c.name} (Immediate)`);
-    run(st, compile(c).effects, ctx);
+    doing(st, c, () => run(st, compile(c).effects, ctx));
     if (!ctx.moved) st.discard.push(c);
     if (!revealed) fire(st, 'digImmediate', {}, depth + 1);
   }
@@ -424,7 +443,7 @@ const Dig = (() => {
       const endless = st.digs - fl.loopAt >= R.endless.cards ? 'loop' : !st.mine.length && st.beyond >= R.endless.gauntlet ? 'gauntlet' : null;
       if (endless) { const s = score(st); st.over = { kind: 'bank', looped: endless, ...s, seq: ++overSeq }; log(st, 'sys', `${endless === 'loop' ? 'Your Mine only goes round in a loop' : `You have beaten ${st.beyond} Gauntlet Monsters`}, so your Dig ends here: you keep ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true; }
     }
-    st.digs++; st.hit = null;
+    st.digs++; st.hit = null; delete st.idle;
     st.flags.lastOutcome = undefined; let c = st.mine.shift(); st.known = Math.max(0, st.known - 1);
     if (!c) { c = peekBonus(st); st.bonusNext = null; st.beyond++; log(st, 'dig', `Your Mine is empty — a ${c.name} appears`); }
     else log(st, 'dig', `You dig ${c.name}`);
@@ -626,7 +645,7 @@ const Dig = (() => {
     entry.tapped = true; f.fired.push(entry); f.rollFired.push(entry);
     log(st, 'roll', `You use ${entry.card.name} (${entry.at})${needsFinal(effs) ? ' — it counts the other cards once you have chosen' : ''}`, { card: entry.card.uid });
     if (needsFinal(effs)) f.deferred.push(entry);
-    else for (let k = 0; k < timesE(entry) && !over(st) && st.fight === f; k++) run(st, effs, { src: entry.card, depth: 0, pet: !!entry.pet });
+    else doing(st, entry.card, () => { for (let k = 0; k < timesE(entry) && !over(st) && st.fight === f; k++) run(st, effs, { src: entry.card, depth: 0, pet: !!entry.pet }); });
     if (!over(st) && st.fight === f) fire(st, 'triggers', { n: f.rollFired.length }, 1);
     if (!hold && st.fight === f && !over(st) && f.deferred.length && !eligible(st).length) runDeferred(st);          // no other card can be used any more: "if no other card triggers" is settled
     if (st.fight === f && !over(st) && f.finisher && f.defeat) { discardCons(st, f.finisher); f.finisher = null; }
@@ -656,7 +675,7 @@ const Dig = (() => {
   function useAllDefeat(st) { let n = 0; for (const r of defeatReady(st)) if (useDefeat(st, r.card)) n++; return n; }
   function runDeferred(st) {
     const f = st.fight; const list = f.deferred.splice(0);
-    for (const e of list) { if (over(st)) return; for (let k = 0; k < timesE(e); k++) run(st, compile(e.card).effects, { src: e.card, depth: 0 }); }
+    for (const e of list) { if (over(st)) return; doing(st, e.card, () => { for (let k = 0; k < timesE(e); k++) run(st, compile(e.card).effects, { src: e.card, depth: 0 }); }); }
   }
 
   // ---------------- Consumables ----------------
@@ -917,7 +936,7 @@ const Dig = (() => {
       pending: st.pending && { kind: st.pending.kind, card: refOf(st.pending.card), options: (st.pending.options || []).map(o => ({ kind: o.kind, name: o.name, card: refOf(o.card) })) },
       fight: f && { ...f, monster: refOf(f.monster), finisher: refOf(f.finisher), fired: eu(f.fired), rollFired: eu(f.rollFired), deferred: eu(f.deferred) },
       setCount: st.setCount, beyond: st.beyond, digs: st.digs, monstersDug: st.monstersDug, survived: st.survived, defeated: st.defeated,
-      geodeGems: st.geodeGems, monsterGems: st.monsterGems, panicUsed: st.panicUsed, heart: st.heart, reroll: st.reroll, grit: st.grit, rules: st.rules, board: st.board, pledge: st.pledge, best: st.best, hit: st.hit, boardApplied: !!st.boardApplied };
+      geodeGems: st.geodeGems, monsterGems: st.monsterGems, panicUsed: st.panicUsed, heart: st.heart, reroll: st.reroll, grit: st.grit, rules: st.rules, board: st.board, pledge: st.pledge, best: st.best, hit: st.hit, boardApplied: !!st.boardApplied, ...(st.idle ? { idle: st.idle } : {}) };
   }
   // Rebuild a Dig from save(). Cards are looked up in `all` by id, so one card is one object everywhere it appears.
   function load(all, d) {
@@ -936,7 +955,7 @@ const Dig = (() => {
       pending: d.pending && { kind: d.pending.kind, card: deref(d.pending.card), ...(d.pending.options ? { options: d.pending.options.map(o => ({ kind: o.kind, name: o.name, card: deref(o.card) })) } : {}) },
       fight: null,
       setCount: d.setCount, beyond: d.beyond, digs: d.digs, monstersDug: d.monstersDug, survived: d.survived, defeated: d.defeated,
-      geodeGems: d.geodeGems, monsterGems: d.monsterGems, panicUsed: d.panicUsed, heart: d.heart, reroll: d.reroll, grit: d.grit, rules: d.rules, board: d.board, pledge: d.pledge, best: d.best, hit: d.hit || null, boardApplied: !!d.boardApplied };
+      geodeGems: d.geodeGems, monsterGems: d.monsterGems, panicUsed: d.panicUsed, heart: d.heart, reroll: d.reroll, grit: d.grit, rules: d.rules, board: d.board, pledge: d.pledge, best: d.best, hit: d.hit || null, boardApplied: !!d.boardApplied, ...(d.idle ? { idle: { ...d.idle } } : {}) };
     if (d.fight) { const byUid = u => st.line.find(e => e.card.uid === u); const f = d.fight; st.fight = { ...f, monster: deref(f.monster), finisher: deref(f.finisher), fired: (f.fired || []).map(byUid).filter(Boolean), rollFired: (f.rollFired || []).map(byUid).filter(Boolean), deferred: (f.deferred || []).map(byUid).filter(Boolean) }; }
     for (const k of memo.keys()) uid = Math.max(uid, k + 1);
     return st;

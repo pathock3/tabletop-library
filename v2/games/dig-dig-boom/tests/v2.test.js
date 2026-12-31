@@ -319,6 +319,19 @@ function mineOf(names, o = {}) {          // a Dig whose Mine is these cards, du
 }
 const lineOf = (st, n) => st.line.find(e => e.card.name === n), use = (st, n) => Dig.trigger(st, lineOf(st, n));
 
+test('a card that had nothing to do says why, until the next card is dug; a card that did something says nothing', () => {
+  const why = (names, o) => { const st = mineOf(names, Object.assign({ digs: 1 }, o)); return [(st.idle || {})[st.last.uid], st]; };
+  let [w, st] = why(['Dynamo', 'Geode']); assert.match(w, /Starter Kit/); assert.equal(st.grit, 0);
+  assert.equal(Dig.load(CARDS, JSON.parse(JSON.stringify(Dig.save(st)))).idle[st.last.uid], w, 'kept in a save');
+  Dig.dig(st); assert.equal(st.idle, undefined, 'gone at the next card');
+  assert.match(why(['Med Kit', 'Geode'])[0], /Health is already full/); assert.equal(why(['Med Kit', 'Geode'], { start: { heart: 9 } })[0], undefined);
+  assert.match(why(['Lunchbox'], { start: { heart: 10, grit: 6, reroll: 5 } })[0], /Already full/);
+  for (const n of ['Echo', 'Rewind Tape', 'Wishing Well']) { assert.match(why([n, 'Geode', 'Geode'])[0], /No Immediate card/, n); assert.equal(why([n, 'Geode', 'Geode'], { discard: ['Iron Vein'] })[0], undefined, n + ' with a card to use'); }
+  assert.equal(why(['Wrecking Ball', 'Geode'])[0], undefined);
+  st = mineOf(['Gloop', 'Wrecking Ball'], { digs: 1, dice: [9] }); Dig.roll(st); Dig.triggerAll(st); Dig.face(st); Dig.dig(st); assert.match(st.idle[st.last.uid], /first Monster/);
+  const kit = Dig.start(CARDS, [named('Dynamo')], { seed: 1 }); Dig.dig(kit); assert.equal(kit.grit, 2); assert.equal(kit.idle, undefined, 'Dynamo from the Starter Kit works');
+});
+
 test('Magpie doing an Immediate card in the middle of a battle: the battle and its used cards go on, and "next" means next', () => {
   let st = mineOf(['Magpie', 'Ember Imp', 'Geode', 'Gloop', 'Gloop', 'Spore Cap'], { digs: 2, dice: [8], discard: ['Sneak Attack'] });
   Dig.roll(st); assert.ok(use(st, 'Magpie'));
