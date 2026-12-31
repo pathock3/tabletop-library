@@ -18,20 +18,21 @@ const Bots = (() => {
     return { t: 'declare', n: n5 };
   }
 
-  // ---- Target Practice: which die to keep to have the best chance of a hit
+  // ---- Target Practice: which die to keep to have the best chance of a hit. Hard weighs every roll that may come; playing perfectly wins no more than 52% against it
   function tp(v, seat, level) {
     if (v.phase === 'roll') return { t: 'roll' };
     const cards = G.tp.cards, foe = other(seat), free = i => !v.flipped[foe][i], idxOf = sum => cards.findIndex(c => c.indexOf(sum) >= 0);
     const hits = d => { const i = idxOf(d[0] + d[1]); return i >= 0 && free(i); };
     if (hits(v.dice)) return { t: 'take' };
     if (level === 'easy') return { t: 'reroll', keep: [] };
+    if (level === 'normal') { const some = [0, 1].filter(k => [1, 2, 3, 4, 5, 6].some(n => hits([v.dice[k], n]))); return { t: 'reroll', keep: some.length ? [pick(some)] : [] }; }          // Normal keeps a die that still leaves something to hit, without counting which leaves more
     const val = (left, d) => {          // the chance to end the turn on a hit, rolling well from here
       if (hits(d)) return 1; if (left <= 0) return 0; let best = 0;
       for (const keep of [[], [0], [1]]) { let tot = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) { const nd = [keep.indexOf(0) >= 0 ? d[0] : a, keep.indexOf(1) >= 0 ? d[1] : b]; tot += left - 1 > 0 ? val(left - 1, nd) : (hits(nd) ? 1 : 0); } best = Math.max(best, tot / 36); }
       return best;
     };
     let best = [], bv = -1; for (const keep of [[], [0], [1]]) {
-      let tot = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) { const nd = [keep.indexOf(0) >= 0 ? v.dice[0] : a, keep.indexOf(1) >= 0 ? v.dice[1] : b]; tot += level === 'hard' && v.left - 1 > 0 ? val(v.left - 1, nd) : (hits(nd) ? 1 : 0); }
+      let tot = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) { const nd = [keep.indexOf(0) >= 0 ? v.dice[0] : a, keep.indexOf(1) >= 0 ? v.dice[1] : b]; tot += v.left - 1 > 0 ? val(v.left - 1, nd) : (hits(nd) ? 1 : 0); }
       if (tot > bv + 1e-9) { bv = tot; best = keep; }
     }
     return { t: 'reroll', keep: best };
