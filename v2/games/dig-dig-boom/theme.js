@@ -854,6 +854,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .duel .duelband .pbar .pausebtn { min-height: 52px; }
 .duel .duelname { position: absolute; left: 12px; top: 6px; z-index: 6; display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; color: #fff3d6; opacity: .72; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 .duel .duelname .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); }
+.duel .digging .duelname { top: 1px; padding: 1px 9px 1px 6px; border-radius: 9px; background: #1d1712; opacity: 1; font-size: 13px; }          /* (over the edge of the Drill: whole, on a label of its own) */
 .duelmenu .sm { text-align: center; color: #d9c7a5; font-size: 14px; font-weight: 600; }
 .cmode { font-size: 17px; font-weight: 800; opacity: .75; }
 .namepick { display: flex; flex-direction: column; padding: 0; height: 100%; }
