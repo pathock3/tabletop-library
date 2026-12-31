@@ -995,4 +995,22 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 @media (min-width: 700px) { .modelist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; width: min(1080px, 100%); max-width: none; margin: 6vh auto 24px; } .modebtn { min-height: min(36vh, 300px); padding: 20px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; font-size: 21px; } .modebtn :is(b, .b) { font-size: clamp(26px, 3.4vw, 34px); } .teachbox { min-height: 72px; font-size: 21px; padding: 0 28px; } }
 .shead .back, .cardshead .back, .chip.back { min-height: 52px; font-size: 17px; padding: 0 20px; }
 .gmenu { width: min(460px, 94%); } .gmenu > .t-button { min-height: 58px; font-size: 19px; } .duelmenu { width: min(460px, 90%); }
+/* an iPhone held upright (Claude's overnight review, December 31, 2026): the Drill's tracks run the full width with the Monsters' damage in one row under them, and nothing runs off the edge */
+@media (max-width: 520px) {
+  .play.digging .drill { flex-direction: column; gap: 6px; padding: 9px 10px 9px; }
+  .drill .tracks { flex: none; gap: 5px; } .drill .trow { gap: 4px; } .drill .tlab { width: 32px; height: 40px; } .drill .tlab svg { width: 24px; height: 24px; }
+  .drill .track { gap: 3px; width: calc(var(--col) * var(--n) + 3px * (var(--n) - 1)); } .drill .tbody { --col: calc((100% - 30px) / 11); }
+  .drill .tc { height: 31px; font-size: 16px; border-radius: 7px; } .drill .tc.now :is(b, .b) { width: 36px; height: 36px; margin: -20px 0 0 -18px; font-size: 19px; border-width: 2px; }
+  .drill .mpile { width: auto; flex-direction: row; justify-content: space-between; gap: 6px; } .drill .mpile .h4 { display: none; }
+  .drill .mset { gap: 4px; } .drill .mset .mb { width: 24px; height: 24px; font-size: 14px; } .drill .mset .lad { gap: 2px; } .drill .mset .lad > .t-box { min-width: 25px; height: 30px; font-size: 17px; border-radius: 6px; padding: 0; }
+  .mat .piles { margin-left: auto; }
+  .mat .stack { margin-bottom: 46px; } .pilestrip { top: calc(350px * var(--ca) + 8px); height: 34px; font-size: 14px; border-radius: 8px; }
+  .mat .dicez .action { width: 100%; } .mat .action .astack { flex-direction: row; flex-wrap: wrap; width: 100%; gap: 8px 10px; }
+  .action .astack .chip.useall, .action .astack .takedmg:not(.sure), .action .astack .takedmg.sure { width: calc(50% - 5px); min-width: 0; min-height: 60px; font-size: 21px; } .action .astack .takedmg.sure { font-size: 14px; padding: 6px 8px; } .mat .astack .abtns { width: 100%; }
+  .three { flex-direction: column; gap: 6px; } .t3 { flex-direction: row; padding: 8px 10px; gap: 10px; text-align: left; } .t3 .n { flex: none; width: 24px; height: 24px; font-size: 15px; } .t3 .pic { flex: none; width: 104px; min-height: 0; gap: 4px; } .t3 .para { font-size: 15px; } .t3 .vcells { transform: scale(.72); } .t3 .vbank { font-size: 17px; padding: 6px 12px; } .t3 .vcrown, .t3 .varrow { font-size: 24px; }
+  .fnote { padding: 20px 18px 18px; } .fnote .fbig { font-size: 46px; } .fnote .fwhere { font-size: 20px; } .fnote .frules .ul { font-size: 16px; padding-left: 20px; }
+  .over.boom .h2 { font-size: 92px; } .over .h2 { font-size: 44px; } .over .big { font-size: 34px; } .over .row2 .btn { min-width: 0; font-size: 26px; min-height: 72px; }
+  .panel.playback .foot { flex-wrap: nowrap; gap: 8px; padding-left: 92px; } .panel.playback .lbhelpbtn.t-button { left: 10px; width: 84px; padding: 0 6px; font-size: 15px; } .panel.playback .foot .btn.t-button { flex: 1; padding: 0 4px; font-size: 16px; white-space: nowrap; }
+  .bigboard .bplayers { gap: 6px 16px; } .bigboard .bcap { margin-top: 8px; font-size: 21px; min-height: 0; }
+}
 `;

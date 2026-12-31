@@ -447,7 +447,7 @@ const DigDigBoomTable = (() => {
   // One row or two rows of cards in play, whichever is bigger; too many for the width: they overlap, and the left edge (name, number) stays visible
   function fit(x, n, seps, lying) {
     const room = x.t.measure(x.key('ptable'), x.key('seat')) || { w: x.vw - 40, h: x.vh - 90 }, top = x.t.measure(x.key('drill'), x.key('seat')) || { h: 150 }, gap = 6, w = round(room.w), phone = w < 520;
-    const rest = Math.max(200, round(room.h) - round(top.h) - gap - gap * 2 - 2 - (phone ? 130 : 0)), sep = seps ? 22 : 0, wide = w - 8, below = phone ? 74 : 12; n = Math.max(1, n);
+    const rest = Math.max(200, round(room.h) - round(top.h) - gap - gap * 2 - 2 - (phone ? 170 : 0)), sep = seps ? 22 : 0, wide = w - 8, below = phone ? 74 : 12; n = Math.max(1, n);
     const size = r => { const per = Math.ceil(n / r), lay = Math.ceil(lying / r), over = r === 2 && !phone ? .06 : 0; return Math.min(1.25, (wide - gap * (per - 1) - (r === 1 ? sep : 0)) / (250 * (per - over * (per - 1)) + lay * 30), (rest - below - gap * r) / (350 * (r + 1)), phone ? 1 : (w - 170 - gap * 4) / 750); };          // (170: room for the action zone beside the Mine, the flip spot and the Bank; with two rows the cards may overlap a little sideways)
     const rows = !phone && n > 3 && size(2) > size(1) * 1.05 ? 2 : 1, s = Math.max(.4, size(rows)), per = Math.ceil(n / rows), need = per * 250 * s + Math.ceil(lying / rows) * 30 * s + gap * (per - 1) + (rows === 1 ? sep : 0) - wide;
     return { s: s.toFixed(3), rows, per, over: need > 0 ? `-${Math.ceil(need / Math.max(1, per - 1))}px` : '0px', lap: need > 0 };

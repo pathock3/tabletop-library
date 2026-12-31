@@ -59,6 +59,11 @@ What differs from the screen before it (December 21 to 26):
 - After a note over the Leaderboard's replay is closed, the replay waits its full beat before it goes on.
 - A Playtest you left is still there after a look at New game.
 
+**An iPhone held upright** (Claude's overnight review, December 31, 2026): the end of `theme.js` (`max-width: 520px`) lays the Drill's three tracks
+over the full width with the Monsters' damage in one row under them (the tracks were squeezed into a few pixels), keeps the Bank on the right,
+puts Use all and Take side by side so that nothing grows over the cards, and makes BOOM!, the Leaderboard's buttons and the final round's
+rules fit. The iPad's layout is untouched.
+
 ### Different from v1
 
 - The Escape Bonus is rolled by the engine as the round ends; the tally still shows it when its die lands.
