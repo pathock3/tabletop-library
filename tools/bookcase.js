@@ -31,7 +31,7 @@ const wide = crest(1000, 130, 26, 28, [['Patrick’s Tabletop Library', 500, 89,
 const phone = crest(500, 143, 20, 22, [['Patrick’s', 250, 61, 170, 6], ['Tabletop Library', 250, 109, 376, 14]]);
 
 // the headings over the shelves: straight, in the same letters; h is the height of a line
-const words = Object.fromEntries(new Function(/<script id="data">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(root, 'index.html'), 'utf8'))[1] + '; return LIBRARY;')().shelves.flatMap(s => s.slice(1)).map(t => { const w = Math.round(F.getAdvanceWidth(t, 40)); return [t, { w: w + 4, h: 40, d: lettering(t, w / 2 + 2, 33, w, 0) }]; }));
+const words = Object.fromEntries(new Function(/<script id="data">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(root, 'index.html'), 'utf8'))[1] + '; return LIBRARY;')().shelves.map(s => s[1]).filter(Boolean).map(t => { const w = Math.round(F.getAdvanceWidth(t, 40)); return [t, { w: w + 4, h: 40, d: lettering(t, w / 2 + 2, 33, w, 0) }]; }));
 
 const FILE = path.join(root, 'engine/offline/bookcase.js');
 async function grains() {

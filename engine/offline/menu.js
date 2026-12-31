@@ -27,7 +27,7 @@
   document.head.appendChild(css);
   var bar = document.createElement('div'); bar.className = 'tlm-bar';
 
-  bar.innerHTML = '<button type="button" class="tlm-btn" aria-haspopup="dialog"><b aria-hidden="true">\u2630</b>Menu</button>';
+  bar.innerHTML = '<button type="button" class="tlm-btn tlm-open" aria-haspopup="dialog"><b aria-hidden="true">\u2630</b>Menu</button>';
   document.body.insertBefore(bar, document.body.firstChild);
   var btn = bar.firstChild, back = null;
 

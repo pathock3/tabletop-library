@@ -105,7 +105,8 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `engine/offline/sync-panel.js` | Sync saves in that menu. |
 | `engine/offline/achievements-shelf.js` | Achievements in the library's menu: the two goals over every game, then each game's. And the notes when the library opens: what was already done, and one that names every box new content took the gold or platinum of. |
 | `engine/offline/bookcase.js` | The wood of the library's bookcase, its top with the name on it and its headings. Written by `tools/bookcase.js`. |
-| `engine/offline/shelves.js` | `TL.shelves`: which games stand on which shelf of the library and in what order, and the row of tags and the sort. |
+| `engine/offline/shelves.js` | `TL.shelves`: which games stand on which shelf of the library, and in what order. |
+| `engine/offline/sort-shelf.js` | The button Sort & filter on the shelf, and its panel. |
 | `engine/offline/profiles-shelf.js` | The profile button and list on the shelf. |
 | `engine/offline/page.html` | The old `/offline/` address: sends its links on to the menu. |
 | `engine/sync/client.js` | Save syncing on the device. |

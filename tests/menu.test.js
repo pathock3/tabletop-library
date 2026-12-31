@@ -39,12 +39,12 @@ function open(f, { online = true } = {}) {
 }
 
 test('menu: a panel over the shelf with offline mode and syncing, no profiles and no links; closes by a tap beside it or Escape, and has no X', { skip }, () => {
-  const p = open('index.html'), menu = () => p.$('.tlm-menu'), show = () => { p.$('.tlm-btn').click(); assert.ok(menu()); };
+  const p = open('index.html'), menu = () => p.$('.tlm-menu'), show = () => { p.$('.tlm-open').click(); assert.ok(menu()); };
   assert.equal(menu(), null); show(); assert.ok(p.$('a.box'), 'the shelf is still there under it');
   assert.equal(p.d.querySelectorAll('.tlm-menu a').length, 0); assert.doesNotMatch(menu().textContent, /profile|playing as|engine|Version [12]|beta/i);
   assert.ok(p.$('#offline input[role=switch]')); assert.match(p.$('#sync').textContent, /Sync saves/); assert.equal(p.d.querySelectorAll('#sync button').length, 2);
   p.$('#offline h3').click(); assert.ok(menu(), 'a tap inside leaves it open');
-  assert.equal(p.$('.tlm-x'), null); p.$('.tlm-back').click(); assert.equal(menu(), null); assert.equal(p.d.activeElement, p.$('.tlm-btn'));
+  assert.equal(p.$('.tlm-x'), null); p.$('.tlm-back').click(); assert.equal(menu(), null); assert.equal(p.d.activeElement, p.$('.tlm-open'));
   show(); p.d.dispatchEvent(new p.w.KeyboardEvent('keydown', { key: 'Escape' })); assert.equal(menu(), null);
   p.w.location.hash = '#sync=' + 'a'.repeat(30); p.w.dispatchEvent(new p.w.Event('hashchange')); assert.match(menu().textContent, /Link this device\?/); p.$('.tlm-back').click(); assert.ok(menu(), 'a sync link is not lost by a tap beside it');
   p.close();
@@ -52,7 +52,7 @@ test('menu: a panel over the shelf with offline mode and syncing, no profiles an
 
 test('menu: offline mode says on or off, and how much space it takes', { skip }, () => {
   const p = open('index.html'), g = (key, saved) => ({ key, saved, bytes: 1048576 });
-  p.$('.tlm-btn').click();
+  p.$('.tlm-open').click();
   const M = p.w.TLShelfMenu, text = () => p.$('#offline .tlm-state').textContent, sw = () => p.$('#offline input');
   M.offline({ on: true, shared: 1048576, games: [g('a', true), g('b', false)] }); assert.equal(text(), 'On \u00b7 1 of 2 games saved');
   M.offline({ on: true, shared: 1048576, games: [g('a', true), g('b', true)] }); assert.equal(text(), 'On \u00b7 3.0 MB'); assert.ok(sw().checked && !sw().disabled);

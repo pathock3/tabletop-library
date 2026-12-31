@@ -37,7 +37,7 @@
     document.body.appendChild(back); document.documentElement.style.overflow = 'hidden'; back.firstChild.focus({ preventScroll: true });
     back.addEventListener('click', function (e) { if (e.target === back || e.target.closest('.tlg-done')) close(); });
   }
-  function close() { if (!back) return; back.remove(); back = null; document.documentElement.style.overflow = ''; var b = document.querySelector('.tlm-btn'); if (b) b.focus({ preventScroll: true }); }
+  function close() { if (!back) return; back.remove(); back = null; document.documentElement.style.overflow = ''; var b = document.querySelector('.tlm-open'); if (b) b.focus({ preventScroll: true }); }
   document.addEventListener('keydown', function (e) {
     if (!back) return;
     if (e.key === 'Escape') return close();
