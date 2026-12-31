@@ -2,7 +2,8 @@
 const TreasureBots = (() => {
   const E = TreasureRules, level = id => (v, seat, moves, random) => {
     if (v.phase === 'recess') return moves[0]; if (v.house.step === 'hold') return { move: 'assign', args: { era: E.bestEra(v, seat) } };
-    return TL.house.think(v, seat, moves, { want: E.want(v, seat, v.house.queue[0]), random, sharp: GAME_DATA.sharp[id], bold: (v.seats === 2 ? GAME_DATA.boldTwo : GAME_DATA.bold)[id] });
+    const L = GAME_DATA.campaign[v.camp], ai = L ? L.ai : { sharp: GAME_DATA.sharp[id], bold: (v.seats === 2 ? GAME_DATA.boldTwo : GAME_DATA.bold)[id] };
+    return TL.house.think(v, seat, moves, { want: E.want(v, seat, v.house.queue[0]), random, sharp: ai.sharp, bold: ai.bold });
   };
   return { easy: level('easy'), medium: level('medium'), hard: level('hard') };
 })();

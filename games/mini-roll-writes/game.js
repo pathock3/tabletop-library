@@ -47,6 +47,10 @@ const MiniRollWritesGame = (() => {
       if (g.vs === 'pass' && (o.players || []).length === E.seats(kind)) s.two = true;          // (a seat for each player)
       return s;
     },
+    // the campaign: beat the computer once in each game, at any level, in any order (Patrick, December 31, 2026: "just beat them all once")
+    campaign: { title: 'Campaign', linear: false, levels: Object.keys(G).map(id => ({ id, name: G[id].title })),
+      before: () => (TL.achievements ? TL.achievements.list('mini-roll-writes').filter(a => a.got && a.id.startsWith('hard-')).map(a => a.id.slice(5)) : []),          // (whoever has beaten Hard has beaten the computer)
+      during: s => (E.beatComputer(s.g) ? { beat: s.g.kind } : null) },
     active: s => { if (!s.two) return [0]; const p = E.pending(s.g); return [p ? p.seat : 0]; },
     isOver: () => false,          // (the original's own end panels: Next game, Play again, Other games)
     moves: { act: { anytime: true, run: (s, m, c) => {

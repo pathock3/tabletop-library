@@ -19,11 +19,11 @@ const MiniRollWritesTable = (() => {
   const cfg = { vs: 'cpu', rounds: 3, goal: 0, match: 3 };          // (as chosen last, while the page is open)
   function front(t) {
     if (t.v.kind) return setup(t, t.v.kind);
-    const kept = t.savedGame(), k = kept && kept.state.g && kept.state.g.kind;
+    const L = t.levels(), done = id => L.some(l => l.id === id && l.state === 'beaten'), kept = t.savedGame(), k = kept && kept.state.g && kept.state.g.kind;
     return t.screen([
       t.library('libback'), t.art('hat', [], 'banner'),
-      t.title(D.title), t.text('Five tiny dice games', 'sub'), kept && !kept.over ? btn(t, 'Continue' + (G[k] ? ' ' + G[k].title : ''), { do: 'continue' }, 'gold') : null,
-      t.grid(Object.keys(G).map(id => t.button(null, { look: 'tile', set: { kind: id }, kids: [t.token(E.seats(id) + ' players', 'two'), t.text(G[id].icon, 'ic'), t.box([t.token(G[id].title, 'name'), t.token(G[id].tag, 'tag')], 'words')] })), 'tiles'),
+      t.title(D.title), t.row([t.text(L.every(l => l.state === 'beaten') ? 'You beat the computer in all five!' : 'Beat the computer in all five', 'sub'), t.pips()], { look: 'goal', key: 'goal' }), kept && !kept.over ? btn(t, 'Continue' + (G[k] ? ' ' + G[k].title : ''), { do: 'continue' }, 'gold') : null,
+      t.grid(Object.keys(G).map(id => t.button(null, { look: done(id) ? 'tile done' : 'tile', set: { kind: id }, kids: [done(id) ? t.token('✓ Beaten', 'beat') : null, t.token(E.seats(id) + ' players', 'two'), t.text(G[id].icon, 'ic'), t.box([t.token(G[id].title, 'name'), t.token(G[id].tag, 'tag')], 'words')] })), 'tiles'),
       t.row([btn(t, 'How to play', { open: 'helps' }), btn(t, 'Settings', { do: 'settings' }), t.achievements('btn', { inline: true })], 'asks'), t.credits(),
     ], { look: 'menu', whole: true, grow: 1.35 });
   }
@@ -116,7 +116,7 @@ const MiniRollWritesTable = (() => {
     const party = !lost(s), you = s.players[0], r = E.svReward(you), say = s.vs === 'pass' ? 'Journey over' : you.out ? 'You lose your vote' : r < 0 ? 'No advantage' : r ? 'You win an Idol' : 'You win safety', sub = s.vs === 'pass' || r < 0 ? '' : r ? REWARD(r)[2] : REWARD(r)[1] + '. ' + REWARD(r)[2];
     const side = i => { const q = s.players[i], k = E.svReward(q); return t.box([t.text(name(s, i), 'small'), t.text('🔥 ' + q.flames, 'n'), t.text(q.out ? '💀 Loses the vote'.replace('Loses', name(s, i) === 'You' ? 'You lose' : 'Loses') : k < 0 ? (q.rolls ? 'No advantage' : 'Didn’t play') : REWARD(k)[1], 'small'), k < 0 ? null : t.text(REWARD(k)[2], 'small')], cls('side2', k >= 0 ? 'best' : '')); };
     return t.box([party ? t.box(null, 'rays') : null, t.box([t.text(party ? '🔥' : s.vs === 'pass' || you.out ? '💀' : '🕯️', 'torch'), t.box(say.split(' ').map((word, n) => t.box([...word].map((ch, i) => t.token(ch, { look: 'ch', style: { '--i': n * 6 + i } })), 'word')), 'champion'), sub ? t.text(sub, 'won') : null,
-      t.row(s.players.map((_, i) => side(i)), 'final'), t.box([btn(t, 'Play again', { do: 'again' }, 'gold'), btn(t, 'Other games', { do: 'home' })], 'ends')], 'finale')], { look: cls('cover', party ? 'party big' : 'calmly'), key: 'over' });
+      t.row(s.players.map((_, i) => side(i)), 'final'), progress(t, s), t.box([btn(t, 'Play again', { do: 'again' }, 'gold'), btn(t, 'Other games', { do: 'home' })], 'ends')], 'finale')], { look: cls('cover', party ? 'party big' : 'calmly'), key: 'over' });
   }
 
   // ---------------- Where's the Lie? ----------------
@@ -174,6 +174,8 @@ const MiniRollWritesTable = (() => {
   }
   const due = (t, s) => t.v.hold || (s.kind === 'lie' && s.phase === 'result' && !t.rolling ? lieTold(s) : null);          // (a lie's result waits for the tap, after a reload too)
   const banner = (t, s, h) => t.box([t.text(h.title, 'n'), h.body ? t.text(h.body, 'small') : null, t.text('Tap to continue', 'small faint')], Object.assign({ look: cls('result', h.tone), key: 'result' }, s.kind === 'lie' && s.phase === 'result' ? Object.assign({ also: () => { t.v.hold = null; } }, act({ t: 'continue' })) : { set: { hold: null } }));
+  // against the computer: how far the campaign is, under the result of a game you won
+  const progress = (t, s) => { if (!E.beatComputer(s)) return null; const L = t.levels(), n = L.filter(l => l.state === 'beaten').length; return t.text(n === L.length ? 'You have beaten the computer in all five games!' : `You have beaten the computer in ${n} of the ${L.length} games.`, 'small beaten'); };
   function over(t, s) {
     if (s.kind === 'survivor') return journeyOver(t, s);
     const w = s.winner, match = s.phase === 'matchover', you = s.vs === 'cpu' ? (w === 0 ? 'You win' : 'Computer wins') : name(s, w) + ' wins', wins = s.wins;
@@ -181,7 +183,7 @@ const MiniRollWritesTable = (() => {
     const party = !lost(s), big = match || !(s.opts.match > 1), score = s.kind === 'darts' || s.kind === 'lie' ? s.score : null, side = i => t.box([t.text(name(s, i), 'small'), score ? t.text(String(score[i]), 'n') : null, s.opts.match > 1 ? t.text('⭐'.repeat(wins[i]) || '–', 'stars') : null], cls('side2', i === w ? 'best' : ''));
     return t.box([party ? t.box(null, 'rays') : null, t.box([t.art(party ? 'cup' : 'hat', [], cls('prize', party ? '' : 'calm')),
       t.box(you.split(' ').map((word, n) => t.box([...word].map((ch, i) => t.token(ch, { look: 'ch', style: { '--i': n * 6 + i } })), 'word')), 'champion'), t.text(match ? 'the match!' : 'the game!', 'won'),
-      score || s.opts.match > 1 ? t.row([side(0), side(1)], 'final') : null, t.box([again, btn(t, 'Other games', { do: 'home' })], 'ends')], 'finale')], { look: cls('cover', party ? 'party' : '', big ? 'big' : ''), key: 'over' });
+      score || s.opts.match > 1 ? t.row([side(0), side(1)], 'final') : null, progress(t, s), t.box([again, btn(t, 'Other games', { do: 'home' })], 'ends')], 'finale')], { look: cls('cover', party ? 'party' : '', big ? 'big' : ''), key: 'over' });
   }
   const lost = s => (s.kind === 'survivor' ? !s.players.some((p, i) => (i === 0 || s.vs === 'pass') && E.svReward(p) >= 0) : s.vs === 'cpu' && s.winner !== 0);          // (nothing to celebrate)
   const PARTY = ['#ffe07a', '#ff7a9a', '#6df0d8', '#a08bff', '#ffffff', '#ff9a4a'];
@@ -220,6 +222,6 @@ const MiniRollWritesTable = (() => {
     // once: the computer's level, Teach me and the tips already seen in the original game come along
     carry: ['level', 'teach', 'tips'].map(k => ['look-' + k, 'tabletop-library-mini-roll-writes-' + k]),
     tips: false, sounds: false, endSounds: false, settings: ['sound', 'tips', 'again'],
-    resets: [{ id: 'game' }, { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'The computer’s level, and Teach me as I play', keys: ['look-level', 'look-teach'] }],
+    resets: [{ id: 'campaign', note: 'The games you beat the computer in' }, { id: 'game' }, { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'The computer’s level, and Teach me as I play', keys: ['look-level', 'look-teach'] }],
   };
 })();

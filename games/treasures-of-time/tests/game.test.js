@@ -35,6 +35,11 @@ test('rule: whoever buys the wild card chooses its era before the next auction',
 });
 test('nobody sees the cards of the others, nor what is still to come', () => { const s = start(3), v = G.viewFor(s, 1); assert.ok(v.house.hands[0].every(c => !c) && v.house.hands[1].every(c => c) && v.later.every(c => !c) && v.house.lots.every(c => !c) && v.house.decks.flat().every(c => !c)); });
 test('whole random games at every table size, with out-of-turn taps', () => TL.fuzz(G, { seeds: 1, seats: [2, 3, 4, 5, 6], undo: false }));
+test('the campaign: one rival, more of them in the middle, a duel at the end; only an outright win counts', () => {
+  assert.deepEqual(D.campaign.map(L => L.who.length), [1, 2, 3, 2, 1]);
+  D.campaign.forEach((L, i) => { let s = TL.newGame(G, { seed: 5, seats: L.who.length + 1, ...TL.campaign.start(L) }); assert.equal(s.camp, i); assert.equal(s.seats, L.who.length + 1); const random = TL.random({ rng: 2 }); for (let k = 0; k < 60; k++) { const j = TL.active(G, s)[0]; s = does(s, j, ...(({ move, args }) => [move, args])(TL.bots.choose(G, s, j, L.level, random))); } });
+  const s = TL.newGame(G, { seed: 5, seats: 2, ...TL.campaign.start(D.campaign[0]) }); s.phase = 'over'; s.won = [['egypt-4'], ['egypt-1']]; assert.deepEqual(G.campaignResult(s), { beat: D.campaign[0].id }); s.won.reverse(); assert.deepEqual(G.campaignResult(s), {}); s.won = [['egypt-4'], ['greece-4']]; assert.deepEqual(G.campaignResult(s), {}, 'a shared win beats nobody');
+});
 golden('treasures-of-time', G, { 'the computer in every seat, every level': { seeds: 5, play(seed, note) {
   const n = 2 + seed % 5, lv = i => ['easy', 'medium', 'hard'][(seed + i) % 3], random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: n, seed }); note(s);
   for (let k = 0; k < 6000 && !G.isOver(s); k++) { const i = TL.active(G, s)[0], r = TL.apply(G, s, i, TL.bots.choose(G, s, i, lv(i), random)); assert.ok(r.ok, r.error); s = r.state; note(s); }

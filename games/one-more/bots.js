@@ -63,7 +63,7 @@ const OneMoreBots = (() => {
 
   // ---------------- the choice: 'dig' or 'bank' ----------------
   function decide(v, level) {
-    const L = D.bots[level] || D.bots.medium, c = v.counts, g = c.atRisk;
+    const C = (D.campaign || [])[v.camp], L = C ? C.ai : D.bots[level] || D.bots.medium, c = v.counts, g = c.atRisk;
     if (g <= 0) return 'dig';
     if (c.gemsInDraw <= 0) return 'bank';
     const mine = v.scores[v.me], bestOther = Math.max(0, ...v.scores.filter((x, i) => i !== v.me));

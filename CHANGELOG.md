@@ -1,5 +1,8 @@
 # Changelog
 
+- **Flip Wizard (Patrick, Dec 31):** simpler. Flip as many cards as you can remember, in any order. The arrows, which made you go one way and never back, are now a variant: switch them on under Settings, Variants.
+- **Flip Wizard, GLADIATORS, Treasures of Time and One More… (Patrick, Dec 31):** each has a campaign of five opponents, an easy one first. Everything there was to set, and Play online, is behind Custom game.
+- **Mini Roll & Writes (Patrick, Dec 31):** the main menu shows which of the five games you have beaten the computer in.
 - **Blockzilla (Patrick, Dec 31):** a campaign. Five monsters, each on its own board, from Nibbles on a small one to Blockzilla itself. Beat one to meet the next. The main menu is simpler: everything there was to set, and Play online, is behind Custom game.
 - **Torn Treasure (Patrick, Dec 31):** Rosa, the third opponent, is easier too, so she is no longer a big jump after the second.
 - **Torn Treasure (Patrick, Dec 31):** the first two opponents are easier. Pip is now one to beat in your first game or two, and Captain Barnaby Gull plays the way Pip used to.

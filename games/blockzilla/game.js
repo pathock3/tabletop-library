@@ -10,8 +10,7 @@ const BlockzillaGame = (() => {
     table: BlockzillaTable,
     help: 'Take turns placing pieces on any empty space. They need not touch each other.\n\nWhen all the pieces are placed, whoever has the largest connected area wins. Corners do not connect. A tie goes to the second largest area, and so on.\n\nWhoever goes first places fewer pieces on their first turn.',
     setup: o => E.setup(o),
-    campaign: { title: 'Campaign', linear: true, levels: D.campaign.map((l, i) => ({ id: l.id, name: l.name, blurb: l.what, index: i })) },
-    campaignResult: s => { const W = E.winners(s); return s.camp !== undefined && W.length === 1 && W[0] === 0 ? { beat: D.campaign[s.camp].id } : {}; },          // (a tie beats nobody)
+    ...TL.campaign.ladder(D.campaign, E.winners),
     moves: { place: (s, m, c) => E.place(s, m.cell, c.seat), next: { anytime: true, run: s => E.next(s) } },
     legalMoves: (s, seat) => (s.phase === 'scored' ? (s.people.includes(seat) ? [{ move: 'next', ui: { tap: 'next' } }] : []) : s.phase === 'play' && seat === s.turn ? E.open(s).map(cell => ({ move: 'place', args: { cell } })) : []),
     active: s => (s.phase === 'over' ? [] : s.phase === 'scored' ? s.people.slice() : [s.turn]),

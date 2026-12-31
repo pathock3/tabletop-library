@@ -16,7 +16,7 @@ const start = (options = {}) => TL.newGame(G, { seats: 2, seed: 4, players: peop
 const dealt = o => does(does(start(o), 0, 'ready'), 1, 'ready');
 // a grid made for a test: rows of letters (s w f p), and the pairs in this order
 const L = { w: 'sword', W: 'sword2', b: 'fireball', B: 'fireball2', s: 'shield', S: 'shield2', f: 'force', F: 'force2' };
-function lay(rows0, rows1, pairs) { const s = does(does(dealt(), 0, 'ready'), 1, 'ready'), n = {}; s.grid = [rows0, rows1].map(r => [...r.join('')].map(c => L[c] + '#' + (n[c] = (n[c] || 0) + 1))); s.pairs = pairs.map(([symbol, arrow]) => ({ symbol, arrow })); return s; }
+function lay(rows0, rows1, pairs, o) { const s = does(does(dealt(o), 0, 'ready'), 1, 'ready'), n = {}; s.grid = [rows0, rows1].map(r => [...r.join('')].map(c => L[c] + '#' + (n[c] = (n[c] || 0) + 1))); s.pairs = pairs.map(([symbol, arrow]) => (o && o.arrows ? { symbol, arrow } : { symbol })); return s; }
 const plain = ['wwwww', 'bbbbb', 'sssss', 'fffff', 'wbsfw'], way = [['sword', 'right'], ['fireball', 'down'], ['shield', 'left'], ['force', 'up']];
 const pass = s => { for (const i of [0, 1]) if (s.phase === 'flip' && !s.done[i]) s = does(s, i, 'done'); return s; };
 
@@ -25,9 +25,14 @@ test('rule: when both are ready, 25 of the 42 are dealt to each; the time, or bo
   let s = start(); s = does(s, 1, 'ready'); assert.equal(s.phase, 'ready'); no(s, 1, 'ready', {}, /waiting/); s = does(s, 0, 'ready'); assert.equal(s.phase, 'memorise'); assert.deepEqual(s.grid.map(g => g.length), [25, 25]);
   assert.equal(does(s, 0, 'time').phase, 'flip'); no(s, 0, 'flip', { i: 0 }, /not now/); s = does(does(s, 0, 'ready'), 1, 'ready'); assert.equal(s.phase, 'flip'); no(s, 0, 'time', {}, /not now/);
 });
-test('rule: four pairs a round, each symbol and each arrow once, not shown until the cards are down', () => { const s = dealt(); assert.deepEqual(G.viewFor(s, 0).pairs, []); assert.equal(G.viewFor(does(s, 0, 'time'), 0).pairs.length, 4); assert.equal(new Set(s.pairs.map(p => p.symbol)).size, 4); assert.equal(new Set(s.pairs.map(p => p.arrow)).size, 4); });
-test('rule: along the arrow and never back; a wrong card stops you, and turns down again', () => {
-  let s = lay(plain, plain, way); s = does(s, 0, 'flip', { i: 1 }); no(s, 0, 'flip', { i: 0 }, /back/); assert.ok(s.up[0][1]); no(s, 0, 'flip', { i: 1 }, /up/);
+test('rule: four symbols a round, each once, in any order over the grid; a wrong card stops you', () => {
+  const q = dealt(); assert.deepEqual(q.pairs.map(p => p.symbol).sort(), ['fireball', 'force', 'shield', 'sword']); assert.ok(q.pairs.every(p => !p.arrow)); assert.equal(q.cfg.arrows, false);
+  let s = lay(plain, plain, way); s = does(s, 0, 'flip', { i: 4 }); s = does(s, 0, 'flip', { i: 20 }); s = does(s, 0, 'flip', { i: 0 }); assert.deepEqual(Object.keys(s.up[0]), ['0', '4', '20']); assert.equal(G.legalMoves(s, 0).length, 1 + 22);
+  s = does(s, 0, 'flip', { i: 6 }); assert.ok(s.done[0]); no(s, 0, 'flip', { i: 2 }, /done/);
+});
+test('variant arrows: four pairs a round, each symbol and each arrow once, not shown until the cards are down', () => { const s = dealt({ arrows: true }); assert.deepEqual(G.viewFor(s, 0).pairs, []); assert.equal(G.viewFor(does(s, 0, 'time'), 0).pairs.length, 4); assert.equal(new Set(s.pairs.map(p => p.symbol)).size, 4); assert.equal(new Set(s.pairs.map(p => p.arrow)).size, 4); });
+test('variant arrows: along the arrow and never back; a wrong card stops you, and turns down again', () => {
+  let s = lay(plain, plain, way, { arrows: true }); s = does(s, 0, 'flip', { i: 1 }); no(s, 0, 'flip', { i: 0 }, /back/); assert.ok(s.up[0][1]); no(s, 0, 'flip', { i: 1 }, /up/);
   s = does(s, 0, 'flip', { i: 6 }); assert.equal(s.wrong[0], 6); assert.ok(s.done[0]); assert.ok(!s.up[0][6]); no(s, 0, 'flip', { i: 2 }, /done/);
   s = does(s, 1, 'done'); assert.equal(s.k, 1); s = does(s, 0, 'flip', { i: 5 }); assert.equal(s.wrong[0], null); assert.deepEqual(Object.keys(s.up[0]), ['1', '5']);
   assert.deepEqual(['right', 'left', 'down', 'up'].map(a => E.lineOf(7, a)), [2, 2, 1, 3]);
@@ -56,17 +61,25 @@ test('a friend who takes the computer\'s place still says when they are ready', 
   let s = TL.newGame(G, { seats: 2, seed: 2, players: [{ kind: 'human' }, { kind: 'bot', level: 'easy' }] }); s = does(s, 1, 'ready'); s = does(s, 1, '_seat', { seat: 1, person: true, name: 'Emily' }); assert.deepEqual(s.ready, [false, false]); assert.deepEqual(s.bots, [false, false]); s = does(s, 1, '_seat', { seat: 1, person: false }); assert.ok(s.bots[1]);
 });
 test('whole random games, with out-of-turn taps', () => TL.fuzz(G, { seeds: 4, seats: [2], undo: false }));
+test('variant arrows: whole random games', () => TL.fuzz(G, { seeds: 3, seats: [2], undo: false, options: { arrows: true } }));
+test('a game begun before the arrows were a variant goes on with them', () => { let s = start(); delete s.cfg.arrows; s = does(does(s, 0, 'ready'), 1, 'ready'); assert.ok(s.pairs.every(p => p.arrow)); });
 test('a tap meant for the cards that were just there does nothing: no card is turned and no symbol skipped in the first moment', { skip }, async () => {
   const p = await page('flip-wizard'), g = () => JSON.parse(p.w.localStorage.getItem('tl2-flip-wizard-game')).state, card = i => p.d.querySelectorAll('.near .t-card')[i];
   try {
-    tap(p, button(p, /^Play$/)); await later(60); tap(p, button(p, /^Deal/)); for (let i = 0; i < 40 && g().phase !== 'memorise'; i++) await later(50);
+    tap(p, button(p, /^Custom game/)); tap(p, button(p, /^Play$/)); await later(60); tap(p, button(p, /^Deal/)); for (let i = 0; i < 40 && g().phase !== 'memorise'; i++) await later(50);
     tap(p, button(p, /^I am ready$/)); tap(p, button(p, /^Tap again/)); for (let i = 0; i < 40 && g().phase !== 'flip'; i++) await later(50);
     const seen = () => Object.keys(g().up[0]).length + (g().wrong[0] !== null); card(12).dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true })); tap(p, card(12)); tap(p, button(p, /^Done with these$/)); assert.equal(seen(), 0); assert.equal(g().done[0], false);
     await later(1100); tap(p, button(p, /^Done with these$/)); assert.ok(g().done[0] || g().k === 1); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 test('the computer flips faster once the other wizard only waits', () => { assert.ok(G.botWait({ phase: 'flip', done: [true, false] }, 1) < G.botWait({ phase: 'flip', done: [false, false] }, 1)); });
+test('the campaign: a small grid first, and the same grid with a better memory after that', () => {
+  const camp = i => TL.newGame(G, { seed: 5, ...TL.campaign.start(D.campaign[i]) });
+  D.campaign.forEach((L, i) => { let s = camp(i); assert.equal(s.camp, i); assert.deepEqual(s.hp, [L.health, L.health]); s = does(does(s, 0, 'ready'), 1, 'ready'); assert.deepEqual(s.grid.map(g => g.length), [L.grid ** 2, L.grid ** 2]); if (i) assert.ok(L.ai.knows > D.campaign[i - 1].ai.knows && L.grid >= D.campaign[i - 1].grid); });
+  let s = does(does(camp(0), 0, 'ready'), 1, 'ready'); s = does(s, 0, 'time'); no(s, 0, 'flip', { i: 9 }, /not now/); assert.deepEqual(['right', 'left', 'down', 'up'].map(a => E.lineOf(5, a, 3)), [2, 0, 1, 1]);
+  s.phase = 'over'; s.hp = [4, 0]; assert.deepEqual(G.campaignResult(s), { beat: 'apprentice' }); s.hp = [0, 0]; assert.deepEqual(G.campaignResult(s), {}); assert.deepEqual(G.campaignResult(Object.assign(start(), { phase: 'over', hp: [4, 0] })), {});
+});
 golden('flip-wizard', G, { 'two computer wizards, every level': { seeds: 4, play(seed, note) {
-  const players = [{ kind: 'bot', level: ['easy', 'medium', 'hard'][seed % 3] }, { kind: 'bot', level: 'medium' }], random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: 2, seed, players, options: { handicap: [seed, 0] } }); note(s);
+  const players = [{ kind: 'bot', level: ['easy', 'medium', 'hard'][seed % 3] }, { kind: 'bot', level: 'medium' }], random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: 2, seed, players, options: { handicap: [seed, 0], arrows: seed === 2 } }); note(s);
   for (let n = 0; n < 4000 && !G.isOver(s); n++) { const A = TL.active(G, s), i = A[n % A.length], r = TL.apply(G, s, i, TL.bots.choose(G, s, i, players[i].level, random)); assert.ok(r.ok, r.error); s = r.state; note(s); }
 } } });

@@ -13,6 +13,7 @@ Patrick: "default to if we're making a new setting for a game. If it makes sense
 - A game lists its rows in `table.settings` or `game.settings`, shared and its own mixed, **in whatever order suits that game**. A shared row it leaves out is added at the end, so a new one reaches every game. Reset game data always comes last.
 - Every game shows the Sound row: every touch is heard (`spec/sound.md`).
 - A setting that is a rule of the next game is a row with `option: 'name'`: `setup` gets it as `o.options.name`, read afresh for every new game. One More…'s 1-gem start is `{ use: 'headStart', key, label, note }`; another game's head start for the second player is the same row and a line in its `setup`.
+- **Variants** are other ways to play that Patrick wants to switch on and off in playtests (December 31, 2026): `variants: [{ id, label, note }]` in the game. The engine lists them under **Variants** in Settings, off at first; `setup` gets `o.options[id]`, a screen asks `t.variant(id)`. They count from the next game on, campaign games too. A rule he takes out but may want back becomes one (Flip Wizard's arrows).
 
 ## Reset game data
 

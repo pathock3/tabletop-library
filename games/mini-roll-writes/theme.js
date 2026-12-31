@@ -169,4 +169,6 @@ h1, h2, h3 { font-family: var(--serif); }
 .btn.play { min-width: 300px; min-height: 76px; font-size: 28px; } .chip { min-height: 54px; }
 .t-sheet > .btn.gold { width: 100%; max-width: 360px; align-self: center; }
 .t-row.asks { display: flex; gap: 12px; justify-content: center; }
+.menu .goal { display: flex; align-items: center; justify-content: center; gap: 14px; margin: -4px 0 4px; } .menu .goal .sub { margin: 0; } .menu .t-pips { color: var(--gold); } .tile.done { border-color: var(--gold); } .tile .beat { position: absolute; top: 8px; left: 12px; font-size: 14px; font-weight: 800; color: #8ff0a4; } .finale .beaten { font-weight: 700; }
+@media (max-width: 520px) { .tile .beat { left: auto; right: 10px; top: 26px; } }
 `;

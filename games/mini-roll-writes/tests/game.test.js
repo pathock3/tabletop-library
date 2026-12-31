@@ -17,6 +17,12 @@ test('the pieces: every sheet and die, and pieces.csv matches', () => {
 });
 
 const KINDS = ['darts', 'ship', 'lie', 'tp'];
+test('the campaign: beat the computer once in each game; a win against a person does not count, and a first win in a match does', () => {
+  const E = vm.runInThisContext('Engine'), g = (kind, x) => Object.assign({ kind, vs: 'cpu', phase: 'gameover', winner: 0 }, x), D = G.campaign.during;
+  assert.deepEqual(G.campaign.levels.map(l => l.id).sort(), ['darts', 'lie', 'ship', 'survivor', 'tp']); assert.equal(G.campaign.linear, false);
+  for (const kind of ['darts', 'ship', 'lie', 'tp']) { assert.deepEqual(D({ g: g(kind) }), { beat: kind }); for (const x of [{ vs: 'human' }, { winner: 1 }, { phase: 'play' }]) assert.equal(D({ g: g(kind, x) }), null); }
+  const p = flames => ({ flames, out: false }), sv = (...f) => D({ g: g('survivor', { winner: undefined, players: f.map(p) }) }); assert.deepEqual(sv(12, 0, 0), { beat: 'survivor' }); assert.equal(sv(12, 12, 0), null); assert.equal(sv(0, 0, 0), null);
+});
 golden('mini-roll-writes', G, {
   'the Survivor Dice Game, against the computer and pass and play': { seeds: 12, play(seed, note) {
     const B = vm.runInThisContext('Bots'); let s = TL.newGame(G, { seed, options: { kind: 'survivor', o: { vs: seed % 2 ? 'cpu' : 'pass', level: ['easy', 'normal', 'hard'][seed % 3] } } }), k = 0; note(s);
@@ -130,7 +136,7 @@ test('what the screen says is good English for You and for the Computer; while t
   for (const kind of [...KINDS, 'survivor']) for (let seed = 1; seed <= 2; seed++) {
     let s = TL.newGame(G, { seed, options: { kind, o: { vs: 'cpu', level: 'normal', match: 3 } } });
     for (let k = 0; k < 120; k++) {
-      const v = Object.assign(G.table.vars(), { viewer: 0 }), t = new Proxy({ view: G.viewFor(s, 0), v, own: -1, before: null, rolling: false, mine: [0], drives: true }, { get: (o, x) => (x in o ? o[x] : part) }), see = () => { const text = part(G.table.screen(t)); said.add(text); return text; };
+      const v = Object.assign(G.table.vars(), { viewer: 0 }), t = new Proxy({ view: G.viewFor(s, 0), v, own: -1, before: null, rolling: false, mine: [0], drives: true }, { get: (o, x) => (x in o ? o[x] : x === 'levels' ? () => [] : part) }), see = () => { const text = part(G.table.screen(t)); said.add(text); return text; };
       const text = see(); if (kind === 'ship' && s.g.phase === 'setup' && s.g.targets[0]) { assert.match(text, /Computer is hiding/); assert.doesNotMatch(text, /Hide them/); }
       const was = s, a = s.g.phase === 'gameover' ? { t: 'nextgame' } : B.step(s.g, null, true); if (!a) break;
       s = TL.apply(G, s, 0, { move: 'act', args: { a } }).state; t.view = G.viewFor(s, 0); G.table.landed(t, { args: { a } }, was); see();

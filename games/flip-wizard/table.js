@@ -14,25 +14,25 @@ const FlipWizardTable = (() => {
   // ---------------- the grid ----------------
   function card(t, i, seat, small) {
     const v = t.view, c = v.grid[seat][i], mine = !small && seat === t.me, study = v.phase === 'memorise' && mine, hid = study && t.v.hid[i], up = !!c && !hid, P0 = v.pairs[v.k], flip = v.phase === 'flip' && mine && !v.done[seat];
-    const past = v.phase === 'flip' && mine && P0 && !v.up[seat][i] && v.wrong[seat] !== i && E.lineOf(i, P0.arrow) < v.line[seat], good = v.up[seat][i], bad = v.wrong[seat] === i;
+    const past = v.phase === 'flip' && mine && P0 && P0.arrow && !v.up[seat][i] && v.wrong[seat] !== i && E.lineOf(i, P0.arrow, E.size(v)) < v.line[seat], good = v.up[seat][i], bad = v.wrong[seat] === i;
     return t.card(null, Object.assign({ front: { pic: c ? mark(t, E.symbolOf(c), '', E.worth(c) === 2) : null, two: c && E.worth(c) === 2 ? '×2' : null }, back: { star: '✦' }, up, key: (small ? 's' : 'c') + seat + '-' + i, style: c ? { '--c': Y[E.symbolOf(c)].dark } : {}, look: [small ? 'small' : '', seat ? 'day' : 'nite', good ? 'good' : '', bad ? 'bad' : '', past ? 'past' : '', v.phase === 'battle' || v.phase === 'over' ? (good ? '' : 'spent') : ''].filter(Boolean).join(' '), label: up ? Y[E.symbolOf(c)].one : 'A card, face down' },
-      study && !v.ready[seat] ? { quick: true, run: t => { t.v.hid = Object.assign({}, t.v.hid, { [i]: !t.v.hid[i] }); } } : flip && !early(t) ? { quick: true, tap: 'c-' + i, why: v.up[seat][i] ? undefined : 'You cannot go back' } : {}));
+      study && !v.ready[seat] ? { quick: true, run: t => { t.v.hid = Object.assign({}, t.v.hid, { [i]: !t.v.hid[i] }); } } : flip && !early(t) ? { quick: true, tap: 'c-' + i, why: v.up[seat][i] || !P0.arrow ? undefined : 'You cannot go back' } : {}));
   }
-  const grid = (t, seat, small) => t.box(t.grid(Array.from({ length: E.N * E.N }, (_, i) => card(t, i, seat, small)), 'cards'), { look: small ? 'far' : 'near', key: (small ? 'far' : 'near') + v5(t), fit: { cols: 5, lines: 5, gap: small ? 3 : 7, tall: 1, wide: 1.25, max: small ? 40 : 170 } });
+  const grid = (t, seat, small) => t.box(t.grid(Array.from({ length: E.size(t.view) ** 2 }, (_, i) => card(t, i, seat, small)), { look: 'cards', style: { '--n': E.size(t.view) } }), { look: small ? 'far' : 'near', key: (small ? 'far' : 'near') + v5(t), fit: { cols: E.size(t.view), lines: E.size(t.view), gap: small ? 3 : 7, tall: 1, wide: 1.25, max: small ? 40 : 170 } });
   const v5 = t => t.view.round;
 
   // ---------------- what stands around it ----------------
   function health(t, seat) {
     const v = t.view, h = v.hp[seat], d = v.report ? v.report.change[seat] : 0;
-    return t.col([t.row([t.text(`**${t.names[seat]}**`, 'who'), d ? t.text((d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? 'up' : 'hurt') : null, t.count(Math.max(h, h), { key: 'hp-' + seat, down: true, look: 'hp', step: 60 })], 'line'), t.gauge(h / D.health, { colour: h > D.health / 2 ? '#5fd68a' : h > D.health / 4 ? '#f2b63c' : '#ef5a4a' })], { look: 'health' + (seat ? ' day' : ' nite'), key: 'health-' + seat });
+    return t.col([t.row([t.text(`**${t.names[seat]}**`, 'who'), d ? t.text((d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? 'up' : 'hurt') : null, t.count(Math.max(h, h), { key: 'hp-' + seat, down: true, look: 'hp', step: 60 })], 'line'), t.gauge(h / E.health(v), { colour: h > E.health(v) / 2 ? '#5fd68a' : h > E.health(v) / 4 ? '#f2b63c' : '#ef5a4a' })], { look: 'health' + (seat ? ' day' : ' nite'), key: 'health-' + seat });
   }
-  // the four pairs of this round: which symbol, and which way
-  const pairs = t => { const v = t.view; return t.row(v.pairs.map((p, i) => t.col([mark(t, p.symbol, 'sym'), t.art('pointer', [p.arrow], 'arr')], { look: 'pair' + (v.phase === 'flip' && i === v.k ? ' now' : i < v.k ? ' gone' : ''), key: 'pair-' + i, label: `${Y[p.symbol].name}, going ${p.arrow}` })), 'pairs'); };
+  // the four symbols of this round, and with the variant 'arrows' which way
+  const pairs = t => { const v = t.view; return t.row(v.pairs.map((p, i) => t.col([mark(t, p.symbol, 'sym'), p.arrow ? t.art('pointer', [p.arrow], 'arr') : null], { look: 'pair' + (v.phase === 'flip' && i === v.k ? ' now' : i < v.k ? ' gone' : ''), key: 'pair-' + i, label: Y[p.symbol].name + (p.arrow ? `, going ${p.arrow}` : '') })), 'pairs'); };
   const left = t => Math.max(0, Math.ceil(t.view.cfg.secs - (t.v.clock || 0)));
   function status(t) {
-    const v = t.view, foe = t.names[other(t)], p = v.pairs[v.k], a = p && D.arrows[p.arrow];
+    const v = t.view, foe = t.names[other(t)], p = v.pairs[v.k], a = p && p.arrow && D.arrows[p.arrow];
     if (v.phase === 'memorise') return v.ready[t.me] ? t.text(`Waiting for ${foe}…`, 'status') : t.text('**Memorise your cards.** Tap one to test yourself.', 'status');
-    if (v.phase === 'flip' && !v.done[t.me]) return t.text(`${v.wrong[t.me] !== null ? '**Wrong card!** Now' : 'Flip'} **${Y[p.symbol].name.toLowerCase()}**, ${a.by} by ${a.by}, going **${a.name}**.`, 'status');
+    if (v.phase === 'flip' && !v.done[t.me]) return t.text(`${v.wrong[t.me] !== null ? '**Wrong card!** Now' : 'Flip'} **${Y[p.symbol].name.toLowerCase()}**${a ? `, ${a.by} by ${a.by}, going **${a.name}**.` : ': all you remember.'}`, 'status');
     if (v.phase === 'flip') return t.text(v.wrong[t.me] !== null ? `Wrong card! Waiting for ${foe}…` : `Waiting for ${foe}…`, 'status' + (v.wrong[t.me] !== null ? ' oops' : ''));
     return null;
   }
@@ -50,16 +50,16 @@ const FlipWizardTable = (() => {
       const who = x.hurt !== null ? n(x.hurt) : x.heals !== undefined ? n(x.heals) : '', what = x.hurt !== null ? t.text(`${who} −${x.n}`, 'hurt') : x.heals !== undefined ? t.text(`${who} +${x.n}`, 'up') : t.text('blocked', 'even');
       return t.row([t.row([t.text(String(x.a), 'n'), mark(t, x.hit, 'sm')], 'side' + (x.seat ? ' day' : ' nite')), t.text('against', 'vs'), t.row([t.text(String(x.b), 'n'), mark(t, x.stop, 'sm')], 'side' + (x.seat ? ' nite' : ' day')), what], 'clash');
     };
-    const title = !over ? `Round ${v.round}` : W < 0 ? 'Both wizards lose' : says(n(W), 'win!', 'wins!');
-    const next = E.nextHandicap(v), note = !over ? null : W < 0 ? (v.hp[0] === v.hp[1] ? null : `${n(v.hp[0] < v.hp[1] ? 0 : 1)} lost most.`) : next[W] ? `Next game, ${n(W) === 'You' ? 'you start' : n(W) + ' starts'} with ${D.health - next[W]} health.` : null;
+    const L = D.campaign[v.camp], on = L && over && t.onward(D.campaign, v.camp, { won: W === 0, go: against }), title = !over ? `Round ${v.round}` : on && on.title ? on.title : W < 0 ? 'Both wizards lose' : says(n(W), 'win!', 'wins!');
+    const next = E.nextHandicap(v), note = !over ? null : W < 0 ? (v.hp[0] === v.hp[1] ? null : `${n(v.hp[0] < v.hp[1] ? 0 : 1)} lost most.`) : !L && next[W] ? `Next game, ${n(W) === 'You' ? 'you start' : n(W) + ' starts'} with ${D.health - next[W]} health.` : null;
     return t.col([t.title(title, 'big'), t.col(R.lines.slice().sort((a, b) => (a.seat === me ? 0 : 1) - (b.seat === me ? 0 : 1)).map(line), 'clashes'), note ? t.text(note, 'note') : null,
-      over ? t.row([t.button('Play again', { look: 'go', go: again(t) }), t.button('Main menu', { do: 'home' })], 'ends')
+      over ? t.row(on ? on.buttons : [t.button('Play again', { look: 'go', go: again(t) }), t.button('Main menu', { do: 'home' })], 'ends')
         : t.button(v.ready[me] ? `Waiting for ${n(1 - me)}…` : 'Next round', { look: 'go main', tap: early(t) ? undefined : 'ready', key: 'main', off: v.ready[me] })], { look: 'battle', key: 'battle' });
   }
   function screen(t) {
     const v = t.view, wide = t.W > t.H * 1.1, two = face(t), busy = v.phase === 'memorise' || v.phase === 'flip';
     const top = t.bar([t.menuButton('menu'), health(t, t.me), health(t, other(t))]);
-    if (v.phase === 'ready') return t.screen([top, t.col([t.title('Ready?', 'big'), t.text(`You have ${v.cfg.secs} seconds to memorise 25 cards.`, 'status'), t.button(v.ready[t.me] ? `Waiting for ${t.names[other(t)]}…` : 'Deal the cards', { look: 'go main', tap: 'ready', off: v.ready[t.me] })], 'middle')], 'play');
+    if (v.phase === 'ready') return t.screen([top, t.col([t.title('Ready?', 'big'), t.text(`You have ${v.cfg.secs} seconds to memorise ${E.size(v) ** 2} cards.`, 'status'), t.button(v.ready[t.me] ? `Waiting for ${t.names[other(t)]}…` : 'Deal the cards', { look: 'go main', tap: 'ready', off: v.ready[t.me] })], 'middle')], 'play');
     if (!busy) return t.screen(wide ? [t.row([grid(t, t.me), t.col([top, battle(t)], 'beside')], 'across')] : [top, two && t.H < 560 ? null : grid(t, t.me), battle(t)], 'play' + (wide ? ' wide' : ''));
     const info = [v.phase === 'flip' ? pairs(t) : null, v.phase === 'memorise' ? clock(t) : null, status(t), two ? null : grid(t, other(t), true), action(t)];
     return t.screen(wide ? [t.row([grid(t, t.me), t.col([top].concat(info), 'beside')], 'across')]
@@ -69,40 +69,51 @@ const FlipWizardTable = (() => {
   // ---------------- the main menu ----------------
   function choices(t) { const k = t.keep('choices', {}) || {}; return Object.assign({ who: k.who === 'two' ? 'two' : 'one', level: LEVELS.some(([id]) => id === k.level) ? k.level : 'medium' }, { secs: E.clean(k).secs, keep: E.clean(k).keep }); }
   const people = c => (c.who === 'two' ? [{ kind: 'human', name: 'Night' }, { kind: 'human', name: 'Day' }] : [{ kind: 'human', name: 'You' }, { kind: 'bot', level: c.level, name: 'Wizard' }]);
-  const start = t => { const c = choices(t); return { players: people(c), split: c.who === 'two', options: { secs: c.secs, keep: c.keep } }; };
+  const against = L => TL.campaign.start(L);
+  const start = t => (t.view && D.campaign[t.view.camp] ? against(D.campaign[t.view.camp]) : custom(t));          // (the same game again: this wizard, or the custom game)
+  const custom = t => { const c = choices(t); return { players: people(c), split: c.who === 'two', options: { secs: c.secs, keep: c.keep } }; };
   const again = t => ({ split: face(t), options: { secs: t.view.cfg.secs, keep: t.view.cfg.keep, handicap: E.nextHandicap(t.view) } });
+  const HATS = [['#7fc97a', 0], ['#ef7fb0', 1], ['#e0713a', 2], ['#4fa3e0', 3], ['#8f5bf0', 4]];
   function front(t) {
-    const c = choices(t), kept = t.savedGame(), going = !!kept && !kept.over, set = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) });
+    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ line: 'Beat a wizard to meet the next one.', done: 'You have beaten every wizard.', start: l => against(D.campaign[l.index]),
+      art: l => t.art('wizard', HATS[l.index]), note: l => { const L = D.campaign[l.index]; return `${L.grid * L.grid} cards · ${L.secs} seconds · ${L.health} health`; } }), 'campaign');
+    if (t.v.page === 'custom') return setUp(t);
     return t.screen([
       t.library('back'), t.box([t.art('cover', [], 'cover'), t.title('Flip **Wizard**', 'logo')], 'scene'),
       t.text('Memorise your spells. Flip them fast. Outwit the other wizard.', 'tagline'),
+      t.col(t.openers({ note: 'Two people, any level, online' }).concat(t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two')), 'stack'),
+      t.credits(),
+    ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
+  }
+  function setUp(t) {
+    const c = choices(t), set = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) });
+    return t.paged([
+      t.head('Custom game'),
       t.col([
         t.choice(c.who, [['one', 'Against the computer'], ['two', 'Two people, face to face']], who => set({ who })),
         c.who === 'one' ? t.choice(c.level, LEVELS, level => set({ level })) : null,
         t.text('Time to memorise', 'label'), t.choice(c.secs, D.secs.map(n => [n, n + ' seconds']), secs => set({ secs })),
         t.text('Handicap: whoever wins starts the next game with less health', 'label'), t.choice(c.keep, [[true, 'On'], [false, 'Off']], keep => set({ keep })),
-        going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
-        t.button('Play', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: going ? 'Tap again for a new game' : undefined }),
-        t.button('Play online', { look: 'big', do: 'versus', confirm: going ? 'Tap again for a new game' : undefined }),
-        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
+        t.button('Play', { look: 'big go', go: custom(t), confirm: t.again() }),
+        t.button('Play online', { look: 'big', do: 'versus', confirm: t.again() }),
       ], 'stack'),
-      t.credits(),
-    ], { look: 'front', whole: true, grow: 1.4 });
+    ], 'custom');
   }
+  // a wizard of the campaign: a hat in their colour, and a beard that grows with what they know
+  const wizard = (c, k) => `<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#1a1330" stroke-width="4" stroke-linejoin="round">${k ? `<path d="M${30 - k} 56Q${26 - k} ${72 + k * 4} 50 ${74 + k * 5.5}Q${74 + k} ${72 + k * 4} ${70 + k} 56Z" fill="${['', '#8a4b2a', '#3a2a2a', '#b9b3c9', '#fff'][k]}"/>` : ''}<circle cx="50" cy="54" r="21" fill="${['#ffd9b0', '#c98a5a', '#f2c79a', '#8d5a3a', '#f0d2b8'][k]}"/><path d="M14 46Q50 60 86 46Q70 38 66 34L${56 + k * 2} 4L34 34Q30 38 14 46Z" fill="${c}"/></g><g fill="#1a1330"><circle cx="42" cy="58" r="3.4"/><circle cx="58" cy="58" r="3.4"/></g><path d="${k === 4 ? 'M35 51L46 55M65 51L54 55' : ''}M43 ${k ? 67 : 66}Q50 ${k === 4 ? 64 : 72} 57 ${k ? 67 : 66}" fill="none" stroke="#1a1330" stroke-width="3" stroke-linecap="round"/><path d="M50 22l2.500 6 6 2.500-6 2.500-2.500 6-2.500-6-6-2.500 6-2.500z" fill="#ffe27a"/></svg>`;
 
   // ---------------- the pop-ups ----------------
   const count = id => Y[id].cards + 2 * Y[id].doubles;
-  const how = () => `# How to play Flip Wizard
+  const how = (v, ways) => `# How to play Flip Wizard
 Take the other wizard\u2019s health down to nothing.
-- **Memorise**: your 25 cards lie face up until the time is over. Then they all turn face down.
-- **Flip**: four symbols come up, each with an arrow. Flip as many cards of that symbol as you can. Both wizards flip at the same time.
-- **The arrow**: finish one row or column before you go to the next one it points to. You can never go back.
-- **A wrong card** ends that symbol for you. It turns face down again.
+- **Memorise**: your ${v ? E.size(v) ** 2 : 25} cards lie face up until the time is over. Then they all turn face down.
+- **Flip**: four symbols come up, one after another. Flip as many cards of each as you can remember${ways ? '' : ', in any order'}. Both wizards flip at the same time.
+${ways ? '- **The arrow**: each symbol has one. Finish one row or column before you go to the next one it points to. You can never go back.\n' : ''}- **A wrong card** ends that symbol for you. It turns face down again.
 - **The battle**: your swords hit their shields, your fireballs hit their force fields. Each one left over does 1 damage. Shields left over do 1 damage too, and each force field left over gives ${D.heal} health back.
 - **Doubles** count as two.
-- **A new round**: shuffle everything and go again. You both start with ${D.health} health.
+- **A new round**: shuffle everything and go again. You both start with ${v ? E.health(v) : D.health} health.
 - **Each deck** has ${D.symbols.sword.cards + D.symbols.sword.doubles} sword cards, ${D.symbols.fireball.cards + D.symbols.fireball.doubles} fireballs, ${D.symbols.shield.cards + D.symbols.shield.doubles} shields and ${D.symbols.force.cards + D.symbols.force.doubles} force fields.`;
-  const sheets = { how: t => ({ stops: true, kids: [t.page(how()), t.button('Got it', { look: 'go', close: true })] }) };
+  const sheets = { how: t => ({ stops: true, kids: [t.page(t.view && t.view.cfg ? how(t.view, E.arrows(t.view)) : how(null, t.variant('arrows'))), t.button('Got it', { look: 'go', close: true })] }) };
   const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { go: start(t), confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
 
   function cover() {
@@ -113,8 +124,9 @@ Take the other wizard\u2019s health down to nothing.
 
   return {
     versus: { now: true, start: t => { const c = choices(t); return { players: people(Object.assign({}, c, { who: 'one' })), options: { secs: c.secs, keep: c.keep } }; } },          // (Play online: a friend is the other wizard)
-    css: typeof FlipWizardTheme === 'string' ? FlipWizardTheme : '', art: { symbol: P.symbol, pointer: P.pointer, cover }, screen, front, sheets, menu,
-    vars: { hid: {}, clock: 0, round: 0, step: '', wait: 0 }, cover: () => false,
+    css: typeof FlipWizardTheme === 'string' ? FlipWizardTheme : '', art: { symbol: P.symbol, pointer: P.pointer, cover, wizard }, screen, front, sheets, menu,
+    camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
+    vars: { page: 'home', hid: {}, clock: 0, round: 0, step: '', wait: 0 }, cover: () => false,
     // the minute: on every device; the one that drives the game ends it. How far it had run is kept, for a page that is opened again
     tick: { every: 200, all: true, run(t, secs) {
       const v = t.view; if (!v) return;
@@ -128,8 +140,8 @@ Take the other wizard\u2019s health down to nothing.
     fresh(t) { if (t.v.round !== t.view.round) { t.v.hid = {}; t.v.clock = 0; } },
     after(t, m) { if (m.move === 'flip') { const i = m.args.i, k = 'c' + t.me + '-' + i; if (t.view.wrong[t.me] === i) t.fx({ kind: 'no', of: k }); } },
     errors: text => text[0].toUpperCase() + text.slice(1) + '.',
-    won(t) { const v = t.view, W = v.phase === 'over' ? E.winner(v) : -1; return v.phase !== 'over' ? null : { key: 'over', lost: W < 0 || !t.mine.includes(W), words: W < 0 ? 'Both lose' : says(t.names[W], 'win!', 'wins!'), note: 'The better memory wins' }; },
+    won(t) { const v = t.view, W = v.phase === 'over' ? E.winner(v) : -1; return v.phase !== 'over' ? null : { key: 'over', lost: W < 0 || !t.mine.includes(W), words: W < 0 ? 'Both lose' : D.campaign[v.camp] && W === 0 ? `You beat ${TL.campaign.said(D.campaign[v.camp].name)}!` : says(t.names[W], 'win!', 'wins!'), note: 'The better memory wins' }; },
     settings: ['sound'],
-    resets: [{ id: 'game', keys: ['look-clock'] }, { id: 'choices', note: 'The opponent, the time and the handicap on the main menu', keys: ['look-choices'] }],
+    resets: [{ id: 'campaign', note: 'The wizards you beat' }, { id: 'game', keys: ['look-clock'] }, { id: 'choices', note: 'The opponent, the time and the handicap of a custom game', keys: ['look-choices'] }],
   };
 })();

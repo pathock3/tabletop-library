@@ -158,5 +158,7 @@ const Engine = (() => {
     if (v.kind === 'lie') { if (seat !== s.turn && v.phase !== 'gameover') v.secret = null; if (v.last && v.last.secret != null && !(v.last.accused || v.last.revealed)) v.last.secret = null; }
     return v;
   }
-  return { newGame, apply, pending, viewFor, other, rnd, roll, tpIndex, tpLeft, tpRerolls, tpHitIndex, shipLive, needWins, seats: kind => (G[kind] && G[kind].players) || 2, face, svLive, svReward };
+  // you have won a game against the computer. The Survivor Dice Game names no winner: there it is a better advantage than each of the others
+  const beatComputer = s => s.vs === 'cpu' && (s.phase === 'gameover' || s.phase === 'matchover') && (s.kind === 'survivor' ? s.players.slice(1).every(p => svReward(p) < svReward(s.players[0])) : s.winner === 0);
+  return { newGame, apply, pending, viewFor, other, rnd, roll, tpIndex, tpLeft, tpRerolls, tpHitIndex, shipLive, needWins, seats: kind => (G[kind] && G[kind].players) || 2, face, svLive, svReward, beatComputer };
 })();

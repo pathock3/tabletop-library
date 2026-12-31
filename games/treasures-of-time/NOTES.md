@@ -31,6 +31,12 @@ An auction game for 2 to 6 by Patrick (July 2023; playtester Emily Blim). Built 
 
 The seat does not matter. The middle price is about 11. Hard beats one Medium 77 times in 100 with two players; at a table with Mediums it wins about 4 games in 10 with four players, where 2.5 is an even share. What makes the difference: with two players, save your cards; with more, spend them, for new ones come in fast.
 
+## The campaign (Patrick, December 31, 2026)
+
+He said yes to: "the same shape [as GLADIATORS], ending in a two-player duel, which is only one round." `campaign` in `data.js`; a campaign game has `camp` in its state, and its computers play by the level's `ai`. How: `spec/table.md`. The names and lines are Claude's. A shared win does not beat a level. Players, people at the iPad, the level and Play online are behind Custom game.
+
+Won by the Easy, Medium and Hard computer in your seat (40 to 60 games): Pixel 95, 98, 100%; Homer and Freya 35, 62, 78; the full house (three rivals) 28, 52, 83; Cleo and Ramses 17, 48, 48; the Curator 23, 33, 53.
+
 ## Achievements (Patrick, December 31, 2026)
 
 One gold, **The finest collection**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

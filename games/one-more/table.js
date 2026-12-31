@@ -1,7 +1,7 @@
 /* =====================================================================
    One More…: its table, laid out from the engine's parts (engine/scene.js): the cave, the seats along the top with their big scores, the
    draw pile, the gems dug this turn in the middle, the boom pile with its pips, the Bank bar and the line that says what happened, the
-   main menu with its New game page beside it, How to play, and the end with its confetti. The 44 cards are loose pieces (scene-loose.js):
+   main menu with its Campaign and Custom game pages beside it, How to play, and the end with its confetti. The 44 cards are loose pieces (scene-loose.js):
    they fly between these places, one after another when you bank. Sizes and colours: theme.js.
    ===================================================================== */
 const OneMoreTable = (() => {
@@ -71,7 +71,7 @@ const OneMoreTable = (() => {
   // ---------------- the table ----------------
   function seat(t, g, s, k) {
     const v = t.view, turn = s === v.turn && !v.over;
-    return t.row([t.box(null, Object.assign({ look: 'pilezone', key: 'pile-' + s }, turn && mayPlay(t) && g.table.length ? { label: 'Bank ' + g.table.length, run: t => touch(t, 'bank') } : {})), t.col([t.text(name(t, s), 'nm'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 }), t.text(isBot(t, s) ? levelOf(t, s) : '\u00a0', 'sub')], 'sinfo')],
+    return t.row([t.box(null, Object.assign({ look: 'pilezone', key: 'pile-' + s }, turn && mayPlay(t) && g.table.length ? { label: 'Bank ' + g.table.length, run: t => touch(t, 'bank') } : {})), t.col([t.text(name(t, s), 'nm'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 }), t.text(isBot(t, s) ? D.campaign[v.camp] ? 'Level ' + (v.camp + 1) : levelOf(t, s) : '\u00a0', 'sub')], 'sinfo')],
       { look: ['seat', turn ? 'cur' : '', turn && mayPlay(t) && g.table.length ? 'can' : ''].filter(Boolean).join(' '), key: 'seat-' + s, style: { '--c': colourOf(s) } });
   }
   function screen(t) {
@@ -126,17 +126,18 @@ const OneMoreTable = (() => {
   const lost = (t, win) => { const you = (t.ending.names || []).findIndex(n => /^you$/i.test(n)); return you >= 0 && !win.includes(you); };          // (a loss to the computer stays calm)
   function end(t) {
     const r = t.ending.result || {}, win = r.winners || [], nm = s => (t.ending.names || [])[s] || 'Player ' + (s + 1), you = s => /^you$/i.test(nm(s)), first = OneMoreRules.rematchOrder(r)[0];
+    const camp = t.view && t.view.camp, on = D.campaign[camp] && t.onward(D.campaign, camp, { won: win.length === 1 && win[0] === 0, go: L => TL.campaign.start(L), look: 'bigbtn', gold: 'gold', plain: 'alt' });
     const [head, why] = r.tie && r.scores.length === 2 ? ['A tie!', `${r.scores[0]} gems each — every gem is saved.`] : r.tie ? ['Shared win', win.map(nm).join(' & ') + ' tie with ' + r.scores[win[0]] + '.']
       : [you(win[0]) ? 'You win!' : nm(win[0]) + ' wins!', r.reason === 'target' ? `First to save ${D.rules.race.target} gems.` : `All ${D.deck.gems} gems are saved.`];
     return t.box([
       t.still() || lost(t, win) ? null : t.box(Array.from({ length: 26 }, (_, k) => t.box(null, { look: 'bit', style: { left: (chance(k, 1) * 100).toFixed(1) + '%', '--d': (chance(k, 2) * 2.5).toFixed(2) + 's', '--t': (3 + chance(k, 3) * 2.5).toFixed(2) + 's', '--rot': Math.round(180 + chance(k, 4) * 540) + 'deg', '--c': colourOf(win[k % win.length]) } })), 'confetti'),
-      t.box([t.text(head, 'h1'), t.text(why, 'why'),
+      t.box([t.text(on && on.title ? on.title : head, 'h1'), t.text(why, 'why'),
         t.grid(r.ranking.map(x => { const w = win.includes(x.seat); return t.col([t.text(w ? '👑' : '', 'crown'), t.text(nm(x.seat), 'pn'), t.text(String(x.score), 'ps'), t.text(w ? (r.tie ? 'tied' : 'winner') : ['', '1st', '2nd', '3rd'][x.place] || x.place + 'th', 'pl')], { look: w ? 'place win' : 'place', style: { '--c': colourOf(x.seat) } }); }), 'places'),
-        t.text(`${you(first) ? 'You go' : nm(first) + ' goes'} first next time.`, 'next'), t.button('Play again', { look: 'bigbtn', do: 'again' }), t.button('Main menu', { look: 'bigbtn alt', do: 'home' })], 'panel over'),
+        t.text(`${you(first) ? 'You go' : nm(first) + ' goes'} first next time.`, 'next'), on ? on.buttons : [t.button('Play again', { look: 'bigbtn', do: 'again' }), t.button('Main menu', { look: 'bigbtn alt', do: 'home' })]], 'panel over'),
     ], { look: 'scrim', key: 'end' });
   }
 
-  // ---------------- the main menu, and New game beside it ----------------
+  // ---------------- the main menu, with Campaign and Custom game beside it ----------------
   function front(t) {
     const fan = (id, r, x, d) => t.card({ face: t.card(face(t, ALL[id]), 'facecard') }, { look: 'hc ' + colour(ALL[id]), style: { '--r': r + 'deg', '--x': x + 'px', '--d': d + 's' } });
     const human = name => ({ kind: 'human', name });
@@ -144,15 +145,17 @@ const OneMoreTable = (() => {
       t.library('libback'),
       t.col([
         t.box([fan(0, -17, -62, 0), fan(1, -3, -4, -1.2), fan(D.deck.gems, 13, 56, -2.4)], 'fan'), t.box([t.text('One More', 'w'), t.text('…', 'dots')], 'logo'), t.text(`Push your luck to be the first to collect ${D.rules.race.target} gems!`, 'tag'),
-        t.saved ? t.button('Continue', { look: 'mode primary', do: 'continue' }) : null, t.button(t.saved ? 'New game' : 'Play', { look: t.saved ? 'mode' : 'mode primary', set: { page: 'new' }, confirm: t.saved ? 'Tap again to replace your game' : undefined }),
+        t.openers({ look: 'mode', gold: 'primary', note: 'A friend, any level, online' }),
         t.row([t.button('How to play', { look: 'mode', open: 'help' }), t.button('Settings', { look: 'mode', do: 'settings' }), t.achievements('mode')], 'modes2'),
       ], 'hero'), t.credits(),
     ], { look: 'page home', whole: true, grow: 1.3 });
-    const choose = () => t.box(t.box([t.button('‹ One More…', { look: 'back', set: { page: 'home' } }), t.text('New game', 'h1'),
-      t.button('Pass and Play', { note: 'Two players, one device', look: 'mode primary two', go: { players: [human('Player 1'), human('Player 2')] } }), 
-      t.col([t.text('Play the AI', 'lead'), t.row(D.levels.map(L => t.button(L.name, { look: 'lvl', label: 'Play the AI: ' + L.name, go: { players: [human('You'), { kind: 'bot', level: L.id, name: 'Computer' }] } })), 'lvls')], 'mode two vs'),
-      t.button('Play online', { note: 'Two players, each on your own device', look: 'mode two', do: 'versus' })], 'inner'), { look: 'page', whole: true, grow: 1.5 });
-    return t.screen([cave(t), t.box(t.v.page === 'new' ? choose() : home(), { look: 'view', key: 'view' })], t.still() ? 'calm' : '');
+    const choose = () => t.box(t.box([t.head('Custom game', 'mode'),
+      t.button('Pass and Play', { note: 'Two players, one device', look: 'mode primary two', confirm: t.again(), go: { players: [human('Player 1'), human('Player 2')] } }), 
+      t.col([t.text('Play the AI', 'lead'), t.row(D.levels.map(L => t.button(L.name, { look: 'lvl', label: 'Play the AI: ' + L.name, confirm: t.again() && 'Tap again', go: { players: [human('You'), { kind: 'bot', level: L.id, name: 'Computer' }] } })), 'lvls')], 'mode two vs'),
+      t.button('Play online', { note: 'Two players, each on your own device', look: 'mode two', do: 'versus', confirm: t.again() })], 'inner'), { look: 'page', whole: true, grow: 1.5 });
+    const ladder = () => t.box(t.box(t.campaignPage({ line: 'Beat a rival to meet the next one.', done: 'You have beaten everybody in the cave.', back: 'mode', start: l => TL.campaign.start(D.campaign[l.index]),
+      art: l => (D.campaign[l.index].gem < D.deck.colours ? t.art('gem', D.campaign[l.index].gem) : t.art('bomb')) }), 'inner t-paged'), { look: 'page', whole: true, grow: 1.3 });
+    return t.screen([cave(t), t.box(t.v.page === 'campaign' ? ladder() : t.v.page === 'custom' ? choose() : home(), { look: 'view', key: 'view' })], t.still() ? 'calm' : '');
   }
   const help = t => ({ shade: 'scrim', look: 'panel help', kids: [
     t.text('How to play', 'h1'),
@@ -164,13 +167,13 @@ const OneMoreTable = (() => {
   return {
     versus: { names: true, start: (t, names) => ({ players: names.map((n, i) => ({ kind: 'human', name: n || 'Player ' + (i + 1) })) }) },
     css: OneMoreTheme, art, pieces, screen, front, sheets: { help }, hints: true, tips: false,
-    camera: { places: { home: { x: 0, y: 0 }, new: { x: 1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
+    camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
     sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--sc': d.sc + 'px' }; },
     after: (t, m, before) => told(t, before), fresh(t, before) { if (t.v.hold) { t.v.hold = false; t.hold(false); } told(t, before); },
     // a touch on the table saves only on the gems, or just beside them: a stray one on the empty felt never banks a turn
     nothing: (t, e) => { if (!t.front && !t.ending) touch(t, t.within('table', e, 18) ? 'bank' : ''); },
-    won: t => { const r = t.ending && t.ending.result, W = r && r.winners || [], names = t.ending && t.ending.names || [], name = s => names[s] || 'Player ' + (s + 1), you = names.findIndex(n => /^you$/i.test(n)); return !r ? null : { key: 'end', lost: lost(t, W), colours: W.map(colourOf).concat('#ffffff', '#ffd45e'), words: W.length > 1 ? 'A shared win!' : you >= 0 ? 'You win!' : name(W[0]) + ' wins!' }; },
+    won: t => { const r = t.ending && t.ending.result, W = r && r.winners || [], names = t.ending && t.ending.names || [], name = s => names[s] || 'Player ' + (s + 1), you = names.findIndex(n => /^you$/i.test(n)); return !r ? null : { key: 'end', lost: lost(t, W), colours: W.map(colourOf).concat('#ffffff', '#ffd45e'), words: W.length === 1 && W[0] === 0 && t.view && D.campaign[t.view.camp] ? `You beat ${TL.campaign.said(D.campaign[t.view.camp].name)}!` : W.length > 1 ? 'A shared win!' : you >= 0 ? 'You win!' : name(W[0]) + ' wins!' }; },
     settings: ['sound', { use: 'hints', key: 'hints' }, { use: 'headStart', key: 'head-start', label: `Second player starts with ${D.rules.headStart} gem`, note: 'Whoever goes second has it saved from the start. Counts from the next game.' }],
-    resets: [{ id: 'game' }, { id: 'choices', note: 'Prompts above the table, and the second player’s gem', keys: ['hints', 'games-finished', 'head-start'] }],
+    resets: [{ id: 'campaign', note: 'The rivals you beat' }, { id: 'game' }, { id: 'choices', note: 'Prompts above the table, and the second player’s gem', keys: ['hints', 'games-finished', 'head-start'] }],
   };
 })();

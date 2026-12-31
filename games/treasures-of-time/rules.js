@@ -1,6 +1,6 @@
 /* =====================================================================
    Treasures of Time: the rules. The auctions are the engine's (engine/modules/house.js). No page here.
-   A treasure is 'egypt-7', or 'wild'. The state: { rng, seats, round, phase: 'sale' | 'recess' | 'over', later: [the treasures of round two], won: [treasures, by seat],
+   A treasure is 'egypt-7', or 'wild'. The state: { rng, seats, camp (which level of the campaign, only in one), round, phase: 'sale' | 'recess' | 'over', later: [the treasures of round two], won: [treasures, by seat],
      wild: { seat, era } or null, ready: [bool], house, auction }
    ===================================================================== */
 const TreasureRules = (() => {
@@ -12,6 +12,7 @@ const TreasureRules = (() => {
   const deck = n => ERAS.flatMap(e => Array.from({ length: D.highest[n] }, (_, i) => `${e}-${i + 1}`)).concat('wild');
   function setup(o) {
     const n = o.seats, s = { rng: o.seed, seats: n, round: 1, phase: 'sale', won: Array.from({ length: n }, () => []), wild: null, ready: [] };
+    const camp = TL.campaign.at(D.campaign, o.level); if (camp !== undefined) s.camp = camp;
     const all = TL.random(s).shuffle(deck(n)), half = D.rounds[n] > 1 ? Math.ceil(all.length / 2) : all.length;
     s.later = all.slice(half); H.open(s, all.slice(0, half)); return s;
   }

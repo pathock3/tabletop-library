@@ -32,31 +32,39 @@ const TreasuresTable = (() => {
   function screen(t) {
     const v = t.view;
     if (v.phase === 'sale') return house(t, { H, bar: bar(t), lot: treasure, back: t => t.box(t.text('Treasures of Time'), 'lotbk'), seat: (t, i) => (i === t.me ? collection(t, i, 'full') : collection(t, i)), sale });
-    const over = v.phase === 'over', W = over ? E.places(v).filter(x => x.place === 1) : [];
-    return t.screen([bar(t), t.title(!over ? 'Half of the treasures are sold' : W.length > 1 ? W.map(x => t.names[x.who]).join(' and ') + ' share the win' : says(t.names[W[0].who], 'win!', 'wins!'), 'big'),
+    const over = v.phase === 'over', W = over ? E.places(v).filter(x => x.place === 1) : [], on = over && D.campaign[v.camp] && t.onward(D.campaign, v.camp, { won: W.length === 1 && W[0].who === 0, go: against });
+    return t.screen([bar(t), t.title(!over ? 'Half of the treasures are sold' : on && on.title ? on.title : W.length > 1 ? W.map(x => t.names[x.who]).join(' and ') + ' share the win' : says(t.names[W[0].who], 'win!', 'wins!'), 'big'),
       t.text((D.drop[v.seats] ? 'Your two best of each era count. The lowest era is dropped.' : 'Your two best of each era count.') + (over ? '' : ' Everybody starts the second round with all ten bid cards.'), 'hs-say'), standings(t),
-      over ? t.row([t.button('Play again', { look: 'go', go: start(t) }), t.button('Main menu', { do: 'home' })], 'ends') : t.button(v.ready[t.me] ? 'Waiting for the others…' : 'Round two', { look: 'go big', tap: 'ready', off: v.ready[t.me] })], { look: 'between', whole: .5, grow: 1.35 });
+      over ? t.row(on ? on.buttons : [t.button('Play again', { look: 'go', go: start(t) }), t.button('Main menu', { do: 'home' })], 'ends') : t.button(v.ready[t.me] ? 'Waiting for the others…' : 'Round two', { look: 'go big', tap: 'ready', off: v.ready[t.me] })], { look: 'between', whole: .5, grow: 1.35 });
   }
 
   // ---------------- the main menu ----------------
   function choices(t) { const k = t.keep('choices', {}) || {}, n = k.n >= 2 && k.n <= 6 ? k.n | 0 : 4; return { n, people: Math.max(1, Math.min(4, n, k.people | 0 || 1)), level: LEVELS.some(([id]) => id === k.level) ? k.level : 'medium' }; }
   const seats = c => Array.from({ length: c.n }, (_, i) => (i < c.people ? { kind: 'human', name: c.people === 1 ? 'You' : 'Player ' + (i + 1) } : { kind: 'bot', level: c.level, name: D.names[i - 1] }));
-  const start = t => { const c = choices(t); return { players: seats(c), split: c.people > 1 }; };
+  const custom = t => { const c = choices(t); return { players: seats(c), split: c.people > 1 }; }, against = L => TL.campaign.start(L);
+  const start = t => (t.view && D.campaign[t.view.camp] ? against(D.campaign[t.view.camp]) : custom(t));          // (the same game again: these rivals, or the custom game)
   function front(t) {
-    const c = choices(t), kept = t.savedGame(), going = !!kept && !kept.over, set = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) }), up = n => Array.from({ length: n }, (_, i) => i + 1);
+    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ line: 'Win a sale to open the next one.', done: 'You have won every sale.', start: l => against(D.campaign[l.index]),
+      art: l => t.text(D.campaign[l.index].icon, 'face'), note: l => { const n = D.campaign[l.index].who.length; return `${n} rival${n > 1 ? 's' : ''} · ${E.deck(n + 1).length} treasures · ${D.rounds[n + 1] > 1 ? 'two rounds' : 'one round'}`; } }), 'campaign');
+    if (t.v.page === 'custom') return setUp(t);
     return t.screen([
       t.library('back'), t.box([t.art('cover', [], 'cover'), t.title('Treasures **of Time**', 'logo')], 'scene'), t.text('Outbid your rivals for the treasures of four eras.', 'tagline'),
+      t.col(t.openers({ note: '2 to 6 players, any level, online' }).concat(t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two')), 'stack'),
+      t.credits(),
+    ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
+  }
+  function setUp(t) {
+    const c = choices(t), set = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) }), up = n => Array.from({ length: n }, (_, i) => i + 1);
+    return t.paged([
+      t.head('Custom game'),
       t.col([
         t.text('Players', 'label'), t.choice(c.n, up(D.players[1]).slice(1).map(n => [n, String(n)]), n => set({ n })),
         t.text('People at this iPad', 'label'), t.choice(c.people, up(Math.min(4, c.n)).map(n => [n, n === 1 ? 'Just you' : String(n)]), people => set({ people })),
         c.people < c.n ? t.text('The computer', 'label') : null, c.people < c.n ? t.choice(c.level, LEVELS, level => set({ level })) : null,
-        going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
-        t.button('Play', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: going ? 'Tap again for a new game' : undefined }),
-        t.button('Play online', { look: 'big', do: 'versus', confirm: going ? 'Tap again for a new game' : undefined }),
-        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
+        t.button('Play', { look: 'big go', go: custom(t), confirm: t.again() }),
+        t.button('Play online', { look: 'big', do: 'versus', confirm: t.again() }),
       ], 'stack'),
-      t.credits(),
-    ], { look: 'front', whole: true, grow: 1.4 });
+    ], 'custom');
   }
 
   // ---------------- the pop-ups ----------------
@@ -81,10 +89,11 @@ Buy the most valuable collection.
   return {
     versus: { now: true, start: t => { const c = choices(t); return { players: seats(Object.assign({}, c, { people: 1 })) }; } },          // (Play online: friends take the computer's places)
     css: (house ? house.css : '') + (typeof TreasuresTheme === 'string' ? TreasuresTheme : ''), art: { sign: TreasuresPieces.sign, cover }, screen, front, sheets, menu, cover: () => false,
-    vars: house ? Object.assign({}, house.vars) : {}, after: (t, m, before) => house.fx(t, before), fresh: (t, before) => house.fx(t, before),
+    camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
+    vars: Object.assign({ page: 'home' }, house ? house.vars : {}), after: (t, m, before) => house.fx(t, before), fresh: (t, before) => house.fx(t, before),
     errors: text => text[0].toUpperCase() + text.slice(1) + '.',
-    won(t) { const v = t.view; if (v.phase !== 'over') return null; const W = E.places(v).filter(x => x.place === 1).map(x => x.who); return { key: 'over', lost: !W.some(i => t.mine.includes(i)), words: W.length > 1 ? 'A shared win!' : says(t.names[W[0]], 'win!', 'wins!'), note: 'The finest collection of all time' }; },
+    won(t) { const v = t.view; if (v.phase !== 'over') return null; const W = E.places(v).filter(x => x.place === 1).map(x => x.who); return { key: 'over', lost: !W.some(i => t.mine.includes(i)), words: D.campaign[v.camp] && W.length === 1 && W[0] === 0 ? `You beat ${TL.campaign.said(D.campaign[v.camp].name)}!` : W.length > 1 ? 'A shared win!' : says(t.names[W[0]], 'win!', 'wins!'), note: 'The finest collection of all time' }; },
     settings: ['sound'],
-    resets: [{ id: 'game' }, { id: 'choices', note: 'The players and the level on the main menu', keys: ['look-choices'] }],
+    resets: [{ id: 'campaign', note: 'The rivals you beat' }, { id: 'game' }, { id: 'choices', note: 'The players and the level of a custom game', keys: ['look-choices'] }],
   };
 })();

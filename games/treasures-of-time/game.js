@@ -12,6 +12,7 @@ const TreasuresGame = (() => {
     table: TreasuresTable,
     help: 'Bid on the treasure that is up. Anyone can bid at any time, until everybody else has passed.\n\nPay with one or two of your bid cards. Your two best treasures of each era count, and your lowest era is dropped.',
     setup: o => E.setup(o),
+    ...TL.campaign.ladder(D.campaign, s => E.places(s).filter(x => x.place === 1).map(x => x.who)),
     moves: Object.assign({}, H.moves, { assign: { anytime: true, run: (s, m, c) => E.assign(s, m.era, c.seat) }, ready: { anytime: true, run: (s, m, c) => E.ready(s, c.seat) } }),
     legalMoves: (s, seat) => (s.phase === 'over' ? [] : s.phase === 'recess' ? (s.ready[seat] ? [] : [{ move: 'ready', ui: { tap: 'ready' } }]) : s.house.step === 'hold' ? (s.wild.seat === seat ? E.ERAS.map(era => ({ move: 'assign', args: { era }, ui: { tap: 'era-' + era } })) : []) : H.legal(s, seat)),
     active: doing,

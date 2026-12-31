@@ -246,7 +246,7 @@ test('table layouts: a board of squares, and of hexes: a tap shows the piece, a 
 test('table layouts: a campaign as a ladder: what is beaten, the next one, a locked one that cannot be started, and its opponent at the table (Blockzilla)', { skip }, async () => {
   const p = await page('blockzilla', { 'tl2-blockzilla-campaign': JSON.stringify({ beaten: ['mini-square'] }) }), L = () => [...p.d.querySelectorAll('.t-level')];
   try {
-    assert.equal(p.d.querySelectorAll('.t-pip.on').length, 1); assert.equal(p.d.querySelectorAll('.t-pip').length, 5); tap(p, p.d.querySelector('.camp')); await later(60);
+    assert.equal(p.d.querySelectorAll('.t-pip.on').length, 1); assert.equal(p.d.querySelectorAll('.t-pip').length, 5); tap(p, p.d.querySelector('.t-camp')); await later(60);
     assert.deepEqual(L().map(b => ['done', 'next', 'locked'].filter(c => b.classList.contains(c)).join()), ['done', 'next', 'locked', 'locked', 'locked']);
     tap(p, L()[2]); await later(60); assert.equal(p.w.localStorage.getItem('tl2-blockzilla-game'), null, 'locked');
     tap(p, L()[1]); await later(60); const s = JSON.parse(p.w.localStorage.getItem('tl2-blockzilla-game')).state; assert.equal(s.camp, 1); assert.equal(s.cfg.board + s.cfg.size, 'squarebasic'); assert.match(p.d.querySelector('.seats').textContent, /Chomper/); assert.deepEqual(p.errors, []);
@@ -267,7 +267,7 @@ test('table layouts: a game by the clock: it waits behind the menu, what is pick
 test('table layouts: loose cards know their place, a score counts up, the computer waits for a tap (One More…)', { skip }, async () => {
   const p = await page('one-more', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-one-more-game')).state, $ = q => p.d.querySelector(q), narr = () => $('.narr').textContent;
   try {
-    tap(p, button(p, /^Play$/)); tap(p, button(p, /^Medium/)); await later(60); assert.equal(p.d.querySelectorAll('.t-loose .t-card').length, 44, 'every card is on the page');
+    tap(p, button(p, /^Custom game/)); tap(p, button(p, /^Medium/)); await later(60); assert.equal(p.d.querySelectorAll('.t-loose .t-card').length, 44, 'every card is on the page');
     const card = $('.t-loose .t-card'); for (let k = 0; k < 90 && !/Tap to go on/.test(narr()); k++) { if (g().over) return; const mine = button(p, /^Bank/) && !button(p, /^Bank/).disabled; tap(p, mine ? button(p, /^Bank/) : $('[data-key=draw]')); await later(120); }
     assert.match(narr(), /Computer banked \d+\. Tap to go on/); const turn = g().turnCount; await later(700); assert.equal(g().turnCount, turn); assert.equal(g().zones.dug.items.length, 0);
     tap(p, $('.felt')); assert.ok(!/Tap to go on/.test(narr())); await later(500); const at = g().zones['saved@1'].items.length; assert.equal(parseInt($('[data-key=score-1]').textContent, 10), at, 'the score has counted up');
@@ -377,7 +377,7 @@ test('table layouts: a note goes with the screen it was said on (Thrift Shop)', 
 });
 test('table layouts: a page loaded again goes back to its table where the game asks for it; a fresh one shows the main menu (reload)', { skip }, async () => {
   const p = await page('one-more', {}); let kept, tab; const at = () => p.w.sessionStorage.getItem('tl2-at-table');
-  try { tap(p, button(p, /^Play$/)); tap(p, button(p, /^Pass and Play/)); await later(60); tap(p, p.d.querySelector('[data-key=draw]')); kept = p.all(); tab = at(); assert.ok(tab); p.w.APP.toStart(); assert.equal(at(), null, 'left for the main menu'); } finally { p.close(); }
+  try { tap(p, button(p, /^Custom game/)); tap(p, button(p, /^Pass and Play/)); await later(60); tap(p, p.d.querySelector('[data-key=draw]')); kept = p.all(); tab = at(); assert.ok(tab); p.w.APP.toStart(); assert.equal(at(), null, 'left for the main menu'); } finally { p.close(); }
   for (const [session, table] of [[{ 'tl2-at-table': tab }, true], [{}, false], [{ 'tl2-at-table': 'another' }, false]]) {
     const q = await page('one-more', kept, session); try { assert.equal(!q.d.querySelector('.tl-front'), table); assert.equal(!!button(q, /^Continue/), !table); assert.deepEqual(q.errors, []); } finally { q.close(); }
   }
@@ -411,7 +411,7 @@ test('a row of the menu that is off (Undo with nothing to take back) looks it, i
 test('two people at one iPad: Play again and New game in either half start the game that half asks for, with its options (Flip Wizard\u2019s handicap)', { skip }, async () => {
   const K = 'tl2-flip-wizard-look-choices', p = await page('flip-wizard', { [K]: JSON.stringify({ who: 'two', secs: 60 }) }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-flip-wizard-game')).state, half = re => [...p.d.querySelectorAll('.tl-pane:last-child button')].find(b => re.test(b.textContent));
   try {
-    tap(p, button(p, /^Play$/)); await later(60); assert.equal(g().cfg.secs, 60); assert.equal(p.d.querySelectorAll('.tl-pane').length, 2);
+    tap(p, button(p, /^Custom game/)); tap(p, button(p, /^Play$/)); await later(60); assert.equal(g().cfg.secs, 60); assert.equal(p.d.querySelectorAll('.tl-pane').length, 2);
     p.w.localStorage.setItem(K, JSON.stringify({ who: 'two', secs: 90 })); tap(p, half(/☰/)); await later(30); tap(p, half(/^New game$/)); tap(p, half(/^Tap again/)); await later(60);
     assert.equal(g().cfg.secs, 90); assert.deepEqual(p.errors, []);
   } finally { p.close(); }

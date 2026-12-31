@@ -89,6 +89,10 @@ Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring t
 
 - Nothing open.
 
+## The campaign (Patrick, December 31, 2026)
+
+"Yeah, just beat them all once." A win against the computer, at any level, in each of the five games, in any order (`campaign` in `game.js`, `beatComputer` in `rules.js`). His menu stays as it was; a beaten game has a gold edge and ✓ Beaten, and five dots stand under the title. Our readings: one game won inside a match counts; in the Survivor Dice Game you need a better advantage than both others; whoever had beaten Hard already has it.
+
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 
 Its world: one of its own, the pencil; the dice and the rest are the shared set's. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.

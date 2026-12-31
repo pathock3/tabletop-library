@@ -21,6 +21,16 @@ const GAME_DATA = {
   drop: { 2: 0, 3: 1, 4: 1, 5: 1, 6: 1 },          // how many eras are dropped, the lowest first
   sharp: { easy: .45, medium: .75, hard: .95 },          // how well each level judges what a treasure is worth to it
   bold: { easy: .75, medium: 1, hard: 1.7 }, boldTwo: { easy: .75, medium: 1, hard: .85 },          // how freely each level spends; with two players saving pays (measured: NOTES.md)
+  // The campaign (Patrick, December 31, 2026): five sales, one after another; beat one outright to meet the next.
+  // An id never changes: it is in people's progress. level: which of the three it counts as; ai: how well it plays.
+  // who: your rivals. The most rivals come in the middle; the last one is a duel of one round, so losing it does not cost a long evening
+  campaign: [
+    { id: 'garage', name: 'Pixel', what: 'New to collecting', who: ['Pixel'], icon: '🎮', level: 'easy', ai: { sharp: .15, bold: .55 } },
+    { id: 'pair', name: 'Homer and Freya', what: 'Two sharp pairs of eyes', who: ['Homer', 'Freya'], icon: '🦉', level: 'easy', ai: { sharp: .25, bold: .65 } },
+    { id: 'full-house', name: 'The full house', what: 'Every chair is taken', who: ['Pixel', 'Homer', 'Freya'], icon: '🏛️', level: 'easy', ai: { sharp: .3, bold: .7 } },
+    { id: 'royals', name: 'Cleo and Ramses', what: 'Money is no object', who: ['Cleo', 'Ramses'], icon: '👑', level: 'medium', ai: { sharp: .6, bold: .9 } },
+    { id: 'curator', name: 'The Curator', what: 'Knows what everything is worth', who: ['The Curator'], icon: '🧐', level: 'hard', ai: { sharp: .95, bold: .85 } },
+  ],
   names: ['Cleo', 'Homer', 'Freya', 'Pixel', 'Ramses'],
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = GAME_DATA;
