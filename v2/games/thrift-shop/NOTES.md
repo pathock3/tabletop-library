@@ -23,6 +23,7 @@ Everything you see and tap: the main menu, Settings (bots, rounds, the thrift's 
 - With the Changing Room Key, the card you tap in your hand lights up and so does the space it fits (the old screen kept both to itself), and cards you are wearing can't be picked.
 - After a reload in the middle of a thrift the computer shoppers go on (they stood still until the next round), and Back from the invite rules returns to the table, not to the main menu.
 - Several fingers can grab cards at the same moment.
+- The reveal's reasons are written larger where there is room, and an Invite that pits you against a neighbor says who that is, on the Invite and at the reveal (December 31, 2026, Claude's overnight review).
 - The clock waits behind the engine's own screens too (Play with others, Settings).
 
 ## Known limits

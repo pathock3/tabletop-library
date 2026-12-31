@@ -163,7 +163,7 @@ const Engine = (() => {
       } else if (b.kind === 'perPoints') {
         for (let i = 0; i < n; i++) { const g = Math.min(b.cap, Math.floor(Math.max(vals[i], 0) / b.per)); likes[i] += g; parts[i].push({ text: `${L} ${vals[i]} (1 per ${b.per})`, likes: g }); }
       } else if (b.kind === 'rivalry') {
-        for (let i = 0; i < n; i++) { const nb = b.neighbor === 'right' ? (i - 1 + n) % n : (i + 1) % n, g = vals[i] > vals[nb] || (vals[i] === vals[nb] && pen[i] && !pen[nb]) ? b.award : 0; likes[i] += g; parts[i].push({ text: `${L} ${vals[i]} vs ${vals[nb]}`, likes: g }); }
+        for (let i = 0; i < n; i++) { const nb = b.neighbor === 'right' ? (i - 1 + n) % n : (i + 1) % n, g = vals[i] > vals[nb] || (vals[i] === vals[nb] && pen[i] && !pen[nb]) ? b.award : 0; likes[i] += g; parts[i].push({ text: `${L} ${vals[i]} vs ${vals[nb]}`, likes: g, vs: nb }); }
       }
     }
     return { likes, parts };

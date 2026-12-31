@@ -34,7 +34,9 @@ const ThriftShopTable = (() => {
     const ty = g && g.cfg.typeBacks ? CARDS[c].type : null, turn = t.marked(p.id) ? { enter: { ms: 420, keys: [{ transform: 'translateY(60px) scale(.8) rotateY(180deg)' }, { transform: 'none' }], back: t.box(t.text(ty ? SLOT[ty].icon : '🧥', 'ic'), { look: 'tile down' + (ty ? ' typed' : ''), style: ty ? BACK[ty] : undefined }) } } : {};
     return card(t, c, on ? Object.assign({ look: 'played' }, turn, g.phase === 'build' ? { move: act({ type: 'unplace', slot: on }) } : {}) : turn);
   } };
-  const chips = (t, inv) => t.row(D.impressions.map(im => (inv.rewards.includes(im.id) ? t.text(`${im.icon} ${im.id}`, { look: 'ichip on', style: { '--c': im.color } }) : inv.penalizes.includes(im.id) ? t.text(`− ${im.icon} ${im.id}`, { look: 'ichip minus', style: { '--c': im.color } }) : null)), 'impchips');
+  // (an invite about a neighbor says who that is)
+  const rival = (t, inv) => { const b = SH.scoring[inv.name].find(b => b.kind === 'rivalry'), n = t.view.g.n; return b ? you(t, (t.me + (b.neighbor === 'right' ? n - 1 : 1)) % n) : null; };
+  const chips = (t, inv) => t.row(D.impressions.map(im => (inv.rewards.includes(im.id) ? t.text(`${im.icon} ${im.id}`, { look: 'ichip on', style: { '--c': im.color } }) : inv.penalizes.includes(im.id) ? t.text(`− ${im.icon} ${im.id}`, { look: 'ichip minus', style: { '--c': im.color } }) : null)).concat(rival(t, inv) ? t.text(`against ${rival(t, inv)}`, 'ichip who') : null), 'impchips');
 
   const you = (t, i) => (i === t.me ? 'You' : t.view.g.players[i].name);
   // online: this screen's player has done their part, and waits for the others
@@ -151,7 +153,7 @@ const ThriftShopTable = (() => {
     const g = t.view.g, R = g.results, best = Math.max(...R.players.map(r => r.likes)), nm = c => CARDS[c].name;
     const mini = (c, hit) => t.col([t.art('card', c, 'mt'), t.text(nm(c), 'i')], hit ? 'mini hit' : 'mini');
     const notes = (R.swaps || []).map(w => t.text(`🔑 **${you(t, w.seat)}** swapped **${nm(w.out)}** for **${nm(w.in)}**`, 'flip'))
-      .concat((R.flips || []).map(f => t.box([`🎲 **${you(t, f.seat)}**'s ${f.accessory} flipped `, f.cards.map(c => mini(c, c === f.hit)), f.hit == null ? t.text('no clothing left in the mess', 'em') : null, t.text('(back in the mess, face down)', 'small')], 'flip')));
+      .concat((R.flips || []).map(f => t.box([f.seat === t.me ? `🎲 **Your** ${f.accessory} flipped ` : `🎲 **${you(t, f.seat)}’s** ${f.accessory} flipped `, f.cards.map(c => mini(c, c === f.hit)), f.hit == null ? t.text('no clothing left in the mess', 'em') : null, t.text('(back in the mess, face down)', 'small')], 'flip')));
     return [bar(t, 'reveal'), t.col([
       t.text(E.invitesOf(g).map(v => `**${v.name}**: ${v.story}`).join('  ·  '), 'say'),
       notes.length ? t.col(notes, 'flips') : null,
@@ -161,9 +163,9 @@ const ThriftShopTable = (() => {
           t.row([t.text(you(t, i) + (win ? ' 🎉' : '')), t.text('+' + r.likes, 'em')], 'h4'), t.art('figure', [r.board], 'fig'),
           t.row(D.impressions.map(im => t.text(im.icon + r.totals[im.id], { look: r.totals[im.id] === 0 ? 'ichip zero' : 'ichip', style: { '--c': im.color } })), 'tot'),
           also.length ? t.text('Also wearing: ' + also.join(', '), 'fx') : null, t.text(r.effects.join('\n'), 'fx'),
-          r.byInvite.map((b, k) => t.box([t.box([`${k ? 'B' : 'A'} ${b.name} `, t.text('+' + b.likes, 'pts')], 'n'), b.parts.map(x => t.box([x.text + ' ', t.text(x.likes ? '+' + x.likes : '0', 'pts')]))], 'parts')),
+          r.byInvite.map((b, k) => t.box([t.box([`${k ? 'B' : 'A'} ${b.name} `, t.text('+' + b.likes, 'pts')], 'n'), b.parts.map(x => t.box([(x.vs === undefined ? x.text : x.text.replace(' vs ', ` vs ${you(t, x.vs)} `)) + ' ', t.text(x.likes ? '+' + x.likes : '0', 'pts')]))], 'parts')),
         ], { look: ['rv', i === t.me ? 'me' : '', win ? 'win' : ''].filter(Boolean).join(' '), style: { animationDelay: i * 120 + 'ms' } });
-      }), 'rvrow'),
+      }), g.n > 5 ? 'rvrow' : 'rvrow few'),
       t.button(g.round >= g.cfg.rounds ? 'See final results' : 'Next round', { look: 'btn gold next', move: act({ type: 'next' }) }),
     ], { look: 'reveal', key: 'reveal ' + g.round })];
   }

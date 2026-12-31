@@ -152,9 +152,13 @@ const ThriftShopTheme = String.raw`
 .rv .fig svg { width: 100%; height: auto; max-height: 300px; align-self: center; }
 .rv .h4 { font-size: 16px; }
 .rv .h4 .em { font-size: 22px; }
-.rv .parts { font-size: 10.5px; line-height: 1.2; border-top: 1px solid #ffffff20; padding-top: 2px; }
-.rv .parts .n { color: #fff1cc; display: block; font-size: 11px; }
-.rv .fx { font-size: 10.5px; }
+.rv .parts { font-size: 12px; line-height: 1.2; border-top: 1px solid #ffffff20; padding-top: 2px; }
+.rv .parts .n { color: #fff1cc; display: block; font-size: 12.5px; }
+.rv .fx { font-size: 12px; line-height: 1.2; }
+/* (up to five shoppers: there is room to read why everybody got their Likes) */
+.few .rv .parts { font-size: 13.5px; } .few .rv .parts .n { font-size: 14.5px; } .few .rv .fx { font-size: 13px; } .few .rv .tot .ichip { font-size: 13.5px; }
+.few .rv .fig { flex: 0 1 300px; min-height: 0; } .few .rv .fig svg { height: 100%; }
+.ichip.who { background: #0f2a2b; color: #fff1cc; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; align-content: start; width: min(1180px, 100%); }
 .gcell { background: #ffffff12; border: 2px solid #ffffff22; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
 .gcell.bad { border-color: #ff6a6a; background: #ff6a6a22; }
@@ -255,6 +259,7 @@ const ThriftShopTheme = String.raw`
 .flip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .flip .small { color: var(--dim); }
 .mini { display: inline-flex; flex-direction: column; align-items: center; width: 54px; font-size: 9px; line-height: 1; text-align: center; border: 2px solid #ffffff40; border-radius: 6px; background: #fff6dc; color: var(--ink); }
+.flip .mini { flex: none; width: 70px; }
 .mini.hit { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
 .mini .mt { width: 100%; height: 40px; display: block; }
 .mini .mt svg { width: 100%; height: 100%; display: block; }
