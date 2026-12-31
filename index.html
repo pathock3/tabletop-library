@@ -116,7 +116,6 @@ const LIBRARY = {
       tagline: 'Memorise your spells. Flip them fast. Outwit the other wizard.',
       players: '1–2 players',
       icon: '🔥',
-      art: 'flip-wizard',
       accent: '#8f6cf0',
       path: 'games/flip-wizard/index.html',
       listed: true,
@@ -315,6 +314,7 @@ const LIBRARY = {
 <!-- the covers that are files of their own (docs/box-art.md): COVERS[<game id>] is a picture, 300 x 380 -->
 <script>const COVERS = {};</script>
 <script src="covers/blockzilla.js"></script>
+<script src="covers/flip-wizard.js"></script>
 
 <script id="ui">
 (() => {
@@ -482,20 +482,6 @@ const LIBRARY = {
         <path d="M22 186Q22 162 54 160Q86 162 86 186Q84 220 54 234Q24 220 22 186Z" fill="#8c9dab" ${O}/><path d="M54 162V232M24 190H84" stroke="#2c3942" stroke-width="5"/><circle cx="54" cy="190" r="10" fill="#f2b83c" ${O}/>
         <rect x="216" y="166" width="62" height="60" rx="12" fill="#9a5ae0" ${O}/><path d="M232 190V202M264 190V202" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M238 212H258" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M247 166V150" ${O}/><circle cx="247" cy="147" r="6" fill="#ffd45e" ${O}/>
         <text x="150" y="58" text-anchor="middle" font-family="Georgia, serif" font-size="46" font-weight="900" textLength="250" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#2a1608" stroke-width="10" stroke-linejoin="round" paint-order="stroke">Treasures</text><text x="150" y="104" text-anchor="middle" font-family="Georgia, serif" font-size="44" font-weight="900" fill="#ffd45e" stroke="#2a1608" stroke-width="10" stroke-linejoin="round" paint-order="stroke">of Time</text></svg>`;
-    },
-    // Flip Wizard: a wizard's hat and beard behind a fan of cards, one of them turning over into a fireball.
-    'flip-wizard': () => {
-      const O = 'stroke="#1a1330" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
-      const card = (x, y, r, inner, fill = '#fbf6e8') => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-37" y="-50" width="74" height="100" rx="10" fill="${fill}" ${O}/>${inner}</g>`;
-      const back = '<rect x="-28" y="-41" width="56" height="82" rx="6" fill="none" stroke="#8f6cf0" stroke-width="3"/><path d="M0 -20L6 -6 20 0 6 6 0 20 -6 6 -20 0 -6 -6Z" fill="#ffd45e"/>';
-      return `<svg viewBox="0 0 300 380" role="img" aria-label="Flip Wizard"><defs><radialGradient id="fwSky" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#8f5cf0"/><stop offset=".55" stop-color="#41258f"/><stop offset="1" stop-color="#170d38"/></radialGradient></defs>
-        <rect width="300" height="380" fill="url(#fwSky)"/>${Array.from({ length: 26 }, (_, i) => `<circle cx="${(i * 97) % 300}" cy="${(i * 53) % 250}" r="${1 + i % 3 * .7}" fill="#fff" opacity=".8"/>`).join('')}
-        <path d="M60 380Q64 268 150 262Q236 268 240 380Z" fill="#2b1a66" ${O}/><path d="M104 210Q96 300 150 330Q204 300 196 210Z" fill="#f4f0ff" ${O}/><path d="M112 178H188V222Q150 246 112 222Z" fill="#f2c19a" ${O}/><path d="M116 224Q150 206 184 224Q170 240 150 232Q130 240 116 224Z" fill="#fff" ${O}/>
-        <circle cx="133" cy="198" r="5" fill="#1a1330"/><circle cx="167" cy="198" r="5" fill="#1a1330"/><path d="M122 188L142 192M178 188L158 192" ${O}/>
-        <path d="M66 184Q150 152 234 184Q150 204 66 184Z" fill="#3a22a0" ${O}/><path d="M100 176L132 116Q150 96 188 98Q172 110 174 126L200 176Q150 160 100 176Z" fill="#4a2fc4" ${O}/><path d="M104 168Q150 152 196 168L200 177Q150 160 100 177Z" fill="#ffd45e" ${O}/><path d="M146 122L150 132 161 133 153 140 156 151 146 145 137 151 140 140 132 133 143 132Z" fill="#ffd45e"/>
-        ${card(48, 304, -20, back, '#2c2058')}${card(252, 304, 20, back, '#2c2058')}${card(110, 318, -7, '<path d="M0 -36L8 -26V8H-8V-26Z" fill="#dbe7fb" stroke="#1a1330" stroke-width="4"/><path d="M-20 8H20V16H-20Z" fill="#f2b63c" stroke="#1a1330" stroke-width="4"/><path d="M-4 16H4V32H-4Z" fill="#8a4a2c" stroke="#1a1330" stroke-width="4"/>')}
-        ${card(188, 312, 8, '<path d="M0 34C-22 34 -30 16 -23 2C-20 -6 -14 -9 -14 -21C-6 -17 -3 -11 -2 -4C2 -14 0 -26 -5 -36C13 -29 27 -9 25 10C24 24 14 34 0 34Z" fill="#ff5a2c" stroke="#1a1330" stroke-width="4"/><path d="M0 29C-10 29 -14 19 -10 11C-7 6 -3 5 -2 -1C6 3 13 10 12 19C10 26 6 29 0 29Z" fill="#ffd45e"/>')}
-        <text x="150" y="68" text-anchor="middle" font-family="Georgia, serif" font-size="44" font-weight="900" textLength="276" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#1a1330" stroke-width="10" stroke-linejoin="round" paint-order="stroke">Flip <tspan fill="#ffd45e">Wizard</tspan></text></svg>`;
     },
     'shadow-academy': () => `<svg viewBox="0 0 300 380" role="img" aria-label="Shadow Academy"><defs>
         <linearGradient id="saSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1036"/><stop offset=".55" stop-color="#5a2a86"/><stop offset="1" stop-color="#e8803f"/></linearGradient>
