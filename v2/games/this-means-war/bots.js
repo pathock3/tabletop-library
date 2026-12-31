@@ -8,7 +8,7 @@
 const Bots = (() => {
   const E = Engine, D = GAME_DATA, CT = E.CT;
   const pick = (a, rng) => a[Math.floor((rng || Math.random)() * a.length)];
-  const P = { flag0: 9, flag1: 6, flag2: 2, flagSafe: .6, near: 3, stack: .5, goalW: .15, atk: .5, atkS: 7, gflag: 6, gplus: 6, fear: 5, fearAt: .4, home: 12, keepSafe: .35, homeQ: 3, step: 1.2, fresh: 3 };
+  const P = { flag0: 9, flag1: 6, flag2: 2, flagSafe: .6, near: 3, stack: .5, goalW: .15, atk: .5, atkS: 7, gflag: 6, gplus: 6, fear: 5, fearAt: .4, home: 12, keepSafe: .35, homeQ: 3, strike: 2, step: 1.2, fresh: 3 };
   const castles = v => Object.keys(v.castles), startsOf = p => E.map.starts[p];
   const best = (list, score) => { let b = null, bs = -Infinity; for (const x of list) { const n = score(x); if (n > bs) { bs = n; b = x; } } return b; };
   const sum = (list, f) => list.reduce((n, x) => n + f(x), 0);
@@ -89,6 +89,8 @@ const Bots = (() => {
       if (u.owner !== v.me || u.acted || u.shack) continue;
       // the unit on the flag stays while anything could come for it (and somebody else may be there with it)
       const others = at(v, v.me, u.at).filter(x => x !== u), home = u.at === fk && !others.length, far = held.map(([g, n]) => [g, (n ? (1 - odds(v, u.cards, n, them)) * 2 : 0) - goal[g] * P.goalW]), near = k => { let m = 99; for (const [g, x] of far) m = Math.min(m, E.dist(k, g) + x); return m; }, stay = goals ? near(u.at) : 0;
+      // Counter Summon and Telepathic Command reach adjacent units only: a unit that has one goes and stands beside an enemy
+      const strikes = u.cards.some(c => { const ab = E.abOf(v, c); return ab === 'counter' || (ab === 'telepathy' && u.cards.length > 1); }), beside = k => v.units.some(x => x.owner === v.opp && E.dist(x.at, k) === 1);
       const ways = new Set(E.reachable(v, u).concat(E.tunnelTo(v, u), E.flyTo(v, u)));
       ways.forEach(k => {
         const n = foesAt[k] ? count(foesAt[k]) : 0, mates = matesAt[k] ? [].concat(...matesAt[k].filter(x => x !== u).map(x => x.cards)) : [], cards = mates.length ? u.cards.concat(mates.filter(c => !u.cards.some(x => x.type === c.type))) : u.cards;
@@ -98,6 +100,7 @@ const Bots = (() => {
         else if (E.hexCastle[k] && k !== fk) sc -= .2;
         if (!n && mates.length) sc += (cards.length - u.cards.length) * .5 - (mates.length + u.cards.length - cards.length) * 1.6;          // together is stronger; two of the same send one away
         if (!n) { const foe = danger(v, k); if (foe) { const p = odds(v, cards, foe, them); if (p < P.fearAt) sc -= (P.fearAt - p) * P.fear * (goal[k] >= 6 ? .4 : 1) * Math.max(0, 1 - dare * 3); } }
+        if (!n && strikes && !beside(u.at) && beside(k)) sc += P.strike;
         if (home) sc -= goal[k] >= 12 ? 0 : dd ? P.home - dare * 20 : P.homeQ - dare * 6;
         out.push({ sc, a: { type: 'move', unit: u.id, to: k } });
       });

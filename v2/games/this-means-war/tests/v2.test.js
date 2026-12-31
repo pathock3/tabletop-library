@@ -121,7 +121,7 @@ test('a battle says who was the stronger and why: the sums, a weakness, a card t
 });
 
 test('an ability that asks which unit is answered on the board: the units that may be chosen glow, and a tap on one chooses it', () => {
-  const E = vm.runInThisContext('Engine'), T = vm.runInThisContext('ThisMeansWarTable'), s = atWar(['basic', 'benders'], (g, E, unit) => { unit(0, '0,-1', 'spy'); unit(0, '1,-1', 'ranger', 'leader'); unit(0, '1,-1', 'general'); unit(1, '0,1', 'leader'); g.cur = 1; assert.ok(E.apply(g, { type: 'power', ability: 'counter', card: '1-leader-0' }).ok); });
+  const E = vm.runInThisContext('Engine'), T = vm.runInThisContext('ThisMeansWarTable'), s = atWar(['basic', 'benders'], (g, E, unit) => { unit(0, '0,-1', 'spy'); unit(0, '1,-1', 'ranger', 'leader'); unit(0, '1,-1', 'general'); unit(1, '0,0', 'leader'); g.cur = 1; assert.ok(E.apply(g, { type: 'power', ability: 'counter', card: '1-leader-0' }).ok); });
   assert.equal(s.g.prompt.step, 'unit'); const seen = screenOf(s); assert.ok(!seen.includes('"key":"asked"') && !seen.includes('Resolve!')); let made = null;
   // (the last unit on a space with two)
   const u = s.g.units[2], runs = []; const t = new Proxy({ view: plain(s), own: -1, viewer: 0, W: 820, H: 1180, v: Object.assign(T.vars(), {}), play: m => { made = m; } }, { get: (o, k) => (k in o ? o[k] : (...args) => { const x = args.find(a => a && a.run && String(a.key).startsWith('unit-')); if (x) runs.push(x); return {}; }) });
@@ -129,11 +129,18 @@ test('an ability that asks which unit is answered on the board: the units that m
 });
 
 test('what the other side\'s abilities did is told until your turn is over, and only what both may know', () => {
-  const s = atWar(['benders', 'basic'], (g, E, unit) => { unit(0, '0,-1', 'leader'); unit(1, '0,1', 'warrior', 'ranger'); for (const a of [{ type: 'power', ability: 'counter', card: '0-leader-0' }, { type: 'answer', choice: g.units[1].id }, { type: 'answer', choice: '1-warrior-0' }]) assert.ok(E.apply(g, a).ok); }), E = vm.runInThisContext('Engine'), line = '✨ **Tacullu** · Counter Summon: Warrior falls';
+  const s = atWar(['benders', 'basic'], (g, E, unit) => { unit(0, '0,0', 'leader'); unit(1, '0,1', 'warrior', 'ranger'); for (const a of [{ type: 'power', ability: 'counter', card: '0-leader-0' }, { type: 'answer', choice: g.units[1].id }, { type: 'answer', choice: '1-warrior-0' }]) assert.ok(E.apply(g, a).ok); }), E = vm.runInThisContext('Engine'), line = '✨ **Tacullu** · Counter Summon: Warrior falls';
   assert.ok(screenOf(s).includes(line), 'as it happens'); assert.ok(E.apply(s.g, { type: 'endMove' }).ok); assert.equal(s.g.cur, 1); assert.ok(screenOf(s).includes(line), 'and on your own turn');
   assert.ok(!screenOf(Object.assign({}, s, { human: 0 })).includes(line), 'not to the side that did it'); s.g.turns += 1; assert.ok(!screenOf(s).includes(line));
   // Russell's die says what it brings
   const r = atWar(['basic', 'survivor'], (g, E) => { g.cur = 1; g.hands[1] = [{ id: '1-assassin-0', type: 'assassin', owner: 1 }]; assert.ok(E.apply(g, { type: 'power', ability: 'chaos', card: '1-assassin-0' }).ok); }); assert.match(r.g.prompt.title, /^🎲 [1-6] · \w[\w ]+: \w/);
+});
+
+// Patrick, December 31, 2026: "we should go for the slight nerf of both of the top two cards for benders."
+test('Counter Summon and Telepathic Command reach adjacent enemy units only', () => {
+  const can = (at, ...types) => { const s = atWar(['basic', 'benders'], (g, E, unit) => { unit(0, '0,0', 'spy', 'general'); unit(1, at, ...types); g.cur = 1; }), E = vm.runInThisContext('Engine'); return [s.g, E.viewFor(s.g, 1).powers.map(x => x.ability).filter(a => a !== 'stun')]; };
+  assert.deepEqual(can('0,1', 'leader', 'assassin', 'spy')[1].sort(), ['counter', 'telepathy']); assert.deepEqual(can('0,2', 'leader', 'assassin', 'spy')[1], []); assert.deepEqual(can('0,1', 'assassin')[1], [], 'another card of its unit attacks');
+  const [g] = can('0,1', 'leader', 'spy'), E = vm.runInThisContext('Engine'); g.units.push({ id: 80, owner: 0, at: '0,3', acted: false, cards: [{ id: '0-warrior-0', type: 'warrior', owner: 0 }] }); assert.ok(E.apply(g, { type: 'power', ability: 'counter', card: '1-leader-0' }).ok); assert.equal(g.prompt.options.length, 1, 'the far one is not offered');
 });
 
 test('Mewtwo is asked in the battle, not before "Start battle"', () => {
