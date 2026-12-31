@@ -116,7 +116,7 @@ Settings is the engine's screen; Reset game data covers the game in progress, yo
 
 ## Cards that now do what they say (Claude's overnight review, December 31, 2026)
 
-Every card was played in a Mine built for it and read against its words. No card's words or numbers changed; these did something else than they say (tests: "what cards say is what they do"):
+Every card's words were read against its code, and the suspicious ones played in a Mine built for them. No card's words or numbers changed; these did something else than they say (tests: "what cards say is what they do"):
 
 - **Magpie doing Sneak Attack** in the middle of a battle stood every used card up again, Magpie too, so one battle could dig and defeat a whole Mine. The battle goes on now, and used cards stay down.
 - **Magpie doing Pet Treat** changed the Pet for the battle going on, not "your next Monster". **Magpie doing Wrench Rat**: "+2 to your next roll" missed an Extra Roll in the same battle. **Magpie doing Scrap Heap** counted Magpie as an Immediate card.
