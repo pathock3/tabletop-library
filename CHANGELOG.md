@@ -1,5 +1,6 @@
 # Changelog
 
+- **Achievements (Patrick, Dec 31):** when a game gets another achievement, its gold or platinum box goes back to its own color until you have earned that one too. What you have earned stays yours. Gold and platinum in every game work the same way.
 - **The library (Patrick, Dec 31):** achievements you have already earned show as soon as the library opens, in every game at once and for whichever profile is playing. The boxes that belong in gold are gold, and one note says what was found. A tap on it opens the list. It used to take opening each game.
 - **The library (Patrick, Dec 31):** ten more games stand under Works in Progress: Flip Wizard, GLADIATORS, Kingslayer, Memorize Pi, Mountaineering, OMG Babies!, Stackjack, Thrift Shop, Treasures of Time and Zombie Force 2. Their achievements stay and work as before. Gold and platinum in every game ask for the finished games only, so the list of achievements shows works in progress apart.
 - **The library: Patrick's Picks (Patrick, Dec 31):** a shelf at the top with Dig Dig BOOM!, Pokémon Roll!, Torn Treasure, This Means WAR! and Mini Roll & Writes. Blockzilla is one of the Mini Games. The heading below it says More Games again.

@@ -16,14 +16,21 @@ test('until a game has its own, it has one gold and one platinum, and nobody can
   assert.deepEqual(plain(A.check(G, {}, x([0], { over: true, winners: [0] }))), []); assert.equal(A.earn(G, 'soon-gold'), null); assert.equal(A.tier(G), ''); assert.equal(A.any(G), false);
 });
 
-test('reached once and kept: the box turns gold with every gold one, platinum with both; a goal added later takes nothing back', () => {
+test('reached once and kept: the box turns gold with every gold one, platinum with both; a goal added later takes its colour back until that is reached too (Patrick)', () => {
   const { TL, box } = world(), A = TL.achievements;
   const set = [goal('a', 'gold', s => s.n > 0), goal('b', 'gold', (s, q) => q.won), goal('p', 'platinum', s => s.n > 5)];
   A.define(G, set);
   assert.deepEqual(plain(A.check(G, { n: 1 }, x([0]))), [{ goal: { id: 'a', tier: 'gold', title: 'a', text: 'Do a' }, tier: '' }]); assert.deepEqual(plain(A.check(G, { n: 1 }, x([0]))), [], 'once');
   assert.equal(plain(A.check(G, { n: 9 }, x([0])))[0].tier, '', 'platinum without gold: the box waits'); assert.equal(A.tier(G), '');
   assert.equal(plain(A.check(G, { n: 1 }, x([0], { over: true, winners: [0] })))[0].tier, 'platinum'); assert.equal(A.tier(G), 'platinum');
-  A.define(G, set.concat(goal('c', 'gold', () => false))); assert.equal(A.tier(G), 'platinum'); assert.deepEqual(plain(A.count(G, 'gold')), { got: 2, all: 3 });
+  const more = (...g) => A.define(G, set.concat(g)), all = () => A.list(G).filter(g => g.got).length;
+  more(goal('c', 'gold', s => s.c)); assert.equal(A.tier(G), '', 'a new gold one: no colour at all, platinum needs gold'); assert.deepEqual(plain(A.count(G, 'gold')), { got: 2, all: 3 }); assert.equal(all(), 3, 'what was reached stays');
+  assert.deepEqual(plain(A.check(G, { n: 1, c: 1 }, x([0])).map(r => [r.goal.id, r.tier])), [['c', 'platinum']], 'only the new one is needed, and the moment comes again');
+  more(goal('c', 'gold', s => s.c), goal('d', 'platinum', s => s.d)); assert.equal(A.tier(G), 'gold', 'a new platinum one: gold again'); more(goal('d', 'platinum', s => s.d)); assert.equal(A.tier(G), 'gold');
+  assert.equal(plain(A.check(G, { d: 1 }, x([0])))[0].tier, 'platinum');
+  more(goal('e', 'gold', () => false)); assert.equal(A.tier(G), ''); more(); assert.equal(A.tier(G), 'platinum', 'a goal that is dropped again holds nothing up');
+  // another device, or an older version, sends the colour it had: nothing reads it
+  more(goal('e', 'gold', () => false)); for (const t of ['gold', 'platinum']) box.localStorage.setItem('tl2-one-more-medals:' + t, '1'); assert.equal(A.tier(G), ''); assert.equal([...Array(box.localStorage.length).keys()].map(i => box.localStorage.key(i)).filter(k => /medals:/.test(k)).length, 2, 'and none is written');
   assert.equal(box.localStorage.getItem('tl2-one-more-medal:a') > 0, true, 'an entry for each, so syncing two devices loses none');
 });
 
@@ -36,13 +43,14 @@ test('who gets it: the profile playing, whoever at this screen reaches it; nobod
   for (const [bad, why] of [[[goal('a', 'silver', () => true)], /gold or platinum/], [[goal('a', 'gold')], /when, or soon/], [[goal('a', 'gold', () => 1)], /no platinum/], [[goal('A b', 'gold', () => 1)], /achievement id/]]) assert.throws(() => A.define('x', bad), why);
 });
 
-test('the goals over every game: kept when a game is added; a profile has its own, and deleting it takes them', () => {
+test('the goals over every game: every game\'s box as it is now; a profile has its own', () => {
   const { TL, box } = world(), A = TL.achievements;
   for (const id of ['g1', 'g2', 'g3']) { A.define(id, [goal('a', 'gold', () => true), goal('p', 'platinum', () => false)]); if (id !== 'g3') A.earn(id, 'a'); }
-  assert.deepEqual(plain(A.library(['g1', 'g3']).map(q => [q.tier, q.got, q.all, !!q.done])), [['gold', 1, 2, false], ['platinum', 0, 2, false]]);
-  assert.equal(A.library(['g1', 'g2'])[0].fresh, true); const more = A.library(['g1', 'g2', 'g3'])[0]; assert.ok(more.done && !more.fresh && more.got === 2);
-  const id = TL.profiles.add('Emily').id; TL.profiles.use(id); assert.equal(A.library(['g1', 'g2'])[0].done, 0);
-  TL.profiles.use('main'); assert.ok(TL.profiles.remove('main', ['g1', 'g2'])); assert.equal(box.localStorage.getItem('tl2-library-medals:gold'), null);
+  const at = ids => plain(A.library(ids).map(q => [q.tier, q.got, q.all, q.done]));
+  assert.deepEqual(at(['g1', 'g3']), [['gold', 1, 2, false], ['platinum', 0, 2, false]]); assert.deepEqual(at(['g1', 'g2'])[0], ['gold', 2, 2, true]); assert.deepEqual(at(['g1', 'g2', 'g3'])[0], ['gold', 2, 3, false], 'a game added, or finished'); assert.deepEqual(at([])[0], ['gold', 0, 0, false]);
+  A.earn('g1', 'p'); A.earn('g3', 'p'); assert.deepEqual(at(['g1', 'g3'])[1], ['platinum', 1, 2, false], 'platinum without gold is no platinum box');
+  A.define('g2', [goal('a', 'gold', () => true), goal('b', 'gold', () => true), goal('p', 'platinum', () => false)]); assert.equal(at(['g1', 'g2'])[0][3], false, 'a game that got another gold one'); A.earn('g2', 'b'); assert.equal(at(['g1', 'g2'])[0][3], true);
+  TL.profiles.use(TL.profiles.add('Emily').id); assert.equal(at(['g1', 'g2'])[0][1], 0); assert.equal([...Array(box.localStorage.length).keys()].some(i => /medals:/.test(box.localStorage.key(i))), false, 'no colour is kept');
 });
 
 test('Reset game data has them as a part of their own, once there are any', () => {

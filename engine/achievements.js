@@ -23,15 +23,17 @@
      With several people at this screen it is asked for each of them: whoever reaches it, the profile playing gets it (Patrick, December 31, 2026)
      soon   cannot be reached yet: listed, never asked
 
-   Kept (store.js; per profile, synced): one entry for each, so two devices never undo each other's: medal:<id> = when, and
-   medals:gold / medals:platinum = when all of a tier was reached. Those stay: a goal added later never takes a box's colour back.
+   Kept (store.js; per profile, synced): one entry for each, medal:<id> = when, so two devices never undo each other's. It is never taken away.
+   A box's colour is not kept but worked out from the goals as they stand now: a game that gets another gold one loses its gold box until that is
+   earned too, "Obviously, same for platinum" (Patrick, December 31, 2026). So a goal that is dropped holds nothing up, and no device can bring an old
+   colour back. (medals:gold and medals:platinum, which an earlier version kept, are never read.)
      TL.achievements.list(id)            [{ id, tier, title, text, soon, got: when or 0 }]
      TL.achievements.none(id)            true for a game that has none
-     TL.achievements.tier(id)            the look of its box: '' | 'gold' | 'platinum' (platinum: gold and platinum both complete)
+     TL.achievements.tier(id)            the look of its box now: '' | 'gold' | 'platinum' (platinum: gold and platinum both complete)
      TL.achievements.count(id, tier)     { got, all }
      TL.achievements.earn(id, goal)      -> { goal, tier: the box's new look, or '' when it stays } or null (it had it already)
      TL.achievements.check(id, state, x) -> [what earn answers, …] for everything reached just now
-     TL.achievements.library(ids)        the two goals over all games: [{ tier, title, text, got: games that have it, all, done: when or 0, fresh }]
+     TL.achievements.library(ids)        the two goals over all games: [{ tier, title, text, got: games that have it now, all, done }]
      TL.achievements.before(id, store)   -> what earn answers for everything reached before its goal existed
      TL.achievements.catchUp(ids)        the same for all these games at once, for the library: [{ game: id, goal, tier }]. Only what could be kept, so nothing is told twice
      TL.achievements.beatHard(x, o)      true when x.seat won, a Hard computer played, and no Hard computer won too (a shared win beats nobody). o, for a
@@ -41,7 +43,7 @@
 (function (root) {
   'use strict';
   const TL = root.TL || (root.TL = {});
-  const TIERS = ['gold', 'platinum'], NAMES = { gold: 'Gold', platinum: 'Platinum' }, SHELF = 'library';
+  const TIERS = ['gold', 'platinum'], NAMES = { gold: 'Gold', platinum: 'Platinum' };
   const PLACEHOLDERS = [
     { id: 'soon-gold', tier: 'gold', title: 'Beat the game', text: 'For beating the game.', soon: true },
     { id: 'soon-platinum', tier: 'platinum', title: 'Extras', text: 'For going beyond beating the game.', soon: true },
@@ -65,14 +67,12 @@
   const when = (id, name) => +TL.store(id).get(name) || 0;
   const list = id => goalsOf(id).map(g => ({ id: g.id, tier: g.tier, title: g.title, text: g.text, soon: !!g.soon, got: when(id, 'medal:' + g.id) }));
   const count = (id, tier) => { const l = list(id).filter(g => g.tier === tier); return { got: l.filter(g => g.got).length, all: l.length }; };
-  const has = (id, tier) => when(id, 'medals:' + tier) > 0;
+  const has = (id, tier) => { const c = count(id, tier); return c.all > 0 && c.got === c.all; };          // (every goal of the tier there is today)
   const tierOf = id => (!has(id, 'gold') ? '' : has(id, 'platinum') ? 'platinum' : 'gold');
 
   function earn(id, goal, now) {
     const g = goalsOf(id).find(x => x.id === goal), s = TL.store(id); if (!g || g.soon || when(id, 'medal:' + goal)) return null;
-    const was = tierOf(id), t = now || Date.now();
-    s.set('medal:' + goal, t);
-    const c = count(id, g.tier); if (c.got === c.all && !has(id, g.tier)) s.set('medals:' + g.tier, t);
+    const was = tierOf(id); s.set('medal:' + goal, now || Date.now());
     const is = tierOf(id);
     return { goal: Object.assign({ id: g.id, tier: g.tier, title: g.title, text: g.text }, g.end ? { end: true } : {}), tier: is !== was ? is : '' };
   }
@@ -100,14 +100,13 @@
     }
     return out;
   }
-  const any = id => goalsOf(id).some(g => when(id, 'medal:' + g.id)) || TIERS.some(q => has(id, q));
+  const any = id => goalsOf(id).some(g => when(id, 'medal:' + g.id));
 
   // ---- the two goals over every game ----
   function library(ids) {
     return TIERS.map(tier => {
-      const n = ids.filter(id => has(id, tier)).length; let done = when(SHELF, 'medals:' + tier), fresh = false;
-      if (!done && ids.length && n === ids.length) { done = Date.now(); fresh = true; TL.store(SHELF).set('medals:' + tier, done); }          // (kept: a game added later does not take it back)
-      return { tier, title: NAMES[tier] + ' in every game', text: tier === 'gold' ? 'Get every gold achievement.' : 'Get every platinum achievement.', got: n, all: ids.length, done, fresh };
+      const got = ids.filter(id => (tier === 'gold' ? has(id, tier) : tierOf(id) === tier)).length;
+      return { tier, title: NAMES[tier] + ' in every game', text: tier === 'gold' ? 'Get every gold achievement.' : 'Get every platinum achievement.', got, all: ids.length, done: ids.length > 0 && got === ids.length };          // (as the games stand now, like the boxes)
     });
   }
 
@@ -126,5 +125,5 @@
   const card = g => `<div class="tla-goal ${g.tier}${g.got ? ' on' : ''}">${medal(g.tier, g.got)}<div><b>${esc(g.title)}</b><small>${esc(g.text)}</small>${g.soon ? '<em>Coming later</em>' : ''}</div></div>`;
   const cards = goals => TIERS.map(tier => { const l = goals.filter(g => g.tier === tier); return !l.length ? '' : `<h3 class="tla-tier">${NAMES[tier]}<span>${l.filter(g => g.got).length} / ${l.length}</span></h3>${l.map(card).join('')}`; }).join('');
 
-  TL.achievements = { define, none, list, count, tier: tierOf, has, any, earn, check, before, catchUp, beatHard, LATER, library, medal, cards, css, TIERS, NAMES, SHELF };
+  TL.achievements = { define, none, list, count, tier: tierOf, has, any, earn, check, before, catchUp, beatHard, LATER, library, medal, cards, css, TIERS, NAMES };
 })(typeof window !== 'undefined' ? window : globalThis);
