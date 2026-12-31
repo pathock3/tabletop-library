@@ -50,6 +50,7 @@ const OmgBabiesTable = (() => {
 
   // ---------------- the table ----------------
   const several = t => (t.mine || []).length > 1;          // (several people at this iPad: the screen is whose turn it is, and calls everybody by name)
+  const recapping = t => !!t.sheet && t.sheet.name === 'recap';          // (the last recap is read first: its button shows the winner, and the party waits for it)
   const signed = n => (n < 0 ? '−' + -n : n > 0 ? '+' + n : '0'), many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
   function home(t, s, p) {
     const n = E.home(p).length;
@@ -96,7 +97,7 @@ const OmgBabiesTable = (() => {
       t.bar([t.menuButton('menu'), t.title(`Round ${at} of ${s.cfg.rounds}`, { note: PHASE[s.phase], look: 'round' }), t.score(p.joy, `best ${p.peak}`)]),
       t.row(s.players.map((q, i) => (i === t.me ? null : t.seat(q.name, [`${q.joy} Joy · best ${q.peak}`, `👶${E.home(q).length} 💩${q.poop} ⚡${q.energy}`], { turn: !over && s.turn === i }))), 'rivals n' + (s.n - 1)),
       home(t, s, p),
-      t.scroll(over ? final(t, s) : s.turn !== t.me ? t.text(`**${s.players[s.turn].name}** is taking their turn: ${PHASE[s.phase]}.`, 'say') : { morning, afternoon, night }[s.phase](t, s, p), 'panel'),
+      t.scroll(over && recapping(t) ? t.text('The last day is over.', 'say') : over ? final(t, s) : s.turn !== t.me ? t.text(`**${s.players[s.turn].name}** is taking their turn: ${PHASE[s.phase]}.`, 'say') : { morning, afternoon, night }[s.phase](t, s, p), 'panel'),
     ], { whole: .7, grow: 1.4 });
   }
 
@@ -158,7 +159,7 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
       const g = t.view.g, key = t.me + ':' + g.round + ':' + g.turn; t.v.daycare = false;
       if (g.phase === 'morning' && g.turn === t.me && t.view.recap.length && !seen[key] && g.players.some((p, i) => p.human && i !== t.me)) { seen[key] = 1; t.open('recap', t.view.recap); }
     },
-    won: t => { const s = t.view.g, W = s.winners || []; return s.phase !== 'over' ? null : { key: 'over', lost: !W.some(i => i === t.me || (several(t) && t.mine.includes(i))), words: W.length > 1 ? 'A tie for the win!' : several(t) ? s.players[W[0]].name + ' wins!' : 'You win!', note: 'The most Joy of all!' }; },
+    won: t => { const s = t.view.g, W = s.winners || []; return s.phase !== 'over' || recapping(t) ? null : { key: 'over', lost: !W.some(i => i === t.me || (several(t) && t.mine.includes(i))), words: W.length > 1 ? 'A tie for the win!' : several(t) ? s.players[W[0]].name + ' wins!' : 'You win!', note: 'The most Joy of all!' }; },
     tips: false, sounds: false, endSounds: false, settings: [],
     resets: [{ id: 'game' }, { id: 'choices', note: 'The players, level and rounds on the main menu', keys: ['look-settings'] }],
   };
