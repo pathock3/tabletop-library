@@ -6,6 +6,7 @@
 const MemorizePiTable = (() => {
   const D = GAME_DATA, E = Engine, PER = E.PER, NAME = 'progress';
   const digits = n => n + (n === 1 ? ' digit' : ' digits'), best = p => (p.best === null ? 'No runs yet' : 'Best: ' + digits(p.best));
+  const missedIt = i => `Digit ${i + 1} is ${D.digits[i]}.`;          // (which one to learn, in words too)
   const progress = t => E.cleanProgress(t.keep('progress', null)), cardId = i => `card-${i + 1}#1`, row = r => [...Array(PER).keys()].map(i => r * PER + i);
 
   // ---------------- the cards ----------------
@@ -36,24 +37,24 @@ const MemorizePiTable = (() => {
   }
   const close = (t, text) => t.button(text, { look: 'go', close: true });
   const sheets = {
-    how: t => ({ title: 'How to play', kids: [t.page('**Checkpoints.** Say each digit. Then flip its card to check. Flip all ten with no mistakes to clear the row.\n**Gauntlet.** Start at 3. and flip the cards in order. How far can you go?\n**Made a mistake?** Tap “I messed up” and try again.'), close(t, 'Got it')] }),
+    how: t => ({ title: 'How to play', kids: [t.page('**Checkpoints.** Say each digit. Then flip its card to check. Flip all ten with no mistakes to clear the row.\n**Gauntlet.** Start at 3. and flip the cards in order. How far can you go?\n**Made a mistake?** Tap “I messed up”. The digit to learn gets a red frame.'), close(t, 'Got it')] }),
   };
 
   // ---------------- one row, and the Gauntlet ----------------
   const back = t => t.button('‹ Back to grid', { look: 'back', do: 'home' }), miss = t => t.button('I messed up', { look: 'miss', tap: 'miss' });
   function oneRow(t, s) {
-    const a = s.row * PER, done = s.phase === 'cleared', f = sizes(t, s);
+    const a = s.row * PER, done = s.phase === 'cleared', missed = Number.isInteger(s.missed), f = sizes(t, s);
     return t.screen([
       t.bar([back(t), t.title(`Row ${s.row + 1} `, { note: `${a + 1} to ${a + PER}` })]),
       t.box([s.row ? null : three(t, f.lines === 2 ? 'top' : ''), t.zone('row', { look: 'cards', style: { '--cols': PER / f.lines } })], { look: 'board one', fit: f }),
-      t.panel([t.text(done ? `Row ${s.row + 1} cleared!` : s.live ? 'Say each digit. Then flip to check.' : 'Practice time! Flip all down to try again.', 'say'),
+      t.panel([t.text(done ? `Row ${s.row + 1} cleared!` : s.live ? 'Say each digit. Then flip to check.' : missed ? missedIt(a + s.missed) + ' Flip all down to try again.' : 'Practice time! Then flip all down.', 'say'),
         t.grid([t.button('Flip all up', { tap: 'up' }), t.button('Flip all down', { look: 'go', tap: 'down' })], 'two'), miss(t)]),
     ], done ? 'party' : '');
   }
   function gauntlet(t, s) {
     const over = s.phase === 'over', missed = over && s.result === s.n - 1 ? s.n - 1 : -1;
     return t.screen([
-      t.bar(t.title('Gauntlet')),
+      t.bar([t.title('Gauntlet'), missed < 0 ? null : t.text(missedIt(missed), 'slip')]),
       t.col(grid(t, i => i < s.n, null, i => (s.phase === 'run' && i === s.n ? 'next' : i === missed ? 'missed' : '')), { look: 'board tap', fit: sizes(t), tap: 'next', quick: true, label: 'Flip the next card' }),
       t.panel(over ? [t.row([t.text(digits(s.result), 'result'), t.text(s.result > (s.before === null ? 0 : s.before) ? 'New best!' : best(s.progress), 'best')], 'end'), t.grid([t.button('Try again', { look: 'go', tap: 'again' }), t.button('Back to grid', { do: 'home' })], 'two')]
         : [t.text(s.phase === 'party' ? 'All 100 digits!' : s.n ? digits(s.n) : 'Say a digit. Then tap to check.', 'say'),
@@ -62,7 +63,7 @@ const MemorizePiTable = (() => {
   }
   return {
     css: typeof MemorizePiTheme === 'string' ? MemorizePiTheme : '', pieces, sheets, front,
-    zones: v => ({ row: { items: v.s.mode === 'row' ? v.s.up.map((u, i) => ({ id: cardId(v.s.row * PER + i), up: !!u })) : [] } }),
+    zones: v => ({ row: { items: v.s.mode === 'row' ? v.s.up.map((u, i) => ({ id: cardId(v.s.row * PER + i), up: !!u, look: v.s.missed === i ? 'missed' : '' })) : [] } }),
     ui: (m, t) => (m.move === 'flip' ? { tap: t.view.s.mode === 'row' ? cardId(t.view.s.row * PER + m.args.i) : 'next' } : m.move === 'next' ? null : { tap: m.move }),
     screen: t => (t.view.s.mode === 'row' ? oneRow : gauntlet)(t, t.view.s),
     // a cleared row: the cards jump, confetti, then the next row (after the last one, the grid). All 100 digits: more of both

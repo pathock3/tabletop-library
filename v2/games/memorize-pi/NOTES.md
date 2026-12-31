@@ -13,7 +13,7 @@ Patrick's memory app for the first 100 decimal places of pi, and the prototype o
 - **During a celebration the cards, Flip all up and Flip all down wait**; I messed up and Back to grid work. The row counts as cleared from the tenth flip, so closing the app then keeps it.
 - **Stop before the first flip** goes back to the grid and records nothing. I messed up needs a flipped card.
 - **A Gauntlet closed in the middle is not kept.** Its result counts from I messed up, Stop or card 100.
-- **The missed card gets a red outline** when a run ends.
+- **The missed card gets a white and red frame**, and words say it (“Digit 23 is 4.”): when a Gauntlet ends, and in a row after I messed up (the card flipped last), until Flip all down. White too, so that it shows on the red row and without telling colours apart (Claude's overnight review, December 31, 2026).
 - **No Undo button and no online rows** (the spec leaves out anything online; a flip is taken back by flipping again), so the menu does not have the engine's rows, and Settings leaves out the Undo rule.
 - **No sounds.**
 - **No ☰ on the grid** (Patrick, December 28, 2026: main menus are alike): How to play and Settings are buttons under Checkpoints and Gauntlet, and Reset progress is in Settings, under Reset game data (Progress). Sideways the buttons are on the left, under ‹ Library, and the cards on the right.

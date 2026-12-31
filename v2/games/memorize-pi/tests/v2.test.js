@@ -43,6 +43,11 @@ test('a lower result never replaces a higher best', () => { const s = run(50); f
 test('Checkpoints opens the first row that is not cleared, or row 1 when all are', () => {
   assert.equal(E.newState({ mode: 'row', progress: { rows: [1, 1, 0, 1] } }).row, 2); assert.equal(E.newState({ mode: 'row', progress: { rows: Array(10).fill(1) } }).row, 0); assert.equal(E.cleanProgress('junk').best, null);
 });
+test('I messed up in a row names the card flipped last, until Flip all down', () => {
+  const s = row(1); flips(s, [0, 1, 2]); assert.equal(s.missed, null); E.move(s, 'miss'); assert.equal(s.missed, 2); flips(s, [3, 2]); assert.equal(s.missed, 2, 'practising changes nothing'); E.move(s, 'down'); assert.equal(s.missed, null);
+  E.move(s, 'miss'); assert.equal(s.missed, null, 'nothing flipped yet'); E.move(s, 'down'); flips(s, [4, 4]); E.move(s, 'miss'); assert.equal(s.missed, null, 'turned back down');
+  const old = row(1); delete old.last; delete old.missed; E.move(old, 'miss'); assert.equal(old.missed, null, 'a row from before this');
+});
 
 golden('memorize-pi', G, { 'random taps': { seeds: 6, play(seed, note) {
   const pick = TL.random({ rng: TL.seedFrom('pi' + seed) }); let s = TL.newGame(G, { seed, options: seed % 2 ? { mode: 'gauntlet' } : { mode: 'row', row: seed } }); note(s);

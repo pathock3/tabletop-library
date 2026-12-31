@@ -1,8 +1,9 @@
 /* =====================================================================
    Memorize Pi: the rules (no screen, no clock). It never checks an answer: the player says when they made a mistake.
    A state is one visit to a row, or one Gauntlet. progress (rows cleared, best run) comes in with it and goes out changed.
-     row:       { mode, row, up: [10], live, phase: 'play' | 'cleared', was, progress }
+     row:       { mode, row, up: [10], live, phase: 'play' | 'cleared', was, last, missed, progress }
                 live: this attempt can still clear the row    was: the row was cleared before this attempt
+                last: the card flipped last, missed: the one flipped just before I messed up (null: none)
      gauntlet:  { mode, n, phase: 'run' | 'party' | 'over', result, before, progress }      n: cards flipped
    ===================================================================== */
 const Engine = (() => {
@@ -15,7 +16,7 @@ const Engine = (() => {
   const cleared = p => p.rows.filter(Boolean).length;
   // the first row not cleared yet; all cleared: row 1
   const firstOpen = p => Math.max(0, p.rows.indexOf(0));
-  function open(s, row) { s.row = row; s.up = down(); s.live = true; s.phase = 'play'; s.was = s.progress.rows[row]; }
+  function open(s, row) { s.row = row; s.up = down(); s.live = true; s.phase = 'play'; s.was = s.progress.rows[row]; s.last = s.missed = null; }
   function start(s) { s.n = 0; s.phase = 'run'; s.result = null; s.before = s.progress.best; }
   function newState(o) {
     const s = { mode: o.mode === 'gauntlet' ? 'gauntlet' : 'row', progress: cleanProgress(o.progress) };
@@ -27,13 +28,13 @@ const Engine = (() => {
   const row = {
     flip(s, i) {
       if (s.phase !== 'play') return 'cleared'; if (!(i in s.up)) return 'no such card';
-      s.up[i] = s.up[i] ? 0 : 1;
+      s.up[i] = s.up[i] ? 0 : 1; s.last = s.up[i] ? i : null;
       if (s.live && s.up.every(Boolean)) { s.phase = 'cleared'; s.progress.rows[s.row] = 1; }
     },
-    up(s) { if (s.phase !== 'play') return 'cleared'; s.live = false; s.up = s.up.map(() => 1); },
-    down(s) { if (s.phase !== 'play') return 'cleared'; s.live = true; s.up = down(); s.was = s.progress.rows[s.row]; },
-    // the cards stay as they are; during the celebration it takes the clear back (never one from before)
-    miss(s) { if (!s.live) return 'no attempt'; if (s.phase === 'cleared') s.progress.rows[s.row] = s.was; s.phase = 'play'; s.live = false; },
+    up(s) { if (s.phase !== 'play') return 'cleared'; s.live = false; s.up = s.up.map(() => 1); s.last = null; },
+    down(s) { if (s.phase !== 'play') return 'cleared'; s.live = true; s.up = down(); s.was = s.progress.rows[s.row]; s.last = s.missed = null; },
+    // the cards stay as they are, and the last one flipped is the one they missed; during the celebration it takes the clear back (never one from before)
+    miss(s) { if (!s.live) return 'no attempt'; if (s.phase === 'cleared') s.progress.rows[s.row] = s.was; s.phase = 'play'; s.live = false; s.missed = Number.isInteger(s.last) ? s.last : null; },
     next(s) { if (s.phase !== 'cleared') return 'not cleared'; if (s.row + 1 >= ROWS) return 'the last row'; open(s, s.row + 1); },
   };
   const gauntlet = {

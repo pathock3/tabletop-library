@@ -9,7 +9,7 @@ const MemorizePiGame = (() => {
     components: MemorizePiPieces.components, faces: MemorizePiPieces.faces, layout: MemorizePiPieces.layout,
     theme: 'felt',
     table: MemorizePiTable, undoRow: false,          // (no Undo: a flip is taken back by flipping again)
-    help: 'Checkpoints: say each digit, then flip its card to check. Flip all ten with no mistakes to clear the row.\n\nGauntlet: start at 3. and see how far you get.\n\nMade a mistake? Tap I messed up.',
+    help: 'Checkpoints: say each digit, then flip its card to check. Flip all ten with no mistakes to clear the row.\n\nGauntlet: start at 3. and see how far you get.\n\nMade a mistake? Tap I messed up. The digit to learn gets a red frame.',
     setup: o => ({ s: E.newState(o.options || {}) }),
     active: () => [0],
     isOver: () => false,
