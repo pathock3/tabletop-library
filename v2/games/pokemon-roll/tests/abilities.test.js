@@ -134,7 +134,7 @@ const order = b => b.units.filter(u => !u.gone).sort((p, q) => p.pseq - q.pseq).
 
 test('the table starts empty: a card goes across from another, or starts a column at either end, up to the most Pokémon the fight can have (Patrick, December 30, 2026)', () => {
   const ends = [0, 0]; let half = 0;
-  for (let seed = 1; seed <= 60; seed++) {
+  for (let seed = 1; seed <= 180; seed++) {
     const s = E.newGame({ seed, starter: 'pikachu', ai: ['easy', 'normal', 'master'][seed % 3] }); if (s.phase === 'start') E.chooseStarter(s, D.starters[0].key); team(s, 6); for (const n of D.nodes) if (n.id !== 'B6') s.done[n.id] = 1; const wild = seed % 2;
     const r = E.apply(s, { t: 'go', node: wild ? 'L1' : 'B6' }); assert.ok(r.ok, r.error); const b = s.battle, most = b.grow; assert.ok(most >= 3 && b.cols.length === 0); theirs(s); assert.equal(b.cols.length, 1);
     assert.deepEqual(E.slotsFor(b, 0), [{ join: 0 }, { at: 0 }, { at: 1 }]); const lead = b.cols[0][1], uid = b.hand[0][0];
@@ -151,10 +151,19 @@ test('the table starts empty: a card goes across from another, or starts a colum
   assert.ok(half > 20 && ends[0] > 5 && ends[1] > 5, 'theirs come out on both sides: ' + ends);
 });
 
+test('one wild Pokémon at a time at first; one more after Brock, after Misty or Lt. Surge, and after Erika or Sabrina; a trainer decides how many are out against them (Patrick, December 31, 2026)', () => {
+  const s = E.newGame({ seed: 5, starter: 'pikachu', ai: 'normal' }); team(s, 7); const want = { B1: 2, B3: 3, B2: null, B4: 4, B6: null, B5: null, B7: null, B8: null, E4: null };
+  const wild = () => { const c = JSON.parse(JSON.stringify(s)); assert.ok(E.apply(c, { t: 'go', node: 'L1' }).ok); return c.battle.grow; }; assert.equal(wild(), 1);
+  let now = 1; for (const id of Object.keys(want)) {
+    if (id === 'E4') s.done[s.elite] = 1; const r = E.apply(s, { t: 'go', node: id }); assert.ok(r.ok, id + ' ' + r.error); assert.equal(s.battle.grow, D.trainers[id].out || D.trainers[id].n, id + ' decides, whatever you have won'); assert.equal(s.battle.lend, undefined);
+    for (const k of ['gm']) s.battle.hand[1] = []; E.endBattle(s, true); assert.equal(s.res.wildMax || null, want[id], id + ': told when it goes up'); now = want[id] || now; s.phase = 'map'; s.res = null; s.battle = null; s.visitors = []; assert.equal(wild(), now, 'after ' + id);
+  }
+});
+
 test('against wild Pokémon: they one, you two, they two, you two …, and you may only stop when both sides are equal', () => {
   const lens = new Set();
   for (let seed = 1; seed <= 70; seed++) for (const node of ['L1']) {
-    const s = E.newGame({ seed, starter: 'pikachu', ai: ['easy', 'normal', 'master'][seed % 3] }), dice = 1 + seed % 5; if (s.phase === 'start') E.chooseStarter(s, D.starters[0].key); team(s, 6); const real = D.diceRewards || D.rules.diceRewards; let k = 1; for (const g of real) if (k < dice) { s.done[g[0]] = 1; k++; }
+    const s = E.newGame({ seed, starter: 'pikachu', ai: ['easy', 'normal', 'master'][seed % 3] }), dice = 1 + seed % 4; if (s.phase === 'start') E.chooseStarter(s, D.starters[0].key); team(s, 6); const real = D.rules.wildMore; let k = 1; for (const g of real) if (k < dice) { s.done[g[0]] = 1; k++; }
     let r = E.apply(s, { t: 'go', node }); assert.ok(r.ok, r.error); const b = s.battle, cap = b.cap; theirs(s); const stop = 1 + E.ri(s, cap + 1);
     for (let guard = 0; guard < 60 && b.stage === 'place'; guard++) {
       const [mine, them] = b.placed, seq = order(b); assert.ok(draft(cap).startsWith(seq), seed + ': ' + seq + ' of ' + draft(cap));
@@ -167,13 +176,13 @@ test('against wild Pokémon: they one, you two, they two, you two …, and you m
     }
     assert.notEqual(b.stage, 'place');
   }
-  assert.deepEqual([...lens].sort(), [1, 2, 3, 4, 5]);
+  assert.deepEqual([...lens].sort(), [1, 2, 3, 4]);
 });
 
 test('Bill and the Dojo: three against three; all of theirs come out first, you put down three, and nobody follows', () => {
   const first = new Set(); let won = 0;
   for (let seed = 1; seed <= 40; seed++) for (const node of ['dojo', 'bill']) {
-    const s = E.newGame({ seed, starter: 'pikachu', ai: 'normal' }); team(s, 9); const real = D.diceRewards || D.rules.diceRewards; for (const g of real.slice(0, 2 + seed % 3)) s.done[g[0]] = 1;
+    const s = E.newGame({ seed, starter: 'pikachu', ai: 'normal' }); team(s, 9); const real = D.rules.wildMore; for (const g of real.slice(0, 2 + seed % 3)) s.done[g[0]] = 1;
     s.vcards = { dojo: ['107', '56', '106'].map(idOf) }; s.visitors = [node]; assert.ok(E.apply(s, { t: 'go', node: 'V_' + node }).ok); const b = s.battle, guests = E.visitorCards(node, s);
     theirs(s); const them = b.units.filter(u => u.side === 1); assert.deepEqual(b.placed, [0, 3]); assert.deepEqual(them.map(u => u.id).sort(), guests.slice().sort()); assert.equal(b.cols.length, 3); if (node === 'dojo') assert.ok(rising(them), 'the weakest first'); else first.add(them[0].id);
     for (let k = 0; k < 3; k++) { assert.equal(b.pl.side, 0); assert.ok(!E.apply(JSON.parse(JSON.stringify(s)), { t: 'ready' }).ok, 'not before all three are down'); assert.ok(!E.apply(JSON.parse(JSON.stringify(s)), { t: 'drawwild' }).ok); const r = E.apply(s, B.placement(s, 0, 'normal')); assert.ok(r.ok, r.error); }
@@ -184,7 +193,7 @@ test('Bill and the Dojo: three against three; all of theirs come out first, you 
 });
 
 test('Charizard burns whoever arrived opposite it once every card is in place, just before the dice; a card moved away in time is spared', () => {
-  const s = E.newGame({ seed: 3, starter: 'pikachu', ai: 'normal' }); const real = D.diceRewards || D.rules.diceRewards; for (const g of real.slice(0, 3)) s.done[g[0]] = 1; for (const n of ['Lickitung', 'Snorlax', 'Tauros']) s.coll.push({ uid: s.nextUid++, id: idOf(n), sh: 0 });
+  const s = E.newGame({ seed: 3, starter: 'pikachu', ai: 'normal' }); const real = D.rules.wildMore; for (const g of real.slice(0, 3)) s.done[g[0]] = 1; for (const n of ['Lickitung', 'Snorlax', 'Tauros']) s.coll.push({ uid: s.nextUid++, id: idOf(n), sh: 0 });
   s.vcards = { dojo: ['6.6', '107', '106'] }; s.visitors = ['dojo']; assert.ok(E.apply(s, { t: 'go', node: 'V_dojo' }).ok); const b = s.battle, act = a => { const r = E.apply(s, a); assert.ok(r.ok, r.error); }, mine = n => b.units.find(u => u.side === 0 && !u.ko && u.id === idOf(n)); theirs(s);
   const hot = b.cols.findIndex(c => E.U(b, c[1]).id === '6.6'), rest = [0, 1, 2].filter(i => i !== hot), put = (n, join) => act({ t: 'place', side: 0, uid: E.handOf(b, 0).find(c => c.id === idOf(n)).hid, join }), whole = () => b.units.every(u => u.hp === u.max);
   put('Lickitung', hot); put('Snorlax', rest[0]); put('Tauros', rest[1]); assert.ok(whole(), 'nothing burns while cards are put down');
@@ -234,7 +243,7 @@ test('a card of your hand goes onto one of yours that is not locked in yet, and 
 
 test('sending out: Normal answers a card of yours that stands alone, Hard chooses card and spot, the signature waits; how many are out', () => {
   const start = (id, ai, seed) => { const s = E.newGame({ seed, starter: 'pikachu', ai }), nd = D.nodes.find(n => n.id === id); team(s, 7); for (const n of D.nodes) if (n !== nd) s.done[n.id] = 1; if (nd.elite) s.elite = id; if (nd.final) s.final = id; const r = E.apply(s, { t: 'go', node: id }); assert.ok(r.ok, r.error); return s; };
-  for (const [id, n] of Object.entries({ B1: 2, B2: 2, B3: 2, B4: 4, B5: 4, B6: 4, B7: 4, B8: 4, E1: 4, E4: 4, F1: 5, F2: 5, F3: 5 })) { if (id === 'B1') continue; assert.equal(start(id, 'easy', 3).battle.nOut, n, id); }
+  for (const [id, n] of Object.entries({ B1: 2, B2: 2, B3: 2, B4: 3, B5: 3, B6: 3, B7: 3, B8: 3, E1: 4, E4: 4, F1: 5, F2: 5, F3: 5 })) { if (id === 'B1') continue; assert.equal(start(id, 'easy', 3).battle.nOut, n, id); }
   let answers = 0, called = { easy: 0, normal: 0, master: 0 }, ends = new Set();
   for (const ai of ['easy', 'normal', 'master']) for (let seed = 1; seed <= 8; seed++) {
     const s = start('B8', ai, seed), b = s.battle, sig = b.sigId;
@@ -243,7 +252,7 @@ test('sending out: Normal answers a card of yours that stands alone, Hard choose
       const alone = b.cols.some(c => c[0] != null && c[1] == null), n = b.units.length, before = JSON.stringify(s), a = B.placement(s, 1, ai);
       assert.equal(JSON.stringify(s), before, 'thinking changes nothing, or Undo would stop');
       if (alone && ai === 'normal') { assert.ok(a.join != null, 'it answers'); answers++; } const other = a.from != null || a.uid !== b.hand[1][0]; if (ai === 'normal' && !alone) assert.ok(!other, 'else the next one');
-      if (other) called[ai]++; const r = E.apply(s, a); assert.ok(r.ok, r.error); assert.notEqual(b.units[n].id, sig, 'four of five: the signature waits'); if (a.at != null) ends.add(a.at ? 1 : 0);
+      if (other) called[ai]++; const r = E.apply(s, a); assert.ok(r.ok, r.error); assert.notEqual(b.units[n].id, sig, 'three of five: the signature waits'); if (a.at != null) ends.add(a.at ? 1 : 0);
     }
   }
   assert.ok(answers > 8); assert.equal(called.easy, 0); assert.ok(called.normal > 0 && called.master > 0, JSON.stringify(called)); assert.equal(ends.size, 2, 'both ends');

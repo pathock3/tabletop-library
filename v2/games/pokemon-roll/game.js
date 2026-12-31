@@ -290,7 +290,7 @@ const PokemonRollGame = (() => {
     return places;
   }
   function viewFor(s) {
-    const g = s.g, b = g.battle, v = { phase: g.phase, zones: {}, dice: {}, attached: {}, statuses: {}, tokens: { 0: { dice: E.slots(g), badges: D.nodes.filter(n => n.gym && g.done[n.id]).length } }, say: '', g };          // (g: the game as the v1 screen reads it; a game for one, so nothing in it is anyone else's secret)
+    const g = s.g, b = g.battle, v = { phase: g.phase, zones: {}, dice: {}, attached: {}, statuses: {}, tokens: { 0: { badges: D.nodes.filter(n => n.gym && g.done[n.id]).length } }, say: '', g };          // (g: the game as the v1 screen reads it; a game for one, so nothing in it is anyone else's secret)
     if (s.showing) v.showing = s.showing;
     if (waits(s)) v.waits = true;          // (your dice wait to be rolled)
     const coll = () => { v.zones['collection@0'] = Z('hand', g.coll.map(c => cardPiece('coll', c.uid, c.id, c.sh)), { owner: 0 }); };
@@ -317,7 +317,7 @@ const PokemonRollGame = (() => {
           if (r.took) bits.push('You caught ' + name(r.took.id) + (r.took.sh ? ' ✨' : '') + '.');
           if (r.levelUp) bits.push('Your partner grew to level ' + lvName(r.levelUp) + '!');
           if (r.evolved) bits.push('It evolved!');
-          if (r.newDie) bits.push('You earned another die.');
+          if (r.wildMax) bits.push('You can now face up to ' + r.wildMax + ' wild Pokémon at a time.');
           if (r.legend) bits.push(name(r.legend.id) + ' joins your team!');
           if (r.wild && r.wild.length) bits.push('Their team goes back into the wild.');
         }
@@ -403,17 +403,17 @@ const PokemonRollGame = (() => {
     table: PokemonRollTable,          // its layout (table.js), drawn by the engine
     levels: [{ id: 'easy', name: 'Easy', blurb: D.ai.easy.label }, { id: 'medium', name: 'Normal', blurb: D.ai.normal.label }, { id: 'hard', name: 'Master', blurb: D.ai.master.label }],
     options: [{ id: 'ai', label: 'The other trainers', choices: [['easy', D.ai.easy.label], ['normal', D.ai.normal.label], ['master', D.ai.master.label]], default: 'normal', note: v => D.ai[v].blurb }],
-    tokens: { dice: { label: 'Dice', colour: '#ffffff' }, badges: { label: 'Badges', colour: '#ffd23f' } },
+    tokens: { badges: { label: 'Badges', colour: '#ffd23f' } },
     help: [
       'Choose your partner: the only Pokémon that levels up and evolves with you. Every other card stays as it is.',
       'On the map, tap a place to fight the wild Pokémon there, or a gym leader to challenge them. Win a wild fight and you catch one of the cards you beat.',
       'Put your Pokémon down: drag a card from your hand into a column. Each of your cards faces one of theirs.',
       'Roll! Then drag each die onto a card: each number is a different move on the card (the six boxes). 🔄 Reroll throws the dice you have not given out again, once a round.',
       'Fight! plays the round: first all the heals, then the attacks, the blocks and the damage, each from left to right. The card that brings a Pokémon to 0 health knocks it out. It falls when the round ends.',
-      'Win by knocking out every card on their side. Each gym leader you beat gives you a badge, and some give you another die. Beat the Elite Four and the last opponent to become Champion.',
+      'Win by knocking out every card on their side. Each gym leader you beat gives you a badge, and some let you face more wild Pokémon at a time. Beat the Elite Four and the last opponent to become Champion.',
     ].join('\n\n'),
     tips: {
-      place: 'They put a card down. Drag one of your Pokémon to where it goes. If you have dice to spare you can bring more cards (they draw one more each time), or press Fight!',
+      place: 'They put a card down. Drag one of your Pokémon to where it goes. While there is room you can bring more cards (they draw one more each time), or press Fight!',
       placeGym: 'They put a card down. Drag one of your Pokémon into a column. The rest wait in reserve and step in when one is knocked out.',
       dice: 'Everyone rolls one die per card. Drag a die onto the card that should use it (or tap the die, then the card). 🔄 Reroll throws the rest again together, once a round.',
       shiny: 'A shiny! Shinies have +1 heart more than usual.',

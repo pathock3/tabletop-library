@@ -149,9 +149,9 @@ const Engine = (() => {
     s.visitors = s.visitors || []; s.specialsSeen = s.specialsSeen || 0;
     if (s.legendDue) { if (SPECIAL.legendary(s) !== false) s.legendDue = false; return; }
     if (rnd(s) >= SPEC.chance) return;
-    // a random one of the events that can happen now: the visitors you have not met yet (Bill, the Dojo; once you have three dice) and a legendary (once you hold any four badges)
+    // a random one of the events that can happen now: the visitors you have not met yet (Bill, the Dojo; from the first battle after Brock) and a legendary (once you hold any four badges)
     const met = s.seenSpecials = s.seenSpecials || [], pool = [];
-    if (!eventActive(s) && (s.slotsAtGo || 0) >= SPEC.fromSlots) SPEC.order.forEach(x => { if (met.indexOf(x) < 0) pool.push(x); });
+    if (!eventActive(s) && s.beatFrom) SPEC.order.forEach(x => { if (met.indexOf(x) < 0) pool.push(x); });
     if (badges(s) >= SPEC.legendBadges) pool.push(SPEC.then);
     if (!pool.length) return; const id = pool[ri(s, pool.length)];
     const d = spDef(id); if (d && SPECIAL[d.kind](s, id, d) !== false && id !== SPEC.then) { met.push(id); s.specialsSeen++; }
@@ -162,8 +162,8 @@ const Engine = (() => {
   const bossesBeaten = s => D.nodes.filter(n => n.kind === 'boss' && s.done[n.id]).length;
   const badges = s => D.nodes.filter(n => n.gym && s.done[n.id]).length;          // a badge for every gym leader beaten
   // dice: you start with two, the first badge gives a third, then Misty or Surge a fourth and Giovanni a fifth
-  const slots = s => Math.min(R.maxDice, R.startSlots + R.diceRewards.filter(g => g.some(id => s.done[id])).length);
-  const unlocked = (s, n) => (!n.elite || s.elite === n.id) && (!n.final || s.final === n.id) && (!n.badges || badges(s) >= n.badges) && (!n.dice || slots(s) >= n.dice) && (n.any ? n.needs.some(id => s.done[id]) : n.needs.every(id => s.done[id]));       // `badges`: this many gym badges; `any`: either of two paths opens it; `dice`: you also need this many dice
+  const wildMax = s => R.wildStart + R.wildMore.filter(g => g.some(id => s.done[id])).length;          // how many wild Pokémon you may face at once
+  const unlocked = (s, n) => (!n.elite || s.elite === n.id) && (!n.final || s.final === n.id) && (!n.badges || badges(s) >= n.badges) && (n.any ? n.needs.some(id => s.done[id]) : n.needs.every(id => s.done[id]));       // `badges`: this many gym badges; `any`: either of two paths opens it
   const inst = (s, id, sh) => ({ id, sh: sh ? 1 : 0 });
   // ---------------------------------------------------------------- a trainer's team: built at random when the battle starts, from the trainer's row in D.trainers
   // Signature first (it plays last), then one card at a time, only cards after which the quotas and the level points can still be met. Bosses use copies: nobody's catch pile is touched.
@@ -276,7 +276,7 @@ const Engine = (() => {
     s.legFor = {};          // the legendary each of Lance, Blue and Red uses (none is shared)
     s.legend = leg; s.held = {}; D.nodes.filter(n => n.kind === 'boss').forEach(n => { const t = buildTeam(s, n.id); t[t.length - 1].sig = 1; s.bosses[n.id] = t; });          // every trainer's team is picked now and is the same every time; the signature (last) is tagged
     s.deck0 = {}; Object.keys(s.decks).forEach(l => { const m = {}; s.decks[l].forEach(id => { const t = CARDS[id].type; m[t] = (m[t] || 0) + 1; }); s.deck0[l] = m; });          // what each place held when the game began (the owner's "elemental breakdown at the start")
-    s.legend = leg; s.visitors = []; s.specialsSeen = 0; s.slotsAtGo = 0; s.phase = 'map';
+    s.legend = leg; s.visitors = []; s.specialsSeen = 0; s.beatFrom = false; s.phase = 'map';
     return true;
   }
   // you meet every card of a place once before any is met twice: cards come off the draw pile one at a time, and only when the whole draw pile is gone is the discard pile shuffled into a new one
@@ -1287,8 +1287,7 @@ const Engine = (() => {
       else if (win) s.res.pick = gm; else gm.forEach(i => s.discard[CARDS[i.id].loc].push(i.id));      // what you dug goes to the discard pile; the draw pile is worked through once before it is shuffled again
       if (win && !gm.length) s.res.pick = [];
     } else if (win) {
-      const dice0 = slots(s); s.done[nd.id] = true; s.bossTurns[nd.id] = s.turn; if (nd.kind === 'boss' && !nd.finale && slots(s) > dice0) s.res.newDie = true;
-      if (b.lend && slots(s) > dice0) s.res.keepDie = b.lend;
+      const most = wildMax(s); s.done[nd.id] = true; s.bossTurns[nd.id] = s.turn; if (wildMax(s) > most) s.res.wildMax = wildMax(s);          // the victory screen says how many wild Pokémon you may face now
       if (nd.kind === 'boss') { s.res.cleared = s.bosses[nd.id]; s.res.wild = (wildBack || []).map(id => ({ id, sh: s.sh[id] ? 1 : 0 })); }          // the team goes back into the wild: the result screen says so
       if (nd.id === 'E4') { s.notes.push('rivals'); if (!s.legendSeen) s.legendDue = true; }          // Blue and Red turn up; a legendary is promised if none has shown yet
       if (nd.final) { s.phase = 'won'; }
@@ -1330,17 +1329,17 @@ const Engine = (() => {
         if (nd.kind === 'boss' && s.done[nd.id]) return 'already beaten';
         if (nd.kind === 'loc' && deckSize(s, nd.loc) < 1) return 'nothing is hiding here';
         s.turn++; if (nd.kind === 'boss') (s.seen = s.seen || {})[nd.id] = true;                  // once you have faced a gym leader their team is no longer a secret
-        s.slotsAtGo = slots(s);                                                       // special events count from the first battle you start with three dice
+        s.beatFrom = !!s.done[SPEC.from];          // special events count from the first battle you start with Brock beaten
         const hero = s.coll.map(c => ({ id: c.id, sh: c.sh })); s.phase = 'battle';
         if (nd.kind === 'visitor') {          // three against three (Patrick, December 30, 2026): all of theirs come out at once, you put down as many, and that is the whole fight. Bill's in any order, the Dojo's the weakest first
           const all = shuffle(s, visitorCards(nd.special, s).slice()).map(id => inst(s, id, s.sh[id])), gm = (spDef(nd.special).cards ? all : byStrength(all)).map(i => ({ id: i.id, sh: i.sh })), k = gm.length, n = Math.min(k, s.coll.length);
           const b0 = startBattle(s, 'loc', nd.id, hero, gm, { lazy: true, nOut: k, fixed: k, need: [n, k], cap0: n }); b0.isBill = true; b0.pl.left = k;
         }
-        else if (nd.kind === 'loc') startBattle(s, 'loc', nd.id, hero, [], { lazy: true, wild: { loc: nd.loc, cap: Math.min(slots(s), s.coll.length, deckSize(s, nd.loc)) }, need: [0, 0], fixed: Math.max(1, Math.min(slots(s), s.coll.length, deckSize(s, nd.loc))) });
+        else if (nd.kind === 'loc') startBattle(s, 'loc', nd.id, hero, [], { lazy: true, wild: { loc: nd.loc, cap: Math.min(wildMax(s), s.coll.length, deckSize(s, nd.loc)) }, need: [0, 0], fixed: Math.max(1, Math.min(wildMax(s), s.coll.length, deckSize(s, nd.loc))) });
         else {
           const T = D.trainers[nd.id], held = s.bosses[nd.id], team = inOrder(held);               // the same team every time, the weakest first and the signature last
-          const gm = team.slice(-Math.max(1, Math.min(team.length, s.coll.length))).map(i => ({ id: i.id, sh: i.sh })), want = Math.min(T.out || Math.min(slots(s), R.gymMax), gm.length), n = Math.max(1, Math.min(want, s.coll.length));
-          const b0 = startBattle(s, nd.kind, nd.id, hero, gm, { lazy: true, nOut: n, fixed: n, need: [n, n], cap0: Math.min(s.coll.length, gm.length) }); b0.sigId = team.length ? team[team.length - 1].id : null; b0.allOut = n >= gm.length; if (T.out && T.out > slots(s) && s.coll.length >= T.out) b0.lend = T.out - slots(s);          // too few dice: the trainer lends you the rest for this fight
+          const gm = team.slice(-Math.max(1, Math.min(team.length, s.coll.length))).map(i => ({ id: i.id, sh: i.sh })), want = Math.min(T.out || gm.length, gm.length), n = Math.max(1, Math.min(want, s.coll.length));
+          const b0 = startBattle(s, nd.kind, nd.id, hero, gm, { lazy: true, nOut: n, fixed: n, need: [n, n], cap0: Math.min(s.coll.length, gm.length) }); b0.sigId = team.length ? team[team.length - 1].id : null; b0.allOut = n >= gm.length;
         }
         return null;
       }
@@ -1451,6 +1450,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

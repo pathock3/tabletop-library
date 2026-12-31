@@ -273,10 +273,19 @@ test('on the real page: Undo is in the menu, a first-time tip holds the dice, an
   });
   await t.test('a card you sent out goes back when it is let go over your hand', async () => {
     const p = await onPage(HIS.length), $ = q => p.$(q), hand = () => p.d.querySelectorAll('.pfan .card').length, at = (e, type, x, y) => e.dispatchEvent(Object.assign(new p.w.MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), { pointerId: 1 })); try {
-      tap(p, $('[data-key=at-B1]')); assert.ok(await until(() => $('.pfan.pick') && $('.slot.ok')), 'your turn: the open spots show before a card is picked'); await later(300); assert.equal($('.vsn').textContent, '2 vs 2'); const n = hand();
+      tap(p, $('[data-key=at-B1]')); assert.ok(await until(() => $('.pfan .card') && $('.slot.ok')), 'your turn: the open spots show before a card is picked'); await later(300); assert.equal($('.vsn').textContent, '2 vs 2'); const n = hand();
       tap(p, $('.pfan .card')); await later(60); if (!$('.board .card.mov')) tap(p, $('.board .slot.ok')); assert.ok(await until(() => $('.board .card.mov')), 'put down'); await later(300); assert.equal(hand(), n - 1); const ok = [...p.d.querySelectorAll('button')].find(b => /^OK/.test(b.textContent)); if (ok) { tap(p, ok); await later(300); }
       p.d.elementsFromPoint = () => [$('[data-zone="hand@0"]')]; const c = $('.board .card.mov'), root = $('.bt'); at(c, 'pointerdown', 50, 50); at(root, 'pointermove', 52, 90); at(root, 'pointermove', 54, 140); at(root, 'pointerup', 54, 140);
       assert.ok(await until(() => hand() === n), 'back in the hand'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  });
+  await t.test('the Poké Ball, then one of your cards: it goes back', async () => {
+    const E = L.Engine; let s = his(HIS.length); const step = move => { const r = TL.apply(G, s, 0, move); assert.ok(r.ok, r.error); s = r.state; }; step({ move: 'act', args: { a: { t: 'go', node: 'B1' } } });
+    for (let k = 0; k < 20 && s.g.battle.stage === 'place'; k++) { const ms = TL.legalMoves(G, s, 0), put = ms.find(m => m.args && m.args.a && m.args.a.t === 'place'); step(ms.find(m => m.move === 'their') || put || ms.find(m => m.args && m.args.a && m.args.a.t === 'ready')); } assert.ok(G.viewFor(s, 0).waits); const n = E.living(s.g.battle, 0).length, p = await onPage(0, s), $ = q => p.$(q); try {
+      assert.ok(await until(() => $('.pball'))); for (let k = 0; k < 4; k++) { const ok = [...p.d.querySelectorAll('button')].find(b => /^OK/.test(b.textContent)); if (!ok) break; tap(p, ok); await later(200); }
+      tap(p, $('.pball')); assert.ok(await until(() => $('.pball.on'))); const mine = () => [...p.d.querySelectorAll('.board .card.act')]; assert.equal(mine().length, n, 'yours can be tapped'); tap(p, mine()[0]); await later(300);
+      const gap = [...p.d.querySelectorAll('button')].find(b => /Leave it empty/.test(b.textContent)); if (gap) { assert.ok(mine().length, 'a neighbour can be tapped'); tap(p, mine()[0]); }
+      assert.ok(await until(() => { tap(p, $('.pball') || $('.bt')); return mine().length === n - 1 || !$('.pball'); }), 'one fewer'); assert.deepEqual(p.errors, []);
     } finally { p.close(); }
   });
   await t.test('tips', async () => {
@@ -402,6 +411,7 @@ test('the map: every place, trainer and visitor has a spot of its own on Kanto, 
   const K = vm.runInThisContext('PokemonRollKanto');
   const box = (n, deck) => { const [x, y] = K.at(n) || [], w = deck ? K.DW : K.BW, h = deck ? K.DH : K.BH; assert.ok(x - w / 2 >= 0 && x + w / 2 <= K.W && y - h / 2 >= 0 && y + h / 2 <= K.H, n.id + ' is on the map'); return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
   const all = new Map(); for (const n of D.nodes) all.set(K.at(n), [n.id, box(n, n.kind === 'loc')]); assert.deepEqual(K.SPOT.V_bill, K.SPOT.V_dojo, 'only one visitor at a time'); for (const id of ['V_bill']) all.set(K.SPOT[id], [id, box({ id })]);
+  assert.ok(K.DW * K.DH > K.BW * K.BH, 'the wild places are the bigger ones'); for (const [k, x, y] of K.STANDS) assert.ok(K.MARKS[k] && x > 0 && x < K.W && y > 0 && y <= K.H, k + ' stands on the map');
   const l = [...all.values()]; l.forEach(([a, p], i) => l.slice(i + 1).forEach(([b, q]) => assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], a + ' lies on ' + b)));
 });
 

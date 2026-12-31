@@ -8,12 +8,12 @@ const GAME_DATA = {
     starterShinyChance: 0.10,   // a 10% chance that ONE starter (picked at random) is shiny, with all its levels and evolutions; never more than one. The starters are not rolled with the others
     shinyChance: 0.10,          // each card is rolled once, before anything is dealt, and keeps its form for the whole game (a partner keeps its form through every level and evolution)
     levelLabels: [1, 10, 20, 30, 40, 50],   // what a card's level 1-6 is called on screen (the rules still count 1-6)
-    startSlots: 2, startLevel: 2,   // you begin with your partner at level 2 (the level the first rival fight gave in the paper game)
+    startLevel: 2,   // you begin with your partner at level 2 (the level the first rival fight gave in the paper game)
                  // cards you may challenge a location with; each boss beaten adds one
     columns: false,              // (a different way to roll, one die per card, one column at a time: switched off; the pool of dice is the game)
     locationMax: 5,
-    diceRewards: [['B1'], ['B2', 'B3'], ['B8']], gymMax: 3,          // (gymMax: out at once in a gym whose leader has no `out` of their own) you start with two dice; Brock gives a 3rd, Misty or Lt. Surge (whichever first) a 4th, Giovanni a 5th
-    maxDice: 5,                 // the player's dice: 1 at the start, a 2nd and a 3rd from the first two badges              // never more than five cards a side (and five dice): the biggest fight is 5 on 5
+    wildStart: 1, wildMore: [['B1'], ['B2', 'B3'], ['B4', 'B6']],          // how many wild Pokémon you may face at once: 1, and one more after Brock (2), after Misty or Lt. Surge (3) and after Erika or Sabrina (4). Against trainers, visitors and the last opponents, theirs decides (`out`)
+    maxDice: 5,                 // never more than five cards a side (and five dice): the biggest fight is 5 on 5
     typeShield: 3,              // "Immune to ground" now means: takes 3 less damage from ground attacks
     maxLevel: 6,
     maxRounds: 60, stallRounds: 6,   // a fight that goes nowhere is lost (a tie is a loss for the hero)
@@ -64,7 +64,7 @@ const GAME_DATA = {
   // special events: after every battle there is a 10% chance of one, counting from the first battle you start with three dice. `order` is the list of events in the order they happen; after it runs out, `then` happens every time.
   // kinds: 'visitor' (someone appears on the map at stage/lane; tap them: a fight where you keep one of `cards`) · 'legendary' (a random legendary is shuffled into its place's piles). Add a def here and a handler in the engine (SPECIAL) for a new kind.
   specials: {
-    chance: 0.1, fromSlots: 3, order: ['bill', 'dojo'], then: 'legendary', legendBadges: 4,
+    chance: 0.1, from: 'B1', order: ['bill', 'dojo'], then: 'legendary', legendBadges: 4,
     defs: {
       bill: { kind: 'visitor', name: 'Bill', art: 'BILL', stage: 3, lane: 1, cards: ['Vaporeon', 'Jolteon', 'Flareon'], fallback: 'Eevee', info: 'Bill studies rare Pokémon, and he brought three of them. Which ones? Challenge him to find out! Beat all three and you keep one you do not have yet.', say: "Hi! I'm Bill. I study rare Pokémon. Beat the three I brought and take your pick of them to keep." },
       dojo: { kind: 'visitor', name: 'Fighting Dojo', art: 'DOJO', stage: 3, lane: 1, pick: { type: 'Fighting', n: 3 }, say: "Welcome to the Dojo! Beat my three fighters and take your pick of them to keep.", info: 'Three fighters train here, and nobody knows who they are until they step onto the mat. Beat all three and you keep one of them.' },
@@ -80,7 +80,6 @@ const GAME_DATA = {
   ],
   // Map 2 from the design doc. A node opens when everything in `needs` is beaten. `lvl` is the level your starter should have;
   // beating a boss lifts your starter to lvl+1. `draws`: [location, cards, extra cards in the long game].
-  dieLine: 'Here, you get another die.',           // said by the leader who hands you a new die
   // The trainers (the V3 Trainers tab). Teams are built at random at the start of each battle. A card's level is its rank 1-6 (the names 1, 10, 20, 30, 40, 50): a level point is its rank.
   // n cards, `out` on the table at once (the player's dice, or `out` where a trainer has it); sig = the card drawn first (it plays last); pool = where the other cards come from;
   // quotas count the signature; pts = the team's level points (a team may land anywhere in this range); other = a rank range for the other cards.
@@ -88,11 +87,11 @@ const GAME_DATA = {
     B1: { name: 'Brock', stage: 'Gym, Area 1', n: 2, sig: { el: ['Ground'], lv: [2, 3], locs: [2], tagged: true }, pool: { locs: [1, 2], tagged: true }, quotas: [], pts: [4, 5] },
     B2: { name: 'Misty', stage: 'Gym, Area 2', n: 3, out: 2, sig: { el: ['Water'], lv: [3, 4], locs: [4, 7] }, pool: { locs: [2, 4] }, quotas: [{ el: 'Water', n: 2 }], pts: [6, 7] },
     B3: { name: 'Lt. Surge', stage: 'Gym, Area 2', n: 3, out: 2, sig: { el: ['Electric'], lv: [4, 5], locs: [3, 4] }, pool: { locs: [3, 2], tagged: true }, quotas: [{ el: 'Electric', n: 2 }], pts: [9, 11] },
-    B4: { name: 'Erika', stage: 'Gym, Area 3A', n: 4, out: 4, sig: { el: ['Grass'], lv: [4, 5], locs: [6, 4] }, pool: { locs: [6, 5], tagged: true }, quotas: [{ el: 'Grass', n: 2 }], pts: [12, 14] },
-    B5: { name: 'Koga', stage: 'Gym, Area 4A', n: 4, out: 4, sig: { tags: ['bug', 'poison'], lv: [4, 5], anyLoc: true }, pool: { locs: [6, 3, 5], tags: ['bug', 'poison'] }, quotas: [{ tags: ['bug', 'poison'], n: 2 }], pts: [15, 17] },
-    B6: { name: 'Sabrina', stage: 'Gym, Area 3B', n: 4, out: 4, sig: { el: ['Psychic', 'Dark'], lv: [4, 5], locs: [5, 7] }, pool: { locs: [5], tagged: true }, quotas: [{ el: 'Psychic', n: 2 }], pts: [13, 15] },
-    B7: { name: 'Blaine', stage: 'Gym, Area 4B', n: 5, out: 4, sig: { el: ['Fire'], lv: [4, 5], locs: [8] }, pool: { locs: [8, 5], tagged: true }, quotas: [{ el: 'Fire', n: 3 }], pts: [16, 18] },
-    B8: { name: 'Giovanni', stage: 'Gym, Viridian City (after Koga or Blaine)', n: 5, out: 4, sig: { el: ['Ground'], lv: [4, 5], locs: [9, 8], tagged: true }, pool: { locs: [9, 6, 2], tagged: true }, quotas: [{ el: 'Ground', n: 3 }], pts: [18, 20] },
+    B4: { name: 'Erika', stage: 'Gym, Area 3A', n: 4, out: 3, sig: { el: ['Grass'], lv: [4, 5], locs: [6, 4] }, pool: { locs: [6, 5], tagged: true }, quotas: [{ el: 'Grass', n: 2 }], pts: [12, 14] },
+    B5: { name: 'Koga', stage: 'Gym, Area 4A', n: 4, out: 3, sig: { tags: ['bug', 'poison'], lv: [4, 5], anyLoc: true }, pool: { locs: [6, 3, 5], tags: ['bug', 'poison'] }, quotas: [{ tags: ['bug', 'poison'], n: 2 }], pts: [15, 17] },
+    B6: { name: 'Sabrina', stage: 'Gym, Area 3B', n: 4, out: 3, sig: { el: ['Psychic', 'Dark'], lv: [4, 5], locs: [5, 7] }, pool: { locs: [5], tagged: true }, quotas: [{ el: 'Psychic', n: 2 }], pts: [13, 15] },
+    B7: { name: 'Blaine', stage: 'Gym, Area 4B', n: 5, out: 3, sig: { el: ['Fire'], lv: [4, 5], locs: [8] }, pool: { locs: [8, 5], tagged: true }, quotas: [{ el: 'Fire', n: 3 }], pts: [16, 18] },
+    B8: { name: 'Giovanni', stage: 'Gym, Viridian City (after Koga or Blaine)', n: 5, out: 3, sig: { el: ['Ground'], lv: [4, 5], locs: [9, 8], tagged: true }, pool: { locs: [9, 6, 2], tagged: true }, quotas: [{ el: 'Ground', n: 3 }], pts: [18, 20] },
     E1: { name: 'Lorelei', stage: 'Elite Four', n: 6, out: 4, sig: { el: ['Water'], lv: [4, 5], locs: [7, 8] }, pool: { locs: [7, 8] }, quotas: [{ el: 'Water', n: 3 }, { tags: ['ice move'], n: 1 }], pts: [24, 26], other: [3, 6] },
     E2: { name: 'Bruno', stage: 'Elite Four', n: 6, out: 4, sig: { el: ['Fighting', 'Ground'], lv: [4, 5], locs: [9] }, pool: { locs: [9, 8], tagged: true }, quotas: [{ el: 'Fighting', n: 2 }, { el: 'Ground', n: 1 }], pts: [24, 26], other: [3, 6], never: ['Onix'] },
     E3: { name: 'Agatha', stage: 'Elite Four', n: 6, out: 4, sig: { el: ['Dark', 'Psychic', 'Normal'], lv: [4, 5], locs: [5, 9] }, pool: { locs: [5, 9] }, quotas: [{ el: 'Dark', n: 2 }], pts: [25, 27], other: [3, 6] },
@@ -102,7 +101,6 @@ const GAME_DATA = {
     F3: { name: 'Professor Oak', stage: 'Endgame', n: 6, out: 5, fixed: 4, sig: { legendary: true }, pool: { anyLoc: true }, quotas: [], pts: [31, 31] },          // `fixed`: the level-40 card (index 4) of every starter line, then a random legendary
   },
   // The map. A node opens when the badges it asks for are won and everything in `needs` is beaten (`any`: either). `lvl` is the level your starter has after beating a trainer (+1).
-  dieLine: 'Here, you get another die.',           // said by the leader who hands you a new die
   nodes: [
     { id: 'L1', kind: 'loc', loc: 1, name: 'Viridian Forest', stage: 0, lane: 1, needs: [] },
     { id: 'B1', kind: 'boss', gym: true, name: 'Brock', say: "Your Pokémon are tougher than my rocks. Well fought!", color: '#8d6e63', stage: 0, lane: 2, needs: [], lvl: 2 },
