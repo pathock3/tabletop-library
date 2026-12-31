@@ -26,7 +26,16 @@ const GladiatorsGame = (() => {
     botWait: s => (s.phase === 'battle' ? (s.ring.i ? 1500 : 2600) : s.phase === 'reveal' ? 900 : s.phase === 'choose' ? 2200 : s.house.step === 'pay' ? 1300 : s.house.step === 'bid' && !s.auction.high && !s.auction.passed.length ? 2400 : 1000),
     score: (s, seat) => E.count(s, seat),
     undoStops: () => true,          // (a live auction)
-    sounds: { bid: 'coin', pass: 'tap', pay: 'place', refuse: 'lose', discard: 'flip', reveal: 'flip', first: 'tap', play: 'place' },
+    // sand and iron: a gate goes up for every battle, and a monster lands as heavily as it is strong
+    soundBook: ({ noise, wood, metal, at }) => ({
+      gate: { level: 0.84, v: [0, .1, .2, .3, .4].flatMap((t, i) => at(t, [noise(.05, .5, { bp: 1900 + i * 90, q: 1.4 })].concat(metal(520 + i * 22, .09, .22)))).concat(at(.54, wood(210, .2, .5).concat(noise(.09, .7, { bp: 640, q: .8 })))), cents: 40, db: 1, room: 'cue' },
+      land: { level: 1.18, v: [{ w: 'sine', f: [170, 70], d: .22, g: .4, a: .002 }, noise(.06, 1.1, { bp: 1000, q: .7 }), noise(.3, .3, { bp: [2300, 900], q: .7, a: .03 })], cents: 80, db: 1 },
+    }),
+    soundFor(before, after, mv) {
+      const gate = after.battles > before.battles ? [{ name: 'gate', after: mv.move === 'play' ? 900 : 350 }] : [];
+      if (mv.move === 'play') { const hurt = !!after.last && after.battles > before.battles ? after.last.plays[after.last.plays.length - 1] : after.ring && after.ring.plays[after.ring.plays.length - 1]; return [{ name: 'land', rate: 1.3 - .055 * E.power(mv.args.card) }].concat(hurt && !hurt.beat ? [{ name: 'miss', after: 260 }] : [], gate); }
+      return (mv.move === 'reveal' ? ['flip'] : mv.move === 'first' ? [] : H.sounds(before, after, mv)).concat(gate);
+    },
     check(s) {
       const all = s.removed.concat(s.hand.flat(), s.front.flat(), s.gone, s.ring && s.ring.top ? [s.ring.top.card] : [], s.phase === 'sale' ? s.house.queue.concat(s.house.lots) : []); if (new Set(all).size !== all.length) return 'a monster is there twice';
       for (let i = 0; i < s.seats; i++) if (s.house.hands[i].length + s.house.decks[i].length + s.house.discards[i].length !== D.bids.length) return 'a bid card is lost'; return null;
