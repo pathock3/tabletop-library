@@ -13,17 +13,17 @@ const PokemonRollKanto = (() => {
   // the middle of each: the wild places and the trainers by their node's id, who comes to visit
   const SPOT = {
     L1: [230, 190], L2: [230, 830], B1: [570, 480], V_bill: [570, 870], V_dojo: [570, 870], L3: [890, 525], B2: [1150, 190], B3: [1150, 865], L4: [1530, 250], B4: [1790, 250], L5: [1530, 810], B6: [1790, 810],
-    L6: [2240, 250], B5: [2500, 250], L7: [2240, 810], B7: [2500, 810], L8: [2910, 185], B8: [3010, 530], L9: [2910, 875], E: [3420, 530], E4: [3780, 530], F: [4330, 235],
+    L6: [2240, 250], B5: [2500, 250], L7: [2240, 810], B7: [2500, 810], L8: [2910, 185], B8: [3010, 530], L9: [3000, 875], E: [3420, 530], E4: [3780, 530], F: [4330, 235],
   };
   const at = n => SPOT[n.final ? 'F' : n.elite ? 'E' : n.id], size = id => (/^L/.test(id) ? [DW, DH] : [BW, BH]);
   // the rings: what opens together when a trainer is beaten
-  const RINGS = { B1: ['B2', 'L3', 'B3'], B2: ['L4', 'B4'], B3: ['B6', 'L5'], B4: ['L6', 'B5'], B6: ['B7', 'L7'] }, PAD = 30, SIDE = 72;
-  const ring = id => { const l = RINGS[id].map(q => [SPOT[q], size(q)]), to = (k, s) => l.map(([c, z]) => c[k] + s * z[k] / 2), x = Math.min(...to(0, -1)) - SIDE, y = Math.min(...to(1, -1)) - PAD; return { x, y, w: Math.max(...to(0, 1)) + SIDE - x, h: Math.max(...to(1, 1)) + PAD - y }; };
+  const RINGS = { B1: ['B2', 'L3', 'B3'], B2: ['L4', 'B4'], B3: ['B6', 'L5'], B4: ['L6', 'B5'], B6: ['B7', 'L7'], B5: ['L8', 'B8'], B7: ['B8', 'L9'] }, PAD = 30, SIDE = 72, WIDER = { B7: 32 };          // (Koga and Blaine each open Giovanni and one place: two rings that overlap, with him in both; the second reaches a little further, so that their lines never run along each other)
+  const ring = id => { const l = RINGS[id].map(q => [SPOT[q], size(q)]), to = (k, s) => l.map(([c, z]) => c[k] + s * z[k] / 2), x = Math.min(...to(0, -1)) - SIDE, y = Math.min(...to(1, -1)) - PAD; return { x, y, w: Math.max(...to(0, 1)) + SIDE + (WIDER[id] || 0) - x, h: Math.max(...to(1, 1)) + PAD - y }; };
   // the roads on the land; the last one climbs Mt. Silver
   const ROADS = [
     [[230, 330], [300, 420], [430, 480], [570, 540]], [[230, 690], [300, 600], [430, 500]], [[570, 600], [560, 740]], [[570, 500], [740, 510], [890, 530], [1090, 530]], [[1090, 530], [1150, 420], [1150, 300]], [[1090, 530], [1150, 640], [1150, 750]],
     [[1150, 250], [1300, 262], [1530, 270], [1790, 290]], [[1150, 905], [1290, 900], [1390, 850], [1530, 840], [1790, 850]], [[1790, 280], [1990, 300], [2240, 290], [2500, 290]], [[1790, 850], [1990, 830], [2240, 850], [2500, 850]], [[1960, 300], [1985, 560], [1960, 830]],
-    [[2500, 290], [2690, 270], [2910, 230]], [[2690, 270], [2740, 480], [3010, 560]], [[2500, 850], [2700, 780], [2740, 480]], [[2700, 780], [2910, 900]], [[3010, 570], [3200, 590], [3420, 580], [3600, 585], [3780, 580]],
+    [[2500, 290], [2690, 270], [2910, 230]], [[2690, 270], [2740, 480], [3010, 560]], [[2500, 850], [2700, 780], [2740, 480]], [[2700, 780], [3000, 900]], [[3010, 570], [3200, 590], [3420, 580], [3600, 585], [3780, 580]],
     [[3780, 580], [3900, 625], [3950, 800], [4080, 965], [4545, 915], [4170, 790], [4505, 690], [4215, 580], [4440, 480], [4330, 345]],
   ];
   const px = l => l.map(([x, y]) => [x / PX, y / PX]);
@@ -112,8 +112,8 @@ const PokemonRollKanto = (() => {
     ...town('B5', [['house', -108, -56, FUCHSIA], ['house', -108, -6, FUCHSIA, 1], ['house', -108, 84, FUCHSIA], ['house', 118, -56, FUCHSIA, 1], ['house', 118, -6, FUCHSIA], ['house', 130, 92, FUCHSIA, 1], ['tower', -40, 154, FUCHSIA, 28, 1], ['house', 34, 150, FUCHSIA], ['flowers', -24, -118, 4]]),
     ...town('B7', [['house', -108, -56, CINNABAR], ['house', -108, -6, CINNABAR, 1], ['house', -108, 92, CINNABAR], ['tower', 124, -34, CINNABAR, 24, 2], ['house', 128, 66, CINNABAR], ['house', -64, 150, CINNABAR], ['house', -6, 154, CINNABAR, 1]]), ['rock', 2085, 1030], ['rock', 2690, 960], ['rock', 2060, 720],
     ['rock', 2770, 90, '#a9d4ec'], ['rock', 3080, 130, '#a9d4ec'], ['rock', 3060, 260, '#a9d4ec'], ['rock', 2760, 330, '#a9d4ec'], ['boat', 3125, 60, '#4b98e0'],
-    ...town('B8', [['house', -112, -76, VIRIDIAN], ['house', -112, -28, VIRIDIAN, 1], ['house', -112, 70, VIRIDIAN], ['tower', 126, -64, VIRIDIAN, 28, 1], ['house', 118, -4, VIRIDIAN], ['house', 132, 108, VIRIDIAN, 1], ['house', -66, 150, VIRIDIAN, 1], ['fountain', 10, 150]]),
-    ['cave', 2740, 960], ['cave', 3085, 930], ['cave', 3060, 1050],
+    ...town('B8', [['house', -112, -76, VIRIDIAN], ['house', -112, -28, VIRIDIAN, 1], ['house', -112, 70, VIRIDIAN], ['tower', 126, -64, VIRIDIAN, 28, 1], ['house', 118, -4, VIRIDIAN], ['house', 122, 112, VIRIDIAN, 1], ['house', -66, 150, VIRIDIAN, 1], ['fountain', 10, 150]]),
+    ['cave', 2790, 975], ['cave', 3165, 985],
     ['hall', 3600, 420], ['column', 3290, 560], ['column', 3290, 668], ['column', 3540, 555], ['column', 3540, 668], ['column', 3600, 555], ['column', 3600, 668], ['column', 3660, 555], ['column', 3660, 668],
   ];
   const WIRES = [[[756, 470], [1024, 470]], [[760, 690], [1030, 690]]];

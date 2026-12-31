@@ -422,6 +422,7 @@ test('the map: nothing lies over a road, the towns stand clear of the buildings 
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (road.has(x, y) && !paved.has(p.at(x, y))) hidden.push([x * K.PX, y * K.PX].map(Math.round)); assert.deepEqual(hidden.slice(0, 5), [], hidden.length + ' pixels of road are covered');
   for (const [k, x, y] of K.STANDS) if (/house|tower/.test(k)) for (const n of D.nodes) { const [a, b] = K.at(n), deck = n.kind === 'loc', w = (deck ? K.DW : K.BW) / 2 + 6, h = (deck ? K.DH : K.BH) / 2; assert.ok(Math.abs(x - a) >= w || y <= b - h || y - 8 >= b + h, `a ${k} at ${x},${y} under ${n.id}`); }
   assert.ok(K.SPOT.L3[0] < K.SPOT.B2[0] && K.SPOT.L3[0] < K.SPOT.B3[0]);
+  for (const n of D.nodes) if (n.gym && n.id !== 'B8') { assert.deepEqual([...K.RINGS[n.id]].sort(), D.nodes.filter(q => (q.needs || []).includes(n.id)).map(q => q.id).sort(), 'the ring of ' + n.name); for (const q of K.RINGS[n.id]) { const r = K.ring(n.id), [x, y] = K.SPOT[q]; assert.ok(x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h); } }
 });
 
 test('every wild place has its picture and every trainer a room: one for the first Elite Four opponent, another for Lance, one for all the last opponents', () => {
