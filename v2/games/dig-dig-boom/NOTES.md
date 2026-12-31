@@ -58,6 +58,7 @@ What differs from the screen before it (December 21 to 26):
 - Online, each player's own device shows one seat with ☰ and the Leaderboard.
 - After a note over the Leaderboard's replay is closed, the replay waits its full beat before it goes on.
 - A Playtest you left is still there after a look at New game.
+- The cards: the cards fill the width (three across on an upright iPad, two on an iPhone), with no empty strip on the right (Claude's overnight review, December 31, 2026).
 
 **An iPhone held upright** (Claude's overnight review, December 31, 2026): the end of `theme.js` (`max-width: 520px`) lays the Drill's three tracks
 over the full width with the Monsters' damage in one row under them (the tracks were squeezed into a few pixels), keeps the Bank on the right,
