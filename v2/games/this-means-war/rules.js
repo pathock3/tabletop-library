@@ -7,7 +7,7 @@ const Engine = (() => {
   const hk = (q, r) => q + ',' + r;
   const parse = k => k.split(',').map(Number);
   const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
-  const dist = (a, b) => { const [aq, ar] = parse(a), [bq, br] = parse(b); return Math.max(Math.abs(aq - bq), Math.abs(ar - br), Math.abs(aq + ar - bq - br)); };
+  const far = {}, dist = (a, b) => { const m = far[a] || (far[a] = {}); if (m[b] !== undefined) return m[b]; const [aq, ar] = parse(a), [bq, br] = parse(b); return (m[b] = Math.max(Math.abs(aq - bq), Math.abs(ar - br), Math.abs(aq + ar - bq - br))); };          // (worked out once: the computer asks it all the time)
   /* every map in the data becomes a lookup table once; the map of the game in hand is `M` (set by `use(s)`, which every call that takes a game does first) */
   const MAPS = {};
   D.maps.forEach(m => {
@@ -666,7 +666,7 @@ const Engine = (() => {
   function viewFor(s, p) {
     use(s);
     const o = other(p), copy = c => ({ id: c.id, type: c.type, owner: c.owner, flip: c.flip, stun: c.stun, copy: c.copy, copyRole: c.copyRole });
-    const v = { me: p, opp: o, powers: powersFor(s, p), prompt: s.prompt ? (s.prompt.p === p ? { kind: s.prompt.kind, title: s.prompt.title, ab: s.prompt.ab, step: s.prompt.step, cancel: s.prompt.cancel, min: s.prompt.min, max: s.prompt.max, hexes: s.prompt.hexes, options: s.prompt.options.map(x => ({ id: x.id, label: x.label, hidden: !!x.hidden, card: x.card ? copy(x.card) : null, unit: x.unit, hex: x.hex })), cards: (s.prompt.cards || []).map(copy) } : { waiting: true, who: s.prompt.p }) : null, fac: (s.fac || ['basic', 'basic']).slice(), step: s.step, cur: s.cur, first: s.first, winner: s.winner, notice: s.notice, turns: s.turns, actor: actor(s),
+    const v = { me: p, opp: o, dragons: s.dragons.map(l => l.length), frodo: s.frodo.slice(), powers: powersFor(s, p), prompt: s.prompt ? (s.prompt.p === p ? { kind: s.prompt.kind, title: s.prompt.title, ab: s.prompt.ab, step: s.prompt.step, cancel: s.prompt.cancel, min: s.prompt.min, max: s.prompt.max, hexes: s.prompt.hexes, options: s.prompt.options.map(x => ({ id: x.id, label: x.label, hidden: !!x.hidden, card: x.card ? copy(x.card) : null, unit: x.unit, hex: x.hex })), cards: (s.prompt.cards || []).map(copy) } : { waiting: true, who: s.prompt.p }) : null, fac: (s.fac || ['basic', 'basic']).slice(), step: s.step, cur: s.cur, first: s.first, winner: s.winner, notice: s.notice, turns: s.turns, actor: actor(s),
       hand: s.hands[p].map(copy), oppHand: s.hands[o].length, deck: [s.decks[0].length, s.decks[1].length], fallen: [s.fallen[0].map(copy), s.fallen[1].map(copy)], map: s.map, supply: supplied(s, p),
       canUndo: s.step === 'play' && s.cur === p && (s.undo || []).length > 0, castles: {}, units: s.units.map(u => ({ id: u.id, owner: u.owner, at: u.at, acted: u.acted, shack: !!u.shack, n: u.cards.length, cards: u.owner === p ? u.cards.map(copy) : null })), battle: null, reveals: s.reveals.map(r => ({ n: r.n, castle: r.castle, by: r.by, flag: r.flag })) };
     Object.keys(s.castles).forEach(id => { const c = s.castles[id]; v.castles[id] = { owner: c.owner, mine: c.flagOf === p, flag: c.revealed ? c.flagOf != null : c.flagOf === p, revealed: c.revealed }; });
@@ -679,6 +679,7 @@ const Engine = (() => {
         played: { mine: b.played[p] ? copy(b.played[p]) : null, theirs: b.played[o] && visible(o) ? copy(b.played[o]) : null, theirsHidden: !!b.played[o] && !visible(o) },
         idol: { mine: b.idolPlayed[p], theirs: b.stage === 'result' ? b.idolPlayed[o] : (b.idolPlayed[o] ? 'down' : null), spent: b.idolSpent[p], ok: idolOK(s, p) && actor(s) === p },
         retreat: retreatSpots(s, p), swapOK: b.stage === 'swap' && b.swapBy === p, swapKind: b.swapKind, flags: actor(s) === p && (b.stage === 'first' || b.stage === 'second') ? playFlags(s, p) : [], known: b.side[o].hand.filter(c => b.known[p].indexOf(c.id) >= 0).map(copy), fx: b.stage === 'result' ? b.fx : null, back: b.stage === 'result' ? b.back : null, keep: b.keep.map(c => !!c), blind: b.blind, ready: b.ready.slice(), abil, notes: b.notes.slice(-8), counts: [b.side[0].hand.length + b.side[0].aside.length, b.side[1].hand.length + b.side[1].aside.length],
+        mod: Object.assign({}, b.mod), lastType: b.lastType.slice(), used: b.used.map(u => Object.assign({}, u)), hyperDebt: b.hyperDebt.slice(),
         mine: { hand: b.side[p].hand.map(copy), aside: b.side[p].aside.map(copy) }, oppReady: b.side[o].hand.length, oppAside: b.side[o].aside.length };
     }
     v.outcomes = s.outcomes.map(x => Object.assign({}, x));
@@ -688,5 +689,5 @@ const Engine = (() => {
   const serialize = s => JSON.stringify(s);
   const restore = t => JSON.parse(t);
 
-  return { powersFor, startAbilities, idolOK, swapOK, flyTo, abOf,  CT, FAC, ROLES, missingRoles, isComplete, offered, powerOf, nameOf, hk, parse, onBoard, dist, duel, createGame, actor, reachable, tunnelTo, chainOf, supplied, retreatSpots, use, MAPS, get map() { return M; }, get allHexes() { return M.allHexes; }, get castleHex() { return M.castleHex; }, get hexCastle() { return M.hexCastle; }, apply, viewFor, serialize, restore, castleName, sideName };
+  return { powersFor, startAbilities, idolOK, swapOK, flyTo, abOf,  CT, FAC, ROLES, missingRoles, isComplete, offered, powerOf, nameOf, hk, parse, onBoard, dist, duel, createGame, actor, reachable, tunnelTo, chainOf, supplied, retreatSpots, use, MAPS, get map() { return M; }, get allHexes() { return M.allHexes; }, get castleHex() { return M.castleHex; }, get hexCastle() { return M.hexCastle; }, apply, viewFor, serialize, restore, castleName, sideName, playFlags, think: applyRaw };
 })();

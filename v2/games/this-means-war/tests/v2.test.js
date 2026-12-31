@@ -22,7 +22,7 @@ golden('this-means-war', G, { 'the computer on both sides, every board': { seeds
   note(s);
   for (; k < 6000 && s.g.step !== 'over'; k++) {
     E.use(s.g); const p = E.actor(s.g); if (p == null) break;
-    const r = TL.apply(G, s, 0, { move: 'act', args: { a: plain(B.nextAction(E.viewFor(s.g, p), r1)) } }); assert.ok(r.ok, r.error); s = r.state;
+    const r = TL.apply(G, s, 0, { move: 'act', args: { a: plain(B.nextAction(E.viewFor(s.g, p), r1, ['easy', 'medium'][seed % 2])) } }); assert.ok(r.ok, r.error); s = r.state;
     note(s, s.g);
   }
   assert.equal(s.g.step, 'over', 'seed ' + seed + ' finished after ' + k);
@@ -43,7 +43,7 @@ test('every card is in one place only, whatever the abilities do, and each abili
   for (let g = 0; g < 49; g++) {
     const s = E.createGame({ seed: g * 77 + 5, first: g % 2, map: ['small', 'classic'][g % 2], factions: [F[g % F.length], F[Math.floor(g / F.length) % F.length]] }), r = rng(g + 1);
     for (let k = 0; k < 4000 && s.step !== 'over'; k++) {
-      const p = E.actor(s), a = B.nextAction(E.viewFor(s, p), r); if (s.prompt && s.prompt.step === 'psychic') { asked.add('psychic'); assert.equal(s.battle.first, 1 - p, 'asked just before the other side leads'); }
+      const p = E.actor(s), a = B.nextAction(E.viewFor(s, p), r, g % 2 ? 'easy' : 'medium'); if (s.prompt && s.prompt.step === 'psychic') { asked.add('psychic'); assert.equal(s.battle.first, 1 - p, 'asked just before the other side leads'); }
       assert.ok(E.apply(s, a).ok); const b = s.battle, ids = [].concat(...s.hands, ...s.decks, ...s.fallen, ...s.units.map(u => u.cards), ...(b ? b.side.flatMap(d => [d.hand, d.aside]) : []), b && b.stage !== 'result' ? b.played.filter(Boolean) : []).map(c => c.id);
       assert.equal(new Set(ids).size, ids.length, `game ${g}: a card in two places after ${a.type}`);
     }
@@ -58,7 +58,7 @@ test('every card is in one place only, whatever the abilities do, and each abili
 test('pass and play is two seats: online, each side plays only for itself from its own device', () => {
   const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots');
   const players = [{ kind: 'human', name: 'Red' }, { kind: 'human', name: 'Blue' }];
-  let s = TL.newGame(G, { seed: 11, players, options: { mode: 'pass', factions: ['basic', 'basic'], map: 'small' } });
+  let s = TL.newGame(G, { seed: 11, players, options: { mode: 'pass', factions: ['basic', 'basic'], map: 'large' } });
   let moved = 0;
   for (let k = 0; k < 400 && s.g.step !== 'over'; k++) {
     E.use(s.g); const p = E.actor(s.g); if (p == null) break;
@@ -67,7 +67,7 @@ test('pass and play is two seats: online, each side plays only for itself from i
     if (a.by == null) assert.equal(TL.apply(G, s, 1 - p, { move: 'act', args: { a } }).ok, false, 'the other side cannot act for ' + p);
     const r = TL.apply(G, s, a.by != null ? a.by : p, { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; moved++;
   }
-  assert.ok(moved > 50);
+  assert.ok(moved > 25);
 });
 
 // Patrick, December 27, 2026: "it should let you start an online game, then each player chooses their faction."
@@ -91,4 +91,14 @@ test('Jon Snow escapes: the board is there to tap, not the battle over it (a gam
   const s = atWar(['basic', 'got'], (g, E, unit) => { unit(0, '0,1', 'warrior', 'spy'); unit(1, '0,1', 'ranger', 'sorcerer'); for (const a of [{ type: 'endMove' }, { type: 'ability', ability: 'guardian', card: '1-ranger-0' }]) assert.ok(E.apply(g, a).ok); });
   const E = vm.runInThisContext('Engine'); assert.ok(E.apply(s.g, { type: 'answer', choice: 0 }).ok); assert.ok(E.apply(s.g, { type: 'answer', choice: 'ok' }).ok);
   assert.equal(s.g.prompt.step, 'escape'); assert.ok(!screenOf(s).includes('"look":"battle"')); assert.ok(E.apply(s.g, { type: 'answer', choice: s.g.prompt.hexes[0] }).ok); assert.ok(screenOf(s).includes('"look":"battle"'));
+});
+
+test('the computer: Easy, Medium and Hard; the stronger one wins more, and nearly every game ends with a winner', () => {
+  const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), F = E.offered.map(f => f.id);
+  const play = (levels, seed) => { const r = rng(seed), s = E.createGame({ seed, first: seed >> 1 & 1, map: seed % 3 ? 'small' : 'large', factions: [F[seed % 7], F[(seed * 3 + 1) % 7]] }); for (let k = 0; k < 4000 && s.step !== 'over'; k++) { const p = E.actor(s), a = E.apply(s, B.nextAction(E.viewFor(s, p), r, levels[p])); assert.ok(a.ok, a.error); } return s; };
+  const share = (a, b, n) => { let won = 0, drawn = 0; for (let g = 0; g < n; g++) { const s = play(g % 2 ? [b, a] : [a, b], g + 1); if (s.winner === g % 2) won++; if (s.winner < 0) drawn++; } assert.ok(drawn <= n * .02, `${drawn} of ${n} without a winner`); return won / n; };
+  assert.ok(share('medium', 'easy', 120) > .65); const H = Object.assign({}, B.H); Object.assign(B.H, { rounds: 2, deals: 3, turns: 3 }); try { assert.ok(share('hard', 'medium', 20) >= .5); } finally { Object.assign(B.H, H); }          // (thinking less than it does in a game, so the test is quick)
+  // Hard deals what it cannot see at random: a view that is alike gives the same move, whatever really lies hidden
+  const s = E.createGame({ seed: 9, first: 0, map: 'small', factions: ['got', 'mordor'] }); while (s.step === 'flag') E.apply(s, { type: 'flag', castle: E.map.starts[E.actor(s)][0] }); const other = plain(s); other.decks[1].reverse(); other.hands[1] = other.decks[1].splice(0, other.hands[1].length); other.castles[E.map.starts[1][0]].flagOf = null; other.castles[E.map.starts[1][1]].flagOf = 1;
+  assert.deepEqual(plain(B.nextAction(E.viewFor(s, 0), rng(4), 'hard')), plain(B.nextAction(E.viewFor(other, 0), rng(4), 'hard')));
 });

@@ -79,6 +79,7 @@ const ThisMeansWarTheme = String.raw`
 .pickscroll { flex: 1; min-height: 0; width: 100%; max-width: 820px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 0 4px 24px; }
 .pickscroll > .tag { text-align: center; max-width: none; margin: 10px 0 14px; } .pickscroll.net > .big { display: block; margin: 0 auto; min-width: 300px; }
 .pickscroll .h3 { margin: 18px 0 8px; font-size: 17px; color: var(--gold); text-align: center; }
+.levels { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 16px; } .pickscroll .levels .h3 { margin: 0; } @media (min-width: 700px) { .pick.levelled .picktitle { margin-top: -42px; } .levels + .h3 { margin-top: 10px; } } .levels .t-choice { display: flex; gap: 12px; } .levels .chip { min-width: 110px; } .levels .chip.on { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; border-color: #fff1bd; }
 .fset { margin-bottom: 10px; } .fsetname { font-weight: 800; color: var(--dim); font-size: 14px; margin: 0 0 4px 6px; }
 .fpair { display: flex; align-items: stretch; gap: 8px; } .fpair .ftile { flex: 1; } .vs { align-self: center; font-weight: 900; color: var(--dim); }
 .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }

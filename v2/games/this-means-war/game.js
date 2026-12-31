@@ -2,8 +2,8 @@
    This Means WAR! on the engine (TL.defineGame). The rules and the computer are the old game's own scripts, unchanged
    (rules.js is its Engine, bots.js its Bots), so every game comes out exactly as it did; the table is laid
    out in table.js from the engine's parts.
-   The state is { g, mode, human }: the old game's own state, and what the old page saved with it (against the computer
-   or pass and play, and which side you are). Every action at this screen is one move, made by the screen's seat, as v1
+   The state is { g, mode, human, level }: the old game's own state, and what the old page saved with it (against the computer
+   or pass and play, and which side you are; level: easy, medium or hard, the computer's). Every action at this screen is one move, made by the screen's seat, as v1
    made them: yours, the other side's in pass and play, and the computer's (its screen plays it at v1's pace). The old
    rules say whose action it is and refuse anything else. The old game's own one-step undo stays as it was.
    Pass and play is two seats (side 0 and side 1), so it can also be played online, each side on its own device, where
@@ -17,7 +17,7 @@ const ThisMeansWarGame = (() => {
   const rngOf = s => { let a = (s.g.rng ^ (s.g.turns * 2654435761)) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   function candidates(s) {
     const g = s.g; E.use(g); const p = E.actor(g); if (p == null) return [];
-    const a = B.nextAction(E.viewFor(g, p), rngOf(s));
+    const a = B.nextAction(E.viewFor(g, p), rngOf(s), 'medium');
     return a ? [{ move: 'act', args: { a } }] : [];
   }
   const news = TL.changed(s => [s.g.rng, s.g.revealN || 0, s.g.decks.map(d => d.length), s.g.step === 'battle']);
@@ -30,10 +30,11 @@ const ThisMeansWarGame = (() => {
     theme: 'felt',
     table: ThisMeansWarTable,
     help: D.texts.help.join('\n\n'),
-    // options: { mode: ai | pass, factions: [red, blue], map }, as v1's side and board pick chose them; net: online, where each side chooses its own faction
+    // options: { mode: ai | pass, factions: [red, blue], map, level }, as v1's side and board pick chose them; net: online, where each side chooses its own faction
     setup: o => {
       const opt = o.options || {}, mode = opt.mode === 'pass' ? 'pass' : 'ai';
       const s = { g: E.createGame({ first: mode === 'ai' ? 1 : 0, factions: opt.factions, map: opt.map || 'small', seed: o.seed | 0 }), mode, human: 1 };
+      if (mode === 'ai') s.level = ['easy', 'hard'].includes(opt.level) ? opt.level : 'medium';
       if (mode === 'pass' && (o.players || []).length === 2) s.players2 = true;          // (a side for each seat)
       if (s.players2 && opt.net) { s.net = true; s.seed = o.seed | 0; s.picking = [null, null]; }
       return s;
@@ -54,7 +55,7 @@ const ThisMeansWarGame = (() => {
     } } },
     candidates: (s, seat) => (s.picking ? E.offered.map(f => ({ move: 'faction', args: { id: f.id } })) : candidates(s)),
     // (picking: your own faction, and only whether the other side has chosen)
-    viewFor: (s, seat) => Object.assign({ g: s.g, mode: s.mode, human: s.human }, s.net ? { net: true } : {}, s.picking ? { picking: s.picking.map((f, i) => (i === seat ? f : !!f)) } : {}),
+    viewFor: (s, seat) => Object.assign({ g: s.g, mode: s.mode, human: s.human, level: s.level || 'medium' }, s.net ? { net: true } : {}, s.picking ? { picking: s.picking.map((f, i) => (i === seat ? f : !!f)) } : {}),
     describe: m => (m.args && m.args.a && m.args.a.type) || m.move,
     // what Undo may not take back: the computer's move, a card drawn or dealt by chance, a castle turned over, a battle begun
     undoStops: (a, b) => { if (a.picking) return true; E.use(a.g); return a.mode === 'ai' && E.actor(a.g) === 1 - a.human ? 'played' : news(a, b); },

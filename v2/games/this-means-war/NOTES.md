@@ -34,6 +34,11 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 
 Found and settled by Claude, not by Patrick, unless a line says otherwise.
 
+- **The computer comes in Easy, Medium and Hard** (`bots.js` explains each), chosen above the board and kept, like the board, for the next game (`choices` in `table.js`). A game from before goes on at Medium. Easy often does the first thing that comes to mind; Medium guards its flag, weighs its fights and uses every ability; Hard also plays its likely moves out in its head on games it deals from what it can see (`ponder`; `Engine.think` is a move without the Undo). Medium wins about 80% against Easy (79% on Small, 85% on Large) and Hard about 75% against Medium; the one computer there was before wins about 28% against Medium and 60% against Easy.
+- **No more dithering:** of 32,000 games between computers none was a draw (before: 1 in 6). They are shorter too: on Small about 6 turns in all (it was 15), on Large 12 (21).
+- **What the computer leaves alone:** the Spy Shack (it costs its own unit), the All-Seeing Eye and the Spy Network (they only tell what it would not remember), and Mewtwo's Psychic (playing second is worth more).
+- **The factions, measured again** with a computer that uses the abilities, every pair equally often (share of games won, 50 is even; Medium on Small, Medium on Large, Easy on Small): Benders 65, 81, 68; Fellowship 51, 48, 51; Pokémon 49, 51, 45; Survivor 49, 45, 55; Game of Thrones 48, 49, 45; Mordor 46, 44, 47; Basic 43, 31, 40. No number was changed: they are Patrick's.
+- **The first player wins 57%** on Small. One game in ten ends on the very first turn: the northwest and southwest castles (and the two in the east) are 2 spaces apart, so the first player's one card can walk onto a flag there before the other side has had a turn. Left as it is; Patrick's call.
 - **Jon Snow's escape** (Guardian of the Wall) stopped the game: the battle lay over the board he should escape on. Any space asked for in a battle now shows the board.
 
 ## Known limits
@@ -68,8 +73,7 @@ What was settled in version 1 is in `v2/games/this-means-war/history/DECISIONS.m
 
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js this-means-war`), so people may fare differently.
 
-- **The factions are uneven:** Benders win 70% of their games, Mordor 45%, Fellowship 43%, Survivor 38%, Game of Thrones 36%, Pokémon 26%. Even would be 43%, since 14% end with no winner. The computer plays them simply. (Measured before the ability fixes below.)
-- Between two computers, about 1 game in 4 with the Basic cards runs into `maxTurns` and is a draw.
+- **The Benders are still the strongest**, whoever plays them (the numbers are under Claude's overnight review). Counter Summon takes a card every turn, for nothing and at no risk.
 
 ## Play online
 
