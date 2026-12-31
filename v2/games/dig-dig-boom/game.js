@@ -440,7 +440,7 @@ const DigDigBoomGame = (() => {
   }
   function digLine(s, seat, run, st, names) {
     if (st.over) {
-      const me = st.over.kind === 'bank' ? (st.over.held ? 'You stand and win the round with ' + plural(st.survived, 'Monster') + '.' : st.over.looped ? 'Your Mine only goes round in a loop, so your Dig ends with ' + plural(st.survived, 'Monster') + '.' : 'Banked: ' + plural(st.over.total, 'gem') + ', ' + plural(st.survived, 'Monster') + ' survived.') : 'BOOM! This Dig earns you nothing.';
+      const me = st.over.kind === 'bank' ? (st.over.held ? 'You stand and win the round with ' + plural(st.survived, 'Monster') + '.' : st.over.looped ? (st.over.looped === 'gauntlet' ? 'You have beaten ' + st.beyond + ' Gauntlet Monsters' : 'Your Mine only goes round in a loop') + ', so your Dig ends with ' + plural(st.survived, 'Monster') + '.' : 'Banked: ' + plural(st.over.total, 'gem') + ', ' + plural(st.survived, 'Monster') + ' survived.') : 'BOOM! This Dig earns you nothing.';
       if (s.mode === 'duel' && !Duel.bothOver(s.m)) return me + ' Waiting for ' + nameOf(s, Duel.other(IDS(s)[seat]), names) + '…';
       return me + (digging(s).length ? ' The others are still digging.' : '');
     }

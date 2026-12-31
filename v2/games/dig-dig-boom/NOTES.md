@@ -23,6 +23,12 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
   Monster, and the round never ended. After 40 cards in a row with no Monster in the last round, the Dig now ends and keeps its number,
   as a bank would. It applies to you and the computer opponents alike (tests: seeds 16 and 66, and a lone Boomerang built on purpose).
 
+- **The same limit for a Mine that nothing can beat (Claude's overnight review, December 31, 2026; Patrick has not ruled on it):** in the last
+  round a Dig also ends, with its number kept, once it has beaten **40 Gauntlet Monsters** (`rules.endless.gauntlet` in `data.js`, beside the 40
+  cards). The rule above did not cover it: there Monsters do keep coming, and two players who defeat every one of them overtook each other for
+  ever (seed 368 of the fairness tool: both past 900). The first to get there holds the better spot, so there is a winner. Tests: seed 368 and
+  two such Mines built on purpose.
+
 ## Its table
 
 `table.js` lays Patrick's v1 screens out from the engine's parts (`engine/scene.js`), since December 26, 2026; `theme.js` holds their sizes and colours, `art.js` the drawings and `show.js` what the Leaderboard has to tell. Nothing in this game draws a page of its own. (The few hours it spent on another layout of the engine's table are in `docs/archive/first-v2-screens-2026-12.md`.)
@@ -119,7 +125,7 @@ Every card was played in a Mine built for it and read against its words. No card
 
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js dig-dig-boom`), so people may fare differently.
 
-- **Not settled in the rules (found December 25, 2026 by the fairness tool):** if two players in the final round both have Mines that can no longer be beaten, neither Dig ever ends. 1 game in 368 between computers (seed 368, all Medium).
+Nothing is on the list now: the endless final round was settled on December 31, 2026 (see "Changed from the old version").
 
 ## Play online
 

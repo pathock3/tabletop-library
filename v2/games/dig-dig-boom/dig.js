@@ -416,11 +416,13 @@ const Dig = (() => {
   function dig(st) {
     if (!can(st).dig) return false;
     // (v2 fix: in the last round nobody can bank, so a Mine that only goes round in a loop, such as a lone Boomerang or Echo with Rewind Tape,
-    //  would never reach a Monster and the round could never end. After 40 cards in a row with no Monster, the Dig ends and keeps its number.)
+    //  would never reach a Monster and the round could never end. After R.endless.cards cards in a row with no Monster, the Dig ends and keeps its number.
+    //  So does one that has beaten R.endless.gauntlet Gauntlet Monsters: two players whose Mines nothing can beat would overtake each other for ever. The first to get there holds the better spot.)
     if (st.board && st.board.final) {
       const fl = st.flags;
       if (fl.loopMon !== st.monstersDug || fl.loopAt === undefined) { fl.loopMon = st.monstersDug; fl.loopAt = st.digs; }
-      else if (st.digs - fl.loopAt >= 40) { const s = score(st); st.over = { kind: 'bank', looped: true, ...s, seq: ++overSeq }; log(st, 'sys', `Your Mine only goes round in a loop, so your Dig ends here: you keep ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true; }
+      const endless = st.digs - fl.loopAt >= R.endless.cards ? 'loop' : !st.mine.length && st.beyond >= R.endless.gauntlet ? 'gauntlet' : null;
+      if (endless) { const s = score(st); st.over = { kind: 'bank', looped: endless, ...s, seq: ++overSeq }; log(st, 'sys', `${endless === 'loop' ? 'Your Mine only goes round in a loop' : `You have beaten ${st.beyond} Gauntlet Monsters`}, so your Dig ends here: you keep ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true; }
     }
     st.digs++; st.hit = null;
     st.flags.lastOutcome = undefined; let c = st.mine.shift(); st.known = Math.max(0, st.known - 1);

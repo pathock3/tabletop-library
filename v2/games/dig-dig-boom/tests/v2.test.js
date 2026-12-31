@@ -65,6 +65,28 @@ test('the final round no longer freezes on a Mine that only goes round in a loop
   assert.ok(first(s, 'next'), 'and the round can end');
 });
 
+// Two Mines that nothing can beat overtook each other for ever (seed 368 between four Medium opponents): a Dig ends at rules.endless.gauntlet Gauntlet Monsters.
+test('the final round ends when two players can no longer be beaten: seed 368, and two such Mines built on purpose', () => {
+  const g = require('./balance').play(code => vm.runInThisContext(code), { seed: 368, seats: 4, lineup: ['medium', 'medium', 'medium', 'medium'] });
+  assert.ok(g && g.winners.length === 1, 'seed 368 ends, with a winner');
+  let s = TL.newGame(G, { seed: 4, seats: 2, names: ['Ann', 'Bo'] });
+  const go = (seat, args) => { const r = TL.apply(G, s, seat, { move: args.t === 'open' || args.t === 'pick' || args.t === 'keep' || args.t === 'reveal' || args.t === 'start' ? 'prep' : 'dig', args }); assert.ok(r.ok, r.error); s = r.state; }, run = i => s.m.runs[i ? 'p2' : 'p1'];
+  for (const i of [0, 1]) { run(i).round = run(i).rounds; go(i, { t: 'open' }); go(i, { t: 'pick', uid: run(i).prep.offer[0].uid }); go(i, { t: 'keep' }); if (run(i).prep.step === 'reveal') go(i, { t: 'reveal' }); }
+  for (const i of [0, 1]) go(i, { t: 'start' });
+  for (const i of [0, 1]) go(i, { t: 'finalok' });
+  for (const i of [0, 1]) Object.assign(run(i).dig, { mine: [], known: 0, ongoing: Array.from({ length: 9 }, (_, k) => Object.assign({}, CARDS.find(c => c.name === 'Tune-Up'), { uid: 9200000 + i * 100 + k })) });          // (+9 to every roll: the Pet defeats every Monster)
+  s = G.decode(JSON.parse(JSON.stringify(G.encode(s))));
+  let n = 0;
+  for (; n < 2000 && ![0, 1].every(i => run(i).dig.over); n++) for (const i of [0, 1]) {
+    const st = run(i).dig, f = st.fight; if (st.over || (!f && st.board.lead)) continue;          // (whoever leads waits)
+    go(i, f && f.phase === 'before' ? { t: 'roll' } : f && !f.defeat ? { t: 'all' } : { t: 'dig' });
+  }
+  const over = [0, 1].map(i => run(i).dig.over), most = D.rules.endless.gauntlet;
+  assert.ok(over.every(o => o && o.kind === 'bank'), 'both Digs ended after ' + n + ' turns'); assert.ok(over.some(o => o.looped === 'gauntlet' && o.survived === most));
+  for (const i of [0, 1]) go(i, { t: 'next' });
+  assert.ok(G.isOver(s)); assert.ok(s.m.result.winner, 'and somebody wins');
+});
+
 test('whole two-player games end (both dig at once; one Leaderboard, one Booster Deck)', () => {
   for (const seed of [4, 5]) {
     const r = play(seed, 2, { check: noTwice });
