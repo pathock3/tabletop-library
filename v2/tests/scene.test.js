@@ -226,12 +226,12 @@ test('table layouts: a board of squares, and of hexes: a tap shows the piece, a 
   } finally { p.close(); }
 });
 test('table layouts: a game by the clock: it waits behind the menu, what is picked stays picked, a look for a while (Thrift Shop)', { skip }, async () => {
-  const p = await page('thrift-shop', { 'tl2-thrift-shop-look-settings': JSON.stringify({ bots: 7, startHand: 5, botSpeed: 'fast' }) }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-thrift-shop-game')).state.g, $ = q => p.d.querySelector(q), left = () => p.d.querySelectorAll('.tile.down').length;
+  const p = await page('thrift-shop', { 'tl2-thrift-shop-look-settings': JSON.stringify({ bots: 7, startHand: 4, botSpeed: 'fast' }) }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-thrift-shop-game')).state.g, $ = q => p.d.querySelector(q), left = () => p.d.querySelectorAll('.tile.down').length;
   const touch = (e, ids) => { for (const k of ['pointerdown', 'pointerup']) for (const id of ids) { const ev = new p.w.Event(k, { bubbles: true, cancelable: true }); Object.assign(ev, { pointerId: id, clientX: 5, clientY: 5 }); e[id - 1].dispatchEvent(ev); } };
   try {
     tap(p, button(p, /^Go thrifting/)); await later(60); assert.ok($('.is-table').style.getPropertyValue('--s') > 0, 'the stage is scaled'); tap(p, button(p, /^Start$/)); assert.equal(g().phase, 'thrift');
-    tap(p, $('.handrow .hc')); assert.ok($('.hc.picked')); const n0 = left(); await later(2300); assert.ok(left() < n0, 'the others dig'); assert.ok($('.hc.picked'), 'what I picked stays picked'); assert.ok(+$('.secs').textContent < 90, 'the timer runs');
-    touch([...p.d.querySelectorAll('.tile.down[data-n]')], [1, 2]); assert.equal(g().players[0].hand.length, 7, 'two fingers, two cards'); assert.ok($('.tile.gone'), 'they go up in smoke');
+    tap(p, $('.handrow .hc')); assert.ok($('.hc.picked')); const n0 = left(); await later(2300); assert.ok(left() < n0, 'the others dig'); assert.ok($('.hc.picked'), 'what I picked stays picked'); assert.ok(+$('.secs').textContent < 60, 'the timer runs');
+    touch([...p.d.querySelectorAll('.tile.down[data-n]')], [1, 2]); assert.equal(g().players[0].hand.length, 6, 'two fingers, two cards'); assert.ok($('.tile.gone'), 'they go up in smoke');
     $('.menubtn').dispatchEvent(new p.w.Event('pointerdown', { bubbles: true })); tap(p, $('.menubtn')); await later(900); const n1 = left(), s1 = $('.secs').textContent; assert.ok(!$('.tile.gone')); await later(1300); assert.equal(left(), n1, 'nobody digs behind the menu'); assert.equal($('.secs').textContent, s1);
     tap(p, button(p, /^Back to the table/)); for (let k = 0; k < 30 && !(+$('.secs').textContent < +s1); k++) await later(200); assert.ok(+$('.secs').textContent < +s1, 'the timer runs on');
     assert.deepEqual(p.errors, []);

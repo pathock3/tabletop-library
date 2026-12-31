@@ -14,7 +14,10 @@ const ThriftShopTable = (() => {
   const BACK = Object.fromEntries(Object.entries(D.typeColors).map(([k, c]) => [k, { '--tc': c, '--tc2': lighter(c, .22) }]));          // a card's back
   const PAIRS = [['Fancy', 'Wacky'], ['Cute', 'Spooky']], BONUS_LABEL = { Head: '2nd Head', Top: '2nd Top', Bottom: '2nd Bottom', Accessory: '2nd accessory' };
   const id = c => `card-${c + 1}#1`, act = a => ({ move: 'act', args: { a } });          // (made by this screen's seat)
-  const settings = t => E.cleanSettings(t.keep('settings', {})), mine = t => t.view.g.players[t.me], slotOf = (p, c) => E.ALLSLOTS.find(k => p.board[k] === c);
+  // The numbers this device keeps: only what differs from the usual ones, so that a new usual number reaches everybody who never chose another. Before December 31, 2026 (no `chosen`)
+  // all of them were kept with any one change: there, a number that was the usual one then was nobody's choice.
+  const chosen = raw => { const o = Object.assign({}, raw), kept = o.chosen; delete o.chosen; if (!kept) for (const [k, v] of Object.entries(D.usualWas)) if (o[k] === v) delete o[k]; return o; };
+  const settings = t => E.cleanSettings(chosen(t.keep('settings', {}))), mine = t => t.view.g.players[t.me], slotOf = (p, c) => E.ALLSLOTS.find(k => p.board[k] === c);
   let sideways = false;          // "Carry on" was tapped on the strip that asks for a sideways iPad
 
   // ---------------- cards ----------------
@@ -57,7 +60,7 @@ const ThriftShopTable = (() => {
       t.row([t.menuButton('menubtn'), t.text(`ROUND ${g.round} OF ${g.cfg.rounds} · TWO INVITES, BOTH SCORE`, 'over'), t.grid(g.players.map((q, i) => t.row([t.text(you(t, i)), t.text(String(E.totalLikes(g, i)), 'n')], i === t.me ? 'ln me' : 'ln')), 'board')], 'keeptop'),
       t.row(inviteCards(g, t), 'two'),
       t.text(!p.hand.length ? 'You have no cards to keep.' : done ? 'Your card is chosen.' : 'Keep one card. The rest go back into the mess.', 'say'),
-      t.zone('hand', { look: 'handrow keephand', key: 'hand', style: { gridTemplateColumns: `repeat(${Math.max(7, p.hand.length)},1fr)` } }),
+      t.zone('hand', { look: 'handrow keephand', key: 'hand', style: { gridTemplateColumns: `repeat(${Math.max(5, g.cfg.handLimit, p.hand.length)},1fr)` } }),
       done ? hold(t) : t.button(c === undefined ? 'Keep nothing' : `Keep ${CARDS[c].name}`, { look: c === undefined && p.hand.length ? 'btn alt start' : 'btn gold start', note: `The ${g.cfg.thriftSecs}-second scramble starts`, move: act({ type: 'keep', card: c === undefined ? null : c }) }),
     ], { look: 'keep', key: 'keep ' + g.round });
   }
@@ -275,7 +278,8 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
 
   // ---------------- Settings: the numbers a new game starts with, and Debug ----------------
   const LABELS = { bots: 'Computer shoppers', rounds: 'Rounds per game', thriftSecs: 'Thrifting timer (seconds)', startHand: 'Starting hand (cards)', handLimit: 'Hand limit', maxPlayed: 'Most cards in a look' };
-  const store = () => TL.store('thrift-shop'), now = () => E.cleanSettings(store().json('look-settings') || {}), put = more => store().setJSON('look-settings', E.cleanSettings(Object.assign({}, now(), more)));
+  const store = () => TL.store('thrift-shop'), now = () => E.cleanSettings(chosen(store().json('look-settings') || {}));
+  const put = more => { const o = E.cleanSettings(Object.assign({}, now(), more)); for (const k of Object.keys(o)) if (o[k] === D.settings[k]) delete o[k]; store().setJSON('look-settings', Object.assign({ chosen: true }, o)); };
   const row = (k, label, more) => Object.assign({ id: k, label, get: () => now()[k], set: v => put({ [k]: v }) }, more);
   const rows = () => [
     { heading: 'The next game' },

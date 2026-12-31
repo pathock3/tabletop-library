@@ -15,9 +15,12 @@ const GAME_DATA = {
     { id: 'Accessory', icon: '👜', bare: 'Empty hand' },
   ],
   // Settings (the settings panel edits these; stored on the device). `limits` are the panel's bounds.
+  // 7 rounds, a 60-second thrift and 6 cards in hand: Patrick's rules of December 2026.
   settings: {
-    bots: 3, rounds: 5, thriftSecs: 90, startHand: 0, handLimit: 7, maxPlayed: 4, botSpeed: 'normal', typeBacks: true, debug: false,
+    bots: 3, rounds: 7, thriftSecs: 60, startHand: 0, handLimit: 6, maxPlayed: 4, botSpeed: 'normal', typeBacks: true, debug: false,
   },
+  // the usual numbers before December 31, 2026: a device that kept them without ever choosing them gets the new ones (table.js)
+  usualWas: { rounds: 5, thriftSecs: 90, handLimit: 7 },
   limits: {
     bots: [1, 7], rounds: [1, 18], thriftSecs: [10, 180], startHand: [0, 7], handLimit: [2, 7], maxPlayed: [1, 4],
   },

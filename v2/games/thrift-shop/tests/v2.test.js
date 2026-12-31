@@ -37,7 +37,7 @@ test('online: friends take computer shoppers\' places; the thrift waits until al
     const ready = i => (round === 1 ? go(i, 'begin') : go(i, 'act', { a: { type: 'keep', card: null } }));
     assert.ok(!(ready(0).out || {}).waits); assert.equal(s.g.phase, round === 1 ? 'invite' : 'keep'); assert.deepEqual(TL.active(G, s), [1]); assert.equal(ready(1).out.waits.length, 4); assert.equal(s.g.phase, 'thrift');
     assert.equal(go(0, 'bot', { i: 1 }).ok, false, 'a person is nobody\'s bot');
-    const free = s.g.cells.findIndex(c => c), n = hand(1).length; if (n < 7) { assert.ok(go(1, 'act', { a: { type: 'take', cell: free, seat: 0 } }).ok); assert.equal(hand(1).length, n + 1, 'a move is the seat\'s that makes it, whatever it says'); assert.equal(go(0, 'act', { a: { type: 'take', cell: free } }).ok, false, 'somebody was first'); }
+    const free = s.g.cells.findIndex(c => c), n = hand(1).length; if (n < s.g.cfg.handLimit) { assert.ok(go(1, 'act', { a: { type: 'take', cell: free, seat: 0 } }).ok); assert.equal(hand(1).length, n + 1, 'a move is the seat\'s that makes it, whatever it says'); assert.equal(go(0, 'act', { a: { type: 'take', cell: free } }).ok, false, 'somebody was first'); }
     go(0, 'bot', { i: 2, at: 12.5 }); assert.equal(TL.view(G, s, 1).at, 12.5); go(0, 'endThrift'); assert.equal(s.at, undefined); assert.equal(s.g.phase, 'build'); assert.deepEqual(TL.active(G, s), [0, 1]);
     assert.ok(go(1, 'done').ok); assert.equal(s.g.phase, 'build'); assert.equal(go(1, 'done').ok, false);
     // the friend leaves in the second round: the computer goes on for them
@@ -51,6 +51,18 @@ test('online: friends take computer shoppers\' places; the thrift waits until al
     if (at === 'keep') { go(1, 'done'); for (const i of [0, 1]) if (s.g.phase === 'swap') go(i, 'act', { a: { type: 'keepSwap' } }); go(0, 'act', { a: { type: 'next' } }); go(0, 'act', { a: { type: 'keep', card: null } }); }
     assert.equal(s.g.phase, at); go(1, '_seat', { seat: 1, person: false }); assert.notEqual(s.g.phase, at, at);
   }
+});
+
+test('seven rounds, 60 seconds, 6 cards; a device that never chose the old numbers gets the new ones, and a choice stays', () => {
+  const { D, SHEET, E } = vm.runInThisContext('({ D: GAME_DATA, SHEET, E: Engine })'), o = E.cleanSettings({}); assert.deepEqual([o.rounds, o.thriftSecs, o.handLimit, o.maxPlayed], [7, 60, 6, 4]);
+  assert.ok(D.limits.rounds[1] * D.invitesPerRound <= SHEET.invites.length); assert.ok((D.limits.bots[1] + 1) * D.limits.handLimit[1] < SHEET.cards.length);
+  const kept = {}, was = TL.store; TL.store = () => ({ json: () => kept.v, setJSON: (_, v) => { kept.v = v; } });
+  try {
+    const row = k => G.table.settings().find(r => r.id === k);
+    kept.v = { bots: 5, rounds: 5, thriftSecs: 90, startHand: 0, handLimit: 4, maxPlayed: 4, botSpeed: 'normal', typeBacks: true, debug: false }; assert.deepEqual(['bots', 'rounds', 'thriftSecs', 'handLimit'].map(k => row(k).get()), [5, 7, 60, 4]);
+    row('rounds').set(5); assert.equal(row('rounds').get(), 5, 'five rounds can still be chosen'); assert.deepEqual(kept.v, { chosen: true, bots: 5, rounds: 5, handLimit: 4 });
+    row('defaults').run(); assert.deepEqual(kept.v, { chosen: true });
+  } finally { TL.store = was; }
 });
 
 // Patrick, December 29, 2026: "NEW ROUND TRANSITION (replaces hands carrying over)"
