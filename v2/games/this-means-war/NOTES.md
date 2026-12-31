@@ -44,6 +44,7 @@ Found and settled by Claude, not by Patrick, unless a line says otherwise.
 - **You read what the other side's abilities did** ("✨ Tacullu · Counter Summon: Brienne of Tarth falls"), under the line that says whose turn it is, until your turn is over: `did` in the game's state, written by `told` in `rules.js`, and only what both sides may know. Before, a card of yours was simply gone. Russell's die says what the number brings, also when it brings nothing.
 - **Mewtwo's Psychic** asked its question over the board, before "Start battle" and before you had seen your cards; now it waits until the battle is on the screen.
 - **Jon Snow's escape** (Guardian of the Wall) stopped the game: the battle lay over the board he should escape on. Any space asked for in a battle now shows the board.
+- **An iPhone with many cards had no board**: with seven cards in hand, or a unit of seven picked to move, three rows of cards left the board no height at all, so nothing could be deployed or moved. Now the cards take two rows, the buttons and the decks share lines and the other side's cards stand beside the menu button; on its side, the cards are one row and Resolve! is always on the screen, as is the ▶ after a battle. On an iPad upright nothing moved; on its side a unit of seven takes two rows, for the last button was pushed off.
 
 ## Known limits
 

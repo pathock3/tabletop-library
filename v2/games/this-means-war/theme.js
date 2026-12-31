@@ -178,4 +178,23 @@ const ThisMeansWarTheme = String.raw`
 .topbar .chip[aria-label=Menu] { font-size: 24px; padding: 0; min-width: 54px; }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 .chip { min-height: 52px; height: auto; font-size: 18px; } .topbar .chip { height: 54px; } .fview { min-height: 52px; font-size: 17px; } .home .big { min-height: 68px; }
+/* an iPhone: the board gets the room. The other side's cards stand beside the menu button, the parts of a turn in one line, the buttons and the two decks beside each other, and
+   seven cards take two rows (three rows of a full hand, or of a full unit you wanted to move, left no board at all) */
+@media (max-width: 560px) and (orientation: portrait) {
+  .oppstrip { margin-top: -54px; min-height: 48px; } .obk { width: 24px; height: 36px; } .boardwrap { min-height: 130px; }
+  .main > .side { flex-flow: row wrap; justify-content: center; gap: 6px; } .side > :is(.phases, .status, .unitinfo, .hand, .did, .deckline) { flex: 0 0 100%; max-width: none; }
+  .phases { gap: 4px; } .phases .who, .ph { padding: 4px 6px; font-size: 12.5px; white-space: nowrap; } .status { font-size: 17px; line-height: 1.2; min-height: 21px; }
+  .side > .hand .t-card, .unitinfo .hand .t-card { --w: clamp(84px, calc(100cqw / var(--n, 4) - 8px), 150px); } .side > .big { min-height: 54px; padding: 8px 20px; font-size: 21px; } .side > .big.armed { font-size: 17px; }
+  .tools .chip { padding: 0 11px; min-height: 46px; font-size: 16px; } .tools { gap: 6px; }
+  .deckline { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; gap: 3px 22px; justify-items: center; font-size: 13.5px; }
+}
+@media (max-width: 560px) and (max-height: 760px) and (orientation: portrait) { .side > .hand .t-card, .unitinfo .hand .t-card { --w: clamp(68px, calc(100cqw / var(--n, 5) - 8px), 118px); } }
+@media (orientation: landscape) and (min-width: 1000px) { .side > .unitinfo .hand .t-card { --w: 92px; } }          /* (an iPad on its side: seven cards of a unit take two rows, as in your hand; three pushed the last button off the screen) */
+/* an iPhone on its side: the cards in one row, so that Resolve! is always there; the parts of a turn stand clear of the menu button */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 999px) {
+  .main > .side { flex: 0 0 420px; width: 420px; max-width: none; flex-flow: row wrap; justify-content: center; align-content: center; gap: 5px; } .side > :is(.phases, .status, .unitinfo, .hand, .did, .deckline) { flex: 0 0 100%; max-width: none; }
+  .phases { gap: 4px; justify-content: flex-start; padding-right: 60px; box-sizing: border-box; } .phases .who, .ph { padding: 4px 6px; font-size: 12.5px; white-space: nowrap; } .status { font-size: 15px; min-height: 18px; }
+  .side > .hand { min-height: 0; } .side > .hand .t-card, .unitinfo .hand .t-card { --w: clamp(50px, calc(100cqw / var(--n, 7) - 8px), 72px); } .oc { zoom: .68; } .side > .big { min-height: 46px; padding: 6px 20px; font-size: 19px; } .side > .big.armed { font-size: 15px; }
+  .tools .chip { padding: 0 11px; min-height: 44px; font-size: 15.5px; } .tools { gap: 6px; } .deckline { flex-wrap: nowrap; font-size: 12px; white-space: nowrap; gap: 5px; } .fallenbtn { padding: 0 7px; font-size: 13px; }
+}
 `;
