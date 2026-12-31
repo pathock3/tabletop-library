@@ -30,10 +30,14 @@ Easy is glad to stop in a camp and often climbs on tired; Medium stops when it i
 
 - **The risk before you choose**: once the climber is tired, a number that makes them fall is a red "fall"; a number that ends at a star just in time shows the star, one that reaches the peak its flag. The line at the top names where a fall ends, Back to camp the camp it goes to.
 - **With five climbers or more** the computers roll faster (`crowd` in `data.js`), so your turn comes round in about half the time; on a phone the names stand in rows of four.
-- **A fall of yours** shakes the table and has a sound; so has reaching a new checkpoint, which the line under the weather says too.
+- **A climb is heard** once its die lies still: a crunch for every space, the wind when it tires you, the rope when you fall, the zip of a tent at a new checkpoint, the flag at the top. A fall of yours shakes the table too.
 - Nothing shows that somebody won before the die lies still.
 - On an iPhone the name on the main menu stands under ‹ Library (it lay half behind it) and fits its half of a sideways screen; the line about being tired has a dark edge, for the peak lies behind it.
 
 ## Known limits
 
 Not seen on a real iPad.
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: snow, rope and wind. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
