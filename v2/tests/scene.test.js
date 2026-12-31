@@ -384,3 +384,11 @@ test('say: a reaction that is to cover nothing goes to the highest free place, n
   const [x, y, w] = at([rect(0, 0, 150, 800), rect(150, 300, 250, 500)]); assert.ok(w < 300 && x > 200 && y < 300, 'narrower, beside it'); assert.ok(Number.isNaN(at([rect(0, 0, 390, 800)])[0]), 'no free place: the top, as ever'); assert.ok(box);
 });
 test('a row of the menu that is off (Undo with nothing to take back) looks it, in every game', () => { assert.match(fs.readFileSync(path.join(ROOT, 'v2/engine/scene.js'), 'utf8'), /\.t-menu > \.t-button\.off \{ opacity: \.\d+; \}/); });
+test('two people at one iPad: Play again and New game in either half start the game that half asks for, with its options (Flip Wizard\u2019s handicap)', { skip }, async () => {
+  const K = 'tl2-flip-wizard-look-choices', p = await page('flip-wizard', { [K]: JSON.stringify({ who: 'two', secs: 60 }) }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-flip-wizard-game')).state, half = re => [...p.d.querySelectorAll('.tl-pane:last-child button')].find(b => re.test(b.textContent));
+  try {
+    tap(p, button(p, /^Play$/)); await later(60); assert.equal(g().cfg.secs, 60); assert.equal(p.d.querySelectorAll('.tl-pane').length, 2);
+    p.w.localStorage.setItem(K, JSON.stringify({ who: 'two', secs: 90 })); tap(p, half(/☰/)); await later(30); tap(p, half(/^New game$/)); tap(p, half(/^Tap again/)); await later(60);
+    assert.equal(g().cfg.secs, 90); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
