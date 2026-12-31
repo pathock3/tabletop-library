@@ -19,7 +19,8 @@ jobs:
       - run: |
           git worktree add ../old 9cbf6f5
           node tools/build.js _site && (cd ../old && node tools/build.js _site)
-          PATH="$PWD/node_modules/.bin:$PATH" node switch/switch-check.js "$PWD/../old" "$PWD" "$PWD/shots" ${{ matrix.engine }}
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          node switch/continue-check.js "$PWD/../old" ${{ matrix.engine }} 8787 & node switch/continue-check.js "$PWD" ${{ matrix.engine }} 8790 & wait
       - if: failure()
         run: tail -40 shots/wrangler.log || true
       - uses: actions/upload-artifact@v4
