@@ -8,12 +8,15 @@ const FlipWizardTable = (() => {
   const says = (n, you, they) => (n === 'You' ? 'You ' + you : n + ' ' + they), other = t => 1 - t.me, face = t => !!(t.view.cfg && t.mine.length > 1);
   const mark = (t, id, look, two) => t.art('symbol', [id, !!two], look);
 
+  // when the cards have just turned down, the next symbol has just come up or the battle is just there, a tap meant for what was there before does nothing for a moment
+  const step = v => [v.round, v.phase, v.k].join('-'), early = t => ['flip', 'battle'].includes(t.view.phase) && t.v.step !== step(t.view), EARLY = .6;
+
   // ---------------- the grid ----------------
   function card(t, i, seat, small) {
     const v = t.view, c = v.grid[seat][i], mine = !small && seat === t.me, study = v.phase === 'memorise' && mine, hid = study && t.v.hid[i], up = !!c && !hid, P0 = v.pairs[v.k], flip = v.phase === 'flip' && mine && !v.done[seat];
     const past = v.phase === 'flip' && mine && P0 && !v.up[seat][i] && v.wrong[seat] !== i && E.lineOf(i, P0.arrow) < v.line[seat], good = v.up[seat][i], bad = v.wrong[seat] === i;
     return t.card(null, Object.assign({ front: { pic: c ? mark(t, E.symbolOf(c), '', E.worth(c) === 2) : null, two: c && E.worth(c) === 2 ? '×2' : null }, back: { star: '✦' }, up, key: (small ? 's' : 'c') + seat + '-' + i, style: c ? { '--c': Y[E.symbolOf(c)].dark } : {}, look: [small ? 'small' : '', seat ? 'day' : 'nite', good ? 'good' : '', bad ? 'bad' : '', past ? 'past' : '', v.phase === 'battle' || v.phase === 'over' ? (good ? '' : 'spent') : ''].filter(Boolean).join(' '), label: up ? Y[E.symbolOf(c)].one : 'A card, face down' },
-      study && !v.ready[seat] ? { quick: true, run: t => { t.v.hid = Object.assign({}, t.v.hid, { [i]: !t.v.hid[i] }); } } : flip ? { quick: true, tap: 'c-' + i, why: v.up[seat][i] ? undefined : 'You cannot go back' } : {}));
+      study && !v.ready[seat] ? { quick: true, run: t => { t.v.hid = Object.assign({}, t.v.hid, { [i]: !t.v.hid[i] }); } } : flip && !early(t) ? { quick: true, tap: 'c-' + i, why: v.up[seat][i] ? undefined : 'You cannot go back' } : {}));
   }
   const grid = (t, seat, small) => t.box(t.grid(Array.from({ length: E.N * E.N }, (_, i) => card(t, i, seat, small)), 'cards'), { look: small ? 'far' : 'near', key: (small ? 'far' : 'near') + v5(t), fit: { cols: 5, lines: 5, gap: small ? 3 : 7, tall: 1, wide: 1.25, max: small ? 40 : 170 } });
   const v5 = t => t.view.round;
@@ -29,7 +32,7 @@ const FlipWizardTable = (() => {
   function status(t) {
     const v = t.view, foe = t.names[other(t)], p = v.pairs[v.k], a = p && D.arrows[p.arrow];
     if (v.phase === 'memorise') return v.ready[t.me] ? t.text(`Waiting for ${foe}…`, 'status') : t.text('**Memorise your cards.** Tap one to turn it down and test yourself.', 'status');
-    if (v.phase === 'flip' && !v.done[t.me]) return t.text(`Flip your **${Y[p.symbol].name.toLowerCase()}**, one ${a.by} after the other, going **${a.name}**.`, 'status');
+    if (v.phase === 'flip' && !v.done[t.me]) return t.text(`${v.wrong[t.me] !== null ? '**Wrong card!** Now' : 'Flip'} **${Y[p.symbol].name.toLowerCase()}**, ${a.by} by ${a.by}, going **${a.name}**.`, 'status');
     if (v.phase === 'flip') return t.text(v.wrong[t.me] !== null ? `Wrong card! Waiting for ${foe}…` : `Waiting for ${foe}…`, 'status' + (v.wrong[t.me] !== null ? ' oops' : ''));
     return null;
   }
@@ -37,7 +40,7 @@ const FlipWizardTable = (() => {
   function action(t) {
     const v = t.view;
     if (v.phase === 'memorise') return t.button(v.ready[t.me] ? 'Waiting…' : 'I am ready', { look: 'go main', tap: 'ready', key: 'main', off: v.ready[t.me], confirm: left(t) > 5 ? 'Tap again to hide them' : undefined });
-    return t.button(v.done[t.me] ? 'Waiting…' : 'Done with these', { look: 'go main', tap: 'done', key: 'main', off: v.done[t.me] });
+    return t.button(v.done[t.me] ? 'Waiting…' : 'Done with these', { look: 'go main', tap: early(t) ? undefined : 'done', key: 'main', off: v.done[t.me] });
   }
 
   // ---------------- the battle ----------------
@@ -51,7 +54,7 @@ const FlipWizardTable = (() => {
     const next = E.nextHandicap(v), note = !over ? null : W < 0 ? (v.hp[0] === v.hp[1] ? null : `${n(v.hp[0] < v.hp[1] ? 0 : 1)} lost most.`) : next[W] ? `Next game, ${says(n(W), 'start', 'starts')} with ${D.health - next[W]} health.` : null;
     return t.col([t.title(title, 'big'), t.col(R.lines.slice().sort((a, b) => (a.seat === me ? 0 : 1) - (b.seat === me ? 0 : 1)).map(line), 'clashes'), note ? t.text(note, 'note') : null,
       over ? t.row([t.button('Play again', { look: 'go', go: again(t) }), t.button('Main menu', { do: 'home' })], 'ends')
-        : t.button(v.ready[me] ? `Waiting for ${n(1 - me)}…` : 'Next round', { look: 'go main', tap: 'ready', key: 'main', off: v.ready[me] })], { look: 'battle', key: 'battle' });
+        : t.button(v.ready[me] ? `Waiting for ${n(1 - me)}…` : 'Next round', { look: 'go main', tap: early(t) ? undefined : 'ready', key: 'main', off: v.ready[me] })], { look: 'battle', key: 'battle' });
   }
   function screen(t) {
     const v = t.view, wide = t.W > t.H * 1.1, two = face(t), busy = v.phase === 'memorise' || v.phase === 'flip';
@@ -111,10 +114,12 @@ Take the other wizard\u2019s health down to nothing.
   return {
     versus: { now: true, start: t => { const c = choices(t); return { players: people(Object.assign({}, c, { who: 'one' })), options: { secs: c.secs, keep: c.keep } }; } },          // (Play online: a friend is the other wizard)
     css: typeof FlipWizardTheme === 'string' ? FlipWizardTheme : '', art: { symbol: P.symbol, pointer: P.pointer, cover }, screen, front, sheets, menu,
-    vars: { hid: {}, clock: 0, round: 0 }, cover: () => false,
+    vars: { hid: {}, clock: 0, round: 0, step: '', wait: 0 }, cover: () => false,
     // the minute: on every device; the one that drives the game ends it. How far it had run is kept, for a page that is opened again
     tick: { every: 200, all: true, run(t, secs) {
-      const v = t.view; if (!v || v.phase !== 'memorise') return;
+      const v = t.view; if (!v) return;
+      if (early(t)) { t.v.wait += secs; if (t.v.wait >= EARLY) t.set({ step: step(v), wait: 0 }); return; }
+      if (v.phase !== 'memorise') return;
       if (t.v.round !== v.round) { t.v.round = v.round; t.v.hid = {}; const k = t.keep('clock', null); t.v.clock = k && k.game === v.rng && k.round === v.round ? k.at : 0; }
       t.v.clock += secs; if (Math.floor(t.v.clock) !== t.v.kept) { t.v.kept = Math.floor(t.v.clock); t.save('clock', { game: v.rng, round: v.round, at: t.v.kept }); }
       if (t.v.clock >= v.cfg.secs && t.drives) t.play({ move: 'time', args: {} });

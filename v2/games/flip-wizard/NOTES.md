@@ -35,5 +35,7 @@ A game lasts about 7 rounds (3 to 14) between equal wizards. Each level beats th
 
 ## Claude's overnight review (December 31, 2026)
 
+- In the first 0.6 seconds after the cards turn down, after the next symbol comes up and after the battle appears, a tap does nothing (`early` in `table.js`). Before, a tap to test yourself as the time ran out turned a card for real, and a double tap on Done with these skipped the next symbol too.
 - The computer flips a card every 1.1 seconds, and every 0.45 once you are done with that symbol and only wait.
+- When your wrong card brings up the next symbol, the line above the cards says "Wrong card!" first.
 - How strong the computers are, against an imagined person who remembers a share of the 25 cards and 6% of the rest wrongly (200 games each): with 45% you beat Easy 83% of the time; with 60% Medium 29%, with 75% Medium 85%; with 95% Hard 55%. So each level stands about right and none was changed. The longest usual games are weak memories against Easy: 10 to 12 rounds.

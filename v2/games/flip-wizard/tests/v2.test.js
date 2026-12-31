@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const vm = require('vm');
 const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
+const { skip, later, page, tap, button } = require('../../../tests/pages');
 
 const TL = loadToolkit();
 for (const f of ['data', 'rules', 'bots', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/flip-wizard/${f}.js`), { filename: `v2/games/flip-wizard/${f}.js` });
@@ -55,6 +56,15 @@ test('a friend who takes the computer\'s place still says when they are ready', 
   let s = TL.newGame(G, { seats: 2, seed: 2, players: [{ kind: 'human' }, { kind: 'bot', level: 'easy' }] }); s = does(s, 1, 'ready'); s = does(s, 1, '_seat', { seat: 1, person: true, name: 'Emily' }); assert.deepEqual(s.ready, [false, false]); assert.deepEqual(s.bots, [false, false]); s = does(s, 1, '_seat', { seat: 1, person: false }); assert.ok(s.bots[1]);
 });
 test('whole random games, with out-of-turn taps', () => TL.fuzz(G, { seeds: 4, seats: [2], undo: false }));
+test('a tap meant for the cards that were just there does nothing: no card is turned and no symbol skipped in the first moment', { skip }, async () => {
+  const p = await page('flip-wizard'), g = () => JSON.parse(p.w.localStorage.getItem('tl2-flip-wizard-game')).state, card = i => p.d.querySelectorAll('.near .t-card')[i];
+  try {
+    tap(p, button(p, /^Play$/)); await later(60); tap(p, button(p, /^Deal/)); for (let i = 0; i < 40 && g().phase !== 'memorise'; i++) await later(50);
+    tap(p, button(p, /^I am ready$/)); tap(p, button(p, /^Tap again/)); for (let i = 0; i < 40 && g().phase !== 'flip'; i++) await later(50);
+    const seen = () => Object.keys(g().up[0]).length + (g().wrong[0] !== null); card(12).dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true })); tap(p, card(12)); tap(p, button(p, /^Done with these$/)); assert.equal(seen(), 0); assert.equal(g().done[0], false);
+    await later(1100); tap(p, button(p, /^Done with these$/)); assert.ok(g().done[0] || g().k === 1); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
 test('the computer flips faster once the other wizard only waits', () => { assert.ok(G.botWait({ phase: 'flip', done: [true, false] }, 1) < G.botWait({ phase: 'flip', done: [false, false] }, 1)); });
 golden('flip-wizard', G, { 'two computer wizards, every level': { seeds: 4, play(seed, note) {
   const players = [{ kind: 'bot', level: ['easy', 'medium', 'hard'][seed % 3] }, { kind: 'bot', level: 'medium' }], random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: 2, seed, players, options: { handicap: [seed, 0] } }); note(s);
