@@ -152,3 +152,13 @@ const duel = (kind, a, b, games) => { const E = vm.runInThisContext('Engine'), B
 test('Wizard Battleship: Hard beats Normal, and Normal beats Easy', () => { const a = duel('ship', 'hard', 'normal', 200), b = duel('ship', 'normal', 'easy', 200); assert.ok(a > 58 && b > 58, a + ' ' + b); });
 test('Target Practice: Hard and Normal beat Easy', () => { const a = duel('tp', 'hard', 'easy', 600), b = duel('tp', 'normal', 'easy', 600); assert.ok(a > 55 && b > 52, a + ' ' + b); });
 test('Where’s the Lie?: Hard beats Normal, and Normal beats Easy', () => { const a = duel('lie', 'hard', 'normal', 200), b = duel('lie', 'normal', 'easy', 200); assert.ok(a > 55 && b > 60, a + ' ' + b); });
+
+// Patrick, December 31, 2026: "giving the second player 4 points sounds good."
+test('Where’s the Lie?: whoever goes second starts on 4 points, in the next game of the same match too', () => {
+  const E = vm.runInThisContext('Engine'), firsts = new Set();
+  for (let seed = 1; seed <= 20; seed++) {
+    const g = E.newGame('lie', { vs: 'pass', seed }); firsts.add(g.turn); assert.equal(g.score[g.turn], 0); assert.equal(g.score[1 - g.turn], 4);
+    g.phase = 'gameover'; g.winner = seed % 2; E.apply(g, { t: 'nextgame' }); assert.equal(g.turn, 1 - seed % 2, 'the loser goes first'); assert.equal(g.score[g.turn], 0); assert.equal(g.score[1 - g.turn], 4);
+  }
+  assert.equal(firsts.size, 2);
+});

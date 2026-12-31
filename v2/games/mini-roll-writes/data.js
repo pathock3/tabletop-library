@@ -17,7 +17,7 @@ const GAME_DATA = {
     },
     lie: {
       title: 'Where’s the Lie?', icon: '🤥', tag: 'Roll in secret, say what you like — and catch the bluffs.',
-      die: 10, goal: 50, bonus: 1,
+      die: 10, goal: 50, bonus: 1, secondStart: 4,     // secondStart: the points the wizard who goes second starts with (Patrick, December 31, 2026)
     },
     tp: {
       title: 'Target Practice', icon: '🎲', tag: 'Roll two dice to knock out every one of your opponent’s targets.',
@@ -44,7 +44,7 @@ const GAME_DATA = {
     lie: [
       'Roll a d10 in secret and say you rolled any number from 1 to 10 — tell the truth or lie. The other player may accuse you of lying.',
       'No accusation: you score the number you said. If you had really lied you may reveal your die for 1 extra point. Accused and caught: you score nothing and they score the size of the lie (the number you said minus what you rolled). Accused wrongly: you score your number and take another turn.',
-      'The first player to 50 points wins.',
+      'The first player to 50 points wins. Whoever goes second starts on 4 points, because going first helps. A d10 roll decides who goes first.',
     ],
     tp: [
       'Each player has nine targets: 2/3, 4, 5, 6, 7, 8, 9, 10 and 11/12. Knock out all of your opponent’s targets by rolling the numbers on them.',

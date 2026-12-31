@@ -129,7 +129,7 @@ const MiniRollWritesTable = (() => {
       accuse: () => [hint(t, does(roller, 'say you', 'says they') + ' rolled'), says(s.claim), my ? t.row([btn(t, '🤥 Liar!', act({ t: 'accuse', yes: true }), 'gold red'), btn(t, '👍 I believe you', act({ t: 'accuse', yes: false }), 'gold')], 'row') : hint(t, `${name(s, other(s.turn))} is deciding…`)],
       brag: () => [hint(t, `${roller} said`), says(s.claim), my ? [hint(t, `You lied and got away with it! Reveal your die (${s.secret}) for +${c.bonus} point?`), t.row([btn(t, `Reveal +${c.bonus}`, act({ t: 'brag', yes: true }), 'gold'), btn(t, 'Keep it secret', act({ t: 'brag', yes: false }), 'alt')], 'row')] : hint(t, '…')],
     }[s.phase] || (() => (l ? [hint(t, `${name(s, l.seat)} said`), says(l.claim), l.secret !== null && l.secret !== undefined ? [hint(t, 'and rolled'), die(t, l.secret, 10, 120, { still: true })] : null, foot(t, s, null)] : null));
-    return board('lie', null, [scores(t, bar(0), bar(1)), hint(t, `First to ${goal}`)], mid())(t);
+    return board('lie', null, [scores(t, bar(0), bar(1)), hint(t, `First to ${goal}` + (s.score[0] + s.score[1] === c.secondStart && !s.hist.length ? `. ${does(name(s, other(s.turn)), 'go', 'goes')} second, so ${name(s, other(s.turn)) === 'You' ? 'you start' : 'starts'} on ${c.secondStart}.` : ''))], mid())(t);
   }
 
   // ---------------- Wizard Battleship ----------------

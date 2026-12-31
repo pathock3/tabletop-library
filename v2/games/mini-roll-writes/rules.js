@@ -14,7 +14,7 @@ const Engine = (() => {
     const c = G[kind]; if (!c) throw new Error('unknown game ' + kind);
     if (kind === 'darts') { s.opts.rounds = o.rounds || c.rounds; s.opts.goal = o.goal || 0; s.opts.match = o.match || c.match; const r = rollOff(s, c.die); s.rollOff = r; s.adv = r[0] > r[1] ? 0 : 1; startDarts(s); }
     else if (kind === 'ship') { s.opts.match = o.match || c.match; const r = rollOff(s, c.range); s.rollOff = r; s.first = r[0] > r[1] ? 0 : 1; startShip(s); }
-    else if (kind === 'lie') { s.opts.goal = o.goal || c.goal; s.score = [0, 0]; s.hist = []; const r = rollOff(s, c.die); s.rollOff = r; s.turn = r[0] > r[1] ? 0 : 1; s.phase = 'roll'; }
+    else if (kind === 'lie') { s.opts.goal = o.goal || c.goal; s.hist = []; const r = rollOff(s, c.die); s.rollOff = r; s.turn = r[0] > r[1] ? 0 : 1; s.score = lieStart(s.turn); s.phase = 'roll'; }
     else if (kind === 'tp') { s.flipped = [Array(c.cards.length).fill(false), Array(c.cards.length).fill(false)]; const r = rollOff(s, c.die); s.rollOff = r; s.turn = r[0] > r[1] ? 0 : 1; s.phase = 'roll'; s.dice = null; s.left = 0; s.last = null; }
     else if (kind === 'survivor') startSurvivor(s);
     return s;
@@ -64,6 +64,7 @@ const Engine = (() => {
   }
 
   // ---------------------------------------------------------------- Where's the Lie?
+  const lieStart = first => (first === 0 ? [0, G.lie.secondStart] : [G.lie.secondStart, 0]);          // going first helps, so the second starts with points
   function lieApply(s, a) {
     const c = G.lie, me = s.turn, foe = other(me);
     if (a.t === 'roll') { if (s.phase !== 'roll') return 'not now'; s.secret = roll(s, c.die); s.claim = null; s.last = null; s.phase = 'claim'; return null; }
@@ -87,7 +88,7 @@ const Engine = (() => {
       if (w >= 0) { s.winner = w; s.wins[w]++; s.phase = 'gameover'; return null; }
       s.turn = s.last.next; s.phase = 'roll'; s.secret = null; s.claim = null; return null;
     }
-    if (a.t === 'nextgame') { if (s.phase !== 'gameover') return 'not now'; const loser = other(s.winner); s.score = [0, 0]; s.winner = null; s.turn = loser; s.phase = 'roll'; s.secret = null; s.claim = null; s.last = null; s.hist = []; s.gameNo++; return null; }
+    if (a.t === 'nextgame') { if (s.phase !== 'gameover') return 'not now'; const loser = other(s.winner); s.score = lieStart(loser); s.winner = null; s.turn = loser; s.phase = 'roll'; s.secret = null; s.claim = null; s.last = null; s.hist = []; s.gameNo++; return null; }
     return 'unknown action';
   }
 

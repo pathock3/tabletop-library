@@ -79,11 +79,15 @@ Settings is the engine's screen, opened by the word Settings. The rows and the p
 
 - Four two-player games in one box, from Patrick's "Mini Roll & Writes" doc. Open rules questions and earlier rulings: `v2/games/mini-roll-writes/history/DECISIONS.md`.
 
+## Where's the Lie?: the second wizard starts on 4 points (Patrick, December 31, 2026)
+
+"giving the second player 4 points sounds good." Going first helped: a roll is worth about 4 points and the game is a race. Whoever goes first won 57% between Normal computers and 59% between Hard ones; with 4 points for the second it is 53% and 49% (about 6,000 games each). The number is `lie.secondStart` in `data.js`; the score shows it from the start, and the line under it says why until the first roll is settled. A game in progress keeps its scores.
+
 ## To consider when revising
 
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js mini-roll-writes`), so people may fare differently.
 
-- **Where's the Lie?: whoever starts wins 58%** (a roll of the dice says who). It is not the computers' doing: worked out exactly, with both playing perfectly it stays 58%, because a roll is worth about 4 points and the game is a race. Starting the second wizard on 4 points instead of 0 would make it even (50%). Not changed: it is Patrick's call. (December 31, 2026, Claude's overnight review; Hard being no better than Normal, the other line here, is settled above.)
+- Nothing open.
 
 ## Play online
 
