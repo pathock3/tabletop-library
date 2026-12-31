@@ -13,6 +13,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 ## What is the same
 
 - The rules, the deck, the shuffles and which boom leaves at each refresh: the same seed plays out exactly as before.
+- How to play says what the game does (December 31, 2026, Claude's overnight review): step 2 is Bank, like the button; a boom clears itself; the last boom never leaves.
 - The old game's own sounds (they are built from its data block), the boom that clears itself after a moment, and the guard against tapping a boom away too fast.
 - A rematch seats the loser first (after a two-player tie, whoever went second), and the end screen says who goes first next time.
 - A game saved by the earlier v2 page is carried over the first time the new page opens (same cards, same seats, Careful, Steady and Daring as Easy, Medium and Hard).

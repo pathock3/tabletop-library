@@ -102,10 +102,10 @@
     },
     help: [
       'Tap the pile to dig: turn over the top card. A gem is yours… for now.',
-      'Tap Bank (or your own Saved pile) to save every gem you dug this turn. They are yours for good, and your turn ends.',
+      'Tap Bank (or your gems, or your own pile) to save every gem you dug this turn. They are yours for good, and your turn ends.',
       'Dig a BOOM and you lose every gem you dug this turn: they go to the boom pile. Dig for just one more…?',
       `${D.players.min} players: the first to save ${R.race.target} gems wins (${R.race.target - 1} each, with every gem saved, is a tie).\n${D.players.min + 1}–${D.players.max} players: when all ${D.deck.gems} gems are saved, the most gems wins.`,
-      `There are ${D.deck.gems} gems and ${D.deck.booms} booms. When the last boom is drawn, everything nobody has saved is shuffled back in, and one boom is taken out of the game: the deck gets safer each time through.`,
+      `There are ${D.deck.gems} gems and ${D.deck.booms} booms. When the last boom is drawn, everything nobody has saved is shuffled back in, and one boom is taken out of the game (never the last one): the deck gets safer each time through.`,
       'The fine print:\n' + D.texts.judgments.map(j => '• ' + j).join('\n'),
     ].join('\n\n'),
     tips: {

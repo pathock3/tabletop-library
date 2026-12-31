@@ -155,9 +155,9 @@ const OneMoreTable = (() => {
   }
   const help = t => ({ shade: 'scrim', look: 'panel help', kids: [
     t.text('How to play', 'h1'),
-    t.grid([['1 · Dig', 'Tap the pile to turn over a card. A gem is yours… for now.'], ['2 · Save', 'Tap your gems to keep them for good. Your turn ends.'], ['3 · Boom', 'Draw a boom and you lose this turn’s gems. Dig for just one more…?']].map(([h, l], i) => t.box([t.art('step', i), t.text(h, 'n'), t.text(l, 'line')], 'hcard')), 'how'),
+    t.grid([['1 · Dig', 'Tap the pile to turn over a card. A gem is yours… for now.'], ['2 · Bank', 'Tap Bank to keep your gems for good. Your turn ends.'], ['3 · Boom', 'Draw a boom and you lose this turn’s gems. Dig for just one more…?']].map(([h, l], i) => t.box([t.art('step', i), t.text(h, 'n'), t.text(l, 'line')], 'hcard')), 'how'),
     t.text(`**${D.players.min} players:** first to save ${D.rules.race.target} gems wins (${D.rules.race.target - 1}–${D.rules.race.target - 1} is a tie).\n**${D.players.min + 1}–${D.players.max} players:** when all ${D.deck.gems} gems are saved, the most gems wins.`, 'para'),
-    t.text(`There are ${D.deck.gems} gems and ${D.deck.booms} booms. When the last boom is drawn, everything nobody has saved is shuffled back in, **and one boom is taken out of the game**: the deck gets safer each time through.`, 'para dim'),
+    t.text(`There are ${D.deck.gems} gems and ${D.deck.booms} booms. When the last boom is drawn, everything nobody has saved is shuffled back in, **and one boom is taken out of the game** (never the last one): the deck gets safer each time through.`, 'para dim'),
     t.fold('The fine print', t.page(T.judgments.map(j => '- ' + j).join('\n')), { look: 'fine' }), t.button('Close', { look: 'bigbtn', close: true })] });
 
   return {
