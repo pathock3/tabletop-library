@@ -26,7 +26,7 @@ function field(mine, theirs, o = {}) {
 }
 const L = 'Lickitung', DR = 'Dragonair', IDLE = 1, NIL = 2;          // Lickitung: 4 = 2a, 1 = nothing. Dragonair: 4 = 3a, 3 = 2a, 2 = nothing. Both hit with normal attacks
 const abilities = {
-  'When KO\'d, stun the card that KO\'d it': n => { const f = field([n], [DR, L]); f.me[0].hp = 1; f.round([IDLE], [4, 1]); assert.ok(f.me[0].ko && f.foe[0].skipNext); },
+  'When KO\'d, stun the card that KO\'d it': n => { const f = field([n], [DR, L]); f.me[0].hp = 1; f.round([4], [4, 1]); assert.ok(f.me[0].ko && f.foe[0].skipNext); },          // (a 4: its 1 is a recoil, and then it would have brought itself to 0)
   'block against each attack': n => { const f = field([n], [DR]).big(); f.me[0].hp = f.me[0].max = 60; f.round([1], [4]); const own = { Metapod: 2, Kakuna: 2 }[E.CARDS[idOf(n)].name] || 0; assert.equal(f.lost(f.me[0]) - own, 2); },
   'pierce to the card that KO\'d it': n => { const f = field([n], [DR, L]); f.foe[0].hp = f.foe[0].max = 20; f.me[0].hp = 1; f.round([4], [4, 1]); assert.ok(f.me[0].ko); assert.equal(20 - f.foe[0].hp >= 4, true); },
   'Only the card opposite can hit it': n => { const f = field([n, L], [L, 'Weezing']).big(); f.me.concat(f.foe).forEach(u => { u.hp = u.max = 60; }); f.round([2, 1], [1, 6]); assert.equal(f.lost(f.me[0]), 0); assert.ok(f.lost(f.me[1]) >= 5); },
@@ -279,6 +279,21 @@ test('nobody stays in the fight at 0: a card taken along by the one it beat fall
 });
 test('its own recoil does not take the place of the card that KO\'d it', () => {
   const f = field([DR, L], ['Weedle', L]); f.foe[0].hp = 1; f.me[0].hp = f.me[0].max = 20; f.round([4, 1], [1, 1]); assert.ok(f.foe[0].ko); assert.equal(f.lost(f.me[0]), 4);
+});
+// Patrick, December 31, 2026: "the Pokemon who brought it down to 0 is the one that knocked it out … everything just resolves left to right, and so the player doesn't get to like choose"
+test('the hit that brings a card to 0 knocks it out, left to right, and a later hit on it changes nothing', () => {
+  for (const n of ['Weedle', 'Beedrill', 'Caterpie', 'Butterfree', 'Pidgey']) for (const left of [true, false]) {          // Pidgey's 6 reaches two columns, so both of mine hit the same card; which of them stands on the left decides
+    const f = left ? field(['Pidgey', DR], [L, n]) : field([DR, 'Pidgey'], [n, L]), x = f.foe[left ? 1 : 0]; f.me.forEach(u => { u.hp = u.max = 20; }); x.hp = 1;
+    f.round(left ? [6, 4] : [4, 6], [1, 1], { pick: x }); assert.ok(x.ko); assert.equal(f.b.events.filter(e => e.t === 'dmg' && e.u === x.uid && e.by !== x.uid).length, 2, n + ' was hit by both');
+    const hurt = u => (/pierce/.test(E.CARDS[idOf(n)].ability) ? f.lost(u) >= 4 : !!u.skipNext); assert.deepEqual(f.me.map(hurt), [true, false], n + ': the one on the left did it');
+  }
+  const own = field([DR, L], ['Weedle', L]); own.foe[0].hp = 1; own.me[0].hp = own.me[0].max = 20; own.b.units.forEach(u => { u.zeroBy = null; });
+  E._t.dealDamage(own.s, own.b, own.foe[0], 1, own.foe[0], true); E._t.dealDamage(own.s, own.b, own.foe[0], 2, own.me[0]); assert.equal(own.foe[0].zeroBy, own.foe[0].uid, 'brought down by its own recoil: nobody else did it');
+  own.foe[0].hp = 2; E._t.dealDamage(own.s, own.b, own.foe[0], 2, own.me[0]); assert.equal(own.foe[0].zeroBy, own.me[0].uid, 'back above 0 and down again: the new hit counts');
+  E._t.dealDamage(own.s, own.b, own.me[1], 99, null, true); E._t.dealDamage(own.s, own.b, own.me[1], 1, own.foe[1]); assert.equal(own.me[1].zeroBy, null, 'poison did it, nobody else');
+});
+test('a card Rapidash brings to 0 falls without its move', () => {
+  const f = field(['Rapidash'], [DR]); f.me[0].hp = f.me[0].max = 20; f.foe[0].hp = 1; const face = [1, 2, 3, 4, 5, 6].find(v => /\d[ap]/.test(E.CARDS[idOf('Rapidash')].moves[v - 1])); f.round([face], [4]); assert.ok(f.foe[0].ko); assert.equal(f.lost(f.me[0]) < 3, true);
 });
 test('sudden death: the last two that stood, never a card you took back before the fight', () => {
   const f = field(['Snorlax', L, DR], [L, DR, L]); const away = f.me[0]; away.ko = away.recalled = true; f.b.cols[0][0] = null; f.b.dice[0].pop(); f.b.units.forEach(u => { if (u !== away) u.hp = 1; }); f.foe[0].ko = f.me[1].ko = true; f.foe[0].hp = f.me[1].hp = f.foe[1].hp = 0; f.foe[1].ko = true; f.b.cols = [[f.me[2].uid, f.foe[2].uid]];

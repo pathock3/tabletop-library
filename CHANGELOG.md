@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Dec 31):** the card that brings a Pokémon to 0 health is the one that knocked it out, not the last one to hit it. Everything plays out from left to right, and How to play says so. It matters for Weedle, Beedrill, Caterpie, Butterfree and Pidgey.
 - **Pokémon Roll! (Patrick, Dec 31):** everything fits on an iPhone, upright and on its side: fights of four and five, results, the starters (Start was off the screen with the phone on its side) and the pop-ups. The iPad looks the same as before.
 - **This Means WAR! (Patrick, Dec 31):** the computer goes for your starting castles from its first turn again, whenever that is its best play. Computer players never hold back to cover for a rule.
 - **Mini Roll & Writes (Patrick, Dec 31):** in Where's the Lie? the wizard who goes second starts on 4 points, since going first helped.

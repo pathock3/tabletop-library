@@ -59,6 +59,7 @@ In Fair play it may not take back what you have seen (`undoStops` in `game.js`):
 
 ## Fixed since
 
+- December 31, 2026 (Patrick's ruling): **the card that brings a Pokémon to 0 is the one that knocked it out**, not the last to hit it, and everything resolves left to right, "and so the player doesn't get to like choose which their Pokemon is going to knock it out". A later hit on a card at 0 changes nothing (`stood` in `dealDamage`). Left to right by column, your card before theirs in the same column, Rapidash first; cards at 0 also fall in that order. Its own recoil or poison counts too: then no other card knocked it out, so Weedle, Beedrill, Caterpie, Butterfree and Pidgey do nothing to anybody. Rapidash: only a card that Rapidash itself brought to 0 loses its move.
 - December 31, 2026 (Patrick: "make sure things fit on Pokemon Roll for iPhone"). The iPad's screens did not change (every element compared, before and after):
   - **Upright, four or five pairs** all fit side by side: narrow, tall cards (`S.tall`, `.card.tall`), the moves under each other. They were 140 wide and the table slid, which is gone.
   - **On its side** the side bar is compact, five pairs fit, and the starter screen is one row: its Start button was below the edge, so no game could be started that way.

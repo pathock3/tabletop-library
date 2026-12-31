@@ -409,7 +409,7 @@ const PokemonRollGame = (() => {
       'On the map, tap a place to fight the wild Pokémon there, or a gym leader to challenge them. Win a wild fight and you catch one of the cards you beat.',
       'Put your Pokémon down: drag a card from your hand into a column. Each of your cards faces one of theirs.',
       'Roll! Then drag each die onto a card: each number is a different move on the card (the six boxes). 🔄 Reroll throws the dice you have not given out again, once a round.',
-      'Fight! plays the round: first all the heals, then the attacks, the blocks and the damage. A card at 0 health is out.',
+      'Fight! plays the round: first all the heals, then the attacks, the blocks and the damage, each from left to right. The card that brings a Pokémon to 0 health knocks it out. It falls when the round ends.',
       'Win by knocking out every card on their side. Each gym leader you beat gives you a badge, and some give you another die. Beat the Elite Four and the last opponent to become Champion.',
     ].join('\n\n'),
     tips: {
@@ -418,7 +418,7 @@ const PokemonRollGame = (() => {
       dice: 'Everyone rolls one die per card. Drag a die onto the card that should use it (or tap the die, then the card). 🔄 Reroll throws the rest again together, once a round.',
       shiny: 'A shiny! Shinies have +1 heart more than usual.',
       bill: 'Bill is here! He brought three rare Pokémon. Send three of yours against them. Beat them all and you may keep one you do not have yet.',
-      end: 'Win by knocking out every card on their side. A card that reaches 0 health is out right away.',
+      end: 'Win by knocking out every card on their side. A round is played from left to right, and a card at 0 health is out when the round ends.',
     },
     tipsFor(s) {
       const b = s.g.battle; if (!b) return [];

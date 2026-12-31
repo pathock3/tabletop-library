@@ -785,7 +785,7 @@ const Engine = (() => {
   }
   // the end of a round: every card at 0 falls (it has made its move, and nobody could heal it)
   function settle(s, b) {
-    const fell = () => b.units.filter(u => !u.ko && u.hp <= 0);
+    const fell = () => b.units.filter(u => !u.ko && u.hp <= 0).sort((p, q) => colIdx(b, p.uid) - colIdx(b, q.uid) || p.side - q.side);          // (left to right, like everything else)
     for (let l = fell(); l.length; l = fell()) l.forEach(u => { const src = u.zeroBy != null ? U(b, u.zeroBy) : null; u.zero = false; knockOut(s, b, u, src && !src.ko ? src : null); });          // (until nobody is left at 0: a card that falls can take the one that beat it along)
   }
   const shieldMax = (b, T) => tags(T).reduce((t, g) => t + (g.t === 'shield' ? g.n : g.t === 'nido' && g.k === 'd' ? b.units.filter(x => !x.ko && x.side === T.side && x !== T && /^Nido/.test(CARDS[x.id].name)).length : 0), 0);
@@ -793,7 +793,7 @@ const Engine = (() => {
     if (T.ko || n <= 0) return 0;
     { const red = (pierced || raw) ? 0 : shieldMax(b, T); if (red > 0) { const cut = Math.min(red, n); n -= cut; if (n <= 0) { ev(b, { t: 'blocked', u: T.uid, n: cut }); return 0; } } }          // "takes N less damage": every time it takes damage, from anything     // a shield soaks damage of any kind (a card's own hurt included) until it is used up, once a round
     if (!raw && T.asleep) { T.asleep = false; T.sleepFresh = false; ev(b, { t: 'text', msg: CARDS[T.id].name + ' wakes up' }); }          // any attack that hurts it wakes it (pierce too)
-    T.hp -= n; T.hurt += n; if (src) b.dealt[src.side] += n; b.dealtRound[src ? src.side : other(T.side)] += n;
+    const stood = T.hp > 0; T.hp -= n; T.hurt += n; if (src) b.dealt[src.side] += n; b.dealtRound[src ? src.side : other(T.side)] += n;
     if (T.hold === b.round && T.hp < 1) T.hp = 1; const on = T.hp <= 0 && !T.ko && has(T, 'survive') && !T.survUsed;
     ev(b, { t: 'dmg', u: T.uid, n, hp: on ? 1 : Math.max(0, T.hp), by: src ? src.uid : null, weak: !!weak });
     if (!raw && src) tags(T).forEach(g => {
@@ -802,7 +802,7 @@ const Engine = (() => {
     });
     if (T.hp <= 0 && !T.ko) {
       if (on) { T.survUsed = true; T.hp = 1; ev(b, { t: 'text', msg: CARDS[T.id].name + ' hangs on' }); }
-      else { if (src && !(src === T && T.zero)) T.zeroBy = src.uid; T.zero = true; }                 // out at 0, but it still gets to make its move: it falls when the round ends (its own recoil after that changes nothing about who beat it)
+      else { if (stood) T.zeroBy = src ? src.uid : null; T.zero = true; }                 // out at 0, but it still gets to make its move: it falls when the round ends. The hit that brought it to 0 knocked it out: nothing that hits it afterwards changes that (Patrick, December 31, 2026)
     }
     return n;
   }
@@ -1451,6 +1451,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, slots, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

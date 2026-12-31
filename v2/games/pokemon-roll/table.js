@@ -120,7 +120,7 @@ const PokemonRollTable = (() => {
     const c = C[id], e = el(c.type);
     if (p === 'mv') { const s = c.moves[i - 1], nm = E.moveName(c, i), me = c.movEls && c.movEls[i - 1]; return { h: `Move on a ${i}${nm ? ': ' + nm : ''}`, p: s ? `${moveWords(s)}\n\nIt is used when this card's die shows **${i}**.${me ? '\nIts colour: ' + el(big1(me)).icon + ' ' + me + ' (a move of the element it hits is twice as good against a card weak to it).' : ''}` : 'No move on this number: the card does nothing.' }; }
     if (p === 'ab') { const more = c.ability && D.abilityDetails && D.abilityDetails[String(c.ability).trim()]; return { h: 'Ability', p: c.ability ? `**${abText(c.ability)}**${more ? `\n\n${abText(more)}` : ''}` : 'This card has no ability.' }; }
-    if (p === 'hp') return { h: '♥ Health', p: `${c.hp} health. At 0 the card is knocked out when the round ends. Everyone is back at full health for the next battle.` };
+    if (p === 'hp') return { h: '♥ Health', p: `${c.hp} health. At 0 the card is knocked out when the round ends, by the card that brought it to 0. A round is played from left to right. Everyone is back at full health for the next battle.` };
     if (p === 'el') return { h: `${e.icon} ${c.type}`, p: `This card is ${c.type}. A heal move the same element as the card it heals is twice as good, and so is a counter against an attack of its own element.` };
     return { h: `Weak to ${c.weak}`, p: D.elements[c.weak] ? `Attacks of the ${c.weak} element do double damage to this card.` : c.weak === 'Enemy Heals' ? 'This card is weak to healing: an enemy heal can be aimed at it and hurts it for double.' : '' };
   }
@@ -792,7 +792,7 @@ const PokemonRollTable = (() => {
     shiny: 'A shiny! Shinies have +1 heart more than usual.',
     bill: 'Bill is here! He brought three rare Pokémon. Send three of yours against them. Beat them all and you may keep one you do not have yet.',
     roll: 'Now tap anywhere to roll the dice for the next round.',
-    end: 'Win by knocking out every card on their side. A card that reaches 0 health is out right away.',
+    end: 'Win by knocking out every card on their side. A round is played from left to right, and a card at 0 health is out when the round ends.',
   };
   const vars = () => ({ sel: null, psel: null, die: null, msel: null, returning: false, slide: null, tweak: null, gsw: null, swap: null, picked: null, sure: null, noAuto: false, play: null, take: null, n: 0, due: 'start', thrown: null });
   const theirs = b => !!b && ((b.stage === 'place' && b.pl && b.pl.side === 1) || (b.stage === 'match' && b.mt && b.mt.side === 1));
