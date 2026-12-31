@@ -18,11 +18,14 @@
      'tips' 'again'                            first-time tips on or off, and every tip again, for a game with table.tip (scene.js)
      { use: 'tips', get, set }                 first-time tips on or off, kept by the game
      { use: 'again', run }                     show every tip again
+     { use: 'headStart', key, note }           the second player starts with something extra (off unless switched on); the note says what
      { heading: 'The next game', note }
      { id, label, note, choices: [[value, 'Label', image], …], get, set }     get and set, or key: the store name it is kept under; noteOf(value) instead of note: what each choice means (nothing moves when another is picked)
      { id, label, note, toggle: true, get, set }                              On / Off
      { id, label, note, number: { min, max, step }, get, set }                − 5 +
      { id, label, note, run, done, ask: { title, text, yes, no } }            a button; ask: it asks first; done: what it says after
+     any row with option: 'name'               its value reaches the next game's setup as o.options.name (TL.settings.options; app.js), so a setting
+                                               that changes the rules needs no code of its own. A game in progress keeps what it started with
      { id, label, go: { name: value } }                                       a button to one of the game's own screens (table.screen or front, by t.v)
    Settings that repeat across games (hints, tips, again) are rows here, so they look and read the same everywhere; their value
    stays with each game.
@@ -82,6 +85,7 @@
   const USES = {
     hints: r => ({ id: 'hints', label: 'Prompts above the table', note: 'Auto shows them until you have finished one game.', choices: [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']], default: 'auto' }),
     tips: r => ({ id: 'tips', label: 'First-time tips', note: 'A short note the first time something comes up', choices: ONOFF }),
+    headStart: r => ({ id: 'headStart', label: 'Head start for the second player', toggle: true, default: false, option: 'headStart' }),
     again: r => ({ id: 'again', label: 'Show every tip again', done: 'Every tip will show again' }),
   };
   const ORDER = ['sound'];
@@ -108,4 +112,6 @@
     return out;
   }
   S.rows = rows;
+  // the settings that are rules of the next game: { name: value } of every row with `option`, or null when a game has none
+  S.options = (G, store) => { const list = rows(G, store, {}).filter(r => r.option); return list.length ? Object.fromEntries(list.map(r => [r.option, r.get()])) : null; };
 })(typeof window !== 'undefined' ? window : globalThis);

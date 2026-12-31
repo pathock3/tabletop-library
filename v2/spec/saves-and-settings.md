@@ -12,6 +12,7 @@ Patrick: "default to if we're making a new setting for a game. If it makes sense
 - Sound is kept once for every game (`tl2-settings`). There is no Animation speed and no Text size setting (Patrick, December 26, 2026): one good pace and size; the device's Reduce Motion still counts. Prompts, tips and "Show every tip again" are the engine's rows too, but their value stays with the game.
 - A game lists its rows in `table.settings` or `game.settings`, shared and its own mixed, **in whatever order suits that game**. A shared row it leaves out is added at the end, so a new one reaches every game. Reset game data always comes last.
 - A game with no sounds shows no Sound row.
+- A setting that is a rule of the next game is a row with `option: 'name'`: `setup` gets it as `o.options.name`, read afresh for every new game. One More…'s 1-gem start is `{ use: 'headStart', key, label, note }`; another game's head start for the second player is the same row and a line in its `setup`.
 
 ## Reset game data
 

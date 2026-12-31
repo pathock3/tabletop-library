@@ -46,7 +46,7 @@
   function parts(G) {
     const L = G.table || {}, mine = !!G.table, own = G.resets || L.resets || [];
     const std = {
-      game: { label: G.saves === 'many' ? 'Saved games' : 'Game in progress', keys: ['game', 'file:*', 'files-from', 'visit', 'slot', 'slot:*', 'stash', 'room', 'joined'].concat(G.importSave ? G.importSave.key : []) },
+      game: { label: G.saves === 'many' ? 'Saved games' : 'Game in progress', keys: ['game', 'file:*', 'files-from', 'visit', 'last', 'slot', 'slot:*', 'stash', 'room', 'joined'].concat(G.importSave ? G.importSave.key : []) },
       campaign: { label: 'Campaign progress', keys: ['campaign'], with: ['game'] },
       tips: { label: 'Tips you have seen', note: 'They show again, as in a first game', keys: ['tips-seen', 'teach', 'tips'] },
       choices: { label: 'This game\u2019s settings', note: 'And its names and set-up choices', keys: ['players', 'options', 'split', 'undo', 'settings'] },

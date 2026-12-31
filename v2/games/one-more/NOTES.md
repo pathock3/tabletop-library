@@ -15,8 +15,13 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 - The rules, the deck, the shuffles and which boom leaves at each refresh: the same seed plays out exactly as before.
 - How to play says what the game does (December 31, 2026, Claude's overnight review): step 2 is Bank, like the button; a boom clears itself; the last boom never leaves.
 - The old game's own sounds (they are built from its data block), the boom that clears itself after a moment, and the guard against tapping a boom away too fast.
-- A rematch seats the loser first (after a two-player tie, whoever went second), and the end screen says who goes first next time.
 - A game saved by the earlier v2 page is carried over the first time the new page opens (same cards, same seats, Careful, Steady and Daring as Easy, Medium and Hard).
+
+## Who goes first, and the 1-gem start (Patrick, December 31, 2026)
+
+- **Whoever wins goes second in the next game against the same opponent**, after Play again (as the rulebook and version 1 had it) and now also after New game on the main menu: `rematch: true` in `game.js`, the engine's (it remembers the last finished game and who sat where; the computer is the same opponent at any level). After a tie, whoever went second goes first. Somebody new, or no game finished yet: at random. The end screen says who goes first next time.
+- **Settings: Second player starts with 1 gem**, off unless switched on (his choice: with the winner going second, the gem would help the winner). On, whoever goes second starts with it saved, in the race for two only. `rules.headStart` in `data.js` is how many; the row is the engine's `headStart`. A game in progress keeps what it started with.
+- Measured with the best play on both sides, worked out exactly, a tie counting half: without the gem the first player wins 54 of 100, with it 51. Two Medium computers, 1,500 games each: 53 and 51.
 
 ## Its table
 
@@ -66,7 +71,7 @@ What was settled in version 1 is in `v2/games/one-more/history/DECISIONS.md`. Wh
 
 From computers playing each other (`node v2/tools/balance.js one-more`), so people may fare differently.
 
-- **Going first helps.** With the best play on both sides the first of two wins 54 of 100 (a tie counting half; worked out exactly), the first of four Medium computers 31% (even would be 25%). If the second of two started with one gem saved it would be 51 to 49. Patrick's call: nothing was changed.
+- **Going first helps with more than two as well.** The first of four Medium computers wins 31% (even would be 25%). For two, see Who goes first above.
 
 ## Play online
 

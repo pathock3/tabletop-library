@@ -124,6 +124,8 @@
       // who starts: random (the rulebook), on its own generator so the deck is the same; a rematch seats by the last result
       const order = o.previous && o.previous.order && o.previous.order.length === o.seats ? rematchOrder(o.previous)
         : TL.random({ rng: TL.seedFrom('order:' + o.seed) }).shuffle([...Array(o.seats).keys()]);
+      // the setting: whoever goes second starts with a gem saved. Always the same gem card, so the shuffle of the others is as fair as before
+      if ((o.options || {}).headStart && race(Object.assign(s, { order }))) for (let k = 0; k < R.headStart; k++) Z.move(s, P.uidOf(k), saved(order[1]));
       TL.turns.start(s, order);
       return s;
     },
@@ -192,6 +194,7 @@
     },
     table: OneMoreTable,          // (its table in Patrick's v1 layout: table.js, theme.js)
     reload: 'table',
+    rematch: true,          // (against the same opponent, a new game from the main menu seats by the last result too)
     check(s) {
       const all = Z.all(s);
       if (all.length !== TOTAL || new Set(all).size !== TOTAL) return 'a card is lost or doubled';

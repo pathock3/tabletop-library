@@ -25,6 +25,8 @@ const Game = TL.defineGame({
 
 What it assumes when you leave something out: `active` is `[s.turn]`, or nobody once `s.over`; `isOver` is `s.over`; `result` is `s.result`; `viewFor` hides face-down pieces and other seats' hands.
 
+`setup`'s `o.options` holds what the game's own screens and its Settings rows marked `option` chose; `o.previous` is the result of the game before (Play again, and with `rematch: true` also New game with the same players: `engine/app.js`).
+
 `ctx` in a move is `{ seat, random, now, game }`. What a game may add for the screen (help, tips, banner, sounds, end text, setup choices, a campaign) is listed at the top of `engine/app.js` and `engine/shell.js`.
 
 ## Moves

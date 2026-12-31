@@ -16,6 +16,7 @@ const GAME_DATA = {
   // the last boom is drawn (every boom is out), or when only booms are left in the draw pile. Each refresh also takes boom cards out of the game for good.
   rules: {
     race: { players: 2, target: 20 },
+    headStart: 1,                           // with the setting on, whoever goes second in the race starts with this many gems saved (off unless switched on)
     minBooms: 1,                            // ...but there are never fewer than this many boom cards: the game needs one
     boomsRemovedPerRefresh: 1,              // each time the draw pile is used up and everything unsaved is shuffled back in, this many boom cards are taken out of the game for good
   },
@@ -55,7 +56,8 @@ const GAME_DATA = {
     hintDig: 'Tap the pile to dig.',
     hintMore: 'Dig again, or tap Bank to save.',
     judgments: [
-      'Who starts: the seat order is shuffled at random when a game begins (the rulebook says "randomly determine a turn order"). A rematch uses the rulebook’s order instead: fewest gems first, then second fewest, and so on; in a two-player game the loser goes first (after a tie, the one who went second).',
+      'Who starts: the seat order is shuffled at random when a game begins (the rulebook says "randomly determine a turn order"). The next game against the same players uses the rulebook’s order instead: fewest gems first, then second fewest, and so on. With two players the winner goes second (after a tie, whoever went second goes first).',
+      'Settings can give whoever goes second in a two-player game 1 gem already saved. It is off unless you switch it on, and counts from the next game.',
       'Refresh when only booms remain: the rulebook lets you refresh when you notice every card left is a boom. Here it happens by itself at that moment, because declining is never better. The gems you have at risk stay on the table and are not shuffled in; it only happens if the shuffle brings at least one gem back.',
       'Every refresh shuffles all cards nobody has saved (the boom pile, lost gems, the draw pile) but never the cards on the table in the current turn.',
       'When the last boom is drawn, the refresh happens as the turn passes.',

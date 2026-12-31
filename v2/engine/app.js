@@ -38,6 +38,10 @@
    A legal move with ui.auto (milliseconds) is made by the table itself after that pause, unless something else happened
    first (a boom that clears itself); with ui.guard, a touch in the first moments after it appears is ignored (tabletop.js).
    Play again hands the finished game's result to the next game's setup as o.previous (a rematch's seating order).
+     rematch: true                           a new game from the main menu gets o.previous too, when it is played by the same players in
+                                             the same seats as the last game that was finished (a computer at another level is still the
+                                             same one). Kept on the device under `last`
+   A row on the Settings screen marked option: 'name' reaches setup as o.options.name, read afresh for every new game (settings.js).
    A move can ask for typed input first: ui: { button: 'Answer', prompt: { kind: 'text', title }, arg: 'answer' }.
      logText(mv, seat, names, before, after) -> text   the game log's line for a move (default: the player's name and
                                              the move's label); a move's own { say } is used when it gives one
@@ -304,6 +308,7 @@
       const mineWon = (() => { const res = G.result(state) || {}; const w = [].concat(res.winner !== undefined ? res.winner : res.winners || []); return w.some(i => humans().includes(i)); })();
       if (TL.sound && !ownEnd) TL.sound.play(mineWon || humans().length !== 1 ? 'win' : 'lose');
       const previous = G.result(state);
+      if (G.rematch && !visiting()) store.setJSON('last', { who: sameSeats(players()), previous });
       const lvDone = camp && save.opts && save.opts.level ? (camp.levels || []).find(l => l.id === save.opts.level) : null, beat = R.news && R.news.some(x => / beaten$/.test(x)) && lvDone && lvDone.story && lvDone.story.after;
       setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (table.end && G.table.end !== false ? (r, x) => table.end(R, x) : () => shell.end(R))(R, { result: G.result(state), names: names(), news: R.news || [], level: save.opts && save.opts.level, options: save.opts && save.opts.options, campaign: C, camp, players: players(), sound: (n, x) => TL.sound && TL.sound.play(n, x) })).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); else if (a && a.action === 'new') newGame(a.players || players(), { previous, options: a.options, level: a.level, split: save.split }); }), 700);
     }
@@ -398,11 +403,15 @@
       newGame(list, { seed: T.seed });
       lesson = { i: 0 }; showLesson();
     }
+    // rematch: who sat where, and what the last game between these same players came to
+    const sameSeats = list => list.map(p => (p.kind === 'bot' ? 'bot' : 'human') + ':' + (p.name || '')).join('|');
+    const lastResult = list => { const x = G.rematch ? store.json('last') : null; return x && x.who === sameSeats(list) ? x.previous : null; };
     function newGame(list, extra = {}) {
       lesson = null; shell.coach(null);
+      const previous = extra.previous || (extra.seed ? null : lastResult(list)), fromSettings = TL.settings.options(G, store);
       const seed = extra.seed || Math.floor(rng.next() * 2147483646) + 1;
-      const opts = Object.assign({ names: list.map(p => p.name), players: list }, extra.previous ? { previous: extra.previous } : {});
-      if (extra.options) opts.options = extra.options;
+      const opts = Object.assign({ names: list.map(p => p.name), players: list }, previous ? { previous } : {});
+      if (extra.options || fromSettings) opts.options = Object.assign({}, extra.options, fromSettings);
       if (extra.level) opts.level = extra.level;
       const split = !!extra.split && list.filter(p => p.kind === 'human').length >= 2;
       if (C) opts.progress = JSON.parse(JSON.stringify(C.data));

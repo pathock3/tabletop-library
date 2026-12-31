@@ -170,7 +170,7 @@ const OneMoreTable = (() => {
     // a touch on the table saves only on the gems, or just beside them: a stray one on the empty felt never banks a turn
     nothing: (t, e) => { if (!t.front && !t.ending) touch(t, t.within('table', e, 18) ? 'bank' : ''); },
     won: t => { const r = t.ending && t.ending.result, W = r && r.winners || [], names = t.ending && t.ending.names || [], name = s => names[s] || 'Player ' + (s + 1), you = names.findIndex(n => /^you$/i.test(n)); return !r ? null : { key: 'end', lost: lost(t, W), colours: W.map(colourOf).concat('#ffffff', '#ffd45e'), words: W.length > 1 ? 'A shared win!' : you >= 0 ? 'You win!' : name(W[0]) + ' wins!' }; },
-    settings: ['sound', { use: 'hints', key: 'hints' }],
-    resets: [{ id: 'game' }, { id: 'choices', note: 'Prompts above the table', keys: ['hints', 'games-finished'] }],
+    settings: ['sound', { use: 'hints', key: 'hints' }, { use: 'headStart', key: 'head-start', label: `Second player starts with ${D.rules.headStart} gem`, note: 'Whoever goes second has it saved from the start. Counts from the next game.' }],
+    resets: [{ id: 'game' }, { id: 'choices', note: 'Prompts above the table, and the second player’s gem', keys: ['hints', 'games-finished', 'head-start'] }],
   };
 })();
