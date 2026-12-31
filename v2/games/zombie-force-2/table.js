@@ -13,7 +13,7 @@ const ZombieTable = (() => {
 
   // ---------------- where everything lies (engine/scene-cards.js: TL.scene.ring) ----------------
   function plan(t, seats, me) {
-    const low = t.H < 500 && t.W > t.H, wide = !low && t.W > t.H && t.W >= 700, phone = low || t.W < 560, W = low ? t.W - 326 : wide ? t.W - 392 : t.W - 24, H = low ? t.H - 18 : wide ? t.H - 86 : t.H - (phone ? 268 : 330), pile = phone ? 52 : 84;          // (low: a phone on its side, everything but the table in a column beside it)
+    const low = t.H < 500 && t.W > t.H, wide = !low && t.W > t.H && t.W >= 700, phone = low || t.W < 560, W = low ? t.W - 326 : wide ? t.W - 392 : t.W - 24, H = low ? t.H - 18 : wide ? t.H - 86 : t.H - (phone ? 312 : 336), pile = phone ? 52 : 84;          // (low: a phone on its side, everything but the table in a column beside it)
     const P = TL.scene.ring({ W, H, seats, me, base: [seats === 2 ? Math.min(W, low ? 400 : phone ? 330 : 600) : phone ? 96 : 176, low ? 78 : phone ? 96 : 134], lanes: { red: -1, black: 1 }, slots: 5, max: phone ? 56 : 84, end: phone ? 11 : 20, gap: phone ? 4 : 8, middle: [pile * 2 + (phone ? 12 : 24), pile * 1.4 + (phone ? 32 : 34)] });
     return Object.assign(P, { pile: Math.min(pile, (P.middle[2] - (phone ? 12 : 24)) / 2) });
   }

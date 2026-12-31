@@ -48,6 +48,8 @@ const ZombieTheme = String.raw`
   .field .t-row.who { width: 10px; gap: 1px; } .t-token.dot { width: 8px; height: 8px; border-width: 1px; } .t-text.tip { width: 10px; font-size: 18px; }
   .t-row.cards { min-width: 0; min-height: 88px; gap: 5px; } .t-row.decks { gap: 9px; } .t-playing.held { --card: 72px; } .t-text.hint { font-size: 15px; min-height: 2.5em; } .t-row.deeds { gap: 5px; min-height: 52px; } .t-row.deeds .t-button { font-size: 16px; padding: 4px 10px; min-height: 50px; } .t-row.deeds small { font-size: 12px; } .t-text.left { margin-top: 3px; }
 }
+/* an upright phone: up to four things to do with a card, side by side */
+@media (max-width: 560px) and (orientation: portrait) { .t-row.deeds { flex-wrap: nowrap; width: 100%; } .t-row.deeds .t-button { flex: 0 1 auto; min-width: 0; font-size: 15px; padding: 4px 7px; } .t-row.deeds small { font-size: 11px; line-height: 1.05; } .t-row.deeds { align-items: stretch; min-height: 62px; } }
 /* a phone on its side: the table on the left, as high as the screen, and everything else in a column beside it */
 @media (max-height: 500px) and (orientation: landscape) {
   .t-screen.play { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 14px; align-items: center; padding-top: 8px; padding-bottom: 8px; } .play > .t-box.field { grid-row: 1 / 3; grid-column: 1; } .play > .t-bar { grid-column: 2; gap: 6px; } .play > .t-bar .t-title.say { font-size: 17px; } .play > .t-bar .t-title.say small { font-size: 12px; } .t-button.menu { width: 46px; } .t-button.menu, .t-button.heap { min-height: 46px; } .t-button.heap { font-size: 14px; padding: 4px 8px; }
