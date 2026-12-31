@@ -92,3 +92,16 @@ test('Social accessories look at what the neighbors wear, printed; Pinwheel adds
   assert.match(E.impressionTotals(wear('Unique Glasses'), { picks: { Accessory: ['Cute'] } }).effect, /neighbors/); assert.equal(B.guess(['Prom', 'Goth Concert'], 4)({ kind: 'insecure', slot: 'Head', n: 4, miss: -2 }, 'Fancy', none) > 0, true);
   const count = p => SHEET.cards.filter(c => c.power === p).length; assert.deepEqual(['Basic', 'Social', 'Shaper', 'Rule-bender', 'Rare'].map(count), [8, 6, 7, 8, 1]);
 });
+
+// Patrick, December 31, 2026: "when people tie for second, I think they all get the payout for second."
+test('everybody who ties for second gets the payout for second, on every Invite that has one', () => {
+  const { E, S } = vm.runInThisContext('({ E: Engine, S: SHEET })'), checked = [];
+  for (const v of S.invites) {
+    if (!/2nd/.test(v.payout)) continue;
+    const who = n => Object.fromEntries(['Fancy', 'Wacky', 'Cute', 'Spooky'].map(t => [t, v.rewards.includes(t) ? n : 0])), likes = all => E.scoreInvite(v.name, all.map(who)).likes;
+    const second = +/2nd[^.]*?:? (\d)/.exec(v.payout.replace(/2nd (Fanciest|Cutest|Wackiest|Spookiest)( \([^)]*\))?/, '2nd'))[1];
+    assert.equal(likes([6, 4, 2, 1])[1], second, v.name + ': alone in second'); assert.deepEqual(likes([6, 4, 4, 1]).slice(1, 3), [second, second], v.name + ': two'); assert.deepEqual(likes([6, 4, 4, 4, 1]).slice(1, 4), [second, second, second], v.name + ': three');
+    checked.push(v.name);
+  }
+  assert.ok(checked.length >= 18, checked.length + ' Invites have a second place');
+});
