@@ -38,9 +38,12 @@ const GAME_DATA = {
   names: ['Maya', 'Theo', 'Priya', 'Jonas', 'Alma', 'Ravi', 'Lena'],
   settings: { bots: 3, rounds: 7, level: 'normal' },
   limits: { bots: [1, 7], rounds: [3, 20] },
+  // The computer parents. babies: how many at home they go for; rerolls: at most so many an afternoon; reserve: Energy they keep;
+  // buys: at most so many Goals a day. weighs: a Goal is bought only when it beats what its dice would do anyway.
+  // tries: before a reroll they try each set of dice worth keeping this many times in their heads (rng of their own, never the game's).
   ai: { levels: {
     easy:   { babies: 1, rerolls: 0, reserve: 1, buys: 1 },
-    normal: { babies: 2, rerolls: 1, reserve: 1, buys: 2 },
-    hard:   { babies: 3, rerolls: 3, reserve: 1, buys: 3 },
+    normal: { babies: 2, rerolls: 1, reserve: 1, buys: 2, weighs: true },
+    hard:   { babies: 3, rerolls: 3, reserve: 0, buys: 9, weighs: true, tries: 12 },
   } },
 };

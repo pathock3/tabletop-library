@@ -68,3 +68,14 @@ test('Play dice go to whatever pays best, and on the last day only Joy still pay
   const s = E.newGame({ seed: 1, humans: [0], settings: { bots: 1, rounds: 3 } }); assert.equal(E.lastDay(s), false); s.round = 3; assert.equal(E.lastDay(s), true);
   s.phase = 'afternoon'; s.players[0].dice = dice('LLP'); E.apply(s, { type: 'finish', seat: 0 }); assert.equal(s.players[0].joy > 0 && s.summary.dice.joy, 2);
 });
+test('the computer parents: Hard beats Medium beats Easy, and none of them touches the game\'s own dice to think', () => {
+  const lineup = ['easy', 'normal', 'hard'], best = { easy: 0, normal: 0, hard: 0 };
+  for (let g = 0; g < 24; g++) {
+    const s = E.newGame({ seed: 100 + g, humans: [], settings: { bots: 2 } }), who = i => lineup[(i + g) % 3];
+    while (s.phase !== 'over') { s.cfg.level = who(s.turn); B.turn(s, s.turn); E.apply(s, { type: 'next', seat: s.turn }); }
+    s.players.forEach((p, i) => { best[who(i)] += p.peak / 24; });
+  }
+  assert.ok(best.hard > best.normal + 4 && best.normal > best.easy + 4, JSON.stringify(best));
+  const s = E.newGame({ seed: 9, humans: [], settings: { bots: 1, level: 'hard' } }), p = s.players[0]; s.cfg.rounds = 2; s.round = 2;
+  E.apply(s, { type: 'toAfternoon', seat: 0 }); p.energy = 0; const rng = s.rng; s.goalRow = [null, null, null, null, null]; B.afternoon(s, 0); assert.equal(s.rng, rng, 'no roll, so the game\'s dice are where they were');
+});

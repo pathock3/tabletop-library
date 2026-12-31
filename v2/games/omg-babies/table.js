@@ -113,7 +113,7 @@ const OmgBabiesTable = (() => {
       t.box([0, 7, 14].map((id, k) => t.art('baby', id, { look: 'bb', style: { left: [6, 36, 66][k] + '%', top: [18, 4, 22][k] + '%', 'animation-delay': k * .4 + 's' } })).concat(t.text('💩 ⭐ 🧸', 'toys')), 'crib'),
       t.col([
         t.choice(c.bots, [1, 3, 5, 7].map(n => [n, `${n + 1} players`]), bots => change({ bots })),
-        t.row([t.choice(c.level, ['easy', 'normal', 'hard'].map(k => [k, k[0].toUpperCase() + k.slice(1)]), level => change({ level })), t.button(`${c.rounds} rounds ▸`, Object.assign({ look: 'chip' }, change({ rounds: c.rounds + 2 > 11 ? 3 : c.rounds + 2 })))], 'chips'),
+        t.row([t.choice(c.level, [['easy', 'Easy'], ['normal', 'Medium'], ['hard', 'Hard']], level => change({ level })), t.button(`${c.rounds} rounds ▸`, Object.assign({ look: 'chip' }, change({ rounds: c.rounds + 2 > 11 ? 3 : c.rounds + 2 })))], 'chips'),
         going ? t.button('Continue', { look: 'go', do: 'continue' }) : null,
         t.button('Start the day!', { look: going ? '' : 'go', go: start(t), confirm: going ? 'Tap again to start a new game' : undefined }),
         t.button('Play online', { do: 'versus', confirm: going ? 'Tap again to start a new game' : undefined }),
