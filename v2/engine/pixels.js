@@ -5,7 +5,9 @@
      const p = TL.pixels(1024, 400)          so many pixels wide and high, all see-through. Colours: '#rrggbb'; null rubs out
        p.dot(x, y, c) · p.at(x, y)           one pixel, and what it is (null: see-through)
        p.rect(x, y, w, h, c)                 a filled block
+       p.box(x, y, w, h, c, edge)            a block with an outline one pixel wide
        p.disc(cx, cy, rx, ry, c)             a filled ellipse
+       p.fade(x, y, w, h, [c, c, …])         from the first colour at the top to the last at the bottom, mixed in dots: a sky
        p.fill(shape, c)                      every pixel of a shape (below); c may be a function (x, y, depth) => colour (undefined: leave it)
        p.stamp(rows, colours, x, y, flip)    a small drawing: rows of letters, colours: { letter: colour } (a letter without one is see-through)
        p.recolour(f)                         every colour through f(colour) once: a picture made calmer, darker, all in one tint
@@ -33,6 +35,8 @@
     const cloud = (x, y, size, salt = 0) => { const fx = x / size, fy = y / size, x0 = Math.floor(fx), y0 = Math.floor(fy), s = q => q * q * (3 - 2 * q), a = s(fx - x0), b = s(fy - y0); return (chance(x0, y0, salt) * (1 - a) + chance(x0 + 1, y0, salt) * a) * (1 - b) + (chance(x0, y0 + 1, salt) * (1 - a) + chance(x0 + 1, y0 + 1, salt) * a) * b; };
     const dot = (x, y, c) => { x |= 0; y |= 0; if (inside(x, y)) px[y * w + x] = code(c); };
     const rect = (x, y, rw, rh, c) => { for (let j = Math.max(0, y | 0); j < Math.min(h, (y | 0) + rh); j++) for (let i = Math.max(0, x | 0); i < Math.min(w, (x | 0) + rw); i++) px[j * w + i] = code(c); };
+    const box = (x, y, bw, bh, c, edge) => { rect(x, y, bw, bh, edge); rect((x | 0) + 1, (y | 0) + 1, bw - 2, bh - 2, c); };
+    const fade = (x, y, fw, fh, cs) => { for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) { const f = j / fh * (cs.length - 1), k = Math.floor(f), d = [[.12, .62], [.87, .37]][j % 2][i % 2]; dot(x + i, y + j, cs[Math.min(cs.length - 1, k + (f - k > d ? 1 : 0))]); } };
     const disc = (cx, cy, rx, ry, c) => { for (let j = Math.ceil(cy - ry); j <= cy + ry; j++) for (let i = Math.ceil(cx - rx); i <= cx + rx; i++) if (((i - cx) / rx) ** 2 + ((j - cy) / ry) ** 2 <= 1) dot(i, j, c); };
     // a shape from its pixels: how far each one is from the edge, found in two sweeps (straight steps count 3, slanting ones 4)
     function made(on) {
@@ -67,7 +71,7 @@
     function url() {
       const c = canvas(w, h); if (!c) return ''; const { cv, g } = c, d = g.createImageData(w, h); for (let i = 0; i < px.length; i++) if (px[i]) { const n = px[i] - 1; d.data[i * 4] = n >> 16; d.data[i * 4 + 1] = n >> 8 & 255; d.data[i * 4 + 2] = n & 255; d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); return cv.toDataURL('image/png');
     }
-    return { w, h, dot, at: (x, y) => (inside(x, y) ? hex(px[y * w + x]) : null), rect, disc, shape, path, join, fill, stamp, recolour, chance, cloud, url };
+    return { w, h, dot, at: (x, y) => (inside(x, y) ? hex(px[y * w + x]) : null), rect, box, disc, fade, shape, path, join, fill, stamp, recolour, chance, cloud, url };
   };
   root.TL.pixels.can = () => !!canvas(1, 1);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

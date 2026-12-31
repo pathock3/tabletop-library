@@ -10,6 +10,10 @@ test('blocks, dots and discs; null rubs out; nothing falls off the edge', () => 
   p.dot(4, 4, null); assert.equal(p.at(4, 4), null); p.dot(99, 99, '#000000'); assert.equal(p.at(99, 99), null); p.dot(9, 9, '#000000'); assert.equal(p.at(9, 9), '#000000');
   p.disc(12, 5, 3, 2, '#00ff00'); assert.equal(p.at(12, 5), '#00ff00'); assert.equal(p.at(15, 5), '#00ff00'); assert.equal(p.at(15, 7), null);
 });
+test('a box has an edge; a fade goes from one colour to the next in dots', () => {
+  const p = TL.pixels(12, 30); p.box(2, 2, 5, 4, '#ff0000', '#000000'); assert.equal(p.at(2, 2), '#000000'); assert.equal(p.at(6, 5), '#000000'); assert.equal(p.at(3, 3), '#ff0000'); assert.equal(p.at(7, 3), null);
+  p.fade(0, 0, 12, 30, ['#111111', '#222222']); const row = y => Array.from({ length: 12 }, (_, x) => p.at(x, y)); assert.ok(row(0).every(c => c === '#111111')); assert.ok(new Set(row(15)).size === 2); assert.ok(row(29).filter(c => c === '#222222').length > 6);
+});
 test('a shape knows what is inside and how deep; a path has a width; join puts them together', () => {
   const p = TL.pixels(60, 40), s = p.shape([[10, 10], [40, 10], [40, 30], [10, 30]]); assert.ok(s.has(20, 20)); assert.ok(!s.has(5, 20)); assert.ok(!s.has(-1, 0)); assert.equal(s.depth(10, 20), 1); assert.ok(s.depth(25, 20) > 8); assert.ok(s.depth(9, 20) <= 0); assert.ok(s.depth(0, 20) < s.depth(8, 20));
   const l = p.path([[0, 5], [59, 5]], 4); assert.ok(l.has(30, 5) && l.has(30, 7)); assert.ok(!l.has(30, 9)); const j = p.join(s, l); assert.ok(j.has(30, 5) && j.has(20, 20) && !j.has(50, 20));

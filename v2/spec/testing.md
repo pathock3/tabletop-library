@@ -30,7 +30,7 @@ No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.j
 | `modules.test.js` | every rules module, each shown in use |
 | `tabletop.test.js` | the engine's table and touch, on the two sample games |
 | `mat.test.js` | the mat that rolls out: the picture stands still, the roll stays at its edge |
-| `pixels.test.js` | the pixel painter: blocks, shapes and their depth, small drawings, the same picture every time |
+| `pixels.test.js` | the pixel painter: blocks, fades, shapes and their depth, small drawings, the same picture every time |
 | `scene.test.js` | a table in a game's own layout: its parts and touches, and that no game on one draws a screen itself |
 | `touches.test.js` | quick touches all over every game while the camera moves and films run (`TOUCHES=<number>` for other touches) |
 | `components.test.js` | pieces, layouts, sheets, the Tabletop Simulator export |

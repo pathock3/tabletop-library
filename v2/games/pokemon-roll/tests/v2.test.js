@@ -7,7 +7,7 @@ const { golden } = require('../../../tests/golden');
 const { page, skip, later, tap, button } = require('../../../tests/pages');
 
 const TL = loadToolkit();
-for (const f of ['data', 'rules', 'bots', 'pieces', 'kanto', 'art', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
+for (const f of ['data', 'rules', 'bots', 'pieces', 'kanto', 'places', 'art', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/pokemon-roll/${f}.js`), { filename: `v2/games/pokemon-roll/${f}.js` });
 const L = vm.runInThisContext('({ GAME_DATA, Engine, Bots, PokemonRollGame, PokemonRollPieces })');
 const { PokemonRollGame: G, GAME_DATA: D } = L;
 
@@ -403,4 +403,11 @@ test('the map: every place, trainer and visitor has a spot of its own on Kanto, 
   const box = (n, deck) => { const [x, y] = K.at(n) || [], w = deck ? K.DW : K.BW, h = deck ? K.DH : K.BH; assert.ok(x - w / 2 >= 0 && x + w / 2 <= K.W && y - h / 2 >= 0 && y + h / 2 <= K.H, n.id + ' is on the map'); return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; };
   const all = new Map(); for (const n of D.nodes) all.set(K.at(n), [n.id, box(n, n.kind === 'loc')]); assert.deepEqual(K.SPOT.V_bill, K.SPOT.V_dojo, 'only one visitor at a time'); for (const id of ['V_bill']) all.set(K.SPOT[id], [id, box({ id })]);
   const l = [...all.values()]; l.forEach(([a, p], i) => l.slice(i + 1).forEach(([b, q]) => assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], a + ' lies on ' + b)));
+});
+
+test('every wild place has its picture and every trainer a room: one for the first Elite Four opponent, another for Lance, one for all the last opponents', () => {
+  vm.runInThisContext(read('v2/engine/pixels.js'), { filename: 'v2/engine/pixels.js' });
+  const A = vm.runInThisContext('PokemonRollArt'), P = vm.runInThisContext('PokemonRollPlaces'), room = id => A.art.portrait(id).split('<image')[0];
+  for (const n of D.nodes) if (n.kind === 'loc') { assert.match(P.wild(n.loc), /fill="#[0-9a-f]{6}"/, n.name); assert.ok(A.art.back(n.loc).includes(P.wild(n.loc)), n.name); } else if (n.kind === 'boss') assert.ok(A.hasScene(n.id), n.name);
+  assert.equal(room('E1'), room('E2')); assert.equal(room('E1'), room('E3')); assert.notEqual(room('E1'), room('E4')); assert.equal(room('F1'), room('F2')); assert.equal(room('F1'), room('F3')); assert.equal(new Set(['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'E1', 'E4', 'F1'].map(room)).size, 11);
 });
