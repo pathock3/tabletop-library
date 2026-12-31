@@ -277,3 +277,6 @@ test('Normal uses them where they help: a 5 for its worst die, a 1 into a 6, a b
 test('nobody stays in the fight at 0: a card taken along by the one it beat falls in the same round, wherever it stands', () => {
   const f = field([DR, L], ['Weedle', L]); f.foe[0].hp = 1; f.me[0].hp = 3; f.round([4, 1], [2, 1]); assert.ok(f.foe[0].ko); assert.ok(f.me[0].ko, 'the sting hurt it for 4');
 });
+test('its own recoil does not take the place of the card that KO\'d it', () => {
+  const f = field([DR, L], ['Weedle', L]); f.foe[0].hp = 1; f.me[0].hp = f.me[0].max = 20; f.round([4, 1], [1, 1]); assert.ok(f.foe[0].ko); assert.equal(f.lost(f.me[0]), 4);
+});

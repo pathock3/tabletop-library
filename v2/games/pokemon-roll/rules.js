@@ -802,7 +802,7 @@ const Engine = (() => {
     });
     if (T.hp <= 0 && !T.ko) {
       if (has(T, 'survive') && !T.survUsed) { T.survUsed = true; T.hp = 1; ev(b, { t: 'text', msg: CARDS[T.id].name + ' hangs on' }); }
-      else { T.zero = true; if (src) T.zeroBy = src.uid; }                 // out at 0, but it still gets to make its move: it falls when the round ends
+      else { if (src && !(src === T && T.zero)) T.zeroBy = src.uid; T.zero = true; }                 // out at 0, but it still gets to make its move: it falls when the round ends (its own recoil after that changes nothing about who beat it)
     }
     return n;
   }
