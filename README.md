@@ -19,4 +19,4 @@ Games for more than one can be played against the computer, together on one iPad
 | `CLAUDE.md` | where a coding session starts |
 | `CHANGELOG.md` | what changed |
 
-Plain JavaScript with no packages. `npm test` runs the tests (Node 22); `node tools/build.js _site` builds the site. Pushing to `main` publishes it (`docs/site.md`).
+Plain JavaScript with no packages. Test a new feature well, and the whole library only when a change makes that necessary, such as one to the engine (`CLAUDE.md`, Commands); `npm test` runs everything (Node 22), as every publish and the Saturday checkup do. `node tools/build.js _site` builds the site. Pushing to `main` publishes it (`docs/site.md`).
