@@ -270,6 +270,7 @@
 .t-root .t-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, 34%), 1fr)); gap: 12px; width: 100%; align-self: stretch; }
 .t-root .t-menu > .t-button { width: auto; min-width: 0; max-width: none; min-height: clamp(54px, 8.4vh, 76px); margin: 0; padding: 6px 14px; font-size: 19px; text-align: center; justify-content: center; align-items: center; }
 .t-root .t-menu > .t-wide { grid-column: 1 / -1; }
+.t-root .t-menu > .t-button.off { opacity: .45; }          /* (Undo with nothing to take back; touched, it still says why) */
 .t-root .t-sheet > .t-button.t-close, .t-root .t-menu > .t-close { width: 100%; max-width: 360px; min-height: 60px; font-size: 20px; align-self: center; justify-self: center; margin-left: auto; margin-right: auto; }
 .t-root .t-link.t-lib { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: auto; bottom: auto; box-sizing: border-box; display: inline-flex; align-items: center; width: auto; height: 52px; min-height: 52px; margin: 0; padding: 0 20px; border-width: 2px; border-style: solid; border-radius: 26px; font: 800 18px/1.2 system-ui, sans-serif; letter-spacing: 0; text-decoration: none; text-transform: none; white-space: nowrap; box-shadow: none; }
 .t-root [data-whole] > .t-link.t-lib { transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 0; top: calc(max(10px, env(safe-area-inset-top)) / var(--grow, 1)); left: calc(max(12px, env(safe-area-inset-left)) / var(--grow, 1)); }

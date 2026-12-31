@@ -380,3 +380,4 @@ test('say: a reaction that is to cover nothing goes to the highest free place, n
   assert.deepEqual(at([]), [200, 10, 300]); assert.ok(at([rect(0, 0, 390, 120)])[1] >= 120, 'below what is at the top');
   const [x, y, w] = at([rect(0, 0, 150, 800), rect(150, 300, 250, 500)]); assert.ok(w < 300 && x > 200 && y < 300, 'narrower, beside it'); assert.ok(Number.isNaN(at([rect(0, 0, 390, 800)])[0]), 'no free place: the top, as ever'); assert.ok(box);
 });
+test('a row of the menu that is off (Undo with nothing to take back) looks it, in every game', () => { assert.match(fs.readFileSync(path.join(ROOT, 'v2/engine/scene.js'), 'utf8'), /\.t-menu > \.t-button\.off \{ opacity: \.\d+; \}/); });
