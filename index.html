@@ -146,7 +146,6 @@ const LIBRARY = {
       tagline: 'Push your luck to be the first to collect 20 gems!',
       players: '2–6 players',
       icon: '💎',
-      art: 'one-more',
       accent: '#7a4bd8',
       path: 'games/one-more/index.html',
       listed: true,
@@ -315,6 +314,7 @@ const LIBRARY = {
 <script src="covers/mini-roll-writes.js"></script>
 <script src="covers/mountaineering.js"></script>
 <script src="covers/omg-babies.js"></script>
+<script src="covers/one-more.js"></script>
 
 <script id="ui">
 (() => {
@@ -378,24 +378,6 @@ const LIBRARY = {
         ${[[34, 140, 8], [266, 118, 7], [38, 330, 6], [264, 322, 8]].map(([x, y, r]) => `<path d="M${x} ${y - r}L${x + r * .3} ${y - r * .3} ${x + r} ${y} ${x + r * .3} ${y + r * .3} ${x} ${y + r} ${x - r * .3} ${y + r * .3} ${x - r} ${y} ${x - r * .3} ${y - r * .3}Z" fill="#fff6c8" opacity=".85"/>`).join('')}
         <rect x="26" y="344" width="248" height="26" rx="13" fill="#082a1c" fill-opacity=".88" stroke="#ffd36a" stroke-opacity=".7"/>
         <text x="150" y="358" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="800" textLength="216" lengthAdjust="spacing" fill="#fff0c0">HOW HIGH CAN YOU COUNT?</text></svg>`;
-    },
-    // One More…: a dark mine, a glowing heap of cut gems and a lit boom card
-    'one-more': () => {
-      const gem = (cx, cy, s, c) => `<g transform="translate(${cx} ${cy})"><polygon points="${-s},${-s * .35} ${-s * .55},${-s * .8} ${s * .55},${-s * .8} ${s},${-s * .35}" fill="${c[0]}"/><polygon points="${-s},${-s * .35} ${s},${-s * .35} 0,${s}" fill="${c[1]}"/><polygon points="${-s * .55},${-s * .8} 0,${-s * .35} ${s * .55},${-s * .8}" fill="${c[2]}" opacity=".7"/><polygon points="${-s},${-s * .35} 0,${-s * .35} 0,${s}" fill="#fff" opacity=".14"/><polygon points="${-s},${-s * .35} ${-s * .55},${-s * .8} ${s * .55},${-s * .8} ${s},${-s * .35} 0,${s}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" stroke-linejoin="round"/></g>`;
-      const teal = ['#2ee6c8', '#0b8f86', '#c9fff5'], pink = ['#ff5fb7', '#a3196f', '#ffd0ea'], amber = ['#ffc542', '#c2740a', '#fff0b8'], blue = ['#5aa2ff', '#2646b8', '#d3e5ff'], violet = ['#b58cff', '#5a2fb0', '#ecdcff'];
-      const title = (t, y, sz) => `<text x="150" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="900" letter-spacing="1" fill="url(#omT)" stroke="#12062e" stroke-width="9" stroke-linejoin="round" paint-order="stroke">${t}</text>`;
-      return `<svg viewBox="0 0 300 380" role="img" aria-label="One More…"><defs>
-        <radialGradient id="omB" cx="50%" cy="68%" r="85%"><stop offset="0" stop-color="#5b2aa8"/><stop offset=".55" stop-color="#241056"/><stop offset="1" stop-color="#0b0620"/></radialGradient>
-        <radialGradient id="omG" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#7affe6" stop-opacity=".55"/><stop offset="1" stop-color="#7affe6" stop-opacity="0"/></radialGradient>
-        <linearGradient id="omT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".5" stop-color="#ff8fd2"/><stop offset="1" stop-color="#9a6bff"/></linearGradient></defs>
-        <rect width="300" height="380" fill="url(#omB)"/><circle cx="150" cy="262" r="150" fill="url(#omG)"/>
-        <g transform="rotate(14 214 214)"><rect x="170" y="140" width="88" height="124" rx="10" fill="#17151f" stroke="#ff8a1d" stroke-width="4"/><circle cx="214" cy="212" r="26" fill="#2a2833"/><ellipse cx="205" cy="203" rx="8" ry="5" fill="#fff" opacity=".2"/><path d="M220 188 Q228 170 244 172" fill="none" stroke="#c9a46a" stroke-width="4" stroke-linecap="round"/><polygon points="246,160 249,168 258,169 251,175 253,184 246,179 239,184 241,175 234,169 243,168" fill="#ffd24a" stroke="#ff8a1d" stroke-width="2"/></g>
-        ${[[0, 0, 30, 70], [44, 0, 18, 46], [262, 0, 34, 80], [226, 0, 20, 50], [300, 0, 16, 36]].map(([x, y, w, h]) => `<polygon points="${x - w / 2},0 ${x + w / 2},0 ${x},${h}" fill="#0b0620" opacity=".75"/>`).join('')}
-        ${Array.from({ length: 12 }, (_, i) => { const a = (-80 + i * 13) * Math.PI / 180; return `<polygon points="150,300 ${(150 + 260 * Math.cos(a - .04)).toFixed(0)},${(300 + 260 * Math.sin(a - .04)).toFixed(0)} ${(150 + 260 * Math.cos(a + .04)).toFixed(0)},${(300 + 260 * Math.sin(a + .04)).toFixed(0)}" fill="#7affe6" opacity=".07"/>`; }).join('')}
-        ${[[40, 190, 8], [262, 214, 7], [84, 234, 6], [196, 160, 6], [20, 280, 7]].map(([x, y, r]) => `<path d="M${x} ${y - r}L${x + r * .3} ${y - r * .3} ${x + r} ${y} ${x + r * .3} ${y + r * .3} ${x} ${y + r} ${x - r * .3} ${y + r * .3} ${x - r} ${y} ${x - r * .3} ${y - r * .3}Z" fill="#e9fff9" opacity=".9"/>`).join('')}
-        ${gem(88, 278, 32, violet)}${gem(214, 284, 28, blue)}${gem(150, 272, 38, teal)}${gem(112, 308, 27, amber)}${gem(188, 310, 28, pink)}${gem(60, 316, 21, teal)}${gem(244, 316, 21, amber)}
-        ${title('ONE', 66, 62)}${title('MORE…', 128, 62)}
-        </svg>`;
     },
     // This Means WAR!: two armies' banners over a hex map of castles, a hidden flag in the middle
     // Thrift Shop: a clothes rack with a top, trousers and a dress under a price tag
