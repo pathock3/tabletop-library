@@ -9,7 +9,7 @@
 const ThriftShopTable = (() => {
   const D = GAME_DATA, E = Engine, B = Bots, SH = SHEET, CARDS = SH.cards;
   const IMP = Object.fromEntries(D.impressions.map(i => [i.id, i])), SLOT = Object.fromEntries(D.slots.map(s => [s.id, s]));
-  const INK = { Head: '#8a55d0', Top: '#e0584f', Bottom: '#3f7fd0', Accessory: '#d9a21b' };          // a card's edge and its type
+  const INK = { Head: '#2f7dc4', Top: '#d2495b', Bottom: '#2f8f5b', Accessory: '#c98a12' };          // a card's edge and its type: the colour of its back (data.js, typeColors), a shade darker for the white word on it
   const lighter = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + 255 * k).toString(16).padStart(2, '0')).join('');
   const BACK = Object.fromEntries(Object.entries(D.typeColors).map(([k, c]) => [k, { '--tc': c, '--tc2': lighter(c, .22) }]));          // a card's back
   const PAIRS = [['Fancy', 'Wacky'], ['Cute', 'Spooky']], BONUS_LABEL = { Head: '2nd Head', Top: '2nd Top', Bottom: '2nd Bottom', Accessory: '2nd accessory' };
