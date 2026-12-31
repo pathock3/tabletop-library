@@ -114,6 +114,25 @@ test('Last Call: one given up before its turn does nothing, and two in one line 
   assert.deepEqual(b.g.result.rows.map(r => r.load), [0, 1, 1, 0]);
 });
 
+test('the computer players: Hard wins more than Medium, Medium more than Easy; every wildcard has a worth; and none of them looks at what is hidden', () => {
+  assert.deepEqual(Object.keys(GAME_DATA.ai.draftWorth).sort(), GAME_DATA.wild.map(c => c.id).sort());
+  const won = { easy: 0, medium: 0, hard: 0 }, play = g => (g.pending ? [g.pending.who, id => Engine.answer(g, id)] : [Engine.openPlayers(g)[0], id => Engine.act(g, Engine.openPlayers(g)[0], id)]);
+  for (let seed = 1; seed <= 60; seed++) {
+    const levels = ['easy', 'medium', 'hard'].map((_, k, all) => all[(k + seed) % 3]), g = Engine.newGame({ seed, seats: levels.map(level => ({ name: level, kind: 'ai', level })) });
+    for (let n = 0; n < 9000 && g.phase !== 'over'; n++) {
+      if (g.pending && g.pending.kind === 'results') { Engine.answer(g, 'continue'); continue; }
+      const [p, go] = play(g), id = AI.answer(g, p);
+      if (n % 9 === 0 && !(g.pending && g.pending.show)) {          // the cards nobody has looked at, in another order: the same answer
+        const x = G.decode({ g: JSON.parse(JSON.stringify(g)) }).g; x.pl.forEach((q, i) => { if (i !== p || !(q.known.top.length || q.known.bottom || q.known.all || Engine.faceUp(x, p, 'bottom-deal'))) q.deck.reverse(); }); x.wild.reverse();
+        assert.equal(AI.answer(x, p), id, 'seed ' + seed + ' step ' + n);
+      }
+      assert.ok(go(id).ok);
+    }
+    assert.equal(g.phase, 'over'); won[levels[g.winner]]++;
+  }
+  assert.ok(won.hard > won.medium && won.medium > won.easy && won.easy > 0, JSON.stringify(won));
+});
+
 // Patrick, December 27, 2026: "I want them to support online play with humans."
 test('online: a friend takes a computer player\'s seat, plays only for it, and hands it back', () => {
   let s = TL.newGame(G, { seed: 4, options: { seats: SEATS } }), k = 0; const two = () => TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person: true, name: 'Emily', by: 'Pat' } });

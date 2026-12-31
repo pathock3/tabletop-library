@@ -40,7 +40,6 @@ His notes: the computers played far too fast and always held the tiebreaker; few
 - **Land on exactly 21** (13 in a quick game): points that would take you past it aren't scored, and the round results say so ("+3 would pass 21").
 - **The draft:** a row of one wildcard per player; everyone takes one, fewest points first; then a fresh row, and everyone takes another.
 - **Computer players** decide at once on their turn; the move before it stays in view for 0.9 seconds (data `aiTurnMs`), and a drawn card flies in from its deck (the engine's new `TL.motion`). The per-level speeds idea was dropped by Patrick once play became turn-based.
-- **Follows from the points:** the Hard computer's "close to winning" was one first-place round (6 points); it is now 4.
 - With one each of 1 to 8 (Dec 25), 60 games of four computers: about 9 rounds a game (7 to 12 in most; 13 at most), a bust in 13% of lines, about 5 cards in a line. With the Dec 24 deck (two each of 1 to 5): 9.3 rounds (6 to 13; 20 at most), 13% busts, 6.5 cards. A quick game (13 points): 5.6 rounds either way. With three cards to start (Dec 25): 8.8 rounds (6 to 11 in most; 16 at most), 13% busts, 5.1 cards in a line, 2.1 hits a round per player (3.1 with two cards).
 
 ## Claude's overnight review (December 31, 2026)
@@ -49,6 +48,14 @@ Patrick asked for every game to be reviewed and improved overnight; what follows
 
 - **Last Call** works only from its owner's line: if its player busted, or gave the card up after an earlier Last Call (Holdout, Stacker), it does nothing. The round used to stop with an error there. Two Last Calls in one line now give 1 Load each (only the first did).
 - **An ability under way is finished** even if its card leaves the line meanwhile: Double Down's second hit still comes when Double Down itself was given up after the first.
+- **The computer players** (`ai.js`; their numbers in `data.js`, `ai`). Hard was no better than Medium (25% and 29% of games per seat at a table of Easy, Medium, Hard, Medium; Easy 16%). None of them knew that a game is won on exactly 21, so they sailed past it.
+  - **Hard** imagines how the round may end for the others, gives each total it could stop on a worth (the points of that place, and how good that many points are on the way to exactly 21: 17 and 18 are better than 20), and counts through its own deck for what a hit is worth. It gives Load where it helps itself, and uses a trick or an ability only when it gains.
+  - **Medium** weighs hit or pass the same way, but every point is worth the same to it, and it uses its cards by simple rules.
+  - **Easy** still hits up to 14, and only thinks when this round could win it the game.
+  - Hard and Medium draft by what each wildcard was measured to add (`draftWorth`), a little unsure of themselves (`draftDoubt`), so they don't always take the same card. Easy picks anything.
+  - Now, at the same table: Hard 44%, Medium 24%, Easy 8%. They still use only what their seat may see (a test shuffles the hidden cards and expects the same answer). A decision takes a few thousandths of a second.
+- **Squeeze (4+ cards) and Hot Streak (5+) stay as they are.** Raising them to 5+ and 6+ was suggested to Patrick on December 24. Measured: Squeeze finds a target 66% of the time it is drawn (36% at 5+), Hot Streak pays 51% (24% at 6+); owning either adds slightly less to a round than the average wildcard (-0.04 and -0.02 points), so neither is too strong.
+- **How long a game lasts:** about 9 rounds, 12 or fewer in 95 of 100 games, 25 at most in thousands: landing on exactly 21 never went on for ever.
 
 ## Settings (2026-12-25)
 
@@ -57,12 +64,6 @@ Settings is the engine's screen, with Show every tip again. The rows and the par
 ## Earlier rulings
 
 What was settled in version 1 is in `v2/games/stackjack/history/DECISIONS.md`. Where this file says something newer, this file wins.
-
-## To consider when revising
-
-Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js stackjack`), so people may fare differently.
-
-- **Hard is no better than Medium** at a table of four (27% and 28%; Easy 20%).
 
 ## Play online
 

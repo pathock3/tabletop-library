@@ -429,7 +429,7 @@ const Engine = (() => {
   ABIL['sleight'] = (s, t, a, e, p, c) => {
     const L = s.pl[p].line;
     if (t.step === 0) { if (L.length < 2) { done(s, t); return; } ask(s, p, 'card', 'Sleight: move which card?', L.map(x => opt('c' + x.c.u, '', { u: x.c.u })), { src: c.u }); t.step = 1; return; }
-    if (t.step === 1) { t.d.u = idx(a); ask(s, p, 'choice', 'Sleight: move it to which place?', L.map((x, i) => opt('i' + i, i === 0 ? 'First (left)' : i === L.length - 1 ? 'Last (right)' : 'Place ' + (i + 1))), { show: L.map(x => x.c.u) }); t.step = 2; return; }
+    if (t.step === 1) { t.d.u = idx(a); ask(s, p, 'choice', 'Sleight: move it to which place?', L.map((x, i) => opt('i' + i, i === 0 ? 'First (left)' : i === L.length - 1 ? 'Last (right)' : 'Place ' + (i + 1))), { show: L.map(x => x.c.u), moving: t.d.u }); t.step = 2; return; }
     const k = L.findIndex(x => x.c.u === t.d.u), to = Number(String(a).slice(1)); if (k >= 0) { const en = L.splice(k, 1)[0]; L.splice(Math.min(to, L.length), 0, en); markUsed(s, c); log(s, `${nameOf(s, p)} uses Sleight to move a card.`, p); }
     s.stack.push({ t: 'bustcheck' }); done(s, t);
   };
@@ -656,7 +656,7 @@ const Engine = (() => {
     if (pend) { v.pending = JSON.parse(JSON.stringify(pend)); if (pend.src) v.pending.srcId = idOf(pend.src); if (pend.show) v.pending.showIds = pend.show.map(idOf); if (pend.opts) v.pending.opts.forEach(o => { if (o.u) o.id2 = idOf(o.u); }); }
     return v;
   }
-  const info = { act, turnOptions, openPlayers, isOpen, track, trackAll, DEF, T, def, minTotal, bestTotal, bestChoice, range, lineValuesFor, optionsFor, hasRun, deckList, alive, others, faceUp, entry, usable, canUseFree, interrupts, hasMuscle, seatOrder, nextSeat, nameOf, mod };
+  const info = { act, turnOptions, openPlayers, isOpen, track, trackAll, DEF, T, def, minTotal, bestTotal, bestChoice, range, walk, lineValuesFor, optionsFor, hasRun, deckList, alive, others, faceUp, entry, usable, canUseFree, interrupts, hasMuscle, seatOrder, nextSeat, nameOf, mod };
 
   // ---------- checks used by the tests and the simulation ----------
   function auditCards(s) {            // every card is in exactly one place
