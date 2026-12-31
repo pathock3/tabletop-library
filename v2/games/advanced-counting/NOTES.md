@@ -29,6 +29,10 @@ Everything you see and tap: the fan of cards on the main menu, the High Scores w
 
 - No game says which profile is playing (Patrick, December 26, 2026: profiles belong to the library only); the records are still kept for each. Undo turns the cards back (they stayed as they were). A finished level opened again shows its results (there was nothing to tap).
 
+## Undo and the records (Claude's overnight review, December 31, 2026)
+
+- Undo took back anything, so a wrong tap could be undone and the level still finished with 0 mistakes, a record. Now (`undoStops` in `game.js`) it takes back only cards turned while looking; a Flip, every tap while counting, the clock's stops and a dealt level stand.
+
 ## Bugs found in the old version
 
 None so far.

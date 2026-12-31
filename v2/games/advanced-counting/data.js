@@ -69,6 +69,7 @@ const GAME_DATA = {
       'High scores lists all 13 levels with — for levels not yet completed, and a star on your highest level.',
       'The clock also pauses while this Rules panel is open or the page is hidden.',
       'While counting, the Flip button stays out of sight (it has nothing to do); in practice it reads Start whenever the cards are face up. Cards you have turned correctly keep a soft gold edge, and the card you got wrong glows red for a moment; neither says what comes next.',
+      'Undo, in the Menu, takes back cards you turned while looking. The Flip button, a tap while counting and a mistake stand.',
       'The results appear as soon as the last card is turned. Times are shown as 7.3s, 1:05.3 or 1:02:05.',
       'A round you leave is kept: it is marked In progress under Play (a practice round goes on from its row in High scores), and its clock waits for you. Starting another round replaces it.',
       'Tapping a card while the Menu is open only closes the Menu. While counting, tapping a card that is already face up does nothing.',

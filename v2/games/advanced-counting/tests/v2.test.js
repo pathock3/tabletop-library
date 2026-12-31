@@ -44,3 +44,15 @@ test('the clock stops while paused, as before', () => {
   assert.equal(s.r.acc, 1000); assert.equal(s.r.since, 5000);
   assert.equal(TL.apply(G, s, 0, { move: 'resume', args: { now: 6000 } }).ok, false);
 });
+
+test('Undo takes back cards turned while looking, never a Flip, a tap while counting or a mistake', () => {
+  let s = TL.newGame(G, { seed: 9, options: { levelIndex: 0, now: 0 } });
+  const step = (move, args) => { const was = s, r = TL.apply(G, s, 0, { move, args: Object.assign({ now: 1000 }, args) }); assert.ok(r.ok, r.error); s = r.state; return G.undoStops(was, s, () => false); }, at = n => ({ pos: s.r.layout.indexOf(n) });
+  assert.equal(step('tap', at(3)), false); assert.equal(step('tap', at(3)), false);
+  assert.equal(step('pause'), true); assert.equal(step('resume'), true);
+  assert.equal(step('flip'), true); assert.equal(step('tap', at(1)), true); assert.equal(step('tap', at(4)), true); assert.equal(s.r.mistakes, 1);
+  for (const n of [1, 2, 3]) step('tap', at(n));
+  assert.equal(step('tap', at(4)), true, 'the last card turned down by hand is a Flip');
+  for (const n of [1, 2, 3, 4]) assert.equal(step('tap', at(n)), true); assert.equal(s.r.phase, 'done');
+  assert.equal(step('deal', { levelIndex: 1, seed: 11 }), true);
+});
