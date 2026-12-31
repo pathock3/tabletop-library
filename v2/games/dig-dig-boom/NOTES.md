@@ -148,6 +148,9 @@ Read as somebody who never played: nothing said what the Starter Kit is (the fir
 
 Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js dig-dig-boom`), so people may fare differently.
 
+How strong the opponents are (Claude's overnight review, December 31, 2026; 209 games on their real clocks): Hard won 42%, Medium 29%, Easy 11%, and a simple sensible player (any card, bank when Health is low or just ahead) 17%; an even share is 25%.
+After your own Dig the last of them needs about 0 to 13 seconds more in half the rounds and about 35 in one of ten, and To Leaderboard never waits for them. Left as they are.
+
 Nothing is on the list now: the endless final round was settled on December 31, 2026 (see "Changed from the old version").
 
 ## Play online
