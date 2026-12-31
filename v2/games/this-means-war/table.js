@@ -95,7 +95,7 @@ const ThisMeansWarTable = (() => {
     const clash = v.step === 'battle' && (t.v.announced !== battleKey(s) || flee) ? { hex: v.battle.hex, counts: v.battle.counts } : null, canMove = turn && v.units.some(u => u.owner === me && !u.acted);
     const cards = n => `${n} card${n === 1 ? '' : 's'}`, waits = what => `${nm(a)} is ${what}…`;
     const status = v.step === 'over' ? (v.winner === -1 ? 'Nobody wins. Draw.' : `${nm(v.winner)} wins!`) : v.step === 'flag' ? (mine ? 'Hide your flag: tap a castle' : waits('hiding their flag'))
-      : v.step === 'discard' ? (mine ? `Your hand is over ${R.handMax}: choose ${cards(over)} to lose.` : waits('choosing cards to lose')) : ask ? '▶ ' + ask.title : flee ? '🏃 Tap a glowing space' : v.step === 'battle' ? (clash ? '⚔' : '…')
+      : v.step === 'discard' ? (mine ? `Your hand is over ${R.handMax}: choose ${cards(over)} to lose.` : waits('choosing cards to lose')) : ask ? '▶ ' + ask.title : flee ? '🏃 Tap a glowing space' : v.step === 'battle' ? (clash ? `⚔ ${nm(v.battle.att)} attacks${E.hexCastle[v.battle.hex] ? ' ' + E.castleName(E.hexCastle[v.battle.hex]) : ''}` : '…')
         : !turn ? `${nm(a)}…` : picked.length ? (picked.length > 1 ? `${picked.length} cards: tap a castle` : 'Tap a castle') : unit ? (unit.acted ? 'Moved. Tap it again to close' : 'Tap a glowing space (tap the unit again to cancel)')
           : v.hand.length ? 'Tap cards, then a castle' : canMove ? 'Tap a unit, then where it goes' : 'Tap Resolve!';
     const toggle = id => ({ sel: (l => (l.length ? { cards: l } : null))(picked.includes(id) ? picked.filter(y => y !== id) : picked.concat(id)) }), hand = held(t, v.hand, v), ready = v.powers.filter(p => (picked.length ? picked.includes(p.card) : unit && p.unit === unit.id));
@@ -119,8 +119,13 @@ const ThisMeansWarTable = (() => {
           v.step !== 'battle' && v.step !== 'over' ? t.row([t.button('Your units', { look: 'chip', open: 'units' }), t.button('Your cards', { look: 'chip', open: 'faction', arg: { id: fac[me], other: fac[1 - me] } })], 'tools') : null,
           t.row([t.text(`You: deck ${v.deck[me]} · hand ${v.hand.length}`), fallen(me), t.text(`${nm(v.opp)}: deck ${v.deck[v.opp]} · hand ${v.oppHand}`), fallen(v.opp)], 'deckline')], 'side')], 'main'),
       v.step === 'battle' && !clash && !ask ? battle(t, x) : null, v.step === 'discard' && mine && !v.prompt ? discard(t, x) : null, question(t, x),
-      v.step === 'over' && !pending(s.outcomes, t.v.outN) && !pending(s.reveals, t.v.revN) ? asked(t, [t.title(v.winner === -1 ? 'Draw' : nm(v.winner) + ' wins!', v.winner >= 0 ? { style: { color: col(v.winner) } } : { look: 'plain' }), big(t, 'Play again', again(t), 'gold'), big(t, 'Main menu', { do: 'home' }, 'ghost')]) : null,
+      v.step === 'over' && !pending(s.outcomes, t.v.outN) && !pending(s.reveals, t.v.revN) ? asked(t, [t.title(v.winner === -1 ? 'Draw' : nm(v.winner) + ' wins!', v.winner >= 0 ? { style: { color: col(v.winner) } } : { look: 'plain' }), t.text(ending(s), 'p why'), big(t, 'Play again', again(t), 'gold'), big(t, 'Main menu', { do: 'home' }, 'ghost')]) : null,
     ], { look: 'game', style: { '--me': col(me) } });
+  }
+  // how the war ended, and where the flag nobody found was
+  function ending(s) {
+    const at = p => Object.keys(s.castles).find(id => s.castles[id].flagOf === p), found = p => s.castles[at(p)].revealed, w = s.winner; if (w < 0) return s.turns > R.maxTurns ? 'Nobody could end this war.' : 'Both sides ran out of cards.';
+    return (found(1 - w) ? `${nm(w)} found the flag at ${E.castleName(at(1 - w))}.` : `${nm(1 - w)} ran out of cards.`) + (found(w) ? '' : ` ${nm(w)}’s flag was at ${E.castleName(at(w))}.`);
   }
   // something the game asks, over the table (it stays until it is answered)
   const asked = (t, kids, wide) => t.box(t.box(kids, cls('sheetin', wide && 'wide')), { look: 'sheet', key: 'asked' });
@@ -143,15 +148,17 @@ const ThisMeansWarTable = (() => {
   // ---------------- a battle ----------------
   const FX = { idol: '🗿', rest: '💤', troll: '🛡', gandalf: '✨', frodo: '🕊', protector: '🛡', capture: '🪤', fury: '🔥' }, MIGHT = { hyper: '＋2', mega: '＋4' };
   function battle(t, x) {
-    const { v, s, me, name, pw } = x, b = v.battle, opp = v.opp, mine = v.actor === me, stage = b.stage, pl = b.played, fac = s.fac, told = c => `${name(c)} (${pw(c)})`, line = n => ({ look: 'hand', style: { '--n': n } }), hand = held(t, b.mine.hand, v), stuck = c => c.stun && hand.some(y => !y.stun);
+    const { v, s, me, name, pw } = x, b = v.battle, opp = v.opp, mine = v.actor === me, stage = b.stage, pl = b.played, fac = s.fac, mod = c => (c && s.battle.mod[c.id]) || 0, sum = c => (mod(c) ? `${pw(c)} ${mod(c) > 0 ? '+' : '−'} ${Math.abs(mod(c))} = ${pw(c) + mod(c)}` : String(pw(c))), told = c => `${name(c)} (${sum(c)})`, line = n => ({ look: 'hand', style: { '--n': n } }), hand = held(t, b.mine.hand, v), stuck = c => c.stun && hand.some(y => !y.stun);
     const fate = p => (stage !== 'result' ? '' : b.dies[p] ? 'lose' : b.saved[p] ? 'saved' : b.result === 'both' ? '' : 'win'), idol = k => (k ? t.text(k === 'down' ? 'idol card (face down)' : k === 'idol' ? 'IDOL' : 'NO IDOL', cls('idolchip', k === 'idol' && 'good')) : null);
     const choosing = mine && (stage === 'first' || stage === 'second'), swapping = mine && stage === 'swap' && b.swapKind !== 'arya';
     const slot = (p, c, hidden) => { const f = fate(p), mark = { lose: '✕', win: '✔', saved: (b.fx && b.fx[p] || []).map(k => FX[k] || '').join('') || '🛡' }[f];
-      return t.col([t.text(`${p === me ? 'You' : nm(p)}${p === b.first ? ' · played first' : ''}`, { look: 'small', style: { color: col(p) } }), t.box([c ? card(t, c, fac) : back(t, hidden ? '' : 'empty'), mark ? t.text(mark, 'stamp ' + f) : null], 'slotcard'), idol(p === me ? b.idol.mine : b.idol.theirs)], { look: cls('slot', f), target: p === me ? 'battle-slot' : undefined }); };
-    let msg = '', panel = null;
+      return t.col([t.text(`${p === me ? 'You' : nm(p)}${p === b.first ? ' · played first' : ''}`, { look: 'small', style: { color: col(p) } }), t.box([c ? card(t, c, fac) : back(t, hidden ? '' : 'empty'), mark ? t.text(mark, 'stamp ' + f) : null], 'slotcard'), mod(c) ? t.text(sum(c), 'idolchip good') : null, idol(p === me ? b.idol.mine : b.idol.theirs)], { look: cls('slot', f), target: p === me ? 'battle-slot' : undefined }); };
+    let msg = '', why = '', panel = null;
     if (stage === 'result') {
-      const wins = !b.dies[me] ? me : !b.dies[opp] ? opp : null, w = wins === me ? pl.mine : pl.theirs, l = wins === me ? pl.theirs : pl.mine;
-      msg = wins === null ? `💥 ${told(pl.mine)}  ✕  ${told(pl.theirs)}` : `${told(w)}  ▶  ${told(l)}${pw(w) < pw(l) && !b.saved[1 - wins] ? '  ⚡' : ''}${b.saved[1 - wins] ? '  🛡' : ''}`;
+      // who was the stronger, with the sums, and in words why (Gandalf fought as the Grey: he turns over afterwards)
+      const wins = b.result === 'both' ? null : b.result === 'a' ? b.att : b.def, fought = p => { const c = p === me ? pl.mine : pl.theirs; return b.fx[p].includes('gandalf') ? Object.assign({}, c, { flip: false }) : c; }, w = fought(wins === null ? me : wins), l = fought(wins === null ? opp : 1 - wins), might = c => pw(c) + mod(c);
+      msg = wins === null ? `💥 ${told(w)}  =  ${told(l)}` : `${told(w)}  ▶  ${told(l)}`;
+      why = (wins === null ? ['Equal: each defeats the other'] : might(w) < might(l) ? [`${CT[l.type].name}’s weakness is the ${CT[w.type].name}`] : []).concat([me, opp].flatMap(p => { const c = p === me ? pl.mine : pl.theirs, o = p === me ? pl.theirs : pl.mine, hand = q => (q === me ? 'your' : nm(q) + '’s') + ' hand', fx = b.fx[p]; return fx.map(k => (k === 'capture' ? `${name(o)} joins ${hand(p)} (${D.abilities.capture.name})` : k === 'frodo' ? `${name(c)} slips back into ${hand(p)}` : k === 'fury' ? `${name(c)} stays out` : k === 'gandalf' ? `He returns as ${name(c)}` : k === 'protector' ? '' : `${name(c)} survives (${k === 'idol' ? 'the Idol' : D.abilities[k].name})`)); })).filter(Boolean).join('\n');
       panel = big(t, 'Continue', act({ type: 'continue' }), 'go');
     } else if (stage === 'start') {
       const use = (a, o) => act(Object.assign({ type: 'ability', ability: a.ability }, o));
@@ -179,7 +186,7 @@ const ThisMeansWarTable = (() => {
     const upright = t.H > t.W, lines = upright && hand.length > 4 ? 2 : 1, cols = Math.max(Math.ceil(hand.length / lines), upright ? 3 : 5), aside = b.mine.aside.slice().sort(strong(v)), pile = (label, list, look) => (list && list.length ? t.col([t.text(label, 'small'), small(t, list, fac, 'brow')], cls('bpile', look)) : null);
     return t.box([t.box([t.title(`Battle at ${placeName(b.hex)}`), t.text(`${nm(opp)}: ${b.oppReady} ready · ${b.oppAside} waiting`, { look: 'foe', style: { color: col(opp) } })], 'bhead'),
       t.box([stage === 'start' ? null : t.row([slot(me, pl.mine, false), slot(opp, pl.theirs, pl.theirsHidden)], 'slots'),
-        t.col([t.text(msg, { look: cls('msg', stage === 'result' && 'verdict'), key: 'msg-' + stage }), b.notes.length ? t.box(b.notes.slice(-3).map(n => t.text(n.text)), 'bnotes') : null, panel], 'btalk')], cls('bmid', stage)),
+        t.col([t.text(msg, { look: cls('msg', stage === 'result' && 'verdict'), key: 'msg-' + stage }), why ? t.text(why, 'whyline') : null, b.notes.length ? t.box(b.notes.slice(-3).map(n => t.text(n.text)), 'bnotes') : null, panel], 'btalk')], cls('bmid', stage)),
       (b.known && b.known.length) || aside.length ? t.row([pile(`Seen in ${nm(opp)}'s hand`, b.known, 'known'), pile('Waiting: back when your hand is empty', aside, 'waits')], 'bpiles') : null,
       t.text(`Your cards (${hand.length})`, { look: 'foe', style: { color: col(me) } }),
       t.row(hand.map(c => card(t, c, fac, Object.assign({ key: pieceOf(c), piece: pieceOf(c), look: cls(c.id === t.v.bsel && 'sel', able(c) && 'hasab') }, choosing && !stuck(c) ? { set: { bsel: t.v.bsel === c.id ? null : c.id } } : swapping ? act({ type: 'swap', card: c.id }) : null))), { look: 'bhand', order: reorder(t, hand), fit: { cols, lines, gap: 8, pad: [12, 26] } })], { look: 'battle', whole: .4, key: 'battle' });
@@ -219,12 +226,12 @@ const ThisMeansWarTable = (() => {
   function outcome(t, o) {
     const w = o.winner, colour = w == null ? '#e0b052' : col(w), castle = !!E.hexCastle[o.hex], left = w == null ? 0 : o.left, c = { style: { '--c': colour } };
     const shield = p => t.box([t.text(o.sizes ? String(o.sizes[p]) : '', 'n'), o.retreat && o.retreat.by === p ? t.text('🏃', 'run') : null], { look: cls('shield', p === 0 ? 'l' : 'r', w == null ? 'draw' : w === p ? 'win' : 'lose'), style: { '--c': col(p) } });
-    return t.box(t.col([t.row([shield(0), t.text('⚔', 'ocx'), shield(1)], 'ocbattle'), t.text(w == null ? '💥' : '👑', 'ocwho'),
+    return t.box(t.col([t.row([shield(0), t.text('⚔', 'ocx'), shield(1)], 'ocbattle'), t.text(w == null ? '💥' : '👑', 'ocwho'), t.text((o.retreat ? `${nm(o.retreat.by)} retreats. ` : '') + (w == null ? 'Both armies fell' : castle ? `${nm(w)} ${w === o.att ? 'takes' : 'holds'} ${E.castleName(E.hexCastle[o.hex])}` : `${nm(w)} wins the battle`), 'ocsub'),
       t.row(Array.from({ length: Math.min(left, 7) }, () => t.box(null, Object.assign({ look: 'mb' }, c))).concat(castle && w != null ? t.box(['🏰', w === o.att ? t.text('＋', 'em') : null], Object.assign({ look: 'ocastle' }, c)) : null), 'ocrest'), big(t, '▶', { set: { outN: o.n } }, 'gold')], { look: 'oc', style: { '--oc': colour } }), { look: 'outcome', key: 'outcome-' + o.n, set: { outN: o.n } });
   }
   function screen(t) {
     if (t.view.picking) return choosing(t);
-    const s = t.view.g; E.use(s); const cover = covered(t, s), r = pending(s.reveals, t.v.revN), o = !r && pending(s.outcomes, t.v.outN), a = E.actor(s);
+    const s = t.view.g; E.use(s); const cover = covered(t, s), o = pending(s.outcomes, t.v.outN), r = !o && pending(s.reveals, t.v.revN), a = E.actor(s);
     return [cover ? t.screen([t.box([t.title(`${nm(a)}'s turn`, { look: 'h1', style: { color: col(a) } }), t.text(`Pass the device to ${nm(a)}.`, 'tag')], 'hero'), big(t, `I'm ${nm(a)}. Tap to start`, { set: { seen: a } }, 'gold')], 'cover') : table(t), r ? reveal(t, r) : null, o && !cover ? outcome(t, o) : null];
   }
 

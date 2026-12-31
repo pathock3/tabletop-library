@@ -102,3 +102,11 @@ test('the computer: Easy, Medium and Hard; the stronger one wins more, and nearl
   const s = E.createGame({ seed: 9, first: 0, map: 'small', factions: ['got', 'mordor'] }); while (s.step === 'flag') E.apply(s, { type: 'flag', castle: E.map.starts[E.actor(s)][0] }); const other = plain(s); other.decks[1].reverse(); other.hands[1] = other.decks[1].splice(0, other.hands[1].length); other.castles[E.map.starts[1][0]].flagOf = null; other.castles[E.map.starts[1][1]].flagOf = 1;
   assert.deepEqual(plain(B.nextAction(E.viewFor(s, 0), rng(4), 'hard')), plain(B.nextAction(E.viewFor(other, 0), rng(4), 'hard')));
 });
+
+test('a battle says who was the stronger and why: the sums, a weakness, a card that was beaten and survives, who takes the castle', () => {
+  const round = (factions, mine, theirs, power) => { const s = atWar(factions, (g, E, unit) => { unit(0, '0,1', theirs); unit(1, '0,1', mine, 'ranger'); E.apply(g, { type: 'endMove' }); if (g.battle.stage === 'start') E.apply(g, { type: 'ready' }); assert.ok(E.apply(g, { type: 'play', card: `1-${mine}-0` }).ok); assert.ok(E.apply(g, { type: 'play', card: `0-${theirs}-0`, power }).ok); assert.equal(g.battle.stage, 'result'); }); return screenOf(s); };
+  const troll = round(['pokemon', 'mordor'], 'warrior', 'general', 'hyper'); assert.ok(troll.includes('Dragonite (6 + 2 = 8)  ▶  Cave Troll (5)'), 'the Troll did not win by surviving'); assert.ok(troll.includes('Cave Troll survives (It Takes Two)'));
+  assert.ok(round(['basic', 'basic'], 'leader', 'assassin').includes('Leader’s weakness is the Assassin')); assert.ok(round(['basic', 'basic'], 'spy', 'spy').includes('Equal: each defeats the other'));
+  const s = atWar(['basic', 'fellowship'], (g, E, unit) => { unit(0, '0,1', 'general'); unit(1, '0,1', 'sorcerer', 'ranger'); E.apply(g, { type: 'endMove' }); E.apply(g, { type: 'play', card: '1-sorcerer-0' }); E.apply(g, { type: 'play', card: '0-general-0' }); });
+  assert.ok(screenOf(s).includes('General (6)  ▶  Gandalf the Grey (3.5)')); assert.ok(screenOf(s).includes('He returns as Gandalf the White'));
+});
