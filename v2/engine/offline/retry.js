@@ -1,4 +1,4 @@
-/* TL FILES: what a published v2 page does when its engine or its game file does not arrive (the connection dropped, or
+/* TL FILES: what a published page does when its engine or its game file does not arrive (the connection dropped, or
    the page was opened in the seconds while a new version was going live). tools/build.js pastes this before those
    scripts, whose tags call tlFileMissing() when they fail. It opens the page again by itself, twice at most, then says
    what happened with a button. The page's other scripts can do nothing without the file, so nothing else is running. */

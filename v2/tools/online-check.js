@@ -13,7 +13,7 @@ const SITE = process.argv[2], OUT = process.argv[3];
   const host = await person('host', { width: 820, height: 1180 }), guest = await person('guest', { width: 402, height: 874 });
   const step = { at: 'start' };
   try {
-    await host.goto(SITE + 'v2/games/stackjack/index.html');
+    await host.goto(SITE + 'games/stackjack/');
     await host.getByRole('button', { name: 'New game' }).click();
     const tips = async p => { for (let i = 0; i < 3; i++) { const g = p.getByRole('button', { name: 'Got it' }); if (await g.count()) await g.first().click().catch(() => {}); await p.waitForTimeout(500); } };
     await tips(host); await host.waitForTimeout(3000); await tips(host);

@@ -20,7 +20,7 @@ test('naming: the docs point at the tabletop-library web addresses, not the old 
   assert.match(read('README.md'), /https:\/\/tabletop-library\.patrick-blim-hockberger\.workers\.dev\//);
 });
 
-test('naming: the library is titled Patrick\'s Tabletop Library, at the main address too; the game keeps its own title', () => {
-  for (const f of ['index.html', 'v2/index.html']) { assert.match(read(f), /<title>Patrick's Tabletop Library<\/title>/, f); assert.match(read(f), /apple-mobile-web-app-title" content="Patrick's Tabletop Library"/, f); }
+test('naming: the library is titled Patrick\'s Tabletop Library; the game keeps its own title', () => {
+  for (const f of ['v2/index.html']) { assert.match(read(f), /<title>Patrick's Tabletop Library<\/title>/, f); assert.match(read(f), /apple-mobile-web-app-title" content="Patrick's Tabletop Library"/, f); }
   assert.match(read('v2/games/fossil-frenzy/index.html'), /<title>Torn Treasure<\/title>/);
 });

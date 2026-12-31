@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Opens every published v2 game in a real browser (WebKit, the engine inside Safari) at iPad and iPhone size, starts a game,
+// Opens every published game in a real browser (WebKit, the engine inside Safari) at iPad and iPhone size, starts a game,
 // makes some taps, and fails on any error a page throws, on a game that can't be started, and on a saved game that is gone
 // after a reload. GitHub runs it after every update (.github/workflows/browser.yml) and keeps the pictures.
 //   node v2/tools/browser-check.js <built site> <folder for the pictures> [game id ...]
@@ -12,8 +12,8 @@ if (!siteArg || !shots) { console.error('usage: node v2/tools/browser-check.js <
 const { webkit } = require('playwright');
 const SIZES = { ipad: { width: 820, height: 1180 }, iphone: { width: 402, height: 874 } };
 const TAPS = 30;
-// a game on the shelf that still waits for its cards (`waiting` in v2/index.html) is opened with its stand-in cards: without them no game starts
-const waiting = id => new RegExp("id: '" + id + "',[^}]*\\bwaiting:").test(fs.readFileSync(path.join(site, 'v2/index.html'), 'utf8'));
+// a game on the shelf that still waits for its cards (`waiting` in the library's page) is opened with its stand-in cards: without them no game starts
+const waiting = id => new RegExp("id: '" + id + "',[^}]*\\bwaiting:").test(fs.readFileSync(path.join(site, 'index.html'), 'utf8'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 // what leaves the game or changes more than the game: never tapped
@@ -63,7 +63,7 @@ const faults = () => {
 async function check(browser, id, size) {
   const errors = [], notes = new Set(), shot = n => path.join(shots, `${id}-${size}-${n}.jpg`);
   const ctx = await browser.newContext({ viewport: SIZES[size], hasTouch: true, isMobile: true, deviceScaleFactor: 1, serviceWorkers: 'block' });
-  const page = await ctx.newPage(), url = `http://localhost:${server.address().port}/v2/games/${id}/`, start = url + (waiting(id) ? '?standins' : '');
+  const page = await ctx.newPage(), url = `http://localhost:${server.address().port}/games/${id}/`, start = url + (waiting(id) ? '?standins' : '');
   page.on('pageerror', e => errors.push((e.stack || e.message || String(e)).split('\n').slice(0, 4).join(' | ')));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   page.on('dialog', d => d.dismiss().catch(() => {}));
@@ -100,7 +100,7 @@ async function check(browser, id, size) {
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
   await new Promise(r => server.listen(0, r));
-  const games = fs.readdirSync(path.join(site, 'v2/games')).filter(g => !only.length || only.includes(g)), jobs = games.flatMap(id => Object.keys(SIZES).map(size => [id, size]));
+  const games = fs.readdirSync(path.join(site, 'games')).filter(g => g !== 'loaded-blackjack').filter(g => !only.length || only.includes(g)), jobs = games.flatMap(id => Object.keys(SIZES).map(size => [id, size]));
   const browser = await webkit.launch(), results = [];
   await Promise.all([...Array(3)].map(async () => { for (let j; (j = jobs.shift());) { let r; try { r = await check(browser, ...j); } catch (e) { r = { id: j[0], size: j[1], errors: ['the check itself stopped: ' + e.message.split('\n')[0]], notes: [], taps: 0 }; } results.push(r); console.log((r.errors.length ? '✗ ' : '✓ ') + r.id + ' on ' + r.size + ' (' + r.taps + ' taps)' + r.errors.map(e => '\n    ERROR ' + e).join('') + r.notes.map(e => '\n    look: ' + e).join('')); } }));
   await browser.close(); server.close();

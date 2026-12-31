@@ -20,7 +20,7 @@ const listFiles = dir => { const out = []; (function walk(d) { for (const e of f
 const SITE = buildSite(), published = listFiles(SITE);
 // a later deploy: the same site built again after changing some of its sources ({ file: text => new text })
 const copy = temp('repo');
-for (const f of ['tools', 'assets', 'index.html', 'games', 'v2'].filter(f => fs.existsSync(path.join(ROOT, f)))) fs.cpSync(path.join(ROOT, f), path.join(copy, f), { recursive: true, filter: s => !/[\\/](tests|docs)$/.test(s) });
+for (const f of ['tools', 'assets', 'v2']) fs.cpSync(path.join(ROOT, f), path.join(copy, f), { recursive: true, filter: s => !/[\\/](tests|docs)$/.test(s) });
 function deploy(changes) {
   const kept = {};
   for (const [f, change] of Object.entries(changes)) { const p = path.join(copy, f); kept[f] = fs.readFileSync(p, 'utf8'); fs.writeFileSync(p, change(kept[f])); }
@@ -28,6 +28,7 @@ function deploy(changes) {
 }
 const NEW_ENGINE = deploy({ 'v2/engine/say.js': t => t + '\n// a newer engine\n' });
 const NEW_GAME = deploy({ 'v2/games/kingslayer/data.js': t => t + '\n// a newer game\n' });
+const OLD_PATH = /^\/(v2|games\/loaded-blackjack)\//;
 const offline = async () => { throw new TypeError('Failed to fetch'); };
 
 // the host: serves _site like Cloudflare's assets (index.html is answered with a redirect to the folder)
@@ -96,7 +97,8 @@ function browser(net) {
 const swSource = (dir, wait) => fs.readFileSync(path.join(dir, 'sw.js'), 'utf8').replace(/const PAGE_WAIT = \d+;/, 'const PAGE_WAIT = ' + (wait || 4000) + ';');
 
 const listOf = (dir, name) => JSON.parse(new RegExp('const ' + name + ' = ([\\[{][\\s\\S]*?[\\]}]);\\s').exec(fs.readFileSync(path.join(dir, 'sw.js'), 'utf8'))[1]);
-const GAME_PAGES = published.filter(f => /^v2\/games\/[^/]+\/index\.html$/.test(f)).map(f => '/' + f.replace(/index\.html$/, ''));
+const isOld = f => f.startsWith('v2/') || f.startsWith('games/loaded-blackjack/');          // the pages that send old addresses on (tools/build.js, MOVED)
+const GAME_PAGES = published.filter(f => /^games\/[^/]+\/index\.html$/.test(f) && !isOld(f)).map(f => '/' + f.replace(/index\.html$/, ''));
 const scriptsIn = (html, url) => [...html.matchAll(/<script src="([^"]+)"/g)].map(m => new URL(m[1], ORIGIN + url).pathname);
 // opening a page the way a browser does: the page, then every file it names, all through the worker. Everything must
 // come from one deploy (dir), whole: the page and exactly the files it was built with.
@@ -118,21 +120,19 @@ async function device(dir, wait) {
 }
 
 test('offline copy: every published page registers /sw.js from the top of the site, and /sw.js lists every file but the pages that send old addresses on', () => {
-  const keys = published.filter(f => !['_headers', '_redirects', 'sw.js'].includes(f) && !f.startsWith('games/')).map(f => f.replace(/(^|\/)index\.html$/, '$1'));
+  const keys = published.filter(f => !['_headers', '_redirects', 'sw.js'].includes(f) && !isOld(f)).map(f => f.replace(/(^|\/)index\.html$/, '$1'));
   assert.deepEqual(Object.keys(listOf(SITE, 'FILES')).sort(), keys.sort());
-  for (const f of published.filter(f => f.endsWith('index.html') && !f.startsWith('games/'))) {
+  for (const f of published.filter(f => f.endsWith('index.html') && !isOld(f))) {
     const html = fs.readFileSync(path.join(SITE, f), 'utf8');
     const m = /<script data-from="engine\/offline\/register\.js">[\s\S]*?var nav = navigator, root = "([^"]*)"/.exec(html);
     assert.ok(m, f + ' registers the offline copy');
     assert.equal(new URL(m[1] + 'sw.js', ORIGIN + '/' + f).href, ORIGIN + '/sw.js', f);
   }
-  for (const [page, man] of [['index.html', 'manifest.webmanifest'], ['v2/index.html', 'v2/manifest.webmanifest']]) {
-    assert.match(fs.readFileSync(path.join(SITE, page), 'utf8'), /<link rel="manifest" href="manifest\.webmanifest">\n<\/head>/, page);
-    const m = JSON.parse(fs.readFileSync(path.join(SITE, man), 'utf8'));
-    assert.equal(m.display, 'standalone');
-    for (const i of m.icons) assert.ok(fs.existsSync(path.join(SITE, path.dirname(man), i.src)), man + ': ' + i.src);
-    assert.equal(new URL(m.scope, ORIGIN + '/' + man).href, ORIGIN + '/', man + ': the whole site is one app');
-  }
+  assert.match(fs.readFileSync(path.join(SITE, 'index.html'), 'utf8'), /<link rel="manifest" href="manifest\.webmanifest">\n<\/head>/);
+  const m = JSON.parse(fs.readFileSync(path.join(SITE, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(m.display, 'standalone');
+  for (const i of m.icons) assert.ok(fs.existsSync(path.join(SITE, i.src)), i.src);
+  for (const k of ['scope', 'start_url']) assert.equal(new URL(m[k], ORIGIN + '/manifest.webmanifest').href, ORIGIN + '/', k + ': the whole site is one app, which opens the library');
   assert.match(fs.readFileSync(path.join(SITE, '_headers'), 'utf8'), /\/\*\s+Cache-Control: no-cache/, '/sw.js is always checked for a new version');
 });
 
@@ -154,7 +154,7 @@ test('offline copy: every game lists the files its page names, and the sizes cou
 
 test('offline copy: saved once online, the library and every game open in airplane mode (by any address), with their files', async () => {
   const d = await device(SITE); d.offline();
-  for (const f of published.filter(f => f.endsWith('.html') && !f.startsWith('games/'))) {
+  for (const f of published.filter(f => f.endsWith('.html') && !isOld(f))) {
     const dirUrl = '/' + f.replace(/index\.html$/, '');
     for (const u of [dirUrl, '/' + f, dirUrl.replace(/\/$/, '') || '/']) {
       const res = await d.w.get(u);
@@ -165,44 +165,48 @@ test('offline copy: saved once online, the library and every game open in airpla
   }
   for (const p of GAME_PAGES) await opens(d.w, p, SITE);
   assert.equal((await d.w.get('/assets/apple-touch-icon.png', { navigate: false })).status, 200);
-  assert.equal((await d.w.get('/v2/games/one-more/?x=1#tl-room=abc')).status, 200, 'a link to a game with something after the address still opens');
-  const missing = await d.w.get('/v2/games/not-a-game/');
+  assert.equal((await d.w.get('/games/one-more/?x=1#tl-room=abc')).status, 200, 'a link to a game with something after the address still opens');
+  const missing = await d.w.get('/games/not-a-game/');
   assert.equal(missing.status, 503); assert.match(await missing.text(), /isn\u2019t saved on this device/);
 });
 
-test('offline copy: the addresses the games once had are not saved, and offline they still lead to the games', async () => {
+test('offline copy: old addresses are not saved, and offline or on a slow connection they still lead to the library and the games', async () => {
   const d = await device(SITE);
-  for (const c of d.b.stores.values()) for (const r of await c.keys()) assert.doesNotMatch(new URL(r.url).pathname, /^\/games\//);
-  d.offline();
-  for (const [from, to] of [['kingslayer', 'kingslayer'], ['loaded-blackjack', 'stackjack']]) { const r = await d.w.get('/games/' + from + '/'); assert.equal(r.status, 302); assert.equal(r.headers.get('Location'), ORIGIN + '/v2/games/' + to + '/'); }
+  for (const c of d.b.stores.values()) for (const r of await c.keys()) assert.doesNotMatch(new URL(r.url).pathname, OLD_PATH);
+  const all = [['/v2/', '/'], ['/v2/index.html', '/'], ['/v2/games/kingslayer/', '/games/kingslayer/'], ['/v2/games/kingslayer/index.html?from=library', '/games/kingslayer/?from=library'], ['/games/loaded-blackjack/', '/games/stackjack/'], ['/v2/games/loaded-blackjack/', '/games/stackjack/']];
+  const led = async (w, why) => { for (const [from, to] of all) { const r = await w.get(from); assert.equal(r.status, 302, why + from); assert.equal(r.headers.get('Location'), ORIGIN + to, why); } };
+  assert.match(await (await d.w.get('/v2/')).text(), /location\.replace/, 'online, the page there goes on by itself');
+  d.offline(); await led(d.w, 'offline: ');
+  const slow = await device(SITE, 30); slow.net.fetch = () => new Promise(() => {}); await led(slow.w, 'the internet does not answer: ');
 });
 
-test('offline copy: a device from before, when games were picked one by one: some picked becomes on, all removed stays off, and the original games\u2019 copies go', async () => {
+test('offline copy: a device from before, when games were picked one by one: some picked becomes on, all removed stays off, and the copies saved under old addresses go', async () => {
   for (const [keys, on] of [[['games/kingslayer/', 'v2/games/one-more/'], true], [['games/loaded-blackjack/'], true], [[], false]]) {
     const net = { fetch: host(siteFiles(SITE)) }, b = browser(net);
     const old = await b.caches.open('tl-offline-old'), choice = await b.caches.open('tl-offline-choice');
-    for (const k of ['', 'games/kingslayer/', 'games/one-more/', 'games/loaded-blackjack/', 'v2/games/kingslayer/']) await old.put(new Request(ORIGIN + '/' + k), new Response('an old page', { headers: { 'X-TL-Hash': '' } }));
+    for (const k of ['', 'v2/', 'games/kingslayer/', 'games/one-more/', 'games/loaded-blackjack/', 'v2/games/kingslayer/', 'v2/files/engine-0123456789abcdef.js']) await old.put(new Request(ORIGIN + '/' + k), new Response('an old page', { headers: { 'X-TL-Hash': '' } }));
     await choice.put(new Request(ORIGIN + '/__offline-choice'), new Response(JSON.stringify({ all: false, keys })));
     const w = b.worker(swSource(SITE)); await w.install(); await w.activate();
     const [st] = await w.send({ t: 'tl-offline-status' });
     assert.equal(st.on, on, keys.join());
     assert.ok(st.coreSaved && st.games.every(g => g.saved === on), keys.join());
     assert.equal([...b.stores.keys()].filter(n => n !== 'tl-offline-choice').length, 1, 'the old copies are gone');
-    for (const c of b.stores.values()) for (const r of await c.keys()) assert.doesNotMatch(new URL(r.url).pathname, /^\/games\//);
+    for (const c of b.stores.values()) for (const r of await c.keys()) assert.doesNotMatch(new URL(r.url).pathname, OLD_PATH);
+    assert.match(await (await w.get('/')).text(), /class="shelf|LIBRARY/, 'the library, not the page that led to /v2/');
     net.fetch = offline;
-    if (on) await opens(w, '/v2/games/kingslayer/', SITE); else assert.equal((await w.get('/v2/games/kingslayer/')).status, 503);
+    if (on) await opens(w, '/games/kingslayer/', SITE); else assert.equal((await w.get('/games/kingslayer/')).status, 503);
   }
 });
 
 test('offline copy: online, a page comes fresh from the internet with its files; a slow answer opens the saved copy', async () => {
   const d = await device(SITE, 60);
   d.online(NEW_ENGINE);
-  await opens(d.w, '/v2/games/one-more/', NEW_ENGINE);
-  const redirect = await d.w.get('/v2/games/stackjack/index.html');
+  await opens(d.w, '/games/one-more/', NEW_ENGINE);
+  const redirect = await d.w.get('/games/stackjack/index.html');
   assert.equal(redirect.type, 'opaqueredirect', 'online, the host\u2019s own redirect is passed on');
   const real = host(siteFiles(NEW_ENGINE));
   d.net.fetch = (...a) => new Promise(ok => setTimeout(() => ok(real(...a)), 400));
-  const t0 = Date.now(), slow = await d.w.get('/v2/games/stackjack/');
+  const t0 = Date.now(), slow = await d.w.get('/games/stackjack/');
   assert.ok(slow.answeredAt - t0 < 400, 'did not wait for the slow internet');
   assert.match(await slow.text(), new RegExp(listOf(SITE, 'GAMES')[0].needs[0].split('/').pop()), 'the saved page, which names the saved engine');
 });
@@ -210,7 +214,7 @@ test('offline copy: online, a page comes fresh from the internet with its files;
 test('offline copy: a deploy just went live and the connection goes before the update is in: every game still opens, page and engine matching', async () => {
   const d = await device(SITE);
   d.online(NEW_ENGINE);
-  for (const p of ['/v2/', '/v2/games/one-more/', '/v2/games/pokemon-roll/']) await opens(d.w, p, NEW_ENGINE);          // opened online, so the newest
+  for (const p of ['/', '/games/one-more/', '/games/pokemon-roll/']) await opens(d.w, p, NEW_ENGINE);          // opened online, so the newest
   d.offline();
   for (const p of GAME_PAGES) await opens(d.w, p, SITE);
 });
@@ -219,31 +223,31 @@ test('offline copy: the new page arrives but its engine does not (connection los
   for (const engine of ['lost', 'slow', 'missing']) {
     const d = await device(SITE, 60), real = host(siteFiles(NEW_ENGINE));
     d.net.fetch = async (input, init) => {
-      if (!new URL(input.url || input).pathname.startsWith('/v2/files/engine-')) return real(input, init);
+      if (!new URL(input.url || input).pathname.startsWith('/files/engine-')) return real(input, init);
       if (engine === 'lost') throw new TypeError('Failed to fetch');
       if (engine === 'missing') return new Response('not found', { status: 404 });
       return new Promise(ok => setTimeout(() => ok(real(input, init)), 300));
     };
-    const page = d.w.get('/v2/games/one-more/'), html = await (await page).text();
-    assert.equal(html, fs.readFileSync(path.join(SITE, 'v2/games/one-more/index.html'), 'utf8'), engine + ': the saved page');
-    d.offline(); await opens(d.w, '/v2/games/one-more/', SITE);
+    const page = d.w.get('/games/one-more/'), html = await (await page).text();
+    assert.equal(html, fs.readFileSync(path.join(SITE, 'games/one-more/index.html'), 'utf8'), engine + ': the saved page');
+    d.offline(); await opens(d.w, '/games/one-more/', SITE);
   }
 });
 
 test('offline copy: an update downloads only what changed: a new engine is one file and the small pages, a changed game is its page and file', async () => {
-  const big = l => l.filter(p => p.startsWith('/v2/files/'));
+  const big = l => l.filter(p => p.startsWith('/files/'));
   let d = await device(SITE); d.online(NEW_ENGINE);
   let w = d.b.worker(swSource(NEW_ENGINE)); await w.install(); await w.activate();
   const eng = listOf(NEW_ENGINE, 'GAMES')[0].needs[0];
   assert.deepEqual(big(d.log), ['/' + eng], 'no game file is downloaded again');
-  assert.deepEqual(d.log.filter(p => !p.startsWith('/v2/files/')).sort(), GAME_PAGES.slice().sort());
+  assert.deepEqual(d.log.filter(p => !p.startsWith('/files/')).sort(), GAME_PAGES.slice().sort());
   assert.equal([...d.b.stores.keys()].filter(n => n !== 'tl-offline-choice').length, 1, 'the old copy is removed once the new one is in charge');
   d.offline(); for (const p of GAME_PAGES) await opens(w, p, NEW_ENGINE);
   assert.equal((await w.get('/' + listOf(SITE, 'GAMES')[0].needs[0], { navigate: false }).catch(() => ({ status: 0 }))).status, 0, 'the old engine is not kept');
 
   d = await device(SITE); d.online(NEW_GAME);
   w = d.b.worker(swSource(NEW_GAME)); await w.install(); await w.activate();
-  const k = listOf(NEW_GAME, 'GAMES').find(g => g.key === 'v2/games/kingslayer/');
+  const k = listOf(NEW_GAME, 'GAMES').find(g => g.key === 'games/kingslayer/');
   assert.deepEqual(d.log.slice().sort(), ['/' + k.key, '/' + k.needs[1]].sort());
 });
 
@@ -276,7 +280,7 @@ test('offline copy: the site moves on to a newer version while an update is bein
 test('offline copy: one switch for every game: off removes them all and keeps the libraries, on brings them all back, and an update keeps it as it was', async () => {
   const d = await device(SITE), { w } = d;
   const games = listOf(SITE, 'GAMES');
-  const savedFiles = async () => { const out = []; for (const [n, c] of d.b.stores) if (n !== 'tl-offline-choice') for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith('/v2/files/')) out.push(p.slice(1)); } return out.sort(); };
+  const savedFiles = async () => { const out = []; for (const [n, c] of d.b.stores) if (n !== 'tl-offline-choice') for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith('/files/')) out.push(p.slice(1)); } return out.sort(); };
   const all = [...new Set(games.flatMap(g => g.needs))].sort();
   assert.ok(games.length >= 11 && games.every(g => g.title && g.bytes > 0), 'every game has a name and a size');
   let [st] = await w.send({ t: 'tl-offline-status' });
@@ -288,12 +292,12 @@ test('offline copy: one switch for every game: off removes them all and keeps th
   assert.equal(st.on, false); assert.ok(st.coreSaved && st.games.every(g => !g.saved));
   assert.deepEqual(await savedFiles(), []);
   // online, opening a game does not save it
-  assert.equal((await w.get('/v2/games/kingslayer/')).status, 200);
+  assert.equal((await w.get('/games/kingslayer/')).status, 200);
   [st] = await w.send({ t: 'tl-offline-status' });
   assert.ok(st.games.every(g => !g.saved));
   d.offline();
-  assert.equal((await w.get('/v2/games/kingslayer/')).status, 503);
-  for (const u of ['/', '/v2/', '/offline/']) assert.equal((await w.get(u)).status, 200, u + ' is always kept');
+  assert.equal((await w.get('/games/kingslayer/')).status, 503);
+  for (const u of ['/', '/offline/']) assert.equal((await w.get(u)).status, 200, u + ' is always kept');
   // an update keeps it off, and downloads no game
   d.online(NEW_ENGINE);
   const w2 = d.b.worker(swSource(NEW_ENGINE)); await w2.install(); await w2.activate();
@@ -304,7 +308,7 @@ test('offline copy: one switch for every game: off removes them all and keeps th
   const real = d.net.fetch; d.net.fetch = async (i, o) => { if (String(i.url || i).includes('/engine-')) throw new TypeError('Failed to fetch'); return real(i, o); };
   const got = await w2.send({ t: 'tl-offline-choose', choice: { all: true } }), bad = got[got.length - 1];
   assert.ok(got.some(m => m.t === 'tl-offline-progress'), 'progress is reported');
-  assert.ok(bad.on && bad.failed.includes('v2/games/one-more/') && bad.games.every(g => !g.saved));
+  assert.ok(bad.on && bad.failed.includes('games/one-more/') && bad.games.every(g => !g.saved));
   d.net.fetch = real;
   const fixed = (await w2.send({ t: 'tl-offline-choose', choice: { all: true } })).pop();
   assert.equal(fixed.failed.length, 0);
@@ -319,7 +323,7 @@ test('Offline mode in the menu: one switch, which does what it says, leaves the 
   // the page and the worker talk through a message channel; this one hands each message over as the browser would
   class MessageChannel { constructor() { const a = this.port1 = { onmessage: null }; this.port2 = { postMessage: data => { if (a.onmessage) a.onmessage({ data }); } }; } }
   const active = { postMessage: (m, [port]) => { d.w.send(m).then(got => got.forEach(x => port.postMessage(x))); } };
-  const dom = new JSDOM(fs.readFileSync(path.join(SITE, 'v2/index.html'), 'utf8'), { url: ORIGIN + '/v2/#menu', runScripts: 'dangerously', beforeParse(w) {
+  const dom = new JSDOM(fs.readFileSync(path.join(SITE, 'index.html'), 'utf8'), { url: ORIGIN + '/#menu', runScripts: 'dangerously', beforeParse(w) {
     w.MessageChannel = MessageChannel; w.matchMedia = () => ({ matches: false, addEventListener() {} }); w.fetch = async () => { throw new w.TypeError('x'); }; w.__online = true;
     w.navigator.serviceWorker = { ready: Promise.resolve({ active }), register: async () => ({ update: async () => {} }), addEventListener() {} };
     Object.defineProperty(w.navigator, 'onLine', { get: () => w.__online });
@@ -337,5 +341,5 @@ test('Offline mode in the menu: one switch, which does what it says, leaves the 
     w.__online = true; w.dispatchEvent(new w.Event('online')); assert.equal(box.disabled, false);
     box.click(); await until(() => /^On \u00b7 [\d.]+ MB/.test(text()) && !box.disabled, 'on again'); assert.ok(box.checked);
   } finally { w.close(); }
-  d.offline(); await opens(d.w, '/v2/games/stackjack/', SITE);
+  d.offline(); await opens(d.w, '/games/stackjack/', SITE);
 });

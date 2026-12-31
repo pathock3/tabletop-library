@@ -1,6 +1,6 @@
-/* TL SHELF PROFILES: who is playing, on the /v2/ shelf (SPEC 3.5b). A button beside the Menu shows the name; it opens the
+/* TL SHELF PROFILES: who is playing, on the shelf (SPEC 3.5b). A button beside the Menu shows the name; it opens the
    list: tap a name to play as them, rename one, delete one, add one. Nobody is asked who they are when the shelf opens.
-   tools/build.js pastes this into the /v2/ library page only, after engine/profiles.js, sync/client.js and offline/menu.js.
+   tools/build.js pastes this into the library's page only, after engine/profiles.js, sync/client.js and offline/menu.js.
    The page's own catalogue (LIBRARY) gives the games' names. */
 (function () {
   'use strict';

@@ -164,7 +164,7 @@
   // ---- for the library's menu ----
   function status() {
     if (!st) return { linked: false };
-    return { linked: true, code: st.code, link: new URL(root + 'v2/index.html#sync=' + st.code, location.href).href, at: st.at || 0, err: st.err || '',
+    return { linked: true, code: st.code, link: new URL(root + '#sync=' + st.code, location.href).href, at: st.at || 0, err: st.err || '',
       waiting: Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).length, tooBig: st.skip.slice(), busy: !!busy };
   }
   function newCode() { var b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }

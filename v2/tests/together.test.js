@@ -33,7 +33,7 @@ const TOY = `
 
 const pages = [];
 function page(origin, hash, game, storage) {
-  const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: origin + '/v2/games/toy/index.html' + (hash || ''), runScripts: 'outside-only', pretendToBeVisual: true });
+  const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: origin + '/games/toy/index.html' + (hash || ''), runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
   online(w); for (const k in storage || {}) w.localStorage.setItem(k, storage[k]);
   ENGINE.forEach(code => w.eval(code));
@@ -233,7 +233,7 @@ const ENGINE_TOY = realtime => `
   });
   TL.run(EngineToy);`;
 function enginePage(origin, hash, realtime) {
-  const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: origin + '/v2/games/toy/index.html' + (hash || ''), runScripts: 'outside-only', pretendToBeVisual: true });
+  const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: origin + '/games/toy/index.html' + (hash || ''), runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
   online(w);
   w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
@@ -286,7 +286,7 @@ test('Play online: a main menu starts a game for two and makes its link in one g
   assert.equal(block(guest), 0, 'the guest is not kept waiting'); assert.equal(block(host), 0);
 });
 test('Play online is on the engine\'s own New game screen, for every game with two seats or more: it starts what is chosen there, and asks which seat is theirs', { skip, timeout: 60000 }, async () => {
-  const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://first.test/v2/games/toy/index.html', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window; pages.push(w); online(w);
+  const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://first.test/games/toy/index.html', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window; pages.push(w); online(w);
   w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }); w.HTMLElement.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
   APP.forEach(code => w.eval(code)); w.eval(ENGINE_TOY(false).replace('seats: { min: 1, max: 1 }', 'seats: { min: 1, max: 3 }'));
   await wait(() => w.document.querySelector('[data-a=online]'), 'the button'); assert.ok(w.document.querySelector('[data-k=kind] [data-v=bot]') && w.document.querySelector('[data-k=kind] [data-v=human]'), 'and people and computers at this screen'); click(w, '[data-a=online]');

@@ -38,7 +38,7 @@ async function page(id, saved, session) {
   const errors = [], vc = new JSDOM.VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented|parse CSS/.test(e.message)) errors.push(e.message + ' ' + (e.detail && e.detail.stack || '')); }); vc.on('error', (...a) => errors.push(a.join(' ')));
   let html = read(`v2/games/${id}/index.html`).replace(/TL\.run\((\w+)(?:, \{)?/, (t, g) => `window.APP = TL.run(window.GAME = ${g}, { reload: () => { window.RELOADED = true; }${/\{$/.test(t) ? ',' : ' }'}`).replace(/<script type="(text\/csv|application\/json)" id="([\w-]+)" src="([^"]+)"><\/script>/g, (t, type, n, src) => `<script type="${type}" id="${n}">${read(path.join('v2/games', id, src))}</script>`);
   html = html.replace(/<script src="([^"]+)"><\/script>/g, (t, src) => (/all\.js$/.test(src) ? engineFiles().map(f => 'v2/engine/' + f + '.js') : ['v2/games/' + id + '/' + src]).map(f => `<script>${read(f).replace(/<\/script/gi, '<\\/script')}</script>`).join('\n'));
-  const dom = new JSDOM.JSDOM(html, { url: 'https://library.test/v2/games/' + id + '/index.html', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
+  const dom = new JSDOM.JSDOM(html, { url: 'https://library.test/games/' + id + '/index.html', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
     w.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} }); w.scrollTo = () => {};
     w.HTMLCanvasElement.prototype.getContext = () => null;
     // (jsdom has no animations: these show nothing on the way but take their time, and one that fills forwards leaves its last look until it is cancelled, so the camera,

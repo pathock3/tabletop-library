@@ -15,7 +15,7 @@ test('sync server: answers "not set up" without its database, and leaves every o
   const page = await server(w, { ASSETS: { fetch: () => new Response('the page') } })('/games/x/');
   assert.equal(await page.text(), 'the page');
   // a file that is not there: "not found" is never kept, whatever the published cache rule for that folder says
-  const gone = await server(w, { ASSETS: { fetch: () => new Response('no', { status: 404, headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }) } })('/v2/files/engine-0123456789abcdef.js');
+  const gone = await server(w, { ASSETS: { fetch: () => new Response('no', { status: 404, headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }) } })('/files/engine-0123456789abcdef.js');
   assert.equal(gone.status, 404); assert.equal(gone.headers.get('Cache-Control'), 'no-store');
 });
 
@@ -29,7 +29,7 @@ test('sync: two devices share their saves, newer wins, and the save it replaced 
   assert.equal(ipad.S.status().waiting, 0);
   const code = ipad.S.status().code;
   assert.match(code, /^[A-Za-z0-9_-]{22}$/);
-  assert.match(ipad.S.status().link, /\/v2\/index\.html#sync=/);
+  assert.match(ipad.S.status().link, /^https:\/\/[^/]+\/#sync=/);
   assert.ok(!JSON.stringify(env.DB.raw.prepare('SELECT * FROM sync_codes').all()).includes(code), 'only a fingerprint of the code is stored');
   // the iPhone has an older game of its own and links up: the synced saves win, its own new ones go up
   const phone = device(net);
@@ -185,7 +185,7 @@ test('sync: every published page carries the device side, before the offline cop
   const os = require('os'), { execFileSync } = require('child_process');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tl-sync-'));
   execFileSync('node', [path.join(ROOT, 'tools', 'build.js'), dir], { stdio: 'ignore' });
-  for (const [rel, applies] of [['index.html', false], ['v2/index.html', true], ['offline/index.html', false], ['v2/games/one-more/index.html', false], ['v2/games/pokemon-roll/index.html', false]]) {
+  for (const [rel, applies] of [['index.html', true], ['offline/index.html', false], ['games/one-more/index.html', false], ['games/pokemon-roll/index.html', false]]) {
     const html = fs.readFileSync(path.join(dir, rel), 'utf8');
     const i = html.indexOf('<script data-from="engine/sync/client.js">'), j = html.indexOf('<script data-from="engine/offline/register.js">');
     assert.ok(i > 0 && j > i, rel);
@@ -203,10 +203,10 @@ test('sync panel: opening a sync link asks, then confirms what came over; a link
   const w = await loadWorker(), net = server(w, { DB: d1() });
   const ipad = device(net); ipad.ls.setItem('tl2-one-more-game', 'round 5'); ipad.ls.setItem('tl2-stackjack-game', 'x'); await ipad.S.start();
   const link = ipad.S.status().link, code = ipad.S.status().code;
-  const src = f => '<script>' + fs.readFileSync(path.join(ROOT, 'v2/engine', f), 'utf8').replace("'__ROOT__'", '"../"').replace('apply = __APPLY__', 'apply = true').replace('first = __FIRST__', 'first = false') + '</script>';
+  const src = f => '<script>' + fs.readFileSync(path.join(ROOT, 'v2/engine', f), 'utf8').replace("'__ROOT__'", '"./"').replace('apply = __APPLY__', 'apply = true').replace('first = __FIRST__', 'first = false') + '</script>';
   const html = '<!doctype html><body><script>const LIBRARY = { games: [{ id: "one-more", title: "One More…" }, { id: "stackjack", title: "Stackjack" }] };</script>' + ['profiles.js', 'sync/client.js', 'offline/menu.js', 'offline/sync-panel.js'].map(src).join('') + '</body>';
   const open = async (hash, saves) => {
-    const dom = new JSDOM(html, { url: ORIGIN + '/v2/' + (hash || '#menu'), runScripts: 'dangerously', beforeParse(win) { win.fetch = (u, i) => net(u, i); win.Element.prototype.scrollIntoView = () => {}; for (const [k, v] of Object.entries(saves || {})) win.localStorage.setItem(k, v); } });
+    const dom = new JSDOM(html, { url: ORIGIN + '/' + (hash || '#menu'), runScripts: 'dangerously', beforeParse(win) { win.fetch = (u, i) => net(u, i); win.Element.prototype.scrollIntoView = () => {}; for (const [k, v] of Object.entries(saves || {})) win.localStorage.setItem(k, v); } });
     const d = dom.window.document, tick = () => new Promise(r => setTimeout(r, 30));
     await tick();
     return { dom, d, tick, box: () => d.getElementById('sync'), text: () => d.getElementById('sync').textContent, tap: async a => { d.querySelector('#sync [data-a=' + a + ']').click(); await tick(); await tick(); } };

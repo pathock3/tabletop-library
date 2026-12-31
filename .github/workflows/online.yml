@@ -1,5 +1,5 @@
 name: online
-# Two real browsers play a /v2/ game together through the game server (v2/tools/online-check.js) whenever the engine changes:
+# Two real browsers play a game together through the game server (v2/tools/online-check.js) whenever the engine changes:
 # on a copy of the site and its Worker that runs here. Started by hand with a site's address, it checks that site instead.
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
         run: |
           node tools/build.js _site
           (npx wrangler dev --local --port 8787 > wrangler.log 2>&1 &)
-          for i in $(seq 40); do curl -sf http://localhost:8787/v2/ > /dev/null && break; sleep 1; done
+          for i in $(seq 40); do curl -sf http://localhost:8787/ > /dev/null && break; sleep 1; done
       - run: node v2/tools/online-check.js "${SITE:-http://localhost:8787/}" shots
       - if: failure()
         run: tail -40 wrangler.log || true

@@ -191,7 +191,7 @@ export default {
     }
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
     // Only an address with no published file gets here (the files are answered before this code runs). The answer must
-    // never be kept: a page can ask for a brand-new engine file (v2/files/) from a place that does not have the new
+    // never be kept: a page can ask for a brand-new engine file (files/) from a place that does not have the new
     // version yet, and _headers would have a browser keep even that "not found" for a year.
     const res = await env.ASSETS.fetch(request);
     if (res.status !== 404) return res;
