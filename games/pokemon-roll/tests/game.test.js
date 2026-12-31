@@ -13,7 +13,7 @@ const { PokemonRollGame: G, GAME_DATA: D } = L;
 
 const plain = x => JSON.parse(JSON.stringify(x));
 const LV = ['easy', 'normal', 'master'];
-const starts = (t, who) => { D.rules.starts = who; t.after(() => { D.rules.starts = 'random'; }); };          // against a trainer it is luck who puts down the first card: here always one of the two, for the length of one test
+const starts = (t, who) => { D.rules.starts = who; t.after(() => { D.rules.starts = 'random'; }); };          // it is luck who puts down the first card: here always one of the two, for the length of one test
 
 function theirs(s) { for (let k = 0; k < 200; k++) { const r = TL.apply(G, s, 0, { move: 'their' }); if (!r.ok) return s; s = r.state; } throw new Error('their turn did not end'); }
 
@@ -138,12 +138,19 @@ test('a lone card with one place to go goes down by itself, unless you just took
 // Patrick's game of December 26, 2026, which stopped with an error: on the way to a battle the camera still showed a copy of the map while the battle was drawn again
 const HIS = [{ t: 'go', node: 'L2' }, 'their', { t: 'place', side: 0, uid: 1, join: 0 }, { t: 'ready' }, { t: 'rollseen' }, { t: 'reroll', side: 0, all: true }, { t: 'assign', side: 0, uid: 2, die: 0 }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: '_go' }, { t: 'next' }, { t: 'reroll', side: 0, all: true }, { t: '_autoassign' }, { t: 'unassign', side: 0, uid: 2 }, { t: '_go' }, { t: 'next' }, { t: 'take', i: 0 }];
 
-test('fair Undo: what you have seen stands (a wild card, your dice, a round played), and Fight! may be taken back until you roll', () => {
+test('fair Undo: what you have seen stands (a wild card, your dice, a round played), and Fight! may be taken back until you roll', t => { starts(t, 'them');
   const step = (s, a) => { const r = TL.apply(G, s, 0, typeof a === 'string' ? { move: a } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); return [r.state, G.undoStops(s, r.state, () => false)]; }, said = {};
   let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } });
   for (const a of HIS) { const [t, stop] = step(s, a), k = a.t || a; (said[k] = said[k] || new Set()).add(!!stop); s = t; }
   const is = (k, v) => assert.deepEqual([...said[k]], [v], k);
   is('go', false); is('their', true); is('place', false); is('ready', false); is('rollseen', true); is('reroll', true); is('assign', false); is('unassign', false); is('_autoassign', false); is('_go', true);
+});
+
+test('a wild fight, when you go first: nothing of theirs comes out before your card; and a fight saved before that says nothing about who started, and goes on as it began', t => {
+  const act = (s, a) => { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); return r.state; }, go = { t: 'go', node: 'L2' }, new1 = () => TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } });
+  starts(t, 'you'); let s = act(new1(), go); assert.equal(s.g.battle.pl.side, 0); assert.match(G.banner(G.viewFor(s, 0)), /^You go first!/); assert.ok(!TL.apply(G, s, 0, { move: 'their' }).ok); assert.ok(!TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'ready' } } }).ok, 'nobody to fight yet');
+  s = act(s, { t: 'place', side: 0, uid: s.g.battle.hand[0][0], at: 0 }); assert.equal(s.g.battle.pl.side, 1); s = act(s, 'their'); assert.deepEqual(s.g.battle.placed, [1, 1]); assert.ok(!L.Engine.unmatched(s.g.battle), 'across from yours'); s = act(s, { t: 'ready' }); assert.equal(s.g.battle.stage, 'assign');
+  D.rules.starts = 'them'; let old = act(new1(), go); delete old.g.battle.starts; D.rules.starts = 'you'; old = G.decode(plain(G.encode(old))); old = act(old, 'their'); old = act(old, { t: 'place', side: 0, uid: old.g.battle.hand[0][0], join: 0 }); old = act(old, { t: 'ready' }); assert.equal(old.g.battle.stage, 'assign');
 });
 
 test('saves from earlier in December 2026 (the original game\'s own state, up to five of them) come over as they are', () => {
@@ -220,7 +227,8 @@ test('its table, and the engine moves its buttons use', () => {
   assert.equal(TL.apply(G, s, 0, { move: 'keepgoing' }).ok, false, 'Keep playing only once Champion');
 });
 
-const his = n => { let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } }); for (const a of HIS.slice(0, n)) { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; } return s; };
+// (his game is from before it was luck who starts in the wild: they did)
+const his = n => { const was = D.rules.starts; D.rules.starts = 'them'; let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } }); for (const a of HIS.slice(0, n)) { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; } D.rules.starts = was; return s; };
 // that game as it stood after n of its moves, on the real page, carried on with
 async function onPage(n, state) {
   const save = { app: 1, version: G.version, game: 'pokemon-roll-t1-abc', players: [{ kind: 'human', name: 'You' }], state: G.encode(state || his(n)) };

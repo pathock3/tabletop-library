@@ -7,7 +7,7 @@ const { read } = require('../../../tests/helpers');
 for (const f of ['data', 'rules', 'bots']) vm.runInThisContext(read(`games/pokemon-roll/${f}.js`), { filename: `games/pokemon-roll/${f}.js` });
 const { GAME_DATA: D, Engine: E, Bots: B } = vm.runInThisContext('({ GAME_DATA, Engine, Bots })');
 
-// against a trainer it is luck who puts down the first card: here always one of the two, for the length of one test
+// it is luck who puts down the first card: here always one of the two, for the length of one test
 const starts = (t, who) => { D.rules.starts = who; t.after(() => { D.rules.starts = 'random'; }); };
 const idOf = n => { const c = E.CARDS[n] || Object.values(E.CARDS).find(x => x.name === n); assert.ok(c, 'there is a ' + n); return c.id; };
 const PLAIN = 'Lickitung';          // (its ability only changes heals on itself, so it does nothing in these fights)
@@ -127,8 +127,8 @@ for (const k of Object.keys(abilities)) {
 }
 
 // ---- the order Pokémon are put down in, and the order a team comes out in ----
-// they one, you two, they two, you two … and whoever is left the last one
-const draft = n => { const l = [1]; for (let sd = 0; l.length < 2 * n; sd = 1 - sd) l.push(...[sd, sd].slice(0, 2 * n - l.length)); return l.join(''); };
+// whoever starts one, the other side two, then two and two … and whoever is left the last one
+const draft = (n, one = 1) => { const l = [one]; for (let sd = 1 - one; l.length < 2 * n; sd = 1 - sd) l.push(...[sd, sd].slice(0, 2 * n - l.length)); return l.join(''); };
 const team = (s, n) => { const pool = Object.values(E.CARDS).filter(c => c.loc && !c.legend && c.level >= 3); for (let k = 0; s.coll.length < n; k++) { const c = pool[E.ri(s, pool.length)]; if (!s.coll.some(x => x.id === c.id)) s.coll.push({ uid: s.nextUid++, id: c.id, sh: 0 }); } };
 const theirs = s => { for (let k = 0; k < 30 && s.battle && s.battle.stage === 'place' && s.battle.pl.side === 1; k++) { const r = E.apply(s, B.step(s, s.ai)); assert.ok(r.ok, r.error); } };
 const strength = x => E.CARDS[x.id].level * 2 + (x.sh ? 1 : 0), rising = l => l.every((x, i) => !i || strength(l[i - 1]) <= strength(x));
@@ -162,23 +162,23 @@ test('one wild Pokémon at a time at first; one more after Brock, after Misty or
   }
 });
 
-test('against wild Pokémon: they one, you two, they two, you two …, and you may only stop when both sides are equal', () => {
-  const lens = new Set();
-  for (let seed = 1; seed <= 70; seed++) for (const node of ['L1']) {
+test('against wild Pokémon: it is luck who starts; they one, you two, they two, you two …, or the same with the sides changed; and you may only stop when both sides are equal (Patrick, December 31, 2026)', () => {
+  const lens = [new Set(), new Set()], began = [0, 0];
+  for (let seed = 1; seed <= 140; seed++) for (const node of ['L1']) {
     const s = E.newGame({ seed, starter: 'pikachu', ai: ['easy', 'normal', 'master'][seed % 3] }), dice = 1 + seed % 4; if (s.phase === 'start') E.chooseStarter(s, D.starters[0].key); team(s, 6); const real = D.rules.wildMore; let k = 1; for (const g of real) if (k < dice) { s.done[g[0]] = 1; k++; }
-    let r = E.apply(s, { t: 'go', node }); assert.ok(r.ok, r.error); const b = s.battle, cap = b.cap; theirs(s); const stop = 1 + E.ri(s, cap + 1);
+    let r = E.apply(s, { t: 'go', node }); assert.ok(r.ok, r.error); const b = s.battle, cap = b.cap, one = b.starts; began[one]++; assert.equal(b.pl.side, one); assert.equal(b.hand[1].length, one, 'none is drawn before you have put yours down'); theirs(s); const stop = 1 + E.ri(s, cap + 1);
     for (let guard = 0; guard < 60 && b.stage === 'place'; guard++) {
-      const [mine, them] = b.placed, seq = order(b); assert.ok(draft(cap).startsWith(seq), seed + ': ' + seq + ' of ' + draft(cap));
-      const next = draft(cap)[seq.length], put = B.placement(s, 0, 'normal'), can = { put: E.slotsFor(b, 0).length > 0 && b.hand[0].length > 0 && !!put && (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, put).ok; })(), draw: (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, { t: 'drawwild' }).ok; })(), fight: (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, { t: 'ready' }).ok; })() };
-      if (!b.pl.fix) { assert.equal(can.put, next === '0', seed + ' ' + seq + ': yours only in your turn'); assert.equal(can.draw, next === '1', seed + ' ' + seq + ': the deck only in theirs'); if (mine !== them) assert.ok(!can.fight); else if (!E.unmatched(b)) assert.ok(can.fight); }
+      const [mine, them] = b.placed, seq = order(b); assert.ok(draft(cap, one).startsWith(seq), seed + ': ' + seq + ' of ' + draft(cap, one));
+      const next = draft(cap, one)[seq.length], put = B.placement(s, 0, 'normal'), can = { put: E.slotsFor(b, 0).length > 0 && b.hand[0].length > 0 && !!put && (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, put).ok; })(), draw: (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, { t: 'drawwild' }).ok; })(), fight: (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, { t: 'ready' }).ok; })() };
+      if (!b.pl.fix) { assert.equal(can.put, next === '0', seed + ' ' + seq + ': yours only in your turn'); assert.equal(can.draw, next === '1', seed + ' ' + seq + ': the deck only in theirs'); if (mine !== them || !mine) assert.ok(!can.fight); else if (!E.unmatched(b)) assert.ok(can.fight); }
       if (E.ri(s, 6) === 0) { const f = b.units.find(u => u.side === 0 && !u.ko && b.fresh.includes(u.uid)); if (f) { assert.ok(E.apply(s, { t: 'pickup', uid: f.uid }).ok); continue; } }          // (taking the latest one back changes nothing about whose turn it is)
       if (b.pl.fix || (E.unmatched(b) && !next)) { const u = b.units.find(x => x.side === 0 && !x.ko && b.cols[E.colIdx(b, x.uid)][1] == null), to = b.cols.findIndex(c => c[1] != null && c[0] == null); r = E.apply(s, { t: 'rearrange', side: 0, uid: u.uid, join: to }); assert.ok(r.ok, r.error); if (b.pl.fix) E.apply(s, { t: 'ready' }); continue; }
-      if (can.fight && (mine >= stop || !next)) { E.apply(s, { t: 'ready' }); lens.add(seq.length / 2); break; }
+      if (can.fight && (mine >= stop || !next)) { E.apply(s, { t: 'ready' }); lens[one].add(seq.length / 2); break; }
       r = E.apply(s, next === '1' ? { t: 'drawwild' } : put); assert.ok(r.ok, r.error); theirs(s);
     }
     assert.notEqual(b.stage, 'place');
   }
-  assert.deepEqual([...lens].sort(), [1, 2, 3, 4]);
+  for (const l of lens) assert.deepEqual([...l].sort(), [1, 2, 3, 4], 'fights of every size, whoever starts'); assert.ok(Math.min(...began) > 45, 'as often you as they: ' + began);
 });
 
 test('Bill and the Dojo: three against three; all of theirs come out first, you put down three, and nobody follows', t => { starts(t, 'them');

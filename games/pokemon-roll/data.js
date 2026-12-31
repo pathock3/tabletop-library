@@ -22,7 +22,7 @@ const GAME_DATA = {
     moveOrder: 'roll',          // V4: the sheet's columns are "Roll of 6" ... "Roll of 1": a card's move for a roll is read straight from that column (a blank does nothing). (older layouts: 'top', 'sheet')
     colorBonus: 1,              // a die the colour of the move's element adds this to the move (coloured dice come from gym leaders: both sides use the leader's colour in that fight, and you keep it)
     baseRerolls: 1,             // every side may throw one die again each round (cards add more); Easy never uses it
-    starts: 'random',                     // who puts down the first card against a trainer: 'random' (Patrick, December 31, 2026), 'them' (as it was) or 'you'; a wild Pokémon always comes first
+    starts: 'random',                     // who puts down the first card, against a trainer and against wild Pokémon: 'random' (Patrick, December 31, 2026), 'them' (as it was) or 'you'
     firstPlaceCount: 1, placeCount: 2,   // the first player puts down one card, then both put down two at a time
   },
   // the computer's three levels: Master is the best play we can build; Normal is Master without the reroll; Easy is pure chance. All of them use their cards' abilities.

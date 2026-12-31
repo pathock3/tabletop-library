@@ -335,12 +335,12 @@ const Engine = (() => {
     if (opt.cap0 != null) { b.cap0 = opt.cap0; b.sendLeft = Math.max(0, opt.cap0 - (b.nOut || 0)); }          // you may use as many Pokémon in all as the leader has; the ones past those on the field are the replacements you may still send
     if (opt.fixed) { b.fcols = true; b.grow = opt.fixed; }          // the table starts empty: every card goes across from another or starts a column at either end, up to this many (Patrick, December 30, 2026); once the fight starts they are fixed
     if (opt.bill) { b.bill = opt.bill.slice(); b.isBill = true; }
-    if (opt.wild) wildDraw(s, b, 1).forEach(i => addHand(b, 1, i));            // the first wild card comes up
+    if (opt.wild) { b.starts = whoStarts(s); if (b.starts) wildDraw(s, b, 1).forEach(i => addHand(b, 1, i)); else b.pl.side = 0; }            // the first wild card comes up, or you put one down first
     return b;
   }
 
   // ---------------------------------------------------------------- placing the cards
-  // against a trainer it is luck who puts down the first card (b.starts: 0 you, 1 they; kept with the fight). Whoever does puts down one, the other two, and so on: the two sides change places completely
+  // it is luck who puts down the first card, against a trainer and against wild Pokémon (b.starts: 0 you, 1 they; kept with the fight). Whoever does puts down one, the other two, and so on: the two sides change places completely
   const whoStarted = b => (b.starts === 0 ? 0 : 1);          // (a fight from before that day: they did)
   const whoStarts = s => (R.starts === 'random' ? ri(s, 2) : R.starts === 'you' ? 0 : 1);
   // a new column may be started while there are fewer columns than cards in play (each side's next card counts)
@@ -401,12 +401,12 @@ const Engine = (() => {
   function afterPlace(s, side) {
     const b = s.battle;
     if (b.mode === 'wild') {
-      // the order is the same as against a trainer: they put one down, you two, they two, you two ... and whoever is left puts down the last one. You may stop whenever the two sides are equal, which cuts a pair in half:
-      // after an odd number each it is your card or Fight! (never the deck), after an even number each it is theirs (tap the deck) or Fight! (never another of yours)
+      // the order is the same as against a trainer: whoever starts puts one down, the other side two, then two and two ... and whoever is left puts down the last one. You may stop whenever the two sides are equal, which cuts a pair in half:
+      // when they started, after an odd number each it is your card or Fight! (never the deck), after an even number each it is theirs (tap the deck) or Fight! (never another of yours); when you started, the other way round
       if (b.placed[0] < b.placed[1] && b.hand[0].length) { b.pl = { side: 0, left: 1, optional: false }; return; }          // you answer theirs
       if (b.placed[1] < b.placed[0]) { const w = wildLeft(s, b) > 0 ? wildDraw(s, b, 1) : []; if (w.length) { addHand(b, 1, w[0]); b.pl = { side: 1, left: 1 }; } else confirmPlace(s); return; }        // they answer yours
       if (!canExpand(s)) { confirmPlace(s); return; }
-      b.pl = { side: 0, left: 1, optional: true }; if (b.placed[0] % 2 === 0) b.pl.canDraw = true;
+      b.pl = { side: 0, left: 1, optional: true }; if (b.placed[0] % 2 !== whoStarted(b)) b.pl.canDraw = true;
       return;
     }
     if (b.placed[0] >= b.need[0] && b.placed[1] >= b.need[1]) { confirmPlace(s); return; }

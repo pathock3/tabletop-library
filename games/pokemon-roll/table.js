@@ -365,7 +365,7 @@ const PokemonRollTable = (() => {
   // ---- what is said, and the buttons that go with it ----
   function said(t, S) {
     const { b, g, n, p, assign, placing, wild } = S, v = t.v, hard = b.sudden ? 'SUDDEN DEATH · ' : '', opt = S.mine && b.pl.optional, name = uid => '**' + nameOf(b, uid) + '**', blink = w => text(w, 'rollhint'), B = (w, look, run, o) => btn(w, look, Object.assign({ run, key: w }, o));
-    if (placing) return [hard + (S.mine && b.mode === 'wild' && b.fcols && E.unmatched(b) && (b.pl.fix || opt) ? 'Everyone needs an opponent' : S.mine ? (v.psel != null && S.sel == null ? 'Tap a spot or another card of yours to move it, or drag it back to your hand' : S.sel != null ? 'Tap a spot' : opt ? (b.pl.canDraw ? 'They go next: tap the deck, or Fight!' : b.mode === 'wild' && E.canExpand(g) ? 'Another card, or Fight!' : E.living(b, 0).some(u => E.movable(b, u)) ? 'Drag your cards to rearrange · Fight! when you are happy' : 'The matchups are set. Fight!') : b.starts === 0 && !b.firstChosen ? '**You go first!** Pick a Pokémon from your hand' : '**Your turn!** Pick a Pokémon from your hand') : b.starts === 1 && !b.firstChosen ? `**${n.name} goes first!**` : 'Their turn…')];
+    if (placing) return [hard + (S.mine && b.mode === 'wild' && b.fcols && E.unmatched(b) && (b.pl.fix || opt) ? 'Everyone needs an opponent' : S.mine ? (v.psel != null && S.sel == null ? 'Tap a spot or another card of yours to move it, or drag it back to your hand' : S.sel != null ? 'Tap a spot' : opt ? (b.pl.canDraw ? 'They go next: tap the deck, or Fight!' : b.mode === 'wild' && E.canExpand(g) ? 'Another card, or Fight!' : E.living(b, 0).some(u => E.movable(b, u)) ? 'Drag your cards to rearrange · Fight! when you are happy' : 'The matchups are set. Fight!') : b.starts === 0 && !b.firstChosen ? '**You go first!** Pick a Pokémon from your hand' : '**Your turn!** Pick a Pokémon from your hand') : b.starts === 1 && !b.firstChosen ? `**${goesFirst(b, n)}**` : 'Their turn…')];
     if (b.stage === 'match' && b.mt) return b.mt.side === 0 ? [S.msel != null ? 'Tap the empty spot to slide there' : 'Cards with no opponent may slide next to a lone enemy. Tap one.', B('Stay put', 'btn alt', t => act(t, { t: 'matchpass', side: 0 }))] : ['They are choosing where to slide…'];
     if (assign && v.returning) return ['Tap the Pokémon to return', B('Cancel', 'btn alt', t => { t.v.returning = false; })];
     if (assign && v.slide) return ['Slide a neighbour over to face the opponent? Tap it.', B('Leave it empty', 'btn alt', t => { const s = t.v.slide; t.v.slide = null; act(t, { t: 'recall', uid: s.uid }); })];
@@ -409,8 +409,9 @@ const PokemonRollTable = (() => {
     return hd.map((x, i) => [x, i]).sort((x, y) => (lk[x[1]] ? 1 : 0) - (lk[y[1]] ? 1 : 0) || y[0] - x[0] || x[1] - y[1]).map(([x, i]) => { const free = S.assign && !S.rolling && !fx[i];
       return die(x, (v.die === i ? ' sel' : '') + (used.has(i) ? ' used' : ''), Object.assign({ key: 'die' + i }, free ? { piece: used.has(i) ? undefined : 'die#' + (i + 1), run: t => { if (t.v.tweak != null) { const uid = t.v.tweak; t.v.tweak = null; act(t, { t: 'tweak', side: 0, uid, die: i }); } else t.v.die = t.v.die === i ? null : i; } } : null)); });
   }
-  // against a trainer it is luck who puts down the first card: said across the table as the fight begins, and beside it until that card is down (Patrick, December 31, 2026)
-  const starter = (t, b, n) => (t.marked('starts') ? box('starts' + (b.starts ? ' foes' : ''), [draw('ball', false), b.starts ? n.name + ' goes first!' : 'You go first!'], { key: 'starts', enter: { ms: 420, delay: 620, ease: 'cubic-bezier(.2,1.4,.4,1)', keys: [{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }] } }) : null);
+  // it is luck who puts down the first card, against a trainer or in the wild: said across the table as the fight begins, and beside it until that card is down (Patrick, December 31, 2026). In the wild, where you go again and again, for a shorter while
+  const goesFirst = (b, n) => (b.mode === 'wild' ? 'They go first!' : n.name + ' goes first!'), signFor = b => (b.mode === 'wild' ? 1700 : 2300);
+  const starter = (t, b, n) => (t.marked('starts') ? box('starts' + (b.starts ? ' foes' : ''), [draw('ball', false), b.starts ? goesFirst(b, n) : 'You go first!'], { key: 'starts', enter: { ms: 420, delay: 620, ease: 'cubic-bezier(.2,1.4,.4,1)', keys: [{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }] } }) : null);
   const yours = (b, ci) => (b.cols[ci] && b.cols[ci][0] != null ? E.U(b, b.cols[ci][0]) : null);
   const first = t => t.toast('Pick a Pokémon from your hand first, or drag it here.');
   // how many against how many: as many as there will be columns (against wild Pokémon you may stop sooner)
@@ -711,7 +712,7 @@ const PokemonRollTable = (() => {
       return Object.assign(sheet([box('one', card(c, { cw: biggest(t, 130, 760), big: true, anim: 'loop', fresh: true, at: 'zoom' + c.uid, key: 'zoom' + c.uid })), x.only ? null : box('hnav', [btn('◀', 'ib', { run: t => step(t, -1) }), close('Close', 'btn'), btn('▶', 'ib', { run: t => step(t, 1) })])]), x.only ? null : { swipe: step });
     },
     help: t => sheet(panel([h2('How to play'),
-      ...[[['10', '4.2'].map((id, i) => [i ? box('vs', 'VS') : null, pic(mon(id, 0), 'pix h64')]), 'Put your Pokémon down', 'Wild Pokémon come out first; against a trainer it is luck who starts. One card goes down, then the other side puts down two, and so on; whoever is left puts down the last one. Each card goes across from another, or beside them to start a new column. Against wild Pokémon you may stop earlier. In the end each of your cards faces one of theirs.'],
+      ...[[['10', '4.2'].map((id, i) => [i ? box('vs', 'VS') : null, pic(mon(id, 0), 'pix h64')]), 'Put your Pokémon down', 'It is luck who starts, you or they. One card goes down, then the other side puts down two, and so on; whoever is left puts down the last one. Each card goes across from another, or beside them to start a new column. Against wild Pokémon you may stop earlier. In the end each of your cards faces one of theirs.'],
         [[3, 6, 1].map(n => die(n)).concat(box('arrow', '➜'), box('hs hsd', [pic(mon('4.2', 0), 'pix h64'), die(6, ' small')])), 'Roll the dice and give them out', 'Each number is a different move on the card. Then tap the side bar to play the round.'],
         [['L1', 'B1', 'B2'].map((id, i) => [i ? box('arrow', '➜') : null, box('hmap', draw('scene', node(id)))]), 'Win cards and beat the gym leaders', 'Collect Pokémon, earn badges, and beat Lance to become Champion.']]
         .map(([show, head, words], i) => box('hstep', [box('hn', String(i + 1)), box('hvis', box('hv', show)), box('ht', [box('b', head), box('words', words)])])), close('Done', 'btn')], 'hbox howto')),
@@ -834,7 +835,8 @@ const PokemonRollTable = (() => {
 
   // ---------------- what the engine asks for ----------------
   const TIPS = {
-    placeFirst: 'You go first this time! Against a trainer it is luck who does. Pick a Pokémon, then tap the spot on the table. They put down two after that, then you two, and so on.',
+    placeFirst: 'You go first this time! It is luck who does. Pick a Pokémon, then tap the spot on the table. They put down two after that, then you two, and so on.',
+    placeWildFirst: 'You go first this time! It is luck who does. Pick a Pokémon, then tap the spot on the table, and a wild one comes out to face it. While there is room the fight can grow: tap the deck and they put down another, then you two, they two, and so on. Press Fight! to stop there.',
     placeGym: 'They put a card down. Pick one of your Pokémon, then tap where it goes: across from theirs, or to the left or right to start a new column. The rest of your Pokémon wait in reserve and step in when one is knocked out.',
     place: 'They put a card down. Pick one of your Pokémon, then tap where it goes: across from theirs, or to the left or right to start a new column. While there is room the fight can grow: you put down another, they put down two, you two, and so on. Press Fight! to stop there.',
     dice: 'Everyone rolls one die per card. Tap a die, then tap the card that should use it (or drag it). Give out the dice you like, then 🔄 throws the rest again together, once a round (some Pokémon give you more): after the last one they stay as they land. Each card does something different on each number: the rows on the card show what.',
@@ -872,7 +874,7 @@ const PokemonRollTable = (() => {
       if (a.t === 'go') { const { n, deal, from } = v; Object.assign(v, vars(), { n, deal, from }); }
       if (a.t === 'place') v.noAuto = false; if (a.t === 'pickup') v.noAuto = true;
       if (['place', 'pickup', 'rearrange', 'ready', 'drawwild', 'matchslide', 'matchpass'].includes(a.t) || mv.move === 'their') { if (a.t !== 'rearrange') v.sel = null; v.psel = v.msel = null; }
-      if (a.t === 'go' && b && b.starts != null) t.mark('starts', '', 2300);
+      if (a.t === 'go' && b && b.starts != null) t.mark('starts', '', signFor(b));
       record(g); if (!b) { v.play = null; if (was) t.steps(null); }
       if (a.t === 'next') v.die = null;
       if (a.t === '_go') start(t);
@@ -907,8 +909,8 @@ const PokemonRollTable = (() => {
       if (s) return { key: s.key + s.shown, ms: s.ms, run: t => { t.v.seq = { key: s.key, shown: s.shown + 1 }; } };
       if (v.show != null) return { key: 'show' + v.show, ms: v.show ? 190 : 120, run: t => { t.v.show = reveal(t, g).left ? t.v.show + 1 : null; } };
       if (!b || !t.drives) return null;
-      if (theirs(b)) return { key: 'their' + v.n, ms: b.starts === 1 && !b.firstChosen ? 2300 : 650, move: { move: 'their' } };
-      const q = lone(t, b); if (q && q.spot) return { key: 'lone' + v.n, ms: 450, run: t => act(t, Object.assign({ t: 'place', side: 0, uid: q.k }, q.spot)) };
+      if (theirs(b)) return { key: 'their' + v.n, ms: b.starts === 1 && !b.firstChosen ? signFor(b) : 650, move: { move: 'their' } };
+      const q = lone(t, b); if (q && q.spot) return { key: 'lone' + v.n, ms: b.starts === 0 && !b.firstChosen ? signFor(b) : 450, run: t => act(t, Object.assign({ t: 'place', side: 0, uid: q.k }, q.spot)) };
       if (b.stage === 'resolved' && !v.play && !t.tip && !E.hauntAsk(b) && !(b.fzAsk && b.fzAsk.length)) return { key: 'next' + v.n, ms: v.read ? 40 : 1300, run: t => act(t, { t: 'next' }) };
       return null;
     },
@@ -931,7 +933,7 @@ const PokemonRollTable = (() => {
     tip(t) {
       const v = t.v, g = t.view.g, b = g && g.battle, q = k => ({ key: k, text: TIPS[k] }); if (v.play) return []; if (t.tip) return [q(t.tip)]; if (!b || !v.due || v.play || theirs(b) || t.marked('drawn') || v.sig) return []; const l = lone(t, b); if (l && l.spot) return [];
       if (v.due === 'round') return [q(b.out === 'hero' || b.out === 'gm' ? 'end' : 'roll')];
-      return [b.node === 'V_bill' && 'bill', b.units.some(u => u.sh) && 'shiny', b.stage === 'place' && b.pl && !b.isBill && !t.marked('starts') && (b.mode === 'wild' ? 'place' : b.starts === 0 && !b.firstChosen ? 'placeFirst' : 'placeGym'), v.due === 'dice' && b.stage === 'assign' && 'dice'].filter(Boolean).map(q);
+      return [b.node === 'V_bill' && 'bill', b.units.some(u => u.sh) && 'shiny', b.stage === 'place' && b.pl && !b.isBill && !t.marked('starts') && (b.starts === 0 && !b.firstChosen ? (b.mode === 'wild' ? 'placeWildFirst' : 'placeFirst') : b.mode !== 'wild' ? 'placeGym' : b.placed[0] < b.placed[1] && 'place'), v.due === 'dice' && b.stage === 'assign' && 'dice'].filter(Boolean).map(q);
     },
     tipNote: (t, q) => oakSays(who('OAK'), 'Professor Oak', q.text, { do: 'seen', also: t => { t.v.due = null; } }),
     drawn(t) { const g = t.view && t.view.g; if (!g || !g.coll) return; dexUp(g); if (g.phase === 'battle') t.v.stood = { turn: g.turn, youat: t.at('youat'), foeat: t.at('foeat') }; if (g.phase === 'map') note1('trainers-seen', D.nodes.filter(n => slotOf(n) && shown(g)(n) && !secret(g, n)).map(n => n.id)); },

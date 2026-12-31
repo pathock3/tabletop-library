@@ -408,7 +408,7 @@ const PokemonRollGame = (() => {
       'Choose your partner: the only Pokémon that levels up and evolves with you. Every other card stays as it is.',
       'On the map, tap a place to fight the wild Pokémon there, or a gym leader to challenge them. Win a wild fight and you catch one of the cards you beat.',
       'Put your Pokémon down: drag a card from your hand into a column. Each of your cards faces one of theirs.',
-      'Wild Pokémon come out first. Against a trainer it is luck who puts down the first card: that side puts down one, the other side two, and so on.',
+      'It is luck who puts down the first card, you or they: that side puts down one, the other side two, and so on. Against wild Pokémon you may stop whenever both sides are equal.',
       'Roll! Then drag each die onto a card: each number is a different move on the card (the six boxes). 🔄 Reroll throws the dice you have not given out again, once a round.',
       'Fight! plays the round in steps: the heals, if there are any, then your attacks, then theirs. Tap to go from one to the next, also before it is over. An ability that does something says so on its card. Everyone attacks at the same time, so a card at 0 still gets its attack in. Within all that, things happen from left to right. The card that brings a Pokémon to 0 health knocks it out. It falls when the round ends.',
       'Win by knocking out every card on their side. Each gym leader you beat gives you a badge, and some let you face more wild Pokémon at a time. Beat the Elite Four and the last opponent to become Champion.',
@@ -426,7 +426,7 @@ const PokemonRollGame = (() => {
       const out = [];
       if (b.node === 'V_bill') out.push('bill');
       if (b.units.some(u => u.sh && !u.ko)) out.push('shiny');
-      if (b.stage === 'place' && b.pl && b.pl.side === 0 && !b.isBill) out.push(b.mode === 'wild' ? 'place' : 'placeGym');
+      if (b.stage === 'place' && b.pl && b.pl.side === 0 && !b.isBill && (b.mode !== 'wild' || b.placed[0] < b.placed[1])) out.push(b.mode === 'wild' ? 'place' : 'placeGym');
       if (b.stage === 'assign' && !waits(s)) out.push('dice');
       if (b.stage === 'resolved' && (b.out === 'hero' || b.out === 'gm')) out.push('end');
       return out;
