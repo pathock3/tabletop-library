@@ -22,8 +22,7 @@ const GAME_DATA = {
     staggerStepMs: 55,         // delay between neighbouring cards in a wave of flips
     staggerMaxMs: 650,         // ... but a whole wave never takes longer than this
     shakeMs: 380,              // the table shudders on a wrong tap
-    resultsDelayMs: 480,       // the results sheet fades in after the last card has turned
-    resultsLockMs: 0,          // ... and its Next level button ignores taps for this long once the sheet is showing (0: it answers at once)
+    resultsDelayMs: 480,       // the results sheet fades in after the last card has turned (in theme.js); its button answers as soon as it shows, not before
     boardPadding: 4,           // space kept free around the cards
   },
 

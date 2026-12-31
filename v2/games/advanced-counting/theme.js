@@ -89,7 +89,9 @@ const AdvancedCountingTheme = String.raw`
 }
 
 /* ---------- overlays: results, rules ---------- */
-.over { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(2,18,11,.62); animation: fadein .3s ease-out 480ms backwards; }
+.over { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(2,18,11,.62); animation: fadein .2s ease-out; }
+.over.results { animation: resultsin .3s ease-out 480ms backwards; }          /* (after the last card has turned; until it shows it takes no touch, so a quick second tap on the last card can't press Next level) */
+@keyframes resultsin { 0% { opacity: 0; visibility: hidden; } 1% { visibility: visible; } 100% { opacity: 1; } }
 .sheet, .t-sheet.rules { width: min(100%, 560px); border-radius: 24px; padding: 26px 20px 22px; text-align: center; background: linear-gradient(180deg, #0f4a31, #082b1c); border: 1.5px solid rgba(232,196,106,.7); box-shadow: 0 20px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12); }
 @media (max-width: 430px) { .sheet { padding: 22px 10px 20px; } }
 .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

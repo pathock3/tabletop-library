@@ -33,6 +33,11 @@ Everything you see and tap: the fan of cards on the main menu, the High Scores w
 
 - Undo took back anything, so a wrong tap could be undone and the level still finished with 0 mistakes, a record. Now (`undoStops` in `game.js`) it takes back only cards turned while looking; a Flip, every tap while counting, the clock's stops and a dealt level stand.
 
+## The results (Claude's overnight review, December 31, 2026)
+
+- The results take no touch until they show (`resultsin` in `theme.js`): a quick second tap on the last card pressed the Next level button nobody could see yet, and the results, with their records, were skipped. The button answers at once when it shows.
+- How to play opens at once (it waited half a second, as the results do).
+
 ## Bugs found in the old version
 
 None so far.
