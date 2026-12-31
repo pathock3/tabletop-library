@@ -43,6 +43,13 @@ test('table layouts: cards arranged in any way: a row that fits, a fan, a line, 
   const { TL } = world(null), S = TL.scene, P = (n, o) => S.cards.places(n, Object.assign({ card: 63 }, o)); assert.ok(S.parts().includes('spread'));
   assert.equal(P(3, { row: { gap: 7 } }).W, 203); assert.equal(P(5, { row: { w: 200 } }).W, 200); const F = P(3, { fan: { w: 200, turn: 10 } }).at; assert.equal(F.map(x => x[2]).join(), '-10,0,10'); assert.ok(F[0][1] > F[1][1]);
   assert.equal(JSON.stringify(P(2, { line: { from: [0, 0], to: [100, 40] } }).at), '[[25,10,0],[75,30,0]]');
+  // in order with small gaps (Zombie Force 2's Worksites): neighbours touch, one missing number is a gap of one card, more of them always a gap of two
+  assert.equal(JSON.stringify(S.gaps([4, 5, 7, 8, 10])), '[0,1,3,4,6]'); assert.equal(JSON.stringify(S.gaps([2, 5, 10])), '[0,3,6]'); assert.equal(JSON.stringify(S.gaps([2, 10], 1)), '[0,2]'); assert.equal(JSON.stringify(S.gaps([])), '[]');
+  for (const [to, along] of [[[400, 0], 63], [[0, 600], 88], [[300, 500], 0]]) {
+    const Q = P(3, { line: { from: [0, 0], to }, steps: S.gaps([4, 5, 9]) }), d = (i, j) => Math.hypot(Q.at[i][0] - Q.at[j][0], Q.at[i][1] - Q.at[j][1]), far = Math.hypot(...to), w = Q.card; if (along) assert.ok(d(0, 1) >= along * w / 63 && d(0, 1) < along * w / 63 * 1.06, 'neighbours touch'); assert.ok(Math.abs(d(1, 2) / d(0, 1) - 3) < .01, 'two cards would fit between 5 and 9');
+    assert.ok(Math.abs(Q.at[0][0] - Q.at[1][0]) >= w - .01 || Math.abs(Q.at[0][1] - Q.at[1][1]) >= w * 88 / 63 - .01, 'and never lie over each other'); assert.ok(Math.abs((Q.at[0][0] + Q.at[2][0]) / 2 - to[0] / 2) < .01 && d(0, 2) <= far, 'in the middle of the line');
+  }
+  assert.equal(P(2, { line: { from: [0, 0], to: [400, 0] }, steps: [0, 1] }).card, 63); assert.ok(P(5, { line: { from: [0, 0], to: [200, 0] }, steps: S.gaps([2, 3, 4, 6, 9]) }).card < 25, 'smaller when they would not fit');
   const html = S.drawPart('spread', { kids: [{ is: 'x' }, null, { is: 'y' }], card: 63, at: [[50, 60, 0], [1, 1], [90, 60, 5]] }, { draw: k => `<${k.is} ${JSON.stringify(k.style)}>` }); assert.equal(html.cls, 'over'); assert.match(html.inner, /<x .*"left":"18.5px","top":"16px".*<y .*"rotate":"5deg"/);
   // nothing lies over anything else: every base and every lane, turned as it is, on every size of screen
   const quad = ([x, y], w, h, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + i * w / 2 * c - j * h / 2 * s, y + i * w / 2 * s + j * h / 2 * c]); };

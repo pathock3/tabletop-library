@@ -57,6 +57,7 @@
                              makes a move). t.live(t => part) is a part drawn again at every tick without the rest of the table: a sand timer (nothing in it can be touched)
        nothing(t)            a touch on nothing at all (never while a tipNote is on show: beside it, only what has a touch of its own answers)
        drag: { hold: true }  a piece that is dragged stays under the finger where it was taken
+             glide: true      let go, it slides to its new place (or back) from under the finger, not from where it lay (with `motion`)
              ghost(t, piece) => part      what is under the finger, when it is not simply the piece; lift(t, piece): it was picked up (show where it may go); the target under it is t-over;
              drop(t, piece, move or null, target)      it was let go: false when that move is not to be made (yet)
        drawn(t)              after every drawing (to remember something on the device)
@@ -336,7 +337,7 @@
     const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(), flicks = new Map(), rolls = new Set(), cams = new Map();
     const R = doc.createElement('div'); R.className = 't-root ' + (o.front ? 'is-front' : 'is-table'); R.dataset.game = game.id; el.appendChild(R);
     const reducedQ = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    let frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, toastOn = null, armed = null, armedT = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, rollFrom = null, tossing = null, tosses = [], hand = null, flung = null, playing, making = 0, just = null, first = true;
+    let dropped = null, frame = null, last = '', sheet = null, covering = null, film = null, toast = '', toastT = null, toastOn = null, armed = null, armedT = null, picks = {}, nodes = [], G = TL.tabletop.gestures([]), sel = {}, held = null, ending = null, holding = false, rolling = false, ticking = false, rollT = null, tick = null, rollFrom = null, tossing = null, tosses = [], hand = null, flung = null, playing, making = 0, just = null, first = true;
 
     // ---- what the game's functions are handed ----
     // (what the status bar and the home bar of a tablet take off the screen)
@@ -447,7 +448,7 @@
     function redraw() {
       if (!frame && !o.front) return; stops = live = false;
       if (S.tip && !S.tipNote && !o.front && !sheet && !ending && t.tips.on()) { const q = [].concat(S.tip(t) || []).find(q => q && !t.tips.seen(q.key)); if (q) { t.tips.see(q.key); sheet = { name: 'tip', arg: q }; } }
-      const M = S.motion, before = M && !t.still() ? (!o.front && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null;
+      const M = S.motion, before = M && !t.still() ? (!o.front && arriving ? arriving : TL.motion.snap(R, '[data-piece]')) : null; if (!o.front) arriving = null; if (before && dropped && before.has(dropped.key)) before.set(dropped.key, dropped.at); dropped = null;
       const at = S.camera && S.camera.at(t), views = !at ? [] : typeof at === 'object' ? Object.entries(at).filter(([, p]) => p) : [['view', at]], view = k => R.querySelector(`[data-key="${CSS_ESC(k)}"]`);
       const camOf = k => { let q = cams.get(k); if (!q || !q.view.isConnected) { const e = view(k); q = e ? { view: e, go: t.camera(e, S.camera) } : null; if (q) cams.set(k, q); else cams.delete(k); } return q; };
       for (const [k, place] of views) { const q = camOf(k); if (q) q.go.before(place, { left }); }
@@ -792,7 +793,7 @@
       if (sw && !ghost && e.type === 'pointerup') { const dx = e.clientX - sw.x; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - sw.y) * 1.4) { press = null; skip = true; sw.n.swipe(t, dx < 0 ? 1 : -1); redraw(); return; } }
       const l = lifts.get(e.pointerId); if (l) { lifts.delete(e.pointerId); if (e.type === 'pointerup' && l.h.isConnected && l.h.dataset.n && Math.hypot(e.clientX - l.x, e.clientY - l.y) <= 12) { skip = true; run(nodes[+l.h.dataset.n], e); } return; }
       if (!press || e.pointerId !== press.id) return; if (!ghost) { press = null; return; } const g = e.type === 'pointerup' ? goal(e) : null, p = press; press = null; R.querySelectorAll('.t-over').forEach(x => x.classList.remove('t-over'));
-      const on = e.type === 'pointerup' ? over(e, p.el) : null; unmark(); ghost.remove(); ghost = null; skip = true; p.el.classList.remove('t-lift'); R.querySelectorAll('.t-open').forEach(z => z.classList.remove('t-open'));
+      const on = e.type === 'pointerup' ? over(e, p.el) : null; unmark(); if (S.drag && S.drag.glide && S.motion) { const r = ghost.getBoundingClientRect(); dropped = { key: p.el.dataset.key, at: { x: r.left, y: r.top, w: r.width, h: r.height } }; } ghost.remove(); ghost = null; skip = true; p.el.classList.remove('t-lift'); R.querySelectorAll('.t-open').forEach(z => z.classList.remove('t-open'));
       if (e.type === 'pointercancel') { if (S.drag && S.drag.drop) { S.drag.drop(t, p.piece); redraw(); } return; }
       if (on) { const z = on.closest('[data-order]'), all = places(z); const mv = nodes[+z.dataset.order].n.order(all.indexOf(p.el), all.indexOf(on)); if (mv) make(mv); else redraw(); return; }
       if (S.drag && S.drag.drop && S.drag.drop(t, p.piece, g ? g.move : null, g && g.on) === false) { redraw(); return; }          // (the game says no: it asks first, say)

@@ -109,3 +109,10 @@ golden('zombie-force-2', G, { 'computer players': { seeds: 9, play(seed, note) {
   for (; k < 6000 && !G.isOver(s); k++) { const i = TL.active(G, s)[0], r = TL.apply(G, s, i, TL.bots.choose(G, s, i, L[(seed + i) % 3], random)); assert.ok(r.ok, r.error); s = r.state; assert.equal(G.check(s), null); note(s); }
   assert.ok(G.isOver(s));
 } } });
+test('the table: a Worksite holds only what was played, nothing tells which card finishes a bridge, and cards can be dragged onto their track', () => {
+  const T = vm.runInThisContext('ZombieTable'), s = table(3, 'h7 ca dj', { 'red@2': 'h5 d6 h8', 'black@1': 'c4 s9', 'red@0': 'h3' }), v = TL.view ? TL.view(G, s, 0) : G.viewFor ? G.viewFor(s, 0) : s;
+  const said = [], t = { view: v, me: 0, mine: [0], v: {}, names: ['You', 'Rex', 'Vera'], toast: x => said.push(x) }, drags = T.moves(t).map(m => [m.move, m.args.card, m.ui.to]);
+  assert.deepEqual(drags, [['build', id('h7'), 'track-red-2'], ['build', id('ca'), 'track-black-1'], ['jack', id('dj'), 'track-red-0']].map(x => x.map(String)));
+  assert.equal(T.drag.drop(t, id('ca'), { move: 'build' }), false, 'an Ace may be tried anywhere it could go'); assert.equal(said.length, 1); assert.notEqual(T.drag.drop(t, id('h7'), { move: 'build' }), false);
+  const words = read('v2/games/zombie-force-2/table.js'); assert.ok(!/Complete the bridge|'ends'/.test(words), 'the button says Build whatever the card does');
+});
