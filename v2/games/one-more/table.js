@@ -5,7 +5,7 @@
    they fly between these places, one after another when you bank. Sizes and colours: theme.js.
    ===================================================================== */
 const OneMoreTable = (() => {
-  const D = GAME_DATA, T = D.texts, P = OneMorePieces, TOTAL = D.deck.gems + D.deck.booms, SHUFFLED = ' The deck was shuffled back in and a BOOM was taken out.';
+  const D = GAME_DATA, T = D.texts, P = OneMorePieces, TOTAL = D.deck.gems + D.deck.booms, SHUFFLED = ' The deck was shuffled back in', ONE_LESS = ' and a BOOM was taken out';
   const ALL = Array.from({ length: TOTAL }, (_, n) => P.uidOf(n)), NUM = new Map(ALL.map((id, n) => [id, n]));          // (each card has a number, 0 to 43: the gems, then the booms)
   const isBoom = id => NUM.get(id) >= D.deck.gems, clamp = (lo, v, hi) => Math.max(lo, Math.min(hi, v)), chance = (id, k) => TL.scene.loose.lay.chance(typeof id === 'string' ? NUM.get(id) : id, k);
 
@@ -107,19 +107,19 @@ const OneMoreTable = (() => {
   function told(t, before) {
     if (!before || !before.zones || before.order.join() !== t.view.order.join()) return;
     const a = read(before), b = read(t.view), v = t.view;
-    const again = b.gone.length > a.gone.length || (a.pile.length > 0 && !b.pile.length && b.phase !== 'boomed'), shuffled = () => t.mark('draw', 'riffle', 600);
+    const again = b.gone.length > a.gone.length || (a.pile.length > 0 && !b.pile.length && b.phase !== 'boomed'), news = SHUFFLED + (b.gone.length > a.gone.length ? ONE_LESS : '') + '.', shuffled = () => t.mark('draw', 'riffle', 600);
     if (b.boom && a.phase !== 'boomed') {
       const n = b.boom.lost.length, cw = dims(t).cw; t.v.note = `${who(t, v.turn, 'You drew', 'drew')} a BOOM and ${n ? `lost ${n} ${n === 1 ? 'gem' : 'gems'}` : 'lost nothing'}.`; t.v.boomAt = t.clock();
       t.fx([{ kind: 'shake', delay: 250 }, { kind: 'flash', at: b.boom.card, delay: 250 }, { kind: 'burst', at: b.boom.card, n: 18, reach: [.7 * cw, 2.2 * cw], delay: 250 }]); return;
     }
     const k = b.safe.findIndex((x, i) => x.length > a.safe[i].length);
     if (k >= 0) {
-      const s = b.order[k], n = b.safe[k].length - a.safe[k].length; t.v.note = who(t, s, `You banked ${n}.`, `banked ${n}.`) + (again ? SHUFFLED : '');
+      const s = b.order[k], n = b.safe[k].length - a.safe[k].length; t.v.note = who(t, s, `You banked ${n}.`, `banked ${n}.`) + (again ? news : '');
       if (isBot(t, s) && !b.over) { t.v.hold = true; t.hold(true); }          // a computer has banked: the next player goes on after a tap
       if (again) shuffled(); return;
     }
-    if (a.phase === 'boomed' && b.phase !== 'boomed') { if (again) { t.v.note = (t.v.note || '') + SHUFFLED; shuffled(); } return; }
-    if (b.table.length > a.table.length) { if (!isBot(t, v.turn)) t.v.note = ''; if (again) { t.v.note = SHUFFLED.trim(); shuffled(); } }
+    if (a.phase === 'boomed' && b.phase !== 'boomed') { if (again) { t.v.note = (t.v.note || '') + news; shuffled(); } return; }
+    if (b.table.length > a.table.length) { if (!isBot(t, v.turn)) t.v.note = ''; if (again) { t.v.note = news.trim(); shuffled(); } }
   }
 
   // ---------------- the end: who won, the places, who goes first next time, confetti in the winners' colours ----------------

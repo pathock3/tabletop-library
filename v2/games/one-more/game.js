@@ -149,7 +149,7 @@
           return;
         }
         Z.move(s, card, 'dug');
-        if (autoRefresh(s)) { s.news = 'refresh'; return { say: SHUFFLED }; }
+        if (autoRefresh(s)) s.news = 'refresh';
       },
       bank(s) {
         if (s.phase !== 'turn') return 'you cannot bank now';
@@ -158,7 +158,7 @@
         for (const c of Z.items(s, 'dug').slice()) Z.move(s, c, saved(s.turn));          // in the order they were dug
         s.banked = n;
         if (checkOver(s)) return;
-        if (passTurn(s)) { s.news = 'refresh'; return { say: SHUFFLED }; }
+        if (passTurn(s)) s.news = 'refresh';
       },
       next(s) {
         if (s.phase !== 'boomed') return 'there is nothing to pass';
@@ -166,7 +166,7 @@
         const final = boomsOut(s) === boomTotal(s);
         if (final) refresh(s);
         const again = passTurn(s);
-        if (final || again) { s.news = 'refresh'; return { say: SHUFFLED }; }
+        if (final || again) s.news = 'refresh';
       },
     },
     legalMoves(s, seat) {
