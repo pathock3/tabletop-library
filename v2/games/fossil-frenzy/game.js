@@ -199,7 +199,16 @@
     campaign: { title: 'Campaign', linear: true, when: campaignSeating, levels: LEVELS.map((l, i) => ({ id: l.id, name: (CH[l.id] || l).name, blurb: `Level ${i + 1} · ${l.tokens.reduce((k, t) => k + t.count, 0)} tiles${l.tokens.some(t => t.gem) ? ', with gem maps' : ''}` })) },
     campaignResult: s => (s.campaign === null || s.campaign === undefined ? {} : s.result.winners.length === 1 && s.result.winners[0] === 0
       ? { beat: LEVELS[s.campaign].id, records: { ['level:' + LEVELS[s.campaign].id]: s.players[0].points }, tops: tops(s) } : { tops: tops(s) }),
-    soundBook: D.sound.sounds,
+    // an old map in the sand: paper, sand and brass
+    soundBook: ({ noise, wood, metal, pluck, at }) => ({
+      peek: { level: 1.52, v: [noise(.09, .4, { bp: [1500, 3300], q: 1.1, a: .03 }), noise(.05, .3, { bp: 5200, q: 1.2, a: .02 })], cents: 160, db: 1.5 },
+      // the torn edges meet, and the map is whole
+      match: { level: 0.93, v: [noise(.05, .5, { bp: [2600, 3900], q: 1, a: .015 })].concat(at(.07, [noise(.04, .7, { lp: 4200, hp: 400 })]), pluck(7, .5, .3, .09), pluck(12, .6, .3, .1)), room: 'cue' },
+      gem: { level: 0.63, v: pluck(12, .5, .24).concat(pluck(19, .6, .24, .05), pluck(24, .8, .24, .1), [0, .07, .13].flatMap((t, i) => at(.1 + t, metal(3100 + i * 420, .4, .07)))), room: 'cue' },
+      // the chest: a spade in the sand, then the brass latch, and coins
+      bank: { level: 0.71, v: [noise(.16, .4, { bp: [900, 2100], q: .8, a: .03 })].concat(at(.17, wood(300, .12, .5)), at(.17, metal(1300, .16, .2)), [.27, .33, .4, .46].flatMap((t, i) => at(t, metal(2100 + (i * 3 % 4) * 260, .22, .12)))), cents: 40, db: 1, room: 'cue' },
+      slip: { level: 0.63, v: [noise(.42, .5, { bp: [2700, 1100], q: .7, a: .08 }), noise(.2, .25, { bp: 5200, q: 1, a: .05 })], cents: 120, db: 1.5 },
+    }),
     tokens: { points: { label: 'Points', colour: '#f5a524' } },
     get art() {
       const pick = id => P.components.find(c => c.id === id);
@@ -359,7 +368,7 @@
         // a computer flips its second tile, then turns its own over: the chime comes with the first of the two, as when a person's pair turns at once
         if (mv.move === 'flipOwn') return null; const pair = T && F && !T.gem && !F.gem && T.value === F.value;
         const chime = popped || pair ? (gems ? 'gem' : 'match') : gems && (mv.move === 'flip' || mv.move === 'flipOther') ? '' : 'miss';          // two gems stay quiet until the third lands (the chime would give it away)
-        return ['flip'].concat(chime ? [{ name: chime, delay: 110 }] : []);
+        return ['flip'].concat(chime ? [{ name: chime, after: 110 }] : []);
       }
       return null;
     },

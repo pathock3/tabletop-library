@@ -21,7 +21,7 @@ const BlockzillaGame = (() => {
     score: (s, seat) => E.sizes(s, seat)[0] || 0,          // (only for the fairness tool: does whoever is ahead early win?)
     // Undo takes back your own pieces, until your turn is over
     undoStops: TL.changed(s => [s.turn, s.game, s.phase]),
-    sounds: { place: 'place', next: 'draw' },
+    sounds: { place: 'piece', next: 'draw' },
     banner: v => (v.phase === 'play' ? `Place ${v.more}` : 'Game over'),
     check(s) { const on = Object.values(s.on); for (let i = 0; i < s.seats; i++) if (on.filter(x => x === i).length + s.left[i] !== E.pieces(s.cfg, s.seats)) return 'a piece is lost'; return null; },
   });

@@ -35,3 +35,7 @@ An auction and then a battle, for 2 to 6, by Patrick (July 2023; playtester Emil
 The seat does not matter. The middle price is 10 with two players and 16 with six; there are 8 to 16 battles. Hard thinks every battle through to the end.
 
 **The levels, evened out December 31, 2026 (Claude's overnight review):** the step from Medium to Hard was a cliff, so Medium now looks ahead too (a little), and Easy blunders less. Hard against three Mediums wins 49 games in 100 (it was 91; 25 is an even share), Hard against one Medium 64 (91), Medium against three Easy ones 89 (73).
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: sand and iron. A gate goes up for every battle; a stronger monster lands lower. The auction is the engine's: paddle, gavel, coins. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.

@@ -24,7 +24,7 @@ const TreasuresGame = (() => {
     botWait: s => (s.phase !== 'sale' ? 500 : s.house.step === 'pay' ? 1300 : s.house.step === 'bid' && !s.auction.high && !s.auction.passed.length ? 2400 : 1000),
     score: (s, seat) => E.score(s, seat).total,
     undoStops: () => true,          // (a live auction)
-    sounds: { bid: 'coin', pass: 'tap', pay: 'place', refuse: 'lose', discard: 'flip', assign: 'place', ready: 'shuffle' },
+    soundFor: (before, after, mv) => ({ assign: 'place', ready: 'shuffle' }[mv.move] || H.sounds(before, after, mv)),
     check(s) { const n = s.won.flat().length + s.later.length + s.house.lots.length + s.house.queue.length - (s.house.step === 'hold' ? 1 : 0); if (n > E.deck(s.seats).length) return 'too many treasures'; for (let i = 0; i < s.seats; i++) if (s.house.hands[i].length + s.house.decks[i].length + s.house.discards[i].length !== D.bids.length) return 'a bid card is lost'; return null; },
   });
 })();

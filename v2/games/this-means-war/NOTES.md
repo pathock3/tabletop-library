@@ -80,6 +80,10 @@ Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring t
 
 - **The Benders are still the strongest**, whoever plays them (the numbers are under Claude's overnight review). Counter Summon takes a card every turn, for nothing and at no risk.
 
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: boots, drums and canvas, in single hits. The computer's moves come from across the table. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
+
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026: "it should let you start an online game, then each player chooses their faction") is on the main menu. The host chooses the board and sends the link; then each player chooses a faction on their own device (`picking` in `game.js`). The host plays Red, who starts, as in Pass and Play.

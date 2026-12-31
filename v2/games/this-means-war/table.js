@@ -339,6 +339,6 @@ const ThisMeansWarTable = (() => {
     fresh(t) { const s = t.view.g; Object.assign(t.v, CLEAR(), { seen: null, revN: s.revealN || 0, outN: (s.outcomes || []).length, announced: battleKey(s) }); },
     won: t => { const s = t.view.g, w = s.winner, me = t.own >= 0 ? t.own : t.view.mode === 'ai' ? t.view.human : -1; return s.step !== 'over' || w == null || pending(s.outcomes, t.v.outN) || pending(s.reveals, t.v.revN) ? null : { key: 'over', lost: w < 0 || (me >= 0 && w !== me), words: me >= 0 ? 'You win the war!' : nm(w) + ' wins the war!', colours: [col(w < 0 ? 0 : w), '#ffd45e', '#ffffff'] }; },
     errors: () => '', motion: { ms: 650, easing: 'cubic-bezier(.3,.7,.3,1)' },
-    tips: false, sounds: false, endSounds: false, end: false, settings: [], resets: [{ id: 'game', keys: ['look-save'] }, { id: 'choices', note: 'The board and the level you chose last', keys: ['look-choices'] }],
+    tips: false, end: false, settings: [], resets: [{ id: 'game', keys: ['look-save'] }, { id: 'choices', note: 'The board and the level you chose last', keys: ['look-choices'] }],
   };
 })();

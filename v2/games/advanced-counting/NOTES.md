@@ -5,14 +5,14 @@ Moved onto the engine on December 23, 2026 (roadmap step 3); its table is the en
 ## How it is built
 
 - `data.js` and `rules.js`: the old game's data and rules (its `Engine` script). They started as version 1's scripts and are version 2's own files.
-- `table.js` lays the screens out from the engine's parts (`engine/scene.js`) and `theme.js` holds their sizes and colours: nothing in this game draws a page of its own. The main menu, the High scores, How to play, the cards, the results and the menu. The engine tells the table when it goes out of sight (`pause`), and every move carries the time of the touch (`stamp`). The sounds are in `data.js` and played by the engine.
+- `table.js` lays the screens out from the engine's parts (`engine/scene.js`) and `theme.js` holds their sizes and colours: nothing in this game draws a page of its own. The main menu, the High scores, How to play, the cards, the results and the menu. The engine tells the table when it goes out of sight (`pause`), and every move carries the time of the touch (`stamp`). Its one sound of its own, the chime that climbs with the numbers, is in `game.js` (its steps in `data.js`); the rest is the engine's shared set.
 - `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old round itself. One game is one climb (Next level is a move) or one practice round. Each move carries the device's time, as the old screen passed it in, so a round's clock comes out exactly the same.
 - `pieces.js`: 64 number cards with the screen's cream faces and indigo back, for Tabletop Simulator.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 
-Everything you see and tap: the fan of cards on the main menu, the High Scores with practice from any level, How to play, Settings (sound), the table, Turn them down, the cards that answer as your finger lands, the wave of turning cards, the shake on a wrong tap, the results with their records, and v1's sounds. The profiles, records and sound setting from the old game come along once, and stay on the device.
+Everything you see and tap: the fan of cards on the main menu, the High Scores with practice from any level, How to play, Settings (sound), the table, Turn them down, the cards that answer as your finger lands, the wave of turning cards, the shake on a wrong tap, and the results with their records. The profiles, records and sound setting from the old game come along once, and stay on the device.
 
 ## What differs from v1
 

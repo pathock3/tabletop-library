@@ -51,7 +51,7 @@ A move with no hint can't be made on the table, so test that every legal move ha
 
 ## Sound
 
-Made in code (`engine/sound.js`): tap, draw, flip, shuffle, place, roll, coin, win, fanfare, lose, error, turn, tick. `sounds: { move: 'draw' }` picks one for a move; `soundBook` adds the game's own; `soundFor` chooses from what a move did. The end of the game already plays win or lose, so the winning move needs no sound of its own.
+`soundFor(before, after, mv, seat)` says what a move sounds like, `sounds: { move: 'draw' }` is the short way, and `soundBook` holds the game's own. Taps, dice, refusals, your turn and the end are the engine's. No music. How to: `spec/sound.md`.
 
 ## Data from a spreadsheet
 

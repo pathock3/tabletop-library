@@ -504,9 +504,9 @@ const PokemonRollTable = (() => {
     if (p.bi + 1 >= p.beats.length) { p.cur = null; if (t.view.g.battle.ask) p.waiting = true; else over(t); return; }
     const beat = p.cur = p.beats[++p.bi], falls = beat.evs.some(e => e.t === 'ko'), many = p.beats.length > 7, ms = falls ? 850 : beat.kind === 'guard' ? 750 : many ? 950 : 1150; for (const a of beat.actors) if (a != null) p.revealed[a] = true;
     const shiny = beat.actors.find(a => a != null && E.U(t.view.g.battle, a).sh); if (shiny != null) t.mark('burst-' + unitKey(t.view.g, shiny), '', ms);
-    round(t, { ms: ms + 160, make: at => strikes(t, beat, at), moments: [[beat.kind === 'guard' || beat.actors[0] == null ? 60 : 480, hitNow], falls ? [120, t => { if (t.v.play) t.v.play.fall = true; }] : null, [ms, stepDone]].filter(Boolean) });
+    round(t, { ms: ms + 160, make: at => strikes(t, beat, at), moments: [[beat.kind === 'guard' || beat.actors[0] == null ? 60 : 480, hitNow], falls ? [120, t => { if (t.v.play) { t.v.play.fall = true; t.sound('faint', { after: 420 }); } }] : null, [ms, stepDone]].filter(Boolean) });
   }
-  function hitNow(t) { const p = t.v.play; if (!p || !p.cur) return; p.hit = true; for (const e of p.cur.evs) if (e.t === 'dmg' || e.t === 'heal') p.now[e.u] = e.hp; }
+  function hitNow(t) { const p = t.v.play; if (!p || !p.cur) return; p.hit = true; for (const e of p.cur.evs) if (e.t === 'dmg' || e.t === 'heal') p.now[e.u] = e.hp; const did = k => p.cur.evs.some(e => e.t === k); t.sound(did('dmg') ? (p.cur.evs.some(e => e.weak) ? 'bighit' : 'hit') : p.cur.kind === 'guard' || did('blocked') ? 'shield' : did('miss') ? 'miss' : ''); if (did('heal')) t.sound('mend', { after: did('dmg') ? 160 : 0 }); }
   const settle = (p, evs) => { for (const e of evs) { if (e.t === 'dmg' || e.t === 'heal') p.hp[e.u] = p.now[e.u] = e.hp; if (e.t === 'ko') p.ko[e.u] = true; } };
   function stepDone(t) { const p = t.v.play; if (!p || !p.cur) return; settle(p, p.cur.evs); p.cur = null; p.hit = p.fall = false; t.tell(); }
   function over(t) { t.v.play = null; t.v.due = 'round'; }
@@ -879,7 +879,7 @@ const PokemonRollTable = (() => {
     },
     tipNote: (t, q) => oakSays(who('OAK'), 'Professor Oak', q.text, { do: 'seen', also: t => { t.v.due = null; } }),
     drawn(t) { const g = t.view && t.view.g; if (!g || !g.coll) return; dexUp(g); if (g.phase === 'battle') t.v.stood = { turn: g.turn, youat: t.at('youat'), foeat: t.at('foeat') }; if (g.phase === 'map') note1('trainers-seen', D.nodes.filter(n => slotOf(n) && shown(g)(n) && !secret(g, n)).map(n => n.id)); },
-    tips: false, sounds: false, endSounds: false, autoMoves: false,
+    tips: false, autoMoves: false,
     // Settings: You, Computer, tips
     settings: ctx => { const s = choices(); return [
       { id: 'avatar', label: 'You', choices: [['M', 'Boy'], ['F', 'Girl']].map(([k, l]) => [k, l, who('PLAYER_' + k)]), get: () => choices().avatar || 'M', set: x => choose('avatar', x) },

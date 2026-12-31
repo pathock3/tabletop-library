@@ -60,6 +60,23 @@ const ThriftShopGame = (() => {
     setup: o => ({ g: E.newGame({ seed: o.seed | 0, settings: (o.options && o.options.settings) || {} }) }),
     active: due, handOver,
     isOver: () => false,          // (v1's own final standings, with Play again)
+    // cloth and hangers
+    soundBook: ({ noise, metal, glass, at }) => ({
+      grab: { level: 1.53, v: [noise(.1, .55, { bp: [1300, 3400], q: .8, a: .025 }), noise(.07, .3, { bp: 620, q: .9, a: .012 })], cents: 200, db: 1.5 },
+      flop: { level: 1.08, v: [noise(.09, .8, { bp: [1500, 520], q: .7, a: .006 }), { w: 'sine', f: [170, 90], d: .1, g: .4, a: .003 }, noise(.14, .2, { bp: 2500, q: .8, a: .04 })], cents: 160, db: 1.5 },
+      hanger: { level: 0.33, v: metal(1850, .22, .2).concat(at(.05, metal(2050, .3, .24)), [noise(.012, .5, { hp: 2600 }), noise(.12, .25, { bp: [1100, 2200], q: .8, a: .03, at: .04 })]), cents: 110, db: 1 },
+      heart: { level: 1.1, v: [{ w: 'sine', f: [620, 1240], d: .08, g: .6, a: .006 }].concat(at(.05, glass(1560, .2, .14))), cents: 70, db: 1, room: 'cue' },
+      // the shop's bell: the thrift is over
+      bell: { level: 0.24, v: metal(1400, 1.1, .3).concat(at(.16, metal(1400, 1.2, .26)), noise(.006, .5, { hp: 3500 })), cents: 0, db: .5, room: 'cue' },
+    }),
+    soundFor(before, after, mv, seat) {
+      const g = before.g, h = after.g, a = mv.args && mv.args.a || {}, me = Math.max(0, seat), out = [];
+      if (mv.move === 'bot') { const had = g.players[mv.args.i].hand.length, has = h.players[mv.args.i].hand.length; return has === had ? null : { name: has > had ? 'grab' : 'flop', far: true }; }
+      const first = { take: 'grab', putBack: 'flop', place: 'hanger', swap: 'hanger', unplace: 'flop', keep: 'place', next: 'shuffle' }[a.type]; if (first) out.push(first); if (mv.move === 'endThrift') out.push({ name: 'bell', far: false }); if (mv.move === 'done') out.push('good');
+      if (h.phase === 'thrift' && g.phase !== 'thrift') out.push({ name: 'shuffle', after: 120 });
+      if (h.phase === 'reveal' && g.phase !== 'reveal' && h.results) { const n = Math.max(0, Math.min(5, h.results.players[me].likes)); for (let i = 0; i < n; i++) out.push({ name: 'heart', after: 500 + i * 130, rate: 1 + i * .06 }); }
+      return out.length ? out : null;
+    },
     moves: {
       act: { anytime: true, run: (s, m, c) => { const r = E.apply(s.g, Object.assign({}, m.a, { seat: seatOf(c) })); if (!r.ok) return r.error; if (m.a.type === 'next') { B.keepAll(s.g); delete s.at; } return m.a.type === 'keep' && s.g.phase === 'thrift' ? off(s.g) : r; } },
       // Start thrifting: you are ready; each bot picks the invite it aims for; then each bot's first wait (in seconds)

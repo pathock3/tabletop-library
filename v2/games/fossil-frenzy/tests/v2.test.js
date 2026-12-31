@@ -93,7 +93,7 @@ test('the campaign (engine campaign screens): a level picks its board and its op
 test('its table: the computer at its own pace, its finished turn held for a tap', () => {
   const L = G.table;
   assert.ok(!G.look && L && L.screen && L.front && L.cover && L.pauseBefore, 'a layout of the engine\'s table with its main menu, turn card and held turns');
-  assert.equal(L.tips, false); assert.equal(L.autoMoves, false); assert.equal(L.endSounds, false);
+  assert.equal(L.tips, false); assert.equal(L.autoMoves, false);
   // the pace: a computer peeks at once, flips after D.pace.peek, its own tile after D.pace.flip, and its End turn comes at once (to be held)
   const players = [{ kind: 'bot', level: 'medium' }, { kind: 'bot', level: 'medium' }];
   let s = TL.newGame(G, { seed: 9, seats: 2, players }), seen = new Set();

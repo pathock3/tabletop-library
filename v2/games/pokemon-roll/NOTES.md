@@ -45,7 +45,7 @@ What differs from the screen before it (December 21 to 26):
 What differs from v1:
 - The last opponent's result is read before the game counts as over; the starter can be chosen before the game starts.
 - v1's "Reset everything" is the engine's Reset game data (Saved games, Pokédex, Hall of Fame, tips, settings; never the old game's saves).
-- No sounds, as in v1 (the engine's move sounds are off for this game).
+- **Sounds** (Patrick, December 31, 2026): v1 had none. A round is heard beat by beat as the table plays it (`hitNow` in `table.js`). Nothing is borrowed from the real games.
 
 ## Known limits
 
@@ -120,3 +120,7 @@ None so far.
 - **Choosing a target (Patrick, December 30, 2026):** the cards you may tap glow and the rest are greyed, but never the card whose move it is: it keeps its colours, its move's rectangle is lit and its other moves fade (`asker` in `table.js`). The words name the Pokémon and show the move.
 - **Card design (Patrick approved):** the 2 × 3 move grid on trading-card proportions. Type and weakness across the top; one flat element colour behind the top half; the art a square flush under the strip; name, health and level flush left; the ability box right on the moves; the moves edge to edge, 6-5-4 down the left and 3-2-1 down the right, each with a white number box. Symbols only for attack, heal, block, counter and pierce; everything else is words; empty cells are one pale grey.
 - Earlier rulings, and the sheet's abilities that are not in: `v2/games/pokemon-roll/history/DECISIONS.md`.
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: quick and springy: the card into its column, a hit, a bigger one when it is weak to it, a shield, healing, a knock-out, a badge. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.

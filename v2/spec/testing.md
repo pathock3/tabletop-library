@@ -31,6 +31,7 @@ No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.j
 | `tabletop.test.js` | the engine's table and touch, on the two sample games |
 | `mat.test.js` | the mat that rolls out: the picture stands still, the roll stays at its edge |
 | `pixels.test.js` | the pixel painter: blocks, fades, shapes and their depth, small drawings, the same picture every time |
+| `sound.test.js` | the sounds: loudness and length, every name a game uses is there, every sound of its own is heard, Safari's interruptions, a tap for every touch |
 | `scene.test.js` | a table in a game's own layout: its parts and touches, and that no game on one draws a screen itself |
 | `touches.test.js` | quick touches all over every game while the camera moves and films run (`TOUCHES=<number>` for other touches) |
 | `components.test.js` | pieces, layouts, sheets, the Tabletop Simulator export |
@@ -48,7 +49,7 @@ No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.j
 | `balance.test.js` | the fairness tool can play every game that has computer players |
 | `guides.test.js` | the guides match the code |
 
-Helpers: `helpers.js` (load the engine or a game in Node, `piecesProblems`), `pages.js` (open a real page), `golden.js`, `fair.js` (computer against computer), `devices.js` and `room-net.js` (stand-ins for devices and Cloudflare).
+Helpers: `helpers.js` (load the engine or a game in Node, `piecesProblems`), `pages.js` (open a real page), `golden.js`, `fair.js` (computer against computer), `audio.js` (WebAudio without a speaker, and measuring), `devices.js` and `room-net.js` (stand-ins for devices and Cloudflare).
 
 ## A game's tests
 

@@ -23,7 +23,9 @@ const AdvancedCountingGame = (() => {
     seats: { min: 1, max: 1 },
     components: AdvancedCountingPieces.components, faces: AdvancedCountingPieces.faces, layout: AdvancedCountingPieces.layout,
     theme: 'felt',
-    table: AdvancedCountingTable, soundBook: D.sound.sounds,
+    table: AdvancedCountingTable,
+    // one bar for every number, higher as you count; the rest is the shared set's
+    soundBook: ({ pluck }) => ({ chime: { level: 1.18, v: pluck(0, .5, .26).concat(pluck(12, .34, .16)), db: .5, room: 'cue' } }),
     help: D.texts.rulesLines.join('\n\n'),
     // options: which level, practice or the climb, and when the clock starts (the device's time); the seed deals the cards
     setup: o => ({ r: deal(o.options || {}, o.seed) }),

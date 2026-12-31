@@ -246,7 +246,7 @@ const StackjackTable = (() => {
     motion: { ms: 420, from: (id, zone) => (zone ? 'pile-' + zone.slice(5) : null), glow: true },
     carry: [['look-tips', 'tabletop-library-stackjack-tips']],          // (once: the tips already seen in the old game)
     won: t => { const s = game(t); return s.phase !== 'over' ? null : { key: 'over', lost: !here(t, s.winner), words: wins(t, s) }; },
-    tips: false, sounds: false, endSounds: false, end: false,
+    tips: false, end: false,
     settings: [{ use: 'again', note: 'As if it were your first game' }],
     resets: [{ id: 'game', keys: ['look-save'] }, { id: 'choices', note: 'The names under Pass & Play', keys: ['look-people'] }, { id: 'tips', keys: ['look-tips'] }],
   };

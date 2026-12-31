@@ -290,7 +290,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
       if (a.type === 'reveal') say('Council cards: ' + hs.map((h, i) => (i !== t.me && h.hand.length ? h.name + ': ' + h.hand.map(c => D.cards[c].title).join(', ') : '')).filter(Boolean).join(' · '));
     },
     won: t => { const s = t.view.g, W = s.winners || []; return s.phase !== 'over' ? null : { key: 'over', lost: !W.includes(t.me), words: W.length > 1 ? 'You share the throne!' : 'You win!', note: 'The crown is yours.' }; },
-    tips: false, sounds: false, endSounds: false, settings: ['tips', 'again'],
+    tips: false, settings: ['tips', 'again'],
     resets: [{ id: 'game' }, { id: 'lab', label: 'Rules Lab', note: 'The rules you changed, your notes and your presets', keys: ['look-rules', 'look-note', 'look-presets'] },
       { id: 'tips', keys: ['look-tip-*'] }, { id: 'choices', note: 'Houses, the computer’s level and Teach me', keys: ['look-houses', 'look-level', 'look-teach'] }],
   };

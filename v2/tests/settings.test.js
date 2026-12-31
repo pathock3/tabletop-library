@@ -26,7 +26,7 @@ for (const id of GAMES) test('settings: ' + id + ' lists its rows in its own ord
   const w = world(id), rows = w.TL.settings.rows(w.G, w.TL.store(id), { inGame: false }), ids = rows.map(r => r.id || r.heading);
   assert.equal(ids[ids.length - 1], 'reset'); assert.equal(new Set(ids).size, ids.length, 'no row twice: ' + ids);
   for (const k of ['speed', 'text']) assert.ok(!ids.includes(k), k + ': no such row (Patrick)'); assert.ok(!ids.includes('lang'), 'no Language row: games follow the device (Patrick)'); assert.ok(!ids.includes('undo'), 'Undo is always Fair play (Patrick)');
-  assert.equal(ids.includes('sound'), !((w.G.table || {}).sounds === false && !w.G.table.sound), 'the sound switch shows where there are sounds');
+  assert.ok(ids.includes('sound'), 'the sound switch is in every game: every touch is heard');
   for (const r of rows) {
     if (r.heading || r.reset || r.run) continue;
     assert.ok(r.label && typeof r.get === 'function' && typeof r.set === 'function', r.id);

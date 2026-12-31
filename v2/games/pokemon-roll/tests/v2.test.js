@@ -209,7 +209,7 @@ test('pieces (SPEC 3.9): shiny stars, health counters, statuses, badges, trainer
 test('its table, and the engine moves its buttons use', () => {
   const L = G.table;
   assert.ok(!G.look && L && L.screen && L.front && L.sheets.dex && L.sheets.slots, 'a layout of the engine\'s table with its main menu, Pokédex and saved games');
-  assert.equal(L.autoMoves, false); assert.equal(L.tips, false); assert.equal(L.sounds, false);
+  assert.equal(L.autoMoves, false); assert.equal(L.tips, false);
   // what its buttons change besides the rules' actions are engine moves: the other trainers' level, a note read, Keep playing
   let s = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'bulbasaur' } });
   assert.equal(s.g.phase, 'map', 'a starter chosen on the main menu starts the game on the map');
@@ -420,4 +420,13 @@ test('every wild place has its picture and every trainer a room: one for the fir
   const A = vm.runInThisContext('PokemonRollArt'), P = vm.runInThisContext('PokemonRollPlaces'), room = id => A.art.portrait(id).split('<image')[0];
   for (const n of D.nodes) if (n.kind === 'loc') { assert.match(P.wild(n.loc), /fill="#[0-9a-f]{6}"/, n.name); assert.ok(A.art.back(n.loc).includes(P.wild(n.loc)), n.name); } else if (n.kind === 'boss') assert.ok(A.hasScene(n.id), n.name);
   assert.equal(room('E1'), room('E2')); assert.equal(room('E1'), room('E3')); assert.notEqual(room('E1'), room('E4')); assert.equal(room('F1'), room('F2')); assert.equal(room('F1'), room('F3')); assert.equal(new Set(['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'E1', 'E4', 'F1'].map(room)).size, 11);
+});
+
+test('a round is heard beat by beat as it is played, and nothing before it lands', { skip, timeout: 60000 }, async () => {
+  const p = await onPage(16), heard = [], play = p.w.TL.sound.play; p.w.TL.sound.play = (n, o) => { heard.push(n); return play(n, o); };
+  try {
+    const own = p.w.TL.sound.names(); for (const n of ['spring', 'hit', 'bighit', 'shield', 'mend', 'faint', 'badge']) assert.ok(own.includes(n), n);
+    const hits = () => heard.filter(n => ['hit', 'bighit', 'shield', 'mend', 'miss'].includes(n)).length, go = '.rail.rgo'; assert.ok(await until(() => p.$(go))); tap(p, p.$(go)); assert.equal(hits(), 0, 'not as the button is touched');
+    assert.ok(await until(hits, 9000), 'the first beat is heard: ' + heard); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
 });

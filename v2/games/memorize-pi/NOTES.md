@@ -19,7 +19,7 @@ Patrick's memory app for the first 100 decimal places of pi, and the prototype o
 - **The bright button in a row says what comes next** (Claude's overnight review, December 31, 2026; `nextStep` in `rules.js`): Flip all up in a row never cleared, until a card has been up, so a beginner studies first; Flip all down after studying or a miss. During a try neither is bright, since Flip all down would throw the try away.
 - **The missed card gets a white and red frame**, and words say it (“Digit 23 is 4.”): when a Gauntlet ends, and in a row after I messed up (the card flipped last), until Flip all down. White too, so that it shows on the red row and without telling colours apart (Claude's overnight review, December 31, 2026).
 - **No Undo button and no online rows** (the spec leaves out anything online; a flip is taken back by flipping again), so the menu does not have the engine's rows, and Settings leaves out the Undo rule.
-- **No sounds.**
+- **Sounds**: cards turning, a cleared row, a new best, all from the engine's shared set (Patrick, December 31, 2026).
 - **No ☰ on the grid** (Patrick, December 28, 2026: main menus are alike): How to play and Settings are buttons under Checkpoints and Gauntlet, and Reset progress is in Settings, under Reset game data. That asks one question (Claude's overnight review, December 31, 2026): it had two boxes to tick, one of them for “the row or run on the table”, which nobody can go back to anyway. Sideways the buttons are on the left, under ‹ Library, and the cards on the right.
 
 Checked in a simulated browser only, not on a real iPad.

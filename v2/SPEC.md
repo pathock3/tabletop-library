@@ -9,6 +9,7 @@ The index to the engine's description. It says what is true now, not how it got 
 | 3.4 | define a game: moves, turns, time, Undo, what each seat sees | `spec/core.md` |
 | 3.5 | put a game on the engine's own table: zones, touch, new-game screen, tips, computer players | `spec/table.md` |
 | 3.5 | lay out a game's table, main menu and pop-ups from the engine's parts | `spec/table-layouts.md` |
+| 3.5 | say what a move sounds like, or give a game its own sounds | `spec/sound.md` |
 | 3.5 | several screens as places on one table (the camera), pieces that glide, bubbles | `spec/camera.md` |
 | 3.5b | touch saves, Settings, Reset game data, profiles or syncing | `spec/saves-and-settings.md` |
 | 3.6 | need a rules module (cards, dice, auctions, grids…) | `spec/rules-modules.md` |

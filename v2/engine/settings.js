@@ -75,7 +75,7 @@
   const shared = (id, label, choices, note) => ({ id, label, note, choices, get: () => values[id], set: v => S.set(id, v), shared: true });
   function standard(G, id, store) {
     const L = G.table || null;
-    if (id === 'sound') return L && L.sounds === false && !L.sound ? null : shared('sound', 'Sound', ONOFF);          // (a game with no sounds does not offer to turn them off)
+    if (id === 'sound') return shared('sound', 'Sound', ONOFF);
     // first-time tips of a table laid out by the game (scene.js, `tip`)
     if ((id === 'tips' || id === 'again') && G.table && G.table.tip) return tipRow(G, id);
     if (id === 'reset') return { id: 'reset', reset: true };

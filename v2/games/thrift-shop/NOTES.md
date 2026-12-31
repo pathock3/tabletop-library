@@ -79,6 +79,10 @@ They used to differ only in speed, and all of them went for the most of their In
 - Hard grabs every 1.2 to 2.6 seconds (it was 0.8 to 2 while Hard only grabbed faster and did not think better). Looked at again with the 90-second timer: at 0.8 to 2 the stand-in below wins 12 of 100 games, at 1.2 to 2.6 it wins 15.
 - Measured with a stand-in for a careful person (Medium's thinking, a grab or put-back every 2.3 seconds) against three computer shoppers, 5 rounds of 90 seconds, 7 cards in hand, where an even share is 25%: it wins 67% against Easy, about 26% against Medium and 15% against Hard.
 
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: cloth and hangers. The others' grabs are heard from across the shop, the last ten seconds tick, the bell ends the thrift, and your Likes pop one by one. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
+
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is beside Go thrifting: friends take computer shoppers' places (as many as Settings has), and the computer plays the rest (`handOver` in `game.js`).

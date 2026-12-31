@@ -105,8 +105,14 @@ Be the first to reach the peak.
   return {
     versus: { now: true, start: t => start(t, true) },          // (Play online: a friend takes one of the other places)
     css: typeof MountaineeringTheme === 'string' ? MountaineeringTheme : '', art: { peak, slope }, front, screen, sheets, menu, motion: { ms: 650 },
-    // a fall is felt and heard, and a new checkpoint heard, once the die lies still
-    cue(t) { const v = t.view, L = v.last; return !L || L.what !== 'climb' || !landed(t, L) || !t.mine.includes(L.seat) ? null : L.fell !== undefined ? { key: 'fall-' + L.n, sound: 'lose', fx: ['shake'] } : starred(v, L) ? { key: 'star-' + L.n, sound: 'coin' } : null; },
+    // once the die lies still: the steps up, the wind of a red die, a fall (felt too), a new checkpoint, the flag at the top
+    cue(t) {
+      const v = t.view, L = v.last; if (!L || L.what !== 'climb' || !landed(t, L)) return null; const far = !t.mine.includes(L.seat), fell = L.fell !== undefined, n = Math.min(6, L.spaces);
+      return { key: 'climbed-' + L.n, fx: fell && !far ? ['shake'] : [], ms: 0, run: t => {
+        if (t.v.heard === L.n) return; t.v.heard = L.n; for (let i = 0; i < n; i++) t.sound('step', { after: i * 110, far }); if (L.tired) t.sound('wind', { far, after: 60 });
+        const end = 120 + n * 110; if (fell) t.sound('rope', { after: end, far }); else if (v.winner !== null) t.sound('plant', { after: end, far }); else if (starred(v, L)) t.sound('zip', { after: end, far });
+      } };
+    },
     cover: () => false,          // (nothing here is secret)
     won(t) { const v = t.view; return v.winner === null || (t.rolled && !landed(t, v.last)) ? null : { key: 'over', lost: !t.mine.includes(v.winner), words: you(t.names[v.winner]) ? 'You made it!' : t.names[v.winner] + ' made it!', note: `The summit in ${v.turns[v.winner]} ${v.turns[v.winner] === 1 ? 'turn' : 'turns'}${!alone(v) || !best(t) ? '' : v.turns[0] < best(t) ? ': a new best!' : ` · your best is ${best(t)}`}` }; },
     drawn(t) { const v = t.view, b = bests(t); if (t.front || !v || !alone(v) || v.winner === null || !t.mine.includes(0)) return; const old = b[v.mountain], game = ending(v); if (old && old.game === game) return; t.save('best', Object.assign({}, b, { [v.mountain]: { turns: Math.min(v.turns[0], old ? old.turns : Infinity), before: old ? old.turns : null, game } })); },

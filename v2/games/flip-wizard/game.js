@@ -28,8 +28,20 @@ const FlipWizardGame = (() => {
     botWait: (s, seat) => (s.phase !== 'flip' ? 500 : s.done[1 - seat] ? 450 : 1100),          // (quicker once the other wizard only waits)
     score: (s, seat) => s.hp[seat],
     undoStops: () => true,          // (a card you have seen cannot be unseen)
-    sounds: { ready: 'tap', flip: 'flip', done: 'tap' },
-    soundFor: (before, after, mv) => (after.phase === 'battle' || after.phase === 'over' ? 'roll' : mv.move === 'flip' && after.wrong.some((w, i) => w !== null && w !== before.wrong[i]) ? 'lose' : after.phase === 'memorise' && before.phase !== 'memorise' ? 'shuffle' : undefined),
+    // sparks: a spell that comes off crackles, one that does not fizzles out, and the battle is steel, fire and force
+    soundBook: ({ noise, metal, glass, at }) => ({
+      spark: { level: 0.63, v: [0, .035, .06, .1, .13].flatMap((t, i) => at(t, [noise(.012, .7 - i * .1, { hp: 3200 })].concat(glass(1700 + (i * 3 % 5) * 330, .09, .16)))), cents: 150, db: 1 },
+      fizzle: { level: 1.14, v: [noise(.32, .5, { bp: [3600, 700], q: 1.1, a: .01 }), { w: 'triangle', f: [520, 170], d: .26, g: .3, a: .01, lp: 1800 }], cents: 80, db: 1, room: 'cue' },
+      sword: { level: 0.47, v: [noise(.12, .4, { bp: [2200, 5200], q: 1.5, a: .05 })].concat(at(.1, metal(1480, .5, .3)), at(.1, metal(1571, .4, .16)), at(.1, [noise(.01, .6, { hp: 3000 })])), cents: 120, db: 1, room: 'cue' },
+      fire: { level: 1.48, v: [noise(.55, .6, { bp: [420, 1700], q: .7, a: .09 }), noise(.4, .3, { bp: [2600, 5200], q: .9, a: .12 }), { w: 'sine', f: [95, 58], d: .4, g: .4, a: .04 }], cents: 120, db: 1, room: 'cue' },
+      field: { level: 0.87, v: glass(620, .7, .26).concat(glass(931, .6, .2), [noise(.3, .18, { bp: [1200, 3000], q: 2, a: .1 })]), cents: 60, db: 1, room: 'cue' },
+    }),
+    soundFor(before, after, mv) {
+      // the last symbol is done: what each kind of spell did in the battle, one after another
+      const fought = before.phase === 'flip' && after.phase !== 'flip' && after.report ? ['sword', 'fire', 'field'].filter((_, i) => after.report.had.some(h => (i === 2 ? h.force + h.shield : i ? h.fireball : h.sword) > 0)).map((name, i) => ({ name, after: 420 + i * 380 })) : [];
+      if (mv.move === 'flip') return ['flip', { name: after.wrong.some((w, i) => w !== null && w !== before.wrong[i]) ? 'fizzle' : 'spark', after: 90 }].concat(fought);
+      return after.phase === 'memorise' && before.phase !== 'memorise' ? 'shuffle' : ['tap'].concat(fought);
+    },
     check: s => (s.grid.some(g => new Set(g).size !== g.length) ? 'a card is there twice' : null),
   });
 })();

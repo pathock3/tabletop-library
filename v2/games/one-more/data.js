@@ -70,29 +70,4 @@ const GAME_DATA = {
       'Not included: the drinking variant, and the Booby Prizes expansion (the rulebook does not list what its 16 cards do).',
     ],
   },
-
-  // ---- SOUND ------------------------------------------------------------
-  // Every sound is built from a few synthesised voices (no audio files, so the game stays one file and works offline).
-  // A voice: w = wave ('sine' | 'triangle' | 'square' | 'sawtooth' | 'noise'), f = pitch in Hz (or [from, to] for a glide),
-  // at = start (s), d = length (s), g = loudness (0-1), lp / hp = low-/high-pass filter (Hz), a = attack (s, default 0.006).
-  // 'rate' on a play call multiplies pitch: 'clink' climbs through run.scale (semitones) with each gem of a run.
-  sound: {
-    master: 0.5,              // overall level (the device volume still rules)
-    maxVoices: 28,            // never more than this many voices sounding at once
-    minGapMs: 40,             // the same sound is not retriggered faster than this
-    run: { scale: [0, 2, 4, 7, 9, 12, 14, 16] },     // pentatonic steps, in semitones, for a run of gems (the top step repeats)
-    sounds: {
-      draw:   [{ w: 'noise', f: 0, at: 0, d: 0.06, g: 0.16, hp: 1500, lp: 6000 }, { w: 'triangle', f: [260, 150], at: 0, d: 0.09, g: 0.16 }],
-      glint:  [{ w: 'sine', f: 523, at: 0, d: 0.3, g: 0.15 }, { w: 'sine', f: 785, at: 0.025, d: 0.24, g: 0.07 }, { w: 'triangle', f: 262, at: 0, d: 0.12, g: 0.05 }],
-      clink:  [{ w: 'sine', f: 659, at: 0, d: 0.22, g: 0.1 }, { w: 'sine', f: 988, at: 0.02, d: 0.18, g: 0.05 }],
-      save:   [{ w: 'noise', f: 0, at: 0, d: 0.16, g: 0.05, hp: 6500 }, { w: 'triangle', f: 784, at: 0, d: 0.3, g: 0.14 }, { w: 'triangle', f: 1047, at: 0.07, d: 0.34, g: 0.14 }, { w: 'sine', f: 1568, at: 0.14, d: 0.5, g: 0.1 }, { w: 'sine', f: 2093, at: 0.2, d: 0.5, g: 0.05 }],
-      boom:   [{ w: 'noise', f: 0, at: 0, d: 0.12, g: 0.14, hp: 2500 }, { w: 'noise', f: 0, at: 0, d: 0.9, g: 0.26, lp: 1400 }, { w: 'sine', f: [170, 45], at: 0, d: 0.7, g: 0.26 }, { w: 'sawtooth', f: [220, 60], at: 0, d: 0.35, g: 0.08, lp: 700 }],
-      rumble: [{ w: 'noise', f: 0, at: 0.05, d: 1.3, g: 0.2, lp: 220, a: 0.15 }, { w: 'triangle', f: [62, 40], at: 0.05, d: 1.2, g: 0.2, a: 0.1 }],
-      refresh: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ({ w: 'noise', f: 0, at: i * 0.045, d: 0.05, g: 0.09, hp: 2200, lp: 6500 })).concat([{ w: 'triangle', f: [200, 420], at: 0, d: 0.42, g: 0.06 }]),
-      win:    [{ w: 'triangle', f: 523, at: 0, d: 0.3, g: 0.2 }, { w: 'triangle', f: 659, at: 0.13, d: 0.3, g: 0.2 }, { w: 'triangle', f: 784, at: 0.26, d: 0.3, g: 0.2 }, { w: 'triangle', f: 1047, at: 0.4, d: 0.9, g: 0.2 }, { w: 'sine', f: 1319, at: 0.4, d: 0.9, g: 0.1 }, { w: 'sine', f: 1568, at: 0.4, d: 0.9, g: 0.08 }, { w: 'sine', f: 2093, at: 0.55, d: 0.7, g: 0.05 }],
-      tie:    [{ w: 'triangle', f: 392, at: 0, d: 0.3, g: 0.16 }, { w: 'triangle', f: 392, at: 0.2, d: 0.3, g: 0.16 }, { w: 'triangle', f: 523, at: 0.4, d: 0.7, g: 0.18 }],
-      lose:   [{ w: 'triangle', f: 392, at: 0, d: 0.34, g: 0.15 }, { w: 'triangle', f: 330, at: 0.22, d: 0.34, g: 0.15 }, { w: 'triangle', f: 262, at: 0.44, d: 0.7, g: 0.15 }],
-      tick:   [{ w: 'sine', f: 880, at: 0, d: 0.04, g: 0.1 }],
-    },
-  },
 };

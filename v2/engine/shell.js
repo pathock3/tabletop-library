@@ -123,6 +123,8 @@
     let open = 0, teach = !!(st && st.get('teach') === '1'), tipShown = null, toastT = null;
     const seen = new Set((st && st.json('tips-seen')) || []);
     const menuBtn = doc.createElement('button'); menuBtn.className = 'sh-menu-btn'; menuBtn.setAttribute('aria-label', 'Menu'); menuBtn.innerHTML = '☰'; menuBtn.hidden = true; R.appendChild(menuBtn);
+    // a button of the engine's own screens gives a tap, unless what it did made a sound (a game's own parts: scene.js)
+    if (TL.sound) doc.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b || b.closest('.t-root')) return; const made = TL.sound.made(); setTimeout(() => { if (TL.sound.made() === made) TL.sound.play('tap'); }, 0); }, true);
     menuBtn.addEventListener('click', () => { if (o.onMenu) o.onMenu(); });
     // face to face: what opens next faces the person across the table (facing(true)), or both people at the end
     let facing = false, split = false;

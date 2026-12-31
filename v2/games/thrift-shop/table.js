@@ -258,7 +258,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
     const g = t.view.g; if (g.phase !== 'thrift' || t.v.screen) return;
     // the thrift began on another device, or this page was opened in the middle of it
     if (t.v.on !== g.round) { t.v.on = g.round; t.v.elapsed = t.view.at || 0; t.v.next = g.players.map(() => t.clock() + B.delaySecs(g.cfg, Math.random()) * 1000); }
-    t.v.elapsed += secs;
+    const was = Math.ceil(g.cfg.thriftSecs - t.v.elapsed); t.v.elapsed += secs; const left = Math.ceil(g.cfg.thriftSecs - t.v.elapsed); if (left < was && left < 10 && left > 0) t.sound('tick', { rate: left < 4 ? 1.2 : 1 });          // (the last seconds are heard)
     if (!t.drives) { t.v.elapsed = Math.max(t.v.elapsed, t.view.at || 0); return; }
     for (let i = 1; i < g.n; i++) if (!g.players[i].human && t.clock() >= (t.v.next[i] || 0)) t.play({ move: 'bot', args: { i, at: Math.round(t.v.elapsed * 10) / 10 } });
     if (t.v.elapsed >= g.cfg.thriftSecs) t.play({ move: 'endThrift' });
@@ -302,7 +302,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
   return {
     won: t => { const g = t.view.g, tot = g.players.map((_, i) => E.totalLikes(g, i)), top = Math.max(...tot); return g.phase !== 'over' ? null : { key: 'over', lost: tot[t.me] < top, words: tot.filter(x => x === top).length > 1 ? 'You share the crown!' : 'You win!', note: 'The best dressed of them all' }; },
     versus: { now: true, start },          // (Play online: a friend takes a computer shopper's place)
-    css: ThriftShopTheme, stage: { w: 1180, h: 820 }, tips: false, sounds: false, endSounds: false, pieces, moves, sheets, front, after, tick, errors, drag: { hold: true },
+    css: ThriftShopTheme, stage: { w: 1180, h: 820 }, tips: false, pieces, moves, sheets, front, after, tick, errors, drag: { hold: true },
     art: { card: c => Art.card(c), figure: b => Art.figure(b), sand },
     vars: () => ({ screen: '', elapsed: 0, next: [], on: 0 }), place: t => (t.v.screen || { invite: 'thrift', swap: 'build' }[t.view.g.phase] || t.view.g.phase),
     carry: [['look-settings', 'thriftshop26-settings']],

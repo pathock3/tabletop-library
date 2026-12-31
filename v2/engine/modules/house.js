@@ -77,8 +77,13 @@
     }
     const bids = s => { const out = []; for (let a = A.minBid(s); a <= O.max; a++) out.push({ move: 'bid', args: { amount: a }, ui: { tap: 'bid-' + a } }); return out; };
     function view(v, seat) { const h = v.house; if (h) { h.hands = h.hands.map((c, i) => (i === seat ? c : c.map(() => 0))); h.decks = h.decks.map(c => c.map(() => 0)); h.lots = h.lots.map(() => 0); } return v; }
+    // what a move at an auction sounds like (a game's soundFor asks here first): the paddle, the gavel when it is sold, the price, and the next lot turned over
+    function sounds(a, b, m) {
+      const w = a.house, h = b.house, sold = w.step === 'bid' && h.step === 'pay' ? [{ name: 'gavel', after: 200 }] : [], next = h.n !== w.n || h.step === 'trim' && w.step !== 'trim' ? [{ name: 'flip', after: 420 }] : [];
+      return ({ bid: ['bid'], pass: ['tap'], pay: ['coin'], refuse: ['miss'], discard: ['flip'] }[m.move] || []).concat(sold, m.move === 'discard' ? [] : next);
+    }
     const run = f => ({ anytime: true, run: f });
-    return { O, open, bid, pass, pay, refuse, discard, resume, waiting, legal, view,
+    return { O, open, bid, pass, pay, refuse, discard, resume, waiting, legal, view, sounds,
       moves: { bid: run((s, m, c) => bid(s, c.seat, m.amount)), pass: run((s, m, c) => pass(s, c.seat)), pay: run((s, m, c) => pay(s, c.seat, m.cards)), refuse: run((s, m, c) => refuse(s, c.seat)), discard: run((s, m, c) => discard(s, c.seat, m.card)) } };
   }
 

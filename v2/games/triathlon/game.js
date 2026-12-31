@@ -58,6 +58,7 @@ const TriathlonGame = (() => {
     resultText: s => ({ title: s.g.winners.includes(ME) ? 'You win!' : s.g.players[s.g.winners[0]].name + ' wins', lines: E.standings(s.g).map(i => s.g.players[i].name + ': ' + s.g.players[i].points) }),
     moves: { act: (s, m, c) => act(s, m.a, c.seat) },
     candidates,
+    soundFor: (before, after, mv) => ({ play: 'place', speed: 'place', buy: 'coin', keep: 'draw', keepSpeed: 'draw', rest: 'flip', stash: 'flip', course: 'shuffle', swapCourse: 'flip', ready: 'good', next: 'draw' }[mv.args.a.type] || null),
     viewFor: (s, seat) => ({ g: E.viewFor(s.g, seat) }),
     banner: v => (v.g.phase === 'race' ? E.course(v.g).name : { course: 'Lay out the race', train: 'Training', results: 'Results', over: 'Game over' }[v.g.phase]),
     describe: m => label((m.args && m.args.a) || {}),

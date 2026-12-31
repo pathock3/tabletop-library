@@ -366,7 +366,7 @@
       play: make, redraw, set(x) { Object.assign(t.v, x); redraw(); },
       pick(id, list) { picks[id] = list; },
       keep(name, d) { const x = store.json('look-' + name); return x === null ? d : x; }, save(name, v) { store.setJSON('look-' + name, v); },
-      sound(n, x) { try { if (TL.sound) TL.sound.play(n, x); } catch (e) { /* sound never stops the game */ } },
+      sound(n, x) { try { if (TL.sound && n) TL.sound.play(n, x); } catch (e) { /* sound never stops the game */ } },
       speed: () => (o.speed ? o.speed() : 1), still: () => !!(reducedQ && reducedQ.matches) || (o.speed ? o.speed() : 1) < 0.1,
       piece: (x, zone) => pieceOf(x, { name: zone || '' }, {}, 0), fx: list => effects(list),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(),
@@ -568,7 +568,7 @@
       if (!S.won || o.front || !frame || rolling || film || making || away()) return;
       const w = S.won(t) || null, k = w && String(w.key), old = opened !== playing; opened = playing;
       if (k === partied) return; partied = k; if (!w || old) return;
-      if (w.sound || (S.sound && w.sound !== false && !w.lost)) t.sound(w.sound || 'win'); if (w.lost) return; effects(TL.scene.win.party(w));
+      if (w.sound !== false) t.sound(w.sound || (w.lost ? 'lose' : w.small ? 'win' : 'fanfare')); if (w.lost) return; effects(TL.scene.win.party(w));
       if (!w.small && !t.still()) TL.scene.win.show(R, w);
     }
     // what happens by itself at this moment of the game
@@ -660,7 +660,7 @@
         const land = () => { telling++; try { if (S.landed) S.landed(t, mv, before, r); } finally { telling--; } };
         if (S.roll && S.roll.when(mv, before)) { rolling = true; rollFrom = before; const T = S.roll.throws, lie = () => { settle(); land(); redraw(); }, throws = T && !t.still(); if (S.roll.sound && !throws) t.sound(S.roll.sound); if (throws) tossing = throwing(Object.assign({ ms: S.roll.ms, then: lie }, typeof T === 'function' ? T(t, mv, before) : null)); else { if (!T) tick = setInterval(redraw, 90); rollT = setTimeout(lie, T ? 10 : S.roll.ms * Math.max(.01, t.speed())); } } else land();
       }
-      else { const E = S.errors, w = typeof E === 'function' ? E(r.error, mv, t) : (E || {})[r.error] || (E || {})['*'] || r.error; if (w) { t.toast(w); return r; } }
+      else { const E = S.errors, w = typeof E === 'function' ? E(r.error, mv, t) : (E || {})[r.error] || (E || {})['*'] || r.error; if (w) { t.toast(w); t.sound('error'); return r; } }
       redraw(); return r;
     }
     function settle() { rolling = false; rollFrom = null; clearInterval(tick); clearTimeout(rollT); if (tossing) catches(tossing); tossing = null; }
@@ -720,12 +720,14 @@
           if (w === 'help' && o.front) { o.front.help(); return; }
         },
       };
-      if (act !== 'why' && n.confirm && armed !== keyOf(n)) { const k = armed = keyOf(n); clearTimeout(armedT); if (n.within) armedT = setTimeout(() => { if (armed === k) { armed = null; if (R.isConnected) redraw(); } }, n.within); redraw(); return; }
+      if (act !== 'why' && n.confirm && armed !== keyOf(n)) { const k = armed = keyOf(n); clearTimeout(armedT); if (n.within) armedT = setTimeout(() => { if (armed === k) { armed = null; if (R.isConnected) redraw(); } }, n.within); t.sound('tap'); redraw(); return; }
       if (armed && !itself && !(armed.startsWith('tap:') ? ['tap', 'pick', 'set', 'open', 'close'] : ['open']).includes(act)) armed = null;          // (a second tap is still waited for after a look at something else)
+      const quiet = itself || flung || n.sound !== undefined || !TL.sound, made = quiet ? 0 : TL.sound.made();
       if (n.sound !== undefined) t.sound(n.sound);
       if (n.also) n.also(t);
       if (n.shut && sheet) { sheet = null; if (act === 'do') redraw(); }
       calls[act]();
+      if (!quiet && TL.sound.made() === made) t.sound(act === 'why' ? 'error' : 'tap');          // (every touch that does something is heard: by what it did, or a tap)
     }
 
     // ---- touch ----
