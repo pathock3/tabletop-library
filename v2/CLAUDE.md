@@ -38,6 +38,7 @@ tests/v2.test.js        its tests;  tests/golden.json: whole recorded games and 
 - **A move refuses** by returning a string (or a module throws `TL.illegal`). The state goes back as it was, so a move may refuse halfway.
 - **Nobody is "player 0".** Every player is an engine seat: a move acts for `ctx.seat`, a screen draws `t.me`. Then the computer, one iPad and online all work (`spec/online.md`).
 - **Computer players see only their own view** (`viewFor`). Never hand them the state.
+- **Computer players never hold back to cover for a rule** (Patrick, December 31, 2026: "I need to use this app to playtest the game. So if it's not fun for it to be possible for you to lose on turn 2 or whatever, that needs to come up in the playtesting"). A level may play worse, never kinder: no truce, no mercy, no move left out because it isn't fun. When their play shows a problem in the rules, tell him, with numbers.
 - **Numbers live in the data**, never in the logic, and every text that states one changes with it.
 - **Storage names are never written by hand.** Use `TL.store(id)` or its `prefix`; a test refuses `tl2-` in a game's code. Every name a game stores belongs to a part in its `resets`, or `tests/settings.test.js` fails.
 - **One menu in each game**, with the engine's rows in it (`t.menu`). Never a second menu, or a button that only opens one.

@@ -58,8 +58,7 @@ const GAME_DATA = {
       ] },
   ],
 
-  bot: { names: ['Computer'], thinkMs: 1000, quickMs: 300, deployMs: 550, moveMs: 900,
-    truce: 2 },          // the computer goes for none of your starting castles before this many turns of the game are over (its own choice, not a rule: you may)
+  bot: { names: ['Computer'], thinkMs: 1000, quickMs: 300, deployMs: 550, moveMs: 900 },
 
   // ---- Factions (from the owner's "This Means WAR!" cards sheet). A faction gives each of the seven roles a character: the same role, power and weakness, and a power change where the sheet says "+1 P" or "-1 P".
   // `abilities` are the sheet's special abilities, as written there; `play` says which ability below plays each. A faction is "complete" when all seven roles have a character, and only complete ones are offered.

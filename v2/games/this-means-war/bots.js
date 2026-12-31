@@ -91,7 +91,6 @@ const Bots = (() => {
       const others = at(v, v.me, u.at).filter(x => x !== u), home = u.at === fk && !others.length, far = held.map(([g, n]) => [g, (n ? (1 - odds(v, u.cards, n, them)) * 2 : 0) - goal[g] * P.goalW]), near = k => { let m = 99; for (const [g, x] of far) m = Math.min(m, E.dist(k, g) + x); return m; }, stay = goals ? near(u.at) : 0;
       const ways = new Set(E.reachable(v, u).concat(E.tunnelTo(v, u), E.flyTo(v, u)));
       ways.forEach(k => {
-        if (v.turns <= D.bot.truce && startsOf(v.opp).includes(E.hexCastle[k])) return;          // (nobody loses to the computer before they have had a second turn)
         const n = foesAt[k] ? count(foesAt[k]) : 0, mates = matesAt[k] ? [].concat(...matesAt[k].filter(x => x !== u).map(x => x.cards)) : [], cards = mates.length ? u.cards.concat(mates.filter(c => !u.cards.some(x => x.type === c.type))) : u.cards;
         let sc = goals ? (stay - near(k)) * P.step : 0;
         if (n) { const p = odds(v, cards, n, them); if (p < P.atk - dare) return; sc = (p - P.atk + dare) * P.atkS + (goal[k] || 0) * p + n * .4; if (k === fk) sc += 9; }

@@ -60,6 +60,7 @@ Then rename, in the new folder:
 
 - **One iPad:** what is private is hidden by `viewFor`, and the engine covers the screen between turns. **Online:** each device sees only its own seat; try both sides of anything private or simultaneous.
 
+- Computer players play to win, at every level: Easy sees less or slips more, but none spares a person a move that shows a problem in the rules (`v2/CLAUDE.md`).
 - `undoStops(before, after, usual)` says what Undo may not take back in Fair play (`v2/spec/core.md`). Needed when the game keeps its cards, dice or computer players outside the engine's own modules.
 - `score(s, seat)` gives the engine's Medium and Hard something to aim for. That looks one move ahead, on a few guesses at what is hidden, so it suits games of choices. Push-your-luck and other games of odds need Medium and Hard of their own (`bots: { medium, hard }`; Easy may stay the engine's).
 - **Check it with `node v2/tools/balance.js <id>`** (`v2/spec/testing.md`): Hard should beat Medium, and Medium beat Easy. If one seat wins far more than its share, tell Patrick; don't change his rules to fix it.
