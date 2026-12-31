@@ -39,7 +39,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/camera.js` | `TL.camera`: moves between a game's screens as places on one table (`spec/camera.md`). |
 | `engine/motion.js` | `TL.motion`: glides pieces on a screen that redraws itself. |
 | `engine/say.js` | `TL.say`: a character's short speech bubble. |
-| `engine/sound.js` | `TL.sound`: sounds made in code. |
+| `engine/sound.js` | `TL.sound`: sounds made in code, the shared set and the materials for a game's own. How to: `spec/sound.md`. |
 | `engine/lang.js` | `TL.lang`: the engine's words in Spanish, French and German, and a game's own translations. |
 | `engine/trouble.js` | `TL.trouble`: the card that says something broke, with a report to copy. |
 | `engine/leave.js` | The way back to the library: straight there, and says it is opening. |
@@ -112,6 +112,7 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 |---|---|
 | `tools/pieces-csv.js` | `node v2/tools/pieces-csv.js <id>`: writes a game's `pieces.csv` from its `pieces.js`. |
 | `tools/golden.js` | `node v2/tools/golden.js <id>`: records a game's test games again after a rule change. |
+| `tools/sounds.js` | `node v2/tools/sounds.js <game id>` (or nothing: the shared set; `--all`): what the sounds measure, and `--wav <folder>` writes them as files. See `spec/sound.md`. |
 | `tools/balance.js` | `node v2/tools/balance.js <game id>` (or `--all`): computer against computer, is it fair? See `spec/testing.md`. |
 | `tools/sheet-pull.js` | `node v2/tools/sheet-pull.js <id>`: brings a game's sheets in from Google Sheets. |
 | `tools/tts.js` | `node v2/tools/tts.js <id>`: the Tabletop Simulator export. |

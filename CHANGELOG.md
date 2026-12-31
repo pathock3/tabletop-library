@@ -1,5 +1,6 @@
 # Changelog
 
+- **Every game (Patrick, Dec 31):** new sound effects, and no music. Cards, dice, coins, buttons, wins and losses sound the same everywhere, a little different each time. Fifteen games have a few sounds of their own: a cave for One More…, steel and wax for Kingslayer, a toy box for OMG Babies!. The games that were silent no longer are. Somebody else's move is softer, one note says it is your turn, and the Sound switch is in every game's Settings. Sound comes back after another app interrupted it.
 - **Zombie Force 2 (Patrick, Dec 31):** a Worksite shows only the cards that were played, in order: neighbours touch, one missing number leaves a gap of one card, more a gap of two. The cards are much bigger, move over when one comes in, and can be dragged onto their track.
 - **Zombie Force 2 (Patrick, Dec 31):** both decks lie in the middle of the table, and you tap one to draw from it. The cards in your hand are bigger, and a phone on its side now has a table that fits.
 - **Zombie Force 2 (Patrick, Dec 31):** nothing on the table gives away the card that finishes a bridge any more: no number stands out, the button just says Build, and an Ace tells you only when you try it.

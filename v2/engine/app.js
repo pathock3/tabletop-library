@@ -9,15 +9,15 @@
      tipsFor(s, mv, seat) -> [tip ids]       the first-time tips this move brings up
      banner(view, seat, info) -> text        the line at the top ("Your turn: draw a card")
      resultText(s, names) -> { title, lines } the end screen
-     sounds: { move: 'draw' }                the sound a move makes (otherwise mv.ui.sound, then 'place')
+     sounds: { move: 'draw' }                the sound a move makes (otherwise mv.ui.sound, then 'place'); spec/sound.md
      realtime: true                          time runs (TL.advance every tick); showTimer: 'name' shows a timer
      undo: { move(s, seat) -> move | null, why(s, seat) }
                                              the game's own Undo (one player's step back, the rest of the game going on): move gives
                                              the game's undo move (anytime), or null when there is nothing to take back; seat null
                                              means several people at one screen (take back the last step made here)
      hidden: false                           nothing is secret, so no pass-the-iPad screen between people
-     soundBook: { name: notes }              the game's own sounds (engine/sound.js), added when the page starts
-     soundFor(before, after, mv, seat)       the sounds a move makes from what it did: a name, { name, rate, delay ms },
+     soundBook: m => ({ name: sound })       the game's own sounds, made of the engine's materials (engine/sound.js), added when the page starts
+     soundFor(before, after, mv, seat)       the sounds a move makes from what it did: a name, { name, rate, after ms, far },
                                              a list of them, or null for none
      fxFor(before, after, mv, seat)          effects over the table (tabletop.fx): ['shake', { kind: 'flash', zone }]
      levels: [{ id, name, blurb }]           the game's own names for its computer levels (shell.js)
@@ -247,15 +247,21 @@
       const what = String((mv.ui && mv.ui.label) || (mv.ui && mv.ui.button) || G.describe(mv)).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
       return (names()[seat] || 'Player') + ': ' + what.charAt(0).toUpperCase() + what.slice(1);
     }
+    // what a move sounds like: from across the table when somebody else made it, and one note when that made it your turn
+    function heard(before, mv, seat) {
+      if (!TL.sound || !TL.sound.enabled()) return;
+      const mine = mineSeats(), far = mine.length > 0 && !mine.includes(seat), up = s => TL.active(G, s).some(i => mine.includes(i));
+      if (!(OWN && OWN.sounds === false)) {          // (its table makes the sounds of its moves itself)
+        const snd = G.soundFor ? G.soundFor(before, state, mv, seat) : undefined;
+        for (const x of [].concat(snd === undefined ? (mv.ui && mv.ui.sound) || (G.sounds || {})[mv.move] || 'place' : snd || [])) { const one = typeof x === 'string' ? { name: x } : x; TL.sound.play(one.name, Object.assign({ far }, one)); }
+      }
+      if (far && nSeats() > 1 && !atOnce() && !G.realtime && !(OWN && OWN.turnSound === false) && !G.isOver(state) && up(state) && !up(before)) TL.sound.play('turn', { after: 260 });
+    }
     function commit(r, mv, seat) {
       const before = state;
       state = r.state; save.seen = humans().includes(seat) ? seat : save.seen;
       if (save.steps) { save.steps.push({ seat, move: TL.recordMove(mv) }); save.log.push(logLine(mv, seat, before, state, r.out)); }
-      if (TL.sound && !(OWN && OWN.sounds === false)) {          // (a game whose v1 screen had no sounds keeps it that way)
-        const snd = G.soundFor ? G.soundFor(before, state, mv, seat) : undefined;
-        if (snd === undefined) TL.sound.play((mv.ui && mv.ui.sound) || (G.sounds || {})[mv.move] || 'place');
-        else for (const x of [].concat(snd || [])) { const one = typeof x === 'string' ? { name: x } : x; const go = () => TL.sound.play(one.name, one); if (one.delay) setTimeout(go, one.delay); else go(); }
-      }
+      heard(before, mv, seat);
       if (G.fxFor) { const f = G.fxFor(before, state, mv, seat); if (f && (!Array.isArray(f) || f.length)) setTimeout(() => { if (panes.length) panes.forEach(p => p.table.fx(f)); else table.fx(f); }, 0); }
       if (r.out && typeof r.out === 'object' && r.out.say) shell.toast(r.out.say);
       if (G.tipsFor && !ownTips) for (const id of G.tipsFor(state, mv, seat) || []) if (shell.tip(id)) break;
@@ -301,7 +307,7 @@
       shownEnd = key;
       for (const d of Object.values(drivers)) d.cancel();
       const R = G.resultText ? G.resultText(state, names()) : defaultResult();
-      const ownEnd = !!(OWN && OWN.endSounds === false);
+      const ownEnd = !!(OWN && (OWN.endSounds === false || OWN.won));          // (a table that holds the party has its sound with it: scene.js)
       if (C && G.campaignResult) { const news = C.apply(G.campaignResult(state, { level: save.opts && save.opts.level, progress: save.opts && save.opts.progress }) || {}, camp); if (news.length) { R.lines = (R.lines || []).concat(news); R.news = news; if (TL.sound && !ownEnd) setTimeout(() => TL.sound.play('win'), 900); } }
       if (!R.scores && state.summary) R.scores = { rows: state.summary.rows.map(r => ({ name: names()[r.seat] || 'Player ' + (r.seat + 1), lines: r.lines, total: r.total })) };
       const openSum = el.querySelector('.tt-summary'); if (openSum) openSum.remove();
@@ -603,7 +609,8 @@
         isSave: k => k === store.key('visit') || (!!saveName() && k === store.key(saveName())),
         read: () => (screen === 'table' && save && saveName() ? store.get(saveName()) : null),
         saved: () => { const text = savedText(); return readSave(text).ok ? text : null; },
-        load: text => { if (!load(text)) return false; store.set(saveName(), text);          // (kept, so a reload, Undo and whose turn it is go by it; someone else's game apart from yours)
+        load: text => { const was = state, had = save && save.game, told = save && save.steps && TL.pack.whole(save).steps.length; if (!load(text)) return false; store.set(saveName(), text);          // (kept, so a reload, Undo and whose turn it is go by it; someone else's game apart from yours)
+          if (passive && was && screen === 'table' && had === save.game && save.steps) { const all = TL.pack.whole(save).steps, last = all[all.length - 1]; if (all.length > told && last.move && !mineSeats().includes(last.seat)) heard(was, last.move, last.seat); }          // (online: what the others do is heard here too)
           dropFront(); shownEnd = null; if (screen !== 'table') toTable(); for (const d of Object.values(drivers)) d.cancel(); render(); if (G.isOver(state)) finish(); else { tick(); autoMoves(); } return true; },
         info: text => { try { const x = JSON.parse(text), s = G.decode(x.state), act = TL.active(G, s), hs = x.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0); let goes;          // (itself: worked out when Undo asks, once)
           return { get itself() { if (goes === undefined) { try { goes = act.some(i => TL.legalMoves(G, s, i).some(m => m.ui && m.ui.auto)); } catch (e) { goes = false; } } return goes; }, game: x.game, turn: act.length === 1 ? act[0] : (act.find(i => hs.includes(i)) !== undefined ? act.find(i => hs.includes(i)) : -1), turns: act, humans: hs, names: x.players.map(p => p.name), over: G.isOver(s), bots: x.players.map((p, i) => (p.kind === 'bot' ? i : -1)).filter(i => i >= 0) }; } catch (e) { return null; } },

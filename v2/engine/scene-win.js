@@ -9,7 +9,7 @@
        small: true            something on the way was won (a level, a gym): confetti only
        colours, ms            the confetti's colours; how long the words stay (3600)
    A game that was over already when it was opened is not celebrated again. With "reduce motion" on, the game's end screen says it alone.
-   A game with sounds (sound: true, or the engine's own) plays 'win' with it; sound: false in what won() says keeps its own, a name ('fanfare') plays that one in any game, also when lost (then endSounds: false in the table, so that the end of the game has one sound).
+   Its sound comes with it: 'fanfare' for the whole game, 'win' for something small, 'lose' when it is lost. sound in what won() says: another one, or false for none.
 
      t.podium(rows, { wait })                         what everybody has at the end, on the game's own end screen: the last one's row comes up first, the winner's at the end, and what it holds drops in piece by piece
        rows: best first, each { name, note, value, colour, win, kids: [cards, tokens …], none: 'words when there are no kids' }; wait: ms before the first (so that the last move is seen)
