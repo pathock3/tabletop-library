@@ -52,6 +52,16 @@ const Engine = (() => {
     }
     return best || { value: 0, joy: 0, poop: 0, energy: 0, t: c };
   }
+  // What each Play die counts as if you finish now, in the order the dice lie: [{ i, as: 'L' … 'R', or null when it would do nothing }]
+  // (the same split as bestUse, so the screen shows exactly what Finish does)
+  function wilds(p, dice, last) {
+    const c = countsOf(dice), u = bestUse(p, dice, last), left = {}; for (const k of ['L', 'M', 'S', 'D', 'R']) left[k] = u.t[k] - c[k];
+    const pays = t => [joyFor(t, home(p).length > 0), Math.min(p.poop, R.diaperRemoves * t.D), Math.min(R.energyMax - p.energy, R.restGives * t.R)].join(), t = Object.assign({}, u.t);
+    return dice.map((d, i) => (D.faces[d.f - 1].id === 'P' ? i : -1)).filter(i => i >= 0).map(i => {
+      const k = Object.keys(left).find(q => left[q] > 0), less = Object.assign({}, t, { [k]: t[k] - 1 }); left[k]--;
+      if (pays(less) === pays(t)) { t[k]--; return { i, as: null }; } return { i, as: k };
+    });
+  }
   // Can these dice pay a cost like {M:1,S:1}? Natural dice first, Play dice fill in. Returns the dice indices to spend, or null.
   function payment(dice, cost) {
     const used = new Set(), need = Object.entries(cost);
@@ -90,9 +100,9 @@ const Engine = (() => {
         for (const i of idx) p.dice[i].f = roll1(s); p.rerolls++; return { ok: true };
       }
       case 'buy': {
-        if (s.phase !== 'afternoon') return err('phase'); const gi = s.goalRow[a.slot]; if (gi == null) return err('slot'); const g = D.goals[gi], pay = payment(p.dice, goalCost(g)); if (!pay) return err('cost');
+        if (s.phase !== 'afternoon') return err('phase'); const gi = s.goalRow[a.slot]; if (gi == null) return err('slot'); const g = D.goals[gi], pay = payment(p.dice, goalCost(g)); if (!pay) return err('cost'); const w = pay.filter(i => D.faces[p.dice[i].f - 1].id === 'P').length, by = w ? `, with ${w} ⭐` : '';          // (Play dice fill in for what is missing)
         p.dice = p.dice.filter((d, i) => !pay.includes(i));
-        if (g.type === 'Skill') { p.skills.push(g.gives); p.goals.push(gi); s.summary.notes.push('Skill: ' + g.name); } else { addJoy(p, g.joy); p.goals.push(gi); s.summary.notes.push(g.name + ' (+' + g.joy + ' Joy)'); }
+        if (g.type === 'Skill') { p.skills.push(g.gives); p.goals.push(gi); s.summary.notes.push('Skill: ' + g.name + by); } else { addJoy(p, g.joy); p.goals.push(gi); s.summary.notes.push(g.name + ' (+' + g.joy + ' Joy' + by + ')'); }
         s.goalRow[a.slot] = null; refill(s); return { ok: true, goal: g };
       }
       case 'finish': return finishAfternoon(s, p);
@@ -103,9 +113,9 @@ const Engine = (() => {
   // Resolve the dice, then the Night, in one go; the turn waits on 'next' (so you can read what happened).
   function finishAfternoon(s, p) {
     if (s.phase !== 'afternoon') return err('phase');
-    const u = bestUse(p, p.dice, lastDay(s)), mid = { joy: p.joy, poop: p.poop, energy: p.energy }; p.dice = [];
+    const u = bestUse(p, p.dice, lastDay(s)), w = wilds(p, p.dice, lastDay(s)).map(x => x.as), mid = { joy: p.joy, poop: p.poop, energy: p.energy }; p.dice = [];
     addJoy(p, u.joy); p.poop -= u.poop; p.energy = Math.min(R.energyMax, p.energy + u.energy);
-    s.summary.dice = { joy: u.joy, poop: u.poop, energy: u.energy, t: u.t };
+    s.summary.dice = { wild: w, joy: u.joy, poop: u.poop, energy: u.energy, t: u.t };
     // Night
     const babies = home(p).length, lose = Math.floor(p.poop / R.nightJoyPerPoops);
     const joy = p.joy, energy = p.energy, dirty = p.poop;
@@ -120,5 +130,5 @@ const Engine = (() => {
   }
   // What a seat may see: everything on the table is public in this game (dice are rolled in the open).
   const viewFor = s => s;
-  return { newGame, apply, home, diceCount, lastDay, bestUse, payment, goalCost, parseCost, countsOf, joyFor, cleanSettings, viewFor, clone, rnd, F };
+  return { newGame, apply, home, diceCount, lastDay, bestUse, wilds, payment, goalCost, parseCost, countsOf, joyFor, cleanSettings, viewFor, clone, rnd, F };
 })();

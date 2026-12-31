@@ -117,3 +117,15 @@ test('Goals never run out: the Memories people bought come back, and everybody k
   assert.ok(back > 0, 'some came back');
   const old = E.newGame({ seed: 2, humans: [0], settings: { bots: 1 } }); old.goalDeck = []; old.goalRow = [null, null, null, null, null]; old.phase = 'night'; E.apply(old, { type: 'next', seat: 0 }); assert.ok(old.goalRow.every(g => g != null), 'a game saved when they had run out has Goals again');
 });
+test('what each Play die counts as is shown before Finish, and is exactly what Finish does (Patrick, December 31, 2026)', () => {
+  const rand = TL.random({ rng: 5 }), D = vm.runInThisContext('GAME_DATA');
+  for (let k = 0; k < 400; k++) {
+    const s = E.newGame({ seed: k, humans: [0], settings: { bots: 1, rounds: 3 } }), p = s.players[0]; s.round = rand.int(1, 3); p.poop = rand.int(0, 6); p.energy = rand.int(0, 10); p.babies[0].up = rand.int(0, 4) > 0; s.phase = 'afternoon'; p.dice = Array.from({ length: rand.int(1, 9) }, () => ({ f: rand.int(0, 2) ? rand.int(1, 6) : 6 }));
+    const u = E.bestUse(p, p.dice, E.lastDay(s)), w = E.wilds(p, p.dice, E.lastDay(s)); assert.deepEqual(plain(w.map(x => x.i)), plain(p.dice.map((d, i) => (d.f === 6 ? i : -1)).filter(i => i >= 0)));
+    const asIs = p.dice.filter((d, i) => !w.some(x => x.i === i && !x.as)).map((d, i) => { const x = w.find(q => q.i === p.dice.indexOf(d)); return { f: x ? D.faces.find(f => f.id === x.as).n : d.f }; }), z = E.bestUse(p, asIs, E.lastDay(s));
+    assert.deepEqual([z.joy, z.poop, z.energy], [u.joy, u.poop, u.energy], 'the dice as they are labelled are worth the same');
+    if (E.lastDay(s) && u.joy) for (const x of w) assert.ok(['L', 'M', 'S', null].includes(x.as) || E.bestUse(p, p.dice.filter((d, i) => i !== x.i), true).joy === u.joy, 'on the last day a Play die never gives up Joy');
+    E.apply(s, { type: 'finish', seat: 0 }); assert.deepEqual(plain(s.summary.dice.wild), plain(w.map(x => x.as)));
+  }
+  const s = E.newGame({ seed: 1, humans: [0], settings: { bots: 1 } }), p = s.players[0]; s.phase = 'afternoon'; p.dice = [{ f: 2 }, { f: 6 }]; s.goalRow[0] = D.goals.findIndex(g => g.cost === '2M'); assert.ok(E.apply(s, { type: 'buy', slot: 0, seat: 0 }).ok); assert.match(s.summary.notes[0], /\+1 Joy, with 1 ⭐/);
+});

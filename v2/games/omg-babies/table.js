@@ -23,18 +23,18 @@ const OmgBabiesTable = (() => {
   const act = a => ({ move: 'act', args: { a } }), did = (t, ...types) => !!t.just && types.includes(t.just.args.a.type);
   const pieces = {
     baby(p, t) { const side = down => t.card({ art: t.art('baby', p.n - 1), name: D.babyNames[p.n - 1] }, { look: 'baby', down }); return t.sides(side(false), side(true), { up: p.up, look: 'babe' + (did(t, 'newBaby') && p.last ? ' new' : ''), label: D.babyNames[p.n - 1] + (p.up ? '' : ', at daycare') }); },
-    die: (p, t) => t.die({ sides: 6, solid: true, value: p.f, faces: FACES, text: F[p.f - 1].name, look: p.fixed ? 'fixed' : '', still: !!p.fixed, fling: t.picks('reroll').includes(p.index) ? { commit: 'reroll' } : undefined }),
+    die: (p, t) => t.die({ sides: 6, solid: true, value: p.f, faces: FACES, text: p.wild === undefined ? F[p.f - 1].name : p.wild ? `= ${face(p.wild).name}` : '= nothing', look: p.fixed ? 'fixed' : p.wild === undefined ? '' : 'wild', still: !!p.fixed, fling: t.picks('reroll').includes(p.index) ? { commit: 'reroll' } : undefined }),
     goal(p, t) {
-      const g = D.goals[p.n - 1], skill = g.type === 'Skill', armed = t.armed('tap:' + p.id);
-      return t.card({ top: [t.row(Object.entries(E.goalCost(g)).map(([k, n]) => t.token(n + face(k).icon)), 'cost'), t.token(skill ? 'Skill' : `+${g.joy} Joy`, 'worth')], name: `**${g.name}**`, gives: skill ? `forever +1 ${face(g.gives).name}` : null, again: armed ? '**Tap again to buy**' : null }, { look: 'goal' + (skill ? ' skill' : ''), why: 'You cannot pay for that' });
+      const g = D.goals[p.n - 1], skill = g.type === 'Skill', armed = t.armed('tap:' + p.id), q = t.view.g.players[t.me], stars = armed ? (E.payment(q.dice, E.goalCost(g)) || []).filter(i => F[q.dice[i].f - 1].id === 'P').length : 0;
+      return t.card({ top: [t.row(Object.entries(E.goalCost(g)).map(([k, n]) => t.token(n + face(k).icon)), 'cost'), t.token(skill ? 'Skill' : `+${g.joy} Joy`, 'worth')], name: `**${g.name}**`, gives: skill ? `forever +1 ${face(g.gives).name}` : null, again: armed ? `**Tap again to buy**${stars ? ` (uses ${stars} ⭐)` : ''}` : null }, { look: 'goal' + (skill ? ' skill' : ''), why: 'You cannot pay for that' });
     },
     empty: (p, t) => t.card({}, { look: 'goal', empty: true }),
   };
   function zones(v, t) {
-    const s = v.g, p = s.players[t.me];
+    const s = v.g, p = s.players[t.me], wild = t.rolling || s.phase !== 'afternoon' ? {} : Object.fromEntries(E.wilds(p, p.dice, E.lastDay(s)).map(x => [x.i, x.as]));          // (what each Play die counts as right now)
     return {
       home: { items: p.babies.map((b, i) => ({ id: babyId(b), up: b.up, last: i === p.babies.length - 1 })) },
-      dice: { items: p.dice.map((d, i) => ({ id: dieId(i), f: d.f, fixed: d.fixed })) },
+      dice: { items: p.dice.map((d, i) => ({ id: dieId(i), f: d.f, fixed: d.fixed, wild: wild[i] })) },
       goals: { items: s.goalRow.map((gi, k) => (gi === null || gi === undefined ? 'empty-' + k : goalId(gi))) },
     };
   }
@@ -51,6 +51,7 @@ const OmgBabiesTable = (() => {
   // ---------------- the table ----------------
   const several = t => (t.mine || []).length > 1;          // (several people at this iPad: the screen is whose turn it is, and calls everybody by name)
   const recapping = t => !!t.sheet && t.sheet.name === 'recap';          // (the last recap is read first: its button shows the winner, and the party waits for it)
+  const counted = l => { const n = {}; for (const k of l) n[k] = (n[k] || 0) + 1; return Object.entries(n).map(([k, c]) => (k === 'null' ? `${c} × nothing` : `${c} × ${face(k).icon} ${face(k).name}`)).join(', '); };          // [L, L, D] -> 2 × 💡 Learn, 1 × 🧷 Diaper
   const signed = n => (n < 0 ? '−' + -n : n > 0 ? '+' + n : '0'), many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
   function home(t, s, p) {
     const n = E.home(p).length;
@@ -73,16 +74,16 @@ const OmgBabiesTable = (() => {
   }
   function afternoon(t, s, p) {
     const u = E.bestUse(p, p.dice, E.lastDay(s)), n = E.home(p).length, held = t.picks('reroll').length;
-    return [t.text((p.energy >= R.rerollCost ? `Afternoon: tap dice, then fling them to reroll (${R.rerollCost}⚡).` : 'Afternoon: no Energy to reroll.') + ' ⭐ is wild. Spend dice on Goals, then finish.', 'say'),
+    return [t.text((p.energy >= R.rerollCost ? `Afternoon: tap dice, then fling them to reroll (${R.rerollCost}⚡).` : 'Afternoon: no Energy to reroll.') + (!t.rolling && p.dice.some(d => F[d.f - 1].id === 'P') ? ' ⭐ is wild: it counts as what you see under it, or fills in when you buy a Goal.' : ' Spend dice on Goals, then finish.'), 'say'),
       t.zone('dice', { empty: t.text('No dice left.', 'say') }),
       t.row([t.button(`Reroll ${held || ''} (${R.rerollCost}⚡)`, { look: 'sun', commit: 'reroll', off: p.energy < R.rerollCost }), t.button('Finish afternoon ▸', { look: 'mint', tap: 'finish' })]),
-      t.text(t.rolling ? 'Rolling…\n\u00a0' : E.lastDay(s) ? `If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'}\nThe last day: only Joy counts now.` : `If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'} · 🧷 −${u.poop} poop · 😴 +${u.energy}⚡\nThen night: ${signed(-Math.min(p.joy + u.joy, Math.floor((p.poop - u.poop) / R.nightJoyPerPoops)))} Joy, +${n} 💩, ${signed(-Math.min(n, p.energy + u.energy))}⚡`, 'say'),
+      t.text(t.rolling ? 'Rolling…\n\u00a0' : E.lastDay(s) ? `If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'}\nThe last day: only Joy counts now, so your ⭐ go to Joy.` : `If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'} · 🧷 −${u.poop} poop · 😴 +${u.energy}⚡\nThen night: ${signed(-Math.min(p.joy + u.joy, Math.floor((p.poop - u.poop) / R.nightJoyPerPoops)))} Joy, +${n} 💩, ${signed(-Math.min(n, p.energy + u.energy))}⚡`, 'say'),
       t.title('Goals to buy', 'small'), t.zone('goals')];
   }
   function night(t, s) {
     const m = s.summary, b = m.before, d = m.dice || {}, n = m.night || {}, a = m.after || {}, mid = m.mid, did = mid && ['joy', 'poop', 'energy'].map(k => signed(mid[k] - b[k]));
     return [t.table([{ head: true, cells: ['', 'Joy', 'Poop', 'Energy'] }, mid ? ['This morning', b.joy, b.poop, b.energy] : null, mid && did.some(x => x !== '0') ? ['What you did', ...did] : null, m.notes.length ? { wide: m.notes.join(' · ') } : null,
-      ['Afternoon dice', signed(d.joy || 0), signed(-d.poop || 0), signed(d.energy || 0)], [n.dirty === undefined ? 'Night' : `Night with ${n.dirty} 💩`, signed(n.joy || 0), signed(n.poop || 0), signed(n.energy || 0)],
+      ['Afternoon dice', signed(d.joy || 0), signed(-d.poop || 0), signed(d.energy || 0)], d.wild && d.wild.length ? { wide: `Your ⭐ counted as ${counted(d.wild)}` } : null, [n.dirty === undefined ? 'Night' : `Night with ${n.dirty} 💩`, signed(n.joy || 0), signed(n.poop || 0), signed(n.energy || 0)],
       { head: true, cells: ['Now', a.joy, a.poop, a.energy] }].filter(Boolean), { cols: 4 }), t.button('Next ▸', { look: 'go', tap: 'next' })];
   }
   function final(t, s) {
@@ -134,6 +135,7 @@ const OmgBabiesTable = (() => {
 You take care of babies. The player with the most **Joy at any point** wins. Play ${settings(t).rounds} rounds; each turn has a Morning, an Afternoon and a Night. Everyone starts with a baby and ${R.startPoop} 💩; the first player has ${R.startEnergy}⚡, the next ${R.startEnergy + 1}⚡, everyone after that ${R.startEnergyCap}⚡.
 - **Morning** (each costs ${R.newBabyCost}⚡): draw a **New Baby**; send babies to **Daycare** (face down: they are not in your Home) or bring them back; or **Deep Clean** (lose all Poop, Joy and Energy).
 - **Afternoon**: roll ${R.baseDice} dice plus 1 for each baby at home (at most ${R.maxDice}). Reroll any dice for ${R.rerollCost}⚡. 💡 Learn, 👟 Move, 💬 Social, 🧷 Diaper (removes up to ${R.diaperRemoves} Poop each), 😴 Rest (+${R.restGives}⚡ each), ⭐ Play (wild).
+- **Play dice ⭐**: you never have to choose. Buy a Goal and they fill in for dice you are missing. When you finish, each one left counts as whatever pays best: Joy, Diapers or Rest, and on the last day always Joy. Under each ⭐ you see what it counts as right now.
 - **Joy** (you need a baby at home): matching Learn, Move or Social dice: 2 of a kind 1 Joy, 3 → 2, 4 → 4, 5 → 6 … 10 → 15.
 - **Goals**: spend dice to buy a Memory (gain its Joy) or a Skill (a permanent extra die face). When the Goals run out, the Memories that were bought are shuffled and come back; you keep their Joy.
 - **Night**: −1 Joy per ${R.nightJoyPerPoops} Poop, then +1 Poop and −1⚡ for each baby at home.`), t.button('Got it', { look: 'go', close: true })] }),

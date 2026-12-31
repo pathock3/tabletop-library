@@ -73,7 +73,7 @@ const OmgBabiesGame = (() => {
     help: [
       'You take care of babies. The player with the most Joy at any point wins. Each turn has a Morning, an Afternoon and a Night.',
       'Morning (each costs ' + R.newBabyCost + '⚡): draw a New Baby; send babies to Daycare (face down: they are not in your Home) or bring them back; or Deep Clean (lose all Poop, Joy and Energy).',
-      'Afternoon: roll ' + R.baseDice + ' dice plus 1 for each baby at home (at most ' + R.maxDice + '). Reroll any dice for ' + R.rerollCost + '⚡. Learn, Move, Social, Diaper (removes up to ' + R.diaperRemoves + ' Poop each), Rest (+' + R.restGives + '⚡ each), Play (wild).',
+      'Afternoon: roll ' + R.baseDice + ' dice plus 1 for each baby at home (at most ' + R.maxDice + '). Reroll any dice for ' + R.rerollCost + '⚡. Learn, Move, Social, Diaper (removes up to ' + R.diaperRemoves + ' Poop each), Rest (+' + R.restGives + '⚡ each), Play (wild). You never have to choose for a Play die: when you buy a Goal it fills in for a die you are missing, and when you finish, each one left counts as whatever pays best (on the last day always Joy). Under it you see what it counts as right now.',
       'Joy (you need a baby at home): matching Learn, Move or Social dice: 2 of a kind 1 Joy, 3 → 2, 4 → 4, 5 → 6 … 10 → 15. Goals: spend dice to buy a Memory (gain its Joy) or a Skill (a permanent extra die face). When the Goals run out, the Memories that were bought are shuffled and come back; you keep their Joy.',
       'Night: −1 Joy per ' + R.nightJoyPerPoops + ' Poop, then +1 Poop and −1⚡ for each baby at home.',
     ].join('\n\n'),
