@@ -104,6 +104,7 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `engine/offline/menu.js` | The library's one menu, with Offline mode. |
 | `engine/offline/sync-panel.js` | Sync saves in that menu. |
 | `engine/offline/achievements-shelf.js` | Achievements in the library's menu: the two goals over every game, then each game's. |
+| `engine/offline/bookcase.js` | The wood of the library's bookcase and its top with the name on it. Written by `tools/bookcase.js`. |
 | `engine/offline/profiles-shelf.js` | The profile button and list on the shelf. |
 | `engine/offline/page.html` | The old `/offline/` address: sends its links on to the menu. |
 | `engine/sync/client.js` | Save syncing on the device. |
@@ -117,6 +118,7 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `tools/build.js` | `node tools/build.js _site`: makes the site. See `spec/publishing.md`. |
 | `tools/make-icons.js` | `node tools/make-icons.js`: redraws the Home Screen icons. |
 | `tools/covers.js` | `node tools/covers.js <id>`: makes a box's picture from its drawing. See `docs/box-art.md`. |
+| `tools/bookcase.js` | Draws the bookcase's grain and its arched top into `engine/offline/bookcase.js`. |
 | `tools/pieces-csv.js` | `node tools/pieces-csv.js <id>`: writes a game's `pieces.csv` from its `pieces.js`. |
 | `tools/golden.js` | `node tools/golden.js <id>`: records a game's test games again after a rule change. |
 | `tools/sounds.js` | `node tools/sounds.js <game id>` (or nothing: the shared set; `--all`): what the sounds measure, and `--wav <folder>` writes them as files. See `spec/sound.md`. |

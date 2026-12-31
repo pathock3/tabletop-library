@@ -32,3 +32,10 @@ test('covers: each picture is what its drawing gives', t => {
   if (!process.env.TL_NODE_DEPS || !fs.existsSync(path.join(process.env.TL_NODE_DEPS, 'node_modules/opentype.js'))) return t.skip('no opentype.js');
   for (const id of files) assert.equal(read(`covers/${id}.js`), C.fileOf(id, require('../covers/drawings/' + id + '.js')), id);
 });
+
+test('the bookcase: its wood and its top come with the page, and the name is there for a screen reader', () => {
+  const w = {}; new Function('window', read('engine/offline/bookcase.js'))(w); const B = w.TLBookcase;
+  for (const k of ['grain', 'up']) assert.match(B[k], /^data:image\/webp;base64,/, k);
+  for (const k of ['wide', 'phone']) { assert.ok(B[k].h > B[k].cap, k); for (const d of ['shape', 'light', 'groove', 'name']) assert.doesNotMatch(B[k][d], /NaN|undefined/, k + ' ' + d); }
+  assert.match(page, /<script src="engine\/offline\/bookcase\.js"><\/script>/); assert.match(page, /<h1><span class="sr">\$\{esc\(L\.name\)\}<\/span>/);
+});

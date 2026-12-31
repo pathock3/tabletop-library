@@ -38,6 +38,8 @@ Why this way:
 
 `index.html`: the catalogue (`LIBRARY`), the box art (`covers/<id>.js`, or `BOX_ART` in a block of its own; a game reads its own box from there) and the shelves. The boxes are the engine's (`engine/box.js`); that file, `profiles.js`, `store.js` and `achievements.js` are pasted into the page by the build. A box is faded until this profile has played the game, then in the game's own colour, gold or platinum (`spec/achievements.md`); no game's `accent` looks gold or silver. Four boxes on a shelf on an iPad on its side, three upright, two on a phone. A tap turns the box to face you as you fly into its art.
 
+The bookcase is dark walnut against a deep red wall, with the library's name on its arched top. The page's own CSS builds it; the grain and the top are drawn beforehand by `tools/bookcase.js` into `engine/offline/bookcase.js`, so nothing is worked out while the shelf scrolls and no typeface is loaded. Change them in the tool and run it again. The two rewards change it: `.inlay` is the gold line in each shelf, `body.night` the night sky behind the walnut.
+
 ## The library's one menu
 
 `engine/offline/menu.js`: a panel over the shelf, in one column, that holds its settings itself (Patrick, December 27, 2026: clearer, and "over the tabletop library, not a separate screen"): Achievements (`engine/offline/achievements-shelf.js`, which opens a panel of its own), Offline mode and Sync saves (`engine/offline/sync-panel.js`). Profiles are not in it: they have a button of their own beside it (`engine/offline/profiles-shelf.js`). A tap on the shelf closes either panel; neither has an X (December 27, 2026). A new option gets a section of its own there, never a link on the page.

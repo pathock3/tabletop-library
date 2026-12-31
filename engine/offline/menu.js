@@ -7,8 +7,8 @@
   var nav = navigator, $ = function (s) { return back && back.querySelector(s); };
   var font = '-apple-system,system-ui,sans-serif';
   var css = document.createElement('style');
-  css.textContent = '.tlm-bar{display:flex;justify-content:flex-end;max-width:1120px;margin:0 auto}'
-    + '.tlm-btn{position:relative;z-index:6;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 20px;border:1px solid #4a3524;border-radius:16px;background:#271a12;color:#f1e6d2;font:700 18px ' + font + ';text-decoration:none;cursor:pointer;touch-action:manipulation}'
+  css.textContent = '.tlm-bar{display:flex;justify-content:flex-end;max-width:1152px;margin:0 auto}'
+    + '.tlm-btn{position:relative;z-index:6;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 20px;border:1.5px solid #6b4029;border-radius:16px;background:#2a130b;color:#f3e4cb;box-shadow:0 3px 7px rgba(0,0,0,.28);font:700 18px ' + font + ';text-decoration:none;cursor:pointer;touch-action:manipulation}'
     + '.tlm-btn b{font-size:24px;line-height:1}'
     // a panel over the shelf: the menu, and the profiles
     + '.tlm-back{position:fixed;inset:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;padding:max(22px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(8,5,3,.6)}'

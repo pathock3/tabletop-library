@@ -1,5 +1,6 @@
 # Changelog
 
+- **The library (Patrick, Dec 31):** a new look. The games stand in a dark walnut bookcase against a deep red wall, and the library's name is on the bookcase's arched top. The line about who designed the games is gone from the top; it is in About, at the bottom, and in every game.
 - **The library: seven more new boxes (Patrick, Dec 31):** Advanced Counting, Dig Dig BOOM!, Mini Roll & Writes, Mountaineering, Pokémon Roll!, Stackjack and Torn Treasure have the box art Patrick picked in a second round, and the numbers on the Memorize Pi box go the way they do in the game.
 - **The library (Patrick, Dec 31):** new boxes on the shelf. Every box stands at the same angle, with its name on the spine and a border in its own color. A game you have not played yet is faded. Four fit on a shelf on a sideways iPad. A tap turns the box to face you as you fly in. Torn Treasure is now teal and Treasures of Time is dusty rose, so no box starts out looking gold.
 - **Achievements (Patrick, Dec 31):** every game has gold achievements (beating the game) and platinum ones (extras). Get every gold one and the game's box turns gold; platinum comes after that. They are on every main menu, in every game's menu and in the library's menu, where gold and platinum in every game are goals too. For now each game shows one of each that can't be reached yet.
