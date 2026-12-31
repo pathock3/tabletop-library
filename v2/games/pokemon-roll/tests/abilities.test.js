@@ -234,7 +234,7 @@ test('a card of your hand goes onto one of yours that is not locked in yet, and 
 
 test('sending out: Normal answers a card of yours that stands alone, Hard chooses card and spot, the signature waits; how many are out', () => {
   const start = (id, ai, seed) => { const s = E.newGame({ seed, starter: 'pikachu', ai }), nd = D.nodes.find(n => n.id === id); team(s, 7); for (const n of D.nodes) if (n !== nd) s.done[n.id] = 1; if (nd.elite) s.elite = id; if (nd.final) s.final = id; const r = E.apply(s, { t: 'go', node: id }); assert.ok(r.ok, r.error); return s; };
-  for (const [id, n] of Object.entries({ B1: 2, B2: 2, B3: 2, B4: 3, B5: 3, B6: 3, B7: 4, B8: 4, E1: 4, E4: 4, F1: 5, F2: 5, F3: 5 })) { if (id === 'B1') continue; assert.equal(start(id, 'easy', 3).battle.nOut, n, id); }
+  for (const [id, n] of Object.entries({ B1: 2, B2: 2, B3: 2, B4: 4, B5: 4, B6: 4, B7: 4, B8: 4, E1: 4, E4: 4, F1: 5, F2: 5, F3: 5 })) { if (id === 'B1') continue; assert.equal(start(id, 'easy', 3).battle.nOut, n, id); }
   let answers = 0, called = { easy: 0, normal: 0, master: 0 }, ends = new Set();
   for (const ai of ['easy', 'normal', 'master']) for (let seed = 1; seed <= 8; seed++) {
     const s = start('B8', ai, seed), b = s.battle, sig = b.sigId;
