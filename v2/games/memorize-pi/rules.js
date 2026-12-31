@@ -25,6 +25,9 @@ const Engine = (() => {
   }
   function record(s, result) { s.result = result; s.progress.best = s.before === null ? result : Math.max(s.before, result); }
 
+  // the digit a Gauntlet ended on (from 0), or -1: Stop and all 100 miss nothing
+  const missedAt = s => (s.mode === 'gauntlet' && s.phase === 'over' && s.result === s.n - 1 ? s.n - 1 : -1);
+
   const row = {
     flip(s, i) {
       if (s.phase !== 'play') return 'cleared'; if (!(i in s.up)) return 'no such card';
@@ -44,9 +47,11 @@ const Engine = (() => {
     stop(s) { if (s.phase !== 'run' || !s.n) return 'nothing to stop'; record(s, s.n); s.phase = 'over'; },
     finish(s) { if (s.phase !== 'party') return 'not finished'; s.phase = 'over'; },
     again(s) { if (s.phase !== 'over') return 'not over'; start(s); },
+    // from a run that ended with a miss straight to the row of the missed digit
+    practice(s) { const i = missedAt(s); if (i < 0) return 'nothing missed'; for (const k of ['n', 'result', 'before']) delete s[k]; s.mode = 'row'; open(s, Math.floor(i / PER)); },
   };
   // every row is cleared, and this one was the last of them
   const allCleared = s => s.mode === 'row' && s.phase === 'cleared' && !s.was && cleared(s.progress) === ROWS;
   const move = (s, name, arg) => { const f = (s.mode === 'gauntlet' ? gauntlet : row)[name]; return f ? f(s, arg) : 'no such move'; };
-  return { ROWS, PER, ALL, newState, move, cleanProgress, cleared, firstOpen, allCleared };
+  return { ROWS, PER, ALL, newState, move, cleanProgress, cleared, firstOpen, allCleared, missedAt };
 })();

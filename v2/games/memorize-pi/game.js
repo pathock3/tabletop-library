@@ -1,6 +1,6 @@
 /* Memorize Pi on the engine (TL.defineGame). The rules are rules.js, the table is table.js, its colours theme.js. The state is { s }. */
 const MemorizePiGame = (() => {
-  const E = Engine, D = GAME_DATA, WORDS = { flip: 'Flip a card', up: 'Flip all up', down: 'Flip all down', miss: 'I messed up', next: 'Next row', stop: 'Stop', finish: 'Finish', again: 'Try again' };
+  const E = Engine, D = GAME_DATA, WORDS = { flip: 'Flip a card', up: 'Flip all up', down: 'Flip all down', miss: 'I messed up', next: 'Next row', stop: 'Stop', finish: 'Finish', again: 'Try again', practice: 'Practice the row' };
   const moves = {}; for (const m of Object.keys(WORDS)) moves[m] = (st, a) => E.move(st.s, m, a && a.i);
   return TL.defineGame({
     id: 'memorize-pi', version: 1,
@@ -19,7 +19,7 @@ const MemorizePiGame = (() => {
       const s = st.s, out = [], A = (move, args) => out.push({ move, args: args || {} });
       if (s.mode === 'row' && s.phase === 'play') { s.up.forEach((_, i) => A('flip', { i })); A('up'); A('down'); if (s.live) A('miss'); }
       else if (s.mode === 'row') { A('miss'); if (s.row + 1 < E.ROWS) A('next'); }
-      else { if (s.phase === 'run') A('flip'); if (s.phase !== 'over' && s.n) A('miss'); if (s.phase === 'run' && s.n) A('stop'); if (s.phase === 'party') A('finish'); if (s.phase === 'over') A('again'); }
+      else { if (s.phase === 'run') A('flip'); if (s.phase !== 'over' && s.n) A('miss'); if (s.phase === 'run' && s.n) A('stop'); if (s.phase === 'party') A('finish'); if (s.phase === 'over') A('again'); if (E.missedAt(s) >= 0) A('practice'); }
       return out;
     },
     viewFor: st => ({ s: st.s }),

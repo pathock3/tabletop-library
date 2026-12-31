@@ -53,11 +53,11 @@ const MemorizePiTable = (() => {
   }
   const newBest = s => s.phase === 'over' && s.result > (s.before || 0);
   function gauntlet(t, s) {
-    const over = s.phase === 'over', missed = over && s.result === s.n - 1 ? s.n - 1 : -1;
+    const over = s.phase === 'over', missed = E.missedAt(s);
     return t.screen([
       t.bar([t.title('Gauntlet'), missed < 0 ? null : t.text(missedIt(missed), 'slip')]),
       t.col(grid(t, i => i < s.n, null, i => (s.phase === 'run' && i === s.n ? 'next' : i === missed ? 'missed' : '')), { look: 'board tap', fit: sizes(t), tap: 'next', quick: true, label: 'Flip the next card' }),
-      t.panel(over ? [t.row([t.text(digits(s.result), 'result'), t.text(newBest(s) ? 'New best!' : best(s.progress), 'best')], 'end'), t.grid([t.button('Try again', { look: 'go', tap: 'again' }), t.button('Back to grid', { do: 'home' })], 'two')]
+      t.panel(over ? [t.row([t.text(digits(s.result), 'result'), t.text(newBest(s) ? 'New best!' : best(s.progress), 'best')], 'end'), t.grid([t.button('Try again', { look: 'go', tap: 'again' }), missed < 0 ? null : t.button(`Practice row ${Math.floor(missed / PER) + 1}`, { tap: 'practice' }), t.button('Back to grid', { do: 'home' })].filter(Boolean), missed < 0 ? 'two' : 'three')]
         : [t.text(s.phase === 'party' ? 'All 100 digits!' : s.n ? digits(s.n) + (s.before ? ` · Best ${s.before}` : '') : 'Say a digit. Then tap to check.', 'say'),
           t.grid([t.button('Stop', s.n ? { tap: 'stop' } : { do: 'home' }), miss(t)], 'run')]),          // (nothing flipped yet: no run to keep)
     ], 'side' + (s.phase === 'party' ? ' party' : ''));

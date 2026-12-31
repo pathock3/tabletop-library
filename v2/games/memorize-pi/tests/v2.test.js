@@ -39,6 +39,12 @@ test('the Gauntlet: missing 64 gives 63, missing 1 gives 0, Stop counts the last
   s = run(40); far(s, 100); assert.equal(s.phase, 'party'); assert.equal(s.progress.best, 100); E.move(s, 'miss'); assert.equal(s.result, 99); assert.equal(s.progress.best, 99);
   s = run(40); far(s, 100); E.move(s, 'finish'); assert.equal(s.result, 100); assert.equal(E.cleared(s.progress), 0, 'rows are not cleared here');
 });
+test('after a miss in the Gauntlet: straight to the row of the missed digit, with what was cleared', () => {
+  let s = run(3); far(s, 23); assert.ok(E.move(s, 'practice'), 'not during a run'); E.move(s, 'miss'); assert.equal(E.missedAt(s), 22); assert.equal(E.move(s, 'practice'), undefined);
+  assert.deepEqual(s, E.newState({ mode: 'row', row: 2, progress: { best: 22 } }), 'the same as opening it from the grid'); flips(s, TEN); assert.equal(s.progress.rows[2], 1); assert.equal(s.progress.best, 22);
+  for (const [n, r] of [[1, 0], [10, 0], [11, 1], [100, 9]]) { s = run(null); far(s, n); E.move(s, 'miss'); E.move(s, 'practice'); assert.equal(s.row, r, 'digit ' + n); }
+  s = run(null); far(s, 20); E.move(s, 'stop'); assert.ok(E.move(s, 'practice'), 'Stop misses nothing'); s = run(null); far(s, 100); E.move(s, 'finish'); assert.ok(E.move(s, 'practice'));
+});
 test('a lower result never replaces a higher best', () => { const s = run(50); far(s, 11); E.move(s, 'miss'); assert.equal(s.result, 10); assert.equal(s.progress.best, 50); E.move(s, 'again'); far(s, 100); E.move(s, 'miss'); assert.equal(s.progress.best, 99); });
 test('Checkpoints opens the first row that is not cleared, or row 1 when all are', () => {
   assert.equal(E.newState({ mode: 'row', progress: { rows: [1, 1, 0, 1] } }).row, 2); assert.equal(E.newState({ mode: 'row', progress: { rows: Array(10).fill(1) } }).row, 0); assert.equal(E.cleanProgress('junk').best, null);

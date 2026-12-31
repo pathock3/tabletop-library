@@ -7,7 +7,7 @@ const MemorizePiTheme = String.raw`
 .lib { color: #fff; background: #ffffff1a; border-color: #ffffff66; } .t-bar.name { justify-content: center; }
 .t-button { min-height: 60px; padding: 6px 16px; border-radius: 18px; background: #ffffff; color: #161629; font-size: 21px; font-weight: 800; box-shadow: 0 4px 0 #0006; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.15; }
 .t-button:active { transform: translateY(3px); box-shadow: none; } .t-button:disabled { opacity: .38; } .t-button small { font-size: 17px; font-weight: 700; } .t-button.go { background: #ffd43b; } .t-button.dare { background: #ff9f7a; } .t-button.miss { background: #ff5a6a; color: #26000a; } .t-button.back { min-height: 48px; font-size: 17px; background: #ffffff26; color: #fff; box-shadow: none; }
-.t-grid.two, .t-grid.run { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .t-grid.run { grid-template-columns: 1fr 2fr; } .t-panel { flex: none; display: flex; flex-direction: column; gap: 12px; width: min(760px, 100%); margin: 0 auto; }
+.t-grid.two, .t-grid.run { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .t-grid.run { grid-template-columns: 1fr 2fr; } .t-grid.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .t-panel { flex: none; display: flex; flex-direction: column; gap: 12px; width: min(760px, 100%); margin: 0 auto; }
 .t-text.say { font-size: clamp(18px, 3vw, 26px); font-weight: 700; text-align: center; height: 48px; line-height: 1.1; display: grid; place-items: center; flex: none; }
 /* the cards */
 .board { flex: 1; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: var(--g); } .t-col.board { flex-direction: column; } .t-row.ten { display: flex; gap: var(--g); flex: none; }
@@ -28,7 +28,7 @@ const MemorizePiTheme = String.raw`
 @media (max-width: 480px) { .t-button { font-size: 19px; padding: 6px 10px; } .t-button small { font-size: 15px; } }
 @media (max-height: 480px) { .t-screen { gap: 6px; } .t-button { min-height: 46px; font-size: 17px; } .t-panel { gap: 7px; } .t-text.say { font-size: 17px; height: 26px; } .party .t-text.say { font-size: 24px; } .t-text.result { font-size: 30px; } .t-screen:not(.side) .t-panel { display: grid; grid-template-columns: 2fr 1fr; width: 100%; } .t-screen:not(.side) .say { grid-column: 1 / -1; } }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
-@media (orientation: landscape) { .t-screen.side .t-bar .t-title { font-size: 26px; } }
+@media (orientation: landscape) { .t-screen.side .t-bar .t-title { font-size: 26px; } .t-screen.side .t-grid.three { grid-template-columns: 1fr; } }
 /* How to play and Settings: quieter than what starts a row. On a narrow page the name stands beside ‹ Library; sideways the panel is on the left, under it, and the cards on the right */
 .t-grid.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .t-button.quiet { background: #ffffff26; color: #fff; box-shadow: none; } .t-screen .t-panel .t-button.quiet { min-height: 54px; font-size: 18px; }
 @media (max-width: 560px) { .t-bar.name { padding-left: 128px; } }
