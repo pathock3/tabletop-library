@@ -80,6 +80,10 @@ Patrick's rule of December 27, 2026 (every game with room for somebody else can 
 - **Everybody is called by name** wherever one player reads "you". Chips show as many letters as tell the players apart (Em, Ea; P1, P2).
 - The state and the rules are the same; old saves are not touched.
 
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: clay chips. A bust is the stack going over, and points come as chips. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
+
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is under New game: a friend takes the place of Easy, Medium or Hard, up to three friends, and the computer plays the rest. It takes the seat back when someone leaves (`handOver` in `game.js`), so the table still seats four.
