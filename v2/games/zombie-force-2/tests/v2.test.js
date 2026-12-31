@@ -92,7 +92,7 @@ test('computer players never throw away a card that can do something, and always
   }
 });
 test('a computer player whose cards are all useless stops exchanging and ends its turn', () => {
-  // every red card that is left is in its red Worksite already, so exchanging red for red could go on for ever (one match in a hundred stopped like this)
+  // every red card that is left is in its red Worksite already, so exchanging red for red could go on for ever (a few matches in a thousand stopped like this)
   for (const level of ['easy', 'medium', 'hard']) {
     let s = table(2, 'h2 d3 h4', { 'red@1': 'd2 h3 d4' }), n = 0; for (const z of ['red-deck', 'black-deck', 'red-discard', 'black-discard']) s.zones[z].items = [];
     const random = TL.random({ rng: 3 }); for (; s.turn === 0 && n < 30; n++) { const m = TL.bots.choose(G, s, 0, level, random); s = go(s, m.move, m.args); }
