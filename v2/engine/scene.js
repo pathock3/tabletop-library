@@ -265,6 +265,12 @@
 
   // a theme reaches the table and nothing else of the engine's (its looks may be any words): every selector is held inside .t-root,
   // at no cost in weight. Left as they are: the page's own (:root, html, h1 to h4) and the table's root itself
+  // a page of text in a pop-up (How to play) lies on a dark sheet with room around it, in a game whose theme says nothing of .t-sheet
+  const PAGE = `
+.t-sheet:has(> .t-page) { width: min(660px, calc(100% - 24px)); max-height: 90%; padding: 20px 22px 18px; gap: 16px; background: #17141f; border: 2px solid #ffffff4d; border-radius: 22px; box-shadow: 0 12px 40px #000a; }
+.t-sheet > .t-page { font-size: 18px; line-height: 1.4; text-align: left; } .t-sheet > .t-page :is(h2, h3) { font-size: 26px; line-height: 1.15; margin-bottom: 8px; } .t-sheet > .t-page * + :is(h3, h4) { margin-top: 14px; } .t-sheet > .t-page :is(ul, ol) { margin: 8px 0 0; padding-left: 1.2em; } .t-sheet > .t-page li + li { margin-top: 7px; }
+@media (max-width: 560px) { .t-sheet:has(> .t-page) { padding: 16px 16px 14px; } .t-sheet > .t-page { font-size: 16px; } .t-sheet > .t-page :is(h2, h3) { font-size: 23px; } }
+`, pageOf = css => (/\.t-sheet\b/.test(css) ? '' : PAGE);
   // the sizes for a finger that are the same in every game, whatever its theme says (after it, so it counts)
   const TOUCH = `
 .t-root .t-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, 34%), 1fr)); gap: 12px; width: 100%; align-self: stretch; }
@@ -324,7 +330,7 @@
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
     if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
-    if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = scoped(S.css) + TOUCH; doc.head.appendChild(st); }
+    if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = pageOf(S.css) + scoped(S.css) + TOUCH; doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
     const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(), flicks = new Map(), rolls = new Set(), cams = new Map();

@@ -89,6 +89,9 @@ test('table layouts: a page of text, and what a game writes is never taken for H
   assert.equal(S.rich('<img> & "x"\n**y**'), '&lt;img&gt; &amp; &quot;x&quot;<br><b>y</b>'); assert.equal(S.rich('one *other* house, 2 * 3 * 4'), 'one <i>other</i> house, 2 * 3 * 4');
   for (const n of ['row', 'col', 'grid', 'panel', 'text', 'title', 'page', 'button', 'choice', 'score', 'meter', 'seat', 'table', 'rank', 'card', 'die', 'token', 'zone', 'art', 'stepper', 'field', 'gauge', 'fold', 'stage', 'live', 'loose', 'count', 'map', 'space', 'way', 'counter', 'spot', 'label', 'sides']) assert.ok(S.parts().includes(n), n);
 });
+test('a page of text in a pop-up lies on a sheet of the engine\'s where the theme says nothing of .t-sheet (Blockzilla), and not where it does (Stackjack)', { skip }, async () => {
+  for (const [id, ours] of [['blockzilla', true], ['stackjack', false]]) { const p = await page(id); try { assert.equal(p.d.getElementById('t-theme').textContent.includes('.t-sheet:has(> .t-page)'), ours, id); } finally { p.close(); } }
+});
 test('table layouts: picking, a second tap, a pop-up and the menu, on a real page (OMG Babies!)', { skip }, async () => {
   const p = await page('omg-babies', {}); const has = re => !!button(p, re);
   try {
