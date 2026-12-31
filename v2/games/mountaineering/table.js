@@ -4,7 +4,7 @@
 const MountaineeringTable = (() => {
   const D = GAME_DATA, E = Climb;
   const LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], cls = (...a) => a.filter(Boolean).join(' '), colour = i => D.colours[i][1], dieColour = id => D.dice.find(d => d[0] === id)[1];
-  const you = n => n === 'You', what = ([n, f]) => t => t.row([t.token(n ? '+' + n : '–', 'n'), t.token(f ? '😓' : ' ', 'f')], 'does');
+  const you = n => n === 'You', what = ([n, f], ends) => t => t.row(ends ? t.token(ends === 'peak' ? '🚩' : ends === 'star' ? '⭐' : 'fall', ends) : [t.token(n ? '+' + n : '–', 'n'), t.token(f ? '😓' : ' ', 'f')], 'does');
 
   // ---------------- the main menu ----------------
   const maps = () => E.open().map(m => [m.id, m.name]);
@@ -49,24 +49,27 @@ const MountaineeringTable = (() => {
     if (L.what === 'retreat') return L.from === L.to ? `${n} ${y ? 'stay' : 'stays'} at ${camp}` : `${n} ${y ? 'go' : 'goes'} back to ${camp}`;
     return L.fell !== undefined ? `Exhausted! ${n} ${y ? 'fall' : 'falls'} back to ${camp}` : `${n} rolled ${L.value}: ${L.spaces ? '+' + L.spaces : 'no way up'}${L.tired ? ', and tired' : ''}`;
   }
+  // what a roll would end the turn with: the peak, a checkpoint reached just in time, or a fall (null: the climb goes on)
+  const ends = (v, pos, tired, [n, f]) => { const to = Math.min(pos + n, E.top(v)); return to === E.top(v) ? 'peak' : !(f && tired) ? null : E.map(v)[to].star ? 'star' : 'down'; };
+  const worn = t => { const v = t.view, L = v.last; return L && L.what === 'climb' && (v.winner !== null || !landed(t, L)) ? (L.fatigue || 0) - L.tired > 0 : v.fatigue > 0; };          // was the climber tired before this roll?
   function weather(t) {
-    const v = t.view, L = v.last, flying = !landed(t, L), over = v.winner !== null, mine = !over && !flying && t.can('climb'), pos = E.at(v, v.turn);
+    const v = t.view, L = v.last, flying = !landed(t, L), over = v.winner !== null && !flying, mine = !over && !flying && t.can('climb'), pos = E.at(v, v.turn);
     const show = flying || over ? { seat: L.seat, die: L.die, pos: L.from } : { seat: v.turn, die: v.die, pos }, w = E.weather(v, show.pos, show.die), n = L && L.what === 'climb' ? L.n : 0;
     // (each die has a key of its own, so the one you fling is the one that lands)
     const next = flying || over ? null : t.die(Object.assign({ key: 'die-' + ((L ? L.n : 0) + 1), solid: true, sides: 6, value: null, colour: dieColour(v.die), ink: v.die === 'yellow' ? '#2a2005' : '#fff', look: 'next' }, mine ? { tap: 'climb', fling: true } : {}));
     const was = n ? t.die({ key: 'die-' + n, solid: true, sides: 6, value: L.value, colour: dieColour(L.die), ink: L.die === 'yellow' ? '#2a2005' : '#fff', look: 'was', rolls: { id: 'climb-' + n, from: t.mine.includes(L.seat) ? undefined : 'top' } }) : null;
     return t.box([
       t.row([t.box(was, 'slot'), t.col([t.text(`${w.icon} **${w.name}**`, 'name'), t.text(E.zone(v, show.pos).name, 'zone')], 'sky'), t.box(next, 'slot')], 'dice'),
-      t.grid(w.rolls.map((r, i) => t.box([t.token(String(i + 1), 'pip'), what(r)(t)], cls('roll', !flying && !over ? '' : L.value === i + 1 && !flying ? 'on' : ''))), 'rolls'),
+      t.grid(w.rolls.map((r, i) => { const e = ends(v, show.pos, worn(t), r); return t.box([t.token(String(i + 1), 'pip'), what(r, e)(t)], cls('roll', e ? 'e-' + e : '', !flying && !over ? '' : L.value === i + 1 && !flying ? 'on' : '')); }), 'rolls'),
       t.text(told(t), 'told'),
       over ? t.row([t.button('Play again', { look: 'go', do: 'again' }), t.button('Main menu', { do: 'home' })], 'acts')
-        : t.row([t.button('Climb', { look: 'go', tap: 'climb' }), t.button(E.map(v)[pos].camp ? 'Stay at camp' : 'Back to camp', { tap: 'retreat' })], cls('acts', mine ? '' : 'wait')),
+        : t.row([t.button('Climb', { look: 'go', tap: 'climb' }), t.button(E.map(v)[pos].camp ? 'Stay at camp' : 'Back to camp', { tap: 'retreat', note: E.map(v)[E.back(v, pos)].camp })], cls('acts', mine ? '' : 'wait')),
     ], 'weather');
   }
   function screen(t) {
-    const v = t.view, who = v.last && !landed(t, v.last) ? v.last.seat : v.turn, tired = v.last && !landed(t, v.last) ? (v.last.fatigue || 0) - v.last.tired > 0 : v.fatigue > 0;
+    const v = t.view, who = v.last && !landed(t, v.last) ? v.last.seat : v.turn, tired = worn(t), down = E.map(v)[E.back(v, place(t, who), true)].camp;
     return t.screen([
-      t.bar([t.menuButton('menu'), t.title(v.winner !== null && landed(t, v.last) ? 'The summit!' : you(t.names[who]) ? 'Your turn' : t.names[who], { look: 'say', note: tired ? '😓 Tired: once more and you fall back' : 'Rested' }), t.box(null, 'gap')]),
+      t.bar([t.menuButton('menu'), t.title(v.winner !== null && landed(t, v.last) ? 'The summit!' : you(t.names[who]) ? 'Your turn' : t.names[who], { look: 'say', note: tired ? `😓 Once more: fall to ${down}` : 'Rested' }), t.box(null, 'gap')]),
       t.box([mountain(t), weather(t)], 'halves'),
       v.seats > 1 ? t.row(t.names.slice(0, v.seats).map((n, i) => t.row([t.token(String(i + 1), { look: 'dot', style: { '--c': colour(i) } }), t.text(n, 'who')], cls('seat', i === who ? 'turn' : ''))), 'seats') : null,
     ], { look: 'play' });

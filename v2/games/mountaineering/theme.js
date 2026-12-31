@@ -15,7 +15,8 @@ const MountaineeringTheme = String.raw`
 .t-text.tagline { font-size: 20px; font-weight: 700; text-align: center; } .t-col.stack { width: min(560px, 94vw); gap: 12px; align-items: center; } .t-row.hills { width: min(420px, 100%); } .t-button.hill { flex: 1; min-height: 66px; font-size: 21px; flex-direction: column; } .t-button.hill small { font-size: 14px; color: var(--gold); } .t-button.hill.off { opacity: .75; }
 .t-button.big { width: min(380px, 100%); min-height: 60px; font-size: 22px; } .t-row.two { width: min(380px, 100%); } .t-row.two .t-button { flex: 1; padding: 6px 8px; }
 /* the table */
-.t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; } .t-button.menu { width: 54px; padding: 0; font-size: 24px; } .t-box.gap { width: 54px; }
+.t-bar { position: relative; z-index: 2; text-shadow: 0 1px 3px #0e2036, 0 0 6px #0e2036; width: 100%; display: flex; align-items: center; gap: 10px; flex: none; } .t-button.menu { width: 54px; padding: 0; font-size: 24px; } .t-box.gap { width: 54px; } .t-row.acts .t-button { flex-direction: column; } .acts small { font-size: 14px; font-weight: 600; opacity: .9; }
+.t-box.roll.e-down { background: #a3262f; border-color: #ff9a8f; } .t-box.roll.e-star, .t-box.roll.e-peak { background: #7a5a12; border-color: var(--gold); }
 .t-title.say { flex: 1; text-align: center; font-size: clamp(22px, 4vw, 32px); font-weight: 900; line-height: 1.1; } .t-title.say small { display: block; font-size: 16px; font-weight: 700; color: #b9d2ee; min-height: 1.2em; }
 .t-box.halves { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .t-map.mountain { flex: 1 1 0; min-height: 0; width: 100%; overflow: visible; } .t-way.route { stroke: #fff; stroke-opacity: .55; stroke-width: 6; stroke-dasharray: 2 10; stroke-linecap: round; }

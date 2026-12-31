@@ -22,6 +22,11 @@ Patrick's push-your-luck climb. From his "Mountaineering Rulebook" (January 2019
 - **Alone**: the game counts your turns.
 - The sheet's other tab ("weather", one table for the whole mountain) looks like the earlier version and is not used. The 7 Wonders coin of the components is taken as the fatigue marker.
 
+## What the table tells (December 31, 2026, Claude's overnight review)
+
+- **The risk before you choose**: once the climber is tired, a number that makes them fall is a red "fall"; a number that ends at a star just in time shows the star, one that reaches the peak its flag. The line at the top names where a fall ends, Back to camp the camp it goes to.
+- Nothing shows that somebody won before the die lies still.
+
 ## Known limits
 
 Not seen on a real iPad.
