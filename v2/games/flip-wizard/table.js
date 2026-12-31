@@ -51,7 +51,7 @@ const FlipWizardTable = (() => {
       return t.row([t.row([t.text(String(x.a), 'n'), mark(t, x.hit, 'sm')], 'side' + (x.seat ? ' day' : ' nite')), t.text('against', 'vs'), t.row([t.text(String(x.b), 'n'), mark(t, x.stop, 'sm')], 'side' + (x.seat ? ' nite' : ' day')), what], 'clash');
     };
     const title = !over ? `Round ${v.round}` : W < 0 ? 'Both wizards lose' : says(n(W), 'win!', 'wins!');
-    const next = E.nextHandicap(v), note = !over ? null : W < 0 ? (v.hp[0] === v.hp[1] ? null : `${n(v.hp[0] < v.hp[1] ? 0 : 1)} lost most.`) : next[W] ? `Next game, ${says(n(W), 'start', 'starts')} with ${D.health - next[W]} health.` : null;
+    const next = E.nextHandicap(v), note = !over ? null : W < 0 ? (v.hp[0] === v.hp[1] ? null : `${n(v.hp[0] < v.hp[1] ? 0 : 1)} lost most.`) : next[W] ? `Next game, ${n(W) === 'You' ? 'you start' : n(W) + ' starts'} with ${D.health - next[W]} health.` : null;
     return t.col([t.title(title, 'big'), t.col(R.lines.slice().sort((a, b) => (a.seat === me ? 0 : 1) - (b.seat === me ? 0 : 1)).map(line), 'clashes'), note ? t.text(note, 'note') : null,
       over ? t.row([t.button('Play again', { look: 'go', go: again(t) }), t.button('Main menu', { do: 'home' })], 'ends')
         : t.button(v.ready[me] ? `Waiting for ${n(1 - me)}…` : 'Next round', { look: 'go main', tap: early(t) ? undefined : 'ready', key: 'main', off: v.ready[me] })], { look: 'battle', key: 'battle' });
