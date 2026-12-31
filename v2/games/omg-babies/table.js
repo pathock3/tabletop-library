@@ -49,6 +49,7 @@ const OmgBabiesTable = (() => {
   }
 
   // ---------------- the table ----------------
+  const several = t => (t.mine || []).length > 1;          // (several people at this iPad: the screen is whose turn it is, and calls everybody by name)
   const signed = n => (n < 0 ? '−' + -n : n > 0 ? '+' + n : '0'), many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
   function home(t, s, p) {
     const n = E.home(p).length;
@@ -56,7 +57,7 @@ const OmgBabiesTable = (() => {
       t.zone('home', { look: 'babies n' + p.babies.length, empty: t.text('No babies yet.', 'say') }),
       t.row([t.meter({ label: `Poop (−1 Joy per ${R.nightJoyPerPoops})`, icon: '💩', n: p.poop, max: 24, none: 'none!' }), t.meter({ label: `Energy ${p.energy}`, icon: '⚡', n: p.energy, of: R.energyMax, max: R.energyMax })], 'meters'),
       p.skills.length ? t.text('Skills: ' + p.skills.map(k => `${face(k).icon} +1 ${face(k).name}`).join(' · '), 'say') : null,
-    ], { look: 'home', title: 'Your Home ', note: `${n === 1 ? '1 baby' : n + ' babies'} at home${p.babies.length - n ? ` · ${p.babies.length - n} at daycare` : ''}` });
+    ], { look: 'home', title: (several(t) ? p.name + '\u2019s' : 'Your') + ' Home ', note: `${n === 1 ? '1 baby' : n + ' babies'} at home${p.babies.length - n ? ` · ${p.babies.length - n} at daycare` : ''}` });
   }
   const tile = (t, text, note, o) => t.button(text, Object.assign({ note, look: 'tile' }, o));
   function morning(t, s, p) {
@@ -84,16 +85,16 @@ const OmgBabiesTable = (() => {
       { head: true, cells: ['Now', a.joy, a.poop, a.energy] }].filter(Boolean), { cols: 4 }), t.button('Next ▸', { look: 'go', tap: 'next' })];
   }
   function final(t, s) {
-    const who = i => (i === t.me ? 'You' : s.players[i].name), win = s.winners, order = s.players.map((p, i) => i).sort((a, b) => s.players[b].peak - s.players[a].peak);
-    return [t.col([t.title(`🏆 ${win.map(who).join(' and ')} ${win.length > 1 ? 'tie' : win[0] === t.me ? 'win' : 'wins'}!`, 'won'), t.text('The most Joy at any point wins.', 'why'),
+    const who = i => (i === t.me && !several(t) ? 'You' : s.players[i].name), win = s.winners, order = s.players.map((p, i) => i).sort((a, b) => s.players[b].peak - s.players[a].peak);
+    return [t.col([t.title(`🏆 ${win.map(who).join(' and ')} ${win.length > 1 ? 'tie' : who(win[0]) === 'You' ? 'win' : 'wins'}!`, 'won'), t.text('The most Joy at any point wins.', 'why'),
       order.map(i => t.rank(who(i), `${many(s.players[i].babies.length, 'baby', 'babies')} · ${many(s.players[i].goals.length, 'goal', 'goals')}`, s.players[i].peak, { win: win.includes(i) }))], 'final'),
-      t.row([t.button('Play again', { look: 'go', go: { options: { settings: settings(t) } } }), t.button('Menu', { do: 'home' })], 'ends')];
+      t.row([t.button('Play again', { look: 'go', go: start(t) }), t.button('Menu', { do: 'home' })], 'ends')];
   }
   function screen(t) {
     const s = t.view.g, p = s.players[t.me], over = s.phase === 'over', at = Math.min(s.round, s.cfg.rounds);
     return t.screen([
       t.bar([t.menuButton('menu'), t.title(`Round ${at} of ${s.cfg.rounds}`, { note: PHASE[s.phase], look: 'round' }), t.score(p.joy, `best ${p.peak}`)]),
-      t.row(s.players.map((q, i) => (i === t.me ? null : t.seat(q.name, [`${q.joy} Joy · best ${q.peak}`, `👶${E.home(q).length} 💩${q.poop} ⚡${q.energy}`], { turn: s.turn === i }))), 'rivals n' + (s.n - 1)),
+      t.row(s.players.map((q, i) => (i === t.me ? null : t.seat(q.name, [`${q.joy} Joy · best ${q.peak}`, `👶${E.home(q).length} 💩${q.poop} ⚡${q.energy}`], { turn: !over && s.turn === i }))), 'rivals n' + (s.n - 1)),
       home(t, s, p),
       t.scroll(over ? final(t, s) : s.turn !== t.me ? t.text(`**${s.players[s.turn].name}** is taking their turn: ${PHASE[s.phase]}.`, 'say') : { morning, afternoon, night }[s.phase](t, s, p), 'panel'),
     ], { whole: .7, grow: 1.4 });
@@ -104,9 +105,9 @@ const OmgBabiesTable = (() => {
   // the engine's seats: you, then the computer parents with their names (a friend online can take one over)
   function playersFor(c) {
     const level = { easy: 'easy', normal: 'medium', hard: 'hard' }[c.level] || 'medium';
-    return [{ kind: 'human', name: 'You' }].concat(Array.from({ length: c.bots }, (_, k) => ({ kind: 'bot', level, name: D.names[k % D.names.length] })));
+    return Array.from({ length: c.bots + 1 }, (_, i) => (i < c.people ? { kind: 'human', name: c.people === 1 ? 'You' : 'Player ' + (i + 1) } : { kind: 'bot', level, name: D.names[(i - 1) % D.names.length] }));
   }
-  const start = t => { const c = settings(t); return { players: playersFor(c), options: { settings: c } }; };
+  const start = (t, o) => { const c = Object.assign(settings(t), o); return { players: playersFor(c), options: { settings: c } }; };
   function front(t) {
     const c = settings(t), kept = t.savedGame(), going = !!kept && !kept.over;
     const change = x => ({ run: () => t.save('settings', E.cleanSettings(Object.assign({}, c, x))) });
@@ -115,7 +116,8 @@ const OmgBabiesTable = (() => {
       t.box([0, 7, 14].map((id, k) => t.art('baby', id, { look: 'bb', style: { left: [6, 36, 66][k] + '%', top: [18, 4, 22][k] + '%', 'animation-delay': k * .4 + 's' } })).concat(t.text('💩 ⭐ 🧸', 'toys')), 'crib'),
       t.col([
         t.choice(c.bots, [1, 3, 5, 7].map(n => [n, `${n + 1} players`]), bots => change({ bots })),
-        t.row([t.choice(c.level, [['easy', 'Easy'], ['normal', 'Medium'], ['hard', 'Hard']], level => change({ level })), t.button(`${c.rounds} rounds ▸`, Object.assign({ look: 'chip' }, change({ rounds: c.rounds + 2 > 11 ? 3 : c.rounds + 2 })))], 'chips'),
+        t.row([t.choice(c.level, [['easy', 'Easy'], ['normal', 'Medium'], ['hard', 'Hard']], level => change({ level })), t.button(`${c.rounds} rounds ▸`, Object.assign({ look: 'chip' }, change({ rounds: c.rounds + 2 > 11 ? 3 : c.rounds + 2 }))),
+          t.button(`${c.people === 1 ? 'Just you' : c.people + ' people here'} ▸`, Object.assign({ look: 'chip' }, change({ people: c.people >= Math.min(D.limits.people[1], c.bots + 1) ? 1 : c.people + 1 })))], 'chips'),
         going ? t.button('Continue', { look: 'go', do: 'continue' }) : null,
         t.button('Start the day!', { look: going ? '' : 'go', go: start(t), confirm: going ? 'Tap again to start a new game' : undefined }),
         t.button('Play online', { do: 'versus', confirm: going ? 'Tap again to start a new game' : undefined }),
@@ -134,13 +136,13 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
 - **Joy** (you need a baby at home): matching Learn, Move or Social dice: 2 of a kind 1 Joy, 3 → 2, 4 → 4, 5 → 6 … 10 → 15.
 - **Goals**: spend dice to buy a Memory (gain its Joy) or a Skill (a permanent extra die face).
 - **Night**: −1 Joy per ${R.nightJoyPerPoops} Poop, then +1 Poop and −1⚡ for each baby at home.`), t.button('Got it', { look: 'go', close: true })] }),
-    recap: (t, list) => ({ title: 'While you slept…', kids: list.map(r => t.text(`**${r.name}: ${r.joy2} Joy** (${signed(r.joy)} today, best ${r.peak})${r.notes ? '\n' + r.notes : ''}`, 'line')).concat(t.button(t.view.g.phase === 'over' ? 'See the winner' : 'My turn!', { look: 'go', close: true })) }),
+    recap: (t, list) => ({ title: several(t) && t.view.g.phase !== 'over' ? `${t.view.g.players[t.me].name}, while you slept…` : 'While you slept…', kids: list.map(r => t.text(`**${r.name}: ${r.joy2} Joy** (${signed(r.joy)} today, best ${r.peak})${r.notes ? '\n' + r.notes : ''}`, 'line')).concat(t.button(t.view.g.phase === 'over' ? 'See the winner' : 'My turn!', { look: 'go', close: true })) }),
   };
   const menu = t => t.menu([t.button('How to play', { look: 'sky', open: 'how' }), t.button('New game', { go: {}, confirm: 'Tap again to abandon this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the babies', { look: 'go', close: true })]);
 
   const seen = {};          // the recaps already shown at this screen (a recap is shown when it comes round to your turn)
   return {
-    versus: { now: true, start },          // (Play online: a friend takes a seat, in the game as it is set up)
+    versus: { now: true, start: t => start(t, { people: 1 }) },          // (Play online: a friend takes a seat, in the game as it is set up)
     css: typeof OmgBabiesTheme === 'string' ? OmgBabiesTheme : '', art: { baby }, pieces, zones, ui, moves, screen, front, sheets, menu,
     vars: { daycare: false }, carry: [['look-settings', 'omgbabies-settings']],
     errors: { energy: 'Not enough Energy', cost: 'You cannot pay for that', deck: 'No more babies', '*': 'Not allowed' },
@@ -156,7 +158,7 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
       const g = t.view.g, key = t.me + ':' + g.round + ':' + g.turn; t.v.daycare = false;
       if (g.phase === 'morning' && g.turn === t.me && t.view.recap.length && !seen[key] && g.players.some((p, i) => p.human && i !== t.me)) { seen[key] = 1; t.open('recap', t.view.recap); }
     },
-    won: t => { const s = t.view.g, W = s.winners || []; return s.phase !== 'over' ? null : { key: 'over', lost: !W.includes(t.me), words: W.length > 1 ? 'A tie for the win!' : 'You win!', note: 'The most Joy of all!' }; },
+    won: t => { const s = t.view.g, W = s.winners || []; return s.phase !== 'over' ? null : { key: 'over', lost: !W.some(i => i === t.me || (several(t) && t.mine.includes(i))), words: W.length > 1 ? 'A tie for the win!' : several(t) ? s.players[W[0]].name + ' wins!' : 'You win!', note: 'The most Joy of all!' }; },
     tips: false, sounds: false, endSounds: false, settings: [],
     resets: [{ id: 'game' }, { id: 'choices', note: 'The players, level and rounds on the main menu', keys: ['look-settings'] }],
   };

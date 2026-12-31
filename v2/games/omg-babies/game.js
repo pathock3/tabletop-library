@@ -82,15 +82,16 @@ const OmgBabiesGame = (() => {
     setup: o => {
       const list = o.players || [{ kind: 'human' }], humans = list.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
       const s = { g: E.newGame({ seed: o.seed, settings: (o.options && o.options.settings) || {}, humans: humans.length ? humans : [ME] }), recaps: {} };
-      s.g.players.forEach((p, i) => { if (p.human && i !== ME && list[i] && list[i].name) p.name = list[i].name; });
+      s.g.players.forEach((p, i) => { if (p.human && (i !== ME || humans.length > 1) && list[i] && list[i].name) p.name = list[i].name; });
       for (const i of people(s.g)) s.recaps[i] = [];
       bots(s); return s;
     },
     handOver,
+    hidden: false,          // everything is public: no pass-the-iPad screen between people at one iPad, whose turn it is is on their Home
     active: s => (s.g.phase === 'over' ? [] : [s.g.turn]),
     isOver: s => s.g.phase === 'over',
     result: s => (s.g.phase === 'over' ? { winners: s.g.winners.slice(), scores: s.g.players.map(p => p.peak) } : null),
-    resultText: s => ({ title: s.g.winners.includes(ME) ? 'You win!' : s.g.players[s.g.winners[0]].name + ' wins', lines: s.g.players.map(p => p.name + ': ' + p.peak + ' Joy at best') }),
+    resultText: s => ({ title: s.g.winners.some(i => s.g.players[i].name === 'You') ? 'You win!' : s.g.players[s.g.winners[0]].name + ' wins', lines: s.g.players.map(p => p.name + ': ' + p.peak + ' Joy at best') }),
     moves: { act: (s, m, c) => act(s, m.a, c.seat) },
     candidates: s => candidates(s),
     viewFor: (s, seat) => ({ g: s.g, recap: (s.recaps || {})[seat] || [], say: { morning: 'Morning', afternoon: 'Afternoon', night: 'Night', over: 'Game over' }[s.g.phase] }),

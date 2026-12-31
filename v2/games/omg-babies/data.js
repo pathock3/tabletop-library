@@ -36,8 +36,8 @@ const GAME_DATA = {
   ],
   babyNames: ['Ella', 'Noah', 'Mia', 'Leo', 'Ava', 'Max', 'Zoe', 'Finn', 'Ivy', 'Jack', 'Lily', 'Sam', 'Ruby', 'Ben', 'Nora', 'Theo', 'Cleo', 'Owen', 'Maya', 'Eli', 'Rosie', 'Gus', 'Hazel', 'Milo', 'Pearl', 'Otto', 'Daisy', 'Felix', 'June', 'Ollie', 'Poppy', 'Rex', 'Wren', 'Bo', 'Tess', 'Jude', 'Opal', 'Hank', 'Lulu', 'Moe'],
   names: ['Maya', 'Theo', 'Priya', 'Jonas', 'Alma', 'Ravi', 'Lena'],
-  settings: { bots: 3, rounds: 7, level: 'normal' },
-  limits: { bots: [1, 7], rounds: [3, 20] },
+  settings: { bots: 3, rounds: 7, level: 'normal', people: 1 },          // bots: everybody but you; people: how many of the players sit at this screen, you among them
+  limits: { bots: [1, 7], rounds: [3, 20], people: [1, 4] },
   // The computer parents. babies: how many at home they go for; rerolls: at most so many an afternoon; reserve: Energy they keep;
   // buys: at most so many Goals a day. weighs: a Goal is bought only when it beats what its dice would do anyway.
   // tries: before a reroll they try each set of dice worth keeping this many times in their heads (rng of their own, never the game's).

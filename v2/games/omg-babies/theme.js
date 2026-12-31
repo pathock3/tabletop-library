@@ -61,7 +61,7 @@ const OmgBabiesTheme = String.raw`
 @media (min-width: 700px) { .rivals:is(.n6, .n7) { gap: 4px; } .rivals:is(.n6, .n7) .t-seat { flex-basis: 0; font-size: 12px; padding: 4px 1px; } }
 /* a phone: the dice and Finish afternoon are on the screen with a full Home, too (they were under its edge) */
 @media (max-width: 500px) {
-  .t-pip { font-size: 12px; } .t-meter { min-height: 44px; gap: 1px; padding: 3px 6px; }
+  .t-pip { font-size: 11.5px; } .t-meter { min-height: 44px; gap: 1px; padding: 3px 5px; }
   .t-zone.babies { gap: 6px; } .babies.n4 .t-card.baby { width: 81px; } .babies.n5 .t-card.baby { width: 64px; } .babies.n5 .t-card.baby .s-art svg { height: 54px; }
   .babies:is(.n6, .n7, .n8, .n9, .n10, .n11, .n12) .t-card.baby { width: 53px; font-size: 12px; } .babies:is(.n6, .n7, .n8, .n9, .n10, .n11, .n12) .t-card.baby .s-art svg { height: 44px; } .babies:is(.n5, .n6, .n7, .n8, .n9, .n10, .n11, .n12) .t-card.down::after { font-size: 10.5px; top: 18px; }
   .t-zone[data-zone=dice] { gap: 6px; } .t-die.solid { width: 68px; height: 82px; font-size: 12px; } .t-die.solid > svg { height: 65px; }

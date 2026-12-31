@@ -10,7 +10,7 @@ const Engine = (() => {
   const home = p => p.babies.filter(b => b.up);
   const log = (s, seat, text) => { s.log.push({ round: s.round, seat, text }); if (s.log.length > 200) s.log.shift(); };
   const addJoy = (p, n) => { p.joy = Math.max(0, p.joy + n); p.peak = Math.max(p.peak, p.joy); };
-  const cleanSettings = o => { const c = Object.assign(clone(D.settings), o || {}); for (const k of Object.keys(D.limits)) c[k] = clamp(Math.round(+c[k] || D.settings[k]), D.limits[k]); if (!D.ai.levels[c.level]) c.level = 'normal'; return c; };
+  const cleanSettings = o => { const c = Object.assign(clone(D.settings), o || {}); for (const k of Object.keys(D.limits)) c[k] = clamp(Math.round(+c[k] || D.settings[k]), D.limits[k]); c.people = Math.min(c.people, c.bots + 1); if (!D.ai.levels[c.level]) c.level = 'normal'; return c; };
 
   function newGame(opts = {}) {
     const o = Object.assign({ seed: (Math.random() * 2 ** 31) | 0, humans: [0], settings: {} }, opts), cfg = cleanSettings(o.settings), n = cfg.bots + 1;

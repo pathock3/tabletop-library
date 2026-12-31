@@ -97,3 +97,9 @@ test('the night table adds up to what you have, and the recap says where the Joy
   const p = s.g.players[0]; p.babies.push({ id: 39, up: true }); p.energy = 3; assert.ok(E.apply(s.g, { type: 'daycare', seat: 0, babies: [1] }).ok); assert.equal(s.g.summary.notes[0], 'To daycare: Moe');
   E.apply(s.g, { type: 'daycare', seat: 0, babies: [1] }); assert.equal(s.g.summary.notes[1], 'Back home: Moe');
 });
+test('several people at one iPad: their turns go round before the computer parents\', each with their own recap', () => {
+  const players = [{ kind: 'human', name: 'Player 1' }, { kind: 'human', name: 'Player 2' }, { kind: 'bot', name: 'Theo' }], settings = { bots: 2, rounds: 3, people: 2 };
+  let s = TL.newGame(G, { seed: 6, players, options: { settings } }); assert.deepEqual(plain(s.g.players.map(p => [p.name, p.human])), [['Player 1', true], ['Player 2', true], ['Theo', false]]);
+  for (let r = 0; r < 3; r++) for (const seat of [0, 1]) { assert.deepEqual(G.active(s), [seat]); for (const t of ['toAfternoon', 'finish', 'next']) s = plays(s, seat, t); if (!G.isOver(s) && !seat) assert.equal(G.viewFor(s, 1).recap.at(-1).name, 'Player 1'); }
+  assert.ok(G.isOver(s)); assert.equal(E.cleanSettings({ bots: 1, people: 4 }).people, 2, 'never more people than players'); assert.equal(E.cleanSettings({ bots: 3 }).people, 1);
+});
