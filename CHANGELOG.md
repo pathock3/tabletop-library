@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Dec 31):** when you beat a trainer, the victory screen shows which places their Pokémon return to. Your Pokédex learns those places, so the cards show in the i of each place on the map and in the Pokédex.
 - **Flip Wizard (Patrick, Dec 31):** simpler. Flip as many cards as you can remember, in any order. The arrows, which made you go one way and never back, are now a variant: switch them on under Settings, Variants.
 - **Flip Wizard, GLADIATORS, Treasures of Time and One More… (Patrick, Dec 31):** each has a campaign of five opponents, an easy one first. Everything there was to set, and Play online, is behind Custom game.
 - **Mini Roll & Writes (Patrick, Dec 31):** the main menu shows which of the five games you have beaten the computer in.

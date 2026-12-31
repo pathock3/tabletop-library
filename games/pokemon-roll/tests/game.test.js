@@ -394,6 +394,14 @@ test('the Pokédex: a card\'s back is the place it has in the game now, wherever
   } finally { p.close(); }
 });
 
+test('a beaten trainer\'s Pokémon go home: the victory page says where, and the Pokédex knows it from then on', { skip }, async () => {
+  const E = L.Engine, D = L.GAME_DATA, g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }), wild = g.bosses.B1.map(c => ({ id: c.id, sh: 0 })), had = Object.values(E.CARDS).find(c => c.loc === 6 && !c.legend), K = 'tl2-pokemon-roll-look-';
+  g.phase = 'result'; g.done.B1 = true; g.notes = []; g.res = { win: true, node: 'B1', wild, cleared: g.bosses.B1 }; g.done.B2 = true; g.seenCards = { B2: [{ id: had.id, sh: 0 }], B3: [{ id: 'none', sh: 0 }] };
+  const p = await onPage(0, { g, pb: null, noAuto: false }), $ = q => [...p.d.querySelectorAll(q)]; try {
+    await later(80); const f = JSON.parse(p.w.localStorage.getItem(K + 'dexfound2')); for (const c of wild.concat(had)) assert.deepEqual(f[c.id], [E.CARDS[c.id].loc]);
+    assert.equal($('.homem').length, wild.length); assert.equal($('.homen').length, wild.length, 'all of them are news'); assert.deepEqual($('.homep').map(e => e.textContent), D.locations.filter(l => wild.some(c => E.CARDS[c.id].loc === l.id)).map(l => l.name)); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
 test('the i on the map: the cards you have met at a place, a "?" for the others; Bill and the Dojo keep theirs a surprise', { skip }, async () => {
   const E = L.Engine, g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }); g.phase = 'map'; g.visitors = ['bill']; g.notes = []; const ids = g.decks[5].concat(g.discard[5] || []), one = ids[0], vap = Object.values(E.CARDS).find(c => c.name === 'Vaporeon'); g.sh[one] = 1;
   const low = Math.min(...g.decks[4].map(i => E.CARDS[i].level)); g.decks[4] = g.decks[4].filter(i => E.CARDS[i].level === low); g.discard[4] = [];

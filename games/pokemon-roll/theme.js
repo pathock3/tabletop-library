@@ -545,6 +545,10 @@ img { object-fit:contain; }
 .leadtalk .bubble { font-size:clamp(18px,3.1vw,28px);padding:18px 22px;border-radius:24px; }
 .leadtalk .bubble .who { font-size:clamp(22px,3.6vw,34px); }
 .leadtalk .gift { gap:14px;margin-top:10px; }
+.home { width:min(780px,calc(100vw - 24px)); } .homet { font:800 clamp(16px,2.6vw,23px)/1.25 system-ui;text-align:center;margin-bottom:8px; } .homes { display:flex;flex-wrap:wrap;gap:8px;justify-content:center; }
+.homeat { border:3px solid #14110f;border-radius:14px;padding:6px 10px 14px;color:#fff;text-align:center; } .homep { font:800 clamp(14px,2.1vw,19px) system-ui;text-shadow:0 1px 2px #000a; } .homec { display:flex;justify-content:center;gap:6px;margin-top:4px; }
+.homem { position:relative;background:#fffdf4;border-radius:10px;padding:3px; } .homem img { display:block;width:clamp(48px,8.5vw,76px);height:clamp(48px,8.5vw,76px);object-fit:contain; } .homen { position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#ffd23f;color:#14110f;font:900 12px system-ui;padding:2px 6px;border-radius:9px;border:2px solid #14110f; }
+@media (max-height:500px) { .home { width:min(960px,calc(100vw - 24px)); } .homet { font-size:15px;margin-bottom:3px; } .homes { gap:5px; } .homeat { padding:2px 7px 4px;display:flex;align-items:center;gap:8px; } .homep { font-size:13px; } .homec { margin-top:0; } .homem img { width:38px;height:38px; } }
 .turnsline { font:800 clamp(22px,3.6vw,34px) system-ui; }
 .scr .center .btn.big { min-width:clamp(220px,34vw,320px);min-height:72px;font-size:clamp(24px,3.6vw,34px); }
 .scr .center .banner { font-size:clamp(46px,8vw,78px); }

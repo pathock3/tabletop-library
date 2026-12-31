@@ -36,12 +36,18 @@ const PokemonRollTable = (() => {
   }
   const choose = (k, v) => save('set', Object.assign(choices(), { [k]: v }));
   const note1 = (k, ids) => { const x = keep(k) || {}; let more = false; for (const id of ids) if (!x[id]) { x[id] = 1; more = true; } if (more) save(k, x); };
+  // the cards of every trainer you have beaten in this game: they went back to the places they are from (seenCards: also for wins from before the Pokédex took note of it)
+  const sentHome = g => { const out = new Set(((g.res && g.res.win && g.res.wild) || []).map(c => c.id)); for (const n of D.nodes) if (n.kind === 'boss' && g.done && g.done[n.id]) for (const c of (g.seenCards || {})[n.id] || []) out.add(c.id); return [...out].filter(id => C[id] && C[id].loc); };
   // the Pokédex fills in as you meet each Pokémon, in any game: your own cards and everything that stands across from you
   function dexUp(g) {
     const b = g.battle, met = g.coll.concat((b && b.units) || []).filter(c => C[c.id]);
     note1('dexcaught', g.coll.filter(c => C[c.id]).map(c => c.id)); note1('dexshiny', met.filter(c => c.sh).map(c => c.id)); note1('dex', met.map(c => C[c.id].dex).filter(Boolean)); note1('dexcards', met.map(c => c.id));
-    if (!b || b.mode !== 'wild' || !b.units || node(b.node).kind !== 'loc') return;          // where a card turns up: only what came out of a place in the wild
-    const f = keep('dexfound2') || {}, loc = node(b.node).loc; let more = false;
+    // where a card is found: what came out of a place in the wild, and what a trainer you beat sent back there (Patrick, December 31, 2026)
+    const f = keep('dexfound2') || {}; let more = false;
+    for (const id of sentHome(g)) if (!(f[id] || []).includes(C[id].loc)) { f[id] = (f[id] || []).concat(C[id].loc); more = true; }
+    if (more) { save('dexfound2', f); more = false; }
+    if (!b || b.mode !== 'wild' || !b.units || node(b.node).kind !== 'loc') return;
+    const loc = node(b.node).loc;
     for (const u of b.units) if (u.side === 1 && loc && !(f[u.id] || []).includes(loc)) { f[u.id] = (f[u.id] || []).concat(loc); more = true; }
     if (more) save('dexfound2', f);
   }
@@ -576,13 +582,21 @@ const PokemonRollTable = (() => {
   // a leader's thanks come first (what they hand you, how long you took); then what it did for your team
   const onTeam = (t, g) => node(g.res.node).kind !== 'boss' || t.v.resFor === g.turn + ':' + g.res.node;
   const speech = (n, words, more) => box('leadtalk', [D.trainerArt[n.art || n.id] ? pic(who(n.art || n.id), 'pix leadimg', { key: 'lead' }) : null, box('bubble', [box('who', n.name), box('para', '“' + words + '”'), more])]);
+  // where the team of a trainer you beat goes now: place by place, with "New" where the Pokédex did not know it yet
+  function goesHome(t, g) {
+    const wild = (g.res.wild || []).filter(c => C[c.id] && C[c.id].loc), key = g.turn + ':' + g.res.node; if (!wild.length) return null;
+    if (!t.v.sent || t.v.sent.key !== key) { const f = keep('dexfound2') || {}; t.v.sent = { key, fresh: wild.filter(c => !(f[c.id] || []).includes(C[c.id].loc)).map(c => c.id) }; }          // (asked once, before dexUp writes them down)
+    const fresh = t.v.sent.fresh;
+    return box('home', [box('homet', fresh.length ? 'Their Pokémon return to the wild. Your Pokédex now knows where!' : 'Their Pokémon return to the wild:'), box('homes', D.locations.filter(l => wild.some(c => C[c.id].loc === l.id)).map(l => box('homeat', [box('homep', l.name),
+      box('homec', wild.filter(c => C[c.id].loc === l.id).map((c, i) => box('homem' + (fresh.includes(c.id) ? ' new' : ''), [pic(mon(c.id, c.sh), 'pix'), fresh.includes(c.id) ? box('homen', 'New') : null], { key: 'home' + c.id + '-' + i, label: C[c.id].name, open: 'big', arg: { id: c.id, sh: c.sh } })))], { key: 'homeat' + l.id, style: { background: A.deckColours(l.id)[0] } })))], { key: 'home' });
+  }
   function result(t, g) {
     const r = g.res, n = node(r.node), sd = E.starterOf(g.starter), H = viewH(t), st = g.coll.find(c => c.starter) || g.coll[0];
     if (!r.win) return box('scr kos', [box('kobox', [box('kopic', [pic(mon(st.id, st.sh), 'pix'), box('spark', '✦'), box('spark', '✦'), box('spark', '✦')]), box('kotxt', 'You are KO\'d!'), box('kotap', 'Tap anywhere to continue')])], { key: 'ko', run: t => act(t, { t: 'done' }) });
     const on = g.phase === 'won' ? 'Hall of Fame' : 'Continue', leave = o => btn(on, 'btn big', Object.assign({ key: 'on', run: t => act(t, { t: 'done' }) }, o)), rec = (keep('recorded') || {})[recKey(g)];
     const team = !!(r.levelUp || r.evolve || r.legend || r.pick || r.took), page = (kids, key) => box('scr full', [box('center mid', kids)], { key });
     if (!onTeam(t, g)) return page([box('banner', ended(n) ? 'CHAMPION!' : 'Victory!'),
-      speech(n, n.say || 'Well fought!', r.wildMax ? box('gift', [box('ballmark'), box('says', `You can now face up to ${r.wildMax} wild Pokémon at a time!`)]) : null),
+      speech(n, n.say || 'Well fought!', r.wildMax ? box('gift', [box('ballmark'), box('says', `You can now face up to ${r.wildMax} wild Pokémon at a time!`)]) : null), goesHome(t, g),
       rec ? box('turnsline', [`${ended(n) ? 'You beat the game' : 'You beat ' + n.name} in `, box('b', `${rec.turns} turn${rec.turns === 1 ? '' : 's'}`), rec.newBest ? [' ', box('nb', 'New best!')] : rec.best != null ? [' ', box('pb', `(best ${rec.best})`)] : null]) : null,
       team ? btn('Continue', 'btn big', { key: 'team', run: t => { t.v.resFor = g.turn + ':' + r.node; } }) : leave()], 'thanks');
     // the cards you choose between are as big as they can be while all of them fit on the screen at once
@@ -658,7 +672,7 @@ const PokemonRollTable = (() => {
   const sheet = (kids, o) => ({ look: 'plain', kids: box('sheet' + (o && o.tall ? ' column' : ''), kids, Object.assign({ close: true, self: true }, o)) }), panel = (kids, look, style, key) => box('box' + (look ? ' ' + look : ''), kids, key ? { style, key } : { style }), h2 = (w, o) => text(w, 'h2', o), cap = (w, size) => text(w, 'hcap', size ? { style: { fontSize: size + 'px' } } : undefined);
   const COLUMN = w => ({ maxWidth: w + 'px', display: 'flex', flexDirection: 'column', gap: '12px' }), close = (words = 'Close', look = 'btn ghost') => btn(words, look, { close: true });
   const sprites = (list, px) => list.map(c => pic(mon(c.id, c.sh), 'pix', { style: { width: px } }));
-  // what the Pokédex knows of the cards at a place (Patrick, December 30, 2026: "you can actually see at a glance what's in there, what you've encountered"): type by type, the cards you have met in the wild and a "?" for each of the others.
+  // what the Pokédex knows of the cards at a place (Patrick, December 30, 2026: "you can actually see at a glance what's in there, what you've encountered"): type by type, the cards whose place you know (met there, or sent there by a trainer you beat) and a "?" for each of the others.
   // The cards are as big as lets all of them show at once (w x h: the room there is); touch one to read it. It is shown shiny when it is shiny in this game and you have met a shiny one
   const unknown = (cw, colour) => box('glc', box('glq', '?', { style: { height: Math.round(cw * CH) + 'px', fontSize: cw * .6 + 'px', borderRadius: cw * .07 + 'px', background: colour } }), { style: { width: cw + 'px' } });
   function glCard(g, id, cw, known) {
@@ -716,8 +730,8 @@ const PokemonRollTable = (() => {
       const beside = t.W < 520 && n === 2 ? Math.floor(Math.min(W - 100, (Hh - 16) / 2 / CH)) : t.H < 500 && n < 4 ? Math.floor(Math.min((W - (n - 1) * 26) / n - 100, (Hh - 8) / CH)) : 0, left = t.H < 500 ? beside > 110 : beside > cw; if (left) cw = beside;          // two on a phone held upright: the words stand left of each card, and the cards are bigger (Patrick, December 30, 2026)
       const ch = Math.round(cw * CH), known = !!seen[d] && !cs.some(c => own[c.id]), nums = dexNums().filter(x => seen[x]), step = by => t => { if (nums.length < 2) return; t.close(); t.open('dexcard', { d: nums[(nums.indexOf(d) + by + nums.length) % nums.length] }, true); }, shy = t.v.shy || {}, at = l => (D.locations.find(x => x.id === l) || {}).name;
       const back = (kids, bg) => box('dxback', kids, { style: { background: bg } });
-      return sheet(panel([box('dxtop', [btn('‹ All', 'btn alt', { key: 'dexall', close: true }), box('dxname', [box('b', dexList()[d].name), box('sm', 'Drag a card to turn it')]), btn('◀', 'ib', { label: 'Previous', run: step(-1) }), btn('▶', 'ib', { label: 'Next', run: step(1) })]), box('dxvs2', cs.map(c => { const have = !!own[c.id] || (known && c.loc !== 0 && c === cs.find(x => x.loc !== 0)), sh = !!shy[c.id] && !!shs[c.id], met = !!(fnd[c.id] || []).length;          // met in the wild, once: its place shows, and it is always the place it has in the game now (Patrick, December 30, 2026)
-        const where = c.loc === 0 ? ['Starter', 'This version is a starter. It only comes to you if you choose it (or grow it) as your starter.'] : met ? [at(c.loc), 'You can find this card in the wild here: ' + at(c.loc) + '.'] : ['Not found yet', 'You have not met this card in the wild yet, so its place is still unknown.'];
+      return sheet(panel([box('dxtop', [btn('‹ All', 'btn alt', { key: 'dexall', close: true }), box('dxname', [box('b', dexList()[d].name), box('sm', 'Drag a card to turn it')]), btn('◀', 'ib', { label: 'Previous', run: step(-1) }), btn('▶', 'ib', { label: 'Next', run: step(1) })]), box('dxvs2', cs.map(c => { const have = !!own[c.id] || (known && c.loc !== 0 && c === cs.find(x => x.loc !== 0)), sh = !!shy[c.id] && !!shs[c.id], met = !!(fnd[c.id] || []).length;          // met in the wild, or sent there by a trainer you beat: its place shows, and it is always the place it has in the game now (Patrick, December 30, 2026)
+        const where = c.loc === 0 ? ['Starter', 'This version is a starter. It only comes to you if you choose it (or grow it) as your starter.'] : met ? [at(c.loc), 'You can find this card in the wild here: ' + at(c.loc) + '.'] : ['Not found yet', 'You have not met this card in the wild yet, nor beaten a trainer who had it, so its place is still unknown.'];
         const other = c.loc === 0 ? back(draw('back', ['oak', true]), '#0c4a26') : met ? back(draw('back', [c.loc, true]), A.deckColours(c.loc)[0]) : back([box('dxq2', '?'), box('dxlab', 'Location unknown')], 'linear-gradient(#37474f,#1c262b)');
         return box('dxv2' + (left ? ' left' : ''), [{ is: 'sides', look: 'dxturn', key: 'turn' + c.id, up: true, spin: true, label: C[c.id].name + ': turn the card', front: card({ id: c.id, sh: sh ? 1 : 0 }, { cw, cls: have ? '' : 'sil', anim: 'loop' }), back: other, style: { width: cw + 'px', height: ch + 'px', '--round': cw * .07 + 'px' } },
           box('dxsays', [box('dxplace', '📍 ' + where[0], tell('📍 Location', where[1])),
