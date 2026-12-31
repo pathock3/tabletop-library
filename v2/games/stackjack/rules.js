@@ -9,7 +9,10 @@ const Engine = (() => {
   const rnd = s => { s.rng = (s.rng + 0x6D2B79F5) | 0; let t = s.rng; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
   const def = c => DEF[c.id];
-  const log = (s, text, p) => { s.log.push({ r: s.round, p: p === undefined ? null : p, t: text }); if (s.log.length > 400) s.log.shift(); };
+  // the lines are written about somebody else ("Hard draws 8."); said to you they read "You draw 8."
+  const toYou = x => x.replace(/^You's /, 'Your ').replace(/You's/g, 'your').replace(/ (to|from) You\b/g, ' $1 you')
+    .replace(/^You (\w+)(.*)$/, (_, verb, rest) => 'You ' + (verb === 'is' ? 'are' : verb === 'passes' ? 'pass' : verb.replace(/s$/, '')) + rest.replace(/\btheir\b/g, 'your').replace('they drew', 'you drew').replace('so scores', 'so score'));
+  const log = (s, text, p) => { s.log.push({ r: s.round, p: p === undefined ? null : p, t: toYou(text) }); if (s.log.length > 400) s.log.shift(); };
   const nameOf = (s, i) => s.pl[i].name;
   const inst = (s, id, o) => { const c = { u: s.nextU++, id, o }; s.cards[c.u] = c; return c; };
   const alive = s => s.part.filter(i => s.pl[i].status === 'active');
@@ -241,7 +244,7 @@ const Engine = (() => {
   const nonBusted = (s, p) => others(s, p);
   // choose a target among `ids`, check the Alibi, then apply fx(to). Returns true when a prompt was raised.
   function pickTarget(s, t, p, ids, prompt, key, then) {
-    if (!ids.length) { log(s, 'No one to target.', p); done(s, t); return false; }
+    if (!ids.length) { log(s, `${DEF[s.cards[t.u].id].name}: nobody to target.`, p); done(s, t); return false; }
     if (ids.length === 1) { t.d[key] = ids[0]; then(); return false; }
     ask(s, p, 'target', prompt, targetOpts(s, ids), { src: t.u }); t.step = key; return true;
   }

@@ -85,11 +85,16 @@ const StackjackTable = (() => {
     if (pl.locked) return 'Your score is locked in. ' + (turn || 'Waiting for the others…');
     return pd && pd.who != null && !mineToAnswer(t, pd) ? s.pl[pd.who].name + ' is deciding…' : turn;
   }
+  // what the last move did: the card drawn (or the pass, or the ability used) and everything that came of it, not only its last line
+  function lately(s) {
+    const L = s.log.slice(-6).filter(x => x.r === s.round).map(x => x.t); let k = L.length - 1; while (k > 0 && !/ (draws?|pass(es)?|uses?|doubles? down)\b/.test(L[k])) k--;
+    return L.slice(Math.max(k, L.length - 3)).join(' ');
+  }
   function table(t, s) {
     const pd = s.pending, ho = options(t, s), cols = spaces(s), z = tableSizes(t, s, crowd(cols)), aim = p => { const o = mineToAnswer(t, pd) && pd.kind === 'target' && pd.opts.find(o => o.p === p); return o ? o.id : null; };
     const order = s.pl.map((p, i) => i).filter(i => i !== t.me).sort((a, b) => s.part.includes(b) - s.part.includes(a)), can = id => ho && ho.some(o => o.id === id), act = (id, text, look) => t.button(text, { look: 'act ' + look, tap: 'act ' + id });
     return [leaderboard(t, s, cols), t.grid(order.map(i => player(t, s, i, aim(i), z.oppCw)), { look: 'opps', style: { '--cols': z.cols, '--oppH': z.oppH + 'px' } }),
-      t.box([t.text(saying(t, s, ho)), t.text(s.log.length ? s.log[s.log.length - 1].t : '', 'small')], 'status'),
+      t.box([t.text(saying(t, s, ho)), t.text(lately(s), 'small')], 'status'),
       t.row([player(t, s, t.me, aim(t.me), z.meCw), t.row(ho ? [can('hit') ? act('hit', 'Hit', 'hit') : null, act('pass', 'Pass', 'pass'), can('double') ? act('double', 'Double Down', 'dd') : null] : null, 'actions')], 'merow')];
   }
   // the question a card asks

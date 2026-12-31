@@ -59,6 +59,7 @@ Patrick asked for every game to be reviewed and improved overnight; what follows
 - **Screens:** with an iPad on its side the round results stand two and two (Continue was below the edge of the screen); on a phone the end's table of rounds fits 14 rounds (8 were already too wide), and the smallest words have a smallest size. On an iPad held upright nothing changed size.
 - **Side Bet's words** said that you rank above other players who busted; what it does is score 1 point when another player busted too, so it says that. What it does is unchanged. The round results name it, and say who picks first in the draft (Run, Sandbag).
 - **The line at the top** says "2nd place wins you the game" once a place in this round would land you on exactly 21 points, instead of "Land on 21 points".
+- **The line under the table** tells all that came of the last move ("Hard draws Shill. You take 1 Load from Hard."), not only its last part, and says "You draw 8" where it said "You draws 8" (`toYou` in `rules.js`, `lately` in `table.js`). A card with nobody to target is named.
 
 ## Settings (2026-12-25)
 

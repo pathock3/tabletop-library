@@ -104,6 +104,11 @@ function lastPasses(lines, say) {
   assert.equal(g.phase, 'results'); return { g, asked };
 }
 
+test('what happened is told to you as "you", and about the others by name', () => {
+  const said = lastPasses([['holdout', 'eight', 'seven', 'four'], ['last-call'], ['eight'], ['seven']], pd => (pd.kind === 'target' ? 'p0' : pd.kind === 'window' ? 'holdout' : pd.opts[0].id)).g.log.map(x => x.t);
+  for (const x of ['You pass: your score is locked in.', 'Easy passes: Easy\'s score is locked in.', 'You take 1 Load from Easy.']) assert.ok(said.includes(x), x + ' in ' + said.join(' | '));
+});
+
 test('Last Call: one given up before its turn does nothing, and two in one line are two', () => {
   // the first player's Last Call pushes the second over 21, who gives up their own Last Call with Holdout: the round still ends
   const a = lastPasses([['last-call', 'eight'], ['last-call', 'holdout', 'eight', 'seven'], ['eight'], ['seven']], (pd, g) =>
