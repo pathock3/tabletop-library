@@ -1,5 +1,6 @@
 # Changelog
 
+- **Thrift Shop (Patrick, Dec 31):** back to five rounds, a 90-second thrift and seven cards in hand, as in Patrick's rules of December 29. The overnight review had changed them to 7, 60 and 6 by mistake, from an older version of the rules.
 - **Stackjack (Claude's overnight review, Dec 31):** Pass & Play for 2 to 4 people at one iPad, with the computer in the seats that are left. Only a look into a deck asks you to pass the iPad.
 - **Dig Dig BOOM! (Claude's overnight review, Dec 31):** a card that does nothing now says No effect, and why (Dynamo dug from the Mine, for one). Teach me how to play explains the Starter Kit. The cards page fills the screen.
 - **Advanced Counting (Claude's overnight review, Dec 31):** an Again button on the results, and your best time on each level.
@@ -19,7 +20,7 @@
 - **Memorize Pi (Claude's overnight review, Dec 31):** after a mistake you see which digit to learn. The tenth cleared row and a new best in the Gauntlet are celebrated, and a run survives when the iPad reloads the page.
 - **Advanced Counting (Claude's overnight review, Dec 31):** Undo no longer takes back a wrong tap, so a record without mistakes is a real one. A quick second tap no longer skips the results.
 - **Every game (Claude's overnight review, Dec 31):** Undo is gray in the menu when there is nothing to take back.
-- **Thrift Shop (Claude's overnight review, Dec 31):** seven rounds, a 60-second thrift and six cards in hand, as in Patrick's newer rules (they were 5, 90 and 7). Computer shoppers are Easy, Medium and Hard, and the better ones understand what an invite pays. With the Changing Room Key you see everybody's look before you swap, as the card says. Accessory names can be read while you thrift, the reveal explains the points in bigger letters and names your rival, and a card has the color of its back.
+- **Thrift Shop (Claude's overnight review, Dec 31):** computer shoppers are Easy, Medium and Hard, and the better ones understand what an invite pays. With the Changing Room Key you see everybody's look before you swap, as the card says. Accessory names can be read while you thrift, the reveal explains the points in bigger letters and names your rival, and a card has the color of its back.
 - **Stackjack (Claude's overnight review, Dec 31):** Hard is really harder now, with Medium in between: they play for exactly 21. Two Last Calls no longer stop a game. The table tells the whole last move and which place would win you the game; results fit on every screen; Side Bet's words say what it does.
 - **Dig Dig BOOM! (Claude's overnight review, Dec 31):** the last round always ends: beat 40 Gauntlet Monsters and your dig stands. Ten cards now do exactly what they say (Magpie, Sneak Attack, Old Map and others), and Time Turner and Good Fortune let you choose. On an iPhone, health, rolls and Grit are readable again.
 - **Torn Treasure (Claude's overnight review, Dec 31):** each Campaign opponent is tougher than the one before. The line above the board tells what an opponent found or dug, and warns you before the last map. Names and maps are whole on a phone.

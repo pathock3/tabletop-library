@@ -42,15 +42,14 @@ Settings is the engine's screen, with the numbers for the next game in it; the d
 
 ## Decisions from version 1 that still hold
 
-- The 2026 version of Patrick, Latrelle and Emily's game: two Invites a round that both score, four traits (Fancy, Wacky, Cute, Spooky), one shared face-down mess, up to four cards on the figure (one for each space, and one more for each space an accessory opens).
+- The 2026 version of Patrick, Latrelle and Emily's game: five rounds, two Invites a round that both score, four traits (Fancy, Wacky, Cute, Spooky), a 90-second thrift from one shared face-down mess, hand limit 7, up to four cards on the figure (one for each space, and one more for each space an accessory opens).
 - **Made for a sideways iPad**: a fixed 1180 × 820 stage; upright gets a "turn your iPad" strip.
 - **Cards come from the sheet tabs "Cards 2026" and "Invites 2026"**: `node v2/games/thrift-shop/tools/sync-sheet.js` refreshes `sheet.js` and stops on a bad row. Prints no longer exist.
 - **Card art is drawn in code** in `art.js`. A new or changed card needs its entry there.
 - **A new round (Patrick, December 29, 2026, in place of hands that carry over):** the next two invites come out, everybody keeps one card they wore or had in hand (or none), all the others go back into the mess face down at random, and the timer starts at once: there is no Start after round 1. Nobody is shown what a computer shopper keeps.
 - **Social accessories (same day):** six cards that depend on the players to your left and right, in place of Charm Bracelet, Tiny Umbrella, Pocket Mirror, Anklet, Matching Belt and Statement Earrings, at their places in the list, so a game in progress still opens. Unique and Insecure Glasses are his; the other four were chosen from his directions. They read printed numbers and empty slots only, after the Changing Room Key's swaps; with a second Top (Safety Pins) either one counts. Results of the measurement are below.
 - **Pinwheel is "+1 to all four traits"** (same day).
-- **Seven rounds, a 60-second thrift, a hand of 6** (Patrick's written rules, December 2026; built December 31, 2026 in Claude's overnight review, in place of 5, 90 and 7, all three in `data.js`). A device where somebody chose other numbers keeps those; `usualWas` in `data.js` tells an old usual number from a choice. Fourteen of the 37 invites come out in a game, and 8 players hold 48 of the 120 cards, so nothing runs out, at the limits of Settings either.
-- His rules also say "play up to 5 cards". His cards have four types, so an outfit is 4 cards, 5 with an accessory that opens a second space, 6 with Second Handbag and one of the other three. `maxPlayed` stays at 4: a higher one would change nothing. The five fits his November 2026 idea of a shoes space, which no card has yet. Asked December 31, 2026.
+- **The numbers (Patrick, December 29, 2026, listed as unchanged):** "5 rounds, 90-second timer, two invites per round that both score for everyone, 7-card hand limit, wear up to 4 cards, put-backs go face down, and tied players get the better payout." The other set of numbers that turns up in his older notes (7 rounds, 60 seconds, 6 cards in hand, up to 5 played) is his first version, of November 24, 2026: don't build it. It was live by mistake for a few hours on December 31, 2026; a device that took it over is back at these numbers, because it only keeps what somebody chose (`chosen` in `table.js`).
 - **The Changing Room Key shows every look before the swap** (December 31, 2026, Claude's overnight review): the card says "After everyone reveals", but its owner chose without seeing anybody, so it was the smallest reading that agrees with the card. Medium and Hard shoppers use it the same way. Until then, outfits stay hidden.
 - Earlier rulings: `v2/games/thrift-shop/history/DECISIONS.md`.
 
@@ -76,8 +75,8 @@ Clothing was not changed. The computer shoppers estimate their neighbors with a 
 They used to differ only in speed, and all of them went for the most of their Invite's trait, even at the Wedding or on First Date, where the most earns nothing. Now Settings calls them Easy, Medium and Hard (the old Slow, Normal, Fast; kept choices carry over):
 
 - **Easy** plays as before. **Medium** knows what its Invite pays: it aims for second place where second place wins, for a full 6 where 6 is enough, and gives the other Invite half a thought. **Hard** weighs both Invites the same. They judge by what other shoppers usually come to (`USUAL` in `bots.js`), and never look at anybody.
-- Hard grabs every 1.2 to 2.6 seconds (was 0.8 to 2), or nobody could keep up with it in 60 seconds.
-- Measured with a stand-in for a careful person (Medium's thinking, a grab or put-back every 2.3 seconds) against three computer shoppers, where an even share is 25%: it wins 69% against Easy, 32% against Medium and 13% against Hard. One of each: Easy 5%, Medium 28%, Hard 67%.
+- Hard grabs every 1.2 to 2.6 seconds (it was 0.8 to 2 while Hard only grabbed faster and did not think better). Looked at again with the 90-second timer: at 0.8 to 2 the stand-in below wins 12 of 100 games, at 1.2 to 2.6 it wins 15.
+- Measured with a stand-in for a careful person (Medium's thinking, a grab or put-back every 2.3 seconds) against three computer shoppers, 5 rounds of 90 seconds, 7 cards in hand, where an even share is 25%: it wins 67% against Easy, about 26% against Medium and 15% against Hard.
 
 ## Play online
 

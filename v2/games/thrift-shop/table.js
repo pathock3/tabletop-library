@@ -14,9 +14,8 @@ const ThriftShopTable = (() => {
   const BACK = Object.fromEntries(Object.entries(D.typeColors).map(([k, c]) => [k, { '--tc': c, '--tc2': lighter(c, .22) }]));          // a card's back
   const PAIRS = [['Fancy', 'Wacky'], ['Cute', 'Spooky']], BONUS_LABEL = { Head: '2nd Head', Top: '2nd Top', Bottom: '2nd Bottom', Accessory: '2nd accessory' };
   const id = c => `card-${c + 1}#1`, act = a => ({ move: 'act', args: { a } });          // (made by this screen's seat)
-  // The numbers this device keeps: only what differs from the usual ones, so that a new usual number reaches everybody who never chose another. Before December 31, 2026 (no `chosen`)
-  // all of them were kept with any one change: there, a number that was the usual one then was nobody's choice.
-  const chosen = raw => { const o = Object.assign({}, raw), kept = o.chosen; delete o.chosen; if (!kept) for (const [k, v] of Object.entries(D.usualWas)) if (o[k] === v) delete o[k]; return o; };
+  // The numbers this device keeps: only what differs from the usual ones (`chosen`), so that a new usual number reaches everybody who never chose another.
+  const chosen = raw => { const o = Object.assign({}, raw); delete o.chosen; return o; };
   const settings = t => E.cleanSettings(chosen(t.keep('settings', {}))), mine = t => t.view.g.players[t.me], slotOf = (p, c) => E.ALLSLOTS.find(k => p.board[k] === c);
   let sideways = false;          // "Carry on" was tapped on the strip that asks for a sideways iPad
 

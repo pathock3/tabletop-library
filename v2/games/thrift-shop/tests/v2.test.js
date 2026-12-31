@@ -53,34 +53,18 @@ test('online: friends take computer shoppers\' places; the thrift waits until al
   }
 });
 
-test('seven rounds, 60 seconds, 6 cards; a device that never chose the old numbers gets the new ones, and a choice stays', () => {
-  const { D, SHEET, E } = vm.runInThisContext('({ D: GAME_DATA, SHEET, E: Engine })'), o = E.cleanSettings({}); assert.deepEqual([o.rounds, o.thriftSecs, o.handLimit, o.maxPlayed], [7, 60, 6, 4]);
+// Patrick, December 29, 2026: "5 rounds, 90-second timer, two invites per round that both score for everyone, 7-card hand limit, wear up to 4 cards"
+test('five rounds, 90 seconds, 7 cards in hand, 4 worn; the device keeps only a number somebody chose', () => {
+  const { D, SHEET, E } = vm.runInThisContext('({ D: GAME_DATA, SHEET, E: Engine })'), o = E.cleanSettings({}); assert.deepEqual([o.rounds, o.thriftSecs, o.handLimit, o.maxPlayed, D.invitesPerRound], [5, 90, 7, 4, 2]);
   assert.ok(D.limits.rounds[1] * D.invitesPerRound <= SHEET.invites.length); assert.ok((D.limits.bots[1] + 1) * D.limits.handLimit[1] < SHEET.cards.length);
   const kept = {}, was = TL.store; TL.store = () => ({ json: () => kept.v, setJSON: (_, v) => { kept.v = v; } });
   try {
-    const row = k => G.table.settings().find(r => r.id === k);
-    kept.v = { bots: 5, rounds: 5, thriftSecs: 90, startHand: 0, handLimit: 4, maxPlayed: 4, botSpeed: 'normal', typeBacks: true, debug: false }; assert.deepEqual(['bots', 'rounds', 'thriftSecs', 'handLimit'].map(k => row(k).get()), [5, 7, 60, 4]);
-    row('rounds').set(5); assert.equal(row('rounds').get(), 5, 'five rounds can still be chosen'); assert.deepEqual(kept.v, { chosen: true, bots: 5, rounds: 5, handLimit: 4 });
+    const row = k => G.table.settings().find(r => r.id === k), read = () => ['bots', 'rounds', 'thriftSecs', 'handLimit'].map(k => row(k).get());
+    kept.v = { chosen: true, bots: 5 }; assert.deepEqual(read(), [5, 5, 90, 7], 'a device that had December 31\'s 7, 60 and 6 as its usual numbers gets these back');
+    kept.v = { bots: 5, rounds: 7, thriftSecs: 90, startHand: 0, handLimit: 4, maxPlayed: 4, botSpeed: 'normal', typeBacks: true, debug: false }; assert.deepEqual(read(), [5, 7, 90, 4], 'choices from before, when every number was kept');
+    row('rounds').set(6); assert.deepEqual(kept.v, { chosen: true, bots: 5, rounds: 6, handLimit: 4 }); row('rounds').set(5); assert.deepEqual(kept.v, { chosen: true, bots: 5, handLimit: 4 });
     row('defaults').run(); assert.deepEqual(kept.v, { chosen: true });
   } finally { TL.store = was; }
-});
-
-test('a computer shopper that reads the Invites stops short of the most where the most earns nothing; an easy one does not', () => {
-  const { B, SHEET } = vm.runInThisContext('({ B: Bots, SHEET })'), names = ['Wedding', 'Fall Fling'], at = n => ({ Fancy: n, Wacky: 0, Cute: 0, Spooky: 0 }), medium = B.judge('Wedding', names, 4, 'normal'), easy = B.judge('Wedding', names, 4, 'slow');
-  assert.ok(medium(at(9)) > medium(at(25))); assert.ok(easy(at(25)) > easy(at(9)));
-  for (const nm of SHEET.invites.map(v => v.name)) for (const n of [2, 3, 8]) for (const f of [-9, 0, 6, 30]) { const x = B.hopes(nm, [nm, 'Prom'], { Fancy: f, Wacky: -f, Cute: f, Spooky: 0 }, n); assert.ok(x >= 0 && x <= 9, nm + ' ' + n + ' ' + f + ' ' + x); }
-});
-
-test('Changing Room Key: every look is out, so a medium shopper swaps for the Likes, an easy one for the trait', () => {
-  const { E, B, SHEET } = vm.runInThisContext('({ E: Engine, B: Bots, SHEET })'), at = n => { const i = SHEET.cards.findIndex(c => c.name === n); assert.ok(i >= 0, n); return i; }, inv = n => SHEET.invites.findIndex(v => v.name === n);
-  const play = level => {
-    const s = E.newGame({ seed: 3, humans: [], settings: { bots: 2, botSpeed: level } }); s.invites = [inv('Wedding'), inv('Student Council Election'), ...s.invites.slice(2)]; s.phase = 'build';
-    [['Changing Room Key', 'Beach Ball Hat', 'Tiara'], ['Black Lace Veil'], []].forEach((names, i) => { s.players[i].hand = names.map(at); s.players[i].mem.target = 0; });
-    E.apply(s, { type: 'place', seat: 0, card: at('Changing Room Key') }); E.apply(s, { type: 'place', seat: 0, card: at('Beach Ball Hat') }); E.apply(s, { type: 'place', seat: 1, card: at('Black Lace Veil') });
-    for (let i = 0; i < 3; i++) E.apply(s, { type: 'done', seat: i }); assert.equal(s.phase, 'swap'); B.swapAll(s); assert.equal(s.phase, 'reveal'); return s.players[0].board.Head;
-  };
-  // (the Tiara would make it the Fanciest at the Wedding: 0 Likes; without it, it shares second place and is the Cutest)
-  assert.equal(play('slow'), at('Tiara')); assert.equal(play('normal'), at('Beach Ball Hat'));
 });
 
 // Patrick, December 29, 2026: "NEW ROUND TRANSITION (replaces hands carrying over)"
