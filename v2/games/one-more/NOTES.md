@@ -6,16 +6,16 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 
 - `data.js`: the old game's data block, so every number started the same (version 2's own copy now).
 - `pieces.js`: the 44 cards (10 teal, 10 pink, 9 gold and 9 blue gems, 6 booms) and the table's zones: the draw pile, the row of cards dug this turn, the boom pile, booms out of the game, each player's saved gems.
-- `game.js`: the rules on the engine's zones and turns, the computer players, and what the screen says.
+- `game.js`: the rules on the engine's zones and turns, and what the screen says.
+- `bots.js`: the computer players.
 - `tests/v2.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `v2/tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 
 - The rules, the deck, the shuffles and which boom leaves at each refresh: the same seed plays out exactly as before.
-- The three computer players (Careful, Steady, Daring) make the same choices from the same public information. On the new-game screen they are the three levels.
 - The old game's own sounds (they are built from its data block), the boom that clears itself after a moment, and the guard against tapping a boom away too fast.
 - A rematch seats the loser first (after a two-player tie, whoever went second), and the end screen says who goes first next time.
-- A game saved by the earlier v2 page is carried over the first time the new page opens (same cards, same seats, the computers at their old style).
+- A game saved by the earlier v2 page is carried over the first time the new page opens (same cards, same seats, Careful, Steady and Daring as Easy, Medium and Hard).
 
 ## Its table
 
@@ -39,6 +39,15 @@ A page that is loaded again goes back to its table, as in version 1 (`reload: 't
 
 None so far.
 
+## The computer players (Claude's overnight review, December 31, 2026)
+
+Version 1's Careful, Steady and Daring were about equally strong. The levels are now Easy, Medium and Hard, and really differ. They still read only what everybody at the table sees.
+
+- **Easy** (saves at about 3 gems on a new pile) and **Medium** (about 4) weigh the gems at risk against the next card and save sooner than the odds say. They do not look at the score.
+- **Hard** plays the best there is in the race for two: `bots.js` works out the exact chance of winning from every position, once, in about a tenth of a second. It saves at about 6 on a new pile, and far behind it risks 10 or more. With three or more players (not on the New game page) it weighs the odds, boldly.
+- Measured, two players, thousands of games, ties left out: Hard beats Easy 67 to 33 and Medium 56 to 44; Medium beats Easy 66 to 34. It is a game of luck: the old Steady lost to the best play only 47 to 53, so nobody can be much stronger than Hard, and a person can always win.
+- A game kept from before opens as it was; its computer plays its level's new way.
+
 ## Settings (2026-12-25)
 
 Settings is the engine's screen, with the prompts. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
@@ -49,10 +58,9 @@ What was settled in version 1 is in `v2/games/one-more/history/DECISIONS.md`. Wh
 
 ## To consider when revising
 
-Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js one-more`), so people may fare differently.
+From computers playing each other (`node v2/tools/balance.js one-more`), so people may fare differently.
 
-- **Going first helps:** the first of four players wins 32% (even would be 25%), the first of two wins 52% against 43%.
-- **The three computer levels are about equal:** Careful 23%, Steady 26%, Daring 26% at a table of four.
+- **Going first helps.** With the best play on both sides the first of two wins 54 of 100 (a tie counting half; worked out exactly), the first of four Medium computers 31% (even would be 25%). If the second of two started with one gem saved it would be 51 to 49. Patrick's call: nothing was changed.
 
 ## Play online
 

@@ -6,17 +6,17 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`v2/games/one-more/${f}.js`), { filename: `v2/games/one-more/${f}.js` });
-const { GAME_DATA, OneMoreGame: G, OneMorePieces: P, OneMoreRules: Rules } = vm.runInThisContext('({ GAME_DATA, OneMoreGame, OneMorePieces, OneMoreRules })');
+for (const f of ['data', 'pieces', 'theme', 'table', 'bots', 'game']) vm.runInThisContext(read(`v2/games/one-more/${f}.js`), { filename: `v2/games/one-more/${f}.js` });
+const { GAME_DATA, OneMoreGame: G, OneMorePieces: P, OneMoreRules: Rules, OneMoreBots: Bots } = vm.runInThisContext('({ GAME_DATA, OneMoreGame, OneMorePieces, OneMoreRules, OneMoreBots })');
 
-// the computer players' choice is checked against the one their style describes; then a random move is made
+// the computer players' choice is recorded; then a random move is made
 function playOn(s, seed, note, max = 4000) {
   const pick = TL.random({ rng: TL.seedFrom('choices' + seed) });
   for (let i = 0; i < max && !s.over; i++) {
     let move = 'next';
     if (s.phase !== 'boomed') {
-      const style = GAME_DATA.styles[i % 3].id, want = Rules.decide(G.viewFor(s, s.turn), style);
-      assert.equal(TL.bots.choose(G, s, s.turn, { careful: 'easy', steady: 'medium', daring: 'hard' }[style], pick).move, want);
+      const level = GAME_DATA.levels[i % 3].id, want = Rules.decide(G.viewFor(s, s.turn), level);
+      assert.equal(TL.bots.choose(G, s, s.turn, level, pick).move, want);
       note(s, want);
       move = TL.zones.items(s, 'dug').length && pick.next() < 0.3 ? 'bank' : 'dig';
     }
@@ -48,6 +48,19 @@ test('a rematch seats the loser first (after a tie, whoever went second); a fini
   const next = TL.newGame(G, { seats: 2, seed: 3, previous: r.state.result });
   assert.deepEqual(next.order, Rules.rematchOrder(r.state.result));
   assert.equal(JSON.stringify(G.decode(JSON.parse(JSON.stringify(G.encode(r.state))))), JSON.stringify(r.state));
+});
+
+// a position for the computer players: a mine and b theirs saved, d at risk, T booms in the game, o of them drawn, G gems in the pile
+const place = (a, b, d, T, o, G) => ({ me: 0, scores: [a, b], race: true, target: 20, counts: { atRisk: d, gemsInDraw: G, boomsInDraw: T - o, drawCount: G + T - o, boomsOut: o, boomTotal: T, saved: a + b } });
+test('computer players: Hard plays the best there is in the race for two, and the levels really differ', () => {
+  // by hand: 18 each, one at risk, one gem and one boom in the pile. Saving makes it 19 to 18, and x = 1/2 · 1/2 (they find the gem: a tie) + 1/2 · (1/2 + 1/2 · x), so x = 2/3
+  assert.ok(Math.abs(Bots.chances(place(18, 18, 1, 1, 0, 1)).bank - 2 / 3) < 1e-6);
+  assert.equal(Bots.chances(place(19, 18, 1, 1, 0, 0)).bank, 1); assert.equal(Bots.chances(place(17, 19, 2, 1, 0, 0)).bank, .5, '19 each, every gem saved: a tie');
+  const stop = (L, b, T, o, G) => { let d = 1; while (Bots.decide(place(0, b, d, T, o, G - d), L) === 'dig') d++; return d; };
+  assert.deepEqual(['easy', 'medium', 'hard'].map(L => stop(L, 0, 6, 0, 38)), [3, 4, 6]);
+  assert.ok(stop('hard', 16, 3, 0, 22) > 10, 'far behind, Hard risks everything'); assert.equal(stop('easy', 16, 6, 0, 22), stop('easy', 1, 6, 0, 22), 'Easy does not look at the score');
+  const wins = (hi, lo) => { let w = 0, l = 0; for (let seed = 1; seed <= 300; seed++) { let s = TL.newGame(G, { seats: 2, seed }); const L = seed % 2 ? [hi, lo] : [lo, hi]; while (!s.over) s = TL.apply(G, s, s.turn, TL.bots.choose(G, s, s.turn, L[s.turn])).state; const x = s.result.winner; if (x !== undefined) L[x] === hi ? w++ : l++; } return w / (w + l); };
+  assert.ok(wins('hard', 'easy') > .58); assert.ok(wins('medium', 'easy') > .56);
 });
 
 test('a boom passes by itself after a moment, and a tap in the first moments after it is ignored', () => {

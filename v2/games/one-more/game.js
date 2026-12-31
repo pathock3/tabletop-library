@@ -1,8 +1,8 @@
 /* =====================================================================
    One More… on the engine (roadmap step 2). Everything you see and touch is the engine's: the table, the piles, the
    dug row, the buttons, the computer players, Undo, online play and watching. This file is the rules, written on the
-   engine's zones (modules/zones.js) and turns (modules/turns.js), with every number from GAME_DATA (data.js, the old
-   game's own data block, byte for byte).
+   engine's zones (modules/zones.js) and turns (modules/turns.js), with every number from GAME_DATA (data.js). The computer
+   players are in bots.js.
    The rules are the old version's exactly: the same seed deals the same deck, shuffles the same way at each refresh and
    takes out the same boom, so a game plays out move for move as it did (tests/v2.test.js plays thousands side by side).
    ===================================================================== */
@@ -13,7 +13,6 @@
   const isBoom = uid => /^boom#/.test(uid);
   const saved = seat => Z.at('saved', seat);
   const runRate = k => Math.pow(2, D.sound.run.scale[Math.min(k, D.sound.run.scale.length - 1)] / 12);
-  const STYLE = { easy: 'careful', medium: 'steady', hard: 'daring' };          // the old game's three computer styles
 
   // ---------------- what is public ----------------
   const nSeats = s => s.order.length;
@@ -75,25 +74,11 @@
     return r.scores.map((v, i) => i).sort((a, b) => r.scores[a] - r.scores[b] || pos(a) - pos(b));
   }
 
-  // ---------------- computer players (the old game's, reading only the public view) ----------------
-  function decide(v, style) {
-    const me = v.me, g = v.counts.atRisk, sc = v.scores;
-    if (g <= 0) return 'dig';
-    if (v.counts.drawCount <= 0) return 'bank';
-    const st = D.styles.find(x => x.id === style) || D.styles.find(x => x.id === D.bots.defaultStyle);
-    const mine = sc[me], others = sc.filter((x, i) => i !== me), bestOther = others.length ? Math.max(...others) : 0;
-    if (v.race && mine + g >= v.target) return 'bank';
-    if (v.counts.saved + g >= D.deck.gems && mine + g > bestOther) return 'bank';
-    const p = v.counts.gemsInDraw / v.counts.drawCount;
-    if (p <= 0) return 'bank';
-    let risk = st.risk;
-    if (v.race) { const B = D.bots.race, need = v.target - bestOther; if (need <= B.near) risk *= B.nearRisk; else if (need >= B.far) risk *= B.farRisk; }
-    const gEff = g / risk;
-    return p > gEff / (gEff + 1) ? 'dig' : 'bank';
-  }
+  // ---------------- computer players: bots.js ----------------
+  const decide = OneMoreBots.decide;
   const botFor = level => (v, seat, moves) => {
     if (v.phase === 'boomed') return moves.find(m => m.move === 'next');
-    const want = decide(v, STYLE[level]);
+    const want = decide(v, level);
     return moves.find(m => m.move === want) || moves[0];
   };
 
@@ -109,7 +94,7 @@
     seats: { min: D.players.min, max: D.players.max, colours: ['Teal', 'Pink', 'Yellow', 'Blue', 'Purple', 'Green'] },          // the old game's gem colours, as Tabletop Simulator colours
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'night', hidden: false,
-    levels: [{ id: 'easy', name: 'Careful', blurb: 'Saves early' }, { id: 'medium', name: 'Steady', blurb: 'Plays the odds' }, { id: 'hard', name: 'Daring', blurb: 'Digs for one more' }],
+    levels: D.levels,
     soundBook: D.sound.sounds,
     get art() {          // the box art: two gems and a boom fanned out, drawn from the cards themselves
       const card = (id, x, r) => { const c = P.components.find(k => k.id === id); return `<g transform="translate(${x} 16) rotate(${r} 31.5 88)">${(id === 'boom' ? P.faces.boom : P.faces.gem)(c, 1).replace(/^<svg[^>]*>/, '<svg x="0" y="0" width="63" height="88" viewBox="0 0 63 88">')}</g>`; };
@@ -201,7 +186,7 @@
       const dug = Z.count(s, 'dug');
       if (!dug) return P.botStart;
       const v = Game.viewFor(s, seat);
-      if (decide(v, STYLE[level] || D.bots.defaultStyle) === 'bank') return P.botSave;
+      if (decide(v, level) === 'bank') return P.botSave;
       const c = counts(s), pBoom = c.drawCount ? c.boomsInDraw / c.drawCount : 0, tension = Math.min(1, dug * pBoom * P.botTensionBy);
       return Math.round(P.botDraw * (1 + P.botTension * tension));
     },

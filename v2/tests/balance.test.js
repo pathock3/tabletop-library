@@ -24,7 +24,7 @@ for (const id of [...GAMES, 'crazy-eights']) test('fairness tool: ' + id + ' pla
 test('fairness tool: the command says who can\u2019t be tested, and refuses a name it does not know', () => {
   const run = (...a) => execFileSync('node', [path.join(ROOT, 'v2/tools/balance.js'), ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   assert.match(run('memorize-pi'), /can't be tested: it is a game for one player/);
-  const out = run('one-more', '--games', '4'); assert.match(out, /Wins by turn order/); assert.match(out, /Careful \d/, 'the game\u2019s own names for its levels');
+  const out = run('one-more', '--games', '4'); assert.match(out, /Wins by turn order/); assert.match(out, /Easy \d.*Medium \d.*Hard \d/, 'the levels by their names');
   assert.throws(() => run('no-such-game'), /games: /);
 });
 

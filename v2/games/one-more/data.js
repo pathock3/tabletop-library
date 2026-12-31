@@ -25,24 +25,16 @@ const GAME_DATA = {
   expansions: { boobyPrizes: { available: false, cards: 0 } },
 
   // ---- COMPUTER OPPONENTS -----------------------------------------------
-  // A computer keeps digging while the odds beat the risk: with G gems and B booms left in the draw pile and g gems at
-  // risk this turn, it draws again if G/(G+B) > g'/(g'+1), where g' = g / risk. A higher 'risk' number = bolder.
-  styles: [
-    { id: 'careful', name: 'Careful', risk: 0.75, blurb: 'Saves early' },
-    { id: 'steady',  name: 'Steady',  risk: 1,    blurb: 'Plays the odds' },
-    { id: 'daring',  name: 'Daring',  risk: 1.3,  blurb: 'Digs for one more' },
-  ],
-  bots: {
-    defaultStyle: 'steady',
-    // In a two-player race: bolder when the opponent is within 'near' gems of the target, calmer when it is 'far' or more away.
-    race: { near: 4, nearRisk: 1.35, far: 12, farRisk: 0.85 },
-  },
+  // How they choose: bots.js. With G gems and B booms left in the pile and g gems at risk, a computer digs again if
+  // G/(G+B) > g'/(g'+1), where g' = g / risk: a higher 'risk' is bolder (1 is what the odds say; on a new pile 0.4 saves at 3 gems,
+  // 0.7 at 4, 1.3 at 7). best: in the race for two it plays the best move there is instead.
+  levels: [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }],
+  bots: { easy: { risk: 0.4 }, medium: { risk: 0.7 }, hard: { risk: 1.3, best: true } },
 
   // ---- SEATS & PACE -----------------------------------------------------
   // Each person keeps their colour for the whole evening.
   seatColours: ['#3df2d0', '#ff5cc4', '#ffc24a', '#5eaaff', '#b79bff', '#b7f24a'],
   defaultNames: ['You', 'Player 2', 'Player 3', 'Player 4', 'Player 5', 'Player 6'],
-  setup: { defaultSeats: [{ kind: 'human' }, { kind: 'computer', style: 'steady' }], maxName: 12 },
 
   // Milliseconds. Only animations and a computer's moves use these; nothing else moves on its own.
   pace: {
@@ -71,7 +63,7 @@ const GAME_DATA = {
       'The game end is checked after every save: in a two-player game when someone has saved 20 gems (or all 38 are saved at 19–19, a tie); with 3–6 players when all 38 gems are saved.',
       'Ties: a tie for the most gems with 3–6 players is a shared win. In a two-player game 19–19 is a tie.',
       'You may draw as many cards in a turn as you like; there is no limit. Saving with nothing drawn is not possible.',
-      'Computers see only what players at a table can: how many cards are in the draw pile, how many booms are out, their own gems at risk and everyone’s saved gems. Careful saves earlier, Daring digs longer, Steady plays the odds; in a two-player race they take more risk when the other side is close to 20 and less when it is far away.',
+      'Computers see only what players at a table can: how many cards are in the draw pile, how many booms are out, the gems at risk and everyone’s saved gems. Easy saves early, Medium a little later. Hard knows the exact odds of the whole race and always plays them.',
       'Not included: the drinking variant, and the Booby Prizes expansion (the rulebook does not list what its 16 cards do).',
     ],
   },
