@@ -19,10 +19,15 @@ const TreasuresTable = (() => {
 
   // ---------------- the screens ----------------
   function bar(t) { const v = t.view, n = v.house.lots.length + v.house.queue.length; return t.bar([t.menuButton('menu'), t.title(D.rounds[v.seats] > 1 ? `Round ${v.round} of ${D.rounds[v.seats]}` : 'The auction', { look: 'say', note: v.phase === 'sale' ? (n === 1 ? 'the last treasure' : `${n} treasures left`) : undefined }), t.box(null, 'gap')]); }
-  const sale = (t, seat) => (t.view.wild && t.view.wild.seat === seat && !t.view.wild.era ? t.col([t.text('Which era does your wild card join?', 'hs-say'), t.row(E.ERAS.map(e => t.button(D.eras[e].name, { icon: t.art('sign', [e], 'sg'), look: 'pickera', tap: 'era-' + e, style: { '--e': D.eras[e].colour } })), 'hs-acts eras4')], 'hs-do') : null);
+  const sale = (t, seat) => (t.view.wild && t.view.wild.seat === seat && !t.view.wild.era ? t.col([t.text('Which era does your wild card join?', 'hs-say'), t.row(E.ERAS.map(e => t.button(D.eras[e].name, { icon: t.art('sign', [e], 'sg'), note: `your score: ${E.score(t.view, seat, { era: e, value: E.top(t.view) }).total}`, look: 'pickera', tap: 'era-' + e, style: { '--e': D.eras[e].colour } })), 'hs-acts eras4')], 'hs-do') : null);
+  // the same total, one place higher or lower: why
+  function tied(t, x, L) {
+    const v = t.view, T = i => E.score(v, i).total, y = v.phase === 'over' && L.find(o => o.place === x.place + 1 && T(o.who) === T(x.who)); if (!y) return null;
+    const n = (i, k) => v.won[i].filter(c => E.valueOf(v, c) === k).length; let k = E.top(v); while (k > 1 && n(x.who, k) === n(y.who, k)) k--; return t.text(`tied: more ${k}s than ${t.names[y.who] === 'You' ? 'you' : t.names[y.who]}`, 'tied');
+  }
   function standings(t) {
     const v = t.view, L = E.places(v);
-    return t.col(L.map(x => t.col([t.row([t.text(String(x.place), 'place'), t.text(`**${t.names[x.who]}**`, 'hs-name')], 'hs-line'), collection(t, x.who, 'full')], { look: 'rankrow' + (x.place === 1 ? ' first' : ''), key: 'rank-' + x.who })), 'ranks');
+    return t.col(L.map(x => t.col([t.row([t.text(String(x.place), 'place'), t.text(`**${t.names[x.who]}**`, 'hs-name'), tied(t, x, L)], 'hs-line'), collection(t, x.who, 'full')], { look: 'rankrow' + (x.place === 1 ? ' first' : ''), key: 'rank-' + x.who })), 'ranks');
   }
   function screen(t) {
     const v = t.view;
@@ -57,9 +62,9 @@ const TreasuresTable = (() => {
   // ---------------- the pop-ups ----------------
   const how = n => `# How to play Treasures of Time
 Buy the most valuable collection.
-- **The auction**: the big treasure is up, the small one comes next. Anyone can bid at any time, higher than the last bid, up to ${D.max}. When everybody else has passed, it is yours.
+- **The auction**: the big treasure is up, the small one comes next. Anyone can bid at any time, higher than the last bid, up to ${D.max}. When everybody else has passed, it is yours. Whoever passed may still bid until then.
 - **Pay** with one or two of your bid cards. You get no change.
-- **Cannot pay, or do not want to?** You lose your highest bid card, and the treasure is auctioned again.
+- **Cannot pay, or do not want to?** You may bid more than you have, to drive up the price. If nobody bids more, you lose your highest bid card, and the treasure is auctioned again.
 - **Between auctions** everybody draws a bid card. You may keep ${D.limit}. Cards you spent come back when your deck runs out.
 - **The wild card** is worth as much as the highest treasure in the game${n ? ` (${D.highest[n]})` : ''}. Whoever buys it chooses its era.
 - **Two rounds**: each sells half of the treasures. You start each round with all your bid cards again, so spend them.
