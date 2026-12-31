@@ -1016,6 +1016,11 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
   .panel.playback .foot { flex-wrap: nowrap; gap: 8px; padding-left: 92px; } .panel.playback .lbhelpbtn.t-button { left: 10px; width: 84px; padding: 0 6px; font-size: 15px; } .panel.playback .foot .btn.t-button { flex: 1; padding: 0 4px; font-size: 16px; white-space: nowrap; }
   .dtabs { gap: 5px; left: 10px; } .panel.enddone .lbhelpbtn.t-button { right: 10px; min-height: 44px; height: 44px; padding: 0 12px; font-size: 15px; } .enddone .endtitle { font-size: 44px; margin: 34px 0 10px; }
   .panel.enddone .foot, .enddone .foot .endbtns { gap: 8px; flex-wrap: nowrap; } .panel.enddone .foot .btn.t-button { padding: 0 10px; font-size: 16px; flex: 1 1 auto; white-space: nowrap; } .over .h2 { letter-spacing: .03em; }
+  /* the tally: the sum on one line, then the pack beside the ladder (it ran off both sides, and the pack could not be tapped) */
+  .tallyrow { display: grid; grid-template-columns: 130px 214px; justify-content: center; align-items: center; gap: 14px 12px; } .tallymain { display: contents; } .tallyrow .eq, .tallyrow .tnote { grid-column: 1 / -1; } .tallyrow .tnote { justify-self: center; font-size: 19px; min-height: 48px; } .tallyrow .pack { zoom: .68; }
+  .eq { gap: 5px; flex-wrap: nowrap; } .eq .t { min-width: 50px; height: 54px; padding: 0 6px; gap: 4px; font-size: 23px; } .eq .t svg { width: 22px; height: 22px; } .eq .t.die { width: 62px; height: 62px; } .eq .t.sum { min-width: 90px; font-size: 27px; } .eq .op { font-size: 20px; }
+  .gchart { width: 214px; height: min(calc(var(--vh, 1vh) * 50), 420px); } .gtube { left: 30px; width: 28px; } .gat { width: 24px; font-size: 15px; } .gtick { left: 26px; width: 88px; } .gbubble { left: 60px; height: 36px; padding: 0 8px; font-size: 18px; bottom: calc(var(--lv) - 18px); } .gbubble .ic { width: 18px; height: 18px; }
+  .gname { left: 122px; font-size: 14px; } .gname :is(b, .b) { min-width: 27px; } .grow.got .gname { font-size: 14px; padding: 4px 8px; margin-left: -8px; }
   .bigboard .bplayers { gap: 6px 16px; } .bigboard .bcap { margin-top: 8px; font-size: 21px; min-height: 0; }
 }
 `;
