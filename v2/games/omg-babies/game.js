@@ -92,6 +92,19 @@ const OmgBabiesGame = (() => {
     isOver: s => s.g.phase === 'over',
     result: s => (s.g.phase === 'over' ? { winners: s.g.winners.slice(), scores: s.g.players.map(p => p.peak) } : null),
     resultText: s => ({ title: s.g.winners.some(i => s.g.players[i].name === 'You') ? 'You win!' : s.g.players[s.g.winners[0]].name + ' wins', lines: s.g.players.map(p => p.name + ': ' + p.peak + ' Joy at best') }),
+    // the toy box: rubber, beads and bubbles, round, small and a little silly
+    soundBook: ({ noise, wood, at }) => ({
+      baby: { level: 1.5, v: [{ w: 'triangle', f: [560, 1240], d: .11, g: .42, a: .02 }, noise(.1, .16, { bp: [1500, 3000], q: 2, a: .02 })].concat(at(.13, [{ w: 'triangle', f: [1180, 520], d: .17, g: .4, a: .015 }, noise(.15, .13, { bp: [2800, 1200], q: 2, a: .02 })])), cents: 200, db: 1, room: 'cue' },
+      rattle: { level: 1.02, v: [0, .055, .1, .17, .215, .27, .34, .385].flatMap((t, i) => at(t, [noise(.032, i % 2 ? .55 : .8, { bp: i % 2 ? 4200 : 3300, q: 1.4, a: .004 }), noise(.02, .2, { bp: 1300, q: 1.5 })])), cents: 100, db: 1 },
+      joy: { level: 1.15, v: [0, .075, .135].flatMap((t, i) => at(t, [{ w: 'sine', f: [[430, 980], [560, 1290], [500, 1130]][i], d: .06, g: .6, a: .004 }, noise(.006, .25, { hp: 2500, at: .045 })])), cents: 180, db: 1, room: 'cue' },
+      diaper: { level: 0.99, v: Array.from({ length: 15 }, (_, i) => i * .021 + i * i * .0006).flatMap((t, i) => at(t, [{ w: 'sawtooth', f: [210 - i * 5, 130 - i * 3], d: .024, g: .5 - i * .02, a: .002, lp: 1300 }, noise(.018, .34 - i * .015, { bp: 760, q: 1 })])), cents: 200, db: 1 },
+      night: { level: 2.08, v: [noise(.5, .34, { bp: [2300, 700], q: .7, a: .18 })].concat(at(.5, [noise(.008, .6, { hp: 1800 })].concat(wood(1500, .025, .3)))), cents: 40, db: 1, room: 'cue' },
+    }),
+    soundFor(before, after, mv, seat) {
+      const a = mv.args.a, D = a.type === 'finish' && after.g.summary && after.g.summary.dice || {};
+      if (a.type === 'finish') { const won = Math.min(4, D.joy || 0); return Array.from({ length: won }, (_, i) => ({ name: 'joy', after: 160 + i * 140 })).concat(D.poop ? [{ name: 'diaper', after: won ? 260 + won * 140 : 60 }] : won ? [] : ['piece']); }
+      return { newBaby: 'baby', daycare: 'flip', deepClean: ['draw', { name: 'good', after: 200 }], toAfternoon: 'rattle', reroll: 'rattle', buy: 'good', next: 'night' }[a.type] || null;
+    },
     moves: { act: (s, m, c) => act(s, m.a, c.seat) },
     candidates: s => candidates(s),
     viewFor: (s, seat) => ({ g: s.g, recap: (s.recaps || {})[seat] || [], say: { morning: 'Morning', afternoon: 'Afternoon', night: 'Night', over: 'Game over' }[s.g.phase] }),

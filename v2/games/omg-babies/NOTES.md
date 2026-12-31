@@ -45,6 +45,10 @@ Settings is new here (v1 had none): beside How to play on the main menu, and in 
 - Everything on the table is public, so there is no hidden view.
 - Gaps in the rulebook (starting Energy (below), the Skill cost, seven rounds, names for twelve goal cards) were filled by Claude: `v2/games/omg-babies/history/DECISIONS.md`. Events and Items are not built.
 
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: the toy box. A squeak for a new baby, dice in a rattle, bubbles for Joy, a diaper's tapes, the lights out. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
+
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is under Start the day!: a friend takes one of the computer parents' places.
