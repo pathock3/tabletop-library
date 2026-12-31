@@ -6,6 +6,9 @@ const MountaineeringTable = (() => {
   const LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], cls = (...a) => a.filter(Boolean).join(' '), colour = i => D.colours[i][1], dieColour = id => D.dice.find(d => d[0] === id)[1];
   const you = n => n === 'You', what = ([n, f], ends) => t => t.row(ends ? t.token(ends === 'peak' ? '🚩' : ends === 'star' ? '⭐' : 'fall', ends) : [t.token(n ? '+' + n : '–', 'n'), t.token(f ? '😓' : ' ', 'f')], 'does');
 
+  // the fewest turns to the peak alone, on this device: { <mountain>: { turns, before: the best until then, game: whose end it knows } }
+  const bests = t => t.keep('best', {}) || {}, ending = v => [v.turns[0], v.last && v.last.n, v.rng].join('-'), alone = v => v.seats === 1;
+  const best = t => { const v = t.view, b = bests(t)[v.mountain]; return !b ? null : v.winner !== null && b.game === ending(v) ? b.before : b.turns; };          // the best to beat (null: none yet)
   // ---------------- the main menu ----------------
   const maps = () => E.open().map(m => [m.id, m.name]);
   function choices(t) { const k = t.keep('choices', {}) || {}, has = (list, v, d) => (list.some(([x]) => x === v) ? v : d); return { who: has([['solo'], ['bots'], ['here']], k.who, 'bots'), n: Math.max(2, Math.min(D.players[1], Number(k.n) || 3)), level: has(LEVELS, k.level, 'medium'), mountain: has(maps(), k.mountain, maps()[0][0]) }; }
@@ -20,7 +23,7 @@ const MountaineeringTable = (() => {
       t.col([
         t.row(MOUNTAINS.map(m => t.button(m.name, m.soon ? { look: 'chip hill', off: true, note: 'Coming soon' } : Object.assign({ look: 'chip hill', on: c.mountain === m.id }, put({ mountain: m.id })))), 'hills'),
         t.choice(c.who, [['solo', 'Alone'], ['bots', 'Computers'], ['here', 'One iPad']], who => put({ who })),
-        c.who === 'solo' ? null : t.stepper(c.n + ' climbers', Object.assign({ off: c.n <= 2 }, put({ n: c.n - 1 })), Object.assign({ off: c.n >= D.players[1] }, put({ n: c.n + 1 }))),
+        c.who === 'solo' ? (bests(t)[c.mountain] ? t.text(`Your best: **${bests(t)[c.mountain].turns} turns**`, 'best') : null) : t.stepper(c.n + ' climbers', Object.assign({ off: c.n <= 2 }, put({ n: c.n - 1 })), Object.assign({ off: c.n >= D.players[1] }, put({ n: c.n + 1 }))),
         c.who === 'bots' ? t.choice(c.level, LEVELS, level => put({ level })) : null,
         going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
         t.button('Climb', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: again }), t.button('Play online', { look: 'big', do: 'versus', confirm: again }),
@@ -70,7 +73,7 @@ const MountaineeringTable = (() => {
   function screen(t) {
     const v = t.view, who = v.last && !landed(t, v.last) ? v.last.seat : v.turn, tired = worn(t), down = E.map(v)[E.back(v, place(t, who), true)].camp;
     return t.screen([
-      t.bar([t.menuButton('menu'), t.title(v.winner !== null && landed(t, v.last) ? 'The summit!' : you(t.names[who]) ? 'Your turn' : t.names[who], { look: 'say', note: tired ? `😓 Once more: fall to ${down}` : 'Rested' }), t.box(null, 'gap')]),
+      t.bar([t.menuButton('menu'), t.title(v.winner !== null && landed(t, v.last) ? 'The summit!' : alone(v) ? `Turn ${v.turns[0] + (v.winner === null && !(v.last && v.last.fell !== undefined && !landed(t, v.last)) ? 1 : 0)}${best(t) ? ' · best ' + best(t) : ''}` : you(t.names[who]) ? 'Your turn' : t.names[who], { look: 'say', note: tired ? `😓 Once more: fall to ${down}` : 'Rested' }), t.box(null, 'gap')]),
       t.box([mountain(t), weather(t)], 'halves'),
       v.seats > 1 ? t.row(t.names.slice(0, v.seats).map((n, i) => t.row([t.token(String(i + 1), { look: 'dot', style: { '--c': colour(i) } }), t.text(n, 'who')], cls('seat', i === who ? 'turn' : ''))), 'seats') : null,
     ], { look: 'play' });
@@ -105,7 +108,8 @@ Be the first to reach the peak.
     // a fall is felt and heard, and a new checkpoint heard, once the die lies still
     cue(t) { const v = t.view, L = v.last; return !L || L.what !== 'climb' || !landed(t, L) || !t.mine.includes(L.seat) ? null : L.fell !== undefined ? { key: 'fall-' + L.n, sound: 'lose', fx: ['shake'] } : starred(v, L) ? { key: 'star-' + L.n, sound: 'coin' } : null; },
     cover: () => false,          // (nothing here is secret)
-    won(t) { const v = t.view; return v.winner === null || (t.rolled && !landed(t, v.last)) ? null : { key: 'over', lost: !t.mine.includes(v.winner), words: you(t.names[v.winner]) ? 'You made it!' : t.names[v.winner] + ' made it!', note: `The summit in ${v.turns[v.winner]} ${v.turns[v.winner] === 1 ? 'turn' : 'turns'}` }; },
-    settings: [], resets: [{ id: 'game' }, { id: 'choices', note: 'The players and mountain on the main menu', keys: ['look-choices'] }],
+    won(t) { const v = t.view; return v.winner === null || (t.rolled && !landed(t, v.last)) ? null : { key: 'over', lost: !t.mine.includes(v.winner), words: you(t.names[v.winner]) ? 'You made it!' : t.names[v.winner] + ' made it!', note: `The summit in ${v.turns[v.winner]} ${v.turns[v.winner] === 1 ? 'turn' : 'turns'}${!alone(v) || !best(t) ? '' : v.turns[0] < best(t) ? ': a new best!' : ` · your best is ${best(t)}`}` }; },
+    drawn(t) { const v = t.view, b = bests(t); if (t.front || !v || !alone(v) || v.winner === null || !t.mine.includes(0)) return; const old = b[v.mountain], game = ending(v); if (old && old.game === game) return; t.save('best', Object.assign({}, b, { [v.mountain]: { turns: Math.min(v.turns[0], old ? old.turns : Infinity), before: old ? old.turns : null, game } })); },
+    settings: [], resets: [{ id: 'game' }, { id: 'choices', note: 'The players and mountain on the main menu', keys: ['look-choices'] }, { id: 'best', note: 'Your fewest turns alone', keys: ['look-best'] }],
   };
 })();

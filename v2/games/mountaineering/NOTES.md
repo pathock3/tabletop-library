@@ -19,7 +19,7 @@ Patrick's push-your-luck climb. From his "Mountaineering Rulebook" (January 2019
 - **You see the pulled die before you choose** to climb on or go back; the first climb of a turn is not a choice.
 - **Going back while you stand in a camp** means staying there. The start counts as a checkpoint.
 - **A roll that goes past the peak** reaches it.
-- **Alone**: the game counts your turns.
+- **Alone**: the game counts your turns. They stand at the top while you climb, with your best (kept on the device, for each mountain; December 31, 2026, Claude's overnight review), and the end says when it is a new best.
 - The sheet's other tab ("weather", one table for the whole mountain) looks like the earlier version and is not used. The 7 Wonders coin of the components is taken as the fatigue marker.
 
 ## Computer players
