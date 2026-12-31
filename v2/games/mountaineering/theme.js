@@ -8,6 +8,8 @@ const MountaineeringTheme = String.raw`
 .t-button.chip { min-height: 52px; font-size: 18px; } .t-button.chip.on { background: var(--gold); color: var(--ink); border-color: #fff0b8; }
 .t-row { display: flex; gap: 10px; align-items: center; justify-content: center; } .t-col { display: flex; flex-direction: column; } .t-choice { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .t-stepper { display: flex; gap: 14px; align-items: center; font-size: 20px; } .t-stepper b { min-width: 130px; text-align: center; } .t-stepper .t-button { width: 54px; padding: 0; }
+/* the pop-ups */
+.t-sheet { box-sizing: border-box; width: min(720px, 94vw); background: #14304f; border: 3px solid var(--line); border-radius: 22px; padding: 18px; gap: 12px; box-shadow: 0 12px 40px #000a; } .t-page { font-size: 18px; line-height: 1.4; } .t-page ul { padding-left: 22px; } .t-button:disabled { opacity: .45; } .t-button.hill:disabled { opacity: .75; }
 /* the main menu */
 .t-screen.front { padding-top: 0; justify-content: flex-start; } .t-link.back { background: #0e2036; border-color: var(--line); }
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -12px; flex: 1 1 240px; min-height: 170px; overflow: hidden; } .t-art.peak { position: absolute; inset: 0; } .t-art.peak > svg { width: 100%; height: 100%; }
