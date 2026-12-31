@@ -47,3 +47,32 @@ test('online: a friend takes over a computer house, plays it from their own seat
   assert.equal(s.g.houses[2].human, false); assert.ok(2 in s.g.votes || s.g.phase !== 'vote', 'the computer house voted at once');
   assert.equal(TL.apply(G, s, 1, { move: '_seat', args: { seat: 0, person: false } }).ok, false, 'your own house is never handed to the computer');
 });
+
+// the computer houses: one house's vote, after what the others wrote to it
+const { Engine: E, Bots: B, GAME_DATA: D } = vm.runInThisContext('({ Engine, Bots, GAME_DATA })');
+function votesOf(level, ravens, sov) {          // how often house 1 votes for house 0 when house 0 sends it these ravens in the last beat
+  let n = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = E.newGame({ houses: 5, humans: [0], level, seed, rules: { startCoins: 5, duration: [{ kind: 'sovereign', secs: 30 }] } });
+    s.sov = sov; s.houses[0].coins = 5;
+    while (B.step(s)) ;
+    for (const [msg, coins] of ravens) assert.ok(E.apply(s, { type: 'raven', seat: 0, to: 1, msg, coins }).ok);
+    E.apply(s, { type: 'beat', seat: 0 }); while (B.step(s)) ;
+    if (s.votes[1] === 0) n++;
+  }
+  return n;
+}
+test('a raven in the last beat is heard, asking again adds nothing, and the sovereign can bribe too', () => {
+  const none = votesOf('normal', [], 2), one = votesOf('normal', [['vote', 0]], 2), five = votesOf('normal', Array(5).fill(['vote', 0]), 2), paid = votesOf('normal', [['vote', 3]], 2);
+  assert.ok(one > none + 8, `asked once ${one}, not asked ${none}`); assert.ok(Math.abs(five - one) < 8, `asked five times ${five}, once ${one}`); assert.ok(paid > one, `with coins ${paid}`);
+  assert.ok(votesOf('normal', [['support', 3]], 0) > votesOf('normal', [], 0) + 8, 'coins from the sovereign count');
+});
+test('the computer levels: Hard wins more than Normal, Normal more than Easy', () => {
+  const won = { easy: 0, normal: 0, hard: 0 }, lineup = ['easy', 'normal', 'hard', 'easy', 'normal', 'hard'];
+  for (let seed = 1; seed <= 90; seed++) {
+    const s = E.newGame({ humans: [], houses: 6, seed }), at = i => lineup[(i + seed) % 6];
+    for (let k = 0; k < 1e5 && s.phase !== 'over' && s.round <= D.sim.maxRounds; k++) { s.level = at(E.pending(s)[0]); B.step(s); }
+    for (const i of s.winners || []) won[at(i)]++;
+  }
+  assert.ok(won.hard > won.normal && won.normal > won.easy, JSON.stringify(won));
+});

@@ -79,9 +79,9 @@ const GAME_DATA = {
   ai: {
     personalities: ['loyal', 'greedy', 'schemer', 'wild'],
     levels: {
-      easy:   { noise: 1.6, memory: 0.0, trust: 0.2, ravens: 1, bribeChance: 0.1 },
-      normal: { noise: 0.8, memory: 0.5, trust: 0.6, ravens: 2, bribeChance: 0.3 },
-      hard:   { noise: 0.25, memory: 1.0, trust: 1.0, ravens: 3, bribeChance: 0.5 },
+      easy:   { noise: 1.6, memory: 0.0, trust: 0.2, ravens: 1, bribeChance: 0.1, bribeFor: 0, spread: false },
+      normal: { noise: 0.8, memory: 0.5, trust: 0.6, ravens: 2, bribeChance: 0.3, bribeFor: 2, spread: false },
+      hard:   { noise: 0.25, memory: 1.0, trust: 1.0, ravens: 3, bribeChance: 0.5, bribeFor: 3, spread: true },
     },
     incumbentLoyalty: { loyal: 0.4, greedy: 0.1, schemer: 0.2, wild: 0.25 }, // chance a house backs the sitting sovereign anyway (fear, habit, a past favour)
     lieChance: { loyal: 0, greedy: 0.15, schemer: 0.5, wild: 0.3 },

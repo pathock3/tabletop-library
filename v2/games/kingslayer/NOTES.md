@@ -43,11 +43,11 @@ Settings is new here (v1 had none): beside How to play on the main menu, and in 
 - **The Rules Lab** keeps changes as differences from the rules in `data.js`. A new rule needs its number in the data, its effect in `rules.js`, a control in the lab, and a line in the rules text.
 - Gaps in the 2022 rulebook were filled by Claude, not Patrick; they are in `v2/games/kingslayer/history/DECISIONS.md`. Not built: Winter is Coming, objectives, 7 Kingdoms, the sovereign deck, pass and play.
 
-## To consider when revising
+## Computer houses (December 31, 2026, Claude's overnight review)
 
-Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node v2/tools/balance.js kingslayer`), so people may fare differently.
-
-- **Hard is the weakest computer level.** With four houses, two of each: Easy wins 35% a house, Hard 15%. With six and all three levels: Normal 19%, Easy 16%, Hard 15%.
+- **Hard is the strongest level now** (it was the weakest: noted December 25, 2026). It paid a bribe in half of its ravens and gave away more than the crown brought in. A level now bribes only when the crown is worth it (`bribeFor` in `data.js`: the treasury, or the sovereign's next payout), and Hard writes to every house once before it writes to one again (`spread`). Four houses, two of each: Easy 20%, Hard 30% a house (was 36 and 14); Normal 22%, Hard 28%. Six, all three levels: Easy 6%, Normal 11%, Hard 33% (was 17, 18, 15).
+- **What the houses do with a raven, at every level**: asking for a vote, or kind words in an Assassins round, count once a round from each house (five "Vote for me" to everybody won a scripted person nine games in ten); a raven or bribe in the last beat is heard (it was ignored); coins from the sitting sovereign count (they were thrown away); the house that votes last with the Grand Maester looks at the banners it saw.
+- A scripted person who writes to every house once a round, never bribes, and votes with last round's votes in mind wins about 80% against five Easy houses, 70% against Normal and 45% against Hard.
 
 ## Play online
 
