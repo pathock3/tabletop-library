@@ -85,7 +85,7 @@ const OneMoreTable = (() => {
         t.grid([
           t.col([t.box(t.box(null, { look: 'stackedge', style: { '--t': thick.toFixed(1) + 'px' } }), { look: 'well', key: 'well-draw' }), t.text(`**${g.draw.length}** ${g.draw.length === 1 ? 'card' : 'cards'}`, 'zcount')], { look: 'zone zdraw' + (can && t.can('draw') ? ' can' : ''), key: 'draw', label: 'Draw pile', run: t => touch(t, 'draw') }),
           t.box(g.boom ? t.box(t.text('BOOM!', 'big'), { look: 'banner', key: 'banner' }) : null, { look: 'zone ztable' + (n ? ' has' : ''), key: 'middle' }),
-          t.col([t.box(null, { look: 'well', key: 'well-boom' }), t.text(`**${c.boomsOut}** / ${c.boomTotal} booms`, 'zcount'), t.row(Array.from({ length: c.boomTotal }, (_, i) => t.box(null, i < c.boomsOut ? 'pip lit' : 'pip')), 'pips')], 'zone zboom'),
+          t.col([t.box(null, { look: 'well', key: 'well-boom' }), t.text(`**${c.boomsOut}** / ${c.boomTotal} ${c.boomTotal === 1 ? 'boom' : 'booms'}`, 'zcount'), t.row(Array.from({ length: c.boomTotal }, (_, i) => t.box(null, i < c.boomsOut ? 'pip lit' : 'pip')), 'pips')], 'zone zboom'),
         ], 'felt'),
         t.col([t.button(`Bank **${n}**`, { look: 'bankbtn', off: !(can && n), run: t => touch(t, 'bank') }), left === null ? null : t.text(`${left} ${left === 1 ? 'boom' : 'booms'} left in the pile`, 'boomsleft' + (left && g.draw.length && left / g.draw.length >= .34 ? ' hot' : '')), t.text(said, 'narr')], 'bankbar'),
       ], 'stage'),

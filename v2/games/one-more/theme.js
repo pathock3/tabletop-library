@@ -169,7 +169,7 @@ const OneMoreTheme = String.raw`
 .boomsleft.hot { color: #fff; border-color: #ff6a55; box-shadow: 0 0 14px -2px rgba(255, 90, 70, .8); }
 /* the Bank bar never lies under the gems or over the counts: sideways the gems stay above it; on an iPhone the line that says what happened goes above Bank */
 @media (min-aspect-ratio: 1/1) { .felt > .ztable { margin-bottom: 152px; } }
-@media (max-width: 480px) { .felt > .ztable { margin-bottom: 58px; } .bankbar { width: calc(100vw - 48px); bottom: calc(env(safe-area-inset-bottom) + 64px); gap: 8px; } .narr { order: -1; min-height: 46px; font-size: 18px; display: flex; align-items: flex-end; margin-bottom: 14px; } .boomsleft { font-size: 13px; padding: 3px 9px; } }
+@media (max-width: 480px) { .felt > .ztable { margin-bottom: 68px; } .bankbar { width: calc(100vw - 48px); bottom: calc(env(safe-area-inset-bottom) + 64px); gap: 8px; } .narr { order: -1; min-height: 46px; font-size: 18px; display: flex; align-items: flex-end; margin-bottom: 24px; } .boomsleft { font-size: 13px; padding: 3px 9px; } }
 @media (max-height: 520px) { .felt > .ztable { margin-bottom: 58px; } .bankbar { flex-direction: row; justify-content: center; } .narr { order: -1; min-height: 0; flex: 1 1 0; font-size: 16px; } .bankbtn { min-width: 130px; min-height: 52px; } .boomsleft { flex: 1 1 0; font-size: 13px; text-align: center; } }
 /* the parts of the table that the old page wrote by hand */
 .scrim { z-index: 20; } .t-shade.scrim { background: rgba(4,3,18,.74); z-index: 40; } .t-sheet.panel { display: block; max-height: 100%; }
