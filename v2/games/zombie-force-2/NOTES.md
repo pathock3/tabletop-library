@@ -33,6 +33,7 @@ Nobody throws away a card that can build, defend or clear something (Patrick, De
 - **A number that would finish a bridge** stands out in its Worksite, yours and the ones into your base.
 - **A Jack or an Ace that can do nothing now** says where it would work.
 - **When nobody at the table is still in the match**, the computers play about twice as fast.
+- On an iPhone the name on the main menu stands under ‹ Library, clear of it.
 
 ## The end of a match
 
