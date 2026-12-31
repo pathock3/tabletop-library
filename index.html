@@ -255,7 +255,6 @@ const LIBRARY = {
       tagline: 'Stack the deck. Hit 21.',
       players: '2–6 players',
       icon: '🃏',
-      art: 'stackjack',
       accent: '#1f7a4f',
       path: 'games/stackjack/index.html',
       listed: true,
@@ -298,6 +297,7 @@ const LIBRARY = {
 <script src="covers/omg-babies.js"></script>
 <script src="covers/one-more.js"></script>
 <script src="covers/pokemon-roll.js"></script>
+<script src="covers/stackjack.js"></script>
 <script src="covers/this-means-war.js"></script>
 <script src="covers/thrift-shop.js"></script>
 <script src="covers/treasures-of-time.js"></script>
@@ -377,28 +377,6 @@ const BOX_ART = (() => {
         <path d="M0 348H300V380H0Z" fill="#ffe600"/><text x="150" y="370" text-anchor="middle" font-size="18" font-weight="900" font-style="italic" fill="#06263c">Train, Race, Score!</text></svg>`;
     },
     // Pokémon Roll!: a red-and-white ball with a die for a button, rolling dice around it
-    'stackjack': () => {
-      const card = (x, y, r, face) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-44" y="-62" width="88" height="124" rx="9" fill="${face ? '#fffaf0' : '#8a1d1d'}" stroke="#101010" stroke-width="3"/>${face ? face : '<rect x="-34" y="-52" width="68" height="104" rx="5" fill="none" stroke="#e8d49a" stroke-width="3"/><text x="0" y="14" text-anchor="middle" font-size="40" font-weight="900" fill="#e8d49a" font-family="Georgia,serif">21</text>'}</g>`;
-      const num = (n, c) => `<text x="0" y="22" text-anchor="middle" font-size="80" font-weight="900" fill="${c}" font-family="Georgia,serif">${n}</text>`;
-      return `<svg viewBox="0 0 300 380" role="img" aria-label="Stackjack"><defs>
-        <radialGradient id="lbB" cx="50%" cy="42%" r="80%"><stop offset="0" stop-color="#2f9a68"/><stop offset=".6" stop-color="#16573a"/><stop offset="1" stop-color="#082116"/></radialGradient>
-        <linearGradient id="lbT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset="1" stop-color="#e8962a"/></linearGradient></defs>
-        <rect width="300" height="380" fill="url(#lbB)"/>
-        <ellipse cx="150" cy="250" rx="150" ry="96" fill="none" stroke="#f2c14e" stroke-width="3" opacity=".45"/>
-        ${[[28, 40], [264, 60], [40, 330], [262, 318], [150, 172]].map(([x, y]) => `<g transform="translate(${x} ${y})"><circle r="9" fill="#f2c14e" opacity=".7"/><circle r="5" fill="none" stroke="#173e2a" stroke-width="2"/></g>`).join('')}
-        ${card(66, 196, -30, num(9, '#101010'))}
-        ${card(108, 170, -15, num(4, '#c0262e'))}
-        ${card(150, 160, 0, num(7, '#101010'))}
-        ${card(192, 170, 15, num(2, '#c0262e'))}
-        ${card(234, 196, 30, num(8, '#101010'))}
-        ${[0,1,2,3,4].slice(0,5).map(k => `<g transform="translate(46 ${318-k*9})"><ellipse rx="27" ry="11" fill="#000" opacity=".4" cy="4"/><ellipse rx="27" ry="11" fill="#c8321a" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 5"/></g>`).join('')}${[0,1,2,3,4].slice(0,2).map(k => `<g transform="translate(46 ${264-k*9})"><ellipse rx="27" ry="11" fill="#000" opacity=".4" cy="4"/><ellipse rx="27" ry="11" fill="#1f6fc0" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 5"/></g>`).join('')}
-        ${[0,1,2,3,4].slice(0,4).map(k => `<g transform="translate(254 ${318-k*9})"><ellipse rx="27" ry="11" fill="#000" opacity=".4" cy="4"/><ellipse rx="27" ry="11" fill="#1c1c24" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 5"/></g>`).join('')}${[0,1,2,3,4].slice(0,3).map(k => `<g transform="translate(254 ${282-k*9})"><ellipse rx="27" ry="11" fill="#000" opacity=".4" cy="4"/><ellipse rx="27" ry="11" fill="#e0a82e" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 5"/></g>`).join('')}
-        <g transform="translate(150 292) rotate(-8) scale(.92)"><rect x="-24" y="-24" width="48" height="48" rx="9" fill="#fff" stroke="#101010" stroke-width="3"/>${[[-11, -11], [11, -11], [-11, 11], [11, 11], [0, 0]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.6" fill="#101010"/>`).join('')}<path d="M-24 14L-14 24" stroke="#d6402a" stroke-width="3"/></g>
-        
-        <text x="150" y="346" text-anchor="middle" font-size="40" font-weight="900" font-style="italic" fill="#fff7d6" stroke="#07140d" stroke-width="9" stroke-linejoin="round" paint-order="stroke">STACKJACK</text>
-        </svg>`;
-    },
-    // Dig Dig BOOM!: the front of the box, taken from the game's main menu — two Monster cards looming over a fan of Geodes, each a different gem.
   };
 })();
 </script>
