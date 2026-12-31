@@ -89,7 +89,7 @@ const ZombieRules = (() => {
     },
     defend(s, { card }, ctx) { const p = s.phase === 'play' && holds(s, ctx.seat, card) && match(s, ctx.seat, card); if (!p) return 'nothing to take away'; toss(s, p); toss(s, card); tell(s, { what: 'defend', colour: colour(card), base: ctx.seat, card }); endTurn(s, ctx.random); },
     jack(s, { card }, ctx) { const w = s.phase === 'play' && holds(s, ctx.seat, card) && jackHits(s, ctx.seat, card); if (!w) return 'nothing to take away'; for (const p of items(s, at(w.colour, w.base)).slice()) toss(s, p); toss(s, card); tell(s, { what: 'jack', colour: w.colour, base: w.base, card }); endTurn(s, ctx.random); },
-    exchange(s, { card, colour: c }, ctx) { if (s.phase !== 'play' || !holds(s, ctx.seat, card) || !exchangeable(s, ctx.seat, card)) return 'this card may not be exchanged'; toss(s, card); refill(s, ctx.random); if (!items(s, c + '-deck').length) return 'none left'; Z.moveTop(s, c + '-deck', at('hand', ctx.seat)); tell(s, { what: 'exchange', colour: c, card }); },
+    exchange(s, { card, colour: c }, ctx) { if (s.phase !== 'play' || !holds(s, ctx.seat, card) || !exchangeable(s, ctx.seat, card)) return 'this card may not be exchanged'; toss(s, card); refill(s, ctx.random); if (!items(s, c + '-deck').length) return 'none left'; Z.moveTop(s, c + '-deck', at('hand', ctx.seat)); tell(s, { what: 'exchange', colour: c, card, times: s.last && s.last.what === 'exchange' && s.last.seat === s.turn ? (s.last.times || 1) + 1 : 1 }); },
     discard(s, { card }, ctx) { if (s.phase !== 'play' || !holds(s, ctx.seat, card)) return 'not now'; toss(s, card); tell(s, { what: 'discard', card }); endTurn(s, ctx.random); },
     next(s, m, ctx) { if (s.phase !== 'scored') return 'not now'; deal(s, ctx.random); },
   };

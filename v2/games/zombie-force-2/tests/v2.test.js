@@ -91,6 +91,14 @@ test('computer players never throw away a card that can do something, and always
     }
   }
 });
+test('a computer player whose cards are all useless stops exchanging and ends its turn', () => {
+  // every red card that is left is in its red Worksite already, so exchanging red for red could go on for ever (one match in a hundred stopped like this)
+  for (const level of ['easy', 'medium', 'hard']) {
+    let s = table(2, 'h2 d3 h4', { 'red@1': 'd2 h3 d4' }), n = 0; for (const z of ['red-deck', 'black-deck', 'red-discard', 'black-discard']) s.zones[z].items = [];
+    const random = TL.random({ rng: 3 }); for (; s.turn === 0 && n < 30; n++) { const m = TL.bots.choose(G, s, 0, level, random); s = go(s, m.move, m.args); }
+    assert.ok(n <= 5, level + ' took ' + n + ' moves');
+  }
+});
 test('whole random games', () => { TL.fuzz(G, { seeds: 3, seats: [2, 3, 4], maxSteps: 60000 }); });
 golden('zombie-force-2', G, { 'computer players': { seeds: 9, play(seed, note) {
   const random = TL.random({ rng: TL.seedFrom('zf' + seed) }), L = ['easy', 'medium', 'hard']; let s = TL.newGame(G, { seats: 2 + seed % 3, seed }), k = 0; note(s);

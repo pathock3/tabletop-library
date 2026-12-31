@@ -29,6 +29,8 @@ const ZombieBots = (() => {
   }
   // what a card can do; throwing one away only when none can do anything
   const does = moves => { const good = moves.filter(m => ['build', 'defend', 'jack'].includes(m.move)); return good.length ? good : moves.filter(m => m.move === 'discard'); };
+  // how many cards it has exchanged in a row this turn: after a few it plays on, because when every card that is left of a colour is useless it would go on for ever
+  const swaps = (s, seat) => (s.last && s.last.what === 'exchange' && s.last.seat === seat ? s.last.times || 1 : 0), ENOUGH = 4;
   function pull(s, seat, moves, hard, random) {          // the colour whose Worksite is nearest to a bridge; with both hands full of one, the other
     const good = c => { const base = E.active(s, seat, c); return base === null ? -50 : worth(s, E.ranks(s, c, base), hard ? left(s, c) : undefined) + random.next() * 6 - 4 * E.items(s, at('hand', seat)).filter(p => E.colour(p) === c).length; };
     return moves.slice().sort((a, b) => good(b.args.colour) - good(a.args.colour))[0];
@@ -39,13 +41,13 @@ const ZombieBots = (() => {
     // a card that is no use here goes back for another one, for nothing
     const useless = moves.filter(m => m.move === 'exchange' && ['double', 'gone'].includes(E.exchangeable(s, seat, m.args.card)) && !E.match(s, seat, m.args.card)), jack = moves.filter(m => hard && m.move === 'exchange' && E.isJack(m.args.card) && E.built(s, E.colour(m.args.card), seat) && !E.jackHits(s, seat, m.args.card));
     const best = does(moves).map(m => [value(s, seat, m, hard), random.next(), m]).sort((a, b) => b[0] - a[0] || a[1] - b[1])[0];
-    if (best[0] < 100 && useless.concat(jack).length) return pull(s, seat, useless.concat(jack), hard, random);
+    if (best[0] < 100 && swaps(s, seat) < ENOUGH && useless.concat(jack).length) return pull(s, seat, useless.concat(jack), hard, random);
     return best[2];
   };
   return {
     easy: (s, seat, moves, random) => {
       if (s.phase !== 'play') return random.pick(moves);
-      const build = moves.filter(m => m.move === 'build'), win = build.find(m => { const w = E.site(s, seat, m.args.card); return E.straights(s, m.args.card, w.colour, w.base).length; }), swap = moves.filter(m => m.move === 'exchange');
+      const build = moves.filter(m => m.move === 'build'), win = build.find(m => { const w = E.site(s, seat, m.args.card); return E.straights(s, m.args.card, w.colour, w.base).length; }), swap = swaps(s, seat) < ENOUGH ? moves.filter(m => m.move === 'exchange') : [];
       return win || (build.length && random.next() < .85 ? random.pick(build) : random.pick(does(moves).some(m => m.move !== 'discard') || !swap.length ? does(moves) : swap));
     },
     medium: think(false), hard: think(true),

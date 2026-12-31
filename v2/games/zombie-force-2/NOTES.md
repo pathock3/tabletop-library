@@ -25,7 +25,7 @@ He remembers that you cannot build on the bridge of the player across from you: 
 
 ## Computer players
 
-Nobody throws away a card that can build, defend or clear something (Patrick, December 29, 2026: they seemed to discard instead of building; Easy did so on two turns in five, Hard when a bridge would have helped the next player). A card with no use is exchanged when the rules allow it, else discarded: 0 to 3 turns in a hundred. All three finish a bridge whenever they can. Easy otherwise builds with whatever fits. Medium builds towards the nearest straight and defends. Hard also counts cards that are gone, avoids setting up a bridge for the next player, and guards its last Leader. With four at the table who goes first makes no difference. A match lasts about 13 to 20 turns each.
+Nobody throws away a card that can build, defend or clear something (Patrick, December 29, 2026: they seemed to discard instead of building; Easy did so on two turns in five, Hard when a bridge would have helped the next player). A card with no use is exchanged when the rules allow it, else discarded: 0 to 3 turns in a hundred. After four exchanges in one turn they play on with what they have: until December 31, 2026 (Claude's overnight review) about one match in a hundred stopped for good, because every card that was left of a colour was useless and a computer player went on exchanging. All three finish a bridge whenever they can. Easy otherwise builds with whatever fits. Medium builds towards the nearest straight and defends. Hard also counts cards that are gone, avoids setting up a bridge for the next player, and guards its last Leader. With four at the table who goes first makes no difference. A match lasts about 13 to 20 turns each.
 
 ## The end of a match
 
