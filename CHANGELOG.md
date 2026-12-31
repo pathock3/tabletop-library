@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Dec 31):** everything fits on an iPhone, upright and on its side: fights of four and five, results, the starters (Start was off the screen with the phone on its side) and the pop-ups. The iPad looks the same as before.
 - **This Means WAR! (Patrick, Dec 31):** the computer goes for your starting castles from its first turn again, whenever that is its best play. Computer players never hold back to cover for a rule.
 - **Mini Roll & Writes (Patrick, Dec 31):** in Where's the Lie? the wizard who goes second starts on 4 points, since going first helped.
 - **Torn Treasure (Patrick, Dec 31):** the Sand Sphinx, the last Campaign opponent, forgets a little more, so somebody with a good memory wins about 1 game in 4 instead of 1 in 10. It is still the hardest.

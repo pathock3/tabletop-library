@@ -191,7 +191,7 @@ const PokemonRollTheme = String.raw`
 .handf { display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;width:100%;padding:80px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none; }
 .handf::-webkit-scrollbar { display:none; }
 .handf::before, .handf::after { content:'';flex:none;width:calc(var(--cw,200px)*.62); }
-.handf.fly { overflow:visible; }
+.handf.fly { overflow:visible; } .handf.whole { justify-content:center; } .handf.whole::before, .handf.whole::after { content:none; }          /* upright phone: a few cards all show at once */
 .hc { flex:none;transform-origin:50% 130%; }
 .hci { transform-origin:50% 50%; }
 .mypile.away { opacity:0;transition:none; }
@@ -335,7 +335,7 @@ const PokemonRollTheme = String.raw`
 .hstep .hv { transform-origin:center; }
 .hstep .ht { display:flex;flex-direction:column;gap:3px;font:600 17px/1.25 system-ui; }
 .hstep .ht .b { font:900 20px system-ui; }
-.maptop .topr .chip { margin-right:46px;min-height:48px;font-size:20px;padding:6px 16px; }
+.maptop .topr .chip { white-space:nowrap;margin-right:46px;min-height:48px;font-size:20px;padding:6px 16px; }
 .howto { height:auto;max-height:94vh;overflow:auto;padding:16px; }
 .hstep .hvis { min-height:0; overflow:visible; }
 .hstep .hv { flex-wrap:nowrap;transform:none;margin:0;gap:6px; }
@@ -427,7 +427,7 @@ img { object-fit:contain; }
 .slotx { min-width:64px; border:3px solid #14110f; border-radius:16px; background:#ffb3a8; font:900 20px system-ui; }
 .slotx.armed { background:#e5383b; font-size:15px; }
 .sheet .box.locinfo { height:auto;max-height:94vh;max-width:min(96vw,1080px);width:fit-content;overflow:auto;padding:14px 20px; }
-.loctop { display:flex;gap:16px;align-items:center;justify-content:center;margin-bottom:10px; } .loctop .bigpile { --pw:88px;min-height:0;margin:0 8px 0 0;flex:none; } .loctx { display:flex;flex-direction:column;gap:6px;min-width:0; } .loctx .h2 { margin:0; }
+.loctop { display:flex;gap:16px;align-items:center;justify-content:center;margin-bottom:10px; } .loctop .bigpile { --pw:88px;min-height:0;margin:0 8px 0 0;flex:none; } .loctx { display:flex;flex-direction:column;gap:6px;min-width:0; } .loctx .h2 { margin:0; } @media (max-height:499px) { .sheet .box.locinfo { padding:8px 16px; } .loctop { margin-bottom:4px; } .loctop .bigpile { --pw:50px; } .loctx { flex-flow:row wrap;align-items:center;gap:4px 14px; } .locinfo .hcap { margin:4px 0; } }
 .locinfo .pbox { flex-direction:row;gap:8px;justify-content:center;padding:6px 12px; } .locinfo .pbox .b { font-size:26px; } .locinfo .pbox .words { font-size:15px;text-align:left;line-height:1.1; }
 .pstat .status:has(+ .t-button) { font-size:15px!important;line-height:1.15!important;padding:0!important; } .pstat .btn.big { min-width:0!important;padding-left:18px!important;padding-right:18px!important;font-size:24px!important; }          /* beside Fight! there is room for four short lines, no more */
 .glance, .hbox > .glcards, .loctop, .glc > .card { flex:none; }
@@ -543,7 +543,7 @@ img { object-fit:contain; }
 .board .fieldw { flex:1;min-width:0;height:100%;display:flex;justify-content:center;align-items:stretch;gap:6px; }
 .prail .rbar .ib { width:68px;height:68px;font-size:34px;border-radius:18px; }
 .prail .rbar .ib.armed { height:68px;font-size:20px!important; }
-.phead .ib, .top .ib { width:60px;height:60px;font-size:30px;border-radius:16px; }
+.phead .ib, .top .ib { width:60px;height:60px;font-size:30px;border-radius:16px; } @media (max-width:699px) { .phead .ib { width:46px;height:44px;font-size:24px;border-radius:12px; } }
 .slotrow { display:flex;gap:12px;justify-content:center;flex-wrap:wrap; }
 .slotc { width:130px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:16px;border:3px solid #14110f;background:#fff8e1;font:800 18px system-ui;color:#14110f; }
 .slotc img { width:96px;height:96px;image-rendering:pixelated; }
@@ -656,6 +656,33 @@ img { object-fit:contain; }
 .card.grid .f.pick .n { background:#4cd964; }
 .card.grid .art img { width:100%!important;height:100%;max-width:none;object-fit:contain;object-position:50% 100%;image-rendering:pixelated; }
 .board .col .card.grid, .board .card.grid { height:calc(var(--cw)*1.4)!important;flex:none!important;min-height:0; }
+/* four pairs or more on a phone held upright: narrow cards, as tall as there is room (--w wide, --th high; --cw only sizes the writing), so everybody is on the screen and can be read */
+.board .col .card.grid.tall { width:var(--w);height:var(--th)!important;border-width:2px;border-radius:7px; }
+.talls .slot { height:var(--th); } .talls .board { gap:4px; } .talls .board .col { padding:0 2px;gap:12px; }
+.card.grid.tall .wkt2 { flex-direction:column;height:auto;font-size:9px;line-height:1.2;text-align:center; } .card.grid.tall .wkt2 .wt, .card.grid.tall .wkt2 .ww { flex:none;border-right:0;white-space:normal;min-height:12px;padding:0 1px; }
+.card.grid.tall.tgt { overflow:visible; } .card.grid.tall.tgt::after { font-size:14px;padding:2px 8px; } .card.grid.tall .cbox { flex:1 1 0;height:auto;min-height:36px;overflow:hidden; } .card.grid.tall .nm { left:0;right:0;top:1px;text-align:center;letter-spacing:-.03em; }
+.card.grid.tall .art { left:0;top:18px;width:auto;height:auto;bottom:0;border-left:0; } .card.grid.tall .side { top:20px;width:auto;gap:2px; } .card.grid.tall .hpc { font-size:14px; } .card.grid.tall .shd { font-size:11px; } .card.grid.tall .lv { display:none; }
+.card.grid.tall .ab { height:auto;min-height:0;max-height:58px;padding:2px 3px;font-size:8.5px!important;line-height:1.12; }
+.card.grid.tall .faces { flex:none;display:flex;flex-direction:column;height:min(162px,48%); } .card.grid.tall .f { flex:1 1 0;border-right:0;border-bottom:var(--hb) solid var(--ink)!important;font-size:calc(11px*var(--k,1));line-height:1.1; } .card.grid.tall .f.blank { flex:.45 1 0; }
+.card.grid.tall .f:nth-child(1) { order:1; } .card.grid.tall .f:nth-child(3) { order:2; } .card.grid.tall .f:nth-child(5) { order:3; } .card.grid.tall .f:nth-child(2) { order:4; } .card.grid.tall .f:nth-child(4) { order:5; } .card.grid.tall .f:nth-child(6) { order:6;border-bottom:0!important; }
+.card.grid.tall .f .gm { white-space:normal;text-align:center; } .card.grid.tall .f.elm .mt { right:5px; } .card.grid.tall .rcs { bottom:auto;top:calc(26px + var(--cw)*.17);flex-wrap:wrap; } .card.grid.tall .sts { top:38px;right:1px;--token:26px; }
+.talls .duo { left:2px;height:var(--th);top:calc(50% - 6px - var(--th)); } .talls .duo.mine { top:calc(50% + 6px); } .talls .duob { min-width:44px;font-size:17px;bottom:14px; }
+.card.grid.tall .f .n { font-size:11px;width:13px;height:13px; } .card.grid.tall .f .mt, .card.grid.tall .f.sz1 .mt, .card.grid.tall .f.sz2 .mt { position:absolute;left:14px;right:0;top:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;padding:0;line-height:1.05; }
+.card.grid.tall .f.sz1 .mt { font-size:calc(15px*var(--k,1)); } .card.grid.tall .f.sz2 .mt { font-size:calc(13px*var(--k,1)); } .card.grid.tall .f .eic { font-size:8px; }
+/* a phone on its side: the side bar holds the same things, smaller, so nothing lies over anything */
+@media (max-height:499px) and (min-aspect-ratio:1/1) {
+  .rail:not(.stlow) { gap:4px;padding:5px 6px;--ib:44px!important;--dw:42px!important; } .rail:not(.stlow) .rtop { flex-wrap:nowrap; }
+  .rail .trainer, .prail .trainer { display:grid;grid-template-columns:44px 1fr;gap:0 5px;align-items:center;width:100%;margin:0;font-size:14px;text-align:left; } .rail .trainer > .tsp, .prail .trainer > .tsp { grid-row:1 / 3; } .rail .trainer > .tsp > img, .prail .trainer > .tsp > img { width:44px;min-width:0; } .trainer .balls, .prail .me .balls, .rail .me .balls { justify-content:flex-start;gap:1px;margin:0;grid-column:2; } .trainer .balls svg, .rail .me .balls svg, .prail .me .balls svg { width:13px;height:13px; }
+  .rail .rmid { gap:5px; } .rail .status, .rail.rgo .status { font-size:15px; } .rail .dice { gap:6px; } .rail:not(.stlow) .btn, .rail .btn.big, .rail .btn.alt { min-height:40px;font-size:16px;padding:3px 6px;line-height:1.1; } .rail .acts { gap:7px;flex:none; }
+  .rail .me, .prail .me { display:grid;grid-template-columns:32px 1fr;gap:5px;align-items:center;width:100%;margin:0;padding:0;flex:none; } .rail .me img, .prail .me img { width:32px;height:32px; }
+  .scr .center { gap:7px; } .scr .center.mid { padding:6px 16px; } .scr .center .banner { font-size:36px; } .scr .center .btn.big, .pickbar .btn.big, .champs + .dock .btn.big { min-height:48px;font-size:22px; } .leadtalk img { width:92px!important; } .leadtalk .bubble { font-size:17px;padding:8px 16px; } .leadtalk .bubble .who { font-size:19px; } .leadtalk .gift { margin-top:4px; } .leadtalk .gift .die { width:46px;height:46px;font-size:27px; } .hrow { padding:3px 8px; } .scr .center.won { padding:4px 16px 0;gap:4px; } .scr .center.won > .banner { font-size:34px; } .wonline { font-size:17px; } .champs + .dock { padding:4px 10px 8px; } .card.tgt::after { font-size:14px;top:-13px;padding:2px 10px; } .scr:has(.champs) > .center { margin:0 auto; } .t-box.sheet > .banner, .sheet .banner { font-size:34px!important; } .sheet .s224, .sheet .s224 img { width:130px!important;height:130px!important; } .sheet .s150, .sheet .s150 img { width:110px!important;height:110px!important; } .sheet .newsline { font-size:18px;max-width:640px; } .sheet .btn.big { min-height:48px;font-size:22px; } .full:has(.pickbar) .center.mid { padding-bottom:62px; } .champs { padding:4px 12px; } .pickbar { bottom:calc(6px + env(safe-area-inset-bottom)); }
+  .prail { gap:6px;padding:5px 6px; } .prail .rbar { gap:6px; } .prail .rbar .ib { width:48px;height:46px;font-size:24px;border-radius:13px; } .prail .rbar .ib.armed { height:46px;font-size:15px!important; } .prail .vsn { font-size:20px; } .prail .status.small, .prail .status.small.now { font-size:15px; } .prail .btn.big { min-height:48px;font-size:21px; }
+}
+/* choosing a starter and How to play on a phone */
+@media (max-width:560px), (max-height:500px) { .t-box.oakst > .card.card, .t-box.champs > .card.card { flex:none;min-width:0; } .t-box.champs::before, .t-box.champs::after { content:none; } .oakbox { gap:10px; } .bubble { padding:10px 12px;font-size:15px;line-height:1.25; } .bubble .para { margin:0 0 4px; } .aiblurb { font-size:14px;margin-top:0; } .oakgo { margin-top:0; } .oakgo .btn.big { min-height:54px;font-size:22px; } }
+.oakov.flat .oakbox { width:100%;max-width:840px;display:grid;grid-template-columns:1fr auto auto;gap:8px 12px;align-items:center; } .oakov.flat .oaktalk, .oakov.flat .oakst { grid-column:1 / -1; } .oakov.flat .oak > img { width:64px; } .oakov.flat .bubble { font-size:14px;line-height:1.2;padding:6px 12px; } .oakov.flat .bubble .who, .oakov.flat .bubble .para { display:inline;margin:0 .35em 0 0;font-size:14px; } .oakov.flat .bubble::before { bottom:12px; }
+.oakov.flat .oakst { flex-wrap:nowrap; } .oakov.flat .oakopts { flex-wrap:nowrap;grid-row:4; } .oakov.flat .oakopts .words { display:none; } .oakov.flat .oakopts .chip { min-height:44px;padding:4px 9px;font-size:14px; } .oakov.flat .t-oneof { display:none; } .oakov.flat .oakgo { grid-row:4;grid-column:3;gap:8px; } .oakov.flat .oakgo .btn { min-height:46px;font-size:18px;padding:4px 16px; } .oakov.flat .oakopts { justify-content:flex-start; }
+@media (max-width:560px) { .hstep { flex-wrap:wrap;gap:6px 12px; } .hstep .hvis { width:auto;flex:1;height:68px; } .hstep .ht { flex:0 0 100%;text-align:center;font-size:15px; } .howto { gap:8px; } .hstep .hvis { padding-right:52px; } }
 /* a phone held upright: the side bar is a strip above the cards and one below them */
 .bt.strips { flex-direction:column;position:relative; } .bt.strips .board { flex:1;min-height:0;width:100%;height:auto;margin-bottom:104px; } .bt.strips .board .col { gap:8px; }
 .sttop { flex:none;height:52px;display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box;background:linear-gradient(#3a2412f2,#26150af2);border-bottom:3px solid #1c0e05; }
