@@ -9,6 +9,7 @@ const ZombieTheme = String.raw`
 .t-row { display: flex; gap: 8px; align-items: center; justify-content: center; } .t-col { display: flex; flex-direction: column; } .t-choice { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 /* the pop-ups */
 .t-sheet { box-sizing: border-box; width: min(720px, 94vw); background: #1b2a20; border: 3px solid #5f7d57; border-radius: 22px; padding: 18px; gap: 12px; box-shadow: 0 12px 40px #000a; } .t-page { font-size: 18px; line-height: 1.4; } .t-page ul { padding-left: 22px; } .t-button:disabled { opacity: .45; } .t-button.deck:disabled { opacity: .75; }
+.t-toast { background: #131a14; color: #f0f6ea; border: 2px solid var(--gold); border-radius: 14px; padding: 10px 18px; font-size: 18px; font-weight: 800; white-space: nowrap; }
 /* the main menu */
 .t-screen.front { padding-top: 0; justify-content: flex-start; } .t-link.back { background: #131a14; border-color: var(--line); }
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -12px; flex: 1 1 240px; min-height: 190px; overflow: hidden; } .t-art.invasion { position: absolute; inset: 0; } .t-art.invasion > svg { width: 100%; height: 100%; }
@@ -28,7 +29,7 @@ const ZombieTheme = String.raw`
 .t-box.track.built { background: repeating-linear-gradient(90deg, #a5733f 0 17px, #5b3a1c 17px 20px); border-color: #3b2511; } .t-box.track.built.red { box-shadow: 0 0 0 3px #cf2f3b; } .t-box.track.built.black { box-shadow: 0 0 0 3px #12151a; }
 .field .t-row.who { flex-direction: column; gap: 2px; width: 17px; } .t-token.dot { width: 13px; height: 13px; border-radius: 50%; background: var(--c); display: block; border: 1.5px solid #131a14; box-sizing: border-box; } .t-text.tip { width: 17px; text-align: center; font-size: 30px; font-weight: 900; line-height: .5; padding-bottom: 6px; box-sizing: border-box; } .built .t-text.tip { text-shadow: 0 0 4px #000; }
 .t-playing.on { pointer-events: none; } .t-text.no { pointer-events: none; width: var(--card); height: calc(var(--card) * 1.4); display: grid; place-items: center; font-size: calc(var(--card) * .4); font-weight: 800; color: #ffffff80; border: 1.5px dashed #ffffff45; border-radius: 5px; box-sizing: border-box; }
-.t-text.no.ends { color: #ffe48f; border: 2px solid var(--gold); background: #0006; } .t-playing.on.new { box-shadow: 0 0 0 3px var(--gold); }
+.t-playing.on.new { box-shadow: 0 0 0 3px var(--gold); }
 .t-col.dock { flex: none; width: 100%; gap: 8px; align-items: center; } .t-text.hint { font-size: 18px; font-weight: 700; text-align: center; min-height: 1.3em; } .t-row.hand { gap: clamp(12px, 4vw, 40px); } .t-row.cards { gap: 10px; min-width: 296px; min-height: 134px; }
 .t-button.deck { background: none; border: 0; padding: 0; min-height: 0; border-radius: 12px; } .t-button.deck.can .t-playing { box-shadow: 0 0 0 4px var(--gold); } .t-button.deck.off { opacity: .75; } .t-text.left { font-size: 15px; font-weight: 700; margin-top: 6px; color: #f0f6ea; }
 .t-row.deeds { min-height: 60px; flex-wrap: wrap; } .t-title.won { font-size: clamp(26px, 5vw, 38px); font-weight: 900; color: var(--gold); text-align: center; }

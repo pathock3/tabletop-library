@@ -30,8 +30,8 @@ Nobody throws away a card that can build, defend or clear something (Patrick, De
 ## What the table tells (December 31, 2026, Claude's overnight review)
 
 - **What the others did since your last turn**: the cards that came have a gold edge, and so has every track that changed; it stays until your turn is over. The line under the table keeps saying what was played while the next one draws.
-- **A number that would finish a bridge** stands out in its Worksite, yours and the ones into your base.
-- **A Jack or an Ace that can do nothing now** says where it would work.
+- **Nothing says which card finishes a bridge** (Patrick, the same day: "I want the player to have to see that for themselves. Otherwise, it's just less engaging"). The review had made that number stand out; it is gone, and the button says Build whether or not the card finishes one. An Ace may always be tried on the track it would go to, and only the tap says whether it fits.
+- **A Jack that can do nothing now** says where it would work.
 - **When nobody at the table is still in the match**, the computers play about twice as fast.
 - On an iPhone the name on the main menu stands under ‹ Library, clear of it.
 

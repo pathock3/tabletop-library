@@ -1,5 +1,6 @@
 # Changelog
 
+- **Zombie Force 2 (Patrick, Dec 31):** nothing on the table gives away the card that finishes a bridge any more: no number stands out, the button just says Build, and an Ace tells you only when you try it.
 - **OMG Babies! (Patrick, Dec 31):** under every Play die ⭐ you see what it counts as right now, before you finish the afternoon. Buying a Goal says how many ⭐ it uses, the night says what they counted as, and How to play explains it.
 - **OMG Babies! (Patrick, Dec 31):** Goals never run out: when the deck is empty, the Memories people bought are shuffled and come back. You keep their Joy, and Skills stay with you.
 - **Pokémon Roll! (Patrick, Dec 31):** the card that brings a Pokémon to 0 health is the one that knocked it out, not the last one to hit it. Everything plays out from left to right, and How to play says so. It matters for Weedle, Beedrill, Caterpie, Butterfree and Pidgey.
