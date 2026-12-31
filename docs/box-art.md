@@ -32,9 +32,10 @@ His notes on the first round (December 31, 2026) say what that comes to:
 
 He was shown two new ideas beside the old box for every game, and picks for himself; nothing goes on the shelf before he has.
 
-- **New:** Blockzilla, Flip Wizard, GLADIATORS, Kingslayer, Memorize Pi, Mini Roll & Writes, Mountaineering, OMG Babies!, One More…, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2.
-- **The old box stays:** Advanced Counting, Dig Dig BOOM!, Pokémon Roll!, Shadow Academy, Stackjack, Torn Treasure, Triathlon. Their art is his choice: don't redraw it or put the shared border on it unasked.
-- **Second round:** he asked for new ideas for those seven and for GLADIATORS, Memorize Pi, Mini Roll & Writes, Mountaineering, One More… and Thrift Shop. Until he picks, the shelf stays as it is.
+- **New, from the first round:** Blockzilla, Dig Dig BOOM! (the drill), Flip Wizard, GLADIATORS, Kingslayer, Memorize Pi, OMG Babies!, One More…, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2.
+- **New, from the second round** (December 31, 2026): Advanced Counting, Mini Roll & Writes, Mountaineering, Pokémon Roll!, Stackjack.
+- **The old box stays:** Shadow Academy, Torn Treasure, Triathlon. Their art is his choice: don't redraw it or put the shared border on it unasked.
+- For Advanced Counting he asked that the cards that are up lie at random, "and the ones that have been flipped should be sequential. So if there are 7 face up, it should be numbers 1 to 7."
 
 ## The look the new boxes share
 
