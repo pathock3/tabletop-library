@@ -63,6 +63,12 @@ None so far.
 - **Tile numbers:** unchanged, as Patrick decided.
 - **Ideas for later (Patrick, not built):** a timer on some levels (4 seconds a move or you lose your turn; 90 seconds in all or you lose; a high score for the fastest win), an extra goal on every level (win by 20 or more; win with 30 seconds left), and cosmetics to unlock (tables, tiles).
 
+## Claude's overnight review (December 31, 2026; Claude's choices, not Patrick's decisions)
+
+- **The line above the board tells an opponent's turn as it was:** "Rosa found a map (5)" (it said "The map goes up to your maps", then "It peeked at the dashed ring…"), a missed gem map, and what it dug even when you had just dug one yourself (only your own dig was told). Against the computer it says plainly whether your two tiles are both gems; in Pass & Play it doesn't, because others may be looking.
+- **One map left to find and you hold some:** the line says that the next match ends the game and that maps you haven't dug score nothing. How many tiles are left is on the board; nothing about what was seen is told.
+- **After a loss** it is "Your closest game yet", not "Your best yet"; "unlock the next level" is said only when there is one still to unlock.
+
 ## Decisions from version 1 that still hold
 
 - **One rule set:** peek (first tap, private), then flip (second tap, public), or dig one set. 31 tiles on a hexagon with its corners off. No pieces and no movement. Don't bring back the old rulebook's movement, delivery or a rule-set switch unless Patrick asks.

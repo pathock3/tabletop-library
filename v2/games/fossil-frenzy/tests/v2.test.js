@@ -131,3 +131,16 @@ test('its sounds: a computer that finds a map gives one flip and one chime, with
   const heard = second => { let a = s; return [['peek', { tid: x }], ['flipOther', { tid: second }], ['flipOwn', {}]].map(([move, args]) => { const r = TL.apply(G, a, a.turn, { move, args }); assert.ok(r.ok, r.error); const out = [].concat(G.soundFor(a, r.state, { move, args }, a.turn) || []).map(q => q.name || q); a = r.state; return out.join('+'); }); };
   assert.deepEqual(heard(pair), ['peek', 'flip+match', '']); assert.deepEqual(heard(other), ['peek', 'flip+miss', '']);
 });
+
+test('the line above the board tells an opponent\'s turn as it was: its map is its own, and its dig is told even after yours', () => {
+  const line = (s, v, o) => G.table.line(Object.assign({ view: G.viewFor(s, 0), viewer: 0, names: ['You', 'Rosa'], bots: { 1: 'medium' }, v: Object.assign({ waiting: true, note: 'You dug up treasure: +5', recall: [] }, v) }, o));
+  let s = TL.newGame(G, { seats: 2, seed: 3, level: 'normal', players: [{ kind: 'human' }, { kind: 'bot', level: 'medium' }] }); s.turn = 1;
+  const play = (from, ...moves) => moves.reduce((a, [move, args]) => { const r = TL.apply(G, a, a.turn, { move, args }); assert.ok(r.ok, r.error); return r.state; }, from);
+  const x = s.tiles.findIndex(t => !t.gem), value = s.tiles[x].value, pair = s.tiles.findIndex((t, i) => i !== x && !t.gem && t.value === value), other = s.tiles.findIndex(t => !t.gem && t.value !== value);
+  assert.match(line(play(s, ['peek', { tid: x }], ['flipOther', { tid: other }]))[1], /^Rosa peeked at the dashed ring/);
+  const found = play(s, ['peek', { tid: x }], ['flipOther', { tid: pair }], ['flipOwn', {}]);
+  assert.deepEqual(line(found), ['', `Rosa found a map (${value}). Tap a tile to start your turn.`]);
+  assert.equal(line(found, { waiting: false }, { filming: { name: 'match' } })[1], `Rosa found a map (${value})!`);
+  const dug = play(found, ['endTurn', {}], ['peek', { tid: other }], ['flipOther', { tid: s.tiles.findIndex((t, i) => ![x, pair, other].includes(i) && t.value !== s.tiles[other].value) }], ['endTurn', {}], ['bank', { set: 0 }]);
+  assert.equal(line(dug)[0], `Rosa dug up treasure: +${value}`, 'its dig, not the one before it');
+});

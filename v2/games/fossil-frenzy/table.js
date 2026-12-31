@@ -235,26 +235,29 @@ const TornTreasureTable = (() => {
     });
   }
   function hint(t, g) {
-    const n = name(t, g.cur), f = t.filming; if (g.over || (t.sheet && t.sheet.arg && t.sheet.arg.ends) || (f && f.name === 'dig')) return '';
-    if (f) return 'A match! The map goes up to your maps.';
+    const n = name(t, g.cur), f = t.filming, worth = g.matched && g.tiles[g.matched[0]].value ? ` (${g.tiles[g.matched[0]].value})` : ''; if (g.over || (t.sheet && t.sheet.arg && t.sheet.arg.ends) || (f && f.name === 'dig')) return '';
+    if (f) return isBot(t, g.cur) || t.viewer !== g.cur ? `${n} found a map${worth}!` : 'A match! The map goes up to your maps.';
     if (playing(t, g)) return { peeked: `${n} peeks at a tile (the number stays hidden).`, flipped: `${n} flips another tile.`, gemThird: `${n} flips the tile it peeked at.`, resolved: g.banked ? `${n} digs a map.` : `${n} flips ${g.F2 !== null && g.F2 !== undefined ? 'a third tile' : 'the tile it peeked at'}.` }[g.phase] || '';
-    if (t.v.waiting) return (g.banked || g.peek === null ? '' : 'It peeked at the dashed ring and flipped the other. ') + 'Tap a tile to start your turn.';
+    if (t.v.waiting) return (g.matched ? `${n} found a map${worth}. ` : g.banked || g.peek === null ? '' : g.up.includes(g.peek) ? `${n} tried for a gem map and missed. ` : `${n} peeked at the dashed ring and flipped the other. `) + 'Tap a tile to start your turn.';
     if (carded(t) || !mine(t, g)) return '';
-    if (g.phase === 'action') return (mayDig(g) ? 'Tap a tile to peek — or tap one of your maps at the top to dig it (that ends your turn).' : 'Tap a tile to peek.') + (!campaign(g.v) && recalled(t, g, g.cur).size ? ' Ringed tiles: flipped since your last turn.' : '');
-    if (g.phase === 'flipped') return g.tiles[g.F].gem ? 'A gem piece! If yours is one too, tap a third tile to go for the gem map — or tap anywhere else to end your turn.' : campaign(g.v) ? 'No match — tap anywhere to end your turn.' : 'No match — your tile is hidden again. Tap anywhere to end your turn, then show the screen to the next player.';
+    const last = g.tiles.length - g.found <= D.matching.gemSetSize;          // (one map left to find: a pair, or the three gems)
+    if (g.phase === 'action') return (mayDig(g) ? last ? 'The next match ends the game, and maps you haven\'t dug score nothing. Tap a map to dig it, or a tile to peek.' : 'Tap a tile to peek — or tap one of your maps to dig it (that ends your turn).' : 'Tap a tile to peek.') + (!(last && mayDig(g)) && !campaign(g.v) && recalled(t, g, g.cur).size ? ' Ringed tiles: flipped since your last turn.' : '');
+    if (g.phase === 'flipped') return g.tiles[g.F].gem && !(campaign(g.v) && !g.tiles[g.T].gem) ? campaign(g.v) ? 'Two gem pieces! Tap a third tile to go for the gem map — or End turn to leave them.' : 'A gem piece! If yours is one too, tap a third tile to go for the gem map — or tap anywhere else to end your turn.' : campaign(g.v) ? 'No match — tap anywhere to end your turn.' : 'No match — your tile is hidden again. Tap anywhere to end your turn, then show the screen to the next player.';
     return { peeked: 'Tap another tile to flip it.', gemThird: 'Flip a third tile.', resolved: g.matched ? 'Match! Your map is at the top. Tap anywhere to end your turn.' : 'Tap anywhere to end your turn.' }[g.phase] || '';
   }
+  // what was just dug: the computer's own, once its turn is played, before anything of yours
+  const event = (t, g) => { const b = g.v.lastBank; return t.v.waiting ? (g.banked && b ? `${name(t, b.player)} dug up treasure: +${b.base}` : '') : t.v.note; };
   function turnCard(t, g) {
     const i = g.cur, n = name(t, i), you = n === 'You';
     return t.button('', { look: 'turncard', key: 'card', style: { '--c': COLORS[i] }, do: 'ready', kids: [t.text(g.no === 0 ? `${n} ${you ? 'go' : 'goes'} first` : you ? 'Your turn' : `${n}'s turn`, 'tc-who'), t.v.note ? t.text(t.v.note, 'tc-last') : null, t.text(isBot(t, i) ? 'Tap to watch' : 'Tap to start your turn', 'tc-tap')],
       also(t) { t.v.card = false; t.v.note = ''; if (!campaign(g.v)) for (const [tid, e] of recalled(t, g, g.cur)) if (e.gem) { askGem(t, tid); break; } hold(t); } });          // (someone showed a gem: offer to say how gems work)
   }
   function screen(t) {
-    const g = read(t.view), n = g.players.length, bank = t.view.lastBank, event = t.v.note || (t.v.waiting && g.banked && bank ? `${name(t, bank.player)} dug up treasure: +${bank.base}` : ''), done = g.over && !!t.ending, W = t.v.what, cell = W !== null && t.at('cell-' + g.tiles[W].cell), main = cell && t.at('main');
+    const g = read(t.view), n = g.players.length, dug = event(t, g), done = g.over && !!t.ending, W = t.v.what, cell = W !== null && t.at('cell-' + g.tiles[W].cell), main = cell && t.at('main');
     return t.screen([
       t.box([
         t.row(t.row(chips(t, g), 'chips n' + n), 'bar'),
-        t.row([event && !carded(t) && !t.filming ? t.text(event, 'event') : null, t.text(t.hints() ? hint(t, g) : '', 'hint')], 'legend'),
+        t.row([dug && !carded(t) && !t.filming ? t.text(dug, 'event') : null, t.text(t.hints() ? hint(t, g) : '', 'hint')], 'legend'),
         t.box([t.row(board(t, g), { look: 'boardwrap', key: 'board' }),
           mayEnd(g) && mine(t, g) && !carded(t) && !t.filming && !t.v.tip ? t.button('End turn', { look: g.phase === 'gemThird' ? 'end' : 'end go', run: endTurn }) : null,
           W !== null && !t.v.tip && !g.over ? t.button(D.coach.gem.ask, { look: main && cell.y > main.y + main.h * .05 ? 'whatbtn top' : 'whatbtn', run: t => { t.v.what = null; remind(t, { id: 'gem', picture: true }); } }) : null,          // (it never lies over the tile it is about)
@@ -268,14 +271,14 @@ const TornTreasureTable = (() => {
   // ---------------- the end ----------------
   function outcome(t, g) {
     const e = t.ending, i = g.v.campaign; if (!campaign(g.v)) return null; const w = e.result.winners, won = w.length === 1 && w[0] === 0, news = e.news || [], all = e.campaign && e.camp ? e.campaign.status(e.camp) : [], top = news.find(x => /^Your (best yet|top three)/.test(x));
-    return { won, opened: (news.map(x => (/^Now open: (.*)$/.exec(x) || [])[1]).find(Boolean)) || null, completed: won && all.length > 0 && all.every(x => x.state === 'beaten') && news.some(x => / beaten$/.test(x)), top: top ? top.replace(/ on .*$/, '') + ' against ' + lvName(i) + '.' : null };
+    return { won, before: !won && (all[i] || {}).state === 'beaten', opened: (news.map(x => (/^Now open: (.*)$/.exec(x) || [])[1]).find(Boolean)) || null, completed: won && all.length > 0 && all.every(x => x.state === 'beaten') && news.some(x => / beaten$/.test(x)), top: top ? top.replace(/ on .*$/, '').replace('Your best yet', won ? 'Your best yet' : 'Your closest game yet') + ' against ' + lvName(i) + '.' : null };
   }
   function sounds(t) { if (t.v.sounded) return; t.v.sounded = true; const o = outcome(t, read(t.view)); t.sound(!o ? 'win' : !o.won ? 'lose' : o.completed || o.opened ? 'unlock' : 'win', { after: 200 }); }
   const small = (t, x, lost) => t.box(label(x), lost ? 'mini lost' : 'mini'), CONFETTI = ['#f5a524', '#3ecf8e', '#4f8cff', '#ff5a5f', '#f6e7b8'];
   function over(t, g) {
     const r = t.ending.result || g.v.result, o = outcome(t, g), i = g.v.campaign, W = r.winners, tie = g.v.rules.tiebreaks.find(q => r.ranking[1] && r.ranking[0][q] !== r.ranking[1][q]), next = !!o && o.won && i + 1 < LV.length;
     const why = W.length > 1 ? (W.length === g.players.length ? 'Dead heat.' : 'Shared win — every tie-break is level.') : tie && tie !== 'score' ? `Tied on score — won on ${{ sets: 'most maps found', finalPair: 'found the final map' }[tie]}.` : '';
-    const title = o ? (o.won ? (o.completed ? 'Campaign complete!' : `You beat ${lvName(i)}!`) : W.length > 1 ? 'A draw — not a win.' : `${Cap(lvName(i))} wins`) : W.length > 1 ? 'Shared win!' : name(t, W[0]) + ' wins!', sub = [why, o && !o.won ? 'Win outright to unlock the next level.' : ''].filter(Boolean).join(' '), none = t.text('none', 'dim');
+    const title = o ? (o.won ? (o.completed ? 'Campaign complete!' : `You beat ${lvName(i)}!`) : W.length > 1 ? 'A draw — not a win.' : `${Cap(lvName(i))} wins`) : W.length > 1 ? 'Shared win!' : name(t, W[0]) + ' wins!', sub = [why, o && !o.won && !o.before ? (i + 1 < LV.length ? 'Win outright to unlock the next level.' : 'Win outright to beat the campaign.') : ''].filter(Boolean).join(' '), none = t.text('none', 'dim');
     return t.box(t.box([t.text(title, 'h1'), sub ? t.text(sub, 'sub') : null,
       o && (o.completed || o.opened) ? [t.text(o.completed ? '🏆 Every opponent beaten' : `🔓 ${o.opened} unlocked`, 'unlock'), t.box(Array.from({ length: 36 }, (_, n) => t.box(null, { look: 'bit', style: { left: (n * 37) % 100 + '%', background: CONFETTI[n % 5], animationDelay: ((n * 53) % 90) / 100 + 's', animationDuration: 2.2 + (n % 5) * .35 + 's', '--dx': ((n * 29) % 80) - 40 + 'px' } })), 'confetti')] : null,
       o && o.top ? t.text(o.top, 'sub top3') : null,
@@ -309,9 +312,9 @@ const TornTreasureTable = (() => {
       `Matches are pairs${gem ? ' (a gem map is torn in three pieces, so it takes three)' : ''}. Only the tile you peeked can be matched, against the one you flipped. A match puts a map back together: it flies to your maps by itself and your turn ends.`,
       `A map is worth nothing until it is dug. Digging takes one map of your choice, worth the number on it${gem ? ` (a gem map is ${gem})` : ''}. Maps you never dig are worth nothing.`,
       'Digging is your whole turn, so it ends the moment the points are counted — there is no End turn tap afterwards.',
-      'Who goes first is decided at random, without a screen for it; a card names whose turn it is before they tap (in Pass & Play, every turn).',
+      'Who goes first is decided at random, without a screen for it; a card names them. In Pass & Play the card comes again only when a peeked tile is still showing at the end of a turn.',
       gem ? 'After you peek a gem piece and flip a gem piece, tapping a third tile is your consent to reveal your peeked piece too.' : null,
-      'An opponent\'s turn is shown one move at a time: a peek (the tile lifts, the number stays hidden), then the flip, right away. Its turn stays on the board until you tap a tile — that tap starts your turn, so there is no Continue. When it digs a map, a banner says what it scored and its new total.',
+      'An opponent\'s turn is shown one move at a time: a peek (the tile lifts, the number stays hidden), then the flip, right away. Its turn stays on the board until you tap a tile — that tap starts your turn, so there is no Continue. When it finds or digs a map, the line above the board says so.',
       'Your found maps live in the scoreboard at the top, under your score — that is also where you tap one to dig it.',
       'Pass & Play: when it is your turn, the tiles the other players flipped publicly since your last turn show face up with a ring in their colour (never the tile they only peeked at).',
       'Rules reminders: the first time a match or a gem comes up, a short note says how it works. In Pass & Play they come once per game and can be switched off on the setup screen; in the Campaign each shows once on a device.',
@@ -356,6 +359,7 @@ const TornTreasureTable = (() => {
   return {
     versus: { now: true, start: dealt },          // (Play online: a friend takes a seat, in the game as it is set up)
     css: TornTreasureTheme, defs: DEFS, art, screen, front, sheets: { menu, tip, tiles, help }, tips: false, autoMoves: false, endSounds: false, hints: 'look-',
+    line: t => { const g = read(t.view); return [event(t, g), hint(t, g)]; },          // (the words above the board, for the tests)
     won: t => { if (!t.ending || !t.v.seen) return null; const g = read(t.view), o = outcome(t, g), W = (t.ending.result || g.v.result).winners; return { key: 'end', lost: !!o && !o.won, words: o ? (o.completed ? 'Campaign complete!' : 'You win!') : W.length > 1 ? 'A shared win!' : name(t, W[0]) + ' wins!', note: o && o.opened ? `${o.opened} unlocked` : undefined }; },
     vars: () => ({ page: 'home', mode: 'campaign', card: false, waiting: false, waitKey: '', note: '', say: '', slips: [], what: null, tip: false, told: [], recall: [], filmed: -1, seen: false }),
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, pass: { x: -1, y: 0 }, resume: { x: 0, y: 1 } }, at: t => (t.front ? t.v.page : null) },
