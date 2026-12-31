@@ -1,6 +1,7 @@
 # Changelog
 
 - **Pokémon Roll! (Patrick, Dec 31), a rule change:** in the wild it is now luck too who puts down the first card, you or they. When you do, a wild Pokémon answers it, then they put down another, then you two, and so on. You may still stop with Fight! whenever both sides are equal. A fight you had already begun goes on as it was.
+- **Pokémon Roll! (Patrick, Dec 31):** Articuno's freeze is written on its four attacks, like every other freeze, and it has no ability for now. It plays as before, except that a Mew copying its 6 now freezes too.
 - **Pokémon Roll! (Patrick, Dec 31):** when you beat a trainer, the victory screen shows which places their Pokémon return to. Your Pokédex learns those places, so the cards show in the i of each place on the map and in the Pokédex.
 - **Flip Wizard (Patrick, Dec 31):** simpler. Flip as many cards as you can remember, in any order. The arrows, which made you go one way and never back, are now a variant: switch them on under Settings, Variants.
 - **Flip Wizard, GLADIATORS, Treasures of Time and One More… (Patrick, Dec 31):** each has a campaign of five opponents, an easy one first. Everything there was to set, and Play online, is behind Custom game.

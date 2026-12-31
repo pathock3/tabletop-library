@@ -219,7 +219,6 @@ const GAME_DATA = {
     "Any card that attacks it takes 1 pierce": "Whenever an enemy attacks this card, that attacker takes 1 pierce afterward, even if the attack was blocked or countered.",
     "Neighbors' ground moves get +1": "When an ally directly beside this card uses a ground move, every number on that move is 1 higher: attack, heal, block or counter.",
     "With no allies, its heals become attacks": "If this is the last card on your team in play, each of its heal moves becomes an attack on the enemy opposite for the same amount.",
-    "All of its attacks also freeze": "Every attack this card makes also freezes each card it hits.",
     "Its electric attacks also hit every enemy that shares the target's element": "When it makes an electric attack, the attack also hits every other enemy card of the same type as the main target.",
     "Has 3 block against each fire or ground attack": "Fire and ground attacks against this card deal 3 less damage each. Pierce ignores this.",
     "Allies' dragon attacks hit <^ or ^> (the target plus one neighbor)": "Dragon attacks by your other cards gain one extra target: a neighbor of the enemy they hit, so ^ becomes <^ or ^>.",
@@ -308,7 +307,6 @@ const GAME_DATA = {
     ['^Fire types on both teams get no elemental bonuses$', { t: 'noWeak', el: 'fire' }],
     ['^At the start of each battle, choose any card in play\\..*$', { t: 'ditto' }],
     ['^May change one teammate.s move to any element, but not two rounds in a row$', { t: 'retype', every: 2 }],
-    ['^All of its attacks also freeze$', { t: 'atkStatus', st: 'freeze' }],
     ['^Its electric attacks also hit every enemy that shares the target.s element$', { t: 'chain' }],
     ["^Allies' dragon attacks hit <\\^ or \\^>.*$", { t: 'dragonSpread' }],
     ['^Its psychic attacks may target any enemy$', { t: 'anyTarget' }],
@@ -475,7 +473,7 @@ Kabuto|140|Ground|Grass|3|8 Cinnabar Island|5|Balanced|Neighbors' ground moves g
 Kabutops|141|Ground|Grass|4|8 Cinnabar Island|7|Balanced|Neighbors' ground moves get +1|2a <>, drain|2a <>|2c < or v or >|1c < or v or >||||grass,grass,,,,||6–5 Leech Slash · 4–3 Harden
 Aerodactyl|142|Ground|Grass|5|8 Cinnabar Island|8|Attack|Has 3 block against each ground attack|4a <^ or ^>, dodge|3a <^ or ^>|3a|2a||recoil 1||,,,dark,,||6–4 Wing Attack · 3 Bite · 1 recoil
 Snorlax|143|Normal|Psychic|5|5 Pokemon Tower|10|Defend|With no allies, its heals become attacks|5a, stun|4a|4h|2h||||,,,,,||6–5 Body Slam · 4–3 Rest
-Articuno|144|Ice|Fire|6|7 Seafoam Islands|10|Attack, support|All of its attacks also freeze|3a <<^>>|2a <<^>>|1a <<^>>|2a||||ice,ice,ice,ice,,|Ice move, Legendary|6–4 Blizzard · 3 Ice Shard
+Articuno|144|Ice|Fire|6|7 Seafoam Islands|10|Attack, support||3a <<^>>, freeze|2a <<^>>, freeze|1a <<^>>, freeze|2a, freeze||||ice,ice,ice,ice,,|Ice move, Legendary|6–4 Blizzard · 3 Ice Shard
 Zapdos|145|Electric|Ground|6|3 Power Plant|10|Attack|Its electric attacks also hit every enemy that shares the target's element|5a <^ or ^>, stun|4a <^ or ^>|4a|2a|1b|recoil 3||electric,electric,electric,,,|Legendary|6–4 Thunder · 3 Drill Peck · 2 Light Screen · 1 recoil 3 (wild lightning)
 Moltres|146|Fire|Water|6|2 Mt. Moon|10|Attack|Has 3 block against each fire or ground attack|4a <^>|3a <^>|2a <^ or ^>|2a||||fire,fire,fire,,,|Legendary|6–4 Fire Blast · 3 Wing Attack
 Dratini|147|Dragon|Ice|3|6 Safari Zone|5|Support|Allies' dragon attacks hit <^ or ^> (the target plus one neighbor)|3p|2p|2a|1a||recoil 1||dragon,dragon,,,,||6–5 Dragon Rage · 4–3 Wrap · 1 recoil

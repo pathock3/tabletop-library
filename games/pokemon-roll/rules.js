@@ -674,7 +674,7 @@ const Engine = (() => {
     let v = 0;
     effectsOf(b, u, clause).forEach(e => {
       const amt = amountOf(b, u, e);
-      if (e.k === 'a') { const T = pickTargets(b, u, e, amt, hint); if (e.spec.spread) { let r = amt; T.forEach(t => { const x = Math.min(r, Math.ceil(t.u.hp / wm(b, u, t.u))); r -= x; v += hitValue(b, u, t.u, x); }); } else T.forEach(t => { v += hitValue(b, u, t.u, amt); }); if (!T.length) v -= 0.5; else { if (e.pierce || has(u, 'pierceAll')) v += 0.4 * T.length; if (e.drain) v += 0.5 * Math.min(amt, u.max - u.hp + 1); (e.sts || []).concat(tags(u).filter(g => g.t === 'atkStatus').map(g => g.st)).forEach(st => T.forEach(t => { v += stV(b, t.u, st); })); } }
+      if (e.k === 'a') { const T = pickTargets(b, u, e, amt, hint); if (e.spec.spread) { let r = amt; T.forEach(t => { const x = Math.min(r, Math.ceil(t.u.hp / wm(b, u, t.u))); r -= x; v += hitValue(b, u, t.u, x); }); } else T.forEach(t => { v += hitValue(b, u, t.u, amt); }); if (!T.length) v -= 0.5; else { if (e.pierce || has(u, 'pierceAll')) v += 0.4 * T.length; if (e.drain) v += 0.5 * Math.min(amt, u.max - u.hp + 1); (e.sts || []).forEach(st => T.forEach(t => { v += stV(b, t.u, st); })); } }
       else if (e.k === 'h') { const T = pickTargets(b, u, e, amt, hint); let r = amt; T.forEach(t => { if (t.ghost) { v += hitValue(b, u, t.u, amt * 2); return; } const x = t.u.hp <= 0 ? 0 : Math.min(e.spec.spread ? r : amt, t.u.max - t.u.hp); r -= x; v += x * 0.9; }); }
       else if (e.k === 'b') v += amt * (living(b, other(u.side)).some(x => !x.skip) ? 0.55 : 0.1);
       else if (e.k === 'o') v += 1.2 * (living(b, other(u.side)).some(x => !x.skip) ? 1 : 0.2);
@@ -852,7 +852,7 @@ const Engine = (() => {
     if (T.dodging && !T.dodgeSpent) { T.dodgeSpent = true; ev(b, { t: 'dodge', u: T.uid }); return; }          // the first attack against a card that used dodge misses completely (pierce too), and triggers nothing
     const ta = tags(T), at = has(A, 'ancestor') ? lc(CARDS[T.id].weak) : atkEl(b, A);
     if (off !== 0 && ta.some(g => g.t === 'onlyOpp')) { ev(b, { t: 'immune', u: T.uid }); abil(b, T, 'onlyOpp', { by: A.uid }); return; }
-    if (ta.some(g => g.t === 'nullLevels' && R.levelLabels[CARDS[A.id].level - 1] >= +g.min)) { ev(b, { t: 'immune', u: T.uid }); abil(b, T, 'nullLevels', { by: A.uid }); (opt.sts || []).concat(tags(A).filter(g => g.t === 'atkStatus').map(g => g.st)).forEach(st => applyStatus(b, A, T, st)); return; }          // no damage, but a status still takes
+    if (ta.some(g => g.t === 'nullLevels' && R.levelLabels[CARDS[A.id].level - 1] >= +g.min)) { ev(b, { t: 'immune', u: T.uid }); abil(b, T, 'nullLevels', { by: A.uid }); (opt.sts || []).forEach(st => applyStatus(b, A, T, st)); return; }          // no damage, but a status still takes
     const ab = ta.find(g => g.t === 'absorb' && g.el === at); if (ab) { abil(b, T, 'absorb', { el: at, n: healUnit(b, T, n, T), by: A.uid }); return; }
     if (has(A, 'distFall') && off) { const less = Math.min(n, Math.abs(off)); n -= less; if (less) abil(b, A, 'distFall', { n: less, to: T.uid }); }
     if (n <= 0) return;
@@ -891,7 +891,7 @@ const Engine = (() => {
       b.landed[A.uid][T.uid] += dealt;
       if (dealt > 0) {                                                   // a fully blocked, countered or soaked attack applies nothing
         if (opt.drain) healUnit(b, A, dealt, A);                       // drain: the attacker heals for the damage it really dealt
-        (opt.sts || []).concat(tags(A).filter(g => g.t === 'atkStatus').map(g => { abil(b, A, 'atkStatus', { to: T.uid, st: g.st }); return g.st; })).forEach(st => applyStatus(b, A, T, st));
+        (opt.sts || []).forEach(st => applyStatus(b, A, T, st));
       }
     }
   }
