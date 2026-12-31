@@ -56,6 +56,7 @@ Patrick asked for every game to be reviewed and improved overnight; what follows
   - Now, at the same table: Hard 44%, Medium 24%, Easy 8%. They still use only what their seat may see (a test shuffles the hidden cards and expects the same answer). A decision takes a few thousandths of a second.
 - **Squeeze (4+ cards) and Hot Streak (5+) stay as they are.** Raising them to 5+ and 6+ was suggested to Patrick on December 24. Measured: Squeeze finds a target 66% of the time it is drawn (36% at 5+), Hot Streak pays 51% (24% at 6+); owning either adds slightly less to a round than the average wildcard (-0.04 and -0.02 points), so neither is too strong.
 - **How long a game lasts:** about 9 rounds, 12 or fewer in 95 of 100 games, 25 at most in thousands: landing on exactly 21 never went on for ever.
+- **Screens:** with an iPad on its side the round results stand two and two (Continue was below the edge of the screen); on a phone the end's table of rounds fits 14 rounds (8 were already too wide), and the smallest words have a smallest size. On an iPad held upright nothing changed size.
 
 ## Settings (2026-12-25)
 
