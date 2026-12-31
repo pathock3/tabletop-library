@@ -25,7 +25,7 @@ const FlipWizardGame = (() => {
     result: s => (s.phase === 'over' ? { winners: E.winner(s) < 0 ? [] : [E.winner(s)] } : null),
     resultText: (s, names) => ({ title: E.winner(s) < 0 ? 'Both wizards lose' : names[E.winner(s)] + ' won', lines: names.map((n, i) => `${n}: ${s.hp[i]} health`) }),
     bots: FlipBots,
-    botWait: s => (s.phase === 'flip' ? 1100 : 500),
+    botWait: (s, seat) => (s.phase !== 'flip' ? 500 : s.done[1 - seat] ? 450 : 1100),          // (quicker once the other wizard only waits)
     score: (s, seat) => s.hp[seat],
     undoStops: () => true,          // (a card you have seen cannot be unseen)
     sounds: { ready: 'tap', flip: 'flip', done: 'tap' },

@@ -55,6 +55,7 @@ test('a friend who takes the computer\'s place still says when they are ready', 
   let s = TL.newGame(G, { seats: 2, seed: 2, players: [{ kind: 'human' }, { kind: 'bot', level: 'easy' }] }); s = does(s, 1, 'ready'); s = does(s, 1, '_seat', { seat: 1, person: true, name: 'Emily' }); assert.deepEqual(s.ready, [false, false]); assert.deepEqual(s.bots, [false, false]); s = does(s, 1, '_seat', { seat: 1, person: false }); assert.ok(s.bots[1]);
 });
 test('whole random games, with out-of-turn taps', () => TL.fuzz(G, { seeds: 4, seats: [2], undo: false }));
+test('the computer flips faster once the other wizard only waits', () => { assert.ok(G.botWait({ phase: 'flip', done: [true, false] }, 1) < G.botWait({ phase: 'flip', done: [false, false] }, 1)); });
 golden('flip-wizard', G, { 'two computer wizards, every level': { seeds: 4, play(seed, note) {
   const players = [{ kind: 'bot', level: ['easy', 'medium', 'hard'][seed % 3] }, { kind: 'bot', level: 'medium' }], random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: 2, seed, players, options: { handicap: [seed, 0] } }); note(s);
   for (let n = 0; n < 4000 && !G.isOver(s); n++) { const A = TL.active(G, s), i = A[n % A.length], r = TL.apply(G, s, i, TL.bots.choose(G, s, i, players[i].level, random)); assert.ok(r.ok, r.error); s = r.state; note(s); }

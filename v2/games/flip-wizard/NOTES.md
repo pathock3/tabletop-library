@@ -32,3 +32,8 @@ A real-time memory duel for two by Robert Warmka and Patrick. Built December 27,
 ## What the computers say (December 27, 2026)
 
 A game lasts about 7 rounds (3 to 14) between equal wizards. Each level beats the one below it every time (60 of 60). Easy remembers 40% of its cards, Medium 62%, Hard 85%; all remember a few wrongly.
+
+## Claude's overnight review (December 31, 2026)
+
+- The computer flips a card every 1.1 seconds, and every 0.45 once you are done with that symbol and only wait.
+- How strong the computers are, against an imagined person who remembers a share of the 25 cards and 6% of the rest wrongly (200 games each): with 45% you beat Easy 83% of the time; with 60% Medium 29%, with 75% Medium 85%; with 95% Hard 55%. So each level stands about right and none was changed. The longest usual games are weak memories against Easy: 10 to 12 rounds.
