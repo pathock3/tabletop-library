@@ -1,0 +1,43 @@
+# Mountaineering
+
+Patrick's push-your-luck climb. From his "Mountaineering Rulebook" (January 2019, June 2022) and the "weathers" tab of his "Mountaineering: Kilimanjaro" sheet. New in v2; there is no older version.
+
+## The mountains
+
+- **Kilimanjaro** can be played. Patrick, December 29, 2026: "it's just a linear, it's just a line, I'm pretty sure … So if you can make Kilimanjaro, make it, and then Everest could be a button within the main menu. This is coming soon." His rulebook names the start (Machame Gate) and the peak (Uhuru Peak), says that there are camps, and that a camp with a star is a checkpoint. **It does not say how many spaces there are, which camps, or which have a star.** A first guess, all in `mountains.js`: the five camps of the real Machame Route, five spaces from one to the next (30 in all), stars at Shira and Barafu Camp, Rainforest up to Shira, Alpine Desert up to Barafu, Arctic above. He has to confirm it.
+- **Everest** is a button that says Coming soon. It has paths that branch and places that knock you back down (his words), and nothing about it is written in his Drive. It needs from him: its spaces, where the paths split and meet, what knocks you back and how far, and its weather. Its rules go in `rules.js`, its map in `mountains.js` (then take away `soon`).
+
+## How it is built
+
+`data.js` the weather tables and numbers · `mountains.js` the maps · `rules.js` the rules (`TL.turns`, `TL.track`) · `bots.js` computer players · `table.js` and `theme.js` the screens · `game.js` the engine definition · `pieces.js` Tabletop Simulator pieces (a board for each mountain with a map).
+
+## Calls where the rules are silent (Patrick may change any of them)
+
+- **Which die is which weather**: green, yellow, red are the sheet's three columns, best to worst.
+- **All three dice go back in the hand** before each pull.
+- **The weather is that of the space you stand on** when you roll.
+- **You see the pulled die before you choose** to climb on or go back; the first climb of a turn is not a choice.
+- **Going back while you stand in a camp** means staying there. The start counts as a checkpoint.
+- **A roll that goes past the peak** reaches it.
+- **Alone**: the game counts your turns. They stand at the top while you climb, with your best (kept on the device, for each mountain; December 31, 2026, Claude's overnight review), and the end says when it is a new best.
+- The sheet's other tab ("weather", one table for the whole mountain) looks like the earlier version and is not used. The 7 Wonders coin of the components is taken as the fatigue marker.
+
+## Computer players
+
+Easy is glad to stop in a camp and often climbs on tired; Medium stops when it is tired and the weather is bad, or in a camp when it is tired; Hard works out where each choice leaves it. Two at the table: Medium wins 73 in 100 against Easy (97 before December 31, 2026, when Easy stopped or went on at random; Claude's overnight review), Hard 64 in 100 against Medium. With Medium players the winner needs about 16 turns alone, 10 with three, 9 with four and 7 with eight.
+
+## What the table tells (December 31, 2026, Claude's overnight review)
+
+- **The risk before you choose**: once the climber is tired, a number that makes them fall is a red "fall"; a number that ends at a star just in time shows the star, one that reaches the peak its flag. The line at the top names where a fall ends, Back to camp the camp it goes to.
+- **With five climbers or more** the computers roll faster (`crowd` in `data.js`), so your turn comes round in about half the time; on a phone the names stand in rows of four.
+- **A climb is heard** once its die lies still: a crunch for every space, the wind when it tires you, the rope when you fall, the zip of a tent at a new checkpoint, the flag at the top. A fall of yours shakes the table too.
+- Nothing shows that somebody won before the die lies still.
+- On an iPhone the name on the main menu stands under ‹ Library (it lay half behind it) and fits its half of a sideways screen; the line about being tired has a dark edge, for the peak lies behind it.
+
+## Known limits
+
+Not seen on a real iPad.
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: snow, rope and wind. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.

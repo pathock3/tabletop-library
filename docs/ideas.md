@@ -4,7 +4,7 @@ Nothing here is a plan. Patrick decides what gets built. It is here so that a se
 
 ## Patrick's unbuilt designs, and what each needs
 
-Read from his Google Drive (Games, Designs) in December 2026. His own document is the source: read it afresh before building. The engine has a module for nearly everything in the right-hand column (`v2/spec/rules-modules.md`).
+Read from his Google Drive (Games, Designs) in December 2026. His own document is the source: read it afresh before building. The engine has a module for nearly everything in the right-hand column (`spec/rules-modules.md`).
 
 | Design | What it is | What it needs |
 |---|---|---|
@@ -17,7 +17,7 @@ Read from his Google Drive (Games, Designs) in December 2026. His own document i
 | **Egyptian Dice / Pharaoh** | dice-card engine | each die is a card mapping faces to effects, assign dice to slots one at a time, devotion currency, market tiers, trash and upgrade, swapping during the other player's turn, acts with carry-over |
 | **Capital** | engine builder race to 100 | market of 15 refilled at once, tableau by colour with limits, triggers by turn step, discount bin, turn order by wealth, "finish the round" ending |
 | **Deck Quest** | co-op campaign deckbuilder | **co-op against the game**, one player can run two heroes, darkness meter adding monsters each turn, shop market, unspent points lost, story cards, **save between acts** |
-| **Shadow Academy** | deckbuilder duel / 2v2 | draw/discard/trash piles, supply piles plus a **private pool market** per player, typed energy with conversion, creatures on the field, **counters during the other player's turn**, gear on creatures, **teams (2v2)**, building your own pool deck before play. A first playable version is in v2 (December 27, 2026, `v2/games/shadow-academy/`); counters, gear, building your own wild and 2v2 are not in it yet |
+| **Shadow Academy** | deckbuilder duel / 2v2 | draw/discard/trash piles, supply piles plus a **private pool market** per player, typed energy with conversion, creatures on the field, **counters during the other player's turn**, gear on creatures, **teams (2v2)**, building your own pool deck before play. A first playable version is in v2 (December 27, 2026, `games/shadow-academy/`); counters, gear, building your own wild and 2v2 are not in it yet |
 | **Dino Snacks** | memory + movement | square grid movement and pushing, **private peeks**, memory matching, carrying capacity, asymmetric dinos, power-ups |
 | **Monster Hunting Competition** | memory matching | face-down token grid, matches of 2–3 |
 
@@ -29,7 +29,7 @@ Read from his Google Drive (Games, Designs) in December 2026. His own document i
 | "Your turn" notifications | Needs more server work. |
 | Playing with strangers, accounts, rankings | Cost, and someone to moderate. |
 | App Store and Google Play apps | Yearly fees. |
-| Reading cards live from Google Sheets | Needs the sheet public or a key; `v2/tools/sheet-pull.js` covers it. |
+| Reading cards live from Google Sheets | Needs the sheet public or a key; `tools/sheet-pull.js` covers it. |
 | One reset for every game at once | Nobody has asked. |
 | Squeezing the engine's file smaller | Needs a package, and the host already compresses it to about 165 KB. |
 

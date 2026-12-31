@@ -1,10 +1,10 @@
 name: browser
 # Every game opened in a real browser (WebKit, Safari's engine) at iPad and iPhone size after an update: it starts a
-# game, taps around, and fails on any error (v2/tools/browser-check.js). The pictures are kept with the run for two weeks.
+# game, taps around, and fails on any error (tools/browser-check.js). The pictures are kept with the run for two weeks.
 on:
   push:
     branches: [main, 'claude/browser-*']
-    paths: ['v2/**', 'tools/build.js', '.github/workflows/browser.yml']
+    paths: ['engine/**', 'games/**', 'index.html', 'tools/build.js', '.github/workflows/browser.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.66.1
       - run: npx playwright install --with-deps webkit
       - run: node tools/build.js _site
-      - run: node v2/tools/browser-check.js _site shots
+      - run: node tools/browser-check.js _site shots
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pictures, path: shots, retention-days: 14 }

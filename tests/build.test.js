@@ -13,8 +13,8 @@ const build = (env = {}) => {
 };
 const read = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
 const stamp = html => html.match(/<meta name="build" content="([^"]*)">/)[1];
-// the library's page and each game's, by their published address (the source of each is the same path in v2/)
-const GAMES = fs.existsSync(path.join(root, 'v2', 'games')) ? fs.readdirSync(path.join(root, 'v2', 'games')).filter(d => fs.existsSync(path.join(root, 'v2', 'games', d, 'index.html'))) : [];
+// the library's page and each game's
+const GAMES = fs.existsSync(path.join(root, 'games')) ? fs.readdirSync(path.join(root, 'games')).filter(d => fs.existsSync(path.join(root, 'games', d, 'index.html'))) : [];
 const PAGES = ['index.html', ...GAMES.map(g => `games/${g}/index.html`)];
 
 const pages = [...PAGES, 'offline/index.html'];
@@ -63,7 +63,7 @@ test('analytics: the Cloudflare beacon is in every page of a production (main) b
   const local = build({ WORKERS_CI_BRANCH: '' , CF_ANALYTICS_TOKEN: 'tok123' });
   const none = build({ WORKERS_CI_BRANCH: 'main', CF_ANALYTICS_TOKEN: '' });
   for (const rel of pages) for (const d of [prev, local, none]) assert.equal(count(d, rel), 0, rel);
-  for (const rel of pages) assert.doesNotMatch(fs.readFileSync(path.join(root, rel === 'offline/index.html' ? 'v2/engine/offline/page.html' : 'v2/' + rel), 'utf8'), /cloudflareinsights/, rel + ' (source) stays offline');
+  for (const rel of pages) assert.doesNotMatch(fs.readFileSync(path.join(root, rel === 'offline/index.html' ? 'engine/offline/page.html' : rel), 'utf8'), /cloudflareinsights/, rel + ' (source) stays offline');
 });
 
 test('build: old addresses lead to the library and the games, with what came after them, and never for good (a 301 would be kept)', async () => {
@@ -87,8 +87,8 @@ test('build: pages are always revalidated, so a reopened app shows the latest de
   assert.match(h, /\n\/files\/\*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n$/, 'the first rule\u2019s value is taken off, or the two would be joined');
 });
 
-const { expandEngine } = require('../v2/tests/helpers');
-const sources = rel => { const src = fs.readFileSync(path.join(root, 'v2', rel), 'utf8'); return { src, files: [...expandEngine(src).matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => fs.readFileSync(path.join(root, 'v2', path.dirname(rel), m[1]), 'utf8')) }; };
+const { expandEngine } = require('./helpers');
+const sources = rel => { const src = fs.readFileSync(path.join(root, rel), 'utf8'); return { src, files: [...expandEngine(src).matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => fs.readFileSync(path.join(root, path.dirname(rel), m[1]), 'utf8')) }; };
 test('build: the engine is published once, and each page loads it and its own file, everything in the order of its source page', () => {
   const dir = build({ WORKERS_CI_COMMIT_SHA: 'abcdef1234567', WORKERS_CI_BRANCH: 'claude/test-branch' }), engines = new Set();
   for (const rel of PAGES) {
@@ -109,7 +109,7 @@ test('build: the engine is published once, and each page loads it and its own fi
     for (const f of files) { const i = all.indexOf(f, at); assert.ok(i >= 0, rel + ': one of its scripts is missing or out of order: ' + f.slice(0, 80)); at = i + f.length; }
     if (named.length) { const i = out.indexOf('function tlFileMissing'); assert.ok(i > 0 && i < out.indexOf(named[0][0]), rel + ': what to do about a missing file comes first'); }
     if (/engine\/all\.js/.test(src)) { assert.equal(named.length, 2, rel + ': the engine and its own file'); assert.ok(out.length < 60000, rel + ' is a small page (' + out.length + ')'); }
-    for (const [, id, f] of src.matchAll(/<script type="text\/csv" id="([\w-]+)" src="([^"]+)"><\/script>/g)) assert.ok(out.includes('<script type="text/csv" id="' + id + '" data-from="' + f.replace(/^(\.\.\/)+/, '') + '">' + fs.readFileSync(path.join(root, 'v2', path.dirname(rel), f), 'utf8') + '</script>'), rel + ': the sheet ' + f + ' is pasted in');
+    for (const [, id, f] of src.matchAll(/<script type="text\/csv" id="([\w-]+)" src="([^"]+)"><\/script>/g)) assert.ok(out.includes('<script type="text/csv" id="' + id + '" data-from="' + f.replace(/^(\.\.\/)+/, '') + '">' + fs.readFileSync(path.join(root, path.dirname(rel), f), 'utf8') + '</script>'), rel + ': the sheet ' + f + ' is pasted in');
   }
   assert.equal(engines.size, 1, 'one engine for every page');
   for (const g of GAMES) {

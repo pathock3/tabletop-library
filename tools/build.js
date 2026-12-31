@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Builds the deployable site into _site/: the library at the main address, every game at games/<id>/, and the pages that send old addresses on,
 // each stamped with the commit, date and branch it came from.   node tools/build.js [outDir]
-// The source is in v2/, which is only a folder name: nothing is published under it. The pages share one published copy of the
-// engine (files/engine-<fingerprint>.js); see v2/SPEC.md 3.3.
+// The pages share one published copy of the engine (files/engine-<fingerprint>.js); see SPEC.md 3.3.
 // node tools/build.js --single <game id> <file.html>   makes one game as a single file that needs nothing else
 // (for splitting a game off one day; it is not part of the published site).
 // `npm run build` runs the tests first, so a failing test stops a deploy.
@@ -29,29 +28,28 @@ const beacon = ANALYTICS_TOKEN && process.env.WORKERS_CI_BRANCH === 'main'
   : '';
 const label = [sha, date, branch && branch !== 'main' ? 'preview: ' + branch : ''].filter(Boolean).join(' · ');
 
-// the library's page and each game's, by their published address; the source of each is the same path in v2/
-const SOURCE = path.join(root, 'v2');
-const GAMES = fs.existsSync(path.join(SOURCE, 'games')) ? fs.readdirSync(path.join(SOURCE, 'games')).filter(d => fs.existsSync(path.join(SOURCE, 'games', d, 'index.html'))).sort() : [];
+// the library's page and each game's: the address is the path in the repository
+const GAMES = fs.existsSync(path.join(root, 'games')) ? fs.readdirSync(path.join(root, 'games')).filter(d => fs.existsSync(path.join(root, 'games', d, 'index.html'))).sort() : [];
 const LIBRARY = 'index.html';
 const PAGES = [LIBRARY, ...GAMES.map(g => path.join('games', g, 'index.html'))];
-const sourceOf = rel => fs.readFileSync(path.join(SOURCE, rel), 'utf8').replace(/((?:\.\.\/)*)\.\.\/assets\//g, '$1assets/');          // (published, a page is one folder nearer the icons)
+const sourceOf = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 // A page's source points at the engine and its game's own scripts one by one, so there is one copy of each to edit.
 // Published, those become two files next to the page's own few lines (SPEC 3.3):
 //   files/engine-<fingerprint>.js   the whole engine, once, for every page
 //   files/<game>-<fingerprint>.js   that game's own scripts, in the page's order
 // The fingerprint is of what the file holds, so a file never changes under its name: browsers may keep it for good
 // (_headers), an update downloads only the files that changed, and a page always gets exactly the engine it was built with.
-// <script src=".../engine/all.js"> stands for every engine file (v2/engine/all.js lists them in load order)
+// <script src=".../engine/all.js"> stands for every engine file (engine/all.js lists them in load order)
 const crypto = require('crypto');
 const fingerprint = body => crypto.createHash('sha256').update(body).digest('hex').slice(0, 16);
 function engineFiles() {
-  const m = /const FILES = (\[[\s\S]*?\]);/.exec(fs.readFileSync(path.join(SOURCE, 'engine', 'all.js'), 'utf8'));
-  if (!m) throw new Error('v2/engine/all.js: no FILES list');
+  const m = /const FILES = (\[[\s\S]*?\]);/.exec(fs.readFileSync(path.join(root, 'engine', 'all.js'), 'utf8'));
+  if (!m) throw new Error('engine/all.js: no FILES list');
   return JSON.parse(m[1]);
 }
 const fileOf = (rel, src) => {
-  const file = path.normalize(path.join(path.dirname(path.join(SOURCE, rel)), src));
-  if (path.relative(SOURCE, file).startsWith('..')) throw new Error(rel + ': ' + src + ' is outside v2/');
+  const file = path.normalize(path.join(path.dirname(path.join(root, rel)), src));
+  if (path.relative(root, file).startsWith('..')) throw new Error(rel + ': ' + src + ' is outside the repository');
   return file;
 };
 // several scripts as one: each keeps its own first line saying where it came from, and starts on a line of its own.
@@ -60,7 +58,7 @@ function join(files) {
   return files.map(f => {
     const js = fs.readFileSync(f, 'utf8');
     if (/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*\n)*(['"])use strict\1/.test(js)) throw new Error(path.relative(root, f) + " starts with 'use strict' for the whole file: put it inside a function");
-    return '/* ==== ' + path.relative(SOURCE, f).split(path.sep).join('/') + ' ==== */\n' + js + '\n;\n';
+    return '/* ==== ' + path.relative(root, f).split(path.sep).join('/') + ' ==== */\n' + js + '\n;\n';
   }).join('');
 }
 const FILES_DIR = 'files', sharedFiles = new Map();          // published name -> what it holds
@@ -75,12 +73,12 @@ function shareScripts(rel, html) {
   const up = '../'.repeat(rel.split(path.sep).length - 1), name = path.basename(path.dirname(rel));
   const tag = f => '<script src="' + up + 'files/' + f + '" onerror="tlFileMissing()"></script>';
   let first = true;
-  const once = t => { const r = first ? '<script data-from="engine/offline/retry.js">\n' + fs.readFileSync(path.join(SOURCE, 'engine', 'offline', 'retry.js'), 'utf8') + '</script>\n' + t : t; first = false; return r; };
+  const once = t => { const r = first ? '<script data-from="engine/offline/retry.js">\n' + fs.readFileSync(path.join(root, 'engine', 'offline', 'retry.js'), 'utf8') + '</script>\n' + t : t; first = false; return r; };
   html = html.replace(/(?:<script src="[^"]+\.js"><\/script>\s*?\n?)+/g, run => {
     const srcs = [...run.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]), tags = [];
     let own = [];
     const flush = () => { if (own.length) tags.push(tag(publish(name, join(own)))); own = []; };
-    for (const s of srcs) if (/engine\/all\.js$/.test(s)) { flush(); tags.push(tag(publish('engine', join(engineFiles().map(f => path.join(SOURCE, 'engine', f + '.js')))))); } else own.push(fileOf(rel, s));
+    for (const s of srcs) if (/engine\/all\.js$/.test(s)) { flush(); tags.push(tag(publish('engine', join(engineFiles().map(f => path.join(root, 'engine', f + '.js')))))); } else own.push(fileOf(rel, s));
     flush();
     return once(tags.join('\n') + '\n');
   });
@@ -108,15 +106,15 @@ if (SINGLE) {
 const rel0 = path.relative(out, root);
 if (rel0 === '' || !rel0.startsWith('..')) throw new Error('Refusing to build into ' + out + ': it is the repository or contains it');
 fs.rmSync(out, { recursive: true, force: true });
-// The offline copy (v2/engine/offline/): every published page registers /sw.js, which saves the whole library on the
+// The offline copy (engine/offline/): every published page registers /sw.js, which saves the whole library on the
 // device so each game opens with no internet; the library also links its web-app manifest.
-const OFFLINE = path.join(SOURCE, 'engine', 'offline');
+const OFFLINE = path.join(root, 'engine', 'offline');
 const registerJs = fs.readFileSync(path.join(OFFLINE, 'register.js'), 'utf8');
 const menuJs = fs.readFileSync(path.join(OFFLINE, 'menu.js'), 'utf8');          // the library's one menu
-const profilesJs = fs.readFileSync(path.join(SOURCE, 'engine', 'profiles.js'), 'utf8');          // who is playing: in the engine for the games, pasted into the shelf
+const profilesJs = fs.readFileSync(path.join(root, 'engine', 'profiles.js'), 'utf8');          // who is playing: in the engine for the games, pasted into the shelf
 const shelfJs = fs.readFileSync(path.join(OFFLINE, 'profiles-shelf.js'), 'utf8');          // and its buttons, on the shelf
 const panelJs = fs.readFileSync(path.join(OFFLINE, 'sync-panel.js'), 'utf8');          // and syncing, in its menu
-const syncJs = fs.readFileSync(path.join(SOURCE, 'engine', 'sync', 'client.js'), 'utf8');          // save syncing between devices (v2/engine/sync/)
+const syncJs = fs.readFileSync(path.join(root, 'engine', 'sync', 'client.js'), 'utf8');          // save syncing between devices (engine/sync/)
 const upTo = rel => '../'.repeat(rel.split(path.sep).length - 1) || './';
 const OFFLINE_PAGE = path.join('offline', 'index.html');          // the old address of offline play and syncing: it sends its links on to the library's menu
 const offlineTag = rel => (rel === LIBRARY ? '<script data-from="engine/profiles.js">\n' + profilesJs + '</script>\n' : '') + '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + (rel === LIBRARY)) + '</script>\n'
@@ -152,7 +150,7 @@ for (const [from, to] of MOVED) {
 }
 // always ask the server whether a page has changed (cheap: it answers "unchanged" when it has not), so reopening the app after a deploy shows the new version instead of an old cached copy
 // (what is in files/ never changes under its name, so that is kept for good; "! Cache-Control" takes the first rule's value off them.
-// A missing one is answered by the Worker, v2/engine/sync/worker.js, which makes sure that answer is not kept)
+// A missing one is answered by the Worker, engine/sync/worker.js, which makes sure that answer is not kept)
 fs.writeFileSync(path.join(out, '_headers'), '/*\n  Cache-Control: no-cache\n/files/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n');
 // shared icons (Favorites / Home Screen) are published in assets/, the same place they sit in the repo; pages link to them, but still work without them
 const assets = path.join(root, 'assets');

@@ -1,0 +1,172 @@
+# Dig Dig BOOM! in v2
+
+Rebuilt on the full engine (December 2026). The rules, the cards and the computer opponents started as the old game's scripts
+(`data.js`, `cards.js` = the old script "engine", `dig.js`, `board.js`, `run.js`, `ai.js`), apart from the one fix below. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
+`game.js` is the old screen's taps as engine moves (each does what the old tap did, in the same order); `pieces.js` is the box and the table.
+
+## The same as the old version
+
+- You against the three computer opponents (Easy, Medium and Hard) at once, four rounds, one Leaderboard, one Booster Deck. They dig on
+  their own clocks at a person's pace (the old `DDB.ai.pace`, with Hard quickest), whether or not you tap; once your Dig is over, Fast
+  forward makes them quick, and it stops with a note if one of them takes the lead from you in the final round.
+- The final round waits until you have read its note (the opponents too). Careful! comes up once a Dig when the next card could put you out.
+  What a card lets you look at (Scan, Old Map and the rest) comes up as a pop-up of those cards.
+- Undo is the game's own: one step of your Dig, and the opponents keep going.
+  The die is put back as it was, so a roll comes out the same.
+- The two-player game (Duel): two people, each digging their own Mine at the same time; a round begins when both are ready and ends
+  when both go on.
+- A game the earlier v2 page saved (`tl2-dig-dig-boom-solo.save.v1`) comes over the first time the new page opens, and its opponents dig on.
+
+## Changed from the old version
+
+- **Fix (Patrick said yes, Dec 12):** in the last round nobody can bank, so a Mine that only goes round in a loop could never reach a
+  Monster, and the round never ended. After 40 cards in a row with no Monster in the last round, the Dig now ends and keeps its number,
+  as a bank would. It applies to you and the computer opponents alike (tests: seeds 16 and 66, and a lone Boomerang built on purpose).
+
+- **The same limit for a Mine that nothing can beat (Claude's overnight review, December 31, 2026; Patrick has not ruled on it):** in the last
+  round a Dig also ends, with its number kept, once it has beaten **40 Gauntlet Monsters** (`rules.endless.gauntlet` in `data.js`, beside the 40
+  cards). The rule above did not cover it: there Monsters do keep coming, and two players who defeat every one of them overtook each other for
+  ever (seed 368 of the fairness tool: both past 900). The first to get there holds the better spot, so there is a winner. Tests: seed 368 and
+  two such Mines built on purpose.
+
+## Its table
+
+`table.js` lays Patrick's v1 screens out from the engine's parts (`engine/scene.js`), since December 26, 2026; `theme.js` holds their sizes and colours, `art.js` the drawings and `show.js` what the Leaderboard has to tell. Nothing in this game draws a page of its own. (The few hours it spent on another layout of the engine's table are in `docs/archive/first-v2-screens-2026-12.md`.)
+
+- As in v1: the main menu with the drill digging under the title, New game (the computer opponents or two players), Teach me how to
+  play, How to play, Settings, The cards, Best game (once there is one) and Playtest as buttons on the main menu, the tally after a bank (Treasure, Monsters, the Escape Bonus die, the
+  thermometer), the pack torn open, the cards to keep and the Starter Kit (tap or drag onto a place), the table, the little Leaderboard at
+  the top and the big one, the Leaderboard played back after each round, the final round's note, the end with a tab for each round, v1's
+  tips and notes, and the two-player game (one seat on each side of the iPad, the Leaderboard and ☰ in the middle, one Escape Bonus die).
+- A seat is drawn from its player's run in the engine's game (`viewFor`'s `old`, read back into the rules' own objects) and from its own values
+  (`t.v.s[seat]`); two seats are the same screen twice. How big the cards may be follows from the room they really have (`t.measure`), and the
+  words on a card from trying them out (`t.ruler`).
+- Every step is an engine move (the moves above, plus `gset`, v1's Grit button that goes back to none after the most, and `movekit` /
+  `movekeep`, a card dragged onto a place).
+- The computer opponents run on the engine's clocks; the clocks stand still while the screen does (the menu, How to play, a tip, a note), as v1's did.
+- Undo (in the ☰ menu, one step of your Dig) is the engine's. The menu also has the engine's rows (Play with others, Report a problem). With two players the
+  menu has an Undo for each (`undoRow: false`: the engine adds none).
+- Two players: each digs once they have read the final round's note (v1).
+- Playtest stays on the front screen, played there as in v1: it is not a game the engine keeps.
+- Kept on this device under v2's own keys (`tl2-dig-dig-boom-look-…`): your best game, your Playtest bests, the two players' names, the
+  tips you have seen and Teach me how to play. The first time, v1's are copied over (v1's keys are only read).
+
+What differs from the screen before it (December 21 to 26):
+- Two players on a sideways iPad each see their half the right way round and whole; it lay turned the wrong way and was cut off.
+- The words on a few cards break elsewhere (Matter Inverter, Workbench, Rage Potion), so none is cut off and the last full stop is there.
+- The first tip about packs points at the pack. A card that slides in the seat across the table comes from the right side.
+- Online, each player's own device shows one seat with ☰ and the Leaderboard.
+- After a note over the Leaderboard's replay is closed, the replay waits its full beat before it goes on.
+- A Playtest you left is still there after a look at New game.
+- The cards: the cards fill the width (three across on an upright iPad, two on an iPhone), with no empty strip on the right (Claude's overnight review, December 31, 2026).
+
+**An iPhone held upright** (Claude's overnight review, December 31, 2026): the end of `theme.js` (`max-width: 520px`) lays the Drill's three tracks
+over the full width with the Monsters' damage in one row under them (the tracks were squeezed into a few pixels), keeps the Bank on the right,
+puts Use all and Take side by side so that nothing grows over the cards, and makes BOOM!, the Leaderboard's buttons and the final round's
+rules fit. The iPad's layout is untouched.
+
+On an iPhone the tally after a bank stands the sum on one line over the pack and the ladder; it ran off both sides, and the pack could hardly be tapped.
+
+**Rolling again** (Claude's overnight review, December 31, 2026) is one short line over the Grit; its Extra Roll sign was as big as a card, pushed Tap to roll under the Bank on an iPad and the cards over the Drill on an iPhone.
+
+### Different from v1
+
+- The Escape Bonus is rolled by the engine as the round ends; the tally still shows it when its die lands.
+- The die is the engine's solid ten-sided die (Patrick, December 28, 2026): tap Tap to roll, or fling the die on it. The result, the cards it lights up and the damage appear once it lies still (`inAir` in `table.js`); in a two-player game each side's die rolls on its own. The Escape Bonus die is thrown too.
+- A game is saved by the engine (one game, solo or two players). A reload goes straight back to the step your game is at (the Prep screen,
+  your Dig, the end; `reload: 'table'`), not to a Leaderboard playback that was showing; a fresh visit shows Continue on the front screen.
+
+- Two players: while the Escape Bonus die rolled after round 3, both Digs read "In the lead! Everyone else is out" (the round had already gone up to 4). A Dig's result is now read from that Dig (Claude's overnight review, December 31, 2026).
+
+## December 22: the table camera, Playtest kept, two players on a sideways iPad
+
+- One table, each thing always in its own spot (Patrick, December 27, 2026): from left to right the Booster Packs (the tally, the pack, the
+  cards to keep), your Starter Kit, your Mine, the Leaderboard. Within a round every step is a slide to the right; the next round is one
+  sweep all the way back left, past the Mine and the Starter Kit as you left them. The main menu and the end are the table from above:
+  Start and Continue come down to where you are, Main menu and the last Leaderboard go up until all four are in view (a spot you
+  haven't been to yet shows its name). On the main menu, New game is to the right, Playtest to the left. In the
+  two-player game each seat has its own camera, on the same path.
+- A Playtest Dig is kept through a reload, as in v1: a reload puts you straight back in it, a fresh visit shows Continue. Starting a
+  Playtest replaces a game in progress, as its button says, and a new game replaces a Playtest you left.
+- Two players on a sideways iPad: the seats sit side by side, each turned to face its own short end, with the Leaderboard and ☰ in a
+  strip between them (v1 asked you to turn the iPad upright). Upright it is v1's layout.
+
+## Pieces for Tabletop Simulator (SPEC 3.8)
+
+- `pieces.js`: every card in `DDB.cards` at 2.5 × 3.5 in (63.5 × 88.9 mm). Each player digs their own Mine, so the box holds one Starting
+  deck per seat the app plays (4: you and three computer opponents); `startingCopies(id, seat)` lists seat k's copies. The Booster Deck is
+  shared. The four Gauntlet Monsters (damage 8 to 11) are their own deck; on the screen a Gauntlet Monster past 11 is the last one with its
+  damage as its copy. One d10.
+- Faces follow the Top Tab design's colours and layout, with plain text. A Geode's gem comes from its copy number (on the screen a card's
+  copy is its own number, so the gems vary).
+- Table: the Booster Deck, the Gauntlet pile, the die, each player's Mine, cards in play and discard, and the screen's zones.
+- Engine parts (SPEC 3.9), counts and tracks from `DDB.rules` and `DDB.run`: a Drill for each seat (Health 0 to 10, Extra Rolls 0 to 5,
+  Grit 0 to 6), 44 damage markers, the Leaderboard 0 to 10 with a best-dig chip and a live marker per player, the Crown and its tracker,
+  the Round tracker 1 to 4 with each round's Starter Kit size, 12 gems.
+- Questions for Patrick: how many players the box is for (4 now, as the app plays), and the Grit track: `rules.caps` says 6, a comment
+  and the README say 3.
+
+## Bugs found in the old version
+
+- **The last round can freeze (fixed in v2).** See the fix above; also in `games/dig-dig-boom/history/QUESTIONS.md`.
+
+## Settings (2026-12-25)
+
+Settings is the engine's screen; Reset game data covers the game in progress, your best game, tips and player names. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
+
+## Decisions from version 1 that still hold
+
+- **A card's text is its rules**: what a card does comes from its words through the phrase book in `data.js`, never from a table for each card.
+- The cards are v2.7.1, imported once from Patrick's sheet; the game never reads the sheet.
+- The layout was designed for a sideways iPad and scales down on shorter screens (`DDB.screen.designHeight`). Inside it use `VW()`, `VH()` and `rr(el)`, not `innerWidth`, `innerHeight` or `getBoundingClientRect`.
+- Open rules questions: `games/dig-dig-boom/history/QUESTIONS.md`. How the opponents think and the balance studies: `history/AI.md`, `history/BALANCE.md` and `history/GRIT-EXPERIMENT.md`.
+
+## Card types: Power is its own type (Patrick, December 31, 2026)
+
+"Cards that require you to roll a certain number should be called power cards and be a different card type than ongoing cards, because it just makes it crystal clear at a glance." The 33 Ongoing cards with a number (the Pet too) are **Power** cards now, green with a fist.
+
+- **One type only:** "no power cards would not count as ongoing cards … every card would be one of a very small number of card types." The four Single-Use cards with a number (Beating Heart, Fletching Tools, Rage Potion, Steroids) stay Single-Use: you discard them. Their number works the same.
+- **Power is what you rolled, with every bonus** (the wording was left to Claude). Cards, tips and the screen say "your power" where they said "your result"; the code still says `result`. "Roll" is the die itself: "+1 to your rolls", "When you roll 1-2" and Luck Potion's "If your roll was 5+" look at that.
+- **Cards about untapping, tapping and cloning say Power cards:** Encore Parrot, Refresh Elixir, Wake-Up Rooster, Battery Beetle, Cloning Machine. So Encore Parrot and Refresh Elixir no longer wake a used Wake-Up Rooster, which is an Ongoing card.
+- **Rebalanced, because far fewer cards are Ongoing now** ("We would rebalance other cards to accommodate that"). In simulated Digs a player had about 2 cards in play that counted, and has about 0.5 now. The new numbers give about the same on average: Tool Shed +1 Grit for each → **+1 Grit, and +2 for each**; Patch-Up +2 Health for each → **+2 Health, and +4 for each**; Crystal Ball looks at **5** cards (3); Scrap Dealer **+3** Grit each (2); Last Stand **+2** Extra Rolls each (1). Salvage Yard and Duct Tape keep their words and find Ongoing cards only. The sheet has not been changed.
+- **Still open: what stops a stack of roll bonuses from beating everything for ever.** Patrick: "It's important that you should be able to roll something that can always defeat a monster" and "I want to make it so that there's a 20% chance that you beat a monster, even if they would make you go boom." Damage + 5 to defeat fails that: from 6 damage on, no bare roll is enough. Claude's advice (not decided): keep the flat 9, and rework the cards whose bonus never runs out. Giant Slayer, Monster Scope and Depth Gauge are strongest in the Gauntlet, and Flywheel keeps its +3 there. In a simple model of flat 9, always +3 survives about 6 Monsters, +6 about 11, and +8 never stops.
+
+## Cards that now do what they say (Claude's overnight review, December 31, 2026)
+
+Every card's words were read against its code, and the suspicious ones played in a Mine built for them. No card's words or numbers changed; these did something else than they say (tests: "what cards say is what they do"):
+
+- **Magpie doing Sneak Attack** in the middle of a battle stood every used card up again, Magpie too, so one battle could dig and defeat a whole Mine. The battle goes on now, and used cards stay down.
+- **Magpie doing Pet Treat** changed the Pet for the battle going on, not "your next Monster". **Magpie doing Wrench Rat**: "+2 to your next roll" missed an Extra Roll in the same battle. **Magpie doing Scrap Heap** counted Magpie as an Immediate card.
+- **Sneak Attack** stopped after one card when that was the Cloning Machine: it digs both, then the Machine is placed.
+- **Old Map, Stink Bomb, Crystal Ball, Fuzzy Radar**: cards you had already seen on top of your Mine went face down again.
+- **Recycler** gives its Grit for a Comeback Kit too (it is discarded, then goes under the Mine).
+- **Time Turner** and **Good Fortune** let you choose which Immediate cards come back from your discard pile (they always took the top ones). With no real choice they work at once, as before.
+- A Cloning Machine that turns up in the middle of a battle (Magpie doing Crystal Ball, say) asks for its place there and then.
+
+## A card that does nothing says so (Claude's overnight review, December 31, 2026)
+
+- A card that finds nothing to do wears "No effect" above it, and the line beside it gives the reason until the next card: Dynamo dug from the Mine ("It only works from your Starter Kit"), Med Kit at full
+  Health, Echo or Rewind Tape with no Immediate card yet, Wrecking Ball after your first Monster, Bounty Poster in the last round. A Power card used for nothing in a battle wears it too. No rule or card text changed.
+- One mechanism for every card: `doing` in `dig.js` compares the Dig before and after; whatever finds nothing to do names its reason with `why`. A new card effect that can come to nothing calls `why` too.
+  The reasons are kept in `st.idle` until the next card is dug. The recorded games were made again for that note alone: with it switched off they play out exactly as before.
+
+## Teach me how to play: what was missing (Claude's overnight review, December 31, 2026)
+
+Read as somebody who never played: nothing said what the Starter Kit is (the first card you keep is not in it until you tap it), nor that a Monster's damage comes off your Health and 0 is BOOM. There is a tip for the Kit now, the Monster tip says it, and while you are learning the final round's rules (nobody banks) are open at once instead of behind a button.
+
+## To consider when revising
+
+Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring them up when he next revises this game, and change nothing before that. From computers playing each other (`node tools/balance.js dig-dig-boom`), so people may fare differently.
+
+How strong the opponents are (Claude's overnight review, December 31, 2026; 209 games on their real clocks): Hard won 42%, Medium 29%, Easy 11%, and a simple sensible player (any card, bank when Health is low or just ahead) 17%; an even share is 25%.
+After your own Dig the last of them needs about 0 to 13 seconds more in half the rounds and about 35 in one of ten, and To Leaderboard never waits for them. Left as they are.
+
+Nothing is on the list now: the endless final round was settled on December 31, 2026 (see "Changed from the old version").
+
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: dirt, rock and tools. A Monster comes up lower the more damage it does, the BOOM! is the heaviest sound in the library, and on the Leaderboard the others' Digs are heard from across the table. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.
+
+## Play online
+
+- **Play online** (Patrick, December 27, 2026) is under New game: the two-player game, each on their own device. There each seat has the whole screen, laid out as against the computer, and no name in the corner.
