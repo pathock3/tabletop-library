@@ -40,7 +40,7 @@ Why this way:
 
 **Kinds, tags and orders** (`engine/offline/shelves.js`; Patrick, December 31, 2026: "the library needs ways to filter out names and to sort names"). Four headings, each over as many wooden shelves as its games fill, and shown only when it has some: Patrick's Picks, More Games (called Games while no Picks stand above it: "More Games. That doesn't really make sense"), Mini Games, Works in Progress. One row of tags under the top, one of them on at a time. The sort is at the top left, on a phone the first in the row: his order, A to Z, Newest first, Not played first; it goes for each heading by itself, so works in progress stay last. The sort is kept for each profile (`tl2-library-sort`), the tag until the app is closed. In `LIBRARY`:
 
-- `picks` and `order` are lists of game ids, **empty until Patrick has chosen them**: then the Picks shelf and Patrick's order are there by themselves, and his order is what everybody starts with. Don't fill them in for him.
+- `picks` and `order` are lists of game ids, and **only Patrick chooses them**. His Picks are Dig Dig BOOM!, Pokémon Roll! and Torn Treasure ("Just those three for now", December 31, 2026). `order` is still empty; once it is filled in, his order is there to choose and is what everybody starts with.
 - Each game has `shelf` ('more', 'mini' or 'progress'), `tags` (three at most; a tag is for three games or more, and Cards is for games that are about the cards) and `added`.
 - Set aside until he asks: a public tier list ("D" tells people not to bother), solo, co-op and online as tags (nearly every game has them), Mini Roll & Writes as five boxes.
 - The headings are drawn as shapes, like the name on the top: after changing one, `node tools/bookcase.js --words`.
