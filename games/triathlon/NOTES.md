@@ -1,6 +1,6 @@
 # Triathlon
 
-Emily and Patrick's deck-building race (rules: the "Triathlon rules" doc on Patrick's Drive, May 2018, with its September and playtest notes). New in v2; there is no older version.
+Emily and Patrick's deck-building race (rules: the "Triathlon rules" doc on Patrick's Drive, May 2018, with its September and playtest notes). Built new for this library, so there are no original screens to match.
 
 ## Waiting for the cards
 

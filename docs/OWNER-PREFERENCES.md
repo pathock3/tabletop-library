@@ -1,6 +1,6 @@
 # How Patrick wants games to look, feel and teach
 
-Read this before changing anything a player sees. It comes from feedback he has repeated across many games, so building to it saves him asking twice. For a game moved from version 1, his layout already does most of it: keep it.
+Read this before changing anything a player sees. It comes from feedback he has repeated across many games, so building to it saves him asking twice. For a game that has the layout he made for it, that layout already does most of it: keep it.
 
 ## Asked for again and again
 

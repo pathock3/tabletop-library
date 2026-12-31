@@ -1,12 +1,12 @@
-# Stackjack in v2
+# Stackjack
 
 Moved onto the engine on December 23, 2026 (roadmap step 3); its table is the engine's own since December 26, 2026, in the same layout.
 
 ## How it is built
 
-- `data.js`, `rules.js` and `ai.js`: the old game's data, rules (its `Engine` script) and computer players (its `AI` script). `data.js` and `rules.js` carry Patrick's playtest changes (below). They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
+- `data.js`, `rules.js` and `ai.js`: the original game's data, rules (its `Engine` script) and computer players (its `AI` script). `data.js` and `rules.js` carry Patrick's playtest changes (below). Since December 25, 2026 they are this game's own files: change them directly (every difference from the original up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
 - `table.js` lays the screens out from the engine's parts (`engine/scene.js`) and `theme.js` holds their sizes and colours: nothing in this game draws a page of its own. The computer players' next move is the table's `cue` (online, only the host's screen plays them). A card drawn flies in from its deck, and a chip slides to its new space (`motion`). The Undo buttons sit at the top right, left of ☰ Menu.
-- `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state. The old rules keep one object per card and share it between the card list, the decks and the lines; every copy through JSON (each move, each save) splits them, so `decode` joins them up again.
+- `game.js`: the original rules wrapped in `TL.defineGame`. The state is the original game's own state. The original rules keep one object per card and share it between the card list, the decks and the lines; every copy through JSON (each move, each save) splits them, so `decode` joins them up again.
 - `pieces.js`: each player's nine number cards, the wild cards (two of each), score chips and the score track, for Tabletop Simulator.
 - `tests/game.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
@@ -14,20 +14,20 @@ Moved onto the engine on December 23, 2026 (roadmap step 3); its table is the en
 
 Everything you see and tap: the main menu with its fan of cards and chips, the table with your line and the other players', the cards and decks to look at, the leaderboard chips that slide, the round results, the draft, the end with each round's points, How to Play, the tips, the log and Settings. The tips you have seen come along once.
 
-## What differs from v1
+## What differs from the original
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move (Continue).
 - What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): no computer player's move, card drawn, look into a deck or end of a round.
 - The menu also has the engine's rows: Play with others, Report a problem.
-- A game in progress saved by the old page is not carried over (it would start fresh here).
+- A game in progress saved by the original page is not carried over (it would start fresh here).
 
 ## Known limits
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (a whole game against the three computer players, and random taps).
 
-## Bugs found in the old version
+## Bugs found in the original game
 
-- The old page saves a game as JSON and loads it back as it is (Continue). That splits each card's shared object in two, so after a Continue a card's change (who holds it) may not show everywhere it should. v2 joins them up again on every load; the old page is left as it is.
+- The original page saves a game as JSON and loads it back as it is (Continue). That splits each card's shared object in two, so after a Continue a card's change (who holds it) may not show everywhere it should. This game joins them up again on every load.
 
 ## Patrick's playtest changes (Dec 24)
 
@@ -35,7 +35,7 @@ His notes: the computers played far too fast and always held the tiebreaker; few
 
 - **Turns go around the table.** On your turn you hit or pass (or Double Down); a card's once-per-round ability doesn't end your turn. The round's first player starts. Only the player whose turn it is can act; their panel is lit in their own colour and the line under the table says whose turn it is.
 - **Points:** 4/3/2/1 for four players (the game always seats four), and a bust scores 0 (Side Bet still adds 1 when another player busted too). Other counts the same way: first scores as many points as there are players, down to 1 for last (2 players 2/1, 3 players 3/2/1, 5 players 5/4/3/2/1, 6 players 6/5/4/3/2/1). Patrick first asked for 3/2/1/0, then changed it to this the same morning.
-- **Three cards to start (Patrick, Dec 25):** each round everyone starts with three cards face up in their line (v1: two). Settled here: as with v1's two, only the last card dealt counts as drawn, so its "when drawn" ability runs and the first two are simply dealt; a deck shorter than three deals what it has. A deal that busts gets the usual bust check (a trick to save it, if you have one): in simulated games about 1 deal in 1,000.
+- **Three cards to start (Patrick, Dec 25):** each round everyone starts with three cards face up in their line (the original: two). Settled here: as with the original's two, only the last card dealt counts as drawn, so its "when drawn" ability runs and the first two are simply dealt; a deck shorter than three deals what it has. A deal that busts gets the usual bust check (a trick to save it, if you have one): in simulated games about 1 deal in 1,000.
 - **Starting deck:** one each of 1 to 8 (8 cards; Patrick, Dec 25). It was two each of 1 to 5 on Dec 24, and 1 to 9 in v1.
 - **Land on exactly 21** (13 in a quick game): points that would take you past it aren't scored, and the round results say so ("+3 would pass 21").
 - **The draft:** a row of one wildcard per player; everyone takes one, fewest points first; then a fresh row, and everyone takes another.
@@ -68,7 +68,7 @@ Settings is the engine's screen, with Show every tip again. The rows and the par
 
 ## Earlier rulings
 
-What was settled in version 1 is in `games/stackjack/history/DECISIONS.md`. Where this file says something newer, this file wins.
+What was settled before the move to the engine is in `games/stackjack/history/DECISIONS.md`. Where this file says something newer, this file wins.
 
 ## Several people at one iPad (December 31, 2026)
 

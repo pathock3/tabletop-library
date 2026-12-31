@@ -2,9 +2,9 @@
    Torn Treasure on the engine (roadmap step 2). The table, the hex board, the tiles, taps, the menu, the new-game
    screen, tips, sounds, the end screen, Undo, online play and watching are the engine's. This file is the rules,
    on the engine's zones (a hex grid zone of face-down tiles; peeks are private, flips public) and turns, with every
-   number from GAME_DATA (data.js: the old game's data block, byte for byte).
-   The rules are the old version's exactly: the same seed lays the same board and rolls the same first player.
-   The computer opponents are the old game's own (bots.js, byte for byte); what each one remembers is kept in the
+   number from GAME_DATA (data.js: the original game's data block, byte for byte).
+   The rules are the original game's exactly: the same seed lays the same board and rolls the same first player.
+   The computer opponents are the original game's own (bots.js, byte for byte); what each one remembers is kept in the
    state (s.minds), so it saves, undoes and goes online with the game, and it learns only what its seat saw.
    ===================================================================== */
 (function (root) {
@@ -15,7 +15,7 @@
   const kindId = t => (t.gem ? 'gem-map-' : 'map-') + t.value;
   const BOT_LEVEL = { easy: 'beginner', medium: 'normal', hard: 'master' };          // the computer levels: the campaign's three steps of opponent
 
-  // ---------------- the old game's random numbers (its bots keep their own generator, saved with them) ----------------
+  // ---------------- the original game's random numbers (its bots keep their own generator, saved with them) ----------------
   function mulberry32(seed) {
     let a = seed >>> 0;
     const next = function () {
@@ -29,7 +29,7 @@
     return next;
   }
 
-  // ---------------- the board: the old game's shapes, spaces in reading order ----------------
+  // ---------------- the board: the original game's shapes, spaces in reading order ----------------
   function buildBoard(shapeId) {
     const sh = D.shapes[shapeId], keep = new Set(), key = (x, y, z) => x + ',' + y + ',' + z;
     if (sh.triangle) { for (let x = 0; x < sh.triangle; x++) for (let z = 0; x + z < sh.triangle; z++) keep.add(key(x, -x - z, z)); }
@@ -53,12 +53,12 @@
   const unmatched = (s, tid) => tid >= 0 && tid < s.tiles.length && !matched(s, tid);
   const unmatchedIds = s => s.tiles.map((t, i) => i).filter(i => !matched(s, i));
   const hiddenOthers = s => unmatchedIds(s).filter(i => !s.t.revealed.includes(i) && i !== s.t.T);
-  const cellOfTid = (s, tid) => s.cells[tid];                                // tid i lies on space i (the old game's layout)
+  const cellOfTid = (s, tid) => s.cells[tid];                                // tid i lies on space i (the original game's layout)
   const target = (s, tid) => 'cell:dig-site:' + cellOfTid(s, tid);
   const cur = s => s.players[s.turn];
   const canBank = s => s.phase === 'action' && cur(s).sets.length > 0;
 
-  // ---------------- what each seat's computer brain learns (the old engine's events) ----------------
+  // ---------------- what each seat's computer brain learns (the original game's events) ----------------
   function brain(m, seat, level, campaign) {
     const lv = LEVELS[campaign !== null && campaign !== undefined ? campaign : levelIndexOf(BOT_LEVEL[level] || 'normal')];          // a campaign opponent plays as its level
     const rng = mulberry32(1); if (m.rngState !== null && m.rngState !== undefined) rng.setState(m.rngState);
@@ -147,7 +147,7 @@
     s.result = { ranking, winners, winner: winners.length === 1 ? winners[0] : undefined, standings: st };
   }
 
-  // ---------------- the old game's public view, for its computer opponents ----------------
+  // ---------------- the original game's public view, for its computer opponents ----------------
   function oldView(s, idx) {
     const L = levelOf(s), seen = new Map();
     for (const tid of s.t.revealed) seen.set(tid, tile(s, tid).value);
@@ -239,7 +239,7 @@
       const random = TL.random(s);
       s.board = buildBoard(L.shape);
       s.cells = s.board.map(cellKey);
-      // the tiles, shuffled as the old game shuffles them
+      // the tiles, shuffled as the original game shuffles them
       let values = [];
       for (const t of L.tokens) for (let i = 0; i < t.count; i++) values.push({ value: t.value, gem: !!t.gem });
       if (values.length !== s.cells.length) throw new Error(L.id + ': ' + values.length + ' tiles for ' + s.cells.length + ' spaces');
@@ -259,7 +259,7 @@
       s.firstPlayer = s.players.reduce((b, p, i) => (p.roll > s.players[b].roll ? i : b), 0);
       TL.turns.start(s, n, { first: s.firstPlayer });
       s.t = { T: null, F: null, F2: null, revealed: [], peeked: null }; s.phase = 'action';
-      // a brain for every seat (only a computer seat uses its own), each with the generator the old game gave its bots
+      // a brain for every seat (only a computer seat uses its own), each with the generator the original game gave its bots
       const rng0 = mulberry32((o.seed || 1) * 7919 + 13);
       const bots = o.players ? o.players.map(p => p.kind === 'bot') : Array(n).fill(true);
       for (let i = 0; i < n; i++) {
@@ -288,7 +288,7 @@
     },
 
     moves: {
-      // the old game's own moves (the computer opponents make these)
+      // the original game's own moves (the computer opponents make these)
       peek: withMind((s, a) => peek(s, a.tid | 0)),
       flipOther: withMind((s, a) => flipOther(s, a.tid | 0)),
       flipOwn: withMind(s => flipOwn(s)),
@@ -318,15 +318,15 @@
       return out;
     },
     bots: { easy: botFor('easy'), medium: botFor('medium'), hard: botFor('hard') },
-    // the old screen's pace for a computer's turn: its peek at once (a turn that is only digging shows the table first), then each move after the one before
-    // (and once its turn is played out it stays on the table at once: the end of its turn waits for a tap on the old screen)
+    // the original screen's pace for a computer's turn: its peek at once (a turn that is only digging shows the table first), then each move after the one before
+    // (and once its turn is played out it stays on the table at once: the end of its turn waits for a tap on the original screen)
     botWait(s, seat, level) {
       const mv = botFor(level)(Game.viewFor(s, seat), seat);
       if (!mv || mv.move === 'endTurn') return 0;
       if (s.phase === 'action') return mv.move === 'bank' ? 700 : 0;
       return s.phase === 'peeked' ? D.pace.peek : D.pace.flip;
     },
-    table: TornTreasureTable,          // (its table in Patrick's v1 layout: table.js, theme.js)
+    table: TornTreasureTable,          // (its table in Patrick's original layout: table.js, theme.js)
     check(s) {
       const all = Z.all(s);
       if (all.length !== s.tiles.length || new Set(all).size !== all.length) return 'a tile is lost or doubled';
@@ -387,11 +387,11 @@
       return { title, lines };
     },
 
-    // a game kept by the earlier v2 page (the old screen on the toolkit) is carried over once: same board, same seats, same opponents' memories
+    // a game saved by the page this game had earlier in December 2026 (the original screen on the toolkit) is carried over once: same board, same seats, same opponents' memories
     importSave: { key: ['save-pass', 'save-campaign'], convert: text => fromOld(JSON.parse(text)) },
   });
 
-  // ---------------- the earlier v2 save (the old game's Engine.serialize, its bots' memories and its seats) ----------------
+  // ---------------- the save from earlier in December 2026 (the original game's Engine.serialize, its bots' memories and its seats) ----------------
   function fromOld(sv) {
     if (!sv || !sv.game || !Array.isArray(sv.bots)) throw new Error('not an earlier Torn Treasure save');
     const g = sv.game, level = sv.mode === 'campaign' ? sv.levelIdx | 0 : Number.isInteger(sv.boardLevel) ? sv.boardLevel : levelIndexOf('challenging');

@@ -1,4 +1,4 @@
-/* Dig Dig BOOM!: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* Dig Dig BOOM!: the cards and every number of the rules. It started as the original game's script and is this game's own file now, so change it here. */
 const DDB = {
   title: 'Dig Dig BOOM!',
   // The cards, imported once from the owner's "v2.7.1 Cards" tab and kept here: the game never reads the sheet while it runs (no network, no saved copy).

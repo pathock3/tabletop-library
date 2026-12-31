@@ -1,5 +1,5 @@
-// Dig Dig BOOM! rebuilt on the engine: the old game's rules and computer opponents under the engine's table (whole recorded games), the opponents
-// digging on their own clocks, the game's own Undo, earlier v2 saves, whole games for one player and for two, and the freeze fix.
+// Dig Dig BOOM! rebuilt on the engine: the original game's rules and computer opponents under the engine's table (whole recorded games), the opponents
+// digging on their own clocks, the game's own Undo, saves from earlier in December 2026, whole games for one player and for two, and the freeze fix.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('vm');
@@ -49,7 +49,7 @@ test('whole games against the three computer opponents end, with a winner (seeds
 });
 
 // The freeze, built on purpose: the final round, and a Mine that is a lone Boomerang (it slides itself back in, so no Monster ever comes).
-// The old game could never end that round; here the Dig ends after 40 cards, for you and for a computer opponent alike.
+// The original game could never end that round; here the Dig ends after 40 cards, for you and for a computer opponent alike.
 test('the final round no longer freezes on a Mine that only goes round in a loop (you, and a computer opponent)', () => {
   let s = dig(toDig(5, true), { t: 'finalok' });
   const boom = L.Engine.cards().find(c => c.name === 'Boomerang');
@@ -187,7 +187,7 @@ test('every move offered is one the game takes, and moves that are not yours or 
   assert.equal(TL.apply(G, s, 0, { move: 'dig', args: { t: 'nonsense' } }).ok, false);
 });
 
-test('a game the earlier v2 page saved carries over into the engine, and goes on with the opponents\' clocks', () => {
+test('a game saved earlier in December 2026 carries over into the engine, and goes on with the opponents\' clocks', () => {
   const m = Match.start(L.Engine.cards(), { seed: 44, bots: D.ai.opponents });
   Match.openPack(m); const me = Match.human(m); L.Run.toggleKeep(me, me.prep.offer[0].uid); L.Run.confirmKeep(me); Match.beginRound(m);
   for (let k = 0; k < 3; k++) Match.aiStep(m, 'medium');
@@ -289,7 +289,7 @@ test('its table, and the moves it makes', () => {
 });
 
 
-test('the two-player final round: each player digs once they have read the note (as v1)', () => {
+test('the two-player final round: each player digs once they have read the note (as the original)', () => {
   let s = TL.newGame(G, { seed: 9, seats: 2, names: ['Ann', 'Bo'] });
   for (const r of Object.values(s.m.runs)) { r.round = r.rounds; r.prep.kitMax = D.rules.kitSizes[r.rounds - 1]; }
   for (const seat of [0, 1]) {

@@ -1,6 +1,6 @@
 # Zombie Force 2: The Invasion
 
-Patrick's bridge-building card game with a standard deck, from his rulebook (a four-page PDF he sent on December 29, 2026: "Here's Zombie Force 2. Make this one as well."). New in v2; there is no older version.
+Patrick's bridge-building card game with a standard deck, from his rulebook (a four-page PDF he sent on December 29, 2026: "Here's Zombie Force 2. Make this one as well."). Built new for this library, so there are no original screens to match.
 
 ## How it is built
 

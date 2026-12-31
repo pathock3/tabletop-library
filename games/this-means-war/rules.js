@@ -1,4 +1,4 @@
-/* This Means WAR!: the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* This Means WAR!: the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // ---- THE RULES ENGINE: pure, no DOM. State is plain JSON (save/restore is JSON.stringify). Hidden information leaves only through viewFor. ----
 const Engine = (() => {
   const D = GAME_DATA, R = D.rules;

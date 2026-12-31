@@ -3,7 +3,7 @@
    dug row, the buttons, the computer players, Undo, online play and watching. This file is the rules, written on the
    engine's zones (modules/zones.js) and turns (modules/turns.js), with every number from GAME_DATA (data.js). The computer
    players are in bots.js.
-   The rules are the old version's exactly: the same seed deals the same deck, shuffles the same way at each refresh and
+   The rules are the original game's exactly: the same seed deals the same deck, shuffles the same way at each refresh and
    takes out the same boom, so a game plays out move for move as it did (tests/game.test.js plays thousands side by side).
    ===================================================================== */
 (function (root) {
@@ -91,7 +91,7 @@
     id: 'one-more', version: 2,
     title: D.title, tagline: `Push your luck to be the first to collect ${R.race.target} gems!`,
     credits: 'A game by Patrick Blim-Hockberger & Robert Warmka',
-    seats: { min: D.players.min, max: D.players.max, colours: ['Teal', 'Pink', 'Yellow', 'Blue', 'Purple', 'Green'] },          // the old game's gem colours, as Tabletop Simulator colours
+    seats: { min: D.players.min, max: D.players.max, colours: ['Teal', 'Pink', 'Yellow', 'Blue', 'Purple', 'Green'] },          // the original game's gem colours, as Tabletop Simulator colours
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'night', hidden: false,
     levels: D.levels,
@@ -126,7 +126,7 @@
       const s = { rng: o.seed, phase: 'turn', lastBoom: null, refreshes: 0, over: false, result: null, news: null, banked: 0 };
       Z.setup(s, Game, o.seats, null);                                     // the zones, from the layout
       s.zones.draw.items = []; s.zones.draw.shown = {};
-      const deck = TL.random(s).shuffle(Array.from({ length: TOTAL }, (_, n) => P.uidOf(n)));          // the old game's deal, card for card
+      const deck = TL.random(s).shuffle(Array.from({ length: TOTAL }, (_, n) => P.uidOf(n)));          // the original game's deal, card for card
       Z.add(s, 'draw', deck);
       // who starts: random (the rulebook), on its own generator so the deck is the same; a rematch seats by the last result
       const order = o.previous && o.previous.order && o.previous.order.length === o.seats ? rematchOrder(o.previous)
@@ -187,7 +187,7 @@
       return out;
     },
     bots: { easy: botFor('easy'), medium: botFor('medium'), hard: botFor('hard') },
-    // the computer's pace, as the v1 screen had it: a beat before its first card, slower as the risk grows, a beat before it banks,
+    // the computer's pace, as the original screen had it: a beat before its first card, slower as the risk grows, a beat before it banks,
     // and a boom clears itself after a moment
     botWait(s, seat, level) {
       const P = D.pace;
@@ -199,7 +199,7 @@
       const c = counts(s), pBoom = c.drawCount ? c.boomsInDraw / c.drawCount : 0, tension = Math.min(1, dug * pBoom * P.botTensionBy);
       return Math.round(P.botDraw * (1 + P.botTension * tension));
     },
-    table: OneMoreTable,          // (its table in Patrick's v1 layout: table.js, theme.js)
+    table: OneMoreTable,          // (its table in Patrick's original layout: table.js, theme.js)
     reload: 'table',
     rematch: true,          // (against the same opponent, a new game from the main menu seats by the last result too)
     check(s) {
@@ -249,12 +249,12 @@
       return { title, lines: [why].concat(r.ranking.map(x => `${r.winners.includes(x.seat) ? '👑 ' : ord(x.place) + ': '}${nm(x.seat)}, ${gemWord(x.score)}`), [(first === 'You' ? 'You go' : first + ' goes') + ' first next time.']) };
     },
 
-    // a game kept by the earlier v2 page (the old screen on the toolkit) is carried over once: same cards, same seats
+    // a game saved by the page this game had earlier in December 2026 (the original screen on the toolkit) is carried over once: same cards, same seats
     importSave: { key: 'save', convert: text => fromOld(JSON.parse(text)) },
   });
 
-  // ---------------- the earlier v2 save (the old game's Engine.serialize, plus its seats) ----------------
-  // The old engine numbered players in turn order; here a seat is a person, so old player k becomes seat k, in that order.
+  // ---------------- the save from earlier in December 2026 (the original game's Engine.serialize, plus its seats) ----------------
+  // The original game's engine numbered players in turn order; here a seat is a person, so old player k becomes seat k, in that order.
   function fromOld(sv) {
     if (!sv || sv.v2 !== 1 || !sv.game || !Array.isArray(sv.seats)) throw new Error('not an earlier One More… save');
     const g = sv.game, n = g.n, u = x => x.map(P.uidOf);

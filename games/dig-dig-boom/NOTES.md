@@ -1,10 +1,10 @@
-# Dig Dig BOOM! in v2
+# Dig Dig BOOM!
 
-Rebuilt on the full engine (December 2026). The rules, the cards and the computer opponents started as the old game's scripts
-(`data.js`, `cards.js` = the old script "engine", `dig.js`, `board.js`, `run.js`, `ai.js`), apart from the one fix below. They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
-`game.js` is the old screen's taps as engine moves (each does what the old tap did, in the same order); `pieces.js` is the box and the table.
+Rebuilt on the full engine (December 2026). The rules, the cards and the computer opponents started as the original game's scripts
+(`data.js`, `cards.js` = the original script "engine", `dig.js`, `board.js`, `run.js`, `ai.js`), apart from the one fix below. Since December 25, 2026 they are this game's own files: change them directly (every difference from the original up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
+`game.js` is the original screen's taps as engine moves (each does what the original tap did, in the same order); `pieces.js` is the box and the table.
 
-## The same as the old version
+## The same as the original
 
 - You against the three computer opponents (Easy, Medium and Hard) at once, four rounds, one Leaderboard, one Booster Deck. They dig on
   their own clocks at a person's pace (the old `DDB.ai.pace`, with Hard quickest), whether or not you tap; once your Dig is over, Fast
@@ -15,9 +15,9 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
   The die is put back as it was, so a roll comes out the same.
 - The two-player game (Duel): two people, each digging their own Mine at the same time; a round begins when both are ready and ends
   when both go on.
-- A game the earlier v2 page saved (`tl2-dig-dig-boom-solo.save.v1`) comes over the first time the new page opens, and its opponents dig on.
+- A game saved by the page this game had earlier in December 2026 (`tl2-dig-dig-boom-solo.save.v1`) comes over the first time the new page opens, and its opponents dig on.
 
-## Changed from the old version
+## Changed from the original
 
 - **Fix (Patrick said yes, Dec 12):** in the last round nobody can bank, so a Mine that only goes round in a loop could never reach a
   Monster, and the round never ended. After 40 cards in a row with no Monster in the last round, the Dig now ends and keeps its number,
@@ -31,25 +31,25 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
 
 ## Its table
 
-`table.js` lays Patrick's v1 screens out from the engine's parts (`engine/scene.js`), since December 26, 2026; `theme.js` holds their sizes and colours, `art.js` the drawings and `show.js` what the Leaderboard has to tell. Nothing in this game draws a page of its own. (The few hours it spent on another layout of the engine's table are in `docs/archive/first-v2-screens-2026-12.md`.)
+`table.js` lays Patrick's original screens out from the engine's parts (`engine/scene.js`), since December 26, 2026; `theme.js` holds their sizes and colours, `art.js` the drawings and `show.js` what the Leaderboard has to tell. Nothing in this game draws a page of its own. (The few hours it spent on another layout of the engine's table are in `docs/archive/first-v2-screens-2026-12.md`.)
 
-- As in v1: the main menu with the drill digging under the title, New game (the computer opponents or two players), Teach me how to
+- As in the original: the main menu with the drill digging under the title, New game (the computer opponents or two players), Teach me how to
   play, How to play, Settings, The cards, Best game (once there is one) and Playtest as buttons on the main menu, the tally after a bank (Treasure, Monsters, the Escape Bonus die, the
   thermometer), the pack torn open, the cards to keep and the Starter Kit (tap or drag onto a place), the table, the little Leaderboard at
-  the top and the big one, the Leaderboard played back after each round, the final round's note, the end with a tab for each round, v1's
+  the top and the big one, the Leaderboard played back after each round, the final round's note, the end with a tab for each round, the original's
   tips and notes, and the two-player game (one seat on each side of the iPad, the Leaderboard and ☰ in the middle, one Escape Bonus die).
 - A seat is drawn from its player's run in the engine's game (`viewFor`'s `old`, read back into the rules' own objects) and from its own values
   (`t.v.s[seat]`); two seats are the same screen twice. How big the cards may be follows from the room they really have (`t.measure`), and the
   words on a card from trying them out (`t.ruler`).
-- Every step is an engine move (the moves above, plus `gset`, v1's Grit button that goes back to none after the most, and `movekit` /
+- Every step is an engine move (the moves above, plus `gset`, the original's Grit button that goes back to none after the most, and `movekit` /
   `movekeep`, a card dragged onto a place).
-- The computer opponents run on the engine's clocks; the clocks stand still while the screen does (the menu, How to play, a tip, a note), as v1's did.
+- The computer opponents run on the engine's clocks; the clocks stand still while the screen does (the menu, How to play, a tip, a note), as the original's did.
 - Undo (in the ☰ menu, one step of your Dig) is the engine's. The menu also has the engine's rows (Play with others, Report a problem). With two players the
   menu has an Undo for each (`undoRow: false`: the engine adds none).
-- Two players: each digs once they have read the final round's note (v1).
-- Playtest stays on the front screen, played there as in v1: it is not a game the engine keeps.
-- Kept on this device under v2's own keys (`tl2-dig-dig-boom-look-…`): your best game, your Playtest bests, the two players' names, the
-  tips you have seen and Teach me how to play. The first time, v1's are copied over (v1's keys are only read).
+- Two players: each digs once they have read the final round's note (as in the original).
+- Playtest stays on the front screen, played there as in the original: it is not a game the engine keeps.
+- Kept on this device under the game's own keys (`tl2-dig-dig-boom-look-…`): your best game, your Playtest bests, the two players' names, the
+  tips you have seen and Teach me how to play. The first time, the original's are copied over (the original's keys are only read).
 
 What differs from the screen before it (December 21 to 26):
 - Two players on a sideways iPad each see their half the right way round and whole; it lay turned the wrong way and was cut off.
@@ -69,7 +69,7 @@ On an iPhone the tally after a bank stands the sum on one line over the pack and
 
 **Rolling again** (Claude's overnight review, December 31, 2026) is one short line over the Grit; its Extra Roll sign was as big as a card, pushed Tap to roll under the Bank on an iPad and the cards over the Drill on an iPhone.
 
-### Different from v1
+### Different from the original
 
 - The Escape Bonus is rolled by the engine as the round ends; the tally still shows it when its die lands.
 - The die is the engine's solid ten-sided die (Patrick, December 28, 2026): tap Tap to roll, or fling the die on it. The result, the cards it lights up and the damage appear once it lies still (`inAir` in `table.js`); in a two-player game each side's die rolls on its own. The Escape Bonus die is thrown too.
@@ -86,10 +86,10 @@ On an iPhone the tally after a bank stands the sum on one line over the pack and
   Start and Continue come down to where you are, Main menu and the last Leaderboard go up until all four are in view (a spot you
   haven't been to yet shows its name). On the main menu, New game is to the right, Playtest to the left. In the
   two-player game each seat has its own camera, on the same path.
-- A Playtest Dig is kept through a reload, as in v1: a reload puts you straight back in it, a fresh visit shows Continue. Starting a
+- A Playtest Dig is kept through a reload, as in the original: a reload puts you straight back in it, a fresh visit shows Continue. Starting a
   Playtest replaces a game in progress, as its button says, and a new game replaces a Playtest you left.
 - Two players on a sideways iPad: the seats sit side by side, each turned to face its own short end, with the Leaderboard and ☰ in a
-  strip between them (v1 asked you to turn the iPad upright). Upright it is v1's layout.
+  strip between them (the original asked you to turn the iPad upright). Upright it is the original's layout.
 
 ## Pieces for Tabletop Simulator (SPEC 3.8)
 
@@ -106,15 +106,15 @@ On an iPhone the tally after a bank stands the sum on one line over the pack and
 - Questions for Patrick: how many players the box is for (4 now, as the app plays), and the Grit track: `rules.caps` says 6, a comment
   and the README say 3.
 
-## Bugs found in the old version
+## Bugs found in the original game
 
-- **The last round can freeze (fixed in v2).** See the fix above; also in `games/dig-dig-boom/history/QUESTIONS.md`.
+- **The last round can freeze (fixed).** See the fix above; also in `games/dig-dig-boom/history/QUESTIONS.md`.
 
 ## Settings (2026-12-25)
 
 Settings is the engine's screen; Reset game data covers the game in progress, your best game, tips and player names. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
 
-## Decisions from version 1 that still hold
+## Decisions from the original game that still hold
 
 - **A card's text is its rules**: what a card does comes from its words through the phrase book in `data.js`, never from a table for each card.
 - The cards are v2.7.1, imported once from Patrick's sheet; the game never reads the sheet.
@@ -161,7 +161,7 @@ Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring t
 How strong the opponents are (Claude's overnight review, December 31, 2026; 209 games on their real clocks): Hard won 42%, Medium 29%, Easy 11%, and a simple sensible player (any card, bank when Health is low or just ahead) 17%; an even share is 25%.
 After your own Dig the last of them needs about 0 to 13 seconds more in half the rounds and about 35 in one of ten, and To Leaderboard never waits for them. Left as they are.
 
-Nothing is on the list now: the endless final round was settled on December 31, 2026 (see "Changed from the old version").
+Nothing is on the list now: the endless final round was settled on December 31, 2026 (see "Changed from the original").
 
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 

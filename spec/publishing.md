@@ -1,4 +1,4 @@
-# Publishing v2: the build, offline play, the shelf (SPEC 3.3)
+# Publishing: the build, offline play, the shelf (SPEC 3.3)
 
 `tools/build.js` makes the site. Hosting, addresses and checking that a push is live are in `docs/site.md`.
 

@@ -1,6 +1,6 @@
 ---
 name: export-to-tts
-description: Makes a Tabletop Simulator file from a version 2 game of the Tabletop Library. Use only when Patrick asks for a Tabletop Simulator (TTS) export; it is never part of the app.
+description: Makes a Tabletop Simulator file from a game of the Tabletop Library. Use only when Patrick asks for a Tabletop Simulator (TTS) export; it is never part of the app.
 ---
 
 # Export a game to Tabletop Simulator

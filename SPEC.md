@@ -1,4 +1,4 @@
-# The v2 engine: how it works
+# The engine: how it works
 
 The index to the engine's description. It says what is true now, not how it got there (that is in `docs/archive/`). Read the parts your job needs. A comment in the code that says "SPEC 3.8" means the row numbered 3.8.
 

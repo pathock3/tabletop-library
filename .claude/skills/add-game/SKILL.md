@@ -1,9 +1,9 @@
 ---
 name: add-game
-description: Adds a new game to the Tabletop Library's version 2, from Patrick's rules to a tested game on the shelf. Use when asked to build, prototype or add a game, or to turn one of Patrick's designs into a playable one.
+description: Adds a new game to the Tabletop Library, from Patrick's rules to a tested game on the shelf. Use when asked to build, prototype or add a game, or to turn one of Patrick's designs into a playable one.
 ---
 
-# Add a game to version 2
+# Add a game
 
 Paths are from the repository's root. Work through the steps in order and keep the checklist up to date.
 

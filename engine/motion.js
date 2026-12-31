@@ -1,6 +1,6 @@
 /* =====================================================================
    TL MOTION: show what just happened on a screen that redraws itself (SPEC 3.5). A look that rebuilds its screen
-   (innerHTML, as the v1 screens do) loses the pieces it had, so nothing moves: a card a computer player drew is simply
+   (innerHTML, as the original screens do) loses the pieces it had, so nothing moves: a card a computer player drew is simply
    there. Motion keeps the eye on it:
      const before = TL.motion.snap(root);          just before the screen draws: where each keyed piece is
      ...the screen draws...

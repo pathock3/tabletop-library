@@ -1,15 +1,15 @@
 /* =====================================================================
-   Stackjack on the engine (TL.defineGame). The rules and the computer players are the old game's own scripts (rules.js is
+   Stackjack on the engine (TL.defineGame). The rules and the computer players are the original game's own scripts (rules.js is
    its Engine, ai.js its AI), with Patrick's playtest changes of Dec 24
    (turns around the table, 4/3/2/1 points and 0 for a bust, one each of 1 to 8, land on exactly 21, two rows of wildcards); the table
    is laid out in table.js from the engine's parts.
-   The state is { g }: the old game's own state as it always was. Every action is one move: a person's hits, stands and
+   The state is { g }: the original game's own state as it always was. Every action is one move: a person's hits, stands and
    answers, made by their own seat, and the computer players' (the screen plays each on its turn; online, the host's). The
    old rules say who may act and refuse anything else. Online, a friend can take a computer player's seat (handOver).
    ===================================================================== */
 const StackjackGame = (() => {
   const E = Engine, D = GAME_DATA;
-  // The old rules keep one object per card (in g.cards) and put that same object in the decks and the lines, so a change
+  // The original rules keep one object per card (in g.cards) and put that same object in the decks and the lines, so a change
   // to a card shows everywhere. A copy made through JSON (every move, a save) splits them, so they are joined up again:
   // each card-shaped object becomes its g.cards object.
   function relink(x) {
@@ -51,10 +51,10 @@ const StackjackGame = (() => {
     theme: 'felt',
     table: StackjackTable,
     help: D.texts.steps.map(x => x.title + ': ' + x.text).join('\n\n'),
-    // options: the seats (you against Easy, Medium and Hard) and the old game's switches; the seed deals the cards
+    // options: the seats (you against Easy, Medium and Hard) and the original game's switches; the seed deals the cards
     setup: o => { const opt = o.options || {}; return { g: E.newGame({ seats: opt.seats, seed: o.seed | 0, quick: opt.quick, friendly: opt.friendly, showAll: opt.showAll }) }; },
     active: due, handOver,
-    isOver: () => false,          // (v1's own end: the final scores, Play again)
+    isOver: () => false,          // (the original's own end: the final scores, Play again)
     // clay chips on felt
     soundBook: ({ noise, wood, at }) => ({
       chip: { level: 0.78, v: wood(2650, .04, .4).concat(noise(.006, .5, { hp: 3000 }), at(.045, wood(2380, .05, .3)), [{ w: 'sine', f: [420, 330], d: .04, g: .2, a: .001 }]), cents: 90, db: 1.5 },

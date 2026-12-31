@@ -2,7 +2,7 @@
    TL CAMERA: one table, a camera (SPEC 3.5, "One table, a camera"). A game's screens are places on one table, and going
    from one to the next is the camera moving over the table: a pan to the place beside it, a dive into a place inside
    another (and back out to the same spot), a zoom, a wipe, a thump. Never a hard cut.
-   How: only the place in view is drawn (its v1 screen, at v1's sizes). When the place changes, a frozen copy of the screen
+   How: only the place in view is drawn (its original screen, at the original's sizes). When the place changes, a frozen copy of the screen
    it leaves is kept for the move; the live screen draws the new place at once, and the two move together (transforms and
    opacity only), over the table's own surface. Then the copy is gone and the live screen is left with no transform.
    Taps are never blocked: the live screen takes them while it moves.

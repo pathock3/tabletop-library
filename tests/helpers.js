@@ -1,4 +1,4 @@
-// Shared by the v2 tests: load a v2 game (the toolkit, the game's own rule scripts and its game.js) into this Node process,
+// Shared by the tests: load a game (the toolkit, the game's own rule scripts and its game.js) into this Node process,
 // in one place, for the tests in tests and in each game's folder.
 const fs = require('fs');
 const path = require('path');

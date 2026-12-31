@@ -20,7 +20,7 @@ The last row in Settings, for the game you are in and the profile playing.
 
 - It lists what the game keeps, in plain words with checkboxes, all ticked: one tap resets the whole game, and unticking keeps a part. **Keep my data** is the big button.
 - A game names its parts in `table.resets` or `game.resets`. **Every name a game stores belongs to a part**; `tests/settings.test.js` fails otherwise.
-- Never touched: other games, the shared settings, the sync code, version 1's saves.
+- Never touched: other games, the shared settings, the sync code, the original games' saves.
 - Online, a host's reset ends the game for everyone; a guest leaves it first.
 
 ## What belongs to what
@@ -29,11 +29,11 @@ A *profile* is a person: every game's saves, campaigns, records, Pokédex, tips 
 
 ## Where a profile's things live
 
-Every entry is a localStorage entry. The first profile, `main`, keeps the names every save already had, `tl2-<game>-<name>`: nothing is moved, so nothing can be lost, an older page still open goes on working, and going back is only going back to older code. Any other profile's are `tl2-@<profile>-<game>-<name>`. `TL.profiles.space(game)` is the middle part (`stackjack` or `@k3f9x2ab-stackjack`), and everything that touches a game's entries goes through it: `TL.store(game)` (its `prefix`, which a look builds its own names from; a test refuses a name written out in a game's code), `TL.saves` (parts, resets, marks). The version 1 games' entries are in none of these spaces.
+Every entry is a localStorage entry. The first profile, `main`, keeps the names every save already had, `tl2-<game>-<name>`: nothing is moved, so nothing can be lost, an older page still open goes on working, and going back is only going back to older code. Any other profile's are `tl2-@<profile>-<game>-<name>`. `TL.profiles.space(game)` is the middle part (`stackjack` or `@k3f9x2ab-stackjack`), and everything that touches a game's entries goes through it: `TL.store(game)` (its `prefix`, which a look builds its own names from; a test refuses a name written out in a game's code), `TL.saves` (parts, resets, marks). The original games' entries are in none of these spaces.
 - `tl2-@<profile>-profile` = `{ name, made }` is the profile itself: it exists while that entry does. `main` needs none until it is named ("Player 1"), so two devices that never named theirs cannot overwrite a name with a default.
 - `tl-sync-who` is the profile playing on this device. (Names starting `tl-sync` are never synced, by any version of the sync script.)
 - A page belongs to the profile it was opened with until it closes, whatever another tab switches to; a page brought back by the Back button after a switch opens itself again.
-- Version 1's progress comes along once to `main` only. A new profile starts empty.
+- The original games' progress comes along once to `main` only. A new profile starts empty.
 
 ## The shelf
 
@@ -48,7 +48,7 @@ Both leave the same kind of mark, `tl2-reset:<space>` = `{ "<name or name*>": wh
 - `'one'` (the default): the game in progress is the entry `game`; a new game replaces it.
 - `'many'`: each save is a file of its own, `file:<id>:save`, with the name a person gave it in `file:<id>:name`. The id comes from the game's own (when it was dealt and its seed). There is no limit but the device's space. `engine/files.js` lists, names and deletes them (a deleted file leaves a mark, `file:<id>:*`); `game.saveInfo(state, players)` gives `{ title, note, picture }` for the list the engine draws, and a look can draw its own from `ctx.files`. Two devices playing two files never touch each other's.
 - Both: a save carries when it was last played (`at`), and Continue picks up the latest.
-- A page that is loaded again (iPad Safari does that by itself to one left in the background) shows the main menu with Continue. `reload: 'table'` in `TL.defineGame` has it go straight back to the table instead; a fresh visit still opens on the main menu (One More…, Dig Dig BOOM!, as in version 1).
+- A page that is loaded again (iPad Safari does that by itself to one left in the background) shows the main menu with Continue. `reload: 'table'` in `TL.defineGame` has it go straight back to the table instead; a fresh visit still opens on the main menu (One More…, Dig Dig BOOM!, as in the original).
 - A guest's screen online keeps the host's game under `visit` (never synced), never over a save of their own, so closing the page in the middle costs nothing. Leaving puts back the game of theirs that was on the table, or their start screen.
 - There are no save slots, and no profiles inside a game.
 - Read a save's moves with `TL.pack.whole(save)`, never `save.steps` alone: the oldest are packed.

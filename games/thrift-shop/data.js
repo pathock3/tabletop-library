@@ -1,4 +1,4 @@
-/* Thrift Shop: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* Thrift Shop: the cards and every number of the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // Thrift Shop 2026: every tunable number and label lives here (the cards and invites come from the generated "sheet" script).
 const GAME_DATA = {
   title: 'Thrift Shop',

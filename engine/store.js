@@ -1,9 +1,9 @@
 /* =====================================================================
    TL STORE: saving in this browser.
-   - Every v2 key starts tl2-<game id>- (or tl2-@<profile>-<game id>- for a profile other than the first: profiles.js), so a
-     v2 game can never touch an old game's saves (they share the website), nor another profile's. Nothing writes these names
+   - Every key starts tl2-<game id>- (or tl2-@<profile>-<game id>- for a profile other than the first: profiles.js), so a
+     game can never touch an original game's saves (they share the website), nor another profile's. Nothing writes these names
      out by hand: a game's own screen builds them from TL.store(id).prefix.
-   - set answers false when the browser had no room (or no storage); onFull(fn) is told once per page about any entry a v2
+   - set answers false when the browser had no room (or no storage); onFull(fn) is told once per page about any entry a
      page could not write, so the game can say so instead of losing moves in silence (app.js does).
    - watch(fn): told about every write to this browser's storage, so the toolkit sees each auto-save a game makes
      (that is how Undo, online play and watching follow a game without the game writing any code for them).

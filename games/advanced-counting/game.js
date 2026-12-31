@@ -1,9 +1,9 @@
 /* =====================================================================
-   Advanced Counting on the engine (TL.defineGame). The rules are the old game's own script, unchanged (rules.js is its
+   Advanced Counting on the engine (TL.defineGame). The rules are the original game's own script, unchanged (rules.js is its
    Engine), so every round comes out exactly as it did; the table is laid out in table.js from the engine's parts.
-   The state is { r }: the round on the table, the old game's own round as it always was. A game is one climb (or one
+   The state is { r }: the round on the table, the original game's own round as it always was. A game is one climb (or one
    practice round): Next level deals the next level as a move. The clock is the device's: each move carries the time it
-   was made (now, in milliseconds), as the old screen passed it in, so a round plays back and goes online exactly.
+   was made (now, in milliseconds), as the original screen passed it in, so a round plays back and goes online exactly.
    ===================================================================== */
 const AdvancedCountingGame = (() => {
   const E = Engine, D = GAME_DATA;

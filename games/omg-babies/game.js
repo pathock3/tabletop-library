@@ -1,20 +1,20 @@
 /* =====================================================================
-   OMG Babies! on the engine (TL.defineGame). The rules and the computer parents are the old game's own scripts,
+   OMG Babies! on the engine (TL.defineGame). The rules and the computer parents are the original game's own scripts,
    unchanged (rules.js is its Engine, bots.js its Bots), so every game comes out exactly as it did; the screens are
    laid out on the engine's table (table.js).
-   The state is { g, recap }: g is the old game's state as it always was, recap what the computer parents did while you
-   slept (the old screen's recap). One seat, yours. The computer parents play their whole turns inside your Next, as
-   the old screen did.
+   The state is { g, recap }: g is the original game's state as it always was, recap what the computer parents did while you
+   slept (the original screen's recap). One seat, yours. The computer parents play their whole turns inside your Next, as
+   the original screen did.
    ===================================================================== */
 const OmgBabiesGame = (() => {
   const E = Engine, B = Bots, D = GAME_DATA, R = D.rules, ME = 0;
 
   // Each person's recap: what everyone else did since their own last turn (s.recaps[seat]). With one person it is the
-  // old screen's recap: the computer parents' turns after your Night.
+  // original screen's recap: the computer parents' turns after your Night.
   const people = g => g.players.map((p, i) => (p.human ? i : -1)).filter(i => i >= 0);
   const line = (q, before, sum) => ({ name: q.name, joy: q.joy - before, joy2: q.joy, peak: q.peak, notes: sum.notes.concat(sum.dice && sum.dice.joy ? `Dice +${sum.dice.joy}` : [], sum.night && sum.night.joy ? `Night −${-sum.night.joy} (${sum.night.dirty} 💩)` : []).join(' · ') });
   const tell = (s, entry, but) => { for (const i of people(s.g)) if (i !== but) (s.recaps[i] = s.recaps[i] || []).push(entry); };
-  // the computer parents take their turns at once, exactly as the old screen ran them, until it is a person's turn
+  // the computer parents take their turns at once, exactly as the original screen ran them, until it is a person's turn
   function bots(s) {
     const g = s.g;
     while (g.phase !== 'over' && !g.players[g.turn].human) {
@@ -44,7 +44,7 @@ const OmgBabiesGame = (() => {
     else { if (!p.human || p.computerName === undefined) return 'that seat was never the computer\'s'; p.human = false; p.name = p.computerName; delete p.computerName; delete s.recaps[seat]; bots(s); }
   }
 
-  // what you could do now (for the tests, the random player and the engine's checks): the old screen's taps
+  // what you could do now (for the tests, the random player and the engine's checks): the original screen's taps
   function candidates(s) {
     const g = s.g, p = g.players[g.turn], out = [], A = a => out.push({ move: 'act', args: { a } });
     if (g.phase === 'morning') {
@@ -77,8 +77,8 @@ const OmgBabiesGame = (() => {
       'Joy (you need a baby at home): matching Learn, Move or Social dice: 2 of a kind 1 Joy, 3 → 2, 4 → 4, 5 → 6 … 10 → 15. Goals: spend dice to buy a Memory (gain its Joy) or a Skill (a permanent extra die face). When the Goals run out, the Memories that were bought are shuffled and come back; you keep their Joy.',
       'Night: −1 Joy per ' + R.nightJoyPerPoops + ' Poop, then +1 Poop and −1⚡ for each baby at home.',
     ].join('\n\n'),
-    // options.settings: the main menu's own (the number of computer parents, their level, the rounds), as the old game took them
-    // players: the engine's list (you, then the computer parents); the people in it are the old game's humans
+    // options.settings: the main menu's own (the number of computer parents, their level, the rounds), as the original game took them
+    // players: the engine's list (you, then the computer parents); the people in it are the original game's humans
     setup: o => {
       const list = o.players || [{ kind: 'human' }], humans = list.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
       const s = { g: E.newGame({ seed: o.seed, settings: (o.options && o.options.settings) || {}, humans: humans.length ? humans : [ME] }), recaps: {} };

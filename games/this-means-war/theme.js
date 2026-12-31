@@ -105,7 +105,7 @@ const ThisMeansWarTheme = String.raw`
 
 @media (max-height: 560px) { .status { font-size: 15px; } .herosvg, .kicker { display: none; } .h1 { font-size: 64px; margin: 0; } .home { gap: 10px; } .big { min-height: 48px; padding: 8px 24px; } }
 
-/* ---- v2: abilities, faction cards, clashes and results ---- */
+/* ---- abilities, faction cards, clashes and results ---- */
 .fwrap { display: flex; flex-direction: column; gap: 6px; } .fview { min-height: 44px; border-radius: 10px; border: 2px solid #e0b052; background: rgba(0,0,0,.3); color: #f3dfae; font-weight: 800; font-size: 14px; padding: 0 10px; }
 .t-shade.wide { overflow: auto; } .t-sheet.wide, .sheetin.wide { width: min(1040px, 100%); max-width: 1040px; max-height: 94%; }
 .refgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 196px), 1fr)); gap: 12px; width: 100%; justify-items: center; } .refcard { display: flex; flex-direction: column; align-items: center; gap: 4px; } .refcard .small { color: var(--dim); font-size: 13px; }

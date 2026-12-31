@@ -1,4 +1,4 @@
-/* Thrift Shop: the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* Thrift Shop: the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // Thrift Shop rules: pure, no DOM, no clock. State is plain JSON changed in place by apply(); the RNG state lives in it.
 // The UI (or a simulator) decides when the thrifting time is up by calling { type: 'endThrift' }.
 const Engine = (() => {

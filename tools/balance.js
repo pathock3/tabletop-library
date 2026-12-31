@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Plays v2 games computer against computer and says whether they are fair (SPEC 3.10):
+// Plays the games computer against computer and says whether they are fair (SPEC 3.10):
 //   node tools/balance.js <game id | crazy-eights | --all>
 // Without more, each game gets two tests at its usual number of players: everybody at the same level (does turn order
 // matter?), then the levels against each other, shifted a seat every game (does a stronger level win more?).

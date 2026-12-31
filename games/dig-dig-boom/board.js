@@ -1,4 +1,4 @@
-/* Dig Dig BOOM!: the Leaderboard and the Crown. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* Dig Dig BOOM!: the Leaderboard and the Crown. It started as the original game's script and is this game's own file now, so change it here. */
 /* =====================================================================
    BOARD — the Leaderboard and the Crown (v2.7 Rules tab), for any number of players. No DOM, no Dig.
    Positions are Monsters survived. Under each number there are spots, best spot first. Every player has two markers: the best locked-in

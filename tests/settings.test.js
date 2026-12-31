@@ -58,8 +58,8 @@ test('reset: no game\'s names can be mistaken for another\'s, or for what every 
   for (const a of GAMES.concat('settings', 'name', 'net-reply')) for (const b of GAMES) assert.ok(a === b || !(a + '-').startsWith(b + '-'), a + ' / ' + b);
 });
 
-test('reset: the whole game goes, nothing else does, and version 1\'s saves do not fill it up again', () => {
-  const others = { 'tl2-settings': '{"sound":false,"speed":1,"text":1,"lang":"auto"}', 'tl2-stackjack-game': 'theirs', 'pokemon-roll-dex': '{"1":1}', 'pokemon-roll-save': 'v1 game', 'tl-sync': '{"x":1}', 'tl2-name': 'Pat' };
+test('reset: the whole game goes, nothing else does, and the original games\' saves do not fill it up again', () => {
+  const others = { 'tl2-settings': '{"sound":false,"speed":1,"text":1,"lang":"auto"}', 'tl2-stackjack-game': 'theirs', 'pokemon-roll-dex': '{"1":1}', 'pokemon-roll-save': 'the original game', 'tl-sync': '{"x":1}', 'tl2-name': 'Pat' };
   const { TL, box, G } = world('pokemon-roll', Object.assign({ 'tl2-pokemon-roll-game': 'g', 'tl2-pokemon-roll-slot:3': 's', 'tl2-pokemon-roll-look-dex': '{}', 'tl2-pokemon-roll-look-carried': '1', 'tl2-pokemon-roll-something-new': 'x' }, others)), ls = box.localStorage;
   TL.saves.reset(G, TL.saves.parts(G).map(p => p.id), 1000);
   assert.deepEqual([...ls._m.keys()].filter(k => k.startsWith('tl2-pokemon-roll-')), []);
@@ -68,7 +68,7 @@ test('reset: the whole game goes, nothing else does, and version 1\'s saves do n
   // the page still open has the old game in memory: nothing it writes is kept
   ls.setItem('tl2-pokemon-roll-game', 'the old one'); assert.equal(ls.getItem('tl2-pokemon-roll-game'), null);
   ls.setItem('tl2-stackjack-game', 'on'); assert.equal(ls.getItem('tl2-stackjack-game'), 'on');
-  // the next visit: version 1's Pokédex stays where it is
+  // the next visit: the original's Pokédex stays where it is
   const next = world('pokemon-roll', Object.fromEntries(ls._m)), l2 = next.box.localStorage;
   next.TL.saves.carry('pokemon-roll', 'look-carried', [['look-dex', 'dex', 'pokemon-roll-dex']]);
   assert.equal(l2.getItem('tl2-pokemon-roll-look-dex'), null); assert.equal(l2.getItem('tl2-pokemon-roll-look-carried'), '1');
@@ -88,7 +88,7 @@ test('reset: only what is ticked goes, with what cannot stay without it; setting
 // ---------------- the real pages ----------------
 
 for (const id of GAMES) test('the page: ' + id + ' played by a second profile keeps everything in their own names, and never mentions a profile', { skip }, async () => {
-  const first = { ['tl2-' + id + '-game']: 'the first person\u2019s' }, p = await page(id, Object.assign({ 'tl2-@emily-profile': '{"name":"Zelda","made":1}', 'tl-sync-who': 'emily', [id + '-save']: 'version 1' }, first));
+  const first = { ['tl2-' + id + '-game']: 'the first person\u2019s' }, p = await page(id, Object.assign({ 'tl2-@emily-profile': '{"name":"Zelda","made":1}', 'tl-sync-who': 'emily', [id + '-save']: 'the original' }, first));
   try {
     { const seen = p.d.body.cloneNode(true); for (const e of seen.querySelectorAll('script, style')) e.remove(); assert.doesNotMatch(seen.textContent, /Zelda|profile|playing as/i); } assert.ok(!button(p, /^Continue/), 'the first person\u2019s game is not theirs');
     p.w.TL.settings.open(); await later(10); assert.doesNotMatch(p.d.querySelector('.sh-card[aria-label="Settings"]').textContent, /Zelda|profile/i); tap(p, p.d.querySelector('.sh-card [data-a=done]'));

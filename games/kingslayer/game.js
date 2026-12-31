@@ -2,8 +2,8 @@
    Kingslayer on the engine (TL.defineGame). The rules, the computer houses and the Rules Lab's simulator are the old
    game's own scripts, unchanged (rules.js is its Engine, bots.js its Bots and Sim), so every game comes out exactly as it
    did; the table is the engine's, laid out in table.js.
-   The state is { g, ack, acks }: g is the old game's own state, ack the last round whose summary seat 0 has read (acks:
-   the other people's, online). The computer houses play inside each move, as far as the old screen let them (until a
+   The state is { g, ack, acks }: g is the original game's own state, ack the last round whose summary seat 0 has read (acks:
+   the other people's, online). The computer houses play inside each move, as far as the original screen let them (until a
    summary waits for someone, or it is a person's turn). Online, a friend can take over a computer house (handOver) and
    give it back; every move is made by its own seat.
    ===================================================================== */
@@ -13,9 +13,9 @@ const KingslayerGame = (() => {
   const people = s => s.g.houses.map((h, i) => (h.human ? i : -1)).filter(i => i >= 0);
   const needSummary = (s, i = ME) => !!(s.g.last && ackOf(s, i) < s.g.last.round && (s.g.phase === 'name' || s.g.phase === 'over' || s.g.round > s.g.last.round));
   const anyNeed = s => people(s).some(i => needSummary(s, i));
-  // the old screen's drive(): the computer houses act until a summary waits for someone, the game ends, or nobody else can act
+  // the original screen's drive(): the computer houses act until a summary waits for someone, the game ends, or nobody else can act
   function houses(s) { for (let k = 0; k < 600; k++) { if (s.g.phase === 'over' || anyNeed(s)) break; if (!B.step(s.g)) break; } }
-  // what you could do now (for the tests and the random player): the old screen's buttons
+  // what you could do now (for the tests and the random player): the original screen's buttons
   function candidates(s) {
     const g = s.g, out = [], A = a => out.push({ move: 'act', args: { a: Object.assign({ seat: ME }, a) } }), others = [...Array(g.n).keys()].filter(i => i !== ME);
     if (needSummary(s)) { out.push({ move: 'read' }); return out; }
@@ -47,7 +47,7 @@ const KingslayerGame = (() => {
       if (person) { if (h.human) return 'a person plays that house'; h.human = true; s.g.humans = people(s); if (!s.acks) s.acks = {}; s.acks[seat] = s.g.last ? s.g.last.round : 0; return; }
       if (!h.human || seat === ME) return 'that house is not a person\'s'; h.human = false; s.g.humans = people(s); if (s.acks) delete s.acks[seat]; houses(s);
     },
-    isOver: () => false,          // (v1's own end: the last summary, with Play again)
+    isOver: () => false,          // (the original's own end: the last summary, with Play again)
     // steel, wax and parchment in a stone hall: low and dry, and metal only when somebody is in danger
     soundBook: ({ noise, wood, metal, at }) => ({
       raven: { level: 2.21, v: [0, .1, .19, .275, .35].flatMap((t, i) => at(t, [noise(.085, .75 - i * .12, { bp: [420, 1150], q: 1.1, a: .035 }), noise(.05, .22 - i * .03, { bp: 2600, q: .8, a: .02 })])), cents: 120, db: 1.5 },
@@ -68,7 +68,7 @@ const KingslayerGame = (() => {
       if (mail.length && !L) out.push({ name: 'raven', after: 500, far: true }); return out;
     },
     moves: {
-      // (every house may act whenever the old rules let it: a raven, a card; the rules themselves refuse the rest)
+      // (every house may act whenever the original rules let it: a raven, a card; the rules themselves refuse the rest)
       act: { anytime: true, run: (s, m, c) => { const seat = c && c.seat >= 0 ? c.seat : ME; if (!s.g.houses[seat] || !s.g.houses[seat].human) return 'not your house'; const a = Object.assign({}, m.a || {}, { seat }), r = E.apply(s.g, a); if (!r.ok) return r.error; houses(s); return r; } },
       read: { anytime: true, run: (s, m, c) => { const seat = c && c.seat >= 0 ? c.seat : ME; if (!s.g.last) return 'nothing to read'; if (seat > 0) { if (!s.acks) s.acks = {}; s.acks[seat] = s.g.last.round; } else s.ack = s.g.last.round; houses(s); } },
     },

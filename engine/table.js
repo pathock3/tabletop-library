@@ -1,5 +1,5 @@
 /* =====================================================================
-   TL TABLE: what every v2 game gets on screen without writing it.
+   TL TABLE: what every game gets on screen without writing it.
    - Undo, from snapshots of the game's own auto-saves
    - Play with others: Play together online, Play against each other (one seat each), Let someone watch
    - online play: the other player's turns arrive on your screen; you can only tap on your own turn
@@ -363,7 +363,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
     // ---------------- online: the host ----------------
     // Each guest has a mode the host can change at any time: 'watch', 'with' (plays the host's own seats, together with the host)
     // or 'seat' (plays seats of their own: c.seats). The host plays every person's seat that no 'seat' guest has taken.
-    const NAME_KEY = 'tl2-name';          // the name this person gives when they invite or join (shared by every v2 game)
+    const NAME_KEY = 'tl2-name';          // the name this person gives when they invite or join (shared by every game)
     const myName = () => { try { const who = TL.profiles ? TL.profiles.name(TL.profiles.now()) : ''; return root.localStorage.getItem(NAME_KEY) || (TL.profiles && who === TL.profiles.FIRST ? '' : who) || ''; } catch (e) { return ''; } };          // (or the name of the profile playing)
     function takeName() {
       const box = scrim && scrim.querySelector('input[name=tl-myname]'); if (!box) return myName();

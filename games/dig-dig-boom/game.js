@@ -1,10 +1,10 @@
 /* =====================================================================
-   Dig Dig BOOM! on the engine: the old game's rules, cards and computer opponents (data.js, cards.js, dig.js, board.js,
+   Dig Dig BOOM! on the engine: the original game's rules, cards and computer opponents (data.js, cards.js, dig.js, board.js,
    run.js, ai.js, byte for byte but for the one fix NOTES.md describes) under the engine's table.
-   State: the old engine's Match (you against the three computer opponents) or Duel (two people), kept as the old game saved it,
-   plus what the old screen kept for itself: the opponents' clocks (engine timers), Fast forward, the notes that wait for you
+   State: the original game's Match (you against the three computer opponents) or Duel (two people), kept as the original game saved it,
+   plus what the original screen kept for itself: the opponents' clocks (engine timers), Fast forward, the notes that wait for you
    (the final round, Careful!, what a card let you look at), and the steps of your Dig that Undo can take back.
-   Every move does what the old screen did for that tap, in the same order (see act() in the old page), so a game goes the same.
+   Every move does what the original screen did for that tap, in the same order (see act() in the original page), so a game goes the same.
    Seats: 1 = you against the computer opponents (they dig at the same time, on their own clocks, at a person's pace);
    2 = the two-player game (each digs their own Mine; one Leaderboard, one Booster Deck), face to face on one iPad or online.
    ===================================================================== */
@@ -40,7 +40,7 @@ const DigDigBoomGame = (() => {
   const dieOf = seat => 'die#' + (seat + 1);
   const Z = (kind, items, o) => Object.assign({ kind, owner: null, face: 'up', items, shown: {}, seen: {} }, o || {});
 
-  // ---------------- what the old screen did after every tap ----------------
+  // ---------------- what the original screen did after every tap ----------------
   function tail(s, seat) {
     const run = runOf(s, seat);
     Run.checkOver(run); if (run.phase === 'dig') Run.refresh(run);
@@ -64,7 +64,7 @@ const DigDigBoomGame = (() => {
   function note(s, seat, title, pieces, result) { const x = s.x; x.noteN = (x.noteN || 0) + 1; x.notes[seat] = { n: x.noteN, title, pieces, result }; }
   const tokOf = run => (run.dig ? run.round + ':' + run.dig.seed : '');
   const finalWait = s => !!s.x.finalWait && humans(s).some(i => !s.x.finalSeen[i]);          // (the opponents wait until you have read it)
-  const finalWaitFor = (s, seat) => !!s.x.finalWait && !s.x.finalSeen[seat];          // (each player digs once they have read it, as the old game)
+  const finalWaitFor = (s, seat) => !!s.x.finalWait && !s.x.finalSeen[seat];          // (each player digs once they have read it, as the original game)
 
   // ---------------- the opponents' clocks ----------------
   // How long a person would take over what an opponent just did: a card, a Monster (roll, look at the line, trigger cards, take the damage),
@@ -169,7 +169,7 @@ const DigDigBoomGame = (() => {
     if (a.t === 'keep') return Run.confirmKeep(run) ? undefined : no('choose ' + Run.keepCount(run) + ' first');
     if (a.t === 'reveal') return Run.continueReveal(run) ? undefined : no('nothing to see');
     if (a.t === 'kit') return Run.toggleKit(run, Number(a.uid)) ? undefined : no('your Starter Kit is full: take one out first');
-    // dragging a card onto a place (the old screen): it takes that place, or swaps with the card in it
+    // dragging a card onto a place (the original screen): it takes that place, or swaps with the card in it
     if (a.t === 'movekit') return Run.moveKit(run, Number(a.uid), Number(a.i)) ? undefined : no('that card cannot go there');
     if (a.t === 'movekeep') return Run.moveKeep(run, Number(a.uid), Number(a.i)) ? undefined : no('that card cannot go there');
     if (a.t === 'start') {
@@ -180,7 +180,7 @@ const DigDigBoomGame = (() => {
     }
     return no('unknown Prep step');
   }
-  const UNDOABLE = ['dig', 'roll', 'face', 'all', 'trig', 'cons', 'defeat', 'act', 'choose', 'clone', 'mod', 'reroll', 'gspend'];          // (as the old screen: Grit into a roll is not a step of its own)
+  const UNDOABLE = ['dig', 'roll', 'face', 'all', 'trig', 'cons', 'defeat', 'act', 'choose', 'clone', 'mod', 'reroll', 'gspend'];          // (as the original screen: Grit into a roll is not a step of its own)
   const uidOf = p => { const u = String(p).split('#')[1]; return Number(u === undefined ? p : u); };          // (a chosen card comes as its piece or as its number)
   function dig(s, a, ctx) {
     const seat = ctx.seat, run = runOf(s, seat), st = run.dig;
@@ -200,7 +200,7 @@ const DigDigBoomGame = (() => {
       case 'roll': ok = Dig.roll(st); break;
       case 'gplus': ok = !!f && f.phase === 'before' && Dig.planGrit(st, f.plan + 1); break;
       case 'gminus': ok = !!f && f.phase === 'before' && Dig.planGrit(st, f.plan - 1); break;
-      case 'gset': ok = !!f && f.phase === 'before' && Number(a.n) >= 0 && Number(a.n) <= Dig.gritLeft(st, f) && Dig.planGrit(st, Number(a.n)); break;          // (the old screen's Grit button: one more each tap, round to none after the most)
+      case 'gset': ok = !!f && f.phase === 'before' && Number(a.n) >= 0 && Number(a.n) <= Dig.gritLeft(st, f) && Dig.planGrit(st, Number(a.n)); break;          // (the original screen's Grit button: one more each tap, round to none after the most)
       case 'gspend': ok = !!f && Dig.spendGrit(st, 1); break;
       case 'reroll': ok = !!f && f.phase === 'after' && Dig.can(st).reroll && Dig.reroll(st); break;
       case 'face': ok = Dig.face(st); break;
@@ -475,7 +475,7 @@ const DigDigBoomGame = (() => {
     return { title: k >= 0 ? (s.mode === 'duel' ? nameOf(s, w, names) + ' takes the Crown!' : 'You take the Crown!') : nameOf(s, w, names) + ' takes the Crown', lines };
   }
 
-  // ---------------- an earlier v2 save (the old game's screen, its own save) ----------------
+  // ---------------- a save from earlier in December 2026 (the original game's screen, its own save) ----------------
   function fromOld(text) {
     const d = JSON.parse(text);
     if (!d || d.v !== 2 || !d.match) throw new Error('not a Dig Dig BOOM! game');
@@ -508,7 +508,7 @@ const DigDigBoomGame = (() => {
     seats: { min: 1, max: 2, colours: COLOURS },
     bots: false,                      // the computer opponents are the game's own (you against all three at once)
     defaultSeats: 1,
-    faceToFace: 'always',             // two people on one iPad: each at their own end (as the old two-player game)
+    faceToFace: 'always',             // two people on one iPad: each at their own end (as the original two-player game)
     hidden: false,
     realtime: true,                   // the opponents dig on their own clocks
     components: P.components, faces: P.faces, layout: P.layout,
@@ -543,7 +543,7 @@ const DigDigBoomGame = (() => {
       move: (s, seat) => { const who = seat === null || seat === undefined ? latest(s) : seat; return undoReady(s, who) ? { move: 'undo', args: { seat: who } } : null; },
       why: (s, seat) => { const who = seat === null || seat === undefined ? 0 : seat, run = runOf(s, who) || {}; if (run.phase !== 'dig' || !run.dig || run.dig.over) return 'Undo works while you dig.'; const u = s.x.undo[who]; return !u || u.tok !== tokOf(run) || !u.list.length ? 'Nothing to undo yet.' : 'Undo takes back one step at a time.'; },
     },
-    importSave: { key: 'solo.save.v1', convert: fromOld },          // (the earlier v2 page's save: tl2-dig-dig-boom-solo.save.v1)
+    importSave: { key: 'solo.save.v1', convert: fromOld },          // (the save of the page this game had earlier in December 2026: tl2-dig-dig-boom-solo.save.v1)
     // the game log: what your step did, card by card, in the Dig's own words
     logText(mv, seat, names, before, after) {
       const a = (runOf(before, seat) || {}).dig, b = (runOf(after, seat) || {}).dig;

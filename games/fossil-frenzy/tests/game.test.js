@@ -33,7 +33,7 @@ golden('fossil-frenzy', G, {
     }
     assert.ok(s.over, 'seed ' + seed + ' finished');
   } },
-  'games kept by the earlier v2 page, carried over (board, maps, the opponent\'s memory)': { seeds: 4, play(seed, note) {
+  'games saved earlier in December 2026, carried over (board, maps, the opponent\'s memory)': { seeds: 4, play(seed, note) {
     const sv = JSON.parse(read('games/fossil-frenzy/tests/earlier-saves.json'))[seed - 1], { players, state } = G.importSave.convert(JSON.stringify(sv));
     assert.deepEqual(players.map(p => p.kind), ['human', 'bot']); assert.equal(players[1].level, levelLevel(sv.levelIdx));
     let s = state; note(s);
@@ -125,7 +125,7 @@ test('the characters and your top three (Patrick, Dec 24): each level is an oppo
   assert.equal(G.campaignResult(Object.assign({}, s, { players: [{ points: 30 }, { points: 12 }], result: { winners: [0] } })).tops['level:novice'].entry.diff, 18);
 });
 
-test('its sounds: a computer that finds a map gives one flip and one chime, with its second tile (as in version 1)', () => {
+test('its sounds: a computer that finds a map gives one flip and one chime, with its second tile (as in the original)', () => {
   let s = TL.newGame(G, { seats: 2, seed: 3, level: 0, players: [{ kind: 'bot', level: 'easy' }, { kind: 'bot', level: 'easy' }] });
   const x = s.tiles.findIndex(t => !t.gem), pair = s.tiles.findIndex((t, i) => i !== x && !t.gem && t.value === s.tiles[x].value), other = s.tiles.findIndex(t => !t.gem && t.value !== s.tiles[x].value);
   const heard = second => { let a = s; return [['peek', { tid: x }], ['flipOther', { tid: second }], ['flipOwn', {}]].map(([move, args]) => { const r = TL.apply(G, a, a.turn, { move, args }); assert.ok(r.ok, r.error); const out = [].concat(G.soundFor(a, r.state, { move, args }, a.turn) || []).map(q => q.name || q); a = r.state; return out.join('+'); }); };

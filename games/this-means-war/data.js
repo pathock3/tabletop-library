@@ -1,4 +1,4 @@
-/* This Means WAR!: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* This Means WAR!: the cards and every number of the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // ---- THE RULES, THE BOARD AND THE TEXTS: everything a rule is lives here; the engine below only does what this says ----
 const GAME_DATA = {
   title: 'This Means WAR!',

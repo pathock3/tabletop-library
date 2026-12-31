@@ -1,11 +1,11 @@
 /* =====================================================================
-   This Means WAR! on the engine (TL.defineGame). The rules and the computer are the old game's own scripts, unchanged
+   This Means WAR! on the engine (TL.defineGame). The rules and the computer are the original game's own scripts, unchanged
    (rules.js is its Engine, bots.js its Bots), so every game comes out exactly as it did; the table is laid
    out in table.js from the engine's parts.
-   The state is { g, mode, human, level }: the old game's own state, and what the old page saved with it (against the computer
-   or pass and play, and which side you are; level: easy, medium or hard, the computer's). Every action at this screen is one move, made by the screen's seat, as v1
-   made them: yours, the other side's in pass and play, and the computer's (its screen plays it at v1's pace). The old
-   rules say whose action it is and refuse anything else. The old game's own one-step undo stays as it was.
+   The state is { g, mode, human, level }: the original game's own state, and what the original page saved with it (against the computer
+   or pass and play, and which side you are; level: easy, medium or hard, the computer's). Every action at this screen is one move, made by the screen's seat, as the original
+   made them: yours, the other side's in pass and play, and the computer's (its screen plays it at the original's pace). The original
+   rules say whose action it is and refuse anything else. The original game's own one-step undo stays as it was.
    Pass and play is two seats (side 0 and side 1), so it can also be played online, each side on its own device, where
    neither sees the other's hand: there a move is refused unless it is made by the side whose action it is.
    Play online begins with picking: [red's faction, blue's], each chosen on its own device (the move faction) and unseen by
@@ -41,7 +41,7 @@ const ThisMeansWarGame = (() => {
     },
     atOnce: s => !!s.picking,
     active: s => { if (s.picking) return [0, 1].filter(i => !s.picking[i]); if (s.mode !== 'pass') return [0]; E.use(s.g); const p = E.actor(s.g); return [p == null ? 0 : p]; },
-    isOver: () => false,          // (v1's own end screen)
+    isOver: () => false,          // (the original's own end screen)
     // boots, drums and canvas: single hits, never a march
     soundBook: ({ noise, wood, metal, at }) => ({
       boot: { level: 0.95, v: [0, .15].flatMap((t, i) => at(t, [{ w: 'sine', f: [140 - i * 12, 70], d: .1, g: .5, a: .002 }, noise(.045, .9 - i * .2, { bp: 900 + i * 130, q: .8 }), noise(.09, .3, { bp: 2600, q: .8, a: .01, at: .01 })])), cents: 120, db: 1.5 },

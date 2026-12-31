@@ -13,7 +13,7 @@
    On a published page, the bottom of the shelf shows the build.
 4. Until that check passes, say "pushed, building", not "live".
 
-GitHub also runs, for free: `ci.yml` (all tests), `browser.yml` (every v2 game opened in Safari's engine at iPad and iPhone size, after a change to the engine, a game or the shelf; the pictures are kept with the run) and `online.yml` (two browsers play a game together, after a change to the engine; started by hand with a site address, it checks the live site).
+GitHub also runs, for free: `ci.yml` (all tests), `browser.yml` (every game opened in Safari's engine at iPad and iPhone size, after a change to the engine, a game or the shelf; the pictures are kept with the run) and `online.yml` (two browsers play a game together, after a change to the engine; started by hand with a site address, it checks the live site).
 
 Patrick doesn't use branch previews. A branch is only for something he asked to keep apart.
 

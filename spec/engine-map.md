@@ -100,7 +100,7 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `engine/offline/retry.js` | Opens a page again when its engine or game file did not arrive. |
 | `engine/offline/menu.js` | The library's one menu, with Offline mode. |
 | `engine/offline/sync-panel.js` | Sync saves in that menu. |
-| `engine/offline/profiles-shelf.js` | The profile button and list on the v2 shelf. |
+| `engine/offline/profiles-shelf.js` | The profile button and list on the shelf. |
 | `engine/offline/page.html` | The old `/offline/` address: sends its links on to the menu. |
 | `engine/sync/client.js` | Save syncing on the device. |
 | `engine/sync/worker.js` | The site's server code: save syncing. |

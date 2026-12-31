@@ -27,7 +27,7 @@ function playOn(s, seed, note, max = 4000) {
 }
 golden('one-more', G, {
   '2 to 6 players': { seeds: 40, play(seed, note) { const s = TL.newGame(G, { seats: 2 + (seed % 5), seed }); note(s); playOn(s, seed, note); } },
-  'games kept by the earlier v2 page, carried over': { seeds: 4, play(seed, note) {
+  'games saved earlier in December 2026, carried over': { seeds: 4, play(seed, note) {
     const sv = JSON.parse(read('games/one-more/tests/earlier-saves.json'))[seed - 1], { players, state } = G.importSave.convert(JSON.stringify(sv));
     assert.deepEqual(players.map(p => p.kind), sv.seats.map(x => (x.kind === 'human' ? 'human' : 'bot')));
     assert.equal(players[1].level, 'hard');

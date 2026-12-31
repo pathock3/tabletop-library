@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes a v2 game's pieces.csv (SPEC 3.8) from its pieces.js:   node tools/pieces-csv.js <game id>
+// Writes a game's pieces.csv (SPEC 3.8) from its pieces.js:   node tools/pieces-csv.js <game id>
 // The sheet is made from the game's own data, so after a change to the game's cards or tiles, run this to bring the sheet in line
 // (the game's tests fail until the two agree). It loads the page's rule scripts the way the tests do.
 const fs = require('fs');

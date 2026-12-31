@@ -1,4 +1,4 @@
-/* Kingslayer: the computer players. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* Kingslayer: the computer players. It started as the original game's script and is this game's own file now, so change it here. */
 // Computer houses. They read only Engine.viewFor (public table + their own vault/cards/ravens + past votes), never a rival's coins or hand.
 const Bots = (() => {
   const D = GAME_DATA, A = D.ai;

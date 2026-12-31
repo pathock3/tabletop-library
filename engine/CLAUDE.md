@@ -14,7 +14,7 @@ The rules in the root `CLAUDE.md` come first. This file is how the code fits tog
 Patrick, December 25, 2026: "We want to use the engine. That's why we made it!" **No game draws its own screen.**
 
 - **With no layout** the engine places everything itself (`engine/tabletop.js`; `spec/table.md`). A new game starts here; the example is `tests/samples/crazy-eights/`.
-- **With a layout of its own** (`game.table`, `engine/scene.js`; `spec/table-layouts.md`): `table.js` says which of the engine's parts stand where, on the table, in the main menu and in the pop-ups, and `theme.js` gives their sizes and colours. That is how a game keeps Patrick's hand-made version 1 layout. The example is `omg-babies`.
+- **With a layout of its own** (`game.table`, `engine/scene.js`; `spec/table-layouts.md`): `table.js` says which of the engine's parts stand where, on the table, in the main menu and in the pop-ups, and `theme.js` gives their sizes and colours. That is how a game keeps Patrick's hand-made original layout. The example is `omg-babies`.
 - **A game writes no HTML, listens to no touch and keeps no screen code.** `tests/scene.test.js` refuses it. When the engine lacks a part or a behaviour, add it to the engine, with looks other games can use.
 
 ## A game's folder

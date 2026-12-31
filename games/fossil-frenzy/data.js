@@ -1,4 +1,4 @@
-/* Torn Treasure: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* Torn Treasure: the cards and every number of the rules. It started as the original game's script and is this game's own file now, so change it here. */
 const GAME_DATA = {
 
   // Pass & Play: 2-4 people on one device.

@@ -1,6 +1,6 @@
 # Mountaineering
 
-Patrick's push-your-luck climb. From his "Mountaineering Rulebook" (January 2019, June 2022) and the "weathers" tab of his "Mountaineering: Kilimanjaro" sheet. New in v2; there is no older version.
+Patrick's push-your-luck climb. From his "Mountaineering Rulebook" (January 2019, June 2022) and the "weathers" tab of his "Mountaineering: Kilimanjaro" sheet. Built new for this library, so there are no original screens to match.
 
 ## The mountains
 

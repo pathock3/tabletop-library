@@ -244,7 +244,7 @@ const StackjackTable = (() => {
     fresh(t, was) { const g = t.view.g; t.v.skip = false; t.v.look = null; if (!was || g.round < was.g.round || g.log.length <= was.g.log.length) t.v.at = null; },
     // a card drawn flies in from its deck; a chip slides to its new space
     motion: { ms: 420, from: (id, zone) => (zone ? 'pile-' + zone.slice(5) : null), glow: true },
-    carry: [['look-tips', 'tabletop-library-stackjack-tips']],          // (once: the tips already seen in the old game)
+    carry: [['look-tips', 'tabletop-library-stackjack-tips']],          // (once: the tips already seen in the original game)
     won: t => { const s = game(t); return s.phase !== 'over' ? null : { key: 'over', lost: !here(t, s.winner), words: wins(t, s) }; },
     tips: false, end: false,
     settings: [{ use: 'again', note: 'As if it were your first game' }],

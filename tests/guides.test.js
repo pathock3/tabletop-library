@@ -90,6 +90,21 @@ test('guides: the testing guide names every test file; the index lists every par
   none(bad, 'a comment points at a part of the spec that is not in the index');
 });
 
+// Patrick, December 31, 2026: "There's just one shelf." So nothing numbers versions of the library, for players or in a guide.
+// Not meant by it: old addresses (/v2/…), the names of saves, files and Patrick's own rulebooks (v2.7.1), and his quoted words
+const NUMBERED = /(?<![\w.\/])v[12](?![\w.\/-])|\bversions? (?:[12]|one|two)\b|\bbeta\b|\b(?:old|new) engine\b/i;
+const js = f => { const all = read(f), code = all.replace(/\/\*[^]*?\*\/|(^|\s)\/\/.*$/gm, '$1'); return { all, code }; };
+test('one library: no guide, comment or text a player sees numbers a version of it or tells of an old or a new engine', () => {
+  const guides = GUIDES.concat(NOTES).flatMap(g => read(g).replace(/"[^"\n]*"/g, '').split('\n').filter(l => NUMBERED.test(l) && !/new engine file|\bv1 = /.test(l)).map(l => g + ': ' + l.trim().slice(0, 120)));
+  none(guides, 'say "the library", "the game", or "the original" for what was there before December 27, 2026');
+  const files = ['engine', 'games', 'tools'].flatMap(walk).filter(f => /\.js$/.test(f) && !/\/(tests|history)\//.test(f));
+  none(files.flatMap(f => (read(f).match(/\/\*[^]*?\*\/|(?:^|\s)\/\/.*$/gm) || []).flatMap(c => c.split('\n')).filter(l => NUMBERED.test(l.replace(/"[^"\n]*"/g, '')) && !/brand-new engine|new engine file/.test(l)).map(l => f + ': ' + l.trim().slice(0, 120))), 'comments');
+  // what players read is in quotes: words with a space or the ends of the text around them (so not a drawing's "v2", or the name of a save)
+  const seen = /(?<=^|[\s(\u201c\u00b7])v[12](?=$|[\s).,:;!?\u201d\u00b7])|\bversion (?:[12]|one|two)\b|\bbeta\b|\b(?:old|new) engine\b/i;
+  const texts = files.filter(f => !f.startsWith('tools/')).concat('index.html', GAMES.map(g => `games/${g}/index.html`)).flatMap(f => (js(f).code.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`|>[^<>{}]+</g) || []).filter(t => t.length < 5000 && seen.test(t.slice(1, -1)) && !/ d="|^.[MmLlHhVvCcZzQqAaSsTt\d\s.,-]+.$/.test(t)).map(t => f + ': ' + t.slice(0, 140)));
+  none(texts, 'text in a game or on the shelf');
+});
+
 test('guides: each skill says what it does and when to use it', () => {
   for (const f of SKILLS) {
     const m = /^---\nname: ([a-z0-9-]{1,64})\ndescription: (.{40,1024})\n---\n/.exec(read(f)); assert.ok(m, f + ': its first lines');

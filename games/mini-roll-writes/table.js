@@ -217,7 +217,7 @@ const MiniRollWritesTable = (() => {
       if (ended(s) && !t.v.hold) return Object.assign({ key: 'won ' + s.gameNo + s.phase }, lost(s) ? { sound: 'lose' } : { sound: big ? 'fanfare' : 'win', fx: [{ kind: 'confetti', high: true, n: big ? 120 : 50, ms: big ? 5000 : 3000, colours: PARTY }, { kind: 'fireworks', high: true, n: big ? 14 : 5, ms: big ? 7000 : 2500, colours: PARTY }] });
       return s.vs !== 'cpu' || !t.drives || t.v.hold || !p || p.seat < 1 || ended(s) || s.phase === 'result' ? null : { key: JSON.stringify(s), ms: s.kind === 'survivor' && s.dice ? D.ai.look : D.ai.delay, move() { const a = Bots.step(s); return a && move(a); } }; },
     versus: { start(t) { return { players: people(t.v.kind), options: { kind: t.v.kind, o: { vs: 'pass', rounds: cfg.rounds, goal: cfg.goal, match: cfg.match } } }; } },
-    // once: the computer's level, Teach me and the tips already seen in the old game come along
+    // once: the computer's level, Teach me and the tips already seen in the original game come along
     carry: ['level', 'teach', 'tips'].map(k => ['look-' + k, 'tabletop-library-mini-roll-writes-' + k]),
     tips: false, sounds: false, endSounds: false, settings: ['sound', 'tips', 'again'],
     resets: [{ id: 'game' }, { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'The computer’s level, and Teach me as I play', keys: ['look-level', 'look-teach'] }],

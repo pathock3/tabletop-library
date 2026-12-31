@@ -1,5 +1,5 @@
 /* =====================================================================
-   TL CORE: the part every v2 game shares.  No DOM: it runs in the page and in Node (the tests).
+   TL CORE: the part every game shares.  No DOM: it runs in the page and in Node (the tests).
    - defineGame: one shape for every game (seats, setup, moves, who may act, views, legal moves, the end)
    - seeded randomness whose position is a plain number in the state, so it saves, undoes and goes online
    - apply: a move is all-or-nothing (refused halfway = the state is as it was)
@@ -64,7 +64,7 @@
   }
 
   // ---------------- one shape for every game ----------------
-  // A definition can hold plain-JSON state (the v2 way) or wrap an older engine whose state needs encode/decode to copy.
+  // A definition can hold plain-JSON state (the usual way) or wrap a game's own rules engine whose state needs encode/decode to copy.
   function defineGame(def) {
     if (!def || typeof def.id !== 'string' || !def.id) throw new Error('defineGame: every game needs an id');
     if (typeof def.setup !== 'function') throw new Error(def.id + ': defineGame needs setup()');
@@ -73,7 +73,7 @@
     g = Object.assign({
       version: 1,
       seats: { min: 1, max: 1 },
-      encode: s => s,                    // state -> plain JSON (an older engine may hold a function, e.g. its random generator)
+      encode: s => s,                    // state -> plain JSON (a game's own rules engine may hold a function, e.g. its random generator)
       decode: x => x,                    // plain JSON -> state
       active: s => (s.over ? [] : [s.turn | 0]),
       isOver: s => !!s.over,
@@ -135,7 +135,7 @@
     if (typeof out === 'string') return { ok: false, state: s, error: out };
     return { ok: true, state: t, out };
   }
-  // A move a game refuses (thrown from inside an older engine) is marked so apply() can tell it from a bug.
+  // A move a game refuses (thrown from inside a game's own rules engine) is marked so apply() can tell it from a bug.
   const illegal = msg => { const e = new Error(msg); e.illegal = true; return e; };
 
   // The moves a seat could make now. A game gives legalMoves(s, seat); otherwise candidates(s, seat) are tried one by one on copies.

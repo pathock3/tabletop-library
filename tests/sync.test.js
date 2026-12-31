@@ -88,7 +88,7 @@ test('sync: inside a game, saves from another device wait for a reload instead o
 
 // ---- Reset game data (engine/saves.js) on synced devices ----
 const POKE = { id: 'poke', table: { resets: [{ id: 'dex', label: 'Pokédex', keys: ['look-dex'] }] } };          // a game with two parts: the game and the Pokédex
-const pokeAll = { 'tl2-poke-game': 'battle', 'tl2-poke-look-dex': '25 caught', 'tl2-other-game': 'other', 'poke-save': 'version 1' };
+const pokeAll = { 'tl2-poke-game': 'battle', 'tl2-poke-look-dex': '25 caught', 'tl2-other-game': 'other', 'poke-save': 'the original' };
 async function pair() {
   const w = await loadWorker(), env = { DB: d1() }, net = server(w, env), a = device(net);
   for (const [k, v] of Object.entries(pokeAll)) a.ls.setItem(k, v);
@@ -102,7 +102,7 @@ const row = (env, k) => env.DB.raw.prepare('SELECT v, prev FROM sync_saves WHERE
 test('sync: a reset game is deleted on the other devices too, and nothing else is', { skip }, async () => {
   const p = await pair();
   p.a.win.TL.saves.reset(POKE); await p.a.S.sync(); await p.b.S.sync();
-  assert.deepEqual(has(p.b), [null, null, 'other', 'version 1']); assert.deepEqual(has(p.a), [null, null, 'other', 'version 1']);
+  assert.deepEqual(has(p.b), [null, null, 'other', 'the original']); assert.deepEqual(has(p.a), [null, null, 'other', 'the original']);
   // the last copy from before the reset can be brought back, until something new is saved over it
   const h = (await p.b.S.history()).saves; assert.ok(!h.some(s => s.k.startsWith('tl2-reset:')), 'the marks are not offered as saves');
   await p.b.S.restore('tl2-poke-game'); const a1 = p.again(p.a); await a1.S.sync(); assert.equal(p.b.ls.getItem('tl2-poke-game'), 'battle'); assert.equal(a1.ls.getItem('tl2-poke-game'), 'battle');
@@ -118,8 +118,8 @@ test('sync: a device that was offline, or whose clock is ahead, cannot bring a r
   const st = JSON.parse(p.b.ls.getItem('tl-sync')); for (const k of Object.keys(st.dirty)) st.dirty[k] += 1e9;
   p.b.ls._m.set('tl-sync', JSON.stringify(st)); const b2 = p.again(p.b);          // (its clock runs far ahead)
   await b2.S.sync(); await p.a.S.sync();
-  assert.deepEqual(has(b2), [null, null, 'other', 'version 1']); assert.equal(b2.ls.getItem('tl2-poke-slot'), null);
-  assert.deepEqual(has(p.a), [null, null, 'other', 'version 1']); assert.equal(p.a.ls.getItem('tl2-poke-slot'), null);
+  assert.deepEqual(has(b2), [null, null, 'other', 'the original']); assert.equal(b2.ls.getItem('tl2-poke-slot'), null);
+  assert.deepEqual(has(p.a), [null, null, 'other', 'the original']); assert.equal(p.a.ls.getItem('tl2-poke-slot'), null);
   assert.equal(row(p.env, 'tl2-poke-game').v, null); assert.equal(row(p.env, 'tl2-poke-slot').prev, 'a save the server never saw', 'kept as the earlier save');
   // from here on it plays on normally, though the reset came from a clock that is behind
   b2.ls.setItem('tl2-poke-game', 'fresh'); await b2.S.sync(); const a2 = p.again(p.a); await a2.S.sync(); assert.equal(a2.ls.getItem('tl2-poke-game'), 'fresh');
@@ -129,7 +129,7 @@ test('sync: a reset made offline goes up later and still wins; a page from befor
   p.a.win.navigator.onLine = false; p.a.win.TL.saves.reset(POKE); await p.a.S.sync();
   await new Promise(r => setTimeout(r, 5)); p.b.ls.setItem('tl2-poke-look-dex', '30 caught'); await p.b.S.sync();
   p.a.win.navigator.onLine = true; await p.a.S.sync(); await p.b.S.sync();
-  assert.deepEqual(has(p.a), [null, null, 'other', 'version 1']); assert.deepEqual(has(p.b), [null, null, 'other', 'version 1']);
+  assert.deepEqual(has(p.a), [null, null, 'other', 'the original']); assert.deepEqual(has(p.b), [null, null, 'other', 'the original']);
   const r = await (await p.net('/api/sync', { method: 'POST', headers: { 'X-TL-Sync': p.code }, body: JSON.stringify({ since: 0, changes: [{ k: 'tl2-poke-game', v: 'old page', t: Date.now() + 5e8 }] }) })).json();
   assert.equal(r.changes.find(c => c.k === 'tl2-poke-game').v, null); assert.equal(row(p.env, 'tl2-poke-game').v, null);
 });
@@ -137,16 +137,16 @@ test('sync: resetting one part leaves the rest, and two devices\u2019 resets add
   const p = await pair();
   p.a.win.TL.saves.reset(POKE, ['dex']); p.b.win.TL.saves.reset(POKE, ['game']);
   await p.a.S.sync(); await p.b.S.sync(); await p.a.S.sync();
-  for (const d of [p.a, p.b]) { assert.deepEqual(has(d), [null, null, 'other', 'version 1']); assert.ok(d.win.TL.saves.marks('poke')['look-dex'] && d.win.TL.saves.marks('poke').game); }
+  for (const d of [p.a, p.b]) { assert.deepEqual(has(d), [null, null, 'other', 'the original']); assert.ok(d.win.TL.saves.marks('poke')['look-dex'] && d.win.TL.saves.marks('poke').game); }
   const q = await pair(); q.a.win.TL.saves.reset(POKE, ['dex']); await q.a.S.sync(); await q.b.S.sync();
-  assert.deepEqual(has(q.b), ['battle', null, 'other', 'version 1']);
+  assert.deepEqual(has(q.b), ['battle', null, 'other', 'the original']);
 });
 test('sync: a game open on another device stops when it is reset, and what it still writes is not kept', { skip }, async () => {
   const p = await pair(), open = device(p.net, { apply: false, storage: p.b.storage, running: 'poke' });
   p.a.win.TL.saves.reset(POKE); await p.a.S.sync(); await open.S.sync();
   assert.equal(open.shown.length, 1); assert.match(open.shown[0].innerHTML, /This game was reset/);
   open.ls.setItem('tl2-poke-game', 'the old game, saved again'); assert.equal(open.ls.getItem('tl2-poke-game'), null);
-  await open.S.sync(); await p.a.S.sync(); assert.deepEqual(has(p.a), [null, null, 'other', 'version 1']);
+  await open.S.sync(); await p.a.S.sync(); assert.deepEqual(has(p.a), [null, null, 'other', 'the original']);
   // another game open there is left alone
   const q = await pair(), other = device(q.net, { apply: false, storage: q.b.storage, running: 'other' });
   q.a.win.TL.saves.reset(POKE); await q.a.S.sync(); await other.S.sync(); assert.equal(other.shown.length, 0); assert.equal(other.ls.getItem('tl2-poke-game'), null);

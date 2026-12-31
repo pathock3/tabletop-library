@@ -1,6 +1,6 @@
 /* =====================================================================
    TL COMPONENTS: a game's physical pieces and its table layout, described the way Tabletop Simulator sees a game.
-   Nothing here exports anything. These rules keep every v2 game ready for a later exporter (see SPEC.md 3.8):
+   Nothing here exports anything. These rules keep every game ready for a later exporter (see SPEC.md 3.8):
 
    1. components: every piece type in the box, with a fixed id, a count, a real-world size in millimetres, and its
       face and back. Kinds: card, die, token, tile, board, piece.

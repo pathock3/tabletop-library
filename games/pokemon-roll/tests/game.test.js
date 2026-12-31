@@ -146,7 +146,7 @@ test('fair Undo: what you have seen stands (a wild card, your dice, a round play
   is('go', false); is('their', true); is('place', false); is('ready', false); is('rollseen', true); is('reroll', true); is('assign', false); is('unassign', false); is('_autoassign', false); is('_go', true);
 });
 
-test('earlier v2 saves (the old game\'s own state, up to five of them) come over as they are', () => {
+test('saves from earlier in December 2026 (the original game\'s own state, up to five of them) come over as they are', () => {
   const { Engine: E, Bots: B } = L, o = E.newGame({ seed: 77, starter: D.starters[2].key, ai: 'master' });
   for (let k = 0; k < 40; k++) { const a = B.heroStep(o, 'normal'); if (!a || !B.applyHero(o, a).ok) break; for (let g; (g = B.step(o, o.ai)); ) if (!E.apply(o, g).ok) break; }
   o.slot = 2; o.at = 12345;

@@ -16,7 +16,7 @@
     // another profile's (engine/profiles.js): whose it is, or that they were deleted
     const m = /^tl2-@([a-z0-9]+)-/.exec(k), P = profiles(), whose = m && P ? P.there(m[1]) ? P.name(m[1]) : 'a deleted profile' : '';
     if (/^tl2-@[a-z0-9]+-profile$/.test(k)) return 'Profile name' + (whose ? ', ' + whose : '');
-    const about = k.startsWith('tl2-') ? whose : 'from before';          // (version 1's saves are still here: a game's first visit takes its progress from them)
+    const about = k.startsWith('tl2-') ? whose : 'from before';          // (the original games' saves are still here: a game's first visit takes its progress from them)
     return g ? g.title + (about ? ' (' + about + ')' : '') : k.startsWith('tl2-') ? 'Settings' : 'Other saves'; };
   // a game's reset (Settings → Reset game data) removes several saves at one moment: one line brings them all back
   // and so does deleting a profile, in every game at once

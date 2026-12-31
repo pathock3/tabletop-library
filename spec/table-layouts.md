@@ -2,7 +2,7 @@
 
 `game.table` says which of the engine's parts stand where; `engine/scene.js` draws them, makes the legal moves touchable and moves the pieces. Its top lists all a layout may hold and a part may do. Examples: `games/omg-babies/` (a dice board) and `games/memorize-pi/` (cards that turn over): `table.js` (what stands where) and `theme.js` (sizes and colours).
 
-Contents: the split · writing one · pieces and touches · the theme · matching an old screen · when the engine lacks something.
+Contents: the split · writing one · pieces and touches · the theme · matching an original screen · when the engine lacks something.
 
 ## The split
 
@@ -62,9 +62,9 @@ A game never writes HTML, reads the page or listens for a touch: `tests/scene.te
 - The slots of a card are `.s-<slot>`. A zone can be named: `.t-zone[data-zone=dice]`.
 - Set the background, the fonts and the colours on `.t-root`.
 
-## Matching an old screen
+## Matching an original screen
 
-A game moved from version 1 keeps Patrick's layout to the pixel. All of them have moved; the old pages are in git (`git show 221f543:games/kingslayer/index.html`), if one has to be looked at again. Open the old page and the new one with the same clock and chance, make the same taps on both, and compare the pictures after each (and, where things move, during: hold every animation and step it by hand), at 820 × 1180, 1180 × 820 and 402 × 874, through whole games. Replace the old screen only when they are the same, and write what differs in the game's `NOTES.md`.
+A game that had screens before the engine keeps Patrick's layout to the pixel. All of them have moved; the original pages are in git (`git show 221f543:games/kingslayer/index.html`), if one has to be looked at again. Open the original page and the new one with the same clock and chance, make the same taps on both, and compare the pictures after each (and, where things move, during: hold every animation and step it by hand), at 820 × 1180, 1180 × 820 and 402 × 874, through whole games. Replace the original screen only when they are the same, and write what differs in the game's `NOTES.md`.
 
 ## When the engine lacks something
 

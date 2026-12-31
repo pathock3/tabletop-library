@@ -36,11 +36,11 @@ test('profiles: a page keeps the profile it was opened with when another tab swi
 test('profiles: deleting one takes everything of theirs and nothing else; the last cannot go; closed in the middle, it finishes next time', () => {
   const d = device(off), e = d.P.add('Emily'), P = 'tl2-@' + e.id + '-';
   for (const k of ['one-more-game', 'pokemon-roll-look-dex']) { d.ls.setItem(P + k, 'hers'); d.ls.setItem('tl2-' + k, 'mine'); }
-  d.ls.setItem('tl2-settings', '{}'); d.ls.setItem('one-more-save', 'version 1'); d.P.use(e.id);
+  d.ls.setItem('tl2-settings', '{}'); d.ls.setItem('one-more-save', 'the original'); d.P.use(e.id);
   assert.deepEqual(plain(d.P.played(e.id, GAMES)), ['one-more', 'pokemon-roll']); assert.deepEqual(plain(d.P.played('main', GAMES)), ['one-more', 'pokemon-roll']);
   const cut = again(d);
   assert.ok(d.P.remove(e.id, GAMES)); assert.equal(d.P.now(), 'main'); assert.deepEqual(d.P.list().length, 1);
-  assert.ok(!Object.keys(all(d)).some(k => k.startsWith(P))); assert.equal(d.ls.getItem('tl2-one-more-game'), 'mine'); assert.equal(d.ls.getItem('one-more-save'), 'version 1'); assert.equal(d.P.remove('main', GAMES), false);
+  assert.ok(!Object.keys(all(d)).some(k => k.startsWith(P))); assert.equal(d.ls.getItem('tl2-one-more-game'), 'mine'); assert.equal(d.ls.getItem('one-more-save'), 'the original'); assert.equal(d.P.remove('main', GAMES), false);
   // the same, stopped after every step it can be stopped at
   for (let stop = 1; stop < 9; stop++) {
     const t = again(cut), S = Object.getPrototypeOf(t.ls), set0 = S.setItem, del0 = S.removeItem; let n = 0;
@@ -64,15 +64,15 @@ test('profiles: a full device can still delete one', () => {
   assert.equal(d.P.add('Sam').why, 'full'); assert.ok(d.P.remove(e.id, GAMES)); assert.equal(again(d).P.list().length, 1); assert.equal(d.ls.getItem('tl2-one-more-game'), 'mine');
 });
 
-test('profiles: each has their own reset, and version 1\u2019s progress comes along to the first only', () => {
-  const d = device(off, {}), e = d.P.add('Emily'), G = { id: 'poke' }; d.ls.setItem('poke-dex', 'version 1');
+test('profiles: each has their own reset, and the original games\u2019 progress comes along to the first only', () => {
+  const d = device(off, {}), e = d.P.add('Emily'), G = { id: 'poke' }; d.ls.setItem('poke-dex', 'the original');
   d.ls.setItem('tl2-poke-game', 'mine'); d.ls.setItem('tl2-@' + e.id + '-poke-game', 'hers'); d.P.use(e.id);
   const h = again(d, { running: '@' + e.id + '-poke' });
   h.win.TL.saves.carry('poke', 'look-carried', [['look-dex', 'poke-dex']]); assert.ok(!Object.keys(all(h)).some(k => k.endsWith('look-dex')));
   h.win.TL.saves.reset(G); assert.equal(h.ls.getItem('tl2-poke-game'), 'mine'); assert.equal(h.ls.getItem('tl2-@' + e.id + '-poke-game'), null);
   h.ls.setItem('tl2-@' + e.id + '-poke-game', 'the page still open'); assert.equal(h.ls.getItem('tl2-@' + e.id + '-poke-game'), null);
   assert.equal(h.ls.getItem('tl2-reset:poke'), null); assert.ok(h.ls.getItem('tl2-reset:@' + e.id + '-poke'));
-  h.P.use('main'); const m = again(h); m.win.TL.saves.carry('poke', 'look-carried', [['look-dex', 'poke-dex']]); assert.equal(m.ls.getItem('tl2-poke-look-dex'), 'version 1');
+  h.P.use('main'); const m = again(h); m.win.TL.saves.carry('poke', 'look-carried', [['look-dex', 'poke-dex']]); assert.equal(m.ls.getItem('tl2-poke-look-dex'), 'the original');
 });
 
 test('profiles: no game writes a storage name out by hand', () => {
@@ -127,7 +127,7 @@ test('profiles, synced: inside a game, another person\u2019s play and other game
 });
 test('profiles, synced: a device with someone else\u2019s saves keeps them as a profile of their own when it links', { skip }, async () => {
   const p = await pair(a => { a.ls.setItem('tl2-one-more-game', 'mine'); a.P.rename('main', 'Patrick'); });
-  const c = device(p.net); c.ls.setItem('tl2-one-more-game', 'hers'); c.ls.setItem('tl2-pokemon-roll-look-dex', 'her dex'); c.ls.setItem('tl2-pokemon-roll-look-carried', '1'); c.ls.setItem('one-more-save', 'her version 1');
+  const c = device(p.net); c.ls.setItem('tl2-one-more-game', 'hers'); c.ls.setItem('tl2-pokemon-roll-look-dex', 'her dex'); c.ls.setItem('tl2-pokemon-roll-look-carried', '1'); c.ls.setItem('one-more-save', 'her original');
   const m = c.P.moveMain('Emily', GAMES); assert.ok(m.ok); assert.equal(c.P.now(), m.id); assert.equal(c.ls.getItem('tl2-one-more-game'), null); await c.S.link(p.code); await p.a.S.sync();
   for (const d of [c, p.a]) { assert.deepEqual(plain(d.P.list()).map(x => x.name), ['Patrick', 'Emily']); assert.equal(d.ls.getItem('tl2-one-more-game'), 'mine'); assert.equal(d.ls.getItem(`tl2-@${m.id}-one-more-game`), 'hers'); assert.equal(d.ls.getItem(`tl2-@${m.id}-pokemon-roll-look-dex`), 'her dex'); }
   // cut short at any step, it finishes the next time, with every save in one place or the other
@@ -177,7 +177,7 @@ test('moving: a round in progress goes to whoever was playing it; an old page st
   d.P.rename(e, 'Em'); const four = d.P.list().find(p => p.name === 'Player 4').id; d.P.remove(four, GAMES);
   const o = JSON.parse(acOld()); o.profiles[1].levels = { A: rec(4, 500), B: rec(0, 3000) }; o.profiles[1].highest = 'B'; o.profiles[3].levels.B = rec(1, 1); d.ls.setItem(AC, JSON.stringify(o));
   const n = again(d); assert.deepEqual(plain(n.P.list()).map(p => p.name), ['Patrick', 'Em']); assert.deepEqual(recordsOf(n, 'Em'), { v: 1, highest: 'B', levels: { A: rec(1, 500), B: rec(0, 3000) } });
-  // her scores reset since: more from the old page does not bring them back
+  // her scores reset since: more from the original page does not bring them back
   n.P.use(e); const h = again(n, { running: '@' + e + '-advanced-counting' }); h.win.TL.saves.reset({ id: 'advanced-counting' }); o.profiles[1].levels.C = rec(0, 1); h.ls.setItem(AC, JSON.stringify(o)); assert.equal(recordsOf(again(h), 'Em'), null);
 });
 test('moving: cut short at any step, it finishes the next time with every score', () => {

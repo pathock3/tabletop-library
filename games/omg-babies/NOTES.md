@@ -1,33 +1,33 @@
-# OMG Babies! in v2
+# OMG Babies!
 
-Moved onto the engine on December 23, 2026 (roadmap step 3). Since December 25, 2026 its screens are the engine's table in the v1 layout; version 1's screen code is gone.
+Moved onto the engine on December 23, 2026 (roadmap step 3). Since December 25, 2026 its screens are the engine's table in the original layout; the original screen code is gone.
 
 ## How it is built
 
-- `data.js`, `rules.js` and `bots.js`: the old game's data, rules (its `Engine` script) and computer parents (its `Bots` script).  They started as version 1's scripts. Since December 25, 2026 they are version 2's own files: change them directly (every difference from version 1 up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
+- `data.js`, `rules.js` and `bots.js`: the original game's data, rules (its `Engine` script) and computer parents (its `Bots` script).  Since December 25, 2026 they are this game's own files: change them directly (every difference from the original up to then, with its reason, is in git's history: `*.patches.json` at 36d9714).
 - `table.js` lays out the table, the main menu and the pop-ups from the engine's parts (`spec/table-layouts.md`), and says how a baby, a die and a Goal look; `theme.js` holds their sizes and colours. The main menu always fits the screen (`whole`): with a saved game on a sideways iPad the crib and its babies get smaller, so that none of them covers a button.
-- `game.js`: the old rules wrapped in `TL.defineGame`. The state is the old game's own state plus the recap. Next (after your night) is one move: the computer parents play their whole turns inside it, exactly as the old screen ran them.
+- `game.js`: the original rules wrapped in `TL.defineGame`. The state is the original game's own state plus the recap. Next (after your night) is one move: the computer parents play their whole turns inside it, exactly as the original screen ran them.
 - `pieces.js`: the 40 baby cards, the 30 goal cards, the custom dice (Learn, Move, Social, Diaper, Rest, Play) and the engine's parts (Poop tokens, Energy, Joy and best-Joy dials for up to eight parents), for Tabletop Simulator.
 - `tests/game.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
 ## What is the same
 
-Everything you see and tap: the main menu with the bouncing babies, the number of players, the computer parents' level and the rounds; the home with its babies, Poop and Energy; the morning tiles, Daycare picking, the afternoon dice and rerolls, the Goals (tap again to buy), the night table, the recap of the computer parents' turns, the final scores, How to play and the ☰ menu. The settings chosen in the old game come along once.
+Everything you see and tap: the main menu with the bouncing babies, the number of players, the computer parents' level and the rounds; the home with its babies, Poop and Energy; the morning tiles, Daycare picking, the afternoon dice and rerolls, the Goals (tap again to buy), the night table, the recap of the computer parents' turns, the final scores, How to play and the ☰ menu. The settings chosen in the original game come along once.
 
 The afternoon dice are the engine's solid dice, with the six pictures on their sides (Patrick, December 28, 2026). Tap the ones to reroll, then fling them, or tap Reroll. While they roll, nothing on the screen says what they will show.
 
-## What differs from v1
+## What differs from the original
 
-- A Goal you can't pay for says so when you tap it. The old screen marked it, asked for a second tap, and then said so.
+- A Goal you can't pay for says so when you tap it. The original screen marked it, asked for a second tap, and then said so.
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and a game saved after every move.
 - What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): no roll, baby drawn or Goal turned up; Daycare, Deep Clean and finishing the afternoon may be.
 - The menu also has the engine's rows: Play with others, Report a problem.
 
 ## Known limits
 
-- Look and feel on a real iPad are unchecked. In a real browser at iPad (both ways) and iPhone size, whole games matched the old screen picture for picture on December 25, 2026.
+- Look and feel on a real iPad are unchecked. In a real browser at iPad (both ways) and iPhone size, whole games matched the original screen picture for picture on December 25, 2026.
 
-## Bugs found in the old version
+## Bugs found in the original game
 
 None so far.
 
@@ -37,9 +37,9 @@ None so far.
 
 ## Settings (2026-12-25)
 
-Settings is new here (v1 had none): beside How to play on the main menu, and in the menu. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
+Settings is new here (the original had none): beside How to play on the main menu, and in the menu. The rows and the parts of Reset game data are in `table.js` (`settings`, `resets`).
 
-## Decisions from version 1 that still hold
+## Decisions from the original game that still hold
 
 - Emily and Patrick's game: the highest **peak** Joy wins, not the Joy at the end.
 - Everything on the table is public, so there is no hidden view.

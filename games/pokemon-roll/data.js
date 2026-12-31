@@ -1,4 +1,4 @@
-/* Pokémon Roll!: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* Pokémon Roll!: the cards and every number of the rules. It started as the original game's script and is this game's own file now, so change it here. */
 /* Pokémon Roll! — every rule number, the map, the bosses, the card sheet and the art live here. The engine and bots read this and hard-code none of it. */
 const GAME_DATA = {
   title: 'Pokémon Roll!',

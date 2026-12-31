@@ -1,4 +1,4 @@
-/* Kingslayer: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* Kingslayer: the cards and every number of the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // All Kingslayer rules, numbers, cards, ravens and lab controls live here. Engine and bots read these; they hard-code none.
 const GAME_DATA = {
   title: 'Kingslayer',

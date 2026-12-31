@@ -67,7 +67,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
         t.row([btn(t, 'How to play', { open: 'how' }, 'alt'), btn(t, 'Settings', { do: 'settings' }, 'alt')], 'halves'),
       ], 'stack'),
       t.credits(),
-    ], { look: 'menu', whole: true, grow: 1.45 });          // (without a saved game only the last small line is cut on a sideways iPad, as in version 1)
+    ], { look: 'menu', whole: true, grow: 1.45 });          // (without a saved game only the last small line is cut on a sideways iPad, as in the original)
   }
   const keep = (name, v) => ({ run: t => t.save(name, v) }), chips = (t, now, list, name) => t.choice(now, list, v => keep(name, v), 'row');
   function setup(t) {
@@ -276,7 +276,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     versus: { now: true, start },          // (Play online: a friend takes a seat, in the game as it is set up)
     css: typeof KingslayerTheme === 'string' ? KingslayerTheme : '', art: { crest }, screen, front, sheets, menu, tip, tipKey: 'tip-*',
     vars: () => Object.assign({ screen: 'menu', coins: 0, preset: '' }, START), fresh: t => Object.assign(t.v, START),
-    // once: what the old game kept (its settings, the lab's changes, notes and presets, and the tips already seen) comes along
+    // once: what the original game kept (its settings, the lab's changes, notes and presets, and the tips already seen) comes along
     carry: ['rules', 'note', 'presets', 'houses', 'level', 'teach', 'tip-first', 'tip-assassins', 'tip-card'].map(k => ['look-' + k, 'kingslayer-' + k]),
     errors(e, m, t) { t.v.mode = null; return m.args && m.args.a.type === 'vote' && !m.args.a.late ? 'Not allowed' : 'Not allowed: ' + e; },
     after(t, m, was, r) {

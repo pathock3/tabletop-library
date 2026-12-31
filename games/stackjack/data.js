@@ -1,4 +1,4 @@
-/* Stackjack: the cards and every number of the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* Stackjack: the cards and every number of the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // ---- THE RULES AND THE CARDS: everything a rule or a card is lives here; the engine below only does what this says ----
 const GAME_DATA = {
   title: 'Stackjack',
@@ -13,7 +13,7 @@ const GAME_DATA = {
     marketPerPlayer: 1,            // wildcards dealt face up for each player, in each row
     picksPerPlayer: 2,             // everyone drafts this many: one from each row (a new row is dealt for each pick)
     NUMBER_COPIES: 1,              // copies of each number card in a starting deck
-    OPENING_CARDS: 3,              // cards each player starts a round with, face up in their line (Patrick, Dec 25; v1: 2)
+    OPENING_CARDS: 3,              // cards each player starts a round with, face up in their line (Patrick, Dec 25; the original: 2)
     sideBetBonus: 1,               // Side Bet: a bust scores the last-place entry plus this (only when at least one other player also busted)
     getawayTotal: 17,              // Getaway Car: your total becomes this
     passDelayMs: 800,              // a computer player answers a question about this often

@@ -1,11 +1,11 @@
 /* =====================================================================
    Pokémon Roll! on the engine (TL.defineGame): the table, the cards, the dice, the drags and the buttons are the
-   engine's; the rules and the computer opponent are the old game's own scripts, unchanged (rules.js is its Engine,
+   engine's; the rules and the computer opponent are the original game's own scripts, unchanged (rules.js is its Engine,
    bots.js its Bots), so every fight comes out exactly as it did.
-   The state is { g, pb, noAuto, toRoll }: g is the old game's state as it always was (so earlier saves load as they are),
+   The state is { g, pb, noAuto, toRoll }: g is the original game's state as it always was (so earlier saves load as they are),
    pb is how far the round being played back on the table has got, and noAuto remembers that you took a card back
    on purpose (it is not put down again by itself). toRoll: a later round has begun and its dice wait for your tap
-   (the old rules keep `rolled` from the first round on, so the old screen kept track of this itself).
+   (the original rules keep `rolled` from the first round on, so the original screen kept track of this itself).
    One seat, the player. The other side plays itself: its dice and choices straight after each of your moves, and
    its cards one at a time (each a move the table makes by itself, so you can watch it happen).
    ===================================================================== */
@@ -24,13 +24,13 @@ const PokemonRollGame = (() => {
   const backOf = b => { const nd = E.node(b.node); return '?back-' + (nd.kind === 'loc' ? P.deckOf(nd.loc) : 'trainers'); };
   const trainerPiece = nd => { const c = P.components.find(x => x.kind === 'card' && x.name === nd.name && /^trainer-/.test(x.id)); return c ? c.id + '#1' : null; };
 
-  // ---------------- the old rules, run for one action ----------------
+  // ---------------- the original rules, run for one action ----------------
   function failed(r) {
     if (r && r.ok) return null;
     if (r && r.stack) { const e = new Error(r.error); e.stack = r.stack; throw e; }
     return (r && r.error) || 'not now';
   }
-  // the other side's steps that need no watching (its dice, its rerolls, its choices), as the old screen ran them after
+  // the other side's steps that need no watching (its dice, its rerolls, its choices), as the original screen ran them after
   // each of yours; its cards (and where they slide) come one at a time instead, as moves of their own
   const theirTurn = b => !!(b && ((b.stage === 'place' && b.pl && b.pl.side === 1) || (b.stage === 'match' && b.mt && b.mt.side === 1)));
   function computer(g) {
@@ -38,11 +38,11 @@ const PokemonRollGame = (() => {
       if (theirTurn(g.battle)) return;
       const a = B.step(g, g.ai); if (!a) return;
       if (k > 5000) throw new Error('the computer side did not stop moving');
-      if (!E.apply(g, a).ok) return;          // (the old screen stopped there too)
+      if (!E.apply(g, a).ok) return;          // (the original screen stopped there too)
     }
   }
   // the dice not on a card yet and the cards still without one; "nothing to decide" when every die shows the same number
-  // and nothing could change that (the old screen's Auto-assign, and the hand-out its Fight! button did)
+  // and nothing could change that (the original screen's Auto-assign, and the hand-out its Fight! button did)
   function remaining(b) { const used = E.assignedDice(b, 0), free = b.dice[0].map((v, i) => i).filter(i => !used.has(i)), us = E.living(b, 0).filter(x => !x.skip && !b.asg[0][x.uid]); return { free, us }; }
   function noDecision(b) {
     if (!b || b.colMode || b.stage !== 'assign') return false; const hd = b.dice[0], us = E.living(b, 0).filter(x => !x.skip);
@@ -56,7 +56,7 @@ const PokemonRollGame = (() => {
 
   // your dice wait for a tap at the start of every round
   const waits = s => { const b = s.g.battle; return !!b && b.stage === 'assign' && !b.colMode && (!b.rolled || !!s.toRoll); };
-  // one of your actions (the old game's own, plus the old screen's two hand-outs); returns why not, or nothing
+  // one of your actions (the original game's own, plus the original screen's two hand-outs); returns why not, or nothing
   function act(s, a) {
     const g = s.g, b = g.battle; delete s.toRoll;
     if (a.t === '_go') { if (b && !E.readyToGo(b, 0) && noDecision(b)) autoAssign(g); return failed(E.apply(g, { t: 'go2' })); }
@@ -75,7 +75,7 @@ const PokemonRollGame = (() => {
     else s.pb = null;
   }
 
-  // ---------------- a round, played back card by card (the old screen's beats) ----------------
+  // ---------------- a round, played back card by card (the original screen's beats) ----------------
   // Everyone does the same step together: all the heals, then all the attacks, then all the blocks, then the damage.
   function beatsOf(b) {
     const beats = []; let cur = null, ph = 'heal';
@@ -290,7 +290,7 @@ const PokemonRollGame = (() => {
     return places;
   }
   function viewFor(s) {
-    const g = s.g, b = g.battle, v = { phase: g.phase, zones: {}, dice: {}, attached: {}, statuses: {}, tokens: { 0: { badges: D.nodes.filter(n => n.gym && g.done[n.id]).length } }, say: '', g };          // (g: the game as the v1 screen reads it; a game for one, so nothing in it is anyone else's secret)
+    const g = s.g, b = g.battle, v = { phase: g.phase, zones: {}, dice: {}, attached: {}, statuses: {}, tokens: { 0: { badges: D.nodes.filter(n => n.gym && g.done[n.id]).length } }, say: '', g };          // (g: the game as the original screen reads it; a game for one, so nothing in it is anyone else's secret)
     if (s.showing) v.showing = s.showing;
     if (waits(s)) v.waits = true;          // (your dice wait to be rolled)
     const coll = () => { v.zones['collection@0'] = Z('hand', g.coll.map(c => cardPiece('coll', c.uid, c.id, c.sh)), { owner: 0 }); };
@@ -389,7 +389,7 @@ const PokemonRollGame = (() => {
   }
 
   // ---------------- the game ----------------
-  // a game the earlier v2 page kept (the old game's own state, as its screen saved it)
+  // a game kept by the page this game had earlier in December 2026 (the original game's own state, as its screen saved it)
   const fromOld = text => { const g = JSON.parse(text); if (!g || g.v !== D.version || !g.phase || g.phase === 'start') throw new Error('not a Pokémon Roll! game'); delete g.at; delete g.slot; return { state: { g: E.repair(g), pb: null, noAuto: true }, players: [{ kind: 'human', name: 'You' }] }; };
   const bot = level => (view, seat, moves) => moves.find(m => m.move === 'auto' && m.args.level === LEVEL[level]) || moves.find(m => m.move === 'their') || moves.find(m => m.move === 'skip') || moves.find(m => m.move === 'beat') || moves[0];
 
@@ -431,8 +431,8 @@ const PokemonRollGame = (() => {
       if (b.stage === 'resolved' && (b.out === 'hero' || b.out === 'gm')) out.push('end');
       return out;
     },
-    // ai: how well the other trainers play (the old game's three levels); the partner is chosen on the table
-    // (a starter chosen before the game begins, as the v1 menu does it: options.starter)
+    // ai: how well the other trainers play (the original game's three levels); the partner is chosen on the table
+    // (a starter chosen before the game begins, as the original menu does it: options.starter)
     setup: o => ({ g: E.newGame({ seed: o.seed, size: 'short', ai: (o.options && o.options.ai) || o.ai || 'normal', starter: o.starter || (o.options && o.options.starter) }), pb: null, noAuto: false }),
     encode: s => { const { at, slot, ...g } = s.g; return Object.assign({}, s, { g }); },
     decode: x => x,
@@ -441,7 +441,7 @@ const PokemonRollGame = (() => {
     result: s => (s.g.phase === 'won' ? { winners: [0], turns: s.g.turn } : null),
     resultText: s => ({ title: 'Champion!', lines: ['You beat the Elite Four and the secret last opponent in ' + s.g.turn + ' turns.'] }),
     moves: {
-      // the v1 screen's own changes to the game: Keep playing after becoming Champion, a note on the map read, the other trainers' level from Settings
+      // the original screen's own changes to the game: Keep playing after becoming Champion, a note on the map read, the other trainers' level from Settings
       keepgoing: { afterEnd: true, run: s => { const g = s.g; if (g.phase !== 'won') return 'not the Champion yet'; g.phase = 'map'; g.res = null; g.battle = null; s.pb = null; } },
       clearnote: s => { if (!s.g.notes || !s.g.notes.length) return 'no note'; s.g.notes.shift(); },
       ai: (s, m) => { if (!D.ai[m.level]) return 'no such level'; s.g.ai = m.level; },
@@ -489,7 +489,7 @@ const PokemonRollGame = (() => {
       const b = after.g.battle, bs = b ? beatsOf(b) : [], cur = bs[after.pb ? after.pb.n - 1 : -1];
       return cur && cur.evs.some(e => e.t === 'ko' || (e.t === 'dmg' && e.weak)) ? ['shake'] : [];
     },
-    // the earlier v2 page (the old screen on the toolkit) kept up to five games: each comes over as a saved game
+    // the page this game had earlier in December 2026 (the original screen on the toolkit) kept up to five games: each comes over as a saved game
     importSave: { key: ['save', 'save-2', 'save-3', 'save-4', 'save-5'], convert: fromOld },
   });
 })();

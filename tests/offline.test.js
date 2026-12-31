@@ -243,7 +243,7 @@ test('offline copy: an update downloads only what changed: a new engine is one f
   assert.deepEqual(d.log.filter(p => !p.startsWith('/files/')).sort(), GAME_PAGES.slice().sort());
   assert.equal([...d.b.stores.keys()].filter(n => n !== 'tl-offline-choice').length, 1, 'the old copy is removed once the new one is in charge');
   d.offline(); for (const p of GAME_PAGES) await opens(w, p, NEW_ENGINE);
-  assert.equal((await w.get('/' + listOf(SITE, 'GAMES')[0].needs[0], { navigate: false }).catch(() => ({ status: 0 }))).status, 0, 'the old engine is not kept');
+  assert.equal((await w.get('/' + listOf(SITE, 'GAMES')[0].needs[0], { navigate: false }).catch(() => ({ status: 0 }))).status, 0, 'the engine from before is not kept');
 
   d = await device(SITE); d.online(NEW_GAME);
   w = d.b.worker(swSource(NEW_GAME)); await w.install(); await w.activate();

@@ -117,7 +117,7 @@ const AdvancedCountingTable = (() => {
     errors: () => '',
     // a level counted: confetti; the last one: the whole party
     won(t) { const r = t.view.r; return r.phase !== 'done' ? null : { key: key(r), small: r.practice || r.levelIndex + 1 < E.levelCount(), words: 'You did it!', note: 'Every level counted' }; },
-    // once: the profiles (with their records) from the old game come along
+    // once: the profiles (with their records) from the original game come along
     carry: [['look-profiles', 'tabletop-library-advanced-counting-profiles']],
     tips: false, sounds: false, endSounds: false, end: false,
     settings: ['sound'],

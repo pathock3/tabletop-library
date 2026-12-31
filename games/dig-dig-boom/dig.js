@@ -1,4 +1,4 @@
-/* Dig Dig BOOM!: one Dig. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* Dig Dig BOOM!: one Dig. It started as the original game's script and is this game's own file now, so change it here. */
 /* =====================================================================
    DIG — the rules of one Dig (v2.7.1). No DOM. All numbers come from DDB.rules; card text is read through DDB.phrases.
    state = one player's Dig. Actions mutate it and write to state.log. Cards are plain objects from Engine.cards().
@@ -434,7 +434,7 @@ const Dig = (() => {
   }
   function dig(st) {
     if (!can(st).dig) return false;
-    // (v2 fix: in the last round nobody can bank, so a Mine that only goes round in a loop, such as a lone Boomerang or Echo with Rewind Tape,
+    // (a fix: in the last round nobody can bank, so a Mine that only goes round in a loop, such as a lone Boomerang or Echo with Rewind Tape,
     //  would never reach a Monster and the round could never end. After R.endless.cards cards in a row with no Monster, the Dig ends and keeps its number.
     //  So does one that has beaten R.endless.gauntlet Gauntlet Monsters: two players whose Mines nothing can beat would overtake each other for ever. The first to get there holds the better spot.)
     if (st.board && st.board.final) {

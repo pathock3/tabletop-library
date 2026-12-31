@@ -1,10 +1,10 @@
 /* =====================================================================
-   Thrift Shop on the engine (TL.defineGame). The rules, the card sheet, the art and the bots are the old game's own
+   Thrift Shop on the engine (TL.defineGame). The rules, the card sheet, the art and the bots are the original game's own
    scripts, unchanged (rules.js is its Engine, sheet.js its SHEET, art.js its Art, bots.js its Bots), so every round comes
    out exactly as it did; the table is laid out from the engine's parts (table.js, theme.js).
-   The state is { g }, the old game's own state, and at: how far the thrift's clock had run at the last bot's move, so that
-   another device, or a reload, goes on from there. Every action is one move, made by the seat whose it is, as v1 made them: your grabs, put-backs and looks, and the bots' grabs and put-backs (the screen plays each on its own
-   wait, while the thrift's clock runs on the screen). The steps where v1 let the bots act at once are one move each:
+   The state is { g }, the original game's own state, and at: how far the thrift's clock had run at the last bot's move, so that
+   another device, or a reload, goes on from there. Every action is one move, made by the seat whose it is, as the original made them: your grabs, put-backs and looks, and the bots' grabs and put-backs (the screen plays each on its own
+   wait, while the thrift's clock runs on the screen). The steps where the original let the bots act at once are one move each:
    Start thrifting (the bots choose the invite they aim for), Next round (they choose the card they keep), the end of the thrift (they build), Done (they swap).
    Online, a friend can take a computer shopper's place (handOver). Everybody acts at once (atOnce): the thrift starts when all
    are ready, and the looks are shown when all are done.
@@ -56,10 +56,10 @@ const ThriftShopGame = (() => {
     theme: 'wood',
     seats: { min: 1, max: D.limits.bots[1] + 1 }, hidden: false, atOnce: true,
     table: ThriftShopTable,
-    // options.settings: the main menu's own (bots, rounds, the thrift's seconds, …), as the old game took them
+    // options.settings: the main menu's own (bots, rounds, the thrift's seconds, …), as the original game took them
     setup: o => ({ g: E.newGame({ seed: o.seed | 0, settings: (o.options && o.options.settings) || {} }) }),
     active: due, handOver,
-    isOver: () => false,          // (v1's own final standings, with Play again)
+    isOver: () => false,          // (the original's own final standings, with Play again)
     // cloth and hangers
     soundBook: ({ noise, metal, glass, at }) => ({
       grab: { level: 1.53, v: [noise(.1, .55, { bp: [1300, 3400], q: .8, a: .025 }), noise(.07, .3, { bp: 620, q: .9, a: .012 })], cents: 200, db: 1.5 },

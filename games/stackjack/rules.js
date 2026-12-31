@@ -1,4 +1,4 @@
-/* Stackjack: the rules. It started as version 1's script; this copy is version 2's own now, so change it here. */
+/* Stackjack: the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // ---- THE RULES ENGINE: pure, no DOM. State is plain JSON. The engine never goes past a pending decision: it stops with `s.pending`, and `answer(s, optionId)` carries on. ----
 const Engine = (() => {
   const D = GAME_DATA, R = D.rules, T = R.target;
@@ -500,7 +500,7 @@ const Engine = (() => {
     }
     return out;
   };
-  /* Turns go around the table (Patrick, Dec 24; v1 had none): on your turn you hit or pass, then the next player still in the round goes. Pass locks in your score. The round ends when every player still in it has passed. The engine sits in 'open' while that goes on; `act` is how a player (or the computer) hits or passes, and while any question is waiting for an answer nobody else can act. */
+  /* Turns go around the table (Patrick, Dec 24; the original had none): on your turn you hit or pass, then the next player still in the round goes. Pass locks in your score. The round ends when every player still in it has passed. The engine sits in 'open' while that goes on; `act` is how a player (or the computer) hits or passes, and while any question is waiting for an answer nobody else can act. */
   H.turn = (s, t, a) => {
     if (t.step === 0 || t.step === 'check') {
       const live = alive(s), fresh = t.step === 0;

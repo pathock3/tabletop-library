@@ -1,6 +1,6 @@
 /* =====================================================================
    TL SAVES: what a game keeps on this device, by parts, and resetting it (Settings → Reset game data).
-   Everything a v2 game keeps is a storage entry starting tl2-<game id>- (store.js; another profile's have the profile in front,
+   Everything a game keeps is a storage entry starting tl2-<game id>- (store.js; another profile's have the profile in front,
    profiles.js, and all of this is about the profile this page belongs to). What follows that is its short name
    ('game', 'campaign', 'look-dex'). A game says which entries belong together, in plain words, and the engine does the rest:
 
@@ -11,15 +11,15 @@
      The parts the engine knows for itself are added by id, so a game can reword them or add names to them:
        game (the game in progress, or the save slots), campaign, tips, choices (settings, names and set-up choices)
      Every short name a game stores must belong to a part (tests/settings.test.js checks every game), except the two flags
-     that say the version 1 saves have come along (FLAGS): those go only with a reset of everything.
+     that say the original game's saves have come along (FLAGS): those go only with a reset of everything.
 
      TL.saves.parts(game) -> [{ id, label, note, keys, with }]
      TL.saves.reset(game, [part ids])     deletes them (every part: everything the game has, named or not) and stops this page
                                           writing any of the game's entries again; the page is then opened again (app.js)
      TL.saves.drop(id, [names])          deletes these alone, for good, and the page goes on (files.js)
      TL.saves.carry(id, flag, [[name, old key, …]])   once per device, for the first profile only: a name this game does not have yet is copied from the
-                                          first old key that has something (the version 1 game's own entry, only read).
-                                          Never again after a reset, so a reset game does not fill up from version 1.
+                                          first old key that has something (the original game's own entry, only read).
+                                          Never again after a reset, so a reset game does not fill up from the original.
 
    The reset mark, tl2-reset:<game id> = { "<name or name*>": when }, stays behind (a deleted profile leaves the same kind,
    tl2-reset:@<profile>, over everything it had). It is synced like a save, and it is how the
@@ -112,7 +112,7 @@
   const concerns = patterns => patterns.some(p => !/^file:[^*]/.test(p) || (!!TL.openFile && hit(p, 'file:' + TL.openFile + ':save')));
   const newer = (now, was) => Object.keys(now).filter(p => now[p] > at(was, p));
 
-  // ---- once per device: what the version 1 game kept comes along ----
+  // ---- once per device: what the original game kept comes along ----
   function carry(id, flag, pairs) {
     const s = ls(), P = prefix(id); if (!s || (TL.profiles && TL.profiles.now() !== TL.profiles.MAIN)) return;
     try {
