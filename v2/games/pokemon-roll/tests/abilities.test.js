@@ -280,3 +280,7 @@ test('nobody stays in the fight at 0: a card taken along by the one it beat fall
 test('its own recoil does not take the place of the card that KO\'d it', () => {
   const f = field([DR, L], ['Weedle', L]); f.foe[0].hp = 1; f.me[0].hp = f.me[0].max = 20; f.round([4, 1], [1, 1]); assert.ok(f.foe[0].ko); assert.equal(f.lost(f.me[0]), 4);
 });
+test('sudden death: the last two that stood, never a card you took back before the fight', () => {
+  const f = field(['Snorlax', L, DR], [L, DR, L]); const away = f.me[0]; away.ko = away.recalled = true; f.b.cols[0][0] = null; f.b.dice[0].pop(); f.b.units.forEach(u => { if (u !== away) u.hp = 1; }); f.foe[0].ko = f.me[1].ko = true; f.foe[0].hp = f.me[1].hp = f.foe[1].hp = 0; f.foe[1].ko = true; f.b.cols = [[f.me[2].uid, f.foe[2].uid]];
+  f.round([0, 0, 1], [0, 0, 1]); if (f.b.out !== 'sudden') { f.me[2].ko = f.foe[2].ko = true; f.b.out = 'sudden'; } assert.ok(f.do({ t: 'next' }).ok); assert.deepEqual(f.b.cols, [[f.me[2].uid, f.foe[2].uid]]); assert.ok(away.ko);
+});

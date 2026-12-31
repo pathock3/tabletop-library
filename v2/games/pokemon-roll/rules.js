@@ -1264,7 +1264,7 @@ const Engine = (() => {
   }
   function suddenDeath(s) {
     const b = s.battle; b.tries++; b.sudden = true;
-    const pick = sd => b.units.filter(u => u.side === sd && b.before[u.uid] > 0).sort((p, q) => CARDS[q.id].level - CARDS[p.id].level || b.before[q.uid] - b.before[p.uid])[0];
+    const pick = sd => b.units.filter(u => u.side === sd && !u.gone && !u.recalled && b.before[u.uid] > 0).sort((p, q) => CARDS[q.id].level - CARDS[p.id].level || b.before[q.uid] - b.before[p.uid])[0];
     const hp = pick(0), gp = pick(1);
     b.units.forEach(u => { if (u !== hp && u !== gp) { u.ko = true; } });
     [hp, gp].forEach(u => { u.ko = false; u.hp = Math.max(1, b.before[u.uid]); u.skipNext = false; });
