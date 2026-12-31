@@ -30,10 +30,10 @@ const ThisMeansWarGame = (() => {
     theme: 'felt',
     table: ThisMeansWarTable,
     help: D.texts.help.join('\n\n'),
-    // options: { mode: ai | pass, factions: [red, blue], map, level }, as v1's side and board pick chose them; net: online, where each side chooses its own faction
+    // options: { mode: ai | pass, factions: [red, blue], level }, as the choice of a side made them; net: online, where each side chooses its own faction
     setup: o => {
       const opt = o.options || {}, mode = opt.mode === 'pass' ? 'pass' : 'ai';
-      const s = { g: E.createGame({ first: mode === 'ai' ? 1 : 0, factions: opt.factions, map: opt.map || 'small', seed: o.seed | 0 }), mode, human: 1 };
+      const s = { g: E.createGame({ first: mode === 'ai' ? 1 : 0, factions: opt.factions, seed: o.seed | 0 }), mode, human: 1 };
       if (mode === 'ai') s.level = ['easy', 'hard'].includes(opt.level) ? opt.level : 'medium';
       if (mode === 'pass' && (o.players || []).length === 2) s.players2 = true;          // (a side for each seat)
       if (s.players2 && opt.net) { s.net = true; s.seed = o.seed | 0; s.picking = [null, null]; }

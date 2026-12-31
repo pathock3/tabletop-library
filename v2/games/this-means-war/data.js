@@ -29,18 +29,11 @@ const GAME_DATA = {
     maxTurns: 300,              // a game nobody can win ends as a draw after this many turns (never reached in real play)
   },
 
-  // ---- MAPS: one entry per board, so a new board is only data. Coordinates are axial (q, r): q is the column, r the row, and each space has six neighbours (q+1,r) (q+1,r-1) (q,r-1) (q-1,r) (q-1,r+1) (q,r+1).
+  // ---- THE BOARD: every war is on the Large one, ten castles, three for each side and four in between (Patrick, Dec 31, 2026: "I think we just remove the small board. We only play on the big board."). Coordinates are axial (q, r): q is the column, r the row, and each space has six neighbours (q+1,r) (q+1,r-1) (q,r-1) (q-1,r) (q-1,r+1) (q,r+1).
   // `orientation`: 'flat' draws the spaces flat-top (columns), 'pointy' draws them pointy-top (rows). `startingOwner` 'red' / 'blue' / null (neutral). Tunnels are NOT stored here: they are worked out from the castle positions (two castles 2 or fewer spaces apart are joined).
-  defaultMap: 'small',
+  defaultMap: 'large',
   maps: [
-    { id: 'small', name: 'Small', tag: 'Recommended for learning', description: 'A compact board: seven castles, three for each side and one in the middle.', orientation: 'flat',
-      hexes: [[-2,0],[-2,1],[-2,2],[-1,-1],[-1,0],[-1,1],[-1,2],[0,-2],[0,-1],[0,0],[0,1],[0,2],[1,-2],[1,-1],[1,0],[1,1],[2,-2],[2,-1],[2,0]],
-      castles: [
-        { id: 'c',  name: 'the Central Castle',   hex: [0, 0],   startingOwner: null },
-        { id: 'n',  name: 'the North Castle',     hex: [0, -2],  startingOwner: 'red' }, { id: 'nw', name: 'the Northwest Castle', hex: [-2, 0], startingOwner: 'red' }, { id: 'ne', name: 'the Northeast Castle', hex: [2, -2], startingOwner: 'red' },
-        { id: 's',  name: 'the South Castle',     hex: [0, 2],   startingOwner: 'blue' }, { id: 'se', name: 'the Southeast Castle', hex: [2, 0], startingOwner: 'blue' }, { id: 'sw', name: 'the Southwest Castle', hex: [-2, 2], startingOwner: 'blue' },
-      ] },
-    { id: 'large', name: 'Large', tag: 'More castles, more tunnels', description: 'A bigger board: ten castles, three for each side and four in between, so the tunnels make several routes across.', orientation: 'flat',
+    { id: 'large', orientation: 'flat',
       hexes: [[-2,-1],[-2,0],[-2,1],[-2,2],[-2,3],[-2,4],[-1,-2],[-1,-1],[-1,0],[-1,1],[-1,2],[-1,3],[-1,4],[0,-2],[0,-1],[0,0],[0,1],[0,2],[0,3],[1,-3],[1,-2],[1,-1],[1,0],[1,1],[1,2],[1,3],[2,-3],[2,-2],[2,-1],[2,0],[2,1],[2,2]],
       castles: [
         { id: 'bn',  name: 'the North Castle (blue)',     hex: [0, -2], startingOwner: 'blue' }, { id: 'bw', name: 'the Northwest Castle (blue)', hex: [-2, -1], startingOwner: 'blue' }, { id: 'be', name: 'the Northeast Castle (blue)', hex: [2, -3], startingOwner: 'blue' },
@@ -48,13 +41,13 @@ const GAME_DATA = {
         { id: 'lw', name: 'the Lower West Castle',       hex: [-1, 2], startingOwner: null }, { id: 'le', name: 'the Lower East Castle', hex: [1, 1], startingOwner: null },
         { id: 'rs',  name: 'the South Castle (red)',      hex: [0, 3],  startingOwner: 'red' }, { id: 'rw', name: 'the Southwest Castle (red)', hex: [-2, 4], startingOwner: 'red' }, { id: 're', name: 'the Southeast Castle (red)', hex: [2, 2], startingOwner: 'red' },
       ] },
-    /* the board this game began with (seven castles, two starting castles each): kept as data for the tests, not offered on the screen */
-    { id: 'classic', name: 'Classic', hidden: true, description: 'The first board.', orientation: 'pointy',
-      hexes: [[-3,0],[-3,1],[-3,2],[-3,3],[-2,-1],[-2,0],[-2,1],[-2,2],[-2,3],[-1,-2],[-1,-1],[-1,0],[-1,1],[-1,2],[-1,3],[0,-3],[0,-2],[0,-1],[0,0],[0,1],[0,2],[0,3],[1,-3],[1,-2],[1,-1],[1,0],[1,1],[1,2],[2,-3],[2,-2],[2,-1],[2,0],[2,1],[3,-3],[3,-2],[3,-1],[3,0]],
+    // the Small board that could be chosen until then: only so that a war begun on it can be finished; no new game is on it
+    { id: 'small', orientation: 'flat',
+      hexes: [[-2,0],[-2,1],[-2,2],[-1,-1],[-1,0],[-1,1],[-1,2],[0,-2],[0,-1],[0,0],[0,1],[0,2],[1,-2],[1,-1],[1,0],[1,1],[2,-2],[2,-1],[2,0]],
       castles: [
-        { id: 'mid', name: 'the Central Castle', hex: [0, 0], startingOwner: null }, { id: 'e', name: 'the East Castle', hex: [2, 0], startingOwner: null }, { id: 'w', name: 'the West Castle', hex: [-2, 0], startingOwner: null },
-        { id: 'ne', name: 'the Northeast Castle', hex: [2, -2], startingOwner: 'red' }, { id: 'nw', name: 'the Northwest Castle', hex: [0, -2], startingOwner: 'red' },
-        { id: 'sw', name: 'the Southwest Castle', hex: [-2, 2], startingOwner: 'blue' }, { id: 'se', name: 'the Southeast Castle', hex: [0, 2], startingOwner: 'blue' },
+        { id: 'c',  name: 'the Central Castle',   hex: [0, 0],   startingOwner: null },
+        { id: 'n',  name: 'the North Castle',     hex: [0, -2],  startingOwner: 'red' }, { id: 'nw', name: 'the Northwest Castle', hex: [-2, 0], startingOwner: 'red' }, { id: 'ne', name: 'the Northeast Castle', hex: [2, -2], startingOwner: 'red' },
+        { id: 's',  name: 'the South Castle',     hex: [0, 2],   startingOwner: 'blue' }, { id: 'se', name: 'the Southeast Castle', hex: [2, 0], startingOwner: 'blue' }, { id: 'sw', name: 'the Southwest Castle', hex: [-2, 2], startingOwner: 'blue' },
       ] },
   ],
 

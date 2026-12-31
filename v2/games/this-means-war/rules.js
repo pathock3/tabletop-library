@@ -17,7 +17,7 @@ const Engine = (() => {
     // tunnels: computed from the castle positions, never stored
     const tunnels = []; for (let i = 0; i < m.castles.length; i++) for (let j = i + 1; j < m.castles.length; j++) if (dist(castleHex[m.castles[i].id], castleHex[m.castles[j].id]) <= R.tunnelRange) tunnels.push([m.castles[i].id, m.castles[j].id]);
     const near = {}; m.castles.forEach(c => { near[c.id] = []; }); tunnels.forEach(([a, b]) => { near[a].push(b); near[b].push(a); });
-    MAPS[m.id] = { id: m.id, name: m.name, orientation: m.orientation || 'pointy', hexSet, allHexes, castles: m.castles, castleHex, hexCastle, starts, tunnels, near };
+    MAPS[m.id] = { id: m.id, orientation: m.orientation || 'pointy', hexSet, allHexes, castles: m.castles, castleHex, hexCastle, starts, tunnels, near };
   });
   let M = MAPS[D.defaultMap];
   const use = s => { if (s && s.map && MAPS[s.map]) M = MAPS[s.map]; return M; };
@@ -59,7 +59,7 @@ const Engine = (() => {
   function createGame(opts) {
     opts = opts || {};
     const first = opts.first === 1 ? 1 : 0;
-    const mid = MAPS[opts.map] ? opts.map : 'classic'; M = MAPS[mid];
+    const mid = MAPS[opts.map] ? opts.map : D.defaultMap; M = MAPS[mid];
     const s = { v: 2, map: mid, fac: (opts.factions || ['basic', 'basic']).slice(), rng: (opts.seed == null ? Date.now() : opts.seed) | 0, first, cur: first, step: 'flag', flagQueue: [first, other(first)], castles: {}, decks: [[], []], fallen: [[], []], hands: [[], []], units: [], uid: 1, reveals: [], revealN: 0, outcomes: [], undo: [], prompt: null, usedAt: {}, frodo: [false, false], dragons: [[], []], winner: null, battle: null, pending: [], notice: '', turns: 1 };
     M.castles.forEach(c => { s.castles[c.id] = { owner: null, flagOf: null, revealed: false }; });
     M.starts.forEach((ids, p) => ids.forEach(id => { s.castles[id].owner = p; }));

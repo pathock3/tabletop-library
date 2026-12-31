@@ -4,7 +4,7 @@ module.exports = {
   note: 'the computer never builds the Spy Shack, and does not ask with the Spy Network or look with the All-Seeing Eye, so those abilities are worth nothing here.',
   play(get, { seed, random, variant, lineup }) {
     const E = get('Engine'), B = get('Bots'), pick = random.shuffle(E.offered.filter(f => !f.basic || variant === 'basic').map(f => f.id));
-    const factions = variant === 'factions' ? pick.slice(0, 2) : ['basic', 'basic'], first = seed % 2, s = E.createGame({ first, factions, map: 'small', seed });
+    const factions = variant === 'factions' ? pick.slice(0, 2) : ['basic', 'basic'], first = seed % 2, s = E.createGame({ first, factions, seed });
     let steps = 0;
     for (let no = 0; s.step !== 'over' && steps < 20000; steps++) {          // (a refused choice is chosen again, as the game's screen does)
       const p = E.actor(s); if (p == null || no > 50) return null;

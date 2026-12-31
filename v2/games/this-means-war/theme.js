@@ -5,7 +5,7 @@ const ThisMeansWarTheme = String.raw`
 /* what the old page's own tags did by themselves */
 .t-title { font-size: 24px; font-weight: 700; } .n, .cab .n { font-weight: 700; } .small { font-size: 13.33px; } .t-card { text-shadow: none; } .t-title.plain { color: inherit; }
 .pair { display: flex; gap: 10px; width: 300px; } .big.half { flex: 1; min-width: 0; width: auto; padding: 14px 8px; }
-.t-way, .t-spot, .t-on { pointer-events: none; } .mini .t-way { stroke: #fff; stroke-opacity: .7; stroke-width: .12; stroke-dasharray: .22 .22; } .herosvg svg { width: 100%; height: auto; }
+.t-way, .t-spot, .t-on { pointer-events: none; } .herosvg svg { width: 100%; height: auto; }
 .t-screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px); }
 /* ---- main menu: two kingdoms facing each other across a hex map ---- */
 .home, .cover { justify-content: center; gap: 22px; background:
@@ -77,7 +77,7 @@ const ThisMeansWarTheme = String.raw`
 .pick .topbar { margin-bottom: 0; }
 .picktitle { margin: 0 0 6px; font-size: 30px; text-shadow: 0 2px 0 #000; text-align: center; }
 .pickscroll { flex: 1; min-height: 0; width: 100%; max-width: 820px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 0 4px 24px; }
-.pickscroll > .tag { text-align: center; max-width: none; margin: 10px 0 14px; } .pickscroll.net > .big { display: block; margin: 0 auto; min-width: 300px; }
+.pickscroll > .tag { text-align: center; max-width: none; margin: 10px 0 14px; }
 .pickscroll .h3 { margin: 18px 0 8px; font-size: 17px; color: var(--gold); text-align: center; }
 .levels { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 16px; } .pickscroll .levels .h3 { margin: 0; } @media (min-width: 700px) { .pick.levelled .picktitle { margin-top: -42px; } .levels + .h3 { margin-top: 10px; } } .levels .t-choice { display: flex; gap: 12px; } .levels .chip { min-width: 110px; } .levels .chip.on { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; border-color: #fff1bd; }
 .fset { margin-bottom: 10px; } .fsetname { font-weight: 800; color: var(--dim); font-size: 14px; margin: 0 0 4px 6px; }
@@ -150,7 +150,7 @@ const ThisMeansWarTheme = String.raw`
 .did { background: #fbf1d8; border-radius: 12px; padding: 4px 14px; font-size: 16px; line-height: 1.3; text-align: center; max-width: min(96%, 560px); } .did .t-text { color: #2b1d12; }
 
 /* ---- v3: boards, tunnels, supply, retreat, fallen piles ---- */
-.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 0 0 6px; } .btile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px; min-height: 120px; border-radius: 16px; background: linear-gradient(#3a2814, #26180b); border: 3px solid #6b4a24; box-shadow: 0 4px 0 #000; text-align: center; } .btile.chosen { border-color: var(--gold); background: linear-gradient(#5a3e18, #38250f); outline: 3px solid var(--gold); } .btile .n { font-size: 22px; } .btile .em { color: var(--gold); font-weight: 800; font-size: 14px; } .btile .small { color: var(--dim); font-size: 13px; } .btile .mini { width: 100%; max-height: 150px; }
+
 .tunl { stroke: rgba(255,255,255,.35); stroke-width: .09; stroke-dasharray: .2 .2; } .tunl.mine { stroke: #ffd45e; stroke-width: .14; stroke-opacity: .95; }
 .tun > .hex { stroke: #ffd45e; stroke-width: .16; stroke-dasharray: .25 .15; } .cut > .hex { opacity: .55; filter: grayscale(.6); } .cutx { text-anchor: middle; font-size: .3px; font-weight: 900; fill: #fff; stroke: #4a1008; stroke-width: .06; paint-order: stroke; }
 .playrow { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; } .big.retreat { background: linear-gradient(#6b6b6b, #3a3a3a); border-color: #cfcfcf; }

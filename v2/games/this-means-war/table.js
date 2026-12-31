@@ -1,6 +1,6 @@
 /* =====================================================================
    This Means WAR!: its table, laid out from the engine's parts (engine/scene.js; the board of spaces: engine/scene-map.js): the main menu,
-   choosing a board and a side, the board with its castles, units and tunnels, your hand, the battles, the reveals and the clashes, and the
+   choosing a side, the board with its castles, units and tunnels, your hand, the battles, the reveals and the clashes, and the
    pop-ups. The computer's moves are played from here, each at its own pace. The sizes and colours are in theme.js.
    What the screen keeps (t.v): sel, what is picked on the board ({ cards } or { unit }); seen, whose turn at a shared device the cover was
    tapped away for; revN and outN, the last reveal and clash that were looked at; announced, the battle that was started; and the choices
@@ -68,11 +68,6 @@ const ThisMeansWarTable = (() => {
     return t.map([ways, spaces, units, o.clash ? t.spot(hex(o.clash.hex), t.art('clash', [col(v.me), col(v.opp), o.clash.counts[v.me], o.clash.counts[v.opp]])) : null], { hex: flat(m) ? 'flat' : 'pointy', turned: turned(m, v.me), rim: '#6a431f', look: 'board' });
   }
   const unitId = u => `unit-${D.sides[u.owner].id}#${u.id}`;
-  // a small picture of a board to choose: its spaces, its castles in each side's colour, and the tunnels
-  function mini(t, m) {
-    const own = { red: '#e0482c', blue: '#2f7fe0' }, hex = k => E.parse(k);
-    return t.map([m.allHexes.map(k => { const c = m.hexCastle[k] && m.castles.find(z => z.id === m.hexCastle[k]); return t.space(hex(k), { size: .92, fill: c ? own[c.startingOwner] || '#e6c75a' : '#8f9a96' }); }), m.tunnels.map(([a, b]) => t.way(hex(m.castleHex[a]), hex(m.castleHex[b])))], { hex: flat(m) ? 'flat' : 'pointy', turned: turned(m, 1), pad: [1, 1], look: 'mini' });
-  }
   // a question that is answered on the board: a space, or one of the units standing there
   function askedHere(v) {
     const q = v.prompt; if (!q || q.waiting) return null; if (q.kind === 'hex') return q;
@@ -243,39 +238,34 @@ const ThisMeansWarTable = (() => {
     return [cover ? t.screen([t.box([t.title(`${nm(a)}'s turn`, { look: 'h1', style: { color: col(a) } }), t.text(`Pass the device to ${nm(a)}.`, 'tag')], 'hero'), big(t, `I'm ${nm(a)}. Tap to start`, { set: { seen: a } }, 'gold')], 'cover') : table(t), r ? reveal(t, r) : null, o && !cover ? outcome(t, o) : null];
   }
 
-  // ---------------- the main menu, and choosing a board and a side ----------------
-  // the board and the computer's level, as they were chosen last
+  // ---------------- the main menu, and choosing a side ----------------
+  // the computer's level, as it was chosen last
   const LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']];
-  function chosen(t) { const k = t.keep('choices', {}) || {}; return { map: D.maps.some(m => !m.hidden && m.id === k.map) ? k.map : 'small', level: LEVELS.some(([id]) => id === k.level) ? k.level : 'medium' }; }
+  function chosen(t) { const k = t.keep('choices', {}) || {}; return { level: LEVELS.some(([id]) => id === k.level) ? k.level : 'medium' }; }
   const choose = (t, x) => ({ run: () => t.save('choices', Object.assign(chosen(t), x)) });
   function saved(t) { const x = t.savedGame(); return !!(x && x.state && x.state.g && x.state.g.step !== 'over'); }
   function home(t) {
     const on = saved(t);
     return t.screen([t.library('libback'), t.box([t.art('hero', [], 'herosvg'), t.text('THIS MEANS', 'kicker'), t.title('WAR!', 'h1'), t.text(D.texts.tagline, 'tag')], 'hero'),
-      t.col([on ? big(t, 'Continue', { do: 'continue' }, 'gold') : null].concat(D.texts.modes.map(([mode, name, note], i) => big(t, note ? name : `**${name}**`, { note: note || undefined, set: { pick: { mode, first: null }, back: false } }, !i && !on && 'gold')), t.row([big(t, 'How to play', { open: 'help' }, 'ghost half'), big(t, 'Settings', { do: 'settings' }, 'ghost half')], 'pair')), 'choices'),
+      t.col([on ? big(t, 'Continue', { do: 'continue' }, 'gold') : null].concat(D.texts.modes.map(([mode, name, note], i) => big(t, note ? name : `**${name}**`, Object.assign({ note: note || undefined }, mode === 'net' ? { do: 'versus', confirm: on ? 'Tap again to erase your current game' : undefined } : { set: { pick: { mode, first: null }, back: false } }), !i && !on && 'gold')), t.row([big(t, 'How to play', { open: 'help' }, 'ghost half'), big(t, 'Settings', { do: 'settings' }, 'ghost half')], 'pair')), 'choices'),
       t.credits()], { look: 'home', whole: true, grow: 1.5 });
   }
   const whole = set => set.sides.every(id => E.isComplete(E.FAC[id]));
-  const boards = (t, now, choose) => t.grid(D.maps.filter(m => !m.hidden).map(m => t.button('', Object.assign({ look: cls('btile', now === m.id && 'chosen'), kids: [mini(t, E.MAPS[m.id]), t.text(m.name, 'n'), m.tag ? t.text(m.tag, 'em') : null, t.text(m.description, 'small')] }, choose(m.id)))), 'boards');
   const fside = (t, f, does) => t.col([t.button('', Object.assign({ look: 'ftile', style: { '--fc': f.color }, kids: [t.text(f.name, 'n'), t.text(f.universe, 'small'), t.text(['leader', 'general', 'warrior'].map(r => short(f.names[r])).join(' · ') + '…', 'who')] }, does)), t.button('See all 7 cards', { look: 'fview', label: `See every card of ${f.name}`, open: 'faction', arg: { id: f.id } })], 'fwrap');
-  // online: the board is chosen, the link is out, and each side now chooses its faction on its own device
+  // online: the link is out, and each side now chooses its faction on its own device
   function choosing(t) {
     const me = t.own >= 0 ? t.own : 0, plays = t.viewer >= 0, mine = t.view.picking[me], f = typeof mine === 'string' && E.FAC[mine], word = !plays ? 'They are choosing their factions' : mine ? (f ? f.name : 'Your faction is chosen') : 'Choose your faction';
     return t.screen([t.bar(t.menuButton('chip'), 'topbar'), t.title(word, { look: 'picktitle', style: { color: col(me) } }),
       mine || !plays ? t.text(plays ? `Waiting for ${nm(1 - me)} to choose…` : 'The war begins when both have chosen.', 'tag') : t.scroll([t.text('The other side sees it when you have both chosen.', 'tag'), t.grid(E.offered.map(f => fside(t, f, { move: { move: 'faction', args: { id: f.id } }, seat: me })), 'fgrid')], 'pickscroll')], 'pick');
   }
   function pick(t) {
-    if (t.v.pick.mode === 'net') {
-      return t.screen([t.bar(t.button('‹ Back', { look: 'chip', set: { pick: null } }), 'topbar'), t.title('Choose a board', { look: 'picktitle' }),
-        t.scroll([boards(t, chosen(t).map, map => choose(t, { map })), t.text('Then each of you chooses a faction on your own device.', 'tag'), big(t, 'Start and invite', { do: 'versus', confirm: saved(t) ? 'Tap again to erase your current game' : undefined }, 'gold')], 'pickscroll net')], 'pick');
-    }
-    const p = t.v.pick, ai = p.mode === 'ai', side = p.first === null ? 0 : 1, { map, level } = chosen(t), start = factions => ({ players: ai ? [{ kind: 'human', name: 'You' }] : D.sides.map(x => ({ kind: 'human', name: x.name })), options: { mode: p.mode, factions, map, level: ai ? level : undefined } });
+    const p = t.v.pick, ai = p.mode === 'ai', side = p.first === null ? 0 : 1, { level } = chosen(t), start = factions => ({ players: ai ? [{ kind: 'human', name: 'You' }] : D.sides.map(x => ({ kind: 'human', name: x.name })), options: { mode: p.mode, factions, level: ai ? level : undefined } });
     // against the computer you are Blue; it plays the other faction of the pair, or any other
     const enemy = (id, paired) => { const set = paired && D.sets.find(x => x.sides.includes(id) && whole(x)), all = E.offered.map(x => x.id).filter(x => x !== id); return set ? set.sides.find(x => x !== id) : all[Math.floor(Math.random() * all.length)]; };
     const tile = (f, paired) => fside(t, f, ai ? { go: () => start([enemy(f.id, paired), f.id]) } : p.first === null ? { set: { pick: Object.assign({}, p, { first: f.id }) } } : { go: () => start([p.first, f.id]) });
     const h = (text, look) => t.title(text, 'h3 ' + (look || ''));
     return t.screen([t.bar(t.button('‹ Back', Object.assign({ look: 'chip' }, t.v.back && saved(t) ? { do: 'continue' } : { set: { pick: null } })), 'topbar'), t.title(ai ? 'Choose your side' : `${nm(side)}, choose your side`, { look: 'picktitle', style: { color: col(ai ? 1 : side) } }),
-      t.scroll([ai ? t.row([h('The computer'), t.choice(level, LEVELS, level => choose(t, { level }))], 'levels') : null, h('Choose a board'), boards(t, map, map => choose(t, { map })),
+      t.scroll([ai ? t.row([h('The computer'), t.choice(level, LEVELS, level => choose(t, { level }))], 'levels') : null,
         ai ? [h('Pick a side. The computer plays the other.'), D.sets.filter(whole).map(set => t.box([t.text(set.name, 'fsetname'), t.row([tile(E.FAC[set.sides[0]], true), t.text('vs', 'vs'), tile(E.FAC[set.sides[1]], true)], 'fpair')], 'fset')), h('Or pick any faction. The computer gets a random one.')] : h('Pick a faction'),
         t.grid(E.offered.map(f => tile(f, false)), 'fgrid')], 'pickscroll')], ai ? 'pick levelled' : 'pick');
   }
@@ -333,12 +323,12 @@ const ThisMeansWarTable = (() => {
   return {
     css: typeof ThisMeansWarTheme === 'string' ? ThisMeansWarTheme : '', art, screen, sheets, cue, moves, drag, after, front: t => (t.v.pick ? pick : home)(t),
     vars: () => Object.assign({ pick: null, back: false, seen: null, revN: 0, outN: 0, announced: null, order: [], was: null }, CLEAR()),
-    // against each other, each on their own device: on the board just chosen; the factions come next, each side its own
-    versus: { start(t) { return { players: D.sides.map(x => ({ kind: 'human', name: x.name })), options: { mode: 'pass', net: true, map: chosen(t).map } }; } },
+    // against each other, each on their own device; the factions come next, each side its own
+    versus: { start(t) { return { players: D.sides.map(x => ({ kind: 'human', name: x.name })), options: { mode: 'pass', net: true } }; } },
     // the game as it is now, from a save, Undo or another device: what happened before is not shown again
     fresh(t) { const s = t.view.g; Object.assign(t.v, CLEAR(), { seen: null, revN: s.revealN || 0, outN: (s.outcomes || []).length, announced: battleKey(s) }); },
     won: t => { const s = t.view.g, w = s.winner, me = t.own >= 0 ? t.own : t.view.mode === 'ai' ? t.view.human : -1; return s.step !== 'over' || w == null || pending(s.outcomes, t.v.outN) || pending(s.reveals, t.v.revN) ? null : { key: 'over', lost: w < 0 || (me >= 0 && w !== me), words: me >= 0 ? 'You win the war!' : nm(w) + ' wins the war!', colours: [col(w < 0 ? 0 : w), '#ffd45e', '#ffffff'] }; },
     errors: () => '', motion: { ms: 650, easing: 'cubic-bezier(.3,.7,.3,1)' },
-    tips: false, end: false, settings: [], resets: [{ id: 'game', keys: ['look-save'] }, { id: 'choices', note: 'The board and the level you chose last', keys: ['look-choices'] }],
+    tips: false, end: false, settings: [], resets: [{ id: 'game', keys: ['look-save'] }, { id: 'choices', note: 'The level you chose last', keys: ['look-choices'] }],
   };
 })();

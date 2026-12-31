@@ -16,9 +16,9 @@ test('the pieces: every card and token drawn, and pieces.csv matches', () => {
   assert.deepEqual(piecesProblems('this-means-war', G, P), []);
 });
 
-golden('this-means-war', G, { 'the computer on both sides, every board': { seeds: 6, play(seed, note) {
+golden('this-means-war', G, { 'the computer on both sides': { seeds: 6, play(seed, note) {
   const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), facs = E.offered.map(f => f.id), r1 = rng(seed * 7 + 1);
-  let s = TL.newGame(G, { seed, options: { mode: seed % 3 ? 'ai' : 'pass', factions: [facs[seed % facs.length], facs[(seed * 3 + 1) % facs.length]], map: ['small', 'large', 'classic'][seed % 3] } }), k = 0;
+  let s = TL.newGame(G, { seed, options: { mode: seed % 3 ? 'ai' : 'pass', factions: [facs[seed % facs.length], facs[(seed * 3 + 1) % facs.length]] } }), k = 0;
   note(s);
   for (; k < 6000 && s.g.step !== 'over'; k++) {
     E.use(s.g); const p = E.actor(s.g); if (p == null) break;
@@ -41,7 +41,7 @@ test('the strengths are halved (Patrick, Dec 24): 1 to 7, the factions\' changes
 test('every card is in one place only, whatever the abilities do, and each ability can be used at its moment', () => {
   const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), F = E.offered.map(f => f.id), asked = new Set();
   for (let g = 0; g < 49; g++) {
-    const s = E.createGame({ seed: g * 77 + 5, first: g % 2, map: ['small', 'classic'][g % 2], factions: [F[g % F.length], F[Math.floor(g / F.length) % F.length]] }), r = rng(g + 1);
+    const s = E.createGame({ seed: g * 77 + 5, first: g % 2, factions: [F[g % F.length], F[Math.floor(g / F.length) % F.length]] }), r = rng(g + 1);
     for (let k = 0; k < 4000 && s.step !== 'over'; k++) {
       const p = E.actor(s), a = B.nextAction(E.viewFor(s, p), r, g % 2 ? 'easy' : 'medium'); if (s.prompt && s.prompt.step === 'psychic') { asked.add('psychic'); assert.equal(s.battle.first, 1 - p, 'asked just before the other side leads'); }
       assert.ok(E.apply(s, a).ok); const b = s.battle, ids = [].concat(...s.hands, ...s.decks, ...s.fallen, ...s.units.map(u => u.cards), ...(b ? b.side.flatMap(d => [d.hand, d.aside]) : []), b && b.stage !== 'result' ? b.played.filter(Boolean) : []).map(c => c.id);
@@ -50,7 +50,7 @@ test('every card is in one place only, whatever the abilities do, and each abili
   }
   assert.ok(asked.has('psychic'));
   // the All-Seeing Eye: "when deployed"
-  const s = E.createGame({ seed: 3, first: 1, map: 'small', factions: ['basic', 'mordor'] }); while (s.step === 'flag') E.apply(s, { type: 'flag', castle: E.map.starts[E.actor(s)][0] });
+  const s = E.createGame({ seed: 3, first: 1, factions: ['basic', 'mordor'] }); while (s.step === 'flag') E.apply(s, { type: 'flag', castle: E.map.starts[E.actor(s)][0] });
   s.hands[1].push({ id: 'w', type: 'general', owner: 1 }); s.units.push({ id: 90, owner: 0, at: '0,0', cards: [{ id: 'x', type: 'spy', owner: 0 }] }); const eye = () => E.viewFor(s, 1).powers.some(x => x.ability === 'eye');
   assert.ok(E.apply(s, { type: 'deploy', cards: ['w'], castle: E.supplied(s, 1)[0] }).ok); assert.ok(eye()); s.turns += 2; assert.ok(!eye());
 });
@@ -58,7 +58,7 @@ test('every card is in one place only, whatever the abilities do, and each abili
 test('pass and play is two seats: online, each side plays only for itself from its own device', () => {
   const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots');
   const players = [{ kind: 'human', name: 'Red' }, { kind: 'human', name: 'Blue' }];
-  let s = TL.newGame(G, { seed: 11, players, options: { mode: 'pass', factions: ['basic', 'basic'], map: 'large' } });
+  let s = TL.newGame(G, { seed: 11, players, options: { mode: 'pass', factions: ['basic', 'basic'] } });
   let moved = 0;
   for (let k = 0; k < 400 && s.g.step !== 'over'; k++) {
     E.use(s.g); const p = E.actor(s.g); if (p == null) break;
@@ -71,12 +71,21 @@ test('pass and play is two seats: online, each side plays only for itself from i
 });
 
 // Patrick, December 27, 2026: "it should let you start an online game, then each player chooses their faction."
-test('Play online: the game starts with its board, then each side chooses its own faction, unseen until both have', () => {
-  let s = TL.newGame(G, { seed: 11, players: [{ kind: 'human', name: 'Red' }, { kind: 'human', name: 'Blue' }], options: { mode: 'pass', net: true, map: 'large' } });
+test('Play online: the game starts, then each side chooses its own faction, unseen until both have', () => {
+  let s = TL.newGame(G, { seed: 11, players: [{ kind: 'human', name: 'Red' }, { kind: 'human', name: 'Blue' }], options: { mode: 'pass', net: true } });
   const go = (seat, id) => { const r = TL.apply(G, s, seat, { move: 'faction', args: { id } }); if (r.ok) s = r.state; return r.ok; };
   assert.deepEqual(TL.active(G, s), [0, 1]); assert.ok(G.atOnce(s)); assert.equal(go(1, 'nobody'), false); assert.ok(go(1, 'mordor')); assert.equal(go(1, 'basic'), false, 'chosen once'); assert.deepEqual(TL.active(G, s), [0]);
   assert.equal(TL.view(G, s, 0).picking[1], true, 'only that they have chosen'); assert.equal(TL.view(G, s, 1).picking[1], 'mordor');
   assert.ok(go(0, 'benders')); assert.equal(s.picking, undefined); assert.equal(G.atOnce(s), false); assert.deepEqual(plain(s.g.fac), ['benders', 'mordor']); assert.equal(s.g.map, 'large'); assert.equal(s.g.step, 'flag'); assert.deepEqual(TL.active(G, s), [0]);
+});
+
+// Patrick, December 31, 2026: "I think we just remove the small board. We only play on the big board."
+test('every war is on the Large board, whatever was chosen before; one begun on the Small board plays on to its end', () => {
+  const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), names = s => Object.keys(s.g.castles).length;
+  for (const options of [{}, { mode: 'ai', map: 'small' }, { mode: 'pass', map: 'classic' }]) assert.equal(names(TL.newGame(G, { seed: 4, options })), 10);
+  let s = TL.newGame(G, { seed: 4, options: { factions: ['got', 'pokemon'] } }); s = Object.assign(plain(s), { g: E.createGame({ seed: 4, first: 1, map: 'small', factions: ['got', 'pokemon'] }) }); assert.equal(names(s), 7);
+  for (let k = 0; k < 4000 && s.g.step !== 'over'; k++) { E.use(s.g); const p = E.actor(s.g), r = TL.apply(G, s, 0, { move: 'act', args: { a: plain(B.nextAction(E.viewFor(s.g, p), rng(k + 1))) } }); assert.ok(r.ok, r.error); s = r.state; }
+  assert.equal(s.g.step, 'over'); assert.ok(s.g.winner >= 0);
 });
 
 // The table as this side sees it, with every part written down instead of drawn: enough to ask what is on the screen.
@@ -85,7 +94,7 @@ function screenOf(state, vars) {
   const T = vm.runInThisContext('ThisMeansWarTable'), t = new Proxy({ view: plain(state), own: 0, viewer: 0, W: 820, H: 1180, drives: true, v: Object.assign(T.vars(), { announced: state.g.battle && [state.g.battle.hex, state.g.outcomes.length, state.g.turns].join('#') }, vars) }, { get: (o, k) => (k in o ? o[k] : (...args) => ({ part: k, args })) });
   if (state.mode === 'ai') t.own = -1; return JSON.stringify(T.screen(t));
 }
-const atWar = (factions, body) => { const E = vm.runInThisContext('Engine'), g = E.createGame({ seed: 5, first: 0, map: 'small', factions }); while (g.step === 'flag') E.apply(g, { type: 'flag', castle: E.map.starts[E.actor(g)][0] }); body(g, E, (owner, at, ...types) => g.units.push({ id: g.uid++, owner, at, acted: false, cards: types.map(type => ({ id: `${owner}-${type}-0`, type, owner })) })); return { g, mode: 'ai', human: 1 }; };
+const atWar = (factions, body) => { const E = vm.runInThisContext('Engine'), g = E.createGame({ seed: 5, first: 0, factions }); while (g.step === 'flag') E.apply(g, { type: 'flag', castle: E.map.starts[E.actor(g)][0] }); body(g, E, (owner, at, ...types) => g.units.push({ id: g.uid++, owner, at, acted: false, cards: types.map(type => ({ id: `${owner}-${type}-0`, type, owner })) })); return { g, mode: 'ai', human: 1 }; };
 
 test('Jon Snow escapes: the board is there to tap, not the battle over it (a game stood still here)', () => {
   const s = atWar(['basic', 'got'], (g, E, unit) => { unit(0, '0,1', 'warrior', 'spy'); unit(1, '0,1', 'ranger', 'sorcerer'); for (const a of [{ type: 'endMove' }, { type: 'ability', ability: 'guardian', card: '1-ranger-0' }]) assert.ok(E.apply(g, a).ok); });
@@ -95,11 +104,11 @@ test('Jon Snow escapes: the board is there to tap, not the battle over it (a gam
 
 test('the computer: Easy, Medium and Hard; the stronger one wins more, and nearly every game ends with a winner', () => {
   const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), F = E.offered.map(f => f.id);
-  const play = (levels, seed) => { const r = rng(seed), s = E.createGame({ seed, first: seed >> 1 & 1, map: seed % 3 ? 'small' : 'large', factions: [F[seed % 7], F[(seed * 3 + 1) % 7]] }); for (let k = 0; k < 4000 && s.step !== 'over'; k++) { const p = E.actor(s), a = E.apply(s, B.nextAction(E.viewFor(s, p), r, levels[p])); assert.ok(a.ok, a.error); } return s; };
+  const play = (levels, seed) => { const r = rng(seed), s = E.createGame({ seed, first: seed >> 1 & 1, factions: [F[seed % 7], F[(seed * 3 + 1) % 7]] }); for (let k = 0; k < 4000 && s.step !== 'over'; k++) { const p = E.actor(s), a = E.apply(s, B.nextAction(E.viewFor(s, p), r, levels[p])); assert.ok(a.ok, a.error); } return s; };
   const share = (a, b, n) => { let won = 0, drawn = 0; for (let g = 0; g < n; g++) { const s = play(g % 2 ? [b, a] : [a, b], g + 1); if (s.winner === g % 2) won++; if (s.winner < 0) drawn++; } assert.ok(drawn <= n * .02, `${drawn} of ${n} without a winner`); return won / n; };
   assert.ok(share('medium', 'easy', 120) > .65); const H = Object.assign({}, B.H); Object.assign(B.H, { rounds: 2, deals: 3, turns: 3 }); try { assert.ok(share('hard', 'medium', 20) >= .5); } finally { Object.assign(B.H, H); }          // (thinking less than it does in a game, so the test is quick)
   // Hard deals what it cannot see at random: a view that is alike gives the same move, whatever really lies hidden
-  const s = E.createGame({ seed: 9, first: 0, map: 'small', factions: ['got', 'mordor'] }); while (s.step === 'flag') E.apply(s, { type: 'flag', castle: E.map.starts[E.actor(s)][0] }); const other = plain(s); other.decks[1].reverse(); other.hands[1] = other.decks[1].splice(0, other.hands[1].length); other.castles[E.map.starts[1][0]].flagOf = null; other.castles[E.map.starts[1][1]].flagOf = 1;
+  const s = E.createGame({ seed: 9, first: 0, factions: ['got', 'mordor'] }); while (s.step === 'flag') E.apply(s, { type: 'flag', castle: E.map.starts[E.actor(s)][0] }); const other = plain(s); other.decks[1].reverse(); other.hands[1] = other.decks[1].splice(0, other.hands[1].length); other.castles[E.map.starts[1][0]].flagOf = null; other.castles[E.map.starts[1][1]].flagOf = 1;
   assert.deepEqual(plain(B.nextAction(E.viewFor(s, 0), rng(4), 'hard')), plain(B.nextAction(E.viewFor(other, 0), rng(4), 'hard')));
 });
 
