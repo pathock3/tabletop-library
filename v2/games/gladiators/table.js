@@ -75,8 +75,8 @@ const GladiatorsTable = (() => {
   const how = n => `# How to play GLADIATORS
 Buy monsters, then be the last one with any left.
 ## The auction
-- The big monster is up, the small one comes next. Anyone can bid at any time, higher than the last bid, up to ${D.max}. When everybody else has passed, it is yours.
-- **Pay** with one or two of your bid cards. You get no change. If you cannot or will not pay, you lose your highest bid card, and the monster is auctioned again.
+- The big monster is up, the small one comes next. Anyone can bid at any time, higher than the last bid, up to ${D.max}. When everybody else has passed, it is yours. Whoever passed may still bid until then.
+- **Pay** with one or two of your bid cards. You get no change. You may bid more than you have, but if you cannot or will not pay, you lose your highest bid card, and the monster is auctioned again.
 - Between auctions everybody draws a bid card. You may keep ${D.limit}.
 ## The arena
 - Whoever has the most monsters goes first. After that, the winner of each battle does.

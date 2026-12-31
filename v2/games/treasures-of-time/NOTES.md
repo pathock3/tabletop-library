@@ -22,6 +22,7 @@ An auction game for 2 to 6 by Patrick (July 2023; playtester Emily Blim). Built 
 - **Half**: with an odd number of cards the first round has one more.
 - **Bid cards in between**: "each draws a bid card" happens after every lot that is sold or that nobody wants; not when a treasure goes back on auction.
 - **No "Ready"** between auctions ("or perhaps right away"): the next one comes up at once. Nothing hurries you: an auction ends only when everybody else has passed. Whoever passed may still bid until then, and does not have to pass again when somebody bids more (Claude's overnight review, December 31, 2026; before, every raise asked everybody again: a player at a table of four passed 45 times a game, now 25; `stands` in `TL.auction`).
+- **A bid above your cards** asks for a second tap, and says what it may cost you (the same review).
 - **The same bid at the same moment** (rock paper scissors in the rulebook) cannot happen: the first tap counts.
 - With no bid cards left you cannot bid.
 - The pictures of the treasures are placeholders: the sheet has none yet.
