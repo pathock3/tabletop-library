@@ -15,6 +15,8 @@ const MemorizePiGame = (() => {
     active: () => [0],
     isOver: () => false,
     moves,
+    // (all from the shared set: this game is about the digits)
+    soundFor: (before, after, mv) => ({ flip: 'flip', up: 'shuffle', down: 'shuffle', next: 'draw', again: 'draw', practice: 'draw', miss: 'miss' }[mv.move] || null),
     candidates: st => {
       const s = st.s, out = [], A = (move, args) => out.push({ move, args: args || {} });
       if (s.mode === 'row' && s.phase === 'play') { s.up.forEach((_, i) => A('flip', { i })); A('up'); A('down'); if (s.live) A('miss'); }

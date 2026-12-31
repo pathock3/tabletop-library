@@ -28,7 +28,7 @@
     // Undo may not take back a card that was turned up, drawn or shuffled, nor a turn that has ended
     undoStops: TL.changed(s => [s.rng, s.turn, s.round, s.order.map(i => [Z.count(s, Z.at('wild', i)), Z.count(s, Z.at('shields', i))])]),
     sounds: { put: 'coin', buy: 'coin', shield: 'place', send: 'place', swap: 'flip', play: 'place', end: 'draw' },
-    soundFor: (before, after, mv) => (mv.move !== 'fight' ? undefined : after.told[after.told.length - 1].what === 'crack' ? [{ name: 'roll', rate: .7 }, { name: 'lose', delay: 500 }] : { name: 'roll', rate: mv.args.big ? .6 : .9 }),
+    soundFor: (before, after, mv) => (mv.move !== 'fight' ? undefined : after.told[after.told.length - 1].what === 'crack' ? [{ name: 'roll', rate: .7 }, { name: 'miss', after: 500 }] : { name: 'roll', rate: mv.args.big ? .6 : .9 }),
     fxFor: (before, after) => after.told.filter(e => e.n > before.tells),          // (what happened, in order: table.js says how it looks)
     // the computer takes its time, so that you can see each thing it does; longer after a blow
     botWait: s => { const e = s.told[s.told.length - 1]; if (s.phase === 'shields') return 220; return !e ? 500 : ['hit', 'crack'].includes(e.what) ? 1700 : e.what === 'left' ? 1000 : 900; },
