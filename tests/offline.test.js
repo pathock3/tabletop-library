@@ -20,7 +20,7 @@ const listFiles = dir => { const out = []; (function walk(d) { for (const e of f
 const SITE = buildSite(), published = listFiles(SITE);
 // a later deploy: the same site built again after changing some of its sources ({ file: text => new text })
 const copy = temp('repo');
-for (const f of ['tools', 'assets', 'engine', 'games', 'index.html']) fs.cpSync(path.join(ROOT, f), path.join(copy, f), { recursive: true, filter: s => !/[\\/](tests|docs)$/.test(s) });
+for (const f of ['tools', 'assets', 'covers', 'engine', 'games', 'index.html']) fs.cpSync(path.join(ROOT, f), path.join(copy, f), { recursive: true, filter: s => !/[\\/](tests|docs)$/.test(s) });
 function deploy(changes) {
   const kept = {};
   for (const [f, change] of Object.entries(changes)) { const p = path.join(copy, f); kept[f] = fs.readFileSync(p, 'utf8'); fs.writeFileSync(p, change(kept[f])); }
@@ -280,7 +280,7 @@ test('offline copy: the site moves on to a newer version while an update is bein
 test('offline copy: one switch for every game: off removes them all and keeps the libraries, on brings them all back, and an update keeps it as it was', async () => {
   const d = await device(SITE), { w } = d;
   const games = listOf(SITE, 'GAMES');
-  const savedFiles = async () => { const out = []; for (const [n, c] of d.b.stores) if (n !== 'tl-offline-choice') for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith('/files/')) out.push(p.slice(1)); } return out.sort(); };
+  const savedFiles = async () => { const out = []; for (const [n, c] of d.b.stores) if (n !== 'tl-offline-choice') for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith('/files/') && !p.startsWith('/files/shelf-')) out.push(p.slice(1)); } return out.sort(); };          // (the shelf's covers are always kept)
   const all = [...new Set(games.flatMap(g => g.needs))].sort();
   assert.ok(games.length >= 11 && games.every(g => g.title && g.bytes > 0), 'every game has a name and a size');
   let [st] = await w.send({ t: 'tl-offline-status' });
@@ -298,6 +298,7 @@ test('offline copy: one switch for every game: off removes them all and keeps th
   d.offline();
   assert.equal((await w.get('/games/kingslayer/')).status, 503);
   for (const u of ['/', '/offline/']) assert.equal((await w.get(u)).status, 200, u + ' is always kept');
+  assert.equal((await w.get('/' + /files\/shelf-[\w-]+\.js/.exec(fs.readFileSync(path.join(SITE, 'index.html'), 'utf8'))[0])).status, 200, 'and so are the covers on the shelf');
   // an update keeps it off, and downloads no game
   d.online(NEW_ENGINE);
   const w2 = d.b.worker(swSource(NEW_ENGINE)); await w2.install(); await w2.activate();

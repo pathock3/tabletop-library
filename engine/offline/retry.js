@@ -1,4 +1,4 @@
-/* TL FILES: what a published page does when its engine or its game file does not arrive (the connection dropped, or
+/* TL FILES: what a published page does when its engine, its game file or the shelf's covers do not arrive (the connection dropped, or
    the page was opened in the seconds while a new version was going live). tools/build.js pastes this before those
    scripts, whose tags call tlFileMissing() when they fail. It opens the page again by itself, twice at most, then says
    what happened with a button. The page's other scripts can do nothing without the file, so nothing else is running. */
@@ -15,7 +15,7 @@ function tlFileMissing() {
   var box = document.createElement('div');
   box.setAttribute('role', 'alert');
   box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:#1b130e;color:#f4ecd6;font:20px/1.45 -apple-system,system-ui,sans-serif;text-align:center';
-  box.innerHTML = '<b style="font-size:26px">The game didn\u2019t finish loading</b><span style="max-width:26em">Your saved games are safe. Check the internet connection and try again.</span><button style="min-height:56px;padding:0 28px;border:0;border-radius:14px;background:#e0772a;color:#1b130e;font:700 20px -apple-system,system-ui,sans-serif">Try again</button>';
+  box.innerHTML = '<b style="font-size:26px">This didn\u2019t finish loading</b><span style="max-width:26em">Your saved games are safe. Check the internet connection and try again.</span><button style="min-height:56px;padding:0 28px;border:0;border-radius:14px;background:#e0772a;color:#1b130e;font:700 20px -apple-system,system-ui,sans-serif">Try again</button>';
   box.querySelector('button').addEventListener('click', function () { try { sessionStorage.removeItem(KEY); } catch (e) { /* fine */ } again(); });
   document.body.appendChild(box);
 }

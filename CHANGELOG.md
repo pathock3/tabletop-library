@@ -1,5 +1,6 @@
 # Changelog
 
+- **The library: 13 new boxes (Patrick, Dec 31):** Blockzilla, Flip Wizard, GLADIATORS, Kingslayer, Memorize Pi, Mini Roll & Writes, Mountaineering, OMG Babies!, One More…, This Means WAR!, Thrift Shop, Treasures of Time and Zombie Force 2 have new box art, which Patrick picked from two ideas each. Their titles are drawn, so they look the same on every device. The other seven keep their boxes.
 - **The library (Patrick, Dec 31):** the library and every game open at the main address, and there is no other one. Links, invites and sync links from before go on to it by themselves. Saves, profiles, settings and the Home Screen icon are as they were.
 - **Pokémon Roll! (Patrick, Dec 31):** a trainer you tap on the map loses their room, roof and name until only their picture is left. That picture then slides to their place in the battle. A deck slides over to become the deck beside the battle, as before.
 - **Pokémon Roll! (Patrick, Dec 31):** opening a game, new or saved, no longer rolls out a fresh map. The camera goes closer to the one already lying on the main menu, unhurried, and then marks those you have beaten from left to right and opens what they open. The way back to the main menu draws back from the map. New in the engine for any game whose main menu and table show the same thing (`near`).
