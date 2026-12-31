@@ -5,6 +5,7 @@
 const GAME_DATA = {
   title: 'Mountaineering', subtitle: 'The Seven Summits', tagline: 'Read the weather. Push your luck. Reach the summit.',
   players: [1, 8], fatigueLimit: 2,          // the second fatigue sends you back
+  crowd: 5,          // from this many climbers on, the computers play faster
   dice: [['green', '#2f9e5b'], ['yellow', '#e8b820'], ['red', '#cf3b34']],          // shaken in the hand, one is pulled out
   // what each die means where you stand, and what it does: for a roll of 1 to 6, [spaces, fatigue]
   zones: {

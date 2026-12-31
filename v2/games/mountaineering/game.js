@@ -16,7 +16,7 @@ const MountaineeringGame = (() => {
     isOver: s => s.winner !== null,
     result: s => (s.winner === null ? null : { winners: [s.winner] }),
     resultText: (s, names) => ({ title: names[s.winner] + ' reached the summit', lines: names.map((n, i) => `${n}: ${s.turns[i]} turns`) }),
-    bots: ClimbBots, botWait: () => 900,
+    bots: ClimbBots, botWait: s => (s.seats >= D.crowd ? 550 : 900),          // (with many climbers the computers are quicker, or you wait half a minute for your turn)
     score: (s, seat) => E.at(s, seat),          // (only for the fairness tool)
     undoStops: () => true,          // (every move rolls a die or pulls out the next one)
     sounds: { climb: 'dice', retreat: 'place' },

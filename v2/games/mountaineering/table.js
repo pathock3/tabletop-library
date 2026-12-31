@@ -61,7 +61,7 @@ const MountaineeringTable = (() => {
     const show = flying || over ? { seat: L.seat, die: L.die, pos: L.from } : { seat: v.turn, die: v.die, pos }, w = E.weather(v, show.pos, show.die), n = L && L.what === 'climb' ? L.n : 0;
     // (each die has a key of its own, so the one you fling is the one that lands)
     const next = flying || over ? null : t.die(Object.assign({ key: 'die-' + ((L ? L.n : 0) + 1), solid: true, sides: 6, value: null, colour: dieColour(v.die), ink: v.die === 'yellow' ? '#2a2005' : '#fff', look: 'next' }, mine ? { tap: 'climb', fling: true } : {}));
-    const was = n ? t.die({ key: 'die-' + n, solid: true, sides: 6, value: L.value, colour: dieColour(L.die), ink: L.die === 'yellow' ? '#2a2005' : '#fff', look: 'was', rolls: { id: 'climb-' + n, from: t.mine.includes(L.seat) ? undefined : 'top' } }) : null;
+    const was = n ? t.die({ key: 'die-' + n, solid: true, sides: 6, value: L.value, colour: dieColour(L.die), ink: L.die === 'yellow' ? '#2a2005' : '#fff', look: 'was', rolls: { id: 'climb-' + n, from: t.mine.includes(L.seat) ? undefined : 'top', quick: v.seats >= D.crowd && !t.mine.includes(L.seat) } }) : null;
     return t.box([
       t.row([t.box(was, 'slot'), t.col([t.text(`${w.icon} **${w.name}**`, 'name'), t.text(E.zone(v, show.pos).name, 'zone')], 'sky'), t.box(next, 'slot')], 'dice'),
       t.grid(w.rolls.map((r, i) => { const e = ends(v, show.pos, worn(t), r); return t.box([t.token(String(i + 1), 'pip'), what(r, e)(t)], cls('roll', e ? 'e-' + e : '', !flying && !over ? '' : L.value === i + 1 && !flying ? 'on' : '')); }), 'rolls'),
@@ -75,7 +75,7 @@ const MountaineeringTable = (() => {
     return t.screen([
       t.bar([t.menuButton('menu'), t.title(v.winner !== null && landed(t, v.last) ? 'The summit!' : alone(v) ? `Turn ${v.turns[0] + (v.winner === null && !(v.last && v.last.fell !== undefined && !landed(t, v.last)) ? 1 : 0)}${best(t) ? ' · best ' + best(t) : ''}` : you(t.names[who]) ? 'Your turn' : t.names[who], { look: 'say', note: tired ? `😓 Once more: fall to ${down}` : 'Rested' }), t.box(null, 'gap')]),
       t.box([mountain(t), weather(t)], 'halves'),
-      v.seats > 1 ? t.row(t.names.slice(0, v.seats).map((n, i) => t.row([t.token(String(i + 1), { look: 'dot', style: { '--c': colour(i) } }), t.text(n, 'who')], cls('seat', i === who ? 'turn' : ''))), 'seats') : null,
+      v.seats > 1 ? t.row(t.names.slice(0, v.seats).map((n, i) => t.row([t.token(String(i + 1), { look: 'dot', style: { '--c': colour(i) } }), t.text(n, 'who')], cls('seat', i === who ? 'turn' : ''))), cls('seats', v.seats >= D.crowd ? 'many' : '')) : null,
     ], { look: 'play' });
   }
 
