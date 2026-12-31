@@ -48,6 +48,7 @@ const MiniRollWritesTable = (() => {
 
   // ---------------- who is who, and whose turn it is ----------------
   const name = (s, seat) => (s.vs === 'cpu' ? (seat === 0 ? 'You' : E.seats(s.kind) > 2 ? 'Computer ' + seat : 'Computer') : 'Player ' + (seat + 1)), ended = s => s.phase === 'gameover' || s.phase === 'matchover';
+  const does = (nm, you, they) => nm + ' ' + (nm === 'You' ? you : they);          // (You roll, the Computer rolls)
   // may this screen act now? (one shared screen plays both wizards)
   function mine(t, s) { const p = E.pending(s); if (!p || t.v.hold || t.rolling) return false; return s.vs !== 'pass' ? p.seat === 0 : s.kind === 'survivor' ? t.mine.includes(p.seat) : t.own < 0 || p.seat === t.own; }          // (three seats: one device may have two of them)
   // what the table shows: while dice are in the air, how it was before them (the roll keeps its secret until it lies still); while a result waits for its tap, still the wizard who rolled
@@ -62,7 +63,7 @@ const MiniRollWritesTable = (() => {
   }
   const top = (t, title) => t.bar([t.menuButton('mbtn'), t.text(title, 'ttl'), t.box(null, 'side')]);
   const who = (t, s, seat, big, small, on) => t.box([t.text(name(s, seat) + (small ? ' · ' + small : ''), 'small'), t.text(String(big), 'n')], cls('who', on ? 'act' : '')), scores = (t, ...all) => t.row(all, 'scorebar');
-  const rollsNow = s => name(s, s.turn) + (name(s, s.turn) === 'You' ? ' are' : ' is') + ' rolling…';
+  const rollsNow = s => does(name(s, s.turn), 'are', 'is') + ' rolling…';
   const die = (t, value, sides, size, o) => t.die(Object.assign({ value, sides, solid: true, style: { '--ds': size + 'px' } }, o));
 
   // a board: what stands on top, and two halves: under each other on an upright screen, side by side on a sideways one (theme.js). foot: the place under the dice, for a button, or for
@@ -77,7 +78,7 @@ const MiniRollWritesTable = (() => {
     const rows = upTo(Math.max(s.pad.length, o.goal ? 3 : o.rounds)).map(n => { const r = s.pad[n - 1] || []; return [String(n), cell(r[0]), cell(r[1])]; });
     const goal = o.goal ? `First to ${o.goal}` : `Round ${Math.min(s.round, o.rounds + 99)} of ${o.rounds}${s.round > o.rounds ? ' (extra)' : ''}`, over = s.phase === 'gameover';
     const mid = s.phase === 'declare' ? [hint(t, my ? `${name(s, s.turn)}: set the wall — harder shots score more` : `${name(s, s.turn)} is aiming…`), t.grid(upTo(10).map(n => t.button(String(n), Object.assign({ note: `${(11 - n) * 10}% · +${n}`, look: cls('wallb', my ? '' : 'far'), key: 'wall-' + n, style: { background: WALL[n - 1] } }, my ? act({ t: 'declare', n }) : {}))), 'wall')]
-      : s.phase === 'throw' ? [hint(t, `${name(s, s.turn)} aims for **${s.n}** or higher (${(11 - s.n) * 10}%)`), die(t, s.flying ? s.flying.last.roll : null, 10, 150, Object.assign({ key: 'dart' }, my ? Object.assign({ fling: true }, act({ t: 'throw' })) : {})), foot(t, s, hint(t, my ? 'Tap the die, or fling it' : 'Throwing…'))]
+      : s.phase === 'throw' ? [hint(t, `${does(name(s, s.turn), 'aim', 'aims')} for **${s.n}** or higher (${(11 - s.n) * 10}%)`), die(t, s.flying ? s.flying.last.roll : null, 10, 150, Object.assign({ key: 'dart' }, my ? Object.assign({ fling: true }, act({ t: 'throw' })) : {})), foot(t, s, hint(t, my ? 'Tap the die, or fling it' : 'Throwing…'))]
         : [hint(t, s.last ? `${name(s, s.last.seat)} aimed for **${s.last.n}** or higher` : ' '), die(t, s.last ? s.last.roll : null, 10, 150, { still: true, key: 'dart' }), foot(t, s, null)];
     return board('darts', [scores(t, who(t, s, 0, s.score[0], '', !over && s.turn === 0), who(t, s, 1, s.score[1], '', !over && s.turn === 1)),
       hint(t, goal + (o.match > 1 ? ` · game ${s.gameNo} · wins ${s.wins[0]}–${s.wins[1]}` : '') + (s.adv !== null && s.adv !== undefined ? ` · advantage: ${name(s, s.adv)}` : ''))],
@@ -92,7 +93,7 @@ const MiniRollWritesTable = (() => {
     const now = s.flying || s, d = now.dice || (now.last && now.last.dice) || [1, 2], waiting = s.phase === 'roll', again = my && deciding && s.left > 0;
     const one = i => t.box([die(t, waiting && !s.flying ? i + 1 : d[i], 6, 110, Object.assign({ key: 'die-' + i, look: deciding && keep.includes(i) ? 'keep' : '' }, my && waiting ? Object.assign({ fling: true }, act({ t: 'roll' })) : again ? { set: { keep: keep.includes(i) ? [] : [i] }, fling: keep.includes(i) ? undefined : act({ t: 'reroll', keep }) } : {})),
       t.text(again && keep.length ? (keep.includes(i) ? 'Keep' : 'Roll again') : ' ', cls('fate', keep.includes(i) ? 'kept' : ''))], 'onedie');
-    const mid = [hint(t, s.flying ? rollsNow(s) : waiting ? (my ? 'Tap the dice, or fling them' : rollsNow(s)) : `${name(s, s.turn)} rolled **${d[0] + d[1]}**${hit >= 0 || (s.phase === 'told' && s.last.hit >= 0) ? ' — it hits!' : s.phase === 'told' ? ' — no target left there' : ''}`), t.row([one(0), one(1)], 'row'),
+    const mid = [hint(t, s.flying ? rollsNow(s) : waiting ? (my ? 'Tap the dice, or fling them' : rollsNow(s)) : `${name(s, s.turn)} rolled **${d[0] + d[1]}**${hit >= 0 || (s.phase === 'told' && s.last.hit >= 0) ? ' — it hits!' : ' — no target left there'}`), t.row([one(0), one(1)], 'row'),
       foot(t, s, deciding && my ? [s.left > 0 ? btn(t, `🎲 ${keep.length ? 'Keep 1, roll the other' : 'Roll both again'}${s.left > 1 ? ' (' + s.left + ' left)' : ''}`, act({ t: 'reroll', keep }), 'gold again') : null] : null)];
     const aims = (seat, aimed, look) => t.box([t.text(name(s, seat) === 'You' ? 'Your targets' : `${name(s, seat)}’s targets`, 'lbl'), row(seat, aimed)], 'aims ' + look);
     return board('tp', scores(t, who(t, s, foe, E.tpLeft(s, foe), 'targets left', s.turn === foe), who(t, s, me, E.tpLeft(s, me), 'targets left', s.turn === me)),
@@ -124,8 +125,8 @@ const MiniRollWritesTable = (() => {
     const bar = seat => t.box([t.text(name(s, seat), 'small'), t.text(String(s.score[seat]), 'n'), t.gauge(s.score[seat] / goal)], cls('who', s.turn === seat && s.phase !== 'gameover' ? 'act' : '')), cup = (size, o) => t.token('🥤', Object.assign({ look: 'cup', style: { '--ds': size + 'px' } }, o));
     const mid = {
       roll: () => [hint(t, my ? `${roller}: roll in secret` : roller + ' is rolling…'), cup(150, my ? act({ t: 'roll' }) : {}), hint(t, my ? 'Tap the cup' : '')],
-      claim: () => [hint(t, t.rolling ? roller + ' ' + (roller === 'You' ? 'are' : 'is') + ' rolling…' : my ? 'Your die (only you can see it):' : roller + ' is looking at their die…'), holds(t, s) ? [die(t, s.secret, 10, 150, { key: 'secret' }), t.box([hint(t, 'Say what you rolled — truth or lie:'), t.grid(upTo(10).map(n => btn(t, String(n), act({ t: 'claim', n }), 'gold')), 'claimpad')], cls('say', t.rolling ? 'later' : ''))] : cup(150, { key: 'cup', look: cls('cup', t.rolling ? 'shaken' : '') })],
-      accuse: () => [hint(t, `${roller} says they rolled`), says(s.claim), my ? t.row([btn(t, '🤥 Liar!', act({ t: 'accuse', yes: true }), 'gold red'), btn(t, '👍 I believe you', act({ t: 'accuse', yes: false }), 'gold')], 'row') : hint(t, `${name(s, other(s.turn))} is deciding…`)],
+      claim: () => [hint(t, t.rolling ? does(roller, 'are', 'is') + ' rolling…' : my ? 'Your die (only you can see it):' : roller + ' is looking at their die…'), holds(t, s) ? [die(t, s.secret, 10, 150, { key: 'secret' }), t.box([hint(t, 'Say what you rolled — truth or lie:'), t.grid(upTo(10).map(n => btn(t, String(n), act({ t: 'claim', n }), 'gold')), 'claimpad')], cls('say', t.rolling ? 'later' : ''))] : cup(150, { key: 'cup', look: cls('cup', t.rolling ? 'shaken' : '') })],
+      accuse: () => [hint(t, does(roller, 'say you', 'says they') + ' rolled'), says(s.claim), my ? t.row([btn(t, '🤥 Liar!', act({ t: 'accuse', yes: true }), 'gold red'), btn(t, '👍 I believe you', act({ t: 'accuse', yes: false }), 'gold')], 'row') : hint(t, `${name(s, other(s.turn))} is deciding…`)],
       brag: () => [hint(t, `${roller} said`), says(s.claim), my ? [hint(t, `You lied and got away with it! Reveal your die (${s.secret}) for +${c.bonus} point?`), t.row([btn(t, `Reveal +${c.bonus}`, act({ t: 'brag', yes: true }), 'gold'), btn(t, 'Keep it secret', act({ t: 'brag', yes: false }), 'alt')], 'row')] : hint(t, '…')],
     }[s.phase] || (() => (l ? [hint(t, `${name(s, l.seat)} said`), says(l.claim), l.secret !== null && l.secret !== undefined ? [hint(t, 'and rolled'), die(t, l.secret, 10, 120, { still: true })] : null, foot(t, s, null)] : null));
     return board('lie', null, [scores(t, bar(0), bar(1)), hint(t, `First to ${goal}`)], mid())(t);
@@ -147,7 +148,7 @@ const MiniRollWritesTable = (() => {
   }
   function hiding(t, s) {
     const c = G.ship, seat = E.pending(s).seat, n = t.v.nums, tap = x => (n.includes(x) ? n.filter(y => y !== x) : n.length < c.targets ? n.concat(x) : n);
-    if (t.own >= 0 && t.own !== seat) return [top(t, `${c.icon} ${c.title}`), t.box([hint(t, `${name(s, seat)} is hiding their numbers…`)], 'board hide')];          // (each on their own device: the other wizard waits)
+    if (s.vs === 'cpu' ? seat !== 0 : t.own >= 0 && t.own !== seat) return [top(t, `${c.icon} ${c.title}`), t.box([hint(t, `${name(s, seat)} is hiding their numbers…`)], 'board hide')];          // (the computer's moment, or each on their own device: the other wizard waits)
     return [top(t, `${c.icon} Hide your numbers`), t.box([hint(t, `${name(s, seat)}: tap two different numbers to hide`), t.grid(upTo(c.range).map(x => t.button(String(x), { look: cls('cell', n.includes(x) ? 'mine' : ''), set: { nums: tap(x) } })), 'sea'),
       hint(t, `${n.length} of ${c.targets} chosen`), btn(t, 'Hide them!', Object.assign({ off: n.length !== c.targets }, act({ t: 'setup', seat, nums: n })), 'gold')], 'board hide')];
   }
@@ -164,16 +165,16 @@ const MiniRollWritesTable = (() => {
   }
   function lieTold(s) {
     const l = s.last, me = name(s, l.seat), foe = name(s, other(l.seat));
-    if (l.accused && l.lied) return { tone: l.seat === 0 && s.vs === 'cpu' ? 'bad' : 'good', title: `🕵️ Caught! ${name(s, l.gain.seat)} scores ${l.gain.pts}`, body: `${me} said ${l.claim} but rolled ${l.secret}` };
+    if (l.accused && l.lied) return { tone: l.seat === 0 && s.vs === 'cpu' ? 'bad' : 'good', title: `🕵️ Caught! ${does(name(s, l.gain.seat), 'score', 'scores')} ${l.gain.pts}`, body: `${me} said ${l.claim} but rolled ${l.secret}` };
     if (l.accused) return { tone: 'good', title: `${foe} accused wrongly!`, body: `${me} really rolled ${l.claim}: +${l.gain.pts} and another turn` };
-    return { tone: 'good', title: `${me} scores ${l.gain.pts}`, body: !l.lied ? 'Nobody accused — and it was true' : l.revealed ? `It was a lie! Revealed (rolled ${l.secret}) for the bonus point` : 'Nobody accused' };
+    return { tone: 'good', title: `${does(me, 'score', 'scores')} ${l.gain.pts}`, body: !l.lied ? 'Nobody accused — and it was true' : l.revealed ? `It was a lie! Revealed (rolled ${l.secret}) for the bonus point` : 'Nobody accused' };
   }
   const due = (t, s) => t.v.hold || (s.kind === 'lie' && s.phase === 'result' && !t.rolling ? lieTold(s) : null);          // (a lie's result waits for the tap, after a reload too)
   const banner = (t, s, h) => t.box([t.text(h.title, 'n'), h.body ? t.text(h.body, 'small') : null, t.text('Tap to continue', 'small faint')], Object.assign({ look: cls('result', h.tone), key: 'result' }, s.kind === 'lie' && s.phase === 'result' ? Object.assign({ also: () => { t.v.hold = null; } }, act({ t: 'continue' })) : { set: { hold: null } }));
   function over(t, s) {
     if (s.kind === 'survivor') return journeyOver(t, s);
     const w = s.winner, match = s.phase === 'matchover', you = s.vs === 'cpu' ? (w === 0 ? 'You win' : 'Computer wins') : name(s, w) + ' wins', wins = s.wins;
-    const again = match || s.kind === 'lie' || s.kind === 'tp' ? btn(t, 'Play again', { do: 'again' }, 'gold') : btn(t, `Next game (${name(s, other(w))} has the ${s.kind === 'darts' ? 'advantage' : 'first move'})`, act({ t: 'nextgame' }), 'gold');
+    const again = match || s.kind === 'lie' || s.kind === 'tp' ? btn(t, 'Play again', { do: 'again' }, 'gold') : btn(t, `Next game (${does(name(s, other(w)), 'have', 'has')} the ${s.kind === 'darts' ? 'advantage' : 'first move'})`, act({ t: 'nextgame' }), 'gold');
     const party = !lost(s), big = match || !(s.opts.match > 1), score = s.kind === 'darts' || s.kind === 'lie' ? s.score : null, side = i => t.box([t.text(name(s, i), 'small'), score ? t.text(String(score[i]), 'n') : null, s.opts.match > 1 ? t.text('⭐'.repeat(wins[i]) || '–', 'stars') : null], cls('side2', i === w ? 'best' : ''));
     return t.box([party ? t.box(null, 'rays') : null, t.box([t.art(party ? 'cup' : 'hat', [], cls('prize', party ? '' : 'calm')),
       t.box(you.split(' ').map((word, n) => t.box([...word].map((ch, i) => t.token(ch, { look: 'ch', style: { '--i': n * 6 + i } })), 'word')), 'champion'), t.text(match ? 'the match!' : 'the game!', 'won'),

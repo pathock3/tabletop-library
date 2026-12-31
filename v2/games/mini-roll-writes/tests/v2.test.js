@@ -124,3 +124,18 @@ test('Wizard Battleship, Pass & Play at one screen: both hide their numbers, one
     assert.equal(g().winner, first); assert.match(p.d.querySelector('.party .champion').textContent, new RegExp('Player' + (first + 1) + 'wins')); assert.ok(p.d.querySelector('.t-bits.fire') && button(p, /^Play again/)); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
+
+test('what the screen says is good English for You and for the Computer; while the computer hides its numbers nobody is asked to', () => {
+  const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), part = (...x) => JSON.stringify(x), said = new Set();
+  for (const kind of [...KINDS, 'survivor']) for (let seed = 1; seed <= 6; seed++) {
+    let s = TL.newGame(G, { seed, options: { kind, o: { vs: 'cpu', level: 'normal', match: 3 } } });
+    for (let k = 0; k < 200; k++) {
+      const v = Object.assign(G.table.vars(), { viewer: 0 }), t = new Proxy({ view: G.viewFor(s, 0), v, own: -1, before: null, rolling: false, mine: [0], drives: true }, { get: (o, x) => (x in o ? o[x] : part) }), see = () => { const text = part(G.table.screen(t)); said.add(text); return text; };
+      const text = see(); if (kind === 'ship' && s.g.phase === 'setup' && s.g.targets[0]) { assert.match(text, /Computer is hiding/); assert.doesNotMatch(text, /Hide them/); }
+      const was = s, a = s.g.phase === 'gameover' ? { t: 'nextgame' } : B.step(s.g, null, true); if (!a) break;
+      s = TL.apply(G, s, 0, { move: 'act', args: { a } }).state; t.view = G.viewFor(s, 0); G.table.landed(t, { args: { a } }, was); see();
+    }
+  }
+  const all = [...said].join('\n').replace(/\\"/g, ''); assert.match(all, /You aim for/); assert.match(all, /Computer aims for/); assert.match(all, /You have the advantage|Computer has the advantage/);
+  assert.doesNotMatch(all, /\bYou (aims|scores|says|has|is|does|wins|stops|loses)\b|\bComputer( \d)? (aim|score|say|have|are|win|stop|lose)\b/);
+});
