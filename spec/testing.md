@@ -26,6 +26,7 @@ No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.j
 |---|---|
 | `build.test.js` | the built site: every page, what is published, old addresses |
 | `covers.test.js` | the boxes on the shelf: every game has one, a browser can show it, and it is what its drawing gives |
+| `shelves.test.js` | the library's headings, tags and orders: every game has its place, and what a tap on the page shows |
 | `naming.test.js` | the library's name, everywhere it stands |
 | `core.test.js` | moves, randomness, Undo |
 | `undo.test.js` | what each game says Undo may not take back (`undoStops`) |

@@ -389,7 +389,7 @@
     t.library = look => (t.lib ? t.link('‹ Library', t.home, (look ? look + ' ' : '') + 't-lib') : null);
     // the way to the game's achievements from its main menu, beside How to play and Settings (in the one menu they are one of the engine's rows)
     // (a line of its own under them; inline: on a phone only, elsewhere it stands beside them; loose: wherever its row puts it)
-    t.achievements = (look, x) => { const { inline, loose, words } = x || {}; return t.button(words ? '' : 'Achievements', { look: ((look || '') + (loose ? '' : inline ? ' t-goals in' : ' t-goals')).trim(), kids: words, do: 'menu:achievements' }); };
+    t.achievements = (look, x) => { const { inline, loose, words } = x || {}; return TL.achievements && TL.achievements.none(game.id) ? null : t.button(words ? '' : 'Achievements', { look: ((look || '') + (loose ? '' : inline ? ' t-goals in' : ' t-goals')).trim(), kids: words, do: 'menu:achievements' }); };
     // who made the game, and which version this is: the last line of every main menu, the same everywhere (the names are game.credits). A child of the screen itself; note: a line above it
     t.credits = note => ({ is: 'box', cls: 't-credits', kids: [{ is: 'box', look: 't-made', kids: game.credits }, { is: 'box', look: 't-made t-build', kids: t.build }, note ? { is: 'box', kids: note } : null] });
     // the camera is on its way to this screen, closer to a thing it shares with the one before (t.comes): it is drawn as that one left it, nothing goes on by itself, and once the camera is there it is drawn again

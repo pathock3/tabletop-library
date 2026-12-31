@@ -20,7 +20,7 @@
 html, body { margin: 0; min-height: 100%; overscroll-behavior: none; background: var(--bg); color: var(--text);   /* no pull-to-refresh or rubber-banding on the shelf */
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Segoe UI, Roboto, sans-serif; }
 body { background: var(--wall) no-repeat; padding: max(18px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
-main { max-width: 1152px; margin: 0 auto; }
+main { position: relative; max-width: 1152px; margin: 0 auto; }
 /* the top of the bookcase, with the library's name on it */
 header { position: relative; z-index: 2; margin: 8px 0 0; } h1 { margin: 0; font-size: 0; line-height: 0; } header svg { display: block; width: 100%; height: auto; overflow: visible; }
 /* the bookcase, every game's box on it at the same angle (engine/box.js draws them). --k: how big it all is, 1 for a place 280 wide; --f: how thick its sides are */
@@ -40,6 +40,11 @@ header { position: relative; z-index: 2; margin: 8px 0 0; } h1 { margin: 0; font
 body.night { background: none; --bg: #060716; } body.night .shelf { background: radial-gradient(ellipse 70% 90% at 50% 0, rgba(120,140,255,.4), transparent 80%), linear-gradient(#1a2152, #0a0d26); }
 .sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse at 50% -10%, #2b3470, #0c0f2c 60%, #060716); } .sky i { position: absolute; border-radius: 50%; background: #fff; animation: twinkle 7s ease-in-out infinite; }
 @keyframes twinkle { 50% { opacity: .15; } } @media (prefers-reduced-motion: reduce) { .sky i { animation: none; } }
+/* the boards in it: the row of tags under the top (engine/offline/shelves.js), and a heading over the shelves of each kind */
+.board { background: linear-gradient(rgba(255,255,255,.16) 0 1.5px, transparent 1.5px calc(100% - 3px), rgba(0,0,0,.35)), var(--grain), linear-gradient(#5f3722, #40210f); }
+.tls-bar { padding: 9px 10px 11px; }
+.name { margin: 0; height: 46px; display: flex; align-items: center; justify-content: center; font: 700 22px Georgia, serif; color: #f3e4cb; } .name svg { display: block; height: 28px; width: auto; }
+.shelves + .shelves .name { padding-top: 6px; height: 52px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* About the designer: a few plain lines under the shelf */
 .about { max-width: 620px; margin: 46px auto 0; padding: 22px 26px 24px; border-radius: 16px; background: #f5e8c8; color: #3a220d; text-align: left; box-shadow: 0 14px 28px rgba(0,0,0,.35); }
@@ -62,6 +67,7 @@ footer { margin-top: 34px; text-align: center; color: var(--dim); font-size: 12p
      DATA BLOCK — the catalogue.  To add a game: put it in games/<id>/index.html and add an entry here.
      `waiting: '…'` keeps a game on the shelf but not open yet: tapping its box shows those words.
      `listed: false` keeps a game off the shelf (open the library with ?unlisted to see it).
+     Its `shelf`, `tags` (three at most) and `added` (the day it came to the library) say where it stands: engine/offline/shelves.js.
      An entry with `url` instead of `path` links out to a separate site (e.g. the flagship).
      ===================================================================== -->
 <script id="data">
@@ -74,10 +80,16 @@ const LIBRARY = {
     ],
     contact: { lead: 'To inquire about any of my game designs, contact me at', email: 'patrickhockberger@gmail.com' },
   },
+  picks: [],          // the games on the shelf Patrick's Picks, by id: ['one-more', …]. Until he has chosen them there is no such shelf
+  order: [],          // his own order, by id: with one, it can be chosen and is what everybody starts with
+  shelves: [['picks', 'Patrick’s Picks'], ['more', 'More Games'], ['mini', 'Mini Games'], ['progress', 'Works in Progress']],          // (a new heading: node tools/bookcase.js --words draws it)
+  tags: [['campaign', 'Campaign'], ['luck', 'Push your luck'], ['memory', 'Memory'], ['dice', 'Dice'], ['cards', 'Cards'], ['bluffing', 'Bluffing'], ['quick', 'Quick']],
+  sorts: [['order', 'Patrick’s order'], ['az', 'A to Z'], ['newest', 'Newest first'], ['fresh', 'Not played first']],
   games: [
     {
       id: 'gladiators',
       title: 'GLADIATORS (but monsters)',
+      shelf: 'more', tags: ['cards', 'bluffing'], added: '2026-12-27',
       tagline: 'Buy monsters. Send them into the arena. Be the last one standing.',
       players: '2–6 players',
       icon: '👹',
@@ -88,6 +100,7 @@ const LIBRARY = {
     {
       id: 'treasures-of-time',
       title: 'Treasures of Time',
+      shelf: 'more', tags: ['cards', 'bluffing'], added: '2026-12-27',
       tagline: 'Outbid your rivals for the treasures of four eras.',
       players: '2–6 players',
       icon: '🏺',
@@ -98,6 +111,7 @@ const LIBRARY = {
     {
       id: 'flip-wizard',
       title: 'Flip Wizard',
+      shelf: 'more', tags: ['memory', 'quick'], added: '2026-12-27',
       tagline: 'Memorise your spells. Flip them fast. Outwit the other wizard.',
       players: '1–2 players',
       icon: '🔥',
@@ -108,6 +122,7 @@ const LIBRARY = {
     {
       id: 'blockzilla',
       title: 'Blockzilla',
+      shelf: 'more', tags: ['quick'], added: '2026-12-27',
       tagline: 'Claim the biggest block in town.',
       players: '1–4 players',
       icon: '🟩',
@@ -118,6 +133,7 @@ const LIBRARY = {
     {
       id: 'shadow-academy',
       title: 'Shadow Academy',
+      shelf: 'progress', tags: ['cards'], added: '2026-12-27',
       tagline: 'Build the wild. Recruit your creatures. Win the duel.',
       players: '1–2 players',
       icon: '🌙',
@@ -129,6 +145,7 @@ const LIBRARY = {
     {
       id: 'one-more',
       title: 'One More…',
+      shelf: 'mini', tags: ['luck', 'cards', 'quick'], added: '2026-10-19',
       tagline: 'Push your luck to be the first to collect 20 gems!',
       players: '2–6 players',
       icon: '💎',
@@ -139,6 +156,7 @@ const LIBRARY = {
     {
       id: 'fossil-frenzy',
       title: 'Torn Treasure',
+      shelf: 'more', tags: ['campaign', 'memory'], added: '2026-10-18',
       tagline: 'A fast memory game: peek, flip and match torn treasure maps, then dig them — pass and play, or take on five opponents in the campaign.',
       players: '1–4 players',
       icon: '🗺️',
@@ -149,6 +167,7 @@ const LIBRARY = {
     {
       id: 'pokemon-roll',
       title: 'Pokémon Roll!',
+      shelf: 'more', tags: ['campaign', 'dice'], added: '2026-11-05',
       tagline: 'Roll the dice, build your team, beat the gym leaders!',
       players: '1 player',
       icon: '🎲',
@@ -159,6 +178,7 @@ const LIBRARY = {
     {
       id: 'dig-dig-boom',
       title: 'Dig Dig BOOM!',
+      shelf: 'more', tags: ['luck', 'dice', 'cards'], added: '2026-10-21',
       tagline: 'Strap into a drill and launch yourself toward the center of the earth!',
       players: '1–6 players',
       icon: '💣',
@@ -169,6 +189,7 @@ const LIBRARY = {
     {
       id: 'omg-babies',
       title: 'OMG Babies!',
+      shelf: 'more', tags: ['dice'], added: '2026-11-26',
       tagline: 'Take care of babies, roll the dice, clean up the poop, and collect the most Joy. Play against computer parents.',
       players: '1 player + 1–7 computer parents',
       icon: '👶',
@@ -179,6 +200,7 @@ const LIBRARY = {
     {
       id: 'triathlon',
       title: 'Triathlon',
+      shelf: 'progress', tags: ['cards'], added: '2026-12-25',
       tagline: 'Train, Race, Score!',
       players: '1–4 players',
       icon: '🏅',
@@ -191,6 +213,7 @@ const LIBRARY = {
     {
       id: 'zombie-force-2',
       title: 'Zombie Force 2',
+      shelf: 'more', tags: ['cards'], added: '2026-12-29',
       tagline: 'Build bridges into enemy bases. Capture their leaders.',
       players: '2–4 players',
       icon: '🧟',
@@ -201,6 +224,7 @@ const LIBRARY = {
     {
       id: 'mountaineering',
       title: 'Mountaineering',
+      shelf: 'more', tags: ['luck', 'dice'], added: '2026-12-29',
       tagline: 'Read the weather. Push your luck. Reach the summit.',
       players: '1–8 players',
       icon: '🏔️',
@@ -211,6 +235,7 @@ const LIBRARY = {
     {
       id: 'advanced-counting',
       title: 'Advanced Counting',
+      shelf: 'more', tags: ['campaign', 'memory'], added: '2026-10-19',
       tagline: 'How high can you count? Memorise the cards, flip them down, then find 1, 2, 3… in order — and climb from a 2×2 grid to 8×8.',
       players: '1 player',
       icon: '🔢',
@@ -221,6 +246,7 @@ const LIBRARY = {
     {
       id: 'memorize-pi',
       title: 'Memorize Pi',
+      shelf: 'more', tags: ['memory'], added: '2026-12-25',
       tagline: 'Learn 100 digits of pi, one row at a time.',
       players: '1 player',
       icon: '🥧',
@@ -231,6 +257,7 @@ const LIBRARY = {
     {
       id: 'mini-roll-writes',
       title: 'Mini Roll & Writes',
+      shelf: 'mini', tags: ['dice', 'bluffing', 'quick'], added: '2026-11-24',
       tagline: 'Five tiny dice games: Wizard Darts, Wizard Battleship, Where’s the Lie?, Target Practice and the Survivor Dice Game.',
       players: '2–3 players',
       icon: '🧙',
@@ -241,6 +268,7 @@ const LIBRARY = {
     {
       id: 'kingslayer',
       title: 'Kingslayer',
+      shelf: 'more', tags: ['bluffing'], added: '2026-11-24',
       tagline: 'A negotiation game of thrones: swear, bribe, betray, take the crown. Play against computer houses and playtest your own rules.',
       players: '1 player + 3–9 computer houses',
       icon: '👑',
@@ -251,6 +279,7 @@ const LIBRARY = {
     {
       id: 'stackjack',
       title: 'Stackjack',
+      shelf: 'more', tags: ['luck', 'cards'], added: '2026-11-01',
       tagline: 'Stack the deck. Hit 21.',
       players: '2–6 players',
       icon: '🃏',
@@ -261,6 +290,7 @@ const LIBRARY = {
     {
       id: 'this-means-war',
       title: 'This Means WAR!',
+      shelf: 'more', tags: ['bluffing'], added: '2026-10-31',
       tagline: 'Capture the hidden flag before they capture yours!',
       players: '2 players',
       icon: '⚔️',
@@ -271,6 +301,7 @@ const LIBRARY = {
     {
       id: 'thrift-shop',
       title: 'Thrift Shop',
+      shelf: 'more', tags: ['cards'], added: '2026-11-24',
       tagline: 'A real-time scramble through the thrift pile: grab clothes, build a look, and win the most Likes at five events. Best on an iPad turned sideways.',
       players: '1 player + 1–7 computer shoppers',
       icon: '👚',
@@ -320,11 +351,14 @@ const LIBRARY = {
 <script src="games/omg-babies/achievements.js"></script>
 <script src="games/one-more/achievements.js"></script>
 <script src="games/pokemon-roll/achievements.js"></script>
+<script src="games/shadow-academy/achievements.js"></script>
 <script src="games/stackjack/achievements.js"></script>
 <script src="games/this-means-war/achievements.js"></script>
 <script src="games/thrift-shop/achievements.js"></script>
 <script src="games/treasures-of-time/achievements.js"></script>
+<script src="games/triathlon/achievements.js"></script>
 <script src="games/zombie-force-2/achievements.js"></script>
+<script src="engine/offline/shelves.js"></script>
 <script src="engine/box.js"></script>
 <script src="engine/offline/bookcase.js"></script>
 
@@ -378,33 +412,40 @@ const BOX_ART = (() => {
 
   const art = g => COVERS[g.id] || (BOX_ART[g.art] ? BOX_ART[g.art]() : `<svg viewBox="0 0 300 380" role="img" aria-label="${esc(g.title)}"><rect width="300" height="380" fill="${esc(g.accent || '#d9953a')}"/><text x="150" y="190" text-anchor="middle" font-size="64">${esc(g.icon || '🎲')}</text></svg>`);
 
-  const shown = L.games.filter(g => (g.listed || showUnlisted) && href(g)).sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base', ignorePunctuation: true }));          // alphabetical
+  const shown = L.games.filter(g => (g.listed || showUnlisted) && href(g)).sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base', ignorePunctuation: true }));          // alphabetical (which shelf, and other orders: engine/offline/shelves.js)
   const app = document.getElementById('app'), side = () => (app.clientWidth < 560 ? 14 : 26), room = () => Math.min(app.clientWidth, 1152) - 2 * side(), perRow = () => (room() < 560 ? 2 : Math.max(2, Math.min(4, Math.floor(room() / 235))));          // four boxes on a shelf on an iPad on its side, three upright, two on a phone
-  const A = TL.achievements, ids = L.games.map(g => g.id), counted = shown.filter(g => g.listed && !g.waiting).map(g => g.id);          // (counted: the games the goals over every game ask for)
+  const A = TL.achievements, S = TL.shelves, ids = L.games.map(g => g.id), counted = shown.filter(g => g.listed && !g.waiting && g.shelf !== 'progress').map(g => g.id);          // (counted: the games the goals over every game ask for; a work in progress has no achievements)
   // what a box looks like: faded until it has been played, its own colour, gold, platinum
-  const looks = () => { const played = new Set(TL.profiles.played(TL.profiles.now(), ids)); return Object.fromEntries(shown.map(g => [g.id, A.tier(g.id) || (played.has(g.id) ? '' : 'dust')])); };
+  const playedNow = () => new Set(TL.profiles.played(TL.profiles.now(), ids)), looks = () => { const played = playedNow(); return Object.fromEntries(shown.map(g => [g.id, A.tier(g.id) || (played.has(g.id) ? '' : 'dust')])); };
   const boxHTML = (g, look) => `
       <li><a class="box" data-id="${esc(g.id)}"${g.waiting ? ' data-waiting="1"' : ''} href="${esc(href(g))}" style="--accent-c:${esc(g.accent || '#d9953a')}" aria-label="${esc(g.title)}${g.players ? ", " + esc(g.players) : ""}${look === 'dust' ? ', not played yet' : look ? ', ' + look : ''}">
         ${TL.box.html({ title: g.title, art: art(g), colour: g.accent, look })}
-        <h2 class="sr">${esc(g.title)}</h2>
+        <h3 class="sr">${esc(g.title)}</h3>
       </a></li>`;
-  { const e = document.createElement('style'); e.textContent = TL.box.css; document.head.insertBefore(e, document.head.querySelector('style')); }
+  { const e = document.createElement('style'); e.textContent = TL.box.css + S.css; document.head.insertBefore(e, document.head.querySelector('style')); }
   // the wood: its grain for the shelves, and the arched top with the name on it (tools/bookcase.js draws both)
   const W = TLBookcase; document.documentElement.style.setProperty('--grain', `url(${W.grain}) 0 0 / 800px 240px`); document.documentElement.style.setProperty('--grain-up', `url(${W.up}) 0 0 / 120px 800px`);
   const top = c => `<svg viewBox="0 0 ${c.w} ${c.h}" aria-hidden="true"><defs><linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7a4a2f"/><stop offset="1" stop-color="#4a2717"/></linearGradient><linearGradient id="wc" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7a4a2f"/><stop offset="1" stop-color="#3d1f12"/></linearGradient><pattern id="wg" width="800" height="240" patternUnits="userSpaceOnUse"><image href="${W.grain}" width="800" height="240" preserveAspectRatio="none"/></pattern><path id="wn" d="${c.name}"/></defs>
       <path d="${c.shape}" fill="url(#wt)"/><path d="${c.shape}" fill="url(#wg)"/><path d="${c.light}" fill="none" stroke="#c08a63" stroke-width="3" opacity=".8"/><path d="${c.groove}" fill="none" stroke="#1c0c06" stroke-width="3" opacity=".7"/>
       <use href="#wn" y="-2" fill="#170904" opacity=".9"/><use href="#wn" y="1.5" fill="#b47d57" opacity=".5"/><use href="#wn" fill="#f3e4cb"/>
       ${['url(#wc)', 'url(#wg)'].map(f => `<rect y="${c.b}" width="${c.w}" height="${c.cap}" rx="3" fill="${f}"/>`).join('')}<rect y="${c.b}" width="${c.w}" height="2.5" rx="1" fill="#fff" opacity=".4"/><rect y="${c.h - 3}" width="${c.w}" height="3" opacity=".28"/></svg>`;
+  // a heading's letters are shapes too; one the tool has not drawn yet is plain text
+  const heading = t => { const n = (W.words || {})[t]; return n ? `<span class="sr">${esc(t)}</span><svg viewBox="0 0 ${n.w} ${n.h}" aria-hidden="true"><path d="${n.d}" transform="translate(0 -1.5)" fill="#170904"/><path d="${n.d}" fill="#f3e4cb"/></svg>` : esc(t); };
   let drawn = '';
-  const state = () => JSON.stringify([perRow(), side(), looks(), A.library(counted).map(g => g.done)]);
+  const state = () => JSON.stringify([perRow(), side(), looks(), A.library(counted).map(g => g.done), S.choice(L, shown)]);
   const size = () => { const c = app.querySelector('.case'); if (c) { c.style.setProperty('--k', Math.min(1, room() / perRow() / 280).toFixed(4)); c.style.setProperty('--f', side() + 'px'); } };
-  const draw = () => { const per = perRow(), rows = [], look = looks(), [gold, platinum] = A.library(counted); for (let i = 0; i < shown.length; i += per) rows.push(shown.slice(i, i + per)); drawn = state();
+  const shelves = gold => { const per = perRow(), look = looks(); return S.arrange(L, shown, Object.assign({ played: playedNow() }, S.choice(L, shown))).map(s => {
+    const rows = []; for (let i = 0; i < s.games.length; i += per) rows.push(s.games.slice(i, i + per));
+    return `<section class="shelves" aria-labelledby="on-${s.id}"><h2 class="name board" id="on-${s.id}">${heading(s.title)}</h2>${rows.map(r => `<ul class="shelf">${r.map(g => boxHTML(g, look[g.id])).join('')}${gold ? '<li class="inlay" aria-hidden="true"></li>' : ''}</ul>`).join('')}</section>`; }).join(''); };
+  const draw = () => { const [gold, platinum] = A.library(counted); drawn = state();
   app.innerHTML = `
     <header><h1><span class="sr">${esc(L.name)}</span>${top(side() < 20 ? W.phone : W.wide)}</h1></header>
-    <div class="case${gold.done ? ' inlaid' : ''}">${rows.map(r => `<ul class="shelf">${r.map(g => boxHTML(g, look[g.id])).join('')}${gold.done ? '<li class="inlay" aria-hidden="true"></li>' : ''}</ul>`).join('')}</div>
+    <div class="case${gold.done ? ' inlaid' : ''}"><div class="tls-bar board">${S.bar(L, shown, S.choice(L, shown))}</div><div id="shelves">${shelves(gold.done)}</div></div>
     <section class="about" aria-label="${esc(L.about.heading)}"><h2>${esc(L.about.heading)}</h2>${L.about.lines.map(t => `<p>${esc(t)}</p>`).join('')}<p>${esc(L.about.contact.lead)}<br><a href="mailto:${esc(L.about.contact.email)}">${esc(L.about.contact.email)}</a></p></section>
     <footer>Version ${esc(BUILD)}</footer>`;
   size(); TL.box.fit(app); sky(!!platinum.done); };
+  // another tag or another order: only the boxes change places
+  S.listen(app, c => { S.choose(c); S.show(app, S.choice(L, shown)); const e = document.getElementById('shelves'); e.innerHTML = shelves(A.library(counted)[0].done); TL.box.fit(e); drawn = state(); });
   // the night sky behind the shelves: a few dozen stars that come and go slowly
   function sky(on) {
     document.body.classList.toggle('night', on); const old = document.querySelector('.sky'); if (!on) { if (old) old.remove(); return; } if (old) return;
@@ -442,7 +483,7 @@ const BOX_ART = (() => {
     Promise.race([Promise.all([anim, loaded]), cap]).then(go);
   });
   /* warm the cache for every game on the shelf, so a tap arrives almost at once */
-  setTimeout(() => document.querySelectorAll('a.box:not([data-waiting])').forEach(a => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.href; document.head.appendChild(l); }), 600);
+  setTimeout(() => shown.filter(g => !g.waiting).forEach(g => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href(g); document.head.appendChild(l); }), 600);
   window.addEventListener('pageshow', () => { document.querySelectorAll('.openfx, .openstage').forEach(n => n.remove()); document.querySelectorAll('.box .tlb').forEach(n => { n.style.visibility = ''; }); });          // coming back with the Back button: the box is closed again
 
 })();

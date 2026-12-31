@@ -87,11 +87,12 @@ Fill in the template's headings: how it is built, Patrick's decisions with dates
 
 ## 8. The shelf
 
-In `index.html`, add an entry to `LIBRARY.games` (id, title, tagline, players, icon, accent, path, `listed: true`) without `art`, and its box: read `docs/box-art.md`, which has what Patrick wants from a box in his words (it feels like the game, so opening it is diving into the picture; true to the game; exciting; a toy you want to handle; the theme, the fun and the game's own pieces), the look the boxes share, and how one is made. Never copy a published game's art or a known character.
+In `index.html`, add an entry to `LIBRARY.games` (id, title, `shelf`, `tags` and `added`: `spec/publishing.md`, "Kinds, tags and orders"; tagline, players, icon, accent, path, `listed: true`) without `art`, and its box: read `docs/box-art.md`, which has what Patrick wants from a box in his words (it feels like the game, so opening it is diving into the picture; true to the game; exciting; a toy you want to handle; the theme, the fun and the game's own pieces), the look the boxes share, and how one is made. Never copy a published game's art or a known character.
 
 Until he has picked a box from two ideas, put the better one on the shelf and show him both in your report.
 
 - Achievements: the main menu has `t.achievements(look)` after Settings. The game starts with the two placeholders. Where beating it is obvious (the campaign, one win on Hard) give it that gold; everything else Patrick designs (`spec/achievements.md`).
+- Playable but far from finished: `shelf: 'progress'`, and no achievements (`define('<id>', [])`, as in `games/shadow-academy/achievements.js`).
 - Not ready to be seen: `listed: false` (open the shelf with `?unlisted`).
 - Built but missing something from Patrick: `waiting: 'Coming soon!'` shows the box and says just that, never what is missing (Patrick, December 29, 2026).
 

@@ -37,5 +37,6 @@ test('the bookcase: its wood and its top come with the page, and the name is the
   const w = {}; new Function('window', read('engine/offline/bookcase.js'))(w); const B = w.TLBookcase;
   for (const k of ['grain', 'up']) assert.match(B[k], /^data:image\/webp;base64,/, k);
   for (const k of ['wide', 'phone']) { assert.ok(B[k].h > B[k].cap, k); for (const d of ['shape', 'light', 'groove', 'name']) assert.doesNotMatch(B[k][d], /NaN|undefined/, k + ' ' + d); }
+  for (const [, title] of LIBRARY.shelves) { const n = B.words[title]; assert.ok(n, title + ': node tools/bookcase.js --words'); assert.doesNotMatch(n.d, /NaN|undefined/); }
   assert.match(page, /<script src="engine\/offline\/bookcase\.js"><\/script>/); assert.match(page, /<h1><span class="sr">\$\{esc\(L\.name\)\}<\/span>/);
 });
