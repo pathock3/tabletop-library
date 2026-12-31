@@ -21,12 +21,20 @@ So, before a cover is done, look at the game's main menu and table beside it:
 
 An idea that is only clever (a mascot, a joke, a scene beside the game) is not enough: it has to pass 1 to 3 too.
 
+His notes on the first round (December 31, 2026) say what that comes to:
+
+- **What he liked:** "it has both theme and actual components from the game. Feels fun" (Flip Wizard); "it feels like the game. It feels toyetic" (This Means WAR!); the old Advanced Counting, because it "actually looks like the game when you play it"; several people at it for different reasons (Kingslayer); one strong idea, "the stressed out dad … trying to juggle everything" (OMG Babies!).
+- **What he didn't:** a picture that leaves him asking "why?" (gems in a loose heap, when the game has cards); art that "doesn't evoke" the game's own world; a made-up outfit where "an actual mismatched outfit would be better": when the game has the real thing, draw the real thing.
+- **Details have to be right.** He saw that the digits of pi ran the wrong way round, and dice and cards that were an old model. Compare every number, card and die with the game's screen.
+- **A name stays together:** the two halves of a title are read as one.
+
 ## What he picked
 
 He was shown two new ideas beside the old box for every game, and picks for himself; nothing goes on the shelf before he has.
 
 - **New:** Blockzilla, Flip Wizard, GLADIATORS, Kingslayer, Memorize Pi, Mini Roll & Writes, Mountaineering, OMG Babies!, One More…, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2.
 - **The old box stays:** Advanced Counting, Dig Dig BOOM!, Pokémon Roll!, Shadow Academy, Stackjack, Torn Treasure, Triathlon. Their art is his choice: don't redraw it or put the shared border on it unasked.
+- **Second round:** he asked for new ideas for those seven and for GLADIATORS, Memorize Pi, Mini Roll & Writes, Mountaineering, One More… and Thrift Shop. Until he picks, the shelf stays as it is.
 
 ## The look the new boxes share
 
@@ -38,7 +46,7 @@ For the shelf to read as one set. The six points above come first; where one of 
 - **One dark outline** round every form, about 4 thick and thinner inside; light from the top left; shading as flat shapes kept inside the form (`c.ink`).
 - **Three depths**: a quiet ground, a middle, and one big thing in front.
 - **No filters or blurs**: twenty boxes are on one page of an iPad.
-- Everything is drawn here. Never a published game's art, a known character or a real logo (Pokémon Roll! and the themed armies of This Means WAR! included), and no names or taglines but the title.
+- Everything is drawn here. Never a published game's art, a known character or a real logo drawn anew (Pokémon Roll! and the themed armies of This Means WAR! included), and no names or taglines but the title.
 
 ## The box around it
 
