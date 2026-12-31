@@ -212,7 +212,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     return [t.screen([
       t.bar([t.menuButton('menubtn'), t.box([t.text(`Round ${s.round} · ${s.dur.kind === 'sovereign' ? 'Sovereign vote' : 'Assassins'}`, 'big'), t.token(sub, 'sub')], 'status'), t.score(`🪙 ${me.coins}`, undefined, { look: 'vault', label: 'Your vault' })]),
       t.row([small('Royal Treasury', `🪙 ${s.treasury}`), small('Next payout', String(E.payoutAmount(s, s.tracker))), small('Duration card', `${kindName(s.dur.kind)} · ${s.dur.secs}s`, 'dur ' + s.dur.kind)], 'throne'),
-      t.grid(order.map(i => house(t, s, v, i)), { look: 'houses', style: { '--cols': t.W < 560 ? 2 : 3 } }),
+      t.grid(order.map(i => house(t, s, v, i)), { look: 'houses' + (t.W < 560 && v.n > 6 ? ' many' : ''), style: { '--cols': t.W < 560 ? 2 : 3 } }),
       inbox(t, s, v),
       t.row([me.hand.map(id => councilCard(t, s, v, id)), s.armed.filter(a => a.seat === t.me).map(a => t.card({}, { look: 'council none', key: 'played-' + a.id, kids: `Played this round:\n${D.cards[a.id].title}` })),
         me.hand.length || s.armed.some(a => a.seat === t.me) ? null : t.card({}, { look: 'council none', kids: 'No council card.\nThe sovereign may name you to the small council.' })], 'hand'),
