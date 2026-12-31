@@ -99,6 +99,10 @@ test('a computer player whose cards are all useless stops exchanging and ends it
     assert.ok(n <= 5, level + ' took ' + n + ' moves');
   }
 });
+test('what everybody did in their last turn is remembered, a card drawn aside', () => {
+  let s = table(2, 'h5 c5 c9'); s = go(s, 'build', { card: id('h5') }); s = go(s, 'draw', { colour: 'red' }); assert.deepEqual(s.did.map(d => [d.seat, d.what, d.card]), [[0, 'build', id('h5')]]);
+  s = go(s, 'discard', { card: E.items(s, 'hand@1')[0] }); assert.deepEqual(s.did.map(d => [d.seat, d.what]), [[0, 'build'], [1, 'discard']]); s = go(s, 'draw', { colour: 'red' }); assert.deepEqual(s.did.map(d => d.seat), [1]);
+});
 test('whole random games', () => { TL.fuzz(G, { seeds: 3, seats: [2, 3, 4], maxSteps: 60000 }); });
 golden('zombie-force-2', G, { 'computer players': { seeds: 9, play(seed, note) {
   const random = TL.random({ rng: TL.seedFrom('zf' + seed) }), L = ['easy', 'medium', 'hard']; let s = TL.newGame(G, { seats: 2 + seed % 3, seed }), k = 0; note(s);

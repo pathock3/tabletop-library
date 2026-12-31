@@ -3,7 +3,7 @@
    Red bridges point counter-clockwise (to the right), black ones clockwise (to the left). Between two neighbours there is one Worksite of each colour, so each is
    known by the base it leads INTO: the zone 'red@2' holds the cards of the red Worksite (or, once built, the bridge) into the base of seat 2, whose red Leader it takes.
    State: { rng, seats, people, match, wins: [by seat], phase: draw | play | scored | over, turn, first, out: [seats, in the order they went],
-     bridges: { red: { <base>: { by, low, ace, leader } }, black }, last: what just happened, places, zones }
+     bridges: { red: { <base>: { by, low, ace, leader } }, black }, last: what just happened, did: [what each did in their last turn], places, zones }
    Zones: red-deck, black-deck, red-discard, black-discard, hand@seat, leaders@seat, won@seat (captured, face down), red@seat, black@seat
    ===================================================================== */
 const ZombieRules = (() => {
@@ -40,10 +40,11 @@ const ZombieRules = (() => {
   const canDraw = (s, c) => items(s, c + '-deck').length + items(s, c + '-discard').length > 0;
   function refill(s, random) { for (const c of COLOURS) if (!items(s, c + '-deck').length && items(s, c + '-discard').length) { Z.moveAll(s, c + '-discard', c + '-deck'); Z.shuffle(s, c + '-deck', random); } }
   const toss = (s, p) => Z.move(s, p, colour(p) + '-discard');
-  const tell = (s, x) => { s.last = Object.assign({ n: (s.last ? s.last.n : 0) + 1, seat: s.turn }, x); };
+  // what just happened, and (`did`) what everybody did in their last turn, a card drawn aside
+  const tell = (s, x) => { s.last = Object.assign({ n: (s.last ? s.last.n : 0) + 1, seat: s.turn }, x); s.did = (s.did || []).filter(d => d.seat !== s.turn || (x.what !== 'draw' && d.what === 'exchange')).concat(x.what === 'draw' ? [] : s.last); };
 
   function deal(s, random) {
-    s.match++; s.out = []; s.bridges = { red: {}, black: {} }; s.places = null; s.last = null; s.zones = {};
+    s.match++; s.out = []; s.bridges = { red: {}, black: {} }; s.places = null; s.last = null; s.did = []; s.zones = {};
     for (const c of COLOURS) {
       Z.make(s, c + '-deck', { kind: 'pile', face: 'down' }); Z.make(s, c + '-discard', { kind: 'pile', face: 'up' });
       Z.add(s, c + '-deck', TL.deck52.ids({ suits: D.suits[c], ranks: TL.deck52.RANKS.slice(0, 11) })); Z.shuffle(s, c + '-deck', random);

@@ -27,6 +27,11 @@ He remembers that you cannot build on the bridge of the player across from you: 
 
 Nobody throws away a card that can build, defend or clear something (Patrick, December 29, 2026: they seemed to discard instead of building; Easy did so on two turns in five, Hard when a bridge would have helped the next player). A card with no use is exchanged when the rules allow it, else discarded: 0 to 3 turns in a hundred. After four exchanges in one turn they play on with what they have: until December 31, 2026 (Claude's overnight review) about one match in a hundred stopped for good, because every card that was left of a colour was useless and a computer player went on exchanging. All three finish a bridge whenever they can. Easy otherwise builds with whatever fits. Medium builds towards the nearest straight and defends. Hard also counts cards that are gone, likes a Worksite that several numbers would finish, plans with the cards in its hand, builds less where somebody else builds too, and guards its last Leader (stronger since December 31, 2026, Claude's overnight review: out of every hundred matches against as many Medium players it wins 57 to 59; before, 50 to 55). With four at the table who goes first makes no difference. A match lasts about 13 to 20 turns each.
 
+## What the table tells (December 31, 2026, Claude's overnight review)
+
+- **What the others did since your last turn**: the cards that came have a gold edge, and so has every track that changed; it stays until your turn is over. The line under the table keeps saying what was played while the next one draws.
+- **A Jack or an Ace that can do nothing now** says where it would work.
+
 ## The end of a match
 
 The last bridge stands for a moment, then everybody's captured leaders drop in, card by card, with whose they were; the winner's row comes last, with a fanfare, whoever won (Patrick, December 29, 2026: "I want to see a display of which cards each player captured, and a sound effect for the winner"). It is the engine's `t.podium` and its sound `fanfare`.

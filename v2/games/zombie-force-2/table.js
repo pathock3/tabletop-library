@@ -16,6 +16,8 @@ const ZombieTable = (() => {
     const wide = t.W > t.H && t.W >= 700, phone = t.W < 560, W = wide ? t.W - 392 : t.W - 24, H = wide ? t.H - 86 : t.H - (phone ? 300 : 372);
     return TL.scene.ring({ W, H, seats, me, base: [seats === 2 ? Math.min(W, phone ? 330 : 460) : phone ? 96 : 176, phone ? 96 : 134], lanes: { red: -1, black: 1 }, slots: D.high - D.low + 1, max: phone ? 38 : 62, end: phone ? 11 : 20, gap: phone ? 4 : 8 });
   }
+  // what the others did since your last turn (while somebody else is on turn, what the last one did)
+  const news = t => { const v = t.view, d = (v.did || []).filter(x => x.what !== 'exchange'); return t.mine.includes(v.turn) ? d.filter(x => x.seat !== t.me) : d.slice(-1); };
   // ---------------- a base, and the two tracks that lead into it ----------------
   // where the chosen card would go: { base, colour, tap }
   function goes(t) {
@@ -23,11 +25,13 @@ const ZombieTable = (() => {
     return [b && { base: b.base, colour: b.colour, tap: 'build-' + p }, E.match(v, t.me, p) && { base: t.me, colour: c, tap: 'defend-' + p }, j && { base: j.base, colour: j.colour, tap: 'jack-' + p }].filter(Boolean);
   }
   function track(t, P, base, c) {
-    const v = t.view, B = v.bridges[c][base], K = P.lane(c, base), here = items(v, at(c, base)), go = goes(t).find(g => g.base === base && g.colour === c), who = B ? [] : E.builders(v, c, base), mine = who.includes(t.me) && !v.out.includes(t.me), num = p => (E.isAce(p) && B ? B.ace : E.rank(p));
-    const strip = t.box([t.row(who.map(i => t.token('', { look: 'dot', style: { '--c': D.colours[i][1] } })), 'who'), t.text('›', 'tip')], Object.assign({ look: cls('track', c, B ? 'built' : '', mine ? 'mine' : '', go ? 'go' : '', v.last && v.last.colour === c && v.last.base === base ? 'just' : ''), key: `track-${c}-${base}`,
+    const v = t.view, B = v.bridges[c][base], K = P.lane(c, base), here = items(v, at(c, base)), go = goes(t).find(g => g.base === base && g.colour === c), who = B ? [] : E.builders(v, c, base), mine = who.includes(t.me) && !v.out.includes(t.me), did = news(t).filter(d => d.colour === c && d.base === base), num = p => (E.isAce(p) && B ? B.ace : E.rank(p));
+    const strip = t.box([t.row(who.map(i => t.token('', { look: 'dot', style: { '--c': D.colours[i][1] } })), 'who'), t.text('›', 'tip')], Object.assign({ look: cls('track', c, B ? 'built' : '', mine ? 'mine' : '', go ? 'go' : '', did.length ? 'just' : ''), key: `track-${c}-${base}`,
       label: `The ${c} ${B ? 'bridge' : 'Worksite'} from ${t.names[K.from]} to ${t.names[base]}`, style: { left: px(K.mid[0] - K.length / 2), top: px(K.mid[1] - K.thick / 2), width: px(K.length), height: px(K.thick), transform: `rotate(${Math.round(K.turn * 10) / 10}deg)` } }, go ? { tap: go.tap } : {}));
     // a Worksite has a place for every number, 2 beside the player whose it is and 10 farthest away; a bridge is its straight, from one base to the other
-    const cards = B ? here.slice().sort((a, b) => num(a) - num(b)).map(p => card(t, p, 'on')) : Array.from({ length: D.high - D.low + 1 }, (_, i) => { const r = D.low + i, p = here.find(x => num(x) === r); return p ? card(t, p, 'on') : t.text(String(r), { look: 'no', key: `no-${c}-${base}-${r}` }); });
+    // the cards that came since your last turn stand out
+    const fresh = p => did.some(d => d.card === p);
+    const cards = B ? here.slice().sort((a, b) => num(a) - num(b)).map(p => card(t, p, 'on')) : Array.from({ length: D.high - D.low + 1 }, (_, i) => { const r = D.low + i, p = here.find(x => num(x) === r); return p ? card(t, p, cls('on', fresh(p) ? 'new' : '')) : t.text(String(r), { look: 'no', key: `no-${c}-${base}-${r}` }); });
     return [strip, t.spread(cards, { line: K.line, card: K.card, key: `cards-${c}-${base}` })];
   }
   function base(t, P, i) {
@@ -39,7 +43,8 @@ const ZombieTable = (() => {
 
   // ---------------- your hand, the two decks and what the chosen card can do ----------------
   function told(t) {
-    const L = t.view.last; if (!L) return ' '; const n = t.names[L.seat], y = you(n), v = (a, b) => `${n} ${y ? a : b}`;
+    const all = t.view.did || [], L = t.view.last && t.view.last.what === 'draw' && all.length ? all[all.length - 1] : t.view.last; if (!L) return ' ';          // (a card drawn is no news while there is something to tell)
+     const n = t.names[L.seat], y = you(n), v = (a, b) => `${n} ${y ? a : b}`;
     return { draw: () => v('drew', 'drew') + ` a ${L.colour} card`, build: () => v('added', 'added') + ` a ${L.colour} ${called(L.card)} on the way to ${whose(t.names[L.base])} base`, defend: () => v('used', 'used') + ` a ${L.colour} ${called(L.card)} to knock the same card off the way to ${y ? 'your' : 'their'} base`,
       jack: () => v('cleared', 'cleared') + ` the ${L.colour} Worksite into ${L.base === L.seat && !y ? 'their' : whose(t.names[L.base])} base with a Jack`, exchange: () => v('exchanged', 'exchanged') + ` the ${L.colour && E.colour(L.card)} ${called(L.card)} for a ${L.colour} card`, discard: () => v('discarded', 'discarded') + ` the ${E.colour(L.card)} ${called(L.card)}`,
       bridge: () => v('built', 'built') + ` a bridge and captured ${whose(t.names[L.base])} ${L.colour} leader${L.gone ? `. ${big(t.names[L.base])} ${you(t.names[L.base]) ? 'are' : 'is'} out!` : ''}` }[L.what]();
@@ -54,11 +59,13 @@ const ZombieTable = (() => {
       t.button('Discard', { tap: 'discard-' + p, confirm: 'Tap again' }),
     ], 'deeds');
   }
+  // where a Jack would work, when there is nothing there
+  const idle = (t, p) => { const c = E.colour(p), b = E.jackAt(t.view, t.me, c); return b === null ? 'There is no Worksite left for this Jack.' : `This Jack clears the ${c} Worksite into ${whose(t.names[b])} base, but it is empty.`; };
   function hint(t) {
     const v = t.view, mine = t.mine.includes(v.turn), p = chosen(t); if (!mine) return told(t);
     if (v.phase === 'draw') return (v.last && !t.mine.includes(v.last.seat) ? told(t) + '. ' : '') + 'Draw a red or a black card.';
     if (!p) return 'Tap a card to play it.'; if (E.site(v, t.me, p) || E.match(v, t.me, p) || E.jackHits(v, t.me, p)) return ' ';
-    return E.isAce(p) ? 'An Ace can only complete a bridge.' : E.isJack(p) ? 'There is nothing for this Jack to clear.' : E.active(v, t.me, E.colour(p)) === null ? 'Every enemy leader of this colour is gone.' : 'This number is in your Worksite already.';
+    return E.isAce(p) ? 'An Ace can only complete a bridge: it needs all but one of its cards.' : E.isJack(p) ? idle(t, p) : E.active(v, t.me, E.colour(p)) === null ? 'Every enemy leader of this colour is gone.' : 'This number is in your Worksite already.';
   }
   function hand(t) {
     const v = t.view, deck = c => t.button('', { look: cls('deck', c), tap: 'draw-' + c, label: `Draw a ${c} card`, key: 'deck-' + c, kids: [back(t, c, 'pile', { key: c + '-deck', piece: c + '-deck' }), t.text(String(items(v, c + '-deck').length), 'left')] });
