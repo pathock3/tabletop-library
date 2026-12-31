@@ -49,6 +49,7 @@ const OmgBabiesTable = (() => {
   }
 
   // ---------------- the table ----------------
+  const signed = n => (n < 0 ? '−' + -n : n > 0 ? '+' + n : '0'), many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
   function home(t, s, p) {
     const n = E.home(p).length;
     return t.panel([
@@ -61,30 +62,31 @@ const OmgBabiesTable = (() => {
   function morning(t, s, p) {
     const e = p.energy, n = t.picks('daycare').length;
     if (t.v.daycare) return [t.text(`Daycare: tap the babies to send to daycare (face down) or bring home (face up). **${n}** picked.`, 'say'), t.row([t.button(`Do it (${R.daycareCost}⚡)`, { look: 'mint', commit: 'daycare' }), t.button('Cancel', { set: { daycare: false } })])];
-    return [t.text(`Morning: spend Energy, or go straight to the afternoon. (You have ${e}⚡.)`, 'say'), t.grid([
-      tile(t, '👶 New Baby', `${R.newBabyCost}⚡ · draw a baby (${s.babyDeck.length} left)`, { tap: 'new-baby' }),
-      tile(t, '🏠 Daycare', `${R.daycareCost}⚡ · flip babies face down or up`, { set: { daycare: true }, off: !(e >= R.daycareCost && p.babies.length) }),
-      tile(t, '🧹 Deep Clean', `${R.deepCleanCost}⚡ · lose all Poop, Joy and Energy`, { tap: 'deep-clean' }),
+    return [t.text(e ? `Morning: spend Energy, or go straight to the afternoon. (You have ${e}⚡.)` : 'Morning: no Energy to spend, so on to the afternoon. (😴 dice give ⚡.)', 'say'), t.grid([
+      tile(t, '👶 New Baby', `${R.newBabyCost}⚡ · ${E.diceCount(p) >= R.maxDice ? `no more dice: ${R.maxDice} is the most` : 'one more die a day'} (${s.babyDeck.length} left)`, { tap: 'new-baby' }),
+      tile(t, '🏠 Daycare', `${R.daycareCost}⚡ · babies there: no dice, no mess`, { set: { daycare: true }, off: !(e >= R.daycareCost && p.babies.length) }),
+      tile(t, '🧹 Deep Clean', `${R.deepCleanCost}⚡ · lose all Poop, Energy and Joy (your best stays)`, { tap: 'deep-clean' }),
       tile(t, '☀️ To the afternoon', `roll ${E.diceCount(p)} dice${p.skills.length ? ' + ' + p.skills.length + ' skill' : ''}`, { tap: 'afternoon', look: 'tile sun' }),
     ], 'tiles')];
   }
   function afternoon(t, s, p) {
     const u = E.bestUse(p, p.dice, E.lastDay(s)), n = E.home(p).length, held = t.picks('reroll').length;
-    return [t.text(`Afternoon: tap dice to pick the ones to reroll, then fling them (${R.rerollCost}⚡ per reroll, you have ${p.energy}⚡). ⭐ is wild. Spend dice on Goals, then finish.`, 'say'),
+    return [t.text((p.energy >= R.rerollCost ? `Afternoon: tap dice, then fling them to reroll (${R.rerollCost}⚡).` : 'Afternoon: no Energy to reroll.') + ' ⭐ is wild. Spend dice on Goals, then finish.', 'say'),
       t.zone('dice', { empty: t.text('No dice left.', 'say') }),
       t.row([t.button(`Reroll ${held || ''} (${R.rerollCost}⚡)`, { look: 'sun', commit: 'reroll', off: p.energy < R.rerollCost }), t.button('Finish afternoon ▸', { look: 'mint', tap: 'finish' })]),
-      t.text(t.rolling ? 'Rolling…\n\u00a0' : `If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'} · 🧷 −${u.poop} poop · 😴 +${u.energy}⚡\nThen night: −${Math.floor((p.poop - u.poop) / R.nightJoyPerPoops)} Joy, +${n} 💩, −${n}⚡`, 'say'),
-      t.title('Goals to buy', 'small'), t.zone('goals')];
+      t.text(t.rolling ? 'Rolling…\n\u00a0' : E.lastDay(s) ? `If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'}\nThe last day: only Joy counts now.` : `If you finish now: ${n ? `**+${u.joy} Joy**` : 'no Joy (you need a baby at home)'} · 🧷 −${u.poop} poop · 😴 +${u.energy}⚡\nThen night: ${signed(-Math.min(p.joy + u.joy, Math.floor((p.poop - u.poop) / R.nightJoyPerPoops)))} Joy, +${n} 💩, ${signed(-Math.min(n, p.energy + u.energy))}⚡`, 'say'),
+      t.title(s.goalRow.some(g => g !== null) ? 'Goals to buy' : 'Every Goal is taken', 'small'), s.goalRow.some(g => g !== null) ? t.zone('goals') : null];
   }
   function night(t, s) {
-    const m = s.summary, d = m.dice || {}, n = m.night || {}, a = m.after || {};
-    return [t.table([{ head: true, cells: ['', 'Joy', 'Poop', 'Energy'] }, ['Afternoon dice', `+${d.joy || 0}`, `−${d.poop || 0}`, `+${d.energy || 0}`], m.notes.length ? { wide: m.notes.join(' · ') } : null,
-      ['Night', n.joy || 0, `+${n.poop || 0}`, n.energy || 0], { head: true, cells: ['Now', a.joy, a.poop, a.energy] }].filter(Boolean), { cols: 4 }), t.button('Next ▸', { look: 'go', tap: 'next' })];
+    const m = s.summary, b = m.before, d = m.dice || {}, n = m.night || {}, a = m.after || {}, mid = m.mid, did = mid && ['joy', 'poop', 'energy'].map(k => signed(mid[k] - b[k]));
+    return [t.table([{ head: true, cells: ['', 'Joy', 'Poop', 'Energy'] }, mid ? ['This morning', b.joy, b.poop, b.energy] : null, mid && did.some(x => x !== '0') ? ['What you did', ...did] : null, m.notes.length ? { wide: m.notes.join(' · ') } : null,
+      ['Afternoon dice', signed(d.joy || 0), signed(-d.poop || 0), signed(d.energy || 0)], [n.dirty === undefined ? 'Night' : `Night with ${n.dirty} 💩`, signed(n.joy || 0), signed(n.poop || 0), signed(n.energy || 0)],
+      { head: true, cells: ['Now', a.joy, a.poop, a.energy] }].filter(Boolean), { cols: 4 }), t.button('Next ▸', { look: 'go', tap: 'next' })];
   }
   function final(t, s) {
     const who = i => (i === t.me ? 'You' : s.players[i].name), win = s.winners, order = s.players.map((p, i) => i).sort((a, b) => s.players[b].peak - s.players[a].peak);
     return [t.col([t.title(`🏆 ${win.map(who).join(' and ')} ${win.length > 1 ? 'tie' : win[0] === t.me ? 'win' : 'wins'}!`, 'won'), t.text('The most Joy at any point wins.', 'why'),
-      order.map(i => t.rank(who(i), `${E.home(s.players[i]).length} babies · ${s.players[i].goals.length} goals`, s.players[i].peak, { win: win.includes(i) }))], 'final'),
+      order.map(i => t.rank(who(i), `${many(s.players[i].babies.length, 'baby', 'babies')} · ${many(s.players[i].goals.length, 'goal', 'goals')}`, s.players[i].peak, { win: win.includes(i) }))], 'final'),
       t.row([t.button('Play again', { look: 'go', go: { options: { settings: settings(t) } } }), t.button('Menu', { do: 'home' })], 'ends')];
   }
   function screen(t) {
@@ -132,7 +134,7 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
 - **Joy** (you need a baby at home): matching Learn, Move or Social dice: 2 of a kind 1 Joy, 3 → 2, 4 → 4, 5 → 6 … 10 → 15.
 - **Goals**: spend dice to buy a Memory (gain its Joy) or a Skill (a permanent extra die face).
 - **Night**: −1 Joy per ${R.nightJoyPerPoops} Poop, then +1 Poop and −1⚡ for each baby at home.`), t.button('Got it', { look: 'go', close: true })] }),
-    recap: (t, list) => ({ title: 'While you slept…', kids: list.map(r => t.text(`**${r.name}**: ${r.joy >= 0 ? '+' : ''}${r.joy} Joy now (${r.joy2} Joy, best ${r.peak}). ${r.notes}`, 'line')).concat(t.button(t.view.g.phase === 'over' ? 'See the winner' : 'My turn!', { look: 'go', close: true })) }),
+    recap: (t, list) => ({ title: 'While you slept…', kids: list.map(r => t.text(`**${r.name}: ${r.joy2} Joy** (${signed(r.joy)} today, best ${r.peak})${r.notes ? '\n' + r.notes : ''}`, 'line')).concat(t.button(t.view.g.phase === 'over' ? 'See the winner' : 'My turn!', { look: 'go', close: true })) }),
   };
   const menu = t => t.menu([t.button('How to play', { look: 'sky', open: 'how' }), t.button('New game', { go: {}, confirm: 'Tap again to abandon this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the babies', { look: 'go', close: true })]);
 

@@ -82,3 +82,18 @@ test('the computer parents: Hard beats Medium beats Easy, and none of them touch
 test('starting Energy: 3, then 4, then 5 for everyone after', () => {
   assert.deepEqual(plain(E.newGame({ seed: 1, humans: [0], settings: { bots: 5 } }).players.map(p => p.energy)), [3, 4, 5, 5, 5, 5]);
 });
+test('the night table adds up to what you have, and the recap says where the Joy came from', () => {
+  for (let seed = 0; seed < 40; seed++) {
+    const s = E.newGame({ seed, humans: [0], settings: { bots: 1, rounds: 5 } });
+    for (let k = 0; k < 10; k++) {
+      const p = s.players[s.turn]; if (seed % 2) E.apply(s, { type: 'newBaby', seat: s.turn }); if (seed % 5 === 0) E.apply(s, { type: 'deepClean', seat: s.turn });
+      E.apply(s, { type: 'toAfternoon', seat: s.turn }); [0, 1, 2].forEach(slot => E.apply(s, { type: 'buy', seat: s.turn, slot })); E.apply(s, { type: 'finish', seat: s.turn });
+      const m = s.summary; assert.deepEqual([m.mid.joy + m.dice.joy + m.night.joy, m.mid.poop - m.dice.poop + m.night.poop, m.mid.energy + m.dice.energy + m.night.energy], [p.joy, p.poop, p.energy]);
+      E.apply(s, { type: 'next', seat: s.turn });
+    }
+  }
+  let s = TL.newGame(G, { seed: 3, options: { settings: { bots: 3 } } }); for (const t of ['toAfternoon', 'finish', 'next']) s = plays(s, 0, t);
+  assert.match(s.recaps[0].map(r => r.notes).join(' '), /New baby: \w+ · /);
+  const p = s.g.players[0]; p.babies.push({ id: 39, up: true }); p.energy = 3; assert.ok(E.apply(s.g, { type: 'daycare', seat: 0, babies: [1] }).ok); assert.equal(s.g.summary.notes[0], 'To daycare: Moe');
+  E.apply(s.g, { type: 'daycare', seat: 0, babies: [1] }); assert.equal(s.g.summary.notes[1], 'Back home: Moe');
+});

@@ -12,7 +12,7 @@ const OmgBabiesGame = (() => {
   // Each person's recap: what everyone else did since their own last turn (s.recaps[seat]). With one person it is the
   // old screen's recap: the computer parents' turns after your Night.
   const people = g => g.players.map((p, i) => (p.human ? i : -1)).filter(i => i >= 0);
-  const line = (q, before, sum) => ({ name: q.name, joy: q.joy - before, joy2: q.joy, peak: q.peak, notes: (sum.notes.length ? sum.notes.join(', ') + '. ' : '') + (sum.dice && sum.dice.joy ? `Dice gave +${sum.dice.joy} Joy.` : '') });
+  const line = (q, before, sum) => ({ name: q.name, joy: q.joy - before, joy2: q.joy, peak: q.peak, notes: sum.notes.concat(sum.dice && sum.dice.joy ? `Dice +${sum.dice.joy}` : [], sum.night && sum.night.joy ? `Night −${-sum.night.joy} (${sum.night.dirty} 💩)` : []).join(' · ') });
   const tell = (s, entry, but) => { for (const i of people(s.g)) if (i !== but) (s.recaps[i] = s.recaps[i] || []).push(entry); };
   // the computer parents take their turns at once, exactly as the old screen ran them, until it is a person's turn
   function bots(s) {
