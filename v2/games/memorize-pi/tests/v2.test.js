@@ -48,6 +48,10 @@ test('I messed up in a row names the card flipped last, until Flip all down', ()
   E.move(s, 'miss'); assert.equal(s.missed, null, 'nothing flipped yet'); E.move(s, 'down'); flips(s, [4, 4]); E.move(s, 'miss'); assert.equal(s.missed, null, 'turned back down');
   const old = row(1); delete old.last; delete old.missed; E.move(old, 'miss'); assert.equal(old.missed, null, 'a row from before this');
 });
+test('the tenth row to be cleared is a celebration of its own, once', () => {
+  const nine = { rows: [1, 1, 1, 1, 0, 1, 1, 1, 1, 1] }, s = row(4, nine); assert.equal(E.allCleared(s), false); flips(s, TEN); assert.equal(E.allCleared(s), true);
+  const again = row(4, s.progress); flips(again, TEN); assert.equal(E.allCleared(again), false); const first = row(0); flips(first, TEN); assert.equal(E.allCleared(first), false);
+});
 
 golden('memorize-pi', G, { 'random taps': { seeds: 6, play(seed, note) {
   const pick = TL.random({ rng: TL.seedFrom('pi' + seed) }); let s = TL.newGame(G, { seed, options: seed % 2 ? { mode: 'gauntlet' } : { mode: 'row', row: seed } }); note(s);

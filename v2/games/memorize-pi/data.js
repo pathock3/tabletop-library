@@ -11,6 +11,6 @@ const GAME_DATA = {
     { name: 'purple', c: '#7a33c4', k: '#ffffff', t: '#efe0ff' }, { name: 'pink', c: '#ff7fbf', k: '#3d0020', t: '#ffe5f2' }, { name: 'brown', c: '#80502c', k: '#ffffff', t: '#f3e3d3' }, { name: 'gray', c: '#aab6c2', k: '#17202a', t: '#eef2f6' },
   ],
   ink: '#161629',
-  // how long the celebrations last (ms): a cleared row, and all 100 in the Gauntlet
-  party: { row: 1500, all: 4000 },
+  // how long the celebrations last (ms): a cleared row, all 100 digits (or all ten rows), and a new best
+  party: { row: 1500, all: 4000, best: 2600 },
 };

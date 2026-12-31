@@ -45,6 +45,8 @@ const Engine = (() => {
     finish(s) { if (s.phase !== 'party') return 'not finished'; s.phase = 'over'; },
     again(s) { if (s.phase !== 'over') return 'not over'; start(s); },
   };
+  // every row is cleared, and this one was the last of them
+  const allCleared = s => s.mode === 'row' && s.phase === 'cleared' && !s.was && cleared(s.progress) === ROWS;
   const move = (s, name, arg) => { const f = (s.mode === 'gauntlet' ? gauntlet : row)[name]; return f ? f(s, arg) : 'no such move'; };
-  return { ROWS, PER, ALL, newState, move, cleanProgress, cleared, firstOpen };
+  return { ROWS, PER, ALL, newState, move, cleanProgress, cleared, firstOpen, allCleared };
 })();
