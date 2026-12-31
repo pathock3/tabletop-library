@@ -304,6 +304,8 @@ const Engine = (() => {
   const colIdx = (b, uid) => b.cols.findIndex(c => c[0] === uid || c[1] === uid);
   const living = (b, side) => b.units.filter(u => u.side === side && !u.ko);
   const ev = (b, e) => { b.events.push(e); return e; };
+  // an ability that did something, for the screen: k: which (its tag), u: whose, and what it did (n, to: which card, by: whose attack). Every ability that acts in a round says so here, where it acts
+  const abil = (b, u, k, more) => ev(b, Object.assign({ t: 'ab', u: u.uid, k }, more));
   function mkUnit(b, i, side) {
     const c = CARDS[i.id];
     const u = { uid: b.nextUid++, id: i.id, sh: i.sh ? 1 : 0, side, hp: c.hp + (i.sh ? R.shinyHp : 0), max: c.hp + (i.sh ? R.shinyHp : 0), ko: false, skip: false, skipNext: false, hurt: 0, lastHurt: 0, blk: 0, lastBlk: 0, hits: 0, dodgeUsed: false, dodgedRound: false, survUsed: false, onceUsed: false, hold: 0, lastTweak: -9 };
@@ -362,7 +364,7 @@ const Engine = (() => {
   }
   function enterHit(s, b, u, ci) {
     const foe = b.cols[ci][other(u.side)]; if (foe == null) return;
-    const f = U(b, foe), t = tag(f, 'enter'); if (t && !f.ko) { ev(b, { t: 'text', msg: CARDS[f.id].name + ' burns ' + CARDS[u.id].name }); dealDamage(s, b, u, t.n, f, true); (b.entered = b.entered || []).push({ u: u.uid, by: f.uid, n: t.n }); }
+    const f = U(b, foe), t = tag(f, 'enter'); if (t && !f.ko) { abil(b, f, 'enter', { to: u.uid, n: t.n }); dealDamage(s, b, u, t.n, f, true); (b.entered = b.entered || []).push({ u: u.uid, by: f.uid, n: t.n }); }
   }
   // a card put down (or sliding over between rounds) has arrived; what that sets off (Charizard's burn) waits until every card is in place, and happens just before the dice (Patrick, December 30, 2026). Of two that face each other, the one that came later arrived opposite the other
   const arrive = (b, u) => { u.arr = b.arrs = (b.arrs || 0) + 1; };
@@ -520,7 +522,12 @@ const Engine = (() => {
   }
   // dice thrown again are locked in once the last reroll of the round is used (with a card that gives an extra one they may all be thrown once more)
   function spent(b, side, dice) { const a = (b.again = b.again || [{}, {}])[side]; dice.forEach(i => { a[i] = 1; }); if (b.rr[side] <= 0) Object.keys(a).forEach(i => { b.locked[side][i] = 1; }); }
+  // (the computer's own: said when the round is played, because its dice are not seen before)
+  const usedOne = (b, side, e) => { if (side === 1) (b.used = b.used || []).push(Object.assign({ t: 'ab' }, e)); };
   function doTweak(s, a) {
+    const b = s.battle, u = U(b, a.uid), was = u && b.dice[u.side] ? b.dice[u.side].slice() : [], no = tweak(s, a); if (!no && u) { const i = was.findIndex((v, j) => b.dice[u.side][j] !== v); if (i >= 0) usedOne(b, u.side, { u: u.uid, k: 'dieUp', was: was[i], n: b.dice[u.side][i] }); } return no;
+  }
+  function tweak(s, a) {
     const b = s.battle; if (b.stage !== 'assign') return 'not assigning now';
     const u = U(b, a.uid), t = u && (tag(u, 'incDie') || tag(u, 'setDie') || tag(u, 'turnDie') || tag(u, 'addDie')); if (!t || u.ko) return 'no such power';
     if (t.t === 'turnDie' || t.t === 'addDie') {                   // change any one of your dice: a 3 into a 4, a 1 into a 6 (once per battle), or add 2 (every other round)
@@ -622,7 +629,7 @@ const Engine = (() => {
   // when a card is alone, some cards turn their healing into attacks
   function effectsOf(b, u, clause) {
     const t = tag(u, 'alone');
-    if (t && living(b, u.side).length === 1) return clause.map(e => e.k === 'h' ? { k: 'a', n: e.n, bonus: e.bonus, main: e.main, spec: t.sp || { opts: [[0]], spread: false, all: true } } : e);
+    if (t && living(b, u.side).length === 1) return clause.map(e => e.k === 'h' ? { k: 'a', alone: 1, n: e.n, bonus: e.bonus, main: e.main, spec: t.sp || { opts: [[0]], spread: false, all: true } } : e);
     return clause;
   }
   function hitValue(b, a, t, n) { if (t.hp <= 0) return 0; const m = n * wm(b, a, t); return Math.min(m, t.hp) + (m >= t.hp ? 3 : (t.asleep ? -3 : 0)); }          // hitting a sleeper wakes it: not worth it unless the hit knocks it out
@@ -695,12 +702,12 @@ const Engine = (() => {
   function healUnit(b, t, n, src, mv) {
     if (t.ko || n <= 0 || t.hp <= 0) return 0;                   // a card at 0 cannot be healed: it falls at the end of the round
     const foe = b.units.find(x => !x.ko && x.side !== t.side && tags(x).some(g => { if (g.t !== 'noHeal') return false; const xi = colIdx(b, x.uid), ti = colIdx(b, t.uid); return g.offs.indexOf(ti - xi) >= 0; }));
-    if (foe) { ev(b, { t: 'text', msg: CARDS[foe.id].name + ' stops the healing' }); return 0; }
+    if (foe) { abil(b, foe, 'noHeal', { to: t.uid }); return 0; }
     if (t.poison || t.poisonNew || t.skipNext || t.asleep || t.fzBy != null) { t.poison = t.poisonNew = false; t.skipNext = false; t.asleep = false; t.sleepFresh = false; t.fzBy = null; ev(b, { t: 'status', u: t.uid, st: 'cured' }); }          // a heal removes every status
-    if (has(t, 'doubleHeal')) n *= 2;
+    const twice = has(t, 'doubleHeal'); if (twice) n *= 2;
     const x2 = !!(mv && src && elemX2(b, atkEl(b, src), typeOf(t))); if (x2) n *= 2;                 // a heal of the element of the card it heals is twice as good
     const got = Math.min(n, t.max - t.hp); if (got <= 0) return 0;
-    t.hp += got; ev(b, { t: 'heal', u: t.uid, n: got, hp: t.hp, by: src ? src.uid : null, x2 }); return got;
+    t.hp += got; ev(b, { t: 'heal', u: t.uid, n: got, hp: t.hp, by: src ? src.uid : null, x2 }); if (twice) abil(b, t, 'doubleHeal'); return got;
   }
 
   // ---- moving cards between columns (Kadabra, Celebi, Abra, the Machop line, Rhyhorn and Rhydon); Golbat and Tangela forbid it for the other side
@@ -740,7 +747,7 @@ const Engine = (() => {
     if (Object.keys(b.asg[u.side]).length) return 'before the dice are given out';
     const once = has(u, 'swapOnce'); if (once ? u.onceUsed : u.swapR === b.round) return once ? 'already used' : 'once a round'; if (blocksMove(b, u.side)) return 'a card here stops cards moving';
     const ci = colIdx(b, u.uid), cj = colIdx(b, z.uid); b.cols[ci][u.side] = z.uid; b.cols[cj][u.side] = u.uid; if (once) u.onceUsed = true; else u.swapR = b.round;
-    ev(b, { t: 'text', msg: CARDS[u.id].name + ' swaps places with ' + CARDS[z.id].name }); enterHit(s, b, u, cj); enterHit(s, b, z, ci); nidoMax(b); return null;
+    ev(b, { t: 'text', msg: CARDS[u.id].name + ' swaps places with ' + CARDS[z.id].name }); usedOne(b, u.side, { u: u.uid, k: 'swapped', with: z.uid }); enterHit(s, b, u, cj); enterHit(s, b, z, ci); nidoMax(b); return null;
   }
   function doSwap(s, a) {
     const b = s.battle; if (b.stage !== 'assign') return 'not now';
@@ -748,7 +755,7 @@ const Engine = (() => {
     if (!z || z.ko || z.side !== a.side || !has(z, 'swapper') || z.skip) return 'that card cannot swap'; if (z.swapR === b.round) return 'once a round';
     if (!p || !q || p === q || p.ko || q.ko || p.side === z.side || q.side === z.side) return 'swap two opponents'; if (blocksMove(b, z.side)) return 'something stops it';
     const ci = colIdx(b, p.uid), cj = colIdx(b, q.uid), sd = p.side; b.cols[ci][sd] = q.uid; b.cols[cj][sd] = p.uid;
-    z.swapR = b.round; ev(b, { t: 'text', msg: CARDS[z.id].name + ' swaps ' + CARDS[p.id].name + ' and ' + CARDS[q.id].name }); enterHit(s, b, p, cj); enterHit(s, b, q, ci); nidoMax(b); return null;
+    z.swapR = b.round; ev(b, { t: 'text', msg: CARDS[z.id].name + ' swaps ' + CARDS[p.id].name + ' and ' + CARDS[q.id].name }); usedOne(b, z.side, { u: z.uid, k: 'swapper', to: p.uid, with: q.uid }); enterHit(s, b, p, cj); enterHit(s, b, q, ci); nidoMax(b); return null;
   }
   function doHaunt(s, a) {
     const b = s.battle, k = hauntAsk(b); if (!k) return 'nothing to keep';
@@ -775,17 +782,17 @@ const Engine = (() => {
     b.pools.forEach(p => { if (p.uid === T.uid) p.n = 0; });
     const hn = b.units.find(x => !x.ko && x.side === T.side && x !== T && has(x, 'haunt') && !x.hauntUsed);
     if (hn && tagsOf(CARDS[T.id]).length && !tagsOf(CARDS[T.id]).some(g => g.t === 'haunt')) {
-      if (T.side === 1) { hn.ghost = CARDS[T.id].ability; hn.hauntUsed = true; ev(b, { t: 'text', msg: CARDS[hn.id].name + ' keeps ' + CARDS[T.id].name + '\'s ability' }); }
+      if (T.side === 1) { hn.ghost = CARDS[T.id].ability; hn.hauntUsed = true; abil(b, hn, 'haunt', { to: T.uid }); }
       else { b.haunt = b.haunt && b.haunt.hid === hn.uid ? b.haunt : { hid: hn.uid, opts: [] }; b.haunt.opts.push(T.uid); }
     }
     const ci = colIdx(b, T.uid);
     tags(T).forEach(g => {
-      if (g.t === 'koSkip' && src && !src.ko) { src.skipNext = true; ev(b, { t: 'skip', u: src.uid }); }
-      if (g.t === 'koFreeze') { const al = living(b, T.side).filter(x => x !== T && x.lastDie != null && x.frozen == null), best = al.sort((p, q) => preview(b, q, q.lastDie, [q.lastDie]).value - preview(b, p, p.lastDie, [p.lastDie]).value)[0]; if (best) freezeDie(b, best); }
-      if (g.t === 'koThorn' && src && !src.ko) dealDamage(s, b, src, g.n, T, true);
-      if (g.t === 'koHeal') [-1, 1].forEach(o => { const c = b.cols[ci + o]; if (c && c[T.side] != null) healUnit(b, U(b, c[T.side]), g.n, T); });
+      if (g.t === 'koSkip' && src && !src.ko) { src.skipNext = true; abil(b, T, 'koSkip', { to: src.uid }); ev(b, { t: 'skip', u: src.uid }); }
+      if (g.t === 'koFreeze') { const al = living(b, T.side).filter(x => x !== T && x.lastDie != null && x.frozen == null), best = al.sort((p, q) => preview(b, q, q.lastDie, [q.lastDie]).value - preview(b, p, p.lastDie, [p.lastDie]).value)[0]; if (best) { abil(b, T, 'koFreeze', { to: best.uid }); freezeDie(b, best); } }
+      if (g.t === 'koThorn' && src && !src.ko) { abil(b, T, 'koThorn', { to: src.uid, n: g.n }); dealDamage(s, b, src, g.n, T, true); }
+      if (g.t === 'koHeal') { const got = [-1, 1].reduce((n, o) => { const c = b.cols[ci + o]; return n + (c && c[T.side] != null ? healUnit(b, U(b, c[T.side]), g.n, T) : 0); }, 0); if (got) abil(b, T, 'koHeal', { n: g.n }); }
     });
-    b.units.forEach(x => { if (!x.ko && x !== T) tags(x).forEach(g => { if (g.t === 'koAnyHeal') healUnit(b, x, g.n, x); }); });
+    b.units.forEach(x => { if (!x.ko && x !== T) tags(x).forEach(g => { if (g.t === 'koAnyHeal') { const got = healUnit(b, x, g.n, x); if (got) abil(b, x, 'koAnyHeal', { n: got }); } }); });
   }
   // the end of a round: every card at 0 falls (it has made its move, and nobody could heal it)
   function settle(s, b) {
@@ -795,17 +802,17 @@ const Engine = (() => {
   const shieldMax = (b, T) => tags(T).reduce((t, g) => t + (g.t === 'shield' ? g.n : g.t === 'nido' && g.k === 'd' ? b.units.filter(x => !x.ko && x.side === T.side && x !== T && /^Nido/.test(CARDS[x.id].name)).length : 0), 0);
   function dealDamage(s, b, T, n, src, raw, weak, pierced) {
     if (T.ko || n <= 0) return 0;
-    { const red = (pierced || raw) ? 0 : shieldMax(b, T); if (red > 0) { const cut = Math.min(red, n); n -= cut; if (n <= 0) { ev(b, { t: 'blocked', u: T.uid, n: cut }); return 0; } } }          // "takes N less damage": every time it takes damage, from anything     // a shield soaks damage of any kind (a card's own hurt included) until it is used up, once a round
+    { const red = (pierced || raw) ? 0 : shieldMax(b, T); if (red > 0) { const cut = Math.min(red, n); n -= cut; abil(b, T, has(T, 'shield') ? 'shield' : 'nido', { n: cut, d: 1 }); if (n <= 0) { ev(b, { t: 'blocked', u: T.uid, n: cut }); return 0; } } }          // "takes N less damage": every time it takes damage, from anything     // a shield soaks damage of any kind (a card's own hurt included) until it is used up, once a round
     if (!raw && T.asleep) { T.asleep = false; T.sleepFresh = false; ev(b, { t: 'text', msg: CARDS[T.id].name + ' wakes up' }); }          // any attack that hurts it wakes it (pierce too)
     const stood = T.hp > 0; T.hp -= n; T.hurt += n; if (src) b.dealt[src.side] += n; b.dealtRound[src ? src.side : other(T.side)] += n;
     if (T.hold === b.round && T.hp < 1) T.hp = 1; const on = T.hp <= 0 && !T.ko && has(T, 'survive') && !T.survUsed;
     ev(b, { t: 'dmg', u: T.uid, n, hp: on ? 1 : Math.max(0, T.hp), by: src ? src.uid : null, weak: !!weak });
     if (!raw && src) tags(T).forEach(g => {
-      if (g.t === 'hitSkip') { src.skipNext = true; ev(b, { t: 'skip', u: src.uid }); }
-      if (g.t === 'bigHit' && n >= g.min) dealDamage(s, b, src, g.n, T, true);
+      if (g.t === 'hitSkip') { src.skipNext = true; abil(b, T, 'hitSkip', { to: src.uid }); ev(b, { t: 'skip', u: src.uid }); }
+      if (g.t === 'bigHit' && n >= g.min) { abil(b, T, 'bigHit', { to: src.uid, n: g.n }); dealDamage(s, b, src, g.n, T, true); }
     });
     if (T.hp <= 0 && !T.ko) {
-      if (on) { T.survUsed = true; T.hp = 1; ev(b, { t: 'text', msg: CARDS[T.id].name + ' hangs on' }); }
+      if (on) { T.survUsed = true; T.hp = 1; abil(b, T, 'survive'); }
       else { if (stood) T.zeroBy = src ? src.uid : null; T.zero = true; }                 // out at 0, but it still gets to make its move: it falls when the round ends. The hit that brought it to 0 knocked it out: nothing that hits it afterwards changes that (Patrick, December 31, 2026)
     }
     return n;
@@ -818,16 +825,16 @@ const Engine = (() => {
     if (ta.some(g => g.t === 'dodgeAfterFirst') && T.hits > (inHit ? 1 : 0)) return true;
     const dg = ta.find(g => g.t === 'dodgeIfType'); return !!(dg && !T.dodgedRound && b.actType && b.actType[T.uid] === dg.el);
   }
-  function dodgeSpend(b, T) {
-    const ta = tags(T); if (ta.some(g => g.t === 'dodgeMatch') && !T.dodgeUsed) { T.dodgeUsed = true; return; }
-    if (ta.some(g => g.t === 'dodgeAfterFirst') && T.hits > 1) return;
-    if (ta.some(g => g.t === 'dodgeIfType')) T.dodgedRound = true;
+  function dodgeSpend(b, T) {          // (which of them it was)
+    const ta = tags(T); if (ta.some(g => g.t === 'dodgeMatch') && !T.dodgeUsed) { T.dodgeUsed = true; return 'dodgeMatch'; }
+    if (ta.some(g => g.t === 'dodgeAfterFirst') && T.hits > 1) return 'dodgeAfterFirst';
+    if (ta.some(g => g.t === 'dodgeIfType')) T.dodgedRound = true; return 'dodgeIfType';
   }
   // one attack of n damage from A on T (off = how many columns across it came from)
   // every attack on a card that has thorns costs the attacker, even when it was blocked or countered
   function hit(s, b, A, T, n, off, opt) {
     b.thornFlag = false; hit0(s, b, A, T, n, off, opt);
-    if (b.thornFlag) { b.thornFlag = false; tags(T).forEach(g => { if (g.t === 'thorns' && !A.ko && A.side !== T.side) dealDamage(s, b, A, g.n, T, true); }); }
+    if (b.thornFlag) { b.thornFlag = false; tags(T).forEach(g => { if (g.t === 'thorns' && !A.ko && A.side !== T.side) { abil(b, T, 'thorns', { to: A.uid, n: g.n }); dealDamage(s, b, A, g.n, T, true); } }); }
   }
   function hit0(s, b, A, T, n, off, opt) {
     if (T.ko || A.ko) return;
@@ -838,33 +845,36 @@ const Engine = (() => {
       if (z) {
         let best = null, bv = 0;          // (to where it does its own team the most harm)
         living(b, A.side).forEach(x => { if (x === T) return; const v = hitValue(b, A, x, n); if (v > bv) { bv = v; best = x; } });
-        if (best) { z.redirR = b.round; ev(b, { t: 'text', msg: CARDS[z.id].name + ' sends the attack to ' + CARDS[best.id].name }); b.redirecting = true; hit(s, b, A, best, n, Math.abs(colIdx(b, best.uid) - colIdx(b, A.uid)), opt); b.redirecting = false; return; }
+        if (best) { z.redirR = b.round; abil(b, z, 'redirect', { to: best.uid, by: A.uid }); b.redirecting = true; hit(s, b, A, best, n, Math.abs(colIdx(b, best.uid) - colIdx(b, A.uid)), opt); b.redirecting = false; return; }
       }
     }
     ev(b, { t: 'hit', u: T.uid, by: A.uid, n });          // (for the screen: which attack the next events belong to, and its number before anything changes it)
     if (T.dodging && !T.dodgeSpent) { T.dodgeSpent = true; ev(b, { t: 'dodge', u: T.uid }); return; }          // the first attack against a card that used dodge misses completely (pierce too), and triggers nothing
     const ta = tags(T), at = has(A, 'ancestor') ? lc(CARDS[T.id].weak) : atkEl(b, A);
-    if (off !== 0 && ta.some(g => g.t === 'onlyOpp')) { ev(b, { t: 'immune', u: T.uid }); return; }
-    if (ta.some(g => g.t === 'nullLevels' && R.levelLabels[CARDS[A.id].level - 1] >= +g.min)) { ev(b, { t: 'immune', u: T.uid }); (opt.sts || []).concat(tags(A).filter(g => g.t === 'atkStatus').map(g => g.st)).forEach(st => applyStatus(b, A, T, st)); return; }          // no damage, but a status still takes
-    const ab = ta.find(g => g.t === 'absorb' && g.el === at); if (ab) { healUnit(b, T, n, T); return; }
-    if (has(A, 'distFall')) n = Math.max(0, n - Math.abs(off));
+    if (off !== 0 && ta.some(g => g.t === 'onlyOpp')) { ev(b, { t: 'immune', u: T.uid }); abil(b, T, 'onlyOpp', { by: A.uid }); return; }
+    if (ta.some(g => g.t === 'nullLevels' && R.levelLabels[CARDS[A.id].level - 1] >= +g.min)) { ev(b, { t: 'immune', u: T.uid }); abil(b, T, 'nullLevels', { by: A.uid }); (opt.sts || []).concat(tags(A).filter(g => g.t === 'atkStatus').map(g => g.st)).forEach(st => applyStatus(b, A, T, st)); return; }          // no damage, but a status still takes
+    const ab = ta.find(g => g.t === 'absorb' && g.el === at); if (ab) { abil(b, T, 'absorb', { el: at, n: healUnit(b, T, n, T), by: A.uid }); return; }
+    if (has(A, 'distFall') && off) { const less = Math.min(n, Math.abs(off)); n -= less; if (less) abil(b, A, 'distFall', { n: less, to: T.uid }); }
     if (n <= 0) return;
     T.hits++;
     if (dodgeAvail(b, T, true)) {                                  // a card that may dodge: the player has been asked about their own cards (the computer always dodges)
       const want = b.curDec && b.curDec[T.uid] != null ? b.curDec[T.uid] : true;
-      if (want) { dodgeSpend(b, T); ev(b, { t: 'dodge', u: T.uid }); return; }
+      if (want) { ev(b, { t: 'dodge', u: T.uid }); abil(b, T, dodgeSpend(b, T), { by: A.uid }); return; }
     }
     ((b.landed = b.landed || {})[A.uid] = b.landed[A.uid] || {})[T.uid] = b.landed[A.uid][T.uid] || 0;          // it hit (not dodged); below: the damage it did
     b.thornFlag = true; const pr = !!(opt.pierce || has(A, 'pierce') || has(A, 'pierceAll'));
     const raw = n, m = wm(b, A, T); n *= m; const weak = m === 2;
-    const sh = ta.find(g => g.t === 'typeShield' && g.types.indexOf(at) >= 0); if (sh && !pr) n = Math.max(0, n - (sh.n != null ? sh.n : R.typeShield));          // "Immune to ground": three less from that type
+    if (weak && has(A, 'ancestor') && lc(CARDS[T.id].weak) !== atkEl(b, A)) abil(b, A, 'ancestor', { to: T.uid, el: lc(CARDS[T.id].weak) });
+    if (!weak && noFireBonus(b) && (has(A, 'ancestor') || lc(CARDS[T.id].weak) === atkEl(b, A))) b.units.forEach(x => { if (!x.ko && has(x, 'noWeak')) abil(b, x, 'noWeak', { to: T.uid, by: A.uid }); });
+    if (has(A, 'pierceAll') && !opt.pierce && (shieldMax(b, T) > 0 || ta.some(g => (g.t === 'typeShield' && g.types.indexOf(at) >= 0) || g.t === 'matchShield') || b.pools.some(p => p.n > 0 && U(b, p.uid).side === T.side && p.cover.indexOf(colIdx(b, T.uid) - colIdx(b, p.uid)) >= 0))) abil(b, A, 'pierceAll', { to: T.uid });          // (there was something to pierce)
+    const sh = ta.find(g => g.t === 'typeShield' && g.types.indexOf(at) >= 0); if (sh && !pr) { const cut = Math.min(n, sh.n != null ? sh.n : R.typeShield); n -= cut; if (cut) abil(b, T, 'typeShield', { n: cut, el: at, by: A.uid }); }          // "Immune to ground": three less from that type
     const ms = ta.find(g => g.t === 'matchShield');
-    if (ms && !pr && living(b, T.side).length > 1 && colIdx(b, A.uid) === colIdx(b, T.uid)) n = Math.max(0, n - ms.n);
+    if (ms && !pr && living(b, T.side).length > 1 && colIdx(b, A.uid) === colIdx(b, T.uid)) { const cut = Math.min(n, ms.n); n -= cut; if (cut) abil(b, T, 'matchShield', { n: cut, by: A.uid }); }
     if (n <= 0) { ev(b, { t: 'blocked', u: T.uid, n: 0 }); return; }
     if (!opt.pierce && !has(A, 'pierce') && !has(A, 'pierceAll')) {          // a pierce is damage that blocks and counters cannot stop
       const ti = colIdx(b, T.uid);
       const own = b.pools.filter(p => p.uid === T.uid && p.n > 0 && p.cover.indexOf(0) >= 0);
-      own.forEach(p => { if (n <= 0) return; const mu = blkMult(b, p, A), take = Math.min(p.n * mu, n); p.n -= Math.ceil(take / mu); n -= take; T.blk += take; ev(b, { t: 'blocked', u: T.uid, n: take, x2: mu > 1 }); if (p.counter && take > 0) reflect(s, b, A, T, take, mu > 1); });
+      own.forEach(p => { if (n <= 0) return; const mu = blkMult(b, p, A), take = Math.min(p.n * mu, n); p.n -= Math.ceil(take / mu); n -= take; T.blk += take; ev(b, { t: 'blocked', u: T.uid, n: take, x2: mu > 1 }); if (p.free && take > 0) (p.from || []).forEach(q => abil(b, U(b, q), q === T.uid ? 'nidoCounter' : 'giveCounter', { to: T.uid, n: take })); if (p.counter && take > 0) reflect(s, b, A, T, take, mu > 1); });
       if (n > 0) {
         let best = null;
         b.pools.forEach(p => {
@@ -881,7 +891,7 @@ const Engine = (() => {
       b.landed[A.uid][T.uid] += dealt;
       if (dealt > 0) {                                                   // a fully blocked, countered or soaked attack applies nothing
         if (opt.drain) healUnit(b, A, dealt, A);                       // drain: the attacker heals for the damage it really dealt
-        (opt.sts || []).concat(tags(A).filter(g => g.t === 'atkStatus').map(g => g.st)).forEach(st => applyStatus(b, A, T, st));
+        (opt.sts || []).concat(tags(A).filter(g => g.t === 'atkStatus').map(g => { abil(b, A, 'atkStatus', { to: T.uid, st: g.st }); return g.st; })).forEach(st => applyStatus(b, A, T, st));
       }
     }
   }
@@ -890,10 +900,10 @@ const Engine = (() => {
   // statuses: poison (1 damage at the end of every round from the next one on, no stacking), stun (loses its next turn), freeze (the one who froze it decides at the end of the round whether its die is locked)
   function applyStatus(b, A, T, st) {
     if (T.ko) return;
-    if (st === 'poison') { if (!T.poison && !T.poisonNew) { T.poisonNew = true; ev(b, { t: 'status', u: T.uid, st: 'poison' }); } }
-    else if (st === 'stun') { T.skipNext = true; ev(b, { t: 'skip', u: T.uid }); ev(b, { t: 'status', u: T.uid, st: 'stun' }); }
-    else if (st === 'sleep') { if (!T.asleep) { T.asleep = true; T.sleepFresh = true; ev(b, { t: 'status', u: T.uid, st: 'sleep' }); } }          // a sleeping card cannot be put to sleep again
-    else if (st === 'freeze') { T.fzBy = A ? A.side : other(T.side); ev(b, { t: 'status', u: T.uid, st: 'freeze' }); }
+    if (st === 'poison') { if (!T.poison && !T.poisonNew) { T.poisonNew = true; ev(b, { t: 'status', u: T.uid, st: 'poison', by: A ? A.uid : null }); } }
+    else if (st === 'stun') { T.skipNext = true; ev(b, { t: 'skip', u: T.uid, by: A ? A.uid : null }); ev(b, { t: 'status', u: T.uid, st: 'stun', by: A ? A.uid : null }); }
+    else if (st === 'sleep') { if (!T.asleep) { T.asleep = true; T.sleepFresh = true; ev(b, { t: 'status', u: T.uid, st: 'sleep', by: A ? A.uid : null }); } }          // a sleeping card cannot be put to sleep again
+    else if (st === 'freeze') { T.fzBy = A ? A.side : other(T.side); ev(b, { t: 'status', u: T.uid, st: 'freeze', by: A ? A.uid : null }); }
   }
   // the elemental bonus (always x2): the same element on both sides; unfilled faces are normal and never get one; with Lapras out, fire gets none of it
   const elemX2 = (b, a, t) => !!a && a !== 'normal' && a === t && !(noFireBonus(b) && a === 'fire');
@@ -911,30 +921,41 @@ const Engine = (() => {
   }
 
   // ---------------------------------------------------------------- resolving a round
+  // the abilities (and charges) that make a move more than what is printed, or let it reach further
+  function sayWhy(b, u, e, T) {
+    const ci = colIdx(b, u.uid), far = T && T.some(t => !t.ghost && !e.spec.opts.some(o => o.indexOf(t.off) >= 0)), kind = e.k === 'b' ? (e.counter ? 'c' : 'b') : e.k; if (!e.n) return;
+    if (u.chargeNow) ev(b, { t: 'charged', u: u.uid, n: u.chargeNow });
+    b.units.forEach(v => { if (v.ko || v.side !== u.side || v === u) return; const d = ci - colIdx(b, v.uid); tags(v).forEach(g => {
+      if (g.t === 'dragonSpread' && T && spreadsDragon(b, u, e) && T.length > 1) abil(b, v, 'dragonSpread', { to: u.uid }); if (g.t !== 'aura') return;
+      if (g.reach) { if (far && Math.abs(d) === 1 && !roams(b, u, e) && !spreadsDragon(b, u, e)) abil(b, v, 'reach', { to: u.uid, n: g.reach }); return; }
+      if ((g.kind === 'any' || g.kind === kind) && (!g.el || g.el === atkEl(b, u)) && d !== 0 && (g.side ? d === (g.side === '<' ? -1 : 1) : Math.abs(d) <= g.range)) abil(b, v, 'aura', { to: u.uid, n: g.n, for: kind }); }); });
+    if (e.k !== 'a') return; if (e.alone) abil(b, u, 'alone'); if (far && roams(b, u, e)) abil(b, u, 'anyTarget');
+    tags(u).forEach(g => { const n = g.t === 'perBlocked' ? u.lastCnt || 0 : g.t === 'perHurt' ? u.lastHurt : g.t === 'nido' && g.k === 'a' ? b.units.filter(x => !x.ko && x.side === u.side && x !== u && /^Nido/.test(CARDS[x.id].name)).length : (g.t === 'onceA' && !u.onceUsed && !e.bonus) || (g.t === 'lowA' && u.hp < g.hp) || (g.t === 'soloEl' && typeOf(u) === 'electric' && soloElectric(b, u)) ? g.n : 0; if (n > 0) abil(b, u, g.t, { n }); });
+  }
   function execEffect(s, b, u, e, hint) {
     if (e.k === 'h') {
-      const amt = amountOf(b, u, e), T = pickTargets(b, u, e, amt, hint);
+      const amt = amountOf(b, u, e), T = pickTargets(b, u, e, amt, hint); if (T.length) sayWhy(b, u, e, T);
       if (e.spec.spread) { const g = b.curAlloc ? T.map(t => b.curAlloc[t.u.uid] || 0) : spreadOut(amt, T, t => t.u.hp <= 0 ? 0 : t.u.max - t.u.hp); T.forEach((t, j) => healUnit(b, t.u, g[j], u, true)); }
       else T.forEach(t => { if (t.ghost) { ev(b, { t: 'strike', u: u.uid, to: [t.u.uid] }); const pl = b.planning; b.planning = true; hit(s, b, u, t.u, amt * 2, 0); b.planning = pl; } else healUnit(b, t.u, amt, u, true); });          // a heal aimed at a ghost is an attack for double: blocks and counters work on it, and it cures nothing
     } else if (e.k === 'b') {
       const all = blockGroups(b, u, e), pick = (hint != null && (all.find(g => ownOf(g, all) === hint) || all.find(g => g.some(x => x.u.uid === hint)))) || bestBlock(b, u, e, all);
       if (!pick) return;                                                         // nobody there to protect
+      sayWhy(b, u, e, pick);
       pick.forEach(x => b.pools.push({ uid: u.uid, n: amountOf(b, u, e), cover: [x.off], el: atkEl(b, u), counter: !!e.counter })); ev(b, { t: 'guard', u: u.uid, n: amountOf(b, u, e), back: e.counter ? 1 : 0, for: pick[pick.length - 1].u.uid });
     } else if (e.k === 'a') {
-      const amt = amountOf(b, u, e);
+      const amt = amountOf(b, u, e), T = pickTargets(b, u, e, amt, hint); if (T.length) sayWhy(b, u, e, T);
       if (!e.bonus && has(u, 'onceA') && !u.onceUsed) u.onceUsed = true;
-      const T = pickTargets(b, u, e, amt, hint);
       if (!T.length) { ev(b, { t: 'miss', u: u.uid }); if (has(u, 'missSelf')) { if (b.planning && !has(u, 'first')) b.pend.push({ k: 'raw', T: u.uid, n: amt, src: u.uid }); else dealDamage(s, b, u, amt, u, true); } return; }
       ev(b, { t: 'strike', u: u.uid, to: T.map(t => t.u.uid) });
-      if (has(u, 'edgeRecoil')) { const ci = colIdx(b, u.uid), sides = e.spec.opts.length === 1 ? e.spec.opts[0].filter(o => o !== 0) : []; let miss = 0; sides.forEach(o => { const c = b.cols[ci + o]; if (!c || c[other(u.side)] == null || U(b, c[other(u.side)]).ko) miss++; }); if (miss) { ev(b, { t: 'text', msg: CARDS[u.id].name + ' swings at nothing' }); if (b.planning && !has(u, 'first')) b.pend.push({ k: 'raw', T: u.uid, n: miss, src: u.uid }); else dealDamage(s, b, u, miss, u, true); } }
+      if (has(u, 'edgeRecoil')) { const ci = colIdx(b, u.uid), sides = e.spec.opts.length === 1 ? e.spec.opts[0].filter(o => o !== 0) : []; let miss = 0; sides.forEach(o => { const c = b.cols[ci + o]; if (!c || c[other(u.side)] == null || U(b, c[other(u.side)]).ko) miss++; }); if (miss) { abil(b, u, 'edgeRecoil', { n: miss }); if (b.planning && !has(u, 'first')) b.pend.push({ k: 'raw', T: u.uid, n: miss, src: u.uid }); else dealDamage(s, b, u, miss, u, true); } }
       const opt = { pierce: !!e.pierce, sts: e.sts, drain: !!e.drain };
       if (e.spec.spread) { const g = b.curAlloc ? T.map(t => b.curAlloc[t.u.uid] || 0) : spreadOut(amt, T, t => Math.ceil(t.u.hp / wm(b, u, t.u))); T.forEach((t, j) => { if (g[j] > 0) hit(s, b, u, t.u, g[j], t.off, opt); }); }
       else T.forEach(t => hit(s, b, u, t.u, amt, t.off, opt));
       if (b.planning && !has(u, 'first')) b.pend.push({ k: 'after', A: u.uid, T: T.map(t => ({ u: t.u.uid, off: t.off })), amt, opt }); else after(s, b, u, T, amt, opt);
     } else if (e.k === 'd') { const rn = amountOf(b, u, e); ev(b, { t: 'strike', u: u.uid, to: [u.uid] }); if (b.planning && !has(u, 'first')) b.pend.push({ k: 'raw', T: u.uid, n: rn, src: u.uid }); else dealDamage(s, b, u, rn, u, true); }
-    else if (e.k === 'o') { u.dodging = true; ev(b, { t: 'status', u: u.uid, st: 'dodge' }); }          // dodge protects only the card that used it, for the whole round
+    else if (e.k === 'o') { u.dodging = true; ev(b, { t: 'status', u: u.uid, st: 'dodge', by: u.uid }); }          // dodge protects only the card that used it, for the whole round
     else if (e.k === 's') { if (e.self) applyStatus(b, u, u, e.st); else pickTargets(b, u, e, 0, hint).forEach(t => applyStatus(b, u, t.u, e.st)); }
-    else if (e.k === 'g') { pickTargets(b, u, e, 0, hint).forEach(t => { t.u.chargeNext = (t.u.chargeNext || 0) + (has(t.u, 'chargeDouble') ? 2 : 1); ev(b, { t: 'status', u: t.u.uid, st: 'charge' }); }); }
+    else if (e.k === 'g') { pickTargets(b, u, e, 0, hint).forEach(t => { t.u.chargeNext = (t.u.chargeNext || 0) + (has(t.u, 'chargeDouble') ? 2 : 1); ev(b, { t: 'status', u: t.u.uid, st: 'charge', by: u.uid }); if (has(t.u, 'chargeDouble')) abil(b, t.u, 'chargeDouble'); }); }
   }
   // the effects a card has this round (read again each time, so it plays out one card at a time)
   const effsFor = (b, u, act) => { const m = chosenMove(b, u, act.dice); if (!m || m.sp || !m.mv) return []; return effectsOf(b, u, m.mv.clauses[act.ci] || m.mv.clauses[0]); };
@@ -982,7 +1003,7 @@ const Engine = (() => {
     list.forEach(x => {
       if (x.k === 'hit') { const A = U(b, x.A), T = U(b, x.T); b.curDec = x.dec || null; hit(s, b, A, T, x.n, x.off, x.opt); b.curDec = null; }
       else if (x.k === 'raw') { const T = U(b, x.T); if (!T.ko) { ev(b, { t: 'recoil', u: x.T, by: x.src, n: x.n }); dealDamage(s, b, T, x.n, U(b, x.src), true); } }
-      else if (x.k === 'after') after(s, b, U(b, x.A), x.T.map(t => ({ u: U(b, t.u), off: t.off })), x.amt, x.opt);
+      else if (x.k === 'after') ev(b, { t: 'after', by: x.A }), after(s, b, U(b, x.A), x.T.map(t => ({ u: U(b, t.u), off: t.off })), x.amt, x.opt);
     });
   }
   function advance(s) {
@@ -997,7 +1018,7 @@ const Engine = (() => {
       r.dittoDone = true;
     }
     const quick = x => has(U(b, x.uid), 'first');          // Rapidash makes its whole move before anyone else does anything, healing included
-    if (!r.started && !r.firstDone) { r.firstDone = true; if (r.acts.some(x => quick(x) && !x.sp && effsFor(b, U(b, x.uid), x).length)) { r.phase = 'first'; ev(b, { t: 'phase', p: 'attack' }); } }
+    if (!r.started && !r.firstDone) { r.firstDone = true; if (r.acts.some(x => quick(x) && !x.sp && effsFor(b, U(b, x.uid), x).length)) { r.phase = 'first'; ev(b, { t: 'phase', p: 'first' }); } }
     const begin = () => { r.started = true; r.phase = 'heal'; if (r.acts.some(x => { const q = U(b, x.uid); return !q.ko && !x.sp && !quick(x) && effsFor(b, q, x).some(f => f.k === 'h' || f.k === 'o'); })) ev(b, { t: 'phase', p: 'heal' }); else { r.phase = 'attack'; ev(b, { t: 'phase', p: 'attack' }); } };          // no one is healing this round: the heal step is skipped                  // the screen plays the round in four steps: heals, attacks, blocks, damage
     if (!r.started && r.phase !== 'first') begin();
     while (r.phase !== 'done') {
@@ -1006,6 +1027,7 @@ const Engine = (() => {
       if (r.i >= r.acts.length && r.phase === 'first') { r.i = 0; r.ei = 0; r.main = false; begin(); continue; }
       if (r.i >= r.acts.length) { r.i = 0; r.ei = 0; r.main = false; r.phase = r.phase === 'heal' ? 'attack' : r.phase === 'attack' ? 'block' : r.phase === 'block' ? 'damage' : 'done'; if (r.phase !== 'done') ev(b, { t: 'phase', p: r.phase }); continue; }
       const act = r.acts[r.i], u = U(b, act.uid);
+      if (!u.ko && r.phase !== 'first' && u.zero && u.zeroBy != null && has(U(b, u.zeroBy), 'first') && !(r.held = r.held || {})[u.uid]) { r.held[u.uid] = 1; abil(b, U(b, u.zeroBy), 'first', { to: u.uid }); }
       if (u.ko || (u.zero && u.zeroBy != null && has(U(b, u.zeroBy), 'first')) || (!act.sp && (r.phase === 'first') !== quick(act))) { r.i++; r.ei = 0; r.main = false; continue; }          // Rapidash acts first, and a card it knocks out does not get to act
       if (r.phase === 'attack' && act.sp) { doSpecial(s, b, u, parseSpecial(CARDS[u.id].special), null); r.i++; r.ei = 0; r.main = false; continue; }
       const effs = act.sp ? [] : effsFor(b, u, act);
@@ -1073,24 +1095,25 @@ const Engine = (() => {
     const at = atkEl(b, A), did = (b.landed || {})[A.uid] || {};          // did: the cards it really hit this round, and for how much
     tags(A).forEach(g => {
       if (g.t === 'recoil') dealDamage(s, b, A, g.n, A, true);
-      if (g.t === 'splash' && at === 'fighting') [-1, 1].forEach(o => { const t = unitsAt(b, A, [o], false)[0]; if (t) dealDamage(s, b, t.u, g.n, A, true); });
-      if (g.t === 'tire' && Object.keys(did).length) A.skipNext = true;
+      if (g.t === 'splash' && at === 'fighting') { const l = [-1, 1].map(o => unitsAt(b, A, [o], false)[0]).filter(Boolean); if (l.length) abil(b, A, 'splash', { n: g.n }); l.forEach(t => dealDamage(s, b, t.u, g.n, A, true)); }
+      if (g.t === 'tire' && Object.keys(did).length) { A.skipNext = true; abil(b, A, 'tire'); ev(b, { t: 'skip', u: A.uid, by: A.uid }); }
       if (g.t === 'pushFight' && at === 'fighting') T.forEach(t => { if (!t.u.ko && t.off !== 0 && !blocksMove(b, A.side) && shiftUnit(b, t.u, Math.sign(t.off))) ev(b, { t: 'text', msg: CARDS[t.u.id].name + ' is pushed' }); });
       if (g.t === 'pushAll' && at === g.el && !blocksMove(b, A.side)) { pushSide(b, other(A.side), g.dir); ev(b, { t: 'text', msg: CARDS[A.id].name + ' pushes the whole line' }); }
-      if (g.t === 'hitMatchSkip') T.forEach(t => { if (!t.u.ko && colIdx(b, t.u.uid) === colIdx(b, A.uid) && did[t.u.uid] > 0) { t.u.skipNext = true; ev(b, { t: 'skip', u: t.u.uid }); } });
+      if (g.t === 'hitMatchSkip') T.forEach(t => { if (!t.u.ko && colIdx(b, t.u.uid) === colIdx(b, A.uid) && did[t.u.uid] > 0) { t.u.skipNext = true; abil(b, A, 'hitMatchSkip', { to: t.u.uid }); ev(b, { t: 'skip', u: t.u.uid, by: A.uid }); } });
       if (g.t === 'freeze' && at === 'ice') T.forEach(t => freezeDie(b, t.u));
       if (g.t === 'chain' && at === 'electric' && T[0] && !b.chaining) {
         b.chaining = true; const el = typeOf(T[0].u);
-        living(b, other(A.side)).forEach(x => { if (!T.some(t => t.u === x) && typeOf(x) === el) hit(s, b, A, x, amt, Math.abs(colIdx(b, x.uid) - colIdx(b, A.uid)), opt); });
+        const more = living(b, other(A.side)).filter(x => !T.some(t => t.u === x) && typeOf(x) === el); if (more.length) abil(b, A, 'chain', { el });
+        more.forEach(x => { hit(s, b, A, x, amt, Math.abs(colIdx(b, x.uid) - colIdx(b, A.uid)), opt); });
         b.chaining = false;
       }
     });
-    { const gs = []; living(b, A.side).forEach(G => tags(G).forEach(g => { if (g.t === 'grant' && g.el === at && (G === A || g.team)) gs.push(g.n); })); if (gs.length && !A.ko) healUnit(b, A, Math.max(...gs), A); }          // several heals of this kind do not add: the biggest
+    { const gs = []; living(b, A.side).forEach(G => tags(G).forEach(g => { if (g.t === 'grant' && g.el === at && (G === A || g.team)) gs.push([g.n, G]); })); if (gs.length && !A.ko) { const [n, G] = gs.sort((p, q) => q[0] - p[0])[0], got = healUnit(b, A, n, A); if (got) abil(b, G, 'grant', { to: A.uid, n: got, el: at }); } }          // several heals of this kind do not add: the biggest
     if (has(A, 'rhySwap') && !A.ko && !blocksMove(b, A.side)) {          // Rhyhorn / Rhydon: after attacking the card opposite, swap it with another enemy card (to whichever one it likes facing most)
       const ci = colIdx(b, A.uid), fid = b.cols[ci] && b.cols[ci][other(A.side)], foe = fid != null ? U(b, fid) : null;
       if (foe && !foe.ko && T.some(t => t.u === foe)) {
         let best = null, bv = hitValue(b, A, foe, 2) + 0.5; living(b, other(A.side)).forEach(x => { if (x === foe) return; const v = hitValue(b, A, x, 2); if (v > bv) { bv = v; best = x; } });
-        if (best) { const cj = colIdx(b, best.uid), sd = other(A.side); b.cols[ci][sd] = best.uid; b.cols[cj][sd] = foe.uid; ev(b, { t: 'text', msg: CARDS[A.id].name + ' swaps ' + CARDS[foe.id].name + ' and ' + CARDS[best.id].name }); enterHit(s, b, best, ci); enterHit(s, b, foe, cj); nidoMax(b); }
+        if (best) { const cj = colIdx(b, best.uid), sd = other(A.side); b.cols[ci][sd] = best.uid; b.cols[cj][sd] = foe.uid; abil(b, A, 'rhySwap', { to: foe.uid, with: best.uid }); enterHit(s, b, best, ci); enterHit(s, b, foe, cj); nidoMax(b); }
       }
     }
     A.attacked = true;
@@ -1124,12 +1147,12 @@ const Engine = (() => {
     return list.filter(u => has(u, 'first')).concat(list.filter(u => !has(u, 'first')));
   }
   function resolveRound(s) {
-    const b = s.battle; b.events = []; b.pools = []; b.actType = {}; b.moveEl = {}; b.landed = {}; b.pend = []; b.planning = false;
+    const b = s.battle; b.events = b.used || []; delete b.used; b.pools = []; b.actType = {}; b.moveEl = {}; b.landed = {}; b.pend = []; b.planning = false;
     living(b, 0).concat(living(b, 1)).forEach(u => {              // free counters for the round: a neighbour's Krabby / Larvitar ability, or a Nidorino's own
-      let n = 0; const ci = colIdx(b, u.uid);
-      b.units.forEach(v => { if (!v.ko && v.side === u.side && v !== u && Math.abs(colIdx(b, v.uid) - ci) === 1 && has(v, 'giveCounter')) n += 1; });
-      if (has(u, 'nidoCounter')) n += b.units.filter(x => !x.ko && x.side === u.side && x !== u && /^Nido/.test(CARDS[x.id].name)).length;
-      if (n > 0 && !u.skip) { b.pools.push({ uid: u.uid, n, cover: [0], counter: true, free: true }); ev(b, { t: 'guard', u: u.uid, n, back: 1 }); }
+      let n = 0; const ci = colIdx(b, u.uid), from = [];
+      b.units.forEach(v => { if (!v.ko && v.side === u.side && v !== u && Math.abs(colIdx(b, v.uid) - ci) === 1 && has(v, 'giveCounter')) { n += 1; from.push(v.uid); } });
+      if (has(u, 'nidoCounter')) { const k = b.units.filter(x => !x.ko && x.side === u.side && x !== u && /^Nido/.test(CARDS[x.id].name)).length; n += k; if (k) from.push(u.uid); }
+      if (n > 0 && !u.skip) { b.pools.push({ uid: u.uid, n, cover: [0], counter: true, free: true, from }); ev(b, { t: 'guard', u: u.uid, n, back: 1 }); }
     });
     if (!b.colMode) { b.before = {}; b.dealtRound = [0, 0]; b.units.forEach(u => { b.before[u.uid] = u.hp; }); }
     b.units.forEach(u => { u.attacked = false; });
@@ -1138,7 +1161,7 @@ const Engine = (() => {
       const t = tag(u, 'slow'); if (!t || u.skip || b.round % 2 === 0) return;
       const ci = colIdx(b, u.uid), fid = b.cols[ci] && b.cols[ci][other(u.side)]; if (fid == null) return;
       const foe = U(b, fid), a = b.asg[foe.side][foe.uid]; if (!a || !a.dice.length || foe.ko) return;
-      const v = b.dice[foe.side][a.dice[0]]; if (v <= 1) return; b.dice[foe.side][a.dice[0]] = Math.max(1, v - t.n); ev(b, { t: 'text', msg: CARDS[u.id].name + ' slows ' + CARDS[foe.id].name });
+      const v = b.dice[foe.side][a.dice[0]]; if (v <= 1) return; b.dice[foe.side][a.dice[0]] = Math.max(1, v - t.n); abil(b, u, 'slow', { to: foe.uid, was: v, n: Math.max(1, v - t.n) });
     });
     orderOf(b).forEach(u => {                                    // (the older rule) the card facing them rolls one lower (1 becomes 6)
       const t = tag(u, 'decEnemy'); if (!t || u.skip || b.round - u.lastTweak < t.every) return;
@@ -1159,10 +1182,10 @@ const Engine = (() => {
       const pick = acts.find(x => x.u.side === a.u.side && x !== a && x.effs.some(f => f.k === 'a'));
       const foe = pick && b.cols[colIdx(b, pick.u.uid)] && b.cols[colIdx(b, pick.u.uid)][other(pick.u.side)]; if (foe == null) return;
       const w = lc(CARDS[U(b, foe).id].weak); if (!D.elements[w[0].toUpperCase() + w.slice(1)]) return;
-      pick.u.elem = w; a.u.lastTweak = b.round; ev(b, { t: 'text', msg: CARDS[a.u.id].name + ' changes ' + CARDS[pick.u.id].name + ' to ' + w });
+      pick.u.elem = w; a.u.lastTweak = b.round; abil(b, a.u, 'retype', { to: pick.u.uid, el: w });
     });
     acts.forEach(a => ev(b, { t: 'move', u: a.u.uid, f: a.face, txt: a.m ? (a.m.sp ? 'Special' : a.m.str) : (a.u.skip ? 'loses a round' : '—'), sp: !!(a.m && a.m.sp) }));
-    acts.forEach(a => { const t = tag(a.u, 'tireOn'); if (t && a.m && a.face && (a.face === t.a || a.face === t.b)) a.u.skipNext = true; });
+    acts.forEach(a => { const t = tag(a.u, 'tireOn'); if (t && a.m && a.face && (a.face === t.a || a.face === t.b)) { a.u.skipNext = true; abil(b, a.u, 'tireOn', { n: a.face }); } });
     acts.forEach(a => { const x = b.asg[a.u.side][a.u.uid]; if (x && x.dice.length) a.u.lastDie = b.dice[a.u.side][x.dice[0]]; });
     b.ask = null; b.dittoSrc = {};
     b.res = { phase: 'heal', i: 0, ei: 0, main: false, ch: {}, dec: {}, alloc: {}, acts: acts.map(a => {
@@ -1183,7 +1206,7 @@ const Engine = (() => {
       if (!has(w, 'giveDamage') || w.ko || w.hp <= 0) return;
       const fid = b.cols[colIdx(b, w.uid)] && b.cols[colIdx(b, w.uid)][other(w.side)]; if (fid == null) return;
       const foe = U(b, fid); if (foe.ko || foe.hp <= w.hp) return;
-      healUnit(b, w, 1, w); dealDamage(s, b, foe, 1, w, true);
+      abil(b, w, 'giveDamage', { to: foe.uid }); healUnit(b, w, 1, w); dealDamage(s, b, foe, 1, w, true);
     });
     b.units.forEach(u => {                                              // poison hurts at the end of every round after the one it was given in
       if (!u.ko && u.poison) { ev(b, { t: 'text', msg: CARDS[u.id].name + ' is hurt by poison' }); dealDamage(s, b, u, 1, null, true); }

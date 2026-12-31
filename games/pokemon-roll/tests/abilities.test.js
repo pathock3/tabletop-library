@@ -24,7 +24,7 @@ function field(mine, theirs, o = {}) {
     for (let k = 0; b.ask && k < 40; k++) { const q = b.ask; r = f.do(q.kind === 'yn' ? { t: 'decide', yes: ans.dodge !== false } : q.kind === 'alloc' ? { t: 'alloc', auto: true } : (() => { const c = ans.pick ? ans.pick.uid : E.autoChoice(b); return Array.isArray(c) ? { t: 'choose', tgts: c } : { t: 'choose', tgt: c }; })()); assert.ok(r.ok, r.error); }
     assert.equal(b.stage, 'resolved'); return f;
   };
-  f.lost = u => f.hp[u.uid] - u.hp; f.said = re => b.events.some(e => re.test(e.msg || '')); return f;
+  f.lost = u => f.hp[u.uid] - u.hp; f.said = re => b.events.some(e => re.test(e.msg || '')); f.did = k => b.events.some(e => e.t === 'ab' && e.k === k); return f;
 }
 const L = 'Lickitung', DR = 'Dragonair', IDLE = 1, NIL = 2;          // Lickitung: 4 = 2a, 1 = nothing. Dragonair: 4 = 3a, 3 = 2a, 2 = nothing. Both hit with normal attacks
 const abilities = {
@@ -78,7 +78,7 @@ const abilities = {
   'Heals on it are doubled': n => { const f = field([n, 'Clefable'], [L, L]); f.me[0].hp = 1; f.me[0].max = 60; f.round([1, 3], [1, 1], { pick: f.me[0] }); assert.equal(f.me[0].hp, 7); },
   'All of its attacks pierce': n => { const f = field([n], ['Metapod']); f.foe[0].hp = f.foe[0].max = 60; f.round([4], [6]); assert.equal(f.lost(f.foe[0]), 1); },
   'After each round, if the card opposite has more health': n => { const f = field([n], [L]); f.me[0].hp = 2; f.foe[0].hp = 7; const own = +(/recoil (\d)/.exec(E.CARDS[idOf(n)].moves[1]) || [0, 0])[1]; f.round([2], [1]); assert.equal(own, 0); assert.deepEqual([f.me[0].hp, f.foe[0].hp], [3, 6]); f.me[0].hp = 5; f.foe[0].hp = 5; f.do({ t: 'next' }); f.round([2], [1]); assert.deepEqual([f.me[0].hp, f.foe[0].hp], [5, 5]); },
-  'you may swap that card with another enemy': n => { const f = field([n, L], ['Flareon', 'Geodude']); f.foe[0].hp = f.foe[0].max = 60; f.foe[1].hp = 2; f.round([4, 1], [2, 4]); assert.ok(f.said(/swaps/)); assert.equal(f.b.cols[0][1], f.foe[1].uid); },
+  'you may swap that card with another enemy': n => { const f = field([n, L], ['Flareon', 'Geodude']); f.foe[0].hp = f.foe[0].max = 60; f.foe[1].hp = 2; f.round([4, 1], [2, 4]); assert.ok(f.did('rhySwap')); assert.equal(f.b.cols[0][1], f.foe[1].uid); },
   'its heals become attacks': n => { const c = E.CARDS[idOf(n)], face = c.moves.findIndex(m => /^\d+h/.test(m)) + 1, k = +/\d+/.exec(c.moves[face - 1])[0], f = field([n, null], [L, L]); f.foe.forEach(u => { u.hp = u.max = 60; }); f.round([face], [1, 1]); assert.equal(f.lost(f.foe[0]), k); assert.equal(f.lost(f.foe[1]), /<\^ or \^>/.test(c.ability) ? k : 0); const g = field([n, L], [L, L]); g.me[0].hp = 1; g.round([face, 1], [1, 1], { pick: g.me[0] }); assert.equal(g.lost(g.foe[0]), 0); assert.ok(g.me[0].hp > 1); },
   'one of your team\'s dice to a 5': n => { const f = field([n, L], [L, L]); f.b.dice[0] = [1, 2]; assert.ok(f.do({ t: 'tweak', side: 0, uid: f.me[0].uid, die: 1 }).ok); assert.equal(f.b.dice[0][1], 5); f.b.round++; assert.ok(!f.do({ t: 'tweak', side: 0, uid: f.me[0].uid, die: 0 }).ok); f.b.round++; assert.ok(f.do({ t: 'tweak', side: 0, uid: f.me[0].uid, die: 0 }).ok); },
   'you may freeze an ally\'s die': n => { const f = field([n, L], [DR, L]); f.me[0].hp = 1; f.round([3, 5], [4, 1]); assert.equal(f.me[1].frozen, 5); f.do({ t: 'next' }); if (f.b.stage === 'match') f.do({ t: 'matchpass', side: f.b.mt.side }); assert.ok(f.b.dice[0].includes(5)); },

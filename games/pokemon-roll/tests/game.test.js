@@ -457,6 +457,35 @@ test('every wild place has its picture and every trainer a room: one for the fir
   assert.equal(room('E1'), room('E2')); assert.equal(room('E1'), room('E3')); assert.notEqual(room('E1'), room('E4')); assert.equal(room('F1'), room('F2')); assert.equal(room('F1'), room('F3')); assert.equal(new Set(['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'E1', 'E4', 'F1'].map(room)).size, 11);
 });
 
+test('a round in steps: healing first and only when there is any, your attacks, theirs; what each step says adds up to what really happened to every card', () => {
+  const E = L.Engine, S = G.table._t, all = Object.values(E.CARDS).map(c => c.id); let rounds = 0, kinds = new Set();
+  for (let seed = 1; seed <= 45; seed++) {
+    const s = E.newGame({ seed, starter: D.starters[seed % D.starters.length].key, ai: LV[seed % 3] }); for (const n of D.nodes) if (n.id !== 'B8') s.done[n.id] = 1;
+    for (let i = 0; i < 9; i++) { const id = all[E.ri(s, all.length)]; if (!s.coll.some(c => c.id === id)) s.coll.push({ uid: s.nextUid++, id, sh: 0 }); } s.bosses.B8 = s.bosses.B8.map(() => ({ id: all[E.ri(s, all.length)], sh: 0 }));
+    E.apply(s, { t: 'go', node: 'B8' });
+    for (let k = 0, last = -1; s.battle && s.phase === 'battle' && k < 3000; k++) {
+      const b = s.battle; if (b.stage === 'resolved' && b.round !== last && b.events.length) {
+        last = b.round; rounds++; const steps = S.stepsOf(b).map(x => S.prepare(b, x)), order = ['first', 'heal', 0, 1, 'end'], keys = steps.map(x => order.indexOf(x.key)), really = {};
+        assert.deepEqual(keys, keys.slice().sort((x, y) => x - y), 'in their order, each once'); for (const x of steps) { if (x.key === 'heal') assert.ok(Object.keys(x.nets).length || Object.keys(x.says).length, 'no empty healing'); for (const u in x.says) for (const q of x.says[u]) assert.ok(q.words && !/undefined|NaN|null/.test(q.words), q.words); }
+        for (const u of b.units) really[u.uid] = Math.max(0, b.before[u.uid]); for (const e of b.events) { if (e.t === 'dmg' || e.t === 'heal') really[e.u] = e.hp; if (e.t === 'ab') kinds.add(e.k); }
+        assert.deepEqual(plain(steps[steps.length - 1].last), really, 'the last step ends where the round ended');
+        for (const x of steps) for (const u of b.units) { const sum = (x.nets[u.uid] || []).reduce((n, q) => n + (q.k === 'hurt' ? -q.n : q.n), x.from[u.uid]); if (!x.hung.includes(u.uid) && !b.events.some(e => e.k === 'survive' && e.u === u.uid)) assert.equal(x.to[u.uid], Math.max(0, sum), E.CARDS[u.id].name + ': the numbers add up'); }
+      }
+      const m = (b.stage === 'place' || !b.gmReady) && L.Bots.step(s, s.ai); if (m && E.apply(s, m).ok) continue; const h = L.Bots.heroStep(s, 'normal'); if (!h || !L.Bots.applyHero(s, h).ok) break;
+    }
+  }
+  assert.ok(rounds > 150, rounds + ' rounds'); assert.ok(kinds.size > 30, kinds.size + ' kinds of abilities seen');
+  // every ability the rules tell of has words, and there are none for what they never tell
+  const src = read('games/pokemon-roll/rules.js'), told = [...src.matchAll(/\babil\(b, (?:[^(),']|\([^()]*\))+, '(\w+)'/g)].map(m => m[1]); assert.ok(told.length > 35, told.length); for (const k of new Set([...told, ...kinds])) assert.ok(S.SAYS[k], k + ' has words'); for (const k in S.SAYS) assert.ok(src.includes(`'${k}'`), k + ' is told of');
+});
+test('a round in steps, on the real page: a tap plays your attacks, a tap in the middle goes straight on to theirs, a finished step waits for a tap', { skip, timeout: 60000 }, async () => {
+  const p = await onPage(16), head = () => ((p.$('.status') || p.$('.rail') || {}).textContent || '') + p.d.querySelector('.rail').textContent, go = '.rail.rgo', nothing = () => tap(p, p.$('.board')); try {
+    assert.ok(await until(() => p.$(go))); tap(p, p.$(go)); assert.ok(await until(() => /attacks|Healing/.test(head())), head()); const seen = [];
+    for (let k = 0; k < 6 && /attacks|Healing/.test(head()); k++) { const h = /Your attacks|Their attacks|Healing|Before the attacks/.exec(head())[0]; seen.push(h); if (k % 2) { assert.ok(await until(() => /Tap to go on/.test(head()), 6000), 'it waits'); await later(1500); assert.ok(head().includes(h), 'and stays'); } else assert.ok(!/Tap to go on/.test(head()), 'it plays'); nothing(); await later(30); }
+    assert.ok(seen.includes('Your attacks') || seen.includes('Their attacks'), seen.join()); assert.deepEqual(seen, [...new Set(seen)]); assert.ok(!p.$('.nett') && !p.$('.told'), 'and the table is clear again'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
 test('a round is heard beat by beat as it is played, and nothing before it lands', { skip, timeout: 60000 }, async () => {
   const p = await onPage(16), heard = [], play = p.w.TL.sound.play; p.w.TL.sound.play = (n, o) => { heard.push(n); return play(n, o); };
   try {

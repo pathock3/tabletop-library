@@ -369,7 +369,7 @@
       pick(id, list) { picks[id] = list; },
       keep(name, d) { const x = store.json('look-' + name); return x === null ? d : x; }, save(name, v) { store.setJSON('look-' + name, v); },
       sound(n, x) { try { if (TL.sound && n) TL.sound.play(n, x); } catch (e) { /* sound never stops the game */ } },
-      get comes() { return !!comes; }, speed: () => (o.speed ? o.speed() : 1), still: () => !!(reducedQ && reducedQ.matches) || (o.speed ? o.speed() : 1) < 0.1,
+      get comes() { return !!comes; }, steps, get step() { return walk && { name: walk.name, i: walk.i, waits: walk.waits }; }, speed: () => (o.speed ? o.speed() : 1), still: () => !!(reducedQ && reducedQ.matches) || (o.speed ? o.speed() : 1) < 0.1,
       piece: (x, zone) => pieceOf(x, { name: zone || '' }, {}, 0), fx: list => effects(list),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(),
       measure: (key, inside) => measured.measure(key, inside), ruler: look => measured.ruler(look), flicked: key => { const q = flicks.get(key); return !!q && q.done; }, rolled: id => rolls.has(id) && !tosses.some(q => q.id === id),
@@ -500,6 +500,15 @@
     }
     // (what happens on the table during a film, in its order; those that are left, when it is taken to its end)
     function moments(f, upTo = 99) { const list = f.x.moments || []; telling++; try { while (f.k < Math.min(upTo, list.length)) list[f.k++][1](t); } finally { telling--; } }
+    // a story in steps (scene-film.js): each is a film; a touch while it plays goes on to the next step at once, and a step that has played to its end stays as it is until a touch
+    let walk = null;
+    function steps(name, x) { walk = null; cut(); if (name === null) { if (!telling) redraw(); return; } walk = { name, x, i: -1, waits: false }; onward(); }
+    function onward() {
+      const w = walk; if (!w) return; w.i++; w.waits = false;
+      const f = w.x.show(t, w.i); if (!f) { walk = null; telling++; try { if (w.x.over) w.x.over(t); } finally { telling--; } if (!telling) redraw(); return; }
+      const end = t => { if (walk === w) w.waits = true; if (f.landed) f.landed(t); };
+      if (t.still() || !shoot(w.name, Object.assign({}, f, { lets: true, landed: end }))) { telling++; try { for (const [, run] of f.moments || []) run(t); end(t); } finally { telling--; } if (!telling) redraw(); }          // (reduced motion, or no time at all: the step as it ends)
+    }
     function cut() { if (!film) return false; const f = film; film = null; clearTimeout(f.timer); (f.ts || []).forEach(clearTimeout); if (f.on) { const q = f.on.stop(); if (!f.settling) left = q; } return f; }
     function wrap() { const f = cut(); if (!f) return; moments(f); if (!f.settling && f.x.landed) { telling++; try { f.x.landed(t); } finally { telling--; } } t.tell(); if (f.x.then) f.x.then(t); redraw(); left = null; }
     const bump = (x, q) => { q.bump = Date.now() + 600; x.classList.remove('bump'); void x.offsetWidth; x.classList.add('bump'); };
@@ -808,7 +817,7 @@
     R.addEventListener('pointerup', drop); R.addEventListener('pointercancel', drop); R.addEventListener('lostpointercapture', e => { if (hand && hand.held && e.pointerId === hand.id) letGo(e, false); });
     R.addEventListener('click', e => {
       if (skip) { skip = false; return; }
-      const h = at(e); if (film && !(film.x.lets && h && !(nodes[+h.dataset.n].n.self && e.target !== h))) { wrap(); return; } if (!h) { if (S.nothing && !sheet && !note) S.nothing(t, e); return; }          // (beside a first-time tip nothing goes on: it is read first)
+      const h = at(e); if (film && !(film.x.lets && h && !(nodes[+h.dataset.n].n.self && e.target !== h))) { wrap(); onward(); return; } if (!h && walk && !sheet && !note) { onward(); return; } if (!h) { if (S.nothing && !sheet && !note) S.nothing(t, e); return; }          // (beside a first-time tip nothing goes on: it is read first)
       const x = nodes[+h.dataset.n]; if (!x || (x.n.self && e.target !== h)) return;
       run(x, e);
     });
