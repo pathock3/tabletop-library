@@ -684,7 +684,7 @@ const DigDigBoomTable = (() => {
     if (!a || busy || (x.panel !== 'board' && x.panel !== 'done')) return null;
     const an = animOf(x, a), last = an.events[an.k - 1]; if (an.k >= an.events.length) return null;
     const beat = a.fast ? 120 : 480, ms = an.k === 0 ? (a.first ? beat * 2 : beat) : last && last.k !== 'move' ? beat * 2.6 : beat;          // (a bank or a BOOM! stays for a moment)
-    return { key: x.key('replay' + a.round + '-' + an.k + (a.fast ? 'f' : '')), ms, run: t => { const S = t.v.s[x.i], a = S.anim; if (!a) return; S.anim = Object.assign({}, a, { k: Math.min(a.k, an.events.length) + 1 }); } };
+    return { key: x.key('replay' + a.round + '-' + an.k + (a.fast ? 'f' : '')), ms, run: t => { const S = t.v.s[x.i], a = S.anim; if (!a) return; const e = an.events[an.k]; if (e && e.id !== x.run.me && !a.fast) t.sound({ boom: 'boom', bank: 'bank' }[e.k] || 'piece', { far: true }); S.anim = Object.assign({}, a, { k: Math.min(a.k, an.events.length) + 1 }); } };          // (the others' Digs, from across the table)
   }
   const placeOf = x => ({ dig: 'dig', prep: x.panel === 'prep' && prepNow(x).step === 'kit' ? 'kit' : 'pack', board: 'board', done: 'done', menu: 'menu', mode: 'mode', duelnames: 'duelnames', setup: 'setup' }[x.panel] || null);
   const NS = 'look-ddb.', best = t => {          // the finished game with the highest final score is kept, with its whole Leaderboard, so you can look at each round and watch it again
@@ -720,7 +720,7 @@ const DigDigBoomTable = (() => {
     // against each other, each on their own iPad (Patrick, December 27, 2026)
     versus: { names: true, start(t, names) { t.save('ddb.solo.save.v1', null); return { players: names.map((n, i) => ({ kind: 'human', name: (n || '').slice(0, 12) || `Player ${i + 1}` })) }; } },
     carry: ['ddb.solo.best', 'ddb.bestgame.v1', 'ddb.duel.names', 'ddb.tips.seen', 'ddb.teach', 'ddb.played'].map(k => ['look-' + k, k]),
-    tips: false, autoMoves: false, endSounds: false, sounds: false, split: false,
+    tips: false, autoMoves: false, split: false,
     settings: ctx => [{ use: 'again', note: 'And Teach me how to play is ticked for the next game', run: () => { const s = ctx.store || TL.store('dig-dig-boom'); s.setJSON(NS + 'tips.seen', {}); s.setJSON(NS + 'teach', 1); s.del(NS + 'played'); } }],
     resets: [
       { id: 'game', note: 'And a Playtest you left', keys: [NS + 'solo.save.v1', NS + 'duel.save.v1'] }, { id: 'best', label: 'Your best game', note: 'And your best Playtest', keys: [NS + 'solo.best', NS + 'bestgame.v1'] },

@@ -550,14 +550,28 @@ const DigDigBoomGame = (() => {
       if (!b || !a || a.seed !== b.seed || b.log.length <= a.log.length) return null;
       return (names[seat] || 'You') + ': ' + b.log.slice(a.log.length).map(e => words(e.text)).join('. ');
     },
+    // dirt, rock and tools
+    soundBook: ({ noise, wood, stone, metal, glass, at }) => ({
+      dig: { level: 1.19, v: [noise(.09, .8, { bp: [2300, 900], q: .8, a: .012 })].concat(at(.03, metal(1650, .05, .1)), at(.1, [noise(.13, .5, { bp: [700, 380], q: .8, a: .03 }), noise(.03, .3, { bp: 1900, q: 1.2, at: .05 }), noise(.02, .25, { bp: 1400, q: 1.2, at: .1 })])), cents: 160, db: 1.5 },
+      // a Monster comes up out of the rock: lower for a stronger one
+      monster: { level: 0.86, v: stone(300, .3, .5).concat([{ w: 'sine', f: [150, 58], d: .38, g: .8, a: .003 }, noise(.08, .9, { bp: 650, q: .7 }), noise(.4, .3, { bp: [1500, 500], q: .8, a: .04 })]), cents: 40, db: 1, room: 'cue' },
+      gem: { level: 0.62, v: glass(1180, .4, .34).concat(noise(.005, .4, { hp: 3500 })), cents: 40, db: 1 },
+      // gems into a tin bucket
+      bank: { level: 0.69, v: [0, .07, .12, .2, .25, .33, .38].flatMap((t, i) => at(t, glass(1350 + (i * 3 % 5) * 230, .14, .2).concat(metal(760 + (i % 3) * 90, .12, .12)))).concat(at(.44, metal(420, .35, .24)), at(.44, [noise(.03, .6, { bp: 1200, q: .8 })])), cents: 40, db: 1, room: 'cue' },
+      boom: { level: 0.9, v: [noise(.05, 1, { lp: 7000 }), noise(1.3, 1, { lp: [3200, 200], a: .003 }), noise(.8, .6, { bp: [1100, 300], q: .7, a: .008 }), { w: 'sine', f: [140, 32], d: 1.1, g: .9, a: .003 }, { w: 'triangle', f: [340, 70], d: .4, g: .5, a: .002, lp: 1400 }]
+        .concat([.5, .62, .7, .84, .95, 1.1, 1.3, 1.45].flatMap((t, i) => at(t, stone(380 + (i * 3 % 5) * 150, .05, .24 - i * .02).concat(noise(.02, .24 - i * .02, { bp: 1300, q: .9 }))))), room: 'moment' },
+      pack: { level: 0.73, v: [noise(.3, .55, { bp: [2300, 5400], q: .8, a: .06 }), noise(.05, .5, { hp: 3000, at: .27 }), noise(.12, .25, { bp: 1200, q: .8, at: .28 })], cents: 120, db: 1 },
+      hurt: { level: 1.44, v: [{ w: 'sine', f: [210, 90], d: .18, g: .35, a: .002 }, noise(.06, 1.2, { bp: 1050, q: .7 }), { w: 'triangle', f: [620, 340], d: .18, g: .4, a: .005 }], cents: 60, db: 1, room: 'cue' },
+    }),
     soundFor(before, after, mv, seat) {
-      const a = mv.args || {};
-      if (mv.move === 'prep') return a.t === 'open' ? 'shuffle' : 'place';
-      if (a.t === 'roll' || a.t === 'reroll') return 'roll';
-      if (a.t === 'dig') { const st = runOf(after, seat).dig; return st && st.over && st.over.kind === 'boom' ? 'lose' : st && st.fight ? 'flip' : 'draw'; }
-      if (a.t === 'face') { const st = runOf(after, seat).dig; return st && st.over && st.over.kind === 'boom' ? 'lose' : 'place'; }
-      if (a.t === 'bank' || a.t === 'hold') return 'win';
-      return undefined;
+      const a = mv.args || {}, run = runOf(before, seat) || {}, st = (runOf(after, seat) || {}).dig, was = run.dig;
+      if (mv.move === 'prep') return { open: 'pack', pick: 'draw', keep: 'place', kit: 'place', movekit: 'place', movekeep: 'place', reveal: 'flip', start: 'shuffle' }[a.t] || null;
+      if (mv.move !== 'dig' || !st || !was) return null; const out = [], boomed = st.over && st.over.kind === 'boom' && !was.over;
+      if (a.t === 'dig') { out.push('dig'); if (st.fight && st.monstersDug > was.monstersDug) out.push({ name: 'monster', rate: Math.max(.7, 1.12 - .035 * (st.fight.damage || 0)), after: 230 }); if (st.geodeGems > was.geodeGems) out.push({ name: 'gem', after: 190 }); }
+      else if (a.t === 'bank' || a.t === 'hold') out.push('bank');
+      else if (a.t === 'face') { if (!boomed) out.push(st.heart < was.heart ? 'hurt' : 'good'); }
+      else if (['trig', 'all', 'cons', 'act', 'clone', 'mod', 'choose', 'defeat'].includes(a.t)) out.push('flip');
+      if (boomed) out.push({ name: 'boom', after: a.t === 'dig' ? 200 : 0 }); return out.length ? out : null;          // (a die is heard as it rolls)
     },
     fxFor(before, after, mv, seat) {
       const st = (runOf(after, seat) || {}).dig;

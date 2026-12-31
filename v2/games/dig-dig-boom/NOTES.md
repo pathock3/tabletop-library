@@ -153,6 +153,10 @@ After your own Dig the last of them needs about 0 to 13 seconds more in half the
 
 Nothing is on the list now: the endless final round was settled on December 31, 2026 (see "Changed from the old version").
 
+## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
+
+Its world: dirt, rock and tools. A Monster comes up lower the more damage it does, the BOOM! is the heaviest sound in the library, and on the Leaderboard the others' Digs are heard from across the table. `soundBook` and `soundFor` in `game.js`; how to: `v2/spec/sound.md`. No music.
+
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is under New game: the two-player game, each on their own device. There each seat has the whole screen, laid out as against the computer, and no name in the corner.
