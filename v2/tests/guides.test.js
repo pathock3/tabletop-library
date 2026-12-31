@@ -32,7 +32,7 @@ test('guides: every file they name exists', () => {
     for (const [, x] of text.matchAll(/`([^`\n]+)`/g)) if (/^[\w.@-][\w./<>@-]*\/[\w./<>-]*$|^[\w-]+(\.[\w-]+)*\.(js|md|json|jsonc|csv|html|yml)$/.test(x) && !/^(api|tl2|https?:|TL\.)/.test(x)) names.add(x);
     for (const [, x] of text.matchAll(/\]\(([^)#\s]+)\)/g)) if (!/^https?:|^mailto:/.test(x)) names.add(x);
     for (const x of names) {
-      if (/^(_site|node_modules|v2\/files)(\/|$)|^\/|^data-|\.\.\./.test(x)) continue;          // made by the build, or not in the repository
+      if (/^(_site|node_modules|files)(\/|$)|^\/|^data-|\.\.\./.test(x)) continue;          // made by the build, or not in the repository
       // from the guide's own folder, v2/, the engine, a game's folder, the tests or the root
       const places = [from, 'v2', 'v2/engine', 'v2/spec', 'v2/tests', '.github/workflows', '.', ...(g.startsWith('docs/archive') ? ['docs/archive'] : [])], games = /<(id|game|game id)>/.test(x) ? GAMES : [''];
       if (places.some(p => games.some(id => has(path.join(p, x.replace(/<[\w ]+>/, id)))))) continue;

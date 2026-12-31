@@ -21,11 +21,17 @@ Patrick doesn't use branch previews. A branch is only for something he asked to 
 
 | Address | What |
 |---|---|
-| `https://tabletop-library.patrick-blim-hockberger.workers.dev/` | opens the library at `/v2/` |
-| `…/v2/` | the library |
-| `…/v2/games/<id>/index.html` | one game. Opened this way it shows no way back to the library, so it is the link for sharing one game; the shelf adds `?from=library`. |
-| `…/games/<id>/` | where the games were until December 27, 2026: leads to `/v2/games/<id>/` |
+| `https://tabletop-library.patrick-blim-hockberger.workers.dev/` | the library |
+| `…/games/<id>/` | one game. Opened this way it shows no way back to the library, so it is the link for sharing one game; the shelf adds `?from=library`. |
+| `…/v2/`, `…/v2/games/<id>/` | where the library and the games were until December 31, 2026: each sends its visitor on, with what came after the address |
+| `…/games/loaded-blackjack/` | leads to Stackjack, its name now |
 | `…/offline/` | an old address: sends its links on to the library's menu |
+
+There is one address for each thing (Patrick, December 31, 2026: "delete the V2 link and we'll just have everything live in the main link"). The pages at the old ones show nothing and go on by themselves; they stay for invites, sync links and pages that were open. A new game gets only its own address.
+
+**Never a permanent (301) redirect, in `_redirects` or anywhere:** browsers keep one for good, so going back, or using the address again, would send them round in circles. `MOVED` in `tools/build.js` says how the old addresses do it.
+
+Saves belong to the site, not to a page's address, so moving a page loses none. On iPad and iPhone the Home Screen app and Safari each keep their own; syncing is what joins them.
 
 ## Hosting
 
@@ -37,7 +43,7 @@ Patrick doesn't use branch previews. A branch is only for something he asked to 
 
 ## The name
 
-The app is the **Tabletop Library**; each game keeps its own name. `name` in `wrangler.jsonc` must match the Worker's name in Cloudflare, because the web address is made from it. Renaming it changes every address, so only Patrick decides that. The library's title is also in `index.html`, `v2/index.html`, `package.json` and `tools/build.js` (the Home Screen name). `tests/naming.test.js` keeps them in step.
+The app is the **Tabletop Library**; each game keeps its own name. `name` in `wrangler.jsonc` must match the Worker's name in Cloudflare, because the web address is made from it. Renaming it changes every address, so only Patrick decides that. The library's title is also in `v2/index.html`, `package.json` and `tools/build.js` (the Home Screen name). `tests/naming.test.js` keeps them in step.
 
 A game renamed after it was published keeps its folder and `id`, so saves survive (Torn Treasure is still `fossil-frenzy`). An address that did move is listed in `MOVED` in `tools/build.js`.
 
