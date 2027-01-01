@@ -79,6 +79,7 @@ const Dig = (() => {
   function parseOngoing(text) {
     const o = { watchers: [], mods: [], transforms: [], flags: {}, startDig: [], dug: [], actions: [], unsupported: [] };
     const w = match(PH.whole, text); if (w && w.op === 'clone') { o.flags.clone = true; return o; }
+    if (w && w.op === 'risk') { o.actions.push({ op: 'risk', vs: Number(w.m[1]), n: Number(w.m[2]), low: Number(w.m[3]) }); return o; }
     for (const s of splitSentences(text)) {
       const h = match(PH.ongoing, s); if (!h) { o.unsupported.push(s); continue; }
       const m = h.m, n = i => Number(m[i]);
@@ -96,7 +97,7 @@ const Dig = (() => {
         case 'whenDug': { const e = parseSentence(m[1]); if (!e) o.unsupported.push(s); else o.dug.push(e); break; }
         case 'startDig': { const e = parseSentence(m[1]); if (!e) o.unsupported.push(s); else o.startDig.push(e); break; }
         case 'modPlain': o.mods.push({ plus: n(1) }); break;
-        case 'modPer': o.mods.push({ plus: n(1), perSurvived: n(2) }); break;
+        case 'modPer': o.mods.push({ plus: n(1), perSurvived: n(2), cap: m[3] === undefined ? Infinity : n(3) }); break;
         case 'modImm': o.mods.push({ plus: n(1), perImmediate: true, cap: n(2) }); break;
         case 'modVs': o.mods.push({ plus: n(1), vsDamage: n(2) }); break;
         case 'modLow': o.mods.push({ plus: n(2), heartAtMost: n(1) }); break;
@@ -499,7 +500,7 @@ const Dig = (() => {
       if (m.vsDamage !== undefined && !(f.damage >= m.vsDamage)) continue;
       if (m.heartAtMost !== undefined && !(st.heart <= m.heartAtMost)) continue;
       let v = m.plus;
-      if (m.perSurvived) v = m.plus * Math.floor(st.survived / m.perSurvived);
+      if (m.perSurvived) v = Math.min(m.cap, m.plus * Math.floor(st.survived / m.perSurvived));
       if (m.perImmediate) v = Math.min(m.cap, m.plus * st.discard.filter(c => c.type === 'Immediate').length);
       t += v;
     }
@@ -572,7 +573,7 @@ const Dig = (() => {
     const d = pre.set ? rollDie(st) && pre.set : rollDie(st), d2 = pre.twice ? rollDie(st) : 0;
     const rv = rollValue(st, f, d, boost, { ...pre, second: d2 || undefined }, true);
     f.die = d; f.lastDie = d; f.rolls++; f.phase = 'after'; f.again = false; f.rollFired = [];          // (damage already on the Monster may be enough: see markDefeat, after the result is added up)
-    delete st.flags.nextRoll;
+    delete st.flags.nextRoll; delete f.risked; delete f.risk;
     log(st, 'roll', `You roll ${pre.set ? `a 6 (made by a card)` : d}${d2 ? ` and ${d2}` : ''} → ${rv.total}`);
     if (grit) spentOnRoll(st, f);
     fire(st, 'rollExact', { die: d }, 1);
@@ -791,6 +792,7 @@ const Dig = (() => {
       else if (ab.op === 'scrap') out.push({ card: o, ab });
       else if (ab.op === 'compactor') { if (st.cons.length) out.push({ card: o, ab }); }
       else if (ab.op === 'discardSelf') out.push({ card: o, ab });
+      else if (ab.op === 'risk') { const f = st.fight; if (f && f.phase === 'before' && f.damage >= ab.vs && !(f.risked || []).includes(o.uid)) out.push({ card: o, ab }); }          // (once for each roll)
       else if (ab.op === 'untapAll') { const f = st.fight; if (f && st.line.some(e => e.tapped) && !(f.untapUsed || []).includes(o.uid)) out.push({ card: o, ab }); }
       else if (ab.op === 'tapFor') { if (st.fight && st.line.some(e => !e.tapped) && st[ab.res] < R.caps[ab.res]) out.push({ card: o, ab }); }          // (only while there is room on the track for what it gives)
       else if (ab.op === 'untapTwo') { const f = st.fight; if (f && st.line.some(e => e.tapped) && !(f.untapUsed || []).includes(o.uid)) out.push({ card: o, ab }); }
@@ -803,6 +805,12 @@ const Dig = (() => {
     const a = found[0], ab = a.ab, src = c.name;
     if (ab.op === 'workbench') { if (a.dir === 'g2e') { st.grit -= ab.g; gain(st, 'reroll', ab.e, src); } else { st.reroll -= ab.e2; gain(st, 'grit', ab.g2, src); } return true; }
     if (ab.op === 'discardSelf') { removeOngoing(st, c); gain(st, ab.res, ab.n, src); return true; }
+    if (ab.op === 'risk') {          // +n to the roll you are about to make; a die of its own says whether the card stays. f.risk is that throw, for the table
+      const f = st.fight, d = rollDie(st), gone = d <= ab.low;
+      f.pre.plus = (f.pre.plus || 0) + ab.n; (f.risked || (f.risked = [])).push(c.uid); f.riskN = (f.riskN || 0) + 1; f.risk = { uid: c.uid, at: st.ongoing.indexOf(c), name: src, die: d, low: ab.low, gone, plus: ab.n };
+      log(st, 'effect', `${src}: +${ab.n} to your next roll. Its die is a ${d}${gone ? '' : ', so it stays'}`); if (gone) removeOngoing(st, c);
+      return true;
+    }
     if (ab.op === 'untapAll') { (st.fight.untapUsed || (st.fight.untapUsed = [])).push(c.uid); untapAll(st, src); return true; }
     if (ab.op === 'tapFor') {          // tap Power cards you choose (they lie down: they cannot be used this battle), +n for each
       const room = R.caps[ab.res] - st[ab.res], mine = (opt.pick || []).map(u => st.line.find(e => e.card.uid === u && !e.tapped)).filter(Boolean).slice(0, Math.max(0, Math.ceil(room / ab.n)));
@@ -962,7 +970,7 @@ const Dig = (() => {
     const lineMap = new Map(), line = st.line.map(e => { const n = { ...e }; lineMap.set(e, n); return n; }), remap = list => (list || []).map(e => lineMap.get(e) || e);
     return { ...st, seed: null, rng: makeRng(seed === undefined ? 1 : seed), dice: null, log: [], quiet: true, over: st.over && { ...st.over }, flags: { ...st.flags },
       mine: st.mine.slice(), discard: st.discard.slice(), monsterPile: st.monsterPile.slice(), ongoing: st.ongoing.slice(), cons: st.cons.slice(), cloned: st.cloned.slice(), under: Object.fromEntries(Object.entries(st.under).map(([k, cs]) => [k, cs.slice()])), kit: st.kit, line,
-      pending: st.pending && { ...st.pending }, fight: st.fight && { ...st.fight, fired: remap(st.fight.fired), rollFired: remap(st.fight.rollFired), deferred: remap(st.fight.deferred), used: (st.fight.used || []).slice(), defeatUsed: (st.fight.defeatUsed || []).slice(), pre: { ...st.fight.pre }, parts: st.fight.parts.slice(), caddy: st.fight.caddy && { ...st.fight.caddy } },
+      pending: st.pending && { ...st.pending }, fight: st.fight && { ...st.fight, fired: remap(st.fight.fired), rollFired: remap(st.fight.rollFired), deferred: remap(st.fight.deferred), used: (st.fight.used || []).slice(), defeatUsed: (st.fight.defeatUsed || []).slice(), pre: { ...st.fight.pre }, risked: st.fight.risked && st.fight.risked.slice(), parts: st.fight.parts.slice(), caddy: st.fight.caddy && { ...st.fight.caddy } },
       setCount: { ...st.setCount }, board: st.board && { ...st.board }, rules: st.rules };
   }
   // What a card is worth RIGHT NOW, for the cards whose number depends on the game: a short line for the zoomed card, or null when the card does not depend on anything.
@@ -973,7 +981,7 @@ const Dig = (() => {
     const fromEffects = find(b.effects) || find(b.dug);
     if (fromEffects) return fromEffects;
     for (const m of (b.ongoing ? b.ongoing.mods : [])) {
-      if (m.perSurvived) return `+${m.plus * Math.floor(st.survived / m.perSurvived)} to your rolls`;
+      if (m.perSurvived) return `+${Math.min(m.cap, m.plus * Math.floor(st.survived / m.perSurvived))} to your rolls`;
       if (m.perImmediate) return `+${Math.min(m.cap, m.plus * imm)} to your rolls`;
     }
     return null;
@@ -1016,14 +1024,18 @@ const Dig = (() => {
     };
   }
   // For the AI and tests: carry a battle through with a plain, sensible policy. It spends Grit before the roll when the Monster could be bad, takes Extra Rolls when the damage would hurt,
-  // uses a Consumable that saves you, then faces the Monster. `o`: { grit: 'smart'|'none'|N, rolls: max Extra Rolls }
+  // uses a Consumable that saves you, then faces the Monster. `o`: { grit: 'smart'|'none'|N, rolls: max Extra Rolls, risk: 'smart'|true|false }
+  // risk: the cards that may be lost for a bonus (Giant Slayer, Monster Scope). Smart: only against a Monster that could put you out or nearly, and never when the roll cannot fail anyway.
+  const sureOf = (st, f) => planBoost(st, f) + modsTotal(st, f) + (f.pre.plus || 0) + (st.flags.nextRoll || 0);          // what the next roll gets on top of its die
   function autoBattle(st, o = {}) {
     const g = o.grit === undefined ? 'smart' : o.grit;
     for (let guard = 0; guard < 80 && st.fight && !over(st); guard++) {
       const f = st.fight;
       if (f.phase === 'before') {
         const want = typeof g === 'number' ? g : g === 'none' ? 0 : (f.damage >= st.heart - 2 || f.damage >= 4 ? gritLeft(st, f) : 0);
-        planGrit(st, want); roll(st); continue;
+        planGrit(st, want);
+        if (o.risk !== false && !f.noDamage && (o.risk === true || f.damage >= st.heart - 2)) for (const a of actions(st).filter(a => a.ab.op === 'risk')) { if (1 + sureOf(st, f) >= R.die) break; useAction(st, a.card); }
+        roll(st); continue;
       }
       if (eligible(st).length || mayUse(st).length) { triggerAll(st); continue; }          // the cards the roll powers up are used
       const dmg = previewDamage(st);

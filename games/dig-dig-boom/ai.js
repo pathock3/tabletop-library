@@ -67,7 +67,7 @@ const AI = (() => {
       return sum / n;
     }
     // ---- battle policies: how much Grit goes into the first roll, how readily it takes Extra Rolls ----
-    const POLICIES = [{ grit: 'smart' }, { grit: 'none' }, { grit: 'all' }];
+    const POLICIES = [{ grit: 'smart' }, { grit: 'none' }, { grit: 'all' }], RISKS = POLICIES.flatMap(p => [p, { ...p, risk: true }, { ...p, risk: false }]);          // (RISKS: with a card in play that may be lost for a bonus, using it and saving it are tried too)
     function argmax(opts, score) { let best = null, bv = -Infinity; for (const o of opts) { const v = score(o); if (v > bv + 1e-9) { bv = v; best = o; } } return best; }
 
     // One action of the AI's Dig. Returns false when there is nothing to do. opts.quick: fewer playouts (Fast forward).
@@ -85,9 +85,10 @@ const AI = (() => {
       if (f) {
         // before the roll: try each battle policy on copies of the Dig and play the best; once the roll is made, carry on with the plain policy
         let pick = POLICIES[0];
-        if (f.phase === 'before' && f.rolls === 0 && !f.again && (st.grit > 0 || st.reroll > 0)) {
+        const risky = f.phase === 'before' && Dig.actions(st).some(a => a.ab.op === 'risk');
+        if (f.phase === 'before' && f.rolls === 0 && !f.again && (st.grit > 0 || st.reroll > 0 || risky)) {
           const T = ctx.final ? 99 : P.fightBankAt; let bv = -Infinity;
-          for (const o of POLICIES) { const v = evaluate(st, ctx, k => Dig.autoBattle(k, o), rolls, T) + (o === POLICIES[0] ? P.fightMargin : 0); if (v > bv) { bv = v; pick = o; } }
+          for (const o of risky ? RISKS : POLICIES) { const v = evaluate(st, ctx, k => Dig.autoBattle(k, o), rolls, T) + (o === POLICIES[0] ? P.fightMargin : 0); if (v > bv) { bv = v; pick = o; } }
         }
         Dig.autoBattle(st, pick); return true;
       }

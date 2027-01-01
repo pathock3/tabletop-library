@@ -42,10 +42,13 @@ const DigDigBoomTable = (() => {
   // ---------------- what is new: each flourish plays once, on the thing that just happened ----------------
   const rollOf = st => (st.fight && st.fight.phase === 'after' ? `${st.digs}:${st.fight.rolls}:${st.fight.die}` : null);
   const dieId = (x, st) => x.key('roll' + digOf(st) + ':' + rollOf(st)), isFresh = ({ S }, st) => !!rollOf(st) && !!S.fx && S.fx.dig === digOf(st) && S.fx.roll !== rollOf(st), inAir = (x, st) => isFresh(x, st) && !x.t.still() && !x.t.rolled(dieId(x, st));          // (the die is still rolling)
+  // a card that may be lost for a bonus (Giant Slayer): the throw that says whether it stays, and whether that die still rolls
+  const riskOf = st => (st.fight && st.fight.risk ? `${st.digs}:${st.fight.riskN}:${st.fight.risk.die}` : null), riskId = (x, st) => x.key('risk' + digOf(st) + ':' + riskOf(st));
+  const riskFresh = ({ S }, st) => !!riskOf(st) && !!S.fx && S.fx.dig === digOf(st) && S.fx.risk !== riskOf(st), riskAir = (x, st) => riskFresh(x, st) && !x.t.still() && !x.t.rolled(riskId(x, st));
   const firedOf = st => (st.fight ? st.fight.fired.filter(e => e.tapped).map(e => e.card.uid + ':' + st.monstersDug) : []);
   const heldOf = st => (st.last && !st.over && !st.fight && (st.last.type === 'Power' || st.last.type === 'Ongoing' || st.last.type === 'Consumable') ? st.last : null);          // (still lying where it was dug: it moves up when you dig the next card)
   const rowOf = st => { const h = heldOf(st); return [...st.line.map(e => e.card), ...st.ongoing, ...st.cons].filter(c => c !== h).map(c => c.uid); };
-  const seen = st => (st ? { dig: digOf(st), last: st.last ? st.last.uid : null, mon: st.fight ? st.fight.monster.uid : null, dug: st.fight ? st.fight.monster : st.last || null, roll: rollOf(st), gems: st.geodeGems + st.monsterGems, over: !!st.over, row: rowOf(st), fired: firedOf(st) } : null);
+  const seen = st => (st ? { dig: digOf(st), last: st.last ? st.last.uid : null, mon: st.fight ? st.fight.monster.uid : null, dug: st.fight ? st.fight.monster : st.last || null, roll: rollOf(st), risk: riskOf(st), gems: st.geodeGems + st.monsterGems, over: !!st.over, row: rowOf(st), fired: firedOf(st) } : null);
   const sign = (view, id) => JSON.stringify(view.old.m.runs[id], (k, v) => (k === 'board' ? undefined : v));          // (an opponent's step moves the Board, not your own run)
   // the game went on: what a seat was in the middle of, what is new on its screen, and where a round that ended goes next
   function follow(t, before) {
@@ -165,7 +168,7 @@ const DigDigBoomTable = (() => {
       const st = x.st, c = findCard(x, d.uid), can = Dig.usable(st).find(u => u.card === c); if (!can) { x.S.zoom = c; return; } const ab = can.ab;
       if (ab.op === 'ductTape' || ab.op === 'generator' || (ab.op === 'luck' && st.fight && st.fight.result >= ab.min) || (ab.op === 'timeTurner' && Dig.immediates(st).length > 1) || (ab.op === 'goodFortune' && Dig.immediates(st).length > ab.a)) x.S.pick = { kind: 'cons', uid: c.uid, op: ab.op, sel: [] }; else dig(x, { t: 'cons', uid: c.uid, op: ab.op }, () => Dig.useConsumable(st, c, { op: ab.op }));
     },
-    action: (x, d) => { const c = findCard(x, d.uid), a = Dig.actions(x.st).find(a => a.card === c); if (a) x.S.pick = { kind: 'action', uid: c.uid, op: a.ab.op, sel: [] }; else x.S.zoom = c; },
+    action: (x, d) => { const c = findCard(x, d.uid), a = Dig.actions(x.st).find(a => a.card === c); if (a && (a.ab.op === 'risk' || a.ab.op === 'untapAll')) dig(x, { t: 'act', uid: c.uid, pick: [] }, () => Dig.useAction(x.st, c)); else if (a) x.S.pick = { kind: 'action', uid: c.uid, op: a.ab.op, sel: [] }; else x.S.zoom = c; },
     toggle: (x, d) => { const q = x.S.pick, i = q.sel.indexOf(d.uid); if (i >= 0) q.sel.splice(i, 1); else { q.sel.push(d.uid); const a = q.op === 'untapTwo' && Dig.actions(x.st).find(a => a.card.uid === q.uid), u = q.op === 'goodFortune' && Dig.usable(x.st).find(u => u.card.uid === q.uid), most = a ? a.ab.n : u ? u.ab.a : 99; if (q.sel.length > most) q.sel.shift(); } }, nopick: x => { x.S.pick = null; },
     pickgo: (x, d) => {
       const q = x.S.pick, c = q && findCard(x, q.uid), st = x.st; x.S.pick = null; if (!c) return;
@@ -443,7 +446,9 @@ const DigDigBoomTable = (() => {
       return one(e.card, (cloning ? 'pick ' : '') + (can ? 'elig ' : '') + (e.tapped ? 'done ' : '') + (k >= 0 ? 'firenow ' : '') + ((total !== null && e.at > total && !e.tapped) || need !== null ? 'off' : ''), tag && box('tg', tag), 'card', `${e.card.name}, Power ${e.at}${e.tapped ? ', used' : ''}${can ? ', you can use it now' : ''}`, { at: e.at, style: k >= 0 ? { '--k': k } : undefined });
     });
     const used = c => !!f && ((f.defeat && (f.defeatUsed || []).includes(c.uid)) || (f.untapUsed || []).includes(c.uid));
-    const ongoing = st.ongoing.filter(c => c !== held).map(c => one(c, 'inplay ' + (has(acts, c) || has(mod, c) || has(ready, c) ? 'elig ' : '') + (used(c) ? 'done' : ''), used(c) && box('tg', '✓'), has(ready, c) ? 'usedefeat' : has(mod, c) ? 'usemod' : has(acts, c) ? 'action' : 'zoom', `${c.name}, Ongoing${has(ready, c) ? ', you can use it now' : ''}`));
+    const risk = f && f.risk, inPlay = st.ongoing.slice(), bonus = c => f && f.phase === 'before' && (f.risked || []).includes(c.uid);
+    if (risk && risk.gone && riskAir(x, st)) inPlay.splice(risk.at, 0, ...st.discard.filter(c => c.uid === risk.uid));          // (a card keeps its place until its die lies still)
+    const ongoing = inPlay.filter(c => c !== held).map(c => one(c, 'inplay ' + (has(acts, c) || has(mod, c) || has(ready, c) ? 'elig ' : '') + (used(c) ? 'done' : ''), used(c) ? box('tg', '✓') : bonus(c) && box('tg', `+${Dig.compile(c).ongoing.actions[0].n}`), has(ready, c) ? 'usedefeat' : has(mod, c) ? 'usemod' : has(acts, c) ? 'action' : 'zoom', `${c.name}, Ongoing${has(ready, c) ? ', you can use it now' : ''}`));
     const cons = st.cons.filter(c => c !== held).map(c => one(c, 'inplay cons ' + (has(use, c) ? 'elig' : ''), null, has(use, c) ? 'usecons' : 'zoom', `${c.name}, Single-Use${has(use, c) ? ', you can use it now' : ''}`));
     return { list: [power, ongoing, cons].filter(g => g.length), lying: st.line.filter(e => e.card !== held && e.tapped).length + st.ongoing.filter(c => c !== held && used(c)).length };
   }
@@ -488,8 +493,11 @@ const DigDigBoomTable = (() => {
     const f = st.fight, { S } = x, says = kids => box('aprompt', kids);
     if (f && st.pending && st.pending.kind === 'clone') return { kids: box('action', says(`${st.pending.card.name}: tap a card with a number`)) };          // (Magpie can turn one up in the middle of a battle: it is placed first)
     if (f && f.phase !== 'after') {          // a Monster is in front of you: Grit goes into the roll (+1 each) if you want, right beside the die to tap: you stop, look, decide, then roll
-      const plan = f.plan, left = Dig.gritLeft(st, f);
-      return { kids: box('action prea', [box('gwrap', [f.again && says([ic('extraroll'), ' Rolling again']), (st.grit > 0 || plan > 0) && [box('gritplan', [box('gval', [ic('grit'), b(String(plan))]), box('gbtns', [btn('gbtn', '−', Object.assign({ off: !(plan > 0), label: 'Less Grit' }, tap(x, 'gritminus'))), btn('gbtn', '+', Object.assign({ off: !(plan < left), label: 'More Grit' }, tap(x, 'gritplus')))])]), box('gnote', plan ? `+${Dig.planBoost(st)} to your roll` : left ? 'Put Grit in the roll?' : '')]]),
+      const plan = f.plan, left = Dig.gritLeft(st, f), risk = f.risk, air = riskAir(x, st), key = x.key('riskdie'), offers = Dig.actions(st).filter(a => a.ab.op === 'risk');
+      const die = risk && box('deckdie', box('dieb rollbtn still', riskFresh(x, st) ? rolls(key, riskId(x, st), risk.die) : d10(risk.die, '', { key })));
+      if (air) return { die, kids: box('action', says(`${risk.name}: ${risk.low} or less discards it…`)) };
+      const told = [risk && `${risk.name} ${risk.gone ? 'is discarded' : 'stays'}.`, f.pre.plus > 0 && `+${f.pre.plus} to this roll.`, offers.length > 0 && `Tap ${offers.map(a => `${a.card.name} for +${a.ab.n}`).join(' or ')}.`].filter(Boolean);
+      return { die, kids: box('action prea', [box('gwrap', [f.again && says([ic('extraroll'), ' Rolling again']), told.length > 0 && box('gnote risknote', told.join('\n')), (st.grit > 0 || plan > 0) && [box('gritplan', [box('gval', [ic('grit'), b(String(plan))]), box('gbtns', [btn('gbtn', '−', Object.assign({ off: !(plan > 0), label: 'Less Grit' }, tap(x, 'gritminus'))), btn('gbtn', '+', Object.assign({ off: !(plan < left), label: 'More Grit' }, tap(x, 'gritplus')))])]), box('gnote', plan ? `+${Dig.planBoost(st)} to your roll` : left ? 'Put Grit in the roll?' : '')]]),
         btn('rollgo', [d10('', 'idle', { key: x.key('die'), hand: x.key('die'), fling: tap(x, 'roll') }), b('Tap to roll')], Object.assign({ label: 'Roll the die' }, tap(x, 'roll')))]) };
     }
     if (f) {

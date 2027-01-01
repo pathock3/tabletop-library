@@ -99,7 +99,7 @@ const DigDigBoomGame = (() => {
   // Before each step at the table the Dig is kept (its log as a length: the log only grows), so the step can be taken back:
   // one step. The die is put back as it was, so a roll comes out the same.
   const UNDO_MAX = 30;
-  function keep(s, seat) { const st = runOf(s, seat).dig; const snap = Dig.save(st); snap.log = snap.log.length; return snap; }
+  function keep(s, seat) { const st = runOf(s, seat).dig; const snap = Dig.save(st); snap.log = snap.log.length; return clone(snap); }          // (a copy: the step to come changes the battle's own lists)
   function kept(s, seat, snap, logLen) {
     const run = runOf(s, seat), st = run.dig; if (!st || st.log.length === logLen) return;
     const u = s.x.undo[seat] && s.x.undo[seat].tok === tokOf(run) ? s.x.undo[seat] : (s.x.undo[seat] = { tok: tokOf(run), list: [] });
@@ -330,6 +330,7 @@ const DigDigBoomGame = (() => {
       const card = a.card, ab = a.ab, tap = pieceOf(card), res = k => (k === 'reroll' ? 'Extra Roll' : k === 'heart' ? 'Health' : 'Grit');
       if (ab.op === 'workbench') mv('dig', { t: 'act', uid: card.uid, dir: a.dir }, { tap, label: a.dir === 'g2e' ? card.name + ': ' + ab.g + ' Grit for ' + plural(ab.e, 'Extra Roll') : card.name + ': ' + plural(ab.e2, 'Extra Roll') + ' for ' + ab.g2 + ' Grit' });
       else if (ab.op === 'discardSelf') mv('dig', { t: 'act', uid: card.uid, pick: [] }, { tap, label: card.name + ': discard it for +' + ab.n + ' ' + res(ab.res), confirm: true });
+      else if (ab.op === 'risk') mv('dig', { t: 'act', uid: card.uid, pick: [] }, { tap, label: card.name + ': +' + ab.n + ' to this roll, then a die says if it stays' });
       else if (ab.op === 'untapAll') mv('dig', { t: 'act', uid: card.uid, pick: [] }, { tap, label: card.name + ': stand your cards up again' });
       else {
         const pool = ab.op === 'tapFor' ? st.line.filter(e => !e.tapped).map(e => e.card) : ab.op === 'untapTwo' ? st.line.filter(e => e.tapped).map(e => e.card) : ab.op === 'scrap' ? st.ongoing : st.cons;
@@ -449,7 +450,7 @@ const DigDigBoomGame = (() => {
     if (p) return p.kind === 'clone' ? 'Tap a Power card for ' + p.card.name + ': it triggers twice' : 'You dug ' + p.card.name + ': use a card on it, or dig it as it is';
     if (f) {
       const dmg = Dig.previewDamage(st);
-      if (f.phase === 'before') return f.monster.name + ': ' + f.damage + ' damage. ' + (f.plan ? '+' + f.plan + ' Grit in the roll. Tap the die' : st.grit ? 'Add Grit, or tap the die to roll' : 'Tap the die to roll');
+      if (f.phase === 'before') return f.monster.name + ': ' + f.damage + ' damage. ' + (f.risk ? f.risk.name + ' rolled ' + f.risk.die + ': it ' + (f.risk.gone ? 'is discarded. ' : 'stays. ') : '') + (f.pre && f.pre.plus ? '+' + f.pre.plus + ' from cards. ' : '') + (f.plan ? '+' + f.plan + ' Grit in the roll. Tap the die' : st.grit ? 'Add Grit, or tap the die to roll' : 'Tap the die to roll');
       const parts = (f.parts || []).map(x => (x.set ? '= ' : '+') + x.v).join(' ').replace(/^\+/, '');
       if (f.defeat) return 'Defeated! ' + (Dig.defeatReady(st).length ? 'Tap the cards that react to it, then dig on' : 'Dig on, or bank');
       return 'Power ' + f.result + (parts && f.parts.length > 1 ? ' (' + parts + ')' : '') + ': ' + (Dig.eligible(st).length ? 'tap the cards it reaches, then ' : '') + (dmg ? 'take ' + dmg + ' damage' : 'no damage');

@@ -45,17 +45,17 @@ on-39,booster,1,Confetti Cannon,card-back,Ongoing,,"Whenever you dig an Immediat
 on-40,booster,1,Cowcatcher,card-back,Ongoing,,"Your next Monster deals no {damage}, then discard this"
 on-41,booster,1,Crumple Zone,card-back,Ongoing,,"Whenever you take 4+ {damage}, +2 {extraroll}"
 on-42,booster,1,Danger Siren,card-back,Ongoing,,"Whenever you dig a Monster with 6+ {damage}, +2 {grit}"
-on-43,booster,1,Depth Gauge,card-back,Ongoing,,+1 to your rolls for every 3 Monsters you've survived this Dig
+on-43,booster,1,Depth Gauge,card-back,Ongoing,,"+1 to your rolls for every 3 Monsters you've survived this Dig, up to +3"
 on-44,booster,1,Dice Bag,card-back,Ongoing,,"When dug, +1 {extraroll}. Whenever you gain {extraroll}, gain 1 more"
 on-45,booster,1,Disco Ball,card-back,Ongoing,,"Whenever you dig an Immediate card, +2 {heart}"
 on-46,booster,1,Drone Booster,card-back,Ongoing,,The first {grit} you spend before each roll gives +2
 on-47,booster,1,Dynamo,card-back,Ongoing,,"At the start of each Dig, +2 {grit}"
 on-48,booster,1,Floor Jack,card-back,Ongoing,,"If your power is less than 4, it becomes 4"
-on-49,booster,1,Flywheel,card-back,Ongoing,,"+1 to your rolls for each Immediate card in your discard pile, up to +3"
-on-50,booster,1,Giant Slayer,card-back,Ongoing,,+3 to your rolls against Monsters with 6+ {damage}
+on-49,booster,1,Flywheel,card-back,Ongoing,,"+1 to your rolls for each Immediate card in your discard pile, up to +2"
+on-50,booster,1,Giant Slayer,card-back,Ongoing,,"Before rolling against a Monster with 6+ {damage}, you may use this for +3. If you do, roll a die. On 5 or less, discard this"
 on-51,booster,1,Grit Caddy,card-back,Ongoing,,"Whenever you spend 3+ {grit} on one roll, get 1 back"
 on-52,booster,1,Monster Jerky,card-back,Ongoing,,"Whenever you defeat a Monster, +3 {heart}"
-on-53,booster,1,Monster Scope,card-back,Ongoing,,+2 to your rolls against Monsters with 5+ {damage}
+on-53,booster,1,Monster Scope,card-back,Ongoing,,"Before rolling against a Monster with 5+ {damage}, you may use this for +2. If you do, roll a die. On 5 or less, discard this"
 on-54,booster,1,Nurse Bot,card-back,Ongoing,,"Whenever you gain {heart}, gain 2 more"
 on-55,booster,1,Panic Button,card-back,Ongoing,,"The first time a roll would make you BOOM, take a free {extraroll}, then discard this"
 on-56,booster,1,Patch Kit,card-back,Ongoing,,"Whenever you take {damage}, +1 {heart}"

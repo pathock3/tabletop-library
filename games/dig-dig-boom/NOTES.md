@@ -128,7 +128,18 @@ Settings is the engine's screen; Reset game data covers the game in progress, yo
 - **Power is what you rolled, with every bonus** (the wording was left to Claude). Cards, tips and the screen say "your power" where they said "your result"; the code still says `result`. "Roll" is the die itself: "+1 to your rolls", "When you roll 1-2" and Luck Potion's "If your roll was 5+" look at that.
 - **Cards about untapping, tapping and cloning say Power cards:** Encore Parrot, Refresh Elixir, Wake-Up Rooster, Battery Beetle, Cloning Machine. So Encore Parrot and Refresh Elixir no longer wake a used Wake-Up Rooster, which is an Ongoing card.
 - **Rebalanced, because far fewer cards are Ongoing now** ("We would rebalance other cards to accommodate that"). In simulated Digs a player had about 2 cards in play that counted, and has about 0.5 now. The new numbers give about the same on average: Tool Shed +1 Grit for each → **+1 Grit, and +2 for each**; Patch-Up +2 Health for each → **+2 Health, and +4 for each**; Crystal Ball looks at **5** cards (3); Scrap Dealer **+3** Grit each (2); Last Stand **+2** Extra Rolls each (1). Salvage Yard and Duct Tape keep their words and find Ongoing cards only. The sheet has not been changed.
-- **Still open: what stops a stack of roll bonuses from beating everything for ever.** Patrick: "It's important that you should be able to roll something that can always defeat a monster" and "I want to make it so that there's a 20% chance that you beat a monster, even if they would make you go boom." Damage + 5 to defeat fails that: from 6 damage on, no bare roll is enough. Claude's advice (not decided): keep the flat 9, and rework the cards whose bonus never runs out. Giant Slayer, Monster Scope and Depth Gauge are strongest in the Gauntlet, and Flywheel keeps its +3 there. In a simple model of flat 9, always +3 survives about 6 Monsters, +6 about 11, and +8 never stops.
+
+## The cards whose roll bonus never ran out (Patrick, January 1, 2027)
+
+He wants every Monster to be beatable with a roll ("It's important that you should be able to roll something that can always defeat a monster", about a 20% chance): a bare 9 or 10 does it through the Pet, and that stays.
+So a stack of roll bonuses must not last. His words: "Depth gauge, we will cap at +3. Giant Slayer says that you may use it for +3, but if you do, you have to roll a die. And if it's 5 or lower, then you have to discard Giant Slayer.
+Monster Scope, I guess, adds the same condition as Giant Slayer. Flywheel, I guess let's cap it +2."
+
+- **Giant Slayer and Monster Scope** (`risk` in `data.js` and `dig.js`) keep the damage they ask for (6+ and 5+). Claude's reading where he said nothing: you decide **before** the roll, as with Giant Juice; the bonus is for that one roll, so each Extra Roll
+  is a new choice and a new risk; the card's own die is thrown at once, so you know whether it stays before you roll. `fight.risk` is that throw, for the table: the card keeps its place until its die lies still.
+- **The computer players** use them against a Monster that could put them out or nearly, and not when the roll cannot fail anyway (`autoBattle`); the two that think also try using them and saving them (`RISKS` in `ai.js`).
+- The sheet has not been changed.
+- **Fixed on the way:** Undo gave back a card used before the roll (Giant Juice, Big Swing) but left its bonus in the roll; Encore Parrot asked you to choose cards to discard instead of untapping your Power cards.
 
 ## Cards that now do what they say (Claude's overnight review, December 31, 2026)
 
@@ -162,7 +173,7 @@ Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring t
 How strong the opponents are (Claude's overnight review, December 31, 2026; 209 games on their real clocks): Hard won 42%, Medium 29%, Easy 11%, and a simple sensible player (any card, bank when Health is low or just ahead) 17%; an even share is 25%.
 After your own Dig the last of them needs about 0 to 13 seconds more in half the rounds and about 35 in one of ten, and To Leaderboard never waits for them. Left as they are.
 
-Nothing is on the list now: the endless final round was settled on December 31, 2026 (see "Changed from the original").
+Nothing is on the list now: the endless final round was settled on January 1, 2027 (see "Changed from the original" and "The cards whose roll bonus never ran out").
 
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 

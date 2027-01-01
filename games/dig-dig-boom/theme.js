@@ -798,6 +798,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .gritplan .gval { display: inline-flex; align-items: center; gap: 6px; font-size: 40px; font-weight: 900; color: #fff; justify-content: center; line-height: 1; }
 .gritplan .gval .ic { width: 38px; height: 38px; }
 .gnote { text-align: center; font-size: 16px; font-weight: 800; color: var(--dim); max-width: 100%; }
+.action.prea .risknote { flex: 1 1 100%; white-space: pre-line; }
 .gnote .ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.2em; }
 .fired { display: flex; flex-wrap: nowrap; gap: 4px; justify-content: flex-start; max-width: 100%; overflow: hidden; max-height: 20px; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
 .fired i { font-style: normal; font-size: 12px; font-weight: 800; background: rgba(255,255,255,.14); color: var(--text); border-radius: 6px; padding: 1px 7px; white-space: nowrap; flex: none; }

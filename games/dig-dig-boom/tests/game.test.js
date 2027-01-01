@@ -378,3 +378,47 @@ test('Time Turner and Good Fortune: you choose which cards come back', () => {
     s = dig(s, Object.assign({ t: 'cons', uid: st.cons[0].uid, op: moves[0].args.op }, args(st.discard))); check(Match.human(s.m).dig);
   }
 });
+
+// ---------------- what stops endless Digs: the four cards Patrick changed on January 1, 2027 ----------------
+// a Dig with these cards in play, facing a Gauntlet Monster (8 damage, or `dmg`), not yet rolled
+function facing(ongoing, o = {}) {
+  const make = n => Object.assign({}, named(n), { uid: cardN++ }), st = Dig.start(CARDS, [], { seed: 1, dice: o.dice }); st.ongoing.push(...ongoing.map(make)); st.survived = o.survived || 0; st.discard.push(...(o.discard || []).map(make));
+  st.mine = [{ id: 'BONUS', name: 'Gauntlet Monster', type: 'Monster', number: null, deck: '', count: 1, text: '', bonus: true, uid: cardN++, damageNow: o.dmg || 8 }]; Dig.dig(st);
+  return { st, make, risk: n => Dig.useAction(st, st.ongoing.find(c => c.name === n)), may: () => Dig.actions(st).map(a => a.card.name) };
+}
+test('Depth Gauge stops at +3 and Flywheel at +2', () => {
+  for (const [survived, plus] of [[2, 0], [3, 1], [9, 3], [30, 3]]) { const { st } = facing(['Depth Gauge'], { survived, dice: [1] }); Dig.roll(st); assert.equal(st.fight.result, 1 + plus, survived + ' Monsters'); assert.equal(Dig.dynamic(st, named('Depth Gauge')), `+${plus} to your rolls`); }
+  for (const [n, plus] of [[0, 0], [1, 1], [2, 2], [5, 2]]) { const { st } = facing(['Flywheel'], { discard: Array(n).fill('Iron Vein'), dice: [1] }); Dig.roll(st); assert.equal(st.fight.result, 1 + plus, n + ' cards'); }
+});
+test('Giant Slayer and Monster Scope: before a roll you may take the bonus, and a die of their own says whether they stay', () => {
+  for (const [name, plus, from] of [['Giant Slayer', 3, 6], ['Monster Scope', 2, 5]]) {
+    assert.deepEqual(facing([name], { dmg: from - 1 }).may(), [], name + ' waits for a Monster with ' + from + ' damage'); assert.deepEqual(facing([name], { dmg: from }).may(), [name]);
+    const idle = facing([name], { dice: [4] }); Dig.roll(idle.st); assert.equal(idle.st.fight.result, 4, 'nothing unless you use it'); assert.deepEqual(idle.may(), [], 'and not after the roll');
+    for (const [die, stays] of [[1, false], [5, false], [6, true], [10, true]]) {
+      const q = facing([name], { dice: [die, 4, 7] }); q.st.reroll = 1; assert.ok(q.risk(name));
+      assert.equal(q.st.ongoing.length, stays ? 1 : 0, name + ' on a ' + die); assert.equal(q.st.discard.some(c => c.name === name), !stays); assert.deepEqual(q.may(), [], 'once for each roll');
+      const back = Dig.load(CARDS, JSON.parse(JSON.stringify(Dig.save(q.st)))); assert.deepEqual([back.fight.risk, back.fight.risked, back.fight.pre], [q.st.fight.risk, q.st.fight.risked, q.st.fight.pre], 'a save keeps it');
+      Dig.roll(q.st); assert.equal(q.st.fight.result, 4 + plus); Dig.reroll(q.st); assert.deepEqual(q.may(), stays ? [name] : [], 'an Extra Roll is a new roll'); Dig.roll(q.st); assert.equal(q.st.fight.result, 7, 'without the bonus');
+    }
+  }
+  const both = facing(['Giant Slayer', 'Monster Scope'], { dice: [6, 6, 1] }); both.risk('Giant Slayer'); both.risk('Monster Scope'); Dig.roll(both.st); assert.equal(both.st.fight.result, 6);
+});
+test('the risk of Giant Slayer at the table: the move, Undo with the same die, and the next Monster', () => {
+  let s = dig(toDig(5, true), { t: 'finalok' }); const st = () => Match.human(s.m).dig, c = Object.assign({}, named('Giant Slayer'), { uid: 9400001 });
+  Object.assign(st(), { mine: [], known: 0, ongoing: [c] }); s = dig(G.decode(JSON.parse(JSON.stringify(G.encode(s)))), { t: 'dig' });
+  assert.ok(TL.legalMoves(G, s, 0).some(m => m.args.t === 'act' && m.args.uid === c.uid));
+  const act = () => { s = dig(s, { t: 'act', uid: c.uid, pick: [] }); return JSON.stringify([st().fight.risk, st().ongoing.length]); }, one = act();
+  s = TL.apply(G, s, 0, { move: 'undo', args: { seat: 0 } }).state; assert.equal(st().ongoing.length, 1); assert.equal(st().fight.risk, undefined); assert.equal(st().fight.pre.plus, undefined); assert.equal(act(), one, 'the same die again');
+});
+test('the computer players use the risky cards against what could put them out, and not for nothing', () => {
+  const play = (o, p) => { const q = facing(['Giant Slayer'], o); if (o.heart) q.st.heart = o.heart; if (o.also) q.st.ongoing.push(...Array.from({ length: 9 }, () => q.make('Tune-Up'))); Dig.autoBattle(q.st, p); return q.st.discard.some(c => c.name === 'Giant Slayer'); };          // (its die is a 1, so it is gone when it was used)
+  assert.ok(play({ dice: [1, 9] })); assert.ok(play({ dmg: 6, heart: 7, dice: [1, 9] }));
+  assert.ok(!play({ dmg: 6, dice: [9, 9] }), 'a Monster that cannot hurt much'); assert.ok(!play({ dice: [1, 9], also: true }), 'a roll that cannot fail'); assert.ok(!play({ dice: [9, 9] }, { risk: false }));
+});
+test('Undo after a card used before the roll takes its bonus back too (Giant Juice, Big Swing)', () => {
+  for (const [n, k] of [['Giant Juice', 'plus'], ['Big Swing', 'double']]) {
+    let s = dig(toDig(5, true), { t: 'finalok' }); const st = () => Match.human(s.m).dig, c = Object.assign({}, named(n), { uid: 9400002 });
+    Object.assign(st(), { mine: [], known: 0, cons: [c] }); s = dig(G.decode(JSON.parse(JSON.stringify(G.encode(s)))), { t: 'dig' }); s = dig(s, { t: 'cons', uid: c.uid }); assert.ok(st().fight.pre[k]);
+    s = TL.apply(G, s, 0, { move: 'undo', args: { seat: 0 } }).state; assert.equal(st().cons.length, 1); assert.equal(st().fight.pre[k], undefined, n);
+  }
+});
