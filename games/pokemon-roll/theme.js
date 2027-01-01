@@ -252,7 +252,7 @@ const PokemonRollTheme = String.raw`
 .dxgrid { display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:100%; }
 .dxc { background:#0003;border-radius:10px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:112px;justify-content:center;color:#fff9; }
 .dxc.got { background:#fff2;color:#fff; }
-.dxc img { image-rendering:pixelated; } .dxc .sil > img { filter:brightness(0);opacity:.55; }
+.dxc img { image-rendering:pixelated; } .dxc.hint { background:#fff2;color:#fffc; } .dxc .sil > img { filter:brightness(0);opacity:.75; }
 .dxq { width:56px;height:56px;display:grid;place-items:center;font:900 30px system-ui;opacity:.35; }
 .dxc .no { font:700 11px system-ui;opacity:.7; }
 .dxc .b { font:800 12px system-ui;text-align:center; }
@@ -558,7 +558,7 @@ img { object-fit:contain; }
 .leadtalk .bubble { font-size:clamp(18px,3.1vw,28px);padding:18px 22px;border-radius:24px; }
 .leadtalk .bubble .who { font-size:clamp(22px,3.6vw,34px); }
 .leadtalk .gift { gap:14px;margin-top:10px; }
-.home { width:min(780px,calc(100vw - 24px));max-width:100%;box-sizing:border-box; } .homet { font:800 clamp(16px,2.6vw,23px)/1.25 system-ui;text-align:center;margin-bottom:8px; } .homes { display:flex;flex-wrap:wrap;gap:8px;justify-content:center; }
+.home { width:min(780px,calc(100vw - 24px));max-width:100%;box-sizing:border-box; } .homet { font:800 clamp(16px,2.6vw,23px)/1.25 system-ui;text-align:center;text-wrap:balance;margin-bottom:8px; } .homes { display:flex;flex-wrap:wrap;gap:8px;justify-content:center; }
 .why { display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer; } .whyq { flex:none;width:28px;height:28px;border-radius:50%;background:#fff;color:#14110f;display:grid;place-items:center;font:900 20px/1 Georgia,serif;text-shadow:none; }
 .homep.why { background:none;border:0;color:#fff;width:100%;padding:0; } .legat.why { background:linear-gradient(#37474f,#1c262b); }.legat .whyq { width:22px;height:22px;font-size:16px; } .newswhy { border:3px solid #14110f;border-radius:14px;padding:6px 16px;background:linear-gradient(#37474f,#1c262b);color:#fff;font:800 19px system-ui; } .homeat.lost { max-width:100%;box-sizing:border-box; } .homeat.lost .homec { flex-wrap:wrap; }
 .homeat { border:3px solid #14110f;border-radius:14px;padding:6px 10px 14px;color:#fff;text-align:center; } .homep { font:800 clamp(14px,2.1vw,19px) system-ui;text-shadow:0 1px 2px #000a; } .homec { display:flex;justify-content:center;gap:6px;margin-top:4px; }
