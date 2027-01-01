@@ -17,7 +17,7 @@
        beginner: { … }      dials that play like somebody's very first game, for `node tools/balance.js <game> --climb`: how often they beat each rival
      })
      Rivals.levels  [{ id, name }] weakest first          Rivals.styles          Rivals.list: the campaign
-     Rivals.bots((view, dials, moves, random, ctx) => move)      defineGame's bots: one chooser, for every level and every old one
+     Rivals.bots((view, dials, moves, random, ctx, seat) => move)      defineGame's bots: one chooser, for every level and every old one
      Rivals.dials(level, view or state)     those numbers: the level's, then the style's, then the rival's own
      Rivals.setup(s, o)   in the game's setup: s.camp in a campaign game; else s.style, in a game with styles: the one chosen (o.options.style), or drawn once for the game from its seed
      Rivals.rival(s)      the campaign's entry that this game is against, or undefined
@@ -55,7 +55,7 @@
     const ids = [...new Set(LEVELS.map(l => l.id).concat(Object.keys(old)))];
     const R = {
       levels, styles, list, middle, beginner: o.beginner, rival, level, style: styleOf, dials, label,
-      bots: choose => Object.fromEntries(ids.map(id => [id, (v, seat, moves, random, ctx) => choose(v, dials(id, v), moves, random, ctx)]).concat(o.beginner ? [['beginner', (v, seat, moves, random, ctx) => choose(v, o.beginner, moves, random, ctx)]] : [])),
+      bots: choose => Object.fromEntries(ids.map(id => [id, (v, seat, moves, random, ctx) => choose(v, dials(id, v), moves, random, ctx, seat)]).concat(o.beginner ? [['beginner', (v, seat, moves, random, ctx) => choose(v, o.beginner, moves, random, ctx, seat)]] : [])),
       setup(s, opts) {
         const camp = TL.campaign.at(list, opts.level), x = (opts.options || {}).style; if (camp !== undefined) s.camp = camp;
         else if (styles.length) s.style = (style(x) || styles[Math.floor(TL.random({ rng: TL.seedFrom('style:' + opts.seed) }).next() * styles.length)]).id;

@@ -15,17 +15,19 @@ const GAME_DATA = {
   health: 42,          // "equal to the number of cards per player"
   secs: [30, 60, 90], normalSecs: 60,
   damage: { sword: 1, fireball: 1, shield: 1 }, heal: 2,          // for each one that is left over
-  // the computer wizards: how much of the grid each remembers, and how much of it wrongly
   // The campaign (Patrick, December 31, 2026): five wizards, one after another; beat one outright to meet the next.
-  // An id never changes: it is in people's progress. level: which of the three it counts as; ai: how well it plays.
+  // An id never changes: it is in people's progress. level: which of the library's five it is (engine/modules/rivals.js: their names
+  // stand there); ai: how well it plays, in a custom game too: how much of the grid it remembers (knows) and how much of it wrongly (wrong).
   // grid: so many rows and columns; secs: to memorise them; health: what both start with, so that a small grid is a short game and the last one is not a long one
   campaign: [
-    { id: 'apprentice', name: 'Fizzle', what: 'Forgets nearly everything', level: 'easy', grid: 3, secs: 30, health: 10, ai: { knows: .3, wrong: .15 } },
-    { id: 'student', name: 'Wanda', what: 'Studied last night', level: 'easy', grid: 4, secs: 45, health: 20, ai: { knows: .42, wrong: .08 } },
-    { id: 'duellist', name: 'Merrick', what: 'Never backs down', level: 'medium', grid: 5, secs: 60, health: 42, ai: { knows: .44, wrong: .07 } },
-    { id: 'sage', name: 'Orla', what: 'Remembers most of it', level: 'medium', grid: 5, secs: 60, health: 36, ai: { knows: .62, wrong: .05 } },
-    { id: 'archmage', name: 'The Archmage', what: 'Hardly forgets a card', level: 'hard', grid: 5, secs: 60, health: 25, ai: { knows: .7, wrong: .03 } },
+    { id: 'apprentice', name: 'Fizzle', what: 'Forgets nearly everything', level: 'casual', grid: 3, secs: 30, health: 10, ai: { knows: .3, wrong: .15 } },
+    { id: 'student', name: 'Wanda', what: 'Studied last night', level: 'capable', grid: 4, secs: 45, health: 20, ai: { knows: .5, wrong: .08 } },
+    { id: 'duellist', name: 'Merrick', what: 'Never backs down', level: 'skilled', grid: 5, secs: 60, health: 42, ai: { knows: .42, wrong: .08 } },
+    { id: 'sage', name: 'Orla', what: 'Remembers most of it', level: 'expert', grid: 5, secs: 60, health: 36, ai: { knows: .47, wrong: .06 } },
+    { id: 'archmage', name: 'The Archmage', what: 'Hardly forgets a card', level: 'master', grid: 5, secs: 60, health: 25, ai: { knows: .7, wrong: .03 } },
   ],
-  minds: { easy: { knows: .4, wrong: .08 }, medium: { knows: .62, wrong: .05 }, hard: { knows: .85, wrong: .02 } },
+  beginner: { cards: 10, wrong: .04 },          // somebody's first games, for `node tools/balance.js flip-wizard --climb`: ten cards of any grid stay in their head
+  // the three levels there were until January 1, 2027, in people's saves: each became the one about as strong
+  oldLevels: { easy: 'skilled', medium: 'expert' },
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = GAME_DATA;

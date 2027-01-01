@@ -1,5 +1,6 @@
 # Changelog
 
+- **Flip Wizard (Patrick, Jan 1):** the five wizards are the library's five levels now, with more even steps: Wanda remembers a little more, Merrick a little less and Orla a good deal less. Custom game offers the same five in place of Easy, Medium and Hard. The other wizard's picture stands in their box, and a tap on it says who they are.
 - **Blockzilla (Patrick, Jan 1):** the five monsters are the library's five levels now, and each one is a small step up from the one before. Chomper, Stompy and Rumbles go easier on newcomers; Nibbles and Blockzilla play as they did. Custom game offers the same five in place of Easy, Medium and Hard, and a tap on a monster beside its name tells you about it.
 - **Pokémon Roll! (Patrick, Jan 1):** Lance's legendary no longer gets a page of its own. The victory page lights it up among his other Pokémon: "Legendary!" Its place is there too if you know it.
 - **Pokémon Roll! (Patrick, Jan 1):** you learn where a Pokémon lives by meeting it there, or when a legendary is spotted there. Beating a trainer no longer fills that in: the victory page shows which of their Pokémon you know where to find, and which you don't, with a "?" that says why. Bill, the Fighting Dojo, Lance's legendary and the list of legendaries in the wild follow the same rule. What your Pokédex already knows stays.

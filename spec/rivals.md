@@ -4,7 +4,7 @@ Who a person plays against when it is the computer: five levels with the same na
 
 Code: `engine/modules/rivals.js` (`TL.rivals`, no page) and `engine/scene-rivals.js` (what is on the screen). Their top comments list every call. The campaign's progress is `TL.campaign`'s, as before (`spec/table.md`). The example is `games/one-more`.
 
-**On it now:** One More…, Torn Treasure, Blockzilla. The others keep Easy, Medium and Hard, or their own, until each is moved; nothing changes for them.
+**On it now:** One More…, Torn Treasure, Blockzilla, Flip Wizard. The others keep Easy, Medium and Hard, or their own, until each is moved; nothing changes for them.
 
 ## The five levels
 
@@ -26,7 +26,7 @@ const Rivals = TL.rivals.make({ campaign: D.campaign, dials: D.dials, styles: D.
 
 - **Dials** are the game's own numbers for how well its one best player plays (how much it remembers, how far ahead it looks, how often it judges right), in `data.js`. A level takes them from `dials[id]`, or from the `ai` of the rival at that level, so a campaign that has `ai` in each entry needs no `dials`. The top level is the best player as it is.
 - **`defineGame`**: `...Rivals.game` and `bots: Rivals.bots((view, dials, moves, random) => move)`. `botWait` asks for the same numbers: `Rivals.dials(level, s)`.
-- **`setup`**: `Rivals.setup(s, o)` writes `s.camp` (a campaign game) or `s.style`. The chooser reads only `dials`, never the level's id.
+- **`setup`**: `Rivals.setup(s, o)` writes `s.camp` (a campaign game) or `s.style`. The chooser reads only `dials`, never the level's id. Where everybody acts at once it needs its own seat, too, the last thing it is given: `(view, dials, moves, random, ctx, seat)`.
 - **A level can be another game, not only another opponent**: its entry in the campaign holds whatever differs (a board, a size, a rule), and `setup` reads it from `Rivals.rival(s)`, as Blockzilla's boards and Flip Wizard's grids do from their lists.
 - **Styles** are for a game where going wrong in different ways can be felt and hardly changes how hard the level is. Leave them out otherwise: then nothing about styles shows.
 
@@ -62,7 +62,8 @@ Put the picture where a touch does nothing yet: in One More… a touch on a pile
 - A gold for beating Hard keeps its id and goes on counting: `beatHard` knows `master`. Its words must not name the level.
 - `help` is put together when the game loads: write it with `TL.rivals.name`, not with a name.
 - `viewFor` must let `camp` and `style` through, or the table cannot say who it is.
-- A game with more computer players than one has a picture at each seat; `t.opponent(seat)` takes the seat's own name.
+- A game with more computer players than one has a picture at each seat; `t.opponent(seat)` takes the seat's own name, and the line on the card is that of the rival with that name, if there is one.
+- A game that runs by the clock: `sheets.rival` of its own, with `stops: true` (Flip Wizard).
 - A rematch goes by who sat where, by name: with rivals' names, another rival is another opponent.
 - Class names: `.t-face` is a side of a card. The picture is `.t-who`.
 - A game with its computer players inside its own rules (`tests/balance.js`) has no `--climb` until they are the engine's `bots`.

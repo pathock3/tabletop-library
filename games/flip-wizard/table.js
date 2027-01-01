@@ -4,7 +4,7 @@
    Sizes and colours: theme.js. The symbols are drawn in pieces.js.
    ===================================================================== */
 const FlipWizardTable = (() => {
-  const D = GAME_DATA, E = FlipRules, P = FlipWizardPieces, Y = D.symbols, LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']];
+  const D = GAME_DATA, E = FlipRules, P = FlipWizardPieces, Y = D.symbols, { Rivals } = FlipBots, RIVALS = () => Rivals.levels.map((l, i) => [l.id, D.campaign[i].name, { note: l.name }]);
   const says = (n, you, they) => (n === 'You' ? 'You ' + you : n + ' ' + they), other = t => 1 - t.me, face = t => !!(t.view.cfg && t.mine.length > 1);
   const mark = (t, id, look, two) => t.art('symbol', [id, !!two], look);
 
@@ -24,7 +24,7 @@ const FlipWizardTable = (() => {
   // ---------------- what stands around it ----------------
   function health(t, seat) {
     const v = t.view, h = v.hp[seat], d = v.report ? v.report.change[seat] : 0;
-    return t.col([t.row([t.text(`**${t.names[seat]}**`, 'who'), d ? t.text((d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? 'up' : 'hurt') : null, t.count(Math.max(h, h), { key: 'hp-' + seat, down: true, look: 'hp', step: 60 })], 'line'), t.gauge(h / E.health(v), { colour: h > E.health(v) / 2 ? '#5fd68a' : h > E.health(v) / 4 ? '#f2b63c' : '#ef5a4a' })], { look: 'health' + (seat ? ' day' : ' nite'), key: 'health-' + seat });
+    return t.col([t.row([t.text(`**${t.names[seat]}**`, 'who'), d ? t.text((d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? 'up' : 'hurt') : null, t.count(Math.max(h, h), { key: 'hp-' + seat, down: true, look: 'hp', step: 60 })], 'line'), t.gauge(h / E.health(v), { colour: h > E.health(v) / 2 ? '#5fd68a' : h > E.health(v) / 4 ? '#f2b63c' : '#ef5a4a' }), t.face(seat, 'pic')], { look: 'health' + (seat ? ' day' : ' nite') + (t.opponent(seat) ? ' met' : ''), key: 'health-' + seat });
   }
   // the four symbols: which one you are matching and which are over. With the variant 'arrows' in the order they come, and which way
   const symbols = t => { const v = t.view, me = t.me; return t.row(E.SYMBOLS.map(k => t.col([mark(t, k, 'sym')], { look: 'pair' + (v.type[me] === k && !v.done[me] ? ' now' : v.shut[me].includes(k) ? ' gone' : ''), key: 'sym-' + k, label: Y[k].name + (v.type[me] === k ? ', now' : v.shut[me].includes(k) ? ', over' : '') })), 'pairs'); };
@@ -73,8 +73,8 @@ const FlipWizardTable = (() => {
   }
 
   // ---------------- the main menu ----------------
-  function choices(t) { const k = t.keep('choices', {}) || {}; return Object.assign({ who: k.who === 'two' ? 'two' : 'one', level: LEVELS.some(([id]) => id === k.level) ? k.level : 'medium' }, { secs: E.clean(k).secs, keep: E.clean(k).keep }); }
-  const people = c => (c.who === 'two' ? [{ kind: 'human', name: 'Night' }, { kind: 'human', name: 'Day' }] : [{ kind: 'human', name: 'You' }, { kind: 'bot', level: c.level, name: 'Wizard' }]);
+  function choices(t) { const k = t.keep('choices', {}) || {}; return Object.assign({ who: k.who === 'two' ? 'two' : 'one', level: Rivals.level(k.level) }, { secs: E.clean(k).secs, keep: E.clean(k).keep }); }
+  const people = c => (c.who === 'two' ? [{ kind: 'human', name: 'Night' }, { kind: 'human', name: 'Day' }] : [{ kind: 'human', name: 'You' }, Rivals.start(c.level).players[1]]);
   const against = L => TL.campaign.start(L);
   const start = t => (t.view && D.campaign[t.view.camp] ? against(D.campaign[t.view.camp]) : custom(t));          // (the same game again: this wizard, or the custom game)
   const custom = t => { const c = choices(t); return { players: people(c), split: c.who === 'two', options: { secs: c.secs, keep: c.keep } }; };
@@ -97,7 +97,7 @@ const FlipWizardTable = (() => {
       t.head('Custom game'),
       t.col([
         t.choice(c.who, [['one', 'Against the computer'], ['two', 'Two people, face to face']], who => set({ who })),
-        c.who === 'one' ? t.choice(c.level, LEVELS, level => set({ level })) : null,
+        c.who === 'one' ? t.choice(c.level, RIVALS(), level => set({ level }), 'rivals') : null,
         t.text('Time to memorise', 'label'), t.choice(c.secs, D.secs.map(n => [n, n + ' seconds']), secs => set({ secs })),
         t.text('Handicap: whoever wins starts the next game with less health', 'label'), t.choice(c.keep, [[true, 'On'], [false, 'Off']], keep => set({ keep })),
         t.button('Play', { look: 'big go', go: custom(t), confirm: t.again() }),
@@ -119,7 +119,9 @@ ${ways ? '- **The arrow**: each symbol has one. Finish one row or column before 
 - **Doubles** count as two.
 - **A new round**: shuffle everything and go again. You both start with ${v ? E.health(v) : D.health} health.
 - **Each deck** has ${D.symbols.sword.cards + D.symbols.sword.doubles} sword cards, ${D.symbols.fireball.cards + D.symbols.fireball.doubles} fireballs, ${D.symbols.shield.cards + D.symbols.shield.doubles} shields and ${D.symbols.force.cards + D.symbols.force.doubles} force fields.`;
-  const sheets = { how: t => ({ stops: true, kids: [t.page(t.view && t.view.cfg ? how(t.view, E.arrows(t.view)) : how(null, t.variant('arrows'))), t.button('Got it', { look: 'go', close: true })] }) };
+  // (the card about the other wizard: the time stands still while you read it)
+  const rival = (t, seat) => Object.assign({}, TL.scene.rivals.card(t, seat, { rivals: about }), { stops: true }), about = { art: (t, who) => t.art('wizard', HATS[who.index]), look: 'about' };
+  const sheets = { rival, how: t => ({ stops: true, kids: [t.page(t.view && t.view.cfg ? how(t.view, E.arrows(t.view)) : how(null, t.variant('arrows'))), t.button('Got it', { look: 'go', close: true })] }) };
   const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { go: start(t), confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
 
   function cover() {
@@ -130,7 +132,7 @@ ${ways ? '- **The arrow**: each symbol has one. Finish one row or column before 
 
   return {
     versus: { now: true, start: t => { const c = choices(t); return { players: people(Object.assign({}, c, { who: 'one' })), options: { secs: c.secs, keep: c.keep } }; } },          // (Play online: a friend is the other wizard)
-    css: typeof FlipWizardTheme === 'string' ? FlipWizardTheme : '', art: { symbol: P.symbol, pointer: P.pointer, cover, wizard }, screen, front, sheets, menu,
+    css: typeof FlipWizardTheme === 'string' ? FlipWizardTheme : '', art: { symbol: P.symbol, pointer: P.pointer, cover, wizard }, screen, front, sheets, menu, rivals: about,
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
     vars: { page: 'home', hid: {}, clock: 0, round: 0, step: '', wait: 0 }, cover: () => false,
     // the minute: on every device; the one that drives the game ends it. How far it had run is kept, for a page that is opened again
