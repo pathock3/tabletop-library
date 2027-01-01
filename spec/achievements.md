@@ -44,7 +44,7 @@ An `id` never changes. A goal that is dropped leaves its entry behind and holds 
 | One | Memorize Pi (all ten rows), Pokémon Roll! (beat the game on the middle level or harder; everything but the shinies is platinum) |
 | None yet, and no button for them | Shadow Academy, Triathlon (`define('<id>', [])`) |
 
-**Platinum and extra ones of their own**: every game but Dig Dig BOOM! and This Means WAR!, where platinum is still a placeholder (Pokémon Roll! has 44 and the 8 shinies). All but Pokémon Roll!'s are ideas of Claude's that Patrick had built on January 1, 2027 ("just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there"): change them when he says so, and never a rule of a game for one. Each game's `NOTES.md` says how often a good player reaches them.
+**Platinum and extra ones of their own**: every one of these games (Pokémon Roll! has 44 and the 8 shinies); nowhere is platinum a placeholder any more. All but Pokémon Roll!'s are ideas of Claude's that Patrick had built on January 1, 2027 ("just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there"): change them when he says so, and never a rule of a game for one. Each game's `NOTES.md` says how often a good player reaches them.
 
 The shelf a game stands on changes nothing here: a work in progress with achievements has its button, its notes and its gold box like any other (Patrick, December 31, 2026). Only the library's two goals leave it out.
 

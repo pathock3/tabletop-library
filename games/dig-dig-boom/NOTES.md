@@ -190,6 +190,17 @@ Its world: dirt, rock and tools. A Monster comes up lower the more damage it doe
 
 - **Play online** (Patrick, December 27, 2026) is under New game: the two-player game, each on their own device. There each seat has the whole screen, laid out as against the computer, and no name in the corner.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **The Crown is yours**: win a game against the AI opponents, of whom one is always Hard. The two-player game and Playtest do not count. When the best game kept on the device was won, it is given on the main menu. Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **The Crown is yours**: win a game against the AI opponents, of whom one is always on Master. When the best game kept on the device was won, it is given on the main menu. Suggested by Claude; he said "Yes, go ahead and build the rest now." Platinum and the extra one are Claude's ideas too; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there." The two-player game and Playtest count for none of them.
+
+| | What | How often in one game, for the computer on Master and on Skilled (70 and 45 games, with the cards as they are since January 1, 2027) |
+|---|---|---|
+| Off the chart | survive 10 Monsters in one Dig, in any round, also when it ends in a BOOM | 1 in 4, 1 in 8 |
+| Steady hands | win after banking in rounds 1 to 3 | 1 in 3, 1 in 5 |
+| Bare hands | bank 6 Monsters or more with an empty Starter Kit (also in round 1, when you hardly have a card) | 4 in 10 games when you never take a Kit, 1 in 40 otherwise. 5 Monsters, the first idea, came 6 times in 10 |
+| Who's a good boy? | your Pet (it defeats a Monster at 9 or more) defeats 4 Monsters in one Dig | 1 in 3, 1 in 3 |
+| Menagerie | use 12 of the 31 animals of the Booster Packs (the Power cards) in battle, over all games | 1 to 2 animals a game, so about ten games. 20, the first idea, would take over twenty |
+| Back from the boom (extra) | BOOM in two of the first three rounds, and still win | 1 in 35 |
+
+Which cards were used comes from the Dig's own log (an entry with `card`), so Undo takes them out again. In `achievements.js`; how: `spec/achievements.md`.

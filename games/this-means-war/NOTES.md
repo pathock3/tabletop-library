@@ -109,6 +109,20 @@ Its world: boots, drums and canvas, in single hits. The computer's moves come fr
 - **Play online** (Patrick, December 27, 2026: "it should let you start an online game, then each player chooses their faction") is on the main menu. The host sends the link; then each player chooses a faction on their own device (`picking` in `game.js`). The host plays Red, who starts, as in Pass and Play.
 - Settled here, since he didn't say: neither sees the other's faction until both have chosen, a choice stands, and both may choose the same one (as in Pass and Play).
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (Patrick, December 31, 2026; platinum January 1, 2027)
 
-**Gold is the whole campaign** (January 1, 2027): one for winning as each faction on Skilled or harder (a custom game counts too), War hero for a win on Master, and The war is over for every step of the campaign. War hero was the only one before ("just beating the computer on hard difficulty one time"); who had it keeps it, and the gold box waits for the rest, by his rule for a raised gold. A war nobody wins does not count. The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+**Gold is the whole campaign** (January 1, 2027): one for winning as each faction on Skilled or harder (a custom game counts too), War hero for a win on Master, and The war is over for every step of the campaign. War hero was the only one before ("just beating the computer on hard difficulty one time"); who had it keeps it, and the gold box waits for the rest, by his rule for a raised gold. A war nobody wins does not count. Platinum is Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often in one war, for a player as good as Skilled (700 wars) |
+|---|---|---|
+| Old school | win as Basic, without abilities, against a faction on Skilled or harder | 4 in 10 |
+| Lightning war | capture the flag by your fourth turn on Skilled or harder (running them out of cards does not count) | 1 in 10; by the fifth, 1 in 4 |
+| Not a scratch | win on Skilled or harder with an empty Fallen pile | 1 in 8 |
+| The turn of the tide | the Fellowship: win a battle with Gandalf the White still standing | 1 in 6 |
+| One Ring to rule them | Mordor: The One Ring defeats a Leader | 1 in 4 |
+| Mind over matter | the Benders: a card that Gulldune captured defeats another one | 1 in 26 when nobody tries for it |
+| Mother of Dragons | Game of Thrones: draw all three dragons in one war | 6 in 10 |
+| Outwit | Survivor: guess the face-down card right with Yul Kwon | 1 in 5 |
+| Mega Evolution | Pokémon: Gengar defeats a card after Mega Evolving | 1 in 5 |
+
+The signature moves count against any computer, won or lost; a faction that joins can get one of its own (`move` and `watch` in `achievements.js`). How: `spec/achievements.md`.

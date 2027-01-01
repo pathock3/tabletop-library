@@ -174,3 +174,51 @@ test('Memorize Pi: 50 and 100 digits in one Gauntlet, also from before', () => {
   assert.deepEqual(play(world(id), 50, 'stop'), ['run-50']); assert.deepEqual([play(world(id), 50, 'miss'), play(world(id), 60), play(world(id), 49, 'stop')], [[], [], []]); assert.deepEqual(play(world(id), 51, 'miss'), ['run-50']); assert.deepEqual(play(world(id), 100, 'finish'), ['run-50', 'run-100']); assert.deepEqual(play(world(id), 100, 'miss'), ['run-50'], 'the last one was wrong');
   W.TL.store(id).setJSON('look-progress', { rows: [], best: 64 }); assert.deepEqual(plain(W.TL.achievements.before(id).map(r => r.goal.id)), ['run-50']);
 });
+
+test('Dig Dig BOOM!: how a game was won, and what a Dig was like', () => {
+  const id = 'dig-dig-boom', at = (h, run, result = { human: true }, mode = 'match') => got(world(id), { mode, m: { result, runs: { me: Object.assign({ history: h.map(k => ({ kind: k })), kit: [{}] }, run) } } }, { over: false, winners: [], players: [ME] }), B = 'bank', X = 'boom', dig = (d, kit = [{}]) => at([], { kit, dig: Object.assign({ survived: 1, line: [], log: [], over: null }, d) }, null);
+  assert.deepEqual(at([B, B, B, X]), ['crown', 'steady']); assert.deepEqual(at([B, X, B, B]), ['crown']); assert.deepEqual(at([X, B, X, B]), ['crown', 'back-from-boom']); assert.deepEqual([at([B, B, B, X], {}, { human: false }), at([B, B, B, X], {}, { winner: 'p1' }, 'duel')], [[], []]);
+  assert.deepEqual(dig({ survived: 10 }), ['ten-monsters']); assert.deepEqual(dig({ survived: 9 }), []); const out = (n, kind, kit) => dig({ survived: n, over: { kind } }, kit); assert.deepEqual(out(6, B, []), ['bare-hands']); assert.deepEqual([out(5, B, []), out(6, X, []), out(6, B), dig({ survived: 6 }, [])], [[], [], [], []]);
+  const use = (...u) => u.map(card => ({ card, kind: 'roll' })).concat({ kind: 'sys' }), pet = { uid: 7 }; assert.deepEqual(dig({ pet, log: use(7, 3, 7, 7, 7) }), ['good-boy']); assert.deepEqual(dig({ pet, log: use(7, 3, 7, 7) }), []);
+  const W = world(id), D = require('vm').runInContext('DDB', W.box), animals = plain(D.cards).filter(c => c.type === 'Power' && c.deck === 'Booster' && c.name !== 'Junk Golem').map(c => c.id); assert.equal(animals.length, 31); const goal = W.TL.achievements.list(id).find(g => g.id === 'menagerie'); assert.equal(goal.of, 12); for (const n of ['Prickly Porcupine', 'Nurse Newt', 'Good Boy']) assert.ok(goal.text.includes(n) && D.cards.some(c => c.name === n && c.type === 'Power'), n);
+  const play = (ids, used) => got(W, { mode: 'match', m: { runs: { me: { history: [], kit: [], dig: { survived: 1, over: null, log: use(...used), line: [{ pet: true, card: { id: 'ON-01', type: 'Power', uid: 1 } }].concat(ids.map((c, i) => ({ card: { id: c, type: 'Power', uid: 10 + i } }))) } } } } }, { over: false, winners: [], players: [ME] }), n = () => W.TL.achievements.list(id).find(g => g.id === 'menagerie').has;
+  play(['ON-70'], [10]); assert.equal(n() || 0, 0, 'the Junk Golem is no animal'); play(animals.slice(0, 5), [1, 10, 11]); assert.equal(n(), 2, 'in play is not used, and the Pet is no Booster animal'); play(animals.slice(0, 11), Array.from({ length: 11 }, (_, i) => 10 + i)); assert.equal(n(), 11); assert.deepEqual(play(animals.slice(20, 21), [10]), ['menagerie']);
+});
+
+test('Dig Dig BOOM!: a real Dig says which cards were used: the Pet defeats a Monster each time, and Undo takes it back', () => {
+  const W = world('dig-dig-boom'), { TL, G } = W, run = n => require('vm').runInContext(n, W.box), M = run('Match'), human = s => M.human(s.m), random = TL.random({ rng: 5 }); let pets = 0, others = 0, undone = 0;
+  for (let seed = 1; seed <= 8; seed++) {
+    let s = TL.newGame(G, { seats: 1, seed, players: [ME] }), n = 0;
+    for (; n < 160 && human(s).round < 3; n++) {
+      const d = human(s).dig, all = TL.legalMoves(G, s, 0), list = all.filter(m => !/^(bank|ff|all|gplus|gminus|gspend)$/.test((m.args || {}).t)); if (!list.length) break; const f = d && d.fight, pet = f && d.line.find(e => e.pet), mv = (pet && list.find(m => (m.args || {}).t === 'trig' && String(m.args.uid) === String(pet.card.uid))) || random.pick(list), mine = d && d.pet ? d.log.filter(l => l.card === d.pet.uid).length : 0, r = TL.apply(G, s, 0, JSON.parse(JSON.stringify({ move: mv.move, args: mv.args || {} }))); if (!r.ok) continue;
+      if (pet && (mv.args || {}).t === 'trig' && String(mv.args.uid) === String(pet.card.uid)) { const e = human(r.state).dig; assert.equal(e.log.filter(l => l.card === e.pet.uid).length, mine + 1); assert.ok(!e.fight || e.fight.defeat, 'that Monster is done for'); pets++; const u = G.undo.move(r.state, 0); if (u) { const b = TL.apply(G, r.state, 0, u); if (b.ok) { assert.equal(human(b.state).dig.log.filter(l => l.card === e.pet.uid).length, mine); undone++; } } }
+      else if ((mv.args || {}).t === 'trig') others++; s = r.state;
+    }
+  }
+  assert.ok(pets > 2 && undone > 0, [pets, undone, others].join());
+});
+
+test('This Means WAR!: three ways to win', () => {
+  const id = 'this-means-war', war = (g, more) => got(world(id), { mode: 'ai', human: 1, rival: true, g: Object.assign({ step: 'over', winner: 1, turns: 30, fac: ['mordor', 'pokemon'], reveals: [], fallen: [[], [{}]], dragons: [[], []], outcomes: [], units: [] }, g) }, more).filter(x => !/^(as|hard|move)/.test(x));
+  assert.deepEqual(war({}), []); assert.deepEqual(war({ fac: ['mordor', 'basic'] }), ['old-school']); assert.deepEqual([war({ fac: ['basic', 'basic'] }), war({ fac: ['mordor', 'basic'] }, { winners: [1] }), war({ fac: ['mordor', 'basic'] }, { players: [ME, bot('capable')] })], [[], [], []]);
+  assert.deepEqual(war({ fallen: [[{}], []] }), ['no-scratch']); const flag = (turns, by = 1, f = true) => war({ turns, reveals: [{ by: 0, flag: false }, { by, flag: f }] }); assert.deepEqual(flag(7), ['lightning'], 'you start, so your turns are 1, 3, 5 and 7'); assert.deepEqual([flag(9), flag(5, 0), flag(5, 1, false)], [[], [], []]);
+});
+
+test('This Means WAR!: the signature moves, over whole wars against what the rules say happened', () => {
+  const id = 'this-means-war', W = world(id), { TL, G } = W, run = n => require('vm').runInContext(n, W.box), E = run('Engine'), B = run('Bots'), seen = {}, said = {}; const goals = TL.achievements.list(id).filter(g => g.id.startsWith('move-')).map(g => g.id.slice(5)); assert.deepEqual(plain(goals).sort(), plain(E.offered.filter(f => !f.basic).map(f => f.id)).sort(), 'one for each faction');
+  for (let seed = 1; seed <= 60; seed++) {
+    const random = TL.random({ rng: TL.seedFrom(seed) }), fac = random.shuffle(goals.slice()).slice(0, 2), g = E.createGame({ first: 1, factions: fac, seed }), s = { g, mode: 'ai', human: 1, rival: true }, memo = {}, mine = {};
+    for (let n = 0; n < 6000 && g.step !== 'over'; n++) {
+      const p = E.actor(g); if (p === null) break; const a = Object.assign({ by: p }, B.nextAction(E.viewFor(g, p), () => random.next(), 'skilled')), was = plain({ g: { outcomes: g.outcomes, battle: g.battle } }), note = g.battle && g.battle.notes ? g.battle.notes.length : 0; if (!E.apply(g, a).ok) break;
+      TL.achievements.watch(id, memo, s, was, { move: 'act', args: { a }, seat: p === 1 ? 0 : 1 });
+      if (fac[p] === 'survivor' && a.type === 'guess' && was.g.battle.played[1 - p].type === a.role) mine['survivor' + p] = true; for (const q of [0, 1]) if (fac[q] === 'got' && g.dragons[q].length === 3) mine['got' + q] = true;
+    }
+    for (const k of ['survivor', 'got']) for (const p of [0, 1]) assert.equal(!!memo['move-' + k + p], !!mine[k + p], k); for (const k of Object.keys(memo)) { const p = +k.slice(-1), f = k.slice(5, -1); assert.equal(fac[p], f); seen[f] = (seen[f] || 0) + 1; }
+    const r = got(world(id), s, { over: false, winners: [], memo }).filter(x => /^move/.test(x)); assert.deepEqual(r, memo['move-' + fac[1] + 1] ? ['move-' + fac[1]] : [], 'yours, not theirs');
+  }
+  for (const f of goals) if (f !== 'benders') assert.ok(seen[f] > 1, f + ' ' + JSON.stringify(seen));
+  // (the Benders' is rare when nobody tries for it: made here)
+  const round = (owner, dies, fac = 'benders', type = 'warrior', more) => { const memo = {}; TL.achievements.watch(id, memo, { g: { fac: ['mordor', fac], outcomes: [], units: [], dragons: [[], []], battle: Object.assign({ stage: 'result', dies, played: [{ id: 'x', type: 'leader', owner: 0 }, { id: 'y', type, owner }], used: [{}, {}], mod: {} }, more) } }, { g: { outcomes: [], battle: { stage: 'second' } } }, {}); return Object.keys(memo).join(); };
+  assert.equal(round(0, [true, false]), 'move-benders1'); assert.deepEqual([round(1, [true, false]), round(0, [true, true]), round(0, [false, false])], ['', '', '']);
+  assert.equal(round(1, [true, false], 'mordor', 'assassin'), 'move-mordor1'); assert.equal(round(1, [true, false], 'pokemon', 'assassin', { used: [{}, { mega: true }], mod: { y: 4 } }), 'move-pokemon1'); assert.equal(round(1, [true, false], 'pokemon', 'assassin'), '');
+});
