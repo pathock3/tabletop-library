@@ -11,12 +11,11 @@ Patrick read all 101 out of the box on January 1, 2027 ("we just sat down one da
 - **From his journal**: the lengths 10/30/20, 15/45/30 and 20/60/40, for Sprint, Olympic and Ironman. "If you've already played 3 or 4 cards this leg": the card itself doesn't count. "Next card you play is double. Clarify that it's next turn." The one race that stands alone is "probably Olympic", and a circuit ends with an Ironman.
 - The journal has many ideas for cards and for other forms of the game (a board, drafting, everybody at once, Triathlon Go). None is built: ask him.
 
+**Settled by Patrick, January 1, 2027**, with the cards in hand: Feeling Good is 1 and 3 speed on the swim, 15 or 2 speed, 12 or 3 speed. Adrenaline is tier 2. Drink Lake Water is 3 and a speed / 1 / 1 ("I think it's an S, not a 5"). Triple Greed also lets you play one more card, or there would be nothing to triple. Two cards were named Speed Boost; "pick which one of the 2 feels more like Speed Boost and it keeps the name": 6/18/12 kept it, 5/15/10 is Pep Talk.
+
 **To ask Patrick** (built one way, easy to change):
 
-- **Triple Greed** says "triple any speed tokens received this turn". Played instead of a deck card it would do nothing, so you also play a deck card.
-- **Feeling Good**: on the swim 1 **and** 3 speed, on the bike and run distance **or** speed. Is the swim an "or" too?
-- **Adrenaline**: which tier? (In as 2.) **Drink Lake Water**: 3.5 / 1 / 1, and which tier? (In as 1.)
-- **Two cards named Speed Boost**, 6/18/12 and 5/15/10. Both are in.
+- **Drink Lake Water**: which tier? (In as 1.)
 - **Which races make up a circuit of 1 to 7, the nine random race cards, and the Half Ironman's length**: nowhere in his notes yet. The circuits and the race cards (×1 to ×5) are Claude's; no circuit has a Half Ironman.
 
 ## How it is built

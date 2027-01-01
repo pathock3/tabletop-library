@@ -83,6 +83,7 @@ test('Patrick\'s own cards: fatigue on one leg only, the first turn, the leader\
   same([[5, 0], [6, 1]].map(([d, leg]) => { const { p } = at('final-push', 0, p => { p.dist = d; }); return [p.leg === leg, p.dist]; }), [[true, 5], [true, 0]]);
   for (const [id, n] of [['in-the-zone', 3], ['momentum', 2]]) { assert.equal(at(id, 1, p => { p.legCards = n - 1; }).p.leg, 1); const { p } = at(id, 1, p => { p.legCards = n; p.slow = true; }); same([p.leg, p.legCards], [2, 0]); }
   { const g = table(), p = give(g, 'x-steady'); does(g, { type: 'play', card: 'x-steady#t0' }); assert.equal(p.legCards, 1); }
+  same([0, 1, 2].map(l => { const { p } = at('drink-lake-water', l); return [p.dist, p.speed]; }), [[3, 1], [1, 0], [1, 0]]);
   same([0, 1, 2].map(l => { const { p } = at('blitz', l); return p.fatigue; }), [1, 3, 4]);
   same([false, true].map(b => [1, 2].map(l => at('second-wind', l, (p, q) => { if (b) { q.leg = l; q.dist = 1; } }).p.dist)), [[1, 10], [1, 18]]); same([false, true].map(b => { const { p } = at('adrenaline', 0, (p, q) => { if (b) q.dist = 1; }); return [p.dist, p.fatigue]; }), [[2, 0], [4, 1]]);
   { const g = table(), p = give(g, 'slipstream'), q = g.players[g.order[1]], r = g.players[g.order[2]]; assert.equal(E.needsTarget(g, p, 'slipstream'), false, 'nobody has any'); q.speed = 2; r.speed = 1; does(g, { type: 'play', card: 'slipstream#t0', target: g.order[2] }); same([p.speed, q.speed, r.speed], [1, 2, 0]); }

@@ -56,7 +56,7 @@ const TRIATHLON_CARDS = {
     { id: 'rest', name: 'Rest', tier: 1, count: 1, dist: [0, 0, 0], text: 'Gain 1 speed.', fx: [{ do: 'speed', n: 1 }] },
     { id: 'butterfly', name: 'Butterfly', tier: 1, count: 1, dist: [5, 0, 0] },
     { id: 'see-the-finish-line', name: 'See the Finish Line', tier: 1, count: 1, dist: [0, 0, 8] },
-    { id: 'drink-lake-water', name: 'Drink Lake Water', tier: 1, count: 1, dist: [3.5, 1, 1] },          // (hard to read: 3.5 is his best guess, and he gave no level)
+    { id: 'drink-lake-water', name: 'Drink Lake Water', tier: 1, count: 1, dist: [3, 1, 1], text: 'Swim: gain 1 speed.', fx: [{ do: 'speed', n: 1, if: 'swim' }] },          // (he gave no level)
     { id: 'quick-finish', name: 'Quick Finish', tier: 1, count: 1, dist: [1, 1, 8], text: 'Run: gain 1 fatigue.', fx: [{ do: 'fatigue', n: 1, if: 'run' }] },
     { id: 'quick-start', name: 'Quick Start', tier: 1, count: 1, dist: [4, 1, 1], text: 'Swim: gain 1 fatigue.', fx: [{ do: 'fatigue', n: 1, if: 'swim' }] },
     { id: 'false-start', name: 'False Start', tier: 1, count: 1, dist: [4, 3, 2], text: 'Double this card if it is your first turn of the race.', fx: [{ do: 'double', if: 'first' }] },
@@ -75,7 +75,7 @@ const TRIATHLON_CARDS = {
     { id: 'adoring-fans', name: 'Adoring Fans', tier: 2, count: 1, dist: [3, 9, 6] },
     { id: 'power-nap', name: 'Power Nap', tier: 2, count: 1, dist: [0, 0, 0], text: 'Gain 2 speed.', fx: [{ do: 'speed', n: 2 }] },
     { id: 'conserve', name: 'Conserve', tier: 2, count: 1, dist: [1, 1, 1], text: 'Gain 2 speed.', fx: [{ do: 'speed', n: 2 }] },
-    { id: 'adrenaline', name: 'Adrenaline', tier: 2, count: 1, dist: [2, 6, 4], text: 'If you are not the leader, double this card and gain 1 fatigue.', fx: [{ do: 'double', if: 'behind' }, { do: 'fatigue', n: 1, if: 'behind' }] },          // (he gave no level)
+    { id: 'adrenaline', name: 'Adrenaline', tier: 2, count: 1, dist: [2, 6, 4], text: 'If you are not the leader, double this card and gain 1 fatigue.', fx: [{ do: 'double', if: 'behind' }, { do: 'fatigue', n: 1, if: 'behind' }] },
     { id: 'splash-zone', name: 'Splash Zone', mine: true, tier: 2, count: 1, dist: [2, 6, 4], text: 'Give a player 2 fatigue.', fx: [{ do: 'tire', n: 2 }] },
     { id: 'slipstream', name: 'Slipstream', mine: true, tier: 2, count: 1, dist: [2, 6, 4], text: 'Steal 1 speed from another player.', fx: [{ do: 'steal', n: 1 }] },
     { id: 'shake-it-off', name: 'Shake It Off', mine: true, tier: 2, count: 1, dist: [2, 6, 4], text: 'Give 1 of your fatigue to another player.', fx: [{ do: 'pass', n: 1 }] },
@@ -123,14 +123,14 @@ const TRIATHLON_CARDS = {
     { id: 'double-trouble', name: 'Double Trouble', count: 1, dist: [4, 12, 8], text: 'Double this card if you are not the leader.', fx: [{ do: 'double', if: 'behind' }] },
     { id: 'try-jesus', name: 'Try Jesus', count: 1, dist: [0, 0, 0], text: 'Take an extra turn.', fx: [{ do: 'extraTurn' }] },
     { id: 'losers-luck', name: 'Loser’s Luck', count: 1, dist: [2, 6, 4], text: 'Quadruple this card if you are in last place.', fx: [{ do: 'times', n: 4, if: 'last' }] },
-    { id: 'triple-greed', name: 'Triple Greed', count: 1, dist: [0, 0, 0], text: 'Also play a deck card. Triple any speed you gain this turn.', fx: [{ do: 'tripleSpeed' }, { do: 'again' }] },          // (the card says only "triple any speed tokens received this turn": NOTES.md)
+    { id: 'triple-greed', name: 'Triple Greed', count: 1, dist: [0, 0, 0], text: 'Triple any speed you gain this turn, and play 1 more card.', fx: [{ do: 'tripleSpeed' }, { do: 'again' }] },          // ("and play 1 more card" is Patrick's, January 1, 2027: the card itself says only the first half)
     { id: 'go', name: 'Go', count: 1, dist: [6, 18, 8] },
     { id: 'black-magic', name: 'Black Magic', count: 1, dist: [0, 0, 0], text: 'If you have not finished the swim, finish it.', fx: [{ do: 'finish', if: 'swim' }] },
     { id: 'backstab', name: 'Backstab', count: 1, dist: [0, 0, 0], text: 'If you are in last place, steal a card the leader played on their current leg. Use it on yours.', fx: [{ do: 'only', if: 'last' }, { do: 'rob' }] },
     { id: 'quads-of-steel', name: 'Quads of Steel', count: 1, dist: [4, 18, 12] },
     { id: 'so-close', name: 'So Close', count: 1, dist: [4, 12, 8], text: 'Double this card if you are in second place.', fx: [{ do: 'times', n: 2, if: 'second' }] },
     { id: 'forgot-floaties', name: 'Forgot Floaties', count: 1, dist: [0, 0, 0], text: 'Your swim cards count double for the rest of the race.', fx: [{ do: 'doubleLeg', leg: 'swim' }] },
-    { id: 'speed-boost-2', name: 'Speed Boost', count: 1, dist: [5, 15, 10] },
+    { id: 'speed-boost-2', name: 'Pep Talk', mine: true, count: 1, dist: [5, 15, 10] },
     { id: 'supersize', name: 'Supersize', count: 1, dist: [0, 0, 0], text: 'Also play a deck card and double its distance.', fx: [{ do: 'nextDouble', turn: true }, { do: 'again' }] },
     { id: 'carbo-load', name: 'Carbo Load', count: 1, dist: [6, 18, 12] },
   ],
