@@ -191,7 +191,11 @@ const PokemonRollTheme = String.raw`
 .pile .ptop svg { width:100%;height:100%;display:block; }
 .pile .pcount, .mypile .pcount { position:absolute;right:-8px;bottom:-8px;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:#fff;color:#14110f;border:3px solid #14110f;display:grid;place-items:center;font:900 16px system-ui;z-index:3;box-shadow:0 2px 0 #0007; }
 .pilebay { z-index:26; }
-.legpile { position:absolute;left:calc(14px + env(safe-area-inset-left));top:8px;z-index:30;background:none;border:0;padding:0;filter:drop-shadow(0 4px 4px #0008); }
+/* a legendary on the map: a pin, its point on the deck; a ring goes out from it now and then. In the map's units */
+.legpin { position:absolute;left:-84px;top:-46px;width:128px;height:128px;z-index:7;cursor:pointer;filter:drop-shadow(0 6px 5px #0009); } .legpin.lost { transform:translate(-50%,-50%); }
+.legface { position:absolute;inset:0;box-sizing:border-box;border:6px solid #ffd23f;border-radius:50% 50% 6px 50%;background:radial-gradient(circle,#fff 45%,#fff3c4);box-shadow:0 0 0 4px #14110f,inset 0 0 0 3px #14110f;display:grid;place-items:center;overflow:hidden; } .legpin.lost .legface { border-radius:50%; }
+.legface img { width:104px;height:104px;image-rendering:pixelated;display:block; } .legpin .vbang { right:-8px;top:-8px;animation:none; }
+.legping { position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 7px #ffd23f,0 0 26px 10px #ffd23f;animation:legping 2.4s ease-out infinite; } @keyframes legping { 0% { transform:scale(.92);opacity:1; } 70%,100% { transform:scale(1.5);opacity:0; } } @media (prefers-reduced-motion:reduce) { .legping { animation:none;opacity:.7; } }
 .sheet .box.legbox { height:auto;max-height:94vh;width:fit-content;max-width:min(96vw,900px);overflow:auto;padding:14px 20px; } .legrow { display:flex;flex-wrap:wrap;gap:14px;justify-content:center;flex:none; } .legone { display:flex;flex-direction:column;align-items:center;gap:6px; }
 .legat { box-sizing:border-box;width:100%;min-height:48px;padding:4px 6px;border:3px solid #14110f;border-radius:12px;color:#fff;font:900 17px/1.1 system-ui;text-shadow:0 1px 2px #000a; } @media (max-height:499px) { .legat { font-size:14px; } }
 .mypile { position:absolute;right:84px;top:4px;width:46px;height:87px;z-index:30;background:none;border:0;padding:0;filter:drop-shadow(0 4px 4px #0008); }

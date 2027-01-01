@@ -1,6 +1,7 @@
 # Changelog
 
 - **Pokémon Roll! (Patrick, Jan 1):** the "?" beside Pokémon whose place you don't know is gone. The box says it instead: "Find these in the wild to learn where they live."
+- **Pokémon Roll! (Patrick, Jan 1):** a legendary in the wild is on the map now, in a round pin that points at its location. Tap it to see all of them and where they are. One whose location you don't know yet stands by itself with a "?". The small pile in the corner is gone.
 - **Dig Dig BOOM!: a Dig has no limit in the final round** (Patrick): it ended after 40 Gauntlet Monsters for a day. Keep beating them and it goes on.
 - **Blockzilla, the last monster, can be beaten**: it plays worse than perfect now, so a good player wins about one game in four against it, not none (Patrick). It is still clearly harder than Rumbles, and golds already won stay.
 - **Achievements (Patrick, Jan 1):** a game's achievements fill the whole screen, in two or three columns where there is room, and it is the same page in the library and in every game. In the library the list of games is nearly as big as the screen, and its way back finds it where you were. Tap the note about an achievement you just earned, in a game, at its end or in the library, and you get that game's page at that very achievement, which glows.
