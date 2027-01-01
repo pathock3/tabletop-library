@@ -36,6 +36,7 @@
             Undo, Continue and online play have it, and no recorded game changes. memo.late: this game was begun before there were notes, so a goal with "never" in it must not trust them
      ladder(levels, o)   the goals "beat this opponent of the campaign", one for each, where a later one counts for every earlier one. levels: [[the level's id, the name], …] in order.
             o.last: { id, title, text, when }: the last one is this goal instead, which can be reached in a game outside the campaign too, and then counts for them all
+            o.own: true: every opponent is a game of its own, so none counts for another (Mini Roll & Writes)
 
    Kept (store.js; per profile, synced): one entry for each, medal:<id> = when, so two devices never undo each other's. It is never taken away.
    A box's colour is not kept but worked out from the goals as they stand now: a game that gets another gold one loses its gold box until that is
@@ -105,8 +106,8 @@
   function ladder(levels, o = {}) {
     const last = o.last, ends = (s, x) => !!last && !!last.when && !!last.when(s, x);
     return levels.map(([level, name], i) => {
-      const from = levels.slice(i).map(l => l[0]);
-      return Object.assign({ id: 'beat-' + level, tier: 'gold', title: 'Beat ' + name, text: `Win level ${i + 1} of the Campaign.` }, last && i === levels.length - 1 ? { id: last.id, title: last.title, text: last.text, end: true } : {}, {
+      const from = o.own ? [level] : levels.slice(i).map(l => l[0]);
+      return Object.assign({ id: 'beat-' + level, tier: 'gold', title: 'Beat ' + name, text: `Win level ${i + 1} of the Campaign.`, end: true }, last && i === levels.length - 1 ? { id: last.id, title: last.title, text: last.text } : {}, {
         when: (s, x) => (x.over && !!x.progress && from.some(l => x.progress.beaten.includes(l))) || ends(s, x),
         before: store => from.some(l => ((store.json('campaign') || {}).beaten || []).includes(l)) || (!!last && +store.get('medal:' + last.id) > 0),
       });

@@ -98,6 +98,18 @@ Its world: paper, sand and brass. Two gems stay quiet until the third lands: a c
 
 - **Play online** (Patrick, December 27, 2026) is under Deal the tiles in Pass & Play: the same names and board, each on their own device.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (Patrick, December 31, 2026; platinum January 1, 2027)
 
-"Have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Five golds, one for each opponent; opponents beaten before count (from the campaign's own progress). Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+"Have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Five golds, one for each opponent; opponents beaten before count (from the campaign's own progress). Platinum and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+How often in one game against Rosa (Skilled), for a good player (memory 8 of 10, judgment 6), and against Professor Finch (Expert):
+
+| | What | Rosa | Finch |
+|---|---|---|---|
+| No map left behind | win with every map you found dug up | 1 in 9 | 1 in 17 |
+| Landslide | win by 20 points or more | 1 in 10 | rare |
+| Crown jewels | dig up a gem map on each of the four boards that have them, over all games against a computer, won or lost | 4 in 10 | 2 in 10 |
+| All eggs in one basket | win after holding three undug maps at once | 1 in 6 | 1 in 34 |
+| Hot trail (extra) | find a map on three of your turns in a row; a turn spent digging breaks it | 1 in 13 | 1 in 100 |
+
+The three wins ask for Skilled or harder. In `achievements.js`; how: `spec/achievements.md`.

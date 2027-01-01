@@ -118,6 +118,16 @@ Its world: one of its own, the pencil; the dice and the rest are the shared set'
 
 - **Online** (Patrick, December 27, 2026) is one of the answers to Who do you play?: Pass & Play's two seats, each on their own device.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-Five golds, one for beating the computer on the top level in each game; a single game is enough, also inside a match. The Survivor Dice Game names no winner, so there it is earning a better advantage than both computers on that level (Claude's reading). Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+Gold is the campaign: one for each of the five wizards. Each is a game of its own, so none counts for another. Until then gold was the best player beaten in each game (Patrick, December 31, 2026: "Yes, go ahead and build the rest now"); those five are platinum now, and whoever had them keeps them, with their wizards. A single game is enough, also inside a match. The Survivor Dice Game names no winner, so there it is earning a better advantage than both computers (Claude's reading). The rest of platinum and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often, for a good player |
+|---|---|---|
+| Sharpest dart, Radar master, Poker face, Bullseye, Outlast them | beat the computer on Master in each game | half the time; Outlast them (two computers) 1 in 4 |
+| Nothing but the truth | win Where's the Lie? on Master without one lie | 1 in 4 when you never lie |
+| Head in the clouds | win Wizard Darts on Skilled or harder, aiming at 9 or 10 every time | 3 in 10 |
+| One ping only | win Wizard Battleship on Skilled or harder with 3 radar rolls at most | 1 in 8 (4 rolls: 4 in 10) |
+| Until Final 5 (extra) | stop with 11 flames or more in the Survivor Dice Game | 1 in 17 when you go for it |
+
+In `achievements.js` (its `watch` remembers the lowest number you aimed at); how: `spec/achievements.md`.
