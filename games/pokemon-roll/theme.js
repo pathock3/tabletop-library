@@ -431,7 +431,7 @@ img { object-fit:contain; }
 .slotb .words { display:flex;flex-direction:column; }
 .slotb .b { font:900 20px system-ui; }
 .slotb .sm { font:600 14px system-ui;opacity:.75; } .slotb { min-width:0; } @media (max-width:500px) { .slotb { gap:8px;padding:6px 8px; } .slotb img { width:40px;height:40px; } .slotb .b { font-size:18px!important; } .slotb .slai { font-size:16px;white-space:nowrap; } .slotx, .slotx.cards { min-width:50px;padding:0 4px;font-size:17px; } } .slotb .slai { font:800 17px/1.3 system-ui;display:flex;align-items:center;gap:8px;margin:2px 0; }
-.lvtag { border:2px solid #14110f;border-radius:10px;padding:1px 9px;font:900 15px/1.3 system-ui;letter-spacing:0;color:#14110f;background:#8ecbff;white-space:nowrap; } .lvtag.easy { background:#9be37a; } .lvtag.master { background:#ffb13d; } .tsub { display:flex;justify-content:center;align-items:center;gap:8px;font:800 17px/1.2 system-ui;letter-spacing:0;margin-top:2px; }
+.lvtag { border:2px solid #14110f;border-radius:10px;padding:1px 9px;font:900 15px/1.3 system-ui;letter-spacing:0;color:#14110f;background:#8ecbff;white-space:nowrap; } @media (max-width:500px) { .slotb .slai { gap:5px;font-size:15px; } .slotb .lvtag { padding:0 6px;font-size:14px;border-width:1.5px; } } .lvtag.easy { background:#9be37a; } .lvtag.master { background:#ffb13d; } .tsub { display:flex;justify-content:center;align-items:center;gap:8px;font:800 17px/1.2 system-ui;letter-spacing:0;margin-top:2px; }
 .slotx { min-width:64px; border:3px solid #14110f; border-radius:16px; background:#ffb3a8; font:900 20px system-ui; }
 .slotx.armed { background:#e5383b; font-size:15px; }
 .sheet .box.locinfo { height:auto;max-height:94vh;max-width:min(96vw,1080px);width:fit-content;overflow:auto;padding:14px 20px; }
@@ -774,7 +774,10 @@ img { object-fit:contain; }
 .champs { flex-wrap: wrap; justify-content: center; overflow: visible; gap: 12px; padding: 10px 12px; } .champs + .dock { flex-direction: row; justify-content: center; gap: 12px; }
 @media (max-width: 640px) { .champs + .dock { gap: 8px; } .champs + .dock .btn.big { flex: 1 1 0; min-width: 0; padding: 8px 6px; font-size: clamp(18px, 5.2vw, 24px); } }          /* (all three on the screen of a phone) */
 .saverow { display: flex; gap: 8px; align-items: stretch; border: 3px dashed #ffffff44; }
-.newsline { font: 800 24px system-ui; max-width: 520px; text-align: center; } .rowof { display: flex; gap: 18px; }
+.newsline { font: 800 24px system-ui; max-width: 520px; text-align: center; }
+.dexout { gap: 14px; overflow: auto; justify-content: safe center; } .dexout > .banner { font-size: clamp(30px, 6vw, 54px); text-align: center; text-wrap: balance; } .dotop { display: flex; align-items: center; justify-content: center; gap: 18px; max-width: 94vw; } .dotop > .pix { flex: none; } .dotop > .pix > img { width: clamp(72px, 16vw, 150px); height: auto; } .dotop > .newsline .words { text-wrap: balance; } .dotop > .newsline { text-align: left; display: grid; gap: 8px; font-size: clamp(18px, 2.6vw, 24px); }
+.dexout > .homes { max-width: min(860px, 96vw); flex: none; } .dexout .homeat { padding: 6px 10px; } .dexout .homem { background: #fff6d0; }
+@media (max-height: 500px) { .dexout { gap: 6px; } .dexout > .banner { font-size: 26px; } .dotop > .pix > img { width: 64px; } .dotop > .newsline { font-size: 15px; gap: 2px; max-width: 620px; } .dexout .homeat { padding: 2px 6px; } } .rowof { display: flex; gap: 18px; }
 .oneof { font: 700 20px system-ui; margin: 4px 0 12px; } .oneof > .b { display: inline; }
 .wonline { font: 800 22px system-ui; } .center.won { flex: none; padding-top: 56px; } .center.won > .banner { font-size: 54px; }
 .lvrow { justify-content: center; align-items: center; gap: 16px; flex-wrap: nowrap; } .mids { justify-content: center; }

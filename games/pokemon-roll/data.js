@@ -12,7 +12,7 @@ const GAME_DATA = {
                  // cards you may challenge a location with; each boss beaten adds one
     columns: false,              // (a different way to roll, one die per card, one column at a time: switched off; the pool of dice is the game)
     locationMax: 5,
-    wildStart: 1, wildMore: [['B1'], ['B2', 'B3'], ['B4', 'B6']],          // how many wild Pokémon you may face at once: 1, and one more after Brock (2), after Misty or Lt. Surge (3) and after Erika or Sabrina (4). Against trainers, visitors and the last opponents, theirs decides (`out`)
+    wildStart: 1, wildMore: [['B1'], ['B2', 'B3'], ['B4', 'B6'], ['E4']],          // how many wild Pokémon you may face at once: 1, and one more after Brock (2), after Misty or Lt. Surge (3) after Erika or Sabrina (4) and after Lance (5). Against trainers, visitors and the last opponents, theirs decides (`out`)
     maxDice: 5,                 // never more than five cards a side (and five dice): the biggest fight is 5 on 5
     typeShield: 3,              // "Immune to ground" now means: takes 3 less damage from ground attacks
     maxLevel: 6,

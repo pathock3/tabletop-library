@@ -7,9 +7,10 @@ const PokemonRollHall = (() => {
   'use strict';
   const K = '#161a38', R = Math.round;
   // where things stand, in the room's own pixels, in a room w wide and h high: [x, y, w, h]
-  function plan({ w, h }) {
+  function plan({ w, h, unit = 3 }) {
     const wide = w > h, wall = Math.min(80, R(h * (wide ? .35 : .34))), foot = wall + (wide ? 14 : 18), M = [R(w / 2) - 28, foot - 50, 56, 50], base = wide ? wall + 36 : foot + R((h - foot) * .5), at = wide ? [R(w * .17), R(w * .83)] : [R(w * .17), R(w * .83)];
-    return { wide, wall, foot, machine: M, screen: [M[0] + 14, M[1] + 6, 28, 17], slots: Array.from({ length: 12 }, (_, i) => [M[0] + 5 + (i % 6) * 8, M[1] + 32 + (i > 5 ? 8 : 0), 7, 7]), badges: [at[0] - 16, base - 54, 32, 54], statue: [at[1] - 17, base - 54, 34, 54],
+    return { wide, wall, foot, machine: M, screen: [M[0] + 14, M[1] + 6, 28, 17], slots: Array.from({ length: 12 }, (_, i) => [M[0] + 5 + (i % 6) * 8, M[1] + 32 + (i > 5 ? 8 : 0), 7, 7]), badges: [at[0] - 16, base - 54, 32, 54], statue: [at[1] - 17, base - 54, 34, 54], cup: [R(w / 2) - 12, Math.min(wide ? foot + 12 : base + 14, h - Math.ceil((wide ? 100 : 118) / unit) - 26), 24, 26],          // (the cup: above the Leave button, with room for its plate)
+     
       torches: [wide ? 16 : 14, w - (wide ? 16 : 14)].map(x => [x - 11, h - 44, 22, 40]), carpet: [R(w / 2) - 18, foot - 2, 36, h - foot + 2], people: foot - 2 };
   }
   const BALL = ['..kkk..', '.krrrk.', 'krhrrrk', 'kkkwkkk', 'kwwwwwk', '.kwwwk.', '..kkk..'], BALLC = { k: K, r: '#e83838', h: '#ffb0a0', w: '#f8f8f8' };
@@ -53,13 +54,18 @@ const PokemonRollHall = (() => {
   function stand(p, L) {
     const [x, y, w, h] = L.statue, b = y + h; p.rect(x - 1, b - 1, w + 2, 3, '#101430'); p.box(x, b - 6, w, 6, '#b8b0c8', K); p.rect(x + 1, b - 5, w - 2, 1, '#f0ecf8'); p.box(x + 3, b - 16, w - 6, 11, '#d8d0e0', K); p.rect(x + w - 9, b - 15, 5, 9, '#b0a8c0'); p.box(x + 1, b - 18, w - 2, 4, '#f0ecf8', K); p.box(x + 9, b - 13, w - 18, 5, '#f0c850', '#986818');
   }
+  // the cup for your achievements, on a stone in the middle of the carpet: plain until the game's box is gold, then as the box is (Patrick, January 1, 2027: "achievements should be inside the hall of fame")
+  const CUP = ['...kkkkkkkkkkkkkk...', '.kkkhaaaaaaaaaabkkk.', 'kaakhaaaawwaaaabkaak', 'kakkhaawwwwwwaabkkak', 'kakkhaaawwwwaaabkkak', 'kaakhaaawaawaaabkaak', '.ka.kaaaaaaaaaak.ak.', '.ka.kaaaaaaaaaak.ak.', '..k..kaaaaaaaak..k..', '......kkaaaakk......', '........kaak........', '........kaak........', '.......kaaaak.......', '......kkkkkkkk......'], CUPC = { '': { h: '#c8a888', a: '#a07850', b: '#704c30', w: '#d8c0a8' }, gold: { h: '#fff4b0', a: '#f0c030', b: '#b07810', w: '#ffffff' }, platinum: { h: '#ffffff', a: '#b8e4f8', b: '#8890d0', w: '#ffffff' } };
+  function cup(p, [x, y, w, h], tier) {
+    const b = y + h; p.rect(x - 1, b - 1, w + 2, 3, '#101430'); p.box(x, b - 5, w, 5, '#b8b0c8', K); p.rect(x + 1, b - 4, w - 2, 1, '#f0ecf8'); p.box(x + 2, b - 12, w - 4, 8, '#d8d0e0', K); p.rect(x + 3, b - 11, w - 6, 1, '#f0ecf8'); p.rect(x + w - 7, b - 10, 3, 5, '#b0a8c0'); p.stamp(CUP, Object.assign({ k: K }, CUPC[tier] || CUPC['']), x + R((w - 20) / 2), y);
+  }
   function torch(p, [x, y, w, h], lit) {
     const b = y + h; p.rect(x + 2, b - 1, w - 4, 3, '#101430'); p.box(x + 4, b - 5, 14, 5, '#8888a8', K); p.box(x + 7, b - 14, 8, 10, '#b0b0c8', K); p.rect(x + 8, b - 13, 2, 8, '#e0e0f0'); for (let j = 0; j < 7; j++) { const c = j > 3 ? (j - 3) * 2 : 0; p.rect(x + c, b - 20 + j, w - 2 * c, 1, K); p.rect(x + c + 1, b - 20 + j, w - 2 * c - 2, 1, j < 2 ? '#fff0a8' : j < 4 ? '#f0c850' : '#a87020'); } if (!lit) p.rect(x + 3, b - 19, w - 6, 1, '#403040');
   }
   // the flame of Moltres, 22 x 26, in three pictures that follow each other
   const flame = n => p => { for (let y = 0; y < 26; y++) { const f = y / 25, half = (Math.sin(f * 2.55) ** 1.25) * 10, sway = Math.sin(y * .42 + n * 2.1) * (1 - f) * 3.2; for (let x = 0; x < 22; x++) { const d = Math.abs(x - 10.5 - sway) / Math.max(.4, half); if (d <= 1) p.dot(x, y, d > .8 ? '#e03020' : d > .55 || f < .28 ? '#f87828' : d > .3 || f < .5 ? '#ffc038' : '#fff4b0'); } } for (const [x, y] of [[[3, 6], [18, 9]], [[5, 3], [17, 5]], [[2, 9], [19, 4]]][n]) { p.dot(x, y, '#ffc038'); p.dot(x, y - 2, '#f87828'); } };
-  // the whole room. o: { lit: you have been Champion, balls: how many lie in the machine, badges: [ids you have] }
-  const paint = o => (p, q) => { const L = plan(q); wallAndFloor(p, q, L); cabinet(p, L, o.badges || []); stand(p, L); machine(p, L, o.lit, o.balls || 0); for (const a of L.torches) torch(p, a, o.lit); };
+  // the whole room. o: { lit: you have been Champion, balls: how many lie in the machine, badges: [ids you have], cup: the look of the game's box, '' | 'gold' | 'platinum' (left out: no cup, for the ceremony) }
+  const paint = o => (p, q) => { const L = plan(q); wallAndFloor(p, q, L); cabinet(p, L, o.badges || []); stand(p, L); machine(p, L, o.lit, o.balls || 0); for (const a of L.torches) torch(p, a, o.lit); if (o.cup !== undefined) cup(p, L.cup, o.cup); };
 
   /* what your wins tell. runs: as they were written down, oldest first; C: the cards; starters: data.js. Every win gets its number for good: the first is No. 1.
      -> { list: [win, …] (each with its no and only the cards that still exist), fastest: { level: win }, loyal: [{ id, sh, n }, …] most wins first, starters: { key: wins }, won: Set of dex numbers } */

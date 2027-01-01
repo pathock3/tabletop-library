@@ -6,6 +6,7 @@
    want to keep playing beyond beating the main game". No bronze or silver, no set number of them, and each can be reached alone.
    A third kind, 'extra', is for what is fun to go after but stands outside both: no box and neither goal of the library asks for it, so a game may get more
    of them at any time (Patrick, January 1, 2027, of Pokémon Roll!: "additional achievements … that are not required for Gold or Platinum").
+   A win on a harder level gives the achievement for every easier one too, and its words say so (beat, and TL.rivals.orHarder; Patrick, January 1, 2027).
    He designs them: until he has, a game has the two of PLACEHOLDERS, which nobody can reach yet. A game that is not far enough
    for them has none: define(id, []), and then it has no button for them either.
 
@@ -48,7 +49,8 @@
      TL.achievements.lostWords(ls, title) one note that names all of them, { title, text }. title: id => a game's name.          .and(list), .stop(text) for more such sentences
      TL.achievements.giveUp(id, tiers, to, from)   the question before a game in progress goes to an easier level that ends its chance at these tiers: { title, text, yes, no } for a
                                          setting's `ask` (settings.js), naming only the tiers with something left to earn; null when there is none. to, from: the levels' names.
-                                         A tier may also be { name, goals: [ids] }: some of the extra ones, by a name of their own
+                                         Instead of a whole tier, the ids of the goals that are lost: where others of that tier can still be had
+     TL.achievements.beat(level, x, o)   the same as beatHard for a lower level: a win on that level or any harder one. In words: TL.rivals.orHarder(level)
      TL.achievements.beatHard(x, o)      true when x.seat won, a computer on the top level (Hard, or master of modules/rivals.js) played, and none of them won too (a shared win beats nobody). o, for a
                                          game that ends or keeps its computers in its own rules: { winners: [seats], hard: [seats] }
      TL.achievements.medal(tier, on)     the medal, as SVG       .css, .cards(list)   the list of goals, the same in a game and in the library
@@ -127,13 +129,15 @@
   }
   const or = l => (l.length < 3 ? l.join(' or ') : l.slice(0, -1).join(', ') + ' or ' + l[l.length - 1]);
   function giveUp(id, tiers, to, from) {
-    const left = list(id).filter(g => !g.soon && !g.got), open = tiers.filter(t => left.some(g => (t.goals ? t.goals.includes(g.id) : g.tier === t))).map(t => t.name || t); if (!open.length) return null;
+    const left = list(id).filter(g => !g.soon && !g.got), open = KINDS.filter(t => left.some(g => g.tier === t && (tiers.includes(t) || tiers.includes(g.id)))); if (!open.length) return null;
     return { title: `Switch to ${to}?`, text: `In this saved game you will no longer be able to earn ${or(open)} achievements, even if you switch back. You keep the ones you have, and a new game gives you another chance.`, yes: 'Switch to ' + to, no: 'Stay on ' + from };
   }
-  function beatHard(x, o = {}) {
-    const won = o.winners || x.winners || [], hard = o.hard || (x.players || []).map((p, i) => (p && p.kind === 'bot' && (p.level === 'hard' || p.level === 'master') ? i : -1)).filter(i => i >= 0);
-    return hard.length > 0 && won.includes(x.seat) && !hard.some(i => won.includes(i));
+  // a win on a harder level counts for every easier one (Patrick, January 1, 2027), so this asks for that level or above
+  function beat(level, x, o = {}) {
+    const won = o.winners || x.winners || [], up = TL.rivals.rank(level), them = o.hard || (x.players || []).map((p, i) => (p && p.kind === 'bot' && TL.rivals.rank(p.level) >= up ? i : -1)).filter(i => i >= 0);
+    return them.length > 0 && won.includes(x.seat) && !them.some(i => won.includes(i));
   }
+  const beatHard = (x, o) => beat('master', x, o);
   function check(id, state, x) {
     const out = [], store = TL.store(id);
     for (const g of goalsOf(id)) {
@@ -170,5 +174,5 @@
   const card = g => `<div class="tla-goal ${g.tier}${g.got ? ' on' : ''}">${medal(g.tier, g.got)}<div><b>${esc(g.title)}</b><small>${esc(g.text)}</small>${g.soon ? '<em>Coming later</em>' : ''}</div></div>`;
   const cards = goals => KINDS.map(tier => { const l = goals.filter(g => g.tier === tier); return !l.length ? '' : `<h3 class="tla-tier">${NAMES[tier]}<span>${l.filter(g => g.got).length} / ${l.length}</span></h3>${tier === 'extra' ? '<p class="tla-more">Just for fun: the gold and platinum boxes don\u2019t need these.</p>' : ''}${l.map(card).join('')}`; }).join('');
 
-  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, catchUp, lost, told, lostWords, and, stop, giveUp, beatHard, LATER, library, medal, cards, css, TIERS, KINDS, NAMES };
+  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, LATER, library, medal, cards, css, TIERS, KINDS, NAMES };
 })(typeof window !== 'undefined' ? window : globalThis);

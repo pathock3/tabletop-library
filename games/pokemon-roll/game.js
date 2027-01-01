@@ -439,14 +439,14 @@ const PokemonRollGame = (() => {
     // (a starter chosen before the game begins, as the original menu does it: options.starter)
     setup: o => ({ g: E.newGame({ seed: o.seed, size: 'short', ai: (o.options && o.options.ai) || o.ai || 'normal', starter: o.starter || (o.options && o.options.starter) }), pb: null, noAuto: false }),
     encode: s => { const { at, slot, ...g } = s.g; return Object.assign({}, s, { g }); },
-    decode: x => { if (x && x.g) E.mend(x.g); return x; },          // (a game from when trainers who are not in it held cards, and Blue and Red had seven)
+    decode: x => { if (x && x.g) { E.mend(x.g); E.dexDone(x.g); } return x; },          // (a game from when trainers who are not in it held cards, and Blue and Red had seven)
     active: s => (s.g.phase === 'won' && !s.g.res ? [] : [0]),
     isOver: s => s.g.phase === 'won' && !s.g.res,
     result: s => (s.g.phase === 'won' ? { winners: [0], turns: s.g.turn } : null),
     resultText: s => ({ title: 'Champion!', lines: ['You beat the Elite Four and the secret last opponent in ' + s.g.turn + ' turns.'] }),
     moves: {
       // the original screen's own changes to the game: Keep playing after becoming Champion, a note on the map read, the other trainers' level from Settings
-      keepgoing: { afterEnd: true, run: s => { const g = s.g; if (g.phase !== 'won') return 'not the Champion yet'; g.phase = 'map'; g.res = null; g.battle = null; s.pb = null; } },
+      keepgoing: { afterEnd: true, run: s => { const g = s.g; if (g.phase !== 'won') return 'not the Champion yet'; g.phase = 'map'; g.res = null; g.battle = null; s.pb = null; E.dexDone(g); } },
       clearnote: s => { if (!s.g.notes || !s.g.notes.length) return 'no note'; s.g.notes.shift(); },
       ai: (s, m) => { if (!D.ai[m.level]) return 'no such level'; const g = s.g, at = ['easy', 'normal', 'master'], was = g.low || g.ai; g.low = at[Math.min(at.indexOf(was), at.indexOf(m.level))]; g.ai = m.level; },          // (low: the lowest level this game has been on, for its achievements)
       act: (s, m) => { const was = roundOf(s), err = act(s, m.a); if (err) return err; if (s.pb) s.pb.done = false; after(s, was); },

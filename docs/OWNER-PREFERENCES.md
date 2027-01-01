@@ -53,7 +53,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - **One way to start.** Never Start, Resume and Continue side by side: one or two buttons, and a list of levels where there are levels. The buttons of a menu match: same font, colour and shape (December 27, 2026).
 - **One menu in each game** holds everything: how to play, settings, new game, playing with others, the game's main menu; never the library, which is left from the main menu. Its button is ☰ alone, in every game (`t.menuButton`). Settings is one screen inside it, and on the main menu: the word, no gear. The rest of the table is about the game.
 - **The library and each game's main menu are very attractive**: art, a clear title, the game's theme, big friendly buttons. Never a plain list.
-- Every game's main menu has a small, quiet way back to the library, always **‹ Library** (`t.library`), then How to play, Settings and Achievements as buttons of their own, in that order (never behind a ☰, no More), and the same last line at the bottom in every game (`t.credits()`: "A game by … · version"; Patrick, December 28, 2026: "The games should have consistent footers"). ‹ Library has one shape and one place, the engine's; a game only gives its colours. The rows are written How to play, New game, Main menu. It shows only when the player came from the shelf.
+- Every game's main menu has a small, quiet way back to the library, always **‹ Library** (`t.library`), then How to play, Settings and Achievements as buttons of their own, in that order (in Pokémon Roll! Achievements is inside the Hall of Fame; never behind a ☰, no More), and the same last line at the bottom in every game (`t.credits()`: "A game by … · version"; Patrick, December 28, 2026: "The games should have consistent footers"). ‹ Library has one shape and one place, the engine's; a game only gives its colours. The rows are written How to play, New game, Main menu. It shows only when the player came from the shelf.
 - **What has its own button on the table is not in the menu too** (Torn Treasure's Tiles). Nothing that starts a new game stands among the ways to join this one. A panel closes with a tap beside it, without an X (December 27, 2026).
 - Don't label the player with their own name or colour ("You are Blue"). Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
 - The shelf shows games as proper boxes on wooden shelves. A box feels like the game itself, true to it, exciting, and like a toy you want to pick up (`docs/box-art.md`).
@@ -71,13 +71,14 @@ Read this before changing anything a player sees. It comes from feedback he has 
 
 ## Achievements
 
-December 31, 2026. How it is built: `spec/achievements.md`.
+How it is built: `spec/achievements.md`.
 
-- **Gold** is for beating the main game, **platinum** for "people who want to keep playing beyond beating the main game". No bronze or silver, and no set number in a game. **Extra** ones, where he asks for them, count for no box (January 1, 2027).
+- **Gold** is for beating the main game, **platinum** for "people who want to keep playing beyond beating the main game". No bronze or silver, and no set number in a game. **Extra** ones, where he asks for them, count for no box.
+- **A win on a harder level gives the easier level's achievement too**, and the words say so: "on Normal or harder" (January 1, 2027).
 - **Patrick designs them.** Until he has, a game has the two placeholders nobody can reach. Suggest, don't add. For gold he said yes to what is obvious: "Like completing the campaign. Or just beating the computer on hard difficulty one time."
 - **Several golds along the way are more fun** where a game has steps of its own: "have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Gold need not ask for everything (5×5 in Advanced Counting, which goes on to 7×7).
 - When several people play on one device and any of them reaches one, the account gets it.
-- Each can be reached alone. None is grinding or pure luck (extra ones may be), and one that was reached is never taken away. A work in progress keeps the ones it has, and they work as anywhere: "if we've already been working on achievements for them, that's fine. Leave them. That's part of what we're working on" (December 31, 2026).
+- Each can be reached alone. None is grinding or pure luck (extra ones may be), and one that was reached is never taken away. A work in progress keeps the ones it has, and they work as anywhere.
 - What somebody had already done counts as soon as the library opens, "so I don't have to open up every game to see which achievements I have" (December 31, 2026).
 - They add to the victory screen and never cover what matters on it: the win first, then the results, then the achievements.
 - **A box's colour is for the game as it is now**: "if more content is added …, then you lose the gold box until you re-earn it", "Obviously, same for platinum" (December 31, 2026). The player hears of it in "one notification that informs you of all boxes that reduced their status".
