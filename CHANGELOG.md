@@ -1,6 +1,7 @@
 # Changelog
 
 - **Pokémon Roll! (Patrick, Jan 1):** Lance's legendary no longer gets a page of its own. The victory page that shows where his Pokémon went lights it up: "Legendary!"
+- **One More… (Patrick, Jan 1):** the five campaign rivals have moods. Each turn a rival plays it right, too carefully or too boldly. Pebble gets 10% of its turns right, Flint 25%, Ruby 50%, Sapphire 75%, and The Dragon every one. Custom game has the same five in place of Easy, Medium and Hard. Your progress, saved games and gold stay, and the gold now says to beat The Dragon, who plays just as Hard did.
 - **Pokémon Roll! (Patrick, Jan 1), a rule change:** Blue and Red have six Pokémon, not seven. In a saved game, the seventh goes home to the wild.
 - **Pokémon Roll! (Patrick, Jan 1):** separate records for Easy, Normal and Hard, for both turns and time. A game counts for the lowest level it has been on.
 - **Pokémon Roll! (Patrick, Jan 1):** on Hard, a trainer with two equally good spots picks either one. It always took the left one.

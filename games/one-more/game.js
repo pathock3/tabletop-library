@@ -76,6 +76,9 @@
 
   // ---------------- computer players: bots.js ----------------
   const decide = OneMoreBots.decide;
+  // a computer's luck this turn, two numbers from 0 to 1: bots.js makes its mood of them. Fixed by the game's seed and the turn, so Undo, a reload and a
+  // save opened later never roll it again; its own generator, so the deck and the shuffles never notice. Only whoever is to move sees it in the view: nobody reads a rival's mood
+  const luck = s => { const r = TL.random({ rng: TL.seedFrom(['mood', s.moods, s.turnCount].join(':')) }); return [r.next(), r.next()]; };
   const botFor = level => (v, seat, moves) => {
     if (v.phase === 'boomed') return moves.find(m => m.move === 'next');
     const want = decide(v, level);
@@ -123,7 +126,7 @@
     },
 
     setup(o) {
-      const s = { rng: o.seed, phase: 'turn', lastBoom: null, refreshes: 0, over: false, result: null, news: null, banked: 0 };
+      const s = { rng: o.seed, phase: 'turn', lastBoom: null, refreshes: 0, over: false, result: null, news: null, banked: 0, moods: o.seed >>> 0 };
       const camp = TL.campaign.at(D.campaign, o.level); if (camp !== undefined) s.camp = camp;          // (which level of the campaign)
       Z.setup(s, Game, o.seats, null);                                     // the zones, from the layout
       s.zones.draw.items = []; s.zones.draw.shown = {};
@@ -141,8 +144,8 @@
     active: s => (s.over ? [] : [s.turn]),
     result: s => s.result,
     viewFor(s, seat) {
-      const v = Z.view(s, seat, Game);
-      return Object.assign(v, { me: seat, counts: counts(s), scores: scores(s), race: race(s), target: race(s) ? R.race.target : null, gemTotal: D.deck.gems });
+      const v = Z.view(s, seat, Game); delete v.moods;
+      return Object.assign(v, { me: seat, counts: counts(s), scores: scores(s), race: race(s), target: race(s) ? R.race.target : null, gemTotal: D.deck.gems }, seat === s.turn && !s.over ? { luck: luck(s) } : {});
     },
 
     moves: {
@@ -188,7 +191,7 @@
       if (n) { out.push({ move: 'bank', ui: { button: 'Bank ' + n } }); out.push({ move: 'bank', ui: { tap: saved(seat) } }); }
       return out;
     },
-    bots: { easy: botFor('easy'), medium: botFor('medium'), hard: botFor('hard') },
+    bots: Object.fromEntries(D.levels.map(l => l.id).concat(Object.keys(D.oldLevels)).map(id => [id, botFor(id)])),
     // the computer's pace, as the original screen had it: a beat before its first card, slower as the risk grows, a beat before it banks,
     // and a boom clears itself after a moment
     botWait(s, seat, level) {

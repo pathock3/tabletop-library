@@ -15,7 +15,7 @@
      C.apply(result) takes what a finished game earned: { beat, unlock: [ids], records: { name: value | [value, { lower }] },
      carry, levelUp, set: { k: v } } and answers what was new, in words, for the end screen.
    A campaign of opponents, one game each (Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, One More…): the game's data lists them as
-     [{ id, name, what (a line about them), level: 'easy' | 'medium' | 'hard' (what they count as), who: [names, for more than one rival], … the game's own }]
+     [{ id, name, what (a line about them), level: 'easy' | 'medium' | 'hard', or one of the game's own levels (what they count as), who: [names, for more than one rival], … the game's own }]
      ...TL.campaign.ladder(list, s => winners)   in defineGame: its campaign and campaignResult. The game's setup keeps s.camp = TL.campaign.at(list, o.level) (only in a
                                                  campaign game); you are seat 0, and only an outright win beats a level
      TL.campaign.start(L, options)               what starts a game against L: { players, options, level }       TL.campaign.said(name)   'the Curator', inside a sentence
