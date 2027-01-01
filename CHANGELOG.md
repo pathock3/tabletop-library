@@ -2,6 +2,7 @@
 
 - **Pokémon Roll! (Patrick, Dec 31):** the i of a place on the map marks the cards you have caught before, in any game, with the same small Poké Ball as where you choose which Pokémon to catch.
 - **Pokémon Roll! (Patrick, Dec 31):** in the Pokédex, switching a card between shiny and normal no longer starts its animation over. It carries on, in the other colors.
+- **Pokémon Roll! (Patrick, Dec 31):** see which legendaries are in the wild. While there are any, a small purple pile with their number is in the top left corner of the map. Tap it for each legendary and its place, then tap a card to enlarge it or a place to see what is left there.
 - **Pokémon Roll! (Patrick, Dec 31):** five more Pokémon have a word on every attack in place of an ability. Koffing pierces, Drowzee and Hypno stun, Diglett and Dugtrio dodge. Two things play differently: beside Doduo or Dodrio, Drowzee and Hypno stun both cards they hit, and Diglett and Dugtrio can't dodge Rapidash, who goes first.
 - **Pokémon Roll! (Patrick, Dec 31):** tap your pile of caught cards on the map and the top card flies out and grows, with the others after it. They lie side by side, so you see all of every picture. Tap beside them and they fly back into the pile. Nothing hides the top of the screen on the way anymore.
 - **Pokémon Roll! (Patrick, Dec 31):** when you choose which Pokémon to catch, a small Poké Ball marks the cards you have caught before, in any game. The menu, with the Pokédex in it, is on that screen too, and where your starter evolves.

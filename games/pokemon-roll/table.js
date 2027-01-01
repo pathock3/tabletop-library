@@ -170,6 +170,8 @@ const PokemonRollTable = (() => {
   const myPile = (t, g) => { const out = t.lent('coll'); return btn('', 'mypile' + out.look, { style: out.style, kids: [box('layer m3'), box('layer m2'), box('mtop t-ptop', card(partner(g), { cw: 46, held: false, key: 'mypile-top' })), box('pcount', String(g.coll.length))], key: 'mypile', label: 'Your cards', open: 'coll' }); };
   // the corner of the map and of the screens where you choose a card: your cards, and the menu
   const corner = (t, g) => [box('topl'), box('topr', [myPile(t, g), t.menuButton('ib mbtn', { open: 'menu', key: 'menu' })])];
+  // the other corner of the map, only while a legendary is in the wild: a little pile of their backs, one for each; a touch says which they are and where (the sheet `legends`; Patrick, December 31, 2026)
+  const sightings = (t, g) => { const n = E.wildLegends(g).length; return n ? btn('', 'legpile', { key: 'legpile', label: 'Legendaries in the wild: ' + n, open: 'legends', kids: [pile(draw('back', 'legend'), 46, { count: n, dark: '#2a1160' })] }) : null; };
   const eye = (id, label, o) => box('eye', 'i', Object.assign({ open: 'eye', arg: { id }, label }, o));
 
   // ---------------- the map ----------------
@@ -211,7 +213,7 @@ const PokemonRollTable = (() => {
     const routes = box('routes', draw('routes', [Object.keys(g.done).filter(id => g.done[id]).map(id => (node(id).elite ? 'E' : id))]), { key: 'routes', enter: move ? { keys: [{ opacity: 0 }, { opacity: 1 }], ms: 350, delay: delay + ms * .8, ease: 'ease' } : undefined });
     const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + (menu || t.H >= 500 ? 0 : 120) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [mat.parts([draw('kanto')], move ? { ms, delay } : {}), routes, tiles], { key: 'kanto', style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
     if (menu) return box('mapwrap mmapbox', box('mmin', inner, { style: { left: -off + 'px' } }), { style: { height: M.high + 'px' } });
-    return [t.comes ? null : box('top maptop', corner(t, g), { key: 'top' + (t.v.trip || 0), enter: { keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 400, delay: 250, ease: 'ease' } }),
+    return [t.comes ? null : box('top maptop', [sightings(t, now)].concat(corner(t, g)), { key: 'top' + (t.v.trip || 0), enter: { keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 400, delay: 250, ease: 'ease' } }),
       { is: 'scroll', look: 'mapwrap', key: 'road' + (t.v.trip || 0), kids: inner, side: { at: opensAt } }];
   }
   const STAMP = { ms: 420, ease: 'cubic-bezier(.2,1.5,.4,1)', keys: [{ transform: 'scale(2.6) rotate(-30deg)', opacity: 0 }, { transform: 'none', opacity: 1 }] };
@@ -685,7 +687,7 @@ const PokemonRollTable = (() => {
     if (!known) return unknown(cw, el(C[id].type).color); const sh = (g.sh || {})[id] && (keep('dexshiny') || {})[id] ? 1 : 0;
     return box('glc', card({ id, sh }, { cw, open: 'big', arg: { id, sh }, over: true, kids: (keep('dexcaught') || {})[id] ? been() : null }), { key: 'gl' + id, style: { width: cw + 'px' } });
   }
-  // (a legendary in the deck is known: you were told; it comes first, face up. The map itself says nothing: Patrick, December 31, 2026)
+  // (a legendary in the deck is known: you were told; it comes first, face up. Its place on the map says nothing: Patrick, December 31, 2026; the little pile in the corner does, `sightings`)
   function glance(g, ids, w, h) {
     const by = {}, met = keep('dexfound2') || {}, knows = id => !!C[id].legend || !!(met[id] || []).length; for (const id of ids) (by[C[id].type] = by[C[id].type] || []).push(id);
     const kinds = Object.keys(by).sort((a, b) => by[b].length - by[a].length || (a < b ? -1 : 1)), high = cw => { const per = Math.max(1, Math.floor((w - 14) / (cw + 6))); let x = 0, row = 0, all = 0; for (const k of kinds) { const n = by[k].length, me = Math.max(118, 64 + 9.5 * k.length, Math.min(n, per) * (cw + 6) + 10), tall = Math.ceil(n / per) * (cw * CH + 6) + 50; if (x && x + me > w) { all += row; x = row = 0; } x += me + 8; row = Math.max(row, tall); } return all + row; };
@@ -745,6 +747,14 @@ const PokemonRollTable = (() => {
       return { look: 'plain', kids: box('hall', box('hallin', [box('pillar l'), box('pillar r'), box('hsign', 'Hall of Fame'), box('pods', [2, 1, 3].map(pod)), box('hfloor'),
         runs.length ? null : cap('Beat Lance to put your team here.', 20), runs.length > 3 ? box('hplates', runs.slice(3).map((r, i) => box('hrun', [box('hrn', String(i + 4)), box('hrt', [box('b', `${r.turns} turns`), box('podabout', about(r))]), box('hofteam', sprites(team(r)))]))) : null,
         cap('Your fewest turns. A turn is one challenge, won or lost.', 18), box('hframes', [frame(null, 'game', 'Beat the game')].concat(bosses.map(n => frame(n, n.id, n.name)))), btn('Done', 'btn', { key: 'leave', run: leaveHall })]), { key: 'hall', self: true, run: leaveHall }) };
+    },
+    // the legendaries in the wild now, each with its place under it: touch the card to read it, the place for its i
+    legends(t) {
+      const g = t.view.g, ids = E.wildLegends(g), n = ids.length, W = Math.min(t.W * .96, 900) - 64, room = viewH(t) * .94 - (t.H < 500 ? 156 : 170); if (!n) return null;
+      let cw = 0; for (let r = 1; r <= n; r++) { const per = Math.ceil(n / r), q = Math.floor(Math.min(240, (W - (per - 1) * 14) / per, (room / r - 62) / CH)); if (q > cw * 1.15) cw = q; }          // (another row only when the cards get clearly bigger for it)
+      cw = Math.max(cw, Math.min(t.H < 500 ? 110 : 130, Math.floor((W - 14) / 2)));          // too many to fit on one screen: they scroll
+      return sheet(panel([h2(n > 1 ? 'Legendaries in the wild' : 'A legendary in the wild'), box('legrow', ids.map(id => { const at = D.nodes.find(x => x.kind === 'loc' && x.loc === C[id].loc);
+        return box('legone', [glCard(g, id, cw, true), btn('📍 ' + at.name, 'legat', { key: 'legat' + id, open: 'eye', arg: { id: at.id }, over: true, style: { background: A.deckColours(at.loc)[0] } })], { key: 'leg' + id, style: { width: cw + 'px' } }); })), close('OK', 'btn')], 'hbox legbox'));
     },
     // the "i" on the map: what is still in a deck, or whose cards a trainer plays. back: the trainer it was opened from; slot: the mystery place it was opened from
     eye(t, x) {

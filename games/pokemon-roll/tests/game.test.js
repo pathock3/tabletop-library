@@ -446,6 +446,26 @@ test('the i on the map: the cards you have met at a place, a "?" for the others;
   } finally { p.close(); }
 });
 
+test('the legendaries in the wild: a spotted one and one a beaten trainer let go, wherever in its place it lies, until you catch it', () => {
+  const E = L.Engine, g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }), legs = Object.values(E.CARDS).filter(c => c.legend).map(c => c.id), wild = () => [...E.wildLegends(g)];
+  assert.deepEqual(wild(), [], 'none to begin with'); g.phase = 'map';
+  g.notes = []; g.legendDue = true; E._t.maybeSpecial(g); const one = g.notes[0].slice(7); assert.deepEqual(wild(), [one], 'spotted');
+  const two = legs.find(id => id !== one); g.legend = g.legend.filter(id => id !== two); g.held = { E4: [two] }; assert.deepEqual(wild(), [one], 'a trainer has it');
+  E._t.releaseTeam(g, 'E4', false); assert.deepEqual(wild(), [one], 'you lost: it stays theirs'); assert.ok(g.legend.includes(two));
+  g.legend = g.legend.filter(id => id !== two); g.held = { E4: [two] }; E._t.releaseTeam(g, 'E4', true); assert.deepEqual(wild().sort(), [one, two].sort(), 'you won: it went home');
+  const l = E.CARDS[one].loc; g.decks[l] = g.decks[l].filter(id => id !== one); g.discard[l].push(one); assert.deepEqual(wild().sort(), [one, two].sort(), 'you met it and did not take it');
+  g.discard[l] = g.discard[l].filter(id => id !== one); g.coll.push({ uid: g.nextUid++, id: one, sh: 0 }); assert.deepEqual(wild(), [two], 'caught');
+});
+test('the legendaries in the wild, on the real page: a little pile in the corner of the map, only while there are any; it says which they are and where', { skip }, async () => {
+  const E = L.Engine, game = ids => { const g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }); g.phase = 'map'; g.notes = []; for (const id of ids) { g.legend = g.legend.filter(x => x !== id); g.decks[E.CARDS[id].loc].push(id); } return { g, pb: null, noAuto: false }; };          // (as in a game saved before the pile was there: nothing but the cards in the decks says so)
+  const none = await onPage(0, game([])); try { assert.ok(none.d.querySelector('.mypile')); assert.equal(none.d.querySelector('.legpile'), null); } finally { none.close(); }
+  const two = ['Mewtwo', 'Articuno'].map(n => Object.values(E.CARDS).find(c => c.legend && c.name === n)), p = await onPage(0, game(two.map(c => c.id))), $ = q => [...p.d.querySelectorAll(q)]; try {
+    assert.equal(p.d.querySelector('.legpile .pcount').textContent, '2'); tap(p, p.d.querySelector('.legpile')); await later(80);
+    assert.deepEqual($('.legone').map(e => [e.querySelector('.card').textContent.match(/Mewtwo|Articuno/)[0], e.querySelector('.legat').textContent]), [['Articuno', '📍 Seafoam Islands'], ['Mewtwo', '📍 Cinnabar Island']]);
+    tap(p, $('.legat')[0]); await later(80); assert.match(p.d.querySelector('.locinfo').textContent, /Seafoam Islands/); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
 test('"<^ or ^>": you pick a side, never the card both sides hit', { skip }, async () => {
   const E = L.Engine, id = n => Object.values(E.CARDS).find(c => c.name === n).id, g = E.newGame({ seed: 5, starter: 'bulbasaur', ai: 'normal' }), team = l => l.map(n => ({ id: id(n), sh: 0 })), P = 'Lickitung';
   const b0 = E._t.startBattle(g, 'loc', 'L1', team([P, 'Butterfree', P]), team([P, P, P])), side = k => b0.units.filter(u => u.side === k); g.phase = 'battle'; b0.cols = [0, 1, 2].map(i => [side(0)[i].uid, side(1)[i].uid]); b0.hand = [[], []]; E._t.startRound(g); const b = g.battle; b.gmReady = true; for (const u of b.units) { u.max = 20; u.hp = 9; }
