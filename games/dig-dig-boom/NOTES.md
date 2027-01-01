@@ -139,11 +139,31 @@ Monster Scope, I guess, adds the same condition as Giant Slayer. Flywheel, I gue
 - **The computer players** use them against a Monster that could put them out or nearly, and not when the roll cannot fail anyway (`autoBattle`); the two that think also try using them and saving them (`RISKS` in `ai.js`).
 - **What it did** (simulated Gauntlets with fair dice, a careful player, January 1, 2027): the four cards together last about 10 Gauntlet Monsters (29 at most in 400 tries); with Duct Tape and Generator to fetch Giant Slayer back about 14 (37);
   with Tune-Up and Pet Whistle too about 38 (121). Before, the four never lost. In 214 games between computer players none went on for ever: in half of them the best Dig was 9 Monsters or fewer, and the longest was 34.
-- **Still open, for him to balance: Grit that comes back every battle.** The Pet needs 9, so a build that adds 8 to every roll cannot lose, and Grit alone can be +6 each time. All sets of up to 4 of the 60 cards that matter in the Gauntlet were tried:
-  3 sets of three and 617 of four never end. Nearly all refill Grit in each battle (Grit Gopher, Muscle Mole, Trophy Case, Pep Horn, Conga Crab, Encore Parrot...) beside a steady bonus (Depth Gauge is in 401, Flywheel 194, Redline 168).
-  The threes: Double-Take Owl + Workbench + Flywheel or Redline (an Extra Roll buys 3 Grit), and **Recycler + Duct Tape + Generator**: the two fetch each other from the discard pile, +1 Grit each time, without end and at any moment.
-  A player who knew what was coming could put such a set together in about 2 to 7% of games, going by the packs. Don't change a card for it until he says how.
-  Tried for him, not in the game: with a Grit track of 3 in place of 6, 133 sets are left and every one holds Depth Gauge; with Depth Gauge at +2 as well, 4 are left, all with Redline.
+- **The Grit cards, rebalanced by Claude at his word** (January 1, 2027). First: "I would rather lower the amount of grit you get and still let you have a max of 6." "The goal is not just to stop endless builds. The goal is to rebalance them."
+  Then, on seeing them all: "Some of these get triggered at 1, 2, and 3, so they're almost guaranteed. Those seem overpowered. Or getting +2 on a 4, that's really, really powerful. So these don't even seem to be balanced to each other, let alone balanced to how good grit should be.
+  I think you should do some tests and just do your own rebalancing." The numbers are Claude's; he may change any.
+
+  | Card (its number) | Was | Is |
+  |---|---|---|
+  | Prickly Porcupine (1) | Lose 1 Health, then +2 Grit | +1 Grit. When dug, lose 1 Health, then +2 Grit |
+  | Helper Hamster (3) | +1 Grit and +1 Health | +1 Grit. When dug, +2 Health |
+  | Grit Gopher (4) | +2 Grit | +1 Grit. When dug, +1 Grit |
+  | Snowball Beetle | on a 2 | on a 4, same words |
+  | Muscle Mole | (8) +2 Grit. When dug, +1 Grit | (6) +1 Grit. When dug, +2 Grit |
+  | Good Boy | on a 5 | on an 8, same words |
+  | Energy Bat | on a 7 | on an 8, same words |
+  | Conga Crab | (5) +1 Grit for each other card that triggers | (10) +3 for each |
+  | Hype Squirrel (10) | +3 Grit | +4 Grit |
+  | Trophy Case, Danger Siren | +2 Grit each time | +1 each time. When dug, +2 Grit |
+  | Confetti Cannon | +1 Grit per Immediate card | +2 |
+  | Workbench | 3 Grit for 1 Extra Roll, or 1 Extra Roll for 3 Grit | 2 Grit for 1, or 1 for 1 Grit |
+  | Generator | any Single-Use card | any but Duct Tape (the two fetched each other for ever, and Recycler paid Grit each time) |
+
+  **The measure:** how much more often you survive 4 to 12 Monsters with the card than with a gem in its place. A typical Power card is worth about 11. +1 Grit is worth 12, 11 and 10 on a 1, 2 and 3, so Gritty Gecko (2) is fair and is the yardstick; +2 is worth 20 on a 4 and is fair from about an 8; +1 Grit and +1 Health was 29 on a 3.
+  The Grit Power cards went from -7 to 33 apart to about 8 to 12 each (Energy Bat 14). Cards that only pay in the right build (Pep Horn, Recycler, Grit Caddy, Battery Beetle, Workbench) come out near 0 in this measure, which cannot judge them, so they were left alone but for the above.
+  **Endless builds:** of all sets of up to 4 of the 62 cards that matter in the Gauntlet, 620 never ended; 10 are left, all Depth Gauge + Flywheel + Redline and one more: +7 to every roll from those three alone, no Grit needed. Chance that a player who knows them all could draft one: from 2 to 7% of games to about 0.2%. The alarm at 30 Monsters catches it.
+  204 games between computer players: the best Dig is 8 in the middle game, 29 the longest; none reached 30.
+  Seen on the way, not touched: **Snack Raccoon** (3) +3 Health is worth about 41, four typical cards.
 - The sheet has not been changed.
 - **Fixed on the way:** Undo gave back a card used before the roll (Giant Juice, Big Swing) but left its bonus in the roll; Encore Parrot asked you to choose cards to discard instead of untapping your Power cards.
 
@@ -195,7 +215,7 @@ One gold, **The Crown is yours**: win a game against the AI opponents, of whom o
 
 | | What | How often in one game, for the computer on Master and on Skilled (70 and 45 games, with the cards as they are since January 1, 2027) |
 |---|---|---|
-| Off the chart | survive 10 Monsters in one Dig, in any round, also when it ends in a BOOM | 1 in 4, 1 in 8 |
+| Off the chart | survive 10 Monsters in one Dig, in any round, also when it ends in a BOOM | 1 in 4, 1 in 8; after the Grit cards were rebalanced the same day 1 in 8, 1 in 10 (138 games with two of each), so 10 still fits |
 | Steady hands | win after banking in rounds 1 to 3 | 1 in 3, 1 in 5 |
 | Bare hands | bank 6 Monsters or more with an empty Starter Kit (also in round 1, when you hardly have a card) | 4 in 10 games when you never take a Kit, 1 in 40 otherwise. 5 Monsters, the first idea, came 6 times in 10 |
 | Who's a good boy? | your Pet (it defeats a Monster at 9 or more) defeats 4 Monsters in one Dig | 1 in 3, 1 in 3 |

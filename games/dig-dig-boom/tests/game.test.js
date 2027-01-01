@@ -367,6 +367,16 @@ test('Recycler counts a discarded Comeback Kit; untapping your Power cards leave
   use(st, 'Snack Raccoon'); assert.equal(Dig.actions(st).length, 0, 'it is an Ongoing card');
 });
 
+test('the Grit cards as rebalanced (January 1, 2027): Generator cannot take Duct Tape back, and what the new words say happens', () => {
+  let st = mineOf(['Generator', 'Duct Tape', 'Healing Potion', 'Geode'], { digs: 3 }); const take = n => st.cons.find(c => c.name === n), gone = n => st.discard.find(c => c.name === n);
+  Dig.useConsumable(st, take('Healing Potion')); Dig.useConsumable(st, take('Generator')); const grit = st.grit; assert.equal(grit, 2);
+  Dig.useConsumable(st, take('Duct Tape'), { pick: gone('Generator').uid }); assert.ok(take('Generator') && gone('Duct Tape'));
+  const ab = Dig.compile(take('Generator')).cons.abilities[0]; assert.deepEqual(Dig.fetchable(st, ab).map(c => c.name), ['Healing Potion']);
+  Dig.useConsumable(st, take('Generator'), { pick: gone('Healing Potion').uid }); assert.ok(take('Healing Potion')); assert.equal(st.grit, grit);
+  st = mineOf(['Prickly Porcupine', 'Geode'], { digs: 1 }); assert.deepEqual([st.heart, st.grit], [9, 2]);
+  st = mineOf(['Conga Crab', 'Gritty Gecko', 'Ember Imp'], { digs: 3, dice: [10] }); Dig.roll(st); use(st, 'Gritty Gecko'); use(st, 'Conga Crab'); Dig.triggerAll(st); assert.ok(st.grit >= 4, 'Grit ' + st.grit);
+});
+
 test('a card is one type: Power cards need a number, and are no Ongoing cards for the cards that count or find those (Patrick, December 31, 2026)', () => {
   const D = DDB.cards; for (const c of D) { if (c.type === 'Power') assert.ok(c.number >= 1 && c.number <= 10, c.name); if (c.type === 'Ongoing') assert.equal(c.number, null, c.name); assert.ok(!/result|numbered|power number/.test(c.text), c.name + ' says power'); }
   let st = mineOf(['Nurse Newt', 'Tool Shed', 'Geode'], { digs: 2 }); assert.equal(st.grit, 1, 'the Pet and Nurse Newt do not count');

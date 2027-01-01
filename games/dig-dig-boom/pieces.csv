@@ -4,34 +4,34 @@ tr-01,starting,84,Geode,card-back,Treasure,,1 {gem}
 mo-01,starting,16,Ember Imp,card-back,Monster,,{damage} 1 → 3 → 5 → 7. Loot: 1 {gem}
 mo-02,starting,12,Gloop,card-back,Monster,,{damage} 2 → 4 → 6. Loot: 1 {gem}
 mo-03,starting,8,Spore Cap,card-back,Monster,,{damage} 3 → 5. Loot: 1 {gem}
-on-02,booster,1,Prickly Porcupine,card-back,Power,1,"Lose 1 {heart}, then +2 {grit}"
+on-02,booster,1,Prickly Porcupine,card-back,Power,1,"+1 {grit}. When dug, lose 1 {heart}, then +2 {grit}"
 on-03,booster,1,Unlucky Duck,card-back,Power,1,"If no other card triggers, +1 {extraroll}"
 on-04,booster,1,Gritty Gecko,card-back,Power,2,+1 {grit}
 on-05,booster,1,Nervous Mouse,card-back,Power,2,"If you have 5 {heart} or less, +1 {extraroll}"
 on-06,booster,1,Nurse Newt,card-back,Power,2,+1 {heart}
-on-07,booster,1,Snowball Beetle,card-back,Power,2,"+2 {grit}, then move this card up 2 (max 10)"
-on-08,booster,1,Helper Hamster,card-back,Power,3,+1 {grit} and +1 {heart}
+on-07,booster,1,Snowball Beetle,card-back,Power,4,"+2 {grit}, then move this card up 2 (max 10)"
+on-08,booster,1,Helper Hamster,card-back,Power,3,"+1 {grit}. When dug, +2 {heart}"
 on-09,booster,1,Pill Bug,card-back,Power,3,Put 1 {damage} on the Monster
 on-10,booster,1,Snack Raccoon,card-back,Power,3,+3 {heart}
-on-11,booster,1,Grit Gopher,card-back,Power,4,+2 {grit}
-on-12,booster,1,Conga Crab,card-back,Power,5,+1 {grit} for each other card that triggers
+on-11,booster,1,Grit Gopher,card-back,Power,4,"+1 {grit}. When dug, +1 {grit}"
+on-12,booster,1,Conga Crab,card-back,Power,10,+3 {grit} for each other card that triggers
 on-13,booster,1,Dart Frog,card-back,Power,5,Put 2 {damage} on the Monster
-on-14,booster,1,Good Boy,card-back,Power,5,+1 {grit} and +1 {heart}
+on-14,booster,1,Good Boy,card-back,Power,8,+1 {grit} and +1 {heart}
 on-15,booster,1,Lucky Cricket,card-back,Power,5,"If this Monster would make you BOOM, survive with 1 {heart}"
 on-16,booster,1,Venom Spider,card-back,Power,6,"This Monster deals half {damage}, rounded down"
 on-17,booster,1,Do-Over Dodo,card-back,Power,7,+1 {extraroll}
-on-18,booster,1,Energy Bat,card-back,Power,7,"+1 {extraroll}. When dug, +2 {grit}"
+on-18,booster,1,Energy Bat,card-back,Power,8,"+1 {extraroll}. When dug, +2 {grit}"
 on-19,booster,1,Jolt Eel,card-back,Power,7,"If you have 3 {heart} or less, +5 {heart}"
 on-20,booster,1,Moss Sloth,card-back,Power,7,+2 {heart}
 on-21,booster,1,Tank Tortoise,card-back,Power,7,Put 3 {damage} on the Monster
 on-22,booster,1,Falcon Finisher,card-back,Power,8,"Roll again. If it's 6 or more, defeat this Monster"
 on-23,booster,1,Magpie,card-back,Power,8,Do the effect of the top Immediate card in your discard pile
-on-24,booster,1,Muscle Mole,card-back,Power,8,"+2 {grit}. When dug, +1 {grit}"
+on-24,booster,1,Muscle Mole,card-back,Power,6,"+1 {grit}. When dug, +2 {grit}"
 on-25,booster,1,Busy Finch,card-back,Power,9,"+1 {extraroll}. When dug, +1 {grit}"
 on-26,booster,1,Double-Take Owl,card-back,Power,9,+2 {extraroll}
 on-27,booster,1,Picnic Ant,card-back,Power,9,"Gain {heart} equal to half your power, rounded down"
 on-28,booster,1,Carrot Bunny,card-back,Power,10,+5 {heart}
-on-29,booster,1,Hype Squirrel,card-back,Power,10,+3 {grit}
+on-29,booster,1,Hype Squirrel,card-back,Power,10,+4 {grit}
 on-30,booster,1,Jackpot Ferret,card-back,Power,10,"+1 {extraroll}, +1 {grit} and +2 {heart}"
 on-31,booster,1,Proud Lion,card-back,Power,10,+2 {extraroll}
 on-32,booster,1,Sponge Slug,card-back,Power,10,Gain {heart} equal to this Monster's {damage}
@@ -41,10 +41,10 @@ on-35,booster,1,Backfire,card-back,Ongoing,,"If your power is 1, you may make it
 on-36,booster,1,Bounty Poster,card-back,Ongoing,,Monsters you defeat are worth 2 {gem}
 on-37,booster,1,Bumper,card-back,Ongoing,,"Whenever you dig a Monster, put 1 {damage} on it"
 on-38,booster,1,Cloning Machine,card-back,Ongoing,,Place under one of your Power cards. That card triggers twice
-on-39,booster,1,Confetti Cannon,card-back,Ongoing,,"Whenever you dig an Immediate card, +1 {grit}"
+on-39,booster,1,Confetti Cannon,card-back,Ongoing,,"Whenever you dig an Immediate card, +2 {grit}"
 on-40,booster,1,Cowcatcher,card-back,Ongoing,,"Your next Monster deals no {damage}, then discard this"
 on-41,booster,1,Crumple Zone,card-back,Ongoing,,"Whenever you take 4+ {damage}, +2 {extraroll}"
-on-42,booster,1,Danger Siren,card-back,Ongoing,,"Whenever you dig a Monster with 6+ {damage}, +2 {grit}"
+on-42,booster,1,Danger Siren,card-back,Ongoing,,"When dug, +2 {grit}. Whenever you dig a Monster with 6+ {damage}, +1 {grit}"
 on-43,booster,1,Depth Gauge,card-back,Ongoing,,"+1 to your rolls for every 3 Monsters you've survived this Dig, up to +3"
 on-44,booster,1,Dice Bag,card-back,Ongoing,,"When dug, +1 {extraroll}. Whenever you gain {extraroll}, gain 1 more"
 on-45,booster,1,Disco Ball,card-back,Ongoing,,"Whenever you dig an Immediate card, +2 {heart}"
@@ -67,10 +67,10 @@ on-61,booster,1,Salvage Claw,card-back,Ongoing,,"Whenever you defeat a Monster, 
 on-62,booster,1,Second Spark,card-back,Ongoing,,"If your power is 3 or less, take a free {extraroll}"
 on-63,booster,1,Stubborn Engine,card-back,Ongoing,,"Whenever you take {damage}, +1 {grit}"
 on-64,booster,1,Thorned Gadget,card-back,Ongoing,,"During a battle, you may lose 1 {heart} to take an {extraroll}"
-on-65,booster,1,Trophy Case,card-back,Ongoing,,"Whenever you defeat a Monster, +2 {grit}"
+on-65,booster,1,Trophy Case,card-back,Ongoing,,"When dug, +2 {grit}. Whenever you defeat a Monster, +1 {grit}"
 on-66,booster,1,Tune-Up,card-back,Ongoing,,+1 to your rolls
 on-67,booster,1,Victory Bell,card-back,Ongoing,,"Whenever you defeat a Monster, +1 {extraroll}"
-on-68,booster,1,Workbench,card-back,Ongoing,,"Any time, trade 3 {grit} for 1 {extraroll}, or 1 {extraroll} for 3 {grit}"
+on-68,booster,1,Workbench,card-back,Ongoing,,"Any time, trade 2 {grit} for 1 {extraroll}, or 1 {extraroll} for 1 {grit}"
 on-69,booster,1,Wrecking Ball,card-back,Ongoing,,Double your power against your first Monster each Dig
 co-01,booster,1,Adrenaline Shot,card-back,Consumable,,"If you have 1 {heart}, discard for +6 {heart}."
 co-02,booster,1,Average Potion,card-back,Consumable,,"Before any roll, discard to just make it a 6."
@@ -87,7 +87,7 @@ co-12,booster,1,Dumpster Dive,card-back,Consumable,,Discard for +1 {heart} for e
 co-13,booster,1,Energy Drink,card-back,Consumable,,"When dug, +2 {grit}. When you dig a Monster with 7+ {damage}, discard for +1 {extraroll}."
 co-14,booster,1,Finisher,card-back,Consumable,,"When your Pet doesn't defeat a Monster, you may roll once more. If that roll defeats it, discard this."
 co-15,booster,1,Fletching Tools,card-back,Consumable,7,"When dug, +1 {grit}. When you take {damage}, discard for +2 {extraroll}."
-co-16,booster,1,Generator,card-back,Consumable,,"Discard to gain any Single-Use card from your discard pile, or for +2 {grit}."
+co-16,booster,1,Generator,card-back,Consumable,,"Discard to gain any Single-Use card except Duct Tape from your discard pile, or for +2 {grit}."
 co-17,booster,1,Giant Juice,card-back,Consumable,,"Before rolling against a Monster with 7+ {damage}, discard for +3."
 co-18,booster,1,Good Fortune,card-back,Consumable,,Discard to take up to 2 Immediate cards from your discard pile and shuffle them into your Mine.
 co-19,booster,1,Healing Potion,card-back,Consumable,,Discard for +4 {heart}.

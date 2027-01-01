@@ -40,7 +40,7 @@ const Dig = (() => {
   function shuffle(state, arr) { for (let i = arr.length - 1; i > 0; i--) { const j = state.rng.int(i + 1); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
 
   // ---------------- card text -> behaviour ----------------
-  function listItems(text) { const out = []; const re = /(Lose |\+)(\d+) \{(heart|grit|extraroll)\}/g; let m; while ((m = re.exec(text))) out.push({ lose: m[1] === 'Lose ', n: Number(m[2]), res: RESNAME[m[3]] }); return out; }
+  function listItems(text) { const out = []; const re = /([Ll]ose |\+)(\d+) \{(heart|grit|extraroll)\}/g; let m; while ((m = re.exec(text))) out.push({ lose: m[1] !== '+', n: Number(m[2]), res: RESNAME[m[3]] }); return out; }
   function parseSentence(s) {
     const h = match(PH.sentence, s); if (!h) return null; const m = h.m;
     switch (h.op) {
@@ -138,11 +138,14 @@ const Dig = (() => {
       if (h.op === 'gainBottom') ab.items = listItems(m[1]);
       if (h.op === 'coin' || h.op === 'confidence') ab.items = [{ lose: false, n: Number(m[1]), res: 'reroll' }];
       if (h.op === 'scanner') ab.items = [{ lose: false, n: Number(m[1]), res: 'grit' }];
+      if (h.op === 'generator') { ab.not = m[1]; ab.a = ab.b; }
       if (h.op === 'luck') { ab.min = Number(m[1]); ab.items = [{ lose: false, n: Number(m[2]), res: 'grit' }]; }
       c.abilities.push(ab);
     }
     return c;
   }
+  // What Duct Tape (Single-Use and Ongoing) and Generator (Single-Use, but not Duct Tape) can take from your discard pile
+  const fetchable = (st, ab) => st.discard.filter(x => (x.type === 'Consumable' || (ab.op === 'ductTape' && x.type === 'Ongoing')) && x.name !== ab.not);
   const cache = new Map();                                  // by card id; the text is checked too
   function compile(card) {
     const hit = cache.get(card.id); if (hit && hit.text === card.text) return hit.b;
@@ -753,7 +756,7 @@ const Dig = (() => {
       case 'beating': f.surviveAt = ab.a; log(st, 'effect', `${src}: if this would BOOM you, you survive with ${ab.a} {heart}`); break;
       case 'blast': putMarkers(st, ab.a, src); break;
       case 'ductTape': case 'generator': {
-        const pick = opt.pick !== undefined && opt.pick !== null ? st.discard.find(x => x.uid === opt.pick && (ab.op === 'generator' ? x.type === 'Consumable' : (x.type === 'Consumable' || x.type === 'Ongoing'))) : null;
+        const pick = opt.pick !== undefined && opt.pick !== null ? fetchable(st, ab).find(x => x.uid === opt.pick) : null;
         if (pick) { st.discard.splice(st.discard.indexOf(pick), 1); log(st, 'effect', `${src}: takes ${pick.name} from your discard pile`); st.cons.splice(st.cons.indexOf(c), 1); st.discard.push(c); fire(st, 'discardConsumable', {}, 1); log(st, 'effect', `${c.name} is discarded`); discard = false; if (pick.type === 'Consumable') st.cons.push(pick); else place(st, pick, 0); }
         else gain(st, 'grit', ab.a, src);
         break;
@@ -1048,5 +1051,5 @@ const Dig = (() => {
     return true;
   }
   const autoFace = autoBattle;
-  return { immediates, save, load, compile, supported, parseEffects, parseOngoing, parseConsumable, start, clone, can, pledge, canPledge, dig, chooseDug, roll, reroll, rerollNow, planGrit, spendGrit, gritUseful, defeatReady, useDefeat, useAllDefeat, gritLeft, gritAfterCost, eligible, trigger, triggerFully, triggerAll, unmetFor, face, autoFace, autoBattle, usable, useConsumable, actions, useAction, mayUse, planBoost: st => (st.fight ? planBoost(st, st.fight) : 0), useMod, bank, chooseClone, cloneTargets, peekBonus, maxNextDamage, dynamic, hold, score, result, makeRng, shuffle, flag, previewDamage, isNumbered, refreshPet };
+  return { immediates, fetchable, save, load, compile, supported, parseEffects, parseOngoing, parseConsumable, start, clone, can, pledge, canPledge, dig, chooseDug, roll, reroll, rerollNow, planGrit, spendGrit, gritUseful, defeatReady, useDefeat, useAllDefeat, gritLeft, gritAfterCost, eligible, trigger, triggerFully, triggerAll, unmetFor, face, autoFace, autoBattle, usable, useConsumable, actions, useAction, mayUse, planBoost: st => (st.fight ? planBoost(st, st.fight) : 0), useMod, bank, chooseClone, cloneTargets, peekBonus, maxNextDamage, dynamic, hold, score, result, makeRng, shuffle, flag, previewDamage, isNumbered, refreshPet };
 })();
