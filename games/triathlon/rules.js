@@ -49,7 +49,7 @@ const Engine = (() => {
     if (D.starts[cfg.start].trainFirst) startTraining(g); else startRace(g);
     return g;
   }
-  const fresh = () => ({ deck: [], hand: [], disc: [], played: [], held: [], choice: null, leg: 0, dist: 0, done: 0, out: false, at: 0, speed: 0, fatigue: 0, extra: 0, playAll: false, slow: false, last: null, more: null, legDouble: [] });
+  const fresh = () => ({ deck: [], hand: [], disc: [], played: [], held: [], choice: null, leg: 0, dist: 0, done: 0, out: false, at: 0, speed: 0, fatigue: 0, extra: 0, playAll: false, slow: false, last: null, more: null, legDouble: [], legCards: 0 });
   const course = g => g.courses[g.race];
   const isLast = g => g.race >= g.cfg.races - 1;
 
@@ -119,11 +119,12 @@ const Engine = (() => {
     g.turn = g.order[k]; beginTurn(g);
   }
 
-  // the racers a card could be aimed at: to change places, those on your leg; to tire, any who still race
+  // the racers a card could be aimed at: to change places, those on your leg; to steal speed, those who have some; to give fatigue, any who still race
   const has = (uid, k) => (card(uid).fx || []).some(f => f.do === k);
-  const targets = (g, p, uid) => g.players.map((q, i) => i).filter(i => { const q = g.players[i]; return q !== p && !q.done && (q.leg === p.leg || !!uid && has(uid, 'tire')); });
-  const needsTarget = (g, p, uid) => (card(uid).fx || []).some(f => ['swap', 'tire'].includes(f.do) && holds(g, p, f)) && targets(g, p, uid).length > 0;
-  const holds = (g, p, f) => !f.if || (f.if === 'behind' ? behind(g, p) : f.if === 'first' ? !p.last : D.legs[p.leg] && D.legs[p.leg].id === f.if);
+  const targets = (g, p, uid) => g.players.map((q, i) => i).filter(i => { const q = g.players[i]; return q !== p && !q.done && (uid && has(uid, 'steal') ? q.speed > 0 : uid && (has(uid, 'tire') || has(uid, 'pass')) || q.leg === p.leg); });
+  const needsTarget = (g, p, uid) => (card(uid).fx || []).some(f => (['swap', 'tire', 'steal'].includes(f.do) || f.do === 'pass' && p.fatigue > 0) && holds(g, p, f)) && targets(g, p, uid).length > 0;
+  const onLeg = (p, k) => !!D.legs[p.leg] && D.legs[p.leg].id === k;
+  const holds = (g, p, f) => (!f.on || onLeg(p, f.on)) && (!f.if || (f.if === 'behind' ? behind(g, p) : f.if === 'first' ? !p.last : f.if === 'overHalf' ? p.dist * 2 > course(g).dist[p.leg] : f.if === 'played' ? (p.legCards || 0) >= f.min : onLeg(p, f.if)));
   // "15, or 2 speed tokens": the tokens this card offers in place of its distance on this leg (0: no such choice)
   const instead = (g, p, uid) => (card(uid).fx || []).filter(f => f.do === 'instead' && holds(g, p, f)).reduce((n, f) => n + f.n, 0);
   const doubled = p => (D.legs[p.leg] && (p.legDouble || []).includes(D.legs[p.leg].id) ? 2 : 1);
@@ -142,6 +143,10 @@ const Engine = (() => {
     slowAll: (g, p, f, x) => { x.after.push(() => { for (const q of racing(g)) q.slow = true; x.notes.push('everyone slowed'); }); },
     sap: (g, p, f, x) => { const q = leader(g); if (!q || q === p) return; const n = Math.min(q.speed, f.n); q.speed -= n; if (n) x.notes.push(q.name + ' lost ' + n + ' speed'); },
     tire: (g, p, f, x) => { const q = g.players[x.target]; if (!q || q === p || q.done) return; q.fatigue += f.n; x.notes.push(q.name + ' +' + f.n + ' fatigue'); },
+    steal: (g, p, f, x) => { const q = g.players[x.target]; if (!q || q === p || q.done) return; const n = Math.min(q.speed, f.n); q.speed -= n; p.speed += n; if (n) x.notes.push('stole ' + n + ' speed from ' + q.name); },
+    pass: (g, p, f, x) => { const q = g.players[x.target]; if (!q || q === p || q.done) return; const n = Math.min(p.fatigue, f.n); p.fatigue -= n; q.fatigue += n; if (n) x.notes.push('gave ' + q.name + ' ' + n + ' fatigue'); },
+    finish: (g, p, f, x) => { x.finish = true; },
+    redraw: () => {},          // (play() looks for it)
     half: (g, p, f, x) => { x.plus += halfLeft(g, p); },
     doubleSpeed: (g, p, f, x) => { const n = p.speed; p.speed += n; if (n) x.notes.push('+' + n + ' speed'); },
     doubleLeg: (g, p, f, x) => { x.after.push(() => { p.legDouble = (p.legDouble || []).filter(l => l !== f.leg).concat(f.leg); x.notes.push(f.leg + ' cards count double'); }); },
@@ -154,6 +159,7 @@ const Engine = (() => {
   function worth(g, p, uid) {
     const c = card(uid); let d = c.dist[p.leg] || 0, times = doubled(p);
     for (const f of c.fx || []) if (holds(g, p, f)) { if (f.do === 'plus') d += f.n; if (f.do === 'half') d += halfLeft(g, p); if (f.do === 'double') times *= 2; }
+    if ((c.fx || []).some(f => f.do === 'finish' && holds(g, p, f))) return course(g).dist[p.leg] - p.dist;
     d *= times; return p.slow ? Math.ceil(d / 2) : d;
   }
   function resolve(g, p, uid, o) {
@@ -161,7 +167,8 @@ const Engine = (() => {
     const fx = (c.fx || []).filter(f => holds(g, p, f));          // "if behind" is asked before the card moves you
     for (const f of fx) FX[f.do](g, p, f, x);
     const tokens = o.take === 'speed' ? instead(g, p, uid) : 0; if (tokens) { p.speed += tokens; x.notes.push('+' + tokens + ' speed'); x.times = 0; }
-    let d = ((c.dist[p.leg] || 0) + x.plus) * x.times; if (p.slow) d = Math.ceil(d / 2);
+    let d = ((c.dist[p.leg] || 0) + x.plus) * x.times; if (p.slow) d = Math.ceil(d / 2); if (x.finish) d = course(g).dist[p.leg] - p.dist;
+    p.legCards = (p.legCards || 0) + 1;
     const moved = advance(g, p, d, x.notes);
     for (const f of x.after) f();
     return moved + x.more;
@@ -170,7 +177,7 @@ const Engine = (() => {
     const len = course(g).dist[p.leg], moved = Math.min(d, len - p.dist); if (d <= 0) return 0;
     p.dist += moved; p.at = ++g.clock;
     if (p.dist >= len) {          // the leg is done; distance left over is not carried into the next one
-      notes.push('finished the ' + D.legs[p.leg].name.toLowerCase()); p.slow = false; p.leg++; p.dist = 0;
+      notes.push('finished the ' + D.legs[p.leg].name.toLowerCase()); p.slow = false; p.leg++; p.dist = 0; p.legCards = 0;
       if (p.leg >= LEGS) p.done = 1 + g.players.filter(q => q.done).length;
     }
     return moved;
@@ -182,10 +189,13 @@ const Engine = (() => {
   function play(g, p, a) {
     const i = p.hand.indexOf(a.card); if (i < 0) return 'not in your hand'; if (p.choice) return 'keep a speed card first';
     if (needsTarget(g, p, a.card) && !targets(g, p, a.card).includes(a.target)) return 'target';
-    const list = p.playAll ? [a.card].concat(p.hand.filter(c => c !== a.card)) : [a.card], notes = [], from = p.leg; let moved = 0;
+    const list = p.playAll && !p.more ? [a.card].concat(p.hand.filter(c => c !== a.card)) : [a.card], notes = [], from = p.leg; let moved = 0;
     for (const c of list) { p.hand.splice(p.hand.indexOf(c), 1); p.played.push(c); if (!p.done) moved += resolve(g, p, c, { target: a.target !== undefined ? a.target : targets(g, p, c)[0], take: a.take, notes }); }
+    // "discard your other cards, draw 2 and play 1 more"
+    const draw = p.done ? null : list.map(c => (card(c).fx || []).find(f => f.do === 'redraw')).find(Boolean);
+    if (draw) { p.disc.push(...p.hand); p.hand = []; for (let k = 0; k < draw.n; k++) { const c = drawOne(g, p); if (c) p.hand.push(c); } g.shown++; }
     // "play one more card for free": the same turn goes on with the cards still in hand
-    if (!p.done && p.hand.length && list.some(c => (card(c).fx || []).some(f => f.do === 'again'))) { const m = p.more || { cards: [], moved: 0, notes: [], leg: from }; p.more = { cards: m.cards.concat(list), moved: m.moved + moved, notes: m.notes.concat(notes), leg: m.leg }; return; }
+    if (!p.done && p.hand.length && list.some(c => (card(c).fx || []).some(f => f.do === 'again' || f.do === 'redraw'))) { const m = p.more || { cards: [], moved: 0, notes: [], leg: from }; p.more = { cards: m.cards.concat(list), moved: m.moved + moved, notes: m.notes.concat(notes), leg: m.leg }; return; }
     finishTurn(g, p, { cards: list, moved, notes, leg: from });
   }
   function playSpeed(g, p, a) {

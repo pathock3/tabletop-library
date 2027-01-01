@@ -77,12 +77,12 @@ const TriathlonTable = (() => {
     return to.length > 1 ? { set: { aim: t.v.aim === uid ? null : uid } } : act(to.length ? Object.assign(a, { target: to[0] }) : a);
   }
   function course(t, g) {
-    const c = E.course(g), cap = E.cap(g), me = g.players[t.me], aim = t.v.aim, targets = aim ? E.targets(g, me, aim) : [];
+    const c = E.course(g), cap = E.cap(g), me = g.players[t.me], aim = t.v.aim, targets = aim ? E.targets(g, me, aim) : [], does = aim ? (E.card(aim).fx || []).map(f => f.do) : [], kind = does.includes('steal') ? 'speed' : does.includes('tire') || does.includes('pass') ? 'fatigue' : null;          // (while you choose a racer: how many of those tokens each has)
     const lane = (p, i) => {
       const l = p.last, at = p.done ? 1 : (p.leg + p.dist / c.dist[p.leg]) / L.length, note = p.done ? medal(p.done) + ' Finished' : l && !l.rest ? `${l.cards.map(x => E.card(x).name).join(', ')} +${l.moved}` : l ? 'Rested' : '';
       const more = l && !p.done ? l.notes.filter(n => !n.startsWith('rested')).join(' · ') : '', to = targets.includes(i);
       return t.box([
-        t.box([t.token('', { look: 'dot', style: { background: D.colors[i] } }), p.name + (p.slow ? ' · half speed' : '') + (p.out ? ' · out of cards' : '')], 'who'),
+        t.box([t.token('', { look: 'dot', style: { background: D.colors[i] } }), p.name + (p.slow ? ' · half speed' : '') + (p.out ? ' · out of cards' : '') + (to && kind ? ` · ${p[kind]} ${kind}` : '')], 'who'),
         t.art('racer', [Math.min(p.leg, 2), i, cap === i], { look: 'racer', style: { '--at': at } }), note ? t.box([t.token(note, 'played'), more], 'did') : null,
       ], Object.assign({ look: cls('lane', i === t.me ? 'me' : '', to ? 'aim' : '', g.turn === i && g.phase === 'race' ? 'turn' : ''), key: 'lane-' + i }, to ? act({ type: me.held.includes(aim) ? 'speed' : 'play', card: aim, target: i }) : {}));
     };
@@ -98,7 +98,7 @@ const TriathlonTable = (() => {
       p.held.map(u => t.button(null, Object.assign({ look: 'held', key: 'held-' + u, off: !free || !!p.more, kids: [t.text(E.card(u).name, 'n'), t.text(`+${p.done ? 0 : E.worth(g, p, u)} ${E.card(u).text || ''}`, 'small')] }, playing(t, g, p, u)))),
       t.box([t.text(String(p.left), 'n'), t.text('cards left', 'small')], 'tok dk'),
     ], 'tray');
-    const say = p.choice ? 'Keep one speed card' : p.done ? `You finished ${medal(p.done)}` : aim ? ((E.card(aim).fx || []).some(f => f.do === 'tire') ? 'Tap the racer to tire out' : 'Tap the racer to switch places with') : or ? `${E.card(or).name}: which one?` : p.more && mine ? 'Play one more card for free' : mine ? [legName(t, p.leg), ` ${left} to go`] : `${g.players[g.turn].name} is racing`;
+    const say = p.choice ? 'Keep one speed card' : p.done ? `You finished ${medal(p.done)}` : aim ? 'Tap the racer to ' + ({ tire: 'tire out', pass: 'give your fatigue to', steal: 'steal speed from' }[((E.card(aim).fx || []).find(f => ['tire', 'pass', 'steal'].includes(f.do)) || {}).do] || 'switch places with') : or ? `${E.card(or).name}: which one?` : p.more && mine ? 'Play one more card for free' : mine ? [legName(t, p.leg), ` ${left} to go`] : `${g.players[g.turn].name} is racing`;
     const cards = p.choice ? p.choice.map((u, i) => worth(u, act({ type: 'keepSpeed', i }))) : p.done ? null
       : p.hand.length ? p.hand.map(u => worth(u, mine ? playing(t, g, p, u) : null, aim === u || or === u ? 'aimed' : '')) : mine ? t.text('No cards to draw.' + (p.left ? ' Rest to shake off fatigue.' : ''), 'none') : null;
     const take = x => act(Object.assign({ type: p.held.includes(or) ? 'speed' : 'play', card: or }, x));

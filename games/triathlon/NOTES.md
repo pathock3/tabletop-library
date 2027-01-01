@@ -4,12 +4,13 @@ Emily and Patrick's deck-building race (rules: the "Triathlon rules" doc on Patr
 
 ## Waiting for the cards
 
-**Patrick is reading the cards out** (from January 1, 2027: "we just sat down one day with some friends and we made a bunch of cards"). About half are in `cards.js`: 24 of level 0 (his "level" is the rules' tier), 17 of level 1, 2 of level 2, 1 of level 3, 3 of level 4, and 4 "starter" cards. He read each physical card once, so `count` is how many he read. Cards without a name have one of Claude's, marked `mine` ("if they don't have names, just give it one"). Until the rest are in, no game can start and tapping the box on the shelf only says "Coming soon!" (Patrick, December 29, 2026: no word about what is missing).
+**Patrick is reading the cards out** (from January 1, 2027: "we just sat down one day with some friends and we made a bunch of cards"). About 70% are in `cards.js` (72 so far): 24 of level 0 (his "level" is the rules' tier), 18 of level 1, 11 of level 2, 5 of level 3, 5 of level 4, and 9 "starter" cards. He read each physical card once, so `count` is how many he read. Cards without a name have one of Claude's, marked `mine` ("if they don't have names, just give it one"). Until the rest are in, no game can start and tapping the box on the shelf only says "Coming soon!" (Patrick, December 29, 2026: no word about what is missing).
 
 **To ask him when he has read them all** (he said he would answer questions then):
 
 - **Are the "starter" cards the speed cards?** They are kept apart in `starter`, in no deck. They look like it: Speed Boost is three times a level 0 card, Greed is about speed tokens, and he read level 0 cards separately. An S on the card could stand for either.
-- **Drink Lake Water**: is it 3.5 / 1 / 1, and which level? (He could hardly read it. It is in as level 1.)
+- **Drink Lake Water**: is it 3.5 / 1 / 1, and which level? (He could hardly read it. It is in as level 1.) **Adrenaline**: which level? (In as level 2.)
+- **"If you've played 3+ cards this leg, finish the leg"** (and 2+): does the card itself count? (Built: no, 3 before it.)
 - **Feeling Good**: on the swim 1 **and** 3 speed, on the bike and run distance **or** speed. Is the swim an "or" too?
 - The speed cards, circuit cards, random race cards and the longer races' distances, if they aren't among the cards.
 
@@ -27,7 +28,7 @@ To switch the game on:
 
 ## Calls where the rules are silent (Patrick may change any of them)
 
-- **His cards, read in the smallest way**: "play one more card for free" is one of the cards still in your hand, in the same turn, and you may end your turn instead. "Give any player 1 fatigue" is any other racer who hasn't finished, on any leg. "Half of the remaining leg" rounds up. "Doubles all bike cards" lasts for the rest of the race, from the next card on. False Start doubles on your own first turn of each race. A "fatigue" or "speed" read out with one number counts on that leg only.
+- **His cards, read in the smallest way**: "play one more card for free" is one of the cards still in your hand, in the same turn, and you may end your turn instead. "Give any player 1 fatigue" is any other racer who hasn't finished, on any leg. "Half of the remaining leg" rounds up. "Doubles all bike cards" lasts for the rest of the race, from the next card on. "Over halfway" is past the middle, not on it. "Played 3+ cards this leg" counts the cards before this one, speed cards too. "Discard the other 2 cards you drew, then draw 2" draws 2 whatever your fatigue. You steal speed only from someone who has some. An "and" at the end of a card counts for all three legs (his rule). False Start doubles on your own first turn of each race. A "fatigue" or "speed" read out with one number counts on that leg only.
 - **Starting decks**: Quick start is the playtest note (ten tier 0s, two random cards of each other tier) and goes straight to the first race. Classic start is the rules' fifteen tier 0s with training before every race.
 - **Discards** are shuffled back in when the deck runs out. Played cards stay out until the race ends.
 - **Distance left over** when a leg is finished is lost.
