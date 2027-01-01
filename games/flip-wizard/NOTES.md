@@ -74,9 +74,16 @@ A game lasts about 7 rounds (3 to 14) between equal wizards. Each level beat the
 
 Its world: sparks. A right card crackles, a wrong one fizzles; then steel, fire and force, whichever were in the battle. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **The better memory**: beat The Archmage, in the campaign or a custom game (until January 1, 2027, "on Hard"). His words: "just beating the computer on hard difficulty one time". The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+Gold is the campaign, one for each opponent, as in Torn Treasure. The last, **The better memory**, also comes from a win on the top level in a custom game, and then counts for them all; a shared win does not count. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often, for a good player |
+|---|---|---|
+| Photographic memory | 18 of your 25 cards flipped right in one round (so not on the smaller grids of the campaign) | 1 in 4 games when you remember 13 cards; nearly always with 17 |
+| By the book | win on Skilled or harder with the Arrows variant on | most of the time: it is there to have you try the variant |
+
+In `achievements.js`; how: `spec/achievements.md`.
 
 ## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
 

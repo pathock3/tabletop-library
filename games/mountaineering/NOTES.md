@@ -61,6 +61,14 @@ Not seen on a real iPad.
 
 Its world: snow, rope and wind. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **First to the peak**: reach the peak before a climber on the top level; the other climbers may be anybody. Alone it cannot be earned. Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+Gold is the campaign, one for each opponent, as in Torn Treasure. The last, **First to the peak**, also comes from a win on the top level in a custom game, and then counts for them all; a shared win does not count. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often, for a good player |
+|---|---|---|
+| Speed record | the whole mountain in 8 turns or fewer, and win on Skilled or harder | 1 in 6 against one climber, 1 in 9 against three |
+| In one breath | from Shira Camp, or below it, to Barafu Camp in one turn; falling right after does not take it back | 1 in 3 games when you go for it, 1 in 25 when you climb carefully |
+| Sure-footed (extra) | win the whole mountain on Skilled or harder without falling | 1 in 70: luck |
+
+The first two levels of the campaign end at a camp, so they are not the whole mountain. `watch` remembers where your turn began and whether you fell. In `achievements.js`; how: `spec/achievements.md`.

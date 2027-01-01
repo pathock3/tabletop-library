@@ -72,6 +72,14 @@ Not seen on a real iPad.
 
 Its world: planks and iron. A bridge is nailed, locks into place, and the cage shuts on the Leader. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **Leader of the invasion**: win a game against the computer on the top level. His words: "just beating the computer on hard difficulty one time". The whole game (three matches), not one match. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+Gold is the campaign, one for each opponent, as in Torn Treasure. The last, **Leader of the invasion**, also comes from a win on the top level in a custom game, and then counts for them all; a shared win does not count. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often, for a good player |
+|---|---|---|
+| Nobody gets in | win a match (not the whole game) on Skilled or harder without losing a Leader | 4 in 10 games with two opponents, 1 in 11 with three |
+| A bridge too far | in one match, cross your own red bridge and your own black one and capture a Leader from the base beyond each | 1 in 20 games with two opponents, where it takes every Leader there is; 1 in 6 with three. One colour alone happens in 9 games of 10, so it asks for both |
+| Dishonorable discharge (extra) | beat the high command in the campaign 3 to 0 | 1 in 10 |
+
+In `achievements.js`; how: `spec/achievements.md`.

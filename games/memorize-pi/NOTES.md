@@ -24,6 +24,13 @@ Patrick's memory app for the first 100 decimal places of pi, and the prototype o
 
 Checked in a simulated browser only, not on a real iPad.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **All 100 digits**: clear all ten rows, which the game already celebrates as its biggest moment. Claude's reading of "completing the campaign". A run of all 100 in the Gauntlet is not asked for. Rows cleared before count. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **All 100 digits**: clear all ten rows, which the game already celebrates as its biggest moment (Claude's reading of "completing the campaign"). Rows cleared before count. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often, for a good player |
+|---|---|---|
+| Halfway round | 50 digits right in one Gauntlet run | for who knows half of it by heart |
+| Full circle | all 100 in one Gauntlet run | for who knows it all: the game's whole point |
+
+A best run from before counts. In `achievements.js`; how: `spec/achievements.md`.

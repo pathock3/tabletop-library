@@ -6,7 +6,7 @@
     { id: 'all-dug', tier: 'platinum', title: 'No map left behind', text: `Beat an opponent on ${orHarder} with every map you found dug up.`, end: true, when: (s, x) => won(x, 'skilled') && !me(s, x).sets.length },
     { id: 'landslide', tier: 'platinum', title: 'Landslide', text: `Beat an opponent on ${orHarder} by 20 points or more.`, end: true, when: (s, x) => won(x, 'skilled') && s.players.every((p, i) => i === x.seat || me(s, x).points - p.points >= 20) },
     { id: 'crown-jewels', tier: 'platinum', title: 'Crown jewels', text: 'Dig up a gem map on each of the four boards that have them: levels 2 to 5 of the Campaign.', of: 4,
-      each: (s, x) => (x.players.some(p => p.kind === 'bot') && me(s, x).banked.some(b => b.gem) ? GAME_DATA.campaign.levels[s.level].id : null) },
+      each: (s, x) => (A.against(x) && me(s, x).banked.some(b => b.gem) ? GAME_DATA.campaign.levels[s.level].id : null) },
     { id: 'one-basket', tier: 'platinum', title: 'All eggs in one basket', text: `Beat an opponent on ${orHarder} after holding three maps at once that you had not dug up yet.`, end: true, when: (s, x) => won(x, 'skilled') && of(x, 'held') >= 3 },
     { id: 'hot-trail', tier: 'extra', title: 'Hot trail', text: 'Find a map on three of your turns in a row.', when: (s, x) => of(x, 'trail') >= 3 },
   ]), {

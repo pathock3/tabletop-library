@@ -42,9 +42,16 @@ He said yes to: "the same shape [as GLADIATORS], ending in a two-player duel, wh
 - **A custom game has the five levels** for its computers, in place of Easy, Medium and Hard, which were Capable, Expert and Master under other names (`oldLevels`). Who sits there goes with the level (`Rivals.names`): the Curator at the head of a Master table.
 - **You see who you are playing**: a picture beside each name, and a touch opens the card about them. The lines of Homer, Freya and Ramses are Claude's drafts (`people` in `data.js`).
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **The finest collection**: beat the Curator, in the campaign or a custom game (until January 1, 2027, "on Hard": the same player). His words: "just beating the computer on hard difficulty one time". A win shared with a computer on that level does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+Gold is the campaign, one for each opponent, as in Torn Treasure. The last, **The finest collection**, also comes from a win on the top level in a custom game, and then counts for them all; a shared win does not count. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often, for a good player |
+|---|---|---|
+| Three crowns | own the highest treasure of three eras, in a game against the computer, won or lost; the wild one is no highest treasure | 1 in 4 with one opponent, 1 in 10 with more |
+| Wild at heart | win on Skilled or harder with the wild treasure | 1 in 5, 1 in 9 against The Curator |
+
+In `achievements.js`; how: `spec/achievements.md`.
 
 ## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
 

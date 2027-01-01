@@ -37,13 +37,14 @@ An `id` never changes. A goal that is dropped leaves its entry behind and holds 
 
 | Gold | Games |
 |---|---|
-| The campaign, one for each opponent | Torn Treasure, One More…, Blockzilla, Mini Roll & Writes (each wizard for itself) |
-| One win against Hard | Dig Dig BOOM! (its three opponents at once), Flip Wizard, GLADIATORS, Kingslayer (without Rules Lab changes), Mountaineering, OMG Babies!, Stackjack, Thrift Shop, Treasures of Time, Zombie Force 2 |
+| The campaign, one for each opponent | Torn Treasure, One More…, Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, Zombie Force 2, Mountaineering, Mini Roll & Writes (each wizard for itself) |
+| One win on Skilled or harder; on Master it is platinum | OMG Babies!, Thrift Shop |
+| One win against Master | Dig Dig BOOM! (its three opponents at once), Kingslayer (without Rules Lab changes), Stackjack |
 | Steps of the game's own | Advanced Counting (7, 2×2 to 5×5; 5×6 and 6×6 are platinum), This Means WAR! (8: a win as each of the six factions, one on Master, the whole campaign) |
 | One | Memorize Pi (all ten rows), Pokémon Roll! (beat the game on the middle level or harder; everything but the shinies is platinum) |
 | None yet, and no button for them | Shadow Academy, Triathlon (`define('<id>', [])`) |
 
-**Platinum and extra ones of their own**: Advanced Counting, Pokémon Roll! (44, and the 8 shinies), Torn Treasure, Mini Roll & Writes, One More…, Blockzilla. Elsewhere platinum is a placeholder. All but Pokémon Roll!'s are ideas of Claude's that Patrick had built on January 1, 2027 ("just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there"): change them when he says so, and never a rule of a game for one. Each game's `NOTES.md` says how often a good player reaches them.
+**Platinum and extra ones of their own**: every game but Dig Dig BOOM! and This Means WAR!, where platinum is still a placeholder (Pokémon Roll! has 44 and the 8 shinies). All but Pokémon Roll!'s are ideas of Claude's that Patrick had built on January 1, 2027 ("just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there"): change them when he says so, and never a rule of a game for one. Each game's `NOTES.md` says how often a good player reaches them.
 
 The shelf a game stands on changes nothing here: a work in progress with achievements has its button, its notes and its gold box like any other (Patrick, December 31, 2026). Only the library's two goals leave it out.
 

@@ -90,6 +90,13 @@ Its world: clay chips. A bust is the stack going over, and points come as chips.
 
 - **Play online** (Patrick, December 27, 2026) is under New game: a friend takes the place of Easy, Medium or Hard, up to three friends, and the computer plays the rest. It takes the seat back when someone leaves (`handOver` in `game.js`), so the table still seats four.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **Beat the table**: win a game with the top level at the table. His words: "just beating the computer on hard difficulty one time". It always sits at the table of a new game; in Pass & Play it does with two people, not with three or four. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **Beat the table**: win a game with the top level at the table. Patrick, December 31, 2026: "just beating the computer on hard difficulty one time". It always sits at the table of a new game; in Pass & Play it does with two people, not with three or four. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often, for a good player |
+|---|---|---|
+| Smooth getaway | use Getaway Car, Holdout or Fall Guy when you would bust, and still come first in that round | 1 in 14 games |
+| Blackjack | win the game with a line of exactly 21 in the last round | 1 in 9 games |
+
+Both need a computer at the table. `watch` remembers the round in which you last escaped. In `achievements.js`; how: `spec/achievements.md`.

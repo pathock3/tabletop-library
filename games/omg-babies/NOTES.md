@@ -82,6 +82,14 @@ Changes Claude made on its own when Patrick asked for every game to be reviewed 
 - Starting Energy stays 3, 4, 5, 5.
 - Seen, not changed: Goals pay about what the same dice give anyway (three Move are 2 Joy, and so is a Goal for 3 Move), so parents who weigh it buy fewer than one a game.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **Parent of the year**: win a game against the computer on the top level. His words: "just beating the computer on hard difficulty one time". A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+Two about winning, **Home in one piece** (gold) and **Parent of the year** (platinum, a win on Master, which was the gold one before): the gold one is a win on Skilled or harder since January 1, 2027, so that gold means beating the game and not its best player; whoever had the old one has both. A shared win does not count. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often, for a good player |
+|---|---|---|
+| Parent of the year | win on Master | 1 in 8 games against three of them |
+| Bundle of joy | reach 30 Joy, in any game | as good as Master: 9 in 10; as good as Skilled: 1 in 15. (35, the first idea, was 1 in 2 and 1 in 100) |
+| Two is plenty | win on Skilled or harder with two babies at most | 1 in 4 |
+
+In `achievements.js`; how: `spec/achievements.md`.

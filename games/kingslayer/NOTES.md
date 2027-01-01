@@ -65,6 +65,13 @@ Its world: steel, wax and parchment. Ravens, banners set down one after another,
 
 - **Play online** (Patrick, December 27, 2026) is beside Begin: a friend takes one of the computer houses.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **The crown is yours**: win a game against the computer on the top level. His words: "just beating the computer on hard difficulty one time". A game with rules changed in the Rules Lab does not count (Claude's call: with 4 coins to win anybody could). A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **The crown is yours**: win a game against the computer on the top level. Patrick, December 31, 2026: "just beating the computer on hard difficulty one time". A game with rules changed in the Rules Lab counts for none of them (Claude's call: with 4 coins to win anybody could). A win shared with a computer on that level does not count. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often, for a good player |
+|---|---|---|
+| The Kingslayer | hold the Kingslayer card while the sovereign votes for you, and take the crown | 1 in 12 games with five houses |
+| Power behind the throne (extra) | win on Skilled or harder without ever having been sovereign, also not at the start | 1 in 100 or fewer between computers, who do not try for it: that is why it is extra |
+
+`watch` remembers who has worn the crown, and the card, which is gone by the time the votes are counted. In `achievements.js`; how: `spec/achievements.md`.

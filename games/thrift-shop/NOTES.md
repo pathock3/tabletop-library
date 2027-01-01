@@ -91,6 +91,14 @@ Its world: cloth and hangers. The others' grabs are heard from across the shop, 
 - Everybody thrifts and dresses at once (`atOnce`): a grab is done on the host's game, and whoever got there first has the card. The thrift starts when everyone has tapped Start; the looks are shown when everyone is done. The sand timer runs on every device and follows the host's.
 - There is no Undo online, since it would take back what the others did: cards on the outfit come off with a tap.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **Best dressed**: win a game against the computer on the top level. His words: "just beating the computer on hard difficulty one time". Any number of shoppers and rounds. A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+Two about winning, **Looking good** (gold) and **Best dressed** (platinum, a win on Master, which was the gold one before): the gold one is a win on Skilled or harder since January 1, 2027, so that gold means beating the game and not its best player; whoever had the old one has both. Any number of shoppers and rounds; a shared win does not count. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often, for a good player |
+|---|---|---|
+| Best dressed | win on Master | 1 in 4 against three as good as you |
+| Always the bridesmaid | take the top payout of an Invite where second place wins: the Wedding, First Date, Field Trip, Mystery Dinner Party | 1 in 3 games |
+| Social butterfly | score on an Invite of all seven kinds, over all games against the computer | School 9 in 10 games, Work 1 in 4, the others between |
+
+In `achievements.js`; how: `spec/achievements.md`.

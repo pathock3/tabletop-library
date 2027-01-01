@@ -51,9 +51,16 @@ He said yes to: "one weak rival, then two, then a crowd. The finale is a duel wi
 
 Its world: sand and iron. A gate goes up for every battle; a stronger monster lands lower. The auction is the engine's: paddle, gavel, coins. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **Last one standing**: beat the Emperor, in the campaign or a custom game (until January 1, 2027, "on Hard": the same player). His words: "just beating the computer on hard difficulty one time". The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+Gold is the campaign, one for each opponent, as in Torn Treasure. The last, **Last one standing**, also comes from a win on the top level in a custom game, and then counts for them all; a shared win does not count. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+| | What | How often, for a good player |
+|---|---|---|
+| David and Goliath | a 1 beats the highest monster in a battle, sent in or already lying there; the fight over who goes first does not count | 1 in 4 games |
+| Elementary | win a fight with double power in each of the four elements, over all games | about half the games for each element |
+
+Both need a computer at the table. `watch` remembers them. In `achievements.js`; how: `spec/achievements.md`.
 
 ## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
 

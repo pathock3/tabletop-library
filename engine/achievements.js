@@ -62,6 +62,7 @@
                                          setting's `ask` (settings.js), naming only the tiers with something left to earn; null when there is none. to, from: the levels' names.
                                          Instead of a whole tier, the ids of the goals that are lost: where others of that tier can still be had
      TL.achievements.beat(level, x, o)   the same as beatHard for a lower level: a win on that level or any harder one. In words: TL.rivals.orHarder(level)
+     TL.achievements.against(x)          a computer plays here: for a goal that two people, or one on both sides, could arrange
      TL.achievements.beatHard(x, o)      true when x.seat won, a computer on the top level (Hard, or master of modules/rivals.js) played, and none of them won too (a shared win beats nobody). o, for a
                                          game that ends or keeps its computers in its own rules: { winners: [seats], hard: [seats] }
      TL.achievements.medal(tier, on)     the medal, as SVG       .css, .cards(list)   the list of goals
@@ -170,7 +171,7 @@
     const won = o.winners || x.winners || [], up = TL.rivals.rank(level), them = o.hard || (x.players || []).map((p, i) => (p && p.kind === 'bot' && TL.rivals.rank(p.level) >= up ? i : -1)).filter(i => i >= 0);
     return them.length > 0 && won.includes(x.seat) && !them.some(i => won.includes(i));
   }
-  const beatHard = (x, o) => beat('master', x, o);
+  const beatHard = (x, o) => beat('master', x, o), against = x => (x.players || []).some(p => p && p.kind === 'bot');
   function check(id, state, x) {
     const out = [], store = TL.store(id);
     for (const g of goalsOf(id)) {
@@ -223,5 +224,5 @@
     const top = (el.querySelector('.tla-top') || {}).offsetHeight || 0; el.scrollTop = Math.max(0, one.offsetTop - top - Math.max(0, (el.clientHeight - top - one.offsetHeight) / 2));          // (in the middle of what is free under the heading)
   }
 
-  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, ladder, watching, watch, LATER, library, medal, cards, page, mark, css, TIERS, KINDS, NAMES };
+  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, against, ladder, watching, watch, LATER, library, medal, cards, page, mark, css, TIERS, KINDS, NAMES };
 })(typeof window !== 'undefined' ? window : globalThis);
