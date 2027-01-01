@@ -178,8 +178,8 @@ test('the table starts empty: a card goes across from another, or starts a colum
   assert.ok(half > 20 && ends[0] > 5 && ends[1] > 5, 'theirs come out on both sides: ' + ends);
 });
 
-test('one wild Pokémon at a time at first; one more after Brock, after Misty or Lt. Surge, and after Erika or Sabrina; a trainer decides how many are out against them (Patrick, December 31, 2026)', () => {
-  const s = E.newGame({ seed: 5, starter: 'pikachu', ai: 'normal' }); team(s, 7); const want = { B1: 2, B3: 3, B2: null, B4: 4, B6: null, B5: null, B7: null, B8: null, E4: null };
+test('one wild Pokémon at a time at first; one more after Brock, after Misty or Lt. Surge, after Erika or Sabrina, and after Lance; a trainer decides how many are out against them (Patrick, December 31, 2026)', () => {
+  const s = E.newGame({ seed: 5, starter: 'pikachu', ai: 'normal' }); team(s, 7); const want = { B1: 2, B3: 3, B2: null, B4: 4, B6: null, B5: null, B7: null, B8: null, E4: 5 };
   const wild = () => { const c = JSON.parse(JSON.stringify(s)); assert.ok(E.apply(c, { t: 'go', node: 'L1' }).ok); return c.battle.grow; }; assert.equal(wild(), 1);
   let now = 1; for (const id of Object.keys(want)) {
     if (id === 'E4') s.done[s.elite] = 1; const r = E.apply(s, { t: 'go', node: id }); assert.ok(r.ok, id + ' ' + r.error); assert.equal(s.battle.grow, D.trainers[id].out || D.trainers[id].n, id + ' decides, whatever you have won'); assert.equal(s.battle.lend, undefined);

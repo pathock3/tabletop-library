@@ -1,6 +1,7 @@
 # Changelog
 
 - **Mini Roll & Writes has a campaign**: a wizard for each of the five games, from Tumble (Target Practice) up to Professor Ping (Wizard Battleship), each one opening the next (Patrick). Their faces stand beside their scores, and they react to a good throw, a hit and a bluff that was caught. The five games are still all open from the main menu, now with five levels. In the engine: a rival's last word can wait until a game shows its own end.
+- **Pokémon Roll! (Patrick, Jan 1), a rule change:** once you have beaten Lance, you can face up to 5 wild Pokémon at a time. It stopped at 4. Saved games where Lance is already beaten get it too.
 - **Pokémon Roll! (Patrick, Jan 1), a new rule:** when nothing is left to catch in the wild and you have beaten all eight gym leaders, Professor Oak says that your Pokédex is complete, and the legendaries that nobody has seen yet come out, each at its own place. Saved games that are already there get it too.
 - **Pokémon Roll! (Patrick, Jan 1):** the gold box asks for one thing, to beat the game on Normal or harder. Platinum asks for everything else but the shinies, and but a win in under 20 minutes for now. What you have stays yours.
 - **Pokémon Roll! (Patrick, Jan 1):** the achievements are inside the Hall of Fame: touch the cup on the carpet. It turns gold or platinum with the game's box.
