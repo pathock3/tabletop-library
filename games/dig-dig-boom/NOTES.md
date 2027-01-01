@@ -138,6 +138,12 @@ Monster Scope, I guess, adds the same condition as Giant Slayer. Flywheel, I gue
 - **Giant Slayer and Monster Scope** (`risk` in `data.js` and `dig.js`) keep the damage they ask for (6+ and 5+). Claude's reading where he said nothing: you decide **before** the roll, as with Giant Juice; the bonus is for that one roll, so each Extra Roll
   is a new choice and a new risk; the card's own die is thrown at once, so you know whether it stays before you roll. `fight.risk` is that throw, for the table: the card keeps its place until its die lies still.
 - **The computer players** use them against a Monster that could put them out or nearly, and not when the roll cannot fail anyway (`autoBattle`); the two that think also try using them and saving them (`RISKS` in `ai.js`).
+- **What it did** (simulated Gauntlets with fair dice, a careful player, January 1, 2027): the four cards together last about 10 Gauntlet Monsters (29 at most in 400 tries); with Duct Tape and Generator to fetch Giant Slayer back about 14 (37);
+  with Tune-Up and Pet Whistle too about 38 (121). Before, the four never lost. In 214 games between computer players none went on for ever: in half of them the best Dig was 9 Monsters or fewer, and the longest was 34.
+- **Still open, for him to balance: Grit that comes back every battle.** The Pet needs 9, so a build that adds 8 to every roll cannot lose, and Grit alone can be +6 each time. All sets of up to 4 of the 60 cards that matter in the Gauntlet were tried:
+  3 sets of three and 617 of four never end. Nearly all refill Grit in each battle (Grit Gopher, Muscle Mole, Trophy Case, Pep Horn, Conga Crab, Encore Parrot...) beside a steady bonus (Depth Gauge is in 401, Flywheel 194, Redline 168).
+  The threes: Double-Take Owl + Workbench + Flywheel or Redline (an Extra Roll buys 3 Grit), and **Recycler + Duct Tape + Generator**: the two fetch each other from the discard pile, +1 Grit each time, without end and at any moment.
+  A player who knew what was coming could put such a set together in about 2 to 7% of games, going by the packs. Don't change a card for it until he says how.
 - The sheet has not been changed.
 - **Fixed on the way:** Undo gave back a card used before the roll (Giant Juice, Big Swing) but left its bonus in the roll; Encore Parrot asked you to choose cards to discard instead of untapping your Power cards.
 
