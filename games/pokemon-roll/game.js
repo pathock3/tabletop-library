@@ -289,7 +289,7 @@ const PokemonRollGame = (() => {
       if (!open && !done) note = reqMsg(n) || note;
       places[n.id] = { at: [], limit: null, name: hid ? (n.final ? 'Secret last opponent' : 'Elite Four member') : n.name, note, state: done ? 'done' : open ? 'open' : 'locked', colour: n.kind === 'loc' ? undefined : n.color };
     }
-    for (const loc of new Set(E.wildLegends(g).map(id => C[id].loc))) { const n = D.nodes.find(x => x.kind === 'loc' && x.loc === loc); if (n && places[n.id]) places[n.id].note += ' · ✨ a legendary is hiding'; }
+    for (const loc of new Set(E.wildLegends(g).filter(id => (g.legendsHiding || []).includes(id)).map(id => C[id].loc))) { const n = D.nodes.find(x => x.kind === 'loc' && x.loc === loc); if (n && places[n.id]) places[n.id].note += ' · ✨ a legendary is hiding'; }
     return places;
   }
   function viewFor(s) {

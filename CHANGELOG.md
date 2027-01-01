@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Jan 1):** you learn where a Pokémon lives by meeting it there, or when a legendary is spotted there. Beating a trainer no longer fills that in: the victory page shows which of their Pokémon you know where to find, and which you don't, with a "?" that says why. Bill, the Fighting Dojo, Lance's legendary and the list of legendaries in the wild follow the same rule. What your Pokédex already knows stays.
 - **Pokémon Roll! (Patrick, Jan 1), a rule change:** when a legendary goes to a place whose draw pile is empty, it is shuffled together with the discard pile into a new draw pile. It was simply the next card there.
 - **One More… (Patrick, Jan 1):** you can see who you are playing. Your rival's picture, level and play style are at the table, and a tap on the picture opens a card about them. The campaign's page says level and style too. Custom game offers the same five rivals, and you can choose a style: Cautious, Balanced or Aggressive, or leave it on Random.
 - **The library (Patrick, Jan 1):** five levels for computer opponents, with the same names in every game: Casual, Capable, Skilled, Expert and Master. One More… is the first game on them, and the others move one at a time.
