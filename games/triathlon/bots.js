@@ -4,13 +4,14 @@ const Bots = (() => {
   const level = g => D.ai.levels[g.cfg.level] || D.ai.levels.normal;
   const sum = (c, k) => (c.fx || []).filter(f => f.do === k).reduce((t, f) => t + (f.n || 1), 0);
   // how good a card is to own: its distance as a share of each leg's base, and what it does
-  const own = c => c.dist.reduce((t, d, k) => t + d / R.base[k], 0) * 3 + sum(c, 'speed') * D.ai.speedToken - sum(c, 'fatigue') * D.ai.fatigueToken + (c.fx || []).filter(f => !['speed', 'fatigue'].includes(f.do)).length * D.ai.attack / 2;
+  const own = c => c.dist.reduce((t, d, k) => t + d / R.base[k], 0) * 3 + sum(c, 'speed') * D.ai.speedToken - sum(c, 'fatigue') * D.ai.fatigueToken + sum(c, 'half') * D.ai.half + (c.fx || []).filter(f => !['speed', 'fatigue'].includes(f.do)).length * D.ai.attack / 2;
   // how good it is to play now, in shares of a sprint-size step
-  function now(v, p, uid, saves) {
-    const c = E.card(uid), left = E.course(v).dist[p.leg] - p.dist, d = E.worth(v, p, uid), step = R.base[p.leg] / 5, use = Math.min(d, left) / step, waste = Math.max(0, d - left) / step;
+  function now(v, p, uid, saves, take) {
+    const c = E.card(uid), left = E.course(v).dist[p.leg] - p.dist, d = take ? 0 : E.worth(v, p, uid), step = R.base[p.leg] / 5, use = Math.min(d, left) / step, waste = Math.max(0, d - left) / step;
     let x = use - waste * 0.3 * saves + (d >= left ? 1 : 0);
     x += saves * (sum(c, 'speed') * D.ai.speedToken - sum(c, 'fatigue') * D.ai.fatigueToken + Math.min(p.fatigue, sum(c, 'rest')) * D.ai.fatigueToken);
-    for (const f of c.fx || []) if (['trim', 'slowLeader', 'top'].includes(f.do) && (f.if !== 'behind' || E.behind(v, p))) x += D.ai.attack * saves;
+    if (take) x += E.instead(v, p, uid) * D.ai.speedToken;
+    for (const f of c.fx || []) if (['trim', 'slowLeader', 'top', 'again', 'sap', 'tire'].includes(f.do) && (f.if !== 'behind' || E.behind(v, p))) x += D.ai.attack * saves;
     return x;
   }
   const best = (list, score) => list.reduce((b, x) => { const s = score(x); return !b || s > b.s ? { x, s } : b; }, null);
@@ -24,10 +25,11 @@ const Bots = (() => {
     }
     if (p.choice) return { type: 'keepSpeed', i: best(p.choice.map((_, i) => i), i => own(E.card(p.choice[i])) + fuzz()).x };
     if (E.canBuy(v, p)) return { type: 'buy' };
-    const options = p.hand.map(c => ({ type: 'play', card: c })).concat(p.held.map(c => ({ type: 'speed', card: c })));
-    if (!options.length || (p.fatigue >= R.fatiguePer * 2 && L.saves)) return { type: 'rest' };
-    const a = best(options, o => now(v, p, o.card, L.saves) + fuzz()).x, t = E.targets(v, p);
-    if (t.length) a.target = t.slice().sort((x, y) => v.players[y].dist - v.players[x].dist)[0];
+    const options = p.hand.map(c => ({ type: 'play', card: c })).concat(p.more ? [] : p.held.map(c => ({ type: 'speed', card: c })));
+    for (const o of options.slice()) if (E.instead(v, p, o.card)) options.push(Object.assign({ take: 'speed' }, o));
+    if (!options.length || (!p.more && p.fatigue >= R.fatiguePer * 2 && L.saves)) return { type: p.more ? 'endTurn' : 'rest' };
+    const a = best(options, o => now(v, p, o.card, L.saves, o.take) + fuzz()).x, t = E.targets(v, p, a.card);
+    if (t.length) a.target = t.slice().sort((x, y) => v.players[y].leg - v.players[x].leg || v.players[y].dist - v.players[x].dist)[0];
     return a;
   }
   // computer players act until it is a person's move

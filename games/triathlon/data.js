@@ -40,5 +40,5 @@ const GAME_DATA = {
   names: ['Marina', 'Axel', 'Dash'],
   colors: ['#ffe600', '#ff5d8f', '#3ddc97', '#b388ff'],
   // the computer players: noise is how far (in distance) they misjudge a card; saves: do they mind wasted distance and tokens
-  ai: { levels: { easy: { noise: 5, saves: 0 }, normal: { noise: 1.5, saves: 0.6 }, hard: { noise: 0, saves: 1 } }, speedToken: 0.8, fatigueToken: 0.9, attack: 2 },
+  ai: { levels: { easy: { noise: 5, saves: 0 }, normal: { noise: 1.5, saves: 0.6 }, hard: { noise: 0, saves: 1 } }, speedToken: 0.8, fatigueToken: 0.9, attack: 2, half: 4 },
 };

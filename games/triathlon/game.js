@@ -23,12 +23,12 @@ const TriathlonGame = (() => {
     else if (g.phase === 'results') A({ type: 'next' });
     else if (g.phase === 'race') {
       if (p.choice) { p.choice.forEach((c, k) => A({ type: 'keepSpeed', i: k })); return out; }
-      for (const [type, list] of [['play', p.hand], ['speed', p.held]]) for (const c of list) if (E.needsTarget(g, p, c)) E.targets(g, p).forEach(t => A({ type, card: c, target: t })); else A({ type, card: c });
-      if (E.canBuy(g, p)) A({ type: 'buy' }); A({ type: 'rest' });
+      for (const [type, list] of [['play', p.hand], ['speed', p.held]]) for (const c of list) if (E.needsTarget(g, p, c)) E.targets(g, p, c).forEach(t => A({ type, card: c, target: t })); else if (type === 'play' || !p.more) { A({ type, card: c }); if (E.instead(g, p, c)) A({ type, card: c, take: 'speed' }); }
+      if (E.canBuy(g, p)) A({ type: 'buy' }); A({ type: p.more ? 'endTurn' : 'rest' });
     }
     return out;
   }
-  const label = a => ({ keep: 'Keep a card', stash: 'Change the race deck', ready: 'To the start line', play: 'Play a card', speed: 'Play a speed card', buy: 'Draw speed cards', keepSpeed: 'Keep a speed card', rest: 'Rest', course: 'Lay out the race', swapCourse: 'Replace a race card', next: 'Next' }[a.type] || a.type);
+  const label = a => ({ keep: 'Keep a card', stash: 'Change the race deck', ready: 'To the start line', play: 'Play a card', speed: 'Play a speed card', buy: 'Draw speed cards', keepSpeed: 'Keep a speed card', rest: 'Rest', endTurn: 'End your turn', course: 'Lay out the race', swapCourse: 'Replace a race card', next: 'Next' }[a.type] || a.type);
 
   return TL.defineGame({
     id: 'triathlon', version: 1,
@@ -58,7 +58,7 @@ const TriathlonGame = (() => {
     resultText: s => ({ title: s.g.winners.includes(ME) ? 'You win!' : s.g.players[s.g.winners[0]].name + ' wins', lines: E.standings(s.g).map(i => s.g.players[i].name + ': ' + s.g.players[i].points) }),
     moves: { act: (s, m, c) => act(s, m.a, c.seat) },
     candidates,
-    soundFor: (before, after, mv) => ({ play: 'place', speed: 'place', buy: 'coin', keep: 'draw', keepSpeed: 'draw', rest: 'flip', stash: 'flip', course: 'shuffle', swapCourse: 'flip', ready: 'good', next: 'draw' }[mv.args.a.type] || null),
+    soundFor: (before, after, mv) => ({ play: 'place', speed: 'place', buy: 'coin', keep: 'draw', keepSpeed: 'draw', rest: 'flip', endTurn: 'flip', stash: 'flip', course: 'shuffle', swapCourse: 'flip', ready: 'good', next: 'draw' }[mv.args.a.type] || null),
     viewFor: (s, seat) => ({ g: E.viewFor(s.g, seat) }),
     banner: v => (v.g.phase === 'race' ? E.course(v.g).name : { course: 'Lay out the race', train: 'Training', results: 'Results', over: 'Game over' }[v.g.phase]),
     describe: m => label((m.args && m.args.a) || {}),

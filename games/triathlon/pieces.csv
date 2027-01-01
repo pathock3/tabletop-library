@@ -1,1 +1,38 @@
 id,deck,count,name,back,tier,swim,bike,run,text
+week-off,deck,1,Week Off,back-deck,0,2,6,4,
+hydrate,deck,1,Hydrate,back-deck,0,2,6,4,
+steady-form,deck,1,Steady Form,back-deck,0,2,6,4,
+nice-and-easy,deck,3,Nice and Easy,back-deck,0,2,6,4,
+doggy-paddle,deck,1,Doggy Paddle,back-deck,0,3,5,3,
+light-jog,deck,2,Light Jog,back-deck,0,2,4,6,
+coasting,deck,1,Coasting,back-deck,0,1,7,5,
+even-split,deck,2,Even Split,back-deck,0,4,4,4,
+long-strokes,deck,2,Long Strokes,back-deck,0,3,6,4,
+good-playlist,deck,2,Good Playlist,back-deck,0,3,7,5,
+pedal-power,deck,2,Pedal Power,back-deck,0,2,9,5,
+land-legs,deck,2,Land Legs,back-deck,0,1,9,7,
+sleep-in,deck,2,Sleep In,back-deck,0,3,9,6,
+fresh-legs,deck,2,Fresh Legs,back-deck,0,3,8,7,
+rest,deck,1,Rest,back-deck,1,0,0,0,Gain 1 speed.
+butterfly,deck,1,Butterfly,back-deck,1,5,0,0,
+see-the-finish-line,deck,1,See the Finish Line,back-deck,1,0,0,8,
+drink-lake-water,deck,1,Drink Lake Water,back-deck,1,3.5,1,1,
+quick-finish,deck,1,Quick Finish,back-deck,1,1,1,8,Run: gain 1 fatigue.
+quick-start,deck,1,Quick Start,back-deck,1,4,1,1,Swim: gain 1 fatigue.
+false-start,deck,1,False Start,back-deck,1,4,3,2,Double this card if it is your first turn of the race.
+drafting,deck,1,Drafting,back-deck,1,2,4,3,"If you are not the leader, the leader loses 1 speed."
+runners-high,deck,1,Runner’s High,back-deck,1,1,3,6,
+deep-breath,deck,1,Deep Breath,back-deck,1,1,1,1,Gain 1 speed.
+controlled,deck,1,Controlled,back-deck,1,2,7,4,
+aquathlete,deck,1,Aquathlete,back-deck,1,4,12,0,
+smooth-sailing,deck,1,Smooth Sailing,back-deck,1,3,7,5,
+lighter-shoes,deck,1,Lighter Shoes,back-deck,1,1,7,7,
+basic-massage,deck,1,Basic Massage,back-deck,1,1,3,2,Lose 2 fatigue.
+elbow-room,deck,1,Elbow Room,back-deck,1,2,4,3,Give any player 1 fatigue.
+big-gear,deck,1,Big Gear,back-deck,1,1,12,1,Bike: gain 1 fatigue.
+poor-pacer,deck,1,Poor Pacer,back-deck,2,6,1,6,Swim or run: gain 1 fatigue.
+boost-bar,deck,1,Boost Bar,back-deck,2,1,3,2,Play one more card for free.
+high-cadence,deck,1,High Cadence,back-deck,3,1,10,10,
+feeling-good,deck,1,Feeling Good,back-deck,4,1,15,12,"Swim: gain 3 speed. Bike: 15, or 2 speed. Run: 12, or 3 speed."
+enlightened,deck,1,Enlightened,back-deck,4,0,0,0,Move half of what is left of this leg.
+new-bike,deck,1,New Bike,back-deck,4,1,15,6,Bike: gain 1 speed and 1 fatigue. Run: gain 1 speed and 2 fatigue.

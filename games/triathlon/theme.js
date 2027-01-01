@@ -64,6 +64,9 @@ a { text-decoration: none; }
   .race { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; } .race .t-bar { grid-area: 1 / 1; } .race .course { grid-area: 2 / 1 / 4 / 2; margin-right: 0; align-self: stretch; } .race .lanes { height: 100%; } .race .lane { flex: 1; height: auto; min-height: 0; } .race .tray { grid-area: 4 / 1; } .race .say { grid-area: 1 / 2; align-self: center; } .race .hand { grid-area: 2 / 2 / 5 / 3; } .s-big .n { font-size: clamp(48px, 8vw, 110px); } .podium { flex-basis: 30%; padding: 0 25%; }
 }
 @media (max-height: 480px) { .s-txt { font-size: 13px; padding: 3px 5px; } .hand .s-txt { min-height: 0; } .s-big .n { font-size: 44px; } .s-band { padding: 3px; } .s-band b { font-size: 15px; } .s-band .small, .s-stand { font-size: 11px; } .menu .options { justify-content: flex-start; } .r { min-height: 48px; } .podium { display: none; } .racer { width: 46px; } .tray { min-height: 56px; } .t-meter { display: none; } }
+.race:has(.ask) .hand { margin-bottom: 0; } .race:has(.ask) .hand .t-card { border-radius: 16px; } .ask { flex: none; } .ask .btn { padding-left: 6px; padding-right: 6px; }
+@media (max-width: 560px), (max-height: 480px) { .race:has(.ask) .s-legs { display: none; } .race:has(.ask) .hand .s-txt { min-height: 0; } .ask .btn { font-size: 18px; } }
+@media (orientation: landscape) and (min-width: 700px) { .race:has(.ask) .hand { grid-row: 2 / 4; } .race .ask { grid-area: 4 / 2; align-self: end; } }
 @media (prefers-reduced-motion: reduce) { .t-root * { animation: none !important; transition: none !important; } }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 .chip { min-height: 54px; } .teach { min-height: 54px; font-size: 18px; align-self: center; width: auto; padding: 0 24px; }
