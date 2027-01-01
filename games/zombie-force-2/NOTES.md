@@ -31,7 +31,24 @@ He remembers that you cannot build on the bridge of the player across from you: 
 
 ## Computer players
 
-**The levels are the library's three** (January 1, 2027, `spec/rivals.md`): casual, skilled and master, with the names the engine gives them. Where these notes say Easy, Medium and Hard, they mean those, in that order; saves, kept choices and the gold carry over. They are one player now, the best there is: `slip` in `data.js` is how often in a turn it builds with whatever fits, without thinking. Measured with a simulated newcomer (`--climb`; `beginner` in `data.js`), levels in order, before and now: three at the table 70, 11 and 7%, now 59, 28 and 8%. Skilled is easier than Medium was and never plays better than the best one. Touch a computer player's base for the card about them.
+**The levels are the library's five** (January 1, 2027, `spec/rivals.md`), with the names the engine gives them. All are one player, the best there is: `slip` in `data.js` is how often in a turn it builds with whatever fits, without thinking. Where these notes say Easy, Medium and Hard, they mean casual, skilled and master; saves, kept choices and the gold carry over, and skilled is a gentler step than Medium was. Measured at three players with a simulated newcomer (`beginner` in `data.js`): it won 70, 11 and 7% against Easy, Medium and Hard, and 59, 28 and 8% against the same three now.
+
+## The campaign (Patrick, January 1, 2027)
+
+He said yes to five levels here: "more rivals and longer matches". Who they are, their faces and what they say are Claude's; so are the steps. How often that newcomer wins (`node tools/balance.js zombie-force-2 --climb`):
+
+| | Rivals | Matches to win | A newcomer wins |
+|---|---|---|---|
+| Rex | 1 | 1 | 85% |
+| Vera | 1 | 2 | 63% |
+| Bolt and Mags | 2 | 2 | 39% |
+| The night shift | 3: Vera, Bolt, Mags | 2 | 17% |
+| The high command | 2: Grave, Mold | 3 | 8% |
+
+- **Matches to win**: `wins` in the campaign, `need` in the state; 3 in every other game, as in the rulebook.
+- **Rex overlooks most bridges he could finish** (`misses`). Nobody else ever does, and he throws nothing away that can do something either.
+- **On the screen**: the main menu has Campaign and Custom game, as the library's other campaigns do; what stood on it before is on the Custom game page. Each rival's face is on the corner of their base, and a touch on the base opens the card about them. They react to a Leader captured or lost (`moment`), and their mood goes by matches and Leaders (`standing`), which everybody sees.
+- **The gold** is as it was: a win against the top level, and The high command is that.
 
 Nobody throws away a card that can build, defend or clear something (Patrick, December 29, 2026: they seemed to discard instead of building; Easy did so on two turns in five, Hard when a bridge would have helped the next player). A card with no use is exchanged when the rules allow it, else discarded: 0 to 3 turns in a hundred. After four exchanges in one turn they play on with what they have: until December 31, 2026 (Claude's overnight review) a few matches in a thousand stopped for good, because every card that was left of a colour was useless and a computer player went on exchanging. (That limit is theirs, not a rule: a person may go on exchanging for ever. A limit in the rules would be Patrick's call.) (What follows is from before the levels became one player.) All three finish a bridge whenever they can. Easy otherwise builds with whatever fits. Medium builds towards the nearest straight and defends. Hard also counts cards that are gone, likes a Worksite that several numbers would finish, plans with the cards in its hand, builds less where somebody else builds too, and guards its last Leader (stronger since December 31, 2026, Claude's overnight review: out of every hundred matches against as many Medium players it wins 57 to 59; before, 50 to 55). With four at the table who goes first makes no difference. A match lasts about 13 to 20 turns each.
 

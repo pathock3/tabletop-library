@@ -47,7 +47,7 @@ const ZombieTable = (() => {
   function base(t, P, i) {
     const v = t.view, out = v.out.includes(i), n = E.taken(v, i), turn = v.turn === i && ['draw', 'play'].includes(v.phase), [x, y] = P.at(i), own = i === t.me, side = E.COLOURS.slice().sort((a, b) => P.lane(a, i).mid[0] - P.lane(b, i).mid[0]);          // (each Leader on the side its enemy comes from)
     const lead = c => { const p = items(v, at('leaders', i)).find(p => E.colour(p) === c); return p ? card(t, p, 'leader') : t.box(t.text('taken', 'gone'), 'leader empty'); };
-    return t.col([t.text(`**${own && you(t.names[i]) ? 'You' : t.names[i]}**${out ? ' · out' : ''}`, 'name'), t.row([lead(side[0]), t.col([t.text('★'.repeat(v.wins[i]) + '☆'.repeat(D.wins - v.wins[i]), 'stars'), t.text(`**${n}**`, 'got'), t.text('captured', 'cap')], 'mid'), lead(side[1])], 'leaders')],
+    return t.col([t.face(i, 'who-is'), t.text(`**${own && you(t.names[i]) ? 'You' : t.names[i]}**${out ? ' · out' : ''}`, 'name'), t.row([lead(side[0]), t.col([t.text('★'.repeat(v.wins[i]) + '☆'.repeat(Math.max(0, E.need(v) - v.wins[i])), 'stars'), t.text(`**${n}**`, 'got'), t.text('captured', 'cap')], 'mid'), lead(side[1])], 'leaders')],
       Object.assign({ look: cls('base', turn ? 'turn' : '', out ? 'out' : '', own ? 'own' : ''), key: 'base-' + i, style: { '--c': D.colours[i][1], left: px(x - P.base[0] / 2), top: px(y - P.base[1] / 2), width: px(P.base[0]), height: px(P.base[1]) } }, t.opponent(i) ? { open: 'rival', arg: i } : {}));          // (a touch on a computer player's base: the card about them)
   }
 
@@ -89,33 +89,42 @@ const ZombieTable = (() => {
   // the end of a match: who captured whom, card by card (Patrick, December 29, 2026)
   function podium(t) {
     const v = t.view, party = v.phase === 'over' && t.mine.includes(v.places[0]), got = i => E.COLOURS.flatMap(c => Object.entries(v.bridges[c]).filter(([, B]) => B.by === i && B.leader).map(([base, B]) => t.col([card(t, B.leader, 'prize', { piece: undefined, key: 'prize-' + B.leader }), t.text(t.names[base], { look: 'whose', style: { '--c': D.colours[base][1] } })], 'prizebox')));
-    return t.box([t.podium(v.places.map((i, k) => ({ name: t.names[i], note: `**${'★'.repeat(v.wins[i])}${'☆'.repeat(D.wins - v.wins[i])}**`, colour: D.colours[i][1], win: !k, kids: got(i), none: 'Captured nobody' })), { wait: party ? 3600 : 1500 })], { look: 'ending', key: 'ending-' + v.match, style: { '--wait': (party ? 3300 : 1200) + 'ms' } });
+    return t.box([t.podium(v.places.map((i, k) => ({ name: t.names[i], note: `**${'★'.repeat(v.wins[i])}${'☆'.repeat(Math.max(0, E.need(v) - v.wins[i]))}**`, colour: D.colours[i][1], win: !k, kids: got(i), none: 'Captured nobody' })), { wait: party ? 3600 : 1500 })], { look: 'ending', key: 'ending-' + v.match, style: { '--wait': (party ? 3300 : 1200) + 'ms' } });
   }
   function screen(t) {
     const v = t.view, me = t.me < 0 ? 0 : t.me, P = plan(t, v.seats, me), all = [...Array(v.seats).keys()], mine = t.mine.includes(v.turn), done = v.phase === 'scored' || v.phase === 'over', name = t.names[v.turn], first = done && v.places[0];
+    const on = v.phase === 'over' && D.campaign[v.camp] && t.onward(D.campaign, v.camp, { won: first === t.me, go: against });
     return t.screen([
-      t.bar([t.menuButton('menu'), t.title(done ? 'The match is over' : mine ? (you(name) ? 'Your turn' : name + '’s turn') : name + ' is thinking…', { look: 'say', note: `Match ${v.match} · first to ${D.wins}` }), t.button('Discards', { look: 'heap', open: 'heap' })]),
+      t.bar([t.menuButton('menu'), t.title(done ? 'The match is over' : mine ? (you(name) ? 'Your turn' : name + '’s turn') : name + ' is thinking…', { look: 'say', note: E.need(v) === 1 ? 'One match' : `Match ${v.match} · first to ${E.need(v)}` }), t.button('Discards', { look: 'heap', open: 'heap' })]),
       t.box([all.flatMap(i => E.COLOURS.flatMap(c => track(t, P, i, c))), all.map(i => base(t, P, i)), done ? null : decks(t, P), done ? podium(t) : null], { look: 'field n' + v.seats, style: { width: px(P.W), height: px(P.H) } }),
-      done ? t.col([t.title(you(t.names[first]) ? 'You win the match!' : t.names[first] + ' wins the match!', 'won'), 
-        v.phase === 'over' ? t.row([t.button('Play again', { look: 'go', do: 'again' }), t.button('Main menu', { do: 'home' })], 'deeds') : t.row([t.button('Next match', { look: 'go', tap: 'next' })], 'deeds')], 'dock') : hand(t),
+      done ? t.col([t.title(on && on.title ? on.title : you(t.names[first]) ? (v.phase === 'over' ? 'You win!' : 'You win the match!') : t.names[first] + ' wins the match!', 'won'),
+        v.phase === 'over' ? t.row(on ? on.buttons : [t.button('Play again', { look: 'go', go: custom(t) }), t.button('Main menu', { do: 'home' })], 'deeds') : t.row([t.button('Next match', { look: 'go', tap: 'next' })], 'deeds')], 'dock') : hand(t),
     ], { look: 'play' });
   }
 
   // ---------------- the main menu ----------------
   function choices(t) { const k = t.keep('choices', {}) || {}; return { n: [2, 3, 4].includes(k.n) ? k.n : 3, who: k.who === 'here' ? 'here' : 'bots', level: Rivals.level(k.level) }; }
-  function start(t, online) { const c = choices(t), here = c.who === 'here' && !online; return { players: Array.from({ length: c.n }, (_, i) => (here ? { kind: 'human', name: 'Player ' + (i + 1) } : i ? { kind: 'bot', level: c.level, name: D.names[i - 1] } : { kind: 'human', name: 'You' })) }; }
+  function custom(t, online) { const c = choices(t), here = c.who === 'here' && !online, names = Rivals.names(c.level, c.n - 1); return { players: Array.from({ length: c.n }, (_, i) => (here ? { kind: 'human', name: 'Player ' + (i + 1) } : i ? { kind: 'bot', level: c.level, name: names[i - 1] } : { kind: 'human', name: 'You' })) }; }
+  const against = L => TL.campaign.start(L);
   function front(t) {
-    const c = choices(t), kept = t.savedGame(), going = !!kept && !kept.over, put = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) }), again = going ? 'Tap again for a new game' : undefined;
+    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ line: 'Beat one to meet the next.', done: 'You have beaten them all. Every base is yours.', start: l => against(D.campaign[l.index]),
+      art: l => t.art('ghoul', [D.campaign[l.index].who[0]]), note: l => { const L = D.campaign[l.index], n = L.who.length; return `${n} rival${n > 1 ? 's' : ''} · ${L.wins === 1 ? 'one match' : 'first to ' + L.wins}`; } }), 'campaign');
+    if (t.v.page === 'custom') return setUp(t);
     return t.screen([
       t.library('back'), t.box([t.art('invasion', [], 'invasion'), t.title('ZOMBIE FORCE **2**', { look: 'logo', note: D.subtitle })], 'scene'), t.text(D.tagline, 'tagline'),
+      t.col(t.openers({ note: '2 to 4 players, any level, online' }).concat(t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two')), 'stack'), t.credits(),
+    ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
+  }
+  function setUp(t) {
+    const c = choices(t), put = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) });
+    return t.paged([
+      t.head('Custom game'),
       t.col([
         t.choice(c.n, [2, 3, 4].map(n => [n, n + ' players']), n => put({ n })), t.text(c.n === 3 ? 'The best number' : ' ', 'small'),
-        t.choice(c.who, [['bots', 'Computers'], ['here', 'One iPad']], who => put({ who })), c.who === 'bots' ? t.choice(c.level, LEVELS(), level => put({ level })) : null,
-        going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
-        t.button('Play', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: again }), t.button('Play online', { look: 'big', do: 'versus', confirm: again }),
-        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
-      ], 'stack'), t.credits(),
-    ], { look: 'front', whole: true, grow: 1.4 });
+        t.choice(c.who, [['bots', 'Computers'], ['here', 'One iPad']], who => put({ who })), c.who === 'bots' ? t.choice(c.level, LEVELS(), level => put({ level }), 'levels') : null,
+        t.button('Play', { look: 'big go', go: custom(t), confirm: t.again() }), t.button('Play online', { look: 'big', do: 'versus', confirm: t.again() }),
+      ], 'stack'),
+    ], 'custom');
   }
 
   // ---------------- the pop-ups ----------------
@@ -130,7 +139,7 @@ Build bridges into the other bases and capture their leaders before they capture
 - **Exchange**: before you play, you may swap a card for a new one of either colour, as often as you like, if it is an Ace or a Jack, if its number is in your Worksite already, or if every enemy leader of its colour is gone.
 - **Out**: whoever has lost both leaders is out. Their bridges stay.
 - **The match** ends when one player is left. The most captured leaders win, even if you are out. If it is a tie, whoever survived longest wins.
-- **The game**: the first to win ${D.wins} matches.
+- **The game**: the first to win ${D.wins} matches. In the campaign some games are shorter.
 # Tips
 - There are two of each number in each colour. Keep track of them.
 - 5 to 7 fit the most straights. 2 and 10 fit only one.
@@ -144,6 +153,16 @@ Build bridges into the other bases and capture their leaders before they capture
 
   // ---------------- the drawings ----------------
   const zombie = (x, y, s, shirt, skin = '#8fc46a') => `<g transform="translate(${x} ${y}) scale(${s})" stroke="#131a14" stroke-width="2.5" stroke-linejoin="round"><path d="M-15 0L-13 -30H13L15 0Z" fill="#3c4558"/><path d="M-17 -26L-15 -62H15L17 -26L9 -30L3 -24L-5 -30Z" fill="${shirt}"/><path d="M-13 -58L-40 -66L-42 -58L-14 -46ZM13 -58L44 -70L46 -61L15 -46Z" fill="${skin}"/><path d="M-15 -66Q-17 -96 1 -96Q18 -95 15 -66Q0 -58 -15 -66Z" fill="${skin}"/><circle cx="-6" cy="-80" r="5" fill="#fff"/><circle cx="7" cy="-81" r="6.500" fill="#fff"/><circle cx="-5" cy="-79" r="1.500"/><circle cx="8" cy="-80" r="1.800"/><path d="M-7 -69H8M-3 -72V-66M3 -72V-66" fill="none"/></g>`;
+  // a rival's head: one drawing, with what they wear (data.js, people); mood: how it goes for them
+  function ghoul(name, mood = '') {
+    const p = D.people[name] || D.people.Rex, line = 'stroke="#131a14" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+    const wears = { plaster: '<path d="M24 30L42 20L46 27L28 37Z" fill="#f1dcc0"/><path d="M32 24L38 34" fill="none" stroke-width="2.5"/>', hat: '<path d="M14 30Q16 2 50 2Q84 2 86 30Z" fill="#f2c32e"/><path d="M6 30H94V37H6Z" fill="#f2c32e"/>', bolts: '<path d="M2 50H14V62H2ZM86 50H98V62H86Z" fill="#c3cbd6"/><path d="M52 2L42 18H51L46 30L61 13H52Z" fill="#ffd45e"/>',
+      bow: '<path d="M50 14L24 2V26ZM50 14L76 2V26Z" fill="#f06aa8"/><circle cx="50" cy="14" r="6" fill="#f06aa8"/>', cap: '<path d="M12 24Q50 -12 88 24L82 34H18Z" fill="#4c5a36"/><path d="M18 34H82Q70 44 50 44T18 34Z" fill="#1d2417"/><path d="M50 10L53 18H61L55 23L57 31L50 26L43 31L45 23L39 18H47Z" fill="#ffd45e" stroke-width="2"/>' }[p.wears];
+    const glasses = p.wears === 'glasses' ? '<g fill="none" stroke="#131a14" stroke-width="4"><circle cx="35" cy="48" r="15"/><circle cx="66" cy="48" r="16"/><path d="M4 44L20 46M82 46L96 42M50 47H51"/><path d="M20 28L42 24M58 24L80 28" stroke-width="6"/></g>' : '';
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><g ${line}><path d="M14 100Q16 82 34 80H66Q84 82 86 100Z" fill="${p.shirt}"/><path d="M14 46Q12 14 50 14T86 46Q88 84 50 86T14 46Z" fill="${p.skin}"/><circle cx="35" cy="48" r="12" fill="#fff"/><circle cx="66" cy="47" r="14" fill="#fff"/>${wears || ''}</g>${glasses}
+      <g fill="#131a14"><circle cx="${mood === 'smug' ? 38 : 36}" cy="${mood === 'worried' ? 45 : 50}" r="4"/><circle cx="${mood === 'smug' ? 69 : 66}" cy="${mood === 'worried' ? 43 : 49}" r="4.5"/></g>
+      <path d="${{ happy: 'M30 66Q50 84 70 66Z', smug: 'M34 72Q56 78 68 64', worried: 'M32 76Q41 66 50 73T68 73' }[mood] || 'M32 71H68M40 66V76M50 66V76M60 66V76'}" fill="${mood === 'happy' ? '#3a1616' : 'none'}" ${line}/></svg>`;
+  }
   // zombies come over a bridge towards a base at night
   const invasion = () => `<svg viewBox="0 0 620 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="zfSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12201c"/><stop offset="1" stop-color="#5d8a3a"/></linearGradient></defs><rect width="620" height="330" fill="url(#zfSky)"/><circle cx="500" cy="122" r="44" fill="#e9f5c4"/>
     <path d="M0 330V214L40 196V170H64V196H100V160H128V214L176 236V330ZM620 330V206L584 196V166H556V200H520V176H492V214L446 236V330Z" fill="#0c1512"/><g fill="#ffcf4a"><path d="M44 206h12v14h-12zM108 176h10v14h-10zM562 182h12v14h-12zM500 192h10v14h-10z"/></g>
@@ -151,9 +170,11 @@ Build bridges into the other bases and capture their leaders before they capture
     ${zombie(212, 252, .92, '#b3202f')}${zombie(302, 242, 1.050, '#4f7fb8', '#a3cf74')}${zombie(398, 250, .92, '#c98a2e')}<path d="M0 330V306Q90 292 170 312T360 306T620 300V330Z" fill="#0a100e"/></svg>`;
 
   return {
-    versus: { now: true, start: t => start(t, true) },
-    css: typeof ZombieTheme === 'string' ? ZombieTheme : '', art: { invasion }, front, screen, moves, drag, sheets, menu, motion: { ms: 480 },
-    won(t) { const v = t.view, w = v.places && v.places[0]; if (!v.places) return null; const over = v.phase === 'over', n = t.names[w]; return { key: `won-${v.match}`, lost: !t.mine.includes(w), small: !over, sound: !over && !t.mine.includes(w) ? 'cage' : undefined, words: you(n) ? 'You win!' : n + ' wins!', note: over ? `${D.wins} matches won` : `Match ${v.match}` }; },
-    settings: ['sound'], resets: [{ id: 'game' }, { id: 'choices', note: 'The players on the main menu', keys: ['look-choices'] }],
+    versus: { now: true, start: t => custom(t, true) }, vars: { page: 'home' },
+    css: typeof ZombieTheme === 'string' ? ZombieTheme : '', art: { invasion, ghoul }, front, screen, moves, drag, sheets, menu, motion: { ms: 480 },
+    rivals: { art: (t, who) => t.art('ghoul', [who.name, who.mood]), moods: true },          // (a zombie's face, which shows how they feel)
+    camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
+    won(t) { const v = t.view, w = v.places && v.places[0]; if (!v.places) return null; const over = v.phase === 'over', n = t.names[w]; return { key: `won-${v.match}`, lost: !t.mine.includes(w), small: !over, sound: !over && !t.mine.includes(w) ? 'cage' : undefined, words: over && D.campaign[v.camp] && you(n) ? `You beat ${TL.campaign.said(D.campaign[v.camp].name)}!` : you(n) ? 'You win!' : n + ' wins!', note: over ? (E.need(v) === 1 ? 'One match, and that was it' : `${E.need(v)} matches won`) : `Match ${v.match}` }; },
+    settings: ['sound'], resets: [{ id: 'campaign', note: 'The rivals you beat' }, { id: 'game' }, { id: 'choices', note: 'The players and the level of a custom game', keys: ['look-choices'] }],
   };
 })();

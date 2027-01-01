@@ -1,12 +1,20 @@
 /* =====================================================================
    Zombie Force 2: the computer players. They see their own hand, the table and the discards, like anybody.
    A card that can do something is never thrown away (Patrick, December 29, 2026: "I think they were discarding cards instead of adding to their bridges?"): a useless one is exchanged first, and only what is left over is discarded.
-   All three levels are one player, the best there is here (`slip` 0): it builds towards the nearest straight, counts which cards are still to come, likes a Worksite that several numbers
+   All five levels are one player, the best there is here (`slip` 0): it builds towards the nearest straight, counts which cards are still to come, likes a Worksite that several numbers
    would finish, plans with the cards it holds, would rather not build where somebody else builds too, and defends its last Leader first. `slip` (data.js) is how often in a turn it does not
-   stop to think and builds with whatever fits. A bridge it can finish, it always finishes.
+   stop to think and builds with whatever fits. A bridge it can finish, it always finishes, but for
+   the first rival of the campaign, who overlooks one now and then (`misses`).
    ===================================================================== */
 const ZombieBots = (() => {
-  const D = GAME_DATA, E = ZombieRules, Rivals = TL.rivals.make({ levels: 3, dials: D.dials, beginner: D.beginner }), at = TL.zones.at, WORTH = [100, 34, 14, 5, 1, 0];
+  const D = GAME_DATA, E = ZombieRules, at = TL.zones.at;
+  const fresh = (a, b) => b.last && b.last.what === 'bridge' && (!a.last || a.last.n !== b.last.n || a.match !== b.match) ? b.last : null;          // a bridge that was just finished
+  const Rivals = TL.rivals.make({ campaign: D.campaign, dials: D.dials, beginner: D.beginner, people: D.people,
+    // what they react to: a Leader captured, theirs lost; and how it goes for them: the matches won, and the Leaders of this one
+    moment: (a, b, seat) => { const L = fresh(a, b); return !L ? null : L.seat === seat ? 'score' : L.base === seat ? 'lose' : null; },
+    standing: (v, seat) => { const n = Array.from({ length: v.seats }, (_, i) => v.wins[i] / E.need(v) + E.taken(v, i) * .2 - (v.out.includes(i) ? .3 : 0)); return n[seat] - Math.max(...n.filter((_, i) => i !== seat)); },
+    skills: [{ name: 'Planning', of: d => 1 - d.slip }] });
+  const WORTH = [100, 34, 14, 5, 1, 0];
   // how good a Worksite is: what the nearest straight still needs (only straights whose missing cards are not all gone; and a second and a third one that is near count too: more cards finish it)
   function worth(s, list, ok) {
     const have = new Set(list), n = E.length(s); const all = [];
@@ -39,13 +47,14 @@ const ZombieBots = (() => {
     return moves.slice().sort((a, b) => good(b.args.colour) - good(a.args.colour))[0];
   }
   // without stopping to think: a bridge it can finish, else whatever fits
-  function quick(s, seat, moves, random) {
+  function quick(s, seat, moves, random, misses) {
     if (s.phase !== 'play') return random.pick(moves);
-    const build = moves.filter(m => m.move === 'build'), win = build.find(m => { const w = E.site(s, seat, m.args.card); return E.straights(s, m.args.card, w.colour, w.base).length; }), swap = swaps(s, seat) < ENOUGH ? moves.filter(m => m.move === 'exchange') : [];
+    const build = moves.filter(m => m.move === 'build'), ends = m => { const w = m.move === 'build' && E.site(s, seat, m.args.card); return w && E.straights(s, m.args.card, w.colour, w.base).length; }, win = build.find(ends), swap = swaps(s, seat) < ENOUGH ? moves.filter(m => m.move === 'exchange') : [];
+    if (win && misses && random.next() < misses) { const others = does(moves).filter(m => !ends(m)).concat(swap); if (others.length) return random.pick(others); }          // (it doesn't see it)
     return win || (build.length && random.next() < .85 ? random.pick(build) : random.pick(does(moves).some(m => m.move !== 'discard') || !swap.length ? does(moves) : swap));
   }
   function choose(s, d, moves, random, ctx, seat) {
-    if (random.next() < d.slip) return quick(s, seat, moves, random);
+    if (random.next() < d.slip) return quick(s, seat, moves, random, d.misses);
     if (s.phase === 'draw') return pull(s, seat, moves, random);
     if (s.phase !== 'play') return moves[0];
     // a card that is no use here goes back for another one, for nothing

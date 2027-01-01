@@ -103,6 +103,14 @@ test('what everybody did in their last turn is remembered, a card drawn aside', 
   let s = table(2, 'h5 c5 c9'); s = go(s, 'build', { card: id('h5') }); s = go(s, 'draw', { colour: 'red' }); assert.deepEqual(s.did.map(d => [d.seat, d.what, d.card]), [[0, 'build', id('h5')]]);
   s = go(s, 'discard', { card: E.items(s, 'hand@1')[0] }); assert.deepEqual(s.did.map(d => [d.seat, d.what]), [[0, 'build'], [1, 'discard']]); s = go(s, 'draw', { colour: 'red' }); assert.deepEqual(s.did.map(d => d.seat), [1]);
 });
+test('the campaign: each rival by name, as many matches as its level says, and a level is beaten by an outright win', () => {
+  D.campaign.forEach((L, camp) => {
+    let s = TL.newGame(G, { seats: L.who.length + 1, seed: 3, level: L.id, players: [{ kind: 'human' }].concat(L.who.map(() => ({ kind: 'bot', level: L.level }))) }); assert.equal(s.camp, camp); assert.equal(E.need(s), L.wins); for (const n of L.who) assert.ok(D.people[n], n);
+    const random = TL.random({ rng: 7 + camp }); for (let k = 0; k < 6000 && !G.isOver(s); k++) { const i = TL.active(G, s)[0]; s = TL.apply(G, s, i, TL.bots.choose(G, s, i, L.level, random)).state; }
+    assert.ok(G.isOver(s)); assert.equal(Math.max(...s.wins), L.wins);
+  });
+  assert.equal(E.need(TL.newGame(G, { seats: 3, seed: 3 })), D.wins, 'any other game');
+});
 test('whole random games', () => { TL.fuzz(G, { seeds: 3, seats: [2, 3, 4], maxSteps: 60000 }); });
 golden('zombie-force-2', G, { 'computer players': { seeds: 9, play(seed, note) {
   const random = TL.random({ rng: TL.seedFrom('zf' + seed) }), L = ['casual', 'skilled', 'master']; let s = TL.newGame(G, { seats: 2 + seed % 3, seed }), k = 0; note(s);
