@@ -1,5 +1,7 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Jan 1):** if you beat the secret last opponent with fewer than six Pokémon, you can choose more of yours to fill your Hall of Fame team. The Champion party comes first, with nothing under it to read, and the page after it fits without scrolling.
+- **Pokémon Roll! (Patrick, Jan 1):** your saved games show their difficulty: Easy, Normal or Hard.
 - **Pokémon Roll! (Patrick, Jan 1):** a frozen die is now ice blue with a ❄, on its card and among your dice. Touch it and it says why it can't be moved or rerolled.
 - **Pokémon Roll! (Patrick, Jan 1), a rule change:** in new games, Agatha no longer always has two Dark Pokémon, so Haunter and Gengar are not always hers.
 - **Pokémon Roll! (Patrick, Jan 1):** an ability that says "may" is now your choice. Alakazam, Rhyhorn, Rhydon and Jynx ask you first. Touch Porygon's or Victreebel's ability to use it.

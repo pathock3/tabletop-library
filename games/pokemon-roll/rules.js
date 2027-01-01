@@ -1361,6 +1361,8 @@ const Engine = (() => {
       if (!nd.finale) if (nl > s.lv) { s.lv = nl; const st = s.coll.find(c => c.starter), sd = starterOf(s.starter); st.id = s.evolved && sd.evolve[nl] ? sd.evolve[nl] : sd.levels[nl - 1]; s.res.levelUp = nl; if (sd.evolve && sd.evolve[nl] && !s.evolved && !s.evoAsked) { s.evoAsked = true; s.res.evolve = nl; } }
     }
   }
+  const TEAM = 6;          // a whole team, as the Hall of Fame shows it
+  function fameMore(s) { const t = s.phase === 'won' && s.res && s.res.team; if (!t) return { n: 0, from: [] }; const from = s.coll.filter(c => !t.some(x => x.id === c.id)); return { n: Math.max(0, Math.min(TEAM - t.length, from.length)), from }; }
   function finish(s) {                      // the result is read: back to the map (a captured legendary joins the team)
     const r = s.res; if (!r) return;
     const wasEvent = (() => { const nd = node(r.node); return !!(nd && nd.kind === 'visitor') || !!r.legend; })();          // an event battle just ended: the next event waits for at least one ordinary battle
@@ -1422,6 +1424,8 @@ const Engine = (() => {
         if (!s.res || !s.res.evolve) return 'nothing to choose'; const sd = starterOf(s.starter);
         if (a.yes) { s.evolved = true; s.coll.find(c => c.starter).id = sd.evolve[s.res.evolve]; s.res.evolved = true; } s.res.evolve = 0; return null;
       }
+      // Champion with fewer than a whole team: you choose who else of yours stands in the Hall of Fame with them (Patrick, January 1, 2027)
+      case 'fame': { const more = fameMore(s), ids = [...new Set(a.ids || [])]; if (!more.n) return 'the team is full'; if (!ids.length || ids.length > more.n || ids.some(id => !more.from.some(c => c.id === id))) return 'choose from your own Pokémon'; s.res.team = s.res.team.concat(ids.map(id => { const c = more.from.find(c => c.id === id); return { id, sh: c.sh }; })); return null; }
       case 'done': if (s.phase !== 'result' && s.phase !== 'won') return 'nothing to finish'; if (s.res && s.res.pick) return 'take a card first'; if (s.res && s.res.evolve) return 'choose how your starter grows'; finish(s); return null;
     }
     if (!b) return 'no battle';
@@ -1518,6 +1522,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, iceAsk, iced, onceOn, canRetype, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, iceAsk, iced, fameMore, onceOn, canRetype, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

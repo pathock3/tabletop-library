@@ -394,7 +394,7 @@ const PokemonRollTheme = String.raw`
 .gback.tap { cursor:pointer; }
 .gback.tap:active { transform:translateY(-4px); }
 .lvarrow { flex:none;font:900 54px system-ui;color:#ffd23f;text-shadow:0 4px 0 #14110f; }
-.scr>.center { margin:auto; }
+.scr>.center { margin:auto;max-width:100%;box-sizing:border-box; }
 .been { --bb:calc(var(--cw)*.135);position:absolute;left:calc(var(--cw)*.3775 - var(--bb)/2);top:calc(var(--cw)*.4995 - var(--bb)/2);z-index:3; } .been .pbi { display:block;width:var(--bb);height:var(--bb);margin:0;border-width:max(1.5px,calc(var(--cw)*.014)); } .been .pbi::after { width:34%;height:34%;margin:0;transform:translate(-50%,-50%);border-width:max(1px,calc(var(--cw)*.011)); }
 /* (on a phone held upright the title would lie under your cards: there they are in the other corner) */
 @media (max-width:560px) { .maptop.choosing .mypile { right:auto;left:14px; } }
@@ -430,7 +430,7 @@ img { object-fit:contain; }
 .slotb img { width:52px;height:52px;object-fit:contain; }
 .slotb .words { display:flex;flex-direction:column; }
 .slotb .b { font:900 20px system-ui; }
-.slotb .sm { font:600 14px system-ui;opacity:.75; }
+.slotb .sm { font:600 14px system-ui;opacity:.75; } .slotb { min-width:0; } @media (max-width:500px) { .slotb { gap:8px;padding:6px 8px; } .slotb img { width:40px;height:40px; } .slotb .b { font-size:18px!important; } .slotb .slai { font-size:16px;white-space:nowrap; } .slotx, .slotx.cards { min-width:50px;padding:0 4px;font-size:17px; } } .slotb .slai { font:800 17px/1.3 system-ui; }
 .slotx { min-width:64px; border:3px solid #14110f; border-radius:16px; background:#ffb3a8; font:900 20px system-ui; }
 .slotx.armed { background:#e5383b; font-size:15px; }
 .sheet .box.locinfo { height:auto;max-height:94vh;max-width:min(96vw,1080px);width:fit-content;overflow:auto;padding:14px 20px; }
@@ -558,10 +558,13 @@ img { object-fit:contain; }
 .leadtalk .bubble { font-size:clamp(18px,3.1vw,28px);padding:18px 22px;border-radius:24px; }
 .leadtalk .bubble .who { font-size:clamp(22px,3.6vw,34px); }
 .leadtalk .gift { gap:14px;margin-top:10px; }
-.home { width:min(780px,calc(100vw - 24px)); } .homet { font:800 clamp(16px,2.6vw,23px)/1.25 system-ui;text-align:center;margin-bottom:8px; } .homes { display:flex;flex-wrap:wrap;gap:8px;justify-content:center; }
+.home { width:min(780px,calc(100vw - 24px));max-width:100%;box-sizing:border-box; } .homet { font:800 clamp(16px,2.6vw,23px)/1.25 system-ui;text-align:center;margin-bottom:8px; } .homes { display:flex;flex-wrap:wrap;gap:8px;justify-content:center; }
 .homeat { border:3px solid #14110f;border-radius:14px;padding:6px 10px 14px;color:#fff;text-align:center; } .homep { font:800 clamp(14px,2.1vw,19px) system-ui;text-shadow:0 1px 2px #000a; } .homec { display:flex;justify-content:center;gap:6px;margin-top:4px; }
 .homem { position:relative;background:#fffdf4;border-radius:10px;padding:3px; } .homem img { display:block;width:clamp(48px,8.5vw,76px);height:clamp(48px,8.5vw,76px);object-fit:contain; } .homen { position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#ffd23f;color:#14110f;font:900 12px system-ui;padding:2px 6px;border-radius:9px;border:2px solid #14110f; }
 @media (max-height:500px) { .home { width:min(960px,calc(100vw - 24px)); } .homet { font-size:15px;margin-bottom:3px; } .homes { gap:5px; } .homeat { padding:2px 7px 4px;display:flex;align-items:center;gap:8px; } .homep { font-size:13px; } .homec { margin-top:0; } .homem img { width:38px;height:38px; } }
+.fhead { font:900 clamp(22px,4.4vmin,36px)/1.15 system-ui;color:#fff; } .flow { display:flex;align-items:center;justify-content:center;gap:14px;flex:none; } .flow .fteam, .flow .fgo { flex-wrap:nowrap; } .scr .center .flow .btn.big { min-width:170px; } .fteam + .fpick + .fgo, .fgo { align-items:center;flex-wrap:nowrap; } .scr .center .fgo .btn.big { min-width:170px; } .fgo .hturnb { width:64px;height:60px; }
+.fteam, .fpick, .fgo { display:flex;flex-wrap:wrap;gap:8px;justify-content:center;flex:none; } .fslot { display:grid;place-items:center;border-radius:12px;background:#0005;border:3px solid #f0c850;color:#ffe08a;font:900 30px Georgia,serif; } .fslot.none { border-style:dashed;opacity:.7; } .fslot .pix, .fslot img, .fone .pix, .fone img { display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated; } .fslot, .fone { overflow:hidden;box-sizing:border-box; }
+.fone { position:relative;padding:2px;border:3px solid #14110f;border-radius:12px;background:#fffdf4;cursor:pointer; } .fone.on { border-color:#ffb703;box-shadow:0 0 0 3px #ffd23f;background:#fff2b8; } .fok { position:absolute;right:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#17803d;color:#fff;font:900 15px/22px system-ui; }
 .turnsline { font:800 clamp(22px,3.6vw,34px) system-ui; }
 .scr .center .btn.big { min-width:clamp(220px,34vw,320px);min-height:72px;font-size:clamp(24px,3.6vw,34px); }
 .scr .center .banner { font-size:clamp(46px,8vw,78px); }

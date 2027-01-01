@@ -577,13 +577,21 @@ test('the Hall of Fame on the page: the machine turns its wins over, and becomin
     tap(p, by('hmachine')); tap(p, $('.hofpage')); assert.match(no(), /No\. 3$/, 'the newest first'); tap(p, by('hnext')); assert.match(no(), /No\. 2$/); tap(p, by('hnext')); assert.match(no(), /No\. 1$/); assert.ok(by('hnext').disabled); assert.match($('.hpcmore').textContent, /Caught the most times.*Starters you have won with.*Charmander3 wins/);
     tap(p, by('hofback')); assert.ok($('.hall') && !$('.hofpage'), 'the room is still there'); tap(p, by('hcase')); tap(p, $('.hofpage')); assert.equal(p.d.querySelectorAll('.hbadge').length, 8); assert.equal(p.d.querySelectorAll('.hbadge.got').length, 1); assert.equal(p.d.querySelectorAll('.hwho').length, 6, 'nobody secret is given away'); assert.ok(!/Blue|Red|Oak|Agatha/.test($('.hofpage').textContent)); tap(p, by('hofback')); tap(p, by('hstatue')); tap(p, $('.hofpage')); assert.match($('.hofpage').textContent, /There for all 3 of your wins/); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
-  // the last battle is won: his words, then the hall, and a tap at a time to the last picture
+  // the last battle is won: where their Pokémon go, who else of yours joins the team, then the hall, and a tap at a time to the last picture
   const won = TL.apply(G, TL.newGame(G, { seed: 5 }), 0, { move: 'act', args: { a: { t: 'start', starter: 'charmander', ai: 'normal' } } }).state || TL.newGame(G, { seed: 5 }), g = won.g; Object.assign(g, { phase: 'won', starter: 'charmander', turn: 33, res: { win: true, node: 'F1', kind: 'boss', wild: [], cleared: [], team: [{ id: '6.6', sh: 0 }, { id: '25.3', sh: 1 }] } }); g.done.F1 = true; g.final = 'F1'; g.bossTurns.F1 = 33;
   const q = await onPage(0, won), $q = x => q.d.querySelector(x); try {
-    assert.ok($q('.leadtalk'), 'the last opponent has his say'); tap(q, button(q, /^Hall of Fame/)); await later(80); tap(q, q.d.body.querySelector('.hceremony')); await later(60); assert.ok($q('.at-door') || $q('.at-balls'));
-    for (let k = 0; k < 9 && !$q('.hphoto'); k++) { tap(q, $q('.hceremony')); await later(60); } assert.ok($q('.hphoto'), 'the last picture'); assert.match($q('.hphoto').textContent, /No\. 1.*33 turns.*Charizard.*Pikachu/); assert.equal(JSON.parse(q.w.localStorage.getItem('tl2-pokemon-roll-look-hof')).length, 1, 'written down once');
+    assert.ok(!$q('.leadtalk'), 'nothing said that the party would cover'); assert.ok($q('.turnsline')); tap(q, button(q, /^Hall of Fame/)); await later(80);
+    assert.match($q('.fhead').textContent, /Choose|one more/); assert.ok(!$q('.hceremony')); const mate = $q('.fone').getAttribute('aria-label').split(',')[0]; assert.ok(button(q, /^Just these/), 'nobody has to be chosen'); tap(q, $q('.fone')); await later(40); assert.ok($q('.fone.on')); tap(q, $q('[data-key="famed"]')); await later(80); tap(q, q.d.body.querySelector('.hceremony')); await later(60); assert.ok($q('.at-door') || $q('.at-balls'));
+    for (let k = 0; k < 9 && !$q('.hphoto'); k++) { tap(q, $q('.hceremony')); await later(60); } assert.ok($q('.hphoto'), 'the last picture'); assert.match($q('.hphoto').textContent, /No\. 1.*33 turns.*Charizard.*Pikachu/); assert.ok($q('.hphoto').textContent.includes(mate), 'and the one chosen to stand with them'); assert.equal(JSON.parse(q.w.localStorage.getItem('tl2-pokemon-roll-look-hof'))[0].team.length, 3, 'on record with them'); assert.equal(JSON.parse(q.w.localStorage.getItem('tl2-pokemon-roll-look-hof')).length, 1, 'written down once');
     tap(q, button(q, /^Keep playing/)); await later(1200); assert.ok($q('.place'), 'back on the map'); assert.deepEqual(q.errors, []);
   } finally { q.close(); }
+});
+
+test('a team of fewer than six at the end: others of yours may join it in the Hall of Fame, up to six, and nobody twice', () => {
+  const E = L.Engine, g = E.newGame({ seed: 5, starter: 'charmander', ai: 'normal' }), ids = Object.values(E.CARDS).filter(c => c.loc).slice(0, 7).map(c => c.id); g.coll = ids.map((id, i) => ({ uid: 100 + i, id, sh: i === 4 ? 1 : 0 }));
+  Object.assign(g, { phase: 'won', res: { win: true, node: 'F1', team: ids.slice(0, 4).map(id => ({ id, sh: 0 })) } }); const fame = l => E.apply(g, { t: 'fame', ids: l }).ok;
+  assert.equal(E.fameMore(g).n, 2); assert.equal(E.fameMore(g).from.length, 3); assert.ok(!fame([ids[0]]), 'already on it'); assert.ok(!fame(ids.slice(4)), 'too many'); assert.ok(!fame([]));
+  assert.ok(fame([ids[4], ids[6]])); assert.deepEqual(g.res.team.map(c => c.id + c.sh), [...ids.slice(0, 4).map(i => i + 0), ids[4] + 1, ids[6] + 0]); assert.ok(!fame([ids[5]]), 'six is full'); g.phase = 'map'; assert.equal(E.fameMore(g).n, 0);
 });
 
 test('how many times you caught each Pokémon: once a catch, over all games, and it can be reset', { skip }, async () => {
