@@ -642,8 +642,8 @@ function lastMove(seed, ai) {
 }
 test('the extra achievements on the page: becoming Champion gives the fast wins of that very game, on Normal but not on Easy; the Pokédex counts as it fills', { skip }, async () => {
   const K = 'tl2-pokemon-roll-', { s, mv } = lastMove(3, 'normal'), turns = s.g.turn, got = p => Object.keys(p.w.localStorage).filter(k => k.startsWith(K + 'medal:')).map(k => k.slice(K.length + 6)).sort(), dex = Object.fromEntries(Array.from({ length: 19 }, (_, i) => [String(i + 101), 1]));
-  const want = [50, 40, 30].filter(n => turns < n).map(n => 'turns-' + n); assert.ok(want.length, turns + ' turns');
-  for (const [ai, minutes, times] of [['normal', 25, ['time-60', 'time-50', 'time-40', 'time-30']], ['easy', 25, []], ['normal', null, []]]) {
+  const want = [40, 30, 20].filter(n => turns <= n).map(n => 'turns-' + n); assert.ok(want.length, turns + ' turns');
+  for (const [ai, minutes, times] of [['normal', 25, ['time-60', 'time-45', 'time-30']], ['easy', 25, []], ['normal', null, []]]) {
     const q = JSON.parse(JSON.stringify(s)); q.g.ai = ai; q.g.low = ai; const clock = minutes === null ? {} : { [K + 'look-clock']: JSON.stringify([[q.g.seed + ':' + q.g.starter, minutes * 60000]]) };
     const p = await onPage(0, q, Object.assign({ [K + 'look-dexcaught']: JSON.stringify(dex) }, clock)); try {
       assert.ok(!got(p).some(id => /^(turns|time)-/.test(id)), 'not before it is won'); p.w.APP.table.t.play(mv, 0); await until(() => p.w.APP.state.g.phase === 'won'); await later(200);

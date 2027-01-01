@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll!: achievements rearranged (Patrick, Jan 1).** The Pokédex ones are extra now, so platinum no longer asks for them. They now come for every 10 caught, every 10 shinies and every 25 locations. New extra ones: catch all nine legendaries, and raise every starter to level 50. Tyranitar and the starters' other versions are only needed for the complete Pokédex. The fast wins, still for platinum, are 40, 30 and 20 turns or fewer, and under 60, 45, 30, 20 and 15 minutes.
 - **Dig Dig BOOM!: the computer players use all their cards** (Patrick: "Teach them"). They left 31 of the 36 Single-Use cards unused, and seven Ongoing cards; now all three levels use them, and they are harder to beat.
 - **Triathlon is open (Patrick, Jan 1)**, with all 101 of Emily and Patrick's own cards: finish a leg at a stroke, steal a card from the leader, or ride A Boat through the swim. Race against one to three computer players on Casual, Skilled or Master, or online.
 - **Dig Dig BOOM!: the strongest Booster cards are weaker** (Patrick: "a card that is twice as good as a typical card or better needs to be rebalanced"). Nine cards, Snack Raccoon most of all: no card is worth twice a typical one now.

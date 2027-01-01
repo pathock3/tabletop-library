@@ -94,7 +94,7 @@ const PokemonRollTable = (() => {
   // the achievements that a level below this game's lowest ends (Patrick, January 1, 2027): Settings asks first. Below Hard the ones on Hard, below Normal the others that a win gives; of the fast ones, those this game
   // can still get (their ids say how many turns or minutes: achievements.js). The Pokédex's go on at any level
   function lowers(g, to) {
-    const was = ORDER.indexOf(g.low || g.ai), is = ORDER.indexOf(to), ms = watch.ms(), fast = (kind, n) => (kind === 'turns' ? g.turn < n : ms !== null && ms < n * 60000); if (is >= was) return null;
+    const was = ORDER.indexOf(g.low || g.ai), is = ORDER.indexOf(to), ms = watch.ms(), fast = (kind, n) => (kind === 'turns' ? g.turn <= n : ms !== null && ms < n * 60000); if (is >= was) return null;
     const lost = TL.achievements.list('pokemon-roll').map(q => q.id).filter(id => { const f = /^(turns|time)-(\d+)$/.exec(id); return /^hard-/.test(id) ? was > 1 : is < 1 && (f ? fast(f[1], +f[2]) : /^(beat-|champion$)/.test(id)); });
     return TL.achievements.giveUp('pokemon-roll', lost, D.ai[to].label, D.ai[g.ai].label);
   }
