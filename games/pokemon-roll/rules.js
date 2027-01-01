@@ -230,8 +230,31 @@ const Engine = (() => {
   // every trainer's team, picked as the game begins. Each picks from what is still in the wild, and who finds too little there gets a team of copies, of Pokémon you could have caught yourself.
   // Agatha, who picked after Sabrina, did in three games out of four (Patrick, January 1, 2027: "Agatha seemed to have Pokemon I already had caught, while all other trainers do not").
   // So whoever comes up short picks first, and everybody picks again, until nobody does
+  // is this trainer in this game? One Elite Four member and one secret last opponent are; the others hold nothing (Patrick, January 1, 2027: "Trainers that are not in a game are not supposed to get cards")
+  const inGame = (s, n) => (!n.elite || !s.elite || s.elite === n.id) && (!n.final || !s.final || s.final === n.id);
+  // a saved game from before that: the cards of those who are not in it go back to their places, anywhere in the draw pile, and a legendary to the ones not spotted yet; and Blue or Red, who had seven Pokémon, sends the weakest home that
+  // their row does not ask for. Where a card lands is worked out from the seed, so the game's own dice are not disturbed
+  function mend(s) {
+    if (!s || !s.elite || !s.final || !s.bosses) return s;
+    const free = id => {
+      const c = CARDS[id]; if (!c || !c.loc || !s.decks[c.loc] || (s.banned && s.banned[id]) || s.coll.some(x => x.id === id)) return;
+      const l = c.legend ? (s.legend = s.legend || []) : s.decks[c.loc]; if (l.includes(id) || s.decks[c.loc].includes(id) || (s.discard[c.loc] || []).includes(id)) return;
+      let h = s.seed | 0; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 2654435761) ^ (h >>> 15); l.splice((h >>> 0) % (l.length + 1), 0, id);
+      if (!c.legend && s.deck0 && s.deck0[c.loc]) s.deck0[c.loc][c.type] = (s.deck0[c.loc][c.type] || 0) + 1;
+    };
+    for (const n of D.nodes) {
+      if (n.kind !== 'boss' || inGame(s, n) || !(s.bosses[n.id] || (s.held || {})[n.id])) continue;
+      const ids = (s.held || {})[n.id] || []; delete s.bosses[n.id]; if (s.held) delete s.held[n.id]; if (s.legFor) delete s.legFor[n.id]; ids.forEach(free);
+    }
+    const f = s.final, T = D.trainers[f], team = s.bosses[f] || [], held = (s.held || {})[f] || [];
+    while (T && team.length > T.n && !(s.done || {})[f] && !(s.battle && s.battle.node === f)) {
+      const meets = l => T.quotas.every(q => l.filter(c => (q.el ? lc(CARDS[c.id].type) === lc(q.el) : CARDS[c.id].tags.some(x => q.tags.includes(x)))).length >= q.n), may = team.slice(0, -1).filter(c => meets(team.filter(x => x !== c)));
+      const out = (may.length ? may : team.slice(0, -1)).reduce((a, c) => (CARDS[c.id].level < CARDS[a.id].level ? c : a)); team.splice(team.indexOf(out), 1); const k = held.indexOf(out.id); if (k >= 0) { held.splice(k, 1); free(out.id); }
+    }
+    return s;
+  }
   function pickTeams(s) {
-    let order = D.nodes.filter(n => n.kind === 'boss').map(n => n.id); if (s.final === 'F3') order.unshift(order.pop());          // (Professor Oak's are fixed: he takes them before anyone else can)
+    let order = D.nodes.filter(n => n.kind === 'boss' && inGame(s, n)).map(n => n.id); if (s.final === 'F3') order.unshift(order.pop());          // (Professor Oak's are fixed: he takes them before anyone else can)
     const was = JSON.stringify([s.decks, s.discard, s.legend]);
     for (let k = 0; k < 60; k++) {
       [s.decks, s.discard, s.legend] = JSON.parse(was); s.legFor = {}; s.held = {}; let short = null;
@@ -257,7 +280,7 @@ const Engine = (() => {
     if (!s.elite) s.elite = ['E1', 'E2', 'E3'][ri(s, 3)];          // one Elite Four member, picked at random, stands before Lance
     s.bosses = s.bosses || {}; s.held = s.held || {}; s.legFor = s.legFor || {}; s.notes = s.notes || []; s.visitors = s.visitors || []; s.done = s.done || {};
     if (s.visitors.length > 1) s.visitors = s.visitors.slice(0, 1);          // only one visitor at a time (an older save may have had two)
-    D.nodes.filter(n => n.kind === 'boss').forEach(n => { if (!s.bosses[n.id] || !s.bosses[n.id].length) { if (s.done[n.id]) { s.bosses[n.id] = s.bosses[n.id] || []; return; } const t = buildTeam(s, n.id); t[t.length - 1].sig = 1; s.bosses[n.id] = t; } });
+    mend(s); D.nodes.filter(n => n.kind === 'boss' && inGame(s, n)).forEach(n => { if (!s.bosses[n.id] || !s.bosses[n.id].length) { if (s.done[n.id]) { s.bosses[n.id] = s.bosses[n.id] || []; return; } const t = buildTeam(s, n.id); t[t.length - 1].sig = 1; s.bosses[n.id] = t; } });
     if (s.phase === 'battle' && !s.battle) s.phase = 'map';
     return s;
   }
@@ -1522,6 +1545,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, iceAsk, iced, fameMore, onceOn, canRetype, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, mend, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, iceAsk, iced, fameMore, onceOn, canRetype, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

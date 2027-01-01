@@ -1,5 +1,10 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Jan 1), a rule change:** Blue and Red have six Pokémon, not seven. In a saved game, the seventh goes home to the wild.
+- **Pokémon Roll! (Patrick, Jan 1):** separate records for Easy, Normal and Hard, for both turns and time. A game counts for the lowest level it has been on.
+- **Pokémon Roll! (Patrick, Jan 1):** on Hard, a trainer with two equally good spots picks either one. It always took the left one.
+- **Pokémon Roll! (Patrick, Jan 1):** after you choose a Pokémon from Bill or the Fighting Dojo, a page tells you where the other two are: in which place in the wild, or with a trainer.
+- **Pokémon Roll! (Patrick, Jan 1):** Elite Four members and secret last opponents who are not in your game no longer hold any cards, so you can catch all of those Pokémon. In a saved game, they go back to the wild when you open it.
 - **Pokémon Roll! (Patrick, Jan 1):** best times, beside your fewest turns. Every game you start now is timed while it is on the screen. Beating a gym leader shows your time, and the badge case in the Hall of Fame switches between fewest turns and fastest time.
 - **Pokémon Roll! (Patrick, Jan 1):** if you beat the secret last opponent with fewer than six Pokémon, you can choose more of yours to fill your Hall of Fame team. The Champion party comes first, with nothing under it to read, and the page after it fits without scrolling.
 - **Pokémon Roll! (Patrick, Jan 1):** your saved games show their difficulty: Easy, Normal or Hard.

@@ -32,8 +32,9 @@ const Bots = (() => {
     const all = b.isBill ? [next] : [next].concat(wait.length ? hand.slice(1).map(c => ({ hid: c.hid, id: c.id, sh: c.sh })) : hand.slice(1, -1), wait.slice(0, -1).map((c, from) => ({ id: c.id, sh: c.sh, from }))), seen = new Set(), tries = [];
     for (const c of all) for (const sl of spots) { const k = [c.id, c.sh, sl.join, sl.at].join(); if (seen.has(k)) continue; seen.add(k); const a = put(c, sl); if (c.from == null && c.hid != null) a.uid = c.hid; else if (c.from == null && c.uid != null) a.uid = c.uid; tries.push({ a, v: glance(b, c, sl) }); }
     if (tries.length < 2) return tries[0].a;
+    const luck = { rng: s.rng + b.units.length * 977 }, even = v => Math.round(v * 1e6) / 1e6; for (let i = tries.length - 1; i > 0; i--) { const j = E.ri(luck, i + 1); [tries[i], tries[j]] = [tries[j], tries[i]]; } tries.forEach(t => { t.v = even(t.v); });          // (of spots that are worth the same, any: in order, it was always the left one. Patrick, January 1, 2027)
     // the most promising ones are played out in its head: a round or two with what lies on the table, a few times over, the same luck for each
-    const best = tries.sort((p, q) => q.v - p.v).slice(0, 6); for (const t of best) t.v = t.v * .15 + foresee(s, t.a); return best.sort((p, q) => q.v - p.v)[0].a;
+    const best = tries.sort((p, q) => q.v - p.v).slice(0, 6); for (const t of best) t.v = even(t.v * .15 + foresee(s, t.a)); return best.sort((p, q) => q.v - p.v)[0].a;
   }
   // a first look at a card in a spot: against the card across from it, its level, its reach
   function glance(b, c, sl0) {

@@ -59,7 +59,7 @@ const PokemonRollTable = (() => {
     tally(g); note1('dexcaught', g.coll.filter(c => C[c.id]).map(c => c.id)); note1('dexshiny', met.filter(c => c.sh).map(c => c.id)); note1('dex', met.map(c => C[c.id].dex).filter(Boolean)); note1('dexcards', met.map(c => c.id));
     // where a card is found: what came out of a place in the wild, and what a trainer you beat sent back there (Patrick, December 31, 2026)
     const f = keep('dexfound2') || {}; let more = false;
-    for (const id of sentHome(g)) if (!(f[id] || []).includes(C[id].loc)) { f[id] = (f[id] || []).concat(C[id].loc); more = true; }
+    for (const id of sentHome(g).concat(others(g).filter(c => outThere(g, c)).map(c => c.id))) if (!(f[id] || []).includes(C[id].loc)) { f[id] = (f[id] || []).concat(C[id].loc); more = true; }
     if (more) { save('dexfound2', f); more = false; }
     if (!b || b.mode !== 'wild' || !b.units || node(b.node).kind !== 'loc') return;
     const loc = node(b.node).loc;
@@ -71,15 +71,24 @@ const PokemonRollTable = (() => {
   const hms = TL.clockText;
   // a win on record: the fewest turns for each leader and for the whole game, and the Hall of Fame (once for each result)
   const ORDER = ['easy', 'normal', 'master'];
+  // fewest turns and fastest times, apart for each level (Patrick, January 1, 2027: "we need separate turn and time records for each difficulty level"). A game counts for the lowest level it has been on, as for the achievements.
+  // Records from before that day say no level: a win in the Hall of Fame does, and the others stand under Normal, the level a game starts on, unless that trainer was only ever beaten on Easy
+  const asLevel = k => ({ hard: 'master', medium: 'normal' })[k] || (ORDER.includes(k) ? k : 'normal'), levelOf = g => asLevel(g.low || g.ai), bestOf = (all, size, level) => { const s = all[size] = all[size] || {}; return (s[level] = s[level] || { turns: {}, times: {} }); };
+  function bests() {
+    const now = keep('bests'); if (now) return now; const out = {}, hof = keep('hof') || [], lv = keep('levels') || {}, put = (size, level, kind, id, x) => { const b = bestOf(out, size, level)[kind]; if (x != null && (b[id] == null || x < b[id])) b[id] = x; };
+    for (const r of hof) { put(r.size || 'short', asLevel(r.low || r.ai), 'turns', 'game', r.turns); put(r.size || 'short', asLevel(r.low || r.ai), 'times', 'game', r.ms); }
+    for (const [name, kind, of] of [['scores', 'turns', 'turns'], ['times', 'times', 'ms']]) { const all = keep(name) || {}; for (const size in all) for (const id in all[size]) { const x = all[size][id], win = id === 'game' || /^F/.test(id) ? hof.find(r => r[of] === x) : null; put(size, win ? asLevel(win.low || win.ai) : lv[id] === 'easy' ? 'easy' : 'normal', kind, id, x); } }
+    return out;
+  }
   const recKey = g => (g.seed | 0) + ':' + g.turn + ':' + (g.res && g.res.node);
   function record(g) {
     const r = g.res; if (!r || !r.win) return; const n = node(r.node), k = recKey(g), done = keep('recorded') || {}, turns = g.bossTurns[n.id]; if (done[k] || n.kind !== 'boss' || turns == null) return;
-    timed(g); const ms = watch.ms(); if (ended(n)) save('hof', (keep('hof') || []).concat({ t: Date.now(), turns, ms: ms === null ? undefined : ms, size: g.size, ai: g.ai, low: g.low || g.ai, starter: g.starter, team: r.team || g.coll.map(c => ({ id: c.id, sh: c.sh })) }));
-    const all = keep('scores') || {}, rec = all[g.size] = all[g.size] || {}, best = rec[ended(n) ? 'game' : n.id];
-    for (const id of [n.id].concat(ended(n) ? 'game' : [])) if (rec[id] == null || turns < rec[id]) rec[id] = turns;
-    const lv = keep('levels') || {}, low = ORDER.indexOf(g.low || g.ai); for (const id of [n.id].concat(ended(n) ? 'game' : [])) if (!(ORDER.indexOf(lv[id]) >= low)) lv[id] = ORDER[low]; save('levels', lv);          // (for the achievements)
-    const quick = keep('times') || {}, q = quick[g.size] = quick[g.size] || {}, fast = q[ended(n) ? 'game' : n.id]; if (ms !== null) { for (const id of [n.id].concat(ended(n) ? 'game' : [])) if (q[id] == null || ms < q[id]) q[id] = ms; save('times', quick); }
-    save('scores', all); done[k] = Object.assign({ turns, best, newBest: best == null || turns < best }, ms === null ? null : { ms, fast, newFast: fast == null || ms < fast }); save('recorded', done);
+    timed(g); const ms = watch.ms(), all = bests(), level = levelOf(g), b = bestOf(all, g.size, level), best = b.turns[ended(n) ? 'game' : n.id], fast = b.times[ended(n) ? 'game' : n.id], ids = [n.id].concat(ended(n) ? 'game' : []);          // (the bests first: what was there before this win)
+    if (ended(n)) save('hof', (keep('hof') || []).concat({ t: Date.now(), turns, ms: ms === null ? undefined : ms, size: g.size, ai: g.ai, low: g.low || g.ai, starter: g.starter, team: r.team || g.coll.map(c => ({ id: c.id, sh: c.sh })) }));
+    for (const id of ids) { if (b.turns[id] == null || turns < b.turns[id]) b.turns[id] = turns; if (ms !== null && (b.times[id] == null || ms < b.times[id])) b.times[id] = ms; } save('bests', all);
+    const any = keep('scores') || {}, rec = any[g.size] = any[g.size] || {}; for (const id of ids) if (rec[id] == null || turns < rec[id]) rec[id] = turns; save('scores', any);          // (at any level: which badges you have won, and the achievements)
+    const lv = keep('levels') || {}, low = ORDER.indexOf(level); for (const id of ids) if (!(ORDER.indexOf(lv[id]) >= low)) lv[id] = level; save('levels', lv);          // (for the achievements)
+    done[k] = Object.assign({ turns, best, level, newBest: best == null || turns < best }, ms === null ? null : { ms, fast, newFast: fast == null || ms < fast }); save('recorded', done);
   }
 
   // a lower level than this game has ever been on ends its chance at the achievements above it (Patrick, January 1, 2027): Settings asks first
@@ -630,12 +639,15 @@ const PokemonRollTable = (() => {
   const onTeam = (t, g) => node(g.res.node).kind !== 'boss' || t.v.resFor === g.turn + ':' + g.res.node;
   const speech = (n, words, more) => box('leadtalk', [D.trainerArt[n.art || n.id] ? pic(who(n.art || n.id), 'pix leadimg', { key: 'lead' }) : null, box('bubble', [box('who', n.name), box('para', '“' + words + '”'), more])]);
   // where the team of a trainer you beat goes now: place by place, with "New" where the Pokédex did not know it yet
+  // (of Bill's or the Dojo's three, those you did not keep were never theirs: they are still wherever they live, or with a trainer you have not beaten. Patrick, January 1, 2027: "Since bill and fighting dojo work differently, they should explain that too")
+  const others = g => { const r = g.res || {}; if (!r.took || !r.visitor) return []; return (r.gm || []).filter(c => c.id !== r.took.id && C[c.id] && C[c.id].loc && !g.coll.some(x => x.id === c.id)); }, outThere = (g, c) => [].concat((g.decks || {})[C[c.id].loc] || [], (g.discard || {})[C[c.id].loc] || []).includes(c.id);
   function goesHome(t, g) {
-    const wild = (g.res.wild || []).filter(c => C[c.id] && C[c.id].loc), key = g.turn + ':' + g.res.node; if (!wild.length) return null;
+    const rest = others(g), wild = rest.length ? rest.filter(c => outThere(g, c)) : (g.res.wild || []).filter(c => C[c.id] && C[c.id].loc), kept = rest.filter(c => !wild.includes(c)), key = g.turn + ':' + g.res.node; if (!wild.length && !kept.length) return null;
     if (!t.v.sent || t.v.sent.key !== key) { const f = keep('dexfound2') || {}; t.v.sent = { key, fresh: wild.filter(c => !(f[c.id] || []).includes(C[c.id].loc)).map(c => c.id) }; }          // (asked once, before dexUp writes them down)
     const fresh = t.v.sent.fresh;
-    return box('home', [box('homet', fresh.length ? 'Their Pokémon return to the wild. Your Pokédex now knows where!' : 'Their Pokémon return to the wild:'), box('homes', D.locations.filter(l => wild.some(c => C[c.id].loc === l.id)).map(l => box('homeat', [box('homep', l.name),
-      box('homec', wild.filter(c => C[c.id].loc === l.id).map((c, i) => box('homem' + (fresh.includes(c.id) ? ' new' : ''), [pic(mon(c.id, c.sh), 'pix'), fresh.includes(c.id) ? box('homen', 'New') : null], { key: 'home' + c.id + '-' + i, label: C[c.id].name, open: 'big', arg: { id: c.id, sh: c.sh } })))], { key: 'homeat' + l.id, style: { background: A.deckColours(l.id)[0] } })))], { key: 'home' });
+    const few = l => l.map(c => C[c.id].name).join(' and '), says = !rest.length ? null : [wild.length ? `${few(wild)} ${wild.length > 1 ? 'live' : 'lives'} in the wild, and you can still catch ${wild.length > 1 ? 'them' : 'it'} there.` : '', kept.length > 1 ? `Trainers have ${few(kept)}. Beat those trainers to send them to the wild.` : kept.length ? `A trainer has ${few(kept)}. Beat that trainer to send it to the wild.` : ''].filter(Boolean).join(' ');
+    return box('home', [box('homet', says || (fresh.length ? 'Their Pokémon return to the wild. Your Pokédex now knows where!' : 'Their Pokémon return to the wild:')), box('homes', D.locations.filter(l => wild.some(c => C[c.id].loc === l.id)).map(l => box('homeat', [box('homep', l.name),
+      box('homec', wild.filter(c => C[c.id].loc === l.id).map((c, i) => box('homem' + (fresh.includes(c.id) ? ' new' : ''), [pic(mon(c.id, c.sh), 'pix'), fresh.includes(c.id) ? box('homen', 'New') : null], { key: 'home' + c.id + '-' + i, label: C[c.id].name, open: 'big', arg: { id: c.id, sh: c.sh } })))], { key: 'homeat' + l.id, style: { background: A.deckColours(l.id)[0] } })).concat(kept.length ? box('homeat', [box('homep', kept.length > 1 ? 'With trainers' : 'With a trainer'), box('homec', kept.map(c => box('homem', pic(mon(c.id, c.sh), 'pix'), { key: 'kept' + c.id, label: C[c.id].name, open: 'big', arg: { id: c.id, sh: c.sh } })))], { key: 'homeat-t', style: { background: '#4a4a55' } }) : []))], { key: 'home' });
   }
   // the secret last opponent is beaten with fewer than six: you may choose who else of yours goes into the Hall of Fame (Patrick, January 1, 2027). All of yours at once, strongest first, nothing to scroll
   function fillUp(t, g, l) {
@@ -658,7 +670,7 @@ const PokemonRollTable = (() => {
     if (won && t.v.fame) return page(fillUp(t, g, t.v.fame), 'fame');
     if (!onTeam(t, g)) return page([box('banner', ended(n) ? 'CHAMPION!' : 'Victory!'),
       ended(n) ? null : speech(n, n.say || 'Well fought!', r.wildMax ? box('gift', [box('ballmark'), box('says', `You can now face up to ${r.wildMax} wild Pokémon at a time!`)]) : null), goesHome(t, g),
-      rec ? box('turnsline', [`${ended(n) ? 'You beat the game' : 'You beat ' + n.name} in `, box('b', `${rec.turns} turn${rec.turns === 1 ? '' : 's'}`), rec.newBest ? [' ', box('nb', 'New best!')] : rec.best != null ? [' ', box('pb', `(best ${rec.best})`)] : null, rec.ms != null ? box('timeline', ['⏱ ', box('b', hms(rec.ms)), rec.newFast ? [' ', box('nb', 'New best!')] : [' ', box('pb', `(best ${hms(rec.fast)})`)]]) : null]) : null,
+      rec ? box('turnsline', [`${ended(n) ? 'You beat the game' : 'You beat ' + n.name} in `, box('b', `${rec.turns} turn${rec.turns === 1 ? '' : 's'}`), rec.level ? ` on ${D.ai[rec.level].label}` : null, rec.newBest ? [' ', box('nb', 'New best!')] : rec.best != null ? [' ', box('pb', `(best ${rec.best})`)] : null, rec.ms != null ? box('timeline', ['⏱ ', box('b', hms(rec.ms)), rec.newFast ? [' ', box('nb', 'New best!')] : [' ', box('pb', `(best ${hms(rec.fast)})`)]]) : null]) : null,
       team ? btn('Continue', 'btn big', { key: 'team', run: t => { t.v.resFor = g.turn + ':' + r.node; } }) : leave()], 'thanks');
     // the cards you choose between are as big as they can be while all of them fit on the screen at once
     const low = t.H < 500, fit = (k, w, h) => { let best = low ? 90 : 120; for (let rows = 1; rows <= 3; rows++) { const per = Math.ceil(k / rows), c = Math.min(Math.floor((w - (per - 1) * 12) / per), Math.floor((h - (rows - 1) * 12) / rows / CH)); if (c > best * (rows > 1 ? 1.12 : 1)) best = c; } return Math.min(best, 420); };
@@ -667,13 +679,13 @@ const PokemonRollTable = (() => {
     const before = (() => { const lv = r.levelUp - 1; return lv >= 1 ? (g.evolved && sd.evolve && sd.evolve[lv] ? sd.evolve[lv] : sd.levels[lv - 1]) : st.id; })(), lcw = Math.max(110, Math.min(330, Math.floor(room / CH), Math.floor((t.W - 150) / 2)));
     return [r.pick || r.evolve ? box('top maptop choosing', corner(t, g), { key: 'restop' }) : null, page([
       box('banner', r.pick ? 'Catch one!' : r.evolve ? 'Evolution!' : r.levelUp ? 'Level up!' : ended(n) ? 'CHAMPION!' : 'Victory!'),
-      guest ? speech(n, r.allHave ? 'Wow, you already have all the evolutions!' : r.fallback ? 'You have all three already! Here, take an Eevee.' : 'Take your pick!') : null,
+      guest && !r.took ? speech(n, r.allHave ? 'Wow, you already have all the evolutions!' : r.fallback ? 'You have all three already! Here, take an Eevee.' : 'Take your pick!') : null,
       r.levelUp && !r.evolve ? [box('status', `Your starter grew to level ${lvName(r.levelUp)}!`), box('hrow lvrow', [card({ id: before, sh: st.sh }, Object.assign({ cw: lcw }, looping)), box('lvarrow', '➜'), card({ id: st.id, sh: st.sh }, Object.assign({ cw: lcw, open: 'zoom', arg: { uid: st.uid, only: true } }, looping))])] : null,
       r.legend ? one(r.legend, `${C[r.legend.id].name}${r.legend.sh ? ' ✨' : ''} joins your team!`) : null,
       r.evolve ? [box('status', `${C[sd.levels[r.evolve - 1]].name} is ready to evolve! Which will it be?`), box('hrow picks', [[sd.levels[r.evolve - 1], false], [sd.evolve[r.evolve], true]].map(([id, yes], i) => card({ id, sh: 0 }, inTurn(t, seq.key, i, { cw, run: t => act(t, { t: 'evolve', yes }) }))))] : null,
       r.pick ? [box('hrow picks', r.pick.map((c, i) => card(c, inTurn(t, seq.key, i, { cw, key: 'pick' + i, sel: take === i, mark: have(c) ? 'You have it' : '', cls: have(c) ? 'owned' : '', kids: ever[c.id] ? been() : null, run: have(c) ? undefined : t => { t.v.take = t.v.take === i ? null : i; } })))),
         box('pickbar', [btn('Throw Pokéball', 'btn big', { key: 'throw', off: take === null, run: caught }), take !== null && C[r.pick[take].id].level < top ? box('pwarn', `⚠ ${C[r.pick[take].id].name} is not the highest level here`) : null])]
-        : r.took ? [box('status', `You caught ${C[r.took.id].name}${r.took.sh ? ' ✨' : ''}!`), box('hrow', card(r.took, Object.assign({ cw }, looping)))] : null,
+        : r.took ? [box('status', `You caught ${C[r.took.id].name}${r.took.sh ? ' ✨' : ''}!`), box('hrow took', [card(r.took, Object.assign({ cw: guest ? Math.max(90, Math.min(260, Math.floor((H - (low ? 190 : 550)) / CH))) : cw }, looping)), low ? goesHome(t, g) : null]), low ? null : goesHome(t, g)] : null,
       r.pick || r.evolve ? null : leave()], 'team')];
   }
   // catching a card: a Poké Ball is thrown at the one you picked, it wobbles, clicks, and the card is yours
@@ -704,7 +716,7 @@ const PokemonRollTable = (() => {
   const NAMED = 88, fitting = (n, w, h, under, gap = 8, most = 400) => { let best = { px: 24, cols: Math.max(1, Math.floor((w + gap) / (NAMED + gap))) }; for (let c = n; c >= 1; c--) { if (c > 1 && c * (NAMED + gap) - gap > w) continue; const r = Math.ceil(n / c), px = Math.floor(Math.min(most, (w - gap * (c - 1)) / c, (h - gap * (r - 1)) / r - under)); if (px > best.px * 1.12) best = { px, cols: Math.ceil(n / r) }; } return best; };          // (never narrower than a name)
   const standing = (team, { px, cols }, at) => box('hteam', box('hrows', team.map((c, i) => { const w = Math.max(px, NAMED), nm = C[c.id].name + (c.sh ? ' ✨' : ''); return box('hone', [alive(c, px, at + i), box('hname', nm, { style: { fontSize: Math.min(17, Math.floor(w * 1.45 / nm.length)) + 'px' } }), box('hlv', 'Level ' + lvName(C[c.id].level))], { key: 'hone' + i, label: C[c.id].name, style: { width: w + 'px' }, open: 'big', arg: { id: c.id, sh: c.sh }, over: true }); }), { style: { maxWidth: cols * (Math.max(px, NAMED) + 8) + 'px' } }));
   function champion(t, g) {
-    const F = won1(), team = champions(g), q = honours(t, g), step = seqOf(t, q.key), at = q.ids.length <= step ? 'all' : step === 1 ? 'door' : step === 2 ? 'balls' : 'one', c = at === 'one' ? team[step - 3] : null, best = ((keep('scores') || {})[g.size] || {}).game, fast = ((keep('times') || {})[g.size] || {}).game, won = (keep('hof') || []).filter(r => r.turns === g.turn && r.starter === g.starter).pop(), me = who('PLAYER_' + (choices().avatar || 'M')), low = t.H < 500, W = t.W, H = t.H;
+    const F = won1(), team = champions(g), q = honours(t, g), step = seqOf(t, q.key), at = q.ids.length <= step ? 'all' : step === 1 ? 'door' : step === 2 ? 'balls' : 'one', c = at === 'one' ? team[step - 3] : null, mine = bestOf(bests(), g.size, levelOf(g)), best = mine.turns.game, fast = mine.times.game, won = (keep('hof') || []).filter(r => r.turns === g.turn && r.starter === g.starter).pop(), me = who('PLAYER_' + (choices().avatar || 'M')), low = t.H < 500, W = t.W, H = t.H;
     const Q = TL.scene.room.size(W, H), L = PokemonRollHall.plan(Q), u = Q.unit, size = at === 'all' ? fitting(team.length, Math.min(W, 1000) - 32, low ? H - 190 : H * .4, 54, 8, 220) : null;
     return t.room(Object.assign(hallPaint(true, at === 'all' || at === 'one' ? Math.min(12, team.length) : 0, myBadges()), { key: 'won', look: 'hceremony at-' + at, things: () => [loyalOne(F, L.statue)].concat(flames(L),
       at === 'door' || at === 'balls' ? [{ at: [Q.w / 2 - 35, L.people, 34, 34], look: 'hwalk', key: 'hme', kids: pic(me) }, { at: [Q.w / 2 + 1, L.people, 34, 34], look: 'hwalk', key: 'hoak', kids: pic(who('OAK')) }] : [],
@@ -712,7 +724,7 @@ const PokemonRollTable = (() => {
     kids: [box('hlight', null, { key: 'hlight' }),
       at === 'balls' ? box('hsays', [box('who', 'Professor Oak'), 'Congratulations, Champion! Your Pokémon will be remembered here forever.'], { key: 'hsays' }) : null,
       c ? box('halone', [box('hbeam'), alive(c, Math.floor(Math.min(W * .72, H * (low ? .6 : .46), 520)), 'alone' + q.key + step), box('halname', [C[c.id].name, c.sh ? ' ✨' : '']), box('hallv', 'Level ' + lvName(C[c.id].level))], { key: 'alone' + step }) : null,
-      at === 'all' ? box('hphoto', [box('hplaque', [box('hno', 'Hall of Fame No. ' + Math.max(1, F.list.length)), box('hturn', [box('b', `${g.turn} turns`), best != null ? ` · Best: ${best}` : null, won && won.ms != null ? box('hfast', [box('b', hms(won.ms)), fast != null ? ` · Best: ${hms(fast)}` : null]) : null])]), pic(me, 'hyou', { style: low ? { height: H * .3 + 'px' } : { height: Math.min(W * .5, H * .25) + 'px' } }), standing(team, size, 'all' + q.key),
+      at === 'all' ? box('hphoto', [box('hplaque', [box('hno', 'Hall of Fame No. ' + Math.max(1, F.list.length)), box('hturn', [`${D.ai[levelOf(g)].label} · `, box('b', `${g.turn} turns`), best != null ? ` · Best: ${best}` : null, won && won.ms != null ? box('hfast', [box('b', hms(won.ms)), fast != null ? ` · Best: ${hms(fast)}` : null]) : null])]), pic(me, 'hyou', { style: low ? { height: H * .3 + 'px' } : { height: Math.min(W * .5, H * .25) + 'px' } }), standing(team, size, 'all' + q.key),
         box('hdock', [btn('Keep playing', 'btn big', { key: 'on', run: t => t.play({ move: 'keepgoing' }) }), btn('Main menu', 'btn big alt', { key: 'home', do: 'home' })])], { key: 'hphoto' }) : null] }));
   }
 
@@ -837,12 +849,12 @@ const PokemonRollTable = (() => {
     },
     // the badge case: the eight badges, each with your fewest turns, or your fastest time (two ways to play: Patrick, January 1, 2027); the Elite Four and the last opponents under them, a ? for whom you have not met (Patrick, January 1, 2027: "rather than spoil it")
     hofbadges(t) {
-      const fast = !!t.v.fastest, quick = (keep('times') || {})[choices().size] || {}, rec = (keep('scores') || {})[choices().size] || {}, more = D.nodes.filter(n => n.kind === 'boss' && !n.gym), known = n => !slotOf(n) || rec[n.id] != null || !!(keep('trainers-seen') || {})[n.id], S = hofSize(t), low = t.H < 500, px = Math.floor(Math.min((S.w - 60) / (low ? 8 : 4) - 14, low ? S.h * .26 : (S.h - (t.W < 560 ? 575 : 620)) / 2, 150) / 10) * 10;
-      const turns = id => box('hbt', fast ? (quick[id] != null ? hms(quick[id]) : '–') : rec[id] != null ? `${rec[id]} turn${rec[id] === 1 ? '' : 's'}` : '–');
-      return hofPage(t, 'hcasebox', [h2('Badges'), box('hways', [['Fewest turns', false], ['Fastest time', true]].map(([w, on]) => btn(w, 'hway' + (on === fast ? ' on' : ''), { key: 'way' + w, on: on === fast, run: t => { t.v.fastest = on; } }))),
+      const fast = !!t.v.fastest, level = t.v.bestAt || choices().ai, mine = bestOf(bests(), choices().size, level), quick = mine.times, had = mine.turns, rec = (keep('scores') || {})[choices().size] || {}, more = D.nodes.filter(n => n.kind === 'boss' && !n.gym), known = n => !slotOf(n) || rec[n.id] != null || !!(keep('trainers-seen') || {})[n.id], S = hofSize(t), low = t.H < 500, px = Math.floor(Math.min((S.w - 60) / (low ? 8 : 4) - 14, low ? S.h * .26 : (S.h - (t.W < 560 ? 575 : 620)) / 2, 150) / 10) * 10;
+      const turns = id => box('hbt', fast ? (quick[id] != null ? hms(quick[id]) : '–') : had[id] != null ? `${had[id]} turn${had[id] === 1 ? '' : 's'}` : '–');
+      return hofPage(t, 'hcasebox', [h2('Badges'), box('hways', [['Fewest turns', false], ['Fastest time', true]].map(([w, on]) => btn(w, 'hway' + (on === fast ? ' on' : ''), { key: 'way' + w, on: on === fast, run: t => { t.v.fastest = on; } })).concat(box('hwayline'), ORDER.map(k => btn(D.ai[k].label, 'hway' + (k === level ? ' on' : ''), { key: 'at' + k, on: k === level, run: t => { t.v.bestAt = k; } })))),
         box('hbadges', ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8'].map(node).map(n => box('hbadge' + (rec[n.id] != null ? ' got' : ''), [pic(small('badge' + n.id + (rec[n.id] != null), 10, 10, PokemonRollHall.badge(n.id, rec[n.id] != null)), 'pix', { style: { width: px + 'px', height: px + 'px' } }), box('hbn', n.name), turns(n.id)], { key: 'badge' + n.id }))),
         box('helites', more.map(n => box('helite' + (rec[n.id] != null ? ' got' : ''), known(n) ? [box('hpor', draw('portrait', n.id)), box('hbn', n.name.replace('Professor ', 'Prof. ')), turns(n.id)] : [box('hpor hwho', '?'), box('hbn', '???'), turns(n.id)], { key: 'elite' + n.id }))),
-        box('hgame', fast ? (quick.game != null ? ['Fastest time to beat the game: ', box('b', hms(quick.game))] : 'The clock runs only while the game is on the screen. Games begun before it was added have no time.') : rec.game != null ? ['Fewest turns to beat the game: ', box('b', String(rec.game))] : 'Beat the last opponent to set your first record for the whole game.')]);
+        box('hgame', fast ? (quick.game != null ? ['Fastest time to beat the game: ', box('b', hms(quick.game))] : 'The clock runs only while the game is on the screen. Games begun before it was added have no time.') : had.game != null ? ['Fewest turns to beat the game: ', box('b', String(had.game))] : `Beat the last opponent on ${D.ai[level].label} to set a record for the whole game.`)]);
     },
     // the statue: the Pokémon that was there for the most of your wins, who else often was, and who never was
     hofloyal(t) {
@@ -1078,7 +1090,7 @@ const PokemonRollTable = (() => {
     resets: [
       { id: 'game', label: 'Saved games', note: 'All of them: your team, your badges and how far you got', keys: ['look-at:*', 'look-save', 'look-recorded', 'look-clock'] },
       { id: 'dex', label: 'Pokédex', note: 'Every Pokémon and trainer you have met. A saved game you keep adds its own cards again when you open it.', keys: ['look-dex*', 'look-trainers-seen', 'dex*', 'trainers-seen'] },
-      { id: 'hof', label: 'Hall of Fame', note: 'Every time you became Champion, your records, and how many times you caught each Pokémon', keys: ['look-hof', 'look-catches', 'catches', 'look-scores', 'look-times', 'look-levels', 'hof', 'scores'] },
+      { id: 'hof', label: 'Hall of Fame', note: 'Every time you became Champion, your records, and how many times you caught each Pokémon', keys: ['look-hof', 'look-catches', 'catches', 'look-scores', 'look-times', 'look-bests', 'look-levels', 'hof', 'scores'] },
       { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'Boy or girl, the computer’s level, and tips on or off', keys: ['look-set', 'look-teach', 'set'] }],
   };
 })();

@@ -97,8 +97,8 @@ const GAME_DATA = {
     E2: { name: 'Bruno', stage: 'Elite Four', n: 6, out: 4, sig: { el: ['Fighting', 'Ground'], lv: [4, 5], locs: [9] }, pool: { locs: [9, 8], tagged: true }, quotas: [{ el: 'Fighting', n: 2 }, { el: 'Ground', n: 1 }], pts: [24, 26], other: [3, 6], never: ['Onix'] },
     E3: { name: 'Agatha', stage: 'Elite Four', n: 6, out: 4, sig: { el: ['Dark', 'Psychic', 'Normal'], lv: [4, 5], locs: [5, 9] }, pool: { locs: [5, 9] }, quotas: [], pts: [25, 27], other: [3, 6] },
     E4: { name: 'Lance', stage: 'Elite Four', n: 6, out: 4, sig: { legendary: true }, pool: { locs: [9, 7, 8], tagged: true }, quotas: [{ el: 'Dragon', n: 1 }], pts: [27, 29], other: [4, 5] },
-    F1: { name: 'Blue', stage: 'Endgame', n: 7, out: 5, sig: { legendary: true }, pool: { anyLoc: true, tagged: true }, quotas: [{ el: 'Water', n: 1 }, { el: 'Psychic', n: 1 }, { el: 'Ground', n: 1 }], pts: [32, 34], other: [4, 5] },
-    F2: { name: 'Red', stage: 'Endgame', n: 7, out: 5, sig: { legendary: true }, pool: { anyLoc: true, tagged: true }, quotas: [{ el: 'Fire', n: 1 }, { el: 'Electric', n: 1 }, { el: 'Grass', n: 1 }, { el: 'Water', n: 1 }], pts: [33, 35], other: [4, 5] },
+    F1: { name: 'Blue', stage: 'Endgame', n: 6, out: 5, sig: { legendary: true }, pool: { anyLoc: true, tagged: true }, quotas: [{ el: 'Water', n: 1 }, { el: 'Psychic', n: 1 }, { el: 'Ground', n: 1 }], pts: [28, 29], other: [4, 5] },
+    F2: { name: 'Red', stage: 'Endgame', n: 6, out: 5, sig: { legendary: true }, pool: { anyLoc: true, tagged: true }, quotas: [{ el: 'Fire', n: 1 }, { el: 'Electric', n: 1 }, { el: 'Grass', n: 1 }, { el: 'Water', n: 1 }], pts: [29, 30], other: [4, 5] },
     F3: { name: 'Professor Oak', stage: 'Endgame', n: 6, out: 5, fixed: 4, sig: { legendary: true }, pool: { anyLoc: true }, quotas: [], pts: [31, 31] },          // `fixed`: the level-40 card (index 4) of every starter line, then a random legendary
   },
   // The map. A node opens when the badges it asks for are won and everything in `needs` is beaten (`any`: either). `lvl` is the level your starter has after beating a trainer (+1).

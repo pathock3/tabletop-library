@@ -238,7 +238,7 @@ test('its table, and the engine moves its buttons use', () => {
 });
 
 // (his game is from before it was luck who starts in the wild: they did)
-// (and from before every trainer held the real cards, January 1, 2027, so what lay where is kept as it was dealt then: his-game.json)
+// (and from before every trainer held the real cards, January 1, 2027, so what lay where is kept as it was dealt then: his-game.json, without the cards of trainers who were not in it)
 const his = n => { const was = D.rules.starts; D.rules.starts = 'them'; let s = G.decode(JSON.parse(read('games/pokemon-roll/tests/his-game.json'))); for (const a of HIS.slice(0, n)) { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; } D.rules.starts = was; return s; };
 // that game as it stood after n of its moves, on the real page, carried on with
 async function onPage(n, state, more) {
@@ -593,13 +593,36 @@ test('best times beside fewest turns: a win is timed from the start of its game,
   for (const [timed, had, says] of [[true, null, /⏱ 1[01]:0\d New best!/], [true, 60000, /⏱ 1[01]:0\d \(best 1:00\)/], [false, null, null]]) {
     const p = await onPage(0, g, Object.assign({}, timed && { [K + 'clock']: JSON.stringify([[g.g.seed + ':charmander', 660000]]) }, had && { [K + 'times']: JSON.stringify({ short: { B1: had } }) })); try {
       const line = p.d.querySelector('.turnsline').textContent; assert.match(line, /4 turns/); if (says) assert.match(line, says); else assert.ok(!/⏱/.test(line), 'a game begun before the clock has no time');
-      const t = JSON.parse(p.w.localStorage.getItem(K + 'times')); if (!timed) assert.equal(t, null); else assert.ok(had ? t.short.B1 === had : t.short.B1 >= 660000); assert.deepEqual(p.errors, []);
+      assert.match(line, /on Normal/); const t = JSON.parse(p.w.localStorage.getItem(K + 'bests')).short.normal; assert.equal(t.turns.B1, 4); if (!timed) assert.equal(t.times.B1, undefined); else assert.ok(had ? t.times.B1 === had : t.times.B1 >= 660000); assert.deepEqual(p.errors, []);
     } finally { p.close(); }
   }
   const p = await page('pokemon-roll', { [K + 'scores']: '{"short":{"B1":5,"game":41}}', [K + 'times']: '{"short":{"B1":545000,"game":4360000}}' }), by = k => p.d.querySelector(`[data-key="${k}"]`); try {
     tap(p, button(p, /^Hall of Fame/)); tap(p, p.d.querySelector('.hall')); tap(p, by('hcase')); tap(p, p.d.querySelector('.hofpage')); assert.match(p.d.querySelector('.hofpage').textContent, /Brock5 turns.*Fewest turns to beat the game: 41/);
     tap(p, button(p, /^Fastest time/)); assert.match(p.d.querySelector('.hofpage').textContent, /Brock9:05.*Fastest time to beat the game: 1:12:40/); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
+});
+
+test('records are apart for each level, and the ones from before they were say where they belong', { skip }, async () => {
+  const K = 'tl2-pokemon-roll-look-', hof = [[50, 'normal'], [41, 'easy'], [60, 'hard']].map(([turns, ai], i) => ({ t: 1000 + i, turns, ms: turns * 60000, size: 'short', ai, starter: 'charmander', team: [{ id: '6.6', sh: 0 }] }));
+  const p = await page('pokemon-roll', { [K + 'hof']: JSON.stringify(hof), [K + 'scores']: '{"short":{"B1":5,"B2":9,"game":41,"F1":41}}', [K + 'levels']: '{"B2":"easy"}' }), by = k => p.d.querySelector(`[data-key="${k}"]`), text = () => p.d.querySelector('.hofpage').textContent; try {
+    tap(p, button(p, /^Hall of Fame/)); tap(p, p.d.querySelector('.hall')); tap(p, by('hcase')); tap(p, p.d.querySelector('.hofpage')); assert.match(text(), /Brock5 turns.*Misty–.*beat the game: 50/, 'a game starts on Normal');
+    tap(p, by('ateasy')); assert.match(text(), /Brock–.*Misty9 turns.*beat the game: 41/); tap(p, by('atmaster')); assert.match(text(), /Brock–.*Misty–.*beat the game: 60/); tap(p, button(p, /^Fastest time/)); assert.match(text(), /beat the game: 1:00:00/); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+  // a win on Hard leaves Normal's record alone; a game that was ever on Easy counts for Easy
+  for (const [ai, low, at] of [['master', undefined, 'master'], ['master', 'easy', 'easy']]) {
+    const s = TL.newGame(G, { seed: 5 }), g = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter: 'charmander', ai: 'normal' } } }).state || s; Object.assign(g.g, { ai, low, turn: 4, phase: 'result', res: { win: true, node: 'B1', kind: 'boss', wild: [], cleared: [], team: [] } }); g.g.bossTurns.B1 = 4; g.g.done.B1 = true;
+    const q = await onPage(0, g, { [K + 'scores']: '{"short":{"B1":3}}' }); try { assert.match(q.d.querySelector('.turnsline').textContent, at === 'easy' ? /on Easy New best!/ : /on Hard New best!/); const b = JSON.parse(q.w.localStorage.getItem(K + 'bests')).short; assert.equal(b[at].turns.B1, 4); assert.equal(b.normal.turns.B1, 3); assert.deepEqual(q.errors, []); } finally { q.close(); }
+  }
+});
+
+test('Bill and the Dojo: after you choose, where the other two are', { skip }, async () => {
+  const E = L.Engine, K = 'tl2-pokemon-roll-look-', id = n => Object.values(E.CARDS).find(c => c.name === n).id, three = ['Vaporeon', 'Jolteon', 'Flareon'].map(id);
+  for (const [own, says] of [[[], /Jolteon lives in the wild, and you can still catch it there\. A trainer has Flareon\. Beat that trainer/], [['Jolteon', 'Flareon'], null]]) {
+    const s = TL.newGame(G, { seed: 7, options: { starter: 'charmander' } }), g = s.g, gm = three.map(id => ({ id, sh: 0 })); for (const l in g.decks) g.decks[l] = g.decks[l].filter(x => !three.includes(x)); g.decks[E.CARDS[three[1]].loc].push(three[1]); own.forEach((n, i) => g.coll.push({ uid: 50 + i, id: id(n), sh: 0 }));
+    Object.assign(g, { phase: 'result', notes: [], visitors: ['bill'], res: { win: true, node: 'V_bill', kind: 'loc', gm, pick: gm, have: own.map(id), bill: true, visitor: 'bill', team: [] } }); const r = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'take', i: 0 } } }); assert.ok(r.ok, r.error);
+    assert.equal(r.state.g.phase, says ? 'result' : 'map', 'nothing to explain: straight back to the map'); if (!says) continue;
+    const p = await onPage(0, r.state); try { assert.match(p.d.querySelector('.home').textContent, says); assert.ok(JSON.parse(p.w.localStorage.getItem(K + 'dexfound2'))[three[1]], 'the Pokédex knows'); assert.ok(!(JSON.parse(p.w.localStorage.getItem(K + 'dexfound2'))[three[2]])); tap(p, button(p, /^Continue/)); await later(60); assert.ok(p.d.querySelector('.place')); assert.deepEqual(p.errors, []); } finally { p.close(); }
+  }
 });
 
 test('a team of fewer than six at the end: others of yours may join it in the Hall of Fame, up to six, and nobody twice', () => {

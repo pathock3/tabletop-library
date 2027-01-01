@@ -63,7 +63,7 @@ const PokemonRollGame = (() => {
     if (a.t === '_autoassign') { if (!canAutoAssign(b)) return 'nothing to hand out'; autoAssign(g); return null; }
     if (a.t === 'place' || a.t === 'go') s.noAuto = false; if (a.t === 'pickup') s.noAuto = true;
     const err = failed(E.apply(g, a)); if (err) return err;
-    if (a.t === 'take' && g.phase === 'result' && g.res && !g.res.evolve && !g.res.pick) E.apply(g, { t: 'done' });          // you caught one: back to the map
+    if (a.t === 'take' && g.phase === 'result' && g.res && !g.res.evolve && !g.res.pick && !(g.res.visitor && g.res.took && (g.res.gm || []).some(c => c.id !== g.res.took.id && !g.coll.some(x => x.id === c.id)))) E.apply(g, { t: 'done' });          // you caught one: back to the map (from Bill or the Dojo, first where the others are)
     return null;
   }
   // after any move: the other side's quiet steps, and the play-back of a round that has just been worked out
@@ -439,7 +439,7 @@ const PokemonRollGame = (() => {
     // (a starter chosen before the game begins, as the original menu does it: options.starter)
     setup: o => ({ g: E.newGame({ seed: o.seed, size: 'short', ai: (o.options && o.options.ai) || o.ai || 'normal', starter: o.starter || (o.options && o.options.starter) }), pb: null, noAuto: false }),
     encode: s => { const { at, slot, ...g } = s.g; return Object.assign({}, s, { g }); },
-    decode: x => x,
+    decode: x => { if (x && x.g) E.mend(x.g); return x; },          // (a game from when trainers who are not in it held cards, and Blue and Red had seven)
     active: s => (s.g.phase === 'won' && !s.g.res ? [] : [0]),
     isOver: s => s.g.phase === 'won' && !s.g.res,
     result: s => (s.g.phase === 'won' ? { winners: [0], turns: s.g.turn } : null),

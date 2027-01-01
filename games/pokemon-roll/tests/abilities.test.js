@@ -245,7 +245,7 @@ test('a shield over two protects both, each by the full number; over one of seve
 test('against a trainer: the same order, at the start and for replacements; at Easy their team comes out weakest first, the shiny ones after the others; the best is last at every level; who starts is luck, and then the two sides change places completely (Patrick, December 31, 2026)', () => {
   let refills = 0, shiny = 0; const began = [0, 0];
   for (let seed = 1; seed <= 16; seed++) for (const nd of D.nodes.filter(n => n.kind === 'boss')) {
-    const s = E.newGame({ seed, starter: 'pikachu', ai: ['easy', 'normal', 'master'][seed % 3] }); if (s.phase === 'start') E.chooseStarter(s, D.starters[0].key); team(s, 6 + seed % 3); for (const n of D.nodes) if (n !== nd) s.done[n.id] = 1; if (nd.elite) s.elite = nd.id; if (nd.final) s.final = nd.id;
+    const s = E.newGame({ seed, starter: 'pikachu', ai: ['easy', 'normal', 'master'][seed % 3] }); if (s.phase === 'start') E.chooseStarter(s, D.starters[0].key); team(s, 6 + seed % 3); for (const n of D.nodes) if (n !== nd) s.done[n.id] = 1; if (nd.elite) s.elite = nd.id; if (nd.final) s.final = nd.id; E._t.repair(s);
     if (seed % 4 === 0) for (const i of s.bosses[nd.id].slice(0, -1)) if (E.ri(s, 2)) { i.sh = 1; shiny++; }
     const r0 = E.apply(s, { t: 'go', node: nd.id }); assert.ok(r0.ok, nd.id + ' ' + r0.error); const b = s.battle; let from = 0; const flip = b.starts === 0 ? 1 : 0; began[b.starts]++; assert.equal(b.pl.side, b.starts); assert.equal(b.pl.left, 1);
     const best = s.bosses[nd.id][s.bosses[nd.id].length - 1].id;
@@ -391,12 +391,35 @@ test('the computer in your seat answers every one of these', () => {
 });
 // "Agatha seemed to have Pokemon I already had caught, while all other trainers do not" (Patrick, January 1, 2027)
 test('Agatha is not promised a ghost', () => {
-  const n = [0, 0, 0, 0]; for (let seed = 1; seed <= 120; seed++) n[E.newGame({ seed, starter: 'charmander', ai: 'normal' }).bosses.E3.filter(c => E.CARDS[c.id].type === 'Dark').length]++;
+  const n = [0, 0, 0, 0]; for (let seed = 1; seed <= 360; seed++) { const s = E.newGame({ seed, starter: 'charmander', ai: 'normal' }); if (s.elite === 'E3') n[s.bosses.E3.filter(c => E.CARDS[c.id].type === 'Dark').length]++; }
   assert.ok(n[0] > 30 && n[1] > 20, 'none in many games: ' + n);
 });
 test('every trainer holds the real cards: none of them can be caught while that trainer is unbeaten', () => {
   for (let i = 0; i < 150; i++) {
     const s = E.newGame({ seed: i * 7 + 1, starter: D.starters[i % D.starters.length].key, ai: 'normal' }), wild = new Set(Object.values(s.decks).flat().concat(Object.values(s.discard).flat())), seen = new Set(), mine = D.starters[i % D.starters.length].levels;
-    for (const n of D.nodes.filter(n => n.kind === 'boss')) { assert.ok(s.bosses[n.id].length, n.name); for (const c of s.bosses[n.id]) { if (E.CARDS[c.id].loc === 0) continue; assert.ok(!wild.has(c.id), n.name + ' has ' + c.id + ', which is in the wild too'); if (n.id === 'F3' && (s.final !== 'F3' || mine.includes(c.id))) continue; assert.ok(!seen.has(c.id), n.name + ' has ' + c.id + ', which another trainer has'); seen.add(c.id); } }
+    for (const n of D.nodes.filter(n => n.kind === 'boss')) { if ((n.elite && n.id !== s.elite) || (n.final && n.id !== s.final)) { assert.ok(!s.bosses[n.id] && !s.held[n.id], n.name + ' is not in this game'); continue; } assert.ok(s.bosses[n.id].length, n.name); for (const c of s.bosses[n.id]) { if (E.CARDS[c.id].loc === 0) continue; assert.ok(!wild.has(c.id), n.name + ' has ' + c.id + ', which is in the wild too'); if (n.id === 'F3' && mine.includes(c.id)) continue; assert.ok(!seen.has(c.id), n.name + ' has ' + c.id + ', which another trainer has'); seen.add(c.id); } }
   }
+});
+test('a saved game in which trainers who are not in it held cards: every one of them is back in the wild, once, and only what you can have', () => {
+  for (let i = 0; i < 60; i++) {
+    const s = E.newGame({ seed: i * 5 + 2, starter: D.starters[i % D.starters.length].key, ai: 'normal' }), out = D.nodes.filter(n => (n.elite && n.id !== s.elite) || (n.final && n.id !== s.final)).map(n => n.id), all = x => Object.values(x.decks).concat(Object.values(x.discard), Object.values(x.held)).flat().concat(x.legend).sort(), before = all(s); assert.equal(out.length, 4);
+    // as it was: they hold some from the piles, one legendary among them, and one card that has been yours since a visitor left it with you
+    for (const tid of out) { const l = Object.values(s.decks).filter(d => d.length > 3), ids = [0, 1, 2].map(k => l[(i + k) % l.length].pop()); s.held[tid] = ids; s.bosses[tid] = ids.map(id => ({ id, sh: 0 })); }
+    const leg = s.legend.pop(), yours = s.held[out[0]][0]; s.held[out[3]].push(leg); s.coll.push({ uid: 999, id: yours, sh: 0 }); (s.banned = {})[yours] = true;
+    const rng = s.rng, kept = JSON.stringify([s.bosses[s.elite], s.bosses[s.final], s.held[s.elite]]); E.mend(s); const once = JSON.stringify(s); E.mend(s); assert.equal(JSON.stringify(s), once, 'done once');
+    assert.deepEqual(all(s), before.filter(id => id !== yours)); assert.ok(s.legend.includes(leg), 'a legendary is one still to be spotted'); assert.ok(out.every(t => !s.bosses[t] && !s.held[t])); assert.equal(s.rng, rng); assert.equal(JSON.stringify([s.bosses[s.elite], s.bosses[s.final], s.held[s.elite]]), kept, 'those who are in it keep theirs');
+  }
+});
+test('nobody has more than six Pokémon, and in a game begun when Blue and Red had seven the weakest one they can spare goes home', () => {
+  let seen = 0; for (let seed = 1; seed <= 90; seed++) {
+    const s = E.newGame({ seed, starter: 'charmander', ai: 'normal' }), f = s.final; for (const id in s.bosses) assert.ok(s.bosses[id].length <= 6, id); assert.equal(s.bosses[f].length, 6); assert.ok(E.CARDS[s.bosses[f][5].id].trainerLegend); if (f === 'F3') continue; seen++;
+    const x = Object.values(s.decks).flat().find(i => E.CARDS[i].level === 4), loc = E.CARDS[x].loc, rng = s.rng; s.decks[loc] = s.decks[loc].filter(i => i !== x); s.bosses[f].unshift({ id: x, sh: 0 }); s.held[f].unshift(x); const was = s.bosses[f].map(c => c.id);
+    s.battle = { node: f }; E.mend(s); assert.equal(s.bosses[f].length, 7, 'not in the middle of the fight'); s.battle = null; E.mend(s); const team = s.bosses[f].map(c => c.id); assert.equal(team.length, 6); assert.equal(team[5], was[6], 'the legendary stays last'); assert.equal(s.rng, rng);
+    for (const q of D.trainers[f].quotas) assert.ok(team.some(i => E.CARDS[i].type === q.el), q.el); const gone = was.find(i => !team.includes(i)); if (E.CARDS[gone].loc) assert.ok(s.decks[E.CARDS[gone].loc].includes(gone) && !s.held[f].includes(gone), 'back in the wild');
+  } assert.ok(seen > 30);
+});
+test('Hard: of spots that are worth the same, any (Patrick, January 1, 2027)', () => {
+  const n = [0, 0]; for (let seed = 1; seed <= 60; seed++) { const s = E.newGame({ seed, starter: 'pikachu', ai: 'master' }); team(s, 4); s.done.B1 = 1; assert.ok(E.apply(s, { t: 'go', node: 'B2' }).ok); const b = s.battle; b.starts = 0; b.pl = { side: 1, left: 1 }; b.cols = []; b.units = []; b.placed = [0, 0];
+    for (const h of b.hand[1].slice()) { const a = B.step(s, 'master'); if (!a || a.t !== 'place') break; if (b.cols.length === 1 && a.at != null) n[a.at ? 1 : 0]++; if (!E.apply(s, a).ok) break; b.pl = { side: 1, left: 1 }; if (b.cols.length > 1) break; } }
+  assert.ok(n[0] + n[1] > 30 && Math.min(...n) > (n[0] + n[1]) * .25, 'left ' + n[0] + ', right ' + n[1]);
 });
