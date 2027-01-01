@@ -284,7 +284,7 @@ test('your dice wait for a tap in every round, not only the first; a Pokémon ca
   let s = TL.newGame(G, { seed: 5 }), first = 0, later1 = 0;
   for (let k = 0; k < 2500 && !G.isOver(s); k++) {
     const ms = TL.legalMoves(G, s, 0), b = s.g.battle, waits = !!(b && G.viewFor(s, 0).waits);
-    if (waits) {
+    if (waits && !ms.some(m => m.args && m.args.a && m.args.a.t === 'copy')) {          // (Ditto chooses whom to copy before the roll)
       assert.ok(ms.some(m => m.args && m.args.a && m.args.a.t === 'rollseen'), 'the roll is offered'); assert.ok(!Object.keys(G.viewFor(s, 0).dice).some(q => +q.split('#')[1] <= 10), 'your dice are not shown before it');
       const recall = ms.some(m => m.args && m.args.a && m.args.a.t === 'recall'); if (b.rolled) { later1++; assert.ok(!recall, 'nobody goes back in a later round'); } else first++;
       const r = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'rollseen' } } }); assert.ok(r.ok, r.error); assert.ok(!G.viewFor(r.state, 0).waits); assert.deepEqual(plain(r.state.g.battle.dice), plain(b.dice), 'the same dice'); s = r.state; continue;
@@ -446,6 +446,14 @@ test('the i on the map: the cards you have met at a place, a "?" for the others;
   } finally { p.close(); }
 });
 
+test('a spotted legendary is shuffled into what is left of the draw pile, and the discard pile stays; with none left it comes next, and the rest of the fight from the discard pile', () => {
+  const E = L.Engine, sizes = [0, 1, 4], at = {}; for (let seed = 1; seed <= 60; seed++) {
+    const g = E.newGame({ seed, starter: 'bulbasaur', ai: 'normal' }), loc = E.CARDS[g.legend[0]].loc, left = sizes[seed % 3]; g.phase = 'map'; g.notes = []; g.discard[loc] = g.decks[loc].splice(left); const deck = [...g.decks[loc]], disc = [...g.discard[loc]], id = g.legend[0];
+    g.legendDue = true; E._t.maybeSpecial(g); assert.equal(g.notes[0], 'legend:' + id); assert.deepEqual([...g.discard[loc]], disc); assert.deepEqual([...g.decks[loc]].sort(), deck.concat(id).sort()); (at[left] = at[left] || new Set()).add(g.decks[loc].indexOf(id));
+    const met = E._t.drawWild(g, loc, left + 3).map(c => c.id); assert.equal(met.length, left + 3); assert.equal(new Set(met).size, left + 3); assert.ok(met.slice(0, left + 1).includes(id), 'met before the draw pile runs out'); if (!left) assert.equal(met[0], id);
+  }
+  assert.deepEqual(sizes.map(n => at[n].size), [1, 2, 5], 'anywhere in it');
+});
 test('the legendaries in the wild: a spotted one and one a beaten trainer let go, wherever in its place it lies, until you catch it', () => {
   const E = L.Engine, g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }), legs = Object.values(E.CARDS).filter(c => c.legend).map(c => c.id), wild = () => [...E.wildLegends(g)];
   assert.deepEqual(wild(), [], 'none to begin with'); g.phase = 'map';

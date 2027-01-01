@@ -63,7 +63,7 @@ const GAME_DATA = {
   ],
   // the five starters: their six levels, in order. The rival picks the starter that beats yours.
   // special events: after every battle there is a 10% chance of one, counting from the first battle you start with three dice. `order` is the list of events in the order they happen; after it runs out, `then` happens every time.
-  // kinds: 'visitor' (someone appears on the map at stage/lane; tap them: a fight where you keep one of `cards`) · 'legendary' (a random legendary is shuffled into its place's piles). Add a def here and a handler in the engine (SPECIAL) for a new kind.
+  // kinds: 'visitor' (someone appears on the map at stage/lane; tap them: a fight where you keep one of `cards`) · 'legendary' (a random legendary is shuffled into its place's draw pile). Add a def here and a handler in the engine (SPECIAL) for a new kind.
   specials: {
     chance: 0.1, from: 'B1', order: ['bill', 'dojo'], then: 'legendary', legendBadges: 4,
     defs: {
