@@ -144,6 +144,7 @@ Monster Scope, I guess, adds the same condition as Giant Slayer. Flywheel, I gue
   3 sets of three and 617 of four never end. Nearly all refill Grit in each battle (Grit Gopher, Muscle Mole, Trophy Case, Pep Horn, Conga Crab, Encore Parrot...) beside a steady bonus (Depth Gauge is in 401, Flywheel 194, Redline 168).
   The threes: Double-Take Owl + Workbench + Flywheel or Redline (an Extra Roll buys 3 Grit), and **Recycler + Duct Tape + Generator**: the two fetch each other from the discard pile, +1 Grit each time, without end and at any moment.
   A player who knew what was coming could put such a set together in about 2 to 7% of games, going by the packs. Don't change a card for it until he says how.
+  Tried for him, not in the game: with a Grit track of 3 in place of 6, 133 sets are left and every one holds Depth Gauge; with Depth Gauge at +2 as well, 4 are left, all with Redline.
 - The sheet has not been changed.
 - **Fixed on the way:** Undo gave back a card used before the roll (Giant Juice, Big Swing) but left its bonus in the roll; Encore Parrot asked you to choose cards to discard instead of untapping your Power cards.
 
