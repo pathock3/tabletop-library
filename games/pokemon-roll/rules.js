@@ -496,7 +496,7 @@ const Engine = (() => {
     if (!h0 || !g0) { const h = h0 + rsvN(b, 0), g = g0 + rsvN(b, 1); b.stage = 'resolved'; b.events = []; b.out = h && g ? null : h && !g ? 'hero' : 'gm'; return; }     // a burn on entry can end it before a die is thrown (unless others are waiting: they come in first)
     b.round++; b.stage = 'assign'; b.events = []; b.asg = [{}, {}]; b.gmReady = false; b.pools = []; b.out = null; b.again = [{}, {}];
     if (b.round === 1) b.units.forEach(u => { if (u.ko || !has(u, 'ditto') || u.copied) return; if (u.side === 0) { if (dittoPick(b, u)) (b.copyAsk = b.copyAsk || []).push(u.uid); } else { const t = dittoPick(b, u); if (t) dittoCopy(b, u, t); } });
-    nidoMax(b); b.units.forEach(u => { if (!u.ko) u.shield = shieldMax(b, u); });
+    nidoMax(b);
     b.units.forEach(u => { if (u.ko) return; u.skip = u.skipNext; u.skipNext = false; u.lastHurt = u.hurt; u.hurt = 0; u.lastBlk = u.blk; u.blk = 0; u.lastCnt = u.cnt || 0; u.cnt = 0; u.dodging = false; u.dodgeSpent = false;
       if (u.asleep) { if (u.sleepFresh) { u.sleepFresh = false; u.skip = true; } else { const rl = die(s); if (rl >= 4) { u.asleep = false; ev(b, { t: 'text', msg: CARDS[u.id].name + ' wakes up (rolled ' + rl + ')' }); } else { u.skip = true; ev(b, { t: 'text', msg: CARDS[u.id].name + ' sleeps on (rolled ' + rl + ')' }); } } } u.hits = 0; });
     if (b.colMode) {                                             // one die per card, one column at a time, left to right: nothing is rolled until the column's turn

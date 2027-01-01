@@ -430,10 +430,25 @@ test('a beaten trainer\'s Pokémon go home: the victory page says where those li
       await later(80); const home = $('.home')[0].textContent; assert.deepEqual(learned(p), was, 'nothing learned'); assert.equal($('.homem').length, wild.length);
       for (const c of known) assert.ok($('.homeat:not(.lost)').some(e => e.querySelector('.homep').textContent === name(c) && e.querySelector(`[aria-label="${E.CARDS[c.id].name}"]`)), 'where it lives'); for (const c of lost) if (!known.some(k => name(k) === name(c))) assert.ok(!home.includes(name(c)), 'not given away');
       assert.equal($('.homeat.lost .homem').length, lost.length); assert.equal($('.homeat.lost').length, lost.length ? 1 : 0);
-      if (lost.length) { assert.match(home, lost.length > 1 ? /Find these in the wild to learn where they live/ : /Find this one in the wild to learn where it lives/); assert.ok(!$('.homeat.lost button.homep').length, 'nothing to tap: the title says it all'); } else assert.match(home, /You know where they all live/);
+      if (lost.length) { assert.match(home, lost.length > 1 ? /Find these in the wild to learn where they live/ : /Find this one in the wild to learn where it lives/); assert.ok(!$('.homeat.lost button.homep').length, 'nothing to tap: the title says it all'); }
+      assert.match(home, /Their team can now be found in the wild/); assert.ok(!/You know where/.test(home), 'the places say it');
       assert.deepEqual(p.errors, []);
     } finally { p.close(); }
   }
+});
+test('the victory page: the bubble holds only the trainer\'s words; under it one list, your turns first, and no line without news', { skip }, async () => {
+  const E = L.Engine, g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }), K = 'tl2-pokemon-roll-look-'; g.phase = 'result'; g.turn = g.bossTurns.B1 = 7; g.done.B1 = true; g.notes = [];
+  for (const [wildMax, wild] of [[2, g.bosses.B1.map(c => ({ id: c.id, sh: 0 }))], [undefined, []]]) {
+    g.res = { win: true, node: 'B1', wild, cleared: g.bosses.B1, wildMax }; const p = await onPage(0, { g, pb: null, noAuto: false }, { [K + 'dexfound2']: '{}' }); try {
+      assert.equal(p.$('.bubble').textContent, 'Brock“' + D.nodes.find(n => n.id === 'B1').say + '”'); const l = [...p.d.querySelectorAll('.vline')].map(e => e.textContent); assert.match(l[0], /^You beat Brock in 7 turns .*New best!/);
+      assert.deepEqual(l.slice(1), wildMax ? ['You can now face up to 2 wild Pokémon', 'Their team can now be found in the wild'] : []); assert.equal(!!p.$('.homes'), !!wildMax); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  }
+});
+test('no shield stands on a card that always blocks: its ability says so', { skip }, async () => {
+  const E = L.Engine, id = n => Object.values(E.CARDS).find(c => c.name === n).id, g = E.newGame({ seed: 5, starter: 'bulbasaur', ai: 'normal' }), team = l => l.map(n => ({ id: id(n), sh: 0 })), nido = Object.values(E.CARDS).filter(c => /per Nido ally/.test(c.ability) && /block/.test(c.ability)).map(c => c.name); assert.equal(nido.length, 2);
+  const b0 = E._t.startBattle(g, 'loc', 'L1', team(['Metapod'].concat(nido)), team(['Shellder', 'Onix', 'Kakuna'])), side = k => b0.units.filter(u => u.side === k); g.phase = 'battle'; b0.cols = [0, 1, 2].map(i => [side(0)[i].uid, side(1)[i].uid]); b0.hand = [[], []]; E._t.startRound(g); g.battle.gmReady = true;
+  const p = await onPage(0, { g, pb: null, noAuto: false }); try { assert.ok(await until(() => p.d.querySelectorAll('.board .card .side').length === 6, 6000)); for (const s of p.d.querySelectorAll('.board .card .side')) assert.match(s.textContent, /^♥ \d+\/\d+Lv \S+$/); assert.deepEqual(p.errors, []); } finally { p.close(); }
 });
 test('a legendary you were told about: the Pokédex knows its place, and has a page for it that does not count as seen', { skip }, async () => {
   const E = L.Engine, K = 'tl2-pokemon-roll-look-', s = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'charmander' } }), m = Object.values(E.CARDS).find(c => c.name === 'Mewtwo'), g = s.g; g.phase = 'map'; g.notes = []; g.legend = [m.id].concat(g.legend.filter(i => i !== m.id)); g.legendDue = true; E._t.maybeSpecial(g); assert.equal(g.notes[0], 'legend:' + m.id);

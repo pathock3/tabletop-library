@@ -193,7 +193,7 @@ const PokemonRollTable = (() => {
         box('art', [picture, sh ? STAR : null, mark ? box('mark', mark) : null,
           d ? box('dbadge' + (d.land ? ' land' : '') + (d.ice ? ' iced' : ''), d.ice ? [String(d.v), box('frost', '❄')] : String(d.v), Object.assign({ key: 'die-on' }, d.piece ? { piece: d.piece } : null, d.tap ? { run: d.tap } : d.no ? { run: d.no, quick: true } : null)) : null]),
         box('nm', c.name + (sh ? ' ✨' : ''), { style: { fontSize: tall ? Math.min(15, Math.floor(tall.w * 15.4 / (c.name.length + (sh ? 2.4 : 0))) / 10) + 'px' : `calc(var(--cw)*${nm})` } }),
-        box('side', [box('hprow', [box('hpc' + (pct <= 33 ? ' lo' : pct <= 66 ? ' mid' : ''), ['♥ ', count, sm('/' + mx)], read('hp')), chg ? box('hpchg' + (chg.heal ? ' up' : ''), [(chg.heal ? '+' : '−') + chg.n]) : null]), u.shield && o.down ? box('shd', '🛡 ' + u.shield) : null, chg ? null : box('lv', 'Lv ' + lvName(c.level))]),
+        box('side', [box('hprow', [box('hpc' + (pct <= 33 ? ' lo' : pct <= 66 ? ' mid' : ''), ['♥ ', count, sm('/' + mx)], read('hp')), chg ? box('hpchg' + (chg.heal ? ' up' : ''), [(chg.heal ? '+' : '−') + chg.n]) : null]), chg ? null : box('lv', 'Lv ' + lvName(c.level))]),
       ]),
       box('ab' + (able ? ' ' + able.state + (able.on ? ' on' : '') : ''), ab, Object.assign({ style: abf ? { fontSize: `calc(var(--cw)*${abf}) !important` } : undefined }, able && able.state === 'ready' ? { run: able.run } : read('ab'))),
       box('faces', moves), sts && sts.length ? box('sts n' + Math.min(3, sts.length), sts.map(([k, n]) => lies(k, n, Object.assign({ key: o.key && o.key + '-st-' + k, enter: DROP }, o.uid === undefined ? null : { open: 'status', arg: { uid: o.uid, k }, over: true })))) : null, kids,
@@ -646,20 +646,29 @@ const PokemonRollTable = (() => {
   const inTurn = (t, key, i, o) => { const on = i < seqOf(t, key); return Object.assign(on ? { anim: 'loop', at: 'q' + key + ':' + i, fresh: true } : { style: { visibility: 'hidden' } }, { key: 'q' + i }, o, coming(t) ? { run: seqAll, open: undefined } : null); };
   // a leader's thanks come first (what they hand you, how long you took); then what it did for your team
   const onTeam = (t, g) => node(g.res.node).kind !== 'boss' || t.v.resFor === g.turn + ':' + g.res.node;
-  const speech = (n, words, more) => box('leadtalk', [D.trainerArt[n.art || n.id] ? pic(who(n.art || n.id), 'pix leadimg', { key: 'lead' }) : null, box('bubble', [box('who', n.name), box('para', '“' + words + '”'), more])]);
+  const speech = (n, words) => box('leadtalk', [D.trainerArt[n.art || n.id] ? pic(who(n.art || n.id), 'pix leadimg', { key: 'lead' }) : null, box('bubble', [box('who', n.name), box('para', '“' + words + '”')])]);
   // where the team of a trainer you beat goes now: place by place those whose place you know, and the others together, without giving it away (Patrick, January 1, 2027)
   // (of Bill's or the Dojo's three, those you did not keep were never theirs: they are still wherever they live, or with a trainer you have not beaten. Patrick, January 1, 2027: "Since bill and fighting dojo work differently, they should explain that too")
   const others = g => { const r = g.res || {}; if (!r.took || !r.visitor) return []; return (r.gm || []).filter(c => c.id !== r.took.id && C[c.id] && C[c.id].loc && !g.coll.some(x => x.id === c.id)); }, outThere = (g, c) => [].concat((g.decks || {})[C[c.id].loc] || [], (g.discard || {})[C[c.id].loc] || []).includes(c.id);
-  function goesHome(t, g) {
+  // { leg: the alert about a legendary, says: what happened to Bill's or the Dojo's, homes: the places }, or nothing
+  function whereNow(g) {
     const rest = others(g), wild = rest.length ? rest.filter(c => outThere(g, c)) : (g.res.wild || []).filter(c => C[c.id] && C[c.id].loc), kept = rest.filter(c => !wild.includes(c)); if (!wild.length && !kept.length) return null;
     const known = wild.filter(c => C[c.id].legend || placeKnown(c.id)), lost = wild.filter(c => !known.includes(c)), leg = wild.find(c => C[c.id].legend), at = leg && C[leg.id].loc, lit = on => on ? ' leg' : '',
       mons = (l, k) => box('homec', l.slice().sort((a, b) => (b === leg) - (a === leg)).map((c, i) => box('homem' + lit(c === leg), [pic(mon(c.id, c.sh), 'pix'), c === leg ? box('homen', 'Legendary!') : null], { key: k + c.id + '-' + i, label: C[c.id].name, open: 'big', arg: { id: c.id, sh: c.sh } })));
     const few = l => l.map(c => C[c.id].name).join(' and '), says = !rest.length ? null : [wild.length ? `${few(wild)} ${wild.length > 1 ? 'live' : 'lives'} in the wild, and you can still catch ${wild.length > 1 ? 'them' : 'it'}.` : '', kept.length > 1 ? `Trainers have ${few(kept)}. Beat those trainers to send them to the wild.` : kept.length ? `A trainer has ${few(kept)}. Beat that trainer to send it to the wild.` : ''].filter(Boolean).join(' ');
     // a legendary among them (Lance's, or another trainer's) is the news: its box comes first, lit up, and it is bigger (Patrick, January 1, 2027: "integrated into the rest of the notification about where they went … highlight the legendary one and have like a exciting, alert there that says legendary"). You are always told where a legendary went (the same day)
     const unknown = lost.length ? [box('homeat lost', [box('homep', lost.length > 1 ? 'Find these in the wild to learn where they live' : 'Find this one in the wild to learn where it lives'), mons(lost, 'lost')], { key: 'homeat-q', style: { background: NOPLACE } })] : [];
-    return box('home', [leg ? box('homeleg', `${C[leg.id].name} is loose at ${D.locations.find(l => l.id === at).name}!`) : null, box('homet', says || 'Their Pokémon return to the wild.' + (!known.some(c => c !== leg) ? '' : ` You know where ${lost.length ? (known.length > 1 ? 'these live' : 'this one lives') : wild.length > 1 ? 'they all live' : 'it lives'}:`)), box('homes', D.locations.filter(l => known.some(c => C[c.id].loc === l.id)).sort((a, b) => (b.id === at) - (a.id === at)).map(l => box('homeat' + lit(l.id === at), [box('homep', l.name), mons(known.filter(c => C[c.id].loc === l.id), 'home')], { key: 'homeat' + l.id, style: { background: A.deckColours(l.id)[0] } }))
+    return { leg: leg ? box('homeleg', `${C[leg.id].name} is loose at ${D.locations.find(l => l.id === at).name}!`) : null, says, homes: box('homes', D.locations.filter(l => known.some(c => C[c.id].loc === l.id)).sort((a, b) => (b.id === at) - (a.id === at)).map(l => box('homeat' + lit(l.id === at), [box('homep', l.name), mons(known.filter(c => C[c.id].loc === l.id), 'home')], { key: 'homeat' + l.id, style: { background: A.deckColours(l.id)[0] } }))
       .concat(unknown)
-      .concat(kept.length ? box('homeat', [box('homep', kept.length > 1 ? 'With trainers' : 'With a trainer'), mons(kept, 'kept')], { key: 'homeat-t', style: { background: '#4a4a55' } }) : []))], { key: 'home' });
+      .concat(kept.length ? box('homeat', [box('homep', kept.length > 1 ? 'With trainers' : 'With a trainer'), mons(kept, 'kept')], { key: 'homeat-t', style: { background: '#4a4a55' } }) : [])) };
+  }
+  const goesHome = g => { const w = whereNow(g); return w ? box('home', [w.leg, box('homet', w.says), w.homes], { key: 'home' }) : null; };
+  // what a victory means for you: one list, every line alike. Only the trainer's own words are in their bubble (Patrick, January 1, 2027)
+  function gained(g, n, rec) {
+    const r = g.res, w = whereNow(g), line = (words, key) => box('vline', [box('ballmark'), words], { key }), best = (isNew, was) => (isNew ? [' ', box('nb', 'New best!')] : was != null ? [' ', box('pb', `(best ${was})`)] : null);
+    const l = [rec ? line(box('turnsline', [box('vturns', [`${ended(n) ? 'You beat the game' : 'You beat ' + n.name} in `, box('b', `${rec.turns} turn${rec.turns === 1 ? '' : 's'}`), rec.level ? ` on ${D.ai[rec.level].label}` : null, best(rec.newBest, rec.best)]), rec.ms != null ? box('timeline', ['⏱ ', box('b', hms(rec.ms)), best(rec.newFast, hms(rec.fast))]) : null]), 'v-turns') : null,
+      r.wildMax ? line(box('vsays', `You can now face up to ${r.wildMax} wild Pokémon`), 'v-wild') : null, w && w.leg ? line(w.leg, 'v-leg') : null, w ? line(box('vsays', 'Their team can now be found in the wild'), 'v-team') : null, w ? w.homes : null].filter(Boolean);
+    return l.length ? box('home vlist', l, { key: 'home' }) : null;
   }
   // the secret last opponent is beaten with fewer than six: you may choose who else of yours goes into the Hall of Fame (Patrick, January 1, 2027). All of yours at once, strongest first, nothing to scroll
   function fillUp(t, g, l) {
@@ -681,8 +690,7 @@ const PokemonRollTable = (() => {
     const team = !!(r.levelUp || r.evolve || r.legend || r.pick || r.took), page = (kids, key) => box('scr full', [box('center mid', kids)], { key });
     if (won && t.v.fame) return page(fillUp(t, g, t.v.fame), 'fame');
     if (!onTeam(t, g)) return page([box('banner', ended(n) ? 'CHAMPION!' : 'Victory!'),
-      ended(n) ? null : speech(n, n.say || 'Well fought!', r.wildMax ? box('gift', [box('ballmark'), box('says', `You can now face up to ${r.wildMax} wild Pokémon at a time!`)]) : null), goesHome(t, g),
-      rec ? box('turnsline', [`${ended(n) ? 'You beat the game' : 'You beat ' + n.name} in `, box('b', `${rec.turns} turn${rec.turns === 1 ? '' : 's'}`), rec.level ? ` on ${D.ai[rec.level].label}` : null, rec.newBest ? [' ', box('nb', 'New best!')] : rec.best != null ? [' ', box('pb', `(best ${rec.best})`)] : null, rec.ms != null ? box('timeline', ['⏱ ', box('b', hms(rec.ms)), rec.newFast ? [' ', box('nb', 'New best!')] : [' ', box('pb', `(best ${hms(rec.fast)})`)]]) : null]) : null,
+      ended(n) ? null : speech(n, n.say || 'Well fought!'), gained(g, n, rec),
       team ? btn('Continue', 'btn big', { key: 'team', run: t => { t.v.resFor = g.turn + ':' + r.node; } }) : leave()], 'thanks');
     // the cards you choose between are as big as they can be while all of them fit on the screen at once
     const low = t.H < 500, fit = (k, w, h) => { let best = low ? 90 : 120; for (let rows = 1; rows <= 3; rows++) { const per = Math.ceil(k / rows), c = Math.min(Math.floor((w - (per - 1) * 12) / per), Math.floor((h - (rows - 1) * 12) / rows / CH)); if (c > best * (rows > 1 ? 1.12 : 1)) best = c; } return Math.min(best, 420); };
@@ -697,7 +705,7 @@ const PokemonRollTable = (() => {
       r.evolve ? [box('status', `${C[sd.levels[r.evolve - 1]].name} is ready to evolve! Which will it be?`), box('hrow picks', [[sd.levels[r.evolve - 1], false], [sd.evolve[r.evolve], true]].map(([id, yes], i) => card({ id, sh: 0 }, inTurn(t, seq.key, i, { cw, run: t => act(t, { t: 'evolve', yes }) }))))] : null,
       r.pick ? [box('hrow picks', r.pick.map((c, i) => card(c, inTurn(t, seq.key, i, { cw, key: 'pick' + i, sel: take === i, mark: have(c) ? 'You have it' : '', cls: have(c) ? 'owned' : '', kids: ever[c.id] ? been() : null, run: have(c) ? undefined : t => { t.v.take = t.v.take === i ? null : i; } })))),
         box('pickbar', [btn('Throw Pokéball', 'btn big', { key: 'throw', off: take === null, run: caught }), take !== null && C[r.pick[take].id].level < top ? box('pwarn', `⚠ ${C[r.pick[take].id].name} is not the highest level here`) : null])]
-        : r.took ? [box('status', `You caught ${C[r.took.id].name}${r.took.sh ? ' ✨' : ''}!`), box('hrow took', [card(r.took, Object.assign({ cw: guest ? Math.max(90, Math.min(260, Math.floor((H - (low ? 190 : 550)) / CH))) : cw }, looping)), low ? goesHome(t, g) : null]), low ? null : goesHome(t, g)] : null,
+        : r.took ? [box('status', `You caught ${C[r.took.id].name}${r.took.sh ? ' ✨' : ''}!`), box('hrow took', [card(r.took, Object.assign({ cw: guest ? Math.max(90, Math.min(260, Math.floor((H - (low ? 190 : 550)) / CH))) : cw }, looping)), low ? goesHome(g) : null]), low ? null : goesHome(g)] : null,
       r.pick || r.evolve ? null : leave()], 'team')];
   }
   // catching a card: a Poké Ball is thrown at the one you picked, it wobbles, clicks, and the card is yours

@@ -1,5 +1,7 @@
 # Changelog
 
+- **Pokémon Roll!: a tidier victory page (Patrick, Jan 1).** The speech bubble holds only what the trainer says. Under it is one list: your turns and time, how many wild Pokémon you can face now, and where their team can be found.
+- **Pokémon Roll!: no more shield on Metapod and six other cards (Patrick, Jan 1).** It pushed the level out of its place. They still block: their ability says so.
 - **Every game: a tap skips the animation (Patrick, Jan 1).** Cards, dice, pieces and screens that are still moving are there at once. While a computer player thinks, tap an empty spot and it makes its next move. Results you need to read still wait, and so does a race by the clock.
 - **Shadow Academy: the empty spaces no longer flicker** each time something happens.
 - **Pokémon Roll!: a tap skips the animation (Patrick, Jan 1).** Cards being drawn, dealt or placed, dice, the map: tap and it is there, and the tap still does what you meant. What is there to be read still waits for you.

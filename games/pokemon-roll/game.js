@@ -271,7 +271,6 @@ const PokemonRollGame = (() => {
     if (u.dodging) out.push({ name: '💨 Dodge' });
     if (u.frozen != null || u.fzBy != null) out.push({ name: '❄ Frozen' });
     if (ch > 0) out.push({ name: '⚡ Charge' + (ch > 1 ? ' ×' + ch : '') });
-    if (u.shield) out.push({ name: '🛡 ' + u.shield });
     return out;
   }
   const reqMsg = n => (n.badges ? 'Needs ' + n.badges + ' badges' : n.needs.length ? 'Beat ' + n.needs.map(id => E.node(id).name).join(n.any ? ' or ' : ' and ') : '');
