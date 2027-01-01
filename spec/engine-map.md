@@ -54,7 +54,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | File | What it does |
 |---|---|
 | `engine/store.js` | `TL.store(id)`: saving on the device under the right name. |
-| `engine/achievements.js` | `TL.achievements`: each game's gold and platinum achievements, and who has them. |
+| `engine/achievements.js` | `TL.achievements`: each game's gold, platinum and extra achievements, and who has them. |
 | `engine/profiles.js` | `TL.profiles`: who is playing; each person's saves apart. |
 | `engine/files.js` | `TL.files`: many saved games in one game. |
 | `engine/pack.js` | `TL.pack`: packs a long save's oldest moves small. |

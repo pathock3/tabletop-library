@@ -1,7 +1,7 @@
 /* =====================================================================
    Torn Treasure's five campaign opponents as characters (Patrick, Dec 24: "Levels should be personified as a person (or
-   animal, creature, being) with a name and personality. Whenever someone scores, they react."). Each level keeps its
-   rank (Beginner … Master) and its board; the character is who you play against there. mine is what they say when
+   animal, creature, being) with a name and personality. Whenever someone scores, they react."). Which of the library's five
+   levels each one is, and the board: data.js; the character is who you play against there. mine is what they say when
    they dig a map themselves, yours what they say when you dig one. It is a file of this game's own.
    ===================================================================== */
 const TornTreasureCharacters = {

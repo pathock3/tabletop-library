@@ -12,8 +12,8 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). The folder, ids and s
 ## What is the same
 
 - The rules, the boards, the tiles, who goes first (the die roll), the tie-breaks.
-- The opponents: Beginner, Normal and Master on the new-game screen are the campaign's levels 1, 3 and 5, with the same memory, slips and judgment. Levels 2 and 4 have numbers of their own since December 31, 2026 (below).
-- The Campaign: one person against one computer shows the engine's campaign screen with the five levels (Beginner to Master), each with its own board and its own opponent; beating a level outright opens the next. Progress already made on the page this game had earlier in December 2026 is kept (same storage key and shape).
+- The opponents think as they did: one player, whose seven skills are its dials (`ai` in `data.js`). Their levels are the library's since January 1, 2027 (below).
+- The Campaign: one person against one computer shows the campaign's five opponents, each with its own board and its own opponent; beating a level outright opens the next. Progress already made on the page this game had earlier in December 2026 is kept (same storage key and shape).
 - Pass & Play (any other seating): the five board sizes (Tiny to Huge, each a campaign level's board and tiles), chosen by the number of players until someone picks one.
 - A match or a dig-up ending the turn by itself after a moment, two gems staying quiet until the third lands.
 - A game saved by the page this game had earlier in December 2026 (Pass & Play first, else the campaign one) is carried over: board, maps, points and the opponent's memory.
@@ -57,7 +57,7 @@ None so far.
 - Already in place: each device is sent only its own peek (viewFor gives the peeked tile only to the player whose turn it is), and while it's someone else's turn online the others see a curtain, not the peek (privateTurns).
 
 ## Playtest notes built (Dec 24)
-- **Characters:** the five campaign opponents are Pip (Beginner, a cheerful, forgetful sea-turtle hatchling), Captain Barnaby Gull (Novice, a seagull who thinks he's a pirate), Rosa (Normal, a beachcomber with a metal detector), Professor Odessa Finch (Challenging, a precise map collector) and the Sand Sphinx (Master, ancient, remembers everything). They're in `characters.js` . When a map is dug, the opponent says its line in a small bubble at the top that fades by itself (the engine's new `TL.say`): its own line when it digs, the other when you do.
+- **Characters:** the five campaign opponents are Pip (a cheerful, forgetful sea-turtle hatchling), Captain Barnaby Gull (a seagull who thinks he's a pirate), Rosa (a beachcomber with a metal detector), Professor Odessa Finch (a precise map collector) and the Sand Sphinx (ancient, remembers everything). They're in `characters.js` . When a map is dug, the opponent says its line in a small bubble at the top that fades by itself (the engine's new `TL.say`): its own line when it digs, the other when you do.
 - **Tiles button:** beside the menu during a game; it opens "Tiles in this game", how many of each there are. It is not in the menu as well (Patrick, December 27, 2026).
 - **Top three:** every finished campaign game goes on that opponent's top three (the engine's new campaign leaderboards, `C.top`), ranked by how much you won or lost by, then the most points you scored, then whichever came first, each with its score. They show under each opponent on the Campaign screen, and the end screen says when a game made the list.
 - **Pass & Play peek:** your peeked tile is for you; once your second tile is no match, it hides again, so you can show the screen to the next player, and their turn starts with no hand-over card. The card still comes for who goes first, and when a peeked tile is still showing (two gem pieces, without trying a third).
@@ -75,6 +75,12 @@ None so far.
 - **Your very first game is one you win** (Patrick, December 31, 2026: "when the first difficulty level is called easy, and you have to replay it 3 times, that can make you feel dumb"; the second level should be "more like what easy is now"). Pip remembers less (memory 5.2 to 1.5) and its mind wanders (`wander` .6: that often it taps any tile, whatever it remembers). Captain Barnaby Gull has the numbers Pip had (his were memory 7.8, judgment 4). Boards and tiles stay. A simulated first-timer (memory 1 to 3 of 10, no judgment) beat the old Pip in 36 to 41% of games and beats the new one in 72 to 76%; against the captain now 43% (24% before). This also makes the Easy computer in Pass & Play easier. To go back: the `ai` lines of `beginner` and `novice` in `data.js`.
 - **Rosa plays as the captain used to** (memory 8.5 to 7.8, judgment 5 to 4), so that the step from level 2 to 3 is not a jump (Patrick agreed, December 31, 2026). The same first-timer wins 23% of games against her (11% before), somebody who has learned the game (memory 6, judgment 5) 44% (26%). The Medium computer in Pass & Play plays as she does. To go back: the `ai` line of `normal` in `data.js`.
 - **The Sand Sphinx is a step above level 4, no longer a wall** (Patrick, December 31, 2026: "a little too hard if you think the human's only going to win 10% of the time"). Memory 9.85 to 9.2; the judgment (9 and 10s), the board and the tiles stay. Wins against it, before and now: a good memory (8 of 10) 10% and 24% (3,200 games), a fair one (6) 4% and 9%, a very good one (9.3) 30% and 51%. Professor Odessa Finch's own numbers win 42% against it, so it is still the strongest. To go back: `memory` in the `ai` line of `master` in `data.js`.
+
+## The library's five levels (Patrick, January 1, 2027; `spec/rivals.md`)
+
+- Pip, the captain, Rosa, the professor and the Sphinx are the five levels in order (`level` in `data.js`), in place of Beginner, Novice, Normal, Challenging and Master. Only the names changed: every opponent plays move for move as before, and progress, top threes and games in progress go on. `beginner` and the other ids stay: they are in people's progress.
+- **You see who you are playing**: their picture (the face they already had in their bubble) stands in their box, right of the score; sideways it is at the bottom of the box. A touch opens the card about them.
+- The first-timer that `node tools/balance.js fossil-frenzy --climb` sends up the campaign (`beginner` in `data.js`: memory 2 of 10, no judgment) wins 71, 43, 18, 6 and 3%.
 
 ## Decisions from the original game that still hold
 

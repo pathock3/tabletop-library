@@ -622,6 +622,23 @@ test('best times beside fewest turns: a win is timed from the start of its game,
   } finally { p.close(); }
 });
 
+// a whole game up to the move that wins it, played by the computer in your seat
+function lastMove(seed, ai) {
+  let s = TL.newGame(G, { seed, options: { ai, starter: 'charmander' } }); const mv = { move: 'auto', args: { level: 'master' } };
+  for (let k = 0; k < 20000; k++) { const r = TL.apply(G, s, 0, mv); assert.ok(r.ok, r.error); const n = theirs(r.state); if (n.g.phase === 'won') return { s, mv }; s = n; } throw new Error('never won');
+}
+test('the extra achievements on the page: becoming Champion gives the fast wins of that very game, on Normal but not on Easy; the Pokédex counts as it fills', { skip }, async () => {
+  const K = 'tl2-pokemon-roll-', { s, mv } = lastMove(3, 'normal'), turns = s.g.turn, got = p => Object.keys(p.w.localStorage).filter(k => k.startsWith(K + 'medal:')).map(k => k.slice(K.length + 6)).sort(), dex = Object.fromEntries(Array.from({ length: 19 }, (_, i) => [String(i + 101), 1]));
+  const want = [50, 40, 30].filter(n => turns < n).map(n => 'turns-' + n); assert.ok(want.length, turns + ' turns');
+  for (const [ai, minutes, times] of [['normal', 25, ['time-60', 'time-50', 'time-40', 'time-30']], ['easy', 25, []], ['normal', null, []]]) {
+    const q = JSON.parse(JSON.stringify(s)); q.g.ai = ai; q.g.low = ai; const clock = minutes === null ? {} : { [K + 'look-clock']: JSON.stringify([[q.g.seed + ':' + q.g.starter, minutes * 60000]]) };
+    const p = await onPage(0, q, Object.assign({ [K + 'look-dexcaught']: JSON.stringify(dex) }, clock)); try {
+      assert.ok(!got(p).some(id => /^(turns|time)-/.test(id)), 'not before it is won'); p.w.APP.table.t.play(mv, 0); await until(() => p.w.APP.state.g.phase === 'won'); await later(200);
+      assert.deepEqual(got(p).filter(id => /^(turns|time)-/.test(id)), (ai === 'easy' ? [] : want).concat(times).sort(), ai + ' ' + minutes); assert.ok(got(p).includes('caught-20'), 'your own team filled the Pokédex up to twenty'); assert.equal(got(p).includes('champion'), ai !== 'easy'); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  }
+});
+
 test('records are apart for each level, and the ones from before they were say where they belong', { skip }, async () => {
   const K = 'tl2-pokemon-roll-look-', hof = [[50, 'normal'], [41, 'easy'], [60, 'hard']].map(([turns, ai], i) => ({ t: 1000 + i, turns, ms: turns * 60000, size: 'short', ai, starter: 'charmander', team: [{ id: '6.6', sh: 0 }] }));
   const p = await page('pokemon-roll', { [K + 'hof']: JSON.stringify(hof), [K + 'scores']: '{"short":{"B1":5,"B2":9,"game":41,"F1":41}}', [K + 'levels']: '{"B2":"easy"}' }), by = k => p.d.querySelector(`[data-key="${k}"]`), text = () => p.d.querySelector('.hofpage').textContent; try {
@@ -697,7 +714,7 @@ test('a lower level in the middle of a game: Settings asks first, and the game r
   try {
     p.w.TL.settings.open(); await later(20); assert.ok(on().includes('Hard'), 'the level of this game, whatever the next one starts with'); tap(p, opt('Normal')); await later(20);
     assert.match($('[role=alertdialog]').textContent, /Switch to Normal\?.*earn platinum achievements/); tap(p, $('[role=alertdialog] [data-a=no]')); await later(20); assert.ok(on().includes('Hard'), 'nothing changed'); assert.equal(JSON.parse(p.w.localStorage.getItem('tl2-pokemon-roll-look-set') || '{}').ai === 'normal', false);
-    tap(p, opt('Easy')); await later(20); assert.match($('[role=alertdialog]').textContent, /gold or platinum/); tap(p, $('[role=alertdialog] [data-a=yes]')); await later(20); assert.ok(on().includes('Easy'));
+    tap(p, opt('Easy')); await later(20); assert.match($('[role=alertdialog]').textContent, /gold, platinum or speedrun achievements/); tap(p, $('[role=alertdialog] [data-a=yes]')); await later(20); assert.ok(on().includes('Easy'));
     tap(p, opt('Hard')); await later(20); assert.equal($('[role=alertdialog]'), null, 'up needs no question'); tap(p, opt('Normal')); await later(20); assert.equal($('[role=alertdialog]'), null, 'nothing left to lose'); assert.ok(on().includes('Normal')); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
