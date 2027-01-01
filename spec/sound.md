@@ -40,7 +40,7 @@ Use the shared one when the thing itself is the same. Never replace it in one ga
 - Vary what is heard often: `cents: 100` to `200`, `db: 1.5`. A tuned sound gets no `cents`.
 - Notes only from `pluck` or `glass`, and only the key, its fifth, fourth and second: no thirds, so nothing sounds glad or sad by itself, and nothing fights his music.
 - Steps that follow each other climb with `rate`; bigger and heavier things go lower.
-- Nothing borrowed from a real game, film or brand.
+- Nothing borrowed from a real game, film or brand, unless Patrick asks for that very sound (Pokémon Roll!'s catch, January 1, 2027, the one tune there is). A voice's `duty` makes an old console's pulse wave, `fall` its even fade.
 
 ## The materials
 

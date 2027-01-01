@@ -26,12 +26,13 @@ class Gain extends Node { constructor(c) { super(c); this.gain = new Param(1); }
 const blep = (t, dt) => t < dt ? (t /= dt, t + t - t * t - 1) : t > 1 - dt ? (t = (t - 1) / dt, t * t + t + t + 1) : 0;
 class Osc extends Node {
   constructor(c) { super(c); this.type = 'sine'; this.frequency = new Param(440); this.detune = new Param(0); }
-  start(t) { this.t0 = t || 0; } stop(t) { this.t1 = t; }
+  start(t) { this.t0 = t || 0; } stop(t) { this.t1 = t; } setPeriodicWave(w) { this.type = 'custom'; this.wave = w; }
   run() {
     const n = this.c.n, o = new Float64Array(n), f = this.frequency.curve(n), a = Math.ceil(this.t0 * SR), b = Math.min(n, Math.floor((this.t1 === undefined ? 1e9 : this.t1) * SR)); let p = 0;
     for (let i = a; i < b; i++) {
       const dt = f[i] / SR; let v;
       if (this.type === 'sine') v = Math.sin(2 * Math.PI * p);
+      else if (this.type === 'custom') v = this.wave.t[Math.floor(p * 2048) % 2048];
       else if (this.type === 'triangle') { const q = (p + .25) % 1; v = 1 - 4 * Math.abs(q - .5); }
       else if (this.type === 'square') v = (p < .5 ? 1 : -1) + blep(p, dt) - blep((p + .5) % 1, dt);
       else { const q = (p + .5) % 1; v = 2 * q - 1 - blep(q, dt); }
@@ -65,12 +66,13 @@ class Comp extends Node { // the master's limiter: feed-forward peak limiter wit
 class Ctx {
   constructor(secs) { this.secs = secs || 4; this.n = Math.ceil(this.secs * SR); this.sampleRate = SR; this.currentTime = 0; this.state = 'running'; this.destination = new Node(this); this.destination.run = function () { return this.sum(); }; }
   createOscillator() { return new Osc(this); } createGain() { return new Gain(this); } createBiquadFilter() { return new Biquad(this); } createBufferSource() { return new Src(this); }
+  createPeriodicWave(re, im) { const t = Float64Array.from({ length: 2048 }, (_, i) => { let v = 0; for (let k = 1; k < re.length; k++) v += re[k] * Math.cos(2 * Math.PI * k * i / 2048) + im[k] * Math.sin(2 * Math.PI * k * i / 2048); return v; }), top = Math.max(...t.map(Math.abs)); return { t: t.map(v => v / top) }; }          // (a browser makes its loudest point 1 too)
   createDynamicsCompressor() { return new Comp(this); }
   createBuffer(ch, len) { const d = new Float64Array(len); return { d, length: len, duration: len / SR, getChannelData: () => d }; }
   resume() { return Promise.resolve(); }
 }
 const FILE = path.join(__dirname, '..', 'engine', 'sound.js');
-function engine(make) { const box = { console, Math, Object, Array, JSON }; box.window = box; box.AudioContext = make; vm.runInNewContext(fs.readFileSync(FILE, 'utf8'), box, { filename: FILE }); return box.TL.sound; }
+function engine(make) { const box = { console, Math, Object, Array, JSON, Float32Array }; box.window = box; box.AudioContext = make; vm.runInNewContext(fs.readFileSync(FILE, 'utf8'), box, { filename: FILE }); return box.TL.sound; }
 function heard(book, name, { secs = 3, n = 1, far, rate } = {}) {
   let c = null; const S = engine(function () { return (c = new Ctx(secs + n - 1)); }); S.book(book);
   for (let i = 0; i < n; i++) { if (c) c.currentTime = i; S.play(name, { far, rate }); } return c ? c.destination.out() : new Float64Array(1);

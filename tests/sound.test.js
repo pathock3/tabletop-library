@@ -10,7 +10,7 @@ const LOUD = { hand: [-45, -26], cue: [-40, -24], moment: [-28, -17] };         
 function fine(book, name, what) {
   const Q = A.engine(function () {}); Q.book(book); const d = Q.get(name), room = d.room || 'hand', m = A.measure(A.heard(book, name, { secs: 2.5 })), say = `${what} ${name}: ${JSON.stringify(m)}`;
   assert.ok(m.peak < 0, 'too loud for the way out: ' + say); assert.ok(m.loud >= LOUD[room][0] && m.loud <= LOUD[room][1], `not as loud as a ${room} sound is: ` + say);
-  assert.ok(m.loud - m.phone < 11, 'nearly gone on a small speaker: ' + say); assert.ok(m.ms <= (room === 'moment' ? 2200 : room === 'cue' ? 1100 : 700), 'too long: ' + say);
+  assert.ok(m.loud - m.phone < 11, 'nearly gone on a small speaker: ' + say); assert.ok(m.ms <= (room === 'moment' ? 2450 : room === 'cue' ? 1100 : 700), 'too long: ' + say);
 }
 
 test('the shared set: in range, and never the same twice', () => {

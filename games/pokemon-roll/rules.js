@@ -227,6 +227,18 @@ const Engine = (() => {
     s.held = Object.assign(s.held || {}, { [tid]: [] });
     return rest.concat([sg]).map(c => inst(s, c.id, s.sh[c.id]));
   }
+  // every trainer's team, picked as the game begins. Each picks from what is still in the wild, and who finds too little there gets a team of copies, of Pokémon you could have caught yourself.
+  // Agatha, who picked after Sabrina, did in three games out of four (Patrick, January 1, 2027: "Agatha seemed to have Pokemon I already had caught, while all other trainers do not").
+  // So whoever comes up short picks first, and everybody picks again, until nobody does
+  function pickTeams(s) {
+    let order = D.nodes.filter(n => n.kind === 'boss').map(n => n.id); if (s.final === 'F3') order.unshift(order.pop());          // (Professor Oak's are fixed: he takes them before anyone else can)
+    const was = JSON.stringify([s.decks, s.discard, s.legend]);
+    for (let k = 0; k < 60; k++) {
+      [s.decks, s.discard, s.legend] = JSON.parse(was); s.legFor = {}; s.held = {}; let short = null;
+      for (const id of order) { const t = buildTeam(s, id); t[t.length - 1].sig = 1; s.bosses[id] = t; if (id !== 'F3' && !s.held[id].length) { short = id; if (k < 59) break; } }
+      if (!short) return; order = [short].concat(order.filter(x => x !== short)); if (s.final === 'F3') order = ['F3'].concat(order.filter(x => x !== 'F3'));
+    }
+  }
   // the order a team comes out in: the weakest first, by level, then the shiny ones after the others; the signature (never a lower level than the rest) stays last
   const byStrength = team => team.map((c, i) => ({ c, i })).sort((p, q) => (p.c.sig || 0) - (q.c.sig || 0) || CARDS[p.c.id].level - CARDS[q.c.id].level || (p.c.sh || 0) - (q.c.sh || 0) || p.i - q.i).map(x => x.c);
   const inOrder = held => byStrength(held.map((c, i) => Object.assign({}, c, { sig: i === held.length - 1 ? 1 : 0 })));          // a trainer's team as it is kept, the signature last
@@ -275,9 +287,9 @@ const Engine = (() => {
     // the legendaries wait outside the game until spotted; Lance holds one
     const leg = shuffle(s, Object.values(CARDS).filter(c => c.legend).map(c => c.id));
     s.legFor = {};          // the legendary each of Lance, Blue and Red uses (none is shared)
-    s.legend = leg; s.held = {}; D.nodes.filter(n => n.kind === 'boss').forEach(n => { const t = buildTeam(s, n.id); t[t.length - 1].sig = 1; s.bosses[n.id] = t; });          // every trainer's team is picked now and is the same every time; the signature (last) is tagged
+    s.legend = leg; s.held = {}; pickTeams(s);          // every trainer's team is picked now and is the same every time; the signature (last) is tagged
     s.deck0 = {}; Object.keys(s.decks).forEach(l => { const m = {}; s.decks[l].forEach(id => { const t = CARDS[id].type; m[t] = (m[t] || 0) + 1; }); s.deck0[l] = m; });          // what each place held when the game began (the owner's "elemental breakdown at the start")
-    s.legend = leg; s.visitors = []; s.specialsSeen = 0; s.beatFrom = false; s.phase = 'map';
+    s.visitors = []; s.specialsSeen = 0; s.beatFrom = false; s.phase = 'map';
     return true;
   }
   // you meet every card of a place once before any is met twice: cards come off the draw pile one at a time, and only when the whole draw pile is gone is the discard pile shuffled into a new one
@@ -610,6 +622,22 @@ const Engine = (() => {
     });
     return add;
   }
+  // "you may" is the player's to say, every time (Patrick, January 1, 2027): your side's abilities of that kind wait for you, the computer's do what helps it most (bots.js, and below for each)
+  // Victreebel's +3: yours once you have switched it on for this round; the computer's goes on its first attack
+  const onceOn = (b, u) => !u.onceUsed && (u.side === 1 || u.boostR === b.round);
+  function doOnce(s, a) { const b = s.battle, u = U(b, a.uid); if (b.stage !== 'assign') return 'not now'; if (!u || u.ko || u.skip || u.side !== 0 || !has(u, 'onceA')) return 'no such power'; if (u.onceUsed) return 'already used'; u.boostR = u.boostR === b.round ? null : b.round; return null; }
+  // Porygon: which teammate's move, and which element; without a teammate it is taken back
+  const canRetype = (b, u) => { const t = tag(u, 'retype'); return !!t && !u.ko && !u.skip && b.round - u.lastTweak >= t.every; };
+  function doRetype(s, a) {
+    const b = s.battle, u = U(b, a.uid), z = a.tgt == null ? null : U(b, a.tgt); if (b.stage !== 'assign') return 'not now'; if (!u || u.side !== 0 || !canRetype(b, u)) return 'not this round';
+    if (a.tgt == null) { u.retype = null; return null; } if (!z || z === u || z.side !== 0 || z.ko || z.skip) return 'pick a teammate'; if (!Object.keys(D.elements).some(k => lc(k) === a.el)) return 'no such element'; u.retype = { r: b.round, tgt: z.uid, el: a.el }; return null;
+  }
+  // Jynx: whose die it may freeze as it falls
+  function iceAsk(b) {
+    if (b.stage !== 'resolved' || b.out || b.more) return null;
+    for (const uid of b.ice || []) { const opts = living(b, 0).filter(x => x.lastDie != null && x.frozen == null).map(x => x.uid); if (opts.length) return { uid, opts }; } return null;
+  }
+  function doIce(s, a) { const b = s.battle, k = iceAsk(b); if (!k || (b.fzAsk && b.fzAsk.length)) return 'nothing to freeze'; if (a.uid != null && !k.opts.includes(a.uid)) return 'pick one of your Pokémon'; b.ice = b.ice.slice(1); if (a.uid != null) { abil(b, U(b, k.uid), 'koFreeze', { to: a.uid }); freezeDie(b, U(b, a.uid)); } return null; }
   function soloElectric(b, u) { return !b.units.some(x => !x.ko && x !== u && typeOf(x) === 'electric'); }
   function amountOf(b, u, e) {
     let n = e.n; if (u.chargeNow && e.n > 0) n += u.chargeNow;          // every number on the card goes up by 1 per charge
@@ -620,7 +648,7 @@ const Engine = (() => {
         if (t.t === 'dieBonus') { const a = b.asg[u.side][u.uid], col = a && a.dice.length === 1 && b.dcol && b.dcol[u.side][a.dice[0]]; if (col === t.color) n += t.n; }
         if (t.t === 'perBlocked') n += u.lastCnt || 0; else if (t.t === 'perHurt') n += u.lastHurt;
         else if (t.t === 'nido' && t.k === 'a') n += b.units.filter(x => !x.ko && x.side === u.side && x !== u && /^Nido/.test(CARDS[x.id].name)).length;
-        else if (t.t === 'onceA' && !u.onceUsed && !e.bonus) n += t.n; else if (t.t === 'lowA' && u.hp < t.hp) n += t.n; else if (t.t === 'soloEl' && typeOf(u) === 'electric' && soloElectric(b, u)) n += t.n;
+        else if (t.t === 'onceA' && onceOn(b, u) && !e.bonus) n += t.n; else if (t.t === 'lowA' && u.hp < t.hp) n += t.n; else if (t.t === 'soloEl' && typeOf(u) === 'electric' && soloElectric(b, u)) n += t.n;
       });
     } else if (e.k === 'b') {
       n += auraBonus(b, u, e.counter ? 'c' : 'b'); tags(u).forEach(t => { if (t.t === 'nido' && t.k === 'b') n += b.units.filter(x => !x.ko && x.side === u.side && x !== u && /^Nido/.test(CARDS[x.id].name)).length; });
@@ -789,7 +817,8 @@ const Engine = (() => {
     const ci = colIdx(b, T.uid);
     tags(T).forEach(g => {
       if (g.t === 'koSkip' && src && !src.ko) { src.skipNext = true; abil(b, T, 'koSkip', { to: src.uid }); ev(b, { t: 'skip', u: src.uid }); }
-      if (g.t === 'koFreeze') { const al = living(b, T.side).filter(x => x !== T && x.lastDie != null && x.frozen == null), best = al.sort((p, q) => preview(b, q, q.lastDie, [q.lastDie]).value - preview(b, p, p.lastDie, [p.lastDie]).value)[0]; if (best) { abil(b, T, 'koFreeze', { to: best.uid }); freezeDie(b, best); } }
+      if (g.t === 'koFreeze' && T.side === 0) (b.ice = b.ice || []).push(T.uid);          // (yours: asked once the round is over)
+      else if (g.t === 'koFreeze') { const al = living(b, T.side).filter(x => x !== T && x.lastDie != null && x.frozen == null), best = al.sort((p, q) => preview(b, q, q.lastDie, [q.lastDie]).value - preview(b, p, p.lastDie, [p.lastDie]).value)[0]; if (best) { abil(b, T, 'koFreeze', { to: best.uid }); freezeDie(b, best); } }
       if (g.t === 'koThorn' && src && !src.ko) { abil(b, T, 'koThorn', { to: src.uid, n: g.n }); dealDamage(s, b, src, g.n, T, true); }
       if (g.t === 'koHeal') { const got = [-1, 1].reduce((n, o) => { const c = b.cols[ci + o]; return n + (c && c[T.side] != null ? healUnit(b, U(b, c[T.side]), g.n, T) : 0); }, 0); if (got) abil(b, T, 'koHeal', { n: g.n }); }
     });
@@ -840,7 +869,9 @@ const Engine = (() => {
     opt = opt || {};
     if (b.planning && !has(A, 'first')) { (b.pend = b.pend || []).push({ k: 'hit', A: A.uid, T: T.uid, n, off, dec: b.curDec, opt }); return; }          // attacks are declared first; the damage lands after the blocks
     if (!b.redirecting && T.side !== A.side) {                    // Alakazam: the attack of the card opposite it can be turned onto that card's own team (even itself), but not two rounds in a row
-      const ai = colIdx(b, A.uid), z = b.units.find(x => !x.ko && x.side === T.side && has(x, 'redirect') && colIdx(b, x.uid) === ai && !(x.redirR >= b.round - 1));
+      const say = T.side === 0 && b.curDec && b.curDec.turn, mine = say && U(b, say.by), to = say && U(b, say.to);          // (yours: where you said, or not at all)
+      if (mine && to && !mine.ko && !to.ko && mine.redirR !== b.round) { mine.redirR = b.round; abil(b, mine, 'redirect', { to: to.uid, by: A.uid }); b.redirecting = true; hit(s, b, A, to, n, Math.abs(colIdx(b, to.uid) - colIdx(b, A.uid)), opt); b.redirecting = false; return; }
+      const ai = colIdx(b, A.uid), z = T.side === 0 ? null : b.units.find(x => !x.ko && x.side === T.side && has(x, 'redirect') && colIdx(b, x.uid) === ai && !(x.redirR >= b.round - 1));
       if (z) {
         let best = null, bv = 0;          // (to where it does its own team the most harm)
         living(b, A.side).forEach(x => { if (x === T) return; const v = hitValue(b, A, x, n); if (v > bv) { bv = v; best = x; } });
@@ -928,7 +959,7 @@ const Engine = (() => {
       if (g.reach) { if (far && Math.abs(d) === 1 && !roams(b, u, e) && !spreadsDragon(b, u, e)) abil(b, v, 'reach', { to: u.uid, n: g.reach }); return; }
       if ((g.kind === 'any' || g.kind === kind) && (!g.el || g.el === atkEl(b, u)) && d !== 0 && (g.side ? d === (g.side === '<' ? -1 : 1) : Math.abs(d) <= g.range)) abil(b, v, 'aura', { to: u.uid, n: g.n, for: kind }); }); });
     if (e.k !== 'a') return; if (e.alone) abil(b, u, 'alone'); if (far && roams(b, u, e)) abil(b, u, 'anyTarget');
-    tags(u).forEach(g => { const n = g.t === 'perBlocked' ? u.lastCnt || 0 : g.t === 'perHurt' ? u.lastHurt : g.t === 'nido' && g.k === 'a' ? b.units.filter(x => !x.ko && x.side === u.side && x !== u && /^Nido/.test(CARDS[x.id].name)).length : (g.t === 'onceA' && !u.onceUsed && !e.bonus) || (g.t === 'lowA' && u.hp < g.hp) || (g.t === 'soloEl' && typeOf(u) === 'electric' && soloElectric(b, u)) ? g.n : 0; if (n > 0) abil(b, u, g.t, { n }); });
+    tags(u).forEach(g => { const n = g.t === 'perBlocked' ? u.lastCnt || 0 : g.t === 'perHurt' ? u.lastHurt : g.t === 'nido' && g.k === 'a' ? b.units.filter(x => !x.ko && x.side === u.side && x !== u && /^Nido/.test(CARDS[x.id].name)).length : (g.t === 'onceA' && onceOn(b, u) && !e.bonus) || (g.t === 'lowA' && u.hp < g.hp) || (g.t === 'soloEl' && typeOf(u) === 'electric' && soloElectric(b, u)) ? g.n : 0; if (n > 0) abil(b, u, g.t, { n }); });
   }
   function execEffect(s, b, u, e, hint) {
     if (e.k === 'h') {
@@ -942,14 +973,14 @@ const Engine = (() => {
       pick.forEach(x => b.pools.push({ uid: u.uid, n: amountOf(b, u, e), cover: [x.off], el: atkEl(b, u), counter: !!e.counter })); ev(b, { t: 'guard', u: u.uid, n: amountOf(b, u, e), back: e.counter ? 1 : 0, for: pick[pick.length - 1].u.uid });
     } else if (e.k === 'a') {
       const amt = amountOf(b, u, e), T = pickTargets(b, u, e, amt, hint); if (T.length) sayWhy(b, u, e, T);
-      if (!e.bonus && has(u, 'onceA') && !u.onceUsed) u.onceUsed = true;
+      if (!e.bonus && has(u, 'onceA') && onceOn(b, u)) u.onceUsed = true;
       if (!T.length) { ev(b, { t: 'miss', u: u.uid }); if (has(u, 'missSelf')) { if (b.planning && !has(u, 'first')) b.pend.push({ k: 'raw', T: u.uid, n: amt, src: u.uid }); else dealDamage(s, b, u, amt, u, true); } return; }
       ev(b, { t: 'strike', u: u.uid, to: T.map(t => t.u.uid) });
       if (has(u, 'edgeRecoil')) { const ci = colIdx(b, u.uid), sides = e.spec.opts.length === 1 ? e.spec.opts[0].filter(o => o !== 0) : []; let miss = 0; sides.forEach(o => { const c = b.cols[ci + o]; if (!c || c[other(u.side)] == null || U(b, c[other(u.side)]).ko) miss++; }); if (miss) { abil(b, u, 'edgeRecoil', { n: miss }); if (b.planning && !has(u, 'first')) b.pend.push({ k: 'raw', T: u.uid, n: miss, src: u.uid }); else dealDamage(s, b, u, miss, u, true); } }
       const opt = { pierce: !!e.pierce, sts: e.sts, drain: !!e.drain };
       if (e.spec.spread) { const g = b.curAlloc ? T.map(t => b.curAlloc[t.u.uid] || 0) : spreadOut(amt, T, t => Math.ceil(t.u.hp / wm(b, u, t.u))); T.forEach((t, j) => { if (g[j] > 0) hit(s, b, u, t.u, g[j], t.off, opt); }); }
       else T.forEach(t => hit(s, b, u, t.u, amt, t.off, opt));
-      if (b.planning && !has(u, 'first')) b.pend.push({ k: 'after', A: u.uid, T: T.map(t => ({ u: t.u.uid, off: t.off })), amt, opt }); else after(s, b, u, T, amt, opt);
+      if (b.planning && !has(u, 'first')) b.pend.push({ k: 'after', A: u.uid, T: T.map(t => ({ u: t.u.uid, off: t.off })), amt, opt, dec: b.curDec }); else after(s, b, u, T, amt, opt);
     } else if (e.k === 'd') { const rn = amountOf(b, u, e); ev(b, { t: 'strike', u: u.uid, to: [u.uid] }); if (b.planning && !has(u, 'first')) b.pend.push({ k: 'raw', T: u.uid, n: rn, src: u.uid }); else dealDamage(s, b, u, rn, u, true); }
     else if (e.k === 'o') { u.dodging = true; ev(b, { t: 'status', u: u.uid, st: 'dodge', by: u.uid }); }          // dodge protects only the card that used it, for the whole round
     else if (e.k === 's') { if (e.self) applyStatus(b, u, u, e.st); else pickTargets(b, u, e, 0, hint).forEach(t => applyStatus(b, u, t.u, e.st)); }
@@ -1001,7 +1032,7 @@ const Engine = (() => {
     list.forEach(x => {
       if (x.k === 'hit') { const A = U(b, x.A), T = U(b, x.T); b.curDec = x.dec || null; hit(s, b, A, T, x.n, x.off, x.opt); b.curDec = null; }
       else if (x.k === 'raw') { const T = U(b, x.T); if (!T.ko) { ev(b, { t: 'recoil', u: x.T, by: x.src, n: x.n }); dealDamage(s, b, T, x.n, U(b, x.src), true); } }
-      else if (x.k === 'after') ev(b, { t: 'after', by: x.A }), after(s, b, U(b, x.A), x.T.map(t => ({ u: U(b, t.u), off: t.off })), x.amt, x.opt);
+      else if (x.k === 'after') { ev(b, { t: 'after', by: x.A }); b.curDec = x.dec || null; after(s, b, U(b, x.A), x.T.map(t => ({ u: U(b, t.u), off: t.off })), x.amt, x.opt); b.curDec = null; }
     });
   }
   function advance(s) {
@@ -1045,7 +1076,11 @@ const Engine = (() => {
       if (e.k === 'a') {                                                          // does one of the player's cards get to decide something about this attack?
         const dk = act.uid + ':' + r.ei, dm = (r.dec[dk] = r.dec[dk] || {}), amt = amountOf(b, u, e);
         const T = pickTargets(b, u, e, amt, chosen == null ? null : chosen);
-        for (const t of T) { const x = t.u; if (amt > 0 && x.side === 0 && dm[x.uid] == null && has(x, 'dodgeMatch') && dodgeAvail(b, x, false)) { b.ask = { kind: 'yn', what: 'dodge', uid: x.uid, by: u.uid, key: dk, n: amt }; b.stage = 'resolving'; return; } }
+        const hitsMe = T.find(t => t.u.side === 0), c = b.cols[colIdx(b, u.uid)], turner = u.side === 1 && hitsMe && amt > 0 && c && c[0] != null ? U(b, c[0]) : null;
+        if (turner && dm.turn === undefined && !turner.ko && has(turner, 'redirect') && !(turner.redirR >= b.round - 1) && !Object.values(r.dec).some(q => q.turn && q.turn.by === turner.uid)) { b.ask = { kind: 'may', what: 'redirect', uid: turner.uid, by: u.uid, at: hitsMe.u.uid, key: dk, n: amt, opts: living(b, 1).map(x => [x.uid]) }; b.stage = 'resolving'; return; }
+        const across = u.side === 0 && has(u, 'rhySwap') && !blocksMove(b, 0) && c && c[1] != null && T.some(t => t.u.uid === c[1]) ? living(b, 1).filter(x => x.uid !== c[1]) : [];
+        if (across.length && dm.swap === undefined) { b.ask = { kind: 'may', what: 'rhySwap', uid: u.uid, at: c[1], key: dk, n: amt, opts: across.map(x => [x.uid]) }; b.stage = 'resolving'; return; }
+        for (const t of T) { const x = t.u; if (dm.turn && t === hitsMe) continue; if (amt > 0 && x.side === 0 && dm[x.uid] == null && has(x, 'dodgeMatch') && dodgeAvail(b, x, false)) { b.ask = { kind: 'yn', what: 'dodge', uid: x.uid, by: u.uid, key: dk, n: amt }; b.stage = 'resolving'; return; } }
       }
       b.curDec = r.dec[act.uid + ':' + r.ei] || null; b.curAlloc = r.alloc[act.uid + ':' + r.ei] || null; execEffect(s, b, u, e, chosen == null ? null : chosen); b.curDec = null; b.curAlloc = null; r.main = true; r.ei++;
     }
@@ -1056,14 +1091,19 @@ const Engine = (() => {
   // for the computer playing the player's side: the choice the game would make
   function autoChoice(b) {
     if (b.ask && (b.ask.kind === 'yn' || b.ask.kind === 'alloc')) return null;
+    if (b.ask.kind === 'may') {          // (what the computer's own would do: where the attack does the most harm; the one it likes facing best, if that is better than who is there)
+      const k = b.ask, turn = k.what === 'redirect', A = U(b, turn ? k.by : k.uid), v = x => hitValue(b, A, x, turn ? k.n : 2), top = k.opts.map(o => U(b, o[0])).sort((p, q) => v(q) - v(p))[0]; return v(top) > (turn ? 0 : v(U(b, k.at)) + .5) ? top.uid : null;
+    }
     if (b.ask.what === 'ditto') { const act = b.res.acts.find(x => x.uid === b.ask.uid); return dittoBest(b, U(b, act.uid), act).uid; }
     const r = b.res, act = r.acts[r.i], u = U(b, act.uid), e = effsFor(b, u, act)[r.ei];
     if (e.k === 'b') { const all = blockGroups(b, u, e); return ownOf(bestBlock(b, u, e, all), all); }
     if (b.ask.pickN) return pickTargets(b, u, e, amountOf(b, u, e), null).map(t => t.u.uid);
     const T = pickTargets(b, u, e, amountOf(b, u, e), null), cnt = id => b.ask.opts.filter(o => o.indexOf(id) >= 0).length, ok = T.filter(t => cnt(t.u.uid) > 0).sort((p, q) => cnt(p.u.uid) - cnt(q.u.uid))[0]; return ok ? ok.u.uid : b.ask.opts[0][0];          // name the card that belongs to that group alone, when there is one
   }
+  // an ability that asks whether, and on whom: a card, or null for no
+  function may(s, uid) { const b = s.battle, k = b.ask, dm = b.res.dec[k.key] = b.res.dec[k.key] || {}; if (k.what === 'redirect') dm.turn = uid == null ? null : { by: k.uid, to: uid }; else dm.swap = uid; b.ask = null; b.stage = 'resolving'; advance(s); return null; }
   function doDecide(s, a) {
-    const b = s.battle; if (b.stage !== 'resolving' || !b.ask || b.ask.kind !== 'yn') return 'nothing to decide';
+    const b = s.battle; if (b.stage !== 'resolving' || !b.ask || (b.ask.kind !== 'yn' && !(b.ask.kind === 'may' && !a.yes))) return 'nothing to decide'; if (b.ask.kind === 'may') return may(s, null);
     (b.res.dec[b.ask.key] = b.res.dec[b.ask.key] || {})[b.ask.uid] = !!a.yes; b.ask = null; b.stage = 'resolving'; advance(s); return null;
   }
   function doAlloc(s, a) {
@@ -1084,7 +1124,7 @@ const Engine = (() => {
       const set = (a.tgts || []).slice(), grp = b.ask.opts.find(o => o.length === set.length && o.every(x => set.indexOf(x) >= 0)); if (!grp) return 'choose ' + b.ask.pickN + ' of the highlighted cards';
       b.res.ch[b.ask.uid + ':' + b.ask.ei] = grp.slice(); b.ask = null; b.stage = 'resolving'; advance(s); return null;
     }
-    if (!b.ask.opts.some(o => o.indexOf(a.tgt) >= 0)) return 'choose one of the highlighted cards';
+    if (!b.ask.opts.some(o => o.indexOf(a.tgt) >= 0)) return 'choose one of the highlighted cards'; if (b.ask.kind === 'may') return may(s, a.tgt);
     if (b.ask.what === 'ditto') { const act = b.res.acts.find(x => x.uid === b.ask.uid); setDitto(b, act, a.tgt); b.ask = null; b.stage = 'resolving'; advance(s); return null; }
     b.res.ch[b.ask.uid + ':' + b.ask.ei] = a.tgt; b.ask = null; b.stage = 'resolving'; advance(s); return null;
   }
@@ -1109,7 +1149,7 @@ const Engine = (() => {
     if (has(A, 'rhySwap') && !A.ko && !blocksMove(b, A.side)) {          // Rhyhorn / Rhydon: after attacking the card opposite, swap it with another enemy card (to whichever one it likes facing most)
       const ci = colIdx(b, A.uid), fid = b.cols[ci] && b.cols[ci][other(A.side)], foe = fid != null ? U(b, fid) : null;
       if (foe && !foe.ko && T.some(t => t.u === foe)) {
-        let best = null, bv = hitValue(b, A, foe, 2) + 0.5; living(b, other(A.side)).forEach(x => { if (x === foe) return; const v = hitValue(b, A, x, 2); if (v > bv) { bv = v; best = x; } });
+        let best = null, bv = hitValue(b, A, foe, 2) + 0.5; if (A.side === 0) { const to = b.curDec && b.curDec.swap != null ? U(b, b.curDec.swap) : null; if (to && !to.ko && to !== foe) best = to; } else living(b, other(A.side)).forEach(x => { if (x === foe) return; const v = hitValue(b, A, x, 2); if (v > bv) { bv = v; best = x; } });
         if (best) { const cj = colIdx(b, best.uid), sd = other(A.side); b.cols[ci][sd] = best.uid; b.cols[cj][sd] = foe.uid; abil(b, A, 'rhySwap', { to: foe.uid, with: best.uid }); enterHit(s, b, best, ci); enterHit(s, b, foe, cj); nidoMax(b); }
       }
     }
@@ -1174,6 +1214,8 @@ const Engine = (() => {
       return a;
     });
     acts.forEach(a => {                                          // Porygon: once in a while a teammate's attack takes the element its target is weak to
+      const own = a.u.side === 0 && canRetype(b, a.u) && a.u.retype && a.u.retype.r === b.round ? acts.find(x => x.u.uid === a.u.retype.tgt) : null;          // (yours: the one you chose)
+      if (own) { own.u.elem = a.u.retype.el; b.moveEl[own.u.uid] = a.u.retype.el; a.u.lastTweak = b.round; abil(b, a.u, 'retype', { to: own.u.uid, el: a.u.retype.el }); } if (a.u.side === 0) return;
       const t = tag(a.u, 'retype'); if (!t || a.u.skip || b.round - a.u.lastTweak < t.every) return;
       const pick = acts.find(x => x.u.side === a.u.side && x !== a && x.effs.some(f => f.k === 'a'));
       const foe = pick && b.cols[colIdx(b, pick.u.uid)] && b.cols[colIdx(b, pick.u.uid)][other(pick.u.side)]; if (foe == null) return;
@@ -1312,7 +1354,7 @@ const Engine = (() => {
     } else if (win) {
       const most = wildMax(s); s.done[nd.id] = true; s.bossTurns[nd.id] = s.turn; if (wildMax(s) > most) s.res.wildMax = wildMax(s);          // the victory screen says how many wild Pokémon you may face now
       if (nd.kind === 'boss') { s.res.cleared = s.bosses[nd.id]; s.res.wild = (wildBack || []).map(id => ({ id, sh: s.sh[id] ? 1 : 0 })); }          // the team goes back into the wild: the result screen says so
-      if (nd.id === 'E4') { s.notes.push('rivals'); if (!s.legendSeen) s.legendDue = true; }          // Blue and Red turn up; a legendary is promised if none has shown yet
+      if (nd.id === 'E4') { const free = (wildBack || []).find(id => CARDS[id].legend); if (free) s.notes.push('freed:' + free); s.notes.push('rivals'); if (!s.legendSeen) s.legendDue = true; }          // Blue and Red turn up; a legendary is promised if none has shown yet
       if (nd.final) { s.phase = 'won'; }
       const nl = Math.min(R.maxLevel, (nd.lvl || 1) + 1);
       if (!nd.finale) if (nl > s.lv) { s.lv = nl; const st = s.coll.find(c => c.starter), sd = starterOf(s.starter); st.id = s.evolved && sd.evolve[nl] ? sd.evolve[nl] : sd.levels[nl - 1]; s.res.levelUp = nl; if (sd.evolve && sd.evolve[nl] && !s.evolved && !s.evoAsked) { s.evoAsked = true; s.res.evolve = nl; } }
@@ -1434,11 +1476,14 @@ const Engine = (() => {
       case 'move': if (b.colMode && (b.rolled || Object.keys(b.acted).length)) return 'only before the first roll of a round'; return doMove(s, a);
       case 'swap': if (b.colMode && (b.rolled || Object.keys(b.acted).length)) return 'only before the first roll of a round'; return doSwap(s, a);
       case 'haunt': return doHaunt(s, a);
+      case 'ice': return doIce(s, a);
+      case 'once': return doOnce(s, a);
+      case 'retype': return doRetype(s, a);
       case 'freeze': return doFreeze(s, a);
       case 'next': {
         if (b.stage !== 'resolved') return 'not yet'; if (b.fzAsk && b.fzAsk.length) return 'decide the freeze first';
         if (b.colMode && b.more) { b.stage = 'assign'; b.rolled = false; b.cur = -1; b.more = false; b.dice = [[], []]; b.asg = [{}, {}]; b.gmReady = false; b.events = []; b.res = null; return null; }
-        if (hauntAsk(b)) return 'Haunter may keep an ability first'; b.haunt = null;
+        if (hauntAsk(b)) return 'Haunter may keep an ability first'; if (iceAsk(b)) return 'Jynx may freeze a die first'; b.haunt = null; b.ice = null;
         if (b.out === 'hero' || b.out === 'gm') { cleanUp(s); endBattle(s, b.out === 'hero'); return null; }
         if (b.out === 'sudden') { suddenDeath(s); return null; }
         cleanUp(s); if (needRefill(b)) { startRefill(s); return null; } if (b.fcols) enterMatch(s); else startRound(s); return null;
@@ -1472,6 +1517,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, iceAsk, onceOn, canRetype, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

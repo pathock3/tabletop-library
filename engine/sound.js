@@ -16,6 +16,7 @@
      cents, db    how far one playing may differ from the next, so that nothing repeats exactly (a tuned sound has no cents)
      room         'hand' (touching pieces: the usual), 'cue' (the game tells you something), 'moment' (win, lose, BOOM: the hands go down under it)
    A voice: { w: 'sine' | 'triangle' | 'square' | 'sawtooth' | 'noise', f: Hz or [from, to], or n: semitones above the key, at: start s, d: length s,
+     duty: .25 a square wave that is on for that share of the time (the thin voice of an old game console); fall: s, it fades evenly and is silent after that long (d still ends it), where the others die away like a struck thing,
      g: loudness 0-1, a: attack s, lp / hp / bp: low-, high-, band-pass filter Hz or [from, to], q: how narrow the bp is }.
    Safari only lets sound start after a touch, and stops it when the page goes to the background: every touch wakes it.
    ===================================================================== */
@@ -89,11 +90,16 @@
     for (let i = 0; i < d.length; i++) { x = (Math.imul(x, 1664525) + 1013904223) | 0; d[i] = x / 2147483648; } return hiss;
   }
   const glide = (p, f, at, d, r) => { const [a, b] = Array.isArray(f) ? f : [f, f], top = 20000; p.setValueAtTime(Math.min(top, Math.max(1, a * r)), at); if (a !== b) p.exponentialRampToValueAtTime(Math.min(top, Math.max(1, b * r)), at + d); };
+  const pulses = {};
+  function pulse(c, duty) {          // (not one of the browser's own waves)
+    if (pulses[duty]) return pulses[duty]; const n = 48, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) { re[k] = Math.sin(2 * Math.PI * k * duty) * 2 / (k * Math.PI); im[k] = (1 - Math.cos(2 * Math.PI * k * duty)) * 2 / (k * Math.PI); } return (pulses[duty] = c.createPeriodicWave(re, im));
+  }
   function voice(c, to, t0, v, rate, gain) {
     const at = t0 + (v.at || 0), d = v.d || .1, a = Math.min(v.a === undefined ? .006 : v.a, d * .6), g = c.createGain(); let src;
-    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(Math.max(.0002, (v.g || .1) * gain), at + a); g.gain.exponentialRampToValueAtTime(.0001, at + Math.max(d, a + .005));
+    const top = Math.max(.0002, (v.g || .1) * gain); g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(top, at + a);
+    if (v.fall) { const e = Math.max(a + .005, Math.min(d - .004, v.fall)); g.gain.linearRampToValueAtTime(Math.max(.0001, top * (1 - e / v.fall)), at + e); g.gain.linearRampToValueAtTime(.0001, at + Math.max(d, e + .004)); } else g.gain.exponentialRampToValueAtTime(.0001, at + Math.max(d, a + .005));
     if (v.w === 'noise') { src = c.createBufferSource(); src.buffer = noiseOf(c); src.loop = true; }
-    else { src = c.createOscillator(); src.type = v.w || 'sine'; glide(src.frequency, v.n !== undefined ? key * Math.pow(2, v.n / 12) : v.f, at, d, rate); }
+    else { src = c.createOscillator(); if (v.duty) src.setPeriodicWave(pulse(c, v.duty)); else src.type = v.w || 'sine'; glide(src.frequency, v.n !== undefined ? key * Math.pow(2, v.n / 12) : v.f, at, d, rate); }
     let node = src;
     for (const [k, type] of [['lp', 'lowpass'], ['hp', 'highpass'], ['bp', 'bandpass']]) if (v[k]) { const fl = c.createBiquadFilter(); fl.type = type; if (k === 'bp') fl.Q.value = v.q || 1; glide(fl.frequency, v[k], at, d, v.w === 'noise' ? rate : 1); node.connect(fl); node = fl; }
     node.connect(g).connect(to); if (v.w === 'noise') src.start(at, rnd() * 1.9); else src.start(at); src.stop(at + d + .03); return at + d;

@@ -11,7 +11,7 @@
          moves: [{ keys: [keyframe, …], ms, delay, ease: 'in' | 'out' | 'inout' | 'pop', of: '.look', back: true }]       of: something inside the actor; back: as it was, afterwards; late: nothing of it shows before its delay is over
                 { to: key, ms, delay, ease }      instead of keys, for a part of the table: it flies onto that other part, as wide as it, from wherever it is now (also halfway on its way in)
        ms: how long until its actors go. landed(t): called then. settle: how long the table is left as it is after that. then(t): what follows (the turn ends, say)
-       moments: [[ms, t => …], …]      what happens on the table itself meanwhile (a card is hit); a touch that ends the film brings those that are left, in their order
+       moments: [[ms, t => …], …]      what happens on the table itself meanwhile (a card is hit); a touch that ends the film brings those that are left, in their order. One that returns false (a sound) changes nothing on the table, which is not drawn again then
        lets: true: a part that can be touched still answers a touch. told: true: it tells what happened, so it is played with reduced motion too (nothing moves then, its moments come in time)
        high: true: above the pop-ups too (one that opens while the film plays)
      t.into(small, big, { ms, delay, ease })  -> { frame, page }      going into a screen: the moves for a thing with a little screen in it (small: { x, y, w, h }, its middle and size; the thing is an

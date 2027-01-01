@@ -541,12 +541,12 @@
     let left = null;
     function shoot(name, x) { if (name === null) { cut(); return false; } if (t.still() && !(x.told && t.speed() >= .1)) return false; cut(); film = { name, x, on: null, settling: false }; if (!telling) redraw(); return true; }
     function roll() {
-      const f = film, made = f.x.make ? f.x.make(where) : [], actors = made && t.still() ? made.map(a => Object.assign({}, a, { moves: [] })) : made, sp = t.speed(); f.k = 0; f.ts = actors ? (f.x.moments || []).map(([ms], i) => setTimeout(() => { if (film === f) { moments(f, i + 1); redraw(); } }, ms * sp)) : []; f.on = actors ? TL.scene.film.play(R, actors, { find, draw: c.draw, css, speed: sp, high: f.x.high }) : { stop() {} };
+      const f = film, made = f.x.make ? f.x.make(where) : [], actors = made && t.still() ? made.map(a => Object.assign({}, a, { moves: [] })) : made, sp = t.speed(); f.k = 0; f.ts = actors ? (f.x.moments || []).map(([ms], i) => setTimeout(() => { if (film === f) { if (moments(f, i + 1)) redraw(); } }, ms * sp)) : []; f.on = actors ? TL.scene.film.play(R, actors, { find, draw: c.draw, css, speed: sp, high: f.x.high }) : { stop() {} };
       const over = () => { f.settling = true; left = f.on.stop(); moments(f); telling++; try { if (f.x.landed) f.x.landed(t); } finally { telling--; } redraw(); left = null; if (film === f) f.timer = setTimeout(() => { if (film === f) wrap(); }, (f.x.settle || 0) * sp); };
       f.timer = setTimeout(() => { if (film === f) over(); }, actors ? f.x.ms * sp : 0);
     }
     // (what happens on the table during a film, in its order; those that are left, when it is taken to its end)
-    function moments(f, upTo = 99) { const list = f.x.moments || []; telling++; try { while (f.k < Math.min(upTo, list.length)) list[f.k++][1](t); } finally { telling--; } }
+    function moments(f, upTo = 99) { const list = f.x.moments || []; let shows = false; telling++; try { while (f.k < Math.min(upTo, list.length)) if (list[f.k++][1](t) !== false) shows = true; } finally { telling--; } return shows; }
     // a story in steps (scene-film.js): each is a film; a touch while it plays goes on to the next step at once, and a step that has played to its end stays as it is until a touch
     let walk = null;
     function steps(name, x) { walk = null; cut(); if (name === null) { if (!telling) redraw(); return; } walk = { name, x, i: -1, waits: false }; onward(); }
@@ -821,9 +821,10 @@
       if (quick(x) === true) { skip = true; e.preventDefault(); run(x, e); return; }
       if (x && x.n.quick === 'lift') { lifts.set(e.pointerId, { h, x: e.clientX, y: e.clientY }); return; }
       const sl = e.pointerType === 'mouse' && e.target.closest('[data-side]'); pull = sl ? { el: sl, x: e.clientX, from: sl.scrollLeft, on: false } : null;
-      const hl = e.target.closest('[data-hold]'), sw = e.target.closest('[data-swipe]'); swipe = sw ? { n: nodes[+sw.dataset.swipe].n, x: e.clientX, y: e.clientY } : null; clearTimeout(holdT);
+      // (a die that lies on a card can be taken off it, however slowly: holding it is not holding the card under it; Patrick, January 1, 2027)
+      const p = e.target.closest('[data-piece]'), mine = p && (G.draggable.has(p.dataset.piece) || p.closest('[data-order]')), hl0 = e.target.closest('[data-hold]'), hl = mine && hl0 && hl0 !== p && hl0.contains(p) ? null : hl0, sw = e.target.closest('[data-swipe]'); swipe = sw ? { n: nodes[+sw.dataset.swipe].n, x: e.clientX, y: e.clientY } : null; clearTimeout(holdT);
       if (hl) { const n = nodes[+hl.dataset.hold].n; holdAt = { x: e.clientX, y: e.clientY }; holdT = setTimeout(() => { if (ghost || !R.isConnected) return; press = null; skip = true; n.hold(t); redraw(); }, 480); }
-      const p = e.target.closest('[data-piece]'); if (p && (G.draggable.has(p.dataset.piece) || p.closest('[data-order]'))) press = { id: e.pointerId, x: e.clientX, y: e.clientY, el: p, piece: p.dataset.piece, since: Date.now() };
+      if (mine) press = { id: e.pointerId, x: e.clientX, y: e.clientY, el: p, piece: p.dataset.piece, since: Date.now() };
     });
     R.addEventListener('pointermove', e => {
       if (pan && e.pointerId === pan.id) { moves2(e); return; }

@@ -140,7 +140,7 @@ const HIS = [{ t: 'go', node: 'L2' }, 'their', { t: 'place', side: 0, uid: 1, jo
 
 test('fair Undo: what you have seen stands (a wild card, your dice, a round played), and Fight! may be taken back until you roll', t => { starts(t, 'them');
   const step = (s, a) => { const r = TL.apply(G, s, 0, typeof a === 'string' ? { move: a } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); return [r.state, G.undoStops(s, r.state, () => false)]; }, said = {};
-  let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } });
+  let s = G.decode(JSON.parse(read('games/pokemon-roll/tests/his-game.json')));
   for (const a of HIS) { const [t, stop] = step(s, a), k = a.t || a; (said[k] = said[k] || new Set()).add(!!stop); s = t; }
   const is = (k, v) => assert.deepEqual([...said[k]], [v], k);
   is('go', false); is('their', true); is('place', false); is('ready', false); is('rollseen', true); is('reroll', true); is('assign', false); is('unassign', false); is('_autoassign', false); is('_go', true);
@@ -238,7 +238,8 @@ test('its table, and the engine moves its buttons use', () => {
 });
 
 // (his game is from before it was luck who starts in the wild: they did)
-const his = n => { const was = D.rules.starts; D.rules.starts = 'them'; let s = TL.newGame(G, { seats: 1, seed: 851736128, options: { ai: 'normal', starter: 'bulbasaur' } }); for (const a of HIS.slice(0, n)) { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; } D.rules.starts = was; return s; };
+// (and from before every trainer held the real cards, January 1, 2027, so what lay where is kept as it was dealt then: his-game.json)
+const his = n => { const was = D.rules.starts; D.rules.starts = 'them'; let s = G.decode(JSON.parse(read('games/pokemon-roll/tests/his-game.json'))); for (const a of HIS.slice(0, n)) { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; } D.rules.starts = was; return s; };
 // that game as it stood after n of its moves, on the real page, carried on with
 async function onPage(n, state) {
   const save = { app: 1, version: G.version, game: 'pokemon-roll-t1-abc', players: [{ kind: 'human', name: 'You' }], state: G.encode(state || his(n)) };
@@ -447,8 +448,8 @@ test('the i on the map: the cards you have met at a place, a "?" for the others;
 });
 
 test('a spotted legendary is shuffled into what is left of the draw pile, and the discard pile stays; with none left it comes next, and the rest of the fight from the discard pile', () => {
-  const E = L.Engine, sizes = [0, 1, 4], at = {}; for (let seed = 1; seed <= 60; seed++) {
-    const g = E.newGame({ seed, starter: 'bulbasaur', ai: 'normal' }), loc = E.CARDS[g.legend[0]].loc, left = sizes[seed % 3]; g.phase = 'map'; g.notes = []; g.discard[loc] = g.decks[loc].splice(left); const deck = [...g.decks[loc]], disc = [...g.discard[loc]], id = g.legend[0];
+  const E = L.Engine, sizes = [0, 1, 4], at = {}; for (let seed = 1; seed <= 120; seed++) {
+    const g = E.newGame({ seed, starter: 'bulbasaur', ai: 'normal' }), loc = E.CARDS[g.legend[0]].loc, left = sizes[seed % 3]; if (g.decks[loc].length < left + 3) continue; g.phase = 'map'; g.notes = []; g.discard[loc] = g.decks[loc].splice(left); const deck = [...g.decks[loc]], disc = [...g.discard[loc]], id = g.legend[0];
     g.legendDue = true; E._t.maybeSpecial(g); assert.equal(g.notes[0], 'legend:' + id); assert.deepEqual([...g.discard[loc]], disc); assert.deepEqual([...g.decks[loc]].sort(), deck.concat(id).sort()); (at[left] = at[left] || new Set()).add(g.decks[loc].indexOf(id));
     const met = E._t.drawWild(g, loc, left + 3).map(c => c.id); assert.equal(met.length, left + 3); assert.equal(new Set(met).size, left + 3); assert.ok(met.slice(0, left + 1).includes(id), 'met before the draw pile runs out'); if (!left) assert.equal(met[0], id);
   }
@@ -564,7 +565,7 @@ test('a round is heard beat by beat as it is played, and nothing before it lands
 test('the Hall of Fame: every win keeps its number, and what they tell together', () => {
   const H = vm.runInThisContext('PokemonRollHall'), C = L.Engine.CARDS, D = L.GAME_DATA, [a, b, c] = Object.values(C).filter(x => x.loc && x.level > 3).filter((x, i, l) => l.findIndex(y => y.dex === x.dex) === i).map(x => x.id);
   const F = H.facts([{ t: 30, turns: 40, ai: 'normal', team: [{ id: '6.6', sh: 0 }, { id: a, sh: 0 }] }, { t: 10, turns: 50, ai: 'normal', starter: 'squirtle', team: [{ id: a, sh: 1 }, { id: 'gone', sh: 0 }] }, { t: 20, turns: 45, ai: 'hard', starter: 'charmander', team: [{ id: a, sh: 0 }, { id: a, sh: 0 }, { id: b, sh: 0 }] }], C, D.starters);
-  assert.equal(F.list.map(r => r.no + ':' + r.turns).join(' '), '1:50 2:45 3:40', 'the oldest is No. 1'); assert.equal(F.list[0].team.length, 1, 'a card that is no more'); assert.equal(F.fastest.normal.no, 3); assert.equal(F.fastest.master.no, 2, 'a level under its old name'); assert.equal(F.fastest.easy, undefined);
+  assert.equal(F.list.map(r => r.no + ':' + r.turns).join(' '), '1:50 2:45 3:40', 'the oldest is No. 1'); assert.equal(F.list[0].team.length, 1, 'a card that is no more'); assert.equal(F.list[1].ai, 'master', 'a level under its old name');
   assert.equal(F.loyal[0].id, a); assert.equal(F.loyal[0].n, 3, 'twice on one team is one win'); assert.equal(F.starters.charmander, 2, 'an old win without its starter: seen in the team'); assert.equal(F.starters.squirtle, 1); assert.equal(F.starters.pikachu, 0); assert.ok(F.won.has(C[b].dex) && !F.won.has(C[c].dex)); assert.equal(H.facts(null, C, D.starters).list.length, 0);
   for (const [w, h] of [[137, 197], [134, 292], [197, 137], [292, 134], [288, 158]]) { const L = H.plan({ w, h }), all = [L.machine, L.badges, L.statue, ...L.torches]; for (const [x, y, l, m] of all) assert.ok(x >= 0 && y >= 0 && x + l <= w && y + m <= h, `${w} x ${h}: everything stands in the room`); all.forEach((p, i) => all.slice(i + 1).forEach(q => assert.ok(p[0] + p[2] <= q[0] || q[0] + q[2] <= p[0] || p[1] + p[3] <= q[1] || q[1] + q[3] <= p[1], `${w} x ${h}: nothing stands in something else`))); }
 });
@@ -573,8 +574,8 @@ test('the Hall of Fame on the page: the machine turns its wins over, and becomin
   const p = await page('pokemon-roll', { 'tl2-pokemon-roll-look-hof': JSON.stringify([[50, 'normal'], [41, 'easy'], [60, 'normal']].map(([turns, ai], i) => ({ t: 1000 + i, turns, size: 'short', ai, starter: 'charmander', team: [{ id: '6.6', sh: 0 }] }))), 'tl2-pokemon-roll-look-scores': '{"short":{"B1":5,"game":41}}' }), $ = q => p.d.querySelector(q), no = () => $('.hpcno').textContent, by = k => $(`[data-key="${k}"]`);
   try {
     tap(p, button(p, /^Hall of Fame/)); tap(p, $('.hall')); assert.ok($('.hflame')); assert.match($('.hall').textContent, /3 wins.*Badges 1\/8.*Charizard/);
-    tap(p, by('hmachine')); tap(p, $('.hofpage')); assert.match(no(), /No\. 3$/, 'the newest first'); tap(p, by('hnext')); assert.match(no(), /No\. 2$/); tap(p, by('by-fast')); assert.match(no(), /No\. 2$/); tap(p, by('hnext')); assert.match(no(), /No\. 1$/); tap(p, by('best-easy')); assert.match(no(), /No\. 2$/); assert.ok(by('best-master').disabled);
-    tap(p, by('hofback')); assert.ok($('.hall') && !$('.hofpage'), 'the room is still there'); tap(p, by('hcase')); tap(p, $('.hofpage')); assert.equal(p.d.querySelectorAll('.hbadge').length, 8); assert.equal(p.d.querySelectorAll('.hbadge.got').length, 1); tap(p, by('hofback')); tap(p, by('hstatue')); tap(p, $('.hofpage')); assert.match($('.hofpage').textContent, /There for all 3 of your wins/); assert.deepEqual(p.errors, []);
+    tap(p, by('hmachine')); tap(p, $('.hofpage')); assert.match(no(), /No\. 3$/, 'the newest first'); tap(p, by('hnext')); assert.match(no(), /No\. 2$/); tap(p, by('hnext')); assert.match(no(), /No\. 1$/); assert.ok(by('hnext').disabled); assert.match($('.hpcmore').textContent, /Caught the most times.*Starters you have won with.*Charmander3 wins/);
+    tap(p, by('hofback')); assert.ok($('.hall') && !$('.hofpage'), 'the room is still there'); tap(p, by('hcase')); tap(p, $('.hofpage')); assert.equal(p.d.querySelectorAll('.hbadge').length, 8); assert.equal(p.d.querySelectorAll('.hbadge.got').length, 1); assert.equal(p.d.querySelectorAll('.hwho').length, 6, 'nobody secret is given away'); assert.ok(!/Blue|Red|Oak|Agatha/.test($('.hofpage').textContent)); tap(p, by('hofback')); tap(p, by('hstatue')); tap(p, $('.hofpage')); assert.match($('.hofpage').textContent, /There for all 3 of your wins/); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
   // the last battle is won: his words, then the hall, and a tap at a time to the last picture
   const won = TL.apply(G, TL.newGame(G, { seed: 5 }), 0, { move: 'act', args: { a: { t: 'start', starter: 'charmander', ai: 'normal' } } }).state || TL.newGame(G, { seed: 5 }), g = won.g; Object.assign(g, { phase: 'won', starter: 'charmander', turn: 33, res: { win: true, node: 'F1', kind: 'boss', wild: [], cleared: [], team: [{ id: '6.6', sh: 0 }, { id: '25.3', sh: 1 }] } }); g.done.F1 = true; g.final = 'F1'; g.bossTurns.F1 = 33;
@@ -583,6 +584,32 @@ test('the Hall of Fame on the page: the machine turns its wins over, and becomin
     for (let k = 0; k < 9 && !$q('.hphoto'); k++) { tap(q, $q('.hceremony')); await later(60); } assert.ok($q('.hphoto'), 'the last picture'); assert.match($q('.hphoto').textContent, /No\. 1.*33 turns.*Charizard.*Pikachu/); assert.equal(JSON.parse(q.w.localStorage.getItem('tl2-pokemon-roll-look-hof')).length, 1, 'written down once');
     tap(q, button(q, /^Keep playing/)); await later(1200); assert.ok($q('.place'), 'back on the map'); assert.deepEqual(q.errors, []);
   } finally { q.close(); }
+});
+
+test('how many times you caught each Pokémon: once a catch, over all games, and it can be reset', { skip }, async () => {
+  const K = 'tl2-pokemon-roll-look-', at = his(HIS.length), mine = at.g.coll.filter(c => !c.starter).map(c => c.id), old = Object.values(L.Engine.CARDS).find(c => c.loc && !mine.includes(c.id)).id; assert.ok(mine.length, 'something is caught in this game');
+  const p = await onPage(HIS.length, at), read = () => JSON.parse(p.w.localStorage.getItem(K + 'catches')), n = id => (read().base[id] || 0) + read().games.reduce((k, [, l]) => k + l.filter(x => x === id).length, 0); try {
+    for (const id of mine) assert.equal(n(id), 1, 'caught once, also after the screen was drawn many times'); assert.ok(!(at.g.coll.filter(c => c.starter).some(c => n(c.id))), 'the starter is not a catch'); assert.equal(n(old), 0);
+  } finally { p.close(); }
+  const t = G.table.resets || []; assert.ok(JSON.stringify(t).includes('look-catches'), 'Reset game data knows it');
+});
+
+test('a die on a Pokémon can be pressed slowly: that does not open the card under it', { skip }, async () => {
+  const E = L.Engine, s = TL.apply(G, TL.newGame(G, { seed: 7 }), 0, { move: 'act', args: { a: { t: 'start', starter: 'charmander', ai: 'normal' } } }).state || TL.newGame(G, { seed: 7, options: { starter: 'charmander' } }), g = s.g, id = n => ({ id: Object.values(E.CARDS).find(c => c.name === n).id, sh: 0 });
+  E._t.startBattle(g, 'loc', 'L1', ['Lickitung', 'Dragonair'].map(id), ['Lickitung', 'Golduck'].map(id)); const b = g.battle, u = x => b.units.filter(q => q.side === x); g.phase = 'battle'; b.cols = u(0).map((x, i) => [x.uid, u(1)[i].uid]); b.hand = [[], []]; E._t.startRound(g); b.round = 1; b.gmReady = true; b.rolled = true; g.notes = [];
+  const p = await onPage(0, s), press = (e, type, x = 50, y = 50) => { const ev = new p.w.Event(type, { bubbles: true, cancelable: true }); Object.assign(ev, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: x, clientY: y }); e.dispatchEvent(ev); }, big = () => !!p.d.querySelector('.sheet .card, .t-sheet .card'); try {
+    assert.ok(await until(() => p.$('.card:not(.foe)[data-target]'))); tap(p, p.$('[data-piece="die#1"]')); await later(40); tap(p, p.$('.card:not(.foe)[data-target]')); assert.ok(await until(() => p.$('.dbadge[data-piece]')), 'a die lies on a card');
+    press(p.$('.dbadge[data-piece]'), 'pointerdown'); await later(650); assert.ok(!big(), 'the die is held, not the card'); press(p.$('.dbadge[data-piece]'), 'pointerup'); await later(40);
+    press(p.$('.card:not(.foe) .art'), 'pointerdown'); assert.ok(await until(big, 1500), 'holding the card itself still opens it'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('after Lance: a page says his legendary is free and where, and then the last opponent makes an entrance', { skip }, async () => {
+  const E = L.Engine, s = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'charmander' } }), leg = Object.values(E.CARDS).find(c => c.legend); s.g.phase = 'map'; s.g.notes = ['freed:' + leg.id, 'rivals'];
+  const p = await onPage(0, s), body = () => p.d.body.textContent; try {
+    assert.ok(await until(() => body().includes(`Lance set ${leg.name} free!`)), 'the legendary'); assert.ok(body().includes(D.locations.find(l => l.id === leg.loc).name));
+    tap(p, button(p, /Good to know/)); assert.ok(await until(() => p.d.querySelector('.debut')), 'then the entrance'); for (let k = 0; k < 3; k++) { const d = p.d.querySelector('.debut'); if (d) tap(p, d); await later(60); } assert.ok(p.d.querySelector('.debut'), 'it ends with its button only'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
 });
 
 test('a lower level in the middle of a game: Settings asks first, and the game remembers the lowest it was on', { skip }, async () => {

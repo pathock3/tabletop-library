@@ -48,7 +48,7 @@ const PokemonRollGame = (() => {
     if (!b || b.colMode || b.stage !== 'assign') return false; const hd = b.dice[0], us = E.living(b, 0).filter(x => !x.skip);
     if (!hd.length || !us.length || hd.some(v => v !== hd[0]) || hd.length < us.length) return false;
     if (b.rr[0] > 0 || (b.bonus && b.bonus[0] > 0) || ((b.rrFace || [])[0] || []).indexOf(hd[0]) >= 0) return false;
-    if (us.some(x => E.tags(x).some(t => ['mover', 'swapper', 'setDie', 'incDie', 'turnDie', 'addDie', 'swapOnce', 'ditto'].indexOf(t.t) >= 0))) return false;
+    if (us.some(x => E.tags(x).some(t => ['mover', 'swapper', 'setDie', 'incDie', 'turnDie', 'addDie', 'swapOnce', 'ditto', 'retype'].indexOf(t.t) >= 0) || (E.tags(x).some(t => t.t === 'onceA') && !x.onceUsed))) return false;
     return true;
   }
   function canAutoAssign(b) { if (!b || b.colMode || b.stage !== 'assign' || !b.gmReady) return false; const { free, us } = remaining(b), lk = (b.locked && b.locked[0]) || {}; if (b.rr[0] > 0 && free.some(i => !lk[i])) return false; return us.length > 0 && free.length >= us.length && free.every(i => b.dice[0][i] === b.dice[0][free[0]]); }
@@ -222,6 +222,8 @@ const PokemonRollGame = (() => {
         else if (tw) out.push(A({ t: 'tweak', side: 0, uid: u.uid }, { tap: unitPiece(u), label: 'Use ' + nm + '\u2019s power' }));
         if (tg.some(t => t.t === 'swapOnce' || t.t === 'swapSelf' || t.t === 'mover')) for (const z of mine) if (z !== u) out.push(A({ t: 'gswap', uid: u.uid, with: z.uid }, { drag: unitPiece(u), to: slot(E.colIdx(b, z.uid), 0), label: nm + ' swaps places with ' + name(z.id) }));
         if (tg.some(t => t.t === 'mover')) for (const dir of [-1, 1]) { const j = ci + dir; out.push(A({ t: 'move', side: 0, uid: u.uid, dir }, { drag: unitPiece(u), to: j >= 0 && j < b.cols.length ? slot(j, 0) : gap(dir < 0 ? 0 : b.cols.length), label: nm + ' moves one column ' + (dir < 0 ? 'left' : 'right') })); }
+        if (tg.some(t => t.t === 'onceA')) out.push(A({ t: 'once', uid: u.uid }, { tap: unitPiece(u), label: nm + ': +3 to its attack, or not' }));
+        if (E.canRetype(b, u)) { for (const z of mine) if (z !== u) for (const el of Object.keys(D.elements)) out.push(A({ t: 'retype', uid: u.uid, tgt: z.uid, el: el.toLowerCase() }, { tap: unitPiece(u), label: name(z.id) + '\u2019s move becomes ' + el })); if (u.retype && u.retype.r === b.round) out.push(A({ t: 'retype', uid: u.uid, tgt: null }, { tap: unitPiece(u), label: 'Change no move' })); }
         if (tg.some(t => t.t === 'swapper')) { const foes = E.living(b, 1); foes.forEach((p, i) => foes.slice(i + 1).forEach(q => out.push(A({ t: 'swap', side: 0, uid: u.uid, a: p.uid, b: q.uid }, { button: nm + ': swap two', label: 'Swap ' + name(p.id) + ' and ' + name(q.id) })))); }
       }
       if (canAutoAssign(b)) out.push(A({ t: '_autoassign' }, { button: 'Auto-assign' }));
@@ -233,6 +235,7 @@ const PokemonRollGame = (() => {
     if (b.stage === 'resolving' && b.ask) {
       const k = b.ask;
       if (k.kind === 'yn') { out.push(A({ t: 'decide', yes: true }, { button: 'Dodge!' })); out.push(A({ t: 'decide', yes: false }, { button: 'Take it' })); }
+      else if (k.kind === 'may') { for (const o of k.opts) out.push(A({ t: 'choose', tgt: o[0] }, { tap: unitPiece(E.U(b, o[0])), label: name(E.U(b, o[0]).id) })); out.push(A({ t: 'decide', yes: false }, { button: 'No thanks' })); }
       else if (k.kind === 'alloc') for (const o of k.opts) out.push(A({ t: 'alloc', tgt: o[0] }, { tap: unitPiece(E.U(b, o[0])), label: 'Give ' + name(E.U(b, o[0]).id) + ' one' }));
       else if (k.pickN) for (const o of k.opts) out.push(A({ t: 'choose', tgts: o.slice() }, { button: 'Choose ' + k.pickN, label: o.map(u => name(E.U(b, u).id)).join(' + ') }));
       else if (E.sidesOf(b)) for (const q of E.sidesOf(b)) out.push(A({ t: 'choose', tgt: q.tgt }, { tap: unitPiece(E.U(b, q.tgt)), label: q.all.map(u => name(E.U(b, u).id)).join(' + ') }));          // (a card both sides have would not say which)
@@ -243,6 +246,7 @@ const PokemonRollGame = (() => {
       const hk = E.hauntAsk(b);
       if (b.fzAsk && b.fzAsk.length) { const u = E.U(b, b.fzAsk[0]); out.push(A({ t: 'freeze', uid: u.uid, keep: true }, { button: 'Lock the ' + u.lastDie })); out.push(A({ t: 'freeze', uid: u.uid, keep: false }, { button: 'Let it go' })); }
       else if (hk) { for (const id of hk.opts) out.push(A({ t: 'haunt', uid: id }, { button: 'Keep ' + name(E.U(b, id).id) + '\u2019s ability' })); out.push(A({ t: 'haunt', uid: null }, { button: 'No thanks' })); }
+      else if (E.iceAsk(b)) { for (const id of E.iceAsk(b).opts) out.push(A({ t: 'ice', uid: id }, { tap: unitPiece(E.U(b, id)), label: 'Freeze ' + name(E.U(b, id).id) + '\u2019s ' + E.U(b, id).lastDie })); out.push(A({ t: 'ice', uid: null }, { button: 'No thanks' })); }
       else out.push(A({ t: 'next' }, { button: b.out === 'hero' || b.out === 'gm' ? 'Continue' : b.out === 'sudden' ? 'Sudden death' : 'Next round', auto: 1300 }));
     }
     return out;
@@ -375,13 +379,14 @@ const PokemonRollGame = (() => {
     if (b.stage === 'resolving' && b.ask) {
       const k = b.ask;
       if (k.kind === 'yn') return name(E.U(b, k.uid).id) + ' is attacked by ' + name(E.U(b, k.by).id) + ' for ' + k.n + '. Dodge?';
+      if (k.kind === 'may') return name(E.U(b, k.uid).id) + (k.what === 'redirect' ? ' may turn ' + name(E.U(b, k.by).id) + '\u2019s attack on its own team: tap who' : ' may swap ' + name(E.U(b, k.at).id) + ' with another enemy after its attack: tap who');
       if (k.kind === 'alloc') { const left = k.n - Object.values(k.given).reduce((t, x) => t + x, 0); return 'Share ' + left + ' ' + (k.k === 'a' ? 'attack' : 'heal') + ' point' + (left === 1 ? '' : 's') + ' from ' + name(E.U(b, k.uid).id) + ': tap a card for each'; }
       if (k.pickN) return 'Choose ' + k.pickN + ' cards for ' + name(E.U(b, k.uid).id);
       return k.what === 'ditto' ? 'Tap whose move ' + name(E.U(b, k.uid).id) + ' copies' : 'Tap who ' + name(E.U(b, k.uid).id) + ' ' + (k.k === 'a' ? 'attacks' : k.k === 'b' ? 'blocks for' : 'heals');
     }
     if (b.stage === 'resolved') {
       if (b.fzAsk && b.fzAsk.length) { const u = E.U(b, b.fzAsk[0]); return '❄ ' + name(u.id) + ' is frozen. It rolled a ' + u.lastDie + '. Lock that number for next round (no reroll), or let it go?'; }
-      const hk = E.hauntAsk(b); if (hk) return name(E.U(b, hk.hid).id) + ' can keep an ability';
+      const hk = E.hauntAsk(b); if (hk) return name(E.U(b, hk.hid).id) + ' can keep an ability'; if (E.iceAsk(b)) return name(E.U(b, E.iceAsk(b).uid).id) + ' may freeze the die of one of your Pok\u00e9mon';
       return b.out === 'hero' ? '🏆 You win!' : b.out === 'gm' ? 'You lose this one.' : b.out === 'sudden' ? 'Everyone fell! Sudden death next' : 'Next round…';
     }
     return '';
@@ -469,6 +474,14 @@ const PokemonRollGame = (() => {
     undoStops: (a, b, usual) => { const p = a.g.battle, q = b.g.battle, wild = x => (x && x.mode === 'wild' ? x.units.filter(u => u.side === 1).length : 0); return wild(q) > wild(p) || (waits(a) && !waits(b)) || (!!p && !!q && p.stage === 'assign' && q.stage !== 'assign') || (a.g.rng !== b.g.rng && !(waits(b) && !(p && p.stage === 'assign'))) || usual(); },
     // quick and springy, and nothing borrowed from the real games; the round itself is heard as the table plays it (table.js)
     soundBook: ({ noise, wood, metal, pluck, at }) => ({
+      // the one thing borrowed from the real games: what Red and Blue play when a Pokémon is caught (Patrick, January 1, 2027: "use the best official pokeball catch sound"), note for note from the game's own score:
+      // the Game Boy's two square voices and its soft third one ([note]:[tenths of a second]; v: how loud, of 15; the last note fades more slowly)
+      gotcha: { level: 0.18, room: 'moment', v: (() => {
+        const T = .1005, N = { E4: 329.6, 'F#4': 370, 'G#4': 415.3, B4: 493.9, 'C#5': 554.4, 'D#5': 622.3, E5: 659.3, 'F#5': 740, G5: 784, 'G#5': 830.6, A5: 880, B5: 987.8 };
+        const line = (notes, v, more) => { let t = 0; return notes.split(' ').flatMap(x => { const [n, k] = x.split(':'), s = t; t += +k; return n === '-' ? [] : [Object.assign({ w: 'square', f: N[n], at: s * T, d: k * T, g: v / 15, a: .002, fall: v * (k === '8' ? 5 : 2) / 64 }, more)]; }); };
+        return line('G#5:2 G#5:1 G#5:1 E5:2 E5:1 E5:1 B5:2 B5:1 B5:1 A5:2 A5:1 A5:1 G#5:8', 12).concat(line('E4:2 F#4:2 G#4:2 G#4:1 G#4:1 B4:2 C#5:2 D#5:2 D#5:1 D#5:1 E5:8', 11, { duty: .25 }), line('B4:2 -:2 C#5:2 -:2 D#5:2 -:2 F#5:2 G5:2 G#5:4', 9, { w: 'triangle', fall: 9 }));
+      })() },
+      looms: { level: 0.6, v: [{ w: 'sine', f: [150, 44], d: .7, g: .9, a: .002 }, { w: 'triangle', f: [300, 80], d: .35, g: .5, a: .002 }, noise(.5, .6, { bp: [2600, 400], q: .7, a: .004 })].concat(metal(620, .8, .16)), cents: 0, db: 0, room: 'cue' },          // the secret last opponent steps into the light
       spring: { level: 1.26, v: [noise(.04, .5, { bp: 1900, q: .9 }), { w: 'triangle', f: [260, 520], d: .1, g: .4, a: .004 }].concat(at(.09, [{ w: 'triangle', f: [440, 330], d: .08, g: .22, a: .004 }]), wood(620, .05, .3)), cents: 140, db: 1.5 },
       hit: { level: 1.44, v: [noise(.05, 1, { bp: 1300, q: .7 }), { w: 'triangle', f: [380, 130], d: .12, g: .6, a: .002 }, noise(.012, .5, { hp: 2800 })], cents: 160, db: 1.5, room: 'cue' },
       bighit: { level: 0.81, v: [noise(.09, 1.1, { bp: [1700, 700], q: .7 }), { w: 'triangle', f: [440, 85], d: .28, g: .8, a: .002 }, { w: 'sine', f: [170, 60], d: .3, g: .7, a: .002 }, noise(.02, .8, { hp: 2400 })].concat(at(.07, [noise(.16, .5, { bp: [2600, 900], q: .8, a: .01 })])), cents: 80, db: 1, room: 'cue' },
@@ -479,7 +492,7 @@ const PokemonRollGame = (() => {
     }),
     soundFor(before, after, mv) {
       const t = mv.move === 'act' ? mv.args.a.t : mv.move, r = after.g.res, over = r && !before.g.res && after.g.phase === 'result', badges = g => D.nodes.filter(n => n.gym && g.done[n.id]).length, out = [];
-      const one = { their: { name: 'spring', far: true, after: 380 }, place: 'spring', exchange: 'spring', matchslide: 'piece', pickup: 'draw', rearrange: 'draw', recall: 'draw', drawwild: 'draw', evolve: 'good', assign: 'piece', unassign: 'piece', take: 'good', copy: 'flip', swap: 'flip', gswap: 'flip' }[t]; if (one) out.push(one);
+      const one = { their: { name: 'spring', far: true, after: 380 }, place: 'spring', exchange: 'spring', matchslide: 'piece', pickup: 'draw', rearrange: 'draw', recall: 'draw', drawwild: 'draw', evolve: 'good', assign: 'piece', unassign: 'piece', copy: 'flip', swap: 'flip', gswap: 'flip' }[t]; if (one) out.push(one);
       if (over && !r.win) out.push({ name: 'miss', after: 200 }); if (over && r.win && badges(after.g) > badges(before.g)) out.push({ name: 'badge', after: 1000 });
       return out.length ? out : null;          // (dice are heard as they roll)
     },

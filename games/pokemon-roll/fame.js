@@ -64,14 +64,13 @@ const PokemonRollHall = (() => {
   /* what your wins tell. runs: as they were written down, oldest first; C: the cards; starters: data.js. Every win gets its number for good: the first is No. 1.
      -> { list: [win, …] (each with its no and only the cards that still exist), fastest: { level: win }, loyal: [{ id, sh, n }, …] most wins first, starters: { key: wins }, won: Set of dex numbers } */
   function facts(runs, C, starters) {
-    const list = (runs || []).slice().sort((a, b) => (a.t || 0) - (b.t || 0)).map((r, i) => Object.assign({}, r, { no: i + 1, ai: { medium: 'normal', hard: 'master' }[r.ai] || r.ai || 'normal', team: (r.team || []).filter(c => C[c.id]) })), fastest = {}, seen = new Map(), count = {};
+    const list = (runs || []).slice().sort((a, b) => (a.t || 0) - (b.t || 0)).map((r, i) => Object.assign({}, r, { no: i + 1, ai: { medium: 'normal', hard: 'master' }[r.ai] || r.ai || 'normal', team: (r.team || []).filter(c => C[c.id]) })), seen = new Map(), count = {};
     for (const s of starters) count[s.key] = 0;
     for (const r of list) {
-      if (!fastest[r.ai] || r.turns < fastest[r.ai].turns) fastest[r.ai] = r;
       const key = r.starter || (starters.find(s => r.team.some(c => s.levels.includes(c.id) || Object.values(s.evolve || {}).includes(c.id))) || {}).key; if (key in count) count[key]++;          // (a win from before the starter was written down: seen in its team)
       for (const dex of new Set(r.team.map(c => C[c.id].dex))) { const c = r.team.filter(c => C[c.id].dex === dex).sort((a, b) => C[b.id].level - C[a.id].level)[0], was = seen.get(dex); seen.set(dex, { id: c.id, sh: c.sh || (was && was.sh) ? 1 : 0, n: was ? was.n + 1 : 1, last: r.no }); }
     }
-    return { list, fastest, loyal: [...seen.values()].sort((a, b) => b.n - a.n || b.last - a.last || C[b.id].level - C[a.id].level), starters: count, won: new Set(seen.keys()) };
+    return { list, loyal: [...seen.values()].sort((a, b) => b.n - a.n || b.last - a.last || C[b.id].level - C[a.id].level), starters: count, won: new Set(seen.keys()) };
   }
   return { plan, paint, badge: (id, got) => p => badge(p, id, 0, 0, got), flame, facts, ball: p => p.stamp(BALL, BALLC, 0, 0) };
 })();

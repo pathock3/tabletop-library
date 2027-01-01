@@ -1,5 +1,10 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Jan 1):** an ability that says "may" is now your choice. Alakazam, Rhyhorn, Rhydon and Jynx ask you first. Touch Porygon's or Victreebel's ability to use it.
+- **Pokémon Roll! (Patrick, Jan 1):** in new games, no trainer has a copy of a card you already own. Agatha often did.
+- **Pokémon Roll! (Patrick, Jan 1):** catching a Pokémon plays the catch fanfare from Red and Blue. After Lance, a page tells you that his legendary is in the wild and where. The three secret last opponents have a proper entrance.
+- **Pokémon Roll! (Patrick, Jan 1):** in the Hall of Fame, secret trainers you have not met are a ?. Your wins page shows the Pokémon you have caught the most times and the starters you have won with, and its text no longer overlaps.
+- **Pokémon Roll! (Patrick, Jan 1):** with a mouse, you can drag a die off a Pokémon again, however slowly you press.
 - **Pokémon Roll! (Patrick, Jan 1):** ten platinum achievements, the same as the gold ones but on Hard. Gold now asks for Normal or Hard. The whole game has to be played at that level or above, so Settings tells you before you go lower. Achievements you have stay yours. Changing the level no longer makes the map roll out again.
 - **Shadow Academy (Jan 1):** with two people at one screen, a drawing error while the screen was passed on is gone.
 - **Pokémon Roll! (Patrick, Jan 1):** a new Hall of Fame, a room like the one behind the Champion in Red and Blue. Become Champion and Professor Oak walks you in, your Poké Balls drop into the machine, and each Pokémon on your team has its moment. Tap the machine for your wins, each with its own number, the badge case for your fewest turns, and the statue for your most faithful Pokémon. Every earlier win is in it.

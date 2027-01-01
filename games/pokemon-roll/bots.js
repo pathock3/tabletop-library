@@ -253,6 +253,17 @@ const Bots = (() => {
   }
 
   // ---- the player's side, for the tests and the "play it for me" runs: the same thinking, from the hero's seat
+  const bestRoll = (b, ids) => ids.map(id => E.U(b, id)).sort((p, q) => E.preview(b, q, q.lastDie, [q.lastDie]).value - E.preview(b, p, p.lastDie, [p.lastDie]).value)[0].uid;
+  // what the player may still switch on once the dice are out: Victreebel's +3, Porygon's element (the one the enemy across is weak to)
+  function unused(b) {
+    const mv = u => { const a = b.asg[0][u.uid], m = a && E.chosenMove(b, u, a.dice.map(i => b.dice[0][i])); return !!m && !m.sp && !!m.mv && m.mv.clauses.some(c => c.some(e => e.k === 'a')); }, us = E.living(b, 0).filter(u => !u.skip);
+    for (const u of us) {
+      if (E.tags(u).some(t => t.t === 'onceA') && !E.onceOn(b, u) && !u.onceUsed && mv(u)) return { t: 'once', uid: u.uid };
+      if (!E.canRetype(b, u) || (u.retype && u.retype.r === b.round)) continue;
+      for (const z of us) { const c = b.cols[E.colIdx(b, z.uid)], w = z !== u && mv(z) && c[1] != null ? C[E.U(b, c[1]).id].weak : ''; if (w && Object.keys(E.D.elements).some(k => k.toLowerCase() === w.toLowerCase())) return { t: 'retype', uid: u.uid, tgt: z.uid, el: w.toLowerCase() }; }
+    }
+    return null;
+  }
   function heroStep(s, level) {
     level = level || 'master';
     const b = s.battle;
@@ -291,10 +302,10 @@ const Bots = (() => {
         const list = assignment(s, 0, level);
         return { t: '_heroAssign', list };
       }
-      return { t: 'go2' };
+      return unused(b) || { t: 'go2' };
     }
-    if (b.stage === 'resolving') return b.ask ? (b.ask.kind === 'yn' ? { t: 'decide', yes: true } : b.ask.kind === 'alloc' ? { t: 'alloc', auto: true } : (() => { const ch = E.autoChoice(b); return Array.isArray(ch) ? { t: 'choose', tgts: ch } : { t: 'choose', tgt: ch }; })()) : null;
-    if (b.stage === 'resolved') { const k = E.hauntAsk(b); return k ? { t: 'haunt', uid: k.opts[0] } : { t: 'next' }; }
+    if (b.stage === 'resolving') return b.ask ? (b.ask.kind === 'yn' ? { t: 'decide', yes: true } : b.ask.kind === 'may' && E.autoChoice(b) == null ? { t: 'decide', yes: false } : b.ask.kind === 'alloc' ? { t: 'alloc', auto: true } : (() => { const ch = E.autoChoice(b); return Array.isArray(ch) ? { t: 'choose', tgts: ch } : { t: 'choose', tgt: ch }; })()) : null;
+    if (b.stage === 'resolved') { const k = E.hauntAsk(b); const ice = E.iceAsk(b); return k ? { t: 'haunt', uid: k.opts[0] } : ice ? { t: 'ice', uid: bestRoll(b, ice.opts) } : { t: 'next' }; }
     return null;
   }
   // apply a bot-decided action to the state (a convenience for tests and the player's "auto" button)
