@@ -24,13 +24,14 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - **What kind of game comes first** (who plays, the board, the length), then sides or factions; online each player chooses their own (December 27, 2026).
 - **Who plays is chosen at New game** (the computer, one iPad, **Play online**); what can join a game that is going, like somebody watching, is in its menu (December 27, 2026).
 - **Every win is celebrated**, big (the engine's party); a loss to the computer stays calm (December 27, 2026).
-- **While one finger holds a card or die, a second one slides the table** (December 29, 2026; the engine does it).
+- **While one finger holds a card or die, a second one slides the table** (December 29, 2026).
+- **A tap skips an animation**, in every game (January 1, 2027), but never what is to be read.
 - **Nothing on the screen gives away what an animation is about to show** (a ball crossed out before its Pokémon falls; December 29, 2026).
 - **Cards can be dragged** where they can be tapped, and never lie see-through over other cards (December 27, 2026).
-- **Use the whole screen.** No dead space, no big empty margins. If there is a gap, grow the content into it.
-- Don't shrink things to make room for a button. Put the button inside the row or area it belongs to.
+- **Use the whole screen.** No dead space, no big empty margins.
+- Don't shrink things to make room for a button. Put it in the row it belongs to.
 - Matching things match in size (draw and discard pile; a card in a row and the same card elsewhere).
-- Keep clear of the status bar, which overlaps the top edge. The page is locked: no scrolling or rubber-banding. Help scrolls inside its panel, and the shelf may scroll.
+- Keep clear of the status bar, which overlaps the top edge. The page is locked: no scrolling or rubber-banding. Help and the shelf may scroll.
 - **Cards with text are big**: name, rules and numbers readable at arm's length. Important numbers big and central, small labels in the corners.
 - Cards say what they do in words. No obscure symbols, no flags or icons that raise questions.
 - Buttons are at least 44 points; ones used all the time (menu, End turn, Roll) are bigger. The main action sits next to what it acts on, such as right above the die.

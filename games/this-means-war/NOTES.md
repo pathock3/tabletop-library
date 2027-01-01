@@ -126,3 +126,7 @@ Its world: boots, drums and canvas, in single hits. The computer's moves come fr
 | Mega Evolution | Pokémon: Gengar defeats a card after Mega Evolving | 1 in 5 |
 
 The signature moves count against any computer, won or lost; a faction that joins can get one of its own (`move` and `watch` in `achievements.js`). How: `spec/achievements.md`.
+
+## A tap skips animations
+
+- **A tap skips what still moves** (Patrick, January 1, 2027, of every game), and a tap on the board while your rival plays brings their next move (`t.urge`), unless it is on a unit of yours, which it shows.

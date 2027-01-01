@@ -371,6 +371,18 @@ test('table layouts: a touch never waits (rush): what goes on by itself is there
     step = 1; T.redraw(); const menu = button(p, /☰/) || $('.t-menubtn'); down(menu); tap(p, menu); assert.ok($('.t-shade'), 'the touch still does what it was on'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
+test('table layouts: every game skips what moves (rush), but for the ones that say why not; a touch on nothing brings on a computer player that is thinking, one move at a time', { skip }, async () => {
+  for (const id of GAMES) { const r = (world(id).G.table || {}).rush; assert.notEqual(r, false, id); if (r && r.when) assert.ok(['dig-dig-boom', 'thrift-shop'].includes(id), id + ': say in the guide why a touch waits there'); }
+  const p = await page('blockzilla', {}), down = el => el.dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+  try {
+    const S = p.w.GAME.table, was = S.screen; let T = null; S.screen = t => { T = t; return was(t); };
+    tap(p, button(p, /^Campaign/)); await later(60); tap(p, button(p, /Nibbles/)); await later(900); assert.ok(T && T.view, 'a game is on');
+    const turn = () => T.frame.moves.length > 0, root = p.d.querySelector('.is-table'); for (let k = 0; k < 40 && !turn(); k++) await later(100);
+    const pieces = () => Object.keys(T.view.on || {}).length; assert.ok(turn(), 'yours'); while (turn()) T.play(T.frame.moves[0]);
+    for (let k = 0; k < 6 && !turn() && !T.ending; k++) { const had = pieces(); down(root); tap(p, root); assert.ok(pieces() <= had + 1, 'one move for a touch'); await later(5); } assert.ok(turn() || T.ending, 'the computer has moved without its wait');
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
 test('table layouts: a card that turns over on its way in (enter.back) has two sides of the same size, half a turn apart, and neither shows through', { skip }, async () => {
   const p = await page('pokemon-roll', {});
   try {

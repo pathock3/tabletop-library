@@ -313,6 +313,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
       return [t.stage(on(t), { key: 'stage' }), t.H > t.W && !sideways ? t.row([t.text('Thrift Shop is built for a sideways iPad.'), t.button('Carry on', { look: 'btn sm', run: () => { sideways = true; } })], 'rotate') : null];
     },
     // a touch on nothing lets go of the card picked for the outfit
+    rush: { when: t => !!t.view.g && t.view.g.phase !== 'thrift' },          // (the scramble is a race: nothing in it waits, and what the others do is there to be seen)
     nothing: t => { if (['build', 'swap'].includes(t.view.g && t.view.g.phase) && t.picks('wear').length) t.unpick(); },
     settings: rows,
     resets: [{ id: 'game' }, { id: 'choices', note: 'The numbers for the next game, and Debug', keys: ['look-settings'] }],

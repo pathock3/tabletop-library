@@ -692,11 +692,11 @@ const DigDigBoomTable = (() => {
   const waiting = x => { const { S } = x; return !!(S.menu || S.help || S.ffNote || busted(x).length || S.tip || peekOpen(x) || finalUnread(x)); };
   function cueFor(x) {
     const { S, t } = x, a = S.anim, busy = S.menu || S.help || S.say || S.lbHelp || (S.tip && x.panel === 'board') || t.v.menu;
-    if (x.panel === 'prep' && tallying(x)) { const n = tallyOf(x), after = { 0: [1, 1100], 1: [2, 900], 2: [4, 900], 4: [5, 1900], 5: [6, 1300] }[n]; return { key: x.key('tally' + x.run.round + '-' + n), ms: after[1], run: () => { const q = x.t.v.s[x.i].tally; if (q && q.stage === n) q.stage = after[0]; } }; }
+    if (x.panel === 'prep' && tallying(x)) { const n = tallyOf(x), after = { 0: [1, 1100], 1: [2, 900], 2: [4, 900], 4: [5, 1900], 5: [6, 1300] }[n]; return { key: x.key('tally' + x.run.round + '-' + n), waits: true, ms: after[1], run: () => { const q = x.t.v.s[x.i].tally; if (q && q.stage === n) q.stage = after[0]; } }; }
     if (!a || busy || (x.panel !== 'board' && x.panel !== 'done')) return null;
     const an = animOf(x, a), last = an.events[an.k - 1]; if (an.k >= an.events.length) return null;
     const beat = a.fast ? 120 : 480, ms = an.k === 0 ? (a.first ? beat * 2 : beat) : last && last.k !== 'move' ? beat * 2.6 : beat;          // (a bank or a BOOM! stays for a moment)
-    return { key: x.key('replay' + a.round + '-' + an.k + (a.fast ? 'f' : '')), ms, run: t => { const S = t.v.s[x.i], a = S.anim; if (!a) return; const e = an.events[an.k]; if (e && e.id !== x.run.me && !a.fast) t.sound({ boom: 'boom', bank: 'bank' }[e.k] || 'piece', { far: true }); S.anim = Object.assign({}, a, { k: Math.min(a.k, an.events.length) + 1 }); } };          // (the others' Digs, from across the table)
+    return { key: x.key('replay' + a.round + '-' + an.k + (a.fast ? 'f' : '')), waits: true, ms, run: t => { const S = t.v.s[x.i], a = S.anim; if (!a) return; const e = an.events[an.k]; if (e && e.id !== x.run.me && !a.fast) t.sound({ boom: 'boom', bank: 'bank' }[e.k] || 'piece', { far: true }); S.anim = Object.assign({}, a, { k: Math.min(a.k, an.events.length) + 1 }); } };          // (the others' Digs, from across the table)
   }
   const placeOf = x => ({ dig: 'dig', prep: x.panel === 'prep' && prepNow(x).step === 'kit' ? 'kit' : 'pack', board: 'board', done: 'done', menu: 'menu', mode: 'mode', duelnames: 'duelnames', setup: 'setup' }[x.panel] || null);
   const NS = 'look-ddb.', best = t => {          // the finished game with the highest final score is kept, with its whole Leaderboard, so you can look at each round and watch it again
@@ -713,6 +713,8 @@ const DigDigBoomTable = (() => {
     after: (t, mv, before) => follow(t, before), fresh: (t, before) => follow(t, before), drawn: best, errors: () => '',
     paused: t => !!t.view && !!t.view.old && (t.v.menu || here(t).some(i => waiting(seat(t, i)))),
     motion: { ms: t => (t.v.s.some(S => S.anim && S.anim.fast) ? 75 : 300), easing: 'cubic-bezier(.4,.1,.3,1)', above: 5, only: (piece, t) => t.v.s.some(S => S.anim) && /^(disc|chip)/.test(piece) },
+    // a tap skips what still moves, a pack that is torn open too; not with two at one iPad, where the other one may be watching it. The sums after a Dig and the Leaderboard have their own way to skip (waits)
+    rush: { when: t => here(t).length < 2, also: '.flypack, .tpack, .tpack *, .tear *, .pcard.deal, .flipcard, .tcard.arrive, .pop, .landing, .sweepcard' },
     // one table, everything in its own spot (Patrick, 2026-12-27): left to right the Booster Packs, your Starter Kit, your Mine, the Leaderboard; the next round sweeps all the way back left.
     // The main menu and the end are the table from above; on the main menu New game is to the right, More to the left, Playtest beyond it
     camera: { places: { pack: { x: 0, y: 0, name: 'Booster Packs' }, kit: { x: 1, y: 0, name: 'Starter Kit' }, dig: { x: 2, y: 0, name: 'Mine' }, board: { x: 3, y: 0, name: 'Leaderboard' }, done: { x: 0, y: -1 }, menu: { x: 0, y: -2 }, mode: { x: 1, y: -2 }, duelnames: { x: 2, y: -2 }, setup: { x: -2, y: -2 } }, above: true,

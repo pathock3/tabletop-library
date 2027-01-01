@@ -71,13 +71,14 @@ const MemorizePiTable = (() => {
     cue(t) {
       const s = t.view.s, colours = D.rows.map(r => r.c);
       const all = [{ kind: 'wave', each: 16, times: 2 }, { kind: 'confetti', n: 140, ms: D.party.all, colours }];
-      if (s.mode === 'row' && E.allCleared(s)) return { key: 'rows', ms: D.party.all, sound: 'fanfare', fx: all, do: 'home' };
+      if (s.mode === 'row' && E.allCleared(s)) return { key: 'rows', waits: true, ms: D.party.all, sound: 'fanfare', fx: all, do: 'home' };
       if (s.phase === 'cleared') return Object.assign({ key: 'row ' + s.row, ms: D.party.row, sound: 'win', fx: [{ kind: 'wave' }, { kind: 'confetti', n: 36, ms: D.party.row, colours }] }, s.row + 1 < E.ROWS ? { move: { move: 'next', args: {} } } : { do: 'home' });
-      if (s.phase === 'party') return { key: 'all', ms: D.party.all, sound: 'fanfare', fx: all, move: { move: 'finish', args: {} } };
+      if (s.phase === 'party') return { key: 'all', waits: true, ms: D.party.all, sound: 'fanfare', fx: all, move: { move: 'finish', args: {} } };
       if (newBest(s) && s.result < E.ALL) return { key: 'best', sound: 'good', fx: [{ kind: 'confetti', n: 60, ms: D.party.best, colours }] };          // (100 has had its own)
       return null;
     },
     drawn(t) { if (!t.front && JSON.stringify(t.keep('progress', null)) !== JSON.stringify(t.view.s.progress)) t.save(NAME, t.view.s.progress); },
+    rush: { moves: true },          // (a tap brings the next row at once; the big parties are left whole)
     motion: { ms: 380, enter: 'right' },          // (a row opens from its place on the grid; the next row slides in)
     tips: false, frontMove: false, end: false,
     settings: [],

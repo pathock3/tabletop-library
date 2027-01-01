@@ -98,6 +98,7 @@
       if (!this.paused) this.arm();
     }
     arm() { const p = this.pending; if (!p) return; this.timer = setTimeout(() => { this.timer = null; const f = this.pending && this.pending.fn; this.pending = null; if (f) f(); }, p.ms); }
+    now() { if (!this.timer || this.paused) return false; clearTimeout(this.timer); this.timer = null; const f = this.pending && this.pending.fn; this.pending = null; if (f) f(); return true; }          // (no more thinking)
     pause() { this.paused = true; if (this.timer) { clearTimeout(this.timer); this.timer = null; } }
     resume() { this.paused = false; if (this.pending && !this.timer) this.arm(); }
     cancel() { if (this.timer) clearTimeout(this.timer); this.timer = null; this.pending = null; }

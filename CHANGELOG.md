@@ -1,5 +1,7 @@
 # Changelog
 
+- **Every game: a tap skips the animation (Patrick, Jan 1).** Cards, dice, pieces and screens that are still moving are there at once. While a computer player thinks, tap an empty spot and it makes its next move. Results you need to read still wait, and so does a race by the clock.
+- **Shadow Academy: the empty spaces no longer flicker** each time something happens.
 - **Pokémon Roll!: a tap skips the animation (Patrick, Jan 1).** Cards being drawn, dealt or placed, dice, the map: tap and it is there, and the tap still does what you meant. What is there to be read still waits for you.
 - **Pokémon Roll!: no more white patches behind moving Pokémon (Patrick, Jan 1).** Victreebel and 60 others had some in the Hall of Fame and the Pokédex.
 - **Pokémon Roll!: the achievement for every shiny asks for Tyranitar too (Patrick, Jan 1).**

@@ -81,7 +81,7 @@ const ThisMeansWarTable = (() => {
     const here = askedHere(v); if (here) { if (here.hexes.includes(k)) play({ type: 'answer', choice: here.choice ? here.choice(k, unit) : k }); return; }
     if (s.step === 'battle') { if (t.v.retreating && mine && v.battle.retreat.includes(k)) play({ type: 'retreat', to: k }); return; }
     if (own && sel && sel.unit === u.id) { t.set({ sel: null }); return; }          // (the same unit again: never mind)
-    if (s.step !== 'play' || !mine) { pick(); return; }          // look inside any of your units, any time
+    if (s.step !== 'play' || !mine) { if (!own) t.urge(); pick(); return; }          // look inside any of your units, any time
     if (sel && sel.cards) { const cn = E.hexCastle[k]; if (cn && s.castles[cn].owner === me && v.supply.includes(cn) && sel.cards.length) play({ type: 'deploy', cards: sel.cards, castle: cn }); else t.set({ sel: null }); return; }
     const from = sel && sel.unit && v.units.find(x => x.id === sel.unit);
     if (from && !from.acted && [E.reachable, E.tunnelTo, E.flyTo].some(f => f(v, from).includes(k))) { play({ type: 'move', unit: from.id, to: k }); return; }

@@ -95,7 +95,7 @@
     const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: () => openMenu() });
     // the table is the engine's (tabletop.js), in its own layout or in the game's (G.table, scene.js). OWN: what that layout says about itself.
     const Table = TL.tabletop, OWN = G.table || null;
-    const ownOpts = () => (OWN ? { busy: () => shell.busy(), onMenu: id => openMenu(typeof id === 'string' ? id : undefined), onSettings: () => openSettings(), onHurry: () => hurry(), onRelease: () => tick(), onAgain: a => newGame(players(), { options: (splitOn() && a && a.options) || (save && save.opts && save.opts.options), level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat) } : {});
+    const ownOpts = () => (OWN ? { busy: () => shell.busy(), onMenu: id => openMenu(typeof id === 'string' ? id : undefined), onSettings: () => openSettings(), onHurry: () => hurry(), onUrge: () => urge(), onRelease: () => tick(), onAgain: a => newGame(players(), { options: (splitOn() && a && a.options) || (save && save.opts && save.opts.options), level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat) } : {});
     // a move made at once, its answer straight back (a game's own screen that goes on with what the move did: api.play)
     function playNow(mv, from) {
       if (!state || !mayMove() || coverFor !== null || screen !== 'table') return { ok: false, error: 'not now' };
@@ -388,6 +388,12 @@
         if (save.steps) { save.steps.push({ seat: first, move: TL.recordMove(mv) }); save.log.push(logLine(mv, first, before, state, r.out)); }
       }
       write(true); after(); goals();
+    }
+    // a tap on nothing while only computer players have something to do: the one that is thinking moves now
+    function urge() {
+      if (screen !== 'table' || passive || !state || G.realtime || coverFor !== null || shell.busy()) return;
+      const act = TL.active(G, state); if (act.some(i => !players()[i] || players()[i].kind !== 'bot')) return;
+      for (const i of act) if (drivers[i] && drivers[i].now()) return;
     }
     // ---- time ----
     let clock = null, lastT = 0;

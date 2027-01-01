@@ -1037,7 +1037,7 @@ const PokemonRollTable = (() => {
       if (S.wait && !t.v.returning && !t.v.slide) rollAll(t); else if (S.next && !t.tip) act(t, { t: 'next' });
     },
     // a tap skips what still moves, so that nobody waits (Patrick, January 1, 2027). Kept: what a card did to another as it came, for that is told only there
-    rush: { keeps: k => /^(in|did|burst|land)-/.test(k) },
+    rush: { moves: true, alone: true, keeps: k => /^(in|did|burst|land)-/.test(k) },
     roll: { ms: 500, throws: t => ({ quick: true, keys: t.v.thrown ? t.v.thrown.map(i => 'die' + i) : undefined }), when: mv => mv.move === 'act' && (mv.args.a.t === 'rollseen' || mv.args.a.t === 'reroll') },
     landed(t, mv) { if (mv.move === 'act' && mv.args.a.t === 'rollseen') t.v.due = 'dice'; },
     after(t, mv, before) {

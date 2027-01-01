@@ -242,3 +242,7 @@ One gold, **The Crown is yours**: win a game against the AI opponents, of whom o
 | Back from the boom (extra) | BOOM in two of the first three rounds, and still win | 1 in 50 |
 
 Which cards were used comes from the Dig's own log (an entry with `card`), so Undo takes them out again. In `achievements.js`; how: `spec/achievements.md`.
+
+## A tap skips animations
+
+- **A tap skips what still moves** (Patrick, January 1, 2027, of every game: "Apply tap to skip to all games, as relevant, smartly"): packs torn open, cards dealt, dice, the sweep between places. Settled by me: not with two at one iPad, where the other one may be watching it; the sums after a Dig and the Leaderboard keep their own ways to skip (a tap, Fast forward).

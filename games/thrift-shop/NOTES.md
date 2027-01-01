@@ -102,3 +102,7 @@ Two about winning, **Looking good** (gold) and **Best dressed** (platinum, a win
 | Social butterfly | score on an Invite of all seven kinds, over all games against the computer | School 9 in 10 games, Work 1 in 4, the others between |
 
 In `achievements.js`; how: `spec/achievements.md`.
+
+## A tap skips animations
+
+- **A tap skips what still moves** (Patrick, January 1, 2027, of every game), but not in the scramble, settled by me: nothing in it waits for you, and what the others take and put back is there to be seen.
