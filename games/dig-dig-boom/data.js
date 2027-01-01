@@ -221,7 +221,7 @@ const DDB = {
     startingDeck: 'Starting',                            // the Deck column value for the Mine's cards and the Pet
     survivedGems: 1, geodeGems: 1,
     beyond: { firstDamage: 8, maxDamage: 99, gems: 0 },  // the gauntlet, after all 9 Monsters of the Mine: 8, then +1 for each Monster, worth no Loot (v2.7.1)
-    endless: { cards: 40, gauntlet: 40 },               // the last round, where nobody can bank: a Dig ends, with its number kept, after this many cards in a row with no Monster (Patrick, Dec 12), or this many Gauntlet Monsters (Claude's overnight review, Dec 31, 2026: two Mines that nothing can beat raced for ever)
+    endless: { cards: 40 },                              // the last round, where nobody can bank: a Dig ends, with its number kept, after this many cards in a row with no Monster (Patrick, Dec 12)
     kitSizes: [1, 2, 2, 3, 3],                           // Round tracker: Starter Kit cards per round (owner)
     pledges: false,                                      // owner: the app has no pledging; your live marker simply follows every Monster you survive (the engine still knows pledges)
     soloKit: 3,                                          // Starter Kit size offered in the solo prototype (the round tracker's round 1 is 1)                              // Round tracker: Starter Kit cards per round (testing)

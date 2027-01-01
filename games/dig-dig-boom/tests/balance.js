@@ -14,7 +14,7 @@ module.exports = {
       const clock = ids.map(() => 0), dig = i => m.runs[ids[i]].dig;
       for (let n = 0; ; n++) {
         const live = ids.map((_, i) => i).filter(i => !dig(i).over).sort((a, b) => clock[a] - clock[b]); if (!live.length) break;
-        if (n > 20000) return null;
+        if (n > 3000) return null;          // (two players whom nothing can beat: the tool gives up and says so; the game has no such limit)
         let moved = false;
         for (const i of live) {
           const run = m.runs[ids[i]]; clock[i] += speed[lineup[i]];

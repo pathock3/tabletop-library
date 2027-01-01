@@ -436,12 +436,11 @@ const Dig = (() => {
     if (!can(st).dig) return false;
     // (a fix: in the last round nobody can bank, so a Mine that only goes round in a loop, such as a lone Boomerang or Echo with Rewind Tape,
     //  would never reach a Monster and the round could never end. After R.endless.cards cards in a row with no Monster, the Dig ends and keeps its number.
-    //  So does one that has beaten R.endless.gauntlet Gauntlet Monsters: two players whose Mines nothing can beat would overtake each other for ever. The first to get there holds the better spot.)
+    //  There is no limit on Gauntlet Monsters (Patrick, January 1, 2027).)
     if (st.board && st.board.final) {
       const fl = st.flags;
       if (fl.loopMon !== st.monstersDug || fl.loopAt === undefined) { fl.loopMon = st.monstersDug; fl.loopAt = st.digs; }
-      const endless = st.digs - fl.loopAt >= R.endless.cards ? 'loop' : !st.mine.length && st.beyond >= R.endless.gauntlet ? 'gauntlet' : null;
-      if (endless) { const s = score(st); st.over = { kind: 'bank', looped: endless, ...s, seq: ++overSeq }; log(st, 'sys', `${endless === 'loop' ? 'Your Mine only goes round in a loop' : `You have beaten ${st.beyond} Gauntlet Monsters`}, so your Dig ends here: you keep ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true; }
+      if (st.digs - fl.loopAt >= R.endless.cards) { const s = score(st); st.over = { kind: 'bank', looped: true, ...s, seq: ++overSeq }; log(st, 'sys', `Your Mine only goes round in a loop, so your Dig ends here: you keep ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true; }
     }
     st.digs++; st.hit = null; delete st.idle;
     st.flags.lastOutcome = undefined; let c = st.mine.shift(); st.known = Math.max(0, st.known - 1);
@@ -997,6 +996,12 @@ const Dig = (() => {
     if (st.fight || st.over) return false;
     const s = score(st); st.over = { kind: 'bank', held: true, ...s, seq: ++overSeq }; log(st, 'sys', `You won: you stand with ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true;
   }
+  // The computer players' last resort (Match.settle): a Dig that would go on for ever stops between two Monsters, and keeps its number.
+  function halt(st) {
+    if (st.over || !(st.board && st.board.final)) return false;
+    st.fight = null; st.pending = null;
+    const s = score(st); st.over = { kind: 'bank', halted: true, ...s, seq: ++overSeq }; log(st, 'sys', `This Dig stops with ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true;
+  }
   function can(st) {
     const f = st.fight, idle = !st.over && !f && !st.pending;
     return {
@@ -1032,5 +1037,5 @@ const Dig = (() => {
     return true;
   }
   const autoFace = autoBattle;
-  return { immediates, save, load, compile, supported, parseEffects, parseOngoing, parseConsumable, start, clone, can, pledge, canPledge, dig, chooseDug, roll, reroll, rerollNow, planGrit, spendGrit, gritUseful, defeatReady, useDefeat, useAllDefeat, gritLeft, gritAfterCost, eligible, trigger, triggerFully, triggerAll, unmetFor, face, autoFace, autoBattle, usable, useConsumable, actions, useAction, mayUse, planBoost: st => (st.fight ? planBoost(st, st.fight) : 0), useMod, bank, chooseClone, cloneTargets, peekBonus, maxNextDamage, dynamic, hold, score, result, makeRng, shuffle, flag, previewDamage, isNumbered, refreshPet };
+  return { immediates, save, load, compile, supported, parseEffects, parseOngoing, parseConsumable, start, clone, can, pledge, canPledge, dig, chooseDug, roll, reroll, rerollNow, planGrit, spendGrit, gritUseful, defeatReady, useDefeat, useAllDefeat, gritLeft, gritAfterCost, eligible, trigger, triggerFully, triggerAll, unmetFor, face, autoFace, autoBattle, usable, useConsumable, actions, useAction, mayUse, planBoost: st => (st.fight ? planBoost(st, st.fight) : 0), useMod, bank, chooseClone, cloneTargets, peekBonus, maxNextDamage, dynamic, hold, halt, score, result, makeRng, shuffle, flag, previewDamage, isNumbered, refreshPet };
 })();
