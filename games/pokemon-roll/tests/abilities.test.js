@@ -72,11 +72,9 @@ const abilities = {
   'one extra column to the left': n => reaches(n, 0), 'one extra column to the right': n => reaches(n, 2),
   'keep that ally\'s ability active': n => { const f = field([n, 'Electrode', L], [L, DR, L]); f.me[1].hp = 1; f.round([1, 1, 1], [1, 4, 1]); assert.ok(E.hauntAsk(f.b)); assert.ok(f.do({ t: 'haunt', uid: f.me[1].uid }).ok); f.do({ t: 'next' }); if (f.b.stage === 'match') f.do({ t: 'matchpass', side: f.b.mt.side }); assert.equal(f.b.rr[0], 2, 'Electrode\u2019s reroll stays'); },
   'Whenever any card is KO\'d, it heals 2': n => { const f = field([n, L, L], [L, DR, DR]); f.me[0].hp = 1; f.me[1].hp = 1; f.me[2].hp = 1; f.round([2, 1, 1], [1, 4, 4]); assert.equal(f.me[0].hp, 5); },
-  'When it damages the card opposite, stun': n => { const f = field([n], [L]); f.round([4], [1]); assert.ok(f.foe[0].skipNext); const g = field([n], ['Tentacool']); g.me[0].hp = 60; g.round([3], [4]); assert.equal(g.lost(g.foe[0]), 0); assert.ok(!g.foe[0].skipNext, 'a blocked attack stuns nobody'); },
   'survives a KO with 1 health': n => { const f = field([n], [DR]); f.me[0].hp = 1; f.foe[0].hp = f.foe[0].max = 60; f.round([2], [4]); assert.equal(f.me[0].hp, 1); f.do({ t: 'next' }); f.me[0].hp = 1; f.round([3], [4]); assert.ok(f.me[0].ko); },
   'recoil for each side its attack finds no card': n => { const f = field([n, L], [L, L]).big(); f.me.concat(f.foe).forEach(u => { u.hp = u.max = 60; }); f.round([6, 1], [1, 1]); assert.equal(f.lost(f.me[0]), 1); const g = field([L, n, L], [L, L, L]); g.me[1].hp = 60; g.round([1, 6, 1], [1, 1, 1]); assert.equal(g.lost(g.me[1]), 0); },
   'Heals on it are doubled': n => { const f = field([n, 'Clefable'], [L, L]); f.me[0].hp = 1; f.me[0].max = 60; f.round([1, 3], [1, 1], { pick: f.me[0] }); assert.equal(f.me[0].hp, 7); },
-  'All of its attacks pierce': n => { const f = field([n], ['Metapod']); f.foe[0].hp = f.foe[0].max = 60; f.round([4], [6]); assert.equal(f.lost(f.foe[0]), 1); },
   'After each round, if the card opposite has more health': n => { const f = field([n], [L]); f.me[0].hp = 2; f.foe[0].hp = 7; const own = +(/recoil (\d)/.exec(E.CARDS[idOf(n)].moves[1]) || [0, 0])[1]; f.round([2], [1]); assert.equal(own, 0); assert.deepEqual([f.me[0].hp, f.foe[0].hp], [3, 6]); f.me[0].hp = 5; f.foe[0].hp = 5; f.do({ t: 'next' }); f.round([2], [1]); assert.deepEqual([f.me[0].hp, f.foe[0].hp], [5, 5]); },
   'you may swap that card with another enemy': n => { const f = field([n, L], ['Flareon', 'Geodude']); f.foe[0].hp = f.foe[0].max = 60; f.foe[1].hp = 2; f.round([4, 1], [2, 4]); assert.ok(f.did('rhySwap')); assert.equal(f.b.cols[0][1], f.foe[1].uid); },
   'its heals become attacks': n => { const c = E.CARDS[idOf(n)], face = c.moves.findIndex(m => /^\d+h/.test(m)) + 1, k = +/\d+/.exec(c.moves[face - 1])[0], f = field([n, null], [L, L]); f.foe.forEach(u => { u.hp = u.max = 60; }); f.round([face], [1, 1]); assert.equal(f.lost(f.foe[0]), k); assert.equal(f.lost(f.foe[1]), /<\^ or \^>/.test(c.ability) ? k : 0); const g = field([n, L], [L, L]); g.me[0].hp = 1; g.round([face, 1], [1, 1], { pick: g.me[0] }); assert.equal(g.lost(g.foe[0]), 0); assert.ok(g.me[0].hp > 1); },
@@ -133,6 +131,24 @@ test('a card with no ability: Articuno freezes by its attacks, and nobody can co
   const g = field(['Haunter', id], [L, DR]); g.me[1].hp = 1; g.round([2, 1], [1, 4]); assert.ok(g.me[1].ko); assert.ok(!E.hauntAsk(g.b), 'Haunter has nothing to keep');
   const h = field([L, L], ['Haunter', id]); h.foe[1].hp = 1; h.round([1, 4], [2, 1]); assert.ok(h.foe[1].ko); assert.ok(!h.foe[0].hauntUsed && !h.foe[0].ghost, 'nor has theirs: it waits for a fallen friend that has one');
   const d = field(['Ditto'], [id]); assert.ok(d.do({ t: 'copy', uid: d.me[0].uid, tgt: d.foe[0].uid }).ok); d.foe[0].hp = d.foe[0].max = 60; d.round([3], [1]); assert.equal(d.lost(d.foe[0]), 2); assert.deepEqual(d.b.fzAsk, [d.foe[0].uid]);
+});
+
+// Koffing, Drowzee, Hypno, Diglett and Dugtrio (Patrick, December 31, 2026: "Yes, do all those"): the same, pierce, stun and dodge stand on every attack
+test('Koffing pierces, Drowzee and Hypno stun, Diglett and Dugtrio dodge by their attacks, each of them, and have no ability', () => {
+  const big = l => l.filter(Boolean).forEach(u => { u.hp = u.max = 60; }), each = (n, go) => E.CARDS[idOf(n)].moves.forEach((m, i) => { if (/\d[ap]/.test(m)) go(i + 1, +/\d+/.exec(m)[0], m); });
+  for (const n of ['Koffing', 'Drowzee', 'Hypno', 'Diglett', 'Dugtrio']) { const c = E.CARDS[idOf(n)]; assert.equal(c.ability, '', n); assert.deepEqual(E.tagsOf(c), [], n); }
+  each('Koffing', (v, k) => { const f = field(['Koffing'], ['Metapod']); big(f.foe); f.round([v], [5]); assert.equal(f.lost(f.foe[0]), k, 'through 5 block, on a ' + v); });
+  for (const n of ['Drowzee', 'Hypno']) each(n, (v, k) => {
+    const f = field([n], [L]); big(f.foe); f.round([v], [1]); assert.ok(f.foe[0].skipNext && f.lost(f.foe[0]) >= k, n + ' on a ' + v); if (/drain/.test(E.CARDS[idOf(n)].moves[v - 1])) { const d = field([n], [L]); big(d.me.concat(d.foe)); d.me[0].hp = 10; d.round([v], [1]); assert.equal(d.me[0].hp, 10 + d.lost(d.foe[0]), 'and still drains'); }
+    const g = field([n], ['Kakuna']); big(g.me.concat(g.foe)); g.round([v], [6]); assert.equal(g.lost(g.foe[0]), 0); assert.ok(!g.foe[0].skipNext, 'a blocked attack stuns nobody');
+    const h = field([L, n, 'Doduo'], [L, L, L]); big(h.me.concat(h.foe)); h.round([1, v, 1], [1, 1, 1]); assert.deepEqual(h.foe.map(u => !!u.skipNext), [true, true, false], 'beside Doduo it reaches one more, and stuns that one too');
+  });
+  for (const n of ['Diglett', 'Dugtrio']) {
+    each(n, v => { const f = field([n, L], [DR, 'Pidgeot']); big(f.me.concat(f.foe)); f.round([v, 1], [4, 1]); assert.equal(f.lost(f.me[0]), 0, n + ' dodges on a ' + v); });
+    const two = field([L, n, L], [L, 'Hypno', 'Weezing']); big(two.me.concat(two.foe)); two.round([1, 6, 1], [1, 4, 6]); assert.equal(two.lost(two.me[1]), 5, 'the first misses, the second hits');
+    const no = field([n], [DR]); big(no.me.concat(no.foe)); no.round([1], [4]); assert.equal(no.lost(no.me[0]), 4, 'no attack, no dodge: 3 and its own recoil');
+    const r = field([n], ['Rapidash']); big(r.me.concat(r.foe)); r.round([6], [4]); assert.ok(r.lost(r.me[0]) > 0, 'Rapidash is faster');
+  }
 });
 
 // ---- the order Pokémon are put down in, and the order a team comes out in ----
