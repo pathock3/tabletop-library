@@ -4,16 +4,19 @@ Files: `engine/achievements.js` (which, and who has them), `engine/medals.js` (h
 
 ## Giving a game its own
 
-1. Write `achievements.js` in the game's folder: `TL.achievements.define('<id>', [ … ])`, each `{ id, tier, title, text, when }`. The game needs at least one gold and one platinum; one that can't be reached yet has `soon: true` instead of `when` (`TL.achievements.LATER` is that platinum one, until Patrick designs the game's own).
+1. Write `achievements.js` in the game's folder: `TL.achievements.define('<id>', [ … ])`, each `{ id, tier, title, text, when }`. The game needs at least one gold and one platinum; its `tier` is `gold`, `platinum` or `extra` (below); one that can't be reached yet has `soon: true` instead of `when` (`TL.achievements.LATER` is that platinum one, until Patrick designs the game's own).
 2. Load it in the game's `index.html` before `game.js`, and in `index.html` after `engine/achievements.js`. The library runs it without the rest of the game, so only a `when` may use the game's other files; a `before` may not (a test asks them all).
 3. `when(state, x)` is asked after every move, on the whole state. What a goal needs to know (never bombed, won in five turns) has to be in the state: add it there, and see `.claude/skills/change-game-rules/SKILL.md` about saves.
 4. **A win against Hard** is `TL.achievements.beatHard(x)`: you won, a Hard computer played, and none shares the win. A game that ends in its own rules (`isOver: () => false`) or keeps its computers there says who won and who is Hard: `beatHard(x, { winners, hard })`.
    A game whose level can change halfway keeps the lowest it has been on, and its level setting has `ask: value => TL.achievements.giveUp(id, tiers, to, from)`: the question before a level that ends the chance at something (Pokémon Roll!).
 5. **`end: true`** for what comes with the end of the game: its note then waits until the table says who won.
 6. **`before(store)`** when the device already keeps something that shows it was reached before the goal existed (a level beaten, a record): it is given as soon as the library opens, or on the game's main menu, and nobody does again what they have done. It reads only `store`.
+   **A goal that counts over all games** (so many Pokémon caught, a best time) has only a `before` and no `when`: it is then asked after every move and whenever the game writes something down, so one line finds the old and the new.
 7. Say in the game's `NOTES.md` what Patrick decided, and test each `when` (`tests/achievements.test.js` has them all).
 
-An `id` never changes. A goal that is dropped leaves its entry behind and holds nothing up. A goal that is added takes the box's colour from everyone who had it, until they reach that one too: add them together rather than one by one.
+An `id` never changes. A goal that is dropped leaves its entry behind and holds nothing up. A goal that is added takes the box's colour from everyone who had it, until they reach that one too: add them together rather than one by one. An extra one takes nothing from anybody.
+
+**Extra** (Patrick, January 1, 2027, of Pokémon Roll!: "additional achievements … that are not required for Gold or Platinum"): `tier: 'extra'`, in green, for what is fun to go after and is neither beating the game nor its full challenge. No box, neither goal of the library and no "new content" note looks at them, so a game gets more of them at any time. They are listed under Platinum with their own count, and a game without any shows nothing of them. They are the one place for goals that take very long or need luck.
 
 ## Which games have their own (December 31, 2026)
 
@@ -22,6 +25,7 @@ An `id` never changes. A goal that is dropped leaves its entry behind and holds 
 | One win against Hard | Blockzilla, Dig Dig BOOM! (its three opponents at once), Flip Wizard, GLADIATORS, Kingslayer (without Rules Lab changes), Mountaineering, OMG Babies!, One More… (its top level, The Dragon), Stackjack, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2 |
 | Steps of the game's own | Torn Treasure (5, the campaign's opponents), Pokémon Roll! (10: the gym leaders, the Elite Four, Champion), Advanced Counting (7, 2×2 to 5×5; 5×6 and 6×6 are platinum), Mini Roll & Writes (5, Hard beaten in each game) |
 | One | Memorize Pi (all ten rows) |
+| Extra ones besides | Pokémon Roll! (33: the Pokédex and fast wins; its `NOTES.md`) |
 | None yet, and no button for them | Shadow Academy, Triathlon (`define('<id>', [])`) |
 
 Platinum is a placeholder everywhere but in Advanced Counting.

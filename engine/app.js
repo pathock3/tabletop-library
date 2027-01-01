@@ -242,6 +242,9 @@
       const over = G.isOver(state), r = (over && G.result(state)) || {};
       medals.add(TL.achievements.check(G.id, state, { seats, over, result: r, winners: [].concat(r.winner !== undefined ? r.winner : r.winners || []), level: save.opts && save.opts.level, options: (save.opts && save.opts.options) || {}, players: players(), progress: C ? C.data : null }));
     }
+    // what counts over all games (a goal with only a `before`) is often written down by the table after the move, once its film is over: asked again then
+    let asking = false; const counts = !!medals && TL.achievements.counts(G.id);
+    if (counts && TL.watchStorage) TL.watchStorage(k => { if (asking || k.indexOf(store.prefix) !== 0) return; asking = true; setTimeout(() => { asking = false; if (state && screen === 'table') goals(); }, 50); });
     // what this profile had reached before there were achievements for it: told on the main menu
     function goalsBefore() { if (medals && !visiting()) medals.add(TL.achievements.before(G.id, store)); }
 

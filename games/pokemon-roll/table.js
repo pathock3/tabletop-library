@@ -89,8 +89,10 @@ const PokemonRollTable = (() => {
     done[k] = Object.assign({ turns, best, level, newBest: best == null || turns < best }, ms === null ? null : { ms, fast, newFast: fast == null || ms < fast }); save('recorded', done);
   }
 
+  // the fast wins this game can still get: their ids say how many turns or minutes (achievements.js)
+  const fastLeft = g => TL.achievements.list('pokemon-roll').map(q => /^(turns|time)-(\d+)$/.exec(q.id)).filter(m => m && (m[1] === 'turns' ? g.turn < +m[2] : watch.ms() !== null && watch.ms() < m[2] * 60000)).map(m => m[0]);
   // a lower level than this game has ever been on ends its chance at the achievements above it (Patrick, January 1, 2027): Settings asks first
-  function lowers(g, to) { const was = ORDER.indexOf(g.low || g.ai), is = ORDER.indexOf(to); return is < was ? TL.achievements.giveUp('pokemon-roll', [is < 1 ? 'gold' : '', was > 1 ? 'platinum' : ''].filter(Boolean), D.ai[to].label, D.ai[g.ai].label) : null; }
+  function lowers(g, to) { const was = ORDER.indexOf(g.low || g.ai), is = ORDER.indexOf(to); return is < was ? TL.achievements.giveUp('pokemon-roll', [is < 1 ? 'gold' : '', was > 1 ? 'platinum' : '', is < 1 ? { name: 'speedrun', goals: fastLeft(g) } : ''].filter(Boolean), D.ai[to].label, D.ai[g.ai].label) : null; }
 
   // ---------------- what a card says ----------------
   // the keywords, in plain words (tap a status on a card to read it)

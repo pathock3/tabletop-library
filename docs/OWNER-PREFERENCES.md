@@ -73,16 +73,16 @@ Read this before changing anything a player sees. It comes from feedback he has 
 
 December 31, 2026. How it is built: `spec/achievements.md`.
 
-- **Gold** is for beating the main game, **platinum** for "people who want to keep playing beyond beating the main game". No bronze or silver, and no set number in a game.
+- **Gold** is for beating the main game, **platinum** for "people who want to keep playing beyond beating the main game". No bronze or silver, and no set number in a game. **Extra** ones, where he asks for them, count for no box (January 1, 2027).
 - **Patrick designs them.** Until he has, a game has the two placeholders nobody can reach. Suggest, don't add. For gold he said yes to what is obvious: "Like completing the campaign. Or just beating the computer on hard difficulty one time."
 - **Several golds along the way are more fun** where a game has steps of its own: "have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Gold need not ask for everything (5×5 in Advanced Counting, which goes on to 7×7).
 - When several people play on one device and any of them reaches one, the account gets it.
-- Each can be reached alone. None is grinding or pure luck, and one that was reached is never taken away. A work in progress keeps the ones it has, and they work as anywhere: "if we've already been working on achievements for them, that's fine. Leave them. That's part of what we're working on" (December 31, 2026).
+- Each can be reached alone. None is grinding or pure luck (extra ones may be), and one that was reached is never taken away. A work in progress keeps the ones it has, and they work as anywhere: "if we've already been working on achievements for them, that's fine. Leave them. That's part of what we're working on" (December 31, 2026).
 - What somebody had already done counts as soon as the library opens, "so I don't have to open up every game to see which achievements I have" (December 31, 2026).
 - They add to the victory screen and never cover what matters on it: the win first, then the results, then the achievements.
-- **A box's colour is for the game as it is now**: "if more content is added …, and therefore the requirements for getting the gold box go up, then you lose the gold box until you re-earn it", and "Obviously, same for platinum" (December 31, 2026). The player hears of it: "you should be notified that new content has been added to the game and that you no longer have gold or whatever", in "one notification that informs you of all boxes that reduced their status".
+- **A box's colour is for the game as it is now**: "if more content is added …, then you lose the gold box until you re-earn it", "Obviously, same for platinum" (December 31, 2026). The player hears of it in "one notification that informs you of all boxes that reduced their status".
 - The box itself turns gold or platinum. Gold in every game and platinum in every game are goals too, shown from the start.
-- There is one badge for all of them, in gold or platinum. The app calls them achievements, never medals.
+- There is one badge for all of them, in gold or platinum, green for extra ones (Claude's choice). The app calls them achievements, never medals.
 
 ## Teaching
 
