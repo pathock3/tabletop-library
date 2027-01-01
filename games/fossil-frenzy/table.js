@@ -7,7 +7,7 @@
    ===================================================================== */
 const TornTreasureTable = (() => {
   const D = GAME_DATA, LV = D.campaign.levels, CH = TornTreasureCharacters, COLORS = ['#4f8cff', '#ff5a5f', '#3ecf8e', '#f5a524'], TIERS = D.theme.tiers, U = 34, R = U * .8;          // (U: a space of the board in its drawings; R: a tile on it)
-  const levelAt = id => LV.findIndex(l => l.id === id), charOf = i => CH[(LV[i] || {}).id] || null, lvName = i => (charOf(i) || LV[i] || {}).name || '', Cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s), tilesIn = l => l.tokens.reduce((n, x) => n + x.count, 0);
+  const levelAt = id => LV.findIndex(l => l.id === id), charOf = i => CH[(LV[i] || {}).id] || null, lvName = i => (charOf(i) || {}).name || '', Cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s), tilesIn = l => l.tokens.reduce((n, x) => n + x.count, 0);
   const tierOf = x => (x.gem ? 'gem' : TIERS.find(q => x.value <= q.upTo).id), campaign = v => v.campaign !== null && v.campaign !== undefined, f1 = n => n.toFixed(1), rad = d => d * Math.PI / 180;
 
   // ---------------- drawings (everything on the board is drawn around the middle of its space) ----------------
@@ -230,7 +230,7 @@ const TornTreasureTable = (() => {
       const p = g.players[i], cur = i === g.cur, last = p.sets.length - 1, sets = p.sets.map((x, n) => ({ x, n })).sort((a, b) => b.x.value - a.x.value || a.n - b.n);
       return t.col([t.row([t.box(null, 'dot'), name(t, i) + (isBot(t, i) ? ' 🤖' : '')], 'nm'), t.v.say && cur && t.v.waiting ? t.text(t.v.say, 'say') : null, t.count(p.points, { key: 'pts-' + i, look: 'pts', over: f && f.name === 'dig' ? D.anim.dig.count : 1, delay: f && f.name === 'dig' ? DIG.count : 0, label: p.points + ' points' }),
         t.row(sets.length ? sets.map(({ x, n }) => { const key = setKey(i, x), o = { key, look: ['setbtn', tierOf(x), act && i === who ? 'act' : '', f && f.name === 'match' && !f.settling && f.value.home === key ? 'landing' : '', lit && cur && n === last ? 'spot' : ''].filter(Boolean).join(' '), kids: [t.art('square', tierOf(x)), t.box(label(x), 'v')] };
-          return act && i === who ? t.button('', Object.assign(o, { label: `Dig this map (${x.gem ? 'gem map, ' : ''}${x.value})`, run: t => touchSet(t, n) })) : t.box(o.kids, o); }) : t.box(null, 'slot'), { look: 'sets', style: { '--n': Math.max(p.sets.length, 1) } }), act && i === who && sets.length ? t.text('Tap to dig', 'bankcap') : null],
+          return act && i === who ? t.button('', Object.assign(o, { label: `Dig this map (${x.gem ? 'gem map, ' : ''}${x.value})`, run: t => touchSet(t, n) })) : t.box(o.kids, o); }) : t.box(null, 'slot'), { look: 'sets', style: { '--n': Math.max(p.sets.length, 1) } }), act && i === who && sets.length ? t.text('Tap to dig', 'bankcap') : null, t.face(i, 'pic')],
       { look: cur ? 'chip cur' : 'chip', key: 'chip-' + i, style: { '--c': COLORS[i] } });
     });
   }
@@ -327,7 +327,9 @@ const TornTreasureTable = (() => {
       t.front ? null : t.button('How many tiles of each number?', { look: 'ghost', open: 'tiles', arg: 'help' }), t.fold('The fine print', t.page(print(t)), { look: 'fine' }), t.button('Close', { look: 'big', close: true })]); };
 
   // ---------------- the main menu, with the Campaign to its right, Pass & Play to its left and "a game in progress" below ----------------
-  const against = i => [{ kind: 'human', name: 'You' }, { kind: 'bot', level: i === 0 ? 'easy' : i === LV.length - 1 ? 'hard' : 'medium', name: Cap(lvName(i)) }];
+  const against = i => [{ kind: 'human', name: 'You' }, { kind: 'bot', level: LV[i].level, name: Cap(lvName(i)) }];
+  // an opponent's picture, at the table and on the card about them
+  const portrait = (t, who) => { const ch = charOf(who.index); return ch && t.box(ch.face, { look: 'face', style: { '--c': ch.colour } }); };
   const levels = t => (t.front.campaign && t.front.camp ? t.front.campaign.status(t.front.camp) : LV.map((l, i) => ({ id: l.id, state: i ? 'locked' : 'open' })));
   const back = t => t.button('‹ Torn Treasure', { look: 'back', set: { page: 'home' } }), signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '0');
   // Pass & Play as it is set up: the names, how many, the board
@@ -343,7 +345,7 @@ const TornTreasureTable = (() => {
       return [back(t), t.text(t.v.mode === 'campaign' ? 'Campaign' : 'Pass & Play', 'h1'), t.text(`You have a ${other}game in progress.`, 'sub'), t.button('Continue this game', { note: camp ? `${Cap(lvName(s.campaign))} · you ${s.players[0].points}, ${lvName(s.campaign)} ${s.players[1].points}` : `${s.players.map((p, i) => `${names[i]} ${p.points}`).join(' · ')} · ${s.cells.length} tiles`, look: 'mode resume', do: 'continue' }),
         t.button('Start a new game', { note: 'It replaces the game in progress.', look: 'mode', set: { page: t.v.mode } })]; };
     const opponents = () => { const next = L.findIndex(l => l.state === 'open'); return [back(t), t.row(t.text('Campaign', 'h1'), 'camp-head'), t.col(LV.map((l, i) => { const s = L[i].state, open = s !== 'locked', ch = charOf(i), tops = t.front.campaign ? t.front.campaign.tops('level:' + l.id) : [];
-      return t.button('', { look: ['lvl', open ? '' : 'locked', s === 'beaten' ? 'done' : '', i === next ? 'next' : ''].filter(Boolean).join(' '), key: 'level-' + i, go: open ? { players: against(i), level: l.id } : undefined, kids: [t.art('mini', i), t.col([t.text(Cap(lvName(i)), 'lv-name'), t.text(l.name + (ch ? ' · ' + ch.what : ''), 'lv-rank'), tops.length ? t.row(tops.map((x, n) => t.text(`**${n + 1}.** ${signed(x.diff)} *(${x.me}–${x.them})*`, 'lv-top')), 'lv-tops') : null], 'lv-text'), t.box(s === 'beaten' ? t.text('✓ Beaten', 'pill ok') : open ? null : t.text('🔒', { look: 'lockmsg', label: 'Locked' }), 'state')] }); }), 'levels'),
+      return t.button('', { look: ['lvl', open ? '' : 'locked', s === 'beaten' ? 'done' : '', i === next ? 'next' : ''].filter(Boolean).join(' '), key: 'level-' + i, go: open ? { players: against(i), level: l.id } : undefined, kids: [t.art('mini', i), t.col([t.text(Cap(lvName(i)), 'lv-name'), t.text(TL.rivals.name(l.level) + (ch ? ' · ' + ch.what : ''), 'lv-rank'), tops.length ? t.row(tops.map((x, n) => t.text(`**${n + 1}.** ${signed(x.diff)} *(${x.me}–${x.them})*`, 'lv-top')), 'lv-tops') : null], 'lv-text'), t.box(s === 'beaten' ? t.text('✓ Beaten', 'pill ok') : open ? null : t.text('🔒', { look: 'lockmsg', label: 'Locked' }), 'state')] }); }), 'levels'),
       beaten === LV.length ? t.text('🏆 You have beaten every opponent.', 'sub allbeaten') : null]; };
     const passing = () => { const p = pass(t), kept = t => t.save('passplay', p), to = (name, v) => ({ run: t => { p[name] = v; kept(t); } }), size = boardOf(p), big = LV[levelAt(size.level)];
       return [back(t), t.text('Pass & Play', 'h1'), t.text('Pass the device around the table.', 'sub'), t.text('Players', 'h2'), t.choice(p.n, Array.from({ length: D.players.max - D.players.min + 1 }, (_, n) => [n + D.players.min, String(n + D.players.min)]), n => to('n', n), SEG),
@@ -357,7 +359,7 @@ const TornTreasureTable = (() => {
 
   return {
     versus: { now: true, start: dealt },          // (Play online: a friend takes a seat, in the game as it is set up)
-    css: TornTreasureTheme, defs: DEFS, art, screen, front, sheets: { menu, tip, tiles, help }, tips: false, autoMoves: false, hints: 'look-',
+    css: TornTreasureTheme, defs: DEFS, art, screen, front, sheets: { menu, tip, tiles, help }, rivals: { art: portrait, look: 'who', shade: 'backdrop' }, tips: false, autoMoves: false, hints: 'look-',
     line: t => { const g = read(t.view); return [event(t, g), hint(t, g)]; },          // (the words above the board, for the tests)
     won: t => { if (!t.ending || !t.v.seen) return null; const g = read(t.view), o = outcome(t, g), W = (t.ending.result || g.v.result).winners; return { key: 'end', lost: !!o && !o.won, words: o ? (o.completed ? 'Campaign complete!' : 'You win!') : W.length > 1 ? 'A shared win!' : name(t, W[0]) + ' wins!', note: o && o.opened ? `${Cap(o.opened)} unlocked` : undefined }; },
     vars: () => ({ page: 'home', mode: 'campaign', card: false, waiting: false, waitKey: '', note: '', say: '', slips: [], what: null, tip: false, told: [], recall: [], filmed: -1, seen: false }),
