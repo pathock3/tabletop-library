@@ -21,7 +21,7 @@ Paths are from the repository's root. Work through the steps in order and keep t
 
 ## 1. Read the rules
 
-Patrick's document is the source. Where it is silent, follow rule 2 in the root `CLAUDE.md`: settle the small gaps and log them, ask about anything that changes how the game plays, all in one message. Read `docs/OWNER-PREFERENCES.md`. If the design is listed in `docs/ideas.md`, its row says what it needs.
+Patrick's document is the source. Where it is silent, follow rule 2 in the root `CLAUDE.md`: settle the small gaps and log them, ask about anything that changes how the game plays, all in one message. Read `docs/OWNER-PREFERENCES.md` and `docs/table-to-screen.md`. If the design is listed in `docs/ideas.md`, its row says what it needs.
 
 ## 2. Check the engine first
 
@@ -60,10 +60,10 @@ Then rename, in the new folder:
 
 - **One iPad:** what is private is hidden by `viewFor`, and the engine covers the screen between turns. **Online:** each device sees only its own seat; try both sides of anything private or simultaneous.
 
-- Computer players play to win, at every level: Easy sees less or slips more, but none spares a person a move that shows a problem in the rules (`CLAUDE.md`).
+- Computer players play to win, at every level: a lower one sees less or slips more, but none spares a person a move that shows a problem in the rules (`CLAUDE.md`).
 - `undoStops(before, after, usual)` says what Undo may not take back in Fair play (`spec/core.md`). Needed when the game keeps its cards, dice or computer players outside the engine's own modules.
-- `score(s, seat)` gives the engine's Medium and Hard something to aim for. That looks one move ahead, on a few guesses at what is hidden, so it suits games of choices. Push-your-luck and other games of odds need Medium and Hard of their own (`bots: { medium, hard }`; Easy may stay the engine's).
-- **Check it with `node tools/balance.js <id>`** (`spec/testing.md`): Hard should beat Medium, and Medium beat Easy. If one seat wins far more than its share, tell Patrick; don't change his rules to fix it.
+- **Levels and rivals: `spec/rivals.md`.** One best player, five levels (three where Patrick is unsure of the game), a campaign of rivals where it fits. `score(s, seat)` alone gives the engine's own players something to aim for, one move ahead; push-your-luck and other games of odds need a chooser of their own.
+- **Check it with `node tools/balance.js <id>`**, and `--climb` for a campaign: each level should beat the one below, in even steps. If one seat wins far more than its share, tell Patrick; don't change his rules to fix it.
 - `help` states every rule and every judgment call, with numbers taken from the data. `tips` for what comes up the first time.
 - `banner` says whose turn it is and what they can do. `resultText` says who won and why.
 

@@ -1,7 +1,7 @@
 /* =====================================================================
    TL BOTS: computer players.  Choosing a move has no DOM (the tests use it); the driver runs bots at a human pace.
    TL.bots.choose(Game, s, seat, level, random) -> a legal move
-     level 'easy' | 'medium' | 'hard'. The game's own bots come first: Game.bots[level](view, seat, moves, random, ctx)
+     level 'easy' | 'medium' | 'hard', or one of the five of modules/rivals.js. The game's own bots come first: Game.bots[level](view, seat, moves, random, ctx)
      (a bot sees only its own view: Game.viewFor(s, seat)). Without them:
        easy    a random legal move (but never 'resign'-style moves a game marks ui.last)
        medium  the best move by Game.score(s, seat) one move ahead, with some randomness
@@ -18,6 +18,7 @@
   'use strict';
   const TL = root.TL || (root.TL = {});
   const LEVELS = ['easy', 'medium', 'hard'];
+  const like = level => (TL.rivals && TL.rivals.LIKE[level]) || level;          // (the five levels, for a game with no computer players of its own)
   const THINK = { easy: [700, 1200], medium: [600, 1000], hard: [500, 900] };       // milliseconds, turn-based
 
   function after(g, s, seat, mv) { const r = TL.apply(g, s, seat, mv); return r.ok ? r.state : null; }
@@ -54,7 +55,8 @@
     if (t && 'rng' in t) t.rng = Math.floor(random.next() * 4294967295) >>> 0;
     return t;
   }
-  function choose(g, s, seat, level = 'easy', random = TL.random({ rng: 1 })) {
+  function choose(g, s, seat, asked = 'easy', random = TL.random({ rng: 1 })) {
+    const level = like(asked);
     let moves = TL.legalMoves(g, s, seat);
     if (!moves.length) return null;
     // a move that leaves a choice of pieces becomes a few concrete choices to compare
@@ -74,8 +76,8 @@
       moves = moves.filter(m => { if (!(m.ui && m.ui.offer !== undefined)) return true; const of = s.trades.list.find(x => x.id === m.ui.offer); if (!of) return true; const good = TL.trade.gain(s, of, seat, g) > 0; return good ? !isNo(m) : !isYes(m); });
       if (!moves.length) return null;
     }
-    const own = g.bots && (g.bots[level] || (level === 'hard' && g.bots.medium) || g.bots.easy);
-    if (own) { const mv = own(g.viewFor(s, seat), seat, moves, random, { game: g, level }); if (mv) return TL.fill(mv, random); }
+    const own = g.bots && (g.bots[asked] || g.bots[level] || (level === 'hard' && g.bots.medium) || g.bots.easy);
+    if (own) { const mv = own(g.viewFor(s, seat), seat, moves, random, { game: g, level: asked }); if (mv) return TL.fill(mv, random); }
     const calm = moves.filter(m => !(m.ui && m.ui.last));
     if (calm.length) moves = calm;
     if (!g.score || level === 'easy') return random.pick(moves);
@@ -89,7 +91,7 @@
 
   class Driver {
     constructor(o = {}) { this.speed = o.speed || 1; this.timer = null; this.paused = false; this.pending = null; this.random = o.random || Math.random; }
-    think(level) { const [lo, hi] = THINK[level] || THINK.easy; return (lo + this.random() * (hi - lo)) / this.speed; }
+    think(level) { const [lo, hi] = THINK[level] || THINK[like(level)] || THINK.easy; return (lo + this.random() * (hi - lo)) / this.speed; }
     schedule(fn, level, ms) {
       this.cancel();
       this.pending = { fn, level, ms: ms === undefined ? this.think(level) : ms };

@@ -75,15 +75,11 @@
   }
 
   // ---------------- computer players: bots.js ----------------
-  const decide = OneMoreBots.decide;
+  const { decide, Rivals } = OneMoreBots;
   // a computer's luck this turn, two numbers from 0 to 1: bots.js makes its mood of them. Fixed by the game's seed and the turn, so Undo, a reload and a
   // save opened later never roll it again; its own generator, so the deck and the shuffles never notice. Only whoever is to move sees it in the view: nobody reads a rival's mood
   const luck = s => { const r = TL.random({ rng: TL.seedFrom(['mood', s.moods, s.turnCount].join(':')) }); return [r.next(), r.next()]; };
-  const botFor = level => (v, seat, moves) => {
-    if (v.phase === 'boomed') return moves.find(m => m.move === 'next');
-    const want = decide(v, level);
-    return moves.find(m => m.move === want) || moves[0];
-  };
+  const choose = (v, dials, moves) => (v.phase === 'boomed' ? moves.find(m => m.move === 'next') : moves.find(m => m.move === decide(v, dials)) || moves[0]);
 
   // ---------------- the cards on screen ----------------
   const gemWord = n => n + (n === 1 ? ' gem' : ' gems');
@@ -97,7 +93,7 @@
     seats: { min: D.players.min, max: D.players.max, colours: ['Teal', 'Pink', 'Yellow', 'Blue', 'Purple', 'Green'] },          // the original game's gem colours, as Tabletop Simulator colours
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'night', hidden: false,
-    levels: D.levels,
+    ...Rivals.game,
     // glass in an empty cave: high and clear, with an echo, over silence
     soundBook: ({ noise, glass, stone, at, echo }) => { const CAVE = [[.13, .34, 2600], [.29, .15, 1500]]; return {
       dig: { level: 0.94, v: echo([noise(.02, .7, { bp: 2700, q: .9 })].concat(stone(760, .045, .45), noise(.09, .2, { bp: [1500, 700], q: 1, at: .02, a: .01 })), [[.13, .22, 1500]]), cents: 140, db: 1.5 },
@@ -127,7 +123,7 @@
 
     setup(o) {
       const s = { rng: o.seed, phase: 'turn', lastBoom: null, refreshes: 0, over: false, result: null, news: null, banked: 0, moods: o.seed >>> 0 };
-      const camp = TL.campaign.at(D.campaign, o.level); if (camp !== undefined) s.camp = camp;          // (which level of the campaign)
+      Rivals.setup(s, o);          // (which rival of the campaign, or which style)
       Z.setup(s, Game, o.seats, null);                                     // the zones, from the layout
       s.zones.draw.items = []; s.zones.draw.shown = {};
       const deck = TL.random(s).shuffle(Array.from({ length: TOTAL }, (_, n) => P.uidOf(n)));          // the original game's deal, card for card
@@ -191,7 +187,7 @@
       if (n) { out.push({ move: 'bank', ui: { button: 'Bank ' + n } }); out.push({ move: 'bank', ui: { tap: saved(seat) } }); }
       return out;
     },
-    bots: Object.fromEntries(D.levels.map(l => l.id).concat(Object.keys(D.oldLevels)).map(id => [id, botFor(id)])),
+    bots: Rivals.bots(choose),
     // the computer's pace, as the original screen had it: a beat before its first card, slower as the risk grows, a beat before it banks,
     // and a boom clears itself after a moment
     botWait(s, seat, level) {
@@ -200,7 +196,7 @@
       const dug = Z.count(s, 'dug');
       if (!dug) return P.botStart;
       const v = Game.viewFor(s, seat);
-      if (decide(v, level) === 'bank') return P.botSave;
+      if (decide(v, Rivals.dials(level, s)) === 'bank') return P.botSave;
       const c = counts(s), pBoom = c.drawCount ? c.boomsInDraw / c.drawCount : 0, tension = Math.min(1, dug * pBoom * P.botTensionBy);
       return Math.round(P.botDraw * (1 + P.botTension * tension));
     },

@@ -1,10 +1,10 @@
 /* =====================================================================
    One More…: the computer players. They read only the public view (viewFor): how many gems and booms are left in the pile and in the
-   game, the gems at risk and everybody's saved gems. Never the order of the pile. Their numbers are in data.js (`levels`).
+   game, the gems at risk and everybody's saved gems. Never the order of the pile. Their numbers are in data.js (`dials`, `styles`).
      All five levels are one player. In the race for two it plays the best there is: it knows the exact chance of winning from every position
      (`chances`, worked out once, in about a tenth of a second, the first time a computer has something to decide) and takes the better of
      saving and digging. At a table of three or more, where that cannot be worked out, it weighs the gems at risk against the next card, boldly.
-     At the start of a turn it is in one of three moods, as often as its level says, and stays in it all turn: right (the best move), careful (it also
+     At the start of a turn it is in one of three moods, as often as its level and style say, and stays in it all turn: right (the best move), careful (it also
      banks when timid odds say so) or bold (it also digs when reckless odds say so). Every mood banks when that wins the game.
      The mood comes from v.luck, two numbers that game.js fixes for the turn, so a move asked for twice, after Undo or a reload, is the same.
    ===================================================================== */
@@ -64,13 +64,15 @@ const OneMoreBots = (() => {
   }
 
   // ---------------- the choice: 'dig' or 'bank' ----------------
-  function decide(v, level) {
-    const c = v.counts, g = c.atRisk, L = levelFor(level, v.camp);
+  // L: how well it plays (data.js, dials and styles): { right, bold }, or { odds: how daring } for somebody who only goes by the odds
+  function decide(v, L) {
+    const c = v.counts, g = c.atRisk;
     if (g <= 0) return 'dig';
     if (c.gemsInDraw <= 0) return 'bank';
     const mine = v.scores[v.me], bestOther = Math.max(0, ...v.scores.filter((x, i) => i !== v.me));
     if (v.race && mine + g >= v.target) return 'bank';
     if (c.saved + g >= GEMS && mine + g > bestOther) return 'bank';
+    if (L.odds) return odds(c, L.odds) ? 'dig' : 'bank';
     const M = moodOf(L, v.luck), best = digs(v);
     return (M === 'careful' ? best && odds(c, D.risk.careful) : M === 'bold' ? best || odds(c, D.risk.bold) : best) ? 'dig' : 'bank';
   }
@@ -83,11 +85,7 @@ const OneMoreBots = (() => {
     if (v.race && solvable) { const w = chances(v); return w.dig > w.bank; }
     return odds(v.counts, D.risk.table);
   }
-  // the level a computer plays at: a rival of the campaign its own (also in a game saved before there were five), an old level the one that took its place
-  function levelFor(id, camp) {
-    const C = (D.campaign || [])[camp], now = C ? C.level : D.oldLevels[id] || id;
-    return D.levels.find(l => l.id === now) || D.levels[2];
-  }
-  return { decide, chances, levelFor, moodOf };
+  const Rivals = TL.rivals.make({ dials: D.dials, styles: D.styles, campaign: D.campaign, old: D.oldLevels, beginner: D.beginner });
+  return { decide, chances, moodOf, Rivals };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = OneMoreBots;

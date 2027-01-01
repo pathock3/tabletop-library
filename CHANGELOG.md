@@ -1,6 +1,8 @@
 # Changelog
 
 - **Pokémon Roll! (Patrick, Jan 1), a rule change:** when a legendary goes to a place whose draw pile is empty, it is shuffled together with the discard pile into a new draw pile. It was simply the next card there.
+- **One More… (Patrick, Jan 1):** you can see who you are playing. Your rival's picture, level and play style are at the table, and a tap on the picture opens a card about them. The campaign's page says level and style too. Custom game offers the same five rivals, and you can choose a style: Cautious, Balanced or Aggressive, or leave it on Random.
+- **The library (Patrick, Jan 1):** five levels for computer opponents, with the same names in every game: Casual, Capable, Skilled, Expert and Master. One More… is the first game on them, and the others move one at a time.
 - **One More… (Patrick, Jan 1):** the five campaign rivals have moods. Each turn a rival plays it right, too carefully or too boldly. Pebble gets 10% of its turns right, Flint 25%, Ruby 50%, Sapphire 75%, and The Dragon every one. Custom game has the same five in place of Easy, Medium and Hard. Your progress, saved games and gold stay, and the gold now says to beat The Dragon, who plays just as Hard did.
 - **Pokémon Roll! (Patrick, Jan 1), a rule change:** Blue and Red have six Pokémon, not seven. In a saved game, the seventh goes home to the wild.
 - **Pokémon Roll! (Patrick, Jan 1):** separate records for Easy, Normal and Hard, for both turns and time. A game counts for the lowest level it has been on.

@@ -8,6 +8,18 @@ On an iPad, Safari → Share → *Add to Home Screen* on the library page gives 
 
 Games for more than one can be played against the computer, together on one iPad, or online, each on their own device (New game → Play online).
 
+## Levels and rivals
+
+Every game that can have them has five computer opponents to beat, each one opening the next: Casual, Capable, Skilled, Expert and Master. A game Patrick is still unsure of has three: Casual, Skilled and Master.
+
+- **The top level is the best player we can build.** The others are that same player making human mistakes that fit the game, and none of them passes up an obvious win.
+- **A level can change the game too**: a bigger map, another board, other rules.
+- **Opponents are characters**, with a name, a face and a line about them. You see who you are playing, and a tap tells you more.
+- **Custom games** offer the same opponents, all open. Where a game has play styles, the style starts on Random.
+- **The names never sting to lose to**, and they are written in one place, so changing one changes it everywhere.
+
+Games are moving to this one at a time. The rules in full: `docs/OWNER-PREFERENCES.md`; how it works: `spec/rivals.md`.
+
 ## In this repository
 
 | Folder | What |

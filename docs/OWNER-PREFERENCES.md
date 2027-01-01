@@ -99,16 +99,20 @@ December 31, 2026. How it is built: `spec/achievements.md`.
 - **What a character says must be true in the game** (Brock's "not many trainers get to see this one", which everyone saw).
 - Animation with meaning: open the box, flip the card, tear the pack, replay the round. Smooth on an iPad, never a wait for nothing.
 - A visual theme for each game (Torn Treasure's map and sand, Stackjack's casino felt). Dark, rich, high contrast; concealed things deep and dark, public things bright.
-- Computer players come in Easy, Medium and Hard. They may decide at once, but the player must be able to see what each one did.
+- Computer players may decide at once, but the player must be able to see what each one did.
 - A character's reaction is "just an unobtrusive short reaction message that pops up and doesn't even need to be dismissed".
 
-## Turning a tabletop game into a screen game
+## Levels and rivals
 
-1. Components look and move like components: flips flip, pieces slide, dice are "actual 3d pieces you fling and roll around" (December 28, 2026): where the rolls are the excitement, a finger can fling them and they bounce around the table ("we want the suspense"), and a tap rolls them too. Where numbers are rolled all the time and are not the fun part (Pokémon Roll!), a tap turns them quickly where they lie (December 29, 2026). They stop on the rolled number by themselves, and a tap beside them ends the roll. A die is really seen rolling, and "players need to see the reroll and the result before moving on": the table goes on only after a tap (December 27, 2026). A win gets an exciting screen.
-2. Automate bookkeeping, never decisions. Scoring, shuffling and checking moves are the machine's job.
-3. Don't automate what the game is about. In a memory game, a list of revealed tiles would break it.
-4. Show what the table shows and hide what it hides.
-5. Use what a screen adds: rule options, and computer games that test a rule change.
+Patrick, January 1, 2027. How it is built: `spec/rivals.md`.
+
+- **Five levels to beat, each opening the next, is the default** where it fits; three (1, 3 and 5) where he is less sure of the game.
+- **"What dictates the difficulty levels is more the shape of the game"**: a level may change the map, its size or the rules, not only the rival.
+- **One best player in each game, weakened by dials.** The others make mistakes that look human and fit the game (a memory game forgets), never random ones. Any rival takes an obvious win.
+- **Names never sting to lose to**: "It feels bad... to have a level called easy and to lose several times". They are written once: "if we change the name of a difficulty level, it gets updated everywhere".
+- **Rivals are characters**: "You should be able to see who your opponent is, and either it displays info about them, or you can tap on them to see the info", choosing a level and at the table.
+- **A custom game offers the same rivals**, all open. Style is there only where it can be felt, and starts on Random.
+- **Test each step with a simulated beginner.**
 
 ## Before calling a game finished
 
@@ -116,5 +120,5 @@ December 31, 2026. How it is built: `spec/achievements.md`.
 2. One menu, an attractive main menu, ‹ Library on the main menu only.
 3. Every action is a touch on the table, and the player sets the pace.
 4. Tips and "Teach me how to play"; the help matches the data.
-5. If it has opponents: Easy, Medium and Hard computer players, several people on one iPad, and Play online.
+5. If it has opponents: computer players on the five levels (or three), several people on one iPad, and Play online.
 6. Every rule has a test.

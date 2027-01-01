@@ -29,7 +29,7 @@
    (a page of words or a list of pages) shows before it starts and once it is beaten; locked levels show
    a lock, beaten ones a star and the best result. The pick reaches setup as o.level, and o.progress is the campaign.
      S.start({ saved, campaign: { levels, level }, files, records: [[label, value]] })
-   game.levels = [{ id: 'easy', name: 'Careful', blurb }]: its own names for the computer levels; game.defaultLevel.
+   game.levels = [{ id: 'easy', name: 'Careful', blurb }]: its own names for the computer levels; game.defaultLevel. A game on the five levels (modules/rivals.js) gets both from there.
    The game gives its title, art (an SVG string for the new-game screen), theme, help (How to play, plain text with blank
    lines between paragraphs) and tips ({ id: text }).
    ===================================================================== */
@@ -145,7 +145,7 @@
         const min = (game.seats && game.seats.min) || 1, max = (game.seats && game.seats.max) || 1;
         const last = (st && st.json('players')) || null;
         let n = Math.max(min, Math.min(max, last ? last.length : Math.max(min, Math.min(max, game.defaultSeats || (max > 1 ? 2 : 1)))));
-        const players = [...Array(max).keys()].map(i => (last && last[i]) || { kind: i === 0 ? 'human' : (game.bots === false ? 'human' : 'bot'), level: game.defaultLevel || 'medium', name: i === 0 ? 'You' : 'Player ' + (i + 1) });
+        const players = [...Array(max).keys()].map(i => (last && last[i] && (game.rivals ? Object.assign({}, last[i], { level: game.rivals.level(last[i].level) }) : last[i])) || { kind: i === 0 ? 'human' : (game.bots === false ? 'human' : 'bot'), level: game.defaultLevel || 'medium', name: i === 0 ? 'You' : 'Player ' + (i + 1) });
         const L = layer('sh-start', ''); startLayer = L;
         const always = game.faceToFace === 'always';          // (a game for several people on one iPad that only works with each at their own side)
         let split = always || !!(st && st.get('split') === '1');

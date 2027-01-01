@@ -19,7 +19,7 @@ An `id` never changes. A goal that is dropped leaves its entry behind and holds 
 
 | Golds | Games |
 |---|---|
-| One win against Hard | Blockzilla, Dig Dig BOOM! (its three opponents at once), Flip Wizard, GLADIATORS, Kingslayer (without Rules Lab changes), Mountaineering, OMG Babies!, One More… (Hard is The Dragon there), Stackjack, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2 |
+| One win against Hard | Blockzilla, Dig Dig BOOM! (its three opponents at once), Flip Wizard, GLADIATORS, Kingslayer (without Rules Lab changes), Mountaineering, OMG Babies!, One More… (its top level, The Dragon), Stackjack, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2 |
 | Steps of the game's own | Torn Treasure (5, the campaign's opponents), Pokémon Roll! (10: the gym leaders, the Elite Four, Champion), Advanced Counting (7, 2×2 to 5×5; 5×6 and 6×6 are platinum), Mini Roll & Writes (5, Hard beaten in each game) |
 | One | Memorize Pi (all ten rows) |
 | None yet, and no button for them | Shadow Academy, Triathlon (`define('<id>', [])`) |

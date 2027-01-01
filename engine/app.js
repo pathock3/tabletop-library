@@ -313,7 +313,7 @@
         autoT = setTimeout(() => {
           autoT = null;
           if (state !== was || passive || screen !== 'table') return;
-          if (shell.busy()) { autoMoves(); return; }
+          if (shell.busy() || (table.reading && table.reading())) { autoMoves(); return; }
           const r = TL.apply(G, state, i, mv); if (r.ok) commit(r, mv, i);
         }, mv.ui.auto);
         return;
@@ -354,7 +354,7 @@
         const d = drivers[i] || (drivers[i] = new TL.bots.Driver());
         if (d.busy) continue;
         d.schedule(() => {
-          if (shell.busy()) { setTimeout(tick, 400); return; }
+          if (shell.busy() || (table.reading && table.reading())) { setTimeout(tick, 400); return; }
           if (screen !== 'table' || passive || G.isOver(state) || !TL.active(G, state).includes(i)) { tick(); return; }
           const mv = TL.bots.choose(G, state, i, players()[i].level, rng);
           if (!mv) return;
