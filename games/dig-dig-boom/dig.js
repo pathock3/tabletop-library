@@ -1029,27 +1029,83 @@ const Dig = (() => {
   // uses a Consumable that saves you, then faces the Monster. `o`: { grit: 'smart'|'none'|N, rolls: max Extra Rolls, risk: 'smart'|true|false }
   // risk: the cards that may be lost for a bonus (Giant Slayer, Monster Scope). Smart: only against a Monster that could put you out or nearly, and never when the roll cannot fail anyway.
   const sureOf = (st, f) => planBoost(st, f) + modsTotal(st, f) + (f.pre.plus || 0) + (st.flags.nextRoll || 0);          // what the next roll gets on top of its die
-  function autoBattle(st, o = {}) {
-    const g = o.grit === undefined ? 'smart' : o.grit;
-    for (let guard = 0; guard < 80 && st.fight && !over(st); guard++) {
-      const f = st.fight;
-      if (f.phase === 'before') {
-        const want = typeof g === 'number' ? g : g === 'none' ? 0 : (f.damage >= st.heart - 2 || f.damage >= 4 ? gritLeft(st, f) : 0);
-        planGrit(st, want);
-        if (o.risk !== false && !f.noDamage && (o.risk === true || f.damage >= st.heart - 2)) for (const a of actions(st).filter(a => a.ab.op === 'risk')) { if (1 + sureOf(st, f) >= R.die) break; useAction(st, a.card); }
-        roll(st); continue;
-      }
-      if (eligible(st).length || mayUse(st).length) { triggerAll(st); continue; }          // the cards the roll powers up are used
-      const dmg = previewDamage(st);
-      if (dmg > 0 && dmg >= st.heart && can(st).gritAfter) { const need = Math.min(Math.floor(gritLeft(st, f) / gritAfterCost(st)), 3); if (need > 0 && spendGrit(st, need)) continue; }
-      if (dmg > 0 && (dmg >= 4 || st.heart - dmg <= 3) && can(st).reroll && (o.rolls === undefined || f.rolls <= o.rolls)) { if (reroll(st)) continue; }          // the damage would hurt: another roll
-      const heal = st.heart <= 4 && usable(st).find(x => ['gain', 'gainPerCard', 'gainHalfRoll', 'ifHeartIs'].includes(x.ab.op) && (x.ab.op !== 'gain' || x.ab.items.every(i => i.res === 'heart')));
-      if (heal && useConsumable(st, heal.card)) continue;
-      if (f.defeat && useAllDefeat(st)) continue;
-      face(st);
+  function autoBattle(st, o = {}) { for (let guard = 0; guard < 80 && st.fight && !over(st); guard++) battleStep(st, o); return true; }
+  // One step of it.
+  function battleStep(st, o = {}) {
+    const g = o.grit === undefined ? 'smart' : o.grit, f = st.fight;
+    if (f.phase === 'before') {
+      const want = typeof g === 'number' ? g : g === 'none' ? 0 : (f.damage >= st.heart - 2 || f.damage >= 4 ? gritLeft(st, f) : 0);
+      planGrit(st, want);
+      if (o.risk !== false && !f.noDamage && (o.risk === true || f.damage >= st.heart - 2)) for (const a of actions(st).filter(a => a.ab.op === 'risk')) { if (1 + sureOf(st, f) >= R.die) break; useAction(st, a.card); }
+      roll(st); return;
     }
-    return true;
+    if (eligible(st).length || mayUse(st).length) { triggerAll(st); return; }          // the cards the roll powers up are used
+    const dmg = previewDamage(st);
+    if (dmg > 0 && dmg >= st.heart && can(st).gritAfter) { const need = Math.min(Math.floor(gritLeft(st, f) / gritAfterCost(st)), 3); if (need > 0 && spendGrit(st, need)) return; }
+    if (dmg > 0 && (dmg >= 4 || st.heart - dmg <= 3) && can(st).reroll && (o.rolls === undefined || f.rolls <= o.rolls)) { if (reroll(st)) return; }          // the damage would hurt: another roll
+    const heal = st.heart <= 4 && usable(st).find(x => ['gain', 'gainPerCard', 'gainHalfRoll', 'ifHeartIs'].includes(x.ab.op) && (x.ab.op !== 'gain' || x.ab.items.every(i => i.res === 'heart')));
+    if (heal && useConsumable(st, heal.card)) return;
+    if (f.defeat && useAllDefeat(st)) return;
+    face(st);
+  }
+  // ---- the computer players' Single-Use cards, and their Ongoing cards that work when you say so ----
+  // They try every card they could use now on copies of the Dig, play the battle out with the plain policy, and use the best one if it leaves them better off than keeping it.
+  // `tries`: how many copies for each choice (the better the player, the more). They judge only by what they can see: the dice of a copy are its own, and a card is only dug in a copy when it lies face up.
+  const AC = DDB.ai.cards;
+  const keepOf = ab => AC.keep[ab.op] !== undefined ? AC.keep[ab.op] : ab.items ? Math.min(AC.keep.other, .6 * ab.items.reduce((n, i) => n + i.n * AC.gain[i.res], 0)) : AC.keep.other;
+  function standing(st) {          // how well off a player is between two battles
+    if (st.over && st.over.kind === 'boom') return AC.boom;
+    const h = Math.max(0, st.heart), low = Math.min(h, AC.low), few = (n, k) => Math.min(n, k) + .6 * Math.max(0, n - k);
+    return low * AC.lowHeart + (h - low) * AC.gain.heart + few(st.grit, 3) * AC.gain.grit + few(st.reroll, 3) * AC.gain.reroll + st.ongoing.length * AC.ongoing
+      + st.cons.reduce((n, c) => n + Math.max(0, ...compile(c).cons.abilities.map(keepOf)), 0) + st.mine.reduce((n, c) => n + (c.type === 'Immediate' ? AC.immediate : 0), 0);
+  }
+  function choices(st) {
+    const out = [], f = st.fight, cons = (c, opt) => out.push(x => useConsumable(x, c, opt)), act = (c, opt) => out.push(x => useAction(x, c, opt));
+    for (const { card: c, ab } of usable(st)) {
+      if (ab.op === 'ductTape' || ab.op === 'generator') { cons(c, { op: ab.op, pick: null }); for (const x of fetchable(st, ab).slice(-AC.look)) cons(c, { op: ab.op, pick: x.uid }); }
+      else if (ab.op === 'luck' && f.result >= ab.min) cons(c, { op: ab.op, die: R.die });
+      else if (ab.op === 'timeTurner') for (const x of immediates(st).slice(-AC.look)) cons(c, { op: ab.op, pick: x.uid });
+      else cons(c, { op: ab.op });
+    }
+    for (const { card: c, ab, dir } of actions(st)) {
+      if (ab.op === 'risk') continue;          // (the battle policy decides about these)
+      if (ab.op === 'workbench') act(c, { dir });
+      else if (ab.op === 'untapTwo') for (const e of st.line.filter(e => e.tapped)) act(c, { pick: [e.card.uid] });
+      else if (ab.op === 'tapFor') act(c, { pick: st.line.filter(e => !e.tapped && !(f.phase === 'before' && e.pet)).map(e => e.card.uid) });
+      else if (ab.op === 'compactor') for (const x of st.cons) act(c, { pick: [x.uid] });
+      else if (ab.op === 'scrap') for (const x of st.ongoing) act(c, { pick: [x.uid] });
+      else act(c, { pick: [] });
+    }
+    return out;
+  }
+  function outlook(st, tries, o, use) {
+    let sum = 0;
+    for (let k = 0; k < tries; k++) {
+      const x = clone(st, 7 + st.digs * 131 + k * 977); if (use && !use(x)) return -Infinity;
+      if (x.fight && !over(x)) autoBattle(x, o);
+      else if (!x.fight && !x.pending && x.known > 0 && x.mine.length && x.mine[0].type === 'Immediate') dig(x);          // (a card face up on top is as good as done)
+      sum += standing(x);
+    }
+    return sum / tries;
+  }
+  // Uses one card if that is better than going on without; says whether it did.
+  function useBest(st, tries, o = {}) {
+    if (over(st) || st.pending) return false;
+    const all = choices(st); if (!all.length) return false;
+    let best = null, bv = outlook(st, st.fight ? tries : 1, o) + AC.margin;
+    for (const use of all) { const v = outlook(st, st.fight ? tries : 1, o, use); if (v > bv) { bv = v; best = use; } }
+    return !!best && !!best(st);
+  }
+  // Between two battles: every card worth using now.
+  function useIdle(st) { let n = 0; while (n < 20 && useBest(st, 1)) n++; return n; }
+  // A whole battle, with the cards.
+  function cardBattle(st, o = {}, tries = 1) { for (let guard = 0; guard < 120 && st.fight && !over(st); guard++) if (guard > 60 || !useBest(st, tries, o)) battleStep(st, o); return true; }
+  // You dug a card and may put it on the bottom of your Mine (Shoo Spray): worth it for a Monster that would cost too much.
+  function chooseDugBest(st, tries) {
+    const p = st.pending, shoo = p && p.kind === 'dug' && p.card.type === 'Monster' && p.options.find(x => x.kind === 'shoo'); if (!shoo) return chooseDug(st, 'resolve');
+    let sum = 0; for (let k = 0; k < tries; k++) { const x = clone(st, 7 + st.digs * 131 + k * 977); chooseDug(x, 'resolve'); if (x.fight && !over(x)) autoBattle(x); sum += standing(x); }
+    return chooseDug(st, sum / tries < standing(st) - AC.shoo ? shoo.card.uid : 'resolve');
   }
   const autoFace = autoBattle;
-  return { immediates, fetchable, save, load, compile, supported, parseEffects, parseOngoing, parseConsumable, start, clone, can, pledge, canPledge, dig, chooseDug, roll, reroll, rerollNow, planGrit, spendGrit, gritUseful, defeatReady, useDefeat, useAllDefeat, gritLeft, gritAfterCost, eligible, trigger, triggerFully, triggerAll, unmetFor, face, autoFace, autoBattle, usable, useConsumable, actions, useAction, mayUse, planBoost: st => (st.fight ? planBoost(st, st.fight) : 0), useMod, bank, chooseClone, cloneTargets, peekBonus, maxNextDamage, dynamic, hold, score, result, makeRng, shuffle, flag, previewDamage, isNumbered, refreshPet };
+  return { autoStep: battleStep, useIdle, cardBattle, chooseDugBest, standing, immediates, fetchable, save, load, compile, supported, parseEffects, parseOngoing, parseConsumable, start, clone, can, pledge, canPledge, dig, chooseDug, roll, reroll, rerollNow, planGrit, spendGrit, gritUseful, defeatReady, useDefeat, useAllDefeat, gritLeft, gritAfterCost, eligible, trigger, triggerFully, triggerAll, unmetFor, face, autoFace, autoBattle, usable, useConsumable, actions, useAction, mayUse, planBoost: st => (st.fight ? planBoost(st, st.fight) : 0), useMod, bank, chooseClone, cloneTargets, peekBonus, maxNextDamage, dynamic, hold, score, result, makeRng, shuffle, flag, previewDamage, isNumbered, refreshPet };
 })();

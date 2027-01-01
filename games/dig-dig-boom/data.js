@@ -246,6 +246,7 @@ const DDB = {
       startMs: 2500, cardMs: 1500, monsterMs: 3000, actionMs: 900, bankMs: 1700, jitter: 0.25,     // before its first card; per card; extra for a Monster (roll, look, take the damage); per card it triggers or reroll; thinking before it banks; random +/- on every wait
     },
     think: {                                             // how the thinking AI works (see the script "ai"); every number here is a tuning knob
+      cardTries: 8,                                      // copies per card it could use (useBest)
       rolls: 40, idleRolls: 80, quickRolls: 12, quickIdleRolls: 24,   // playouts per option at a decision; the "quick" numbers are for Fast forward
       bankAt: [1, 2, 3, 4, 5, 6, 8],                     // at "dig on or bank?" it also tries "play on until this many Monsters have been survived, then bank"
       fightBankAt: 5, fightMargin: 0.02, rerollBelow: 3, digCap: 70,        // the quick policy inside playouts: bank at (in a fight), reroll when it would leave this little Health, give up a playout after this many cards
@@ -253,14 +254,20 @@ const DDB = {
       phiLeft: 5, phiBest: 8, phiPrior: 25,              // the win-chance table covers up to this many rounds left and this big a best; a guess counts as this many games where data is thin
       prepSims: 60, screenSims: 16, finalists: 3, kitMargin: 0.003, prepSeed: 31337,   // Prep: Digs played to judge a deck; to screen a set of kept cards; how many sets get the full look; a Kit place is only filled by a card that adds at least this much (else it is a gem)
     },
+    cards: {                                             // how the computer players judge a card they could use now (`useBest` in dig.js): what a player has between two battles is worth this many points
+      gain: { heart: 1.3, grit: 1.1, reroll: 1.9 }, low: 4, lowHeart: 2.5, boom: -25,          // a Health (the first 4 more), a Grit, an Extra Roll; a BOOM
+      ongoing: 4, immediate: 1.5,                        // an Ongoing card in play; an Immediate card still in the Mine
+      keep: { other: 3, preSet: 1.5, prePlusBooster: 1.5, confidence: 0.5, dire: 1.5, scanner: 0.8, timeTurner: 0.5, goodFortune: 0.5, gainBottom: 1.5, refresh: 2, finisher: 2, generator: 2, shoo: 3 },          // a Single-Use card not used yet
+      margin: 0.4, shoo: 7, look: 4,                     // using one must be this much better; a Monster that costs more than `shoo` is sprayed away; how many cards of the discard pile are looked at
+    },
     level: 'skilled',                                    // the AI a plain Match gets (tests and simulations); the game itself plays against all three opponents below
     // the library's levels (engine/modules/rivals.js: their names stand there), all three at one table
     levels: {
       casual: { plain: true },                           // the old simple rules of thumb: no thinking at all
-      skilled: { prepSims: 12, screenSims: 4, finalists: 1, rolls: 8, idleRolls: 16, quickRolls: 4, quickIdleRolls: 8, bankAt: [4, 5, 6] },          // the thinking AI with a small budget
-      master: { prepSims: 16, screenSims: 6, finalists: 2, rolls: 12, idleRolls: 24, quickRolls: 5, quickIdleRolls: 10, bankAt: [3, 4, 5, 6, 8] },          // a somewhat bigger budget, still cheap (about 55% against skilled in simulation; skilled is about 60% against casual)
+      skilled: { cardTries: 4, prepSims: 12, screenSims: 4, finalists: 1, rolls: 8, idleRolls: 16, quickRolls: 4, quickIdleRolls: 8, bankAt: [4, 5, 6] },          // the thinking AI with a small budget
+      master: { cardTries: 8, prepSims: 16, screenSims: 6, finalists: 2, rolls: 12, idleRolls: 24, quickRolls: 5, quickIdleRolls: 10, bankAt: [3, 4, 5, 6, 8] },          // a somewhat bigger budget, still cheap (about 55% against skilled in simulation; skilled is about 60% against casual)
     },
-    best: { prepSims: 200, screenSims: 50, finalists: 4, rolls: 80, idleRolls: 120 },          // as strong as we know how to make it: much too slow to play against, only for tests
+    best: { cardTries: 16, prepSims: 200, screenSims: 50, finalists: 4, rolls: 80, idleRolls: 120 },          // as strong as we know how to make it: much too slow to play against, only for tests
     // The opponents you face, all at once (Pass & Play with the Leaderboard): how hard they are to beat, and how quickly they play, which is the tiebreaker on the Leaderboard (whoever reaches a number first takes the better spot).
     // An id never changes: it is in people's saves.
     opponents: [

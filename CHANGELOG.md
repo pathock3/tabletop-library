@@ -1,5 +1,6 @@
 # Changelog
 
+- **Dig Dig BOOM!: the computer players use all their cards** (Patrick: "Teach them"). They left 31 of the 36 Single-Use cards unused, and seven Ongoing cards; now all three levels use them, and they are harder to beat.
 - **Triathlon is open (Patrick, Jan 1)**, with all 101 of Emily and Patrick's own cards: finish a leg at a stroke, steal a card from the leader, or ride A Boat through the swim. Race against one to three computer players on Casual, Skilled or Master, or online.
 - **Dig Dig BOOM!: the strongest Booster cards are weaker** (Patrick: "a card that is twice as good as a typical card or better needs to be rebalanced"). Nine cards, Snack Raccoon most of all: no card is worth twice a typical one now.
 - **Pokémon Roll! (Patrick, Jan 1):** you always know where a legendary is. Beat Lance, or another trainer who has one, and the victory screen names the place it went to. Its pin on the map points there, and your Pokédex learns it.

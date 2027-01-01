@@ -221,8 +221,9 @@ const Basic = (() => {
     const st = run.dig; if (!st || st.over) return false;
     Run.refresh(run);
     const c = Dig.can(st), f = st.fight;
-    if (c.choose) { if (st.pending.kind === 'clone') Dig.chooseClone(st, st.line.find(e => !e.pet) || st.line[0]); else Dig.chooseDug(st, 'resolve'); return true; }
-    if (f) { Dig.autoBattle(st); return true; }
+    if (c.choose) { if (st.pending.kind === 'clone') Dig.chooseClone(st, st.line.find(e => !e.pet) || st.line[0]); else Dig.chooseDugBest(st, 1); return true; }
+    if (f) { Dig.cardBattle(st); return true; }
+    if (Dig.useIdle(st)) Run.refresh(run);          // a Single-Use card between two battles
     if (st.board.final && st.board.lead) return false;                       // in the final round the leader waits; everyone else has to keep digging
     const confident = st.heart >= A.confidentHealth;
     if (c.bank && st.digs >= A.giveUpDigs) { Run.bank(run); return true; }          // a loop of cards (Echo and Rewind Tape) that never reaches a Monster: it stops digging

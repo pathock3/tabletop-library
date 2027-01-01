@@ -179,7 +179,10 @@ Monster Scope, I guess, adds the same condition as Giant Slayer. Flywheel, I gue
   | Venom Spider: half damage | on a 6 | on a 7 | 2.0, 1.4 |
 
   No card is worth twice a typical one now; the best are Luck Potion and Double-Take Owl, 1.9. Left alone: some 45 cards below half a typical one. Many need the right other cards, or tell you something the simulated player has no use for (Scan, Cave Scout), so the measure is unfair to them.
-- **Found on the way, for him to decide: the computer players never use 31 of the 36 Single-Use cards** (`autoBattle` only heals with them, at 4 Health or less: Adrenaline Shot, Dumpster Dive, Healing Potion, Mystery Snack, Recycling Bin). Nor do they use Workbench, Battery Beetle, Encore Parrot, Wake-Up Rooster, Scrap Dealer, Last Stand or Trash Compactor. So they play weaker than their cards.
+- **The computer players use all their cards** (Patrick, the same day, 12:17: "Teach them"). Until then all three levels never used 31 of the 36 Single-Use cards, nor Workbench, Battery Beetle, Encore Parrot, Wake-Up Rooster, Scrap Dealer, Last Stand and Trash Compactor: they only healed, at 4 Health or less.
+  Now (`useBest` in `dig.js`) they try each card they could use on copies of the Dig, before a roll, after it and between battles, and use the best one when that leaves them better off than keeping it. Skilled and Master look longer (`cardTries`) than Casual, and judge their packs and Starter Kits with the cards used as well.
+  They still see only what a player sees. What a Health, a Grit, an Extra Roll or an unused card counts for is `DDB.ai.cards`.
+  At one table with the players as they were (101 games, one of each): Master wins 36% against 23% for the old one, Skilled 22% against 18%; Casual 20% against 12% (82 other games). Casual, Skilled and Master at one table still come in that order (20, 29 and 39%).
 - The sheet has not been changed.
 - **Fixed on the way:** Undo gave back a card used before the roll (Giant Juice, Big Swing) but left its bonus in the roll; Encore Parrot asked you to choose cards to discard instead of untapping your Power cards.
 
@@ -231,7 +234,7 @@ One gold, **The Crown is yours**: win a game against the AI opponents, of whom o
 
 | | What | How often in one game, for the computer on Master and on Skilled (104 and 93 games, after the Grit cards were rebalanced on January 1, 2027) |
 |---|---|---|
-| Off the chart | survive 10 Monsters in one Dig, in any round, also when it ends in a BOOM | 1 in 12, 1 in 33 (135 games with two of each, after the strong Booster cards were weakened the same day; the computer players leave most Single-Use cards unused, a person does not). Before that 1 in 10, 1 in 12 (1 in 4 and 1 in 8 before the Grit cards were rebalanced; 9 Monsters would be 1 in 5). Your Mine holds nine, so the tenth comes from the Gauntlet |
+| Off the chart | survive 10 Monsters in one Dig, in any round, also when it ends in a BOOM | 1 in 12, 1 in 33 (135 games with two of each, after the strong Booster cards were weakened the same day, before the computer players learned to use their Single-Use cards). Before that 1 in 10, 1 in 12 (1 in 4 and 1 in 8 before the Grit cards were rebalanced; 9 Monsters would be 1 in 5). Your Mine holds nine, so the tenth comes from the Gauntlet |
 | Steady hands | win after banking in rounds 1 to 3 | 1 in 3, 1 in 4 |
 | Bare hands | bank 6 Monsters or more with an empty Starter Kit (also in round 1, when you hardly have a card) | 4 in 10 games when you never take a Kit, 1 in 50 otherwise. 5 Monsters, the first idea, came 6 or 7 times in 10 |
 | Who's a good boy? | your Pet (it defeats a Monster at 9 or more) defeats 4 Monsters in one Dig | 2 in 5, 1 in 4 |

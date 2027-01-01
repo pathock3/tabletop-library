@@ -9,6 +9,7 @@
      rounds left, who holds the better spot"; in the last round it is simply "did I get ahead".
    · Prep: a deck is as good as the Digs it makes (same value); the AI keeps the cards, and builds the Starter Kit, that make the coming Dig worth most to it
      — aimed at the opponent's best, so it is trying to get AHEAD of it.
+   · Single-Use cards, and Ongoing cards that work when you say so: `useBest` in dig.js, for all three levels (`cardTries` copies per choice; Casual and Prep take one). The numbers it judges by are DDB.ai.cards.
    AI.basic is the old, simple AI (kept for comparison and for playing worse on purpose later).
    ===================================================================== */
 const AI = (() => {
@@ -42,11 +43,12 @@ const AI = (() => {
     }
     // ---- the quick policy used inside playouts ----
     const chooseFor = st => { if (st.pending.kind === 'clone') Dig.chooseClone(st, st.line.find(e => !e.pet) || st.line[0]); else Dig.chooseDug(st, 'resolve'); };
-    function baseAct(st, ctx, T) {
+    function baseAct(st, ctx, T, cards) {          // cards: it also uses Single-Use cards (to judge a deck in Prep)
       if (st.over) return false;
       const c = Dig.can(st), f = st.fight;
       if (c.choose) { chooseFor(st); return true; }
-      if (f) { Dig.autoBattle(st); return true; }
+      if (f) { if (cards) Dig.cardBattle(st); else Dig.autoBattle(st); return true; }
+      if (cards) Dig.useIdle(st);
       if (ctx.final) { if (st.survived >= ctx.leadN) return false; Dig.dig(st); return true; }
       if (c.bank && st.survived >= T) { Dig.bank(st); return true; }
       if (!c.dig) return false;
@@ -79,7 +81,7 @@ const AI = (() => {
       if ((P.basicFight && f) || (P.basicIdle && !f && !c.choose)) return Basic.act(run);          // (for experiments: use the old rules of thumb for part of the Dig)
       if (c.choose) {
         if (st.pending.kind === 'clone') { const k = argmax(Dig.cloneTargets(st).map((t, i) => i), i => evaluate(st, ctx, x => Dig.chooseClone(x, Dig.cloneTargets(x)[i]), rolls, 99)); Dig.chooseClone(st, Dig.cloneTargets(st)[k]); }
-        else Dig.chooseDug(st, 'resolve');
+        else Dig.chooseDugBest(st, P.cardTries);
         return true;
       }
       if (f) {
@@ -90,8 +92,9 @@ const AI = (() => {
           const T = ctx.final ? 99 : P.fightBankAt; let bv = -Infinity;
           for (const o of risky ? RISKS : POLICIES) { const v = evaluate(st, ctx, k => Dig.autoBattle(k, o), rolls, T) + (o === POLICIES[0] ? P.fightMargin : 0); if (v > bv) { bv = v; pick = o; } }
         }
-        Dig.autoBattle(st, pick); return true;
+        Dig.cardBattle(st, pick, q ? Math.ceil(P.cardTries / 2) : P.cardTries); return true;
       }
+      if (Dig.useIdle(st)) Run.refresh(run);          // a Single-Use card between two battles
       if (ctx.final) { if (st.board.lead) return false; Dig.dig(st); return true; }          // the final round: the leader waits, everyone else has to keep digging
       if (c.bank && st.digs >= A.giveUpDigs) { Run.bank(run); return true; }          // a loop of cards (Echo and Rewind Tape) that never reaches a Monster
       if (!c.dig) return false;
@@ -115,9 +118,9 @@ const AI = (() => {
     function* evalDeck(run, ctx, kit, rest, n, seed0, kitMax) {
       let sum = 0; const empty = kitMax - kit.length;
       for (let j = 0; j < n; j++) {
-        if (j && j % 10 === 0) yield;                       // (a breath for the screen every few Digs)
+        yield;                                          // (a breath for the screen after every Dig: with the cards to think about, each takes a while)
         const st = Dig.start(run.all, kit, { seed: seed0 + j * 104729, extra: rest, gems: empty * RN.startGems, board: { crown: ctx.crown, final: ctx.final, leadN: ctx.leadN } });
-        for (let i = 0; i < 500 && !st.over; i++) { if (st.digs > P.digCap) { st.over = { kind: 'boom' }; break; } if (!baseAct(st, ctx, ctx.T)) break; }
+        for (let i = 0; i < 500 && !st.over; i++) { if (st.digs > P.digCap) { st.over = { kind: 'boom' }; break; } if (!baseAct(st, ctx, ctx.T, true)) break; }
         sum += valueOf(st, ctx);
       }
       return sum / n;

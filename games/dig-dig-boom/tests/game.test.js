@@ -377,6 +377,20 @@ test('the Grit cards as rebalanced (January 1, 2027): Generator cannot take Duct
   st = mineOf(['Conga Crab', 'Gritty Gecko', 'Ember Imp'], { digs: 3, dice: [10] }); Dig.roll(st); use(st, 'Gritty Gecko'); use(st, 'Conga Crab'); Dig.triggerAll(st); assert.ok(st.grit >= 4, 'Grit ' + st.grit);
 });
 
+test('the computer players use every Single-Use card, and the Ongoing cards that work when you say so (Patrick, January 1, 2027: "Teach them")', () => {
+  const pool = DDB.cards.filter(c => c.deck === 'Booster'), all = L.Engine.cards(), act = ['Workbench', 'Battery Beetle', 'Encore Parrot', 'Wake-Up Rooster', 'Scrap Dealer', 'Last Stand', 'Trash Compactor'];
+  const unused = pool.filter(c => c.type === 'Consumable' || act.includes(c.name)).filter(c => {
+    for (let seed = 1; seed <= 80; seed++) {
+      const extra = [0, 1, 2, 3, 4].map(k => all.filter(x => x.deck === 'Booster' && x.name !== c.name)[(seed * 37 + k * 29) % 140]), st = Dig.start(all, [all.find(x => x.name === c.name)], { seed, extra, board: { final: true, leadN: 99 } });
+      for (let n = 0; n < 200 && !st.over; n++) { if (st.fight) Dig.cardBattle(st, {}, 2); else if (st.pending) { if (st.pending.kind === 'clone') Dig.chooseClone(st, Dig.cloneTargets(st)[0]); else Dig.chooseDugBest(st, 2); } else { Dig.useIdle(st); if (!Dig.dig(st)) break; } }
+      if (c.type === 'Consumable' ? st.discard.concat(st.mine).some(x => x.name === c.name) : st.log.some(l => l.kind === 'effect' && l.text.startsWith(c.name))) return false;
+    }
+    return true;
+  });
+  assert.deepEqual(unused.map(c => c.name), []);
+  const st = mineOf(['Poison Dart', 'Ember Imp', 'Geode'], { digs: 2, start: { heart: 3 } }), before = [st.cons.length, st.heart, JSON.stringify(st.fight && st.fight.markers)]; Dig.standing(st); assert.deepEqual([st.cons.length, st.heart, JSON.stringify(st.fight && st.fight.markers)], before, 'thinking about it changes nothing');
+});
+
 test('a card is one type: Power cards need a number, and are no Ongoing cards for the cards that count or find those (Patrick, December 31, 2026)', () => {
   const D = DDB.cards; for (const c of D) { if (c.type === 'Power') assert.ok(c.number >= 1 && c.number <= 10, c.name); if (c.type === 'Ongoing') assert.equal(c.number, null, c.name); assert.ok(!/result|numbered|power number/.test(c.text), c.name + ' says power'); }
   let st = mineOf(['Nurse Newt', 'Tool Shed', 'Geode'], { digs: 2 }); assert.equal(st.grit, 1, 'the Pet and Nurse Newt do not count');
