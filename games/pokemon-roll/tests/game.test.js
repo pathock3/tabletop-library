@@ -462,6 +462,22 @@ test('the i on the map: the cards you have met at a place, a "?" for the others;
   } finally { p.close(); }
 });
 
+test('saved games: each shows its level of difficulty, whatever word an older game has for it; with one alone, Continue does', { skip }, async () => {
+  const save = (id, ai) => { const s = TL.newGame(G, { seed: 7, options: { starter: 'charmander' } }); if (ai) s.g.ai = ai; else delete s.g.ai; return { ['tl2-pokemon-roll-file:' + id + ':save']: JSON.stringify({ app: 1, version: G.version, game: 'pokemon-roll-' + id, at: 1000 + id.length, players: [{ kind: 'human', name: 'You' }], state: G.encode(s) }) }; }, go = p => p.d.querySelector('[data-key=go]');
+  let all = {}; [['a', 'easy'], ['bb', 'normal'], ['ccc', 'medium'], ['dddd', 'master'], ['eeeee', 'hard'], ['ffffff', null]].forEach(([id, ai]) => { all = { ...all, ...save(id, ai) }; }); const p = await page('pokemon-roll', all); try {
+    assert.equal(go(p).textContent, 'Continue'); tap(p, go(p)); await later(60); assert.deepEqual([...p.d.querySelectorAll('.slotb .lvtag')].map(e => e.textContent), ['Normal', 'Hard', 'Hard', 'Normal', 'Normal', 'Easy']); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+  const q = await page('pokemon-roll', save('a', 'master')); try { assert.match(go(q).textContent, /^ContinueCharmanderHard$/); tap(q, go(q)); assert.ok(await until(() => q.d.querySelector('.maptop')), 'and it opens the game'); assert.deepEqual(q.errors, []); } finally { q.close(); }
+});
+test('the i of a place, opened in a battle there: a Pokémon shows the moment it is on the table, and what a Ditto copies teaches nothing', { skip }, async t => {
+  starts(t, 'them'); const E = L.Engine, K = 'tl2-pokemon-roll-look-dexfound2', dit = Object.values(E.CARDS).find(c => c.name === 'Ditto'), nodeOf = D.nodes.find(n => n.loc === dit.loc).id, g0 = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'charmander' } }); g0.g.phase = 'map'; g0.g.notes = []; g0.g.done = Object.fromEntries(D.nodes.filter(n => n.gym).map(n => [n.id, true]));
+  g0.g.decks[dit.loc] = [dit.id].concat(g0.g.decks[dit.loc].filter(i => i !== dit.id)); const all = g0.g.decks[dit.loc].length, p = await onPage(0, g0), $ = q => [...p.d.querySelectorAll(q)], info = () => [$('.loctx .pbox').map(e => e.textContent), $('.glance .card').map(e => e.closest('[data-key]').dataset.key), $('.glance .glc').length]; try {
+    tap(p, $(`[data-key="at-${nodeOf}"]`)[0]); assert.ok(await until(() => p.$('.card.foe'), 9000), 'it is on the table'); tap(p, p.$('[data-key=placing] .eye') || p.$('.eye')); await later(80);
+    assert.deepEqual(info(), [[(all - 1) + 'in the draw pile', '0in the discard pile', '1on the table'], ['gl' + dit.id], all]); assert.deepEqual(JSON.parse(p.w.localStorage.getItem(K)), { [dit.id]: [dit.loc] }, 'the Pokédex knows it too'); tap(p, button(p, /^OK$/)); await later(80); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+  const s = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'charmander' } }), g = s.g; g.phase = 'battle'; g.notes = []; E._t.startBattle(g, 'loc', nodeOf, [{ id: g.coll[0].id, sh: 0 }], [{ id: dit.id, sh: 0 }]); const b = g.battle, u = x => b.units.find(q => q.side === x), vap = Object.values(E.CARDS).find(c => c.name === 'Vaporeon'); b.mode = 'wild'; b.loc = dit.loc; b.cols = [[u(0).uid, u(1).uid]]; b.hand = [[], []]; Object.assign(u(1), { was: dit.id, id: vap.id, copied: true }); E._t.startRound(g); b.gmReady = true; b.copyAsk = [];
+  const q = await onPage(0, s); try { assert.deepEqual(Object.keys(JSON.parse(q.w.localStorage.getItem(K))), [dit.id]); assert.deepEqual(q.errors, []); } finally { q.close(); }
+});
 test('a legendary, spotted or set free by beating its trainer, is shuffled into what is left of the draw pile, and the discard pile stays; with none left, it and the discard pile are the new draw pile', () => {
   const E = L.Engine, sizes = [0, 1, 4]; for (const how of ['spotted', 'set free']) { const at = {}; for (let seed = 1; seed <= 180; seed++) {
     const g = E.newGame({ seed, starter: 'bulbasaur', ai: 'normal' }), loc = E.CARDS[g.legend[0]].loc, left = sizes[seed % 3]; if (g.decks[loc].length < left + 4) continue; g.phase = 'map'; g.notes = []; const mate = how === 'set free' ? g.decks[loc].pop() : null;

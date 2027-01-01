@@ -51,9 +51,11 @@ const PokemonRollTable = (() => {
     for (const id in n) if (C[id] && n[id] > 0) { const q = by[C[id].dex] = by[C[id].dex] || { n: 0, most: 0 }; q.n += n[id]; if (n[id] > q.most || (n[id] === q.most && C[id].level > C[q.id].level)) { q.most = n[id]; q.id = id; } }
     return Object.values(by).sort((a, b) => b.n - a.n || C[b.id].level - C[a.id].level);
   }
+  // the wild Pokémon of a place that stand on the table now. They are in neither pile until the battle is over, and the i of the place shows them all the same (Patrick, January 1, 2027: "immediately update the info for that location … Even while still in that battle!")
+  const outHere = (g, loc) => { const b = g.battle; return b && b.mode === 'wild' && b.units && node(b.node).kind === 'loc' && node(b.node).loc === loc ? b.units.filter(u => u.side === 1).map(u => u.was || u.id) : []; };
   // the Pokédex fills in as you meet each Pokémon, in any game: your own cards and everything that stands across from you
   function dexUp(g) {
-    const b = g.battle, met = g.coll.concat((b && b.units) || []).filter(c => C[c.id]);
+    const b = g.battle, met = g.coll.concat(((b && b.units) || []).map(u => ({ id: u.was || u.id, sh: u.sh }))).filter(c => C[c.id]);          // (was: a Ditto is a Ditto, whatever it copies)
     tally(g); note1('dexcaught', g.coll.filter(c => C[c.id]).map(c => c.id)); note1('dexshiny', met.filter(c => c.sh).map(c => c.id)); note1('dex', met.map(c => C[c.id].dex).filter(Boolean)); note1('dexcards', met.map(c => c.id));
     // where a card lives is something you learn: what came out of a place in the wild, and a legendary you were told was spotted there. Not what Bill, the Dojo or a beaten trainer had (Patrick, January 1, 2027)
     const f = keep('dexfound2') || {}; let more = false;
@@ -61,7 +63,7 @@ const PokemonRollTable = (() => {
     if (more) { save('dexfound2', f); more = false; }
     if (!b || b.mode !== 'wild' || !b.units || node(b.node).kind !== 'loc') return;
     const loc = node(b.node).loc;
-    for (const u of b.units) if (u.side === 1 && loc && !(f[u.id] || []).includes(loc)) { f[u.id] = (f[u.id] || []).concat(loc); more = true; }
+    for (const id of outHere(g, loc)) if (!(f[id] || []).includes(loc)) { f[id] = (f[id] || []).concat(loc); more = true; }
     if (more) save('dexfound2', f);
   }
   // how long this game has been played: only while it is on the screen (Patrick, January 1, 2027: "We should also track speed/time PRs"). Games under way before that day have no time
@@ -888,9 +890,9 @@ const PokemonRollTable = (() => {
     eye(t, x) {
       const g = t.view.g, n = node(x.id), H = viewH(t);
       if (n.kind === 'loc') {
-        const drawn = g.decks[n.loc] || [], disc = g.discard[n.loc] || [];
-        const ids = x.back ? Object.values(C).filter(c => c.loc === n.loc && !c.legend).map(c => c.id) : drawn.concat(disc), shown = ids.filter(id => !C[id].legend || placeKnown(id)), W = Math.min(t.W * .96, 1080) - 44;
-        return sheet(panel([box('loctop', [box('bigpile', deck(n.loc, H < 500 ? 50 : 88, { count: x.back ? 1 : ids.length, plain: !!x.back })), box('loctx', [h2(n.name), shown.length ? cap(lvRange(shown) + (x.back ? ' · every card with this back' : ' right now'), 18) : null, x.back ? null : box('piles', [[drawn.length, 'in the draw pile'], [disc.length, 'in the discard pile']].map(([k, w]) => box('pbox', [box('b', String(k)), box('words', w)])))])]),
+        const drawn = g.decks[n.loc] || [], disc = g.discard[n.loc] || [], out = outHere(g, n.loc);
+        const ids = x.back ? Object.values(C).filter(c => c.loc === n.loc && !c.legend).map(c => c.id) : drawn.concat(disc, out), shown = ids.filter(id => !C[id].legend || placeKnown(id)), W = Math.min(t.W * .96, 1080) - 44;
+        return sheet(panel([box('loctop', [box('bigpile', deck(n.loc, H < 500 ? 50 : 88, { count: x.back ? 1 : ids.length - out.length, plain: !!x.back })), box('loctx', [h2(n.name), shown.length ? cap(lvRange(shown) + (x.back ? ' · every card with this back' : ' right now'), 18) : null, x.back ? null : box('piles', [[drawn.length, 'in the draw pile'], [disc.length, 'in the discard pile']].concat(out.length ? [[out.length, 'on the table']] : []).map(([k, w]) => box('pbox', [box('b', String(k)), box('words', w)])))])]),
           shown.length ? glance(g, shown, W, H * .94 - (H < 500 ? 150 : x.back ? 280 : 290)) : cap(ids.length ? 'Something you haven’t met is hiding here.' : 'Nothing left here.'), x.back ? null : cap('When the draw pile runs out, the discard pile is shuffled back in.', 16), x.back ? btn('‹ Back', 'btn alt', { open: 'eye', arg: { id: x.back } }) : close('OK', 'btn')], 'hbox locinfo'));
       }
       if (!x.slot && slotOf(n) && secret(g, n)) {          // one of several trainers: how many there could be, and the ones you have met
@@ -921,7 +923,7 @@ const PokemonRollTable = (() => {
     slots(t) {
       const l = saved(t); if (!l.length) return null;
       return sheet(panel([h2('Saved games')].concat(l.map(s => { const st = s.coll.find(c => c.starter) || s.coll[0], badges = D.nodes.filter(n => n.gym && s.done && s.done[n.id]).length;
-        return box('saverow', [btn('', 'slotb', { key: 'go' + s.file, off: !!s.stuck, kids: [st && st.id ? pic(mon(st.id, st.sh)) : null, box('words', [box('b', s.name || starterName(s)), box('slai', `${s.ai ? s.ai + ' · ' : ''}🏅 ${badges}/8`), box('sm', `${s.stuck ? s.stuck + ' · ' : ''}${s.coll.length} cards · ${ago(s.at)}`)])], do: 'continue', file: s.file }),
+        return box('saverow', [btn('', 'slotb', { key: 'go' + s.file, off: !!s.stuck, kids: [st && st.id ? pic(mon(st.id, st.sh)) : null, box('words', [box('b', s.name || starterName(s)), box('slai', [s.stuck ? null : levelTag(s), box('words', `🏅 ${badges}/8`)]), box('sm', `${s.stuck ? s.stuck + ' · ' : ''}${s.coll.length} cards · ${ago(s.at)}`)])], do: 'continue', file: s.file }),
           btn('🃏 ' + s.coll.length, 'slotx cards', { key: 'see' + s.file, open: 'team', arg: s.file, over: true, label: 'See the cards' }), btn('✕', 'slotx', { key: 'del' + s.file, confirm: 'Delete?', label: 'Delete', run: t => t.front.files.remove(s.file) })], { key: s.file }); })).concat(close()), '', { maxWidth: '460px', display: 'flex', flexDirection: 'column', gap: '10px' }));
     },
     team(t, id) {
@@ -932,9 +934,11 @@ const PokemonRollTable = (() => {
   // a trainer's cards in the order they play them, and which of them you have seen (k: its number among those)
   function seenTeam(g, n) { const pool = ((g.seenCards || {})[n.id] || []).slice(); let k = 0; return E.inOrder(g.bosses[n.id] || []).map(c => { const i = pool.findIndex(q => q.id === c.id && !!q.sh === !!c.sh); if (i < 0) return { c, seen: false }; pool.splice(i, 1); return { c, seen: true, k: k++ }; }); }
   const starterName = s => (D.starters.find(x => x.key === s.starter) || {}).name || 'Game';
+  // how hard a saved game is, as a tag in its own colour (Patrick, January 1, 2027: "display difficulty level of save files when selecting one")
+  const levelTag = s => box('lvtag ' + s.ai, D.ai[s.ai].label);
   // the saved games, newest first; stuck: why one cannot be played now (it can still be deleted)
   function saved(t) {
-    return (t.front && t.front.files ? t.front.files.list() : []).map(f => { const g = (f.state && f.state.g) || (f.save && f.save.state && f.save.state.g) || {}; return { file: f.id, name: f.name, at: f.at, coll: g.coll || [], done: g.done, starter: g.starter, ai: (D.ai[g.ai === 'hard' ? 'master' : g.ai] || {}).label, stuck: f.broken === 'newer' ? 'Needs the newest version: connect and reload' : f.broken || !g.coll ? 'From before the rules changed' : '' }; });
+    return (t.front && t.front.files ? t.front.files.list() : []).map(f => { const g = (f.state && f.state.g) || (f.save && f.save.state && f.save.state.g) || {}; return { file: f.id, name: f.name, at: f.at, coll: g.coll || [], done: g.done, starter: g.starter, ai: asLevel(g.ai), stuck: f.broken === 'newer' ? 'Needs the newest version: connect and reload' : f.broken || !g.coll ? 'From before the rules changed' : '' }; });
   }
 
   // ---------------- the main menu: the map itself, dealt out on the table, with the title and the buttons above it ----------------
@@ -943,7 +947,7 @@ const PokemonRollTable = (() => {
     const l = saved(t), one = l.length === 1 && !l[0].stuck; blank = blank || E.newGame({ seed: 1, starter: 'bulbasaur' });
     return t.screen([t.library('libback'),
       box('mm2', [box('mhead', [box('logo', [box('small', 'Pokémon'), box('rl', 'Roll!')]), box('mmenu', [
-        l.length ? btn('Continue', 'tbtn go', Object.assign({ key: 'go' }, one ? { do: 'continue', file: l[0].file } : { open: 'slots' })) : null,
+        l.length ? btn(one ? '' : 'Continue', 'tbtn go', Object.assign({ key: 'go' }, one ? { kids: ['Continue', box('tsub', [l[0].name || starterName(l[0]), levelTag(l[0])])], do: 'continue', file: l[0].file } : { open: 'slots' })) : null,          // (one saved game opens at once, so the button itself says which and how hard)
         btn('New game', 'tbtn ' + (l.length ? 'alt' : 'go'), { key: 'new', run: t => { Object.assign(t.v, { screen: 'new', seed: t.v.seed || Date.now() % 2147483647, pick: null }); } })]),
         box('mextra', [btn('How to play', 'tbtn more', { open: 'help' }), btn('Settings', 'tbtn more', { do: 'settings' }), btn('Pokédex', 'tbtn more', { key: 'dex', run: openDex }), btn('Hall of Fame', 'tbtn more', { key: 'hof', run: openHall })])]), map(t, blank, true), t.credits('Unofficial fan game. Pokémon\u00a0©\u00a0Nintendo\u00a0/ Creatures\u00a0/ GAME\u00a0FREAK')], { key: 'mm' }), t.v.screen === 'new' ? oak(t) : null], 'app');
   }
