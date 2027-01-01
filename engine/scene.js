@@ -38,6 +38,7 @@
                              the computer's next move, when the screen plays it at its own pace (move: () => …, asked as the wait starts;
                              only where t.drives: this device, or the host's online). It waits while a pop-up is open or dice roll. A list of them: each with its own key and
                              its own time (two people who each watch something at their own end of the table). frontCue(t): the same on the main menu (a picture that plays there)
+       goalsIn: 'the Hall of Fame'      the achievements have their place inside the game's own screens: no button on the main menu and no row in the menu. What stands there opens the same list: do: 'menu:achievements', over: true (over: the pop-up it stands in is still there afterwards)
        tip(t)                first-time tips: what could be told now, most important first: [{ key, title, text, … }]. The first one this device has not
                              seen opens as a pop-up (sheets.tip(t, tip) draws it; without it: title, text, Got it). The rows 'tips' and 'again' of
                              Settings are then the engine's. tipKey: the name they are kept under ('tips'; with a * each has its own).
@@ -399,7 +400,7 @@
       measure: (key, inside) => measured.measure(key, inside), ruler: look => measured.ruler(look), flicked: key => { const q = flicks.get(key); return !!q && q.done; }, rolled: id => rolls.has(id) && !tosses.some(q => q.id === id),
       camera: (view, x) => TL.camera.create(view, Object.assign({ speed: t.speed, reduced: () => !!(reducedQ && reducedQ.matches) }, x || {}, x && typeof x.moves === 'function' ? { moves: (from, to) => x.moves(from, to, t) } : null)),
       // the one menu's rows: 'settings' | 'engine' (the engine's own rows; Undo comes first) | a part; look: of the rows the engine writes; icons: with their pictures
-      menuRows: (rows, look, icons) => [].concat(...(rows.includes('engine') ? ['undo'] : []).concat(rows).map(r => (r === 'engine' || r === 'undo' ? (TL.menu ? TL.menu.items() : []).filter(x => (x.id === 'undo') === (r === 'undo')).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, why: x.off || undefined, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
+      menuRows: (rows, look, icons) => [].concat(...(rows.includes('engine') ? ['undo'] : []).concat(rows).map(r => (r === 'engine' || r === 'undo' ? (TL.menu ? TL.menu.items() : []).filter(x => !(S.goalsIn && x.id === 'achievements')).filter(x => (x.id === 'undo') === (r === 'undo')).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, why: x.off || undefined, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
       menu: (rows, look, icons) => tiles(t.menuRows(rows, look, icons)),          // (menuRows: the same rows loose, for a game that adds something to them first)
     };
     // the menu's rows stand two by two, as big as a finger likes them; the way back to the game, and words, have a line to themselves
@@ -410,7 +411,7 @@
     t.library = look => (t.lib ? t.link('‹ Library', t.home, (look ? look + ' ' : '') + 't-lib') : null);
     // the way to the game's achievements from its main menu, beside How to play and Settings (in the one menu they are one of the engine's rows)
     // (a line of its own under them; inline: on a phone only, elsewhere it stands beside them; loose: wherever its row puts it)
-    t.achievements = (look, x) => { const { inline, loose, words } = x || {}; return TL.achievements && TL.achievements.none(game.id) ? null : t.button(words ? '' : 'Achievements', { look: ((look || '') + (loose ? '' : inline ? ' t-goals in' : ' t-goals')).trim(), kids: words, do: 'menu:achievements' }); };
+    t.achievements = (look, x) => { const { inline, loose, words } = x || {}; return S.goalsIn || (TL.achievements && TL.achievements.none(game.id)) ? null : t.button(words ? '' : 'Achievements', { look: ((look || '') + (loose ? '' : inline ? ' t-goals in' : ' t-goals')).trim(), kids: words, do: 'menu:achievements' }); };
     // the campaign (game.campaign; its progress is engine/modules/campaign.js's, kept by app.js)
     t.levels = () => { const F = (o.front && o.front.campaign ? o.front : ending && ending.campaign ? ending : null), G0 = game.campaign, L = F ? F.campaign.status(F.camp) : G0 && TL.campaign ? TL.campaign.open(store).status(G0) : [], next = L.findIndex(l => l.state === 'open'); return L.map((l, i) => Object.assign({}, l, { index: i, next: i === next })); };
     t.ladder = x => t.col(t.levels().map(l => { const open = l.state !== 'locked', note = x.note && x.note(l);
@@ -782,7 +783,7 @@
           if (w === 'again') { sheet = null; if (ending) { const e = ending; ending = null; e.resolve('again'); } else if (o.onAgain) o.onAgain(); return; }
           if (w === 'versus') { TL.table.versus(); return; }
           if (w === 'settings') { setting = true; redraw(); TL.settings.open(() => { setting = false; if (R.isConnected) redraw(); }); return; }
-          if (w === 'menu') { sheet = null; redraw(); if (o.onMenu) o.onMenu(id); return; }
+          if (w === 'menu') { if (!n.over) { sheet = null; redraw(); } if (o.onMenu) o.onMenu(id); return; }
           if (w === 'ready') { const c = covering; covering = null; if (c) c.resolve(); redraw(); return; }
           if (w === 'seen') { if (note) t.tips.see(note.key); note = null; redraw(); return; }
           if (w === 'help' && o.front) { o.front.help(); return; }

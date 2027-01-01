@@ -8,7 +8,8 @@ Files: `engine/achievements.js` (which, and who has them), `engine/medals.js` (h
 2. Load it in the game's `index.html` before `game.js`, and in `index.html` after `engine/achievements.js`. The library runs it without the rest of the game, so only a `when` may use the game's other files; a `before` may not (a test asks them all).
 3. `when(state, x)` is asked after every move, on the whole state. What a goal needs to know (never bombed, won in five turns) has to be in the state: add it there, and see `.claude/skills/change-game-rules/SKILL.md` about saves.
 4. **A win against Hard** is `TL.achievements.beatHard(x)`: you won, a Hard computer played, and none shares the win. A game that ends in its own rules (`isOver: () => false`) or keeps its computers there says who won and who is Hard: `beatHard(x, { winners, hard })`.
-   A game whose level can change halfway keeps the lowest it has been on, and its level setting has `ask: value => TL.achievements.giveUp(id, tiers, to, from)`: the question before a level that ends the chance at something (Pokémon Roll!).
+   **For a lower level** it is `TL.achievements.beat('skilled', x)`: a win on that level or any harder one. **A harder win always counts for the easier achievement, in every game**, and the words say so (Patrick, January 1, 2027: "this should generally be consistent across all games, if you beat the game on hard, that also unlocks the achievement for beating the game on an easier difficulty level. So the normal one should say you get it for beating the game on normal or harder"): write the level with `TL.rivals.orHarder('skilled')`, 'Skilled or harder'. The same for steps of a game's own: a bigger grid, a later opponent. A test reads every game's words.
+   A game whose level can change halfway keeps the lowest it has been on, and its level setting has `ask: value => TL.achievements.giveUp(id, tiers, to, from)`: the question before a level that ends the chance at something. Where only some of a tier are lost, give their ids instead of the tier (Pokémon Roll!).
 5. **`end: true`** for what comes with the end of the game: its note then waits until the table says who won.
 6. **`before(store)`** when the device already keeps something that shows it was reached before the goal existed (a level beaten, a record): it is given as soon as the library opens, or on the game's main menu, and nobody does again what they have done. It reads only `store`.
    **A goal that counts over all games** (so many Pokémon caught, a best time) has only a `before` and no `when`: it is then asked after every move and whenever the game writes something down, so one line finds the old and the new.
@@ -16,25 +17,25 @@ Files: `engine/achievements.js` (which, and who has them), `engine/medals.js` (h
 
 An `id` never changes. A goal that is dropped leaves its entry behind and holds nothing up. A goal that is added takes the box's colour from everyone who had it, until they reach that one too: add them together rather than one by one. An extra one takes nothing from anybody.
 
-**Extra** (Patrick, January 1, 2027, of Pokémon Roll!: "additional achievements … that are not required for Gold or Platinum"): `tier: 'extra'`, in green, for what is fun to go after and is neither beating the game nor its full challenge. No box, neither goal of the library and no "new content" note looks at them, so a game gets more of them at any time. They are listed under Platinum with their own count, and a game without any shows nothing of them. They are the one place for goals that take very long or need luck.
+**Extra** (Patrick, January 1, 2027, of Pokémon Roll!: "additional achievements … that are not required for Gold or Platinum"): `tier: 'extra'`, in green, for what is fun to go after and is neither beating the game nor its full challenge. No box, neither goal of the library and no "new content" note looks at them, so a game gets more of them at any time. They are listed under Platinum with their own count, and a game without any shows nothing of them. They are the place for goals that are pure luck.
 
 ## Which games have their own (December 31, 2026)
 
 | Golds | Games |
 |---|---|
 | One win against Hard | Blockzilla, Dig Dig BOOM! (its three opponents at once), Flip Wizard, GLADIATORS, Kingslayer (without Rules Lab changes), Mountaineering, OMG Babies!, One More… (its top level, The Dragon), Stackjack, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2 |
-| Steps of the game's own | Torn Treasure (5, the campaign's opponents), Pokémon Roll! (10: the gym leaders, the Elite Four, Champion), Advanced Counting (7, 2×2 to 5×5; 5×6 and 6×6 are platinum), Mini Roll & Writes (5, Hard beaten in each game) |
-| One | Memorize Pi (all ten rows) |
-| Extra ones besides | Pokémon Roll! (33: the Pokédex and fast wins; its `NOTES.md`) |
+| Steps of the game's own | Torn Treasure (5, the campaign's opponents), Advanced Counting (7, 2×2 to 5×5; 5×6 and 6×6 are platinum), Mini Roll & Writes (5, Hard beaten in each game) |
+| One | Memorize Pi (all ten rows), Pokémon Roll! (beat the game on Normal or harder; everything but the shinies is platinum) |
+| Extra ones besides | Pokémon Roll! (9: the shinies, and a win in under 20 minutes) |
 | None yet, and no button for them | Shadow Academy, Triathlon (`define('<id>', [])`) |
 
-Platinum is a placeholder everywhere but in Advanced Counting.
+Platinum is a placeholder everywhere but in Advanced Counting and Pokémon Roll! (43).
 
 The shelf a game stands on changes nothing here: a work in progress with achievements has its button, its notes and its gold box like any other (Patrick, December 31, 2026). Only the library's two goals leave it out.
 
 ## What the engine does by itself
 
-- **The lists**: Achievements is one of the engine's rows in every game's menu, and `t.achievements(look)` puts it on the main menu.
+- **The lists**: Achievements is one of the engine's rows in every game's menu, and `t.achievements(look)` puts it on the main menu. A game that keeps them inside one of its own screens says where with `goalsIn` in its table: then both are gone, and a part there opens the same list with `do: 'menu:achievements', over: true` (Pokémon Roll!'s Hall of Fame).
 - **Who gets it**: the profile playing. With several people at one screen, any of them who reaches it gets it for that profile (Patrick, December 31, 2026); a computer player never does. A goal that must not be this easy to arrange (you play both sides) looks at `x.players`. Online, each device its own person; somebody who watches gets none.
 - **When it is shown**: in the middle of a game a note at the top, once dice and films are done. At the end the party first, then the end screen, then the achievements one by one in a strip under it; the end screen gives up that much room, so nothing is covered. The game says it is over with `won(t)`: while that is null (a last recap before the winner) they wait.
 - **The box**: with every gold achievement it turns gold, then platinum once both tiers are complete. The moment comes at the end of a game or on the main menu, never in the middle. The colour is worked out from the goals as they stand now and never kept (Patrick, December 31, 2026: "if more content is added …, and therefore the requirements for getting the gold box go up, then you lose the gold box until you re-earn it. Obviously, same for platinum"). What was reached stays reached, so only the new ones are left to do, and then the moment comes again. A new gold one takes a platinum box back to no colour, a new platinum one takes it back to gold. Two devices only ever share what was reached, so neither can bring an old colour back.

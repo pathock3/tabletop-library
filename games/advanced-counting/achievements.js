@@ -10,7 +10,7 @@
     return [...ALL].reduce((hi, level, i) => (q.highest === level || has((q.levels || {})[level]) ? i : hi), -1);
   };
   TL.achievements.define('advanced-counting', LEVELS.map(([level, grid, n], i) => ({
-    id: 'level-' + level.toLowerCase(), tier: level <= GOLD ? 'gold' : 'platinum', title: 'Count to ' + n, text: `Finish the ${grid} level.`,
+    id: 'level-' + level.toLowerCase(), tier: level <= GOLD ? 'gold' : 'platinum', title: 'Count to ' + n, text: `Finish the ${grid} level or a bigger one.`,
     when: s => s.r.phase === 'done' && !s.r.practice && s.r.levelIndex >= at(level),
     before: store => beaten(store) >= i,
   })));

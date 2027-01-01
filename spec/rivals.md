@@ -83,7 +83,7 @@ Six things a game gets by filling in data; each one left out simply is not there
 
 **What trips people up**
 - A campaign game's `level` in an old save is what it was then. `Rivals.level(id, s)` and `dials(id, s)` go by `s.camp`; never read `players[i].level` yourself.
-- A gold for beating Hard keeps its id and goes on counting: `beatHard` knows `master`. Its words must not name the level.
+- A gold for beating Hard keeps its id and goes on counting: `beatHard` knows `master`. Its words must not name the level. One for a lower level is `TL.achievements.beat(id, x)`, a harder win counts too, and its words are `TL.rivals.orHarder(id)` (`spec/achievements.md`).
 - `help` is put together when the game loads: write it with `TL.rivals.name`, not with a name.
 - `viewFor` must let `camp` and `style` through, or the table cannot say who it is.
 - A game with more computer players than one has a picture at each seat; `t.opponent(seat)` takes the seat's own name, and the line on the card is that of the rival with that name, if there is one.

@@ -135,12 +135,19 @@ const Engine = (() => {
   const visitorNode = id => { const d = spDef(id); return d ? { id: 'V_' + id, kind: 'visitor', special: id, name: d.name, art: d.art, say: d.say, stage: d.stage, lane: d.lane, needs: [] } : null; };
   const visitorCards = (id, s) => (s && s.vcards && s.vcards[id]) || (spDef(id).cards || []).map(nm => Object.values(CARDS).find(c => c.name === nm)).filter(Boolean).map(c => c.id);
   const anew = (s, loc) => { if (!s.decks[loc].length) { s.decks[loc] = s.discard[loc]; s.discard[loc] = []; } };          // a legendary comes to a place with no draw pile left: the discard pile is the new one, and it is shuffled in
+  // a legendary that was nowhere yet comes out at its place. You are told, so the Pokédex learns it (legendsHiding)
+  const hide = (s, id) => { const loc = CARDS[id].loc; s.legendSeen = true; (s.legendsHiding = s.legendsHiding || []).push(id); anew(s, loc); s.decks[loc] = shuffle(s, s.decks[loc].concat([id])); };
+  // every Pokémon in the wild caught, and all eight gym leaders beaten: Professor Oak says so, and every legendary that nobody has seen yet comes out (Patrick, January 1, 2027). In the wild is what lies in the places'
+  // piles, a spotted legendary too. What a trainer still to beat holds is not, so it holds nothing up, and it stays theirs. Once a game; asked whenever you are back on the map, and when a saved game is opened
+  function dexDone(s) {
+    if (s.dexDone || s.phase !== 'map' || !D.nodes.every(n => !n.gym || s.done[n.id]) || D.locations.some(l => (s.decks[l.id] || []).length + (s.discard[l.id] || []).length)) return false;
+    const out = (s.legend || []).slice().sort((a, b) => CARDS[a].loc - CARDS[b].loc); s.legend = []; s.legendDue = false; s.dexDone = true; out.forEach(id => hide(s, id)); (s.notes = s.notes || []).push('dexdone:' + out.join()); return true;
+  }
   const SPECIAL = {
     visitor(s, id, d) { if (eventActive(s)) return false; if (d && d.pick) { const pool = Object.values(CARDS).filter(c => c.type === d.pick.type && c.loc !== 0 && !c.legend).map(c => c.id); (s.vcards = s.vcards || {})[id] = shuffle(s, pool).slice(0, d.pick.n); }          // an event that draws its own cards (the Fighting Dojo: three random Fighting cards)
       s.visitors.push(id); s.notes.push('visitor:' + id); return true; },                       // someone turns up on the map: tap them to meet them
     legendary(s) {                                                                                           // a random legendary: shuffled into what is left of its place's draw pile, so you meet it sooner; the discard pile stays (Patrick, December 31, 2026). With no draw pile left, it and the discard pile become the new one (`anew`; January 1, 2027)
-      if (!s.legend.length) return false; const id = s.legend.shift(), loc = CARDS[id].loc; s.legendSeen = true; s.legendMarker = id; (s.legendsHiding = s.legendsHiding || []).push(id);
-      anew(s, loc); s.decks[loc] = shuffle(s, s.decks[loc].concat([id])); s.notes.push('legend:' + id); return true;
+      if (!s.legend.length) return false; const id = s.legend.shift(); s.legendMarker = id; hide(s, id); s.notes.push('legend:' + id); return true;
     },
   };
   // one special event at a time, in its fixed place on the map: nothing new comes until the one that is there is finished (a visitor met, a legendary caught)
@@ -1394,7 +1401,7 @@ const Engine = (() => {
     const wasEvent = (() => { const nd = node(r.node); return !!(nd && nd.kind === 'visitor') || !!r.legend; })();          // an event battle just ended: the next event waits for at least one ordinary battle
     if (r.legend && r.win) { s.coll.push({ uid: s.nextUid++, id: r.legend.id, sh: r.legend.sh }); r.legend = null; }
     s.res = null; if (s.phase !== 'won') s.phase = 'map';
-    if (!wasEvent) maybeSpecial(s);                                          // a battle is over: maybe something special happens
+    if (!dexDone(s) && !wasEvent) maybeSpecial(s);                                          // a battle is over: maybe something special happens
   }
 
   // ---------------------------------------------------------------- apply: the one entry point
@@ -1548,6 +1555,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, mend, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, iceAsk, iced, fameMore, onceOn, canRetype, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, mend, dexDone, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, iceAsk, iced, fameMore, onceOn, canRetype, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

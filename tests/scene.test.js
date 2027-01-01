@@ -29,7 +29,7 @@ test('main menus: How to play, Settings and then Achievements are buttons, once 
   for (const id of GAMES) {
     const p = await page(id, {});
     try { const F = p.d.querySelector('.is-front'), words = [...F.querySelectorAll('.t-button')].map(e => e.textContent.replace(/^\W+/, '').trim()).filter(x => /^(How to play|Settings|Achievements|Menu)$/.test(x) || x === ''), asks = words.filter(Boolean);
-      assert.deepEqual(asks, ['How to play', 'Settings'].concat(p.w.TL.achievements.none(id) ? [] : 'Achievements'), id); assert.ok(!/[☰⚙]/.test(F.textContent), id + ': no ☰ on a main menu'); } finally { p.close(); }
+      assert.deepEqual(asks, ['How to play', 'Settings'].concat(p.w.TL.achievements.none(id) || p.w.GAME.table.goalsIn ? [] : 'Achievements'), id); assert.ok(!/[☰⚙]/.test(F.textContent), id + ': no ☰ on a main menu'); } finally { p.close(); }
     const css = fs.readFileSync(path.join(ROOT, 'games', id, 'theme.js'), 'utf8'), own = [...css.matchAll(/(?:^|[}\s])(\.libback|\.lib|\.t-link\.back)\s*\{([^}]*)\}/g)].map(m => m[2]).join(';');
     assert.ok(!/(^|[;\s])(position|top|left|padding|font|font-size|font-weight|height|min-height|border-radius)\s*:/.test(own), id + ': its shape and place are the engine’s (.t-lib in scene.js); a game gives its colours');
   }

@@ -2,7 +2,7 @@
    TL RIVALS: the computer players' levels, the same in every game on the standard, and the rivals a player meets (SPEC 3.5d; how to: spec/rivals.md).  No DOM.
    Patrick, January 1, 2027: five levels to beat, each one opening the next; the top one is the best player there is, and the others are that player made weaker.
 
-   THE NAMES OF THE LEVELS STAND IN `LEVELS` BELOW AND NOWHERE ELSE. A game, a help page or an achievement that says one asks for it: TL.rivals.name('master').
+   THE NAMES OF THE LEVELS STAND IN `LEVELS` BELOW AND NOWHERE ELSE. A game, a help page or an achievement that says one asks for it: TL.rivals.name('master'), or TL.rivals.orHarder('skilled') for a goal that a harder level gives too.
    Change a name here and it is changed everywhere (tests/rivals.test.js renames them all and looks for what is left). An id never changes: it is in people's saves.
 
      const Rivals = TL.rivals.make({
@@ -120,6 +120,8 @@
     R.game = { levels, defaultLevel: middle, rivals: R };
     return R;
   }
-  TL.rivals = { LEVELS, OLD, LIKE, name, and, make };
+  // a level among the others, 0 the weakest (also by what it was called before), and how a goal says it: a harder one counts too (Patrick, January 1, 2027), 'Skilled or harder'; the top one is only itself
+  const rank = id => LEVELS.findIndex(l => l.id === (known(id) ? id : OLD[id])), orHarder = id => name(id) + (rank(id) < LEVELS.length - 1 ? ' or harder' : '');
+  TL.rivals = { LEVELS, OLD, LIKE, name, rank, orHarder, and, make };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.rivals;
 })(typeof window !== 'undefined' ? window : globalThis);

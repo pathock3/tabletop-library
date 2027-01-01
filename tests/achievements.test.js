@@ -130,6 +130,13 @@ test('beatHard: you won, a Hard computer played, and none of them shares the win
   assert.equal(b({ seat: 0, players: [ME] }, { winners: [0], hard: [2] }), true);
 });
 
+test('a win on a harder level counts for every easier one, and the words say so, in every game (Patrick, January 1, 2027)', () => {
+  const { TL } = world(), A = TL.achievements, N = TL.rivals, at = (level, bot, winners = [0]) => A.beat(level, { seat: 0, winners, players: [ME, { kind: 'bot', level: bot }] }), ids = plain(N.LEVELS.map(l => l.id));
+  ids.forEach((goal, i) => ids.forEach((bot, k) => assert.equal(at(goal, bot), k >= i, goal + ' beaten on ' + bot))); assert.deepEqual([at('skilled', 'medium'), at('skilled', 'hard'), at('skilled', 'easy'), at('casual', 'hard', [1]), at('casual', 'hard', [0, 1])], [true, true, false, false, false]);
+  assert.equal(N.orHarder('casual'), N.name('casual') + ' or harder'); assert.equal(N.orHarder('master'), N.name('master'), 'nothing is harder');
+  const easier = ['Easy', 'Normal', 'Medium'].concat(ids.slice(0, -1).map(N.name)); for (const id of GAMES) for (const g of plain(world(id).TL.achievements.list(id))) for (const w of easier) for (const m of g.text.matchAll(new RegExp('\\b' + w + '\\b(.{0,10})', 'g'))) assert.equal(m[1], ' or harder', id + ': ' + g.text);
+});
+
 test('one win against Hard is gold: the games whose end is the engine\'s', () => {
   for (const id of ['blockzilla', 'flip-wizard', 'gladiators', 'mountaineering', 'omg-babies', 'one-more', 'treasures-of-time', 'zombie-force-2']) {
     const end = (winners, them, over = true) => { const { TL } = world(id); return [reached(TL, id, {}, { over, winners, players: [ME, them] }), TL.achievements.tier(id)]; };
@@ -172,21 +179,30 @@ test('Pokémon Roll!: the gym leaders, the Elite Four and the last opponent, who
   const id = 'pokemon-roll', { TL } = world(id), at = (done, phase = 'result', ai = 'normal', low) => reached(TL, id, { g: { phase, done, ai, low } });
   assert.deepEqual(at({ B1: true }, 'result', 'easy'), []); assert.deepEqual(at({ B1: true }, 'result', 'master', 'easy'), [], 'once on Easy, never again in that game');
   assert.deepEqual(at({}), []); assert.deepEqual(at({ L1: true, B1: true }), ['beat-b1']); assert.deepEqual(at({ B1: true, B2: true, B3: true, B4: true, B5: true, B6: true, B7: true, B8: true, E2: true }).length, 7);
-  assert.equal(TL.achievements.tier(id), ''); assert.deepEqual(at({ E4: true }), ['beat-e4']); assert.deepEqual(at({ E4: true, F3: true }, 'won'), ['champion']); assert.equal(TL.achievements.tier(id), 'gold');
-  // platinum: the same on Hard (Patrick, January 1, 2027)
-  const all = { B1: true, B2: true, B3: true, B4: true, B5: true, B6: true, B7: true, B8: true, E2: true, E4: true }; assert.deepEqual(at(all, 'won', 'master', 'normal'), [], 'Normal for a while'); assert.equal(at(all, 'result', 'master').length, 9); assert.deepEqual(at(all, 'won', 'master'), ['hard-champion']); assert.equal(TL.achievements.tier(id), 'platinum');
-  const fresh = world(id).TL; assert.deepEqual(reached(fresh, id, { g: { phase: 'result', done: { B1: true }, ai: 'master' } }), ['beat-b1', 'hard-b1'], 'Hard gives both');
+  assert.equal(TL.achievements.tier(id), ''); assert.deepEqual(at({ E4: true }), ['beat-e4']);
+  // gold is one thing: the game beaten on Normal or harder, whoever of the gym leaders you beat; on Easy it is not (Patrick, January 1, 2027)
+  const first = world(id).TL, win = (T, ai, low) => plain(T.achievements.check(id, { g: { phase: 'won', done: { B1: true, E2: true, E4: true, F3: true }, ai, low } }, x([0]))).map(r => [r.goal.id, r.tier].join('|')); assert.deepEqual(win(first, 'easy'), []); assert.deepEqual(win(first, 'master', 'easy'), []);
+  assert.deepEqual(win(first, 'normal'), ['beat-b1|', 'beat-e4|', 'champion|gold'], 'one gym leader of eight'); assert.equal(first.achievements.count(id, 'gold').all, 1); assert.equal(first.achievements.tier(id), 'gold');
+  const fresh = world(id).TL; assert.deepEqual(win(fresh, 'master'), ['beat-b1|', 'beat-e4|', 'champion|gold', 'hard-b1|', 'hard-e4|', 'hard-champion|'], 'a win on Hard gives both');
+  assert.deepEqual(win(world(id).TL, 'master', 'normal').map(q => q.split('|')[0]), ['beat-b1', 'beat-e4', 'champion'], 'Normal for a while');
+  // platinum: everything else but the shinies, and the twenty minutes until he says otherwise
+  const extra = plain(fresh.achievements.list(id)).filter(g => g.tier === 'extra').map(g => g.id); assert.deepEqual(extra.filter(g => !g.startsWith('shiny-')), ['time-20']); assert.equal(extra.length, 9);
+  for (const g of plain(fresh.achievements.list(id))) if (!extra.includes(g.id)) { assert.notEqual(fresh.achievements.tier(id), 'platinum'); fresh.achievements.earn(id, g.id); } assert.equal(fresh.achievements.tier(id), 'platinum');
+  // a box that was platinum for the twenty of before is gold again, and one note says so; what was reached stays
+  const old = world(id), steps = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'e4', 'champion'], had = steps.map(k => (k === 'champion' ? k : 'beat-' + k)), both = had.concat(steps.map(k => 'hard-' + k)), S = old.TL.store(id);
+  for (const k of both) S.set('medal:' + k, 5); S.setJSON('medals:had-gold', had); S.setJSON('medals:had-platinum', both); assert.equal(old.TL.achievements.tier(id), 'gold'); const gone = old.TL.achievements.lost(id); assert.deepEqual([gone.was, gone.now, gone.left.length], ['platinum', 'gold', 24]);
+  const mid = world(id); for (const k of had) mid.TL.store(id).set('medal:' + k, 5); mid.TL.store(id).setJSON('medals:had-gold', had); assert.equal(mid.TL.achievements.lost(id), null, 'a gold box stays as it is, and nothing is said');
   // what the device keeps: the level of a win once it is kept; before that, gold as always, and platinum only where the Hall of Fame says Hard
   const from = saved => { const A = world(id).TL; for (const k in saved) A.store(id).setJSON(k, saved[k]); return plain(A.achievements.before(id).map(r => r.goal.id)); };
   assert.deepEqual(from({ 'look-scores': { short: { B1: 3, B2: 5, B3: 7 } }, 'look-levels': { B1: 'easy', B2: 'normal', B3: 'master' } }), ['beat-b2', 'beat-b3', 'hard-b3']);
   assert.deepEqual(from({ 'look-hof': [{ ai: 'master', turns: 40 }] }), ['hard-e4', 'hard-champion', 'turns-50']); assert.deepEqual(from({ 'look-hof': [{ ai: 'master', low: 'easy' }, { ai: 'normal' }, null] }), []);
 });
 
-test('Pokémon Roll!, extra: the Pokédex, counted as it counts itself: 20, 40 … 140 and all of them (Patrick)', () => {
-  const id = 'pokemon-roll', W = world(id), cards = plain(Object.values(vm.runInContext('Engine.CARDS', W.box)).map(c => [c.id, c.dex, c.loc])), D = vm.runInContext('GAME_DATA', W.box), goals = plain(W.TL.achievements.list(id)).filter(g => g.tier === 'extra');
+test('Pokémon Roll!: the Pokédex, counted as it counts itself: 20, 40 … 140 and all of them (Patrick)', () => {
+  const id = 'pokemon-roll', W = world(id), cards = plain(Object.values(vm.runInContext('Engine.CARDS', W.box)).map(c => [c.id, c.dex, c.loc])), D = vm.runInContext('GAME_DATA', W.box), goals = plain(W.TL.achievements.list(id)).filter(g => /^(caught|places|shiny|dex)/.test(g.id));
   const nums = [...new Set(cards.map(c => c[1]))].sort((a, b) => a - b), wild = cards.filter(c => c[2]); assert.ok(cards.every(c => parseInt(c[0], 10) === c[1]), 'a card\'s id starts with its number'); assert.equal(new Set(wild.map(c => c[1])).size, wild.length, 'every Pokémon has one place at most');
   const steps = k => goals.filter(g => g.id.startsWith(k + '-')).map(g => g.id.slice(k.length + 1)).join(); for (const k of ['caught', 'places', 'shiny']) assert.equal(steps(k), '20,40,60,80,100,120,140,all');
-  assert.ok(goals.find(g => g.id === 'caught-all').text.includes(nums.length + ' Pokémon')); for (const [lv, tier] of [['normal', 'gold'], ['normal', 'extra'], ['master', 'platinum']]) for (const g of plain(W.TL.achievements.list(id)).filter(g => g.tier === tier && / game /.test(g.text))) assert.ok(g.text.includes(D.ai[lv].label), g.text);
+  assert.ok(goals.find(g => g.id === 'caught-all').text.includes(nums.length + ' Pokémon')); for (const g of plain(W.TL.achievements.list(id)).filter(g => !/^(caught|places|shiny|dex)/.test(g.id))) assert.ok(g.text.endsWith(g.id.startsWith('hard-') ? `staying on ${D.ai.master.label}.` : `staying on ${D.ai.normal.label} or harder.`), g.text);
   const S = (TL, k, v) => TL.store(id).setJSON('look-' + k, v), got = TL => reached(TL, id, { g: { phase: 'map', ai: 'easy', done: {} } }), one = n => nums.slice(0, n).map(d => cards.find(c => c[1] === d)[0]), on = (ids, v = 1) => Object.fromEntries(ids.map(c => [c, v])), rungs = (k, n) => [20, 40, 60, 80, 100, 120, 140].filter(x => x <= n).map(x => k + '-' + x);
   for (const [k, name] of [['caught', 'dexcaught'], ['shiny', 'dexshiny']]) for (const n of [0, 19, 20, 139, 157, 158]) { const { TL } = world(id); S(TL, name, on(one(n))); assert.deepEqual(got(TL), rungs(k, n).concat(n === 158 ? k + '-all' : []), k + ' ' + n); }
   const many = world(id).TL; S(many, 'dexcaught', Object.assign(on(one(19)), on(['1.2', '4.2', '7.2', '152', '999', 'x']))); assert.deepEqual(got(many), [], 'a second card of the same Pokémon, or one that is not in the game, is no more');
@@ -194,8 +210,8 @@ test('Pokémon Roll!, extra: the Pokédex, counted as it counts itself: 20, 40 �
   const full = world(id).TL; S(full, 'dexcaught', on(one(158))); S(full, 'dexfound2', on(wild.slice(1).map(c => c[0]), [1])); assert.ok(!got(full).includes('dex')); S(full, 'dexfound2', on(wild.map(c => c[0]), [1])); assert.deepEqual(got(full), ['places-all', 'dex'], 'without a single shiny'); assert.equal(full.achievements.tier(id), '', 'and no box');
 });
 
-test('Pokémon Roll!, extra: fast wins, on Normal or harder, from the records of a whole game', () => {
-  const id = 'pokemon-roll', M = 60000, from = saved => { const A = world(id).TL; for (const k in saved) A.store(id).setJSON('look-' + k, saved[k]); return plain(A.achievements.before(id).filter(r => r.goal.tier === 'extra').map(r => r.goal.id)); }, at = (level, turns, times) => from({ bests: { short: { [level]: { turns: turns ? { game: turns, B1: 3 } : {}, times: times ? { game: times, B1: 9 } : {} } } } });
+test('Pokémon Roll!: fast wins, on Normal or harder, from the records of a whole game', () => {
+  const id = 'pokemon-roll', M = 60000, from = saved => { const A = world(id).TL; for (const k in saved) A.store(id).setJSON('look-' + k, saved[k]); return plain(A.achievements.before(id).filter(r => /^(turns|time)-/.test(r.goal.id)).map(r => r.goal.id)); }, at = (level, turns, times) => from({ bests: { short: { [level]: { turns: turns ? { game: turns, B1: 3 } : {}, times: times ? { game: times, B1: 9 } : {} } } } });
   assert.deepEqual([at('normal', 50), at('normal', 49), at('master', 39), at('normal', 29), at('easy', 20), at('normal')], [[], ['turns-50'], ['turns-50', 'turns-40'], ['turns-50', 'turns-40', 'turns-30'], [], []]);
   assert.deepEqual([at('normal', 0, 60 * M), at('normal', 0, 60 * M - 1), at('master', 0, 35 * M), at('easy', 0, 5 * M)], [[], ['time-60'], ['time-60', 'time-50', 'time-40'], []]); assert.equal(at('normal', 0, 19 * M).length, 5);
   assert.deepEqual(from({ bests: { short: { normal: { turns: { B1: 3 }, times: { B1: 9 } } } } }), [], 'a leader is not the whole game'); assert.deepEqual(from({ bests: { short: { easy: { turns: { game: 20 } }, normal: { turns: { game: 45 } } } } }), ['turns-50']);
@@ -208,14 +224,14 @@ test('an easier level in the middle of a game: the question names what can still
   const { TL } = world(), A = TL.achievements; A.define(G, [goal('a', 'gold', () => true), goal('p', 'platinum', () => true), A.LATER]); const q = A.giveUp(G, ['gold', 'platinum'], 'Easy', 'Hard');
   assert.match(q.text, /earn gold or platinum achievements/); assert.deepEqual([q.title, q.yes, q.no], ['Switch to Easy?', 'Switch to Easy', 'Stay on Hard']); A.earn(G, 'a'); assert.match(A.giveUp(G, ['gold', 'platinum'], 'Easy', 'Hard').text, /earn platinum achievements/);
   assert.equal(A.giveUp(G, ['gold'], 'Easy', 'Normal'), null, 'nothing to lose'); A.earn(G, 'p'); assert.equal(A.giveUp(G, ['platinum'], 'Normal', 'Hard'), null, 'the one nobody can reach yet is no loss');
-  // some of the extra ones, by a name of their own
-  A.define(G, [goal('a', 'gold', () => true), goal('b', 'gold', () => true), goal('p', 'platinum', () => true), goal('f', 'extra', () => true), goal('z', 'extra', () => true)]); const some = { name: 'speedrun', goals: ['f'] }, ask = t => (A.giveUp(G, t, 'Easy', 'Normal') || { text: '' }).text;
-  assert.match(ask(['gold', some]), /earn gold or speedrun achievements/); A.earn(G, 'b'); assert.match(ask(['gold', some]), /earn speedrun achievements/); A.earn(G, 'f'); assert.equal(ask(['gold', some]), '');
+  // only some of a tier are lost: their ids
+  A.define(G, [goal('a', 'gold', () => true), goal('b', 'gold', () => true), goal('p2', 'platinum', () => true), goal('f', 'extra', () => true), goal('z', 'extra', () => true)]); const some = ['f'], ask = t => (A.giveUp(G, t, 'Easy', 'Normal') || { text: '' }).text;
+  assert.match(ask(['gold', ...some]), /earn gold or extra achievements/); assert.match(ask(['b', 'p2', 'f']), /earn gold, platinum or extra achievements/); A.earn(G, 'b'); assert.match(ask(['gold', ...some]), /earn extra achievements/); A.earn(G, 'f'); assert.equal(ask(['gold', ...some]), '');
 });
 
 test('Advanced Counting: every level up to 6×6 has one, gold up to 5×5; practice does not count', () => {
   const id = 'advanced-counting', { TL, box } = world(id), A = TL.achievements, E = vm.runInContext('Engine', box), done = (levelIndex, practice = false, phase = 'done') => ({ r: { levelIndex, practice, phase } }), goals = A.list(id);
-  assert.deepEqual(goals.map(g => [g.id, g.tier, g.title, g.text].join('|')), E.levels.filter(l => l.count <= 36).map(l => [`level-${l.id.toLowerCase()}`, l.count <= 25 ? 'gold' : 'platinum', 'Count to ' + l.count, `Finish the ${E.nameOf(l)} level.`].join('|')), 'the words match the levels');
+  assert.deepEqual(goals.map(g => [g.id, g.tier, g.title, g.text].join('|')), E.levels.filter(l => l.count <= 36).map(l => [`level-${l.id.toLowerCase()}`, l.count <= 25 ? 'gold' : 'platinum', 'Count to ' + l.count, `Finish the ${E.nameOf(l)} level or a bigger one.`].join('|')), 'the words match the levels');
   assert.deepEqual(reached(TL, id, done(0, false, 'recall')), []); assert.deepEqual(reached(TL, id, done(10, true)), []); assert.deepEqual(reached(TL, id, done(0)), ['level-a']); assert.equal(reached(TL, id, done(6)).length, 6); assert.equal(A.tier(id), 'gold');
   assert.equal(reached(TL, id, done(8)).length, 2); assert.equal(A.tier(id), 'platinum');
 });
@@ -246,7 +262,7 @@ test('the library finds all of it at once, for each profile its own, without any
   const was = console.error, said = []; console.error = (...a) => said.push(a.join(' '));
   try {
     const { TL, box } = shelf(saves()), A = TL.achievements, r = A.catchUp(GAMES);
-    assert.deepEqual(names(r), all); assert.deepEqual(plain(r.filter(q => q.tier).map(q => [q.game, q.tier])).sort(), [['dig-dig-boom', 'gold'], ['memorize-pi', 'gold']]); assert.deepEqual(names(A.catchUp(GAMES)), [], 'once');
+    assert.deepEqual(names(r), all); assert.deepEqual(plain(r.filter(q => q.tier).map(q => [q.game, q.tier])).sort(), [['dig-dig-boom', 'gold'], ['memorize-pi', 'gold'], ['pokemon-roll', 'gold']]); assert.deepEqual(names(A.catchUp(GAMES)), [], 'once');
     const id = TL.profiles.add('Emily').id; TL.profiles.use(id); assert.deepEqual(names(A.catchUp(GAMES)), [], 'somebody else has done nothing yet');
     for (const [k, v] of Object.entries(saves('tl2-@' + id + '-'))) box.localStorage.setItem(k, v); assert.deepEqual(names(A.catchUp(GAMES)), all);
     const later1 = shelf(saves()); later1.box.full = true; assert.deepEqual(names(later1.TL.achievements.catchUp(GAMES)), [], 'no room to keep them: not told over and over'); later1.box.full = false; assert.deepEqual(names(later1.TL.achievements.catchUp(GAMES)), all);
@@ -282,7 +298,7 @@ test('the library\'s page: gold boxes and one note when it opens, for a profile 
     x.matchMedia = () => ({ matches: false, addEventListener() {} }); x.fetch = async () => { throw new x.TypeError('offline'); }; Object.defineProperty(x.navigator, 'onLine', { get: () => online }); x.addEventListener('error', e => errors.push(e.message)); for (const [k, v] of Object.entries(saved)) x.localStorage.setItem(k, v); } }).window; opened.push(w); return w; };
   const has = w => Object.fromEntries(Object.keys(w.localStorage).map(k => [k, w.localStorage.getItem(k)])), box = (w, id) => w.document.querySelector(`a.box[data-id="${id}"]`).getAttribute('aria-label');
   try {
-    let w = open(saves()), notes = w.document.querySelectorAll('.tlg-new'); assert.equal(notes.length, 1, 'one note for all of them'); assert.match(notes[0].textContent, /12 new achievements.*Torn Treasure, .*and 2 more games\. 2 boxes are gold now\./);
+    let w = open(saves()), notes = w.document.querySelectorAll('.tlg-new'); assert.equal(notes.length, 1, 'one note for all of them'); assert.match(notes[0].textContent, /12 new achievements.*Torn Treasure, .*and 2 more games\. 3 boxes are gold now\./);
     assert.match(box(w, 'memorize-pi'), /, gold$/); assert.doesNotMatch(box(w, 'fossil-frenzy'), /gold/); notes[0].click(); assert.equal(w.document.querySelector('.tlg-new'), null); assert.match(w.document.querySelector('.tlg').textContent, /Achievements/);
     const kept1 = has(w); w.close(); w = open(kept1); assert.equal(w.document.querySelector('.tlg-new'), null, 'the next time there is nothing new');
     const P = w.TL.profiles, id = P.add('Emily').id; w.localStorage.setItem(`tl2-@${id}-fossil-frenzy-campaign`, JSON.stringify({ beaten: ['beginner'] })); assert.equal(w.document.querySelector('.tlg-new'), null);

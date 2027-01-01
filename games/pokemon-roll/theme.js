@@ -773,7 +773,10 @@ img { object-fit:contain; }
 .champs { flex-wrap: wrap; justify-content: center; overflow: visible; gap: 12px; padding: 10px 12px; } .champs + .dock { flex-direction: row; justify-content: center; gap: 12px; }
 @media (max-width: 640px) { .champs + .dock { gap: 8px; } .champs + .dock .btn.big { flex: 1 1 0; min-width: 0; padding: 8px 6px; font-size: clamp(18px, 5.2vw, 24px); } }          /* (all three on the screen of a phone) */
 .saverow { display: flex; gap: 8px; align-items: stretch; border: 3px dashed #ffffff44; }
-.newsline { font: 800 24px system-ui; max-width: 520px; text-align: center; } .rowof { display: flex; gap: 18px; }
+.newsline { font: 800 24px system-ui; max-width: 520px; text-align: center; }
+.dexout { gap: 14px; overflow: auto; justify-content: safe center; } .dexout > .banner { font-size: clamp(30px, 6vw, 54px); text-align: center; text-wrap: balance; } .dotop { display: flex; align-items: center; justify-content: center; gap: 18px; max-width: 94vw; } .dotop > .pix { flex: none; } .dotop > .pix > img { width: clamp(72px, 16vw, 150px); height: auto; } .dotop > .newsline .words { text-wrap: balance; } .dotop > .newsline { text-align: left; display: grid; gap: 8px; font-size: clamp(18px, 2.6vw, 24px); }
+.dexout > .homes { max-width: min(860px, 96vw); flex: none; } .dexout .homeat { padding: 6px 10px; } .dexout .homem { background: #fff6d0; }
+@media (max-height: 500px) { .dexout { gap: 6px; } .dexout > .banner { font-size: 26px; } .dotop > .pix > img { width: 64px; } .dotop > .newsline { font-size: 15px; gap: 2px; max-width: 620px; } .dexout .homeat { padding: 2px 6px; } } .rowof { display: flex; gap: 18px; }
 .oneof { font: 700 20px system-ui; margin: 4px 0 12px; } .oneof > .b { display: inline; }
 .wonline { font: 800 22px system-ui; } .center.won { flex: none; padding-top: 56px; } .center.won > .banner { font-size: 54px; }
 .lvrow { justify-content: center; align-items: center; gap: 16px; flex-wrap: nowrap; } .mids { justify-content: center; }

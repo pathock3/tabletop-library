@@ -697,6 +697,38 @@ test('a frozen die is ice, on its card and among your dice, and a touch on it sa
   } finally { p.close(); }
 });
 
+// a game in which everything in the wild is caught and the eight gym leaders are beaten, or all but what `but` says
+function caughtAll(seed, but = {}) {
+  const E = L.Engine, g = E.newGame({ seed, starter: 'bulbasaur', ai: 'normal' }); g.phase = 'map'; g.notes = []; for (const n of D.nodes) if (n.gym) { g.done[n.id] = true; E._t.releaseTeam(g, n.id, true); }
+  for (const l of Object.keys(g.decks)) for (const id of g.decks[l].splice(0).concat(g.discard[l].splice(0))) g.coll.push({ uid: g.nextUid++, id, sh: 0 }); if (but.gym) g.done.B8 = false; if (but.card) g.discard[3].push(g.coll.pop().id); return g;
+}
+test('every Pokémon in the wild caught and every gym leader beaten: Oak says so and the legendaries nobody has seen come out, once a game, and a trainer keeps what is theirs (Patrick)', () => {
+  const E = L.Engine, held = g => Object.values(g.held).flat(), legs = Object.values(E.CARDS).filter(c => c.legend).map(c => c.id);
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const g = caughtAll(seed), left = plain(g.legend), theirs1 = held(g); assert.ok(left.length >= 7 && theirs1.some(id => E.CARDS[id].legend), 'Lance and the last opponent hold theirs'); g.legendDue = true;
+    assert.equal(E.dexDone(g), true); assert.deepEqual(plain(E.wildLegends(g)).sort(), left.slice().sort()); for (const id of left) assert.deepEqual(plain(g.decks[E.CARDS[id].loc]), [id], 'at its own place'); assert.deepEqual(held(g), theirs1, 'nothing taken from a trainer');
+    assert.equal(g.notes.length, 1); const told = g.notes[0].slice(8).split(','); assert.match(g.notes[0], /^dexdone:/); assert.deepEqual(told.slice().sort(), left.slice().sort()); assert.ok(!told.some(id => theirs1.includes(id)), 'and nothing said of it'); assert.deepEqual(plain(g.legendsHiding).sort(), left.slice().sort(), 'the Pokédex learns where');
+    assert.equal(g.legend.length, 0); assert.equal(g.legendDue, false, 'nothing waits for a legendary that will not come'); for (const l of Object.keys(g.decks)) g.decks[l] = []; assert.equal(E.dexDone(g), false, 'once'); assert.equal(g.notes.length, 1);
+  }
+  for (const but of [{ gym: true }, { card: true }]) assert.equal(E.dexDone(caughtAll(1, but)), false, JSON.stringify(but)); const busy = caughtAll(1); busy.phase = 'battle'; assert.equal(E.dexDone(busy), false);
+  const spotted = caughtAll(2), one = spotted.legend.shift(); spotted.discard[E.CARDS[one].loc].push(one); assert.equal(E.dexDone(spotted), false, 'a spotted legendary is in the wild: catch it first');
+  const none = caughtAll(3); for (const id of none.legend.splice(0)) none.coll.push({ uid: none.nextUid++, id, sh: 0 }); assert.equal(E.dexDone(none), true); assert.deepEqual(plain(none.notes), ['dexdone:'], 'all of them caught: he says it all the same');
+  // it comes with the last catch, after Keep playing, and when a saved game is opened
+  const last = caughtAll(4, { card: true }), id = last.discard[3][0]; last.discard[3] = []; Object.assign(last, { phase: 'result', res: { win: true, node: 'L3', kind: 'loc', pick: [{ id, sh: 0 }], gm: [{ id, sh: 0 }], team: [] } }); const r = E.apply(last, { t: 'take', i: 0 }); assert.ok(r.ok, r.error); if (last.phase === 'result') E.apply(last, { t: 'done' });
+  assert.equal(last.phase, 'map'); assert.match(last.notes.join(), /^dexdone:/); assert.ok(last.coll.some(c => c.id === id));
+  const s = TL.newGame(G, { seed: 5, options: { ai: 'normal', starter: 'bulbasaur' } }); s.g = caughtAll(5); s.g.phase = 'won'; s.g.res = null; const on = TL.apply(G, s, 0, { move: 'keepgoing' }); assert.ok(on.ok, on.error); assert.match(on.state.g.notes.join(), /dexdone:/);
+  s.g.phase = 'map'; const saved = JSON.parse(JSON.stringify(G.encode ? G.encode(s) : s)), open = G.decode(saved); assert.match(open.g.notes.join(), /dexdone:/); assert.equal(G.decode(JSON.parse(JSON.stringify(open))).g.notes.length, open.g.notes.length);
+});
+
+test('Oak\'s page about it, on the real page: each legendary with its name and place, and then the Pokédex knows them; the achievements are in the Hall of Fame and nowhere else', { skip }, async () => {
+  const E = L.Engine, s = TL.newGame(G, { seed: 5, options: { ai: 'normal', starter: 'bulbasaur' } }); s.g = caughtAll(5); const left = plain(s.g.legend), p = await onPage(0, s), $ = q => p.d.querySelector(q), by = k => $(`[data-key="${k}"]`); try {
+    assert.ok(await until(() => $('.dexout'))); const text = $('.dexout').textContent; for (const id of left) { assert.ok(text.includes(E.CARDS[id].name), E.CARDS[id].name); assert.ok(text.includes(D.locations.find(l => l.id === E.CARDS[id].loc).name)); } assert.match(text, /Pokédex is complete/);
+    const found = JSON.parse(p.w.localStorage.getItem('tl2-pokemon-roll-look-dexfound2')); for (const id of left) assert.deepEqual(found[id], [E.CARDS[id].loc]); tap(p, button(p, /^Go find them!/)); await later(80); assert.equal($('.dexout'), null);
+    tap(p, $('.is-table [aria-label=Menu]')); await later(40); assert.ok(button(p, /^Hall of Fame/)); assert.equal(button(p, /Achievements/), undefined, 'no row of its own'); tap(p, button(p, /^Hall of Fame/)); tap(p, $('.hall')); await later(60);
+    tap(p, by('hgoals')); await later(40); assert.match($('.sh-card').textContent, /Achievements.*Gold.*Champion.*Platinum.*Beat Brock.*Extra.*20 shinies/s); tap(p, $('.sh-card [data-a=ok]')); await later(40); assert.ok($('.hall'), 'back in the room'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
 test('after Lance: the victory page lights up his legendary among the others, and then the last opponent makes an entrance', { skip }, async () => {
   const E = L.Engine, s = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'charmander' } }), leg = Object.values(E.CARDS).find(c => c.legend), two = Object.values(E.CARDS).filter(c => c.loc && !c.legend && c.loc !== leg.loc).slice(0, 2);
   Object.assign(s.g, { phase: 'result', notes: ['freed:' + leg.id, 'rivals'], res: { win: true, node: 'E4', kind: 'boss', wild: [...two, leg].map(c => ({ id: c.id, sh: 0 })), cleared: [], team: [] } }); s.g.done.E4 = true; s.g.bossTurns.E4 = 9;          // (a game saved when it still had a page of its own)
@@ -714,7 +746,7 @@ test('a lower level in the middle of a game: Settings asks first, and the game r
   try {
     p.w.TL.settings.open(); await later(20); assert.ok(on().includes('Hard'), 'the level of this game, whatever the next one starts with'); tap(p, opt('Normal')); await later(20);
     assert.match($('[role=alertdialog]').textContent, /Switch to Normal\?.*earn platinum achievements/); tap(p, $('[role=alertdialog] [data-a=no]')); await later(20); assert.ok(on().includes('Hard'), 'nothing changed'); assert.equal(JSON.parse(p.w.localStorage.getItem('tl2-pokemon-roll-look-set') || '{}').ai === 'normal', false);
-    tap(p, opt('Easy')); await later(20); assert.match($('[role=alertdialog]').textContent, /gold, platinum or speedrun achievements/); tap(p, $('[role=alertdialog] [data-a=yes]')); await later(20); assert.ok(on().includes('Easy'));
+    tap(p, opt('Easy')); await later(20); assert.match($('[role=alertdialog]').textContent, /earn gold, platinum or extra achievements/); tap(p, $('[role=alertdialog] [data-a=yes]')); await later(20); assert.ok(on().includes('Easy'));
     tap(p, opt('Hard')); await later(20); assert.equal($('[role=alertdialog]'), null, 'up needs no question'); tap(p, opt('Normal')); await later(20); assert.equal($('[role=alertdialog]'), null, 'nothing left to lose'); assert.ok(on().includes('Normal')); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
