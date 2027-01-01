@@ -317,7 +317,7 @@ const DigDigBoomGame = (() => {
     for (const u of Dig.usable(st)) {
       const card = u.card, ab = u.ab, tap = pieceOf(card);
       if (ab.op === 'ductTape' || ab.op === 'generator') {
-        const pool = st.discard.filter(x => ab.op === 'generator' ? x.type === 'Consumable' : (x.type === 'Consumable' || x.type === 'Ongoing'));
+        const pool = Dig.fetchable(st, ab);
         mv('dig', { t: 'cons', uid: card.uid, op: ab.op, pick: 'grit' }, { tap, label: card.name + ': +' + ab.a + ' Grit' });
         for (const x of pool) mv('dig', { t: 'cons', uid: card.uid, op: ab.op, pick: x.uid }, { tap, label: card.name + ': take ' + x.name + ' from your discard pile' });
       } else if (ab.op === 'luck' && f && f.result >= ab.min) {
