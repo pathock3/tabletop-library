@@ -34,11 +34,10 @@ const GAME_DATA = {
     quick: { name: 'Quick start', note: '10 tier 0 cards and 2 of each other tier; straight to the first race', cards: { 0: 10, 1: 2, 2: 2, 3: 2, 4: 2 }, trainFirst: false },
     classic: { name: 'Classic start', note: '15 tier 0 cards; train before every race', cards: { 0: 15 }, trainFirst: true },
   },
-  seatsPerSet: 4,               // one set of cards is for up to four players; more use a second set
   limits: { bots: [1, 3], races: [1, 7] },
-  defaults: { bots: 3, level: 'normal', races: 2, circuit: 'set', start: 'quick', teach: true },
+  defaults: { bots: 3, level: 'skilled', races: 2, circuit: 'set', start: 'quick', teach: true },
   names: ['Marina', 'Axel', 'Dash'],
   colors: ['#ffe600', '#ff5d8f', '#3ddc97', '#b388ff'],
   // the computer players: noise is how far (in distance) they misjudge a card; saves: do they mind wasted distance and tokens
-  ai: { levels: { easy: { noise: 5, saves: 0 }, normal: { noise: 1.5, saves: 0.6 }, hard: { noise: 0, saves: 1 } }, speedToken: 0.8, fatigueToken: 0.9, attack: 2, half: 4 },
+  ai: { dials: { casual: { noise: 5, saves: 0 }, skilled: { noise: 1.5, saves: 0.6 }, master: { noise: 0, saves: 1 } }, beginner: { noise: 6, saves: 0 }, speedToken: 0.8, fatigueToken: 0.9, attack: 2, half: 4 },
 };

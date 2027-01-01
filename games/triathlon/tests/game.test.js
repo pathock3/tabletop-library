@@ -1,4 +1,4 @@
-// Triathlon: each rule, played with the stand-in cards; whole recorded games; its pieces; and that the shelf says so while the real cards are missing.
+// Triathlon: each rule, played with the stand-in cards; whole recorded games; its pieces; Patrick's own cards one by one.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('vm');
@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'cards', 'standins', 'rules', 'bots', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`games/triathlon/${f}.js`), { filename: `games/triathlon/${f}.js` });
+for (const f of ['data', 'cards', 'tests/standins', 'rules', 'bots', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`games/triathlon/${f}.js`), { filename: `games/triathlon/${f}.js` });
 const { TriathlonGame: G, TriathlonPieces: P, Engine: E, Bots: B, GAME_DATA: D, TRIATHLON_CARDS: REAL } = vm.runInThisContext('({ TriathlonGame, TriathlonPieces, Engine, Bots, GAME_DATA, TRIATHLON_CARDS })');
 const same = (a, b, m) => assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m);
 // a race where every seat is a person, so nothing happens by itself
@@ -16,12 +16,10 @@ const does = (g, a, seat = g.turn) => { const r = E.apply(g, Object.assign({ sea
 
 test('the pieces: everything draws, and pieces.csv matches', () => { assert.deepEqual(piecesProblems('triathlon', G, P), []); });
 
-test('while cards.js is not filled in the shelf says Coming soon! (and stops saying so once it is)', () => {
-  const lib = vm.runInNewContext(read('index.html').match(/<script id="data">([\s\S]*?)<\/script>/)[1] + ';LIBRARY').games.find(g => g.id === 'triathlon');
-  assert.ok(lib && lib.listed); assert.equal(!!lib.waiting, !E.ready(false), 'take `waiting` off Triathlon in index.html when the cards are in');
-  if (lib.waiting) assert.equal(lib.waiting, 'Coming soon!');
-  if (!E.ready(false)) assert.throws(() => E.newGame({ seed: 1, settings: {} }), /missing its cards/);
-  same(E.missing(E.setOf(true)), []);
+test('the cards are all in: 101 of Patrick\'s, the game is open, and there are enough of every tier for the longest circuit', () => {
+  same(E.missing(E.setOf(false)), []); const count = t => REAL.deck.filter(c => c.tier === t).reduce((n, c) => n + c.count, 0); same([0, 1, 2, 3, 4].map(count).concat(REAL.speed.length), [24, 18, 19, 11, 8, 21]);
+  const all = REAL.deck.concat(REAL.speed); assert.equal(new Set(all.map(c => c.id)).size, all.length); for (const c of all) for (const f of c.fx || []) assert.ok(E.FX[f.do], c.id + ': ' + f.do);
+  for (const start of ['quick', 'classic']) for (const bots of [1, 3]) { const g = E.newGame({ seed: 3, humans: [], settings: { bots, races: 7, start } }), need = D.starts[start].cards; for (const p of g.players) assert.equal(p.pool.length, Object.values(need).reduce((a, b) => a + b)); const trainings = start === 'quick' ? 6 : 7; for (const t of [1, 2, 3, 4]) assert.ok(g.tiers[t].length + (start === 'classic' && t === 1 ? 3 * g.n : 0) >= g.n * (trainings - 1 + 3), start + ' ' + t); }
 });
 
 test('starting decks: quick is ten tier 0s and two of each other tier, straight to a sprint; classic is fifteen tier 0s and trains first', () => {
@@ -77,7 +75,7 @@ test('Patrick\'s own cards: fatigue on one leg only, the first turn, the leader\
   does(g, { type: 'play', card: 'x-jog#t2' }); assert.notEqual(g.turn, seat); assert.equal(p.dist, 3); same(p.last.cards, ['boost-bar#t0', 'x-jog#t2']); assert.equal(p.last.moved, 3); same(p.disc, ['x-steady#t1']);
   ({ g, p } = at('boost-bar', 0)); seat = g.turn; does(g, { type: 'endTurn' }); assert.notEqual(g.turn, seat); assert.equal(p.dist, 1); assert.equal(p.disc.length, 2); assert.equal(E.apply(g, { type: 'endTurn', seat: g.turn }).ok, false);
   same([at('feeling-good', 0), at('feeling-good', 1), at('feeling-good', 1, null, { take: 'speed' }), at('feeling-good', 2, null, { take: 'speed' }), at('feeling-good', 0, null, { take: 'speed' })].map(x => [x.p.dist, x.p.speed]), [[1, 3], [15, 0], [0, 2], [0, 3], [1, 3]]);
-  assert.equal(at('greed', 0, p => { p.speed = 4; }).p.speed, 8);
+  { const { p } = at('greed', 0, p => { p.speed = 4; }); assert.equal(p.speed, 8); }
   ({ g, p } = at('tailwind', 1)); assert.equal(p.dist, 0); g.turn = g.players.indexOf(p); give(g, 'controlled'); assert.equal(E.worth(g, p, 'controlled#t0'), 14); does(g, { type: 'play', card: 'controlled#t0' }); assert.equal(p.dist, 14); p.leg = 0; assert.equal(E.worth(g, p, 'controlled#t0'), 2, 'the bike only');
   { const g = table(), p = give(g, 'elbow-room'), q = g.players[g.order[2]]; q.leg = 2; assert.equal(E.apply(g, { type: 'play', card: 'elbow-room#t0', seat: g.turn }).error, 'target'); does(g, { type: 'play', card: 'elbow-room#t0', target: g.order[2] }); same([p.dist, q.fatigue], [2, 1], 'anybody still racing, on any leg'); }
   assert.equal(at('enlightened', 1, p => { p.dist = 5; }).p.dist, 18, 'half of 25, rounded up'); same([0, 1, 2].map(l => { const { p } = at('new-bike', l); return [p.dist, p.speed, p.fatigue]; }), [[1, 0, 0], [15, 1, 1], [6, 1, 2]]);
@@ -91,8 +89,40 @@ test('Patrick\'s own cards: fatigue on one leg only, the first turn, the leader\
   { const g = table(), p = give(g, 'shake-it-off'); assert.equal(E.needsTarget(g, p, 'shake-it-off'), false, 'nothing to give'); p.fatigue = 2; does(g, { type: 'play', card: 'shake-it-off#t0', target: g.order[2] }); same([p.fatigue, g.players[g.order[2]].fatigue], [1, 1]); }
   { const { g, p } = at('change-of-plans', 1, p => { p.deck = ['x-goggles#1', 'x-kick#1', 'x-gear#1']; }); same(p.hand, ['x-gear#1', 'x-kick#1']); same(p.disc, ['x-steady#t1', 'x-jog#t2']); const seat = g.turn; does(g, { type: 'play', card: 'x-gear#1' }); assert.notEqual(g.turn, seat); assert.equal(p.dist, 11); }
   // the computer can play every one of them, on every leg, and what it may choose is always allowed
-  for (const c of REAL.deck.concat(REAL.starter)) for (const leg of [0, 1, 2]) for (const level of ['easy', 'normal', 'hard']) { const h = table({ level }), k = give(h, c.id); k.leg = leg; const a = B.decide(E.viewFor(h, h.turn), h.turn, () => 0.5); does(h, a); }
-  assert.equal(new Set(REAL.deck.concat(REAL.starter).map(c => c.id)).size, REAL.deck.length + REAL.starter.length);
+  for (const c of REAL.deck) for (const leg of [0, 1, 2]) for (const level of ['casual', 'skilled', 'master']) { const h = table({ level }), k = give(h, c.id); k.leg = leg; const a = B.decide(E.viewFor(h, h.turn), h.turn, () => 0.5); does(h, a); }
+});
+
+test('Patrick\'s own cards, the last of them: last and second place, an extra turn, double and triple, what can\'t be played now, and Backstab', () => {
+  const at = (id, leg, set, a) => { const g = table(), p = give(g, id, 'x-steady', 'x-jog'), [q, r] = [1, 2].map(k => g.players[g.order[k]]), speed = !!E.card(id).speed; p.leg = leg; if (speed) { p.hand.shift(); p.held = [id + '#1']; } if (set) set(p, q, r, g); const act = Object.assign({ type: speed ? 'speed' : 'play', card: id + (speed ? '#1' : '#t0'), seat: g.turn }, a), res = E.apply(g, act); return { g, p, q, r, res, seat: act.seat }; };
+  const go = (q, n) => { q.dist = n; };
+  same([at('losers-luck', 0), at('losers-luck', 0, (p, q, r) => { go(q, 1); go(r, 1); }), at('losers-luck', 0, (p, q, r) => { go(q, 3); go(p, 1); })].map(x => x.p.dist), [2, 8, 3], 'four times only when nobody is further back');
+  same([at('so-close', 0), at('so-close', 0, (p, q) => go(q, 1)), at('so-close', 0, (p, q, r) => { go(q, 1); go(r, 2); })].map(x => x.p.dist), [4, 8, 4], 'exactly one ahead');
+  let x = at('try-jesus', 0); assert.equal(x.g.turn, x.seat, 'again'); assert.equal(x.p.hand.length, 3); does(x.g, { type: 'rest' }); assert.notEqual(x.g.turn, x.seat, 'once');
+  x = at('supersize', 0); assert.equal(x.g.turn, x.seat); assert.equal(E.worth(x.g, x.p, 'x-steady'), 4); does(x.g, { type: 'play', card: 'x-steady#t1' }); assert.equal(x.p.dist, 4); assert.equal(x.p.nextDouble, false);
+  x = at('supersize', 0); does(x.g, { type: 'endTurn' }); assert.equal(x.p.nextDouble, false, 'this turn only');
+  x = at('deep-focus', 0); assert.notEqual(x.g.turn, x.seat); assert.equal(x.p.nextDouble, true, 'kept for the next turn'); x.g.turn = x.seat; give(x.g, 'x-steady'); does(x.g, { type: 'play', card: 'x-steady#t0' }); assert.equal(x.p.dist, 4); assert.equal(x.p.nextDouble, false);
+  x = at('triple-greed', 0, p => { p.hand.push('conserve#1'); }); does(x.g, { type: 'play', card: 'conserve#1' }); assert.equal(x.p.speed, 6); assert.equal(x.p.triple, false);
+  x = at('fork-in-the-road', 0); assert.equal(x.p.hand.length, 4, 'the two others and two more'); assert.equal(x.g.turn, x.seat);
+  x = at('photo-finish', 2); assert.equal(x.res.error, 'not now'); assert.equal(at('photo-finish', 2, (p, q) => { q.leg = 2; go(q, 1); }).p.dist, 10);
+  assert.equal(at('mystery-snack', 2, p => { p.deck.push('photo-finish#9'); }).p.dist, 4, 'turned up while leading, Photo Finish does nothing');
+  same([at('black-magic', 0), at('black-magic', 1)].map(x => [x.p.leg, x.p.dist]), [[1, 0], [1, 0]]); assert.equal(at('one-with-the-universe', 1, p => go(p, 5)).p.dist, 20); assert.equal(at('rejuvenated', 0, p => { p.fatigue = 7; }).p.fatigue, 0);
+  x = at('splashback', 0); same([x.p, x.q, x.r].map(p => p.fatigue), [0, 1, 1]);
+  const rich = (p, q, r) => { q.speed = 5; r.speed = 1; p.fatigue = 2; }; x = at('pickpocket', 0, rich); same([x.p.speed, x.p.fatigue], [0, 1], 'not while leading'); x = at('pickpocket', 0, (p, q, r) => { rich(p, q, r); go(q, 1); }); same([x.p.speed, x.q.speed, x.r.speed], [3, 3, 0]);
+  same([at('nutrition', 1), at('nutrition', 1, null, { take: 'speed' })].map(x => [x.p.dist, x.p.speed]), [[12, 0], [0, 2]]);
+  // Backstab: in last place, one of the cards the leader played on their current leg; they go back by it, and it moves you by its number for your own leg
+  const ahead = (p, q, r, g) => { go(r, 1); const seat = g.turn, hand = p.hand.slice(); g.turn = g.players.indexOf(q); q.leg = 1; give(g, 'x-gear'); does(g, { type: 'play', card: 'x-gear#t0' }); g.turn = seat; p.hand = hand; };
+  assert.equal(at('backstab', 0).res.error, 'not now'); assert.equal(at('backstab', 0, ahead).res.error, 'loot');
+  x = at('backstab', 0, ahead, { loot: 'x-gear#t0' }); assert.ok(x.res.ok, x.res.error); same([x.q.leg, x.q.dist, x.q.legPlayed, x.q.played], [1, 0, [], []]); same([x.p.dist, x.p.played, x.p.legPlayed.length], [2, ['x-gear#t0'], 1]);
+  // the computer can play every speed card, and nobody is stuck with a card that can't be played
+  for (const c of REAL.speed) for (const leg of [0, 1, 2]) for (const level of ['casual', 'skilled', 'master']) { const h = table({ level }), k = give(h); k.leg = leg; k.held = [c.id + '#1']; does(h, B.decide(E.viewFor(h, h.turn), h.turn, () => 0.5)); }
+  { const g = table(), [a, b, c] = g.order.map(i => g.players[i]); for (const p of [a, b, c]) { p.deck = []; p.disc = []; } b.dist = 5; b.deck = ['photo-finish#1']; give(g, 'x-steady'); does(g, { type: 'play', card: 'x-steady#t0' }); assert.equal(g.phase, 'results', 'the leader holds only Photo Finish: nobody can move'); }
+});
+
+test('whole circuits with Patrick\'s own cards: random taps and the computer players always get to the end', () => {
+  for (let seed = 0; seed < 12; seed++) {
+    const pick = TL.random({ rng: TL.seedFrom('real' + seed) }); let s = TL.newGame(G, { seed, options: { settings: { bots: 1 + (seed % 3), races: 1 + (seed % 4), level: ['casual', 'skilled', 'master'][seed % 3], circuit: seed % 2 ? 'set' : 'random', start: seed % 4 < 2 ? 'quick' : 'classic' } } });
+    for (let k = 0; k < 4000 && !G.isOver(s); k++) { const ms = TL.legalMoves(G, s, 0); assert.ok(ms.length, 'something to do'); const r = TL.apply(G, s, 0, ms[pick.int(0, ms.length - 1)]); assert.ok(r.ok, r.error); s = r.state; } assert.ok(G.isOver(s), 'seed ' + seed);
+  }
 });
 
 test('a race ends when all but one have finished; last place gets 1, then 2, times the multiplier; the leader wears the cap', () => {
@@ -131,7 +161,7 @@ test('nobody sees another racer\'s cards, or the order of any deck', () => {
 });
 
 golden('triathlon', G, { 'random taps': { seeds: 10, play(seed, note) {
-  const settings = { bots: 1 + (seed % 3), races: 1 + (seed % 4), level: ['easy', 'normal', 'hard'][seed % 3], circuit: seed % 2 ? 'set' : 'random', start: seed % 4 < 2 ? 'quick' : 'classic' }, pick = TL.random({ rng: TL.seedFrom('tri' + seed) });
+  const settings = { bots: 1 + (seed % 3), races: 1 + (seed % 4), level: ['casual', 'skilled', 'master'][seed % 3], circuit: seed % 2 ? 'set' : 'random', start: seed % 4 < 2 ? 'quick' : 'classic' }, pick = TL.random({ rng: TL.seedFrom('tri' + seed) });
   let s = TL.newGame(G, { seed, options: { settings, standIns: true } }), k = 0; note(s);
   for (; k < 4000 && !G.isOver(s); k++) { const ms = TL.legalMoves(G, s, 0); assert.ok(ms.length, 'seed ' + seed + ' step ' + k + ': something to do'); const r = TL.apply(G, s, 0, ms[pick.int(0, ms.length - 1)]); assert.ok(r.ok, r.error); s = r.state; note(s, s.g); }
   assert.ok(G.isOver(s), 'seed ' + seed + ' finished'); note(s, G.result(s));

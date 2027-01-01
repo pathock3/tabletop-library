@@ -4,7 +4,7 @@ Who a person plays against when it is the computer: five levels with the same na
 
 Code: `engine/modules/rivals.js` (`TL.rivals`, no page) and `engine/scene-rivals.js` (what is on the screen). Their top comments list every call. The campaign's progress is `TL.campaign`'s, as before (`spec/table.md`). The example is `games/one-more`.
 
-**On it now**, with five levels: One More…, Torn Treasure, Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, Zombie Force 2, Mountaineering, Mini Roll & Writes, This Means WAR! (no characters: see below). With three: OMG Babies!, Thrift Shop, Kingslayer, Stackjack, Dig Dig BOOM!, Pokémon Roll!. The others keep their own until each is moved; nothing changes for them.
+**On it now**, with five levels: One More…, Torn Treasure, Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, Zombie Force 2, Mountaineering, Mini Roll & Writes, This Means WAR! (no characters: see below). With three: Triathlon, OMG Babies!, Thrift Shop, Kingslayer, Stackjack, Dig Dig BOOM!, Pokémon Roll!. The others keep their own until each is moved; nothing changes for them.
 
 **Opponents that are no characters** (This Means WAR!, where you meet a faction): `dials` for all five levels, no `campaign`, and `as: (view, seat) => ({ name, what })` says who sits there. The card then has that name, the level, its bars and your record for that level; the picture is the table's `rivals.art`. Its campaign is `game.campaign` with levels of its own (`needs`, or `any` of some: `engine/modules/campaign.js`).
 

@@ -1,9 +1,8 @@
 // Triathlon between computer players only (tests/fair.js).
 module.exports = {
-  seats: { min: 2, max: 4, usual: 4 }, levels: ['easy', 'normal', 'hard'],
-  note: 'Triathlon\'s real cards are not in yet, so this was played with stand-in cards and says nothing about the real game.',
+  seats: { min: 2, max: 4, usual: 4 }, levels: ['casual', 'skilled', 'master'],
   play(get, { seed, seats, lineup, random }) {
-    const E = get('Engine'), B = get('Bots'), standIns = !E.ready(false), g = E.newGame({ seed, standIns, humans: [], settings: { bots: seats - 1 } }), order = g.order.slice();
+    const E = get('Engine'), B = get('Bots'), g = E.newGame({ seed, humans: [], settings: { bots: seats - 1 } }), order = g.order.slice();
     let steps = 0;
     while (!g.winners) {
       if (g.phase === 'results') { g.players[0].ready = false; if (!E.apply(g, { type: 'next', seat: 0 }).ok) return null; continue; }          // (it waits for a person to read the results)

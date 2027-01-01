@@ -23,7 +23,7 @@ const TriathlonGame = (() => {
     else if (g.phase === 'results') A({ type: 'next' });
     else if (g.phase === 'race') {
       if (p.choice) { p.choice.forEach((c, k) => A({ type: 'keepSpeed', i: k })); return out; }
-      for (const [type, list] of [['play', p.hand], ['speed', p.held]]) for (const c of list) if (E.needsTarget(g, p, c)) E.targets(g, p, c).forEach(t => A({ type, card: c, target: t })); else if (type === 'play' || !p.more) { A({ type, card: c }); if (E.instead(g, p, c)) A({ type, card: c, take: 'speed' }); }
+      for (const [type, list] of [['play', p.hand], ['speed', p.held]]) for (const c of list) if (!E.usable(g, p, c)) continue; else if ((E.card(c).fx || []).some(f => f.do === 'rob')) E.loot(g, p).forEach(u => A({ type, card: c, loot: u })); else if (E.needsTarget(g, p, c)) E.targets(g, p, c).forEach(t => A({ type, card: c, target: t })); else if (type === 'play' || !p.more) { A({ type, card: c }); if (E.instead(g, p, c)) A({ type, card: c, take: 'speed' }); }
       if (E.canBuy(g, p)) A({ type: 'buy' }); A({ type: p.more ? 'endTurn' : 'rest' });
     }
     return out;
@@ -36,7 +36,7 @@ const TriathlonGame = (() => {
     seats: { min: 1, max: D.limits.bots[1] + 1 },
     components: TriathlonPieces.components, faces: TriathlonPieces.faces, layout: TriathlonPieces.layout,
     theme: 'felt',
-    table: TriathlonTable,
+    table: TriathlonTable, ...E.Rivals.game,
     help: [
       'Swim, then bike, then run. Finish first. Score points in every race of the circuit; the most points wins.',
       'Your turn: draw ' + R.draw + ' cards and play one. The rest are discarded, and shuffled back in when your deck runs out. Played cards are gone for the race.',
@@ -47,7 +47,7 @@ const TriathlonGame = (() => {
     ].join('\n\n'),
     setup: o => {
       const list = o.players || [{ kind: 'human' }], humans = list.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0), opt = o.options || {};
-      const s = { g: E.newGame({ seed: o.seed, settings: opt.settings || {}, standIns: opt.standIns || !E.ready(false), humans: humans.length ? humans : [ME] }) };
+      const s = { g: E.newGame({ seed: o.seed, settings: opt.settings || {}, standIns: !!opt.standIns, humans: humans.length ? humans : [ME] }) };
       s.g.players.forEach((p, i) => { if (p.human && i !== ME && list[i] && list[i].name) p.name = list[i].name; });
       Bots.run(s.g); return s;
     },

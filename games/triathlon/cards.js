@@ -1,10 +1,8 @@
 /* =====================================================================
-   Triathlon: THE CARDS. This is the file to fill in from Patrick's cards; nothing else has to change to switch the game on
-   (then take `waiting` off Triathlon in index.html, and run node tools/pieces-csv.js triathlon and node tools/golden.js triathlon).
+   Triathlon: THE CARDS, as Patrick read them out of the box. After a change: node tools/pieces-csv.js triathlon and node tools/golden.js triathlon.
 
    deck   { id, name, tier: 0-4, count, dist: [swim, bike, run], text, fx: [...], players }
             text      the card's own words, shown on it        players   only used with at least this many players ("3+")
-   starter  the cards marked as starters, kept apart until it is settled whether they are the speed cards (NOTES.md); not in the game yet
    speed  { id, name, count, dist: [swim, bike, run], text, fx: [...] }
    circuits     { 1: ['olympic'], 2: ['sprint', 'olympic'], ... 7: [...] }      the two circuit cards
    randomRaces  [{ mult, kind: 'short' | 'mid' | 'long' }, ...]                 the nine random race cards
@@ -20,11 +18,17 @@
      { do: 'slowLeader' }    the leader goes at half speed until they finish their leg
      { do: 'slowAll' }       everyone does
      { do: 'sap', n }        the leader loses n speed tokens
+     { do: 'only', if }      it can be played only then
+     { do: 'times', n }      n times the distance (if: 'last', nobody is further back; if: 'second', exactly one racer is ahead)
+     { do: 'nextDouble' }    the next card you play goes twice as far (turn: true: only this turn)
+     { do: 'tripleSpeed' }   three times any speed tokens you get this turn       { do: 'extraTurn' }  another turn after this one
+     { do: 'stealAll', n }   take up to n speed tokens from every racer            { do: 'tireAll', n }  every other racer gains n fatigue tokens
+     { do: 'rob' }           take a deck card the leader played on their current leg: they go back, you move by it on your leg
      { do: 'finish' }        finish your leg               { do: 'steal', n }     take n speed tokens from a racer you choose
      { do: 'pass', n }       give n of your fatigue tokens to a racer you choose
-     { do: 'redraw', n }     discard your other cards, draw n and play one more
+     { do: 'redraw', n }     discard your other cards, draw n and play one more (keep: true: without discarding)
      { do: 'tire', n }       a racer you choose gains n fatigue tokens
-     { do: 'half' }          half of what is left of your leg (rounded up); `show` is what the card prints for its distances
+     { do: 'half' }          half of what is left of your leg (rounded up)   { do: 'halfLeg' }  half of the whole leg (rounded up)
      { do: 'again' }         play one more card from your hand this turn
      { do: 'instead', n }    you may take n speed tokens instead of the distance (with if: on that leg)
      { do: 'doubleSpeed' }   double your speed tokens      { do: 'doubleLeg', leg: 'bike' }  your bike cards count double for the rest of the race
@@ -33,7 +37,7 @@
    A card that needs something else: add it to FX in rules.js.
    ===================================================================== */
 const TRIATHLON_CARDS = {
-  // read out by Patrick, January 1, 2027, about 70% of them so far. `mine: true`: the card has no name, and this one is Claude's
+  // read out by Patrick, January 1, 2027, all of them. `mine: true`: the card has no name, and this one is Claude's
   deck: [
     { id: 'week-off', name: 'Week Off', tier: 0, count: 1, dist: [2, 6, 4] },
     { id: 'hydrate', name: 'Hydrate', tier: 0, count: 1, dist: [2, 6, 4] },
@@ -76,20 +80,38 @@ const TRIATHLON_CARDS = {
     { id: 'slipstream', name: 'Slipstream', mine: true, tier: 2, count: 1, dist: [2, 6, 4], text: 'Steal 1 speed from another player.', fx: [{ do: 'steal', n: 1 }] },
     { id: 'shake-it-off', name: 'Shake It Off', mine: true, tier: 2, count: 1, dist: [2, 6, 4], text: 'Give 1 of your fatigue to another player.', fx: [{ do: 'pass', n: 1 }] },
     { id: 'change-of-plans', name: 'Change of Plans', mine: true, tier: 2, count: 1, dist: [0, 1, 1], text: 'Discard your other cards, draw 2 and play 1 more.', fx: [{ do: 'redraw', n: 2 }] },
+    { id: 'backstroke', name: 'Backstroke', tier: 2, count: 1, dist: [2, 1, 1], text: 'Swim: gain 2 speed.', fx: [{ do: 'speed', n: 2, if: 'swim' }] },
+    { id: 'fork-in-the-road', name: 'Fork in the Road', tier: 2, count: 1, dist: [0, 0, 0], text: 'Draw 2 more cards, then play 1 more.', fx: [{ do: 'redraw', n: 2, keep: true }] },
+    { id: 'sprint', name: 'Sprint', tier: 2, count: 1, dist: [4, 12, 8], text: 'Gain 3 fatigue.', fx: [{ do: 'fatigue', n: 3 }] },
+    { id: 'deep-focus', name: 'Deep Focus', mine: true, tier: 2, count: 1, dist: [0, 0, 0], text: 'The next card you play is worth double distance.', fx: [{ do: 'nextDouble' }] },
+    { id: 'splashback', name: 'Splashback', mine: true, tier: 2, count: 1, dist: [2, 6, 4], text: 'All other players gain 1 fatigue.', fx: [{ do: 'tireAll', n: 1 }] },
+    { id: 'slow-puncture', name: 'Slow Puncture', mine: true, tier: 2, count: 1, dist: [2, 6, 4], text: 'If you are not the leader, the leader loses 2 speed.', fx: [{ do: 'sap', n: 2, if: 'behind' }] },
+    { id: 'grind-it-out', name: 'Grind It Out', mine: true, tier: 2, count: 1, dist: [0, 0, 0], text: 'If you have played 4 or more cards this leg, finish it.', fx: [{ do: 'finish', if: 'played', min: 4 }] },
+    { id: 'song-in-your-head', name: 'Song in Your Head', tier: 2, count: 1, dist: [2, 6, 4], text: 'Lose 1 fatigue.', fx: [{ do: 'rest', n: 1 }] },
     { id: 'poor-pacer', name: 'Poor Pacer', tier: 2, count: 1, dist: [6, 1, 6], text: 'Swim or run: gain 1 fatigue.', fx: [{ do: 'fatigue', n: 1, if: 'swim' }, { do: 'fatigue', n: 1, if: 'run' }] },
     { id: 'boost-bar', name: 'Boost Bar', tier: 2, count: 1, dist: [1, 3, 2], text: 'Play one more card for free.', fx: [{ do: 'again' }] },
     { id: 'high-cadence', name: 'High Cadence', tier: 3, count: 1, dist: [1, 10, 10] },
     { id: 'fresh-arms', name: 'Fresh Arms', tier: 3, count: 1, dist: [8, 6, 2] },
     { id: 'blitz', name: 'Blitz', tier: 3, count: 1, dist: [3, 15, 12], text: 'Gain fatigue. Swim: 1. Bike: 3. Run: 4.', fx: [{ do: 'fatigue', n: 1, if: 'swim' }, { do: 'fatigue', n: 3, if: 'bike' }, { do: 'fatigue', n: 4, if: 'run' }] },
-    { id: 'final-push', name: 'Final Push', mine: true, tier: 3, count: 1, dist: [0, 0, 0], show: '★', text: 'If you are over halfway, finish this leg.', fx: [{ do: 'finish', if: 'overHalf' }] },
-    { id: 'in-the-zone', name: 'In the Zone', mine: true, tier: 3, count: 1, dist: [0, 0, 0], show: '★', text: 'If you have played 3 or more cards this leg, finish it.', fx: [{ do: 'finish', if: 'played', min: 3 }] },
-    { id: 'momentum', name: 'Momentum', mine: true, tier: 4, count: 1, dist: [0, 0, 0], show: '★', text: 'If you have played 2 or more cards this leg, finish it.', fx: [{ do: 'finish', if: 'played', min: 2 }] },
+    { id: 'final-push', name: 'Final Push', mine: true, tier: 3, count: 1, dist: [0, 0, 0], text: 'If you are over halfway, finish this leg.', fx: [{ do: 'finish', if: 'overHalf' }] },
+    { id: 'in-the-zone', name: 'In the Zone', mine: true, tier: 3, count: 1, dist: [0, 0, 0], text: 'If you have played 3 or more cards this leg, finish it.', fx: [{ do: 'finish', if: 'played', min: 3 }] },
+    { id: 'new-wetsuit', name: 'New Wetsuit', tier: 3, count: 1, dist: [5, 5, 3], text: 'Swim: gain 2 speed.', fx: [{ do: 'speed', n: 2, if: 'swim' }] },
+    { id: 'photo-finish', name: 'Photo Finish', tier: 3, count: 1, dist: [1, 1, 10], text: 'Play only if you are not the leader.', fx: [{ do: 'only', if: 'behind' }] },
+    { id: 'mystery-snack', name: 'Mystery Snack', tier: 3, count: 1, dist: [2, 6, 4], text: 'Also play the top card of your deck.', fx: [{ do: 'top' }] },
+    { id: 'nutrition', name: 'Nutrition', tier: 3, count: 1, dist: [3, 12, 8], text: 'Move, or gain 2 speed.', fx: [{ do: 'instead', n: 2 }] },
+    { id: 'rejuvenated', name: 'Rejuvenated', tier: 3, count: 1, dist: [2, 6, 4], text: 'Lose all your fatigue.', fx: [{ do: 'rest', n: 99 }] },
+    { id: 'sports-drink', name: 'Sports Drink', tier: 3, count: 1, dist: [2, 6, 4], text: 'Lose 2 fatigue.', fx: [{ do: 'rest', n: 2 }] },
+    { id: 'momentum', name: 'Momentum', mine: true, tier: 4, count: 1, dist: [0, 0, 0], text: 'If you have played 2 or more cards this leg, finish it.', fx: [{ do: 'finish', if: 'played', min: 2 }] },
     { id: 'fuel-pack', name: 'Fuel Pack', tier: 4, count: 1, dist: [0, 20, 0] },
+    { id: 'a-boat', name: 'A Boat', tier: 4, count: 1, dist: [9, 0, 0] },
+    { id: 'pickpocket', name: 'Pickpocket', mine: true, tier: 4, count: 1, dist: [0, 0, 0], text: 'Lose 1 fatigue. If you are not the leader, steal up to 2 speed from each player.', fx: [{ do: 'rest', n: 1 }, { do: 'stealAll', n: 2, if: 'behind' }] },
+    { id: 'one-with-the-universe', name: 'One with the Universe', tier: 4, count: 1, dist: [0, 0, 0], text: 'Move half of this leg.', fx: [{ do: 'halfLeg' }] },
     { id: 'feeling-good', name: 'Feeling Good', tier: 4, count: 1, dist: [1, 15, 12], text: 'Swim: gain 3 speed. Bike: 15, or 2 speed. Run: 12, or 3 speed.', fx: [{ do: 'speed', n: 3, if: 'swim' }, { do: 'instead', n: 2, if: 'bike' }, { do: 'instead', n: 3, if: 'run' }] },
-    { id: 'enlightened', name: 'Enlightened', tier: 4, count: 1, dist: [0, 0, 0], show: '½', text: 'Move half of what is left of this leg.', fx: [{ do: 'half' }] },
+    { id: 'enlightened', name: 'Enlightened', tier: 4, count: 1, dist: [0, 0, 0], text: 'Move half of what is left of this leg.', fx: [{ do: 'half' }] },
     { id: 'new-bike', name: 'New Bike', tier: 4, count: 1, dist: [1, 15, 6], text: 'Bike: gain 1 speed and 1 fatigue. Run: gain 1 speed and 2 fatigue.', fx: [{ do: 'speed', n: 1, if: 'bike' }, { do: 'fatigue', n: 1, if: 'bike' }, { do: 'speed', n: 1, if: 'run' }, { do: 'fatigue', n: 2, if: 'run' }] },
   ],
-  starter: [
+  // the cards marked S. He took the S for "starter"; the rules know no starter cards, but a deck of speed cards (NOTES.md)
+  speed: [
     { id: 'tailwind', name: 'Tailwind', mine: true, count: 1, dist: [0, 0, 0], text: 'Your bike cards count double for the rest of the race.', fx: [{ do: 'doubleLeg', leg: 'bike' }] },
     { id: 'greed', name: 'Greed', count: 1, dist: [0, 0, 0], text: 'Double your speed tokens.', fx: [{ do: 'doubleSpeed' }] },
     { id: 'speed-boost', name: 'Speed Boost', count: 1, dist: [6, 18, 12] },
@@ -99,9 +121,22 @@ const TRIATHLON_CARDS = {
     { id: 'final-lap', name: 'Final Lap', count: 1, dist: [5, 13, 11] },
     { id: 'wormhole', name: 'Wormhole', count: 1, dist: [0, 0, 0], text: 'Swap spots with a player on the same leg.', fx: [{ do: 'swap' }] },
     { id: 'double-trouble', name: 'Double Trouble', count: 1, dist: [4, 12, 8], text: 'Double this card if you are not the leader.', fx: [{ do: 'double', if: 'behind' }] },
+    { id: 'try-jesus', name: 'Try Jesus', count: 1, dist: [0, 0, 0], text: 'Take an extra turn.', fx: [{ do: 'extraTurn' }] },
+    { id: 'losers-luck', name: 'Loser’s Luck', count: 1, dist: [2, 6, 4], text: 'Quadruple this card if you are in last place.', fx: [{ do: 'times', n: 4, if: 'last' }] },
+    { id: 'triple-greed', name: 'Triple Greed', count: 1, dist: [0, 0, 0], text: 'Also play a deck card. Triple any speed you gain this turn.', fx: [{ do: 'tripleSpeed' }, { do: 'again' }] },          // (the card says only "triple any speed tokens received this turn": NOTES.md)
+    { id: 'go', name: 'Go', count: 1, dist: [6, 18, 8] },
+    { id: 'black-magic', name: 'Black Magic', count: 1, dist: [0, 0, 0], text: 'If you have not finished the swim, finish it.', fx: [{ do: 'finish', if: 'swim' }] },
+    { id: 'backstab', name: 'Backstab', count: 1, dist: [0, 0, 0], text: 'If you are in last place, steal a card the leader played on their current leg. Use it on yours.', fx: [{ do: 'only', if: 'last' }, { do: 'rob' }] },
+    { id: 'quads-of-steel', name: 'Quads of Steel', count: 1, dist: [4, 18, 12] },
+    { id: 'so-close', name: 'So Close', count: 1, dist: [4, 12, 8], text: 'Double this card if you are in second place.', fx: [{ do: 'times', n: 2, if: 'second' }] },
+    { id: 'forgot-floaties', name: 'Forgot Floaties', count: 1, dist: [0, 0, 0], text: 'Your swim cards count double for the rest of the race.', fx: [{ do: 'doubleLeg', leg: 'swim' }] },
+    { id: 'speed-boost-2', name: 'Speed Boost', count: 1, dist: [5, 15, 10] },
+    { id: 'supersize', name: 'Supersize', count: 1, dist: [0, 0, 0], text: 'Also play a deck card and double its distance.', fx: [{ do: 'nextDouble', turn: true }, { do: 'again' }] },
+    { id: 'carbo-load', name: 'Carbo Load', count: 1, dist: [6, 18, 12] },
   ],
-  speed: [],
-  circuits: {},
-  randomRaces: [],
-  distances: {},
+  // the lengths are from Patrick's journal (August 3, 2018: 10/30/20, 15/45/30 and 20/60/40 for Sprint, Olympic and Ironman). No note gives the Half Ironman's, so it is in no circuit yet
+  distances: { olympic: [15, 45, 30], ironman: [20, 60, 40] },
+  // NOT Patrick's: which races make up a circuit, and the nine random race cards. He has no such cards in the box; these are Claude's, so that the game can be played (NOTES.md, "To ask Patrick")
+  circuits: { 1: ['olympic'], 2: ['sprint', 'olympic'], 3: ['sprint', 'olympic', 'ironman'], 4: ['sprint', 'olympic', 'olympic', 'ironman'], 5: ['sprint', 'sprint', 'olympic', 'olympic', 'ironman'], 6: ['sprint', 'sprint', 'olympic', 'olympic', 'olympic', 'ironman'], 7: ['sprint', 'sprint', 'sprint', 'olympic', 'olympic', 'olympic', 'ironman'] },
+  randomRaces: [{ mult: 1, kind: 'short' }, { mult: 1, kind: 'short' }, { mult: 2, kind: 'short' }, { mult: 2, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 4, kind: 'long' }, { mult: 4, kind: 'long' }, { mult: 5, kind: 'long' }],
 };

@@ -1,11 +1,10 @@
 /* =====================================================================
    Triathlon: the physical pieces, the way Tabletop Simulator sees them (SPEC 3.8), made from cards.js and data.js.
-   While the real cards are missing the box holds only the tokens, the counters and the course; the cards join by themselves.
    ===================================================================== */
 const TriathlonPieces = (() => {
   const D = GAME_DATA, K = TRIATHLON_CARDS, P = TL.parts, SEATS = D.limits.bots[1] + 1;
   const TIER = ['#8fa7b8', '#3fae6a', '#2f7fe0', '#8a4fd8', '#e8a317'];
-  const body = c => D.legs.map((l, i) => l.name + ' **' + c.dist[i] + '**').join('   ') + (c.text ? '\n' + c.text : '');
+  const body = c => (c.dist.some(Boolean) ? D.legs.map((l, i) => l.name + ' **' + c.dist[i] + '**').join('   ') + '\n' : '') + (c.text || '');
   const groups = [
     K.deck.length && P.make('card', { id: 'deck', name: 'Card', deck: 'deck', back: 'back-deck', look: 'rules', variants: K.deck.map(c => ({ id: c.id, name: c.name, count: c.count, subtitle: 'Tier ' + c.tier, band: TIER[c.tier], text: body(c) })) }),
     K.deck.length && P.back('back-deck', { look: 'striped', title: D.title, fill: '#0b4f7a', accent: '#ffe600', edge: '#06263c' }),

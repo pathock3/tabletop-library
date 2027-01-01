@@ -2,33 +2,30 @@
 
 Emily and Patrick's deck-building race (rules: the "Triathlon rules" doc on Patrick's Drive, May 2018, with its September and playtest notes). Built new for this library, so there are no original screens to match.
 
-## Waiting for the cards
+## The cards
 
-**Patrick is reading the cards out** (from January 1, 2027: "we just sat down one day with some friends and we made a bunch of cards"). About 70% are in `cards.js` (72 so far): 24 of level 0 (his "level" is the rules' tier), 18 of level 1, 11 of level 2, 5 of level 3, 5 of level 4, and 9 "starter" cards. He read each physical card once, so `count` is how many he read. Cards without a name have one of Claude's, marked `mine` ("if they don't have names, just give it one"). Until the rest are in, no game can start and tapping the box on the shelf only says "Coming soon!" (Patrick, December 29, 2026: no word about what is missing).
+Patrick read all 101 out of the box on January 1, 2027 ("we just sat down one day with some friends and we made a bunch of cards"); they are in `cards.js`: 24 of tier 0, 18 of tier 1, 19 of tier 2, 11 of tier 3, 8 of tier 4 (he says "level"), and 21 marked S. `count` is how many of each he read. A card without a name has one of Claude's, marked `mine` ("if they don't have names, just give it one"). A card that is 0 for everything prints no zeros (his). An "and" at the end of a card counts on all three legs (his).
 
-**To ask him when he has read them all** (he said he would answer questions then):
+- **S is Speed.** He remembered it as "starter" and asked for help with the rules. They have "separate decks for speed cards and tiers 0-4" and no starter cards, and his journal says "By default, S cards are played instead of D" (deck cards).
+- **More cards than in the box**: 24 zeros are too few for the 10 or 15 each racer starts with (journal: "We need way more 0s"). A tier is used in as many whole sets as the circuit needs; the speed deck is one set.
+- **From his journal**: the lengths 10/30/20, 15/45/30 and 20/60/40, for Sprint, Olympic and Ironman. "If you've already played 3 or 4 cards this leg": the card itself doesn't count. "Next card you play is double. Clarify that it's next turn." The one race that stands alone is "probably Olympic", and a circuit ends with an Ironman.
+- The journal has many ideas for cards and for other forms of the game (a board, drafting, everybody at once, Triathlon Go). None is built: ask him.
 
-- **Are the "starter" cards the speed cards?** They are kept apart in `starter`, in no deck. They look like it: Speed Boost is three times a level 0 card, Greed is about speed tokens, and he read level 0 cards separately. An S on the card could stand for either.
-- **Drink Lake Water**: is it 3.5 / 1 / 1, and which level? (He could hardly read it. It is in as level 1.) **Adrenaline**: which level? (In as level 2.)
-- **"If you've played 3+ cards this leg, finish the leg"** (and 2+): does the card itself count? (Built: no, 3 before it.)
+**To ask Patrick** (built one way, easy to change):
+
+- **Triple Greed** says "triple any speed tokens received this turn". Played instead of a deck card it would do nothing, so you also play a deck card.
 - **Feeling Good**: on the swim 1 **and** 3 speed, on the bike and run distance **or** speed. Is the swim an "or" too?
-- The speed cards, circuit cards, random race cards and the longer races' distances, if they aren't among the cards.
-
-To switch the game on:
-
-1. Fill in `cards.js` (its top comment gives the format): the deck cards with their tier, count, swim/bike/run numbers and words; the speed cards; the two circuit cards; the nine random race cards; the Olympic, Half Ironman and Ironman distances (the rules give only the Sprint's, 10/30/20).
-2. Take `waiting` off Triathlon in `index.html`.
-3. `node tools/pieces-csv.js triathlon`, `node tools/golden.js triathlon`, then this game's tests.
-
-`standins.js` holds made-up cards, every one marked STAND-IN, used by the tests and by the page opened with `?standins` (to see the whole game now). They are not the game's cards. The tests of each rule use them: move those to real cards before deleting the file.
+- **Adrenaline**: which tier? (In as 2.) **Drink Lake Water**: 3.5 / 1 / 1, and which tier? (In as 1.)
+- **Two cards named Speed Boost**, 6/18/12 and 5/15/10. Both are in.
+- **Which races make up a circuit of 1 to 7, the nine random race cards, and the Half Ironman's length**: nowhere in his notes yet. The circuits and the race cards (×1 to ×5) are Claude's; no circuit has a Half Ironman.
 
 ## How it is built
 
-`data.js` rule numbers · `cards.js` the cards · `rules.js` the rules (`Engine`; what cards do is the `FX` list) · `bots.js` computer players, choosing from `Engine.viewFor` only · `table.js` the screens (which of the engine's parts stand where), `theme.js` their sizes and colours · `game.js` the engine definition · `pieces.js` Tabletop Simulator pieces (the cards join when `cards.js` is filled in).
+`data.js` rule numbers · `cards.js` the cards · `rules.js` the rules (`Engine`; what cards do is the `FX` list) · `bots.js` computer players, choosing from `Engine.viewFor` only · `table.js` the screens (which of the engine's parts stand where), `theme.js` their sizes and colours · `game.js` the engine definition · `pieces.js` Tabletop Simulator pieces · `tests/standins.js` plain made-up cards the tests of the rules play with.
 
 ## Calls where the rules are silent (Patrick may change any of them)
 
-- **His cards, read in the smallest way**: "play one more card for free" is one of the cards still in your hand, in the same turn, and you may end your turn instead. "Give any player 1 fatigue" is any other racer who hasn't finished, on any leg. "Half of the remaining leg" rounds up. "Doubles all bike cards" lasts for the rest of the race, from the next card on. "Over halfway" is past the middle, not on it. "Played 3+ cards this leg" counts the cards before this one, speed cards too. "Discard the other 2 cards you drew, then draw 2" draws 2 whatever your fatigue. You steal speed only from someone who has some. An "and" at the end of a card counts for all three legs (his rule). False Start doubles on your own first turn of each race. A "fatigue" or "speed" read out with one number counts on that leg only.
+- **His cards, read in the smallest way**: "play one more card for free" is one of the cards still in your hand, in the same turn, and you may end your turn instead. "Give any player 1 fatigue" is any other racer who hasn't finished, on any leg. "Half of the remaining leg" rounds up. "Doubles all bike cards" lasts for the rest of the race, from the next card on. "Over halfway" is past the middle, not on it. "Played 3+ cards this leg" counts the cards before this one, speed cards too. "Discard the other 2 cards you drew, then draw 2" draws 2 whatever your fatigue. You steal speed only from someone who has some. False Start doubles on your own first turn of each race. A "fatigue" or "speed" read out with one number counts on that leg only. **Last place**: somebody is ahead and nobody is further back. **Second place**: exactly one racer is ahead. "Half the leg" (One with the Universe) is half of the whole leg, "half of the remaining leg" (Enlightened) of what is left. Triple counts for speed you steal too. Backstab: you choose the card; the leader goes back by what it moved them, and only its distance counts for you. Photo Finish turned up by Mystery Snack while you lead does nothing. Supersize and Triple Greed hold for this turn only.
 - **Starting decks**: Quick start is the playtest note (ten tier 0s, two random cards of each other tier) and goes straight to the first race. Classic start is the rules' fifteen tier 0s with training before every race.
 - **Discards** are shuffled back in when the deck runs out. Played cards stay out until the race ends.
 - **Distance left over** when a leg is finished is lost.
@@ -40,6 +37,7 @@ To switch the game on:
 - **Leader's Cap**: the highest points; a tie goes to whoever placed better in the latest race.
 - **Randomized circuits**: the rules give no score multiplier, so it is the three race cards added up, over 6 (a Sprint is 2 + 2 + 2, so ×1), rounded, at least 1. "The loser" is whoever came last in the race just run.
 - **Training is simultaneous**, with no 60 second limit (nothing runs on a timer).
+- **Levels**: the library's three, Casual, Skilled and Master (`spec/rivals.md`).
 - **Seats**: you and up to three computer players. Five to eight players (a second set of cards) is not built.
 
 ## Not built
@@ -48,7 +46,7 @@ The September ideas: trophies, upgrades, the championship race, Nerf races.
 
 ## Known limits
 
-The computer players' strength and the balance cannot be judged until the real cards are in. Checked in a simulated browser only, not on a real iPad.
+Measured on January 1, 2027, four computer players: turn order looks fair, and a harder level wins more often (Casual 16%, Skilled 26%, Master 34%). A Sprint takes about 10 turns each; in his journal he wanted 6 to 8. Checked in a simulated browser only, not on a real iPad.
 
 ## Play online
 

@@ -1,7 +1,6 @@
 /* =====================================================================
-   Triathlon: STAND-IN cards. NOT Patrick's and Emily's cards: made up so the game can be tested and looked at before the real
-   ones are in cards.js. Used only by the tests and by the page opened with ?standins; every one is marked STAND-IN.
-   Delete this file (and its tag in index.html) once the real cards are in.
+   Triathlon: STAND-IN cards, NOT Patrick's and Emily's (those are cards.js). Plain made-up cards the tests of the rules play with, so that
+   a changed card doesn't break the test of a rule. No page loads them.
    ===================================================================== */
 const TRIATHLON_STANDINS = {
   deck: [
