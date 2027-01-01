@@ -22,7 +22,7 @@ const GAME_DATA = {
     moveOrder: 'roll',          // V4: the sheet's columns are "Roll of 6" ... "Roll of 1": a card's move for a roll is read straight from that column (a blank does nothing). (older layouts: 'top', 'sheet')
     colorBonus: 1,              // a die the colour of the move's element adds this to the move (coloured dice come from gym leaders: both sides use the leader's colour in that fight, and you keep it)
     baseRerolls: 1,             // every side may throw one die again each round (cards add more); Easy never uses it
-    starts: 'random',                     // who puts down the first card against a trainer: 'random' (Patrick, December 31, 2026), 'them' (as it was) or 'you'; a wild Pokémon always comes first
+    starts: 'random',                     // who puts down the first card, against a trainer and against wild Pokémon: 'random' (Patrick, December 31, 2026), 'them' (as it was) or 'you'
     firstPlaceCount: 1, placeCount: 2,   // the first player puts down one card, then both put down two at a time
   },
   // the computer's three levels: Master is the best play we can build; Normal is Master without the reroll; Easy is pure chance. All of them use their cards' abilities.
@@ -63,7 +63,7 @@ const GAME_DATA = {
   ],
   // the five starters: their six levels, in order. The rival picks the starter that beats yours.
   // special events: after every battle there is a 10% chance of one, counting from the first battle you start with three dice. `order` is the list of events in the order they happen; after it runs out, `then` happens every time.
-  // kinds: 'visitor' (someone appears on the map at stage/lane; tap them: a fight where you keep one of `cards`) · 'legendary' (a random legendary is shuffled into its place's piles). Add a def here and a handler in the engine (SPECIAL) for a new kind.
+  // kinds: 'visitor' (someone appears on the map at stage/lane; tap them: a fight where you keep one of `cards`) · 'legendary' (a random legendary is shuffled into its place's draw pile). Add a def here and a handler in the engine (SPECIAL) for a new kind.
   specials: {
     chance: 0.1, from: 'B1', order: ['bill', 'dojo'], then: 'legendary', legendBadges: 4,
     defs: {
@@ -161,7 +161,6 @@ const GAME_DATA = {
     "Neighbors get +3 max health": "The allies directly beside this card have 3 more max health. If one stops being beside it, that ally loses the bonus, and its health drops to the new max if needed.",
     "Every other round, you may add 2 to any one die (max 6)": "Every other round (never two rounds in a row), you may add 2 to any one of your team's dice before moves happen. A die can't go above 6.",
     "Neighbors' grass attacks deal +2": "When an ally directly beside this card makes a grass attack, that attack deals +2 to each target.",
-    "When it uses a ground attack, it dodges the first attack against it that round": "If this card uses a ground attack this round, the first enemy attack aimed at it this round misses completely.",
     "Neighbors' attacks deal +1": "When an ally directly beside this card attacks, that attack deals +1 to each target.",
     "Takes no damage from cards level 30 or higher": "Attacks from enemy cards of level 30 or higher deal no damage to this card. Their statuses still apply.",
     "May add 1 to its own die, but not two rounds in a row (a 6 becomes a 1)": "Before moves happen, you may add 1 to this card's own die. You can't do it two rounds in a row. A 6 becomes a 1.",
@@ -188,14 +187,12 @@ const GAME_DATA = {
     "Has 3 block against each normal attack": "Normal attacks against this card deal 3 less damage each. Pierce ignores this.",
     "Once per battle, when an ally is KO'd, you may keep that ally's ability active for the rest of the battle": "Once per battle, when an ally on your team is KO'd, you may keep that ally's ability working for the rest of the battle, as if the ally were still in play.",
     "Whenever any card is KO'd, it heals 2": "Whenever any card on either team is KO'd, this card heals 2.",
-    "When it damages the card opposite, stun that card": "Whenever this card deals damage to the enemy directly opposite it, that enemy is stunned and loses its next turn.",
     "Each round, its neighbors get 1 counter": "At the start of each round, each ally directly beside this card gets 1 counter for that round, as if it had used a 1c move. It adds to any counters they roll.",
     "Each round, may add 1 to its own die (a 6 becomes a 1)": "Each round, before moves happen, you may add 1 to this card's own die. A 6 becomes a 1.",
     "Once per battle, you may turn a 1 into a 6": "Once per battle, you may change one of your team's dice that shows a 1 into a 6.",
     "Once per battle, survives a KO with 1 health": "The first time this card would be KO'd in a battle, it stays at 1 health instead. After that, it can be KO'd normally.",
     "Takes 1 recoil for each side its attack finds no card": "Its punches swing left and right. For each side where its attack has no enemy card to hit (for example, when it's in an edge column), it takes 1 recoil.",
     "Heals on it are doubled": "Any healing this card receives is doubled.",
-    "All of its attacks pierce": "All of its attacks count as pierce, so block and counter can't reduce them.",
     "After each round, if the card opposite has more health, it heals 1 and that card takes 1": "After each round, if the enemy opposite has more health than this card, this card heals 1 and that enemy takes 1 pierce.",
     "When it attacks the card opposite, you may swap that card with another enemy card": "After this card attacks the enemy opposite, you may swap that enemy with any other enemy card.",
     "If it has no allies, its heals become attacks that hit <^ or ^>": "If this is the last card on your team in play, each of its heal moves becomes an attack for the same amount that hits <^ or ^> (the enemy opposite plus one of its neighbors).",
@@ -219,7 +216,6 @@ const GAME_DATA = {
     "Any card that attacks it takes 1 pierce": "Whenever an enemy attacks this card, that attacker takes 1 pierce afterward, even if the attack was blocked or countered.",
     "Neighbors' ground moves get +1": "When an ally directly beside this card uses a ground move, every number on that move is 1 higher: attack, heal, block or counter.",
     "With no allies, its heals become attacks": "If this is the last card on your team in play, each of its heal moves becomes an attack on the enemy opposite for the same amount.",
-    "All of its attacks also freeze": "Every attack this card makes also freezes each card it hits.",
     "Its electric attacks also hit every enemy that shares the target's element": "When it makes an electric attack, the attack also hits every other enemy card of the same type as the main target.",
     "Has 3 block against each fire or ground attack": "Fire and ground attacks against this card deal 3 less damage each. Pierce ignores this.",
     "Allies' dragon attacks hit <^ or ^> (the target plus one neighbor)": "Dragon attacks by your other cards gain one extra target: a neighbor of the enemy they hit, so ^ becomes <^ or ^>.",
@@ -272,7 +268,6 @@ const GAME_DATA = {
     ["^Neighbors' moves reach one extra column to the (left|right)$", { t: 'aura', n: 1, kind: 'any', range: 1, side: '$1' }],
     ['^Allies within 2 columns deal \\+1 with attacks$', { t: 'aura', n: 1, kind: 'a', range: 2 }],
     ['^Allies within 2 columns deal \\+1 with (\\w+) attacks$', { t: 'aura', n: 1, kind: 'a', el: '$1', range: 2 }],
-    ['^When it uses a ground attack, it dodges the first attack against it that round$', { t: 'dodgeIfType', el: 'ground' }],
     ['^Takes no damage from cards level (\\d+) or higher$', { t: 'nullLevels', min: '$1' }],
     ['^May add 1 to its own die, but not two rounds in a row \\(a 6 becomes a 1\\)$', { t: 'incDie', every: 2 }],
     ['^Each round, may add 1 to its own die \\(a 6 becomes a 1\\)$', { t: 'incDie', every: 1 }],
@@ -289,12 +284,10 @@ const GAME_DATA = {
     ['^Its attacks deal \\+1 while it.s the only electric card in play$', { t: 'soloEl', n: 1 }],
     ['^Once per battle, when an ally is KO.d, you may keep that ally.s ability active for the rest of the battle$', { t: 'haunt' }],
     ['^Whenever any card is KO.d, it heals (\\d)$', { t: 'koAnyHeal', n: '$1' }],
-    ['^When it damages the card opposite, stun that card$', { t: 'hitMatchSkip' }],
     ['^Each round, its neighbors get 1 counter$', { t: 'giveCounter' }],
     ['^Once per battle, survives a KO with 1 health$', { t: 'survive' }],
     ['^Takes 1 recoil for each side its attack finds no card$', { t: 'edgeRecoil' }],
     ['^Heals on it are doubled$', { t: 'doubleHeal' }],
-    ['^All of its attacks pierce$', { t: 'pierceAll' }],
     ['^After each round, if the card opposite has more health, it heals 1 and that card takes 1$', { t: 'giveDamage' }],
     ['^When it attacks the card opposite, you may swap that card with another enemy card$', { t: 'rhySwap' }],
     ['^If it has no allies, its heals become attacks that hit <\\^ or \\^>$', { t: 'alone', spec: '<^ or ^>' }],
@@ -308,7 +301,6 @@ const GAME_DATA = {
     ['^Fire types on both teams get no elemental bonuses$', { t: 'noWeak', el: 'fire' }],
     ['^At the start of each battle, choose any card in play\\..*$', { t: 'ditto' }],
     ['^May change one teammate.s move to any element, but not two rounds in a row$', { t: 'retype', every: 2 }],
-    ['^All of its attacks also freeze$', { t: 'atkStatus', st: 'freeze' }],
     ['^Its electric attacks also hit every enemy that shares the target.s element$', { t: 'chain' }],
     ["^Allies' dragon attacks hit <\\^ or \\^>.*$", { t: 'dragonSpread' }],
     ['^Its psychic attacks may target any enemy$', { t: 'anyTarget' }],
@@ -381,8 +373,8 @@ Paras|46|Grass|Fire|1|2 Mt. Moon|2|Support|Every other round, you may add 2 to a
 Parasect|47|Grass|Fire|3|9 Victory Road|4|Support|Every other round, you may add 2 to any one die (max 6)|sleep <^ or ^>|sleep < or ^ or >|2a|1a||recoil 1||,,,,,|Bug|6–5 Spore · 4–3 Slash · 1 recoil
 Venonat|48|Grass|Fire|2|2 Mt. Moon|3|Support|Neighbors' grass attacks deal +2|2a, poison|2a|1a|||recoil 1||psychic,psychic,,,,|Bug, Poison|6–5 Psybeam · 4 Tackle · 1 recoil
 Venomoth|49|Grass|Fire|3|8 Cinnabar Island|5|Support, attack|Neighbors' grass attacks deal +2|2a <^ or ^>, poison|2a <^ or ^>|1a|||recoil 1||psychic,psychic,,,,|Bug, Poison, Sabrina|6–5 Psybeam · 4 Tackle · 1 recoil
-Diglett|50|Ground|Grass|1|2 Mt. Moon|2|Attack|When it uses a ground attack, it dodges the first attack against it that round|3p|2p|1p|||recoil 1||ground,ground,ground,,,||6–4 Dig · 1 recoil
-Dugtrio|51|Ground|Grass|3|2 Mt. Moon|5|Attack|When it uses a ground attack, it dodges the first attack against it that round|2p <^>|2p|1p|1a||recoil 1||ground,ground,ground,ground,,||6–3 Dig · 1 recoil
+Diglett|50|Ground|Grass|1|2 Mt. Moon|2|Attack||3p, dodge|2p, dodge|1p, dodge|||recoil 1||ground,ground,ground,,,||6–4 Dig · 1 recoil
+Dugtrio|51|Ground|Grass|3|2 Mt. Moon|5|Attack||2p <^>, dodge|2p, dodge|1p, dodge|1a, dodge||recoil 1||ground,ground,ground,ground,,||6–3 Dig · 1 recoil
 Meowth|52|Normal|Fighting|2|4 S.S. Anne|3|Support|Neighbors' attacks deal +1|2a, dodge|2a|1a|||recoil 1||,,,,,||6–5 Fury Swipes · 4 Scratch · 1 recoil
 Persian|53|Normal|Fighting|3|4 S.S. Anne|4|Attack|Neighbors' attacks deal +1|3a, dodge|3a|2a|1a||recoil 1||,,,,,|Giovanni|6–5 Slash · 4–3 Scratch · 1 recoil
 Psyduck|54|Water|Electric|2|4 S.S. Anne|3|Attack|Takes no damage from cards level 30 or higher|3a <^>, charge|2a|1a||recoil 1|recoil 2||psychic,,,,,||6 headache burst · 5–4 Scratch · 2–1 recoil
@@ -427,8 +419,8 @@ Gastly|92|Dark|Enemy Heals|2|5 Pokemon Tower|3|Attack|Has 3 block against each n
 Haunter|93|Dark|Enemy Heals|3|5 Pokemon Tower|5|Attack|Once per battle, when an ally is KO'd, you may keep that ally's ability active for the rest of the battle|recoil 1||1p|2p|2p < or ^ or >|2p <^ or ^>||,,dark,dark,dark,dark|Poison|Inverted: 1–4 Shadow Ball · 6 recoil
 Gengar|94|Dark|Enemy Heals|5|5 Pokemon Tower|8|Attack|Whenever any card is KO'd, it heals 2|recoil 1||1a|2p|2p <^ or ^>|2p <^ or ^>, sleep||,,dark,dark,dark,dark|Poison|Inverted: 1 Hypnosis + Shadow Ball · 2–3 Shadow Ball · 4 Night Shade · 6 recoil
 Onix|95|Ground|Grass|3|9 Victory Road|7|Defend|Has 1 block against each attack|3a <^ or ^>|3a|2c < or v or >|1c < or v or >||||ground,ground,,,,|Brock|6–5 Rock Slide · 4–3 Harden
-Drowzee|96|Psychic|Dark|2|5 Pokemon Tower|3|Support|When it damages the card opposite, stun that card|2a drain|1a drain|1a|||recoil 1||psychic,psychic,,,,||6–5 Dream Eater · 4 Pound · 1 recoil
-Hypno|97|Psychic|Dark|3|5 Pokemon Tower|4|Attack|When it damages the card opposite, stun that card|3a drain|2a drain|2a|1a||recoil 1||psychic,psychic,,,,||6–5 Dream Eater · 4–3 Pound · 1 recoil
+Drowzee|96|Psychic|Dark|2|5 Pokemon Tower|3|Support||2a drain, stun|1a drain, stun|1a, stun|||recoil 1||psychic,psychic,,,,||6–5 Dream Eater · 4 Pound · 1 recoil
+Hypno|97|Psychic|Dark|3|5 Pokemon Tower|4|Attack||3a drain, stun|2a drain, stun|2a, stun|1a, stun||recoil 1||psychic,psychic,,,,||6–5 Dream Eater · 4–3 Pound · 1 recoil
 Krabby|98|Water|Electric|2|4 S.S. Anne|3|Attack, defend|Each round, its neighbors get 1 counter|3a|2a|1c|||recoil 1||,,,,,||6–5 Vise Grip · 4 Harden · 1 recoil
 Kingler|99|Water|Electric|3|7 Seafoam Islands|5|Attack, defend|Each round, its neighbors get 1 counter|5a, recoil 1|3a|2c < or v or >|1c||recoil 1||water,water,,,,||6–5 Crabhammer · 4–3 Harden · 1 recoil
 Voltorb|100|Electric|Ground|2|3 Power Plant|2|Support|Your team gets 1 extra reroll each round|4a <^>, recoil 4|2a, charge|2a|1a|1b|recoil 3||,electric,electric,,,||6 Self-Destruct · 5–4 Spark · 3 Tackle · 2 Harden · 1 recoil 3
@@ -440,7 +432,7 @@ Marowak|105|Ground|Grass|3|9 Victory Road|5|Support, attack|Once per battle, you
 Hitmonlee|106|Fighting|Psychic|4|9 Victory Road|7|Attack|Once per battle, survives a KO with 1 health|6a|5a|4a|2a|1b|recoil 3||fighting,fighting,fighting,fighting,,||6–4 Hi Jump Kick · 3 Double Kick · 2 Detect · 1 recoil 3
 Hitmonchan|107|Fighting|Psychic|5|9 Victory Road|7|Attack|Takes 1 recoil for each side its attack finds no card|3a <>|1a <>, stun|1a <>, freeze|1a <>||recoil 1||fire,electric,ice,fighting,,||6 Fire Punch · 5 Thunder Punch · 4 Ice Punch · 3 Mega Punch · 1 recoil
 Lickitung|108|Normal|Psychic|4|6 Safari Zone|7|Attack|Heals on it are doubled|2a <^ or ^>, stun|2a <^ or ^>|2a|1a|1h|||,,,,,||6–5 Lick · 4–3 Wrap · 2 small self-heal
-Koffing|109|Normal|Psychic|2|2 Mt. Moon|2|Attack|All of its attacks pierce|1a <^ or ^>, poison|1a <^ or ^>|1a|||recoil 1||,,,,,|Poison|6–4 Smog · 1 recoil
+Koffing|109|Normal|Psychic|2|2 Mt. Moon|2|Attack||1p <^ or ^>, poison|1p <^ or ^>|1p|||recoil 1||,,,,,|Poison|6–4 Smog · 1 recoil
 Weezing|110|Normal|Psychic|3|5 Pokemon Tower|5|Attack|After each round, if the card opposite has more health, it heals 1 and that card takes 1|5a <^>, recoil 5|1a <^ or ^>, poison|1a <^ or ^>|1a|1b|recoil 3||,,,,,|Poison|6 Explosion · 5–4 Smog · 3 Tackle · 2 Harden · 1 recoil 3
 Rhyhorn|111|Ground|Grass|3|6 Safari Zone|5|Attack, defend|When it attacks the card opposite, you may swap that card with another enemy card|3p|2p|2a|1a|1b|recoil 1||,,,,,||6–5 Horn Attack · 4–3 Stomp · 2 Harden · 1 recoil
 Rhydon|112|Ground|Grass|4|9 Victory Road|8|Attack, defend|When it attacks the card opposite, you may swap that card with another enemy card|5p|4p|3a|2a|1b|recoil 1||,,,,,||6–5 Horn Drill · 4–3 Stomp · 2 Harden · 1 recoil
@@ -475,7 +467,7 @@ Kabuto|140|Ground|Grass|3|8 Cinnabar Island|5|Balanced|Neighbors' ground moves g
 Kabutops|141|Ground|Grass|4|8 Cinnabar Island|7|Balanced|Neighbors' ground moves get +1|2a <>, drain|2a <>|2c < or v or >|1c < or v or >||||grass,grass,,,,||6–5 Leech Slash · 4–3 Harden
 Aerodactyl|142|Ground|Grass|5|8 Cinnabar Island|8|Attack|Has 3 block against each ground attack|4a <^ or ^>, dodge|3a <^ or ^>|3a|2a||recoil 1||,,,dark,,||6–4 Wing Attack · 3 Bite · 1 recoil
 Snorlax|143|Normal|Psychic|5|5 Pokemon Tower|10|Defend|With no allies, its heals become attacks|5a, stun|4a|4h|2h||||,,,,,||6–5 Body Slam · 4–3 Rest
-Articuno|144|Ice|Fire|6|7 Seafoam Islands|10|Attack, support|All of its attacks also freeze|3a <<^>>|2a <<^>>|1a <<^>>|2a||||ice,ice,ice,ice,,|Ice move, Legendary|6–4 Blizzard · 3 Ice Shard
+Articuno|144|Ice|Fire|6|7 Seafoam Islands|10|Attack, support||3a <<^>>, freeze|2a <<^>>, freeze|1a <<^>>, freeze|2a, freeze||||ice,ice,ice,ice,,|Ice move, Legendary|6–4 Blizzard · 3 Ice Shard
 Zapdos|145|Electric|Ground|6|3 Power Plant|10|Attack|Its electric attacks also hit every enemy that shares the target's element|5a <^ or ^>, stun|4a <^ or ^>|4a|2a|1b|recoil 3||electric,electric,electric,,,|Legendary|6–4 Thunder · 3 Drill Peck · 2 Light Screen · 1 recoil 3 (wild lightning)
 Moltres|146|Fire|Water|6|2 Mt. Moon|10|Attack|Has 3 block against each fire or ground attack|4a <^>|3a <^>|2a <^ or ^>|2a||||fire,fire,fire,,,|Legendary|6–4 Fire Blast · 3 Wing Attack
 Dratini|147|Dragon|Ice|3|6 Safari Zone|5|Support|Allies' dragon attacks hit <^ or ^> (the target plus one neighbor)|3p|2p|2a|1a||recoil 1||dragon,dragon,,,,||6–5 Dragon Rage · 4–3 Wrap · 1 recoil

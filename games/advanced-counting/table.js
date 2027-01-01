@@ -22,7 +22,7 @@ const AdvancedCountingTable = (() => {
   }
   const goOn = { do: 'continue' };
   function menu(t) {
-    const btn = (w, o) => t.button(w, Object.assign({ look: 'btn' }, o)), first = P.continueIndex(records(t)) === null && !left(t);          // (nothing to choose from yet: Play goes straight to level A)
+    const btn = (w, o) => t.button(w, Object.assign({ look: 'btn' }, o)), first = P.continueIndex(records(t)) === null && !left(t);          // (nothing to choose from yet: Play goes straight to 2×2)
     return t.screen([
       t.library('libback'),
       t.box([t.title(D.title), t.text(T.tagline, 'tag')], 'head'),
@@ -32,20 +32,20 @@ const AdvancedCountingTable = (() => {
     ], { look: t.lib ? 'menu haslib' : 'menu', key: 'menu' });
   }
   const heading = (t, title) => t.bar([t.button('‹', { look: 'back-btn', label: 'Back', set: { screen: 'menu' } }), t.title(title), t.box()], 'shead');
-  // Play: every level with its best time, the ones not reached yet dimmed. The round left on the table goes on where it stopped.
+  // Play: every level by its grid, the ones not reached yet dimmed (no times here: Patrick, December 31, 2026; they are in High scores). The round left on the table goes on where it stopped.
   function levels(t) {
     const p = records(t), next = P.continueIndex(p), top = next === null ? 0 : next, on = left(t);
-    const tile = L => { const going = !!on && !on.practice && on.index === L.index, open = L.index <= top || going, rec = P.recordsFor(p, L.index), time = rec && E.formatTime(rec.timeMs);
-      return t.button('', Object.assign({ look: 'lv' + (going ? ' going' : ''), off: !open, label: `Level ${L.id}${going ? ', ' + T.inProgress : open ? '' : ', locked'}${time ? `, ${T.best.toLowerCase()} time ${time}` : ''}`, kids: [t.text(L.id, 'ln'), t.text(going ? T.inProgress : `${L.rows}×${L.cols}`, 'lg'), time ? t.text(time, 'lt') : null] }, going ? goOn : { go: level(L.index, false) })); };
+    const tile = L => { const going = !!on && !on.practice && on.index === L.index, open = L.index <= top || going;
+      return t.button('', Object.assign({ look: 'lv' + (going ? ' going' : ''), off: !open, label: `${L.rows} by ${L.cols}${going ? ', ' + T.inProgress : open ? '' : ', locked'}`, kids: [t.text(E.nameOf(L), 'ln'), going ? t.text(T.inProgress, 'lg') : null] }, going ? goOn : { go: level(L.index, false) })); };
     return t.screen([heading(t, T.pickLevel), t.scroll(t.grid(E.levels.map(tile), 'lvgrid'), 'lvs')], { look: 'levels', key: 'levels' });
   }
   function scores(t) {
     const p = records(t), hi = P.highestIndex(p), on = left(t);
     const line = L => { const rec = P.recordsFor(p, L.index), none = rec ? '' : ' none';
-      return t.button('', Object.assign({ look: 'line' + (L.index === hi ? ' hi' : ''), kids: [t.text(L.id, 'rl'), t.text(`${L.rows}×${L.cols}`, 'rg'), t.text(rec ? E.formatTime(rec.timeMs) : T.noRecord, 'rt' + none), t.text(rec ? String(rec.mistakes) : T.noRecord, 'rm' + none), t.text('▸', 'ch')] }, on && on.practice && on.index === L.index ? goOn : { go: level(L.index, true) })); };
+      return t.button('', Object.assign({ look: 'line' + (L.index === hi ? ' hi' : ''), kids: [t.text(E.nameOf(L), 'rl'), t.text(rec ? E.formatTime(rec.timeMs) : T.noRecord, 'rt' + none), t.text(rec ? String(rec.mistakes) : T.noRecord, 'rm' + none), t.text('▸', 'ch')] }, on && on.practice && on.index === L.index ? goOn : { go: level(L.index, true) })); };
     return t.screen([
       heading(t, T.highScoresTitle),
-      hi >= 0 ? t.row([t.text(`★ ${E.levels[hi].id}`, 'hi')], 'sub') : null,
+      hi >= 0 ? t.row([t.text(`★ ${E.nameOf(E.levels[hi])}`, 'hi')], 'sub') : null,
       t.grid(T.scoreColumns.map(w => t.text(w)).concat(t.box()), 'colh'),
       t.scroll(E.levels.map(line), 'rows'),
     ], { look: 'scores', key: 'scores' });
@@ -63,7 +63,7 @@ const AdvancedCountingTable = (() => {
   // ---------------- the table ----------------
   // beside every figure that set no record: the record it was up against ("how close was I?")
   function results(t, r) {
-    const b = t.v.won || { badges: {}, best: {} }, last = r.levelIndex + 1 >= E.levelCount(), vals = { level: r.def.id, mistakes: String(r.mistakes), time: E.formatTime(r.timeMs) };
+    const b = t.v.won || { badges: {}, best: {} }, last = r.levelIndex + 1 >= E.levelCount(), vals = { level: E.nameOf(r.def), mistakes: String(r.mistakes), time: E.formatTime(r.timeMs) };
     const col = (k, i) => t.box([t.text(T.columns[i], 'lab'), t.text(vals[k], 'val'), t.box(b.badges[k] ? t.text(T.newRecord, 'record') : b.best[k] ? t.text(`${T.best} ${b.best[k]}`, 'best') : null, 'slot')], 'col');
     const ok = r.practice ? { do: 'home', at: { screen: 'scores' } } : last ? { do: 'home' } : { tap: 'deal' };
     const on = t.button(r.practice ? T.done : last ? T.mainMenu : T.nextLevel, Object.assign({ look: 'btn gold ok' }, ok));
@@ -72,7 +72,7 @@ const AdvancedCountingTable = (() => {
   function screen(t) {
     const r = t.view.r, label = E.primaryLabel(r);
     return t.screen([
-      t.bar([t.menuButton('mbtn'), t.row([t.text(r.def.id, 'id'), r.practice ? t.text(T.practice, 'mode') : null], 'lvl'), t.box()], 'top'),
+      t.bar([t.menuButton('mbtn'), t.row([t.text(E.nameOf(r.def), 'id'), r.practice ? t.text(T.practice, 'mode') : null], 'lvl'), t.box()], 'top'),
       t.box(t.zone('board', { look: 'board', style: { '--cols': r.def.cols } }), { look: 'boardwrap', key: 'board ' + key(r), fit: fits(r.def.rows, r.def.cols, { pad: [2 * D.ui.boardPadding, 2 * D.ui.boardPadding] }) }),
       t.box(t.button(label || T.flip, { look: 'btn gold flip' + (label ? '' : ' none'), tap: 'flip' }), 'dock'),
       r.phase === 'done' ? results(t, r) : null,
@@ -97,7 +97,7 @@ const AdvancedCountingTable = (() => {
   function finish(t, res) {
     const p = records(t), rec = P.recordsFor(p, res.levelIndex), was = rec && Object.assign({}, rec), hi = P.highestIndex(p); let badges = {};          // (what the records were before this round)
     if (!res.practice) { badges = P.applyResult(p, res).badges; t.save('records', p); }
-    t.v.won = { badges, best: { level: hi >= 0 ? E.levels[hi].id : '', mistakes: was ? String(was.mistakes) : '', time: was ? E.formatTime(was.timeMs) : '' } };
+    t.v.won = { badges, best: { level: hi >= 0 ? E.nameOf(E.levels[hi]) : '', mistakes: was ? String(was.mistakes) : '', time: was ? E.formatTime(was.timeMs) : '' } };
     if (badges.level || badges.mistakes || badges.time) t.sound('good', { after: 1300 });          // (a new record, once the party has begun)
   }
 

@@ -7,7 +7,7 @@ const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
 for (const f of ['data', 'rules', 'bots', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`games/gladiators/${f}.js`), { filename: `games/gladiators/${f}.js` });
-const { G, P, E } = vm.runInThisContext('({ G: GladiatorsGame, P: ArenaPieces, E: ArenaRules })');
+const { G, P, E, D } = vm.runInThisContext('({ G: GladiatorsGame, P: ArenaPieces, E: ArenaRules, D: GAME_DATA })');
 const start = (seats, seed = 3) => TL.newGame(G, { seats, seed });
 const does = (s, seat, move, args = {}) => { const r = TL.apply(G, s, seat, { move, args }); assert.ok(r.ok, move + ': ' + r.error); assert.equal(G.check(r.state), null); return r.state; };
 // the last lot of the sale is up, and these are the monsters everybody bought: nobody wants the last one
@@ -34,6 +34,11 @@ test('rule: a tie for the most is fought out with a hidden monster each; the win
 });
 test('nobody bought a monster: no winner, and the game still ends', () => { const s = arena([[], []]); assert.equal(s.phase, 'over'); assert.deepEqual(G.result(s).winners, []); assert.ok(G.resultText(s, ['A', 'B']).title); });
 test('whole random games at every table size, with out-of-turn taps', () => TL.fuzz(G, { seeds: 1, seats: [2, 3, 4, 5, 6], undo: false }));
+test('the campaign: one rival, more of them in the middle, a duel at the end; only an outright win counts', () => {
+  assert.deepEqual(D.campaign.map(L => L.who.length), [1, 2, 4, 2, 1]);
+  D.campaign.forEach((L, i) => { let s = TL.newGame(G, { seed: 5, seats: L.who.length + 1, ...TL.campaign.start(L) }); assert.equal(s.camp, i); assert.equal(s.seats, L.who.length + 1); const random = TL.random({ rng: 2 }); for (let k = 0; k < 60; k++) { const j = TL.active(G, s)[0]; s = does(s, j, ...(({ move, args }) => [move, args])(TL.bots.choose(G, s, j, L.level, random))); } });
+  const s = TL.newGame(G, { seed: 5, seats: 2, ...TL.campaign.start(D.campaign[0]) }); s.phase = 'over'; s.hand = s.hand.map((h, i) => (i ? [] : ['water-1'])); s.front = s.hand.map(() => []); assert.deepEqual(G.campaignResult(s), { beat: D.campaign[0].id }); s.hand.reverse(); assert.deepEqual(G.campaignResult(s), {});
+});
 golden('gladiators', G, { 'the computer in every seat, every level': { seeds: 5, play(seed, note) {
   const n = 2 + seed % 5, lv = i => ['easy', 'medium', 'hard'][(seed + i) % 3], random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: n, seed }); note(s);
   for (let k = 0; k < 6000 && !G.isOver(s); k++) { const i = TL.active(G, s)[0], r = TL.apply(G, s, i, TL.bots.choose(G, s, i, lv(i), random)); assert.ok(r.ok, r.error); s = r.state; note(s); }

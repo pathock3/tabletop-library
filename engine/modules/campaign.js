@@ -14,6 +14,14 @@
      A level is open when every level in its needs is beaten (by default, linear: the one before it) or it was unlocked.
      C.apply(result) takes what a finished game earned: { beat, unlock: [ids], records: { name: value | [value, { lower }] },
      carry, levelUp, set: { k: v } } and answers what was new, in words, for the end screen.
+   A campaign of opponents, one game each (Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, One More…): the game's data lists them as
+     [{ id, name, what (a line about them), level: 'easy' | 'medium' | 'hard' (what they count as), who: [names, for more than one rival], … the game's own }]
+     ...TL.campaign.ladder(list, s => winners)   in defineGame: its campaign and campaignResult. The game's setup keeps s.camp = TL.campaign.at(list, o.level) (only in a
+                                                 campaign game); you are seat 0, and only an outright win beats a level
+     TL.campaign.start(L, options)               what starts a game against L: { players, options, level }       TL.campaign.said(name)   'the Curator', inside a sentence
+     On the screen: t.openers, t.campaignPage, t.onward (engine/scene.js).
+   More for any campaign: before(store) -> [ids beaten before there was a campaign]; during(state) -> { beat } asked after every move, for a game whose own rules
+     show the end (isOver: false; Mini Roll & Writes).
    Each person has their own: the store is the playing profile's (engine/profiles.js).
    ===================================================================== */
 (function (root) {
@@ -80,6 +88,12 @@
     };
     return C;
   }
-  TL.campaign = { open, memoryStore };
+  const at = (list, id) => { const k = list.findIndex(l => l.id === id); return k < 0 ? undefined : k; }, said = name => name.replace(/^The /, 'the ');
+  const ladder = (list, winners) => ({
+    campaign: { title: 'Campaign', linear: true, levels: list.map(l => ({ id: l.id, name: l.name, blurb: l.what })) },
+    campaignResult: s => { const W = s.camp === undefined ? [] : winners(s); return W.length === 1 && W[0] === 0 ? { beat: list[s.camp].id } : {}; },
+  });
+  const start = (L, options) => ({ players: [{ kind: 'human', name: 'You' }].concat((L.who || [L.name]).map(name => ({ kind: 'bot', level: L.level, name }))), options: options || {}, level: L.id });
+  TL.campaign = { open, memoryStore, at, said, ladder, start };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.campaign;
 })(typeof window !== 'undefined' ? window : globalThis);

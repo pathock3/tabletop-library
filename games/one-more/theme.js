@@ -179,4 +179,8 @@ const OneMoreTheme = String.raw`
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 .mode { min-height: 68px; font-size: 21px; } .bigbtn { display: block; width: 100%; max-width: 380px; margin-left: auto; margin-right: auto; min-height: 66px; } .back:not(.libback) { display: inline-flex; align-items: center; min-height: 52px; padding: 0 18px; margin: 0 0 12px; font-size: 18px; }
 @media (min-width: 700px) { .inner { min-height: 100%; display: flex; flex-direction: column; justify-content: center; } .inner > .back { align-self: flex-start; } .inner > .mode.two { min-height: 120px; font-size: 26px; } }
+.mode:not(.t-camp):not(.two):not(.vs) { flex-direction: column; gap: 2px; } .mode > small { font-size: 14px; font-weight: 600; opacity: .85; }
+.inner .tagline { text-align: center; color: var(--dim); font-size: 18px; margin: 8px 0 14px; } .t-head .t-where { font-weight: 800; } .t-head > .mode { margin: 0; padding: 0 12px; min-height: 52px; font-size: 18px; } .inner > .t-head { width: 100%; margin-bottom: 12px; }
+.t-level { border-radius: 18px; background: rgba(30,22,80,.75); border: 1.5px solid var(--line); color: var(--text); font-size: 21px; } .t-level.next { border-color: var(--violet2); background: rgba(74,54,170,.8); box-shadow: 0 0 24px -4px rgba(170,100,255,.7); } .t-level-art svg { width: 100%; height: 100%; }
+.inner.t-paged .t-ladder { width: 100%; } @media (min-width: 700px) and (min-height: 900px) { .inner.t-paged .t-ladder { gap: 16px; } .inner.t-paged .t-ladder > .t-level { min-height: 140px; font-size: 30px; gap: 22px; padding: 10px 28px 10px 18px; } }
 `;

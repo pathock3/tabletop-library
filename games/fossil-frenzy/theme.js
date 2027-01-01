@@ -326,4 +326,23 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
   .legend { flex-direction: column; justify-content: center; gap: 1px; } .legend .hint { margin: 0; } .legend .event { font-size: 15px; line-height: 1.15; white-space: nowrap; } .legend .event + .hint { font-size: 13px; line-height: 1.2; }
   .whatbtn:not(.top) { bottom: 84px; }          /* (above End turn and Tiles, which fill the row under it) */
 }
+/* A screen wider than it is tall (a Mac, an iPad or a phone on its side): the players stand beside the board, the first on the left and the next on the right, then
+   on round the table, and the board has the whole height between them (Patrick, December 31, 2026). Menu, Tiles and End turn stand under the players, never over a tile. */
+@media (min-aspect-ratio: 5/4) {
+  .game { --side: clamp(160px, calc((100vw - 100vh) / 2 - 14px), 340px); --foot: min(80px, calc((var(--side) - 8px) / 2)); grid-template-columns: var(--side) minmax(0, 1fr) var(--side); grid-template-rows: auto minmax(0, 1fr); column-gap: 12px; row-gap: 4px; }
+  .bar { grid-area: 1 / 1 / -1 / -1; padding-bottom: calc(var(--foot) + 12px); pointer-events: none; }
+  .chips { display: grid; grid-template-columns: var(--side) minmax(0, 1fr) var(--side); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; }
+  .chip { pointer-events: auto; grid-area: 1 / 1 / 3 / 2; } .chip:nth-child(2) { grid-area: 1 / 3 / 3 / 4; }
+  .chips.n3 .chip:nth-child(2), .chips.n4 .chip:nth-child(2) { grid-area: 1 / 3 / 2 / 4; } .chip:nth-child(3) { grid-area: 2 / 3 / 3 / 4; } .chips.n4 .chip:first-child { grid-area: 1 / 1 / 2 / 2; } .chip:nth-child(4) { grid-area: 2 / 1 / 3 / 2; }
+  .chip .nm, .chips.n4 .nm { font-size: clamp(16px, calc(var(--side) * .08), 24px); } .chip .nm { flex: none; white-space: normal; line-height: 1.15; } .chips { --set: clamp(46px, calc(var(--side) * .2 + 28px), 84px); } .chips.n3, .chips.n4 { --set: clamp(46px, min(calc(var(--side) * .2 + 28px), calc((100vh - 430px) / 6 - 8px)), 84px); }          /* (two boxes above each other: three rows of maps fit in each) */
+  .chip .sets { flex-wrap: wrap; align-content: flex-start; height: auto; gap: 8px; } .chip .sets > * + * { margin-left: 0; }
+  .bankcap { position: static; margin-top: 10px; font-size: 14px; } .chip .say { top: auto; bottom: 10px; }
+  .legend { grid-area: 1 / 2; height: 54px; } .main { grid-area: 2 / 2; }
+  .q, .end { bottom: 0; width: var(--foot); height: var(--foot); min-height: 0; padding: 0; } .q { left: calc(-12px - var(--side)); } .q.tiles-btn { left: calc(-4px - var(--side) + var(--foot)); }
+  .end { right: calc(-12px - var(--side)); width: var(--side); }
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 520px) {
+  .game { --foot: 56px; padding-top: 6px; padding-bottom: 6px; } .q { font-size: 32px; } .q.tiles-btn { font-size: 17px; } .end { font-size: 22px; } .legend { height: 38px; } .legend .hint, .legend .event { font-size: 15px; }
+  .chip .pts { font-size: 46px; } .chips { --set: 50px; } .chips.n3, .chips.n4 { --set: 42px; } .chips.n3 .sets, .chips.n4 .sets { flex-wrap: nowrap; gap: 0; } .chips.n3 .sets > * + *, .chips.n4 .sets > * + * { margin-left: min(6px, calc((100% - var(--n) * var(--set)) / (var(--n) - 1))); } .chips.n3 .bankcap, .chips.n4 .bankcap { position: absolute; top: 9px; margin: 0; font-size: 12px; }
+}
 `;

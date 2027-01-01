@@ -162,11 +162,11 @@ test('Pokémon Roll!: the gym leaders, the Elite Four and the last opponent, who
   assert.equal(TL.achievements.tier(id), ''); assert.deepEqual(at({ E4: true }), ['beat-e4']); assert.deepEqual(at({ E4: true, F3: true }, 'won'), ['champion']); assert.equal(TL.achievements.tier(id), 'gold');
 });
 
-test('Advanced Counting: every level has one, gold up to 30 cards, platinum from 36; practice does not count', () => {
+test('Advanced Counting: every level up to 6×6 has one, gold up to 5×5; practice does not count', () => {
   const id = 'advanced-counting', { TL, box } = world(id), A = TL.achievements, E = vm.runInContext('Engine', box), done = (levelIndex, practice = false, phase = 'done') => ({ r: { levelIndex, practice, phase } }), goals = A.list(id);
-  assert.deepEqual(goals.map(g => [g.id, g.tier, g.title, g.text].join('|')), E.levels.map(l => [`level-${l.id.toLowerCase()}`, l.count <= 30 ? 'gold' : 'platinum', 'Count to ' + l.count, `Finish level ${l.id}, the ${l.rows}×${l.cols} grid.`].join('|')), 'the words match the levels');
-  assert.deepEqual(reached(TL, id, done(0, false, 'recall')), []); assert.deepEqual(reached(TL, id, done(12, true)), []); assert.deepEqual(reached(TL, id, done(0)), ['level-a']); assert.equal(reached(TL, id, done(7)).length, 7); assert.equal(A.tier(id), 'gold');
-  assert.equal(reached(TL, id, done(12)).length, 5); assert.equal(A.tier(id), 'platinum');
+  assert.deepEqual(goals.map(g => [g.id, g.tier, g.title, g.text].join('|')), E.levels.filter(l => l.count <= 36).map(l => [`level-${l.id.toLowerCase()}`, l.count <= 25 ? 'gold' : 'platinum', 'Count to ' + l.count, `Finish the ${E.nameOf(l)} level.`].join('|')), 'the words match the levels');
+  assert.deepEqual(reached(TL, id, done(0, false, 'recall')), []); assert.deepEqual(reached(TL, id, done(10, true)), []); assert.deepEqual(reached(TL, id, done(0)), ['level-a']); assert.equal(reached(TL, id, done(6)).length, 6); assert.equal(A.tier(id), 'gold');
+  assert.equal(reached(TL, id, done(8)).length, 2); assert.equal(A.tier(id), 'platinum');
 });
 
 test('Memorize Pi: all ten rows', () => {
@@ -206,7 +206,7 @@ test('the library finds all of it at once, for each profile its own, without any
 
 test('the library reads those saves the way their games do', () => {
   const AC = world('advanced-counting'), E = vm.runInContext('Engine', AC.box), PI = vm.runInContext('Engine', world('memorize-pi').box), ok = { mistakes: 0, timeMs: 1 }, reads = (id, v) => shelf({ [`tl2-${id}-${kept[id][0]}`]: JSON.stringify(v) }).TL.achievements.catchUp([id]).length;
-  for (const v of [{ highest: 'B' }, { highest: 'B', levels: { D: ok } }, { levels: { A: ok, M: ok } }, { highest: 'Q', levels: { C: { mistakes: -1, timeMs: 5 } } }, { highest: 'H', levels: { A: ok } }]) assert.equal(reads('advanced-counting', v), E.Records.highestIndex(E.Records.restore(JSON.stringify(v))) + 1, JSON.stringify(v));
+  for (const v of [{ highest: 'B' }, { highest: 'B', levels: { D: ok } }, { levels: { A: ok, M: ok } }, { highest: 'Q', levels: { C: { mistakes: -1, timeMs: 5 } } }, { highest: 'H', levels: { A: ok } }, { highest: 'M' }]) assert.equal(reads('advanced-counting', v), Math.min(9, E.Records.highestIndex(E.Records.restore(JSON.stringify(v))) + 1), JSON.stringify(v));
   for (const rows of [Array(10).fill(true), Array(12).fill(1), Array(9).fill(1), Array(10).fill(1).fill(0, 0, 1), {}]) assert.equal(reads('memorize-pi', { rows }), +(PI.cleared(PI.cleanProgress({ rows })) === PI.ROWS), JSON.stringify(rows));
 });
 

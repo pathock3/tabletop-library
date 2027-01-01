@@ -76,6 +76,7 @@
      t.safe  { top, bottom }: what a tablet's status bar and home bar take off the table, in px
      t.at(key)  where a part or a piece stood when the table was last drawn: { x, y, w, h }, its middle and its size
      t.film(name, …)  a short film above the table, t.filming, t.into: going into a little screen, t.doors: through a double door into a room (scene-film.js)
+     t.fromPile(name, …)  t.lent(name)  a small pile on the table whose cards fly out, lie side by side, big, and fly back into it (scene-pile.js)
      t.tell()  every number that is counting up (t.count) is there at once      t.hold(on)  the next computer player waits for a tap      t.hurry()  it plays its turn out at once
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
      t.measure(key, inside)  t.ruler(look)  t.flicked(key)   sizes that follow from the page itself, and drawings that flick (scene-measure.js)
@@ -87,6 +88,15 @@
                            Asked for while a move is made (after, landed), they start once its new pieces are drawn. hop with appear: true: it comes out of nothing
      t.menuButton(look, { … })  ☰, the way into the menu     t.library(look)  ‹ Library, for the main menu only: a game's own menu goes to its main menu
      t.achievements(look, { inline, loose, words })   Achievements, the main menu's button after How to play and Settings, on a line of its own unless inline (beside them, but on a phone) or loose (achievements.js); words: a part to say it with
+     t.levels()  the campaign's levels (game.campaign) as they stand: [{ id, name, blurb, index, state: 'locked' | 'open' | 'beaten', next: true for the first one still to beat }], on the main menu and at the end
+     t.ladder({ start: l => ({ players, … }), art: l => part, note: l => words, confirm, look })   those levels as buttons, one under another, each with its picture, name, blurb and note; a locked one can't be started.
+                           look 'tiles': side by side instead. A theme colours them: .t-level, .next (the one to beat), .done, .locked     t.pips()  how many are beaten, as dots
+     A main menu with a campaign of opponents (TL.campaign.ladder), its pages in t.v.page ('home', 'campaign', 'custom'):
+     t.openers({ note, look, gold, own })   Continue (with whom), Campaign (with its dots) and Custom game, in this order; gold: the look of the first one
+     t.campaignPage({ line, done, start, art, note })   the campaign's page: ‹ Back, a line about it (done: once all are beaten) and the ladder        t.head(title)   ‹ Back and a title
+     t.paged(kids, key)    such a page as a screen        t.again()   the words for a second tap, when a game is going
+     t.variant(id)   is this variant switched on (game.variants, settings.js)? What the next game will be played with
+     t.onward(list, camp, { won, go: L => start, look, gold, plain })   { title: 'You beat …!' or null, buttons } for the end of a campaign game
      t.credits(note)       who made it (game.credits) and the version: the last line of the main menu, a child of its screen. It looks the same in every game; note: a line under it
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
    What a part does when touched (any part may have one):
@@ -259,6 +269,15 @@
 @media (prefers-reduced-motion: reduce) { .t-in { transition: none; } }
 .t-shade { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
 .t-sheet { max-height: 92%; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; }
+.t-ladder { display: grid; gap: 10px; width: 100%; } .t-ladder.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.t-ladder > .t-level { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 8px 16px 8px 10px; text-align: left; justify-content: flex-start; } .t-level.locked { opacity: .5; } .t-level-art { flex: none; } .t-level-text { flex: 1; min-width: 0; } .t-level-name { font-size: 1.15em; font-weight: 800; line-height: 1.15; } .t-level-blurb, .t-level-note { font-size: .8em; font-weight: 600; line-height: 1.25; opacity: .85; } .t-level-state { flex: none; font-size: 1.2em; }
+.t-ladder.tiles > .t-level { flex-direction: column; justify-content: center; text-align: center; gap: 6px; padding: 12px 10px; } .t-ladder.tiles .t-level-text { flex: none; }
+.t-ladder > .t-level { flex-direction: row; } .t-level.next .t-level-state { color: #ffd45e; } .t-level.done .t-level-state { color: #7be08c; } .t-level-art > * { display: block; } .t-level-art, .t-level-art svg { width: 72px; height: 72px; display: block; }
+.t-head { width: min(700px, 94vw); display: flex; align-items: center; gap: 8px; flex: none; } .t-head > .t-where { flex: 1; text-align: center; font-size: 32px; line-height: 1.1; } .t-head > .t-button, .t-head > .t-gap { flex: 0 0 104px; width: auto; }
+.t-button.t-camp { flex-direction: row; justify-content: space-between; padding-left: 24px; padding-right: 24px; } .t-button:not(.t-camp) > small { display: block; font-size: 14px; font-weight: 600; opacity: .85; } .t-screen.t-paged.t-paged { padding-top: max(10px, env(safe-area-inset-top)); justify-content: flex-start; } .t-paged > .t-ladder { width: min(700px, 94vw); flex: none; }
+@media (max-width: 480px) { .t-head > .t-where { font-size: 25px; white-space: nowrap; } .t-head > .t-gap { flex-basis: 20px; } .t-head > .t-button { flex-basis: 96px; } .t-row:has(> .t-next) { flex-wrap: wrap; } .t-row > .t-next { flex: 1 0 100%; } .t-row > .t-next ~ .t-button { flex: 1; } }
+@media (min-width: 700px) and (min-height: 900px) { .t-screen.t-paged.t-paged { justify-content: center; } .t-paged .t-head { margin-bottom: 14px; } .t-paged > .t-ladder { gap: 16px; } .t-paged > .t-ladder > .t-button.t-level { min-height: 140px; font-size: 30px; gap: 22px; padding: 10px 28px 10px 18px; } .t-paged .t-level-art, .t-paged .t-level-art svg { width: 116px; height: 116px; } }
+.t-pips { display: inline-flex; gap: 8px; } .t-pip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; } .t-pip.on { background: currentColor; }
 .t-toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 50; pointer-events: none; }
 .t-tip { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); z-index: 30; }
 .t-ghost { position: fixed !important; z-index: 9000; pointer-events: none; margin: 0 !important; transform: translate(-50%, var(--gy, -60%)) rotate(calc(var(--gr, 0deg) - 3deg)) scale(calc(var(--gs, 1) * var(--lift, 1.06))) !important; }
@@ -335,7 +354,7 @@
      TL.scene.create(element, { game, onPlay, onMenu, … , front, resolve }) -> { render(frame), destroy(), el, … } */
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
-    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
+    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.pile ? TL.scene.pile.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = pageOf(S.css) + scoped(S.css) + TOUCH; doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
@@ -359,7 +378,7 @@
       open(name, arg, over) { sheet = { name, arg, under: over ? sheet : null }; redraw(); }, close() { sheet = (sheet && sheet.under) || null; redraw(); },
       toast(text, ms) { toast = text; toastOn = null; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || S.toast || 1500); },
       lay: TL.scene.loose && TL.scene.loose.lay, within: (name, e, margin) => TL.scene.loose.within(loose, name, e, margin),
-      hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, into: (...a) => TL.scene.film.into(...a), from: (...a) => TL.scene.film.from(...a), doors: x => TL.scene.film.doors(t, x), tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
+      hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, into: (...a) => TL.scene.film.into(...a), from: (...a) => TL.scene.film.from(...a), doors: x => TL.scene.film.doors(t, x), fromPile: (name, x) => TL.scene.pile.fromPile(t, name, x), lent: name => TL.scene.pile.lent(t, name), tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
       unpick() { picks = {}; redraw(); },
       copy(text) { try { if (root.navigator.clipboard) { root.navigator.clipboard.writeText(text).catch(() => {}); return true; } } catch (e) { /* the old way */ }
         const a = doc.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; doc.body.appendChild(a); a.select(); let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { /* not here */ } a.remove(); return ok; },
@@ -390,6 +409,27 @@
     // the way to the game's achievements from its main menu, beside How to play and Settings (in the one menu they are one of the engine's rows)
     // (a line of its own under them; inline: on a phone only, elsewhere it stands beside them; loose: wherever its row puts it)
     t.achievements = (look, x) => { const { inline, loose, words } = x || {}; return TL.achievements && TL.achievements.none(game.id) ? null : t.button(words ? '' : 'Achievements', { look: ((look || '') + (loose ? '' : inline ? ' t-goals in' : ' t-goals')).trim(), kids: words, do: 'menu:achievements' }); };
+    // the campaign (game.campaign; its progress is engine/modules/campaign.js's, kept by app.js)
+    t.levels = () => { const F = (o.front && o.front.campaign ? o.front : ending && ending.campaign ? ending : null), G0 = game.campaign, L = F ? F.campaign.status(F.camp) : G0 && TL.campaign ? TL.campaign.open(store).status(G0) : [], next = L.findIndex(l => l.state === 'open'); return L.map((l, i) => Object.assign({}, l, { index: i, next: i === next })); };
+    t.ladder = x => t.col(t.levels().map(l => { const open = l.state !== 'locked', note = x.note && x.note(l);
+      return t.button('', { look: ['t-level', l.next ? 'next' : '', l.state === 'beaten' ? 'done' : '', open ? '' : 'locked'].filter(Boolean).join(' '), key: 'level-' + l.id, label: `Level ${l.index + 1}: ${l.name}${open ? l.state === 'beaten' ? ', beaten' : '' : ', locked'}`, confirm: x.confirm, go: open ? Object.assign({ level: l.id }, x.start(l)) : undefined, off: !open, why: open ? undefined : 'Beat the one before it first.',
+        kids: [x.art ? t.box(x.art(l), 't-level-art') : null, t.col([t.text(l.name, 't-level-name'), l.blurb ? t.text(l.blurb, 't-level-blurb') : null, note ? t.text(note, 't-level-note') : null], 't-level-text'), t.text(l.state === 'beaten' ? '✓' : open ? '▶' : '🔒', 't-level-state')] }); }), ('t-ladder ' + (x.look || '')).trim());
+    t.pips = look => { const L = t.levels(), n = L.filter(l => l.state === 'beaten').length; return t.row(L.map(l => t.box(null, l.state === 'beaten' ? 't-pip on' : 't-pip')), { look: ('t-pips ' + (look || '')).trim(), label: `${n} of ${L.length} beaten` }); };
+    // the pages of a main menu that has a campaign of opponents (TL.campaign.ladder): vars { page: 'home' }, 'campaign' and 'custom'
+    const AGAIN = 'Tap again for a new game', kept = () => { const k = t.savedGame(); return k && !k.over ? k : null; };
+    t.variant = id => !!(TL.settings.options(game, store) || {})[id];          // (is a variant of the game switched on for the next game? game.variants)
+    t.again = () => (kept() ? AGAIN : undefined);
+    t.openers = x => { const k = kept(), look = x.look || 'big', gold = x.gold || 'go', L = k && k.state && ((game.campaign || {}).levels || [])[k.state.camp]; return [
+      k ? t.button('Continue', { look: look + ' ' + gold, do: 'continue', note: L ? `Against ${TL.campaign.said(L.name)}` : x.own || 'Your custom game' }) : null,
+      t.button('', { look: look + ' t-camp' + (k ? '' : ' ' + gold), set: { page: 'campaign' }, label: 'Campaign', kids: [t.text('Campaign'), t.pips()] }),
+      t.button(x.word || 'Custom game', { look, set: { page: 'custom' }, note: x.note })]; };
+    t.head = (title, look) => t.row([t.button('‹ Back', { look: look || 'chip', set: { page: 'home' } }), t.title(title, 't-where'), t.box(null, 't-gap')], 't-head');
+    t.campaignPage = x => [t.head('Campaign', x.back), t.text(t.levels().every(l => l.state === 'beaten') ? x.done : x.line, 'tagline'), t.ladder(Object.assign({ confirm: t.again() }, x))];
+    t.paged = (kids, key) => t.screen(kids, { look: 'front t-paged', key, whole: true, grow: 1.4 });
+    // the end of a campaign game: what to say when it is won (null otherwise) and the buttons: the next opponent, the same one again, the campaign
+    t.onward = (list, camp, x) => { const L = list[camp], then = x.won && list[camp + 1], look = x.look || '', gold = x.gold || 'go', cls = (...a) => a.filter(Boolean).join(' '); return {
+      title: !x.won ? null : then ? `You beat ${TL.campaign.said(L.name)}!` : 'You beat the whole campaign!',
+      buttons: [then ? t.button(`Next: ${TL.campaign.said(then.name)}`, { look: cls(look, gold, 't-next'), go: x.go(then) }) : null, t.button(x.won ? 'Play again' : 'Try again', { look: then ? cls(look, x.plain) : cls(look, gold), go: x.go(L) }), t.button('Campaign', { look: cls(look, x.plain), do: 'home', at: { page: 'campaign' } })] }; };
     // who made the game, and which version this is: the last line of every main menu, the same everywhere (the names are game.credits). A child of the screen itself; note: a line above it
     t.credits = note => ({ is: 'box', cls: 't-credits', kids: [{ is: 'box', look: 't-made', kids: game.credits }, { is: 'box', look: 't-made t-build', kids: t.build }, note ? { is: 'box', kids: note } : null] });
     // the camera is on its way to this screen, closer to a thing it shares with the one before (t.comes): it is drawn as that one left it, nothing goes on by itself, and once the camera is there it is drawn again

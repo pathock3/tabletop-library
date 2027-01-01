@@ -45,7 +45,7 @@ function storedNames(id) {
   for (const n of [...out]) if (/^look-look-|^look-tl2-|\+/.test(n)) out.delete(n);
   return [...out];
 }
-const ENGINE_NAMES = ['game', 'last', 'file:a-1:save', 'file:a-1:name', 'files-from', 'visit', 'slot', 'slot:2', 'stash', 'room', 'joined', 'imported', 'players', 'options', 'split', 'teach', 'tips-seen', 'undo', 'settings'];
+const ENGINE_NAMES = ['game', 'last', 'file:a-1:save', 'file:a-1:name', 'files-from', 'visit', 'slot', 'slot:2', 'stash', 'room', 'joined', 'imported', 'players', 'options', 'split', 'teach', 'tips-seen', 'undo', 'settings', 'variant-x'];
 
 for (const id of GAMES) test('reset: every name ' + id + ' stores belongs to a part, said in plain words', () => {
   const { TL, G } = world(id), parts = TL.saves.parts(G), names = storedNames(id).concat(ENGINE_NAMES, G.campaign ? ['campaign'] : []);
@@ -153,6 +153,11 @@ test('the page: a new game from the main menu follows on the last one with the s
     A.newGame(two('You', 'Emily')); assert.deepEqual(gem(), [0, 1]); assert.equal(A.state.order[1], r.winner, 'whoever goes second gets it'); assert.equal(p.w.GAME.check(A.state), null);
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
+});
+test('variants: switched on and off under their own heading, off at first, and setup hears of them (Flip Wizard)', () => {
+  const w = world('flip-wizard'), st = w.TL.store('flip-wizard'), rows = () => w.TL.settings.rows(w.G, st, {}), row = () => rows().find(r => r.id === 'variant-arrows');
+  assert.ok(rows().findIndex(r => r.heading === 'Variants') === rows().findIndex(r => r.id === 'variant-arrows') - 1); assert.equal(row().get(), false); assert.deepEqual(plain(w.TL.settings.options(w.G, st)), { arrows: false });
+  row().set(true); assert.equal(row().get(), true); assert.deepEqual(plain(w.TL.settings.options(w.G, st)), { arrows: true });
 });
 test('settings.options: every row marked option, by its name; a game with none has none', () => {
   const w = world('one-more', { 'tl2-one-more-head-start': 'true' }); assert.deepEqual(plain(w.TL.settings.options(w.G, w.TL.store('one-more'))), { headStart: true });

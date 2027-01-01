@@ -51,9 +51,9 @@ const GladiatorsTable = (() => {
     const v = t.view;
     if (v.phase === 'sale') return house(t, { H, bar: bar(t), lot: (t, c, look) => monster(t, c, look), back: t => t.box(t.text('GLADI­ATORS'), 'lotbk'), seat: stable, mine: cycle(t) });
     if (v.phase === 'over') {
-      const W = E.alive(v), L = W.concat(v.outs.slice().reverse().filter(i => !W.includes(i)));
-      return t.screen([bar(t), t.title(W.length ? says(t.names[W[0]], 'win!', 'wins!') : 'Nobody bought a monster', 'big'), W.length ? t.row(sorted(v.hand[W[0]].concat(v.front[W[0]])).slice(0, 4).map(c => monster(t, c, 'next')), 'reveals') : null, t.text(W.length ? `The last one standing, after ${v.battles} battle${v.battles === 1 ? '' : 's'}` : 'No battle, and no winner.', 'hs-say'), v.last ? t.text(`The last battle: ${fight(v, v.last.plays)}.`, 'why') : null,
-        t.col(L.map((i, k) => t.row([t.text(String(k + 1), 'place'), t.text(`**${t.names[i]}**`, 'hs-name')], 'rankrow' + (k ? '' : ' first'))), 'ranks'), t.row([t.button('Play again', { look: 'go', go: start(t) }), t.button('Main menu', { do: 'home' })], 'ends')], { look: 'between', whole: .5, grow: 1.35 });
+      const W = E.alive(v), on = D.campaign[v.camp] && t.onward(D.campaign, v.camp, { won: W[0] === 0, go: against }), L = W.concat(v.outs.slice().reverse().filter(i => !W.includes(i)));
+      return t.screen([bar(t), t.title(on && on.title ? on.title : W.length ? says(t.names[W[0]], 'win!', 'wins!') : 'Nobody bought a monster', 'big'), W.length ? t.row(sorted(v.hand[W[0]].concat(v.front[W[0]])).slice(0, 4).map(c => monster(t, c, 'next')), 'reveals') : null, t.text(W.length ? `The last one standing, after ${v.battles} battle${v.battles === 1 ? '' : 's'}` : 'No battle, and no winner.', 'hs-say'), v.last ? t.text(`The last battle: ${fight(v, v.last.plays)}.`, 'why') : null,
+        t.col(L.map((i, k) => t.row([t.text(String(k + 1), 'place'), t.text(`**${t.names[i]}**`, 'hs-name')], 'rankrow' + (k ? '' : ' first'))), 'ranks'), t.row(on ? on.buttons : [t.button('Play again', { look: 'go', go: start(t) }), t.button('Main menu', { do: 'home' })], 'ends')], { look: 'between', whole: .5, grow: 1.35 });
     }
     const wide = t.W > t.H * 1.15, others = [...Array(v.seats).keys()].filter(i => i !== t.me), lot = Math.round(Math.max(120, wide ? Math.min(t.W * .22, (t.H - 300) * .55) : Math.min(t.W * .4, (t.H - 640) * .5))), seats = t.grid(others.map(i => fighter(t, i)), 'hs-seats n' + others.length);
     const mid = t.box(middle(t), { look: 'sand', key: 'stage', style: { '--lot': lot + 'px', '--next': Math.round(Math.max(84, lot * .6)) + 'px' } });
@@ -63,22 +63,30 @@ const GladiatorsTable = (() => {
   // ---------------- the main menu ----------------
   function choices(t) { const k = t.keep('choices', {}) || {}, n = k.n >= 2 && k.n <= 6 ? k.n | 0 : 4; return { n, people: Math.max(1, Math.min(4, n, k.people | 0 || 1)), level: LEVELS.some(([id]) => id === k.level) ? k.level : 'medium' }; }
   const seats = c => Array.from({ length: c.n }, (_, i) => (i < c.people ? { kind: 'human', name: c.people === 1 ? 'You' : 'Player ' + (i + 1) } : { kind: 'bot', level: c.level, name: D.names[i - 1] }));
-  const start = t => { const c = choices(t); return { players: seats(c), split: c.people > 1 }; };
+  const custom = t => { const c = choices(t); return { players: seats(c), split: c.people > 1 }; }, against = L => TL.campaign.start(L);
+  const start = t => (t.view && D.campaign[t.view.camp] ? against(D.campaign[t.view.camp]) : custom(t));          // (the same game again: these rivals, or the custom game)
   function front(t) {
-    const c = choices(t), kept = t.savedGame(), going = !!kept && !kept.over, set = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) }), up = n => Array.from({ length: n }, (_, i) => i + 1);
+    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ line: 'Win a show to open the next one.', done: 'You have won every show. The arena is yours.', start: l => against(D.campaign[l.index]),
+      art: l => t.art('monster', [D.campaign[l.index].card]), note: l => { const n = D.campaign[l.index].who.length; return `${n} rival${n > 1 ? 's' : ''} · ${E.deck(n + 1).length - D.removed[n + 1]} monsters`; } }), 'campaign');
+    if (t.v.page === 'custom') return setUp(t);
     return t.screen([
       t.library('back'), t.box([t.art('cover', [], 'cover'), t.title('GLADIATORS', { look: 'logo', note: '(but monsters)' })], 'scene'), t.text('Buy monsters. Send them into the arena. Be the last one standing.', 'tagline'),
+      t.col(t.openers({ note: '2 to 6 players, any level, online' }).concat(t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two')), 'stack'),
+      t.credits(),
+    ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
+  }
+  function setUp(t) {
+    const c = choices(t), set = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) }), up = n => Array.from({ length: n }, (_, i) => i + 1);
+    return t.paged([
+      t.head('Custom game'),
       t.col([
         t.text('Players', 'label'), t.choice(c.n, up(D.players[1]).slice(1).map(n => [n, String(n)]), n => set({ n })),
         t.text('People at this iPad', 'label'), t.choice(c.people, up(Math.min(4, c.n)).map(n => [n, n === 1 ? 'Just you' : String(n)]), people => set({ people })),
         c.people < c.n ? t.text('The computer', 'label') : null, c.people < c.n ? t.choice(c.level, LEVELS, level => set({ level })) : null,
-        going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
-        t.button('Play', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: going ? 'Tap again for a new game' : undefined }),
-        t.button('Play online', { look: 'big', do: 'versus', confirm: going ? 'Tap again for a new game' : undefined }),
-        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
+        t.button('Play', { look: 'big go', go: custom(t), confirm: t.again() }),
+        t.button('Play online', { look: 'big', do: 'versus', confirm: t.again() }),
       ], 'stack'),
-      t.credits(),
-    ], { look: 'front', whole: true, grow: 1.4 });
+    ], 'custom');
   }
 
   // ---------------- the pop-ups ----------------
@@ -108,11 +116,12 @@ Buy monsters, then be the last one with any left.
   return {
     versus: { now: true, start: t => { const c = choices(t); return { players: seats(Object.assign({}, c, { people: 1 })) }; } },          // (Play online: friends take the computer's places)
     css: (house ? house.css : '') + (typeof GladiatorsTheme === 'string' ? GladiatorsTheme : ''), art: { sign: ArenaPieces.sign, monster: ArenaPieces.monster, cover }, screen, front, sheets, menu, cover: () => false,
-    vars: house ? Object.assign({}, house.vars) : {}, fresh: (t, before) => news(t, before), after: (t, m, before) => news(t, before),
+    camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
+    vars: Object.assign({ page: 'home' }, house ? house.vars : {}), fresh: (t, before) => news(t, before), after: (t, m, before) => news(t, before),
     errors: text => text[0].toUpperCase() + text.slice(1) + '.',
-    won(t) { const v = t.view; if (v.phase !== 'over') return null; const W = E.alive(v); return W.length ? { key: 'over', lost: !t.mine.includes(W[0]), words: says(t.names[W[0]], 'win!', 'wins!'), note: 'The last one standing' } : null; },
+    won(t) { const v = t.view; if (v.phase !== 'over') return null; const W = E.alive(v); return W.length ? { key: 'over', lost: !t.mine.includes(W[0]), words: D.campaign[v.camp] && W[0] === 0 ? `You beat ${TL.campaign.said(D.campaign[v.camp].name)}!` : says(t.names[W[0]], 'win!', 'wins!'), note: 'The last one standing' } : null; },
     settings: ['sound'],
-    resets: [{ id: 'game' }, { id: 'choices', note: 'The players and the level on the main menu', keys: ['look-choices'] }],
+    resets: [{ id: 'campaign', note: 'The rivals you beat' }, { id: 'game' }, { id: 'choices', note: 'The players and the level of a custom game', keys: ['look-choices'] }],
   };
   function news(t, before) { const v = t.view, n = x => (x && x.ring ? x.battles * 10 + x.ring.plays.length : 0); if (v.phase === 'sale') return house.fx(t, before); if (n(v) !== n(before)) t.fx({ kind: 'hop', of: 'lot', size: 1.12, ms: 300 }); }
 })();

@@ -6,6 +6,7 @@ const Engine = (() => {
   const levels = D.levels.map((l, index) => ({ index, id: l.id, rows: l.rows, cols: l.cols, count: l.rows * l.cols }));
   const levelCount = () => levels.length;
   function level(i) { if (!Number.isInteger(i) || i < 0 || i >= levels.length) throw new Error('no such level ' + i); return levels[i]; }
+  const nameOf = l => l.rows + '×' + l.cols;          // what a level is called: its grid
   const levelIndexOf = id => levels.findIndex(l => l.id === id);
 
   // ---------- seeded shuffle ----------
@@ -141,7 +142,7 @@ const Engine = (() => {
     const blank = () => ({ v: 1, highest: null, levels: {} });
     const highestIndex = p => (p.highest ? levelIndexOf(p.highest) : -1);
     // The highest level unlocked: the lowest level above the highest one beaten, whatever the last run was.
-    // Nothing beaten yet: null (only level A is open). Everything beaten: the top level.
+    // Nothing beaten yet: null (only 2×2 is open). Everything beaten: the top level.
     const continueIndex = p => { const hi = highestIndex(p); return hi < 0 ? null : Math.min(hi + 1, levels.length - 1); };
     // A finished climb level updates the records and says which ones are new.  Practice never does.
     function applyResult(p, res) {
@@ -165,18 +166,19 @@ const Engine = (() => {
       let q = raw; const p = blank();
       if (typeof raw === 'string') { try { q = JSON.parse(raw); } catch (e) { return p; } }
       if (!q || typeof q !== 'object') return p;
-      if (q.levels && typeof q.levels === 'object') for (const L of levels) {
-        const r = q.levels[L.id];
-        if (r && Number.isFinite(r.mistakes) && Number.isFinite(r.timeMs) && r.mistakes >= 0 && r.timeMs >= 0) p.levels[L.id] = { mistakes: Math.floor(r.mistakes), timeMs: Math.floor(r.timeMs) };
+      if (q.levels && typeof q.levels === 'object') for (const id of levels.map(L => L.id).concat(D.pastLevels)) {
+        const r = q.levels[id];
+        if (r && Number.isFinite(r.mistakes) && Number.isFinite(r.timeMs) && r.mistakes >= 0 && r.timeMs >= 0) p.levels[id] = { mistakes: Math.floor(r.mistakes), timeMs: Math.floor(r.timeMs) };
       }
       let hi = typeof q.highest === 'string' ? levelIndexOf(q.highest) : -1;
       for (const L of levels) if (p.levels[L.id] && L.index > hi) hi = L.index;     // a level with a record has been completed
+      if (D.pastLevels.some(id => q.highest === id || p.levels[id])) hi = levels.length - 1;          // (finished a level that is gone: every level there is)
       p.highest = hi >= 0 ? levels[hi].id : null;
       return p;
     }
     return { applyResult, recordsFor, highestIndex, continueIndex, serialize, restore };
   })();
 
-  return { levels, levelCount, level, levelIndexOf, mulberry32, shuffle, deal, newRound, elapsed, pause, resume, isRunning, primaryLabel, flip, tapCard, result,
+  return { levels, nameOf, levelCount, level, levelIndexOf, mulberry32, shuffle, deal, newRound, elapsed, pause, resume, isRunning, primaryLabel, flip, tapCard, result,
            formatTime, fitCards, waveDelays, chimeSemitones, gapFor, Records };
 })();

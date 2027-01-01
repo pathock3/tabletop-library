@@ -1,18 +1,18 @@
 {
  "games": {
   "every opponent on every board": [
-   "86 steps bc1441cfb12b45c1",
-   "102 steps de150b1849b18ee8",
-   "148 steps e943fdbb734b3800",
-   "161 steps 0e6c35732fd7f146",
-   "66 steps 9397ee4cdb1f10b6",
-   "91 steps 4c83edbb945a939b",
-   "103 steps 153c8e45e699e786",
-   "133 steps 80fbd5e760e1f719",
-   "249 steps ced0373640b78e21",
-   "71 steps 0f2e506fbfb6af47",
-   "99 steps 75c7578e2b3d90c7",
-   "143 steps 3c27e96b3b7707e2"
+   "121 steps 4c726a363658b732",
+   "119 steps e039a6eca5a4930e",
+   "166 steps 939bed9cde95c6b2",
+   "201 steps 51a00f2154451245",
+   "76 steps eb996b2c48894ed1",
+   "87 steps a199e30a06889cf5",
+   "120 steps c08ed6cebe2aec4c",
+   "143 steps 909d00d0917a5de9",
+   "260 steps 3cfc5c75e4cd0743",
+   "86 steps 892ddaef64ca23c6",
+   "110 steps 3b102ddccdd924e5",
+   "123 steps 551f7e2a277a35fb"
   ],
   "random taps (peek, flip, a third gem, dig, end turn)": [
    "500 steps 3b03bbf99782d667",
@@ -32,14 +32,14 @@
    "121 steps 21d811bdf259a071"
   ],
   "games saved earlier in December 2026, carried over (board, maps, the opponent's memory)": [
-   "123 steps 059d7546b008d4e1",
+   "137 steps fd656bbbe51bc9b0",
    "264 steps cdb72a8454b4ceba",
-   "177 steps f01b377684b84714",
-   "72 steps 0b70a31b65abac9d"
+   "172 steps c612dc01597a3c2c",
+   "107 steps 44b6ebe5a86f9f65"
   ],
   "a campaign level's own opponent": [
-   "120 steps 1f88bbeaf23f89c6",
-   "130 steps 328bb82474a17990"
+   "125 steps 546f0a9254da4d0a",
+   "154 steps fbcb8ff9d97fbdd9"
   ]
  },
  "save": {

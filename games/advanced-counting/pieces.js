@@ -1,6 +1,6 @@
 /* =====================================================================
    Advanced Counting: the physical pieces, the way Tabletop Simulator sees them (SPEC 3.8), from the game's own data:
-   one deck of number cards, 1 up to the biggest level's count (8 × 8 = 64), cream faces with the number in the middle
+   one deck of number cards, 1 up to the biggest level's count (7 × 7 = 49), cream faces with the number in the middle
    and the indigo back of the screen's cards. Nothing here changes play.
    pieces.csv is the same list in the required columns (id, deck, count, name, back) plus the number.
    ===================================================================== */

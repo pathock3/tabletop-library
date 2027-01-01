@@ -1,6 +1,6 @@
 /* =====================================================================
    GLADIATORS (but monsters): the rules. The auctions are the engine's (engine/modules/house.js). No page here.
-   A monster is 'water-7'. The state: { rng, seats, phase: 'sale' | 'reveal' | 'choose' | 'battle' | 'over', removed: [monsters], hand: [monsters, by seat], front: [monsters that won, by seat],
+   A monster is 'water-7'. The state: { rng, seats, camp (which level of the campaign, only in one), phase: 'sale' | 'reveal' | 'choose' | 'battle' | 'over', removed: [monsters], hand: [monsters, by seat], front: [monsters that won, by seat],
      gone: [defeated], reveal: { who, picks, tries, last } or null, chooser, ring: { order, i, top: { seat, card } or null, plays: [{ seat, card, beat }] } or null,
      battles, last: { plays, seat, card } or null, outs: [seats, first out first], house, auction }
    ===================================================================== */
@@ -13,6 +13,7 @@ const ArenaRules = (() => {
   const deck = n => ELS.flatMap(e => Array.from({ length: D.highest[n] }, (_, i) => `${e}-${i + 1}`));
   function setup(o) {
     const n = o.seats, none = () => Array.from({ length: n }, () => []), s = { rng: o.seed, seats: n, phase: 'sale', removed: [], hand: none(), front: none(), gone: [], reveal: null, chooser: null, ring: null, battles: 0, last: null, outs: [] };
+    const camp = TL.campaign.at(D.campaign, o.level); if (camp !== undefined) s.camp = camp;
     const all = TL.random(s).shuffle(deck(n)); s.removed = all.splice(0, D.removed[n]).sort((a, b) => ELS.indexOf(el(a)) - ELS.indexOf(el(b)) || power(a) - power(b)); H.open(s, all); return s;
   }
   const count = (s, i) => s.hand[i].length + s.front[i].length, alive = s => [...Array(s.seats).keys()].filter(i => count(s, i));

@@ -7,7 +7,7 @@ const { read } = require('../../../tests/helpers');
 for (const f of ['data', 'rules', 'bots']) vm.runInThisContext(read(`games/pokemon-roll/${f}.js`), { filename: `games/pokemon-roll/${f}.js` });
 const { GAME_DATA: D, Engine: E, Bots: B } = vm.runInThisContext('({ GAME_DATA, Engine, Bots })');
 
-// against a trainer it is luck who puts down the first card: here always one of the two, for the length of one test
+// it is luck who puts down the first card: here always one of the two, for the length of one test
 const starts = (t, who) => { D.rules.starts = who; t.after(() => { D.rules.starts = 'random'; }); };
 const idOf = n => { const c = E.CARDS[n] || Object.values(E.CARDS).find(x => x.name === n); assert.ok(c, 'there is a ' + n); return c.id; };
 const PLAIN = 'Lickitung';          // (its ability only changes heals on itself, so it does nothing in these fights)
@@ -72,11 +72,9 @@ const abilities = {
   'one extra column to the left': n => reaches(n, 0), 'one extra column to the right': n => reaches(n, 2),
   'keep that ally\'s ability active': n => { const f = field([n, 'Electrode', L], [L, DR, L]); f.me[1].hp = 1; f.round([1, 1, 1], [1, 4, 1]); assert.ok(E.hauntAsk(f.b)); assert.ok(f.do({ t: 'haunt', uid: f.me[1].uid }).ok); f.do({ t: 'next' }); if (f.b.stage === 'match') f.do({ t: 'matchpass', side: f.b.mt.side }); assert.equal(f.b.rr[0], 2, 'Electrode\u2019s reroll stays'); },
   'Whenever any card is KO\'d, it heals 2': n => { const f = field([n, L, L], [L, DR, DR]); f.me[0].hp = 1; f.me[1].hp = 1; f.me[2].hp = 1; f.round([2, 1, 1], [1, 4, 4]); assert.equal(f.me[0].hp, 5); },
-  'When it damages the card opposite, stun': n => { const f = field([n], [L]); f.round([4], [1]); assert.ok(f.foe[0].skipNext); const g = field([n], ['Tentacool']); g.me[0].hp = 60; g.round([3], [4]); assert.equal(g.lost(g.foe[0]), 0); assert.ok(!g.foe[0].skipNext, 'a blocked attack stuns nobody'); },
   'survives a KO with 1 health': n => { const f = field([n], [DR]); f.me[0].hp = 1; f.foe[0].hp = f.foe[0].max = 60; f.round([2], [4]); assert.equal(f.me[0].hp, 1); f.do({ t: 'next' }); f.me[0].hp = 1; f.round([3], [4]); assert.ok(f.me[0].ko); },
   'recoil for each side its attack finds no card': n => { const f = field([n, L], [L, L]).big(); f.me.concat(f.foe).forEach(u => { u.hp = u.max = 60; }); f.round([6, 1], [1, 1]); assert.equal(f.lost(f.me[0]), 1); const g = field([L, n, L], [L, L, L]); g.me[1].hp = 60; g.round([1, 6, 1], [1, 1, 1]); assert.equal(g.lost(g.me[1]), 0); },
   'Heals on it are doubled': n => { const f = field([n, 'Clefable'], [L, L]); f.me[0].hp = 1; f.me[0].max = 60; f.round([1, 3], [1, 1], { pick: f.me[0] }); assert.equal(f.me[0].hp, 7); },
-  'All of its attacks pierce': n => { const f = field([n], ['Metapod']); f.foe[0].hp = f.foe[0].max = 60; f.round([4], [6]); assert.equal(f.lost(f.foe[0]), 1); },
   'After each round, if the card opposite has more health': n => { const f = field([n], [L]); f.me[0].hp = 2; f.foe[0].hp = 7; const own = +(/recoil (\d)/.exec(E.CARDS[idOf(n)].moves[1]) || [0, 0])[1]; f.round([2], [1]); assert.equal(own, 0); assert.deepEqual([f.me[0].hp, f.foe[0].hp], [3, 6]); f.me[0].hp = 5; f.foe[0].hp = 5; f.do({ t: 'next' }); f.round([2], [1]); assert.deepEqual([f.me[0].hp, f.foe[0].hp], [5, 5]); },
   'you may swap that card with another enemy': n => { const f = field([n, L], ['Flareon', 'Geodude']); f.foe[0].hp = f.foe[0].max = 60; f.foe[1].hp = 2; f.round([4, 1], [2, 4]); assert.ok(f.did('rhySwap')); assert.equal(f.b.cols[0][1], f.foe[1].uid); },
   'its heals become attacks': n => { const c = E.CARDS[idOf(n)], face = c.moves.findIndex(m => /^\d+h/.test(m)) + 1, k = +/\d+/.exec(c.moves[face - 1])[0], f = field([n, null], [L, L]); f.foe.forEach(u => { u.hp = u.max = 60; }); f.round([face], [1, 1]); assert.equal(f.lost(f.foe[0]), k); assert.equal(f.lost(f.foe[1]), /<\^ or \^>/.test(c.ability) ? k : 0); const g = field([n, L], [L, L]); g.me[0].hp = 1; g.round([face, 1], [1, 1], { pick: g.me[0] }); assert.equal(g.lost(g.foe[0]), 0); assert.ok(g.me[0].hp > 1); },
@@ -89,7 +87,6 @@ const abilities = {
   'choose any card in play': n => { const f = field([n, L], ['Electrode', L]); assert.ok(f.b.copyAsk.length); assert.equal(f.b.rr[0], 1); assert.ok(f.do({ t: 'copy', uid: f.me[0].uid, tgt: f.foe[0].uid }).ok); assert.equal(f.me[0].id, idOf('Electrode')); assert.equal(f.me[0].max, E.CARDS[idOf(n)].hp); assert.equal(f.b.rr[0], 2, 'the copied reroll counts at once'); },
   'change one teammate\'s move to any element': n => { const f = field([n, DR], [L, L]); f.foe[1].hp = f.foe[1].max = 60; f.round([1, 4], [1, 1]); assert.equal(f.lost(f.foe[1]), 6, 'Lickitung is weak to it now'); f.do({ t: 'next' }); f.round([1, 4], [1, 1]); assert.equal(f.lost(f.foe[1]), 3, 'not two rounds in a row'); },
   'Any card that attacks it takes': n => { const k = +/takes (\d)/.exec(E.CARDS[idOf(n)].ability)[1], f = field([n], [DR]); f.me[0].hp = f.me[0].max = f.foe[0].hp = f.foe[0].max = 60; f.round([1], [4]); assert.equal(f.lost(f.foe[0]), k); },
-  'All of its attacks also freeze': n => { const f = field([n], [L]); f.foe[0].hp = 60; f.round([3], [4]); assert.deepEqual(f.b.fzAsk, [f.foe[0].uid]); },
   'every enemy that shares the target\'s element': n => { const f = field([n, L, L], [L, 'Muk', DR]); f.foe.forEach(u => { u.hp = u.max = 60; }); f.round([6, 1, 1], [1, 1, 2]); assert.deepEqual(f.foe.map(f.lost), [5, 5, 0], 'nobody twice'); assert.ok(f.foe[0].skipNext && f.foe[1].skipNext); const g = field([n, L, L], [L, DR, 'Muk']); g.foe.forEach(u => { u.hp = u.max = 60; }); g.round([4, 1, 1], [1, 2, 1]); assert.deepEqual(g.foe.map(g.lost), [4, 0, 4]); },
   'Allies\' dragon attacks': n => { const f = field([L, DR, n], [L, L, L]); f.foe.forEach(u => { u.hp = u.max = 60; }); f.round([1, 5, 2], [1, 1, 1]); const hit = f.foe.map(f.lost); assert.equal(hit[1], 3); assert.equal(hit[0] + hit[2], 3, 'the target and one neighbour'); const g = field([L, n], [L, L]); g.foe.forEach(u => { u.hp = u.max = 60; }); g.round([1, 5], [1, 1]); assert.deepEqual(g.foe.map(g.lost), [0, 2], 'not its own'); },
   'If it rolls a 1, it is stunned': n => rolled(n, [1], [4, 6]), 'If it rolls a 1 or 6, it is stunned': n => rolled(n, [1, 6], [4, 5]),
@@ -126,9 +123,37 @@ for (const k of Object.keys(abilities)) {
   if (cards.length) test(cards[0].ability + ' (' + cards.map(c => c.name).join(', ') + ')', () => { for (const c of cards) try { abilities[k](c.id); } catch (e) { e.message = c.name + ' ' + c.id + ': ' + e.message; throw e; } });
 }
 
+// Articuno (Patrick, December 31, 2026): no ability for now, its four attacks say freeze themselves
+test('a card with no ability: Articuno freezes by its attacks, and nobody can copy or keep an ability it does not have', () => {
+  const id = idOf('Articuno'), c = E.CARDS[id]; assert.equal(c.ability, ''); assert.deepEqual(E.tagsOf(c), []); assert.deepEqual(c.moves, ['', '', '2a, freeze', '1a <<^>>, freeze', '2a <<^>>, freeze', '3a <<^>>, freeze']);
+  for (const [v, hit] of [[6, 5], [5, 5], [4, 5], [3, 1]]) { const l = [L, L, L, L, L], f = field([L, L, id, L, L], l); f.foe.forEach(u => { u.hp = u.max = 60; }); f.round([1, 1, v, 1, 1], [1, 1, 1, 1, 1]); assert.equal(f.b.fzAsk.length, hit, 'a ' + v); assert.ok(!f.did('atkStatus')); }
+  const p = field([id], ['Psyduck']); p.round([6], [3]); assert.equal(p.lost(p.foe[0]), 0); assert.deepEqual(p.b.fzAsk, [p.foe[0].uid], 'no damage to Psyduck, and still frozen');
+  const g = field(['Haunter', id], [L, DR]); g.me[1].hp = 1; g.round([2, 1], [1, 4]); assert.ok(g.me[1].ko); assert.ok(!E.hauntAsk(g.b), 'Haunter has nothing to keep');
+  const h = field([L, L], ['Haunter', id]); h.foe[1].hp = 1; h.round([1, 4], [2, 1]); assert.ok(h.foe[1].ko); assert.ok(!h.foe[0].hauntUsed && !h.foe[0].ghost, 'nor has theirs: it waits for a fallen friend that has one');
+  const d = field(['Ditto'], [id]); assert.ok(d.do({ t: 'copy', uid: d.me[0].uid, tgt: d.foe[0].uid }).ok); d.foe[0].hp = d.foe[0].max = 60; d.round([3], [1]); assert.equal(d.lost(d.foe[0]), 2); assert.deepEqual(d.b.fzAsk, [d.foe[0].uid]);
+});
+
+// Koffing, Drowzee, Hypno, Diglett and Dugtrio (Patrick, December 31, 2026: "Yes, do all those"): the same, pierce, stun and dodge stand on every attack
+test('Koffing pierces, Drowzee and Hypno stun, Diglett and Dugtrio dodge by their attacks, each of them, and have no ability', () => {
+  const big = l => l.filter(Boolean).forEach(u => { u.hp = u.max = 60; }), each = (n, go) => E.CARDS[idOf(n)].moves.forEach((m, i) => { if (/\d[ap]/.test(m)) go(i + 1, +/\d+/.exec(m)[0], m); });
+  for (const n of ['Koffing', 'Drowzee', 'Hypno', 'Diglett', 'Dugtrio']) { const c = E.CARDS[idOf(n)]; assert.equal(c.ability, '', n); assert.deepEqual(E.tagsOf(c), [], n); }
+  each('Koffing', (v, k) => { const f = field(['Koffing'], ['Metapod']); big(f.foe); f.round([v], [5]); assert.equal(f.lost(f.foe[0]), k, 'through 5 block, on a ' + v); });
+  for (const n of ['Drowzee', 'Hypno']) each(n, (v, k) => {
+    const f = field([n], [L]); big(f.foe); f.round([v], [1]); assert.ok(f.foe[0].skipNext && f.lost(f.foe[0]) >= k, n + ' on a ' + v); if (/drain/.test(E.CARDS[idOf(n)].moves[v - 1])) { const d = field([n], [L]); big(d.me.concat(d.foe)); d.me[0].hp = 10; d.round([v], [1]); assert.equal(d.me[0].hp, 10 + d.lost(d.foe[0]), 'and still drains'); }
+    const g = field([n], ['Kakuna']); big(g.me.concat(g.foe)); g.round([v], [6]); assert.equal(g.lost(g.foe[0]), 0); assert.ok(!g.foe[0].skipNext, 'a blocked attack stuns nobody');
+    const h = field([L, n, 'Doduo'], [L, L, L]); big(h.me.concat(h.foe)); h.round([1, v, 1], [1, 1, 1]); assert.deepEqual(h.foe.map(u => !!u.skipNext), [true, true, false], 'beside Doduo it reaches one more, and stuns that one too');
+  });
+  for (const n of ['Diglett', 'Dugtrio']) {
+    each(n, v => { const f = field([n, L], [DR, 'Pidgeot']); big(f.me.concat(f.foe)); f.round([v, 1], [4, 1]); assert.equal(f.lost(f.me[0]), 0, n + ' dodges on a ' + v); });
+    const two = field([L, n, L], [L, 'Hypno', 'Weezing']); big(two.me.concat(two.foe)); two.round([1, 6, 1], [1, 4, 6]); assert.equal(two.lost(two.me[1]), 5, 'the first misses, the second hits');
+    const no = field([n], [DR]); big(no.me.concat(no.foe)); no.round([1], [4]); assert.equal(no.lost(no.me[0]), 4, 'no attack, no dodge: 3 and its own recoil');
+    const r = field([n], ['Rapidash']); big(r.me.concat(r.foe)); r.round([6], [4]); assert.ok(r.lost(r.me[0]) > 0, 'Rapidash is faster');
+  }
+});
+
 // ---- the order Pokémon are put down in, and the order a team comes out in ----
-// they one, you two, they two, you two … and whoever is left the last one
-const draft = n => { const l = [1]; for (let sd = 0; l.length < 2 * n; sd = 1 - sd) l.push(...[sd, sd].slice(0, 2 * n - l.length)); return l.join(''); };
+// whoever starts one, the other side two, then two and two … and whoever is left the last one
+const draft = (n, one = 1) => { const l = [one]; for (let sd = 1 - one; l.length < 2 * n; sd = 1 - sd) l.push(...[sd, sd].slice(0, 2 * n - l.length)); return l.join(''); };
 const team = (s, n) => { const pool = Object.values(E.CARDS).filter(c => c.loc && !c.legend && c.level >= 3); for (let k = 0; s.coll.length < n; k++) { const c = pool[E.ri(s, pool.length)]; if (!s.coll.some(x => x.id === c.id)) s.coll.push({ uid: s.nextUid++, id: c.id, sh: 0 }); } };
 const theirs = s => { for (let k = 0; k < 30 && s.battle && s.battle.stage === 'place' && s.battle.pl.side === 1; k++) { const r = E.apply(s, B.step(s, s.ai)); assert.ok(r.ok, r.error); } };
 const strength = x => E.CARDS[x.id].level * 2 + (x.sh ? 1 : 0), rising = l => l.every((x, i) => !i || strength(l[i - 1]) <= strength(x));
@@ -162,23 +187,23 @@ test('one wild Pokémon at a time at first; one more after Brock, after Misty or
   }
 });
 
-test('against wild Pokémon: they one, you two, they two, you two …, and you may only stop when both sides are equal', () => {
-  const lens = new Set();
-  for (let seed = 1; seed <= 70; seed++) for (const node of ['L1']) {
+test('against wild Pokémon: it is luck who starts; they one, you two, they two, you two …, or the same with the sides changed; and you may only stop when both sides are equal (Patrick, December 31, 2026)', () => {
+  const lens = [new Set(), new Set()], began = [0, 0];
+  for (let seed = 1; seed <= 140; seed++) for (const node of ['L1']) {
     const s = E.newGame({ seed, starter: 'pikachu', ai: ['easy', 'normal', 'master'][seed % 3] }), dice = 1 + seed % 4; if (s.phase === 'start') E.chooseStarter(s, D.starters[0].key); team(s, 6); const real = D.rules.wildMore; let k = 1; for (const g of real) if (k < dice) { s.done[g[0]] = 1; k++; }
-    let r = E.apply(s, { t: 'go', node }); assert.ok(r.ok, r.error); const b = s.battle, cap = b.cap; theirs(s); const stop = 1 + E.ri(s, cap + 1);
+    let r = E.apply(s, { t: 'go', node }); assert.ok(r.ok, r.error); const b = s.battle, cap = b.cap, one = b.starts; began[one]++; assert.equal(b.pl.side, one); assert.equal(b.hand[1].length, one, 'none is drawn before you have put yours down'); theirs(s); const stop = 1 + E.ri(s, cap + 1);
     for (let guard = 0; guard < 60 && b.stage === 'place'; guard++) {
-      const [mine, them] = b.placed, seq = order(b); assert.ok(draft(cap).startsWith(seq), seed + ': ' + seq + ' of ' + draft(cap));
-      const next = draft(cap)[seq.length], put = B.placement(s, 0, 'normal'), can = { put: E.slotsFor(b, 0).length > 0 && b.hand[0].length > 0 && !!put && (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, put).ok; })(), draw: (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, { t: 'drawwild' }).ok; })(), fight: (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, { t: 'ready' }).ok; })() };
-      if (!b.pl.fix) { assert.equal(can.put, next === '0', seed + ' ' + seq + ': yours only in your turn'); assert.equal(can.draw, next === '1', seed + ' ' + seq + ': the deck only in theirs'); if (mine !== them) assert.ok(!can.fight); else if (!E.unmatched(b)) assert.ok(can.fight); }
+      const [mine, them] = b.placed, seq = order(b); assert.ok(draft(cap, one).startsWith(seq), seed + ': ' + seq + ' of ' + draft(cap, one));
+      const next = draft(cap, one)[seq.length], put = B.placement(s, 0, 'normal'), can = { put: E.slotsFor(b, 0).length > 0 && b.hand[0].length > 0 && !!put && (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, put).ok; })(), draw: (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, { t: 'drawwild' }).ok; })(), fight: (() => { const c = JSON.parse(JSON.stringify(s)); return E.apply(c, { t: 'ready' }).ok; })() };
+      if (!b.pl.fix) { assert.equal(can.put, next === '0', seed + ' ' + seq + ': yours only in your turn'); assert.equal(can.draw, next === '1', seed + ' ' + seq + ': the deck only in theirs'); if (mine !== them || !mine) assert.ok(!can.fight); else if (!E.unmatched(b)) assert.ok(can.fight); }
       if (E.ri(s, 6) === 0) { const f = b.units.find(u => u.side === 0 && !u.ko && b.fresh.includes(u.uid)); if (f) { assert.ok(E.apply(s, { t: 'pickup', uid: f.uid }).ok); continue; } }          // (taking the latest one back changes nothing about whose turn it is)
       if (b.pl.fix || (E.unmatched(b) && !next)) { const u = b.units.find(x => x.side === 0 && !x.ko && b.cols[E.colIdx(b, x.uid)][1] == null), to = b.cols.findIndex(c => c[1] != null && c[0] == null); r = E.apply(s, { t: 'rearrange', side: 0, uid: u.uid, join: to }); assert.ok(r.ok, r.error); if (b.pl.fix) E.apply(s, { t: 'ready' }); continue; }
-      if (can.fight && (mine >= stop || !next)) { E.apply(s, { t: 'ready' }); lens.add(seq.length / 2); break; }
+      if (can.fight && (mine >= stop || !next)) { E.apply(s, { t: 'ready' }); lens[one].add(seq.length / 2); break; }
       r = E.apply(s, next === '1' ? { t: 'drawwild' } : put); assert.ok(r.ok, r.error); theirs(s);
     }
     assert.notEqual(b.stage, 'place');
   }
-  assert.deepEqual([...lens].sort(), [1, 2, 3, 4]);
+  for (const l of lens) assert.deepEqual([...l].sort(), [1, 2, 3, 4], 'fights of every size, whoever starts'); assert.ok(Math.min(...began) > 45, 'as often you as they: ' + began);
 });
 
 test('Bill and the Dojo: three against three; all of theirs come out first, you put down three, and nobody follows', t => { starts(t, 'them');

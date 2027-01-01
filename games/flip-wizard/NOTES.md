@@ -11,11 +11,33 @@ A real-time memory duel for two by Robert Warmka and Patrick. Built December 27,
 
 ## What the rulebook decides
 
-- 25 of your cards face up in a 5 by 5 grid; 60 seconds, "you may adjust this timer" (30, 60 or 90 on the main menu).
-- Four symbols, each with an arrow; one row or column after the other, never back; a wrong card ends that symbol for you.
+- 25 of your cards face up in a 5 by 5 grid; 60 seconds, "you may adjust this timer" (30, 60 or 90 in a custom game).
+- Four symbols, each with an arrow; one row or column after the other, never back (a variant now, below); a wrong card ends that symbol for you (the variant Arrows now; how it goes without it is below).
 - Swords against shields, fireballs against force fields. Left over: swords, fireballs and shields 1 damage each, force fields 2 health each. Then shuffle everything and go again.
 - No health left: you lose. Both: both lose, and whoever is most below nothing lost most.
 - Handicap: 1 less health after a win, 2 after two in a row, back to 0 after a loss.
+
+## The arrows are a variant (Patrick, December 31, 2026)
+
+"Flip Wizard is overly complicated. Don't do the thing where you have to do them in a certain order. … It's just tap as many as you can remember. … It's already enough work to ask people to memorize a bunch of stuff. But that is what I came up with last time. That's the best variant that I could design. So it may have been there for good reason. So let's leave it in as a variant. So it's really easy to toggle it on and off in future playtests."
+
+- Off at first; Settings, Variants, Arrows switches them on (`game.variants`, `cfg.arrows`), for campaign games too, from the next game on. A game begun before goes on with them.
+- With the variant on, a round is the rulebook's: the four symbols in a set order, each with its arrow.
+
+## Flipping: you choose the order (Patrick, the same evening)
+
+"You flip a card, whatever type it is, that's the type now that you have to match. And you keep going until you don't match it. And then maybe you just continue with that one. You get that one, and then get as many as you can of that one until you mess up. So it doesn't tell you what sequence you have to do the card types in."
+
+- The first card says what to match. A card with another symbol counts and is the one to match from then on (`match` in `rules.js`). Each wizard flips at their own pace; the battle comes when both are done.
+- **Our reading, where his words are silent:** the symbol you left is over for this round, and a card of one that is over ends your round and does not count. Without an end you could turn up all 25. You may stop sooner with I am done.
+- What follows from it: changing on purpose is free, so you finish what you know of one symbol and then flip one you know of the next. A mistake costs you the rest of the symbol you were on.
+- The computers go for the symbol they know most of, then the next; they never guess.
+
+## The campaign (Patrick, December 31, 2026)
+
+He said yes to: "3×3 cards, then 4×4, then 5×5. After that the size stays put and the wizard's memory gets better." `campaign` in `data.js`; a campaign game has `camp` in its state, and its computers play by the level's `ai`. How: `spec/table.md`. The names and lines are Claude's. The time and the health of each level are ours: less health on a small grid, and 25 for the Archmage, so that it is over in three or four rounds. No handicap.
+
+Imagined people, 200 games each, who remember 42%, 60% or 78% of 25 cards (more of a small grid), 5% of it wrongly, and guess when they know no more: Fizzle 100, 100, 100% won; Wanda 99, 100, 100; Merrick 49, 98, 100; Orla 0, 37, 90; the Archmage 0, 11, 65.
 
 ## Readings of ours, until they say otherwise
 
@@ -41,7 +63,7 @@ A game lasts about 7 rounds (3 to 14) between equal wizards. Each level beats th
 - When your wrong card brings up the next symbol, the line above the cards says "Wrong card!" first.
 - How strong the computers are, against an imagined person who remembers a share of the 25 cards and 6% of the rest wrongly (200 games each): with 45% you beat Easy 83% of the time; with 60% Medium 29%, with 75% Medium 85%; with 95% Hard 55%. So each level stands about right and none was changed. The longest usual games are weak memories against Easy: 10 to 12 rounds.
 - With two people at one iPhone the battle has no room for the cards: there it shows only the four lines (`t.H < 560`). On an iPad the cards stay.
-- The handicap goes on with Play again. A game started from the main menu begins without it, in every way to play.
+- The handicap goes on with Play again. A game started from Custom game begins without it, in every way to play.
 
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 

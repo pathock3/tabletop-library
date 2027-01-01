@@ -190,20 +190,15 @@ const PokemonRollTheme = String.raw`
 .pile .ptop svg { width:100%;height:100%;display:block; }
 .pile .pcount, .mypile .pcount { position:absolute;right:-8px;bottom:-8px;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:#fff;color:#14110f;border:3px solid #14110f;display:grid;place-items:center;font:900 16px system-ui;z-index:3;box-shadow:0 2px 0 #0007; }
 .pilebay { z-index:26; }
+.legpile { position:absolute;left:calc(14px + env(safe-area-inset-left));top:8px;z-index:30;background:none;border:0;padding:0;filter:drop-shadow(0 4px 4px #0008); }
+.sheet .box.legbox { height:auto;max-height:94vh;width:fit-content;max-width:min(96vw,900px);overflow:auto;padding:14px 20px; } .legrow { display:flex;flex-wrap:wrap;gap:14px;justify-content:center;flex:none; } .legone { display:flex;flex-direction:column;align-items:center;gap:6px; }
+.legat { box-sizing:border-box;width:100%;min-height:48px;padding:4px 6px;border:3px solid #14110f;border-radius:12px;color:#fff;font:900 17px/1.1 system-ui;text-shadow:0 1px 2px #000a; } @media (max-height:499px) { .legat { font-size:14px; } }
 .mypile { position:absolute;right:84px;top:4px;width:46px;height:87px;z-index:30;background:none;border:0;padding:0;filter:drop-shadow(0 4px 4px #0008); }
 .mypile .layer { position:absolute;inset:0;border-radius:6px;background:#16233f;border:2px solid #ffffff55; }
 .mypile .m2 { transform:translate(2px,3px) rotate(3deg); }
 .mypile .m3 { transform:translate(4px,6px) rotate(-3deg); }
 .mypile .mtop { position:absolute;inset:0;pointer-events:none; }
 .mypile .pcount { right:-10px;bottom:-6px; }
-.handov { position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.42);display:flex;align-items:center; }
-.handf { display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;width:100%;padding:80px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none; }
-.handf::-webkit-scrollbar { display:none; }
-.handf::before, .handf::after { content:'';flex:none;width:calc(var(--cw,200px)*.62); }
-.handf.fly { overflow:visible; } .handf.whole { justify-content:center; } .handf.whole::before, .handf.whole::after { content:none; }          /* upright phone: a few cards all show at once */
-.hc { flex:none;transform-origin:50% 130%; }
-.hci { transform-origin:50% 50%; }
-.mypile.away { opacity:0;transition:none; }
 .top .mbtn { position:absolute;right:8px;top:4px;width:62px;height:62px;border-radius:16px;font-size:32px;z-index:31; }
 @media (max-width:560px) { .top .chip { font-size:15px;padding:5px 10px; } }
 .board { display:flex; position:relative; transform-origin:center; }
@@ -399,7 +394,9 @@ const PokemonRollTheme = String.raw`
 .gback.tap:active { transform:translateY(-4px); }
 .lvarrow { flex:none;font:900 54px system-ui;color:#ffd23f;text-shadow:0 4px 0 #14110f; }
 .scr>.center { margin:auto; }
-.respile { position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:20; }
+.been { --bb:calc(var(--cw)*.135);position:absolute;left:calc(var(--cw)*.3775 - var(--bb)/2);top:calc(var(--cw)*.4995 - var(--bb)/2);z-index:3; } .been .pbi { display:block;width:var(--bb);height:var(--bb);margin:0;border-width:max(1.5px,calc(var(--cw)*.014)); } .been .pbi::after { width:34%;height:34%;margin:0;transform:translate(-50%,-50%);border-width:max(1px,calc(var(--cw)*.011)); }
+/* (on a phone held upright the title would lie under your cards: there they are in the other corner) */
+@media (max-width:560px) { .maptop.choosing .mypile { right:auto;left:14px; } }
 .gline { display:flex; flex-wrap:nowrap; justify-content:center; align-items:flex-start; padding:8px 0; }
 .gcell { flex:none; justify-content:center; }
 .gcell .card { flex:none; }
@@ -444,6 +441,8 @@ img { object-fit:contain; }
 .glance { display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px; }
 .glkind { background:#ffffff14;border-radius:14px;padding:6px 7px 7px;box-sizing:border-box;min-width:118px;max-width:100%; }
 .glhead { display:flex;gap:8px;align-items:center;margin-bottom:5px;font:800 17px system-ui; } .glhead .tyb { width:28px;height:28px;font-size:15px;border-width:2px; } .glhead .tycount { font-size:20px;min-width:0; }
+/* (the cards there can be very small: the ball stays big enough to see, round the same spot) */
+.glance .been { --bb:max(15px,calc(var(--cw)*.135)); }
 .glcards { display:flex;flex-wrap:wrap;gap:6px;justify-content:center; } .glc { display:flex;flex-direction:column;align-items:center;gap:4px;font:800 18px system-ui; }
 .glq { width:100%;box-sizing:border-box;display:grid;place-items:center;border:3px solid #14110f;font-family:system-ui;font-weight:900;color:#fffd;text-shadow:0 3px 0 #0006;box-shadow:inset 0 0 0 400px #0f172a66; }
 .dxc.dim { opacity:.28; }
@@ -545,6 +544,10 @@ img { object-fit:contain; }
 .leadtalk .bubble { font-size:clamp(18px,3.1vw,28px);padding:18px 22px;border-radius:24px; }
 .leadtalk .bubble .who { font-size:clamp(22px,3.6vw,34px); }
 .leadtalk .gift { gap:14px;margin-top:10px; }
+.home { width:min(780px,calc(100vw - 24px)); } .homet { font:800 clamp(16px,2.6vw,23px)/1.25 system-ui;text-align:center;margin-bottom:8px; } .homes { display:flex;flex-wrap:wrap;gap:8px;justify-content:center; }
+.homeat { border:3px solid #14110f;border-radius:14px;padding:6px 10px 14px;color:#fff;text-align:center; } .homep { font:800 clamp(14px,2.1vw,19px) system-ui;text-shadow:0 1px 2px #000a; } .homec { display:flex;justify-content:center;gap:6px;margin-top:4px; }
+.homem { position:relative;background:#fffdf4;border-radius:10px;padding:3px; } .homem img { display:block;width:clamp(48px,8.5vw,76px);height:clamp(48px,8.5vw,76px);object-fit:contain; } .homen { position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#ffd23f;color:#14110f;font:900 12px system-ui;padding:2px 6px;border-radius:9px;border:2px solid #14110f; }
+@media (max-height:500px) { .home { width:min(960px,calc(100vw - 24px)); } .homet { font-size:15px;margin-bottom:3px; } .homes { gap:5px; } .homeat { padding:2px 7px 4px;display:flex;align-items:center;gap:8px; } .homep { font-size:13px; } .homec { margin-top:0; } .homem img { width:38px;height:38px; } }
 .turnsline { font:800 clamp(22px,3.6vw,34px) system-ui; }
 .scr .center .btn.big { min-width:clamp(220px,34vw,320px);min-height:72px;font-size:clamp(24px,3.6vw,34px); }
 .scr .center .banner { font-size:clamp(46px,8vw,78px); }

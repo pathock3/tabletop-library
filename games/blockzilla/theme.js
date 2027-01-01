@@ -18,6 +18,9 @@ const BlockzillaTheme = String.raw`
 .t-button.colour { width: 58px; min-height: 58px; padding: 2px; background: #17142e; } .t-button.colour .t-art, .t-button.colour svg { width: 50px; height: 50px; display: block; }
 .t-field { width: 150px; min-height: 50px; border-radius: 12px; border: 2px solid var(--line); background: #17142e; color: #fff; font: 700 18px/1.2 inherit; font-family: inherit; padding: 0 12px; } .t-field::placeholder { color: #cfc8f3; opacity: 1; } .t-row.who:first-child .t-field { flex: 0 1 300px; } .t-choice.kinds { flex-wrap: nowrap; } .t-choice.kinds .t-button { padding: 0 12px; font-size: 16px; }
 .t-button.big { width: min(380px, 100%); min-height: 60px; font-size: 22px; } .t-row.two { width: min(380px, 100%); } .t-row.two .t-button { flex: 1; padding: 6px 8px; }
+/* the campaign and the custom game, each a page of its own */
+.t-title.t-where { font-weight: 900; } .t-button.big:not(.t-camp) { flex-direction: column; }
+.t-button.t-level { font-size: 21px; background: #2a2460; } .t-button.t-level.next { border-color: var(--gold); background: #3b3380; box-shadow: 0 0 0 3px #ffd45e44; }
 /* the table */
 .t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; } .t-button.menu { width: 54px; padding: 0; font-size: 24px; } .t-box.gap { width: 54px; }
 .t-title.say { flex: 1; text-align: center; font-size: clamp(22px, 4vw, 32px); font-weight: 900; line-height: 1.1; } .t-title.say small { display: block; font-size: 15px; font-weight: 700; color: #bdb5ea; }

@@ -17,11 +17,12 @@ const ArenaBots = (() => {
     return best;
   }
   const level = id => (v, seat, moves, r) => {
-    if (v.phase === 'sale') { const m = v.house.queue[0], few = E.count(v, seat) < 2 ? .12 : 0; return TL.house.think(v, seat, moves, { want: m ? .3 + .5 * value(v, m) + few : 0, random: r, sharp: D.sharp[id], bold: D.bold[id] }); }
+    const L = D.campaign[v.camp], ai = L ? L.ai : { sharp: D.sharp[id], bold: D.bold[id], rollouts: D.rollouts[id], slips: D.slips[id] };
+    if (v.phase === 'sale') { const m = v.house.queue[0], few = E.count(v, seat) < 2 ? .12 : 0; return TL.house.think(v, seat, moves, { want: m ? .3 + .5 * value(v, m) + few : 0, random: r, sharp: ai.sharp, bold: ai.bold }); }
     if (v.phase === 'reveal') { const by = v.hand[seat].slice().sort((a, b) => value(v, b) - value(v, a)); return { move: 'reveal', args: { card: by[r.int(0, Math.min(2, by.length - 1))] } }; }
     // it likes the player on its left to begin, and to play last itself
     if (v.phase === 'choose') { const A = E.alive(v), k = A.indexOf(seat); return { move: 'first', args: { who: id === 'easy' ? seat : A[(k + 1) % A.length] } }; }
-    return D.rollouts[id] && moves.length > 1 ? ahead(v, seat, moves, r, D.rollouts[id]) : { move: 'play', args: { card: sense(v, seat, r, D.slips[id]) } };
+    return ai.rollouts && moves.length > 1 ? ahead(v, seat, moves, r, ai.rollouts) : { move: 'play', args: { card: sense(v, seat, r, ai.slips) } };
   };
   return { easy: level('easy'), medium: level('medium'), hard: level('hard') };
 })();

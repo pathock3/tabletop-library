@@ -58,9 +58,16 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - Don't label the player with their own name or colour ("You are Blue"). Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
 - The shelf shows games as proper boxes on wooden shelves. A box feels like the game itself, true to it, exciting, and like a toy you want to pick up (`docs/box-art.md`).
 - The bookcase is all wood, a dark walnut, against a deep red wall, with the library's name on its arched top (picked from ten pictures, December 31, 2026). He didn't want a gold sign, pieces standing on top, or a line up there saying who designed the games: About, at the bottom, and every game say it.
-- The library shows the games he wants played first, with no heading, and the others under a big **Works in Progress** (his name for it: "clearer"). He says which game goes where. One heading is enough: Patrick's Picks, More Games and Mini Games were tried and dropped the same day, and so was a row of tags ("more headers than we need"). Sort and filter are "in there in one place", behind one button (December 31, 2026). How it works: `spec/publishing.md`.
+- The library shows the games he wants played first, with no heading, and the others under a big **Works in Progress**. He says which game goes where. One heading is enough. Sort and filter are "in there in one place", behind one button (December 31, 2026). How it works: `spec/publishing.md`.
 - The boxes nearly fill the width there is, on every screen. On a phone the bookcase reaches both edges, so the red wall shows above and below it but not beside it (December 31, 2026).
 - Every box stands at the same angle and depth, its name on the spine, a border in its own colour (December 31, 2026). None starts out gold or silver.
+
+## Opening a game (December 31, 2026)
+
+- **A campaign first, what there is to set behind it.** An on-ramp and a checklist ("you're not done with this"): level 1 is small and quick.
+- **The first opponent is beaten in a first game or two**; what was Easy comes second. Replaying "easy" 3 times "can make you feel dumb".
+- **The last levels are harder, not much longer**: it frustrates "to play a really long match and lose 5 times in a row".
+- He decides the levels; suggest them.
 
 ## Achievements
 
@@ -68,7 +75,7 @@ December 31, 2026. How it is built: `spec/achievements.md`.
 
 - **Gold** is for beating the main game, **platinum** for "people who want to keep playing beyond beating the main game". No bronze or silver, and no set number in a game.
 - **Patrick designs them.** Until he has, a game has the two placeholders nobody can reach. Suggest, don't add. For gold he said yes to what is obvious: "Like completing the campaign. Or just beating the computer on hard difficulty one time."
-- **Several golds along the way are more fun** where a game has steps of its own: "have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Gold need not ask for everything ("6x5 for gold" in Advanced Counting, not 8×8).
+- **Several golds along the way are more fun** where a game has steps of its own: "have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Gold need not ask for everything (5×5 in Advanced Counting, which goes on to 7×7).
 - When several people play on one device and any of them reaches one, the account gets it.
 - Each can be reached alone. None is grinding or pure luck, and one that was reached is never taken away. A work in progress keeps the ones it has, and they work as anywhere: "if we've already been working on achievements for them, that's fine. Leave them. That's part of what we're working on" (December 31, 2026).
 - What somebody had already done counts as soon as the library opens, "so I don't have to open up every game to see which achievements I have" (December 31, 2026).

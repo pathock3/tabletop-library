@@ -124,6 +124,7 @@
 
     setup(o) {
       const s = { rng: o.seed, phase: 'turn', lastBoom: null, refreshes: 0, over: false, result: null, news: null, banked: 0 };
+      const camp = TL.campaign.at(D.campaign, o.level); if (camp !== undefined) s.camp = camp;          // (which level of the campaign)
       Z.setup(s, Game, o.seats, null);                                     // the zones, from the layout
       s.zones.draw.items = []; s.zones.draw.shown = {};
       const deck = TL.random(s).shuffle(Array.from({ length: TOTAL }, (_, n) => P.uidOf(n)));          // the original game's deal, card for card
@@ -136,6 +137,7 @@
       TL.turns.start(s, order);
       return s;
     },
+    ...TL.campaign.ladder(D.campaign, s => (s.result ? s.result.winners : [])),
     active: s => (s.over ? [] : [s.turn]),
     result: s => s.result,
     viewFor(s, seat) {

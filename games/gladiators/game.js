@@ -11,6 +11,7 @@ const GladiatorsGame = (() => {
     table: GladiatorsTable,
     help: 'First buy monsters at the auction: anyone can bid at any time.\n\nThen battle: everybody plays one monster in turn, and only the strongest survives. The last player with monsters wins.',
     setup: o => E.setup(o),
+    ...TL.campaign.ladder(D.campaign, E.alive),
     moves: Object.assign({}, H.moves, { reveal: run((s, m, c) => E.reveal(s, c.seat, m.card)), first: run((s, m, c) => E.first(s, c.seat, m.who)), play: run((s, m, c) => E.play(s, c.seat, m.card)) }),
     legalMoves(s, seat) {
       if (s.phase === 'sale') return H.legal(s, seat); if (!E.active(s).includes(seat)) return [];

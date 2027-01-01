@@ -24,6 +24,8 @@
      { id, label, note, toggle: true, get, set }                              On / Off
      { id, label, note, number: { min, max, step }, get, set }                − 5 +
      { id, label, note, run, done, ask: { title, text, yes, no } }            a button; ask: it asks first; done: what it says after
+     game.variants: [{ id, label, note }]      other ways to play, each a rule switched on or off for playtests: the engine adds them under a heading of
+                                               their own, off until switched on; setup gets o.options[id] (true or false), and t.variant(id) says it on a screen
      any row with option: 'name'               its value reaches the next game's setup as o.options.name (TL.settings.options; app.js), so a setting
                                                that changes the rules needs no code of its own. A game in progress keeps what it started with
      { id, label, go: { name: value } }                                       a button to one of the game's own screens (table.screen or front, by t.v)
@@ -94,6 +96,7 @@
     const own = G.settings || ((G.table || {}).settings) || (G.tips ? ['sound', { use: 'tips', get: () => store.get('tips') !== '0', set: v => store.set('tips', v ? '1' : '0') }, { use: 'again', run: () => store.del('tips-seen') }] : []);
     const list = (typeof own === 'function' ? own(ctx || {}) : own).slice(), named = new Set(list.filter(x => typeof x === 'string'));
     for (const id of ORDER) if (!named.has(id)) list.push(id);
+    if (G.variants && G.variants.length) list.push({ heading: 'Variants', note: 'Other ways to play. A change counts from the next game on.' }, ...G.variants.map(v => ({ id: 'variant-' + v.id, label: v.label, note: v.note, toggle: true, default: false, key: 'variant-' + v.id, option: v.id })));
     const out = [];
     for (const x of list.filter(x => x !== 'reset').concat('reset')) {
       let r = typeof x === 'string' ? standard(G, x, store) : x.use ? Object.assign((G.table && G.table.tip && x.use !== 'hints' && tipRow(G, x.use)) || USES[x.use](x), x) : Object.assign({}, x);

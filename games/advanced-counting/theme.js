@@ -68,7 +68,7 @@ const AdvancedCountingTheme = String.raw`
 .mbtn { justify-self: start; height: 44px; padding: 0 16px; border-radius: 22px; font-size: 16px; font-weight: 600; color: var(--cream); background: rgba(4,36,24,.55); border: 1.5px solid rgba(232,196,106,.35); display: inline-flex; align-items: center; gap: 8px; opacity: .92; }
 .mbtn:active { filter: brightness(1.3); }
 .lvl { display: flex; align-items: center; gap: 8px; font-family: var(--serif); color: var(--gold); opacity: .9; }
-.id { font-weight: 700; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(232,196,106,.7); font-size: 20px; background: rgba(0,0,0,.18); }
+.id { font-weight: 700; display: grid; place-items: center; height: 34px; padding: 0 13px; border-radius: 17px; border: 1.5px solid rgba(232,196,106,.7); font-size: 20px; white-space: nowrap; background: rgba(0,0,0,.18); }
 .mode { font-size: 15px; font-style: italic; color: var(--dim); }
 .t-shade.drop { display: block; background: none; }
 .gmenu { display: block; position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 50px); left: max(10px, env(safe-area-inset-left)); min-width: 190px; background: linear-gradient(180deg, #0d3d28, #082a1b); border: 1.5px solid rgba(232,196,106,.55); border-radius: 14px; padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.6); animation: dropdown .16s ease-out; }
@@ -133,8 +133,7 @@ const AdvancedCountingTheme = String.raw`
 @media (min-width: 700px) and (min-height: 700px) { .lv { min-height: 124px; } }
 .lv:active { filter: brightness(1.25); }
 .lv .ln { font-family: var(--serif); font-size: 36px; font-weight: 800; line-height: 1; }
-.lv .lg { font-size: 15px; color: var(--dim); white-space: nowrap; }
-.lv .lg, .lv .lt { line-height: 1.15; } .lv .lt { font-size: 16px; font-weight: 700; color: var(--gold); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lv .lg { font-size: 15px; line-height: 1.15; color: var(--dim); white-space: nowrap; }
 .lv.going { border-color: var(--gold); } .lv.going .lg { color: var(--gold); font-weight: 700; }
 .lv:disabled { opacity: .35; box-shadow: none; }
 
@@ -144,18 +143,17 @@ const AdvancedCountingTheme = String.raw`
 .shead .t-title { margin: 0; text-align: center; font-family: var(--serif); font-size: 28px; color: var(--gold); }
 .sub { text-align: center; color: var(--dim); font-size: 15px; margin: 2px 0 8px; display: flex; justify-content: center; gap: 14px; }
 .sub .hi { color: var(--gold); font-weight: 700; }
-.t-scroll.rows { flex: 1 1 0; min-height: 0; display: grid; gap: 7px; grid-template-columns: 1fr; grid-template-rows: repeat(13, minmax(44px, 60px)); align-content: start; }
-.line { display: grid; grid-template-columns: 52px minmax(70px, 1fr) minmax(76px, 1fr) minmax(52px, .6fr) 22px; align-items: center; gap: 6px; padding: 0 14px 0 10px; border-radius: 14px; text-align: left; font-size: 17px; font-variant-numeric: tabular-nums;
+.t-scroll.rows { flex: 1 1 0; min-height: 0; display: grid; gap: 7px; grid-template-columns: 1fr; grid-template-rows: repeat(11, minmax(44px, 60px)); align-content: start; }
+.line { display: grid; grid-template-columns: minmax(88px, 1fr) minmax(84px, 1fr) minmax(78px, .8fr) 22px; align-items: center; gap: 6px; padding: 0 14px 0 10px; border-radius: 14px; text-align: left; font-size: 17px; font-variant-numeric: tabular-nums;
   background: rgba(4,36,24,.52); border: 1.5px solid rgba(232,196,106,.22); box-shadow: 0 3px 8px rgba(0,0,0,.25); }
 .line:active { filter: brightness(1.35); }
 .line .rl { font-family: var(--serif); font-size: 26px; font-weight: 800; color: var(--cream); display: flex; align-items: center; gap: 2px; }
-.line .rg { color: var(--dim); font-size: 15px; }
 .line .rt, .line .rm { font-weight: 700; color: var(--cream); }
 .line .rt.none, .line .rm.none { color: rgba(169,205,183,.5); font-weight: 500; }
 .line .ch { color: var(--gold); opacity: .7; text-align: right; font-size: 18px; }
 .line.hi { border-color: rgba(232,196,106,.9); background: linear-gradient(90deg, rgba(232,196,106,.2), rgba(4,36,24,.52) 70%); }
 .line.hi .rl::after { content: "\2605"; font-size: 15px; color: var(--gold); margin-left: 4px; transform: translateY(-5px); }
-.colh { flex: none; display: grid; grid-template-columns: 52px minmax(70px, 1fr) minmax(76px, 1fr) minmax(52px, .6fr) 22px; gap: 6px; padding: 6px 14px 6px 10px; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: var(--gold); }
+.colh { flex: none; display: grid; grid-template-columns: minmax(88px, 1fr) minmax(84px, 1fr) minmax(78px, .8fr) 22px; gap: 6px; padding: 6px 14px 6px 10px; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: var(--gold); }
 /* the list is one readable column, never stretched across a wide screen, with its column headings always shown */
 .scores .shead, .scores .sub, .scores .colh, .scores .rows { width: min(100%, 560px); margin-left: auto; margin-right: auto; }
 .mbtn { font-size: 24px; min-width: 52px; justify-content: center; padding: 0; }

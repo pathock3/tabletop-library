@@ -43,7 +43,7 @@ These are Patrick's.
 3. **Keep his layouts.** The games that had screens before the engine keep the sizes, places, drawings and films he gave them, drawn by the engine's table (`spec/table-layouts.md`). Suggest improvements to them; don't make them unasked. Never lose something that already works: list what a screen shows before you change it.
 4. **Nothing of a player's is lost.** Progress from before December 27, 2026 still comes along on a game's first visit, and old addresses (`/v2/`, `/v2/games/<id>/`) lead to the library and the games.
 5. **Work goes straight to `main`, which is live.** No previews and no pull requests unless he asks. Push when a change works, never half done.
-6. **Checks are quick and automatic.** Run what the change touches (below), once. Never ask him to test, review or try something on his iPad: he plays when he feels like it. Say what you built and what you could not check.
+6. **Test the new thing well, and the whole library only when needed.** Try what you built until it works as he meant, looking for ways it doesn't. Don't run every test to see that nothing else broke, unless the change makes that necessary (below): the Saturday checkup and every publish run them all. Run nothing twice unless it failed (Patrick, December 31, 2026; his words are in `spec/testing.md`). Never ask him to test, review or try something on his iPad: he plays when he feels like it. Say what you built and what you could not check.
 7. **Nothing that costs money**, and no new accounts, services or hosting changes without asking him.
 8. **Removed on purpose, so don't bring back:** print and play, the rules book and the Tabletop Simulator export inside the app, the engine workbench and Crazy Eights on the site, the connection check, the original pages and the switch to them, save slots, profiles inside a game, a second menu in a game, Profiles in the library's menu (they have their own button), choosing games one by one for offline play, any mention of profiles inside a game, a page of its own for offline play or syncing, a Continue tag on the shelf, a Language setting (games follow the device's language), sending a game as a link, the Game log in a menu, playing a game back (a round shown again on Dig Dig BOOM!'s Leaderboard is not that), settings for animation speed or text size, an Undo setting, Playtest undo and Redo, an Undo button outside the menu, a way to the library from inside a game (only its main menu has ‹ Library), a More button on a main menu, a gear for Settings, buttons that unlock content (Undo is always Fair play).
 9. **Keep these guides true.** A change that makes a guide wrong, or adds something the next session needs to know, updates the guide in the same commit. `tests/guides.test.js` checks what can be checked.
@@ -52,16 +52,17 @@ These are Patrick's.
 
 | When | Run |
 |---|---|
-| You changed one game | `node --test games/<id>/tests/game.test.js` |
+| You changed one game | `node --test games/<id>/tests/game.test.js`, and a test or a try of the new thing itself. Then push |
 | You changed only guides | `node --test tests/guides.test.js` |
-| You changed `engine/`, `tools/`, `tests/`, `assets/` or a settings file, or finished a batch | `npm test` (everything, about a minute; Cloudflare runs it before every publish). Not needed for guides or the changelog. |
+| You changed `engine/`, `tools/`, `assets/`, shared tests or a settings file | `npm test` (everything), once, when it is ready. Never for one game, a guide or the changelog: Cloudflare runs it before every publish, and so does the Saturday checkup |
+| One test failed | That test alone, by its name (`spec/testing.md`) |
 | To see the built site | `node tools/build.js _site` |
 
-Many page tests skip themselves without jsdom; `spec/testing.md` says how to switch them on, and is worth it before a push that changes a screen, saves or online play.
+Many page tests skip themselves without jsdom; `spec/testing.md` says how to switch them on, for the tests of the screen, saves or online play you are changing.
 
 ## Finishing a change
 
-1. The tests above pass.
+1. The new thing works as he meant, and the tests above for this kind of change pass. No others.
 2. The guides, the game's `NOTES.md` and any text in the game that states a changed number are updated.
 3. If a player would notice, add a line at the top of `CHANGELOG.md` (long: read only its first lines).
 4. Pull, then commit and push to `main`. Other sessions push too. Then check that it published (`docs/site.md`).

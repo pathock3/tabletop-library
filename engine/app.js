@@ -41,6 +41,7 @@
      rematch: true                           a new game from the main menu gets o.previous too, when it is played by the same players in
                                              the same seats as the last game that was finished (a computer at another level is still the
                                              same one). Kept on the device under `last`
+   variants: [{ id, label, note }]: other ways to play, switched on and off on the Settings screen (settings.js); reaches setup as o.options[id].
    A row on the Settings screen marked option: 'name' reaches setup as o.options.name, read afresh for every new game (settings.js).
    A move can ask for typed input first: ui: { button: 'Answer', prompt: { kind: 'text', title }, arg: 'answer' }.
      logText(mv, seat, names, before, after) -> text   the game log's line for a move (default: the player's name and
@@ -234,7 +235,9 @@
       where: () => (screen !== 'table' ? 'front' : state && (G.isOver(state) || (table.ended && table.ended())) ? 'end' : 'table'),
       busy: () => (shell.busy() && !ending) || coverFor !== null || (screen === 'table' && !!table.telling && (table.telling() || (!!state && G.isOver(state) && !!OWN && !!OWN.won && !table.won()))),          // (over, and its table has not said yet who won)
       room: px => { for (const e of [table.el, splitBox, shell.el]) e.style.bottom = px ? px + 'px' : ''; if (table.redraw) table.redraw(); for (const p of panes) if (p.table.redraw) p.table.redraw(); } }) : null;
+    const during = () => { if (!camp || !camp.during || passive) return; const r = camp.during(state); if (r && r.beat) { if (!C) openCampaign(); C.apply(r, camp); } };
     function goals() {
+      during();
       if (!medals || !state) return; const seats = mineSeats(); if (!seats.length) return;
       const over = G.isOver(state), r = (over && G.result(state)) || {};
       medals.add(TL.achievements.check(G.id, state, { seats, over, result: r, winners: [].concat(r.winner !== undefined ? r.winner : r.winners || []), level: save.opts && save.opts.level, options: (save.opts && save.opts.options) || {}, players: players(), progress: C ? C.data : null }));
@@ -464,7 +467,7 @@
     // ---- campaign, saved games and records (G.campaign, G.saves, G.campaignResult) ----
     const camp = G.campaign || null;
     let C = null;
-    const openCampaign = () => (!camp || !TL.campaign ? null : (C = TL.campaign.open(store, { levels: camp.levelCount })));
+    const openCampaign = () => (!camp || !TL.campaign ? null : (C = TL.campaign.open(store, { levels: camp.levelCount }), camp.before && [].concat(camp.before(store) || []).forEach(C.beat), C));
     const recordsList = () => (C ? Object.entries(C.data.records).map(([k, v]) => [k.startsWith('level:') ? (((camp.levels || []).find(l => 'level:' + l.id === k) || {}).name || k.slice(6)) : k, v]) : []);
     const savedOk = () => { if (files) return !!files.latest(); const r = readSave(store.get('game')); return !!r.ok && !G.isOver(r.state); };
     // the saved games of a game with many, for a front screen: the list (files.js), deleting one, and naming one (asked here)

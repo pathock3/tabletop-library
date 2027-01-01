@@ -107,7 +107,7 @@ const Engine = (() => {
         if (t.t === 'nido' && t.k === 'c') t.k = 'b'; if (t.t === 'aura' && !t.kind) t.kind = 'any'; if (t.t === 'aura' && t.el) t.el = lc(t.el);
         if (t.t === 'noHeal') t.offs = runs(t.spec); if (t.t === 'alone' && t.spec) t.sp = parseSpec(t.spec);
         if (t.t === 'grant') t.el = lc(t.el), t.team = !!t.scope;
-        if (t.t === 'dodgeIfType' || t.t === 'absorb') t.el = lc(t.el);
+        if (t.t === 'absorb') t.el = lc(t.el);
         out.push(t); break;
       }
     });
@@ -137,14 +137,15 @@ const Engine = (() => {
   const SPECIAL = {
     visitor(s, id, d) { if (eventActive(s)) return false; if (d && d.pick) { const pool = Object.values(CARDS).filter(c => c.type === d.pick.type && c.loc !== 0 && !c.legend).map(c => c.id); (s.vcards = s.vcards || {})[id] = shuffle(s, pool).slice(0, d.pick.n); }          // an event that draws its own cards (the Fighting Dojo: three random Fighting cards)
       s.visitors.push(id); s.notes.push('visitor:' + id); return true; },                       // someone turns up on the map: tap them to meet them
-    legendary(s) {                                                                                           // a random legendary: shuffled with what is left of its place's piles into one new draw pile
+    legendary(s) {                                                                                           // a random legendary: shuffled into what is left of its place's draw pile, so you meet it sooner; the discard pile stays (Patrick, December 31, 2026)
       if (!s.legend.length) return false; const id = s.legend.shift(), loc = CARDS[id].loc; s.legendSeen = true; s.legendMarker = id; (s.legendsHiding = s.legendsHiding || []).push(id);
-      s.decks[loc] = shuffle(s, s.decks[loc].concat(s.discard[loc], [id])); s.discard[loc] = []; s.notes.push('legend:' + id); return true;
+      s.decks[loc] = shuffle(s, s.decks[loc].concat([id])); s.notes.push('legend:' + id); return true;
     },
   };
   // one special event at a time, in its fixed place on the map: nothing new comes until the one that is there is finished (a visitor met, a legendary caught)
   const eventActive = s => !!(s.visitors && s.visitors.length);          // a visitor (Bill, the Dojo) on the map; a legendary hiding in a deck is only a card in a pile and blocks nothing
-  const hidingLegend = s => { const l = (s.legendsHiding || []).concat(s.legendMarker ? [s.legendMarker] : []).filter(id => !s.coll.some(c => c.id === id)); return l.length ? l[l.length - 1] : null; };          // the newest legendary still hiding (the map shows one marker; any number can be hiding)
+  // the legendaries in the wild now: a spotted one, or one a beaten trainer let go, lies in the draw or discard pile of its place until you catch it. In the order of the places
+  const wildLegends = s => Object.keys(s.decks).reduce((l, loc) => l.concat(s.decks[loc], s.discard[loc] || []), []).filter(id => CARDS[id].legend).sort((a, b) => CARDS[a].loc - CARDS[b].loc || CARDS[a].level - CARDS[b].level);
   function maybeSpecial(s) {
     s.visitors = s.visitors || []; s.specialsSeen = s.specialsSeen || 0;
     if (s.legendDue) { if (SPECIAL.legendary(s) !== false) s.legendDue = false; return; }
@@ -308,7 +309,7 @@ const Engine = (() => {
   const abil = (b, u, k, more) => ev(b, Object.assign({ t: 'ab', u: u.uid, k }, more));
   function mkUnit(b, i, side) {
     const c = CARDS[i.id];
-    const u = { uid: b.nextUid++, id: i.id, sh: i.sh ? 1 : 0, side, hp: c.hp + (i.sh ? R.shinyHp : 0), max: c.hp + (i.sh ? R.shinyHp : 0), ko: false, skip: false, skipNext: false, hurt: 0, lastHurt: 0, blk: 0, lastBlk: 0, hits: 0, dodgeUsed: false, dodgedRound: false, survUsed: false, onceUsed: false, hold: 0, lastTweak: -9 };
+    const u = { uid: b.nextUid++, id: i.id, sh: i.sh ? 1 : 0, side, hp: c.hp + (i.sh ? R.shinyHp : 0), max: c.hp + (i.sh ? R.shinyHp : 0), ko: false, skip: false, skipNext: false, hurt: 0, lastHurt: 0, blk: 0, lastBlk: 0, hits: 0, dodgeUsed: false, survUsed: false, onceUsed: false, hold: 0, lastTweak: -9 };
     b.units.push(u); return u;
   }
   // max health: +1 per living Nido ally (Nidoqueen, Nidoking) and +N from a neighbour that gives it (Vileplume). It follows the cards as they come and go: when it rises the card gains the same health, when it falls health drops to the new max.
@@ -324,7 +325,7 @@ const Engine = (() => {
   // opt.lazy: your hand is your whole collection and a card becomes a unit when it is put down. opt.wild: { loc, cap }: the wild cards come up one at a time.
   function startBattle(s, kind, nodeId, heroI, gmI, opt) {
     opt = opt || {};
-    const b = s.battle = { fresh: [], seq: 0, colMode: !!R.columns, kind, node: nodeId, units: [], cols: [], hand: [[], []], pl: null, stage: 'place', round: 0, nextUid: 1, limit: opt.need ? Math.max(opt.need[0], opt.need[1]) : Math.max(heroI.length, gmI.length), dice: [[], []], asg: [{}, {}], gmReady: false, events: [], before: {}, out: null, stall: 0, dealt: [0, 0], dealtRound: [0, 0], actType: {}, sudden: false, tries: 0, rr: [0, 0], rrFace: [[], []], rrUsed: [{}, {}], pools: [], firstChosen: false, hold: null, placed: [0, 0], need: opt.need || [heroI.length, gmI.length], mode: opt.wild ? 'wild' : 'fixed', cap: opt.wild ? opt.wild.cap : 0, loc: opt.wild ? opt.wild.loc : 0 };
+    const b = s.battle = { fresh: [], seq: 0, colMode: !!R.columns, kind, node: nodeId, units: [], cols: [], hand: [[], []], pl: null, stage: 'place', round: 0, nextUid: 1, limit: opt.need ? Math.max(opt.need[0], opt.need[1]) : Math.max(heroI.length, gmI.length), dice: [[], []], asg: [{}, {}], gmReady: false, events: [], before: {}, out: null, stall: 0, dealt: [0, 0], dealtRound: [0, 0], sudden: false, tries: 0, rr: [0, 0], rrFace: [[], []], rrUsed: [{}, {}], pools: [], firstChosen: false, hold: null, placed: [0, 0], need: opt.need || [heroI.length, gmI.length], mode: opt.wild ? 'wild' : 'fixed', cap: opt.wild ? opt.wild.cap : 0, loc: opt.wild ? opt.wild.loc : 0 };
     if (opt.lazy) {
       b.hcards = {}; b.nextH = 1; heroI.forEach(i => addHand(b, 0, i));
       if (opt.nOut != null) { b.nOut = opt.nOut; b.rsv = [[], gmI.slice(opt.nOut).map(i => ({ id: i.id, sh: i.sh }))]; gmI.slice(0, opt.nOut).forEach(i => addHand(b, 1, i)); }          // only as many cards as the player has dice are out; the rest of the team waits (the signature last)
@@ -335,12 +336,12 @@ const Engine = (() => {
     if (opt.cap0 != null) { b.cap0 = opt.cap0; b.sendLeft = Math.max(0, opt.cap0 - (b.nOut || 0)); }          // you may use as many Pokémon in all as the leader has; the ones past those on the field are the replacements you may still send
     if (opt.fixed) { b.fcols = true; b.grow = opt.fixed; }          // the table starts empty: every card goes across from another or starts a column at either end, up to this many (Patrick, December 30, 2026); once the fight starts they are fixed
     if (opt.bill) { b.bill = opt.bill.slice(); b.isBill = true; }
-    if (opt.wild) wildDraw(s, b, 1).forEach(i => addHand(b, 1, i));            // the first wild card comes up
+    if (opt.wild) { b.starts = whoStarts(s); if (b.starts) wildDraw(s, b, 1).forEach(i => addHand(b, 1, i)); else b.pl.side = 0; }            // the first wild card comes up, or you put one down first
     return b;
   }
 
   // ---------------------------------------------------------------- placing the cards
-  // against a trainer it is luck who puts down the first card (b.starts: 0 you, 1 they; kept with the fight). Whoever does puts down one, the other two, and so on: the two sides change places completely
+  // it is luck who puts down the first card, against a trainer and against wild Pokémon (b.starts: 0 you, 1 they; kept with the fight). Whoever does puts down one, the other two, and so on: the two sides change places completely
   const whoStarted = b => (b.starts === 0 ? 0 : 1);          // (a fight from before that day: they did)
   const whoStarts = s => (R.starts === 'random' ? ri(s, 2) : R.starts === 'you' ? 0 : 1);
   // a new column may be started while there are fewer columns than cards in play (each side's next card counts)
@@ -401,12 +402,12 @@ const Engine = (() => {
   function afterPlace(s, side) {
     const b = s.battle;
     if (b.mode === 'wild') {
-      // the order is the same as against a trainer: they put one down, you two, they two, you two ... and whoever is left puts down the last one. You may stop whenever the two sides are equal, which cuts a pair in half:
-      // after an odd number each it is your card or Fight! (never the deck), after an even number each it is theirs (tap the deck) or Fight! (never another of yours)
+      // the order is the same as against a trainer: whoever starts puts one down, the other side two, then two and two ... and whoever is left puts down the last one. You may stop whenever the two sides are equal, which cuts a pair in half:
+      // when they started, after an odd number each it is your card or Fight! (never the deck), after an even number each it is theirs (tap the deck) or Fight! (never another of yours); when you started, the other way round
       if (b.placed[0] < b.placed[1] && b.hand[0].length) { b.pl = { side: 0, left: 1, optional: false }; return; }          // you answer theirs
       if (b.placed[1] < b.placed[0]) { const w = wildLeft(s, b) > 0 ? wildDraw(s, b, 1) : []; if (w.length) { addHand(b, 1, w[0]); b.pl = { side: 1, left: 1 }; } else confirmPlace(s); return; }        // they answer yours
       if (!canExpand(s)) { confirmPlace(s); return; }
-      b.pl = { side: 0, left: 1, optional: true }; if (b.placed[0] % 2 === 0) b.pl.canDraw = true;
+      b.pl = { side: 0, left: 1, optional: true }; if (b.placed[0] % 2 !== whoStarted(b)) b.pl.canDraw = true;
       return;
     }
     if (b.placed[0] >= b.need[0] && b.placed[1] >= b.need[1]) { confirmPlace(s); return; }
@@ -449,7 +450,7 @@ const Engine = (() => {
     if (b.round === 1) b.units.forEach(u => { if (u.ko || !has(u, 'ditto') || u.copied) return; if (u.side === 0) { if (dittoPick(b, u)) (b.copyAsk = b.copyAsk || []).push(u.uid); } else { const t = dittoPick(b, u); if (t) dittoCopy(b, u, t); } });
     nidoMax(b); b.units.forEach(u => { if (!u.ko) u.shield = shieldMax(b, u); });
     b.units.forEach(u => { if (u.ko) return; u.skip = u.skipNext; u.skipNext = false; u.lastHurt = u.hurt; u.hurt = 0; u.lastBlk = u.blk; u.blk = 0; u.lastCnt = u.cnt || 0; u.cnt = 0; u.dodging = false; u.dodgeSpent = false;
-      if (u.asleep) { if (u.sleepFresh) { u.sleepFresh = false; u.skip = true; } else { const rl = die(s); if (rl >= 4) { u.asleep = false; ev(b, { t: 'text', msg: CARDS[u.id].name + ' wakes up (rolled ' + rl + ')' }); } else { u.skip = true; ev(b, { t: 'text', msg: CARDS[u.id].name + ' sleeps on (rolled ' + rl + ')' }); } } } u.hits = 0; u.dodgedRound = false; });
+      if (u.asleep) { if (u.sleepFresh) { u.sleepFresh = false; u.skip = true; } else { const rl = die(s); if (rl >= 4) { u.asleep = false; ev(b, { t: 'text', msg: CARDS[u.id].name + ' wakes up (rolled ' + rl + ')' }); } else { u.skip = true; ev(b, { t: 'text', msg: CARDS[u.id].name + ' sleeps on (rolled ' + rl + ')' }); } } } u.hits = 0; });
     if (b.colMode) {                                             // one die per card, one column at a time, left to right: nothing is rolled until the column's turn
       b.dice = [[], []]; b.dcol = [[], []]; b.locked = [{}, {}]; b.fixed = [{}, {}]; b.rr = [0, 0]; b.rrFace = [[], []]; b.rrUsed = [{}, {}]; b.bonus = [0, 0];
       b.acted = {}; b.rolled = false; b.cur = -1; b.more = false; b.res = null; b.dealtRound = [0, 0]; b.healedRound = 0; b.before = {}; b.units.forEach(u => { b.before[u.uid] = u.hp; });
@@ -674,7 +675,7 @@ const Engine = (() => {
     let v = 0;
     effectsOf(b, u, clause).forEach(e => {
       const amt = amountOf(b, u, e);
-      if (e.k === 'a') { const T = pickTargets(b, u, e, amt, hint); if (e.spec.spread) { let r = amt; T.forEach(t => { const x = Math.min(r, Math.ceil(t.u.hp / wm(b, u, t.u))); r -= x; v += hitValue(b, u, t.u, x); }); } else T.forEach(t => { v += hitValue(b, u, t.u, amt); }); if (!T.length) v -= 0.5; else { if (e.pierce || has(u, 'pierceAll')) v += 0.4 * T.length; if (e.drain) v += 0.5 * Math.min(amt, u.max - u.hp + 1); (e.sts || []).concat(tags(u).filter(g => g.t === 'atkStatus').map(g => g.st)).forEach(st => T.forEach(t => { v += stV(b, t.u, st); })); } }
+      if (e.k === 'a') { const T = pickTargets(b, u, e, amt, hint); if (e.spec.spread) { let r = amt; T.forEach(t => { const x = Math.min(r, Math.ceil(t.u.hp / wm(b, u, t.u))); r -= x; v += hitValue(b, u, t.u, x); }); } else T.forEach(t => { v += hitValue(b, u, t.u, amt); }); if (!T.length) v -= 0.5; else { if (e.pierce) v += 0.4 * T.length; if (e.drain) v += 0.5 * Math.min(amt, u.max - u.hp + 1); (e.sts || []).forEach(st => T.forEach(t => { v += stV(b, t.u, st); })); } }
       else if (e.k === 'h') { const T = pickTargets(b, u, e, amt, hint); let r = amt; T.forEach(t => { if (t.ghost) { v += hitValue(b, u, t.u, amt * 2); return; } const x = t.u.hp <= 0 ? 0 : Math.min(e.spec.spread ? r : amt, t.u.max - t.u.hp); r -= x; v += x * 0.9; }); }
       else if (e.k === 'b') v += amt * (living(b, other(u.side)).some(x => !x.skip) ? 0.55 : 0.1);
       else if (e.k === 'o') v += 1.2 * (living(b, other(u.side)).some(x => !x.skip) ? 1 : 0.2);
@@ -822,13 +823,11 @@ const Engine = (() => {
   function dodgeAvail(b, T, inHit) {
     const ta = tags(T); if (T.ko) return false;
     if (ta.some(g => g.t === 'dodgeMatch') && !T.dodgeUsed) return true;
-    if (ta.some(g => g.t === 'dodgeAfterFirst') && T.hits > (inHit ? 1 : 0)) return true;
-    const dg = ta.find(g => g.t === 'dodgeIfType'); return !!(dg && !T.dodgedRound && b.actType && b.actType[T.uid] === dg.el);
+    return ta.some(g => g.t === 'dodgeAfterFirst') && T.hits > (inHit ? 1 : 0);
   }
   function dodgeSpend(b, T) {          // (which of them it was)
     const ta = tags(T); if (ta.some(g => g.t === 'dodgeMatch') && !T.dodgeUsed) { T.dodgeUsed = true; return 'dodgeMatch'; }
-    if (ta.some(g => g.t === 'dodgeAfterFirst') && T.hits > 1) return 'dodgeAfterFirst';
-    if (ta.some(g => g.t === 'dodgeIfType')) T.dodgedRound = true; return 'dodgeIfType';
+    return 'dodgeAfterFirst';
   }
   // one attack of n damage from A on T (off = how many columns across it came from)
   // every attack on a card that has thorns costs the attacker, even when it was blocked or countered
@@ -852,7 +851,7 @@ const Engine = (() => {
     if (T.dodging && !T.dodgeSpent) { T.dodgeSpent = true; ev(b, { t: 'dodge', u: T.uid }); return; }          // the first attack against a card that used dodge misses completely (pierce too), and triggers nothing
     const ta = tags(T), at = has(A, 'ancestor') ? lc(CARDS[T.id].weak) : atkEl(b, A);
     if (off !== 0 && ta.some(g => g.t === 'onlyOpp')) { ev(b, { t: 'immune', u: T.uid }); abil(b, T, 'onlyOpp', { by: A.uid }); return; }
-    if (ta.some(g => g.t === 'nullLevels' && R.levelLabels[CARDS[A.id].level - 1] >= +g.min)) { ev(b, { t: 'immune', u: T.uid }); abil(b, T, 'nullLevels', { by: A.uid }); (opt.sts || []).concat(tags(A).filter(g => g.t === 'atkStatus').map(g => g.st)).forEach(st => applyStatus(b, A, T, st)); return; }          // no damage, but a status still takes
+    if (ta.some(g => g.t === 'nullLevels' && R.levelLabels[CARDS[A.id].level - 1] >= +g.min)) { ev(b, { t: 'immune', u: T.uid }); abil(b, T, 'nullLevels', { by: A.uid }); (opt.sts || []).forEach(st => applyStatus(b, A, T, st)); return; }          // no damage, but a status still takes
     const ab = ta.find(g => g.t === 'absorb' && g.el === at); if (ab) { abil(b, T, 'absorb', { el: at, n: healUnit(b, T, n, T), by: A.uid }); return; }
     if (has(A, 'distFall') && off) { const less = Math.min(n, Math.abs(off)); n -= less; if (less) abil(b, A, 'distFall', { n: less, to: T.uid }); }
     if (n <= 0) return;
@@ -862,16 +861,15 @@ const Engine = (() => {
       if (want) { ev(b, { t: 'dodge', u: T.uid }); abil(b, T, dodgeSpend(b, T), { by: A.uid }); return; }
     }
     ((b.landed = b.landed || {})[A.uid] = b.landed[A.uid] || {})[T.uid] = b.landed[A.uid][T.uid] || 0;          // it hit (not dodged); below: the damage it did
-    b.thornFlag = true; const pr = !!(opt.pierce || has(A, 'pierce') || has(A, 'pierceAll'));
+    b.thornFlag = true; const pr = !!(opt.pierce || has(A, 'pierce'));
     const raw = n, m = wm(b, A, T); n *= m; const weak = m === 2;
     if (weak && has(A, 'ancestor') && lc(CARDS[T.id].weak) !== atkEl(b, A)) abil(b, A, 'ancestor', { to: T.uid, el: lc(CARDS[T.id].weak) });
     if (!weak && noFireBonus(b) && (has(A, 'ancestor') || lc(CARDS[T.id].weak) === atkEl(b, A))) b.units.forEach(x => { if (!x.ko && has(x, 'noWeak')) abil(b, x, 'noWeak', { to: T.uid, by: A.uid }); });
-    if (has(A, 'pierceAll') && !opt.pierce && (shieldMax(b, T) > 0 || ta.some(g => (g.t === 'typeShield' && g.types.indexOf(at) >= 0) || g.t === 'matchShield') || b.pools.some(p => p.n > 0 && U(b, p.uid).side === T.side && p.cover.indexOf(colIdx(b, T.uid) - colIdx(b, p.uid)) >= 0))) abil(b, A, 'pierceAll', { to: T.uid });          // (there was something to pierce)
     const sh = ta.find(g => g.t === 'typeShield' && g.types.indexOf(at) >= 0); if (sh && !pr) { const cut = Math.min(n, sh.n != null ? sh.n : R.typeShield); n -= cut; if (cut) abil(b, T, 'typeShield', { n: cut, el: at, by: A.uid }); }          // "Immune to ground": three less from that type
     const ms = ta.find(g => g.t === 'matchShield');
     if (ms && !pr && living(b, T.side).length > 1 && colIdx(b, A.uid) === colIdx(b, T.uid)) { const cut = Math.min(n, ms.n); n -= cut; if (cut) abil(b, T, 'matchShield', { n: cut, by: A.uid }); }
     if (n <= 0) { ev(b, { t: 'blocked', u: T.uid, n: 0 }); return; }
-    if (!opt.pierce && !has(A, 'pierce') && !has(A, 'pierceAll')) {          // a pierce is damage that blocks and counters cannot stop
+    if (!opt.pierce && !has(A, 'pierce')) {          // a pierce is damage that blocks and counters cannot stop
       const ti = colIdx(b, T.uid);
       const own = b.pools.filter(p => p.uid === T.uid && p.n > 0 && p.cover.indexOf(0) >= 0);
       own.forEach(p => { if (n <= 0) return; const mu = blkMult(b, p, A), take = Math.min(p.n * mu, n); p.n -= Math.ceil(take / mu); n -= take; T.blk += take; ev(b, { t: 'blocked', u: T.uid, n: take, x2: mu > 1 }); if (p.free && take > 0) (p.from || []).forEach(q => abil(b, U(b, q), q === T.uid ? 'nidoCounter' : 'giveCounter', { to: T.uid, n: take })); if (p.counter && take > 0) reflect(s, b, A, T, take, mu > 1); });
@@ -891,7 +889,7 @@ const Engine = (() => {
       b.landed[A.uid][T.uid] += dealt;
       if (dealt > 0) {                                                   // a fully blocked, countered or soaked attack applies nothing
         if (opt.drain) healUnit(b, A, dealt, A);                       // drain: the attacker heals for the damage it really dealt
-        (opt.sts || []).concat(tags(A).filter(g => g.t === 'atkStatus').map(g => { abil(b, A, 'atkStatus', { to: T.uid, st: g.st }); return g.st; })).forEach(st => applyStatus(b, A, T, st));
+        (opt.sts || []).forEach(st => applyStatus(b, A, T, st));
       }
     }
   }
@@ -1099,7 +1097,6 @@ const Engine = (() => {
       if (g.t === 'tire' && Object.keys(did).length) { A.skipNext = true; abil(b, A, 'tire'); ev(b, { t: 'skip', u: A.uid, by: A.uid }); }
       if (g.t === 'pushFight' && at === 'fighting') T.forEach(t => { if (!t.u.ko && t.off !== 0 && !blocksMove(b, A.side) && shiftUnit(b, t.u, Math.sign(t.off))) ev(b, { t: 'text', msg: CARDS[t.u.id].name + ' is pushed' }); });
       if (g.t === 'pushAll' && at === g.el && !blocksMove(b, A.side)) { pushSide(b, other(A.side), g.dir); ev(b, { t: 'text', msg: CARDS[A.id].name + ' pushes the whole line' }); }
-      if (g.t === 'hitMatchSkip') T.forEach(t => { if (!t.u.ko && colIdx(b, t.u.uid) === colIdx(b, A.uid) && did[t.u.uid] > 0) { t.u.skipNext = true; abil(b, A, 'hitMatchSkip', { to: t.u.uid }); ev(b, { t: 'skip', u: t.u.uid, by: A.uid }); } });
       if (g.t === 'freeze' && at === 'ice') T.forEach(t => freezeDie(b, t.u));
       if (g.t === 'chain' && at === 'electric' && T[0] && !b.chaining) {
         b.chaining = true; const el = typeOf(T[0].u);
@@ -1147,7 +1144,7 @@ const Engine = (() => {
     return list.filter(u => has(u, 'first')).concat(list.filter(u => !has(u, 'first')));
   }
   function resolveRound(s) {
-    const b = s.battle; b.events = b.used || []; delete b.used; b.pools = []; b.actType = {}; b.moveEl = {}; b.landed = {}; b.pend = []; b.planning = false;
+    const b = s.battle; b.events = b.used || []; delete b.used; b.pools = []; b.moveEl = {}; b.landed = {}; b.pend = []; b.planning = false;
     living(b, 0).concat(living(b, 1)).forEach(u => {              // free counters for the round: a neighbour's Krabby / Larvitar ability, or a Nidorino's own
       let n = 0; const ci = colIdx(b, u.uid), from = [];
       b.units.forEach(v => { if (!v.ko && v.side === u.side && v !== u && Math.abs(colIdx(b, v.uid) - ci) === 1 && has(v, 'giveCounter')) { n += 1; from.push(v.uid); } });
@@ -1174,7 +1171,6 @@ const Engine = (() => {
       if (m && m.el) b.moveEl[u.uid] = m.el;
       const a = { u, m, hint: b.asg[u.side][u.uid] ? b.asg[u.side][u.uid].tgt : null, face: m ? m.face : 0 };
       if (m && m.mv && !m.sp) { const c = bestClause(b, u, m.mv, a.hint); a.effs = c ? effectsOf(b, u, c.clause) : []; } else a.effs = [];
-      if (m && !m.sp && a.effs.some(e => e.k === 'a')) b.actType[u.uid] = atkEl(b, u);
       return a;
     });
     acts.forEach(a => {                                          // Porygon: once in a while a teammate's attack takes the element its target is weak to
@@ -1476,6 +1472,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

@@ -1,6 +1,8 @@
 # Tests, recorded games, balance (SPEC 3.10)
 
-Checks are quick and automatic (Patrick). Match the test to the change, run it once, and don't run it again "to be sure".
+Patrick, December 31, 2026: "if you're implementing a new feature, I really do appreciate when you thoroughly test that new feature and find ways that the implementation is not working as intended and get it right. But when it's like running 500 tests on the whole web app to make sure that you didn't break anything, I would say only run those as necessary and then make them part of the weekly task." And: "I'm trying to push you to complete your tweaks faster."
+
+So run everything only when the change makes that necessary, such as a change to the engine. Match the test to the change, run it once, and don't run it again "to be sure".
 
 ## What to run
 

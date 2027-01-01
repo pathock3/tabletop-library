@@ -145,6 +145,7 @@ test('the line above the board tells an opponent\'s turn as it was: its map is i
   assert.equal(line(dug)[0], `Rosa dug up treasure: +${value}`, 'its dig, not the one before it');
 });
 
-test('the five opponents: each remembers more and judges better than the one before', () => {
-  for (let i = 1; i < LV.length; i++) for (const k of Object.keys(LV[i].ai)) assert.ok(LV[i].ai[k] > LV[i - 1].ai[k], `${LV[i].id}: ${k}`);
+test('the five opponents: each remembers more than the one before and, from the third on, judges better; only the first one\'s mind wanders', () => {
+  for (let i = 1; i < LV.length; i++) for (const k of Object.keys(LV[i].ai)) assert.ok(k === 'memory' || i > 1 ? LV[i].ai[k] > LV[i - 1].ai[k] : LV[i].ai[k] >= LV[i - 1].ai[k], `${LV[i].id}: ${k}`);
+  assert.deepEqual(LV.map(l => !!l.ai.wander), [true, false, false, false, false]);
 });

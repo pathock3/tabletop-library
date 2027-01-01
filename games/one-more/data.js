@@ -32,6 +32,17 @@ const GAME_DATA = {
   levels: [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }],
   bots: { easy: { risk: 0.4 }, medium: { risk: 0.7 }, hard: { risk: 1.3, best: true } },
 
+  // The campaign (Patrick, December 31, 2026): five rivals, one after another; beat one outright to meet the next.
+  // An id never changes: it is in people's progress. level: which of the three it counts as; ai: how well it plays.
+  // "Use the same size deck for all of it. Just change the difficulty level of the opponent": the cards and the race are the same in every one. gem: its picture (4: the bomb).
+  campaign: [
+    { id: 'pebble', name: 'Pebble', what: 'Afraid of the dark', level: 'easy', gem: 0, ai: { risk: .2 } },
+    { id: 'flint', name: 'Flint', what: 'Better safe than sorry', level: 'easy', gem: 2, ai: { risk: .3 } },
+    { id: 'ruby', name: 'Ruby', what: 'One more, then home', level: 'medium', gem: 1, ai: { risk: .45 } },
+    { id: 'sapphire', name: 'Sapphire', what: 'Knows when to stop', level: 'medium', gem: 3, ai: { risk: .75 } },
+    { id: 'dragon', name: 'The Dragon', what: 'Has counted every card', level: 'hard', gem: 4, ai: { risk: 1.3, best: true } },
+  ],
+
   // ---- SEATS & PACE -----------------------------------------------------
   // Each person keeps their colour for the whole evening.
   seatColours: ['#3df2d0', '#ff5cc4', '#ffc24a', '#5eaaff', '#b79bff', '#b7f24a'],

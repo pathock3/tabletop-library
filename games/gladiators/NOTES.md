@@ -36,6 +36,12 @@ The seat does not matter. The middle price is 10 with two players and 16 with si
 
 **The levels, evened out December 31, 2026 (Claude's overnight review):** the step from Medium to Hard was a cliff, so Medium now looks ahead too (a little), and Easy blunders less. Hard against three Mediums wins 49 games in 100 (it was 91; 25 is an even share), Hard against one Medium 64 (91), Medium against three Easy ones 89 (73).
 
+## The campaign (Patrick, December 31, 2026)
+
+He said yes to: "one weak rival, then two, then a crowd. The finale is a duel with one great rival." `campaign` in `data.js`; a campaign game has `camp` in its state, and its computers play by the level's `ai`. How: `spec/table.md`. The names and lines are Claude's. Players, people at the iPad, the level and Play online are behind Custom game.
+
+Won by the Easy, Medium and Hard computer in your seat (40 to 60 games): Spike 80, 93, 100%; Flamma and Maximus 42, 88, 97; the crowd (four rivals) 20, 78, 97; Xena and Titus 8, 77, 90; the Emperor 5, 43, 48.
+
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 
 Its world: sand and iron. A gate goes up for every battle; a stronger monster lands lower. The auction is the engine's: paddle, gavel, coins. `soundBook` and `soundFor` in `game.js`; how to: `spec/sound.md`. No music.

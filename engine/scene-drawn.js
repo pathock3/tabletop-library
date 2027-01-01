@@ -12,6 +12,7 @@
                                           strip: its frames under each other in one picture, size: the side of one, box: the part of a frame that `picture` shows;
                                           once: then the picture stays. Otherwise it rests as long as it played, and plays again; phase: where in that it starts, in ms.
                                           start: when this is something else, it starts again from the first frame; anew: true: also whenever it comes onto the page
+                                          another strip with the same start: the same film in other colours. It runs on from where it was
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -26,14 +27,19 @@
     let k = 1; e.style.setProperty('--k', k); while (k > (f.least || .5) && over()) { k = Math.round((k - .05) * 100) / 100; e.style.setProperty('--k', k); }
     if (sizes.size > 4000) sizes.clear(); sizes.set(f.key, k);
   }
+  // the same film from another strip: only the picture changes, under a film that runs on. The one before stays behind it until the new one is there, so there is never nothing
+  function recolour(e, i, strip) {
+    const one = `url("${strip}")`, two = `${one}, url("${e._strip}")`, im = e.ownerDocument.createElement('img'), done = () => { if (e._strip === strip) i.style.backgroundImage = one; };
+    e._strip = strip; i.style.backgroundImage = two; im.src = strip; if (im.decode) im.decode().then(done, done); else done();
+  }
   function sprite(e, n, M, now) {
     const img = e.firstElementChild, W = img.offsetWidth, H = img.offsetHeight, list = n.play || [], ms = list.reduce((a, x) => a + x[1], 0) || 1, all = n.once ? ms : ms * 2;
     if (!img.animate || W < (n.least || 40) || !n.strip) return;
     if (!M.has(n.start)) M.set(n.start, now - (n.once ? 0 : (n.phase || 0) % all));
-    const at = now - M.get(n.start), old = e.querySelector('i'), was = [n.start, W, H].join();
+    const at = now - M.get(n.start), old = e.querySelector('i'), was = [n.start, W, H, n.size, n.frames, list].join();
     if (n.once && at >= ms) { if (old) old.remove(); img.style.visibility = ''; e._was = was; return; }
-    if (old && e._was === was) { img.style.visibility = 'hidden'; return; }
-    if (old) old.remove(); e._was = was;
+    if (old && e._was === was) { img.style.visibility = 'hidden'; if (e._strip !== n.strip) recolour(e, old, n.strip); return; }
+    if (old) old.remove(); e._was = was; e._strip = n.strip;
     const [x, y, w, h] = n.box, k = Math.min(W / w, H / h), s = n.size * k, d = e.ownerDocument.createElement('i'); d.dataset.fx = '1';
     d.style.cssText = `position:absolute;left:${img.offsetLeft + (W - w * k) / 2 - x * k}px;top:${img.offsetTop + (H - h * k) - y * k}px;width:${s}px;height:${s}px;background:url(${n.strip}) 0 0/${s}px ${s * n.frames}px no-repeat;image-rendering:pixelated;pointer-events:none`;
     e.appendChild(d); img.style.visibility = 'hidden';
