@@ -12,7 +12,7 @@ Games for more than one can be played against the computer, together on one iPad
 
 Every game that can have them has five computer opponents to beat, each one opening the next: Casual, Capable, Skilled, Expert and Master. A game Patrick is still unsure of has three: Casual, Skilled and Master.
 
-- **The top level is the best player we can build.** The others are that same player making human mistakes that fit the game, and none of them passes up an obvious win.
+- **The top level is the best player we can build**, or a little less where hardly anybody would ever beat it. The others are that same player making human mistakes that fit the game, and none of them passes up an obvious win.
 - **A level can change the game too**: a bigger map, another board, other rules.
 - **Opponents are characters**, with a name, a face and a line about them. You see who you are playing, and a tap tells you more.
 - **Custom games** offer the same opponents, all open. Where a game has play styles, the style starts on Random.

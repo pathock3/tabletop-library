@@ -1,6 +1,6 @@
 /* =====================================================================
    TL RIVALS: the computer players' levels, the same in every game on the standard, and the rivals a player meets (SPEC 3.5d; how to: spec/rivals.md).  No DOM.
-   Patrick, January 1, 2027: five levels to beat, each one opening the next; the top one is the best player there is, and the others are that player made weaker.
+   Patrick, January 1, 2027: five levels to beat, each one opening the next; the top one is the best player there is (a little less where hardly anybody would ever beat it), and the others are that player made weaker.
 
    THE NAMES OF THE LEVELS STAND IN `LEVELS` BELOW AND NOWHERE ELSE. A game, a help page or an achievement that says one asks for it: TL.rivals.name('master'), or TL.rivals.orHarder('skilled') for a goal that a harder level gives too.
    Change a name here and it is changed everywhere (tests/rivals.test.js renames them all and looks for what is left). An id never changes: it is in people's saves.

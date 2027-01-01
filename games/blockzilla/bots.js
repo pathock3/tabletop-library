@@ -9,8 +9,8 @@ const BlockBots = (() => {
     // what the monsters react to and how they look: everybody's biggest block, all of it on the board. Two blocks that become one are worth a word (data.js, talk), and the first time it reaches three, not every piece
     points: (v, seat) => E.sizes(v, seat)[0] || 0, moment: (a, b, seat) => { const top = v => E.sizes(v, seat)[0] || 0, n = top(b), more = n - top(a); return a.game === b.game && (more >= D.talk || (more > 0 && n === 3)) ? 'score' : null; },
     standing: (v, seat) => { const top = i => E.sizes(v, i)[0] || 0; return 2 * (top(seat) - Math.max(...Array.from({ length: v.seats }, (_, i) => (i === seat ? 0 : top(i))))) / E.pieces(v.cfg, v.seats); },
-    // the bars: how many endings it imagines (one is none, 900 is full), and how seldom it forgets to look at your blocks
-    skills: [{ name: 'Planning', of: d => Math.log(d.times) / Math.log(900) }, { name: 'Attention', of: d => 1 - (d.own || 0) - (d.wander || 0) }] });
+    // the bars: how many endings it imagines (one is none, the last monster's number is full), and how seldom it forgets to look at your blocks
+    skills: [{ name: 'Planning', of: d => Math.log(d.times) / Math.log(D.campaign[D.campaign.length - 1].ai.times) }, { name: 'Attention', of: d => 1 - (d.own || 0) - (d.wander || 0) }] });
   function think(s, seat, moves, random, times) {
     const G = E.gridOf(s), cells = G.cells(), at = new Map(cells.map((c, i) => [c, i])), N = cells.length, near = cells.map(c => G.neighbours(c).map(x => at.get(x)));
     const own = cells.map(c => (s.on[c] === undefined ? -1 : s.on[c])), free = own.map((o, i) => (o < 0 ? i : -1)).filter(i => i >= 0), bag = [];
