@@ -69,6 +69,9 @@ const DigDigBoomTable = (() => {
       if (isDuel(t.view) && m.escape !== null && m.escape !== undefined) { S.held = old.dig; t.v.roll = { n: m.escape, key: now.round }; } else showBoard(S, now);
     }
   }
+  // whoever got to the most Monsters a Dig can have, in the Dig just ended: nobody should, so everybody is told, with the cards (not while the Leaderboard still plays it back)
+  const busted = x => (x.panel === 'board' ? [] : (x.m ? x.m.board.players.map(p => x.m.runs[p.id] && { id: p.id, name: p.id === x.run.me ? 'You' : p.name, st: x.m.runs[p.id].dig, own: x.m.runs[p.id].owned }) : [{ id: 'me', name: 'You', st: x.st, own: x.st ? x.st.kit : [] }])
+    .filter(q => q && q.st && q.st.over && q.st.over.capped && !(x.S.bustSeen || []).includes(q.id + ':' + q.st.seed)));
   const lastRound = run => (run.phase === 'done' ? run.round : run.round - 1);
   function showBoard(S, run) { S.held = null; S.board = true; S.anim = { round: lastRound(run), k: 0, first: true }; }
   const animOf = (x, a) => a && W.round(x.run, a.round, a.k, a.hist);
@@ -138,7 +141,7 @@ const DigDigBoomTable = (() => {
   const ACT = {
     zoom: (x, d) => { x.S.zoom = findCard(x, d.uid); x.S.gloss = null; }, unzoom: x => { x.S.zoom = null; x.S.gloss = null; }, gloss: (x, d) => { x.S.gloss = x.S.gloss === d.k ? null : d.k; },
     menu: x => { x.S.menu = true; }, shut: x => { x.S.menu = false; }, help: x => { x.S.help = true; x.S.menu = false; }, nohelp: x => { x.S.help = false; },
-    danger: x => { x.S.dangerNote = false; }, peek: x => { x.S.peekSeen = x.st.peek.n; }, tip: x => nextTip(x), ff: x => { x.S.ffNote = null; }, empty: x => { x.S.emptySeen = digOf(x.st); }, pile: x => { x.S.pile = !x.S.pile; },
+    danger: x => { x.S.dangerNote = false; }, peek: x => { x.S.peekSeen = x.st.peek.n; }, tip: x => nextTip(x), ff: x => { x.S.ffNote = null; }, bust: x => { x.S.bustSeen = (x.S.bustSeen || []).concat(busted(x).map(q => q.id + ':' + q.st.seed)); }, empty: x => { x.S.emptySeen = digOf(x.st); }, pile: x => { x.S.pile = !x.S.pile; },
     owned: x => { x.S.owned = true; }, notowned: x => { x.S.owned = false; }, lbopen: x => { if (x.panel === 'dig') x.S.lbFull = true; }, lbclose: x => { x.S.lbFull = false; }, lbhelp: x => { x.S.lbHelp = true; }, nolbhelp: x => { x.S.lbHelp = false; },
     term: (x, d) => { x.S.say = term(x, d.k, d.i); x.S.asked = d.k === 'pack' ? 'pack' + d.i : null; }, lbtip: (x, d) => { x.S.say = W.explain(x.run, x.m, shownAnim(x), d.what, d.pid); }, unsay: x => { x.S.say = null; x.S.asked = null; },
     finalhow: x => { x.S.finalHow = !howOpen(x); }, finalok: x => { x.S.finalSeen = digOf(x.st); x.S.finalHow = undefined; dig(x, { t: 'finalok' }); },
@@ -284,6 +287,7 @@ const DigDigBoomTable = (() => {
       lbHelpPart(x), S.say && note('lbtip', box('para', S.say), { back: 'top', label: 'What this is', key: x.key('say'), shut: tap(x, 'unsay') }), finalPart(x),
       dig && S.dangerNote && note('', [box('h3', 'Careful!'), box('para', 'The next Monster could make you go **BOOM!**'), ok(x, 'danger')], { label: 'Careful', key: x.key('danger') }), tipPart(x), peekPart(x),
       dig && S.ffNote && note('', [box('h3', `${S.ffNote.name} took the lead!`), box('para', `Fast-forward has stopped. ${S.ffNote.name} ${S.ffNote.is} in the lead with **${S.ffNote.n}**. Keep digging to beat that.`), ok(x, 'ff')], { label: 'Fast-forward stopped', key: x.key('ffnote') }),
+      (who => who.length > 0 && note('', [box('h3', `${R.mostMonsters} Monsters: something is busted!`), who.map(q => box('para', `**${q.name}** reached ${q.st.survived} Monsters, as far as a Dig goes. That should never happen, so a card needs a fix. ${q.id === (x.run ? x.run.me : 'me') ? 'Your' : 'Their'} cards: ${q.own.map(c => c.name).join(', ') || 'none'}.`)), ok(x, 'bust')], { label: 'Something is busted', key: x.key('bust') }))(busted(x)),
       lbFullPart(x), ownedPart(x), pickPart(x)];
   }
 
@@ -531,13 +535,13 @@ const DigDigBoomTable = (() => {
     if (run) {
       const moved = x.duel && x.m.moved[run.me], both = x.duel && Duel.bothOver(x.m), wait = x.duel && (moved || !both) || !!x.S.held;
       next = box('row2', btn('btn' + (wait ? ' waiting' : ''), x.duel ? (moved || x.S.held ? 'Waiting for the other player…' : !both ? 'Waiting for the other player to finish…' : last ? 'See the result' : 'Continue') : last ? 'See the result' : 'To Leaderboard', Object.assign({ off: wait }, tap(x, 'next'))));
-      words = box('big gemsbig', [!last && [inl('b', String(s.total)), ' ', ic('gem'), '\n'], inl('b', String(st.survived)), ` Monster${st.survived === 1 ? '' : 's'} survived`, last && (st.over.looped ? box('para', 'Your Mine only goes round in a loop, so your Dig ends here.') : '\nEveryone else is out')]);
+      words = box('big gemsbig', [!last && [inl('b', String(s.total)), ' ', ic('gem'), '\n'], inl('b', String(st.survived)), ` Monster${st.survived === 1 ? '' : 's'} survived`, st.over.capped ? box('para', 'As far as a Dig goes.') : last && (st.over.looped ? box('para', 'Your Mine only goes round in a loop, so your Dig ends here.') : '\nEveryone else is out')]);
     } else {
       const best = x.play && x.play.best;
       next = [!boom && best && box('note', `Best so far: ${best.now.survived} Monsters survived${best.newSurvived ? ' (new!)' : ''} · ${best.now.gems} gems banked${best.newGems ? ' (new!)' : ''}`), box('row2', [btn('btn', 'New Dig, same kit', tap(x, 'redig')), btn('btn alt', 'Choose a kit', tap(x, 'rekit'))])];
       words = box('big gemsmid', [inl('b', String(s.total)), ' ', ic('gem'), ` (${s.geodes} from Geodes, ${s.monsters} from Monsters)\n`, inl('b', String(s.survived)), ` Monster${s.survived === 1 ? '' : 's'} survived`]);
     }
-    return boom ? box('over boom' + (fx ? ' fx' : ''), [explosion(), box('h2', 'BOOM!'), box('obody', [what, next])], { key: x.key('over') }) : box('over' + (fx ? ' fx' : ''), [fx && confetti(16), box('h2', run && last ? (st.over.looped ? 'Dig over' : 'In the lead!') : 'Banked!'), box('obody', [words, next])], { key: x.key('over') });
+    return boom ? box('over boom' + (fx ? ' fx' : ''), [explosion(), box('h2', 'BOOM!'), box('obody', [what, next])], { key: x.key('over') }) : box('over' + (fx ? ' fx' : ''), [fx && confetti(16), box('h2', run && last ? (st.over.looped || st.over.capped ? 'Dig over' : 'In the lead!') : 'Banked!'), box('obody', [words, next])], { key: x.key('over') });
   }
   function digPanel(x) {
     const { st, S } = x, can = Dig.can(st), f = st.fight, final = !!(st.board && st.board.final), won = !!f && f.defeat && f.phase === 'after' && !st.over && !st.pending && !inAir(x, st);          // (a Monster you have defeated needs no "continue": tapping the Mine to dig on, or the Bank, is how you go on)
@@ -685,7 +689,7 @@ const DigDigBoomTable = (() => {
   }
 
   // ---------------- what goes on by itself ----------------
-  const waiting = x => { const { S } = x; return !!(S.menu || S.help || S.ffNote || S.tip || peekOpen(x) || finalUnread(x)); };
+  const waiting = x => { const { S } = x; return !!(S.menu || S.help || S.ffNote || busted(x).length || S.tip || peekOpen(x) || finalUnread(x)); };
   function cueFor(x) {
     const { S, t } = x, a = S.anim, busy = S.menu || S.help || S.say || S.lbHelp || (S.tip && x.panel === 'board') || t.v.menu;
     if (x.panel === 'prep' && tallying(x)) { const n = tallyOf(x), after = { 0: [1, 1100], 1: [2, 900], 2: [4, 900], 4: [5, 1900], 5: [6, 1300] }[n]; return { key: x.key('tally' + x.run.round + '-' + n), ms: after[1], run: () => { const q = x.t.v.s[x.i].tally; if (q && q.stage === n) q.stage = after[0]; } }; }

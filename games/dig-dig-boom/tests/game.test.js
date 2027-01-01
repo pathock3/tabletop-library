@@ -67,18 +67,27 @@ test('the final round no longer freezes on a Mine that only goes round in a loop
 
 // A Mine that beats everything: +9 to every roll, so the Pet defeats every Monster.
 const unbeatable = (st, n) => Object.assign(st, { mine: [], known: 0, ongoing: Array.from({ length: 9 }, (_, k) => Object.assign({}, CARDS.find(c => c.name === 'Tune-Up'), { uid: 9200000 + n * 100 + k })) });
-test('nothing ends a Dig but BOOM: it goes on past 40 Gauntlet Monsters (Patrick took the limit out)', () => {
-  let s = dig(toDig(5, true), { t: 'finalok' }); const st = () => Match.human(s.m).dig;
-  unbeatable(st(), 0); s = G.decode(JSON.parse(JSON.stringify(G.encode(s))));
-  for (let n = 0; n < 400 && st().beyond < 60 && !st().over; n++) { const f = st().fight; s = dig(s, f && f.phase === 'before' ? { t: 'roll' } : f && !f.defeat ? { t: 'all' } : { t: 'dig' }); }
-  assert.equal(st().beyond, 60); assert.ok(!st().over);
+const MOST = D.rules.mostMonsters;
+test('a Dig ends at 30 Monsters with its number kept, those of the Mine included, in the last round and in any other', () => {
+  assert.equal(MOST, 30);
+  for (const final of [true, false]) {
+    let s = toDig(5, final); if (final) s = dig(s, { t: 'finalok' }); const st = () => Match.human(s.m).dig;
+    unbeatable(st(), 0); st().survived = st().monstersDug = 9; s = G.decode(JSON.parse(JSON.stringify(G.encode(s))));
+    for (let n = 0; n < 200 && !st().over; n++) { const f = st().fight; s = dig(s, f && f.phase === 'before' ? { t: 'roll' } : f && !f.defeat ? { t: 'all' } : { t: 'dig' }); }
+    assert.deepEqual([st().survived, st().beyond, st().over.kind, st().over.capped], [MOST, MOST - 9, 'bank', true]); assert.equal(L.Board.marker(s.m.board, Match.human(s.m).me, 'best').n, MOST);
+    assert.ok(G.decode(JSON.parse(JSON.stringify(G.encode(s)))).m.runs.me.dig.over.capped, 'kept in a save'); s = dig(s, { t: 'next' }); assert.equal(G.isOver(s), final);
+  }
 });
-test('two computer players whom nothing can beat do not stop you from seeing the result', () => {
+test('it ends there too when the last Monster only hurt you, or when you bank instead of digging on', () => {
+  const { st } = facing([], { survived: MOST - 1, dmg: 1, dice: [1] }); Dig.roll(st); Dig.face(st); assert.ok(st.over && st.over.capped && st.heart === 9);
+  let s = toDig(5, false); const d = () => Match.human(s.m).dig; unbeatable(d(), 0); d().survived = MOST - 1; s = dig(dig(dig(s, { t: 'dig' }), { t: 'roll' }), { t: 'all' }); s = dig(s, { t: 'bank' }); assert.ok(d().over.capped);
+});
+test('two computer players whom nothing can beat stop at 30, and you see the result', () => {
   let s = dig(toDig(5, true), { t: 'finalok' });
   ['medium', 'hard'].forEach((id, i) => unbeatable(s.m.runs[id].dig, i + 1));
   const me = Match.human(s.m); me.dig.over = { kind: 'boom', why: 'a test', seq: 1 }; L.Run.checkOver(me);
   s = dig(s, { t: 'next' });
-  assert.ok(G.isOver(s)); assert.ok(['medium', 'hard'].includes(s.m.result.winner)); assert.ok(s.m.runs.hard.dig.survived > 100, 'they went on for long');
+  assert.ok(G.isOver(s)); assert.ok(['medium', 'hard'].includes(s.m.result.winner)); assert.ok(['medium', 'hard'].every(id => s.m.runs[id].dig.survived <= MOST) && s.m.runs[s.m.result.winner].dig.survived <= MOST);
 });
 
 test('whole two-player games end (both dig at once; one Leaderboard, one Booster Deck)', () => {

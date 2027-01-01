@@ -194,8 +194,8 @@ const DigDigBoomGame = (() => {
     const find = uid => [...st.line.map(e => e.card), ...st.ongoing, ...st.cons, ...st.discard, ...(st.pending && st.pending.card ? [st.pending.card] : [])].find(c => String(c.uid) === String(uid));
     let ok = true;
     switch (a.t) {
-      case 'dig': if (f && f.defeat) Dig.face(st); ok = Dig.dig(st); break;
-      case 'bank': if (f && f.defeat) Dig.face(st); ok = Run.bank(run); break;
+      case 'dig': if (f && f.defeat) Dig.face(st); ok = !!st.over || Dig.dig(st); break;          // (a Dig can end with the Monster just finished: rules.mostMonsters)
+      case 'bank': if (f && f.defeat) Dig.face(st); ok = !!st.over || Run.bank(run); break;
       case 'hold': Dig.hold(st); Run.checkOver(run); return next(s, seat);
       case 'roll': ok = Dig.roll(st); break;
       case 'gplus': ok = !!f && f.phase === 'before' && Dig.planGrit(st, f.plan + 1); break;
@@ -441,7 +441,7 @@ const DigDigBoomGame = (() => {
   }
   function digLine(s, seat, run, st, names) {
     if (st.over) {
-      const me = st.over.kind === 'bank' ? (st.over.held ? 'You stand and win the round with ' + plural(st.survived, 'Monster') + '.' : st.over.looped ? 'Your Mine only goes round in a loop, so your Dig ends with ' + plural(st.survived, 'Monster') + '.' : 'Banked: ' + plural(st.over.total, 'gem') + ', ' + plural(st.survived, 'Monster') + ' survived.') : 'BOOM! This Dig earns you nothing.';
+      const me = st.over.kind === 'bank' ? (st.over.held ? 'You stand and win the round with ' + plural(st.survived, 'Monster') + '.' : st.over.capped ? plural(st.survived, 'Monster') + ' is as far as a Dig goes.' : st.over.looped ? 'Your Mine only goes round in a loop, so your Dig ends with ' + plural(st.survived, 'Monster') + '.' : 'Banked: ' + plural(st.over.total, 'gem') + ', ' + plural(st.survived, 'Monster') + ' survived.') : 'BOOM! This Dig earns you nothing.';
       if (s.mode === 'duel' && !Duel.bothOver(s.m)) return me + ' Waiting for ' + nameOf(s, Duel.other(IDS(s)[seat]), names) + '…';
       return me + (digging(s).length ? ' The others are still digging.' : '');
     }

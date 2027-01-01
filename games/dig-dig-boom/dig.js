@@ -437,7 +437,7 @@ const Dig = (() => {
     if (!can(st).dig) return false;
     // (a fix: in the last round nobody can bank, so a Mine that only goes round in a loop, such as a lone Boomerang or Echo with Rewind Tape,
     //  would never reach a Monster and the round could never end. After R.endless.cards cards in a row with no Monster, the Dig ends and keeps its number.
-    //  There is no limit on Gauntlet Monsters (Patrick, January 1, 2027).)
+    //  A Mine that beats everything ends at R.mostMonsters: see finishFight.)
     if (st.board && st.board.final) {
       const fl = st.flags;
       if (fl.loopMon !== st.monstersDug || fl.loopAt === undefined) { fl.loopMon = st.monstersDug; fl.loopAt = st.digs; }
@@ -891,7 +891,12 @@ const Dig = (() => {
     }
     finishFight(st, false, dmg); return true;
   }
-  function finishFight(st, auto, dmg = 0, within = false) {          // within: a Monster that Sneak Attack defeats in the middle of another battle (Magpie does Sneak Attack): that battle goes on, so the cards used in it stay down
+  // The most Monsters a Dig can have: it ends there with its number kept, in any round. Nobody should get that far, so the table says that something is busted.
+  function finishFight(st, auto, dmg, within) {
+    endFight(st, auto, dmg, within); if (over(st) || st.survived < R.mostMonsters) return;
+    const s = score(st); st.pending = null; st.over = { kind: 'bank', capped: true, ...s, seq: ++overSeq }; log(st, 'sys', `${s.survived} Monsters is as far as a Dig goes: you keep your number. Something in this build is busted.`);
+  }
+  function endFight(st, auto, dmg = 0, within = false) {          // within: a Monster that Sneak Attack defeats in the middle of another battle (Magpie does Sneak Attack): that battle goes on, so the cards used in it stay down
     const f = st.fight, m = f.monster;
     st.flags.lastOutcome = f.defeat ? 'defeated' : 'survived';        // for the table: the Monster card says how it ended
     st.monsterPile.push(m);                                  // a Monster you are done with, defeated or not, goes in the Monster pile: you can count how many of each you have met
@@ -1004,12 +1009,6 @@ const Dig = (() => {
     if (st.fight || st.over) return false;
     const s = score(st); st.over = { kind: 'bank', held: true, ...s, seq: ++overSeq }; log(st, 'sys', `You won: you stand with ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true;
   }
-  // The computer players' last resort (Match.settle): a Dig that would go on for ever stops between two Monsters, and keeps its number.
-  function halt(st) {
-    if (st.over || !(st.board && st.board.final)) return false;
-    st.fight = null; st.pending = null;
-    const s = score(st); st.over = { kind: 'bank', halted: true, ...s, seq: ++overSeq }; log(st, 'sys', `This Dig stops with ${s.survived} Monster${s.survived === 1 ? '' : 's'} survived.`); return true;
-  }
   function can(st) {
     const f = st.fight, idle = !st.over && !f && !st.pending;
     return {
@@ -1049,5 +1048,5 @@ const Dig = (() => {
     return true;
   }
   const autoFace = autoBattle;
-  return { immediates, save, load, compile, supported, parseEffects, parseOngoing, parseConsumable, start, clone, can, pledge, canPledge, dig, chooseDug, roll, reroll, rerollNow, planGrit, spendGrit, gritUseful, defeatReady, useDefeat, useAllDefeat, gritLeft, gritAfterCost, eligible, trigger, triggerFully, triggerAll, unmetFor, face, autoFace, autoBattle, usable, useConsumable, actions, useAction, mayUse, planBoost: st => (st.fight ? planBoost(st, st.fight) : 0), useMod, bank, chooseClone, cloneTargets, peekBonus, maxNextDamage, dynamic, hold, halt, score, result, makeRng, shuffle, flag, previewDamage, isNumbered, refreshPet };
+  return { immediates, save, load, compile, supported, parseEffects, parseOngoing, parseConsumable, start, clone, can, pledge, canPledge, dig, chooseDug, roll, reroll, rerollNow, planGrit, spendGrit, gritUseful, defeatReady, useDefeat, useAllDefeat, gritLeft, gritAfterCost, eligible, trigger, triggerFully, triggerAll, unmetFor, face, autoFace, autoBattle, usable, useConsumable, actions, useAction, mayUse, planBoost: st => (st.fight ? planBoost(st, st.fight) : 0), useMod, bank, chooseClone, cloneTargets, peekBonus, maxNextDamage, dynamic, hold, score, result, makeRng, shuffle, flag, previewDamage, isNumbered, refreshPet };
 })();

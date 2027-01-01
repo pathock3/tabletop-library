@@ -283,13 +283,10 @@ const Match = (() => {
   function finalCheck(m) { return Run.finalCheck([human(m), ...bots(m)]); }
   // Finish the computer seats' Digs at once (when you move on, and tests). They move in the order their clocks would have had them move (the quicker one first), so the Leaderboard can tell it as it happened;
   // in the last round a waiting leader can only be ended by what the others do, so the loop also watches for that.
-  // Nobody sees this happen, and it happens in one go, so it may not run for ever: two computer players whom nothing can beat and who still overtake each other after SETTLE_MOVES moves
-  // (hundreds of Monsters past anything a real Dig reaches) stop where they are. Whoever leads, leads. No rule: a Dig on the table has no limit (Patrick, January 1, 2027).
-  const SETTLE_MOVES = 1200;
   function settle(m) {
     const me = human(m); if (!me.dig || !me.dig.over) return;
     const ids = botIds(m).filter(id => m.runs[id].dig), speed = id => ((m.board.players.find(p => p.id === id) || {}).speed) || 1, clock = Object.fromEntries(ids.map(id => [id, 0]));
-    for (let n = 0; n < SETTLE_MOVES; n++) {
+    for (let n = 0; n < 6000; n++) {
       const live = ids.filter(id => !m.runs[id].dig.over); if (!live.length) break;
       live.sort((a, b) => clock[a] - clock[b]);
       let moved = false;
@@ -300,7 +297,7 @@ const Match = (() => {
       }
       if (!moved && !finalCheck(m)) break;
     }
-    for (const id of ids) { const ai = m.runs[id]; if (!ai.dig.over) Dig.halt(ai.dig); if (!ai.dig.over) throw new Error('the AI could not finish its Dig'); Run.checkOver(ai); }
+    for (const id of ids) { const ai = m.runs[id]; if (!ai.dig.over) throw new Error('the AI could not finish its Dig'); Run.checkOver(ai); }
   }
   // Everyone reads the Escape Bonus from one roll of the die.
   function rollEscape(m) {
