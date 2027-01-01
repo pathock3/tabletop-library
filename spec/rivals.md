@@ -60,8 +60,9 @@ Six things a game gets by filling in data; each one left out simply is not there
 **The Rivals page** in the library's menu (`engine/offline/rivals-shelf.js`) has everybody from every game with a campaign of rivals: picture, line, level, bars and your record, and a dark shape for who is still locked. It fills itself: `tools/rivals.js` asks the games as the library is built, and shows what it found when it is run. A picture has to be one drawing that needs nothing else from the game's page, or a `face`; otherwise the page shows the first letter.
 
 - **Nothing may give away what is hidden.** `points`, `moment`, `standing` get the view of the person at the screen, never the state. In One More… nothing shows the mood a computer's turn is in.
-- **Nothing slows play or covers the table.** A bubble never waits, takes no touch, and lies where there are no words, pieces or buttons; where there is no such place it is not said. `clear: [looks]` in the table's `rivals` names places it keeps off because words come there later. `big` is the smallest change worth a word.
+- **Nothing slows play or covers the table.** A bubble never waits, takes no touch, and lies where there are no words, pieces or buttons; where there is no such place near them it is not said (on a small phone that is often so at a full table). It waits until the pieces lie still. `clear: [looks]` in the table's `rivals` names places it keeps off because words come there later. `big` is the smallest change worth a word.
 - A record is kept as `rival:<id>`, one entry each, so two devices never undo each other's; Settings → Reset game data has it as a part of its own. A game counts once, also after Undo or a reload.
+- Several rivals at one table: `people: { Xena: { what, says } }` gives each a voice; the entry's own `says.open` speaks for all of them, and the record is the entry's in a campaign game.
 - New lines are Claude's drafts in each one's voice. Torn Treasure's first two each are older and are not reworded.
 
 ## Is the climb right?

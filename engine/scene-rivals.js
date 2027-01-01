@@ -38,10 +38,12 @@
   let said = 0;
   function speak(t, seat, key, ms) {
     const words = t.game.rivals.line(t.bots[seat], t.view, key, said++, (t.names || [])[seat]), who = words && t.opponent(seat); if (!who) return;
-    const pic = () => t.root.querySelector(`[data-key="face-${seat}"] .t-portrait`); t.fx({ kind: 'say', text: words, who: who.name.replace(/^the /, 'The '), pic, face: who.face, colour: who.colour, clear: (t.game.table.rivals || {}).clear || [], must: false, ms });
+    const pic = () => t.root.querySelector(`[data-key="face-${seat}"] .t-portrait`), say = () => t.fx({ kind: 'say', text: words, who: who.name.replace(/^the /, 'The '), pic, face: who.face, colour: who.colour, clear: (t.game.table.rivals || {}).clear || [], must: false, ms });
+    // not before the pieces lie still: only then is it known where nothing is in the way
+    let n = 0; const moving = () => t.root.getAnimations && t.root.getAnimations({ subtree: true }).some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime < 5000), when = () => { if (!t.root.isConnected) return; if (n++ < 12 && moving()) setTimeout(when, 120); else say(); }; setTimeout(when, 60);
   }
   // the game went on, from before to what it is now
-  function told(t, before) { const R = t.game.rivals, q = R && before && t.seats > 1 && R.react(before, t.view, t.seats, t.bots, t.names); if (q) speak(t, q.seat, q.key); }
+  function told(t, before) { const R = t.game.rivals, q = R && before && t.seats > 1 && R.react(before, t.view, t.seats, t.bots, t.names, said); if (q) speak(t, q.seat, q.key); }
   // and the end, after the party
   function last(t) { const W = won(t), bots = Object.keys(t.bots).map(Number), up = W.find(i => bots.includes(i)); if (!t.game.rivals || !W.length || !bots.length || (W.length > 1 && up !== undefined)) return; if (up !== undefined) speak(t, up, 'win', 4200); else speak(t, bots[0], 'beaten', 4200); }
   function on(t, game, table) {

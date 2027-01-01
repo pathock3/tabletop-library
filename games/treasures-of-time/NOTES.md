@@ -45,3 +45,7 @@ He said yes to: "the same shape [as GLADIATORS], ending in a two-player duel, wh
 ## Achievements (Patrick, December 31, 2026)
 
 One gold, **The finest collection**: beat the Curator, in the campaign or a custom game (until January 1, 2027, "on Hard": the same player). His words: "just beating the computer on hard difficulty one time". A win shared with a computer on that level does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+
+## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
+
+Since then each rival says something when it buys a treasure that adds a good part of the highest one's worth (`talk` in `data.js`), sometimes when you do, and at the end. Their mood goes by the collections, which lie open; the bars are Expertise and Nerve (how freely it spends). They have their own lines (`people` in `data.js`). Your record against each is on their card. The lines are Claude's drafts. Any of it can go again ("if I don't like it, I'll just ask you to remove it from specific games"): `spec/rivals.md` says how.

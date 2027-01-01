@@ -76,7 +76,7 @@ async function check(browser, id, size) {
   let started = 0; const tried = {};
   for (let k = 0; k < 24 && !(started = await page.evaluate(saved)); k++) {
     const all = (await page.evaluate(tappable))
-      .filter(t => t.text && !LEAVE.test(t.text) && !/^(‹ )?back|, locked$/i.test(t.text) && (tried[t.text] || 0) < 3);
+      .filter(t => t.text && !LEAVE.test(t.text) && !/^(‹ )?back|, locked$|🔒/i.test(t.text) && (tried[t.text] || 0) < 3);
     // the way on may be below the edge of a small screen
     if (!all.some(x => START[0].test(x.text)) && k % 3 === 2) { await page.evaluate(() => { for (const e of document.querySelectorAll('*')) if (e.scrollHeight > e.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(e).overflowY)) e.scrollTop = e.scrollHeight; }); await page.waitForTimeout(200); continue; }
     let t = null; for (const r of START) { t = all.find(x => r.test(x.text) && !tried[x.text]) || all.find(x => r.test(x.text)); if (t) break; }
@@ -87,7 +87,7 @@ async function check(browser, id, size) {
   if (!started) errors.push('no game could be started; tapped: ' + told.join(' > '));
   await page.waitForTimeout(700); await page.screenshot({ quality: 60, path: shot('2-start') }); await look();
   for (let k = 0; started && k < TAPS; k++) {
-    const all = (await page.evaluate(tappable)).filter(t => !LEAVE.test(t.text) && !/, locked$/.test(t.text) && !/^(settings|menu|☰|pause|how to play)/i.test(t.text));
+    const all = (await page.evaluate(tappable)).filter(t => !LEAVE.test(t.text) && !/, locked$|🔒/.test(t.text) && !/^(settings|menu|☰|pause|how to play)/i.test(t.text));
     if (!all.length) { await page.waitForTimeout(500); continue; }
     await tap(all[Math.floor(rand() * all.length)]); if (k % 10 === 9) await look();
   }

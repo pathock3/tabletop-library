@@ -20,12 +20,19 @@ const GAME_DATA = {
   // stand there); ai: how well it plays, in a custom game too: how much of the grid it remembers (knows) and how much of it wrongly (wrong).
   // grid: so many rows and columns; secs: to memorise them; health: what both start with, so that a small grid is a short game and the last one is not a long one
   campaign: [
-    { id: 'apprentice', name: 'Fizzle', what: 'Forgets nearly everything', level: 'casual', grid: 3, secs: 30, health: 10, ai: { knows: .3, wrong: .15 } },
-    { id: 'student', name: 'Wanda', what: 'Studied last night', level: 'capable', grid: 4, secs: 45, health: 20, ai: { knows: .5, wrong: .08 } },
-    { id: 'duellist', name: 'Merrick', what: 'Never backs down', level: 'skilled', grid: 5, secs: 60, health: 42, ai: { knows: .42, wrong: .08 } },
-    { id: 'sage', name: 'Orla', what: 'Remembers most of it', level: 'expert', grid: 5, secs: 60, health: 36, ai: { knows: .47, wrong: .06 } },
-    { id: 'archmage', name: 'The Archmage', what: 'Hardly forgets a card', level: 'master', grid: 5, secs: 60, health: 25, ai: { knows: .7, wrong: .03 } },
+    { id: 'apprentice', name: 'Fizzle', what: 'Forgets nearly everything', level: 'casual', grid: 3, secs: 30, health: 10, ai: { knows: .3, wrong: .15 },
+      says: { score: ['It worked! What did I do?', 'Ha! Wait, which spell was that?'], lose: ['Ow! I forgot to duck.', 'Where did I put my shield?'], yours: 'Good one! Show me again?', win: 'I won? I must write this down.', beaten: 'You won! I already forgot how.', open: 'Hello! Have we met before?' } },
+    { id: 'student', name: 'Wanda', what: 'Studied last night', level: 'capable', grid: 4, secs: 45, health: 20, ai: { knows: .5, wrong: .08 },
+      says: { score: ['Just like page forty!', 'I studied this one.'], lose: ['That wasn’t in the book!', 'Ouch. I skipped that chapter.'], yours: 'I’m taking notes.', win: 'Top of the class!', beaten: 'Back to the library for me.', open: 'I studied all night for this.' } },
+    { id: 'duellist', name: 'Merrick', what: 'Never backs down', level: 'skilled', grid: 5, secs: 60, health: 42, ai: { knows: .42, wrong: .08 },
+      says: { score: ['Have at you!', 'Stand your ground!'], lose: ['Only a scratch.', 'Is that all?'], yours: 'Well struck.', win: 'A good duel. Again?', beaten: 'I yield. This once.', open: 'Draw your wand!' } },
+    { id: 'sage', name: 'Orla', what: 'Remembers most of it', level: 'expert', grid: 5, secs: 60, health: 36, ai: { knows: .47, wrong: .06 },
+      says: { score: ['I remember that one well.', 'As it was written.'], lose: ['Hm. That one slipped my mind.', 'I had almost remembered.'], yours: 'You were paying attention.', win: 'My memory serves me well.', beaten: 'I will remember this day.', open: 'I have seen many duels. I remember most.' } },
+    { id: 'archmage', name: 'The Archmage', what: 'Hardly forgets a card', level: 'master', grid: 5, secs: 60, health: 25, ai: { knows: .7, wrong: .03 },
+      says: { score: ['Child’s play.', 'The old magic holds.'], lose: ['Impressive.', 'You surprise me.'], yours: 'A fair spell.', win: 'Study harder, young one.', beaten: 'The hat may be yours one day.', open: 'You have come far to lose.' } },
   ],
+  // what the wizards say (`says` above; drafts of January 1, 2027, for Patrick to change): after a battle that one of them won by this much health, or lost by this much
+  talk: { won: 2, lost: 3 },
   beginner: { cards: 10, wrong: .04 },          // somebody's first games, for `node tools/balance.js flip-wizard --climb`: ten cards of any grid stay in their head
   // the three levels there were until January 1, 2027, in people's saves: each became the one about as strong
   oldLevels: { easy: 'skilled', medium: 'expert' },

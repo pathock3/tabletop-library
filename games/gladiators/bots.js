@@ -5,7 +5,12 @@
    ===================================================================== */
 const ArenaBots = (() => {
   const E = ArenaRules, D = GAME_DATA, copy = x => JSON.parse(JSON.stringify(x));
-  const Rivals = TL.rivals.make({ campaign: D.campaign, dials: D.dials, old: D.oldLevels, beginner: D.beginner, people: Object.fromEntries(Object.entries(D.people).map(([n, p]) => [n, p.what])) });
+  const Rivals = TL.rivals.make({ campaign: D.campaign, dials: D.dials, old: D.oldLevels, beginner: D.beginner, people: D.people,
+    // what they react to: who won the battle just fought, and how many monsters everybody has left; they were all bought in the open
+    points: (v, seat) => E.count(v, seat), moment: (a, b, seat) => (b.battles && b.last && JSON.stringify(a.last) !== JSON.stringify(b.last) && b.last.plays.length > 1 && b.last.seat === seat ? 'score' : null),
+    standing: (v, seat) => { const n = Array.from({ length: v.seats }, (_, i) => E.count(v, i)); return (n[seat] - Math.max(...n.filter((_, i) => i !== seat))) / (Math.max(...n) + 3); },
+    // the bars: how well it judges a monster's worth, how freely it spends, and how seldom it just sends any monster out
+    skills: [{ name: 'Bidding', of: d => d.sharp }, { name: 'Nerve', of: d => d.bold / 1.25 }, { name: 'Fighting', of: d => (1 - d.slips) * (d.rollouts ? 1 : .85) }] });
   const value = (s, c) => { const p = E.power(c), N = E.top(s); return p === 1 ? .62 : p / N; };
   // simple sense: win with the cheapest monster that does it, if that is likely to last; else give away the least
   function sense(s, seat, r, slip) {

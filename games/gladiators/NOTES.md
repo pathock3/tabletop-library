@@ -54,3 +54,7 @@ Its world: sand and iron. A gate goes up for every battle; a stronger monster la
 ## Achievements (Patrick, December 31, 2026)
 
 One gold, **Last one standing**: beat the Emperor, in the campaign or a custom game (until January 1, 2027, "on Hard": the same player). His words: "just beating the computer on hard difficulty one time". The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+
+## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
+
+Since then each rival says something after a battle it won, sometimes when you win one, and at the end. Their mood goes by how many monsters are left; the bars are Bidding, Nerve (how freely it spends) and Fighting. They have their own lines (`people` in `data.js`). Your record against each is on their card. The lines are Claude's drafts. Any of it can go again ("if I don't like it, I'll just ask you to remove it from specific games"): `spec/rivals.md` says how.

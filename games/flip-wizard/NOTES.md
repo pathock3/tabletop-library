@@ -77,3 +77,7 @@ Its world: sparks. A right card crackles, a wrong one fizzles; then steel, fire 
 ## Achievements (Patrick, December 31, 2026)
 
 One gold, **The better memory**: beat The Archmage, in the campaign or a custom game (until January 1, 2027, "on Hard"). His words: "just beating the computer on hard difficulty one time". The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+
+## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
+
+Since then each wizard says something after a battle it won or lost clearly (`talk` in `data.js`) and at the end. Its mood goes by the health everybody sees; the bars are Memory (how much of a full grid it remembers) and Accuracy. Never a card that is face down. Your record against each is on their card. The lines are Claude's drafts. Any of it can go again ("if I don't like it, I'll just ask you to remove it from specific games"): `spec/rivals.md` says how.

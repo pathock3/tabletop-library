@@ -61,3 +61,7 @@ Whoever goes first wins as often as whoever goes second (two players, Basic squa
 ## Achievements (Patrick, December 31, 2026)
 
 One gold, **Biggest block in town**: beat Blockzilla, in the campaign or a custom game (until January 1, 2027, "on Hard": the same player). His words: "just beating the computer on hard difficulty one time". One computer on the top level at the table is enough, on any board, and a single game or a match. A win shared with it does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+
+## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
+
+Since then each monster says something when its biggest block first reaches three or grows by two or more at once (`talk` in `data.js`), when yours does, and at the end. Its mood goes by the biggest blocks; the bars are Planning (how many endings it imagines) and Attention (how seldom it forgets your blocks). Your record against each is on their card. The lines are Claude's drafts. Any of it can go again ("if I don't like it, I'll just ask you to remove it from specific games"): `spec/rivals.md` says how.

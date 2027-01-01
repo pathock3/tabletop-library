@@ -18,6 +18,7 @@
 .tl-say .f{font-size:26px;line-height:1;flex:none}.tl-say .f.p{--face:40px}.tl-say .w{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
 .tl-say::after{content:"";position:absolute;bottom:-9px;left:var(--tail,30px);border:8px solid transparent;border-top-color:var(--say-c,#e8c14a);border-bottom:0}
 .tl-say.bottom::after{bottom:auto;top:-9px;border-top:0;border-bottom:8px solid var(--say-c,#e8c14a)}
+.tl-say.far::after{content:none}
 .tl-say.out{animation:tl-say-out .45s ease-in forwards}
 @keyframes tl-say-in{from{opacity:0;transform:translate(-50%,-8px) scale(.85)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes tl-say-out{to{opacity:0;transform:translate(-50%,-6px)}}
@@ -40,10 +41,10 @@
     win.setTimeout(() => { el.classList.add('out'); win.setTimeout(() => el.remove(), 480); }, ms);
     return el;
   }
-  // by: where the one who speaks is on the table, if that is known: then it is the free place nearest to them, with its tail towards them; else the highest
+  // by: where the one who speaks is on the table, if that is known: then it is the free place nearest to them, with its tail towards them (none when somebody else may be in between); else the highest
   function find(where, el, looks, by) {
     const R = where.getBoundingClientRect(), safe = el.offsetTop, gap = 6; if (!R.width || !R.height) return true;
-    const busy = [...where.querySelectorAll('.t-text, .t-count, .t-button, .t-title, .t-space, .t-art, [data-piece], [data-n]' + looks.map(x => ', .' + x).join(''))]
+    const busy = [...where.querySelectorAll('.t-card, .t-text, .t-count, .t-button, .t-title, .t-space, .t-art, [data-piece], [data-n]' + looks.map(x => ', .' + x).join(''))]
       .filter(e => !e.contains(el) && !e.closest('[data-fx]')).map(e => e.getBoundingClientRect()).filter(r => r.width > 1 && r.height > 1 && (r.width < R.width * .98 || r.height < R.height * .5)).map(r => [r.left - R.left - gap, r.top - R.top - gap, r.right - R.left + gap, r.bottom - R.top + gap]);
     for (const wide of [520, 340, 260, 200]) {
       el.style.maxWidth = `min(86%, ${wide}px)`; const w = el.offsetWidth, h = el.offsetHeight + 10, half = w / 2; if (!w) return true;
@@ -52,7 +53,7 @@
         for (let y = safe; y + h <= R.height - safe; y += 6) for (let x = half + 8; x <= R.width - half - 8; x += 12) {
           const far = Math.hypot(Math.max(0, Math.abs(x - px) - half * .6), y + h / 2 - py); if ((!best || far < best.far) && !busy.some(b => b[0] < x + half && b[2] > x - half && b[1] < y + h && b[3] > y)) best = { x, y, far };
         }
-        if (best) { const up = best.y + h / 2 > py; el.classList.toggle('bottom', up); el.style.left = best.x + 'px'; el.style.top = best.y + (up ? 10 : 0) + 'px'; el.style.bottom = 'auto'; el.style.setProperty('--tail', Math.max(18, Math.min(w - 34, px - best.x + half - 8)) + 'px'); return true; }
+        if (best && best.far < Math.max(260, R.height * .4)) { const up = best.y + h / 2 > py; el.classList.toggle('bottom', up); el.classList.toggle('far', best.far > h / 2 + by.height / 2 + 30); el.style.left = best.x + 'px'; el.style.top = best.y + (up ? 10 : 0) + 'px'; el.style.bottom = 'auto'; el.style.setProperty('--tail', Math.max(18, Math.min(w - 34, px - best.x + half - 8)) + 'px'); return true; }
         continue;
       }
       for (let y = safe; y + h <= R.height - safe; y += 6) for (let d = 0; d <= R.width / 2 - half - 8; d += 12) for (const x of d ? [R.width / 2 - d, R.width / 2 + d] : [R.width / 2]) {

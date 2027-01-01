@@ -29,15 +29,26 @@ const GAME_DATA = {
   // An id never changes: it is in people's progress. level: which of the five it is; ai: how well these rivals play (the more of them,
   // the weaker each one may be for the same step up). who: your rivals (people: a line about each, and their picture). The most rivals come in the middle; the last one is a duel of one round, so losing it does not cost a long evening
   campaign: [
-    { id: 'garage', name: 'Pixel', what: 'New to collecting', who: ['Pixel'], icon: '🎮', level: 'casual', ai: { sharp: .15, bold: .55 } },
-    { id: 'pair', name: 'Homer and Freya', what: 'Two sharp pairs of eyes', who: ['Homer', 'Freya'], icon: '🦉', level: 'capable', ai: { sharp: .1, bold: .45 } },
-    { id: 'full-house', name: 'The full house', what: 'Every chair is taken', who: ['Pixel', 'Homer', 'Freya'], icon: '🏛️', level: 'skilled', ai: { sharp: .15, bold: .55 } },
-    { id: 'royals', name: 'Cleo and Ramses', what: 'Money is no object', who: ['Cleo', 'Ramses'], icon: '👑', level: 'expert', ai: { sharp: .35, bold: .75 } },
-    { id: 'curator', name: 'The Curator', what: 'Knows what everything is worth', who: ['The Curator'], icon: '🧐', level: 'master', ai: { sharp: .95, bold: .85 } },
+    { id: 'garage', name: 'Pixel', what: 'New to collecting', who: ['Pixel'], icon: '🎮', level: 'casual', ai: { sharp: .15, bold: .55 }, says: { open: 'Is this where the games are?' } },
+    { id: 'pair', name: 'Homer and Freya', what: 'Two sharp pairs of eyes', who: ['Homer', 'Freya'], icon: '🦉', level: 'capable', ai: { sharp: .1, bold: .45 }, says: { open: 'We’ve read the catalog. Both of us.' } },
+    { id: 'full-house', name: 'The full house', what: 'Every chair is taken', who: ['Pixel', 'Homer', 'Freya'], icon: '🏛️', level: 'skilled', ai: { sharp: .15, bold: .55 }, says: { open: 'Find a chair, if you can.' } },
+    { id: 'royals', name: 'Cleo and Ramses', what: 'Money is no object', who: ['Cleo', 'Ramses'], icon: '👑', level: 'expert', ai: { sharp: .35, bold: .75 }, says: { open: 'We’ll start the bidding high.' } },
+    { id: 'curator', name: 'The Curator', what: 'Knows what everything is worth', who: ['The Curator'], icon: '🧐', level: 'master', ai: { sharp: .95, bold: .85 }, says: { open: 'I know what everything is worth.' } },
   ],
+  talk: .6,          // a treasure worth at least this part of the highest one is worth a word (what they say: `says`, drafts of January 1, 2027, for Patrick to change)
   people: {
-    Pixel: { what: 'New to collecting', icon: '🎮' }, Homer: { what: 'Has a story about every piece', icon: '🦉' }, Freya: { what: 'Came a long way for this', icon: '🪓' },
-    Cleo: { what: 'Money is no object', icon: '👑' }, Ramses: { what: 'Has a pyramid to fill', icon: '🐪' }, 'The Curator': { what: 'Knows what everything is worth', icon: '🧐' },
+    Pixel: { what: 'New to collecting', icon: '🎮',
+      says: { score: ['Ooh! Does it come in a box?', 'One for my shelf!'], yours: 'Nice find!', win: 'High score!', beaten: 'Good game!' } },
+    Homer: { what: 'Has a story about every piece', icon: '🦉',
+      says: { score: ['There’s a story behind this one.', 'Let me tell you about this one.'], yours: 'That one has a story too.', win: 'And that is how I won.', beaten: 'Now you have a story to tell.' } },
+    Freya: { what: 'Came a long way for this', icon: '🪓',
+      says: { score: ['Worth the voyage!', 'Into the boat with it!'], yours: 'I rowed all this way for that!', win: 'My ship is full!', beaten: 'A long row home, then.' } },
+    Cleo: { what: 'Money is no object', icon: '👑',
+      says: { score: ['Wrap it up.', 'Put it with the others.'], yours: 'I have two of those.', win: 'I simply took it all.', beaten: 'Keep it. I’ll buy another.' } },
+    Ramses: { what: 'Has a pyramid to fill', icon: '🐪',
+      says: { score: ['Another for the pyramid.', 'This goes in the big chamber.'], yours: 'My pyramid has a gap now.', win: 'The pyramid is full.', beaten: 'I’ll need a smaller pyramid.' } },
+    'The Curator': { what: 'Knows what everything is worth', icon: '🧐',
+      says: { score: ['A fine addition.', 'Exactly what was missing.'], yours: 'You have an eye for this.', win: 'The museum thanks you.', beaten: 'Your collection beats my museum.' } },
   },
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = GAME_DATA;
