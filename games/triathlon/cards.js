@@ -56,7 +56,7 @@ const TRIATHLON_CARDS = {
     { id: 'rest', name: 'Rest', tier: 1, count: 1, dist: [0, 0, 0], text: 'Gain 1 speed.', fx: [{ do: 'speed', n: 1 }] },
     { id: 'butterfly', name: 'Butterfly', tier: 1, count: 1, dist: [5, 0, 0] },
     { id: 'see-the-finish-line', name: 'See the Finish Line', tier: 1, count: 1, dist: [0, 0, 8] },
-    { id: 'drink-lake-water', name: 'Drink Lake Water', tier: 1, count: 1, dist: [3, 1, 1], text: 'Swim: gain 1 speed.', fx: [{ do: 'speed', n: 1, if: 'swim' }] },          // (he gave no level)
+    { id: 'drink-lake-water', name: 'Drink Lake Water', tier: 1, count: 1, dist: [3, 1, 1], text: 'Swim: gain 1 speed.', fx: [{ do: 'speed', n: 1, if: 'swim' }] },
     { id: 'quick-finish', name: 'Quick Finish', tier: 1, count: 1, dist: [1, 1, 8], text: 'Run: gain 1 fatigue.', fx: [{ do: 'fatigue', n: 1, if: 'run' }] },
     { id: 'quick-start', name: 'Quick Start', tier: 1, count: 1, dist: [4, 1, 1], text: 'Swim: gain 1 fatigue.', fx: [{ do: 'fatigue', n: 1, if: 'swim' }] },
     { id: 'false-start', name: 'False Start', tier: 1, count: 1, dist: [4, 3, 2], text: 'Double this card if it is your first turn of the race.', fx: [{ do: 'double', if: 'first' }] },

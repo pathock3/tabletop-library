@@ -11,13 +11,12 @@ Patrick read all 101 out of the box on January 1, 2027 ("we just sat down one da
 - **From his journal**: the lengths 10/30/20, 15/45/30 and 20/60/40, for Sprint, Olympic and Ironman. "If you've already played 3 or 4 cards this leg": the card itself doesn't count. "Next card you play is double. Clarify that it's next turn." The one race that stands alone is "probably Olympic", and a circuit ends with an Ironman.
 - The journal has many ideas for cards and for other forms of the game (a board, drafting, everybody at once, Triathlon Go). None is built: ask him.
 
-**Settled by Patrick, January 1, 2027**, with the cards in hand: Feeling Good is 1 and 3 speed on the swim, 15 or 2 speed, 12 or 3 speed. Adrenaline is tier 2. Drink Lake Water is 3 and a speed / 1 / 1 ("I think it's an S, not a 5"). Triple Greed also lets you play one more card, or there would be nothing to triple. Two cards were named Speed Boost; "pick which one of the 2 feels more like Speed Boost and it keeps the name": 6/18/12 kept it, 5/15/10 is Pep Talk.
+**Settled by Patrick, January 1, 2027**, with the cards in hand: Feeling Good is 1 and 3 speed on the swim, 15 or 2 speed, 12 or 3 speed. Adrenaline is tier 2. Drink Lake Water is tier 1, 3 and a speed / 1 / 1 ("I think it's an S, not a 5"). Triple Greed also lets you play one more card, or there would be nothing to triple. Two cards were named Speed Boost; "pick which one of the 2 feels more like Speed Boost and it keeps the name": 6/18/12 kept it, 5/15/10 is Pep Talk.
 
 **Circuits** (Patrick, January 1, 2027): "You add an Olympic, then you add a sprint, then you add an Ironman, and you just repeat that depending on how long it is", run from short to long. Three lengths; the rules also name a Half Ironman (×4), but nothing says how long it is, so it is in no circuit.
 
 **To ask Patrick** (built one way, easy to change):
 
-- **Drink Lake Water**: which tier? (In as 1.)
 - **The nine random race cards**: in none of his notes. These (×1 to ×5) are Claude's.
 - **May a speed card be played on top of a deck card?** He wondered whether Triple Greed means that (tokens from this turn's card buy it, and it triples them at once); asked, he was not sure. Kept as the rules say, instead of a deck card: his journal calls speed cards "way overpowered", and has playing them in addition only as an idea.
 
