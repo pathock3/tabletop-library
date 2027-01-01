@@ -137,7 +137,7 @@ const Engine = (() => {
   const anew = (s, loc) => { if (!s.decks[loc].length) { s.decks[loc] = s.discard[loc]; s.discard[loc] = []; } };          // a legendary comes to a place with no draw pile left: the discard pile is the new one, and it is shuffled in
   // a legendary that was nowhere yet comes out at its place. You are told, so the Pokédex learns it (legendsHiding)
   const hide = (s, id) => { const loc = CARDS[id].loc; s.legendSeen = true; (s.legendsHiding = s.legendsHiding || []).push(id); anew(s, loc); s.decks[loc] = shuffle(s, s.decks[loc].concat([id])); };
-  // every Pokémon in the wild caught, and all eight gym leaders beaten: Professor Oak says so, and every legendary that nobody has seen yet comes out (Patrick, January 1, 2027). In the wild is what lies in the places'
+  // every Pokémon in the wild caught, and all eight gym leaders beaten: every legendary that nobody has seen yet appears, all at once. Nobody lets them out: it happens (Patrick, January 1, 2027; `news` in table.js). In the wild is what lies in the places'
   // piles, a spotted legendary too. What a trainer still to beat holds is not, so it holds nothing up, and it stays theirs. Once a game; asked whenever you are back on the map, and when a saved game is opened
   function dexDone(s) {
     if (s.dexDone || s.phase !== 'map' || !D.nodes.every(n => !n.gym || s.done[n.id]) || D.locations.some(l => (s.decks[l.id] || []).length + (s.discard[l.id] || []).length)) return false;

@@ -238,7 +238,7 @@ const PokemonRollTable = (() => {
     // a building: a roof in its own colour, the whole picture, and the name on a plate under it (a wild place is a pile of cards, so the two cannot be mistaken for each other)
     const house = (id, look, colour, picture, words, more, o) => tile(id, 'bld ' + look, K.SPOT[id] || K.at(node(id)), [BW, BH], [draw('roof', [colour, /visitor/.test(look)], 'roof'), box('bpic', picture), box('bname', words), /next/.test(look) ? box('bnow') : null, more], o);
     const lock = n => box('lktag', '🔒 ' + shut(g, n)), info = (n, label) => (menu ? box('eye', 'i') : eye(n.id, label));
-    const wild = menu ? [] : E.wildLegends(g), pins = loc => wild.filter(id => C[id].loc === loc && placeKnown(id)).map(id => legPin(g, id, true));
+    const wild = menu || ((g.notes || [])[0] || '').startsWith('dexdone:') ? [] : E.wildLegends(g), pins = loc => wild.filter(id => C[id].loc === loc && placeKnown(id)).map(id => legPin(g, id, true));
     const tiles = all.concat(guests).map(n => {
       if (n.kind === 'visitor') return house(n.id, 'visitor next', '#3949ab', A.hasScene(n.art) ? draw('portrait', n.art) : pic(who(n.art)), n.name, box('vbang', '!'), menu ? {} : { open: 'eye', arg: { id: n.id } });          // (a touch says who it is and asks, so nothing else has to)
       const open = E.unlocked(g, n), done = n.kind !== 'loc' && g.done[n.id];
@@ -982,12 +982,17 @@ const PokemonRollTable = (() => {
     const n = g.notes[0]; if (!n || t.comes || t.v.show != null || g.phase !== 'map') return null; const seen = { run: t => t.play({ move: 'clearnote' }) }, page = (banner, picture, words, go) => box('sheet', [box('banner', banner), picture, words, btn(go, 'btn big', seen)], Object.assign({ key: 'news', self: true }, seen));
     if (n.startsWith('visitor:')) { const d = D.specials.defs[n.slice(8)]; return d ? page(d.name + ' is here!', pic(who(d.art), 'pix s224'), box('newsline', d.say || ''), `Go see ${d.name}!`) : null; }
     if (n === 'rivals') return debut(t, node(g.final || 'F2'), seen);
-    // the wild is caught and the gyms are beaten (dexDone in rules.js). The words are Claude's
+    // the wild is caught and the gyms are beaten (dexDone in rules.js): Oak is proud of you, and then something happens that nobody did, he least of all (Patrick, January 1, 2027: "it shouldn't be that Oak releases the
+    // legendaries. It should be like, wow, this like crazy event appears to be occurring where all these legendaries have appeared"). The words are Claude's
     if (n.startsWith('dexdone:')) {
-      const out = n.slice(8).split(',').filter(id => C[id]), at = id => D.locations.find(l => l.id === C[id].loc).name;
-      return box('sheet dexout', [box('banner', 'Your new Pokédex is complete!'), box('dotop', [pic(who('OAK'), 'pix'), box('newsline', [box('words', '“Incredible! You caught every Pokémon in the wild, and no gym leader could stop you.”'), box('words', out.length ? `“And look: ${out.length > 1 ? 'the last legendaries have' : 'the last legendary has'} come out of hiding!”` : '“Even the legendaries! There is nothing left out there.”')])]),
-        out.length ? box('homes', out.map(id => box('homeat leg', [box('homep', at(id)), box('homec', box('homem', pic(mon(id, (g.sh || {})[id]), 'pix'))), box('homep', C[id].name)], { key: 'do' + id, style: { background: A.deckColours(C[id].loc)[0] } }))) : null,
-        btn(!out.length ? 'Thank you, Professor!' : out.length > 1 ? 'Go find them!' : 'Go find it!', 'btn big', seen)], Object.assign({ key: 'news', self: true }, seen));
+      const out = n.slice(8).split(',').filter(id => C[id]), many = out.length > 1, at = id => D.locations.find(l => l.id === C[id].loc).name, proud = '“Incredible! You caught every Pokémon in the wild, and no gym leader could stop you.”';
+      const oak = (...words) => box('dotop', [pic(who('OAK'), 'pix'), box('newsline', words.map(w => box('words', w)))]);
+      if (!out.length) return box('sheet dexout', [box('banner', 'Your new Pokédex is complete!'), oak(proud, '“Even the legendaries! There is nothing left out there.”'), btn('Thank you, Professor!', 'btn big', seen)], Object.assign({ key: 'news', self: true }, seen));
+      if (!t.v.storm) { const on = { run: t => { t.v.storm = true; t.sound('looms'); } }; return box('sheet dexout rumble', [box('banner', 'Your new Pokédex is complete!'), oak(proud, '“Wait… do you feel that? The ground is shaking!”'), btn('What’s happening?!', 'btn big', on)], Object.assign({ key: 'news', self: true }, on)); }
+      const go = { run: t => { t.v.storm = false; t.play({ move: 'clearnote' }); } };
+      return box('debut lit storm', [box('dbrays'), box('dbflash', null, { key: 'dbflash' }), box('dexout', [box('banner', many ? 'Legendary Pokémon are appearing everywhere!' : 'A legendary Pokémon has appeared!'), oak(many ? 'All the legendaries left in the wild have come out, all at once!' : 'The last legendary in the wild has come out!', '“In all my years I have never seen anything like it!”'),
+        box('homes', out.map((id, i) => box('homeat leg', [box('homep', at(id)), box('homec', box('homem', pic(mon(id, (g.sh || {})[id]), 'pix'))), box('homep', C[id].name)], { key: 'do' + id, style: { background: A.deckColours(C[id].loc)[0], animationDelay: 350 + i * 170 + 'ms, 0s' } }))),
+        btn(many ? 'Go find them!' : 'Go find it!', 'btn big', go)])], { key: 'storm' });
     }
     if (!n.startsWith('legend:')) return null; const c = C[n.slice(7)];
     return page('A legendary was spotted!', pic(mon(n.slice(7), 0), 'pix s224'), box('newsline', c.name + ' is hiding at ' + D.locations.find(l => l.id === c.loc).name), 'Go find it!');
@@ -1006,7 +1011,7 @@ const PokemonRollTable = (() => {
     roll: 'Now tap anywhere to roll the dice for the next round.',
     end: 'Win by knocking out every card on their side. A round is played from left to right, and a card at 0 health is out when the round ends.',
   };
-  const vars = () => ({ read: false, sel: null, psel: null, die: null, msel: null, recast: null, returning: false, slide: null, tweak: null, fame: null, famePage: 0, gsw: null, swap: null, picked: null, sure: null, noAuto: false, play: null, take: null, n: 0, due: 'start', thrown: null, show: null, near: false, debut: 0 });
+  const vars = () => ({ read: false, sel: null, psel: null, die: null, msel: null, recast: null, returning: false, slide: null, tweak: null, fame: null, famePage: 0, gsw: null, swap: null, picked: null, sure: null, noAuto: false, play: null, take: null, n: 0, due: 'start', thrown: null, show: null, near: false, debut: 0, storm: false });
   const theirs = b => !!b && ((b.stage === 'place' && b.pl && b.pl.side === 1) || (b.stage === 'match' && b.mt && b.mt.side === 1));
   // a lone card with a lone spot goes down by itself (unless you took it back, or it is weak to what it would face); with several spots it is already picked
   function lone(t, b) { if (!b || b.stage !== 'place' || !b.pl || b.pl.side !== 0 || b.pl.optional || t.v.noAuto) return null; const h = E.handOf(b, 0); if (h.length !== 1) return null; const k = handId(h[0]), s = E.slotsFor(b, 0); return { k, spot: s.length === 1 && !(s[0].join != null && weakTo(b, h[0].id, s[0].join)) ? s[0] : null }; }
