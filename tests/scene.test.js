@@ -441,3 +441,9 @@ test('two people at one iPad: Play again and New game in either half start the g
     assert.equal(g().cfg.secs, 90); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
+
+test('table layouts: a room that fills the screen: its size in its own pixels, things where it says, a plate and a touch (t.room)', () => {
+  const { TL } = world(), R = TL.scene.room, u = R.size(820, 1180); assert.equal(u.unit, 6); assert.equal(u.w, 137); assert.equal(u.h, 197); assert.ok(u.w * u.unit >= 820 && u.h * u.unit >= 1180, 'nothing of the screen is left over'); assert.equal(R.size(820, 1180, 400).unit, 2); assert.equal(R.size(50, 50).unit, 1);
+  const go = () => {}, r = R.draw({ W: 820, H: 1180, game: { id: 'x' } }, { name: 'a', key: 'k', paint() {}, things: q => [{ at: [10, 20, 30, 5], look: 'vase', plate: 'A vase', run: go }, null, { at: [q.w - 1, 0, 1, 1], is: 'button', text: 'Out' }], kids: ['sign'] });
+  const [vase, out] = r.kids.filter(k => k && k.style && /t-thing/.test(k.look)); assert.equal(vase.look, 't-thing vase'); assert.equal(vase.style.left + vase.style.top + vase.style.width + vase.style.height, '60px120px180px30px'); assert.equal(vase.run, go); assert.equal(vase.kids[0].kids, 'A vase'); assert.equal(vase.at, undefined); assert.equal(out.is, 'button'); assert.equal(out.kids.length, 0); assert.equal(r.kids.at(-1), 'sign');
+});

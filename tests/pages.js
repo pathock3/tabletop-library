@@ -16,7 +16,7 @@ function world(id, saved) {
   const S = class extends Storage {}, box = { console, setTimeout, clearTimeout, setInterval, clearInterval, Storage: S, localStorage: new S(saved), Math, Date, JSON };
   box.window = box; const ctx = vm.createContext(box);
   const run = f => vm.runInContext(read(f), ctx, { filename: f });
-  for (const f of ENGINE.filter(f => f !== 'testing').concat('sound', 'camera', 'motion', 'say', 'pixels', 'mat', 'scene', 'scene-map', 'scene-sides', 'scene-cards', 'scene-house', 'scene-loose', 'scene-film', 'scene-pile', 'scene-dice', 'scene-win', 'full', 'scene-drawn', 'scene-measure', 'lang')) { if (f === 'net') { run('engine/saves.js'); run('engine/settings.js'); } run('engine/' + f + '.js'); }
+  for (const f of ENGINE.filter(f => f !== 'testing').concat('sound', 'camera', 'motion', 'say', 'pixels', 'mat', 'scene', 'scene-map', 'scene-sides', 'scene-cards', 'scene-house', 'scene-loose', 'scene-film', 'scene-pile', 'scene-room', 'scene-dice', 'scene-win', 'full', 'scene-drawn', 'scene-measure', 'lang')) { if (f === 'net') { run('engine/saves.js'); run('engine/settings.js'); } run('engine/' + f + '.js'); }
   if (!id) return { TL: box.TL, box };
   const html = read(`games/${id}/index.html`), base = `games/${id}/`;
   for (const m of html.matchAll(/<script type="(?:text\/csv|application\/json)" id="([\w-]+)" src="([^"]+)"/g)) (box.SHEETS = box.SHEETS || {})[m[1]] = read(path.join(base, m[2]));

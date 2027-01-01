@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Jan 1):** a new Hall of Fame, a room like the one behind the Champion in Red and Blue. Become Champion and Professor Oak walks you in, your Poké Balls drop into the machine, and each Pokémon on your team has its moment. Tap the machine for your wins, each with its own number, the badge case for your fewest turns, and the statue for your most faithful Pokémon. Every earlier win is in it.
 - **Pokémon Roll! (Patrick, Dec 31):** the i of a place on the map marks the cards you have caught before, in any game, with the same small Poké Ball as where you choose which Pokémon to catch.
 - **Pokémon Roll! (Patrick, Dec 31):** in the Pokédex, switching a card between shiny and normal no longer starts its animation over. It carries on, in the other colors.
 - **Pokémon Roll! (Patrick, Dec 31), a rule change:** a spotted legendary is now shuffled into the cards left in its place's draw pile only, not in with the discard pile too. You meet it sooner.

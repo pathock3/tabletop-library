@@ -7,7 +7,7 @@ const { golden } = require('../../../tests/golden');
 const { page, skip, later, tap, button } = require('../../../tests/pages');
 
 const TL = loadToolkit();
-for (const f of ['data', 'rules', 'bots', 'pieces', 'kanto', 'places', 'art', 'theme', 'table', 'game']) vm.runInThisContext(read(`games/pokemon-roll/${f}.js`), { filename: `games/pokemon-roll/${f}.js` });
+for (const f of ['data', 'rules', 'bots', 'pieces', 'kanto', 'places', 'fame', 'art', 'theme', 'table', 'game']) vm.runInThisContext(read(`games/pokemon-roll/${f}.js`), { filename: `games/pokemon-roll/${f}.js` });
 const L = vm.runInThisContext('({ GAME_DATA, Engine, Bots, PokemonRollGame, PokemonRollPieces })');
 const { PokemonRollGame: G, GAME_DATA: D } = L;
 
@@ -492,8 +492,8 @@ test('the Pokédex: it comes up, opens and you go into its screen; a touch takes
     tap(p, button(p, /^Pokédex$/)); assert.ok($('.t-film.high .pdex .pdlid') && $('.dexbox'), 'the film, over the Pokédex itself');
     tap(p, $('.dexbox')); assert.ok(!$('.t-film') && $('.dexbox'));
     tap(p, p.d.querySelector('.t-shade .sheet')); assert.ok($('.t-film .pdex'), 'a touch beside it shuts it'); await later(900); assert.ok(!$('.dexbox') && !$('.t-film'));
-    tap(p, button(p, /^Hall of Fame/)); assert.ok($('.t-film .t-doorway .t-leaf.l') && $('.hall'), 'through its doors'); tap(p, $('.hall')); assert.ok(!$('.t-film') && p.d.querySelectorAll('.pod').length === 3 && $('.hframe'));
-    tap(p, button(p, /^Done/)); await later(900); assert.ok(!$('.hall') && !$('.t-film'), 'and out again');
+    tap(p, button(p, /^Hall of Fame/)); assert.ok($('.t-film .t-doorway .t-leaf.l') && $('.hall'), 'through its doors'); tap(p, $('.hall')); assert.ok(!$('.t-film') && $('.hall [data-key="hmachine"]') && $('[data-key="hcase"]') && $('[data-key="hstatue"]')); assert.match($('.hall').textContent, /No wins yet/); assert.ok(!$('.hflame'), 'no flame before the first win');
+    tap(p, button(p, /^Leave/)); await later(900); assert.ok(!$('.hall') && !$('.t-film'), 'and out again');
     tap(p, button(p, /^New game/)); const all = p.d.querySelectorAll('.aiblurb > *'), on = () => [...all].filter(e => !e.classList.contains('t-not')); assert.equal(all.length, 3, 'every level keeps its place'); assert.equal(on().length, 1); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
@@ -559,4 +559,28 @@ test('a round is heard beat by beat as it is played, and nothing before it lands
     const hits = () => heard.filter(n => ['hit', 'bighit', 'shield', 'mend', 'miss'].includes(n)).length, go = '.rail.rgo'; assert.ok(await until(() => p.$(go))); tap(p, p.$(go)); assert.equal(hits(), 0, 'not as the button is touched');
     assert.ok(await until(hits, 9000), 'the first beat is heard: ' + heard); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
+});
+
+test('the Hall of Fame: every win keeps its number, and what they tell together', () => {
+  const H = vm.runInThisContext('PokemonRollHall'), C = L.Engine.CARDS, D = L.GAME_DATA, [a, b, c] = Object.values(C).filter(x => x.loc && x.level > 3).filter((x, i, l) => l.findIndex(y => y.dex === x.dex) === i).map(x => x.id);
+  const F = H.facts([{ t: 30, turns: 40, ai: 'normal', team: [{ id: '6.6', sh: 0 }, { id: a, sh: 0 }] }, { t: 10, turns: 50, ai: 'normal', starter: 'squirtle', team: [{ id: a, sh: 1 }, { id: 'gone', sh: 0 }] }, { t: 20, turns: 45, ai: 'hard', starter: 'charmander', team: [{ id: a, sh: 0 }, { id: a, sh: 0 }, { id: b, sh: 0 }] }], C, D.starters);
+  assert.equal(F.list.map(r => r.no + ':' + r.turns).join(' '), '1:50 2:45 3:40', 'the oldest is No. 1'); assert.equal(F.list[0].team.length, 1, 'a card that is no more'); assert.equal(F.fastest.normal.no, 3); assert.equal(F.fastest.master.no, 2, 'a level under its old name'); assert.equal(F.fastest.easy, undefined);
+  assert.equal(F.loyal[0].id, a); assert.equal(F.loyal[0].n, 3, 'twice on one team is one win'); assert.equal(F.starters.charmander, 2, 'an old win without its starter: seen in the team'); assert.equal(F.starters.squirtle, 1); assert.equal(F.starters.pikachu, 0); assert.ok(F.won.has(C[b].dex) && !F.won.has(C[c].dex)); assert.equal(H.facts(null, C, D.starters).list.length, 0);
+  for (const [w, h] of [[137, 197], [134, 292], [197, 137], [292, 134], [288, 158]]) { const L = H.plan({ w, h }), all = [L.machine, L.badges, L.statue, ...L.torches]; for (const [x, y, l, m] of all) assert.ok(x >= 0 && y >= 0 && x + l <= w && y + m <= h, `${w} x ${h}: everything stands in the room`); all.forEach((p, i) => all.slice(i + 1).forEach(q => assert.ok(p[0] + p[2] <= q[0] || q[0] + q[2] <= p[0] || p[1] + p[3] <= q[1] || q[1] + q[3] <= p[1], `${w} x ${h}: nothing stands in something else`))); }
+});
+
+test('the Hall of Fame on the page: the machine turns its wins over, and becoming Champion goes through it to the last picture', { skip }, async () => {
+  const p = await page('pokemon-roll', { 'tl2-pokemon-roll-look-hof': JSON.stringify([[50, 'normal'], [41, 'easy'], [60, 'normal']].map(([turns, ai], i) => ({ t: 1000 + i, turns, size: 'short', ai, starter: 'charmander', team: [{ id: '6.6', sh: 0 }] }))), 'tl2-pokemon-roll-look-scores': '{"short":{"B1":5,"game":41}}' }), $ = q => p.d.querySelector(q), no = () => $('.hpcno').textContent, by = k => $(`[data-key="${k}"]`);
+  try {
+    tap(p, button(p, /^Hall of Fame/)); tap(p, $('.hall')); assert.ok($('.hflame')); assert.match($('.hall').textContent, /3 wins.*Badges 1\/8.*Charizard/);
+    tap(p, by('hmachine')); tap(p, $('.hofpage')); assert.match(no(), /No\. 3$/, 'the newest first'); tap(p, by('hnext')); assert.match(no(), /No\. 2$/); tap(p, by('by-fast')); assert.match(no(), /No\. 2$/); tap(p, by('hnext')); assert.match(no(), /No\. 1$/); tap(p, by('best-easy')); assert.match(no(), /No\. 2$/); assert.ok(by('best-master').disabled);
+    tap(p, by('hofback')); assert.ok($('.hall') && !$('.hofpage'), 'the room is still there'); tap(p, by('hcase')); tap(p, $('.hofpage')); assert.equal(p.d.querySelectorAll('.hbadge').length, 8); assert.equal(p.d.querySelectorAll('.hbadge.got').length, 1); tap(p, by('hofback')); tap(p, by('hstatue')); tap(p, $('.hofpage')); assert.match($('.hofpage').textContent, /There for all 3 of your wins/); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+  // the last battle is won: his words, then the hall, and a tap at a time to the last picture
+  const won = TL.apply(G, TL.newGame(G, { seed: 5 }), 0, { move: 'act', args: { a: { t: 'start', starter: 'charmander', ai: 'normal' } } }).state || TL.newGame(G, { seed: 5 }), g = won.g; Object.assign(g, { phase: 'won', starter: 'charmander', turn: 33, res: { win: true, node: 'F1', kind: 'boss', wild: [], cleared: [], team: [{ id: '6.6', sh: 0 }, { id: '25.3', sh: 1 }] } }); g.done.F1 = true; g.final = 'F1'; g.bossTurns.F1 = 33;
+  const q = await onPage(0, won), $q = x => q.d.querySelector(x); try {
+    assert.ok($q('.leadtalk'), 'the last opponent has his say'); tap(q, button(q, /^Hall of Fame/)); await later(80); tap(q, q.d.body.querySelector('.hceremony')); await later(60); assert.ok($q('.at-door') || $q('.at-balls'));
+    for (let k = 0; k < 9 && !$q('.hphoto'); k++) { tap(q, $q('.hceremony')); await later(60); } assert.ok($q('.hphoto'), 'the last picture'); assert.match($q('.hphoto').textContent, /No\. 1.*33 turns.*Charizard.*Pikachu/); assert.equal(JSON.parse(q.w.localStorage.getItem('tl2-pokemon-roll-look-hof')).length, 1, 'written down once');
+    tap(q, button(q, /^Keep playing/)); await later(1200); assert.ok($q('.place'), 'back on the map'); assert.deepEqual(q.errors, []);
+  } finally { q.close(); }
 });

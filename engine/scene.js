@@ -77,6 +77,7 @@
      t.at(key)  where a part or a piece stood when the table was last drawn: { x, y, w, h }, its middle and its size
      t.film(name, …)  a short film above the table, t.filming, t.into: going into a little screen, t.doors: through a double door into a room (scene-film.js)
      t.fromPile(name, …)  t.lent(name)  a small pile on the table whose cards fly out, lie side by side, big, and fly back into it (scene-pile.js)
+     t.room({ … })  a room painted in pixels that fills the screen, with things in it to touch (scene-room.js)
      t.tell()  every number that is counting up (t.count) is there at once      t.hold(on)  the next computer player waits for a tap      t.hurry()  it plays its turn out at once
      t.keep(name, fallback)  t.save(name, value)            something this game remembers on the device
      t.measure(key, inside)  t.ruler(look)  t.flicked(key)   sizes that follow from the page itself, and drawings that flick (scene-measure.js)
@@ -164,7 +165,7 @@
   // pictures: a drawing of the game's (game.table.art), or a picture's address
   const crops = new Map();          // (what a cropped drawing came down to, once measured on the page)
   part('art', (p, c) => {
-    const k = p.crop && [c.t.game.id, p.name, JSON.stringify(p.args), p.crop].join(' '), box = k && crops.get(k), svg = p.src ? `<img alt="" src="${esc(p.src)}">` : c.art(p.name, p.flick && c.flick ? c.flick(p) : p.args);
+    const k = p.crop && [c.t.game.id, p.name, JSON.stringify(p.args), p.crop].join(' '), box = k && crops.get(k), svg = p.src !== undefined && p.src !== null ? `<img alt="" src="${esc(p.src)}">` : c.art(p.name, p.flick && c.flick ? c.flick(p) : p.args);
     return { tag: c.map ? 'g' : 'span', attr: ' aria-hidden="true"' + (k && !box ? ` data-crop="${esc(k)}"` : ''), inner: box ? svg.replace(/viewBox="[^"]*"/, `viewBox="${box}"`) : svg };
   }, (name, args, o) => Object.assign({ name, args: args === undefined ? [] : [].concat(args) }, typeof o === 'string' ? { look: o } : o));
   // buttons
@@ -354,7 +355,7 @@
      TL.scene.create(element, { game, onPlay, onMenu, … , front, resolve }) -> { render(frame), destroy(), el, … } */
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
-    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.pile ? TL.scene.pile.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
+    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.pile ? TL.scene.pile.css : '') + (TL.scene.room ? TL.scene.room.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = pageOf(S.css) + scoped(S.css) + TOUCH; doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
@@ -378,7 +379,7 @@
       open(name, arg, over) { sheet = { name, arg, under: over ? sheet : null }; redraw(); }, close() { sheet = (sheet && sheet.under) || null; redraw(); },
       toast(text, ms) { toast = text; toastOn = null; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || S.toast || 1500); },
       lay: TL.scene.loose && TL.scene.loose.lay, within: (name, e, margin) => TL.scene.loose.within(loose, name, e, margin),
-      hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, into: (...a) => TL.scene.film.into(...a), from: (...a) => TL.scene.film.from(...a), doors: x => TL.scene.film.doors(t, x), fromPile: (name, x) => TL.scene.pile.fromPile(t, name, x), lent: name => TL.scene.pile.lent(t, name), tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
+      hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, into: (...a) => TL.scene.film.into(...a), from: (...a) => TL.scene.film.from(...a), doors: x => TL.scene.film.doors(t, x), room: x => TL.scene.room.draw(t, x), fromPile: (name, x) => TL.scene.pile.fromPile(t, name, x), lent: name => TL.scene.pile.lent(t, name), tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
       unpick() { picks = {}; redraw(); },
       copy(text) { try { if (root.navigator.clipboard) { root.navigator.clipboard.writeText(text).catch(() => {}); return true; } } catch (e) { /* the old way */ }
         const a = doc.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; doc.body.appendChild(a); a.select(); let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { /* not here */ } a.remove(); return ok; },

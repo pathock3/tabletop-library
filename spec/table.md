@@ -2,7 +2,7 @@
 
 What a game gets on screen without drawing anything. New games use it. Files: `engine/tabletop.js` (the table), `engine/shell.js` (the page around it), `engine/app.js` (`TL.run`, which joins them).
 
-Contents: moves as touch · the table · the new-game screen, menu and tips · computer players · sound · sheets · words · the example.
+Contents: moves as touch · the table · the new-game screen, menu and tips · computer players · sound · sheets · words · a room to walk into · the example.
 
 ## Moves as touch
 
@@ -36,6 +36,10 @@ A move with no hint can't be made on the table, so test that every legal move ha
 - **Tokens** show from `view.tokens`, looks in `game.tokens`. **Tracks** can carry notes and a legend. **Scoreboards**: `TL.scoring.summary`. **Cards shown to someone**: `TL.cards.show`. **Effects**: `fxFor`.
 - **Sharing one iPad**: a pass-the-iPad screen comes up between people when something is hidden (`hidden: false` says nothing is). Two to four people can also each take a side of the screen (`faceToFace`).
 - **Access**: every touchable thing is a named button for VoiceOver and a keyboard, seats have a shape as well as a colour.
+
+## A room to walk into
+
+`t.room({ name, paint, things })` (`engine/scene-room.js`) is a place instead of a pop-up: painted in pixels for the very screen it is on, upright or sideways, with things standing in it. A thing is a part at a place in the room's own pixels, and may have a brass plate (`plate`) and a touch. Go in and out through `t.doors`; a pop-up can come out of a thing with `t.into` from where it stands. Pokémon Roll!'s Hall of Fame is one.
 
 ## The new-game screen, the menu and tips
 
