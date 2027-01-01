@@ -105,3 +105,15 @@ test('everybody who ties for second gets the payout for second, on every Invite 
   }
   assert.ok(checked.length >= 18, checked.length + ' Invites have a second place');
 });
+
+// Of an attribute written twice a browser keeps the first, so a drawing's own colour or width was lost behind the usual dark line (until December 31, 2026).
+test('no drawing sets an attribute twice, and a shape keeps the line it asks for', () => {
+  const { A, S } = vm.runInThisContext('({ A: Art, S: SHEET })'), twice = svg => (svg.match(/<\w+ [^>]*>/g) || []).filter(tag => { const names = [...tag.matchAll(/\s([\w-]+)="/g)].map(m => m[1]); return new Set(names).size < names.length; });
+  S.cards.forEach((c, i) => assert.deepEqual(twice(A.card(i)), [], c.name));
+  assert.deepEqual(twice(A.figure({})), [], 'the figure');
+  const { path, rect, circ, ell, INK } = A.helpers;
+  for (const draw of [o => path('M0 0', 'none', o), o => rect(0, 0, 1, 1, 'none', 0, o), o => circ(0, 0, 1, 'none', o), o => ell(0, 0, 1, 1, 'none', o)]) {
+    assert.ok(draw().includes(`stroke="${INK}" stroke-width="3"`)); assert.match(draw('stroke="#fff"'), /stroke-width="3".* stroke="#fff"/); assert.ok(draw('stroke-width="12"').includes(`stroke="${INK}"`));
+    assert.deepEqual(twice(draw('stroke="#fff" stroke-width="12"')), []);
+  }
+});
