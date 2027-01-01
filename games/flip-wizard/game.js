@@ -9,15 +9,15 @@ const FlipWizardGame = (() => {
     id: 'flip-wizard', version: 1, title: D.title, tagline: 'Memorise your spells. Flip them fast. Outwit the other wizard.', credits: 'A game by Robert Warmka & Patrick Blim-Hockberger',
     seats: { min: 2, max: 2, colours: ['Purple', 'White'] },
     components: P.components, faces: P.faces, layout: P.layout, theme: 'night', reload: 'table', atOnce: true, undoRow: false,
-    variants: [{ id: 'arrows', label: 'Arrows', note: 'Each symbol comes with an arrow: flip row by row or column by column the way it points, and never go back' }],
+    variants: [{ id: 'arrows', label: 'Arrows', note: 'The four symbols come in a set order, each with an arrow: flip row by row or column by column the way it points, and never go back' }],
     table: FlipWizardTable,
-    help: 'Memorise your 25 cards before the time is up. Then flip as many of each symbol as you can. A wrong card ends that symbol.\n\nSwords are stopped by shields, fireballs by force fields. What is left over does the damage.',
+    help: 'Memorise your 25 cards before the time is up. Then flip: the first card says which symbol to match. A card with another symbol counts too, and is the one to match from then on. A card of a symbol you already left ends your round.\n\nSwords are stopped by shields, fireballs by force fields. What is left over does the damage.',
     setup: o => E.setup(o),
     ...TL.campaign.ladder(D.campaign, s => (E.winner(s) < 0 ? [] : [E.winner(s)])),
     moves: { ready: run((s, m, c) => E.ready(s, c.seat)), time: run(s => E.time(s)), flip: run((s, m, c) => { const r = E.flip(s, m.i, c.seat); return r; }), done: run((s, m, c) => E.done(s, c.seat)) },
     legalMoves(s, seat) {
       if (s.phase === 'over') return []; if (s.phase !== 'flip') return s.ready[seat] ? [] : [{ move: 'ready', ui: { tap: 'ready' } }]; if (s.done[seat]) return [];
-      const out = [{ move: 'done', ui: { tap: 'done' } }], a = s.pairs[s.k].arrow, N = E.size(s); for (let i = 0; i < N * N; i++) if (!s.up[seat][i] && (!a || E.lineOf(i, a, N) >= s.line[seat])) out.push({ move: 'flip', args: { i }, ui: { tap: 'c-' + i } }); return out;
+      const out = [{ move: 'done', ui: { tap: 'done' } }], a = E.ordered(s) ? s.pairs[s.k].arrow : null, N = E.size(s); for (let i = 0; i < N * N; i++) if (!s.up[seat][i] && (!a || E.lineOf(i, a, N) >= s.line[seat])) out.push({ move: 'flip', args: { i }, ui: { tap: 'c-' + i } }); return out;
     },
     // a friend online takes the computer's place (or leaves it again): what the computer was ready for, a person may not be
     handOver(s, seat, person) { s.bots[seat] = !person; if (person && s.phase !== 'flip') s.ready[seat] = false; },

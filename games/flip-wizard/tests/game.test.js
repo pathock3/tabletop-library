@@ -16,7 +16,7 @@ const start = (options = {}) => TL.newGame(G, { seats: 2, seed: 4, players: peop
 const dealt = o => does(does(start(o), 0, 'ready'), 1, 'ready');
 // a grid made for a test: rows of letters (s w f p), and the pairs in this order
 const L = { w: 'sword', W: 'sword2', b: 'fireball', B: 'fireball2', s: 'shield', S: 'shield2', f: 'force', F: 'force2' };
-function lay(rows0, rows1, pairs, o) { const s = does(does(dealt(o), 0, 'ready'), 1, 'ready'), n = {}; s.grid = [rows0, rows1].map(r => [...r.join('')].map(c => L[c] + '#' + (n[c] = (n[c] || 0) + 1))); s.pairs = pairs.map(([symbol, arrow]) => (o && o.arrows ? { symbol, arrow } : { symbol })); return s; }
+function lay(rows0, rows1, pairs, o) { const s = does(does(dealt(o), 0, 'ready'), 1, 'ready'), n = {}; s.grid = [rows0, rows1].map(r => [...r.join('')].map(c => L[c] + '#' + (n[c] = (n[c] || 0) + 1))); if (o && o.arrows) s.pairs = pairs.map(([symbol, arrow]) => ({ symbol, arrow })); return s; }
 const plain = ['wwwww', 'bbbbb', 'sssss', 'fffff', 'wbsfw'], way = [['sword', 'right'], ['fireball', 'down'], ['shield', 'left'], ['force', 'up']];
 const pass = s => { for (const i of [0, 1]) if (s.phase === 'flip' && !s.done[i]) s = does(s, i, 'done'); return s; };
 
@@ -25,10 +25,16 @@ test('rule: when both are ready, 25 of the 42 are dealt to each; the time, or bo
   let s = start(); s = does(s, 1, 'ready'); assert.equal(s.phase, 'ready'); no(s, 1, 'ready', {}, /waiting/); s = does(s, 0, 'ready'); assert.equal(s.phase, 'memorise'); assert.deepEqual(s.grid.map(g => g.length), [25, 25]);
   assert.equal(does(s, 0, 'time').phase, 'flip'); no(s, 0, 'flip', { i: 0 }, /not now/); s = does(does(s, 0, 'ready'), 1, 'ready'); assert.equal(s.phase, 'flip'); no(s, 0, 'time', {}, /not now/);
 });
-test('rule: four symbols a round, each once, in any order over the grid; a wrong card stops you', () => {
-  const q = dealt(); assert.deepEqual(q.pairs.map(p => p.symbol).sort(), ['fireball', 'force', 'shield', 'sword']); assert.ok(q.pairs.every(p => !p.arrow)); assert.equal(q.cfg.arrows, false);
-  let s = lay(plain, plain, way); s = does(s, 0, 'flip', { i: 4 }); s = does(s, 0, 'flip', { i: 20 }); s = does(s, 0, 'flip', { i: 0 }); assert.deepEqual(Object.keys(s.up[0]), ['0', '4', '20']); assert.equal(G.legalMoves(s, 0).length, 1 + 22);
-  s = does(s, 0, 'flip', { i: 6 }); assert.ok(s.done[0]); no(s, 0, 'flip', { i: 2 }, /done/);
+test('rule: the first card says what to match; another symbol counts and is the next to match; a symbol that is over ends your round', () => {
+  const q = dealt(); assert.deepEqual(q.pairs, []); assert.equal(q.cfg.arrows, false);
+  let s = does(lay(plain, plain), 0, 'flip', { i: 4 }); assert.deepEqual(s.type, ['sword', null]); s = does(s, 0, 'flip', { i: 0 }); s = does(s, 0, 'flip', { i: 6 });          // swords, then a fireball
+  assert.deepEqual(s.type, ['fireball', null]); assert.deepEqual(s.shut, [['sword'], []]); assert.deepEqual(Object.keys(s.up[0]), ['0', '4', '6']); assert.ok(!s.done[0]); assert.equal(G.legalMoves(s, 0).length, 1 + 22);
+  s = does(s, 0, 'flip', { i: 1 }); assert.ok(s.done[0]); assert.equal(s.wrong[0], 1); assert.ok(!s.up[0][1]); no(s, 0, 'flip', { i: 7 }, /done/); assert.equal(s.phase, 'flip', 'the other one goes on');
+  for (const i of [10, 15, 0, 5]) s = does(s, 1, 'flip', { i }); assert.deepEqual(s.shut[1], ['shield', 'force', 'sword']); s = does(s, 1, 'done'); assert.equal(s.phase, 'battle'); assert.deepEqual(s.report.had.map(h => h.sword), [2, 1]);
+});
+test('a round begun when the symbols still came in order is finished that way, and the next one is not', () => {
+  let s = lay(plain, plain); s.pairs = way.map(([symbol]) => ({ symbol })); delete s.type; delete s.shut; s = does(s, 0, 'flip', { i: 5 }); assert.ok(s.done[0]); assert.ok(TL.bots.choose(G, s, 1, 'easy', TL.random({ rng: 1 })));
+  s = does(s, 1, 'done'); assert.equal(s.k, 1); for (let k = 0; k < 3; k++) s = pass(s); s = does(does(s, 0, 'ready'), 1, 'ready'); assert.deepEqual(s.pairs, []); assert.deepEqual(s.type, [null, null]);
 });
 test('variant arrows: four pairs a round, each symbol and each arrow once, not shown until the cards are down', () => { const s = dealt({ arrows: true }); assert.deepEqual(G.viewFor(s, 0).pairs, []); assert.equal(G.viewFor(does(s, 0, 'time'), 0).pairs.length, 4); assert.equal(new Set(s.pairs.map(p => p.symbol)).size, 4); assert.equal(new Set(s.pairs.map(p => p.arrow)).size, 4); });
 test('variant arrows: along the arrow and never back; a wrong card stops you, and turns down again', () => {
@@ -38,7 +44,7 @@ test('variant arrows: along the arrow and never back; a wrong card stops you, an
   assert.deepEqual(['right', 'left', 'down', 'up'].map(a => E.lineOf(7, a)), [2, 2, 1, 3]);
 });
 test('rule: the battle: swords against shields, fireballs against force fields, shields left over hurt, force fields left over heal 2 each, doubles count as two', () => {
-  let s = lay(['Wwwww', 'bbbbb', 'sssss', 'fffff', 'wbsfw'], plain, way);
+  let s = lay(['Wwwww', 'bbbbb', 'sssss', 'fffff', 'wbsfw'], plain, way, { arrows: true });
   for (const i of [0, 1, 2]) s = does(s, 0, 'flip', { i }); s = does(s, 1, 'flip', { i: 0 }); s = pass(s);          // swords 4 : 1
   s = does(s, 0, 'flip', { i: 5 }); s = pass(s);          // fireballs 1 : 0
   s = does(s, 0, 'flip', { i: 14 }); s = does(s, 0, 'flip', { i: 13 }); s = does(s, 0, 'flip', { i: 12 }); s = does(s, 1, 'flip', { i: 14 }); s = pass(s);          // shields 3 : 1
@@ -48,7 +54,7 @@ test('rule: the battle: swords against shields, fireballs against force fields, 
   s = does(does(s, 0, 'ready'), 1, 'ready'); assert.equal(s.phase, 'memorise'); assert.equal(s.round, 2);
 });
 test('rule: at no health you lose, both at once is lost by both; and the handicap grows with each win in a row', () => {
-  const end = (hp, handicap) => { let s = lay(plain, plain, way); s.cfg.handicap = handicap || [0, 0]; s.hp = hp; for (const i of [0, 1, 2]) s = does(does(s, 0, 'flip', { i }), 1, 'flip', { i }); for (let k = 0; k < 4; k++) s = pass(s); return s; };
+  const end = (hp, handicap) => { let s = lay(plain, plain, way, { arrows: true }); s.cfg.handicap = handicap || [0, 0]; s.hp = hp; for (const i of [0, 1, 2]) s = does(does(s, 0, 'flip', { i }), 1, 'flip', { i }); for (let k = 0; k < 4; k++) s = pass(s); return s; };
   let s = end([9, 3], [1, 0]); assert.equal(s.phase, 'over'); assert.deepEqual(G.result(s).winners, [0]); assert.deepEqual(E.nextHandicap(s), [2, 0]); assert.deepEqual(start({ handicap: [2, 0] }).hp, [40, 42]);
   s = end([2, 3]); assert.deepEqual(G.result(s).winners, []); assert.deepEqual(E.nextHandicap(s), [0, 0]); s = end([3, 9], [4, 0]); assert.deepEqual(E.nextHandicap(s), [0, 1]);
 });
@@ -68,8 +74,8 @@ test('a tap meant for the cards that were just there does nothing: no card is tu
   try {
     tap(p, button(p, /^Custom game/)); tap(p, button(p, /^Play$/)); await later(60); tap(p, button(p, /^Deal/)); for (let i = 0; i < 40 && g().phase !== 'memorise'; i++) await later(50);
     tap(p, button(p, /^I am ready$/)); tap(p, button(p, /^Tap again/)); for (let i = 0; i < 40 && g().phase !== 'flip'; i++) await later(50);
-    const seen = () => Object.keys(g().up[0]).length + (g().wrong[0] !== null); card(12).dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true })); tap(p, card(12)); tap(p, button(p, /^Done with these$/)); assert.equal(seen(), 0); assert.equal(g().done[0], false);
-    await later(1100); tap(p, button(p, /^Done with these$/)); assert.ok(g().done[0] || g().k === 1); assert.deepEqual(p.errors, []);
+    const seen = () => Object.keys(g().up[0]).length + (g().wrong[0] !== null); card(12).dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true })); tap(p, card(12)); const stop = button(p, /^I am done$/); tap(p, stop); assert.equal(seen(), 0); assert.equal(g().done[0], false);
+    await later(1100); if (button(p, /^I am done$/)) tap(p, button(p, /^I am done$/)); tap(p, button(p, /^Tap again to stop$/)); assert.ok(g().done[0] || g().phase === 'battle'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 test('the computer flips faster once the other wizard only waits', () => { assert.ok(G.botWait({ phase: 'flip', done: [true, false] }, 1) < G.botWait({ phase: 'flip', done: [false, false] }, 1)); });

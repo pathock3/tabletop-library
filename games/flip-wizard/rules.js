@@ -1,15 +1,17 @@
 /* =====================================================================
    Flip Wizard: the rules. No page here, and no clock: the screen says when the time is up (the move `time`).
    A card is 'sword', 'sword2' (a double) and so on, with a copy: 'sword#3'. A place in the grid is 0 to 24, row by row.
-   The state: { rng, seats: 2, cfg: { secs, handicap: [less health, by seat], keep, arrows (the variant: a way to go, never back); in the campaign grid and health too }, camp (which level of the campaign, only in one), bots: [seat is the computer's], hp, round, ready: [bool, bool],
+   The state: { rng, seats: 2, cfg: { secs, handicap: [less health, by seat], keep, arrows (the variant: the rulebook's way, four symbols in a set order, each with an arrow); in the campaign grid and health too }, camp (which level of the campaign, only in one), bots: [seat is the computer's], hp, round, ready: [bool, bool],
      phase: 'ready' | 'memorise' | 'flip' | 'battle' | 'over', grid: [25 cards, by seat], up: [{ place: true }], line: [how far this symbol has gone, by seat], done: [bool],
-     wrong: [the place of the wrong card, still showing, or null], pairs: [{ symbol, and arrow with the variant 'arrows' } ×4], k: which pair, mind: [25 chances, by seat], report, out }
+     wrong: [the place of the wrong card, still showing, or null], type: [the symbol each is matching, or null], shut: [[symbols each has left], by seat],
+     with the variant 'arrows': pairs: [{ symbol, arrow } ×4] (empty without it), k: which pair, mind: [25 chances, by seat], report, out }
    ===================================================================== */
 const FlipRules = (() => {
   const D = GAME_DATA, size = s => s.cfg.grid || D.grid, health = s => s.cfg.health || D.health, SYMBOLS = Object.keys(D.symbols), ARROWS = Object.keys(D.arrows);
   const deck = SYMBOLS.flatMap(k => Array.from({ length: D.symbols[k].cards }, (_, i) => `${k}#${i + 1}`).concat(Array.from({ length: D.symbols[k].doubles }, (_, i) => `${k}2#${i + 1}`)));
   const symbolOf = card => card.split('#')[0].replace('2', ''), worth = card => (card.split('#')[0].endsWith('2') ? 2 : 1);
   const arrows = s => s.cfg.arrows !== false;          // (a game begun before December 31, 2026 does not say: it was played with them)
+  const ordered = s => s.pairs.length > 0;          // (a round begun on December 31, 2026, when the symbols came in order without arrows, is finished that way)
   const clean = (o = {}) => ({ arrows: o.arrows === true, secs: D.secs.includes(o.secs) ? o.secs : D.normalSecs, keep: o.keep !== false, handicap: [0, 1].map(i => Math.max(0, Math.min(D.health - 1, ((o.handicap || [])[i] | 0)))) });
   // how far along an arrow's way a place lies: 0 to 4 (N: the size of the grid)
   const lineOf = (i, arrow, N = D.grid) => ({ right: i % N, left: N - 1 - i % N, down: Math.floor(i / N), up: N - 1 - Math.floor(i / N) })[arrow];
@@ -21,7 +23,8 @@ const FlipRules = (() => {
   function deal(s) {
     const r = TL.random(s), N = size(s); s.round++; s.phase = 'memorise'; s.ready = [false, false]; s.report = null; s.up = [{}, {}]; s.wrong = [null, null]; s.k = 0; s.line = [0, 0]; s.done = [false, false];
     s.grid = both(() => r.shuffle(deck.slice()).slice(0, N * N)); s.mind = both(() => Array.from({ length: N * N }, () => Math.round(r.next() * 1000) / 1000));
-    const symbols = r.shuffle(SYMBOLS.slice()), ways = arrows(s) ? r.shuffle(ARROWS.slice()) : null; s.pairs = symbols.map((symbol, i) => (ways ? { symbol, arrow: ways[i] } : { symbol }));
+    s.type = [null, null]; s.shut = [[], []]; s.pairs = [];
+    if (arrows(s)) { const symbols = r.shuffle(SYMBOLS.slice()), ways = r.shuffle(ARROWS.slice()); s.pairs = symbols.map((symbol, i) => ({ symbol, arrow: ways[i] })); }
   }
   const flipping = s => { s.phase = 'flip'; s.ready = [false, false]; };
   // ready for the cards, done memorising, or ready for the next round: when both are, it goes on
@@ -33,13 +36,21 @@ const FlipRules = (() => {
   const time = s => { if (s.phase !== 'memorise') return 'not now'; flipping(s); };
   function flip(s, i, seat) {
     if (s.phase !== 'flip' || !(i >= 0 && i < size(s) ** 2)) return 'not now'; if (s.done[seat]) return 'you are done with this symbol'; if (s.up[seat][i]) return 'that card is up';
+    if (!ordered(s)) return match(s, i, seat);
     const { symbol, arrow } = s.pairs[s.k], line = arrow ? lineOf(i, arrow, size(s)) : 0; if (line < s.line[seat]) return 'you cannot go back';
     s.wrong[seat] = null; s.line[seat] = line; const card = s.grid[seat][i];
     if (symbolOf(card) === symbol) { s.up[seat][i] = true; return { right: true }; }
     s.wrong[seat] = i; s.done[seat] = true; next(s); return { right: false };
   }
+  // the first card says which symbol to match. Another one counts too, and is the one to match from then on; the symbol you left is over, and a card of one that is over ends your round
+  function match(s, i, seat) {
+    const now = symbolOf(s.grid[seat][i]), was = s.type[seat];
+    if (was && now !== was) s.shut[seat].push(was);
+    if (s.shut[seat].includes(now)) { s.wrong[seat] = i; done(s, seat); return { right: false }; }
+    s.type[seat] = now; s.up[seat][i] = true; if (Object.keys(s.up[seat]).length === size(s) ** 2) done(s, seat); return { right: true };
+  }
   function done(s, seat) { if (s.phase !== 'flip' || s.done[seat]) return 'not now'; s.done[seat] = true; next(s); }
-  function next(s) { if (!s.done.every(Boolean)) return; s.k++; s.done = [false, false]; s.line = [0, 0]; if (s.k >= s.pairs.length) battle(s); }
+  function next(s) { if (!s.done.every(Boolean)) return; if (!ordered(s)) return battle(s); s.k++; s.done = [false, false]; s.line = [0, 0]; if (s.k >= s.pairs.length) battle(s); }
   // what each wizard has turned up: { sword, fireball, shield, force }
   const spells = (s, seat) => { const n = Object.fromEntries(SYMBOLS.map(k => [k, 0])); for (const i of Object.keys(s.up[seat])) { const c = s.grid[seat][i]; n[symbolOf(c)] += worth(c); } return n; };
   function battle(s) {
@@ -67,5 +78,5 @@ const FlipRules = (() => {
     for (const i of [0, 1]) if (!(s.bots[seat] && i === seat)) { v.mind[i] = []; v.grid[i] = s.grid[i].map((c, p) => (s.up[i][p] || s.wrong[i] === p || (i === seat && s.phase === 'memorise' && !s.ready[i]) || s.phase === 'over' || s.phase === 'battle' ? c : null)); }
     return v;
   }
-  return { SYMBOLS, ARROWS, deck, symbolOf, worth, clean, lineOf, setup, ready, time, flip, done, spells, winner, nextHandicap, belief, viewFor, size, health, arrows };
+  return { SYMBOLS, ARROWS, deck, symbolOf, worth, clean, lineOf, setup, ready, time, flip, done, spells, winner, nextHandicap, belief, viewFor, size, health, arrows, ordered };
 })();

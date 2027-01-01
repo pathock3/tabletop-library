@@ -16,7 +16,7 @@ const FlipWizardTable = (() => {
     const v = t.view, c = v.grid[seat][i], mine = !small && seat === t.me, study = v.phase === 'memorise' && mine, hid = study && t.v.hid[i], up = !!c && !hid, P0 = v.pairs[v.k], flip = v.phase === 'flip' && mine && !v.done[seat];
     const past = v.phase === 'flip' && mine && P0 && P0.arrow && !v.up[seat][i] && v.wrong[seat] !== i && E.lineOf(i, P0.arrow, E.size(v)) < v.line[seat], good = v.up[seat][i], bad = v.wrong[seat] === i;
     return t.card(null, Object.assign({ front: { pic: c ? mark(t, E.symbolOf(c), '', E.worth(c) === 2) : null, two: c && E.worth(c) === 2 ? '×2' : null }, back: { star: '✦' }, up, key: (small ? 's' : 'c') + seat + '-' + i, style: c ? { '--c': Y[E.symbolOf(c)].dark } : {}, look: [small ? 'small' : '', seat ? 'day' : 'nite', good ? 'good' : '', bad ? 'bad' : '', past ? 'past' : '', v.phase === 'battle' || v.phase === 'over' ? (good ? '' : 'spent') : ''].filter(Boolean).join(' '), label: up ? Y[E.symbolOf(c)].one : 'A card, face down' },
-      study && !v.ready[seat] ? { quick: true, run: t => { t.v.hid = Object.assign({}, t.v.hid, { [i]: !t.v.hid[i] }); } } : flip && !early(t) ? { quick: true, tap: 'c-' + i, why: v.up[seat][i] || !P0.arrow ? undefined : 'You cannot go back' } : {}));
+      study && !v.ready[seat] ? { quick: true, run: t => { t.v.hid = Object.assign({}, t.v.hid, { [i]: !t.v.hid[i] }); } } : flip && !early(t) ? { quick: true, tap: 'c-' + i, why: v.up[seat][i] || !P0 || !P0.arrow ? undefined : 'You cannot go back' } : {}));
   }
   const grid = (t, seat, small) => t.box(t.grid(Array.from({ length: E.size(t.view) ** 2 }, (_, i) => card(t, i, seat, small)), { look: 'cards', style: { '--n': E.size(t.view) } }), { look: small ? 'far' : 'near', key: (small ? 'far' : 'near') + v5(t), fit: { cols: E.size(t.view), lines: E.size(t.view), gap: small ? 3 : 7, tall: 1, wide: 1.25, max: small ? 40 : 170 } });
   const v5 = t => t.view.round;
@@ -26,12 +26,18 @@ const FlipWizardTable = (() => {
     const v = t.view, h = v.hp[seat], d = v.report ? v.report.change[seat] : 0;
     return t.col([t.row([t.text(`**${t.names[seat]}**`, 'who'), d ? t.text((d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? 'up' : 'hurt') : null, t.count(Math.max(h, h), { key: 'hp-' + seat, down: true, look: 'hp', step: 60 })], 'line'), t.gauge(h / E.health(v), { colour: h > E.health(v) / 2 ? '#5fd68a' : h > E.health(v) / 4 ? '#f2b63c' : '#ef5a4a' })], { look: 'health' + (seat ? ' day' : ' nite'), key: 'health-' + seat });
   }
-  // the four symbols of this round, and with the variant 'arrows' which way
-  const pairs = t => { const v = t.view; return t.row(v.pairs.map((p, i) => t.col([mark(t, p.symbol, 'sym'), p.arrow ? t.art('pointer', [p.arrow], 'arr') : null], { look: 'pair' + (v.phase === 'flip' && i === v.k ? ' now' : i < v.k ? ' gone' : ''), key: 'pair-' + i, label: Y[p.symbol].name + (p.arrow ? `, going ${p.arrow}` : '') })), 'pairs'); };
+  // the four symbols: which one you are matching and which are over. With the variant 'arrows' in the order they come, and which way
+  const symbols = t => { const v = t.view, me = t.me; return t.row(E.SYMBOLS.map(k => t.col([mark(t, k, 'sym')], { look: 'pair' + (v.type[me] === k && !v.done[me] ? ' now' : v.shut[me].includes(k) ? ' gone' : ''), key: 'sym-' + k, label: Y[k].name + (v.type[me] === k ? ', now' : v.shut[me].includes(k) ? ', over' : '') })), 'pairs'); };
+  const pairs = t => { const v = t.view; return !E.ordered(v) ? symbols(t) : t.row(v.pairs.map((p, i) => t.col([mark(t, p.symbol, 'sym'), p.arrow ? t.art('pointer', [p.arrow], 'arr') : null], { look: 'pair' + (v.phase === 'flip' && i === v.k ? ' now' : i < v.k ? ' gone' : ''), key: 'pair-' + i, label: Y[p.symbol].name + (p.arrow ? `, going ${p.arrow}` : '') })), 'pairs'); };
   const left = t => Math.max(0, Math.ceil(t.view.cfg.secs - (t.v.clock || 0)));
   function status(t) {
     const v = t.view, foe = t.names[other(t)], p = v.pairs[v.k], a = p && p.arrow && D.arrows[p.arrow];
     if (v.phase === 'memorise') return v.ready[t.me] ? t.text(`Waiting for ${foe}…`, 'status') : t.text('**Memorise your cards.** Tap one to test yourself.', 'status');
+    if (v.phase === 'flip' && !p) {
+      const now = v.type[t.me], shut = v.shut[t.me], last = shut[shut.length - 1], low = k => Y[k].name.toLowerCase();
+      if (v.done[t.me]) return t.text((v.wrong[t.me] !== null ? `${Y[E.symbolOf(v.grid[t.me][v.wrong[t.me]])].name} were over! ` : '') + `Waiting for ${foe}…`, 'status' + (v.wrong[t.me] !== null ? ' oops' : ''));
+      return t.text(!now ? '**Flip any card.** Then match it.' : `${last ? Y[last].name + ' are over. ' : ''}${last ? 'Now' : 'Flip'} **${low(now)}**: all you remember.`, 'status');
+    }
     if (v.phase === 'flip' && !v.done[t.me]) return t.text(`${v.wrong[t.me] !== null ? '**Wrong card!** Now' : 'Flip'} **${Y[p.symbol].name.toLowerCase()}**${a ? `, ${a.by} by ${a.by}, going **${a.name}**.` : ': all you remember.'}`, 'status');
     if (v.phase === 'flip') return t.text(v.wrong[t.me] !== null ? `Wrong card! Waiting for ${foe}…` : `Waiting for ${foe}…`, 'status' + (v.wrong[t.me] !== null ? ' oops' : ''));
     return null;
@@ -40,7 +46,7 @@ const FlipWizardTable = (() => {
   function action(t) {
     const v = t.view;
     if (v.phase === 'memorise') return t.button(v.ready[t.me] ? 'Waiting…' : 'I am ready', { look: 'go main', tap: 'ready', key: 'main', off: v.ready[t.me], confirm: left(t) > 5 ? 'Tap again to hide them' : undefined });
-    return t.button(v.done[t.me] ? 'Waiting…' : 'Done with these', { look: 'go main', tap: early(t) ? undefined : 'done', key: 'main', off: v.done[t.me] });
+    return t.button(v.done[t.me] ? 'Waiting…' : E.ordered(v) ? 'Done with these' : 'I am done', { look: 'go main', confirm: E.ordered(v) ? undefined : 'Tap again to stop', tap: early(t) ? undefined : 'done', key: 'main', off: v.done[t.me] });
   }
 
   // ---------------- the battle ----------------
@@ -107,8 +113,8 @@ const FlipWizardTable = (() => {
   const how = (v, ways) => `# How to play Flip Wizard
 Take the other wizard\u2019s health down to nothing.
 - **Memorise**: your ${v ? E.size(v) ** 2 : 25} cards lie face up until the time is over. Then they all turn face down.
-- **Flip**: four symbols come up, one after another. Flip as many cards of each as you can remember${ways ? '' : ', in any order'}. Both wizards flip at the same time.
-${ways ? '- **The arrow**: each symbol has one. Finish one row or column before you go to the next one it points to. You can never go back.\n' : ''}- **A wrong card** ends that symbol for you. It turns face down again.
+${ways ? '- **Flip**: four symbols come up, one after another. Flip as many cards of each as you can remember. Both wizards flip at the same time.' : '- **Flip**: turn up any card. Its symbol is the one to match: flip as many of those as you can remember. Both wizards flip at the same time.\n- **Another symbol**: that card counts too, and now you match that one. The symbol you left is over.'}
+${ways ? '- **The arrow**: each symbol has one. Finish one row or column before you go to the next one it points to. You can never go back.\n' : ''}${ways ? '- **A wrong card** ends that symbol for you. It turns face down again.' : '- **The end**: a card with a symbol that is over ends your round, and does not count. You can also stop when you like.'}
 - **The battle**: your swords hit their shields, your fireballs hit their force fields. Each one left over does 1 damage. Shields left over do 1 damage too, and each force field left over gives ${D.heal} health back.
 - **Doubles** count as two.
 - **A new round**: shuffle everything and go again. You both start with ${v ? E.health(v) : D.health} health.
