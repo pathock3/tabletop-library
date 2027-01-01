@@ -414,11 +414,12 @@ const PokemonRollTable = (() => {
     const s = E.slotsFor(b, 0); if (s.length === 1 && !(s[0].join != null && weakTo(b, inHand(b, k).id, s[0].join))) { v.sel = null; act(t, Object.assign({ t: 'place', side: 0, uid: k }, s[0])); }          // one spot: no need to tap it
   }
   // ---- your hand, fanned out ----
+  const LIFT = 16;          // a strip that slides cuts off what stands out of it, so it is this much taller: a picked card rises, with its yellow edge (Patrick, January 1, 2027: "the top of the yellow is cut off")
   function fan(t, S, cards) {
     const list = teamSort(cards, handId), n = list.length, cw = S.fcw, step = Math.round(S.row ? cw + 4 : cw * .62), wide = S.row ? t.W - S.RW : t.W, long = (n - 1) * step + cw > wide - 8;          // more cards than fit: a flat row that slides sideways
     const kids = list.map((c, i) => { const k = handId(c), a = long || S.row ? 0 : Math.max(-9, Math.min(9, (i - (n - 1) / 2) * 2.6)), on = k === S.sel, y = Math.round(Math.abs(a) * 1.8) + (on ? -7 : 0);
       return box('pc' + (on ? ' on' : ''), card(c, { cw, sel: on, key: 'h' + S.g.turn + '-' + k, piece: S.away || !S.mine ? undefined : handPiece(c), run: S.away ? undefined : t => hand(t, k), held: S.away ? false : undefined }), { key: 'pc' + k, style: { marginLeft: (i ? step - cw : 0) + 'px', transform: `rotate(${a.toFixed(1)}deg) translateY(${y}px)`, zIndex: on ? 20 : i } }); });
-    return Object.assign(box('pfan' + (long ? ' pslide' : '') + (S.row ? ' row' : ''), kids, { key: 'fan', zone: S.away ? undefined : 'hand@0', style: Object.assign({ height: S.HH + 'px', paddingBottom: S.gap + 'px' }, S.row ? { width: wide + 'px', marginRight: 'auto' } : null) }), long ? { side: { at: 0 } } : null);
+    return Object.assign(box('pfan' + (long ? ' pslide' : '') + (S.row ? ' row' : ''), kids, { key: 'fan', zone: S.away ? undefined : 'hand@0', style: Object.assign({ height: S.HH + (long ? LIFT : 0) + 'px', marginTop: long ? -LIFT + 'px' : undefined, paddingBottom: S.gap + 'px' }, S.row ? { width: wide + 'px', marginRight: 'auto' } : null) }), long ? { side: { at: 0 } } : null);
   }
   // ---- what is said, and the buttons that go with it ----
   function said(t, S) {
