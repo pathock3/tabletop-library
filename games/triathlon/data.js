@@ -10,6 +10,7 @@ const GAME_DATA = {
     { id: 'run', name: 'Run', icon: '🏃', color: '#d8374a' },
   ],
   rules: {
+    copies: { 0: 2 },           // two of every tier 0 card (Patrick, January 1, 2027); one of each other card, or as many sets as the circuit needs (rules.js)
     draw: 3,                    // draw three, play one
     trainOffer: 3,              // training: draw three of a tier, keep one
     trainTiers: [1, 2, 3, 4],   // one new card of each of these tiers before a race

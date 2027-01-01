@@ -42,7 +42,7 @@ const Engine = (() => {
     // as many whole sets of a tier as the circuit can need: what is dealt, what is kept in every training, and the cards everybody looks at in the last one
     const starts = D.starts[cfg.start], trainings = cfg.races - (starts.trainFirst ? 0 : 1), decks = {};
     for (const c of set.deck) if (!c.players || g.n >= c.players) (decks[c.tier] = decks[c.tier] || []).push(c);
-    for (const t of Object.keys(decks)) { const need = g.n * ((starts.cards[t] || 0) + (R.trainTiers.includes(+t) && trainings ? trainings - 1 + R.trainOffer : 0)), one = decks[t].reduce((n, c) => n + c.count, 0), sets = Math.max(1, Math.ceil(need / one)); g.tiers[t] = [].concat(...decks[t].map(c => copies(c, sets))); }
+    for (const t of Object.keys(decks)) { const need = g.n * ((starts.cards[t] || 0) + (R.trainTiers.includes(+t) && trainings ? trainings - 1 + R.trainOffer : 0)), one = decks[t].reduce((n, c) => n + c.count, 0), sets = Math.max(R.copies[t] || 1, Math.ceil(need / one)); g.tiers[t] = [].concat(...decks[t].map(c => copies(c, sets))); }
     for (const t of Object.keys(g.tiers)) { rnd(g).shuffle(g.tiers[t]); g.tierOut[t] = []; }
     g.speedDeck = rnd(g).shuffle([].concat(...set.speed.map(c => copies(c, 1))));
     for (let i = 0; i < g.n; i++) g.players.push(Object.assign({ name: humans.includes(i) ? 'You' : D.names[(i - 1 + D.names.length) % D.names.length], human: humans.includes(i), pool: [], stash: [], points: 0, place: 0, wins: 0, ready: false, offer: null, tier: null }, fresh()));

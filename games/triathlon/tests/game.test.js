@@ -19,6 +19,7 @@ test('the pieces: everything draws, and pieces.csv matches', () => { assert.deep
 test('the cards are all in: 101 of Patrick\'s, the game is open, and there are enough of every tier for the longest circuit', () => {
   same(E.missing(E.setOf(false)), []); const count = t => REAL.deck.filter(c => c.tier === t).reduce((n, c) => n + c.count, 0); same([0, 1, 2, 3, 4].map(count).concat(REAL.speed.length), [24, 18, 19, 11, 8, 21]);
   const all = REAL.deck.concat(REAL.speed); assert.equal(new Set(all.map(c => c.id)).size, all.length); for (const c of all) for (const f of c.fx || []) assert.ok(E.FX[f.do], c.id + ': ' + f.do);
+  for (const [bots, start, n] of [[1, 'quick', 2], [3, 'quick', 2], [2, 'classic', 2], [3, 'classic', 3]]) { const g = E.newGame({ seed: 3, humans: [], settings: { bots, start } }), zeros = g.tiers[0].concat(...g.players.map(p => p.pool.filter(c => E.card(c).tier === 0))); assert.equal(zeros.length, 24 * n, 'two of every tier 0 card, and a third set only where two are too few'); }
   for (const start of ['quick', 'classic']) for (const bots of [1, 3]) { const g = E.newGame({ seed: 3, humans: [], settings: { bots, races: 7, start } }), need = D.starts[start].cards; for (const p of g.players) assert.equal(p.pool.length, Object.values(need).reduce((a, b) => a + b)); const trainings = start === 'quick' ? 6 : 7; for (const t of [1, 2, 3, 4]) assert.ok(g.tiers[t].length + (start === 'classic' && t === 1 ? 3 * g.n : 0) >= g.n * (trainings - 1 + 3), start + ' ' + t); }
 });
 
