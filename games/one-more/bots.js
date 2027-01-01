@@ -1,10 +1,12 @@
 /* =====================================================================
    One More…: the computer players. They read only the public view (viewFor): how many gems and booms are left in the pile and in the
-   game, the gems at risk and everybody's saved gems. Never the order of the pile. Their numbers are in data.js (`bots`).
-     Easy and Medium weigh the gems at risk against the next card, and save sooner than the odds say; they do not look at the score.
-     Hard, in the race for two, plays the best there is: it knows the exact chance of winning from every position (`chances`, worked out
-     once, in about a tenth of a second, the first time Hard has something to decide) and takes the better of saving and digging. At a table
-     of three or more, where that cannot be worked out, it weighs the odds like the others, but boldly, which wins most there.
+   game, the gems at risk and everybody's saved gems. Never the order of the pile. Their numbers are in data.js (`levels`).
+     All five levels are one player. In the race for two it plays the best there is: it knows the exact chance of winning from every position
+     (`chances`, worked out once, in about a tenth of a second, the first time a computer has something to decide) and takes the better of
+     saving and digging. At a table of three or more, where that cannot be worked out, it weighs the gems at risk against the next card, boldly.
+     At the start of a turn it is in one of three moods, as often as its level says, and stays in it all turn: right (the best move), careful (it also
+     banks when timid odds say so) or bold (it also digs when reckless odds say so). Every mood banks when that wins the game.
+     The mood comes from v.luck, two numbers that game.js fixes for the turn, so a move asked for twice, after Undo or a reload, is the same.
    ===================================================================== */
 const OneMoreBots = (() => {
   const D = GAME_DATA, R = D.rules, GEMS = D.deck.gems, BOOMS = D.deck.booms, GOAL = R.race ? R.race.target : 0;
@@ -63,16 +65,29 @@ const OneMoreBots = (() => {
 
   // ---------------- the choice: 'dig' or 'bank' ----------------
   function decide(v, level) {
-    const C = (D.campaign || [])[v.camp], L = C ? C.ai : D.bots[level] || D.bots.medium, c = v.counts, g = c.atRisk;
+    const c = v.counts, g = c.atRisk, L = levelFor(level, v.camp);
     if (g <= 0) return 'dig';
     if (c.gemsInDraw <= 0) return 'bank';
     const mine = v.scores[v.me], bestOther = Math.max(0, ...v.scores.filter((x, i) => i !== v.me));
     if (v.race && mine + g >= v.target) return 'bank';
     if (c.saved + g >= GEMS && mine + g > bestOther) return 'bank';
-    if (L.best && v.race && solvable) { const w = chances(v); return w.dig > w.bank ? 'dig' : 'bank'; }
-    const p = c.gemsInDraw / c.drawCount, gEff = g / L.risk;
-    return p > gEff / (gEff + 1) ? 'dig' : 'bank';
+    const M = moodOf(L, v.luck), best = digs(v);
+    return (M === 'careful' ? best && odds(c, D.risk.careful) : M === 'bold' ? best || odds(c, D.risk.bold) : best) ? 'dig' : 'bank';
   }
-  return { decide, chances };
+  // this turn's mood: 'right', 'careful' or 'bold'
+  const moodOf = (L, luck) => (!luck || luck[0] < L.right ? 'right' : luck[1] < L.bold ? 'bold' : 'careful');
+  // do the odds say dig, for somebody this daring?
+  function odds(c, risk) { const g = c.atRisk / risk; return c.gemsInDraw / c.drawCount > g / (g + 1); }
+  // the best move: is it to dig?
+  function digs(v) {
+    if (v.race && solvable) { const w = chances(v); return w.dig > w.bank; }
+    return odds(v.counts, D.risk.table);
+  }
+  // the level a computer plays at: a rival of the campaign its own (also in a game saved before there were five), an old level the one that took its place
+  function levelFor(id, camp) {
+    const C = (D.campaign || [])[camp], now = C ? C.level : D.oldLevels[id] || id;
+    return D.levels.find(l => l.id === now) || D.levels[2];
+  }
+  return { decide, chances, levelFor, moodOf };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = OneMoreBots;

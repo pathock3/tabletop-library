@@ -39,7 +39,7 @@ function plan(id) {
     if (!G.bots && !G.score) return Object.assign(base, { cannot: 'it has no computer players that choose their moves' });
   }
   const named = Object.fromEntries((G.levels || []).map(l => [l.id, l.name]));
-  const p = own || { seats: { min: Math.max(2, G.seats.min), max: G.seats.max }, levels: G.bots ? LEVELS.filter(l => G.bots[l]) : LEVELS };
+  const p = own || { seats: { min: Math.max(2, G.seats.min), max: G.seats.max }, levels: G.bots ? (G.levels ? G.levels.map(l => l.id) : LEVELS).filter(l => G.bots[l]) : LEVELS };          // (a game's own levels, weakest first)
   const usual = p.seats.usual || Math.max(p.seats.min, Math.min(p.seats.max, 4)), same = p.same || p.levels[Math.floor((p.levels.length - 1) / 2)];
   const run = o => {
     const seats = o.seats || usual; if (seats < p.seats.min || seats > p.seats.max) throw new Error(`${base.title} is for ${p.seats.min} to ${p.seats.max} players`);

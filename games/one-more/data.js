@@ -26,21 +26,32 @@ const GAME_DATA = {
   expansions: { boobyPrizes: { available: false, cards: 0 } },
 
   // ---- COMPUTER OPPONENTS -----------------------------------------------
-  // How they choose: bots.js. With G gems and B booms left in the pile and g gems at risk, a computer digs again if
-  // G/(G+B) > g'/(g'+1), where g' = g / risk: a higher 'risk' is bolder (1 is what the odds say; on a new pile 0.4 saves at 3 gems,
-  // 0.7 at 4, 1.3 at 7). best: in the race for two it plays the best move there is instead.
-  levels: [{ id: 'easy', name: 'Easy' }, { id: 'medium', name: 'Medium' }, { id: 'hard', name: 'Hard' }],
-  bots: { easy: { risk: 0.4 }, medium: { risk: 0.7 }, hard: { risk: 1.3, best: true } },
+  // Five levels, all the same player, who knows the best move (Patrick, January 1, 2027). At the start of each turn a level is given a mood and
+  // keeps it all turn: right (it plays the best move), careful (it banks too early) or bold (it digs too long).
+  // right: the share of turns it plays right. bold: the share of its other turns that are bold; the rest are careful. Every mood banks when that wins.
+  // How they choose: bots.js. In the race for two the best move is exact; with three or more players it is the odds at risk 'table'.
+  // The odds: with G gems and B booms left in the pile and g gems at risk, dig if G/(G+B) > g'/(g'+1), where g' = g / risk: a higher risk is
+  // bolder (1 is what the odds say; on a new pile .2 banks at 2 gems). careful banks when the best move or the odds at its risk say so; bold digs when either says so.
+  // An id never changes: it is in people's saves and achievements. 'hard' is The Dragon, who plays exactly as Hard did.
+  levels: [
+    { id: 'pebble', name: 'Pebble', right: .1, bold: .25 },
+    { id: 'flint', name: 'Flint', right: .25, bold: .25 },
+    { id: 'ruby', name: 'Ruby', right: .5, bold: .75 },
+    { id: 'sapphire', name: 'Sapphire', right: .75, bold: .5 },
+    { id: 'hard', name: 'The Dragon', right: 1, bold: 0 },
+  ],
+  risk: { careful: .2, bold: 5, table: 1.3 },
+  oldLevels: { easy: 'ruby', medium: 'sapphire' },          // a game saved on Easy or Medium, before the five: the level about as strong
 
-  // The campaign (Patrick, December 31, 2026): five rivals, one after another; beat one outright to meet the next.
-  // An id never changes: it is in people's progress. level: which of the three it counts as; ai: how well it plays.
+  // The campaign (Patrick, December 31, 2026, and January 1, 2027): the five levels as rivals, one after another; beat one outright to meet the next.
+  // An id never changes: it is in people's progress. level: which of the five it is.
   // "Use the same size deck for all of it. Just change the difficulty level of the opponent": the cards and the race are the same in every one. gem: its picture (4: the bomb).
   campaign: [
-    { id: 'pebble', name: 'Pebble', what: 'Afraid of the dark', level: 'easy', gem: 0, ai: { risk: .2 } },
-    { id: 'flint', name: 'Flint', what: 'Better safe than sorry', level: 'easy', gem: 2, ai: { risk: .3 } },
-    { id: 'ruby', name: 'Ruby', what: 'One more, then home', level: 'medium', gem: 1, ai: { risk: .45 } },
-    { id: 'sapphire', name: 'Sapphire', what: 'Knows when to stop', level: 'medium', gem: 3, ai: { risk: .75 } },
-    { id: 'dragon', name: 'The Dragon', what: 'Has counted every card', level: 'hard', gem: 4, ai: { risk: 1.3, best: true } },
+    { id: 'pebble', name: 'Pebble', what: 'Afraid of the dark', level: 'pebble', gem: 0 },
+    { id: 'flint', name: 'Flint', what: 'Better safe than sorry', level: 'flint', gem: 2 },
+    { id: 'ruby', name: 'Ruby', what: 'One more, then home', level: 'ruby', gem: 1 },
+    { id: 'sapphire', name: 'Sapphire', what: 'Knows when to stop', level: 'sapphire', gem: 3 },
+    { id: 'dragon', name: 'The Dragon', what: 'Has counted every card', level: 'hard', gem: 4 },
   ],
 
   // ---- SEATS & PACE -----------------------------------------------------
@@ -77,7 +88,7 @@ const GAME_DATA = {
       'Ties: a tie for the most gems with 3–6 players is a shared win. In a two-player game 19–19 is a tie.',
       'Three ways to bank: the Bank button, your gems on the table, or your own pile beside your score.',
       'You may draw as many cards in a turn as you like; there is no limit. You cannot bank with nothing drawn.',
-      'Computers see only what players at a table can: how many cards are in the draw pile, how many booms are out, the gems at risk and everyone’s saved gems. Easy saves early, Medium a little later. Hard knows the exact odds of the whole race and always plays them.',
+      'Computers see only what players at a table can: how many cards are in the draw pile, how many booms are out, the gems at risk and everyone’s saved gems. All five know the best move. Pebble plays 10% of its turns right, Flint 25%, Ruby 50%, Sapphire 75% and The Dragon every one. On a wrong turn Pebble and Flint mostly bank too early, Ruby mostly digs too long, and Sapphire does either. None of them ever passes up a bank that wins the game.',
       'Not included: the drinking variant, and the Booby Prizes expansion (the rulebook does not list what its 16 cards do).',
     ],
   },
