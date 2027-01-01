@@ -71,6 +71,9 @@ const GAME_DATA = {
   // Somebody's very first game, for `node tools/balance.js fossil-frenzy --climb`: a short memory and no judgment.
   beginner: { memory: 2, selfAwareness: 0, valueSense: 0, leadSense: 0, endSense: 0, setsSense: 0, gemSense: 0 },
 
+  // An opponent looks happy, smug or worried by how far ahead it is: two fifths of this many points is smug (engine/modules/rivals.js).
+  talk: { goal: 30 },
+
   // ---- RULES REMINDERS -------------------------------------------------------
   // Short notes shown the first time something comes up. In the campaign each appears once on a device (`levels` limits where: the match note is for the easiest level only);
   // in Pass & Play they appear once per game, unless the players switch "Rules reminders" off on the setup screen.

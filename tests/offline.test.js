@@ -21,6 +21,7 @@ const SITE = buildSite(), published = listFiles(SITE);
 // a later deploy: the same site built again after changing some of its sources ({ file: text => new text })
 const copy = temp('repo');
 for (const f of ['tools', 'assets', 'covers', 'engine', 'games', 'index.html']) fs.cpSync(path.join(ROOT, f), path.join(copy, f), { recursive: true, filter: s => !/[\\/](tests|docs)$/.test(s) });
+for (const f of ['helpers.js', 'pages.js']) fs.cpSync(path.join(ROOT, 'tests', f), path.join(copy, 'tests', f));          // (tools/rivals.js opens the games with them)
 function deploy(changes) {
   const kept = {};
   for (const [f, change] of Object.entries(changes)) { const p = path.join(copy, f); kept[f] = fs.readFileSync(p, 'utf8'); fs.writeFileSync(p, change(kept[f])); }

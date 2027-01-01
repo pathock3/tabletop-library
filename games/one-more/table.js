@@ -21,6 +21,8 @@ const OneMoreTable = (() => {
   const wide = d => svg(`<path d="${d}"/>`, '0 0 1000 100', ' preserveAspectRatio="none"');
   const art = {
     gem: c => svg(gemInner(TONES[c])), bomb: () => svg(bombInner + `<g class="fuse"><circle cx="79" cy="10" r="8" fill="#ffb347" opacity=".55"/>${STAR}</g>`),
+    // a rival: their gem, or the bomb, with a face that shows how the game is going for them
+    rival: (c, mood) => svg((c < TONES.length ? gemInner(TONES[c]) : bombInner + STAR) + TL.scene.rivals.expression(mood, ...(c < TONES.length ? [23, 29, 54] : [20, 35, 52, '#ffe9b0']))),
     back: () => svg('<polygon points="25,28 75,28 92,48 50,92 8,48" fill="none" stroke="#a58bff" stroke-width="3.5" stroke-linejoin="round"/><path d="M8 48 H92 M25 28 L38 48 L50 92 L62 48 L75 28" fill="none" stroke="#a58bff" stroke-width="2" stroke-linejoin="round" opacity=".7"/><circle cx="50" cy="48" r="4" fill="#ffc24a"/>'),
     teeth: () => wide('M0 0 ' + ridge(0, 50, [26, 46], [14, 70]) + 'L1000 0 Z'), floor: () => wide('M0 100 L0 60 ' + ridge(100, 70, [40, 80], [20, 40]) + 'L1000 100 Z'),
     step(n) {
@@ -138,7 +140,7 @@ const OneMoreTable = (() => {
   }
 
   // a rival's picture: a gem, or the bomb. who.index: their number in the campaign
-  const picture = (t, who) => { const C = D.campaign[who.index]; return C && C.gem < D.deck.colours ? t.art('gem', C.gem) : t.art('bomb'); };
+  const picture = (t, who) => { const C = D.campaign[who.index]; return t.art('rival', [C ? C.gem : D.deck.colours, who.mood || '']); };
 
   // ---------------- the main menu, with Campaign and Custom game beside it ----------------
   function front(t) {
@@ -169,7 +171,7 @@ const OneMoreTable = (() => {
 
   return {
     versus: { names: true, start: (t, names) => ({ players: names.map((n, i) => ({ kind: 'human', name: n || 'Player ' + (i + 1) })) }) },
-    css: OneMoreTheme, art, pieces, screen, front, sheets: { help }, rivals: { art: picture, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
+    css: OneMoreTheme, art, pieces, screen, front, sheets: { help }, rivals: { art: picture, moods: true, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
     sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--sc': d.sc + 'px' }; },
     after: (t, m, before) => told(t, before), fresh(t, before) { if (t.v.hold) { t.v.hold = false; t.hold(false); } told(t, before); },

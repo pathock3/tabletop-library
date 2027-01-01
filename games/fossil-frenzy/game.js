@@ -166,7 +166,10 @@
   }
   // the five opponents (modules/rivals.js): one player, whose skills (its `ai` in data.js) are the dials
   const CH = typeof TornTreasureCharacters !== 'undefined' ? TornTreasureCharacters : {}, Cap = x => x[0].toUpperCase() + x.slice(1);
-  const Rivals = TL.rivals.make({ beginner: D.beginner, campaign: LEVELS.map(l => Object.assign({}, l, { name: (CH[l.id] || { name: l.id }).name, what: CH[l.id] && Cap(CH[l.id].what) })) });
+  const Rivals = TL.rivals.make({ beginner: D.beginner, campaign: LEVELS.map(l => Object.assign({}, l, CH[l.id], { name: (CH[l.id] || { name: l.id }).name, what: CH[l.id] && Cap(CH[l.id].what) })),
+    points: (v, seat) => v.old.players[seat].points, goal: D.talk.goal,          // (what they react to and how they look: the score, and how far ahead somebody is)
+    // the bars on the card about them: how well it remembers, how seldom it taps any old tile, and how well it weighs what it knows
+    skills: [{ name: 'Memory', of: d => d.memory / 10 }, { name: 'Focus', of: d => 1 - (d.wander || 0) }, { name: 'Judgment', of: d => ['selfAwareness', 'valueSense', 'leadSense', 'endSense', 'setsSense', 'gemSense'].reduce((n, k) => n + d[k], 0) / 60 }] });
   const choose = (v, dials) => {
     const seat = v.old.me, b = brain(v.minds[seat], seat, dials), a = b.decide(v.old);          // its own memory and the public view, nothing else
     if (!a) return null;

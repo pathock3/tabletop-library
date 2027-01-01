@@ -85,7 +85,12 @@ const OneMoreBots = (() => {
     if (v.race && solvable) { const w = chances(v); return w.dig > w.bank; }
     return odds(v.counts, D.risk.table);
   }
-  const Rivals = TL.rivals.make({ dials: D.dials, styles: D.styles, campaign: D.campaign, old: D.oldLevels, beginner: D.beginner });
+  // what the rivals go by when they talk and look happy or worried: the gems everybody has saved, and a boom on the table. Never the mood of a turn, which nobody sees
+  const Rivals = TL.rivals.make({ dials: D.dials, styles: D.styles, campaign: D.campaign, old: D.oldLevels, beginner: D.beginner,
+    points: (v, seat) => v.scores[seat], goal: D.rules.race.target, big: D.talk,
+    moment: (a, b, seat) => (b.phase === 'boomed' && a.phase !== 'boomed' && b.lastBoom && b.lastBoom.seat === seat && b.lastBoom.lost >= D.talk ? 'lose' : undefined),
+    // the bars: how many of its turns it plays right, and whether its other turns are too careful or too bold
+    skills: [{ name: 'Judgment', of: d => d.right }, { name: 'Nerve', of: d => .5 + (1 - d.right) * ((d.bold === undefined ? .5 : d.bold) - .5) }] });
   return { decide, chances, moodOf, Rivals };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = OneMoreBots;

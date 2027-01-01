@@ -157,9 +157,8 @@ const TornTreasureTable = (() => {
     if (b.no !== a.no) { if (!campaign(t.view) && !a.over) noteFlips(t, a); t.v.what = null; t.v.say = ''; t.v.slips = b.slips.slice(); return; }
     if (!human && b.phase === 'peeked' && a.phase !== 'peeked') t.mark(['tile-' + b.peek, 'ring-' + b.peek], 'lift', 620);
     if (b.banked && !a.banked) {
-      const now = b.players[who].sets, x = a.players[who].sets.find((s, i) => !now[i] || now[i].value !== s.value || now[i].gem !== s.gem) || {}, n = b.players[who].points - a.players[who].points, ch = campaign(t.view) ? charOf(t.view.campaign) : null, on = human && !b.over ? () => endIf(t, key) : null;
+      const now = b.players[who].sets, x = a.players[who].sets.find((s, i) => !now[i] || now[i].value !== s.value || now[i].gem !== s.gem) || {}, n = b.players[who].points - a.players[who].points, on = human && !b.over ? () => endIf(t, key) : null;
       if (human) t.v.note = `${name(t, who)} dug up treasure: +${t.view.lastBank ? t.view.lastBank.base : ''}`;
-      if (ch) t.fx({ kind: 'say', text: human ? ch.yours : ch.mine, who: Cap(ch.name), face: ch.face, colour: ch.colour, clear: ['chip', 'legend', 'q', 'end'] });
       if (!(x.value && !b.over && digFilm(t, who, n, on)) && on) on(); return;
     }
     if (b.found > a.found && b.matched) { const on = human && !b.over ? () => { if (!reminder(t, 'match', true)) endIf(t, key); } : null; if (!matchFilm(t, b, on)) { t.mark(setKey(who, b.players[who].sets[b.players[who].sets.length - 1]), 'pop', 400); if (on) reminder(t, 'match'); } return; }
@@ -283,7 +282,7 @@ const TornTreasureTable = (() => {
       o && o.top ? t.text(o.top, 'sub top3') : null,
       t.grid(order(t, g).map(n => r.ranking.find(x => x.idx === n)).filter(Boolean).map(x => { const p = g.players[x.idx], win = W.includes(x.idx);
         return t.col([t.row([t.box(null, 'dot'), (win ? '🏆 ' : '') + name(t, x.idx)], 'pn'), t.text(String(x.score), 'total'), t.text('Dug', 'rowlab'), t.row(p.banked.length ? p.banked.map(b => small(t, b)) : none, 'tiles'), t.text('Found, not dug', 'rowlab'), t.row(p.sets.length ? p.sets.slice().sort((a, b) => b.value - a.value).map(s => small(t, s, true)) : none, 'tiles')], { look: win ? 'place win' : 'place', style: { '--c': COLORS[x.idx] } }); }), 'results'),
-      t.col([next ? t.button('Next: ' + Cap(lvName(i + 1)), { look: 'big', go: { players: against(i + 1), level: LV[i + 1].id } }) : null, t.button(o ? `Play ${lvName(i)} again` : 'Play again', { look: next ? 'big alt' : 'big', do: 'again' }), t.button('Main menu', { look: 'big alt', do: 'home' })], 'over-buttons'),
+      t.col([next ? t.button('Next: ' + Cap(lvName(i + 1)), { look: 'big', note: `“${charOf(i + 1).says.open}”`, go: { players: against(i + 1), level: LV[i + 1].id } }) : null, t.button(o ? `Play ${lvName(i)} again` : 'Play again', { look: next ? 'big alt' : 'big', do: 'again' }), t.button('Main menu', { look: 'big alt', do: 'home' })], 'over-buttons'),
     ], 'sheet over-sheet'), { look: 'page over', key: 'over' });
   }
 
@@ -359,7 +358,7 @@ const TornTreasureTable = (() => {
 
   return {
     versus: { now: true, start: dealt },          // (Play online: a friend takes a seat, in the game as it is set up)
-    css: TornTreasureTheme, defs: DEFS, art, screen, front, sheets: { menu, tip, tiles, help }, rivals: { art: portrait, look: 'who', shade: 'backdrop' }, tips: false, autoMoves: false, hints: 'look-',
+    css: TornTreasureTheme, defs: DEFS, art, screen, front, sheets: { menu, tip, tiles, help }, rivals: { art: portrait, clear: ['chip', 'legend', 'q', 'end'], look: 'who', shade: 'backdrop' }, tips: false, autoMoves: false, hints: 'look-',
     line: t => { const g = read(t.view); return [event(t, g), hint(t, g)]; },          // (the words above the board, for the tests)
     won: t => { if (!t.ending || !t.v.seen) return null; const g = read(t.view), o = outcome(t, g), W = (t.ending.result || g.v.result).winners; return { key: 'end', lost: !!o && !o.won, words: o ? (o.completed ? 'Campaign complete!' : 'You win!') : W.length > 1 ? 'A shared win!' : name(t, W[0]) + ' wins!', note: o && o.opened ? `${Cap(o.opened)} unlocked` : undefined }; },
     vars: () => ({ page: 'home', mode: 'campaign', card: false, waiting: false, waitKey: '', note: '', say: '', slips: [], what: null, tip: false, told: [], recall: [], filmed: -1, seen: false }),

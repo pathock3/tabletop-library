@@ -90,7 +90,7 @@
   }
   const at = (list, id) => { const k = list.findIndex(l => l.id === id); return k < 0 ? undefined : k; }, said = name => name.replace(/^The /, 'the ');
   const ladder = (list, winners) => ({
-    campaign: { title: 'Campaign', linear: true, levels: list.map(l => ({ id: l.id, name: l.name, blurb: l.what })) },
+    campaign: { title: 'Campaign', linear: true, levels: list.map(l => Object.assign({ id: l.id, name: l.name, blurb: l.what }, l.story ? { story: l.story } : {})) },
     campaignResult: s => { const W = s.camp === undefined ? [] : winners(s); return W.length === 1 && W[0] === 0 ? { beat: list[s.camp].id } : {}; },
   });
   const start = (L, options) => ({ players: [{ kind: 'human', name: 'You' }].concat((L.who || [L.name]).map(name => ({ kind: 'bot', level: L.level, name }))), options: options || {}, level: L.id });

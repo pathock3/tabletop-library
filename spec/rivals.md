@@ -44,6 +44,26 @@ const Rivals = TL.rivals.make({ campaign: D.campaign, dials: D.dials, styles: D.
 
 Put the picture where a touch does nothing yet: in One More… a touch on a pile can bank, so it stands across from the pile.
 
+## What makes a rival somebody
+
+Six things a game gets by filling in data; each one left out simply is not there. Patrick, January 1, 2027: "build all of it", and "if I don't like it, I'll just ask you to remove it from specific games."
+
+| What | Comes from | To take it away |
+|---|---|---|
+| **What they say**: a bubble beside their picture when they score, lose a lot, when you score, and at the end | `says: { score, lose, yours, win, beaten, open }` of a rival, each a line or several (used in turn, 60 letters at most), and `points` or `moment` | leave the line out |
+| **Mood**: happy, smug or worried, by how far ahead they are | `points` with `goal`, or `standing`. A small face in the corner of the picture; with `moods: true` in the table's `rivals` the game's drawing shows it (`who.mood`, `TL.scene.rivals.expression`) | leave `points` and `standing` out |
+| **Bars** on the card: how they play | `skills: [{ name, of: dials => 0 … 1 }]`, in words a player would use, from the numbers they really play by | `bars: false` |
+| **Your record** on the card: won, lost, in a row, your best | by itself, in a game of one person against the computer; `points` for the best score (`lower: true` when few is good) | |
+| **A word from the next one**, on the Next button once they can be played | `says.open`; `t.onward` writes it, a game with its own button writes it itself | leave the line out |
+| **A story** before and after a level | `story: { before, after, art }` of a rival, as in any campaign (`engine/shell.js`) | |
+
+**The Rivals page** in the library's menu (`engine/offline/rivals-shelf.js`) has everybody from every game with a campaign of rivals: picture, line, level, bars and your record, and a dark shape for who is still locked. It fills itself: `tools/rivals.js` asks the games as the library is built, and shows what it found when it is run. A picture has to be one drawing that needs nothing else from the game's page, or a `face`; otherwise the page shows the first letter.
+
+- **Nothing may give away what is hidden.** `points`, `moment`, `standing` get the view of the person at the screen, never the state. In One More… nothing shows the mood a computer's turn is in.
+- **Nothing slows play or covers the table.** A bubble never waits, takes no touch, and lies where there are no words, pieces or buttons; where there is no such place it is not said. `clear: [looks]` in the table's `rivals` names places it keeps off because words come there later. `big` is the smallest change worth a word.
+- A record is kept as `rival:<id>`, one entry each, so two devices never undo each other's; Settings → Reset game data has it as a part of its own. A game counts once, also after Undo or a reload.
+- New lines are Claude's drafts in each one's voice. Torn Treasure's first two each are older and are not reworded.
+
 ## Is the climb right?
 
 `node tools/balance.js <id> --climb` sends a beginner (`beginner`: dials that play like somebody's very first game) up the campaign and says how often they beat each rival. The steps should be about even: no cliff, and the first one usually won. Then `node tools/balance.js <id>` plays the levels against each other.

@@ -30,7 +30,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-loose.js` | Its pieces that lie above the table and fly from place to place: `t.loose`, with light and sparks (`flash`, `burst`). |
 | `engine/scene-film.js` | Its short films above the table: `t.film`, `t.filming` (Torn Treasure's two halves that fly together, its chest), and a story in steps with a touch between them, `t.steps` (a round of Pokémon Roll!). |
 | `engine/scene-pile.js` | A small pile whose cards fly out, lie side by side and big, and fly back into it: `t.fromPile`, `t.lent` (Pokémon Roll!'s caught cards). |
-| `engine/scene-rivals.js` | Who you are playing: a rival's picture at the table, the card about them, the choice of one for a custom game: `t.face`, `t.about`, `t.rivalPick`. |
+| `engine/scene-rivals.js` | Who you are playing: a rival's picture at the table, the card about them with its bars and your record, what they say and how they look, the choice of one for a custom game: `t.face`, `t.about`, `t.rivalPick`. |
 | `engine/scene-room.js` | A room painted in pixels that fills a screen of any shape, with things in it to touch: `t.room` (Pokémon Roll!'s Hall of Fame). |
 | `engine/full.js` | The page as tall as the screen when iOS, from the Home Screen, lays it out short by the status bar. |
 | `engine/scene-win.js` | The party when somebody wins, in every game: `won(t)` in its table; what everybody has at the end, row by row: `t.podium`. |
@@ -87,7 +87,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/modules/effects.js` | Card text that does things; triggers; statuses. |
 | `engine/modules/scoring.js` | Sets, majorities, ranking, the scoreboard. |
 | `engine/modules/campaign.js` | Levels, unlocks and records kept between games. |
-| `engine/modules/rivals.js` | The five levels and their names, one best player made weaker by dials, rivals and styles. |
+| `engine/modules/rivals.js` | The five levels and their names, one best player made weaker by dials, rivals and styles; what they react to, their mood, your record against each. |
 | `engine/modules/sheet.js` | Roll-and-write score sheets. |
 | `engine/modules/trade.js` | Offers between players. |
 | `engine/modules/memory.js` | Face-down grids: peek, flip, match. |
@@ -107,6 +107,7 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `engine/offline/retry.js` | Opens a page again when its engine or game file did not arrive. |
 | `engine/offline/menu.js` | The library's one menu, with Offline mode. |
 | `engine/offline/sync-panel.js` | Sync saves in that menu. |
+| `engine/offline/rivals-shelf.js` | Rivals in the library's menu: everybody there is to play against, with your record; who is locked is a dark shape. `tools/rivals.js` asks every game for them as the library is built. |
 | `engine/offline/achievements-shelf.js` | Achievements in the library's menu: the two goals over every game, then each game's. And the notes when the library opens: what was already done, and one that names every box new content took the gold or platinum of. |
 | `engine/offline/bookcase.js` | The wood of the library's bookcase, its top with the name on it and its headings. Written by `tools/bookcase.js`. |
 | `engine/offline/shelves.js` | `TL.shelves`: which games stand on which shelf of the library, and in what order. |
@@ -128,6 +129,7 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `tools/pieces-csv.js` | `node tools/pieces-csv.js <id>`: writes a game's `pieces.csv` from its `pieces.js`. |
 | `tools/golden.js` | `node tools/golden.js <id>`: records a game's test games again after a rule change. |
 | `tools/sounds.js` | `node tools/sounds.js <game id>` (or nothing: the shared set; `--all`): what the sounds measure, and `--wav <folder>` writes them as files. See `spec/sound.md`. |
+| `tools/rivals.js` | Who there is to play against in every game, for the library's Rivals page; `tools/build.js` asks it. See `spec/rivals.md`. |
 | `tools/balance.js` | `node tools/balance.js <game id>` (or `--all`): computer against computer, is it fair? See `spec/testing.md`. |
 | `tools/sheet-pull.js` | `node tools/sheet-pull.js <id>`: brings a game's sheets in from Google Sheets. |
 | `tools/tts.js` | `node tools/tts.js <id>`: the Tabletop Simulator export. |

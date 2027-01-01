@@ -35,7 +35,7 @@ What differs from the original:
 - Pass & Play's rings and the rules reminders already given are remembered while the page is open; the rings also through a reload.
 - The Campaign's progress is the engine's (shared with the page this game had earlier in December 2026); an opponent opens only by beating the one before (no button unlocks them all: Patrick, December 27, 2026); the engine's Reset game data clears it (Campaign progress).
 - The match chime plays as the second tile turns over (the engine's sound for the move) rather than when the halves meet in the film; for a computer's match too, once, with its second tile.
-- Undo is in the ☰ menu. What an opponent says goes to the highest place where it covers nothing (`clear`).
+- Undo is in the ☰ menu. What an opponent says goes beside its picture, where it covers nothing (`rivals.clear` in `table.js`; the engine says it, `spec/rivals.md`).
 
 ## Known limits
 
@@ -57,7 +57,7 @@ None so far.
 - Already in place: each device is sent only its own peek (viewFor gives the peeked tile only to the player whose turn it is), and while it's someone else's turn online the others see a curtain, not the peek (privateTurns).
 
 ## Playtest notes built (Dec 24)
-- **Characters:** the five campaign opponents are Pip (a cheerful, forgetful sea-turtle hatchling), Captain Barnaby Gull (a seagull who thinks he's a pirate), Rosa (a beachcomber with a metal detector), Professor Odessa Finch (a precise map collector) and the Sand Sphinx (ancient, remembers everything). They're in `characters.js` . When a map is dug, the opponent says its line in a small bubble at the top that fades by itself (the engine's new `TL.say`): its own line when it digs, the other when you do.
+- **Characters:** the five campaign opponents are Pip (a cheerful, forgetful sea-turtle hatchling), Captain Barnaby Gull (a seagull who thinks he's a pirate), Rosa (a beachcomber with a metal detector), Professor Odessa Finch (a precise map collector) and the Sand Sphinx (ancient, remembers everything). They're in `characters.js`. When a map is dug, the opponent says its line in a small bubble that fades by itself: its own line when it digs, the other when you do. Since January 1, 2027 the engine does that (`spec/rivals.md`), the lines unchanged, and each one also has a word when it wins, when it is beaten and when you first may play it (Claude's drafts), a face that goes by the score, bars for memory, focus and judgment from its real numbers, and your record.
 - **Tiles button:** beside the menu during a game; it opens "Tiles in this game", how many of each there are. It is not in the menu as well (Patrick, December 27, 2026).
 - **Top three:** every finished campaign game goes on that opponent's top three (the engine's new campaign leaderboards, `C.top`), ranked by how much you won or lost by, then the most points you scored, then whichever came first, each with its score. They show under each opponent on the Campaign screen, and the end screen says when a game made the list.
 - **Pass & Play peek:** your peeked tile is for you; once your second tile is no match, it hides again, so you can show the screen to the next player, and their turn starts with no hand-over card. The card still comes for who goes first, and when a peeked tile is still showing (two gem pieces, without trying a third).
