@@ -192,7 +192,7 @@ const PokemonRollTheme = String.raw`
 .pilebay { z-index:26; }
 .legpile { position:absolute;left:calc(14px + env(safe-area-inset-left));top:8px;z-index:30;background:none;border:0;padding:0;filter:drop-shadow(0 4px 4px #0008); }
 .sheet .box.legbox { height:auto;max-height:94vh;width:fit-content;max-width:min(96vw,900px);overflow:auto;padding:14px 20px; } .legrow { display:flex;flex-wrap:wrap;gap:14px;justify-content:center;flex:none; } .legone { display:flex;flex-direction:column;align-items:center;gap:6px; }
-.legat { box-sizing:border-box;width:100%;min-height:48px;padding:4px 6px;border:3px solid #14110f;border-radius:12px;color:#fff;font:900 17px/1.1 system-ui;text-shadow:0 1px 2px #000a; }
+.legat { box-sizing:border-box;width:100%;min-height:48px;padding:4px 6px;border:3px solid #14110f;border-radius:12px;color:#fff;font:900 17px/1.1 system-ui;text-shadow:0 1px 2px #000a; } @media (max-height:499px) { .legat { font-size:14px; } }
 .mypile { position:absolute;right:84px;top:4px;width:46px;height:87px;z-index:30;background:none;border:0;padding:0;filter:drop-shadow(0 4px 4px #0008); }
 .mypile .layer { position:absolute;inset:0;border-radius:6px;background:#16233f;border:2px solid #ffffff55; }
 .mypile .m2 { transform:translate(2px,3px) rotate(3deg); }
