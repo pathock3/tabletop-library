@@ -269,7 +269,8 @@ test('every number of a round says which attack it came from, before anything ch
   assert.equal(ev.filter(e => e.t === 'phase').pop().p, 'end');
 });
 
-test('a card of your hand goes onto one of yours that is not locked in yet, and takes its place', () => {
+test('a card of your hand goes onto one of yours that is not locked in yet, and takes its place', t => {
+  const was = D.rules.starts; D.rules.starts = 'them'; t.after(() => { D.rules.starts = was; });
   const s = E.newGame({ seed: 4, starter: 'pikachu', ai: 'easy' }); team(s, 5); const r = E.apply(s, { t: 'go', node: 'B1' }); assert.ok(r.ok, r.error); const b = s.battle; theirs(s);
   assert.ok(E.apply(s, { t: 'place', side: 0, uid: b.hand[0][0], join: 0 }).ok); const old = E.U(b, b.cols[0][0]), n = b.hand[0].length, k = b.hand[0][1], id = b.hcards[k].id, pl = JSON.stringify([b.pl, b.placed]);
   assert.ok(E.apply(s, { t: 'exchange', uid: old.uid, with: k }).ok); const now = E.U(b, b.cols[0][0]); assert.equal(now.id, id); assert.equal(b.hand[0].length, n); assert.ok(b.hand[0].some(h => b.hcards[h].id === old.id)); assert.equal(JSON.stringify([b.pl, b.placed]), pl, 'whose turn it is stays');
@@ -389,6 +390,10 @@ test('the computer in your seat answers every one of these', () => {
   for (const n of ['Alakazam', 'Rhyhorn', 'Rhydon', 'Jynx', 'Porygon', 'Victreebel']) for (let k = 0; k < 12; k++) { const f = field([n, DR, L], [DR, L, 'Flareon'], { seed: 20 + k }); let c = 0; for (; c < 400 && f.s.phase === 'battle'; c++) { const a = B.step(f.s, 'normal') || B.heroStep(f.s, 'normal'); assert.ok(a, n + ': nothing to do'); const r = B.applyHero(f.s, a); assert.ok(r.ok, n + ' ' + JSON.stringify(a) + ' ' + r.error); } assert.ok(c < 400, n); }
 });
 // "Agatha seemed to have Pokemon I already had caught, while all other trainers do not" (Patrick, January 1, 2027)
+test('Agatha is not promised a ghost', () => {
+  const n = [0, 0, 0, 0]; for (let seed = 1; seed <= 120; seed++) n[E.newGame({ seed, starter: 'charmander', ai: 'normal' }).bosses.E3.filter(c => E.CARDS[c.id].type === 'Dark').length]++;
+  assert.ok(n[0] > 30 && n[1] > 20, 'none in many games: ' + n);
+});
 test('every trainer holds the real cards: none of them can be caught while that trainer is unbeaten', () => {
   for (let i = 0; i < 150; i++) {
     const s = E.newGame({ seed: i * 7 + 1, starter: D.starters[i % D.starters.length].key, ai: 'normal' }), wild = new Set(Object.values(s.decks).flat().concat(Object.values(s.discard).flat())), seen = new Set(), mine = D.starters[i % D.starters.length].levels;

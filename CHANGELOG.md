@@ -1,5 +1,7 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Jan 1):** a frozen die is now ice blue with a ❄, on its card and among your dice. Touch it and it says why it can't be moved or rerolled.
+- **Pokémon Roll! (Patrick, Jan 1), a rule change:** in new games, Agatha no longer always has two Dark Pokémon, so Haunter and Gengar are not always hers.
 - **Pokémon Roll! (Patrick, Jan 1):** an ability that says "may" is now your choice. Alakazam, Rhyhorn, Rhydon and Jynx ask you first. Touch Porygon's or Victreebel's ability to use it.
 - **Pokémon Roll! (Patrick, Jan 1):** in new games, no trainer has a copy of a card you already own. Agatha often did.
 - **Pokémon Roll! (Patrick, Jan 1):** catching a Pokémon plays the catch fanfare from Red and Blue. After Lance, a page tells you that his legendary is in the wild and where. The three secret last opponents have a proper entrance.

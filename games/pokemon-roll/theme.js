@@ -55,6 +55,7 @@ const PokemonRollTheme = String.raw`
 .card .sp.hot { box-shadow:0 0 0 2px #fff,0 0 12px #ffd000; }
 .card .dbadge { position:absolute; right:calc(var(--cw)*.015); bottom:calc(var(--cw)*.015); z-index:3; min-width:calc(var(--cw)*.2); height:calc(var(--cw)*.2); padding:0 calc(var(--cw)*.03); border-radius:calc(var(--cw)*.04); color:var(--ink); border:max(1px,calc(var(--cw)*.016)) solid var(--ink); display:grid; place-items:center; font-weight:900; font-size:calc(var(--cw)*.14); box-shadow:0 3px 0 #0006; }
 .card .dbadge { background:#fff;touch-action:none;cursor:grab; }
+.card .dbadge.iced { background:linear-gradient(135deg,#f2fcff,#8fdcff 55%,#4fb9ec);border-color:#0b4a7a;color:#0b3a60;cursor:default;box-shadow:0 0 0 max(2px,calc(var(--cw)*.018)) #d9f5ff,0 0 calc(var(--cw)*.09) #4fc3f7; } .dbadge .frost { position:absolute;left:calc(var(--cw)*-.085);top:calc(var(--cw)*-.085);width:calc(var(--cw)*.13);height:calc(var(--cw)*.13);border-radius:50%;background:#0b4a7a;color:#fff;display:grid;place-items:center;font-size:calc(var(--cw)*.1);line-height:1; } .die.iced { filter:drop-shadow(0 0 5px #4fc3f7); }
 .card .dbadge.t-lift { opacity:.25; }
 .card .dbadge.land { animation:land .4s cubic-bezier(.3,1.6,.5,1); }
 @keyframes land { from{transform:translateY(-44px) rotate(-60deg) scale(1.6);opacity:0}to{transform:none;opacity:1} }

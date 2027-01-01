@@ -478,7 +478,7 @@ const Engine = (() => {
     });
     [0, 1].forEach(sd => {                                           // a frozen die: the card keeps last round's number, already given to it, and it cannot be moved or rerolled
       const fx = b.fixed[sd]; let k = b.dice[sd].length - 1;
-      living(b, sd).forEach(u => { if (u.frozen == null) return; if (!u.skip && k >= 0) { b.dice[sd][k] = u.frozen; b.asg[sd][u.uid] = { dice: [k], tgt: null }; fx[k] = 1; b.locked[sd][k] = 1; ev(b, { t: 'text', msg: CARDS[u.id].name + "'s die is frozen at " + u.frozen }); k--; } u.frozen = null; });
+      living(b, sd).forEach(u => { if (u.frozen == null) return; if (!u.skip && k >= 0) { b.dice[sd][k] = u.frozen; b.asg[sd][u.uid] = { dice: [k], tgt: null }; fx[k] = 'ice'; b.locked[sd][k] = 1; ev(b, { t: 'text', msg: CARDS[u.id].name + "'s die is frozen at " + u.frozen }); k--; } u.frozen = null; });
     });
     living(b, 0).concat(living(b, 1)).forEach(u => { if (has(u, 'dampReroll') && b.cols[colIdx(b, u.uid)] && b.cols[colIdx(b, u.uid)][other(u.side)] != null) b.rr[other(u.side)] = Math.max(0, b.rr[other(u.side)] - 1); });
     b.units.forEach(u => { u.elem = null; });
@@ -510,6 +510,7 @@ const Engine = (() => {
     else b.asg[side][u.uid] = { dice: [a.die], tgt: null };
     return null;
   }
+  const iced = (b, u) => { const x = b.asg && b.asg[u.side] && b.asg[u.side][u.uid], fx = (b.fixed && b.fixed[u.side]) || {}; return !!x && x.dice.some(i => fx[i] === 'ice'); };          // is its die of this round a frozen one?
   function doUnassign(s, a) { const b = s.battle; if (b.stage !== 'assign') return 'not assigning now'; const x = b.asg[a.side][a.uid], fx = (b.fixed && b.fixed[a.side]) || {}; if (x && x.dice.some(i => fx[i])) return 'that die is locked in after the reroll'; delete b.asg[a.side][a.uid]; return null; }
   // a reroll: throw the dice you have not given out again, together. With no reroll left they are locked in after that.
   // `all` = every die not on a card yet; `dice` = a chosen set (the computer decides before it gives any out); `die` = one die (a card that lets you reroll a face for free)
@@ -1517,6 +1518,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, iceAsk, onceOn, canRetype, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, iceAsk, iced, onceOn, canRetype, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

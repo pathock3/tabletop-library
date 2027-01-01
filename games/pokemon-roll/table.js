@@ -92,6 +92,8 @@ const PokemonRollTable = (() => {
     charge: ['⚡ Charge', 'Next round every number on this card\'s move goes up by 1 per charge: attacks, pierce, heals, blocks, counters and recoil. Charges stack, arrive at the end of the round and are all used next round. A blank roll wastes them. "charge ◀▶" charges its neighbours instead.'],
   };
   const statuses = u => { const out = [], ch = (u.chargeNow || 0) + (u.chargeNext || 0); if (u.asleep) out.push(['sleep']); else if (u.skip || u.skipNext) out.push(['stun']); if (u.poison || u.poisonNew) out.push(['poison']); if (u.dodging) out.push(['dodge']); if (u.frozen != null || u.fzBy != null) out.push(['freeze']); if (ch > 0) out.push(['charge', ch]); return out; };
+  // a frozen die is ice, on its card and among your dice, and a touch on it says why it stays (Patrick, January 1, 2027: "Be sure to make it clear when a die is frozen")
+  const ICE = { colour: '#a9e6ff', ink: '#0b4a7a' }, iceWords = (b, u) => `❄ ${C[u.id].name}’s die is frozen: it keeps its ${b.dice[u.side][b.asg[u.side][u.uid].dice[0]]} this round. You can’t move or reroll it.`;
   // while a round is played back, a token lands with the step that brings it, not before
   function shownStatuses(p, u, b) {
     if (!p) return statuses(u); const seen = new Set(p.shown), cur = p.cur, came = cur && p.beat >= 2 ? cur.evs.concat(p.beat >= 3 ? cur.end || [] : []) : [], soon = new Set(stepsOf(b).filter(x => !seen.has(x.key) || x.key === (cur || {}).key).flatMap(x => x.evs.concat(x.end || [])).concat(b.ask ? b.events : []).filter(e => e.u === u.uid && (e.t === 'skip' || e.t === 'status') && !came.some(c => c.u === e.u && c.t === e.t && c.st === e.st)).map(e => (e.t === 'skip' ? 'stun' : e.st)));
@@ -171,7 +173,7 @@ const PokemonRollTable = (() => {
       box('wkt2', [box('wt', `${e.icon} ${c.type}`, Object.assign({ style: { background: e.bg } }, read('el'))), weak ? box('ww', weak[1], Object.assign({ style: { background: weak[0] } }, read('wk'))) : box('ww')]),
       box('cbox', [
         box('art', [picture, sh ? STAR : null, mark ? box('mark', mark) : null,
-          d ? box('dbadge' + (d.land ? ' land' : ''), String(d.v), Object.assign({ key: 'die-on' }, d.piece ? { piece: d.piece } : null, d.tap ? { run: d.tap } : null)) : null]),
+          d ? box('dbadge' + (d.land ? ' land' : '') + (d.ice ? ' iced' : ''), d.ice ? [String(d.v), box('frost', '❄')] : String(d.v), Object.assign({ key: 'die-on' }, d.piece ? { piece: d.piece } : null, d.tap ? { run: d.tap } : d.no ? { run: d.no, quick: true } : null)) : null]),
         box('nm', c.name + (sh ? ' ✨' : ''), { style: { fontSize: tall ? Math.min(15, Math.floor(tall.w * 15.4 / (c.name.length + (sh ? 2.4 : 0))) / 10) + 'px' : `calc(var(--cw)*${nm})` } }),
         box('side', [box('hprow', [box('hpc' + (pct <= 33 ? ' lo' : pct <= 66 ? ' mid' : ''), ['♥ ', count, sm('/' + mx)], read('hp')), chg ? box('hpchg' + (chg.heal ? ' up' : ''), [(chg.heal ? '+' : '−') + chg.n]) : null]), u.shield && o.down ? box('shd', '🛡 ' + u.shield) : null, chg ? null : box('lv', 'Lv ' + lvName(c.level))]),
       ]),
@@ -338,9 +340,11 @@ const PokemonRollTable = (() => {
     const recast = assign && mine && !ko ? E.living(b, 0).map(x => x.retype).find(x => x && x.r === b.round && x.tgt === u.uid) : null; if (v.recast != null && assign && mine && !ko && !u.skip && v.recast !== u.uid) cls += ' sel';
     const entered = t.marked('in-' + key), did = !q && t.marked('did-' + key), flying = t.marked('fly-' + key);
     const slowed = p && b.events.find(e => e.t === 'ab' && e.k === 'slow' && e.to === u.uid), whole = slowed && !(p.shown.length > 1 || (p.cur && p.beat > 0) || (!p.cur && p.shown.length)) ? slowed.was : null, d = reveal ? { v: whole || vals.join('+'), land: !!t.marked('land-' + key) } : null, movable = d && mine && assign && !a.dice.some(fixed);
+    if (d) d.ice = E.iced(b, u) || (done && !p && u.frozen != null);          // (locked for the next round: ice from that moment)
+     if (d && mine && assign && !movable) d.no = t => t.toast(d.ice ? iceWords(b, u) : `You gave ${C[u.id].name} its ${vals[0]} before you rerolled, so that die stays where it is.`);          // (as the finger lands, so a drag says it too)
     if (movable) { d.tap = t => act(t, { t: 'unassign', side: 0, uid: u.uid }); if (a.dice.length === 1) d.piece = 'die#' + (a.dice[0] + 1); }
     const col = E.colIdx(b, u.uid), pickable = S.mine && mine && E.movable(b, u), from = flying && flying.value;
-    return card(u, { cw: S.tall ? Math.round(Math.max(118, cw * 1.72)) : cw, tall: S.tall, key, down: true, foe: !mine, ko, hp, now: hp, statuses: ko ? [] : shownStatuses(p, u, b), face: reveal ? whole || vals[0] : 0, pf: ready && mine && !ko && v.die != null ? b.dice[0][v.die] : 0, die: d, ab,
+    return card(u, { cw: S.tall ? Math.round(Math.max(118, cw * 1.72)) : cw, tall: S.tall, key, down: true, foe: !mine, ko, hp, now: hp, statuses: ko ? [] : shownStatuses(p, u, b).filter(([k]) => !(k === 'freeze' && d && d.ice)), face: reveal ? whole || vals[0] : 0, pf: ready && mine && !ko && v.die != null ? b.dice[0][v.die] : 0, die: d, ab,
       mark: ko ? '✕' : '', uid: p ? undefined : u.uid,
       cls: cls.trim() + (t.marked('burst-' + key) ? ' burst' : '') + (flying ? ' flying' : ''), anim: ko ? null : 'once', at: key + ':' + (u.pseq || 0),
       kids: [entered ? box('pop', '-' + entered.value + ' 💥', { key: 'in' }) : null, did ? box('told', box('say', did.value), { key: 'told' }) : recast ? box('told', box('say', `Its move is ${elWord(recast.el)}`), { key: 'told' }) : null, q && q.was != null ? box('nett' + (q.hp < q.was ? '' : ' up'), ['♥ ' + q.was + ' ➜ ', box('b', String(q.hp))], { key: 'nett' }) : null, q && q.chips && (q.chips.length || q.says.length) ? box('told', [q.chips.length ? tags(b, q.chips) : null, q.says.map(x => box('say', x.words, { key: x.words }))], { key: 'told' }) : null],
@@ -441,9 +445,10 @@ const PokemonRollTable = (() => {
   // your dice, the highest first; the ones thrown again come after the others, so they never trade places with the dice you kept
   function myDice(t, S) {
     const b = S.b, v = t.v, hd = b.dice[0], used = E.assignedDice(b, 0), lk = (b.again && b.again[0]) || (b.locked && b.locked[0]) || {}, fx = (b.fixed && b.fixed[0]) || {}; if (!(S.wait || S.assign || S.done || S.p) || !hd.length) return null;
-    if (S.wait) return hd.map((_, i) => die(null, '', { key: 'die' + i, run: rollAll }));          // (not rolled yet: a tap on them, or anywhere, rolls them where they lie)
+    if (S.wait) return hd.map((x, i) => (fx[i] === 'ice' ? die(x, ' iced', Object.assign({ key: 'die' + i, still: true, run: rollAll }, ICE)) : die(null, '', { key: 'die' + i, run: rollAll })));          // (not rolled yet: a tap on them, or anywhere, rolls them where they lie)
     return hd.map((x, i) => [x, i]).sort((x, y) => (lk[x[1]] ? 1 : 0) - (lk[y[1]] ? 1 : 0) || y[0] - x[0] || x[1] - y[1]).map(([x, i]) => { const free = S.assign && !S.rolling && !fx[i];
-      return die(x, (v.die === i ? ' sel' : '') + (used.has(i) ? ' used' : ''), Object.assign({ key: 'die' + i }, free ? { piece: used.has(i) ? undefined : 'die#' + (i + 1), run: t => { if (t.v.tweak != null) { const uid = t.v.tweak; t.v.tweak = null; act(t, { t: 'tweak', side: 0, uid, die: i }); } else t.v.die = t.v.die === i ? null : i; } } : null)); });
+      const ice = fx[i] === 'ice', on = ice && E.living(b, 0).find(u => b.asg[0][u.uid] && b.asg[0][u.uid].dice.includes(i));
+      return die(x, (v.die === i ? ' sel' : '') + (ice ? ' iced' : used.has(i) ? ' used' : ''), Object.assign({ key: 'die' + i }, ice ? Object.assign({ still: true }, ICE, on && S.assign ? { run: t => t.toast(iceWords(b, on)) } : null) : null, free ? { piece: used.has(i) ? undefined : 'die#' + (i + 1), run: t => { if (t.v.tweak != null) { const uid = t.v.tweak; t.v.tweak = null; act(t, { t: 'tweak', side: 0, uid, die: i }); } else t.v.die = t.v.die === i ? null : i; } } : null)); });
   }
   // it is luck who puts down the first card, against a trainer or in the wild: said across the table as the fight begins, and beside it until that card is down (Patrick, December 31, 2026). In the wild, where you go again and again, for a shorter while
   const goesFirst = (b, n) => (b.mode === 'wild' ? 'They go first!' : n.name + ' goes first!'), signFor = b => (b.mode === 'wild' ? 1700 : 2300);

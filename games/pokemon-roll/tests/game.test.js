@@ -604,6 +604,16 @@ test('a die on a Pokémon can be pressed slowly: that does not open the card und
   } finally { p.close(); }
 });
 
+test('a frozen die is ice, on its card and among your dice, and a touch on it says why it stays', { skip }, async () => {
+  const E = L.Engine, s = TL.newGame(G, { seed: 7, options: { starter: 'charmander' } }), g = s.g, id = n => ({ id: Object.values(E.CARDS).find(c => c.name === n).id, sh: 0 });
+  E._t.startBattle(g, 'loc', 'L1', ['Lickitung', 'Dragonair'].map(id), ['Lickitung', 'Golduck'].map(id)); const b = g.battle, u = x => b.units.filter(q => q.side === x); g.phase = 'battle'; b.cols = u(0).map((x, i) => [x.uid, u(1)[i].uid]); b.hand = [[], []]; u(0)[1].frozen = 4; E._t.startRound(g); b.round = 2; b.gmReady = true; b.rolled = true; g.notes = [];
+  assert.ok(E.iced(b, u(0)[1]) && !E.iced(b, u(0)[0])); assert.ok(!E.apply(g, { t: 'unassign', side: 0, uid: u(0)[1].uid }).ok, 'it stays');
+  const p = await onPage(0, s); try {
+    assert.ok(await until(() => p.$('.dbadge.iced'))); assert.equal(p.d.querySelectorAll('.dbadge.iced').length, 1); assert.match(p.$('.dbadge.iced').textContent, /4.*❄/); assert.equal(p.d.querySelectorAll('.die.iced').length, 1);
+    const ev = new p.w.Event('pointerdown', { bubbles: true, cancelable: true }); Object.assign(ev, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 5, clientY: 5 }); p.$('.dbadge.iced').dispatchEvent(ev); assert.ok(await until(() => /Dragonair’s die is frozen: it keeps its 4/.test(p.d.body.textContent))); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
 test('after Lance: a page says his legendary is free and where, and then the last opponent makes an entrance', { skip }, async () => {
   const E = L.Engine, s = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'charmander' } }), leg = Object.values(E.CARDS).find(c => c.legend); s.g.phase = 'map'; s.g.notes = ['freed:' + leg.id, 'rivals'];
   const p = await onPage(0, s), body = () => p.d.body.textContent; try {
