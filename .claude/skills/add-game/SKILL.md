@@ -91,7 +91,7 @@ In `index.html`, add an entry to `LIBRARY.games` (id, title, `shelf`, `tags` and
 
 Until he has picked a box from two ideas, put the better one on the shelf and show him both in your report.
 
-- Achievements: the main menu has `t.achievements(look)` after Settings. The game starts with the two placeholders. Where beating it is obvious (the campaign, one win on Hard) give it that gold; everything else Patrick designs, extra ones that no box needs included (`spec/achievements.md`).
+- Achievements: the main menu has `t.achievements(look)` after Settings. Gold is beating the game and seeing most of what it has to offer, platinum is pretty much collecting all of them, extra is for what is rare or lucky and no box asks for it (`spec/achievements.md`, "Which tier"). Where beating it is obvious (the campaign, a win on the top level) give it that gold, with `TL.achievements.LATER` as its platinum; pitch him the rest in your report, each with its tier, and build what he picks.
 - Playable but far from finished: `shelf: 'progress'` (a new game starts there unless Patrick says otherwise; 'main' is the games shown first). Without an idea yet of what beating it is, no achievements either (`define('<id>', [])`, as in `games/shadow-academy/achievements.js`).
 - Not ready to be seen: `listed: false` (open the shelf with `?unlisted`).
 - Built but missing something from Patrick: `waiting: 'Coming soon!'` shows the box and says just that, never what is missing (Patrick, December 29, 2026).

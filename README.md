@@ -20,6 +20,22 @@ Every game that can have them has five computer opponents to beat, each one open
 
 Games are moving to this one at a time. The rules in full: `docs/OWNER-PREFERENCES.md`; how it works: `spec/rivals.md`.
 
+## Achievements
+
+A game can have quite a few, of different kinds: steps of its campaign, ways of playing, collections, records. They come in three colours, and a game's box on the shelf takes the colour of what you have.
+
+| | What it is for |
+|---|---|
+| **Gold** | Beating the game, in whatever sense fits that game, and seeing most of what it has to offer. With every gold one, the box turns gold. |
+| **Platinum** | Collecting pretty much all of them. With every gold and every platinum one, the box turns platinum. |
+| **Extra** | Something rare or lucky, like the shinies in Pokémon Roll!. Fun to have, and no box asks for it. |
+
+- **A win on a harder level counts for the easier ones too**, and the words say so: "on Skilled or harder".
+- **What you reached stays yours.** The colour goes by the game as it is now, so a game that gets new gold or platinum ones takes it back until you have those too. Extra ones never do.
+- **Patrick decides them.** Platinum is his own in Advanced Counting and Pokémon Roll! so far; elsewhere one that nobody can reach yet holds its place until he has chosen.
+
+The rules in full: `docs/OWNER-PREFERENCES.md`; how it works, and which game has what: `spec/achievements.md`.
+
 ## In this repository
 
 | Folder | What |

@@ -2,6 +2,18 @@
 
 Files: `engine/achievements.js` (which, and who has them), `engine/medals.js` (how a game shows one), `engine/box.js` (the box), `engine/offline/achievements-shelf.js` (the library's panel). Each explains its calls at the top. What Patrick wants of them: "Achievements" in `docs/OWNER-PREFERENCES.md`.
 
+## Which tier
+
+| | What belongs there |
+|---|---|
+| `gold` | Beating the game, in whatever sense fits that game, and seeing most of what it has to offer. |
+| `platinum` | Everything else worth doing: platinum is pretty much collecting all of a game's achievements. |
+| `extra` | What is rare or mostly luck, like a shiny. No box asks for it. |
+
+A game can have quite a few, of different kinds: campaign steps, ways of playing, collections, records. Ask of every gold: does it beat the game, and has the player then seen most of it? A small step that beating the game doesn't need is platinum.
+
+Patrick, January 1, 2027: "They can be, playing through the campaign, they can be whatever. Gold means beating the game. Whatever makes sense to be beating the game for that game. Seeing most of what the game has to offer. But Platinum is pretty much collecting all achievements, although there are some additional achievements that, may recognize something that's like rare without it being a requirement for platinuming the game. So that's like shinies." The short version is in `README.md`.
+
 ## Giving a game its own
 
 1. Write `achievements.js` in the game's folder: `TL.achievements.define('<id>', [ … ])`, each `{ id, tier, title, text, when }`. The game needs at least one gold and one platinum; its `tier` is `gold`, `platinum` or `extra` (below); one that can't be reached yet has `soon: true` instead of `when` (`TL.achievements.LATER` is that platinum one, until Patrick designs the game's own).
@@ -17,7 +29,7 @@ Files: `engine/achievements.js` (which, and who has them), `engine/medals.js` (h
 
 An `id` never changes. A goal that is dropped leaves its entry behind and holds nothing up. A goal that is added takes the box's colour from everyone who had it, until they reach that one too: add them together rather than one by one. An extra one takes nothing from anybody.
 
-**Extra** (Patrick, January 1, 2027, of Pokémon Roll!: "additional achievements … that are not required for Gold or Platinum"): `tier: 'extra'`, in green, for what is fun to go after and is neither beating the game nor its full challenge. No box, neither goal of the library and no "new content" note looks at them, so a game gets more of them at any time. They are listed under Platinum with their own count, and a game without any shows nothing of them. They are the place for goals that are pure luck.
+**Extra** (Patrick, January 1, 2027, of Pokémon Roll!: "additional achievements … that are not required for Gold or Platinum"): `tier: 'extra'`, in green, for what is fun to go after and is neither beating the game nor its full challenge. No box, neither goal of the library and no "new content" note looks at them, so a game gets more of them at any time. They are listed under Platinum with their own count, and a game without any shows nothing of them. They are the place for what is rare or pure luck.
 
 ## Which games have their own (December 31, 2026)
 
