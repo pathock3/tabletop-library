@@ -11,7 +11,7 @@ Patrick read all 101 out of the box on January 1, 2027 ("we just sat down one da
 - **From his journal**: the lengths 10/30/20, 15/45/30 and 20/60/40, for Sprint, Olympic and Ironman. "If you've already played 3 or 4 cards this leg": the card itself doesn't count. "Next card you play is double. Clarify that it's next turn." The one race that stands alone is "probably Olympic", and a circuit ends with an Ironman.
 - The journal has many ideas for cards and for other forms of the game (a board, drafting, everybody at once, Triathlon Go). None is built: ask him.
 
-**Settled by Patrick, January 1, 2027**, with the cards in hand: Feeling Good is 1 and 3 speed on the swim, 15 or 2 speed, 12 or 3 speed. Adrenaline is tier 2. Drink Lake Water is tier 1, 3 and a speed / 1 / 1 ("I think it's an S, not a 5"). Triple Greed also lets you play one more card, or there would be nothing to triple. Two cards were named Speed Boost; "pick which one of the 2 feels more like Speed Boost and it keeps the name": 6/18/12 kept it, 5/15/10 is Pep Talk.
+**Settled by Patrick, January 1, 2027**, with the cards in hand: Feeling Good is 1 and 3 speed on the swim, 15 or 2 speed, 12 or 3 speed. Adrenaline is tier 2. Drink Lake Water is tier 1, 3 and a speed / 1 / 1 ("I think it's an S, not a 5"). A speed card is played instead of a deck card, not on top of one, as the rules say. Triple Greed also lets you play one more card, or there would be nothing to triple. The names Claude gave (`mine`) are fine. None of this is open any more. Two cards were named Speed Boost; "pick which one of the 2 feels more like Speed Boost and it keeps the name": 6/18/12 kept it, 5/15/10 is Pep Talk.
 
 **Circuits** (Patrick, January 1, 2027): "You add an Olympic, then you add a sprint, then you add an Ironman, and you just repeat that depending on how long it is", run from short to long. Three lengths; the rules also name a Half Ironman (×4), but nothing says how long it is, so it is in no circuit.
 
@@ -20,10 +20,8 @@ Patrick read all 101 out of the box on January 1, 2027 ("we just sat down one da
 - **Points for a randomized race**: the average of its three legs' own scores (1, 3, 6), so three alike score like the race they are. His other idea: the three multipliers added up (a Sprint 6, an Olympic 9, 2 + 3 + 4 also 9).
 - **Who places the race cards**: whoever came last, on any leg, as the rules say. He first remembered cards made for one leg.
 - **The Half Ironman** (×4 in the rules) has no known length, so it is left out.
-- **Speed cards are played instead of a deck card**, as the rules say. He wondered whether Triple Greed means that they go on top of one; his journal has that as an idea, and also calls speed cards "way overpowered".
-- **Triple Greed** got "and play 1 more card", so that there is something to triple.
 - **Deck sizes**: two copies of each tier 0 card (his), a third where four racers start with 15; other tiers get more copies when a long circuit would run out.
-- **Names** marked `mine` in `cards.js`, and the small readings under "Calls where the rules are silent".
+- The small readings under "Calls where the rules are silent".
 
 ## How it is built
 
