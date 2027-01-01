@@ -137,11 +137,14 @@ const Engine = (() => {
   const anew = (s, loc) => { if (!s.decks[loc].length) { s.decks[loc] = s.discard[loc]; s.discard[loc] = []; } };          // a legendary comes to a place with no draw pile left: the discard pile is the new one, and it is shuffled in
   // a legendary that was nowhere yet comes out at its place. You are told, so the Pokédex learns it (legendsHiding)
   const hide = (s, id) => { const loc = CARDS[id].loc; s.legendSeen = true; (s.legendsHiding = s.legendsHiding || []).push(id); anew(s, loc); s.decks[loc] = shuffle(s, s.decks[loc].concat([id])); };
-  // every Pokémon in the wild caught, and all eight gym leaders beaten: every legendary that nobody has seen yet appears, all at once. Nobody lets them out: it happens (Patrick, January 1, 2027; `news` in table.js). In the wild is what lies in the places'
-  // piles, a spotted legendary too. What a trainer still to beat holds is not, so it holds nothing up, and it stays theirs. Once a game; asked whenever you are back on the map, and when a saved game is opened
-  function dexDone(s) {
-    if (s.dexDone || s.phase !== 'map' || !D.nodes.every(n => !n.gym || s.done[n.id]) || D.locations.some(l => (s.decks[l.id] || []).length + (s.discard[l.id] || []).length)) return false;
-    const out = (s.legend || []).slice().sort((a, b) => CARDS[a].loc - CARDS[b].loc); s.legend = []; s.legendDue = false; s.dexDone = true; out.forEach(id => hide(s, id)); (s.notes = s.notes || []).push('dexdone:' + out.join()); return true;
+  // what there is to keep playing for (Patrick, January 1, 2027: "Maybe this should just happen when you beat the... secret final boss. It gives you something you can keep playing for"). Once the secret last opponent is
+  // beaten, every legendary that nobody has seen yet appears, all at once, each at its own place; nobody lets them out, it happens (`news` in table.js). And later, with nothing left in the wild and all eight gym leaders
+  // beaten, the new Pokédex is complete. Each once a game; asked whenever you are back on the map, after Keep playing, and when a saved game is opened
+  function afterGame(s) {
+    if (s.phase !== 'map' || !D.nodes.some(n => n.final && s.done[n.id])) return false; const say = l => { (s.notes = s.notes || []).push('dexdone:' + l.join()); return true; };
+    if (!s.dexDone) { const out = (s.legend || []).slice().sort((a, b) => CARDS[a].loc - CARDS[b].loc); s.legend = []; s.legendDue = false; s.dexDone = true; out.forEach(id => hide(s, id)); if (out.length) return say(out); }
+    if (s.dexFull || !D.nodes.every(n => !n.gym || s.done[n.id]) || D.locations.some(l => (s.decks[l.id] || []).length + (s.discard[l.id] || []).length)) return false;
+    s.dexFull = true; return say([]);
   }
   const SPECIAL = {
     visitor(s, id, d) { if (eventActive(s)) return false; if (d && d.pick) { const pool = Object.values(CARDS).filter(c => c.type === d.pick.type && c.loc !== 0 && !c.legend).map(c => c.id); (s.vcards = s.vcards || {})[id] = shuffle(s, pool).slice(0, d.pick.n); }          // an event that draws its own cards (the Fighting Dojo: three random Fighting cards)
@@ -1401,7 +1404,7 @@ const Engine = (() => {
     const wasEvent = (() => { const nd = node(r.node); return !!(nd && nd.kind === 'visitor') || !!r.legend; })();          // an event battle just ended: the next event waits for at least one ordinary battle
     if (r.legend && r.win) { s.coll.push({ uid: s.nextUid++, id: r.legend.id, sh: r.legend.sh }); r.legend = null; }
     s.res = null; if (s.phase !== 'won') s.phase = 'map';
-    if (!dexDone(s) && !wasEvent) maybeSpecial(s);                                          // a battle is over: maybe something special happens
+    if (!afterGame(s) && !wasEvent) maybeSpecial(s);                                          // a battle is over: maybe something special happens
   }
 
   // ---------------------------------------------------------------- apply: the one entry point
@@ -1555,6 +1558,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, mend, dexDone, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, iceAsk, iced, fameMore, onceOn, canRetype, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, mend, afterGame, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, iceAsk, iced, fameMore, onceOn, canRetype, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 
