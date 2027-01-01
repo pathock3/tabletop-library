@@ -447,13 +447,15 @@ test('the i on the map: the cards you have met at a place, a "?" for the others;
   } finally { p.close(); }
 });
 
-test('a spotted legendary is shuffled into what is left of the draw pile, and the discard pile stays; with none left it comes next, and the rest of the fight from the discard pile', () => {
-  const E = L.Engine, sizes = [0, 1, 4], at = {}; for (let seed = 1; seed <= 120; seed++) {
-    const g = E.newGame({ seed, starter: 'bulbasaur', ai: 'normal' }), loc = E.CARDS[g.legend[0]].loc, left = sizes[seed % 3]; if (g.decks[loc].length < left + 3) continue; g.phase = 'map'; g.notes = []; g.discard[loc] = g.decks[loc].splice(left); const deck = [...g.decks[loc]], disc = [...g.discard[loc]], id = g.legend[0];
-    g.legendDue = true; E._t.maybeSpecial(g); assert.equal(g.notes[0], 'legend:' + id); assert.deepEqual([...g.discard[loc]], disc); assert.deepEqual([...g.decks[loc]].sort(), deck.concat(id).sort()); (at[left] = at[left] || new Set()).add(g.decks[loc].indexOf(id));
-    const met = E._t.drawWild(g, loc, left + 3).map(c => c.id); assert.equal(met.length, left + 3); assert.equal(new Set(met).size, left + 3); assert.ok(met.slice(0, left + 1).includes(id), 'met before the draw pile runs out'); if (!left) assert.equal(met[0], id);
-  }
-  assert.deepEqual(sizes.map(n => at[n].size), [1, 2, 5], 'anywhere in it');
+test('a legendary, spotted or set free by beating its trainer, is shuffled into what is left of the draw pile, and the discard pile stays; with none left, it and the discard pile are the new draw pile', () => {
+  const E = L.Engine, sizes = [0, 1, 4]; for (const how of ['spotted', 'set free']) { const at = {}; for (let seed = 1; seed <= 180; seed++) {
+    const g = E.newGame({ seed, starter: 'bulbasaur', ai: 'normal' }), loc = E.CARDS[g.legend[0]].loc, left = sizes[seed % 3]; if (g.decks[loc].length < left + 4) continue; g.phase = 'map'; g.notes = []; const mate = how === 'set free' ? g.decks[loc].pop() : null;
+    g.discard[loc] = g.decks[loc].splice(left); const deck = [...g.decks[loc]], disc = [...g.discard[loc]], id = g.legend[0];
+    if (mate) { g.legend.shift(); g.held = { E4: seed % 2 ? [mate, id] : [id, mate] }; E._t.releaseTeam(g, 'E4', true); } else { g.legendDue = true; E._t.maybeSpecial(g); assert.equal(g.notes[0], 'legend:' + id); }          // (mate: another card of the trainer's, from the same place)
+    assert.deepEqual([...g.discard[loc]], left ? disc : []); assert.deepEqual([...g.decks[loc]].sort(), deck.concat(left ? [] : disc, id, mate || []).sort()); (at[left] = at[left] || []).push(g.decks[loc].indexOf(id) / (g.decks[loc].length - 1));
+  } for (const n of sizes) { assert.ok(at[n].length > 20); assert.ok(at[n].includes(0) && at[n].some(x => x > .7), how + ', ' + n + ' left: anywhere in it'); } }
+  const g = E.newGame({ seed: 3, starter: 'bulbasaur', ai: 'normal' }), one = g.decks[1].pop(); g.discard[1] = g.decks[1]; g.decks[1] = []; const disc = [...g.discard[1]]; g.held = { B1: [one] }; E._t.releaseTeam(g, 'B1', true); assert.deepEqual([[...g.decks[1]], [...g.discard[1]]], [[one], disc], 'an ordinary card set free alone changes nothing else');
+  const none = E.newGame({ seed: 3, starter: 'bulbasaur', ai: 'normal' }), id = none.legend[0], loc = E.CARDS[id].loc; none.phase = 'map'; none.decks[loc] = []; none.discard[loc] = []; none.legendDue = true; E._t.maybeSpecial(none); assert.deepEqual([...none.decks[loc]], [id], 'nothing there at all');
 });
 test('the legendaries in the wild: a spotted one and one a beaten trainer let go, wherever in its place it lies, until you catch it', () => {
   const E = L.Engine, g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }), legs = Object.values(E.CARDS).filter(c => c.legend).map(c => c.id), wild = () => [...E.wildLegends(g)];
