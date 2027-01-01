@@ -138,6 +138,6 @@ const TRIATHLON_CARDS = {
   distances: { olympic: [15, 45, 30], ironman: [20, 60, 40] },
   // Patrick, January 1, 2027: "you add an Olympic, then you add a sprint, then you add an Ironman, and you just repeat that depending on how long it is", run from short to long
   circuits: { 1: ['olympic'], 2: ['sprint', 'olympic'], 3: ['sprint', 'olympic', 'ironman'], 4: ['sprint', 'olympic', 'olympic', 'ironman'], 5: ['sprint', 'sprint', 'olympic', 'olympic', 'ironman'], 6: ['sprint', 'sprint', 'olympic', 'olympic', 'ironman', 'ironman'], 7: ['sprint', 'sprint', 'olympic', 'olympic', 'olympic', 'ironman', 'ironman'] },
-  // NOT Patrick's: the nine random race cards. He has none in the box and no notes of them; these are Claude's (NOTES.md, "To ask Patrick")
-  randomRaces: [{ mult: 1, kind: 'short' }, { mult: 1, kind: 'short' }, { mult: 2, kind: 'short' }, { mult: 2, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 4, kind: 'long' }, { mult: 4, kind: 'long' }, { mult: 5, kind: 'long' }],
+  // the nine random race cards: three of each length, as Patrick remembers them (January 1, 2027). The rules multiply 5/15/10 by the card: ×2 is a Sprint's leg, ×3 an Olympic's, ×4 an Ironman's
+  randomRaces: [{ mult: 2, kind: 'short' }, { mult: 2, kind: 'short' }, { mult: 2, kind: 'short' }, { mult: 3, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 4, kind: 'long' }, { mult: 4, kind: 'long' }, { mult: 4, kind: 'long' }],
 };

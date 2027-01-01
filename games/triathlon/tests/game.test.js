@@ -158,7 +158,8 @@ test('a randomized circuit: a sprint, then whoever came last lays out three race
   assert.equal(g.phase, 'results'); for (const i of [0, 1, 2]) does(g, { type: 'next' }, i);
   assert.equal(g.phase, 'course'); assert.equal(g.turn, 0); assert.equal(G.banner({ g: E.viewFor(g, 0) }), 'Lay out the race'); g.offer.cards = [6, 7, 8]; g.offer.pile = [0, 1, 2, 3, 4, 5]; assert.ok(E.canSwap(g)); assert.ok(E.canSwap(E.viewFor(g, 0)));
   does(g, { type: 'swapCourse', i: 2 }); assert.equal(E.canSwap(g), false); does(g, { type: 'course', order: [2, 0, 1] });
-  same(E.course(g).dist, [5, 60, 40]); assert.equal(E.course(g).mult, 2, '1 + 4 + 4 over 6, rounded'); assert.equal(g.phase, 'train');
+  same(E.course(g).dist, [10, 60, 40]); assert.equal(E.course(g).mult, 4, 'a Sprint and two Ironmans: 1, 6 and 6, on average');
+  for (const k of [0, 3, 6]) { const h = table({ circuit: 'random', races: 2 }), key = ['sprint', 'olympic', 'ironman'][k / 3]; h.race = 1; h.phase = 'course'; h.turn = 0; h.offer = { cards: [k, k + 1, k + 2], pile: [], swapped: true }; does(h, { type: 'course', order: [0, 1, 2] }, 0); const r = h.courses[1]; same([r.dist, r.mult], [REAL.distances[key] || D.races[key].dist, D.races[key].mult], 'three alike are that race'); } assert.equal(g.phase, 'train');
 });
 
 test('nobody sees another racer\'s cards, or the order of any deck', () => {

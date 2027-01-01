@@ -107,12 +107,12 @@ const TriathlonTable = (() => {
 
   // ---------------- before a race: laying it out (a randomized circuit), and training ----------------
   function layOut(t, g) {
-    const o = g.offer, my = g.turn === t.me, order = t.v.order, swapping = t.v.swapping, mult = k => E.raceCard(g, o.cards[k]).mult, rest = k => [0, 1, 2].find(x => x !== order[0] && x !== k);
+    const o = g.offer, my = g.turn === t.me, order = t.v.order, swapping = t.v.swapping, mult = k => E.raceCard(g, o.cards[k]).mult, called = k => D.races[D.randomLegs[E.raceCard(g, o.cards[k]).kind]].name, rest = k => [0, 1, 2].find(x => x !== order[0] && x !== k);
     const pick = k => (swapping ? act({ type: 'swapCourse', i: k }) : order.length ? act({ type: 'course', order: [order[0], k, rest(k)] }) : { set: { order: [k] } });
     return t.screen([bar(t, 'Lay out the race', raceNo(g)),
       t.box(!my ? g.players[g.turn].name + ' is laying out the race' : swapping ? 'Tap the card to replace' : ['Tap a card for the ', legName(t, order.length)], 'say'),
-      t.grid(L.map((l, k) => t.box([t.token(l.name, 'n'), t.token(order[k] === undefined ? '?' : String(mult(order[k]) * R.base[k]), 'big'), t.token(`card × ${R.base[k]}`, 'small')], 'slot g' + k)), 'slots'),
-      t.grid(o.cards.map((_, k) => t.card({ mult: '×' + mult(k) }, Object.assign({ look: 'mult', key: 'mult-' + k, off: !(my && (swapping || !order.includes(k))) }, pick(k)))), { look: 'hand', style: { '--n': 3 } }),
+      t.grid(L.map((l, k) => t.box([t.token(l.name, 'n'), t.token(order[k] === undefined ? '?' : String(mult(order[k]) * R.base[k]), 'big'), t.token(order[k] === undefined ? '' : called(order[k]), 'small')], 'slot g' + k)), 'slots'),
+      t.grid(o.cards.map((_, k) => t.card({ band: [t.token(`**${called(k)}**`)], legs: L.map((l, i) => t.box([t.text(l.name, 'small'), t.token(String(mult(k) * R.base[i]), 'n')], { style: { '--c': l.color } })) }, Object.assign({ look: 'mult plain t' + mult(k), key: 'mult-' + k, off: !(my && (swapping || !order.includes(k))) }, pick(k)))), { look: 'hand', style: { '--n': 3 } }),
       my && E.canSwap(g) && !order.length ? btn(t, swapping ? 'Keep all three' : 'All alike: replace one', { set: { swapping: !swapping } }) : null]);
   }
   function train(t, g) {
@@ -147,7 +147,7 @@ const TriathlonTable = (() => {
 - **Points:** last place gets ${R.lastPlacePoints}, second to last 2, and so on, times the race's number (${Object.entries(D.races).filter(([k, r]) => r.dist || TRIATHLON_CARDS.distances[k]).map(([, r]) => r.name + ' ×' + r.mult).join(', ')}). The points leader wears the neon Leader's Cap.
 - **Training:** keep one of ${R.trainOffer} cards from each of tiers ${R.trainTiers[0]} to ${R.trainTiers[R.trainTiers.length - 1]}, then stash any cards you don't want in your race deck.
 - **Turn order:** random in the first race; after that, last in the standings goes first.
-- **Randomized circuits:** a Sprint first. Then whoever came last draws three race cards and picks a leg for each: the card times ${R.base.join(', ')}. All three short or all three long: they may replace one. Points: the three cards added up, divided by ${D.randomScorePer} and rounded.
+- **Randomized circuits:** a Sprint first. Then, before each training, whoever came last draws three race cards, each a Sprint, an Olympic or an Ironman, and picks a leg for each: a short swim and a long bike, say. All three Sprints or all three Ironmans: they may replace one. The race's number is the average of its three legs.
 - **Between races** speed, fatigue and speed cards are cleared.`;
   const sheets = { how: t => ({ title: 'How to play', kids: [t.page(how), btn(t, 'Got it', { close: true }, 'go')] }) };
   const menu = t => t.menu([btn(t, 'How to play', { open: 'how' }), 'settings', btn(t, 'New game', { go: { options: options(t) }, confirm: 'Tap again to leave this circuit' }), 'engine', btn(t, 'Main menu', { do: 'home' }), btn(t, 'Back to the race', { close: true }, 'go')], 'btn');

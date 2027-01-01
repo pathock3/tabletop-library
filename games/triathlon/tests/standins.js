@@ -26,6 +26,6 @@ const TRIATHLON_STANDINS = {
     { id: 'x-allout', name: 'All Out', count: 3, dist: [0, 0, 0], text: 'Draw one card fewer each turn this race, but play them all (at most 2).', fx: [{ do: 'playAll' }] },
   ],
   circuits: { 1: ['olympic'], 2: ['sprint', 'olympic'], 3: ['sprint', 'olympic', 'half'], 4: ['sprint', 'olympic', 'half', 'ironman'], 5: ['sprint', 'sprint', 'olympic', 'half', 'ironman'], 6: ['sprint', 'sprint', 'olympic', 'olympic', 'half', 'ironman'], 7: ['sprint', 'sprint', 'olympic', 'olympic', 'half', 'half', 'ironman'] },
-  randomRaces: [{ mult: 1, kind: 'short' }, { mult: 1, kind: 'short' }, { mult: 2, kind: 'short' }, { mult: 2, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 4, kind: 'long' }, { mult: 4, kind: 'long' }, { mult: 5, kind: 'long' }],
+  randomRaces: [{ mult: 2, kind: 'short' }, { mult: 2, kind: 'short' }, { mult: 2, kind: 'short' }, { mult: 3, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 4, kind: 'long' }, { mult: 4, kind: 'long' }, { mult: 4, kind: 'long' }],
   distances: { olympic: [15, 45, 30], half: [20, 60, 40], ironman: [25, 75, 50] },
 };

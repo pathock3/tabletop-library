@@ -17,7 +17,6 @@ Patrick read all 101 out of the box on January 1, 2027 ("we just sat down one da
 
 **To ask Patrick** (built one way, easy to change):
 
-- **The nine random race cards**: in none of his notes. These (×1 to ×5) are Claude's.
 - **May a speed card be played on top of a deck card?** He wondered whether Triple Greed means that (tokens from this turn's card buy it, and it triples them at once); asked, he was not sure. Kept as the rules say, instead of a deck card: his journal calls speed cards "way overpowered", and has playing them in addition only as an idea.
 
 ## How it is built
@@ -36,7 +35,7 @@ Patrick read all 101 out of the box on January 1, 2027 ("we just sat down one da
 - **Level in distance**: whoever got there first is ahead (the rules say this for the end of a race; it also decides who the leader is for card effects). "If behind" needs someone strictly further along.
 - **Half speed** rounds up. "Lose the top cards of your deck": those cards are out for this race.
 - **Leader's Cap**: the highest points; a tie goes to whoever placed better in the latest race.
-- **Randomized circuits**: the rules give no score multiplier, so it is the three race cards added up, over 6 (a Sprint is 2 + 2 + 2, so ×1), rounded, at least 1. "The loser" is whoever came last in the race just run.
+- **Randomized circuits**: nine race cards, three each of a Sprint's, an Olympic's and an Ironman's distance (Patrick, January 1, 2027: "cards with different distances … so you might have a shorter swim and a longer bike. … if you know what the next race is going to be before you train …, you might prioritize cards that help you do better at the cycling portion"). That is the rules' nine cards times 5/15/10: ×2, ×3, ×4. As the rules say, whoever came last draws three and chooses the leg for each, before training. The rules give no score multiplier: it is the average of the three legs' own (1, 3, 6), rounded.
 - **Training is simultaneous**, with no 60 second limit (nothing runs on a timer).
 - **Levels**: the library's three, Casual, Skilled and Master (`spec/rivals.md`).
 - **Seats**: you and up to three computer players. Five to eight players (a second set of cards) is not built.

@@ -269,8 +269,8 @@ const Engine = (() => {
   const canSwap = g => { const o = g.offer; if (!o || o.swapped || !(o.pile.length === undefined ? o.pile : o.pile.length)) return false; const k = raceCard(g, o.cards[0]).kind; return k !== 'mid' && o.cards.every(i => raceCard(g, i).kind === k); };
   function layCourse(g, order) {
     if (!Array.isArray(order) || order.slice().sort().join() !== '0,1,2') return 'one card for each leg';
-    const m = order.map(i => raceCard(g, g.offer.cards[i]).mult), sum = m.reduce((a, b) => a + b, 0);
-    g.courses[g.race] = { key: 'random', name: 'Race ' + (g.race + 1), mult: Math.max(1, Math.round(sum / D.randomScorePer)), dist: m.map((x, k) => x * R.base[k]) };
+    const c = order.map(i => raceCard(g, g.offer.cards[i])), m = c.map(x => x.mult), sum = c.reduce((a, x) => a + D.races[D.randomLegs[x.kind]].mult, 0);
+    g.courses[g.race] = { key: 'random', name: 'Race ' + (g.race + 1), mult: Math.round(sum / LEGS), dist: m.map((x, k) => x * R.base[k]) };
     g.offer = null; startTraining(g);
   }
 

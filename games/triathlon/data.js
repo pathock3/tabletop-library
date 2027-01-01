@@ -29,7 +29,7 @@ const GAME_DATA = {
     half: { name: 'Half Ironman', mult: 4 },
     ironman: { name: 'Ironman', mult: 6 },
   },
-  randomScorePer: 6,            // a randomized race scores its three multipliers added up, over this (a sprint, 2 + 2 + 2, scores x1), rounded, at least 1
+  randomLegs: { short: 'sprint', mid: 'olympic', long: 'ironman' },   // what each random race card is; a randomized race scores the average of its three legs' races (1, 3 and 6), rounded
   // starting decks: { tier: cards }. trainFirst: training comes before the first race too
   starts: {
     quick: { name: 'Quick start', note: '10 tier 0 cards and 2 of each other tier; straight to the first race', cards: { 0: 10, 1: 2, 2: 2, 3: 2, 4: 2 }, trainFirst: false },

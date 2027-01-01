@@ -69,6 +69,7 @@ a { text-decoration: none; }
 @media (max-width: 560px), (max-height: 480px) { .race:has(.ask) .s-legs { display: none; } .race:has(.ask) .hand .s-txt { min-height: 0; } .ask .btn { font-size: 18px; } }
 @media (orientation: landscape) and (min-width: 700px) { .race:has(.ask) .hand { grid-row: 2 / 4; } .race .ask { grid-area: 4 / 2; align-self: end; } }
 @media (max-height: 480px) { .t-card.words .s-txt { font-size: 15px; } }
+@media (max-height: 480px) { .hand .t-card.mult .s-legs { grid-template-columns: repeat(3, 1fr); } .hand .t-card.mult .s-legs .t-box { border-bottom: 0; } .hand .t-card.mult .s-legs .n { font-size: 34px; } .hand .t-card.mult .s-legs .small { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .t-root * { animation: none !important; transition: none !important; } }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 .chip { min-height: 54px; } .teach { min-height: 54px; font-size: 18px; align-self: center; width: auto; padding: 0 24px; }
