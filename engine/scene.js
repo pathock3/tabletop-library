@@ -53,6 +53,9 @@
                              hidden), off when it is back
        camera: { places, at(t), moves }      the game's screens as places on one table (camera.js; moves as there, a function is also handed t): what lies in the part with key 'view' pans, dives or zooms from one to the next.
                              at(t) may also be { key: place }: several views, each with its own camera (two seats side by side). above: true: the front screen is the table seen from above (camera.js, places with a name)
+       rush: { keeps(key), also }      a touch never waits: whatever still moves (parts that come in, fly or glide, marks, the camera, dice, numbers that count) is there at once, what goes on by itself (cue)
+                             goes on at once until somebody has something to do, and the touch still does what it was on. A touch on nothing does only that. Not for a cue with waits: true (something to be read),
+                             nor for a mark that `keeps` says yes to. Animations of the theme itself play on, but for those of `also` (a selector). A film has its own touch (scene-film.js). rush: true: all as it is. t.rushed: this touch skipped something (so don't tell somebody who only did that what they should have touched)
        hints: true           (or what their names on the device begin with: 'look-') t.hints(): are the prompts above the table wanted (Settings' row 'hints': Auto, until one game is finished; On; Off)
        stage: { w, h }       a table of one fixed size, whatever the screen: t.stage(kids) is scaled to fit it (--s, the scale, is there for the theme)
        tick: { every, run(t, secs) }      a game that runs by the clock: called every `every` ms with the seconds gone by, while the table is on show with no pop-up over it (only
@@ -388,9 +391,9 @@
       copy(text) { try { if (root.navigator.clipboard) { root.navigator.clipboard.writeText(text).catch(() => {}); return true; } } catch (e) { /* the old way */ }
         const a = doc.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; doc.body.appendChild(a); a.select(); let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { /* not here */ } a.remove(); return ok; },
       marked: key => marks.get(String(key)) || null,
-      mark(keys, look, ms, value) { const m = { look, value }, list = [].concat(keys).map(String); for (const k of list) marks.set(k, m); if (!telling) redraw(); setTimeout(() => { let had = false; for (const k of list) if (marks.get(k) === m) { marks.delete(k); had = true; } if (had && R.isConnected) redraw(); }, ms); },
+      mark(keys, look, ms, value) { if (rushing) { keys = [].concat(keys).filter(k => keeps(String(k))); if (!keys.length) { if (!telling) redraw(); return; } } const m = { look, value }, list = [].concat(keys).map(String); for (const k of list) marks.set(k, m); if (!telling) redraw(); setTimeout(() => { let had = false; for (const k of list) if (marks.get(k) === m) { marks.delete(k); had = true; } if (had && R.isConnected) redraw(); }, ms); },
       tips: tips(game),
-      get rolling() { return rolling; }, get before() { return rolling ? rollFrom : null; }, get drives() { const q = TL.table && TL.table.state && TL.table.state.session; return !q || q.role === 'host'; },
+      get rolling() { return rolling; }, get rushed() { return rushed; }, get before() { return rolling ? rollFrom : null; }, get drives() { const q = TL.table && TL.table.state && TL.table.state.session; return !q || q.role === 'host'; },
       clock: () => root.performance.now(),
       play: make, redraw, set(x) { Object.assign(t.v, x); redraw(); },
       pick(id, list) { picks[id] = list; },
@@ -517,7 +520,7 @@
       if (S.drawn) S.drawn(t);
       if (film && !film.on && !telling) roll();
       if (later.length && !telling) { const list = later; later = []; effects(list); }
-      launch(); party(); resumed(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling || comes ? null : cue(t));
+      launch(); party(); resumed(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling || comes ? null : cue(t)); if (rushing) hastens();
       rest();
     }
     // the page brought in line with the parts as they are now
@@ -641,6 +644,7 @@
     const calm = () => { for (const q of cues.values()) clearTimeout(q.timer); cues.clear(); };
     function cued(list) {
       const all = [].concat(list || []).filter(Boolean), gone = [...cues.keys()].filter(k => !all.some(q => q.key === k)), come = all.filter(q => !cues.has(q.key));
+      if (rushing && !all.some(q => !q.waits)) rushing = false;
       if (!gone.length && !come.length) return;
       for (const k of gone) { clearTimeout(cues.get(k).timer); cues.delete(k); } R.parentNode && R.querySelectorAll('.t-bits:not(.high)').forEach(b => b.remove());
       for (const q of come) {
@@ -648,8 +652,29 @@
         const n = typeof q.move === 'function' ? Object.assign({}, q, { move: q.move() || undefined }) : q, act = ACTS.find(a => n[a] !== undefined);
         if (!act) continue;
         const go = () => { if (!R.isConnected || cues.get(q.key) !== me) return; if (away()) { cues.delete(q.key); return; } if (o.busy && o.busy()) { me.timer = setTimeout(go, 400); return; } run({ n, act }, null, true); };          // (it waits behind the engine's own screens: the game log, playing online)
-        me.timer = setTimeout(go, q.ms || 0);
+        me.go = go; me.waits = !!q.waits; me.timer = setTimeout(go, rushing && !q.waits ? 0 : q.ms || 0);
       }
+    }
+    // a touch does not wait for what still moves (S.rush). Says whether there was anything to wait for
+    let rushing = false, rushed = false;
+    const keeps = k => !!(S.rush && S.rush.keeps && S.rush.keeps(k));
+    // what moves by itself and comes to an end: not a sprite, nor the party, nor a note, nor a change of colour or size as the theme has it
+    function hastens() {
+      let n = 0; if (!R.getAnimations) return n;
+      for (const a of R.getAnimations({ subtree: true })) {
+        const e = a.effect && a.effect.target, time = a.effect && a.effect.getComputedTiming(); if (!e || !time || !isFinite(time.endTime) || a.playState === 'finished' || a.playState === 'idle' || a.transitionProperty || e.closest('.t-sprite, .t-bits, .t-win, .t-toast, .t-film')) continue;
+        if (a.animationName && !(S.rush.also && e.matches(S.rush.also))) continue;
+        if (time.endTime - (a.currentTime || 0) > 90) n++; try { a.finish(); } catch (x) { /* it never began */ }
+      }
+      return n;
+    }
+    function rush() {
+      if (!S.rush || (!frame && !o.front) || film || walk || rushing) return false;
+      let n = 0; for (const q of cams.values()) if (q.go.hurry()) n++;
+      n += hastens(); let had = false; for (const k of [...marks.keys()]) if (!keeps(k)) { marks.delete(k); had = true; }
+      for (const q of tosses.slice()) if (q.go && Date.now() - q.at > 300) { n++; landed(q); }
+      const now = [...cues.values()].filter(q => q.go && !q.waits); if (now.length) { rushing = true; for (const q of now) { clearTimeout(q.timer); q.timer = setTimeout(q.go, 0); } }
+      if (had) redraw(); if (n || had || now.length) { t.tell(); return true; } return false;
     }
     // (behind the main menu: nothing goes on by itself there)
     const away = () => { for (let e = R; e; e = e.parentElement) if (e.style.display === 'none') return true; return false; };
@@ -829,7 +854,7 @@
     const quick = x => x && x.n.quick;          // (a part that answers as the finger lands, not as it lifts)
     R.addEventListener('pointerdown', e => {
       if (e.pointerType !== 'mouse' && !pan && holds() && !(press && press.id === e.pointerId) && !(hand && hand.id === e.pointerId)) { const way = roams(e.target); if (way) { clearTimeout(holdT); holdAt = null; pan = { id: e.pointerId, x: e.clientX, y: e.clientY, way, left: way.el.scrollLeft, top: way.el.scrollTop, on: false }; } return; }
-      if (e.button > 0 || hand) return; skip = false; const h = at(e), x = h && nodes[+h.dataset.n]; if (film && !(film.x.lets && h)) return;
+      if (e.button > 0 || hand) return; skip = false; rushed = rush(); const h = at(e), x = h && nodes[+h.dataset.n]; if (film && !(film.x.lets && h)) return;
       if (!h && tosses.some(q => q.go && Date.now() - q.at > 300)) { skip = true; for (const q of tosses.slice()) if (q.go) landed(q); return; }          // (a tap on nothing while dice roll: they lie there at once)
       const fd = e.target.closest('[data-fling]'); if (fd && !fd.closest('[data-fx]') && !t.still()) { hand = { id: e.pointerId, x: e.clientX, y: e.clientY, n: nodes[+fd.dataset.solid].n, keys: [] }; return; }
       if (quick(x) === true) { skip = true; e.preventDefault(); run(x, e); return; }
@@ -879,7 +904,7 @@
     R.addEventListener('pointerup', drop); R.addEventListener('pointercancel', drop); R.addEventListener('lostpointercapture', e => { if (hand && hand.held && e.pointerId === hand.id) letGo(e, false); });
     R.addEventListener('click', e => {
       if (skip) { skip = false; return; }
-      const h = at(e); if (film && !(film.x.lets && h && !(nodes[+h.dataset.n].n.self && e.target !== h))) { wrap(); onward(); return; } if (!h && walk && !sheet && !note) { onward(); return; } if (!h) { if (S.nothing && !sheet && !note) S.nothing(t, e); return; }          // (beside a first-time tip nothing goes on: it is read first)
+      const h = at(e); if (film && !(film.x.lets && h && !(nodes[+h.dataset.n].n.self && e.target !== h))) { wrap(); onward(); return; } if (!h && walk && !sheet && !note) { onward(); return; } if (!h && rushed) return; if (!h) { if (S.nothing && !sheet && !note) S.nothing(t, e); return; }          // (beside a first-time tip nothing goes on: it is read first)
       const x = nodes[+h.dataset.n]; if (!x || (x.n.self && e.target !== h)) return;
       run(x, e);
     });

@@ -196,7 +196,7 @@
     let finished = false;
     const finish = () => { if (finished) return; finished = true; for (const a of anims) { try { a.cancel(); } catch (e) { /* gone */ } } delete live._hold; live.style.zIndex = liveZ; live.style.position = livePos; live.style.transformOrigin = liveOrigin; done(); };
     const t = setTimeout(finish, Math.round(total) + 60);
-    return { ms: how === 'rise' || how === 'land' ? Math.round(total) : 0, finish: () => { clearTimeout(t); finish(); } };
+    return { ms: how === 'rise' || how === 'land' ? Math.round(total) : 0, going: () => !finished, finish: () => { clearTimeout(t); finish(); } };
   }
 
   function create(view, o = {}) {
@@ -246,6 +246,8 @@
       land(fresh) { if (running) running.finish(); running = null; if (fresh) seen = {}; if (!named(at) || !view.isConnected) return 0; running = play(view, null, { how: 'land', row, seen, to: at, cur: at }, o); return running.ms || 0; },
       memo(place, v) { if (arguments.length > 1) memos[place] = v; return memos[place]; },
       reset(place) { if (running) running.finish(); running = null; pending = null; at = place === undefined ? null : place; },
+      // a touch does not wait for it: there at once. True if it was still on its way
+      hurry() { const r = running; if (!r || !r.going || !r.going()) return false; running = null; r.finish(); return true; },
       destroy() { if (running) running.finish(); running = null; pending = null; },
     };
     return cam;

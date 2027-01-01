@@ -356,6 +356,21 @@ test('table layouts: cards fly out of a pile, lie side by side, and fly back int
     tap(p, $('.mypile')); await later(800); tap(p, $('.t-lentcards')); tap(p, $('.t-lentcards')); assert.ok(!$('.t-lentcards'), 'a second touch: back at once'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
+test('table layouts: a touch never waits (rush): what goes on by itself is there at once, but not what is to be read nor a mark that is kept, and a touch on nothing does only that', { skip }, async () => {
+  const p = await page('pokemon-roll', {}), $ = q => p.d.querySelector(q), down = el => el.dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+  try {
+    tap(p, button(p, /^New game/)); await later(60); tap(p, $('.oakcards .card, .card')); tap(p, button(p, /^Start/)); for (let k = 0; k < 30 && !$('.maptop'); k++) await later(100); await later(1200);
+    const S = p.w.GAME.table, L = S.layout || S, root = $('.maptop').closest('.screen') || $('.maptop').parentElement; let T = null, step = 0, read = 0, nothing = 0;
+    L.nothing = () => { nothing++; };
+    L.cue = t => { T = t; return step < 3 ? { key: 'go' + step, ms: 60000, run: () => { step++; } } : read ? null : { key: 'read', ms: 60000, waits: true, run: () => { read++; } }; };
+    tap(p, button(p, /☰/) || $('.t-menubtn')); await later(60); tap(p, button(p, /Back to|Close|Resume/)); await later(60); assert.ok(T, 'the table asks what goes on');
+    T.mark('x', 'glow', 60000); T.mark('did-x', 'glow', 60000); assert.equal(step, 0);
+    down(root); tap(p, root); assert.equal(nothing, 0, 'the touch only skipped'); assert.equal(T.rushed, true); await later(120);
+    assert.equal(step, 3, 'one after another, all at once'); assert.equal(read, 0, 'what is to be read stays'); assert.equal(T.marked('x'), null); assert.ok(T.marked('did-x'), 'this one is kept');
+    down(root); tap(p, root); assert.equal(T.rushed, false); assert.equal(nothing, 1, 'nothing to skip: a touch on nothing as always'); await later(60); assert.equal(read, 0);
+    step = 1; T.redraw(); const menu = button(p, /☰/) || $('.t-menubtn'); down(menu); tap(p, menu); assert.ok($('.t-shade'), 'the touch still does what it was on'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
 test('table layouts: a card that turns over on its way in (enter.back) has two sides of the same size, half a turn apart, and neither shows through', { skip }, async () => {
   const p = await page('pokemon-roll', {});
   try {

@@ -476,7 +476,7 @@ const PokemonRollTable = (() => {
   const goesFirst = (b, n) => (b.mode === 'wild' ? 'They go first!' : n.name + ' goes first!'), signFor = b => (b.mode === 'wild' ? 1700 : 2300);
   const starter = (t, b, n) => (t.marked('starts') ? box('starts' + (b.starts ? ' foes' : ''), [draw('ball', false), b.starts ? goesFirst(b, n) : 'You go first!'], { key: 'starts', enter: { ms: 420, delay: 620, ease: 'cubic-bezier(.2,1.4,.4,1)', keys: [{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }] } }) : null);
   const yours = (b, ci) => (b.cols[ci] && b.cols[ci][0] != null ? E.U(b, b.cols[ci][0]) : null);
-  const first = t => t.toast('Pick a Pokémon from your hand first, or drag it here.');
+  const first = t => t.rushed || t.toast('Pick a Pokémon from your hand first, or drag it here.');
   // how many against how many: as many as there will be columns (against wild Pokémon you may stop sooner)
   const sizeOf = b => { const n = b.grow || b.cols.length, a = b.mode === 'wild' ? n : Math.min(n, b.need[0] || n), z = b.mode === 'wild' ? n : Math.min(n, b.need[1] || n); return (b.mode === 'wild' && b.grow > 1 ? 'Up to ' : '') + a + ' vs ' + z; };
   const rollAll = t => { if (!t.v.returning && !t.v.slide) { t.v.thrown = null; act(t, { t: 'rollseen' }); } };
@@ -1036,6 +1036,8 @@ const PokemonRollTable = (() => {
       const g = t.view.g, b = g && g.phase === 'battle' ? g.battle : null; if (g && inHall(t, g)) { const s = coming(t); if (s) { t.v.seq = { key: s.key, shown: s.shown + 1 }; t.redraw(); } return; } if (seqAll(t)) { t.redraw(); return; } if (!b) return; const S = scene(t, g);
       if (S.wait && !t.v.returning && !t.v.slide) rollAll(t); else if (S.next && !t.tip) act(t, { t: 'next' });
     },
+    // a tap skips what still moves, so that nobody waits (Patrick, January 1, 2027). Kept: what a card did to another as it came, for that is told only there
+    rush: { keeps: k => /^(in|did|burst|land)-/.test(k) },
     roll: { ms: 500, throws: t => ({ quick: true, keys: t.v.thrown ? t.v.thrown.map(i => 'die' + i) : undefined }), when: mv => mv.move === 'act' && (mv.args.a.t === 'rollseen' || mv.args.a.t === 'reroll') },
     landed(t, mv) { if (mv.move === 'act' && mv.args.a.t === 'rollseen') t.v.due = 'dice'; },
     after(t, mv, before) {
@@ -1077,12 +1079,12 @@ const PokemonRollTable = (() => {
     // what goes on by itself: their cards one at a time, a lone card of yours, the cards that come one by one, the next round
     cue(t) {
       const g = t.view.g, b = g && g.phase === 'battle' ? g.battle : null, v = t.v; if (!g) return null; const s = coming(t);
-      if (s) return { key: s.key + s.shown, ms: s.ms, run: t => { t.v.seq = { key: s.key, shown: s.shown + 1 }; } };
+      if (s) return { key: s.key + s.shown, ms: s.ms, waits: inHall(t, g), run: t => { t.v.seq = { key: s.key, shown: s.shown + 1 }; } };
       if (v.show != null) return { key: 'show' + v.show, ms: v.show ? 190 : 120, run: t => { t.v.show = reveal(t, g).left ? t.v.show + 1 : null; } };
       if (!b || !t.drives) return null;
       if (theirs(b)) return { key: 'their' + v.n, ms: b.starts === 1 && !b.firstChosen ? signFor(b) : 650, move: { move: 'their' } };
       const q = lone(t, b); if (q && q.spot) return { key: 'lone' + v.n, ms: b.starts === 0 && !b.firstChosen ? signFor(b) : 450, run: t => act(t, Object.assign({ t: 'place', side: 0, uid: q.k }, q.spot)) };
-      if (b.stage === 'resolved' && !v.play && !t.tip && !E.hauntAsk(b) && !E.iceAsk(b) && !(b.fzAsk && b.fzAsk.length)) return { key: 'next' + v.n, ms: v.read ? 40 : 1300, run: t => act(t, { t: 'next' }) };
+      if (b.stage === 'resolved' && !v.play && !t.tip && !E.hauntAsk(b) && !E.iceAsk(b) && !(b.fzAsk && b.fzAsk.length)) return { key: 'next' + v.n, ms: v.read ? 40 : 1300, waits: true, run: t => act(t, { t: 'next' }) };
       return null;
     },
     // a battle won: confetti; Champion: the whole party at once, before there is anything to read under it (Patrick, January 1, 2027), and confetti again over the last picture

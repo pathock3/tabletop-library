@@ -1,5 +1,8 @@
 # Changelog
 
+- **Pokémon Roll!: a tap skips the animation (Patrick, Jan 1).** Cards being drawn, dealt or placed, dice, the map: tap and it is there, and the tap still does what you meant. What is there to be read still waits for you.
+- **Pokémon Roll!: no more white patches behind moving Pokémon (Patrick, Jan 1).** Victreebel and 60 others had some in the Hall of Fame and the Pokédex.
+- **Pokémon Roll!: the achievement for every shiny asks for Tyranitar too (Patrick, Jan 1).**
 - **Pokémon Roll!: the yellow edge of a picked card is whole again (Patrick, Jan 1).** With many cards in your hand, its top was cut off.
 - **Pokémon Roll!: achievements rearranged (Patrick, Jan 1).** The Pokédex ones are extra now, so platinum no longer asks for them. They now come for every 10 caught, every 10 shinies and every 25 locations. New extra ones: catch all nine legendaries, and raise every starter to level 50. Tyranitar and the starters' other versions are only needed for the complete Pokédex. The fast wins, still for platinum, are 40, 30 and 20 turns or fewer, and under 60, 45, 30, 20 and 15 minutes.
 - **Dig Dig BOOM!: the computer players use all their cards** (Patrick: "Teach them"). They left 31 of the 36 Single-Use cards unused, and seven Ongoing cards; now all three levels use them, and they are harder to beat.
