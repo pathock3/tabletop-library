@@ -5,8 +5,8 @@ Patrick's abstract area game for 2 to 4 players. Built December 27, 2026 from hi
 ## How it is built
 
 - `data.js` every number: the boards, the pieces on a turn, the colours. `rules.js` the rules, over the engine's `TL.grid` (its `areas` finds the connected areas). The pieces each player has follow from the board: its spaces shared out evenly, the rest stay empty. A test holds them to his sheet.
-- `bots.js` the computer players: they fill the rest of the board at random many times and take the space that mattered most. Easy imagines 6 endings, Medium 40, Hard 900.
-- The campaign: `campaign` in `data.js`, the engine's `t.ladder` and `t.pips` in `table.js`. A campaign game has `camp` in its state; its opponent plays by its level's `ai`, not by Easy, Medium or Hard.
+- `bots.js` the computer players: they fill the rest of the board at random many times and take the space that mattered most. How well each level plays: below, The five levels.
+- The campaign: `campaign` in `data.js`, the engine's `t.ladder` and `t.pips` in `table.js`. A campaign game has `camp` in its state; its opponent plays by its level's `ai`, as the same monster does in a custom game.
 - `pieces.js` the chips and the two boards for Tabletop Simulator, and the drawing of the monsters. `table.js` the screens, `theme.js` sizes and colours. The board is the engine's `t.map`, which learned square spaces for this game.
 - Every piece is a move of its own (`place`), so Undo takes back one piece at a time, until your turn is over.
 
@@ -23,10 +23,17 @@ Patrick's abstract area game for 2 to 4 players. Built December 27, 2026 from hi
 
 "Blockzilla, you open it up and it has a very complicated screen for starting a new game." So the main menu has Campaign first, and all there was to set is behind Custom game, unchanged, with Play online. He said yes to these five: Mini square against somebody much easier than Easy, Basic square against Easy, Basic hex between Easy and Medium, Advanced square against Medium, Advanced hex against Hard. One game each; beating one outright opens the next, a tie doesn't.
 
-- "When the first difficulty level is called easy, and you have to replay it 3 times, that can make you feel dumb": the first one is there to be beaten. A simulated newcomer, who only puts pieces beside their own, wins 76, 31, 1, 3 and 0% of games on levels 1 to 5 (300 games each); one who looks a piece ahead 97, 74, 53, 14 and 0%.
+- "When the first difficulty level is called easy, and you have to replay it 3 times, that can make you feel dumb": the first one is there to be beaten. How often a newcomer wins: below.
 - Harder but not much longer, as he asked the same day: about 4, 9, 5, 16 and 8 turns each on levels 1 to 5, because a hex turn is four pieces. Rumbles is the longest.
 - Claude's: the names Nibbles and Blockzilla (the other three are the computers' of a custom game), what is said about each, their colours and the two new faces. Whoever plays in an opponent's colour meets it in the next one.
-- Blockzilla plays as Hard, so beating it is also the gold achievement.
+- Blockzilla is the best player there is, so beating it is also the gold achievement.
+
+## The five levels (Patrick, January 1, 2027; `spec/rivals.md`)
+
+- One player for all five. Its dials are each monster's `ai` in `data.js`: how many endings it imagines (`times`), how often it only makes its own block bigger and does not look at yours (`own`), how often it puts a piece just anywhere (`wander`, Nibbles alone). With three spaces or fewer left every one of them looks properly (`few`).
+- **The steps are even now.** A simulated newcomer (`beginner`: half their pieces only make their own block bigger) won 72, 21, 2, 0 and 0% before and wins 72, 43, 29, 10 and 0% now (400 games each, `node tools/balance.js blockzilla --climb`). Somebody who looks a piece ahead: 77, 48, 36, 8, 0 before, about 77, 74, 75, 40, 0 now. Nibbles and Blockzilla are as they were; only the three in between changed. Blockzilla stays a big last step, since the top level is the best player there is: even one that imagines 150 endings a piece beats it in 8 games of 100.
+- **A custom game has the same five monsters**, all open, with Person in front. Each level is its own monster, with its name and face; a level that is taken twice gets another monster playing just as well, so that no two look alike (`cast` in `table.js`, `faces` in `rules.js`). Easy, Medium and Hard in somebody's choices became Skilled, Expert and Master, about as strong as they were (`oldLevels`).
+- **You see who you are playing**: a touch on a monster beside its name opens the card about it. Touches on the board are as they were.
 
 ## Readings of ours, until he says otherwise
 
@@ -40,7 +47,7 @@ Patrick's abstract area game for 2 to 4 players. Built December 27, 2026 from hi
 
 ## What the computers say (December 27, 2026)
 
-Whoever goes first wins as often as whoever goes second (two players, Basic squares, 200 games: 100 to 102). Hard beat Medium in 30 of 30 games, Medium beats random play.
+Whoever goes first wins as often as whoever goes second (two players, Basic squares, 200 games: 100 to 102). Hard beat Medium in 30 of 30 games, Medium beats random play. (The levels of then; those of now are above.)
 
 ## Claude's overnight review (December 31, 2026)
 
@@ -53,4 +60,4 @@ Whoever goes first wins as often as whoever goes second (two players, Basic squa
 
 ## Achievements (Patrick, December 31, 2026)
 
-One gold, **Biggest block in town**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". One Hard computer at the table is enough, on any board, and a single game or a match. A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **Biggest block in town**: beat Blockzilla, in the campaign or a custom game (until January 1, 2027, "on Hard": the same player). His words: "just beating the computer on hard difficulty one time". One computer on the top level at the table is enough, on any board, and a single game or a match. A win shared with it does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

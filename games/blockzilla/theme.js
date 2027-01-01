@@ -16,11 +16,12 @@ const BlockzillaTheme = String.raw`
 .t-text.small { font-size: 15px; font-weight: 600; color: #bdb5ea; }
 .t-col.people { gap: 6px; align-self: stretch; } .t-row.who { justify-content: center; flex-wrap: wrap; gap: 6px 10px; background: #0f0c2466; border-radius: 16px; padding: 6px 10px; }
 .t-button.colour { width: 58px; min-height: 58px; padding: 2px; background: #17142e; } .t-button.colour .t-art, .t-button.colour svg { width: 50px; height: 50px; display: block; }
-.t-field { width: 150px; min-height: 50px; border-radius: 12px; border: 2px solid var(--line); background: #17142e; color: #fff; font: 700 18px/1.2 inherit; font-family: inherit; padding: 0 12px; } .t-field::placeholder { color: #cfc8f3; opacity: 1; } .t-row.who:first-child .t-field { flex: 0 1 300px; } .t-choice.kinds { flex-wrap: nowrap; } .t-choice.kinds .t-button { padding: 0 12px; font-size: 16px; }
+.t-field { width: 150px; min-height: 50px; border-radius: 12px; border: 2px solid var(--line); background: #17142e; color: #fff; font: 700 18px/1.2 inherit; font-family: inherit; padding: 0 12px; } .t-field::placeholder { color: #cfc8f3; opacity: 1; } .t-row.who:first-child .t-field { flex: 0 1 300px; } .t-choice.kinds { flex-wrap: nowrap; } .t-choice.kinds .t-button { padding: 0 5px; min-width: 66px; font-size: 15px; }
 .t-button.big { width: min(380px, 100%); min-height: 60px; font-size: 22px; } .t-row.two { width: min(380px, 100%); } .t-row.two .t-button { flex: 1; padding: 6px 8px; }
 /* the campaign and the custom game, each a page of its own */
 .t-title.t-where { font-weight: 900; } .t-button.big:not(.t-camp) { flex-direction: column; }
 .t-button.t-level { font-size: 21px; background: #2a2460; } .t-button.t-level.next { border-color: var(--gold); background: #3b3380; box-shadow: 0 0 0 3px #ffd45e44; }
+/* (a monster fills its place on the ladder) */ .t-level-art > .t-art.face, .t-level-art > .t-art.face svg { width: 100%; height: 100%; }
 /* the table */
 .t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; } .t-button.menu { width: 54px; padding: 0; font-size: 24px; } .t-box.gap { width: 54px; }
 .t-title.say { flex: 1; text-align: center; font-size: clamp(22px, 4vw, 32px); font-weight: 900; line-height: 1.1; } .t-title.say small { display: block; font-size: 15px; font-weight: 700; color: #bdb5ea; }
@@ -32,12 +33,13 @@ const BlockzillaTheme = String.raw`
 .t-space.full .hex { fill-opacity: .3; } .t-space.big .hex { fill-opacity: .72; } .t-space.late .hex { stroke: #fff; stroke-width: 2.5; stroke-dasharray: 6 5; } .t-space.dim { opacity: .45; } .t-space.lit .hex { fill-opacity: .85; stroke: #fff; stroke-width: 3; } .t-art.ghost { opacity: .6; }
 .t-space.lit .mon { animation: bz-hop 1s ease-in-out infinite; } @keyframes bz-hop { 50% { transform: translateY(-5px); } }
 .t-col.ending { flex: none; align-items: center; gap: 8px; } .t-title.won { font-size: 28px; font-weight: 900; } .t-text.say { font-size: 18px; font-weight: 600; } .t-row.ends { justify-content: center; }
-@media (max-width: 560px) { .t-title.logo { top: max(12%, calc(max(10px, env(safe-area-inset-top)) + 54px)); } .t-grid.n3 { grid-template-columns: 1fr 1fr; } .t-art.face, .t-art.face svg { width: 40px; height: 40px; } .t-text.name { font-size: 15px; } .t-score b { font-size: 24px; } .t-row.who .t-field, .t-row.who:first-child .t-field { flex: 1 1 180px; } .t-row.seat { padding-right: 9px; gap: 6px; } .t-score small { font-size: 11px; } .t-choice.kinds .t-button { padding: 0 10px; } }
+.t-button.t-who { --face: 52px; min-height: 0; padding: 0; background: none; border: 0; } .t-sheet.about { border-radius: 22px; background: #2a2460; border: 2px solid var(--line); box-shadow: 0 12px 40px #000a; }
+@media (max-width: 560px) { .t-title.logo { top: max(12%, calc(max(10px, env(safe-area-inset-top)) + 54px)); } .t-grid.n3 { grid-template-columns: 1fr 1fr; } .t-art.face, .t-art.face svg { width: 40px; height: 40px; } .t-text.name { font-size: 15px; } .t-score b { font-size: 24px; } .t-row.who .t-field, .t-row.who:first-child .t-field { flex: 1 1 180px; } .t-row.seat { padding-right: 9px; gap: 6px; } .t-score small { font-size: 11px; } .t-choice.kinds { gap: 4px; width: 100%; } .t-choice.kinds .t-button { flex: 1 1 0; min-width: 0; padding: 0 1px; font-size: 13px; letter-spacing: -.2px; } .t-button.t-who { --face: 40px; min-width: 40px; margin: 0 -2px 0 -3px; } .t-row.seat .t-text.name { font-size: 14px; } }
 /* an iPhone on its side: the names and the end stand beside the board, which has the whole height (above it they left the board an inch) */
 @media (orientation: landscape) and (max-height: 500px) {
   .t-screen.play { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 8px 12px; align-items: start; }
   .play > .t-bar, .play > .t-grid.seats, .play > .t-col.ending { grid-column: 1; } .play > .t-map.board { grid-column: 2; grid-row: 1 / -1; height: 100%; } .play > .t-col.ending { align-self: center; justify-self: center; text-align: center; }
   .t-grid.n2 { grid-template-columns: 1fr; } .t-grid.n3 { grid-template-columns: 1fr 1fr; } .t-title.say { font-size: 23px; } .t-box.gap { width: 0; }
-  .t-art.face, .t-art.face svg { width: 34px; height: 34px; } .t-text.name { font-size: 15px; } .t-score b { font-size: 23px; } .t-score small { font-size: 11px; } .t-row.seat { padding: 4px 9px 4px 5px; gap: 6px; } .t-text.say { font-size: 16px; }
+  .t-art.face, .t-art.face svg { width: 34px; height: 34px; } .t-button.t-who { --face: 40px; } .t-text.name { font-size: 15px; } .t-score b { font-size: 23px; } .t-score small { font-size: 11px; } .t-row.seat { padding: 4px 9px 4px 5px; gap: 6px; } .t-text.say { font-size: 16px; }
 }
 `;

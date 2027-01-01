@@ -4,7 +4,7 @@ Who a person plays against when it is the computer: five levels with the same na
 
 Code: `engine/modules/rivals.js` (`TL.rivals`, no page) and `engine/scene-rivals.js` (what is on the screen). Their top comments list every call. The campaign's progress is `TL.campaign`'s, as before (`spec/table.md`). The example is `games/one-more`.
 
-**On it now:** One More…, Torn Treasure. The others keep Easy, Medium and Hard, or their own, until each is moved; nothing changes for them.
+**On it now:** One More…, Torn Treasure, Blockzilla. The others keep Easy, Medium and Hard, or their own, until each is moved; nothing changes for them.
 
 ## The five levels
 

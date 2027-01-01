@@ -62,7 +62,7 @@
         return s;
       },
       who(id, s, called) {
-        const L = rival(s) || at(level(id, s)), y = styleOf(id, s);
+        const L = rival(s) || list.find(l => l.name === called) || at(level(id, s)), y = styleOf(id, s);          // (at a custom table the one with that name, whatever level they play at)
         return { name: called || (L && L.name) || 'Computer', what: L && L.what, level: name(level(id, s)), style: y ? y.name : '', label: label(id, s), index: L ? list.indexOf(L) : -1 };
       },
       start: (id, x) => ({ players: [{ kind: 'human', name: 'You' }].concat(((at(id) || {}).who || [(at(id) || { name: 'Computer' }).name]).map(n => ({ kind: 'bot', level: id, name: n }))), options: styles.length ? { style: x || 'random' } : {} }),
