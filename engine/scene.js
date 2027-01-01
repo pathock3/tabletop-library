@@ -714,7 +714,7 @@
 
     // (a rival has something to say about what just changed: scene-rivals.js. so: the moves so far, so that going back says nothing)
     let so = 0; const gossip = before => { if (!game.rivals || !TL.scene.rivals) return; telling++; try { TL.scene.rivals.told(t, before); } finally { telling--; } };
-    /* (after the film and the party, and not before the table says who won) */ const lastly = () => { if (!ending || !R.isConnected || away()) return; if (film || R.querySelector('.t-win') || (S.won && !me.won())) setTimeout(lastly, 300); else TL.scene.rivals.last(t); };
+    /* (after the film and the party, and not before the table says who won) */ const lastly = () => { if (!ending || !R.isConnected || away()) return; if (film || R.querySelector('.t-win') || (S.won && !me.won()) || (S.rivals && S.rivals.wait && S.rivals.wait(t))) setTimeout(lastly, 300); else TL.scene.rivals.last(t); };
     // ---- doing what a touch asks ----
     // a move, made at once: its answer comes back, the screen is drawn once, after everything the move brings
     function make(mv, seat, keepArmed) {

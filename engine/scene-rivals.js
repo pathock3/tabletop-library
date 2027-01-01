@@ -4,7 +4,7 @@
    Only in a game on the five levels (game.rivals, modules/rivals.js); everything said here comes from there, so a level renamed there is renamed here.
 
      table: { rivals: { art: (t, who) => part, look, shade } }      a rival's picture (who: what Rivals.who answers, and its seat at the table); without it, their first letter.
-                                 look, shade: the looks of the game's own pop-ups, for the card. clear: [looks] of places a bubble keeps off (words come there later). moods: true: art draws how they feel itself, by who.mood ('' | 'happy' | 'smug' |
+                                 look, shade: the looks of the game's own pop-ups, for the card. clear: [looks] of places a bubble keeps off (words come there later). wait: t => true while the end is not on the screen yet (a last result that waits for a tap): their last word waits for it. moods: true: art draws how they feel itself, by who.mood ('' | 'happy' | 'smug' |
                                  'worried'), perhaps with TL.scene.rivals.expression(mood, x, y, size), eyes and a mouth as SVG; else a small face stands in the corner of any picture
      t.opponent(seat)     who sits there: { id, name, what, level, style, label: 'Skilled · Aggressive', index, seat, mood }; null for a person, or in a game that is not on the levels
      t.about(seat)        that label ('' for a person): show it where there is room for it

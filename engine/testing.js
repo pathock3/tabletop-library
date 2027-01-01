@@ -187,7 +187,7 @@
     for (const L of list) {
       const lineup = ['beginner'].concat((L.who || [L.name]).map(() => L.level)), t0 = Date.now(); let won = 0, of = 0;
       for (let k = 0; k < (o.games || 400) && !(o.maxMs && k >= 20 && Date.now() - t0 > o.maxMs / list.length); k++) {
-        const seed = (o.seed || 1) + k, x = { seed, seats: lineup.length, lineup, random: TL.random({ rng: TL.seedFrom(seed) }) }, r = o.play ? o.play(x) : playOne(g, { level: L.id, maxSteps: o.maxSteps, time: o.time }, x); if (!r) continue;
+        const seed = (o.seed || 1) + k, x = { seed, seats: lineup.length, lineup, campaign: L.id, random: TL.random({ rng: TL.seedFrom(seed) }) }, r = o.play ? o.play(x) : playOne(g, { level: L.id, maxSteps: o.maxSteps, time: o.time }, x); if (!r) continue;
         of++; if (r.winners.length === 1 && r.winners[0] === 0) won++;
       }
       rows.push({ id: L.id, name: L.name, label: R.list.length ? R.label(L.level, { camp: R.list.indexOf(L) }) : n + ' at the table', games: of, win: of ? Math.round(1000 * won / of) / 10 : 0 });

@@ -3,8 +3,29 @@
 const GAME_DATA = {
   version: '1.0',
   title: 'Mini Roll & Writes',
-  // the library's levels (engine/modules/rivals.js: their names stand there). Each game here has its own ways of playing at each, in bots.js, so there are no numbers to give
-  dials: { casual: {}, skilled: {}, master: {} },
+  // how well the computers play, by the library's levels (engine/modules/rivals.js: their names stand there). sharp: 0 by feel, 1 with good sense, 2 the best there is in that game (bots.js);
+  // a number between two: now one, now the other
+  dials: { casual: { sharp: 0 }, capable: { sharp: .5 }, skilled: { sharp: 1 }, expert: { sharp: 1.5 }, master: { sharp: 2 } },
+  beginner: { sharp: .5 },          // like somebody's first game, for the measure of how hard each wizard is (node tools/balance.js mini-roll-writes --climb)
+  // The campaign (Patrick, January 1, 2027, yes to five levels: one wizard for each tiny game, from Target Practice, mostly luck, up to Wizard Battleship, mostly thinking). Who they are is Claude's.
+  // id: the game, and a name in people's progress, so it never changes. One game each, no match.
+  // clumsy: how often a hit in Target Practice goes unseen, and both dice are rolled again
+  campaign: [
+    { id: 'tp', name: 'Tumble', what: 'First week at wizard school', who: ['Tumble'], level: 'casual', ai: { sharp: 0, clumsy: .35 }, says: { open: 'Which end of the wand goes up?' } },
+    { id: 'darts', name: 'Zing', what: 'Throws first, aims later', who: ['Zing'], level: 'capable', says: { open: 'Stand back. Further back.' } },
+    { id: 'lie', name: 'Madame Maybe', what: 'Never gives a straight answer', who: ['Madame Maybe'], level: 'skilled', says: { open: 'I always tell the truth. Or do I?' } },
+    { id: 'survivor', name: 'The ember twins', what: 'Two against one, by the fire', who: ['Cinder', 'Soot'], level: 'expert', says: { open: 'Only one of us leaves with the idol.' } },
+    { id: 'ship', name: 'Professor Ping', what: 'Hears whatever you hide', who: ['Professor Ping'], level: 'master', says: { open: 'Hide well. I am listening.' } },
+  ],
+  // each wizard: a line about them, what they say, and how they look (table.js, wizard)
+  people: {
+    Tumble: { what: 'First week at wizard school', hat: '#3f8fd6', hair: '#d9773a', skin: '#f6cfa6', says: { score: ['It worked? It worked!', 'I meant to do that.'], lose: 'Oops.', yours: 'Can you teach me that?', win: 'I won? Tell my mom!', beaten: 'I’ll ask for a bigger wand.' } },
+    Zing: { what: 'Throws first, aims later', hat: '#2fa37a', hair: '#f2c14e', skin: '#c98d5e', says: { score: ['Zing!', 'Too easy.'], lose: 'The wall moved.', yours: 'Lucky wind.', win: 'Straight to the point.', beaten: 'Best of a hundred?' } },
+    'Madame Maybe': { what: 'Never gives a straight answer', hat: '#a03f8f', hair: '#3a2350', skin: '#e9b98f', says: { score: ['I saw it in your eyes.', 'You blinked.'], lose: 'You read me. Maybe.', yours: 'Is that so?', win: 'I told you so. Did I?', beaten: 'I let you win. Maybe.' } },
+    Cinder: { what: 'Always one more roll', hat: '#e0332f', hair: '#ff9a3c', skin: '#f2c19a', says: { score: ['Burn bright!', 'Hot hands!'], lose: 'Too hot!', win: 'The fire chose me.', beaten: 'Burned out.' } },
+    Soot: { what: 'Stops while it is warm', hat: '#4a4658', hair: '#8d8a9c', skin: '#f2c19a', says: { score: ['Nice and warm.', 'I’ll take that.'], lose: 'Up in smoke.', win: 'Slow and smoky.', beaten: 'Fine. Keep the idol.' } },
+    'Professor Ping': { what: 'Hears whatever you hide', hat: '#5a43cf', hair: '#f1eefc', skin: '#f0c8a4', says: { score: ['Ping! There you are.', 'I heard it breathing.'], lose: 'Hm. Louder than I thought.', yours: 'Good ears.', win: 'You hide very loudly.', beaten: 'Remarkable. I heard nothing.' } },
+  },
   matchOptions: [3, 1],          // best of three games, or a single game
   games: {
     darts: {

@@ -50,7 +50,7 @@ Calls where the doc is silent (he may change any of them):
 ## Claude's overnight review (December 31, 2026; not Patrick's own decisions)
 
 - **Wizard Battleship keeps your notes.** Numbers your radar found nothing at get one stroke on the board (they can still be attacked; ✕ stays for an attack that missed), and what your radar did find stays in the list below, which shows eight lines and used to drop it after four turns. The last line of that list was cut off on a sideways iPad.
-- **The levels are the library's three** (January 1, 2027, `spec/rivals.md`): casual, skilled and master, with the names the engine gives them. Where these notes say Easy, Normal and Hard, they mean those, in that order; saves, kept choices and the gold carry over. Each of the five games has its own ways of playing at each level, as before. The level stands under the game's name at the table.
+- **The levels are the library's five** (January 1, 2027, `spec/rivals.md`), with the names the engine gives them. Where these notes say Easy, Normal and Hard, they mean casual, skilled and master; saves, kept choices and the gold carry over. Each of the five games has its own ways of playing for those three, as before (`bots.js`); `sharp` in `data.js` goes from 0 to 2 through them, and half-way a wizard plays now one way, now the other. Who you play and the level stand under the game's name at the table.
 
 - **The computer's levels** (`bots.js`), measured in a few thousand games each. Before, Hard was no better than Normal in Battleship and Target Practice.
 
@@ -91,9 +91,24 @@ Noted at Patrick's word on December 25, 2026: "We won't touch them now." Bring t
 
 - Nothing open.
 
-## The campaign (Patrick, December 31, 2026)
+## The campaign (Patrick, January 1, 2027)
 
-"Yeah, just beat them all once." A win against the computer, at any level, in each of the five games, in any order (`campaign` in `game.js`, `beatComputer` in `rules.js`). His menu stays as it was; a beaten game has a gold edge and ✓ Beaten, and five dots stand under the title. Our readings: one game won inside a match counts; in the Survivor Dice Game you need a better advantage than both others; whoever had beaten Hard already has it.
+He said yes to five levels here: one wizard for each tiny game, from Target Practice (mostly luck) up to Wizard Battleship (mostly thinking). Who they are, their faces and what they say are Claude's; so is the order of the three in the middle. How often a simulated newcomer wins (`beginner` in `data.js`; `node tools/balance.js mini-roll-writes --climb`):
+
+| | Game | Level | A newcomer wins |
+|---|---|---|---|
+| Tumble | Target Practice | Casual | 68% |
+| Zing | Wizard Darts | Capable | 50% |
+| Madame Maybe | Where's the Lie? | Skilled | 40% |
+| The ember twins, Cinder and Soot | Survivor Dice Game | Expert | 20% |
+| Professor Ping | Wizard Battleship | Master | 15% |
+
+- **One game each**, no match. The Survivor Dice Game is hard to win because you must do better than both twins, whatever their level: against two of the weakest it is 23%.
+- **Tumble** now and then misses that a roll hits, and rolls both dice again (`clumsy`). Without it Target Practice is close to even at any level.
+- **His menu stays**: the five games as they were, each open from the start, with ✓ Beaten and a gold edge. The button Campaign took the place of the line "Beat the computer in all five", with its five dots. On December 31 he had said "Yeah, just beat them all once": so a win in a game of your own counts too, when the computer is at that wizard's level or a harder one; whoever had a game beaten keeps it, and whoever has beaten the top level in a game has beaten its wizard (`campaign` in `game.js`).
+- **The computers have seats now**, so that they have a face, a card, moods, words and your record against them; whatever the level, each game's computer is its wizard. Their moves are still made by the table (`cue`), and only the person's seat is ever active. A game in progress from before has no such seats and goes on as it was. Online a friend may take the wizard's seat (`handOver`), which makes it Pass & Play; not in the Survivor Dice Game.
+- **The end of a game against a wizard is the engine's too** (`isOver`, `result`); the end panels are this table's own.
+- **The golds are as they were.**
 
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 

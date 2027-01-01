@@ -19,11 +19,11 @@ const Bots = (() => {
   }
 
   // ---- Target Practice: which die to keep to have the best chance of a hit. The best player weighs every roll that may come; playing perfectly wins no more than 52% against it
-  function tp(v, seat, level) {
+  function tp(v, seat, level, clumsy) {
     if (v.phase === 'roll') return { t: 'roll' };
     const cards = G.tp.cards, foe = other(seat), free = i => !v.flipped[foe][i], idxOf = sum => cards.findIndex(c => c.indexOf(sum) >= 0);
     const hits = d => { const i = idxOf(d[0] + d[1]); return i >= 0 && free(i); };
-    if (hits(v.dice)) return { t: 'take' };
+    if (hits(v.dice)) return clumsy && v.left > 0 && Math.random() < clumsy ? { t: 'reroll', keep: [] } : { t: 'take' };
     if (level === 'casual') return { t: 'reroll', keep: [] };
     if (level === 'skilled') { const some = [0, 1].filter(k => [1, 2, 3, 4, 5, 6].some(n => hits([v.dice[k], n]))); return { t: 'reroll', keep: some.length ? [pick(some)] : [] }; }          // skilled keeps a die that still leaves something to hit, without counting which leaves more
     const val = (left, d) => {          // the chance to end the turn on a hit, rolling well from here
@@ -146,9 +146,9 @@ const Bots = (() => {
   // the next move of a computer seat, or null when it is a person's turn (or nothing is pending)
   function step(s, level, forceSeat) {
     const p = Engine.pending(s); if (!p) return null; if (forceSeat == null && !(s.vs === 'cpu' && p.seat > 0)) return null;
-    const seat = p.seat, v = Engine.viewFor(s, seat), lv = Engine.Rivals.level(level || s.level);          // (also a game saved when they were called something else)
+    const seat = p.seat, v = Engine.viewFor(s, seat), q = Engine.Rivals.dials(level || s.level, s), x = q.sharp, n = Math.floor(x), lv = ['casual', 'skilled', 'master'][x > n && Math.random() < x - n ? n + 1 : n];          // (also a game saved when they were called something else)
     if (s.kind === 'darts') return darts(v, seat, lv);
-    if (s.kind === 'tp') return tp(v, seat, lv);
+    if (s.kind === 'tp') return tp(v, seat, lv, q.clumsy);
     if (s.kind === 'lie') return lie(v, seat, lv);
     if (s.kind === 'ship') return ship(v, seat, lv);
     if (s.kind === 'survivor') return survivor(v, seat, lv);

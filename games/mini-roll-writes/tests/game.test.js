@@ -17,11 +17,28 @@ test('the pieces: every sheet and die, and pieces.csv matches', () => {
 });
 
 const KINDS = ['darts', 'ship', 'lie', 'tp'];
-test('the campaign: beat the computer once in each game; a win against a person does not count, and a first win in a match does', () => {
-  const E = vm.runInThisContext('Engine'), g = (kind, x) => Object.assign({ kind, vs: 'cpu', phase: 'gameover', winner: 0 }, x), D = G.campaign.during;
-  assert.deepEqual(G.campaign.levels.map(l => l.id).sort(), ['darts', 'lie', 'ship', 'survivor', 'tp']); assert.equal(G.campaign.linear, false);
+test('the campaign: a wizard for each game; a win in a game of your own counts at their level or a harder one, a win against a person does not, and a first win in a match does', () => {
+  const E = vm.runInThisContext('Engine'), g = (kind, x) => Object.assign({ kind, vs: 'cpu', level: 'master', phase: 'gameover', winner: 0 }, x), D = G.campaign.during;
+  assert.deepEqual(G.campaign.levels.map(l => l.id).sort(), ['darts', 'lie', 'ship', 'survivor', 'tp']); assert.equal(G.campaign.linear, true); assert.equal(D({ g: g('ship', { level: 'expert' }) }), null); assert.deepEqual(D({ g: g('darts', { level: 'skilled' }) }), { beat: 'darts' }); assert.deepEqual(D({ g: g('tp', { level: 'easy' }) }), { beat: 'tp' });
   for (const kind of ['darts', 'ship', 'lie', 'tp']) { assert.deepEqual(D({ g: g(kind) }), { beat: kind }); for (const x of [{ vs: 'human' }, { winner: 1 }, { phase: 'play' }]) assert.equal(D({ g: g(kind, x) }), null); }
   const p = flames => ({ flames, out: false }), sv = (...f) => D({ g: g('survivor', { winner: undefined, players: f.map(p) }) }); assert.deepEqual(sv(12, 0, 0), { beat: 'survivor' }); assert.equal(sv(12, 12, 0), null); assert.equal(sv(0, 0, 0), null);
+});
+test('a campaign game: the wizard has a seat, a name and a level; the table makes their moves; the end is the engine’s too, with who won', () => {
+  const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), D = vm.runInThisContext('GAME_DATA');
+  D.campaign.forEach((L, camp) => {
+    const x = TL.campaign.start(L); assert.equal(x.players.length, E.seats(L.id)); for (const n of L.who) assert.ok(D.people[n].hat, n);
+    let s = TL.newGame(G, Object.assign({ seed: 7 + camp }, x)); assert.equal(s.g.kind, L.id); assert.equal(s.camp, camp); assert.equal(E.Rivals.level(s.g.level), L.level); assert.equal(G.viewFor(s, 0).camp, camp);
+    for (let k = 0; k < 3000 && !G.isOver(s); k++) { const was = s, r = TL.apply(G, s, 0, { move: 'act', args: { a: s.g.phase === 'result' ? { t: 'continue' } : B.step(plain(s.g), null, true) } }); assert.ok(r.ok, r.error); s = r.state; for (const seat of [1]) { E.Rivals.react(G.viewFor(was, 0), G.viewFor(s, 0), x.players.length, { 1: L.level }, ['You'].concat(L.who), k); E.Rivals.mood(G.viewFor(s, 0), seat, x.players.length); } }
+    assert.ok(G.isOver(s)); assert.deepEqual(G.result(s).winners, E.winners(s.g)); assert.equal(!!G.campaign.during(s), G.result(s).winners.join() === '0');
+  });
+  // a game from before they had seats, and a match that is not decided yet, go on
+  const old = TL.newGame(G, { seed: 1, options: { kind: 'tp', o: { vs: 'cpu', level: 'hard' } } }); old.g.phase = 'gameover'; old.g.winner = 0; assert.equal(G.isOver(old), false);
+  const m = TL.newGame(G, { seed: 1, players: TL.campaign.start(D.campaign[1]).players, options: { kind: 'darts', o: { vs: 'cpu', level: 'skilled', match: 3 } } }); m.g.phase = 'gameover'; m.g.winner = 0; assert.equal(G.isOver(m), false); m.g.phase = 'matchover'; assert.equal(G.isOver(m), true);
+});
+test('a friend online may take the wizard’s seat and give it back, not in the Survivor Dice Game', () => {
+  const D = vm.runInThisContext('GAME_DATA'), sit = (s, person) => TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person } }); let s = TL.newGame(G, Object.assign({ seed: 3 }, TL.campaign.start(D.campaign[4])));
+  s = sit(s, true).state; assert.equal(s.g.vs, 'pass'); assert.equal(G.viewFor(s, 1).g.targets[0], null); assert.ok(G.viewFor(s, 1)); s = sit(s, false).state; assert.equal(s.g.vs, 'cpu'); assert.equal(s.two, undefined);
+  assert.equal(sit(TL.newGame(G, Object.assign({ seed: 3 }, TL.campaign.start(D.campaign[3]))), true).ok, false);
 });
 golden('mini-roll-writes', G, {
   'the Survivor Dice Game, against the computer and pass and play': { seeds: 12, play(seed, note) {
@@ -131,19 +148,19 @@ test('Wizard Battleship, Pass & Play at one screen: both hide their numbers, one
   } finally { p.close(); }
 });
 
-test('what the screen says is good English for You and for the Computer; while the computer hides its numbers nobody is asked to', () => {
+test('what the screen says is good English for You and for the wizards; while the computer hides its numbers nobody is asked to', () => {
   const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), part = (...x) => JSON.stringify(x), said = new Set();
   for (const kind of [...KINDS, 'survivor']) for (let seed = 1; seed <= 2; seed++) {
     let s = TL.newGame(G, { seed, options: { kind, o: { vs: 'cpu', level: 'skilled', match: 3 } } });
     for (let k = 0; k < 120; k++) {
       const v = Object.assign(G.table.vars(), { viewer: 0 }), t = new Proxy({ view: G.viewFor(s, 0), v, own: -1, before: null, rolling: false, mine: [0], drives: true }, { get: (o, x) => (x in o ? o[x] : x === 'levels' ? () => [] : part) }), see = () => { const text = part(G.table.screen(t)); said.add(text); return text; };
-      const text = see(); if (kind === 'ship' && s.g.phase === 'setup' && s.g.targets[0]) { assert.match(text, /Computer is hiding/); assert.doesNotMatch(text, /Hide them/); }
+      const text = see(); if (kind === 'ship' && s.g.phase === 'setup' && s.g.targets[0]) { assert.match(text, /Professor Ping is hiding/); assert.doesNotMatch(text, /Hide them/); }
       const was = s, a = s.g.phase === 'gameover' ? { t: 'nextgame' } : B.step(s.g, null, true); if (!a) break;
       s = TL.apply(G, s, 0, { move: 'act', args: { a } }).state; t.view = G.viewFor(s, 0); G.table.landed(t, { args: { a } }, was); see();
     }
   }
-  const all = [...said].join('\n').replace(/\\"/g, ''); assert.match(all, /You aim for/); assert.match(all, /Computer aims for/); assert.match(all, /You have the advantage|Computer has the advantage/);
-  assert.doesNotMatch(all, /\bYou (aims|scores|says|has|is|does|wins|stops|loses)\b|\bComputer( \d)? (aim|score|say|have|are|win|stop|lose)\b/);
+  const all = [...said].join('\n').replace(/\\"/g, ''); assert.match(all, /You aim for/); assert.match(all, /Zing aims for/); assert.match(all, /You have the advantage|Zing has the advantage/);
+  assert.doesNotMatch(all, /\bYou (aims|scores|says|has|is|does|wins|stops|loses)\b|\b(Zing|Ping|Maybe|Tumble|Cinder|Soot) (aim|score|say|have|are|win|stop|lose)\b/);
 });
 
 test('Wizard Battleship: numbers your own radar found nothing at get a stroke, and what it found stays in the list', () => {

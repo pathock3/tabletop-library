@@ -1,7 +1,21 @@
 /* Mini Roll & Writes: the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // The rules of the five games, as pure functions over a JSON-able state. No DOM, no hidden information leaks except through `viewFor`.
 const Engine = (() => {
-  const D = GAME_DATA, G = D.games, other = x => 1 - x, Rivals = TL.rivals.make({ levels: 3, dials: D.dials });
+  const D = GAME_DATA, G = D.games, other = x => 1 - x;
+  // ---- who the computer wizards are (engine/modules/rivals.js; D.campaign, D.people). How far somebody is, as everybody at the table can see it
+  const far = (s, i) => (s.kind === 'darts' || s.kind === 'lie' ? s.score[i] : s.kind === 'tp' ? s.flipped[other(i)].filter(x => x).length : s.kind === 'ship' ? s.dead[other(i)].filter(x => x).length : svReward(s.players[i])), FULL = { darts: 10, lie: 15, tp: 4, ship: 2, survivor: 3 };
+  const Rivals = TL.rivals.make({
+    campaign: D.campaign, people: D.people, dials: D.dials, beginner: D.beginner, skills: [{ name: 'Cleverness', of: d => d.sharp / 2 }],
+    // what they have a word for: a good dart, every third target, a number found, a liar caught, and how a journey ended
+    moment(before, after, i) {
+      const a = before.g, b = after.g, l = b.last; if (!a || a.kind !== b.kind || a.gameNo !== b.gameNo) return null;
+      if (b.kind === 'survivor') return a.turn !== i || (b.turn === i && b.phase !== 'gameover') ? null : b.players[i].out ? 'lose' : far(b, i) >= 1 ? 'score' : null;
+      if (b.kind === 'lie') return b.phase !== 'result' || a.phase === 'result' || !l || !l.accused || !l.lied ? null : l.seat === i ? 'lose' : 'score';
+      const n = far(b, i) - far(a, i); return n > 0 && (b.kind === 'ship' || (b.kind === 'darts' ? n >= 5 : far(b, i) % 3 === 0)) ? 'score' : null;
+    },
+    standing(v, i) { const s = v.g, all = (s.players || [0, 1]).map((_, k) => k).filter(k => k !== i && (!s.players || s.phase === 'gameover' || k < s.turn)); return !all.length || (s.players && s.phase !== 'gameover' && i >= s.turn) ? 0 : (far(s, i) - Math.max(...all.map(k => far(s, k)))) / FULL[s.kind]; },
+  });
+  const wizards = kind => D.campaign.find(l => l.id === kind).who;          // (who the computers are in each game)
   const rnd = s => { let t = (s.rng = (s.rng + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const roll = (s, n) => 1 + Math.floor(rnd(s) * n);
   const rollOff = (s, n) => { let a, b; do { a = roll(s, n); b = roll(s, n); } while (a === b); return [a, b]; };      // who is ahead: a roll each, higher wins, ties are rolled again
@@ -160,5 +174,8 @@ const Engine = (() => {
   }
   // you have won a game against the computer. The Survivor Dice Game names no winner: there it is a better advantage than each of the others
   const beatComputer = s => s.vs === 'cpu' && (s.phase === 'gameover' || s.phase === 'matchover') && (s.kind === 'survivor' ? s.players.slice(1).every(p => svReward(p) < svReward(s.players[0])) : s.winner === 0);
-  return { Rivals, newGame, apply, pending, viewFor, other, rnd, roll, tpIndex, tpLeft, tpRerolls, tpHitIndex, shipLive, needWins, seats: kind => (G[kind] && G[kind].players) || 2, face, svLive, svReward, beatComputer };
+  const finished = s => s.phase === 'matchover' || (s.phase === 'gameover' && s.kind !== 'darts' && s.kind !== 'ship');          // (nothing comes after this but another game; a match may go on)
+  // (the Survivor Dice Game: the best advantage, or nobody when nobody has one)
+  const winners = s => { if (s.kind !== 'survivor') return s.winner === null ? [] : [s.winner]; const all = s.players.map(svReward), top = Math.max(...all); return top < 0 ? [] : all.map((r, i) => (r === top ? i : -1)).filter(i => i >= 0); };
+  return { Rivals, newGame, apply, pending, viewFor, other, rnd, roll, tpIndex, tpLeft, tpRerolls, tpHitIndex, shipLive, needWins, seats: kind => (G[kind] && G[kind].players) || 2, face, svLive, svReward, beatComputer, wizards, finished, winners };
 })();
