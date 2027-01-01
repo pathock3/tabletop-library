@@ -3,7 +3,7 @@
    here is how a monster looks, the arena, the main menu and the end. Sizes and colours: theme.js.
    ===================================================================== */
 const GladiatorsTable = (() => {
-  const D = GAME_DATA, E = ArenaRules, H = E.H, house = typeof TL !== 'undefined' && TL.scene ? TL.scene.house : null, LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']];
+  const D = GAME_DATA, E = ArenaRules, H = E.H, house = typeof TL !== 'undefined' && TL.scene ? TL.scene.house : null, { Rivals } = ArenaBots, LEVELS = () => Rivals.levels.map(l => [l.id, l.name]);
   const says = (n, you, they) => (n === 'You' ? 'You ' + you : n + ' ' + they), called = c => `${D.elements[E.el(c)].name} ${E.power(c)}`, style = c => ({ '--e': D.elements[E.el(c)].colour, '--d': D.elements[E.el(c)].dark, '--l': D.elements[E.el(c)].light });
 
   // ---------------- a monster ----------------
@@ -15,7 +15,7 @@ const GladiatorsTable = (() => {
 
   // ---------------- the screens ----------------
   function bar(t) { const v = t.view, n = v.house.lots.length + v.house.queue.length; return t.bar([t.menuButton('menu'), t.title(v.phase === 'sale' ? 'The auction' : v.phase === 'battle' ? `Battle ${v.battles}` : 'The arena', { look: 'say', note: v.phase === 'sale' ? (n === 1 ? 'the last monster' : `${n} monsters left`) : v.phase === 'battle' ? `${E.alive(v).length} players left` : undefined }), v.phase === 'sale' ? t.button('Taken out', { look: 'side', open: 'out' }) : t.box(null, 'gap')]); }
-  const fighter = (t, i) => { const v = t.view, r = v.ring, p = r && r.plays.find(x => x.seat === i), up = v.phase === 'battle' && r.order[r.i] === i; return t.col([t.row([t.text(`**${t.names[i]}**`, 'hs-name'), t.text(p ? (r.top.seat === i ? 'on top' : 'beaten') : up ? '…' : '', 'hs-now')], 'hs-line'), stable(t, i)], { look: 'hs-seat' + (up ? ' high' : '') + (E.count(v, i) || p ? '' : ' out'), key: 'seat-' + i }); };
+  const fighter = (t, i) => { const v = t.view, r = v.ring, p = r && r.plays.find(x => x.seat === i), up = v.phase === 'battle' && r.order[r.i] === i; return t.col([t.row([t.face(i, 'hs-face'), t.text(`**${t.names[i]}**`, 'hs-name'), t.text(p ? (r.top.seat === i ? 'on top' : 'beaten') : up ? '…' : '', 'hs-now')], 'hs-line'), stable(t, i)], { look: 'hs-seat' + (up ? ' high' : '') + (E.count(v, i) || p ? '' : ' out'), key: 'seat-' + i }); };
   // what a card of yours would do against the one on top
   function forecast(v, c) { const T = v.ring && v.ring.top; if (!T) return null; const a = E.worth(c, T.card), b = E.worth(T.card, c), win = E.beats(c, T.card, E.top(v)); return { win, text: win && a <= b ? 'beats it' : !win && a > b ? 'loses to it' : `${win ? '✓ ' : ''}${a} v ${b}` }; }
   // the last fight of a battle in words: who beat whom, and why
@@ -61,8 +61,8 @@ const GladiatorsTable = (() => {
   }
 
   // ---------------- the main menu ----------------
-  function choices(t) { const k = t.keep('choices', {}) || {}, n = k.n >= 2 && k.n <= 6 ? k.n | 0 : 4; return { n, people: Math.max(1, Math.min(4, n, k.people | 0 || 1)), level: LEVELS.some(([id]) => id === k.level) ? k.level : 'medium' }; }
-  const seats = c => Array.from({ length: c.n }, (_, i) => (i < c.people ? { kind: 'human', name: c.people === 1 ? 'You' : 'Player ' + (i + 1) } : { kind: 'bot', level: c.level, name: D.names[i - 1] }));
+  function choices(t) { const k = t.keep('choices', {}) || {}, n = k.n >= 2 && k.n <= 6 ? k.n | 0 : 4; return { n, people: Math.max(1, Math.min(4, n, k.people | 0 || 1)), level: Rivals.level(k.level) }; }
+  const seats = c => Array.from({ length: c.n }, (_, i) => (i < c.people ? { kind: 'human', name: c.people === 1 ? 'You' : 'Player ' + (i + 1) } : { kind: 'bot', level: c.level, name: Rivals.names(c.level, c.n)[i - c.people] }));
   const custom = t => { const c = choices(t); return { players: seats(c), split: c.people > 1 }; }, against = L => TL.campaign.start(L);
   const start = t => (t.view && D.campaign[t.view.camp] ? against(D.campaign[t.view.camp]) : custom(t));          // (the same game again: these rivals, or the custom game)
   function front(t) {
@@ -82,7 +82,7 @@ const GladiatorsTable = (() => {
       t.col([
         t.text('Players', 'label'), t.choice(c.n, up(D.players[1]).slice(1).map(n => [n, String(n)]), n => set({ n })),
         t.text('People at this iPad', 'label'), t.choice(c.people, up(Math.min(4, c.n)).map(n => [n, n === 1 ? 'Just you' : String(n)]), people => set({ people })),
-        c.people < c.n ? t.text('The computer', 'label') : null, c.people < c.n ? t.choice(c.level, LEVELS, level => set({ level })) : null,
+        c.people < c.n ? t.text('The computer', 'label') : null, c.people < c.n ? t.choice(c.level, LEVELS(), level => set({ level }), 'levels') : null,
         t.button('Play', { look: 'big go', go: custom(t), confirm: t.again() }),
         t.button('Play online', { look: 'big', do: 'versus', confirm: t.again() }),
       ], 'stack'),
@@ -116,6 +116,7 @@ Buy monsters, then be the last one with any left.
   return {
     versus: { now: true, start: t => { const c = choices(t); return { players: seats(Object.assign({}, c, { people: 1 })) }; } },          // (Play online: friends take the computer's places)
     css: (house ? house.css : '') + (typeof GladiatorsTheme === 'string' ? GladiatorsTheme : ''), art: { sign: ArenaPieces.sign, monster: ArenaPieces.monster, cover }, screen, front, sheets, menu, cover: () => false,
+    rivals: { art: (t, who) => t.art('monster', [(D.people[who.name] || D.campaign[who.index]).card]), look: 'about' },          // (a rival's picture, beside their name and on the card about them)
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
     vars: Object.assign({ page: 'home' }, house ? house.vars : {}), fresh: (t, before) => news(t, before), after: (t, m, before) => news(t, before),
     errors: text => text[0].toUpperCase() + text.slice(1) + '.',

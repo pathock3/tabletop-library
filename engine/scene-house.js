@@ -27,11 +27,12 @@
     return t.row([o.lot(t, l.lot, 'mini'), t.text(words)], { look: 'hs-last', key: 'last-' + l.n + l.what });
   }
   // the bids on the lot that is up: none while somebody still chooses which cards to keep (the last lot's bids are not this one's)
+  // (a game on the five levels has a picture of each computer player beside the name: scene-rivals.js)
   const sale = v => (v.house.step === 'trim' ? null : v.auction);
   function person(t, o, i) {
     const v = t.view, h = v.house, a = sale(v), high = a && a.high && a.high.seat === i, out = a && a.passed.includes(i) && !high;
     const now = h.step === 'pay' && a.winner === i ? 'paying…' : h.step === 'bid' ? (high ? `**${a.high.amount}**` : out ? 'passed' : '…') : '';
-    return t.col([t.row([t.text(`**${t.names[i]}**`, 'hs-name'), t.text(`✋${h.hands[i].length}`, 'hs-count'), t.text(now, 'hs-now' + (high ? ' high' : ''))], 'hs-line'), o.seat ? o.seat(t, i) : null], { look: 'hs-seat' + (high ? ' high' : out ? ' out' : ''), key: 'seat-' + i });
+    return t.col([t.row([t.face(i, 'hs-face'), t.text(`**${t.names[i]}**`, 'hs-name'), t.text(`✋${h.hands[i].length}`, 'hs-count'), t.text(now, 'hs-now' + (high ? ' high' : ''))], 'hs-line'), o.seat ? o.seat(t, i) : null], { look: 'hs-seat' + (high ? ' high' : out ? ' out' : ''), key: 'seat-' + i });
   }
   function hand(t, o) {
     const v = t.view, h = v.house, me = t.me, hid = t.mine.length > 1 && !t.v.look, cards = h.hands[me].slice().sort((a, b) => a - b), paying = h.step === 'pay' && v.auction.winner === me, trim = h.step === 'trim' && cards.length > o.H.O.limit, picks = t.v.pick && t.v.pick.n === h.n ? t.v.pick.cards.filter(c => cards.includes(c)) : [], bids = h.step === 'bid' && !(v.auction.high && v.auction.high.seat === me), pick = paying ? chosen(t, o) : bids ? picks : [], flip = (L, c) => (L.includes(c) ? L.filter(x => x !== c) : L.concat(c).slice(-o.H.O.pay));
@@ -76,6 +77,7 @@
 .t-grid.hs-seats { display: grid; width: 100%; max-width: 900px; gap: 8px; grid-template-columns: repeat(2, 1fr); } .t-grid.n1 { grid-template-columns: 1fr; } .t-grid.n3 { grid-template-columns: repeat(3, 1fr); } .t-grid.n5 { grid-template-columns: repeat(3, 1fr); }
 .t-col.hs-seat { background: var(--panel); border: 3px solid transparent; border-radius: 14px; padding: 6px 10px; gap: 4px; min-width: 0; } .t-col.hs-seat.high { border-color: var(--gold); } .t-col.hs-seat.out { opacity: .62; } .t-col.hs-mine { width: 100%; max-width: 900px; gap: 6px; }
 .t-row.hs-line { gap: 8px; align-items: center; } .t-text.hs-name { flex: 1; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .t-text.hs-count { font-size: 14px; opacity: .85; } .t-text.hs-now { font-size: 14px; font-weight: 700; min-width: 30px; text-align: right; } .t-text.hs-now.high { font-size: 20px; color: var(--ink); background: var(--gold); border-radius: 10px; padding: 0 9px; }
+.t-button.hs-face { --face: 34px; min-height: 44px; margin: -6px -7px -6px -8px; padding: 0; background: none; border: 0; } @container (max-width: 210px) { .hs-face + .t-text.hs-name { flex: 1 0 calc(100% - 46px); } } @container (max-width: 150px) { .hs-face { order: 1; } .hs-face ~ * { order: 2; } .hs-face + .t-text.hs-name { order: 0; flex: 1 0 100%; } }
 .t-row.hs-stage { flex: 1 0 auto; align-items: center; justify-content: center; gap: clamp(16px, 5vw, 48px); } .t-text.hs-high { font-size: 21px; font-weight: 800; padding: 5px 18px; border-radius: 20px; background: var(--panel); white-space: nowrap; } .t-text.hs-high.on { background: var(--gold); color: var(--ink); } .t-text.hs-high b { font-size: 1.35em; }
 .t-col.hs-seat { container-type: inline-size; } @container (max-width: 210px) { .t-row.hs-line { flex-wrap: wrap; row-gap: 0; } .t-text.hs-name { flex: 1 0 100%; font-size: 15px; } .t-text.hs-now { margin-left: auto; } }
 .t-text.hs-label { font-size: 14px; font-weight: 700; opacity: .8; } .t-row.hs-last { align-items: center; gap: 10px; font-size: 16px; font-weight: 600; min-height: 44px; } .t-text.hs-last { font-size: 16px; font-weight: 600; min-height: 44px; display: flex; align-items: center; }

@@ -20,7 +20,7 @@ const TreasuresGame = (() => {
     isOver: s => s.phase === 'over',
     result: s => (s.phase === 'over' ? { winners: E.places(s).filter(x => x.place === 1).map(x => x.who) } : null),
     resultText: (s, names) => ({ title: E.places(s).filter(x => x.place === 1).map(x => names[x.who]).join(' and ') + ' won', lines: E.places(s).map(x => `${names[x.who]}: ${E.score(s, x.who).total}`) }),
-    bots: TreasureBots,
+    ...TreasureBots.Rivals.game, bots: TreasureBots.Rivals.bots(TreasureBots.choose),
     // a new lot can be looked at before anybody bids on it
     botWait: s => (s.phase !== 'sale' ? 500 : s.house.step === 'pay' ? 1300 : s.house.step === 'bid' && !s.auction.high && !s.auction.passed.length ? 2400 : 1000),
     score: (s, seat) => E.score(s, seat).total,

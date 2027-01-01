@@ -40,6 +40,6 @@ test('the campaign: one rival, more of them in the middle, a duel at the end; on
   const s = TL.newGame(G, { seed: 5, seats: 2, ...TL.campaign.start(D.campaign[0]) }); s.phase = 'over'; s.hand = s.hand.map((h, i) => (i ? [] : ['water-1'])); s.front = s.hand.map(() => []); assert.deepEqual(G.campaignResult(s), { beat: D.campaign[0].id }); s.hand.reverse(); assert.deepEqual(G.campaignResult(s), {});
 });
 golden('gladiators', G, { 'the computer in every seat, every level': { seeds: 5, play(seed, note) {
-  const n = 2 + seed % 5, lv = i => ['easy', 'medium', 'hard'][(seed + i) % 3], random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: n, seed }); note(s);
+  const n = 2 + seed % 5, lv = i => ['capable', 'expert', 'master'][(seed + i) % 3], random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: n, seed }); note(s);
   for (let k = 0; k < 6000 && !G.isOver(s); k++) { const i = TL.active(G, s)[0], r = TL.apply(G, s, i, TL.bots.choose(G, s, i, lv(i), random)); assert.ok(r.ok, r.error); s = r.state; note(s); }
 } } });

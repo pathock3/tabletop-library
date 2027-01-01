@@ -12,6 +12,7 @@
        styles: [{ id, name, … }]      ways to go wrong that hardly change how hard a level is, each with dials of its own, which are laid over the level's; left out: the game has none
        campaign: […]        the rivals, TL.campaign.ladder's list: { id, name, what: a line about them, level: one of the five, style, ai: { dials of its own }, who: [names, for several],
                             … anything that makes this level another game: a board, a size, a rule: the game reads Rivals.rival(s) for it }.
+       people: { Xena: 'Seldom surprised' }      where an entry of the campaign is several rivals (`who`): a line about each of them, by name
        flawless: 'master'   the level that makes no mistakes, so it has no style to show (the top one; null: every level has one)
        old: { easy: 'skilled' }      levels this game had before, in people's saves, where the usual does not fit (easy: casual, medium: skilled, hard: master)
        beginner: { … }      dials that play like somebody's very first game, for `node tools/balance.js <game> --climb`: how often they beat each rival
@@ -22,6 +23,7 @@
      Rivals.setup(s, o)   in the game's setup: s.camp in a campaign game; else s.style, in a game with styles: the one chosen (o.options.style), or drawn once for the game from its seed
      Rivals.rival(s)      the campaign's entry that this game is against, or undefined
      Rivals.who(level, s, seat's name)      { name, what, level, style, label: 'Skilled · Aggressive', index: its number in the list or -1 } for the card about them (engine/scene-rivals.js)
+     Rivals.names(level, n)   n different names for a custom table at that level: its own rival or rivals first, then the others
      Rivals.start(level, style)      what starts a custom game against the rival of that level: { players, options }
      ...Rivals.game       in defineGame: levels, defaultLevel and rivals. Then the whole engine knows them: the new-game screen, the label on the campaign's page, the card about an opponent
    A game that has not moved to this keeps its own levels: easy, medium and hard work as they did.
@@ -63,8 +65,9 @@
       },
       who(id, s, called) {
         const L = rival(s) || list.find(l => l.name === called) || at(level(id, s)), y = styleOf(id, s);          // (at a custom table the one with that name, whatever level they play at)
-        return { name: called || (L && L.name) || 'Computer', what: L && L.what, level: name(level(id, s)), style: y ? y.name : '', label: label(id, s), index: L ? list.indexOf(L) : -1 };
+        return { name: called || (L && L.name) || 'Computer', what: (o.people || {})[called] || (L && L.what), level: name(level(id, s)), style: y ? y.name : '', label: label(id, s), index: L ? list.indexOf(L) : -1 };
       },
+      names: (id, n) => { const of = l => l.who || [l.name]; return [...new Set(list.filter(l => l.level === level(id)).concat(list.slice().reverse()).flatMap(of))].slice(0, n); },
       start: (id, x) => ({ players: [{ kind: 'human', name: 'You' }].concat(((at(id) || {}).who || [(at(id) || { name: 'Computer' }).name]).map(n => ({ kind: 'bot', level: id, name: n }))), options: styles.length ? { style: x || 'random' } : {} }),
     };
     R.game = { levels, defaultLevel: middle, rivals: R };

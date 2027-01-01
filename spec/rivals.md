@@ -4,7 +4,7 @@ Who a person plays against when it is the computer: five levels with the same na
 
 Code: `engine/modules/rivals.js` (`TL.rivals`, no page) and `engine/scene-rivals.js` (what is on the screen). Their top comments list every call. The campaign's progress is `TL.campaign`'s, as before (`spec/table.md`). The example is `games/one-more`.
 
-**On it now:** One More…, Torn Treasure, Blockzilla, Flip Wizard. The others keep Easy, Medium and Hard, or their own, until each is moved; nothing changes for them.
+**On it now:** One More…, Torn Treasure, Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time. The others keep Easy, Medium and Hard, or their own, until each is moved; nothing changes for them.
 
 ## The five levels
 
@@ -28,6 +28,7 @@ const Rivals = TL.rivals.make({ campaign: D.campaign, dials: D.dials, styles: D.
 - **`defineGame`**: `...Rivals.game` and `bots: Rivals.bots((view, dials, moves, random) => move)`. `botWait` asks for the same numbers: `Rivals.dials(level, s)`.
 - **`setup`**: `Rivals.setup(s, o)` writes `s.camp` (a campaign game) or `s.style`. The chooser reads only `dials`, never the level's id. Where everybody acts at once it needs its own seat, too, the last thing it is given: `(view, dials, moves, random, ctx, seat)`.
 - **A level can be another game, not only another opponent**: its entry in the campaign holds whatever differs (a board, a size, a rule), and `setup` reads it from `Rivals.rival(s)`, as Blockzilla's boards and Flip Wizard's grids do from their lists.
+- **Several rivals at once**: an entry of the campaign names them in `who`; `people` gives each a line of their own for the card, and `Rivals.names(level, n)` who sits at a custom table of that level. Give such a game `dials` for its custom games as well as each entry's own `ai`: four weak rivals are as hard to beat as one good one.
 - **Styles** are for a game where going wrong in different ways can be felt and hardly changes how hard the level is. Leave them out otherwise: then nothing about styles shows.
 
 ## On the screen (`engine/scene-rivals.js`)

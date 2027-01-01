@@ -19,18 +19,25 @@ const GAME_DATA = {
   hand: 3, limit: 5, pay: 2, queue: 2, max: 19,
   best: 2,          // how many of each era count
   drop: { 2: 0, 3: 1, 4: 1, 5: 1, 6: 1 },          // how many eras are dropped, the lowest first
-  sharp: { easy: .45, medium: .75, hard: .95 },          // how well each level judges what a treasure is worth to it
-  bold: { easy: .75, medium: 1, hard: 1.7 }, boldTwo: { easy: .75, medium: 1, hard: .85 },          // how freely each level spends; with two players saving pays (measured: NOTES.md)
+  // How well the computers play (bots.js). The levels are the library's (engine/modules/rivals.js: their names stand there), all the same player: sharp: how well it judges what a
+  // treasure is worth to it; bold: how freely it spends; boldTwo: the same with two players, where saving pays (measured: NOTES.md)
+  dials: { casual: { sharp: .15, bold: .55 }, capable: { sharp: .45, bold: .75 }, skilled: { sharp: .6, bold: .9 }, expert: { sharp: .75, bold: 1 }, master: { sharp: .95, bold: 1.7, boldTwo: .85 } },
+  // the three levels there were until January 1, 2027, in people's saves, and the same players now
+  oldLevels: { easy: 'capable', medium: 'expert' },
+  beginner: { sharp: .45, bold: .75 },          // somebody's first games, for `node tools/balance.js treasures-of-time --climb`
   // The campaign (Patrick, December 31, 2026): five sales, one after another; beat one outright to meet the next.
-  // An id never changes: it is in people's progress. level: which of the three it counts as; ai: how well it plays.
-  // who: your rivals. The most rivals come in the middle; the last one is a duel of one round, so losing it does not cost a long evening
+  // An id never changes: it is in people's progress. level: which of the five it is; ai: how well these rivals play (the more of them,
+  // the weaker each one may be for the same step up). who: your rivals (people: a line about each, and their picture). The most rivals come in the middle; the last one is a duel of one round, so losing it does not cost a long evening
   campaign: [
-    { id: 'garage', name: 'Pixel', what: 'New to collecting', who: ['Pixel'], icon: '🎮', level: 'easy', ai: { sharp: .15, bold: .55 } },
-    { id: 'pair', name: 'Homer and Freya', what: 'Two sharp pairs of eyes', who: ['Homer', 'Freya'], icon: '🦉', level: 'easy', ai: { sharp: .25, bold: .65 } },
-    { id: 'full-house', name: 'The full house', what: 'Every chair is taken', who: ['Pixel', 'Homer', 'Freya'], icon: '🏛️', level: 'easy', ai: { sharp: .3, bold: .7 } },
-    { id: 'royals', name: 'Cleo and Ramses', what: 'Money is no object', who: ['Cleo', 'Ramses'], icon: '👑', level: 'medium', ai: { sharp: .6, bold: .9 } },
-    { id: 'curator', name: 'The Curator', what: 'Knows what everything is worth', who: ['The Curator'], icon: '🧐', level: 'hard', ai: { sharp: .95, bold: .85 } },
+    { id: 'garage', name: 'Pixel', what: 'New to collecting', who: ['Pixel'], icon: '🎮', level: 'casual', ai: { sharp: .15, bold: .55 } },
+    { id: 'pair', name: 'Homer and Freya', what: 'Two sharp pairs of eyes', who: ['Homer', 'Freya'], icon: '🦉', level: 'capable', ai: { sharp: .1, bold: .45 } },
+    { id: 'full-house', name: 'The full house', what: 'Every chair is taken', who: ['Pixel', 'Homer', 'Freya'], icon: '🏛️', level: 'skilled', ai: { sharp: .15, bold: .55 } },
+    { id: 'royals', name: 'Cleo and Ramses', what: 'Money is no object', who: ['Cleo', 'Ramses'], icon: '👑', level: 'expert', ai: { sharp: .35, bold: .75 } },
+    { id: 'curator', name: 'The Curator', what: 'Knows what everything is worth', who: ['The Curator'], icon: '🧐', level: 'master', ai: { sharp: .95, bold: .85 } },
   ],
-  names: ['Cleo', 'Homer', 'Freya', 'Pixel', 'Ramses'],
+  people: {
+    Pixel: { what: 'New to collecting', icon: '🎮' }, Homer: { what: 'Has a story about every piece', icon: '🦉' }, Freya: { what: 'Came a long way for this', icon: '🪓' },
+    Cleo: { what: 'Money is no object', icon: '👑' }, Ramses: { what: 'Has a pyramid to fill', icon: '🐪' }, 'The Curator': { what: 'Knows what everything is worth', icon: '🧐' },
+  },
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = GAME_DATA;

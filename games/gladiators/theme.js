@@ -12,6 +12,8 @@ const GladiatorsTheme = String.raw`
 /* the pop-ups */
 .t-sheet { width: min(640px, 94vw); background: linear-gradient(#6a1f16, #2e0c0a); border: 2px solid var(--line); border-radius: 22px; padding: 18px 20px; gap: 12px; box-shadow: 0 16px 40px #000a; } .t-page { font-size: 17px; line-height: 1.4; } .t-page h3 { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 25px; color: var(--gold); margin: 0 0 4px; } .t-page h4 { font-size: 19px; color: var(--gold); margin: 10px 0 2px; } .t-page ul { margin: 6px 0; padding-left: 20px; } .t-page li { margin: 5px 0; } .t-sheet > .t-button.t-close { position: sticky; bottom: 0; flex: none; }
 @media (max-width: 560px) { .t-sheet { padding: 12px 14px; gap: 8px; } .t-page { font-size: 15px; line-height: 1.32; } .t-page h3 { font-size: 21px; } .t-page h4 { margin-top: 6px; } .t-page ul { margin: 3px 0; padding-left: 17px; } .t-page li { margin: 3px 0; } }
+/* a rival: on a disc of sand, beside their name and on the card about them */
+.t-sheet.about { width: min(360px, calc(100% - 32px)); padding: 26px 24px 24px; align-items: center; gap: 8px; } .t-choice.levels .chip { padding: 0 13px; } .t-portrait { border-radius: 50%; overflow: hidden; background: radial-gradient(circle, #edc487, #b9783c); }
 /* the main menu */
 .t-screen.front { padding-top: 0; justify-content: flex-start; gap: 8px; } .t-link.back { background: #2c180a; border-color: var(--line); }
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -12px; flex: 1 1 280px; min-height: 180px; overflow: hidden; } .t-art.cover { position: absolute; inset: 0; } .t-art.cover > svg { width: 100%; height: 100%; }
