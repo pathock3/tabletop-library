@@ -215,7 +215,7 @@ One gold, **The Crown is yours**: win a game against the AI opponents, of whom o
 
 | | What | How often in one game, for the computer on Master and on Skilled (70 and 45 games, with the cards as they are since January 1, 2027) |
 |---|---|---|
-| Off the chart | survive 10 Monsters in one Dig, in any round, also when it ends in a BOOM | 1 in 4, 1 in 8 |
+| Off the chart | survive 10 Monsters in one Dig, in any round, also when it ends in a BOOM | 1 in 4, 1 in 8; after the Grit cards were rebalanced the same day 1 in 8, 1 in 10 (138 games with two of each), so 10 still fits |
 | Steady hands | win after banking in rounds 1 to 3 | 1 in 3, 1 in 5 |
 | Bare hands | bank 6 Monsters or more with an empty Starter Kit (also in round 1, when you hardly have a card) | 4 in 10 games when you never take a Kit, 1 in 40 otherwise. 5 Monsters, the first idea, came 6 times in 10 |
 | Who's a good boy? | your Pet (it defeats a Monster at 9 or more) defeats 4 Monsters in one Dig | 1 in 3, 1 in 3 |
