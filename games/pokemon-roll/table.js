@@ -159,6 +159,8 @@ const PokemonRollTable = (() => {
       box('faces', moves), sts && sts.length ? box('sts n' + Math.min(3, sts.length), sts.map(([k, n]) => lies(k, n, Object.assign({ key: o.key && o.key + '-st-' + k, enter: DROP }, o.uid === undefined ? null : { open: 'status', arg: { uid: o.uid, k }, over: true })))) : null, kids,
     ], { style: Object.assign({ '--cw': cw + 'px', '--bg': e.bg, '--c': e.color }, tall ? { '--w': tall.w + 'px', '--th': tall.h + 'px' } : null, style), shrink: { key: 'pr:' + u.id + ':' + cw + (tall ? 'T' + tall.w + ',' + tall.h : ''), of: '.faces', least: tall ? .6 : undefined }, hold: big || held === false ? undefined : t => t.open('big', { id: u.id, sh: u.sh }, true) }), more);
   }
+  // the Pokédex's ball on a card that has been yours, in any game: where you choose a card to catch, and behind the i of a place (Patrick, December 31, 2026)
+  const been = () => box('been', box('pbi'), { label: 'Caught before' });
   const looping = { anim: 'loop' }, biggest = (t, below, most) => Math.max(200, Math.min(most, t.W - 24, Math.floor((t.H - below) / CH)));
   // a deck as a pile: a few cards under the top one, and how many are left
   const pile = (top, pw, o = {}) => box('pile', [[3, 2, 1].filter(i => i <= (o.count == null ? 3 : Math.max(0, Math.min(3, o.count - 1)))).map(i => box('layer pl' + i, null, { style: { background: o.dark || '#222' } })), box('ptop', top), o.count != null && !o.plain ? box('pcount', String(o.count)) : null], { style: { '--pw': pw + 'px' }, key: o.key, enter: o.enter });
@@ -614,7 +616,7 @@ const PokemonRollTable = (() => {
       r.levelUp && !r.evolve ? [box('status', `Your starter grew to level ${lvName(r.levelUp)}!`), box('hrow lvrow', [card({ id: before, sh: st.sh }, Object.assign({ cw: lcw }, looping)), box('lvarrow', '➜'), card({ id: st.id, sh: st.sh }, Object.assign({ cw: lcw, open: 'zoom', arg: { uid: st.uid, only: true } }, looping))])] : null,
       r.legend ? one(r.legend, `${C[r.legend.id].name}${r.legend.sh ? ' ✨' : ''} joins your team!`) : null,
       r.evolve ? [box('status', `${C[sd.levels[r.evolve - 1]].name} is ready to evolve! Which will it be?`), box('hrow picks', [[sd.levels[r.evolve - 1], false], [sd.evolve[r.evolve], true]].map(([id, yes], i) => card({ id, sh: 0 }, inTurn(t, seq.key, i, { cw, run: t => act(t, { t: 'evolve', yes }) }))))] : null,
-      r.pick ? [box('hrow picks', r.pick.map((c, i) => card(c, inTurn(t, seq.key, i, { cw, key: 'pick' + i, sel: take === i, mark: have(c) ? 'You have it' : '', cls: have(c) ? 'owned' : '', kids: ever[c.id] ? box('been', box('pbi'), { label: 'Caught before' }) : null, run: have(c) ? undefined : t => { t.v.take = t.v.take === i ? null : i; } })))),
+      r.pick ? [box('hrow picks', r.pick.map((c, i) => card(c, inTurn(t, seq.key, i, { cw, key: 'pick' + i, sel: take === i, mark: have(c) ? 'You have it' : '', cls: have(c) ? 'owned' : '', kids: ever[c.id] ? been() : null, run: have(c) ? undefined : t => { t.v.take = t.v.take === i ? null : i; } })))),
         box('pickbar', [btn('Throw Pokéball', 'btn big', { key: 'throw', off: take === null, run: caught }), take !== null && C[r.pick[take].id].level < top ? box('pwarn', `⚠ ${C[r.pick[take].id].name} is not the highest level here`) : null])]
         : r.took ? [box('status', `You caught ${C[r.took.id].name}${r.took.sh ? ' ✨' : ''}!`), box('hrow', card(r.took, Object.assign({ cw }, looping)))] : null,
       r.pick || r.evolve ? null : leave()], 'team')];
@@ -681,7 +683,7 @@ const PokemonRollTable = (() => {
   const unknown = (cw, colour) => box('glc', box('glq', '?', { style: { height: Math.round(cw * CH) + 'px', fontSize: cw * .6 + 'px', borderRadius: cw * .07 + 'px', background: colour } }), { style: { width: cw + 'px' } });
   function glCard(g, id, cw, known) {
     if (!known) return unknown(cw, el(C[id].type).color); const sh = (g.sh || {})[id] && (keep('dexshiny') || {})[id] ? 1 : 0;
-    return box('glc', card({ id, sh }, { cw, open: 'big', arg: { id, sh }, over: true }), { key: 'gl' + id, style: { width: cw + 'px' } });
+    return box('glc', card({ id, sh }, { cw, open: 'big', arg: { id, sh }, over: true, kids: (keep('dexcaught') || {})[id] ? been() : null }), { key: 'gl' + id, style: { width: cw + 'px' } });
   }
   // (a legendary in the deck is known: you were told; it comes first, face up. The map itself says nothing: Patrick, December 31, 2026)
   function glance(g, ids, w, h) {

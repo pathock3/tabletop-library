@@ -391,7 +391,7 @@ const PokemonRollTheme = String.raw`
 .gback.tap:active { transform:translateY(-4px); }
 .lvarrow { flex:none;font:900 54px system-ui;color:#ffd23f;text-shadow:0 4px 0 #14110f; }
 .scr>.center { margin:auto; }
-.been { position:absolute;left:calc(var(--cw)*.31);top:calc(var(--cw)*.432);z-index:3; } .been .pbi { display:block;width:calc(var(--cw)*.135);height:calc(var(--cw)*.135);margin:0;border-width:max(1.5px,calc(var(--cw)*.014)); } .been .pbi::after { width:34%;height:34%;margin:0;transform:translate(-50%,-50%);border-width:max(1px,calc(var(--cw)*.011)); }
+.been { --bb:calc(var(--cw)*.135);position:absolute;left:calc(var(--cw)*.3775 - var(--bb)/2);top:calc(var(--cw)*.4995 - var(--bb)/2);z-index:3; } .been .pbi { display:block;width:var(--bb);height:var(--bb);margin:0;border-width:max(1.5px,calc(var(--cw)*.014)); } .been .pbi::after { width:34%;height:34%;margin:0;transform:translate(-50%,-50%);border-width:max(1px,calc(var(--cw)*.011)); }
 /* (on a phone held upright the title would lie under your cards: there they are in the other corner) */
 @media (max-width:560px) { .maptop.choosing .mypile { right:auto;left:14px; } }
 .gline { display:flex; flex-wrap:nowrap; justify-content:center; align-items:flex-start; padding:8px 0; }
@@ -438,6 +438,8 @@ img { object-fit:contain; }
 .glance { display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px; }
 .glkind { background:#ffffff14;border-radius:14px;padding:6px 7px 7px;box-sizing:border-box;min-width:118px;max-width:100%; }
 .glhead { display:flex;gap:8px;align-items:center;margin-bottom:5px;font:800 17px system-ui; } .glhead .tyb { width:28px;height:28px;font-size:15px;border-width:2px; } .glhead .tycount { font-size:20px;min-width:0; }
+/* (the cards there can be very small: the ball stays big enough to see, round the same spot) */
+.glance .been { --bb:max(15px,calc(var(--cw)*.135)); }
 .glcards { display:flex;flex-wrap:wrap;gap:6px;justify-content:center; } .glc { display:flex;flex-direction:column;align-items:center;gap:4px;font:800 18px system-ui; }
 .glq { width:100%;box-sizing:border-box;display:grid;place-items:center;border:3px solid #14110f;font-family:system-ui;font-weight:900;color:#fffd;text-shadow:0 3px 0 #0006;box-shadow:inset 0 0 0 400px #0f172a66; }
 .dxc.dim { opacity:.28; }
