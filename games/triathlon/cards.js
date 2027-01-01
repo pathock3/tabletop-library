@@ -136,7 +136,8 @@ const TRIATHLON_CARDS = {
   ],
   // the lengths are from Patrick's journal (August 3, 2018: 10/30/20, 15/45/30 and 20/60/40 for Sprint, Olympic and Ironman). No note gives the Half Ironman's, so it is in no circuit yet
   distances: { olympic: [15, 45, 30], ironman: [20, 60, 40] },
-  // NOT Patrick's: which races make up a circuit, and the nine random race cards. He has no such cards in the box; these are Claude's, so that the game can be played (NOTES.md, "To ask Patrick")
-  circuits: { 1: ['olympic'], 2: ['sprint', 'olympic'], 3: ['sprint', 'olympic', 'ironman'], 4: ['sprint', 'olympic', 'olympic', 'ironman'], 5: ['sprint', 'sprint', 'olympic', 'olympic', 'ironman'], 6: ['sprint', 'sprint', 'olympic', 'olympic', 'olympic', 'ironman'], 7: ['sprint', 'sprint', 'sprint', 'olympic', 'olympic', 'olympic', 'ironman'] },
+  // Patrick, January 1, 2027: "you add an Olympic, then you add a sprint, then you add an Ironman, and you just repeat that depending on how long it is", run from short to long
+  circuits: { 1: ['olympic'], 2: ['sprint', 'olympic'], 3: ['sprint', 'olympic', 'ironman'], 4: ['sprint', 'olympic', 'olympic', 'ironman'], 5: ['sprint', 'sprint', 'olympic', 'olympic', 'ironman'], 6: ['sprint', 'sprint', 'olympic', 'olympic', 'ironman', 'ironman'], 7: ['sprint', 'sprint', 'olympic', 'olympic', 'olympic', 'ironman', 'ironman'] },
+  // NOT Patrick's: the nine random race cards. He has none in the box and no notes of them; these are Claude's (NOTES.md, "To ask Patrick")
   randomRaces: [{ mult: 1, kind: 'short' }, { mult: 1, kind: 'short' }, { mult: 2, kind: 'short' }, { mult: 2, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 3, kind: 'mid' }, { mult: 4, kind: 'long' }, { mult: 4, kind: 'long' }, { mult: 5, kind: 'long' }],
 };

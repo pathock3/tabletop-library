@@ -120,6 +120,10 @@ test('Patrick\'s own cards, the last of them: last and second place, an extra tu
   { const g = table(), [a, b, c] = g.order.map(i => g.players[i]); for (const p of [a, b, c]) { p.deck = []; p.disc = []; } b.dist = 5; b.deck = ['photo-finish#1']; give(g, 'x-steady'); does(g, { type: 'play', card: 'x-steady#t0' }); assert.equal(g.phase, 'results', 'the leader holds only Photo Finish: nobody can move'); }
 });
 
+test('circuits: an Olympic, then a Sprint, then an Ironman is added, again and again; run from short to long', () => {
+  const size = ['sprint', 'olympic', 'ironman']; for (let n = 1; n <= 7; n++) { const want = Array.from({ length: n }, (_, k) => ['olympic', 'sprint', 'ironman'][k % 3]).sort((a, b) => size.indexOf(a) - size.indexOf(b)); same(E.newGame({ seed: 1, settings: { races: n } }).courses.map(c => c.key), want); }
+});
+
 test('whole circuits with Patrick\'s own cards: random taps and the computer players always get to the end', () => {
   for (let seed = 0; seed < 12; seed++) {
     const pick = TL.random({ rng: TL.seedFrom('real' + seed) }); let s = TL.newGame(G, { seed, options: { settings: { bots: 1 + (seed % 3), races: 1 + (seed % 4), level: ['casual', 'skilled', 'master'][seed % 3], circuit: seed % 2 ? 'set' : 'random', start: seed % 4 < 2 ? 'quick' : 'classic' } } });

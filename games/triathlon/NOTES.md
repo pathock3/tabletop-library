@@ -13,10 +13,13 @@ Patrick read all 101 out of the box on January 1, 2027 ("we just sat down one da
 
 **Settled by Patrick, January 1, 2027**, with the cards in hand: Feeling Good is 1 and 3 speed on the swim, 15 or 2 speed, 12 or 3 speed. Adrenaline is tier 2. Drink Lake Water is 3 and a speed / 1 / 1 ("I think it's an S, not a 5"). Triple Greed also lets you play one more card, or there would be nothing to triple. Two cards were named Speed Boost; "pick which one of the 2 feels more like Speed Boost and it keeps the name": 6/18/12 kept it, 5/15/10 is Pep Talk.
 
+**Circuits** (Patrick, January 1, 2027): "You add an Olympic, then you add a sprint, then you add an Ironman, and you just repeat that depending on how long it is", run from short to long. Three lengths; the rules also name a Half Ironman (×4), but nothing says how long it is, so it is in no circuit.
+
 **To ask Patrick** (built one way, easy to change):
 
 - **Drink Lake Water**: which tier? (In as 1.)
-- **Which races make up a circuit of 1 to 7, the nine random race cards, and the Half Ironman's length**: nowhere in his notes yet. The circuits and the race cards (×1 to ×5) are Claude's; no circuit has a Half Ironman.
+- **The nine random race cards**: in none of his notes. These (×1 to ×5) are Claude's.
+- **May a speed card be played on top of a deck card?** He wondered whether Triple Greed means that (tokens from this turn's card buy it, and it triples them at once); asked, he was not sure. Kept as the rules say, instead of a deck card: his journal calls speed cards "way overpowered", and has playing them in addition only as an idea.
 
 ## How it is built
 
