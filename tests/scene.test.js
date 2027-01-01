@@ -223,7 +223,7 @@ test('table layouts: the computers go on behind a card you look at, wait behind 
 test('table layouts: a hex board that can be tapped, turned so you sit at the bottom, with units that answer (This Means WAR!)', { skip }, async () => {
   const p = await page('this-means-war', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-this-means-war-game')).state.g, status = () => p.d.querySelector('.status').textContent;
   try {
-    tap(p, button(p, /^Play the Computer/)); tap(p, button(p, /^Basic/)); await later(60);
+    tap(p, button(p, /^Custom game/)); await later(60); tap(p, button(p, /^Basic/)); await later(60); tap(p, button(p, /^Basic/)); await later(60);
     const space = k => p.d.querySelector(`svg.board [data-key="${k}"]`), y = k => +space(k).querySelector('polygon').getAttribute('points').split(' ')[0].split(',')[1];
     assert.match(status(), /Hide your flag/); assert.ok(y('0,-2') > y('0,3'), 'your castles are at the bottom'); assert.equal(p.d.querySelectorAll('svg.board .dep').length, 3, 'your castles glow');
     tap(p, space('0,0')); assert.match(status(), /Hide your flag/, 'not yours'); tap(p, space('0,-2')); assert.ok(!/Hide your flag/.test(status()));
@@ -251,6 +251,16 @@ test('table layouts: a campaign as a ladder: what is beaten, the next one, a loc
     tap(p, L()[2]); await later(60); assert.equal(p.w.localStorage.getItem('tl2-blockzilla-game'), null, 'locked');
     tap(p, L()[1]); await later(60); const s = JSON.parse(p.w.localStorage.getItem('tl2-blockzilla-game')).state; assert.equal(s.camp, 1); assert.equal(s.cfg.board + s.cfg.size, 'squarebasic'); assert.match(p.d.querySelector('.seats').textContent, /Chomper/); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
+});
+// computer players that wait for what you have to look at (waits), and an opponent that is no character but the side it plays (as)
+test('table layouts: the computer waits while the table says so or a pop-up is open; a campaign of steps in any order, against a faction (This Means WAR!)', { skip }, async () => {
+  const p = await page('this-means-war', { 'tl2-this-means-war-campaign': JSON.stringify({ beaten: ['basics', 'mordor-capable'] }) }), $ = q => p.d.querySelector(q), saved = () => { const x = p.w.localStorage.getItem('tl2-this-means-war-game'); return x && JSON.parse(x).state; }, T = p.w.eval('ThisMeansWarTable'), real = T.waits, L = id => $(`[data-key="level-${id}"]`);
+  try {
+    tap(p, button(p, /^Campaign/)); await later(60); assert.ok(L('mordor-capable').classList.contains('done')); assert.ok(L('mordor-skilled').classList.contains('next')); assert.ok(L('got-skilled').classList.contains('locked')); tap(p, L('finale')); tap(p, L('got-skilled')); await later(60); assert.equal(saved(), null, 'locked');
+    tap(p, L('mordor-skilled')); await later(120); assert.equal(saved().camp, 'mordor-skilled'); assert.deepEqual(saved().g.fac, ['fellowship', 'mordor']); assert.match($('.foebox').textContent, /The Fellowship.*Skilled/);
+    let hold = true; T.waits = () => hold; tap(p, $('.dep')); await later(2600); assert.equal(saved().g.step, 'flag', 'the computer waits');
+    hold = false; tap(p, $('[data-key="face-1"]')); await later(60); assert.match($('.t-rival').textContent, /The Fellowship.*Lord of the Rings.*Skilled/, 'the card is open'); await later(2200); assert.equal(saved().g.step, 'flag', 'and behind a pop-up'); tap(p, $('.t-rival').closest('.t-shade')); await later(2600); assert.notEqual(saved().g.step, 'flag', 'then it goes on'); assert.deepEqual(p.errors, []);
+  } finally { T.waits = real; p.close(); }
 });
 test('table layouts: a game by the clock: it waits behind the menu, what is picked stays picked, a look for a while (Thrift Shop)', { skip }, async () => {
   const p = await page('thrift-shop', { 'tl2-thrift-shop-look-settings': JSON.stringify({ bots: 7, startHand: 5, botSpeed: 'fast' }) }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-thrift-shop-game')).state.g, $ = q => p.d.querySelector(q), left = () => p.d.querySelectorAll('.tile.down').length;

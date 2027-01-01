@@ -61,6 +61,10 @@ test('rivals: your record against each: wins, losses, ties, how many in a row an
   assert.deepEqual(plain(Low.record(store, 'b')), { won: 2, lost: 0, tied: 0, run: 2, best: 20 }, 'two of them at one table are one rival; a game somebody else won is no loss to them'); assert.deepEqual(plain(Low.record(store, 'c')), { won: 2, lost: 1, tied: 0, run: 0, best: 20 });
 });
 
+test('rivals: opponents that are no characters: who sits there goes by the game (as), and your record is kept for each level', () => {
+  const Q = TL.rivals.make({ dials: { casual: {}, capable: {}, skilled: {}, expert: {}, master: {} }, as: (v, i) => ({ name: v.sides[i], what: 'from ' + v.sides[i] }) }), v = { sides: ['Elves', 'Orcs'] }, w = plain(Q.who('skilled', v, 'Computer', 1));
+  assert.deepEqual([w.name, w.what, w.id, w.label, w.index], ['Orcs', 'from Orcs', 'skilled', TL.rivals.name('skilled'), -1]); assert.equal(Q.who('skilled', v, 'Computer').name, 'Computer', 'nobody says where they sit'); assert.equal(Q.list.length, 0);
+});
 test('every game with rivals: their lines are short, its bars have plain names and lie between nothing and all, and nothing they say or show goes by what is hidden', () => {
   for (const id of ON) {
     const { TL: T, G } = world(id), Q = G.rivals; for (const L of Q.list) for (const [k, l] of Object.entries(L.says || {})) { assert.ok(['score', 'lose', 'yours', 'win', 'beaten', 'open'].includes(k), `${id} ${L.name}: says.${k}`); for (const x of [].concat(l)) assert.ok(x.length <= 60, `${id}: too long for a bubble: ${x}`); }

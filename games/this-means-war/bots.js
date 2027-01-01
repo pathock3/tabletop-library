@@ -1,9 +1,10 @@
-/* This Means WAR!: the computer players, Easy, Medium and Hard. They see only Engine.viewFor (their own cards, counts of everything else, and what lies
+/* This Means WAR!: the computer players. They see only Engine.viewFor (their own cards, counts of everything else, and what lies
    open for both: the Fallen piles, the cards played).
-   Easy plays its strongest card, walks to the nearest castle and fights with any card. Medium guards its flag, weighs each fight by how many cards are there
-   and which cards of the other side have not fallen yet, answers a card with the cheapest one that beats it, and uses every faction's abilities.
-   Hard plays as Medium does, but before each move that matters it deals the cards it cannot see at random, a number of times, and plays the likely
-   moves out in its head (`ponder`): the one that comes out best is played. It never looks at the real ones.
+   There is one best player, and the levels are that player made weaker by the dials in data.js (Patrick, January 1, 2027; engine/modules/rivals.js):
+   `sensible` guards its flag, weighs each fight by how many cards are there and which cards of the other side have not fallen yet, answers a card with the
+   cheapest one that beats it, and uses every faction's abilities. `careless` (sense below 1) does that for some of its moves, and the first thing that comes to
+   mind for the others. `thoughtful` (ahead) deals the cards it cannot see at random, a number of times, and plays the likely moves out in its head
+   (`ponder`): the one that comes out best is played. It never looks at the real ones.
    Nobody dithers: the longer a war lasts, the worse the odds they accept (`daring`), so it ends. */
 const Bots = (() => {
   const E = Engine, D = GAME_DATA, CT = E.CT;
@@ -213,7 +214,7 @@ const Bots = (() => {
   }
   const loses = (v, n) => v.hand.slice().sort((a, b) => worth(a, v.fac) + (kept(v, a) ? 3 : 0) - worth(b, v.fac) - (kept(v, b) ? 3 : 0)).slice(0, n).map(c => c.id);
 
-  // ---------------- Medium: one sensible move ----------------
+  // ---------------- one sensible move ----------------
   function sensible(v, rng) {
     if (v.prompt && !v.prompt.waiting) return answer(v, rng);
     if (v.step === 'flag') return { type: 'flag', castle: pick(startsOf(v.me), rng) };
@@ -224,10 +225,10 @@ const Bots = (() => {
     return fight(v, rng);
   }
 
-  // ---------------- Easy: often the sensible move, often the first that comes to mind ----------------
-  function careless(v, rng) {
+  // ---------------- sometimes the sensible move, else the first that comes to mind ----------------
+  function careless(v, rng, sense) {
     const r = rng || Math.random, b = v.battle, a = sensible(v, r);
-    if (v.prompt || r() < .2) return a;
+    if (v.prompt || r() < sense) return a;
     if (a.type === 'power') return deploy(v, r) || movement(v, r);          // (an ability forgotten)
     if (a.type === 'deploy') return { type: 'deploy', card: pick(v.hand, r).id, castle: pick(v.supply, r) };
     if (a.type === 'move') return r() < .25 - daring(v) ? { type: 'endMove' } : (pick(moves(v, r).filter(m => m.sc > -1).slice(0, 6), r) || { a }).a;
@@ -236,7 +237,7 @@ const Bots = (() => {
     return a;
   }
 
-  // ---------------- Hard: the same moves, played out in its head first ----------------
+  // ---------------- the same moves, played out in its head first ----------------
   const shuffled = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
   const own = c => Object.assign({}, c);
   // a whole game that could be the real one: what is seen stands where it is, what is not is dealt at random
@@ -290,8 +291,7 @@ const Bots = (() => {
     }
     return field[0].a;
   }
-  const H = { rounds: 3, deals: 7, turns: 4 };          // (three rounds of seven imagined games, each four turns on)
-  function thoughtful(v, rng) {
+  function thoughtful(v, rng, d) {
     const first = sensible(v, rng), list = [first], add = a => { if (a && !list.some(x => JSON.stringify(x) === JSON.stringify(a))) list.push(a); };
     if (v.prompt || v.step === 'flag' || v.step === 'discard' || first.type === 'power' || (v.battle && (v.battle.stage !== 'first' && v.battle.stage !== 'second' || v.battle.blind))) return first;
     if (v.step === 'play') {
@@ -299,7 +299,28 @@ const Bots = (() => {
       if (first.type === 'deploy') { v.supply.forEach(id => add({ type: 'deploy', card: first.card, castle: id })); const c = v.hand.filter(c => c.id !== first.card).slice(0, 2); c.forEach(x => add({ type: 'deploy', card: x.id, castle: first.castle })); }
       ms.forEach(m => add(m.a)); add({ type: 'endMove' });
     } else { plays(v).forEach(x => add({ type: 'play', card: x.c.id, power: x.pow, idol: v.battle.idol.ok ? 'noidol' : undefined })); (v.battle.retreat || []).slice(0, 1).forEach(k => add({ type: 'retreat', to: k })); }
-    return list.length > 1 ? ponder(v, list, rng, H) : first;
+    return list.length > 1 ? ponder(v, list, rng, d) : first;
   }
-  return { P, H, nextAction: (v, rng, level) => (level === 'hard' ? thoughtful : level === 'easy' ? careless : sensible)(v, rng) };
+
+  // ---------------- who plays: the library's five levels (engine/modules/rivals.js) and the campaign ----------------
+  const sideOf = (s, seat) => (s.mode === 'ai' && s.human !== undefined ? (seat ? 1 - s.human : s.human) : seat);
+  const Rivals = TL.rivals.make({
+    dials: D.dials, beginner: D.beginner,
+    // no characters: the other side is its faction ("the factions are the characters")
+    as: (v, seat) => { const f = v.g && Engine.FAC[v.g.fac[sideOf(v, seat)]]; return f && { name: f.name, what: f.universe }; },
+    skills: [{ name: 'Focus', of: d => d.sense }, { name: 'Planning', of: d => (d.ahead ? .5 + d.ahead * .5 : d.sense * .4) }],
+  });
+  // the campaign's levels, from data.js and the factions that are offered: { id, name, level, map, you, they (left out: drawn), needs or any: what opens it }
+  const campaign = (() => {
+    const C = D.campaign, F = Engine.offered.filter(f => !f.basic).map(f => f.id), against = id => (D.sets.map(x => x.sides).find(x => x.includes(id)) || []).find(x => x !== id && F.includes(x)), last = C.steps[C.steps.length - 1];
+    return [{ id: 'basics', name: 'The basics', level: C.basics.level, map: C.basics.map, you: C.basics.faction, they: C.basics.faction }].concat(
+      F.flatMap(f => C.steps.map((level, i) => ({ id: f + '-' + level, name: Engine.FAC[f].name, level, you: f, they: against(f), needs: [i ? f + '-' + C.steps[i - 1] : 'basics'] }))),
+      { id: 'finale', name: 'The last battle', level: C.finale.level, any: F.map(f => f + '-' + last) });
+  })();
+  // one move, played by these dials (the best player that never looks ahead, without any)
+  function nextAction(v, rng, d = {}) {
+    if (d.sense < 1) return careless(v, rng, d.sense);
+    return d.ahead && (d.ahead >= 1 || (rng || Math.random)() < d.ahead) ? thoughtful(v, rng, d) : sensible(v, rng);
+  }
+  return { P, Rivals, campaign, sideOf, nextAction };
 })();

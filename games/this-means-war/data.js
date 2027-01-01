@@ -29,7 +29,8 @@ const GAME_DATA = {
     maxTurns: 300,              // a game nobody can win ends as a draw after this many turns (never reached in real play)
   },
 
-  // ---- THE BOARD: every war is on the Large one, ten castles, three for each side and four in between (Patrick, Dec 31, 2026: "I think we just remove the small board. We only play on the big board."). Coordinates are axial (q, r): q is the column, r the row, and each space has six neighbours (q+1,r) (q+1,r-1) (q,r-1) (q-1,r) (q-1,r+1) (q,r+1).
+  // ---- THE BOARDS. Large: ten castles, three for each side and four in between; every war is on it (Patrick, Dec 31, 2026: "We only play on the big board"), but for the first level of the campaign
+  // (Patrick, January 1, 2027: "the first level should use that small map that we used to use before. They just had 7 total castles"). Coordinates are axial (q, r): q is the column, r the row, and each space has six neighbours (q+1,r) (q+1,r-1) (q,r-1) (q-1,r) (q-1,r+1) (q,r+1).
   // `orientation`: 'flat' draws the spaces flat-top (columns), 'pointy' draws them pointy-top (rows). `startingOwner` 'red' / 'blue' / null (neutral). Tunnels are NOT stored here: they are worked out from the castle positions (two castles 2 or fewer spaces apart are joined).
   defaultMap: 'large',
   maps: [
@@ -41,8 +42,9 @@ const GAME_DATA = {
         { id: 'lw', name: 'the Lower West Castle',       hex: [-1, 2], startingOwner: null }, { id: 'le', name: 'the Lower East Castle', hex: [1, 1], startingOwner: null },
         { id: 'rs',  name: 'the South Castle (red)',      hex: [0, 3],  startingOwner: 'red' }, { id: 'rw', name: 'the Southwest Castle (red)', hex: [-2, 4], startingOwner: 'red' }, { id: 're', name: 'the Southeast Castle (red)', hex: [2, 2], startingOwner: 'red' },
       ] },
-    // the Small board that could be chosen until then: only so that a war begun on it can be finished; no new game is on it
-    { id: 'small', orientation: 'flat',
+    // Small: seven castles, three for each side and one in the middle. The two sides are so close that a war could end on the very first turn, so here the starting castles are safe
+    // until both sides have had a turn (safeTurns: how many turns of each side; Patrick said yes to it on January 1, 2027)
+    { id: 'small', orientation: 'flat', safeTurns: 1,
       hexes: [[-2,0],[-2,1],[-2,2],[-1,-1],[-1,0],[-1,1],[-1,2],[0,-2],[0,-1],[0,0],[0,1],[0,2],[1,-2],[1,-1],[1,0],[1,1],[2,-2],[2,-1],[2,0]],
       castles: [
         { id: 'c',  name: 'the Central Castle',   hex: [0, 0],   startingOwner: null },
@@ -51,7 +53,24 @@ const GAME_DATA = {
       ] },
   ],
 
-  bot: { names: ['Computer'], thinkMs: 1000, quickMs: 300, deployMs: 550, moveMs: 900 },
+  bot: { names: ['Computer'], thinkMs: 1000, quickMs: 300, deployMs: 550, moveMs: 900, endMs: 1200 },
+
+  // ---- The computer players: one best player (bots.js), made weaker by these dials. By the library's five levels (engine/modules/rivals.js: their names stand there).
+  //   sense: how many of its moves it thinks about at all (1: every one; the others are the first thing that comes to mind: a card anywhere, an ability forgotten, a fight it should not pick)
+  //   ahead: how many of its bigger moves it also plays out in its head, on wars dealt from what it can see: rounds x deals of them, each `turns` turns on
+  dials: {
+    casual:  { sense: .08, ahead: 0 },
+    capable: { sense: .38, ahead: 0 },
+    skilled: { sense: .75, ahead: 0 },
+    expert:  { sense: 1, ahead: .12, rounds: 1, deals: 4, turns: 2 },
+    master:  { sense: 1, ahead: .35, rounds: 3, deals: 7, turns: 4 },
+  },
+  beginner: { sense: .3, ahead: 0 },          // somebody's first wars, for `node tools/balance.js this-means-war --climb`
+
+  // ---- The campaign (Patrick, January 1, 2027): "guide you through playing as and against every faction". The basics first; then two steps for every faction that is offered, an easier one and a
+  // harder one; then a last battle, where you pick and the computer gets a faction at random. Bots.campaign (bots.js) makes its levels from this and from the factions below, so a faction that gets
+  // its seventh ability joins by itself, and always meets the other one of its set (`sets` below) once that is offered too. No id ever changes: they are in people's progress.
+  campaign: { basics: { level: 'casual', map: 'small', faction: 'basic' }, steps: ['capable', 'skilled'], finale: { level: 'master' } },
 
   // ---- Factions (from the owner's "This Means WAR!" cards sheet). A faction gives each of the seven roles a character: the same role, power and weakness, and a power change where the sheet says "+1 P" or "-1 P".
   // `abilities` are the sheet's special abilities, as written there; `play` says which ability below plays each. A faction is "complete" when all seven roles have a character, and only complete ones are offered.
@@ -168,6 +187,7 @@ const GAME_DATA = {
   sets: [
     { id: 'lotr', name: 'Lord of the Rings', sides: ['fellowship', 'mordor'] },
     { id: 'starwars', name: 'Star Wars', sides: ['rebels', 'empire'] },
+    { id: 'potter', name: 'Harry Potter', sides: ['order', 'death'] },
     { id: 'pixar', name: 'Pixar', sides: ['pixar-heroes', 'pixar-villains'] },
     { id: 'disney', name: 'Disney', sides: ['disney-heroes', 'disney-villains'] },
   ],
@@ -182,10 +202,11 @@ const GAME_DATA = {
       'Your turn has two parts. Part 1, Deploy & Move: place cards from your hand onto your castles that are in supply (you may also keep cards for later).  Cards on a castle form a unit (up to 7 cards, one of each type). Then move: tap a unit that has not moved yet, then tap where it goes. Each unit moves once, up to 2 spaces, through its own units but not through enemy units.',
       'Part 2, Resolve: tap Resolve! Your units on the same space merge, and any undefended castle you stand on is captured. If your unit is on an enemy unit, you fight: the defender plays a card, then the attacker. Survivors wait aside and become the new hand when the hand is empty. The players take turns playing first: the defender plays first in the first round, the attacker in the second, and so on. Whoever runs out of cards loses the battle; the winner keeps the survivors and, on an enemy castle, captures it.',
       'Every turn ends by drawing 2 cards (or as many as are left). The deck is never reshuffled, and a card defeated in battle is gone for good: it goes to your Fallen pile, which both players can see. You may keep cards in your hand instead of deploying them, but at the end of your turn you keep at most 7: the rest are lost. Lose all your cards and units and you lose the game.',
+      'On the small map the starting castles are safe until both sides have had a turn.',
       'Tunnels: castles 2 or fewer spaces apart are joined by tunnels. A unit on a castle you hold may use its one action to travel through the tunnels to any castle in the same chain of castles you hold. You may only deploy at a castle that is in supply: one of your starting castles, or any castle in a chain with one. Retreat: when you must play your last card in a battle you may retreat it to a neighbouring space instead (you lose the battle).',
       'Abilities: every card of the factions you can pick (Fellowship, Mordor, Benders, Game of Thrones, Survivor, Pokémon) has its ability played by the game. A card with a gold ring has an ability you can use now: pick it, then tap ✨ (or open Powers). Battle ones come up by themselves at the right moment; a card is never used just by tapping it. At the start of a battle you get a panel to use abilities, then Start fighting. Tapping a card in a battle only chooses it; the Play button plays it.',
       'Look inside any of your units by tapping it (tap it again to put it away), or open Your units. The menu has Your faction\'s cards. You can also drag: a card onto a castle, a unit to where it goes, a card into the battle, and your hand into any order.',
     ],
-    modes: [['ai', 'Play the Computer', ''], ['pass', 'Pass and Play', 'Two players, one device'], ['net', 'Play online', 'Each on your own device']],
+    modes: [['ai', 'Custom game', 'Any level, any faction'], ['pass', 'Pass and Play', 'Two players, one device'], ['net', 'Play online', 'Each on your own device']],
   },
 };

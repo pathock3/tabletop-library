@@ -25,8 +25,10 @@
        cover(t, seat)        people who take turns at one screen: the table itself shows whose turn it is (t.covering: { name, seat }, until something with do: 'ready' is touched);
                              false: no need to this time
        pauseBefore(mv, seat, t)      true: this move of a computer player waits until t.hold(false) (a finished turn that stays on the table until a tap)
-       fresh(t, before)      the game changed from elsewhere (a computer player, Undo, online, a reload): forget what the screen was in the middle of (before: the view until now,
-                             or null for another game)
+       waits(t)              true while there is something the player has to look at first (a castle turned over, a fight that ended): the computer players go on by themselves once it is false again.
+                             In a game with waits they also wait while a pop-up is open (not behind a live one)
+       fresh(t, before, on)  the game changed from elsewhere (a computer player, Undo, online, a reload): forget what the screen was in the middle of (before: the view until now,
+                             or null for another game; on: true when it went on, by somebody's move, false for Undo or a save)
        carry                 [[name, old name], …]: what this device kept for the game before it was on the engine (saves.js, TL.saves.carry)
        toast: ms             how long a note (t.toast) stays: 1500
        place(t)              which of its screens the table shows, as a name ('dig', 'reveal'): a note goes with the screen it was said on, however long it had left
@@ -515,7 +517,7 @@
       if (S.drawn) S.drawn(t);
       if (film && !film.on && !telling) roll();
       if (later.length && !telling) { const list = later; later = []; effects(list); }
-      launch(); party(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling || comes ? null : cue(t));
+      launch(); party(); resumed(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling || comes ? null : cue(t));
       rest();
     }
     // the page brought in line with the parts as they are now
@@ -688,8 +690,11 @@
         if (f.kind === 'shake') { R.classList.remove('t-shake'); void R.offsetWidth; R.classList.add('t-shake'); setTimeout(() => R.classList.remove('t-shake'), 600 * t.speed()); }
       }
     }
-    // the card about an opponent is open: the computer players wait, and nobody's move puts it away (scene-rivals.js)
-    const reading = () => !!sheet && sheet.name === 'rival' && !!game.rivals;
+    // the card about an opponent is open: the computer players wait, and nobody's move puts it away (scene-rivals.js). In a game with waits, any pop-up
+    const reading = () => !!sheet && ((!!S.waits && !live) || (sheet.name === 'rival' && !!game.rivals));
+    // something to look at first (waits): when it is done the computer players go on
+    let waited = false; const waiting = () => { try { return !!(S.waits && frame && !o.front && S.waits(t)); } catch (e) { return false; } };
+    function resumed() { const was = waited; waited = waiting(); if (was && !waited && o.onRelease) setTimeout(() => { if (R.isConnected) o.onRelease(); }, 0); }
     // the moves that may be made now, with their hints
     function touch(f) {
       const list = (f.moves || []).map(m => (m.ui || !S.ui ? m : Object.assign({}, m, { ui: S.ui(m, t) || undefined }))).concat((f.moves || []).length || game.table.anytime ? (S.moves ? S.moves(t) || [] : []) : []);
@@ -701,12 +706,12 @@
     function render(f) {
       const text = JSON.stringify(f.view), outside = !making && text !== last, was = f.playing === playing && frame ? t.view : null;
       if (outside && rolling) settle();
-      if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); for (const q of tallies.values()) q.timers.forEach(clearTimeout); tallies.clear(); shows.clear(); tosses.slice().forEach(catches); rolls.clear(); if (hand && hand.held) hand.held.stop(); hand = null; cut(); covering = null; }
+      if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); for (const q of tallies.values()) q.timers.forEach(clearTimeout); tallies.clear(); shows.clear(); tosses.slice().forEach(catches); rolls.clear(); if (hand && hand.held) hand.held.stop(); hand = null; cut(); covering = null; waited = false; }
       if (f.viewer >= 0) covering = null;
       frame = f; last = text; sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
       if (outside) { const others = game.atOnce === true && was && TL.table && TL.table.state && TL.table.state.session;          // (people who act at once: somebody else's move leaves what this one has picked, or is reading)
-        if (!others) { picks = {}; armed = null; if ((!first || !ending) && !reading()) sheet = null; } if (S.fresh) { telling++; try { S.fresh(t, was); } finally { telling--; } } if (was && f.n > so) gossip(was); }
+        if (!others) { picks = {}; armed = null; if ((!first || !ending) && !reading()) sheet = null; } if (S.fresh) { telling++; try { S.fresh(t, was, !!was && f.n > so); } finally { telling--; } } if (was && f.n > so) gossip(was); }
       so = f.n || 0;
       first = false;
       if (!making) redraw();
@@ -900,7 +905,7 @@
       fx(list) { if (S.fx) S.fx(list, t); }, coming,
       // something is told that nothing else may talk over (a film, a throw, the party); what the table says is won (table.won: null while it still has something to show first), and whether that is the whole game (medals.js)
       telling: () => !!(rolling || film || walk || making || R.querySelector('.t-win')), won: () => { try { return (S.won && frame && S.won(t)) || null; } catch (e) { return null; } }, ended: () => { const w = me.won(); return !!w && !w.small; },
-      holding: () => holding, reading, paused: () => { try { return !!(S.paused && frame && S.paused(t)); } catch (e) { return false; } },
+      holding: () => holding || waiting(), reading, paused: () => { try { return !!(S.paused && frame && S.paused(t)); } catch (e) { return false; } },
       pauseBefore(mv, seat) { if (!S.pauseBefore || !S.pauseBefore(mv, seat, t)) return false; holding = true; return true; },
       // whose turn it is, said by the table itself, until its `do: 'ready'` is touched
       cover: S.cover ? (name, seat) => (S.cover(t, seat) === false ? Promise.resolve() : new Promise(resolve => { covering = { name, seat, resolve }; if (!making) redraw(); })) : null,

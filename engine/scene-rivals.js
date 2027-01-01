@@ -50,7 +50,7 @@
   function last(t) { const W = won(t), bots = Object.keys(t.bots).map(Number), up = W.find(i => bots.includes(i)); if (!t.game.rivals || !W.length || !bots.length || (W.length > 1 && up !== undefined)) return; if (up !== undefined) speak(t, up, 'win', 4200); else speak(t, bots[0], 'beaten', 4200); }
   function on(t, game, table) {
     const R = game.rivals;
-    t.opponent = seat => (R && t.bots && t.bots[seat] !== undefined ? Object.assign(R.who(t.bots[seat], t.view, (t.names || [])[seat]), { seat, mood: R.mood((t.rolling && t.before) || t.view, seat, t.seats, t.ending && won(t)) }) : null);
+    t.opponent = seat => (R && t.bots && t.bots[seat] !== undefined ? Object.assign(R.who(t.bots[seat], t.view, (t.names || [])[seat], seat), { seat, mood: R.mood((t.rolling && t.before) || t.view, seat, t.seats, t.ending && won(t)) }) : null);
     t.about = seat => (t.opponent(seat) || { label: '' }).label;
     t.face = (seat, look) => { const who = t.opponent(seat); return who && t.button('', { look: ('t-who ' + (look || '')).trim(), key: 'face-' + seat, label: `About ${who.name}: ${who.label}${who.mood ? ', ' + who.mood : ''}`, open: 'rival', arg: seat, kids: portrait(t, table, who, 't-portrait') }); };
     t.rivalPick = (x = {}) => {

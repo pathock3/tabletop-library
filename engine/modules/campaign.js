@@ -11,7 +11,7 @@
    A game's state can hold the carried things too, so a campaign game in progress saves and undoes like any other.
    Levels (game.campaign = { levels: [{ id, name, blurb, needs: ['id'] }], linear, map }):
      C.beat('forest') / C.beaten('forest'); C.status(camp) -> [{ id, name, blurb, state: 'locked' | 'open' | 'beaten', best }]
-     A level is open when every level in its needs is beaten (by default, linear: the one before it) or it was unlocked.
+     A level is open when every level in its needs is beaten (by default, linear: the one before it), or one of those in `any: ['id', …]`, or it was unlocked.
      C.apply(result) takes what a finished game earned: { beat, unlock: [ids], records: { name: value | [value, { lower }] },
      carry, levelUp, set: { k: v } } and answers what was new, in words, for the end screen.
    A campaign of opponents, one game each (Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, One More…): the game's data lists them as
@@ -67,8 +67,8 @@
       status(camp = {}) {
         const lv = camp.levels || [];
         return lv.map((l, i) => {
-          const needs = l.needs || (camp.linear === false || i === 0 ? [] : [lv[i - 1].id]);
-          const state = data.beaten.includes(l.id) ? 'beaten' : (needs.every(n => data.beaten.includes(n)) || data.unlocks.includes(l.id) || ALL ? 'open' : 'locked');
+          const one = !l.any || l.any.some(n => data.beaten.includes(n)), needs = l.needs || (l.any || camp.linear === false || i === 0 ? [] : [lv[i - 1].id]);
+          const state = data.beaten.includes(l.id) ? 'beaten' : ((one && needs.every(n => data.beaten.includes(n))) || data.unlocks.includes(l.id) || ALL ? 'open' : 'locked');
           return { id: l.id, name: l.name || l.id, blurb: l.blurb || '', state, best: data.records['level:' + l.id], at: l.at };
         });
       },

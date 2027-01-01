@@ -23,6 +23,8 @@
        moment: (before, after, seat) => 'score', 'lose', null or undefined      what a game cannot tell from points alone; undefined: go by points
        standing: (view, seat) => -1 … 1      how it is going for them, where points do not say
                             All of these get only what the person at the screen may see, never the state, so no line and no face can give away what is hidden
+       as: (view, seat) => ({ name, what })      a game whose opponents are no characters: who sits there goes by the game itself (the side they play: This Means WAR!). Then it has no campaign here,
+                            only levels and dials, and your record is kept for each level
        skills: [{ name: 'Memory', of: (dials, rival) => 0 … 1 }]      the bars on the card about them, from the numbers they really play by, in words a player would use. bars: false turns them off
        beginner: { … }      dials that play like somebody's very first game, for `node tools/balance.js <game> --climb`: how often they beat each rival
      })
@@ -79,9 +81,9 @@
         else if (styles.length) s.style = (style(x) || styles[Math.floor(TL.random({ rng: TL.seedFrom('style:' + opts.seed) }).next() * styles.length)]).id;
         return s;
       },
-      who(id, s, called) {
-        const L = rivalAt(id, s, called), y = styleOf(id, s), words = x => (typeof x === 'string' ? x : undefined);          // (a game may use face and colour for numbers of its own)
-        return { id: L ? L.id : level(id, s), face: L && words(L.face), colour: L && words(L.colour), name: called || (L && L.name) || 'Computer', what: one(called).what || (L && L.what), level: name(level(id, s)), style: y ? y.name : '', label: label(id, s), index: L ? list.indexOf(L) : -1 };
+      who(id, s, called, seat) {
+        const as = (o.as && s && seat !== undefined && o.as(s, seat)) || {}, L = rivalAt(id, s, called), y = styleOf(id, s), words = x => (typeof x === 'string' ? x : undefined);          // (a game may use face and colour for numbers of its own)
+        return { id: L ? L.id : level(id, s), face: L && words(L.face), colour: L && words(L.colour), name: as.name || called || (L && L.name) || 'Computer', what: as.what || one(called).what || (L && L.what), level: name(level(id, s)), style: y ? y.name : '', label: label(id, s), index: L ? list.indexOf(L) : -1 };
       },
       names: (id, n) => { const of = l => l.who || [l.name]; return [...new Set(list.filter(l => l.level === level(id)).concat(list.slice().reverse()).flatMap(of))].slice(0, n); },
       start: (id, x) => ({ players: [{ kind: 'human', name: 'You' }].concat(((at(id) || {}).who || [(at(id) || { name: 'Computer' }).name]).map(n => ({ kind: 'bot', level: id, name: n }))), options: styles.length ? { style: x || 'random' } : {} }),

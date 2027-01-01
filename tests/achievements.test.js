@@ -287,7 +287,7 @@ test('on the main menu: what was reached before says so there', { skip }, async 
 });
 
 test('a win in a game that ends in its own rules: nothing is said before the table has said it', { skip }, async () => {
-  const p = await page('this-means-war', {});
+  const others = world('this-means-war').TL.achievements.list('this-means-war').filter(g => g.tier === 'gold' && g.id !== 'hard'), p = await page('this-means-war', Object.fromEntries(others.map(g => ['tl2-this-means-war-medal:' + g.id, '1'])));
   try {
     const A = p.w.TL.achievements, el = p.d.createElement('div'); p.d.body.appendChild(el); let at = 'table'; const M = p.w.TL.medals.create(el, { game: p.w.GAME, where: () => at, busy: () => false, room() {} });
     const rooms = [], asked = []; let shut = null; const N = p.w.TL.medals.create(el, { game: p.w.GAME, where: () => 'end', busy: () => false, room: px => rooms.push(px), open: ids => { asked.push(ids); return new Promise(ok => { shut = ok; }); } });

@@ -633,6 +633,10 @@ test('lang: French and German have every engine phrase Spanish has', () => {
   TL.lang.use('en');
 });
 
+test('campaign: a level can open with any one of some levels, beside all of those it needs (any)', () => {
+  const C = TL.campaign.open(TL.campaign.memoryStore()), camp = { levels: [{ id: 'a', needs: [] }, { id: 'b', needs: [] }, { id: 'c', any: ['a', 'b'] }, { id: 'd', needs: ['a'], any: ['b', 'c'] }] }, open = id => C.status(camp).find(l => l.id === id).state;
+  assert.equal(open('c'), 'locked'); C.beat('a'); assert.equal(open('c'), 'open'); assert.equal(open('d'), 'locked'); C.beat('c'); assert.equal(open('d'), 'open');
+});
 test('campaign: a top-three leaderboard ranks by its keys in order, then by which result came first', () => {
   const store = TL.campaign.memoryStore(), C = TL.campaign.open(store), o = { keep: 3, by: ['diff', 'me'] };
   assert.equal(C.top('level:a', { diff: 5, me: 20, them: 15 }, Object.assign({ at: 1 }, o)), 1);

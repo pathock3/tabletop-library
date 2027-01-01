@@ -8,7 +8,7 @@ const ThisMeansWarTheme = String.raw`
 .t-way, .t-spot, .t-on { pointer-events: none; } .herosvg svg { width: 100%; height: auto; }
 .t-screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px); }
 /* ---- main menu: two kingdoms facing each other across a hex map ---- */
-.home, .cover { justify-content: center; gap: 22px; background:
+.home, .cover, .front { justify-content: center; gap: 22px; background:
   url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='104' height='180'><g fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='2'><path d='M52 2 100 30V86L52 114 4 86V30Z'/><path d='M52 114V150M4 86 -44 114M100 86 148 114'/></g></svg>"),
   linear-gradient(172deg, #a8271c 0%, #5e1712 36%, #141b33 56%, #1f4d9e 100%); }
 .hero { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -23,6 +23,7 @@ const ThisMeansWarTheme = String.raw`
 .big b { display: block; } .big small { display: block; font-weight: 600; font-size: 14px; color: #e9d2a6; margin-top: 2px; }
 .big.gold { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; border-color: #fff1bd; }
 .big.go { background: linear-gradient(#e2503a, #a82114); border-color: #ffb09c; font-size: 24px; min-height: 64px; } .big.dull { opacity: .35; }
+.big.gold small { color: #5f3d10; }
 .big.ghost { background: rgba(0,0,0,.28); box-shadow: none; }
 
 .libback { background: rgba(20,12,6,.8); border-color: var(--gold); color: var(--text); }
@@ -61,7 +62,7 @@ const ThisMeansWarTheme = String.raw`
 .msg { min-height: 44px; margin: 0; text-align: center; font-size: 18px; font-weight: 700; max-width: 520px; } .foe { font-weight: 800; }
 .t-shade, .sheet { position: absolute; inset: 0; background: rgba(0,0,0,.72); display: grid; place-items: center; z-index: 30; padding: 16px; justify-content: normal; }
 .t-sheet, .sheetin { background: linear-gradient(#35230f, #22160b); border: 3px solid #e0b052; border-radius: 22px; padding: 22px; max-width: 560px; max-height: 88%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: left; }
-.t-sheet .t-title, .sheetin .t-title { margin: 0; color: var(--gold); } .t-sheet .p, .sheetin .p { margin: 0; font-size: 16px; line-height: 1.4; }
+.t-sheet .t-title, .sheetin .t-title { margin: 0; text-align: center; color: var(--gold); } .t-sheet .p, .sheetin .p { margin: 0; font-size: 16px; line-height: 1.4; }
 /* ---- turning over a castle: is the flag here? ---- */
 .reveal { position: absolute; inset: 0; z-index: 50; background: rgba(8,5,3,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; }
 .revtxt.top { font-size: 22px; font-weight: 800; text-align: center; max-width: 480px; }
@@ -87,6 +88,18 @@ const ThisMeansWarTheme = String.raw`
 .ftile .n { font-size: 19px; } .ftile .small { color: var(--dim); font-size: 13px; } .ftile .who { font-size: 12px; color: #d8c49a; }
 .ftile:active { transform: translateY(2px); }
 .fnote { text-align: center; color: var(--dim); font-size: 13px; }
+/* ---- the campaign, the level of a custom game, and who you are playing against ---- */
+.front { gap: 12px; } .t-head > .t-where { color: #fff3c9; text-shadow: 0 2px 0 #000; } .tagline { font-size: 19px; font-weight: 700; color: #f1dcc0; text-align: center; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
+.t-level { border-radius: 14px; font-size: 19px; color: #fbefd0; background: linear-gradient(#3a2814, #26180b); border: 3px solid #8a6a35; box-shadow: 0 4px 0 #120a04; min-height: 54px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; text-align: left; } .t-level > .t-level-text { flex: 1; min-width: 0; align-items: flex-start; } .t-level > .t-level-state { flex: none; font-size: 22px; } .t-level.next { border-color: #ffe08a; background: linear-gradient(#7a4e28, #4d2f16); } .t-level.locked { box-shadow: none; }
+.t-level.wideone { width: 100%; }
+.cgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; } .cfac { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; background: rgba(20,12,6,.82); border: 3px solid var(--fc); box-shadow: 0 4px 0 #0007; min-width: 0; }
+.chead { align-items: center; gap: 10px; min-width: 0; } .chead > .t-col { flex: 1; min-width: 0; align-items: flex-start; } .chead .n { font-size: 20px; font-weight: 800; line-height: 1.1; } .chead .small { color: #e3cfa9; font-size: 13.5px; line-height: 1.2; } .crest, .crest svg { width: 44px; height: 46px; flex: none; }
+.csteps { gap: 8px; } .csteps > .t-level { flex: 1 1 0; min-width: 0; } .csteps .t-level-name { font-size: 18px; }
+@media (max-width: 480px) { .cgrid { grid-template-columns: minmax(0, 1fr); gap: 8px; } .cfac { padding: 8px 10px; gap: 7px; border-radius: 14px; } .crest, .crest svg { width: 34px; height: 36px; } .chead .n { font-size: 18px; } .t-level { min-height: 46px; padding: 4px 12px; } .front { gap: 8px; } .tagline { font-size: 16px; } }
+.rivals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .rival { padding: 8px 2px; min-height: 48px; min-width: 0; border-radius: 12px; background: rgba(0,0,0,.28); border: 3px solid transparent; font-size: 17px; font-weight: 800; } .rival.on { border-color: #ffe08a; background: linear-gradient(#7a4e28, #4d2f16); } @media (max-width: 480px) { .rivals { gap: 4px; } .rival { font-size: 14px; } }
+.pickscroll > .big { display: block; margin: 4px auto 14px; }
+.foebox { align-items: center; gap: 8px; margin-right: auto; min-width: 0; --face: 46px; } .foebox .t-who { min-height: 46px; } .foebox .n { font-size: 16px; line-height: 1.15; } .foebox .small { font-size: 12.5px; color: var(--dim); }
+.cutx.safe { stroke: #1d4a2c; } .t-rival .t-tag { background: rgba(0,0,0,.35); }
 /* ---- a card ---- */
 .hand { container-type: inline-size; width: 100%; --cw: 148px; }
 .t-card { --w: var(--cw, 148px); width: var(--w); aspect-ratio: 5 / 7; flex: none; border-radius: 10px; background: linear-gradient(#fbf1d8, #e8d4a6); color: #2b1d12; border: 4px solid var(--cc, #7c5a38); display: flex; flex-direction: column; align-items: stretch; padding: calc(var(--w) * 0.035) calc(var(--w) * 0.04) calc(var(--w) * 0.04); box-shadow: 0 3px 0 #000; text-align: center; overflow: hidden; }
@@ -181,7 +194,7 @@ const ThisMeansWarTheme = String.raw`
 /* an iPhone: the board gets the room. The other side's cards stand beside the menu button, the parts of a turn in one line, the buttons and the two decks beside each other, and
    seven cards take two rows (three rows of a full hand, or of a full unit you wanted to move, left no board at all) */
 @media (max-width: 560px) and (orientation: portrait) {
-  .oppstrip { margin-top: -54px; min-height: 48px; } .obk { width: 24px; height: 36px; } .boardwrap { min-height: 130px; }
+  .oppstrip { margin-top: -54px; min-height: 48px; justify-content: flex-end; gap: 0; padding-right: 64px; } .obk { width: 24px; height: 36px; } .obk + .obk { margin-left: -9px; } .foebox .n { font-size: 15px; max-width: 120px; } .boardwrap { min-height: 130px; }
   .main > .side { flex-flow: row wrap; justify-content: center; gap: 6px; } .side > :is(.phases, .status, .unitinfo, .hand, .did, .deckline) { flex: 0 0 100%; max-width: none; }
   .phases { gap: 4px; } .phases .who, .ph { padding: 4px 6px; font-size: 12.5px; white-space: nowrap; } .status { font-size: 17px; line-height: 1.2; min-height: 21px; }
   .side > .hand .t-card, .unitinfo .hand .t-card { --w: clamp(84px, calc(100cqw / var(--n, 4) - 8px), 150px); } .side > .big { min-height: 54px; padding: 8px 20px; font-size: 21px; } .side > .big.armed { font-size: 17px; }

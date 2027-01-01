@@ -17,7 +17,7 @@ const Engine = (() => {
     // tunnels: computed from the castle positions, never stored
     const tunnels = []; for (let i = 0; i < m.castles.length; i++) for (let j = i + 1; j < m.castles.length; j++) if (dist(castleHex[m.castles[i].id], castleHex[m.castles[j].id]) <= R.tunnelRange) tunnels.push([m.castles[i].id, m.castles[j].id]);
     const near = {}; m.castles.forEach(c => { near[c.id] = []; }); tunnels.forEach(([a, b]) => { near[a].push(b); near[b].push(a); });
-    MAPS[m.id] = { id: m.id, orientation: m.orientation || 'pointy', hexSet, allHexes, castles: m.castles, castleHex, hexCastle, starts, tunnels, near };
+    MAPS[m.id] = { id: m.id, orientation: m.orientation || 'pointy', hexSet, allHexes, castles: m.castles, castleHex, hexCastle, starts, tunnels, near, safeTurns: m.safeTurns || 0 };
   });
   let M = MAPS[D.defaultMap];
   const use = s => { if (s && s.map && MAPS[s.map]) M = MAPS[s.map]; return M; };
@@ -90,6 +90,9 @@ const Engine = (() => {
   const enemyAt = (s, k, p) => s.units.some(u => u.at === k && u.owner !== p);
 
   // every space the unit can reach with its action: up to `speed` spaces, through allied units but never past an enemy unit
+  /* on the Small board a starting castle cannot be taken until both sides have had their first turn (data: safeTurns). `by`: who would take it. A turn still to come (the computer asks what the
+     other side could do next) is counted as what it will be */
+  const safe = (s, k, by) => { const n = M.safeTurns, id = n && M.hexCastle[k]; return !!id && M.starts[other(by)].includes(id) && s.castles[id].owner !== by && s.turns + (by === s.cur ? 0 : 1) <= 2 * n; };
   function reachable(s, unit) {
     use(s); if (unit.shack) return []; const seen = {}, out = [];
     seen[unit.at] = 0;
@@ -101,6 +104,7 @@ const Engine = (() => {
         DIRS.forEach(d => {
           const nq = q + d[0], nr = r + d[1], nk = hk(nq, nr);
           if (!onBoard(nq, nr) || seen[nk] != null) return;
+          if (safe(s, nk, unit.owner)) return;
           seen[nk] = step; out.push(nk);
           if (!enemyAt(s, nk, unit.owner)) next.push(nk);
         });
@@ -146,7 +150,7 @@ const Engine = (() => {
 
   function capture(s, k, p) {
     const id = M.hexCastle[k]; if (!id) return;
-    const c = s.castles[id]; if (c.owner === p) return;
+    const c = s.castles[id]; if (c.owner === p || safe(s, k, p)) return;
     const flip = !c.revealed && M.starts[other(p)].indexOf(id) >= 0;          // one of their two first castles, not yet turned over: it may hide the flag
     c.owner = p; c.revealed = true;
     if (flip) s.reveals.push({ n: ++s.revealN, castle: id, by: p, flag: c.flagOf === other(p) });
@@ -697,5 +701,5 @@ const Engine = (() => {
   const serialize = s => JSON.stringify(s);
   const restore = t => JSON.parse(t);
 
-  return { powersFor, startAbilities, idolOK, swapOK, flyTo, abOf,  CT, FAC, ROLES, missingRoles, isComplete, offered, powerOf, nameOf, hk, parse, onBoard, dist, duel, createGame, actor, reachable, tunnelTo, chainOf, supplied, retreatSpots, use, MAPS, get map() { return M; }, get allHexes() { return M.allHexes; }, get castleHex() { return M.castleHex; }, get hexCastle() { return M.hexCastle; }, apply, viewFor, serialize, restore, castleName, sideName, playFlags, think: applyRaw };
+  return { powersFor, startAbilities, idolOK, swapOK, flyTo, abOf,  CT, FAC, ROLES, missingRoles, isComplete, offered, powerOf, nameOf, hk, parse, onBoard, dist, duel, createGame, actor, safe, reachable, tunnelTo, chainOf, supplied, retreatSpots, use, MAPS, get map() { return M; }, get allHexes() { return M.allHexes; }, get castleHex() { return M.castleHex; }, get hexCastle() { return M.hexCastle; }, apply, viewFor, serialize, restore, castleName, sideName, playFlags, think: applyRaw };
 })();
