@@ -9,13 +9,14 @@ const TL = loadToolkit();
 for (const f of ['data', 'pieces', 'theme', 'table', 'bots', 'game']) vm.runInThisContext(read(`games/one-more/${f}.js`), { filename: `games/one-more/${f}.js` });
 const { GAME_DATA, OneMoreGame: G, OneMorePieces: P, OneMoreRules: Rules, OneMoreBots: Bots } = vm.runInThisContext('({ GAME_DATA, OneMoreGame, OneMorePieces, OneMoreRules, OneMoreBots })');
 
+const Rivals = Bots.Rivals, LEVELS = TL.rivals.LEVELS, styled = (L, style) => Object.assign({}, GAME_DATA.dials[L], GAME_DATA.styles.find(x => x.id === style));
 // the computer players' choice is recorded; then a random move is made
 function playOn(s, seed, note, max = 4000) {
   const pick = TL.random({ rng: TL.seedFrom('choices' + seed) });
   for (let i = 0; i < max && !s.over; i++) {
     let move = 'next';
     if (s.phase !== 'boomed') {
-      const level = GAME_DATA.levels[i % 5].id, want = Rules.decide(G.viewFor(s, s.turn), level);
+      const level = LEVELS[i % 5].id, want = Rules.decide(G.viewFor(s, s.turn), Rivals.dials(level, s));
       assert.equal(TL.bots.choose(G, s, s.turn, level, pick).move, want);
       note(s, want);
       move = TL.zones.items(s, 'dug').length && pick.next() < 0.3 ? 'bank' : 'dig';
@@ -54,49 +55,54 @@ test('a rematch seats the loser first (after a tie, whoever went second); a fini
 const place = (a, b, d, T, o, G) => ({ me: 0, scores: [a, b], race: true, target: 20, counts: { atRisk: d, gemsInDraw: G, boomsInDraw: T - o, drawCount: G + T - o, boomsOut: o, boomTotal: T, saved: a + b } });
 // how many gems a level banks at, from 0 saved against b, in the mood that luck gives it ([0 to 1: right if under its share, 0 to 1: bold if under its share])
 const RIGHT = [0, 0], CAREFUL = [.999, .999], BOLD = [.999, 0], stop = (L, luck, b = 0, T = 6, o = 0, G = 38) => { let d = 1; while (d < G && Bots.decide(Object.assign(place(0, b, d, T, o, G - d), { luck }), L) === 'dig') d++; return d; };
+const BEST = styled('master', 'balanced');
 test('computer players: The Dragon plays the best there is in the race for two', () => {
   // by hand: 18 each, one at risk, one gem and one boom in the pile. Saving makes it 19 to 18, and x = 1/2 · 1/2 (they find the gem: a tie) + 1/2 · (1/2 + 1/2 · x), so x = 2/3
   assert.ok(Math.abs(Bots.chances(place(18, 18, 1, 1, 0, 1)).bank - 2 / 3) < 1e-6);
   assert.equal(Bots.chances(place(19, 18, 1, 1, 0, 0)).bank, 1); assert.equal(Bots.chances(place(17, 19, 2, 1, 0, 0)).bank, .5, '19 each, every gem saved: a tie');
-  for (const luck of [RIGHT, CAREFUL, BOLD]) { assert.equal(stop('hard', luck), 6, 'always right'); assert.ok(stop('hard', luck, 16, 3, 0, 22) > 10, 'far behind, it risks everything'); }
+  for (const luck of [RIGHT, CAREFUL, BOLD]) { assert.equal(stop(BEST, luck), 6, 'always right'); assert.ok(stop(BEST, luck, 16, 3, 0, 22) > 10, 'far behind, it risks everything'); }
 });
 
 test('the five levels: one player in three moods, and none of them passes up a bank that wins', () => {
-  const L = GAME_DATA.levels; assert.deepEqual(L.map(l => l.name), GAME_DATA.campaign.map(c => c.name)); assert.deepEqual(L.map(l => l.id), GAME_DATA.campaign.map(c => c.level));
-  assert.deepEqual(L.map(l => [l.right * 100, l.bold * 100]), [[10, 25], [25, 25], [50, 75], [75, 50], [100, 0]], 'Patrick\u2019s numbers');
-  for (const l of L) {          // the fine print says what each is
-    assert.equal(typeof G.bots[l.id], 'function'); assert.ok(GAME_DATA.texts.judgments.some(x => x.includes(l.name) && (l.right === 1 || x.includes(l.right * 100 + '%'))), l.name);
+  const C = GAME_DATA.campaign; assert.deepEqual(C.map(c => c.level), LEVELS.map(l => l.id)); assert.deepEqual(G.levels, LEVELS);
+  assert.deepEqual(C.map(c => GAME_DATA.dials[c.level].right), [.1, .25, .5, .75, 1], 'Patrick\u2019s numbers'); assert.deepEqual(GAME_DATA.styles.map(x => x.bold), [.2, .5, .8]);
+  assert.deepEqual(C.map(c => c.style), ['cautious', 'cautious', 'aggressive', 'balanced', undefined]);
+  for (const c of C) for (const x of GAME_DATA.styles) {
+    const L = styled(c.level, x.id), says = GAME_DATA.texts.judgments.join(' ');
+    assert.ok(says.includes(`${c.name} (${TL.rivals.name(c.level)})`) && (L.right === 1 || says.includes(L.right * 100 + '%')), 'the fine print says what ' + c.name + ' is');
     for (const luck of [RIGHT, CAREFUL, BOLD]) {
-      assert.equal(Bots.decide(Object.assign(place(17, 5, 3, 6, 0, 13), { luck }), l.id), 'bank', 'banking wins'); assert.equal(Bots.decide(Object.assign(place(3, 5, 0, 6, 0, 30), { luck }), l.id), 'dig', 'nothing to bank');
-      assert.equal(Bots.decide(Object.assign(place(3, 5, 2, 1, 0, 0), { luck }), l.id), 'bank', 'only booms left');
+      assert.equal(Bots.decide(Object.assign(place(17, 5, 3, 6, 0, 13), { luck }), L), 'bank', 'banking wins'); assert.equal(Bots.decide(Object.assign(place(3, 5, 0, 6, 0, 30), { luck }), L), 'dig', 'nothing to bank');
+      assert.equal(Bots.decide(Object.assign(place(3, 5, 2, 1, 0, 0), { luck }), L), 'bank', 'only booms left');
     }
-    if (l.right < 1) { assert.equal(stop(l.id, RIGHT), 6, 'right'); assert.ok(stop(l.id, CAREFUL) <= 2, 'careful'); assert.ok(stop(l.id, BOLD) > 9, 'bold'); }
+    if (L.right < 1) { assert.equal(stop(L, RIGHT), 6, 'right'); assert.ok(stop(L, CAREFUL) <= 2, 'careful'); assert.ok(stop(L, BOLD) > 9, 'bold'); }
   }
 });
 
-test('a mood is given once a turn, as often as its level says, and stays: through the turn, after Undo, in a save opened later. Nobody else sees it', () => {
-  const seen = { pebble: [0, 0, 0], ruby: [0, 0, 0] }; let all = 0;
+test('a mood is given once a turn, as often as its level and style say, and stays: through the turn, after Undo, in a save opened later. Nobody else sees it', () => {
+  const kinds = { pebble: styled('casual', 'cautious'), ruby: styled('skilled', 'aggressive') }, seen = { pebble: [0, 0, 0], ruby: [0, 0, 0] }; let all = 0;
   for (let seed = 1; seed <= 80; seed++) { let was = null; for (let s = TL.newGame(G, { seats: 2 + seed % 2, seed }); !s.over;) {
-    const v = G.viewFor(s, s.turn), l = GAME_DATA.levels[seed % 5].id, mv = TL.bots.choose(G, s, s.turn, l).move;
+    const v = G.viewFor(s, s.turn), l = LEVELS[seed % 5].id, mv = TL.bots.choose(G, s, s.turn, l).move;
     for (let k = 0; k < s.order.length; k++) if (k !== s.turn) assert.equal(G.viewFor(s, k).luck, undefined); assert.equal(G.viewFor(s, -1).luck, undefined); assert.equal(v.moods, undefined);
-    if (was && was.turn === s.turnCount) assert.deepEqual(v.luck, was.luck); else { all++; for (const id in seen) seen[id][['right', 'careful', 'bold'].indexOf(Bots.moodOf(Bots.levelFor(id), v.luck))]++; } was = { turn: s.turnCount, luck: v.luck };
+    if (was && was.turn === s.turnCount) assert.deepEqual(v.luck, was.luck); else { all++; for (const id in seen) seen[id][['right', 'careful', 'bold'].indexOf(Bots.moodOf(kinds[id], v.luck))]++; } was = { turn: s.turnCount, luck: v.luck };
     const kept = G.decode(JSON.parse(JSON.stringify(G.encode(s)))); assert.deepEqual(G.viewFor(kept, kept.turn).luck, v.luck); assert.equal(TL.bots.choose(G, kept, kept.turn, l).move, mv);
     if (s.phase !== 'boomed' && v.counts.atRisk) assert.equal(G.botWait(s, s.turn, l) === GAME_DATA.pace.botSave, mv === 'bank', 'the pace knows the move');
     s = TL.apply(G, s, s.turn, { move: mv }).state;
   } }
   const near = (got, want) => got.forEach((n, i) => assert.ok(Math.abs(n / all - want[i]) < .05, got + ' of ' + all));
-  near(seen.pebble, [.1, .675, .225]); near(seen.ruby, [.5, .125, .375]);
+  near(seen.pebble, [.1, .72, .18]); near(seen.ruby, [.5, .1, .4]);
 });
 
 test('the levels really differ: each loses to The Dragon more than the one above it', () => {
-  const wins = lo => { let w = 0, l = 0; for (let seed = 1; seed <= 400; seed++) { let s = TL.newGame(G, { seats: 2, seed }); const L = seed % 2 ? ['hard', lo] : [lo, 'hard']; while (!s.over) s = TL.apply(G, s, s.turn, TL.bots.choose(G, s, s.turn, L[s.turn])).state; const x = s.result.winner; if (x !== undefined) L[x] === 'hard' ? w++ : l++; } return w / (w + l); };
-  const [pebble, ruby] = ['pebble', 'ruby'].map(wins); assert.ok(pebble > .7, 'Pebble ' + pebble); assert.ok(ruby > .58 && ruby < pebble, 'Ruby ' + ruby);
+  const wins = lo => { let w = 0, l = 0; for (let seed = 1; seed <= 400; seed++) { let s = TL.newGame(G, { seats: 2, seed }); const L = seed % 2 ? ['master', lo] : [lo, 'master']; while (!s.over) s = TL.apply(G, s, s.turn, TL.bots.choose(G, s, s.turn, L[s.turn])).state; const x = s.result.winner; if (x !== undefined) L[x] === 'master' ? w++ : l++; } return w / (w + l); };
+  const [pebble, ruby] = ['casual', 'skilled'].map(wins); assert.ok(pebble > .7, 'Pebble ' + pebble); assert.ok(ruby > .58 && ruby < pebble, 'Ruby ' + ruby);
 });
 
-test('games saved before there were five levels: Easy and Medium play on as Ruby and Sapphire, Hard as The Dragon, a rival as itself', () => {
-  assert.deepEqual(['easy', 'medium', 'hard', undefined].map(l => Bots.levelFor(l).name), ['Ruby', 'Sapphire', 'The Dragon', 'Ruby']);
-  assert.deepEqual([['easy', 0], ['easy', 1], ['medium', 2], ['medium', 3], ['hard', 4]].map(x => Bots.levelFor(...x).name), GAME_DATA.campaign.map(c => c.name));
-  const s = TL.newGame(G, { seats: 2, seed: 4 }); delete s.moods; assert.equal(G.viewFor(s, s.turn).luck.length, 2, 'a save from before there were moods'); for (const l of ['easy', 'medium', 'hard']) assert.equal(TL.bots.choose(G, s, s.turn, l).move, 'dig');
+test('games saved before the five levels had their names: each old one plays on as the one about as strong, a rival as itself', () => {
+  const lv = (id, camp) => Rivals.level(id, camp === undefined ? {} : { camp });
+  assert.deepEqual(['easy', 'medium', 'hard', 'pebble', 'flint', 'ruby', 'sapphire', undefined].map(l => lv(l)), ['skilled', 'expert', 'master', 'casual', 'capable', 'skilled', 'expert', 'skilled']);
+  assert.deepEqual([['easy', 0], ['easy', 1], ['medium', 2], ['medium', 3], ['hard', 4]].map(x => lv(...x)), GAME_DATA.campaign.map(c => c.level));
+  assert.equal(Rivals.label('easy', {}), TL.rivals.name('skilled') + ' · Aggressive', 'no style in the save: that of the rival at its level');
+  const s = TL.newGame(G, { seats: 2, seed: 4 }); delete s.moods; delete s.style; assert.equal(G.viewFor(s, s.turn).luck.length, 2, 'a save from before there were moods'); for (const l of ['easy', 'medium', 'hard', 'flint']) assert.equal(TL.bots.choose(G, s, s.turn, l).move, 'dig');
 });
 
 test('a boom passes by itself after a moment, and a tap in the first moments after it is ignored', () => {
@@ -114,9 +120,9 @@ test('pieces (SPEC 3.8): a 44-card deck in four gem colours and booms, drawn at 
 test('a main menu of its own, and the computer at its own pace', () => {
   assert.ok(G.table && G.table.front && G.table.screen && !G.look, 'laid out on the engine\'s table');
   let s = TL.newGame(G, { seed: 5, seats: 2 });
-  assert.equal(G.botWait(s, s.turn, 'ruby'), GAME_DATA.pace.botStart, 'a beat before its first card');
+  assert.equal(G.botWait(s, s.turn, 'skilled'), GAME_DATA.pace.botStart, 'a beat before its first card');
   s = TL.apply(G, s, s.turn, { move: 'dig' }).state;
-  const w = G.botWait(s, s.turn, 'ruby');
+  const w = G.botWait(s, s.turn, 'skilled');
   assert.ok(s.phase === 'boomed' ? w === GAME_DATA.pace.boomAutoMs : w >= GAME_DATA.pace.botSave, 'then its draws and its bank, at its own pace');
 });
 

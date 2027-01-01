@@ -24,6 +24,8 @@
      at all (play), so a card that wins too often stands out.
    TL.balanceSweep(Game, { option: 'coins', values: [2, 3, 5], ...balance options }) runs the same test once for each
      value of a setup choice (game.options) and returns { rows: [{ value, bySeat, length }], text }.
+   TL.climb(Game, { games, maxMs, seed }) sends a beginner up the campaign of a game on the five levels (modules/rivals.js) and returns { rows: [{ name, label, win: % }], text }:
+     the steps should go down evenly, with no cliff between two rivals.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -105,7 +107,7 @@
   // one game between the engine's own computer players
   function playOne(g, o, { seed, seats, lineup, random }) {
     const maxSteps = o.maxSteps || 20000, time = o.time || [200, 1500], wait = () => time[0] + Math.floor(random.next() * (time[1] - time[0])), moves = {};
-    let s = TL.newGame(g, Object.assign({ seats, seed, players: lineup.map(level => ({ kind: 'bot', level })) }, o.options ? { options: o.options } : {})), step = 0;
+    let s = TL.newGame(g, Object.assign({ seats, seed, players: lineup.map(level => ({ kind: 'bot', level })) }, o.options ? { options: o.options } : {}, o.level ? { level: o.level } : {})), step = 0;
     const start = TL.active(g, s), first = start.length === 1 ? start[0] : 0, ahead = [];
     // who is ahead, every few moves (game.score): the report says how often whoever leads early goes on to win
     const lead = () => { if (!g.score || seats < 2) return; const x = lineup.map((_, i) => g.score(s, i)), hi = Math.max(...x); ahead.push(x.filter(y => y > hi - 1e-9).length === 1 ? x.indexOf(hi) : -1); };
@@ -178,8 +180,21 @@
     const text = [`${g.title || g.id}: ${o.option} tried at ${rows.map(r => r.value).join(', ')}.`].concat(rows.map(r => `${o.option} ${r.value}: wins by seat ${r.bySeat.map((x, i) => (i + 1) + ': ' + x + '%').join(', ')}; ${r.length.mean} moves on average.`)).join('\n');
     return { rows, text };
   }
-  TL.balance = balance; TL.balanceSweep = balanceSweep;
+  // a beginner (Rivals.beginner) against each rival of the campaign, in turn
+  function climb(g, o = {}) {
+    const R = g.rivals, rows = []; if (!R || !R.beginner || !R.list.length) throw new Error(`${g.title || g.id} has no beginner to send up a campaign: TL.rivals.make({ beginner, campaign })`);
+    for (const L of R.list) {
+      const lineup = ['beginner'].concat((L.who || [L.name]).map(() => L.level)), t0 = Date.now(); let won = 0, n = 0;
+      for (let k = 0; k < (o.games || 400) && !(o.maxMs && k >= 20 && Date.now() - t0 > o.maxMs / R.list.length); k++) {
+        const seed = (o.seed || 1) + k, r = playOne(g, { level: L.id, maxSteps: o.maxSteps, time: o.time }, { seed, seats: lineup.length, lineup, random: TL.random({ rng: TL.seedFrom(seed) }) }); if (!r) continue;
+        n++; if (r.winners.length === 1 && r.winners[0] === 0) won++;
+      }
+      rows.push({ id: L.id, name: L.name, label: R.label(L.level, { camp: R.list.indexOf(L) }), games: n, win: n ? Math.round(1000 * won / n) / 10 : 0 });
+    }
+    return { rows, text: [`${g.title || g.id}: how often a beginner beats each rival`].concat(rows.map((r, i) => `  ${i + 1}. ${r.name} (${r.label}): ${r.win}% of ${r.games}${i ? `, ${Math.round(10 * (rows[i - 1].win - r.win)) / 10} less than the one before` : ''}`)).join('\n') };
+  }
+  TL.balance = balance; TL.balanceSweep = balanceSweep; TL.climb = climb;
   TL.fuzz = fuzz;
-  TL.testing = { fuzz, viewLeak, balance, balanceSweep, winnersOf };
+  TL.testing = { fuzz, viewLeak, balance, balanceSweep, climb, winnersOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.testing;
 })(typeof window !== 'undefined' ? window : globalThis);

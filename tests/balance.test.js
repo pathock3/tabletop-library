@@ -24,7 +24,7 @@ for (const id of [...GAMES, 'crazy-eights']) test('fairness tool: ' + id + ' pla
 test('fairness tool: the command says who can\u2019t be tested, and refuses a name it does not know', () => {
   const run = (...a) => execFileSync('node', [path.join(ROOT, 'tools/balance.js'), ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   assert.match(run('memorize-pi'), /can't be tested: it is a game for one player/);
-  const out = run('one-more', '--games', '4'); assert.match(out, /Wins by turn order/); assert.match(out, /Pebble \d.*Ruby \d.*The Dragon \d/, 'the levels by their names');
+  const out = run('one-more', '--games', '4'); assert.match(out, /Wins by turn order/); assert.match(out, new RegExp(Object.values(plan('one-more').names).map(n => n + ' \\d').join('.*')), 'the levels by their names');
   assert.throws(() => run('no-such-game'), /games: /);
 });
 

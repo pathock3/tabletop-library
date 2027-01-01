@@ -134,12 +134,13 @@ const Engine = (() => {
   const SPEC = D.specials, spDef = id => SPEC.defs[id];
   const visitorNode = id => { const d = spDef(id); return d ? { id: 'V_' + id, kind: 'visitor', special: id, name: d.name, art: d.art, say: d.say, stage: d.stage, lane: d.lane, needs: [] } : null; };
   const visitorCards = (id, s) => (s && s.vcards && s.vcards[id]) || (spDef(id).cards || []).map(nm => Object.values(CARDS).find(c => c.name === nm)).filter(Boolean).map(c => c.id);
+  const anew = (s, loc) => { if (!s.decks[loc].length) { s.decks[loc] = s.discard[loc]; s.discard[loc] = []; } };          // a legendary comes to a place with no draw pile left: the discard pile is the new one, and it is shuffled in
   const SPECIAL = {
     visitor(s, id, d) { if (eventActive(s)) return false; if (d && d.pick) { const pool = Object.values(CARDS).filter(c => c.type === d.pick.type && c.loc !== 0 && !c.legend).map(c => c.id); (s.vcards = s.vcards || {})[id] = shuffle(s, pool).slice(0, d.pick.n); }          // an event that draws its own cards (the Fighting Dojo: three random Fighting cards)
       s.visitors.push(id); s.notes.push('visitor:' + id); return true; },                       // someone turns up on the map: tap them to meet them
-    legendary(s) {                                                                                           // a random legendary: shuffled into what is left of its place's draw pile, so you meet it sooner; the discard pile stays (Patrick, December 31, 2026)
+    legendary(s) {                                                                                           // a random legendary: shuffled into what is left of its place's draw pile, so you meet it sooner; the discard pile stays (Patrick, December 31, 2026). With no draw pile left, it and the discard pile become the new one (`anew`; January 1, 2027)
       if (!s.legend.length) return false; const id = s.legend.shift(), loc = CARDS[id].loc; s.legendSeen = true; s.legendMarker = id; (s.legendsHiding = s.legendsHiding || []).push(id);
-      s.decks[loc] = shuffle(s, s.decks[loc].concat([id])); s.notes.push('legend:' + id); return true;
+      anew(s, loc); s.decks[loc] = shuffle(s, s.decks[loc].concat([id])); s.notes.push('legend:' + id); return true;
     },
   };
   // one special event at a time, in its fixed place on the map: nothing new comes until the one that is there is finished (a visitor met, a legendary caught)
@@ -268,8 +269,9 @@ const Engine = (() => {
   const inOrder = held => byStrength(held.map((c, i) => Object.assign({}, c, { sig: i === held.length - 1 ? 1 : 0 })));          // a trainer's team as it is kept, the signature last
   // when the fight is over the team goes back: won, they join the wild (the places' piles; a legendary is now hiding in its place); lost, they simply return
   function releaseTeam(s, tid, win) {
-    const ids = (s.held && s.held[tid]) || []; if (s.held) delete s.held[tid]; const out = [];
-    ids.forEach(id => { const loc = CARDS[id].loc; if (CARDS[id].legend && !win) { (s.legend = s.legend || []).unshift(id); return; } if (!s.decks[loc] || (s.banned && s.banned[id])) return; s.decks[loc].push(id); out.push(id); });          // (one you got from Bill or the Dojo stays yours alone)
+    const ids = (s.held && s.held[tid]) || []; if (s.held) delete s.held[tid]; const out = [], gone = id => !s.decks[CARDS[id].loc] || (s.banned && s.banned[id]);          // (gone: one you got from Bill or the Dojo stays yours alone)
+    if (win) ids.forEach(id => { if (CARDS[id].legend && !gone(id)) anew(s, CARDS[id].loc); });          // (before the others go home, for they would be a draw pile again)
+    ids.forEach(id => { const loc = CARDS[id].loc; if (CARDS[id].legend && !win) { (s.legend = s.legend || []).unshift(id); return; } if (gone(id)) return; s.decks[loc].push(id); out.push(id); });
     [...new Set(out.map(id => CARDS[id].loc))].forEach(l => { s.decks[l] = shuffle(s, s.decks[l]); });
     return out;
   }

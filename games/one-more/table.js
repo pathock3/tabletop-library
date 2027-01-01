@@ -41,7 +41,7 @@ const OneMoreTable = (() => {
     const known = new Set([...table, ...pile, ...gone, ...safe.flat()]), boomed = v.phase === 'boomed' && v.lastBoom, tail = boomed ? pile.slice(-(v.lastBoom.lost + 1)) : [];
     return { order, draw: ALL.filter(id => !known.has(id)), table: boomed ? [] : table, pile, gone, safe, over: !!v.over, phase: v.over ? 'over' : v.phase, boom: boomed ? { card: tail[tail.length - 1], lost: tail.slice(0, v.lastBoom.lost) } : null };
   }
-  const name = (t, seat) => (t.names || [])[seat] || D.defaultNames[seat] || 'Player ' + (seat + 1), isBot = (t, seat) => !!(t.bots && t.bots[seat]), levelOf = (t, seat) => OneMoreBots.levelFor(t.bots[seat]).name, colourOf = seat => D.seatColours[seat % D.seatColours.length];
+  const name = (t, seat) => (t.names || [])[seat] || D.defaultNames[seat] || 'Player ' + (seat + 1), isBot = (t, seat) => !!(t.bots && t.bots[seat]), colourOf = seat => D.seatColours[seat % D.seatColours.length];
   const who = (t, seat, you, them) => (!isBot(t, seat) && (/^you$/i.test(name(t, seat)) || t.view.order.filter(s => !isBot(t, s)).length === 1) ? you : `${name(t, seat)} ${them}`);
   const mayPlay = t => !!t.frame && t.frame.moves.length > 0 && !t.v.hold && t.view.phase === 'turn' && !t.view.over;
 
@@ -71,7 +71,7 @@ const OneMoreTable = (() => {
   // ---------------- the table ----------------
   function seat(t, g, s, k) {
     const v = t.view, turn = s === v.turn && !v.over;
-    return t.row([t.box(null, Object.assign({ look: 'pilezone', key: 'pile-' + s }, turn && mayPlay(t) && g.table.length ? { label: 'Bank ' + g.table.length, run: t => touch(t, 'bank') } : {})), t.col([t.text(name(t, s), 'nm'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 }), t.text(isBot(t, s) ? D.campaign[v.camp] ? 'Level ' + (v.camp + 1) : levelOf(t, s) : '\u00a0', 'sub')], 'sinfo')],
+    return t.row([t.box(null, Object.assign({ look: 'pilezone', key: 'pile-' + s }, turn && mayPlay(t) && g.table.length ? { label: 'Bank ' + g.table.length, run: t => touch(t, 'bank') } : {})), t.col([t.text(name(t, s), 'nm'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 }), t.text(t.about(s) || '\u00a0', 'sub')], 'sinfo'), t.face(s, 'pic')],
       { look: ['seat', turn ? 'cur' : '', turn && mayPlay(t) && g.table.length ? 'can' : ''].filter(Boolean).join(' '), key: 'seat-' + s, style: { '--c': colourOf(s) } });
   }
   function screen(t) {
@@ -137,6 +137,9 @@ const OneMoreTable = (() => {
     ], { look: 'scrim', key: 'end' });
   }
 
+  // a rival's picture: a gem, or the bomb. who.index: their number in the campaign
+  const picture = (t, who) => { const C = D.campaign[who.index]; return C && C.gem < D.deck.colours ? t.art('gem', C.gem) : t.art('bomb'); };
+
   // ---------------- the main menu, with Campaign and Custom game beside it ----------------
   function front(t) {
     const fan = (id, r, x, d) => t.card({ face: t.card(face(t, ALL[id]), 'facecard') }, { look: 'hc ' + colour(ALL[id]), style: { '--r': r + 'deg', '--x': x + 'px', '--d': d + 's' } });
@@ -151,10 +154,10 @@ const OneMoreTable = (() => {
     ], { look: 'page home', whole: true, grow: 1.3 });
     const choose = () => t.box(t.box([t.head('Custom game', 'mode'),
       t.button('Pass and Play', { note: 'Two players, one device', look: 'mode primary two', confirm: t.again(), go: { players: [human('Player 1'), human('Player 2')] } }), 
-      t.col([t.text('Play the AI', 'lead'), t.row(D.levels.map(L => t.button(L.name, { look: 'lvl', label: 'Play the AI: ' + L.name, confirm: t.again() && 'Tap again', go: { players: [human('You'), { kind: 'bot', level: L.id, name: 'Computer' }] } })), 'lvls')], 'mode two vs'),
+      t.col([t.text('Play the AI', 'lead'), t.rivalPick({ look: 'lvl', confirm: t.again() && 'Tap again' })], 'mode two vs'),
       t.button('Play online', { note: 'Two players, each on your own device', look: 'mode two', do: 'versus', confirm: t.again() })], 'inner'), { look: 'page', whole: true, grow: 1.5 });
     const ladder = () => t.box(t.box(t.campaignPage({ line: 'Beat a rival to meet the next one.', done: 'You have beaten everybody in the cave.', back: 'mode', start: l => TL.campaign.start(D.campaign[l.index]),
-      art: l => (D.campaign[l.index].gem < D.deck.colours ? t.art('gem', D.campaign[l.index].gem) : t.art('bomb')) }), 'inner t-paged'), { look: 'page', whole: true, grow: 1.3 });
+      art: l => picture(t, l) }), 'inner t-paged'), { look: 'page', whole: true, grow: 1.3 });
     return t.screen([cave(t), t.box(t.v.page === 'campaign' ? ladder() : t.v.page === 'custom' ? choose() : home(), { look: 'view', key: 'view' })], t.still() ? 'calm' : '');
   }
   const help = t => ({ shade: 'scrim', look: 'panel help', kids: [
@@ -166,7 +169,7 @@ const OneMoreTable = (() => {
 
   return {
     versus: { names: true, start: (t, names) => ({ players: names.map((n, i) => ({ kind: 'human', name: n || 'Player ' + (i + 1) })) }) },
-    css: OneMoreTheme, art, pieces, screen, front, sheets: { help }, hints: true, tips: false,
+    css: OneMoreTheme, art, pieces, screen, front, sheets: { help }, rivals: { art: picture, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
     sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--sc': d.sc + 'px' }; },
     after: (t, m, before) => told(t, before), fresh(t, before) { if (t.v.hold) { t.v.hold = false; t.hold(false); } told(t, before); },

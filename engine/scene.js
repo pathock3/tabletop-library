@@ -95,6 +95,7 @@
      A main menu with a campaign of opponents (TL.campaign.ladder), its pages in t.v.page ('home', 'campaign', 'custom'):
      t.openers({ note, look, gold, own })   Continue (with whom), Campaign (with its dots) and Custom game, in this order; gold: the look of the first one
      t.campaignPage({ line, done, start, art, note })   the campaign's page: ‹ Back, a line about it (done: once all are beaten) and the ladder        t.head(title)   ‹ Back and a title
+     t.opponent(seat)  t.about(seat)  t.face(seat, look)  t.rivalPick({ … })      who a computer player is: their picture, the card about them, the choice of one (scene-rivals.js)
      t.paged(kids, key)    such a page as a screen        t.again()   the words for a second tap, when a game is going
      t.variant(id)   is this variant switched on (game.variants, settings.js)? What the next game will be played with
      t.onward(list, camp, { won, go: L => start, look, gold, plain })   { title: 'You beat …!' or null, buttons } for the end of a campaign game
@@ -355,7 +356,7 @@
      TL.scene.create(element, { game, onPlay, onMenu, … , front, resolve }) -> { render(frame), destroy(), el, … } */
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
-    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.pile ? TL.scene.pile.css : '') + (TL.scene.room ? TL.scene.room.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
+    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.pile ? TL.scene.pile.css : '') + (TL.scene.room ? TL.scene.room.css : '') + (TL.scene.rivals ? TL.scene.rivals.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = pageOf(S.css) + scoped(S.css) + TOUCH; doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
@@ -414,7 +415,7 @@
     t.levels = () => { const F = (o.front && o.front.campaign ? o.front : ending && ending.campaign ? ending : null), G0 = game.campaign, L = F ? F.campaign.status(F.camp) : G0 && TL.campaign ? TL.campaign.open(store).status(G0) : [], next = L.findIndex(l => l.state === 'open'); return L.map((l, i) => Object.assign({}, l, { index: i, next: i === next })); };
     t.ladder = x => t.col(t.levels().map(l => { const open = l.state !== 'locked', note = x.note && x.note(l);
       return t.button('', { look: ['t-level', l.next ? 'next' : '', l.state === 'beaten' ? 'done' : '', open ? '' : 'locked'].filter(Boolean).join(' '), key: 'level-' + l.id, label: `Level ${l.index + 1}: ${l.name}${open ? l.state === 'beaten' ? ', beaten' : '' : ', locked'}`, confirm: x.confirm, go: open ? Object.assign({ level: l.id }, x.start(l)) : undefined, off: !open, why: open ? undefined : 'Beat the one before it first.',
-        kids: [x.art ? t.box(x.art(l), 't-level-art') : null, t.col([t.text(l.name, 't-level-name'), l.blurb ? t.text(l.blurb, 't-level-blurb') : null, note ? t.text(note, 't-level-note') : null], 't-level-text'), t.text(l.state === 'beaten' ? '✓' : open ? '▶' : '🔒', 't-level-state')] }); }), ('t-ladder ' + (x.look || '')).trim());
+        kids: [x.art ? t.box(x.art(l), 't-level-art') : null, t.col([t.text(l.name, 't-level-name'), l.blurb ? t.text(l.blurb, 't-level-blurb') : null, game.rivals && game.rivals.list[l.index] ? t.text(game.rivals.label(null, { camp: l.index }), 't-level-blurb t-level-label') : null, note ? t.text(note, 't-level-note') : null], 't-level-text'), t.text(l.state === 'beaten' ? '✓' : open ? '▶' : '🔒', 't-level-state')] }); }), ('t-ladder ' + (x.look || '')).trim());
     t.pips = look => { const L = t.levels(), n = L.filter(l => l.state === 'beaten').length; return t.row(L.map(l => t.box(null, l.state === 'beaten' ? 't-pip on' : 't-pip')), { look: ('t-pips ' + (look || '')).trim(), label: `${n} of ${L.length} beaten` }); };
     // the pages of a main menu that has a campaign of opponents (TL.campaign.ladder): vars { page: 'home' }, 'campaign' and 'custom'
     const AGAIN = 'Tap again for a new game', kept = () => { const k = t.savedGame(); return k && !k.over ? k : null; };
@@ -431,6 +432,7 @@
     t.onward = (list, camp, x) => { const L = list[camp], then = x.won && list[camp + 1], look = x.look || '', gold = x.gold || 'go', cls = (...a) => a.filter(Boolean).join(' '); return {
       title: !x.won ? null : then ? `You beat ${TL.campaign.said(L.name)}!` : 'You beat the whole campaign!',
       buttons: [then ? t.button(`Next: ${TL.campaign.said(then.name)}`, { look: cls(look, gold, 't-next'), go: x.go(then) }) : null, t.button(x.won ? 'Play again' : 'Try again', { look: then ? cls(look, x.plain) : cls(look, gold), go: x.go(L) }), t.button('Campaign', { look: cls(look, x.plain), do: 'home', at: { page: 'campaign' } })] }; };
+    if (TL.scene.rivals) TL.scene.rivals.on(t, game, S);          // (who the computer players are: t.opponent, t.face, t.about, t.rivalPick)
     // who made the game, and which version this is: the last line of every main menu, the same everywhere (the names are game.credits). A child of the screen itself; note: a line above it
     t.credits = note => ({ is: 'box', cls: 't-credits', kids: [{ is: 'box', look: 't-made', kids: game.credits }, { is: 'box', look: 't-made t-build', kids: t.build }, note ? { is: 'box', kids: note } : null] });
     // the camera is on its way to this screen, closer to a thing it shares with the one before (t.comes): it is drawn as that one left it, nothing goes on by itself, and once the camera is there it is drawn again
@@ -481,7 +483,7 @@
     // ---- the whole screen ----
     function sheetPart(sheet, depth) {
       if (!sheet) return null;
-      const f = sheet.name === '_choose' ? (x, list) => ({ look: 'choose', kids: list.map((m, i) => ({ is: 'button', key: 'choose-' + i, text: (i + 1) + '. ' + ((m.ui && (m.ui.label || m.ui.button)) || m.move), move: m })) }) : sheet.name === 'menu' && S.menu ? () => ({ title: 'Menu', look: 'menu', kids: S.menu(t) }) : (S.sheets || {})[sheet.name] || (sheet.name === 'tip' ? (t, q) => ({ title: q.title, kids: [t.page(q.text), t.button('Got it', { look: 'go', close: true })] }) : null); if (!f) throw new Error('table: there is no sheet "' + sheet.name + '"');
+      const f = sheet.name === '_choose' ? (x, list) => ({ look: 'choose', kids: list.map((m, i) => ({ is: 'button', key: 'choose-' + i, text: (i + 1) + '. ' + ((m.ui && (m.ui.label || m.ui.button)) || m.move), move: m })) }) : sheet.name === 'menu' && S.menu ? () => ({ title: 'Menu', look: 'menu', kids: S.menu(t) }) : (S.sheets || {})[sheet.name] || (sheet.name === 'rival' && game.rivals ? (t, seat) => TL.scene.rivals.card(t, seat, S) : sheet.name === 'tip' ? (t, q) => ({ title: q.title, kids: [t.page(q.text), t.button('Got it', { look: 'go', close: true })] }) : null); if (!f) throw new Error('table: there is no sheet "' + sheet.name + '"');
       const x = f(t, sheet.arg); if (!x) return null; stops = stops || !!x.stops; live = depth ? live : !!x.live;
       return { is: 'box', cls: 't-shade', look: x.shade, shade: true, key: 'sheet' + (sheet.under ? '-' + sheetsUnder(sheet) : ''), swipe: x.swipe, by: x.by, close: x.stay ? undefined : true, self: true, kids: { is: 'box', cls: 't-sheet', look: x.look, key: 'sheet-' + sheet.name, kids: [x.title !== undefined ? { is: 'title', text: x.title } : null].concat(x.kids) } };
     }
@@ -685,6 +687,8 @@
         if (f.kind === 'shake') { R.classList.remove('t-shake'); void R.offsetWidth; R.classList.add('t-shake'); setTimeout(() => R.classList.remove('t-shake'), 600 * t.speed()); }
       }
     }
+    // the card about an opponent is open: the computer players wait, and nobody's move puts it away (scene-rivals.js)
+    const reading = () => !!sheet && sheet.name === 'rival' && !!game.rivals;
     // the moves that may be made now, with their hints
     function touch(f) {
       const list = (f.moves || []).map(m => (m.ui || !S.ui ? m : Object.assign({}, m, { ui: S.ui(m, t) || undefined }))).concat((f.moves || []).length || game.table.anytime ? (S.moves ? S.moves(t) || [] : []) : []);
@@ -701,7 +705,7 @@
       frame = f; last = text; sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
       if (outside) { const others = game.atOnce === true && was && TL.table && TL.table.state && TL.table.state.session;          // (people who act at once: somebody else's move leaves what this one has picked, or is reading)
-        if (!others) { picks = {}; armed = null; if (!first || !ending) sheet = null; } if (S.fresh) { telling++; try { S.fresh(t, was); } finally { telling--; } } }
+        if (!others) { picks = {}; armed = null; if ((!first || !ending) && !reading()) sheet = null; } if (S.fresh) { telling++; try { S.fresh(t, was); } finally { telling--; } } }
       first = false;
       if (!making) redraw();
     }
@@ -891,7 +895,7 @@
       fx(list) { if (S.fx) S.fx(list, t); }, coming,
       // something is told that nothing else may talk over (a film, a throw, the party); what the table says is won (table.won: null while it still has something to show first), and whether that is the whole game (medals.js)
       telling: () => !!(rolling || film || walk || making || R.querySelector('.t-win')), won: () => { try { return (S.won && frame && S.won(t)) || null; } catch (e) { return null; } }, ended: () => { const w = me.won(); return !!w && !w.small; },
-      holding: () => holding, paused: () => { try { return !!(S.paused && frame && S.paused(t)); } catch (e) { return false; } },
+      holding: () => holding, reading, paused: () => { try { return !!(S.paused && frame && S.paused(t)); } catch (e) { return false; } },
       pauseBefore(mv, seat) { if (!S.pauseBefore || !S.pauseBefore(mv, seat, t)) return false; holding = true; return true; },
       // whose turn it is, said by the table itself, until its `do: 'ready'` is touched
       cover: S.cover ? (name, seat) => (S.cover(t, seat) === false ? Promise.resolve() : new Promise(resolve => { covering = { name, seat, resolve }; if (!making) redraw(); })) : null,

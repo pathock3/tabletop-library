@@ -30,6 +30,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-loose.js` | Its pieces that lie above the table and fly from place to place: `t.loose`, with light and sparks (`flash`, `burst`). |
 | `engine/scene-film.js` | Its short films above the table: `t.film`, `t.filming` (Torn Treasure's two halves that fly together, its chest), and a story in steps with a touch between them, `t.steps` (a round of Pokémon Roll!). |
 | `engine/scene-pile.js` | A small pile whose cards fly out, lie side by side and big, and fly back into it: `t.fromPile`, `t.lent` (Pokémon Roll!'s caught cards). |
+| `engine/scene-rivals.js` | Who you are playing: a rival's picture at the table, the card about them, the choice of one for a custom game: `t.face`, `t.about`, `t.rivalPick`. |
 | `engine/scene-room.js` | A room painted in pixels that fills a screen of any shape, with things in it to touch: `t.room` (Pokémon Roll!'s Hall of Fame). |
 | `engine/full.js` | The page as tall as the screen when iOS, from the Home Screen, lays it out short by the status bar. |
 | `engine/scene-win.js` | The party when somebody wins, in every game: `won(t)` in its table; what everybody has at the end, row by row: `t.podium`. |
@@ -86,6 +87,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/modules/effects.js` | Card text that does things; triggers; statuses. |
 | `engine/modules/scoring.js` | Sets, majorities, ranking, the scoreboard. |
 | `engine/modules/campaign.js` | Levels, unlocks and records kept between games. |
+| `engine/modules/rivals.js` | The five levels and their names, one best player made weaker by dials, rivals and styles. |
 | `engine/modules/sheet.js` | Roll-and-write score sheets. |
 | `engine/modules/trade.js` | Offers between players. |
 | `engine/modules/memory.js` | Face-down grids: peek, flip, match. |

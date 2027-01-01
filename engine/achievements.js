@@ -44,7 +44,7 @@
      TL.achievements.lostWords(ls, title) one note that names all of them, { title, text }. title: id => a game's name.          .and(list), .stop(text) for more such sentences
      TL.achievements.giveUp(id, tiers, to, from)   the question before a game in progress goes to an easier level that ends its chance at these tiers: { title, text, yes, no } for a
                                          setting's `ask` (settings.js), naming only the tiers with something left to earn; null when there is none. to, from: the levels' names
-     TL.achievements.beatHard(x, o)      true when x.seat won, a Hard computer played, and no Hard computer won too (a shared win beats nobody). o, for a
+     TL.achievements.beatHard(x, o)      true when x.seat won, a computer on the top level (Hard, or master of modules/rivals.js) played, and none of them won too (a shared win beats nobody). o, for a
                                          game that ends or keeps its computers in its own rules: { winners: [seats], hard: [seats] }
      TL.achievements.medal(tier, on)     the medal, as SVG       .css, .cards(list)   the list of goals, the same in a game and in the library
    ===================================================================== */
@@ -125,7 +125,7 @@
     return { title: `Switch to ${to}?`, text: `In this saved game you will no longer be able to earn ${open.join(' or ')} achievements, even if you switch back. You keep the ones you have, and a new game gives you another chance.`, yes: 'Switch to ' + to, no: 'Stay on ' + from };
   }
   function beatHard(x, o = {}) {
-    const won = o.winners || x.winners || [], hard = o.hard || (x.players || []).map((p, i) => (p && p.kind === 'bot' && p.level === 'hard' ? i : -1)).filter(i => i >= 0);
+    const won = o.winners || x.winners || [], hard = o.hard || (x.players || []).map((p, i) => (p && p.kind === 'bot' && (p.level === 'hard' || p.level === 'master') ? i : -1)).filter(i => i >= 0);
     return hard.length > 0 && won.includes(x.seat) && !hard.some(i => won.includes(i));
   }
   function check(id, state, x) {

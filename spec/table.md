@@ -45,7 +45,7 @@ A move with no hint can't be made on the table, so test that every legal move ha
 
 - **New-game screen**: title art, players and computers, "Teach me how to play", Continue when a game is saved. A game with no `art` gets a box made from its own cards. `options` adds setup choices; `campaign` adds levels, a map, records and story pages.
 - **A campaign in a game's own layout** (`game.campaign`, `campaignResult`): `t.ladder({ start, art, note, confirm })` is its levels as buttons, locked ones too, in rows or as `tiles`; `t.pips()` the dots of how many are beaten; `t.levels()` the list, on the main menu and at the end. Campaign first on the main menu, what there is to set behind Custom game, an easy win first, the longest match in the middle and the last one short and hard: losing a long match five times in a row is no fun (Patrick, December 31, 2026).
-- **A campaign of opponents** (Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, One More…) is a list in `data.js`, `...TL.campaign.ladder(list, winners)` in `defineGame`, `s.camp = TL.campaign.at(list, o.level)` in setup, bots that play by `list[camp].ai` (One More…: by `list[camp].level`, its five levels being the five rivals), and on the screen `t.openers`, `t.campaignPage`, `t.head`, `t.paged` and, at the end, `t.onward`. `campaign.during(state)` and `campaign.before(store)` are for a game that shows its own end (Mini Roll & Writes).
+- **A campaign of opponents** (Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, One More…) is a list in `data.js`, `...TL.campaign.ladder(list, winners)` in `defineGame`, `s.camp = TL.campaign.at(list, o.level)` in setup, bots that play by `list[camp].ai` (on the five levels: `TL.rivals`, `spec/rivals.md`), and on the screen `t.openers`, `t.campaignPage`, `t.head`, `t.paged` and, at the end, `t.onward`. `campaign.during(state)` and `campaign.before(store)` are for a game that shows its own end (Mini Roll & Writes).
 - **Learn by playing**: `tutorial: { seed, players, steps: [{ say, move, args }], done }` is a guided first game.
 - **One menu**: How to play (`help`), Settings, Play with others, Report a problem, New game, Library.
 - **Tips** (`tips`, `tipsFor`) show once on each device, the first time they matter.
@@ -53,7 +53,7 @@ A move with no hint can't be made on the table, so test that every legal move ha
 
 ## Computer players
 
-`engine/bots.js`. Easy, Medium and Hard, or a game's own levels (`levels`, weakest first, with a bot for each; One More… has five, and keeps the id `hard` for the strongest so `beatHard` still finds it). A game's own (`bots: { easy, medium, hard }`) see only their view. Without them, Easy plays any legal move, and Medium and Hard look one move ahead with `score(s, seat)`, guessing at what is hidden. `levels` renames them. They play at a human pace; `botWait(s, seat, level)` sets the game's own.
+`engine/bots.js`. A game on the five levels: `spec/rivals.md`, and a new game starts there. Otherwise Easy, Medium and Hard. A game's own (`bots: { easy, medium, hard }`) see only their view. Without them, Easy plays any legal move, and Medium and Hard look one move ahead with `score(s, seat)`, guessing at what is hidden. `levels` renames them. They play at a human pace; `botWait(s, seat, level)` sets the game's own.
 
 ## Sound
 

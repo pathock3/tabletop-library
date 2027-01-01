@@ -126,11 +126,11 @@ const OneMoreTheme = String.raw`
 .mode.two b { font-size: 26px; }
 .mode.two small { font-size: 16px; font-weight: 600; opacity: .85; }
 .mode.vs { gap: 12px; } .mode.vs:active { transform: none; } .vs .lead { font-size: 26px; }
-.lvls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
-.lvl { flex: 1 1 30%; min-width: 0; min-height: 54px; padding: 8px 4px; white-space: nowrap; border-radius: 14px; background: rgba(96,76,214,.55); border: 1.5px solid rgba(165,139,255,.6); color: #fff; font-weight: 800; font-size: 20px; }
+.lvl { border-radius: 14px; background: rgba(96,76,214,.55); border: 1.5px solid rgba(165,139,255,.6); color: #fff; }
 .lvl:active { transform: translateY(2px); background: rgba(126,100,255,.8); }
-@media (max-width: 480px) { .mode.vs { padding-left: 12px; padding-right: 12px; } .lvls { gap: 8px; } .lvl { font-size: 17px; } }
-@media (min-aspect-ratio: 1/1) { .lvls { flex-wrap: nowrap; } .lvl { flex: 1 1 auto; } }          /* five levels: three and two, sideways one row */
+.t-styles { background: rgba(10,8,36,.55); border-color: var(--line); } .t-styles > .on { background: rgba(165,139,255,.32); }
+@media (max-width: 480px) { .mode.vs { padding-left: 12px; padding-right: 12px; } }
+.pic { --face: clamp(40px, var(--ph), 64px); } @media (max-width: 480px) { .seat > .pic { position: absolute; top: 0; right: 0; --face: 32px; } } .panel.t-rival { max-width: 380px; }
 .mbtn { width: 52px !important; height: 52px !important; font-size: 26px !important; }
 .bankbar { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); width: min(60vw, 520px); display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 5; pointer-events: none; }
 .bankbtn { pointer-events: auto; min-width: 170px; min-height: 60px; padding: 8px 28px; border-radius: 18px; font-size: 26px; font-weight: 900; color: #1c1410; background: linear-gradient(180deg, #7affe6, #2fd6b8); border: 3px solid #e9fff9; box-shadow: 0 5px 0 #0e6b5c, 0 0 24px -4px rgba(61,242,208,.7); display: flex; align-items: center; justify-content: center; gap: 10px; }
