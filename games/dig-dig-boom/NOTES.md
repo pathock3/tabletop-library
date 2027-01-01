@@ -23,11 +23,10 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
   Monster, and the round never ended. After 40 cards in a row with no Monster in the last round, the Dig now ends and keeps its number,
   as a bank would. It applies to you and the computer opponents alike (tests: seeds 16 and 66, and a lone Boomerang built on purpose).
 
-- **The same limit for a Mine that nothing can beat (Claude's overnight review, December 31, 2026; Patrick has not ruled on it):** in the last
-  round a Dig also ends, with its number kept, once it has beaten **40 Gauntlet Monsters** (`rules.endless.gauntlet` in `data.js`, beside the 40
-  cards). The rule above did not cover it: there Monsters do keep coming, and two players who defeat every one of them overtook each other for
-  ever (seed 368 of the fairness tool: both past 900). The first to get there holds the better spot, so there is a winner. Tests: seed 368 and
-  two such Mines built on purpose.
+- **No limit on Gauntlet Monsters** (Patrick, January 1, 2027: "take the 40 monster limit off now. If it's still a problem, we'll balance it some other way."). For a day a Dig in the last
+  round also ended after 40 Gauntlet Monsters; nothing but BOOM (or a Mine that goes round in a loop, above) ends one now. Two players who beat everything overtake each other for as long as they like.
+  One thing that is no rule: when your Dig is over and you go on to the result, the computer players finish theirs behind the scenes in one go, and two that nothing can beat would freeze the page there.
+  After `SETTLE_MOVES` moves (`run.js`; hundreds of Monsters) they stop where they are and whoever leads, leads. The fairness tool gives up on such a game too (`tests/balance.js`).
 
 ## Its table
 

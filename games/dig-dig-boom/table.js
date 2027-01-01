@@ -259,7 +259,7 @@ const DigDigBoomTable = (() => {
     if (!finalUnread(x) || x.S.help) return null; const st = x.st, l = leader(x.run, st), need = st.board ? st.board.leadN : null;
     return box('fnote-back', box('fnote', [box('fbig', 'FINAL ROUND'), (l || need) && box('fwhere', l ? `**${l.name}** ${l.is} in the lead with **${l.n}**. ${l.me ? 'Try to beat your own score.' : 'Try to beat that score.'}` : `Nobody leads yet. To take the lead, survive ${mons(need)}.`),
       box('frules' + (howOpen(x) ? ' open' : ''), [three([[[box('vbank', 'Bank'), box('vx')], '**Nobody banks.** You dig until you are in the lead, or you go BOOM.'], [vCells(5, 3, vPiece()), 'The **leader** has survived the most Monsters. Level: the first there leads.'], [[box('vboom', ic('damage')), box('varrow', '→'), box('vcrown', '♛')], 'The round ends when everyone else is BOOM. The one left in the lead gets the **Crown**.']]),
-        list('Your best score from earlier rounds counts.', `A Dig ends, with its number kept, once it has beaten ${R.endless.gauntlet} Gauntlet Monsters.`, 'Once you lead you may **keep going** to push your score higher, or **wait** and see if everyone else goes BOOM. If someone passes you, dig again.')]),
+        list('Your best score from earlier rounds counts.', 'Once you lead you may **keep going** to push your score higher, or **wait** and see if everyone else goes BOOM. If someone passes you, dig again.')]),
       box('fbtns', [btn('btn alt', howOpen(x) ? 'Hide the rules' : 'How the final round works', tap(x, 'finalhow')), btn('btn', 'Start digging', tap(x, 'finalok'))])], { label: 'The final round' }), { key: x.key('final') });
   }
   function lbHelpPart(x) {
@@ -523,13 +523,13 @@ const DigDigBoomTable = (() => {
     if (run) {
       const moved = x.duel && x.m.moved[run.me], both = x.duel && Duel.bothOver(x.m), wait = x.duel && (moved || !both) || !!x.S.held;
       next = box('row2', btn('btn' + (wait ? ' waiting' : ''), x.duel ? (moved || x.S.held ? 'Waiting for the other player…' : !both ? 'Waiting for the other player to finish…' : last ? 'See the result' : 'Continue') : last ? 'See the result' : 'To Leaderboard', Object.assign({ off: wait }, tap(x, 'next'))));
-      words = box('big gemsbig', [!last && [inl('b', String(s.total)), ' ', ic('gem'), '\n'], inl('b', String(st.survived)), ` Monster${st.survived === 1 ? '' : 's'} survived`, last && (st.over.looped ? box('para', `${st.over.looped === 'gauntlet' ? `${st.beyond} Gauntlet Monsters is as far as a Dig goes.` : 'Your Mine only goes round in a loop, so your Dig ends here.'}`) : '\nEveryone else is out')]);
+      words = box('big gemsbig', [!last && [inl('b', String(s.total)), ' ', ic('gem'), '\n'], inl('b', String(st.survived)), ` Monster${st.survived === 1 ? '' : 's'} survived`, last && (st.over.looped ? box('para', 'Your Mine only goes round in a loop, so your Dig ends here.') : '\nEveryone else is out')]);
     } else {
       const best = x.play && x.play.best;
       next = [!boom && best && box('note', `Best so far: ${best.now.survived} Monsters survived${best.newSurvived ? ' (new!)' : ''} · ${best.now.gems} gems banked${best.newGems ? ' (new!)' : ''}`), box('row2', [btn('btn', 'New Dig, same kit', tap(x, 'redig')), btn('btn alt', 'Choose a kit', tap(x, 'rekit'))])];
       words = box('big gemsmid', [inl('b', String(s.total)), ' ', ic('gem'), ` (${s.geodes} from Geodes, ${s.monsters} from Monsters)\n`, inl('b', String(s.survived)), ` Monster${s.survived === 1 ? '' : 's'} survived`]);
     }
-    return boom ? box('over boom' + (fx ? ' fx' : ''), [explosion(), box('h2', 'BOOM!'), box('obody', [what, next])], { key: x.key('over') }) : box('over' + (fx ? ' fx' : ''), [fx && confetti(16), box('h2', run && last ? (st.over.looped ? (st.over.looped === 'gauntlet' ? 'Unbeatable!' : 'Dig over') : 'In the lead!') : 'Banked!'), box('obody', [words, next])], { key: x.key('over') });
+    return boom ? box('over boom' + (fx ? ' fx' : ''), [explosion(), box('h2', 'BOOM!'), box('obody', [what, next])], { key: x.key('over') }) : box('over' + (fx ? ' fx' : ''), [fx && confetti(16), box('h2', run && last ? (st.over.looped ? 'Dig over' : 'In the lead!') : 'Banked!'), box('obody', [words, next])], { key: x.key('over') });
   }
   function digPanel(x) {
     const { st, S } = x, can = Dig.can(st), f = st.fight, final = !!(st.board && st.board.final), won = !!f && f.defeat && f.phase === 'after' && !st.over && !st.pending && !inAir(x, st);          // (a Monster you have defeated needs no "continue": tapping the Mine to dig on, or the Bank, is how you go on)

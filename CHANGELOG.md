@@ -1,5 +1,6 @@
 # Changelog
 
+- **Dig Dig BOOM!: a Dig has no limit in the final round** (Patrick): it ended after 40 Gauntlet Monsters for a day. Keep beating them and it goes on.
 - **Blockzilla, the last monster, can be beaten**: it plays worse than perfect now, so a good player wins about one game in four against it, not none (Patrick). It is still clearly harder than Rumbles, and golds already won stay.
 - **Achievements (Patrick, Jan 1):** a game's achievements fill the whole screen, in two or three columns where there is room, and it is the same page in the library and in every game. In the library the list of games is nearly as big as the screen, and its way back finds it where you were. Tap the note about an achievement you just earned, in a game, at its end or in the library, and you get that game's page at that very achievement, which glows.
 - **Pokémon Roll!: the computer's levels have the library's names**, Casual, Skilled and Master, in the game, its records and its achievements ("staying on Skilled or harder"). They play as before, and saves, records and medals carry over (Patrick).
