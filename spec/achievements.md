@@ -18,30 +18,32 @@ Patrick, January 1, 2027: "They can be, playing through the campaign, they can b
 
 1. Write `achievements.js` in the game's folder: `TL.achievements.define('<id>', [ … ])`, each `{ id, tier, title, text, when }`. The game needs at least one gold and one platinum; its `tier` is `gold`, `platinum` or `extra` (below); one that can't be reached yet has `soon: true` instead of `when` (`TL.achievements.LATER` is that platinum one, until Patrick designs the game's own).
 2. Load it in the game's `index.html` before `game.js`, and in `index.html` after `engine/achievements.js`. The library runs it without the rest of the game, so only a `when` may use the game's other files; a `before` may not (a test asks them all).
-3. `when(state, x)` is asked after every move, on the whole state. What a goal needs to know (never bombed, won in five turns) has to be in the state: add it there, and see `.claude/skills/change-game-rules/SKILL.md` about saves.
+3. `when(state, x)` is asked after every move, on the whole state. **What a goal needs to know of the game so far** (never went BOOM, was five behind, banked ten) and the state doesn't say is not added to the state, which is the rules' own: the game's list takes notes with `watch`, and the goals read them as `x.memo`. They are in the save, so Undo, Continue and online play have them, and no recorded game changes. A goal with "never" in it also asks `!x.memo.late` (a game begun before there were notes). The comment at the top of `engine/achievements.js` says how; One More… is the example.
 4. **A win against Hard** is `TL.achievements.beatHard(x)`: you won, a Hard computer played, and none shares the win. A game that ends in its own rules (`isOver: () => false`) or keeps its computers there says who won and who is Hard: `beatHard(x, { winners, hard })`.
    **For a lower level** it is `TL.achievements.beat('skilled', x)`: a win on that level or any harder one. **A harder win always counts for the easier achievement, in every game**, and the words say so (Patrick, January 1, 2027: "this should generally be consistent across all games, if you beat the game on hard, that also unlocks the achievement for beating the game on an easier difficulty level. So the normal one should say you get it for beating the game on normal or harder"): write the level with `TL.rivals.orHarder('skilled')`, 'Skilled or harder'. The same for steps of a game's own: a bigger grid, a later opponent. A test reads every game's words.
    A game whose level can change halfway keeps the lowest it has been on, and its level setting has `ask: value => TL.achievements.giveUp(id, tiers, to, from)`: the question before a level that ends the chance at something. Where only some of a tier are lost, give their ids instead of the tier (Pokémon Roll!).
 5. **`end: true`** for what comes with the end of the game: its note then waits until the table says who won.
 6. **`before(store)`** when the device already keeps something that shows it was reached before the goal existed (a level beaten, a record): it is given as soon as the library opens, or on the game's main menu, and nobody does again what they have done. It reads only `store`.
    **A goal that counts over all games** (so many Pokémon caught, a best time) has only a `before` and no `when`: it is then asked after every move and whenever the game writes something down, so one line finds the old and the new.
-7. Say in the game's `NOTES.md` what Patrick decided, and test each `when` (`tests/achievements.test.js` has them all).
+   **A collection over all games** (a win on every board, twenty different cards) has `of` and `each`: `each` answers with the keys of what was done just now, the list says "3 of 7", and two devices add up (Blockzilla's boards).
+   **A campaign of opponents** is one line: `TL.achievements.ladder(levels, { last })`, a gold for each.
+7. Say in the game's `NOTES.md` what Patrick decided, and test each `when` (`tests/achievements.test.js`; what goes beyond beating the game: `tests/achievements-games.test.js`).
 
 An `id` never changes. A goal that is dropped leaves its entry behind and holds nothing up. A goal that is added takes the box's colour from everyone who had it, until they reach that one too: add them together rather than one by one. An extra one takes nothing from anybody.
 
 **Extra** (Patrick, January 1, 2027, of Pokémon Roll!: "additional achievements … that are not required for Gold or Platinum"): `tier: 'extra'`, in green, for what is fun to go after and is neither beating the game nor its full challenge. No box, neither goal of the library and no "new content" note looks at them, so a game gets more of them at any time. They are listed under Platinum with their own count, and a game without any shows nothing of them. They are the place for what is rare or pure luck.
 
-## Which games have their own (December 31, 2026)
+## Which games have their own (January 1, 2027)
 
-| Golds | Games |
+| Gold | Games |
 |---|---|
-| One win against Hard | Blockzilla, Dig Dig BOOM! (its three opponents at once), Flip Wizard, GLADIATORS, Kingslayer (without Rules Lab changes), Mountaineering, OMG Babies!, One More… (its top level, The Dragon), Stackjack, Thrift Shop, Treasures of Time, Zombie Force 2 |
-| Steps of the game's own | Torn Treasure (5, the campaign's opponents), Advanced Counting (7, 2×2 to 5×5; 5×6 and 6×6 are platinum), Mini Roll & Writes (5, Hard beaten in each game), This Means WAR! (8: a win as each of the six factions, one on Master, the whole campaign) |
+| The campaign, one for each opponent | Torn Treasure, One More…, Blockzilla |
+| One win against Hard | Dig Dig BOOM! (its three opponents at once), Flip Wizard, GLADIATORS, Kingslayer (without Rules Lab changes), Mountaineering, OMG Babies!, Stackjack, Thrift Shop, Treasures of Time, Zombie Force 2 |
+| Steps of the game's own | Advanced Counting (7, 2×2 to 5×5; 5×6 and 6×6 are platinum), Mini Roll & Writes (5, Hard beaten in each game), This Means WAR! (8: a win as each of the six factions, one on Master, the whole campaign) |
 | One | Memorize Pi (all ten rows), Pokémon Roll! (beat the game on the middle level or harder; everything but the shinies is platinum) |
-| Extra ones besides | Pokémon Roll! (8, the shinies) |
 | None yet, and no button for them | Shadow Academy, Triathlon (`define('<id>', [])`) |
 
-Platinum is a placeholder everywhere but in Advanced Counting and Pokémon Roll! (44).
+**Platinum and extra ones of their own**: Advanced Counting, Pokémon Roll! (44, and the 8 shinies), One More…, Blockzilla. Elsewhere platinum is a placeholder. All but Pokémon Roll!'s are ideas of Claude's that Patrick had built on January 1, 2027 ("just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there"): change them when he says so, and never a rule of a game for one. Each game's `NOTES.md` says how often a good player reaches them.
 
 The shelf a game stands on changes nothing here: a work in progress with achievements has its button, its notes and its gold box like any other (Patrick, December 31, 2026). Only the library's two goals leave it out.
 

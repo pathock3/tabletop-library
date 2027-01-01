@@ -29,6 +29,7 @@
       del: k => { try { const x = ls(); if (x) x.removeItem(P + k); } catch (e) { /* ignore */ } },
       json: k => { try { return JSON.parse(s.get(k) || 'null'); } catch (e) { return null; } },
       setJSON: (k, v) => s.set(k, JSON.stringify(v)),
+      keys: (from = '') => { const out = []; try { const x = ls(); for (let i = 0; x && i < x.length; i++) { const k = x.key(i); if (k.indexOf(P + from) === 0) out.push(k.slice(P.length)); } } catch (e) { /* none */ } return out; },          // (the names that start with this)
     };
     return s;
   }

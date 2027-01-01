@@ -26,7 +26,7 @@ Patrick's abstract area game for 2 to 4 players. Built December 27, 2026 from hi
 - "When the first difficulty level is called easy, and you have to replay it 3 times, that can make you feel dumb": the first one is there to be beaten. How often a newcomer wins: below.
 - Harder but not much longer, as he asked the same day: about 4, 9, 5, 16 and 8 turns each on levels 1 to 5, because a hex turn is four pieces. Rumbles is the longest.
 - Claude's: the names Nibbles and Blockzilla (the other three are the computers' of a custom game), what is said about each, their colours and the two new faces. Whoever plays in an opponent's colour meets it in the next one.
-- Beating Blockzilla is also the gold achievement. Until January 1, 2027 it was the best player there is; it is easier now (below), and whoever had the gold keeps it.
+- Each monster is a gold achievement (below). Until January 1, 2027 it was the best player there is; it is easier now (below), and whoever had the gold of before has all five.
 
 ## The five levels (Patrick, January 1, 2027; `spec/rivals.md`)
 
@@ -59,9 +59,21 @@ Whoever goes first wins as often as whoever goes second (two players, Basic squa
 - On an iPhone the name on the main menu stands lower, clear of ‹ Library, which lay over it.
 - On an iPhone on its side the names and the end stand beside the board, which has the whole height (above it they left the finished board less than an inch).
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **Biggest block in town**: beat Blockzilla, in the campaign or a custom game (until January 1, 2027, "on Hard": the same player). His words: "just beating the computer on hard difficulty one time". One computer on the top level at the table is enough, on any board, and a single game or a match. A win shared with it does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+Gold is the campaign, one for each monster, as in Torn Treasure. The last, **Biggest block in town**, also comes from Blockzilla beaten in a custom game (on any board, a single game or a match), and then counts for them all; a win shared with it does not count. Platinum and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+How often in one game on the Basic boards, for a good player (as strong as Rumbles), against Skilled; a much stronger one gets each of them more often than not:
+
+| | What | How often |
+|---|---|---|
+| All over town | win on Skilled or harder on Square and Hex, Basic and Advanced, over all games. Stompy, Rumbles and Blockzilla beaten in the campaign count; Basic Square takes a custom game (Chomper is Capable) | 8, 7, 4 and 3 in 10 |
+| One big happy block | win on Skilled or harder, all your pieces in one block | 1 in 5 |
+| Twice the town | win on Skilled or harder, your biggest block twice as big as theirs | 1 in 8 |
+| Crowded town | win against three at once, all on Skilled or harder, on any board | 1 in 4 |
+| Photo finish (extra) | the biggest blocks tie and the next ones decide, against anybody | 1 in 22: luck |
+
+The two blocks don't count on a Mini board, where they are easy. In `achievements.js`; how: `spec/achievements.md`.
 
 ## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
 

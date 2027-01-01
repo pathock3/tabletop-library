@@ -110,7 +110,7 @@ test('in a game: Achievements on the main menu, then a note for one reached in t
   const p = await page('blockzilla', {});
   try {
     const A = p.w.TL.achievements, tapped = e => e.dispatchEvent(new p.w.MouseEvent('click', { bubbles: true, cancelable: true }));
-    tapped([...p.d.querySelectorAll('.is-front .t-button')].find(b => b.textContent === 'Achievements')); assert.match(p.d.querySelector('.tla-page').textContent, /Blockzilla\s*Achievements.*Gold.*Biggest block in town.*Platinum.*Extras.*Coming later/s); assert.equal(p.d.querySelector('.tla-goal.new'), null); tapped(p.d.querySelector('.tla-page [data-a=ok]')); assert.equal(p.d.querySelector('.tla-page'), null);
+    tapped([...p.d.querySelectorAll('.is-front .t-button')].find(b => b.textContent === 'Achievements')); assert.match(p.d.querySelector('.tla-page').textContent, /Blockzilla\s*Achievements.*Gold.*Biggest block in town.*Platinum.*All over town.*0 of 4.*Extra.*Photo finish/s); assert.equal(p.d.querySelector('.tla-goal.new'), null); tapped(p.d.querySelector('.tla-page [data-a=ok]')); assert.equal(p.d.querySelector('.tla-page'), null);
     A.define('blockzilla', [goal('a', 'gold', () => true), goal('p', 'platinum', () => false)]);
     p.w.APP.newGame([{ kind: 'human', name: 'You' }, { kind: 'human', name: 'Two' }], {}); await later(300);          // (two people at one screen: it counts for this profile)
     for (let i = 0; i < 60 && !p.d.querySelector('.tl-note'); i++) { const s = p.w.APP.state, a = p.w.TL.active(p.w.GAME, s)[0]; p.w.APP.table.t.play(p.w.TL.legalMoves(p.w.GAME, s, a)[0], a); await later(100); }
@@ -127,6 +127,38 @@ const HARD = { kind: 'bot', level: 'hard' }, EASY = { kind: 'bot', level: 'easy'
 // the achievements reached by whoever sits in seat 0 at this end of a game
 const reached = (TL, id, state, more) => plain(TL.achievements.check(id, state, x([0], more)).map(r => r.goal.id));
 
+test('a collection over all games: different keys only, kept one by one so two devices add up, with how far along it is', () => {
+  const W = world(), { TL, box } = W, A = TL.achievements, set = [goal('a', 'gold', () => false), { id: 'c', tier: 'platinum', title: 'c', text: 'c', of: 3, each: (s, q) => (q.won ? s.k : null), had: store => store.json('old') || [] }];
+  A.define(G, set); const at = (k, winners = [0], seats = [0]) => plain(A.check(G, { k }, x(seats, { winners })).map(r => r.goal.id)), now = () => plain(A.list(G)[1]);
+  assert.deepEqual([now().has, now().of], [0, 3]); assert.deepEqual(at('red'), []); assert.deepEqual(at('red'), []); assert.deepEqual(at('blue', [1]), [], 'not his win'); assert.deepEqual(at('blue', [0], []), [], 'somebody who watches'); assert.equal(now().has, 1); assert.match(A.cards(A.list(G)), /1 of 3/); assert.equal(A.counts(G), false);
+  const dump = Object.fromEntries([...Array(box.localStorage.length).keys()].map(i => box.localStorage.key(i)).map(k => [k, box.localStorage.getItem(k)]));
+  const B = world(null, { 'tl2-one-more-medals:in:c:blue': '5', 'tl2-one-more-medals:in:c:green': '6' }); B.TL.achievements.define(G, set); assert.deepEqual(plain(B.TL.achievements.catchUp([G])), [], 'two of three'); for (const k in dump) B.box.localStorage.setItem(k, dump[k]); assert.deepEqual(plain(B.TL.achievements.catchUp([G]).map(r => r.goal.id)), ['c'], 'the other device had the third');
+  TL.store(G).setJSON('old', ['green', 'red']); assert.equal(now().has, 2, 'what was there before, once'); assert.deepEqual(at(['red', 'pink']), ['c'], 'several at once'); assert.doesNotMatch(A.cards(A.list(G)), / of 3/);
+  TL.saves.reset({ id: G, title: 'One More…' }, ['achievements']); assert.deepEqual([...TL.store(G).keys('medal')], []); TL.profiles.use(TL.profiles.add('Emily').id); assert.equal(now().has, 0);
+  assert.throws(() => A.define('x', [goal('c', 'gold', undefined, { of: 3 })]), /collection/);
+});
+
+test('ladder: one for each opponent, a later one counts for the earlier ones, and so does the last one beaten outside the campaign', () => {
+  const at = (saved, more) => { const { TL } = world(null, saved), A = TL.achievements; A.define(G, [...A.ladder([['x', 'X'], ['y', 'Y'], ['z', 'Z']], { last: { id: 'hard', title: 'Top', text: 'Beat Z.', when: (s, q) => q.over && A.beatHard(q) } }), goal('p', 'platinum', () => false)]); return more ? reached(TL, G, {}, more) : plain(A.before(G).map(r => r.goal.id)); };
+  const end = (beaten, them = EASY) => at({}, { over: true, winners: [0], players: [ME, them], progress: beaten && { beaten } });
+  assert.deepEqual(end(['x']), ['beat-x']); assert.deepEqual(end(['y']), ['beat-x', 'beat-y']); assert.deepEqual(end(null), []); assert.deepEqual(end(null, HARD), ['beat-x', 'beat-y', 'hard']); assert.deepEqual(end([], HARD), ['beat-x', 'beat-y', 'hard']);
+  assert.deepEqual(at({ 'tl2-one-more-campaign': '{"beaten":["x","y"]}' }), ['beat-x', 'beat-y']); assert.deepEqual(at({ 'tl2-one-more-medal:hard': '7' }), ['beat-x', 'beat-y'], 'who had the gold of before has them all');
+});
+
+test('the notes of a game: in its save, so Undo and a reload have them as they were; a game from before there were notes says so', { skip }, async () => {
+  const notes = w => w.TL.achievements.define('blockzilla', [goal('a', 'gold', (s, q) => q.memo.n >= 3 && !q.memo.late), goal('p', 'platinum', () => false)], { watch: (m, s, was, q) => { m.n = (m.n || 0) + 1; m.by = (m.by || []).concat(q.seat + q.move + (was.more - s.more === 1)); } });
+  const p = await page('blockzilla', {}); let saved;
+  try {
+    notes(p.w); p.w.APP.newGame([{ kind: 'human', name: 'You' }, { kind: 'human', name: 'Two' }], {}); await later(300);
+    const go = async w => { const s = w.APP.state, a = w.TL.active(w.GAME, s)[0]; w.APP.table.t.play(w.TL.legalMoves(w.GAME, s, a)[0], a); await later(60); }, memo = w => plain(w.APP.save.memo);
+    await go(p.w); await go(p.w); assert.equal(memo(p.w).n, 2); assert.match(memo(p.w).by[0], /^[01]place/); p.w.TL.table.undo(); await later(60); assert.equal(memo(p.w).n, 1, 'Undo takes its note back'); assert.equal(p.w.TL.achievements.any('blockzilla'), false);
+    await go(p.w); await go(p.w); assert.equal(memo(p.w).n, 3); assert.equal(p.w.TL.achievements.any('blockzilla'), true); saved = p.all(); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+  for (const k of Object.keys(saved)) if (/blockzilla-game$/.test(k)) { const o = JSON.parse(saved[k]); assert.equal(o.memo.n, 3); delete o.memo; saved[k] = JSON.stringify(o); } for (const k of Object.keys(saved)) if (/medal/.test(k)) delete saved[k];
+  const q = await page('blockzilla', saved);
+  try { notes(q.w); const b = [...q.d.querySelectorAll('button, .t-button')].find(e => /Continue/.test(e.textContent)); b.dispatchEvent(new q.w.MouseEvent('click', { bubbles: true, cancelable: true })); await later(400); for (let i = 0; i < 4; i++) { const s = q.w.APP.state, a = q.w.TL.active(q.w.GAME, s)[0]; q.w.APP.table.t.play(q.w.TL.legalMoves(q.w.GAME, s, a)[0], a); await later(60); } assert.equal(q.w.APP.save.memo.late, true); assert.equal(q.w.APP.save.memo.n, 4); assert.equal(q.w.TL.achievements.any('blockzilla'), false); } finally { q.close(); }
+});
+
 test('beatHard: you won, a Hard computer played, and none of them shares the win', () => {
   const { TL } = world(), b = TL.achievements.beatHard, at = (winners, players, seat = 0) => b({ seat, winners, players });
   assert.equal(at([0], [ME, HARD]), true); assert.equal(at([0], [ME, EASY, HARD]), true); assert.equal(at([1], [ME, ME, HARD], 1), true, 'the second person at this screen');
@@ -142,7 +174,7 @@ test('a win on a harder level counts for every easier one, and the words say so,
 });
 
 test('one win against Hard is gold: the games whose end is the engine\'s', () => {
-  for (const id of ['blockzilla', 'flip-wizard', 'gladiators', 'mountaineering', 'omg-babies', 'one-more', 'treasures-of-time', 'zombie-force-2']) {
+  for (const id of ['flip-wizard', 'gladiators', 'mountaineering', 'omg-babies', 'treasures-of-time', 'zombie-force-2']) {
     const end = (winners, them, over = true) => { const { TL } = world(id); return [reached(TL, id, {}, { over, winners, players: [ME, them] }), TL.achievements.tier(id)]; };
     assert.deepEqual(end([0], HARD), [['hard'], 'gold'], id); for (const no of [end([0], EASY), end([1], HARD), end([], HARD, false)]) assert.deepEqual(no, [[], ''], id);
   }
@@ -319,7 +351,7 @@ test('the library\'s page: gold boxes and one note when it opens, for a profile 
     w.dispatchEvent(new w.Event('storage')); w.localStorage.setItem('tl2-fossil-frenzy-campaign', JSON.stringify({ beaten: ['beginner', 'novice', 'normal'] })); w.dispatchEvent(new w.Event('storage')); assert.equal(w.document.querySelector('.tlg-new'), null, 'a game in another tab tells it itself'); w.TLShelf.again(); assert.match(w.document.querySelector('.tlg-new').textContent, /Beat Rosa/);
     // new content took the gold of two boxes and the platinum of one: one note, beside the other, and once
     const had = { 'tl2-blockzilla-medals:had-gold': '["old"]', 'tl2-stackjack-medals:had-gold': '["old"]', 'tl2-memorize-pi-medals:had-platinum': '["old"]', 'tl2-memorize-pi-medals:had-gold': '["old"]' }, gone = v => [...v.document.querySelectorAll('.tlg-new.gone')].map(n => n.textContent);
-    w = open(Object.assign(saves(), had)); assert.equal(w.document.querySelectorAll('.tlg-new').length, 2); assert.equal(gone(w).length, 1); assert.match(gone(w)[0], /New content in 3 games.*no longer have gold in Blockzilla and Stackjack, or platinum in Memorize Pi\. 3 new achievements to earn\./); assert.doesNotMatch(box(w, 'blockzilla'), /gold/); w.document.querySelector('.tlg-new.gone').click(); assert.ok(w.document.querySelector('.tla-page .new:not(.on)'), 'at what is left to earn'); assert.equal(w.document.querySelectorAll('.tlg-game.new').length, 3); w.TLShelfGoals.close();
+    w = open(Object.assign(saves(), had)); assert.equal(w.document.querySelectorAll('.tlg-new').length, 2); assert.equal(gone(w).length, 1); assert.match(gone(w)[0], /New content in 3 games.*no longer have gold in Blockzilla and Stackjack, or platinum in Memorize Pi\. \d+ new achievements to earn\./); assert.doesNotMatch(box(w, 'blockzilla'), /gold/); w.document.querySelector('.tlg-new.gone').click(); assert.ok(w.document.querySelector('.tla-page .new:not(.on)'), 'at what is left to earn'); assert.equal(w.document.querySelectorAll('.tlg-game.new').length, 3); w.TLShelfGoals.close();
     const heard = has(w); w = open(heard); assert.deepEqual(gone(w), [], 'the next time nothing');
     // with Sync saves on it waits for the first answer (here: none, no internet after all)
     online = true; w = open(Object.assign({ 'tl-sync': JSON.stringify({ code: 'x'.repeat(24), seq: 0, h: {}, dirty: {}, skip: [] }) }, had)); assert.deepEqual(gone(w), []); await w.TLSync.sync(); assert.equal(gone(w).length, 1); online = false;

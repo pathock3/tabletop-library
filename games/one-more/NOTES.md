@@ -99,6 +99,18 @@ Its world: glass in an empty cave, with an echo. Each gem of a run rings higher,
 
 - **Play online** (Patrick, December 27, 2026) is under Custom game: two players, each on their own device.
 
-## Achievements (Patrick, December 31, 2026)
+## Achievements (January 1, 2027)
 
-One gold, **Nerves of steel**: beat The Dragon, in the campaign or a custom game (until January 1, 2027, "on Hard": the same player). His words: "just beating the computer on hard difficulty one time". A win shared with it does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+Gold is the campaign, one for each opponent, as in Torn Treasure (Patrick, December 31, 2026: "it's more fun if you can get multiple achievements along the way"). The last, **Nerves of steel**, also comes from The Dragon beaten in a custom game, and then counts for them all; a win shared with it does not count. Platinum and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+
+How often in one game, for a good player (three turns in four played right) and for a perfect one:
+
+| | What | How often |
+|---|---|---|
+| One more… one more… | bank 10 gems in a turn | 1 in 10, 1 in 7 |
+| The hoard is yours | The Dragon twice in a row, by the record kept of every rival | 1 in 6, 1 in 4 |
+| Out of the dark | win on Skilled or harder after being 5 behind | 1 in 10, 1 in 8 |
+| I know your type | a Cautious, a Balanced and an Aggressive rival on Skilled or harder, over all games (The Dragon has no style) | each more than half the time |
+| Quiet cave (extra) | win on Skilled or harder with no BOOM of your own | 1 in 60, 1 in 50: luck |
+
+In `achievements.js` (its `watch` remembers each player's best bank, how far behind they have been and their BOOMs); how: `spec/achievements.md`.

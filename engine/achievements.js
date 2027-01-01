@@ -26,6 +26,16 @@
      With several people at this screen it is asked for each of them: whoever reaches it, the profile playing gets it (Patrick, December 31, 2026)
      A goal that counts over all games (so many Pokémon caught, a best time) has only `before`, no `when`: what the device keeps is then asked after every move too, and when the game writes something down.
      soon   cannot be reached yet: listed, never asked
+     A collection over all games (so many different cards played, a win on every board) has `of` and `each` instead of `when`: each: (state, x) => a key, or a list of them, for
+            what was done just now (or nothing); it is reached with `of` different keys, and the list says how far along it is ("3 of 7"). Every key is an entry of its own,
+            medals:in:<goal>:<key>, so two devices add up. had: (store) => keys that what the device keeps shows were there before (optional). Keys are like ids: never changed
+   What a goal has to know about the game so far and the state does not say (never went BOOM, was five behind) is not put in the state, which is the rules' own. The game's list takes notes:
+     define(id, goals, { watch: (memo, s, was, x) => { … } })
+            called after every move of anybody, before the goals are asked: memo is a plain object of this game's own, {} at the start, which watch writes in and every `when` and `each` gets as
+            x.memo; s the state now, was before the move; x: { move, args, seat: who made it, players, options, level }. Keep it by seat: several people may play here. It is kept with the save, so
+            Undo, Continue and online play have it, and no recorded game changes. memo.late: this game was begun before there were notes, so a goal with "never" in it must not trust them
+     ladder(levels, o)   the goals "beat this opponent of the campaign", one for each, where a later one counts for every earlier one. levels: [[the level's id, the name], …] in order.
+            o.last: { id, title, text, when }: the last one is this goal instead, which can be reached in a game outside the campaign too, and then counts for them all
 
    Kept (store.js; per profile, synced): one entry for each, medal:<id> = when, so two devices never undo each other's. It is never taken away.
    A box's colour is not kept but worked out from the goals as they stand now: a game that gets another gold one loses its gold box until that is
@@ -67,24 +77,42 @@
     { id: 'soon-gold', tier: 'gold', title: 'Beat the game', text: 'For beating the game.', soon: true },
     { id: 'soon-platinum', tier: 'platinum', title: 'Extras', text: 'For going beyond beating the game.', soon: true },
   ];
-  const LATER = PLACEHOLDERS[1], sets = {};
+  const LATER = PLACEHOLDERS[1], sets = {}, watches = {};
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  function define(id, goals) {
+  function define(id, goals, o) {
     const seen = new Set();
     for (const g of goals) {
       if (!/^[a-z0-9-]+$/.test(g.id || '') || seen.has(g.id)) throw new Error(id + ': achievement id ' + g.id);
       if (!KINDS.includes(g.tier)) throw new Error(id + ' ' + g.id + ': tier is gold or platinum, or extra');
       if (!g.title || !g.text) throw new Error(id + ' ' + g.id + ': a title and a text');
-      if (!g.soon && typeof (g.when || g.before) !== 'function') throw new Error(id + ' ' + g.id + ': when, or soon: true');          // (or only before)
+      if (g.of !== undefined && !(g.of > 1 && typeof g.each === 'function' && !g.when && !g.before)) throw new Error(id + ' ' + g.id + ': a collection has of (2 or more) and each, no when or before');
+      if (!g.soon && !g.of && typeof (g.when || g.before) !== 'function') throw new Error(id + ' ' + g.id + ': when, or soon: true');          // (or only before)
       seen.add(g.id);
     }
     if (goals.length) for (const tier of TIERS) if (!goals.some(g => g.tier === tier)) throw new Error(id + ': no ' + tier + ' achievement');
-    sets[id] = goals;
+    sets[id] = goals; watches[id] = (o && o.watch) || null;
   }
   const goalsOf = id => sets[id] || PLACEHOLDERS, none = id => !goalsOf(id).length;
   const when = (id, name) => +TL.store(id).get(name) || 0;
-  const list = id => goalsOf(id).map(g => ({ id: g.id, tier: g.tier, title: g.title, text: g.text, soon: !!g.soon, got: when(id, 'medal:' + g.id) }));
+  // a collection: what is in it so far
+  const IN = g => 'medals:in:' + g.id + ':';
+  const keysOf = (store, g) => { let was = []; try { was = (g.had && g.had(store)) || []; } catch (e) { /* as if there were none */ } return [...new Set(store.keys(IN(g)).map(k => k.slice(IN(g).length)).concat(was.map(String)))]; };
+  const put = (store, g, keys) => { for (const k of [].concat(keys === undefined || keys === null || keys === false ? [] : keys)) { const at = IN(g) + k; if (!store.get(at)) store.set(at, Date.now()); } };
+  // the notes of the game on the table
+  const watching = id => !!watches[id];
+  function watch(id, memo, s, was, x) { try { watches[id](memo, s, was, x); } catch (e) { if (root.console) console.error(id + ' watch', e); } return memo; }          // (notes never stop a game)
+  function ladder(levels, o = {}) {
+    const last = o.last, ends = (s, x) => !!last && !!last.when && !!last.when(s, x);
+    return levels.map(([level, name], i) => {
+      const from = levels.slice(i).map(l => l[0]);
+      return Object.assign({ id: 'beat-' + level, tier: 'gold', title: 'Beat ' + name, text: `Win level ${i + 1} of the Campaign.` }, last && i === levels.length - 1 ? { id: last.id, title: last.title, text: last.text, end: true } : {}, {
+        when: (s, x) => (x.over && !!x.progress && from.some(l => x.progress.beaten.includes(l))) || ends(s, x),
+        before: store => from.some(l => ((store.json('campaign') || {}).beaten || []).includes(l)) || (!!last && +store.get('medal:' + last.id) > 0),
+      });
+    });
+  }
+  const list = id => goalsOf(id).map(g => Object.assign({ id: g.id, tier: g.tier, title: g.title, text: g.text, soon: !!g.soon, got: when(id, 'medal:' + g.id) }, g.of ? { of: g.of, has: Math.min(g.of, keysOf(TL.store(id), g).length) } : {}));
   const count = (id, tier) => { const l = list(id).filter(g => g.tier === tier); return { got: l.filter(g => g.got).length, all: l.length }; };
   const has = (id, tier) => { const c = count(id, tier); return c.all > 0 && c.got === c.all; };          // (every goal of the tier there is today)
   const tierOf = id => (!has(id, 'gold') ? '' : has(id, 'platinum') ? 'platinum' : 'gold');
@@ -99,8 +127,8 @@
   function before(id, store) {
     const out = [], s = store || TL.store(id);
     for (const g of goalsOf(id)) {
-      if (g.soon || !g.before || when(id, 'medal:' + g.id)) continue;
-      let hit = false; try { hit = !!g.before(s); } catch (e) { if (root.console) console.error(id + ' ' + g.id, e); }
+      if (g.soon || !(g.before || g.of) || when(id, 'medal:' + g.id)) continue;
+      let hit = false; try { hit = g.of ? keysOf(s, g).length >= g.of : !!g.before(s); } catch (e) { if (root.console) console.error(id + ' ' + g.id, e); }
       if (hit) { const r = earn(id, g.id); if (r) out.push(r); }
     }
     return out;
@@ -146,12 +174,13 @@
     const out = [], store = TL.store(id);
     for (const g of goalsOf(id)) {
       if (g.soon || when(id, 'medal:' + g.id)) continue;
-      let hit = false; try { hit = !g.when ? !!(x.seats || []).length && !!g.before(store) : (x.seats || []).some(seat => !!g.when(state, Object.assign({}, x, { seat, won: (x.winners || []).includes(seat) }))); } catch (e) { if (root.console) console.error(id + ' ' + g.id, e); }          // (a goal never stops a game)
+      if (g.of) { try { for (const seat of x.seats || []) put(store, g, g.each(state, Object.assign({}, x, { memo: x.memo || {}, seat, won: (x.winners || []).includes(seat) }))); } catch (e) { if (root.console) console.error(id + ' ' + g.id, e); } }
+      let hit = false; try { hit = g.of ? !!(x.seats || []).length && keysOf(store, g).length >= g.of : !g.when ? !!(x.seats || []).length && !!g.before(store) : (x.seats || []).some(seat => !!g.when(state, Object.assign({}, x, { memo: x.memo || {}, seat, won: (x.winners || []).includes(seat) }))); } catch (e) { if (root.console) console.error(id + ' ' + g.id, e); }          // (a goal never stops a game)
       if (hit) { const r = earn(id, g.id, x.now); if (r) out.push(r); }
     }
     return out;
   }
-  const counts = id => goalsOf(id).some(g => !g.soon && !g.when);          // (has goals with only a `before`: app.js)
+  const counts = id => goalsOf(id).some(g => !g.soon && !g.when && !g.of);          // (has goals with only a `before`: app.js)
   const any = id => goalsOf(id).some(g => when(id, 'medal:' + g.id));
 
   // ---- the two goals over every game ----
@@ -185,7 +214,7 @@
 @media (max-width: 560px) { .tla-top .two h2 { order: 3; flex: 1 0 100%; } .tla-top .two { justify-content: space-between; } }
 @media (max-height: 480px) { .tla-top h2 { font-size: 22px; } .tla-top h2 small { display: inline; margin-left: 10px; } .tla-top button { min-height: 44px; } .tla-top > div { padding-bottom: 6px; padding-top: max(6px, env(safe-area-inset-top)); } }
 @media (prefers-reduced-motion: reduce) { .tla-goal.new { animation: none; } }`;
-  const card = g => `<div class="tla-goal ${g.tier}${g.got ? ' on' : ''}" data-goal="${g.id}">${medal(g.tier, g.got)}<div><b>${esc(g.title)}</b><small>${esc(g.text)}</small>${g.soon ? '<em>Coming later</em>' : ''}</div></div>`;
+  const card = g => `<div class="tla-goal ${g.tier}${g.got ? ' on' : ''}" data-goal="${g.id}">${medal(g.tier, g.got)}<div><b>${esc(g.title)}</b><small>${esc(g.text)}</small>${g.soon ? '<em>Coming later</em>' : g.of && !g.got ? `<em>${g.has} of ${g.of}</em>` : ''}</div></div>`;
   const cards = goals => KINDS.map(tier => { const l = goals.filter(g => g.tier === tier); return !l.length ? '' : `<h3 class="tla-tier">${NAMES[tier]}<span>${l.filter(g => g.got).length} / ${l.length}</span></h3>${tier === 'extra' ? '<p class="tla-more">Just for fun: the gold and platinum boxes don\u2019t need these.</p>' : ''}<div class="tla-list">${l.map(card).join('')}</div>`; }).join('');
   const page = (id, o = {}) => `<div class="tla-page" tabindex="-1" role="dialog" aria-modal="true" aria-label="${esc(o.title || id)}, achievements"><style>${css}</style><div class="tla-top"><div${o.done ? ' class="two"' : ''}><button type="button" data-a="ok"><span aria-hidden="true">\u2039 </span>${esc(o.back || 'Back')}</button><h2>${esc(o.title || id)}<small>Achievements</small></h2>${o.done ? `<button type="button" class="go" data-a="done">${esc(o.done)}</button>` : ''}</div></div><div class="tla-all">${cards(list(id))}</div></div>`;
   function mark(el, ids) {
@@ -193,5 +222,5 @@
     const top = (el.querySelector('.tla-top') || {}).offsetHeight || 0; el.scrollTop = Math.max(0, one.offsetTop - top - Math.max(0, (el.clientHeight - top - one.offsetHeight) / 2));          // (in the middle of what is free under the heading)
   }
 
-  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, LATER, library, medal, cards, page, mark, css, TIERS, KINDS, NAMES };
+  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, ladder, watching, watch, LATER, library, medal, cards, page, mark, css, TIERS, KINDS, NAMES };
 })(typeof window !== 'undefined' ? window : globalThis);

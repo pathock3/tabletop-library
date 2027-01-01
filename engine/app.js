@@ -241,8 +241,10 @@
       during();
       if (!medals || !state) return; const seats = mineSeats(); if (!seats.length) return;
       const over = G.isOver(state), r = (over && G.result(state)) || {};
-      medals.add(TL.achievements.check(G.id, state, { seats, over, result: r, winners: [].concat(r.winner !== undefined ? r.winner : r.winners || []), level: save.opts && save.opts.level, options: (save.opts && save.opts.options) || {}, players: players(), progress: C ? C.data : null }));
+      medals.add(TL.achievements.check(G.id, state, { seats, over, result: r, winners: [].concat(r.winner !== undefined ? r.winner : r.winners || []), level: save.opts && save.opts.level, options: (save.opts && save.opts.options) || {}, players: players(), progress: C ? C.data : null, memo: save.memo }));
     }
+    // the notes a game's achievements take of the game so far (achievements.js, watch): in the save, so Undo and online play have them as they were
+    function noted(before, mv, seat) { if (medals && TL.achievements.watching(G.id)) save.memo = TL.achievements.watch(G.id, save.memo || { late: true }, state, before, { move: mv.move, args: mv.args || {}, seat, level: save.opts && save.opts.level, options: (save.opts && save.opts.options) || {}, players: players() }); }
     // what counts over all games (a goal with only a `before`) is often written down by the table after the move, once its film is over: asked again then
     let asking = false; const counts = !!medals && TL.achievements.counts(G.id);
     if (counts && TL.watchStorage) TL.watchStorage(k => { if (asking || k.indexOf(store.prefix) !== 0) return; asking = true; setTimeout(() => { asking = false; if (state && screen === 'table') goals(); }, 50); });
@@ -281,7 +283,7 @@
     }
     function commit(r, mv, seat) {
       const before = state;
-      state = r.state; save.seen = humans().includes(seat) ? seat : save.seen;
+      state = r.state; save.seen = humans().includes(seat) ? seat : save.seen; noted(before, mv, seat);
       if (save.steps) { save.steps.push({ seat, move: TL.recordMove(mv) }); save.log.push(logLine(mv, seat, before, state, r.out)); }
       heard(before, mv, seat);
       if (G.fxFor) { const f = G.fxFor(before, state, mv, seat); if (f && (!Array.isArray(f) || f.length)) setTimeout(() => { if (panes.length) panes.forEach(p => p.table.fx(f)); else table.fx(f); }, 0); }
@@ -382,10 +384,10 @@
         const mv = TL.bots.choose(G, state, first, players()[first].level, rng); if (!mv) break;
         if (table.pauseBefore && table.pauseBefore(mv, first)) { held = { seat: first, mv, state }; break; }          // (as far as the screen lets it go)
         const r = TL.apply(G, state, first, mv); if (!r.ok) break;
-        const before = state; state = r.state;
+        const before = state; state = r.state; noted(before, mv, first);
         if (save.steps) { save.steps.push({ seat: first, move: TL.recordMove(mv) }); save.log.push(logLine(mv, first, before, state, r.out)); }
       }
-      write(true); after();
+      write(true); after(); goals();
     }
     // ---- time ----
     let clock = null, lastT = 0;
@@ -446,7 +448,7 @@
       if (extra.level) opts.level = extra.level;
       const split = !!extra.split && list.filter(p => p.kind === 'human').length >= 2;
       if (C) opts.progress = JSON.parse(JSON.stringify(C.data));
-      save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null, seed, opts, steps: [], log: [], split, build };
+      save = { app: 1, version: G.version, game: G.id + '-' + Date.now().toString(36) + '-' + seed.toString(36), players: list, seen: undefined, state: null, seed, opts, steps: [], log: [], split, build, memo: {} };
       state = TL.newGame(G, Object.assign({ seats: list.length, seed }, opts));
       // a game that names its seats only once it is dealt (Kingslayer's houses) names its computer players after them (G.seatNames)
       if (G.seatNames) { try { const nm = G.seatNames(state) || []; save.players = list.map((p, i) => (p.kind === 'bot' && nm[i] ? Object.assign({}, p, { name: String(nm[i]) }) : p)); } catch (e) { /* the names given stand */ } }
