@@ -163,7 +163,7 @@ const GAME_DATA = {
     "Every other round, you may add 2 to any one die (max 6)": "Every other round (never two rounds in a row), you may add 2 to any one of your team's dice before moves happen. A die can't go above 6.",
     "Neighbors' grass attacks deal +2": "When an ally directly beside this card makes a grass attack, that attack deals +2 to each target.",
     "Neighbors' attacks deal +1": "When an ally directly beside this card attacks, that attack deals +1 to each target.",
-    "Takes no damage from cards level 30 or higher": "Attacks from enemy cards of level 30 or higher deal no damage to this card. Their statuses still apply.",
+    "While it has allies, takes no damage from cards level 30 or higher": "While at least one ally is in play, attacks from enemy cards of level 30 or higher deal no damage to this card. Their statuses still apply. Once it is the last one left, any card can damage it.",
     "May add 1 to its own die, but not two rounds in a row (a 6 becomes a 1)": "Before moves happen, you may add 1 to this card's own die. You can't do it two rounds in a row. A 6 becomes a 1.",
     "Its fighting attacks also deal 1 to each neighboring ally": "Whenever this card makes a fighting attack, each ally directly beside it also takes 1 damage.",
     "You may reroll any 2 for free (it doesn't use up a reroll)": "Whenever one of your team's dice shows a 2, you may reroll that die for free. It doesn't use up a reroll.",
@@ -269,7 +269,7 @@ const GAME_DATA = {
     ["^Neighbors' moves reach one extra column to the (left|right)$", { t: 'aura', n: 1, kind: 'any', range: 1, side: '$1' }],
     ['^Allies within 2 columns deal \\+1 with attacks$', { t: 'aura', n: 1, kind: 'a', range: 2 }],
     ['^Allies within 2 columns deal \\+1 with (\\w+) attacks$', { t: 'aura', n: 1, kind: 'a', el: '$1', range: 2 }],
-    ['^Takes no damage from cards level (\\d+) or higher$', { t: 'nullLevels', min: '$1' }],
+    ['^While it has allies, takes no damage from cards level (\\d+) or higher$', { t: 'nullLevels', min: '$1' }],
     ['^May add 1 to its own die, but not two rounds in a row \\(a 6 becomes a 1\\)$', { t: 'incDie', every: 2 }],
     ['^Each round, may add 1 to its own die \\(a 6 becomes a 1\\)$', { t: 'incDie', every: 1 }],
     ['^Its fighting attacks also deal 1 to each neighboring ally$', { t: 'splash', n: 1 }],
@@ -378,7 +378,7 @@ Diglett|50|Ground|Grass|1|2 Mt. Moon|2|Attack||3p, dodge|2p, dodge|1p, dodge|||r
 Dugtrio|51|Ground|Grass|3|2 Mt. Moon|5|Attack||2p <^>, dodge|2p, dodge|1p, dodge|1a, dodge||recoil 1||ground,ground,ground,ground,,||6–3 Dig · 1 recoil
 Meowth|52|Normal|Fighting|2|4 S.S. Anne|3|Support|Neighbors' attacks deal +1|2a, dodge|2a|1a|||recoil 1||,,,,,||6–5 Fury Swipes · 4 Scratch · 1 recoil
 Persian|53|Normal|Fighting|3|4 S.S. Anne|4|Attack|Neighbors' attacks deal +1|3a, dodge|3a|2a|1a||recoil 1||,,,,,|Giovanni|6–5 Slash · 4–3 Scratch · 1 recoil
-Psyduck|54|Water|Electric|2|4 S.S. Anne|3|Attack|Takes no damage from cards level 30 or higher|3a <^>, charge|2a|1a||recoil 1|recoil 2||psychic,,,,,||6 headache burst · 5–4 Scratch · 2–1 recoil
+Psyduck|54|Water|Electric|2|4 S.S. Anne|3|Attack|While it has allies, takes no damage from cards level 30 or higher|3a <^>, charge|2a|1a||recoil 1|recoil 2||psychic,,,,,||6 headache burst · 5–4 Scratch · 2–1 recoil
 Golduck|55|Water|Electric|3|7 Seafoam Islands|5|Heal|May add 1 to its own die, but not two rounds in a row (a 6 becomes a 1)|4a, charge|4a|2h < or v or >|1h < or v or >||recoil 1||water,water,water,water,,||6–5 Hydro Pump · 4–3 Aqua Ring · 1 recoil
 Mankey|56|Fighting|Psychic|1|2 Mt. Moon|2|Weak|Its fighting attacks also deal 1 to each neighboring ally|4a, recoil 1|2a, charge|2a|1a|recoil 1|recoil 2||,fighting,fighting,,,||6 Thrash · 5–4 Karate Chop · 3 Scratch · 2–1 recoil
 Primeape|57|Fighting|Psychic|3|8 Cinnabar Island|5|Attack, support|Its fighting attacks also deal 1 to each neighboring ally|6a, recoil 1|3a, charge|3a|2a|recoil 1|recoil 2||,fighting,fighting,,,||6 Thrash · 5–4 Karate Chop · 3 Scratch · 2–1 recoil
@@ -453,7 +453,7 @@ Electabuzz|125|Electric|Ground|5|3 Power Plant|8|Attack|Has 3 block against each
 Magmar|126|Fire|Water|5|8 Cinnabar Island|8|Attack|Fire attacks heal it instead of hurting it|4a <^ or ^>|3a <^ or ^>|2a <^ or ^>|2a||recoil 1||fire,fire,fire,fire,,||6–4 Fire Blast · 3 Fire Punch · 1 recoil
 Pinsir|127|Grass|Fire|5|6 Safari Zone|8|Attack|While below 4 health, its attacks deal +2|8p|6p|5p|||recoil 2||,,,,,|Bug|6–4 Guillotine · 1 recoil 2
 Tauros|128|Normal|Psychic|3|6 Safari Zone|6|Attack|If its attack hits, it is stunned next round|2a <^ or ^>|2a <^ or ^>|2a <^ or ^>|2a <^ or ^>|2a <^ or ^>|recoil 1||,,,,,||6–2 Rampage · 1 recoil
-Magikarp|129|Water|Electric|1|2 Mt. Moon|1|Support|While it has allies, has 9 block against attacks from the card opposite|recoil 1|||||1a||,,,,,||Inverted: 1 Splash
+Magikarp|129|Water|Electric|1|2 Mt. Moon|1|Support|While it has allies, has 9 block against attacks from the card opposite|recoil 1|||1a|1a|1a||,,,,,||Inverted: 3–1 Splash
 Gyarados|130.5|Water|Electric|5|7 Seafoam Islands|9|Attack|Once per battle, may swap places with any ally|recoil 2|recoil 1|2p|3p|2a <^>|3a <^>||,,dragon,dragon,,||Inverted: 1–2 Hyper Beam · 3–4 Dragon Rage · 5–6 recoil
 Lapras|131|Water|Electric|5|8 Cinnabar Island|8|Balanced|Fire types on both teams get no elemental bonuses|3a <^ or ^>, freeze|3a <^ or ^>|3c < or v or >|2c < or v or >||||ice,ice,water,water,,|Ice move|6–5 Ice Beam · 4–3 shields allies
 Ditto|132|Normal|Fighting|4|8 Cinnabar Island|5|Variable|At the start of each battle, choose any card in play. It gains that card's moves and ability but keeps its own health||||||recoil 1||,,,,,||Copies a card (ability)

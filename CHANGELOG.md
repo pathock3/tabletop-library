@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll!: Psyduck and Magikarp (Patrick, Jan 1).** Psyduck takes no damage from level 30 or higher only while it has allies: the last one left can be damaged by anyone. Magikarp deals 1 damage on a 1, 2 or 3, no longer only on a 1.
 - **Pokémon Roll!: a tidier victory page (Patrick, Jan 1).** The speech bubble holds only what the trainer says. Under it is one list: your turns and time, how many wild Pokémon you can face now, and where their team can be found.
 - **Pokémon Roll!: no more shield on Metapod and six other cards (Patrick, Jan 1).** It pushed the level out of its place. They still block: their ability says so.
 - **Every game: a tap skips the animation (Patrick, Jan 1).** Cards, dice, pieces and screens that are still moving are there at once. While a computer player thinks, tap an empty spot and it makes its next move. Results you need to read still wait, and so does a race by the clock.

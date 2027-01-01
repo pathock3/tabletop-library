@@ -919,7 +919,7 @@ const Engine = (() => {
     if (T.dodging && !T.dodgeSpent) { T.dodgeSpent = true; ev(b, { t: 'dodge', u: T.uid }); return; }          // the first attack against a card that used dodge misses completely (pierce too), and triggers nothing
     const ta = tags(T), at = has(A, 'ancestor') ? lc(CARDS[T.id].weak) : atkEl(b, A);
     if (off !== 0 && ta.some(g => g.t === 'onlyOpp')) { ev(b, { t: 'immune', u: T.uid }); abil(b, T, 'onlyOpp', { by: A.uid }); return; }
-    if (ta.some(g => g.t === 'nullLevels' && R.levelLabels[CARDS[A.id].level - 1] >= +g.min)) { ev(b, { t: 'immune', u: T.uid }); abil(b, T, 'nullLevels', { by: A.uid }); (opt.sts || []).forEach(st => applyStatus(b, A, T, st)); return; }          // no damage, but a status still takes
+    if (living(b, T.side).length > 1 && ta.some(g => g.t === 'nullLevels' && R.levelLabels[CARDS[A.id].level - 1] >= +g.min)) { ev(b, { t: 'immune', u: T.uid }); abil(b, T, 'nullLevels', { by: A.uid }); (opt.sts || []).forEach(st => applyStatus(b, A, T, st)); return; }          // no damage while it has allies, but a status still takes
     const ab = ta.find(g => g.t === 'absorb' && g.el === at); if (ab) { abil(b, T, 'absorb', { el: at, n: healUnit(b, T, n, T), by: A.uid }); return; }
     if (has(A, 'distFall') && off) { const less = Math.min(n, Math.abs(off)); n -= less; if (less) abil(b, A, 'distFall', { n: less, to: T.uid }); }
     if (n <= 0) return;
