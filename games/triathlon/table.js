@@ -28,14 +28,12 @@ const TriathlonTable = (() => {
       <path d="M0 512Q400 488 800 512V620H0Z" fill="#d8374a"/><g fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="4"><path d="M0 548Q400 524 800 548M0 590Q400 566 800 590"/></g></svg>`;
 
   // ---------------- a card: its name and tier, how far it goes on each leg, what it does ----------------
-  // the three distances on one line, 3/5/2, in the order of the race (Patrick, January 1, 2027: "structured as 1/2/3. Horizontal is easier to parse")
-  const line = (t, dist, leg) => L.map((l, i) => t.box([t.token(String(dist[i]), 'n'), t.text(l.name, 'small')], { look: i === leg ? 'on' : '', style: { '--c': l.color } }));
   function card(t, uid, o = {}) {
     const c = E.card(uid), leg = o.leg, words = c.dist.every(d => !d);          // (a card that is 0 for everything doesn't print the zeros: Patrick, January 1, 2027)
     return t.card({
       band: [t.token(`**${c.name}**`), t.token(c.speed ? 'Speed' : 'Tier ' + c.tier, 'small')],
       big: leg === undefined || words && !o.worth ? null : [t.token(String(o.worth), 'n'), t.token(L[leg].name, 'small')],
-      legs: words ? null : line(t, c.dist, leg),
+      legs: words ? null : L.map((l, i) => t.box([t.text(l.name, 'small'), t.token(String(c.dist[i]), 'n')], { look: i === leg ? 'on' : '', style: { '--c': l.color } })),
       txt: c.text || '',
     }, Object.assign({ key: 'card-' + uid, label: c.name }, o.act, { look: cls('t' + (c.speed ? 's' : c.tier), leg === undefined ? 'plain' : 'worth', words ? 'words' : '', o.look), style: leg === undefined ? {} : { '--leg': L[leg].color } }));
   }
@@ -114,13 +112,13 @@ const TriathlonTable = (() => {
     return t.screen([bar(t, 'Lay out the race', raceNo(g)),
       t.box(!my ? g.players[g.turn].name + ' is laying out the race' : swapping ? 'Tap the card to replace' : ['Tap a card for the ', legName(t, order.length)], 'say'),
       t.grid(L.map((l, k) => t.box([t.token(l.name, 'n'), t.token(order[k] === undefined ? '?' : String(mult(order[k]) * R.base[k]), 'big'), t.token(order[k] === undefined ? '' : called(order[k]), 'small')], 'slot g' + k)), 'slots'),
-      t.grid(o.cards.map((_, k) => t.card({ band: [t.token(`**${called(k)}**`)], legs: line(t, R.base.map(x => mult(k) * x)) }, Object.assign({ look: 'mult plain t' + mult(k), key: 'mult-' + k, off: !(my && (swapping || !order.includes(k))) }, pick(k)))), { look: 'hand rows', style: { '--n': 3 } }),
+      t.grid(o.cards.map((_, k) => t.card({ band: [t.token(`**${called(k)}**`)], legs: L.map((l, i) => t.box([t.text(l.name, 'small'), t.token(String(mult(k) * R.base[i]), 'n')], { style: { '--c': l.color } })) }, Object.assign({ look: 'mult plain t' + mult(k), key: 'mult-' + k, off: !(my && (swapping || !order.includes(k))) }, pick(k)))), { look: 'hand', style: { '--n': 3 } }),
       my && E.canSwap(g) && !order.length ? btn(t, swapping ? 'Keep all three' : 'All alike: replace one', { set: { swapping: !swapping } }) : null]);
   }
   function train(t, g) {
     const p = g.players[t.me], next = E.course(g), sub = `${next.key === 'random' ? 'Next race' : next.name}  ${distances(next)}`;
     if (p.ready) return t.screen([bar(t, 'Ready!', sub), t.box('Waiting for the others to finish training', 'say')]);
-    if (p.offer) return t.screen([bar(t, 'Training', sub), t.grid(R.trainTiers.map((n, k) => t.token('Tier ' + n, cls('t' + n, k === p.tier ? 'now' : k < p.tier ? 'did' : ''))), 'steps'), t.box('Keep one', 'say'), t.grid(p.offer.map((u, i) => card(t, u, { act: act({ type: 'keep', i }) })), { look: 'hand rows', style: { '--n': 3 } })]);
+    if (p.offer) return t.screen([bar(t, 'Training', sub), t.grid(R.trainTiers.map((n, k) => t.token('Tier ' + n, cls('t' + n, k === p.tier ? 'now' : k < p.tier ? 'did' : ''))), 'steps'), t.box('Keep one', 'say'), t.grid(p.offer.map((u, i) => card(t, u, { act: act({ type: 'keep', i }) })), { look: 'hand', style: { '--n': 3 } })]);
     return t.screen([bar(t, 'Your race deck', sub), t.box(`${p.size} cards in the deck. Tap a card to stash it or bring it back.`, 'say'),
       t.scroll(p.pool.map(u => card(t, u, { act: act({ type: 'stash', card: u }), look: p.stash.includes(u) ? 'stashed' : '' })), 'deck'), btn(t, 'To the start line!', act({ type: 'ready' }), 'go')]);
   }

@@ -15,7 +15,7 @@ Patrick read all 101 out of the box on January 1, 2027 ("we just sat down one da
 
 **Circuits** (Patrick, January 1, 2027): "You add an Olympic, then you add a sprint, then you add an Ironman, and you just repeat that depending on how long it is", run from short to long. Three lengths; the rules also name a Half Ironman (×4), but nothing says how long it is, so it is in no circuit.
 
-**A card's numbers stand on one line**, 1/2/3 for swim, bike and run, wherever a card shows (Patrick, January 1, 2027: "I want card stats to be structured as 1/2/3. Horizontal is easier to parse"; they stood under each other while training). Held upright, the three cards to choose from lie under each other, so the numbers line up in columns (Claude's).
+**How a card's numbers stand**: as they did at first, under each other while training. On January 1, 2027 they were on one line for a moment, 1/2/3, with the cards to choose from under each other (commit `06702f7`); Patrick: "Actually, revert. I'll try the old format".
 
 **Best guesses, to revisit when Patrick wants to** (January 1, 2027: "make a note of what things we like made our best guesses on, with the option of us revisiting it later. But just make your best guess and move on"). Don't ask him about these unasked:
 
