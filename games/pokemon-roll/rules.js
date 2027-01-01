@@ -137,14 +137,15 @@ const Engine = (() => {
   const SPECIAL = {
     visitor(s, id, d) { if (eventActive(s)) return false; if (d && d.pick) { const pool = Object.values(CARDS).filter(c => c.type === d.pick.type && c.loc !== 0 && !c.legend).map(c => c.id); (s.vcards = s.vcards || {})[id] = shuffle(s, pool).slice(0, d.pick.n); }          // an event that draws its own cards (the Fighting Dojo: three random Fighting cards)
       s.visitors.push(id); s.notes.push('visitor:' + id); return true; },                       // someone turns up on the map: tap them to meet them
-    legendary(s) {                                                                                           // a random legendary: shuffled with what is left of its place's piles into one new draw pile
+    legendary(s) {                                                                                           // a random legendary: shuffled into what is left of its place's draw pile, so you meet it sooner; the discard pile stays (Patrick, December 31, 2026)
       if (!s.legend.length) return false; const id = s.legend.shift(), loc = CARDS[id].loc; s.legendSeen = true; s.legendMarker = id; (s.legendsHiding = s.legendsHiding || []).push(id);
-      s.decks[loc] = shuffle(s, s.decks[loc].concat(s.discard[loc], [id])); s.discard[loc] = []; s.notes.push('legend:' + id); return true;
+      s.decks[loc] = shuffle(s, s.decks[loc].concat([id])); s.notes.push('legend:' + id); return true;
     },
   };
   // one special event at a time, in its fixed place on the map: nothing new comes until the one that is there is finished (a visitor met, a legendary caught)
   const eventActive = s => !!(s.visitors && s.visitors.length);          // a visitor (Bill, the Dojo) on the map; a legendary hiding in a deck is only a card in a pile and blocks nothing
-  const hidingLegend = s => { const l = (s.legendsHiding || []).concat(s.legendMarker ? [s.legendMarker] : []).filter(id => !s.coll.some(c => c.id === id)); return l.length ? l[l.length - 1] : null; };          // the newest legendary still hiding (the map shows one marker; any number can be hiding)
+  // the legendaries in the wild now: a spotted one, or one a beaten trainer let go, lies in the draw or discard pile of its place until you catch it. In the order of the places
+  const wildLegends = s => Object.keys(s.decks).reduce((l, loc) => l.concat(s.decks[loc], s.discard[loc] || []), []).filter(id => CARDS[id].legend).sort((a, b) => CARDS[a].loc - CARDS[b].loc || CARDS[a].level - CARDS[b].level);
   function maybeSpecial(s) {
     s.visitors = s.visitors || []; s.specialsSeen = s.specialsSeen || 0;
     if (s.legendDue) { if (SPECIAL.legendary(s) !== false) s.legendDue = false; return; }
@@ -1471,6 +1472,6 @@ const Engine = (() => {
     if (v.battle && v.battle.stage === 'assign') { const o = other(side); v.battle.dice[o] = v.battle.dice[o].map(() => 0); v.battle.asg[o] = {}; }
     return v;
   }
-  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, hidingLegend, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
+  return { whoStarted, inOrder, sidesOf, visitorCards, sigLine, canPickUp, movable, moveOut, wildLegends, fzKeep, unmatched, matchMoves, starterShiny, repair, endBattle, visitorNode, slideOpts, autoChoice, hauntAsk, dittoPick, moveName, blocksMove, colorBonus, faceOrder: layMoves, _t: { dealDamage, blkMult, buildTeam, badges, repair, maybeSpecial, eventActive, releaseTeam, startBattle, startRound, resolveRound, cleanUp, drawWild }, handOf, canExpand, apply, newGame, chooseStarter, viewFor, CARDS, parseMove, parseSpecial, tagsOf, tags, preview, bestClause, chosenMove, candidates, pickTargets, amountOf, slotsFor, readyToGo, assignedDice, living, colIdx, U, rnd, ri, shuffle, node, starterOf, rivalFor, wildMax, unlocked, deckSize, heroCount, gmCount, typeOf, wm, hitValue, parseSpec, clauseValue, effectsOf, D, R };
 })();
 

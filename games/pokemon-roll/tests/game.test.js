@@ -284,7 +284,7 @@ test('your dice wait for a tap in every round, not only the first; a Pokémon ca
   let s = TL.newGame(G, { seed: 5 }), first = 0, later1 = 0;
   for (let k = 0; k < 2500 && !G.isOver(s); k++) {
     const ms = TL.legalMoves(G, s, 0), b = s.g.battle, waits = !!(b && G.viewFor(s, 0).waits);
-    if (waits) {
+    if (waits && !ms.some(m => m.args && m.args.a && m.args.a.t === 'copy')) {          // (Ditto chooses whom to copy before the roll)
       assert.ok(ms.some(m => m.args && m.args.a && m.args.a.t === 'rollseen'), 'the roll is offered'); assert.ok(!Object.keys(G.viewFor(s, 0).dice).some(q => +q.split('#')[1] <= 10), 'your dice are not shown before it');
       const recall = ms.some(m => m.args && m.args.a && m.args.a.t === 'recall'); if (b.rolled) { later1++; assert.ok(!recall, 'nobody goes back in a later round'); } else first++;
       const r = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'rollseen' } } }); assert.ok(r.ok, r.error); assert.ok(!G.viewFor(r.state, 0).waits); assert.deepEqual(plain(r.state.g.battle.dice), plain(b.dice), 'the same dice'); s = r.state; continue;
@@ -443,6 +443,34 @@ test('the i on the map: the cards you have met at a place, a "?" for the others;
     for (const i of ids.slice(1)) if (E.CARDS[i].name !== E.CARDS[one].name) assert.ok(!p.d.querySelector('.glance').textContent.includes(E.CARDS[i].name), 'a card you have not met is not named'); tap(p, button(p, /^OK$/)); await later(80);
     assert.equal(p.d.querySelector('.place.visitor .eye'), null, 'a visitor has no i: the touch itself tells'); tap(p, p.d.querySelector('.place.visitor')); await later(80); assert.ok(button(p, /^Not now$/) && button(p, /^Challenge!$/)); assert.equal(p.d.querySelectorAll('.glcards .glq').length, 3); assert.equal(p.d.querySelectorAll('.glcards .card').length, 0, 'not even one the Pokédex knows'); for (const d of Object.values(L.GAME_DATA.specials.defs)) assert.doesNotMatch((d.info || '') + (d.say || ''), /Vaporeon|Jolteon|Flareon|Eevee|evolution/i);
     tap(p, button(p, /^Not now$/)); await later(80); assert.ok(p.d.querySelector('.place.visitor'), 'still on the map'); tap(p, p.d.querySelector('.place.visitor')); await later(80); tap(p, button(p, /^Challenge!$/)); await later(1500); assert.equal(p.d.querySelector('.place'), null, 'the fight has begun'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('a spotted legendary is shuffled into what is left of the draw pile, and the discard pile stays; with none left it comes next, and the rest of the fight from the discard pile', () => {
+  const E = L.Engine, sizes = [0, 1, 4], at = {}; for (let seed = 1; seed <= 60; seed++) {
+    const g = E.newGame({ seed, starter: 'bulbasaur', ai: 'normal' }), loc = E.CARDS[g.legend[0]].loc, left = sizes[seed % 3]; g.phase = 'map'; g.notes = []; g.discard[loc] = g.decks[loc].splice(left); const deck = [...g.decks[loc]], disc = [...g.discard[loc]], id = g.legend[0];
+    g.legendDue = true; E._t.maybeSpecial(g); assert.equal(g.notes[0], 'legend:' + id); assert.deepEqual([...g.discard[loc]], disc); assert.deepEqual([...g.decks[loc]].sort(), deck.concat(id).sort()); (at[left] = at[left] || new Set()).add(g.decks[loc].indexOf(id));
+    const met = E._t.drawWild(g, loc, left + 3).map(c => c.id); assert.equal(met.length, left + 3); assert.equal(new Set(met).size, left + 3); assert.ok(met.slice(0, left + 1).includes(id), 'met before the draw pile runs out'); if (!left) assert.equal(met[0], id);
+  }
+  assert.deepEqual(sizes.map(n => at[n].size), [1, 2, 5], 'anywhere in it');
+});
+test('the legendaries in the wild: a spotted one and one a beaten trainer let go, wherever in its place it lies, until you catch it', () => {
+  const E = L.Engine, g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }), legs = Object.values(E.CARDS).filter(c => c.legend).map(c => c.id), wild = () => [...E.wildLegends(g)];
+  assert.deepEqual(wild(), [], 'none to begin with'); g.phase = 'map';
+  g.notes = []; g.legendDue = true; E._t.maybeSpecial(g); const one = g.notes[0].slice(7); assert.deepEqual(wild(), [one], 'spotted');
+  const two = legs.find(id => id !== one); g.legend = g.legend.filter(id => id !== two); g.held = { E4: [two] }; assert.deepEqual(wild(), [one], 'a trainer has it');
+  E._t.releaseTeam(g, 'E4', false); assert.deepEqual(wild(), [one], 'you lost: it stays theirs'); assert.ok(g.legend.includes(two));
+  g.legend = g.legend.filter(id => id !== two); g.held = { E4: [two] }; E._t.releaseTeam(g, 'E4', true); assert.deepEqual(wild().sort(), [one, two].sort(), 'you won: it went home');
+  const l = E.CARDS[one].loc; g.decks[l] = g.decks[l].filter(id => id !== one); g.discard[l].push(one); assert.deepEqual(wild().sort(), [one, two].sort(), 'you met it and did not take it');
+  g.discard[l] = g.discard[l].filter(id => id !== one); g.coll.push({ uid: g.nextUid++, id: one, sh: 0 }); assert.deepEqual(wild(), [two], 'caught');
+});
+test('the legendaries in the wild, on the real page: a little pile in the corner of the map, only while there are any; it says which they are and where', { skip }, async () => {
+  const E = L.Engine, game = ids => { const g = E.newGame({ seed: 7, starter: 'bulbasaur', ai: 'normal' }); g.phase = 'map'; g.notes = []; for (const id of ids) { g.legend = g.legend.filter(x => x !== id); g.decks[E.CARDS[id].loc].push(id); } return { g, pb: null, noAuto: false }; };          // (as in a game saved before the pile was there: nothing but the cards in the decks says so)
+  const none = await onPage(0, game([])); try { assert.ok(none.d.querySelector('.mypile')); assert.equal(none.d.querySelector('.legpile'), null); } finally { none.close(); }
+  const two = ['Mewtwo', 'Articuno'].map(n => Object.values(E.CARDS).find(c => c.legend && c.name === n)), p = await onPage(0, game(two.map(c => c.id))), $ = q => [...p.d.querySelectorAll(q)]; try {
+    assert.equal(p.d.querySelector('.legpile .pcount').textContent, '2'); tap(p, p.d.querySelector('.legpile')); await later(80);
+    assert.deepEqual($('.legone').map(e => [e.querySelector('.card').textContent.match(/Mewtwo|Articuno/)[0], e.querySelector('.legat').textContent]), [['Articuno', '📍 Seafoam Islands'], ['Mewtwo', '📍 Cinnabar Island']]);
+    tap(p, $('.legat')[0]); await later(80); assert.match(p.d.querySelector('.locinfo').textContent, /Seafoam Islands/); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 
