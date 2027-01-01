@@ -629,7 +629,7 @@ test('best times beside fewest turns: a win is timed from the start of its game,
   for (const [timed, had, says] of [[true, null, /⏱ 1[01]:0\d New best!/], [true, 60000, /⏱ 1[01]:0\d \(best 1:00\)/], [false, null, null]]) {
     const p = await onPage(0, g, Object.assign({}, timed && { [K + 'clock']: JSON.stringify([[g.g.seed + ':charmander', 660000]]) }, had && { [K + 'times']: JSON.stringify({ short: { B1: had } }) })); try {
       const line = p.d.querySelector('.turnsline').textContent; assert.match(line, /4 turns/); if (says) assert.match(line, says); else assert.ok(!/⏱/.test(line), 'a game begun before the clock has no time');
-      assert.match(line, /on Normal/); const t = JSON.parse(p.w.localStorage.getItem(K + 'bests')).short.normal; assert.equal(t.turns.B1, 4); if (!timed) assert.equal(t.times.B1, undefined); else assert.ok(had ? t.times.B1 === had : t.times.B1 >= 660000); assert.deepEqual(p.errors, []);
+      assert.match(line, new RegExp('on ' + D.ai.normal.label)); const t = JSON.parse(p.w.localStorage.getItem(K + 'bests')).short.normal; assert.equal(t.turns.B1, 4); if (!timed) assert.equal(t.times.B1, undefined); else assert.ok(had ? t.times.B1 === had : t.times.B1 >= 660000); assert.deepEqual(p.errors, []);
     } finally { p.close(); }
   }
   const p = await page('pokemon-roll', { [K + 'scores']: '{"short":{"B1":5,"game":41}}', [K + 'times']: '{"short":{"B1":545000,"game":4360000}}' }), by = k => p.d.querySelector(`[data-key="${k}"]`); try {
@@ -664,7 +664,7 @@ test('records are apart for each level, and the ones from before they were say w
   // a win on Hard leaves Normal's record alone; a game that was ever on Easy counts for Easy
   for (const [ai, low, at] of [['master', undefined, 'master'], ['master', 'easy', 'easy']]) {
     const s = TL.newGame(G, { seed: 5 }), g = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter: 'charmander', ai: 'normal' } } }).state || s; Object.assign(g.g, { ai, low, turn: 4, phase: 'result', res: { win: true, node: 'B1', kind: 'boss', wild: [], cleared: [], team: [] } }); g.g.bossTurns.B1 = 4; g.g.done.B1 = true;
-    const q = await onPage(0, g, { [K + 'scores']: '{"short":{"B1":3}}' }); try { assert.match(q.d.querySelector('.turnsline').textContent, at === 'easy' ? /on Easy New best!/ : /on Hard New best!/); const b = JSON.parse(q.w.localStorage.getItem(K + 'bests')).short; assert.equal(b[at].turns.B1, 4); assert.equal(b.normal.turns.B1, 3); assert.deepEqual(q.errors, []); } finally { q.close(); }
+    const q = await onPage(0, g, { [K + 'scores']: '{"short":{"B1":3}}' }); try { assert.match(q.d.querySelector('.turnsline').textContent, new RegExp(`on ${D.ai[at].label} New best!`)); const b = JSON.parse(q.w.localStorage.getItem(K + 'bests')).short; assert.equal(b[at].turns.B1, 4); assert.equal(b.normal.turns.B1, 3); assert.deepEqual(q.errors, []); } finally { q.close(); }
   }
 });
 
@@ -760,9 +760,9 @@ test('a lower level in the middle of a game: Settings asks first, and the game r
   const q = TL.newGame(G, { seed: 5, options: { ai: 'master' } }), lv = (s, level) => TL.apply(G, s, 0, { move: 'ai', args: { level } }).state; let s = lv(q, 'normal'); assert.equal(s.g.low, 'normal'); s = lv(s, 'master'); assert.deepEqual([s.g.ai, s.g.low], ['master', 'normal']); assert.equal(lv(s, 'easy').g.low, 'easy');
   const st = TL.apply(G, q, 0, { move: 'act', args: { a: { t: 'start', starter: 'charmander' } } }).state || q, p = await onPage(0, st), $ = x => p.d.querySelector(x), opt = w => [...p.d.querySelectorAll('.sh-seg button')].find(b => b.textContent === w), on = () => [...p.d.querySelectorAll('.sh-seg button.on')].map(b => b.textContent);
   try {
-    p.w.TL.settings.open(); await later(20); assert.ok(on().includes('Hard'), 'the level of this game, whatever the next one starts with'); tap(p, opt('Normal')); await later(20);
-    assert.match($('[role=alertdialog]').textContent, /Switch to Normal\?.*earn platinum achievements/); tap(p, $('[role=alertdialog] [data-a=no]')); await later(20); assert.ok(on().includes('Hard'), 'nothing changed'); assert.equal(JSON.parse(p.w.localStorage.getItem('tl2-pokemon-roll-look-set') || '{}').ai === 'normal', false);
-    tap(p, opt('Easy')); await later(20); assert.match($('[role=alertdialog]').textContent, /earn gold, platinum or extra achievements/); tap(p, $('[role=alertdialog] [data-a=yes]')); await later(20); assert.ok(on().includes('Easy'));
-    tap(p, opt('Hard')); await later(20); assert.equal($('[role=alertdialog]'), null, 'up needs no question'); tap(p, opt('Normal')); await later(20); assert.equal($('[role=alertdialog]'), null, 'nothing left to lose'); assert.ok(on().includes('Normal')); assert.deepEqual(p.errors, []);
+    p.w.TL.settings.open(); await later(20); assert.ok(on().includes(D.ai.master.label), 'the level of this game, whatever the next one starts with'); tap(p, opt(D.ai.normal.label)); await later(20);
+    assert.match($('[role=alertdialog]').textContent, new RegExp(`Switch to ${D.ai.normal.label}\\?.*earn platinum achievements`)); tap(p, $('[role=alertdialog] [data-a=no]')); await later(20); assert.ok(on().includes(D.ai.master.label), 'nothing changed'); assert.equal(JSON.parse(p.w.localStorage.getItem('tl2-pokemon-roll-look-set') || '{}').ai === 'normal', false);
+    tap(p, opt(D.ai.easy.label)); await later(20); assert.match($('[role=alertdialog]').textContent, /earn gold, platinum or extra achievements/); tap(p, $('[role=alertdialog] [data-a=yes]')); await later(20); assert.ok(on().includes(D.ai.easy.label));
+    tap(p, opt(D.ai.master.label)); await later(20); assert.equal($('[role=alertdialog]'), null, 'up needs no question'); tap(p, opt(D.ai.normal.label)); await later(20); assert.equal($('[role=alertdialog]'), null, 'nothing left to lose'); assert.ok(on().includes(D.ai.normal.label)); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

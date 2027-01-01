@@ -63,6 +63,10 @@ What differs from the original:
 
 - Look and feel on a real iPad are unchecked: the page was run in a simulated browser only (whole fights won and lost, catches, a gym leader, a level-up, the saved games and the main menu).
 
+## Its levels
+
+**The computer has the library's three levels** (Patrick, January 1, 2027, `spec/rivals.md`), with the names the engine gives them. They play exactly as before: where these notes say Easy, Normal and Hard (or Master), they mean casual, skilled and master, in that order, and where Patrick said "Normal or harder" the achievements say the middle level's name. It already was one player made weaker by dials (`ai` in `data.js`): the middle one has no reroll, the lowest leaves everything to chance. Saved games, records, the Hall of Fame and the achievements keep the words `easy`, `normal` and `master` inside; `Bots.Rivals` and `Bots.key` in `bots.js` say which is which.
+
 ## Undo
 
 Undo is the first row of the ☰ menu, never a button on the table (Patrick, December 27, 2026).

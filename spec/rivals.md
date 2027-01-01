@@ -4,7 +4,7 @@ Who a person plays against when it is the computer: five levels with the same na
 
 Code: `engine/modules/rivals.js` (`TL.rivals`, no page) and `engine/scene-rivals.js` (what is on the screen). Their top comments list every call. The campaign's progress is `TL.campaign`'s, as before (`spec/table.md`). The example is `games/one-more`.
 
-**On it now**, with five levels: One More…, Torn Treasure, Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, Zombie Force 2, Mountaineering, Mini Roll & Writes. With three: OMG Babies!, Thrift Shop, Kingslayer, Stackjack, Dig Dig BOOM!. The others keep their own until each is moved; nothing changes for them.
+**On it now**, with five levels: One More…, Torn Treasure, Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, Zombie Force 2, Mountaineering, Mini Roll & Writes. With three: OMG Babies!, Thrift Shop, Kingslayer, Stackjack, Dig Dig BOOM!, Pokémon Roll!. The others keep their own until each is moved; nothing changes for them.
 
 **A game with three levels and no campaign** gives `levels: 3` and `dials` for `casual`, `skilled` and `master`, and no `campaign`; its choice of a level is `Rivals.levels.map(l => [l.id, l.name])`. A computer player's place at the table opens the card about them: `t.opponent(i) ? { open: 'rival', arg: i } : {}` on the part that shows their name. Where each level has a way of playing of its own, the dials are empty and the chooser goes by `Rivals.level(id)`.
 

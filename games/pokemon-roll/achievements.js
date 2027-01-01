@@ -3,8 +3,8 @@
 // For a step what counts is the lowest level the game has been on: s.g.low (game.js, `ai`). The Pokédex and the fast wins read what the device keeps over all games.
 (() => {
   const AT = { easy: 0, normal: 1, medium: 1, master: 2, hard: 2 }, rank = k => (AT[k] === undefined ? -1 : AT[k]), lowest = g => Math.min(rank(g.ai), rank(g.low || g.ai));
-  const NORMAL = 'Normal', HARD = 'Hard', TOO_FAST = [20];          // TOO_FAST: the minutes that are extra, not platinum (asked Patrick January 1, 2027, whether 20 should count: empty this list if it should)
-  // NORMAL, HARD: what the two levels are called on the screen (GAME_DATA.ai, which the library does not load; a test compares them)
+  const NORMAL = TL.rivals.name('skilled'), HARD = TL.rivals.name('master'), TOO_FAST = [20];          // TOO_FAST: the minutes that are extra, not platinum (asked Patrick January 1, 2027, whether 20 should count: empty this list if it should)
+  // NORMAL, HARD: what the two levels are called on the screen (as GAME_DATA.ai has them, which the library does not load; a test compares them)
   // look-levels (table.js, record): the best such level each trainer was beaten at. Wins from before it was kept say no level: they count for Normal as they always did, and for Hard when the Hall of Fame says so
   const kept = (store, node, need) => {
     const l = (store.json('look-levels') || {})[node]; if (l !== undefined) return rank(l) >= need;

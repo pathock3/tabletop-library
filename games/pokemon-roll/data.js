@@ -25,12 +25,13 @@ const GAME_DATA = {
     starts: 'random',                     // who puts down the first card, against a trainer and against wild Pokémon: 'random' (Patrick, December 31, 2026), 'them' (as it was) or 'you'
     firstPlaceCount: 1, placeCount: 2,   // the first player puts down one card, then both put down two at a time
   },
-  // the computer's three levels: Master is the best play we can build; Normal is Master without the reroll; Easy is pure chance. All of them use their cards' abilities.
+  // the computer's three levels: one player, the best we can build, made weaker by these dials: normal is the same without the reroll, easy is pure chance. All of them use their cards' abilities.
+  // easy, normal and master are what saved games and records call them; on the screen they have the names of the library's levels (Bots.Rivals in bots.js, engine/modules/rivals.js)
   // random = share of decisions made blindly · search = looks for swaps and specials · rerollBelow = rerolls a die only when nothing it could do is worth this much (Master compares against a fresh throw instead)
   ai: {
-    easy:   { startRerolls: 0, label: 'Easy', blurb: 'The computer hands out its dice, places its cards and uses their abilities at random.',   random: 1,    search: false, specials: false, rerolls: 'never',  placeRandom: 1, placeSmart: 0, sends: 'any',    lookahead: false },
-    normal: { startRerolls: 0, label: 'Normal', blurb: 'No bonuses: the computer plays as well as it can. It gives each die to the move that does the most good, weighs recoil and empty faces, picks its targets well, and uses every ability of its cards where it helps most.', random: 0,    search: true,  specials: true,  rerolls: 'expect', placeRandom: 0, placeSmart: 2,    sends: 'answer', lookahead: true, rerollMargin: 0.25 },
-    master: { startRerolls: 1, label: 'Hard', blurb: 'Plays like Normal, plus one reroll at the start of every round (Normal gets none unless its cards give it).',   random: 0,    search: true,  specials: true,  rerolls: 'expect', placeRandom: 0, placeSmart: 2,    sends: 'best', lookahead: true,  rerollMargin: 0.25 },
+    easy:   { startRerolls: 0, get label() { return TL.rivals.name('casual'); }, blurb: 'The computer hands out its dice, places its cards and uses their abilities at random.',   random: 1,    search: false, specials: false, rerolls: 'never',  placeRandom: 1, placeSmart: 0, sends: 'any',    lookahead: false },
+    normal: { startRerolls: 0, get label() { return TL.rivals.name('skilled'); }, blurb: 'No bonuses: the computer plays as well as it can. It gives each die to the move that does the most good, weighs recoil and empty faces, picks its targets well, and uses every ability of its cards where it helps most.', random: 0,    search: true,  specials: true,  rerolls: 'expect', placeRandom: 0, placeSmart: 2,    sends: 'answer', lookahead: true, rerollMargin: 0.25 },
+    master: { startRerolls: 1, get label() { return TL.rivals.name('master'); }, get blurb() { return `Plays like ${GAME_DATA.ai.normal.label}, plus one reroll at the start of every round (${GAME_DATA.ai.normal.label} gets none unless its cards give it).`; },   random: 0,    search: true,  specials: true,  rerolls: 'expect', placeRandom: 0, placeSmart: 2,    sends: 'best', lookahead: true,  rerollMargin: 0.25 },
   },
   // what a trainer says when their signature Pokémon (the last card of their team) comes out; {mon} is its name
   sigLines: [

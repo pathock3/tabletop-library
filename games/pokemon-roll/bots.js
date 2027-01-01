@@ -5,8 +5,10 @@ const Bots = (() => {
   const E = Engine, C = E.CARDS;
   const other = x => 1 - x;
   const pick = (s, a) => a[E.ri(s, a.length)];
-  const ALIAS = { medium: 'normal', hard: 'master' };
-  const lv = level => E.D.ai[ALIAS[level] || level] || E.D.ai.normal;
+  // the library's three levels (engine/modules/rivals.js). Saved games and records keep the names they always had: KEY says which is which
+  const KEY = { casual: 'easy', skilled: 'normal', master: 'master' };
+  const Rivals = TL.rivals.make({ levels: 3, dials: { casual: E.D.ai.easy, skilled: E.D.ai.normal, master: E.D.ai.master } });
+  const key3 = level => KEY[Rivals.level(level)], lv = level => E.D.ai[key3(level)];
   const chance = (s, p) => p >= 1 || (p > 0 && E.ri(s, 1000) < p * 1000);
 
   // how well card `a` fares against card `t` before a die is even thrown
@@ -317,6 +319,6 @@ const Bots = (() => {
       a.list.forEach(x => { if (held.has(x.uid)) return; x.dice.forEach(d => { if (fx[d]) return; r = E.apply(s, { t: 'assign', side: 0, uid: x.uid, die: d }); }); if (x.inc && r.ok) E.apply(s, { t: 'tweak', side: 0, uid: x.uid }); }); return r; }
     return E.apply(s, a);
   }
-  return { step, heroStep, applyHero, assignment, placement, matchScore };
+  return { Rivals, key: key3, step, heroStep, applyHero, assignment, placement, matchScore };
 })();
 

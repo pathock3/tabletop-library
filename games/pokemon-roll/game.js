@@ -12,7 +12,6 @@
 const PokemonRollGame = (() => {
   const E = Engine, B = Bots, D = GAME_DATA, C = E.CARDS, R = D.rules, P = PokemonRollPieces;
   const clone = x => JSON.parse(JSON.stringify(x));
-  const LEVEL = { easy: 'easy', medium: 'normal', hard: 'master' };
   const name = id => (C[id] ? C[id].name : '?');
 
   // ---------------- the cards on screen ----------------
@@ -395,7 +394,7 @@ const PokemonRollGame = (() => {
   // ---------------- the game ----------------
   // a game kept by the page this game had earlier in December 2026 (the original game's own state, as its screen saved it)
   const fromOld = text => { const g = JSON.parse(text); if (!g || g.v !== D.version || !g.phase || g.phase === 'start') throw new Error('not a Pokémon Roll! game'); delete g.at; delete g.slot; return { state: { g: E.repair(g), pb: null, noAuto: true }, players: [{ kind: 'human', name: 'You' }] }; };
-  const bot = level => (view, seat, moves) => moves.find(m => m.move === 'auto' && m.args.level === LEVEL[level]) || moves.find(m => m.move === 'their') || moves.find(m => m.move === 'skip') || moves.find(m => m.move === 'beat') || moves[0];
+  const bot = (view, dials, moves) => moves.find(m => m.move === 'auto' && m.args.level === B.key(dials.level)) || moves.find(m => m.move === 'their') || moves.find(m => m.move === 'skip') || moves.find(m => m.move === 'beat') || moves[0];
 
   return TL.defineGame({
     id: 'pokemon-roll', version: 2,
@@ -405,7 +404,7 @@ const PokemonRollGame = (() => {
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'felt', saves: 'many', slotsWere: { n: 5, at: k => 'look-at:' + k },          // (as many saved games as you like; until 2026-12-25 it had five slots)
     table: PokemonRollTable,          // its layout (table.js), drawn by the engine
-    levels: [{ id: 'easy', name: 'Easy', blurb: D.ai.easy.label }, { id: 'medium', name: 'Normal', blurb: D.ai.normal.label }, { id: 'hard', name: 'Master', blurb: D.ai.master.label }],
+    ...B.Rivals.game,
     options: [{ id: 'ai', label: 'The other trainers', choices: [['easy', D.ai.easy.label], ['normal', D.ai.normal.label], ['master', D.ai.master.label]], default: 'normal', note: v => D.ai[v].blurb }],
     tokens: { badges: { label: 'Badges', colour: '#ffd23f' } },
     help: [
@@ -467,7 +466,7 @@ const PokemonRollGame = (() => {
     legalMoves: s => legalMoves(s),
     viewFor: s => viewFor(s),
     banner: v => v.say,
-    bots: { easy: bot('easy'), medium: bot('medium'), hard: bot('hard') },
+    bots: B.Rivals.bots(bot),
     describe: m => (m.ui && m.ui.label) || (m.args && m.args.a && m.args.a.t) || m.move,
     // what Undo may not take back: your dice once you have seen them, the round once it is played (their dice are shown), a wild card once it is on the table, a prize (each moves
     // the game's one random number), and a card shown with its leader's line. (Dice still waiting for your tap are not seen: Fight! may be taken back until then.)

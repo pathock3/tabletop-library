@@ -2,8 +2,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('vm');
-const { read } = require('../../../tests/helpers');
+const { read, loadToolkit } = require('../../../tests/helpers');
 
+loadToolkit();
 for (const f of ['data', 'rules', 'bots']) vm.runInThisContext(read(`games/pokemon-roll/${f}.js`), { filename: `games/pokemon-roll/${f}.js` });
 const { GAME_DATA: D, Engine: E, Bots: B } = vm.runInThisContext('({ GAME_DATA, Engine, Bots })');
 
