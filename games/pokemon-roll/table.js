@@ -57,9 +57,9 @@ const PokemonRollTable = (() => {
   function dexUp(g) {
     const b = g.battle, met = g.coll.concat(((b && b.units) || []).map(u => ({ id: u.was || u.id, sh: u.sh }))).filter(c => C[c.id]);          // (was: a Ditto is a Ditto, whatever it copies)
     tally(g); note1('dexcaught', g.coll.filter(c => C[c.id]).map(c => c.id)); note1('dexshiny', met.filter(c => c.sh).map(c => c.id)); note1('dex', met.map(c => C[c.id].dex).filter(Boolean)); note1('dexcards', met.map(c => c.id));
-    // where a card lives is something you learn: what came out of a place in the wild, and a legendary you were told was spotted there. Not what Bill, the Dojo or a beaten trainer had (Patrick, January 1, 2027)
+    // where a card lives is something you learn: what came out of a place in the wild, and every legendary that is in the wild, for you are always told where. Not what Bill, the Dojo or a beaten trainer had otherwise (Patrick, January 1, 2027)
     const f = keep('dexfound2') || {}; let more = false;
-    for (const id of g.legendsHiding || []) if (C[id] && C[id].loc && !(f[id] || []).includes(C[id].loc)) { f[id] = (f[id] || []).concat(C[id].loc); more = true; }
+    for (const id of (g.legendsHiding || []).concat(E.wildLegends(g))) if (C[id] && C[id].loc && !(f[id] || []).includes(C[id].loc)) { f[id] = (f[id] || []).concat(C[id].loc); more = true; }
     if (more) { save('dexfound2', f); more = false; }
     if (!b || b.mode !== 'wild' || !b.units || node(b.node).kind !== 'loc') return;
     const loc = node(b.node).loc;
@@ -210,11 +210,10 @@ const PokemonRollTable = (() => {
   const myPile = (t, g) => { const out = t.lent('coll'); return btn('', 'mypile' + out.look, { style: out.style, kids: [box('layer m3'), box('layer m2'), box('mtop t-ptop', card(partner(g), { cw: 46, held: false, key: 'mypile-top' })), box('pcount', String(g.coll.length))], key: 'mypile', label: 'Your cards', open: 'coll' }); };
   // the corner of the map and of the screens where you choose a card: your cards, and the menu
   const corner = (t, g) => [box('topl'), box('topr', [myPile(t, g), t.menuButton('ib mbtn', { open: 'menu', key: 'menu' })])];
-  // a legendary in the wild is on the map: its picture in a round pin, whose point is on the deck it hides in (Patrick, January 1, 2027). One whose place you don't know gives nothing away: a round token with a "?",
-  // above where Bill comes to visit. A touch on either shows them all, each with its place (the sheet `legends`)
-  const shinyOf = (g, id) => ((g.sh || {})[id] && (keep('dexshiny') || {})[id] ? 1 : 0), legPin = (g, id, known, o) => box('legpin' + (known ? '' : ' lost'), [box('legping'), box('legface', pic(mon(id, shinyOf(g, id)), 'pix')), known ? null : box('vbang', '?')], Object.assign({ open: 'legends', label: C[id].name + ': a legendary in the wild' + (known ? '' : ', location unknown'), key: 'legpin' + id }, o));
+  // a legendary in the wild is on the map: its picture in a round pin, whose point is on the deck it hides in. You always know where it is. A touch shows them all, each with its place (the sheet `legends`; Patrick, January 1, 2027)
+  const shinyOf = (g, id) => ((g.sh || {})[id] && (keep('dexshiny') || {})[id] ? 1 : 0), legPin = (g, id) => box('legpin', [box('legping'), box('legface', pic(mon(id, shinyOf(g, id)), 'pix'))], { open: 'legends', label: C[id].name + ': a legendary in the wild', key: 'legpin' + id });
   // do you know where a card lives? And why you do or don't: what every "location unknown" says when you touch it
-  const placeKnown = id => !!((keep('dexfound2') || {})[id] || []).length, HOWKNOWN = 'You learn where a Pokémon lives by meeting it there in the wild, or when a legendary is spotted there. Getting it from Bill or the Fighting Dojo, or beating a trainer who has it, doesn’t tell you. What you learn stays in your Pokédex, in every game you play.', NOPLACE = 'linear-gradient(#37474f,#1c262b)';
+  const placeKnown = id => !!((keep('dexfound2') || {})[id] || []).length, HOWKNOWN = 'You learn where a Pokémon lives by meeting it there in the wild, or when a legendary is spotted there. Getting it from Bill or the Fighting Dojo, or beating a trainer who has it, doesn’t tell you, unless it’s a legendary. What you learn stays in your Pokédex, in every game you play.', NOPLACE = 'linear-gradient(#37474f,#1c262b)';
   const eye = (id, label, o) => box('eye', 'i', Object.assign({ open: 'eye', arg: { id }, label }, o));
 
   // ---------------- the map ----------------
@@ -238,7 +237,7 @@ const PokemonRollTable = (() => {
     // a building: a roof in its own colour, the whole picture, and the name on a plate under it (a wild place is a pile of cards, so the two cannot be mistaken for each other)
     const house = (id, look, colour, picture, words, more, o) => tile(id, 'bld ' + look, K.SPOT[id] || K.at(node(id)), [BW, BH], [draw('roof', [colour, /visitor/.test(look)], 'roof'), box('bpic', picture), box('bname', words), /next/.test(look) ? box('bnow') : null, more], o);
     const lock = n => box('lktag', '🔒 ' + shut(g, n)), info = (n, label) => (menu ? box('eye', 'i') : eye(n.id, label));
-    const wild = menu || ((g.notes || [])[0] || '').startsWith('dexdone:') ? [] : E.wildLegends(g), pins = loc => wild.filter(id => C[id].loc === loc && placeKnown(id)).map(id => legPin(g, id, true));
+    const wild = menu || ((g.notes || [])[0] || '').startsWith('dexdone:') ? [] : E.wildLegends(g), pins = loc => wild.filter(id => C[id].loc === loc).map(id => legPin(g, id));
     const tiles = all.concat(guests).map(n => {
       if (n.kind === 'visitor') return house(n.id, 'visitor next', '#3949ab', A.hasScene(n.art) ? draw('portrait', n.art) : pic(who(n.art)), n.name, box('vbang', '!'), menu ? {} : { open: 'eye', arg: { id: n.id } });          // (a touch says who it is and asks, so nothing else has to)
       const open = E.unlocked(g, n), done = n.kind !== 'loc' && g.done[n.id];
@@ -246,7 +245,6 @@ const PokemonRollTable = (() => {
       const hid = !!slotOf(n) && secret(g, n);
       return house(n.id, (open ? '' : 'lock') + (done ? ' done' : '') + (open && !done ? ' next' : ''), hid ? '#78909c' : n.color || '#78909c', draw('trainer', [n.id, n.color || '#78909c', hid]), hid ? '???' : n.name, [open || done ? null : lock(n), done ? box('ck', draw('done'), { key: 'ck-' + n.id, enter: shows ? STAMP : undefined }) : null, info(n, hid ? 'Who could this be?' : 'Their team')], Object.assign({ label: hid ? 'A mystery opponent' : n.name }, go(n)));
     }).filter(Boolean);
-    const lost = wild.filter(id => !placeKnown(id)).sort((a, b) => C[a].dex - C[b].dex).map((id, i) => legPin(g, id, false, { style: { left: K.LOST[0] + [0, -1, 1, -2][i % 4] * 150 + 'px', top: K.LOST[1] + 'px' } }));
     // it opens where you were last (while there is something to do there), else at the next leader
     const last = t.v.last && (/^V_/.test(t.v.last) ? guests.find(n => n.id === t.v.last) : all.find(n => n.id === t.v.last && !now.done[n.id])), next = last || all.find(n => n.kind === 'boss' && !now.done[n.id] && E.unlocked(now, n)), opensAt = next ? Math.max(0, Math.min(w * k - t.W, (K.SPOT[next.id] || K.at(next))[0] * k - t.W / 2)) : 0;
     // the map rolls out over the table, and what stands on it is put down behind the roll; what you have done then lights up
@@ -256,7 +254,7 @@ const PokemonRollTable = (() => {
       x.enter = { keys: fall.concat(done < 0 ? [{ transform: 'none', opacity: 1 }] : [{ transform: 'none', offset: .6 }, { transform: 'scale(1.16) rotate(-3deg)', offset: .8 }, { transform: 'none', opacity: 1 }]), ms: done < 0 ? 420 : 760, delay: after + Math.round(x._y / h * 160), ease: 'ease-out' };
     }
     const routes = box('routes', draw('routes', [Object.keys(g.done).filter(id => g.done[id]).map(id => (node(id).elite ? 'E' : id))]), { key: 'routes', enter: move ? { keys: [{ opacity: 0 }, { opacity: 1 }], ms: 350, delay: delay + ms * .8, ease: 'ease' } : undefined });
-    const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + (menu || t.H >= 500 ? 0 : 120) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [mat.parts([draw('kanto')], move ? { ms, delay } : {}), routes, tiles, lost], { key: 'kanto', style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
+    const inner = [box('mapsp', null, { style: { width: Math.round(w * k) + (menu || t.H >= 500 ? 0 : 120) + 'px', height: Math.round(h * k) + 'px' } }), box('mapin', [mat.parts([draw('kanto')], move ? { ms, delay } : {}), routes, tiles], { key: 'kanto', style: { width: w + 'px', height: h + 'px', transform: `scale(${k})` } })];
     if (menu) return box('mapwrap mmapbox', box('mmin', inner, { style: { left: -off + 'px' } }), { style: { height: M.high + 'px' } });
     return [t.comes ? null : box('top maptop', corner(t, g), { key: 'top' + (t.v.trip || 0), enter: { keys: [{ opacity: 0, transform: 'translateY(-20px)' }, { opacity: 1, transform: 'none' }], ms: 400, delay: 250, ease: 'ease' } }),
       { is: 'scroll', look: 'mapwrap', key: 'road' + (t.v.trip || 0), kids: inner, side: { at: opensAt } }];
@@ -653,13 +651,13 @@ const PokemonRollTable = (() => {
   const others = g => { const r = g.res || {}; if (!r.took || !r.visitor) return []; return (r.gm || []).filter(c => c.id !== r.took.id && C[c.id] && C[c.id].loc && !g.coll.some(x => x.id === c.id)); }, outThere = (g, c) => [].concat((g.decks || {})[C[c.id].loc] || [], (g.discard || {})[C[c.id].loc] || []).includes(c.id);
   function goesHome(t, g) {
     const rest = others(g), wild = rest.length ? rest.filter(c => outThere(g, c)) : (g.res.wild || []).filter(c => C[c.id] && C[c.id].loc), kept = rest.filter(c => !wild.includes(c)); if (!wild.length && !kept.length) return null;
-    const known = wild.filter(c => placeKnown(c.id)), lost = wild.filter(c => !known.includes(c)), leg = wild.find(c => C[c.id].legend), at = leg && known.includes(leg) && C[leg.id].loc, lit = on => on ? ' leg' : '',
+    const known = wild.filter(c => C[c.id].legend || placeKnown(c.id)), lost = wild.filter(c => !known.includes(c)), leg = wild.find(c => C[c.id].legend), at = leg && C[leg.id].loc, lit = on => on ? ' leg' : '',
       mons = (l, k) => box('homec', l.slice().sort((a, b) => (b === leg) - (a === leg)).map((c, i) => box('homem' + lit(c === leg), [pic(mon(c.id, c.sh), 'pix'), c === leg ? box('homen', 'Legendary!') : null], { key: k + c.id + '-' + i, label: C[c.id].name, open: 'big', arg: { id: c.id, sh: c.sh } })));
     const few = l => l.map(c => C[c.id].name).join(' and '), says = !rest.length ? null : [wild.length ? `${few(wild)} ${wild.length > 1 ? 'live' : 'lives'} in the wild, and you can still catch ${wild.length > 1 ? 'them' : 'it'}.` : '', kept.length > 1 ? `Trainers have ${few(kept)}. Beat those trainers to send them to the wild.` : kept.length ? `A trainer has ${few(kept)}. Beat that trainer to send it to the wild.` : ''].filter(Boolean).join(' ');
-    // a legendary among them (Lance's, or another trainer's) is the news: its box comes first, lit up, and it is bigger (Patrick, January 1, 2027: "integrated into the rest of the notification about where they went … highlight the legendary one and have like a exciting, alert there that says legendary"). Its place shows only if you know it
-    const unknown = lost.length ? [box('homeat lost' + lit(lost.includes(leg)), [box('homep', lost.length > 1 ? 'Find these in the wild to learn where they live' : 'Find this one in the wild to learn where it lives'), mons(lost, 'lost')], { key: 'homeat-q', style: { background: NOPLACE } })] : [], first = lost.includes(leg);
-    return box('home', [leg ? box('homeleg', `${C[leg.id].name} is loose in the wild!`) : null, box('homet', says || 'Their Pokémon return to the wild.' + (!known.length || first ? '' : ` You know where ${lost.length ? (known.length > 1 ? 'these live' : 'this one lives') : wild.length > 1 ? 'they all live' : 'it lives'}:`)), box('homes', (first ? unknown : []).concat(D.locations.filter(l => known.some(c => C[c.id].loc === l.id)).sort((a, b) => (b.id === at) - (a.id === at)).map(l => box('homeat' + lit(l.id === at), [box('homep', l.name), mons(known.filter(c => C[c.id].loc === l.id), 'home')], { key: 'homeat' + l.id, style: { background: A.deckColours(l.id)[0] } })))
-      .concat(first ? [] : unknown)
+    // a legendary among them (Lance's, or another trainer's) is the news: its box comes first, lit up, and it is bigger (Patrick, January 1, 2027: "integrated into the rest of the notification about where they went … highlight the legendary one and have like a exciting, alert there that says legendary"). You are always told where a legendary went (the same day)
+    const unknown = lost.length ? [box('homeat lost', [box('homep', lost.length > 1 ? 'Find these in the wild to learn where they live' : 'Find this one in the wild to learn where it lives'), mons(lost, 'lost')], { key: 'homeat-q', style: { background: NOPLACE } })] : [];
+    return box('home', [leg ? box('homeleg', `${C[leg.id].name} is loose at ${D.locations.find(l => l.id === at).name}!`) : null, box('homet', says || 'Their Pokémon return to the wild.' + (!known.some(c => c !== leg) ? '' : ` You know where ${lost.length ? (known.length > 1 ? 'these live' : 'this one lives') : wild.length > 1 ? 'they all live' : 'it lives'}:`)), box('homes', D.locations.filter(l => known.some(c => C[c.id].loc === l.id)).sort((a, b) => (b.id === at) - (a.id === at)).map(l => box('homeat' + lit(l.id === at), [box('homep', l.name), mons(known.filter(c => C[c.id].loc === l.id), 'home')], { key: 'homeat' + l.id, style: { background: A.deckColours(l.id)[0] } }))
+      .concat(unknown)
       .concat(kept.length ? box('homeat', [box('homep', kept.length > 1 ? 'With trainers' : 'With a trainer'), mons(kept, 'kept')], { key: 'homeat-t', style: { background: '#4a4a55' } }) : []))], { key: 'home' });
   }
   // the secret last opponent is beaten with fewer than six: you may choose who else of yours goes into the Hall of Fame (Patrick, January 1, 2027). All of yours at once, strongest first, nothing to scroll
@@ -786,9 +784,9 @@ const PokemonRollTable = (() => {
     if (!known) return unknown(cw, el(C[id].type).color); const sh = shinyOf(g, id);
     return box('glc', card({ id, sh }, { cw, open: 'big', arg: { id, sh }, over: true, kids: (keep('dexcaught') || {})[id] ? been() : null }), { key: 'gl' + id, style: { width: cw + 'px' } });
   }
-  // (a legendary you know is there comes first, face up. One you don't is left out, of the levels too: it is often the only card of its type and level there, so even its "?" would say who it is. The pin on the map, `legPin`, goes by the same)
+  // (a legendary there comes first, face up: you always know of it)
   function glance(g, ids, w, h) {
-    const by = {}, met = keep('dexfound2') || {}, knows = id => !!(met[id] || []).length; for (const id of ids) (by[C[id].type] = by[C[id].type] || []).push(id);
+    const by = {}, met = keep('dexfound2') || {}, knows = id => !!C[id].legend || !!(met[id] || []).length; for (const id of ids) (by[C[id].type] = by[C[id].type] || []).push(id);
     const kinds = Object.keys(by).sort((a, b) => by[b].length - by[a].length || (a < b ? -1 : 1)), high = cw => { const per = Math.max(1, Math.floor((w - 14) / (cw + 6))); let x = 0, row = 0, all = 0; for (const k of kinds) { const n = by[k].length, me = Math.max(118, 64 + 9.5 * k.length, Math.min(n, per) * (cw + 6) + 10), tall = Math.ceil(n / per) * (cw * CH + 6) + 50; if (x && x + me > w) { all += row; x = row = 0; } x += me + 8; row = Math.max(row, tall); } return all + row; };
     let cw = Math.min(190, Math.floor((w - 14) / 2) - 6); const least = Math.min(h < 260 ? 52 : 84, Math.floor(((w - 8) / 2 - 10) / 2) - 6); while (cw > least && high(cw) > h) cw -= 2;
     return box('glance', kinds.map(k => box('glkind', [box('glhead', [box('tyb', el(k).icon, { style: { background: el(k).color } }), box('b', k), box('tycount', String(by[k].length))]),
@@ -880,22 +878,22 @@ const PokemonRollTable = (() => {
         rest.length ? [box('hhead', 'Often there too'), box('hrowof', rest.slice(0, t.W < 560 ? 4 : 6).map(c => box('hmini', [pic(mon(c.id, c.sh), 'pix'), box('hbn', C[c.id].name), box('hbt', wins(c.n))], { key: 'also' + c.id, label: C[c.id].name, open: 'big', arg: { id: c.id, sh: c.sh }, over: true })))] : null,
         never.length ? [box('hhead', `Caught, never on a winning team: ${never.length}`), box('hnever', never.map(id => box('hnev', pic(mon(id, 0), 'pix'), { key: 'nev' + id, label: C[id].name, open: 'big', arg: { id, sh: 0 }, over: true })), { key: 'hnever' })] : null]);
     },
-    // the legendaries in the wild now, each with its place under it: touch the card to read it, the place for its i. Those whose place you don't know come last, in the order of the Pokédex, so that the order says nothing
+    // the legendaries in the wild now, each with its place under it: touch the card to read it, the place for its i.
     legends(t) {
-      const g = t.view.g, all = E.wildLegends(g), ids = all.filter(placeKnown).concat(all.filter(id => !placeKnown(id)).sort((a, b) => C[a].dex - C[b].dex)), n = ids.length, W = Math.min(t.W * .96, 900) - 64, room = viewH(t) * .94 - (t.H < 500 ? 156 : 170); if (!n) return null;
+      const g = t.view.g, ids = E.wildLegends(g), n = ids.length, W = Math.min(t.W * .96, 900) - 64, room = viewH(t) * .94 - (t.H < 500 ? 156 : 170); if (!n) return null;
       let cw = 0; for (let r = 1; r <= n; r++) { const per = Math.ceil(n / r), q = Math.floor(Math.min(240, (W - (per - 1) * 14) / per, (room / r - 62) / CH)); if (q > cw * 1.15) cw = q; }          // (another row only when the cards get clearly bigger for it)
       cw = Math.max(cw, Math.min(t.H < 500 ? 110 : 130, Math.floor((W - 14) / 2)));          // too many to fit on one screen: they scroll
       return sheet(panel([h2(n > 1 ? 'Legendaries in the wild' : 'A legendary in the wild'), box('legrow', ids.map(id => { const at = D.nodes.find(x => x.kind === 'loc' && x.loc === C[id].loc);
-        return box('legone', [glCard(g, id, cw, true), !placeKnown(id) ? box('legat unknown', 'Location unknown') : btn('📍 ' + at.name, 'legat', { key: 'legat' + id, open: 'eye', arg: { id: at.id }, over: true, style: { background: A.deckColours(at.loc)[0] } })], { key: 'leg' + id, style: { width: cw + 'px' } }); })), close('OK', 'btn')], 'hbox legbox'));
+        return box('legone', [glCard(g, id, cw, true), btn('📍 ' + at.name, 'legat', { key: 'legat' + id, open: 'eye', arg: { id: at.id }, over: true, style: { background: A.deckColours(at.loc)[0] } })], { key: 'leg' + id, style: { width: cw + 'px' } }); })), close('OK', 'btn')], 'hbox legbox'));
     },
     // the "i" on the map: what is still in a deck, or whose cards a trainer plays. back: the trainer it was opened from; slot: the mystery place it was opened from
     eye(t, x) {
       const g = t.view.g, n = node(x.id), H = viewH(t);
       if (n.kind === 'loc') {
         const drawn = g.decks[n.loc] || [], disc = g.discard[n.loc] || [], out = outHere(g, n.loc);
-        const ids = x.back ? Object.values(C).filter(c => c.loc === n.loc && !c.legend).map(c => c.id) : drawn.concat(disc, out), shown = ids.filter(id => !C[id].legend || placeKnown(id)), W = Math.min(t.W * .96, 1080) - 44;
-        return sheet(panel([box('loctop', [box('bigpile', deck(n.loc, H < 500 ? 50 : 88, { count: x.back ? 1 : ids.length - out.length, plain: !!x.back })), box('loctx', [h2(n.name), shown.length ? cap(lvRange(shown) + (x.back ? ' · every card with this back' : ' right now'), 18) : null, x.back ? null : box('piles', [[drawn.length, 'in the draw pile'], [disc.length, 'in the discard pile']].concat(out.length ? [[out.length, 'on the table']] : []).map(([k, w]) => box('pbox', [box('b', String(k)), box('words', w)])))])]),
-          shown.length ? glance(g, shown, W, H * .94 - (H < 500 ? 150 : x.back ? 280 : 290)) : cap(ids.length ? 'Something you haven’t met is hiding here.' : 'Nothing left here.'), x.back ? null : cap('When the draw pile runs out, the discard pile is shuffled back in.', 16), x.back ? btn('‹ Back', 'btn alt', { open: 'eye', arg: { id: x.back } }) : close('OK', 'btn')], 'hbox locinfo'));
+        const ids = x.back ? Object.values(C).filter(c => c.loc === n.loc && !c.legend).map(c => c.id) : drawn.concat(disc, out), W = Math.min(t.W * .96, 1080) - 44;
+        return sheet(panel([box('loctop', [box('bigpile', deck(n.loc, H < 500 ? 50 : 88, { count: x.back ? 1 : ids.length - out.length, plain: !!x.back })), box('loctx', [h2(n.name), ids.length ? cap(lvRange(ids) + (x.back ? ' · every card with this back' : ' right now'), 18) : null, x.back ? null : box('piles', [[drawn.length, 'in the draw pile'], [disc.length, 'in the discard pile']].concat(out.length ? [[out.length, 'on the table']] : []).map(([k, w]) => box('pbox', [box('b', String(k)), box('words', w)])))])]),
+          ids.length ? glance(g, ids, W, H * .94 - (H < 500 ? 150 : x.back ? 280 : 290)) : cap('Nothing left here.'), x.back ? null : cap('When the draw pile runs out, the discard pile is shuffled back in.', 16), x.back ? btn('‹ Back', 'btn alt', { open: 'eye', arg: { id: x.back } }) : close('OK', 'btn')], 'hbox locinfo'));
       }
       if (!x.slot && slotOf(n) && secret(g, n)) {          // one of several trainers: how many there could be, and the ones you have met
         const sl = SLOTS[slotOf(n)], seen = keep('trainers-seen') || {};

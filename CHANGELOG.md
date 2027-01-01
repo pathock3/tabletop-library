@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Jan 1):** you always know where a legendary is. Beat Lance, or another trainer who has one, and the victory screen names the place it went to. Its pin on the map points there, and your Pokédex learns it.
 - **Dig Dig BOOM! and This Means WAR!: achievements all the way to platinum**, so every finished game has them now. Dig Dig BOOM!: 10 Monsters in one Dig, a win without a BOOM before the final round, a Dig with an empty Starter Kit, a Pet that defeats four, and 12 different animals put to work. This Means WAR!: a win without abilities, by your fourth turn or without losing a card, and a signature move for each of the six factions.
 - **Dig Dig BOOM!: a Dig ends at 30 Monsters**, the 9 of your Mine included (Patrick). Nobody should get that far, so the game tells you who did and with which cards: something there is busted and needs a fix.
 - **Achievements all the way to platinum in the works in progress too**: Flip Wizard, GLADIATORS, Treasures of Time, Zombie Force 2 and Mountaineering have their campaign as gold, one for each opponent, and OMG Babies! and Thrift Shop a win on Skilled or harder, with Master as platinum. Whoever had the gold of before keeps the box. Each has a few of its own, from a 1 that beats the highest monster to the mountain climbed in 8 turns; so do Kingslayer, Stackjack and Memorize Pi.

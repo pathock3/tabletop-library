@@ -192,9 +192,9 @@ const PokemonRollTheme = String.raw`
 .pile .pcount, .mypile .pcount { position:absolute;right:-8px;bottom:-8px;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:#fff;color:#14110f;border:3px solid #14110f;display:grid;place-items:center;font:900 16px system-ui;z-index:3;box-shadow:0 2px 0 #0007; }
 .pilebay { z-index:26; }
 /* a legendary on the map: a pin, its point on the deck; a ring goes out from it now and then. In the map's units */
-.legpin { position:absolute;left:-84px;top:-46px;width:128px;height:128px;z-index:7;cursor:pointer;filter:drop-shadow(0 6px 5px #0009); } .legpin.lost { transform:translate(-50%,-50%); }
-.legface { position:absolute;inset:0;box-sizing:border-box;border:6px solid #ffd23f;border-radius:50% 50% 6px 50%;background:radial-gradient(circle,#fff 45%,#fff3c4);box-shadow:0 0 0 4px #14110f,inset 0 0 0 3px #14110f;display:grid;place-items:center;overflow:hidden; } .legpin.lost .legface { border-radius:50%; }
-.legface img { width:104px;height:104px;image-rendering:pixelated;display:block; } .legpin .vbang { right:-8px;top:-8px;animation:none; }
+.legpin { position:absolute;left:-84px;top:-46px;width:128px;height:128px;z-index:7;cursor:pointer;filter:drop-shadow(0 6px 5px #0009); }
+.legface { position:absolute;inset:0;box-sizing:border-box;border:6px solid #ffd23f;border-radius:50% 50% 6px 50%;background:radial-gradient(circle,#fff 45%,#fff3c4);box-shadow:0 0 0 4px #14110f,inset 0 0 0 3px #14110f;display:grid;place-items:center;overflow:hidden; }
+.legface img { width:104px;height:104px;image-rendering:pixelated;display:block; }
 .legping { position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 7px #ffd23f,0 0 26px 10px #ffd23f;animation:legping 2.4s ease-out infinite; } @keyframes legping { 0% { transform:scale(.92);opacity:1; } 70%,100% { transform:scale(1.5);opacity:0; } } @media (prefers-reduced-motion:reduce) { .legping { animation:none;opacity:.7; } }
 .sheet .box.legbox { height:auto;max-height:94vh;width:fit-content;max-width:min(96vw,900px);overflow:auto;padding:14px 20px; } .legrow { display:flex;flex-wrap:wrap;gap:14px;justify-content:center;flex:none; } .legone { display:flex;flex-direction:column;align-items:center;gap:6px; }
 .legat { box-sizing:border-box;width:100%;min-height:48px;padding:4px 6px;border:3px solid #14110f;border-radius:12px;color:#fff;font:900 17px/1.1 system-ui;text-shadow:0 1px 2px #000a; } @media (max-height:499px) { .legat { font-size:14px; } }
@@ -564,7 +564,7 @@ img { object-fit:contain; }
 .leadtalk .bubble .who { font-size:clamp(22px,3.6vw,34px); }
 .leadtalk .gift { gap:14px;margin-top:10px; }
 .home { width:min(780px,calc(100vw - 24px));max-width:100%;box-sizing:border-box; } .homet { font:800 clamp(16px,2.6vw,23px)/1.25 system-ui;text-align:center;text-wrap:balance;margin-bottom:8px; } .homes { display:flex;flex-wrap:wrap;gap:8px;justify-content:center; }
-.legat.unknown { display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(#37474f,#1c262b);cursor:default; } .homeat.lost { max-width:100%;box-sizing:border-box; } .homeat.lost .homec { flex-wrap:wrap; }
+.homeat.lost { max-width:100%;box-sizing:border-box; } .homeat.lost .homec { flex-wrap:wrap; }
 .homeat { border:3px solid #14110f;border-radius:14px;padding:6px 10px 14px;color:#fff;text-align:center; } .homep { font:800 clamp(14px,2.1vw,19px) system-ui;text-shadow:0 1px 2px #000a; } .homec { display:flex;justify-content:center;gap:6px;margin-top:4px; }
 .homem { position:relative;background:#fffdf4;border-radius:10px;padding:3px; } .homem img { display:block;width:clamp(48px,8.5vw,76px);height:clamp(48px,8.5vw,76px);object-fit:contain; }
 @media (max-height:500px) { .home { width:min(960px,calc(100vw - 24px)); } .homet { font-size:15px;margin-bottom:3px; } .homes { gap:5px; } .homeat { padding:2px 7px 4px;display:flex;align-items:center;gap:8px; } .homep { font-size:13px; } .homec { margin-top:0; } .homem img { width:38px;height:38px; } .homeat.lost { min-width:0; } .homeat.lost .homep { max-width:170px;flex:0 1 auto; } .homeat.lost .homec { flex:0 1 auto;min-width:0; } }

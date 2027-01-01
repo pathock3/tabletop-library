@@ -15,7 +15,6 @@ const PokemonRollKanto = (() => {
     L1: [230, 190], L2: [230, 830], B1: [570, 480], V_bill: [570, 870], V_dojo: [570, 870], L3: [890, 525], B2: [1150, 190], B3: [1150, 865], L4: [1530, 250], B4: [1790, 250], L5: [1530, 810], B6: [1790, 810],
     L6: [2240, 250], B5: [2500, 250], L7: [2240, 810], B7: [2500, 810], L8: [2910, 185], B8: [3010, 530], L9: [3000, 875], E: [3420, 530], E4: [3780, 530], F: [4330, 235],
   };
-  const LOST = [570, 690];          // a legendary in the wild whose place you don't know: above where the visitors stand
   const at = n => SPOT[n.final ? 'F' : n.elite ? 'E' : n.id], size = id => (/^L/.test(id) ? [DW, DH] : [BW, BH]);
   // the rings: what opens together when a trainer is beaten
   const RINGS = { B1: ['B2', 'L3', 'B3'], B2: ['L4', 'B4'], B3: ['B6', 'L5'], B4: ['L6', 'B5'], B6: ['B7', 'L7'], B5: ['L8', 'B8'], B7: ['B8', 'L9'] }, PAD = 30, SIDE = 72, WIDER = { B7: 32 };          // (Koga and Blaine each open Giovanni and one place: two rings that overlap, with him in both; the second reaches a little further, so that their lines never run along each other)
@@ -161,5 +160,5 @@ const PokemonRollKanto = (() => {
   // the mat: its edge, the land on it, and at both ends the last of the roll
   const svg = () => { const end = x => `<rect x="${x}" y="2" width="34" height="${H - 4}" rx="10" fill="url(#matend)" stroke="#6b4a24" stroke-width="3"/>`;
     return `<svg class="mapsvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="matend"><stop offset="0" stop-color="#b89a63"/><stop offset=".4" stop-color="#fbf0cf"/><stop offset="1" stop-color="#a5854e"/></linearGradient></defs><rect x="20" y="6" width="${W - 40}" height="${H - 12}" fill="#f3e6c3" stroke="#6b4a24" stroke-width="3"/><svg x="32" y="16" width="${W - 64}" height="${H - 32}" viewBox="32 16 ${W - 64} ${H - 32}"><image href="${picture()}" width="${W}" height="${H}" preserveAspectRatio="none" style="image-rendering:pixelated"/></svg>${end(6)}${end(W - 40)}</svg>`; };
-  return { calm, paint, W, H, PX, BW, BH, DW, DH, SPOT, LOST, RINGS, ROADS, STANDS, MARKS, ring, size, at, picture, svg };
+  return { calm, paint, W, H, PX, BW, BH, DW, DH, SPOT, RINGS, ROADS, STANDS, MARKS, ring, size, at, picture, svg };
 })();
