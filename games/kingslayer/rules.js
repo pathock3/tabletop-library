@@ -1,7 +1,7 @@
 /* Kingslayer: the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // Kingslayer rules: pure, no DOM. State is plain JSON mutated in place by apply(); the RNG state lives in the state.
 const Engine = (() => {
-  const D = GAME_DATA;
+  const D = GAME_DATA, Rivals = TL.rivals.make({ levels: 3, dials: D.ai.levels, beginner: D.ai.beginner });
   const clone = o => JSON.parse(JSON.stringify(o));
   const rnd = s => { s.rng = (s.rng + 0x6D2B79F5) | 0; let t = s.rng; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const pick = (s, n) => Math.floor(rnd(s) * n);
@@ -13,7 +13,7 @@ const Engine = (() => {
   const log = (s, t) => { (s.told = s.told || []).push(t); s.log.push(t); if (s.log.length > 60) s.log.shift(); };
 
   function newGame(opts = {}) {
-    const o = Object.assign({ houses: D.houseRange.default, humans: [0], seed: (Math.random() * 2 ** 31) | 0, level: 'normal', rules: {} }, opts);
+    const o = Object.assign({ houses: D.houseRange.default, humans: [0], seed: (Math.random() * 2 ** 31) | 0, level: 'skilled', rules: {} }, opts);
     const rules = mergeRules(o.rules);
     const n = Math.max(D.houseRange.min, Math.min(D.houseRange.max, o.houses));
     const s = { v: 1, rules, rng: o.seed | 0, n, level: o.level, humans: o.humans.slice(), round: 0, phase: 'negotiate', houses: [], sov: 0, treasury: rules.treasuryStart, tracker: 0,
@@ -253,5 +253,5 @@ const Engine = (() => {
     while (s.phase !== 'over' && g++ < max) { if (s.round > D.sim.maxRounds) break; if (!Bots.step(s, level)) break; }
     return s;
   }
-  return { newGame, apply, pending, viewFor, clone, playOut, card, payoutAmount, startRound, sovereignRound, holds };
+  return { Rivals, newGame, apply, pending, viewFor, clone, playOut, card, payoutAmount, startRound, sovereignRound, holds };
 })();

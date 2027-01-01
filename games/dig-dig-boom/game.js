@@ -26,7 +26,7 @@ const DigDigBoomGame = (() => {
   const digging = s => bots(s).filter(id => { const r = s.m.runs[id]; return r.phase === 'dig' && r.dig && !r.dig.over; });
   const playerOf = (s, id) => s.m.board.players.find(p => p.id === id) || {};
   const speedOf = (s, id) => playerOf(s, id).speed || 1;
-  // each player's marker colour on the Leaderboard: you Blue; the opponents Red (Hard), Green (Easy) and Yellow (Medium), as their own colours
+  // each player's marker colour on the Leaderboard: you Blue; the opponents Red (the best), Green (the easiest) and Yellow, as their own colours
   const COLOURS = ['Blue', 'Red', 'Green', 'Yellow'];
   const BYCOLOUR = { '#e8344e': 1, '#2eaf68': 2, '#e8b923': 3 };
   const keyOf = (s, id) => { const k = seatOf(s, id); if (k >= 0) return k; const c = BYCOLOUR[String(playerOf(s, id).color).toLowerCase()]; return c !== undefined ? c : 1 + bots(s).indexOf(id); };
@@ -514,6 +514,7 @@ const DigDigBoomGame = (() => {
     components: P.components, faces: P.faces, layout: P.layout,
     theme: 'felt',
     // its own layout on the engine's table (table.js), with Undo and the engine's menu in its own Pause menu
+    ...AI.Rivals.game,
     table: typeof DigDigBoomTable === 'undefined' ? undefined : DigDigBoomTable, undoRow: false, reload: 'table',
     tokens: { gems: { label: 'Gems', colour: '#7fd1ff' }, survived: { label: 'Survived', colour: '#ff8a5c' }, plan: { label: 'Grit in the roll', colour: '#ffb02e' } },
     help: [

@@ -29,14 +29,14 @@ const MiniRollWritesTable = (() => {
   }
   const people = k => upTo(E.seats(k)).map(n => ({ kind: 'human', name: 'Player ' + n }));
   function setup(t, k) {
-    const c = G[k], level = t.keep('level', 'normal'), teach = t.tips.on(), change = x => () => { Object.assign(cfg, x); };
+    const c = G[k], level = E.Rivals.level(t.keep('level')), teach = t.tips.on(), change = x => () => { Object.assign(cfg, x); };
     const row = (value, list, f) => t.choice(value, list, v => ({ run: f(v) }), 'row'), head = (text, look) => t.title(text, cls('h3', look));
     const match = () => [head('Match', 'more'), row(cfg.match, [[3, 'Best of 3 games'], [1, 'One game']], v => change({ match: v }))];
     const o = { vs: cfg.vs === 'net' ? 'pass' : cfg.vs, level, rounds: cfg.rounds, goal: cfg.goal, match: cfg.match };
     return t.screen([
       t.button('‹ Games', { look: 'libback', set: { kind: null } }), t.title(`${c.icon} ${c.title}`), t.text(c.tag, 'tag'),
       t.panel([
-        head('Who do you play?'), row(cfg.vs === 'cpu' ? level : cfg.vs, D.levels.map(([v, l]) => [v, '🤖 ' + l]).concat([['pass', '👥 Pass & Play'], ['net', '🌐 Online']]), v => () => { cfg.vs = v === 'pass' || v === 'net' ? v : 'cpu'; if (cfg.vs === 'cpu') t.save('level', v); }),
+        head('Who do you play?'), row(cfg.vs === 'cpu' ? level : cfg.vs, E.Rivals.levels.map(l => [l.id, '🤖 ' + l.name]).concat([['pass', '👥 Pass & Play'], ['net', '🌐 Online']]), v => () => { cfg.vs = v === 'pass' || v === 'net' ? v : 'cpu'; if (cfg.vs === 'cpu') t.save('level', v); }),
         k === 'darts' ? [head('How long?', 'more'), row(cfg.goal || cfg.rounds, [[3, '3 rounds'], [4, '4 rounds'], [21, 'First to 21'], [25, 'First to 25']], v => change(v <= 4 ? { rounds: v, goal: 0 } : { goal: v }))] : null,
         k === 'darts' || k === 'ship' ? match() : null,
         head('Help', 'more'), t.row([t.button((teach ? '✓ ' : '') + 'Teach me as I play', { look: 'chip', on: teach, run: () => t.save('teach', !teach) }), t.button('📖 How to play', { look: 'chip', open: 'help', arg: k })], 'row'),
@@ -61,7 +61,7 @@ const MiniRollWritesTable = (() => {
     if (s.kind === 'lie') return ['roll', 'claim', 'brag'].includes(s.phase) ? s.turn : s.phase === 'accuse' ? other(s.turn) : null;
     return s.kind === 'ship' && !t.v.hold && !ended(s) ? p.seat : null;          // (every turn shows your own hidden numbers; what the last move brought is read first, by the wizard who made it)
   }
-  const top = (t, title) => t.bar([t.menuButton('mbtn'), t.text(title, 'ttl'), t.box(null, 'side')]);
+  const top = (t, title, note) => t.bar([t.menuButton('mbtn'), note ? t.box([t.text(title, 'ttl'), t.text(note, 'vs')], 'ttls') : t.text(title, 'ttl'), t.box(null, 'side')]);
   const who = (t, s, seat, big, small, on) => t.box([t.text(name(s, seat) + (small ? ' · ' + small : ''), 'small'), t.text(String(big), 'n')], cls('who', on ? 'act' : '')), scores = (t, ...all) => t.row(all, 'scorebar');
   const rollsNow = s => does(name(s, s.turn), 'are', 'is') + ' rolling…';
   const die = (t, value, sides, size, o) => t.die(Object.assign({ value, sides, solid: true, style: { '--ds': size + 'px' } }, o));
@@ -191,7 +191,7 @@ const MiniRollWritesTable = (() => {
   function screen(t) {
     const s = t.view.g, h = holder(t, s), hold = due(t, s), on = shown(t, s);
     if (h !== null && t.v.viewer !== h) return t.box([t.title(`Pass to ${name(s, h)}`), t.text(s.kind === 'ship' && s.phase === 'setup' ? 'Hide your numbers where the other wizard cannot see.' : 'Make sure nobody else is looking at the screen.', 'p'), btn(t, "I'm ready", { set: { viewer: h } }, 'gold')], 'handoff');
-    const inside = s.kind === 'ship' && s.phase === 'setup' ? hiding(t, s) : [top(t, `${G[s.kind].icon} ${G[s.kind].title}`), { darts, tp: targets, lie, ship, survivor }[s.kind](t, on)];
+    const inside = s.kind === 'ship' && s.phase === 'setup' ? hiding(t, s) : [top(t, `${G[s.kind].icon} ${G[s.kind].title}`, s.vs === 'cpu' ? 'Against ' + TL.rivals.name(E.Rivals.level(s.level)) : ''), { darts, tp: targets, lie, ship, survivor }[s.kind](t, on)];
     return [t.screen(inside, { look: 'game', whole: .4, key: ['step', ['darts', 'tp', 'survivor'].includes(s.kind) ? on.turn : s.phase + s.turn].join('-') }), !hold && ended(s) && !t.rolling ? over(t, s) : null];
   }
 

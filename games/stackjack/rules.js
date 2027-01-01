@@ -1,7 +1,7 @@
 /* Stackjack: the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // ---- THE RULES ENGINE: pure, no DOM. State is plain JSON. The engine never goes past a pending decision: it stops with `s.pending`, and `answer(s, optionId)` carries on. ----
 const Engine = (() => {
-  const D = GAME_DATA, R = D.rules, T = R.target;
+  const D = GAME_DATA, R = D.rules, T = R.target, Rivals = TL.rivals.make({ levels: 3, dials: D.ai.dials });
   const DEF = {}; D.numbers.concat(D.wild).forEach(c => { DEF[c.id] = c; });
   DEF['?'] = { id: '?', name: '?', val: { kind: 'fixed', v: 5 }, trig: 'none', text: '', cat: '' };          // a card you may not see (counted as an average card)
 
@@ -9,7 +9,7 @@ const Engine = (() => {
   const rnd = s => { s.rng = (s.rng + 0x6D2B79F5) | 0; let t = s.rng; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
   const def = c => DEF[c.id];
-  // the lines are written about somebody else ("Hard draws 8."); said to you they read "You draw 8."
+  // the lines are written about somebody else ("Ava draws 8."); said to you they read "You draw 8."
   const toYou = x => x.replace(/^You's /, 'Your ').replace(/You's/g, 'your').replace(/ (to|from) You\b/g, ' $1 you')
     .replace(/^You (\w+)(.*)$/, (_, verb, rest) => 'You ' + (verb === 'is' ? 'are' : verb === 'passes' ? 'pass' : verb.replace(/s$/, '')) + rest.replace(/\btheir\b/g, 'your').replace('they drew', 'you drew').replace('so scores', 'so score'));
   const log = (s, text, p) => { s.log.push({ r: s.round, p: p === undefined ? null : p, t: toYou(text) }); if (s.log.length > 400) s.log.shift(); };
@@ -77,7 +77,7 @@ const Engine = (() => {
       return false;
     });
     if (best < 0) return null;
-    return { total: best, picks: runBest || bp };
+    return { Rivals, total: best, picks: runBest || bp };
   }
   const bestTotal = (s, p) => { const b = bestChoice(s, p); return b ? b.total : null; };
   function hasRun(vals) {                      // any three cards, in any positions, with consecutive resolved values (like 4-5-6)
@@ -98,7 +98,7 @@ const Engine = (() => {
       round: 1, nextU: 1, cards: {}, mod: {}, pl: [], part: [], first: 0, active: 0, stack: [], pending: null, log: [], discard: [], removed: [], market: [], wild: [],
       tick: 1, phase: 'play', tiebreak: false, result: null, history: [], draft: null, winner: null, cause: {}, handoff: null };
     seats.forEach((st, i) => {
-      const p = { name: st.name || 'Player ' + (i + 1), kind: st.kind || 'ai', level: st.level || 'medium', deck: [], line: [], load: 0, status: 'active', last: 'none', getaway: null, prio: false, known: { top: [], bottom: null, all: null, hidden: {}, tell: [] }, pts: 0, lastDrawn: null };
+      const p = { name: st.name || 'Player ' + (i + 1), kind: st.kind || 'ai', level: Rivals.level(st.level), deck: [], line: [], load: 0, status: 'active', last: 'none', getaway: null, prio: false, known: { top: [], bottom: null, all: null, hidden: {}, tell: [] }, pts: 0, lastDrawn: null };
       D.numbers.forEach(c => { for (let k = 0; k < (R.NUMBER_COPIES || 1); k++) p.deck.push(inst(s, c.id, i)); }); /* Patrick, Dec 25: one each of 1 to 8, 8 in all */
       shuffle(s, p.deck); s.pl.push(p); s.part.push(i);
     });
@@ -671,5 +671,5 @@ const Engine = (() => {
     return true;
   }
 
-  return Object.assign({ newGame, answer, run, startRound, viewFor, auditCards, giveLoad, rnd, shuffle, log, T }, info);
+  return Object.assign({ Rivals, newGame, answer, run, startRound, viewFor, auditCards, giveLoad, rnd, shuffle, log, T }, info);
 })();

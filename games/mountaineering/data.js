@@ -24,4 +24,7 @@ const GAME_DATA = {
   },
   colours: [['Red', '#e8503f'], ['Blue', '#3f82e8'], ['Yellow', '#f4c52e'], ['Purple', '#9257dc'], ['Orange', '#f28a2e'], ['White', '#f4f4f4'], ['Pink', '#f070b0'], ['Teal', '#22b5a6']],
   names: ['Tenzing', 'Junko', 'Edmund', 'Wanda', 'Reinhold', 'Gerlinde', 'Edurne'],
+  // how well the computers climb (bots.js), by the library's levels (engine/modules/rivals.js: their names stand there). feel: how often they go by feel and don't work it out
+  dials: { casual: { feel: 1 }, skilled: { feel: .4 }, master: { feel: 0 } },
+  beginner: { feel: .6 },          // like somebody's first game, for the measure of how hard each level is (node tools/balance.js mountaineering --climb)
 };

@@ -8,8 +8,8 @@ const Bots = (() => {
   function darts(v, seat, level) {
     if (v.phase === 'throw') return { t: 'throw' };
     const evs = Array.from({ length: 10 }, (_, i) => (i + 1) * (10 - i) / 10), n5 = Math.random() < .5 ? 5 : 6;
-    if (level === 'easy') return { t: 'declare', n: 1 + Math.floor(Math.random() * 10) };
-    if (level === 'normal') return { t: 'declare', n: n5 };
+    if (level === 'casual') return { t: 'declare', n: 1 + Math.floor(Math.random() * 10) };
+    if (level === 'skilled') return { t: 'declare', n: n5 };
     const lastThrow = !v.opts.goal && v.round >= v.opts.rounds && v.idx === 1, diff = v.score[other(seat)] - v.score[seat];
     if (lastThrow || (v.opts.goal && v.idx === 1 && v.score[seat] + 10 >= v.opts.goal)) {            // chase the win: score more than the gap (a tie is worth half)
       let best = n5, bv = -1; for (let n = 1; n <= 10; n++) { const p = (11 - n) / 10, d = v.score[seat] + n - v.score[other(seat)], val = d > 0 ? p : d === 0 ? p * .5 : 0; if (val > bv + 1e-9) { bv = val; best = n; } }
@@ -18,14 +18,14 @@ const Bots = (() => {
     return { t: 'declare', n: n5 };
   }
 
-  // ---- Target Practice: which die to keep to have the best chance of a hit. Hard weighs every roll that may come; playing perfectly wins no more than 52% against it
+  // ---- Target Practice: which die to keep to have the best chance of a hit. The best player weighs every roll that may come; playing perfectly wins no more than 52% against it
   function tp(v, seat, level) {
     if (v.phase === 'roll') return { t: 'roll' };
     const cards = G.tp.cards, foe = other(seat), free = i => !v.flipped[foe][i], idxOf = sum => cards.findIndex(c => c.indexOf(sum) >= 0);
     const hits = d => { const i = idxOf(d[0] + d[1]); return i >= 0 && free(i); };
     if (hits(v.dice)) return { t: 'take' };
-    if (level === 'easy') return { t: 'reroll', keep: [] };
-    if (level === 'normal') { const some = [0, 1].filter(k => [1, 2, 3, 4, 5, 6].some(n => hits([v.dice[k], n]))); return { t: 'reroll', keep: some.length ? [pick(some)] : [] }; }          // Normal keeps a die that still leaves something to hit, without counting which leaves more
+    if (level === 'casual') return { t: 'reroll', keep: [] };
+    if (level === 'skilled') { const some = [0, 1].filter(k => [1, 2, 3, 4, 5, 6].some(n => hits([v.dice[k], n]))); return { t: 'reroll', keep: some.length ? [pick(some)] : [] }; }          // skilled keeps a die that still leaves something to hit, without counting which leaves more
     const val = (left, d) => {          // the chance to end the turn on a hit, rolling well from here
       if (hits(d)) return 1; if (left <= 0) return 0; let best = 0;
       for (const keep of [[], [0], [1]]) { let tot = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) { const nd = [keep.indexOf(0) >= 0 ? d[0] : a, keep.indexOf(1) >= 0 ? d[1] : b]; tot += left - 1 > 0 ? val(left - 1, nd) : (hits(nd) ? 1 : 0); } best = Math.max(best, tot / 36); }
@@ -39,8 +39,8 @@ const Bots = (() => {
   }
 
   // ---- Where's the Lie?
-  const liePA = c => clamp((c - 3) / 9, .05, .85);         // (Normal's guess at how likely a claim of c is to be accused)
-  // Hard: one roll is a small game of its own (which number to say after each roll, how often to accuse each number), and its best mix of bluffs and accusations is worked out for the
+  const liePA = c => clamp((c - 3) / 9, .05, .85);         // (skilled: a guess at how likely a claim of c is to be accused)
+  // The best player: one roll is a small game of its own (which number to say after each roll, how often to accuse each number), and its best mix of bluffs and accusations is worked out for the
   // score as it stands: both sides start with anything, and whatever would have done better is done more often, a hundred times over (regret matching)
   const reach = (a, b) => { const x = G.lie.goal - a, y = G.lie.goal - b; return x <= 0 ? 1 : y <= 0 ? 0 : 1 / (1 + Math.exp(-.95 * (y - x + 4) / Math.sqrt(Math.max(.1, x + y - 2)))); };          // the chance to win for who rolls next, with a points against b (fitted to the exact game; the roll itself is worth about 4 points)
   function lieMix(mine, theirs) {
@@ -61,7 +61,7 @@ const Bots = (() => {
     }
     const w = ROUNDS * (ROUNDS + 1) / 2; return { quiet, caught, says: sum.map(row => row.map(x => x / w)), accuse: often.map(x => x / w) };
   }
-  // what Hard says: the mix, leaning to what this opponent lets pass (how they answered claims like it in this game)
+  // what it says: the mix, leaning to what this opponent lets pass (how they answered claims like it in this game)
   let mixAt = null;          // (the score worked out last: when both wizards are computers the second needs it too)
   function lieHard(v, foe) {
     const key = v.score[v.turn] + '-' + v.score[other(v.turn)], m = mixAt && mixAt.key === key ? mixAt.m : (mixAt = { key, m: lieMix(v.score[v.turn], v.score[other(v.turn)]) }).m, r = v.secret - 1, LIKE = [1, .6, .25];
@@ -75,22 +75,22 @@ const Bots = (() => {
     const c = G.lie, me = v.turn, foe = other(me);
     if (v.phase === 'roll') return { t: 'roll' };
     if (v.phase === 'continue' || v.phase === 'result') return { t: 'continue' };
-    if (v.phase === 'brag') return { t: 'brag', yes: level !== 'easy' || Math.random() < .5 };
+    if (v.phase === 'brag') return { t: 'brag', yes: level !== 'casual' || Math.random() < .5 };
     if (v.phase === 'claim') {
-      const secret = v.secret; if (level === 'easy') return { t: 'claim', n: Math.random() < .65 ? secret : 1 + Math.floor(Math.random() * 10) };
-      if (level === 'hard') return { t: 'claim', n: lieHard(v, foe) };
+      const secret = v.secret; if (level === 'casual') return { t: 'claim', n: Math.random() < .65 ? secret : 1 + Math.floor(Math.random() * 10) };
+      if (level === 'master') return { t: 'claim', n: lieHard(v, foe) };
       let bestN = secret, bv = -1e9;
       for (let n = 1; n <= 10; n++) {
         const pa = liePA(n), lied = n !== secret, size = Math.abs(n - secret);
         const ev = (1 - pa) * (n + (lied ? c.bonus : 0)) + pa * (lied ? -size : n + 4);
-        const adj = lied ? ev - .6 : ev;          // Normal is a little shy of lying
+        const adj = lied ? ev - .6 : ev;          // skilled is a little shy of lying
         if (adj > bv + 1e-9 || (Math.abs(adj - bv) < 1e-9 && Math.random() < .5)) { bv = adj; bestN = n; }
       }
       return { t: 'claim', n: bestN };
     }
     if (v.phase === 'accuse') {
-      const n = v.claim; if (level === 'easy') return { t: 'accuse', yes: Math.random() < clamp((n - 4) / 10, .05, .6) };
-      if (level === 'hard') return { t: 'accuse', yes: lieHard(v, seat) };
+      const n = v.claim; if (level === 'casual') return { t: 'accuse', yes: Math.random() < clamp((n - 4) / 10, .05, .6) };
+      if (level === 'master') return { t: 'accuse', yes: lieHard(v, seat) };
       const pLie = clamp(.1 + n * .05, .1, .65);          // bigger claims are likelier to be lies
       const size = Math.max(1, Math.round((n - 1) * .45));
       return { t: 'accuse', yes: pLie * (n + size) > (1 - pLie) * 4 };
@@ -113,13 +113,13 @@ const Bots = (() => {
     const c = G.ship, range = Array.from({ length: c.range }, (_, i) => i + 1);
     if (v.phase === 'setup') { const a = pick(range), b = pick(range.filter(n => n !== a)); return { t: 'setup', seat, nums: [a, b] }; }
     const tried = v.log.filter(e => e.seat === seat && e.k === 'attack').map(e => e.n);
-    if (level === 'easy' && v.phase === 'choose') return { t: 'attack', n: pick(range.filter(n => !tried.includes(n)).concat(tried.length < c.range ? [] : [1])) };
+    if (level === 'casual' && v.phase === 'choose') return { t: 'attack', n: pick(range.filter(n => !tried.includes(n)).concat(tried.length < c.range ? [] : [1])) };
     const ways = fits(v.log, seat), all = ways.length, k = ways[0].length, near = (n, w) => ways.filter(p => p.some(t => Math.abs(t - n) <= w)).length, on = n => ways.filter(p => p.includes(n)).length;
-    if (level !== 'hard') {          // Normal: strikes once a number is likely enough; otherwise radar with whichever die comes first, wide while there is much to search
+    if (level !== 'master') {          // skilled: strikes once a number is likely enough; otherwise radar with whichever die comes first, wide while there is much to search
       if (v.phase === 'radarpick') { const wide = all > 12, says = n => { const y = near(n, wide ? c.wide : c.narrow); return y > 0 && y < all; }; return { t: 'radarpick', pick: says(v.dice[0]) || !says(v.dice[1]) ? 0 : 1, wide }; }
       const best = Math.max(...range.map(on)); return best >= .3 * all || all <= 3 ? { t: 'attack', n: pick(range.filter(n => on(n) === best)) } : { t: 'radar' };
     }
-    // Hard: the move that leaves the best chance to be first, against how far the other wizard has come with these numbers here
+    // The best player: the move that leaves the best chance to be first, against how far the other wizard has come with these numbers here
     const them = fits(v.log, other(seat)), theirs = turnsFor(them[0].length, them.length), left = (stand, n) => (stand ? (theirs <= 1 ? 0 : 1 / (1 + Math.exp((turnsFor(stand, n) - theirs + .5) * RACE))) : 1);
     const split = (yes, gone) => (yes ? yes / all * left(k - gone, yes) : 0) + (all > yes ? (all - yes) / all * left(k, all - yes) : 0), radar = n => [c.narrow, c.wide].map(w => split(near(n, w), 0));
     if (v.phase === 'radarpick') { let best = null; v.dice.forEach((n, i) => radar(n).forEach((x, wide) => { if (!best || x > best.x) best = { x, pick: i, wide: !!wide }; })); return { t: 'radarpick', pick: best.pick, wide: best.wide }; }
@@ -138,15 +138,15 @@ const Bots = (() => {
   }
   function survivor(v, seat, level) {
     const f = v.players[seat].flames, n = Engine.svLive(v).length, on = { t: 'roll' }, stop = { t: 'stop' };
-    if (level === 'hard') return f < TOP && again(f, n) > WORTH(f) ? on : stop;
-    if (level === 'normal') return WORTH(f) >= 2 || (WORTH(f) && n < 3) ? stop : on;          // an Idol, or what it has when few dice are left
+    if (level === 'master') return f < TOP && again(f, n) > WORTH(f) ? on : stop;
+    if (level === 'skilled') return WORTH(f) >= 2 || (WORTH(f) && n < 3) ? stop : on;          // an Idol, or what it has when few dice are left
     return WORTH(f) && Math.random() < .5 ? stop : on;
   }
 
   // the next move of a computer seat, or null when it is a person's turn (or nothing is pending)
   function step(s, level, forceSeat) {
     const p = Engine.pending(s); if (!p) return null; if (forceSeat == null && !(s.vs === 'cpu' && p.seat > 0)) return null;
-    const seat = p.seat, v = Engine.viewFor(s, seat), lv = level || s.level;
+    const seat = p.seat, v = Engine.viewFor(s, seat), lv = Engine.Rivals.level(level || s.level);          // (also a game saved when they were called something else)
     if (s.kind === 'darts') return darts(v, seat, lv);
     if (s.kind === 'tp') return tp(v, seat, lv);
     if (s.kind === 'lie') return lie(v, seat, lv);

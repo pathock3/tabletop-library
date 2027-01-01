@@ -34,6 +34,7 @@ const KingslayerGame = (() => {
     theme: 'wood',
     // the engine's table, in this game's own layout
     table: KingslayerTable,
+    ...Engine.Rivals.game,
     // options: { houses, level, rules } as the new-game screen and the Rules Lab chose them
     setup: o => {
       const opt = o.options || {}, ps = o.players || [{ kind: 'human' }], hs = ps.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);

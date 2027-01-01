@@ -16,7 +16,7 @@ test('the pieces: every card, die and token drawn, and pieces.csv matches', () =
 });
 
 golden('omg-babies', G, { 'random taps': { seeds: 8, play(seed, note) {
-  const settings = { bots: 1 + (seed % 7), rounds: 3 + (seed % 4), level: ['easy', 'normal', 'hard'][seed % 3] }, pick = TL.random({ rng: TL.seedFrom('ob' + seed) });
+  const settings = { bots: 1 + (seed % 7), rounds: 3 + (seed % 4), level: ['casual', 'skilled', 'master'][seed % 3] }, pick = TL.random({ rng: TL.seedFrom('ob' + seed) });
   let s = TL.newGame(G, { seed, options: { settings } }), k = 0;
   note(s);
   for (; k < 4000 && !G.isOver(s); k++) {
@@ -68,15 +68,15 @@ test('Play dice go to whatever pays best, and on the last day only Joy still pay
   const s = E.newGame({ seed: 1, humans: [0], settings: { bots: 1, rounds: 3 } }); assert.equal(E.lastDay(s), false); s.round = 3; assert.equal(E.lastDay(s), true);
   s.phase = 'afternoon'; s.players[0].dice = dice('LLP'); E.apply(s, { type: 'finish', seat: 0 }); assert.equal(s.players[0].joy > 0 && s.summary.dice.joy, 2);
 });
-test('the computer parents: Hard beats Medium beats Easy, and none of them touches the game\'s own dice to think', () => {
-  const lineup = ['easy', 'normal', 'hard'], best = { easy: 0, normal: 0, hard: 0 };
+test('the computer parents: each level beats the one below it, and none of them touches the game\'s own dice to think', () => {
+  const lineup = ['casual', 'skilled', 'master'], best = { casual: 0, skilled: 0, master: 0 };
   for (let g = 0; g < 24; g++) {
     const s = E.newGame({ seed: 100 + g, humans: [], settings: { bots: 2 } }), who = i => lineup[(i + g) % 3];
     while (s.phase !== 'over') { s.cfg.level = who(s.turn); B.turn(s, s.turn); E.apply(s, { type: 'next', seat: s.turn }); }
     s.players.forEach((p, i) => { best[who(i)] += p.peak / 24; });
   }
-  assert.ok(best.hard > best.normal + 4 && best.normal > best.easy + 4, JSON.stringify(best));
-  const s = E.newGame({ seed: 9, humans: [], settings: { bots: 1, level: 'hard' } }), p = s.players[0]; s.cfg.rounds = 2; s.round = 2;
+  assert.ok(best.master > best.skilled + 4 && best.skilled > best.casual + 4, JSON.stringify(best));
+  const s = E.newGame({ seed: 9, humans: [], settings: { bots: 1, level: 'master' } }), p = s.players[0]; s.cfg.rounds = 2; s.round = 2;
   E.apply(s, { type: 'toAfternoon', seat: 0 }); p.energy = 0; const rng = s.rng; s.goalRow = [null, null, null, null, null]; B.afternoon(s, 0); assert.equal(s.rng, rng, 'no roll, so the game\'s dice are where they were');
 });
 test('starting Energy: 3, then 4, then 5 for everyone after', () => {
@@ -106,7 +106,7 @@ test('several people at one iPad: their turns go round before the computer paren
 test('Goals never run out: the Memories people bought come back, and everybody keeps what they bought (Patrick, December 31, 2026)', () => {
   const D = vm.runInThisContext('GAME_DATA'), skill = i => D.goals[i].type === 'Skill'; let back = 0;
   for (const [bots, rounds] of [[7, 7], [5, 20], [7, 20]]) for (let seed = 0; seed < 4; seed++) {
-    const s = E.newGame({ seed, humans: [], settings: { bots, rounds, level: 'easy' } });
+    const s = E.newGame({ seed, humans: [], settings: { bots, rounds, level: 'casual' } });
     for (let k = 0; k < 400 && s.phase !== 'over'; k++) {
       B.turn(s, s.turn); assert.ok(s.goalRow.every(g => g != null), 'always five to buy'); assert.equal(new Set(s.goalRow.concat(s.goalDeck)).size, s.goalRow.length + s.goalDeck.length, 'one of each at a time');
       for (const p of s.players) { const all = p.goals.map(i => D.goals[i]); assert.deepEqual(plain(p.skills), plain(all.filter(g => g.type === 'Skill').map(g => g.gives))); }

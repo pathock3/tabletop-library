@@ -24,7 +24,9 @@ Patrick's push-your-luck climb. From his "Mountaineering Rulebook" (January 2019
 
 ## Computer players
 
-Easy is glad to stop in a camp and often climbs on tired; Medium stops when it is tired and the weather is bad, or in a camp when it is tired; Hard works out where each choice leaves it. Two at the table: Medium wins 73 in 100 against Easy (97 before December 31, 2026, when Easy stopped or went on at random; Claude's overnight review), Hard 64 in 100 against Medium. With Medium players the winner needs about 16 turns alone, 10 with three, 9 with four and 7 with eight.
+**The levels are the library's three** (January 1, 2027, `spec/rivals.md`): casual, skilled and master, with the names the engine gives them. Where these notes say Easy, Medium and Hard, they mean those, in that order; saves, kept choices and the gold carry over. They are one climber now, the best there is: `feel` in `data.js` is how often it goes by feel and doesn't work it out. Measured with a simulated newcomer (`--climb`; `beginner` in `data.js`), levels in order, before and now: three at the table 50, 23 and 14%, now 51, 25 and 14%. Touch a computer climber's name for the card about them.
+
+Before that: Easy is glad to stop in a camp and often climbs on tired; Medium stops when it is tired and the weather is bad, or in a camp when it is tired; Hard works out where each choice leaves it. Two at the table: Medium wins 73 in 100 against Easy (97 before December 31, 2026, when Easy stopped or went on at random; Claude's overnight review), Hard 64 in 100 against Medium. With Medium players the winner needs about 16 turns alone, 10 with three, 9 with four and 7 with eight.
 
 ## What the table tells (December 31, 2026, Claude's overnight review)
 
@@ -44,4 +46,4 @@ Its world: snow, rope and wind. `soundBook` and `soundFor` in `game.js`; how to:
 
 ## Achievements (Patrick, December 31, 2026)
 
-One gold, **First to the peak**: reach the peak before a Hard climber; the other climbers may be anybody. Alone it cannot be earned. Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **First to the peak**: reach the peak before a climber on the top level; the other climbers may be anybody. Alone it cannot be earned. Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

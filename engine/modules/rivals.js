@@ -65,7 +65,7 @@
     const level = (id, s) => { const L = rival(s); return L ? L.level : known(id) ? id : old[id] || middle; };
     // the style of this game: a rival's own, the one the game was given, or (a game from before there were styles) that of the rival at its level
     const styleOf = (id, s) => { const L = rival(s), q = level(id, s); return !styles.length || q === flawless ? null : style(L ? L.style : (s && s.style) || (at(q) || {}).style) || styles[styles.length >> 1]; };
-    const dials = (id, s) => { const L = rival(s), q = level(id, s), y = styleOf(id, s); return Object.assign({}, own(q) || own(middle), y, L && L.ai, { level: q }); };
+    const dials = (id, s) => { if (id === 'beginner' && o.beginner) return Object.assign({ level: id }, o.beginner); const L = rival(s), q = level(id, s), y = styleOf(id, s); return Object.assign({}, own(q) || own(middle), y, L && L.ai, { level: q }); };
     const label = (id, s) => { const y = styleOf(id, s); return name(level(id, s)) + (y ? ' · ' + y.name : ''); };
     // the one they are: a campaign game's; at a custom table the one with that name, whatever level they play at; else the one of their level
     const rivalAt = (id, s, called) => rival(s) || list.find(l => l.name === called || (l.who || []).includes(called)) || at(level(id, s));

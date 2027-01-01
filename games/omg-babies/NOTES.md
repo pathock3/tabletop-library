@@ -58,6 +58,8 @@ Its world: the toy box. A squeak for a new baby, dice in a rattle, bubbles for J
 Changes Claude made on its own when Patrick asked for every game to be reviewed and improved; none of the choices in this section is his yet.
 
 - **Play dice on the last day** go to Joy first (`bestUse(…, last)`). They went to Rest or Diaper when that was worth more on any other day, but after the last afternoon Energy and Poop count for nothing, so the app was giving away the player's Joy.
+- **The levels are the library's three** (January 1, 2027, `spec/rivals.md`): casual, skilled and master, with the names the engine gives them. Where these notes say Easy, Medium and Hard, they mean those, in that order; saves, kept choices and the gold carry over. All are one parent with other dials (`ai` in `data.js`). Skilled weighs its Goals on half its afternoons (`weighs` .5; Medium always did): a newcomer won 87, 7 and 0% at a table of four, now 87, 24 and 0% (`--climb`). Touch a computer parent at the top for the card about them.
+
 - **The computer parents.** Hard could hardly play better than Normal, and neither came near a person who thinks: they broke up five of a kind for a 1 Joy Goal and rerolled by rule of thumb. Now Hard tries each reroll worth making in its head (`tries`), buys a Goal only when it beats what those dice would do anyway (`weighs`), counts a Skill by the days still to come, and fills its Home on the last day; Normal, now called Medium like in the other games, weighs its Goals too. Easy plays as it did. Best Joy in a game of 7 rounds, on average: Easy 14 (as before), Medium 26 (was 19), Hard 35 (was 21). They think with dice of their own, never the game's, and see only what lies on the table.
 - **RULE: starting Energy is 3, 4, 5, 5, 5…** (`startEnergy` 3; it was 1, so 1, 2, 3, 4, 5, 5…). The rulebook contradicts itself (its Setup says 5, its Start of the Game 1, 2, 3…), and the old reading was Claude's own. It made going last a big advantage. Wins by turn order between Medium parents, before and after (an even share is 50, 33, 25 and 17%), 4,000 games each:
 
@@ -82,4 +84,4 @@ Changes Claude made on its own when Patrick asked for every game to be reviewed 
 
 ## Achievements (Patrick, December 31, 2026)
 
-One gold, **Parent of the year**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **Parent of the year**: win a game against the computer on the top level. His words: "just beating the computer on hard difficulty one time". A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

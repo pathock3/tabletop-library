@@ -4,7 +4,9 @@ Who a person plays against when it is the computer: five levels with the same na
 
 Code: `engine/modules/rivals.js` (`TL.rivals`, no page) and `engine/scene-rivals.js` (what is on the screen). Their top comments list every call. The campaign's progress is `TL.campaign`'s, as before (`spec/table.md`). The example is `games/one-more`.
 
-**On it now:** One More…, Torn Treasure, Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time. The others keep Easy, Medium and Hard, or their own, until each is moved; nothing changes for them.
+**On it now**, with five levels: One More…, Torn Treasure, Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time. With three: Zombie Force 2, Mountaineering, OMG Babies!, Thrift Shop, Kingslayer, Stackjack, Dig Dig BOOM!, Mini Roll & Writes. The others keep their own until each is moved; nothing changes for them.
+
+**A game with three levels and no campaign** gives `levels: 3` and `dials` for `casual`, `skilled` and `master`, and no `campaign`; its choice of a level is `Rivals.levels.map(l => [l.id, l.name])`. A computer player's place at the table opens the card about them: `t.opponent(i) ? { open: 'rival', arg: i } : {}` on the part that shows their name. Where each level has a way of playing of its own, the dials are empty and the chooser goes by `Rivals.level(id)`.
 
 ## The five levels
 
@@ -88,4 +90,4 @@ Six things a game gets by filling in data; each one left out simply is not there
 - A game that runs by the clock: `sheets.rival` of its own, with `stops: true` (Flip Wizard).
 - A rematch goes by who sat where, by name: with rivals' names, another rival is another opponent.
 - Class names: `.t-face` is a side of a card. The picture is `.t-who`.
-- A game with its computer players inside its own rules (`tests/balance.js`) has no `--climb` until they are the engine's `bots`.
+- A game with its computer players inside its own rules (`tests/balance.js`) measures with `--climb` too: `play` gets `beginner` as the level of the first seat, and `Rivals.dials('beginner')` answers.

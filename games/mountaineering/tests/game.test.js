@@ -46,6 +46,6 @@ test('rule: the first to reach the peak wins at once, also with a roll that goes
 test('whole random games, alone and with eight', () => { TL.fuzz(G, { seeds: 4, seats: [1, 2, 8], maxSteps: 60000 }); });
 golden('mountaineering', G, { 'random games': { seeds: 8, play(seed, note) {
   const random = TL.random({ rng: TL.seedFrom('climb' + seed) }); let s = start(1 + seed % 4, seed), k = 0; note(s);
-  for (; k < 3000 && !G.isOver(s); k++) { const r = TL.apply(G, s, s.turn, TL.bots.choose(G, s, s.turn, ['easy', 'medium', 'hard'][seed % 3], random)); assert.ok(r.ok, r.error); s = r.state; note(s); }
+  for (; k < 3000 && !G.isOver(s); k++) { const r = TL.apply(G, s, s.turn, TL.bots.choose(G, s, s.turn, ['casual', 'skilled', 'master'][seed % 3], random)); assert.ok(r.ok, r.error); s = r.state; note(s); }
   assert.ok(G.isOver(s));
 } } });

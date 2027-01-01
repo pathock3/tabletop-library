@@ -7,4 +7,7 @@ const GAME_DATA = {
   wins: 3, hand: ['red', 'black'],                           // matches to win the game; the cards everybody starts with
   suits: { red: ['hearts', 'diamonds'], black: ['clubs', 'spades'] }, low: 2, high: 10,
   colours: [['Green', '#6fcf5b'], ['Orange', '#f2953a'], ['Blue', '#4fa8ec'], ['Pink', '#ea6fb4']], names: ['Rex', 'Vera', 'Bolt'],
+  // how well the computers play (bots.js), by the library's levels (engine/modules/rivals.js: their names stand there). slip: how often in a turn they build with whatever fits, without thinking
+  dials: { casual: { slip: 1 }, skilled: { slip: .5 }, master: { slip: 0 } },
+  beginner: { slip: .6 },          // like somebody's first game, for the measure of how hard each level is (node tools/balance.js zombie-force-2 --climb)
 };

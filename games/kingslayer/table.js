@@ -20,7 +20,7 @@ const KingslayerTable = (() => {
   // ---------------- the rules in play: the 2022 rulebook and the lab's changes, kept on the device ----------------
   const edits = t => t.keep('rules', {}), rules = t => Object.assign(clone(D.rules), clone(edits(t))), changed = t => Object.keys(edits(t)).length;
   function setRule(t, k, val) { const x = edits(t); if (same(val, D.rules[k])) delete x[k]; else x[k] = clone(val); t.save('rules', x); }
-  const houses = t => t.keep('houses', D.houseRange.default), level = t => t.keep('level', 'normal');
+  const houses = t => t.keep('houses', D.houseRange.default), level = t => E.Rivals.level(t.keep('level'));
   function rulesText(t) {
     const R = rules(t), tr = R.tracker.join(', ') + (R.trackerWrap ? ', then +' + R.trackerWrap + ' each time round' : '');
     return `# The goal
@@ -48,7 +48,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
 
   // ---------------- the main menu, and the new-game screen ----------------
   const btn = (t, text, o, look) => t.button(text, Object.assign({ look: 'btn' + (look ? ' ' + look : '') }, o));
-  const LEVELS = [['easy', 'Easy', 'Plots clumsily'], ['normal', 'Normal', 'Remembers favours'], ['hard', 'Hard', 'Holds grudges, hunts bribes']];
+  const LEVELS = () => E.Rivals.levels.map(l => [l.id, l.name, { casual: 'Plots clumsily', skilled: 'Remembers favours', master: 'Holds grudges, hunts bribes' }[l.id]]);
   // the engine's seats: you, then a computer player for each other house (named after its house once the game is dealt; online, a friend can take one over)
   function playersFor(t) {
     const n = Math.max(D.houseRange.min, Math.min(D.houseRange.max, houses(t)));
@@ -76,7 +76,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
       t.row([back(t), t.title('New game')], 'top'),
       t.scroll([
         t.panel([t.title('Houses at the table', 'h3'), chips(t, houses(t), Array.from({ length: D.houseRange.max - D.houseRange.min + 1 }, (_, i) => [D.houseRange.min + i, String(D.houseRange.min + i)]), 'houses'), t.text(`You and ${houses(t) - 1} computer houses.`, 'hint')]),
-        t.panel([t.title('Computer houses', 'h3'), chips(t, level(t), LEVELS.map(l => l.slice(0, 2)), 'level'), t.text(LEVELS.find(l => l[0] === level(t))[2] + '.', 'hint')]),
+        t.panel([t.title('Computer houses', 'h3'), chips(t, level(t), LEVELS().map(l => l.slice(0, 2)), 'level'), t.text(LEVELS().find(l => l[0] === level(t))[2] + '.', 'hint')]),
         t.panel([t.title('Rules', 'h3'), t.text(n ? `**${plural(n, 'rule')} changed** from the 2022 rulebook.` : 'The 2022 rulebook (with my guesses where it is silent).', 'hint gilt'), btn(t, 'Open the Rules Lab', { set: { screen: 'lab' } }, 'sm alt')]),
         t.panel(t.row([t.text('Teach me: short tips the first time something comes up', 'label'), t.button(teach ? 'On' : 'Off', { look: 'chip', on: teach, run: () => t.tips.set(!teach) })], 'ctl plain')),
       ]),
@@ -107,7 +107,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     return t.row([t.text(c.label + (chg ? ' · changed' : ''), 'label'), right && right(), below && below()], 'ctl' + (chg ? ' chg' : ''));
   }
   // Simulate: the computer houses play whole games on the 2022 rules and on yours (it goes on while you look at another part of the lab)
-  const lab = { set: { houses: 6, level: 'normal', games: 100 }, sim: null, base: {}, stop: null };
+  const lab = { set: { houses: 6, level: 'skilled', games: 100 }, sim: null, base: {}, stop: null };
   function simulate(t) {
     const S = Object.assign({}, lab.set), key = JSON.stringify(S), o = { houses: S.houses, level: S.level, games: S.games, seed: 7 }, show = () => { if (t.root.isConnected && t.v.screen === 'lab') t.redraw(); };
     const sim = lab.sim = { running: true, progress: 0, base: lab.base[key] || null, mine: null }, from = sim.base ? 0 : 0.5;
@@ -130,10 +130,10 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
   function simPanel(t) {
     const S = lab.set, sim = lab.sim, set = k => v => ({ run: () => { S[k] = v; } }), done = sim && !sim.running && sim.base && sim.mine;
     return t.panel([t.title('Simulate', 'h3'), t.text('The computer houses play whole games on your rules and on the 2022 rules, so you can see what an idea does.', 'hint'),
-      t.choice(S.houses, [4, 6, 8, 10].map(n => [n, `${n} houses`]), set('houses'), 'row'), t.choice(S.level, LEVELS.map(l => l.slice(0, 2)), set('level'), 'row'), t.choice(S.games, [50, 100, 300].map(n => [n, `${n} games`]), set('games'), 'row'),
+      t.choice(S.houses, [4, 6, 8, 10].map(n => [n, `${n} houses`]), set('houses'), 'row'), t.choice(S.level, LEVELS().map(l => l.slice(0, 2)), set('level'), 'row'), t.choice(S.games, [50, 100, 300].map(n => [n, `${n} games`]), set('games'), 'row'),
       btn(t, 'Run the simulation', { run: () => simulate(t), off: !!(sim && sim.running) }, 'gold'),
       sim && sim.running ? [t.gauge(sim.progress), t.text(`The computer houses are playing… ${Math.round(sim.progress * 100)}%`, 'hint')] : null,
-      done ? [compared(t, sim.base, sim.mine), t.text(`${S.games} games each, ${S.houses} computer houses at ${S.level}. Same dice and seats for both. Computer houses are not people: read the swing, not the exact number.${same(rules(t), D.rules) ? ' (You have not changed any rules yet, so both columns match.)' : ''}`, 'hint')] : null]);
+      done ? [compared(t, sim.base, sim.mine), t.text(`${S.games} games each, ${S.houses} computer houses at ${TL.rivals.name(S.level)}. Same dice and seats for both. Computer houses are not people: read the swing, not the exact number.${same(rules(t), D.rules) ? ' (You have not changed any rules yet, so both columns match.)' : ''}`, 'hint')] : null]);
   }
   function labScreen(t) {
     const presets = t.keep('presets', []), note = t.keep('note', ''), drop = i => presets.filter((_, k) => k !== i);

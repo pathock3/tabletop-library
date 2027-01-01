@@ -22,10 +22,10 @@ const AI = (() => {
   function bestWith(v, u, d) {          // my best total if card u counted d more
     const m = v.mod[u] || (v.mod[u] = { fd: 0, half: 0, side: false, chosen: null }); const old = m.fd; m.fd += d; const b = selfBest(v); m.fd = old; return b === null ? -1 : b;
   }
-  const level = (v, who) => v.pl[who].level;
-  const optional = (v, who, u) => level(v, who) !== 'easy' || hashOf(u * 31 + v.round) < A.easyUsesOptional;
+  const level = (v, who) => E.Rivals.level(v.pl[who].level), dials = (v, who) => E.Rivals.dials(v.pl[who].level);          // (also a game saved when they were called something else)
+  const optional = (v, who, u) => dials(v, who).uses === undefined || hashOf(u * 31 + v.round) < dials(v, who).uses;
 
-  // Easy and Medium: stopping here, with the totals as they stand, would land me on exactly the points that win
+  // the two lower levels: stopping here, with the totals as they stand, would land me on exactly the points that win
   function landing(v) {
     const me = v.me, mine = selfBest(v), at = v.pl[me].arrivedAt; if (v.tiebreak || mine === null) return false;
     const place = E.others(v, me).filter(j => { const b = E.bestTotal(v, j); return b !== null && (b > mine || b === mine && v.pl[j].arrivedAt < at); }).length;
@@ -48,12 +48,12 @@ const AI = (() => {
     const hasDD = ids.includes('double');
     const others = E.others(v, me), topOthers = others.length ? Math.max(...others.map(j => faceUpMax(v, j))) : 0;
     const bc = bustChance(v);
-    if (hasDD && lv !== 'easy' && best !== null && best <= 9 && bc < .2 && optional(v, me, 7)) return 'double';
+    if (hasDD && lv !== 'casual' && best !== null && best <= 9 && bc < .2 && optional(v, me, 7)) return 'double';
     if (!ids.includes('hit')) return 'pass';
     if (landing(v)) return 'pass';
-    const near = v.tiebreak || D.rules.POINTS_BY_PLACE[v.part.length].includes(v.winAt - pl.pts);          // (this round could win me the game: then Easy thinks too)
-    if (lv === 'easy' && !near) return best !== null && best <= A.easyHitAtMost ? 'hit' : 'pass';
-    const th = thinking(v, {}, p => Math.exp(p * A.mediumPointWorth)), first = nextUp(v).map(id => adds(v, me, id));
+    const near = v.tiebreak || D.rules.POINTS_BY_PLACE[v.part.length].includes(v.winAt - pl.pts);          // (this round could win me the game: then casual thinks too)
+    if (lv === 'casual' && !near) return best !== null && best <= dials(v, me).hitAtMost ? 'hit' : 'pass';
+    const th = thinking(v, {}, p => Math.exp(p * (dials(v, me).pointWorth || D.ai.dials.skilled.pointWorth))), first = nextUp(v).map(id => adds(v, me, id));
     return th.hit(th.m, th.deckOf(less(th.ids, nextUp(v))), th.trick, first) > th.stay(th.m) ? 'hit' : 'pass';
   }
 
@@ -66,7 +66,7 @@ const AI = (() => {
       return 'decline';
     }
     if (pd.kind === 'pick') {
-      if (lv === 'easy') return ids[Math.floor(hashOf(v.round * 13 + ids.length * 7 + (pl.pts || 0)) * ids.length)];
+      if (lv === 'casual') return ids[Math.floor(hashOf(v.round * 13 + ids.length * 7 + (pl.pts || 0)) * ids.length)];
       const sure = o => A.draftWorth[o.id2] + (hashOf(o.u * 53 + v.round * 7 + me) - .5) * A.draftDoubt;
       return pd.opts.slice().sort((a, b) => sure(b) - sure(a))[0].id;
     }
@@ -104,8 +104,8 @@ const AI = (() => {
     const up = bestWith(v, u, 1), dn = bestWith(v, u, -1); return up >= dn ? 'up' : 'down';
   }
 
-  // ---------- Hard ----------
-  /* Hard weighs every choice by what it is likely to be worth. It plays the rest of the round out many times for the others (what is in their lines,
+  // ---------- the best player ----------
+  /* It weighs every choice by what it is likely to be worth. It plays the rest of the round out many times for the others (what is in their lines,
      the number cards they have not drawn yet, a few ordinary wildcards for the ones nobody can see), which gives a worth to every total it could stop
      on: the points of that place, and how good that many points are on the way to exactly 21. Then it counts through its own deck, whose cards it
      knows but not their order, for what hitting is worth. A line is a set of totals (bit n: it can count as n), so cards with two values are kept open.
@@ -135,13 +135,13 @@ const AI = (() => {
       const was = pl.status === 'busted' ? 0 : totals(v, j), m0 = !was ? 0 : totals(v, j, { load: h.load || 0 });
       return { j, pl, deck, was, m0, force: h.force, trick: trick(v, j), stop: {} };
     });
-    for (let k = 0; k < A.hardEndings; k++) list.push(rivals.map(r => {
+    for (let k = 0; k < A.endings; k++) list.push(rivals.map(r => {
       let m = r.m0, t = r.trick, moved = r.m0 !== r.was, open = !r.pl.locked && r.pl.getaway === null, force = r.force, n = 0;
       const lost = back => { if (t === 2) m = 1 << 17; else if (t === 1) m = back; else m = 0; if (t === 2) open = false; t = 0; };
       if (!r.was) return [BUST, 0];
       if (!m) lost(1 << Math.max(1, highBit(r.was) - 4));
       while (m && r.deck.length && (force || open) && n++ < 9) {
-        if (!force) { if (r.stop[m] === undefined) r.stop[m] = r.deck.filter(o => !plus(m, o)).length / r.deck.length >= A.mediumBustChance; if (r.stop[m]) break; }
+        if (!force) { if (r.stop[m] === undefined) r.stop[m] = r.deck.filter(o => !plus(m, o)).length / r.deck.length >= A.othersStop; if (r.stop[m]) break; }
         force = false; const to = plus(m, r.deck[Math.floor(next() * r.deck.length)]); if (to) m = to; else lost(m); moved = true;
       }
       return m ? [highBit(m), moved || !r.pl.arrivedAt ? v.tick + n * 4 + next() * 4 : r.pl.arrivedAt] : [BUST, 0];
@@ -171,7 +171,7 @@ const AI = (() => {
       return (known[x] = sum / ends.length);
     };
   }
-  // everything Hard needs for one decision
+  // everything it needs for one decision
   function thinking(v, hurt, like) {
     const me = v.me, pl = v.pl[me], at = worths(v, hurt, like), ids = pl.deckIds || [], seen = new Map();
     const deckOf = list => list.map(id => adds(v, me, id)), stay = m => (m ? at(highBit(m)) : at(BUST));
@@ -209,7 +209,7 @@ const AI = (() => {
     if (id === 'bribe') return most(ok, j => at(totals(v, me, { load: -1 }), thinking(v, { to: j, load: 1 })));
     return { w: -1 };
   }
-  // the next cards of Hard's own deck, as far as it has looked
+  // the next cards of its own deck, as far as it has looked
   const nextUp = v => { const k = v.pl[v.me].known; return ((k && k.topIds) || []).filter(id => id && id !== '?'); };
   function hardTurn(v, pd) {
     const me = v.me, pl = v.pl[me], th = thinking(v), first = nextUp(v).map(id => adds(v, me, id)), deck = th.deckOf(less(th.ids, nextUp(v))), can = pd.opts.map(o => o.id);
@@ -253,7 +253,7 @@ const AI = (() => {
 
   function answer(s, who) {
     const v = E.viewFor(s, who, true), pd = v.pending; if (!pd) return null;
-    if (level(v, who) === 'hard' && !['ack', 'results', 'pick'].includes(pd.kind)) return hardAnswer(v, pd);
+    if (level(v, who) === 'master' && !['ack', 'results', 'pick'].includes(pd.kind)) return hardAnswer(v, pd);
     if (pd.prompt && pd.prompt.startsWith('Fixer') && pd.opts.some(o => o.id === 'up')) return fixerDir(v, pd);
     return choose(v, pd);
   }

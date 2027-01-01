@@ -21,20 +21,19 @@ const GAME_DATA = {
     nextPickMs: 400,               // several people at one screen: how long a pick in the draft shows before the next person's
   },
   ai: {
-    levels: ['easy', 'medium', 'hard'],
-    easyHitAtMost: 14, mediumBustChance: .35,   // (Medium's old limit: Hard and Medium still expect it of the others)
-    mediumPointWorth: .12,         // Medium: every point is worth the same, whatever the score (Hard: pointsWorth)
-    // Hard (ai.js says how it thinks)
-    hardEndings: 60,              // how many ways it imagines the round could end for the others
+    // The library's levels (engine/modules/rivals.js: their names stand there), all three at one table. casual: draws on up to hitAtMost, without counting, and uses a card it might use only
+    // now and then (uses); skilled counts its chances, with every point worth the same (pointWorth); master plays the rest of the round out in its head (playsOut; ai.js says how it thinks)
+    dials: { casual: { hitAtMost: 14, uses: .5 }, skilled: { pointWorth: .12 }, master: { playsOut: true } },
+    othersStop: .35,               // the chance to bust at which a computer expects the others to stop
+    endings: 60,              // how many ways it imagines the round could end for the others
     pointsWorth: [0.00, 0.16, 0.30, 0.44, 0.58, 0.68, 0.87, 1.08, 1.17, 1.24, 1.52, 1.67, 1.69, 1.89, 2.13, 2.37, 2.12, 3.03, 3.00, 2.78, 2.23],   // how good each number of points is on the way to exactly 21 (measured: 17 and 18 are better than 20)
     unknownWild: [[2], [3], [1, 5], [2], [5], [4], [1], [2, 7]],   // what a card nobody has seen in a rival's deck could count as
     useFor: .004, getawayCost: .015, loadWorth: .01,   // what an ability must gain to be used now; what losing Getaway Car for good costs; what 1 Load given is worth
-    /* what owning one copy adds to your points in a round, in hundredths (measured over 25,000 rounds of Hard against Hard with random drafts, give or take 1). Hard and Medium draft by it, but not surely: two cards closer than draftDoubt can be mixed up, so they don't always take the same cards */
+    /* what owning one copy adds to your points in a round, in hundredths (measured over 25,000 rounds of the best player against itself with random drafts, give or take 1). The two better ones draft by it, but not surely: two cards closer than draftDoubt can be mixed up, so they don't always take the same cards */
     draftDoubt: 24,
     draftWorth: { mechanic: 24, holdout: 16, 'fall-guy': 16, 'dealers-choice': 15, stacker: 13, feather: 12, 'sleeve-card': 11, 'two-faced': 9, 'hi-lo': 6, 'getaway-car': 5, ringer: 5, 'bottom-deal': 4, 'card-counter': 2, palm: 2, 'marked-card': 0, fixer: 0, tightrope: 0, 'last-call': -1, 'cold-deck': -1, crimp: -1,
       shill: -2, 'hot-streak': -2, alibi: -2, 'chain-gang': -2, 'side-bet': -2, bribe: -3, heat: -3, shiner: -3, muscle: -3, 'shave-job': -3, run: -3, plant: -4, sandbag: -4, split: -4, squeeze: -4, 'second-deal': -4, comp: -4, sleight: -5, 'long-shot': -5, 'high-roller': -5, nerve: -6, 'double-down': -6, 'pit-boss': -7, cooler: -8, headcount: -12, 'hit-man': -15 },
-    easyUsesOptional: .5,
-    landingFrom: 13,               // Easy and Medium stop on this total or more when their place as things stand would win the game
+    landingFrom: 13,               // the two lower levels stop on this total or more when their place as things stand would win the game
   },
   // The number cards every player starts with: one each of 1 to 8 (rules.NUMBER_COPIES copies). All fixed; there is no Ace and there are no suits.
   numbers: [

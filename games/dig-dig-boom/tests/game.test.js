@@ -65,9 +65,9 @@ test('the final round no longer freezes on a Mine that only goes round in a loop
   assert.ok(first(s, 'next'), 'and the round can end');
 });
 
-// Two Mines that nothing can beat overtook each other for ever (seed 368 between four Medium opponents): a Dig ends at rules.endless.gauntlet Gauntlet Monsters.
+// Two Mines that nothing can beat overtook each other for ever (seed 368 between four skilled opponents): a Dig ends at rules.endless.gauntlet Gauntlet Monsters.
 test('the final round ends when two players can no longer be beaten: seed 368, and two such Mines built on purpose', () => {
-  const g = require('./balance').play(code => vm.runInThisContext(code), { seed: 368, seats: 4, lineup: ['medium', 'medium', 'medium', 'medium'] });
+  const g = require('./balance').play(code => vm.runInThisContext(code), { seed: 368, seats: 4, lineup: ['skilled', 'skilled', 'skilled', 'skilled'] });
   assert.ok(g && g.winners.length === 1, 'seed 368 ends, with a winner');
   let s = TL.newGame(G, { seed: 4, seats: 2, names: ['Ann', 'Bo'] });
   const go = (seat, args) => { const r = TL.apply(G, s, seat, { move: args.t === 'open' || args.t === 'pick' || args.t === 'keep' || args.t === 'reveal' || args.t === 'start' ? 'prep' : 'dig', args }); assert.ok(r.ok, r.error); s = r.state; }, run = i => s.m.runs[i ? 'p2' : 'p1'];
@@ -115,9 +115,9 @@ test('the opponents dig on their own clocks, at a person\'s pace, whether or not
   const dug = () => Match.bots(s.m).map(r => r.dig.digs);
   assert.deepEqual(dug(), [0, 0, 0], 'nobody has dug at the start');
   s = TL.advance(G, s, Math.round(D.ai.pace.startMs * 0.5) - 10);
-  assert.deepEqual(dug(), [0, 0, 0], 'they wait before their first card (Hard, the quickest, for half the start)');
+  assert.deepEqual(dug(), [0, 0, 0], 'they wait before their first card (the best, and the quickest, for half the start)');
   s = TL.advance(G, s, 20);
-  assert.ok(dug()[Match.botIds(s.m).indexOf('hard')] > 0, 'Hard has dug');
+  assert.ok(dug()[Match.botIds(s.m).indexOf('hard')] > 0, 'the best has dug');
   s = TL.advance(G, s, 60000);
   assert.ok(dug().every(n => n > 0), 'everyone digs as time passes');
   // you go out: bank at once, then Fast forward
@@ -129,7 +129,7 @@ test('the opponents dig on their own clocks, at a person\'s pace, whether or not
   assert.ok(Match.bots(s.m).every(r => r.phase === 'prep'));
   assert.equal(Object.keys(s.timers).length, 0, 'no clock runs in Prep');
   assert.ok(s.summary && s.summary.rows.length === 4, 'a look at where everyone stands');
-  assert.deepEqual(s.summary.rows.filter(r => r.name).map(r => r.name).sort(), ['Easy AI', 'Hard AI', 'Medium AI']);
+  assert.deepEqual(s.summary.rows.filter(r => r.name).map(r => r.name).sort(), D.ai.opponents.map(o => o.name).sort());
 });
 
 test('the final round waits until you have read the note; the opponents start only then', () => {
@@ -190,7 +190,7 @@ test('every move offered is one the game takes, and moves that are not yours or 
 test('a game saved earlier in December 2026 carries over into the engine, and goes on with the opponents\' clocks', () => {
   const m = Match.start(L.Engine.cards(), { seed: 44, bots: D.ai.opponents });
   Match.openPack(m); const me = Match.human(m); L.Run.toggleKeep(me, me.prep.offer[0].uid); L.Run.confirmKeep(me); Match.beginRound(m);
-  for (let k = 0; k < 3; k++) Match.aiStep(m, 'medium');
+  for (let k = 0; k < 3; k++) Match.aiStep(m, 'skilled');
   const text = JSON.stringify({ v: 2, panel: 'dig', match: Match.save(m), run: null, st: null, opp: true });
   assert.equal(G.importSave.key, 'solo.save.v1', 'the store adds tl2-dig-dig-boom- to it');
   const got = G.importSave.convert(text);
@@ -208,7 +208,7 @@ test('the table: your Mine to tap, the die, your cards in play, your Drill, the 
   let v = G.viewFor(s, 0);
   for (const z of ['board', 'round', 'mine', 'roll', 'line@0', 'gear@0', 'cons@0', 'heart@0', 'reroll@0', 'grit@0']) assert.ok(v.zones[z], z);
   assert.equal(v.tracks.heart.at[0], D.rules.start.heart);
-  assert.deepEqual(v.tracks.board.legend.map(l => l.name.replace(' ♛', '')), ['You', 'Easy AI', 'Medium AI', 'Hard AI']);
+  assert.deepEqual(v.tracks.board.legend.map(l => l.name.replace(' ♛', '')), ['You', ...D.ai.opponents.map(o => o.name)]);
   assert.ok(TL.legalMoves(G, s, 0).some(m => m.ui.tap === 'mine'), 'tap your Mine to dig');
   for (let k = 0; k < 60 && !Match.human(s.m).dig.fight; k++) s = dig(s, { t: 'dig' });
   v = G.viewFor(s, 0);

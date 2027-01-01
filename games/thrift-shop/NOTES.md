@@ -73,6 +73,8 @@ Clothing was not changed. The computer shoppers estimate their neighbors with a 
 
 ## The computer shoppers' levels (December 31, 2026, Claude's overnight review)
 
+**The levels are the library's three** (January 1, 2027, `spec/rivals.md`): casual, skilled and master, with the names the engine gives them. Where these notes say Easy, Medium and Hard, they mean those, in that order; saves, kept choices and the gold carry over. How they play did not change (`botSpeeds` in `data.js`). A simulated newcomer wins 59, 12 and 1% at a table of four (`--climb`). Touch a shopper beside your look for the card about them.
+
 They used to differ only in speed, and all of them went for the most of their Invite's trait, even at the Wedding or on First Date, where the most earns nothing. Now Settings calls them Easy, Medium and Hard (the old Slow, Normal, Fast; kept choices carry over):
 
 - **Easy** plays as before. **Medium** knows what its Invite pays: it aims for second place where second place wins, for a full 6 where 6 is enough, and gives the other Invite half a thought. **Hard** weighs both Invites the same. They judge by what other shoppers usually come to (`USUAL` in `bots.js`), and never look at anybody.
@@ -91,4 +93,4 @@ Its world: cloth and hangers. The others' grabs are heard from across the shop, 
 
 ## Achievements (Patrick, December 31, 2026)
 
-One gold, **Best dressed**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". Any number of shoppers and rounds. A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **Best dressed**: win a game against the computer on the top level. His words: "just beating the computer on hard difficulty one time". Any number of shoppers and rounds. A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

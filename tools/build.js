@@ -126,7 +126,7 @@ const offlineTag = rel => '<script data-from="engine/sync/client.js">\n' + syncJ
   + '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('library = __LIBRARY__', 'library = ' + (rel === LIBRARY)) + '</script>\n';
 for (const rel of [...PAGES, OFFLINE_PAGE]) {
   let html = rel === OFFLINE_PAGE ? fs.readFileSync(path.join(OFFLINE, 'page.html'), 'utf8') : sourceOf(rel);
-  if (PAGES.includes(rel)) html = shareScripts(rel, rel === LIBRARY ? inlineScripts(rel, html, /^(engine|games)\//) : html);          // (the library needs four of the engine's files, not all of it: they are in its page)
+  if (PAGES.includes(rel)) html = shareScripts(rel, rel === LIBRARY ? inlineScripts(rel, html, /^(engine|games)\//) : html);          // (the library needs five of the engine's files, not all of it: they are in its page)
   if (!html.includes('content="__BUILD__"')) throw new Error(rel + ' is missing the <meta name="build" content="__BUILD__"> placeholder');
   fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true });
   let page = html.replace('content="__BUILD__"', () => 'content="' + label + '"');

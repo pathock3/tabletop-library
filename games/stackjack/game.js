@@ -49,9 +49,9 @@ const StackjackGame = (() => {
     seats: { min: 1, max: 6 }, hidden: false,
     components: StackjackPieces.components, faces: StackjackPieces.faces, layout: StackjackPieces.layout,
     theme: 'felt',
-    table: StackjackTable,
+    table: StackjackTable, ...Engine.Rivals.game,
     help: D.texts.steps.map(x => x.title + ': ' + x.text).join('\n\n'),
-    // options: the seats (you against Easy, Medium and Hard) and the original game's switches; the seed deals the cards
+    // options: the seats (you against one computer of each level) and the original game's switches; the seed deals the cards
     setup: o => { const opt = o.options || {}; return { g: E.newGame({ seats: opt.seats, seed: o.seed | 0, quick: opt.quick, friendly: opt.friendly, showAll: opt.showAll }) }; },
     active: due, handOver,
     isOver: () => false,          // (the original's own end: the final scores, Play again)

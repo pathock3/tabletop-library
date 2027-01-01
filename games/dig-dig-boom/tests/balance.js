@@ -1,8 +1,8 @@
 // Dig Dig BOOM! between four computer players (tests/fair.js): the person's seat plays with the same computer brain, and all
 // dig on their own clocks at the pace of their level, as the opponents do in the game (Match.settle).
 module.exports = {
-  seats: { min: 2, max: 4, usual: 4 }, levels: ['easy', 'medium', 'hard'],
-  note: 'in Dig Dig BOOM! everybody digs at once, so the order is only who opens a Booster Pack first. The Hard opponent also digs faster, which breaks ties on the Leaderboard.',
+  seats: { min: 2, max: 4, usual: 4 }, levels: ['casual', 'skilled', 'master'],
+  note: 'in Dig Dig BOOM! everybody digs at once, so the order is only who opens a Booster Pack first. The best opponent also digs faster, which breaks ties on the Leaderboard.',
   play(get, { seed, seats, lineup }) {
     const { Match, Run, Dig, Board, AI, DDB, Engine } = get('({ Match, Run, Dig, Board, AI, DDB, Engine })');
     const speed = Object.fromEntries(DDB.ai.opponents.map(o => [o.level, o.speed])), brains = lineup.map(l => AI.level(l));

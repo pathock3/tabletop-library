@@ -5,7 +5,7 @@
    Tap a card in your hand to choose it: what it can do now stands under the hand, and the track it goes to lights up (a tap there does the same).
    ===================================================================== */
 const ZombieTable = (() => {
-  const D = GAME_DATA, E = ZombieRules, at = (n, i) => n + '@' + i, SYM = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' }, LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']];
+  const D = GAME_DATA, E = ZombieRules, at = (n, i) => n + '@' + i, SYM = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' }, { Rivals } = ZombieBots, LEVELS = () => Rivals.levels.map(l => [l.id, l.name]);
   const cls = (...a) => a.filter(Boolean).join(' '), items = (v, z) => (v.zones[z] || { items: [] }).items, seen = p => typeof p === 'string' && p[0] !== '?', you = n => n === 'You', whose = n => (you(n) ? 'your' : n + '’s'), big = x => x[0].toUpperCase() + x.slice(1);
   const called = p => ({ 1: 'Ace', 11: 'Jack' }[E.rank(p)] || E.rank(p));
   const chosen = t => { const v = t.view; return v.phase === 'play' && t.v.pick && items(v, at('hand', t.me)).includes(t.v.pick) ? t.v.pick : null; };
@@ -48,7 +48,7 @@ const ZombieTable = (() => {
     const v = t.view, out = v.out.includes(i), n = E.taken(v, i), turn = v.turn === i && ['draw', 'play'].includes(v.phase), [x, y] = P.at(i), own = i === t.me, side = E.COLOURS.slice().sort((a, b) => P.lane(a, i).mid[0] - P.lane(b, i).mid[0]);          // (each Leader on the side its enemy comes from)
     const lead = c => { const p = items(v, at('leaders', i)).find(p => E.colour(p) === c); return p ? card(t, p, 'leader') : t.box(t.text('taken', 'gone'), 'leader empty'); };
     return t.col([t.text(`**${own && you(t.names[i]) ? 'You' : t.names[i]}**${out ? ' · out' : ''}`, 'name'), t.row([lead(side[0]), t.col([t.text('★'.repeat(v.wins[i]) + '☆'.repeat(D.wins - v.wins[i]), 'stars'), t.text(`**${n}**`, 'got'), t.text('captured', 'cap')], 'mid'), lead(side[1])], 'leaders')],
-      { look: cls('base', turn ? 'turn' : '', out ? 'out' : '', own ? 'own' : ''), key: 'base-' + i, style: { '--c': D.colours[i][1], left: px(x - P.base[0] / 2), top: px(y - P.base[1] / 2), width: px(P.base[0]), height: px(P.base[1]) } });
+      Object.assign({ look: cls('base', turn ? 'turn' : '', out ? 'out' : '', own ? 'own' : ''), key: 'base-' + i, style: { '--c': D.colours[i][1], left: px(x - P.base[0] / 2), top: px(y - P.base[1] / 2), width: px(P.base[0]), height: px(P.base[1]) } }, t.opponent(i) ? { open: 'rival', arg: i } : {}));          // (a touch on a computer player's base: the card about them)
   }
 
   // the two decks lie in the middle, between everybody; tap one to draw from it (Patrick, December 31, 2026). The ones you may draw from now have a gold edge
@@ -102,7 +102,7 @@ const ZombieTable = (() => {
   }
 
   // ---------------- the main menu ----------------
-  function choices(t) { const k = t.keep('choices', {}) || {}; return { n: [2, 3, 4].includes(k.n) ? k.n : 3, who: k.who === 'here' ? 'here' : 'bots', level: LEVELS.some(([id]) => id === k.level) ? k.level : 'medium' }; }
+  function choices(t) { const k = t.keep('choices', {}) || {}; return { n: [2, 3, 4].includes(k.n) ? k.n : 3, who: k.who === 'here' ? 'here' : 'bots', level: Rivals.level(k.level) }; }
   function start(t, online) { const c = choices(t), here = c.who === 'here' && !online; return { players: Array.from({ length: c.n }, (_, i) => (here ? { kind: 'human', name: 'Player ' + (i + 1) } : i ? { kind: 'bot', level: c.level, name: D.names[i - 1] } : { kind: 'human', name: 'You' })) }; }
   function front(t) {
     const c = choices(t), kept = t.savedGame(), going = !!kept && !kept.over, put = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) }), again = going ? 'Tap again for a new game' : undefined;
@@ -110,7 +110,7 @@ const ZombieTable = (() => {
       t.library('back'), t.box([t.art('invasion', [], 'invasion'), t.title('ZOMBIE FORCE **2**', { look: 'logo', note: D.subtitle })], 'scene'), t.text(D.tagline, 'tagline'),
       t.col([
         t.choice(c.n, [2, 3, 4].map(n => [n, n + ' players']), n => put({ n })), t.text(c.n === 3 ? 'The best number' : ' ', 'small'),
-        t.choice(c.who, [['bots', 'Computers'], ['here', 'One iPad']], who => put({ who })), c.who === 'bots' ? t.choice(c.level, LEVELS, level => put({ level })) : null,
+        t.choice(c.who, [['bots', 'Computers'], ['here', 'One iPad']], who => put({ who })), c.who === 'bots' ? t.choice(c.level, LEVELS(), level => put({ level })) : null,
         going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
         t.button('Play', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: again }), t.button('Play online', { look: 'big', do: 'versus', confirm: again }),
         t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),

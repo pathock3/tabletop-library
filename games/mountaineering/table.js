@@ -3,7 +3,7 @@
    ===================================================================== */
 const MountaineeringTable = (() => {
   const D = GAME_DATA, E = Climb;
-  const LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], cls = (...a) => a.filter(Boolean).join(' '), colour = i => D.colours[i][1], dieColour = id => D.dice.find(d => d[0] === id)[1];
+  const { Rivals } = ClimbBots, LEVELS = () => Rivals.levels.map(l => [l.id, l.name]), cls = (...a) => a.filter(Boolean).join(' '), colour = i => D.colours[i][1], dieColour = id => D.dice.find(d => d[0] === id)[1];
   const you = n => n === 'You', what = ([n, f], ends) => t => t.row(ends ? t.token(ends === 'peak' ? '🚩' : ends === 'star' ? '⭐' : 'fall', ends) : [t.token(n ? '+' + n : '–', 'n'), t.token(f ? '😓' : ' ', 'f')], 'does');
 
   // the fewest turns to the peak alone, on this device: { <mountain>: { turns, before: the best until then, game: whose end it knows } }
@@ -11,7 +11,7 @@ const MountaineeringTable = (() => {
   const best = t => { const v = t.view, b = bests(t)[v.mountain]; return !b ? null : v.winner !== null && b.game === ending(v) ? b.before : b.turns; };          // the best to beat (null: none yet)
   // ---------------- the main menu ----------------
   const maps = () => E.open().map(m => [m.id, m.name]);
-  function choices(t) { const k = t.keep('choices', {}) || {}, has = (list, v, d) => (list.some(([x]) => x === v) ? v : d); return { who: has([['solo'], ['bots'], ['here']], k.who, 'bots'), n: Math.max(2, Math.min(D.players[1], Number(k.n) || 3)), level: has(LEVELS, k.level, 'medium'), mountain: has(maps(), k.mountain, maps()[0][0]) }; }
+  function choices(t) { const k = t.keep('choices', {}) || {}, has = (list, v, d) => (list.some(([x]) => x === v) ? v : d); return { who: has([['solo'], ['bots'], ['here']], k.who, 'bots'), n: Math.max(2, Math.min(D.players[1], Number(k.n) || 3)), level: Rivals.level(k.level), mountain: has(maps(), k.mountain, maps()[0][0]) }; }
   function start(t, online) {
     const c = choices(t), n = c.who === 'solo' && !online ? 1 : c.n, here = c.who === 'here' && !online;
     return { players: Array.from({ length: n }, (_, i) => (here ? { kind: 'human', name: 'Player ' + (i + 1) } : i ? { kind: 'bot', level: c.level, name: D.names[i - 1] } : { kind: 'human', name: 'You' })), options: { mountain: c.mountain } };
@@ -24,7 +24,7 @@ const MountaineeringTable = (() => {
         t.row(MOUNTAINS.map(m => t.button(m.name, m.soon ? { look: 'chip hill', off: true, note: 'Coming soon' } : Object.assign({ look: 'chip hill', on: c.mountain === m.id }, put({ mountain: m.id })))), 'hills'),
         t.choice(c.who, [['solo', 'Alone'], ['bots', 'Computers'], ['here', 'One iPad']], who => put({ who })),
         c.who === 'solo' ? (bests(t)[c.mountain] ? t.text(`Your best: **${bests(t)[c.mountain].turns} turns**`, 'best') : null) : t.stepper(c.n + ' climbers', Object.assign({ off: c.n <= 2 }, put({ n: c.n - 1 })), Object.assign({ off: c.n >= D.players[1] }, put({ n: c.n + 1 }))),
-        c.who === 'bots' ? t.choice(c.level, LEVELS, level => put({ level })) : null,
+        c.who === 'bots' ? t.choice(c.level, LEVELS(), level => put({ level })) : null,
         going ? t.button('Continue', { look: 'go big', do: 'continue' }) : null,
         t.button('Climb', { look: 'big' + (going ? '' : ' go'), go: start(t), confirm: again }), t.button('Play online', { look: 'big', do: 'versus', confirm: again }),
         t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
@@ -75,7 +75,7 @@ const MountaineeringTable = (() => {
     return t.screen([
       t.bar([t.menuButton('menu'), t.title(v.winner !== null && landed(t, v.last) ? 'The summit!' : alone(v) ? `Turn ${v.turns[0] + (v.winner === null && !(v.last && v.last.fell !== undefined && !landed(t, v.last)) ? 1 : 0)}${best(t) ? ' · best ' + best(t) : ''}` : you(t.names[who]) ? 'Your turn' : t.names[who], { look: 'say', note: tired ? `😓 Once more: fall to ${down}` : 'Rested' }), t.box(null, 'gap')]),
       t.box([mountain(t), weather(t)], 'halves'),
-      v.seats > 1 ? t.row(t.names.slice(0, v.seats).map((n, i) => t.row([t.token(String(i + 1), { look: 'dot', style: { '--c': colour(i) } }), t.text(n, 'who')], cls('seat', i === who ? 'turn' : ''))), cls('seats', v.seats >= D.crowd ? 'many' : '')) : null,
+      v.seats > 1 ? t.row(t.names.slice(0, v.seats).map((n, i) => t.row([t.token(String(i + 1), { look: 'dot', style: { '--c': colour(i) } }), t.text(n, 'who')], Object.assign({ look: cls('seat', i === who ? 'turn' : '') }, t.opponent(i) ? { open: 'rival', arg: i } : {}))), cls('seats', v.seats >= D.crowd ? 'many' : '')) : null,
     ], { look: 'play' });
   }
 

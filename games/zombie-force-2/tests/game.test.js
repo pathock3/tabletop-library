@@ -82,7 +82,7 @@ test('the match ends with one player left: the most leaders win, a tie goes to w
   assert.equal(TL.apply(G, s, 0, { move: 'next' }).state.match, 2); s = TL.newGame(G, { seats: 2, seed: 1, players: [{ kind: 'human' }, { kind: 'bot' }] }); s.phase = 'scored'; assert.deepEqual(TL.active(G, s), [0], 'only people start the next match');
 });
 test('computer players never throw away a card that can do something, and always finish a bridge they can finish', () => {
-  for (const level of ['easy', 'medium', 'hard']) for (let seed = 1; seed < 4; seed++) {
+  for (const level of ['casual', 'skilled', 'master']) for (let seed = 1; seed < 4; seed++) {
     const random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: 2 + seed % 3, seed });
     for (let k = 0; k < 500 && !G.isOver(s); k++) {
       const i = TL.active(G, s)[0], all = TL.legalMoves(G, s, i), m = TL.bots.choose(G, s, i, level, random), wins = x => { const w = x.move === 'build' && E.site(s, i, x.args.card); return w && E.straights(s, x.args.card, w.colour, w.base).length > 0; };
@@ -93,7 +93,7 @@ test('computer players never throw away a card that can do something, and always
 });
 test('a computer player whose cards are all useless stops exchanging and ends its turn', () => {
   // every red card that is left is in its red Worksite already, so exchanging red for red could go on for ever (a few matches in a thousand stopped like this)
-  for (const level of ['easy', 'medium', 'hard']) {
+  for (const level of ['casual', 'skilled', 'master']) {
     let s = table(2, 'h2 d3 h4', { 'red@1': 'd2 h3 d4' }), n = 0; for (const z of ['red-deck', 'black-deck', 'red-discard', 'black-discard']) s.zones[z].items = [];
     const random = TL.random({ rng: 3 }); for (; s.turn === 0 && n < 30; n++) { const m = TL.bots.choose(G, s, 0, level, random); s = go(s, m.move, m.args); }
     assert.ok(n <= 5, level + ' took ' + n + ' moves');
@@ -105,7 +105,7 @@ test('what everybody did in their last turn is remembered, a card drawn aside', 
 });
 test('whole random games', () => { TL.fuzz(G, { seeds: 3, seats: [2, 3, 4], maxSteps: 60000 }); });
 golden('zombie-force-2', G, { 'computer players': { seeds: 9, play(seed, note) {
-  const random = TL.random({ rng: TL.seedFrom('zf' + seed) }), L = ['easy', 'medium', 'hard']; let s = TL.newGame(G, { seats: 2 + seed % 3, seed }), k = 0; note(s);
+  const random = TL.random({ rng: TL.seedFrom('zf' + seed) }), L = ['casual', 'skilled', 'master']; let s = TL.newGame(G, { seats: 2 + seed % 3, seed }), k = 0; note(s);
   for (; k < 6000 && !G.isOver(s); k++) { const i = TL.active(G, s)[0], r = TL.apply(G, s, i, TL.bots.choose(G, s, i, L[(seed + i) % 3], random)); assert.ok(r.ok, r.error); s = r.state; assert.equal(G.check(s), null); note(s); }
   assert.ok(G.isOver(s));
 } } });

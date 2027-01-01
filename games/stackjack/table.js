@@ -6,7 +6,7 @@
 const StackjackTable = (() => {
   const D = GAME_DATA, R = D.rules, E = Engine, DEF = E.DEF;
   const COLOURS = ['#e8c14a', '#58b6f0', '#e8744c', '#7ad08a', '#b48cf0', '#f08ab4'], colour = p => ({ '--pc': COLOURS[p % 6] });
-  const SEATS = [{ name: 'You', kind: 'human' }, { name: 'Easy', kind: 'ai', level: 'easy' }, { name: 'Medium', kind: 'ai', level: 'medium' }, { name: 'Hard', kind: 'ai', level: 'hard' }];
+  const SEATS = [{ name: 'You', kind: 'human' }].concat(E.Rivals.levels.map(l => ({ name: l.name, kind: 'ai', level: l.id })));
   const cls = (...x) => x.filter(Boolean).join(' '), big = (t, text, o, look) => t.button(text, Object.assign({}, o, { look: cls('big', look) }));
   // the game, with each card one object again, as the rules keep them (game.js, decode); worked out once for each state
   const joined = new WeakMap();
@@ -174,7 +174,7 @@ const StackjackTable = (() => {
   const start = seats => ({ players: seats.map(x => (x.kind === 'human' ? { kind: 'human', name: x.name } : { kind: 'bot', name: x.name, level: x.level })), options: { seats }, seed: (Math.random() * 2 ** 31) | 0 });
   // Pass & Play: 2 to 4 people at this screen; computer players fill the table, which always seats four
   const ERASE = 'Tap again to erase your current game', going = t => { const x = t.savedGame(); return !!(x && x.state && x.state.g && x.state.g.phase !== 'over'); };
-  const FILL = { 2: ['easy', 'hard'], 3: ['medium'], 4: [] }, NAME = 10;
+  const FILL = { 2: ['casual', 'master'], 3: ['skilled'], 4: [] }, NAME = 10;
   const kept = t => { const k = t.keep('people', {}) || {}; return { n: FILL[k.n] ? k.n : 2, names: Array.from({ length: 4 }, (_, i) => String((k.names || [])[i] || '').slice(0, NAME)) }; };
   const together = t => { const k = kept(t), name = i => { const x = k.names[i].trim(); return !x || /^you$/i.test(x) ? 'Player ' + (i + 1) : x; };
     return start(Array.from({ length: k.n }, (_, i) => ({ name: name(i), kind: 'human' })).concat(FILL[k.n].map(level => SEATS.find(x => x.level === level)))); };

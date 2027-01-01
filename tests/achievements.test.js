@@ -231,7 +231,7 @@ const kept = {
   'advanced-counting': ['look-records', { highest: 'C', levels: { C: { mistakes: 1, timeMs: 9000 } } }, ['level-a', 'level-b', 'level-c']], 'memorize-pi': ['look-progress', { rows: Array(10).fill(1), best: 12 }, ['all-rows']], 'dig-dig-boom': ['look-ddb.bestgame.v1', { v: 1, score: 9, won: true }, ['crown']] };
 // the library: the engine's few files and every game's achievements.js, and nothing else of any game
 const shelf = saved => { const box = vm.createContext({ console, localStorage: undefined }); box.window = box; const m = new Map(Object.entries(saved || {})); box.localStorage = { get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { if (box.full) throw new Error('full'); m.set(k, String(v)); }, removeItem: k => m.delete(k) };
-  for (const f of ['engine/profiles.js', 'engine/store.js', 'engine/achievements.js'].concat(GAMES.map(id => `games/${id}/achievements.js`).filter(f => fs.existsSync(path.join(ROOT, f))))) vm.runInContext(read(f), box, { filename: f }); return { TL: box.TL, box, m }; };
+  for (const f of ['engine/profiles.js', 'engine/store.js', 'engine/modules/rivals.js', 'engine/achievements.js'].concat(GAMES.map(id => `games/${id}/achievements.js`).filter(f => fs.existsSync(path.join(ROOT, f))))) vm.runInContext(read(f), box, { filename: f }); return { TL: box.TL, box, m }; };
 const saves = (at = 'tl2-') => Object.fromEntries(Object.entries(kept).map(([id, [name, value]]) => [at + id + '-' + name, JSON.stringify(value)])), all = Object.entries(kept).flatMap(([id, k]) => k[2].map(g => id + ' ' + g)).sort();
 const names = list => plain(list.map(r => r.game + ' ' + r.goal.id)).sort();
 

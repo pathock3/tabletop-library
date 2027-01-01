@@ -70,6 +70,7 @@ const OmgBabiesGame = (() => {
     theme: 'felt',
     // the table, the main menu and the pop-ups, laid out from the engine's parts (table.js, theme.js)
     table: OmgBabiesTable,
+    ...Engine.Rivals.game,
     help: [
       'You take care of babies. The player with the most Joy at any point wins. Each turn has a Morning, an Afternoon and a Night.',
       'Morning (each costs ' + R.newBabyCost + '⚡): draw a New Baby; send babies to Daycare (face down: they are not in your Home) or bring them back; or Deep Clean (lose all Poop, Joy and Energy).',

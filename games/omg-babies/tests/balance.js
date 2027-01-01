@@ -1,6 +1,6 @@
 // OMG Babies! between computer parents only (tests/fair.js).
 module.exports = {
-  seats: { min: 2, max: 8, usual: 4 }, levels: ['easy', 'normal', 'hard'],
+  seats: { min: 2, max: 8, usual: 4 }, levels: ['casual', 'skilled', 'master'],
   play(get, { seed, seats, lineup }) {
     const E = get('Engine'), B = get('Bots'), g = E.newGame({ seed, humans: [], settings: { bots: seats - 1 } });
     let steps = 0;

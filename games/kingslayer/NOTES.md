@@ -45,6 +45,8 @@ Settings is new here (the original had none): beside How to play on the main men
 
 ## Computer houses (December 31, 2026, Claude's overnight review)
 
+- **The levels are the library's three** (January 1, 2027, `spec/rivals.md`): casual, skilled and master, with the names the engine gives them. Where these notes say Easy, Normal and Hard, they mean those, in that order; saves, kept choices and the gold carry over. Only the names changed. A simulated newcomer wins 15, 6 and 1% at a table of six, where an even share is 17% (`--climb`).
+
 - **Hard is the strongest level now** (it was the weakest: noted December 25, 2026). It paid a bribe in half of its ravens and gave away more than the crown brought in. A level now bribes only when the crown is worth it (`bribeFor` in `data.js`: the treasury, or the sovereign's next payout), and Hard writes to every house once before it writes to one again (`spread`). Four houses, two of each: Easy 18%, Hard 32% a house (was 36 and 14); Normal 22%, Hard 28%. Six, all three levels: Easy 5%, Normal 11%, Hard 34% (was 17, 18, 15).
 - **What the houses do with a raven, at every level**: asking for a vote, or kind words in an Assassins round, count once a round from each house (five "Vote for me" to everybody won a scripted person nine games in ten); a raven or bribe in the last beat is heard (it was ignored); coins from the sitting sovereign count (they were thrown away); the house that votes last with the Grand Maester looks at the banners it saw.
 - A scripted person who writes to every house once a round, never bribes, and votes with last round's votes in mind wins about 78% against five Easy houses, 75% against Normal and 50% against Hard.
@@ -65,4 +67,4 @@ Its world: steel, wax and parchment. Ravens, banners set down one after another,
 
 ## Achievements (Patrick, December 31, 2026)
 
-One gold, **The crown is yours**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". A game with rules changed in the Rules Lab does not count (Claude's call: with 4 coins to win anybody could). A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **The crown is yours**: win a game against the computer on the top level. His words: "just beating the computer on hard difficulty one time". A game with rules changed in the Rules Lab does not count (Claude's call: with 4 coins to win anybody could). A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

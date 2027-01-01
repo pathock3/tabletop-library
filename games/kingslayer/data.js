@@ -78,11 +78,13 @@ const GAME_DATA = {
   // How the computer houses behave (all levers here; nothing in the bots hard-codes them).
   ai: {
     personalities: ['loyal', 'greedy', 'schemer', 'wild'],
+    // By the library's levels (engine/modules/rivals.js: their names stand there): all one player, the best there is here on the top one.
     levels: {
-      easy:   { noise: 1.6, memory: 0.0, trust: 0.2, ravens: 1, bribeChance: 0.1, bribeFor: 0, spread: false },
-      normal: { noise: 0.8, memory: 0.5, trust: 0.6, ravens: 2, bribeChance: 0.3, bribeFor: 2, spread: false },
-      hard:   { noise: 0.25, memory: 1.0, trust: 1.0, ravens: 3, bribeChance: 0.5, bribeFor: 3, spread: true },
+      casual:  { noise: 1.6, memory: 0.0, trust: 0.2, ravens: 1, bribeChance: 0.1, bribeFor: 0, spread: false },
+      skilled: { noise: 0.8, memory: 0.5, trust: 0.6, ravens: 2, bribeChance: 0.3, bribeFor: 2, spread: false },
+      master:  { noise: 0.25, memory: 1.0, trust: 1.0, ravens: 3, bribeChance: 0.5, bribeFor: 3, spread: true },
     },
+    beginner: { noise: 1.2, memory: 0.3, trust: 0.4, ravens: 1, bribeChance: 0.2, bribeFor: 1, spread: false },          // like somebody's first game, for the measure of how hard each level is (node tools/balance.js kingslayer --climb)
     incumbentLoyalty: { loyal: 0.4, greedy: 0.1, schemer: 0.2, wild: 0.25 }, // chance a house backs the sitting sovereign anyway (fear, habit, a past favour)
     lieChance: { loyal: 0, greedy: 0.15, schemer: 0.5, wild: 0.3 },
     bribeMax: { loyal: 1, greedy: 0, schemer: 2, wild: 1 },

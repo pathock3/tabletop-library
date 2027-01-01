@@ -1,7 +1,7 @@
 /* Mini Roll & Writes: the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // The rules of the five games, as pure functions over a JSON-able state. No DOM, no hidden information leaks except through `viewFor`.
 const Engine = (() => {
-  const D = GAME_DATA, G = D.games, other = x => 1 - x;
+  const D = GAME_DATA, G = D.games, other = x => 1 - x, Rivals = TL.rivals.make({ levels: 3, dials: D.dials });
   const rnd = s => { let t = (s.rng = (s.rng + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const roll = (s, n) => 1 + Math.floor(rnd(s) * n);
   const rollOff = (s, n) => { let a, b; do { a = roll(s, n); b = roll(s, n); } while (a === b); return [a, b]; };      // who is ahead: a roll each, higher wins, ties are rolled again
@@ -10,7 +10,7 @@ const Engine = (() => {
   // ---------------------------------------------------------------- creating a game
   function newGame(kind, o) {
     o = o || {};
-    const s = { kind, opts: Object.assign({}, o), vs: o.vs === 'pass' ? 'pass' : 'cpu', level: o.level || 'normal', rng: o.seed != null ? o.seed | 0 : (Date.now() % 2147483647), phase: 'play', winner: null, wins: [0, 0], gameNo: 1, turn: 0 };
+    const s = { kind, opts: Object.assign({}, o), vs: o.vs === 'pass' ? 'pass' : 'cpu', level: Rivals.level(o.level), rng: o.seed != null ? o.seed | 0 : (Date.now() % 2147483647), phase: 'play', winner: null, wins: [0, 0], gameNo: 1, turn: 0 };
     const c = G[kind]; if (!c) throw new Error('unknown game ' + kind);
     if (kind === 'darts') { s.opts.rounds = o.rounds || c.rounds; s.opts.goal = o.goal || 0; s.opts.match = o.match || c.match; const r = rollOff(s, c.die); s.rollOff = r; s.adv = r[0] > r[1] ? 0 : 1; startDarts(s); }
     else if (kind === 'ship') { s.opts.match = o.match || c.match; const r = rollOff(s, c.range); s.rollOff = r; s.first = r[0] > r[1] ? 0 : 1; startShip(s); }
@@ -160,5 +160,5 @@ const Engine = (() => {
   }
   // you have won a game against the computer. The Survivor Dice Game names no winner: there it is a better advantage than each of the others
   const beatComputer = s => s.vs === 'cpu' && (s.phase === 'gameover' || s.phase === 'matchover') && (s.kind === 'survivor' ? s.players.slice(1).every(p => svReward(p) < svReward(s.players[0])) : s.winner === 0);
-  return { newGame, apply, pending, viewFor, other, rnd, roll, tpIndex, tpLeft, tpRerolls, tpHitIndex, shipLive, needWins, seats: kind => (G[kind] && G[kind].players) || 2, face, svLive, svReward, beatComputer };
+  return { Rivals, newGame, apply, pending, viewFor, other, rnd, roll, tpIndex, tpLeft, tpRerolls, tpHitIndex, shipLive, needWins, seats: kind => (G[kind] && G[kind].players) || 2, face, svLive, svReward, beatComputer };
 })();

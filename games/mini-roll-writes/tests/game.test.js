@@ -25,12 +25,12 @@ test('the campaign: beat the computer once in each game; a win against a person 
 });
 golden('mini-roll-writes', G, {
   'the Survivor Dice Game, against the computer and pass and play': { seeds: 12, play(seed, note) {
-    const B = vm.runInThisContext('Bots'); let s = TL.newGame(G, { seed, options: { kind: 'survivor', o: { vs: seed % 2 ? 'cpu' : 'pass', level: ['easy', 'normal', 'hard'][seed % 3] } } }), k = 0; note(s);
-    for (; k < 500 && s.g.phase !== 'gameover'; k++) { const r = TL.apply(G, s, 0, { move: 'act', args: { a: B.step(plain(s.g), 'hard', true) } }); assert.ok(r.ok, r.error); s = r.state; note(s, s.g); }
+    const B = vm.runInThisContext('Bots'); let s = TL.newGame(G, { seed, options: { kind: 'survivor', o: { vs: seed % 2 ? 'cpu' : 'pass', level: ['casual', 'skilled', 'master'][seed % 3] } } }), k = 0; note(s);
+    for (; k < 500 && s.g.phase !== 'gameover'; k++) { const r = TL.apply(G, s, 0, { move: 'act', args: { a: B.step(plain(s.g), 'master', true) } }); assert.ok(r.ok, r.error); s = r.state; note(s, s.g); }
     assert.equal(s.g.phase, 'gameover');
   } },
   'all four, against the computer and pass and play': { seeds: 12, play(seed, note) {
-    const B = vm.runInThisContext('Bots'), kind = KINDS[seed % 4], o = { vs: seed % 3 ? 'cpu' : 'pass', level: ['easy', 'normal', 'hard'][seed % 3], rounds: 3, goal: kind === 'lie' ? 30 : 0, match: seed % 2 ? 3 : 1 };
+    const B = vm.runInThisContext('Bots'), kind = KINDS[seed % 4], o = { vs: seed % 3 ? 'cpu' : 'pass', level: ['casual', 'skilled', 'master'][seed % 3], rounds: 3, goal: kind === 'lie' ? 30 : 0, match: seed % 2 ? 3 : 1 };
     let s = TL.newGame(G, { seed, options: { kind, o } }), k = 0;
     note(s);
     for (; k < 3000 && s.g.phase !== 'matchover'; k++) {
@@ -45,7 +45,7 @@ golden('mini-roll-writes', G, {
   } },
   'random taps on every button': { seeds: 8, play(seed, note) {
     const pick = TL.random({ rng: TL.seedFrom('mr' + seed) });
-    let s = TL.newGame(G, { seed, options: { kind: KINDS[seed % 4], o: { vs: 'pass', level: 'normal', rounds: 3, goal: 30, match: 3 } } });
+    let s = TL.newGame(G, { seed, options: { kind: KINDS[seed % 4], o: { vs: 'pass', level: 'skilled', rounds: 3, goal: 30, match: 3 } } });
     for (let k = 0; k < 400 && s.g.phase !== 'matchover'; k++) {
       const ms = G.candidates(s); if (!ms.length) break;
       const r = TL.apply(G, s, 0, ms[pick.int(0, ms.length - 1)]); if (r.ok) s = r.state;
@@ -97,7 +97,7 @@ test('Survivor Dice Game: three seats, each acts only on their own turn; the com
   const s = TL.newGame(G, { seed: 5, players, options: { kind: 'survivor', o: { vs: 'pass' } } }); assert.ok(s.two); assert.deepEqual(TL.active(G, s), [0]);
   assert.equal(TL.apply(G, s, 2, roll).ok, false); assert.ok(TL.apply(G, s, 0, roll).ok);
   const mean = level => { let sum = 0; for (let seed = 1; seed <= 3000; seed++) { const g = E.newGame('survivor', { vs: 'pass', seed }); while (g.phase !== 'gameover') E.apply(g, B.step(g, level, true)); g.players.forEach(p => { sum += p.out ? -1 : E.svReward(p) + 1; }); } return sum / 9000; };
-  const [easy, normal, hard] = ['easy', 'normal', 'hard'].map(mean); assert.ok(hard > normal && normal > easy, [easy, normal, hard].join(' '));
+  const [easy, normal, hard] = ['casual', 'skilled', 'master'].map(mean); assert.ok(hard > normal && normal > easy, [easy, normal, hard].join(' '));
 });
 
 test('Survivor Dice Game against the computer: roll, stop, both computers play, and everyone sees what they earned', { skip }, async () => {
@@ -134,7 +134,7 @@ test('Wizard Battleship, Pass & Play at one screen: both hide their numbers, one
 test('what the screen says is good English for You and for the Computer; while the computer hides its numbers nobody is asked to', () => {
   const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), part = (...x) => JSON.stringify(x), said = new Set();
   for (const kind of [...KINDS, 'survivor']) for (let seed = 1; seed <= 2; seed++) {
-    let s = TL.newGame(G, { seed, options: { kind, o: { vs: 'cpu', level: 'normal', match: 3 } } });
+    let s = TL.newGame(G, { seed, options: { kind, o: { vs: 'cpu', level: 'skilled', match: 3 } } });
     for (let k = 0; k < 120; k++) {
       const v = Object.assign(G.table.vars(), { viewer: 0 }), t = new Proxy({ view: G.viewFor(s, 0), v, own: -1, before: null, rolling: false, mine: [0], drives: true }, { get: (o, x) => (x in o ? o[x] : x === 'levels' ? () => [] : part) }), see = () => { const text = part(G.table.screen(t)); said.add(text); return text; };
       const text = see(); if (kind === 'ship' && s.g.phase === 'setup' && s.g.targets[0]) { assert.match(text, /Computer is hiding/); assert.doesNotMatch(text, /Hide them/); }
@@ -155,9 +155,9 @@ test('Wizard Battleship: numbers your own radar found nothing at get a stroke, a
 
 // (Math.random is seeded, so that these come out the same every time)
 const duel = (kind, a, b, games) => { const E = vm.runInThisContext('Engine'), B = vm.runInThisContext('Bots'), chance = Math.random, dice = TL.random({ rng: TL.seedFrom(kind + a + b) }); let wins = 0; Math.random = () => dice.next(); try { for (let i = 0; i < games; i++) { const s = E.newGame(kind, { vs: 'pass', seed: i * 7919 + 13, match: 1 }); while (s.winner === null) { const p = E.pending(s).seat, r = E.apply(s, B.step(s, p === i % 2 ? a : b, true)); assert.ok(r.ok, r.error); } if (s.winner === i % 2) wins++; } } finally { Math.random = chance; } return 100 * wins / games; };
-test('Wizard Battleship: Hard beats Normal, and Normal beats Easy', () => { const a = duel('ship', 'hard', 'normal', 200), b = duel('ship', 'normal', 'easy', 200); assert.ok(a > 58 && b > 58, a + ' ' + b); });
-test('Target Practice: Hard and Normal beat Easy', () => { const a = duel('tp', 'hard', 'easy', 600), b = duel('tp', 'normal', 'easy', 600); assert.ok(a > 55 && b > 52, a + ' ' + b); });
-test('Where’s the Lie?: Hard beats Normal, and Normal beats Easy', () => { const a = duel('lie', 'hard', 'normal', 200), b = duel('lie', 'normal', 'easy', 200); assert.ok(a > 55 && b > 60, a + ' ' + b); });
+test('Wizard Battleship: Hard beats Normal, and Normal beats Easy', () => { const a = duel('ship', 'master', 'skilled', 200), b = duel('ship', 'skilled', 'casual', 200); assert.ok(a > 58 && b > 58, a + ' ' + b); });
+test('Target Practice: Hard and Normal beat Easy', () => { const a = duel('tp', 'master', 'casual', 600), b = duel('tp', 'skilled', 'casual', 600); assert.ok(a > 55 && b > 52, a + ' ' + b); });
+test('Where’s the Lie?: Hard beats Normal, and Normal beats Easy', () => { const a = duel('lie', 'master', 'skilled', 200), b = duel('lie', 'skilled', 'casual', 200); assert.ok(a > 55 && b > 60, a + ' ' + b); });
 
 // Patrick, December 31, 2026: "giving the second player 4 points sounds good."
 test('Where’s the Lie?: whoever goes second starts on 4 points, in the next game of the same match too', () => {

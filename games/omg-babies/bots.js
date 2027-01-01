@@ -2,7 +2,7 @@
 // Computer parents: they play a whole turn with the same actions as a person, and see only what lies on the table.
 const Bots = (() => {
   const D = GAME_DATA, E = Engine, R = D.rules, id = d => D.faces[d.f - 1].id;
-  const lv = s => D.ai.levels[s.cfg.level] || D.ai.levels.normal;
+  const lv = s => E.Rivals.dials(s.cfg.level);
   // the kind (Learn / Move / Social) a hand of dice is closest to a big set of
   const topKind = (dice) => { const c = E.countsOf(dice); return ['L', 'M', 'S'].sort((a, b) => c[b] - c[a])[0]; };
   function morning(s, seat) {
@@ -40,6 +40,8 @@ const Bots = (() => {
     return best && best.v > withGoal(s, p, p.dice) + (last ? .1 : 1) ? best.idx : null;          // (the Energy it costs is worth about 1 Joy, except on the last day)
   }
 
+  // does a parent who weighs only now and then do it this afternoon? (from what lies on the table, never from the game's own dice)
+  const thinks = (s, p) => TL.random({ rng: TL.seedFrom(['weighs', s.round, s.turn, p.joy, p.energy, p.poop].join('/')) }).next();
   function afternoon(s, seat) {
     const p = s.players[seat], L = lv(s);
     for (let k = 0; k < L.rerolls && p.energy > L.reserve; k++) {
@@ -52,7 +54,7 @@ const Bots = (() => {
     }
     for (let b = 0; b < L.buys; b++) {
       let best = null;
-      if (L.weighs) best = bestGoal(s, p, p.dice);
+      if (L.weighs >= 1 || (L.weighs && thinks(s, p) < L.weighs)) best = bestGoal(s, p, p.dice);
       else s.goalRow.forEach((gi, slot) => { if (gi == null) return; const g = D.goals[gi], ok = E.payment(p.dice, E.goalCost(g)); if (!ok) return; const v = g.type === 'Skill' ? 1.5 : g.joy; if (!best || v > best.v) best = { v, slot }; });
       if (!best) break; E.apply(s, { type: 'buy', seat, slot: best.slot });
     }
