@@ -1,0 +1,3 @@
+{"dig-dig-boom":[{"name":"l","sizes":["ipad","phone"],"steps":["Leaderboard","wait:900","shot"]}],
+"blockzilla":[{"name":"k","sizes":["ipad","phone"],"store":{"tl2-blockzilla-campaign":{"beaten":["mini-square","basic-square","basic-hex","advanced-square"]}},"steps":["Campaign","wait:700","Blockzilla","wait:3000","?@[data-key=face-1]","wait:500","shot"]}],
+"thrift-shop":[{"name":"c","sizes":["ipad","wide"],"steps":["Settings","wait:600","shot"]}]}
