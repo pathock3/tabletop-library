@@ -52,14 +52,19 @@ const PokemonRollTable = (() => {
     if (more) save('dexfound2', f);
   }
   // a win on record: the fewest turns for each leader and for the whole game, and the Hall of Fame (once for each result)
+  const ORDER = ['easy', 'normal', 'master'];
   const recKey = g => (g.seed | 0) + ':' + g.turn + ':' + (g.res && g.res.node);
   function record(g) {
     const r = g.res; if (!r || !r.win) return; const n = node(r.node), k = recKey(g), done = keep('recorded') || {}, turns = g.bossTurns[n.id]; if (done[k] || n.kind !== 'boss' || turns == null) return;
-    if (ended(n)) save('hof', (keep('hof') || []).concat({ t: Date.now(), turns, size: g.size, ai: g.ai, starter: g.starter, team: r.team || g.coll.map(c => ({ id: c.id, sh: c.sh })) }));
+    if (ended(n)) save('hof', (keep('hof') || []).concat({ t: Date.now(), turns, size: g.size, ai: g.ai, low: g.low || g.ai, starter: g.starter, team: r.team || g.coll.map(c => ({ id: c.id, sh: c.sh })) }));
     const all = keep('scores') || {}, rec = all[g.size] = all[g.size] || {}, best = rec[ended(n) ? 'game' : n.id];
     for (const id of [n.id].concat(ended(n) ? 'game' : [])) if (rec[id] == null || turns < rec[id]) rec[id] = turns;
+    const lv = keep('levels') || {}, low = ORDER.indexOf(g.low || g.ai); for (const id of [n.id].concat(ended(n) ? 'game' : [])) if (!(ORDER.indexOf(lv[id]) >= low)) lv[id] = ORDER[low]; save('levels', lv);          // (for the achievements)
     save('scores', all); done[k] = { turns, best, newBest: best == null || turns < best }; save('recorded', done);
   }
+
+  // a lower level than this game has ever been on ends its chance at the achievements above it (Patrick, January 1, 2027): Settings asks first
+  function lowers(g, to) { const was = ORDER.indexOf(g.low || g.ai), is = ORDER.indexOf(to); return is < was ? TL.achievements.giveUp('pokemon-roll', [is < 1 ? 'gold' : '', was > 1 ? 'platinum' : ''].filter(Boolean), D.ai[to].label, D.ai[g.ai].label) : null; }
 
   // ---------------- what a card says ----------------
   // the keywords, in plain words (tap a status on a card to read it)
@@ -964,7 +969,8 @@ const PokemonRollTable = (() => {
       if (b && mv.move === 'act' && b.entered && b.entered.length) { const k = g.turn + ':' + b.round + ':' + JSON.stringify(b.entered); if (v.entered !== k) { v.entered = k; for (const x of b.entered.slice(was && was.round === b.round ? (was.entered || []).length : 0)) { t.mark('in-' + unitKey(g, x.u), '', 1800, x.n); const f = b.units.find(q => q.uid === x.by); if (f) t.mark('did-' + unitKey(g, f.uid), '', 1800, SAYS.enter[1]({ to: x.u, n: x.n }, u => nameOf(b, u))); } } }
       if (a.t !== 'rollseen' && !v.play) v.due = v.due === 'round' ? 'round' : 'move'; readyUp(t);
     },
-    fresh(t) { t.steps(null); t.v.swept = false; const { deal, n } = t.v; Object.assign(t.v, vars(), { n: (n || 0) + 1, deal: t.view.g && t.view.g.phase === 'map' ? deal : true, resFor: null, hall: null, sig: null, show: t.comes && t.view.g && t.view.g.phase === 'map' ? 0 : null }); t.v.near = t.v.show === 0; if (t.view.g) { record(t.view.g); readyUp(t); const b = t.view.g.phase === 'battle' && t.view.g.battle; if (b && b.events.length && (b.stage === 'resolved' || b.stage === 'resolving') && !b.colMode) start(t); } },          // (a round that has not been read to its end is shown again)
+    fresh(t, before) { t.steps(null); const on = v => !!(v && v.g && v.g.phase === 'map'), lies = on(before) && on(t.view) && before.g.seed === t.view.g.seed;          // (the map of this game lies there already: a new level from Settings does not roll it out again)
+      t.v.swept = false; const { deal, n } = t.v; Object.assign(t.v, vars(), { n: (n || 0) + 1, deal: t.view.g && t.view.g.phase === 'map' ? deal : true, resFor: null, hall: null, sig: null, show: t.comes && t.view.g && t.view.g.phase === 'map' ? 0 : null }); t.v.near = t.v.show === 0 || lies; if (t.view.g) { record(t.view.g); readyUp(t); const b = t.view.g.phase === 'battle' && t.view.g.battle; if (b && b.events.length && (b.stage === 'resolved' || b.stage === 'resolving') && !b.colMode) start(t); } },          // (a round that has not been read to its end is shown again)
     // what goes on by itself: their cards one at a time, a lone card of yours, the cards that come one by one, the next round
     cue(t) {
       const g = t.view.g, b = g && g.phase === 'battle' ? g.battle : null, v = t.v; if (!g) return null; const s = coming(t);
@@ -1003,12 +1009,12 @@ const PokemonRollTable = (() => {
     // Settings: You, Computer, tips
     settings: ctx => { const s = choices(); return [
       { id: 'avatar', label: 'You', choices: [['M', 'Boy'], ['F', 'Girl']].map(([k, l]) => [k, l, who('PLAYER_' + k)]), get: () => choices().avatar || 'M', set: x => choose('avatar', x) },
-      { id: 'ai', label: 'Computer', noteOf: k => D.ai[k].blurb, choices: ['easy', 'normal', 'master'].map(k => [k, D.ai[k].label]), get: () => choices().ai, set: x => { choose('ai', x); if (ctx.inGame && ctx.play) ctx.play({ move: 'ai', args: { level: x } }); } },
+      { id: 'ai', label: 'Computer', noteOf: k => D.ai[k].blurb, choices: ['easy', 'normal', 'master'].map(k => [k, D.ai[k].label]), get: () => (ctx.inGame && ctx.state && ctx.state() ? ctx.state().g.ai : choices().ai), ask: x => (ctx.inGame && ctx.state && ctx.state() ? lowers(ctx.state().g, x) : null), set: x => { choose('ai', x); if (ctx.inGame && ctx.play) ctx.play({ move: 'ai', args: { level: x } }); } },
       'tips', 'again']; },
     resets: [
       { id: 'game', label: 'Saved games', note: 'All of them: your team, your badges and how far you got', keys: ['look-at:*', 'look-save', 'look-recorded'] },
       { id: 'dex', label: 'Pokédex', note: 'Every Pokémon and trainer you have met. A saved game you keep adds its own cards again when you open it.', keys: ['look-dex*', 'look-trainers-seen', 'dex*', 'trainers-seen'] },
-      { id: 'hof', label: 'Hall of Fame', note: 'Every time you became Champion, and your records', keys: ['look-hof', 'look-scores', 'hof', 'scores'] },
+      { id: 'hof', label: 'Hall of Fame', note: 'Every time you became Champion, and your records', keys: ['look-hof', 'look-scores', 'look-levels', 'hof', 'scores'] },
       { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'Boy or girl, the computer’s level, and tips on or off', keys: ['look-set', 'look-teach', 'set'] }],
   };
 })();

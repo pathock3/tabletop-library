@@ -24,7 +24,7 @@
     }
     const measure = (key, inside) => { const q = place(key, inside); if (asked) asked.set(key + '\n' + (inside === undefined ? '' : inside), [key, inside, JSON.stringify(q)]); return q; };
     // a drawing in which something was measured: again, as long as an answer is not what it was
-    function settled(paint) { for (let n = 0; n < 4; n++) { asked = new Map(); try { paint(); } finally { const list = [...asked.values()]; asked = null; if (!list.some(([k, i, was]) => JSON.stringify(place(k, i)) !== was)) return; } } }
+    function settled(paint) { for (let n = 0; n < 4; n++) { asked = new Map(); let list; try { paint(); list = [...asked.values()]; } finally { asked = null; } if (!list.some(([k, i, was]) => JSON.stringify(place(k, i)) !== was)) return; } }          // (what goes wrong in paint is told, never swallowed)
     function ruler(look) {
       const on = () => { if (!strip || !strip.isConnected) { strip = R.ownerDocument.createElement('div'); strip.dataset.fx = '1'; strip.setAttribute('aria-hidden', 'true'); R.appendChild(strip); } strip.className = 't-ruler ' + (look || ''); return strip; };
       const once = (k, f) => { if (known.has(k)) return known.get(k); const v = f(); if (known.size > 20000) known.clear(); known.set(k, v); return v; };

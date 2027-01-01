@@ -8,6 +8,7 @@ Files: `engine/achievements.js` (which, and who has them), `engine/medals.js` (h
 2. Load it in the game's `index.html` before `game.js`, and in `index.html` after `engine/achievements.js`. The library runs it without the rest of the game, so only a `when` may use the game's other files; a `before` may not (a test asks them all).
 3. `when(state, x)` is asked after every move, on the whole state. What a goal needs to know (never bombed, won in five turns) has to be in the state: add it there, and see `.claude/skills/change-game-rules/SKILL.md` about saves.
 4. **A win against Hard** is `TL.achievements.beatHard(x)`: you won, a Hard computer played, and none shares the win. A game that ends in its own rules (`isOver: () => false`) or keeps its computers there says who won and who is Hard: `beatHard(x, { winners, hard })`.
+   A game whose level can change halfway keeps the lowest it has been on, and its level setting has `ask: value => TL.achievements.giveUp(id, tiers, to, from)`: the question before a level that ends the chance at something (Pokémon Roll!).
 5. **`end: true`** for what comes with the end of the game: its note then waits until the table says who won.
 6. **`before(store)`** when the device already keeps something that shows it was reached before the goal existed (a level beaten, a record): it is given as soon as the library opens, or on the game's main menu, and nobody does again what they have done. It reads only `store`.
 7. Say in the game's `NOTES.md` what Patrick decided, and test each `when` (`tests/achievements.test.js` has them all).

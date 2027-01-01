@@ -152,12 +152,12 @@ const ShadowAcademyTable = (() => {
     return t.row([t.text(`**${W < 0 ? 'A draw!' : does(t, W, 'win', 'wins') + '!'}**\n${v.why === 'rounds' ? `${R.maxRounds} rounds are over, and the most shields left wins.` : me ? 'Your last strike went straight through.' : 'The last strike went straight through.'}`, 'about'), t.col([t.button('Play again', { look: 'go', do: 'again' }), t.button('Main menu', { do: 'home' })], 'deeds')], 'panel over');
   }
   function hide(t) {
-    const v = t.view, me = t.me, k = items(v, at('shields', me)).length, mine = v.turn === me;
+    const v = t.view, me = t.me, k = items(v, at('shields', me)).length, mine = v.turn === me, offer = items(v, at('offer', me)).filter(p => p[0] !== '?');          // (while the screen is passed on nobody is looking yet, and the cards are hidden)
     return t.screen([
       t.bar([t.menuButton('menu'), t.title(wildName(t, me), 'here')]),
       t.title(mine ? `Choose ${R.shields} shields` : `${who(t, v.turn)} is choosing shields`, 'ask'),
       t.text(mine ? `They lie face down behind your creatures. When one breaks, its card comes to your hand and you may play it for free. **${k} of ${R.shields}** hidden.` : 'One moment.', 'say'),
-      t.row(E.kinds(items(v, at('offer', me))).sort((a, b) => E.card(a).cost - E.card(b).cost || (name(a) < name(b) ? -1 : 1)).map(p => Object.assign(face(t, p, 'pickme', { price: true, dmg: true, many: items(v, at('offer', me)).filter(q => E.card(q) === E.card(p)).length }), { key: 'kind-' + E.card(p).id, tap: mine ? p : undefined, run: undefined })), 'offer'),
+      t.row(E.kinds(offer).sort((a, b) => E.card(a).cost - E.card(b).cost || (name(a) < name(b) ? -1 : 1)).map(p => Object.assign(face(t, p, 'pickme', { price: true, dmg: true, many: offer.filter(q => E.card(q) === E.card(p)).length }), { key: 'kind-' + E.card(p).id, tap: mine ? p : undefined, run: undefined })), 'offer'),
     ], { look: 'table hiding' });
   }
   function screen(t) {

@@ -42,6 +42,8 @@
                                          to goals added since, and nobody has been told; else null. The library asks. A reset or a save that is missing is no new content: null
      TL.achievements.told(l)             it is being shown: never again for these goals, on no synced device -> false when that could not be kept (then don't show it)
      TL.achievements.lostWords(ls, title) one note that names all of them, { title, text }. title: id => a game's name.          .and(list), .stop(text) for more such sentences
+     TL.achievements.giveUp(id, tiers, to, from)   the question before a game in progress goes to an easier level that ends its chance at these tiers: { title, text, yes, no } for a
+                                         setting's `ask` (settings.js), naming only the tiers with something left to earn; null when there is none. to, from: the levels' names
      TL.achievements.beatHard(x, o)      true when x.seat won, a Hard computer played, and no Hard computer won too (a shared win beats nobody). o, for a
                                          game that ends or keeps its computers in its own rules: { winners: [seats], hard: [seats] }
      TL.achievements.medal(tier, on)     the medal, as SVG       .css, .cards(list)   the list of goals, the same in a game and in the library
@@ -118,6 +120,10 @@
     if (ls.length === 1) return { title: 'New content in ' + title(one.game), text: 'You no longer have ' + (one.was === 'gold' ? 'gold. ' : one.now ? 'platinum, so the box is gold again. ' : 'platinum or gold. ') + todo };
     return { title: 'New content in ' + ls.length + ' games', text: stop('You no longer have ' + TIERS.map(t => [t, ls.filter(l => l.was === t).map(l => title(l.game))]).filter(q => q[1].length).map(([t, l]) => t + ' in ' + and(l)).join(', or ')) + ' ' + todo };
   }
+  function giveUp(id, tiers, to, from) {
+    const open = TIERS.filter(t => tiers.includes(t) && list(id).some(g => g.tier === t && !g.soon && !g.got)); if (!open.length) return null;
+    return { title: `Switch to ${to}?`, text: `In this saved game you will no longer be able to earn ${open.join(' or ')} achievements, even if you switch back. You keep the ones you have, and a new game gives you another chance.`, yes: 'Switch to ' + to, no: 'Stay on ' + from };
+  }
   function beatHard(x, o = {}) {
     const won = o.winners || x.winners || [], hard = o.hard || (x.players || []).map((p, i) => (p && p.kind === 'bot' && p.level === 'hard' ? i : -1)).filter(i => i >= 0);
     return hard.length > 0 && won.includes(x.seat) && !hard.some(i => won.includes(i));
@@ -156,5 +162,5 @@
   const card = g => `<div class="tla-goal ${g.tier}${g.got ? ' on' : ''}">${medal(g.tier, g.got)}<div><b>${esc(g.title)}</b><small>${esc(g.text)}</small>${g.soon ? '<em>Coming later</em>' : ''}</div></div>`;
   const cards = goals => TIERS.map(tier => { const l = goals.filter(g => g.tier === tier); return !l.length ? '' : `<h3 class="tla-tier">${NAMES[tier]}<span>${l.filter(g => g.got).length} / ${l.length}</span></h3>${l.map(card).join('')}`; }).join('');
 
-  TL.achievements = { define, none, list, count, tier: tierOf, has, any, earn, check, before, catchUp, lost, told, lostWords, and, stop, beatHard, LATER, library, medal, cards, css, TIERS, NAMES };
+  TL.achievements = { define, none, list, count, tier: tierOf, has, any, earn, check, before, catchUp, lost, told, lostWords, and, stop, giveUp, beatHard, LATER, library, medal, cards, css, TIERS, NAMES };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -443,7 +443,7 @@ const PokemonRollGame = (() => {
       // the original screen's own changes to the game: Keep playing after becoming Champion, a note on the map read, the other trainers' level from Settings
       keepgoing: { afterEnd: true, run: s => { const g = s.g; if (g.phase !== 'won') return 'not the Champion yet'; g.phase = 'map'; g.res = null; g.battle = null; s.pb = null; } },
       clearnote: s => { if (!s.g.notes || !s.g.notes.length) return 'no note'; s.g.notes.shift(); },
-      ai: (s, m) => { if (!D.ai[m.level]) return 'no such level'; s.g.ai = m.level; },
+      ai: (s, m) => { if (!D.ai[m.level]) return 'no such level'; const g = s.g, at = ['easy', 'normal', 'master'], was = g.low || g.ai; g.low = at[Math.min(at.indexOf(was), at.indexOf(m.level))]; g.ai = m.level; },          // (low: the lowest level this game has been on, for its achievements)
       act: (s, m) => { const was = roundOf(s), err = act(s, m.a); if (err) return err; if (s.pb) s.pb.done = false; after(s, was); },
       auto: (s, m) => { const was = roundOf(s), a = B.heroStep(s.g, m.level); if (!a) return 'nothing to decide'; delete s.toRoll; const err = failed(B.applyHero(s.g, a)); if (err) return err; after(s, was); },
       their: s => {

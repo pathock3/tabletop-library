@@ -1,5 +1,7 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Jan 1):** ten platinum achievements, the same as the gold ones but on Hard. Gold now asks for Normal or Hard. The whole game has to be played at that level or above, so Settings tells you before you go lower. Achievements you have stay yours. Changing the level no longer makes the map roll out again.
+- **Shadow Academy (Jan 1):** with two people at one screen, a drawing error while the screen was passed on is gone.
 - **Pokémon Roll! (Patrick, Jan 1):** a new Hall of Fame, a room like the one behind the Champion in Red and Blue. Become Champion and Professor Oak walks you in, your Poké Balls drop into the machine, and each Pokémon on your team has its moment. Tap the machine for your wins, each with its own number, the badge case for your fewest turns, and the statue for your most faithful Pokémon. Every earlier win is in it.
 - **Thrift Shop (Dec 31):** the card drawings have the colors and line widths they were meant to have. Mood Ring is a gold ring, the Halo and the monocle's rim are gold, Copycat Mirror shines, the Reversible Tote's arrows are white and the Invisible Dog Leash has its red collar. 22 cards look different, and the eyes of the figure you dress are a little smaller.
 - **Pokémon Roll! (Patrick, Dec 31):** the i of a place on the map marks the cards you have caught before, in any game, with the same small Poké Ball as where you choose which Pokémon to catch.

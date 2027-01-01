@@ -447,3 +447,8 @@ test('table layouts: a room that fills the screen: its size in its own pixels, t
   const go = () => {}, r = R.draw({ W: 820, H: 1180, game: { id: 'x' } }, { name: 'a', key: 'k', paint() {}, things: q => [{ at: [10, 20, 30, 5], look: 'vase', plate: 'A vase', run: go }, null, { at: [q.w - 1, 0, 1, 1], is: 'button', text: 'Out' }], kids: ['sign'] });
   const [vase, out] = r.kids.filter(k => k && k.style && /t-thing/.test(k.look)); assert.equal(vase.look, 't-thing vase'); assert.equal(vase.style.left + vase.style.top + vase.style.width + vase.style.height, '60px120px180px30px'); assert.equal(vase.run, go); assert.equal(vase.kids[0].kids, 'A vase'); assert.equal(vase.at, undefined); assert.equal(out.is, 'button'); assert.equal(out.kids.length, 0); assert.equal(r.kids.at(-1), 'sign');
 });
+
+test('what goes wrong while a screen is drawn is told, not swallowed', () => {
+  const M = world().TL.scene.measured.create({}, { find: () => null, draw: () => '' }); let n = 0; M.settled(() => { n++; M.measure('a'); }); assert.equal(n, 1, 'nothing changed: once');
+  assert.throws(() => M.settled(() => { M.measure('a'); throw new Error('the real one'); }), /the real one/);
+});

@@ -584,3 +584,14 @@ test('the Hall of Fame on the page: the machine turns its wins over, and becomin
     tap(q, button(q, /^Keep playing/)); await later(1200); assert.ok($q('.place'), 'back on the map'); assert.deepEqual(q.errors, []);
   } finally { q.close(); }
 });
+
+test('a lower level in the middle of a game: Settings asks first, and the game remembers the lowest it was on', { skip }, async () => {
+  const q = TL.newGame(G, { seed: 5, options: { ai: 'master' } }), lv = (s, level) => TL.apply(G, s, 0, { move: 'ai', args: { level } }).state; let s = lv(q, 'normal'); assert.equal(s.g.low, 'normal'); s = lv(s, 'master'); assert.deepEqual([s.g.ai, s.g.low], ['master', 'normal']); assert.equal(lv(s, 'easy').g.low, 'easy');
+  const st = TL.apply(G, q, 0, { move: 'act', args: { a: { t: 'start', starter: 'charmander' } } }).state || q, p = await onPage(0, st), $ = x => p.d.querySelector(x), opt = w => [...p.d.querySelectorAll('.sh-seg button')].find(b => b.textContent === w), on = () => [...p.d.querySelectorAll('.sh-seg button.on')].map(b => b.textContent);
+  try {
+    p.w.TL.settings.open(); await later(20); assert.ok(on().includes('Hard'), 'the level of this game, whatever the next one starts with'); tap(p, opt('Normal')); await later(20);
+    assert.match($('[role=alertdialog]').textContent, /Switch to Normal\?.*earn platinum achievements/); tap(p, $('[role=alertdialog] [data-a=no]')); await later(20); assert.ok(on().includes('Hard'), 'nothing changed'); assert.equal(JSON.parse(p.w.localStorage.getItem('tl2-pokemon-roll-look-set') || '{}').ai === 'normal', false);
+    tap(p, opt('Easy')); await later(20); assert.match($('[role=alertdialog]').textContent, /gold or platinum/); tap(p, $('[role=alertdialog] [data-a=yes]')); await later(20); assert.ok(on().includes('Easy'));
+    tap(p, opt('Hard')); await later(20); assert.equal($('[role=alertdialog]'), null, 'up needs no question'); tap(p, opt('Normal')); await later(20); assert.equal($('[role=alertdialog]'), null, 'nothing left to lose'); assert.ok(on().includes('Normal')); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});

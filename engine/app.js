@@ -579,7 +579,7 @@
       for (const d of Object.values(drivers)) d.pause();
       const done = typeof back === 'function' ? back : resume;
       shell.settingsScreen({
-        rows: () => TL.settings.rows(G, store, { inGame: screen === 'table', play: mv => playNow(mv), store, campaign: C, camp }),
+        rows: () => TL.settings.rows(G, store, { inGame: screen === 'table', play: mv => playNow(mv), state: () => (screen === 'table' ? state : null), store, campaign: C, camp }),
         onChange: r => { if (r.id === 'again') shell.forgetTips(); if (r.id === 'sound' && shell.settings.sound && TL.sound) TL.sound.play('tick'); if (OWN && OWN.settingChanged) OWN.settingChanged(r.id); if (screen === 'table') render(); },
         onReset: () => openReset(() => openSettings(back)),
         onClose: done,

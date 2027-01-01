@@ -11,7 +11,7 @@
    in any game counts, one never touched does not.
 
    A game lists its rows in the order that suits it, shared ones by name, in game.settings (or look.settings): a list, or a
-   function giving one, asked again each time the screen is drawn (its argument: { inGame, play(move), campaign, camp }). A shared row it leaves out is added at the end, so a new shared
+   function giving one, asked again each time the screen is drawn (its argument: { inGame, play(move), state(), campaign, camp }; state(): the game on the table, or null). A shared row it leaves out is added at the end, so a new shared
    setting reaches every game; Reset game data always comes last.
      'sound'                                   the shared one
      { use: 'hints', key, note }               the prompts above the table: Auto (until one game is finished), On, Off
@@ -20,7 +20,7 @@
      { use: 'again', run }                     show every tip again
      { use: 'headStart', key, note }           the second player starts with something extra (off unless switched on); the note says what
      { heading: 'The next game', note }
-     { id, label, note, choices: [[value, 'Label', image], …], get, set }     get and set, or key: the store name it is kept under; noteOf(value) instead of note: what each choice means (nothing moves when another is picked)
+     { id, label, note, choices: [[value, 'Label', image], …], get, set }     get and set, or key: the store name it is kept under; ask: value => { title, text, yes, no } or null, a question before that one is picked (as a button's, below); noteOf(value) instead of note: what each choice means (nothing moves when another is picked)
      { id, label, note, toggle: true, get, set }                              On / Off
      { id, label, note, number: { min, max, step }, get, set }                − 5 +
      { id, label, note, run, done, ask: { title, text, yes, no } }            a button; ask: it asks first; done: what it says after

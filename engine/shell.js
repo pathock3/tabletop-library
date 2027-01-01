@@ -256,7 +256,7 @@
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         if (b.dataset.a === 'done') return close();
         if (b.dataset.a === 'reset') return close(m.onReset);
-        if (b.dataset.row !== undefined) { const r = rows[+b.dataset.row]; r.set(r.choices[+b.dataset.c][0]); return changed(r); }
+        if (b.dataset.row !== undefined) { const r = rows[+b.dataset.row], v = r.choices[+b.dataset.c][0], q = r.ask && !same(v, r.get()) ? r.ask(v) : null, go = () => { r.set(v); changed(r); }; if (q) ask(q).then(yes => { if (yes) go(); }); else go(); return; }
         if (b.dataset.num !== undefined) { const r = rows[+b.dataset.num], n = r.number; r.set(Math.max(n.min, Math.min(n.max, r.get() + Number(b.dataset.d) * (n.step || 1)))); return changed(r); }
         if (b.dataset.run !== undefined) {
           const r = rows[+b.dataset.run], go = () => { if (r.leave) return close(() => { if (m.onClose) m.onClose(); r.run(); }); r.run(); if (r.done) said[r.id] = r.done; changed(r); };          // (leave: it goes to a screen of the game's own)

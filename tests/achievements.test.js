@@ -157,9 +157,23 @@ test('Torn Treasure: a gold for each opponent of the campaign, and the box turns
 });
 
 test('Pokémon Roll!: the gym leaders, the Elite Four and the last opponent, whoever that is', () => {
-  const id = 'pokemon-roll', { TL } = world(id), at = (done, phase = 'result') => reached(TL, id, { g: { phase, done } });
+  const id = 'pokemon-roll', { TL } = world(id), at = (done, phase = 'result', ai = 'normal', low) => reached(TL, id, { g: { phase, done, ai, low } });
+  assert.deepEqual(at({ B1: true }, 'result', 'easy'), []); assert.deepEqual(at({ B1: true }, 'result', 'master', 'easy'), [], 'once on Easy, never again in that game');
   assert.deepEqual(at({}), []); assert.deepEqual(at({ L1: true, B1: true }), ['beat-b1']); assert.deepEqual(at({ B1: true, B2: true, B3: true, B4: true, B5: true, B6: true, B7: true, B8: true, E2: true }).length, 7);
   assert.equal(TL.achievements.tier(id), ''); assert.deepEqual(at({ E4: true }), ['beat-e4']); assert.deepEqual(at({ E4: true, F3: true }, 'won'), ['champion']); assert.equal(TL.achievements.tier(id), 'gold');
+  // platinum: the same on Hard (Patrick, January 1, 2027)
+  const all = { B1: true, B2: true, B3: true, B4: true, B5: true, B6: true, B7: true, B8: true, E2: true, E4: true }; assert.deepEqual(at(all, 'won', 'master', 'normal'), [], 'Normal for a while'); assert.equal(at(all, 'result', 'master').length, 9); assert.deepEqual(at(all, 'won', 'master'), ['hard-champion']); assert.equal(TL.achievements.tier(id), 'platinum');
+  const fresh = world(id).TL; assert.deepEqual(reached(fresh, id, { g: { phase: 'result', done: { B1: true }, ai: 'master' } }), ['beat-b1', 'hard-b1'], 'Hard gives both');
+  // what the device keeps: the level of a win once it is kept; before that, gold as always, and platinum only where the Hall of Fame says Hard
+  const from = saved => { const A = world(id).TL; for (const k in saved) A.store(id).setJSON(k, saved[k]); return plain(A.achievements.before(id).map(r => r.goal.id)); };
+  assert.deepEqual(from({ 'look-scores': { short: { B1: 3, B2: 5, B3: 7 } }, 'look-levels': { B1: 'easy', B2: 'normal', B3: 'master' } }), ['beat-b2', 'beat-b3', 'hard-b3']);
+  assert.deepEqual(from({ 'look-hof': [{ ai: 'master', turns: 40 }] }), ['hard-e4', 'hard-champion']); assert.deepEqual(from({ 'look-hof': [{ ai: 'master', low: 'easy' }, { ai: 'normal' }, null] }), []);
+});
+
+test('an easier level in the middle of a game: the question names what can still be earned, and nothing else', () => {
+  const { TL } = world(), A = TL.achievements; A.define(G, [goal('a', 'gold', () => true), goal('p', 'platinum', () => true), A.LATER]); const q = A.giveUp(G, ['gold', 'platinum'], 'Easy', 'Hard');
+  assert.match(q.text, /earn gold or platinum achievements/); assert.deepEqual([q.title, q.yes, q.no], ['Switch to Easy?', 'Switch to Easy', 'Stay on Hard']); A.earn(G, 'a'); assert.match(A.giveUp(G, ['gold', 'platinum'], 'Easy', 'Hard').text, /earn platinum achievements/);
+  assert.equal(A.giveUp(G, ['gold'], 'Easy', 'Normal'), null, 'nothing to lose'); A.earn(G, 'p'); assert.equal(A.giveUp(G, ['platinum'], 'Normal', 'Hard'), null, 'the one nobody can reach yet is no loss');
 });
 
 test('Advanced Counting: every level up to 6×6 has one, gold up to 5×5; practice does not count', () => {
