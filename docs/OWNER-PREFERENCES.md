@@ -113,8 +113,8 @@ Patrick, January 1, 2027. How it is built: `spec/rivals.md`.
 
 - **Five levels to beat, each opening the next, is the default** where it fits; three (1, 3 and 5) where he is less sure of the game.
 - **"What dictates the difficulty levels is more the shape of the game"**: a level may change the map, its size or the rules, not only the rival.
-- **One best player in each game, weakened by dials.** The others make mistakes that look human and fit the game (a memory game forgets), never random ones. Any rival takes an obvious win.
-- **The top level does not have to be perfect play** where hardly anybody would ever beat it. "Blockzilla's master difficulty level is too hard. It's, you know, most players I feel like will never beat it. So … for that game, I think the master difficulty level should still be worse than perfect" (January 1, 2027). The measure: a good player wins about one game in four against it, as against the last opponent of Torn Treasure.
+- **One best player in each game, weakened by dials.** The others make human mistakes that fit the game (a memory game forgets), never random ones. Any rival takes an obvious win.
+- **The top level may be "worse than perfect"** where "most players… will never beat it" (of Blockzilla).
 - **Names never sting to lose to**: "It feels bad... to have a level called easy and to lose several times". They are written once: "if we change the name of a difficulty level, it gets updated everywhere".
 - **Rivals are characters**: "You should be able to see who your opponent is, and either it displays info about them, or you can tap on them to see the info", choosing a level and at the table.
 - **A custom game offers the same rivals**, all open. Style is there only where it can be felt, and starts on Random.
