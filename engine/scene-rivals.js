@@ -36,14 +36,16 @@
   const won = t => { const r = (t.ending && t.ending.result) || {}; return [].concat(r.winner !== undefined ? r.winner : r.winners || []).filter(i => i !== null); };
   // what a rival says: how many lines there have been, so that the next is another one
   let said = 0;
+  // their picture on the table, or as it last was there, when the end has a screen of its own
+  const shown = {}; const look = (t, seat) => { const e = t.root.querySelector(`[data-key="face-${seat}"] .t-portrait`); if (e) shown[seat] = { game: t.frame.playing, e }; const was = shown[seat]; return was && was.game === t.frame.playing ? was.e : null; };
   function speak(t, seat, key, ms) {
     const words = t.game.rivals.line(t.bots[seat], t.view, key, said++, (t.names || [])[seat]), who = words && t.opponent(seat); if (!who) return;
-    const pic = () => t.root.querySelector(`[data-key="face-${seat}"] .t-portrait`), say = () => t.fx({ kind: 'say', text: words, who: who.name.replace(/^the /, 'The '), pic, face: who.face, colour: who.colour, clear: (t.game.table.rivals || {}).clear || [], must: false, ms });
+    const pic = () => look(t, seat), say = () => t.fx({ kind: 'say', text: words, who: who.name.replace(/^the /, 'The '), pic, face: who.face, colour: who.colour, clear: (t.game.table.rivals || {}).clear || [], must: false, ms });
     // not before the pieces lie still: only then is it known where nothing is in the way
     let n = 0; const moving = () => t.root.getAnimations && t.root.getAnimations({ subtree: true }).some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime < 5000), when = () => { if (!t.root.isConnected) return; if (n++ < 12 && moving()) setTimeout(when, 120); else say(); }; setTimeout(when, 60);
   }
-  // the game went on, from before to what it is now
-  function told(t, before) { const R = t.game.rivals, q = R && before && t.seats > 1 && R.react(before, t.view, t.seats, t.bots, t.names, said); if (q) speak(t, q.seat, q.key); }
+  // the game went on, from before to what it is now (its last move says nothing: the end does)
+  function told(t, before) { const R = t.game.rivals; if (R) Object.keys(t.bots || {}).forEach(i => look(t, i)); if (t.frame.over) return; const q = R && before && t.seats > 1 && R.react(before, t.view, t.seats, t.bots, t.names, said); if (q) speak(t, q.seat, q.key); }
   // and the end, after the party
   function last(t) { const W = won(t), bots = Object.keys(t.bots).map(Number), up = W.find(i => bots.includes(i)); if (!t.game.rivals || !W.length || !bots.length || (W.length > 1 && up !== undefined)) return; if (up !== undefined) speak(t, up, 'win', 4200); else speak(t, bots[0], 'beaten', 4200); }
   function on(t, game, table) {
@@ -76,6 +78,7 @@
 .t-who { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; background: none; border: 0; box-shadow: none; } .t-portrait { position: relative; display: grid; place-items: center; width: var(--face, 44px); height: var(--face, 44px); } .t-portrait > *, .t-portrait svg { display: block; width: 100%; height: 100%; } .t-portrait > .t-mood { position: absolute; right: -12%; bottom: -10%; width: 46%; height: 46%; } .t-emoji { display: grid !important; place-items: center; font-size: calc(var(--face, 44px) * .78); line-height: 1; } .t-letter { display: grid !important; place-items: center; border-radius: 50%; background: #ffffff26; font-weight: 800; font-size: calc(var(--face, 44px) * .5); }
 .t-sheet.t-rival { --face: 132px; align-items: center; gap: 8px; width: min(360px, calc(100vw - 32px)); padding: 26px 24px 24px; text-align: center; } .t-sheet.t-rival.plain { border-radius: 22px; background: #17141f; border: 2px solid #ffffff4d; box-shadow: 0 12px 40px #000a; } @media (max-height: 520px) { .t-sheet.t-rival { --face: 84px; padding: 16px 20px; gap: 4px; } }
 .t-rival > .t-portrait { align-self: center; margin: 0 auto; } .t-rival-name { font-size: 30px; font-weight: 800; line-height: 1.1; } .t-rival-what { font-size: 18px; line-height: 1.3; opacity: .85; } .t-rival-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; } .t-tag { padding: 6px 14px; border-radius: 99px; background: color-mix(in srgb, currentColor 13%, transparent); font-size: 17px; font-weight: 700; }
+.t-button.t-next { flex-direction: column; gap: 0; } .t-next > small { display: block; }
 .t-skills { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 10px; } .t-skill { display: grid; grid-template-columns: minmax(0, 38%) 1fr; align-items: center; gap: 12px; } .t-skill-name { text-align: right; font-size: 17px; font-weight: 700; } .t-skill-bar { height: 14px; border-radius: 99px; background: color-mix(in srgb, currentColor 17%, transparent); overflow: hidden; } .t-skill-fill { height: 100%; min-width: 8px; border-radius: 99px; background: linear-gradient(90deg, #e88a12, #ffbf3d); }
 .t-record { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; width: 100%; margin-top: 12px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); } .t-stat { display: flex; flex-direction: column; align-items: center; } .t-stat-n { font-size: 24px; line-height: 1.1; font-weight: 800; } .t-stat-w { font-size: 15px; opacity: .8; } .t-rival-first { margin-top: 10px; font-size: 16px; opacity: .8; }
 @media (max-height: 520px) { .t-skills { gap: 3px; margin-top: 4px; } .t-record { margin-top: 4px; padding-top: 4px; } .t-rival-tags { margin-top: 2px; } .t-tag { padding: 3px 12px; } }
