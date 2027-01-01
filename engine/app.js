@@ -231,7 +231,8 @@
 
     // ---- achievements (achievements.js: which; medals.js: how they are shown) ----
     let ending = false;          // (the engine's own end screen is open)
-    const medals = TL.medals && TL.achievements ? TL.medals.create(el, { game: G, home: TL.home || '../../index.html',
+    const showGoals = ids => { for (const d of Object.values(drivers)) d.pause(); return shell.achievements(ids).then(resume); };
+    const medals = TL.medals && TL.achievements ? TL.medals.create(el, { game: G, home: TL.home || '../../index.html', open: showGoals,
       where: () => (screen !== 'table' ? 'front' : state && (G.isOver(state) || (table.ended && table.ended())) ? 'end' : 'table'),
       busy: () => (shell.busy() && !ending) || coverFor !== null || (screen === 'table' && !!table.telling && (table.telling() || (!!state && G.isOver(state) && !!OWN && !!OWN.won && !table.won()))),          // (over, and its table has not said yet who won)
       room: px => { for (const e of [table.el, splitBox, shell.el]) e.style.bottom = px ? px + 'px' : ''; if (table.redraw) table.redraw(); for (const p of panes) if (p.table.redraw) p.table.redraw(); } }) : null;
@@ -567,7 +568,7 @@
       if (state && state.scoreHistory && state.scoreHistory.length) items.push({ id: 'scores', icon: '\ud83c\udfc6', label: 'Scores', run: () => { const t = TL.scoring.totals(state); shell.sheet('Scores', state.scoreHistory.map(r => r.label + ': ' + Object.entries(r.scores).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')).concat(['Total: ' + Object.entries(t).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')])).then(resume); } });
       if (TL.csv && TL.csv.links && Object.keys(TL.csv.links()).length) items.push({ id: 'sheets', icon: '\ud83d\udcc4', label: 'Reload the sheets from Google Sheets', off: root.navigator && root.navigator.onLine === false ? 'Needs the internet' : '', run: () => { if (root.navigator && root.navigator.onLine === false) { shell.toast('Reloading the sheets needs the internet. The sheets built into the game still work.'); return resume(); } shell.toast('Fetching the sheets\u2026'); TL.csv.reload().then(r => { shell.sheet('Sheets', r.concat(['The page starts again to use them.'])).then(() => root.location.reload()); }).catch(e => { shell.toast('The sheets did not load: ' + (e && e.message || e)); resume(); }); } });
       if (TL.csv && TL.csv.overridden && TL.csv.overridden().length) items.push({ id: 'sheets-built', icon: '\ud83d\udcc4', label: 'Use the sheets built into the page', run: () => { TL.csv.useBuilt(); root.location.reload(); } });
-      if (TL.achievements && !TL.achievements.none(G.id)) items.push({ id: 'achievements', icon: '\ud83c\udfc5', label: 'Achievements', run: () => { shell.achievements().then(resume); } });
+      if (TL.achievements && !TL.achievements.none(G.id)) items.push({ id: 'achievements', icon: '\ud83c\udfc5', label: 'Achievements', run: () => { showGoals(); } });
       if (save && save.steps) items.push({ id: 'report', icon: '\ud83d\udee0\ufe0f', label: 'Report a problem', run: bugReport });
       return items;
     }

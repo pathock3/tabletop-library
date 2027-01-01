@@ -44,7 +44,7 @@ test('on the page: one button for the order and the kinds of games; the sort is 
     pick('sort="az"'); w.localStorage.setItem('tl2-' + first() + '-game', 'x'); const played = first(); pick('sort="fresh"'); assert.notEqual(first(), played); assert.equal(w.localStorage.getItem('tl2-library-sort'), 'fresh'); $('.tlm-back').click(); assert.equal($('.tls'), null, 'a tap beside it closes it');
     const P = w.TL.profiles; P.use(P.add('Emily').id); w.dispatchEvent(new w.Event('tl-profile')); assert.equal(w.TLShelf.find.now().sort, w.TL.shelves.sortsOf(LIB)[0][0], 'somebody else has their own');
     const wip = LIB.games.filter(g => g.shelf === 'progress').map(g => g.id); assert.ok(wip.length); for (const id of wip) assert.ok(!w.TLShelf.counted.includes(id), id + ': the two goals ask for finished games');
-    w.TLShelfGoals.open(); const listed = [...d.querySelectorAll('.tlg summary > span:first-child')].map(e => e.textContent), has = LIB.games.filter(g => !g.waiting && !w.TL.achievements.none(g.id)).map(g => g.title); assert.deepEqual(listed.slice().sort(), has.sort(), 'every game that has achievements, once'); assert.match(d.querySelector('.tlg').textContent, /Games.*Works in Progress/s); w.TLShelfGoals.close();
+    w.TLShelfGoals.open(); const listed = [...d.querySelectorAll('.tlg-game > span:first-child')].map(e => e.textContent), has = LIB.games.filter(g => !g.waiting && !w.TL.achievements.none(g.id)).map(g => g.title); assert.deepEqual(listed.slice().sort(), has.sort(), 'every game that has achievements, once'); assert.match(d.querySelector('.tlg').textContent, /Games.*Works in Progress/s); w.TLShelfGoals.close();
     assert.deepEqual(errors, []);
   } finally { w.close(); fs.rmSync(SITE, { recursive: true, force: true }); }
 });

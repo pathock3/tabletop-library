@@ -741,7 +741,7 @@ test('Oak\'s page about it, on the real page: each legendary with its name and p
     assert.ok(await until(() => $('.dexout'))); const text = $('.dexout').textContent; for (const id of left) { assert.ok(text.includes(E.CARDS[id].name), E.CARDS[id].name); assert.ok(text.includes(D.locations.find(l => l.id === E.CARDS[id].loc).name)); } assert.match(text, /Pokédex is complete/);
     const found = JSON.parse(p.w.localStorage.getItem('tl2-pokemon-roll-look-dexfound2')); for (const id of left) assert.deepEqual(found[id], [E.CARDS[id].loc]); tap(p, button(p, /^Go find them!/)); await later(80); assert.equal($('.dexout'), null);
     tap(p, $('.is-table [aria-label=Menu]')); await later(40); assert.ok(button(p, /^Hall of Fame/)); assert.equal(button(p, /Achievements/), undefined, 'no row of its own'); tap(p, button(p, /^Hall of Fame/)); tap(p, $('.hall')); await later(60);
-    tap(p, by('hgoals')); await later(40); assert.match($('.sh-card').textContent, /Achievements.*Gold.*Champion.*Platinum.*Beat Brock.*Extra.*20 shinies/s); tap(p, $('.sh-card [data-a=ok]')); await later(40); assert.ok($('.hall'), 'back in the room'); assert.deepEqual(p.errors, []);
+    tap(p, by('hgoals')); await later(40); assert.match($('.tla-page').textContent, /Achievements.*Gold.*Champion.*Platinum.*Beat Brock.*Extra.*20 shinies/s); tap(p, $('.tla-page [data-a=ok]')); await later(40); assert.ok($('.hall'), 'back in the room'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 
@@ -762,7 +762,7 @@ test('a lower level in the middle of a game: Settings asks first, and the game r
   try {
     p.w.TL.settings.open(); await later(20); assert.ok(on().includes(D.ai.master.label), 'the level of this game, whatever the next one starts with'); tap(p, opt(D.ai.normal.label)); await later(20);
     assert.match($('[role=alertdialog]').textContent, new RegExp(`Switch to ${D.ai.normal.label}\\?.*earn platinum achievements`)); tap(p, $('[role=alertdialog] [data-a=no]')); await later(20); assert.ok(on().includes(D.ai.master.label), 'nothing changed'); assert.equal(JSON.parse(p.w.localStorage.getItem('tl2-pokemon-roll-look-set') || '{}').ai === 'normal', false);
-    tap(p, opt(D.ai.easy.label)); await later(20); assert.match($('[role=alertdialog]').textContent, /earn gold, platinum or extra achievements/); tap(p, $('[role=alertdialog] [data-a=yes]')); await later(20); assert.ok(on().includes(D.ai.easy.label));
+    tap(p, opt(D.ai.easy.label)); await later(20); assert.match($('[role=alertdialog]').textContent, /earn gold or platinum achievements/); tap(p, $('[role=alertdialog] [data-a=yes]')); await later(20); assert.ok(on().includes(D.ai.easy.label));
     tap(p, opt(D.ai.master.label)); await later(20); assert.equal($('[role=alertdialog]'), null, 'up needs no question'); tap(p, opt(D.ai.normal.label)); await later(20); assert.equal($('[role=alertdialog]'), null, 'nothing left to lose'); assert.ok(on().includes(D.ai.normal.label)); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

@@ -1,14 +1,17 @@
 /* =====================================================================
    TL MEDALS: an achievement reached in a game, shown (which there are, and what is kept: achievements.js). app.js asks after every
    move and hands on what was reached; no game does anything for it. Patrick, December 31, 2026:
-   - In the middle of a game: a small note at the top for about three seconds. It takes no touch, and waits until the dice lie and the film is over.
+   - In the middle of a game: a small note at the top for about three seconds. It waits until the dice lie and the film is over.
    - At the end of a game, "additive to the victory screen rather than … covering up the parts that are important": the party has
      its time alone, then the game's end screen, and half a second later the achievements land in a strip of their own under it, one
      after the other. The end screen gets smaller by as much as the strip takes, so it covers nothing.
+   - A tap on the note, or on one in the strip, opens the game's achievements at that one (Patrick, January 1, 2027: "right to that achievement in that game. Not just the achievements
+     page generally"). The game waits under it and goes on where it was.
    - All of a tier reached: the game's box comes up and turns to gold or platinum. Never in the middle of a game: at its end, or on the main menu.
 
-     const M = TL.medals.create(el, { game, home, where: () => 'table' | 'end' | 'front', busy: () => bool, room: px => … })
+     const M = TL.medals.create(el, { game, home, where: () => 'table' | 'end' | 'front', busy: () => bool, room: px => …, open: ids => Promise })
        busy    something is going on that the note must not talk over (a film, a throw, the party, an open screen)
+       open    show the achievements at these ones; the Promise is for when they are closed again
        room    leave this much free at the bottom of the screen (0: all of it is yours again)
      M.add([what TL.achievements.earn answers, …])      M.look()   the screen may have changed: the strip goes when the end screen does
    ===================================================================== */
@@ -20,6 +23,7 @@
   const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif';
   const CSS = `.tl-note { position: absolute; z-index: 130; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); pointer-events: none; max-width: calc(100% - 24px); animation: tl-note ${NOTE}ms both; }
 .tl-medal { display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: 9px 20px 9px 10px; border-radius: 20px; color: #fff8e0; background: linear-gradient(100deg, #5c3d05, #9a6a12); border: 2px solid #f3cf6b; box-shadow: 0 8px 24px rgba(0,0,0,.5); font: 700 16px/1.25 ${FONT}; text-align: left; }
+.tl-note button, .tl-strip button { pointer-events: auto; cursor: pointer; touch-action: manipulation; } .tl-medal:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .tl-medal.platinum { background: linear-gradient(100deg, #3e4c70, #6b66a3); border-color: #d6ecff; color: #fff; } .tl-medal.extra { background: linear-gradient(100deg, #0f4a33, #1f7a55); border-color: #9be8be; color: #fff; } .tl-medal svg { flex: none; width: 48px; height: 48px; } .tl-medal b { display: block; font-size: 19px; font-weight: 800; } .tl-medal small { display: block; font-size: 15px; font-weight: 600; opacity: .9; }
 .tl-strip { position: absolute; z-index: 90; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; justify-content: safe center; gap: 10px; overflow-x: auto; padding: 10px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: #17131f; border-top: 1px solid rgba(255,255,255,.14); animation: tl-strip .35s ease-out both; }
 .tl-strip .tl-medal { flex: 0 0 auto; max-width: min(460px, 100%); box-shadow: none; animation: tl-land .6s cubic-bezier(.2,1.5,.4,1) both; } .tl-strip .tl-medal svg { animation: tl-spin .9s ease-out both; }
@@ -51,14 +55,20 @@
       if (!waiting.length) { clearInterval(timer); timer = null; }
     }
     function say(g) {
-      sound('medal'); note = make('tl-note', `<div class="tl-medal ${g.tier}">${words(g)}</div></div>`); note.setAttribute('role', 'status');
-      setTimeout(() => { note.remove(); note = null; quiet = Date.now(); }, NOTE);
+      sound('medal'); note = make('tl-note', `<button type="button" class="tl-medal ${g.tier}">${words(g)}</div></button>`); note.setAttribute('role', 'status'); const mine = note, gone = () => { if (note !== mine) return; note.remove(); note = null; quiet = Date.now(); };
+      setTimeout(gone, NOTE); tapped(note.firstChild, () => { gone(); list(g); });
     }
     function land(g) {
       if (!strip) { strip = make('tl-strip', ''); strip.setAttribute('role', 'status'); }
-      const e = doc.createElement('div'); e.className = 'tl-medal ' + g.tier; e.innerHTML = words(g) + `<small>${esc(g.text)}</small></div>`; strip.appendChild(e);
+      const e = doc.createElement('button'); e.type = 'button'; e.className = 'tl-medal ' + g.tier; e.innerHTML = words(g) + `<small>${esc(g.text)}</small></div>`; strip.appendChild(e); tapped(e, () => list(g));
       if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = strip.scrollWidth;
       sound('medal'); o.room(strip.offsetHeight);
+    }
+    const tapped = (b, go) => { for (const k of ['pointerdown', 'pointerup', 'click']) b.addEventListener(k, e => { e.stopPropagation(); if (k === 'click') go(); }); };          // (the table under it hears nothing)
+    // the achievements, at this one. The strip gives its room back for as long
+    function list(g) {
+      if (!o.open || shown) return; shown = 'list'; if (strip) { strip.style.display = 'none'; o.room(0); }
+      o.open([g.id]).then(() => { shown = null; quiet = Date.now(); if (strip) { strip.style.display = ''; o.room(strip.offsetHeight); } look(); });
     }
     // the box, first as it was, then metal rising up it
     function turn(tier) {

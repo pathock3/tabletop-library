@@ -74,7 +74,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 How it is built, and his words on what belongs in which tier: `spec/achievements.md`.
 
 - **A game can have quite a few**, of different kinds: steps of a campaign, ways of playing, collections, records. No bronze or silver, and no set number.
-- **Gold: beating the game**, whatever that is in this game, and "seeing most of what the game has to offer". One win against the top level is enough only where it shows most of the game. Gold need not ask for everything (5×5 in Advanced Counting; no gym leaders in Pokémon Roll!).
+- **Gold: beating the game**, whatever that is in this game, and "seeing most of what the game has to offer". One win against the top level is enough only where it shows most of the game. Gold need not ask for everything.
 - **Platinum: "pretty much collecting all achievements"**, for "people who want to keep playing beyond beating the main game".
 - **Extra: what is rare or lucky**, like shinies. No box asks for it.
 - **A win on a harder level gives the easier level's achievement too**, and the words say so: "on Skilled or harder".
@@ -84,8 +84,9 @@ How it is built, and his words on what belongs in which tier: `spec/achievements
 - Each can be reached alone. Gold and platinum ones are never grinding or pure luck. One that was reached is never taken away. Works in progress keep theirs.
 - What somebody had already done counts as soon as the library opens.
 - They add to the victory screen and never cover what matters on it: the win first, then the results, then the achievements.
+- Each game's are a full-screen page; a tap on an alert opens it at that one.
 - **A box's colour is for the game as it is now**: "if more content is added …, then you lose the gold box until you re-earn it", platinum too. The player hears of it in "one notification that informs you of all boxes that reduced their status".
-- The box itself turns gold or platinum. Gold in every game and platinum in every game are goals too, shown from the start.
+- The box itself turns gold or platinum. Either in every game is a goal too, shown from the start.
 - One badge for all, in gold, platinum or green for extra ones (Claude's choice). The app calls them achievements, never medals.
 
 ## Teaching

@@ -110,11 +110,15 @@ test('in a game: Achievements on the main menu, then a note for one reached in t
   const p = await page('blockzilla', {});
   try {
     const A = p.w.TL.achievements, tapped = e => e.dispatchEvent(new p.w.MouseEvent('click', { bubbles: true, cancelable: true }));
-    tapped([...p.d.querySelectorAll('.is-front .t-button')].find(b => b.textContent === 'Achievements')); assert.match(p.d.querySelector('.sh-card').textContent, /Achievements.*Gold.*Biggest block in town.*Platinum.*Extras.*Coming later/s); tapped(p.d.querySelector('.sh-card [data-a=ok]'));
+    tapped([...p.d.querySelectorAll('.is-front .t-button')].find(b => b.textContent === 'Achievements')); assert.match(p.d.querySelector('.tla-page').textContent, /Blockzilla\s*Achievements.*Gold.*Biggest block in town.*Platinum.*Extras.*Coming later/s); assert.equal(p.d.querySelector('.tla-goal.new'), null); tapped(p.d.querySelector('.tla-page [data-a=ok]')); assert.equal(p.d.querySelector('.tla-page'), null);
     A.define('blockzilla', [goal('a', 'gold', () => true), goal('p', 'platinum', () => false)]);
     p.w.APP.newGame([{ kind: 'human', name: 'You' }, { kind: 'human', name: 'Two' }], {}); await later(300);          // (two people at one screen: it counts for this profile)
     for (let i = 0; i < 60 && !p.d.querySelector('.tl-note'); i++) { const s = p.w.APP.state, a = p.w.TL.active(p.w.GAME, s)[0]; p.w.APP.table.t.play(p.w.TL.legalMoves(p.w.GAME, s, a)[0], a); await later(100); }
-    assert.match(p.d.querySelector('.tl-note').textContent, /Gold achievement\s*a/); assert.equal(p.d.querySelector('.tl-boxed'), null, 'the box waits for the end of the game'); assert.deepEqual(p.errors, []);
+    assert.match(p.d.querySelector('.tl-note').textContent, /Gold achievement\s*a/); assert.equal(p.d.querySelector('.tl-boxed'), null, 'the box waits for the end of the game');
+    // a tap on it: the achievements at that one, the game as it was, and back to it (Patrick, January 1, 2027)
+    const was = JSON.stringify(p.w.APP.state); tapped(p.d.querySelector('.tl-note button')); assert.equal(p.d.querySelector('.tl-note'), null); assert.deepEqual([...p.d.querySelectorAll('.tla-page .tla-goal.new')].map(g => g.dataset.goal), ['a']);
+    await later(300); tapped(p.d.querySelector('.tla-page [data-a=ok]')); assert.equal(p.d.querySelector('.tla-page'), null); assert.equal(JSON.stringify(p.w.APP.state), was); const s = p.w.APP.state, a = p.w.TL.active(p.w.GAME, s)[0]; p.w.APP.table.t.play(p.w.TL.legalMoves(p.w.GAME, s, a)[0], a); await later(200); assert.notEqual(JSON.stringify(p.w.APP.state), was, 'and it goes on');
+    assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 
@@ -186,11 +190,11 @@ test('Pokémon Roll!: the gym leaders, the Elite Four and the last opponent, who
   const fresh = world(id).TL; assert.deepEqual(win(fresh, 'master'), ['beat-b1|', 'beat-e4|', 'champion|gold', 'hard-b1|', 'hard-e4|', 'hard-champion|'], 'a win on Hard gives both');
   assert.deepEqual(win(world(id).TL, 'master', 'normal').map(q => q.split('|')[0]), ['beat-b1', 'beat-e4', 'champion'], 'Normal for a while');
   // platinum: everything else but the shinies, and the twenty minutes until he says otherwise
-  const extra = plain(fresh.achievements.list(id)).filter(g => g.tier === 'extra').map(g => g.id); assert.deepEqual(extra.filter(g => !g.startsWith('shiny-')), ['time-20']); assert.equal(extra.length, 9);
+  const extra = plain(fresh.achievements.list(id)).filter(g => g.tier === 'extra').map(g => g.id); assert.deepEqual(extra.filter(g => !g.startsWith('shiny-')), []); assert.equal(extra.length, 8);
   for (const g of plain(fresh.achievements.list(id))) if (!extra.includes(g.id)) { assert.notEqual(fresh.achievements.tier(id), 'platinum'); fresh.achievements.earn(id, g.id); } assert.equal(fresh.achievements.tier(id), 'platinum');
   // a box that was platinum for the twenty of before is gold again, and one note says so; what was reached stays
   const old = world(id), steps = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'e4', 'champion'], had = steps.map(k => (k === 'champion' ? k : 'beat-' + k)), both = had.concat(steps.map(k => 'hard-' + k)), S = old.TL.store(id);
-  for (const k of both) S.set('medal:' + k, 5); S.setJSON('medals:had-gold', had); S.setJSON('medals:had-platinum', both); assert.equal(old.TL.achievements.tier(id), 'gold'); const gone = old.TL.achievements.lost(id); assert.deepEqual([gone.was, gone.now, gone.left.length], ['platinum', 'gold', 24]);
+  for (const k of both) S.set('medal:' + k, 5); S.setJSON('medals:had-gold', had); S.setJSON('medals:had-platinum', both); assert.equal(old.TL.achievements.tier(id), 'gold'); const gone = old.TL.achievements.lost(id); assert.deepEqual([gone.was, gone.now, gone.left.length], ['platinum', 'gold', 25]);
   const mid = world(id); for (const k of had) mid.TL.store(id).set('medal:' + k, 5); mid.TL.store(id).setJSON('medals:had-gold', had); assert.equal(mid.TL.achievements.lost(id), null, 'a gold box stays as it is, and nothing is said');
   // what the device keeps: the level of a win once it is kept; before that, gold as always, and platinum only where the Hall of Fame says Hard
   const from = saved => { const A = world(id).TL; for (const k in saved) A.store(id).setJSON(k, saved[k]); return plain(A.achievements.before(id).map(r => r.goal.id)); };
@@ -286,8 +290,12 @@ test('a win in a game that ends in its own rules: nothing is said before the tab
   const p = await page('this-means-war', {});
   try {
     const A = p.w.TL.achievements, el = p.d.createElement('div'); p.d.body.appendChild(el); let at = 'table'; const M = p.w.TL.medals.create(el, { game: p.w.GAME, where: () => at, busy: () => false, room() {} });
+    const rooms = [], asked = []; let shut = null; const N = p.w.TL.medals.create(el, { game: p.w.GAME, where: () => 'end', busy: () => false, room: px => rooms.push(px), open: ids => { asked.push(ids); return new Promise(ok => { shut = ok; }); } });
     const got = A.check('this-means-war', { mode: 'ai', level: 'hard', human: 1, g: { step: 'over', winner: 1 } }, { seats: [0], winners: [], players: [{ kind: 'human' }] }); assert.equal(got[0].goal.end, true); assert.equal(got[0].tier, 'gold');
-    M.add(got); await later(1500); assert.equal(el.querySelector('.tl-note, .tl-strip, .tl-boxed'), null); at = 'end'; await later(3500); assert.match(el.querySelector('.tl-strip').textContent, /War hero/); assert.deepEqual(p.errors, []);
+    M.add(got); await later(1500); assert.equal(el.querySelector('.tl-note, .tl-strip, .tl-boxed'), null); at = 'end'; await later(3500); assert.match(el.querySelector('.tl-strip').textContent, /War hero/);
+    // one in the strip, tapped: the strip gives its room back while the list is open, and is there again after it
+    el.innerHTML = ''; N.add([{ goal: got[0].goal, tier: '' }]); await later(3500); const one = el.querySelector('.tl-strip button'); one.click(); one.click(); assert.deepEqual(plain(asked), [[got[0].goal.id]], 'once'); assert.equal(one.parentNode.style.display, 'none'); assert.equal(rooms[rooms.length - 1], 0);
+    shut(); await later(20); assert.equal(one.parentNode.style.display, ''); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 
@@ -299,14 +307,19 @@ test('the library\'s page: gold boxes and one note when it opens, for a profile 
   const has = w => Object.fromEntries(Object.keys(w.localStorage).map(k => [k, w.localStorage.getItem(k)])), box = (w, id) => w.document.querySelector(`a.box[data-id="${id}"]`).getAttribute('aria-label');
   try {
     let w = open(saves()), notes = w.document.querySelectorAll('.tlg-new'); assert.equal(notes.length, 1, 'one note for all of them'); assert.match(notes[0].textContent, /12 new achievements.*Torn Treasure, .*and 2 more games\. 3 boxes are gold now\./);
-    assert.match(box(w, 'memorize-pi'), /, gold$/); assert.doesNotMatch(box(w, 'fossil-frenzy'), /gold/); notes[0].click(); assert.equal(w.document.querySelector('.tlg-new'), null); assert.match(w.document.querySelector('.tlg').textContent, /Achievements/);
+    assert.match(box(w, 'memorize-pi'), /, gold$/); assert.doesNotMatch(box(w, 'fossil-frenzy'), /gold/); notes[0].click(); assert.equal(w.document.querySelector('.tlg-new'), null);
+    // the tap: the first of those games over the whole screen, with what was found in it marked; behind it the list, with every one of those games marked. Two ways out: back to the list, where it was, or Done
+    const $ = q => w.document.querySelector(q), marked = () => [...w.document.querySelectorAll('.tla-page .new')].map(g => g.dataset.goal), first = $('.tlg-page').dataset.game; assert.deepEqual(marked(), kept[first][2]); assert.equal(w.document.querySelectorAll('.tlg-game.new').length, Object.keys(kept).length);
+    const L = $('.tlg'); L.scrollTop = 77; $('.tla-page [data-a=ok]').click(); assert.equal($('.tla-page'), null); assert.equal($('.tlg'), L); assert.equal(L.scrollTop, 77); const pi = $('.tlg-game[data-game=memorize-pi]'); pi.click(); assert.match($('.tla-page').textContent, /Memorize Pi\s*Achievements.*Gold.*1 \/ 1/s); assert.deepEqual(marked(), ['all-rows']);
+    w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' })); assert.equal($('.tla-page'), null); assert.equal(w.document.activeElement, pi); $('.tlg-game[data-game=blockzilla]').click(); assert.deepEqual(marked(), []); $('.tla-page [data-a=done]').click(); assert.equal($('.tla-page'), null); assert.equal($('.tlg'), null);
+    w.TLShelfGoals.open(); assert.equal($('.tlg-page'), null, 'from the menu: the list itself'); assert.equal($('.tlg-game.new'), null); w.TLShelfGoals.close();
     const kept1 = has(w); w.close(); w = open(kept1); assert.equal(w.document.querySelector('.tlg-new'), null, 'the next time there is nothing new');
     const P = w.TL.profiles, id = P.add('Emily').id; w.localStorage.setItem(`tl2-@${id}-fossil-frenzy-campaign`, JSON.stringify({ beaten: ['beginner'] })); assert.equal(w.document.querySelector('.tlg-new'), null);
     P.use(id); w.dispatchEvent(new w.Event('tl-profile')); assert.match(w.document.querySelector('.tlg-new').textContent, /Beat Pip\s*You had already earned this in Torn Treasure\.$/); P.use('main'); w.dispatchEvent(new w.Event('tl-profile')); assert.equal(w.document.querySelector('.tlg-new'), null, 'it was hers');
     w.dispatchEvent(new w.Event('storage')); w.localStorage.setItem('tl2-fossil-frenzy-campaign', JSON.stringify({ beaten: ['beginner', 'novice', 'normal'] })); w.dispatchEvent(new w.Event('storage')); assert.equal(w.document.querySelector('.tlg-new'), null, 'a game in another tab tells it itself'); w.TLShelf.again(); assert.match(w.document.querySelector('.tlg-new').textContent, /Beat Rosa/);
     // new content took the gold of two boxes and the platinum of one: one note, beside the other, and once
     const had = { 'tl2-blockzilla-medals:had-gold': '["old"]', 'tl2-stackjack-medals:had-gold': '["old"]', 'tl2-memorize-pi-medals:had-platinum': '["old"]', 'tl2-memorize-pi-medals:had-gold': '["old"]' }, gone = v => [...v.document.querySelectorAll('.tlg-new.gone')].map(n => n.textContent);
-    w = open(Object.assign(saves(), had)); assert.equal(w.document.querySelectorAll('.tlg-new').length, 2); assert.equal(gone(w).length, 1); assert.match(gone(w)[0], /New content in 3 games.*no longer have gold in Blockzilla and Stackjack, or platinum in Memorize Pi\. 3 new achievements to earn\./); assert.doesNotMatch(box(w, 'blockzilla'), /gold/);
+    w = open(Object.assign(saves(), had)); assert.equal(w.document.querySelectorAll('.tlg-new').length, 2); assert.equal(gone(w).length, 1); assert.match(gone(w)[0], /New content in 3 games.*no longer have gold in Blockzilla and Stackjack, or platinum in Memorize Pi\. 3 new achievements to earn\./); assert.doesNotMatch(box(w, 'blockzilla'), /gold/); w.document.querySelector('.tlg-new.gone').click(); assert.ok(w.document.querySelector('.tla-page .new:not(.on)'), 'at what is left to earn'); assert.equal(w.document.querySelectorAll('.tlg-game.new').length, 3); w.TLShelfGoals.close();
     const heard = has(w); w = open(heard); assert.deepEqual(gone(w), [], 'the next time nothing');
     // with Sync saves on it waits for the first answer (here: none, no internet after all)
     online = true; w = open(Object.assign({ 'tl-sync': JSON.stringify({ code: 'x'.repeat(24), seq: 0, h: {}, dirty: {}, skip: [] }) }, had)); assert.deepEqual(gone(w), []); await w.TLSync.sync(); assert.equal(gone(w).length, 1); online = false;

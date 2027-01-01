@@ -1,6 +1,6 @@
 /* =====================================================================
    TL ACHIEVEMENTS: a game's goals, which of them this profile has reached, and what its box looks like for it. No page in it
-   (medals.js shows them in a game, offline/achievements-shelf.js in the library, box.js draws the box).
+   (medals.js says it in a game, offline/achievements-shelf.js in the library, box.js draws the box), but for the list itself, which is the same everywhere and so is here: page.
 
    Two tiers (Patrick, December 31, 2026): gold is "beating the main game", platinum is "additional challenges for people who
    want to keep playing beyond beating the main game". No bronze or silver, no set number of them, and each can be reached alone.
@@ -53,7 +53,11 @@
      TL.achievements.beat(level, x, o)   the same as beatHard for a lower level: a win on that level or any harder one. In words: TL.rivals.orHarder(level)
      TL.achievements.beatHard(x, o)      true when x.seat won, a computer on the top level (Hard, or master of modules/rivals.js) played, and none of them won too (a shared win beats nobody). o, for a
                                          game that ends or keeps its computers in its own rules: { winners: [seats], hard: [seats] }
-     TL.achievements.medal(tier, on)     the medal, as SVG       .css, .cards(list)   the list of goals, the same in a game and in the library
+     TL.achievements.medal(tier, on)     the medal, as SVG       .css, .cards(list)   the list of goals
+     TL.achievements.page(id, o)         a game's achievements as a page over the whole screen, HTML with its own css: the one page for them everywhere (Patrick, January 1, 2027: "tapping on a
+                                         game should open that game's achievements full screen"). o: { title: the game's name, back: what the button at the top left says, done: 'Done', a second way out at the right }.
+                                         Its buttons are [data-a=ok] and [data-a=done]; it fills what it is put in. --tla-bg, --tla-go: its colours
+     TL.achievements.mark(page, ids)     goes to the first of these goals on that page and marks them all ("if you tap on it, it should open up achievements right to that achievement", the same day)
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -166,13 +170,28 @@
       + `<path d="M32 3l7 5 8.5-1 3.5 8 8 3.5-1 8.5 5 7-5 7 1 8.5-8 3.5-3.5 8-8.5-1-7 5-7-5-8.5 1-3.5-8-8-3.5 1-8.5-5-7 5-7-1-8.5 8-3.5 3.5-8 8.5 1z" transform="translate(0 -2)" fill="url(#${g})" stroke="${rim}" stroke-width="2"/>`
       + `<circle cx="32" cy="32" r="18.5" fill="none" stroke="${rim}" stroke-width="2" opacity=".7"/><path d="M32 19l4 8.6 9.4 1.2-6.9 6.5 1.8 9.3L32 40l-8.3 4.6 1.8-9.3-6.9-6.5 9.4-1.2z" fill="${on ? '#fff' : '#6d6878'}" stroke="${rim}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
   }
-  const css = `.tla-tier { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 2px 8px; font-size: 20px; font-weight: 800; } .tla-tier span { font-size: 16px; font-weight: 700; opacity: .75; font-variant-numeric: tabular-nums; }
-.tla-goal { display: flex; align-items: center; gap: 14px; margin: 0 0 8px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.06); text-align: left; } .tla-goal > svg { flex: none; width: 50px; height: 50px; } .tla-goal > div { flex: 1; min-width: 0; }
+  const css = `.tla-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
+.tla-tier { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 2px 8px; font-size: 20px; font-weight: 800; } .tla-tier span { font-size: 16px; font-weight: 700; opacity: .75; font-variant-numeric: tabular-nums; }
+.tla-goal { display: flex; align-items: center; gap: 14px; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.06); text-align: left; } .tla-goal > svg { flex: none; width: 50px; height: 50px; } .tla-goal > div { flex: 1; min-width: 0; }
 .tla-goal b { display: block; font-size: 18px; line-height: 1.25; } .tla-goal small { display: block; margin-top: 2px; font-size: 16px; line-height: 1.3; opacity: .82; } .tla-goal em { display: block; margin-top: 3px; font-size: 14px; font-style: normal; font-weight: 700; opacity: .7; }
 .tla-goal.on.gold { background: linear-gradient(100deg, #6b4707, #a87314); color: #fff8e0; } .tla-goal.on.platinum { background: linear-gradient(100deg, #46557a, #6f6ba6); color: #fff; } .tla-goal.on.extra { background: linear-gradient(100deg, #0f4a33, #1f7a55); color: #fff; } .tla-goal.on small { opacity: 1; }
-.tla-more { margin: -2px 2px 10px; font-size: 16px; line-height: 1.3; opacity: .82; text-align: left; }`;
-  const card = g => `<div class="tla-goal ${g.tier}${g.got ? ' on' : ''}">${medal(g.tier, g.got)}<div><b>${esc(g.title)}</b><small>${esc(g.text)}</small>${g.soon ? '<em>Coming later</em>' : ''}</div></div>`;
-  const cards = goals => KINDS.map(tier => { const l = goals.filter(g => g.tier === tier); return !l.length ? '' : `<h3 class="tla-tier">${NAMES[tier]}<span>${l.filter(g => g.got).length} / ${l.length}</span></h3>${tier === 'extra' ? '<p class="tla-more">Just for fun: the gold and platinum boxes don\u2019t need these.</p>' : ''}${l.map(card).join('')}`; }).join('');
+.tla-more { margin: -2px 2px 10px; font-size: 16px; line-height: 1.3; opacity: .82; text-align: left; }
+.tla-goal.new { outline: 3px solid #fff; outline-offset: 2px; animation: tla-new 1.1s ease-in-out 3; } @keyframes tla-new { 50% { box-shadow: 0 0 0 7px rgba(255,255,255,.25), 0 0 44px 12px #ffe08a; } }
+.tla-page { position: absolute; inset: 0; box-sizing: border-box; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; outline: 0; background: var(--tla-bg, #1f1a2a); color: #fff; font: 17px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; text-align: left; }
+.tla-top { position: sticky; z-index: 1; top: 0; background: var(--tla-bg, #1f1a2a); border-bottom: 1px solid rgba(255,255,255,.14); } .tla-top > div, .tla-all { box-sizing: border-box; max-width: 1280px; margin: 0 auto; padding: 10px max(18px, env(safe-area-inset-right)) 10px max(18px, env(safe-area-inset-left)); }
+.tla-top > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: max(10px, env(safe-area-inset-top)); } .tla-top h2 { flex: 1; min-width: 0; margin: 0; font-size: 26px; line-height: 1.15; } .tla-top h2 small { display: block; font-size: 16px; font-weight: 600; opacity: .75; }
+.tla-top button { flex: none; min-height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: rgba(255,255,255,.12); color: inherit; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; touch-action: manipulation; } .tla-top button.go { background: var(--tla-go, #f5a524); color: #1b130e; } .tla-top button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.tla-all { padding-bottom: max(28px, env(safe-area-inset-bottom)); } .tla-all > :first-child { margin-top: 10px; }
+@media (max-width: 560px) { .tla-top .two h2 { order: 3; flex: 1 0 100%; } .tla-top .two { justify-content: space-between; } }
+@media (max-height: 480px) { .tla-top h2 { font-size: 22px; } .tla-top h2 small { display: inline; margin-left: 10px; } .tla-top button { min-height: 44px; } .tla-top > div { padding-bottom: 6px; padding-top: max(6px, env(safe-area-inset-top)); } }
+@media (prefers-reduced-motion: reduce) { .tla-goal.new { animation: none; } }`;
+  const card = g => `<div class="tla-goal ${g.tier}${g.got ? ' on' : ''}" data-goal="${g.id}">${medal(g.tier, g.got)}<div><b>${esc(g.title)}</b><small>${esc(g.text)}</small>${g.soon ? '<em>Coming later</em>' : ''}</div></div>`;
+  const cards = goals => KINDS.map(tier => { const l = goals.filter(g => g.tier === tier); return !l.length ? '' : `<h3 class="tla-tier">${NAMES[tier]}<span>${l.filter(g => g.got).length} / ${l.length}</span></h3>${tier === 'extra' ? '<p class="tla-more">Just for fun: the gold and platinum boxes don\u2019t need these.</p>' : ''}<div class="tla-list">${l.map(card).join('')}</div>`; }).join('');
+  const page = (id, o = {}) => `<div class="tla-page" tabindex="-1" role="dialog" aria-modal="true" aria-label="${esc(o.title || id)}, achievements"><style>${css}</style><div class="tla-top"><div${o.done ? ' class="two"' : ''}><button type="button" data-a="ok"><span aria-hidden="true">\u2039 </span>${esc(o.back || 'Back')}</button><h2>${esc(o.title || id)}<small>Achievements</small></h2>${o.done ? `<button type="button" class="go" data-a="done">${esc(o.done)}</button>` : ''}</div></div><div class="tla-all">${cards(list(id))}</div></div>`;
+  function mark(el, ids) {
+    const them = [...el.querySelectorAll('.tla-goal')].filter(g => (ids || []).includes(g.dataset.goal)), one = them[0]; for (const g of them) g.classList.add('new'); if (!one) return;
+    const top = (el.querySelector('.tla-top') || {}).offsetHeight || 0; el.scrollTop = Math.max(0, one.offsetTop - top - Math.max(0, (el.clientHeight - top - one.offsetHeight) / 2));          // (in the middle of what is free under the heading)
+  }
 
-  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, LATER, library, medal, cards, css, TIERS, KINDS, NAMES };
+  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, LATER, library, medal, cards, page, mark, css, TIERS, KINDS, NAMES };
 })(typeof window !== 'undefined' ? window : globalThis);

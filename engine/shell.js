@@ -12,7 +12,7 @@
      S.settings          the settings every game shares: { sound } (TL.settings.values)
      S.settingsScreen({ rows: () => rows, who, onReset, onChange, onClose })   the Settings screen, drawn from TL.settings.rows (settings.js)
      S.resetScreen({ parts, notes, who }) -> Promise of the ids of the parts to reset, or null (saves.js)
-     S.achievements()    the game's achievements -> Promise once it is closed
+     S.achievements(ids) the game's achievements over the whole screen (achievements.js, page), at these ones and marked -> Promise once it is closed
      S.ask({ title, text, yes, no }) -> Promise of true or false; the safe answer is the big one (only: true: just that one, a notice)
    game.credits: a line under the new-game screen (who made the game). With no game.art, the screen shows box art made
    from the game itself (TL.parts.boxArt: title, tagline, player count, a fan of its own cards); game.boxArt = false turns it off.
@@ -93,7 +93,7 @@
 .sh-coach { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); width: min(560px, 92vw); z-index: 40; pointer-events: none; }
 .sh-coach-box { pointer-events: auto; background: #fffbe8; color: #2a2116; border-radius: 16px; padding: 12px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.45); border: 3px solid #ffd23f; }
 .sh-coach-box p { margin: 6px 0 10px; font-size: 18px; } .sh-coach-box .sh-b { margin-top: 6px; }
-.sh-turned > .sh-card, .sh-far { rotate: 180deg; }
+.sh-turned > .sh-card, .sh-turned > .tla-page, .sh-far { rotate: 180deg; } .sh-full { position: absolute; inset: 0; }
 .sh-both { flex-direction: column; gap: 12px; } .sh-both .sh-card { max-height: 46vh; }
 .sh[data-split] .sh-menu-btn { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); }
 .sh[data-split] .sh-menu-btn.sh-menu-far { bottom: auto; right: auto; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); rotate: 180deg; }
@@ -293,8 +293,8 @@
       return new Promise(res => { const L = layer('sh-scrim', `<div class="sh-card"><h2>How to play</h2><div class="sh-help">${esc(game.help || '')}</div><button class="sh-b go" data-a="ok">Got it</button></div>`); L.el.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target === L.el) { L.close(); res(); } }); });
     }
     // the game's achievements: the ones this profile has, and the ones still to get (achievements.js)
-    function achievements() {
-      return new Promise(res => { const A = TL.achievements, L = layer('sh-scrim', `<div class="sh-card"><style>${A.css}</style><h2>Achievements</h2>${A.cards(A.list(game.id))}<button class="sh-b go" data-a="ok">Done</button></div>`); L.el.addEventListener('click', e => { if (e.target.closest('[data-a]') || e.target === L.el) { L.close(); res(); } }); });
+    function achievements(ids) {
+      return new Promise(res => { const A = TL.achievements, L = layer('sh-full', A.page(game.id, { title: game.title })); A.mark(L.el.firstChild, ids); L.el.firstChild.focus({ preventScroll: true }); L.el.addEventListener('click', e => { if (e.target.closest('[data-a]')) { L.close(); res(); } }); });
     }
     // a scrolling list (the game log): newest first
     function sheet(title, lines, o = {}) {
