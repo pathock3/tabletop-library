@@ -163,7 +163,23 @@ Monster Scope, I guess, adds the same condition as Giant Slayer. Flywheel, I gue
   The Grit Power cards went from -7 to 33 apart to about 8 to 12 each (Energy Bat 14). Cards that only pay in the right build (Pep Horn, Recycler, Grit Caddy, Battery Beetle, Workbench) come out near 0 in this measure, which cannot judge them, so they were left alone but for the above.
   **Endless builds:** of all sets of up to 4 of the 62 cards that matter in the Gauntlet, 620 never ended; 10 are left, all Depth Gauge + Flywheel + Redline and one more: +7 to every roll from those three alone, no Grit needed. Chance that a player who knows them all could draft one: from 2 to 7% of games to about 0.2%. The alarm at 30 Monsters catches it.
   204 games between computer players: the best Dig is 8 in the middle game, 29 the longest; none reached 30.
-  Seen on the way, not touched: **Snack Raccoon** (3) +3 Health is worth about 41, four typical cards.
+- **All Booster cards, the strong ones brought into range** (Patrick, the same day, 11:45): "a card that is, twice as good as a typical card or better needs to be rebalanced to be closer to like maybe, I don't know, 1 to 2 times as good. Not every card has to be equally good. It's okay if a card is 50% better than another card, but yeah, we got to get it in the right range."
+  Measured with a careful simulated player who uses every kind of card, in the Starter Kit and shuffled into the Mine, with 3 and with 8 other Booster cards: how much more often you survive 3 to 12 Monsters than with a gem in the card's place. Typical (the middle of the 125 cards that do something by themselves) is 5.5. The numbers are Claude's:
+
+  | Card | Was | Is | Times a typical card, before and after |
+  |---|---|---|---|
+  | Snack Raccoon | (3) +3 Health | (9) +4 Health | 4.9, 1.5 |
+  | Lucky Cricket: survive a BOOM with 1 Health | on a 5 | on a 6 | 2.4, 1.6 |
+  | Dart Frog: 2 damage on the Monster | on a 5 | on a 6 | 2.4, 1.8 |
+  | Bumper: 1 damage on a Monster you dig | every Monster | Monsters with 3+ damage | 2.1, about 1.4 |
+  | Moss Sloth: +2 Health | on a 7 | on an 8 | 2.1, 1.5 |
+  | Nurse Newt: +1 Health | on a 2 | on a 4 | 2.1, 1.8 |
+  | Unlucky Duck: +1 Extra Roll if no other card triggers | on a 1 | on a 3 | 2.0, 1.7 |
+  | Energy Bat (8): +1 Extra Roll | when dug, +2 Grit | when dug, +1 Grit | 2.0, 1.7 |
+  | Venom Spider: half damage | on a 6 | on a 7 | 2.0, 1.4 |
+
+  No card is worth twice a typical one now; the best are Luck Potion and Double-Take Owl, 1.9. Left alone: some 45 cards below half a typical one. Many need the right other cards, or tell you something the simulated player has no use for (Scan, Cave Scout), so the measure is unfair to them.
+- **Found on the way, for him to decide: the computer players never use 31 of the 36 Single-Use cards** (`autoBattle` only heals with them, at 4 Health or less: Adrenaline Shot, Dumpster Dive, Healing Potion, Mystery Snack, Recycling Bin). Nor do they use Workbench, Battery Beetle, Encore Parrot, Wake-Up Rooster, Scrap Dealer, Last Stand or Trash Compactor. So they play weaker than their cards.
 - The sheet has not been changed.
 - **Fixed on the way:** Undo gave back a card used before the roll (Giant Juice, Big Swing) but left its bonus in the roll; Encore Parrot asked you to choose cards to discard instead of untapping your Power cards.
 
@@ -215,7 +231,7 @@ One gold, **The Crown is yours**: win a game against the AI opponents, of whom o
 
 | | What | How often in one game, for the computer on Master and on Skilled (104 and 93 games, after the Grit cards were rebalanced on January 1, 2027) |
 |---|---|---|
-| Off the chart | survive 10 Monsters in one Dig, in any round, also when it ends in a BOOM | 1 in 10, 1 in 12; another 138 games with two of each: 1 in 8, 1 in 10 (1 in 4 and 1 in 8 before the Grit cards were rebalanced; 9 Monsters would be 1 in 5). Your Mine holds nine, so the tenth comes from the Gauntlet |
+| Off the chart | survive 10 Monsters in one Dig, in any round, also when it ends in a BOOM | 1 in 12, 1 in 33 (135 games with two of each, after the strong Booster cards were weakened the same day; the computer players leave most Single-Use cards unused, a person does not). Before that 1 in 10, 1 in 12 (1 in 4 and 1 in 8 before the Grit cards were rebalanced; 9 Monsters would be 1 in 5). Your Mine holds nine, so the tenth comes from the Gauntlet |
 | Steady hands | win after banking in rounds 1 to 3 | 1 in 3, 1 in 4 |
 | Bare hands | bank 6 Monsters or more with an empty Starter Kit (also in round 1, when you hardly have a card) | 4 in 10 games when you never take a Kit, 1 in 50 otherwise. 5 Monsters, the first idea, came 6 or 7 times in 10 |
 | Who's a good boy? | your Pet (it defeats a Monster at 9 or more) defeats 4 Monsters in one Dig | 2 in 5, 1 in 4 |

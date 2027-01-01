@@ -1,6 +1,7 @@
 # Changelog
 
 - **Triathlon is open (Patrick, Jan 1)**, with all 101 of Emily and Patrick's own cards: finish a leg at a stroke, steal a card from the leader, or ride A Boat through the swim. Race against one to three computer players on Casual, Skilled or Master, or online.
+- **Dig Dig BOOM!: the strongest Booster cards are weaker** (Patrick: "a card that is twice as good as a typical card or better needs to be rebalanced"). Nine cards, Snack Raccoon most of all: no card is worth twice a typical one now.
 - **Pokémon Roll! (Patrick, Jan 1):** you always know where a legendary is. Beat Lance, or another trainer who has one, and the victory screen names the place it went to. Its pin on the map points there, and your Pokédex learns it.
 - **Dig Dig BOOM!: the Grit cards are rebalanced** (Patrick: "do some tests and just do your own rebalancing"). Cards that trigger on low numbers give +1 Grit, big amounts need an 8 or a 10, and 14 cards have new words or numbers. Nearly every build that refilled its Grit for ever now runs out.
 - **Dig Dig BOOM! and This Means WAR!: achievements all the way to platinum**, so every finished game has them now. Dig Dig BOOM!: 10 Monsters in one Dig, a win without a BOOM before the final round, a Dig with an empty Starter Kit, a Pet that defeats four, and 12 different animals put to work. This Means WAR!: a win without abilities, by your fourth turn or without losing a card, and a signature move for each of the six factions.
