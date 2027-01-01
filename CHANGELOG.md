@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Jan 1):** best times, beside your fewest turns. Every game you start now is timed while it is on the screen. Beating a gym leader shows your time, and the badge case in the Hall of Fame switches between fewest turns and fastest time.
 - **Pokémon Roll! (Patrick, Jan 1):** if you beat the secret last opponent with fewer than six Pokémon, you can choose more of yours to fill your Hall of Fame team. The Champion party comes first, with nothing under it to read, and the page after it fits without scrolling.
 - **Pokémon Roll! (Patrick, Jan 1):** your saved games show their difficulty: Easy, Normal or Hard.
 - **Pokémon Roll! (Patrick, Jan 1):** a frozen die is now ice blue with a ❄, on its card and among your dice. Touch it and it says why it can't be moved or rerolled.

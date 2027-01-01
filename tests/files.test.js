@@ -19,6 +19,14 @@ const put = (d, text) => { const F = filesOn(d), id = F.idOf(JSON.parse(text)); 
 const again = (d, o) => { const x = device(d.net || off, Object.assign({ storage: d.storage }, o)); x.net = d.net; return x; };
 const seen = d => plain(filesOn(d).list().map(f => [f.id, f.state && f.state.n]));
 
+test('a stopwatch: counts only while the game can be seen, for each game apart, and a game already under way has no time', () => {
+  const { TL } = device(off).win, s = TL.store('poke'); let at = 1000; const o = { now: () => at, keep: 2 }, w = TL.stopwatch(s, 'clock', o); assert.equal(w.ms(), null);
+  w.run('a', true); at += 4000; assert.equal(w.ms(), 4000); w.hold(true); at += 99000; w.hold(true); assert.equal(w.ms(), 4000, 'out of sight'); w.hold(false); at += 1000; w.run('a'); assert.equal(w.ms(), 5000);
+  w.run('old', false); at += 5000; assert.equal(w.ms(), null, 'no time for a game it did not see begin'); w.run('b', true); at += 2000; w.run('a', true); assert.equal(w.ms(), 5000, 'carried on, not begun again');
+  at += 6000; w.run('a'); const x = TL.stopwatch(s, 'clock', o); x.run('a'); assert.equal(x.ms(), 11000, 'kept while it runs, should the page close without a word'); x.run('b'); assert.equal(x.ms(), 2000);
+  x.run('c', true); x.run('d', true); assert.equal(s.json('clock').length, 2, 'the oldest go'); assert.equal(TL.clockText(545900) + ' ' + TL.clockText(4360000) + ' ' + TL.clockText(0), '9:05 1:12:40 0:00');
+});
+
 test('pack: what goes in comes out, and a long game keeps every move while it shrinks', () => {
   const TL = device(off).win.TL; let r = 7; const rnd = n => (r = (Math.imul(r, 1103515245) + 12345) >>> 0) % n;
   for (const s of ['', 'a', 'aaaaaaaaaaaa', 'Pok\u00e9mon \ud83c\udfc5 \u2728', JSON.stringify({ a: [1, 2, { b: 'x'.repeat(5000) }] }), Array.from({ length: 60000 }, () => String.fromCharCode(32 + rnd(90))).join('')]) { const p = TL.pack(s); assert.equal(TL.unpack(p), s); assert.match(p, /^\d+\.[\w-]*$/); }

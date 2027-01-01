@@ -23,6 +23,7 @@ The last row in Settings, for the game you are in and the profile playing.
 - A game names its parts in `table.resets` or `game.resets`. **Every name a game stores belongs to a part**; `tests/settings.test.js` fails otherwise.
 - Never touched: other games, the shared settings, the sync code, the original games' saves.
 - Online, a host's reset ends the game for everyone; a guest leaves it first.
+- Best times: `TL.stopwatch` and `TL.clockText` (`engine/store.js`); the table's `pause` stops it while nobody can see the game.
 
 ## What belongs to what
 

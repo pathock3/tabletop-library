@@ -7,6 +7,12 @@
      page could not write, so the game can say so instead of losing moves in silence (app.js does).
    - watch(fn): told about every write to this browser's storage, so the toolkit sees each auto-save a game makes
      (that is how Undo, online play and watching follow a game without the game writing any code for them).
+   - TL.stopwatch(store, name, { keep: 60 }): how long each game has been played, for best times (Patrick, January 1, 2027).
+       run(key, fresh)   this game is on the table: call it at every draw or move. fresh: it has only just begun. A game first seen
+                         half way through (saved before there was a watch, a guest who came in late) has no time: ms() is null
+       hold(on)          nobody can see the table: give it to the table's pause(t, on)
+       ms()              the time so far. It is kept apart from the game's save, so Undo and leaving never turn it back
+     TL.clockText(ms)    '9:05', '1:12:40'
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -48,6 +54,22 @@
     for (const f of listeners) { try { f(k, v); } catch (e) { if (root.console) console.error(e); } }
   }
 
-  Object.assign(TL, { store, watchStorage: watch });
+  // ---- how long a game has been played ----
+  function stopwatch(s, name, o) {
+    o = o || {}; const now = o.now || Date.now, all = () => s.json(name) || []; let key = null, base = null, from = null, held = false, wrote = 0;
+    const ms = () => (base === null ? null : base + (from === null ? 0 : Math.max(0, now() - from)));
+    const put = () => { if (base === null) return; const x = ms(); s.setJSON(name, all().filter(q => q[0] !== key).concat([[key, Math.round(x)]]).slice(-(o.keep || 60))); wrote = now(); };
+    return {
+      ms,
+      run(k, fresh) {
+        if (k !== key) { put(); const was = all().find(q => q[0] === k); key = k; base = was ? was[1] : fresh ? 0 : null; from = base === null || held ? null : now(); put(); }
+        else if (from !== null && now() - wrote > 5000) put();          // (should the page be closed without a word)
+      },
+      hold(on) { if (on === held) return; if (on) { base = ms(); from = null; held = true; put(); } else { held = false; if (base !== null) from = now(); } },
+    };
+  }
+  const clockText = ms => { const s = Math.floor(ms / 1000), two = n => String(n).padStart(2, '0'), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + two(m) : m) + ':' + two(s % 60); };
+
+  Object.assign(TL, { store, watchStorage: watch, stopwatch, clockText });
   TL.store.onFull = f => { whenFull = f; };
 })(typeof window !== 'undefined' ? window : globalThis);

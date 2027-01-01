@@ -241,9 +241,9 @@ test('its table, and the engine moves its buttons use', () => {
 // (and from before every trainer held the real cards, January 1, 2027, so what lay where is kept as it was dealt then: his-game.json)
 const his = n => { const was = D.rules.starts; D.rules.starts = 'them'; let s = G.decode(JSON.parse(read('games/pokemon-roll/tests/his-game.json'))); for (const a of HIS.slice(0, n)) { const r = TL.apply(G, s, 0, a === 'their' ? { move: 'their' } : { move: 'act', args: { a } }); assert.ok(r.ok, r.error); s = r.state; } D.rules.starts = was; return s; };
 // that game as it stood after n of its moves, on the real page, carried on with
-async function onPage(n, state) {
+async function onPage(n, state, more) {
   const save = { app: 1, version: G.version, game: 'pokemon-roll-t1-abc', players: [{ kind: 'human', name: 'You' }], state: G.encode(state || his(n)) };
-  const p = await page('pokemon-roll', { 'tl2-pokemon-roll-file:t1-abc:save': JSON.stringify(save) }); p.w.eval(`GAME_DATA.rules.starts = '${D.rules.starts === 'random' ? 'them' : D.rules.starts}'`); p.$ = q => p.d.querySelector('.is-table ' + q); p.say = () => (p.$('.status') || {}).textContent || '';
+  const p = await page('pokemon-roll', { 'tl2-pokemon-roll-file:t1-abc:save': JSON.stringify(save), ...more }); p.w.eval(`GAME_DATA.rules.starts = '${D.rules.starts === 'random' ? 'them' : D.rules.starts}'`); p.$ = q => p.d.querySelector('.is-table ' + q); p.say = () => (p.$('.status') || {}).textContent || '';
   tap(p, p.d.querySelector('[data-key=go]')); await later(700); await until(() => p.$('.prail, .phead, .maptop')); await later(60); return p;          // (on the map the camera comes closer first)
 }
 const until = async (f, ms = 4000) => { for (const t = Date.now(); Date.now() - t < ms; await later(20)) if (f()) return true; return false; };
@@ -585,6 +585,21 @@ test('the Hall of Fame on the page: the machine turns its wins over, and becomin
     for (let k = 0; k < 9 && !$q('.hphoto'); k++) { tap(q, $q('.hceremony')); await later(60); } assert.ok($q('.hphoto'), 'the last picture'); assert.match($q('.hphoto').textContent, /No\. 1.*33 turns.*Charizard.*Pikachu/); assert.ok($q('.hphoto').textContent.includes(mate), 'and the one chosen to stand with them'); assert.equal(JSON.parse(q.w.localStorage.getItem('tl2-pokemon-roll-look-hof'))[0].team.length, 3, 'on record with them'); assert.equal(JSON.parse(q.w.localStorage.getItem('tl2-pokemon-roll-look-hof')).length, 1, 'written down once');
     tap(q, button(q, /^Keep playing/)); await later(1200); assert.ok($q('.place'), 'back on the map'); assert.deepEqual(q.errors, []);
   } finally { q.close(); }
+});
+
+test('best times beside fewest turns: a win is timed from the start of its game, and the badge case shows either', { skip }, async () => {
+  const K = 'tl2-pokemon-roll-look-', s = TL.newGame(G, { seed: 5 }), g = TL.apply(G, s, 0, { move: 'act', args: { a: { t: 'start', starter: 'charmander', ai: 'normal' } } }).state || s;
+  g.g.turn = 4; g.g.bossTurns.B1 = 4; g.g.done.B1 = true; g.g.phase = 'result'; g.g.res = { win: true, node: 'B1', kind: 'boss', wild: [], cleared: [], team: [] };
+  for (const [timed, had, says] of [[true, null, /⏱ 1[01]:0\d New best!/], [true, 60000, /⏱ 1[01]:0\d \(best 1:00\)/], [false, null, null]]) {
+    const p = await onPage(0, g, Object.assign({}, timed && { [K + 'clock']: JSON.stringify([[g.g.seed + ':charmander', 660000]]) }, had && { [K + 'times']: JSON.stringify({ short: { B1: had } }) })); try {
+      const line = p.d.querySelector('.turnsline').textContent; assert.match(line, /4 turns/); if (says) assert.match(line, says); else assert.ok(!/⏱/.test(line), 'a game begun before the clock has no time');
+      const t = JSON.parse(p.w.localStorage.getItem(K + 'times')); if (!timed) assert.equal(t, null); else assert.ok(had ? t.short.B1 === had : t.short.B1 >= 660000); assert.deepEqual(p.errors, []);
+    } finally { p.close(); }
+  }
+  const p = await page('pokemon-roll', { [K + 'scores']: '{"short":{"B1":5,"game":41}}', [K + 'times']: '{"short":{"B1":545000,"game":4360000}}' }), by = k => p.d.querySelector(`[data-key="${k}"]`); try {
+    tap(p, button(p, /^Hall of Fame/)); tap(p, p.d.querySelector('.hall')); tap(p, by('hcase')); tap(p, p.d.querySelector('.hofpage')); assert.match(p.d.querySelector('.hofpage').textContent, /Brock5 turns.*Fewest turns to beat the game: 41/);
+    tap(p, button(p, /^Fastest time/)); assert.match(p.d.querySelector('.hofpage').textContent, /Brock9:05.*Fastest time to beat the game: 1:12:40/); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
 });
 
 test('a team of fewer than six at the end: others of yours may join it in the Hall of Fame, up to six, and nobody twice', () => {

@@ -66,16 +66,20 @@ const PokemonRollTable = (() => {
     for (const u of b.units) if (u.side === 1 && loc && !(f[u.id] || []).includes(loc)) { f[u.id] = (f[u.id] || []).concat(loc); more = true; }
     if (more) save('dexfound2', f);
   }
+  // how long this game has been played: only while it is on the screen (Patrick, January 1, 2027: "We should also track speed/time PRs"). Games under way before that day have no time
+  const watch = TL.stopwatch(store, 'look-clock'), timed = g => { if (g) watch.run(g.seed + ':' + g.starter, !g.turn); };
+  const hms = TL.clockText;
   // a win on record: the fewest turns for each leader and for the whole game, and the Hall of Fame (once for each result)
   const ORDER = ['easy', 'normal', 'master'];
   const recKey = g => (g.seed | 0) + ':' + g.turn + ':' + (g.res && g.res.node);
   function record(g) {
     const r = g.res; if (!r || !r.win) return; const n = node(r.node), k = recKey(g), done = keep('recorded') || {}, turns = g.bossTurns[n.id]; if (done[k] || n.kind !== 'boss' || turns == null) return;
-    if (ended(n)) save('hof', (keep('hof') || []).concat({ t: Date.now(), turns, size: g.size, ai: g.ai, low: g.low || g.ai, starter: g.starter, team: r.team || g.coll.map(c => ({ id: c.id, sh: c.sh })) }));
+    timed(g); const ms = watch.ms(); if (ended(n)) save('hof', (keep('hof') || []).concat({ t: Date.now(), turns, ms: ms === null ? undefined : ms, size: g.size, ai: g.ai, low: g.low || g.ai, starter: g.starter, team: r.team || g.coll.map(c => ({ id: c.id, sh: c.sh })) }));
     const all = keep('scores') || {}, rec = all[g.size] = all[g.size] || {}, best = rec[ended(n) ? 'game' : n.id];
     for (const id of [n.id].concat(ended(n) ? 'game' : [])) if (rec[id] == null || turns < rec[id]) rec[id] = turns;
     const lv = keep('levels') || {}, low = ORDER.indexOf(g.low || g.ai); for (const id of [n.id].concat(ended(n) ? 'game' : [])) if (!(ORDER.indexOf(lv[id]) >= low)) lv[id] = ORDER[low]; save('levels', lv);          // (for the achievements)
-    save('scores', all); done[k] = { turns, best, newBest: best == null || turns < best }; save('recorded', done);
+    const quick = keep('times') || {}, q = quick[g.size] = quick[g.size] || {}, fast = q[ended(n) ? 'game' : n.id]; if (ms !== null) { for (const id of [n.id].concat(ended(n) ? 'game' : [])) if (q[id] == null || ms < q[id]) q[id] = ms; save('times', quick); }
+    save('scores', all); done[k] = Object.assign({ turns, best, newBest: best == null || turns < best }, ms === null ? null : { ms, fast, newFast: fast == null || ms < fast }); save('recorded', done);
   }
 
   // a lower level than this game has ever been on ends its chance at the achievements above it (Patrick, January 1, 2027): Settings asks first
@@ -640,7 +644,7 @@ const PokemonRollTable = (() => {
     let per = all.length; if (size.px < 56) { const c = Math.floor((W + 8) / 64); Object.assign(size, { px: Math.floor((W + 8) / c) - 8, cols: c }); per = c * Math.max(1, Math.floor((room + 8) / (size.px + 8))); }          // too many to tap at a good size: pages of them
     const last = Math.ceil(all.length / per) - 1, at = Math.min(t.v.famePage || 0, last), turn = (d, k, w) => last > 0 ? btn(d < 0 ? '‹' : '›', 'hturnb', { key: k, label: w, off: d < 0 ? !at : at === last, run: t => { t.v.famePage = at + d; } }) : null;
     const head = box('fhead', low ? `Choose ${n} more` : n === 1 ? 'Choose one more for the Hall of Fame' : `Choose ${n} more for the Hall of Fame`), six = box('fteam', Array.from({ length: g.res.team.length + n }, (_, i) => box('fslot' + (team[i] ? '' : ' none'), team[i] ? pic(mon(team[i].id, team[i].sh), 'pix') : '?', { key: 'fs' + i, style: { width: sm + 'px', height: sm + 'px' } })));
-    const go = box('fgo', [turn(-1, 'fprev', 'The ones before'), btn(l.length ? 'Hall of Fame' : 'Just these', 'btn big', { key: 'famed', run: t => { if (l.length) { act(t, { t: 'fame', ids: l }); refame(t.view.g); } t.v.fame = null; enterHall(t); } }), turn(1, 'fnext', 'More')]);
+    const go = box('fgo', [turn(-1, 'fprev', 'The ones before'), btn(l.length ? 'Hall of Fame' : 'Just these', 'btn big', { key: 'famed', run: t => { if (l.length) { act(t, { t: 'fame', ids: l }); refame(t.view.g); } t.v.fame = null; enterHall(t); } }), turn(1, 'fnext', 'The ones after')]);
     const pick = box('fpick', all.slice(at * per, at * per + per).map(c => { const on = l.includes(c.id); return btn('', 'fone' + (on ? ' on' : ''), { key: 'f' + c.id, label: C[c.id].name + ', level ' + lvName(C[c.id].level), on, style: { width: size.px + 'px', height: size.px + 'px' }, kids: [pic(mon(c.id, c.sh), 'pix'), on ? box('fok', '✓') : null], run: t => { const x = t.v.fame; if (on) x.splice(x.indexOf(c.id), 1); else if (x.length < n) x.push(c.id); else if (n === 1) x[0] = c.id; else t.toast('Your team is full. Tap one you chose to take it out.'); } }); }), { style: { maxWidth: size.cols * (size.px + 8) + 'px' } });
     return low ? [box('flow', [head, six, go]), pick] : [head, six, pick, go];
   }
@@ -654,7 +658,7 @@ const PokemonRollTable = (() => {
     if (won && t.v.fame) return page(fillUp(t, g, t.v.fame), 'fame');
     if (!onTeam(t, g)) return page([box('banner', ended(n) ? 'CHAMPION!' : 'Victory!'),
       ended(n) ? null : speech(n, n.say || 'Well fought!', r.wildMax ? box('gift', [box('ballmark'), box('says', `You can now face up to ${r.wildMax} wild Pokémon at a time!`)]) : null), goesHome(t, g),
-      rec ? box('turnsline', [`${ended(n) ? 'You beat the game' : 'You beat ' + n.name} in `, box('b', `${rec.turns} turn${rec.turns === 1 ? '' : 's'}`), rec.newBest ? [' ', box('nb', 'New best!')] : rec.best != null ? [' ', box('pb', `(best ${rec.best})`)] : null]) : null,
+      rec ? box('turnsline', [`${ended(n) ? 'You beat the game' : 'You beat ' + n.name} in `, box('b', `${rec.turns} turn${rec.turns === 1 ? '' : 's'}`), rec.newBest ? [' ', box('nb', 'New best!')] : rec.best != null ? [' ', box('pb', `(best ${rec.best})`)] : null, rec.ms != null ? box('timeline', ['⏱ ', box('b', hms(rec.ms)), rec.newFast ? [' ', box('nb', 'New best!')] : [' ', box('pb', `(best ${hms(rec.fast)})`)]]) : null]) : null,
       team ? btn('Continue', 'btn big', { key: 'team', run: t => { t.v.resFor = g.turn + ':' + r.node; } }) : leave()], 'thanks');
     // the cards you choose between are as big as they can be while all of them fit on the screen at once
     const low = t.H < 500, fit = (k, w, h) => { let best = low ? 90 : 120; for (let rows = 1; rows <= 3; rows++) { const per = Math.ceil(k / rows), c = Math.min(Math.floor((w - (per - 1) * 12) / per), Math.floor((h - (rows - 1) * 12) / rows / CH)); if (c > best * (rows > 1 ? 1.12 : 1)) best = c; } return Math.min(best, 420); };
@@ -700,7 +704,7 @@ const PokemonRollTable = (() => {
   const NAMED = 88, fitting = (n, w, h, under, gap = 8, most = 400) => { let best = { px: 24, cols: Math.max(1, Math.floor((w + gap) / (NAMED + gap))) }; for (let c = n; c >= 1; c--) { if (c > 1 && c * (NAMED + gap) - gap > w) continue; const r = Math.ceil(n / c), px = Math.floor(Math.min(most, (w - gap * (c - 1)) / c, (h - gap * (r - 1)) / r - under)); if (px > best.px * 1.12) best = { px, cols: Math.ceil(n / r) }; } return best; };          // (never narrower than a name)
   const standing = (team, { px, cols }, at) => box('hteam', box('hrows', team.map((c, i) => { const w = Math.max(px, NAMED), nm = C[c.id].name + (c.sh ? ' ✨' : ''); return box('hone', [alive(c, px, at + i), box('hname', nm, { style: { fontSize: Math.min(17, Math.floor(w * 1.45 / nm.length)) + 'px' } }), box('hlv', 'Level ' + lvName(C[c.id].level))], { key: 'hone' + i, label: C[c.id].name, style: { width: w + 'px' }, open: 'big', arg: { id: c.id, sh: c.sh }, over: true }); }), { style: { maxWidth: cols * (Math.max(px, NAMED) + 8) + 'px' } }));
   function champion(t, g) {
-    const F = won1(), team = champions(g), q = honours(t, g), step = seqOf(t, q.key), at = q.ids.length <= step ? 'all' : step === 1 ? 'door' : step === 2 ? 'balls' : 'one', c = at === 'one' ? team[step - 3] : null, best = ((keep('scores') || {})[g.size] || {}).game, me = who('PLAYER_' + (choices().avatar || 'M')), low = t.H < 500, W = t.W, H = t.H;
+    const F = won1(), team = champions(g), q = honours(t, g), step = seqOf(t, q.key), at = q.ids.length <= step ? 'all' : step === 1 ? 'door' : step === 2 ? 'balls' : 'one', c = at === 'one' ? team[step - 3] : null, best = ((keep('scores') || {})[g.size] || {}).game, fast = ((keep('times') || {})[g.size] || {}).game, won = (keep('hof') || []).filter(r => r.turns === g.turn && r.starter === g.starter).pop(), me = who('PLAYER_' + (choices().avatar || 'M')), low = t.H < 500, W = t.W, H = t.H;
     const Q = TL.scene.room.size(W, H), L = PokemonRollHall.plan(Q), u = Q.unit, size = at === 'all' ? fitting(team.length, Math.min(W, 1000) - 32, low ? H - 190 : H * .4, 54, 8, 220) : null;
     return t.room(Object.assign(hallPaint(true, at === 'all' || at === 'one' ? Math.min(12, team.length) : 0, myBadges()), { key: 'won', look: 'hceremony at-' + at, things: () => [loyalOne(F, L.statue)].concat(flames(L),
       at === 'door' || at === 'balls' ? [{ at: [Q.w / 2 - 35, L.people, 34, 34], look: 'hwalk', key: 'hme', kids: pic(me) }, { at: [Q.w / 2 + 1, L.people, 34, 34], look: 'hwalk', key: 'hoak', kids: pic(who('OAK')) }] : [],
@@ -708,7 +712,7 @@ const PokemonRollTable = (() => {
     kids: [box('hlight', null, { key: 'hlight' }),
       at === 'balls' ? box('hsays', [box('who', 'Professor Oak'), 'Congratulations, Champion! Your Pokémon will be remembered here forever.'], { key: 'hsays' }) : null,
       c ? box('halone', [box('hbeam'), alive(c, Math.floor(Math.min(W * .72, H * (low ? .6 : .46), 520)), 'alone' + q.key + step), box('halname', [C[c.id].name, c.sh ? ' ✨' : '']), box('hallv', 'Level ' + lvName(C[c.id].level))], { key: 'alone' + step }) : null,
-      at === 'all' ? box('hphoto', [box('hplaque', [box('hno', 'Hall of Fame No. ' + Math.max(1, F.list.length)), box('hturn', [box('b', `${g.turn} turns`), best != null ? ` · Best: ${best}` : null])]), pic(me, 'hyou', { style: low ? { height: H * .3 + 'px' } : { height: Math.min(W * .5, H * .25) + 'px' } }), standing(team, size, 'all' + q.key),
+      at === 'all' ? box('hphoto', [box('hplaque', [box('hno', 'Hall of Fame No. ' + Math.max(1, F.list.length)), box('hturn', [box('b', `${g.turn} turns`), best != null ? ` · Best: ${best}` : null, won && won.ms != null ? box('hfast', [box('b', hms(won.ms)), fast != null ? ` · Best: ${hms(fast)}` : null]) : null])]), pic(me, 'hyou', { style: low ? { height: H * .3 + 'px' } : { height: Math.min(W * .5, H * .25) + 'px' } }), standing(team, size, 'all' + q.key),
         box('hdock', [btn('Keep playing', 'btn big', { key: 'on', run: t => t.play({ move: 'keepgoing' }) }), btn('Main menu', 'btn big alt', { key: 'home', do: 'home' })])], { key: 'hphoto' }) : null] }));
   }
 
@@ -831,14 +835,14 @@ const PokemonRollTable = (() => {
         box('hpcmore', [box('hhead', 'Caught the most times'), top.length ? box('hrowof', top.map(c => box('hmini', [pic(mon(c.id, 0), 'pix'), box('hbn', C[c.id].name, small(C[c.id].name, top.length)), box('hbt', `${c.n} time${c.n === 1 ? '' : 's'}`)], { key: 'most' + c.id, label: C[c.id].name, open: 'big', arg: { id: c.id, sh: 0 }, over: true }))) : box('hsay', 'Nobody yet: catch one!'),
           box('hhead', 'Starters you have won with'), box('hrowof', D.starters.map(s => { const k = F.starters[s.key]; return box('hmini' + (k ? '' : ' none'), [pic(mon(s.levels[0], 0), 'pix'), thin || low ? null : box('hbn', s.name, small(s.name, 5)), box('hbt', k ? times(k) : 'Not yet')], { key: 'st' + s.key, label: s.name }); }))])], S), { swipe: (t, d) => go(d) });
     },
-    // the badge case: the eight badges, each with your fewest turns; the Elite Four and the last opponents under them, a ? for whom you have not met (Patrick, January 1, 2027: "rather than spoil it")
+    // the badge case: the eight badges, each with your fewest turns, or your fastest time (two ways to play: Patrick, January 1, 2027); the Elite Four and the last opponents under them, a ? for whom you have not met (Patrick, January 1, 2027: "rather than spoil it")
     hofbadges(t) {
-      const rec = (keep('scores') || {})[choices().size] || {}, more = D.nodes.filter(n => n.kind === 'boss' && !n.gym), known = n => !slotOf(n) || rec[n.id] != null || !!(keep('trainers-seen') || {})[n.id], S = hofSize(t), low = t.H < 500, px = Math.floor(Math.min((S.w - 60) / (low ? 8 : 4) - 14, low ? S.h * .26 : (S.h - (t.W < 560 ? 530 : 585)) / 2, 150) / 10) * 10;
-      const turns = id => box('hbt', rec[id] != null ? `${rec[id]} turn${rec[id] === 1 ? '' : 's'}` : '–');
-      return hofPage(t, 'hcasebox', [h2('Badges'), cap('Your fewest turns. A turn is one challenge, won or lost.', low ? 16 : 18),
+      const fast = !!t.v.fastest, quick = (keep('times') || {})[choices().size] || {}, rec = (keep('scores') || {})[choices().size] || {}, more = D.nodes.filter(n => n.kind === 'boss' && !n.gym), known = n => !slotOf(n) || rec[n.id] != null || !!(keep('trainers-seen') || {})[n.id], S = hofSize(t), low = t.H < 500, px = Math.floor(Math.min((S.w - 60) / (low ? 8 : 4) - 14, low ? S.h * .26 : (S.h - (t.W < 560 ? 575 : 620)) / 2, 150) / 10) * 10;
+      const turns = id => box('hbt', fast ? (quick[id] != null ? hms(quick[id]) : '–') : rec[id] != null ? `${rec[id]} turn${rec[id] === 1 ? '' : 's'}` : '–');
+      return hofPage(t, 'hcasebox', [h2('Badges'), box('hways', [['Fewest turns', false], ['Fastest time', true]].map(([w, on]) => btn(w, 'hway' + (on === fast ? ' on' : ''), { key: 'way' + w, on: on === fast, run: t => { t.v.fastest = on; } }))),
         box('hbadges', ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8'].map(node).map(n => box('hbadge' + (rec[n.id] != null ? ' got' : ''), [pic(small('badge' + n.id + (rec[n.id] != null), 10, 10, PokemonRollHall.badge(n.id, rec[n.id] != null)), 'pix', { style: { width: px + 'px', height: px + 'px' } }), box('hbn', n.name), turns(n.id)], { key: 'badge' + n.id }))),
         box('helites', more.map(n => box('helite' + (rec[n.id] != null ? ' got' : ''), known(n) ? [box('hpor', draw('portrait', n.id)), box('hbn', n.name.replace('Professor ', 'Prof. ')), turns(n.id)] : [box('hpor hwho', '?'), box('hbn', '???'), turns(n.id)], { key: 'elite' + n.id }))),
-        box('hgame', rec.game != null ? ['Fewest turns to beat the game: ', box('b', String(rec.game))] : 'Beat the last opponent to set your first record for the whole game.')]);
+        box('hgame', fast ? (quick.game != null ? ['Fastest time to beat the game: ', box('b', hms(quick.game))] : 'The clock runs only while the game is on the screen. Games begun before it was added have no time.') : rec.game != null ? ['Fewest turns to beat the game: ', box('b', String(rec.game))] : 'Beat the last opponent to set your first record for the whole game.')]);
     },
     // the statue: the Pokémon that was there for the most of your wins, who else often was, and who never was
     hofloyal(t) {
@@ -987,6 +991,7 @@ const PokemonRollTable = (() => {
       return t.screen([box('app', g.phase === 'map' ? map(t, g) : g.phase === 'battle' ? fight(t, g) : g.phase === 'result' ? result(t, g) : g.phase === 'won' ? (inHall(t, g) ? champion(t, g) : result(t, g)) : null, { key: 'view' }), news(t, g), sig ? oakSays(who(sig.art), sig.name, '“' + sig.line + '”', { run: t => { t.v.sig = null; } }) : null]);
     },
     // a touch that is on nothing: the dice, the next round, or the rest of the cards that are coming
+    pause: (t, on) => { watch.hold(on); if (!on && t.view) timed(t.view.g); },
     nothing(t) {
       const g = t.view.g, b = g && g.phase === 'battle' ? g.battle : null; if (g && inHall(t, g)) { const s = coming(t); if (s) { t.v.seq = { key: s.key, shown: s.shown + 1 }; t.redraw(); } return; } if (seqAll(t)) { t.redraw(); return; } if (!b) return; const S = scene(t, g);
       if (S.wait && !t.v.returning && !t.v.slide) rollAll(t); else if (S.next && !t.tip) act(t, { t: 'next' });
@@ -1000,7 +1005,7 @@ const PokemonRollTable = (() => {
       if (a.t === 'place') v.noAuto = false; if (a.t === 'pickup') v.noAuto = true;
       if (['place', 'pickup', 'rearrange', 'ready', 'drawwild', 'matchslide', 'matchpass'].includes(a.t) || mv.move === 'their') { if (a.t !== 'rearrange') v.sel = null; v.psel = v.msel = null; }
       if (a.t === 'go' && b && b.starts != null) t.mark('starts', '', signFor(b));
-      record(g); if (!b) { v.play = null; if (was) t.steps(null); }
+      timed(g); record(g); if (!b) { v.play = null; if (was) t.steps(null); }
       if (a.t === 'next') v.die = null;
       if (a.t === '_go') start(t);
       if (['choose', 'decide', 'alloc'].includes(a.t) && b && !(a.t === 'alloc' && b.ask)) { if (v.play) onward(t); else start(t); }
@@ -1071,9 +1076,9 @@ const PokemonRollTable = (() => {
       { id: 'ai', label: 'Computer', noteOf: k => D.ai[k].blurb, choices: ['easy', 'normal', 'master'].map(k => [k, D.ai[k].label]), get: () => (ctx.inGame && ctx.state && ctx.state() ? ctx.state().g.ai : choices().ai), ask: x => (ctx.inGame && ctx.state && ctx.state() ? lowers(ctx.state().g, x) : null), set: x => { choose('ai', x); if (ctx.inGame && ctx.play) ctx.play({ move: 'ai', args: { level: x } }); } },
       'tips', 'again']; },
     resets: [
-      { id: 'game', label: 'Saved games', note: 'All of them: your team, your badges and how far you got', keys: ['look-at:*', 'look-save', 'look-recorded'] },
+      { id: 'game', label: 'Saved games', note: 'All of them: your team, your badges and how far you got', keys: ['look-at:*', 'look-save', 'look-recorded', 'look-clock'] },
       { id: 'dex', label: 'Pokédex', note: 'Every Pokémon and trainer you have met. A saved game you keep adds its own cards again when you open it.', keys: ['look-dex*', 'look-trainers-seen', 'dex*', 'trainers-seen'] },
-      { id: 'hof', label: 'Hall of Fame', note: 'Every time you became Champion, your records, and how many times you caught each Pokémon', keys: ['look-hof', 'look-catches', 'catches', 'look-scores', 'look-levels', 'hof', 'scores'] },
+      { id: 'hof', label: 'Hall of Fame', note: 'Every time you became Champion, your records, and how many times you caught each Pokémon', keys: ['look-hof', 'look-catches', 'catches', 'look-scores', 'look-times', 'look-levels', 'hof', 'scores'] },
       { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'Boy or girl, the computer’s level, and tips on or off', keys: ['look-set', 'look-teach', 'set'] }],
   };
 })();
