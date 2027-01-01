@@ -43,9 +43,16 @@ test('rule: tired twice in a turn, back to the last checkpoint, after moving: th
 test('rule: the first to reach the peak wins at once, also with a roll that goes past it', () => {
   const s = at(start(), 28), who = s.turn, w = climb(s, 6, 'green'); assert.equal(w.winner, who); assert.equal(E.at(w, who), 30); assert.ok(G.isOver(w)); assert.deepEqual(G.result(w), { winners: [who] }); assert.deepEqual(TL.active(G, w), []);
 });
+test('the campaign: the first climbs end at a camp, the others at the peak; a level is beaten by being there first', () => {
+  const D = vm.runInThisContext('GAME_DATA'); D.campaign.forEach((L, camp) => {
+    let s = TL.newGame(G, { seats: L.who.length + 1, seed: 3, level: L.id, players: [{ kind: 'human' }].concat(L.who.map(() => ({ kind: 'bot', level: L.level }))) }); assert.equal(s.camp, camp); assert.equal(E.goal(s), L.to || ''); assert.equal(E.map(s)[E.top(s)].camp, L.to || 'Uhuru Peak'); for (const n of L.who) assert.ok(D.people[n], n);
+    const random = TL.random({ rng: 7 + camp }); for (let k = 0; k < 3000 && !G.isOver(s); k++) s = TL.apply(G, s, s.turn, TL.bots.choose(G, s, s.turn, L.level, random)).state;
+    assert.equal(E.at(s, s.winner), E.top(s)); assert.match(G.resultText(s, ['A', 'B', 'C', 'D']).title, L.to ? new RegExp(L.to) : /the summit/);
+  });
+});
 test('whole random games, alone and with eight', () => { TL.fuzz(G, { seeds: 4, seats: [1, 2, 8], maxSteps: 60000 }); });
 golden('mountaineering', G, { 'random games': { seeds: 8, play(seed, note) {
   const random = TL.random({ rng: TL.seedFrom('climb' + seed) }); let s = start(1 + seed % 4, seed), k = 0; note(s);
-  for (; k < 3000 && !G.isOver(s); k++) { const r = TL.apply(G, s, s.turn, TL.bots.choose(G, s, s.turn, ['easy', 'medium', 'hard'][seed % 3], random)); assert.ok(r.ok, r.error); s = r.state; note(s); }
+  for (; k < 3000 && !G.isOver(s); k++) { const r = TL.apply(G, s, s.turn, TL.bots.choose(G, s, s.turn, ['casual', 'skilled', 'master'][seed % 3], random)); assert.ok(r.ok, r.error); s = r.state; note(s); }
   assert.ok(G.isOver(s));
 } } });

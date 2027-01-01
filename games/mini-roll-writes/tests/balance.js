@@ -1,6 +1,6 @@
 // Mini Roll & Writes: its four games between two computer wizards, one game each (tests/fair.js).
 module.exports = {
-  seats: { min: 2, max: 2 }, levels: ['easy', 'normal', 'hard'], variants: { darts: 'Wizard Darts', ship: 'Wizard Battleship', lie: 'Where\'s the Lie?', tp: 'Target Practice' },
+  seats: { min: 2, max: 2 }, levels: ['casual', 'skilled', 'master'], variants: { darts: 'Wizard Darts', ship: 'Wizard Battleship', lie: 'Where\'s the Lie?', tp: 'Target Practice' },
   play(get, { seed, lineup, variant }) {
     const E = get('Engine'), B = get('Bots'), s = E.newGame(variant, { vs: 'pass', seed }), first = E.pending(s).seat;
     let steps = 0;

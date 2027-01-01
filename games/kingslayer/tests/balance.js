@@ -1,6 +1,6 @@
 // Kingslayer between computer houses only (tests/fair.js). Everybody acts at once, so the order counts from the first sovereign.
 module.exports = {
-  seats: { min: 4, max: 10, usual: 6 }, levels: ['easy', 'normal', 'hard'],
+  seats: { min: 4, max: 10, usual: 6 }, levels: ['casual', 'skilled', 'master'],
   note: 'in Kingslayer player 1 is the house that starts as sovereign, and the others follow round the table.',
   play(get, { seed, seats, lineup }) {
     const E = get('Engine'), B = get('Bots'), most = get('GAME_DATA').sim.maxRounds, s = E.newGame({ humans: [], houses: seats, level: lineup[0], rules: {}, seed });

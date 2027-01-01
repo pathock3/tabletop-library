@@ -33,7 +33,7 @@ test('rule: the first card says what to match; another symbol counts and is the 
   for (const i of [10, 15, 0, 5]) s = does(s, 1, 'flip', { i }); assert.deepEqual(s.shut[1], ['shield', 'force', 'sword']); s = does(s, 1, 'done'); assert.equal(s.phase, 'battle'); assert.deepEqual(s.report.had.map(h => h.sword), [2, 1]);
 });
 test('a round begun when the symbols still came in order is finished that way, and the next one is not', () => {
-  let s = lay(plain, plain); s.pairs = way.map(([symbol]) => ({ symbol })); delete s.type; delete s.shut; s = does(s, 0, 'flip', { i: 5 }); assert.ok(s.done[0]); assert.ok(TL.bots.choose(G, s, 1, 'easy', TL.random({ rng: 1 })));
+  let s = lay(plain, plain); s.pairs = way.map(([symbol]) => ({ symbol })); delete s.type; delete s.shut; s = does(s, 0, 'flip', { i: 5 }); assert.ok(s.done[0]); assert.ok(TL.bots.choose(G, s, 1, 'casual', TL.random({ rng: 1 })));
   s = does(s, 1, 'done'); assert.equal(s.k, 1); for (let k = 0; k < 3; k++) s = pass(s); s = does(does(s, 0, 'ready'), 1, 'ready'); assert.deepEqual(s.pairs, []); assert.deepEqual(s.type, [null, null]);
 });
 test('variant arrows: four pairs a round, each symbol and each arrow once, not shown until the cards are down', () => { const s = dealt({ arrows: true }); assert.deepEqual(G.viewFor(s, 0).pairs, []); assert.equal(G.viewFor(does(s, 0, 'time'), 0).pairs.length, 4); assert.equal(new Set(s.pairs.map(p => p.symbol)).size, 4); assert.equal(new Set(s.pairs.map(p => p.arrow)).size, 4); });
@@ -60,11 +60,11 @@ test('rule: at no health you lose, both at once is lost by both; and the handica
 });
 test('nobody can see a card that lies face down, and a computer remembers only a part', () => {
   let s = lay(plain, plain, way); s = does(s, 0, 'flip', { i: 0 }); for (const seat of [0, 1]) { const v = G.viewFor(s, seat); assert.equal(v.grid.flat().filter(Boolean).length, 1); assert.deepEqual(v.mind, [[], []]); }
-  s = TL.newGame(G, { seats: 2, seed: 2, players: [{ kind: 'human' }, { kind: 'bot', level: 'easy' }] }); s = does(does(s, 0, 'ready'), 1, 'ready'); assert.equal(G.viewFor(s, 0).grid[1].filter(Boolean).length, 0);
-  const n = l => { let k = 0; for (let i = 0; i < 40; i++) { const q = does(does(TL.newGame(G, { seats: 2, seed: i, players: people }), 0, 'ready'), 1, 'ready'); k += Object.keys(E.belief(q, 1, l)).length; } return k / 1000; }; assert.ok(n('easy') < n('medium') && n('medium') < n('hard') && n('hard') < .95);
+  s = TL.newGame(G, { seats: 2, seed: 2, players: [{ kind: 'human' }, { kind: 'bot', level: 'casual' }] }); s = does(does(s, 0, 'ready'), 1, 'ready'); assert.equal(G.viewFor(s, 0).grid[1].filter(Boolean).length, 0);
+  const n = l => { let k = 0; for (let i = 0; i < 40; i++) { const q = does(does(TL.newGame(G, { seats: 2, seed: i, players: people }), 0, 'ready'), 1, 'ready'); k += Object.keys(E.belief(q, 1, G.rivals.dials(l))).length; } return k / 1000; }; const five = ['casual', 'skilled', 'expert', 'master'].map(n); five.forEach((x, i) => assert.ok(x < .95 && (!i || x > five[i - 1]), five.join()));
 });
 test('a friend who takes the computer\'s place still says when they are ready', () => {
-  let s = TL.newGame(G, { seats: 2, seed: 2, players: [{ kind: 'human' }, { kind: 'bot', level: 'easy' }] }); s = does(s, 1, 'ready'); s = does(s, 1, '_seat', { seat: 1, person: true, name: 'Emily' }); assert.deepEqual(s.ready, [false, false]); assert.deepEqual(s.bots, [false, false]); s = does(s, 1, '_seat', { seat: 1, person: false }); assert.ok(s.bots[1]);
+  let s = TL.newGame(G, { seats: 2, seed: 2, players: [{ kind: 'human' }, { kind: 'bot', level: 'casual' }] }); s = does(s, 1, 'ready'); s = does(s, 1, '_seat', { seat: 1, person: true, name: 'Emily' }); assert.deepEqual(s.ready, [false, false]); assert.deepEqual(s.bots, [false, false]); s = does(s, 1, '_seat', { seat: 1, person: false }); assert.ok(s.bots[1]);
 });
 test('whole random games, with out-of-turn taps', () => TL.fuzz(G, { seeds: 4, seats: [2], undo: false }));
 test('variant arrows: whole random games', () => TL.fuzz(G, { seeds: 3, seats: [2], undo: false, options: { arrows: true } }));
@@ -81,11 +81,11 @@ test('a tap meant for the cards that were just there does nothing: no card is tu
 test('the computer flips faster once the other wizard only waits', () => { assert.ok(G.botWait({ phase: 'flip', done: [true, false] }, 1) < G.botWait({ phase: 'flip', done: [false, false] }, 1)); });
 test('the campaign: a small grid first, and the same grid with a better memory after that', () => {
   const camp = i => TL.newGame(G, { seed: 5, ...TL.campaign.start(D.campaign[i]) });
-  D.campaign.forEach((L, i) => { let s = camp(i); assert.equal(s.camp, i); assert.deepEqual(s.hp, [L.health, L.health]); s = does(does(s, 0, 'ready'), 1, 'ready'); assert.deepEqual(s.grid.map(g => g.length), [L.grid ** 2, L.grid ** 2]); if (i) assert.ok(L.ai.knows > D.campaign[i - 1].ai.knows && L.grid >= D.campaign[i - 1].grid); });
+  D.campaign.forEach((L, i) => { let s = camp(i); assert.equal(s.camp, i); assert.deepEqual(s.hp, [L.health, L.health]); s = does(does(s, 0, 'ready'), 1, 'ready'); assert.deepEqual(s.grid.map(g => g.length), [L.grid ** 2, L.grid ** 2]); if (i) assert.ok(L.ai.knows * L.grid ** 2 > D.campaign[i - 1].ai.knows * D.campaign[i - 1].grid ** 2 && L.grid >= D.campaign[i - 1].grid, 'more cards'); });
   let s = does(does(camp(0), 0, 'ready'), 1, 'ready'); s = does(s, 0, 'time'); no(s, 0, 'flip', { i: 9 }, /not now/); assert.deepEqual(['right', 'left', 'down', 'up'].map(a => E.lineOf(5, a, 3)), [2, 0, 1, 1]);
   s.phase = 'over'; s.hp = [4, 0]; assert.deepEqual(G.campaignResult(s), { beat: 'apprentice' }); s.hp = [0, 0]; assert.deepEqual(G.campaignResult(s), {}); assert.deepEqual(G.campaignResult(Object.assign(start(), { phase: 'over', hp: [4, 0] })), {});
 });
 golden('flip-wizard', G, { 'two computer wizards, every level': { seeds: 4, play(seed, note) {
-  const players = [{ kind: 'bot', level: ['easy', 'medium', 'hard'][seed % 3] }, { kind: 'bot', level: 'medium' }], random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: 2, seed, players, options: { handicap: [seed, 0], arrows: seed === 2 } }); note(s);
+  const players = [{ kind: 'bot', level: ['casual', 'skilled', 'master'][seed % 3] }, { kind: 'bot', level: 'expert' }], random = TL.random({ rng: seed }); let s = TL.newGame(G, { seats: 2, seed, players, options: { handicap: [seed, 0], arrows: seed === 2 } }); note(s);
   for (let n = 0; n < 4000 && !G.isOver(s); n++) { const A = TL.active(G, s), i = A[n % A.length], r = TL.apply(G, s, i, TL.bots.choose(G, s, i, players[i].level, random)); assert.ok(r.ok, r.error); s = r.state; note(s); }
 } } });

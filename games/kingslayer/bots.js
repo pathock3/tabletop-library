@@ -62,7 +62,7 @@ const Bots = (() => {
   }
 
   function seatAct(s, me) {
-    const lv = A.levels[s.level] || A.levels.normal, h = s.houses[me], v = Engine.viewFor(s, me), persona = h.persona;
+    const lv = Engine.Rivals.dials(s.level), h = s.houses[me], v = Engine.viewFor(s, me), persona = h.persona;
     if (s.phase === 'negotiate') {
       const key = s.round + ':' + s.beat;
       if (h.mem.key !== key) { h.mem.key = key; h.mem.sent = 0; h.mem.heard = heard(v, me); const est = estimate(s, v, me, lv); h.mem.plan = v.dur.kind === 'sovereign' ? (me !== v.sov && rawRnd(s) < A.incumbentLoyalty[persona] ? v.sov : best(est, me, me === v.sov ? -1 : 1)) : null; }
@@ -82,7 +82,7 @@ const Bots = (() => {
       if (h.mem.sent < lv.ravens && !s.tongues.includes(me)) {
         h.mem.sent++;
         const others = s.houses.map((_, i) => i).filter(i => i !== me), told = v.msgs.filter(m => m.round === s.round && m.from === me).map(m => m.to);
-        // (Hard writes to every house once before it writes to one again)
+        // (the best player writes to every house once before it writes to one again)
         const fresh = a => { const b = lv.spread ? a.filter(i => !told.includes(i)) : a; return b.length ? b : a; };
         if (v.dur.kind === 'sovereign') {
           const plan = h.mem.plan, k = h.mem.sent;

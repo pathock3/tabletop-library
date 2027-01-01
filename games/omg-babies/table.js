@@ -96,7 +96,7 @@ const OmgBabiesTable = (() => {
     const s = t.view.g, p = s.players[t.me], over = s.phase === 'over', at = Math.min(s.round, s.cfg.rounds);
     return t.screen([
       t.bar([t.menuButton('menu'), t.title(`Round ${at} of ${s.cfg.rounds}`, { note: PHASE[s.phase], look: 'round' }), t.score(p.joy, `best ${p.peak}`)]),
-      t.row(s.players.map((q, i) => (i === t.me ? null : t.seat(q.name, [`${q.joy} Joy · best ${q.peak}`, `👶${E.home(q).length} 💩${q.poop} ⚡${q.energy}`], { turn: !over && s.turn === i }))), 'rivals n' + (s.n - 1)),
+      t.row(s.players.map((q, i) => (i === t.me ? null : t.seat(q.name, [`${q.joy} Joy · best ${q.peak}`, `👶${E.home(q).length} 💩${q.poop} ⚡${q.energy}`], Object.assign({ turn: !over && s.turn === i }, t.opponent(i) ? { open: 'rival', arg: i } : {})))), 'rivals n' + (s.n - 1)),
       home(t, s, p),
       t.scroll(over && recapping(t) ? t.text('The last day is over.', 'say') : over ? final(t, s) : s.turn !== t.me ? t.text(`**${s.players[s.turn].name}** is taking their turn: ${PHASE[s.phase]}.`, 'say') : { morning, afternoon, night }[s.phase](t, s, p), 'panel'),
     ], { whole: .7, grow: 1.4 });
@@ -106,8 +106,7 @@ const OmgBabiesTable = (() => {
   const settings = t => E.cleanSettings(t.keep('settings', {}));
   // the engine's seats: you, then the computer parents with their names (a friend online can take one over)
   function playersFor(c) {
-    const level = { easy: 'easy', normal: 'medium', hard: 'hard' }[c.level] || 'medium';
-    return Array.from({ length: c.bots + 1 }, (_, i) => (i < c.people ? { kind: 'human', name: c.people === 1 ? 'You' : 'Player ' + (i + 1) } : { kind: 'bot', level, name: D.names[(i - 1) % D.names.length] }));
+    return Array.from({ length: c.bots + 1 }, (_, i) => (i < c.people ? { kind: 'human', name: c.people === 1 ? 'You' : 'Player ' + (i + 1) } : { kind: 'bot', level: c.level, name: D.names[(i - 1) % D.names.length] }));
   }
   const start = (t, o) => { const c = Object.assign(settings(t), o); return { players: playersFor(c), options: { settings: c } }; };
   function front(t) {
@@ -118,7 +117,7 @@ const OmgBabiesTable = (() => {
       t.box([0, 7, 14].map((id, k) => t.art('baby', id, { look: 'bb', style: { left: [6, 36, 66][k] + '%', top: [18, 4, 22][k] + '%', 'animation-delay': k * .4 + 's' } })).concat(t.text('💩 ⭐ 🧸', 'toys')), 'crib'),
       t.col([
         t.choice(c.bots, [1, 3, 5, 7].map(n => [n, `${n + 1} players`]), bots => change({ bots })),
-        t.row([t.choice(c.level, [['easy', 'Easy'], ['normal', 'Medium'], ['hard', 'Hard']], level => change({ level })), t.button(`${c.rounds} rounds ▸`, Object.assign({ look: 'chip' }, change({ rounds: c.rounds + 2 > 11 ? 3 : c.rounds + 2 }))),
+        t.row([t.choice(c.level, E.Rivals.levels.map(l => [l.id, l.name]), level => change({ level })), t.button(`${c.rounds} rounds ▸`, Object.assign({ look: 'chip' }, change({ rounds: c.rounds + 2 > 11 ? 3 : c.rounds + 2 }))),
           t.button(`${c.people === 1 ? 'Just you' : c.people + ' people here'} ▸`, Object.assign({ look: 'chip' }, change({ people: c.people >= Math.min(D.limits.people[1], c.bots + 1) ? 1 : c.people + 1 })))], 'chips'),
         going ? t.button('Continue', { look: 'go', do: 'continue' }) : null,
         t.button('Start the day!', { look: going ? '' : 'go', go: start(t), confirm: going ? 'Tap again to start a new game' : undefined }),
@@ -146,6 +145,7 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
   const seen = {};          // the recaps already shown at this screen (a recap is shown when it comes round to your turn)
   return {
     versus: { now: true, start: t => start(t, { people: 1 }) },          // (Play online: a friend takes a seat, in the game as it is set up)
+    rivals: { look: 'own' },          // (the card about a computer parent looks like the game's other pop-ups)
     css: typeof OmgBabiesTheme === 'string' ? OmgBabiesTheme : '', art: { baby }, pieces, zones, ui, moves, screen, front, sheets, menu,
     vars: { daycare: false }, carry: [['look-settings', 'omgbabies-settings']],
     errors: { energy: 'Not enough Energy', cost: 'You cannot pay for that', deck: 'No more babies', '*': 'Not allowed' },

@@ -46,12 +46,19 @@ const GAME_DATA = {
   // The campaign (Patrick, December 31, 2026, and January 1, 2027): the five levels as rivals, one after another; beat one outright to meet the next.
   // An id never changes: it is in people's progress. level: which of the five it is; style: how it goes wrong (the best has none).
   // "Use the same size deck for all of it. Just change the difficulty level of the opponent": the cards and the race are the same in every one. gem: its picture (4: the bomb).
+  // says: what each one says, in its own voice (drafts, for Patrick to change): see engine/modules/rivals.js. talk: how many gems banked or lost at once are worth a word.
+  talk: 3,
   campaign: [
-    { id: 'pebble', name: 'Pebble', what: 'Afraid of the dark', level: 'casual', style: 'cautious', gem: 0 },
-    { id: 'flint', name: 'Flint', what: 'Better safe than sorry', level: 'capable', style: 'cautious', gem: 2 },
-    { id: 'ruby', name: 'Ruby', what: 'One more, then home', level: 'skilled', style: 'aggressive', gem: 1 },
-    { id: 'sapphire', name: 'Sapphire', what: 'Knows when to stop', level: 'expert', style: 'balanced', gem: 3 },
-    { id: 'dragon', name: 'The Dragon', what: 'Has counted every card', level: 'master', gem: 4 },
+    { id: 'pebble', name: 'Pebble', what: 'Afraid of the dark', level: 'casual', style: 'cautious', gem: 0,
+      says: { score: ['Phew! Out before dark.', 'Got them! Can we go now?', 'One, two… that is plenty.'], lose: ['Eek! My gems!', 'I knew it was too dark down here.'], yours: ['Ooh, you are brave.', 'Nice! Weren’t you scared?'], win: 'I won? Me?', beaten: 'You won! Will you walk me home?', open: 'Oh! Hello. Is it just us down here?' } },
+    { id: 'flint', name: 'Flint', what: 'Better safe than sorry', level: 'capable', style: 'cautious', gem: 2,
+      says: { score: ['Safe and sound.', 'Slow and steady.', 'That will do nicely.'], lose: ['I should have stopped sooner.', 'This is why I wear a helmet.'], yours: ['Sensible.', 'A tidy little pile.'], win: 'Careful pays.', beaten: 'I checked everything twice. You still won.', open: 'Mind your step down here.' } },
+    { id: 'ruby', name: 'Ruby', what: 'One more, then home', level: 'skilled', style: 'aggressive', gem: 1,
+      says: { score: ['See? One more always works!', 'Ha! Look at that pile!', 'I could go again!'], lose: ['Worth it!', 'Okay. One more, then home.'], yours: ['You stopped? Already?', 'Nice! I would have kept going.'], win: 'One more, and I win!', beaten: 'One more game? Just one?', open: 'Finally, somebody fun!' } },
+    { id: 'sapphire', name: 'Sapphire', what: 'Knows when to stop', level: 'expert', style: 'balanced', gem: 3,
+      says: { score: ['And that is where I stop.', 'Enough is enough.', 'Just right.'], lose: ['Hm. One too many.', 'Even I misjudge it.'], yours: ['Well judged.', 'Good timing.'], win: 'It is all in the timing.', beaten: 'You knew exactly when to stop.', open: 'Do you know when to stop?' } },
+    { id: 'dragon', name: 'The Dragon', what: 'Has counted every card', level: 'master', gem: 4,
+      says: { score: ['Into the hoard.', 'Mine. All counted.', 'The pile grows.'], lose: ['The cave takes its share.', 'A fair risk. A poor card.'], yours: ['A small treasure. Enjoy it.', 'I saw you take those.'], win: 'Every gem finds its way to me.', beaten: 'Hm. I will have to count again.', open: 'So. You have come for my gems.' } },
   ],
 
   // ---- SEATS & PACE -----------------------------------------------------

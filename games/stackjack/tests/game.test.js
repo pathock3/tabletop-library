@@ -9,7 +9,7 @@ const TL = loadToolkit();
 for (const f of ['data', 'rules', 'ai', 'pieces', 'theme', 'table', 'game']) vm.runInThisContext(read(`games/stackjack/${f}.js`), { filename: `games/stackjack/${f}.js` });
 const { StackjackGame: G, StackjackPieces: P } = vm.runInThisContext('({ StackjackGame, StackjackPieces })');
 
-const SEATS = [{ name: 'You', kind: 'human' }, { name: 'Easy', kind: 'ai', level: 'easy' }, { name: 'Medium', kind: 'ai', level: 'medium' }, { name: 'Hard', kind: 'ai', level: 'hard' }];
+const NAME = id => TL.rivals.name(id), SEATS = [{ name: 'You', kind: 'human' }, { name: NAME('casual'), kind: 'ai', level: 'casual' }, { name: NAME('skilled'), kind: 'ai', level: 'skilled' }, { name: NAME('master'), kind: 'ai', level: 'master' }];
 
 test('the pieces: every card and token drawn, and pieces.csv matches', () => {
   assert.deepEqual(piecesProblems('stackjack', G, P), []);
@@ -106,7 +106,7 @@ function lastPasses(lines, say) {
 
 test('what happened is told to you as "you", and about the others by name', () => {
   const said = lastPasses([['holdout', 'eight', 'seven', 'four'], ['last-call'], ['eight'], ['seven']], pd => (pd.kind === 'target' ? 'p0' : pd.kind === 'window' ? 'holdout' : pd.opts[0].id)).g.log.map(x => x.t);
-  for (const x of ['You pass: your score is locked in.', 'Easy passes: Easy\'s score is locked in.', 'You take 1 Load from Easy.']) assert.ok(said.includes(x), x + ' in ' + said.join(' | '));
+  for (const x of ['You pass: your score is locked in.', `${NAME('casual')} passes: ${NAME('casual')}'s score is locked in.`, `You take 1 Load from ${NAME('casual')}.`]) assert.ok(said.includes(x), x + ' in ' + said.join(' | '));
 });
 
 test('Last Call: one given up before its turn does nothing, and two in one line are two', () => {
@@ -119,11 +119,11 @@ test('Last Call: one given up before its turn does nothing, and two in one line 
   assert.deepEqual(b.g.result.rows.map(r => r.load), [0, 1, 1, 0]);
 });
 
-test('the computer players: Hard wins more than Medium, Medium more than Easy; every wildcard has a worth; and none of them looks at what is hidden', () => {
+test('the computer players: each level wins more than the one below it; every wildcard has a worth; and none of them looks at what is hidden', () => {
   assert.deepEqual(Object.keys(GAME_DATA.ai.draftWorth).sort(), GAME_DATA.wild.map(c => c.id).sort());
-  const won = { easy: 0, medium: 0, hard: 0 }, play = g => (g.pending ? [g.pending.who, id => Engine.answer(g, id)] : [Engine.openPlayers(g)[0], id => Engine.act(g, Engine.openPlayers(g)[0], id)]);
+  const won = { casual: 0, skilled: 0, master: 0 }, play = g => (g.pending ? [g.pending.who, id => Engine.answer(g, id)] : [Engine.openPlayers(g)[0], id => Engine.act(g, Engine.openPlayers(g)[0], id)]);
   for (let seed = 1; seed <= 60; seed++) {
-    const levels = ['easy', 'medium', 'hard'].map((_, k, all) => all[(k + seed) % 3]), g = Engine.newGame({ seed, seats: levels.map(level => ({ name: level, kind: 'ai', level })) });
+    const levels = ['casual', 'skilled', 'master'].map((_, k, all) => all[(k + seed) % 3]), g = Engine.newGame({ seed, seats: levels.map(level => ({ name: level, kind: 'ai', level })) });
     for (let n = 0; n < 9000 && g.phase !== 'over'; n++) {
       if (g.pending && g.pending.kind === 'results') { Engine.answer(g, 'continue'); continue; }
       const [p, go] = play(g), id = AI.answer(g, p);
@@ -135,13 +135,13 @@ test('the computer players: Hard wins more than Medium, Medium more than Easy; e
     }
     assert.equal(g.phase, 'over'); won[levels[g.winner]]++;
   }
-  assert.ok(won.hard > won.medium && won.medium > won.easy && won.easy > 0, JSON.stringify(won));
+  assert.ok(won.master > won.skilled && won.skilled > won.casual && won.casual > 0, JSON.stringify(won));
 });
 
 // Patrick, December 27, 2026: "I want them to support online play with humans."
 test('online: a friend takes a computer player\'s seat, plays only for it, and hands it back', () => {
   let s = TL.newGame(G, { seed: 4, options: { seats: SEATS } }), k = 0; const two = () => TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person: true, name: 'Emily', by: 'Pat' } });
-  s = two().state; assert.deepEqual(s.g.pl.map(p => p.name + ' ' + p.kind), ['Pat human', 'Emily human', 'Medium ai', 'Hard ai']); assert.equal(two().ok, false);
+  s = two().state; assert.deepEqual(s.g.pl.map(p => p.name + ' ' + p.kind), ['Pat human', 'Emily human', NAME('skilled') + ' ai', NAME('master') + ' ai']); assert.equal(two().ok, false);
   const did = [0, 0];
   for (; k < 20000 && s.g.phase !== 'over'; k++) {
     const g = s.g, who = g.pending ? g.pending.who : OPEN(g)[0], person = who === 0 || who === 1, mv = g.pending ? { move: 'answer', args: { id: AI.answer(g, who != null ? who : 0) || g.pending.opts[0].id } } : { move: 'act', args: { p: who, id: AI.answer(g, who) } };
@@ -149,7 +149,7 @@ test('online: a friend takes a computer player\'s seat, plays only for it, and h
     const r = TL.apply(G, s, person ? who : 0, mv); assert.ok(r.ok, r.error); s = r.state;
   }
   assert.equal(s.g.phase, 'over'); assert.ok(did[0] > 5 && did[1] > 5);
-  s = TL.newGame(G, { seed: 4, options: { seats: SEATS } }); s = two().state; const back = TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person: false } }); assert.ok(back.ok); assert.equal(back.state.g.pl[1].name, 'Easy'); assert.equal(back.state.g.pl[1].kind, 'ai');
+  s = TL.newGame(G, { seed: 4, options: { seats: SEATS } }); s = two().state; const back = TL.apply(G, s, 1, { move: '_seat', args: { seat: 1, person: false } }); assert.ok(back.ok); assert.equal(back.state.g.pl[1].name, NAME('casual')); assert.equal(back.state.g.pl[1].kind, 'ai');
 });
 
 // Patrick's rule of December 27, 2026: every game with room for somebody else can be played on one iPad too.
@@ -169,9 +169,9 @@ test('Pass & Play, the screen: the names, the table that turns to whoever\'s tur
   const ready = p => { for (let b; (b = button(p, /^Got it/)); ) tap(p, b); }, until = async (p, f) => { for (let k = 0; k < 60 && !f(); k++) { ready(p); await later(50); } assert.ok(f(), 'it came: ' + f); };
   let p = await page('stackjack', {}), kept;
   try {
-    tap(p, button(p, /^Pass & Play/)); assert.match(text(p), /Easy and Hard fill the table/); tap(p, button(p, /^4 people/)); assert.equal(p.d.querySelectorAll('.person input').length, 4); tap(p, button(p, /^2 people/));
+    tap(p, button(p, /^Pass & Play/)); assert.match(text(p), new RegExp(`${NAME('casual')} and ${NAME('master')} fill the table`)); tap(p, button(p, /^4 people/)); assert.equal(p.d.querySelectorAll('.person input').length, 4); tap(p, button(p, /^2 people/));
     const field = p.d.querySelector('.person input'); field.value = 'Sam'; field.dispatchEvent(new p.w.Event('input', { bubbles: true })); tap(p, button(p, /^Deal/)); await later(60); ready(p);
-    assert.deepEqual(saved(p).state.g.pl.map(q => q.name + ' ' + q.kind), ['Sam human', 'Player 2 human', 'Easy ai', 'Hard ai']); kept = p.all();
+    assert.deepEqual(saved(p).state.g.pl.map(q => q.name + ' ' + q.kind), ['Sam human', 'Player 2 human', NAME('casual') + ' ai', NAME('master') + ' ai']); kept = p.all();
   } finally { p.close(); }
   // Sam to play and a Shiner in the line: Sam's deck is only for Sam
   const x = JSON.parse(kept[KEY]), g = G.decode({ g: x.state.g }).g; g.stack = [{ t: 'turn', step: 'open' }]; g.pending = null; g.first = g.active = 0; g.pl.forEach(q => { q.locked = false; q.status = 'active'; q.load = 0; });

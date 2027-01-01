@@ -3,7 +3,8 @@
 const GAME_DATA = {
   version: '1.0',
   title: 'Mini Roll & Writes',
-  levels: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']],
+  // the library's levels (engine/modules/rivals.js: their names stand there). Each game here has its own ways of playing at each, in bots.js, so there are no numbers to give
+  dials: { casual: {}, skilled: {}, master: {} },
   matchOptions: [3, 1],          // best of three games, or a single game
   games: {
     darts: {

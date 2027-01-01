@@ -171,7 +171,8 @@ const AI = (() => {
     function prep(run) { const g = prepSteps(run); while (!g.next().done); }
     return { act, prep, prepSteps, P, phi, valueOf, context, idleArms, baseAct };
   }
-  // Difficulty levels (DDB.ai.levels): "easy" is the old rules of thumb, "normal" is the thinking AI on a small budget (quick to compute), "best" is the strongest we can build (for testing, not for play).
-  const level = name => { const d = A.levels[name] || A.levels[A.level]; return d === 'basic' ? Basic : make(d); };
-  return { ...level(A.level), make, level, basic: Basic, levelName: A.level };
+  // The library's levels (DDB.ai.levels): the lowest plays by the old rules of thumb, the others are the thinking AI on a small budget (quick to compute); "best" is the strongest we can build (for testing, not for play).
+  const Rivals = TL.rivals.make({ levels: 3, dials: A.levels });
+  const level = name => { const d = name === 'best' ? A.best : Rivals.dials(name); return d.plain ? Basic : make(d); };
+  return { ...level(A.level), make, level, Rivals, basic: Basic, levelName: A.level };
 })();

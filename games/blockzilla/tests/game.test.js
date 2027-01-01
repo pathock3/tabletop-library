@@ -55,9 +55,9 @@ test('the colours: never the same one twice, whatever is saved', () => { for (co
 test('whole random games at every table size and board, with Undo and out-of-turn taps', () => {
   for (const board of ['square', 'hex']) TL.fuzz(G, { seeds: 2, seats: [2, 3, 4], options: { board, size: 'mini' } });
 });
-test('the computer players: Medium beats random play', () => {
+test('the computer players: the middle one beats random play', () => {
   let won = 0; const random = TL.random({ rng: 5 });
-  for (let k = 0; k < 6; k++) { let s = start(2, {}, k + 1); while (s.phase === 'play') { const L = TL.legalMoves(G, s, s.turn), m = s.turn === 0 ? TL.bots.choose(G, s, 0, 'medium', random) : L[random.int(0, L.length - 1)]; s = TL.apply(G, s, s.turn, m).state; } won += E.winners(s).includes(0) ? 1 : 0; }
+  for (let k = 0; k < 6; k++) { let s = start(2, {}, k + 1); while (s.phase === 'play') { const L = TL.legalMoves(G, s, s.turn), m = s.turn === 0 ? TL.bots.choose(G, s, 0, 'skilled', random) : L[random.int(0, L.length - 1)]; s = TL.apply(G, s, s.turn, m).state; } won += E.winners(s).includes(0) ? 1 : 0; }
   assert.ok(won >= 5, `${won} of 6`);
 });
 test('the campaign: five opponents on boards of his, each beaten only by winning outright; the first is no match for somebody who looks one piece ahead', () => {
@@ -66,11 +66,20 @@ test('the campaign: five opponents on boards of his, each beaten only by winning
   assert.equal(start(2).camp, undefined, 'a custom game is no campaign game');
   const end = rows => { const s = camp(0); rows.forEach((l, y) => [...l].forEach((c, x) => { s.on[x + ',' + y] = Number(c); })); s.phase = 'over'; s.places = E.places(s); return G.campaignResult(s); };
   assert.deepEqual(end(['0000', '0000', '1111', '1111']), {}); assert.deepEqual(end(['1000', '0000', '1110', '1111']), { beat: 'mini-square' }); assert.deepEqual(end(['0111', '1111', '0001', '0000']), {});
-  let won = 0; for (let g = 0; g < 30; g++) { let s = TL.newGame(G, { seed: g + 1, level: 'mini-square', players: [{ kind: 'human' }, { kind: 'bot', level: 'easy' }] }); const random = TL.random({ rng: g + 9 });
-    while (s.phase === 'play') { const m = s.turn === 1 ? TL.bots.choose(G, s, 1, 'easy', random) : TL.bots.choose(G, Object.assign({}, s, { camp: undefined }), 0, 'medium', random); s = TL.apply(G, s, s.turn, m).state; } if (E.winners(s).join() === '0') won++; }
+  let won = 0; for (let g = 0; g < 30; g++) { let s = TL.newGame(G, { seed: g + 1, level: 'mini-square', players: [{ kind: 'human' }, { kind: 'bot', level: 'casual' }] }); const random = TL.random({ rng: g + 9 });
+    while (s.phase === 'play') { const m = s.turn === 1 ? TL.bots.choose(G, s, 1, 'casual', random) : TL.bots.choose(G, Object.assign({}, s, { camp: undefined }), 0, 'expert', random); s = TL.apply(G, s, s.turn, m).state; } if (E.winners(s).join() === '0') won++; }
   assert.ok(won >= 24, won + ' of 30');
+});
+test('the rivals of a custom game: each level is its monster, the same one twice is two monsters, and no two look alike; old levels go on; a win that is plain to see is taken by everybody', () => {
+  const R = G.rivals, bot = (level, name) => ({ kind: 'bot', level, name }), faces = players => TL.newGame(G, { seats: players.length, seed: 2, players, options: {} }).cfg.faces;
+  assert.deepEqual(R.levels.map(l => R.start(l.id).players[1].name), D.campaign.map(l => l.name)); assert.deepEqual(['easy', 'medium', 'hard'].map(l => R.level(l)), ['skilled', 'expert', 'master']);
+  assert.deepEqual(faces([{ kind: 'human', name: 'You' }, bot('master', 'Blockzilla'), bot('casual', 'Nibbles')]), [0, 5, 4]); assert.deepEqual(faces([bot('capable', 'Chomper'), { kind: 'human', name: 'You' }, { kind: 'human', name: 'Ann' }]), [1, 0, 2]);
+  assert.equal(R.who('master', {}, 'Nibbles').what, 'New in town', 'the card is about the one with that name'); assert.equal(R.who('master', {}, 'Nibbles').level, TL.rivals.name('master'));
+  // two spaces left, and one of them joins its two blocks: 1 to move
+  const s = start(2, { size: 'mini' }); '0011001100.1010.'.split('').forEach((c, i) => { if (c !== '.') s.on[(i % 4) + ',' + (i >> 2)] = Number(c); }); s.left = [1, 1]; s.turn = 1; s.more = 1;
+  const random = TL.random({ rng: 4 }); for (const l of R.levels) for (let k = 0; k < 10; k++) assert.equal(TL.bots.choose(G, s, 1, l.id, random).args.cell, '2,2', l.id);
 });
 golden('blockzilla', G, { 'the computer in every seat, every board and size': { seeds: 6, play(seed, note) {
   const random = TL.random({ rng: TL.seedFrom('bz' + seed) }); let s = start(2 + seed % 3, { board: seed % 2 ? 'hex' : 'square', size: ['mini', 'basic'][seed >> 1 & 1], wins: 1 + (seed === 5) }, seed); note(s);
-  for (let n = 0; n < 900 && !G.isOver(s); n++) { const i = TL.active(G, s)[0], r = TL.apply(G, s, i, TL.bots.choose(G, s, i, ['easy', 'medium'][(seed + i) % 2], random)); assert.ok(r.ok, r.error); s = r.state; note(s); }
+  for (let n = 0; n < 900 && !G.isOver(s); n++) { const i = TL.active(G, s)[0], r = TL.apply(G, s, i, TL.bots.choose(G, s, i, ['casual', 'skilled'][(seed + i) % 2], random)); assert.ok(r.ok, r.error); s = r.state; note(s); }
 } } });

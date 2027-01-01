@@ -12,7 +12,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its original s
 
 ## What is the same
 
-Everything you see and tap: the main menu with the wizard's hat and the games, each game's setup (the computer at Easy, Normal or Hard, or Pass & Play; how long; the match; Teach me as I play), the four boards, the Tap to continue results, the pass-the-iPad screens, the tips, How to play with the judgment calls, and the menu. Your settings and the tips you have seen come along once.
+Everything you see and tap: the main menu with the wizard's hat and the games, each game's setup (the computer at one of three levels, or Pass & Play; how long; the match; Teach me as I play), the four boards, the Tap to continue results, the pass-the-iPad screens, the tips, How to play with the judgment calls, and the menu. Your settings and the tips you have seen come along once.
 
 ## What differs from the original
 
@@ -50,6 +50,8 @@ Calls where the doc is silent (he may change any of them):
 ## Claude's overnight review (December 31, 2026; not Patrick's own decisions)
 
 - **Wizard Battleship keeps your notes.** Numbers your radar found nothing at get one stroke on the board (they can still be attacked; ✕ stays for an attack that missed), and what your radar did find stays in the list below, which shows eight lines and used to drop it after four turns. The last line of that list was cut off on a sideways iPad.
+- **The levels are the library's three** (January 1, 2027, `spec/rivals.md`): casual, skilled and master, with the names the engine gives them. Where these notes say Easy, Normal and Hard, they mean those, in that order; saves, kept choices and the gold carry over. Each of the five games has its own ways of playing at each level, as before. The level stands under the game's name at the table.
+
 - **The computer's levels** (`bots.js`), measured in a few thousand games each. Before, Hard was no better than Normal in Battleship and Target Practice.
 
 | Wins | Hard against Normal | Normal against Easy | Hard against Easy |
@@ -103,4 +105,4 @@ Its world: one of its own, the pencil; the dice and the rest are the shared set'
 
 ## Achievements (Patrick, December 31, 2026)
 
-Five golds, one for beating the computer on Hard in each game; a single game is enough, also inside a match. The Survivor Dice Game names no winner, so there it is earning a better advantage than both Hard computers (Claude's reading). Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+Five golds, one for beating the computer on the top level in each game; a single game is enough, also inside a match. The Survivor Dice Game names no winner, so there it is earning a better advantage than both computers on that level (Claude's reading). Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

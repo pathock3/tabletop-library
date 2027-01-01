@@ -48,7 +48,7 @@ function storedNames(id) {
 const ENGINE_NAMES = ['game', 'last', 'file:a-1:save', 'file:a-1:name', 'files-from', 'visit', 'slot', 'slot:2', 'stash', 'room', 'joined', 'imported', 'players', 'options', 'split', 'teach', 'tips-seen', 'undo', 'settings', 'variant-x'];
 
 for (const id of GAMES) test('reset: every name ' + id + ' stores belongs to a part, said in plain words', () => {
-  const { TL, G } = world(id), parts = TL.saves.parts(G), names = storedNames(id).concat(ENGINE_NAMES, G.campaign ? ['campaign'] : []);
+  const { TL, G } = world(id), parts = TL.saves.parts(G), names = storedNames(id).concat(ENGINE_NAMES, G.campaign ? ['campaign'] : [], G.rivals ? ['rival:x'] : []);
   const lost = names.filter(n => !TL.saves.FLAGS.includes(n) && !parts.some(p => p.keys.some(k => TL.saves.hit(k, n))));
   assert.deepEqual(lost, [], 'stored, but in no part of the game\'s resets');
   assert.ok(parts[0] && new Set(parts.map(p => p.id)).size === parts.length);

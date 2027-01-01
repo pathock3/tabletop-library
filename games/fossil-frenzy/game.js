@@ -13,7 +13,6 @@
   const LEVELS = D.campaign.levels;
   const levelIndexOf = id => LEVELS.findIndex(l => l.id === id);
   const kindId = t => (t.gem ? 'gem-map-' : 'map-') + t.value;
-  const BOT_LEVEL = { easy: 'beginner', medium: 'normal', hard: 'master' };          // the computer levels: the campaign's three steps of opponent
 
   // ---------------- the original game's random numbers (its bots keep their own generator, saved with them) ----------------
   function mulberry32(seed) {
@@ -59,10 +58,9 @@
   const canBank = s => s.phase === 'action' && cur(s).sets.length > 0;
 
   // ---------------- what each seat's computer brain learns (the original game's events) ----------------
-  function brain(m, seat, level, campaign) {
-    const lv = LEVELS[campaign !== null && campaign !== undefined ? campaign : levelIndexOf(BOT_LEVEL[level] || 'normal')];          // a campaign opponent plays as its level
+  function brain(m, seat, dials) {
     const rng = mulberry32(1); if (m.rngState !== null && m.rngState !== undefined) rng.setState(m.rngState);
-    const b = Bots.create({ seat, profile: level ? lv.ai : m.profile || 'expert', rng });
+    const b = Bots.create({ seat, profile: dials || m.profile || 'expert', rng });
     b.facts = new Map(m.facts); b.gone = Object.assign({}, m.gone); b.lost = new Set(m.lost); b.turnIx = m.turnIx | 0; b.slips = m.slips | 0;
     return b;
   }
@@ -166,8 +164,14 @@
       status: idx === s.turn ? status : null,
     };
   }
-  const botFor = level => (v, seat) => {
-    const b = brain(v.minds[seat], seat, level, v.campaign), a = b.decide(v.old);          // its own memory and the public view, nothing else
+  // the five opponents (modules/rivals.js): one player, whose skills (its `ai` in data.js) are the dials
+  const CH = typeof TornTreasureCharacters !== 'undefined' ? TornTreasureCharacters : {}, Cap = x => x[0].toUpperCase() + x.slice(1);
+  const Rivals = TL.rivals.make({ beginner: D.beginner, campaign: LEVELS.map(l => Object.assign({}, l, CH[l.id], { name: (CH[l.id] || { name: l.id }).name, what: CH[l.id] && Cap(CH[l.id].what) })),
+    points: (v, seat) => v.old.players[seat].points, goal: D.talk.goal,          // (what they react to and how they look: the score, and how far ahead somebody is)
+    // the bars on the card about them: how well it remembers, how seldom it taps any old tile, and how well it weighs what it knows
+    skills: [{ name: 'Memory', of: d => d.memory / 10 }, { name: 'Focus', of: d => 1 - (d.wander || 0) }, { name: 'Judgment', of: d => ['selfAwareness', 'valueSense', 'leadSense', 'endSense', 'setsSense', 'gemSense'].reduce((n, k) => n + d[k], 0) / 60 }] });
+  const choose = (v, dials) => {
+    const seat = v.old.me, b = brain(v.minds[seat], seat, dials), a = b.decide(v.old);          // its own memory and the public view, nothing else
     if (!a) return null;
     return { move: a.type, args: Object.assign(a.tid !== undefined ? { tid: a.tid } : a.set !== undefined ? { set: a.set } : {}, { mind: mindOf(b) }) };
   };
@@ -182,7 +186,6 @@
   const campaignSeating = ps => ps.length === 2 && ps[0].kind === 'human' && ps[1].kind === 'bot';
   // every finished campaign game goes on that level's top three (Patrick Dec 24): by point difference, then your points, then first
   const tops = s => ({ ['level:' + LEVELS[s.campaign].id]: { entry: { diff: s.players[0].points - s.players[1].points, me: s.players[0].points, them: s.players[1].points }, o: { keep: 3, by: ['diff', 'me'] } } });
-  const CH = typeof TornTreasureCharacters !== 'undefined' ? TornTreasureCharacters : {};
 
   const Game = TL.defineGame({
     id: 'fossil-frenzy', version: 2,
@@ -190,13 +193,13 @@
     credits: 'A game by Patrick Blim-Hockberger',
     seats: { min: D.players.min, max: D.players.max },
     components: P.components, faces: P.faces, layout: P.layout,
-    theme: 'sand', privateTurns: true, defaultLevel: 'medium',
+    theme: 'sand', privateTurns: true,
     coverText: 'Peeks are private: only the player whose turn it is should see the screen.',
-    levels: [{ id: 'easy', name: 'Beginner', blurb: 'A short memory' }, { id: 'medium', name: 'Normal', blurb: 'Remembers well, plays sensibly' }, { id: 'hard', name: 'Master', blurb: 'Hardly ever forgets' }],
+    ...Rivals.game,
     options: [{ id: 'board', label: 'Board', choices: BOARDS, default: n => levelIndexOf(D.passBoards.find(b => b.id === D.passBoardByPlayers[n]).level), when: ps => !campaignSeating(ps),
       note: v => { const L = LEVELS[v]; return L.tokens.reduce((k, t) => k + t.count, 0) + ' tiles' + (L.tokens.some(t => t.gem) ? ', with gem maps' : ''); } }],
     // the campaign (engine campaign screens): five opponents, each on its own board; beat one outright to open the next
-    campaign: { title: 'Campaign', linear: true, when: campaignSeating, levels: LEVELS.map((l, i) => ({ id: l.id, name: (CH[l.id] || l).name, blurb: `Level ${i + 1} · ${l.tokens.reduce((k, t) => k + t.count, 0)} tiles${l.tokens.some(t => t.gem) ? ', with gem maps' : ''}` })) },
+    campaign: { title: 'Campaign', linear: true, when: campaignSeating, levels: LEVELS.map((l, i) => ({ id: l.id, name: (CH[l.id] || { name: l.id }).name, blurb: `Level ${i + 1} · ${l.tokens.reduce((k, t) => k + t.count, 0)} tiles${l.tokens.some(t => t.gem) ? ', with gem maps' : ''}` })) },
     campaignResult: s => (s.campaign === null || s.campaign === undefined ? {} : s.result.winners.length === 1 && s.result.winners[0] === 0
       ? { beat: LEVELS[s.campaign].id, records: { ['level:' + LEVELS[s.campaign].id]: s.players[0].points }, tops: tops(s) } : { tops: tops(s) }),
     // an old map in the sand: paper, sand and brass
@@ -222,7 +225,7 @@
       'Or dig: a map scores nothing until it is dug up. Instead of peeking, tap one of your maps to score its number. Digging is your whole turn.',
       '💎 Gem maps are torn in three pieces: peek a gem, flip a gem, then tap a third tile. Three gems make a gem map; otherwise they all lie face down again.',
       '🏆 Most points wins once every tile is matched. Maps you never dig score nothing. Ties go to the most maps found, then whoever found the last map.',
-      'The fine print:\n• After a peek you must flip another tile: you cannot dig a map once you have peeked.\n• Only the tile you peeked can be matched, against the one you flipped.\n• Who goes first: everyone rolls a die (a repeated number is rolled again); the highest roll starts.\n• Computer opponents remember the tiles they see, and forget as turns pass: Beginner forgets fast, Master hardly ever. Now and then they tap the wrong spot.',
+      `The fine print:\n• After a peek you must flip another tile: you cannot dig a map once you have peeked.\n• Only the tile you peeked can be matched, against the one you flipped.\n• Who goes first: everyone rolls a die (a repeated number is rolled again); the highest roll starts.\n• Computer opponents remember the tiles they see, and forget as turns pass: ${TL.rivals.name('casual')} forgets fast, ${TL.rivals.name('master')} hardly ever. Now and then they tap the wrong spot.`,
     ].join('\n\n'),
     tips: {
       start: 'Tap a tile to peek at it: only you see it. Then tap another to flip it for everyone.',
@@ -236,6 +239,7 @@
       const level = camp >= 0 ? camp : Number.isInteger(o.level) ? o.level : Number.isInteger(opt) && LEVELS[opt] ? opt : levelIndexOf(D.passBoards.find(b => b.id === D.passBoardByPlayers[o.seats]).level);
       const L = LEVELS[level], n = o.seats;
       const s = { rng: o.seed >>> 0, level, campaign: camp >= 0 ? camp : null, rules: D.rules, over: false, result: null, matchedCount: 0, lastPopper: -1, lastBank: null, minds: {}, tokens: {} };
+      Rivals.setup(s, o);          // (the same again, under the name the engine's rivals know: s.camp)
       const random = TL.random(s);
       s.board = buildBoard(L.shape);
       s.cells = s.board.map(cellKey);
@@ -277,6 +281,7 @@
       delete v.tiles; delete v.minds;
       v.t = Object.assign({}, s.t, { T: seat === s.turn ? s.t.T : null, peeked: seat === s.turn ? s.t.peeked : null });
       v.old = oldView(s, seat);
+      if (s.campaign !== null && s.campaign !== undefined) v.camp = s.campaign;          // (the name the engine's rivals know it by; also in a game saved before there were any)
       if (own) v.minds = { [seat]: own };          // (a seat's own brain: what it saw and remembers)
       // for the table: which tile is being peeked at (everyone sees the hand go to it, not what is under it), how often each
       // computer has slipped (its tell), and which piece of a gem map each gem now in view is (its torn section)
@@ -317,11 +322,11 @@
       }
       return out;
     },
-    bots: { easy: botFor('easy'), medium: botFor('medium'), hard: botFor('hard') },
+    bots: Rivals.bots(choose),
     // the original screen's pace for a computer's turn: its peek at once (a turn that is only digging shows the table first), then each move after the one before
     // (and once its turn is played out it stays on the table at once: the end of its turn waits for a tap on the original screen)
     botWait(s, seat, level) {
-      const mv = botFor(level)(Game.viewFor(s, seat), seat);
+      const v = Game.viewFor(s, seat), mv = choose(v, Rivals.dials(level, v));
       if (!mv || mv.move === 'endTurn') return 0;
       if (s.phase === 'action') return mv.move === 'bank' ? 700 : 0;
       return s.phase === 'peeked' ? D.pace.peek : D.pace.flip;
@@ -395,7 +400,7 @@
   function fromOld(sv) {
     if (!sv || !sv.game || !Array.isArray(sv.bots)) throw new Error('not an earlier Torn Treasure save');
     const g = sv.game, level = sv.mode === 'campaign' ? sv.levelIdx | 0 : Number.isInteger(sv.boardLevel) ? sv.boardLevel : levelIndexOf('challenging');
-    const n = g.n, players = sv.bots.map((b, i) => (b ? { kind: 'bot', level: sv.mode === 'campaign' ? (level === 0 ? 'easy' : level === LEVELS.length - 1 ? 'hard' : 'medium') : 'medium', name: (sv.names || [])[i] || 'Computer' } : { kind: 'human', name: (sv.names || [])[i] || 'Player ' + (i + 1) }));
+    const n = g.n, players = sv.bots.map((b, i) => (b ? { kind: 'bot', level: sv.mode === 'campaign' ? LEVELS[level].level : 'skilled', name: (sv.names || [])[i] || 'Computer' } : { kind: 'human', name: (sv.names || [])[i] || 'Player ' + (i + 1) }));
     const s = Game.setup({ seats: n, seed: 1, level: sv.mode === 'campaign' ? LEVELS[level].id : level, players });
     if (g.tokens.length !== s.tiles.length) throw new Error('the board does not match');
     s.rng = g.rngState >>> 0;

@@ -56,6 +56,7 @@ const ThriftShopGame = (() => {
     theme: 'wood',
     seats: { min: 1, max: D.limits.bots[1] + 1 }, hidden: false, atOnce: true,
     table: ThriftShopTable,
+    ...Engine.Rivals.game,
     // options.settings: the main menu's own (bots, rounds, the thrift's seconds, …), as the original game took them
     setup: o => ({ g: E.newGame({ seed: o.seed | 0, settings: (o.options && o.options.settings) || {} }) }),
     active: due, handOver,

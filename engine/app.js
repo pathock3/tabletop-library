@@ -212,7 +212,7 @@
       // own: the one seat this screen is for, when the other people play on their own devices (online), else -1. A look that
       // has its own pass-the-iPad covers and hand-offs drops them then: this device is one player's, and sees as that player.
       const S = TL.table && TL.table.state && TL.table.state.session, mineNow = mineSeats(), own = S && S.role !== 'watcher' && mineNow.length === 1 && nSeats() > 1 ? mineNow[0] : -1;
-      return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, mine: mineNow, own, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, over: G.isOver(state), moves, banner, bots, timer, playing: save ? save.game : undefined };
+      return { coach: !!lesson && moves.length > 0, view, viewer: seeAs, mine: mineNow, own, seats: nSeats(), names: names(), colours: G.seats.colours, active: act, over: G.isOver(state), moves, banner, bots, timer, playing: save ? save.game : undefined, n: save ? ((save.past || []).length * (TL.pack ? TL.pack.BLOCK : 0)) + (save.steps || []).length : 0 };
     }
     function render() {
       if (medals) medals.look();
@@ -242,6 +242,9 @@
       const over = G.isOver(state), r = (over && G.result(state)) || {};
       medals.add(TL.achievements.check(G.id, state, { seats, over, result: r, winners: [].concat(r.winner !== undefined ? r.winner : r.winners || []), level: save.opts && save.opts.level, options: (save.opts && save.opts.options) || {}, players: players(), progress: C ? C.data : null }));
     }
+    // what counts over all games (a goal with only a `before`) is often written down by the table after the move, once its film is over: asked again then
+    let asking = false; const counts = !!medals && TL.achievements.counts(G.id);
+    if (counts && TL.watchStorage) TL.watchStorage(k => { if (asking || k.indexOf(store.prefix) !== 0) return; asking = true; setTimeout(() => { asking = false; if (state && screen === 'table') goals(); }, 50); });
     // what this profile had reached before there were achievements for it: told on the main menu
     function goalsBefore() { if (medals && !visiting()) medals.add(TL.achievements.before(G.id, store)); }
 
@@ -319,11 +322,14 @@
         return;
       }
     }
+    // your record against each rival (modules/rivals.js): only one person here against the computer, in a game of their own
+    const against = () => { const H = humans(), bots = {}; players().forEach((p, i) => { if (p.kind === 'bot') bots[i] = p.level; }); return G.rivals && !passive && !visiting() && H.length === 1 && nSeats() > 1 && Object.keys(bots).length === nSeats() - 1 ? { seat: H[0], bots, names: names() } : null; };
     function finish() {
       const key = save.game + ':' + JSON.stringify(G.result(state));
       if (shownEnd === key || passive) return;
       shownEnd = key;
       for (const d of Object.values(drivers)) d.cancel();
+      const A = against(), res0 = A && (G.result(state) || {}); if (A) G.rivals.keep(store, state, Object.assign({ game: save.game, winners: [].concat(res0.winner !== undefined ? res0.winner : res0.winners || []).filter(i => i !== null), view: TL.view(G, state, A.seat) }, A));
       const R = G.resultText ? G.resultText(state, names()) : defaultResult();
       const ownEnd = !!(OWN && (OWN.endSounds === false || OWN.won));          // (a table that holds the party has its sound with it: scene.js)
       if (C && G.campaignResult) { const news = C.apply(G.campaignResult(state, { level: save.opts && save.opts.level, progress: save.opts && save.opts.progress }) || {}, camp); if (news.length) { R.lines = (R.lines || []).concat(news); R.news = news; if (TL.sound && !ownEnd) setTimeout(() => TL.sound.play('win'), 900); } }
@@ -449,7 +455,7 @@
       if (G.tips && G.tips.start && !ownTips) shell.tip('start');
       after();
     }
-    function toTable() { screen = 'table'; wasAt(!theirs); buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(!OWN); startClock(); }          // (a game's own screen has its own menu button: api.menu)
+    function toTable() { const A = against(); if (A && state) G.rivals.meet(store, state, A.bots, A.names); screen = 'table'; wasAt(!theirs); buildPanes(); if (!splitOn()) table.el.style.display = ''; shell.showMenuButton(!OWN); startClock(); }          // (a game's own screen has its own menu button: api.menu)
     // a game kept before the game moved onto the engine is carried over once (G.importSave), and save slots become files (files.js)
     function importOld() {
       if (files) files.adopt();

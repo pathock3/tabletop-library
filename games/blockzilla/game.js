@@ -17,7 +17,7 @@ const BlockzillaGame = (() => {
     isOver: s => s.phase === 'over',
     result: s => (s.phase === 'over' ? { winners: E.winners(s) } : null),
     resultText: (s, names) => ({ title: E.winners(s).map(i => names[i]).join(' and ') + ' won', lines: s.places.map(x => `${names[x.seat]}: ${x.sizes[0]}`) }),
-    bots: BlockBots,
+    ...BlockBots.Rivals.game, bots: BlockBots.Rivals.bots(BlockBots.choose),
     botWait: s => (s.more > 1 ? 450 : 650),
     score: (s, seat) => E.sizes(s, seat)[0] || 0,          // (only for the fairness tool: does whoever is ahead early win?)
     // Undo takes back your own pieces, until your turn is over

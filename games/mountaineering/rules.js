@@ -1,20 +1,20 @@
 /* =====================================================================
    Mountaineering: the rules, on the engine's modules (TL.turns for whose turn it is, TL.track for the way up).
-   State: { rng, mountain, tracks.climb, turn, die: the die pulled out, fatigue, steps: rolls this turn, turns: [finished, by seat], last: what the last roll or retreat brought, winner }
+   State: { rng, mountain, goal (the space where the climb ends, only where it isn't the peak), tracks.climb, turn, die: the die pulled out, fatigue, steps: rolls this turn, turns: [finished, by seat], last: what the last roll or retreat brought, winner }
    A turn: a die is pulled out blind and you climb by it. Then the next die is pulled out: seeing it, climb on or go back to camp.
    ===================================================================== */
 const Climb = (() => {
   const TL = globalThis.TL, D = GAME_DATA, K = () => TL.track, NAME = 'climb';
   const open = () => MOUNTAINS.filter(m => m.spaces.length);
   const mountain = id => open().find(m => m.id === id) || open()[0];
-  const map = s => mountain(s.mountain).spaces, at = (s, seat) => K().get(s, NAME, seat), top = s => map(s).length - 1;
+  const map = s => mountain(s.mountain).spaces, at = (s, seat) => K().get(s, NAME, seat), top = s => s.goal || map(s).length - 1;          // (where the climb ends: the peak, or a camp on the way in the first levels of the campaign)
   const back = (s, pos, star) => { const m = map(s); let i = pos; while (i > 0 && !(star ? m[i].star : m[i].camp)) i--; return i; };          // the camp (or the checkpoint) you reached last
   const zone = (s, pos) => D.zones[map(s)[pos].zone], weather = (s, pos = at(s, s.turn), die = s.die) => zone(s, pos).weather[die];
   const pull = (s, random) => { s.die = random.pick(D.dice)[0]; };
   function setup(o) {
-    const s = { rng: o.seed, mountain: mountain((o.options || {}).mountain).id, seats: o.seats, fatigue: 0, steps: 0, turns: Array(o.seats).fill(0), last: null, winner: null }, random = TL.random(s);
+    const s = { rng: o.seed, mountain: mountain((o.options || {}).mountain).id, seats: o.seats, fatigue: 0, steps: 0, turns: Array(o.seats).fill(0), last: null, winner: null }, random = TL.random(s), goal = o.to ? map(s).findIndex(p => p.camp === o.to) : 0; if (goal > 0) s.goal = goal;
     TL.turns.start(s, o.seats, { first: random.int(0, o.seats - 1) });
-    K().create(s, NAME, { length: top(s), checkpoints: map(s).map((p, i) => (p.star ? i : 0)).filter(Boolean) });
+    K().create(s, NAME, { length: top(s), checkpoints: map(s).map((p, i) => (p.star && i < top(s) ? i : 0)).filter(Boolean) });
     for (let i = 0; i < o.seats; i++) K().set(s, NAME, i, 0);
     pull(s, random); return s;
   }
@@ -30,5 +30,6 @@ const Climb = (() => {
     if (!s.steps) return 'climb first'; const from = at(s, s.turn), to = back(s, from);
     s.last = { what: 'retreat', n: s.last.n + 1, seat: s.turn, from, to }; K().set(s, NAME, s.turn, to); endTurn(s, random);
   }
-  return { open, mountain, map, at, top, back, zone, weather, setup, climb, retreat };
+  const goal = s => (top(s) < map(s).length - 1 ? map(s)[top(s)].camp : '');          // (its name, where the climb ends at a camp)
+  return { open, mountain, map, at, top, goal, back, zone, weather, setup, climb, retreat };
 })();

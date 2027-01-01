@@ -48,6 +48,8 @@ Patrick asked for every game to be reviewed and improved overnight; what follows
 
 - **Last Call** works only from its owner's line: if its player busted, or gave the card up after an earlier Last Call (Holdout, Stacker), it does nothing. The round used to stop with an error there. Two Last Calls in one line now give 1 Load each (only the first did).
 - **An ability under way is finished** even if its card leaves the line meanwhile: Double Down's second hit still comes when Double Down itself was given up after the first.
+- **The levels are the library's three** (January 1, 2027, `spec/rivals.md`): casual, skilled and master, with the names the engine gives them. Where these notes say Easy, Medium and Hard, they mean those, in that order; saves, kept choices and the gold carry over. They still sit at one table, each called by its level, and play as they did.
+
 - **The computer players** (`ai.js`; their numbers in `data.js`, `ai`). Hard was no better than Medium (25% and 29% of games per seat at a table of Easy, Medium, Hard, Medium; Easy 16%). None of them knew that a game is won on exactly 21, so they sailed past it.
   - **Hard** imagines how the round may end for the others, gives each total it could stop on a worth (the points of that place, and how good that many points are on the way to exactly 21: 17 and 18 are better than 20), and counts through its own deck for what a hit is worth. It gives Load where it helps itself, and uses a trick or an ability only when it gains.
   - **Medium** weighs hit or pass the same way, but every point is worth the same to it, and it uses its cards by simple rules.
@@ -90,4 +92,4 @@ Its world: clay chips. A bust is the stack going over, and points come as chips.
 
 ## Achievements (Patrick, December 31, 2026)
 
-One gold, **Beat the table**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". Hard always sits at the table of a new game; in Pass & Play it does with two people, not with three or four. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **Beat the table**: win a game with the top level at the table. His words: "just beating the computer on hard difficulty one time". It always sits at the table of a new game; in Pass & Play it does with two people, not with three or four. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

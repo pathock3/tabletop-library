@@ -85,7 +85,7 @@
      t.tips.on()  t.tips.set(on)                            first-time tips
      t.piece(piece, zone)  a piece drawn as in a zone, anywhere     t.fx(list)  effects now: 'shake', { kind: 'confetti', n, ms, colours }, { kind: 'fireworks', n: how many, ms: over how long, colours } (both: high: true, above everything), { kind: 'wave', each, times },
                            { kind: 'hop', of: pieces, size, ms, delays }, { kind: 'no', of: pieces } (it shakes its head), { kind: 'shake', zone, by, ms }, { kind: 'light', of }
-                           (it lights up), { kind: 'keys', of, keys, ms, delay, ease } (your own keyframes, or (at, me) => keyframes), { kind: 'say', text, who, face, colour } (somebody at the table says something: say.js), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another), { kind: 'rise', of: piece or key, text: '−30', look, ms, delay } (a number that rises out of it and is gone: damage, points).
+                           (it lights up), { kind: 'keys', of, keys, ms, delay, ease } (your own keyframes, or (at, me) => keyframes), { kind: 'say', text, who, face, pic, colour, clear } (somebody at the table says something: say.js), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another), { kind: 'rise', of: piece or key, text: '−30', look, ms, delay } (a number that rises out of it and is gone: damage, points).
                            Asked for while a move is made (after, landed), they start once its new pieces are drawn. hop with appear: true: it comes out of nothing
      t.menuButton(look, { … })  ☰, the way into the menu     t.library(look)  ‹ Library, for the main menu only: a game's own menu goes to its main menu
      t.achievements(look, { inline, loose, words })   Achievements, the main menu's button after How to play and Settings, on a line of its own unless inline (beside them, but on a phone) or loose (achievements.js); words: a part to say it with
@@ -295,7 +295,7 @@
 .t-sheet:has(> .t-page) { width: min(660px, calc(100% - 24px)); max-height: 90%; padding: 20px 22px 18px; gap: 16px; background: #17141f; border: 2px solid #ffffff4d; border-radius: 22px; box-shadow: 0 12px 40px #000a; }
 .t-sheet > .t-page { font-size: 18px; line-height: 1.4; text-align: left; } .t-sheet > .t-page :is(h2, h3) { font-size: 26px; line-height: 1.15; margin-bottom: 8px; } .t-sheet > .t-page * + :is(h3, h4) { margin-top: 14px; } .t-sheet > .t-page :is(ul, ol) { margin: 8px 0 0; padding-left: 1.2em; } .t-sheet > .t-page li + li { margin-top: 7px; }
 @media (max-width: 560px) { .t-sheet:has(> .t-page) { padding: 16px 16px 14px; } .t-sheet > .t-page { font-size: 16px; } .t-sheet > .t-page :is(h2, h3) { font-size: 23px; } }
-`, pageOf = css => (/\.t-sheet\b/.test(css) ? '' : PAGE);
+`, pageOf = (css, card) => (/\.t-sheet\b/.test(css.split('.t-sheet.' + card).join('')) ? '' : PAGE);          // (card: the look of the card about a rival, which is no such word: table.rivals.look)
   // the sizes for a finger that are the same in every game, whatever its theme says (after it, so it counts)
   const TOUCH = `
 .t-root .t-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, 34%), 1fr)); gap: 12px; width: 100%; align-self: stretch; }
@@ -357,7 +357,7 @@
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
     if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.pile ? TL.scene.pile.css : '') + (TL.scene.room ? TL.scene.room.css : '') + (TL.scene.rivals ? TL.scene.rivals.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
-    if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = pageOf(S.css) + scoped(S.css) + TOUCH; doc.head.appendChild(st); }
+    if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = pageOf(S.css, (S.rivals || {}).look) + scoped(S.css) + TOUCH; doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
     const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(), flicks = new Map(), rolls = new Set(), cams = new Map();
@@ -431,7 +431,7 @@
     // the end of a campaign game: what to say when it is won (null otherwise) and the buttons: the next opponent, the same one again, the campaign
     t.onward = (list, camp, x) => { const L = list[camp], then = x.won && list[camp + 1], look = x.look || '', gold = x.gold || 'go', cls = (...a) => a.filter(Boolean).join(' '); return {
       title: !x.won ? null : then ? `You beat ${TL.campaign.said(L.name)}!` : 'You beat the whole campaign!',
-      buttons: [then ? t.button(`Next: ${TL.campaign.said(then.name)}`, { look: cls(look, gold, 't-next'), go: x.go(then) }) : null, t.button(x.won ? 'Play again' : 'Try again', { look: then ? cls(look, x.plain) : cls(look, gold), go: x.go(L) }), t.button('Campaign', { look: cls(look, x.plain), do: 'home', at: { page: 'campaign' } })] }; };
+      buttons: [then ? t.button(`Next: ${TL.campaign.said(then.name)}`, { look: cls(look, gold, 't-next'), note: game.rivals && game.rivals.line(then.level, { camp: camp + 1 }, 'open') ? `“${game.rivals.line(then.level, { camp: camp + 1 }, 'open')}”` : undefined, go: x.go(then) }) : null, t.button(x.won ? 'Play again' : 'Try again', { look: then ? cls(look, x.plain) : cls(look, gold), go: x.go(L) }), t.button('Campaign', { look: cls(look, x.plain), do: 'home', at: { page: 'campaign' } })] }; };
     if (TL.scene.rivals) TL.scene.rivals.on(t, game, S);          // (who the computer players are: t.opponent, t.face, t.about, t.rivalPick)
     // who made the game, and which version this is: the last line of every main menu, the same everywhere (the names are game.credits). A child of the screen itself; note: a line above it
     t.credits = note => ({ is: 'box', cls: 't-credits', kids: [{ is: 'box', look: 't-made', kids: game.credits }, { is: 'box', look: 't-made t-build', kids: t.build }, note ? { is: 'box', kids: note } : null] });
@@ -705,11 +705,15 @@
       frame = f; last = text; sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
       if (outside) { const others = game.atOnce === true && was && TL.table && TL.table.state && TL.table.state.session;          // (people who act at once: somebody else's move leaves what this one has picked, or is reading)
-        if (!others) { picks = {}; armed = null; if ((!first || !ending) && !reading()) sheet = null; } if (S.fresh) { telling++; try { S.fresh(t, was); } finally { telling--; } } }
+        if (!others) { picks = {}; armed = null; if ((!first || !ending) && !reading()) sheet = null; } if (S.fresh) { telling++; try { S.fresh(t, was); } finally { telling--; } } if (was && f.n > so) gossip(was); }
+      so = f.n || 0;
       first = false;
       if (!making) redraw();
     }
 
+    // (a rival has something to say about what just changed: scene-rivals.js. so: the moves so far, so that going back says nothing)
+    let so = 0; const gossip = before => { if (!game.rivals || !TL.scene.rivals) return; telling++; try { TL.scene.rivals.told(t, before); } finally { telling--; } };
+    /* (after the film and the party, and not before the table says who won) */ const lastly = () => { if (!ending || !R.isConnected || away()) return; if (film || R.querySelector('.t-win') || (S.won && !me.won())) setTimeout(lastly, 300); else TL.scene.rivals.last(t); };
     // ---- doing what a touch asks ----
     // a move, made at once: its answer comes back, the screen is drawn once, after everything the move brings
     function make(mv, seat, keepArmed) {
@@ -721,7 +725,7 @@
         if (ending && !frame.over) { const e = ending; ending = null; e.resolve('stay'); }          // (a move that goes on after the end: Keep playing)
         if (!ticking) picks = {};          // (what happens by the clock leaves alone what the player has picked)
         just = mv; telling++; try { if (S.after) S.after(t, mv, before, r); } finally { telling--; }
-        const land = () => { telling++; try { if (S.landed) S.landed(t, mv, before, r); } finally { telling--; } };
+        const land = () => { telling++; try { if (S.landed) S.landed(t, mv, before, r); } finally { telling--; } if (mv.move !== 'undo') gossip(before); };
         if (S.roll && S.roll.when(mv, before)) { rolling = true; rollFrom = before; const T = S.roll.throws, lie = () => { settle(); land(); redraw(); }, throws = T && !t.still(); if (S.roll.sound && !throws) t.sound(S.roll.sound); if (throws) tossing = throwing(Object.assign({ ms: S.roll.ms, then: lie }, typeof T === 'function' ? T(t, mv, before) : null)); else { if (!T) tick = setInterval(redraw, 90); rollT = setTimeout(lie, T ? 10 : S.roll.ms * Math.max(.01, t.speed())); } } else land();
       }
       else { const E = S.errors, w = typeof E === 'function' ? E(r.error, mv, t) : (E || {})[r.error] || (E || {})['*'] || r.error; if (w) { t.toast(w); t.sound('error'); return r; } }
@@ -900,7 +904,7 @@
       // whose turn it is, said by the table itself, until its `do: 'ready'` is touched
       cover: S.cover ? (name, seat) => (S.cover(t, seat) === false ? Promise.resolve() : new Promise(resolve => { covering = { name, seat, resolve }; if (!making) redraw(); })) : null,
       // the end of the game: the screen shows it (t.ending: its words, what was won), until Play again or the main menu
-      end: (text, ctx) => new Promise(resolve => { ending = Object.assign({ resolve, text }, ctx); if (S.hints) store.set(HINTS + 'games-finished', (+store.get(HINTS + 'games-finished') || 0) + 1); redraw(); }),
+      end: (text, ctx) => new Promise(resolve => { ending = Object.assign({ resolve, text }, ctx); if (S.hints) store.set(HINTS + 'games-finished', (+store.get(HINTS + 'games-finished') || 0) + 1); redraw(); if (game.rivals && TL.scene.rivals) setTimeout(lastly, 500); }),
       destroy() { doc.removeEventListener('visibilitychange', rest); if (doc.defaultView) doc.defaultView.removeEventListener('resize', onResize); clearTimeout(toastT); calm(); for (const q of flicks.values()) clearInterval(q.timer); clearInterval(beatT); settle(); tosses.slice().forEach(catches); if (hand && hand.held) hand.held.stop(); R.remove(); shown.splice(shown.indexOf(me), 1); },
     };
     shown.push(me); return me;

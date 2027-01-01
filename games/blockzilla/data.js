@@ -17,16 +17,25 @@ const GAME_DATA = {
   chips: 33,          // of each colour in the box (his count: "33 for each of four colors?"), enough for every board here
   wins: [1, 2, 3],          // one game, best of 3, best of 5: the wins it takes
   colours: [['green', '#4fc26b'], ['orange', '#ff8a3c'], ['blue', '#4b9bff'], ['pink', '#f56fb5'], ['yellow', '#f7cf3d'], ['purple', '#a074f0']],
-  names: ['Chomper', 'Stompy', 'Rumbles'],          // the computer players
   // The campaign (Patrick, December 31, 2026): five monsters, each on its own board, one game each; beat one outright to open the next. The board and its size are two of
-  // the ones above. ai: how many endings it imagines (`times`: Easy 6, Medium 40, Hard 900) and how often it puts a piece just anywhere (`wander`, 0 to 1). `level`: which of
-  // the three it counts as. `face`: how it is drawn (pieces.js); `colour`: a number in `colours`. An id never changes: it is in people's progress.
+  // the ones above. `level`: which of the library's five it is (engine/modules/rivals.js: their names stand there). `ai`: how well it plays, explained in bots.js: how many endings it
+  // imagines (`times`), how often it only minds its own block (`own`) or puts a piece just anywhere (`wander`). In a custom game they play the same way. `face`: how it is drawn (pieces.js); `colour`: a number in `colours`. An id never changes: it is in people's progress.
   campaign: [
-    { id: 'mini-square', name: 'Nibbles', what: 'New in town', board: 'square', size: 'mini', colour: 3, face: 4, level: 'easy', ai: { times: 1, wander: .5 } },
-    { id: 'basic-square', name: 'Chomper', what: 'Always hungry', board: 'square', size: 'basic', colour: 1, face: 1, level: 'easy', ai: { times: 6 } },
-    { id: 'basic-hex', name: 'Stompy', what: 'Knows every corner', board: 'hex', size: 'basic', colour: 2, face: 2, level: 'medium', ai: { times: 24 } },
-    { id: 'advanced-square', name: 'Rumbles', what: 'Has four eyes on you', board: 'square', size: 'advanced', colour: 5, face: 3, level: 'medium', ai: { times: 40 } },
-    { id: 'advanced-hex', name: 'Blockzilla', what: 'The biggest of them all', board: 'hex', size: 'advanced', colour: 4, face: 5, level: 'hard', ai: { times: 900 } },
+    { id: 'mini-square', name: 'Nibbles', what: 'New in town', board: 'square', size: 'mini', colour: 3, face: 4, level: 'casual', ai: { times: 1, wander: .7 },
+      says: { score: ['Look! I made a big one!', 'They fit together!'], yours: ['Wow, how did you do that?', 'That is a lot of blocks.'], win: 'I won? I only just moved here!', beaten: 'You won! Can we be neighbors?', open: 'Hello! I’m new in town.' } },
+    { id: 'basic-square', name: 'Chomper', what: 'Always hungry', board: 'square', size: 'basic', colour: 1, face: 1, level: 'capable', ai: { times: 3, own: .5 },
+      says: { score: ['Gulp! One big bite.', 'Mmm. More blocks.'], yours: ['Hey, I wanted to eat that!', 'Save some for me.'], win: 'Burp. All gone.', beaten: 'I think I lost my appetite.', open: 'Is it lunchtime yet?' } },
+    { id: 'basic-hex', name: 'Stompy', what: 'Knows every corner', board: 'hex', size: 'basic', colour: 2, face: 2, level: 'skilled', ai: { times: 5, own: .3 },
+      says: { score: ['Stomp! That corner is mine.', 'I know a shortcut.'], yours: ['Hm. I forgot about that corner.', 'Mind my toes!'], win: 'Every corner, just as I planned.', beaten: 'You found a corner I didn’t know.', open: 'I know this town block by block.' } },
+    { id: 'advanced-square', name: 'Rumbles', what: 'Has four eyes on you', board: 'square', size: 'advanced', colour: 5, face: 3, level: 'expert', ai: { times: 10, own: .15 },
+      says: { score: ['Grrrumble!', 'Saw it coming. Twice.'], yours: ['All four eyes saw that.', 'I am watching you.'], win: 'Four eyes are better than two.', beaten: 'How did I miss that? With four eyes!', open: 'I have been watching you play.' } },
+    { id: 'advanced-hex', name: 'Blockzilla', what: 'The biggest of them all', board: 'hex', size: 'advanced', colour: 4, face: 5, level: 'master', ai: { times: 900 },
+      says: { score: ['ROAR!', 'The town shakes.'], yours: ['Tiny blocks. Nice try.', 'You dare build here?'], win: 'This town is mine!', beaten: 'ROAR? Nobody has ever beaten me.', open: 'Who is making all that noise?' } },
   ],
+  talk: 2,          // a monster says something when a block grows by at least this much at once (what they say: `says` above, drafts of January 1, 2027, for Patrick to change)
+  few: 3,          // with this many spaces left, every computer thinks properly: nobody misses a win that is plain to see
+  beginner: { times: 3, own: .5 },          // somebody's first games, for `node tools/balance.js blockzilla --climb`: every other piece only makes their own block bigger
+  // the three levels there were until January 1, 2027, in people's saves: each became the one about as strong (Hard is Blockzilla, piece for piece)
+  oldLevels: { easy: 'skilled', medium: 'expert' },
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = GAME_DATA;

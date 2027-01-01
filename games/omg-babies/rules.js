@@ -1,7 +1,7 @@
 /* OMG Babies!: the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // OMG Babies! rules: pure, no DOM. State is plain JSON changed in place by apply().
 const Engine = (() => {
-  const D = GAME_DATA, R = D.rules, F = Object.fromEntries(D.faces.map(f => [f.id, f]));
+  const D = GAME_DATA, R = D.rules, F = Object.fromEntries(D.faces.map(f => [f.id, f])), Rivals = TL.rivals.make({ levels: 3, dials: D.ai.levels, beginner: D.ai.beginner });
   const clone = o => JSON.parse(JSON.stringify(o));
   const rnd = s => { s.rng = (s.rng + 0x6D2B79F5) | 0; let t = s.rng; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -10,7 +10,7 @@ const Engine = (() => {
   const home = p => p.babies.filter(b => b.up);
   const log = (s, seat, text) => { s.log.push({ round: s.round, seat, text }); if (s.log.length > 200) s.log.shift(); };
   const addJoy = (p, n) => { p.joy = Math.max(0, p.joy + n); p.peak = Math.max(p.peak, p.joy); };
-  const cleanSettings = o => { const c = Object.assign(clone(D.settings), o || {}); for (const k of Object.keys(D.limits)) c[k] = clamp(Math.round(+c[k] || D.settings[k]), D.limits[k]); c.people = Math.min(c.people, c.bots + 1); if (!D.ai.levels[c.level]) c.level = 'normal'; return c; };
+  const cleanSettings = o => { const c = Object.assign(clone(D.settings), o || {}); for (const k of Object.keys(D.limits)) c[k] = clamp(Math.round(+c[k] || D.settings[k]), D.limits[k]); c.people = Math.min(c.people, c.bots + 1); c.level = Rivals.level(c.level); return c; };
 
   function newGame(opts = {}) {
     const o = Object.assign({ seed: (Math.random() * 2 ** 31) | 0, humans: [0], settings: {} }, opts), cfg = cleanSettings(o.settings), n = cfg.bots + 1;
@@ -130,5 +130,5 @@ const Engine = (() => {
   }
   // What a seat may see: everything on the table is public in this game (dice are rolled in the open).
   const viewFor = s => s;
-  return { newGame, apply, home, diceCount, lastDay, bestUse, wilds, payment, goalCost, parseCost, countsOf, joyFor, cleanSettings, viewFor, clone, rnd, F };
+  return { Rivals, newGame, apply, home, diceCount, lastDay, bestUse, wilds, payment, goalCost, parseCost, countsOf, joyFor, cleanSettings, viewFor, clone, rnd, F };
 })();

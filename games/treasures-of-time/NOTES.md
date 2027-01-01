@@ -35,8 +35,17 @@ The seat does not matter. The middle price is about 11. Hard beats one Medium 77
 
 He said yes to: "the same shape [as GLADIATORS], ending in a two-player duel, which is only one round." `campaign` in `data.js`; a campaign game has `camp` in its state, and its computers play by the level's `ai`. How: `spec/table.md`. The names and lines are Claude's. A shared win does not beat a level. Players, people at the iPad, the level and Play online are behind Custom game.
 
-Won by the Easy, Medium and Hard computer in your seat (40 to 60 games): Pixel 95, 98, 100%; Homer and Freya 35, 62, 78; the full house (three rivals) 28, 52, 83; Cleo and Ramses 17, 48, 48; the Curator 23, 33, 53.
+## The five levels (Patrick, January 1, 2027; `spec/rivals.md`)
+
+- One player for all five, and two dials: how well it judges a treasure (`sharp`) and how freely it spends (`bold`). A custom game goes by `dials` in `data.js`; the rivals of the campaign have an `ai` of their own on top.
+- **The steps are even now.** A simulated newcomer (`beginner`: the old Easy computer) won 90, 39, 31, 21 and 24% before and wins 89, 67, 50, 34 and 24% now (400 games each, `node tools/balance.js treasures-of-time --climb`). Only the three sales in the middle are easier; Pixel and the Curator are as they were. Nobody loses every time in this game, not even a newcomer against the Curator: in a duel of 17 treasures the cards decide a good deal.
+- **A custom game has the five levels** for its computers, in place of Easy, Medium and Hard, which were Capable, Expert and Master under other names (`oldLevels`). Who sits there goes with the level (`Rivals.names`): the Curator at the head of a Master table.
+- **You see who you are playing**: a picture beside each name, and a touch opens the card about them. The lines of Homer, Freya and Ramses are Claude's drafts (`people` in `data.js`).
 
 ## Achievements (Patrick, December 31, 2026)
 
-One gold, **The finest collection**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". A win shared with a Hard computer does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **The finest collection**: beat the Curator, in the campaign or a custom game (until January 1, 2027, "on Hard": the same player). His words: "just beating the computer on hard difficulty one time". A win shared with a computer on that level does not count. The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+
+## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
+
+Since then each rival says something when it buys a treasure that adds a good part of the highest one's worth (`talk` in `data.js`), sometimes when you do, and at the end. Their mood goes by the collections, which lie open; the bars are Expertise and Nerve (how freely it spends). They have their own lines (`people` in `data.js`). Your record against each is on their card. The lines are Claude's drafts. Any of it can go again ("if I don't like it, I'll just ask you to remove it from specific games"): `spec/rivals.md` says how.

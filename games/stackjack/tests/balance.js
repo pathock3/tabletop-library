@@ -1,6 +1,6 @@
 // Stackjack between computer players only (tests/fair.js).
 module.exports = {
-  seats: { min: 2, max: 6, usual: 4 }, levels: ['easy', 'medium', 'hard'],
+  seats: { min: 2, max: 6, usual: 4 }, levels: ['casual', 'skilled', 'master'],
   play(get, { seed, seats, lineup }) {
     const E = get('Engine'), A = get('AI'), s = E.newGame({ seed, seats: lineup.map((level, i) => ({ name: 'P' + (i + 1), kind: 'ai', level })) }), first = s.first;
     let steps = 0;

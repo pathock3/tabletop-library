@@ -4,7 +4,7 @@ A real-time memory duel for two by Robert Warmka and Patrick. Built December 27,
 
 ## How it is built
 
-- `data.js` every number: the cards, the health, the time, what is left over does, how much each computer wizard remembers. `rules.js` the rules; `bots.js` the computer wizards. No card that lies face down is in what a seat may see (`viewFor`).
+- `data.js` every number: the cards, the health, the time, what is left over does, how much each wizard of the campaign remembers. `rules.js` the rules; `bots.js` the computer wizards. No card that lies face down is in what a seat may see (`viewFor`).
 - Both wizards act at once (`atOnce`), so there is no Undo. Two people at one iPad each have half of it, face to face: the engine's split screen draws `table.js` twice.
 - The minute runs on the screen (`tick`), on every device; the one that drives the game ends it with the move `time`.
 - `pieces.js` holds the drawings of the four symbols, for the screen and for the cards.
@@ -37,7 +37,12 @@ A real-time memory duel for two by Robert Warmka and Patrick. Built December 27,
 
 He said yes to: "3×3 cards, then 4×4, then 5×5. After that the size stays put and the wizard's memory gets better." `campaign` in `data.js`; a campaign game has `camp` in its state, and its computers play by the level's `ai`. How: `spec/table.md`. The names and lines are Claude's. The time and the health of each level are ours: less health on a small grid, and 25 for the Archmage, so that it is over in three or four rounds. No handicap.
 
-Imagined people, 200 games each, who remember 42%, 60% or 78% of 25 cards (more of a small grid), 5% of it wrongly, and guess when they know no more: Fizzle 100, 100, 100% won; Wanda 99, 100, 100; Merrick 49, 98, 100; Orla 0, 37, 90; the Archmage 0, 11, 65.
+## The five levels (Patrick, January 1, 2027; `spec/rivals.md`)
+
+- One player for all five, and its dials are each wizard's `ai` in `data.js`: the share of the grid it remembers (`knows`) and how much of it wrongly (`wrong`).
+- **The steps are more even.** A simulated newcomer, who keeps ten cards of any grid in their head (`beginner`), won 100, 97, 26, 1 and 0% before and wins 100, 85, 46, 15 and 0% now (400 games each, `node tools/balance.js flip-wizard --climb`). Somebody who keeps 16 of the 25 beats Orla 97 times in 100 (59 before) and the Archmage 16. Wanda remembers a little more than she did (42% of her cards, now 50), Merrick a little less (44, now 42) and Orla a good deal less (62, now 47). Fizzle and the Archmage are as they were.
+- **A custom game has the same five wizards**, all open, in place of Easy, Medium and Hard (40, 62 and 85% of the cards). Saved choices and games on Easy go on with Merrick, on Medium with Orla, on Hard with the Archmage (`oldLevels`), who remembers 70% there as in the campaign.
+- **You see who you are playing**: the wizard stands in their own box at the top, and a touch opens the card about them. The time stands still while it is open.
 
 ## Readings of ours, until they say otherwise
 
@@ -53,7 +58,7 @@ Imagined people, 200 games each, who remember 42%, 60% or 78% of 25 cards (more 
 
 ## What the computers say (December 27, 2026)
 
-A game lasts about 7 rounds (3 to 14) between equal wizards. Each level beats the one below it every time (60 of 60). Easy remembers 40% of its cards, Medium 62%, Hard 85%; all remember a few wrongly.
+A game lasts about 7 rounds (3 to 14) between equal wizards. Each level beat the one below it every time (60 of 60).
 
 ## Claude's overnight review (December 31, 2026)
 
@@ -61,7 +66,7 @@ A game lasts about 7 rounds (3 to 14) between equal wizards. Each level beats th
 - The last five seconds of the minute tick, and the number beats from ten on.
 - The computer flips a card every 1.1 seconds, and every 0.45 once you are done with that symbol and only wait.
 - When your wrong card brings up the next symbol, the line above the cards says "Wrong card!" first.
-- How strong the computers are, against an imagined person who remembers a share of the 25 cards and 6% of the rest wrongly (200 games each): with 45% you beat Easy 83% of the time; with 60% Medium 29%, with 75% Medium 85%; with 95% Hard 55%. So each level stands about right and none was changed. The longest usual games are weak memories against Easy: 10 to 12 rounds.
+- How strong the computers were (the three levels of then), against an imagined person who remembers a share of the 25 cards and 6% of the rest wrongly (200 games each): with 45% you beat Easy 83% of the time; with 60% Medium 29%, with 75% Medium 85%; with 95% Hard 55%. So each level stands about right and none was changed. The longest usual games are weak memories against Easy: 10 to 12 rounds.
 - With two people at one iPhone the battle has no room for the cards: there it shows only the four lines (`t.H < 560`). On an iPad the cards stay.
 - The handicap goes on with Play again. A game started from Custom game begins without it, in every way to play.
 
@@ -71,4 +76,8 @@ Its world: sparks. A right card crackles, a wrong one fizzles; then steel, fire 
 
 ## Achievements (Patrick, December 31, 2026)
 
-One gold, **The better memory**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **The better memory**: beat The Archmage, in the campaign or a custom game (until January 1, 2027, "on Hard"). His words: "just beating the computer on hard difficulty one time". The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+
+## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
+
+Since then each wizard says something after a battle it won or lost clearly (`talk` in `data.js`) and at the end. Its mood goes by the health everybody sees; the bars are Memory (how much of a full grid it remembers) and Accuracy. Never a card that is face down. Your record against each is on their card. The lines are Claude's drafts. Any of it can go again ("if I don't like it, I'll just ask you to remove it from specific games"): `spec/rivals.md` says how.

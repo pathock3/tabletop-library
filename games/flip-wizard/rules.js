@@ -66,10 +66,10 @@ const FlipRules = (() => {
   const winner = s => (s.phase !== 'over' || s.hp.every(h => h <= 0) ? -1 : s.hp[0] > 0 ? 0 : 1);
   // the handicap of the next game: one less health for each game won in a row, and none once you lose
   const nextHandicap = s => { const w = winner(s); return !s.cfg.keep || w < 0 ? [0, 0] : both(i => (i === w ? s.cfg.handicap[i] + 1 : 0)); };
-  // what a computer wizard thinks lies where: { place: symbol }
-  function belief(s, seat, level) {
-    const L = D.campaign[s.camp], m = L ? L.ai : D.minds[level] || D.minds.medium, out = {};
-    s.mind[seat].forEach((r, i) => { if (r < m.knows) out[i] = symbolOf(s.grid[seat][i]); else if (r > 1 - m.wrong) out[i] = SYMBOLS[Math.floor(r * 1000) % SYMBOLS.length]; });
+  // what a computer wizard thinks lies where: { place: symbol }. m: how well it plays (data.js): the share of the grid it knows, or so many cards of any grid (a person's memory)
+  function belief(s, seat, m) {
+    const out = {}, knows = m.cards ? Math.min(.95, m.cards / size(s) ** 2) : m.knows;
+    s.mind[seat].forEach((r, i) => { if (r < knows) out[i] = symbolOf(s.grid[seat][i]); else if (r > 1 - m.wrong) out[i] = SYMBOLS[Math.floor(r * 1000) % SYMBOLS.length]; });
     return out;
   }
   // what one seat may see: no card that lies face down (a computer sees its own: what it makes of them is belief())

@@ -58,7 +58,8 @@
   function stopwatch(s, name, o) {
     o = o || {}; const now = o.now || Date.now, all = () => s.json(name) || []; let key = null, base = null, from = null, held = false, wrote = 0;
     const ms = () => (base === null ? null : base + (from === null ? 0 : Math.max(0, now() - from)));
-    const put = () => { if (base === null) return; const x = ms(); s.setJSON(name, all().filter(q => q[0] !== key).concat([[key, Math.round(x)]]).slice(-(o.keep || 60))); wrote = now(); };
+    const put = () => { if (base === null) return; const was = all().find(q => q[0] === key), x = Math.max(ms(), was ? was[1] : 0); if (x > ms()) { base = x; if (from !== null) from = now(); }          // (played on with another device meanwhile: never less than what is kept)
+      s.setJSON(name, all().filter(q => q[0] !== key).concat([[key, Math.round(x)]]).slice(-(o.keep || 60))); wrote = now(); };
     return {
       ms,
       run(k, fresh) {

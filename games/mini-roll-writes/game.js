@@ -35,7 +35,7 @@ const MiniRollWritesGame = (() => {
     components: MiniRollWritesPieces.components, faces: MiniRollWritesPieces.faces, layout: MiniRollWritesPieces.layout,
     theme: 'night',
     // the engine's table, in this game's own layout; and the game's own sounds
-    table: MiniRollWritesTable,
+    table: MiniRollWritesTable, ...Engine.Rivals.game,
     soundBook: ({ noise, at }) => ({
         pencil: { level: 1.08, v: [noise(.05, .5, { bp: [3000, 4600], q: 1, a: .012 })].concat(at(.07, [noise(.075, .6, { bp: [4400, 2700], q: 1, a: .015 })])), cents: 200, db: 2 },
     }),
@@ -49,7 +49,7 @@ const MiniRollWritesGame = (() => {
     },
     // the campaign: beat the computer once in each game, at any level, in any order (Patrick, December 31, 2026: "just beat them all once")
     campaign: { title: 'Campaign', linear: false, levels: Object.keys(G).map(id => ({ id, name: G[id].title })),
-      before: () => (TL.achievements ? TL.achievements.list('mini-roll-writes').filter(a => a.got && a.id.startsWith('hard-')).map(a => a.id.slice(5)) : []),          // (whoever has beaten Hard has beaten the computer)
+      before: () => (TL.achievements ? TL.achievements.list('mini-roll-writes').filter(a => a.got && a.id.startsWith('hard-')).map(a => a.id.slice(5)) : []),          // (whoever has beaten the best one has beaten the computer)
       during: s => (E.beatComputer(s.g) ? { beat: s.g.kind } : null) },
     active: s => { if (!s.two) return [0]; const p = E.pending(s.g); return [p ? p.seat : 0]; },
     isOver: () => false,          // (the original's own end panels: Next game, Play again, Other games)

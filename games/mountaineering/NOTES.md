@@ -24,7 +24,26 @@ Patrick's push-your-luck climb. From his "Mountaineering Rulebook" (January 2019
 
 ## Computer players
 
-Easy is glad to stop in a camp and often climbs on tired; Medium stops when it is tired and the weather is bad, or in a camp when it is tired; Hard works out where each choice leaves it. Two at the table: Medium wins 73 in 100 against Easy (97 before December 31, 2026, when Easy stopped or went on at random; Claude's overnight review), Hard 64 in 100 against Medium. With Medium players the winner needs about 16 turns alone, 10 with three, 9 with four and 7 with eight.
+**The levels are the library's five** (January 1, 2027, `spec/rivals.md`), with the names the engine gives them. All are one climber, the best there is: `feel` in `data.js` is how often it goes by feel and doesn't work it out. Where these notes say Easy, Medium and Hard, they mean casual, skilled and master; saves, kept choices and the gold carry over. Measured at three climbers with a simulated newcomer (`beginner` in `data.js`): it won 50, 23 and 14% against Easy, Medium and Hard, and 51, 25 and 14% against the same three now.
+
+## The campaign (Patrick, January 1, 2027)
+
+He said yes to five levels here: a short climb to a camp first, then the whole mountain, then more climbers. Who they are, their faces and what they say are Claude's; so are the steps. How often that newcomer wins (`node tools/balance.js mountaineering --climb`):
+
+| | Rivals | The climb ends at | A newcomer wins |
+|---|---|---|---|
+| Nap, a marmot | 1 | Shira Camp | 76% |
+| Clem, a goat | 1 | Karanga Camp | 63% |
+| Yuki, a snow leopard | 1 | the peak | 43% |
+| The rope team | 3: Otto, Tilly, Pem | the peak | 25% |
+| The Yeti | 3: with Yuki and Clem | the peak | 10% |
+
+- **A climb that ends at a camp**: `to` in the campaign, `goal` in the state (`Climb.top`). The flag stands there and the rest of the mountain is dimmed. Any other game goes to the peak.
+- **Nap** stops in camps and turns back more than anybody (`naps`, `shy`).
+- **On the screen**: the main menu keeps both mountains (Everest: his "coming soon" button) and has Campaign and Custom game under them; who climbs, how many and the level are on the Custom game page. A rival's face stands beside their name, a touch opens the card about them; on a phone with five climbers or more the faces are left out. They react to a checkpoint and to a fall (`moment`), and their mood goes by how far up they are (`standing`).
+- **The gold** is as it was: reach the peak before a climber on the top level, and the Yeti is one.
+
+Before that: Easy is glad to stop in a camp and often climbs on tired; Medium stops when it is tired and the weather is bad, or in a camp when it is tired; Hard works out where each choice leaves it. Two at the table: Medium wins 73 in 100 against Easy (97 before December 31, 2026, when Easy stopped or went on at random; Claude's overnight review), Hard 64 in 100 against Medium. With Medium players the winner needs about 16 turns alone, 10 with three, 9 with four and 7 with eight.
 
 ## What the table tells (December 31, 2026, Claude's overnight review)
 
@@ -44,4 +63,4 @@ Its world: snow, rope and wind. `soundBook` and `soundFor` in `game.js`; how to:
 
 ## Achievements (Patrick, December 31, 2026)
 
-One gold, **First to the peak**: reach the peak before a Hard climber; the other climbers may be anybody. Alone it cannot be earned. Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **First to the peak**: reach the peak before a climber on the top level; the other climbers may be anybody. Alone it cannot be earned. Suggested by Claude; he said "Yes, go ahead and build the rest now." The titles are Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.

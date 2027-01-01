@@ -2,7 +2,7 @@
 // Thrift Shop rules: pure, no DOM, no clock. State is plain JSON changed in place by apply(); the RNG state lives in it.
 // The UI (or a simulator) decides when the thrifting time is up by calling { type: 'endThrift' }.
 const Engine = (() => {
-  const D = GAME_DATA, SH = SHEET, CARDS = SH.cards;
+  const D = GAME_DATA, SH = SHEET, CARDS = SH.cards, Rivals = TL.rivals.make({ levels: 3, dials: D.botSpeeds, old: D.oldSpeeds, beginner: D.beginner });
   const IMPS = D.impressions.map(i => i.id), SLOTS = D.slots.map(s => s.id), ACC = SLOTS[SLOTS.length - 1], CLOTHING = SLOTS.slice(0, -1);
   // Every type has a bonus slot ("Head2") that opens only while an accessory that allows it is worn (Hatbox, Safety Pins, Spare Pants Backpack, Second Handbag).
   const BONUS = Object.fromEntries(SLOTS.map(k => [k, k + '2'])), ALLSLOTS = SLOTS.flatMap(k => [k, BONUS[k]]), ACCSLOTS = [ACC, BONUS[ACC]];
@@ -19,7 +19,7 @@ const Engine = (() => {
     for (const k of Object.keys(D.limits)) s[k] = clamp(Math.round(+s[k] || D.settings[k]), D.limits[k]);
     s.rounds = Math.min(s.rounds, Math.floor(SH.invites.length / D.invitesPerRound));
     s.startHand = Math.min(s.startHand, s.handLimit); s.typeBacks = !!s.typeBacks;
-    if (!D.botSpeeds[s.botSpeed]) s.botSpeed = D.settings.botSpeed;
+    s.botSpeed = Rivals.level(s.botSpeed);
     s.debug = !!s.debug; return s;
   }
 
@@ -309,5 +309,5 @@ const Engine = (() => {
     if (s.phase === 'over') lines.push('Final: ' + s.players.map((p, i) => `${p.name} ${totalLikes(s, i)}`).join(', '));
     return lines.join('\n');
   }
-  return { newGame, apply, viewFor, neighbors, printed, bare, cleanSettings, impressionTotals, scoreInvite, scoreRound, metricValue, denseRanks, traitOrder, defaultPick, validPick, normalize, openBonus, capOf, wornAcc, hasPenny, hasKey, ctxOf, ALLSLOTS, BONUS, ACCSLOTS, typeOfSlot, inviteImpOrder, invitesOf, inviteNames, handFull, filled, totalLikes, logText, cardOf, shuffle, rnd, clone, IMPS, SLOTS, CLOTHING, ACC };
+  return { Rivals, newGame, apply, viewFor, neighbors, printed, bare, cleanSettings, impressionTotals, scoreInvite, scoreRound, metricValue, denseRanks, traitOrder, defaultPick, validPick, normalize, openBonus, capOf, wornAcc, hasPenny, hasKey, ctxOf, ALLSLOTS, BONUS, ACCSLOTS, typeOfSlot, inviteImpOrder, invitesOf, inviteNames, handFull, filled, totalLikes, logText, cardOf, shuffle, rnd, clone, IMPS, SLOTS, CLOTHING, ACC };
 })();

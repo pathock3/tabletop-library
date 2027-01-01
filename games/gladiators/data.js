@@ -17,18 +17,39 @@ const GAME_DATA = {
   bids: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   hand: 3, limit: 5, pay: 2, queue: 2, max: 19,
   reveals: 3,          // so many times a tie for the first turn is fought out; then lots are drawn
-  sharp: { easy: .4, medium: .8, hard: .95 }, bold: { easy: .8, medium: 1.1, hard: 1.2 },          // how well each level judges what a monster is worth, and how freely it spends
-  rollouts: { easy: 0, medium: 1, hard: 40 }, slips: { easy: .35, medium: .1, hard: 0 },          // in battle: games played on in its head for each monster; how often it just plays any
+  // How well the computers play (bots.js). The levels are the library's (engine/modules/rivals.js: their names stand there), all the same player: sharp: how well it judges what a
+  // monster is worth, bold: how freely it spends; in battle rollouts: games played on in its head for each monster, slips: how often it just plays any, eager: it always wants to go first itself
+  dials: {
+    casual: { sharp: .15, bold: .6, rollouts: 0, slips: .6, eager: true }, capable: { sharp: .4, bold: .8, rollouts: 0, slips: .35, eager: true }, skilled: { sharp: .7, bold: 1, rollouts: 0, slips: .12 },
+    expert: { sharp: .8, bold: 1.1, rollouts: 1, slips: .1 }, master: { sharp: .95, bold: 1.2, rollouts: 40, slips: 0 },
+  },
+  // the three levels there were until January 1, 2027, in people's saves, and the same players now
+  oldLevels: { easy: 'capable', medium: 'expert' },
+  beginner: { sharp: .4, bold: .8, rollouts: 0, slips: .35, eager: true },          // somebody's first games, for `node tools/balance.js gladiators --climb`
   // The campaign (Patrick, December 31, 2026): five shows in the arena, one after another; beat one outright to meet the next.
-  // An id never changes: it is in people's progress. level: which of the three it counts as; ai: how well it plays.
-  // who: your rivals; card: the monster on its poster. The most rivals come in the middle; the last one is a duel, so losing it does not cost a long evening
+  // An id never changes: it is in people's progress. level: which of the five it is; ai: how well these rivals play (the more of them,
+  // the weaker each one may be for the same step up).
+  // who: your rivals; card: the monster on its poster (people: on the picture of each rival, and a line about them). The most rivals come in the middle; the last one is a duel, so losing it does not cost a long evening
   campaign: [
-    { id: 'rookie', name: 'Spike', what: 'First day in the arena', who: ['Spike'], card: 'gears-2', level: 'easy', ai: { sharp: .15, bold: .6, rollouts: 0, slips: .6 } },
-    { id: 'pair', name: 'Flamma and Maximus', what: 'Two at once', who: ['Flamma', 'Maximus'], card: 'magma-5', level: 'easy', ai: { sharp: .4, bold: .8, rollouts: 0, slips: .35 } },
-    { id: 'crowd', name: 'The crowd', what: 'Everybody wants to fight', who: ['Spike', 'Flamma', 'Maximus', 'Titus'], card: 'electricity-7', level: 'easy', ai: { sharp: .3, bold: .8, rollouts: 0, slips: .45 } },
-    { id: 'champions', name: 'Xena and Titus', what: 'They have done this before', who: ['Xena', 'Titus'], card: 'water-8', level: 'medium', ai: { sharp: .7, bold: 1, rollouts: 0, slips: .15 } },
-    { id: 'emperor', name: 'The Emperor', what: 'Has never lost a duel', who: ['The Emperor'], card: 'magma-10', level: 'hard', ai: { sharp: .95, bold: 1.2, rollouts: 40, slips: 0 } },
+    { id: 'rookie', name: 'Spike', what: 'First day in the arena', who: ['Spike'], card: 'gears-2', level: 'casual', ai: { sharp: .15, bold: .6, rollouts: 0, slips: .6, eager: true }, says: { open: 'Is this the way in?' } },
+    { id: 'pair', name: 'Flamma and Maximus', what: 'Two at once', who: ['Flamma', 'Maximus'], card: 'magma-5', level: 'capable', ai: { sharp: .15, bold: .6, rollouts: 0, slips: .5, eager: true }, says: { open: 'Two of us. One of you.' } },
+    { id: 'crowd', name: 'The crowd', what: 'Everybody wants to fight', who: ['Spike', 'Flamma', 'Maximus', 'Titus'], card: 'electricity-7', level: 'skilled', ai: { sharp: .2, bold: .7, rollouts: 0, slips: .5, eager: true }, says: { open: 'Room for one more?' } },
+    { id: 'champions', name: 'Xena and Titus', what: 'They have done this before', who: ['Xena', 'Titus'], card: 'water-8', level: 'expert', ai: { sharp: .5, bold: .9, rollouts: 0, slips: .2 }, says: { open: 'We have done this before.' } },
+    { id: 'emperor', name: 'The Emperor', what: 'Has never lost a duel', who: ['The Emperor'], card: 'magma-10', level: 'master', ai: { sharp: .95, bold: 1.2, rollouts: 40, slips: 0 }, says: { open: 'Kneel, or fight.' } },
   ],
-  names: ['Maximus', 'Flamma', 'Spike', 'Xena', 'Titus'],
+  people: {
+    Spike: { what: 'First day in the arena', card: 'gears-2',
+      says: { score: ['I won one! Did you see?', 'Is this what winning is like?'], yours: 'Ow. Is it always like this?', win: 'Best first day ever!', beaten: 'Same time tomorrow?' } },
+    Flamma: { what: 'Loves to hear the crowd', card: 'magma-5',
+      says: { score: ['Listen to them cheer!', 'Louder! I can’t hear you!'], yours: 'They cheer for you? Fine.', win: 'The crowd goes wild!', beaten: 'Hear that? That is for you.' } },
+    Maximus: { what: 'Waves to everybody', card: 'gears-9',
+      says: { score: ['Thank you, thank you!', 'Hello, everybody!'], yours: 'They like you. Wave!', win: 'I’d like to thank everybody!', beaten: 'Well fought. Now wave!' } },
+    Xena: { what: 'Seldom surprised', card: 'water-8',
+      says: { score: ['As expected.', 'Next.'], yours: 'Hm. Not bad.', win: 'I saw it coming.', beaten: 'Now that was a surprise.' } },
+    Titus: { what: 'Has the scars to show for it', card: 'electricity-7',
+      says: { score: ['That’ll leave a mark.', 'I’ve had worse.'], yours: 'One more scar.', win: 'Worth every scar.', beaten: 'I’ll remember this one.' } },
+    'The Emperor': { what: 'Has never lost a duel', card: 'magma-10',
+      says: { score: ['Naturally.', 'Was there ever any doubt?'], yours: 'Enjoy it while it lasts.', win: 'I have never lost a duel.', beaten: 'Impossible! Guards!' } },
+  },
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = GAME_DATA;

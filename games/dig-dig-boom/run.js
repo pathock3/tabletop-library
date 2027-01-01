@@ -248,7 +248,7 @@ const Match = (() => {
   const HUMAN = 'me', BOT = 'ai';
   const rollDie = m => (m.dice && m.dice.length ? m.dice.shift() : 1 + m.rng.int(R_.die));
   const R_ = DDB.rules;
-  // You, and one or more computer opponents (m.bots: their seats; a plain Match has one, 'ai'; the game has Easy, Medium and Hard, all at the same table).
+  // You, and one or more computer opponents (m.bots: their seats; a plain Match has one, 'ai'; the game has one of each level, all at the same table).
   const human = m => m.runs[HUMAN], botIds = m => m.bots || [BOT], bots = m => botIds(m).map(id => m.runs[id]), bot = m => m.runs[botIds(m)[0]];
   const levelBrains = {};
   // The AI's decisions for a seat: its level's brain (a simulation can give every computer seat another brain, m.brain).

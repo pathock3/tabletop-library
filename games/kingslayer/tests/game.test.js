@@ -16,7 +16,7 @@ test('the pieces: every card and token drawn, and pieces.csv matches', () => {
 });
 
 golden('kingslayer', G, { 'random taps': { seeds: 8, play(seed, note) {
-  let s = TL.newGame(G, { seed, options: { houses: 4 + (seed % 7), level: ['easy', 'normal', 'hard'][seed % 3], rules: seed % 4 === 0 ? { winCoins: 6 } : {} } }), k = 0;
+  let s = TL.newGame(G, { seed, options: { houses: 4 + (seed % 7), level: ['casual', 'skilled', 'master'][seed % 3], rules: seed % 4 === 0 ? { winCoins: 6 } : {} } }), k = 0;
   const pick = TL.random({ rng: TL.seedFrom('ks' + seed) });
   note(s);
   for (; k < 3000 && s.g.phase !== 'over'; k++) {
@@ -29,7 +29,7 @@ golden('kingslayer', G, { 'random taps': { seeds: 8, play(seed, note) {
 
 test('online: a friend takes over a computer house, plays it from their own seat, and gives it back to the computer', () => {
   const players = [{ kind: 'human', name: 'You' }].concat([2, 3, 4, 5].map(k => ({ kind: 'bot', name: 'House ' + k })));
-  let s = TL.newGame(G, { seed: 7, players, options: { houses: 5, level: 'normal' } });
+  let s = TL.newGame(G, { seed: 7, players, options: { houses: 5, level: 'skilled' } });
   assert.deepEqual(G.seatNames(s), s.g.houses.map(h => h.name));
   assert.equal(s.g.phase, 'negotiate'); assert.deepEqual(TL.active(G, s), [0], 'the computer houses have all said their piece');
   let r = TL.apply(G, s, 2, { move: '_seat', args: { seat: 2, person: true, name: 'Ana' } }); assert.ok(r.ok, r.error); s = r.state;
@@ -63,18 +63,18 @@ function votesOf(level, ravens, sov) {          // how often house 1 votes for h
   return n;
 }
 test('a raven in the last beat is heard, asking again adds nothing, and the sovereign can bribe too', () => {
-  const none = votesOf('normal', [], 2), one = votesOf('normal', [['vote', 0]], 2), five = votesOf('normal', Array(5).fill(['vote', 0]), 2), paid = votesOf('normal', [['vote', 3]], 2);
+  const none = votesOf('skilled', [], 2), one = votesOf('skilled', [['vote', 0]], 2), five = votesOf('skilled', Array(5).fill(['vote', 0]), 2), paid = votesOf('skilled', [['vote', 3]], 2);
   assert.ok(one > none + 8, `asked once ${one}, not asked ${none}`); assert.ok(Math.abs(five - one) < 8, `asked five times ${five}, once ${one}`); assert.ok(paid > one, `with coins ${paid}`);
-  assert.ok(votesOf('normal', [['support', 3]], 0) > votesOf('normal', [], 0) + 8, 'coins from the sovereign count');
+  assert.ok(votesOf('skilled', [['support', 3]], 0) > votesOf('skilled', [], 0) + 8, 'coins from the sovereign count');
 });
-test('the computer levels: Hard wins more than Normal, Normal more than Easy', () => {
-  const won = { easy: 0, normal: 0, hard: 0 }, lineup = ['easy', 'normal', 'hard', 'easy', 'normal', 'hard'];
+test('the computer levels: each wins more than the one below it', () => {
+  const won = { casual: 0, skilled: 0, master: 0 }, lineup = ['casual', 'skilled', 'master', 'casual', 'skilled', 'master'];
   for (let seed = 1; seed <= 90; seed++) {
     const s = E.newGame({ humans: [], houses: 6, seed }), at = i => lineup[(i + seed) % 6];
     for (let k = 0; k < 1e5 && s.phase !== 'over' && s.round <= D.sim.maxRounds; k++) { s.level = at(E.pending(s)[0]); B.step(s); }
     for (const i of s.winners || []) won[at(i)]++;
   }
-  assert.ok(won.hard > won.normal && won.normal > won.easy, JSON.stringify(won));
+  assert.ok(won.master > won.skilled && won.skilled > won.casual, JSON.stringify(won));
 });
 
 test('the summary says who backed the new sovereign, that a tie keeps the old one, and which council cards were used in the open', () => {
@@ -88,7 +88,7 @@ test('the summary says who backed the new sovereign, that a tie keeps the old on
 
 test('whole games never add or lose a council card, nor leave a vault below zero', () => {
   for (let seed = 1; seed <= 30; seed++) {
-    const s = E.newGame({ humans: [], houses: 4 + (seed % 7), seed, level: ['easy', 'normal', 'hard'][seed % 3] }), all = s.rules.cards.slice().sort();
+    const s = E.newGame({ humans: [], houses: 4 + (seed % 7), seed, level: ['casual', 'skilled', 'master'][seed % 3] }), all = s.rules.cards.slice().sort();
     for (let k = 0; k < 1e5 && s.phase !== 'over' && s.round <= D.sim.maxRounds; k++) {
       B.step(s); assert.ok(s.houses.every(h => h.coins >= 0));
       assert.deepEqual(s.deck.concat(s.discard, ...s.houses.map(h => h.hand), s.armed.map(a => a.id)).sort(), all, 'seed ' + seed + ' round ' + s.round);

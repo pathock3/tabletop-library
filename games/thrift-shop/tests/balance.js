@@ -1,8 +1,8 @@
-// Thrift Shop between computer shoppers only (tests/fair.js). Their levels (Easy, Medium, Hard in Settings) differ in how
+// Thrift Shop between computer shoppers only (tests/fair.js). Their levels differ in how
 // fast they grab, on the thrift's own clock, and in how well they read the Invites.
 module.exports = {
-  seats: { min: 2, max: 8, usual: 4 }, levels: ['slow', 'normal', 'fast'], same: 'normal',
-  note: 'slow is Easy, normal is Medium, fast is Hard. Everybody shops at once, so the order is just their places at the table.',
+  seats: { min: 2, max: 8, usual: 4 }, levels: ['casual', 'skilled', 'master'], same: 'skilled',
+  note: 'Everybody shops at once, so the order is just their places at the table.',
   play(get, { seed, seats, lineup }) {
     const E = get('Engine'), B = get('Bots'), s = E.newGame({ seed, humans: [], settings: { bots: seats - 1 } }), ids = lineup.map((_, i) => i), wait = i => B.delaySecs({ botSpeed: lineup[i] }, E.rnd(s));
     s.players.forEach((p, i) => { p.level = lineup[i]; });

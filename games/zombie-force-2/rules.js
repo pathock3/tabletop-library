@@ -2,7 +2,7 @@
    Zombie Force 2: the rules, on the engine's zones (modules/zones.js). Seats sit clockwise: seat + 1 is on your left, seat - 1 on your right.
    Red bridges point counter-clockwise (to the right), black ones clockwise (to the left). Between two neighbours there is one Worksite of each colour, so each is
    known by the base it leads INTO: the zone 'red@2' holds the cards of the red Worksite (or, once built, the bridge) into the base of seat 2, whose red Leader it takes.
-   State: { rng, seats, people, match, wins: [by seat], phase: draw | play | scored | over, turn, first, out: [seats, in the order they went],
+   State: { rng, seats, people, need (matches to win, only where it isn't 3), match, wins: [by seat], phase: draw | play | scored | over, turn, first, out: [seats, in the order they went],
      bridges: { red: { <base>: { by, low, ace, leader } }, black }, last: what just happened, did: [what each did in their last turn], places, zones }
    Zones: red-deck, black-deck, red-discard, black-discard, hand@seat, leaders@seat, won@seat (captured, face down), red@seat, black@seat
    ===================================================================== */
@@ -58,11 +58,12 @@ const ZombieRules = (() => {
     const people = (o.players || []).map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0), n = o.seats;
     const s = { rng: o.seed, seats: n, people: people.length ? people : [...Array(n).keys()], match: 0, wins: Array(n).fill(0) }; deal(s, TL.random(s)); return s;
   }
+  const need = s => s.need || D.wins;          // the matches that win the game (a level of the campaign may have its own)
   const taken = (s, i) => items(s, at('won', i)).length;
   // the most Leaders win; a tie goes to whoever survived longest
   function finish(s) {
     const stay = i => (s.out.includes(i) ? s.out.indexOf(i) : s.seats); s.places = [...Array(s.seats).keys()].sort((a, b) => taken(s, b) - taken(s, a) || stay(b) - stay(a));
-    s.wins[s.places[0]]++; s.phase = s.wins[s.places[0]] >= D.wins ? 'over' : 'scored';
+    s.wins[s.places[0]]++; s.phase = s.wins[s.places[0]] >= need(s) ? 'over' : 'scored';
   }
   function endTurn(s, random) {
     if (alive(s).length === 1) return finish(s);
@@ -104,5 +105,5 @@ const ZombieRules = (() => {
         ...(exchangeable(s, seat, card) ? COLOURS.filter(c => canDraw(s, c) || colour(card) === c).map(c => one('exchange', { colour: c }, '-' + c)) : []), one('discard')].filter(Boolean);
     });
   }
-  return { COLOURS, other, colour, rank, isAce, isJack, isResource, items, step, alive, built, length, active, builders, jackAt, ranks, straights, site, match, jackHits, exchangeable, canDraw, setup, taken, moves, legal };
+  return { COLOURS, other, colour, rank, isAce, isJack, isResource, items, step, alive, built, length, active, builders, jackAt, ranks, straights, site, match, jackHits, exchangeable, canDraw, setup, need, taken, moves, legal };
 })();

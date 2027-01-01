@@ -22,7 +22,7 @@ const GladiatorsGame = (() => {
     isOver: s => s.phase === 'over',
     result: s => (s.phase === 'over' ? { winners: E.alive(s) } : null),
     resultText: (s, names) => { const W = E.alive(s); return { title: W.length ? names[W[0]] + ' won' : 'Nobody bought a monster', lines: W.length ? [`${E.count(s, W[0])} monsters left after ${s.battles} battles`] : [] }; },
-    bots: ArenaBots,
+    ...ArenaBots.Rivals.game, bots: ArenaBots.Rivals.bots(ArenaBots.choose),
     // there is time to look at a new monster, and at the end of a battle
     botWait: s => (s.phase === 'battle' ? (s.ring.i ? 1500 : 2600) : s.phase === 'reveal' ? 900 : s.phase === 'choose' ? 2200 : s.house.step === 'pay' ? 1300 : s.house.step === 'bid' && !s.auction.high && !s.auction.passed.length ? 2400 : 1000),
     score: (s, seat) => E.count(s, seat),

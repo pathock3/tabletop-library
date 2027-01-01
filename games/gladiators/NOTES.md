@@ -34,13 +34,18 @@ An auction and then a battle, for 2 to 6, by Patrick (July 2023; playtester Emil
 
 The seat does not matter. The middle price is 10 with two players and 16 with six; there are 8 to 16 battles. Hard thinks every battle through to the end.
 
-**The levels, evened out December 31, 2026 (Claude's overnight review):** the step from Medium to Hard was a cliff, so Medium now looks ahead too (a little), and Easy blunders less. Hard against three Mediums wins 49 games in 100 (it was 91; 25 is an even share), Hard against one Medium 64 (91), Medium against three Easy ones 89 (73).
+**The levels of then, evened out December 31, 2026 (Claude's overnight review):** the step from Medium to Hard was a cliff, so Medium now looks ahead too (a little), and Easy blunders less. Hard against three Mediums wins 49 games in 100 (it was 91; 25 is an even share), Hard against one Medium 64 (91), Medium against three Easy ones 89 (73).
 
 ## The campaign (Patrick, December 31, 2026)
 
 He said yes to: "one weak rival, then two, then a crowd. The finale is a duel with one great rival." `campaign` in `data.js`; a campaign game has `camp` in its state, and its computers play by the level's `ai`. How: `spec/table.md`. The names and lines are Claude's. Players, people at the iPad, the level and Play online are behind Custom game.
 
-Won by the Easy, Medium and Hard computer in your seat (40 to 60 games): Spike 80, 93, 100%; Flamma and Maximus 42, 88, 97; the crowd (four rivals) 20, 78, 97; Xena and Titus 8, 77, 90; the Emperor 5, 43, 48.
+## The five levels (Patrick, January 1, 2027; `spec/rivals.md`)
+
+- One player for all five; what makes it weaker stands in `data.js`, each dial explained there. A custom game goes by `dials`; the rivals of the campaign have an `ai` of their own on top, since four weak ones are as hard to beat as one good one.
+- **The steps are even now.** A simulated newcomer (`beginner`: the old Easy computer) won 84, 31, 24, 12 and 4% before and wins 84, 61, 39, 21 and 5% now (300 games each, `node tools/balance.js gladiators --climb`). Only the three shows in the middle are easier; Spike and the Emperor are as they were.
+- **A custom game has the five levels** for its computers, in place of Easy, Medium and Hard, which were Capable, Expert and Master under other names (`oldLevels`); Casual plays like Spike, and Skilled is new, between the old Easy and Medium. Who sits there goes with the level (`Rivals.names`): the Emperor at the head of a Master table.
+- **You see who you are playing**: a monster beside each name, at the auction and in the arena, and a touch opens the card about them. The lines of Flamma, Maximus, Xena and Titus are Claude's drafts (`people` in `data.js`).
 
 ## Sounds (Patrick, December 31, 2026: "The new sound effects sound great")
 
@@ -48,4 +53,8 @@ Its world: sand and iron. A gate goes up for every battle; a stronger monster la
 
 ## Achievements (Patrick, December 31, 2026)
 
-One gold, **Last one standing**: win a game against the computer on Hard. His words: "just beating the computer on hard difficulty one time". The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+One gold, **Last one standing**: beat the Emperor, in the campaign or a custom game (until January 1, 2027, "on Hard": the same player). His words: "just beating the computer on hard difficulty one time". The title is Claude's. Platinum waits for him. In `achievements.js`; how: `spec/achievements.md`.
+
+## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
+
+Since then each rival says something after a battle it won, sometimes when you win one, and at the end. Their mood goes by how many monsters are left; the bars are Bidding, Nerve (how freely it spends) and Fighting. They have their own lines (`people` in `data.js`). Your record against each is on their card. The lines are Claude's drafts. Any of it can go again ("if I don't like it, I'll just ask you to remove it from specific games"): `spec/rivals.md` says how.

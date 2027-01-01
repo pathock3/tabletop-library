@@ -24,6 +24,8 @@ test('a stopwatch: counts only while the game can be seen, for each game apart, 
   w.run('a', true); at += 4000; assert.equal(w.ms(), 4000); w.hold(true); at += 99000; w.hold(true); assert.equal(w.ms(), 4000, 'out of sight'); w.hold(false); at += 1000; w.run('a'); assert.equal(w.ms(), 5000);
   w.run('old', false); at += 5000; assert.equal(w.ms(), null, 'no time for a game it did not see begin'); w.run('b', true); at += 2000; w.run('a', true); assert.equal(w.ms(), 5000, 'carried on, not begun again');
   at += 6000; w.run('a'); const x = TL.stopwatch(s, 'clock', o); x.run('a'); assert.equal(x.ms(), 11000, 'kept while it runs, should the page close without a word'); x.run('b'); assert.equal(x.ms(), 2000);
+  // another device went on with the same game while it stood open here: its longer time is kept, and counted on from
+  s.setJSON('clock', [['b', 50000]]); at += 6000; x.run('b'); assert.equal(x.ms(), 50000); at += 1000; assert.equal(x.ms(), 51000); x.hold(true); assert.equal(s.json('clock')[0][1], 51000); x.hold(false);
   x.run('c', true); x.run('d', true); assert.equal(s.json('clock').length, 2, 'the oldest go'); assert.equal(TL.clockText(545900) + ' ' + TL.clockText(4360000) + ' ' + TL.clockText(0), '9:05 1:12:40 0:00');
 });
 

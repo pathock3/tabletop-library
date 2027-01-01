@@ -134,7 +134,7 @@ const ThriftShopTable = (() => {
   }
   // the Changing Room Key: every look is out, so its totals are too (but for what the mess still hides)
   const seen = (g, i) => E.impressionTotals(g.players[i].board, Object.assign(E.ctxOf(g, g.players[i]), g.phase === 'swap' ? { near: E.neighbors(g.n, i).map(j => g.players[j].board) } : {}));
-  const others = (t, g) => t.row(g.players.map((q, i) => (i === t.me ? null : t.col([t.text(q.name, 'n'), t.art('figure', [q.board], 'fig'), t.grid(D.impressions.map(im => t.text(im.icon + seen(g, i).totals[im.id], { look: 'ichip', style: { '--c': im.color } })), 'tot')], 'other'))), 'others');
+  const others = (t, g) => t.row(g.players.map((q, i) => (i === t.me ? null : t.col([t.text(q.name, 'n'), t.art('figure', [q.board], 'fig'), t.grid(D.impressions.map(im => t.text(im.icon + seen(g, i).totals[im.id], { look: 'ichip', style: { '--c': im.color } })), 'tot')], Object.assign({ look: 'other' }, t.opponent(i) ? { open: 'rival', arg: i } : {})))), 'others');
   function totals(t, g, p) {
     const { totals: T, effects } = seen(g, t.me), words = m => (typeof m === 'string' ? m : m.sum ? m.sum.join(' + ') : m.diff ? m.diff.join(' − ') : 'lower of ' + m.min.join(' & '));
     return t.col([
@@ -186,7 +186,7 @@ const ThriftShopTable = (() => {
   // a shopper in a random goofy outfit, five cards in a fan, and the mess on the table
   const some = type => { const l = CARDS.map((_, i) => i).filter(i => CARDS[i].type === type); return l[Math.floor(Math.random() * l.length)]; };
   const dressed = () => ({ board: { Head: some('Head'), Top: some('Top'), Bottom: some('Bottom'), Accessory: some('Accessory') }, fan: ['Head', 'Accessory', 'Top', 'Bottom', 'Accessory'].map(some) });
-  const start = t => { const o = settings(t); return { players: [{ kind: 'human', name: 'You' }].concat(Array.from({ length: o.bots }, (_, k) => ({ kind: 'bot', name: D.names[k % D.names.length] }))), options: { settings: o } }; };
+  const start = t => { const o = settings(t); return { players: [{ kind: 'human', name: 'You' }].concat(Array.from({ length: o.bots }, (_, k) => ({ kind: 'bot', level: o.botSpeed, name: D.names[k % D.names.length] }))), options: { settings: o } }; };
   function front(t) {
     if (t.v.screen) return own(t);
     const L = t.v.look = t.v.look || dressed(), saved = t.savedGame(), go = saved && !saved.over;
@@ -290,7 +290,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
   const rows = () => [
     { heading: 'The next game' },
     ...Object.keys(LABELS).map(k => row(k, LABELS[k], { number: { min: D.limits[k][0], max: D.limits[k][1], step: D.steps[k] } })),
-    row('botSpeed', 'Computer shoppers’ level', { note: 'Harder ones grab faster and read the Invites better', choices: Object.keys(D.botSpeeds).map(k => [k, D.botSpeeds[k].label]) }),
+    row('botSpeed', 'Computer shoppers’ level', { note: 'Harder ones grab faster and read the Invites better', choices: E.Rivals.levels.map(l => [l.id, l.name]) }),
     row('typeBacks', 'Colour-coded card backs', { note: 'Each back in the mess shows its type: Head, Top, Bottom or Accessory', toggle: true }),
     { id: 'defaults', label: 'Back to the usual numbers', done: 'Back to the usual numbers ✓', run: () => put(Object.assign({}, D.settings, { debug: now().debug })) },
     { heading: 'Everything else' },

@@ -10,6 +10,8 @@ const BlockRules = (() => {
   function colours(list = []) { const out = []; for (let i = 0; i < D.players[1]; i++) { const c = Array.isArray(list) ? list[i] : -1; out.push(D.colours[c] && !out.includes(c) ? c : D.colours.findIndex((_, k) => !out.includes(k) && !(Array.isArray(list) && list.indexOf(k) > i))); } return out; }
   // the colours of a campaign game: yours, and the opponent's own, or the next free one when you have that
   const against = (L, o) => { const mine = clean(o).colours[0]; return [mine, mine === L.colour ? (L.colour + 1) % D.colours.length : L.colour]; };
+  // the face of each seat: a monster of the campaign (an entry of D.campaign, or nothing) its own; anybody else the first one nobody has, so no two look alike
+  function faces(list) { const out = list.map(L => (L ? L.face : -1)); return out.map((f, i) => { if (f < 0) { f = [i, 0, 1, 2, 3].find(k => !out.includes(k)); out[i] = f; } return f; }); }
   // the board of a game: its grid (engine/modules/grid.js), without the middle of a hex board
   function grid(cfg, n) {
     const side = D.boards[cfg.board].side[n][cfg.size], k = cfg.board + side;
@@ -41,6 +43,7 @@ const BlockRules = (() => {
     const camp = D.campaign.findIndex(l => l.id === o.level), L = D.campaign[camp];
     const s = { rng: o.seed, seats: n, cfg: clean(L ? { board: L.board, size: L.size, colours: against(L, o.options) } : o.options), people: people.length ? people : [...Array(n).keys()], game: 0, won: Array(n).fill(0) };
     if (L) { s.camp = camp; s.cfg.faces = [0, L.face]; }          // (each opponent has a face of its own)
+    else { const list = (o.players || []).map(p => (p.kind === 'bot' ? D.campaign.find(l => l.name === p.name) : null)); if (list.some(Boolean)) s.cfg.faces = faces(list); }
     deal(s, TL.random(s).int(0, n - 1)); return s;
   }
   function finish(s) {
@@ -61,5 +64,5 @@ const BlockRules = (() => {
   const next = s => { if (s.phase !== 'scored') return 'not now'; deal(s, (s.first + 1) % s.seats); };          // (whoever goes first changes from game to game)
   const open = s => gridOf(s).cells().filter(c => s.on[c] === undefined);
   const winners = s => (s.cfg.wins === 1 ? s.places.filter(x => x.place === 1).map(x => x.seat) : [s.won.findIndex(w => w >= s.cfg.wins)]);
-  return { clean, colours, against, grid, gridOf, pieces, quota, areas, sizes, compare, places, decided, setup, place, next, open, winners };
+  return { clean, colours, faces, against, grid, gridOf, pieces, quota, areas, sizes, compare, places, decided, setup, place, next, open, winners };
 })();

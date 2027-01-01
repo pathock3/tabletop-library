@@ -4,7 +4,9 @@ Who a person plays against when it is the computer: five levels with the same na
 
 Code: `engine/modules/rivals.js` (`TL.rivals`, no page) and `engine/scene-rivals.js` (what is on the screen). Their top comments list every call. The campaign's progress is `TL.campaign`'s, as before (`spec/table.md`). The example is `games/one-more`.
 
-**On it now:** One More…. The others keep Easy, Medium and Hard, or their own, until each is moved; nothing changes for them.
+**On it now**, with five levels: One More…, Torn Treasure, Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, Zombie Force 2, Mountaineering. With three: OMG Babies!, Thrift Shop, Kingslayer, Stackjack, Dig Dig BOOM!, Mini Roll & Writes. The others keep their own until each is moved; nothing changes for them.
+
+**A game with three levels and no campaign** gives `levels: 3` and `dials` for `casual`, `skilled` and `master`, and no `campaign`; its choice of a level is `Rivals.levels.map(l => [l.id, l.name])`. A computer player's place at the table opens the card about them: `t.opponent(i) ? { open: 'rival', arg: i } : {}` on the part that shows their name. Where each level has a way of playing of its own, the dials are empty and the chooser goes by `Rivals.level(id)`.
 
 ## The five levels
 
@@ -26,8 +28,9 @@ const Rivals = TL.rivals.make({ campaign: D.campaign, dials: D.dials, styles: D.
 
 - **Dials** are the game's own numbers for how well its one best player plays (how much it remembers, how far ahead it looks, how often it judges right), in `data.js`. A level takes them from `dials[id]`, or from the `ai` of the rival at that level, so a campaign that has `ai` in each entry needs no `dials`. The top level is the best player as it is.
 - **`defineGame`**: `...Rivals.game` and `bots: Rivals.bots((view, dials, moves, random) => move)`. `botWait` asks for the same numbers: `Rivals.dials(level, s)`.
-- **`setup`**: `Rivals.setup(s, o)` writes `s.camp` (a campaign game) or `s.style`. The chooser reads only `dials`, never the level's id.
+- **`setup`**: `Rivals.setup(s, o)` writes `s.camp` (a campaign game) or `s.style`. The chooser reads only `dials`, never the level's id. Where everybody acts at once it needs its own seat, too, the last thing it is given: `(view, dials, moves, random, ctx, seat)`.
 - **A level can be another game, not only another opponent**: its entry in the campaign holds whatever differs (a board, a size, a rule), and `setup` reads it from `Rivals.rival(s)`, as Blockzilla's boards and Flip Wizard's grids do from their lists.
+- **Several rivals at once**: an entry of the campaign names them in `who`; `people` gives each a line of their own for the card, and `Rivals.names(level, n)` who sits at a custom table of that level. Give such a game `dials` for its custom games as well as each entry's own `ai`: four weak rivals are as hard to beat as one good one.
 - **Styles** are for a game where going wrong in different ways can be felt and hardly changes how hard the level is. Leave them out otherwise: then nothing about styles shows.
 
 ## On the screen (`engine/scene-rivals.js`)
@@ -42,6 +45,27 @@ const Rivals = TL.rivals.make({ campaign: D.campaign, dials: D.dials, styles: D.
 | `t.rivalPick({ look, confirm, start })` | the Custom game page's choice: styles (Random first) and every rival, all open, one touch to start |
 
 Put the picture where a touch does nothing yet: in One More… a touch on a pile can bank, so it stands across from the pile.
+
+## What makes a rival somebody
+
+Six things a game gets by filling in data; each one left out simply is not there. Patrick, January 1, 2027: "build all of it", and "if I don't like it, I'll just ask you to remove it from specific games."
+
+| What | Comes from | To take it away |
+|---|---|---|
+| **What they say**: a bubble beside their picture when they score, lose a lot, when you score, and at the end | `says: { score, lose, yours, win, beaten, open }` of a rival, each a line or several (used in turn, 60 letters at most), and `points` or `moment` | leave the line out |
+| **Mood**: happy, smug or worried, by how far ahead they are | `points` with `goal`, or `standing`. A small face in the corner of the picture; with `moods: true` in the table's `rivals` the game's drawing shows it (`who.mood`, `TL.scene.rivals.expression`) | leave `points` and `standing` out |
+| **Bars** on the card: how they play | `skills: [{ name, of: dials => 0 … 1 }]`, in words a player would use, from the numbers they really play by | `bars: false` |
+| **Your record** on the card: won, lost, in a row, your best | by itself, in a game of one person against the computer; `points` for the best score (`lower: true` when few is good) | |
+| **A word from the next one**, on the Next button once they can be played | `says.open`; `t.onward` writes it, a game with its own button writes it itself | leave the line out |
+| **A story** before and after a level | `story: { before, after, art }` of a rival, as in any campaign (`engine/shell.js`) | |
+
+**The Rivals page** in the library's menu (`engine/offline/rivals-shelf.js`) has everybody from every game with a campaign of rivals: picture, line, level, bars and your record, and a dark shape for who is still locked. It fills itself: `tools/rivals.js` asks the games as the library is built, and shows what it found when it is run. A picture has to be one drawing that needs nothing else from the game's page, or a `face`; otherwise the page shows the first letter.
+
+- **Nothing may give away what is hidden.** `points`, `moment`, `standing` get the view of the person at the screen, never the state. In One More… nothing shows the mood a computer's turn is in.
+- **Nothing slows play or covers the table.** A bubble never waits, takes no touch, and lies where there are no words, pieces or buttons; where there is no such place near them it is not said (on a small phone that is often so at a full table). It waits until the pieces lie still. `clear: [looks]` in the table's `rivals` names places it keeps off because words come there later. `big` is the smallest change worth a word.
+- A record is kept as `rival:<id>`, one entry each, so two devices never undo each other's; Settings → Reset game data has it as a part of its own. A game counts once, also after Undo or a reload.
+- Several rivals at one table: `people: { Xena: { what, says } }` gives each a voice; the entry's own `says.open` speaks for all of them, and the record is the entry's in a campaign game.
+- New lines are Claude's drafts in each one's voice. Torn Treasure's first two each are older and are not reworded.
 
 ## Is the climb right?
 
@@ -62,7 +86,8 @@ Put the picture where a touch does nothing yet: in One More… a touch on a pile
 - A gold for beating Hard keeps its id and goes on counting: `beatHard` knows `master`. Its words must not name the level.
 - `help` is put together when the game loads: write it with `TL.rivals.name`, not with a name.
 - `viewFor` must let `camp` and `style` through, or the table cannot say who it is.
-- A game with more computer players than one has a picture at each seat; `t.opponent(seat)` takes the seat's own name.
+- A game with more computer players than one has a picture at each seat; `t.opponent(seat)` takes the seat's own name, and the line on the card is that of the rival with that name, if there is one.
+- A game that runs by the clock: `sheets.rival` of its own, with `stops: true` (Flip Wizard).
 - A rematch goes by who sat where, by name: with rivals' names, another rival is another opponent.
 - Class names: `.t-face` is a side of a card. The picture is `.t-who`.
-- A game with its computer players inside its own rules (`tests/balance.js`) has no `--climb` until they are the engine's `bots`.
+- A game with its computer players inside its own rules (`tests/balance.js`) measures with `--climb` too: `play` gets `beginner` as the level of the first seat, and `Rivals.dials('beginner')` answers.

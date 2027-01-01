@@ -41,9 +41,9 @@ const Bots = (() => {
     if (ab.kind === 'outdo') { const v = E.printed(board, ab.slot, x); return v > 0 ? ab.n * atMost(v - 1) : 0; }
     return E.bare(board) ? ab.n * (1 - WORN.bare) ** k : 0;
   };
-  // How strong a shopper is goes with its speed (Settings: Easy, Medium, Hard): an easy one wants as much as it can get of what its invite names, even where the most earns nothing;
+  // How strong a shopper is goes with its speed (the levels in Settings): a casual one wants as much as it can get of what its invite names, even where the most earns nothing;
   // a medium one knows what its invite pays, and gives the other invite half a thought; a hard one weighs both the same.
-  const OTHER = { normal: .5, fast: 1 }, levelOf = (s, seat) => s.players[seat].level || s.cfg.botSpeed;
+  const other = level => E.Rivals.dials(level).other, levelOf = (s, seat) => s.players[seat].level || s.cfg.botSpeed;
   // What another shopper's outfit usually comes to on one trait, two added or one minus another ([average, spread], by how much the round's two invites ask for it). Measured over many games, like WORN: nobody is looked at.
   const USUAL = { one: { '-1': [3.4, 7.7], 0: [5.9, 6.5], 1: [11, 4.4] }, sum: { '-1': [7.8, 9.4], 0: [9.5, 7.9], 1: [13.3, 4.5] }, diff: { '-1': [0, 11.7], 0: [5.8, 11.2], 1: [12.9, 5.5] } };
   // the Likes a set of totals should earn from one invite in a game for n
@@ -62,7 +62,7 @@ const Bots = (() => {
     return likes;
   }
   // how a shopper judges an outfit's totals while it aims for one of the invites
-  const judge = (target, names, n, level) => (OTHER[level] ? t => names.reduce((a, nm) => a + (nm === target ? 1 : OTHER[level]) * hopes(nm, names, t, n), 0) : t => E.metricValue(firstMetric(target), t));
+  const judge = (target, names, n, level) => (other(level) ? t => names.reduce((a, nm) => a + (nm === target ? 1 : other(level)) * hopes(nm, names, t, n), 0) : t => E.metricValue(firstMetric(target), t));
   const pickCombos = board => { let combos = [{}]; for (const k of E.ACCSLOTS) if (board[k] != null && abOf(board[k]) && abOf(board[k]).pick) { const ch = pickChoices(abOf(board[k])); combos = combos.flatMap(cb => ch.map(c => Object.assign({}, cb, { [k]: c }))); } return combos; };
   // The best a board can do, as `worth` judges its totals, with the picks that give it.
   function bestPicks(board, worth, names, n, near) {
@@ -127,7 +127,7 @@ const Bots = (() => {
   function swap(s, seat) {
     const p = s.players[seat], names = E.inviteNames(s), level = levelOf(s, seat), hoped = judge(names[targetInvite(s, seat)], names, s.n, level), boards = s.players.map(q => q.board), near = E.neighbors(s.n, seat).map(j => boards[j]);
     const rest = s.players.map((q, i) => (i === seat ? null : E.impressionTotals(q.board, Object.assign(E.ctxOf(s, q), { near: E.neighbors(s.n, i).map(j => boards[j]) })).totals)), penny = s.players.map(q => E.hasPenny(q.board));
-    const worth = OTHER[level] ? mine => { const all = rest.map(x => x || mine); return names.reduce((a, nm) => a + E.scoreInvite(nm, all, penny).likes[seat], 0) + hoped(mine) / 100; } : hoped;
+    const worth = other(level) ? mine => { const all = rest.map(x => x || mine); return names.reduce((a, nm) => a + E.scoreInvite(nm, all, penny).likes[seat], 0) + hoped(mine) / 100; } : hoped;
     let best = { score: bestPicks(p.board, worth, names, s.n, near).score, a: null };
     for (const k of E.ALLSLOTS) {
       if (p.board[k] == null) continue;
@@ -142,7 +142,7 @@ const Bots = (() => {
     E.apply(s, { type: 'keepSwap', seat });
   }
   const swapAll = s => { for (const i of s.swapSeats.slice()) if (s.phase === 'swap' && !s.players[i].human && !s.swapped.includes(i)) swap(s, i); };
-  const delaySecs = (cfg, r) => { const sp = D.botSpeeds[cfg.botSpeed] || D.botSpeeds.normal; return sp.min + r * (sp.max - sp.min); };
+  const delaySecs = (cfg, r) => { const sp = E.Rivals.dials(cfg.botSpeed); return sp.min + r * (sp.max - sp.min); };
   // A whole game played by bots (tests and later simulations): each bot acts a fixed number of times per round.
   function playGame(s, actionsPerRound) {
     const per = actionsPerRound || Math.round(s.cfg.thriftSecs / 2.5);
