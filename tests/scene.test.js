@@ -356,6 +356,19 @@ test('table layouts: a card that turns over on its way in (enter.back) has two s
     go([e], [e]); assert.equal(R.querySelectorAll('.t-otherside').length, 1); runs[1].onfinish(); assert.ok(!R.querySelector('.t-otherside'), 'gone when it lies face up');
   } finally { p.close(); }
 });
+test('table layouts: a picture that moves (t.sprite) runs on in other colours when only its strip changes, and starts over when `start` does', { skip }, async () => {
+  const p = await page('pokemon-roll', {});
+  try {
+    const R = p.d.createElement('div'), e = p.d.createElement('span'), img = p.d.createElement('img'), runs = [], M = new Map(), loads = []; R.appendChild(e); e.appendChild(img); p.d.body.appendChild(R); e.dataset.drawn = '0';
+    for (const k of ['offsetWidth', 'offsetHeight']) Object.defineProperty(img, k, { value: 80 });
+    p.w.Element.prototype.animate = function (k, o) { const a = { e: this, k, o }; runs.push(a); return a; }; p.w.HTMLImageElement.prototype.decode = () => new Promise(r => loads.push(r));
+    const go = o => p.w.TL.scene.drawn.run(R, [e], [{ n: Object.assign({ is: 'sprite', strip: 'a.png', size: 40, frames: 3, box: [0, 0, 40, 40], play: [[0, 100], [1, 100], [2, 100]], start: 'x' }, o) }], new Set([e]), M, { at: () => null, still: false, speed: 1, draw: x => x }), i = () => e.querySelector('i'), shows = () => i().style.backgroundImage.match(/[a-z]\.png/g).join();
+    go(); const film = i(); assert.equal(shows(), 'a.png'); go(); assert.equal(runs.length, 1, 'drawn again: nothing happens');
+    go({ strip: 'b.png' }); assert.equal(i(), film); assert.equal(runs.length, 1, 'the same film runs on'); assert.equal(shows(), 'b.png,a.png', 'the old picture stays behind the new one until that is there'); assert.equal(img.style.visibility, 'hidden');
+    go({ strip: 'a.png' }); loads[0](); await later(5); assert.equal(shows(), 'a.png,b.png', 'switched back before it was there: the late one changes nothing'); loads[1](); await later(5); assert.equal(shows(), 'a.png');
+    go({ strip: 'b.png', start: 'y' }); assert.notEqual(i(), film); assert.equal(runs.length, 2, 'another start: from the beginning');
+  } finally { p.close(); }
+});
 test('table layouts: a picture above the table (the camera\'s copy, a film\'s actor, a dragged piece) is never taken for a part of the table', { skip }, async () => {
   const p = await page('pokemon-roll', {}), $ = q => p.d.querySelector(q);
   try {
