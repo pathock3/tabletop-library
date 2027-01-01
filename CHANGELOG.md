@@ -1,5 +1,6 @@
 # Changelog
 
+- **Pokémon Roll! (Patrick, Jan 1):** Lance's legendary no longer gets a page of its own. The victory page that shows where his Pokémon went lights it up: "Legendary!"
 - **Pokémon Roll! (Patrick, Jan 1), a rule change:** Blue and Red have six Pokémon, not seven. In a saved game, the seventh goes home to the wild.
 - **Pokémon Roll! (Patrick, Jan 1):** separate records for Easy, Normal and Hard, for both turns and time. A game counts for the lowest level it has been on.
 - **Pokémon Roll! (Patrick, Jan 1):** on Hard, a trainer with two equally good spots picks either one. It always took the left one.

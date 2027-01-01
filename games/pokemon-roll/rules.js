@@ -246,6 +246,7 @@ const Engine = (() => {
       if (n.kind !== 'boss' || inGame(s, n) || !(s.bosses[n.id] || (s.held || {})[n.id])) continue;
       const ids = (s.held || {})[n.id] || []; delete s.bosses[n.id]; if (s.held) delete s.held[n.id]; if (s.legFor) delete s.legFor[n.id]; ids.forEach(free);
     }
+    if (s.notes) s.notes = s.notes.filter(n => !/^freed:/.test(n));          // (Lance's legendary had a page of its own; the victory page says it now)
     const f = s.final, T = D.trainers[f], team = s.bosses[f] || [], held = (s.held || {})[f] || [];
     while (T && team.length > T.n && !(s.done || {})[f] && !(s.battle && s.battle.node === f)) {
       const meets = l => T.quotas.every(q => l.filter(c => (q.el ? lc(CARDS[c.id].type) === lc(q.el) : CARDS[c.id].tags.some(x => q.tags.includes(x)))).length >= q.n), may = team.slice(0, -1).filter(c => meets(team.filter(x => x !== c)));
@@ -1378,7 +1379,7 @@ const Engine = (() => {
     } else if (win) {
       const most = wildMax(s); s.done[nd.id] = true; s.bossTurns[nd.id] = s.turn; if (wildMax(s) > most) s.res.wildMax = wildMax(s);          // the victory screen says how many wild Pokémon you may face now
       if (nd.kind === 'boss') { s.res.cleared = s.bosses[nd.id]; s.res.wild = (wildBack || []).map(id => ({ id, sh: s.sh[id] ? 1 : 0 })); }          // the team goes back into the wild: the result screen says so
-      if (nd.id === 'E4') { const free = (wildBack || []).find(id => CARDS[id].legend); if (free) s.notes.push('freed:' + free); s.notes.push('rivals'); if (!s.legendSeen) s.legendDue = true; }          // Blue and Red turn up; a legendary is promised if none has shown yet
+      if (nd.id === 'E4') { s.notes.push('rivals'); if (!s.legendSeen) s.legendDue = true; }          // Blue and Red turn up; a legendary is promised if none has shown yet
       if (nd.final) { s.phase = 'won'; }
       const nl = Math.min(R.maxLevel, (nd.lvl || 1) + 1);
       if (!nd.finale) if (nl > s.lv) { s.lv = nl; const st = s.coll.find(c => c.starter), sd = starterOf(s.starter); st.id = s.evolved && sd.evolve[nl] ? sd.evolve[nl] : sd.levels[nl - 1]; s.res.levelUp = nl; if (sd.evolve && sd.evolve[nl] && !s.evolved && !s.evoAsked) { s.evoAsked = true; s.res.evolve = nl; } }

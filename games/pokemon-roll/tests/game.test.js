@@ -660,11 +660,13 @@ test('a frozen die is ice, on its card and among your dice, and a touch on it sa
   } finally { p.close(); }
 });
 
-test('after Lance: a page says his legendary is free and where, and then the last opponent makes an entrance', { skip }, async () => {
-  const E = L.Engine, s = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'charmander' } }), leg = Object.values(E.CARDS).find(c => c.legend); s.g.phase = 'map'; s.g.notes = ['freed:' + leg.id, 'rivals'];
-  const p = await onPage(0, s), body = () => p.d.body.textContent; try {
-    assert.ok(await until(() => body().includes(`Lance set ${leg.name} free!`)), 'the legendary'); assert.ok(body().includes(D.locations.find(l => l.id === leg.loc).name));
-    tap(p, button(p, /Good to know/)); assert.ok(await until(() => p.d.querySelector('.debut')), 'then the entrance'); for (let k = 0; k < 3; k++) { const d = p.d.querySelector('.debut'); if (d) tap(p, d); await later(60); } assert.ok(p.d.querySelector('.debut'), 'it ends with its button only'); assert.deepEqual(p.errors, []);
+test('after Lance: the victory page lights up his legendary among the others, and then the last opponent makes an entrance', { skip }, async () => {
+  const E = L.Engine, s = TL.newGame(G, { seed: 7, options: { ai: 'normal', starter: 'charmander' } }), leg = Object.values(E.CARDS).find(c => c.legend), two = Object.values(E.CARDS).filter(c => c.loc && !c.legend && c.loc !== leg.loc).slice(0, 2);
+  Object.assign(s.g, { phase: 'result', notes: ['freed:' + leg.id, 'rivals'], res: { win: true, node: 'E4', kind: 'boss', wild: [...two, leg].map(c => ({ id: c.id, sh: 0 })), cleared: [], team: [] } }); s.g.done.E4 = true; s.g.bossTurns.E4 = 9;          // (a game saved when it still had a page of its own)
+  const p = await onPage(0, G.decode(JSON.parse(JSON.stringify(G.encode ? G.encode(s) : s)))), body = () => p.d.body.textContent; try {
+    assert.ok(await until(() => p.d.querySelector('.homeleg')), 'the legendary'); assert.ok(p.d.querySelector('.homeleg').textContent.includes(leg.name)); const first = p.d.querySelector('.homeat'); assert.ok(first.classList.contains('leg')); assert.ok(first.textContent.includes(D.locations.find(l => l.id === leg.loc).name)); assert.match(first.textContent, /Legendary!/); assert.equal(p.d.querySelectorAll('.homem.leg').length, 1); assert.equal(p.d.querySelectorAll('.homem').length, 3);
+    tap(p, button(p, /^Continue/)); assert.ok(!/set .* free!/.test(body()), 'no page of its own');
+    assert.ok(await until(() => p.d.querySelector('.debut')), 'then the entrance'); for (let k = 0; k < 3; k++) { const d = p.d.querySelector('.debut'); if (d) tap(p, d); await later(60); } assert.ok(p.d.querySelector('.debut'), 'it ends with its button only'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 
