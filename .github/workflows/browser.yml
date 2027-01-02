@@ -24,7 +24,7 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.66.1
       - run: npx playwright install --with-deps webkit
       - run: node tools/build.js _site
-      - run: node tools/browser-check.js _site shots
+      - run: node tools/f.js _site shots webkit
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pictures, path: shots, retention-days: 14 }
