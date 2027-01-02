@@ -685,6 +685,7 @@
         versus: OWN && OWN.versus ? { names: !!OWN.versus.names, now: !!OWN.versus.now, start: startVersus } : !ownFront && G.seats.max > 1 ? { now: true, start: startVersus } : undefined,
       });
     }
+    if (G.rivals && !visiting()) G.rivals.recall(store);
     if (!backToTable()) toStart();
     TL.store.onFull(() => shell.ask({ title: 'No room left for saves', text: 'This browser gives the library about 5 MB, and it is full. You can play on, but what you do from now on is not saved. What was saved before is still there. To make room, delete saves or a profile you don\u2019t need any more.', no: 'OK', only: true }));
     try { if (root.sessionStorage.getItem('tl2-reset-done') === G.id) { root.sessionStorage.removeItem('tl2-reset-done'); shell.toast('Done. The game data was reset.'); } } catch (e) { /* no session storage */ }

@@ -13,6 +13,7 @@
    picture, no name, right beside it with its tail on it, growing out of it, and it goes where the face goes. It takes the side, width and size of
    letters that cover least: buttons and the looks in clear count most, then pieces and drawings, then words. No face on the screen (gone, or under a
    pop-up): the bubble with the small picture, as above.
+   during: () => is it still the time for it: once that is not true, it goes (the next game has begun).
    It is read out to screen readers once. Reduced motion: it simply shows and goes. Any game's look can use it.
    ===================================================================== */
 (function (root) {
@@ -52,7 +53,7 @@
     where.appendChild(el);
     if (o.clear && !find(where, el, o.clear, pic && pic.getBoundingClientRect()) && o.must === false) { el.remove(); return null; }
     const ms = o.ms || 2600, win = doc.defaultView || root;
-    win.setTimeout(() => { el.classList.add('out'); win.setTimeout(() => el.remove(), 480); }, ms);
+    const end = Date.now() + ms; (function keep() { if (!el.isConnected) return; if (Date.now() < end && (!o.during || o.during())) { win.setTimeout(keep, Math.min(120, Math.max(5, end - Date.now()))); return; } el.classList.add('out'); win.setTimeout(() => el.remove(), 480); })();
     return el;
   }
   // a face that is on the screen and not under something else
@@ -89,7 +90,7 @@
     // it stays with the face (a table that is drawn again may have moved it), and goes when the face goes
     const end = Date.now() + (o.ms || 2600), gone = () => { el.classList.add('out'); win.setTimeout(() => el.remove(), 280); };
     (function keep() {
-      if (!el.isConnected) return; const now = seen(o.from()); if (!now || Date.now() >= end) return gone();
+      if (!el.isConnected) return; const now = seen(o.from()); if (!now || Date.now() >= end || (o.during && !o.during())) return gone();
       const q = now.getBoundingClientRect(), A = where.getBoundingClientRect(), dx = (q.left + q.right) / 2 - A.left - cx, dy = (q.top + q.bottom) / 2 - A.top - cy; if (Math.hypot(dx, dy) > 60) return gone();          // (the table has another shape now)
       el.style.translate = Math.hypot(dx, dy) > 1 ? `${dx}px ${dy}px` : ''; win.setTimeout(keep, Math.min(90, Math.max(10, end - Date.now())));
     })();

@@ -61,6 +61,19 @@ test('rivals: your record against each: wins, losses, ties, how many in a row an
   assert.deepEqual(plain(Low.record(store, 'b')), { won: 2, lost: 0, tied: 0, run: 2, best: 20 }, 'two of them at one table are one rival; a game somebody else won is no loss to them'); assert.deepEqual(plain(Low.record(store, 'c')), { won: 2, lost: 1, tied: 0, run: 0, best: 20 });
 });
 
+test('rivals: until the first win, the best of the games not won (best.until), a game lost before it was kept included', () => {
+  const m = {}, store = { json: k => (k in m ? JSON.parse(m[k]) : null), setJSON: (k, v) => { m[k] = JSON.stringify(v); } }, name = made({}).list[0].name;
+  const Q = made({ points: (v, i) => v.p[i], best: { as: 'least', lower: true, wins: true, name: 'best win', say: '20 to #', of: (v, seat) => v.p[1 - seat], until: { as: 'most', name: 'best try', say: '# of 20 gems', of: (v, seat) => v.p[seat], last: (r, seat) => r.scores[seat] } } });
+  const end = (game, W, p) => Q.keep(store, { camp: 0 }, { game, bots: { 1: 'casual' }, seat: 0, winners: W, view: { p } }), at = () => plain(Q.high(store, 'a')), said = () => { const h = Q.high(store, 'a'); return Q.kind(h).name + ': ' + Q.kind(h).say(h.best); };
+  m.last = JSON.stringify({ who: 'human:You|bot:' + name, previous: { winner: 1, winners: [1], scores: [18, 20] } });
+  Q.recall(store); assert.equal(at(), null, 'never met, or reset'); m['rival:a'] = '{"won":0,"lost":1,"tied":0,"run":0,"game":"x","was":{"won":0,"lost":0,"tied":0,"run":0}}';
+  Q.recall(store); assert.equal(said(), 'best try: 18 of 20 gems'); assert.deepEqual(at(), { best: 18, before: null, fresh: false, until: true });
+  end(1, [1], [12, 20]); assert.equal(at().best, 18); end(2, [1], [19, 20]); assert.deepEqual(at(), { best: 19, before: 18, fresh: true, until: true }); assert.equal(Q.record(store, 'a').best, 19);
+  end(2, [0], [20, 19]); assert.equal(said(), 'best win: 20 to 19', 'Undo, and won after all'); assert.deepEqual(at(), { best: 19, before: null, fresh: false }); assert.equal(JSON.parse(m['rival:a']).most, 18, 'that game was no loss');
+  end(3, [1], [19, 20]); assert.equal(said(), 'best win: 20 to 19', 'a win stays ahead of any loss'); m.last = JSON.stringify({ who: 'human:You|bot:' + name, previous: { winner: 0, winners: [0], scores: [20, 3] } }); Q.recall(store); assert.equal(JSON.parse(m['rival:a']).most, 19);
+  Q.keep(store, { camp: 1 }, { game: 4, bots: { 1: 'capable' }, seat: 0, winners: [1], view: { p: [7, 20] } }); assert.equal(Q.high(store, 'b').best, 7, 'each rival has their own'); assert.equal(at().best, 19);
+});
+
 test('rivals: a best score of another kind (best): the fewest your rival had when you won, and only then', () => {
   const m = {}, store = { json: k => (k in m ? JSON.parse(m[k]) : null), setJSON: (k, v) => { m[k] = JSON.stringify(v); } }, Q = made({ points: (v, i) => v.p[i], best: { as: 'least', lower: true, wins: true, name: 'best win', say: '20 to #', of: (v, seat) => (v.race ? v.p[1 - seat] : null) } });
   const end = (game, W, p, race = true) => Q.keep(store, { camp: 0 }, { game, bots: { 1: 'casual' }, seat: 0, winners: W, view: { p, race } }), at = () => plain(Q.high(store, 'a')); m['rival:a'] = '{"won":3,"lost":1,"tied":0,"run":2,"best":24}'; assert.equal(at(), null, 'the old kind is not read as the new one');

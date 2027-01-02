@@ -157,7 +157,7 @@ const OneMoreTheme = String.raw`
 .place .pn { font-weight: 700; color: var(--c); font-size: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .place .ps { font-size: 54px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 0 22px var(--c); font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
 @media (max-height: 520px) { .panel.over { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; padding: 12px 18px; } .panel.over > * { flex: 1 1 100%; margin: 0; } .panel.over > .bigbtn { flex: 1 1 30%; min-height: 50px; padding: 8px 12px; } .over .place { padding: 6px 10px; gap: 0; } .over .place .crown { position: absolute; left: 16px; top: 50%; margin-top: -12px; } .over .high { font-size: 16px; } }
-.place .crown { font-size: 22px; height: 24px; line-height: 24px; }
+.place .crown { font-size: 22px; height: 24px; line-height: 24px; } .place .there { position: absolute; right: 8px; top: 8px; --face: 50px; } @media (max-width: 480px), (max-height: 520px) { .place .there { right: 2px; top: 2px; --face: 36px; } }
 .place .pl { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: 1px; }
 .next { color: var(--dim); font-size: 14px; margin: 12px 0 0; }
 .over .high { color: #ffd45e; font-size: 17px; font-weight: 700; line-height: 1.35; margin: 12px 0 0; }
