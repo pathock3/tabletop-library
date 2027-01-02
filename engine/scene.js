@@ -472,7 +472,7 @@ ${TL.menuButton.css('.t-root .t-back.t-corner')}          /* (every ‹ button: 
     // the pages of a main menu that has a campaign of opponents (TL.campaign.ladder): vars { page: 'home' }, 'campaign' and 'custom'
     const AGAIN = 'Tap again for a new game', kept = () => { const k = t.savedGame(); return k && !k.over ? k : null; };
     t.variant = id => !!(TL.settings.options(game, store) || {})[id];          // (is a variant of the game switched on for the next game? game.variants)
-    t.again = () => (kept() ? AGAIN : undefined);
+    t.again = () => (kept() && !(o.front && o.front.counts && o.front.counts()) ? AGAIN : undefined);          // (where leaving that game is a loss, a question asks instead: start, below)
     t.openers = x => { const k = kept(), look = x.look || 'big', gold = x.gold || 'go', L = k && k.state && ((game.campaign || {}).levels || [])[k.state.camp]; return [
       k ? t.button('Continue', { look: look + ' ' + gold, size: 'main', do: 'continue', note: L ? `Against ${TL.campaign.said(L.name)}` : x.own || 'Your custom game' }) : null,
       t.button('', { look: look + ' t-camp' + (k ? '' : ' ' + gold), size: k ? 'std' : 'main', set: { page: 'campaign' }, label: 'Campaign', kids: [t.text('Campaign'), t.pips()] }),
@@ -895,7 +895,9 @@ ${TL.menuButton.css('.t-root .t-back.t-corner')}          /* (every ‹ button: 
       h.held.stop(); redraw();
     }
     const setPath = (args, path, v) => { const out = JSON.parse(JSON.stringify(args || {})), ks = path.split('.'); let x = out; for (const k of ks.slice(0, -1)) x = x[k] = Object.assign({}, x[k]); x[ks[ks.length - 1]] = v; return out; };
-    function start(g) { if (o.front && S.motion) arriving = TL.motion.snap(R, '[data-piece]'); const a = Object.assign({ action: 'new' }, typeof g === 'function' ? g(t) : g); if (o.front) { o.resolve(a); return; } if (ending) { const e = ending; ending = null; e.resolve(a); return; } if (o.onAgain) o.onAgain(a); }
+    // another game in the place of one that isn't finished: where that is a loss (rivals with `forfeit`), the player is asked first
+    function start(g) { if (o.front && o.front.counts && o.front.counts()) { o.front.leaving().then(yes => { if (!R.isConnected) return; if (yes) begin(g); else redraw(); }); return; } begin(g); }
+    function begin(g) { if (o.front && S.motion) arriving = TL.motion.snap(R, '[data-piece]'); const a = Object.assign({ action: 'new' }, typeof g === 'function' ? g(t) : g); if (o.front) { o.resolve(a); return; } if (ending) { const e = ending; ending = null; e.resolve(a); return; } if (o.onAgain) o.onAgain(a); }
     // itself: a cue's doing, not a touch, so a button waiting for its second tap goes on waiting
     function run(x, ev, itself) {
       const { n, act } = x, calls = {
@@ -913,7 +915,7 @@ ${TL.menuButton.css('.t-root .t-back.t-corner')}          /* (every ‹ button: 
           if (w === 'continue') { if (o.front) o.resolve({ action: 'continue', file: n.file }); return; }
           if (w === 'home') { gone = true; rest(); sheet = null; last = ''; calm(); landing = n.at || null; if (ending) { const e = ending; ending = null; e.resolve('home'); } else if (o.onHome) o.onHome(); return; }
           if (w === 'again') { sheet = null; if (ending) { const e = ending; ending = null; e.resolve('again'); } else if (o.onAgain) o.onAgain(); return; }
-          if (w === 'versus') { TL.table.versus(); return; }
+          if (w === 'versus') { if (o.front && o.front.leaving) o.front.leaving().then(yes => { if (yes) TL.table.versus(); }); else TL.table.versus(); return; }
           if (w === 'settings') { setting = true; redraw(); TL.settings.open(() => { setting = false; if (R.isConnected) redraw(); }); return; }
           if (w === 'menu') { if (!n.over) { sheet = null; redraw(); } if (o.onMenu) o.onMenu(id); return; }
           if (w === 'ready') { const c = covering; covering = null; if (c) c.resolve(); redraw(); return; }

@@ -335,12 +335,18 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
       if (kind === 'error') return `<h2>Something went wrong</h2><p>${esc(d.why || '')}</p><button data-tl="close">OK</button>`;
       return '';
     }
+    // a rival's seat given to a person ends the game against that rival: where that is a loss, the player is asked first (app.js: leaving). The panel steps aside for the question
+    async function mayGive(seat) {
+      if (!h.seat || !h.seat.leaving || !((curInfo() || {}).bots || []).includes(seat)) return true;
+      const P = scrim; if (P) P.style.display = 'none';
+      const yes = await h.seat.leaving(); if (P) P.style.display = ''; return yes;
+    }
     async function act(what, el, d) {
       const box = () => scrim && scrim.querySelector('.tl-link');
       try {
         if (what === 'close') return closePanel();
         if (['menu', 'together', 'add', 'online', 'watch'].includes(what)) return openPanel(what);
-        if (what === 'mode') return setMode(+el.dataset.i, el.dataset.mode);
+        if (what === 'mode') return /^seat:/.test(el.dataset.mode) && !await mayGive(+el.dataset.mode.slice(5)) ? undefined : setMode(+el.dataset.i, el.dataset.mode);
         if (what === 'kick') { const s = S.session, c = s && s.role === 'host' && s.conns[+el.dataset.i]; if (c) { try { c.send({ t: 'bye', removed: true }); } catch (e) { /* gone */ } setTimeout(() => c.close(), 300); } return; }
         if (what === 'share' || what === 'copy') {
           const link = box() ? box().value : '';
@@ -348,7 +354,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
           try { await navigator.clipboard.writeText(link); toast('Copied'); } catch (e) { const b = box(); if (b) { b.focus(); b.select(); } toast('Select the link and copy it'); }
           return;
         }
-        if (what === 'mkinvite') return await makeInvite(el.dataset.role);          // (awaited: a server that can't be reached is told in the panel)
+        if (what === 'mkinvite') return el.dataset.role === 'player' && !await mayGive(+(scrim.querySelector('input[name=tl-seat]:checked') || {}).value) ? undefined : await makeInvite(el.dataset.role);          // (awaited: a server that can't be reached is told in the panel)
         if (what === 'mkversus') {
           if (offline()) return openPanel('offline');
           const q = scrim.querySelector('input[name=tl-theirname]'); await h.versus.start([takeName(), q ? q.value.trim() : '']); return await makeInvite('player');

@@ -48,6 +48,8 @@ test('a rematch seats the loser first (after a tie, whoever went second); a fini
   const r = TL.playRandom(G, { seed: 9, seats: 2 });
   const next = TL.newGame(G, { seats: 2, seed: 3, previous: r.state.result });
   assert.deepEqual(next.order, Rules.rematchOrder(r.state.result));
+  const camp = TL.newGame(G, { seats: 2, seed: 3, level: G.campaign.levels[0].id }); assert.equal(camp.camp, 0);          // (the Campaign: random every time; Patrick, January 2, 2027)
+  for (const o of [{ level: G.campaign.levels[0].id, previous: r.state.result }, { previous: Object.assign({ camp: 0 }, r.state.result) }]) { const n = [0, 0]; for (let seed = 1; seed <= 200; seed++) n[TL.newGame(G, Object.assign({ seats: 2, seed }, o)).order[0]]++; assert.ok(Math.min(...n) > 70, n.join()); }
   assert.equal(JSON.stringify(G.decode(JSON.parse(JSON.stringify(G.encode(r.state))))), JSON.stringify(r.state));
 });
 

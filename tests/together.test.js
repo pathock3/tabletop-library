@@ -121,6 +121,16 @@ test('playing together: a host and three guests; the host switches each between 
   await wait(() => S.conns.length === 2 && !cy.TL.table.state.session, 'Cy disconnected');
 });
 
+// (One More…: a rival's seat given to someone watching is a way out of that game, so the host is asked first; Patrick, January 2, 2027)
+test('a computer player\u2019s seat given to a guest asks the host first where that counts as a loss: no leaves it, yes gives it', { skip }, async () => {
+  const game = TOY.replace("passive() {}, home() {},", "passive() {}, home() {}, seat: { take: j => { toy.took = j; return true; }, give() {}, leaving: () => { toy.asked = (toy.asked || 0) + 1; return Promise.resolve(toy.yes); } },").replace('online: false', 'online: true').replace("names: ['You']", "bots: [1], names: ['You', 'Flint']"); assert.match(game, /leaving/); assert.match(game, /Flint/);
+  const host = page('https://give.test', '', game); host.move(); await connect(host, 'https://give-ann.test', 'watcher', 'Ann'); host.TL.table.openPanel('menu');
+  const give = async yes => { host.toy.yes = yes; click(host, '[data-mode="seat:1"]'); await new Promise(r => setTimeout(r, 60)); };
+  click(host, '[data-mode="seat:0"]'); await new Promise(r => setTimeout(r, 60)); assert.equal(host.toy.asked, undefined, 'the host\u2019s own seat: nothing to ask'); click(host, '[data-mode=watch]');
+  await give(false); assert.equal(host.toy.asked, 1); assert.equal(host.toy.took, undefined); assert.equal(host.TL.table.state.session.conns[0].mode, 'watch'); assert.notEqual(host.document.querySelector('.tl-scrim').style.display, 'none', 'the panel is back');
+  await give(true); assert.equal(host.toy.took, 1); assert.equal(host.TL.table.state.session.conns[0].mode, 'seat');
+});
+
 test('playing together: up to 9 guests at once (10 people), and every one of them sees each move', { skip, timeout: 120000 }, async () => {
   const host = page('https://host9.test');
   host.move();

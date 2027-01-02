@@ -94,9 +94,9 @@ const GAME_DATA = {
     hintDig: 'Tap the pile to dig.',
     hintMore: 'Dig again, or tap Bank to save.',
     get judgments() { const D = GAME_DATA, W = D.rules.race.target, N = TL.rivals.name, S = D.styles, L = D.campaign; return [
-      'Who goes first is drawn at random. In the next game against the same players, whoever had the fewest gems goes first, then the second fewest, and so on. With two players the winner goes second (after a tie, whoever went second goes first).',
+      'Who goes first is drawn at random, in the Campaign every time. Outside it, in the next game against the same players, whoever had the fewest gems goes first, then the second fewest, and so on. With two players the winner goes second (after a tie, whoever went second goes first).',
       `In a two-player game, whoever goes second starts with ${D.rules.headStart} gem already saved, because going first helps a little.`,
-      'Restarting a game against a rival counts as a loss, so it ends your streak against them.',
+      'Leaving a game against a rival for good counts as a loss, so it ends your streak against them: a restart, or a new game before this one is finished. Going to the main menu and coming back to it does not.',
       'When only bombs are left in the draw pile, everything nobody has saved is shuffled back in at once, and a bomb leaves the game. It happens only if that brings at least one gem back.',
       'Shuffling back in takes the discard pile, lost gems and the draw pile, but never the cards on the table in the current turn: the gems you have at risk stay where they are.',
       'When the last bomb is drawn, the shuffle happens as the turn passes.',
