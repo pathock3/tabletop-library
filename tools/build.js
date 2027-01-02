@@ -113,7 +113,6 @@ const OFFLINE = path.join(root, 'engine', 'offline');
 const registerJs = fs.readFileSync(path.join(OFFLINE, 'register.js'), 'utf8');
 const menuJs = fs.readFileSync(path.join(OFFLINE, 'menu.js'), 'utf8');          // the library's one menu
 const goalsJs = fs.readFileSync(path.join(OFFLINE, 'achievements-shelf.js'), 'utf8');          // the achievements of every game, in its menu
-const rivalsJs = fs.readFileSync(path.join(OFFLINE, 'rivals-shelf.js'), 'utf8').replace("'__RIVALS__'", () => JSON.stringify(require('./rivals').list(GAMES)).replace(/<\//g, '<\\/'));          // the rivals of every game, asked as it builds
 const shelfJs = fs.readFileSync(path.join(OFFLINE, 'profiles-shelf.js'), 'utf8');          // and its buttons, on the shelf
 const sortJs = fs.readFileSync(path.join(OFFLINE, 'sort-shelf.js'), 'utf8');          // the order and the kinds of games: a button and its panel
 const panelJs = fs.readFileSync(path.join(OFFLINE, 'sync-panel.js'), 'utf8');          // and syncing, in its menu
@@ -122,7 +121,7 @@ const upTo = rel => '../'.repeat(rel.split(path.sep).length - 1) || './';
 const OFFLINE_PAGE = path.join('offline', 'index.html');          // the old address of offline play and syncing: it sends its links on to the library's menu
 const offlineTag = rel => '<script data-from="engine/sync/client.js">\n' + syncJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('apply = __APPLY__', 'apply = ' + (rel === LIBRARY)) + '</script>\n'
   + (rel === LIBRARY ? '<script data-from="engine/offline/menu.js">\n' + menuJs + '</script>\n' : '')
-  + (rel === LIBRARY ? '<script data-from="engine/offline/profiles-shelf.js">\n' + shelfJs + '</script>\n<script data-from="engine/offline/sort-shelf.js">\n' + sortJs + '</script>\n<script data-from="engine/offline/sync-panel.js">\n' + panelJs + '</script>\n<script data-from="engine/offline/achievements-shelf.js">\n' + goalsJs + '</script>\n<script data-from="engine/offline/rivals-shelf.js">\n' + rivalsJs + '</script>\n' : '')
+  + (rel === LIBRARY ? '<script data-from="engine/offline/profiles-shelf.js">\n' + shelfJs + '</script>\n<script data-from="engine/offline/sort-shelf.js">\n' + sortJs + '</script>\n<script data-from="engine/offline/sync-panel.js">\n' + panelJs + '</script>\n<script data-from="engine/offline/achievements-shelf.js">\n' + goalsJs + '</script>\n' : '')
   + '<script data-from="engine/offline/register.js">\n' + registerJs.replace("'__ROOT__'", () => JSON.stringify(upTo(rel))).replace('library = __LIBRARY__', 'library = ' + (rel === LIBRARY)) + '</script>\n';
 for (const rel of [...PAGES, OFFLINE_PAGE]) {
   let html = rel === OFFLINE_PAGE ? fs.readFileSync(path.join(OFFLINE, 'page.html'), 'utf8') : sourceOf(rel);

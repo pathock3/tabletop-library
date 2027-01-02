@@ -79,18 +79,3 @@ test('shelf: who is playing is beside the menu; adding, renaming, picking and de
   click(d.querySelectorAll('[data-do=delete]')[1]); click($('[data-do=gone]')); assert.equal(P.list().length, 1); assert.match($('.tlp-btn').textContent, /Patrick/); assert.equal(w.localStorage.getItem('tl2-' + P.space('stackjack') + '-game'), null);
   w.close();
 });
-
-test('the rivals of every game: asked as the library is built, each with a picture of its own or a letter, and nothing in it that only its game has', () => {
-  const all = require('../tools/rivals').list(['one-more', 'fossil-frenzy', 'triathlon']); assert.deepEqual(all.map(g => g.id), ['one-more', 'fossil-frenzy']);
-  for (const g of all) for (const [i, r] of g.rivals.entries()) { assert.ok(r.name && r.tag && (r.face || /^<svg[\s\S]*<\/svg>$/.test(r.svg)), r.id); assert.equal(r.after, i ? g.rivals[i - 1].id : ''); assert.ok(r.bars.every(b => b[1] >= 0 && b[1] <= 100)); }
-  assert.ok(built('index.html').includes('"id":"pebble"')); assert.ok(!built('games/one-more/index.html').includes('TLShelfRivals'));
-});
-
-test('the Rivals page: who you met with your record, who is open, and a dark shape for who is locked; for the profile that plays', { skip }, () => {
-  const p = open('index.html'), set = (k, v) => p.w.localStorage.setItem('tl2-' + k, JSON.stringify(v)), show = () => { p.$('.tlm-open').click(); p.$('#rivals button').click(); }, head = () => [...p.d.querySelectorAll('.tlr h3')].find(e => /One More/.test(e.textContent)), text = () => { const out = []; for (let e = head().nextElementSibling; e && e.matches('.tlr-one'); e = e.nextElementSibling) out.push(e.textContent); return out; };
-  try { show(); assert.match(text()[0], /Pebble.*Not played yet/); assert.ok(text().slice(1).every(x => /^Not met yet/.test(x)), 'no name of anybody locked'); assert.ok(!/Dragon/.test(p.$('.tlr').textContent)); p.$('.tlr-done').click(); assert.equal(p.$('.tlr'), null);
-  set('one-more-campaign', { beaten: ['pebble'] }); set('one-more-rival:flint', { won: 1, lost: 2, tied: 0, run: 1, best: 21, least: 6 }); set('one-more-rival:dragon', { won: 0, lost: 1, tied: 0, run: 0, best: 4 }); show();
-  assert.match(text()[0], /Pebble.*Beaten/); assert.match(text()[1], /Flint.*Won 1 of 3.*Judgment.*Nerve.*1won2lost1current streak1best streak20 to 6best win/); assert.match(text()[2], /^Not met yet/); assert.match(text()[4], /The Dragon.*Won 0 of 1/, 'met in a custom game'); assert.match(head().textContent, /One More….*2 of 5 beaten/);
-  p.d.dispatchEvent(new p.w.KeyboardEvent('keydown', { key: 'Escape' })); assert.equal(p.$('.tlr'), null);
-  } finally { p.close(); }
-});

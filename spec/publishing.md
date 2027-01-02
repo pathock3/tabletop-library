@@ -61,9 +61,9 @@ The bookcase is dark walnut against a deep red wall, with the library's name on 
 
 ## The library's one menu
 
-`engine/offline/menu.js`: a panel over the shelf, in one column, that holds its settings itself (Patrick, December 27, 2026: clearer, and "over the tabletop library, not a separate screen"): Achievements (`engine/offline/achievements-shelf.js`, which opens a panel of its own), Rivals (`engine/offline/rivals-shelf.js`, another; `spec/rivals.md`), Offline mode and Sync saves (`engine/offline/sync-panel.js`). Profiles are not in it: they have a button of their own beside it (`engine/offline/profiles-shelf.js`). A tap on the shelf closes either panel; neither has an X (December 27, 2026). A new option gets a section of its own there, never a link on the page.
+`engine/offline/menu.js`: a panel over the shelf, in one column, that holds its settings itself (Patrick, December 27, 2026: clearer, and "over the tabletop library, not a separate screen"): Achievements (`engine/offline/achievements-shelf.js`, which opens a panel of its own), Offline mode and Sync saves (`engine/offline/sync-panel.js`). Profiles are not in it: they have a button of their own beside it (`engine/offline/profiles-shelf.js`). A tap on the shelf closes either panel; neither has an X (December 27, 2026). A new option gets a section of its own there, never a link on the page.
 
-- Sync saves is Turn on or I have a sync link; once on, Add a device, Restore an earlier save and Turn off. It syncs by itself and when the menu opens, so there is no Sync now, and no new code to make: Turn off everywhere ends the old link.
+- Sync saves is Turn on or I have a sync link; once on, Add a device and Turn off. It syncs by itself and when the menu opens, so there is no Sync now, and no new code to make: Turn off everywhere ends the old link.
 - `/offline/` was the page for both. It sends old links on to the menu, a sync link with its code.
 
 ## Addresses
@@ -72,7 +72,7 @@ The library's page is published at the main address and each game's at `games/<i
 
 ## Save syncing's server
 
-`engine/sync/worker.js` is the site's only server code, with `engine/sync/room.js` for online games. `wrangler.jsonc` sends only `/api/*` to it. It keeps saves in a free Cloudflare database (binding `DB`), under a hash of the player's sync code; the newest save wins, and the one it replaces can be restored. Without `DB` it answers 503 and nothing syncs. How saves behave is in `spec/saves-and-settings.md`.
+`engine/sync/worker.js` is the site's only server code, with `engine/sync/room.js` for online games. `wrangler.jsonc` sends only `/api/*` to it. It keeps saves in a free Cloudflare database (binding `DB`), under a hash of the player's sync code; the newest save wins. The one it replaces stays in its row (`prev`), and nothing on the site reads it: restoring an earlier save went from the menu (Patrick, January 2, 2027), and what was kept is left alone. Without `DB` it answers 503 and nothing syncs. How saves behave is in `spec/saves-and-settings.md`.
 
 ## One game as one file
 

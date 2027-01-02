@@ -19,7 +19,7 @@ test('sync server: answers "not set up" without its database, and leaves every o
   assert.equal(gone.status, 404); assert.equal(gone.headers.get('Cache-Control'), 'no-store');
 });
 
-test('sync: two devices share their saves, newer wins, and the save it replaced can be restored', { skip }, async () => {
+test('sync: two devices share their saves, newer wins, and there is no way back to the save it replaced', { skip }, async () => {
   const w = await loadWorker(), env = { DB: d1() }, net = server(w, env);
   // the iPad has played; it starts syncing
   const ipad = device(net);
@@ -39,13 +39,10 @@ test('sync: two devices share their saves, newer wins, and the save it replaced 
   assert.equal(phone.ls.getItem('omgbabies-save'), 'ipad babies');
   await ipad.S.sync();
   assert.equal(ipad.ls.getItem('kingslayer-rules'), 'phone rules');
-  const h = await phone.S.history();
-  assert.equal(h.saves.find(s => s.k === 'tl2-one-more-save').prev_t, 1, 'the iPhone\u2019s own game is kept as the earlier save');
-  // restoring swaps them, on every device
-  await phone.S.restore('tl2-one-more-save');
-  assert.equal(phone.ls.getItem('tl2-one-more-save'), 'phone round 1');
-  await ipad.S.sync();
-  assert.equal(ipad.ls.getItem('tl2-one-more-save'), 'phone round 1');
+  // (Patrick, January 2, 2027: "I think we can remove restoring an earlier save")
+  assert.equal(phone.S.history, undefined); assert.equal(phone.S.restore, undefined);
+  for (const path of ['history', 'restore']) assert.equal((await net(ORIGIN + '/api/sync/' + path, { method: 'POST', headers: { 'X-TL-Sync': code }, body: '{"k":"tl2-one-more-save"}' })).status, 404, path);
+  await phone.S.sync(); await ipad.S.sync(); for (const d of [phone, ipad]) assert.equal(d.ls.getItem('tl2-one-more-save'), 'ipad round 5');
   // both play offline; the later save wins when they come back
   ipad.win.navigator.onLine = false; phone.win.navigator.onLine = false;
   ipad.ls.setItem('omgbabies-save', 'ipad offline');
@@ -103,9 +100,6 @@ test('sync: a reset game is deleted on the other devices too, and nothing else i
   const p = await pair();
   p.a.win.TL.saves.reset(POKE); await p.a.S.sync(); await p.b.S.sync();
   assert.deepEqual(has(p.b), [null, null, 'other', 'the original']); assert.deepEqual(has(p.a), [null, null, 'other', 'the original']);
-  // the last copy from before the reset can be brought back, until something new is saved over it
-  const h = (await p.b.S.history()).saves; assert.ok(!h.some(s => s.k.startsWith('tl2-reset:')), 'the marks are not offered as saves');
-  await p.b.S.restore('tl2-poke-game'); const a1 = p.again(p.a); await a1.S.sync(); assert.equal(p.b.ls.getItem('tl2-poke-game'), 'battle'); assert.equal(a1.ls.getItem('tl2-poke-game'), 'battle');
   // a new game afterwards is an ordinary save again, from either device
   const a2 = p.again(p.a); a2.ls.setItem('tl2-poke-game', 'new'); await a2.S.sync(); await p.b.S.sync(); assert.equal(p.b.ls.getItem('tl2-poke-game'), 'new');
   p.b.ls.setItem('tl2-poke-look-dex', '1 caught'); await p.b.S.sync(); await a2.S.sync(); assert.equal(a2.ls.getItem('tl2-poke-look-dex'), '1 caught');
@@ -120,7 +114,7 @@ test('sync: a device that was offline, or whose clock is ahead, cannot bring a r
   await b2.S.sync(); await p.a.S.sync();
   assert.deepEqual(has(b2), [null, null, 'other', 'the original']); assert.equal(b2.ls.getItem('tl2-poke-slot'), null);
   assert.deepEqual(has(p.a), [null, null, 'other', 'the original']); assert.equal(p.a.ls.getItem('tl2-poke-slot'), null);
-  assert.equal(row(p.env, 'tl2-poke-game').v, null); assert.equal(row(p.env, 'tl2-poke-slot').prev, 'a save the server never saw', 'kept as the earlier save');
+  assert.equal(row(p.env, 'tl2-poke-game').v, null); assert.equal(row(p.env, 'tl2-poke-slot').prev, 'a save the server never saw', 'beside it, and read by nobody');
   // from here on it plays on normally, though the reset came from a clock that is behind
   b2.ls.setItem('tl2-poke-game', 'fresh'); await b2.S.sync(); const a2 = p.again(p.a); await a2.S.sync(); assert.equal(a2.ls.getItem('tl2-poke-game'), 'fresh');
 });
@@ -255,15 +249,14 @@ test('sync panel: opening a sync link asks, then confirms what came over; a link
   p.dom.window.location.hash = '#sync=' + code; await p.tick(); await p.tick();
   assert.match(p.text(), /already linked/); p.dom.window.close();
 // a device that has saves of its own is asked whose they are; someone else's become a profile first
-  p = await open('#sync=' + code, { 'tl2-one-more-game': 'hers', 'tl2-stackjack-look-tips': '{}' }); assert.match(p.text(), /the same person/);
+  p = await open('#sync=' + code, { 'tl2-one-more-game': 'hers', 'tl2-stackjack-look-tips': '{}' }); assert.match(p.text(), /the same person/); assert.match(p.text(), /this device\u2019s is deleted\. That can\u2019t be undone/);
   await p.tap('apart'); await p.tap('linkapart'); assert.match(p.text(), /Type a name first/); p.d.getElementById('apart').value = 'Emily'; await p.tap('linkapart'); assert.match(p.text(), /This device is linked/);
   { const P = p.dom.window.TL.profiles, ls = p.dom.window.localStorage; assert.equal(P.name(), 'Emily'); assert.equal(ls.getItem('tl2-one-more-game'), 'round 5'); assert.equal(ls.getItem('tl2-' + P.space('one-more') + '-game'), 'hers');
     await ipad.S.sync(); assert.equal(ipad.ls.getItem('tl2-' + P.space('one-more') + '-game'), 'hers');
-    // deleted on the iPad, she can be brought back whole from the list of earlier saves
+    // deleted on the iPad, she is gone here too, for good: nothing in the menu brings anything back
     const id = P.now(); assert.ok(ipad.P.remove(id, ['one-more', 'stackjack'])); await ipad.S.sync(); await p.dom.window.TLSync.sync(); assert.equal(P.there(id), false);
-    p.dom.window.TLShelfMenu.close(); p.dom.window.TLShelfMenu.open(); assert.equal(p.box().querySelectorAll('button').length, 3, 'three buttons, no more'); await p.tap('history'); assert.match(p.text(), /A deleted profile/); assert.equal((p.text().match(/deleted profile/gi) || []).length, 1, 'one line for all of it');
-    [...p.d.querySelectorAll('#sync li')].find(li => /deleted profile/i.test(li.textContent)).querySelector('button').click(); for (let i = 0; i < 6; i++) await p.tick();
-    assert.equal(P.name(id), 'Emily'); assert.equal(ls.getItem('tl2-@' + id + '-one-more-game'), 'hers'); }
+    p.dom.window.TLShelfMenu.close(); p.dom.window.TLShelfMenu.open(); assert.deepEqual([...p.box().querySelectorAll('button')].map(x => x.textContent), ['Add a device', 'Turn off']); assert.doesNotMatch(p.text(), /restore|earlier/i);
+    assert.equal(ls.getItem('tl2-@' + id + '-one-more-game'), null); assert.equal(ls.getItem('tl2-one-more-game'), 'round 5'); }
   p.dom.window.close();
   p = await open('#sync=' + code.slice(0, 9)); assert.match(p.text(), /That sync link is incomplete/); p.dom.window.close();
   p = await open(''); await p.tap('paste');

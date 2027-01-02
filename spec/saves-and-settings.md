@@ -72,9 +72,10 @@ The moves there are now (each runs whenever a page opens; each step can be cut s
 ## Syncing
 
 One code covers every profile on a device; which one is playing is each device's own. Each profile, file and name is an entry of its own, so the newest wins for each and nothing else is touched.
-- Linking a device that has saves asks whether they are the same person's. If they are, the synced ones win and this device's are kept as the earlier save. If not, this device's saves become a profile of their own first, so both people keep everything.
+- Linking a device that has saves asks whether they are the same person's. If they are, the synced ones win and this device's are gone, and it says so before it links. If not, this device's saves become a profile of their own first, so both people keep everything.
 - Inside a game only that game's own entries wait for a reload; another person's game, or another game, is put in place at once with no notice.
-- The server's limits: 900 KB a save, 8 MB a code. A code that is full drops the oldest *earlier saves* first instead of refusing everything.
+- The server's limits: 900 KB a save, 8 MB a code. A code that is full drops the oldest *replaced saves* first instead of refusing everything.
+- **No way back to an earlier save** (Patrick, January 2, 2027: "I think we can remove restoring an earlier save"). So deleting a profile, resetting a game and linking a device each say that it can't be undone.
 
 ## A save that no longer opens
 

@@ -1,14 +1,14 @@
 # How Patrick wants games to look, feel and teach
 
-Read this before changing anything a player sees. It comes from feedback he has repeated across many games. A game that has the layout he made for it keeps that layout.
+Read this before changing anything a player sees. It is feedback he repeated across games. A game that has the layout he made for it keeps that layout.
 
 ## Asked for again and again
 
 - **Cards use the whole screen.** Battle cards and hand cards are as big as the screen allows and the same size as each other, battle cards reaching the top edge, the hand running off the bottom edge. Fill every gap before adding anything else.
-- **Never lose what already works.** Before changing a screen, list what it shows (icons, counts, rails, decks) and keep all of it. If he says "we already did this", find it in git history and restore it.
+- **Never lose what already works.** Before changing a screen, list what it shows (icons, counts, rails, decks) and keep all of it. If he says "we already did this", it is in git history.
 - **Few settings, few words.** One good default for most players beats a setting; no sentence that explains what a button or a screen already shows (December 27, 2026).
 - **How the pieces lie on the table is part of a game's design** (December 29, 2026). Before building a screen, work out from the rules what the real table looks like (who sits where, what runs between them, what shape it makes) and show that, never a list or panels of the same facts. If the rules leave it open, ask.
-- **Quick notes are short and sit on the right**, never a long sentence on the board.
+- **Quick notes are short, on the right**, never a long sentence on the board.
 - **Draw piles are card-sized and animate**: a card flies out face down, then flips.
 
 ## Screens
@@ -28,10 +28,10 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - **A tap speeds an animation up; it skips only where nothing is missed**, and never a rival's turn (`spec/taps.md`).
 - **Nothing on the screen gives away what an animation is about to show** (a ball crossed out before its Pokémon falls; December 29, 2026).
 - **Cards can be dragged** where they can be tapped, and never lie see-through over other cards (December 27, 2026).
-- **Use the whole screen.** No dead space, no big empty margins.
+- **Use the whole screen.** No dead space, no big empty margins. What somebody says goes where it's "wide open", never cut off at an edge.
 - Don't shrink things to make room for a button. Put it in the row it belongs to.
 - Matching things match in size (draw and discard pile; a card in a row and the same card elsewhere).
-- Keep clear of the status bar, which overlaps the top edge. The page is locked: no scrolling or rubber-banding. Help and the shelf may scroll.
+- Keep clear of the status bar over the top edge. The page is locked: no scrolling or rubber-banding. Help and the shelf may scroll.
 - **Cards with text are big**: name, rules and numbers readable at arm's length. Important numbers big and central, small labels in the corners.
 - Cards say what they do in words. No obscure symbols, no flags or icons that raise questions.
 - The button that carries the game on (Play, Roll, End turn) is the biggest. The main action sits next to what it acts on, such as right above the die.
@@ -55,12 +55,12 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - **One menu, the same in every game, the engine’s** (January 2, 2027: "we want that menu to be as consistent as possible between games, which is where the engine comes in"): the same rows, order and words, no emoji, a picture only at Achievements. Always **Main menu**, never Other games, at a game's end too. How to play and the version are on the main menu only. One button for it everywhere (`spec/menu.md`).
 - **The library and each game's main menu are very attractive**: art, a clear title, the game's theme, friendly buttons. Never a plain list.
 - Every game's main menu has **‹ Library** (`t.library`) in the corner, shaped like Menu (`spec/buttons.md`), then How to play, Settings and Achievements as buttons of their own, in that order (in Pokémon Roll! Achievements is inside the Hall of Fame; never behind a ☰, no More), and the same last line at the bottom in every game (`t.credits()`: "A game by … · version"). ‹ Library has one shape and one place, the engine's; a game only gives its colours. It shows only when the player came from the shelf.
-- **What has its own button on the table is not in the menu too** (Torn Treasure's Tiles). Nothing that starts a new game stands among the ways to join this one. A panel closes with a tap beside it, without an X (December 27, 2026).
+- **What has its own button on the table is not in the menu too** (Torn Treasure's Tiles). Nothing that starts a new game stands among the ways to join this one. A panel closes with a tap beside it, without an X (December 27, 2026). The library's menu holds nothing he didn't ask for.
 - Don't label the player with their own name or colour. Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
 - The shelf shows games as proper boxes on wooden shelves. A box feels like the game itself, true to it, exciting, and like a toy you want to pick up (`docs/box-art.md`).
-- The bookcase is all wood, a dark walnut, against a deep red wall, with the library's name on its arched top. He didn't want a gold sign, pieces standing on top, or a line up there saying who designed the games.
-- The library shows the games he wants played first, the others under a big **Works in Progress**. He says which game goes where. Sort and filter are "in there in one place", behind one button (December 31, 2026). Filters combine. (`spec/publishing.md`)
-- The boxes nearly fill the width there is, on every screen. On a phone the bookcase reaches both edges, so the red wall shows above and below it but not beside it (December 31, 2026).
+- The bookcase is all wood, a dark walnut, against a deep red wall, with the library's name on its arched top. No gold sign, no pieces on top, no line saying who designed the games.
+- The library shows the games he wants played first, with no heading, and the others under a big **Works in Progress**. He says which game goes where. Sort and filter are "in there in one place", behind one button (December 31, 2026). Filters combine. (`spec/publishing.md`)
+- The boxes nearly fill the width there is, on every screen. On a phone the bookcase reaches both edges, the red wall only above and below it.
 - Every box has the same angle and depth, its name on the spine, a border in its own colour, never gold or black at first.
 
 ## Opening a game (December 31, 2026)
