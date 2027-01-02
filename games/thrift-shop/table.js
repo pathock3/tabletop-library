@@ -245,9 +245,9 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
   const sheets = {
     how: t => ({ look: 'sheet', kids: [how(t, settings(t)), t.button('Got it', { look: 'btn gold', close: true })] }),
     menu: t => ({ look: 'sheet', kids: [t.text('Menu', 'h3')].concat(t.menu([
-      t.button('How to play', { look: 'btn', open: 'how' }), t.button('Round log', { look: 'btn', open: 'log' }), t.button('Settings', { look: 'btn', do: 'settings' }),
+      t.button('Round log', { look: 'btn', open: 'log' }), t.button('Settings', { look: 'btn', do: 'settings' }),
       t.v.debug ? t.button('🎨 Art gallery', { look: 'btn alt', set: { screen: 'gallery' }, shut: true }) : null, t.v.debug ? t.button('📋 Invite rules', { look: 'btn alt', set: { screen: 'rules' }, shut: true }) : null,
-      t.button('New game', { look: 'btn', do: 'again', confirm: 'Tap again to abandon this game' }), 'engine', t.button('Main menu', { look: 'btn', do: 'home' }),
+      'engine', t.button('Main menu', { look: 'btn', do: 'home' }),
       t.button('Back to the table', { look: 'btn alt', close: true })], 'btn')) }),
     log: (t, copied) => ({ look: 'sheet sheetwide', kids: [t.text('Round log', 'h3'), t.field(E.logText(t.view.g), null, { look: 'log', lines: 2, read: true }), t.row([t.button(copied ? 'Copied' : 'Copy', { look: 'btn gold', run: t => { if (t.copy(E.logText(t.view.g))) t.open('log', true); } }), t.button('Close', { look: 'btn alt', close: true })], 'choices')] }),
   };

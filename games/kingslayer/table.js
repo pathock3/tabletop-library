@@ -278,8 +278,8 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     how: t => ({ kids: [how(t), close(t, 'Got it', 'gold')] }),
     tip: (t, q) => ({ title: q.title, kids: [t.text(q.text, 'words'), close(t, 'Got it', 'gold'), q.more ? btn(t, 'Full rules', { open: 'how' }, 'alt') : null] }),
   };
-  const menu = t => t.menu([btn(t, 'How to play', { open: 'how' }), t.text(`Rules in this game: ${changed(t) ? changed(t) + ' changed from the 2022 rulebook' : 'the 2022 rulebook'}. Council cards: ${rules(t).cards.map(id => D.cards[id].title).join(', ')}.`, 'hint'),
-    btn(t, 'New game', { do: 'again', confirm: 'Tap again to abandon this game' }), 'settings', 'engine', btn(t, 'Main menu', { do: 'home' }), close(t, 'Back to the table', 'alt')], 'btn');
+  const menu = t => t.menu([t.text(`Rules in this game: ${changed(t) ? changed(t) + ' changed from the 2022 rulebook' : 'the 2022 rulebook'}. Council cards: ${rules(t).cards.map(id => D.cards[id].title).join(', ')}.`, 'hint'),
+    'settings', 'engine', btn(t, 'Main menu', { do: 'home' }), close(t, 'Back to the table', 'alt')], 'btn');
   // the first time something comes up
   function tip(t) {
     const s = t.view.g; if (s.phase !== 'negotiate' || summaryDue(t.view)) return null;

@@ -116,7 +116,7 @@ const GladiatorsTable = (() => {
     how: t => ({ kids: [how(t, t.view && t.view.seats), t.button('Got it', { look: 'go', close: true })] }),
     out: t => ({ kids: [t.page('# Taken out\nThese monsters are not in this game.'), t.row(t.view.removed.map(c => monster(t, c, 'own')), 'own'), t.button('Close', { look: 'go', close: true })] }),
   };
-  const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { go: start(t), confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
+  const menu = t => t.menu(['settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
   function cover() {
     const at = (c, x, y, k) => `<svg x="${x - 110 * k}" y="${y - 110 * k}" width="${220 * k}" height="${220 * k}" ${ArenaPieces.monster(c).slice(5)}`;
     return `<svg viewBox="0 0 640 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0H640V120H0Z" fill="#f7a552"/><path d="M0 60Q320 10 640 60V220H0Z" fill="#8e4a2a"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${12 + i * 58} 176V${106 - 14 * Math.sin((i + .5) / 11 * Math.PI)}a18 18 0 0 1 36 0V176Z" fill="#4d1f14"/>`).join('')}<path d="M0 170Q320 130 640 170V330H0Z" fill="#e2b06c"/><path d="M0 176Q320 136 640 176" stroke="#b67c40" stroke-width="8" fill="none"/>${at('gears-8', 200, 128, .8)}${at('electricity-9', 440, 128, .8)}${at('water-9', 320, 120, .95)}${at('magma-1', 236, 214, .55)}${at('water-2', 404, 214, .55)}</svg>`;

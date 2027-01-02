@@ -120,7 +120,7 @@ const BlockzillaTable = (() => {
 - **More than one game**: whoever goes first changes every game.` });
   };
   const sheets = { how: t => ({ kids: [how(t, t.view && t.view.cfg ? t.view : null), t.button('Got it', { look: 'go', close: true })] }) };
-  const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { go: start(t), confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
+  const menu = t => t.menu(['settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
 
   // a city at night, with the four monsters in it
   function city(colours) {

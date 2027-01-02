@@ -156,7 +156,7 @@ const ZombieTable = (() => {
     return { kids: [t.title('Discards'), ...E.COLOURS.map(c => t.col([t.text(`**${big(c)}**`), t.row(of(c).length ? of(c).map(p => card(t, p, 'mini', { piece: undefined, key: 'heap-' + p })) : [t.text('None yet')], 'heaprow')], 'heapcol')), t.button('Close', { look: 'go', close: true })] };
   }
   const sheets = { how: t => ({ kids: [how(t, t.view && t.view.seats ? t.view.seats : choices(t).n), t.button('Got it', { look: 'go', close: true })] }), heap };
-  const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { do: 'again', confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
+  const menu = t => t.menu(['settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
 
   // ---------------- the drawings ----------------
   const zombie = (x, y, s, shirt, skin = '#8fc46a') => `<g transform="translate(${x} ${y}) scale(${s})" stroke="#131a14" stroke-width="2.5" stroke-linejoin="round"><path d="M-15 0L-13 -30H13L15 0Z" fill="#3c4558"/><path d="M-17 -26L-15 -62H15L17 -26L9 -30L3 -24L-5 -30Z" fill="${shirt}"/><path d="M-13 -58L-40 -66L-42 -58L-14 -46ZM13 -58L44 -70L46 -61L15 -46Z" fill="${skin}"/><path d="M-15 -66Q-17 -96 1 -96Q18 -95 15 -66Q0 -58 -15 -66Z" fill="${skin}"/><circle cx="-6" cy="-80" r="5" fill="#fff"/><circle cx="7" cy="-81" r="6.500" fill="#fff"/><circle cx="-5" cy="-79" r="1.500"/><circle cx="8" cy="-80" r="1.800"/><path d="M-7 -69H8M-3 -72V-66M3 -72V-66" fill="none"/></g>`;

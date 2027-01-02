@@ -256,7 +256,7 @@ const MiniRollWritesTable = (() => {
     help: (t, k) => ({ kids: [howTo(t, k), close(t, 'Got it')] }),
     tip: (t, q) => ({ title: '💡 Tip', stay: true, kids: [t.text(q.text, 'p'), close(t, 'OK')] }),
   };
-  const menu = t => { const k = t.view.g.kind; return t.menu([btn(t, `📖 How to play ${G[k].title}`, { open: 'help', arg: k }), btn(t, 'Settings', { do: 'settings' }), 'engine', btn(t, '🔄 New game', { do: 'again' }), btn(t, '🎲 Other games', { do: 'home' }), close(t, 'Keep playing')], 'btn', true); };
+  const menu = t => t.menu([btn(t, 'Settings', { do: 'settings' }), 'engine', btn(t, '🎲 Other games', { do: 'home' }), close(t, 'Keep playing')], 'btn', true);
 
   const rolls = { darts: ['throw'], tp: ['roll', 'reroll'], lie: ['roll'], ship: ['radar'], survivor: ['roll'] }, CLEAR = () => ({ hold: null, beat: null, pick: null, nums: [], keep: [] });
   const tell = (t, h) => t.sound(h.tone === 'good' ? 'good' : h.tone === 'bad' ? 'miss' : 'pencil');

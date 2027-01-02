@@ -1,7 +1,7 @@
 /* =====================================================================
    TL TABLE: what every game gets on screen without writing it.
    - Undo, from snapshots of the game's own auto-saves
-   - Play with others: Play together online, Play against each other (one seat each), Let someone watch
+   - Play with others: Play together online, Let someone watch (Play against each other starts as a game is made: versus, below)
    - online play: the other player's turns arrive on your screen; you can only tap on your own turn
    - playing together: guests play the host's own seats with the host (even in a game for one), and every move shows on every screen
    - watching: a read-only copy of the game that follows every move
@@ -289,9 +289,9 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
           const off = offline() ? ' disabled' : '';
           online = `${off ? '<p class="tl-sub">You\u2019re offline.</p>' : ''}
           ${together ? `<button class="tl-go" data-tl="together"${off}>Play together</button>` : ''}
-          ${seatPlay ? `<button ${together ? '' : 'class="tl-go"'} data-tl="online"${off}>Play against each other</button>` : ''}
+          ${seatPlay && S.room && Object.values(S.room.invites).some(x => x.role === 'player') ? `<button data-tl="online"${off}>Their link again</button>` : ''}
           <button data-tl="watch"${off}>Let someone watch</button>
-          ${S.room ? '<button data-tl="stop">Stop sharing</button>' : ''}${h.online && h.versus && !seatPlay ? '<p class="tl-sub">To play against each other, start a new game and choose Play online.</p>' : ''}`;
+          ${S.room ? '<button data-tl="stop">Stop sharing</button>' : ''}`;
         }
         return `<h2>Play with others</h2>${online}<button data-tl="close">Close</button>`;
       }

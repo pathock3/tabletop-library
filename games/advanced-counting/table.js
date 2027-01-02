@@ -57,7 +57,7 @@ const AdvancedCountingTable = (() => {
       t.grid(T.steps.map(s => t.col([t.grid(s.cards.map((n, i) => t.text(String(n), s.down.includes(i) ? 'mc dn' : 'mc')), 'mini'), t.text(s.title, 'name'), t.text(s.note, 'note')], 'step')), 'steps'),
       t.page(T.rulesLines.join('\n')), t.fold(T.finePrintTitle, [t.page(T.finePrint.map((l, i) => `${i + 1}. ${l}`).join('\n'), 'fine'), t.text(t.build, 'credit')])], 'body'),
       t.button(T.done, { look: 'btn gold done', close: true })] }),
-    menu: t => ({ look: 'gmenu', shade: 'drop', kids: t.menu([t.button(T.menuItems[0], { open: 'rules' }), t.button(T.menuItems[1], { do: 'home' }), t.button(T.settings, { do: 'settings', shut: true }), 'engine'], '') }),
+    menu: t => ({ look: 'gmenu', shade: 'drop', kids: t.menu([t.button(T.mainMenu, { do: 'home' }), t.button(T.settings, { do: 'settings', shut: true }), 'engine'], '') }),
   };
 
   // ---------------- the table ----------------

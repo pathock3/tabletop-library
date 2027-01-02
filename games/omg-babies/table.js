@@ -162,7 +162,7 @@ const OmgBabiesTable = (() => {
       { pic: [baby(14), '→', pill('+1 💩'), pill('−1 ⚡')], title: 'Night', text: `For each baby at home. And every ${R.nightJoyPerPoops} Poop cost you 1 Joy, so clean up first.` },
     ], more });
   }
-  const menu = t => t.menu([t.button('How to play', { look: 'sky', open: 'how' }), t.button('New game', { go: {}, confirm: 'Tap again to abandon this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the babies', { look: 'go', close: true })]);
+  const menu = t => t.menu(['settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the babies', { look: 'go', close: true })]);
 
   const seen = {};          // the recaps already shown at this screen (a recap is shown when it comes round to your turn)
   return {

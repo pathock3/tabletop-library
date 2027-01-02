@@ -287,8 +287,7 @@ const TornTreasureTable = (() => {
   }
 
   // ---------------- pop-ups: the menu, a reminder, Tiles, How to play ----------------
-  const menu = (t, ask) => ({ shade: 'backdrop', look: 'menu', kids: ask ? [t.text('Start this game over with a fresh deal? The current game will be lost.', 'mq'), t.button('Yes, start over', { look: 'danger', do: 'again' }), t.button('No, keep playing', { close: true })]
-    : t.menu([t.button('Retry', { open: 'menu', arg: 'retry' }), t.button('How to play', { open: 'help' }), t.button('Settings', { do: 'settings', shut: true }), 'engine', t.button('Main menu', { do: 'home' })]) });
+  const menu = t => ({ shade: 'backdrop', look: 'menu', kids: t.menu([t.button('Settings', { do: 'settings', shut: true }), 'engine', t.button('Main menu', { do: 'home' })]) });
   function tip(t, q) {
     const c = D.coach[q.id], fill = s => s.replace(/\{value\}/g, gemValue(t.view)), g = read(t.view), sets = g.players[g.cur].sets.map((x, n) => ({ x, n })).sort((a, b) => b.x.value - a.x.value || a.n - b.n);
     return { shade: 'tipback', look: 'tip', stay: true, by: q.id === 'match' && sets.length ? setKey(g.cur, sets[0].x) : undefined, kids: [t.text(c.title, 'h2'), q.picture ? t.art('gems', gemValue(t.view)) : null, t.text(fill(q.picture ? c.short : c.body), 'para'),

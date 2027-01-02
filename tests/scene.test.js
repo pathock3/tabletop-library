@@ -122,8 +122,8 @@ test('table layouts: picking, a second tap, a pop-up and the menu, on a real pag
     tap(p, button(p, /^Cancel/)); tap(p, button(p, /Daycare/)); assert.ok(go().disabled, 'cancelled: nothing is picked');
     tap(p, p.d.querySelector('.t-zone[data-zone=home] .t-card')); tap(p, go()); assert.ok(p.d.querySelector('.babe:not(.t-up)'), 'the baby is at daycare');
     assert.equal(p.d.querySelector('.is-table .t-bar'), bar, 'what stays on the screen keeps its element');
-    tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^New game/)); assert.ok(has(/^Tap again to abandon/)); tap(p, button(p, /^Back to/)); assert.ok(!p.d.querySelector('.t-shade'));
-    tap(p, p.d.querySelector('[aria-label=Menu]')); assert.ok(has(/^New game/), 'the first tap is forgotten'); assert.ok(has(/^Play with others/) && !has(/^Game log/), 'the engine\'s rows are in the one menu');
+    tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Restart/)); assert.ok(has(/^Tap again to start over/)); tap(p, button(p, /^Back to/)); assert.ok(!p.d.querySelector('.t-shade'));
+    tap(p, p.d.querySelector('[aria-label=Menu]')); assert.ok(has(/^Restart/), 'the first tap is forgotten'); assert.ok(has(/^Play with others/) && !has(/^Game log/), 'the engine\'s rows are in the one menu');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
@@ -201,7 +201,7 @@ test('table layouts: the time of the touch goes with a move, and a clock stops w
   const down = (q, e) => { for (const k of ['pointerdown', 'click']) e.dispatchEvent(new q.w.Event(k, { bubbles: true, cancelable: true })); };
   try {
     tap(p, button(p, /^How to play/)); const fold = p.d.querySelector('details'); fold.open = true; tap(p, button(p, /^Done/)); tap(p, button(p, /^Play$/)); await later(60);          // (nothing unlocked yet: straight to level A)
-    assert.equal(r().paused, false); tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^How to play/)); assert.equal(r().paused, true, 'How to play stops the clock');
+    assert.equal(r().paused, false); tap(p, p.d.querySelector('[aria-label=Menu]')); tap(p, button(p, /^Settings/)); await later(20); assert.equal(r().paused, true, 'Settings stops the clock');
     const acc = r().acc; await later(120); tap(p, button(p, /^Done/)); assert.equal(r().paused, false); assert.equal(r().acc, acc);
     tap(p, button(p, /^Flip/)); assert.ok(!p.d.querySelector('.is-table .t-card.up')); for (const n of [1, 2, 3, 4]) down(p, card(n));
     assert.equal(r().phase, 'done'); assert.ok(r().timeMs > 0 && r().timeMs < 60000, 'the time of the touches, not of the rules'); assert.ok(/NEW RECORD/.test(p.d.querySelector('.results').textContent));
@@ -501,12 +501,12 @@ test('say: a reaction that is to cover nothing goes to the highest free place, n
   const [x, y, w] = at([rect(0, 0, 150, 800), rect(150, 300, 250, 500)]); assert.ok(w < 300 && x > 200 && y < 300, 'narrower, beside it'); assert.ok(Number.isNaN(at([rect(0, 0, 390, 800)])[0]), 'no free place: the top, as ever'); assert.ok(box);
 });
 test('a row of the menu that is off (Undo with nothing to take back) looks it, in every game', () => { assert.match(fs.readFileSync(path.join(ROOT, 'engine/scene.js'), 'utf8'), /\.t-menu > \.t-button\.off \{ opacity: \.\d+; \}/); });
-test('two people at one iPad: Play again and New game in either half start the game that half asks for, with its options (Flip Wizard\u2019s handicap)', { skip }, async () => {
+test('two people at one iPad: Restart in either half deals the same game again, with the options it was made with (Flip Wizard)', { skip }, async () => {
   const K = 'tl2-flip-wizard-look-choices', p = await page('flip-wizard', { [K]: JSON.stringify({ who: 'two', secs: 60 }) }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-flip-wizard-game')).state, half = re => [...p.d.querySelectorAll('.tl-pane:last-child button')].find(b => re.test(b.textContent));
   try {
     tap(p, button(p, /^Custom game/)); tap(p, button(p, /^Play$/)); await later(60); assert.equal(g().cfg.secs, 60); assert.equal(p.d.querySelectorAll('.tl-pane').length, 2);
-    p.w.localStorage.setItem(K, JSON.stringify({ who: 'two', secs: 90 })); tap(p, half(/☰/)); await later(30); tap(p, half(/^New game$/)); tap(p, half(/^Tap again/)); await later(60);
-    assert.equal(g().cfg.secs, 90); assert.deepEqual(p.errors, []);
+    const was = p.w.APP.save.game; p.w.localStorage.setItem(K, JSON.stringify({ who: 'two', secs: 90 })); tap(p, half(/☰/)); await later(30); tap(p, half(/^Restart$/)); tap(p, half(/^Tap again/)); await later(60);
+    assert.equal(g().cfg.secs, 60); assert.notEqual(p.w.APP.save.game, was); assert.equal(p.d.querySelectorAll('.tl-pane').length, 2); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 

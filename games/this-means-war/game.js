@@ -44,12 +44,13 @@ const ThisMeansWarGame = (() => {
     setup: o => {
       const opt = o.options || {}, mode = opt.mode === 'pass' ? 'pass' : 'ai', rival = mode === 'ai' && (o.players || []).length === 2;
       const s = { g: null, mode, human: 1 }, L = (rival && campaign.find(l => l.id === o.level)) || {}; if (rival) { s.rival = true; s.level = L.level || Rivals.level(o.players[1].level); if (L.id) s.camp = L.id; }
-      s.g = E.createGame({ first: mode === 'ai' ? 1 : 0, factions: rival ? factions(o, L.you ? [L.they, L.you] : opt.factions) : opt.factions, seed: o.seed | 0, map: L.map });
+      s.g = E.createGame({ first: mode === 'ai' ? 1 : 0, factions: rival ? factions(o, L.you ? [L.they || (opt.factions || [])[0], L.you] : opt.factions) : opt.factions, seed: o.seed | 0, map: L.map });
       if (mode === 'ai' && !rival) s.level = Rivals.level(opt.level);
       if (mode === 'pass' && (o.players || []).length === 2) s.players2 = true;          // (a side for each seat)
       if (s.players2 && opt.net) { s.net = true; s.seed = o.seed | 0; s.picking = [null, null]; }
       return s;
     },
+    sameAgain: s => (s.picking || s.net ? {} : { factions: s.g.fac.slice() }),          // (Restart in the menu: a rival drawn by lot is the same one again)
     atOnce: s => !!s.picking,
     active: s => { if (s.picking) return [0, 1].filter(i => !s.picking[i]); if (s.rival) return s.g.step === 'over' ? [] : [acting(s)]; if (s.mode !== 'pass') return [0]; E.use(s.g); const p = E.actor(s.g); return [p == null ? 0 : p]; },
     isOver: s => !!s.rival && s.g.step === 'over',          // (the others end on the table's own screen, and stay there)

@@ -9,7 +9,7 @@ Files: `engine/table.js` (the panel, who does what), `engine/net.js` (the connec
 | Where | What |
 |---|---|
 | New game (main menu) | the computer, one iPad, or **Play online**: starts the game and makes its link (`versus` in the table, `do: 'versus'`, `TL.table.versus()`). Every game with a seat for somebody else has it. |
-| ☰ → Play with others | **Play together** (the same side), **Play against each other** (only when this game has a seat to give: another person's, or a computer's), **Let someone watch**. It never ends the game you are in. |
+| ☰ → Play with others | **Play together** (the same side), **Let someone watch**: both join the game you are in and never end it. Playing against each other is a new game, so it is not here (Patrick, January 1, 2027). Once a link for a seat is out, **Their link again** shows it. |
 
 1. The host chooses **Play online**, or **Play with others** in the game's menu, and sends the link.
 2. Whoever opens it taps **Join**. That is all; the same link works for several people.

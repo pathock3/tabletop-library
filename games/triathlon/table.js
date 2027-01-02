@@ -170,7 +170,7 @@ const TriathlonTable = (() => {
 - **Between races** speed, fatigue and speed cards are cleared.` });
   };
   const sheets = { how: t => ({ kids: [how(t), btn(t, 'Got it', { close: true }, 'go')] }) };
-  const menu = t => t.menu([btn(t, 'How to play', { open: 'how' }), 'settings', btn(t, 'New game', { go: { options: options(t) }, confirm: 'Tap again to leave this circuit' }), 'engine', btn(t, 'Main menu', { do: 'home' }), btn(t, 'Back to the race', { close: true }, 'go')], 'btn');
+  const menu = t => t.menu(['settings', 'engine', btn(t, 'Main menu', { do: 'home' }), btn(t, 'Back to the race', { close: true }, 'go')], 'btn');
   function tip(t) {
     const g = t.view.g, p = g.players[t.me], racing = g.phase === 'race', training = g.phase === 'train', q = (key, now, title, text) => (now ? { key, title, text } : null);
     return !settings(t).teach ? null : [

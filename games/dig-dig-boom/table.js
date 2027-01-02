@@ -203,7 +203,7 @@ const DigDigBoomTable = (() => {
   function menuPart(x) {
     if (!x.S.menu) return null; const t = x.t, on = !t.front;
     return [box('gmenu-back', null, Object.assign({ key: x.key('menuback') }, tap(x, 'shut'))), box('gmenu', [btn('', 'Back to the game', tap(x, 'shut')), t.menu([].concat( x.panel === 'dig' && btn('', 'Undo', Object.assign({ off: !undoReady(x) }, tap(x, 'undo'))),
-      on && t.menuRows(['engine'], '').map(m => Object.assign(m, { also: () => { x.S.menu = false; } })), btn('', 'How to play', tap(x, 'help')), on && btn('', 'Settings', { do: 'settings' }), btn('', 'Main menu', t.front ? { run: t => leavePlay(t) } : { do: 'home', also: () => { x.S.menu = false; } })).filter(Boolean))], { key: x.key('menu') })];
+      on && t.menuRows(['engine'], '').map(m => Object.assign(m, { also: () => { x.S.menu = false; } })), on && btn('', 'Settings', { do: 'settings' }), btn('', 'Main menu', t.front ? { run: t => leavePlay(t) } : { do: 'home', also: () => { x.S.menu = false; } })).filter(Boolean))], { key: x.key('menu') })];
   }
   const undoReady = x => (x.play ? !!(x.play.undo && x.play.undo.dig === digOf(x.st) && !x.st.over) : !!(x.old.undo && x.old.undo[x.i]));
   function helpPart(x) {

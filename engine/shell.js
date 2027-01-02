@@ -2,7 +2,7 @@
    TL SHELL: the page around the table (SPEC 3.5).  The same for every game.
      const S = TL.shell.create(element, { game, store, home: '../index.html', onMenu })
      S.start({ saved }) -> Promise of { action: 'new', players: [{ kind: 'human' | 'bot', level, name }], teach, options, level } or { action: 'continue' }
-     S.menu({ items })   the one in-game menu: How to play, settings, the game's own items, new game, back to the library
+     S.menu({ items })   the one in-game menu (spec/menu.md): the engine's rows (Undo, Restart, Play with others, …), Settings, Main menu
      S.toast(text)       short news
      S.tip(id, text)     a first-time tip: once per device, on the right; with "Teach me how to play" every tip shows again
      S.cover(name, why)  the pass-the-iPad screen -> Promise when that person taps Ready
@@ -176,6 +176,7 @@
             ${game.help ? `<label class="sh-check"><input type="checkbox" data-a="teach" ${teach ? 'checked' : ''}> Teach me how to play</label>` : ''}
             <button class="sh-b ${opts.saved ? '' : 'go'}" data-a="new">${opts.saved ? 'New game' : 'Start'}</button>
             ${max > 1 && opts.online ? '<button class="sh-b" data-a="online">Play online</button>' : ''}
+            ${game.help ? '<button class="sh-b quiet" data-a="help">How to play</button>' : ''}
             ${game.tutorial ? '<button class="sh-b" data-a="learn">Learn by playing</button>' : ''}
             ${opts.records && opts.records.length ? '<button class="sh-b quiet" data-a="records">Records</button>' : ''}
             ${o.home ? `<a class="sh-b quiet" href="${esc(o.home)}">‹ Library</a>` : ''}</div>
@@ -195,6 +196,7 @@
             draw(); return;
           }
           if (!a || a.tagName === 'INPUT') return;
+          if (a.dataset.a === 'help') { help(); return; }
           if (a.dataset.a === 'records') { sheet('Records', opts.records.map(([k, v]) => k + ': ' + v)); return; }
           if (a.dataset.a === 'files') { savedGames(opts.files).then(id => { if (id) { L.close(); menuBtn.hidden = false; resolve({ action: 'continue', file: id }); } else { opts.saved = opts.files.list().some(f => !f.broken && !f.over); draw(); } }); return; }
           if (a.dataset.a === 'learn') { L.close(); menuBtn.hidden = false; resolve({ action: 'learn' }); return; }
@@ -216,17 +218,14 @@
     function menu(m = {}) {
       const items = m.items || [];
       const L = layer('sh-scrim', `<div class="sh-card" role="dialog"><h2>${esc(game.title || 'Menu')}</h2><div class="sh-tiles">
-        ${game.help ? '<button class="sh-b" data-a="help">How to play</button>' : ''}
         ${items.map((it, i) => `<button class="sh-b" data-i="${i}"${it.off ? ' disabled' : ''}>${esc(it.label)}${it.off ? `<small class="sh-off"> \u00b7 ${esc(it.off)}</small>` : ''}</button>`).join('')}
         ${m.onSettings ? '<button class="sh-b" data-a="settings">Settings</button>' : ''}
         <button class="sh-b" data-a="new">Main menu</button></div>
-        <button class="sh-b go" data-a="close">Back to the game</button>
-        <p style="text-align:center;color:#8f86a3;font-size:12px;margin-top:14px">${esc(o.build || '')}</p></div>`);
+        <button class="sh-b go" data-a="close">Back to the game</button></div>`);
       L.el.addEventListener('click', e => {
         if (e.target === L.el) { L.close(); if (m.onClose) m.onClose(); return; }
         const b = e.target.closest('[data-a],[data-i]'); if (!b) return;
-        if (b.dataset.i !== undefined) { if (b.disabled) return; L.close(); items[+b.dataset.i].run(); return; }
-        if (b.dataset.a === 'help') { L.close(); help().then(() => menu(m)); return; }
+        if (b.dataset.i !== undefined) { if (b.disabled) return; const it = items[+b.dataset.i]; if (it.confirm && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = it.confirm; return; } L.close(); it.run(); return; }
         if (b.dataset.a === 'settings') { L.close(); m.onSettings(() => menu(m)); return; }          // (Done comes back to this menu)
         if (b.dataset.a === 'new') { L.close(); if (m.onNew) m.onNew(); return; }
         if (b.dataset.a === 'close') { L.close(); if (m.onClose) m.onClose(); }

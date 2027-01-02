@@ -573,12 +573,14 @@
     // One menu per game (Patrick, 2026-12-25). A game with its own menu lists these rows in it (t.menu, scene.js: TL.menu.items,
     // below); a game without one gets shell.js's menu with the same rows. Nothing opens a second menu.
     //   undo    Undo: always the first row, and nowhere else (Patrick, 2026-12-27: never a button on the table)
-    //   online  Play with others: playing together, one seat each, watching (table.js)
+    //   restart the same game from its beginning, freshly dealt (Patrick, 2027-01-01: "if it's not going well, you can just start over, try again")
+    //   online  Play with others: playing together, watching (table.js)
     //   report  Report a problem
     function menuItems() {
       const S = session(), n = S && S.role === 'host' ? S.conns.length : 1, items = [];
       const U = screen === 'table' && !(state && G.isOver(state)) && TL.table && TL.table.can ? TL.table.can() : null;
       if (U && U.shown) items.push({ id: 'undo', icon: '\u21a9\ufe0f', label: 'Undo', off: U.undo ? '' : TL.table.why(), run: () => { TL.table.undo(); resume(); } });
+      if (screen === 'table' && state && !visiting() && (!S || S.role === 'host')) items.push({ id: 'restart', icon: '\ud83d\udd04', label: 'Restart', confirm: files ? 'Tap again to start over. This game stays saved' : 'Tap again to start over', run: () => { restart(); resume(); } });
       if (TL.table && TL.table.openPanel) items.push({ id: 'online', icon: '\ud83d\udc65', label: !S ? 'Play with others' : S.role === 'watcher' ? 'Watching ' + (S.peerName || 'a game') : S.role === 'host' ? 'Playing with others (' + n + ')' : 'Playing with ' + (S.peerName || 'the host'), run: () => { TL.table.openPanel('menu'); resume(); } });
       if (state && state.scoreHistory && state.scoreHistory.length) items.push({ id: 'scores', icon: '\ud83c\udfc6', label: 'Scores', run: () => { const t = TL.scoring.totals(state); shell.sheet('Scores', state.scoreHistory.map(r => r.label + ': ' + Object.entries(r.scores).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')).concat(['Total: ' + Object.entries(t).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')])).then(resume); } });
       if (TL.csv && TL.csv.links && Object.keys(TL.csv.links()).length) items.push({ id: 'sheets', icon: '\ud83d\udcc4', label: 'Reload the sheets from Google Sheets', off: root.navigator && root.navigator.onLine === false ? 'Needs the internet' : '', run: () => { if (root.navigator && root.navigator.onLine === false) { shell.toast('Reloading the sheets needs the internet. The sheets built into the game still work.'); return resume(); } shell.toast('Fetching the sheets\u2026'); TL.csv.reload().then(r => { shell.sheet('Sheets', r.concat(['The page starts again to use them.'])).then(() => root.location.reload()); }).catch(e => { shell.toast('The sheets did not load: ' + (e && e.message || e)); resume(); }); } });
@@ -586,6 +588,12 @@
       if (TL.achievements && !TL.achievements.none(G.id)) items.push({ id: 'achievements', icon: '\ud83c\udfc5', label: 'Achievements', run: () => { showGoals(); } });
       if (save && save.steps) items.push({ id: 'report', icon: '\ud83d\udee0\ufe0f', label: 'Report a problem', run: bugReport });
       return items;
+    }
+    // the same players, level and choices; what the game itself drew for it (a random opponent) stays too, when the game says what that was: sameAgain(state, options)
+    // (a game left this way was never finished, so it counts nowhere: not as a loss, in a record or for an achievement)
+    function restart() {
+      const o1 = (save.opts && save.opts.options) || undefined;
+      newGame(players(), { options: G.sameAgain ? Object.assign({}, o1, G.sameAgain(state, o1 || {})) : o1, level: save.opts && save.opts.level, split: save.split });
     }
     function openMenu(id) {
       for (const d of Object.values(drivers)) d.pause();

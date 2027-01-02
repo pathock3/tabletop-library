@@ -107,7 +107,7 @@ const MountaineeringTable = (() => {
 ` + Object.values(D.zones).map(z => `## ${z.name}\n` + D.dice.map(([id]) => `- **${z.weather[id].name}** (${id}): ` + z.weather[id].rolls.map(([n, f], i) => `${i + 1}: ${[n ? '+' + n : '', f ? 'tired' : ''].filter(Boolean).join(' ')}`).join(', ')).join('\n')).join('\n') });
   };
   const sheets = { how: t => ({ kids: [how(t), t.button('Got it', { look: 'go', close: true })] }) };
-  const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { do: 'again', confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the mountain', { look: 'go', close: true })]);
+  const menu = t => t.menu(['settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the mountain', { look: 'go', close: true })]);
 
   // a mountain at dawn above the clouds, with a flag on it and a rope of climbers
   const peak = () => `<svg viewBox="0 0 620 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="mtSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17335e"/><stop offset=".6" stop-color="#e98a5b"/><stop offset="1" stop-color="#ffd98f"/></linearGradient><linearGradient id="mtRock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b7391"/><stop offset="1" stop-color="#22334d"/></linearGradient></defs>

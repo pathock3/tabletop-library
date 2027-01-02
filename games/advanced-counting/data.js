@@ -41,7 +41,7 @@ const GAME_DATA = {
     tagline: 'How high can you count?',
     flip: 'Flip', start: 'Start', play: 'Play', pickLevel: 'Choose a level', inProgress: 'In progress',
     settings: 'Settings', soundLabel: 'Sound', highScores: 'High scores', howToPlay: 'How to play',
-    menu: 'Menu', menuItems: ['How to play', 'Main menu'],
+    menu: 'Menu', mainMenu: 'Main menu',
     best: 'Best', nextLevel: 'Next level', again: 'Again', mainMenu: 'Main menu', newRecord: 'NEW RECORD!',
     columns: ['LEVEL', 'MISTAKES', 'TIME'],
     scoreColumns: ['LEVEL', 'BEST TIME', 'MISTAKES'],

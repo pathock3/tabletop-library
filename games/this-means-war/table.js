@@ -157,7 +157,6 @@ const ThisMeansWarTable = (() => {
   }
   // something the game asks, over the table (it stays until it is answered)
   const asked = (t, kids, wide) => t.box(t.box(kids, cls('sheetin', wide && 'wide')), { look: 'sheet', key: 'asked' });
-  const again = t => ({ do: 'home', at: { page: t.view.camp === undefined ? 'home' : 'campaign', pick: t.view.camp && t.view.camp !== 'finale' ? null : { mode: t.view.net ? 'net' : t.view.mode, camp: t.view.camp, first: null }, back: true } });
   function discard(t, { v, s }) {
     const need = v.hand.length - R.handMax, chosen = t.v.dsel.filter(id => v.hand.some(c => c.id === id)), cards = `${need} card${need === 1 ? '' : 's'}`;
     return asked(t, [t.title('Too many cards'), t.text(`You may keep ${R.handMax}. Tap ${cards} to lose to your Fallen pile (${chosen.length} of ${need} chosen).`, 'p'),
@@ -321,7 +320,7 @@ const ThisMeansWarTable = (() => {
   const close = (t, text) => big(t, text, { close: true }, 'gold');
   const wide = (t, kids) => ({ stay: true, look: 'wide', shade: 'wide', kids: kids.concat(close(t, 'Close')) });
   const sheets = {
-    help: (t, from) => ({ stay: true, kids: [how(t)].concat(big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')) }),
+    help: t => ({ stay: true, kids: [how(t)].concat(big(t, 'Got it', { close: true }, 'gold')) }),
     faction(t, { id, other }) {
       const f = E.FAC[id], g = t.view.g, owner = g && g.fac.includes(id) ? g.fac.indexOf(id) : 1;
       return wide(t, [t.title(f.name, { style: { color: f.color } }), t.text(`${f.universe} · every card in the faction (each side's deck has these 17 cards)`, 'p'),
@@ -340,9 +339,9 @@ const ThisMeansWarTable = (() => {
       return wide(t, [t.title(`${p === v.me ? 'Your' : nm(p) + "'s"} Fallen pile (${list.length})`, { style: { color: col(p) } }), t.text('Cards defeated or lost for good, face up for both players.', 'p'), list.length ? small(t, list, s.fac, 'hand mini') : t.row(t.text('Nothing has fallen yet.', 'small hint'), 'hand mini')]);
     },
     menu(t) {
-      if (t.view.picking) return { stay: true, kids: [t.title('Menu'), close(t, 'Back to the game')].concat(t.menu([big(t, 'How to play', { open: 'help', arg: 'menu' }), big(t, 'Settings', { do: 'settings' }), 'engine', big(t, 'Main menu', { do: 'home' }, 'ghost')], 'big')) };
+      if (t.view.picking) return { stay: true, kids: [t.title('Menu'), close(t, 'Back to the game')].concat(t.menu([big(t, 'Settings', { do: 'settings' }), 'engine', big(t, 'Main menu', { do: 'home' }, 'ghost')], 'big')) };
       const { s, me } = look(t);
-      return { stay: true, kids: [t.title('Menu'), close(t, 'Back to the game')].concat(t.menu([big(t, "Your faction's cards", { open: 'faction', arg: { id: s.fac[me], other: s.fac[1 - me] } }), big(t, 'Your units', { open: 'units' }), big(t, 'How to play', { open: 'help', arg: 'menu' }), big(t, 'Settings', { do: 'settings' }), 'engine', big(t, 'New game', again(t)), big(t, 'Main menu', { do: 'home' }, 'ghost')], 'big')) };
+      return { stay: true, kids: [t.title('Menu'), close(t, 'Back to the game')].concat(t.menu([big(t, "Your faction's cards", { open: 'faction', arg: { id: s.fac[me], other: s.fac[1 - me] } }), big(t, 'Your units', { open: 'units' }), big(t, 'Settings', { do: 'settings' }), 'engine', big(t, 'Main menu', { do: 'home' }, 'ghost')], 'big')) };
     },
   };
 
