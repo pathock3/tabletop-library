@@ -3,7 +3,7 @@
 const StackjackTheme = String.raw`
 .t-root { --gold:#f2c14e; --text:#f4efe0; --dim:#b9c9b8; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Segoe UI, Roboto, sans-serif; background: radial-gradient(ellipse 90% 70% at 50% 38%, #2f8a5f 0%, #1b5a3d 45%, #0b2418 100%); }
 /* what the old page's own tags did by themselves */
-.t-title { font-size: 24px; font-weight: 700; } .h3 { font-size: 18.72px; } .who, .pile .n, .lbchip .n, .chp .n { font-weight: 700; } .small { font-size: 13.33px; } .vis .eq.red { color: #ff7a5a; } .hist th { font-weight: 700; }
+.t-title { font-size: 24px; font-weight: 700; } .h3 { font-size: 18.72px; } .who, .pile .n, .lbchip .n, .chp .n { font-weight: 700; } .small { font-size: 13.33px; } .hist th { font-weight: 700; }
 
 .t-screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px); overflow: hidden; }
 /* ---- menus ---- */
@@ -37,11 +37,6 @@ const StackjackTheme = String.raw`
 .score { width: 100%; display: flex; gap: calc(8px * var(--u, 1)); flex: none; }
 .score .sc { flex: 1; min-width: 0; border: 3px solid var(--pc); border-radius: 12px; padding: calc(4px * var(--u, 1)) calc(10px * var(--u, 1)); background: rgba(0,0,0,.3); font-weight: 800; font-size: calc(17px * var(--u, 1)); } .score .sc .small { display: block; color: var(--dim); font-weight: 600; font-size: max(11px, calc(13px * var(--u, 1))); } .score .sc.now { background: var(--gold); color: #3b230a; } .score .sc.now .small { color: #5a3a10; }
 .score .bar { height: calc(6px * var(--u, 1)); border-radius: 4px; background: rgba(255,255,255,.18); margin-top: 3px; overflow: hidden; } .score .bar i { display: block; height: 100%; background: var(--pc); }
-.steps { display: flex; flex-direction: column; gap: calc(12px * var(--u, 1)); width: 100%; } .step { display: grid; grid-template-columns: 52px 1fr; gap: 6px 12px; text-align: left; align-items: start; background: rgba(0,0,0,.22); border-radius: 16px; padding: 12px; }
-.step .num { width: 46px; height: 46px; border-radius: 50%; background: var(--gold); color: #3b230a; font-weight: 1000; font-size: 28px; display: grid; place-items: center; } .step .h3 { margin: 2px 0 4px; font-size: 21px; } .step .p { margin: 0; font-size: 16px; line-height: 1.35; max-width: none; }
-.step .vis { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; --cw: 56px; }
-.vis .pillbtn { padding: 8px 16px; border-radius: 12px; font-weight: 900; font-size: 18px; border: 3px solid #fff3d6; } .vis .pillbtn.h { background: #c8321a; } .vis .pillbtn.ps { background: #1f6fc0; } .said { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; } .vis .eq { font-size: 26px; font-weight: 900; color: var(--gold); } .vis .tbl { font-size: 15px; background: rgba(0,0,0,.3); padding: 6px 12px; border-radius: 10px; }
-.t-sheet.wide-sheet { width: min(760px, 100%); }
 .pnl { position: relative; background: rgba(0,0,0,.28); border: 3px solid var(--pc, #888); border-radius: 14px; padding: calc(6px * var(--u, 1)) calc(10px * var(--u, 1)) calc(8px * var(--u, 1)); min-width: 0; min-height: 0; }
 .pnl.me { border-width: 4px; background: rgba(0,0,0,.34); }
 .pnl.tgt { box-shadow: 0 0 0 4px var(--gold), 0 0 24px 6px rgba(242,193,78,.7); animation: pulse 1s ease-in-out infinite alternate; }

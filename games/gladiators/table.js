@@ -91,9 +91,16 @@ const GladiatorsTable = (() => {
   }
 
   // ---------------- the pop-ups ----------------
-  const how = n => `# How to play GLADIATORS
-Buy monsters, then be the last one with any left.
-## The auction
+  function how(t, n) {
+    const m = (el, p, o) => t.chit(p, Object.assign({ c: D.elements[el].colour, ink: '#fff', kids: t.art('monster', [`${el}-${p}`]) }, o)), sign = el => t.chit('', { shape: 'round', c: D.elements[el].dark, kids: t.art('sign', [el]) }), coin = (x, o) => t.chit(x, Object.assign({ c: '#f6e3b4' }, o)), top = n ? D.highest[n] : 9;
+    return t.howTo({ goal: 'Buy monsters, then be the last one with any left.', steps: [
+      { pic: [m('water', 6), t.bunch([t.chit('3', { shape: 'pill' }), t.chit('5', { shape: 'pill' }), t.chit('7!', { shape: 'pill', ring: true })], 'anyone, any time')], title: 'Bid for a monster', text: 'The highest bid wins it, once everybody else has passed.' },
+      { pic: [coin(4), '+', coin(3), '→', m('water', 6)], title: 'Pay with bid cards', text: 'One or two of them. You get no change. Can’t pay? You lose your highest.' },
+      { pic: [m('water', 6, { ring: true }), '>', m('water', 4, { off: true })], title: 'Battle', text: 'Everybody plays one monster. The strongest stays on top, the others are out.' },
+      { pic: [sign('water'), '>', sign('magma'), '>', sign('gears'), '>', sign('electricity'), '>', sign('water')], title: 'Elements', text: 'Against the element it beats, a monster has twice its power.' },
+      { pic: [m('gears', 1, { ring: true }), '>', m('magma', top, { off: true })], title: 'The smallest beats the biggest', text: `A 1 defeats the strongest monsters in the game${n ? `, the ${top}s` : ''}.` },
+      { pic: [t.bunch([m('electricity', 5)], 'yours'), '>', t.bunch(['0'], 'everybody else')], title: 'Last one standing', text: 'No monsters left? You are out. The last player with monsters wins.' },
+    ], more: `## The auction
 - The big monster is up, the small one comes next. Anyone can bid at any time, higher than the last bid, up to ${D.max}. When everybody else has passed, it is yours. Whoever passed may still bid until then.
 - **Pay** with one or two of your bid cards. You get no change. You may bid more than you have, but if you cannot or will not pay, you lose your highest bid card, and the monster is auctioned again.
 - Between auctions everybody draws a bid card. You may keep ${D.limit}.
@@ -103,9 +110,10 @@ Buy monsters, then be the last one with any left.
 - **The last one on top** survives and lies in front of its owner. When your hand is empty, you pick those up again.
 - **Elements**: Water beats Magma, Magma beats Gears, Gears beats Electricity, Electricity beats Water. Against the element it beats, a monster has **twice** its power.
 - **A 1** defeats the strongest monsters in the game${n ? `: the ${D.highest[n]}s` : ''}.
-- No monsters left? You are out. The last player with monsters wins.`;
+- No monsters left? You are out. The last player with monsters wins.` });
+  }
   const sheets = {
-    how: t => ({ kids: [t.page(how(t.view && t.view.seats)), t.button('Got it', { look: 'go', close: true })] }),
+    how: t => ({ kids: [how(t, t.view && t.view.seats), t.button('Got it', { look: 'go', close: true })] }),
     out: t => ({ kids: [t.page('# Taken out\nThese monsters are not in this game.'), t.row(t.view.removed.map(c => monster(t, c, 'own')), 'own'), t.button('Close', { look: 'go', close: true })] }),
   };
   const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { go: start(t), confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);

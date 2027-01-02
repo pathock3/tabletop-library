@@ -92,9 +92,9 @@ How it is built, and his words on what belongs in which tier: `spec/achievements
 
 ## Teaching
 
-- **First-time tips**: short, one at a time, once per device when something comes up, never before the game starts. "Teach me how to play" on the new-game screen turns them on. The wording stays the same every time.
+- **First-time tips**: short, one at a time, once per device when something comes up, never before the game starts. "Teach me how to play" turns them on.
 - A rules reminder comes the first time a rule matters. No tip for what the player can see.
-- Every judgment call about the rules is in the game's How to play, and in its `NOTES.md`.
+- **How to play is pictures, not a block of text** (`spec/how-to-play.md`): steps, and every rule and judgment call folded under them.
 - **Rules text matches the data exactly.** When a number changes, so does every help page, tip, caption and card that states it.
 
 ## Feel

@@ -195,15 +195,21 @@ const StackjackTable = (() => {
 
   // ---------------- the pop-ups ----------------
   const close = (t, text, look) => big(t, text, { close: true }, look);
-  function steps(t, i) {
-    const f = id => face(t, id), eq = (x, look) => t.text(x, cls('eq', look)), said = (name, x, look) => t.col([name, t.text(x, 'pillbtn ' + look)], 'said'), P = R.POINTS_BY_PLACE[SEATS.length];
-    if (i === 0) return [f('eight'), eq('+'), f('seven'), eq('+'), f('five'), eq('= 20'), eq('+'), f('four'), eq('= 24 BUST', 'red')];
-    if (i === 1) return [said('You', 'Hit', 'h'), said('Ava', 'Pass', 'ps'), said('Ben', 'Pass', 'ps'), eq('→ in turn')];
-    return [t.text(`1st **${P[0]}** · 2nd **${P[1]}** · 3rd **${P[2]}** · 4th **${P[3]}**`, 'tbl'), f('hi-lo'), f('squeeze'), t.text(`**14 / ${R.WIN_POINTS}** points`, 'tbl')];
+  // how it is played, in pictures; every rule in words (data.js, texts.steps) is folded under it
+  function how(t) {
+    const c = (v, o) => t.chit(v, Object.assign({ c: '#f7efd8', ink: '#2a1a0a' }, o)), back = () => c('♠', { c: '#8f2b1c', ink: '#f0c95a' }), say = (x, c) => t.chit(x, { shape: 'pill', c, ink: '#fff' }), P = R.POINTS_BY_PLACE[SEATS.length], wild = id => c(valText(id), { note: DEF[id].name });
+    return t.howTo({ goal: `Win rounds of 21, stack your deck, and land on exactly ${R.WIN_POINTS} points.`, steps: [
+      { pic: [back(), '→', c(8), c(7), c(5)], title: 'Three cards each', text: 'From your own deck of eight, 1 to 8. Everybody sees them.' },
+      { pic: [say('Hit', '#c8321a'), 'or', say('Pass', '#1f6fc0')], title: 'Hit or pass', text: 'Take one more card, or lock in your score. Then it is the next player’s turn.' },
+      { pic: [c(8), '+', c(7), '+', c(5), '=', t.chit('20', { shape: 'round', c: '#ffd45e' })], title: 'Get close to 21', text: 'The highest total wins the round. A tie? Whoever got there first.' },
+      { pic: [t.chit('20', { shape: 'round', c: '#ffd45e' }), '+', c(4), '=', t.chit('24', { shape: 'round', c: '#c8321a', ink: '#fff' }), '✕'], title: 'Over 21: you bust', text: 'You score nothing this round.' },
+      { pic: [wild('long-shot'), wild('squeeze'), '→', back()], title: 'Draft wildcards', text: 'After a round everyone takes two, one at a time. Fewest points picks first.' },
+      { pic: [t.bunch(P.map((n, i) => t.chit(n, { shape: 'round', c: ['#ffd45e', '#dfe4ea', '#e0a070', '#a9b6a4'][i] })), '1st to ' + P.length + 'th'), '→', '🏆'], title: `Exactly ${R.WIN_POINTS} points wins`, text: `A round that would take you past ${R.WIN_POINTS} scores you nothing.` },
+    ], more: D.texts.steps.map(x => `- **${x.title}.** ${x.text}`).join('\n') });
   }
   const sheets = {
     pass,
-    help: (t, from) => ({ stay: true, look: 'wide-sheet', kids: [t.title('How to play'), t.col(D.texts.steps.map((x, i) => t.box([t.text(String(i + 1), 'num'), t.box([t.title(x.title, 'h3'), t.text(x.text, 'p')]), t.row(steps(t, i), 'vis')], 'step')), 'steps'), big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')] }),
+    help: (t, from) => ({ stay: true, kids: [how(t), big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')] }),
     tip: (t, q) => ({ stay: true, kids: [t.title(q.title), t.text(q.text, 'p'), close(t, 'Got it', 'gold')] }),
     deck(t) {
       const s = game(t), me = seat(t, s), list = E.deckList(s, me), count = {}; list.forEach(id => { count[id] = (count[id] || 0) + 1; });

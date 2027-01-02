@@ -159,16 +159,8 @@ const PokemonRollTheme = String.raw`
 .hbox { text-align:center;max-width:600px;display:flex;flex-direction:column;align-items:center;gap:8px;height:min(88vh,760px);overflow:hidden; }
 .hbox .h2 { margin:4px 0 0;font-size:28px; }
 .hcap { margin:0;font-size:21px;font-weight:700;opacity:.92; }
-.hvis { min-height:290px;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;width:100%; }
-.hv { display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap; }
-.hv.col { flex-direction:column;gap:8px; }
-.hs { display:flex;flex-direction:column;align-items:center;gap:4px;position:relative; }
-.hs.hsd .die.small { position:absolute;right:-8px;bottom:-6px;width:46px;height:46px;font-size:28px; }
 .vs { font:900 30px system-ui;color:var(--gold); }
 .arrow { font-size:46px;color:var(--gold); }
-.hmap { width:130px;border:4px solid #14110f;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 5px 0 #0008; }
-.hmap svg { display:block;width:100%; }
-.hmap.whole { width:100%; }
 .hnav { display:flex;align-items:center;gap:14px;margin:auto 0 6px; }
 .hnav .ib { width:64px;height:64px;font-size:28px; }
 .mapwrap { flex:1; min-height:0; overflow:hidden; position:relative; }
@@ -336,22 +328,11 @@ const PokemonRollTheme = String.raw`
 .maptop .topl { flex:1; }
 .maptop .topr { flex:1;padding-right:72px;display:flex;align-items:center;justify-content:flex-end;gap:10px; }
 .maptop .t { flex:none; }
-.howto { max-width:560px; display:flex; flex-direction:column; gap:12px; }
-.hstep { display:flex;align-items:center;gap:12px;text-align:left; }
-.hn { flex:none;width:40px;height:40px;border-radius:50%;background:#ffd23f;color:#14110f;font:900 24px/40px system-ui;text-align:center;border:3px solid #14110f; }
-.hstep .hvis { flex:none; width:44%; display:grid; place-items:center; }
-.hstep .hv { transform-origin:center; }
-.hstep .ht { display:flex;flex-direction:column;gap:3px;font:600 17px/1.25 system-ui; }
-.hstep .ht .b { font:900 20px system-ui; }
+.sheet .box.howto { max-width:min(820px,96vw); display:flex; flex-direction:column; gap:12px; } .howto > .btn { flex:none; position:sticky; bottom:0; align-self:center; z-index:2; } .howto .t-art { image-rendering:pixelated; } .howto .t-art.faint { opacity:.35; } .howto .vs { font-size:1.7em; }
+@media (max-width:560px) { .howto > .btn { align-self:stretch; } }
+@media (min-width:1000px) { .sheet .box.howto { max-width:1060px; } }
 .maptop .topr .chip { white-space:nowrap;margin-right:46px;min-height:48px;font-size:20px;padding:6px 16px; }
 .howto { height:auto;max-height:94vh;overflow:auto;padding:16px; }
-.hstep .hvis { min-height:0; overflow:visible; }
-.hstep .hv { flex-wrap:nowrap;transform:none;margin:0;gap:6px; }
-.hstep .die:not(.small) { width:44px;height:44px;font-size:26px;border-radius:10px; }
-.hstep .arrow { font-size:22px; }
-.hstep .hvis { height:96px; }
-.hstep .hmap { width:58px; }
-.hstep .vs { font-size:18px; }
 .tip.tipoak { display:flex;align-items:flex-end;gap:10px;padding:10px 14px 12px 8px; }
 .tipimg > img { flex:none;width:84px;height:84px; }
 .tipt { display:flex;flex-direction:column;gap:4px;text-align:left; }
@@ -741,7 +722,6 @@ img { object-fit:contain; }
 @media (max-width:560px), (max-height:500px) { .t-box.oakst > .card.card, .t-box.champs > .card.card { flex:none;min-width:0; } .t-box.champs::before, .t-box.champs::after { content:none; } .oakbox { gap:10px; } .bubble { padding:10px 12px;font-size:15px;line-height:1.25; } .bubble .para { margin:0 0 4px; } .aiblurb { font-size:14px;margin-top:0; } .oakgo { margin-top:0; } .oakgo .btn.big { min-height:54px;font-size:22px; } }
 .oakov.flat .oakbox { width:100%;max-width:840px;display:grid;grid-template-columns:1fr auto auto;gap:8px 12px;align-items:center; } .oakov.flat .oaktalk, .oakov.flat .oakst { grid-column:1 / -1; } .oakov.flat .oak > img { width:64px; } .oakov.flat .bubble { font-size:14px;line-height:1.2;padding:6px 12px; } .oakov.flat .bubble .who, .oakov.flat .bubble .para { display:inline;margin:0 .35em 0 0;font-size:14px; } .oakov.flat .bubble::before { bottom:12px; }
 .oakov.flat .oakst { flex-wrap:nowrap; } .oakov.flat .oakopts { flex-wrap:nowrap;grid-row:4; } .oakov.flat .oakopts .words { display:none; } .oakov.flat .oakopts .chip { min-height:44px;padding:4px 9px;font-size:14px; } .oakov.flat .t-oneof { display:none; } .oakov.flat .oakgo { grid-row:4;grid-column:3;gap:8px; } .oakov.flat .oakgo .btn { min-height:46px;font-size:18px;padding:4px 16px; } .oakov.flat .oakopts { justify-content:flex-start; }
-@media (max-width:560px) { .hstep { flex-wrap:wrap;gap:6px 12px; } .hstep .hvis { width:auto;flex:1;height:68px; } .hstep .ht { flex:0 0 100%;text-align:center;font-size:15px; } .howto { gap:8px; } .hstep .hvis { padding-right:52px; } }
 /* a phone held upright: the side bar is a strip above the cards and one below them */
 .bt.strips { flex-direction:column;position:relative; } .bt.strips .board { flex:1;min-height:0;width:100%;height:auto;margin-bottom:104px; } .bt.strips .board .col { gap:8px; }
 .sttop { flex:none;height:52px;display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box;background:linear-gradient(#3a2412f2,#26150af2);border-bottom:3px solid #1c0e05; }

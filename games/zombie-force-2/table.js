@@ -127,9 +127,16 @@ const ZombieTable = (() => {
   }
 
   // ---------------- the pop-ups ----------------
-  const how = n => `# How to play Zombie Force 2
-Build bridges into the other bases and capture their leaders before they capture yours.
-- **Your turn**: tap the red or the black deck in the middle to draw a card, then play or discard one. You always end with two cards.
+  function how(t, n) {
+    const c = (v, suit = '♥', o) => t.chit(v, Object.assign({ note: suit, ink: suit === '♥' || suit === '♦' ? '#c4232f' : '#17141f', c: '#fff8ea' }, o)), deck = (c, o) => t.chit('🧟', Object.assign({ c }, o)), len = D.straight[n], from = [4, 5, 6, 7, 8].slice(0, len), small = { shape: 'tile' };
+    return t.howTo({ goal: 'Build bridges into the other bases and capture their leaders before they capture yours.', steps: [
+      { pic: [t.bunch([deck('#b3283a'), deck('#2a2e36')], 'draw one'), '→', t.bunch([c(6), c(9, '♠')], 'always two')], title: 'Draw, then play', text: 'Tap the red or the black deck. Then play or discard a card: you end with two.' },
+      { pic: [t.bunch([c(7, '♠', small)], '← black'), t.chit('You', { shape: 'round', c: '#8fc46a' }), t.bunch([c(7, '♥', small)], 'red →')], title: 'Build both ways', text: 'Red cards go to the right, black ones to the left.' },
+      { pic: from.map((v, i) => c(v, i % 2 ? '♦' : '♥', small)).concat('→', '👑'), title: `A bridge: ${len} in a row`, text: 'It captures the leader of that colour. Then you build on to the next base.' },
+      { pic: [c(6, '♠', { off: true }), '→', c(6, '♠'), '✕'], title: 'Defend', text: 'Throw away the same number and colour to knock it out of a bridge into your base.' },
+      { pic: [t.bunch([c('A')], 'any number'), t.bunch([c('J', '♣')], 'clears')], title: 'Aces and Jacks', text: 'An Ace completes a bridge. A Jack clears the one into your base.' },
+      { pic: ['👑', '👑', '👑', '→', '🏆'], title: 'The most leaders win', text: `A match ends when one player is left. First to win ${D.wins} matches.` },
+    ], more: `- **Your turn**: tap the red or the black deck in the middle to draw a card, then play or discard one. You always end with two cards.
 - **Build**: put a card (2 to 10) in your Worksite of its colour. Red goes to the right, black to the left.
 - **A bridge** is a straight of ${D.straight[n]} cards with ${n} players (${[2, 3, 4].map(k => `${D.straight[k]} with ${k}`).join(', ')}). It captures the leader of that colour, and your Worksite moves on to the next base. The player there builds on it too: whoever finishes it first gets the leader.
 - **Defend**: throw a card away to remove the same number and colour from a Worksite into your own base.
@@ -142,12 +149,13 @@ Build bridges into the other bases and capture their leaders before they capture
 # Tips
 - There are two of each number in each colour. Keep track of them.
 - 5 to 7 fit the most straights. 2 and 10 fit only one.
-- Two of the same card in your hand? Play one soon, and exchange the other on your next turn.`;
+- Two of the same card in your hand? Play one soon, and exchange the other on your next turn.` });
+  }
   function heap(t) {
     const v = t.view, of = c => items(v, c + '-discard').slice().sort((a, b) => E.rank(a) - E.rank(b));
     return { kids: [t.title('Discards'), ...E.COLOURS.map(c => t.col([t.text(`**${big(c)}**`), t.row(of(c).length ? of(c).map(p => card(t, p, 'mini', { piece: undefined, key: 'heap-' + p })) : [t.text('None yet')], 'heaprow')], 'heapcol')), t.button('Close', { look: 'go', close: true })] };
   }
-  const sheets = { how: t => ({ kids: [t.page(how(t.view && t.view.seats ? t.view.seats : choices(t).n)), t.button('Got it', { look: 'go', close: true })] }), heap };
+  const sheets = { how: t => ({ kids: [how(t, t.view && t.view.seats ? t.view.seats : choices(t).n), t.button('Got it', { look: 'go', close: true })] }), heap };
   const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { do: 'again', confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
 
   // ---------------- the drawings ----------------

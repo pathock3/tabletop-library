@@ -69,9 +69,17 @@ const TreasuresTable = (() => {
   }
 
   // ---------------- the pop-ups ----------------
-  const how = n => `# How to play Treasures of Time
-Buy the most valuable collection.
-- **The auction**: the big treasure is up, the small one comes next. Anyone can bid at any time, higher than the last bid, up to ${D.max}. When everybody else has passed, it is yours. Whoever passed may still bid until then.
+  function how(t, n) {
+    const x = (era, p, o) => t.chit(p, Object.assign({ c: D.eras[era].colour, ink: '#fff', kids: t.text(D.eras[era].pictures[p - 1], 'how-pic') }, o)), coin = (v, o) => t.chit(v, Object.assign({ c: '#f6e3b4' }, o));
+    return t.howTo({ goal: 'Buy the most valuable collection.', steps: [
+      { pic: [x('egypt', 9), t.bunch([t.chit('5', { shape: 'pill' }), t.chit('8', { shape: 'pill' }), t.chit('9!', { shape: 'pill', ring: true })], 'anyone, any time')], title: 'Bid for a treasure', text: 'The highest bid wins it, once everybody else has passed.' },
+      { pic: [coin(6), '+', coin(3), '→', x('egypt', 9)], title: 'Pay with bid cards', text: 'One or two of them. You get no change.' },
+      { pic: [t.chit('12!', { shape: 'pill', ring: true }), '→', t.bunch([coin(8, { off: true })], 'gone')], title: 'Or only pretend', text: 'Bid more than you have, to drive up the price. If nobody tops it, you lose your highest card.' },
+      { pic: [x('greece', 12), x('greece', 7), x('greece', 3, { off: true })], title: 'Two of each era count', text: 'Your best two. Any others of that era are worth nothing.' },
+      n === 2 ? { pic: Object.keys(D.eras).map(e => x(e, 8)), title: 'Every era counts', text: 'With two players: one round, and all four eras.' }
+        : { pic: Object.keys(D.eras).map((e, i) => x(e, [9, 8, 11, 2][i], { off: i === 3 })), title: 'Drop your lowest era', text: 'Three eras score, after two rounds of auctions. The highest total wins.' },
+      { pic: [t.chit('★', { c: '#ffd45e', note: 'Wild' }), '=', x('viking', n ? D.highest[n] : 12)], title: 'The wild card', text: 'Worth as much as the highest treasure. Its buyer chooses the era.' },
+    ], more: `- **The auction**: the big treasure is up, the small one comes next. Anyone can bid at any time, higher than the last bid, up to ${D.max}. When everybody else has passed, it is yours. Whoever passed may still bid until then.
 - **Pay** with one or two of your bid cards. You get no change.
 - **Cannot pay, or do not want to?** You may bid more than you have, to drive up the price. If nobody bids more, you lose your highest bid card, and the treasure is auctioned again.
 - **Between auctions** everybody draws a bid card. You may keep ${D.limit}. Cards you spent come back when your deck runs out.
@@ -79,8 +87,9 @@ Buy the most valuable collection.
 - **Two rounds**: each sells half of the treasures. You start each round with all your bid cards again, so spend them.
 - **Score**: your two best treasures of each era count. Your lowest era is dropped.
 - **A tie** goes to whoever has more of the highest treasures.
-- **Two players**: one round, and all four eras count.`;
-  const sheets = { how: t => ({ kids: [t.page(how(t.view && t.view.seats)), t.button('Got it', { look: 'go', close: true })] }) };
+- **Two players**: one round, and all four eras count.` });
+  }
+  const sheets = { how: t => ({ kids: [how(t, t.view && t.view.seats), t.button('Got it', { look: 'go', close: true })] }) };
   const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { go: start(t), confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the auction', { look: 'go', close: true })]);
   function cover() {
     const card = (x, y, r, e, n) => { const E0 = D.eras[e]; return `<g transform="translate(${x} ${y}) rotate(${r}) scale(.72)"><rect x="-52" y="-72" width="104" height="144" rx="12" fill="${E0.colour}" stroke="#2a1608" stroke-width="5"/><rect x="-42" y="-34" width="84" height="74" rx="8" fill="#fff3d6"/><text y="24" font-size="56" text-anchor="middle">${E0.pictures[n - 1]}</text><text x="-32" y="-44" font-size="26" font-weight="900" fill="#fff" text-anchor="middle">${n}</text><g transform="translate(16 -68) scale(.28)">${TreasuresPieces.sign(e).replace(/<\/?svg[^>]*>/g, '')}</g></g>`; };

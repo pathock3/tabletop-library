@@ -103,19 +103,23 @@ const BlockzillaTable = (() => {
   }
 
   // ---------------- the pop-ups ----------------
-  const how = v => {
+  const how = (t, v) => {
     const n = v ? v.seats : 2, B = D.boards[v ? v.cfg.board : 'square'];
-    return `# How to play Blockzilla
-Have the biggest connected area when every piece is on the board.
-- **Your turn**: place your pieces on any empty spaces. They need not touch each other.
+    const piece = i => ({ c: D.colours[i][1] + '55', kids: t.art('monster', [i, D.colours[i][1]]) }), g = piece(0), o = piece(1), G = Object.assign({ ring: true }, g);
+    return t.howTo({ goal: 'Have the biggest block when every piece is on the board.', steps: [
+      { pic: [t.cells(['g...', '...g', '....'], { g: G })], title: `Place ${B.turn[n]} each turn`, text: 'On any empty spaces, side by side or far apart.' },
+      { pic: [t.cells(['gg..', '.gg.', '...g'], { g }), '→', t.bunch([t.chit('4', { shape: 'round', c: D.colours[0][1] })], 'in one block')], title: 'Grow one big block', text: 'Only side by side counts. Corners do not.' },
+      { pic: [t.cells(['oogo', '..g.', '.oo.'], { g: G, o })], title: 'Get in their way', text: 'One piece in the right place cuts a block in two.' },
+      { pic: [t.cells(['ggg', 'gg.'], { g }), '>', t.cells(['oo', 'oo'], { o })], title: 'The biggest block wins', text: 'A tie? Then the second biggest decides, and so on.' },
+    ], more: `- **Your turn**: place your pieces on any empty spaces. They need not touch each other.
 - **How many**: ${B.turn[n]} on each turn. In the first round, fewer for whoever starts: ${B.opening[n].join(', then ')}.
 - **Connected** means side by side. Corners do not count.
 - **The end**: once all pieces are placed, the largest area wins. If it is a tie, compare the second largest, and so on. ${v && v.cfg.wins > 1 ? 'Tied all the way down: nobody gets that game.' : 'Tied all the way down: you share the win.'}
 - **Not enough left?** Place as many as you have.
 - **Hex boards**: nobody can use the middle.
-- **More than one game**: whoever goes first changes every game.`;
+- **More than one game**: whoever goes first changes every game.` });
   };
-  const sheets = { how: t => ({ kids: [t.page(how(t.view && t.view.cfg ? t.view : null)), t.button('Got it', { look: 'go', close: true })] }) };
+  const sheets = { how: t => ({ kids: [how(t, t.view && t.view.cfg ? t.view : null), t.button('Got it', { look: 'go', close: true })] }) };
   const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { go: start(t), confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
 
   // a city at night, with the four monsters in it

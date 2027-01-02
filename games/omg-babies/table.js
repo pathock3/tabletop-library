@@ -141,8 +141,7 @@ const OmgBabiesTable = (() => {
 
   // ---------------- the pop-ups ----------------
   const sheets = {
-    how: t => ({ kids: [t.page(`# How to play OMG Babies!
-You take care of babies. The player with the most **Joy at any point** wins. Play ${settings(t).rounds} rounds; each turn has a Morning, an Afternoon and a Night. Everyone starts with a baby and ${R.startPoop} 💩; the first player has ${R.startEnergy}⚡, the next ${R.startEnergy + 1}⚡, everyone after that ${R.startEnergyCap}⚡.
+    how: t => ({ kids: [how(t, `You take care of babies. The player with the most **Joy at any point** wins. Play ${settings(t).rounds} rounds; each turn has a Morning, an Afternoon and a Night. Everyone starts with a baby and ${R.startPoop} 💩; the first player has ${R.startEnergy}⚡, the next ${R.startEnergy + 1}⚡, everyone after that ${R.startEnergyCap}⚡.
 - **Morning** (each costs ${R.newBabyCost}⚡): draw a **New Baby**; send babies to **Daycare** (face down: they are not in your Home) or bring them back; or **Deep Clean** (lose all Poop, Joy and Energy).
 - **Afternoon**: roll ${R.baseDice} dice plus 1 for each baby at home (at most ${R.maxDice}). Reroll any dice for ${R.rerollCost}⚡. 💡 Learn, 👟 Move, 💬 Social, 🧷 Diaper (removes up to ${R.diaperRemoves} Poop each), 😴 Rest (+${R.restGives}⚡ each), ⭐ Play (wild).
 - **Play dice ⭐**: you never have to choose. Buy a Goal and they fill in for dice you are missing. When you finish, each one left counts as whatever pays best: Joy, Diapers or Rest, and on the last day always Joy. Under each ⭐ you see what it counts as right now.
@@ -151,6 +150,18 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
 - **Night**: −1 Joy per ${R.nightJoyPerPoops} Poop, then +1 Poop and −1⚡ for each baby at home.`), t.button('Got it', { look: 'go', close: true })] }),
     recap: (t, list) => ({ title: several(t) && t.view.g.phase !== 'over' ? `${t.view.g.players[t.me].name}, while you slept…` : 'While you slept…', kids: list.map(r => t.text(`**${r.name}: ${r.joy2} Joy** (${signed(r.joy)} today, best ${r.peak})${r.notes ? '\n' + r.notes : ''}`, 'line')).concat(t.button(t.view.g.phase === 'over' ? 'See the winner' : 'My turn!', { look: 'go', close: true })) }),
   };
+  // (how it is played, in pictures; more: every rule in words)
+  function how(t, more) {
+    const die = (id, o) => t.chit(face(id).icon, Object.assign({ shape: 'die', c: face(id).color }, o)), baby = (i, o) => t.chit('', Object.assign({ shape: 'tile', c: '#fff', kids: t.art('baby', [i]) }, o)), pill = (w, c = '#fff') => t.chit(w, { shape: 'pill', c });
+    return t.howTo({ goal: 'Take care of babies. The most Joy at any point of the game wins.', steps: [
+      { pic: [pill(`−${R.newBabyCost} ⚡`), '→', baby(0), 'or', t.bunch(['🏫'], 'Daycare')], title: 'Morning', text: 'Spend Energy: draw a new baby, or send babies to Daycare.' },
+      { pic: [die('L'), die('M'), die('S'), '+', t.bunch([baby(7), '→', die('P')], '1 more each')], title: 'Afternoon: roll', text: `${R.baseDice} dice, and 1 more for each baby at home. Reroll any for ${R.rerollCost} ⚡.` },
+      { pic: [die('L'), die('L'), die('L'), die('L'), '→', pill('+4 Joy', '#ffd23f')], title: 'Match dice for Joy', text: 'The same Learn, Move or Social dice. Two give 1 Joy, three give 2, four give 4.' },
+      { pic: [die('M'), die('M'), '→', t.chit('🎞️', { c: '#fff', note: 'Memory' }), 'or', t.chit('🎓', { c: '#fff', note: 'Skill' })], title: 'Or buy a Goal', text: 'A Memory gives Joy. A Skill adds to your dice for good.' },
+      { pic: [t.bunch([die('D')], `−${R.diaperRemoves} 💩`), t.bunch([die('R')], `+${R.restGives} ⚡`), t.bunch([die('P')], 'any')], title: 'The other dice', text: 'Diapers clean up. Rest gives Energy. Play counts as whatever you need.' },
+      { pic: [baby(14), '→', pill('+1 💩'), pill('−1 ⚡')], title: 'Night', text: `For each baby at home. And every ${R.nightJoyPerPoops} Poop cost you 1 Joy, so clean up first.` },
+    ], more });
+  }
   const menu = t => t.menu([t.button('How to play', { look: 'sky', open: 'how' }), t.button('New game', { go: {}, confirm: 'Tap again to abandon this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the babies', { look: 'go', close: true })]);
 
   const seen = {};          // the recaps already shown at this screen (a recap is shown when it comes round to your turn)

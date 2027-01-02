@@ -2,6 +2,16 @@
 /* Pokémon Roll! — every rule number, the map, the bosses, the card sheet and the art live here. The engine and bots read this and hard-code none of it. */
 const GAME_DATA = {
   title: 'Pokémon Roll!',
+  // every rule in words: How to play, under All the rules
+  how: [
+    'Choose your partner: the only Pokémon that levels up and evolves with you. Every other card stays as it is.',
+    'On the map, tap a place to fight the wild Pokémon there, or a gym leader to challenge them. Win a wild fight and you catch one of the cards you beat.',
+    'Put your Pokémon down: drag a card from your hand into a column. Each of your cards faces one of theirs.',
+    'It is luck who puts down the first card, you or they: that side puts down one, the other side two, and so on. Against wild Pokémon you may stop whenever both sides are equal.',
+    'Roll! Then drag each die onto a card: each number is a different move on the card (the six boxes). 🔄 Reroll throws the dice you have not given out again, once a round.',
+    'Fight! plays the round in steps: the heals, if there are any, then your attacks, then theirs. Tap to go from one to the next, also before it is over. An ability that does something says so on its card. Everyone attacks at the same time, so a card at 0 still gets its attack in. Within all that, things happen from left to right. The card that brings a Pokémon to 0 health knocks it out. It falls when the round ends.',
+    'Win by knocking out every card on their side. Each gym leader you beat gives you a badge, and some let you face more wild Pokémon at a time. Beat the Elite Four and the last opponent to become Champion.',
+  ],
   version: 4,
   rules: {
     shinyHp: 1,                 // a shiny card has this much more health than the same card that is not

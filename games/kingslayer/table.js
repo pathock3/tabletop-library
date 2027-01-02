@@ -46,6 +46,19 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
 - The empty-vault fee for late voters does not apply: nobody can be late here.`;
   }
 
+  // the same in pictures (rulesText: every rule in words, folded under it)
+  function how(t) {
+    const R = rules(t), H = ['#c43d3d', '#3f74c9', '#3f9c5a', '#c99a2e'], house = (i, o) => t.chit('🏰', Object.assign({ shape: 'tile', c: H[i] }, o)), coin = n => t.chit(n, { shape: 'round', c: '#ffd45e' }), flag = i => t.chit('⚑', { shape: 'round', c: H[i], ink: '#fff' });
+    return t.howTo({ goal: `Be the first house to hold ${R.winCoins} coins.`, steps: [
+      { pic: [house(0), '→', t.bunch(['🐦‍⬛'], R.bribes ? 'or a bribe' : 'a word'), '→', house(1)], title: 'Argue', text: 'Tap a house to send it a raven. Promise, plot, lie.' },
+      { pic: [flag(0), flag(2), flag(3), '→', house(1, { ring: true })], title: 'Vote, all at once', text: 'Everyone flies the banner of one other house.' },
+      { pic: [house(1, { ring: true }), '→', '👑', '+', t.bunch(['💰'], 'the Treasury')], title: 'The most votes rules', text: `A new sovereign takes the Royal Treasury. Each house that backed them gets ${plural(R.supporterCoins, 'coin')}.` },
+      { pic: R.tracker.slice(0, 4).flatMap((n, i) => (i ? ['→', coin(n)] : [coin(n)])), title: 'Stay on the throne', text: 'A sovereign who stays takes more each time.' },
+      { pic: [flag(0), flag(2), '→', house(3, { off: true }), t.bunch([coin('−' + 2 * R.assassinLoss)], 'two votes')], title: 'Assassins round', text: `Nobody rules. Each vote costs the house it names ${plural(R.assassinLoss, 'coin')}.` },
+      { pic: ['👑', '→', t.chit('📜', { c: '#f0e2bd', note: 'Council' }), '→', house(2)], title: 'The small council', text: `${R.councilEvery === 'round' ? 'Every round' : 'After a coup'} the sovereign gives one house a card with a power.` },
+    ], more: rulesText(t) });
+  }
+
   // ---------------- the main menu, and the new-game screen ----------------
   const btn = (t, text, o, look) => t.button(text, Object.assign({ look: 'btn' + (look ? ' ' + look : '') }, o));
   const LEVELS = () => E.Rivals.levels.map(l => [l.id, l.name, { casual: 'Plots clumsily', skilled: 'Remembers favours', master: 'Holds grudges, hunts bribes' }[l.id]]);
@@ -262,7 +275,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
         s.rules.bribes ? t.row([t.text('Bribe', 'label'), t.stepper(n, step(-1), step(1)), t.token(`🪙 of ${me.coins}`)], 'ctl plain') : null,
         t.row(D.ravens.map(r => t.button(r.text, Object.assign({ look: 'chip', shut: true }, act({ type: 'raven', seat: t.me, to, msg: r.id, coins: n })))), 'ravens'), close(t, 'Never mind', 'alt')] };
     },
-    how: t => ({ look: 'full', kids: [t.col([t.title('How to play Kingslayer', 'h1'), t.page(rulesText(t))], 'howto'), close(t, 'Got it', 'gold')] }),
+    how: t => ({ kids: [how(t), close(t, 'Got it', 'gold')] }),
     tip: (t, q) => ({ title: q.title, kids: [t.text(q.text, 'words'), close(t, 'Got it', 'gold'), q.more ? btn(t, 'Full rules', { open: 'how' }, 'alt') : null] }),
   };
   const menu = t => t.menu([btn(t, 'How to play', { open: 'how' }), t.text(`Rules in this game: ${changed(t) ? changed(t) + ' changed from the 2022 rulebook' : 'the 2022 rulebook'}. Council cards: ${rules(t).cards.map(id => D.cards[id].title).join(', ')}.`, 'hint'),

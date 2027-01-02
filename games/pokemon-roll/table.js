@@ -821,11 +821,17 @@ const PokemonRollTable = (() => {
       const list = mine(t.view.g), i = list.findIndex(c => c.uid === x.uid), c = list[i], to = d => ({ uid: list[(i + d + list.length) % list.length].uid }), step = (t, d) => { t.close(); t.open('zoom', to(d), true); }; if (!c) return null;
       return Object.assign(sheet([box('one', card(c, { cw: biggest(t, 130, 760), big: true, anim: 'loop', fresh: true, at: 'zoom' + c.uid, key: 'zoom' + c.uid })), x.only ? null : box('hnav', [btn('◀', 'ib', { run: t => step(t, -1) }), close('Close', 'btn'), btn('▶', 'ib', { run: t => step(t, 1) })])]), x.only ? null : { swipe: step });
     },
-    help: t => sheet(panel([h2('How to play'),
-      ...[[['10', '4.2'].map((id, i) => [i ? box('vs', 'VS') : null, pic(mon(id, 0), 'pix h64')]), 'Put your Pokémon down', 'It is luck who starts, you or they. One card goes down, then the other side puts down two, and so on; whoever is left puts down the last one. Each card goes across from another, or beside them to start a new column. Against wild Pokémon you may stop earlier. In the end each of your cards faces one of theirs.'],
-        [[3, 6, 1].map(n => die(n)).concat(box('arrow', '➜'), box('hs hsd', [pic(mon('4.2', 0), 'pix h64'), die(6, ' small')])), 'Roll the dice and give them out', 'Each number is a different move on the card. Then tap the side bar to play the round.'],
-        [['L1', 'B1', 'B2'].map((id, i) => [i ? box('arrow', '➜') : null, box('hmap', draw('scene', node(id)))]), 'Win cards and beat the gym leaders', 'Collect Pokémon, earn badges, and beat Lance to become Champion.']]
-        .map(([show, head, words], i) => box('hstep', [box('hn', String(i + 1)), box('hvis', box('hv', show)), box('ht', [box('b', head), box('words', words)])])), close('Done', 'btn')], 'hbox howto')),
+    help: t => {
+      const m = (id, off) => pic(mon(id, 0), 'pix' + (off ? ' faint' : '')), d = (n, o) => t.chit(n, Object.assign({ shape: 'die' }, o)), place = id => t.chit('', { shape: 'tile', kids: draw('scene', node(id)) });
+      return sheet(panel([t.howTo({ goal: 'Catch Pokémon, earn badges and become Champion.', steps: [
+        { pic: [m('10'), box('vs', 'VS'), m('4.2')], title: 'Put your Pokémon down', text: 'Drag a card into a column. Each of yours faces one of theirs.' },
+        { pic: [d(3), d(6), d(1), '→', m('4.2')], title: 'Roll, and give them out', text: 'Drag each die onto a card. Each number is a different move.' },
+        { pic: [m('4.2'), '→', '💥', '←', m('10')], title: 'Fight!', text: 'Everyone attacks at the same time. Tap to go from one step to the next.' },
+        { pic: [t.chit('♥ 0', { shape: 'pill', c: '#e5484d', ink: '#fff' }), '→', m('10', true), '✕'], title: 'Knock them all out', text: 'A card at 0 health is out when the round ends.' },
+        { pic: [m('10'), '→', t.chit('', { c: '#ffd23f', kids: m('10') }), '✓'], title: 'Catch one', text: 'Beat wild Pokémon, and you keep one of the cards you beat.' },
+        { pic: ['L1', 'B1', 'B2'].flatMap((id, i) => (i ? ['→', place(id)] : [place(id)])).concat('→', '🏆'), title: 'Beat the gym leaders', text: 'Each gives you a badge. Beat Lance to become Champion.' },
+      ], more: D.how.map(x => '- ' + x).join('\n') }), close('Done', 'btn')], 'hbox howto'));
+    },
     // the Pokédex: a toggle only dims the ones that do not match it
     dex(t) {
       const by = dexList(), nums = dexNums(), seen = keep('dex') || {}, cg = keep('dexcaught') || {}, got = new Set(Object.values(C).filter(c => cg[c.id]).map(c => c.dex)), f = t.v.dexf || '', ball = box('pbi');

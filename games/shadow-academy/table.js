@@ -223,11 +223,17 @@ const ShadowAcademyTable = (() => {
     trim: { no: 'Your deck only grows.', yes: 'Once a turn, take a card you played out of your deck for good.' },
     pay: { magic: 'Strong attacks spend the magic you recruit with.', stamina: `Each creature has ${R.stamina.most} stamina and gets ${R.stamina.back} back a turn.` },
   };
-  const how = v => {
+  const how = (t, v) => {
     const S = v || E.clean({}), st = S.pay === 'stamina';
-    return `# How to play Shadow Academy
-Recruit creatures from your wild, and break through your rival\u2019s shields.
-- **Win**: break all ${R.shields} shields, then strike once more.
+    const k = (i, e, o) => t.chit(i, Object.assign({ c: EL[e].colour }, o)), magic = (n, o) => t.chit('✨', Object.assign({ shape: 'round', c: '#ffe193' }, o)), E0 = Object.keys(EL), hit = E0.map(e => [EL[EL[e].weak].icon, EL[e].icon]);
+    return t.howTo({ goal: 'Recruit creatures from your wild, and break through your rival\u2019s shields.', steps: [
+      { pic: [magic(), magic(), magic(), '→', k('🐢', 'water', { ring: true })], title: 'Pay with magic', text: 'Put magic on a card in your wild, a little at a time or all at once. Paid in full, it is yours.' },
+      { pic: ['→', k('🦊', 'heat'), k('🐢', 'water'), k('🐍', 'gaia', { ring: true }), '→', '🌑'], title: 'The wild moves on', text: 'After your turn a new card comes in and the last one leaves. You have one more turn to pay for it.' },
+      { pic: [k('🦊', 'heat'), '→', k('🐍', 'gaia'), t.bunch(['💥'], 'damage stays')], title: 'Fight', text: `Once a turn: the free attack, or the strong one for ${st ? 'stamina' : 'magic'}.` },
+      { pic: hit.slice(0, 3).map(([a, b]) => t.chit(a + '›' + b, { shape: 'pill', c: '#fff' })), title: 'Weakness', text: `Use the right element and you do ${R.weakTimes} times the damage.` },
+      { pic: [t.bunch([k('🦊', 'heat')], 'fights'), '←', '→', t.bunch([k('🐢', 'water', { shape: 'tile' }), k('🐍', 'gaia', { shape: 'tile' })], 'bench')], title: 'Switch', text: 'Once a turn, change places with one on the bench. It can attack next turn.' },
+      { pic: ['🛡️', '🛡️', '🛡️', '→', '💥', '→', '🏆'], title: `Break ${R.shields} shields`, text: 'Then strike once more, and you win.' },
+    ], more: `- **Win**: break all ${R.shields} shields, then strike once more.
 - **Magic**: you draw ${R.hand} cards a turn. The magic among them is yours to spend this turn, and is lost when the turn ends.
 - **Your wild**: put magic on its cards, a little at a time or all at once. Paid in full, a creature joins your side, and a spell joins your deck.
 - **It moves**: when your turn ends a new card comes in on the left and the one on the right leaves. You have one more turn to pay for that one. Then it is covered, and the magic on it is lost.
@@ -236,10 +242,10 @@ Recruit creatures from your wild, and break through your rival\u2019s shields.
 - **Switch**: once a turn, change places with one on the bench (${R.bench} fit). The one you switch in attacks from your next turn; one that steps into an empty place can attack at once.
 - **Shields**: ${S.breaks === 'defeat' ? 'defeating a creature breaks one, and so does attacking when nobody is on guard' : 'an attack when nobody is on guard breaks one'}. Its card goes to its owner\u2019s hand, to play for free.
 - **More magic**: buy 2 Magic for ${D.magic[1].cost} and 3 Magic for ${D.magic[2].cost}. They go to your deck.${S.stock === 'pile' ? ' Your weakest creature is always for sale too.' : ' The creatures in your reserve are always for sale too, and come back to it when they are defeated.'}${S.trim === 'yes' ? '\n- **A lean deck**: once a turn, remove a card you played from your deck.' : ''}
-- **First turn**: whoever starts cannot attack yet.`;
+- **First turn**: whoever starts cannot attack yet.` });
   };
   const sheets = {
-    how: t => ({ kids: [t.page(how(t.view && t.view.set || choices(t).rules)), t.button('Got it', { look: 'go', close: true })] }),
+    how: t => ({ kids: [how(t, t.view && t.view.set || choices(t).rules), t.button('Got it', { look: 'go', close: true })] }),
     rules: t => { const c = choices(t); return { title: 'Rules to try', kids: [t.text('Rules with more than one good answer. Try each way and see which plays best.', 'say'), Object.entries(D.choices).map(([k, q]) => t.col([t.text(q.name, 'label'), t.choice(c.rules[k], q.list, v => change(t, { rules: Object.assign({}, c.rules, { [k]: v }) })), t.text(NOTES[k][c.rules[k]], 'why')], 'rule')), t.button('Done', { look: 'go', close: true })] }; },
     story: t => ({ title: 'What happened', kids: [t.scroll(t.view.told.slice().reverse().map(e => t.text(`**Round ${e.round}** ${words(t, e)}`, 'line' + (e.seat === t.me ? '' : ' foe'))), 'story'), t.button('Close', { close: true })] }),
     reserve: t => ({ title: 'Your reserve', kids: [t.text('Always for sale. A creature from here comes back when it is defeated.', 'say'), t.row(items(t.view, at('cheap', t.me)).slice().sort((a, b) => E.card(a).cost - E.card(b).cost).map(p => Object.assign(face(t, p, 'pickme', { price: true, dmg: true }), { key: 'reserve-' + p, target: undefined, run: u => { u.v.sel = null; const m = legal(u, x => x.move === 'buy' && x.args.card === p)[0]; if (m) { u.close(); u.play(m); } else u.toast(u.view.turn !== u.me ? 'Wait for your turn' : u.view.magic < E.card(p).cost ? `It takes ${E.card(p).cost} ✨` : 'Your bench is full'); } })), 'offer'), t.button('Close', { close: true })] }),

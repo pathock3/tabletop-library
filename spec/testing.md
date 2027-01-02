@@ -55,6 +55,8 @@ No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.j
 | `full.test.js` | The page as tall as the screen when iOS lays it out short. |
 | `together.test.js` | online play between pages, through the real room |
 | `rivals.test.js` | the five levels: dials, styles, old saves, the opponent card, and that no game on them writes a level's name itself |
+| `setup-page.test.js` | the page a game is set up on: few boxes, the computer in one, one Play |
+| `how-to-play.test.js` | How to play in pictures, in every game |
 | `balance.test.js` | the fairness tool can play every game that has computer players |
 | `guides.test.js` | the guides match the code |
 

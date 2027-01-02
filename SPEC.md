@@ -15,6 +15,7 @@ The index to the engine's description. It says what is true now, not how it got 
 | 3.5c | give a game achievements, or touch how they or the boxes look | `spec/achievements.md` |
 | 3.5d | touch computer players, their levels, rivals or a campaign of them | `spec/rivals.md` |
 | 3.5e | touch a Custom game, New game or Pass & Play page | `spec/setup-page.md` |
+| 3.5f | write or change a game's How to play | `spec/how-to-play.md` |
 | 3.6 | need a rules module (cards, dice, auctions, grids…) | `spec/rules-modules.md` |
 | 3.8 | declare a game's physical pieces, or export to Tabletop Simulator | `spec/tabletop-simulator.md` |
 | 3.9 | need a token, counter, track, card or card back | `spec/parts.md` |

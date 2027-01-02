@@ -149,8 +149,16 @@ const TriathlonTable = (() => {
   }
 
   // ---------------- the pop-ups, and the first-time tips ----------------
-  const how = `Swim, then bike, then run. Finish first. The most points after every race of the circuit wins.
-- **Your turn:** you draw ${R.draw} cards. Tap one to play it. It moves you by its number for the leg you are on. The other cards are discarded and shuffled back in when your deck runs out. Played cards are gone for the race.
+  const how = t => {
+    const c = (n, leg, o) => t.chit(n, Object.assign({ c: L[leg].color, ink: '#fff', note: L[leg].name }, o)), speed = o => t.chit('⚡', Object.assign({ shape: 'round', c: '#ffe600' }, o)), tired = () => t.chit('😓', { shape: 'round', c: '#dfe7ee' }), plain = o => t.chit('', Object.assign({ c: '#fff' }, o));
+    return t.howTo({ goal: 'Swim, then bike, then run. The most points after every race wins.', steps: [
+      { pic: [t.bunch([c(2, 0, { off: true }), c(5, 0, { ring: true }), c(3, 0, { off: true })], `draw ${R.draw}, play 1`), '→', '🏊'], title: 'Play one card', text: 'Its number is how far you go. The other cards come back later in the race.' },
+      { pic: [L[0].icon, '→', L[1].icon, '→', L[2].icon, '→', '🏁'], title: 'One leg at a time', text: 'Finish one before you start the next. Distance left over is lost.' },
+      { pic: [Array.from({ length: R.speedCost }, () => speed()), '→', t.chit('⚡', { c: '#ffe600', note: 'Speed' })].flat(), title: 'Speed', text: `Trade ${R.speedCost} tokens for a speed card: look at ${R.speedOffer}, keep one.` },
+      { pic: [Array.from({ length: R.fatiguePer }, tired), '→', t.bunch([plain(), '✕'])].flat(), title: 'Fatigue', text: `Every ${R.fatiguePer} tokens, you draw one card fewer. Tap them to rest and lose ${R.restRemoves}.` },
+      { pic: ['🥇', '🥈', '🥉', t.chit('× ' + D.races.olympic.mult, { shape: 'pill', c: '#ffe600' })], title: 'Points for your place', text: 'Times the race’s number: longer races are worth more.' },
+      { pic: [1, 2, 3, 4].filter(k => R.trainTiers.includes(k)).map(k => t.chit(k, { c: '#dff1fb', note: 'Tier' })), title: 'Train between races', text: 'Keep one new card of each tier. Stash what you don’t want in your deck.' },
+    ], more: `- **Your turn:** you draw ${R.draw} cards. Tap one to play it. It moves you by its number for the leg you are on. The other cards are discarded and shuffled back in when your deck runs out. Played cards are gone for the race.
 - **Legs:** finish one before you start the next. Distance left over is lost.
 - **Speed:** tap ${R.speedCost} speed tokens to draw ${R.speedOffer} speed cards and keep one. Play it on any turn instead of a deck card.
 - **Fatigue:** every ${R.fatiguePer} tokens, you draw one card fewer. Tap your fatigue to rest: lose ${R.restRemoves} instead of playing a card.
@@ -159,8 +167,9 @@ const TriathlonTable = (() => {
 - **Training:** keep one of ${R.trainOffer} cards from each of tiers ${R.trainTiers[0]} to ${R.trainTiers[R.trainTiers.length - 1]}, then stash any cards you don't want in your race deck.
 - **Turn order:** random in the first race; after that, last in the standings goes first.
 - **Randomized circuits:** a Sprint first. Then, before each training, whoever came last draws three race cards, each a Sprint, an Olympic or an Ironman, and picks a leg for each: a short swim and a long bike, say. All three Sprints or all three Ironmans: they may replace one. The race's number is the average of its three legs.
-- **Between races** speed, fatigue and speed cards are cleared.`;
-  const sheets = { how: t => ({ title: 'How to play', kids: [t.page(how), btn(t, 'Got it', { close: true }, 'go')] }) };
+- **Between races** speed, fatigue and speed cards are cleared.` });
+  };
+  const sheets = { how: t => ({ kids: [how(t), btn(t, 'Got it', { close: true }, 'go')] }) };
   const menu = t => t.menu([btn(t, 'How to play', { open: 'how' }), 'settings', btn(t, 'New game', { go: { options: options(t) }, confirm: 'Tap again to leave this circuit' }), 'engine', btn(t, 'Main menu', { do: 'home' }), btn(t, 'Back to the race', { close: true }, 'go')], 'btn');
   function tip(t) {
     const g = t.view.g, p = g.players[t.me], racing = g.phase === 'race', training = g.phase === 'train', q = (key, now, title, text) => (now ? { key, title, text } : null);

@@ -44,6 +44,38 @@ const MiniRollWritesTable = (() => {
     ], { look: 'menu', whole: true, grow: 1.35 });
   }
   const people = k => upTo(E.seats(k)).map(n => ({ kind: 'human', name: 'Player ' + n }));
+  // how each game is played, in pictures; every rule in words (data.js, help) is folded under it
+  function howTo(t, k) {
+    const c = G[k], die = (v, o) => t.chit(v, Object.assign({ shape: 'die', c: '#8d6cf0', ink: '#fff' }, o)), paper = (v, o) => t.chit(v, Object.assign({ shape: 'tile', c: '#f6ecd0', ink: '#2a1f3d' }, o)), flame = o => t.chit('🔥', Object.assign({ shape: 'die', c: '#fff3dc' }, o)), skull = o => t.chit('💀', Object.assign({ shape: 'die', c: '#cfc6e4' }, o)), pill = (w, col = '#f2c14e') => t.chit(w, { shape: 'pill', c: col, ink: '#2a1f3d' });
+    const S = {
+      darts: { goal: 'Score the most by hitting the wall.', steps: [
+        { pic: [t.bunch([paper(3)], 'easy'), t.bunch([paper(6, { ring: true })], ''), t.bunch([paper(9)], 'hard')], title: 'Pick a number', text: 'From 1 to 10. The harder the shot, the more it is worth.' },
+        { pic: [die(7), '>', paper(6), '→', pill('+6')], title: 'Roll that or higher', text: 'You hit, and score the number you picked.' },
+        { pic: [die(4), '<', paper(6), '→', pill('0', '#d9cfe8')], title: 'Roll lower: you miss', text: 'No points. Then it is the other wizard’s turn.' },
+        { pic: ['🎯', '🎯', '🎯', '→', '🏆'], title: 'Highest score wins', text: 'A tie? You play extra rounds.' }] },
+      ship: { goal: 'Find and destroy both of the other wizard’s numbers.', steps: [
+        { pic: [paper(7, { ring: true }), paper(16, { ring: true }), '🤫'], title: 'Hide two numbers', text: 'Different ones, from 1 to 20.' },
+        { pic: [t.bunch([t.cells(['aba'], { a: '#f2c14e', b: '#8d6cf0' })], 'narrow'), t.bunch([t.cells(['aaabaaa'], { a: '#f2c14e', b: '#8d6cf0' })], 'wide')], title: 'Radar', text: 'Roll two dice, pick one, and ask: is one near it? Narrow is 1 either way, wide is 3.' },
+        { pic: [pill('16!'), '→', paper(16, { off: true }), '💥'], title: 'Or attack', text: 'Say any number. If it is one of theirs, it is destroyed.' },
+        { pic: [paper(7, { off: true }), paper(16, { off: true }), '→', '🏆'], title: 'Destroy both to win', text: 'One action a turn: radar or attack.' }] },
+      lie: { goal: `Be the first to ${c.goal || 50} points.`, steps: [
+        { pic: [die(3), '→', t.bunch(['💬'], '“eight!”')], title: 'Roll in secret', text: 'Then say any number from 1 to 10. True or not.' },
+        { pic: ['🙂', '→', pill('+8')], title: 'They believe you', text: 'You score what you said. Show that it was a lie for 1 more.' },
+        { pic: ['🤨', '→', pill('8 − 3 = 5'), '→', '🙃'], title: 'Caught lying', text: 'You score nothing. They score the size of the lie.' },
+        { pic: ['🤨', die(8), '→', pill('+8'), '🔁'], title: 'Wrongly accused', text: 'You score your number and take another turn.' }] },
+      tp: { goal: 'Knock out all nine of the other wizard’s targets.', steps: [
+        { pic: ['2/3', '4', '5', '…', '11/12'].map(x => (x === '…' ? x : paper(x === '2/3' || x === '11/12' ? '' : x, { note: x === '2/3' || x === '11/12' ? x : undefined }))), title: 'Nine targets each', text: 'One for every total two dice can make.' },
+        { pic: [die(3), '+', die(5), '→', paper(8, { ring: true }), '🎯'], title: 'Roll both dice', text: 'If the total is one of their targets, you may hit it.' },
+        { pic: [die(5, { ring: true }), '🔁', die('?')], title: 'Or roll again', text: 'Once: keep one die and roll the other, or roll both.' },
+        { pic: [paper(7), '→', '🔁', '🔁'], title: 'One target left?', text: 'As soon as either of you has only one, you may roll again twice.' }] },
+      survivor: { goal: 'Win an advantage, or risk your vote.', steps: [
+        { pic: [flame(), flame(), skull(), t.chit('', { shape: 'die' }), t.chit('', { shape: 'die' })], title: 'Roll five dice', text: 'Each has two flames, two skulls and two blanks.' },
+        { pic: [flame(), t.chit('', { shape: 'die' }), '🔁', skull({ off: true })], title: 'Go on for more', text: 'Flames and blanks can be rolled again. Every flame is a point. Skulls stay.' },
+        { pic: [t.bunch([flame()], '× 4 or more'), '→', '🗿'], title: 'Stop, and take it', text: 'The more flames, the better the advantage.' },
+        { pic: [skull(), skull(), skull(), skull(), skull()], title: 'Five skulls', text: 'You win nothing, and lose your vote.' }] },
+    }[k];
+    return t.howTo(Object.assign({ title: c.title, more: D.help[k].map(x => '- ' + x).join('\n') + '\n' + (J => (J.length ? '# My calls where the rules are silent\n' + J.map(j => '- ' + j).join('\n') : ''))(D.judgments.filter(j => j.startsWith(c.title))) }, S));
+  }
   function setup(t, k) {
     const c = G[k], level = E.Rivals.level(t.keep('level')), teach = t.tips.on(), change = x => () => { Object.assign(cfg, x); };
     const who = cfg.vs === 'pass' ? 'pass' : 'cpu', put = x => ({ run: change(x) }), o = { vs: who, level, rounds: cfg.rounds, goal: cfg.goal, match: cfg.match }, many = k === 'darts' || k === 'ship', rivals = E.wizards(k).length;
@@ -221,7 +253,7 @@ const MiniRollWritesTable = (() => {
   const close = (t, text) => btn(t, text, { close: true }, 'gold');
   const sheets = {
     helps: t => ({ title: 'How to play', kids: t.menu(Object.keys(G).map(k => btn(t, G[k].icon + ' ' + G[k].title, { open: 'help', arg: k })).concat(close(t, 'Close')), 'btn', true) }),
-    help: (t, k) => ({ title: G[k].title, kids: [D.help[k].map(p => t.text(p, 'p')), t.title('Judgment calls', 'calls'), D.judgments.filter(j => j.startsWith(G[k].title)).map(p => t.text(p, 'p call')), close(t, 'Got it')] }),
+    help: (t, k) => ({ kids: [howTo(t, k), close(t, 'Got it')] }),
     tip: (t, q) => ({ title: '💡 Tip', stay: true, kids: [t.text(q.text, 'p'), close(t, 'OK')] }),
   };
   const menu = t => { const k = t.view.g.kind; return t.menu([btn(t, `📖 How to play ${G[k].title}`, { open: 'help', arg: k }), btn(t, 'Settings', { do: 'settings' }), 'engine', btn(t, '🔄 New game', { do: 'again' }), btn(t, '🎲 Other games', { do: 'home' }), close(t, 'Keep playing')], 'btn', true); };

@@ -217,8 +217,15 @@ const ThriftShopTable = (() => {
   }
 
   // ---------------- the pop-ups ----------------
-  const how = S => `# How to play Thrift Shop
-# The goal
+  const how = (t, S) => {
+    const im = (i, n) => t.chit(D.impressions[i].icon, { shape: 'pill', c: D.impressions[i].color, ink: '#fff', note: n }), card = (i, o) => t.chit(D.slots[i].icon, Object.assign({ c: '#fff6e2' }, o)), back = () => t.chit('?', { c: '#8a5a34', ink: '#ffe3b0' });
+    return t.howTo({ goal: `Win the most Likes over ${S.rounds} rounds.`, steps: [
+      { pic: [back(), back(), back(), '→', card(0), card(2)], title: 'Thrift', text: `Everyone at once, for ${S.thriftSecs} seconds. Tap a card in the mess to take it, put back what you don’t want.` },
+      { pic: [card(0), card(1), card(2), card(3)], title: 'Build an outfit', text: 'One Head, Top, Bottom and Accessory. Drag them onto the figure. Empty spots are fine.' },
+      { pic: [im(0, '+3'), im(1, '+1'), im(2, '−1'), im(3, '0')], title: 'Clothes have traits', text: 'Fancy, Wacky, Cute and Spooky. Your outfit adds them up.' },
+      { pic: [t.chit('💌', { c: '#fff6e2', note: 'Invite A' }), '+', t.chit('💌', { c: '#fff6e2', note: 'Invite B' }), '→', '❤️'], title: 'Two Invites', text: 'Each says which traits it wants. Both score for everyone.' },
+      { pic: [t.chit('🎩', { c: '#fff6e2', ring: true }), '→', t.bunch([back(), back(), back()], 'back in the mess')], title: 'Keep one card', text: 'Worn or not. The others go back, and you thrift again.' },
+    ], more: `# The goal
 Win the most **Likes** over ${S.rounds} rounds. Each round has **two Invites**; both score for everyone, so your round Likes are A + B. They reward the four traits: 👑 Fancy, 🤪 Wacky, 🧸 Cute and 👻 Spooky.
 # Thrift (${S.thriftSecs} seconds, everyone at once)
 - You start the game with **no cards**, so round 1 is a pure dig.
@@ -233,9 +240,10 @@ Win the most **Likes** over ${S.rounds} rounds. Each round has **two Invites**; 
 # Reveal
 Everyone’s look is shown on their figure with the totals, the accessory effects and the Likes from each Invite. A Changing Room Key lets its owner see every look first, then swap one worn card for one of the same type in their hand, before anything scores; Mystery Grab Bag and Scratch-Off Ticket flip cards from the mess, then put them back face down.
 # Ties
-Tied players share a place and both get the better payout. Lucky Penny wins every tie.`;
+Tied players share a place and both get the better payout. Lucky Penny wins every tie.` });
+  };
   const sheets = {
-    how: t => ({ look: 'sheet full', kids: [t.page(how(settings(t)), 'howto'), t.button('Got it', { look: 'btn gold', close: true })] }),
+    how: t => ({ look: 'sheet', kids: [how(t, settings(t)), t.button('Got it', { look: 'btn gold', close: true })] }),
     menu: t => ({ look: 'sheet', kids: [t.text('Menu', 'h3')].concat(t.menu([
       t.button('How to play', { look: 'btn', open: 'how' }), t.button('Round log', { look: 'btn', open: 'log' }), t.button('Settings', { look: 'btn', do: 'settings' }),
       t.v.debug ? t.button('🎨 Art gallery', { look: 'btn alt', set: { screen: 'gallery' }, shut: true }) : null, t.v.debug ? t.button('📋 Invite rules', { look: 'btn alt', set: { screen: 'rules' }, shut: true }) : null,

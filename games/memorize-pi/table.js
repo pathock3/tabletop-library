@@ -37,7 +37,15 @@ const MemorizePiTable = (() => {
   }
   const close = (t, text) => t.button(text, { look: 'go', close: true });
   const sheets = {
-    how: t => ({ title: 'How to play', kids: [t.page('**Learn a row.** Tap it. Flip all up and study. Then flip all down.\n**Checkpoints.** Say each digit. Then flip its card to check. Flip all ten with no mistakes to clear the row.\n**Gauntlet.** Start at 3. and flip the cards in order. How far can you go?\n**Made a mistake?** Tap “I messed up”. The digit to learn gets a red frame.'), close(t, 'Got it')] }),
+    how: t => {
+      const up = (n, o) => t.chit(n, Object.assign({ shape: 'tile' }, o)), down = () => t.chit('π', { shape: 'tile', c: '#4a5a8a', ink: '#ffffffa0' });
+      return { kids: [t.howTo({ steps: [
+        { pic: [up(1), up(4), up(1), up(5)], title: 'Learn a row', text: 'Tap it. Flip all up and study. Then flip all down.' },
+        { pic: [t.bunch(['💬'], '“four!”'), '→', up(1), up(4, { ring: true }), down(), down()], title: 'Say it, then check', text: 'Say each digit, then flip its card. All ten with no mistakes clears the row.' },
+        { pic: [up(1), up(4), t.chit(1, { shape: 'tile', c: '#ffd9d4', ink: '#c4232f' }), down()], title: 'Made a mistake?', text: 'Tap “I messed up”. The digit to learn gets a red frame.' },
+        { pic: [up('3.'), up(1), up(4), up(1), '→', '…'], title: 'The Gauntlet', text: 'Start at 3. and flip the cards in order. How far can you go?' },
+      ] }), close(t, 'Got it')] };
+    },
   };
 
   // ---------------- one row, and the Gauntlet ----------------

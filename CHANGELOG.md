@@ -1,5 +1,6 @@
 # Changelog
 
+- **Every game: How to play in pictures (Patrick, Jan 2).** A few numbered steps drawn with the game's own pieces, instead of a block of text. Every rule in words is still there, under All the rules.
 - **Every game: calmer set-up pages (Patrick, Jan 2).** One question at a time, everything about the computer together, the five levels always in one line, and what you rarely change folded under More options. Triathlon, OMG Babies! and Shadow Academy have a New game page instead of a main menu full of options.
 - **One More…: new rivals to look at (Patrick, Jan 2).** Five gem people with faces that change with the game, instead of gems with a smile. The line about each of them is gone: level and style say it.
 - **One More…: rivals bank more sensibly and dig like people (Patrick, Jan 2).** On a bold turn they have a chance to bank after every gem, and it grows with what they stand to lose, so nobody draws 17 in a row any more. They flip quickly while it is easy, slow down, and pause before one more.

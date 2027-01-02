@@ -62,6 +62,7 @@ const ThisMeansWarTheme = String.raw`
 .msg { min-height: 44px; margin: 0; text-align: center; font-size: 18px; font-weight: 700; max-width: 520px; } .foe { font-weight: 800; }
 .t-shade, .sheet { position: absolute; inset: 0; background: rgba(0,0,0,.72); display: grid; place-items: center; z-index: 30; padding: 16px; justify-content: normal; }
 .t-sheet, .sheetin { background: linear-gradient(#35230f, #22160b); border: 3px solid #e0b052; border-radius: 22px; padding: 22px; max-width: 560px; max-height: 88%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: left; }
+.t-sheet:has(> .t-howto) { align-items: stretch; max-height: 94%; } .t-shade:has(.t-howto) { padding: 8px; } .t-sheet:has(> .t-howto) .big { align-self: center; }
 .t-sheet .t-title, .sheetin .t-title { margin: 0; text-align: center; color: var(--gold); } .t-sheet .p, .sheetin .p { margin: 0; font-size: 16px; line-height: 1.4; }
 /* ---- turning over a castle: is the flag here? ---- */
 .reveal { position: absolute; inset: 0; z-index: 50; background: rgba(8,5,3,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; }

@@ -33,7 +33,7 @@ Go through what the game needs: modules (`spec/rules-modules.md`), pieces (`spec
 - **State and view by seat:** nothing says "player 0 is you". A move acts for `ctx.seat`; the screen draws `t.me`.
 - **At once or in turns?** `active` returns everybody who may act. Where people act at the same moment, say `atOnce` (`spec/online.md`).
 
-**Screen:** first say what the real table looks like: who sits where, how the cards and boards lie, what shape they make. The screen shows that arrangement. Then use the engine's own table, and a layout of the game's own (`spec/table-layouts.md`) when Patrick gave a design. What the table can't show yet is added to the engine; a game never draws a screen itself (`CLAUDE.md`, "Every game's screen is the engine's table"). With a layout of its own, its table says who won (`won(t)`), and the engine holds the party; and if it has a main menu of its own, that has the three ways to play, with `versus` for **Play online** (the engine's New game screen has them already). Who plays and what kind of game it is are chosen on the set-up page every game has (`t.setUp`, `spec/setup-page.md`), before sides or factions; online each player chooses their own.
+**Screen:** first say what the real table looks like: who sits where, how the cards and boards lie, what shape they make. The screen shows that arrangement. Then use the engine's own table, and a layout of the game's own (`spec/table-layouts.md`) when Patrick gave a design. What the table can't show yet is added to the engine; a game never draws a screen itself. With a layout of its own, its table says who won (`won(t)`), and the engine holds the party; and if it has a main menu of its own, that has the three ways to play, with `versus` for **Play online** (the engine's New game screen has them already). Who plays and what kind of game it is are chosen on the set-up page every game has (`t.setUp`, `spec/setup-page.md`), before sides or factions; online each player chooses their own.
 
 ## 3. Copy the template
 
@@ -64,7 +64,7 @@ Then rename, in the new folder:
 - `undoStops(before, after, usual)` says what Undo may not take back in Fair play (`spec/core.md`). Needed when the game keeps its cards, dice or computer players outside the engine's own modules.
 - **Levels and rivals: `spec/rivals.md`.** One best player, five levels (three where Patrick is unsure of the game), a campaign of rivals where it fits. `score(s, seat)` alone gives the engine's own players something to aim for, one move ahead; push-your-luck and other games of odds need a chooser of their own.
 - **Check it with `node tools/balance.js <id>`**, and `--climb` for a campaign: each level should beat the one below, in even steps. If one seat wins far more than its share, tell Patrick; don't change his rules to fix it.
-- `help` states every rule and every judgment call, with numbers taken from the data. `tips` for what comes up the first time.
+- How to play is pictures (`t.howTo`, `spec/how-to-play.md`), with every rule and judgment call in words under them, and numbers from the data. `tips` for what comes up the first time.
 - `banner` says whose turn it is and what they can do. `resultText` says who won and why.
 
 ## 6. Tests

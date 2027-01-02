@@ -110,18 +110,29 @@ const FlipWizardTable = (() => {
 
   // ---------------- the pop-ups ----------------
   const count = id => Y[id].cards + 2 * Y[id].doubles;
-  const how = (v, ways) => `# How to play Flip Wizard
-Take the other wizard\u2019s health down to nothing.
-- **Memorise**: your ${v ? E.size(v) ** 2 : 25} cards lie face up until the time is over. Then they all turn face down.
+  function how(t, v, ways) {
+    const s = (id, o) => t.chit('', Object.assign({ shape: 'tile', c: '#f7f2e4', kids: t.art('symbol', [id]) }, o)), back = () => t.chit('?', { shape: 'tile', c: '#4b378c', ink: '#cdbdf5' });
+    return t.howTo({ goal: 'Take the other wizard\u2019s health down to nothing.', steps: [
+      { pic: [s('sword'), s('shield'), s('fireball'), s('sword')], title: 'Memorise your cards', text: 'They lie face up until the time is over. Then they all turn face down.' },
+      ways ? { pic: [s('sword', { ring: true }), '→', s('sword'), back(), s('sword')], title: 'Flip the symbol', text: 'Four symbols come up, one after another. Flip all you remember.' }
+        : { pic: [s('sword'), back(), s('sword'), back()], title: 'Flip the same symbol', text: 'Your first card is the symbol to match. Flip all you remember.' },
+      ways ? { pic: [t.art('pointer', [Object.keys(D.arrows)[0]]), '→', s('sword'), s('sword')], title: 'Follow the arrow', text: 'Finish one row or column before the next. You can never go back.' }
+        : { pic: [s('sword', { off: true }), '→', s('fireball', { ring: true })], title: 'Change when you like', text: 'Flip another symbol and match that one. The one you left is over.' },
+      ways ? { pic: [s('sword'), s('sword'), s('shield'), '✕'], title: 'A wrong card', text: 'It ends that symbol for you.' }
+        : { pic: [s('fireball'), s('sword', { off: true }), '✕'], title: 'Don’t go back', text: 'A symbol that is over ends your round. You can also stop when you like.' },
+      { pic: [s('sword'), '→', s('shield'), t.box(null, 't-gapx'), s('fireball'), '→', s('force')], title: 'The battle', text: 'Your swords hit their shields, fireballs hit force fields. Each one left over does 1 damage.' },
+      { pic: [s('shield'), '→', t.bunch(['💔'], '1 damage'), s('force'), '→', t.bunch(['💙'], `+${D.heal} health`)], title: 'Left over', text: `Spare shields do 1 damage too. Each spare force field heals you ${D.heal}.` },
+    ], more: `- **Memorise**: your ${v ? E.size(v) ** 2 : 25} cards lie face up until the time is over. Then they all turn face down.
 ${ways ? '- **Flip**: four symbols come up, one after another. Flip as many cards of each as you can remember. Both wizards flip at the same time.' : '- **Flip**: turn up any card. Its symbol is the one to match: flip as many of those as you can remember. Both wizards flip at the same time.\n- **Another symbol**: that card counts too, and now you match that one. The symbol you left is over.'}
 ${ways ? '- **The arrow**: each symbol has one. Finish one row or column before you go to the next one it points to. You can never go back.\n' : ''}${ways ? '- **A wrong card** ends that symbol for you. It turns face down again.' : '- **The end**: a card with a symbol that is over ends your round, and does not count. You can also stop when you like.'}
 - **The battle**: your swords hit their shields, your fireballs hit their force fields. Each one left over does 1 damage. Shields left over do 1 damage too, and each force field left over gives ${D.heal} health back.
 - **Doubles** count as two.
 - **A new round**: shuffle everything and go again. You both start with ${v ? E.health(v) : D.health} health.
-- **Each deck** has ${D.symbols.sword.cards + D.symbols.sword.doubles} sword cards, ${D.symbols.fireball.cards + D.symbols.fireball.doubles} fireballs, ${D.symbols.shield.cards + D.symbols.shield.doubles} shields and ${D.symbols.force.cards + D.symbols.force.doubles} force fields.`;
+- **Each deck** has ${D.symbols.sword.cards + D.symbols.sword.doubles} sword cards, ${D.symbols.fireball.cards + D.symbols.fireball.doubles} fireballs, ${D.symbols.shield.cards + D.symbols.shield.doubles} shields and ${D.symbols.force.cards + D.symbols.force.doubles} force fields.` });
+  }
   // (the card about the other wizard: the time stands still while you read it)
   const rival = (t, seat) => Object.assign({}, TL.scene.rivals.card(t, seat, { rivals: about }), { stops: true }), about = { art: (t, who) => t.art('wizard', HATS[who.index]), look: 'about' };
-  const sheets = { rival, how: t => ({ stops: true, kids: [t.page(t.view && t.view.cfg ? how(t.view, E.arrows(t.view)) : how(null, t.variant('arrows'))), t.button('Got it', { look: 'go', close: true })] }) };
+  const sheets = { rival, how: t => ({ stops: true, kids: [t.view && t.view.cfg ? how(t, t.view, E.arrows(t.view)) : how(t, null, t.variant('arrows')), t.button('Got it', { look: 'go', close: true })] }) };
   const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { go: start(t), confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
 
   function cover() {

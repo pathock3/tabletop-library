@@ -107,6 +107,7 @@
      t.campaignPage({ line, done, start, art, note, high })   the campaign's page: ‹ Back, a line about it (done: once all are beaten) and the ladder        t.head(title)   ‹ Back and a title
      t.opponent(seat)  t.about(seat)  t.face(seat, look)      who a computer player is: their picture, the card about them (scene-rivals.js)
      t.setUp({ asks, more, play, online })  t.pick(value, list, act, { of })  t.levelPick(level, act, { names, art })      the page a game is set up on (scene-setup.js)
+     t.howTo({ goal, steps: [{ pic, title, text }], more })  t.chit(words, { c, shape, note })  t.cells(rows, { a: colour })      How to play in pictures (scene-how.js)
      t.paged(kids, key)    such a page as a screen        t.again()   the words for a second tap, when a game is going
      t.variant(id)   is this variant switched on (game.variants, settings.js)? What the next game will be played with
      t.onward(list, camp, { won, go: L => start, look, gold, plain })   { title: 'You beat …!' or null, buttons } for the end of a campaign game
@@ -367,7 +368,7 @@
      TL.scene.create(element, { game, onPlay, onMenu, … , front, resolve }) -> { render(frame), destroy(), el, … } */
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
-    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.pile ? TL.scene.pile.css : '') + (TL.scene.room ? TL.scene.room.css : '') + (TL.scene.rivals ? TL.scene.rivals.css : '') + (TL.scene.setup ? TL.scene.setup.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
+    if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.pile ? TL.scene.pile.css : '') + (TL.scene.room ? TL.scene.room.css : '') + (TL.scene.rivals ? TL.scene.rivals.css : '') + (TL.scene.setup ? TL.scene.setup.css : '') + (TL.scene.how ? TL.scene.how.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
     if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = pageOf(S.css, (S.rivals || {}).look) + scoped(S.css) + TOUCH; doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
@@ -443,6 +444,7 @@
     t.onward = (list, camp, x) => { const L = list[camp], then = x.won && list[camp + 1], look = x.look || '', gold = x.gold || 'go', cls = (...a) => a.filter(Boolean).join(' '); return {
       title: !x.won ? null : then ? `You beat ${TL.campaign.said(L.name)}!` : 'You beat the whole campaign!',
       buttons: [then ? t.button(`Next: ${TL.campaign.said(then.name)}`, { look: cls(look, gold, 't-next'), note: game.rivals && game.rivals.line(then.level, { camp: camp + 1 }, 'open') ? `“${game.rivals.line(then.level, { camp: camp + 1 }, 'open')}”` : undefined, go: x.go(then) }) : null, t.button(x.won ? 'Play again' : 'Try again', { look: then ? cls(look, x.plain) : cls(look, gold), go: x.go(L) }), t.button('Campaign', { look: cls(look, x.plain), do: 'home', at: { page: 'campaign' } })] }; };
+    if (TL.scene.how) TL.scene.how.on(t);          // (How to play in pictures: t.howTo, t.chit, t.cells)
     if (TL.scene.setup) TL.scene.setup.on(t, game);          // (the page a game is set up on: t.setUp, t.levelPick)
     if (TL.scene.rivals) TL.scene.rivals.on(t, game, S);          // (who the computer players are: t.opponent, t.face, t.about)
     // who made the game, and which version this is: the last line of every main menu, the same everywhere (the names are game.credits). A child of the screen itself; note: a line above it

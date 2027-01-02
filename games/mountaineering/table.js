@@ -90,17 +90,23 @@ const MountaineeringTable = (() => {
   }
 
   // ---------------- the pop-ups ----------------
-  const how = `# How to play Mountaineering
-Be the first to reach the peak.
-- **The weather**: at the start of your turn one of three dice is pulled out blind: green, yellow or red. Where you stand, each one is another kind of weather.
+  const how = t => {
+    const W = D.zones.rainforest.weather, die = (id, v) => t.chit(v === undefined ? '' : v, { shape: 'die', c: dieColour(id), ink: id === 'yellow' ? '#2a2005' : '#fff' }), up = n => t.chit('+' + n, { shape: 'pill', c: '#ffd76a' });
+    return t.howTo({ goal: 'Be the first to reach the peak.', steps: [
+      { pic: D.dice.map(([id]) => t.bunch([die(id)], `${W[id].icon} ${W[id].name}`)), title: 'See the weather', text: 'One of three dice is pulled out blind. Its colour is the weather where you stand.' },
+      { pic: [die('green', 4), '→', up(W.green.rolls[3][0]), 'or', die('green', 1), '→', t.bunch([up(W.green.rolls[0][0]), '😓'])], title: 'Climb', text: 'Roll it. It says how far up you go, and whether you get tired.' },
+      { pic: [t.bunch([die('red')], 'climb on?'), 'or', t.bunch(['⛺'], 'stay')], title: 'Go on, or stop', text: 'You see the next die first. Stop, and you go back to the last camp you passed.' },
+      { pic: ['😓', '😓', '→', t.bunch(['⭐'], 'last checkpoint')], title: 'Tired twice: you fall', text: 'Back to the last camp with a star, and your turn is over.' },
+    ], more: `- **The weather**: at the start of your turn one of three dice is pulled out blind: green, yellow or red. Where you stand, each one is another kind of weather.
 - **Climb**: roll it. The weather says how many spaces you go up, and whether you get tired.
 - **Then** the next die is pulled out. Climb again, or go back to the last camp you passed and end your turn. In a camp you simply stay there.
 - **Tired twice** in one turn: you fall back to the last checkpoint, a camp with a star, and your turn ends. You move first, so that move may still bring you to a checkpoint.
 - **Every turn** starts in a camp, rested.
 - **In the campaign** the first climbs end at a camp on the way: whoever reaches its flag first wins.
 # The weather
-` + Object.values(D.zones).map(z => `## ${z.name}\n` + D.dice.map(([id]) => `- **${z.weather[id].name}** (${id}): ` + z.weather[id].rolls.map(([n, f], i) => `${i + 1}: ${[n ? '+' + n : '', f ? 'tired' : ''].filter(Boolean).join(' ')}`).join(', ')).join('\n')).join('\n');
-  const sheets = { how: t => ({ kids: [t.page(how), t.button('Got it', { look: 'go', close: true })] }) };
+` + Object.values(D.zones).map(z => `## ${z.name}\n` + D.dice.map(([id]) => `- **${z.weather[id].name}** (${id}): ` + z.weather[id].rolls.map(([n, f], i) => `${i + 1}: ${[n ? '+' + n : '', f ? 'tired' : ''].filter(Boolean).join(' ')}`).join(', ')).join('\n')).join('\n') });
+  };
+  const sheets = { how: t => ({ kids: [how(t), t.button('Got it', { look: 'go', close: true })] }) };
   const menu = t => t.menu([t.button('How to play', { open: 'how' }), t.button('New game', { do: 'again', confirm: 'Tap again to leave this game' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the mountain', { look: 'go', close: true })]);
 
   // a mountain at dawn above the clouds, with a flag on it and a rope of climbers

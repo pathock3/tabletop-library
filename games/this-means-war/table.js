@@ -285,6 +285,18 @@ const ThisMeansWarTable = (() => {
         t.row(Bots.campaign.filter(x => x.you === l.you).map(x => step(at(x.id), TL.rivals.name(x.level))), 'csteps')], { look: 'cfac', key: 'cfac-' + l.you, style: { '--fc': E.FAC[l.you].color } })), 'cgrid'),
       step(last, 'The last battle', `${TL.rivals.name(levelOf('finale').level)} · you pick, a random faction answers`, 'wideone')], 'campaign');
   }
+  // how it is played, in pictures; every rule in words (data.js, texts.help) is folded under it
+  function how(t) {
+    const C = id => D.cards.find(c => c.id === id), red = '#c4372a', blue = '#2f6fd6', c = (id, side, o) => t.chit(C(id).power, Object.assign({ c: side, ink: '#fff', note: C(id).name }, o)), castle = (side, o) => t.chit('🏰', Object.assign({ shape: 'tile', c: side }, o));
+    return t.howTo({ goal: 'Find the other side’s hidden flag and take the castle that hides it.', steps: [
+      { pic: [castle(blue), castle(blue), t.bunch([castle(blue, { ring: true })], '🚩 here')], title: 'Hide your flag', text: 'In one of your starting castles. The other side does the same.' },
+      { pic: [c('general', blue), '→', castle(blue), '→', t.chit('', { shape: 'round', c: blue })], title: 'Deploy and move', text: 'Put cards on your castles. Each unit then moves once, up to 2 spaces.' },
+      { pic: [c('general', blue, { ring: true }), '>', c('ranger', red, { off: true })], title: 'Resolve: fight', text: 'Cards meet one by one, and the bigger number wins. Equal cards both fall.' },
+      { pic: D.cards.filter(x => x.weakness).map(x => t.bunch([c(x.weakness, red, { shape: 'tile', ring: true, note: '' }), c(x.id, blue, { shape: 'tile', off: true, note: '' })])), title: 'Small beats big', text: 'The Assassin beats the Leader, the Spy the General, the Sorcerer the Warrior.' },
+      { pic: [t.chit('+2', { c: '#3a2a1c', ink: '#ffe3a0' }), '→', t.bunch([c('ranger', blue), c('spy', blue)], 'keep up to 7')], title: 'Draw 2 cards', text: 'Your deck is never shuffled again, and fallen cards are gone for good.' },
+      { pic: [t.chit('', { shape: 'round', c: blue }), '→', castle(red, { ring: true }), '→', '🚩'], title: 'Take the right castle', text: 'Lose all your cards and units, and you lose too.' },
+    ], more: D.texts.help.map(x => '- ' + x).join('\n') });
+  }
   const whole = set => set.sides.every(id => E.isComplete(E.FAC[id]));
   const fside = (t, f, does) => t.col([t.button('', Object.assign({ look: 'ftile', style: { '--fc': f.color }, kids: [t.text(f.name, 'n'), t.text(f.universe, 'small'), t.text(['leader', 'general', 'warrior'].map(r => short(f.names[r])).join(' · ') + '…', 'who')] }, does)), t.button('See all 7 cards', { look: 'fview', label: `See every card of ${f.name}`, open: 'faction', arg: { id: f.id } })], 'fwrap');
   // online: the link is out, and each side now chooses its faction on its own device
@@ -309,7 +321,7 @@ const ThisMeansWarTable = (() => {
   const close = (t, text) => big(t, text, { close: true }, 'gold');
   const wide = (t, kids) => ({ stay: true, look: 'wide', shade: 'wide', kids: kids.concat(close(t, 'Close')) });
   const sheets = {
-    help: (t, from) => ({ stay: true, kids: [t.title('How to play')].concat(D.texts.help.map(x => t.text(x, 'p')), big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')) }),
+    help: (t, from) => ({ stay: true, kids: [how(t)].concat(big(t, 'Got it', from ? { open: from } : { close: true }, 'gold')) }),
     faction(t, { id, other }) {
       const f = E.FAC[id], g = t.view.g, owner = g && g.fac.includes(id) ? g.fac.indexOf(id) : 1;
       return wide(t, [t.title(f.name, { style: { color: f.color } }), t.text(`${f.universe} · every card in the faction (each side's deck has these 17 cards)`, 'p'),
