@@ -99,7 +99,7 @@ const OneMoreTheme = String.raw`
 .page { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; padding: calc(env(safe-area-inset-top) + 22px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 18px); }
 .inner { max-width: 680px; margin: 0 auto; }
 .dim { color: var(--dim); font-size: 13px; }
-.bigbtn { margin-top: 22px; background: linear-gradient(135deg, #8e6cff, #d25cff 70%, #ff5cc4); color: #fff; box-shadow: 0 0 28px -4px rgba(170,100,255,.8); }
+.over > .t-stack, .tip > .bigbtn { margin-top: 22px; } .bigbtn { background: linear-gradient(135deg, #8e6cff, #d25cff 70%, #ff5cc4); color: #fff; box-shadow: 0 0 28px -4px rgba(170,100,255,.8); }
 .bigbtn:active { transform: translateY(3px); box-shadow: 0 0 22px -4px rgba(170,100,255,.8); }
 .bigbtn.alt { background: rgba(30,22,80,.8); border: 1px solid var(--line); color: var(--text); }
 .home { display: flex; flex-direction: column; align-items: center; justify-content: safe center; }
@@ -150,7 +150,7 @@ const OneMoreTheme = String.raw`
 .place.win { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 30px -2px var(--c); background: linear-gradient(170deg, rgba(60,44,140,.55), rgba(12,9,38,.7)); }
 .place .pn { font-weight: 700; color: var(--c); font-size: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .place .ps { font-size: 54px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 0 22px var(--c); font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
-@media (max-height: 520px) { .panel.over { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; padding: 12px 18px; } .panel.over > * { flex: 1 1 100%; margin: 0; } .panel.over > .bigbtn { flex: 1 1 30%; } .over .place { padding: 6px 10px; gap: 0; } .over .place .crown { position: absolute; left: 16px; top: 50%; margin-top: -12px; } .over .high { font-size: 16px; } }
+@media (max-height: 520px) { .panel.over { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; padding: 12px 18px; } .panel.over > * { flex: 1 1 100%; margin: 0; } .panel.over > .t-stack { width: 100%; grid-auto-flow: column; } .over .place { padding: 6px 10px; gap: 0; } .over .place .crown { position: absolute; left: 16px; top: 50%; margin-top: -12px; } .over .high { font-size: 16px; } }
 .place .crown { font-size: 22px; height: 24px; line-height: 24px; } .place .there { position: absolute; right: 8px; top: 8px; --face: 50px; } @media (max-width: 480px), (max-height: 520px) { .place .there { right: 2px; top: 2px; --face: 36px; } }
 .place .pl { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: 1px; }
 .next { color: var(--dim); font-size: 14px; margin: 12px 0 0; }
@@ -165,7 +165,6 @@ const OneMoreTheme = String.raw`
 .why, .next { font-size: 15px; line-height: 1.45; } .cards > .t-card { width: var(--cw); height: var(--ch); }
 .t-face .t-art, .facecard .t-art { display: contents; }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
- .bigbtn { margin-left: auto; margin-right: auto; }
 @media (min-width: 700px) { .inner { min-height: 100%; display: flex; flex-direction: column; justify-content: center; } .inner > .back { align-self: flex-start; } }
 .mode:not(.t-camp):not(.two):not(.vs) { flex-direction: column; gap: 2px; } .mode > small { font-size: 14px; font-weight: 600; opacity: .85; }
 .inner .tagline { text-align: center; color: var(--dim); font-size: 18px; margin: 8px 0 14px; } .t-head .t-where { font-weight: 800; } .t-head > .mode { margin: 0; } .inner > .t-head { width: 100%; margin-bottom: 12px; }
