@@ -58,7 +58,7 @@ test('extra ones: no box and no goal of the library asks for them, so a game can
   const more = set.concat(goal('e', 'extra', s => s.n > 0), goal('k', 'extra', undefined, { before: store => store.json('look-n') > 4 })); A.define(G, more);
   assert.equal(A.tier(G), 'platinum', 'a new extra one takes nothing'); assert.equal(A.lost(G), null, 'and there is nothing to tell'); assert.equal(A.library([G]).every(q => q.done), true);
   assert.deepEqual(of({ n: 1 }), [['e', 'extra', '']]); TL.store(G).setJSON('look-n', 5); assert.deepEqual(of({ n: 1 }, []), [], 'not for somebody who watches'); assert.deepEqual(of({ n: 1 }), [['k', 'extra', '']], 'only `before`: asked after every move too'); assert.deepEqual(of({ n: 1 }), []);
-  assert.deepEqual(plain(A.count(G, 'extra')), { got: 2, all: 2 }); assert.equal(TL.store(G).json('medals:had-platinum').join(), 'a,p', 'not among what a colour was for'); assert.match(A.cards(A.list(G)), /Gold<.*Midnight<.*Extra<span>2 \/ 2/s);
+  assert.deepEqual(plain(A.count(G, 'extra')), { got: 2, all: 2 }); assert.equal(TL.store(G).json('medals:had-platinum').join(), 'a,p', 'not among what a colour was for'); assert.match(A.cards(A.list(G)), /Gold<small>Reward: gold game box<.*Midnight<small>Reward: Midnight game box<.*Extra<small>No reward<\/small><\/div><span>2 \/ 2/s);
   A.define(G, more.concat(goal('q', 'platinum', yes))); assert.deepEqual(plain(A.lost(G).left.map(g => g.id)), ['q']);
   // only extra ones: no box from them
   const B = world().TL.achievements; B.define(G, more); B.earn(G, 'e'); B.earn(G, 'k'); assert.equal(B.tier(G), ''); assert.throws(() => B.define('x', [goal('e', 'extra', yes)]), /no gold/);

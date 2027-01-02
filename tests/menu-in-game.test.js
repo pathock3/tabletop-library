@@ -27,3 +27,17 @@ test('Restart: a campaign level against the same opponent, also one drawn by lot
 test('Play with others in a game: no Play against each other, and a seat\u2019s link can be seen again once it is out', { skip }, () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../engine/table.js'), 'utf8'); assert.doesNotMatch(src, />Play against each other<\/button>/); assert.match(src, /x\.role === 'player'\) \? `<button data-tl="online"/);
 });
+
+// Patrick, January 2, 2027 (One More…): "If you restart, that should end your streak. As in, it should count as a loss … Are you sure? This will end your streak."
+test('Restart in One More…: a loss against the rival; with a streak running it asks first, and Keep playing keeps both', { skip }, async () => {
+  const rec = { won: 3, lost: 1, tied: 0, run: 2, top: 2 }, p = await page('one-more', { 'tl2-one-more-rival:flint': JSON.stringify(rec) }), A = p.w.APP, at = () => { const x = JSON.parse(p.all()['tl2-one-more-rival:flint']); return [x.won, x.lost, x.run, x.top]; }, card = () => p.d.querySelector('[role=alertdialog]'), tip = () => p.d.querySelector('.is-table .t-shade');
+  const go = (seats, n) => A.newGame(p.w.eval(`[{ kind: 'human', name: 'You' }, ${seats}]`), { seed: n }), FLINT = "{ kind: 'bot', level: 'capable', name: 'Flint' }", restart = async () => { tap(p, menu(p)); await later(30); tap(p, has(p, /^Restart/)); await later(30); };
+  try {
+    go(FLINT, 3); await later(60); assert.match(tip().textContent, /The second player starts with 1 gem.*(You go first this time, so Flint already has|Flint goes first this time, so you already have) 1 gem saved/); tap(p, button(p, /^Got it/)); await later(30); assert.ok(!tip());
+    let id = A.save.game; await restart(); assert.match(card().textContent, /Are you sure\?This will end your streak\./); assert.equal(A.save.game, id);
+    tap(p, card().querySelector('[data-a=no]')); await later(40); assert.equal(A.save.game, id, 'the game goes on'); assert.deepEqual(at(), [3, 1, 2, 2]);
+    await restart(); tap(p, card().querySelector('[data-a=yes]')); await later(60); assert.notEqual(A.save.game, id); assert.deepEqual(at(), [3, 2, 0, 2], 'a loss, and the best streak stays'); assert.ok(!card() && !tip(), 'told once');
+    id = A.save.game; await restart(); assert.ok(!card(), 'no streak: a second tap, as everywhere'); tap(p, has(p, /^Tap again to start over/)); await later(60); assert.notEqual(A.save.game, id); assert.deepEqual(at(), [3, 3, 0, 2]);
+    go("{ kind: 'human', name: 'Emily' }", 5); await later(40); await restart(); assert.ok(!card(), 'two people: no record'); tap(p, has(p, /^Tap again/)); await later(40); assert.deepEqual(at(), [3, 3, 0, 2]); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});

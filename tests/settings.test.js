@@ -141,15 +141,14 @@ test('the page: a reset in the middle of a game, only the part that is ticked; o
 });
 
 // Patrick, December 31, 2026 (One More…): "I do like the idea that whoever wins goes second in the next game … we could make it a setting. And I guess I would default to maybe you don't get that extra point"
-test('the page: a new game from the main menu follows on the last one with the same players (rematch); a setting that is a rule reaches the next game (option)', { skip }, async () => {
-  const p = await page('one-more', {}), A = p.w.APP, two = (a, b) => p.w.eval(`[{ kind: 'human', name: '${a}' }, { kind: 'human', name: '${b}' }]`), gem = () => plain(A.state.order).map(s => A.state.zones['saved@' + s].items.length);
+test('the page: a new game from the main menu follows on the last one with the same players (rematch); whoever goes second in One More… has a gem', { skip }, async () => {
+  const p = await page('one-more', { 'tl2-one-more-look-tips': '{"second":true}' }), A = p.w.APP, two = (a, b) => p.w.eval(`[{ kind: 'human', name: '${a}' }, { kind: 'human', name: '${b}' }]`), gem = () => plain(A.state.order).map(s => A.state.zones['saved@' + s].items.length);
   try {
-    A.newGame(two('You', 'Emily'), { seed: 4 }); await later(30); assert.deepEqual(gem(), [0, 0], 'off unless switched on');
-    for (let k = 0; k < 3000 && !A.state.over; k++) { const n = A.state.zones.dug.items.length; A.table.t.play({ move: A.state.phase === 'boomed' ? 'next' : n > 1 ? 'bank' : 'dig' }); }
+    A.newGame(two('You', 'Emily'), { seed: 4 }); await later(30); assert.deepEqual(gem(), [0, 1], 'whoever goes second has one saved');
+    for (let k = 0; k < 3000 && !A.state.over; k++) { const n = A.state.zones.dug.items.length; A.table.t.play({ move: A.state.phase === 'boomed' ? 'next' : n > 1 || p.w.GAME.viewFor(A.state, A.state.turn).reached ? 'bank' : 'dig' }); }
     const r = A.state.result; assert.ok(r && r.winners.length === 1); await later(20); const second = 1 - r.winner;
     for (let k = 0; k < 6; k++) { A.newGame(two('You', 'Emily')); assert.deepEqual(plain(A.state.order), [second, r.winner], 'the winner goes second'); }
     const firsts = new Set(); for (let k = 0; k < 40; k++) { A.newGame(two('You', 'Sam')); firsts.add(A.state.order[0]); } assert.equal(firsts.size, 2, 'somebody new: at random');
-    p.w.TL.settings.rows(p.w.GAME, p.w.TL.store('one-more'), {}).find(x => x.id === 'headStart').set(true); assert.deepEqual(gem(), [0, 0], 'the game in progress goes on as it was');
     A.newGame(two('You', 'Emily')); assert.deepEqual(gem(), [0, 1]); assert.equal(A.state.order[1], r.winner, 'whoever goes second gets it'); assert.equal(p.w.GAME.check(A.state), null);
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
@@ -160,6 +159,6 @@ test('variants: switched on and off under their own heading, off at first, and s
   row().set(true); assert.equal(row().get(), true); assert.deepEqual(plain(w.TL.settings.options(w.G, st)), { arrows: true });
 });
 test('settings.options: every row marked option, by its name; a game with none has none', () => {
-  const w = world('one-more', { 'tl2-one-more-head-start': 'true' }); assert.deepEqual(plain(w.TL.settings.options(w.G, w.TL.store('one-more'))), { headStart: true });
+  const w = world('one-more', { 'tl2-one-more-head-start': 'true' }); assert.equal(w.TL.settings.options(w.G, w.TL.store('one-more')), null, 'the 1-gem start is a rule now, not a setting');
   const g = world('gladiators'); assert.equal(g.TL.settings.options(g.G, g.TL.store('gladiators')), null);
 });

@@ -87,6 +87,7 @@ const OneMoreBots = (() => {
   }
   // what the rivals go by when they talk and look happy or worried: the gems everybody has saved, and a boom on the table. Never the mood of a turn, which nobody sees
   const Rivals = TL.rivals.make({ dials: D.dials, styles: D.styles, campaign: D.campaign, old: D.oldLevels, beginner: D.beginner,
+    forfeit: true,          // (Patrick, January 2, 2027: "If you restart, that should end your streak. As in, it should count as a loss.")
     points: (v, seat) => v.scores[seat], goal: D.rules.race.target, big: D.talk,
     // "the actual high score is how few points the opponent had when you won the game" (Patrick, January 1, 2027)
     best: { as: 'least', lower: true, wins: true, name: 'best win', say: GOAL + ' to #', of: (v, seat) => (v.race ? Math.max(...v.scores.filter((_, i) => i !== seat)) : null),

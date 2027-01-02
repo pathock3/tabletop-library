@@ -120,7 +120,7 @@
       'Tap the pile to dig: turn over the top card. A gem is yours… for now.',
       'Tap Bank (or your gems, or your own pile) to save every gem you dug this turn. They are yours for good, and your turn ends.',
       'Dig a bomb and you lose every gem you dug this turn: they go to the discard pile. Dig for just one more…?',
-      `${D.players.min} players: the moment your saved gems and this turn\u2019s gems make ${R.race.target}, you win (${R.race.target - 1} each, with every gem saved, is a tie).\n${D.players.min + 1}–${D.players.max} players: when all ${D.deck.gems} gems are saved, the most gems wins.`,
+      `${D.players.min} players: whoever goes second starts with ${gemWord(R.headStart)} saved. The moment your saved gems and this turn\u2019s gems make ${R.race.target}, you win (${R.race.target - 1} each, with every gem saved, is a tie).\n${D.players.min + 1}–${D.players.max} players: when all ${D.deck.gems} gems are saved, the most gems wins.`,
       `There are ${D.deck.gems} gems and ${D.deck.booms} bombs. When the last bomb is drawn, everything nobody has saved is shuffled back in, and one bomb is taken out of the game (never the last one): the deck gets safer each time through.`,
       'The fine print:\n' + D.texts.judgments.map(j => '• ' + j).join('\n'),
     ].join('\n\n'),
@@ -141,8 +141,8 @@
       // who starts: random (the rulebook), on its own generator so the deck is the same; a rematch seats by the last result
       const order = o.previous && o.previous.order && o.previous.order.length === o.seats ? rematchOrder(o.previous)
         : TL.random({ rng: TL.seedFrom('order:' + o.seed) }).shuffle([...Array(o.seats).keys()]);
-      // the setting: whoever goes second starts with a gem saved. Always the same gem card, so the shuffle of the others is as fair as before
-      if ((o.options || {}).headStart && race(Object.assign(s, { order }))) for (let k = 0; k < R.headStart; k++) Z.move(s, P.uidOf(k), saved(order[1]));
+      // in the race, whoever goes second starts with a gem saved (Patrick, January 2, 2027). Always the same gem card, so the shuffle of the others is as fair as before. (evenStart: without it, to measure what it does)
+      if (!(o.options || {}).evenStart && race(Object.assign(s, { order }))) for (let k = 0; k < R.headStart; k++) Z.move(s, P.uidOf(k), saved(order[1]));
       TL.turns.start(s, order);
       return s;
     },

@@ -45,5 +45,6 @@ A game lists `'settings'`, `'engine'` and its own rows in `t.menu`; the engine p
 - **The same game from its beginning, freshly dealt**: the same players, level, campaign opponent and choices. The second tap of the same button does it.
 - **What the game drew by lot for its setup** can stay too: `sameAgain: (state, options) => ({ … })` in `defineGame` gives the options that say so (This Means WAR!'s random faction).
 - **A game left by Restart counts nowhere** (Claude's reading of the rules for a game left any other way): no loss, no win, no record, no broken row of wins. What was already reached in it stays.
+- **In One More… it is a loss** (Patrick, January 2, 2027: "If you restart, that should end your streak. As in, it should count as a loss"): `forfeit: true` in `TL.rivals.make`, for any game that wants it. With a streak running against that rival, Restart opens a dialog in his words, "Are you sure? This will end your streak.", with Keep playing and Restart; with none, it asks for a second tap as everywhere. One person against the computer only.
 - **Where a player has many saved games** (Pokémon Roll!) Restart makes a new one and the old one stays.
 - Online, the host's Restart deals everybody in again; a guest has no Restart.

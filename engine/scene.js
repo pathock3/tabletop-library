@@ -786,7 +786,7 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
       }
     }
     // the card about an opponent is open: the computer players wait, and nobody's move puts it away (scene-rivals.js). In a game with waits, any pop-up
-    const reading = () => !!sheet && ((!!S.waits && !live) || (sheet.name === 'rival' && !!game.rivals));
+    const reading = () => !!sheet && ((!!S.waits && !live) || (sheet.name === 'rival' && !!game.rivals) || sheet.name === 'tip');          // (a first-time tip waits to be read: a computer's move does not shut it)
     // something to look at first (waits): when it is done the computer players go on
     let waited = false; const waiting = () => { try { return !!(S.waits && frame && !o.front && S.waits(t)); } catch (e) { return false; } };
     function resumed() { const was = waited; waited = waiting(); if (was && !waited && o.onRelease) setTimeout(() => { if (R.isConnected) o.onRelease(); }, 0); }

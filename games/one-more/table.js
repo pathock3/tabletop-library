@@ -206,15 +206,18 @@ const OneMoreTable = (() => {
   return {
     who: { bot: true, people: 'A person', here: true, online: true, was: t => ((t.keep('choices', {}) || {}).who === 'two' ? 'here' : 'bot') },
     versus: { names: true, start: (t, names) => ({ players: names.map((n, i) => ({ kind: 'human', name: n || 'Player ' + (i + 1) })) }) },
-    css: OneMoreTheme, pictures: { back: CARD_BACK }, art, pieces, screen, front, sheets: { help }, rivals: { art: picture, moods: true, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
+    css: OneMoreTheme, pictures: { back: CARD_BACK }, art, pieces, screen, front, sheets: { help, tip: (t, q) => ({ shade: 'scrim', look: 'panel tip', kids: [t.text(q.title, 'h1'), t.text(q.text, 'para'), t.button('Got it', { look: 'bigbtn', close: true })] }) }, rivals: { art: picture, moods: true, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
     rush: { mine: 'skip', theirs: 'faster' },          // a tap in a rival's turn makes it go faster and leaves nothing out (Patrick, January 1, 2027: "tapping could speed up the animation for the other player's turn, but it doesn't skip it")
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
     sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--mini': d.mini.toFixed(3), '--odds': d.odds + 'px', '--on': d.on + 'px', '--sc': d.sc + 'px', '--bar': d.bar + 'px' }; },
     after: (t, m, before) => told(t, before), fresh(t, before) { if (t.v.hold) { t.v.hold = false; t.hold(false); } told(t, before); },
     // a touch on the table saves only on the gems, or just beside them: a stray one on the empty felt never banks a turn. One just beside the deck was meant for the deck
+    // once, as the first game for two begins (Patrick, January 2, 2027: "the first time you ever play, it should let you know second player starts with 1 gem")
+    tip: t => { const v = t.view, n = D.rules.headStart; if (!v.race || v.over || v.turn !== v.order[0] || v.counts.saved !== n || v.scores[v.order[1]] !== n || v.counts.atRisk || v.counts.boomsOut) return null; const [a, b] = v.order.map(s => name(t, s)), you = x => /^you$/i.test(x), gem = n === 1 ? '1 gem' : n + ' gems';
+      return { key: 'second', title: `The second player starts with ${gem}`, text: `${you(a) ? 'You go' : a + ' goes'} first this time, so ${you(b) ? 'you already have' : b + ' already has'} ${gem} saved.` }; },
     nothing: (t, e) => { if (!t.front && !t.ending) touch(t, beside(t, e) ? 'draw' : t.within('table', e, 18) ? 'bank' : ''); },
     won: t => { const r = t.ending && t.ending.result, W = r && r.winners || [], names = t.ending && t.ending.names || [], name = s => names[s] || 'Player ' + (s + 1), you = names.findIndex(n => /^you$/i.test(n)); return !r ? null : { key: 'end', lost: lost(t, W), colours: W.map(colourOf).concat('#ffffff', '#ffd45e'), words: W.length === 1 && W[0] === 0 && t.view && D.campaign[t.view.camp] ? `You beat ${TL.campaign.said(D.campaign[t.view.camp].name)}!` : W.length > 1 ? 'A shared win!' : you >= 0 ? 'You win!' : name(W[0]) + ' wins!' }; },
-    settings: ['sound', { use: 'hints', key: 'hints' }, { use: 'headStart', key: 'head-start', label: `Second player starts with ${D.rules.headStart} gem`, note: 'Whoever goes second has it saved from the start. Counts from the next game.' }],
-    resets: [{ id: 'campaign', note: 'The rivals you beat' }, { id: 'game' }, { id: 'choices', note: 'The custom game, prompts above the table, and the second player’s gem', keys: ['hints', 'games-finished', 'head-start', 'look-choices'] }],
+    settings: ['sound', { use: 'hints', key: 'hints' }],
+    resets: [{ id: 'campaign', note: 'The rivals you beat' }, { id: 'game' }, { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'The custom game, and prompts above the table', keys: ['hints', 'games-finished', 'head-start', 'look-choices'] }],
   };
 })();

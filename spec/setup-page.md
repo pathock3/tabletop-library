@@ -16,7 +16,9 @@ Patrick, January 1, 2027: these pages were "kind of overwhelming with the option
 8. **One big Play, at the bottom.** With Online answered it says Play online, and makes the link. Choosing never starts a game; Play does.
 9. **Few words.** A line under an answer only where it tells something the answer does not ("18 pieces each").
 10. **The same words everywhere:** The computer, People (A person, where only two can play), Pass and Play, Online, Just you, More options.
-11. **A main menu holds no options.** It has New game or Custom game, and that opens this page.
+11. **Nothing jumps** (Patrick, January 2, 2027: "when you tap the computer or tap a person, it can cause the rest of the interface to jump around"). The title and the first question keep their place at the top and Play keeps its place at the bottom, whatever is answered; only what lies between them changes. The engine does it, as long as the longest answer fits: a page too long is drawn smaller, and that is a jump too.
+12. **Tabs look like tabs, answers like buttons** (the same day, of The computer and A person: "like a tab or something, and the other one is a button option within that header"). What switches everything below it is a line of tabs with a bar under the open one (`t.tabs`; the engine draws the first question so). What is chosen inside it is a row of buttons (`t.pick`), with a small label of its own: Where do you play?
+13. **A main menu holds no options.** It has New game or Custom game, and that opens this page.
 
 Where the rules come from: [Apple on segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls) (equal widths; choices that belong together in one control), [Microsoft's Fluent](https://fluent2.microsoft.design/components/ios/segmentedcontrol/usage) (at most five on a phone, seven on an iPad), and [Nielsen Norman Group on progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/) (the few important options first, the rest one tap away, in one place).
 
@@ -35,6 +37,7 @@ return t.paged([t.head('Custom game'), t.setUp({
 
 - **`who`**: the game's table says which answers it has, `who: { bot: true, here: 'Face to face', online: true }` (`solo` too; `was(t)` gives the choice of an older save). `t.who` is the answer, `'bot' | 'here' | 'online' | 'solo'`, for the page and for what it starts. In `t.setUp`, `who` holds what else belongs to an answer: `kids`, `note`, and `ask` for other words.
 - **People and computers at one table** (GLADIATORS, Treasures of Time, OMG Babies!, Blockzilla): with Pass and Play the page also asks how many of the players are people, and computers take the other places. Online, friends take the computers' places.
+- `t.tabs(value, [[value, label], …], v => …)`: tabs, for an answer that changes what the rest of the page asks.
 - `t.pick`: a row of equal answers; `of: 3` for so many in a line, `small: true` for On and Off. `t.levelPick`: the levels, with the rivals' names and pictures where the game has them. `t.part2`: a small label, where one box has two rows.
 - Its looks come from the game's own `chip`; a game without one gives `.t-pick > .t-button` and `.on` a look in its `theme.js`. The boxes take the colour of the writing around them, so they fit a light game and a dark one.
 - A game's own theme decides how Play looks: `look: 'big go'`.
