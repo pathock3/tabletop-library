@@ -188,3 +188,4 @@ const offlineVersion = fingerprint(JSON.stringify([offlineFiles, offlineGames, o
 fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.join(OFFLINE, 'sw.js'), 'utf8')
   .replace('__VERSION__', () => JSON.stringify(offlineVersion)).replace('__FILES__', () => JSON.stringify(offlineFiles, null, 1)).replace('__GAMES__', () => JSON.stringify(offlineGames, null, 1)).replace('__SHARED__', () => String(offlineShared)));
 console.log('built', PAGES.length, 'pages sharing', sharedFiles.size, 'files, and', icons.length, 'icons into', path.relative(root, out) || '.', '—', label);
+// (temporary: starts the picture run)
