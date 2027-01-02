@@ -304,7 +304,7 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 @media (orientation: portrait) { .game { padding-bottom: 2px; } .tiles-btn, .main > .t-menu-btn, .end, .whatbtn:not(.top) { bottom: calc(2px - min(env(safe-area-inset-bottom), 22px)); } }
 .chip > .pic { position: absolute; right: 8px; top: 34px; --face: clamp(40px, 7vw, 56px); } .t-portrait > .face { display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 32%, color-mix(in srgb, var(--c) 45%, #fff8de), var(--c)); box-shadow: inset 0 0 0 2px rgba(59,36,16,.45); font-size: calc(var(--face) * .6); line-height: 1; } .who { border-radius: 20px; }          /* (the opponent: beside their score; a touch opens the card about them) */
 @media (max-width: 480px), (max-height: 700px) { .legend { height: 52px; } .legend .hint { font-size: 14px; } .page:not(.home) { padding: 12px 16px; } .h1 { font-size: 30px; margin-bottom: 2px; } .h2 { margin: 12px 0 6px; font-size: 12px; } .sub { margin-bottom: 8px; font-size: 14px; } .back { margin: 0 0 8px; } .big { margin-top: 12px; } .big.alt { margin-top: 8px; } .ghost { margin-top: 8px; } .seatrow { margin: 5px 0; } .seatrow input { padding: 8px 12px; }   .dim { font-size: 12px; } .pass-note { display: none; } .help .hline { font-size: 14px; margin: 5px 0; } .how { grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 4px; } .hcard { padding: 6px 10px 8px; gap: 2px; } .hcard svg { max-height: 54px; } .hcard .n { font-size: 15px; } .hcard .line { font-size: 12.5px; line-height: 1.3; } .fine summary { padding: 6px 0; } .fine[open] { max-height: 26vh; overflow-y: auto; -webkit-overflow-scrolling: touch; } .fossils .frow { padding: 5px 0; gap: 10px; } .fossils .frow .mini { min-width: 38px; height: 38px; font-size: 20px; } .frow .n { font-size: 20px; } .frow .what { font-size: 13px; } .results { grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0; } .place { padding: 8px 10px; gap: 3px; } .place .pn { font-size: 16px; } .place .total { font-family: var(--serif); font-size: 48px; letter-spacing: -1px; } .place .tiles { min-height: 24px; } .rowlab { font-size: 11px; } .mini { min-width: 24px; height: 24px; font-size: 13px; } .over-sheet .h1 { font-size: 28px; margin-bottom: 6px; } .unlock { margin: 0 0 8px; font-size: 16px; } .lvl { min-height: 80px; padding: 8px 14px 8px 10px; gap: 12px; } .lvl .mini-board { width: 62px; height: 62px; } .levels { gap: 8px; } .camp-head { margin-bottom: 8px; } }
-.q.tiles-btn { left: calc(var(--menu) + 18px); font-size: 19px; letter-spacing: .02em; }
+.tiles-btn { left: calc(var(--menu) + 18px); font-size: 19px; letter-spacing: .02em; }
 .lv-rank { font-size: 14px; opacity: .75; }
 .lvl .lv-tops { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; margin-top: 2px; }
 .lv-top b { font-size: 14px; }
@@ -339,11 +339,11 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
   .chip .sets { flex-wrap: wrap; align-content: flex-start; height: auto; gap: 8px; } .chip .sets > * + * { margin-left: 0; }
   .bankcap { position: static; margin-top: 10px; font-size: 14px; } .chip .say { top: auto; bottom: 10px; } .chip > .pic { top: auto; right: auto; bottom: 46px; left: 50%; transform: translateX(-50%); --face: clamp(44px, 12vh, 110px); }
   .legend { grid-area: 1 / 2; height: 54px; } .main { grid-area: 2 / 2; }
-  .tiles-btn, .main > .t-menu-btn, .end { bottom: 0; }  .main > .t-menu-btn { left: calc(-12px - var(--side)); } .q.tiles-btn { left: calc(-4px - var(--side) + var(--menu)); }
+  .tiles-btn, .main > .t-menu-btn, .end { bottom: 0; }  .main > .t-menu-btn { left: calc(-12px - var(--side)); } .tiles-btn { left: calc(-4px - var(--side) + var(--menu)); }
   .end { right: calc(-12px - var(--side)); }
 }
 @media (min-aspect-ratio: 5/4) and (max-height: 520px) {
-  .game { --foot: 56px; padding-top: 6px; padding-bottom: 6px; } .q.tiles-btn { font-size: 17px; }  .legend { height: 38px; } .legend .hint, .legend .event { font-size: 15px; }
+  .game { --foot: 56px; padding-top: 6px; padding-bottom: 6px; } .tiles-btn { font-size: 17px; }  .legend { height: 38px; } .legend .hint, .legend .event { font-size: 15px; }
   .chip .pts { font-size: 46px; } .chips { --set: 50px; } .chips.n3, .chips.n4 { --set: 42px; } .chips.n3 .sets, .chips.n4 .sets { flex-wrap: nowrap; gap: 0; } .chips.n3 .sets > * + *, .chips.n4 .sets > * + * { margin-left: min(6px, calc((100% - var(--n) * var(--set)) / (var(--n) - 1))); } .chips.n3 .bankcap, .chips.n4 .bankcap { position: absolute; top: 9px; margin: 0; font-size: 12px; }
 }
 `;
