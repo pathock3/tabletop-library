@@ -13,7 +13,7 @@
 
      TL.shelves.arrange(L, games, { tags, boxes, sort, played, tier })   -> [{ id, title, games }], the shelves that have any. tags, boxes: lists of ids; played: a Set of ids;
                                    tier: game id -> '' | 'gold' | 'platinum', the box this profile has of it
-     TL.shelves.BOXES              [[id, word], …]: 'regular' (neither gold nor platinum yet), 'gold', 'platinum'
+     TL.shelves.BOXES              [[id, word], …]: 'regular' (neither gold nor Midnight yet), 'gold', 'platinum' (Midnight on the screen)
      TL.shelves.choice(L, games)   -> { tags, boxes, sort } as chosen: the sort is kept for each profile, the filters until the library is closed (so coming
                                    back from a game shows the same boxes). What no longer exists counts as not chosen
      TL.shelves.choose({ tags, boxes, sort })          any of them; the others stay
@@ -39,7 +39,7 @@
     return L.shelves.map(([id, title]) => ({ id, title, games: on.filter(g => g.shelf === id) })).filter(s => s.games.length);
   }
 
-  const BOXES = [['regular', 'Regular'], ['gold', 'Gold'], ['platinum', 'Platinum']], NO_FILTER = { tags: [], boxes: [] };
+  const BOXES = [['regular', 'Regular'], ['gold', 'Gold'], ['platinum', 'Midnight']], NO_FILTER = { tags: [], boxes: [] };
   const toggle = (c, kind, id) => ({ [kind]: c[kind].includes(id) ? c[kind].filter(x => x !== id) : c[kind].concat(id) });
   const empty = (L, games, c) => [['tags', tagsOf(L, games)], ['boxes', BOXES]].flatMap(([kind, list]) => list.map(x => x[0]).filter(id => !c[kind].includes(id)
     && !arrange(L, games, Object.assign({}, c, { [kind]: kind === 'tags' ? c.tags.concat(id) : [id] })).length).map(id => kind + ':' + id));

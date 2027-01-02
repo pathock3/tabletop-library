@@ -230,7 +230,7 @@ Its world: dirt, rock and tools. A Monster comes up lower the more damage it doe
 
 ## Achievements (January 1, 2027)
 
-One gold, **The Crown is yours**: win a game against the AI opponents, of whom one is always on Master. When the best game kept on the device was won, it is given on the main menu. Suggested by Claude; he said "Yes, go ahead and build the rest now." Platinum and the extra one are Claude's ideas too; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there." The two-player game and Playtest count for none of them.
+One gold, **The Crown is yours**: win a game against the AI opponents, of whom one is always on Master. When the best game kept on the device was won, it is given on the main menu. Suggested by Claude; he said "Yes, go ahead and build the rest now." Midnight and the extra one are Claude's ideas too; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there." The two-player game and Playtest count for none of them.
 
 | | What | How often in one game, for the computer on Master and on Skilled (104 and 93 games, after the Grit cards were rebalanced on January 1, 2027) |
 |---|---|---|

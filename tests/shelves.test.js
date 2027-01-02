@@ -34,7 +34,7 @@ test('several filters: every tag that is on, and one of the boxes that are on; w
   assert.deepEqual(at(L, c({ boxes: ['gold', 'platinum'] })), ['main: a', 'later: c'], 'a game has one box, so either'); assert.deepEqual(at(L, c({ boxes: ['regular'] })), ['main: b d']); assert.deepEqual(at(L, c({ tags: ['dice'], boxes: ['gold'] })), []);
   assert.deepEqual(S.empty(L, L.games, c({})), []); assert.deepEqual(S.empty(L, L.games, c({ tags: ['dice'] })), ['boxes:gold']); assert.deepEqual(S.empty(L, L.games, c({ tags: ['cards'], boxes: ['gold'] })), ['tags:dice', 'boxes:regular']);
   assert.deepEqual(S.toggle(c({ tags: ['dice'] }), 'tags', 'cards'), { tags: ['dice', 'cards'] }); assert.deepEqual(S.toggle(c({ boxes: ['gold'] }), 'boxes', 'gold'), { boxes: [] });
-  const words = o => S.on(L, c(o)).replace(/<[^>]+>/g, '|').split('|').filter(Boolean).join(' '); assert.equal(words({}), ''); assert.equal(words({ tags: ['dice'] }), 'Dice'); assert.equal(words({ tags: ['dice'], boxes: ['gold', 'platinum'] }), 'Dice Gold box or Platinum box Clear all');
+  const words = o => S.on(L, c(o)).replace(/<[^>]+>/g, '|').split('|').filter(Boolean).join(' '); assert.equal(words({}), ''); assert.equal(words({ tags: ['dice'] }), 'Dice'); assert.equal(words({ tags: ['dice'], boxes: ['gold', 'platinum'] }), 'Dice Gold box or Midnight box Clear all');
   assert.match(S.nobody(L, c({ boxes: ['gold'] })), /No gold boxes yet/); assert.match(S.nobody(L, c({ boxes: ['regular'] })), /No regular boxes left/); assert.match(S.nobody(L, c({ tags: ['dice'], boxes: ['gold'] })), /No games match/);
 });
 

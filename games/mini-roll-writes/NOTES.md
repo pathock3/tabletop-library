@@ -120,7 +120,7 @@ Its world: one of its own, the pencil; the dice and the rest are the shared set'
 
 ## Achievements (January 1, 2027)
 
-Gold is the campaign: one for each of the five wizards. Each is a game of its own, so none counts for another. Until then gold was the best player beaten in each game (Patrick, December 31, 2026: "Yes, go ahead and build the rest now"); those five are platinum now, and whoever had them keeps them, with their wizards. A single game is enough, also inside a match. The Survivor Dice Game names no winner, so there it is earning a better advantage than both computers (Claude's reading). The rest of platinum and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+Gold is the campaign: one for each of the five wizards. Each is a game of its own, so none counts for another. Until then gold was the best player beaten in each game (Patrick, December 31, 2026: "Yes, go ahead and build the rest now"); those five are Midnight now, and whoever had them keeps them, with their wizards. A single game is enough, also inside a match. The Survivor Dice Game names no winner, so there it is earning a better advantage than both computers (Claude's reading). The rest of Midnight and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
 
 | | What | How often, for a good player |
 |---|---|---|

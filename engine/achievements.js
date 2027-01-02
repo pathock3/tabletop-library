@@ -2,6 +2,8 @@
    TL ACHIEVEMENTS: a game's goals, which of them this profile has reached, and what its box looks like for it. No page in it
    (medals.js says it in a game, offline/achievements-shelf.js in the library, box.js draws the box), but for the list itself, which is the same everywhere and so is here: page.
 
+   **The second tier is called Midnight on the screen** (Patrick, January 2, 2027; until then Platinum). In the code and in everything that is
+   kept it is still 'platinum', so nobody loses anything: a player reads NAMES, or WORDS in the middle of a sentence, never the tier's id.
    Two tiers (Patrick, December 31, 2026): gold is "beating the main game", platinum is "additional challenges for people who
    want to keep playing beyond beating the main game". No bronze or silver, no set number of them, and each can be reached alone.
    A third kind, 'extra', is for what is fun to go after but stands outside both: no box and neither goal of the library asks for it, so a game may get more
@@ -74,7 +76,7 @@
 (function (root) {
   'use strict';
   const TL = root.TL || (root.TL = {});
-  const TIERS = ['gold', 'platinum'], KINDS = TIERS.concat('extra'), NAMES = { gold: 'Gold', platinum: 'Platinum', extra: 'Extra' };          // (TIERS: what a box can turn to. Extra ones count for none)
+  const TIERS = ['gold', 'platinum'], KINDS = TIERS.concat('extra'), NAMES = { gold: 'Gold', platinum: 'Midnight', extra: 'Extra' }, WORDS = { gold: 'gold', platinum: 'Midnight', extra: 'extra' };          // (TIERS: what a box can turn to. Extra ones count for none)
   const PLACEHOLDERS = [
     { id: 'soon-gold', tier: 'gold', title: 'Beat the game', text: 'For beating the game.', soon: true },
     { id: 'soon-platinum', tier: 'platinum', title: 'Extras', text: 'For going beyond beating the game.', soon: true },
@@ -161,13 +163,13 @@
   function lostWords(ls, title) {
     const left = ls.flatMap(l => l.left), one = ls[0];
     const todo = ls.length === 1 && left.length < 4 ? 'Still to earn: ' + stop(and(left.map(g => g.title))) : left.length + ' new achievements to earn.';
-    if (ls.length === 1) return { title: 'New content in ' + title(one.game), text: 'You no longer have ' + (one.was === 'gold' ? 'gold. ' : one.now ? 'platinum, so the box is gold again. ' : 'platinum or gold. ') + todo };
-    return { title: 'New content in ' + ls.length + ' games', text: stop('You no longer have ' + TIERS.map(t => [t, ls.filter(l => l.was === t).map(l => title(l.game))]).filter(q => q[1].length).map(([t, l]) => t + ' in ' + and(l)).join(', or ')) + ' ' + todo };
+    if (ls.length === 1) return { title: 'New content in ' + title(one.game), text: 'You no longer have ' + (one.was === 'gold' ? 'gold. ' : one.now ? 'Midnight, so the box is gold again. ' : 'Midnight or gold. ') + todo };
+    return { title: 'New content in ' + ls.length + ' games', text: stop('You no longer have ' + TIERS.map(t => [t, ls.filter(l => l.was === t).map(l => title(l.game))]).filter(q => q[1].length).map(([t, l]) => WORDS[t] + ' in ' + and(l)).join(', or ')) + ' ' + todo };
   }
   const or = l => (l.length < 3 ? l.join(' or ') : l.slice(0, -1).join(', ') + ' or ' + l[l.length - 1]);
   function giveUp(id, tiers, to, from) {
     const left = list(id).filter(g => !g.soon && !g.got), open = KINDS.filter(t => left.some(g => g.tier === t && (tiers.includes(t) || tiers.includes(g.id)))); if (!open.length) return null;
-    return { title: `Switch to ${to}?`, text: `In this saved game you will no longer be able to earn ${or(open)} achievements, even if you switch back. You keep the ones you have, and a new game gives you another chance.`, yes: 'Switch to ' + to, no: 'Stay on ' + from };
+    return { title: `Switch to ${to}?`, text: `In this saved game you will no longer be able to earn ${or(open.map(t => WORDS[t]))} achievements, even if you switch back. You keep the ones you have, and a new game gives you another chance.`, yes: 'Switch to ' + to, no: 'Stay on ' + from };
   }
   // a win on a harder level counts for every easier one (Patrick, January 1, 2027), so this asks for that level or above
   function beat(level, x, o = {}) {
@@ -192,23 +194,23 @@
   function library(ids) {
     return TIERS.map(tier => {
       const got = ids.filter(id => (tier === 'gold' ? has(id, tier) : tierOf(id) === tier)).length;
-      return { tier, title: NAMES[tier] + ' in every game', text: tier === 'gold' ? 'Get every gold achievement.' : 'Get every platinum achievement.', got, all: ids.length, done: ids.length > 0 && got === ids.length };          // (as the games stand now, like the boxes)
+      return { tier, title: NAMES[tier] + ' in every game', text: `Get every ${WORDS[tier]} achievement.`, got, all: ids.length, done: ids.length > 0 && got === ids.length };          // (as the games stand now, like the boxes)
     });
   }
 
   // ---- how they look ----
   let n = 0;
   function medal(tier, on) {
-    const g = 'tlm' + (++n), stops = !on ? ['#4c4854', '#35323c', '#2a2730'] : tier === 'gold' ? ['#fff4bd', '#e2a92f', '#93600f'] : tier === 'extra' ? ['#d9ffe6', '#45bf83', '#12633f'] : ['#ffffff', '#bfe6fb', '#a996d8'], rim = !on ? '#5d5866' : tier === 'gold' ? '#7c4f08' : tier === 'extra' ? '#0c4a2e' : '#66769a';
+    const g = 'tlm' + (++n), stops = !on ? ['#4c4854', '#35323c', '#2a2730'] : tier === 'gold' ? ['#fff4bd', '#e2a92f', '#93600f'] : tier === 'extra' ? ['#d9ffe6', '#45bf83', '#12633f'] : ['#4a4758', '#17161d', '#050507'], rim = !on ? '#5d5866' : tier === 'gold' ? '#7c4f08' : tier === 'extra' ? '#0c4a2e' : '#f3c64f';
     return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2=".8" y2="1">${stops.map((c, i) => `<stop offset="${i * .5}" stop-color="${c}"/>`).join('')}</linearGradient></defs>`
       + `<path d="M32 3l7 5 8.5-1 3.5 8 8 3.5-1 8.5 5 7-5 7 1 8.5-8 3.5-3.5 8-8.5-1-7 5-7-5-8.5 1-3.5-8-8-3.5 1-8.5-5-7 5-7-1-8.5 8-3.5 3.5-8 8.5 1z" transform="translate(0 -2)" fill="url(#${g})" stroke="${rim}" stroke-width="2"/>`
-      + `<circle cx="32" cy="32" r="18.5" fill="none" stroke="${rim}" stroke-width="2" opacity=".7"/><path d="M32 19l4 8.6 9.4 1.2-6.9 6.5 1.8 9.3L32 40l-8.3 4.6 1.8-9.3-6.9-6.5 9.4-1.2z" fill="${on ? '#fff' : '#6d6878'}" stroke="${rim}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+      + `<circle cx="32" cy="32" r="18.5" fill="none" stroke="${rim}" stroke-width="2" opacity=".7"/><path d="M32 19l4 8.6 9.4 1.2-6.9 6.5 1.8 9.3L32 40l-8.3 4.6 1.8-9.3-6.9-6.5 9.4-1.2z" fill="${!on ? '#6d6878' : tier === 'platinum' ? '#ffd968' : '#fff'}" stroke="${rim}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
   }
   const css = `.tla-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
 .tla-tier { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 2px 8px; font-size: 20px; font-weight: 800; } .tla-tier span { font-size: 16px; font-weight: 700; opacity: .75; font-variant-numeric: tabular-nums; }
 .tla-goal { display: flex; align-items: center; gap: 14px; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.06); text-align: left; } .tla-goal > svg { flex: none; width: 50px; height: 50px; } .tla-goal > div { flex: 1; min-width: 0; }
 .tla-goal b { display: block; font-size: 18px; line-height: 1.25; } .tla-goal small { display: block; margin-top: 2px; font-size: 16px; line-height: 1.3; opacity: .82; } .tla-goal em { display: block; margin-top: 3px; font-size: 14px; font-style: normal; font-weight: 700; opacity: .7; }
-.tla-goal.on.gold { background: linear-gradient(100deg, #6b4707, #a87314); color: #fff8e0; } .tla-goal.on.platinum { background: linear-gradient(100deg, #46557a, #6f6ba6); color: #fff; } .tla-goal.on.extra { background: linear-gradient(100deg, #0f4a33, #1f7a55); color: #fff; } .tla-goal.on small { opacity: 1; }
+.tla-goal.on.gold { background: linear-gradient(100deg, #6b4707, #a87314); color: #fff8e0; } .tla-goal.on.platinum { background: linear-gradient(100deg, #08080b, #25232d); box-shadow: inset 0 0 0 2px #d9ab3c; color: #ffeebd; } .tla-goal.on.extra { background: linear-gradient(100deg, #0f4a33, #1f7a55); color: #fff; } .tla-goal.on small { opacity: 1; }
 .tla-goal.new { outline: 3px solid #fff; outline-offset: 2px; animation: tla-new 1.1s ease-in-out 3; } @keyframes tla-new { 50% { box-shadow: 0 0 0 7px rgba(255,255,255,.25), 0 0 44px 12px #ffe08a; } }
 .tla-page { position: absolute; inset: 0; box-sizing: border-box; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; outline: 0; background: var(--tla-bg, #1f1a2a); color: #fff; font: 17px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; text-align: left; }
 .tla-top { position: sticky; z-index: 1; top: 0; background: var(--tla-bg, #1f1a2a); border-bottom: 1px solid rgba(255,255,255,.14); } .tla-top > div, .tla-all { box-sizing: border-box; max-width: 1280px; margin: 0 auto; padding: 10px max(18px, env(safe-area-inset-right)) 10px max(18px, env(safe-area-inset-left)); }
@@ -226,5 +228,5 @@
     const top = (el.querySelector('.tla-top') || {}).offsetHeight || 0; el.scrollTop = Math.max(0, one.offsetTop - top - Math.max(0, (el.clientHeight - top - one.offsetHeight) / 2));          // (in the middle of what is free under the heading)
   }
 
-  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, settled, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, against, ladder, watching, watch, LATER, library, medal, cards, page, mark, css, TIERS, KINDS, NAMES };
+  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, settled, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, against, ladder, watching, watch, LATER, library, medal, cards, page, mark, css, TIERS, KINDS, NAMES, WORDS };
 })(typeof window !== 'undefined' ? window : globalThis);

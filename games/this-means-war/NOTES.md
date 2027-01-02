@@ -109,9 +109,9 @@ Its world: boots, drums and canvas, in single hits. The computer's moves come fr
 - **Play online** (Patrick, December 27, 2026: "it should let you start an online game, then each player chooses their faction") is on the main menu. The host sends the link; then each player chooses a faction on their own device (`picking` in `game.js`). The host plays Red, who starts, as in Pass and Play.
 - Settled here, since he didn't say: neither sees the other's faction until both have chosen, a choice stands, and both may choose the same one (as in Pass and Play).
 
-## Achievements (Patrick, December 31, 2026; platinum January 1, 2027)
+## Achievements (Patrick, December 31, 2026; Midnight January 1, 2027)
 
-**Gold is the whole campaign** (January 1, 2027): one for winning as each faction on Skilled or harder (a custom game counts too), War hero for a win on Master, and The war is over for every step of the campaign. War hero was the only one before ("just beating the computer on hard difficulty one time"); who had it keeps it, and the gold box waits for the rest, by his rule for a raised gold. A war nobody wins does not count. Platinum is Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+**Gold is the whole campaign** (January 1, 2027): one for winning as each faction on Skilled or harder (a custom game counts too), War hero for a win on Master, and The war is over for every step of the campaign. War hero was the only one before ("just beating the computer on hard difficulty one time"); who had it keeps it, and the gold box waits for the rest, by his rule for a raised gold. A war nobody wins does not count. Midnight is Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
 
 | | What | How often in one war, for a player as good as Skilled (700 wars) |
 |---|---|---|

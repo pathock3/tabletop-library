@@ -7,7 +7,7 @@
    - It lies where it covers least: at the very top, or just under a row of scores, cards or buttons that is there (`place`). No game says where, and it never lies on ☰.
    - A tap on it opens the game's achievements at that one (Patrick, January 1, 2027: "right to that achievement in that game. Not just the achievements
      page generally"). The game waits under it and goes on where it was.
-   - All of a tier reached: the game's box comes up and turns to gold or platinum. Never in the middle of a game: at its end, or on the main menu.
+   - All of a tier reached: the game's box comes up and turns to gold or Midnight. Never in the middle of a game: at its end, or on the main menu.
 
      const M = TL.medals.create(el, { game, home, where: () => 'table' | 'end' | 'front', busy: () => bool, open: ids => Promise })
        busy    something is going on that the note must not talk over (a film, a throw, the party, an open screen)
@@ -24,8 +24,8 @@
 .tl-note { max-width: 100%; animation: tl-note .45s cubic-bezier(.2,1.2,.4,1) both; } .tl-note.off { animation: tl-off .3s ease-in both; }
 .tl-medal { display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: 9px 20px 9px 10px; border-radius: 20px; color: #fff8e0; background: linear-gradient(100deg, #5c3d05, #9a6a12); border: 2px solid #f3cf6b; box-shadow: 0 8px 24px rgba(0,0,0,.5); font: 700 16px/1.25 ${FONT}; text-align: left; }
 .tl-note button { cursor: pointer; touch-action: manipulation; } .tl-note.on button { pointer-events: auto; } .tl-medal:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.tl-medal.platinum { background: linear-gradient(100deg, #3e4c70, #6b66a3); border-color: #d6ecff; color: #fff; } .tl-medal.extra { background: linear-gradient(100deg, #0f4a33, #1f7a55); border-color: #9be8be; color: #fff; } .tl-medal svg { flex: none; width: 48px; height: 48px; } .tl-medal b { display: block; font-size: 19px; font-weight: 800; } .tl-medal small { display: block; font-size: 15px; font-weight: 600; opacity: .9; }
-.tl-boxed { position: absolute; inset: 0; z-index: 140; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 20px; border: 0; background: radial-gradient(circle at 50% 42%, rgba(52,42,74,.96), rgba(6,5,14,.98)); color: #fff; font: 600 19px/1.35 ${FONT}; text-align: center; cursor: pointer; animation: tl-fade .35s both; }
+.tl-medal.platinum { background: linear-gradient(100deg, #08080b, #25232d); border-color: #f3c64f; color: #ffeebd; } .tl-medal.extra { background: linear-gradient(100deg, #0f4a33, #1f7a55); border-color: #9be8be; color: #fff; } .tl-medal svg { flex: none; width: 48px; height: 48px; } .tl-medal b { display: block; font-size: 19px; font-weight: 800; } .tl-medal small { display: block; font-size: 15px; font-weight: 600; opacity: .9; }
+.tl-boxed { position: absolute; inset: 0; z-index: 140; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 20px; border: 0; background: radial-gradient(circle at 50% 42%, rgba(52,42,74,.96), rgba(6,5,14,.98)); color: #fff; font: 600 19px/1.35 ${FONT}; text-align: center; cursor: pointer; animation: tl-fade .35s both; } .tl-boxed.platinum { background: radial-gradient(circle at 50% 42%, #7d6a9c, #2c2244 48%, #0a0814); }
 .tl-boxed b { display: block; font-size: clamp(30px, 6vmin, 48px); font-weight: 900; } .tl-boxed .words { animation: tl-fade .5s 2.1s both; } .tl-boxed .go { display: block; margin-top: 14px; font-size: 16px; opacity: .75; }
 .tl-boxed .stand { position: relative; width: calc(500px * var(--z)); height: calc(600px * var(--z)); } .tl-boxed .stand > span { position: absolute; left: calc(76px * var(--z)); bottom: calc(24px * var(--z)); }
 .tl-boxed .tlb-b { animation: tl-sway 2.6s ease-in-out both; } .tl-boxed .metal .tlb { clip-path: inset(120% -60% -40% -60%); animation: tl-pour 1.1s .9s ease-in-out forwards; }
@@ -77,12 +77,12 @@
       if (!o.open || shown) return; shown = 'list'; const ids = [mine].concat(live.filter(q => q !== mine)).flatMap(q => q.some).map(g => g.id); for (const q of live.slice()) q.gone(true);
       o.open(ids).then(() => { shown = null; quiet = Date.now(); look(); });
     }
-    // the box, first as it was, then metal rising up it
+    // the box, first as it was, then the new one rising up it
     function turn(tier) {
       shown = tier; const G = o.game, title = G.title || G.id;
       TL.box.art(G.id, o.home).then(b => {
         b = b || { title, colour: '#8a5a2b', art: `<svg viewBox="0 0 300 380"><rect width="300" height="380" fill="#8a5a2b"/><text x="150" y="215" text-anchor="middle" font-size="90">🎲</text></svg>` };
-        const E = make('tl-boxed', `<div class="stand"><span>${TL.box.html(Object.assign({}, b, { look: tier === 'platinum' ? 'gold' : '' }))}</span><span class="metal">${TL.box.html(Object.assign({}, b, { look: tier }))}</span></div><div class="words"><b>${tier === 'gold' ? 'A gold box!' : 'A platinum box!'}</b>You have every ${tier} achievement in ${esc(title)}${/[.!?…]$/.test(title) ? '' : '.'}<span class="go">Tap to go on</span></div>`, 'button');
+        const E = make('tl-boxed ' + tier, `<div class="stand"><span>${TL.box.html(Object.assign({}, b, { look: tier === 'platinum' ? 'gold' : '' }))}</span><span class="metal">${TL.box.html(Object.assign({}, b, { look: tier }))}</span></div><div class="words"><b>A ${TL.achievements.WORDS[tier]} box!</b>You have every ${TL.achievements.WORDS[tier]} achievement in ${esc(title)}${/[.!?…]$/.test(title) ? '' : '.'}<span class="go">Tap to go on</span></div>`, 'button');
         E.type = 'button'; E.style.setProperty('--z', Math.min(.95, (el.clientHeight || 800) * .55 / 600, (el.clientWidth || 400) * .8 / 500).toFixed(3)); TL.box.fit(E);
         setTimeout(() => sound('metal'), 900);
         const since = Date.now(); for (const k of ['pointerdown', 'pointerup', 'click']) E.addEventListener(k, e => { e.stopPropagation(); if (k === 'click' && Date.now() - since > 1200) { E.remove(); shown = null; quiet = Date.now(); } });

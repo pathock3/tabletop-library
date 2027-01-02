@@ -36,15 +36,15 @@ Why this way:
 
 ## The shelf
 
-`index.html`: the catalogue (`LIBRARY`), the box art (`covers/<id>.js`, or `BOX_ART` in a block of its own; a game reads its own box from there) and the shelves. The boxes are the engine's (`engine/box.js`); that file, `offline/shelves.js`, `profiles.js`, `store.js` and `achievements.js` are pasted into the page by the build. A box is faded until this profile has played the game, then in the game's own colour, gold or platinum (`spec/achievements.md`); no game's `accent` looks gold or silver. Four boxes on a shelf on an iPad on its side, three upright, two on a phone. A tap turns the box to face you as you fly into its art.
+`index.html`: the catalogue (`LIBRARY`), the box art (`covers/<id>.js`, or `BOX_ART` in a block of its own; a game reads its own box from there) and the shelves. The boxes are the engine's (`engine/box.js`); that file, `offline/shelves.js`, `profiles.js`, `store.js` and `achievements.js` are pasted into the page by the build. A box is faded until this profile has played the game, then in the game's own colour, gold or Midnight (`spec/achievements.md`); no game's `accent` looks gold or silver. Four boxes on a shelf on an iPad on its side, three upright, two on a phone. A tap turns the box to face you as you fly into its art.
 
 **Kinds, tags and orders** (`engine/offline/shelves.js`). Two groups, as Patrick settled it on December 31, 2026, after trying Picks, More Games and Mini Games: the eight games he shows first, with **no heading**, and under a bold **Works in Progress** the rest. Each runs over as many wooden shelves as its games fill, and shows only when it has some.
 
-One button at the top left opens the order and the filters together (`engine/offline/sort-shelf.js`; "I like the idea of having sort and filter in there in one place"): A to Z, Newest first or Not played first, the kinds of games (Dice, Cards, Bluffing, Memory, Push your luck, Campaign) and the box (Regular, Gold, Platinum). The shelves follow at once, and the last button says how many games are on them. An order goes for each group by itself, so works in progress stay last. The order is kept for each profile (`tl2-library-sort`), the filters until the app is closed.
+One button at the top left opens the order and the filters together (`engine/offline/sort-shelf.js`; "I like the idea of having sort and filter in there in one place"): A to Z, Newest first or Not played first, the kinds of games (Dice, Cards, Bluffing, Memory, Push your luck, Campaign) and the box (Regular, Gold, Midnight). The shelves follow at once, and the last button says how many games are on them. An order goes for each group by itself, so works in progress stay last. The order is kept for each profile (`tl2-library-sort`), the filters until the app is closed.
 
 **Several filters at once** (Patrick, January 1, 2027: "So you can see which games are dice and a campaign, or you can see which games are gold and have cards"):
 
-- A game has to match every kind that is on. It has only one box, so with two boxes on it may have either. Regular is neither gold nor platinum yet, played or not.
+- A game has to match every kind that is on. It has only one box, so with two boxes on it may have either. Regular is neither gold nor Midnight yet, played or not.
 - The box is the one the profile in use has now, so a game comes and goes as its box is earned or lost.
 - A filter that would leave no game is pale in the panel, and can still be tapped. Clear filters is beside the last button while any is on.
 - While any is on, a board under the bookcase's top names each; a tap takes that one off, and with two or more there is Clear all.

@@ -98,9 +98,9 @@ Its world: paper, sand and brass. Two gems stay quiet until the third lands: a c
 
 - **Play online** (Patrick, December 27, 2026) is the Online answer in Pass & Play: the same names and board, each on their own device.
 
-## Achievements (Patrick, December 31, 2026; platinum January 1, 2027)
+## Achievements (Patrick, December 31, 2026; Midnight January 1, 2027)
 
-"Have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Five golds, one for each opponent; opponents beaten before count (from the campaign's own progress). Platinum and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+"Have an achievement for each level of Torn Treasure that you beat. And you have to get all the golds before you gold the game." Five golds, one for each opponent; opponents beaten before count (from the campaign's own progress). Midnight and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
 
 How often in one game against Rosa (Skilled), for a good player (memory 8 of 10, judgment 6), and against Professor Finch (Expert):
 

@@ -147,7 +147,7 @@ Its world: glass in an empty cave, with an echo. Each gem of a run rings higher,
 
 ## Achievements (January 1, 2027)
 
-Gold is the campaign, one for each opponent, as in Torn Treasure (Patrick, December 31, 2026: "it's more fun if you can get multiple achievements along the way"). The last reads like the others, "Beat The Dragon", and comes from the campaign only (Patrick, January 2, 2027: "It should match what the other ones say. Win level 5 of the campaign"; it was Nerves of steel, from a custom game too; its id is still `hard`, so who has it keeps it). He also dropped **I know your type** (three styles beaten). Platinum and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+Gold is the campaign, one for each opponent, as in Torn Treasure (Patrick, December 31, 2026: "it's more fun if you can get multiple achievements along the way"). The last reads like the others, "Beat The Dragon", and comes from the campaign only (Patrick, January 2, 2027: "It should match what the other ones say. Win level 5 of the campaign"; it was Nerves of steel, from a custom game too; its id is still `hard`, so who has it keeps it). He also dropped **I know your type** (three styles beaten). Midnight and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
 
 How often in one game, for a good player (three turns in four played right) and for a perfect one:
 

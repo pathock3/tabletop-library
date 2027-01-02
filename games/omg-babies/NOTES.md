@@ -84,7 +84,7 @@ Changes Claude made on its own when Patrick asked for every game to be reviewed 
 
 ## Achievements (January 1, 2027)
 
-Two about winning, **Home in one piece** (gold) and **Parent of the year** (platinum, a win on Master, which was the gold one before): the gold one is a win on Skilled or harder since January 1, 2027, so that gold means beating the game and not its best player; whoever had the old one has both. A shared win does not count. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+Two about winning, **Home in one piece** (gold) and **Parent of the year** (Midnight, a win on Master, which was the gold one before): the gold one is a win on Skilled or harder since January 1, 2027, so that gold means beating the game and not its best player; whoever had the old one has both. A shared win does not count. The rest are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
 
 | | What | How often, for a good player |
 |---|---|---|

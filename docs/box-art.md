@@ -51,7 +51,7 @@ For the shelf to read as one set. The six points above come first; where one of 
 
 ## The box around it
 
-The engine draws the box (`engine/box.js`, December 31, 2026): every one at the same angle and depth, a border in the game's `accent` round the picture, and its name on the spine. So a picture has no box, edge or shadow of its own. Pick an `accent` that goes with the picture and doesn't look gold or silver: boxes turn gold and platinum (`spec/achievements.md`).
+The engine draws the box (`engine/box.js`, December 31, 2026): every one at the same angle and depth, a border in the game's `accent` round the picture, and its name on the spine. So a picture has no box, edge or shadow of its own. Pick an `accent` that goes with the picture and doesn't look gold or black: boxes turn gold, then Midnight, which is black with gold (`spec/achievements.md`).
 
 ## Making one
 

@@ -61,7 +61,7 @@ Whoever goes first wins as often as whoever goes second (two players, Basic squa
 
 ## Achievements (January 1, 2027)
 
-Gold is the campaign, one for each monster, as in Torn Treasure. The last, **Biggest block in town**, also comes from Blockzilla beaten in a custom game (on any board, a single game or a match), and then counts for them all; a win shared with it does not count. Platinum and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+Gold is the campaign, one for each monster, as in Torn Treasure. The last, **Biggest block in town**, also comes from Blockzilla beaten in a custom game (on any board, a single game or a match), and then counts for them all; a win shared with it does not count. Midnight and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
 
 How often in one game on the Basic boards, for a good player (as strong as Rumbles), against Skilled; a much stronger one gets each of them more often than not:
 

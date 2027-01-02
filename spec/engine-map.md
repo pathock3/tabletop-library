@@ -41,7 +41,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-measure.js` | Sizes a layout works out from the page itself: `t.measure` (where a part stands inside another), `t.ruler` (writing that must fit), and drawings that `flick` past other faces (Dig Dig BOOM!). |
 | `engine/menubutton.js` | The one menu button, the same in every game and the library: the bars and the word Menu, its size, and the three colours a theme gives it. |
 | `engine/medals.js` | An achievement reached in a game, shown: the alert at the top that goes away by itself (a tap opens the page at that one), the box that turns to gold. |
-| `engine/box.js` | A game's box in 3D: on the library's shelf, and when it turns to gold or platinum. |
+| `engine/box.js` | A game's box in 3D: on the library's shelf, and when it turns to gold or Midnight. |
 | `engine/shell.js` | The page around the table: new-game screen, menu, Settings screen, tips, pass-the-iPad screen, prompts, end screen. |
 | `engine/table.js` | Undo, the online panel, who is connected, a guest's and a watcher's view. |
 | `engine/camera.js` | `TL.camera`: moves between a game's screens as places on one table (`spec/camera.md`). |
@@ -57,7 +57,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | File | What it does |
 |---|---|
 | `engine/store.js` | `TL.store(id)`: saving on the device under the right name. |
-| `engine/achievements.js` | `TL.achievements`: each game's gold, platinum and extra achievements, who has them, and the full-screen page that lists them. |
+| `engine/achievements.js` | `TL.achievements`: each game's gold, Midnight and extra achievements, who has them, and the full-screen page that lists them. |
 | `engine/profiles.js` | `TL.profiles`: who is playing; each person's saves apart. |
 | `engine/files.js` | `TL.files`: many saved games in one game. |
 | `engine/pack.js` | `TL.pack`: packs a long save's oldest moves small. |
@@ -111,7 +111,7 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `engine/offline/menu.js` | The library's one menu, with Offline mode. |
 | `engine/offline/sync-panel.js` | Sync saves in that menu. |
 | `engine/offline/rivals-shelf.js` | Rivals in the library's menu: everybody there is to play against, with your record; who is locked is a dark shape. `tools/rivals.js` asks every game for them as the library is built. |
-| `engine/offline/achievements-shelf.js` | Achievements in the library's menu: the two goals over every game, then each game's. And the notes when the library opens: what was already done, and one that names every box new content took the gold or platinum of. |
+| `engine/offline/achievements-shelf.js` | Achievements in the library's menu: the two goals over every game, then each game's. And the notes when the library opens: what was already done, and one that names every box new content took the gold or Midnight of. |
 | `engine/offline/bookcase.js` | The wood of the library's bookcase, its top with the name on it and its headings. Written by `tools/bookcase.js`. |
 | `engine/offline/shelves.js` | `TL.shelves`: which games stand on which shelf of the library, and in what order. |
 | `engine/offline/sort-shelf.js` | The button Sort & filter on the shelf, and its panel. |

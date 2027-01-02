@@ -37,7 +37,7 @@ header { position: relative; z-index: 2; margin: 8px 0 0; } h1 { margin: 0; font
 .box .tlb { --z: calc(.545 * var(--k)); left: calc(31px * var(--k)); bottom: calc(18px * var(--k)); }
 /* on a phone the bookcase fills the screen from side to side: the wall shows above and below it only (Patrick, December 31, 2026) */
 @media (max-width: 600px) { body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); } .case { --f: 9px; --o: 0px; } .tlm-bar { padding: 0 14px; } main .about { margin-left: 14px; margin-right: 14px; } main footer { padding: 0 14px; } }
-/* gold in every game: a line of gold let into every shelf. Platinum in every game: the room is a night sky */
+/* gold in every game: a line of gold let into every shelf. Midnight in every game: the room is a night sky */
 .case.inlaid .shelf > .inlay { position: absolute; z-index: 1; left: calc(0px - var(--o)); right: calc(0px - var(--o)); bottom: calc(8px * var(--k)); height: calc(9px * var(--k)); background: linear-gradient(90deg, #a87314, #ffe99b 18%, #d99f27 38%, #fff3bd 55%, #b57d18 78%, #ffe08a); box-shadow: 0 1px 2px rgba(0,0,0,.67); }
 body.night { background: none; --bg: #060716; } body.night .shelf { background: radial-gradient(ellipse 70% 90% at 50% 0, rgba(120,140,255,.4), transparent 80%), linear-gradient(#1a2152, #0a0d26); }
 .sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse at 50% -10%, #2b3470, #0c0f2c 60%, #060716); } .sky i { position: absolute; border-radius: 50%; background: #fff; animation: twinkle 7s ease-in-out infinite; }
@@ -420,10 +420,10 @@ const BOX_ART = (() => {
   const shown = L.games.filter(g => (g.listed || showUnlisted) && href(g)).sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base', ignorePunctuation: true }));          // alphabetical (which shelf, and other orders: engine/offline/shelves.js)
   const app = document.getElementById('app'), phone = () => innerWidth <= 600, side = () => (phone() ? 9 : 26), room = () => Math.min(app.clientWidth, 1152) - 2 * side(), perRow = () => (room() < 560 ? 2 : Math.max(2, Math.min(4, Math.floor(room() / 215))));          // four boxes on a shelf on an iPad on its side, three upright, two on a phone
   const A = TL.achievements, S = TL.shelves, ids = L.games.map(g => g.id), counted = shown.filter(g => g.listed && !g.waiting && g.shelf !== 'progress').map(g => g.id);          // (counted: the games the goals over every game ask for: the finished ones. A work in progress may have achievements; they count there once it is finished)
-  // what a box looks like: faded until it has been played, its own colour, gold, platinum
+  // what a box looks like: faded until it has been played, its own colour, gold, Midnight (platinum in the code)
   const playedNow = () => new Set(TL.profiles.played(TL.profiles.now(), ids)), looks = () => { const played = playedNow(); return Object.fromEntries(shown.map(g => [g.id, A.tier(g.id) || (played.has(g.id) ? '' : 'dust')])); };
   const boxHTML = (g, look) => `
-      <li><a class="box" data-id="${esc(g.id)}"${g.waiting ? ' data-waiting="1"' : ''} href="${esc(href(g))}" style="--accent-c:${esc(g.accent || '#d9953a')}" aria-label="${esc(g.title)}${g.players ? ", " + esc(g.players) : ""}${look === 'dust' ? ', not played yet' : look ? ', ' + look : ''}">
+      <li><a class="box" data-id="${esc(g.id)}"${g.waiting ? ' data-waiting="1"' : ''} href="${esc(href(g))}" style="--accent-c:${esc(g.accent || '#d9953a')}" aria-label="${esc(g.title)}${g.players ? ", " + esc(g.players) : ""}${look === 'dust' ? ', not played yet' : look ? ', ' + A.WORDS[look] : ''}">
         ${TL.box.html({ title: g.title, art: art(g), colour: g.accent, look })}
         <h3 class="sr">${esc(g.title)}</h3>
       </a></li>`;

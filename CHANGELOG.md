@@ -1,5 +1,6 @@
 # Changelog
 
+- **Midnight takes the place of platinum (Patrick, Jan 2).** A game with every gold and platinum achievement has a black box now, with a thin gold line round its picture, tiny gold stars and gold letters. The achievements, the filter and every note say Midnight too. Everything you have earned stays yours.
 - **One More…: a tidier deck and discard pile (Patrick, Jan 2).** The top card of the deck lies straight on the cards under it. The discard pile is smaller, so its bombs no longer reach into the scores or onto the deck, and it sits in the middle between them.
 - **One More…: two wins in a row against each of the five (Patrick, Jan 2).** Four new platinum achievements beside The Dragon's: Skipping stones, Flint strikes twice, Red hot and Crown jewels. Each level is earned for itself.
 - **Every game with a record against its opponents: Current streak and Best streak (Patrick, Jan 2).** On the card about an opponent and on the library's Rivals page, 0 too; in One More… also where you pick one. A best streak from before today starts at the least your wins and losses prove.

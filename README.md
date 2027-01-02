@@ -27,12 +27,12 @@ A game can have quite a few, of different kinds: steps of its campaign, ways of 
 | | What it is for |
 |---|---|
 | **Gold** | Beating the game, in whatever sense fits that game, and seeing most of what it has to offer. With every gold one, the box turns gold. |
-| **Platinum** | Collecting pretty much all of them. With every gold and every platinum one, the box turns platinum. |
+| **Midnight** | Collecting pretty much all of them. With every gold and every Midnight one, the box turns Midnight. |
 | **Extra** | Something rare or lucky, like the shinies in Pokémon Roll!. Fun to have, and no box asks for it. |
 
 - **A win on a harder level counts for the easier ones too**, and the words say so: "on Skilled or harder".
-- **What you reached stays yours.** The colour goes by the game as it is now, so a game that gets new gold or platinum ones takes it back until you have those too. Extra ones never do.
-- **Patrick decides them.** Most of platinum is a first set that Claude proposed and Patrick had built (January 1, 2027), to be refined as he playtests each game.
+- **What you reached stays yours.** The colour goes by the game as it is now, so a game that gets new gold or Midnight ones takes it back until you have those too. Extra ones never do.
+- **Patrick decides them.** Most of Midnight is a first set that Claude proposed and Patrick had built (January 1, 2027), to be refined as he playtests each game.
 
 The rules in full: `docs/OWNER-PREFERENCES.md`; how it works, and which game has what: `spec/achievements.md`.
 
