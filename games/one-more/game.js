@@ -59,7 +59,7 @@
     const ranked = sc.map((v, i) => i).sort((a, b) => sc[b] - sc[a] || pos(a) - pos(b));
     const ranking = [];
     ranked.forEach((seat, k) => ranking.push({ seat, score: sc[seat], place: k > 0 && sc[seat] === ranking[k - 1].score ? ranking[k - 1].place : k + 1 }));
-    return { reason, scores: sc, winners, winner: winners.length === 1 ? winners[0] : undefined, tie: winners.length > 1, ranking, order: s.order.slice() };
+    return { reason, scores: sc, winners, winner: winners.length === 1 ? winners[0] : undefined, tie: winners.length > 1, ranking, order: s.order.slice(), ...(s.camp === undefined ? {} : { camp: s.camp }) };
   }
   function checkOver(s) {
     let reason = null;
@@ -69,7 +69,7 @@
     s.over = true; s.phase = 'over'; s.result = result(s, reason);
     return true;
   }
-  // a rematch (the rulebook): fewest gems first, then the second fewest...; two players: the loser first, after a tie whoever went second
+  // a rematch, outside the Campaign (the rulebook; Patrick, January 2, 2027: "random every time in the Campaign only. Loser goes first in a rematch outside of that, including pass and play"): fewest gems first, then the second fewest...; two players: the loser first, after a tie whoever went second
   function rematchOrder(r) {
     const pos = seat => r.order.indexOf(seat);
     if (r.scores.length === 2 && r.scores[0] === r.scores[1]) return r.order.slice().reverse();
@@ -138,8 +138,8 @@
       s.zones.draw.items = []; s.zones.draw.shown = {};
       const deck = TL.random(s).shuffle(Array.from({ length: TOTAL }, (_, n) => P.uidOf(n)));          // the original game's deal, card for card
       Z.add(s, 'draw', deck);
-      // who starts: random (the rulebook), on its own generator so the deck is the same; a rematch seats by the last result
-      const order = o.previous && o.previous.order && o.previous.order.length === o.seats ? rematchOrder(o.previous)
+      // who starts: random (the rulebook), on its own generator so the deck is the same; a rematch seats by the last result, but never in the Campaign, nor after a game of it
+      const last = TL.campaign.at(D.campaign, o.level) === undefined && o.previous && o.previous.camp === undefined ? o.previous : null, order = last && last.order && last.order.length === o.seats ? rematchOrder(last)
         : TL.random({ rng: TL.seedFrom('order:' + o.seed) }).shuffle([...Array(o.seats).keys()]);
       // in the race, whoever goes second starts with a gem saved (Patrick, January 2, 2027). Always the same gem card, so the shuffle of the others is as fair as before. (evenStart: without it, to measure what it does)
       if (!(o.options || {}).evenStart && race(Object.assign(s, { order }))) for (let k = 0; k < R.headStart; k++) Z.move(s, P.uidOf(k), saved(order[1]));
@@ -265,8 +265,8 @@
       else if (r.tie) { title = 'Shared win'; why = r.winners.map(nm).join(' & ') + ' tie with ' + r.scores[r.winners[0]] + '.'; }
       else { title = nm(r.winners[0]) === 'You' ? 'You win!' : nm(r.winners[0]) + ' wins!'; why = r.reason === 'target' ? `First to ${R.race.target} gems.` : `All ${D.deck.gems} gems are saved.`; }
       const ord = p => ['', '1st', '2nd', '3rd'][p] || p + 'th';
-      const first = nm(rematchOrder(r)[0]);
-      return { title, lines: [why].concat(r.ranking.map(x => `${r.winners.includes(x.seat) ? '👑 ' : ord(x.place) + ': '}${nm(x.seat)}, ${gemWord(x.score)}`), [(first === 'You' ? 'You go' : first + ' goes') + ' first next time.']) };
+      const first = r.camp === undefined && nm(rematchOrder(r)[0]);
+      return { title, lines: [why].concat(r.ranking.map(x => `${r.winners.includes(x.seat) ? '👑 ' : ord(x.place) + ': '}${nm(x.seat)}, ${gemWord(x.score)}`), first ? [(first === 'You' ? 'You go' : first + ' goes') + ' first next time.'] : []) };
     },
 
     // a game saved by the page this game had earlier in December 2026 (the original screen on the toolkit) is carried over once: same cards, same seats

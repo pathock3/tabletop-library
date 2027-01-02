@@ -39,7 +39,7 @@ for (const id of GAMES.filter(x => x !== 'memorize-pi')) test(`menu in a game: $
     for (const re of [/How to play/, /^New (game|duel)/, /^Retry/, /against each other/]) assert.ok(!has(p, re), `${re} is not in the menu`);
     const open = p.d.querySelector('.sh-card, .is-table .t-menu'); assert.ok(open && !/local file/.test(open.closest('.t-shade, .sh-scrim, .is-table').textContent), 'no version');
     for (const re of [/^Restart/, /^(Play with others|Online)/, /^Settings/]) assert.ok(has(p, re), `${re} is in the menu`);
-    tap(p, has(p, /^Restart/)); await later(20); assert.equal(JSON.stringify(p.w.APP.state), before, 'one tap restarts nothing'); tap(p, has(p, /^Tap again to start over/)); await later(120);
+    tap(p, has(p, /^Restart/)); await later(20); assert.equal(JSON.stringify(p.w.APP.state), before, 'one tap restarts nothing'); tap(p, p.d.querySelector('[role=alertdialog] [data-a=yes]') || has(p, /^Tap again to start over/)); await later(120);
     assert.notEqual(JSON.stringify(p.w.APP.state), before, 'another deal'); assert.ok(!has(p, /^(Restart|Tap again to start over)/), 'the menu is gone'); assert.ok(p.d.querySelector('.is-table')); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
@@ -64,7 +64,26 @@ test('Restart in One More…: a loss against the rival; with a streak running it
     let id = A.save.game; await restart(); assert.match(card().textContent, /Are you sure\?This will end your streak\./); assert.equal(A.save.game, id);
     tap(p, card().querySelector('[data-a=no]')); await later(40); assert.equal(A.save.game, id, 'the game goes on'); assert.deepEqual(at(), [3, 1, 2, 2]);
     await restart(); tap(p, card().querySelector('[data-a=yes]')); await later(60); assert.notEqual(A.save.game, id); assert.deepEqual(at(), [3, 2, 0, 2], 'a loss, and the best streak stays'); assert.ok(!card() && !tip(), 'told once');
-    id = A.save.game; await restart(); assert.ok(!card(), 'no streak: a second tap, as everywhere'); tap(p, has(p, /^Tap again to start over/)); await later(60); assert.notEqual(A.save.game, id); assert.deepEqual(at(), [3, 3, 0, 2]);
-    go("{ kind: 'human', name: 'Emily' }", 5); await later(40); await restart(); assert.ok(!card(), 'two people: no record'); tap(p, has(p, /^Tap again/)); await later(40); assert.deepEqual(at(), [3, 3, 0, 2]); assert.deepEqual(p.errors, []);
+    id = A.save.game; await restart(); assert.match(card().textContent, /This will count as a loss\./, 'no streak'); tap(p, card().querySelector('[data-a=yes]')); await later(60); assert.notEqual(A.save.game, id); assert.deepEqual(at(), [3, 3, 0, 2]);
+    go("{ kind: 'human', name: 'Emily' }", 5); await later(40); assert.deepEqual(at(), [3, 4, 0, 2], 'another game in its place is a loss too'); await restart(); assert.ok(!card(), 'two people: no record'); tap(p, has(p, /^Tap again/)); await later(40); assert.deepEqual(at(), [3, 4, 0, 2]); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+// "Any way to bypass finishing and potentially losing a game counts, and should give the player a warning that it will count" (Patrick, January 2, 2027)
+test('One More…: every way out of an unfinished game against a rival asks first and is a loss; the main menu alone is not, and neither is a game that is over', { skip }, async () => {
+  const rec = { won: 2, lost: 0, tied: 0, run: 2, top: 2 }, FL = 'tl2-one-more-rival:flint', p = await page('one-more', { [FL]: JSON.stringify(rec), 'tl2-one-more-look-tips': '{"second":true}' }), A = p.w.APP, at = () => { const x = JSON.parse(p.all()[FL]); return [x.won, x.lost, x.run]; }, card = () => p.d.querySelector('[role=alertdialog]'), say = async a => { tap(p, card().querySelector(`[data-a=${a}]`)); await later(60); };
+  const flint = () => A.newGame(p.w.eval("[{ kind: 'human', name: 'You' }, { kind: 'bot', level: 'capable', name: 'Flint' }]"), { seed: 3 }), home = async () => { tap(p, menu(p)); await later(30); tap(p, has(p, /^Main menu/)); await later(60); };
+  const set = x => p.w.TL.store('one-more').setJSON('rival:flint', x);
+  try {
+    flint(); await later(40); let id = A.save.game; await home(); assert.ok(!card()); assert.deepEqual(at(), [2, 0, 2], 'the main menu costs nothing'); assert.ok(button(p, /^Continue/));
+    tap(p, button(p, /^Custom game/)); await later(30); tap(p, button(p, /^Play$/)); await later(40); assert.match(card().textContent, /Your game against Flint isn.t finished\. This will end your streak\./); await say('no'); assert.deepEqual(at(), [2, 0, 2]); assert.ok(p.d.querySelector('.is-front'), 'still on the page');
+    tap(p, button(p, /^Play$/)); await later(40); await say('yes'); await later(60); assert.ok(p.d.querySelector('.is-table')); assert.notEqual(A.save.game, id); assert.deepEqual(at(), [2, 1, 0]);
+    // the Campaign, from the main menu
+    set(rec); flint(); await later(40); set(rec); await home(); tap(p, button(p, /^Campaign/)); await later(30); tap(p, p.d.querySelector('[data-key^=level-]')); await later(40); assert.ok(card(), 'asked, with no second tap'); await say('yes'); await later(60); assert.deepEqual(at(), [2, 1, 0]);
+    // the rival's seat to a friend: a loss, and what happens then changes nothing
+    set(rec); flint(); await later(40); set(rec); const ok = A.handOver(1, true, 'Emily'); assert.ok(ok); assert.deepEqual(at(), [2, 1, 0]); A.handOver(1, false); flint(); await later(40); assert.deepEqual(at(), [2, 1, 0], 'counted once');
+    // the game in progress deleted, with the record kept
+    set(rec); A.openReset(() => {}); await later(40); const box = card().querySelector('[data-p=rivals]'); box.checked = false; box.dispatchEvent(new p.w.Event('change', { bubbles: true })); await say('yes'); assert.match(card().textContent, /This will end your streak/); await say('no'); assert.deepEqual(at(), [2, 0, 2]); assert.ok(p.all()['tl2-one-more-game'], 'nothing deleted');
+    assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

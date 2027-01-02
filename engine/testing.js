@@ -26,6 +26,10 @@
      value of a setup choice (game.options) and returns { rows: [{ value, bySeat, length }], text }.
    TL.climb(Game, { games, maxMs, seed }) sends a beginner up the campaign of a game on the five levels (modules/rivals.js) and returns { rows: [{ name, label, win: % }], text }:
      the steps should go down evenly, with no cliff between two rivals. A game with levels and no campaign: a table full of computers of each level ({ seats }: how many sit there, 4 unless it says so). play: as for TL.balance.
+     as: 'good' sends a good player instead (Rivals.dials('good'): level 4, or half-way between the last two of three levels): how hard the top level is for somebody who plays well.
+   TL.ladder(Game, { levels: weakest first, seats, games (4000), maxMs (60000 for each step), seed, sure (4), names, play }) asks whether every level beats the one below it in a game of one's own: the two share the table,
+     in turn, one seat further each game, until chance would hardly ever explain who wins more (sure: so many standard errors). Returns { ok, rows: [{ level, below, share: % of the wins that went to the higher one, games,
+     is: 'better', 'worse' or 'unsure' }], text }; ok is false when a level is not surely better.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -183,19 +187,35 @@
   // a beginner (Rivals.beginner) against each rival of the campaign, in turn
   function climb(g, o = {}) {
     const R = g.rivals, rows = []; if (!R || !R.beginner) throw new Error(`${g.title || g.id} has no beginner to send up a campaign: TL.rivals.make({ beginner, campaign })`);
-    const n = Math.max(2, g.seats.min, Math.min(g.seats.max, o.seats || 4)), list = R.list.length ? R.list : R.levels.map(l => ({ name: l.name, level: l.id, who: Array(n - 1).fill('') }));          // (no campaign: a table full of computers of each level)
+    const as = o.as || 'beginner', n = Math.max(2, g.seats.min, Math.min(g.seats.max, o.seats || 4)), list = R.list.length ? R.list : R.levels.map(l => ({ name: l.name, level: l.id, who: Array(n - 1).fill('') }));          // (no campaign: a table full of computers of each level)
     for (const L of list) {
-      const lineup = ['beginner'].concat((L.who || [L.name]).map(() => L.level)), t0 = Date.now(); let won = 0, of = 0;
+      const lineup = [as].concat((L.who || [L.name]).map(() => L.level)), t0 = Date.now(); let won = 0, of = 0;
       for (let k = 0; k < (o.games || 400) && !(o.maxMs && k >= 20 && Date.now() - t0 > o.maxMs / list.length); k++) {
         const seed = (o.seed || 1) + k, x = { seed, seats: lineup.length, lineup, campaign: L.id, random: TL.random({ rng: TL.seedFrom(seed) }) }, r = o.play ? o.play(x) : playOne(g, { level: L.id, maxSteps: o.maxSteps, time: o.time }, x); if (!r) continue;
         of++; if (r.winners.length === 1 && r.winners[0] === 0) won++;
       }
       rows.push({ id: L.id, name: L.name, label: R.list.length ? R.label(L.level, { camp: R.list.indexOf(L) }) : n + ' at the table', games: of, win: of ? Math.round(1000 * won / of) / 10 : 0 });
     }
-    return { rows, text: [`${g.title || g.id}: how often a beginner ${R.list.length ? 'beats each rival' : 'wins against each level'}`].concat(rows.map((r, i) => `  ${i + 1}. ${r.name} (${r.label}): ${r.win}% of ${r.games}${i ? `, ${Math.round(10 * (rows[i - 1].win - r.win)) / 10} less than the one before` : ''}`)).join('\n') };
+    return { rows, text: [`${g.title || g.id}: how often a ${as === 'good' ? 'good player' : as} ${R.list.length ? 'beats each rival' : 'wins against each level'}`].concat(rows.map((r, i) => `  ${i + 1}. ${r.name} (${r.label}): ${r.win}% of ${r.games}${i ? `, ${Math.round(10 * (rows[i - 1].win - r.win)) / 10} less than the one before` : ''}`)).join('\n') };
   }
-  TL.balance = balance; TL.balanceSweep = balanceSweep; TL.climb = climb;
+  // every level against the one below it, and no further than it takes to be sure
+  function ladder(g, o = {}) {
+    const levels = o.levels || [], seats = o.seats || Math.max(2, g.seats.min), name = l => (o.names || {})[l] || l, rows = [], sure = o.sure || 4, most = o.games || 4000;
+    for (let i = 1; i < levels.length; i++) {
+      const pair = [levels[i - 1], levels[i]], t0 = Date.now(); let n = 0, won = 0, z = 0;          // (won: the wins of the higher one; each game counts once)
+      for (let k = 0; k < most && !(k >= 40 && (Math.abs(z) >= sure || Date.now() - t0 > (o.maxMs || 60000))); k++) {
+        const seed = (o.seed || 1) + k, lineup = Array.from({ length: seats }, (_, j) => pair[(j + k) % 2]), x = { seed, seats, lineup, random: TL.random({ rng: TL.seedFrom(seed) }) };
+        const r = o.play ? o.play(x) : playOne(g, { time: o.time, options: o.options }, x); if (!r || !r.winners.length || r.winners.length === seats) continue;
+        // (with an odd number of seats one of the two has a seat more, which changes hands every game)
+        n++; won += r.winners.filter(w => lineup[w] === pair[1]).length / r.winners.length; z = (won / n - .5) / (.5 / Math.sqrt(n));
+      }
+      rows.push({ level: pair[1], below: pair[0], share: n ? Math.round(1000 * won / n) / 10 : 0, games: n, is: z >= sure ? 'better' : z <= -sure ? 'worse' : 'unsure' });
+    }
+    const WORDS = { better: 'beats', worse: 'LOSES TO', unsure: 'is NOT SURELY better than' };
+    return { ok: rows.every(r => r.is === 'better'), rows, text: `${o.title || g.title || g.id}: ` + rows.map(r => `${name(r.level)} ${WORDS[r.is]} ${name(r.below)} (${r.share}% of ${r.games})`).join('; ') };
+  }
+  TL.balance = balance; TL.ladder = ladder; TL.balanceSweep = balanceSweep; TL.climb = climb;
   TL.fuzz = fuzz;
-  TL.testing = { fuzz, viewLeak, balance, balanceSweep, climb, winnersOf };
+  TL.testing = { fuzz, viewLeak, balance, balanceSweep, climb, ladder, winnersOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.testing;
 })(typeof window !== 'undefined' ? window : globalThis);

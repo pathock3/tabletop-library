@@ -331,11 +331,22 @@
       }
     }
     // your record against each rival (modules/rivals.js): only one person here against the computer, in a game of their own
-    const against = () => { const H = humans(), bots = {}; players().forEach((p, i) => { if (p.kind === 'bot') bots[i] = p.level; }); return G.rivals && !passive && !visiting() && H.length === 1 && nSeats() > 1 && Object.keys(bots).length === nSeats() - 1 ? { seat: H[0], bots, names: names() } : null; };
+    // (a game that was already left, its rival's seat handed to a person, stays the loss it was: save.left)
+    const against = (sv = save, st = state) => { const P = sv ? sv.players : [], H = P.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0), bots = {}; P.forEach((p, i) => { if (p.kind === 'bot') bots[i] = p.level; }); return G.rivals && st && !sv.left && !passive && !visiting() && H.length === 1 && P.length > 1 && Object.keys(bots).length === P.length - 1 ? { seat: H[0], bots, names: P.map(p => p.name) } : null; };
     const keepRecord = () => { const A = against(), r = A && (G.result(state) || {}); if (A) G.rivals.keep(store, state, Object.assign({ game: save.game, winners: [].concat(r.winner !== undefined ? r.winner : r.winners || []).filter(i => i !== null), view: TL.view(G, state, A.seat) }, A)); };
-    // whether Restart is a loss here (a game's rivals say so: forfeit), and whether that ends a streak, so it asks first
-    const forfeits = () => { const A = state && G.rivals && G.rivals.forfeit ? against() : null; return A && !G.isOver(state) ? A : null; };
-    const endsStreak = () => { const A = forfeits(); return !!A && G.rivals.running(store, state, A.bots, A.names) > 0; };
+    // the game against a rival that is not finished, at the table or kept from before, where leaving one is a loss (a game's rivals say so: forfeit). "Any way to bypass finishing and potentially losing
+    // a game counts, and should give the player a warning that it will count" (Patrick, January 2, 2027): whatever puts another game in its place, or takes the rival out of it, asks with leaving() and then counts it with leave()
+    const unfinished = () => {
+      if (!G.rivals || !G.rivals.forfeit || files || visiting()) return null;
+      const r = screen === 'table' && !theirs && save && state ? { x: save, state } : readSave(store.get('game')), A = r.state && !G.isOver(r.state) ? against(r.x, r.state) : null;
+      return A ? { x: r.x, state: r.state, A } : null;
+    };
+    const leave = () => { const L = unfinished(); if (L) G.rivals.leave(store, L.state, Object.assign({ game: L.x.game, view: TL.view(G, L.state, L.A.seat) }, L.A)); return !!L; };
+    const leaving = (q = {}) => {
+      const L = unfinished(); if (!L) return Promise.resolve(true);
+      const who = L.A.names.filter((_, i) => i !== L.A.seat).join(' and '), streak = G.rivals.running(store, L.state, L.A.bots, L.A.names) > 0;
+      return shell.ask({ title: 'Are you sure?', text: (q.now ? '' : `Your game against ${who} isn\u2019t finished. `) + (streak ? 'This will end your streak.' : 'This will count as a loss.'), yes: q.yes || 'Start a new game', no: 'Keep playing' });
+    };
     function finish() {
       const key = save.game + ':' + JSON.stringify(G.result(state));
       if (shownEnd === key || passive) return;
@@ -457,7 +468,7 @@
     const sameSeats = list => list.map(p => (p.kind === 'bot' ? 'bot' : 'human') + ':' + (p.name || '')).join('|');
     const lastResult = list => { const x = G.rematch ? store.json('last') : null; return x && x.who === sameSeats(list) ? x.previous : null; };
     function newGame(list, extra = {}) {
-      lesson = null; shell.coach(null);
+      lesson = null; shell.coach(null); leave();
       const previous = extra.previous || (extra.seed ? null : lastResult(list)), fromSettings = TL.settings.options(G, store);
       const seed = extra.seed || Math.floor(rng.next() * 2147483646) + 1;
       const opts = Object.assign({ names: list.map(p => p.name), players: list }, previous ? { previous } : {});
@@ -566,7 +577,7 @@
       curFront = F;
       // the saved game, read for a front screen's Continue (its state as the game keeps it, its players), or null
       const savedGame = () => { const r = readSave(savedText()); return r.ok ? { state: r.state, players: r.x.players, over: G.isOver(r.state) } : null; };
-      const ctx = { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], files: files ? filesFor() : null };
+      const ctx = { saved: savedOk(), savedGame, store, help: () => shell.help(), menu: () => openMenu(), settings: () => openSettings(), campaign: C, camp, records: C ? recordsList() : [], files: files ? filesFor() : null, counts: () => !!unfinished(), leaving };
       const asked = new Promise(resolve => { frontTable = TL.scene.create(F, { game: G, front: ctx, resolve, comes: near, onMenu: id => openMenu(id) }); });
       return asked.then(c => {
         if (isAbove() && !c.split) { TL.camera.move(F, () => (screen === 'table' ? (table.above('land', c.action !== 'continue'), table.el) : null), { how: 'fade' }, camOpts); F.remove(); curFront = null; return c; }          // (down from above to where you are)
@@ -586,7 +597,7 @@
       const S = session(), n = S && S.role === 'host' ? S.conns.length : 1, items = [].concat(undo), here = screen === 'table';
       const U = here && !(state && G.isOver(state)) && TL.table && TL.table.can ? TL.table.can() : null;
       if (U && U.shown && !undo.length) items.push({ id: 'undo', label: 'Undo', off: U.undo ? '' : TL.table.why(), run: () => { TL.table.undo(); resume(); } });
-      if (here && state && !visiting() && (!S || S.role === 'host')) items.push({ id: 'restart', label: 'Restart', ...(endsStreak() ? { run: () => { shell.ask({ title: 'Are you sure?', text: 'This will end your streak.', yes: 'Restart', no: 'Keep playing' }).then(yes => { if (yes) restart(); resume(); }); } } : { confirm: files ? 'Tap again to start over. This game stays saved' : 'Tap again to start over', run: () => { restart(); resume(); } }) });
+      if (here && state && !visiting() && (!S || S.role === 'host')) items.push({ id: 'restart', label: 'Restart', ...(unfinished() ? { run: () => { leaving({ now: true, yes: 'Restart' }).then(yes => { if (yes) restart(); resume(); }); } } : { confirm: files ? 'Tap again to start over. This game stays saved' : 'Tap again to start over', run: () => { restart(); resume(); } }) });
       items.push(...own);
       if (state && state.scoreHistory && state.scoreHistory.length) items.push({ id: 'scores', label: 'Scores', run: () => { const t = TL.scoring.totals(state); shell.sheet('Scores', state.scoreHistory.map(r => r.label + ': ' + Object.entries(r.scores).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')).concat(['Total: ' + Object.entries(t).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')])).then(resume); } });
       if (TL.csv && TL.csv.links && Object.keys(TL.csv.links()).length) items.push({ id: 'sheets', label: 'Reload the sheets from Google Sheets', off: root.navigator && root.navigator.onLine === false ? 'Needs the internet' : '', run: () => { if (root.navigator && root.navigator.onLine === false) { shell.toast('Reloading the sheets needs the internet. The sheets built into the game still work.'); return resume(); } shell.toast('Fetching the sheets\u2026'); TL.csv.reload().then(r => { shell.sheet('Sheets', r.concat(['The page starts again to use them.'])).then(() => root.location.reload()); }).catch(e => { shell.toast('The sheets did not load: ' + (e && e.message || e)); resume(); }); } });
@@ -601,7 +612,7 @@
     // the same players, level and choices; what the game itself drew for it (a random opponent) stays too, when the game says what that was: sameAgain(state, options)
     // (a game left this way was never finished, so it counts nowhere: not as a loss, in a record or for an achievement; but for rivals with `forfeit` it is a loss. One just over, its end not shown yet, counts as it ended)
     function restart() {
-      const A = forfeits(); if (A) G.rivals.leave(store, state, Object.assign({ game: save.game, view: TL.view(G, state, A.seat) }, A)); else if (G.rivals && G.rivals.forfeit && G.isOver(state)) keepRecord();
+      if (G.rivals && G.rivals.forfeit && G.isOver(state)) keepRecord();          // (one still going: newGame counts it)
       const o1 = (save.opts && save.opts.options) || undefined;
       newGame(players(), { options: G.sameAgain ? Object.assign({}, o1, G.sameAgain(state, o1 || {})) : o1, level: save.opts && save.opts.level, split: save.split });
     }
@@ -635,6 +646,7 @@
       notes.push('Other games and the settings every game shares keep what they have.');
       const ids = await shell.resetScreen({ parts: TL.saves.parts(G), notes });
       if (!ids) { back(); return; }
+      if (ids.includes('game') && !ids.includes('rivals')) { if (!await leaving({ yes: 'Delete the game' })) { back(); return; } leave(); }          // (the record stays, so the game counts in it)
       if (session() && TL.table.leave) { TL.table.leave(); await new Promise(r => setTimeout(r, 400)); }          // (the others hear goodbye; a guest's own game comes back before anything is deleted)
       stopClock(); clearTimeout(autoT); for (const d of Object.values(drivers)) d.cancel();
       TL.saves.reset(G, ids);
@@ -649,6 +661,7 @@
     function handOver(seat, person, name) {
       if (!state || !save || G.isOver(state)) return false;
       const p = save.players[seat]; if (!p || (person ? p.kind !== 'bot' : p.kind !== 'human' || !p.computer)) return false;
+      if (person && leave()) save.left = true;
       const by = (TL.table && TL.table.state && TL.table.state.room && TL.table.state.room.name) || 'Player 1';          // (on somebody else's screen the host is not 'You')
       const swap = () => { save.players = save.players.slice(); save.players[seat] = person ? { kind: 'human', name: name || p.name, computer: { name: p.name, level: p.level } } : { kind: 'bot', name: p.computer.name, level: p.computer.level }; if (person) save.players = save.players.map((q, i) => (i !== seat && q.kind === 'human' && q.name === 'You' ? Object.assign({}, q, { name: by }) : q)); };
       // a game whose computer players are the engine's own (TL.bots): the seat simply changes hands, with no game code at all
@@ -698,7 +711,7 @@
           },
         } : undefined,
         privateTurns: !!G.privateTurns,
-        seat: { take: (seat, name) => handOver(seat, true, name), give: seat => handOver(seat, false) },
+        seat: { take: (seat, name) => handOver(seat, true, name), give: seat => handOver(seat, false), leaving: () => leaving({ now: true, yes: 'Give them the seat' }) },
         undoRow: G.undoRow, noUndo: G.undo === false,
         versus: OWN && OWN.versus ? { names: !!OWN.versus.names, now: !!OWN.versus.now, start: startVersus } : !ownFront && G.seats.max > 1 ? { now: true, start: startVersus } : undefined,
       });
@@ -707,7 +720,7 @@
     if (!backToTable()) toStart();
     TL.store.onFull(() => shell.ask({ title: 'No room left for saves', text: 'This browser gives the library about 5 MB, and it is full. You can play on, but what you do from now on is not saved. What was saved before is still there. To make room, delete saves or a profile you don\u2019t need any more.', no: 'OK', only: true }));
     try { if (root.sessionStorage.getItem('tl2-reset-done') === G.id) { root.sessionStorage.removeItem('tl2-reset-done'); shell.toast('Done. The game data was reset.'); } } catch (e) { /* no session storage */ }
-    return { openSettings, openReset, get state() { return state; }, get save() { return save; }, render, newGame, toStart, shell, table };
+    return { openSettings, openReset, get state() { return state; }, get save() { return save; }, render, newGame, toStart, handOver, shell, table };
   }
 
   TL.run = run;
