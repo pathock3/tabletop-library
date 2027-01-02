@@ -54,12 +54,12 @@ test('a rematch seats the loser first (after a tie, whoever went second); a fini
 // a position for the computer players: a mine and b theirs saved, d at risk, T booms in the game, o of them drawn, G gems in the pile
 const place = (a, b, d, T, o, G) => ({ me: 0, scores: [a, b], race: true, target: 20, counts: { atRisk: d, gemsInDraw: G, boomsInDraw: T - o, drawCount: G + T - o, boomsOut: o, boomTotal: T, saved: a + b } });
 // how many gems a level banks at, from 0 saved against b, in the mood that luck gives it ([0 to 1: right if under its share, 0 to 1: bold if under its share])
-const RIGHT = [0, 0], CAREFUL = [.999, .999], BOLD = [.999, 0], stop = (L, luck, b = 0, T = 6, o = 0, G = 38, nerve = .999) => { let d = 1; while (d < G && Bots.decide(Object.assign(place(0, b, d, T, o, G - d), { luck, nerve }), L) === 'dig') d++; return d; };
+const RIGHT = [0, 0], CAREFUL = [.999, .999], BOLD = [.999, 0], stop = (L, luck, b = 0, T = 6, o = 0, G = 39, nerve = .999) => { let d = 1; while (d < G && Bots.decide(Object.assign(place(0, b, d, T, o, G - d), { luck, nerve }), L) === 'dig') d++; return d; };
 const BEST = styled('master', 'balanced');
 test('computer players: The Dragon plays the best there is in the race for two', () => {
-  // by hand: 18 each, one at risk, one gem and one boom in the pile. Saving makes it 19 to 18, and x = 1/2 · 1/2 (they find the gem: a tie) + 1/2 · (1/2 + 1/2 · x), so x = 2/3
-  assert.ok(Math.abs(Bots.chances(place(18, 18, 1, 1, 0, 1)).bank - 2 / 3) < 1e-6);
-  assert.equal(Bots.chances(place(19, 18, 1, 1, 0, 0)).bank, 1); assert.equal(Bots.chances(place(17, 19, 2, 1, 0, 0)).bank, .5, '19 each, every gem saved: a tie');
+  // by hand: 19 each, and the last gem and one boom in the pile. Whoever is to dig finds the gem and wins, or the boom, and the other digs in the same place: x = 1/2 + 1/2 · (1 - x), so x = 2/3
+  assert.ok(Math.abs(Bots.chances(place(19, 19, 0, 1, 0, 1)).dig - 2 / 3) < 1e-6); assert.ok(Math.abs(Bots.chances(place(18, 19, 1, 1, 0, 1)).bank - 1 / 3) < 1e-6, 'banking makes it 19 each, with the other one to dig');
+  assert.equal(Bots.chances(place(19, 18, 1, 1, 0, 1)).bank, 1);
   for (const luck of [RIGHT, CAREFUL, BOLD]) { assert.equal(stop(BEST, luck), 6, 'always right'); assert.ok(stop(BEST, luck, 16, 3, 0, 22) > 10, 'far behind, it risks everything'); }
 });
 
@@ -87,6 +87,27 @@ test('the race is won the moment saved gems and the gems dug this turn reach the
   for (let seed = 1; seed <= 5; seed++) for (let s = TL.newGame(G, { seats: 3, seed }); !s.over;) { const v = G.viewFor(s, s.turn); assert.equal(v.reached, false); s = TL.apply(G, s, s.turn, { move: s.phase === 'boomed' ? 'next' : v.counts.atRisk > 5 || !v.counts.gemsInDraw ? 'bank' : 'dig' }).state; if (s.over) assert.equal(s.result.reason, 'all-saved'); }
 });
 
+// Patrick, January 2, 2027: "I tied, it called it a shared win, but counted it as a loss. … How about we add one more gem so there are no ties"
+test('with 39 gems two players can never tie, with the 1-gem start or without; more players can, and that is a tie and not a win', () => {
+  const D = GAME_DATA, W = D.rules.race.target, seen = { left: 0, last: 0, tie: 0 }; assert.equal(D.deck.gems, 39); assert.ok(2 * (W - 1) < D.deck.gems, 'when neither has made it, a gem is still out');
+  // (people who bank so timidly that it always goes to the last gems)
+  for (let seed = 1; seed <= 300; seed++) for (const options of [{}, { headStart: true }]) {
+    let s = TL.newGame(G, { seats: 2, seed, options }); while (!s.over) { const v = G.viewFor(s, s.turn), far = v.scores[s.turn] > v.scores[1 - s.turn]; s = TL.apply(G, s, s.turn, { move: s.phase === 'boomed' ? 'next' : v.reached || !v.counts.gemsInDraw || v.counts.atRisk >= (far ? 1 : 3) ? 'bank' : 'dig' }).state; }
+    const r = s.result; assert.equal(r.tie, false); assert.equal(r.reason, 'target'); assert.equal(r.scores[r.winner], W); assert.ok(r.scores[1 - r.winner] < W); seen[W + r.scores[1 - r.winner] === 39 ? 'last' : 'left']++;
+  }
+  for (let seed = 1; seed <= 60; seed++) { let s = TL.newGame(G, { seats: 3, seed }); while (!s.over) { const v = G.viewFor(s, s.turn); s = TL.apply(G, s, s.turn, { move: s.phase === 'boomed' ? 'next' : v.counts.atRisk > 1 || !v.counts.gemsInDraw ? 'bank' : 'dig' }).state; }
+    const r = s.result, says = G.resultText(s, ['You', 'Ann', 'Bo']); assert.equal(r.reason, 'all-saved'); assert.equal(r.scores.reduce((a, b) => a + b), 39); if (!r.tie) continue;
+    seen.tie++; assert.equal(says.title, 'A tie!'); assert.equal(r.winner, undefined); assert.match(says.lines[0], / and .* have \d+ gems each\.$/); assert.ok(!/win|👑/i.test(says.title + says.lines.join())); }
+  assert.ok(seen.left > 50 && seen.last > 20 && seen.tie > 3, JSON.stringify(seen));
+});
+test('a game begun with 38 gems goes on with its own cards to its end', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    let s = TL.newGame(G, { seats: 2, seed }); delete s.gems; const extra = P.uidOf(38); for (const z of Object.values(s.zones)) z.items = z.items.filter(c => c !== extra);          // (as it was saved then)
+    s = G.decode(JSON.parse(JSON.stringify(G.encode(s)))); assert.equal(G.check(s), null); assert.equal(G.viewFor(s, 0).gemTotal, 38);
+    for (let i = 0; !s.over; i++) { assert.ok(i < 5000); const l = LEVELS[i % 5].id; s = TL.apply(G, s, s.turn, TL.bots.choose(G, s, s.turn, l)).state; assert.equal(G.check(s), null); }
+  }
+});
+
 test('the five levels: one player in three moods, and none of them passes up a bank that wins', () => {
   const C = GAME_DATA.campaign; assert.deepEqual(C.map(c => c.level), LEVELS.map(l => l.id)); assert.deepEqual(G.levels, LEVELS);
   assert.deepEqual(C.map(c => GAME_DATA.dials[c.level].right), [.1, .5, .7, .85, 1], 'the middle three raised at his word, January 1, 2027'); assert.deepEqual(GAME_DATA.styles.map(x => x.bold), [.2, .5, .8]);
@@ -98,7 +119,7 @@ test('the five levels: one player in three moods, and none of them passes up a b
       assert.equal(Bots.decide(Object.assign(place(17, 5, 3, 6, 0, 13), { luck }), L), 'bank', 'banking wins'); assert.equal(Bots.decide(Object.assign(place(3, 5, 0, 6, 0, 30), { luck }), L), 'dig', 'nothing to bank');
       assert.equal(Bots.decide(Object.assign(place(3, 5, 2, 1, 0, 0), { luck }), L), 'bank', 'only booms left');
     }
-    if (L.right < 1) { assert.equal(stop(L, RIGHT), 6, 'right'); assert.ok(stop(L, CAREFUL) <= 2, 'careful'); assert.ok(stop(L, BOLD) > 9, 'bold, and steady all the way'); for (const [nerve, at] of [[.34, 7], [.44, 9], [.1, 6]]) assert.equal(stop(L, BOLD, 0, 6, 0, 38, nerve), at, 'a chance to bank after every gem past the best moment, more with more at risk'); }
+    if (L.right < 1) { assert.equal(stop(L, RIGHT), 6, 'right'); assert.ok(stop(L, CAREFUL) <= 2, 'careful'); assert.ok(stop(L, BOLD) > 9, 'bold, and steady all the way'); for (const [nerve, at] of [[.34, 7], [.44, 9], [.1, 6]]) assert.equal(stop(L, BOLD, 0, 6, 0, 39, nerve), at, 'a chance to bank after every gem past the best moment, more with more at risk'); }
   }
 });
 
@@ -136,7 +157,7 @@ test('a boom passes by itself after a moment, and a tap in the first moments aft
   assert.equal(mv.length, 1); assert.equal(mv[0].ui.auto, GAME_DATA.pace.boomAutoMs); assert.equal(mv[0].ui.guard, GAME_DATA.pace.boomGuardMs);
 });
 
-test('pieces (SPEC 3.8): a 44-card deck in four gem colours and booms, drawn at 63 x 88 mm', () => {
+test('pieces (SPEC 3.8): a 45-card deck in four gem colours and booms, drawn at 63 x 88 mm', () => {
   assert.deepEqual(piecesProblems('one-more', G, P), []);
   assert.equal(TL.components.copies(G.components).length, GAME_DATA.deck.gems + GAME_DATA.deck.booms);
 });

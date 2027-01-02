@@ -8,20 +8,19 @@
 
    A sync code is a long random code made on a device (sync/client.js); only its SHA-256 is stored, so the database
    alone cannot be used to read anyone's saves. Each save is one localStorage entry: key k, value v (null = removed),
-   t = when the device changed it. The newer t wins; the value it replaces is kept as prev, so it can be restored.
+   t = when the device changed it. The newer t wins; the value it replaces stays beside it as prev. Nothing on the
+   site reads prev since January 2, 2027, when Patrick took restoring an earlier save out of the menu: what was kept stays where it is.
    seq numbers every change for a code, so a device asks only for what changed since it last looked.
 
    Resets (engine/saves.js): the entry tl2-reset:<game> = { "<name or name*>": when } says which of a game's entries were
    reset. It is merged with the one already here, never replaced; every row it newly covers is removed at once (the save kept
-   as prev, so it can still be restored); and a change to a covered entry is taken only from a device that knew of that reset
+   as prev); and a change to a covered entry is taken only from a device that knew of that reset
    (its d is that time or later). So a device that was offline, or had the game open, cannot bring a reset game back: what it
    sends is kept as prev, and it is told that the save is gone. A deleted profile (engine/profiles.js) leaves the same mark
    over everything it had, tl2-reset:@<profile>, so an entry can be under two marks: the later one counts.
    When a code is full, the oldest earlier saves (prev) go first; only then is a change refused.
 
    POST /api/sync            { since, changes: [{ k, v, t, d }] } -> { seq, changes: [{ k, v, t, seq }] }
-   POST /api/sync/history    {}                               -> { saves: [{ k, t, prev_t, bytes, prev_bytes }] }
-   POST /api/sync/restore    { k }                            -> { seq, change }   (prev and the current value swap)
    POST /api/sync/forget     {}                               -> { ok }            (deletes everything under the code)
    The code travels in the X-TL-Sync header.
    ===================================================================== */
@@ -75,22 +74,6 @@ async function handle(request, env, path) {
   if (path === 'forget') {
     await db.batch([db.prepare('DELETE FROM sync_saves WHERE id = ?').bind(id), db.prepare('DELETE FROM sync_codes WHERE id = ?').bind(id)]);
     return json({ ok: true });
-  }
-  if (path === 'history') {
-    if (!row) return json({ saves: [] });
-    const r = await db.prepare('SELECT k, t, prev_t, length(v) AS bytes, length(prev) AS prev_bytes, v IS NULL AS gone FROM sync_saves WHERE id = ? ORDER BY k').bind(id).all();
-    return json({ saves: r.results.filter(x => !x.k.startsWith(MARK)).map(x => ({ k: x.k, t: x.t, prev_t: x.prev_t, bytes: x.bytes || 0, prev_bytes: x.prev_bytes || 0, gone: !!x.gone })) });
-  }
-  if (path === 'restore') {
-    if (!row || typeof body.k !== 'string') return json({ error: 'Nothing to restore.' }, 404);
-    const s = await db.prepare('SELECT v, t, prev, prev_t FROM sync_saves WHERE id = ? AND k = ?').bind(id, body.k).first();
-    if (!s || s.prev_t === null || s.prev_t === undefined) return json({ error: 'There is no earlier save of that.' }, 404);
-    const seq = row.seq + 1;
-    await db.batch([
-      db.prepare('UPDATE sync_saves SET v = ?, t = ?, seq = ?, prev = ?, prev_t = ? WHERE id = ? AND k = ?').bind(s.prev, now, seq, s.v, s.t, id, body.k),
-      db.prepare('UPDATE sync_codes SET seq = ?, last = ? WHERE id = ?').bind(seq, now, id),
-    ]);
-    return json({ seq, change: { k: body.k, v: s.prev, t: now, seq } });
   }
   if (path !== '') return json({ error: 'Not found.' }, 404);
 
@@ -181,7 +164,7 @@ async function handle(request, env, path) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const m = /^\/api\/sync(?:\/(history|restore|forget))?\/?$/.exec(url.pathname);
+    const m = /^\/api\/sync(?:\/(forget))?\/?$/.exec(url.pathname);
     if (m) {
       try { return await handle(request, env, m[1] || ''); } catch (e) { return json({ error: 'The sync server had a problem. Your games are fine; it will try again.' }, 500); }
     }

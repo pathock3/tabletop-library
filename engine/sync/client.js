@@ -12,9 +12,9 @@
      not the running game's (another game's, or another profile's: engine/profiles.js) is put in place at once there too.
    - One code covers every profile on the device; which one is playing here (tl-sync-who) stays here, like every name
      starting tl-sync.
-   - When two devices changed the same save, the newer one wins; the server keeps the other as the earlier save,
-     which the library's menu can restore. When a device is first linked, saves already synced win, and this
-     device's own are kept as the earlier saves.
+   - When two devices changed the same save, the newer one wins. When a device is first linked, saves already synced win
+     over this device's own. There is no way back to the save that lost (Patrick, January 2, 2027: "I think we can remove
+     restoring an earlier save"), and the menu says so before it links.
    - Resetting a game's data (saves.js) leaves a mark, tl2-reset:<game> = { "<name or name*>": when }. It goes up before
      anything else, and a device that hears of it deletes what it covers, whatever that device has done since: each change
      sent says which reset the device knew of (d), and the server does not take one that is covered by a newer reset. If the
@@ -184,8 +184,6 @@
     link: function (code) { if (!/^[A-Za-z0-9_-]{22,64}$/.test(code || '')) return Promise.reject(new Error('That is not a sync code.')); came = {}; return start(code, true).then(function (s) { s.came = Object.keys(came); return s; }); },
     unlink: function () { st = null; save(null); tell(); },
     forget: function () { var code = st && st.code; if (!code) return Promise.resolve(); return post('forget', code, {}).then(function () { st = null; save(null); tell(); }); },
-    history: function () { return post('history', st.code, {}); },
-    restore: function (k) { return post('restore', st.code, { k: k }).then(function () { return sync(); }); },
     API: API,
   };
   w.TLSync = api; if (w.TL) w.TL.sync = api;

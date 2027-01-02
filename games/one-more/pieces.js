@@ -1,7 +1,7 @@
 /* =====================================================================
    One More…: the physical pieces in the box, the way Tabletop Simulator sees them (SPEC 3.8).
    Made from the game's own data (GAME_DATA.deck), so the pieces always match the rules. Nothing here changes play:
-   the rules still count cards as numbers 0 .. 43; uidOf() says which physical card each number is.
+   the rules still count cards as numbers 0 .. 44; uidOf() says which physical card each number is.
    pieces.csv is the same list as a sheet (id, deck, count, name, back + colour); a test fails if they ever differ.
    ===================================================================== */
 const OneMorePieces = (() => {

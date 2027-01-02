@@ -1,4 +1,4 @@
-/* TL SHELF MENU: the library's one menu, a panel over the shelf in one column (Patrick, 2026-12-27): achievements (offline/achievements-shelf.js), rivals (offline/rivals-shelf.js), offline mode and syncing
+/* TL SHELF MENU: the library's one menu, a panel over the shelf in one column (Patrick, 2026-12-27): achievements (offline/achievements-shelf.js), offline mode and syncing
    saves (offline/sync-panel.js). Profiles have a button of their own beside it (offline/profiles-shelf.js), so they are not in it.
    tools/build.js pastes this into the library's page only, before offline/register.js.
    register.js tells it what is saved for offline (TLShelfMenu.offline). */
@@ -23,7 +23,7 @@
     + '.tlm-do{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.tlm-b{flex:1 1 100%;border:0;background:#503826;color:#f1e6d2;font:700 18px/1.2 ' + font + ';cursor:pointer;touch-action:manipulation}.tlm-b.go{background:#f5a524;color:#1b130e}.tlm-b.small{flex:none}.tlm-b.quiet{flex-basis:100%;background:none;color:#f5a524}'
     + '@media (prefers-reduced-motion:reduce){.tlm-sw,.tlm-sw::after{transition:none}}'
     + '.tlm-btn:focus-visible,.tlm a:focus-visible,.tlm-menu :focus-visible{outline:3px solid #f5a524;outline-offset:2px}';
-  css.textContent += TL.button.size + TL.button.css('.tlm-btn,.tlp-btn,.tlg-done,.tls-off,.tlm-b.small') + TL.button.css('.tlm-b:not(.small),.tlp-b,.tlr-done', 'std', { wide: true }) + TL.button.css('.tls-pick', 'std', { opt: true }) + TL.button.css('.tlp-act', 'std', { sign: true });          // (every button of the library's panels in the engine's sizes: button.js)
+  css.textContent += TL.button.size + TL.button.css('.tlm-btn,.tlp-btn,.tlg-done,.tls-off,.tlm-b.small') + TL.button.css('.tlm-b:not(.small),.tlp-b', 'std', { wide: true }) + TL.button.css('.tls-pick', 'std', { opt: true }) + TL.button.css('.tlp-act', 'std', { sign: true });          // (every button of the library's panels in the engine's sizes: button.js)
   css.textContent += TL.menuButton.size + TL.menuButton.css('.tlm-open') + '.tlm-open{position:relative;z-index:6;margin-right:auto;--menu-fill:#2a130b;--menu-ink:#f3e4cb;--menu-line:#8a5a3c}.tlm-open:focus-visible{outline:3px solid #f5a524;outline-offset:2px}';          // (the same button as in every game: menubutton.js)
   document.head.appendChild(css);
   var bar = document.createElement('div'); bar.className = 'tlm-bar';
@@ -74,13 +74,11 @@
     back = document.createElement('div'); back.className = 'tlm-back at-left';
     back.innerHTML = '<div class="tlm tlm-menu" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tlm-h"><div class="tlm-top"><h2 id="tlm-h">Menu</h2></div>'
       + '<section class="tlm-card" id="goals" aria-label="Achievements"></section>'
-      + '<section class="tlm-card" id="rivals" aria-label="Rivals"></section>'
       + '<section class="tlm-card" id="offline"><label class="tlm-line"><span><h3>Offline mode</h3><small>Play without the internet.</small><small class="tlm-state" role="status"></small></span><input type="checkbox" role="switch" class="tlm-sw" aria-label="Offline mode"></label><div class="tlm-prog" hidden><i></i></div><p class="dim" hidden></p></section>'
       + '<section class="tlm-card" id="sync" aria-label="Sync saves"></section></div>';
     document.body.appendChild(back); document.documentElement.style.overflow = 'hidden';
     drawOffline(); look(); poll = setInterval(function () { if (!st || !whole(st)) look(); }, 3000);
     if (window.TLShelfGoals) window.TLShelfGoals.mount($('#goals')); else $('#goals').remove();
-    if (window.TLShelfRivals) window.TLShelfRivals.mount($('#rivals')); else $('#rivals').remove();
     if (window.TLSyncPanel) window.TLSyncPanel.mount($('#sync')); else $('#sync').remove();
     $('#offline input').addEventListener('change', function (e) { if (st && !busy) choose(e.target.checked); });
     // a tap on the shelf beside it closes it; there is no X (Patrick, 2026-12-27) (not while a sync link waits for an answer: it would be lost)

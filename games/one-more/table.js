@@ -1,12 +1,12 @@
 /* =====================================================================
    One More…: its table, laid out from the engine's parts (engine/scene.js): the cave, the seats along the top with their big scores, the
    draw pile, the gems dug this turn in the middle, the boom pile with its pips, the Bank bar and the line that says what happened, the
-   main menu with its Campaign and Custom game pages beside it, How to play, and the end with its confetti. The 44 cards are loose pieces (scene-loose.js):
+   main menu with its Campaign and Custom game pages beside it, How to play, and the end with its confetti. The 45 cards are loose pieces (scene-loose.js):
    they fly between these places, one after another when you bank. Sizes and colours: theme.js.
    ===================================================================== */
 const OneMoreTable = (() => {
   const D = GAME_DATA, T = D.texts, P = OneMorePieces, TOTAL = D.deck.gems + D.deck.booms, SHUFFLED = ' The deck was shuffled back in', ONE_LESS = ' and a bomb was taken out';
-  const ALL = Array.from({ length: TOTAL }, (_, n) => P.uidOf(n)), NUM = new Map(ALL.map((id, n) => [id, n]));          // (each card has a number, 0 to 43: the gems, then the booms)
+  const ALL = Array.from({ length: TOTAL }, (_, n) => P.uidOf(n)), NUM = new Map(ALL.map((id, n) => [id, n]));          // (each card has a number, 0 to 44: the gems, then the booms)
   const isBoom = id => NUM.get(id) >= D.deck.gems, clamp = (lo, v, hi) => Math.max(lo, Math.min(hi, v)), chance = (id, k) => TL.scene.loose.lay.chance(typeof id === 'string' ? NUM.get(id) : id, k);
 
   // ---------------- drawings ----------------
@@ -40,7 +40,7 @@ const OneMoreTable = (() => {
   function read(v) {
     const items = name => (v.zones[name] ? v.zones[name].items : []).filter(id => NUM.has(id)), order = v.order, table = items('dug'), pile = items('boom-pile'), gone = items('out'), safe = order.map(s => items('saved@' + s));
     const known = new Set([...table, ...pile, ...gone, ...safe.flat()]), boomed = v.phase === 'boomed' && v.lastBoom, tail = boomed ? pile.slice(-(v.lastBoom.lost + 1)) : [];
-    return { order, draw: ALL.filter(id => !known.has(id)), table: boomed ? [] : table, pile, gone, safe, over: !!v.over, phase: v.over ? 'over' : v.phase, boom: boomed ? { card: tail[tail.length - 1], lost: tail.slice(0, v.lastBoom.lost) } : null };
+    return { order, draw: ALL.filter((id, n) => !known.has(id) && (n >= D.deck.gems || n < v.gemTotal)), table: boomed ? [] : table, pile, gone, safe, over: !!v.over, phase: v.over ? 'over' : v.phase, boom: boomed ? { card: tail[tail.length - 1], lost: tail.slice(0, v.lastBoom.lost) } : null };
   }
   const name = (t, seat) => (t.names || [])[seat] || D.defaultNames[seat] || 'Player ' + (seat + 1), isBot = (t, seat) => !!(t.bots && t.bots[seat]), colourOf = seat => D.seatColours[seat % D.seatColours.length];
   const who = (t, seat, you, them) => (!isBot(t, seat) && (/^you$/i.test(name(t, seat)) || t.view.order.filter(s => !isBot(t, s)).length === 1) ? you : `${name(t, seat)} ${them}`);
@@ -83,8 +83,8 @@ const OneMoreTable = (() => {
     return t.row([t.box(null, Object.assign({ look: 'pilezone', key: 'pile-' + s }, turn && mayPlay(t) && g.table.length ? { label: 'Bank ' + g.table.length, run: t => touch(t, 'bank') } : {})), t.col([t.row([t.text(name(t, s), 'nm'), t.text(t.about(s) || '\u00a0', 'sub')], 'called'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 })], 'sinfo'), t.face(s, 'pic')],
       { look: ['seat', turn ? 'cur' : '', turn && mayPlay(t) && g.table.length ? 'can' : ''].filter(Boolean).join(' '), key: 'seat-' + s, style: { '--c': colourOf(s) } });
   }
-  // what you need to know to decide whether to dig, on the deck itself and nowhere else (Patrick, January 1, 2027: "how many cards are in the drop pile and how many of them are bombs … at the
-  // bottom of it. So that's all there at a glance"). No percentage: working that out is the game. The bombs' number gets warmer as their share grows
+  // what you need to know to decide whether to dig, right above the deck and nowhere else (Patrick, January 1, 2027: "how many cards are in the drop pile and how many of them are bombs … at the
+  // bottom of it. So that's all there at a glance"; January 2: "move the info with card and bomb numbers above the deck"). No percentage: working that out is the game. The bombs' number gets warmer as their share grows
   const WARM = [[0, [239, 234, 255]], [.1, [255, 214, 140]], [.2, [255, 170, 66]], [.34, [255, 104, 66]], [.6, [255, 66, 66]]];
   const warm = x => { let k = 1; while (k < WARM.length - 1 && x > WARM[k][0]) k++; const [a, p] = WARM[k - 1], [b, q] = WARM[k], u = clamp(0, (x - a) / (b - a), 1); return `rgb(${p.map((c, i) => Math.round(c + (q[i] - c) * u)).join()})`; };
   function odds(t, cards, bombs) {
@@ -105,7 +105,7 @@ const OneMoreTable = (() => {
           ], 'dugside'),
           t.col([
             t.row([t.box(null, { look: 'well' + (g.pile.length ? ' held' : ''), key: 'well-boom' }), t.col([t.text('Discard pile', 'zname'), t.row([t.count(gems, { key: 'discard', look: 'dn', step: 35, delay: 380 }), t.text(gems === 1 ? 'gem' : 'gems', 'dw')], 'dline'), t.text(`**${c.boomsOut}**/${c.boomTotal} ${c.boomTotal === 1 ? 'bomb' : 'bombs'}`, 'zcount'), t.row(Array.from({ length: c.boomTotal }, (_, i) => t.box(null, i < c.boomsOut ? 'pip lit' : 'pip')), 'pips')], 'dsays')], { look: 'zone zboom', key: 'discards' }),
-            t.col([t.box(g.draw.length ? t.box(Array.from({ length: deep }, (_, i) => t.box(null, { look: 'under', style: { top: (deep - i) * d.edge + 'px' } })), { look: 'stack', style: { bottom: -deep * d.edge + 'px' } }) : null, { look: 'well' + (g.draw.length ? ' held' : ''), key: 'well-draw', style: { marginTop: (LAYERS - deep) * d.edge + 'px', marginBottom: deep * d.edge + 'px' } }), odds(t, g.draw.length, c.boomsInDraw)],
+            t.col([odds(t, g.draw.length, c.boomsInDraw), t.box(g.draw.length ? t.box(Array.from({ length: deep }, (_, i) => t.box(null, { look: 'under', style: { top: (deep - i) * d.edge + 'px' } })), { look: 'stack', style: { bottom: -deep * d.edge + 'px' } }) : null, { look: 'well' + (g.draw.length ? ' held' : ''), key: 'well-draw', style: { marginBottom: LAYERS * d.edge + 'px' } })],
               { look: 'zone zdraw' + (can && t.can('draw') ? (n ? ' can' : ' can first') : ''), style: { '--c': colourOf(v.turn) }, key: 'draw', label: `Draw pile: ${g.draw.length} cards` + (c.boomsInDraw === null ? '' : `, ${c.boomsInDraw} of them bombs`), run: t => touch(t, 'draw') }),
           ], 'piles'),
         ], 'felt'),
@@ -157,13 +157,13 @@ const OneMoreTable = (() => {
   function end(t) {
     const r = t.ending.result || {}, win = r.winners || [], nm = s => (t.ending.names || [])[s] || 'Player ' + (s + 1), you = s => /^you$/i.test(nm(s)), first = OneMoreRules.rematchOrder(r)[0];
     const camp = t.view && t.view.camp, on = D.campaign[camp] && t.onward(D.campaign, camp, { won: win.length === 1 && win[0] === 0, go: L => TL.campaign.start(L), look: 'bigbtn', gold: 'gold', plain: 'alt' });
-    const [head, why] = r.tie && r.scores.length === 2 ? ['A tie!', `${r.scores[0]} gems each — every gem is saved.`] : r.tie ? ['Shared win', win.map(nm).join(' & ') + ' tie with ' + r.scores[win[0]] + '.']
-      : [you(win[0]) ? 'You win!' : nm(win[0]) + ' wins!', r.reason === 'target' ? `First to ${D.rules.race.target} gems.` : `All ${D.deck.gems} gems are saved.`];
+    const [head, why] = r.tie ? ['A tie!', OneMoreRules.tied(r, nm)]
+      : [you(win[0]) ? 'You win!' : nm(win[0]) + ' wins!', r.reason === 'target' ? `First to ${D.rules.race.target} gems.` : `All ${t.view.gemTotal} gems are saved.`];
     const high = t.high((r.ranking.find(x => isBot(t, x.seat)) || {}).seat);
     return t.full([
       t.still() || lost(t, win) ? null : t.box(Array.from({ length: 26 }, (_, k) => t.box(null, { look: 'bit', style: { left: (chance(k, 1) * 100).toFixed(1) + '%', '--d': (chance(k, 2) * 2.5).toFixed(2) + 's', '--t': (3 + chance(k, 3) * 2.5).toFixed(2) + 's', '--rot': Math.round(180 + chance(k, 4) * 540) + 'deg', '--c': colourOf(win[k % win.length]) } })), 'confetti'),
       t.box([t.cheered ? null : t.text(on && on.title ? on.title : head, 'h1'), t.text(why, t.cheered ? 'why alone' : 'why'),          // (the party has said who won)
-        t.grid(r.ranking.map(x => { const w = win.includes(x.seat); return t.col([t.face(x.seat, 'there'), t.text(w ? '👑' : '', 'crown'), t.text(nm(x.seat), 'pn'), t.text(String(x.score), 'ps'), t.text(w ? (r.tie ? 'tied' : 'winner') : ['', '1st', '2nd', '3rd'][x.place] || x.place + 'th', 'pl')], { look: w ? 'place win' : 'place', style: { '--c': colourOf(x.seat) } }); }), 'places'),
+        t.grid(r.ranking.map(x => { const w = win.includes(x.seat); return t.col([t.face(x.seat, 'there'), t.text(w && !r.tie ? '👑' : '', 'crown'), t.text(nm(x.seat), 'pn'), t.text(String(x.score), 'ps'), t.text(w ? (r.tie ? 'tied' : 'winner') : ['', '1st', '2nd', '3rd'][x.place] || x.place + 'th', 'pl')], { look: w ? 'place win' : 'place', style: { '--c': colourOf(x.seat) } }); }), 'places'),
         high && t.text(high, 'high'), t.text(`${you(first) ? 'You go' : nm(first) + ' goes'} first next time.`, 'next'), t.stack(on ? on.buttons : [t.button('Play again', { look: 'bigbtn', size: 'main', do: 'again' }), t.button('Main menu', { look: 'bigbtn alt', do: 'home' })])], 'panel over'),
     ], { look: 'scrim', key: 'end' });
   }
@@ -198,7 +198,7 @@ const OneMoreTable = (() => {
   const help = t => ({ shade: 'scrim', look: 'panel help', kids: [
     t.text('How to play', 'h1'),
     t.grid([['1 · Dig', 'Tap the pile to turn over a card. A gem is yours… for now.'], ['2 · Bank', 'Tap Bank to keep your gems for good. Your turn ends.'], ['3 · Bomb', 'Draw a bomb and you lose this turn’s gems. Dig for just one more…?']].map(([h, l], i) => t.box([t.art('step', i), t.text(h, 'n'), t.text(l, 'line')], 'hcard')), 'how'),
-    t.text(`**${D.players.min} players:** the moment your saved gems and this turn’s gems make ${D.rules.race.target}, you win (${D.rules.race.target - 1}–${D.rules.race.target - 1} is a tie).\n**${D.players.min + 1}–${D.players.max} players:** when all ${D.deck.gems} gems are saved, the most gems wins.`, 'para'),
+    t.text(`**${D.players.min} players:** the moment your saved gems and this turn’s gems make ${D.rules.race.target}, you win. With ${D.deck.gems} gems, nobody can tie.\n**${D.players.min + 1}–${D.players.max} players:** when all ${D.deck.gems} gems are saved, the most gems wins. The same number is a tie.`, 'para'),
     t.text(`There are ${D.deck.gems} gems and ${D.deck.booms} bombs. When the last bomb is drawn, everything nobody has saved is shuffled back in, **and one bomb is taken out of the game** (never the last one): the deck gets safer each time through.`, 'para dim'),
     t.fold('The fine print', t.page(T.judgments.map(j => '- ' + j).join('\n')), { look: 'fine' }), t.button('Close', { look: 'bigbtn', close: true })] });
 
@@ -213,7 +213,7 @@ const OneMoreTable = (() => {
     after: (t, m, before) => told(t, before), fresh(t, before) { if (t.v.hold) { t.v.hold = false; t.hold(false); } told(t, before); },
     // a touch on the table saves only on the gems, or just beside them: a stray one on the empty felt never banks a turn. One just beside the deck was meant for the deck
     nothing: (t, e) => { if (!t.front && !t.ending) touch(t, beside(t, e) ? 'draw' : t.within('table', e, 18) ? 'bank' : ''); },
-    won: t => { const r = t.ending && t.ending.result, W = r && r.winners || [], names = t.ending && t.ending.names || [], name = s => names[s] || 'Player ' + (s + 1), you = names.findIndex(n => /^you$/i.test(n)); return !r ? null : { key: 'end', lost: lost(t, W), colours: W.map(colourOf).concat('#ffffff', '#ffd45e'), words: W.length === 1 && W[0] === 0 && t.view && D.campaign[t.view.camp] ? `You beat ${TL.campaign.said(D.campaign[t.view.camp].name)}!` : W.length > 1 ? 'A shared win!' : you >= 0 ? 'You win!' : name(W[0]) + ' wins!' }; },
+    won: t => { const r = t.ending && t.ending.result, W = r && r.winners || [], names = t.ending && t.ending.names || [], name = s => names[s] || 'Player ' + (s + 1), you = names.findIndex(n => /^you$/i.test(n)); return !r ? null : { key: 'end', lost: lost(t, W), colours: W.map(colourOf).concat('#ffffff', '#ffd45e'), words: W.length === 1 && W[0] === 0 && t.view && D.campaign[t.view.camp] ? `You beat ${TL.campaign.said(D.campaign[t.view.camp].name)}!` : W.length > 1 ? 'A tie!' : you >= 0 ? 'You win!' : name(W[0]) + ' wins!' }; },
     settings: ['sound', { use: 'hints', key: 'hints' }, { use: 'headStart', key: 'head-start', label: `Second player starts with ${D.rules.headStart} gem`, note: 'Whoever goes second has it saved from the start. Counts from the next game.' }],
     resets: [{ id: 'campaign', note: 'The rivals you beat' }, { id: 'game' }, { id: 'choices', note: 'The custom game, prompts above the table, and the second player’s gem', keys: ['hints', 'games-finished', 'head-start', 'look-choices'] }],
   };

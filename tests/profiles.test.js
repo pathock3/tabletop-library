@@ -146,7 +146,7 @@ test('old news: what a move makes never wins over what was played since', { skip
   for (const d of [b2, p.a]) { assert.equal(d.ls.getItem('tl2-poke-new'), 'played on since'); assert.equal(d.ls.getItem('tl2-poke-other'), 'only here'); }
   b2.ls.setItem('tl2-poke-new', 'played on here now'); await b2.S.sync(); await p.a.S.sync(); assert.equal(p.a.ls.getItem('tl2-poke-new'), 'played on here now');
 });
-test('sync server: a full code drops the oldest earlier saves instead of refusing; codes and saves from before stay valid', { skip }, async () => {
+test('sync server: a full code drops the oldest replaced saves instead of refusing; codes and saves from before stay valid', { skip }, async () => {
   const w = await loadWorker(), env = { DB: d1() }, a = device(server(w, env)); await a.S.start();
   for (let i = 0; i < 8; i++) { a.ls.setItem('tl2-x-' + i, String(i).repeat(500 * 1024)); await a.S.sync(); await later(2); a.ls.setItem('tl2-x-' + i, String(i + 1).repeat(500 * 1024)); await a.S.sync(); }
   a.ls.setItem('tl2-x-more', 'm'.repeat(800 * 1024)); await a.S.sync(); assert.equal(a.S.status().err, ''); assert.equal(a.S.status().waiting, 0);

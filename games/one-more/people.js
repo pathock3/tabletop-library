@@ -2,7 +2,7 @@
    One More…: the rivals, five gem people (Patrick, January 2, 2027: "gem people or something, but not just a regular gem with a smiley face").
    Each is cut from a stone of its own, with a head, hair, clothes and something in hand: Pebble (a round little stone, hat, scarf and lantern), Flint (helmet and
    beard), Ruby (wild hair, goggles, pickaxe), Sapphire (tall and calm, a tiara), The Dragon (horns, fangs, its hoard).
-   OneMorePeople.draw(id, mood) is the inside of a 100 x 100 SVG. mood: '', 'happy', 'smug', 'worried'. Nothing in it leans on the page, so the library's Rivals page can show it too.
+   OneMorePeople.draw(id, mood) is the inside of a 100 x 100 SVG. mood: '', 'happy', 'smug', 'worried'. Nothing in it leans on the page.
    ===================================================================== */
 const OneMorePeople = (() => {
   const INK = '#1a1026', mid = l => l.reduce((a, p) => [a[0] + p[0] / l.length, a[1] + p[1] / l.length], [0, 0]), pts = l => l.map(p => p.map(n => +n.toFixed(1)).join(',')).join(' ');

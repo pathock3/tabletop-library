@@ -6,9 +6,9 @@ const GAME_DATA = {
   players: { min: 2, max: 6 },
 
   // ---- THE DECK ---------------------------------------------------------
-  // 38 gem cards (one gem each) and 6 boom cards, shuffled together face down. A card is just a number:
+  // 39 gem cards (one gem each; 38 until January 2, 2027, when two players could tie 19 to 19) and 6 boom cards, shuffled together face down. A card is just a number:
   // 0 .. gems-1 are gems, the rest are booms. 'colours' only picks how a gem is drawn - every gem is worth 1.
-  deck: { gems: 38, booms: 6, colours: 4 },
+  deck: { gems: 39, booms: 6, colours: 4 },
 
   // ---- RULES ------------------------------------------------------------
   // With exactly 'race.players' players the first to 'race.target' gems wins, on the spot: the moment saved gems and the gems dug this turn make that many, they are

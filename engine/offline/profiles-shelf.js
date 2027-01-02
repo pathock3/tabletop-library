@@ -40,7 +40,7 @@
     if (v.is === 'delete') {
       var g = P.played(v.id, ids), n = esc(P.name(v.id));
       box.innerHTML = top('Delete ' + n + '?') + '<p>' + (g.length ? 'Everything ' + n + ' has is deleted: saves, campaigns, records and settings in ' + esc(g.map(titleOf).join(', ').replace(/, ([^,]*)$/, ' and $1')) + '.' : n + ' has nothing saved yet.') + '</p>'
-        + '<p>' + (synced() ? 'Your saves sync, so it goes from your other devices too.' + (g.length ? ' For a while it can still be brought back: Menu, then Restore an earlier save.' : '') : g.length ? 'This can\u2019t be undone.' : '') + '</p>'
+        + '<p>' + (synced() ? 'Your saves sync, so it goes from your other devices too. ' : '') + (g.length ? 'This can\u2019t be undone.' : '') + '</p>'
         + (why ? '<p class="tlp-why" role="alert">' + why + '</p>' : '') + '<button class="tlp-b go" data-do="list">Keep ' + n + '</button><button class="tlp-b danger" data-do="gone">Delete ' + n + '</button>';
       box.querySelector('[data-do=list]').focus({ preventScroll: true }); return;
     }
