@@ -18,7 +18,7 @@ const OPTS = {
 function everything() {
   const sets = [];
   for (const kind of P.kinds()) for (const look of P.looks(kind)) sets.push(P.make(kind, OPTS[kind](look)));
-  for (const look of P.looks('back')) sets.push(P.back(look === 'framed' ? 'trainer-back' : 'back-' + look, { look, title: 'Trainers', fill: '#0a2c66' }));
+  for (const look of P.looks('back')) sets.push(P.back(look === 'framed' ? 'trainer-back' : 'back-' + look, { look, title: 'Trainers', fill: '#0a2c66', picture: '<svg viewBox="0 0 250 350" width="250"><rect width="250" height="350"/></svg>' }));
   return P.combine(...sets);
 }
 

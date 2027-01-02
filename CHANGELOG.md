@@ -1,5 +1,6 @@
 # Changelog
 
+- **One More…: a new card back (Patrick, Jan 1).** The name of the game, with two gems and a bomb as its three dots. It is on the deck, in How to play and on the physical cards. The orange dot is gone, also from the small gem beside the cards left.
 - **Every game: an achievement is an alert at the top (Patrick, Jan 1).** It goes away by itself after four seconds, also when you win, and no bar stays at the bottom. Several at once stand under each other. A tap still opens that achievement.
 - **Every game: Settings, the menu and the achievements no longer repeat the game's name (Patrick, Jan 1).**
 - **The library: several filters at once, and filters for the boxes (Patrick, Jan 1).** Dice and Campaign shows the games that are both, Gold and Cards the gold boxes with cards in them. Regular, Gold and Platinum are new; two of them show either. Each filter that is on has its own ✕ over the shelves, beside Clear all.

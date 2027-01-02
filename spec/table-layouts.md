@@ -66,10 +66,11 @@ Each engine file named here lists its options at its top.
 - One stylesheet, for the engine's parts only (the engine holds it inside the table, so a look may have any name): `.t-<part>`, plus the look (`.t-button.go`) and the states the engine sets: `on`, `off`, `can` (may be touched), `picked`, `armed` (waits for the second tap), `down`, `new`, `flips` and `up` (a card with a front and a back).
 - The slots of a card are `.s-<slot>`. A zone can be named: `.t-zone[data-zone=dice]`.
 - Set the background, the fonts and the colours on `.t-root`.
+- **One picture on many things** (card backs, `docs/box-art.md`): `pictures: { back }` in the table, `var(--pic-back)` in the theme.
 
 ## Matching an original screen
 
-A game that had screens before the engine keeps Patrick's layout to the pixel. All of them have moved; the original pages are in git (`git show 221f543:games/kingslayer/index.html`), if one has to be looked at again. Open the original page and the new one with the same clock and chance, make the same taps on both, and compare the pictures after each (and, where things move, during: hold every animation and step it by hand), at 820 × 1180, 1180 × 820 and 402 × 874, through whole games. Replace the original screen only when they are the same, and write what differs in the game's `NOTES.md`.
+A game that had screens before the engine keeps Patrick's layout to the pixel. All have moved; the original pages are in git (`git show 221f543:games/kingslayer/index.html`). To compare, open the original page and the new one with the same clock and chance, make the same taps on both, and compare the pictures after each (where things move, step the animations by hand), at 820 × 1180, 1180 × 820 and 402 × 874, through whole games. Write what differs in the game's `NOTES.md`.
 
 ## When the engine lacks something
 

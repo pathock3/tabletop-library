@@ -45,9 +45,7 @@ const OneMorePieces = (() => {
     },
     boom: c => C.svg(c, `<defs><radialGradient id="b" cx="50%" cy="46%" r="62%"><stop offset="0" stop-color="#ffd37a"/><stop offset=".34" stop-color="#ff7a1c"/><stop offset=".74" stop-color="#8f2200"/><stop offset="1" stop-color="#2b0700"/></radialGradient></defs>` +
       frame('url(#b)', '#ffcf8a', `${inBox(5, 10, 53, bombArt)}<text x="31.5" y="80" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="9" letter-spacing="1" fill="#3a0d00">BOMB</text>`)),
-    back: c => C.svg(c, `<defs><linearGradient id="k" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#30237c"/><stop offset=".75" stop-color="#130e3c"/></linearGradient></defs>` +
-      frame('url(#k)', '#4a3a9e', `<rect x="5.5" y="5.5" width="52" height="77" rx="3.5" fill="none" stroke="#a58bff" stroke-opacity=".5" stroke-width=".6"/>` +
-        inBox(14, 26, 35, `<polygon points="25,28 75,28 92,48 50,92 8,48" fill="none" stroke="#a58bff" stroke-width="3.5" stroke-linejoin="round"/><path d="M8 48 H92 M25 28 L38 48 L50 92 L62 48 L75 28" fill="none" stroke="#a58bff" stroke-width="2" opacity=".6"/>`))),
+    back: TL.parts.back('back', { look: 'picture', picture: CARD_BACK }).faces.back,          // (back.js: the same picture as on the screen)
   };
 
   // ---- the table (millimetres from the centre; seats face in) ----

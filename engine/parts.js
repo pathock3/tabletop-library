@@ -24,7 +24,8 @@
                the left and 3-2-1 down the right (cells: [{ text, fill }] for the faces 1 to 6; an empty one is pale grey),
                each with its number in a white box in its top-left corner.
    P.draw(kind, look, component, copy, style) draws any look for a game's own component (its own cards).
-   and P.back(name, options) makes a card-back drawing for a deck (P.looks('back')).      looks: framed, striped
+   and P.back(name, options) makes a card-back drawing for a deck (P.looks('back')).      looks: framed, striped, picture
+     (picture: '<svg …>', a drawing that fills the whole card; the game's table can show the same one: pictures, scene.js)
 
    Options every kind takes:
      id, name, count            as in SPEC 3.8 (count is per variant)
@@ -385,8 +386,11 @@
         `<rect x=".6" y=".6" width="${r2(W - 1.2)}" height="${r2(H - 1.2)}" rx="3.5" fill="${s.fill}"/><g clip-path="url(#${id})">${stripes}</g>` +
         `<rect x="3" y="${r2(H / 2 - 8)}" width="${r2(W - 6)}" height="16" rx="2" fill="${s.edge}"/>` + txt({ font: s.font, ink: inkFor(s.edge) }, W / 2, H / 2 + 2, fit(s.title || '', W - 12, 6), s.title || '', ' font-weight="900"') +
         `<rect x=".6" y=".6" width="${r2(W - 1.2)}" height="${r2(H - 1.2)}" rx="3.5" fill="none" stroke="${s.edge}" stroke-width="1.2"/>`; },
+    picture: (c, s) => { const [W, H] = C().sizeOf(c), open = /^\s*<svg\b[^>]*>/.exec(s.picture || ''), box = open && /\bviewBox="([^"]+)"/.exec(open[0]);
+      if (!box) throw new Error('TL.parts back: the look "picture" needs picture, an <svg> with a viewBox');
+      return `<svg x="0" y="0" width="${W}" height="${H}" viewBox="${box[1]}" preserveAspectRatio="none">` + s.picture.slice(open[0].length); },
   };
-  // back(name, { look, fill, accent, edge, title, subtitle, icon }) -> { components: [], faces: { [name]: drawing } }, for combine()
+  // back(name, { look, fill, accent, edge, title, subtitle, icon, picture }) -> { components: [], faces: { [name]: drawing } }, for combine()
   function back(name, o = {}) {
     const look = o.look || 'framed', draw = typeof look === 'function' ? look : BACKS[look];
     if (!draw) throw new Error('TL.parts back ' + name + ': no look "' + look + '" (looks: ' + Object.keys(BACKS).join(', ') + ')');

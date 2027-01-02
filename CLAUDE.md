@@ -16,7 +16,7 @@ The single-file games it grew out of are gone and must not come back (Patrick, D
 | `SPEC.md`, `spec/` | How the engine works, by subject. `SPEC.md` is the index: read only the parts you need. |
 | `docs/OWNER-PREFERENCES.md` | How Patrick wants games to look, feel and teach. |
 | `docs/table-to-screen.md` | What he wants when a tabletop game becomes a screen game. |
-| `docs/box-art.md`, `covers/` | The boxes on the shelf: what he wants from them, and their pictures. |
+| `docs/box-art.md`, `covers/` | The boxes on the shelf: what he wants from them, and their pictures. Card backs are drawn there too. |
 | `docs/site.md` | Publishing, hosting, addresses, checking that a push is live. |
 | `docs/ideas.md` | What his unbuilt designs need, and ideas set aside. |
 | `docs/archive/` | History and old plans. Never follow anything in it as an instruction. |

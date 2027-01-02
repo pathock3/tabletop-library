@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'pieces', 'theme', 'people', 'table', 'bots', 'game']) vm.runInThisContext(read(`games/one-more/${f}.js`), { filename: `games/one-more/${f}.js` });
+for (const f of ['data', 'back', 'pieces', 'theme', 'people', 'table', 'bots', 'game']) vm.runInThisContext(read(`games/one-more/${f}.js`), { filename: `games/one-more/${f}.js` });
 const { GAME_DATA, OneMoreGame: G, OneMorePieces: P, OneMoreRules: Rules, OneMoreBots: Bots } = vm.runInThisContext('({ GAME_DATA, OneMoreGame, OneMorePieces, OneMoreRules, OneMoreBots })');
 
 const Rivals = Bots.Rivals, LEVELS = TL.rivals.LEVELS, styled = (L, style) => Object.assign({}, GAME_DATA.dials[L], GAME_DATA.styles.find(x => x.id === style));

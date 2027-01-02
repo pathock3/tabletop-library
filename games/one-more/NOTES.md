@@ -6,6 +6,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 
 - `data.js`: the original game's data block, so every number started the same (this game's own copy now).
 - `pieces.js`: the 44 cards (10 teal, 10 pink, 9 gold and 9 blue gems, 6 booms) and the table's zones: the draw pile, the row of cards dug this turn, the boom pile, booms out of the game, each player's saved gems.
+- `back.js`: the back of every card, one picture for the deck, How to play and the physical cards. Made from `covers/backs/one-more.js` (`docs/box-art.md`, Card backs).
 - `game.js`: the rules on the engine's zones and turns, and what the screen says.
 - `bots.js`: the computer players.
 - `tests/game.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
@@ -37,6 +38,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 - **The top row**: the menu button and the scores side by side (Patrick, January 1, 2027: "a bunch of dead space at the top of the screen"), two rows of scores beside it from four players upright; the height saved goes to the piles and the numbers.
 - **The deck is a stack of whole cards**: up to four under the top one, each a step lower, fewer as it runs out (`.under`). It was thin lines: "a weird drawing glitch".
 - **Under the deck, in a whole box of their own, two big numbers**: cards left, and how many of them are bombs, warmer as their share grows, red from a third. "The most important information you need to know when you're deciding whether or not to dig." Said there and nowhere else, without a percentage: working it out is the game.
+- **The card back** (Patrick, January 1, 2027, number 6 of six ideas): "Dot, dot, boom", the game's name, its three dots two gems and the bomb of the box. The back before it had a gold dot in the middle of an outlined gem for no reason ("There's an orange dot in the middle of the card back right now. I don't know why"); it is gone from the small gem beside the cards left too.
 - **The discard pile** says how many gems and bombs lie in it ("you should be able to see how many gems are in the discard pile"), not what left the game.
 - A tap on the numbers, between the piles or just beside the deck digs: it never banks (`beside`).
 - **Bombs, not booms** (Patrick: "I think in this game they are bombs, not booms"; his rulebook says boom cards). Everything a player reads says bomb. BOOM! is still the big word when one goes off. In the code and in saves they stay `boom`, whose names never change.
