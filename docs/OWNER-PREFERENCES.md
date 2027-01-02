@@ -59,7 +59,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - Don't label the player with their own name or colour ("You are Blue"). Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
 - The shelf shows games as proper boxes on wooden shelves. A box feels like the game itself, true to it, exciting, and like a toy you want to pick up (`docs/box-art.md`).
 - The bookcase is all wood, a dark walnut, against a deep red wall, with the library's name on its arched top (picked from ten pictures, December 31, 2026). He didn't want a gold sign, pieces standing on top, or a line up there saying who designed the games: About, at the bottom, and every game say it.
-- The library shows the games he wants played first, with no heading, and the others under a big **Works in Progress**. He says which game goes where. One heading is enough. Sort and filter are "in there in one place", behind one button (December 31, 2026). How it works: `spec/publishing.md`.
+- The library shows the games he wants played first, with no heading, and the others under a big **Works in Progress**. He says which game goes where. One heading is enough. Sort and filter are "in there in one place", behind one button (December 31, 2026). Filters combine (January 1, 2027). How it works: `spec/publishing.md`.
 - The boxes nearly fill the width there is, on every screen. On a phone the bookcase reaches both edges, so the red wall shows above and below it but not beside it (December 31, 2026).
 - Every box stands at the same angle and depth, its name on the spine, a border in its own colour (December 31, 2026). None starts out gold or silver.
 
