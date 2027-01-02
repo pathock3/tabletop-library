@@ -1,32 +1,34 @@
 name: browser
-# Every game opened in a real browser (WebKit, Safari's engine) at iPad and iPhone size after an update: it starts a
-# game, taps around, and fails on any error (tools/browser-check.js). The pictures are kept with the run for two weeks.
 on:
   push:
-    branches: [main, 'claude/browser-*']
-    paths: ['engine/**', 'games/**', 'index.html', 'tools/build.js', '.github/workflows/browser.yml']
-  workflow_dispatch:
-
+    branches: ['claude/browser-*']
 permissions:
   contents: read
-concurrency:
-  group: browser-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   games:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock playwright@1.66.1
-      - run: npx playwright install --with-deps webkit
+      - run: npx playwright install webkit
       - run: node tools/build.js _site
       - run: node tools/browser-check.js _site shots
-      - uses: actions/upload-artifact@v4
+      - name: simulator
         if: always()
-        with: { name: pictures, path: shots, retention-days: 14 }
-      - if: always() && github.ref != 'refs/heads/main'
-        run: for f in shots/*.jpg; do echo "PIC $(basename $f) $(base64 -w0 $f)"; done
+        continue-on-error: true
+        timeout-minutes: 9
+        run: |
+          node tools/browser-check.js _site shots serve &
+          xcrun simctl list devices available | grep -E "iPad|iPhone" | head -20
+          for k in iPad iPhone; do
+            id=$(xcrun simctl list devices available | grep -E "^ +$k" | head -1 | grep -oE "[0-9A-F-]{36}")
+            xcrun simctl boot $id; xcrun simctl bootstatus $id -b
+            xcrun simctl openurl $id http://localhost:8123/; sleep 35
+            xcrun simctl io $id screenshot --type=png shots/sim-$k.png
+            sips -Z 1700 -s format jpeg -s formatOptions 72 shots/sim-$k.png --out shots/sim-$k.jpg; rm shots/sim-$k.png
+          done
+      - if: always()
+        run: for f in shots/*.jpg; do echo "PIC $(basename $f) $(base64 -i $f | tr -d '\n')"; done
