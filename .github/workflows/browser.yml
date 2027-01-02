@@ -4,7 +4,7 @@ name: browser
 on:
   push:
     branches: [main, 'claude/browser-*']
-    paths: ['engine/**', 'games/**', 'index.html', 'tools/build.js', '.github/workflows/browser.yml']
+    paths: ['tools/**', 'engine/**', 'games/**', 'index.html', 'tools/build.js', '.github/workflows/browser.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,8 +23,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock playwright@1.66.1
       - run: npx playwright install --with-deps webkit
-      - run: node tools/build.js _site
-      - run: node tools/card-backs/look.js _site shots webkit
+      - run: true
+      - run: node tools/card-backs/two.js shots sa sb
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pictures, path: shots, retention-days: 14 }

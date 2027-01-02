@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shadow Academy">
+<meta name="build" content="1c68c5e · 2027-01-02">
+<meta name="theme-color" content="#0d0a14">
+<title>Shadow Academy · Tabletop Library</title>
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../../assets/favicon.png">
+<style>html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #0d0a14; }</style>
+</head>
+<body>
+<script data-from="engine/offline/retry.js">
+/* TL FILES: what a published page does when its engine, its game file or the shelf's covers do not arrive (the connection dropped, or
+   the page was opened in the seconds while a new version was going live). tools/build.js pastes this before those
+   scripts, whose tags call tlFileMissing() when they fail. It opens the page again by itself, twice at most, then says
+   what happened with a button. The page's other scripts can do nothing without the file, so nothing else is running. */
+function tlFileMissing() {
+  if (tlFileMissing.on) return; tlFileMissing.on = true;
+  var KEY = 'tl-file-retry', now = Date.now(), s = null;
+  try { s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { /* none */ }
+  if (!s || now - s.at > 60000) s = { n: 0, at: now };
+  var again = function () { location.reload(); };
+  if (navigator.onLine !== false && s.n < 2) {
+    var kept = false; s.n++; try { sessionStorage.setItem(KEY, JSON.stringify(s)); kept = true; } catch (e) { /* cannot count the tries: ask instead */ }
+    if (kept) { setTimeout(again, 1500 * s.n); return; }
+  }
+  var box = document.createElement('div');
+  box.setAttribute('role', 'alert');
+  box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:#1b130e;color:#f4ecd6;font:20px/1.45 -apple-system,system-ui,sans-serif;text-align:center';
+  box.innerHTML = '<b style="font-size:26px">This didn\u2019t finish loading</b><span style="max-width:26em">Your saved games are safe. Check the internet connection and try again.</span><button style="min-height:56px;padding:0 28px;border:0;border-radius:14px;background:#e0772a;color:#1b130e;font:700 20px -apple-system,system-ui,sans-serif">Try again</button>';
+  box.querySelector('button').addEventListener('click', function () { try { sessionStorage.removeItem(KEY); } catch (e) { /* fine */ } again(); });
+  document.body.appendChild(box);
+}
+</script>
+<script src="../../files/engine-f70f909c7cb60aa7.js" onerror="tlFileMissing()"></script>
+<script type="text/csv" id="creatures" data-from="creatures.csv">id,name,level,element,wild,copies,cost,health,move,damage,big,bigdamage,bigcost,icon
+crownfish,Crownfish,1,water,beach,0,2,30,Splash,10,Crown Bash,30,2,🐠
+shell-bro,Shell Bro,2,water,beach,3,3,50,Shell Bump,20,Shell Slam,60,3,🐚
+stingray,Stingray,2,heat,beach,3,3,50,Tail Flick,20,Solar Sting,60,3,🐡
+swordfish,Swordfish,3,water,beach,3,5,90,Slice,30,Sword Rush,80,3,🐟
+thick-walrus,Thick Walrus,3,water,beach,3,5,100,Belly Bump,20,Tusk Drop,80,3,🦭
+plated-okapi,Plated Okapi,3,ground,beach,3,5,90,Kick,30,Armor Charge,80,3,🦒
+ancient-turtle,Ancient Turtle,4,water,beach,3,7,120,Slow Bite,40,Tidal Shell,110,4,🐢
+cloud-walker,Cloud Walker,4,water,beach,3,7,110,Mist Step,40,Downpour,120,4,☁️
+crystal-whale,Crystal Whale,5,water,beach,3,9,150,Crystal Tail,50,Diamond Wave,150,5,🐋
+acorn-cutie,Acorn Cutie,1,gaia,rainforest,0,2,30,Nut Toss,10,Acorn Storm,30,2,🌰
+killer-zebra,Killer Zebra,2,gaia,rainforest,3,3,50,Nip,20,Fang Stampede,60,3,🦓
+boiling-frog,Boiling Frog,2,heat,rainforest,3,3,50,Hot Hop,20,Steam Burst,60,3,🐸
+cage-caribou,Cage Caribou,3,gaia,rainforest,3,5,80,Antler Jab,30,Cage Crash,90,3,🫎
+crocodile,Crocodile,3,water,rainforest,3,5,90,Snap,30,Death Roll,80,3,🐊
+electric-woodpecker,Electric Woodpecker,3,heat,rainforest,3,5,80,Peck,30,Thunder Drill,90,3,🐦
+giant-ancient-owl,Giant Ancient Owl,4,gaia,rainforest,3,7,130,Swoop,40,Wisdom Gale,100,4,🦉
+burrowing-elephant,Burrowing Elephant,4,ground,rainforest,3,7,120,Trunk Slap,40,Tunnel Quake,110,4,🐘
+crystal-stag,Crystal Stag,5,gaia,rainforest,3,9,140,Prism Kick,50,Crystal Forest,160,5,🦌
+shadow-bat,Shadow Bat,1,ground,caves,0,2,30,Flutter,10,Shadow Dive,30,2,🦇
+silver-snake,Silver Snake,2,ground,caves,3,3,50,Bite,20,Silver Coil,60,3,🐍
+fire-ant-soldier,Fire Ant Soldier,2,heat,caves,3,3,50,Pinch,20,Flame March,60,3,🐜
+wheeled-jackrabbit,Wheeled Jackrabbit,3,ground,caves,3,5,80,Roll By,30,Full Speed,90,3,🐇
+grouchy-giant-octopus,Grouchy Giant Octopus,3,water,caves,3,5,100,Slap,20,Eight Arm Smash,80,3,🐙
+carnivorous-plant,Carnivorous Plant,3,gaia,caves,3,5,90,Chomp,30,Swallow Whole,80,3,🌺
+giant-mole-bear,Giant Mole Bear,4,ground,caves,3,7,130,Claw,40,Cave In,100,4,🐻
+fire-ant-queen,Fire Ant Queen,4,heat,caves,3,7,110,Royal Order,40,Colony Blaze,120,4,👑
+burrowing-worm-dragon,Burrowing Worm Dragon,5,ground,caves,3,9,150,Burrow,50,Dragon Quake,150,5,🐉
+cinder-snail,Cinder Snail,1,heat,volcano,0,2,30,Ember,10,Hot Trail,30,2,🐌
+fire-salamander,Fire Salamander,2,heat,volcano,3,3,50,Singe,20,Fire Dash,60,3,🦎
+boulder-boy,Boulder Boy,2,ground,volcano,3,3,60,Bonk,10,Rock Throw,60,3,🪨
+giant-lazy-lava-turtle,Giant Lazy Lava Turtle,3,heat,volcano,3,5,100,Yawn,20,Lava Belch,80,3,🐢
+mercury-scorpion,Mercury Scorpion,3,ground,volcano,3,5,80,Pincer,30,Mercury Sting,90,3,🦂
+cloud-guardian,Cloud Guardian,3,water,volcano,3,5,90,Gust,30,Storm Wall,80,3,🌧️
+lava-shark,Lava Shark,4,heat,volcano,3,7,120,Fin Cut,40,Magma Jaws,110,4,🦈
+phoenix,Phoenix,4,heat,volcano,3,7,110,Wing Beat,40,Rebirth Flame,120,4,🔥
+volcanosaurus-rex,Volcanosaurus Rex,5,heat,volcano,3,9,150,Stomp,50,Eruption,150,5,🦖
+</script>
+<script src="../../files/shadow-academy-3c36fe983af5a34f.js" onerror="tlFileMissing()"></script>
+<script>TL.run(ShadowAcademyGame, { home: '../../index.html' });</script>
+<script data-from="engine/sync/client.js">
+/* =====================================================================
+   TL SYNC (device): keeps this device's game saves in step with the player's other devices, through the site's
+   /api/sync (sync/worker.js), once the player has a sync code (made or linked in the library's menu).
+   tools/build.js pastes this into every published page, with __ROOT__ (the way up to the site's top
+   folder) and __APPLY__ (true on the library's page) filled in.
+
+   - Every save the games make is a localStorage entry. This watches them (and looks for changes made while it
+     was not running), and sends what changed a few seconds later, when the page opens or comes back, and when the
+     device is online again. Offline, nothing is lost: it sends once it can.
+   - What another device changed is put on this device straight away in the library.
+     Inside a game it never changes the saves under the running game: a bar offers to reload with them. Everything that is
+     not the running game's (another game's, or another profile's: engine/profiles.js) is put in place at once there too.
+   - One code covers every profile on the device; which one is playing here (tl-sync-who) stays here, like every name
+     starting tl-sync.
+   - When two devices changed the same save, the newer one wins; the server keeps the other as the earlier save,
+     which the library's menu can restore. When a device is first linked, saves already synced win, and this
+     device's own are kept as the earlier saves.
+   - Resetting a game's data (saves.js) leaves a mark, tl2-reset:<game> = { "<name or name*>": when }. It goes up before
+     anything else, and a device that hears of it deletes what it covers, whatever that device has done since: each change
+     sent says which reset the device knew of (d), and the server does not take one that is covered by a newer reset. If the
+     game is open here, it stops and has to be opened again (TL.saves.gone). Two devices' marks are merged, never replaced.
+     A deleted profile is the same thing with a mark over everything it had, tl2-reset:@<profile>: an entry can be under two
+     marks, and the later one counts.
+   - Old news (TL.oldNews in profiles.js, noted in tl-sync-old): entries a new version made out of older ones go up with the
+     time 1, so they never win over what someone has done since on another device.
+   - The settings every game shares (tl2-settings) change here at once, also inside a game.
+   - Without a code, or with the server not set up, it does nothing and the page works as before.
+   TL.sync (window.TLSync) is what the library's menu uses (offline/sync-panel.js).
+   ===================================================================== */
+(function () {
+  'use strict';
+  var root = "../../", apply = false;
+  var w = window, ls; try { ls = w.localStorage; } catch (e) { return; }
+  if (!ls || !/^(https:|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(location.href)) return;
+  var STATE = 'tl-sync', API = new URL(root + 'api/sync', location.href).href;
+  var proto = Object.getPrototypeOf(ls), set = proto.setItem, remove = proto.removeItem, clear = proto.clear, get = proto.getItem;
+  var skipKey = function (k) { return k.indexOf('tl-sync') === 0 || /^tl2-.+-(room|joined|stash|visit)$/.test(k) || k.indexOf('tl2-sheet-override:') === 0; };
+  var hash = function (s) { if (s === null || s === undefined) return 'x'; var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + s.length; };
+  function load() { try { var s = JSON.parse(get.call(ls, STATE) || 'null'); if (s && s.code) { s.h = s.h || {}; s.dirty = s.dirty || {}; s.skip = s.skip || []; return s; } } catch (e) { /* none */ } return null; }
+  function save(s) { try { if (s) set.call(ls, STATE, JSON.stringify(s)); else remove.call(ls, STATE); } catch (e) { /* full: try later */ } }
+  var st = load(), timer = null, busy = null, pending = {}, frozen = {}, listeners = [];
+  var tell = function () { listeners.forEach(function (f) { try { f(status()); } catch (e) { /* page */ } }); };
+
+  // ---- watching the saves ----
+  function mark(k) { if (!st || skipKey(k) || frozen[k]) return; st.dirty[k] = isOld(k) ? 1 : Date.now(); save(st); soon(); }
+  proto.setItem = function (k, v) { if (this === ls && frozen[String(k)]) return; set.call(this, k, v); if (this === ls) mark(String(k)); };
+  proto.removeItem = function (k) { if (this === ls && frozen[String(k)]) return; remove.call(this, k); if (this === ls) mark(String(k)); };
+  proto.clear = function () { var keys = this === ls ? allKeys() : []; clear.call(this); if (this === ls && st) { keys.forEach(mark); save(st); } };
+  function allKeys() { var out = []; for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (k !== null && !skipKey(k)) out.push(k); } return out; }
+  // is this what a move from an older version wrote, unchanged since? (the same note as TL.oldNews makes)
+  var OLD = 'tl-sync-old', oldRaw = null, oldMap = {};
+  function isOld(k) { var r = get.call(ls, OLD); if (r !== oldRaw) { oldRaw = r; try { oldMap = JSON.parse(r || '{}') || {}; } catch (e) { oldMap = {}; } } return oldMap[k] !== undefined && oldMap[k] === hash(get.call(ls, k)); }
+  // changes made while nothing was watching (another tab, a write before this script ran)
+  function look() {
+    if (!st) return;
+    var now = Date.now(), seen = {};
+    allKeys().forEach(function (k) { seen[k] = 1; if (st.h[k] !== hash(get.call(ls, k)) && !st.dirty[k]) st.dirty[k] = (st.fresh && !(k in st.h)) || isOld(k) ? 1 : now; });
+    Object.keys(st.h).forEach(function (k) { if (!seen[k] && st.h[k] !== 'x' && !st.dirty[k]) st.dirty[k] = now; });
+  }
+  function soon(ms) { clearTimeout(timer); timer = setTimeout(function () { sync().catch(function () {}); }, ms === undefined ? 3000 : ms); }
+
+  // ---- resets (the same rule as at() in saves.js) ----
+  var MARK = 'tl2-reset:', LIVE = 'tl2-settings';
+  function parse(v) { var o = {}, m = null; try { m = JSON.parse(v || 'null'); } catch (e) { /* none */ } if (m && typeof m === 'object') Object.keys(m).forEach(function (k) { if (isFinite(m[k])) o[k] = +m[k]; }); return o; }
+  function when(marks, name) { var t = 0; Object.keys(marks).forEach(function (p) { if ((p.slice(-1) === '*' ? name.indexOf(p.slice(0, -1)) === 0 : p === name) && marks[p] > t) t = marks[p]; }); return t; }
+  function merge(a, b) { var o = {}; [a, b].forEach(function (m) { Object.keys(m).forEach(function (p) { o[p] = Math.max(o[p] || 0, m[p]); }); }); Object.keys(o).forEach(function (p) { if (p !== '*' && o['*'] >= o[p]) delete o[p]; }); return o; }
+  var str = function (m) { var o = {}; Object.keys(m).sort().forEach(function (p) { o[p] = m[p]; }); return JSON.stringify(o); };
+  function resets() { var out = []; allKeys().forEach(function (k) { if (k.indexOf(MARK) === 0) out.push({ p: 'tl2-' + k.slice(MARK.length) + '-', m: parse(get.call(ls, k)) }); }); return out; }
+  var knows = function (list, k) { var t = 0; for (var i = 0; i < list.length; i++) if (k.indexOf(list[i].p) === 0) t = Math.max(t, when(list[i].m, k.slice(list[i].p.length))); return t; };          // (a game's own mark and its profile's)
+  var saves = function () { return w.TL && w.TL.saves; };
+  var lift = function (f) { return saves() && saves().free ? saves().free(f) : f(); };
+  var stopped = null;          // the game open here, once it has been reset elsewhere: what comes for it now can be put in place
+  var covers = function (id) { return !!saves() && (saves().covers ? saves().covers(id, w.TL.running) : w.TL.running === id); };
+  function hear(k, v) {
+    var id = k.slice(MARK.length), P = 'tl2-' + id + '-', mine = parse(get.call(ls, k)), theirs = parse(v), all = merge(mine, theirs), hit = false;
+    allKeys().forEach(function (q) {
+      if (q.indexOf(P) !== 0) return; var n = q.slice(P.length);
+      if (when(theirs, n) <= when(mine, n)) return;
+      hit = true; lift(function () { remove.call(ls, q); }); st.h[q] = 'x'; delete st.dirty[q]; delete pending[q];
+    });
+    var news = Object.keys(theirs).some(function (p) { return theirs[p] > when(mine, p); });
+    if (str(all) !== str(mine)) set.call(ls, k, str(all));
+    if (str(all) === str(theirs)) { st.h[k] = hash(get.call(ls, k)); delete st.dirty[k]; }          // (else ours knows more: it goes up)
+    var mineNow = !saves() || !saves().concerns || saves().concerns(Object.keys(theirs).filter(function (p) { return theirs[p] > when(mine, p); }));          // (a deleted save file that is not the open one is nothing to stop for)
+    if ((hit || news) && covers(id) && mineNow) { stopped = P; saves().gone(id); }
+  }
+
+  // ---- talking to the server ----
+  function post(path, code, body) {
+    return fetch(API + (path ? '/' + path : ''), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-TL-Sync': code }, body: JSON.stringify(body || {}), cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || ('The sync server answered ' + r.status)); e.info = j; e.status = r.status; throw e; } return j; }); });
+  }
+  var came = {};          // what linking up put on this device (link() says so, for the confirmation)
+  // does this entry wait until the page is opened again? (the running game's own)
+  function waits(k) {
+    if (apply) return false;
+    var r = w.TL && w.TL.running; if (!r || k.indexOf('tl2-' + r + '-') !== 0) return false;
+    return !(w.TL.elsewhere && w.TL.elsewhere(k.slice(5 + r.length)));          // (a save file that is not the open one: app.js)
+  }
+  function putLocal(c) {
+    try { lift(function () { if (c.v === null) remove.call(ls, c.k); else set.call(ls, c.k, c.v); }); }
+    catch (e) { var full = new Error('no room'); full.info = { space: true }; throw full; }          // (it is asked for again next time)
+    if (c.v !== null) came[c.k] = 1;
+    st.h[c.k] = hash(c.v); delete st.dirty[c.k];
+  }
+  // what another device changed; returns the lowest seq left waiting (inside a game), so it is asked for again later
+  function take(list) {
+    var low = 0;
+    list.forEach(function (c) { if (c.k.indexOf(MARK) === 0) hear(c.k, c.v); });          // resets first: what follows may be a new game
+    list.forEach(function (c) {
+      if (skipKey(c.k) || c.k.indexOf(MARK) === 0) return;
+      if (!st.dirty[c.k] && hash(get.call(ls, c.k)) === hash(c.v)) { st.h[c.k] = hash(c.v); delete pending[c.k]; return; }          // already so here
+      if (st.dirty[c.k] && st.dirty[c.k] > c.t) return;                    // ours is newer: it goes up next time
+      if (c.k === LIVE) { putLocal(c); if (w.TL && w.TL.settings) w.TL.settings.refresh(); }
+      else if (!waits(c.k) || (stopped && c.k.indexOf(stopped) === 0)) putLocal(c);
+      else if (st.h[c.k] !== hash(c.v)) { pending[c.k] = c; if (c.seq && (!low || c.seq < low)) low = c.seq; }
+    });
+    if (!apply && Object.keys(pending).length) bar();
+    return low;
+  }
+  function sync() {
+    if (!st) return Promise.resolve(status());
+    if (busy) return busy.then(function () { return sync(); });
+    if (navigator.onLine === false) { st.err = 'offline'; save(st); tell(); return Promise.resolve(status()); }
+    look();
+    var code = st.code;
+    busy = (function loop() {
+      var isMark = function (k) { return k.indexOf(MARK) === 0 ? 0 : 1; }, know = resets();
+      var keys = Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).sort(function (a, b) { return isMark(a) - isMark(b); }).slice(0, 150), size = 0;          // (resets go first)
+      var sent = keys.map(function (k) { var v = get.call(ls, k); return { k: k, v: v, t: st.dirty[k], h: hash(v) }; }).filter(function (c, i) { size += c.v ? c.v.length : 0; return !i || size < 2e6; });          // (about 2 MB at a time)
+      return post('', code, { since: st.seq || 0, changes: sent.map(function (c) { return { k: c.k, v: c.v, t: c.t, d: knows(know, c.k) }; }) }).then(function (r) {
+        if (!st || st.code !== code) return;
+        sent.forEach(function (c) { st.h[c.k] = c.h; if (st.dirty[c.k] === c.t && hash(get.call(ls, c.k)) === c.h) delete st.dirty[c.k]; });
+        var low = take(r.changes || []); st.seq = low ? Math.max(0, Math.min(r.seq, low - 1)) : r.seq;
+        st.fresh = false; st.err = ''; st.at = Date.now(); save(st);
+        if (Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).length && sent.length) return loop();
+      }).catch(function (e) {
+        if (!st) return;
+        if (e.info && e.info.tooBig) { st.skip.push(e.info.tooBig); save(st); return loop(); }
+        st.err = e.info && e.info.space ? 'This device has no room left for more saves.' : e.info && e.info.setup ? 'setup' : e.status ? e.message : 'offline'; save(st);
+      });
+    })().then(function () { busy = null; tell(); return status(); }, function () { busy = null; tell(); return status(); });
+    return busy;
+  }
+
+  // ---- inside a game: newer saves from another device wait for a reload ----
+  var barEl = null;
+  function bar() {
+    if (barEl || !document.body) return;
+    barEl = document.createElement('div');
+    barEl.setAttribute('role', 'status');
+    barEl.style.cssText = 'position:fixed;z-index:2147483000;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:16px;background:rgba(27,19,14,.96);color:#f4ecd6;font:600 15px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45)';
+    barEl.innerHTML = '<span>Newer saves came from your other device.</span><button style="min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#e0772a;color:#1b130e;font:700 15px -apple-system,system-ui,sans-serif">Reload with them</button><button aria-label="Not now" style="min-height:44px;min-width:44px;border:0;border-radius:12px;background:#4a3626;color:#f4ecd6;font:700 16px -apple-system,system-ui,sans-serif">\u2715</button>';
+    var b = barEl.querySelectorAll('button');
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'].forEach(function (t) { barEl.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    b[0].addEventListener('click', function () {
+      Object.keys(pending).forEach(function (k) { putLocal(pending[k]); frozen[k] = 1; });     // the running game cannot write over them as it closes
+      pending = {}; save(st); location.reload();
+    });
+    b[1].addEventListener('click', function () { barEl.remove(); barEl = null; });
+    document.body.appendChild(barEl);
+  }
+
+  // ---- for the library's menu ----
+  function status() {
+    if (!st) return { linked: false };
+    return { linked: true, code: st.code, link: new URL(root + '#sync=' + st.code, location.href).href, at: st.at || 0, err: st.err || '',
+      waiting: Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).length, tooBig: st.skip.slice(), busy: !!busy };
+  }
+  function newCode() { var b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function start(code, linking) {
+    st = { code: code || newCode(), seq: 0, h: {}, dirty: {}, skip: [], fresh: !!linking, at: 0, err: '' };
+    // linking up: what this device has reset by itself is not a reset of the other devices' saves
+    if (linking) allKeys().forEach(function (k) { if (k.indexOf(MARK) === 0) st.h[k] = hash(get.call(ls, k)); });
+    look(); save(st); tell();
+    return sync();
+  }
+  var api = {
+    status: status, sync: sync,
+    onChange: function (f) { listeners.push(f); },
+    start: function () { return start(null, false); },
+    link: function (code) { if (!/^[A-Za-z0-9_-]{22,64}$/.test(code || '')) return Promise.reject(new Error('That is not a sync code.')); came = {}; return start(code, true).then(function (s) { s.came = Object.keys(came); return s; }); },
+    unlink: function () { st = null; save(null); tell(); },
+    forget: function () { var code = st && st.code; if (!code) return Promise.resolve(); return post('forget', code, {}).then(function () { st = null; save(null); tell(); }); },
+    history: function () { return post('history', st.code, {}); },
+    restore: function (k) { return post('restore', st.code, { k: k }).then(function () { return sync(); }); },
+    API: API,
+  };
+  w.TLSync = api; if (w.TL) w.TL.sync = api;
+  if (!st) return;
+  addEventListener('online', function () { soon(500); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') soon(300); else if (st && Object.keys(st.dirty).length) sync().catch(function () {}); });
+  addEventListener('pagehide', function () { look(); save(st); });
+  setInterval(function () { if (document.visibilityState === 'visible') sync().catch(function () {}); }, 120000);
+  soon(800);
+})();
+</script>
+<script data-from="engine/offline/register.js">
+/* TL OFFLINE: registers the library's offline copy (offline/sw.js, published as /sw.js). tools/build.js pastes this
+   into every published page, with __ROOT__ replaced by the way from that page up to the site's top
+   folder ('./', '../../' …) and __LIBRARY__ by true on the library's page. It does nothing in a file opened
+   straight from disk, and never stops a page from working.
+   On a library page it also asks what is saved for offline, for the shelf's menu (offline/menu.js), and while the
+   device is offline it greys out each game that is not saved
+   and says so above the shelf. */
+(function () {
+  try {
+    var nav = navigator, root = "../../", library = false;
+    if (!('serviceWorker' in nav) || !/^(https:|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(location.href)) return;
+    nav.serviceWorker.register(root + 'sw.js', { scope: root, updateViaCache: 'none' }).then(function (reg) {
+      var check = function () { reg.update().catch(function () {}); };
+      addEventListener('online', check);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+      if (library) shelf(reg);
+    }).catch(function () {});
+    if (nav.storage && nav.storage.persist) nav.storage.persist().catch(function () {});
+  } catch (e) { /* offline copy unavailable here: the page works as before */ }
+
+  function shelf(reg) {
+    var top = new URL(root, location.href), st = null;
+    var css = document.createElement('style');
+    css.textContent = '.tl-offline{margin:12px auto 0;max-width:34em;text-align:center;font:600 15px/1.4 -apple-system,system-ui,sans-serif;color:#b9a98a}'
+      + '.tl-unsaved{filter:grayscale(1);opacity:.4}.tl-unsaved-tag{position:absolute;z-index:5;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap;padding:4px 10px;border-radius:10px;background:#1b130e;color:#f4ecd6;font:700 13px -apple-system,system-ui,sans-serif;pointer-events:none}';
+    document.head.appendChild(css);
+    var line = document.createElement('p'); line.className = 'tl-offline';
+    line.hidden = true; line.setAttribute('role', 'status'); line.textContent = 'You\u2019re offline. No games are saved on this device.';
+    document.body.insertBefore(line, document.getElementById('app'));
+    var keyOf = function (href) {
+      var u = new URL(href, location.href); if (u.origin !== top.origin || u.pathname.indexOf(top.pathname) !== 0) return null;
+      var p = decodeURI(u.pathname.slice(top.pathname.length)); return p.replace(/index\.html$/, '');
+    };
+    function paint() {
+      var off = nav.onLine === false, games = st ? st.games : [], byKey = {};
+      games.forEach(function (g) { byKey[g.key] = g; });
+      line.hidden = !(off && st && !games.some(function (g) { return g.saved; }));          // (only when nothing opens: games that are saved just open)
+      var boxes = document.querySelectorAll('a.box');
+      for (var i = 0; i < boxes.length; i++) {
+        var b = boxes[i], key = keyOf(b.getAttribute('href')) || '', g = byKey[key], dim = !!(off && st && g && !g.saved), tag = b.querySelector('.tl-unsaved-tag');
+        b.classList.toggle('tl-unsaved', dim);
+        if (dim && !tag) { tag = document.createElement('span'); tag.className = 'tl-unsaved-tag'; tag.textContent = 'Not saved for offline'; b.appendChild(tag); }
+        if (!dim && tag) tag.remove();
+      }
+    }
+    function ask() {
+      nav.serviceWorker.ready.then(function (r) {
+        var ch = new MessageChannel(), turn = window.TLShelfMenu && window.TLShelfMenu.turn ? window.TLShelfMenu.turn() : 0;
+        ch.port1.onmessage = function (e) { if (e.data && e.data.t === 'tl-offline-status') { st = e.data; if (window.TLShelfMenu && window.TLShelfMenu.offline) window.TLShelfMenu.offline(st, turn); paint(); } };
+        r.active.postMessage({ t: 'tl-offline-status' }, [ch.port2]);
+      }).catch(function () {});
+    }
+    var app = document.getElementById('app');
+    if (app && window.MutationObserver) new MutationObserver(function () { if (!app.querySelector('a.box.tl-unsaved') && nav.onLine === false) paint(); }).observe(app, { childList: true });
+    addEventListener('online', function () { paint(); ask(); }); addEventListener('offline', paint);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') ask(); });
+    nav.serviceWorker.addEventListener('controllerchange', ask);
+    var tries = 0, poll = setInterval(function () { ask(); if (++tries > 40 || (st && st.coreSaved && st.games.every(function (g) { return g.saved === (st.on !== false); }))) clearInterval(poll); }, 3000);
+    paint(); ask();
+  }
+})();
+</script>
+</body>
+</html>
