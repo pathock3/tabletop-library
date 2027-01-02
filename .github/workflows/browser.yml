@@ -5,9 +5,9 @@ on:
 permissions:
   contents: read
 jobs:
-  games:
+  window:
     runs-on: macos-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,19 +16,26 @@ jobs:
       - run: npx playwright install webkit
       - run: node tools/build.js _site
       - run: node tools/browser-check.js _site shots
-      - name: simulator
-        if: always()
-        continue-on-error: true
-        timeout-minutes: 9
-        run: |
+      - if: always()
+        run: for f in shots/*.jpg; do echo "PIC $(basename $f) $(base64 -i $f | tr -d '\n')"; done
+  simulator:
+    strategy:
+      fail-fast: false
+      matrix: { kind: ['iPad (A16)', 'iPhone 16e'] }
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/build.js _site
+      - run: |
+          mkdir -p shots
           node tools/browser-check.js _site shots serve &
-          xcrun simctl list devices available | grep -E "iPad|iPhone" | head -20
-          for k in iPad iPhone; do
-            id=$(xcrun simctl list devices available | grep -E "^ +$k" | head -1 | grep -oE "[0-9A-F-]{36}")
-            xcrun simctl boot $id; xcrun simctl bootstatus $id -b
-            xcrun simctl openurl $id http://localhost:8123/; sleep 35
-            xcrun simctl io $id screenshot --type=png shots/sim-$k.png
-            sips -Z 1700 -s format jpeg -s formatOptions 72 shots/sim-$k.png --out shots/sim-$k.jpg; rm shots/sim-$k.png
-          done
+          id=$(xcrun simctl list devices available | grep -F "${{ matrix.kind }}" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $id; xcrun simctl bootstatus $id -b || true
+          for i in 1 2 3 4 5 6 7 8; do xcrun simctl openurl $id http://localhost:8123/ && break; sleep 15; done
+          n=$(echo "${{ matrix.kind }}" | cut -c1-6)
+          for t in 1 2 3; do sleep 40; xcrun simctl io $id screenshot --type=png shots/s.png && sips -Z 1900 -s format jpeg -s formatOptions 75 shots/s.png --out shots/sim-$n-$t.jpg; done; rm -f shots/s.png
       - if: always()
         run: for f in shots/*.jpg; do echo "PIC $(basename $f) $(base64 -i $f | tr -d '\n')"; done
