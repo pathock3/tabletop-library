@@ -248,7 +248,7 @@ const TornTreasureTable = (() => {
   const event = (t, g) => { const b = g.v.lastBank; return t.v.waiting ? (g.banked && b ? `${name(t, b.player)} dug up treasure: +${b.base}` : '') : t.v.note; };
   function turnCard(t, g) {
     const i = g.cur, n = name(t, i), you = n === 'You';
-    return t.button('', { look: 'turncard', key: 'card', style: { '--c': COLORS[i] }, do: 'ready', kids: [t.text(g.no === 0 ? `${n} ${you ? 'go' : 'goes'} first` : you ? 'Your turn' : `${n}'s turn`, 'tc-who'), t.v.note ? t.text(t.v.note, 'tc-last') : null, t.text(isBot(t, i) ? 'Tap to watch' : 'Tap to start your turn', 'tc-tap')],
+    return t.button('', { look: 'turncard', key: 'card', style: { '--c': COLORS[i] }, do: 'ready', kids: [t.text(g.no === 0 ? `${n} ${you ? 'go' : 'goes'} first` : you ? 'Your turn' : `${n}'s turn`, 'tc-who'), t.v.note ? t.text(t.v.note, 'tc-last') : null, t.text(isBot(t, i) ? 'Tap to watch' : 'Tap to start your turn', 'tc-tap t-btn t-main')],
       also(t) { t.v.card = false; t.v.note = ''; if (!campaign(g.v)) for (const [tid, e] of recalled(t, g, g.cur)) if (e.gem) { askGem(t, tid); break; } hold(t); } });          // (someone showed a gem: offer to say how gems work)
   }
   function screen(t) {
@@ -261,7 +261,7 @@ const TornTreasureTable = (() => {
           mayEnd(g) && mine(t, g) && !carded(t) && !t.filming && !t.v.tip ? t.button('End turn', { look: g.phase === 'gemThird' ? 'end' : 'end go', run: endTurn }) : null,
           W !== null && !t.v.tip && !g.over ? t.button(D.coach.gem.ask, { look: main && cell.y > main.y + main.h * .05 ? 'whatbtn top' : 'whatbtn', run: t => { t.v.what = null; remind(t, { id: 'gem', picture: true }); } }) : null,          // (it never lies over the tile it is about)
           carded(t) && !g.over ? turnCard(t, g) : null,
-          g.over ? null : [t.menuButton(), t.button('Tiles', { look: 'q tiles-btn', label: 'Every tile in this game', open: 'tiles' })]], { look: 'main', key: 'main' }),
+          g.over ? null : [t.menuButton(), t.button('Tiles', { look: 'tiles-btn', label: 'Every tile in this game', open: 'tiles' })]], { look: 'main', key: 'main' }),
       ], 'game'),
       done && !t.filming && !t.v.seen ? t.button('See the results', { look: 'resultsbtn', run: results }) : null, done && t.v.seen ? over(t, g) : null,
     ]);
@@ -282,7 +282,7 @@ const TornTreasureTable = (() => {
       o && o.top ? t.text(o.top, 'sub top3') : null,
       t.grid(order(t, g).map(n => r.ranking.find(x => x.idx === n)).filter(Boolean).map(x => { const p = g.players[x.idx], win = W.includes(x.idx);
         return t.col([t.row([t.box(null, 'dot'), (win ? '🏆 ' : '') + name(t, x.idx)], 'pn'), t.text(String(x.score), 'total'), t.text('Dug', 'rowlab'), t.row(p.banked.length ? p.banked.map(b => small(t, b)) : none, 'tiles'), t.text('Found, not dug', 'rowlab'), t.row(p.sets.length ? p.sets.slice().sort((a, b) => b.value - a.value).map(s => small(t, s, true)) : none, 'tiles')], { look: win ? 'place win' : 'place', style: { '--c': COLORS[x.idx] } }); }), 'results'),
-      t.col([next ? t.button('Next: ' + Cap(lvName(i + 1)), { look: 'big', go: { players: against(i + 1), level: LV[i + 1].id } }) : null, t.button(o ? `Play ${lvName(i)} again` : 'Play again', { look: next ? 'big alt' : 'big', do: 'again' }), t.button('Main menu', { look: 'big alt', do: 'home' })], 'over-buttons'),
+      t.col([next ? t.button('Next: ' + Cap(lvName(i + 1)), { look: 'big', size: 'main', go: { players: against(i + 1), level: LV[i + 1].id } }) : null, t.button(o ? `Play ${lvName(i)} again` : 'Play again', { look: next ? 'big alt' : 'big', size: next ? 'std' : 'main', do: 'again' }), t.button('Main menu', { look: 'big alt', do: 'home' })], 'over-buttons'),
     ], 'sheet over-sheet'), { look: 'page over', key: 'over' });
   }
 
@@ -299,7 +299,7 @@ const TornTreasureTable = (() => {
     const list = tokensOf(t.view).slice().sort((a, b) => (a.gem ? 1 : 0) - (b.gem ? 1 : 0) || a.value - b.value);
     return whole('help fossils', [t.text('Tiles in this game', 'h1'), 
       list.map(x => t.row([t.text(x.gem ? '💎' : String(x.value), 'mini'), t.text('× ' + x.count, 'n')], 'frow')), t.text(`${list.reduce((n, x) => n + x.count, 0)} tiles in all`, 'total'),
-      t.button('Close', from ? { look: 'big shutter', open: from } : { look: 'big shutter', close: true })]);
+      t.button('Close', from ? { look: 'big shutter', mid: true, open: from } : { look: 'big shutter', mid: true, close: true })]);
   }
   function print(t) {
     const list = tokensOf(t.view), gem = gemValue(t.view);
@@ -322,7 +322,7 @@ const TornTreasureTable = (() => {
     return whole('help', [t.text('How to play', 'h1'),
       t.grid([card(0, '1 · Peek', 'Tap a tile. Only you see it.'), card(1, '2 · Flip', 'Tap another. Everyone sees it.'), card(2, '3 · Match', 'Same number? The two halves make a map. If not, they flip back — remember them!'), card(3, 'Or dig', 'A map scores nothing until it is dug. Instead of peeking, tap one of your maps to score its number.')], 'how'),
       gem ? t.text(`**💎 Gem maps** are torn in three pieces: match all three. Worth ${gem}.`, 'hline') : null, t.text('**🏆 Most points wins** once every tile is matched. Maps you never dig score nothing.', 'hline'),
-      t.front ? null : t.button('How many tiles of each number?', { look: 'ghost', open: 'tiles', arg: 'help' }), t.fold('The fine print', t.page(print(t)), { look: 'fine' }), t.button('Close', { look: 'big', close: true })]); };
+      t.front ? null : t.button('How many tiles of each number?', { look: 'ghost', mid: true, open: 'tiles', arg: 'help' }), t.fold('The fine print', t.page(print(t)), { look: 'fine' }), t.button('Close', { look: 'big', mid: true, close: true })]); };
 
   // ---------------- the main menu, with the Campaign to its right, Pass & Play to its left and "a game in progress" below ----------------
   const against = i => [{ kind: 'human', name: 'You' }, { kind: 'bot', level: LV[i].level, name: Cap(lvName(i)) }];
@@ -336,8 +336,8 @@ const TornTreasureTable = (() => {
   function front(t) {
     const L = levels(t), beaten = L.filter(l => l.state === 'beaten').length, kept = t.saved && t.savedGame(), at = page => ({ set: { mode: page, page: kept ? 'resume' : page } });
     const home = () => t.box([t.library('libback'), t.grid([t.box(t.art('hero'), 'hero-art'), t.col([t.text('Torn\nTreasure', 'logo'), t.text('Peek. Flip. Match. Dig.', 'sub'), t.art('trail'),
-      t.button('**Campaign**', Object.assign({ look: 'mode primary row', kids: t.row(L.map(l => t.box(null, l.state === 'beaten' ? 'pip on' : 'pip')), { look: 'pips', label: `${beaten} of ${LV.length} opponents beaten` }) }, at('campaign'))), t.button('**Pass & Play**', Object.assign({ look: 'mode' }, at('pass'))),
-      t.row([t.button('How to play', { look: 'ghost', open: 'help' }), t.button('Settings', { look: 'ghost', do: 'settings' }), t.achievements('ghost')], 'ghostrow')], 'hero-menu')], 'sheet hero'), t.credits()], 'page home');
+      t.stack([t.button('**Campaign**', Object.assign({ look: 'mode primary t-camp', kids: t.row(L.map(l => t.box(null, l.state === 'beaten' ? 'pip on' : 'pip')), { look: 'pips', label: `${beaten} of ${LV.length} opponents beaten` }) }, at('campaign'))), t.button('**Pass & Play**', Object.assign({ look: 'mode' }, at('pass'))),
+        [t.button('How to play', { look: 'ghost', open: 'help' }), t.button('Settings', { look: 'ghost', do: 'settings' })], t.achievements('ghost')])], 'hero-menu')], 'sheet hero'), t.credits()], 'page home');
     const resume = () => { const s = kept.state, camp = campaign(s), other = camp !== (t.v.mode === 'campaign') ? (camp ? 'Campaign ' : 'Pass & Play ') : '', names = kept.players.map((p, i) => p.name || 'Player ' + (i + 1));
       return [back(t), t.text(t.v.mode === 'campaign' ? 'Campaign' : 'Pass & Play', 'h1'), t.text(`You have a ${other}game in progress.`, 'sub'), t.button('Continue this game', { note: camp ? `${Cap(lvName(s.campaign))} · you ${s.players[0].points}, ${lvName(s.campaign)} ${s.players[1].points}` : `${s.players.map((p, i) => `${names[i]} ${p.points}`).join(' · ')} · ${s.cells.length} tiles`, look: 'mode resume', do: 'continue' }),
         t.button('Start a new game', { note: 'It replaces the game in progress.', look: 'mode', set: { page: t.v.mode } })]; };
@@ -362,6 +362,7 @@ const TornTreasureTable = (() => {
   return {
     who: { here: true, online: true },
     versus: { now: true, start: dealt },          // (Play online: a friend takes a seat, in the game as it is set up)
+    buttons: { main: ['primary', 'resume', 'end', 'resultsbtn'], pieces: { turncard: 'whose turn it is, over the whole board', setbtn: 'a map on the table', lvl: 'a level of the Campaign, with its board and its best games', 'tiles-btn': 'beside the menu button, and exactly as it' } },
     css: TornTreasureTheme, defs: DEFS, art, screen, front, sheets: { menu, tip, tiles, help }, rivals: { art: portrait, clear: ['chip', 'legend', 'q', 'end'], look: 'who', shade: 'backdrop' }, tips: false, autoMoves: false, hints: 'look-',
     line: t => { const g = read(t.view); return [event(t, g), hint(t, g)]; },          // (the words above the board, for the tests)
     back: '#9a5f18',

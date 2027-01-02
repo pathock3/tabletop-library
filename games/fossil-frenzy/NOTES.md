@@ -113,3 +113,7 @@ How often in one game against Rosa (Skilled), for a good player (memory 8 of 10,
 | Hot trail (extra) | find a map on three of your turns in a row; a turn spent digging breaks it | 1 in 13 | 1 in 100 |
 
 The three wins ask for Skilled or harder. In `achievements.js`; how: `spec/achievements.md`.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: the gold one of each page, and "Tap to start your turn". Tiles looks exactly like the menu button beside it. On a phone held sideways the choices of the setup page no longer lie on each other.

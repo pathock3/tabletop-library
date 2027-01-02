@@ -57,3 +57,7 @@ Measured on January 1, 2027, four computer players: turn order looks fair, and a
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is the People answer on the New game page: a friend takes a rival's place.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: the yellow one. End turn, Next race and To the start line! stand in the middle, no longer across the whole screen.

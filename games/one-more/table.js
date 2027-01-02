@@ -164,7 +164,7 @@ const OneMoreTable = (() => {
       t.still() || lost(t, win) ? null : t.box(Array.from({ length: 26 }, (_, k) => t.box(null, { look: 'bit', style: { left: (chance(k, 1) * 100).toFixed(1) + '%', '--d': (chance(k, 2) * 2.5).toFixed(2) + 's', '--t': (3 + chance(k, 3) * 2.5).toFixed(2) + 's', '--rot': Math.round(180 + chance(k, 4) * 540) + 'deg', '--c': colourOf(win[k % win.length]) } })), 'confetti'),
       t.box([t.cheered ? null : t.text(on && on.title ? on.title : head, 'h1'), t.text(why, t.cheered ? 'why alone' : 'why'),          // (the party has said who won)
         t.grid(r.ranking.map(x => { const w = win.includes(x.seat); return t.col([t.face(x.seat, 'there'), t.text(w ? '👑' : '', 'crown'), t.text(nm(x.seat), 'pn'), t.text(String(x.score), 'ps'), t.text(w ? (r.tie ? 'tied' : 'winner') : ['', '1st', '2nd', '3rd'][x.place] || x.place + 'th', 'pl')], { look: w ? 'place win' : 'place', style: { '--c': colourOf(x.seat) } }); }), 'places'),
-        high && t.text(high, 'high'), t.text(`${you(first) ? 'You go' : nm(first) + ' goes'} first next time.`, 'next'), on ? on.buttons : [t.button('Play again', { look: 'bigbtn', do: 'again' }), t.button('Main menu', { look: 'bigbtn alt', do: 'home' })]], 'panel over'),
+        high && t.text(high, 'high'), t.text(`${you(first) ? 'You go' : nm(first) + ' goes'} first next time.`, 'next'), on ? on.buttons : [t.button('Play again', { look: 'bigbtn', size: 'main', do: 'again' }), t.button('Main menu', { look: 'bigbtn alt', do: 'home' })]], 'panel over'),
     ], { look: 'scrim', key: 'end' });
   }
 
@@ -179,10 +179,9 @@ const OneMoreTable = (() => {
       t.library('libback'),
       t.col([
         t.box([fan(0, -17, -62, 0), fan(1, -3, -4, -1.2), fan(D.deck.gems, 13, 56, -2.4)], 'fan'), t.box([t.text('One More', 'w'), t.text('…', 'dots')], 'logo'), t.text(`Push your luck to be the first to collect ${D.rules.race.target} gems!`, 'tag'),
-        t.openers({ look: 'mode', gold: 'primary', note: 'A friend, any level, online' }),
-        t.row([t.button('How to play', { look: 'mode', open: 'help' }), t.button('Settings', { look: 'mode', do: 'settings' }), t.achievements('mode')], 'modes2'),
+        t.stack(t.openers({ look: 'mode', gold: 'primary', note: 'A friend, any level, online' }).concat([[t.button('How to play', { look: 'mode', open: 'help' }), t.button('Settings', { look: 'mode', do: 'settings' })]], t.achievements('mode'))),
       ], 'hero'), t.credits(),
-    ], { look: 'page home', whole: true, grow: 1.3 });
+    ], { look: 'page home', whole: true, grow: t.W < 480 ? 1.08 : 1.3 });
     // a game of your own: who you play, and everything about the computer together (Patrick, January 1, 2027: the five levels stood in two rows, and "AI should be all grouped together")
     const mine = Object.assign({ level: 'casual', style: 'random' }, t.keep('choices', {})), put = x => ({ run: () => t.save('choices', Object.assign({}, mine, x)) });
     const choose = () => t.box(t.box([t.head('Custom game', 'mode'), t.setUp({
@@ -206,7 +205,12 @@ const OneMoreTable = (() => {
   return {
     who: { bot: true, people: 'A person', here: true, online: true, was: t => ((t.keep('choices', {}) || {}).who === 'two' ? 'here' : 'bot') },
     versus: { names: true, start: (t, names) => ({ players: names.map((n, i) => ({ kind: 'human', name: n || 'Player ' + (i + 1) })) }) },
+<<<<<<< HEAD
     css: OneMoreTheme, pictures: { back: CARD_BACK }, art, pieces, screen, front, sheets: { help, tip: (t, q) => ({ shade: 'scrim', look: 'panel tip', kids: [t.text(q.title, 'h1'), t.text(q.text, 'para'), t.button('Got it', { look: 'bigbtn', close: true })] }) }, rivals: { art: picture, moods: true, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
+=======
+    buttons: { main: ['primary', 'bankbtn'] },
+    css: OneMoreTheme, pictures: { back: CARD_BACK }, art, pieces, screen, front, sheets: { help }, rivals: { art: picture, moods: true, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
+>>>>>>> origin/main
     rush: { mine: 'skip', theirs: 'faster' },          // a tap in a rival's turn makes it go faster and leaves nothing out (Patrick, January 1, 2027: "tapping could speed up the animation for the other player's turn, but it doesn't skip it")
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
     sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--mini': d.mini.toFixed(3), '--odds': d.odds + 'px', '--on': d.on + 'px', '--sc': d.sc + 'px', '--bar': d.bar + 'px' }; },

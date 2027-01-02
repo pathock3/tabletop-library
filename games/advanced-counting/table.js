@@ -27,7 +27,7 @@ const AdvancedCountingTable = (() => {
       t.library('libback'),
       t.box([t.title(D.title), t.text(T.tagline, 'tag')], 'head'),
       t.box(t.grid([3, 1, 4, 2].map((n, i) => card(t, n, true, { style: { '--i': i } })), 'fan'), { look: 'hero', fit: fits(2, 2, { max: 150, pad: [30, 48] }) }),
-      t.box([btn(T.play, first ? { go: level(0, false) } : { set: { screen: 'levels' } }), btn(T.highScores, { set: { screen: 'scores' } }), btn(T.howToPlay, { open: 'rules' }), btn(T.settings, { do: 'settings' }), t.achievements('btn')], 'buttons'),
+      t.stack([btn(T.play, Object.assign({ size: 'main' }, first ? { go: level(0, false) } : { set: { screen: 'levels' } })), [btn(T.highScores, { set: { screen: 'scores' } }), btn(T.howToPlay, { open: 'rules' })], [btn(T.settings, { do: 'settings' }), t.achievements('btn', { loose: true })]], 'buttons'),
       t.credits(),
     ], { look: t.lib ? 'menu haslib' : 'menu', key: 'menu' });
   }
@@ -102,6 +102,7 @@ const AdvancedCountingTable = (() => {
   }
 
   return {
+    buttons: { main: ['flip', 'ok'], pieces: { lv: 'a level, with its stars and its time', line: 'a line of the high scores' } },
     css: typeof AdvancedCountingTheme === 'string' ? AdvancedCountingTheme : '',
     pieces: { card: (p, t) => card(t, p.n, p.up, { look: p.look, label: p.up ? `Card ${p.n}` : 'A card, face down', deals: p.deals, style: { '--d': (t.v.delays[p.index] || 0) + 'ms' }, quick: true }) },
     zones: (v, t) => { const r = v.r, w = wave(r, 0), counted = r.phase === 'recall' || r.phase === 'done';

@@ -131,3 +131,7 @@ Gold is the campaign: one for each of the five wizards. Each is a game of its ow
 | Until Final 5 (extra) | stop with 11 flames or more in the Survivor Dice Game | 1 in 17 when you go for it |
 
 In `achievements.js` (its `watch` remembers the lowest number you aimed at); how: `spec/achievements.md`.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: the gold one. The ten numbers of Where's the Lie? share two rows, as wide as the screen gives them. The games on the menu, the numbers on the wall and the squares of the sea are pieces.

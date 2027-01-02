@@ -130,3 +130,7 @@ The signature moves count against any computer, won or lost; a faction that join
 ## A tap skips animations
 
 - **A tap speeds up your rival's turn** (Patrick, January 1, 2027, of every game: `spec/taps.md`), wherever it is; on a unit of yours it shows that unit as well.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: Resolve!, Campaign, Play. Small, in `tool`: the rows between the map and your hand, because a taller row makes the map smaller; in `mini`: Cards, beside a faction's name in the Campaign.

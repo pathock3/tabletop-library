@@ -15,9 +15,7 @@ const AdvancedCountingTheme = String.raw`
 .t-screen { position: absolute; inset: 0; display: flex; flex-direction: column; animation: fadein .35s ease-out;
   padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
 @keyframes fadein { 0% { opacity: 0; } 100% { opacity: 1; } }
-.btn { height: 58px; width: 100%; border-radius: 16px; font-size: 20px; font-weight: 700; letter-spacing: .3px; color: var(--cream); display: flex; align-items: center; justify-content: center; gap: 8px;
-  background: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.02)), rgba(4,36,24,.62); border: 1.5px solid rgba(232,196,106,.55);
-  box-shadow: 0 5px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14); transition: transform .08s, filter .1s; }
+.btn { font-weight: 700; letter-spacing: .3px; color: var(--cream); gap: 8px; background: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.02)), rgba(4,36,24,.62); border: 1.5px solid rgba(232,196,106,.55); box-shadow: 0 5px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14); transition: transform .08s, filter .1s; }
 .btn:active { transform: scale(.985); filter: brightness(1.25); }
 .gold { background: linear-gradient(180deg, #f8e3a0 0%, #e6bd5a 52%, #c4922f 100%); color: #173a27; border: 0; text-shadow: 0 1px 0 rgba(255,255,255,.4);
   box-shadow: 0 6px 0 #86601a, 0 14px 26px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.55); }
@@ -31,7 +29,6 @@ const AdvancedCountingTheme = String.raw`
 .head .t-title { margin: 0; font-family: var(--serif); font-weight: 800; font-size: clamp(30px, min(9.2vw, 9vh), 76px); line-height: 1.22; padding-bottom: .06em;      /* tall enough that the tail of the g is not clipped by the gradient text */ letter-spacing: .5px; white-space: nowrap;
   background: linear-gradient(180deg, #fff1c2 8%, #f1cd7a 50%, #c9983c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
 .tag { margin: 0; font-family: var(--serif); font-style: italic; font-size: clamp(16px, 2.6vh, 22px); color: var(--dim); }
-.buttons { flex: none; display: grid; gap: 12px; width: min(100%, 420px); align-self: center; }          /* (not stretched across a whole iPad) */
 .hero { flex: 1 1 0; min-height: 0; padding: 14px 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .fan { display: grid; grid-template-columns: repeat(2, var(--w)); gap: var(--g); }
 .fan .t-card { transform: rotate(calc((var(--i) - 1.5) * 3deg)); }
@@ -39,7 +36,7 @@ const AdvancedCountingTheme = String.raw`
 @keyframes herospin { 0%, 34% { transform: rotateY(0deg); } 42%, 60% { transform: rotateY(180deg); } 68%, 100% { transform: rotateY(360deg); } }
 .credit { margin: 1em 0; font-size: 12px; letter-spacing: .6px; color: var(--dim); opacity: .75; padding-bottom: 2px; }
 @media (max-width: 340px) { .hero { visibility: hidden; } }
-@media (max-height: 560px) { .hero { display: none; } .buttons { grid-template-columns: 1fr 1fr; width: min(100%, 560px); margin: auto 0; } }
+@media (max-height: 560px) { .hero { display: none; } }
 
 /* ---------- cards ---------- */
 .t-card { position: relative; width: var(--w); height: var(--h); touch-action: manipulation; }
@@ -73,19 +70,19 @@ const AdvancedCountingTheme = String.raw`
 .t-shade.drop { display: block; background: none; }
 .gmenu { display: block; position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + var(--menu) + 6px); left: max(10px, env(safe-area-inset-left)); min-width: 190px; background: linear-gradient(180deg, #0d3d28, #082a1b); border: 1.5px solid rgba(232,196,106,.55); border-radius: 14px; padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.6); animation: dropdown .16s ease-out; }
 @keyframes dropdown { 0% { opacity: 0; transform: translateY(-8px); } 100% { opacity: 1; transform: none; } }
-.gmenu .t-button { display: block; width: 100%; min-height: 48px; padding: 0 14px; border-radius: 10px; font-size: 18px; font-weight: 600; text-align: left; color: var(--cream); }
+.gmenu .t-button { font-weight: 600; color: var(--cream); }
 .gmenu .t-button:active { background: rgba(255,255,255,.12); }
 .boardwrap { position: relative; min-height: 0; min-width: 0; }
 .board { grid-template-columns: repeat(var(--cols), var(--w)); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: var(--g); justify-content: center; align-content: center; }
 .dock { display: flex; justify-content: center; align-items: center; padding-top: 8px; min-height: 12px; }
-.flip { width: min(72%, 440px); height: 72px; border-radius: 22px; font-family: var(--serif); font-size: 32px; font-weight: 800; letter-spacing: 2px; }
+.flip { font-family: var(--serif); font-weight: 800; letter-spacing: 2px; }
 .flip.none { visibility: hidden; }
-@media (max-width: 430px) { .flip { height: 64px; } .t-screen.play { padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); } .gmenu { left: max(6px, env(safe-area-inset-left)); } }
+@media (max-width: 430px) {  .t-screen.play { padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); } .gmenu { left: max(6px, env(safe-area-inset-left)); } }
 @media (min-aspect-ratio: 11/10) {
   .t-screen.play { grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) clamp(190px, 24vw, 280px); }
   .top { grid-column: 1 / -1; }
   .dock { padding: 0 0 0 10px; }
-  .flip { width: 100%; height: 120px; }
+  
 }
 
 /* ---------- overlays: results, rules ---------- */
@@ -101,7 +98,7 @@ const AdvancedCountingTheme = String.raw`
 .record { display: inline-block; padding: 5px 9px; border-radius: 99px; font-size: clamp(9px, 2.5vw, 12px); font-weight: 800; letter-spacing: .7px; color: #3a2a05; background: linear-gradient(180deg, #fff0b8, #e9b947); animation: glow 1.8s ease-in-out infinite; white-space: nowrap; }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 6px rgba(255,214,102,.45), 0 0 14px rgba(255,214,102,.25); } 50% { box-shadow: 0 0 14px rgba(255,226,130,.95), 0 0 30px rgba(255,214,102,.6); } }
 .next { display: grid; grid-template-columns: 2fr 3fr; gap: 14px; width: min(100%, 460px); margin: 18px auto 0; }
-.ok { height: 72px; padding: 0 6px; border-radius: 22px; font-family: var(--serif); font-size: clamp(22px, 5.6vw, 30px); font-weight: 800; letter-spacing: 1px; white-space: nowrap; }
+.ok { font-family: var(--serif); font-weight: 800; letter-spacing: 1px; }
 .t-shade.over { display: flex; align-items: center; justify-content: center; }
 .t-sheet.rules { max-height: 100%; width: min(100%, 640px); display: flex; flex-direction: column; padding: 20px 18px 16px; text-align: left; }
 .rules .t-title { margin: 0 0 10px; font-family: var(--serif); font-size: 28px; color: var(--gold); text-align: center; }
@@ -122,7 +119,7 @@ const AdvancedCountingTheme = String.raw`
 .t-fold[open] summary::before { content: "\25BE  "; }
 .rules ol { margin: 4px 0 0; padding-left: 22px; font-size: 13px; line-height: 1.45; color: #cfe2d4; }
 .rules ol li { margin: 0 0 6px; }
-.rules .done { margin: 12px auto 0; flex: none; width: min(60%, 260px); height: 54px; font-size: 20px; }
+.rules .done { margin: 12px auto 0; flex: none; }
 
 /* ---------- choose a level ---------- */
 .t-scroll.lvs { flex: 1 1 0; min-height: 0; display: flex; }
@@ -138,7 +135,7 @@ const AdvancedCountingTheme = String.raw`
 
 /* ---------- high scores ---------- */
 .shead { flex: none; display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; height: 52px; }
-.back-btn { width: 48px; height: 48px; border-radius: 24px; font-size: 34px; line-height: 1; color: var(--cream); background: rgba(4,36,24,.5); border: 1.5px solid rgba(232,196,106,.35); display: grid; place-items: center; padding-bottom: 4px; }
+.back-btn { color: var(--cream); background: rgba(4,36,24,.5); border: 1.5px solid rgba(232,196,106,.35); place-items: center; }
 .shead .t-title { margin: 0; text-align: center; font-family: var(--serif); font-size: 28px; color: var(--gold); }
 .sub { text-align: center; color: var(--dim); font-size: 15px; margin: 2px 0 8px; display: flex; justify-content: center; gap: 14px; }
 .sub .hi { color: var(--gold); font-weight: 700; }
@@ -156,10 +153,9 @@ const AdvancedCountingTheme = String.raw`
 /* the list is one readable column, never stretched across a wide screen, with its column headings always shown */
 .scores .shead, .scores .sub, .scores .colh, .scores .rows { width: min(100%, 560px); margin-left: auto; margin-right: auto; }
 
-/* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
-.back-btn { width: 56px; min-width: 56px; height: 56px; border-radius: 28px; }
-@media (min-width: 600px) { .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(660px, 92%); max-width: none; } .buttons .btn { width: auto; max-width: none; min-height: 84px; margin: 0; font-size: 23px; } }
+
+@media (min-width: 600px) { .buttons .btn { margin: 0; } }
 .gmenu { min-width: 290px; } .t-sheet.gmenu { max-height: calc(100% - max(8px, env(safe-area-inset-top)) - var(--menu) - 14px); }
 @media (max-height: 520px) { .gmenu { min-width: 440px; } }          /* (a phone on its side: two columns, or the last row falls off the bottom) */
- .gmenu .t-menu { gap: 4px; } .gmenu .t-menu > .t-button { min-height: 58px; font-size: 19px; justify-content: flex-start; text-align: left; }
+ .gmenu .t-menu { gap: 4px; } 
 `;

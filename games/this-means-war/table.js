@@ -106,7 +106,7 @@ const ThisMeansWarTable = (() => {
     const idle = turn && v.units.some(u => u.owner === me && !u.acted && E.reachable(v, u).length), left = [idle ? 'units that can move' : '', v.hand.length ? 'cards in your hand (they stay there)' : ''].filter(Boolean);
     // what the other side's abilities just did (theirs is over before you can see it)
     const did = (s.did || []).filter(d => d.p !== me && d.turn >= s.turns - 1 && v.step !== 'over').slice(-3);
-    const phase = v.step === 'battle' ? 2 : 1, fallen = p => t.button(`Fallen ${v.fallen[p].length}`, { look: 'fallenbtn', style: { borderColor: col(p) }, open: 'fallen', arg: p });
+    const phase = v.step === 'battle' ? 2 : 1, fallen = p => t.button(`Fallen ${v.fallen[p].length}`, { look: 'fallenbtn tool', style: { borderColor: col(p) }, open: 'fallen', arg: p });
     return t.screen([
       t.bar([t.menuButton(), foe(t, x)], 'topbar'),
       t.box([
@@ -116,10 +116,10 @@ const ThisMeansWarTable = (() => {
           t.row([t.text(`${nm(v.cur)}'s turn · ${E.FAC[fac[v.cur]].name}`, { look: 'who', style: { background: col(v.cur) } }), t.text('1 · Deploy & Move', cls('ph', phase === 1 && 'on')), t.text('2 · Resolve', cls('ph', phase === 2 && 'on'))], 'phases'),
           t.text(status, 'status'), did.length ? t.box(did.map(d => t.text(`✨ **${short(d.who)}** · ${d.ab}${d.text ? ': ' + d.text : ''}`)), { look: 'did', style: { color: col(v.opp) } }) : null,
           ask && ask.cancel ? big(t, '✕', act({ type: 'cancel' }), 'ghost') : flee ? big(t, 'Cancel: stay and play the card', { set: { retreating: false } }) : clash ? big(t, 'Start battle', { set: { announced: battleKey(s) } }, 'go') : low,
-          turn && !clash && !ask && ready.length ? t.row(ready.map(p => t.button(`✨ ${p.name}`, Object.assign({ look: 'chip pw', key: 'use-' + p.ability + p.card }, act({ type: 'power', ability: p.ability, card: p.card })))), 'tools') : null,
-          turn && !clash && !ask ? big(t, 'Resolve!', Object.assign({ key: 'resolve' }, left.length ? { confirm: 'You still have ' + left.join(' and ') + '. Tap again to Resolve' } : null, act({ type: 'endMove' })), 'go') : null,
-          turn && !clash && !ask ? t.row([v.powers.length ? t.button(`✨ Powers ${v.powers.length}`, { look: 'chip pw', open: 'powers' }) : null, v.hand.length > 1 ? t.button(picked.length === v.hand.length ? 'None' : 'All cards', { look: 'chip', set: { sel: picked.length === v.hand.length ? null : { cards: v.hand.map(c => c.id) } } }) : null], 'tools') : null,
-          v.step !== 'battle' && v.step !== 'over' ? t.row([t.button('Your units', { look: 'chip', open: 'units' }), t.button('Your cards', { look: 'chip', open: 'faction', arg: { id: fac[me], other: fac[1 - me] } })], 'tools') : null,
+          turn && !clash && !ask && ready.length ? t.row(ready.map(p => t.button(`✨ ${p.name}`, Object.assign({ look: 'chip pw tool', key: 'use-' + p.ability + p.card }, act({ type: 'power', ability: p.ability, card: p.card })))), 'tools') : null,
+          turn && !clash && !ask ? big(t, 'Resolve!', Object.assign({ key: 'resolve' }, left.length ? { confirm: 'You still have ' + left.join(' and ') + '. Tap again to Resolve' } : null, act({ type: 'endMove' })), 'go', { mid: true }) : null,
+          turn && !clash && !ask ? t.row([v.powers.length ? t.button(`✨ Powers ${v.powers.length}`, { look: 'chip pw tool', open: 'powers' }) : null, v.hand.length > 1 ? t.button(picked.length === v.hand.length ? 'None' : 'All cards', { look: 'chip tool', set: { sel: picked.length === v.hand.length ? null : { cards: v.hand.map(c => c.id) } } }) : null], 'tools') : null,
+          v.step !== 'battle' && v.step !== 'over' ? t.row([t.button('Your units', { look: 'chip tool', open: 'units' }), t.button('Your cards', { look: 'chip tool', open: 'faction', arg: { id: fac[me], other: fac[1 - me] } })], 'tools') : null,
           t.row([t.text(`You: deck ${v.deck[me]} · hand ${v.hand.length}`), fallen(me), t.text(`${nm(v.opp)}: deck ${v.deck[v.opp]} · hand ${v.oppHand}`), fallen(v.opp)], 'deckline')], 'side')], 'main'),
       v.step === 'battle' && !clash && !ask ? battle(t, x) : null, v.step === 'discard' && mine && !v.prompt ? discard(t, x) : null, clash && !flee ? null : question(t, x),          // (Mewtwo's question waits until the battle is on the screen)
      
@@ -194,7 +194,7 @@ const ThisMeansWarTable = (() => {
       if (mine) panel = [t.col(b.abil.map(a => { const c = a.card && hand.find(y => y.id === a.card); return t.row([c ? card(t, c, fac, { look: 'small' }) : null, t.col([t.text(a.name, 'n'), t.text(a.short, 'p')].concat(a.units ? a.units.map(id => { const u = v.units.find(y => y.id === id); return big(t, `Use it: from ${u ? placeName(u.at) : 'a unit'}`, use(a, { unit: id })); }) : big(t, `Use ${a.name}`, use(a, { card: a.card }))), 'abtxt')], 'abrow'); }), 'abilpanel'), big(t, b.abil.length ? 'No more abilities: start fighting' : 'Start fighting', act({ type: 'ready' }), 'go')];
     } else if (stage === 'guess') {
       msg = mine ? `${nm(opp)} played a card face down. Which role is it?` : `${nm(v.actor)} is guessing the role of your face-down card…`;
-      if (mine) panel = t.grid(D.cards.map(c => { const k = { type: c.id, owner: opp }; return big(t, name(k), Object.assign({ note: `${c.name} · ${pw(k)}` }, act({ type: 'guess', role: c.id })), 'guess'); }), 'guessgrid');
+      if (mine) panel = t.grid(D.cards.map(c => { const k = { type: c.id, owner: opp }; return big(t, name(k), Object.assign({ opt: true, note: `${c.name} · ${pw(k)}` }, act({ type: 'guess', role: c.id })), 'guess'); }), 'guessgrid');
     } else if (stage === 'swap' && b.swapKind === 'arya') {
       const c = b.mine.hand.find(c => E.abOf(v, c) === 'arya'); msg = mine ? '' : '…';
       if (mine) panel = t.row([c ? card(t, c, fac, Object.assign({ look: 'small' }, act({ type: 'swap', card: c.id }))) : null, big(t, '✔', act({ type: 'swap', card: null }), 'gold')], 'playrow');
@@ -271,7 +271,7 @@ const ThisMeansWarTable = (() => {
   function home(t) {
     const on = saved(t), g = on && t.savedGame().state, mode = ([mode, name, note]) => big(t, name, Object.assign({ note: note || undefined }, mode === 'net' ? { do: 'versus', confirm: on ? 'Tap again to erase your current game' : undefined } : { set: { pick: { mode, first: null }, back: false } }));
     return t.screen([t.library('libback'), t.box([t.art('hero', [], 'herosvg'), t.text('THIS MEANS', 'kicker'), t.title('WAR!', 'h1'), t.text(D.texts.tagline, 'tag')], 'hero'),
-      t.col([on ? big(t, 'Continue', { do: 'continue', note: g && g.rival ? `${named(g.g.fac[g.human])} against ${the(named(g.g.fac[1 - g.human]))}` : undefined }, 'gold') : null, big(t, 'Campaign', { set: { page: 'campaign' }, note: `${t.levels().filter(l => l.state === 'beaten').length} of ${t.levels().length} won` }, on ? '' : 'gold')].concat(D.texts.modes.map(mode), t.row([big(t, 'How to play', { open: 'help' }, 'ghost half'), big(t, 'Settings', { do: 'settings' }, 'ghost half'), t.achievements('big ghost half')], 'pair')), 'choices'),
+      t.stack([on ? big(t, 'Continue', { do: 'continue', note: g && g.rival ? `${named(g.g.fac[g.human])} against ${the(named(g.g.fac[1 - g.human]))}` : undefined }, 'gold') : null, big(t, 'Campaign', { set: { page: 'campaign' }, note: `${t.levels().filter(l => l.state === 'beaten').length} of ${t.levels().length} won` }, on ? '' : 'gold')].concat(D.texts.modes.map(mode), [[big(t, 'How to play', { open: 'help' }, 'ghost half'), big(t, 'Settings', { do: 'settings' }, 'ghost half')]], t.achievements('big ghost half')), 'choices'),
       t.credits()], { look: 'home', whole: true, grow: 1.5 });
   }
   // the campaign: the basics, two steps for each faction, and the last battle, in any order that is open
@@ -281,7 +281,7 @@ const ThisMeansWarTable = (() => {
       l.state === 'locked' ? { off: true, why: finale(l) ? `Win as any faction on ${TL.rivals.name('skilled')} first.` : levelOf(l.id).needs[0] === 'basics' ? 'Win the basics first.' : `Win on ${TL.rivals.name(levelOf(levelOf(l.id).needs[0]).level)} first.` } : Object.assign({ confirm: finale(l) ? undefined : t.again() }, enter(levelOf(l.id)))));
     return t.paged([t.head('Campaign'), t.text(done(t) ? 'You won as every faction. The war is over!' : at('basics').state !== 'beaten' ? 'Learn the basics, then win as every faction.' : 'Win as every faction.', 'tagline'),
       step(at('basics'), 'The basics', `${TL.rivals.name(levelOf('basics').level)} · the small map · no factions, no abilities`, 'wideone'),
-      t.grid(F.map(l => t.box([t.row([t.art('crest', [l.you], 'crest'), t.col([t.text(l.name, 'n'), t.text(l.they ? `against ${the(named(l.they))}` : 'against a faction at random', 'small')]), t.button('Cards', { look: 'fview', label: `See every card of ${l.name}`, open: 'faction', arg: { id: l.you } })], 'chead'),
+      t.grid(F.map(l => t.box([t.row([t.art('crest', [l.you], 'crest'), t.col([t.text(l.name, 'n'), t.text(l.they ? `against ${the(named(l.they))}` : 'against a faction at random', 'small')]), t.button('Cards', { look: 'fview mini', label: `See every card of ${l.name}`, open: 'faction', arg: { id: l.you } })], 'chead'),
         t.row(Bots.campaign.filter(x => x.you === l.you).map(x => step(at(x.id), TL.rivals.name(x.level))), 'csteps')], { look: 'cfac', key: 'cfac-' + l.you, style: { '--fc': E.FAC[l.you].color } })), 'cgrid'),
       step(last, 'The last battle', `${TL.rivals.name(levelOf('finale').level)} · you pick, a random faction answers`, 'wideone')], 'campaign');
   }
@@ -298,7 +298,7 @@ const ThisMeansWarTable = (() => {
     ], more: D.texts.help.map(x => '- ' + x).join('\n') });
   }
   const whole = set => set.sides.every(id => E.isComplete(E.FAC[id]));
-  const fside = (t, f, does) => t.col([t.button('', Object.assign({ look: 'ftile', style: { '--fc': f.color }, kids: [t.text(f.name, 'n'), t.text(f.universe, 'small'), t.text(['leader', 'general', 'warrior'].map(r => short(f.names[r])).join(' · ') + '…', 'who')] }, does)), t.button('See all 7 cards', { look: 'fview', label: `See every card of ${f.name}`, open: 'faction', arg: { id: f.id } })], 'fwrap');
+  const fside = (t, f, does) => t.col([t.button('', Object.assign({ look: 'ftile', style: { '--fc': f.color }, kids: [t.text(f.name, 'n'), t.text(f.universe, 'small'), t.text(['leader', 'general', 'warrior'].map(r => short(f.names[r])).join(' · ') + '…', 'who')] }, does)), t.button('See all 7 cards', { look: 'fview', mid: true, opt: true, label: `See every card of ${f.name}`, open: 'faction', arg: { id: f.id } })], 'fwrap');
   // online: the link is out, and each side now chooses its faction on its own device
   function choosing(t) {
     const me = t.own >= 0 ? t.own : 0, plays = t.viewer >= 0, mine = t.view.picking[me], f = typeof mine === 'string' && E.FAC[mine], word = !plays ? 'They are choosing their factions' : mine ? (f ? f.name : 'Your faction is chosen') : 'Choose your faction';
@@ -312,8 +312,8 @@ const ThisMeansWarTable = (() => {
     const tile = (f, paired) => fside(t, f, camp ? { go: () => go([null, f.id]), confirm: again1 } : ai && paired ? { go: () => go([other(f.id), f.id]) } : ai && p.first !== null ? { go: () => go([f.id, p.first]) } : p.first === null ? { set: { pick: Object.assign({}, p, { first: f.id }) } } : { go: () => go([p.first, f.id]) });
     const h = (text, look) => t.title(text, 'h3 ' + (look || ''));
     return t.screen([t.bar(t.button('‹ Back', Object.assign({ look: 'chip' }, t.v.back && saved(t) ? { do: 'continue' } : { set: { pick: p.first === null ? null : Object.assign({}, p, { first: null }) } })), 'topbar'), t.title(!ai ? `${nm(side)}, choose your side` : p.first === null ? 'Choose your side' : 'Choose the other side', { look: 'picktitle', style: { color: col(ai ? 1 - side : side) } }),
-      t.scroll([camp ? t.text(`The last battle, on ${TL.rivals.name(camp.level)}. A random faction answers.`, 'tag') : ai && !side ? t.row(Rivals.levels.map(l => t.button(l.name, Object.assign({ look: cls('rival', l.id === level && 'on'), key: 'level-' + l.id }, choose(t, { level: l.id })))), 'rivals') : null,
-        camp ? null : ai && side ? big(t, 'Surprise me', { go: () => go([null, p.first]) }, 'gold') : ai ? [h('Pick a side. The computer plays the other.'), D.sets.filter(whole).map(set => t.box([t.text(set.name, 'fsetname'), t.row([tile(E.FAC[set.sides[0]], true), t.text('vs', 'vs'), tile(E.FAC[set.sides[1]], true)], 'fpair')], 'fset')), h('Or pick any faction, then theirs')] : h('Pick a faction'),
+      t.scroll([camp ? t.text(`The last battle, on ${TL.rivals.name(camp.level)}. A random faction answers.`, 'tag') : ai && !side ? t.row(Rivals.levels.map(l => t.button(l.name, Object.assign({ opt: true, look: cls('rival', l.id === level && 'on'), key: 'level-' + l.id }, choose(t, { level: l.id })))), 'rivals t-many') : null,
+        camp ? null : ai && side ? big(t, 'Surprise me', { mid: true, go: () => go([null, p.first]) }, 'gold') : ai ? [h('Pick a side. The computer plays the other.'), D.sets.filter(whole).map(set => t.box([t.text(set.name, 'fsetname'), t.row([tile(E.FAC[set.sides[0]], true), t.text('vs', 'vs'), tile(E.FAC[set.sides[1]], true)], 'fpair')], 'fset')), h('Or pick any faction, then theirs')] : h('Pick a faction'),
         t.grid(E.offered.map(f => tile(f, false)), 'fgrid')], 'pickscroll')], ai ? 'pick levelled' : 'pick');          // (levelled: with the levels on top)
   }
 
@@ -376,6 +376,7 @@ const ThisMeansWarTable = (() => {
     for (const cn of Object.keys(s.castles)) if (was.castles[cn] && was.castles[cn].owner !== s.castles[cn].owner) t.fx({ kind: 'light', of: E.castleHex[cn] });
   }
   return {
+    buttons: { main: ['gold', 'go'], small: { tool: 'in the rows between the map and your hand, where a taller button would make the map smaller', mini: 'at the end of a line in the Campaign, beside the faction’s name' }, pieces: { popt: 'a card or a choice the rules ask for', idolcard: 'the Idol, or no Idol', ftile: 'a faction to pick' } },
     css: typeof ThisMeansWarTheme === 'string' ? ThisMeansWarTheme : '', art, screen, sheets, cue, moves, drag, after, waits, rivals: { art: (t, who) => t.art('crest', [t.view.g.fac[sideOf(t.view, who.seat)]]), moods: true }, front: t => (t.v.pick ? pick : t.v.page === 'campaign' ? campaign : home)(t),
     vars: () => Object.assign({ page: 'home', pick: null, back: false, seen: null, revN: 0, outN: 0, announced: null, order: [], was: null }, CLEAR()),
     // against each other, each on their own device; the factions come next, each side its own

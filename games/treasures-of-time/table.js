@@ -49,7 +49,7 @@ const TreasuresTable = (() => {
     if (t.v.page === 'custom') return setUp(t);
     return t.screen([
       t.library('back'), t.box([t.art('cover', [], 'cover'), t.title('Treasures **of Time**', 'logo')], 'scene'), t.text('Outbid your rivals for the treasures of four eras.', 'tagline'),
-      t.col(t.openers({ note: '2 to 6 players, any level, online' }).concat(t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two')), 'stack'),
+      t.stack(t.openers({ note: '2 to 6 players, any level, online' }).concat([[t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })]], t.achievements())),
       t.credits(),
     ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
   }
@@ -99,6 +99,7 @@ const TreasuresTable = (() => {
 
   return {
     versus: { now: true, start: t => { const c = choices(t); return { players: seats(Object.assign({}, c, { people: 1 })) }; } }, who: { bot: true, here: true, online: true, was: t => ((t.keep('choices', {}) || {}).people > 1 ? 'here' : 'bot') },          // (Play online: friends take the computer's places)
+    buttons: { main: ['go'], cards: { pickera: 'an era to drop, with its sign and what it would score' } },
     css: (house ? house.css : '') + (typeof TreasuresTheme === 'string' ? TreasuresTheme : ''), art: { sign: TreasuresPieces.sign, cover }, screen, front, sheets, menu, cover: () => false,
     rivals: { art: (t, who) => t.box((D.people[who.name] || D.campaign[who.index]).icon, 'icon'), look: 'about' },          // (a rival's picture, beside their name and on the card about them)
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },

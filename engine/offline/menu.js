@@ -8,7 +8,7 @@
   var font = '-apple-system,system-ui,sans-serif';
   var css = document.createElement('style');
   css.textContent = '.tlm-bar{display:flex;justify-content:flex-end;align-items:center;max-width:1152px;margin:0 auto}'
-    + '.tlm-btn{position:relative;z-index:6;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 20px;border:1.5px solid #6b4029;border-radius:16px;background:#2a130b;color:#f3e4cb;box-shadow:0 3px 7px rgba(0,0,0,.28);font:700 18px ' + font + ';text-decoration:none;cursor:pointer;touch-action:manipulation}'
+    + '.tlm-btn{position:relative;z-index:6;display:flex;align-items:center;gap:10px;border:1.5px solid #6b4029;background:#2a130b;color:#f3e4cb;box-shadow:0 3px 7px rgba(0,0,0,.28);font:700 18px ' + font + ';text-decoration:none;cursor:pointer;touch-action:manipulation}'
     // a panel over the shelf: the menu, and the profiles
     + '.tlm-back{position:fixed;inset:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;padding:max(22px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(8,5,3,.6)}'
     + '@media (min-width:600px){.tlm-back{justify-content:flex-end}}'
@@ -20,9 +20,10 @@
     + '.tlm-line{display:flex;align-items:center;gap:16px}.tlm-line>span{flex:1;min-width:0}.tlm-line small{display:block;margin-top:2px;font-size:17px;color:#b9a78b;overflow-wrap:anywhere}label.tlm-line{cursor:pointer}'
     + '.tlm-sw{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:68px;height:40px;margin:0;border-radius:20px;background:#5a4634;cursor:pointer;transition:background .15s}.tlm-sw::after{content:"";position:absolute;top:4px;left:4px;width:32px;height:32px;border-radius:50%;background:#f1e6d2;transition:transform .15s}.tlm-sw:checked{background:#f5a524}.tlm-sw:checked::after{transform:translateX(28px)}.tlm-sw:disabled{opacity:.45;cursor:default}'
     + '.tlm-prog{height:8px;margin-top:14px;border-radius:4px;background:#160e09;overflow:hidden}.tlm-prog i{display:block;height:100%;background:#f5a524}'
-    + '.tlm-do{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.tlm-b{flex:1 1 100%;min-height:54px;padding:8px 16px;border:0;border-radius:14px;background:#503826;color:#f1e6d2;font:700 18px/1.2 ' + font + ';cursor:pointer;touch-action:manipulation}.tlm-b.go{background:#f5a524;color:#1b130e}.tlm-b.small{flex:none}.tlm-b.quiet{flex-basis:100%;background:none;color:#f5a524}'
+    + '.tlm-do{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.tlm-b{flex:1 1 100%;border:0;background:#503826;color:#f1e6d2;font:700 18px/1.2 ' + font + ';cursor:pointer;touch-action:manipulation}.tlm-b.go{background:#f5a524;color:#1b130e}.tlm-b.small{flex:none}.tlm-b.quiet{flex-basis:100%;background:none;color:#f5a524}'
     + '@media (prefers-reduced-motion:reduce){.tlm-sw,.tlm-sw::after{transition:none}}'
     + '.tlm-btn:focus-visible,.tlm a:focus-visible,.tlm-menu :focus-visible{outline:3px solid #f5a524;outline-offset:2px}';
+  css.textContent += TL.button.size + TL.button.css('.tlm-btn,.tlp-btn,.tlg-done,.tls-off,.tlm-b.small') + TL.button.css('.tlm-b:not(.small),.tlp-b,.tlr-done', 'std', { wide: true }) + TL.button.css('.tls-pick', 'std', { opt: true }) + TL.button.css('.tlp-act', 'std', { sign: true });          // (every button of the library's panels in the engine's sizes: button.js)
   css.textContent += TL.menuButton.size + TL.menuButton.css('.tlm-open') + '.tlm-open{position:relative;z-index:6;margin-right:auto;--menu-fill:#2a130b;--menu-ink:#f3e4cb;--menu-line:#8a5a3c}.tlm-open:focus-visible{outline:3px solid #f5a524;outline-offset:2px}';          // (the same button as in every game: menubutton.js)
   document.head.appendChild(css);
   var bar = document.createElement('div'); bar.className = 'tlm-bar';

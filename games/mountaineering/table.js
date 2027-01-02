@@ -25,9 +25,9 @@ const MountaineeringTable = (() => {
     const c = choices(t);
     return t.screen([
       t.library('back'), t.box([t.art('peak', [], 'peak'), t.title(D.title.toUpperCase(), { look: 'logo', note: D.subtitle })], 'scene'), t.text(D.tagline, 'tagline'),
-      t.col([
+      t.stack([
         t.row(MOUNTAINS.map(m => t.button(m.name, m.soon ? { look: 'chip hill', off: true, note: 'Coming soon' } : Object.assign({ look: 'chip hill', on: c.mountain === m.id }, put(t, { mountain: m.id })))), 'hills'),
-      ].concat(t.openers({ note: 'Alone, up to 8 climbers, online' }), t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two')), 'stack'), t.credits(),
+      ].concat(t.openers({ note: 'Alone, up to 8 climbers, online' }), [[t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })]], t.achievements())), t.credits(),
     ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
   }
   function setUp(t) {
@@ -134,6 +134,7 @@ const MountaineeringTable = (() => {
 
   return {
     versus: { now: true, start: t => custom(t, true) }, who: { solo: 'Alone', bot: true, here: true, online: true, was: t => (k => (k === 'bots' ? 'bot' : k))((t.keep('choices', {}) || {}).who) }, vars: { page: 'home' },          // (Play online: a friend takes one of the other places)
+    buttons: { main: ['go'] },
     css: typeof MountaineeringTheme === 'string' ? MountaineeringTheme : '', art: { peak, slope, beast }, front, screen, sheets, menu, motion: { ms: 650 },
     rivals: { art: (t, who) => t.art('beast', [who.name, who.mood]), moods: true },          // (an animal's face, which shows how they feel)
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },

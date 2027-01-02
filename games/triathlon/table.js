@@ -68,10 +68,10 @@ const TriathlonTable = (() => {
     return t.screen([
       t.library('libback'),
       t.box([t.art('sunset', [], 'scene'), [[0, 2], [1, 0], [2, 1]].map(([leg, i], k) => t.art('racer', [leg, i], 'hero h' + k)), t.title('TRIATHLON', 'logo'), t.text('Train, Race, Score!', 'tagline')], 'poster'),
-      t.col([
+      t.box(t.stack([
         going ? btn(t, 'Continue', { do: 'continue' }, 'go') : null, btn(t, 'New game', { set: { page: 'custom' } }, going ? '' : 'go'),
-        t.grid([btn(t, 'How to play', { open: 'how' }), btn(t, 'Settings', { do: 'settings' }), t.achievements('btn')], 'two'),
-      ], 'options'), t.credits(),
+        [btn(t, 'How to play', { open: 'how' }), btn(t, 'Settings', { do: 'settings' })], t.achievements('btn'),
+      ]), 'options'), t.credits(),
     ], 'menu');
   }
 
@@ -113,7 +113,7 @@ const TriathlonTable = (() => {
     const cards = rob ? E.loot(g, p).map(u => card(t, u, { act: act({ type: 'speed', card: rob, loot: u }), leg: p.leg, worth: E.card(u).dist[p.leg] * (p.nextDouble ? 2 : 1) })) : speeds ? p.held.map(u => worth(u, playing(t, g, p, u), aim === u || or === u ? 'aimed' : !E.usable(g, p, u) ? 'no' : '')) : p.choice ? p.choice.map((u, i) => worth(u, act({ type: 'keepSpeed', i }))) : p.done ? null
       : p.hand.length ? p.hand.map(u => worth(u, mine ? playing(t, g, p, u) : null, aim === u || or === u ? 'aimed' : mine && !E.usable(g, p, u) ? 'no' : '')) : mine ? t.text('No cards to draw.' + (p.left ? ' Rest to shake off fatigue.' : ''), 'none') : null;
     const take = x => act(Object.assign({ type: p.held.includes(or) ? 'speed' : 'play', card: or }, x));
-    const ask = or ? t.grid([btn(t, `${E.worth(g, p, or)} ${L[p.leg].name.toLowerCase()}`, take({}), 'go'), btn(t, `${E.instead(g, p, or)} speed tokens`, take({ take: 'speed' }), 'go')], 'two ask') : free && p.more ? btn(t, 'End turn', act({ type: 'endTurn' }), 'ask') : null;
+    const ask = or ? t.grid([btn(t, `${E.worth(g, p, or)} ${L[p.leg].name.toLowerCase()}`, take({}), 'go'), btn(t, `${E.instead(g, p, or)} speed tokens`, take({ take: 'speed' }), 'go')], 'two ask') : free && p.more ? btn(t, 'End turn', Object.assign({ mid: true }, act({ type: 'endTurn' })), 'ask') : null;
     return t.screen([bar(t, [t.token(c.name + ' '), t.token('×' + c.mult, 'times')], raceNo(g)), course(t, g), tray, t.box(say, 'say'), (rob || speeds) && cards.length > 3 ? t.scroll(cards, 'deck loot') : hand(cards), ask], 'race');
   }
 
@@ -125,14 +125,14 @@ const TriathlonTable = (() => {
       t.box(!my ? g.players[g.turn].name + ' is laying out the race' : swapping ? 'Tap the card to replace' : ['Tap a card for the ', legName(t, order.length)], 'say'),
       t.grid(L.map((l, k) => t.box([t.token(l.name, 'n'), t.token(order[k] === undefined ? '?' : String(mult(order[k]) * R.base[k]), 'big'), t.token(order[k] === undefined ? '' : called(order[k]), 'small')], 'slot g' + k)), 'slots'),
       t.grid(o.cards.map((_, k) => t.card({ band: [t.token(`**${called(k)}**`)], legs: L.map((l, i) => t.box([t.text(l.name, 'small'), t.token(String(mult(k) * R.base[i]), 'n')], { style: { '--c': l.color } })) }, Object.assign({ look: 'mult plain t' + mult(k), key: 'mult-' + k, off: !(my && (swapping || !order.includes(k))) }, pick(k)))), { look: 'hand', style: { '--n': 3 } }),
-      my && E.canSwap(g) && !order.length ? btn(t, swapping ? 'Keep all three' : 'All alike: replace one', { set: { swapping: !swapping } }) : null]);
+      my && E.canSwap(g) && !order.length ? btn(t, swapping ? 'Keep all three' : 'All alike: replace one', { mid: true, set: { swapping: !swapping } }) : null]);
   }
   function train(t, g) {
     const p = g.players[t.me], next = E.course(g), sub = `${next.key === 'random' ? 'Next race' : next.name}  ${distances(next)}`;
     if (p.ready) return t.screen([bar(t, 'Ready!', sub), t.box('Waiting for the others to finish training', 'say')]);
     if (p.offer) return t.screen([bar(t, 'Training', sub), t.grid(R.trainTiers.map((n, k) => t.token('Tier ' + n, cls('t' + n, k === p.tier ? 'now' : k < p.tier ? 'did' : ''))), 'steps'), t.box('Keep one', 'say'), t.grid(p.offer.map((u, i) => card(t, u, { act: act({ type: 'keep', i }) })), { look: 'hand', style: { '--n': 3 } })]);
     return t.screen([bar(t, 'Your race deck', sub), t.box(`${p.size} cards in the deck. Tap a card to stash it or bring it back.`, 'say'),
-      t.scroll(p.pool.map(u => card(t, u, { act: act({ type: 'stash', card: u }), look: p.stash.includes(u) ? 'stashed' : '' })), 'deck'), btn(t, 'To the start line!', act({ type: 'ready' }), 'go')]);
+      t.scroll(p.pool.map(u => card(t, u, { act: act({ type: 'stash', card: u }), look: p.stash.includes(u) ? 'stashed' : '' })), 'deck'), btn(t, 'To the start line!', Object.assign({ mid: true }, act({ type: 'ready' })), 'go')]);
   }
 
   // ---------------- after it: the results, and the end of the circuit ----------------
@@ -140,7 +140,7 @@ const TriathlonTable = (() => {
   function results(t, g) {
     const by = g.players.map((_, i) => i).sort((a, b) => g.players[a].place - g.players[b].place), p = g.players[t.me], c = E.course(g), cap = E.cap(g), last = E.isLast(g);
     return t.screen([bar(t, `${c.name} results`, `${raceNo(g)} · points ×${c.mult}`), board(t, g, by), last ? null : t.box(`${g.players[cap].name} ${cap === t.me && p.name === 'You' ? 'wear' : 'wears'} the Leader's Cap in the next race.`, 'say'),
-      btn(t, p.ready ? 'Waiting for the others' : last ? 'Final standings' : 'Next race', Object.assign({ off: !!p.ready }, act({ type: 'next' })), 'go')]);
+      btn(t, p.ready ? 'Waiting for the others' : last ? 'Final standings' : 'Next race', Object.assign({ off: !!p.ready, mid: true }, act({ type: 'next' })), 'go')]);
   }
   function over(t, g) {
     const o = E.standings(g), w = g.winners[0];
@@ -186,6 +186,7 @@ const TriathlonTable = (() => {
   return {
     who: { bot: true, online: true },
     versus: { now: true, start },          // (Play online: a friend takes a seat, in the game as it is set up)
+    buttons: { main: ['go'], pieces: { tok: 'the tokens on a player’s board', held: 'the speed cards a player holds' } },
     css: typeof TriathlonTheme === 'string' ? TriathlonTheme : '', art: { racer, sunset }, front, sheets, menu, tip, tipNote: 'Tap to close',
     screen: t => ({ course: layOut, train, race, results, over })[t.view.g.phase](t, t.view.g),
     vars: () => Object.assign({ page: 'home' }, START), camera: { places: { home: { x: 0, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) }, fresh: t => Object.assign(t.v, START), after: t => Object.assign(t.v, START), errors: () => '',

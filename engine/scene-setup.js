@@ -26,7 +26,7 @@
 (function (root) {
   'use strict';
   const S = root.TL.scene, text = (words, look) => ({ is: 'text', text: words, look }), box = (kids, look, o) => Object.assign({ is: 'box', look, kids }, o), some = list => [].concat(list || []).filter(Boolean);
-  S.part('pick', (p, c) => ({ inner: c.draw(p.list.map(([v, label, more]) => Object.assign({ is: 'button', text: label, look: p.chip || 'chip', on: v === p.value, key: (p.name || 'choice') + '-' + v }, p.act(v), more))) }),
+  S.part('pick', (p, c) => ({ inner: c.draw(p.list.map(([v, label, more]) => Object.assign({ is: 'button', opt: true, text: label, look: p.chip || 'chip', on: v === p.value, key: (p.name || 'choice') + '-' + v }, p.act(v), more))) }),
     (value, list, act, o = {}) => Object.assign({ value, list, act }, o, { look: ((o.small ? 't-few ' : '') + ((o.of || list.length) > 3 ? 't-many ' : '') + (o.look || '')).trim(), style: Object.assign({ '--n': o.of || list.length }, o.style) }));
   // tabs: one of them is open and everything below it goes with it. They look like tabs, never like the answers under them (Patrick, January 2, 2027: "they're like a different kind of button")
   S.part('tabs', (p, c) => ({ inner: c.draw(p.list.map(([v, label]) => Object.assign({ is: 'button', text: label, look: 't-tab', on: v === p.value, key: (p.name || 'tab') + '-' + v }, p.act(v)))) }), (value, list, act, o = {}) => Object.assign({ value, list, act }, o));
@@ -53,7 +53,7 @@
       return box([
         open && more && t.H < 520 ? null : asks.map(ask),          // (on a phone held sideways the options take the questions' place while they are open: all of it would be too small to touch)
         more ? box([t.button('More options', { look: 't-more-button', key: 'set-more', on: open, label: 'More options', note: some(more.now).join(' · '), set: { setMore: !open } }), open ? box(some(more.asks).map(ask), 't-more-asks') : null], 't-ask t-more') : null,
-        box(t.button(online ? 'Play online' : x.word || 'Play', Object.assign({ look, key: 'set-play', confirm: again }, online ? { do: 'versus' } : { go: x.play })), 't-set-play'),
+        box(t.button(online ? 'Play online' : x.word || 'Play', Object.assign({ look, size: 'main', key: 'set-play', confirm: again }, online ? { do: 'versus' } : { go: x.play })), 't-set-play'),
       ], 't-setup n' + asks.length);
     };
   }
@@ -63,18 +63,28 @@
 .t-ask { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px 16px 16px; border-radius: 18px; background: color-mix(in srgb, currentColor 8%, transparent); border: 1px solid color-mix(in srgb, currentColor 16%, transparent); text-align: left; }
 .t-ask-q { font-size: 20px; font-weight: 800; line-height: 1.2; } .t-ask-note { font-size: 16px; line-height: 1.3; font-weight: 600; opacity: .85; } .t-ask-part { display: flex; flex-direction: column; gap: 6px; } .t-ask-sub { font-size: 16px; font-weight: 700; opacity: .85; }
 .t-pick { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; width: 100%; } .t-pick.t-few { max-width: 320px; }
+<<<<<<< HEAD
 .t-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: -4px -16px 4px; padding: 0 16px; box-shadow: inset 0 -2px 0 color-mix(in srgb, currentColor 24%, transparent); }
 .t-root .t-tabs > .t-button { display: grid; place-items: center; width: 100%; min-width: 0; min-height: 54px; margin: 0; padding: 4px 2px; border: 0; border-radius: 0; background: none; box-shadow: none; text-shadow: none; color: inherit; font-size: 19px; line-height: 1.15; font-weight: 700; white-space: normal; text-align: center; } .t-root .t-tabs > .t-button:not(.on) { color: color-mix(in srgb, currentColor 68%, transparent); } .t-root .t-tabs > .t-button.on { box-shadow: inset 0 -5px 0 currentColor; font-weight: 800; }
 .t-root .t-pick > .t-button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 100%; min-width: 0; min-height: 52px; margin: 0; padding: 4px 2px; border-radius: 14px; font-size: 17px; line-height: 1.15; white-space: normal; text-align: center; } .t-pick > .t-button > small { font-size: 13px; line-height: 1.15; opacity: .85; }
+=======
+.t-root .t-pick > .t-button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 100%; margin: 0; white-space: normal; text-align: center; } .t-pick > .t-button > small { opacity: .85; }
+>>>>>>> origin/main
 .t-pick-name { font-weight: 800; line-height: 1.1; } .t-pick-level { font-size: 14px; font-weight: 600; line-height: 1.15; opacity: .9; } .t-pick-art, .t-pick-art > *, .t-pick-art svg { display: block; width: 56px; height: 56px; }
-.t-ask.t-more { padding: 0; gap: 0; } .t-root .t-button.t-more-button { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 4px 12px; flex-wrap: wrap; width: 100%; min-height: 56px; padding: 10px 44px 10px 16px; position: relative; border: 0; background: none; box-shadow: none; color: inherit; text-align: left; font-size: 18px; } .t-more-button > b { font-weight: 800; } .t-root .t-more-button > small { font-size: 16px; font-weight: 600; opacity: .8; }
+.t-ask.t-more { padding: 0; gap: 0; } .t-root .t-button.t-more-button { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 4px 12px; flex-wrap: wrap; width: 100%; min-height: var(--btn); padding: 8px 44px 8px 16px; position: relative; border: 0; background: none; box-shadow: none; color: inherit; text-align: left; font-size: 18px; } .t-more-button > b { font-weight: 800; } .t-root .t-more-button > small { font-size: 16px; font-weight: 600; opacity: .8; }
 .t-more-button::after { content: ''; position: absolute; right: 20px; top: 50%; width: 10px; height: 10px; margin-top: -8px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(45deg); } .t-more-button.on::after { margin-top: -2px; transform: rotate(225deg); }
 .t-more-asks { display: flex; flex-direction: column; gap: 14px; padding: 2px 16px 16px; } .t-more-asks > .t-ask { padding: 0; border: 0; background: none; border-radius: 0; } .t-more-asks .t-ask-q { font-size: 17px; }
+<<<<<<< HEAD
 .t-set-play { display: grid; } .t-root .t-set-play > .t-button { width: 100%; max-width: none; min-width: 0; min-height: 66px; margin: 0; padding: 8px; }
 /* The title and the first question stay at the top and Play at the bottom, whatever is answered: only what lies between them changes (Patrick, January 2, 2027: "it can cause the rest of the interface to jump around"). The room left under Play goes first when a page is long */
 @media (min-height: 521px) { .t-root .t-screen:has(> .t-setup), .t-root .t-paged.t-paged:has(> .t-setup) { justify-content: flex-start; } :has(> .t-setup) > .t-setup { flex: 1 0 auto; } .t-setup > .t-set-play { margin-top: auto; } }
 @media (min-width: 700px) and (min-height: 1000px) { .t-root .t-screen:has(> .t-setup), .t-root .t-paged.t-paged:has(> .t-setup) { padding-top: max(44px, env(safe-area-inset-top)); } :has(> .t-setup)::after { content: ''; flex: 0 1000 190px; min-height: 0; } }
 @media (max-width: 480px) { .t-setup { gap: 10px; } .t-ask { padding: 12px; } .t-tabs { margin: -4px -12px 2px; padding: 0 12px; } .t-root .t-tabs > .t-button { font-size: 18px; } .t-pick { gap: 5px; } .t-root .t-pick > .t-button { font-size: 15px; border-radius: 12px; } .t-root .t-many > .t-button { font-size: clamp(12.5px, 3.5vw, 14px); padding: 4px 1px; } .t-many .t-pick-name { font-size: clamp(11.5px, 3.3vw, 14px); overflow-wrap: anywhere; } .t-pick-level { font-size: 12px; } .t-pick-art, .t-pick-art > *, .t-pick-art svg { width: 48px; height: 48px; } .t-root .t-set-play > .t-button { font-size: 18px; } }
 @media (max-height: 520px) { .t-setup, .t-paged > .t-setup { display: grid; grid-template-columns: 1fr 1fr; align-items: start; width: min(900px, 96vw); gap: 10px; } .t-ask { padding: 10px 12px; gap: 6px; } .t-setup.n1 > .t-ask:first-child, .t-setup > .t-ask.wide { grid-column: 1 / -1; } .t-ask-q { font-size: 17px; } .t-ask-note { font-size: 14px; } .t-root .t-pick > .t-button { min-height: 48px; font-size: 15px; } .t-root .t-many > .t-button { font-size: 14px; } .t-many > .t-button > small { font-size: 12px; } .t-pick-art, .t-pick-art > *, .t-pick-art svg { width: 36px; height: 36px; } .t-set-play { align-self: end; } .t-root .t-set-play > .t-button { min-height: 52px; } }
+=======
+.t-set-play { display: grid; } .t-root .t-set-play > .t-button { width: 100%; margin: 0 auto; }
+@media (max-width: 480px) { .t-setup { gap: 10px; } .t-ask { padding: 12px; } .t-pick { gap: 5px; } .t-many .t-pick-name { font-size: clamp(11px, 3.1vw, 14px); overflow-wrap: anywhere; } .t-pick-level { font-size: 12px; } .t-pick-art, .t-pick-art > *, .t-pick-art svg { width: 48px; height: 48px; } }
+@media (max-height: 520px) { .t-setup, .t-paged > .t-setup { display: grid; grid-template-columns: 1fr 1fr; align-items: start; width: min(900px, 96vw); gap: 10px; } .t-ask { padding: 10px 12px; gap: 6px; } .t-setup.n1 > .t-ask:first-child, .t-setup > .t-ask.wide { grid-column: 1 / -1; } .t-ask-q { font-size: 17px; } .t-ask-note { font-size: 14px; } .t-pick-art, .t-pick-art > *, .t-pick-art svg { width: 36px; height: 36px; } .t-set-play { align-self: end; } }
+>>>>>>> origin/main
 ` };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -100,3 +100,7 @@ One gold, **Beat the table**: win a game with the top level at the table. Patric
 | Blackjack | win the game with a line of exactly 21 in the last round | 1 in 9 games |
 
 Both need a computer at the table. `watch` remembers the round in which you last escaped. In `achievements.js`; how: `spec/achievements.md`.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: Hit, Pass and the gold one.

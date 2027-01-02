@@ -100,7 +100,7 @@
   }
   const css = document.createElement('style');
   css.textContent = '.tlm-card.first{border-color:#f5a524}.tlm-card.first{order:-1}.tls-news{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:#160e09}'
-    + '.tls-in{display:block;box-sizing:border-box;width:100%;min-height:54px;margin-top:14px;padding:12px 14px;border:2px solid #4a3524;border-radius:14px;background:#160e09;color:#f1e6d2;font:600 18px/1.35 -apple-system,system-ui,sans-serif;resize:none;overflow-wrap:anywhere}'
+    + '.tls-in{display:block;box-sizing:border-box;width:100%;min-height:var(--btn);margin-top:14px;padding:12px 14px;border:2px solid #4a3524;border-radius:14px;background:#160e09;color:#f1e6d2;font:600 18px/1.35 -apple-system,system-ui,sans-serif;resize:none;overflow-wrap:anywhere}'
     + '.tls-list{list-style:none;margin:10px 0 0;padding:0;max-height:46vh;overflow:auto}.tls-list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #3a281b}.tls-list li>span{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}.tls-list small{display:block;font-size:15px;font-weight:500;color:#b9a78b}';
   document.head.appendChild(css);
 

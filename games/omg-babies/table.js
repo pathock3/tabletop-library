@@ -84,7 +84,7 @@ const OmgBabiesTable = (() => {
     const m = s.summary, b = m.before, d = m.dice || {}, n = m.night || {}, a = m.after || {}, mid = m.mid, did = mid && ['joy', 'poop', 'energy'].map(k => signed(mid[k] - b[k]));
     return [t.table([{ head: true, cells: ['', 'Joy', 'Poop', 'Energy'] }, mid ? ['This morning', b.joy, b.poop, b.energy] : null, mid && did.some(x => x !== '0') ? ['What you did', ...did] : null, m.notes.length ? { wide: m.notes.join(' · ') } : null,
       ['Afternoon dice', signed(d.joy || 0), signed(-d.poop || 0), signed(d.energy || 0)], d.wild && d.wild.length ? { wide: `Your ⭐ counted as ${counted(d.wild)}` } : null, [n.dirty === undefined ? 'Night' : `Night with ${n.dirty} 💩`, signed(n.joy || 0), signed(n.poop || 0), signed(n.energy || 0)],
-      { head: true, cells: ['Now', a.joy, a.poop, a.energy] }].filter(Boolean), { cols: 4 }), t.button('Next ▸', { look: 'go', tap: 'next' })];
+      { head: true, cells: ['Now', a.joy, a.poop, a.energy] }].filter(Boolean), { cols: 4 }), t.button('Next ▸', { look: 'go', mid: true, tap: 'next' })];
   }
   function final(t, s) {
     const who = i => (i === t.me && !several(t) ? 'You' : s.players[i].name), win = s.winners, order = s.players.map((p, i) => i).sort((a, b) => s.players[b].peak - s.players[a].peak);
@@ -131,11 +131,11 @@ const OmgBabiesTable = (() => {
     return t.screen([
       t.library('back'), t.title('OMG**Babies!**', 'logo'), t.text('Take care of babies. Roll the dice. Clean up the poop. Collect the most Joy!', 'tagline'),
       t.box([0, 7, 14].map((id, k) => t.art('baby', id, { look: 'bb', style: { left: [6, 36, 66][k] + '%', top: [18, 4, 22][k] + '%', 'animation-delay': k * .4 + 's' } })).concat(t.text('💩 ⭐ 🧸', 'toys')), 'crib'),
-      t.col([
+      t.stack([
         going ? t.button('Continue', { look: 'go', do: 'continue' }) : null,
         t.button('New game', { look: going ? '' : 'go', set: { page: 'custom' } }),
-        t.row([t.button('How to play', { look: 'sky', open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
-      ], 'stack'),
+        [t.button('How to play', { look: 'sky', open: 'how' }), t.button('Settings', { do: 'settings' })], t.achievements(),
+      ]),
       t.credits(),
     ], { look: 'menu', whole: true, grow: 1.4 });
   }
@@ -170,6 +170,7 @@ const OmgBabiesTable = (() => {
     who: { bot: true, here: true, online: true, was: t => ((t.keep('settings', {}) || {}).people > 1 ? 'here' : 'bot') },
     versus: { now: true, start: t => start(t, { people: 1 }) },          // (Play online: a friend takes a seat, in the game as it is set up)
     rivals: { look: 'own' },          // (the card about a computer parent looks like the game's other pop-ups)
+    buttons: { main: ['go'], cards: { tile: 'something to do this morning, with what it costs and does' } },
     css: typeof OmgBabiesTheme === 'string' ? OmgBabiesTheme : '', art: { baby }, pieces, zones, ui, moves, screen, front, sheets, menu,
     vars: { daycare: false, page: 'home' }, camera: { places: { home: { x: 0, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) }, carry: [['look-settings', 'omgbabies-settings']],
     errors: { energy: 'Not enough Energy', cost: 'You cannot pay for that', deck: 'No more babies', '*': 'Not allowed' },

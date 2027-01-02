@@ -56,3 +56,7 @@ In `achievements.js`; how: `spec/achievements.md`.
 ## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
 
 Since then each rival says something when it buys a treasure that adds a good part of the highest one's worth (`talk` in `data.js`), sometimes when you do, and at the end. Their mood goes by the collections, which lie open; the bars are Expertise and Nerve (how freely it spends). They have their own lines (`people` in `data.js`). Your record against each is on their card. The lines are Claude's drafts. Any of it can go again ("if I don't like it, I'll just ask you to remove it from specific games"): `spec/rivals.md` says how.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: Bid, Play. An era to drop is a card, with its sign and what it would score.

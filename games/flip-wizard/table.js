@@ -87,7 +87,7 @@ const FlipWizardTable = (() => {
     return t.screen([
       t.library('back'), t.box([t.art('cover', [], 'cover'), t.title('Flip **Wizard**', 'logo')], 'scene'),
       t.text('Memorise your spells. Flip them fast. Outwit the other wizard.', 'tagline'),
-      t.col(t.openers({ note: 'Two people, any level, online' }).concat(t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two')), 'stack'),
+      t.stack(t.openers({ note: 'Two people, any level, online' }).concat([[t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })]], t.achievements())),
       t.credits(),
     ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
   }
@@ -140,6 +140,7 @@ ${ways ? '- **The arrow**: each symbol has one. Finish one row or column before 
 
   return {
     versus: { now: true, start: t => { const c = choices(t); return { players: people(Object.assign({}, c, { who: 'one' })), options: { secs: c.secs, keep: c.keep } }; } }, who: { bot: true, here: 'Face to face', online: true, was: t => ((t.keep('choices', {}) || {}).who === 'two' ? 'here' : 'bot') },          // (Play online: a friend is the other wizard)
+    buttons: { main: ['go'] },
     css: typeof FlipWizardTheme === 'string' ? FlipWizardTheme : '', art: { symbol: P.symbol, pointer: P.pointer, cover, wizard }, screen, front, sheets, menu, rivals: about,
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
     vars: { page: 'home', hid: {}, clock: 0, round: 0, step: '', wait: 0 }, cover: () => false,

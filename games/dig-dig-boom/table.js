@@ -203,7 +203,7 @@ const DigDigBoomTable = (() => {
   const ok = (x, name, text = 'Got it') => btn('btn bigok', text, tap(x, name));
   function menuPart(x) {
     if (!x.S.menu) return null; const t = x.t, on = !t.front;
-    return [box('gmenu-back', null, Object.assign({ key: x.key('menuback') }, tap(x, 'shut'))), box('gmenu', [btn('', 'Back to the game', tap(x, 'shut')), t.menu([].concat( x.panel === 'dig' && btn('', 'Undo', Object.assign({ off: !undoReady(x) }, tap(x, 'undo'))),
+    return [box('gmenu-back', null, Object.assign({ key: x.key('menuback') }, tap(x, 'shut'))), box('gmenu', [btn('', 'Back to the game', Object.assign({ mid: true }, tap(x, 'shut'))), t.menu([].concat( x.panel === 'dig' && btn('', 'Undo', Object.assign({ off: !undoReady(x) }, tap(x, 'undo'))),
       on && t.menuRows(['engine'], '').map(m => Object.assign(m, { also: () => { x.S.menu = false; } })), on && btn('', 'Settings', { do: 'settings' }), btn('', 'Main menu', t.front ? { run: t => leavePlay(t) } : { do: 'home', also: () => { x.S.menu = false; } })).filter(Boolean))], { key: x.key('menu') })];
   }
   const undoReady = x => (x.play ? !!(x.play.undo && x.play.undo.dig === digOf(x.st) && !x.st.over) : !!(x.old.undo && x.old.undo[x.i]));
@@ -249,7 +249,7 @@ const DigDigBoomTable = (() => {
   // a choice that needs more than a tap: a card from the discard pile, a number for the die, which cards to discard, which way to trade
   function pickPart(x) {
     const q = x.S.pick, st = x.st, c = q && x.panel === 'dig' && findCard(x, q.uid); if (!c) return null;
-    const mini = (c, name) => btn('pickcard' + (q.sel.includes(c.uid) ? ' sel' : ''), sized(card(x.t, c, 1), .4), Object.assign({ label: c.name, key: x.key('pick' + c.uid) }, tap(x, name, { uid: c.uid, v: c.uid }))), go = (text, v, more) => btn('btn', text, Object.assign(tap(x, 'pickgo', { v }), more)), no = btn('btn alt', 'Not now', tap(x, 'nopick')), icon = k => ic(k === 'reroll' ? 'extraroll' : k);
+    const mini = (c, name) => btn('pickcard' + (q.sel.includes(c.uid) ? ' sel' : ''), sized(card(x.t, c, 1), .4), Object.assign({ label: c.name, key: x.key('pick' + c.uid) }, tap(x, name, { uid: c.uid, v: c.uid }))), go = (text, v, more) => btn('btn go', text, Object.assign(tap(x, 'pickgo', { v }), more)), no = btn('btn alt', 'Not now', tap(x, 'nopick')), icon = k => ic(k === 'reroll' ? 'extraroll' : k);
     const acts = q.kind === 'action' ? Dig.actions(st).filter(a => a.card === c) : [], ab = acts[0] && acts[0].ab, n = q.sel.length || '', some = text => box('pickbtns', [go(text, 'go', { off: !q.sel.length }), no]); let body;
     if (q.op === 'ductTape' || q.op === 'generator') { const a = Dig.compile(c).cons.abilities.find(a => a.op === q.op), pool = Dig.fetchable(st, a); body = [box('para', 'Take a card from your discard pile, or take Grit.'), box('pickrow', pool.length ? pool.map(c => mini(c, 'pickgo')) : box('note', 'Nothing in your discard pile yet.')), box('pickbtns', [go([`+${a.a} `, ic('grit')], 'grit'), no])]; }
     else if (q.op === 'timeTurner') body = [box('para', 'Which card goes on top of your Mine?'), box('pickrow', Dig.immediates(st).reverse().map(c => mini(c, 'pickgo'))), box('pickbtns', no)];
@@ -267,7 +267,7 @@ const DigDigBoomTable = (() => {
     return x.t.full(box('fnote', [box('fbig', 'FINAL ROUND'), (l || need) && box('fwhere', l ? `**${l.name}** ${l.is} in the lead with **${l.n}**. ${l.me ? 'Try to beat your own score.' : 'Try to beat that score.'}` : `Nobody leads yet. To take the lead, survive ${mons(need)}.`),
       box('frules' + (howOpen(x) ? ' open' : ''), [three([[[box('vbank', 'Bank'), box('vx')], '**Nobody banks.** You dig until you are in the lead, or you go BOOM.'], [vCells(5, 3, vPiece()), 'The **leader** has survived the most Monsters. Level: the first there leads.'], [[box('vboom', ic('damage')), box('varrow', '→'), box('vcrown', '♛')], 'The round ends when everyone else is BOOM. The one left in the lead gets the **Crown**.']]),
         list('Your best score from earlier rounds counts.', 'Once you lead you may **keep going** to push your score higher, or **wait** and see if everyone else goes BOOM. If someone passes you, dig again.')]),
-      box('fbtns', [btn('btn alt', howOpen(x) ? 'Hide the rules' : 'How the final round works', tap(x, 'finalhow')), btn('btn', 'Start digging', tap(x, 'finalok'))])], { label: 'The final round' }), { look: 'fnote-back', key: x.key('final') });
+      box('fbtns', [btn('btn alt', howOpen(x) ? 'Hide the rules' : 'How the final round works', tap(x, 'finalhow')), btn('btn go', 'Start digging', tap(x, 'finalok'))])], { label: 'The final round' }), { look: 'fnote-back', key: x.key('final') });
   }
   function lbHelpPart(x) {
     return x.S.lbHelp && note('lbhelp', [box('h3', 'The Leaderboard'), three([[vCells(5, 3, vPiece()), 'Each column is a number of **Monsters survived**. Further right is better.'], [[vPiece('★'), box('vsay', 'best')], 'Your **chip** is your best banked Dig. It stays between rounds.'],
@@ -317,13 +317,13 @@ const DigDigBoomTable = (() => {
       names && box('bplayers', players.map(p => box('bpl' + (me(p) ? ' me' : ''), [box('pchip mini'), b([p.name, p.id === q.holder && box('cjewel' + fresh(p), '♛', { key: x.key('jewel' + p.id + fresh(p)) })])], Object.assign({ style: { '--pc': p.color } }, what('chip', p)))))];
   }
   const blast = (x, an) => box('bfx boom' + (an.fast || (x.S.anim && x.S.anim.fast) ? ' quick' : ''), [box('flash'), box('ring'), box('core'), Array.from({ length: 26 }, (_, i) => { const a = i / 26 * 6.283 + (i % 2) * .12, d = 50 + (i % 4) * 22; return box('sp', null, { style: { '--dx': px(round(Math.cos(a) * d)), '--dy': px(round(Math.sin(a) * d)), '--s': px(7 + (i * 5) % 11) } }); })], { key: x.key('blast' + an.k) });
-  const boardSize = x => Math.max(.5, Math.min(1, (x.vh - 24) / 860)).toFixed(3), lbHelp = x => btn('btn alt lbhelpbtn', 'What is this?', tap(x, 'lbhelp'));
+  const boardSize = x => Math.max(.5, Math.min(1, (x.vh - 24) / 860)).toFixed(3), lbHelp = (x, more) => btn('btn alt lbhelpbtn', 'What is this?', Object.assign({}, more, tap(x, 'lbhelp')));
   const lbFullPart = x => x.S.lbFull && x.panel === 'dig' && x.run && box('lbfull bigboard', [box('h2 steptitle', 'Leaderboard'), grid(x, x.run, null, false), lbHelp(x)], Object.assign({ key: x.key('lbfull'), style: { '--bv': boardSize(x) } }, tap(x, 'lbclose')));
   const caption = (x, an, text) => { const [head, best] = text.split('New Best!'); return box('bcap', [head, best !== undefined && [box('newbest', 'New Best!'), best]], { key: x.key('cap' + an.k) }); };
-  const speedBtn = (x, an) => (an && an.k < an.events.length ? (x.S.anim.fast ? btn('btn alt', 'Skip ⏭', tap(x, 'boardskip')) : btn('btn alt', 'Fast forward ⏩', tap(x, 'boardfast'))) : null);
+  const speedBtn = (x, an) => (an && an.k < an.events.length ? (x.S.anim.fast ? btn('btn alt', 'Skip ⏭', Object.assign({ fill: x.vw < 520 }, tap(x, 'boardskip'))) : btn('btn alt', x.vw < 520 ? 'Fast forward' : 'Fast forward ⏩', Object.assign({ fill: x.vw < 520 }, tap(x, 'boardfast')))) : null);
   function boardPanel(x) {
     const run = x.run, an = animOf(x, x.S.anim);
-    return box('panel setup bigboard playback', [lbHelp(x), box('scroll', [box('h2 steptitle', 'Leaderboard'), grid(x, run, an, true), an && caption(x, an, an.k === 0 ? `Round ${run.round - 1} is over.` : W.says(run, an.events[an.k - 1]))]), box('foot', [speedBtn(x, an), btn('btn', run.phase === 'done' ? 'See the result' : 'Booster Pack', tap(x, 'boardgo'))])], { style: { '--bv': boardSize(x) } });
+    return box('panel setup bigboard playback', [box('scroll', [box('h2 steptitle', 'Leaderboard'), grid(x, run, an, true), an && caption(x, an, an.k === 0 ? `Round ${run.round - 1} is over.` : W.says(run, an.events[an.k - 1]))]), box('foot', [lbHelp(x, { fill: x.vw < 520 }), speedBtn(x, an), btn('btn go', run.phase === 'done' ? 'See the result' : 'Booster Pack', tap(x, 'boardgo'))])], { style: { '--bv': boardSize(x) } });
   }
   // the end: the Leaderboard is the result. The tabs look back at any round, and it can be watched again
   // the round the Leaderboard on the screen shows: the replay, or at the end the round whose tab is open
@@ -334,9 +334,9 @@ const DigDigBoomTable = (() => {
   function donePanel(x) {
     const run = x.run, m = x.m, w = m && m.result ? m.result.winner : null, sel = x.S.tab && x.S.tab <= run.rounds ? x.S.tab : run.rounds, tab = sel === run.rounds ? null : sel, an = shownAnim(x), won = w === run.me && !tab;
     const title = tab ? `Round ${tab}` : w === run.me ? 'You win!' : w ? `${(run.board.players.find(p => p.id === w) || { name: 'The AI' }).name} wins` : 'Nobody took the Crown', playing = an && an.k < an.events.length, best = x.t.v.best;
-    return box('panel setup bigboard enddone', [box('dtabs', Array.from({ length: run.rounds }, (_, i) => btn('dtab' + (sel === i + 1 ? ' on' : ''), String(i + 1), Object.assign({ label: `Round ${i + 1}${i + 1 === run.rounds ? ', the end of the game' : ''}` }, tap(x, 'tab', { k: i + 1 }))))), lbHelp(x),
+    return box('panel setup bigboard enddone', [box('dtabs t-choice', Array.from({ length: run.rounds }, (_, i) => btn('dtab' + (sel === i + 1 ? ' on' : ''), String(i + 1), Object.assign({ opt: true, label: `Round ${i + 1}${i + 1 === run.rounds ? ', the end of the game' : ''}` }, tap(x, 'tab', { k: i + 1 }))))), lbHelp(x),
       box('scroll', [box('h2 endtitle' + (won ? ' won' : ''), title), grid(x, run, an, true), an && an.k > 0 && caption(x, an, W.says(run, an.events[an.k - 1]).replace('New Best!', 'New Best!\u200b'))]),
-      box('foot', [box('endbtns', [tab && (playing ? speedBtn(x, an) : btn('btn alt', 'Watch again', tap(x, 'again'))), run.owned.length > 0 && btn('btn alt', `Your cards (${run.owned.length})`, tap(x, 'owned'))]), best ? btn('btn', '‹ Back', { run: t => { t.v.best = null; t.v.s[0] = blank(); t.v.at = 'menu'; } }) : [btn('btn alt', 'Main menu', { do: 'home' }), btn('btn', 'New game', { do: 'home', at: { at: 'mode' } })]])], { style: { '--bv': boardSize(x) } });
+      box('foot', [box('endbtns', [tab && (playing ? speedBtn(x, an) : btn('btn alt', 'Watch again', tap(x, 'again'))), run.owned.length > 0 && btn('btn alt', `Your cards (${run.owned.length})`, tap(x, 'owned'))]), best ? btn('btn', '‹ Back', { run: t => { t.v.best = null; t.v.s[0] = blank(); t.v.at = 'menu'; } }) : [btn('btn alt', 'Main menu', { do: 'home' }), btn('btn go', 'New game', { do: 'home', at: { at: 'mode' } })]])], { style: { '--bv': boardSize(x) } });
   }
 
   // ---------------- between Digs: the tally, the pack, the cards to keep, the Starter Kit ----------------
@@ -388,28 +388,28 @@ const DigDigBoomTable = (() => {
     return cards.length ? box('sweep', cards.map((c, i) => { const q = (x.S.from || {})[c.uid] || { x: x.vw / 2 - 63 + (i - (cards.length - 1) / 2) * 130, y: x.vh * down, w: 125, h: 175 }; return box('sweepcard', card(x.t, c, q.w / 250), { style: { '--i': i, left: px(round(q.x)), top: px(round(q.y)), width: px(round(q.w)), height: px(round(q.h)), '--tx': px(-round(q.x + q.w + 120)), '--ty': px(-round(q.y + q.h + 100)) } }); }), { key: x.key('sweep') }) : null;
   }
   function prepPanel(x) {
-    const { run, S, t } = x, real = run.prep, pr = prepNow(x), step = pr.step, w = Math.min(x.vw, 1180) - 48, fresh = S.is === step;
+    const { run, S, t } = x, real = run.prep, pr = prepNow(x), step = pr.step, w = Math.min(x.vw, 1180) - 48, fresh = S.is === step, duo = x.both ? ' duo' : '';          // (duo: two players on one screen, half of it each)
     // how much room the cards have: with two seats on one screen there is nothing else, so they get nearly all of it
     const room = extra => (x.both ? { h: x.vh - 120 - extra / 2, up: .9, down: 1 } : { h: x.vh - 324 - extra, up: .6, down: .8 }), sizes = (places, hand, extra = 0) => { const q = room(extra), up = Math.min(q.up, fitCards(places, q.up, w, q.h * .46)); return { up, down: Math.min(q.down, fitCards(hand, q.down, w, q.h - 350 * up - 14, 12)) }; };
-    const place = (i, s, c, empty) => box('kslot' + (c ? '' : ' empty'), c || empty, { target: x.key('place' + i), key: x.key('place' + i), style: { width: px(250 * s), height: px(350 * s) } }), bar = text => box('kitbar', b(text)), what = btn('btn alt whatprep', 'What is this?', tap(x, 'term', { k: 'whatprep' })), pks = s => clamp(350 * s / 270, .45, 1).toFixed(3);
+    const place = (i, s, c, empty) => box('kslot' + (c ? '' : ' empty'), c || empty, { target: x.key('place' + i), key: x.key('place' + i), style: { width: px(250 * s), height: px(350 * s) } }), bar = text => box('kitbar', b(text)), what = btn('btn alt whatprep' + duo, 'What is this?', tap(x, 'term', { k: 'whatprep' })), pks = s => clamp(350 * s / 270, .45, 1).toFixed(3);
     let body, foot;
     if (pr.banked && (step === 'escape' || step === 'pack')) { body = box('prepstage', tally(x, pr)); foot = [what]; }
     else if (step === 'pack') {          // the same layout the cards will be dealt into: the places on top and, in the middle of the row below, the closed pack. It tears open right there
       const p = Run.packInfo(run), need = Math.min(p.keep, p.draw), s = sizes(need, p.draw);
       body = [bar(packTitle(p.name) + ' Pack'), box('kslots', Array.from({ length: need }, (_, i) => place(i, s.up, null, box('kplus', 'keep')))), box('poolhead', 'Your cards'), box('cards pool closedpack', packBtn(x, p), { style: { height: px(350 * s.down), '--pks': pks(s.down) } })];
-      foot = [what, btn('btn', 'Keep', Object.assign({ off: true }, tap(x, 'keep')))];
+      foot = [what, btn('btn go' + duo, 'Keep', Object.assign({ off: true }, tap(x, 'keep')))];
     } else if (step === 'keep') {          // your places on top, the cards you drew below: tap one to move it up (again to put it back), or drag it
       const need = Run.keepCount(run), up = pr.picked.map(id => pr.offer.find(c => c.uid === id)).filter(Boolean), hand = pr.offer.filter(c => !pr.picked.includes(c.uid)), s = sizes(need, hand.length), from = S.packFrom, mid = fresh && from && at(x, 'fly');
       body = [bar(packTitle(pr.pack.name) + ' Pack'), box('kslots', Array.from({ length: need }, (_, i) => place(i, s.up, up[i] && pcard(x, up[i], s.up, { act: 'pick', sel: true, badge: i + 1, look: glows(x, 'offer' + up[i].uid) }), box('kplus', 'keep')))), box('poolhead', 'Your cards'),
         box('cards pool' + (fresh && from ? ' fly' : ''), [fresh && tear(x, pr.pack), fresh && from && box('pack flypack', packArt(pr.pack), { key: x.key('fly'), style: { '--pc': packColour(pr.pack.name), '--fx': px(mid ? round(from.x - (mid.x + mid.w / 2)) : 0), '--fy': px(mid ? round(from.y - (mid.y + mid.h / 2)) : 0) } }),
           hand.map(c => { const i = pr.offer.indexOf(c); return pcard(x, c, s.down, { act: 'pick', i, deal: fresh, look: glows(x, 'offer' + c.uid), dx: ((pr.offer.length - 1) / 2 - i) * (250 * s.down + 14) }); })], { key: x.key('pool'), style: { '--pks': pks(s.down) } })];
-      foot = [what, run.owned.length > 0 && btn('btn alt ownedbtn', `Your cards (${run.owned.length})`, tap(x, 'owned')), btn('btn', 'Keep', Object.assign({ off: pr.picked.length !== need }, tap(x, 'keep')))];
+      foot = [what, !x.both && run.owned.length > 0 && btn('btn alt ownedbtn', `Your cards (${run.owned.length})`, tap(x, 'owned')), btn('btn go' + duo, 'Keep', Object.assign({ off: pr.picked.length !== need }, tap(x, 'keep')))];
     } else if (step === 'reveal') {          // a Mystery Box: the cards you did not keep fly away, then the next card of the deck is dealt face down in the row and turns over; nothing moves on until you say so
       const kept = pr.offer.filter(c => pr.picked.includes(c.uid)), rest = pr.offer.filter(c => !pr.picked.includes(c.uid)), s = sizes(kept.length, rest.length);
       if (fresh) x.over.push(sweep(x, rest, .5));
       body = [bar(packTitle(pr.pack.name) + ' Pack'), box('kslots', kept.map((c, i) => place(i, s.up, pcard(x, c, s.up, { sel: true, badge: i + 1 })))), box('poolhead', 'You also keep the next card of the deck'),
         box('cards pool revealpool', pr.extra.map((c, i) => turned(card(t, c, s.down), back(), 'flipcard' + (fresh ? '' : ' still'), fresh && { delay: 990, ms: 450, ease: 'ease-in-out' }, { key: x.key('flip' + c.uid), style: { '--i': i, width: px(250 * s.down), height: px(350 * s.down) } })), { style: { height: px(350 * s.down) } })];
-      foot = [btn('btn', 'Choose your Starter Kit', tap(x, 'reveal'))];
+      foot = [btn('btn go' + duo, 'Choose your Starter Kit', tap(x, 'reveal'))];
     } else {          // the Starter Kit: your places on top (last round's kit is already in them), the rest of your cards below, what you just won first
       const was = (run.kit || []).map(c => c.uid), kit = pr.kitPick.map(id => run.owned.find(c => c.uid === id)).filter(Boolean), won = c => pr.gained.includes(c.uid), hand = run.owned.filter(c => !pr.kitPick.includes(c.uid)).sort((p, q) => won(q) - won(p)), s = sizes(pr.kitMax, Math.max(1, hand.length), 32);
       const about = c => Object.assign(c.cantStart ? { tag: "Can't start", tagLook: 'last' } : won(c) ? { tag: 'NEW', tagLook: 'new' } : was.includes(c.uid) ? { tag: 'Last round', tagLook: 'last' } : {});
@@ -418,7 +418,7 @@ const DigDigBoomTable = (() => {
         box('krow', [box('kslots', Array.from({ length: pr.kitMax }, (_, i) => place(i, s.up, kit[i] && pcard(x, kit[i], s.up, Object.assign({ act: 'kit', sel: true, badge: i + 1, i }, about(kit[i]))), [pic('sym', 'i-gem', ''), box('', 'gem')]))),
           box('kdef', ['You will draw these first.', small(['Empty spots will be filled with ', btn('wordtap', 'Geodes', tap(x, 'term', { k: 'geode' })), '.'])])]), box('poolhead', 'Your cards'),
         box('cards pool', hand.map((c, i) => pcard(x, c, s.down, Object.assign({ act: 'kit', i, look: glows(x, 'offer' + c.uid) }, about(c)))), { style: { minHeight: px(round(350 * s.down) + 24) } })];
-      foot = [btn('btn' + (ready ? ' waiting' : ''), x.duel ? (ready ? 'Waiting for the other player…' : `Ready · round ${run.round}/${run.rounds}`) : `Start round ${run.round}/${run.rounds}`, Object.assign({ off: !!ready }, tap(x, 'start')))];
+      foot = [btn('btn go' + duo + (ready ? ' waiting' : ''), x.duel ? (ready ? 'Waiting for the other player…' : `Ready · round ${run.round}/${run.rounds}`) : `Start round ${run.round}/${run.rounds}`, Object.assign({ off: !!ready }, tap(x, 'start')))];
     }
     return box('panel setup prep', [box('scroll', body), box('foot', foot)], tallying(x) ? tap(x, 'skip') : {});
   }
@@ -516,7 +516,7 @@ const DigDigBoomTable = (() => {
       return { die: lies, kids: box('action', [box('calc', [sum, ' ', b(String(f.result), 'in')]),
         ready.length > 0 && box('skipnote' + (asks ? ' ask' : ''), asks ? `You can still use ${names}.\nTap again to go on without ${them}.` : `The Monster is defeated: tap ${names} to use ${them}.`),
         box('astack', [all > 1 && btn('chip useall', `Use all ${all}`, tap(x, 'triggerall')),
-          !f.defeat && btn('takedmg' + (lethal ? ' lethal' : '') + (sure ? ' sure' : ''), [sure ? `You can still ${could.join(' or ')}.\nTap again to take ${dmg} ` : `Take ${dmg || 0} `, ic('damage')], tap(x, 'face')),          // (a defeated Monster needs no tap: dig on, or bank)
+          !f.defeat && btn('takedmg' + (lethal ? ' lethal' : '') + (sure ? ' sure t-noted' : ''), sure ? [box('', [`Tap again to take ${dmg} `, ic('damage')]), small(`You can still ${could.join(' or ')}.`)] : [`Take ${dmg || 0} `, ic('damage')], tap(x, 'face')),          // (a defeated Monster needs no tap: dig on, or bank)
           box('abtns', [can.reroll && btn('rerollbtn', [ic('extraroll'), box('', 'Extra Roll'), small(`${st.reroll} left`)], Object.assign({ label: 'Extra Roll' }, tap(x, 'reroll'))), grit && btn('gritbtn', [ic('grit'), box('', `${Dig.gritAfterCost(st)} → +1`), small(`${st.grit} left`)], Object.assign({ label: `Spend ${Dig.gritAfterCost(st)} Grit for +1` }, tap(x, 'gritspend')))])])]) };
     }
     if (st.pending && st.pending.kind === 'dug') return { kids: box('action', [says(st.pending.card.name), box('abtns', [st.pending.options.map(o => btn('chip dugopt', [o.kind === 'shoo' ? 'Put it on the bottom ' : 'Shuffle it back ', inl('sm', `(${o.name})`)], tap(x, 'dugchoose', { v: o.card.uid }))), btn('chip dugopt', 'Use it', tap(x, 'dugchoose', { v: 'resolve' }))])]) };
@@ -527,7 +527,7 @@ const DigDigBoomTable = (() => {
     const say = !last ? (can.bank ? 'Tap your Mine deck to dig, or Bank to keep your gems' : 'Tap the Mine to dig') : st.board.allOut ? 'You are winning. Keep digging to push your score higher, but a BOOM now costs you this score: only your best from earlier rounds would count. Or see the result.'
       : st.board.lead ? (past ? `You are in the lead with ${(l || {}).n}. Keep digging to push it higher, or wait to see if everyone else goes BOOM.` : `You are in the lead with ${(l || {}).n}. Try to get one past it.`) : l ? `${l.name} ${l.is} in the lead with ${l.n}. Try to beat that score.` : 'The last round: nobody banks. Dig until you are in the lead.';
     const nil = st.last && idle(st, st.last);          // (the card just dug did nothing: why, right beside it)
-    return { kids: box('action', [says(nil ? nil + (last ? '.\n' + say : '') : say), past && others && btn('btn alt ffbtn', ff ? 'Fast-forwarding…' : 'Fast-forward your opponents', Object.assign({ off: ff }, tap(x, 'hurry'))), last && st.board.allOut && btn('btn', 'See the result', tap(x, 'hold'))]) };
+    return { kids: box('action', [says(nil ? nil + (last ? '.\n' + say : '') : say), past && others && btn('btn alt ffbtn', ff ? 'Fast-forwarding…' : 'Fast-forward your opponents', Object.assign({ off: ff }, tap(x, 'hurry'))), last && st.board.allOut && btn('btn go', 'See the result', tap(x, 'hold'))]) };
   }
   // the Dig is over: BOOM! or Banked!
   function overPart(x, st) {
@@ -535,11 +535,11 @@ const DigDigBoomTable = (() => {
     const what = btn('whatbtn boomwhat', 'What is this?', tap(x, 'term', { k: 'boomthis' })); let next, words;
     if (run) {
       const moved = x.duel && x.m.moved[run.me], both = x.duel && Duel.bothOver(x.m), wait = x.duel && (moved || !both) || !!x.S.held;
-      next = box('row2', btn('btn' + (wait ? ' waiting' : ''), x.duel ? (moved || x.S.held ? 'Waiting for the other player…' : !both ? 'Waiting for the other player to finish…' : last ? 'See the result' : 'Continue') : last ? 'See the result' : 'To Leaderboard', Object.assign({ off: wait }, tap(x, 'next'))));
+      next = box('row2', btn('btn go' + (wait ? ' waiting' : ''), x.duel ? (moved || x.S.held ? 'Waiting for the other player…' : !both ? 'Waiting for the other player to finish…' : last ? 'See the result' : 'Continue') : last ? 'See the result' : 'To Leaderboard', Object.assign({ off: wait }, tap(x, 'next'))));
       words = box('big gemsbig', [!last && [inl('b', String(s.total)), ' ', ic('gem'), '\n'], inl('b', String(st.survived)), ` Monster${st.survived === 1 ? '' : 's'} survived`, st.over.capped ? box('para', 'As far as a Dig goes.') : last && (st.over.looped ? box('para', 'Your Mine only goes round in a loop, so your Dig ends here.') : '\nEveryone else is out')]);
     } else {
       const best = x.play && x.play.best;
-      next = [!boom && best && box('note', `Best so far: ${best.now.survived} Monsters survived${best.newSurvived ? ' (new!)' : ''} · ${best.now.gems} gems banked${best.newGems ? ' (new!)' : ''}`), box('row2', [btn('btn', 'New Dig, same kit', tap(x, 'redig')), btn('btn alt', 'Choose a kit', tap(x, 'rekit'))])];
+      next = [!boom && best && box('note', `Best so far: ${best.now.survived} Monsters survived${best.newSurvived ? ' (new!)' : ''} · ${best.now.gems} gems banked${best.newGems ? ' (new!)' : ''}`), box('row2', [btn('btn go', 'New Dig, same kit', tap(x, 'redig')), btn('btn alt', 'Choose a kit', tap(x, 'rekit'))])];
       words = box('big gemsmid', [inl('b', String(s.total)), ' ', ic('gem'), ` (${s.geodes} from Geodes, ${s.monsters} from Monsters)\n`, inl('b', String(s.survived)), ` Monster${s.survived === 1 ? '' : 's'} survived`]);
     }
     return boom ? x.t.full([explosion(), box('h2', 'BOOM!'), box('obody', [what, next])], { look: 'over boom' + (fx ? ' fx' : ''), back: '#7a180a', key: x.key('over') }) : x.t.full([fx && confetti(16), box('h2', run && last ? (st.over.looped || st.over.capped ? 'Dig over' : 'In the lead!') : 'Banked!'), box('obody', [words, next])], { look: 'over' + (fx ? ' fx' : ''), key: x.key('over') });
@@ -596,11 +596,12 @@ const DigDigBoomTable = (() => {
     const pips = run && box('pips', Array.from({ length: run.rounds }, (_, i) => box('pip' + (i < run.round - 1 ? ' on' : i === run.round - 1 ? ' now' : ''))), { label: `Round ${Math.min(run.round, run.rounds)} of ${run.rounds}` });
     return box('home', [t.library('libback'), box('homegrid', [hero(t), box('homemenu', [
       box('h1 logo', [box('l1', 'Dig Dig'), box('l2', ['BOOM!', box('', '✦')], { style: { animationDelay: t.v.pulse } })], { style: t.v.logo ? { animation: 'none' } : {} }), box('para tagline', 'Strap into a drill and launch yourself toward the center of the earth!'),
-      on && btn('mode primary row', [b('Continue'), two ? box('cmode', 'Two players') : pips], mine ? { run: t => goTo(t, mine.at || 'dig') } : { do: 'continue' }),
-      { is: 'button', look: 'mode' + (on ? '' : ' primary'), text: on ? '**New game**' : '**Play**', key: 'newgame', confirm: on ? REPLACE : undefined, run: t => goTo(t, 'mode') },
-      box('ghostrow', [btn('ghost', 'How to play', { run: t => { t.v.s[0].help = true; } }), btn('ghost', 'Settings', { do: 'settings' }), t.achievements('ghost', { inline: true })]),
-      box('ghostrow', [btn('ghost', 'The cards', { run: t => goTo(t, 'cards') }), best && btn('ghost', 'Best game', { run: t => { try { t.v.best = Match.load(A.ALL, best.match); t.v.s[0] = blank(); t.v.at = 'done'; } catch (e) { t.v.best = null; } } }),          // (a card has changed since: it cannot be shown)
-        { is: 'button', look: 'ghost', key: 'playtest', text: 'Playtest', confirm: on ? REPLACE : undefined, run: t => { if (t.saved && !t.v.dropped) { t.store.del('game'); t.v.dropped = true; } t.v.play = Object.assign(newPlay(), t.v.play, { st: null, at: 'setup' }); savePlay(t); goTo(t, 'setup'); } }]),
+      t.stack([on && btn('mode primary t-camp', [b('Continue'), two ? box('cmode', 'Two players') : pips], mine ? { run: t => goTo(t, mine.at || 'dig') } : { do: 'continue' }),
+        { is: 'button', look: 'mode' + (on ? '' : ' primary'), text: on ? '**New game**' : '**Play**', key: 'newgame', confirm: on ? REPLACE : undefined, run: t => goTo(t, 'mode') },
+        [btn('ghost', 'How to play', { run: t => { t.v.s[0].help = true; } }), btn('ghost', 'Settings', { do: 'settings' })],
+        [t.achievements('ghost', { inline: true }), btn('ghost', 'The cards', { run: t => goTo(t, 'cards') })],
+        [best && btn('ghost', 'Best game', { run: t => { try { t.v.best = Match.load(A.ALL, best.match); t.v.s[0] = blank(); t.v.at = 'done'; } catch (e) { t.v.best = null; } } }),          // (a card has changed since: it cannot be shown)
+          { is: 'button', look: 'ghost', key: 'playtest', text: 'Playtest', confirm: on ? REPLACE : undefined, run: t => { if (t.saved && !t.v.dropped) { t.store.del('game'); t.v.dropped = true; } t.v.play = Object.assign(newPlay(), t.v.play, { st: null, at: 'setup' }); savePlay(t); goTo(t, 'setup'); } }].filter(Boolean)]),
     ])]), t.credits()]);
   }
   const headed = (title, look, words) => box('shead', [btn('chip back', words, { run: t => goTo(t, look) }), box('h2', title)]);
@@ -610,17 +611,17 @@ const DigDigBoomTable = (() => {
       btn('modebtn', [b('Play the AI'), box('', `Compete against ${D.ai.opponents.length} AI opponents`)], { go: t => { t.save('ddb.teach', teach ? 1 : 0); t.save('ddb.played', 1); t.save('ddb.solo.save.v1', null); return { players: [{ kind: 'human', name: 'You' }] }; } }),
       btn('modebtn', [b('Two players'), box('', 'One iPad, sitting across from each other')], { run: t => goTo(t, 'duelnames') }),
       btn('modebtn', [b('Play online'), box('', 'Two players, each on your own device')], { do: 'versus' })]),
-      btn('teachbox', [box('tick', teach ? '✓' : ''), box('', 'Teach me how to play')], { on: teach, run: t => { t.v.teach = !teach; } })])]);
+      btn('teachbox', [box('tick', teach ? '✓' : ''), box('', 'Teach me how to play')], { mid: true, on: teach, run: t => { t.v.teach = !teach; } })])]);
   }
   // two players: each types a name (the top half is turned round for the player opposite); the names are remembered for next time
   function namesPanel(t) {
     const names = t.v.names || (t.v.names = Object.assign({}, t.keep('ddb.duel.names', null))), half = (id, i, look) => box('nhalf ' + look, [box('ndot', null, { style: { background: D.table.playerColors[i] } }), box('ncap', `Player ${i + 1}: type your name`), field(t, names[id] || '', (t, w) => { names[id] = w; }, { look: 'ninput', max: 12, hint: `Player ${i + 1}`, key: 'name-' + id })]);
-    return box('panel setup namepick', [half('p2', 1, 'top'), box('nmid', [btn('chip back', '‹ Back', { run: t => goTo(t, 'mode') }), btn('btn', 'Start game', { go: t => { t.save('ddb.duel.names', names); t.save('ddb.solo.save.v1', null); return { players: ['p1', 'p2'].map((id, i) => ({ kind: 'human', name: (names[id] || '').trim() || `Player ${i + 1}` })) }; } })]), half('p1', 0, 'bottom')]);
+    return box('panel setup namepick', [half('p2', 1, 'top'), box('nmid', [btn('chip back', '‹ Back', { run: t => goTo(t, 'mode') }), btn('btn go', 'Start game', { go: t => { t.save('ddb.duel.names', names); t.save('ddb.solo.save.v1', null); return { players: ['p1', 'p2'].map((id, i) => ({ kind: 'human', name: (names[id] || '').trim() || `Player ${i + 1}` })) }; } })]), half('p1', 0, 'bottom')]);
   }
   function cardsPanel(t) {
     const only = t.v.only || 'all', types = Object.keys(D.types), wide = t.W - 64, usual = wide < 460 ? 195 : 250, many = Math.max(1, Math.round((wide + 16) / (usual + 16))), s = Math.floor(((wide + 16) / many - 16) / 2.5) / 100, first = R.beyond.firstDamage, cell = (c, o) => box('cell', card(t, c, s, Object.assign({ even: true }, o)));
     const list = A.ALL.filter(c => Dig.supported(c) && (only === 'all' || c.type === only)).sort((p, q) => types.indexOf(p.type) - types.indexOf(q.type)), more = only === 'all' || only === 'Monster' ? Array.from({ length: 4 }, (_, i) => ({ id: 'BONUS-' + (first + i), name: 'Gauntlet Monster', type: 'Monster', number: null, deck: 'Bonus', count: 1, text: `{damage} ${first + i}`, bonus: true, damageNow: first + i, uid: -(first + i) })) : [];          // (and the Monsters from beyond the Mine: one card for each damage)
-    return box('allcards', [box('cardshead', [btn('chip back', '‹ Main menu', { run: t => goTo(t, 'menu') }), box('h1', 'The cards')]), box('filters', ['all', ...types].map(k => btn('chip', k === 'all' ? 'All' : A.typeName(k), { on: only === k, run: t => { t.v.only = k; } }))),
+    return box('allcards', [box('cardshead', [btn('chip back', '‹ Main menu', { run: t => goTo(t, 'menu') }), box('h1', 'The cards')]), box('filters t-choice', ['all', ...types].map(k => btn('chip', k === 'all' ? 'All' : A.typeName(k), { opt: true, on: only === k, run: t => { t.v.only = k; } }))),
       box('dir', box('cells', [...list, ...more].map(c => (c.type === 'Treasure' ? D.gems.map((g, i) => cell(c, { gem: i })) : cell(c)))))], { key: 'allcards' });
   }
 
@@ -652,7 +653,7 @@ const DigDigBoomTable = (() => {
       box('grid', shown.map(piece)),
       t.fold('Testing options — where your tracks start', [box('para note', `By the rules a Dig starts at Health ${R.start.heart}, Extra Rolls ${R.start.reroll}, Grit ${R.start.grit}. Change them here only to try things out.`), box('para bigicons', [stat('heart', 'Health'), ' \u00a0 ', stat('reroll', 'Extra Rolls'), ' \u00a0 ', stat('grit', 'Grit')]),
         box('para note', ['Seed (a number; leave empty for a random Dig; the same seed gives the same Mine and dice): ', field(t, p.seed === undefined ? '' : String(p.seed), (t, w) => { p.seed = w.trim() === '' ? undefined : Number(w) >>> 0; }, { look: 'seed', digits: true, key: 'seed' })])], { look: 'testing', key: 'testing' })]),
-      box('foot', [btn('btn', `Start the Dig${p.kit.length ? ` with ${plural(p.kit.length, 'kit card')}` : ''}`, set(t => startPlay(t))), box('note', `${p.kit.length} of ${p.kitSize} chosen`)])]);
+      box('foot', [btn('btn go', `Start the Dig${p.kit.length ? ` with ${plural(p.kit.length, 'kit card')}` : ''}`, set(t => startPlay(t))), box('note', `${p.kit.length} of ${p.kitSize} chosen`)])]);
   }
   // the first drawing of the front: where you were. A Playtest you left comes back (a reload puts you straight back in it; a fresh visit shows Continue)
   function arrive(t) {
@@ -677,7 +678,7 @@ const DigDigBoomTable = (() => {
     const pause = t.menuButton(tap(x, 'menu')), bare = t.front ? x.panel !== 'dig' : x.panel === 'done';
     const bar = bare ? null : x.both ? null : x.panel === 'dig' ? box('pbar', [pause, run ? box('lb', strip(x, run, x.st), Object.assign({ label: 'Leaderboard' }, tap(x, 'lbopen'))) : box('pgrow')]) : box('pbar slim', pause);
     const play = box('play' + (x.K < 1 ? ' scaled' : '') + (x.panel === 'dig' ? ' digging' : ''), [bar, body, x.over, popups(x), x.both && box('duelname', [box('dot', null, { style: { background: colourOf(x).color } }), colourOf(x).name])],
-      { key: x.key('seat'), style: { width: px(x.w / x.K), height: px(x.h / x.K), transform: x.K < 1 ? `scale(${x.K})` : undefined, '--k': x.K, '--vh': px(x.vh / 100), '--vw': px(x.vw / 100) } });
+      { key: x.key('seat'), style: { width: px(x.w / x.K), height: px(x.h / x.K), transform: x.K < 1 ? `scale(${x.K})` : undefined, '--k': x.K, '--in': x.K, '--vh': px(x.vh / 100), '--vw': px(x.vw / 100) } });
     return box('camera', play, { key: x.key('view') });
   }
   function screen(t) {
@@ -686,7 +687,7 @@ const DigDigBoomTable = (() => {
     const shows = m.runs.p1, close = { run: t => { t.v.menu = false; } };
     return box('duel' + (side ? ' side' : ''), [room(1, 'top'), box('duelband ' + (full ? 'full' : 'slim'), box('pbar' + (full ? '' : ' mid'), [pause, full && box('lb', strip({ t, m }, Object.assign({}, shows, { me: '' }), null), { label: 'Leaderboard' })], side ? { style: { width: px(t.H - 16) } } : {})), room(0, 'bottom'),
       t.v.roll && box('duelroll', [rolls('escape', 'escape' + t.v.roll.key, t.v.roll.n), box('rolltxt', ['Escape Bonus: ', b(t.still() || t.rolled('escape' + t.v.roll.key) ? String(t.v.roll.n) : '…', 'in'), (t.v.roll.n === 1 ? ' gem' : ' gems') + ' for everyone who banked'])], { key: 'duelroll' }),
-      t.v.menu && [box('duelmenuback', null, Object.assign({ key: 'duelmenuback' }, close)), box('duelmenu', [btn('', 'Back to the game', close), t.menu([].concat(full && here(t).map(i => seat(t, i)).map(x => btn('', `Undo: ${colourOf(x).name}`, { key: x.key('undo'), off: !undoReady(x), run: t => { t.v.menu = false; act(t, x.i, 'undo', {}); } })), btn('', 'Settings', { do: 'settings' }), t.menuRows(['engine'], '').map(q => Object.assign(q, { also: t => { t.v.menu = false; } })), { is: 'button', text: 'Main menu', key: 'leave', confirm: 'Tap again to leave the game', do: 'home', also: t => { t.v.menu = false; } }).filter(Boolean)), small('Your game is kept: Continue brings you back.')], { key: 'duelmenu' })]]);
+      t.v.menu && [box('duelmenuback', null, Object.assign({ key: 'duelmenuback' }, close)), box('duelmenu', [btn('', 'Back to the game', Object.assign({ mid: true }, close)), t.menu([].concat(full && here(t).map(i => seat(t, i)).map(x => btn('', `Undo: ${colourOf(x).name}`, { key: x.key('undo'), off: !undoReady(x), run: t => { t.v.menu = false; act(t, x.i, 'undo', {}); } })), btn('', 'Settings', { do: 'settings' }), t.menuRows(['engine'], '').map(q => Object.assign(q, { also: t => { t.v.menu = false; } })), { is: 'button', text: 'Main menu', key: 'leave', confirm: 'Tap again to leave the game', do: 'home', also: t => { t.v.menu = false; } }).filter(Boolean)), small('Your game is kept: Continue brings you back.')], { key: 'duelmenu' })]]);
   }
 
   // ---------------- what goes on by itself ----------------
@@ -706,6 +707,8 @@ const DigDigBoomTable = (() => {
   };
 
   return {
+    buttons: { main: ['go', 'primary', 'takedmg', 'bankp'], small: { duo: 'two players share the screen, half of it each, and the title stands beside these' }, cards: { modebtn: 'a way to play, with a line that explains it' },
+      pieces: { pcard: 'a card you hold', pack: 'a Booster Pack to open', piece: 'a card to put in the kit', pickcard: 'a card to pick', tcard: 'a card on the table', mcard: 'a card dug up', deck: 'the Mine, to dig from', pilestrip: 'how many cards are left, on the Mine', tlab: 'the sign of a track', track: 'a track on your board', wordtap: 'a word in a sentence', t: 'a part of the sum on the Booster Pack page', rollgo: 'the die, to roll' } },
     art: A.art, css: typeof DigDigBoomTheme === 'undefined' ? '' : DigDigBoomTheme, vars, front, screen,
     frontCue: t => (t.v.at === 'menu' && !t.v.s[0].help ? (h => ({ key: 'hero' + h.loop + '-' + h.n, ms: h.wait, run: t => { t.v.hero = heroStep(h); } }))(t.v.hero || Object.assign(heroStart(0), { wait: 900 })) : null),
     cue: t => (!t.view.old ? null : [t.v.roll && { key: 'roll' + t.v.roll.key, ms: 3400, run: t => { t.v.roll = null; const m = gameOf(t.view); for (const i of here(t)) if (t.v.s[i].held) showBoard(t.v.s[i], m.runs[idOf(t.view, i)]); } }, ...here(t).map(i => cueFor(seat(t, i)))].filter(Boolean)),

@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadToolkit, ROOT, read, expandEngine, engineFiles } = require('./helpers');
 const TL = loadToolkit();
-for (const f of ['sound', 'tabletop', 'camera', 'menubutton', 'shell', 'app']) require('vm').runInThisContext(read(`engine/${f}.js`), { filename: f });
+for (const f of ['sound', 'tabletop', 'camera', 'shell', 'app']) require('vm').runInThisContext(read(`engine/${f}.js`), { filename: f });
 for (const f of ['pieces', 'game']) require('vm').runInThisContext(read(`tests/samples/crazy-eights/${f}.js`), { filename: `crazy-eights/${f}.js` });
 require(path.join(ROOT, 'tests/samples/workbench/game.js'));
 const Sample = globalThis.CrazyEightsGame, Bench = globalThis.WorkbenchGame;

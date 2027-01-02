@@ -32,6 +32,7 @@ No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.j
 | `naming.test.js` | the library's name, everywhere it stands |
 | `core.test.js` | moves, randomness, Undo |
 | `full-screens.test.js` | no game lays a see-through screen of its own over the table |
+| `buttons.test.js` | every button has the engine's size and shape: no theme gives it one, a small one says why |
 | `names.test.js` | every name a game or the engine uses is made somewhere (an end screen once called a helper that was gone) |
 | `undo.test.js` | what each game says Undo may not take back (`undoStops`) |
 | `modules.test.js` | every rules module, each shown in use |

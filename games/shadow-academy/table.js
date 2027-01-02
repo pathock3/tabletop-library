@@ -149,7 +149,7 @@ const ShadowAcademyTable = (() => {
   const wild = (t, seat) => t.col([t.row([t.text(wildName(t, seat), 'label'), t.text('last chance', 'label end')], 'labels'), t.row([t.zone(at('belt', seat), { look: 'wild', piece: inWild(seat === t.me) }), gone(t, seat, E.last(t.view, seat))], 'river')], { look: 'wildbox' + (seat === t.me ? ' mine' : ' theirs') });
   function ended(t) {
     const v = t.view, me = v.winner === t.me, W = v.winner;
-    return t.row([t.text(`**${W < 0 ? 'A draw!' : does(t, W, 'win', 'wins') + '!'}**\n${v.why === 'rounds' ? `${R.maxRounds} rounds are over, and the most shields left wins.` : me ? 'Your last strike went straight through.' : 'The last strike went straight through.'}`, 'about'), t.col([t.button('Play again', { look: 'go', do: 'again' }), t.button('Main menu', { do: 'home' })], 'deeds')], 'panel over');
+    return t.row([t.text(`**${W < 0 ? 'A draw!' : does(t, W, 'win', 'wins') + '!'}**\n${v.why === 'rounds' ? `${R.maxRounds} rounds are over, and the most shields left wins.` : me ? 'Your last strike went straight through.' : 'The last strike went straight through.'}`, 'about'), t.col([t.button('Play again', { look: 'go', size: 'main', do: 'again' }), t.button('Main menu', { do: 'home' })], 'deeds')], 'panel over');
   }
   function hide(t) {
     const v = t.view, me = t.me, k = items(v, at('shields', me)).length, mine = v.turn === me, offer = items(v, at('offer', me)).filter(p => p[0] !== '?');          // (while the screen is passed on nobody is looking yet, and the cards are hidden)
@@ -205,11 +205,11 @@ const ShadowAcademyTable = (() => {
     return t.screen([
       t.library('back'), t.box([t.art('cover', [], 'cover'), t.title('Shadow **Academy**', 'logo')], 'scene'),
       t.text('Build the wild. Recruit your creatures. Win the duel.', 'tagline'),
-      t.col([
-        going ? t.button('Continue', { look: 'go', do: 'continue' }) : null,
-        t.button('New duel', { look: going ? '' : 'go', set: { page: 'custom' } }),
-        t.row([t.button('How to play', { open: 'how' }), t.button('Rules to try', { open: 'rules' }), t.button('Settings', { do: 'settings' }), t.achievements('', { inline: true })], 'three'),
-      ], 'stack'),
+      t.stack([
+        going ? t.button('Continue', { look: 'go', size: 'main', do: 'continue' }) : null,
+        t.button('New duel', { look: going ? '' : 'go', size: going ? 'std' : 'main', set: { page: 'custom' } }),
+        [t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })], [t.button('Rules to try', { open: 'rules' }), t.achievements('', { loose: true })],
+      ]),
       t.credits(),
     ], { look: 'menu', whole: true, grow: 1.4 });
   }
@@ -290,6 +290,7 @@ const ShadowAcademyTable = (() => {
   return {
     who: { bot: true, here: true, online: true, was: t => ((t.keep('choices', {}) || {}).level === 'friend' ? 'here' : 'bot') },
     versus: { now: true, start: t => start(choices(t)) },          // (Play online: a friend takes the rival's place)
+    buttons: { main: ['end'], pieces: { attack: 'an attack of the creature that fights, printed under it, half as wide as its card', news: 'the line that says what just happened' } },
     css: typeof ShadowAcademyTheme === 'string' ? ShadowAcademyTheme : '', art: { cover }, pieces: { '*': small }, screen, front, sheets, menu, sizes, tip, tipNote: 'Tap to close', fx,
     vars: { sel: null, aim: null, came: null, page: 'home' }, camera: { places: { home: { x: 0, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
     after(t, m, before) { t.v.sel = t.v.aim = null; const n = ((before && before.told) || []).reduce((k, e) => Math.max(k, e.n), 0); t.v.came = (t.view.told || []).filter(e => e.n > n && e.what === 'enter' && e.seat !== t.me).map(e => e.card); },

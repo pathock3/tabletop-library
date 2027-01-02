@@ -35,3 +35,7 @@ One gold, **All 100 digits**: clear all ten rows, which the game already celebra
 | Full circle | all 100 in one Gauntlet run | for who knows it all: the game's whole point |
 
 A best run from before counts. In `achievements.js`; how: `spec/achievements.md`.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: Checkpoints, Gauntlet, Flip all down and I messed up (the two a player presses at every digit).

@@ -57,11 +57,11 @@
   }
 
   const css = `.tls-on { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 10px 10px 12px; } .tls-on span { display: flex; align-items: center; gap: 10px; } .tls-on i { color: #f3e4cb; font: italic 17px Georgia, serif; }
-.tls-off { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 18px 0 22px; border: 1.5px solid #fff6e4; border-radius: 14px; background: #f3e4cb; color: #2a130b; font: 700 19px -apple-system, system-ui, sans-serif; cursor: pointer; touch-action: manipulation; } .tls-off svg { width: 16px; height: 16px; }
+.tls-off { display: flex; align-items: center; gap: 14px; border: 1.5px solid #fff6e4; background: #f3e4cb; color: #2a130b; font: 700 19px -apple-system, system-ui, sans-serif; cursor: pointer; touch-action: manipulation; } .tls-off svg { width: 16px; height: 16px; }
 .tls-off:focus-visible { outline: 3px solid #f5a524; outline-offset: 2px; }
-.tls-off.all { padding: 0 18px; border-color: #c08a63; background: #2a130b; color: #f3e4cb; }
-@media (max-width: 600px) { .tls-on { gap: 8px; } .tls-off { gap: 10px; padding: 0 12px 0 14px; font-size: 17px; } .tls-off.all { padding: 0 14px; } .tls-off svg { width: 14px; height: 14px; } }
-.shelf.tls-none { flex-direction: column; align-items: center; gap: 20px; padding: 0 20px calc(60px * var(--k)); } .tls-none p { position: relative; z-index: 1; margin: 0; text-align: center; font: 700 26px/1.25 Georgia, serif; color: #f3e4cb; } .tls-none .tls-off { position: relative; z-index: 1; min-height: 54px; padding: 0 24px; }`;
+.tls-off.all { border-color: #c08a63; background: #2a130b; color: #f3e4cb; }
+@media (max-width: 600px) { .tls-on { gap: 8px; } .tls-off { gap: 10px; } .tls-off svg { width: 14px; height: 14px; } }
+.shelf.tls-none { flex-direction: column; align-items: center; gap: 20px; padding: 0 20px calc(60px * var(--k)); } .tls-none p { position: relative; z-index: 1; margin: 0; text-align: center; font: 700 26px/1.25 Georgia, serif; color: #f3e4cb; } .tls-none .tls-off { position: relative; z-index: 1; }`;
   const X = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l11 11M13.5 2.5l-11 11"/></svg>';
   function on(L, c) {
     const off = (kind, id, word) => `<button type="button" class="tls-off" data-${kind}="${esc(id)}" aria-label="${esc(word)}: take this filter off">${esc(word)}${X}</button>`, words = list => id => list.find(x => x[0] === id)[1];

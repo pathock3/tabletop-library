@@ -16,10 +16,11 @@
   const TL = root.TL || (root.TL = {});
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const CSS = `
+${TL.button.css('.tl-trouble button')}
 .tl-trouble { position: fixed; z-index: 10000; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(460px, calc(100% - 24px)); box-sizing: border-box; padding: 14px 16px; border-radius: 18px; background: #2a1d1d; color: #fdf3ea; border: 2px solid #e0772a; box-shadow: 0 12px 40px rgba(0,0,0,.6); font: 16px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
 .tl-trouble b { display: block; font-size: 19px; margin-bottom: 2px; }
 .tl-trouble div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.tl-trouble button { flex: 1 1 auto; min-height: 46px; padding: 0 14px; border: 0; border-radius: 12px; background: #4d3838; color: #fff; font: 700 16px -apple-system, system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+.tl-trouble button { flex: 1 1 auto; border: 0; background: #4d3838; color: #fff; font: 700 16px -apple-system, system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
 .tl-trouble button.go { background: #e0772a; color: #1b0f08; }`;
   const NOT_OURS = /ResizeObserver loop|^Script error\.?$|Failed to fetch|Load failed|NetworkError|network connection was lost|(chrome|moz|safari(-web)?)-extension:/i;
   const textOf = e => (e && e.message !== undefined ? (e.name && e.name !== 'Error' ? e.name + ': ' : '') + e.message : String(e));

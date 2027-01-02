@@ -83,3 +83,7 @@ Gold is the campaign, one for each opponent, as in Torn Treasure. The last, **Le
 | Dishonorable discharge (extra) | beat the high command in the campaign 3 to 0 | 1 in 10 |
 
 In `achievements.js`; how: `spec/achievements.md`.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. No main button in the game itself: one plays by touching the decks and the cards.

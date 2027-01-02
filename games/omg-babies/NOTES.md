@@ -93,3 +93,7 @@ Two about winning, **Home in one piece** (gold) and **Parent of the year** (Midn
 | Two is plenty | win on Skilled or harder with two babies at most | 1 in 4 |
 
 In `achievements.js`; how: `spec/achievements.md`.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: Next, New game, Start the day. What to do in the morning is a card, with what it costs.

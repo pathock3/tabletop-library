@@ -42,6 +42,7 @@ tests/game.test.js      its tests;  tests/golden.json: whole recorded games and 
 - **Numbers live in the data**, never in the logic, and every text that states one changes with it.
 - **Storage names are never written by hand.** Use `TL.store(id)` or its `prefix`; a test refuses `tl2-` in a game's code. Every name a game stores belongs to a part in its `resets`, or `tests/settings.test.js` fails.
 - **One menu in each game**, with the engine's rows in it (`t.menu`). Never a second menu, or a button that only opens one.
+- **Every button has the engine's size and shape** (`engine/button.js`, `spec/buttons.md`). A game's table says which looks are main, which are small and why; its theme gives colours and a font.
 - **A setting is an engine setting** unless it is truly about one game (`engine/settings.js`). No game draws a Settings screen.
 - **Piece ids never change** and are never reused (`spec/tabletop-simulator.md`).
 - **Saves outlive changes.** After a rule change follow `.claude/skills/change-game-rules/SKILL.md` (from the repository's root): recorded games, the kept save, and when to raise `version`.

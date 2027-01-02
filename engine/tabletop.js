@@ -190,10 +190,10 @@
 .tt-chip i { width: 28px; height: 28px; border-radius: 50%; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 0 0 2px rgba(255,255,255,.35); display: inline-block; }
 .tt-chip small { font-weight: 600; font-size: 12px; opacity: .8; }
 .tt-chip.can { box-shadow: 0 0 0 3px #ffe08a; cursor: pointer; }
-.tt-btn { min-height: 56px; min-width: 120px; padding: 0 24px; border-radius: 28px; border: 0; font: 800 19px -apple-system, system-ui, sans-serif; color: #2a1606; background: linear-gradient(#ffd977, #f3a73a); box-shadow: 0 4px 0 #a8641d, 0 8px 18px rgba(0,0,0,.4); cursor: pointer; touch-action: manipulation; }
+.tt-btn { border: 0; font: 800 19px -apple-system, system-ui, sans-serif; color: #2a1606; background: linear-gradient(#ffd977, #f3a73a); box-shadow: 0 4px 0 #a8641d, 0 8px 18px rgba(0,0,0,.4); cursor: pointer; touch-action: manipulation; }
 .tt-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a8641d, 0 4px 10px rgba(0,0,0,.4); }
 .tt-btn.arm { background: linear-gradient(#ff9b8a, #e8523b); color: #fff; }
-.tt-zone .tt-btn { min-height: 48px; min-width: 96px; font-size: 17px; }
+${TL.button.css('.tt-btn', 'main')} ${TL.button.css('.tt-zone .tt-btn')} ${TL.button.css('.tt-view-btns .tt-btn', 'std', { sign: true })} ${TL.button.css('.tt-pick button', 'std', { wide: true })}
 .tt-board { position: relative; }
 .tt-board svg.cells { position: absolute; inset: 0; overflow: visible; }
 .tt-board .cell { fill: rgba(255,255,255,.06); stroke: rgba(255,255,255,.28); stroke-width: 1.5; }
@@ -203,7 +203,6 @@
 .tt-view { position: relative; overflow: hidden; width: min(92vw, 760px); height: min(42vh, 520px); border-radius: 12px; background: rgba(0,0,0,.18); touch-action: none; }
 .tt-view > .tt-board { position: absolute; left: 0; top: 0; }
 .tt-view-btns { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 6px; }
-.tt-view-btns .tt-btn { min-width: 44px; min-height: 44px; padding: 0 10px; }
 .tt-turn { position: absolute; right: -10px; top: -10px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; background: #6b4bd8; color: #fff; font-size: 18px; line-height: 1; z-index: 3; }
 .tt-turn::before { content: ''; position: absolute; inset: -6px; }
 .tt-board .tt-p { position: absolute; transform: translate(-50%, -50%); }
@@ -224,7 +223,7 @@
 .tt-ghost { position: fixed; z-index: 9000; pointer-events: none; transform: translate(-50%, -60%) rotate(-3deg) scale(1.06); box-shadow: 0 16px 30px rgba(0,0,0,.55); }
 .tt-pick { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
 .tt-pick .box { background: #221b2e; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 240px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
-.tt-pick button { min-height: 52px; border-radius: 12px; border: 0; background: #3b3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; text-align: left; padding: 0 16px; }
+.tt-pick button { border: 0; background: #3b3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; }
 .tt-pick button b { display: inline-block; width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%; background: #ffd34d; color: #2a1606; margin-right: 10px; }
 .tt-zoom { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
 .tt-zoom img { max-width: 88%; max-height: 82%; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }

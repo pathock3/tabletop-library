@@ -65,9 +65,9 @@ const BlockzillaTable = (() => {
     return t.screen([
       t.library('back'), t.box([t.art('city', [c.colours.map(k => D.colours[k][1])], 'city'), t.title('BLOCK**ZILLA**', 'logo')], 'scene'),
       t.text('Claim the biggest block in town.', 'tagline'),
-      t.col(t.openers({ note: '2 to 4 players, any board, online' }).concat(
-        t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
-      ), 'stack'),
+      t.stack(t.openers({ note: '2 to 4 players, any board, online' }).concat(
+        [[t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })]], t.achievements(),
+      )),
       t.credits(),
     ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
   }
@@ -87,7 +87,7 @@ const BlockzillaTable = (() => {
     const wins = w => (w === 1 ? 'One game' : c.n === 2 ? `Best of ${2 * w - 1}` : `First to ${w}`), cells = E.pieces(c, c.n), faces = E.faces(cast(c));
     const kinds = LEVELS().slice(t.who === 'here' ? 0 : 1), called = k => kinds.find(x => x[0] === k)[1], open = t.v.seat || 0;          // (one opponent's answers are open at a time, and none at first: with them the page was too long to hold still when you switch to People)
     const row = (s, i) => t.col([t.row([
-      t.button('', { look: 'colour', run: () => recolour(i), label: 'Another colour', kids: mon(t, { faces, colours: c.colours }, i), key: 'colour-' + i }),
+      t.button('', { look: 'colour', sign: true, run: () => recolour(i), label: 'Another colour', kids: mon(t, { faces, colours: c.colours }, i), key: 'colour-' + i }),
       t.field(s.name, (_, x) => seatSet(i, { name: x.slice(0, 12) }), { max: 12, plain: true, hint: nameOf(Object.assign({}, c, { seats: c.seats.map(z => Object.assign({}, z, { name: '' })) }), i), label: 'Name of player ' + (i + 1), key: 'name-' + i }),
       i && !(i === 1 && t.who === 'here') ? t.button(called(s.kind), { look: 'kind' + (open === i ? ' open' : ''), set: { seat: open === i ? 0 : i }, key: 'kind-' + i, label: `Player ${i + 1}: ${called(s.kind)}. Change` }) : null,
     ], { look: 'who', key: 'who-' + i }), i && open === i && !(i === 1 && t.who === 'here') ? t.pick(s.kind, kinds, kind => ({ run: () => seatSet(i, { kind }) }), { look: 'kinds', of: kinds.length > 5 && t.W < 560 ? 3 : kinds.length }) : null], { look: 'seat-set', key: 'seat-set-' + i });
@@ -133,6 +133,7 @@ const BlockzillaTable = (() => {
   return {
     versus: { now: true, start: custom }, who: { bot: true, here: true, online: true, was: t => (((t.keep('choices', {}) || {}).seats || []).slice(1, 4).some(x => x && x.kind === 'person') ? 'here' : 'bot') },
     vars: () => ({ page: 'home' }), camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },          // (Play online: a friend takes one of the other places)
+    buttons: { main: ['go'] },
     css: typeof BlockzillaTheme === 'string' ? BlockzillaTheme : '', art: { monster: (seat, c) => `<svg viewBox="-38 -38 76 76" x="-25" y="-25" width="50" height="50" aria-hidden="true">${BlockzillaPieces.monster(seat, c)}</svg>`, city }, screen, front, sheets, menu, rivals: { art: portrait, look: 'about', shade: 'dark' },
     ui: (m, t) => (m.move === 'place' ? { tap: 'at-' + m.args.cell, confirm: t.keep('confirm', true) !== false } : null),
     cover: () => false,          // (nothing here is secret: people pass the screen as they like)
