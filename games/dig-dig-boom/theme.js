@@ -780,7 +780,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 @keyframes bdeb { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
 @keyframes bsmoke { 0% { transform: translate(0, 0) scale(.2); opacity: .9; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.6); opacity: 0; } }
 @keyframes boomshake { 0%, 100% { transform: none; } 8% { transform: translate(-14px, 9px) rotate(-.6deg); } 16% { transform: translate(13px, -10px) rotate(.5deg); } 24% { transform: translate(-11px, -7px); } 32% { transform: translate(10px, 8px); } 42% { transform: translate(-7px, 5px); } 54% { transform: translate(6px, -4px); } 68% { transform: translate(-3px, 2px); } }
-.ptable.shaking { animation: boomshake .75s linear both; }
+.over.boom.fx { animation: boomshake .75s linear both; box-shadow: 0 0 0 80px #270b06; }          /* (the shadow is its own colour past the edges, so nothing of the table shows while it shakes) */
 .piles { width: auto; height: auto; align-self: flex-end; margin-left: 0; flex: none; }
 .pile.bankp, .pile.bankp.live { flex: none; width: 210px; height: auto; min-height: 96px; padding: 10px 24px; flex-direction: row; gap: 14px; border-radius: 24px; border: 3px solid #fff0b8; color: #2a1700; font-size: 34px; font-weight: 900; letter-spacing: .02em; background: linear-gradient(180deg, #ffd45e, #e8920f); box-shadow: 0 8px 0 #8a4f06, 0 16px 24px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.55); overflow: visible; transition: transform .08s, box-shadow .08s; }
 .pile.bankp .gemline { display: inline-flex; align-items: center; gap: 6px; font-size: 34px; color: inherit; }

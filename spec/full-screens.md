@@ -13,7 +13,7 @@ Not these: **pop-ups**, which lie over a game that goes on behind them (menu, ru
 ## How
 
 - **A win** is `won(t)` in the table: `{ key, words: 'You win!', note }` when the game is won. The engine holds the party first and only then shows the end screen (`t.cheered`: the party has said who won). `lost: true`: the computer won, no party. `small: true`: a level on the way, confetti only. Every game has it (Patrick, December 27, 2026); `tests/golden.js` checks it.
-- **Everything else** is `t.full(kids, { look, key, … })`: a part that covers the table, with the engine's background. The game's own class (`look`) says where its parts stand, never what is behind them. Its `z-index` goes over everything on the table, a frame around it too, and under the pop-ups.
+- **Everything else** is `t.full(kids, { look, key, … })`: a part that covers the table, with the engine's background. The game's own class (`look`) says where its parts stand, never what is behind them. Its `z-index` goes over everything on the table, a frame around it too, and under the pop-ups. It lies over the whole screen, never inside a part of the table: a part covers only itself, and the bar at the top still shows. One that shakes takes its colour along past its edges (Dig Dig BOOM!'s `.over.boom.fx`).
 - **What everybody has at the end**, piece by piece: `t.podium(rows)`.
 - **The colour** is found on the table: the strongest one among its backgrounds, made deep enough for light words. `table.back: '#9a5f18'` is another one for the whole game, `back` in `t.full` for one moment (Dig Dig BOOM!'s red one).
 - **Coming in:** fade or move what is on the screen, never the screen. One that waits for the last card to turn is hidden until then (Advanced Counting: `visibility`), not half there.

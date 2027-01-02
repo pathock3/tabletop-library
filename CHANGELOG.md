@@ -1,5 +1,6 @@
 # Changelog
 
+- **Dig Dig BOOM!: the BOOM! covers the whole screen.** The bar at the top and the Menu button no longer show behind it, and it still shakes.
 - **Every game: a tap speeds up what moves, and skips only where nothing is missed (Patrick, Jan 1).** A rival's turn goes twice as fast and nothing of it is left out; Torn Treasure used to jump to its end. On your own turn a tap on nothing makes things go faster, and a tap that goes on with the game puts all in place at once. The rule, and the games that differ: `spec/taps.md`.
 - **Every game: a screen that tells how something came out is solid (Patrick, Jan 1).** Not only the win: the end of a round, a battle, a loss. Advanced Counting, Dig Dig BOOM!, Kingslayer, Mini Roll & Writes, One More…, Stackjack and This Means WAR! had their own, most with the table showing through; they use the engine's now. Torn Treasure's "Your turn" card is solid too. Menus, rules and questions still lie over the table.
 - **One More…: a score grows in its place, and "Tap again for a new game" stands where the opponent's level was.**

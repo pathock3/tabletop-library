@@ -472,7 +472,7 @@ const DigDigBoomTable = (() => {
   const burst = n => box('burst', Array.from({ length: n }, (_, i) => { const a = i / n * 6.283 + .35, d = 90 + (i * 37) % 55; return pic2('gem', i % D.gems.length, '22px', { '--dx': px(round(Math.cos(a) * d)), '--dy': px(round(Math.sin(a) * d)), animationDelay: (i % 3) * 35 + 'ms' }); }));
   const pic2 = (name, a, c, style) => box('bit', pic(name, a, c), { style });
   const confetti = n => box('confetti', Array.from({ length: n }, (_, i) => pic2('gem', (i * 5) % D.gems.length, '22px', { left: 4 + (i * 53) % 92 + '%', animationDelay: (i * 97) % 900 + 'ms' })));
-  // BOOM!: a flash, a fireball with shock rings, sparks, debris and smoke flying out, the whole table shaking, and a starburst that slams in
+  // BOOM!: a flash, a fireball with shock rings, sparks, debris and smoke flying out, the whole screen shaking, and a starburst that slams in
   function explosion() {
     const r = i => { const q = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return q - Math.floor(q); }, bit = (look, style) => box(look, null, { style });          // (the same bits every time)
     const spark = i => { const a = i / 30 * 6.283 + r(i) * .4, d = 260 + r(i + 40) * 340; return bit('bspark', { '--dx': px(round(Math.cos(a) * d)), '--dy': px(round(Math.sin(a) * d * .8)), '--s': px(6 + round(r(i + 9) * 12)), '--d': (r(i + 3) * .25).toFixed(2) + 's', '--r': round(a * 57.3) + 'deg' }); };
@@ -554,9 +554,9 @@ const DigDigBoomTable = (() => {
     const mine = box('stack', [btn('deck' + (live ? ' live' : '') + (waits ? ' rolling' : '') + glows(x, 'deck'), [sized(top, 'var(--ca)'), known.length > 1 && box('nextup', known.slice(1, 6).map((c, i) => box('', `${i + 2} · ${c.name}`, { style: { '--c': D.types[c.type].color } })))], Object.assign({ key: x.key('deck'), off: !live, label: `Mine, ${st.mine.length} cards` }, tap(x, 'dig'))),
       btn('pilestrip', `${st.mine.length} left`, Object.assign({ label: `${st.mine.length} cards left in the Mine. Tap to see what is left` }, tap(x, 'pile'))), !won && a.die]);
     const bankPile = x.run && final ? null : box('piles', btn('pile bankp' + (bank ? ' live' : ''), [box('bword', 'Bank'), box('gemline' + (S.fx && S.fx.dig === digOf(st) && gems > S.fx.gems ? ' fx-bump' : ''), [String(gems), ic('gem')], { key: x.key('gems' + gems) })], Object.assign({ off: !bank }, tap(x, 'bank'))));
-    const end = overPart(x, st), shakes = end && /over boom fx/.test(end.look); if (!shakes) x.over.push(end);          // (a BOOM! that just happened shakes with the table it covers)
-    return box('pmain', box('ptable' + (waits ? ' await-roll' : '') + (shakes ? ' shaking' : ''), [drill(x, st, can), box('tableau' + (z.rows === 2 ? ' two' : ''), row),
-      box('mat', [mine, box('dugz', box('slot' + (st.discard.length ? ' stacked' : ''), dugCard(x, st))), box('dicez', a.kids), bankPile]), shakes && end], { key: x.key('ptable'), style: { '--ca': z.s, '--cb': z.s, '--ov': z.over } }));
+    x.over.push(overPart(x, st));          // (a BOOM! that just happened shakes: theme.js)
+    return box('pmain', box('ptable' + (waits ? ' await-roll' : ''), [drill(x, st, can), box('tableau' + (z.rows === 2 ? ' two' : ''), row),
+      box('mat', [mine, box('dugz', box('slot' + (st.discard.length ? ' stacked' : ''), dugCard(x, st))), box('dicez', a.kids), bankPile])], { key: x.key('ptable'), style: { '--ca': z.s, '--cb': z.s, '--ov': z.over } }));
   }
 
   // ---------------- the main menu, New game, More, the cards, Playtest ----------------
