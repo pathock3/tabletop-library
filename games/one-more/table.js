@@ -159,7 +159,7 @@ const OneMoreTable = (() => {
     const [head, why] = r.tie && r.scores.length === 2 ? ['A tie!', `${r.scores[0]} gems each — every gem is saved.`] : r.tie ? ['Shared win', win.map(nm).join(' & ') + ' tie with ' + r.scores[win[0]] + '.']
       : [you(win[0]) ? 'You win!' : nm(win[0]) + ' wins!', r.reason === 'target' ? `First to ${D.rules.race.target} gems.` : `All ${D.deck.gems} gems are saved.`];
     const high = t.high((r.ranking.find(x => isBot(t, x.seat)) || {}).seat);
-    return t.box([
+    return t.full([
       t.still() || lost(t, win) ? null : t.box(Array.from({ length: 26 }, (_, k) => t.box(null, { look: 'bit', style: { left: (chance(k, 1) * 100).toFixed(1) + '%', '--d': (chance(k, 2) * 2.5).toFixed(2) + 's', '--t': (3 + chance(k, 3) * 2.5).toFixed(2) + 's', '--rot': Math.round(180 + chance(k, 4) * 540) + 'deg', '--c': colourOf(win[k % win.length]) } })), 'confetti'),
       t.box([t.cheered ? null : t.text(on && on.title ? on.title : head, 'h1'), t.text(why, t.cheered ? 'why alone' : 'why'),          // (the party has said who won)
         t.grid(r.ranking.map(x => { const w = win.includes(x.seat); return t.col([t.face(x.seat, 'there'), t.text(w ? '👑' : '', 'crown'), t.text(nm(x.seat), 'pn'), t.text(String(x.score), 'ps'), t.text(w ? (r.tie ? 'tied' : 'winner') : ['', '1st', '2nd', '3rd'][x.place] || x.place + 'th', 'pl')], { look: w ? 'place win' : 'place', style: { '--c': colourOf(x.seat) } }); }), 'places'),

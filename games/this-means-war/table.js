@@ -123,7 +123,7 @@ const ThisMeansWarTable = (() => {
           t.row([t.text(`You: deck ${v.deck[me]} · hand ${v.hand.length}`), fallen(me), t.text(`${nm(v.opp)}: deck ${v.deck[v.opp]} · hand ${v.oppHand}`), fallen(v.opp)], 'deckline')], 'side')], 'main'),
       v.step === 'battle' && !clash && !ask ? battle(t, x) : null, v.step === 'discard' && mine && !v.prompt ? discard(t, x) : null, clash && !flee ? null : question(t, x),          // (Mewtwo's question waits until the battle is on the screen)
      
-      v.step === 'over' && !pending(s.outcomes, t.v.outN) && !pending(s.reveals, t.v.revN) ? asked(t, [t.title(v.winner === -1 ? 'Draw' : !t.view.rival || me !== t.view.human ? nm(v.winner) + ' wins!' : v.winner !== me ? `${named(s.fac[1 - me])} wins!` : t.view.camp === 'finale' && done(t) ? 'You won the whole campaign!' : beaten(t.view), v.winner >= 0 ? { style: { color: col(v.winner) } } : { look: 'plain' }), t.text(ending(s), 'p why')].concat(onwards(t, x))) : null,
+      v.step === 'over' && !pending(s.outcomes, t.v.outN) && !pending(s.reveals, t.v.revN) ? t.full(t.box([t.title(v.winner === -1 ? 'Draw' : !t.view.rival || me !== t.view.human ? nm(v.winner) + ' wins!' : v.winner !== me ? `${named(s.fac[1 - me])} wins!` : t.view.camp === 'finale' && done(t) ? 'You won the whole campaign!' : beaten(t.view), v.winner >= 0 ? { style: { color: col(v.winner) } } : { look: 'plain' }), t.text(ending(s), 'p why')].concat(onwards(t, x)), 'sheetin'), { look: 'warend', key: 'asked' }) : null,
     ], { look: 'game', style: { '--me': col(me) } });
   }
   // who you are playing against: their faction's shield, beside the menu button, and a touch tells more (engine/scene-rivals.js)
@@ -247,14 +247,14 @@ const ThisMeansWarTable = (() => {
   // ---------------- what a move brought, over everything: is the flag here? and how a clash ended ----------------
   function reveal(t, r) {
     const who = nm(r.by);
-    return t.box([t.text(`${who} took ${E.castleName(r.castle)}. Is the flag here?`, 'revtxt top'),
+    return t.full([t.text(`${who} took ${E.castleName(r.castle)}. Is the flag here?`, 'revtxt top'),
       t.sides(t.box([t.text(r.flag ? '🚩' : '🏳️', 'flagbig'), t.text(r.flag ? 'THE FLAG!' : 'No flag', 'n')], 'face found'), t.box([t.art('gate'), t.text('?', 'q')], 'face shut'), { key: 'castle-' + r.n, up: true, turns: { delay: 1200, ms: 1100, ease: 'cubic-bezier(.3,1.4,.5,1)' }, look: 'flipper ' + (r.flag ? 'yes' : 'no') }),
       t.box([t.text(r.flag ? who + ' wins!' : 'Nothing here. The hunt goes on.', 'res'), t.text('Tap to continue', 'small')], 'revtxt bot')], { look: 'reveal', key: 'reveal-' + r.n, set: { revN: r.n } });
   }
   function outcome(t, o) {
     const w = o.winner, colour = w == null ? '#e0b052' : col(w), castle = !!E.hexCastle[o.hex], left = w == null ? 0 : o.left, c = { style: { '--c': colour } };
     const shield = p => t.box([t.text(o.sizes ? String(o.sizes[p]) : '', 'n'), o.retreat && o.retreat.by === p ? t.text('🏃', 'run') : null], { look: cls('shield', p === 0 ? 'l' : 'r', w == null ? 'draw' : w === p ? 'win' : 'lose'), style: { '--c': col(p) } });
-    return t.box(t.col([t.row([shield(0), t.text('⚔', 'ocx'), shield(1)], 'ocbattle'), t.text(w == null ? '💥' : '👑', 'ocwho'), t.text((o.retreat ? `${nm(o.retreat.by)} retreats. ` : '') + (w == null ? 'Both armies fell' : castle ? `${nm(w)} ${w === o.att ? 'takes' : 'holds'} ${E.castleName(E.hexCastle[o.hex])}` : `${nm(w)} wins the battle`), 'ocsub'),
+    return t.full(t.col([t.row([shield(0), t.text('⚔', 'ocx'), shield(1)], 'ocbattle'), t.text(w == null ? '💥' : '👑', 'ocwho'), t.text((o.retreat ? `${nm(o.retreat.by)} retreats. ` : '') + (w == null ? 'Both armies fell' : castle ? `${nm(w)} ${w === o.att ? 'takes' : 'holds'} ${E.castleName(E.hexCastle[o.hex])}` : `${nm(w)} wins the battle`), 'ocsub'),
       t.row(Array.from({ length: Math.min(left, 7) }, () => t.box(null, Object.assign({ look: 'mb' }, c))).concat(castle && w != null ? t.box(['🏰', w === o.att ? t.text('＋', 'em') : null], Object.assign({ look: 'ocastle' }, c)) : null), 'ocrest'), big(t, '▶', { set: { outN: o.n } }, 'gold')], { look: 'oc', style: { '--oc': colour } }), { look: 'outcome', key: 'outcome-' + o.n, set: { outN: o.n } });
   }
   function screen(t) {

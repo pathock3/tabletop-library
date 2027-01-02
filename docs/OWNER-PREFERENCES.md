@@ -23,7 +23,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - **Every game with room for somebody else can be played against the computer, on one iPad and online**, from its first version (December 27, 2026).
 - **A set-up page is calm**: the computer or people first, one question to a box, all about the computer together, the rest under More options (January 1, 2027; `spec/setup-page.md`). Online, each picks a side.
 - **Who plays is chosen at New game**; joining a game that is going is in its menu.
-- **Every win is celebrated**, big (the engine's party); a loss to the computer stays calm (December 27, 2026).
+- **Every win is celebrated**, big; a loss to the computer stays calm. Full-screen moments are solid (`spec/full-screens.md`).
 - **While one finger holds a card or die, a second one slides the table** (December 29, 2026).
 - **A tap speeds an animation up; it skips only where nothing is missed**, and never a rival's turn (`spec/taps.md`).
 - **Nothing on the screen gives away what an animation is about to show** (a ball crossed out before its Pokémon falls; December 29, 2026).

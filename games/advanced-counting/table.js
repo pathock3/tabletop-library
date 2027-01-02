@@ -67,7 +67,7 @@ const AdvancedCountingTable = (() => {
     const col = (k, i) => t.box([t.text(T.columns[i], 'lab'), t.text(vals[k], 'val'), t.box(b.badges[k] ? t.text(T.newRecord, 'record') : b.best[k] ? t.text(`${T.best} ${b.best[k]}`, 'best') : null, 'slot')], 'col');
     const ok = r.practice ? { do: 'home', at: { screen: 'scores' } } : last ? { do: 'home' } : { tap: 'deal' };
     const on = t.button(r.practice ? T.done : last ? T.mainMenu : T.nextLevel, Object.assign({ look: 'btn gold ok' }, ok));
-    return t.box(t.box([t.grid(Object.keys(vals).map(col), 'cols'), t.row([t.button(T.again, { look: 'btn ok', tap: 'again' }), on], 'next')], 'sheet'), { look: 'over results', key: 'results' });
+    return t.full(t.box([t.grid(Object.keys(vals).map(col), 'cols'), t.row([t.button(T.again, { look: 'btn ok', tap: 'again' }), on], 'next')], 'sheet'), { look: 'over results', key: 'results' });
   }
   function screen(t) {
     const r = t.view.r, label = E.primaryLabel(r);

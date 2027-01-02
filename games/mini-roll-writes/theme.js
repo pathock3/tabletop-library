@@ -120,7 +120,7 @@ h1, h2, h3 { font-family: var(--serif); }
 .ladder { display: flex; flex-direction: column; gap: 5px; width: 100%; } .rung { display: grid; grid-template-columns: 4.2em 1fr auto; align-items: center; gap: 10px; padding: clamp(6px, 1.1vh, 13px) 16px; border-radius: 12px; background: #ffffff10; border: 2px solid #ffffff1c; font-size: clamp(15px, 2.7vw, 23px); }
 .rung .n { font-weight: 900; font-family: var(--serif); color: #ffd98a; } .rung .what { font-weight: 800; } .rung .long { color: var(--dim); text-align: right; } .rung.did { opacity: .55; } .rung.now { background: linear-gradient(90deg, #f2c14e55, #e0485a55); border-color: var(--gold); box-shadow: 0 0 18px #f2c14e55; } .rung.now .long { color: #fff6d8; }
 .svdice { gap: 12px; flex-wrap: nowrap; } .svdice .t-die { width: min(122px, 16vw, 13vh); height: min(122px, 16vw, 13vh); } .t-die.locked { opacity: .55; } .btn.stop { background: linear-gradient(#ffb27a, #e0485a); color: #fff; box-shadow: 0 6px 0 #7a1f2c, 0 12px 22px #0008; }
-.sv .who { padding: 8px 6px; } .sv .who .small { text-align: center; min-height: 18px; line-height: 1.25; } .who.out { border-color: #e0485a88; } .torch { font-size: min(150px, 22vh); line-height: 1.1; } .cover.calmly { background: #0b0820f7; }
+.sv .who { padding: 8px 6px; } .sv .who .small { text-align: center; min-height: 18px; line-height: 1.25; } .who.out { border-color: #e0485a88; } .torch { font-size: min(150px, 22vh); line-height: 1.1; }
 @media (orientation: landscape) { .svdice .t-die { width: min(88px, 8vw, 20vh); height: min(88px, 8vw, 20vh); } .rung { font-size: clamp(14px, 1.7vw, 21px); } }
 
 /* lie */
@@ -131,7 +131,7 @@ h1, h2, h3 { font-family: var(--serif); }
 .who .t-gauge > i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), #ffe699); }
 
 /* somebody won */
-.cover.party { background: radial-gradient(circle at 50% 38%, #6a4be0 0%, #2b1f72 45%, #0b0820 100%); overflow: hidden; }
+.cover.party { overflow: hidden; }
 .rays { position: absolute; left: 50%; top: 32%; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax; background: repeating-conic-gradient(#ffe69926 0 9deg, transparent 9deg 18deg); -webkit-mask: radial-gradient(circle, #000 0, transparent 45%); mask: radial-gradient(circle, #000 0, transparent 45%); animation: rays 40s linear infinite; }
 @keyframes rays { to { transform: rotate(360deg) } }
 .finale { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(720px, 100%); max-height: 100%; text-align: center; }
@@ -156,7 +156,7 @@ h1, h2, h3 { font-family: var(--serif); }
 @media (orientation: landscape) and (max-height: 560px) { .board.hide .sea { grid-template-columns: repeat(10, 1fr); } .board.lie { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px; align-content: center; align-items: center; } .lie > .head { display: none; } .lie > .half { display: flex; flex-direction: column; align-items: center; gap: 12px; } }
 
 /* sheets and banners */
-.t-shade, .cover { position: absolute; inset: 0; z-index: 40; background: #0b0820d9; display: flex; align-items: center; justify-content: center; padding: 14px; animation: fadein .2s; }
+.t-shade, .cover { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 14px; } .t-shade { background: #0b0820d9; animation: fadein .2s; } .cover > * { animation: fadein .2s; }
 .t-sheet, .paper { background: var(--paper); color: var(--ink); border-radius: 22px; padding: 18px 20px; width: min(560px, 100%); max-height: 92vh; overflow: auto; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 0 #0006; -webkit-overflow-scrolling: touch; }
 :is(.t-sheet, .paper) .t-title { font-size: 26px; } :is(.t-sheet, .paper) .p { font-size: 18px; line-height: 1.35; } .t-sheet .t-title.calls { font-size: 20px; margin-top: 6px; } .t-sheet .p.call { font-size: 16px; } :is(.t-sheet, .paper) .btn { color: var(--ink); background: #2a1f3d12; border-color: #2a1f3d33; box-shadow: none; }
 :is(.t-sheet, .paper) .btn.gold { color: var(--ink); background: linear-gradient(#ffe699, #f2c14e); box-shadow: 0 5px 0 #8a5f12; }

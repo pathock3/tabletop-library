@@ -35,7 +35,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-setup.js` | The page a game is set up on, the same in every game: `t.setUp`, `t.pick`, `t.levelPick` (`spec/setup-page.md`). |
 | `engine/scene-room.js` | A room painted in pixels that fills a screen of any shape, with things in it to touch: `t.room` (Pokémon Roll!'s Hall of Fame). |
 | `engine/full.js` | The page as tall as the screen when iOS, from the Home Screen, lays it out short by the status bar. |
-| `engine/scene-win.js` | The party when somebody wins, in every game: `won(t)` in its table; what everybody has at the end, row by row: `t.podium`. |
+| `engine/scene-win.js` | The party when somebody wins, in every game: `won(t)` in its table; every other moment that fills the screen: `t.full` (`spec/full-screens.md`); what everybody has at the end, row by row: `t.podium`. |
 | `engine/scene-dice.js` | Its solid dice with 6, 10 or 20 sides: taken up, flung, rolling and bouncing: or, `quick`, turning where they lie: `t.die` with `solid`, `fling`, `rolls`; `roll.throws` (every game with dice). |
 | `engine/scene-drawn.js` | What it does to parts once they lie on the page: `enter`, `grows`, `shrink`, `side`, and pictures that move, `t.sprite` (Pokémon Roll!). |
 | `engine/scene-measure.js` | Sizes a layout works out from the page itself: `t.measure` (where a part stands inside another), `t.ruler` (writing that must fit), and drawings that `flick` past other faces (Dig Dig BOOM!). |

@@ -256,7 +256,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
       tally(t, hs, L.tally),
       t.col(L.events.concat(`**Your vault: ${L.before[t.me]} → ${hs[t.me].coins}**`).map(e => t.text(e)), 'events'),
       over ? t.row([btn(t, 'Play again', { do: 'again' }, 'gold'), btn(t, 'Menu', { do: 'home' }), changed(t) ? btn(t, 'Rules Lab', { do: 'home', at: { screen: 'lab' } }, 'alt') : null], 'row foot') : t.row(btn(t, 'Continue', { move: { move: 'read' } }, 'gold'), 'foot'),
-    ], { look: 'over', key: 'summary-' + L.round });
+    ], { look: 't-full over', key: 'summary-' + L.round });
   }
   function lordCommander(t, s, v) {
     const who = t.v.voter, me = t.me, pick = (i, to, o) => line(t, v, i, to, 'flies', o, t.button);

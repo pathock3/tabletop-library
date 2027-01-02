@@ -35,6 +35,7 @@
        place(t)              which of its screens the table shows, as a name ('dig', 'reveal'): a note goes with the screen it was said on, however long it had left
        errors                what to say when a move is refused: { code: 'words' } or a function
        vars                  the screen's own values to start with (t.v), afresh for every new game
+       back: '#9a5f18'       the colour of the win and of every other moment that fills the screen (t.full), where the one found on the table does not suit
        won(t)                somebody won: { key, words: 'You win!', note, lost, small }: the engine's party, and the game's own end screen once it is over (scene-win.js). t.cheered: this game's win has had its party, which said the words already
        cue(t)                what happens by itself at this moment: { key, fx: [effects], sound, ms, then what a part would do (move, do, set, run) }.
                              It starts when key changes and is called off when it changes again: a celebration, then the next row; or
@@ -435,9 +436,9 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
     t.achievements = (look, x) => { const { inline, loose, words } = x || {}; return S.goalsIn || (TL.achievements && TL.achievements.none(game.id)) ? null : t.button(words ? '' : 'Achievements', { look: ((look || '') + (loose ? '' : inline ? ' t-goals in' : ' t-goals')).trim(), kids: words, do: 'menu:achievements' }); };
     // the campaign (game.campaign; its progress is engine/modules/campaign.js's, kept by app.js)
     t.levels = () => { const F = (o.front && o.front.campaign ? o.front : ending && ending.campaign ? ending : null), G0 = game.campaign, L = F ? F.campaign.status(F.camp) : G0 && TL.campaign ? TL.campaign.open(store).status(G0) : [], next = L.findIndex(l => l.state === 'open'); return L.map((l, i) => Object.assign({}, l, { index: i, next: i === next })); };
-    t.ladder = x => t.col(t.levels().map(l => { const open = l.state !== 'locked', note = x.note && x.note(l), high = x.high && open && game.rivals && game.rivals.list[l.index] && game.rivals.high(store, l.id);
-      return t.button('', { look: ['t-level', l.next ? 'next' : '', l.state === 'beaten' ? 'done' : '', open ? '' : 'locked'].filter(Boolean).join(' '), key: 'level-' + l.id, label: `Level ${l.index + 1}: ${l.name}${open ? l.state === 'beaten' ? ', beaten' : '' : ', locked'}`, confirm: x.confirm, go: open ? Object.assign({ level: l.id }, x.start(l)) : undefined, off: !open, why: open ? undefined : 'Beat the one before it first.',
-        kids: [x.art ? t.box(x.art(l), 't-level-art') : null, t.col([t.text(l.name, 't-level-name'), l.blurb ? t.text(l.blurb, 't-level-blurb') : null, game.rivals && game.rivals.list[l.index] ? t.text(game.rivals.label(null, { camp: l.index }), 't-level-blurb t-level-label') : null, note ? t.text(note, 't-level-note') : null, high ? t.text(`${game.rivals.kind(high).name.replace(/^./, x => x.toUpperCase())}: ${game.rivals.kind(high).say(high.best)}`, 't-level-note t-level-high') : null], 't-level-text'), t.text(l.state === 'beaten' ? '✓' : open ? '▶' : '🔒', 't-level-state')] }); }), ('t-ladder ' + (x.look || '')).trim());
+    t.ladder = x => t.col(t.levels().map(l => { const open = l.state !== 'locked', armedNow = !!x.confirm && armed === 'level-' + l.id, note = x.note && x.note(l), high = x.high && open && game.rivals && game.rivals.list[l.index] && game.rivals.high(store, l.id);
+      return t.button('', { look: ['t-level', l.next ? 'next' : '', l.state === 'beaten' ? 'done' : '', open ? '' : 'locked'].filter(Boolean).join(' '), key: 'level-' + l.id, label: `Level ${l.index + 1}: ${l.name}${open ? l.state === 'beaten' ? ', beaten' : '' : ', locked'}`, confirm: !!x.confirm, go: open ? Object.assign({ level: l.id }, x.start(l)) : undefined, off: !open, why: open ? undefined : 'Beat the one before it first.',
+        kids: [x.art ? t.box(x.art(l), 't-level-art') : null, t.col([t.text(l.name, 't-level-name'), armedNow ? t.text(x.confirm, 't-level-blurb') : null, l.blurb && !armedNow ? t.text(l.blurb, 't-level-blurb') : null, game.rivals && game.rivals.list[l.index] && !armedNow ? t.text(game.rivals.label(null, { camp: l.index }), 't-level-blurb t-level-label') : null, note ? t.text(note, 't-level-note') : null, high ? t.text(`${game.rivals.kind(high).name.replace(/^./, x => x.toUpperCase())}: ${game.rivals.kind(high).say(high.best)}`, 't-level-note t-level-high') : null], 't-level-text'), t.text(l.state === 'beaten' ? '✓' : open ? '▶' : '🔒', 't-level-state')] }); }), ('t-ladder ' + (x.look || '')).trim());
     t.pips = look => { const L = t.levels(), n = L.filter(l => l.state === 'beaten').length; return t.row(L.map(l => t.box(null, l.state === 'beaten' ? 't-pip on' : 't-pip')), { look: ('t-pips ' + (look || '')).trim(), label: `${n} of ${L.length} beaten` }); };
     // the pages of a main menu that has a campaign of opponents (TL.campaign.ladder): vars { page: 'home' }, 'campaign' and 'custom'
     const AGAIN = 'Tap again for a new game', kept = () => { const k = t.savedGame(); return k && !k.over ? k : null; };
@@ -458,6 +459,8 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
     if (TL.scene.setup) TL.scene.setup.on(t, game);          // (the page a game is set up on: t.setUp, t.levelPick)
     if (TL.scene.rivals) TL.scene.rivals.on(t, game, S);          // (who the computer players are: t.opponent, t.face, t.about)
     // who made the game, and which version this is: the last line of every main menu, the same everywhere (the names are game.credits). A child of the screen itself; note: a line above it
+    // a moment that fills the screen: on the engine's solid background, whatever its look (scene-win.js)
+    t.full = (kids, x = {}) => { const q = Object.assign({}, x), c = x.back && TL.scene.win.shade(x.back); delete q.back; return Object.assign(q, { is: 'box', kids, look: ('t-full ' + (x.look || '')).trim(), style: Object.assign(c ? { '--w1': c[0], '--w2': c[1] } : {}, x.style) }); };
     t.credits = note => ({ is: 'box', cls: 't-credits', kids: [{ is: 'box', look: 't-made', kids: game.credits }, { is: 'box', look: 't-made t-build', kids: t.build }, note ? { is: 'box', kids: note } : null] });
     // the camera is on its way to this screen, closer to a thing it shares with the one before (t.comes): it is drawn as that one left it, nothing goes on by itself, and once the camera is there it is drawn again
     let comes = null; function coming(ms) { const was = comes; clearTimeout(comes); comes = null; if (ms > 0 && !t.still()) comes = setTimeout(() => { comes = null; redraw(); }, ms); else if (was) redraw(); }
@@ -538,7 +541,7 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
       if (S.drawn) S.drawn(t);
       if (film && !film.on && !telling) roll();
       if (later.length && !telling) { const list = later; later = []; effects(list); }
-      launch(); party(veil); resumed(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling || comes ? null : cue(t)); if (rushing) hastens(); if (fast) quicken();
+      TL.scene.win.colours(R, S.back); launch(); party(veil); resumed(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling || comes ? null : cue(t)); if (rushing) hastens(); if (fast) quicken();
       rest();
     }
     // the page brought in line with the parts as they are now
@@ -661,7 +664,7 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
       const w = S.won(t) || null, k = w && String(w.key), old = opened !== playing; opened = playing;
       if (k === partied) { if (veil) veil.remove(); return; } partied = k; if (!w || old) return;
       if (w.sound !== false) t.sound(w.sound || (w.lost ? 'lose' : w.small ? 'win' : 'fanfare')); if (w.lost) return; effects(TL.scene.win.party(w));
-      if (!w.small && !t.still()) TL.scene.win.show(R, w, veil); else if (veil) veil.remove();
+      if (!w.small && !t.still()) TL.scene.win.show(R, w, veil, S.back); else if (veil) veil.remove();
     }
     // what happens by itself at this moment of the game
     const cues = new Map();          // (key: its timer, for each that has started)
