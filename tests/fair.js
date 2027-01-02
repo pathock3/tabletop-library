@@ -1,6 +1,6 @@
 // Which games can be played computer against computer, and how (tools/balance.js, tests/balance.test.js; SPEC 3.10).
 //   plan(id) loads the game the way its page does and returns { id, title, G, TL, seats: { min, max, usual }, levels, names,
-//            same, variants, note, run(options) }, or { id, title, cannot: 'why, in plain words' }.
+//            same, variants, note, run(options), climb(options), ladder(options) }, or { id, title, cannot: 'why, in plain words' }.
 // A game whose seats the engine's computer players can fill (TL.defineGame's bots or score, two seats or more) needs nothing
 // of its own. A game that runs its computer players inside its own rules says how in its folder, in tests/balance.js:
 //   module.exports = {
@@ -42,6 +42,14 @@ function plan(id) {
   const p = own || { seats: { min: Math.max(2, G.seats.min), max: G.seats.max }, levels: G.bots ? (G.levels ? G.levels.map(l => l.id) : LEVELS).filter(l => G.bots[l]) : LEVELS };          // (a game's own levels, weakest first)
   const usual = p.seats.usual || Math.max(p.seats.min, Math.min(p.seats.max, 4)), same = p.same || p.levels[Math.floor((p.levels.length - 1) / 2)];
   const climb = o => TL.climb(G, Object.assign({ seats: usual }, o, { seats: o.seats || usual }, own ? { play: x => own.play(get, x) } : {}));          // (a beginner against each level: spec/rivals.md)
+  // every level against the one below it, in a game of one's own; a game with kinds of its own (variants): in each
+  const ladder = o => {
+    const chance = Math.random, kinds = p.variants ? Object.keys(p.variants).filter(k => !(p.solo || []).includes(k)) : [undefined], list = kinds.map(variant => {
+      const play = own && (x => { Math.random = () => x.random.next(); return own.play(get, Object.assign({ variant }, x)); });
+      try { return TL.ladder(G, Object.assign({ levels: p.levels, names: Object.assign(Object.fromEntries(((TL.rivals || {}).LEVELS || []).map(l => [l.id, l.name])), named), title: base.title + (variant ? ', ' + p.variants[variant] : '') }, o, { seats: o.seats || usual }, play ? { play } : {})); } finally { Math.random = chance; }
+    });
+    return { ok: list.every(r => r.ok), rows: list.flatMap(r => r.rows), text: list.map(r => r.text).join('\n') };
+  };
   const run = o => {
     const seats = o.seats || usual; if (seats < p.seats.min || seats > p.seats.max) throw new Error(`${base.title} is for ${p.seats.min} to ${p.seats.max} players`);
     for (const l of o.levels || []) if (!p.levels.includes(l)) throw new Error(`${base.title} has no level called ${l}: ${p.levels.join(', ')}`);
@@ -49,6 +57,6 @@ function plan(id) {
     const chance = Math.random, title = base.title + (o.variant ? ', ' + p.variants[o.variant] : '');
     try { return TL.balance(G, Object.assign({ levelNames: own ? {} : named, title }, o, { seats, levels: o.levels || [same] }, play ? { play } : {})); } finally { Math.random = chance; }
   };
-  return Object.assign(base, { seats: { min: p.seats.min, max: p.seats.max, usual }, levels: p.levels, names: named, same, variants: p.variants || null, note: p.note || '', run, climb });
+  return Object.assign(base, { seats: { min: p.seats.min, max: p.seats.max, usual }, levels: p.levels, names: named, same, variants: p.variants || null, note: p.note || '', run, climb, ladder });
 }
 module.exports = { plan, GAMES };

@@ -30,8 +30,8 @@
        as: (view, seat) => ({ name, what })      a game whose opponents are no characters: who sits there goes by the game itself (the side they play: This Means WAR!). Then it has no campaign here,
                             only levels and dials, and your record is kept for each level
        forfeit: true        every way out of an unfinished game against them counts as a loss, and asks first (app.js: leaving). Without it a game that is left counts for nothing
-       skills: [{ name: 'Memory', of: (dials, rival) => 0 … 1 }]      the bars on the card about them, from the numbers they really play by, in words a player would use. bars: false turns them off
-       beginner: { … }      dials that play like somebody's very first game, for `node tools/balance.js <game> --climb`: how often they beat each rival
+       skills: [{ name: 'Memory', of: (dials, rival, met) => 0 … 1 }]      the bars on the card about them, from the numbers they really play by, in words a player would use (rival: the one of that level; met: only in a campaign game). bars: false turns them off
+       beginner: { … }      dials that play like somebody's very first game, for `node tools/balance.js <game> --climb`: how often they beat each rival. (With --good somebody who plays well goes instead: dials('good'), which nobody writes)
      })
      Rivals.levels  [{ id, name }] weakest first          Rivals.styles          Rivals.list: the campaign
      Rivals.bots((view, dials, moves, random, ctx, seat) => move)      defineGame's bots: one chooser, for every level and every old one
@@ -77,7 +77,9 @@
     const level = (id, s) => { const L = rival(s); return L ? L.level : known(id) ? id : old[id] || middle; };
     // the style of this game: a rival's own, the one the game was given, or (a game from before there were styles) that of the rival at its level
     const styleOf = (id, s) => { const L = rival(s), q = level(id, s); return !styles.length || q === flawless ? null : style(L ? L.style : (s && s.style) || (at(q) || {}).style) || styles[styles.length >> 1]; };
-    const dials = (id, s) => { if (id === 'beginner' && o.beginner) return Object.assign({ level: id }, o.beginner); const L = rival(s), q = level(id, s), y = styleOf(id, s); return Object.assign({}, own(q) || own(middle), y, L && L.ai, { level: q }); };
+    // somebody who plays well, for the same measure: level 4, or in a game with three half-way between the last two
+    const good = () => { if (levels.length > 3) return own('expert'); const a = own('skilled'), b = own('master'); return Object.assign({}, b, Object.fromEntries(Object.keys(b).filter(k => typeof a[k] === 'number' && typeof b[k] === 'number').map(k => [k, (a[k] + b[k]) / 2]))); };
+    const dials = (id, s) => { if (id === 'beginner' && o.beginner) return Object.assign({ level: id }, o.beginner); if (id === 'good') return Object.assign({ level: id }, good()); const L = rival(s), q = level(id, s), y = styleOf(id, s); return Object.assign({}, own(q) || own(middle), y, L && L.ai, { level: q }); };
     const label = (id, s) => { const y = styleOf(id, s); return name(level(id, s)) + (y ? ' · ' + y.name : ''); };
     // the one they are: a campaign game's; at a custom table the one with that name, whatever level they play at; else the one of their level
     const rivalAt = (id, s, called) => rival(s) || list.find(l => l.name === called || (l.who || []).includes(called)) || at(level(id, s));
@@ -85,7 +87,7 @@
     const ids = [...new Set(LEVELS.map(l => l.id).concat(Object.keys(old)))];
     const R = {
       levels, styles, list, middle, beginner: o.beginner, rival, level, style: styleOf, dials, label,
-      bots: choose => Object.fromEntries(ids.map(id => [id, (v, seat, moves, random, ctx) => choose(v, dials(id, v), moves, random, ctx, seat)]).concat(o.beginner ? [['beginner', (v, seat, moves, random, ctx) => choose(v, o.beginner, moves, random, ctx, seat)]] : [])),
+      bots: choose => Object.fromEntries(ids.map(id => [id, (v, seat, moves, random, ctx) => choose(v, dials(id, v), moves, random, ctx, seat)]).concat(o.beginner ? [['beginner', (v, seat, moves, random, ctx) => choose(v, o.beginner, moves, random, ctx, seat)]] : []).concat([['good', (v, seat, moves, random, ctx) => choose(v, good(), moves, random, ctx, seat)]])),
       setup(s, opts) {
         const camp = TL.campaign.at(list, opts.level), x = (opts.options || {}).style; if (camp !== undefined) s.camp = camp;
         else if (styles.length) s.style = (style(x) || styles[Math.floor(TL.random({ rng: TL.seedFrom('style:' + opts.seed) }).next() * styles.length)]).id;
@@ -113,7 +115,7 @@
       let x = 0; if (o.standing) x = +o.standing(v, seat) || 0; else if (pts) { const all = seatsOf(n).map(i => pts(v, i)), best = Math.max(...all.filter((_, i) => i !== seat)); x = (all[seat] - best) / (o.goal || Math.max(...all.map(Math.abs)) + 3 * big); }
       return x >= .4 ? 'smug' : x >= .15 ? 'happy' : x <= -.15 ? 'worried' : '';
     };
-    R.skills = (id, s) => { const d = dials(id, s), L = rivalAt(id, s) || {}; return o.bars === false ? [] : (o.skills || []).map(k => ({ name: k.name, value: Math.max(0, Math.min(1, +k.of(d, L) || 0)) })); };
+    R.skills = (id, s) => { const d = dials(id, s), L = rivalAt(id, s) || {}; return o.bars === false ? [] : (o.skills || []).map(k => ({ name: k.name, value: Math.max(0, Math.min(1, +k.of(d, L, rival(s)) || 0)) })); };
 
     // ---- your record against each ----
     const none = { won: 0, lost: 0, tied: 0, run: 0 }, idOf = (bots, i, s, names) => R.who(bots[i], s, (names || [])[i]).id;

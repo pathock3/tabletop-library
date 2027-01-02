@@ -155,3 +155,8 @@ test('a whole end against a rival: the line, the record on the card, only the ne
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
+
+test('somebody who plays well, for the measure of the top level: level 4, or half-way between the last two of three', () => {
+  const x = n => ({ n }), five = TL.rivals.make({ dials: { casual: x(1), capable: x(2), skilled: x(3), expert: x(4), master: x(5) } }), three = TL.rivals.make({ levels: 3, dials: { casual: x(0), skilled: x(1), master: { n: 2, all: true } } });
+  assert.equal(five.dials('good').n, 4); assert.deepEqual(JSON.parse(JSON.stringify(three.dials('good'))), { level: 'good', n: 1.5, all: true }); assert.equal(five.bots((v, d) => d.n).good(), 4);
+});

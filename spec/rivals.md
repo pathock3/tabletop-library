@@ -28,7 +28,7 @@ Code: `engine/modules/rivals.js` (`TL.rivals`, no page) and `engine/scene-rivals
 const Rivals = TL.rivals.make({ campaign: D.campaign, dials: D.dials, styles: D.styles, old: D.oldLevels, beginner: D.beginner });
 ```
 
-- **Dials** are the game's own numbers for how well its one best player plays (how much it remembers, how far ahead it looks, how often it judges right), in `data.js`. A level takes them from `dials[id]`, or from the `ai` of the rival at that level, so a campaign that has `ai` in each entry needs no `dials`. The top level is the best player as it is, unless hardly anybody would ever beat that one: then it makes a few mistakes too (Patrick, January 1, 2027, of Blockzilla: "most players I feel like will never beat it. … the master difficulty level should still be worse than perfect"). Aim for a good player, about as strong as level 4, who wins one game in four against it, and a very strong one clearly more; a beginner wins a few in a hundred.
+- **Dials** are the game's own numbers for how well its one best player plays (how much it remembers, how far ahead it looks, how often it judges right), in `data.js`. A level takes them from `dials[id]`, or from the `ai` of the rival at that level, so a campaign that has `ai` in each entry needs no `dials`. The top level is the best player as it is, unless hardly anybody would ever beat that one: then it makes a few mistakes too (Patrick, January 1, 2027, of Blockzilla: "most players I feel like will never beat it. … the master difficulty level should still be worse than perfect"). Aim for a good player, about as strong as level 4, who wins one game in four against it, and a very strong one clearly more; a beginner wins a few in a hundred. With more at the table: half of an even share for the good player, so one in eight with four, one in twelve with six.
 - **`defineGame`**: `...Rivals.game` and `bots: Rivals.bots((view, dials, moves, random) => move)`. `botWait` asks for the same numbers: `Rivals.dials(level, s)`.
 - **`setup`**: `Rivals.setup(s, o)` writes `s.camp` (a campaign game) or `s.style`. The chooser reads only `dials`, never the level's id. Where everybody acts at once it needs its own seat, too, the last thing it is given: `(view, dials, moves, random, ctx, seat)`.
 - **A level can be another game, not only another opponent**: its entry in the campaign holds whatever differs (a board, a size, a rule), and `setup` reads it from `Rivals.rival(s)`, as Blockzilla's boards and Flip Wizard's grids do from their lists.
@@ -73,27 +73,4 @@ Five things a game gets by filling in data; each one left out simply is not ther
 - **No line from the next rival after a win** (Patrick, January 1, 2027: "it has a weird quote from them. Let's just remove those quotes"): the Next button says only who is next.
 - New lines are Claude's drafts in each one's voice. Torn Treasure's first two each are older and are not reworded.
 
-## Is the climb right?
-
-`node tools/balance.js <id> --climb` sends a beginner (`beginner`: dials that play like somebody's very first game) up the campaign and says how often they beat each rival. The steps should be about even: no cliff, and the first one usually won. Then `node tools/balance.js <id>` plays the levels against each other.
-
-## Moving a game to it
-
-1. **Look at what it has**: the levels' ids in `bots`, in `table.js` (a `LEVELS` list for the Custom game page), in saved choices (`look-choices`), in achievements and in `tests/balance.js`.
-2. **One player**: where each level has a brain of its own, keep the best one and find the dials that weaken it. The numbers of the old levels are often dials already.
-3. **The campaign**: give each entry one of the five `level`s, in order; keep its `id`, name, line and board. Ids are people's progress.
-4. **Wire it** as above; delete the game's own level names, the `LEVELS` list and the texts that say Easy, Medium or Hard. Where a text needs a name, ask for it.
-5. **Old saves**: easy, medium and hard become casual, skilled and master by themselves. Where another one is nearer in strength, say so with `old`. Map what the game itself kept (`look-choices`) with `Rivals.level(id)`.
-6. **The screen**: a picture for each rival, `t.face` at every computer's seat, and look at iPad and iPhone sizes.
-7. **Measure** before and after (`--climb`, and the old test), record the games again, and update the game's `NOTES.md`, this page's list and the changelog.
-
-**What trips people up**
-- A campaign game's `level` in an old save is what it was then. `Rivals.level(id, s)` and `dials(id, s)` go by `s.camp`; never read `players[i].level` yourself.
-- A gold for beating Hard keeps its id and goes on counting: `beatHard` knows `master`. Its words must not name the level. One for a lower level is `TL.achievements.beat(id, x)`, a harder win counts too, and its words are `TL.rivals.orHarder(id)` (`spec/achievements.md`).
-- `help` is put together when the game loads: write it with `TL.rivals.name`, not with a name.
-- `viewFor` must let `camp` and `style` through, or the table cannot say who it is.
-- A game with more computer players than one has a picture at each seat; `t.opponent(seat)` takes the seat's own name, and the line on the card is that of the rival with that name, if there is one.
-- A game that runs by the clock: `sheets.rival` of its own, with `stops: true` (Flip Wizard).
-- A rematch goes by who sat where, by name: with rivals' names, another rival is another opponent.
-- Class names: `.t-face` is a side of a card. The picture is `.t-who`.
-- A game with its computer players inside its own rules (`tests/balance.js`) measures with `--climb` too: `play` gets `beginner` as the level of the first seat, and `Rivals.dials('beginner')` answers.
+How a level's mistakes are made and measured, and how a game moves to all this: `spec/levels.md`.
