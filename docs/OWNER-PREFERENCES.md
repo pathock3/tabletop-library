@@ -84,7 +84,7 @@ How it is built, and his words on what belongs in which tier: `spec/achievements
 - When several people play on one device and any of them reaches one, the account gets it.
 - Each can be reached alone. Gold and platinum ones are never grinding or pure luck. One that was reached is never taken away. Works in progress keep theirs.
 - What somebody had already done counts as soon as the library opens.
-- They add to the victory screen and never cover what matters on it: the win first, then the results, then the achievements.
+- An alert at the top that goes "on its own after a few seconds", also at a win: the engine's, never a game's.
 - Each game's are a full-screen page; a tap on an alert opens it at that one.
 - **A box's colour is for the game as it is now**: "if more content is added …, then you lose the gold box until you re-earn it", platinum too. The player hears of it in "one notification that informs you of all boxes that reduced their status".
 - The box itself turns gold or platinum. Either in every game is a goal too, shown from the start.

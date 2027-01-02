@@ -1,5 +1,7 @@
 # Changelog
 
+- **Every game: an achievement is an alert at the top (Patrick, Jan 1).** It goes away by itself after four seconds, also when you win, and no bar stays at the bottom. Several at once stand under each other. A tap still opens that achievement.
+- **Every game: Settings, the menu and the achievements no longer repeat the game's name (Patrick, Jan 1).**
 - **Every game: the menu is short, with Restart (Patrick, Jan 1).** Restart deals the same game again: the same level, opponent and choices. How to play, the version and playing against each other are no longer in it: they are on the main menu. Play together and Let someone watch stay.
 - **Every game: a custom game asks first who you play (Patrick, Jan 1).** The computer or people. With people: pass and play, or online. Then only the questions that fit.
 - **One More…: your best try (Patrick, Jan 1).** Until you have beaten a rival, the game keeps the most gems you got against them, like 18 of 20. Your first win replaces it with your best win. The rival's face is on the end screen too, and what they say there no longer runs on into the next game.

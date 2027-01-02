@@ -239,8 +239,7 @@
     const showGoals = ids => { for (const d of Object.values(drivers)) d.pause(); return shell.achievements(ids).then(resume); };
     const medals = TL.medals && TL.achievements ? TL.medals.create(el, { game: G, home: TL.home || '../../index.html', open: showGoals,
       where: () => (screen !== 'table' ? 'front' : state && (G.isOver(state) || (table.ended && table.ended())) ? 'end' : 'table'),
-      busy: () => (shell.busy() && !ending) || coverFor !== null || (screen === 'table' && !!table.telling && (table.telling() || (!!state && G.isOver(state) && !!OWN && !!OWN.won && !table.won()))),          // (over, and its table has not said yet who won)
-      room: px => { for (const e of [table.el, splitBox, shell.el]) e.style.bottom = px ? px + 'px' : ''; if (table.redraw) table.redraw(); for (const p of panes) if (p.table.redraw) p.table.redraw(); } }) : null;
+      busy: () => (shell.busy() && !ending) || coverFor !== null || (screen === 'table' && !!table.telling && (table.telling() || (!!state && G.isOver(state) && !!OWN && !!OWN.won && !table.won()))) }) : null;          // (over, and its table has not said yet who won)
     const during = () => { if (!camp || !camp.during || passive) return; const r = camp.during(state); if (r && r.beat) { if (!C) openCampaign(); C.apply(r, camp); } };
     function goals() {
       during();

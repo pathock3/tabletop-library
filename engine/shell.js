@@ -220,7 +220,7 @@
     }
     function menu(m = {}) {
       const items = m.items || [];
-      const L = layer('sh-scrim', `<div class="sh-card" role="dialog"><h2>${esc(game.title || 'Menu')}</h2><div class="sh-tiles">
+      const L = layer('sh-scrim', `<div class="sh-card" role="dialog"><h2>Menu</h2><div class="sh-tiles">
         ${items.map((it, i) => `<button class="sh-b" data-i="${i}"${it.off ? ' disabled' : ''}>${esc(it.label)}${it.off ? `<small class="sh-off"> \u00b7 ${esc(it.off)}</small>` : ''}</button>`).join('')}
         ${m.onSettings ? '<button class="sh-b" data-a="settings">Settings</button>' : ''}
         <button class="sh-b" data-a="new">Main menu</button></div>
@@ -250,7 +250,7 @@
         if (r.number) return `<div class="sh-set">${label}<div class="sh-step"><button data-num="${i}" data-d="-1" aria-label="${esc(r.label)}: less"${v <= r.number.min ? ' disabled' : ''}>\u2212</button><b>${esc(v)}</b><button data-num="${i}" data-d="1" aria-label="${esc(r.label)}: more"${v >= r.number.max ? ' disabled' : ''}>+</button></div></div>`;
         return `<div class="sh-set${r.choices.length > 3 || r.choices.some(c => c[2]) ? ' wide' : ''}">${label}<div class="sh-seg" role="group" aria-label="${esc(r.label)}">${r.choices.map((c, k) => `<button data-row="${i}" data-c="${k}" aria-pressed="${same(c[0], v)}" class="${same(c[0], v) ? 'on' : ''}">${c[2] ? `<img src="${esc(c[2])}" alt="">` : ''}${esc(c[1])}</button>`).join('')}</div></div>`;
       };
-      const draw = () => { const top = box.scrollTop; rows = m.rows(); box.innerHTML = `<h2>Settings</h2><p class="sh-blurb">${esc(game.title || '')}</p>${rows.map(html).join('')}<button class="sh-b go" data-a="done">Done</button>`; box.scrollTop = top; };
+      const draw = () => { const top = box.scrollTop; rows = m.rows(); box.innerHTML = `<h2>Settings</h2>${rows.map(html).join('')}<button class="sh-b go" data-a="done">Done</button>`; box.scrollTop = top; };
       const close = then => { L.close(); if (then) then(); else if (m.onClose) m.onClose(); };
       const changed = r => { if (m.onChange) m.onChange(r); if (L.el.parentNode) draw(); };
       draw();
@@ -297,7 +297,7 @@
     }
     // the game's achievements: the ones this profile has, and the ones still to get (achievements.js)
     function achievements(ids) {
-      return new Promise(res => { const A = TL.achievements, L = layer('sh-full', A.page(game.id, { title: game.title })); A.mark(L.el.firstChild, ids); L.el.firstChild.focus({ preventScroll: true }); L.el.addEventListener('click', e => { if (e.target.closest('[data-a]')) { L.close(); res(); } }); });
+      return new Promise(res => { const A = TL.achievements, L = layer('sh-full', A.page(game.id, { title: game.title, inside: true })); A.mark(L.el.firstChild, ids); L.el.firstChild.focus({ preventScroll: true }); L.el.addEventListener('click', e => { if (e.target.closest('[data-a]')) { L.close(); res(); } }); });
     }
     // a scrolling list (the game log): newest first
     function sheet(title, lines, o = {}) {

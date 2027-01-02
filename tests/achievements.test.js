@@ -110,7 +110,7 @@ test('in a game: Achievements on the main menu, then a note for one reached in t
   const p = await page('blockzilla', {});
   try {
     const A = p.w.TL.achievements, tapped = e => e.dispatchEvent(new p.w.MouseEvent('click', { bubbles: true, cancelable: true }));
-    tapped([...p.d.querySelectorAll('.is-front .t-button')].find(b => b.textContent === 'Achievements')); assert.match(p.d.querySelector('.tla-page').textContent, /Blockzilla\s*Achievements.*Gold.*Biggest block in town.*Platinum.*All over town.*0 of 4.*Extra.*Photo finish/s); assert.equal(p.d.querySelector('.tla-goal.new'), null); tapped(p.d.querySelector('.tla-page [data-a=ok]')); assert.equal(p.d.querySelector('.tla-page'), null);
+    tapped([...p.d.querySelectorAll('.is-front .t-button')].find(b => b.textContent === 'Achievements')); assert.match(p.d.querySelector('.tla-page').textContent, /Achievements.*Gold.*Biggest block in town.*Platinum.*All over town.*0 of 4.*Extra.*Photo finish/s); assert.equal(p.d.querySelector('.tla-goal.new'), null); tapped(p.d.querySelector('.tla-page [data-a=ok]')); assert.equal(p.d.querySelector('.tla-page'), null);
     A.define('blockzilla', [goal('a', 'gold', () => true), goal('p', 'platinum', () => false)]);
     p.w.APP.newGame([{ kind: 'human', name: 'You' }, { kind: 'human', name: 'Two' }], {}); await later(300);          // (two people at one screen: it counts for this profile)
     for (let i = 0; i < 60 && !p.d.querySelector('.tl-note'); i++) { const s = p.w.APP.state, a = p.w.TL.active(p.w.GAME, s)[0]; p.w.APP.table.t.play(p.w.TL.legalMoves(p.w.GAME, s, a)[0], a); await later(100); }
@@ -320,13 +320,24 @@ test('on the main menu: what was reached before says so there', { skip }, async 
 test('a win in a game that ends in its own rules: nothing is said before the table has said it', { skip }, async () => {
   const others = world('this-means-war').TL.achievements.list('this-means-war').filter(g => g.tier === 'gold' && g.id !== 'hard'), p = await page('this-means-war', Object.fromEntries(others.map(g => ['tl2-this-means-war-medal:' + g.id, '1'])));
   try {
-    const A = p.w.TL.achievements, el = p.d.createElement('div'); p.d.body.appendChild(el); let at = 'table'; const M = p.w.TL.medals.create(el, { game: p.w.GAME, where: () => at, busy: () => false, room() {} });
-    const rooms = [], asked = []; let shut = null; const N = p.w.TL.medals.create(el, { game: p.w.GAME, where: () => 'end', busy: () => false, room: px => rooms.push(px), open: ids => { asked.push(ids); return new Promise(ok => { shut = ok; }); } });
+    const A = p.w.TL.achievements, el = p.d.createElement('div'); p.d.body.appendChild(el); let at = 'table'; const M = p.w.TL.medals.create(el, { game: p.w.GAME, where: () => at, busy: () => false });
     const got = A.check('this-means-war', { mode: 'ai', level: 'hard', human: 1, g: { step: 'over', winner: 1 } }, { seats: [0], winners: [], players: [{ kind: 'human' }] }); assert.equal(got[0].goal.end, true); assert.equal(got[0].tier, 'gold');
-    M.add(got); await later(1500); assert.equal(el.querySelector('.tl-note, .tl-strip, .tl-boxed'), null); at = 'end'; await later(3500); assert.match(el.querySelector('.tl-strip').textContent, /War hero/);
-    // one in the strip, tapped: the strip gives its room back while the list is open, and is there again after it
-    el.innerHTML = ''; N.add([{ goal: got[0].goal, tier: '' }]); await later(3500); const one = el.querySelector('.tl-strip button'); one.click(); one.click(); assert.deepEqual(plain(asked), [[got[0].goal.id]], 'once'); assert.equal(one.parentNode.style.display, 'none'); assert.equal(rooms[rooms.length - 1], 0);
-    shut(); await later(20); assert.equal(one.parentNode.style.display, ''); assert.deepEqual(p.errors, []);
+    M.add(got); await later(1500); assert.equal(el.querySelector('.tl-note, .tl-boxed'), null); at = 'end'; await later(3000); assert.match(el.querySelector('.tl-note').textContent, /War hero/);
+    for (let i = 0; i < 60 && el.querySelector('.tl-note'); i++) await later(100); assert.equal(el.querySelector('.tl-note, .tl-notes'), null, 'it goes away by itself, at the end of a game too'); assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('several at once: under each other, the rest in one, all gone by themselves; a tap opens them at that one', { skip }, async () => {
+  const p = await page('stackjack', {});
+  try {
+    const el = p.d.createElement('div'); p.d.body.appendChild(el); const asked = []; let shut = null, at = 'table'; const M = p.w.TL.medals.create(el, { game: p.w.GAME, where: () => at, busy: () => false, open: ids => { asked.push(ids); return new Promise(ok => { shut = ok; }); } });
+    const goals = (from, n) => Array.from({ length: n }, (_, i) => ({ goal: { id: 'g' + (from + i), tier: 'gold', title: 'Goal ' + (from + i), text: '' }, tier: '' })), up = () => [...el.querySelectorAll('.tl-note:not(.off)')], said = new Set();
+    M.add(goals(0, 9)); let most = 0; const t0 = Date.now(); do { await later(60); for (const n of up()) said.add(n.textContent); most = Math.max(most, up().length); } while (Date.now() - t0 < 20000 && (said.size < 2 || el.querySelector('.tl-notes')));
+    assert.equal(most, 3); assert.equal(said.size, 5, [...said].join()); assert.match([...said].pop(), /5 more achievements/); assert.ok(Date.now() - t0 < 12000, 'no long queue'); assert.equal(el.querySelector('.tl-notes'), null);
+    // a tap: that one first, the others that are up with it, and none of them is left
+    M.add(goals(20, 2)); while (up().length < 2) await later(50); const two = up()[1].querySelector('button'); two.click(); two.click(); assert.deepEqual(plain(asked), [['g21', 'g20']], 'once'); assert.equal(el.querySelector('.tl-note'), null); shut();
+    // one that comes with the end of the game is not lost when the next game starts at once
+    await later(50); at = 'end'; M.add([{ goal: { id: 'e', end: true, tier: 'gold', title: 'At the end', text: '' }, tier: '' }]); await later(250); at = 'table'; await later(1200); assert.match(el.textContent, /At the end/); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 

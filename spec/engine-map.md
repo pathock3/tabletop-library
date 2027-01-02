@@ -39,7 +39,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-dice.js` | Its solid dice with 6, 10 or 20 sides: taken up, flung, rolling and bouncing: or, `quick`, turning where they lie: `t.die` with `solid`, `fling`, `rolls`; `roll.throws` (every game with dice). |
 | `engine/scene-drawn.js` | What it does to parts once they lie on the page: `enter`, `grows`, `shrink`, `side`, and pictures that move, `t.sprite` (Pokémon Roll!). |
 | `engine/scene-measure.js` | Sizes a layout works out from the page itself: `t.measure` (where a part stands inside another), `t.ruler` (writing that must fit), and drawings that `flick` past other faces (Dig Dig BOOM!). |
-| `engine/medals.js` | An achievement reached in a game, shown: the note, the strip under the end screen (a tap opens the page at that one), the box that turns to gold. |
+| `engine/medals.js` | An achievement reached in a game, shown: the alert at the top that goes away by itself (a tap opens the page at that one), the box that turns to gold. |
 | `engine/box.js` | A game's box in 3D: on the library's shelf, and when it turns to gold or platinum. |
 | `engine/shell.js` | The page around the table: new-game screen, menu, Settings screen, tips, pass-the-iPad screen, prompts, end screen. |
 | `engine/table.js` | Undo, the online panel, who is connected, a guest's and a watcher's view. |
