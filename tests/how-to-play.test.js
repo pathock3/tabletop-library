@@ -24,14 +24,17 @@ for (const id of HOW) test(`How to play: ${id}: a picture, a title and a few wor
 });
 
 test('the menu stays open when a computer’s move that was on its way lands (Zombie Force 2)', { skip }, async () => {
-  const p = await page('zombie-force-2', {}), saved = () => p.w.localStorage.getItem('tl2-zombie-force-2-game'), open = () => !!p.d.querySelector('.t-sheet');
-  try {
-    tap(p, button(p, /^Custom game/)); await later(40); tap(p, p.d.querySelector('.is-front .t-set-play > button')); let landed = false;
-    for (let round = 0; round < 12 && !landed; round++) {          // (opened at one moment after another, until a move lands behind it)
-      await later(130); if (open()) tap(p, p.d.querySelector('.t-sheet .t-button:last-child')); tap(p, p.d.querySelector('[aria-label=Menu]')); const was = saved(); assert.ok(open());
-      for (let i = 0; i < 10 && !landed; i++) { await later(80); assert.ok(open(), 'still open'); landed = saved() !== was; }
-      if (!landed) tap(p, button(p, /^Back to/));
-    }
-    assert.ok(landed, 'a move landed behind the menu');
-  } finally { p.close(); }
+  let landed = false;
+  for (let deal = 0; deal < 12 && !landed; deal++) {          // (dealt again when you begin: no computer's move is on its way then)
+    const p = await page('zombie-force-2', {}), saved = () => p.w.localStorage.getItem('tl2-zombie-force-2-game'), open = () => !!p.d.querySelector('.t-sheet');
+    try {
+      tap(p, button(p, /^Custom game/)); await later(40); tap(p, p.d.querySelector('.is-front .t-set-play > button'));
+      for (let round = 0; round < 4 && !landed; round++) {          // (opened at one moment after another, until a move lands behind it)
+        await later(130); if (open()) tap(p, p.d.querySelector('.t-sheet .t-button:last-child')); tap(p, p.d.querySelector('[aria-label=Menu]')); const was = saved(); assert.ok(open());
+        for (let i = 0; i < 10 && !landed; i++) { await later(80); assert.ok(open(), 'still open'); landed = saved() !== was; }
+        if (!landed) tap(p, button(p, /^Back to/));
+      }
+    } finally { p.close(); }
+  }
+  assert.ok(landed, 'a move landed behind the menu');
 });
