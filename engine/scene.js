@@ -707,7 +707,8 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
     // what the touch does to this thing: as the game says, or else: faster, with nothing left out; but there at once when the touch is on something that acts (the player goes on), and dice always (what
     // they show is seen). acts: that touch
     let acts = false, came = 0, hurried = 0;
-    const tapDoes = (kind, key) => { const on = theirs(), w = HASTE && (on ? HASTE.theirs : HASTE.mine); return (typeof w === 'function' ? w({ kind, key }, t) : w) || (kind === 'dice' || (!on && (acts || kind === 'camera' || (kind === 'film' && /^pile-/.test(key)))) ? 'skip' : 'faster'); };
+    const rival = () => !HASTE.moves && [...cues.values()].some(q => q.go && q.moves);          // (a game that plays its computer players by a cue: their move is on its way, whoever may touch what)
+    const tapDoes = (kind, key) => { const on = theirs(), w = HASTE && (on ? HASTE.theirs : HASTE.mine); return (typeof w === 'function' ? w({ kind, key }, t) : w) || (kind === 'dice' || (!on && ((acts && !rival()) || kind === 'camera' || (kind === 'film' && /^pile-/.test(key)))) ? 'skip' : 'faster'); };
     let fast = null; const SPEED = (HASTE && HASTE.speed) || 2, brisk = (kind, key) => (fast && tapDoes(kind, key) === 'faster' ? 1 / SPEED : 1), whose = () => (frame ? [playing, frame.over, frame.active].join() : '');
     // a timer that a touch can make faster. kind: as above; null: never (it is to be read). least: not sooner than this, whatever is touched
     const clocks = new Set(), stop = q => { if (q && q.arm) { clearTimeout(q.id); clocks.delete(q); } else clearTimeout(q); };
