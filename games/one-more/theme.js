@@ -46,7 +46,7 @@ const OneMoreTheme = String.raw`
 @keyframes yours { from { box-shadow: 0 0 0 3px var(--c), 0 0 18px 2px var(--c); } to { box-shadow: 0 0 0 6px var(--c), 0 0 46px 12px var(--c); } }
 .well { position: relative; flex: none; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * .1); border: 2px dashed rgba(150,128,255,.25); }
 .zdraw { align-items: stretch; justify-content: flex-end; gap: 0; padding: 0 12px; } .zdraw::before { content: ""; position: absolute; inset: -14px -12px -12px -22px; }
-.zboom { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 4px 4px 0 12px; } .zboom .well { width: calc(var(--cw) * var(--mini)); height: calc(var(--ch) * var(--mini)); }
+.zboom { flex-direction: row; align-items: center; justify-content: flex-start; gap: 17px; padding: 4px 4px 0 12px; } .zboom .well { width: calc(var(--cw) * var(--mini)); height: calc(var(--ch) * var(--mini)); }
 .dsays { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--dim); } .zname { font-size: 13px; font-weight: 700; white-space: nowrap; } .dline { display: flex; align-items: baseline; gap: 5px; } .dn, .dsays .zcount b { font-size: 22px; line-height: 1.1; color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; } .dw, .zcount { font-size: 15px; white-space: nowrap; }
 .pips { display: flex; gap: 4px; margin-top: 4px; }
 .indeck .t-face { box-shadow: none; }

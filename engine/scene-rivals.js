@@ -9,7 +9,7 @@
      t.opponent(seat)     who sits there: { id, name, what, level, style, label: 'Skilled · Aggressive', index, seat, mood }; null for a person, or in a game that is not on the levels
      t.about(seat)        that label ('' for a person): show it where there is room for it
      t.face(seat, look)   their picture, always on show at the table. A touch on it opens the card, and does nothing else (the computer players wait until it is closed): so it stands beside what a touch in that place does already
-     What they say (`says` of a rival) comes by itself, in a bubble (say.js) where it covers nothing: when they or you score, when they lose a lot, and at the end, once the party is over.
+     What they say (`says` of a rival) comes by itself, in a bubble (say.js) out of the face t.face shows, where it covers least: when they or you score, when they lose a lot, and at the end, once the party is over.
      sheets: 'rival'      the card: picture, name, the line about them, level and style, the bars of how they play and your record against them. A game may draw its own (sheets.rival(t, seat))
      On the campaign's page t.ladder says level and style by itself.
    Looks: .t-who, .t-rival (the card) with .t-portrait, .t-rival-name, .t-rival-what, .t-rival-tags.
@@ -38,7 +38,7 @@
   const shown = {}; const look = (t, seat) => { const e = t.root.querySelector(`[data-key="face-${seat}"] .t-portrait`); if (e) shown[seat] = { game: t.frame.playing, e }; const was = shown[seat]; return was && was.game === t.frame.playing ? was.e : null; };
   function speak(t, seat, key, ms, only) {
     const words = t.game.rivals.line(t.bots[seat], t.view, key, said++, (t.names || [])[seat]), who = words && t.opponent(seat); if (!who) return;
-    const pic = () => look(t, seat), say = () => t.fx({ kind: 'say', text: words, who: who.name.replace(/^the /, 'The '), pic, face: who.face, colour: who.colour, clear: (t.game.table.rivals || {}).clear || [], must: false, ms });
+    const pic = () => look(t, seat), from = () => t.root.querySelector(`[data-key="face-${seat}"] .t-portrait`), say = () => t.fx({ kind: 'say', text: words, who: who.name.replace(/^the /, 'The '), pic, from, face: who.face, colour: who.colour, clear: (t.game.table.rivals || {}).clear || [], must: false, ms });
     // not before the pieces lie still: only then is it known where nothing is in the way
     let n = 0; const moving = () => t.root.getAnimations && t.root.getAnimations({ subtree: true }).some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime < 5000), when = () => { if (!t.root.isConnected || (only && !only())) return; if (n++ < 12 && moving()) setTimeout(when, 120); else say(); }; setTimeout(when, 60);
   }

@@ -66,7 +66,7 @@ const OneMoreTable = (() => {
     return t.loose([
       { name: 'draw', on: 'well-draw', items: g.draw, lay: (i, n) => ({ x: 0, y: n > 1 ? thick * (n - 1 - i) / (n - 1) : 0, z: i, op: n - 1 - i < 6 ? 1 : 0 }) },
       { name: 'lost', on: 'well-boom', items: rest.filter(id => !isBoom(id)), lay: (i, n, b, id) => Object.assign(heap(6, 6, 14)(i, n, b, id), { s: d.mini, z: 20 + i, op: i >= n - 3 ? 1 : 0 }) },
-      { name: 'booms', on: 'well-boom', up: true, items: rest.filter(isBoom), lay: (i, n, b) => ({ x: (i * .1 - .1) * b.cw * d.mini, y: (i * .05 - .06) * b.ch * d.mini, r: (i - 2) * 3.2, s: d.mini, z: 60 + i }) },
+      { name: 'booms', on: 'well-boom', up: true, items: rest.filter(isBoom), lay: (i, n, b) => ({ x: (i * Math.min(.1, .2 / Math.max(1, n - 1)) - .1) * b.cw * d.mini, y: (i * Math.min(.05, .14 / Math.max(1, n - 1)) - .06) * b.ch * d.mini, r: (i - n / 2) * 2.4, s: d.mini, z: 60 + i }) },
       { name: 'gone', on: 'well-boom', up: true, items: g.gone, lay: () => ({ x: 0, y: 0, s: d.mini, z: 1, op: 0 }) },
       { name: 'table', on: 'middle', up: true, items: shown, lay(i, n, b) { const up = band(b.h), q = t.lay.rows(i, n, Object.assign({}, b, { h: b.h - up, cw: b.cw * d.dug, ch: b.ch * d.dug }), { up: 6 }); return Object.assign(q, { y: q.y + up / 2, s: d.dug, z: 200 + i }); } },
     ].concat(g.order.map((seat, k) => ({ name: 'saved@' + seat, on: 'pile-' + seat, up: true, items: g.safe[k], lay: (i, n, b, id) => Object.assign(heap(b.w * .18, b.h * .16, 26)(i, n, b, id), { s: Math.min(b.w / b.cw, b.h / b.ch) * .8, z: 100 + i }) }))),

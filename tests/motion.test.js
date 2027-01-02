@@ -30,3 +30,18 @@ test('say: a reaction pops up, takes no taps, is replaced by a newer one and fad
   assert.equal(R.querySelectorAll('.tl-say').length, 0, 'gone without a tap');
   w.close();
 });
+
+test('say: it comes out of the face on the table, without a second face or a name; without one, the small picture; under a pop-up, nothing', { skip: !JSDOM && 'jsdom is not available' }, async () => {
+  const dom = new JSDOM('<div id="r"><button class="t-button bank">Bank</button><button class="t-who"><span class="t-portrait">F</span></button></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window, d = w.document, R = d.getElementById('r'), face = d.querySelector('.t-portrait'); w.eval(fs.readFileSync(path.join(__dirname, '../engine/say.js'), 'utf8'));
+  const box = (e, l, t, wd, h) => { e.getBoundingClientRect = () => ({ left: l, top: t, width: wd, height: h, right: l + wd, bottom: t + h }); };
+  box(R, 0, 0, 800, 600); box(face, 300, 200, 50, 50); box(d.querySelector('.bank'), 360, 150, 400, 150); face.closest('.t-who').getBoundingClientRect = face.getBoundingClientRect;
+  Object.defineProperty(w.HTMLElement.prototype, 'offsetWidth', { get() { return Math.min(260, parseFloat(this.style.maxWidth) || 260); } }); Object.defineProperty(w.HTMLElement.prototype, 'offsetHeight', { get() { return 50; } });
+  const o = { who: 'Ruby', from: () => d.querySelector('.t-portrait'), pic: () => face, must: false, ms: 60 }, e = w.TL.say(R, 'One more\u2026', o);
+  assert.ok(e.classList.contains('from')); assert.equal(e.querySelector('.f'), null, 'no second face'); assert.ok(e.querySelector('.v').textContent.includes('Ruby'), 'the name only for screen readers');
+  assert.notEqual(e.dataset.side, 'right', 'the button is there'); const x = parseFloat(e.style.left), y = parseFloat(e.style.top), side = e.dataset.side;
+  assert.ok(side === 'left' ? Math.abs(x + 260 - 289) < 1 : side === 'below' ? y === 261 : y === 139, 'right beside the face: ' + side);
+  await new Promise(r => setTimeout(r, 500)); assert.equal(R.querySelector('.tl-say'), null, 'gone by itself');
+  face.remove(); assert.ok(w.TL.say(R, 'Well played.', Object.assign({}, o, { must: true })).querySelector('.f'), 'no face on the screen: the small picture');
+  const shade = d.createElement('div'); shade.className = 't-shade'; R.append(face, shade); d.elementFromPoint = () => shade; assert.equal(w.TL.say(R, 'Psst', o), null); w.close();
+});
