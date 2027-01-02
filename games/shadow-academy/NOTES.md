@@ -64,4 +64,4 @@ Hard against Hard, 520 games with the rules as they start:
 
 ## Play online
 
-- **Play online** (Patrick, December 27, 2026) is under Start the duel: a friend takes the rival's place.
+- **Play online** (Patrick, December 27, 2026) is the Online answer on the New duel page: a friend takes the rival's place.

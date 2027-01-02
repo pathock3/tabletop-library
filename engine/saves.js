@@ -49,7 +49,7 @@
       game: { label: G.saves === 'many' ? 'Saved games' : 'Game in progress', keys: ['game', 'file:*', 'files-from', 'visit', 'last', 'slot', 'slot:*', 'stash', 'room', 'joined'].concat(G.importSave ? G.importSave.key : []) },
       campaign: { label: 'Campaign progress', keys: ['campaign'], with: ['game'] },
       tips: { label: 'Tips you have seen', note: 'They show again, as in a first game', keys: ['tips-seen', 'teach', 'tips'] },
-      choices: { label: 'This game\u2019s settings', note: 'And its names and set-up choices', keys: ['players', 'options', 'split', 'undo', 'settings', 'variant-*'] },
+      choices: { label: 'This game\u2019s settings', note: 'And its names and set-up choices', keys: ['players', 'options', 'split', 'undo', 'settings', 'variant-*', 'look-who'] },
     };
     if (TL.achievements && TL.achievements.any(G.id)) std.achievements = { label: 'Achievements', keys: ['medal:*', 'medals:*'] };          // (only once there are any)
     if (G.rivals) std.rivals = { label: 'Your record against each rival', note: 'Wins, losses and best scores', keys: ['rival:*'] };

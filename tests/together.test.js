@@ -289,7 +289,8 @@ test('Play online is on the engine\'s own New game screen, for every game with t
   const dom = new jsdom.JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://first.test/games/toy/index.html', runScripts: 'outside-only', pretendToBeVisual: true }), w = dom.window; pages.push(w); online(w);
   w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }); w.HTMLElement.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
   APP.forEach(code => w.eval(code)); w.eval(ENGINE_TOY(false).replace('seats: { min: 1, max: 1 }', 'seats: { min: 1, max: 3 }'));
-  await wait(() => w.document.querySelector('[data-a=online]'), 'the button'); assert.ok(w.document.querySelector('[data-k=kind] [data-v=bot]') && w.document.querySelector('[data-k=kind] [data-v=human]'), 'and people and computers at this screen'); click(w, '[data-a=online]');
+  await wait(() => w.document.querySelector('[data-k=first]'), 'the computer or people'); assert.ok(!w.document.querySelector('[data-a=online], [data-k=where], [data-k=kind]'), 'only what fits the answer'); click(w, '[data-k=first] [data-v=people]');
+  click(w, '[data-k=n] [data-v="3"]'); assert.equal(w.document.querySelectorAll('[data-k=kind]').length, 1, 'with three, the last may be a person or a computer'); click(w, '[data-k=where] [data-v=online]'); assert.ok(!w.document.querySelector('[data-k=kind], [data-a=new]')); click(w, '[data-a=online]');
   await wait(() => w.document.querySelector('[name=tl-seat]'), 'which seat is theirs'); assert.ok(!w.document.querySelector('.sh-start')); assert.equal(count(w), 0); click(w, '[data-tl=mkinvite]'); await wait(() => w.document.querySelector('.tl-link'), 'the link');
 });
 test('Play online is on the main menu of every game with a seat for somebody else, and what it starts has one', () => {

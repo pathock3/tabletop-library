@@ -103,7 +103,7 @@ const ZombieTable = (() => {
   }
 
   // ---------------- the main menu ----------------
-  function choices(t) { const k = t.keep('choices', {}) || {}; return { n: [2, 3, 4].includes(k.n) ? k.n : 3, who: k.who === 'here' ? 'here' : 'bots', level: Rivals.level(k.level) }; }
+  function choices(t) { const k = t.keep('choices', {}) || {}; return { n: [2, 3, 4].includes(k.n) ? k.n : 3, who: t.who, level: Rivals.level(k.level) }; }
   function custom(t, online) { const c = choices(t), here = c.who === 'here' && !online, names = Rivals.names(c.level, c.n - 1); return { players: Array.from({ length: c.n }, (_, i) => (here ? { kind: 'human', name: 'Player ' + (i + 1) } : i ? { kind: 'bot', level: c.level, name: names[i - 1] } : { kind: 'human', name: 'You' })) }; }
   const against = L => TL.campaign.start(L);
   function front(t) {
@@ -117,12 +117,13 @@ const ZombieTable = (() => {
   }
   function setUp(t) {
     const c = choices(t), put = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) });
+    const level = t.levelPick(c.level, level => put({ level }));
     return t.paged([t.head('Custom game'), t.setUp({
+      who: { kids: { bot: level, online: c.n > 2 ? level : null }, note: { online: c.n > 2 ? 'You send a link, and friends take the computer’s places.' : 'You send a link.' } },
       asks: [
-        { ask: 'Who do you play?', kids: [t.pick(c.who, [['bots', 'The computer'], ['here', 'Pass and Play']], who => put({ who })), c.who === 'bots' ? t.levelPick(c.level, level => put({ level })) : null] },
         { ask: 'How many players?', kids: t.pick(c.n, [2, 3, 4].map(n => [n, n === 3 ? '3' : String(n), n === 3 ? { note: 'The best number' } : undefined]), n => put({ n })) },
       ],
-      play: custom(t), online: true,
+      play: custom(t),
     })], 'custom');
   }
 
@@ -177,7 +178,7 @@ const ZombieTable = (() => {
     ${zombie(212, 252, .92, '#b3202f')}${zombie(302, 242, 1.050, '#4f7fb8', '#a3cf74')}${zombie(398, 250, .92, '#c98a2e')}<path d="M0 330V306Q90 292 170 312T360 306T620 300V330Z" fill="#0a100e"/></svg>`;
 
   return {
-    versus: { now: true, start: t => custom(t, true) }, vars: { page: 'home' },
+    versus: { now: true, start: t => custom(t, true) }, who: { bot: true, here: true, online: true, was: t => ((t.keep('choices', {}) || {}).who === 'here' ? 'here' : 'bot') }, vars: { page: 'home' },
     css: typeof ZombieTheme === 'string' ? ZombieTheme : '', art: { invasion, ghoul }, front, screen, moves, drag, sheets, menu, motion: { ms: 480 },
     rivals: { art: (t, who) => t.art('ghoul', [who.name, who.mood]), moods: true },          // (a zombie's face, which shows how they feel)
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },

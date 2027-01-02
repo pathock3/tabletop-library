@@ -110,7 +110,7 @@ test('table layouts: a page of text, and what a game writes is never taken for H
   for (const n of ['row', 'col', 'grid', 'panel', 'text', 'title', 'page', 'button', 'choice', 'score', 'meter', 'seat', 'table', 'rank', 'card', 'die', 'token', 'zone', 'art', 'stepper', 'field', 'gauge', 'fold', 'stage', 'live', 'loose', 'count', 'map', 'space', 'way', 'counter', 'spot', 'label', 'sides']) assert.ok(S.parts().includes(n), n);
 });
 test('a page of text in a pop-up lies on a sheet of the engine\'s where the theme says nothing of .t-sheet (Blockzilla), and not where it does (Stackjack)', { skip }, async () => {
-  for (const [id, ours] of [['blockzilla', true], ['stackjack', false]]) { const p = await page(id); try { assert.equal(p.d.getElementById('t-theme').textContent.includes('.t-sheet:has(> .t-page)'), ours, id); } finally { p.close(); } }
+  for (const [id, ours] of [['blockzilla', true], ['stackjack', false]]) { const p = await page(id); try { assert.equal(p.d.getElementById('t-theme').textContent.includes('.t-sheet:has(> :is(.t-page, .t-menu))'), ours, id); } finally { p.close(); } }
 });
 test('table layouts: picking, a second tap, a pop-up and the menu, on a real page (OMG Babies!)', { skip }, async () => {
   const p = await page('omg-babies', {}); const has = re => !!button(p, re);
@@ -470,7 +470,7 @@ test('table layouts: a note goes with the screen it was said on (Thrift Shop)', 
 });
 test('table layouts: a page loaded again goes back to its table where the game asks for it; a fresh one shows the main menu (reload)', { skip }, async () => {
   const p = await page('one-more', {}); let kept, tab; const at = () => p.w.sessionStorage.getItem('tl2-at-table');
-  try { tap(p, button(p, /^Custom game/)); tap(p, button(p, /^Pass and Play/)); tap(p, button(p, /^Play$/)); await later(60); tap(p, p.d.querySelector('[data-key=draw]')); kept = p.all(); tab = at(); assert.ok(tab); p.w.APP.toStart(); assert.equal(at(), null, 'left for the main menu'); } finally { p.close(); }
+  try { tap(p, button(p, /^Custom game/)); tap(p, button(p, /^(People|A person)$/)); tap(p, button(p, /^Pass and Play/)); tap(p, button(p, /^Play$/)); await later(60); tap(p, p.d.querySelector('[data-key=draw]')); kept = p.all(); tab = at(); assert.ok(tab); p.w.APP.toStart(); assert.equal(at(), null, 'left for the main menu'); } finally { p.close(); }
   for (const [session, table] of [[{ 'tl2-at-table': tab }, true], [{}, false], [{ 'tl2-at-table': 'another' }, false]]) {
     const q = await page('one-more', kept, session); try { assert.equal(!q.d.querySelector('.tl-front'), table); assert.equal(!!button(q, /^Continue/), !table); assert.deepEqual(q.errors, []); } finally { q.close(); }
   }
@@ -479,7 +479,7 @@ test('table layouts: a page loaded again goes back to its table where the game a
 test('table layouts: a card tapped once shows what it can do and tapped again does it; a number that rises out of a piece (Shadow Academy)', { skip }, async () => {
   const p = await page('shadow-academy', {}), $ = q => p.d.querySelector(q), all = q => [...p.d.querySelectorAll(q)], st = () => p.w.APP.table.t.view, tips = () => { while ($('.t-tip')) tap(p, $('.t-tip')); };
   try {
-    tap(p, button(p, /^New duel/)); tap(p, button(p, /^Pass and Play/)); tap(p, button(p, /^Start the duel/)); await later(60); const show = () => { const b = button(p, /show me/); if (b) tap(p, b); };
+    tap(p, button(p, /^New duel/)); tap(p, button(p, /^(People|A person)$/)); tap(p, button(p, /^Pass and Play/)); tap(p, button(p, /^Start the duel/)); await later(60); const show = () => { const b = button(p, /show me/); if (b) tap(p, b); };
     for (let k = 0; k < 40 && st().phase === 'shields'; k++) { show(); await later(20); tips(); const c = $('.hiding .t-card.can'); if (c) tap(p, c); await later(20); } show(); await later(40); tips();
     assert.equal(st().phase, 'turn'); assert.equal(all('.wildbox.mine .t-card.belt:not(.down)').length, 6, 'five in the wild and the last chance'); assert.equal(st().magic, 5);
     const card = () => $('.wildbox.mine .t-card.can'), t = p.w.APP.table.t; let shown = null; p.w.Element.prototype.animate = function () { if (/t-rise/.test(this.className)) shown = this.textContent; return { finished: Promise.resolve(), cancel() {}, pause() {} }; };

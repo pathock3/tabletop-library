@@ -96,7 +96,7 @@ Its world: paper, sand and brass. Two gems stay quiet until the third lands: a c
 
 ## Play online
 
-- **Play online** (Patrick, December 27, 2026) is under Deal the tiles in Pass & Play: the same names and board, each on their own device.
+- **Play online** (Patrick, December 27, 2026) is the Online answer in Pass & Play: the same names and board, each on their own device.
 
 ## Achievements (Patrick, December 31, 2026; platinum January 1, 2027)
 

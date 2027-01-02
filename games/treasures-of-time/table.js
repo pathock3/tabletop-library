@@ -39,7 +39,7 @@ const TreasuresTable = (() => {
   }
 
   // ---------------- the main menu ----------------
-  function choices(t) { const k = t.keep('choices', {}) || {}, n = k.n >= 2 && k.n <= 6 ? k.n | 0 : 4; return { n, people: Math.max(1, Math.min(4, n, k.people | 0 || 1)), level: Rivals.level(k.level) }; }
+  function choices(t) { const k = t.keep('choices', {}) || {}, n = k.n >= 2 && k.n <= 6 ? k.n | 0 : 4; return { n, people: t.who === 'here' ? Math.max(2, Math.min(4, n, k.people | 0)) : 1, level: Rivals.level(k.level) }; }
   const seats = c => Array.from({ length: c.n }, (_, i) => (i < c.people ? { kind: 'human', name: c.people === 1 ? 'You' : 'Player ' + (i + 1) } : { kind: 'bot', level: c.level, name: Rivals.names(c.level, c.n)[i - c.people] }));
   const custom = t => { const c = choices(t); return { players: seats(c), split: c.people > 1 }; }, against = L => TL.campaign.start(L);
   const start = t => (t.view && D.campaign[t.view.camp] ? against(D.campaign[t.view.camp]) : custom(t));          // (the same game again: these rivals, or the custom game)
@@ -54,17 +54,18 @@ const TreasuresTable = (() => {
     ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
   }
   function setUp(t) {
-    const c = choices(t), set = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) }), up = n => Array.from({ length: n }, (_, i) => i + 1);
+    const c = choices(t), set = x => ({ run: () => t.save('choices', Object.assign({}, t.keep('choices', {}), { n: c.n, level: c.level }, x)) }), up = n => Array.from({ length: n }, (_, i) => i + 1);
     const bots = c.n - c.people;
     return t.paged([t.head('Custom game'), t.setUp({
+      who: { note: { online: 'Each on your own device. You send a link, and friends take the computer’s places.' } },
       asks: [
-        { ask: 'Who plays?', kids: [
-          t.part2('Players', t.pick(c.n, up(D.players[1]).slice(1).map(n => [n, String(n)]), n => set({ n }), { name: 'n' })),
-          t.part2('People at this iPad', t.pick(c.people, up(Math.min(4, c.n)).map(n => [n, n === 1 ? 'Just you' : String(n)]), people => set({ people }), { name: 'people' })),
+        { ask: 'How many players?', kids: [
+          t.pick(c.n, up(D.players[1]).slice(1).map(n => [n, String(n)]), n => set({ n }), { name: 'n' }),
+          t.who === 'here' && c.n > 2 ? t.part2('How many of them are people?', t.pick(c.people, up(Math.min(4, c.n)).slice(1).map(n => [n, String(n)]), people => set({ people }), { name: 'people' })) : null,
         ] },
-        bots ? { ask: bots === 1 ? 'The computer player' : `The ${bots} computer players`, kids: t.levelPick(c.level, level => set({ level })) } : null,
+        bots && !(t.who === 'online' && c.n === 2) ? { ask: bots === 1 ? 'The computer player' : `The ${bots} computer players`, kids: t.levelPick(c.level, level => set({ level })) } : null,
       ],
-      play: custom(t), online: true,
+      play: custom(t),
     })], 'custom');
   }
 
@@ -97,7 +98,7 @@ const TreasuresTable = (() => {
   }
 
   return {
-    versus: { now: true, start: t => { const c = choices(t); return { players: seats(Object.assign({}, c, { people: 1 })) }; } },          // (Play online: friends take the computer's places)
+    versus: { now: true, start: t => { const c = choices(t); return { players: seats(Object.assign({}, c, { people: 1 })) }; } }, who: { bot: true, here: true, online: true, was: t => ((t.keep('choices', {}) || {}).people > 1 ? 'here' : 'bot') },          // (Play online: friends take the computer's places)
     css: (house ? house.css : '') + (typeof TreasuresTheme === 'string' ? TreasuresTheme : ''), art: { sign: TreasuresPieces.sign, cover }, screen, front, sheets, menu, cover: () => false,
     rivals: { art: (t, who) => t.box((D.people[who.name] || D.campaign[who.index]).icon, 'icon'), look: 'about' },          // (a rival's picture, beside their name and on the card about them)
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },

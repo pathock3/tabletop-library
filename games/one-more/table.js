@@ -182,16 +182,13 @@ const OneMoreTable = (() => {
       ], 'hero'), t.credits(),
     ], { look: 'page home', whole: true, grow: 1.3 });
     // a game of your own: who you play, and everything about the computer together (Patrick, January 1, 2027: the five levels stood in two rows, and "AI should be all grouped together")
-    const mine = Object.assign({ who: 'bot', level: 'casual', style: 'random' }, t.keep('choices', {})), put = x => ({ run: () => t.save('choices', Object.assign({}, mine, x)) });
+    const mine = Object.assign({ level: 'casual', style: 'random' }, t.keep('choices', {})), put = x => ({ run: () => t.save('choices', Object.assign({}, mine, x)) });
     const choose = () => t.box(t.box([t.head('Custom game', 'mode'), t.setUp({
-      asks: [
-        { ask: 'Who do you play?', kids: [
-          t.pick(mine.who, [['bot', 'The computer'], ['two', 'Pass and Play']], who => put({ who })),
-          mine.who === 'bot' ? t.levelPick(mine.level, level => put({ level }), { names: id => OneMoreBots.Rivals.names(id, 1)[0], art: id => t.art('rival', [D.campaign.find(l => l.level === id).id, '']) }) : null,
-          mine.who === 'bot' ? t.part2('How they play', t.pick(mine.style, [['random', 'Random']].concat(OneMoreBots.Rivals.styles.map(y => [y.id, y.name])), style => put({ style }))) : null,
-        ], note: mine.who === 'bot' ? null : 'Two players, one device' },
-      ],
-      play: mine.who === 'bot' ? OneMoreBots.Rivals.start(mine.level, mine.style) : { players: [human('Player 1'), human('Player 2')] }, online: true, look: ['mode primary', 'mode'],
+      who: { kids: { bot: [
+          t.levelPick(mine.level, level => put({ level }), { names: id => OneMoreBots.Rivals.names(id, 1)[0], art: id => t.art('rival', [D.campaign.find(l => l.level === id).id, '']) }),
+          t.part2('How they play', t.pick(mine.style, [['random', 'Random']].concat(OneMoreBots.Rivals.styles.map(y => [y.id, y.name])), style => put({ style }))),
+        ] }, note: { here: 'Two players, one device' } },
+      play: t.who === 'bot' ? OneMoreBots.Rivals.start(mine.level, mine.style) : { players: [human('Player 1'), human('Player 2')] }, look: 'mode primary',
     })], 'inner t-paged'), { look: 'page', whole: true, grow: t.setGrow });
     const ladder = () => t.box(t.box(t.campaignPage({ line: 'Beat a rival to meet the next one.', done: 'You have beaten everybody in the cave.', back: 'mode', start: l => TL.campaign.start(D.campaign[l.index]),
       art: l => picture(t, l), high: true }), 'inner t-paged'), { look: 'page', whole: true, grow: 1.3 });
@@ -205,6 +202,7 @@ const OneMoreTable = (() => {
     t.fold('The fine print', t.page(T.judgments.map(j => '- ' + j).join('\n')), { look: 'fine' }), t.button('Close', { look: 'bigbtn', close: true })] });
 
   return {
+    who: { bot: true, people: 'A person', here: true, online: true, was: t => ((t.keep('choices', {}) || {}).who === 'two' ? 'here' : 'bot') },
     versus: { names: true, start: (t, names) => ({ players: names.map((n, i) => ({ kind: 'human', name: n || 'Player ' + (i + 1) })) }) },
     css: OneMoreTheme, art, pieces, screen, front, sheets: { help }, rivals: { art: picture, moods: true, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
     rush: { theirs: 'faster' },          // a tap in a rival's turn makes it go faster and leaves nothing out (Patrick, January 1, 2027: "tapping could speed up the animation for the other player's turn, but it doesn't skip it")

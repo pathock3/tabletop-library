@@ -56,4 +56,4 @@ Measured on January 1, 2027, four computer players: turn order looks fair, and a
 
 ## Play online
 
-- **Play online** (Patrick, December 27, 2026) is under Start racing: a friend takes a rival's place.
+- **Play online** (Patrick, December 27, 2026) is the People answer on the New game page: a friend takes a rival's place.

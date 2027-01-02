@@ -47,7 +47,7 @@ A move with no hint can't be made on the table, so test that every legal move ha
 - **A campaign in a game's own layout** (`game.campaign`, `campaignResult`): `t.ladder({ start, art, note, confirm })` is its levels as buttons, locked ones too, in rows or as `tiles`; `t.pips()` the dots of how many are beaten; `t.levels()` the list, on the main menu and at the end. Campaign first on the main menu, what there is to set behind Custom game, an easy win first, the longest match in the middle and the last one short and hard: losing a long match five times in a row is no fun (Patrick, December 31, 2026).
 - **A campaign of opponents** (Blockzilla, Flip Wizard, GLADIATORS, Treasures of Time, One More…) is a list in `data.js`, `...TL.campaign.ladder(list, winners)` in `defineGame`, `s.camp = TL.campaign.at(list, o.level)` in setup, bots that play by `list[camp].ai` (on the five levels: `TL.rivals`, `spec/rivals.md`), and on the screen `t.openers`, `t.campaignPage`, `t.head`, `t.paged` and, at the end, `t.onward`. `campaign.during(state)` and `campaign.before(store)` are for a game that shows its own end (Mini Roll & Writes).
 - **Learn by playing**: `tutorial: { seed, players, steps: [{ say, move, args }], done }` is a guided first game.
-- **One menu**: How to play (`help`), Settings, Play with others, Report a problem, New game, Library.
+- **One menu** (`spec/menu.md`): Restart, Play with others, Settings, Report a problem, Main menu. How to play (`help`) is on the New game screen.
 - **Tips** (`tips`, `tipsFor`) show once on each device, the first time they matter.
 - **`banner(view, seat, info)`** is the line at the top. **`resultText`** is the end screen; Play again passes the result to `setup` as `o.previous`.
 

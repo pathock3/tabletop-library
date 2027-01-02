@@ -88,6 +88,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     return t.screen([
       t.row([back(t), t.title('New game')], 'top'),
       t.setUp({
+        who: { ask: 'Who wants the throne?', note: { online: 'Each on your own device. You send a link, and friends take the computer houses.' } },
         asks: [
           { ask: 'How many houses?', kids: t.pick(houses(t), Array.from({ length: D.houseRange.max - D.houseRange.min + 1 }, (_, i) => [D.houseRange.min + i, String(D.houseRange.min + i)]), v => keep('houses', v), { name: 'houses' }) },
           { ask: `The ${houses(t) - 1} computer houses`, kids: t.pick(level(t), LEVELS().map(l => l.slice(0, 2)), v => keep('level', v), { name: 'level' }), note: LEVELS().find(l => l[0] === level(t))[2] + '.' },
@@ -96,7 +97,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
           { ask: 'Rules', kids: btn(t, 'Open the Rules Lab', { set: { screen: 'lab' } }, 'sm alt'), note: n ? `**${plural(n, 'rule')} changed** from the 2022 rulebook.` : 'The 2022 rulebook (with my guesses where it is silent).' },
           { ask: 'Teach me', kids: t.pick(teach, [[true, 'On'], [false, 'Off']], v => ({ run: () => t.tips.set(v) }), { small: true }), note: 'Short tips the first time something comes up.' },
         ] },
-        play: start(t), word: 'Begin', online: true, look: ['btn gold', 'btn'],
+        play: start(t), word: 'Begin', look: 'btn gold',
       }),
     ], { look: 'setup', whole: true, grow: t.setGrow });
   }
@@ -290,6 +291,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
 
   const START = { sel: null, mow: false, mode: null, voter: null };          // what a move, or a game from elsewhere, clears
   return {
+    who: { bot: true, online: true },
     versus: { now: true, start },          // (Play online: a friend takes a seat, in the game as it is set up)
     css: typeof KingslayerTheme === 'string' ? KingslayerTheme : '', art: { crest }, screen, front, sheets, menu, tip, tipKey: 'tip-*',
     vars: () => Object.assign({ screen: 'menu', coins: 0, preset: '' }, START), fresh: t => Object.assign(t.v, START),

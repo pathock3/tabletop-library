@@ -147,11 +147,15 @@
         const last = (st && st.json('players')) || null;
         let n = Math.max(min, Math.min(max, last ? last.length : Math.max(min, Math.min(max, game.defaultSeats || (max > 1 ? 2 : 1)))));
         const players = [...Array(max).keys()].map(i => (last && last[i] && (game.rivals ? Object.assign({}, last[i], { level: game.rivals.level(last[i].level) }) : last[i])) || { kind: i === 0 ? 'human' : (game.bots === false ? 'human' : 'bot'), level: game.defaultLevel || 'medium', name: i === 0 ? 'You' : 'Player ' + (i + 1) });
+        // who plays comes first (spec/setup-page.md): the computer or people, and people at this screen or online. Then the second seat is a person's, and the others are what you choose
+        const bots = game.bots !== false, net = max > 1 && !!opts.online; let first = bots && !(last && last.filter(p => p.kind === 'human').length > 1) ? 'bot' : 'people', where = 'here';
+        const kindOf = i => (!i || !bots ? 'human' : first === 'bot' || where === 'online' ? 'bot' : i === 1 ? 'human' : players[i].kind), lot = () => (first === 'people' ? Math.max(2, n) : n);
+        const ask = (k, now, list) => `<div class="sh-seg" data-k="${k}" style="margin-bottom:8px">${list.map(([v, l]) => `<button data-v="${v}" class="${now === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
         const L = layer('sh-start', ''); startLayer = L;
         const always = game.faceToFace === 'always';          // (a game for several people on one iPad that only works with each at their own side)
         let split = always || !!(st && st.get('split') === '1');
         const picks = Object.assign({}, ...(game.options || []).filter(x => typeof x.default !== 'function').map(x => ({ [x.id]: x.default !== undefined ? x.default : x.choices[0][0] })), (st && st.json('options')) || {});
-        const seated = () => players.slice(0, n);
+        const seated = () => players.slice(0, lot()).map((p, i) => Object.assign({}, p, { kind: kindOf(i) }));
         const shows = x => !x.when || x.when(seated());          // a choice (or the campaign) shown only for some seatings
         const pv = x => (x.id in picks ? picks[x.id] : typeof x.default === 'function' ? x.default(n) : x.choices[0][0]);          // a default may follow the number of players until someone picks
         let level = (opts.campaign && (opts.campaign.level || ((opts.campaign.levels.filter(l => l.state === 'open')[0] || opts.campaign.levels.filter(l => l.state !== 'locked').slice(-1)[0] || {}).id))) || null;
@@ -167,15 +171,14 @@
         // (what the choice means: every one of them lies in the same place, as tall as the tallest, so nothing moves when another is picked)
         const optionsHtml = () => (game.options || []).filter(shows).map(x => `<h3>${esc(x.label)}</h3><div class="sh-seg" data-k="opt" data-id="${esc(x.id)}">${x.choices.map(([v, l]) => `<button data-v="${esc(JSON.stringify(v))}" class="${JSON.stringify(pv(x)) === JSON.stringify(v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>${typeof x.note === 'function' ? `<div class="sh-blurb">${oneOf(x.choices.map(([v]) => x.note(v, n)), x.choices.findIndex(([v]) => JSON.stringify(v) === JSON.stringify(pv(x))))}</div>` : x.note ? `<p class="sh-blurb">${esc(x.note)}</p>` : ''}`).join('');
         const draw = () => {
-          const rows = players.slice(0, n).map((p, i) => `<div class="sh-player" data-i="${i}"><span class="dot" style="background:${colour(i)}" aria-hidden="true">${TL.tabletop && TL.tabletop.SHAPES ? TL.tabletop.SHAPES[i % TL.tabletop.SHAPES.length] : ''}</span><input value="${esc(p.name)}" maxlength="18" aria-label="Name"><div class="sh-seg" data-k="kind"><button data-v="human" class="${p.kind === 'human' ? 'on' : ''}">Person</button><button data-v="bot" class="${p.kind === 'bot' ? 'on' : ''}">Computer</button></div>${p.kind === 'bot' ? `<div class="sh-seg" data-k="level">${LEVELS.map(l => `<button data-v="${l.id}" class="${p.level === l.id ? 'on' : ''}" title="${esc(l.blurb || '')}">${esc(l.name)}</button>`).join('')}</div>` : ''}</div>`).join('');
+          const at = seated(), here = first === 'people' && where === 'here', rows = at.map((p, i) => `<div class="sh-player" data-i="${i}"><span class="dot" style="background:${colour(i)}" aria-hidden="true">${TL.tabletop && TL.tabletop.SHAPES ? TL.tabletop.SHAPES[i % TL.tabletop.SHAPES.length] : ''}</span><input value="${esc(p.name)}" maxlength="18" aria-label="Name">${here && bots && i > 1 ? `<div class="sh-seg" data-k="kind"><button data-v="human" class="${p.kind === 'human' ? 'on' : ''}">Person</button><button data-v="bot" class="${p.kind === 'bot' ? 'on' : ''}">Computer</button></div>` : ''}${p.kind === 'bot' ? `<div class="sh-seg" data-k="level">${LEVELS.map(l => `<button data-v="${l.id}" class="${p.level === l.id ? 'on' : ''}" title="${esc(l.blurb || '')}">${esc(l.name)}</button>`).join('')}</div>` : ''}</div>`).join('');
           L.el.innerHTML = `<div class="sh-art">${game.art || (game.boxArt !== false && TL.parts && TL.parts.boxArt && game.components ? TL.parts.boxArt(game) : '')}</div><div class="sh-title">${esc(game.title || game.id)}</div>${game.tagline ? `<div class="sh-sub">${esc(game.tagline)}</div>` : ''}
             <div class="sh-card">${opts.saved ? '<button class="sh-b go" data-a="continue">Continue the game</button>' : ''}${opts.files && opts.files.list().length ? `<button class="sh-b" data-a="files">Saved games (${opts.files.list().length})</button>` : ''}
             ${campaignHtml()}${optionsHtml()}
-            ${max > 1 ? `<h3>Players</h3><div class="sh-row" style="margin-bottom:6px"><div class="sh-seg" data-k="n" style="flex:1">${[...Array(max - min + 1).keys()].map(k => `<button data-v="${min + k}" class="${n === min + k ? 'on' : ''}">${min + k}</button>`).join('')}</div></div>${rows}` : ''}
-            ${!always && game.faceToFace !== false && players.slice(0, n).filter(p => p.kind === 'human').length >= 2 && players.slice(0, n).filter(p => p.kind === 'human').length <= 4 ? `<label class="sh-check"><input type="checkbox" data-a="split" ${split ? 'checked' : ''}> Face to face: each person gets their own side of the screen</label>` : ''}
+            ${max > 1 ? `${bots ? `<h3>Who do you play?</h3>${ask('first', first, [['bot', 'The computer'], ['people', max > 2 ? 'People' : 'A person']])}` : ''}${first === 'people' && net ? ask('where', where, [['here', 'Pass and Play'], ['online', 'Online']]) : ''}${first === 'people' && where === 'online' ? `<p class="sh-blurb">Each on your own device. You send a link${bots && lot() > 2 ? ', and friends take the computer\u2019s places' : ''}.</p>` : ''}<h3>Players</h3><div class="sh-row" style="margin-bottom:6px"><div class="sh-seg" data-k="n" style="flex:1">${[...Array(max - min + 1).keys()].map(k => min + k).filter(k => k > 1 || first === 'bot').map(k => `<button data-v="${k}" class="${lot() === k ? 'on' : ''}">${k}</button>`).join('')}</div></div>${rows}` : ''}
+            ${!always && where === 'here' && game.faceToFace !== false && at.filter(p => p.kind === 'human').length >= 2 && at.filter(p => p.kind === 'human').length <= 4 ? `<label class="sh-check"><input type="checkbox" data-a="split" ${split ? 'checked' : ''}> Face to face: each person gets their own side of the screen</label>` : ''}
             ${game.help ? `<label class="sh-check"><input type="checkbox" data-a="teach" ${teach ? 'checked' : ''}> Teach me how to play</label>` : ''}
-            <button class="sh-b ${opts.saved ? '' : 'go'}" data-a="new">${opts.saved ? 'New game' : 'Start'}</button>
-            ${max > 1 && opts.online ? '<button class="sh-b" data-a="online">Play online</button>' : ''}
+            <button class="sh-b ${opts.saved ? '' : 'go'}" data-a="${first === 'people' && where === 'online' ? 'online">Play online' : 'new">' + (opts.saved ? 'New game' : 'Start')}</button>
             ${game.help ? '<button class="sh-b quiet" data-a="help">How to play</button>' : ''}
             ${game.tutorial ? '<button class="sh-b" data-a="learn">Learn by playing</button>' : ''}
             ${opts.records && opts.records.length ? '<button class="sh-b quiet" data-a="records">Records</button>' : ''}
@@ -192,7 +195,7 @@
           if (seg) {
             const k = seg.parentNode.dataset.k, v = seg.dataset.v, r = seg.closest('[data-i]');
             if (k === 'opt') { picks[seg.parentNode.dataset.id] = JSON.parse(v); if (st) st.setJSON('options', picks); }
-            else if (k === 'n') n = +v; else players[+r.dataset.i][k] = v;
+            else if (k === 'n') n = +v; else if (k === 'first') { first = v; if (v === 'bot') where = 'here'; } else if (k === 'where') where = v; else players[+r.dataset.i][k] = v;
             draw(); return;
           }
           if (!a || a.tagName === 'INPUT') return;
@@ -202,8 +205,8 @@
           if (a.dataset.a === 'learn') { L.close(); menuBtn.hidden = false; resolve({ action: 'learn' }); return; }
           if (a.dataset.a === 'continue') { L.close(); menuBtn.hidden = false; resolve({ action: 'continue' }); }
           if (a.dataset.a === 'new' || a.dataset.a === 'online') {
-            const online = a.dataset.a === 'online'; if (online) n = Math.max(2, n);          // (a seat for the friend: a computer player's, or the second person's)
-            const list = players.slice(0, n).map((p, i) => ({ kind: p.kind, level: p.level, name: (p.name || '').trim() || (p.kind === 'bot' ? 'Computer ' + (i + 1) : 'Player ' + (i + 1)) }));
+            const online = a.dataset.a === 'online';          // (a seat for the friend: a computer player's, or the second person's)
+            const list = seated().map((p, i) => ({ kind: p.kind, level: p.level, name: (p.name || '').trim() || (p.kind === 'bot' ? 'Computer ' + (i + 1) : 'Player ' + (i + 1)) }));
             // 'You' only makes sense when one person plays
             if (list.filter(p => p.kind === 'human').length > 1) list.forEach((p, i) => { if (p.kind === 'human' && p.name === 'You') p.name = 'Player ' + (i + 1); });
             if (st) { st.setJSON('players', list); st.set('teach', teach ? '1' : '0'); }

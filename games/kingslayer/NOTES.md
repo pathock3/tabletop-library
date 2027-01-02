@@ -63,7 +63,7 @@ Its world: steel, wax and parchment. Ravens, banners set down one after another,
 
 ## Play online
 
-- **Play online** (Patrick, December 27, 2026) is beside Begin: a friend takes one of the computer houses.
+- **Play online** (Patrick, December 27, 2026) is the People answer on the New game page: a friend takes one of the computer houses.
 
 ## Achievements (January 1, 2027)
 

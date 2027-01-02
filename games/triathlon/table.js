@@ -49,8 +49,9 @@ const TriathlonTable = (() => {
   function setUp(t, S, change) {
     const pick = (key, list, o) => t.pick(S[key], list, v => ({ run: () => change({ [key]: v }) }), Object.assign({ name: key }, o)), decks = Object.keys(D.starts).map(k => [k, D.starts[k].name]), circuit = [['set', 'Set races'], ['random', 'Randomized']];
     return t.paged([t.head('New game'), t.setUp({
+      who: { ask: 'Who do you race?', note: { online: 'Each on your own device. You send a link, and friends take the computer’s places.' } },
       asks: [
-        { ask: 'Your rivals', kids: [pick('bots', [[1, '1'], [2, '2'], [3, '3']]), t.levelPick(S.level, level => ({ run: () => change({ level }) }))] },
+        { ask: 'How many rivals?', kids: [pick('bots', [[1, '1'], [2, '2'], [3, '3']]), t.who === 'online' && S.bots === 1 ? null : t.levelPick(S.level, level => ({ run: () => change({ level }) }))] },
         { ask: 'How many races?', kids: pick('races', [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)])) },
       ],
       more: { now: [circuit.find(c => c[0] === S.circuit)[1], D.starts[S.start].name, S.teach ? 'Teach me' : ''].filter(Boolean), asks: [
@@ -58,7 +59,7 @@ const TriathlonTable = (() => {
         { ask: 'Decks', kids: pick('start', decks), note: D.starts[S.start].note + '.' },
         { ask: 'Teach me how to play', kids: t.pick(S.teach, [[true, 'On'], [false, 'Off']], teach => ({ run: () => { change({ teach }); if (teach && !S.teach) t.tips.again(); } }), { small: true }) },
       ] },
-      play: start(t), word: 'Start racing', online: true, look: ['btn go', 'btn'],
+      play: start(t), word: 'Start racing', look: 'btn go',
     })], 'custom');
   }
   function front(t) {
@@ -183,6 +184,7 @@ const TriathlonTable = (() => {
 
   const START = { aim: null, or: null, rob: null, speeds: false, order: [], swapping: false };          // what the screen is in the middle of
   return {
+    who: { bot: true, online: true },
     versus: { now: true, start },          // (Play online: a friend takes a seat, in the game as it is set up)
     css: typeof TriathlonTheme === 'string' ? TriathlonTheme : '', art: { racer, sunset }, front, sheets, menu, tip, tipNote: 'Tap to close',
     screen: t => ({ course: layOut, train, race, results, over })[t.view.g.phase](t, t.view.g),

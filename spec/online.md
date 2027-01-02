@@ -8,7 +8,7 @@ Files: `engine/table.js` (the panel, who does what), `engine/net.js` (the connec
 
 | Where | What |
 |---|---|
-| New game (main menu) | the computer, one iPad, or **Play online**: starts the game and makes its link (`versus` in the table, `do: 'versus'`, `TL.table.versus()`). Every game with a seat for somebody else has it. |
+| New game (main menu) | the computer, one iPad, or **Online** (`spec/setup-page.md`): **Play online** starts the game and makes its link (`versus` in the table, `do: 'versus'`, `TL.table.versus()`). Every game with a seat for somebody else has it. |
 | ☰ → Play with others | **Play together** (the same side), **Let someone watch**: both join the game you are in and never end it. Playing against each other is a new game, so it is not here (Patrick, January 1, 2027). Once a link for a seat is out, **Their link again** shows it. |
 
 1. The host chooses **Play online**, or **Play with others** in the game's menu, and sends the link.
@@ -33,7 +33,7 @@ Nothing, for most games: a seat a computer plays can be handed to a friend and t
 - A game whose computer players live in its own rules gives `handOver(s, seat, person, name, by)`, and can name its seats once dealt with `seatNames(s)`.
 - A game that moves on its own clock gives `relay`, so a guest's taps are done on the host's game as it stands.
 - What each device may see comes from `viewFor`. A layout reads `t.own`, the one seat the device is for (-1 when they share a screen).
-- The engine's own New game screen has **Play online** for every game with two seats or more. A game with a main menu of its own gives `versus: { names, now, start(t, names) }` in its table and has the button there. A test holds every game to it.
+- The engine's own New game screen has **Online** for every game with two seats or more. A game with a main menu of its own gives `versus: { names, now, start(t, names) }` in its table and has the button there. A test holds every game to it.
 - When several may act at once, `active` returns all of them: nobody is told to wait (Dig Dig BOOM!). Without a clock of its own, such a game also says `atOnce: true`, or `(s) => …` for a part of the game (Thrift Shop; the factions in This Means WAR!): each tap is done on the host's game as it stands, somebody else's move leaves what you have picked, and there is no Undo meanwhile.
 - A clock everyone sees is a `tick` with `all: true` (`engine/scene.js`).
 - On a friend's screen the host is never "You": the engine gives the seat their name, and hands it to `handOver` as `by`.

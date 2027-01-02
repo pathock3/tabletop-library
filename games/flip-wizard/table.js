@@ -73,7 +73,7 @@ const FlipWizardTable = (() => {
   }
 
   // ---------------- the main menu ----------------
-  function choices(t) { const k = t.keep('choices', {}) || {}; return Object.assign({ who: k.who === 'two' ? 'two' : 'one', level: Rivals.level(k.level) }, { secs: E.clean(k).secs, keep: E.clean(k).keep }); }
+  function choices(t) { const k = t.keep('choices', {}) || {}; return Object.assign({ who: t.who === 'here' ? 'two' : 'one', level: Rivals.level(k.level) }, { secs: E.clean(k).secs, keep: E.clean(k).keep }); }
   const people = c => (c.who === 'two' ? [{ kind: 'human', name: 'Night' }, { kind: 'human', name: 'Day' }] : [{ kind: 'human', name: 'You' }, Rivals.start(c.level).players[1]]);
   const against = L => TL.campaign.start(L);
   const start = t => (t.view && D.campaign[t.view.camp] ? against(D.campaign[t.view.camp]) : custom(t));          // (the same game again: this wizard, or the custom game)
@@ -94,15 +94,12 @@ const FlipWizardTable = (() => {
   function setUp(t) {
     const c = choices(t), set = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) });
     return t.paged([t.head('Custom game'), t.setUp({
-      asks: [{ ask: 'Who do you play?', kids: [
-        t.pick(c.who, [['one', 'The computer'], ['two', 'Face to face']], who => set({ who })),
-        c.who === 'one' ? t.levelPick(c.level, level => set({ level }), { names: id => Rivals.names(id, 1)[0] }) : null,
-      ], note: c.who === 'one' ? null : 'Two people, one on each side of the iPad' }],
+      who: { kids: { bot: t.levelPick(c.level, level => set({ level }), { names: id => Rivals.names(id, 1)[0] }) }, note: { here: 'One on each side of the iPad' } },
       more: { now: [c.secs + ' seconds to memorise', 'Handicap ' + (c.keep ? 'on' : 'off')], asks: [
         { ask: 'Time to memorise', kids: t.pick(c.secs, D.secs.map(n => [n, n + ' seconds']), secs => set({ secs })) },
         { ask: 'Handicap', note: 'Whoever wins starts the next game with less health.', kids: t.pick(c.keep, [[true, 'On'], [false, 'Off']], keep => set({ keep }), { small: true }) },
       ] },
-      play: custom(t), online: true,
+      play: custom(t),
     })], 'custom');
   }
   // a wizard of the campaign: a hat in their colour, and a beard that grows with what they know
@@ -142,7 +139,7 @@ ${ways ? '- **The arrow**: each symbol has one. Finish one row or column before 
   }
 
   return {
-    versus: { now: true, start: t => { const c = choices(t); return { players: people(Object.assign({}, c, { who: 'one' })), options: { secs: c.secs, keep: c.keep } }; } },          // (Play online: a friend is the other wizard)
+    versus: { now: true, start: t => { const c = choices(t); return { players: people(Object.assign({}, c, { who: 'one' })), options: { secs: c.secs, keep: c.keep } }; } }, who: { bot: true, here: 'Face to face', online: true, was: t => ((t.keep('choices', {}) || {}).who === 'two' ? 'here' : 'bot') },          // (Play online: a friend is the other wizard)
     css: typeof FlipWizardTheme === 'string' ? FlipWizardTheme : '', art: { symbol: P.symbol, pointer: P.pointer, cover, wizard }, screen, front, sheets, menu, rivals: about,
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
     vars: { page: 'home', hid: {}, clock: 0, round: 0, step: '', wait: 0 }, cover: () => false,

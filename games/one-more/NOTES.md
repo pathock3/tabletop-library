@@ -136,7 +136,7 @@ Its world: glass in an empty cave, with an echo. Each gem of a run rings higher,
 
 ## Play online
 
-- **Play online** (Patrick, December 27, 2026) is under Custom game: two players, each on their own device.
+- **Play online** (Patrick, December 27, 2026) is the Online answer under Custom game: two players, each on their own device.
 
 ## Achievements (January 1, 2027)
 

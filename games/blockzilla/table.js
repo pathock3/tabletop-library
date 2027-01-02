@@ -51,7 +51,7 @@ const BlockzillaTable = (() => {
   // ---------------- the main menu ----------------
   function choices(t) {
     const k = t.keep('choices', {}) || {}, n = [2, 3, 4].includes(k.n) ? k.n : 2, was = Array.isArray(k.seats) ? k.seats : [];
-    return Object.assign(E.clean(k), { n, seats: Array.from({ length: D.players[1] }, (_, i) => { const x = was[i] || {}; return { name: String(x.name || '').slice(0, 12), kind: !i || x.kind === 'person' ? 'person' : Rivals.level(x.kind) }; }) });
+    return Object.assign(E.clean(k), { n, seats: Array.from({ length: D.players[1] }, (_, i) => { const x = was[i] || {}; return { name: String(x.name || '').slice(0, 12), kind: !i || t.who === 'here' && (i === 1 || x.kind === 'person') ? 'person' : Rivals.level(x.kind) }; }) });          // (pass and play: the second player is a person, the others what you choose)
   }
   // who plays in each place: the monster whose level it is, or, when that one is in the game already, another one playing as well. null: a person
   function cast(c) { const out = []; c.seats.slice(0, c.n).forEach((x, i) => out.push(x.kind === 'person' ? null : [D.campaign.find(l => l.level === x.kind), ...D.campaign].find(l => !out.includes(l)))); return out; }
@@ -85,20 +85,21 @@ const BlockzillaTable = (() => {
     // a tap on a monster gives it the next colour that nobody in the game has
     const recolour = i => { const L = c.colours.slice(), taken = L.slice(0, c.n); let x = L[i]; do { x = (x + 1) % D.colours.length; } while (taken.includes(x)); const other = L.indexOf(x); if (other >= 0) L[other] = L[i]; L[i] = x; put({ colours: L }); };
     const wins = w => (w === 1 ? 'One game' : c.n === 2 ? `Best of ${2 * w - 1}` : `First to ${w}`), cells = E.pieces(c, c.n), faces = E.faces(cast(c));
-    const kinds = LEVELS(), called = k => kinds.find(x => x[0] === k)[1], open = t.v.seat === undefined ? 1 : t.v.seat;          // (one opponent's answers are open at a time: with all of them there were eighteen buttons)
+    const kinds = LEVELS().slice(t.who === 'here' ? 0 : 1), called = k => kinds.find(x => x[0] === k)[1], open = t.v.seat === undefined ? t.who === 'here' ? 2 : 1 : t.v.seat;          // (one opponent's answers are open at a time: with all of them there were eighteen buttons)
     const row = (s, i) => t.col([t.row([
       t.button('', { look: 'colour', run: () => recolour(i), label: 'Another colour', kids: mon(t, { faces, colours: c.colours }, i), key: 'colour-' + i }),
       t.field(s.name, (_, x) => seatSet(i, { name: x.slice(0, 12) }), { max: 12, plain: true, hint: nameOf(Object.assign({}, c, { seats: c.seats.map(z => Object.assign({}, z, { name: '' })) }), i), label: 'Name of player ' + (i + 1), key: 'name-' + i }),
-      i ? t.button(called(s.kind), { look: 'kind' + (open === i ? ' open' : ''), set: { seat: open === i ? 0 : i }, key: 'kind-' + i, label: `Player ${i + 1}: ${called(s.kind)}. Change` }) : null,
-    ], { look: 'who', key: 'who-' + i }), i && open === i ? t.pick(s.kind, kinds, kind => ({ run: () => seatSet(i, { kind }) }), { look: 'kinds', of: t.W < 560 ? 3 : 6 }) : null], { look: 'seat-set', key: 'seat-set-' + i });
+      i && !(i === 1 && t.who === 'here') ? t.button(called(s.kind), { look: 'kind' + (open === i ? ' open' : ''), set: { seat: open === i ? 0 : i }, key: 'kind-' + i, label: `Player ${i + 1}: ${called(s.kind)}. Change` }) : null,
+    ], { look: 'who', key: 'who-' + i }), i && open === i && !(i === 1 && t.who === 'here') ? t.pick(s.kind, kinds, kind => ({ run: () => seatSet(i, { kind }) }), { look: 'kinds', of: kinds.length > 5 && t.W < 560 ? 3 : kinds.length }) : null], { look: 'seat-set', key: 'seat-set-' + i });
     return t.paged([t.head('Custom game'), t.setUp({
+      who: { note: { online: 'Each on your own device. You send a link, and friends take the computer’s places.' } },
       asks: [
-        { ask: 'Who plays?', kids: [t.pick(c.n, [2, 3, 4].map(n => [n, n + ' players']), n => set({ n })), t.col(c.seats.slice(0, c.n).map(row), 'people')] },
+        { ask: 'How many players?', kids: [t.pick(c.n, [2, 3, 4].map(n => [n, n + ' players']), n => set({ n })), t.col(c.seats.slice(0, c.n).map(row), 'people')] },
         { ask: 'Which board?', kids: [t.pick(c.board, Object.entries(D.boards).map(([id, b]) => [id, b.name]), board => set({ board })), t.pick(c.size, D.sizes, size => set({ size }))],
           note: `${plain(cells)} each${c.size === 'mini' ? ' · good practice' : c.size === 'basic' ? ' · the recommended size' : ' · once Basic gets stale'}` },
       ],
       more: { now: [wins(c.wins)], asks: [{ ask: 'How many games?', kids: t.pick(c.wins, D.wins.map(w => [w, wins(w)]), w => set({ wins: w })) }] },
-      play: custom(t), online: true,
+      play: custom(t),
     })], 'custom');
   }
 
@@ -130,7 +131,7 @@ const BlockzillaTable = (() => {
   }
 
   return {
-    versus: { now: true, start: custom },
+    versus: { now: true, start: custom }, who: { bot: true, here: true, online: true, was: t => (((t.keep('choices', {}) || {}).seats || []).slice(1, 4).some(x => x && x.kind === 'person') ? 'here' : 'bot') },
     vars: () => ({ page: 'home' }), camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },          // (Play online: a friend takes one of the other places)
     css: typeof BlockzillaTheme === 'string' ? BlockzillaTheme : '', art: { monster: (seat, c) => `<svg viewBox="-38 -38 76 76" x="-25" y="-25" width="50" height="50" aria-hidden="true">${BlockzillaPieces.monster(seat, c)}</svg>`, city }, screen, front, sheets, menu, rivals: { art: portrait, look: 'about', shade: 'dark' },
     ui: (m, t) => (m.move === 'place' ? { tap: 'at-' + m.args.cell, confirm: t.keep('confirm', true) !== false } : null),

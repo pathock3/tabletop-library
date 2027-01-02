@@ -103,7 +103,7 @@ const OmgBabiesTable = (() => {
   }
 
   // ---------------- the main menu ----------------
-  const settings = t => E.cleanSettings(t.keep('settings', {}));
+  const settings = t => { const c = E.cleanSettings(t.keep('settings', {})); return Object.assign(c, { people: t.who === 'here' ? Math.max(2, c.people) : 1 }); };
   // the engine's seats: you, then the computer parents with their names (a friend online can take one over)
   function playersFor(c) {
     return Array.from({ length: c.bots + 1 }, (_, i) => (i < c.people ? { kind: 'human', name: c.people === 1 ? 'You' : 'Player ' + (i + 1) } : { kind: 'bot', level: c.level, name: D.names[(i - 1) % D.names.length] }));
@@ -112,15 +112,16 @@ const OmgBabiesTable = (() => {
   function setUp(t, c) {
     const change = x => ({ run: () => t.save('settings', E.cleanSettings(Object.assign({}, c, x))) }), bots = c.bots + 1 - c.people, most = Math.min(D.limits.people[1], c.bots + 1), rounds = [...new Set([3, 5, 7, 9, 11, c.rounds])].sort((a, b) => a - b);
     return t.paged([t.head('New game'), t.setUp({
+      who: { note: { online: 'Each on your own device. You send a link, and friends take the computer’s places.' } },
       asks: [
-        { ask: 'Who plays?', kids: [
-          t.part2('Players', t.pick(c.bots, [1, 3, 5, 7].map(n => [n, String(n + 1)]), bots => change({ bots, people: Math.min(c.people, bots + 1) }), { name: 'n' })),
-          t.part2('People at this iPad', t.pick(c.people, Array.from({ length: most }, (_, i) => [i + 1, i ? String(i + 1) : 'Just you']), people => change({ people }), { name: 'people' })),
+        { ask: 'How many players?', kids: [
+          t.pick(c.bots, [1, 3, 5, 7].map(n => [n, String(n + 1)]), bots => change({ bots }), { name: 'n' }),
+          t.who === 'here' && most > 2 ? t.part2('How many of them are people?', t.pick(c.people, Array.from({ length: most - 1 }, (_, i) => [i + 2, String(i + 2)]), people => change({ people }), { name: 'people' })) : null,
         ] },
-        bots > 0 ? { ask: bots === 1 ? 'The computer parent' : `The ${bots} computer parents`, kids: t.levelPick(c.level, level => change({ level })) } : null,
+        bots > 0 && !(t.who === 'online' && bots === 1) ? { ask: bots === 1 ? 'The computer parent' : `The ${bots} computer parents`, kids: t.levelPick(c.level, level => change({ level })) } : null,
       ],
       more: { now: [c.rounds + ' rounds'], asks: [{ ask: 'How many rounds?', kids: t.pick(c.rounds, rounds.map(n => [n, String(n)]), rounds => change({ rounds })) }] },
-      play: start(t), word: 'Start the day!', online: true, look: ['go', ''],
+      play: start(t), word: 'Start the day!', look: 'go',
     })], 'custom');
   }
   const start = (t, o) => { const c = Object.assign(settings(t), o); return { players: playersFor(c), options: { settings: c } }; };
@@ -166,6 +167,7 @@ const OmgBabiesTable = (() => {
 
   const seen = {};          // the recaps already shown at this screen (a recap is shown when it comes round to your turn)
   return {
+    who: { bot: true, here: true, online: true, was: t => ((t.keep('settings', {}) || {}).people > 1 ? 'here' : 'bot') },
     versus: { now: true, start: t => start(t, { people: 1 }) },          // (Play online: a friend takes a seat, in the game as it is set up)
     rivals: { look: 'own' },          // (the card about a computer parent looks like the game's other pop-ups)
     css: typeof OmgBabiesTheme === 'string' ? OmgBabiesTheme : '', art: { baby }, pieces, zones, ui, moves, screen, front, sheets, menu,

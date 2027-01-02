@@ -11,7 +11,7 @@ const MountaineeringTable = (() => {
   const best = t => { const v = t.view, b = bests(t)[v.mountain]; return !b ? null : v.winner !== null && b.game === ending(v) ? b.before : b.turns; };          // the best to beat (null: none yet)
   // ---------------- the main menu ----------------
   const maps = () => E.open().map(m => [m.id, m.name]);
-  function choices(t) { const k = t.keep('choices', {}) || {}, has = (list, v, d) => (list.some(([x]) => x === v) ? v : d); return { who: has([['solo'], ['bots'], ['here']], k.who, 'bots'), n: Math.max(2, Math.min(D.players[1], Number(k.n) || 3)), level: Rivals.level(k.level), mountain: has(maps(), k.mountain, maps()[0][0]) }; }
+  function choices(t) { const k = t.keep('choices', {}) || {}, has = (list, v, d) => (list.some(([x]) => x === v) ? v : d); return { who: t.who, n: Math.max(2, Math.min(D.players[1], Number(k.n) || 3)), level: Rivals.level(k.level), mountain: has(maps(), k.mountain, maps()[0][0]) }; }
   const put = (t, x) => ({ run: () => t.save('choices', Object.assign({}, choices(t), x)) });
   function custom(t, online) {
     const c = choices(t), n = c.who === 'solo' && !online ? 1 : c.n, here = c.who === 'here' && !online, names = Rivals.names(c.level, n - 1);
@@ -32,13 +32,13 @@ const MountaineeringTable = (() => {
   }
   function setUp(t) {
     const c = choices(t);
+    const level = t.levelPick(c.level, level => put(t, { level }));
     return t.paged([t.head('Custom game'), t.setUp({
+      who: { ask: 'Who do you climb with?', kids: { bot: level, online: c.n > 2 ? level : null }, note: { solo: bests(t)[c.mountain] ? `Your best: **${bests(t)[c.mountain].turns} turns**` : null, online: c.n > 2 ? 'You send a link, and friends take the computer’s places.' : 'You send a link.' } },
       asks: [
-        { ask: 'Who do you climb with?', kids: [t.pick(c.who, [['solo', 'Alone'], ['bots', 'The computer'], ['here', 'Pass and Play']], who => put(t, { who })), c.who === 'bots' ? t.levelPick(c.level, level => put(t, { level })) : null],
-          note: c.who === 'solo' && bests(t)[c.mountain] ? `Your best: **${bests(t)[c.mountain].turns} turns**` : null },
         c.who === 'solo' ? null : { ask: 'How many climbers?', kids: t.pick(c.n, Array.from({ length: D.players[1] - 1 }, (_, i) => [i + 2, String(i + 2)]), n => put(t, { n })) },
       ],
-      play: custom(t), word: 'Climb', online: true,
+      play: custom(t), word: 'Climb',
     })], 'custom');
   }
 
@@ -133,7 +133,7 @@ const MountaineeringTable = (() => {
   const slope = () => '<path d="M118 -46Q30 60 -112 392H348Q206 60 118 -46Z" fill="#33506f"/><path d="M118 -46Q206 60 348 392H150Z" fill="#263f5c"/><path d="M118 -46Q84 -8 44 58L74 50L96 72L122 52L148 72L168 50L192 58Q152 -8 118 -46Z" fill="#dbe9f5" opacity=".9"/>';
 
   return {
-    versus: { now: true, start: t => custom(t, true) }, vars: { page: 'home' },          // (Play online: a friend takes one of the other places)
+    versus: { now: true, start: t => custom(t, true) }, who: { solo: 'Alone', bot: true, here: true, online: true, was: t => (k => (k === 'bots' ? 'bot' : k))((t.keep('choices', {}) || {}).who) }, vars: { page: 'home' },          // (Play online: a friend takes one of the other places)
     css: typeof MountaineeringTheme === 'string' ? MountaineeringTheme : '', art: { peak, slope, beast }, front, screen, sheets, menu, motion: { ms: 650 },
     rivals: { art: (t, who) => t.art('beast', [who.name, who.mood]), moods: true },          // (an animal's face, which shows how they feel)
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },

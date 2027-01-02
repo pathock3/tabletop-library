@@ -181,23 +181,22 @@ const ShadowAcademyTable = (() => {
   }
 
   // ---------------- the main menu ----------------
-  const choices = t => { const c = Object.assign({ level: 'medium', mine: 'any', rival: 'any' }, t.keep('choices', {})); return Object.assign(c, { rules: E.clean(c.rules) }); };
+  const choices = t => { const c = Object.assign({ level: 'medium', mine: 'any', rival: 'any' }, t.keep('choices', {})); return Object.assign(c, { level: c.level === 'friend' ? c.was || 'medium' : c.level, here: t.who === 'here', rules: E.clean(c.rules) }); };
   function start(c) {
-    const friend = c.level === 'friend';
+    const friend = c.here;
     return { players: friend ? [{ kind: 'human', name: 'Player 1' }, { kind: 'human', name: 'Player 2' }] : [{ kind: 'human', name: 'You' }, { kind: 'bot', level: c.level, name: 'Rival' }], options: Object.assign({ wilds: [c.mine, c.rival] }, c.rules) };
   }
   const change = (t, x) => ({ run: () => t.save('choices', Object.assign(choices(t), x)) });
   const wilds = [['any', '🎲', { note: 'Any' }]].concat(Object.entries(D.wilds).map(([k, w]) => [k, w.icon, { note: w.name }]));
   // a new duel, one question after the other (Patrick, January 1, 2027; until then all of it stood on the main menu)
   function setUp(t) {
-    const c = choices(t), friend = c.level === 'friend', levels = LEVELS.filter(l => l[0] !== 'friend');
+    const c = choices(t), levels = LEVELS.filter(l => l[0] !== 'friend');
     return t.paged([t.head('New duel'), t.setUp({
+      who: { ask: 'Who do you duel?', kids: { bot: t.pick(c.level, levels, level => change(t, { level }), { name: 'level' }) } },
       asks: [
-        { ask: 'Who do you duel?', kids: [t.pick(friend ? 'friend' : 'bot', [['bot', 'The computer'], ['friend', 'Pass and Play']], who => change(t, who === 'friend' ? { level: 'friend', was: friend ? c.was : c.level } : { level: friend ? c.was || 'medium' : c.level })),
-          friend ? null : t.pick(c.level, levels, level => change(t, { level }), { name: 'level' })] },
         { ask: 'Which wilds?', kids: [t.part2('Yours', t.pick(c.mine, wilds, mine => change(t, { mine }), { name: 'mine' })), t.part2('Your rival’s', t.pick(c.rival, wilds, rival => change(t, { rival }), { name: 'rival' }))] },
       ],
-      play: start(c), word: 'Start the duel', online: true, look: ['go', ''],
+      play: start(c), word: 'Start the duel', look: 'go',
     })], 'custom');
   }
   function front(t) {
@@ -289,6 +288,7 @@ const ShadowAcademyTable = (() => {
   }
 
   return {
+    who: { bot: true, here: true, online: true, was: t => ((t.keep('choices', {}) || {}).level === 'friend' ? 'here' : 'bot') },
     versus: { now: true, start: t => start(choices(t)) },          // (Play online: a friend takes the rival's place)
     css: typeof ShadowAcademyTheme === 'string' ? ShadowAcademyTheme : '', art: { cover }, pieces: { '*': small }, screen, front, sheets, menu, sizes, tip, tipNote: 'Tap to close', fx,
     vars: { sel: null, aim: null, came: null, page: 'home' }, camera: { places: { home: { x: 0, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
