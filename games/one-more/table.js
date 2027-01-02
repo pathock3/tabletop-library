@@ -54,7 +54,8 @@ const OneMoreTable = (() => {
     const cols = land || n <= 3 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n / cols), panel = (W - 20 - menu - 10 - (cols - 1) * 8) / cols, ph = Math.round(clamp(40, panel * (small && !land ? .3 : .36), small ? 58 : 74)), pw = Math.round(ph / 1.4), sc = Math.round(clamp(24, (panel - pw - 36) / 1.5, low ? 44 : small ? 42 : 60));
     const bar = Math.max(menu, ph + 15, sc * .95 + (small ? 30 : 20) + 15), felt = H - 8 - rows * bar - (rows - 1) * 8 - (low ? 6 : 8) - 10, pad = low ? 16 : small ? 16 : 24, odds = low ? 46 : small ? 62 : 92, least = low ? 54 : small ? 76 : 116;          // (bar: one row of scores; felt: the table; odds: the box with what is left in the deck; least: the discard pile at its smallest)
     const gaps = low ? 14 : small ? 34 : 44, room = felt - pad - 2 - odds - least - gaps, cw = Math.round(clamp(70, Math.min(land ? W * .2 : W * .31, room / 1.53), 240)), ch = Math.round(cw * 1.4), left = W - 44 - cw - 28, edge = Math.max(3, Math.round(cw * .03));
-    const pile = Math.min(small ? 84 : 180, Math.max(least, felt - pad - 2 - odds - gaps - ch - LAYERS * edge)), dug = Math.min(1, (land ? 158 : left / 2.3) / cw, (felt - 24 - (low ? 66 : 150)) * .6 / ch), mini = Math.min(.5, pile * .94 / ch);
+    const pile = Math.max(least, felt - pad - 2 - odds - gaps - ch - LAYERS * edge), dug = Math.min(1, (land ? 158 : left / 2.3) / cw, (felt - 24 - (low ? 66 : 150)) * .6 / ch), mini = Math.min(.42, pile * .8 / ch);          // (mini: the cards of the discard pile, so small that they lie in their space fanned and askew)
+   
     return { W, H, cw, ch, pw, ph, bar: Math.round(bar), dug, mini, odds, on: Math.round(low ? 26 : Math.min(odds * .56, (cw / 2 - 13) / 1.95)), edge, sc, tight: panel < 150 };
   }
   // the deck stands on up to four more cards, whole ones, each a little lower than the one above it: fewer as it runs out
@@ -67,8 +68,8 @@ const OneMoreTable = (() => {
     const band = h => (g.boom ? Math.min(h * .45, d.H < 520 ? 56 : clamp(40, .1 * Math.min(d.W, d.H), 104) + 72) : 0);          // (room for BOOM! above the cards)
     return t.loose([
       { name: 'draw', on: 'well-draw', items: g.draw, lay: (i, n) => ({ x: 0, y: 0, z: i, op: n - 1 - i < 2 ? 1 : 0 }) },
-      { name: 'lost', on: 'well-boom', items: rest.filter(id => !isBoom(id)), lay: (i, n, b, id) => Object.assign(heap(6, 6, 14)(i, n, b, id), { s: d.mini, z: 20 + i, op: i >= n - 3 ? 1 : 0 }) },
-      { name: 'booms', on: 'well-boom', up: true, items: rest.filter(isBoom), lay: (i, n, b) => ({ x: (i * Math.min(.1, .2 / Math.max(1, n - 1)) - .18) * b.cw * d.mini, y: (i * Math.min(.05, .14 / Math.max(1, n - 1)) - .06) * b.ch * d.mini, r: (i - n / 2) * 2.4, s: d.mini, z: 60 + i }) },
+      { name: 'lost', on: 'well-boom', items: rest.filter(id => !isBoom(id)), lay: (i, n, b, id) => Object.assign(heap(5, 5, 8)(i, n, b, id), { s: d.mini, z: 20 + i, op: i >= n - 3 ? 1 : 0 }) },
+      { name: 'booms', on: 'well-boom', up: true, items: rest.filter(isBoom), lay: (i, n, b) => { const k = n > 1 ? i / (n - 1) - .5 : 0, wide = Math.min(1, (n - 1) / 3); return { x: k * wide * .2 * b.cw * d.mini, y: k * wide * .1 * b.ch * d.mini, r: k * wide * 9, s: d.mini, z: 60 + i }; } },
       { name: 'gone', on: 'well-boom', up: true, items: g.gone, lay: () => ({ x: 0, y: 0, s: d.mini, z: 1, op: 0 }) },
       { name: 'table', on: 'middle', up: true, items: shown, lay(i, n, b) { const up = band(b.h), q = t.lay.rows(i, n, Object.assign({}, b, { h: b.h - up, cw: b.cw * d.dug, ch: b.ch * d.dug }), { up: 6 }); return Object.assign(q, { y: q.y + up / 2, s: d.dug, z: 200 + i }); } },
     ].concat(g.order.map((seat, k) => ({ name: 'saved@' + seat, on: 'pile-' + seat, up: true, items: g.safe[k], lay: (i, n, b, id) => Object.assign(heap(b.w * .18, b.h * .16, 26)(i, n, b, id), { s: Math.min(b.w / b.cw, b.h / b.ch) * .8, z: 100 + i }) }))),
@@ -103,7 +104,7 @@ const OneMoreTable = (() => {
             t.col([t.button(`Bank **${n}**`, { look: 'bankbtn', off: !(can && n), run: t => touch(t, 'bank') }), t.text(said, 'narr')], 'bankbar'),
           ], 'dugside'),
           t.col([
-            t.row([t.box(null, { look: 'well', key: 'well-boom' }), t.col([t.text('Discard pile', 'zname'), t.row([t.count(gems, { key: 'discard', look: 'dn', step: 35, delay: 380 }), t.text(gems === 1 ? 'gem' : 'gems', 'dw')], 'dline'), t.text(`**${c.boomsOut}**/${c.boomTotal} ${c.boomTotal === 1 ? 'bomb' : 'bombs'}`, 'zcount'), t.row(Array.from({ length: c.boomTotal }, (_, i) => t.box(null, i < c.boomsOut ? 'pip lit' : 'pip')), 'pips')], 'dsays')], { look: 'zone zboom', key: 'discards' }),
+            t.row([t.box(null, { look: 'well' + (g.pile.length ? ' held' : ''), key: 'well-boom' }), t.col([t.text('Discard pile', 'zname'), t.row([t.count(gems, { key: 'discard', look: 'dn', step: 35, delay: 380 }), t.text(gems === 1 ? 'gem' : 'gems', 'dw')], 'dline'), t.text(`**${c.boomsOut}**/${c.boomTotal} ${c.boomTotal === 1 ? 'bomb' : 'bombs'}`, 'zcount'), t.row(Array.from({ length: c.boomTotal }, (_, i) => t.box(null, i < c.boomsOut ? 'pip lit' : 'pip')), 'pips')], 'dsays')], { look: 'zone zboom', key: 'discards' }),
             t.col([t.box(g.draw.length ? t.box(Array.from({ length: deep }, (_, i) => t.box(null, { look: 'under', style: { top: (deep - i) * d.edge + 'px' } })), { look: 'stack', style: { bottom: -deep * d.edge + 'px' } }) : null, { look: 'well' + (g.draw.length ? ' held' : ''), key: 'well-draw', style: { marginTop: (LAYERS - deep) * d.edge + 'px', marginBottom: deep * d.edge + 'px' } }), odds(t, g.draw.length, c.boomsInDraw)],
               { look: 'zone zdraw' + (can && t.can('draw') ? (n ? ' can' : ' can first') : ''), style: { '--c': colourOf(v.turn) }, key: 'draw', label: `Draw pile: ${g.draw.length} cards` + (c.boomsInDraw === null ? '' : `, ${c.boomsInDraw} of them bombs`), run: t => touch(t, 'draw') }),
           ], 'piles'),
