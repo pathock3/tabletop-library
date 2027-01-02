@@ -20,7 +20,7 @@ Everything you see and tap: the main menu with the shields and the sword, choosi
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move (Continue).
 - Undo is in the menu only; the table's own Undo button is gone (Patrick, December 27, 2026).
 - What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): no computer's move, card drawn, castle turned over or battle begun.
-- The menu also has the engine's rows (Play with others, Report a problem); New Game chooses the sides on the front screen (‹ Back returns to the game).
+- The menu also has the engine's rows (Restart, Play with others, Report a problem). Restart is the same war again, a faction drawn by lot included (`sameAgain`); choosing other sides is on the main menu.
 - A game in progress saved by the original page is not carried over.
 
 ## The campaign: win as every faction (Patrick, January 1, 2027)

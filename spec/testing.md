@@ -51,6 +51,7 @@ No test here sees layout: jsdom has none. Its animations are stand-ins (`pages.j
 | `offline.test.js` | the offline copy, with the network on, slow and off |
 | `achievements.test.js` | achievements, the box on the shelf |
 | `achievements-games.test.js` | what each game's achievements beyond beating it ask for |
+| `menu-in-game.test.js` | what ☰ holds in every game, and Restart |
 | `menu.test.js` | the library's menu and profiles |
 | `full.test.js` | The page as tall as the screen when iOS lays it out short. |
 | `together.test.js` | online play between pages, through the real room |
