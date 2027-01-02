@@ -135,7 +135,10 @@
     }
     return out;
   }
-  const catchUp = ids => ids.flatMap(id => before(id).filter(r => when(id, 'medal:' + r.goal.id)).map(r => Object.assign({ game: id }, r)));
+  // Is it known what this player's other devices have? With saves that sync, only once the server has answered since this page opened: until then nothing old is given or told here, because the other device may have told it
+  // already (Patrick, January 1, 2027: "it shouldn't alert me to all the achievements I earned on the other one")
+  function settled() { let linked = false; try { linked = !!(JSON.parse(root.localStorage.getItem('tl-sync') || 'null') || {}).code; } catch (e) { /* none */ } return !linked || !!(root.TLSync && root.TLSync.status().heard); }
+  const catchUp = ids => (!settled() ? [] : ids).flatMap(id => before(id).filter(r => when(id, 'medal:' + r.goal.id)).map(r => Object.assign({ game: id }, r)));
   // ---- a colour that new content took back (Patrick, December 31, 2026: "you should be notified that new content has been added to the game and that you no longer have gold or whatever") ----
   const hadFor = (id, tier) => { const l = TL.store(id).json('medals:had-' + tier); return Array.isArray(l) ? l : null; };
   const upTo = (goals, tier) => goals.filter(g => g.tier === tier || (tier === 'platinum' && g.tier === 'gold'));          // (a platinum box needs the gold ones too, and none needs an extra one)
@@ -223,5 +226,5 @@
     const top = (el.querySelector('.tla-top') || {}).offsetHeight || 0; el.scrollTop = Math.max(0, one.offsetTop - top - Math.max(0, (el.clientHeight - top - one.offsetHeight) / 2));          // (in the middle of what is free under the heading)
   }
 
-  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, against, ladder, watching, watch, LATER, library, medal, cards, page, mark, css, TIERS, KINDS, NAMES };
+  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, settled, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, against, ladder, watching, watch, LATER, library, medal, cards, page, mark, css, TIERS, KINDS, NAMES };
 })(typeof window !== 'undefined' ? window : globalThis);

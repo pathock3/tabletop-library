@@ -253,7 +253,8 @@
     let asking = false; const counts = !!medals && TL.achievements.counts(G.id);
     if (counts && TL.watchStorage) TL.watchStorage(k => { if (asking || k.indexOf(store.prefix) !== 0) return; asking = true; setTimeout(() => { asking = false; if (state && screen === 'table') goals(); }, 50); });
     // what this profile had reached before there were achievements for it: told on the main menu
-    function goalsBefore() { if (medals && !visiting()) medals.add(TL.achievements.before(G.id, store)); }
+    function goalsBefore() { if (medals && !visiting() && TL.achievements.settled()) medals.add(TL.achievements.before(G.id, store)); }
+    if (medals && root.TLSync && root.TLSync.onChange) root.TLSync.onChange(() => { if (screen !== 'table') goalsBefore(); });          // (the other devices' have come in)
 
     // ---- moves ----
     async function tryMove(mv, from) {

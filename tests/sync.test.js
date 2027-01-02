@@ -160,6 +160,40 @@ test('sync: linking a device up does not reset the others with a reset it made b
   assert.equal(open.win.TL.settings.values.sound, false); assert.equal(open.shown.length, 0, 'no bar asks for a reload');
 });
 
+// ---- what one device was told of is not told again on another (Patrick, January 1, 2027: "it shouldn't alert me to all the achievements I earned on the other one") ----
+const GOALS = more => [{ id: 'win', tier: 'gold', title: 'Win', text: 'Win.', when: () => false, before: s => +s.get('wins') > 0 }, { id: 'ten', tier: 'platinum', title: 'Ten', text: 'Win ten.', when: () => false, before: s => +s.get('wins') > 9 }].concat(more || []);
+const NEW = { id: 'five', tier: 'gold', title: 'Five', text: 'Win five.', when: () => false, before: s => +s.get('wins') > 4 };
+const reached = (d, more) => { d.win.TL.achievements.define('poke', GOALS(more)); return () => d.win.TL.achievements.catchUp(['poke']).map(r => r.goal.id).join(); };
+const opened = (net, d, more, o) => { const n = device(net, Object.assign({ storage: d.ls }, o)); return [n, reached(n, more)]; };          // (the same device, its page opened anew)
+const medal = (d, id, at = 'poke') => +d.ls.getItem(`tl2-${at}-medal:${id}`) > 0;
+
+test('sync: an achievement is told on one device only, whichever was there first', { skip }, async () => {
+  const net = server(await loadWorker(), { DB: d1() }); let a = device(net), tellA = reached(a);
+  a.ls.setItem('tl2-poke-wins', '4'); assert.equal(tellA(), 'win', 'no sync yet: told at once'); await a.S.start(); const code = a.S.status().code;
+  // a new device that gets all of it: nothing is told, all of it counts
+  let b = device(net), tellB = reached(b); await b.S.link(code); assert.equal(tellB(), ''); assert.ok(medal(b, 'win'));
+  // reached on A, and B opened afterwards: nothing before the server has answered, and nothing after it
+  a.ls.setItem('tl2-poke-wins', '10'); assert.equal(tellA(), 'ten'); await a.S.sync(); [b, tellB] = opened(net, b); assert.equal(tellB(), ''); await b.S.sync(); assert.equal(tellB(), ''); assert.ok(medal(b, 'ten'));
+  // a goal added later that both devices' old records reach: the first one opened says it, the other never does
+  [a, tellA] = opened(net, a, [NEW]); [b, tellB] = opened(net, b, [NEW]); assert.equal(tellB(), '', 'B waits for the server, though it has the record'); await a.S.sync(); assert.equal(tellA(), 'five'); await a.S.sync(); await b.S.sync(); assert.equal(tellB(), ''); assert.ok(medal(b, 'five'));
+  // the other way round, and with an older version on the first device: whoever has the goal first says it, once
+  const c = device(net), tellC = reached(c); await c.S.link(code); c.ls.setItem('tl2-poke-wins', '12'); await c.S.sync(); assert.equal(tellC(), '');
+});
+
+test('sync: offline nothing old is told until the devices have met; a game that is open gets the other device\u2019s achievements silently; each profile its own', { skip }, async () => {
+  const net = server(await loadWorker(), { DB: d1() }); let a = device(net), tellA = reached(a); a.ls.setItem('tl2-poke-wins', '4'); tellA(); await a.S.start(); const code = a.S.status().code; let b = device(net), tellB = reached(b); await b.S.link(code);
+  // both offline with a goal that is new to both: neither says it until it is online again, and then only one does
+  [a, tellA] = opened(net, a, [NEW], { online: false }); [b, tellB] = opened(net, b, [NEW], { online: false }); a.ls.setItem('tl2-poke-wins', '6'); b.ls.setItem('tl2-poke-wins', '7'); await a.S.sync(); await b.S.sync(); assert.equal(tellA() + tellB(), '');
+  a.win.navigator.onLine = b.win.navigator.onLine = true; await b.S.sync(); assert.equal(tellB(), 'five'); await b.S.sync(); await a.S.sync(); assert.equal(tellA(), ''); assert.ok(medal(a, 'five'));
+  // reached on A while B has the game open: B's game keeps its own saves until it is opened again, but knows the achievement already, so playing on doesn't tell it again
+  const g = device(net, { storage: b.ls, apply: false, running: 'poke' }); reached(g, [NEW]); a.ls.setItem('tl2-poke-wins', '11'); assert.equal(tellA(), 'ten'); await a.S.sync(); await g.S.sync();
+  assert.equal(g.ls.getItem('tl2-poke-wins'), '7'); assert.ok(medal(g, 'ten')); assert.equal(g.win.TL.achievements.earn('poke', 'ten'), null);
+  // two profiles: what Emily reached on A is Emily's on B, told to nobody there
+  const id = a.P.add('Emily').id; a.P.use(id); a.ls.setItem(`tl2-@${id}-poke-wins`, '5'); assert.equal(tellA(), 'win,five'); await a.S.sync(); [b, tellB] = opened(net, b, [NEW]); await b.S.sync(); assert.equal(tellB(), ''); b.P.use(id); assert.equal(tellB(), ''); assert.ok(medal(b, 'win', `@${id}-poke`));
+  // a colour that new content took: heard on A, not said again on B
+  const L = { id: 'later', tier: 'gold', title: 'Later', text: 'x', when: () => false }; a.P.use('main'); b.P.use('main'); [a] = opened(net, a, [NEW, L]); reached(a, [NEW, L]); await a.S.sync(); const l = a.win.TL.achievements.lost('poke'); assert.ok(l); a.win.TL.achievements.told(l); await a.S.sync(); [b] = opened(net, b, [NEW, L]); reached(b, [NEW, L]); assert.equal(b.win.TL.achievements.settled(), false, 'B asks first'); await b.S.sync(); assert.ok(b.win.TL.achievements.settled()); assert.equal(b.win.TL.achievements.lost('poke'), null);
+});
+
 test('sync server: limits (one save too big is skipped, a full code, too many new codes) and forgetting a code', { skip }, async () => {
   const w = await loadWorker(), env = { DB: d1() }, net = server(w, env);
   const a = device(net);

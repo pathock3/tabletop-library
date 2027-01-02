@@ -63,7 +63,7 @@
   });
   addEventListener('pageshow', function (e) { if (e.persisted) close(); });
   // ---- the notes: what was found already done, and a colour that new content took ----
-  var notes = null, whose = '', STAY = 10000, LONG = 20000, synced = !(window.TLSync && window.TLSync.status().linked && navigator.onLine !== false);
+  var notes = null, whose = '', STAY = 10000, LONG = 20000;
   var titleOf = function (id) { return (S.games.filter(function (g) { return g.id === id; })[0] || {}).title || id; };
   function words(list) {
     var games = [], boxes = {}, n = list.length; list.forEach(function (r) { if (games.indexOf(r.game) < 0) games.push(r.game); if (r.tier) boxes[r.game] = r.tier; });
@@ -81,13 +81,12 @@
   }
   function tell() {
     if (whose !== window.TL.profiles.now()) { drop(); whose = window.TL.profiles.now(); }          // (another profile: the notes were the last one's)
-    if (synced) { var less = S.games.map(function (g) { return A.lost(g.id); }).filter(function (l) { return l && A.told(l); }); if (less.length) put('tlg-new gone', A.medal(less[0].was, false), A.lostWords(less, titleOf), LONG, [].concat.apply([], less.map(function (l) { return l.left.map(function (g) { return { game: l.game, goal: g.id }; }); }))); }
+    if (A.settled()) { var less = S.games.map(function (g) { return A.lost(g.id); }).filter(function (l) { return l && A.told(l); }); if (less.length) put('tlg-new gone', A.medal(less[0].was, false), A.lostWords(less, titleOf), LONG, [].concat.apply([], less.map(function (l) { return l.left.map(function (g) { return { game: l.game, goal: g.id }; }); }))); }
     if (!S.found.length) return;
     var list = S.found.splice(0), tier = ['platinum', 'extra'].filter(function (t) { return list.every(function (r) { return r.goal.tier === t; }); })[0] || 'gold';
     put('tlg-new got ' + tier, A.medal(tier, true), words(list), STAY, list.map(function (r) { return { game: r.game, goal: r.goal.id }; }));
   }
   addEventListener('tl-found', tell); addEventListener('tl-profile', tell); tell();
-  if (!synced) setTimeout(function () { if (!synced) { synced = true; tell(); } }, 8000);          // (no answer: said anyway)
-  if (window.TLSync) window.TLSync.onChange(function (s) { if (!s.linked || s.at || s.err) synced = true; S.again(); });          // (what another device sent can hold more of it)
+  if (window.TLSync) window.TLSync.onChange(function () { S.again(); });          // (what the other devices have is known now: what is still new here is said once, on this one)
   window.TLShelfGoals = { mount: mount, open: open, close: close };
 })();

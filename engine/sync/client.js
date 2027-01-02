@@ -38,6 +38,7 @@
   var hash = function (s) { if (s === null || s === undefined) return 'x'; var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + s.length; };
   function load() { try { var s = JSON.parse(get.call(ls, STATE) || 'null'); if (s && s.code) { s.h = s.h || {}; s.dirty = s.dirty || {}; s.skip = s.skip || []; return s; } } catch (e) { /* none */ } return null; }
   function save(s) { try { if (s) set.call(ls, STATE, JSON.stringify(s)); else remove.call(ls, STATE); } catch (e) { /* full: try later */ } }
+  var heard = false;          // has the server answered since this page opened? Until then nobody knows what the other devices did (TL.achievements.settled)
   var st = load(), timer = null, busy = null, pending = {}, frozen = {}, listeners = [];
   var tell = function () { listeners.forEach(function (f) { try { f(status()); } catch (e) { /* page */ } }); };
 
@@ -92,8 +93,9 @@
   }
   var came = {};          // what linking up put on this device (link() says so, for the confirmation)
   // does this entry wait until the page is opened again? (the running game's own)
-  function waits(k) {
+  function waits(k, v) {
     if (apply) return false;
+    if (v !== null && /-(medal|medals:new|medals:in):/.test(k)) return false;          // (an achievement is only ever added: known here at once, so it is not told here again)
     var r = w.TL && w.TL.running; if (!r || k.indexOf('tl2-' + r + '-') !== 0) return false;
     return !(w.TL.elsewhere && w.TL.elsewhere(k.slice(5 + r.length)));          // (a save file that is not the open one: app.js)
   }
@@ -112,7 +114,7 @@
       if (!st.dirty[c.k] && hash(get.call(ls, c.k)) === hash(c.v)) { st.h[c.k] = hash(c.v); delete pending[c.k]; return; }          // already so here
       if (st.dirty[c.k] && st.dirty[c.k] > c.t) return;                    // ours is newer: it goes up next time
       if (c.k === LIVE) { putLocal(c); if (w.TL && w.TL.settings) w.TL.settings.refresh(); }
-      else if (!waits(c.k) || (stopped && c.k.indexOf(stopped) === 0)) putLocal(c);
+      else if (!waits(c.k, c.v) || (stopped && c.k.indexOf(stopped) === 0)) putLocal(c);
       else if (st.h[c.k] !== hash(c.v)) { pending[c.k] = c; if (c.seq && (!low || c.seq < low)) low = c.seq; }
     });
     if (!apply && Object.keys(pending).length) bar();
@@ -132,12 +134,12 @@
         if (!st || st.code !== code) return;
         sent.forEach(function (c) { st.h[c.k] = c.h; if (st.dirty[c.k] === c.t && hash(get.call(ls, c.k)) === c.h) delete st.dirty[c.k]; });
         var low = take(r.changes || []); st.seq = low ? Math.max(0, Math.min(r.seq, low - 1)) : r.seq;
-        st.fresh = false; st.err = ''; st.at = Date.now(); save(st);
+        st.fresh = false; st.err = ''; st.at = Date.now(); heard = true; save(st);
         if (Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).length && sent.length) return loop();
       }).catch(function (e) {
         if (!st) return;
         if (e.info && e.info.tooBig) { st.skip.push(e.info.tooBig); save(st); return loop(); }
-        st.err = e.info && e.info.space ? 'This device has no room left for more saves.' : e.info && e.info.setup ? 'setup' : e.status ? e.message : 'offline'; save(st);
+        st.err = e.info && e.info.space ? 'This device has no room left for more saves.' : e.info && e.info.setup ? 'setup' : e.status ? e.message : 'offline'; if (e.status || (e.info && e.info.space)) heard = true; save(st);          // (a server that answers no will not say more by waiting)
       });
     })().then(function () { busy = null; tell(); return status(); }, function () { busy = null; tell(); return status(); });
     return busy;
@@ -165,11 +167,11 @@
   function status() {
     if (!st) return { linked: false };
     return { linked: true, code: st.code, link: new URL(root + '#sync=' + st.code, location.href).href, at: st.at || 0, err: st.err || '',
-      waiting: Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).length, tooBig: st.skip.slice(), busy: !!busy };
+      heard: heard, waiting: Object.keys(st.dirty).filter(function (k) { return st.skip.indexOf(k) < 0; }).length, tooBig: st.skip.slice(), busy: !!busy };
   }
   function newCode() { var b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function start(code, linking) {
-    st = { code: code || newCode(), seq: 0, h: {}, dirty: {}, skip: [], fresh: !!linking, at: 0, err: '' };
+    heard = false; st = { code: code || newCode(), seq: 0, h: {}, dirty: {}, skip: [], fresh: !!linking, at: 0, err: '' };
     // linking up: what this device has reset by itself is not a reset of the other devices' saves
     if (linking) allKeys().forEach(function (k) { if (k.indexOf(MARK) === 0) st.h[k] = hash(get.call(ls, k)); });
     look(); save(st); tell();

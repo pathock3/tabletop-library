@@ -363,8 +363,8 @@ test('the library\'s page: gold boxes and one note when it opens, for a profile 
     const had = { 'tl2-blockzilla-medals:had-gold': '["old"]', 'tl2-stackjack-medals:had-gold': '["old"]', 'tl2-memorize-pi-medals:had-platinum': '["old"]', 'tl2-memorize-pi-medals:had-gold': '["old"]' }, gone = v => [...v.document.querySelectorAll('.tlg-new.gone')].map(n => n.textContent);
     w = open(Object.assign(saves(), had)); assert.equal(w.document.querySelectorAll('.tlg-new').length, 2); assert.equal(gone(w).length, 1); assert.match(gone(w)[0], /New content in 3 games.*no longer have gold in Blockzilla and Stackjack, or platinum in Memorize Pi\. \d+ new achievements to earn\./); assert.doesNotMatch(box(w, 'blockzilla'), /gold/); w.document.querySelector('.tlg-new.gone').click(); assert.ok(w.document.querySelector('.tla-page .new:not(.on)'), 'at what is left to earn'); assert.equal(w.document.querySelectorAll('.tlg-game.new').length, 3); w.TLShelfGoals.close();
     const heard = has(w); w = open(heard); assert.deepEqual(gone(w), [], 'the next time nothing');
-    // with Sync saves on it waits for the first answer (here: none, no internet after all)
-    online = true; w = open(Object.assign({ 'tl-sync': JSON.stringify({ code: 'x'.repeat(24), seq: 0, h: {}, dirty: {}, skip: [] }) }, had)); assert.deepEqual(gone(w), []); await w.TLSync.sync(); assert.equal(gone(w).length, 1); online = false;
+    // with Sync saves on it waits for the first answer, however long that takes: another device may have said it
+    online = true; w = open(Object.assign({ 'tl-sync': JSON.stringify({ code: 'x'.repeat(24), seq: 0, h: {}, dirty: {}, skip: [] }) }, had)); assert.deepEqual(gone(w), []); await w.TLSync.sync(); assert.deepEqual(gone(w), [], 'no internet after all'); assert.equal(w.document.querySelector('.tlg-new'), null); w.fetch = async () => ({ ok: true, status: 200, json: async () => ({ seq: 1, changes: [] }) }); await w.TLSync.sync(); assert.equal(gone(w).length, 1); online = false;
     assert.deepEqual(errors, []);
   } finally { for (const w of opened) w.close(); fs.rmSync(SITE, { recursive: true, force: true }); }
 });
