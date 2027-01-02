@@ -65,3 +65,7 @@ Both need a computer at the table. `watch` remembers them. In `achievements.js`;
 ## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
 
 Since then each rival says something after a battle it won, sometimes when you win one, and at the end. Their mood goes by how many monsters are left; the bars are Bidding, Nerve (how freely it spends) and Fighting. They have their own lines (`people` in `data.js`). Your record against each is on their card. The lines are Claude's drafts. Any of it can go again ("if I don't like it, I'll just ask you to remove it from specific games"): `spec/rivals.md` says how.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: Bid, Play. − and + are squares of the standard size.

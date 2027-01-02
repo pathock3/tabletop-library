@@ -5,9 +5,9 @@ const TriathlonTheme = String.raw`
 .t-root { color: #06263c; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; background: linear-gradient(#0b4f7a, #06263c); }
 a { text-decoration: none; }
 .t-screen { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
-.btn { min-height: 56px; padding: 6px 18px; border-radius: 14px; font-size: 20px; font-weight: 800; background: #fff; box-shadow: 0 4px 0 #9db4c4; display: flex; align-items: center; justify-content: center; text-align: center; flex: none; width: 100%; }
-.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #9db4c4; } .btn.go { background: #ffe600; box-shadow: 0 4px 0 #b39b00; font-size: 24px; min-height: 66px; font-style: italic; font-weight: 900; } .btn[disabled] { opacity: .5; }
-.t-paged { color: #fff; } .t-paged .t-head .chip { flex: none; padding: 0 18px; } .t-set-play .btn { color: #06263c; } .t-pick > .chip { background: #14486b; border: 1.5px solid #ffffff2e; } .t-pick > .chip.on { background: #ffe600; color: #06263c; }
+.btn { font-weight: 800; background: #fff; box-shadow: 0 4px 0 #9db4c4; flex: none; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #9db4c4; } .btn.go { background: #ffe600; box-shadow: 0 4px 0 #b39b00; font-style: italic; font-weight: 900; } .btn[disabled] { opacity: .5; }
+.t-paged { color: #fff; } .t-paged .t-head .chip { flex: none; } .t-set-play .btn { color: #06263c; } .t-pick > .chip { background: #14486b; border: 1.5px solid #ffffff2e; } .t-pick > .chip.on { background: #ffe600; color: #06263c; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: none; }
 .libback { background: #06263ccc; border-color: #ffffff90; color: #fff; }
 /* the main menu */
@@ -18,7 +18,7 @@ a { text-decoration: none; }
 @keyframes tribob { 50% { transform: translate(8px, -7px); } }
 .options { flex: none; background: #06263c; color: #fff; padding: 14px max(14px, calc(50% - 330px)) max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; } .options .btn { color: #06263c; }
 .opt { display: flex; align-items: center; gap: 10px; } .opt > .small { width: 62px; font-size: 16px; font-weight: 700; flex: none; } .chips { display: flex; flex: 1; gap: 5px; min-width: 0; }
-.chip { flex: 1; min-width: 0; min-height: 44px; border-radius: 10px; background: #14486b; color: #fff; font-size: 17px; font-weight: 700; } .chip.on { background: #ffe600; color: #06263c; }
+.chip { flex: 1; background: #14486b; color: #fff; font-weight: 700; } .chip.on { background: #ffe600; color: #06263c; }
 .note { font-size: 15px; opacity: .85; padding-left: 72px; } .teach { min-height: 44px; color: #fff; font-size: 16px; font-weight: 700; opacity: .8; } .teach.on { opacity: 1; color: #ffe600; }
 .soon { background: #fff; color: #06263c; border-radius: 14px; padding: 12px 16px; font-size: 17px; text-align: center; } .soon b { display: block; font-size: 24px; font-weight: 900; font-style: italic; }
 /* the top bar */
@@ -60,20 +60,20 @@ a { text-decoration: none; }
 /* the menu sheet and tips */
 .t-shade { position: absolute; inset: 0; z-index: 40; background: #06263cb8; display: flex; align-items: flex-end; justify-content: center; } .t-sheet { width: min(720px, 100%); max-height: 94%; overflow-y: auto; touch-action: pan-y; background: #eaf4fa; border-radius: 22px 22px 0 0; padding: 18px 18px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; } .t-sheet .t-title { font-size: 28px; font-weight: 900; font-style: italic; } .t-sheet p, .t-sheet li { font-size: 18px; line-height: 1.38; } .t-page { display: grid; gap: 10px; } .t-sheet ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .t-tip { position: absolute; z-index: 30; left: 50%; top: 24%; transform: translateX(-50%); width: min(440px, 88%); background: #ffe600; border-radius: 18px; padding: 16px 20px; font-size: 20px; line-height: 1.3; text-align: center; box-shadow: 0 10px 34px #000a; } .t-tip .t-title { display: block; font-size: 25px; font-weight: 900; font-style: italic; } .t-tip .small { display: block; margin-top: 8px; font-size: 15px; }
-@media (max-width: 560px) { .where { margin-left: 100px; } .where .name { font-size: 20px; } .where .small { font-size: 14px; } .chip { font-size: 15px; } .deck { grid-template-columns: 1fr 1fr; } .hand { gap: 6px; } .tok .small, .held .small { font-size: 12px; } .tok .n, .held .n { font-size: 16px; } .tok.dk { flex-basis: 54px; padding: 4px; } .options { gap: 6px; } .leg { font-size: 17px; padding: 6px 8px; } .racer { width: 64px; } .r { padding: 6px 10px; gap: 8px; } .r .name { font-size: 20px; } .r .place { width: 42px; font-size: 28px; } .r .pic { width: 56px; } .btn { font-size: 18px; } .slot .big { font-size: 44px; } }
+@media (max-width: 560px) { .where { margin-left: 100px; } .where .name { font-size: 20px; } .where .small { font-size: 14px; }  .deck { grid-template-columns: 1fr 1fr; } .hand { gap: 6px; } .tok .small, .held .small { font-size: 12px; } .tok .n, .held .n { font-size: 16px; } .tok.dk { flex-basis: 54px; padding: 4px; } .options { gap: 6px; } .leg { font-size: 17px; padding: 6px 8px; } .racer { width: 64px; } .r { padding: 6px 10px; gap: 8px; } .r .name { font-size: 20px; } .r .place { width: 42px; font-size: 28px; } .r .pic { width: 56px; }  .slot .big { font-size: 44px; } }
 /* sideways: the course on the left, the cards on the right */
 @media (orientation: landscape) and (min-width: 700px) {
   .t-screen.menu { flex-direction: row; } .poster { flex: 1.1; } .options { flex: 1; justify-content: center; padding: 14px 20px; overflow-y: auto; touch-action: pan-y; } .logo { font-size: 7.4vw; } .tagline { top: calc(76px + 7.6vw); }
   .race { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; } .race .t-bar { grid-area: 1 / 1; } .race .course { grid-area: 2 / 1 / 4 / 2; margin-right: 0; align-self: stretch; } .race .lanes { height: 100%; } .race .lane { flex: 1; height: auto; min-height: 0; } .race .tray { grid-area: 4 / 1; } .race .say { grid-area: 1 / 2; align-self: center; } .race .hand, .race .loot { grid-area: 2 / 2 / 5 / 3; } .s-big .n { font-size: clamp(48px, 8vw, 110px); } .podium { flex-basis: 30%; padding: 0 25%; }
 }
 @media (max-height: 480px) { .s-txt { font-size: 13px; padding: 3px 5px; } .hand .s-txt { min-height: 0; } .s-big .n { font-size: 44px; } .s-band { padding: 3px; } .s-band b { font-size: 15px; } .s-band .small, .s-stand { font-size: 11px; } .menu .options { justify-content: flex-start; } .r { min-height: 48px; } .podium { display: none; } .racer { width: 46px; } .tray { min-height: 56px; } .t-meter { display: none; } }
-.race:has(.ask) .hand { margin-bottom: 0; } .race:has(.ask) .hand .t-card { border-radius: 16px; } .ask { flex: none; } .ask .btn { padding-left: 6px; padding-right: 6px; }
-@media (max-width: 560px), (max-height: 480px) { .race:has(.ask) .s-legs { display: none; } .race:has(.ask) .hand .s-txt { min-height: 0; } .ask .btn { font-size: 18px; } }
+.race:has(.ask) .hand { margin-bottom: 0; } .race:has(.ask) .hand .t-card { border-radius: 16px; } .ask { flex: none; } 
+@media (max-width: 560px), (max-height: 480px) { .race:has(.ask) .s-legs { display: none; } .race:has(.ask) .hand .s-txt { min-height: 0; }  }
 @media (orientation: landscape) and (min-width: 700px) { .race:has(.ask) .hand { grid-row: 2 / 4; } .race .ask { grid-area: 4 / 2; align-self: end; } }
 @media (max-height: 480px) { .t-card.words .s-txt { font-size: 15px; } }
 @media (max-height: 480px) { .hand .t-card.mult .s-legs { grid-template-columns: repeat(3, 1fr); } .hand .t-card.mult .s-legs .t-box { border-bottom: 0; } .hand .t-card.mult .s-legs .n { font-size: 34px; } .hand .t-card.mult .s-legs .small { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .t-root * { animation: none !important; transition: none !important; } }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
-.chip { min-height: 54px; } .teach { min-height: 54px; font-size: 18px; align-self: center; width: auto; padding: 0 24px; }
+ .teach { min-height: 54px; font-size: 18px; align-self: center; width: auto; padding: 0 24px; }
 @media (min-width: 700px) { .t-shade { align-items: center; } .t-sheet { border-radius: 24px; } }
 `;

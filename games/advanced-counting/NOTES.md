@@ -70,3 +70,7 @@ What was settled before the move to the engine is in `games/advanced-counting/hi
 ## Achievements (Patrick, December 31, 2026)
 
 "Give an achievement for every level", then "5 by 5 should be good enough for gold" and "platinum is for 6 by 6". So every level up to 5×5 is gold, and 5×6 and 6×6 are Midnight (5×6 is on the way there: Claude's reading). Midnight never asks for more: two extra ones are for who goes on, **Count to 49** (7×7) and **Not one slip** (5×5 or bigger with no mistake), ideas of Claude's that he had built on January 1, 2027 ("just implement them"). Elsewhere mistakes do not matter, time never does, practice does not count, and levels finished before do (from the high scores). How: `spec/achievements.md`.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: Flip and OK. The levels are pieces, with their stars and times.

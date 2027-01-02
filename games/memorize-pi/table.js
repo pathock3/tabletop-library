@@ -49,14 +49,14 @@ const MemorizePiTable = (() => {
   };
 
   // ---------------- one row, and the Gauntlet ----------------
-  const back = t => t.button('‹ Back to grid', { look: 'back', do: 'home' }), miss = t => t.button('I messed up', { look: 'miss', tap: 'miss' });
+  const back = t => t.button('‹ Back to grid', { look: 'back', do: 'home' }), miss = t => t.button('I messed up', { look: 'miss', mid: true, tap: 'miss' });
   function oneRow(t, s) {
     const a = s.row * PER, done = s.phase === 'cleared', missed = Number.isInteger(s.missed), f = sizes(t, s);
     return t.screen([
       t.bar([back(t), t.title(`Row ${s.row + 1} `, { note: `${a + 1} to ${a + PER}` })]),
       t.box([s.row ? null : three(t, f.lines === 2 ? 'top' : ''), t.zone('row', { look: 'cards', style: { '--cols': PER / f.lines } })], { look: 'board one', fit: f }),
       t.panel([t.text(done ? (E.allCleared(s) ? `All ${E.ROWS} rows cleared!` : `Row ${s.row + 1} cleared!`) : s.live ? 'Say each digit. Then flip to check.' : missed ? missedIt(a + s.missed) + ' Flip all down to try again.' : 'Practice time! Then flip all down.', 'say'),
-        t.grid([['up', 'Flip all up'], ['down', 'Flip all down']].map(([k, w]) => t.button(w, { look: E.nextStep(s) === k ? 'go' : '', tap: k })), 'two'), miss(t)]),
+        t.grid([['up', 'Flip all up'], ['down', 'Flip all down']].map(([k, w]) => t.button(w, { look: E.nextStep(s) === k ? 'step go' : 'step', tap: k })), 'two'), miss(t)]),
     ], done ? 'party' : '');
   }
   const newBest = s => s.phase === 'over' && s.result > (s.before || 0);
@@ -71,6 +71,7 @@ const MemorizePiTable = (() => {
     ], 'side' + (s.phase === 'party' ? ' party' : ''));
   }
   return {
+    buttons: { main: ['go', 'dare', 'step', 'miss'] },
     css: typeof MemorizePiTheme === 'string' ? MemorizePiTheme : '', pieces, sheets, front,
     zones: v => ({ row: { items: v.s.mode === 'row' ? v.s.up.map((u, i) => ({ id: cardId(v.s.row * PER + i), up: !!u, look: v.s.missed === i ? 'missed' : '' })) : [] } }),
     ui: (m, t) => (m.move === 'flip' ? { tap: t.view.s.mode === 'row' ? cardId(t.view.s.row * PER + m.args.i) : 'next' } : m.move === 'next' ? null : { tap: m.move }),

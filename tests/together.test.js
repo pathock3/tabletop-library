@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '..');
 let jsdom = null;
 for (const d of [process.env.TL_NODE_DEPS && path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom'), 'jsdom'].filter(Boolean)) { try { jsdom = require(d); break; } catch (e) { /* next */ } }
 const skip = !jsdom && 'jsdom is not available';
-const ENGINE = ['core', 'store', 'net', 'table'].map(f => fs.readFileSync(path.join(ROOT, `engine/${f}.js`), 'utf8'));
+const ENGINE = ['core', 'button', 'store', 'net', 'table'].map(f => fs.readFileSync(path.join(ROOT, `engine/${f}.js`), 'utf8'));
 let NET = null;
 test.before(async () => { if (jsdom) NET = await roomNet(); });
 const online = w => Object.assign(w, { WebSocket: NET.WebSocket(w), fetch: NET.fetch, TextEncoder, TextDecoder });
@@ -221,7 +221,7 @@ test('playing together a game on its own clock (relay): every tap a guest makes 
 
 // An engine game (TL.defineGame + TL.run) played together: the guest's screen follows the host's game, and the guest makes moves
 // too (in a turn-based game by sending the game as it stands; in a game on its own clock, by relay).
-const APP = ['core', 'profiles', 'store', 'saves', 'pack', 'files', 'settings', 'net', 'table', 'components', 'parts', 'bots', 'sound', 'tabletop', 'menubutton', 'shell', 'app'].map(f => fs.readFileSync(path.join(ROOT, `engine/${f}.js`), 'utf8'));
+const APP = ['core', 'menubutton', 'button', 'profiles', 'store', 'saves', 'pack', 'files', 'settings', 'net', 'table', 'components', 'parts', 'bots', 'sound', 'tabletop', 'shell', 'app'].map(f => fs.readFileSync(path.join(ROOT, `engine/${f}.js`), 'utf8'));
 const ENGINE_TOY = realtime => `
   window.EngineToy = TL.defineGame({
     id: 'engine-toy${realtime ? '-clock' : ''}', title: 'Engine toy', seats: { min: 1, max: 1 }, ${realtime === 'once' ? 'atOnce: s => s.n < 90,' : realtime ? 'realtime: true,' : ''}

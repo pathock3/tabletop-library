@@ -75,3 +75,7 @@ One gold, **The crown is yours**: win a game against the computer on the top lev
 | Power behind the throne (extra) | win on Skilled or harder without ever having been sovereign, also not at the start | 1 in 100 or fewer between computers, who do not try for it: that is why it is extra |
 
 `watch` remembers who has worn the crown, and the card, which is gone by the time the votes are counted. In `achievements.js`; how: `spec/achievements.md`.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: the gold one. The houses are pieces. At the end of a round on a phone the button stays at the bottom over a list that scrolls.

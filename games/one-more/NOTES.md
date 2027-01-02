@@ -161,3 +161,7 @@ How often in one game, for a good player (three turns in four played right) and 
 **Two in a row on each level** (Patrick, January 2, 2027: "Let's add 4 new platinum achievements. Now you have to get 2 in a row on each of the 5 difficulty levels"). The Dragon's was there. He named no game; that it is this one is Claude's reading, and so is that each level is earned for itself: two in a row against Ruby give nothing for Pebble, unlike his rule that a harder win counts for the easier goal. Campaign and custom games both count, as they always did for The Dragon. The four titles are Claude's.
 
 In `achievements.js` (its `watch` remembers each player's best bank, how far behind they have been, and their bombs); how: `spec/achievements.md`.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: Bank and Play. On a phone held sideways the menu stands beside the name.

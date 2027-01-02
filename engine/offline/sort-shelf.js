@@ -9,11 +9,11 @@
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var css = document.createElement('style');
   css.textContent = '.tls-btn svg{flex:none;width:21px;height:21px}.tls-btn .short{display:none}'
-    + '@media (max-width:600px){.tls-btn .long{display:none}.tls-btn .short{display:inline}.tlm-bar{gap:8px}.tlm-bar .tlm-btn{padding:0 13px;gap:8px}.tlm-bar .tlp-btn{min-width:0;padding:0 13px 0 9px;gap:8px}}'
+    + '@media (max-width:600px){.tls-btn .long{display:none}.tls-btn .short{display:inline}.tlm-bar{gap:8px}.tlm-bar .tlm-btn,.tlm-bar .tlp-btn{gap:8px}}'
     + '@media (min-width:600px){.tlm-back.at-left{justify-content:flex-start}}'
-    + '.tls{display:block;padding:18px 18px 0}.tls h2{margin:0 0 10px 4px;font-size:24px}.tls h2+div{margin-bottom:22px}.tls-set{display:grid;gap:10px}.tls-set.two{grid-template-columns:1fr 1fr}.tls-set.three{grid-template-columns:repeat(3,1fr)}.tls-set.three .tls-pick{padding:6px 4px}'
-    + '.tls-pick{min-height:56px;padding:6px 12px;border:1.5px solid #6b4029;border-radius:14px;background:#35241a;color:#f1e6d2;font:700 18px/1.2 -apple-system,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}.tls-pick[aria-pressed=true]{background:#f3e4cb;border-color:#fff6e4;color:#2a130b}.tls-pick.none{color:#8d7c66;border-color:#4a3524}'
-    + '.tls-end{position:sticky;bottom:0;display:flex;gap:10px;margin:0 -18px;padding:12px 18px 18px;background:#271a12}.tls-end .tlm-b{flex:1 1 0;padding:8px}.tls-end .tlm-b.go{flex-grow:1.35}.tls-end .tlm-b[hidden]{display:none}.tls-end .tlm-b:focus-visible,.tls-pick:focus-visible{outline:3px solid #f5a524;outline-offset:2px}';
+    + '.tls{display:block;padding:18px 18px 0}.tls h2{margin:0 0 10px 4px;font-size:24px}.tls h2+div{margin-bottom:22px}.tls-set{display:grid;gap:10px}.tls-set.two{grid-template-columns:1fr 1fr}.tls-set.three{grid-template-columns:repeat(3,1fr)}'
+    + '.tls-pick{border:1.5px solid #6b4029;background:#35241a;color:#f1e6d2;font:700 18px/1.2 -apple-system,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}.tls-pick[aria-pressed=true]{background:#f3e4cb;border-color:#fff6e4;color:#2a130b}.tls-pick.none{color:#8d7c66;border-color:#4a3524}'
+    + '.tls-end{position:sticky;bottom:0;display:flex;gap:10px;margin:0 -18px;padding:12px 18px 18px;background:#271a12}.tls-end .tlm-b{flex:1 1 0}.tls-end .tlm-b.go{flex-grow:1.35}.tls-end .tlm-b[hidden]{display:none}.tls-end .tlm-b:focus-visible,.tls-pick:focus-visible{outline:3px solid #f5a524;outline-offset:2px}';
   document.head.appendChild(css);
   var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tlm-btn tls-btn'; btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-label', 'Sort and filter');
   btn.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V3M2.5 6.5 6 3l3.5 3.5M14 3v14M10.5 13.5 14 17l3.5-3.5"/></svg><span class="long">Sort & filter</span><span class="short">Sort</span>'.replace(' & ', ' &amp; ');

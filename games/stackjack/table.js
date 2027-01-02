@@ -189,7 +189,7 @@ const StackjackTable = (() => {
     const stack = (side, ...list) => t.box([].concat(...list.map(([n, c]) => Array.from({ length: n }, () => t.box(null, { look: 'pchip', style: { '--c': c } })))), 'chipstack ' + side);
     return t.screen([t.library('libback'), t.box(null, 'spot'), t.box([['eight', -26], ['four', -13], ['seven', 0], ['two', 13], ['five', 26]].map(([id, r], k) => t.box(face(t, id), { look: 'fc', style: { '--r': r + 'deg', '--k': k } })), 'fan'),
       stack('l', [6, '#c8321a'], [3, '#1f6fc0']), stack('r', [5, '#1c1c24'], [4, '#e0a82e']), t.box([t.title('Stackjack', 'h1'), t.text(D.tagline, 'tag')], 'hero'),
-      t.col([saved ? big(t, 'Continue', { do: 'continue' }, 'gold') : null, big(t, 'New game', { go: () => start(SEATS), confirm: saved ? ERASE : undefined, key: 'new' }, !saved && 'gold'), t.row([big(t, 'Pass & Play', { open: 'pass' }), big(t, 'Play online', { do: 'versus', confirm: saved ? ERASE : undefined })], 'two'), t.row([big(t, 'How to play', { open: 'help' }), big(t, 'Settings', { do: 'settings' }), t.achievements('big')], 'two')], 'choices'),
+      t.stack([saved ? big(t, 'Continue', { do: 'continue' }, 'gold') : null, big(t, 'New game', { go: () => start(SEATS), confirm: saved ? ERASE : undefined, key: 'new' }, !saved && 'gold'), [big(t, 'Pass & Play', { open: 'pass' }), big(t, 'Play online', { do: 'versus', confirm: saved ? ERASE : undefined })], [big(t, 'How to play', { open: 'help' }), big(t, 'Settings', { do: 'settings' })], t.achievements('big')], 'choices'),
       t.credits()], { look: 'home', style: { '--u': frontSize(t, saved).toFixed(3) } });
   }
 
@@ -239,6 +239,7 @@ const StackjackTable = (() => {
     return { key: JSON.stringify([s.round, s.log.length, s.rng, p, pd, s.pl.map(x => x.line.length + x.status)]), ms: !pd ? R.aiTurnMs : pd.kind === 'ack' ? 250 : R.passDelayMs, move: () => { const id = AI.answer(s, p); return id ? (pd ? { move: 'answer', args: { id } } : { move: 'act', args: { p, id } }) : null; } };
   }
   return {
+    buttons: { main: ['gold', 'act'], pieces: { mk: 'a card in the market', pickc: 'a card to pick' } },
     css: typeof StackjackTheme === 'string' ? StackjackTheme : '', sizes: t => ({ '--u': dims(t).u.toFixed(3) }),
     pieces: { '*': (c, t) => { const s = game(t), me = c.seat === seat(t, s); return face(t, c.card, { big: me, look: cls(c.look, me && (options(t, s) || []).some(o => o.u === c.u) && 'glow'), val: c.val, more: { open: 'card', arg: c.u, label: DEF[c.card].name } }); } },
     versus: { now: true, start: () => start(SEATS) },          // (Play online: a friend takes a computer player's seat)

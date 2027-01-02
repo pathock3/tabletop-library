@@ -210,3 +210,7 @@ What was reached before this stays. Wins on record from then name no level: they
 - **Can they be reached?** 80 games with the computer's Hard player in your seat against trainers on Normal: all won, 77 in under 50 turns, 65 under 40, 36 under 30, the quickest in 17 (half took 31 or fewer). They took 175 rounds of battle in the middle case and 83 at the fewest, so 20 minutes is about 7 seconds a round, or 14 in the shortest game. Nobody has timed people at it.
 - **Under 20 minutes stays, in Midnight.** Patrick, January 1, 2027: "If 20 minutes is too hard, delete that achievement. But realize that you can play differently: lots of fleeing to see which pokemon trainers have, flee until you find certain pokemon in the wild". 120 more such games, at 10 seconds a round and 5 a trip: the quickest 17 minutes (so none under 15), five under 20, the middle one 36, and that player never hurries, scouts or flees. At 12 seconds a round none of them makes it.
 - Claude's readings: the list and its words, and the count by Pokémon.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: Fight!, Start, Continue, New game. Small, in `legat`: under a legendary, as wide as its card, three in a row. The signs on the side bar are as big as the menu button there. On a phone the buttons of the dock fill a column of 102 beside the dice.

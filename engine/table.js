@@ -81,21 +81,22 @@
   font: 16px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; border: 1px solid rgba(255,255,255,.12); }
 .tl-card h2 { margin: 0 0 4px; font-size: 20px; } .tl-card h3 { margin: 16px 0 6px; font-size: 15px; color: #c9c2dd; text-transform: uppercase; letter-spacing: .06em; }
 .tl-card p { margin: 6px 0; color: #ddd7ea; } .tl-card .tl-sub { color: #a9a2bd; font-size: 14px; }
-.tl-card button, .tl-card a.tl-btn { display: block; width: 100%; min-height: 46px; margin: 8px 0 0; border-radius: 12px; border: 0; background: #3a3450; color: #fff; font: 600 16px -apple-system, system-ui, sans-serif; cursor: pointer; text-align: center; text-decoration: none; line-height: 46px; padding: 0 12px; }
+.tl-card button, .tl-card a.tl-btn { margin: 8px 0 0; border: 0; background: #3a3450; color: #fff; font: 600 16px -apple-system, system-ui, sans-serif; cursor: pointer; text-decoration: none; }
+${TL.button.css('.tl-card button, .tl-card a.tl-btn', 'std', { wide: true })} ${TL.button.css('.tl-card .tl-seg button', 'std', { opt: true })} ${TL.button.css('.tl-card .tl-seg button.tl-x', 'std', { sign: true })}
 .tl-card button.tl-go { background: #6b4bd8; } .tl-card button:disabled { opacity: .45; }
 .tl-card label.tl-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin: 6px 0 0; border-radius: 12px; background: #2a2538; cursor: pointer; }
 .tl-card label.tl-opt input { margin-top: 3px; width: 20px; height: 20px; flex: none; }
 .tl-card label.tl-opt b { display: block; } .tl-card label.tl-opt span { color: #b9b2cc; font-size: 14px; }
 .tl-card textarea { width: 100%; box-sizing: border-box; min-height: 64px; margin-top: 8px; border-radius: 10px; border: 1px solid #4a4360; background: #14111c; color: #fff; font: 13px/1.3 ui-monospace, Menlo, monospace; padding: 8px; word-break: break-all; }
-.tl-card button.tl-back { display: inline-block; width: auto; min-height: 44px; margin: -8px 0 0 -6px; padding: 0 12px 0 6px; background: none; color: #b9a4ff; }
+.tl-card button.tl-back { width: auto !important; margin: -8px 0 0 -6px !important; padding: 0 12px 0 6px !important; min-width: 0 !important; background: none; color: #b9a4ff; }
 .tl-row { display: flex; gap: 8px; } .tl-row > * { flex: 1; }
-.tl-card input.tl-name { width: 100%; box-sizing: border-box; min-height: 46px; margin-top: 8px; border-radius: 10px; border: 1px solid #4a4360; background: #14111c; color: #fff; font: 16px -apple-system, system-ui, sans-serif; padding: 0 12px; }
+.tl-card input.tl-name { width: 100%; box-sizing: border-box; min-height: var(--btn); margin-top: 8px; border-radius: 10px; border: 1px solid #4a4360; background: #14111c; color: #fff; font: 16px -apple-system, system-ui, sans-serif; padding: 0 12px; }
 .tl-guest { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #2a2538; }
 .tl-guest > b { display: block; }
 .tl-seg { display: flex; flex-wrap: wrap; gap: 6px; }
-.tl-card .tl-seg button { flex: 1 1 auto; width: auto; min-width: 88px; min-height: 44px; line-height: 44px; margin: 6px 0 0; }
+.tl-card .tl-seg button { flex: 1 1 auto; width: auto !important; min-width: calc(var(--btn) * 1.5) !important; margin: 6px 0 0 !important; }
 .tl-card .tl-seg button.on { background: #6b4bd8; }
-.tl-card .tl-seg button.tl-x { flex: 0 0 auto; min-width: 44px; background: transparent; border: 1px solid #4a4360; color: #c9c2dd; }
+.tl-card .tl-seg button.tl-x { flex: 0 0 auto; min-width: var(--btn) !important; background: transparent; border: 1px solid #4a4360; color: #c9c2dd; }
 .tl-block { position: fixed; inset: 0; z-index: 9990; background: transparent; display: flex; align-items: flex-start; justify-content: center; touch-action: none; }
 .tl-block[hidden] { display: none; }
 .tl-block.curtain { background: rgba(10,8,16,.94); align-items: center; }

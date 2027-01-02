@@ -98,7 +98,7 @@ const ZombieTable = (() => {
       t.bar([t.menuButton(), t.title(done ? 'The match is over' : mine ? (you(name) ? 'Your turn' : name + '’s turn') : name + ' is thinking…', { look: 'say', note: E.need(v) === 1 ? 'One match' : `Match ${v.match} · first to ${E.need(v)}` }), t.button('Discards', { look: 'heap', open: 'heap' })]),
       t.box([all.flatMap(i => E.COLOURS.flatMap(c => track(t, P, i, c))), all.map(i => base(t, P, i)), done ? null : decks(t, P), done ? podium(t) : null], { look: 'field n' + v.seats, style: { width: px(P.W), height: px(P.H) } }),
       done ? t.col([t.title(on && on.title ? on.title : you(t.names[first]) ? (v.phase === 'over' ? 'You win!' : 'You win the match!') : t.names[first] + ' wins the match!', 'won'),
-        v.phase === 'over' ? t.row(on ? on.buttons : [t.button('Play again', { look: 'go', go: custom(t) }), t.button('Main menu', { do: 'home' })], 'deeds') : t.row([t.button('Next match', { look: 'go', tap: 'next' })], 'deeds')], 'dock') : hand(t),
+        v.phase === 'over' ? t.row(on ? on.buttons : [t.button('Play again', { look: 'go', size: 'main', go: custom(t) }), t.button('Main menu', { do: 'home' })], 'deeds') : t.row([t.button('Next match', { look: 'go', size: 'main', tap: 'next' })], 'deeds')], 'dock') : hand(t),
     ], { look: 'play' });
   }
 
@@ -112,7 +112,7 @@ const ZombieTable = (() => {
     if (t.v.page === 'custom') return setUp(t);
     return t.screen([
       t.library('back'), t.box([t.art('invasion', [], 'invasion'), t.title('ZOMBIE FORCE **2**', { look: 'logo', note: D.subtitle })], 'scene'), t.text(D.tagline, 'tagline'),
-      t.col(t.openers({ note: '2 to 4 players, any level, online' }).concat(t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two')), 'stack'), t.credits(),
+      t.stack(t.openers({ note: '2 to 4 players, any level, online' }).concat([[t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })]], t.achievements())), t.credits(),
     ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
   }
   function setUp(t) {
@@ -179,6 +179,7 @@ const ZombieTable = (() => {
 
   return {
     versus: { now: true, start: t => custom(t, true) }, who: { bot: true, here: true, online: true, was: t => ((t.keep('choices', {}) || {}).who === 'here' ? 'here' : 'bot') }, vars: { page: 'home' },
+    buttons: { pieces: { deck: 'a deck of cards to draw from', heap: 'the pile of discards' } },
     css: typeof ZombieTheme === 'string' ? ZombieTheme : '', art: { invasion, ghoul }, front, screen, moves, drag, sheets, menu, motion: { ms: 480 },
     rivals: { art: (t, who) => t.art('ghoul', [who.name, who.mood]), moods: true },          // (a zombie's face, which shows how they feel)
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },

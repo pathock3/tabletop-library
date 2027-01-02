@@ -106,3 +106,7 @@ In `achievements.js`; how: `spec/achievements.md`.
 ## A tap skips animations
 
 - **A tap skips what still moves** (Patrick, January 1, 2027, of every game), but not in the scramble, settled by me: nothing in it waits for you, and what the others take and put back is there to be seen.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: the gold one. The price tags keep their colours, not their shape. Small, in `trait`: the four traits on a card stand side by side. The table is one drawing of 1180 by 820 (`t.stage`) and its buttons are 72 and 60 in it: on an iPad held upright all of it is drawn smaller, buttons too (50 and 42), as the strip at the top says.

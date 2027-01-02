@@ -74,11 +74,11 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     const kept = t.savedGame(), going = !!kept && !kept.over, n = changed(t);
     return t.screen([
       t.library('libback'), t.art('crest', [], 'crest'), t.title('Kingslayer', 'big'), t.text('A negotiation game of thrones. Swear, bribe, betray, take the crown.', 'sub'),
-      t.col([
+      t.stack([
         going ? btn(t, 'Continue', { do: 'continue' }, 'gold') : null, btn(t, 'Take the throne', { set: { screen: 'setup' } }, going ? '' : 'gold'),
         btn(t, `Rules Lab & Simulate${n ? ` · ${n} changed` : ''}`, { set: { screen: 'lab' } }),
-        t.row([btn(t, 'How to play', { open: 'how' }, 'alt'), btn(t, 'Settings', { do: 'settings' }, 'alt'), t.achievements('btn alt')], 'halves'),
-      ], 'stack'),
+        [btn(t, 'How to play', { open: 'how' }, 'alt'), btn(t, 'Settings', { do: 'settings' }, 'alt')], t.achievements('btn alt'),
+      ]),
       t.credits(),
     ], { look: 'menu', whole: true, grow: 1.45 });          // (without a saved game only the last small line is cut on a sideways iPad, as in the original)
   }
@@ -255,7 +255,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
       hs.map((h, i) => line(t, v, i, L.votes[i], L.kind === 'assassins' ? 'strikes' : 'flies', { you: i === t.me, word: word(t, s, v, L, i), style: { 'animation-delay': i * 90 + 'ms' } })),
       tally(t, hs, L.tally),
       t.col(L.events.concat(`**Your vault: ${L.before[t.me]} → ${hs[t.me].coins}**`).map(e => t.text(e)), 'events'),
-      over ? t.row([btn(t, 'Play again', { do: 'again' }, 'gold'), btn(t, 'Menu', { do: 'home' }), changed(t) ? btn(t, 'Rules Lab', { do: 'home', at: { screen: 'lab' } }, 'alt') : null], 'row foot') : t.row(btn(t, 'Continue', { move: { move: 'read' } }, 'gold'), 'foot'),
+      over ? t.row([btn(t, 'Play again', { do: 'again' }, 'gold'), btn(t, 'Menu', { do: 'home' }), changed(t) ? btn(t, 'Rules Lab', { do: 'home', at: { screen: 'lab' } }, 'alt') : null], 'row foot') : t.row(btn(t, 'Continue', { mid: true, move: { move: 'read' } }, 'gold'), 'foot'),
     ], { look: 't-full over', key: 'summary-' + L.round });
   }
   function lordCommander(t, s, v) {
@@ -293,6 +293,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
   return {
     who: { bot: true, online: true },
     versus: { now: true, start },          // (Play online: a friend takes a seat, in the game as it is set up)
+    buttons: { main: ['gold'], pieces: { house: 'the banner of a player' } },
     css: typeof KingslayerTheme === 'string' ? KingslayerTheme : '', art: { crest }, screen, front, sheets, menu, tip, tipKey: 'tip-*',
     vars: () => Object.assign({ screen: 'menu', coins: 0, preset: '' }, START), fresh: t => Object.assign(t.v, START),
     // once: what the original game kept (its settings, the lab's changes, notes and presets, and the tips already seen) comes along

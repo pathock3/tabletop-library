@@ -72,3 +72,7 @@ Gold is the campaign, one for each opponent, as in Torn Treasure. The last, **Fi
 | Sure-footed (extra) | win the whole mountain on Skilled or harder without falling | 1 in 70: luck |
 
 The first two levels of the campaign end at a camp, so they are not the whole mountain. `watch` remembers where your turn began and whether you fell. In `achievements.js`; how: `spec/achievements.md`.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: Climb, Play.

@@ -40,6 +40,7 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-drawn.js` | What it does to parts once they lie on the page: `enter`, `grows`, `shrink`, `side`, and pictures that move, `t.sprite` (Pokémon Roll!). |
 | `engine/scene-measure.js` | Sizes a layout works out from the page itself: `t.measure` (where a part stands inside another), `t.ruler` (writing that must fit), and drawings that `flick` past other faces (Dig Dig BOOM!). |
 | `engine/menubutton.js` | The one menu button, the same in every game and the library: the bars and the word Menu, its size, and the three colours a theme gives it. |
+| `engine/button.js` | Every other button: one set of sizes and one shape for every game, the menus and the library, and which button is the main one (`spec/buttons.md`). |
 | `engine/medals.js` | An achievement reached in a game, shown: the alert at the top that goes away by itself (a tap opens the page at that one), the box that turns to gold. |
 | `engine/box.js` | A game's box in 3D: on the library's shelf, and when it turns to gold or Midnight. |
 | `engine/shell.js` | The page around the table: new-game screen, menu, Settings screen, tips, pass-the-iPad screen, prompts, end screen. |

@@ -8,12 +8,12 @@ const OmgBabiesTheme = String.raw`
   background: radial-gradient(circle at 12% 10%, #fff 0 4%, transparent 4.2%), radial-gradient(circle at 88% 18%, #fff 0 3%, transparent 3.2%), radial-gradient(circle at 70% 92%, #fff8 0 5%, transparent 5.2%), linear-gradient(#ffe3ee, #d9f1ff); }
 .t-title, .t-head, .t-page h3 { font-family: var(--serif); }
 .t-screen { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
-.t-button { min-height: 56px; padding: 0 22px; border-radius: 18px; font-size: 20px; font-weight: 900; background: #fff; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; text-decoration: none; }
+.t-button { font-weight: 900; background: #fff; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); gap: 8px; text-decoration: none; }
 .t-button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
-.t-button.go { background: linear-gradient(#ffb3d0, #ff8fb8); font-size: 24px; min-height: 66px; }
+.t-button.go { background: linear-gradient(#ffb3d0, #ff8fb8); }
 .t-button.sky { background: linear-gradient(#bfeaff, #8ad4f0); } .t-button.sun, .t-button.armed { background: linear-gradient(#ffe98a, #ffd23f); } .t-button.mint { background: linear-gradient(#c8f5e0, #8fe3c0); }
 .t-button:disabled { opacity: .4; pointer-events: none; }
-.t-button.chip { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 17px; font-weight: 800; background: #fff; box-shadow: none; gap: 6px; } .t-button.chip:active { transform: none; } .t-button.chip.on { background: var(--sun); }
+.t-button.chip { font-weight: 800; background: #fff; box-shadow: none; gap: 6px; } .t-button.chip:active { transform: none; } .t-button.chip.on { background: var(--sun); }
 .t-row { gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; } .t-choice { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; } .t-row.chips { gap: 6px; } .t-row.chips .t-choice { display: contents; } .t-row.ends { margin-top: 10px; }
 .t-link.back { background: #fff; border-color: var(--ink); }
 /* the main menu */
@@ -25,7 +25,7 @@ const OmgBabiesTheme = String.raw`
 .t-box.crib { position: relative; flex: 1; min-height: 140px; width: min(640px, 96vw); display: flex; align-items: center; justify-content: center; container-type: size; }
 .t-art.bb { position: absolute; width: clamp(90px, 24vw, 170px); width: min(clamp(90px, 24vw, 170px), 74cqh); animation: ob-bounce 2.4s ease-in-out infinite; filter: drop-shadow(0 8px 0 #4a2f5a33); } .t-art.bb > svg { display: inline; } .t-text.toys { position: absolute; bottom: 2%; font-size: 54px; font-size: min(54px, 27cqh); }
 @keyframes ob-bounce { 50% { transform: translateY(-14px) rotate(3deg); } }
-.t-col.stack { gap: 12px; width: min(460px, 92vw); } .t-row.two { width: 100%; flex-wrap: nowrap; } .t-row.two .t-button { flex: 1; min-width: 0; width: auto; }
+
 
 /* the table */
 .t-bar { width: 100%; display: flex; gap: 8px; align-items: center; flex: none; max-width: 860px; }
@@ -44,9 +44,9 @@ const OmgBabiesTheme = String.raw`
 .t-meter { background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 3px 8px; min-height: 40px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; line-height: 1; } .t-meter small { font-size: 12px; opacity: .8; width: 100%; } .t-none { opacity: .5; }
 .t-pip { font-size: 18px; } .t-pip.off { opacity: .2; }
 .t-scroll.panel { width: 100%; max-width: 860px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
-.t-grid.tiles { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.t-button.tile { border-radius: 16px; background: #fff; padding: 8px 10px; text-align: left; min-height: 74px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; font-size: 16px; font-weight: 400; } .t-button.tile.sun { background: var(--sun); }
-.t-button.tile b { font-family: var(--serif); font-size: 20px; } .t-button.tile small { font-size: 14px; font-weight: 700; }
+.t-grid.tiles { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; gap: 8px; }
+.t-button.tile { background: #fff; font-weight: 400; } .t-button.tile.sun { background: var(--sun); }
+.t-button.tile b { font-family: var(--serif); } .t-button.tile small { font-weight: 700; }
 .t-text.say { width: 100%; text-align: center; font-size: 16px; font-weight: 800; background: #fff; border: 3px dashed var(--ink); border-radius: 14px; padding: 6px 10px; line-height: 1.25; }
 .t-zone[data-zone=dice] { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .t-die.solid { width: 78px; height: 92px; border-radius: 16px; font-weight: 900; font-size: 13px; text-align: center; position: relative; } .t-die.solid > svg { height: 74px; transform: translateY(-5px) scale(1.18); } .t-die.wild { color: var(--pink-d); font-weight: 900; } .t-die.picked { outline: 5px solid var(--pink-d); background: #fff; transform: translateY(-6px); } .t-die.fixed::after { content: "🎓"; position: absolute; right: 2px; top: 0; font-size: 14px; }
@@ -66,7 +66,7 @@ const OmgBabiesTheme = String.raw`
   .t-zone.babies { gap: 6px; } .babies.n4 .t-card.baby { width: 81px; } .babies.n5 .t-card.baby { width: 64px; } .babies.n5 .t-card.baby .s-art svg { height: 54px; }
   .babies:is(.n6, .n7, .n8, .n9, .n10, .n11, .n12) .t-card.baby { width: 53px; font-size: 12px; } .babies:is(.n6, .n7, .n8, .n9, .n10, .n11, .n12) .t-card.baby .s-art svg { height: 44px; } .babies:is(.n5, .n6, .n7, .n8, .n9, .n10, .n11, .n12) .t-card.down::after { font-size: 10.5px; top: 18px; }
   .t-zone[data-zone=dice] { gap: 6px; } .t-die.solid { width: 68px; height: 82px; font-size: 12px; } .t-die.solid > svg { height: 65px; }
-  .t-scroll.panel .t-row { gap: 8px; flex-wrap: nowrap; } .t-scroll.panel .t-row .t-button { font-size: 17px; padding: 0 14px; white-space: nowrap; }
+  .t-scroll.panel .t-row { gap: 8px; flex-wrap: nowrap; } 
 }
 /* the pop-ups */
 .t-shade { background: #4a2f5aaa; align-items: flex-end; }
@@ -75,6 +75,6 @@ const OmgBabiesTheme = String.raw`
 .t-page p, .t-page li { font-size: 17px; line-height: 1.4; font-weight: 600; } .t-page ul { margin: 4px 0; padding-left: 22px; }
 .t-toast { background: var(--sun); border: 3px solid var(--ink); padding: 8px 16px; border-radius: 20px; font-weight: 900; }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
-.stack .t-button { min-height: 62px; } .chip { min-height: 52px; font-size: 17px; }
+ 
 @media (min-width: 700px) { .t-shade { align-items: center; } .t-sheet { border-radius: 24px; border-bottom: 4px solid var(--ink); } }
 `;

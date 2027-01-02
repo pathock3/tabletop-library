@@ -120,6 +120,7 @@
      t.onward(list, camp, { won, go: L => start, look, gold, plain })   { title: 'You beat …!' or null, buttons } for the end of a campaign game
      t.credits(note)       who made it (game.credits) and the version: the last line of the main menu, a child of its screen. It looks the same in every game; note: a line under it
      and one function for each part: t.row([...], 'look'), t.button('Roll', { … }), t.zone('hand', { … })
+     (a button's size and shape are the engine's: button.js. Which of its looks are the main button, small, a card or a piece: the table's `buttons`, spec/buttons.md; on one button: size, mid, fill, opt, sign. t.stack([a, [b, c]]): a menu's buttons)
    What a part does when touched (any part may have one):
      tap: target       makes the legal move on that target (off while there is none)       move: { move, args }   makes that move
      pick: id, value   ticks it for the move `id` that takes several (ui.select)           commit: id            makes that move
@@ -188,11 +189,14 @@
     const k = p.crop && [c.t.game.id, p.name, JSON.stringify(p.args), p.crop].join(' '), box = k && crops.get(k), svg = p.src !== undefined && p.src !== null ? `<img alt="" src="${esc(p.src)}">` : c.art(p.name, p.flick && c.flick ? c.flick(p) : p.args);
     return { tag: c.map ? 'g' : 'span', attr: ' aria-hidden="true"' + (k && !box ? ` data-crop="${esc(k)}"` : ''), inner: box ? svg.replace(/viewBox="[^"]*"/, `viewBox="${box}"`) : svg };
   }, (name, args, o) => Object.assign({ name, args: args === undefined ? [] : [].concat(args) }, typeof o === 'string' ? { look: o } : o));
-  // buttons
-  part('button', (p, c) => ({ tag: 'button', cls: p.close === true && p.text ? 't-close' : '', attr: ' type="button"', inner: (p.icon ? `<i class="t-icon">${typeof p.icon === 'string' ? esc(p.icon) : c.draw(p.icon)}</i>` : '') + (p.note !== undefined ? `<b>${rich(p.text)}</b><small>${rich(p.note)}</small>` : rich(p.text)) + kids(p, c) }), withText);
+  // buttons one under another, all as wide as each other, in the middle; a list in it: those side by side, sharing the line
+  part('stack', (p, c) => ({ inner: [].concat(p.kids).filter(Boolean).map(k => (Array.isArray(k) ? `<div class="t-two">${c.draw(k)}</div>` : c.draw(k))).join('') }));
+  // buttons, each in one of the engine's sizes (button.js), which a game does not choose: it says which of its looks are the main button, small (and why) or not a button at all but a piece (table.buttons)
+  const sized = (p, c) => { const k = TL.button.kind(p, c.t && c.t.game && c.t.game.table); return !k ? '' : 't-btn' + (k === 'std' ? '' : k === 'card' ? ' t-choose' : ' t-' + k) + (p.opt ? ' t-opt' : TL.button.sign(p) ? ' t-sgn' : p.fill ? ' t-fill' : '') + (p.note !== undefined ? ' t-noted' : '') + (p.mid ? ' t-mid' : ''); };
+  part('button', (p, c) => ({ tag: 'button', cls: [p.close === true && p.text ? 't-close' : '', sized(p, c)].filter(Boolean).join(' '), attr: ' type="button"', inner: (p.icon ? `<i class="t-icon">${typeof p.icon === 'string' ? esc(p.icon) : c.draw(p.icon)}</i>` : '') + (p.note !== undefined ? `<b>${rich(p.text)}</b><small>${rich(p.note)}</small>` : rich(p.text)) + kids(p, c) }), withText);
   part('link', (p, c) => ({ tag: 'a', attr: ` href="${esc(p.href)}"`, inner: rich(p.text) + kids(p, c) }), (text, href, o) => Object.assign({ text, href }, typeof o === 'string' ? { look: o } : o));
   // a row of choices, one of them on: t.choice(value, [[value, label], …], v => what a tap does, look)
-  part('choice', (p, c) => ({ inner: c.draw(p.list.map(([v, label, more]) => Object.assign({ is: 'button', text: label, look: p.chip || 'chip', on: v === p.value, key: 'choice-' + v }, p.act(v), more))) }), (value, list, act, o) => Object.assign({ value, list, act }, typeof o === 'string' ? { look: o } : o));
+  part('choice', (p, c) => ({ inner: c.draw(p.list.map(([v, label, more]) => Object.assign({ is: 'button', opt: true, text: label, look: p.chip || 'chip', on: v === p.value, key: 'choice-' + v }, p.act(v), more))) }), (value, list, act, o) => Object.assign({ value, list, act }, typeof o === 'string' ? { look: o } : o));
   // numbers
   part('score', p => ({ inner: `<b>${rich(p.value)}</b>` + (p.note !== undefined ? `<small>${rich(p.note)}</small>` : '') }), (value, note, o) => Object.assign({ value, note }, typeof o === 'string' ? { look: o } : o));
   // a number that counts up one by one when it grows (down: true, also down when it gets less; step may be how-many => ms): t.count(value, { key, step: ms, delay: ms, of: '/20' }) (each step: the class bump); over: ms, all of it in that time (bump at the end); now: true, this change is simply there
@@ -317,11 +321,29 @@
 `, pageOf = (css, card) => (/\.t-sheet\b/.test(css.split('.t-sheet.' + card).join('')) ? '' : PAGE);          // (card: the look of the card about a rival, which is no such word: table.rivals.look)
   // the sizes for a finger that are the same in every game, whatever its theme says (after it, so it counts)
   const TOUCH = `
+${TL.button.size} .t-stage { --btn-main: 72px; --btn: 60px; --btn-small: 50px; }          /* (a table drawn at one size and then scaled as a whole: its buttons are in that drawing's own size, as its menu button is) */
+.t-root .t-btn { display: inline-flex; flex-flow: row nowrap; align-items: center; justify-content: center; gap: calc(var(--b) * .03) calc(var(--b) * .14); text-align: center; } .t-root .t-btn.t-noted { flex-direction: column; } .t-root .t-btn.t-camp { justify-content: space-between; }
+${TL.button.css('.t-root .t-btn')}
+${TL.button.css('.t-root .t-btn.t-small', 'small')}
+${TL.button.css('.t-root .t-btn.t-main', 'main')}
+.t-root .t-btn.t-main:not(.t-opt, .t-fill) { min-width: calc(var(--b) * 3) !important; } .t-root :has(> .t-main ~ .t-main) > .t-btn.t-main:not(.t-opt, .t-fill) { min-width: calc(var(--b) * 2) !important; }
+.t-root .t-btn.t-sgn { min-width: var(--b) !important; max-width: var(--b) !important; width: var(--b); flex: none; padding: 0 !important; font-size: calc(var(--b) * .48) !important; }
+.t-root .t-btn.t-opt { min-width: 0 !important; max-width: none !important; padding: 0 calc(var(--b) * .08) !important; font-size: calc(var(--b) * .33) !important; } .t-root .t-choice > .t-btn.t-opt { min-width: var(--b) !important; padding: 0 calc(var(--b) * .25) !important; }
+.t-root .t-btn.t-mid { display: flex; width: 100%; margin-left: auto !important; margin-right: auto !important; align-self: center; justify-self: center; }          /* (mid: true: alone on its line, in the middle) */
+.t-root .t-grid > .t-btn.t-goals { width: 100%; justify-self: center; }
+.t-root .t-btn.t-fill { min-width: 0 !important; width: 100%; padding: 0 calc(var(--b) * .12) !important; }          /* (fill: true: in a column narrower than a button, as wide as the column) */
+.t-root .t-many > .t-btn.t-opt { font-size: min(calc(var(--b) * .33), 3.45vw, 3.7vh) !important; padding: 0 2px !important; }
+.t-root .t-pick > .t-btn:has(.t-pick-level) { height: auto !important; min-height: calc(var(--b) * 1.3) !important; }          /* (a rival to pick: a name and a level, and the longest name takes two lines) */
+.t-root .t-pick > .t-btn:has(.t-pick-art) { height: auto !important; min-height: calc(var(--b) * 1.9) !important; }          /* (a picture to choose, not a button: all of them one size) */
+.t-root .t-level { border-radius: calc(var(--btn) * .26 / var(--grow, 1)); }
+.t-root .t-btn.t-choose { flex-direction: column; align-items: stretch; text-align: left; height: auto !important; min-height: calc(var(--b) * 1.5) !important; max-width: none !important; padding: calc(var(--b) * .13) calc(var(--b) * .25) !important; } .t-root .t-btn.t-choose small { font-size: max(calc(13px / var(--grow, 1) / var(--in, 1)), calc(var(--b) * .25)) !important; line-height: 1.2 !important; }
+.t-root .t-btn small { display: block; font-size: max(calc(12px / var(--grow, 1) / var(--in, 1)), calc(var(--b) * .245)) !important; line-height: 1.1 !important; }
+.t-stack, .t-two { display: grid; gap: calc(var(--btn-gap) / var(--grow, 1)); } .t-root .t-stack { width: min(100%, calc(var(--btn-wide) / var(--grow, 1))); flex: none; margin-left: auto; margin-right: auto; } .t-two { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .t-root .t-stack .t-btn { width: 100%; margin: 0; min-width: 0 !important; }
 .t-root .t-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, 34%), 1fr)); gap: 12px; width: 100%; align-self: stretch; }
-.t-root .t-menu > .t-button { width: auto; min-width: 0; max-width: none; min-height: clamp(54px, 8.4vh, 76px); margin: 0; padding: 6px 14px; font-size: 19px; text-align: center; justify-content: center; align-items: center; }
+.t-root .t-menu > .t-button { width: 100%; margin: 0; justify-self: center; }
 .t-root .t-menu > .t-wide { grid-column: 1 / -1; }
 .t-root .t-menu > .t-button.off { opacity: .45; }          /* (Undo with nothing to take back; touched, it still says why) */
-.t-root .t-sheet > .t-button.t-close, .t-root .t-menu > .t-close { width: 100%; max-width: 360px; min-height: 60px; font-size: 20px; align-self: center; justify-self: center; margin-left: auto; margin-right: auto; }
+.t-root .t-sheet > .t-btn, .t-root .t-menu > .t-close { display: flex; width: 100%; align-self: center; justify-self: center; flex: none; margin-left: auto; margin-right: auto; }
 .t-root .t-link.t-lib { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: auto; bottom: auto; box-sizing: border-box; display: inline-flex; align-items: center; width: auto; height: 52px; min-height: 52px; margin: 0; padding: 0 20px; border-width: 2px; border-style: solid; border-radius: 26px; font: 800 18px/1.2 system-ui, sans-serif; letter-spacing: 0; text-decoration: none; text-transform: none; white-space: nowrap; box-shadow: none; }
 .t-root [data-whole] > .t-link.t-lib { transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 0; top: calc(max(10px, env(safe-area-inset-top)) / var(--grow, 1)); left: calc(max(12px, env(safe-area-inset-left)) / var(--grow, 1)); }
 .t-root .t-button { text-shadow: none; }
@@ -445,16 +467,16 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
     t.variant = id => !!(TL.settings.options(game, store) || {})[id];          // (is a variant of the game switched on for the next game? game.variants)
     t.again = () => (kept() ? AGAIN : undefined);
     t.openers = x => { const k = kept(), look = x.look || 'big', gold = x.gold || 'go', L = k && k.state && ((game.campaign || {}).levels || [])[k.state.camp]; return [
-      k ? t.button('Continue', { look: look + ' ' + gold, do: 'continue', note: L ? `Against ${TL.campaign.said(L.name)}` : x.own || 'Your custom game' }) : null,
-      t.button('', { look: look + ' t-camp' + (k ? '' : ' ' + gold), set: { page: 'campaign' }, label: 'Campaign', kids: [t.text('Campaign'), t.pips()] }),
-      t.button(x.word || 'Custom game', { look, set: { page: 'custom' }, note: x.note })]; };
+      k ? t.button('Continue', { look: look + ' ' + gold, size: 'main', do: 'continue', note: L ? `Against ${TL.campaign.said(L.name)}` : x.own || 'Your custom game' }) : null,
+      t.button('', { look: look + ' t-camp' + (k ? '' : ' ' + gold), size: k ? 'std' : 'main', set: { page: 'campaign' }, label: 'Campaign', kids: [t.text('Campaign'), t.pips()] }),
+      t.button(x.word || 'Custom game', { look, size: 'std', set: { page: 'custom' }, note: x.note })]; };
     t.head = (title, look) => t.row([t.button('‹ Back', { look: look || 'chip', set: { page: 'home' } }), t.title(title, 't-where'), t.box(null, 't-gap')], 't-head');
     t.campaignPage = x => [t.head('Campaign', x.back), t.ladder(Object.assign({ confirm: t.again() }, x))];
     t.paged = (kids, key) => t.screen(kids, { look: 'front t-paged', key, whole: true, grow: key === 'custom' ? t.setGrow : 1.4 });
     // the end of a campaign game: what to say when it is won (null otherwise) and the buttons: the next opponent, the same one again, the campaign
     t.onward = (list, camp, x) => { const L = list[camp], then = x.won && list[camp + 1], look = x.look || '', gold = x.gold || 'go', cls = (...a) => a.filter(Boolean).join(' '); return {
       title: !x.won ? null : then ? `You beat ${TL.campaign.said(L.name)}!` : 'You beat the whole campaign!',
-      buttons: [then ? t.button(`Next: ${TL.campaign.said(then.name)}`, { look: cls(look, gold, 't-next'), go: x.go(then) }) : null, t.button(x.won ? 'Play again' : 'Try again', { look: then ? cls(look, x.plain) : cls(look, gold), go: x.go(L) }), t.button('Campaign', { look: cls(look, x.plain), do: 'home', at: { page: 'campaign' } })] }; };
+      buttons: [then ? t.button(`Next: ${TL.campaign.said(then.name)}`, { look: cls(look, gold, 't-next'), size: 'main', go: x.go(then) }) : null, t.button(x.won ? 'Play again' : 'Try again', { look: then ? cls(look, x.plain) : cls(look, gold), size: then ? 'std' : 'main', go: x.go(L) }), t.button('Campaign', { look: cls(look, x.plain), size: 'std', do: 'home', at: { page: 'campaign' } })] }; };
     if (TL.scene.how) TL.scene.how.on(t);          // (How to play in pictures: t.howTo, t.chit, t.cells)
     if (TL.scene.setup) TL.scene.setup.on(t, game);          // (the page a game is set up on: t.setUp, t.levelPick)
     if (TL.scene.rivals) TL.scene.rivals.on(t, game, S);          // (who the computer players are: t.opponent, t.face, t.about)

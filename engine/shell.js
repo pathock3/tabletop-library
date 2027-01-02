@@ -41,7 +41,7 @@
   const CSS = `
 .sh { position: absolute; inset: 0; pointer-events: none; z-index: 100; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #f6f1e6; }
 .sh > * { pointer-events: auto; }
-${TL.menuButton.size}
+${TL.menuButton.size} ${TL.button.size}
 ${TL.menuButton.css('.sh-menu-btn')}
 .sh-menu-btn { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); }
 .sh-menu-btn[hidden] { display: none; }
@@ -49,21 +49,22 @@ ${TL.menuButton.css('.sh-menu-btn')}
 .sh-card { width: min(520px, 100%); max-height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: #1f1a2a; border-radius: 22px; padding: 22px; box-shadow: 0 18px 50px rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.1); }
 .sh-card h2 { margin: 0 0 8px; font-size: 24px; } .sh-card h3 { margin: 18px 0 6px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #c6bdd8; }
 .sh-card p { margin: 8px 0; color: #e7e0f2; }
-.sh-b { display: block; width: 100%; min-height: 54px; margin-top: 10px; border: 0; border-radius: 14px; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; cursor: pointer; text-align: center; text-decoration: none; line-height: 54px; }
-.sh-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, 34%), 1fr)); gap: 12px; margin-bottom: 14px; } .sh-tiles .sh-b { margin: 0; min-height: clamp(54px, 8.4vh, 76px); line-height: 1.2; } .sh-tiles .sh-b:last-child:nth-child(odd) { grid-column: 1 / -1; } .sh-tiles .sh-off { display: block; }
+.sh-b { margin-top: 10px; border: 0; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; cursor: pointer; text-decoration: none; }
+${TL.button.css('.sh-b:not([data-open])', 'std', { wide: true })} ${TL.button.css('.sh-start > .sh-card > .sh-b.go', 'main', { wide: true })} ${TL.button.css('.sh-seg button', 'std', { opt: true })} ${TL.button.css('.sh-step button', 'std', { sign: true })} ${TL.button.css('.sh-tip button', 'std', { wide: true })} ${TL.button.css('.sh-file > .sh-b:not([data-open])', 'std', { sign: true })}
+.sh-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, 34%), 1fr)); gap: 12px; margin-bottom: 14px; } .sh-tiles .sh-b { margin: 0; flex-direction: column; } .sh-tiles .sh-b:last-child:nth-child(odd) { grid-column: 1 / -1; } .sh-tiles .sh-off { display: block; }
 .sh-b.go { background: linear-gradient(#ffd977, #f3a73a); color: #2a1606; box-shadow: 0 4px 0 #a8641d; }
 .sh-b:disabled { opacity: .45; cursor: default; } .sh-b .sh-off { font-size: 13px; font-weight: 600; }
 .sh-b.danger { background: #8f2430; color: #fff; } .sh-reset { margin-top: 22px; color: #ff9f9f; }
 .sh-set { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); } .sh-set.wide, .sh-set.one { display: block; } .sh-set.wide .sh-seg { margin-top: 8px; }
-.sh-set-t { flex: 1 1 80px; min-width: 0; } .sh-set-t.n { flex-basis: 170px; } @media (max-width: 430px) { .sh-set.wide .sh-seg button { font-size: 13px; padding: 0 3px; } } .sh-set-t b { font-size: 17px; } .sh-set small, .sh-check small { display: block; color: #a99fc0; font-size: 14px; font-weight: 500; line-height: 1.3; }
-.sh-set .sh-b { margin-top: 0; } .sh-set.one small { margin-top: 6px; } .sh-set .sh-seg { flex: 0 0 auto; } .sh-set .sh-seg button { flex: 1 0 auto; padding: 0 12px; } .sh-set.wide .sh-seg button { flex: 1 1 auto; padding: 0 6px; } .sh-seg img { height: 34px; vertical-align: middle; margin-right: 6px; image-rendering: pixelated; }
-.sh-step { display: flex; align-items: center; gap: 4px; } .sh-step button { width: 54px; height: 50px; border: 0; border-radius: 12px; background: #3a3150; color: #fff; font: 700 22px -apple-system, system-ui, sans-serif; cursor: pointer; } .sh-step button:disabled { opacity: .35; } .sh-step b { min-width: 44px; text-align: center; font-size: 19px; }
+.sh-set-t { flex: 1 1 80px; min-width: 0; } .sh-set-t.n { flex-basis: 170px; } @media (max-width: 430px) { .sh-set.wide .sh-seg button { font-size: 13px !important; } } .sh-set-t b { font-size: 17px; } .sh-set small, .sh-check small { display: block; color: #a99fc0; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.sh-set .sh-b { margin-top: 0; } .sh-set.one small { margin-top: 6px; } .sh-set .sh-seg { flex: 0 0 auto; } .sh-set .sh-seg button { flex: 1 0 auto; min-width: calc(var(--btn) * 1.15) !important; } .sh-set.wide .sh-seg button { flex: 1 1 auto; min-width: 0 !important; } .sh-seg img { height: 34px; vertical-align: middle; margin-right: 6px; image-rendering: pixelated; }
+.sh-step { display: flex; align-items: center; gap: 4px; } .sh-step button { border: 0; background: #3a3150; color: #fff; font: 700 22px -apple-system, system-ui, sans-serif; cursor: pointer; } .sh-step button:disabled { opacity: .35; } .sh-step b { min-width: 44px; text-align: center; font-size: 19px; }
 .sh-parts { margin: 6px 0; } .sh-parts .sh-check { align-items: flex-start; padding: 8px 0; margin: 0; border-bottom: 1px solid rgba(255,255,255,.07); } .sh-parts input { flex: none; margin: 0; } .sh-parts input:disabled { opacity: .5; }
-.sh-b.quiet { background: transparent; color: #c6bdd8; font-weight: 600; min-height: 50px; line-height: 50px; }
-.sh-file { display: flex; gap: 8px; } .sh-file .sh-b { flex: none; width: 54px; line-height: 1.25; } .sh-file .sh-b[data-open] { flex: 1; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; } .sh-file small { display: block; font-size: 14px; font-weight: 500; color: #c6bdd8; } .sh-file img, .sh-file svg { flex: none; width: 48px; height: 48px; object-fit: contain; }
+.sh-b.quiet { background: transparent; color: #c6bdd8; font-weight: 600; }
+.sh-file { display: flex; gap: 8px; } .sh-file .sh-b { flex: none; } .sh-file .sh-b[data-open] { flex: 1; min-width: 0; min-height: 64px; line-height: 1.25; border-radius: 14px; margin: 10px 0 0; display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; } .sh-file small { display: block; font-size: 14px; font-weight: 500; color: #c6bdd8; } .sh-file img, .sh-file svg { flex: none; width: 48px; height: 48px; object-fit: contain; }
 .sh-row { display: flex; gap: 8px; align-items: center; }
-.sh-seg { display: flex; border-radius: 12px; overflow: hidden; border: 1px solid #4b4163; }
-.sh-seg button { flex: 1; min-height: 50px; min-width: 50px; padding: 0 10px; border: 0; background: #2a2338; color: #d8d0e8; font: 600 16px -apple-system, system-ui, sans-serif; cursor: pointer; }
+.sh-seg { display: flex; border-radius: calc(var(--btn) * .26); overflow: hidden; border: 1px solid #4b4163; }
+.sh-seg button { flex: 1; border: 0; border-radius: 0 !important; background: #2a2338; color: #d8d0e8; font: 600 16px -apple-system, system-ui, sans-serif; cursor: pointer; }
 .sh-seg button.on { background: #6b4bd8; color: #fff; }
 .sh-player { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07); flex-wrap: wrap; }
 .sh-player .dot { width: 18px; height: 18px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
@@ -79,11 +80,10 @@ ${TL.menuButton.css('.sh-menu-btn')}
 .sh-check input { width: 24px; height: 24px; }
 .sh-tip { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 30%; width: min(300px, 70vw); background: #fff6d8; color: #2a1d0b; border-radius: 16px; padding: 14px 16px 10px; box-shadow: 0 12px 30px rgba(0,0,0,.45); font-size: 16px; animation: sh-in .25s ease-out; }
 .sh-tip b { display: block; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #8a5a14; margin-bottom: 4px; }
-.sh-tip button { margin-top: 8px; min-height: 44px; width: 100%; border: 0; border-radius: 10px; background: #2a1d0b; color: #fff6d8; font: 700 16px -apple-system, system-ui, sans-serif; }
+.sh-tip button { margin-top: 8px; border: 0; background: #2a1d0b; color: #fff6d8; font: 700 16px -apple-system, system-ui, sans-serif; }
 .sh-toast { position: absolute; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 30%); transform: translateX(-50%); background: rgba(10,8,14,.86); color: #fff; padding: 10px 18px; border-radius: 22px; font-weight: 700; pointer-events: none; animation: sh-in .2s ease-out; max-width: 86%; text-align: center; }
 .sh-cover { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, #2b2140, #0d0a14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
 .sh-cover .who { font-size: clamp(30px, 6vw, 48px); font-weight: 900; }
-.sh-cover .sh-b { max-width: 360px; }
 .sh-help { white-space: pre-wrap; }
 .sh-log { margin: 6px 0 0; padding-left: 34px; max-height: 60vh; overflow: auto; } .sh-log li { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.06); color: #e7e0f2; }
 .sh-field { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid #4b4163; background: #15111d; color: #fff; font: 20px -apple-system, system-ui, sans-serif; padding: 0 12px; box-sizing: border-box; }
@@ -100,7 +100,7 @@ ${TL.menuButton.css('.sh-menu-btn')}
 .sh[data-split] .sh-menu-btn { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); }
 .sh[data-split] .sh-menu-btn.sh-menu-far { bottom: auto; left: auto; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); rotate: 180deg; }
 .sh-levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.sh-level { min-height: 56px; border-radius: 12px; border: 1px solid #4b4163; background: #2a2338; color: #f1ecfa; font: 600 15px -apple-system, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 6px; }
+.sh-level { min-height: var(--btn); border-radius: calc(var(--btn) * .26); border: 1px solid #4b4163; background: #2a2338; color: #f1ecfa; font: 600 15px -apple-system, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 6px; }
 .sh-level small { font-weight: 500; opacity: .75; font-size: 12px; }
 .sh-level.on { background: #6b4bd8; border-color: #a58cff; }
 .sh-level.beaten b { color: #ffe08a; } .sh-level.on.beaten b { color: #fff; }

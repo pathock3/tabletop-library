@@ -65,3 +65,7 @@ Hard against Hard, 520 games with the rules as they start:
 ## Play online
 
 - **Play online** (Patrick, December 27, 2026) is the Online answer on the New duel page: a friend takes the rival's place.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: End turn. The two attacks are printed under the creature and keep their size: pieces, not buttons.

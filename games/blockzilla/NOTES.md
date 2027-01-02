@@ -78,3 +78,7 @@ The two blocks don't count on a Mini board, where they are easy. In `achievement
 ## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
 
 Since then each monster says something when its biggest block first reaches three or grows by two or more at once (`talk` in `data.js`), when yours does, and at the end. Its mood goes by the biggest blocks; the bars are Planning (how many endings it imagines) and Attention (how seldom it forgets your blocks). Your record against each is on their card. The lines are Claude's drafts. Any of it can go again ("if I don't like it, I'll just ask you to remove it from specific games"): `spec/rivals.md` says how.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: Campaign on the menu, Play, Next.

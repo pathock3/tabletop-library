@@ -88,3 +88,7 @@ In `achievements.js`; how: `spec/achievements.md`.
 ## Rivals with a voice and a face (Patrick, January 1, 2027: "build all of it")
 
 Since then each wizard says something after a battle it won or lost clearly (`talk` in `data.js`) and at the end. Its mood goes by the health everybody sees; the bars are Memory (how much of a full grid it remembers) and Accuracy. Never a card that is face down. Your record against each is on their card. The lines are Claude's drafts. Any of it can go again ("if I don't like it, I'll just ask you to remove it from specific games"): `spec/rivals.md` says how.
+
+## Buttons (Patrick, January 2, 2027; `spec/buttons.md`)
+
+The engine's sizes and shape; the game gives the colours and the font. Main: I am ready, I am done, Play.

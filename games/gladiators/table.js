@@ -71,7 +71,7 @@ const GladiatorsTable = (() => {
     if (t.v.page === 'custom') return setUp(t);
     return t.screen([
       t.library('back'), t.box([t.art('cover', [], 'cover'), t.title('GLADIATORS', { look: 'logo', note: '(but monsters)' })], 'scene'), t.text('Buy monsters. Send them into the arena. Be the last one standing.', 'tagline'),
-      t.col(t.openers({ note: '2 to 6 players, any level, online' }).concat(t.row([t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two')), 'stack'),
+      t.stack(t.openers({ note: '2 to 6 players, any level, online' }).concat([[t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })]], t.achievements())),
       t.credits(),
     ], { look: 'front', key: 'home', whole: true, grow: 1.4 });
   }
@@ -125,6 +125,7 @@ const GladiatorsTable = (() => {
 
   return {
     versus: { now: true, start: t => { const c = choices(t); return { players: seats(Object.assign({}, c, { people: 1 })) }; } }, who: { bot: true, here: true, online: true, was: t => ((t.keep('choices', {}) || {}).people > 1 ? 'here' : 'bot') },          // (Play online: friends take the computer's places)
+    buttons: { main: ['go'] },
     css: (house ? house.css : '') + (typeof GladiatorsTheme === 'string' ? GladiatorsTheme : ''), art: { sign: ArenaPieces.sign, monster: ArenaPieces.monster, cover }, screen, front, sheets, menu, cover: () => false,
     rivals: { art: (t, who) => t.art('monster', [(D.people[who.name] || D.campaign[who.index]).card]), look: 'about' },          // (a rival's picture, beside their name and on the card about them)
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
