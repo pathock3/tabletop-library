@@ -26,11 +26,11 @@ const KingslayerTable = (() => {
     return `# The goal
 Be the first house to hold **${R.winCoins} coins**. If several get there together, they all win. Everyone starts with ${R.startCoins}.${R.openVaults ? '' : ' Vaults are secret: they are opened at the end.'}
 # A round
-- A duration card says **Sovereign** or **Assassins** and how long the arguing lasts (here: a beat of ${R.beatSecs} seconds each, set by the card).
+- A duration card says **Sovereign** or **Assassins** and how long the arguing lasts: one beat for every ${R.beatSecs} seconds on the card. Take your time, no clock is running.
 - **Argue.** Tap a house to send it a raven (a ready-made message).${R.bribes ? ' Add coins to make it a bribe.' : ''} Computer houses answer, plot and lie; asking one of them again in the same round adds nothing. “Vote now” skips the wait.
 - **Vote.** Everyone flies the banner of one *other* house at the same moment, the sovereign too.
 # Sovereign round
-- Most votes becomes sovereign. A tie with the sitting sovereign: the sovereign stays. A tie between challengers is decided by rock-paper-scissors (the app draws it).${R.sovereignBlocksByVote ? ' **Lab rule:** the sovereign voting for the top challenger blocks the coup.' : ''}
+- Most votes becomes sovereign. The sovereign’s own vote counts like anyone’s. A tie with the sitting sovereign: the sovereign stays. A tie between challengers is decided by rock-paper-scissors, drawn at random.${R.sovereignBlocksByVote ? ' **Lab rule:** the sovereign voting for the top challenger blocks the coup.' : ''}
 - **Sovereign stays:** takes the next payout on the tracker (${tr}), the tracker moves on, and ${plural(R.treasuryAddRepeat, 'coin')} from the bank goes into the Royal Treasury.
 - **New sovereign:** takes the whole Royal Treasury, then ${R.treasuryAddNew} from the bank is left in it and the tracker resets. Every house that voted for them takes ${R.supporterCoins} from the bank. All council cards are shuffled back.
 - ${R.councilEvery === 'round' ? 'Every round' : 'After a coup'} the sovereign names one house to the **small council**: it draws a council card.
@@ -38,12 +38,10 @@ Be the first house to hold **${R.winCoins} coins**. If several get there togethe
 Every house loses ${plural(R.assassinLoss, 'coin')} for each vote it receives (down to an empty vault).
 # Small council cards
 ${R.cards.length} cards are in the game. Each says what it does; the ones that work by themselves do so when the round is counted.
-# What this app is
-A playtest table, not a replacement for people. Ravens stand in for talking; there is no timer; the computer houses reason from their ravens, past votes and bribes, and some lie. The **Rules Lab** lets you change any number above and **Simulate** has the computer houses play whole games to see what the change does.
-# My calls where the rulebook is silent
-- Payout tracker numbers, starting coins and the duration cards’ lengths are my guesses; change them in the Rules Lab.
-- The sovereign’s own vote counts like anyone’s.
-- The empty-vault fee for late voters does not apply: nobody can be late here.`;
+# The computer houses
+Ravens stand in for talking. The computer houses go by the ravens, past votes and bribes, and some of them lie.
+# The Rules Lab
+Change any number above to make the game your own. **Simulate** has the computer houses play whole games, to show what your change does.`;
   }
 
   // the same in pictures (rulesText: every rule in words, folded under it)
@@ -93,8 +91,8 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
           { ask: 'How many houses?', kids: t.pick(houses(t), Array.from({ length: D.houseRange.max - D.houseRange.min + 1 }, (_, i) => [D.houseRange.min + i, String(D.houseRange.min + i)]), v => keep('houses', v), { name: 'houses' }) },
           { ask: `The ${houses(t) - 1} computer houses`, kids: t.pick(level(t), LEVELS().map(l => l.slice(0, 2)), v => keep('level', v), { name: 'level' }), note: LEVELS().find(l => l[0] === level(t))[2] + '.' },
         ],
-        more: { now: [n ? plural(n, 'rule') + ' changed' : 'The 2022 rulebook', teach ? 'Teach me' : ''].filter(Boolean), asks: [
-          { ask: 'Rules', kids: btn(t, 'Open the Rules Lab', { set: { screen: 'lab' } }, 'sm alt'), note: n ? `**${plural(n, 'rule')} changed** from the 2022 rulebook.` : 'The 2022 rulebook (with my guesses where it is silent).' },
+        more: { now: [n ? plural(n, 'rule') + ' changed' : 'The usual rules', teach ? 'Teach me' : ''].filter(Boolean), asks: [
+          { ask: 'Rules', kids: btn(t, 'Open the Rules Lab', { set: { screen: 'lab' } }, 'sm alt'), note: n ? `**${plural(n, 'rule')} changed** from the usual ones.` : 'The usual rules.' },
           { ask: 'Teach me', kids: t.pick(teach, [[true, 'On'], [false, 'Off']], v => ({ run: () => t.tips.set(v) }), { small: true }), note: 'Short tips the first time something comes up.' },
         ] },
         play: start(t), word: 'Begin', look: 'btn gold',
@@ -140,30 +138,30 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     ['Starting sovereign won', 'startSovWin', pct, points], ['Winner’s coins', 'avgWinnerCoins', one, one], ['Other houses’ coins at the end', 'avgOthersCoins', one, one], ['Games ending in a tie', 'ties', pct, points],
   ];
   function compared(t, a, b) {
-    return t.table([{ head: true, cells: ['', '2022 rules', 'Your rules'] }].concat(METRICS.map(([label, k, f, d]) => {
+    return t.table([{ head: true, cells: ['', 'Usual rules', 'Your rules'] }].concat(METRICS.map(([label, k, f, d]) => {
       const by = k ? b[k] - a[k] : 0;
       return [label, f(k ? a[k] : a), [f(k ? b[k] : b), Math.abs(by) > 1e-9 ? ['\n', t.token(`${by > 0 ? '▲' : '▼'} ${d(Math.abs(by))}`, 'd')] : null]];
     }), [['Games finished', `${a.finished}/${a.games}`, `${b.finished}/${b.games}`]]), { look: 'cmp' });
   }
   function simPanel(t) {
     const S = lab.set, sim = lab.sim, set = k => v => ({ run: () => { S[k] = v; } }), done = sim && !sim.running && sim.base && sim.mine;
-    return t.panel([t.title('Simulate', 'h3'), t.text('The computer houses play whole games on your rules and on the 2022 rules, so you can see what an idea does.', 'hint'),
+    return t.panel([t.title('Simulate', 'h3'), t.text('The computer houses play whole games on your rules and on the usual ones, so you can see what a change does.', 'hint'),
       t.choice(S.houses, [4, 6, 8, 10].map(n => [n, `${n} houses`]), set('houses'), 'row'), t.choice(S.level, LEVELS().map(l => l.slice(0, 2)), set('level'), 'row'), t.choice(S.games, [50, 100, 300].map(n => [n, `${n} games`]), set('games'), 'row'),
       btn(t, 'Run the simulation', { run: () => simulate(t), off: !!(sim && sim.running) }, 'gold'),
       sim && sim.running ? [t.gauge(sim.progress), t.text(`The computer houses are playing… ${Math.round(sim.progress * 100)}%`, 'hint')] : null,
-      done ? [compared(t, sim.base, sim.mine), t.text(`${S.games} games each, ${S.houses} computer houses at ${TL.rivals.name(S.level)}. Same dice and seats for both. Computer houses are not people: read the swing, not the exact number.${same(rules(t), D.rules) ? ' (You have not changed any rules yet, so both columns match.)' : ''}`, 'hint')] : null]);
+      done ? [compared(t, sim.base, sim.mine), t.text(`${S.games} games each, ${S.houses} computer houses at ${TL.rivals.name(S.level)}. Same dice and seats for both. Computer houses don’t play like people, so go by the difference, not the exact numbers.${same(rules(t), D.rules) ? ' (You have not changed any rules yet, so both columns match.)' : ''}`, 'hint')] : null]);
   }
   function labScreen(t) {
     const presets = t.keep('presets', []), note = t.keep('note', ''), drop = i => presets.filter((_, k) => k !== i);
     const savePreset = () => { const name = (t.v.preset || '').trim() || 'Preset ' + (presets.length + 1); t.save('presets', presets.concat({ name, rules: clone(edits(t)), note: t.keep('note', '') })); t.v.preset = '';          // (the note as it stands now: typing one does not draw the page again)
       t.toast('Saved “' + name + '”', 1600); };
     return t.screen([
-      t.row([back(t), t.title('Rules Lab'), btn(t, 'Reset to 2022', { run: () => t.save('rules', {}), off: !changed(t) }, 'sm alt')], 'top'),
+      t.row([back(t), t.title('Rules Lab'), btn(t, 'Usual rules', { run: () => t.save('rules', {}), off: !changed(t) }, 'sm alt')], 'top'),
       t.scroll([
         t.panel([t.text('Change any rule, then **Simulate** to see what it does or **Play** to feel it. Your changes are kept on this device.', 'hint'), btn(t, 'Play with these rules', { set: { screen: 'setup' } }, 'gold')]),
         simPanel(t),
         t.panel([t.title('Rules', 'h3'), D.lab.map(c => control(t, c))]),
-        t.panel([t.title('Notes & presets', 'h3'), t.field(note, (_, v) => t.save('note', v), { lines: 3, hint: 'What are you testing?', key: 'note' }),
+        t.panel([t.title('Notes & presets', 'h3'), t.field(note, (_, v) => t.save('note', v), { lines: 3, hint: 'Notes about these rules', key: 'note' }),
           t.row([t.field(t.v.preset, (_, v) => { t.v.preset = v; }, { hint: 'Preset name', key: 'preset' }), btn(t, 'Save', { run: savePreset }, 'sm')], 'row one'),
           presets.map((p, i) => t.row([t.text([`**${p.name}**`, p.note || ''].join('\n'), 'label'), t.button('Load', { look: 'chip', run: () => { t.save('rules', clone(p.rules)); t.save('note', p.note || ''); } }), t.button('✕', { look: 'chip', label: 'Delete', run: () => t.save('presets', drop(i)) })], 'ctl preset'))]),
       ]),
@@ -277,8 +275,8 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
         t.row(D.ravens.map(r => t.button(r.text, Object.assign({ look: 'chip', shut: true }, act({ type: 'raven', seat: t.me, to, msg: r.id, coins: n })))), 'ravens'), close(t, 'Never mind', 'alt')] };
     },
     how: t => ({ kids: [how(t), close(t, 'Got it', 'gold')] }),
-    // (from the menu: what was changed in the Rules Lab, and which council cards are in it)
-    rules: t => ({ title: 'Rules in this game', kids: [t.text(changed(t) ? `${changed(t)} changed from the 2022 rulebook.` : 'The 2022 rulebook.', 'words'), t.text(`**Council cards:** ${rules(t).cards.map(id => D.cards[id].title).join(', ')}.`, 'words'), close(t, 'Got it', 'gold')] }),
+    // (from the menu: what was changed, and which council cards are in it)
+    rules: t => ({ title: 'Rules in this game', kids: [t.text(changed(t) ? `${changed(t)} changed from the usual ones.` : 'The usual ones.', 'words'), t.text(`**Council cards:** ${rules(t).cards.map(id => D.cards[id].title).join(', ')}.`, 'words'), close(t, 'Got it', 'gold')] }),
     tip: (t, q) => ({ title: q.title, kids: [t.text(q.text, 'words'), close(t, 'Got it', 'gold'), q.more ? btn(t, 'Full rules', { open: 'how' }, 'alt') : null] }),
   };
   const menu = { look: 'btn', back: 'btn gold', rows: [{ text: 'Rules in this game', open: 'rules' }] };

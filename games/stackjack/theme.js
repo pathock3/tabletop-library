@@ -16,15 +16,14 @@ const StackjackTheme = String.raw`
 .h1 { margin: -4px 0 0; font-size: 84px; line-height: 1; font-weight: 1000; font-style: italic; color: #fff7d6; -webkit-text-stroke: 3px #0a2a1a; paint-order: stroke fill; text-shadow: 0 6px 0 #0d3b25, 0 14px 22px rgba(0,0,0,.6); text-align: center; }
 .over .h1 { font-size: 56px; }
 .tag { margin: 8px 0 0; color: #d6e8d2; text-align: center; font-size: 19px; max-width: 460px; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
-.big { background: linear-gradient(#2f6b4b, #1b4430); border: 3px solid #e0b052; font-weight: 800; color: #fbf3d8; box-shadow: 0 5px 0 #06140d, inset 0 2px 0 rgba(255,255,255,.2); }
+.big { background: linear-gradient(#2f6b4b, #1b4430); border: 3px solid #e0b052; color: #fbf3d8; }
 .big:active { transform: translateY(2px); }
 .big.gold { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; border-color: #fff1bd; }
 .big.ghost { background: rgba(0,0,0,.28); box-shadow: none; } .big.armed { background: linear-gradient(#e0583a, #a02612); border-color: #ffd0c0; }
 
-.libback { background: rgba(8,20,14,.85); border-color: var(--gold); color: var(--text); }
 .topbar { width: 100%; min-height: max(46px, calc(54px * var(--u, 1))); display: flex; align-items: center; gap: 8px; position: relative; flex: none; }
 .topbar .rnd { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 800; font-size: calc(19px * var(--u, 1)); color: var(--dim); white-space: nowrap; }
-.chip { background: linear-gradient(#2f6b4b, #1b4430); border: 2px solid #e0b052; font-weight: 800; box-shadow: 0 3px 0 #06140d; }
+.chip { background: linear-gradient(#2f6b4b, #1b4430); border: 2px solid #e0b052; }
 .sdot { width: 16px; height: 16px; border-radius: 50%; display: inline-block; flex: none; }
 /* ---- the table ---- */
 .game { gap: calc(8px * var(--u, 1)); padding-left: calc(14px * var(--u, 1)); padding-right: calc(14px * var(--u, 1)); }
@@ -53,7 +52,7 @@ const StackjackTheme = String.raw`
 .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; flex: none; min-height: calc(76px * var(--u, 1)); }
 .merow .actions { flex-direction: column; flex-wrap: nowrap; width: calc(210px * var(--u, 1)); min-height: 0; justify-content: stretch; }
 .merow .actions .act { flex: 1; }
-.act { font-weight: 900; border: 3px solid #fff3d6; box-shadow: 0 5px 0 #06140d; }
+.act { border: 3px solid #fff3d6; }
 .wait { color: var(--dim); font-weight: 700; font-size: calc(18px * var(--u, 1)); align-self: center; text-align: center; padding: 0 10px; }
 .act.hit { background: linear-gradient(#ff7a5a, #c8321a); } .act.pass { background: linear-gradient(#5ab0f0, #1f6fc0); } .act.dd { background: linear-gradient(#ffd45e, #e0a21b); color: #3b230a; } .act.flip { background: linear-gradient(#b48cf0, #6d45c0); }
 /* ---- cards ---- */
@@ -118,12 +117,12 @@ const StackjackTheme = String.raw`
 .home .h1 { font-size: calc(124px * var(--u, 1)); letter-spacing: 1px; background: linear-gradient(#fffbe0 10%, #f6cf5a 55%, #d58a1c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; paint-order: normal; text-shadow: none; filter: drop-shadow(0 4px 0 #6b3d08) drop-shadow(0 12px 14px rgba(0,0,0,.65)); margin: calc(-6px * var(--u, 1)) 0 0; }
 .home > .t-credits.t-credits { bottom: calc(max(4px, env(safe-area-inset-bottom)) + 9px * var(--u, 1)); z-index: 46; }
 .home .tag { font-size: calc(26px * var(--u, 1)); font-weight: 800; letter-spacing: 1px; color: #ffeebe; margin: 0; }
-.choices .big { letter-spacing: .5px; background: linear-gradient(#8a5a2b, #5a3519 55%, #46280f); border: 3px solid #e0b052; box-shadow: 0 6px 0 #1e1006, inset 0 2px 0 rgba(255,220,160,.45), inset 0 0 18px rgba(0,0,0,.35); }
+.choices .big { background: linear-gradient(#8a5a2b, #5a3519 55%, #46280f); border: 3px solid #e0b052; }
 .choices .big.gold { background: linear-gradient(#ffe48f, #e8a92c 60%, #c68416); color: #3b230a; border-color: #fff4c4; }
 .choices .big.armed { background: linear-gradient(#e0583a, #a02612); }
 /* the table */
 .topbar .rnd { background: linear-gradient(#8a5a2b, #5a3519); border: 2px solid #2c1a0b; border-radius: 10px; padding: 5px 18px; color: #ffe9b0; box-shadow: inset 0 2px 0 rgba(255,220,160,.35), 0 3px 0 #1a0f06; text-shadow: 0 1px 0 rgba(0,0,0,.6); }
-.chip { background: linear-gradient(#8a5a2b, #5a3519); border-color: #e0b052; box-shadow: 0 3px 0 #1a0f06, inset 0 2px 0 rgba(255,220,160,.35); }
+.chip { background: linear-gradient(#8a5a2b, #5a3519); border-color: #e0b052; }
 .pnl { background: radial-gradient(ellipse at 50% 40%, rgba(0,0,0,.16), rgba(0,0,0,.38)); box-shadow: inset 0 0 0 2px rgba(0,0,0,.25), inset 0 6px 14px rgba(0,0,0,.35); outline: 2px dashed rgba(255,255,255,.12); outline-offset: -9px; }
 .pnl.me { background: radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.05), rgba(0,0,0,.42)); }
 .pbody { display: flex; align-items: center; gap: calc(12px * var(--u, 1)); flex: 1; min-height: 0; }
@@ -154,7 +153,7 @@ const StackjackTheme = String.raw`
 .pnl.turn { background: rgba(255,255,255,.07); box-shadow: 0 0 0 2px var(--pc, #888), 0 0 22px 4px color-mix(in srgb, var(--pc, #888) 55%, transparent); }
 .pnl.turn .phead .who::after { content: " · turn"; font-weight: 600; opacity: .8; }
 /* the main menu's buttons: flat, dark and plain, so the words are easy to read */
-.choices .big { font-weight: 700; letter-spacing: 0; color: #fff; background: #43260f; box-shadow: 0 5px 0 #1e1006; }
+.choices .big { color: #fff; background: #43260f; }
 .choices .big.gold { background: #f4c04a; color: #241300; }
 .choices .big.armed { background: #a02612; color: #fff; }
 

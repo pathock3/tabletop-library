@@ -5,15 +5,14 @@ const TriathlonTheme = String.raw`
 .t-root { color: #06263c; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; background: linear-gradient(#0b4f7a, #06263c); }
 a { text-decoration: none; }
 .t-screen { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
-.btn { font-weight: 800; background: #fff; box-shadow: 0 4px 0 #9db4c4; flex: none; }
-.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #9db4c4; } .btn.go { background: #ffe600; box-shadow: 0 4px 0 #b39b00; font-style: italic; font-weight: 900; } .btn[disabled] { opacity: .5; }
+.btn { background: #fff; flex: none; }
+.btn:active { transform: translateY(3px); } .btn.go { background: #ffe600; } .btn[disabled] { opacity: .5; }
 .t-paged { color: #fff; } .t-paged .t-head .chip { flex: none; } .t-set-play .btn { color: #06263c; } .t-pick > .chip { background: #14486b; border: 1.5px solid #ffffff2e; } .t-pick > .chip.on { background: #ffe600; color: #06263c; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: none; }
-.libback { background: #06263ccc; border-color: #ffffff90; color: #fff; }
 /* the main menu */
 .t-screen.menu { padding: 0; gap: 0; background: #06263c; } .menu > .t-credits { color: #fff; } .poster { position: relative; flex: 1; min-height: 0; overflow: hidden; } .scene, .scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.logo { position: absolute; top: max(68px, calc(env(safe-area-inset-top) + 56px)); left: 0; right: 0; text-align: center; font-size: clamp(50px, 14.5vw, 124px); line-height: .95; font-weight: 900; font-style: italic; letter-spacing: -.03em; color: #fff; -webkit-text-stroke: 10px #06263c; paint-order: stroke fill; }
-.tagline { position: absolute; top: calc(max(68px, calc(env(safe-area-inset-top) + 56px)) + clamp(54px, 15vw, 130px)); left: 50%; transform: translateX(-50%) skewX(-8deg); white-space: nowrap; background: #ffe600; padding: 4px 18px; font-size: clamp(18px, 3.4vw, 28px); font-weight: 900; font-style: italic; }
+.logo { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + var(--menu) + 12px); left: 0; right: 0; text-align: center; font-size: clamp(50px, 14.5vw, 124px); line-height: .95; font-weight: 900; font-style: italic; letter-spacing: -.03em; color: #fff; -webkit-text-stroke: 10px #06263c; paint-order: stroke fill; }
+.tagline { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + var(--menu) + 12px + clamp(54px, 15vw, 130px)); left: 50%; transform: translateX(-50%) skewX(-8deg); white-space: nowrap; background: #ffe600; padding: 4px 18px; font-size: clamp(18px, 3.4vw, 28px); font-weight: 900; font-style: italic; }
 .hero { position: absolute; width: clamp(96px, 23vw, 190px); animation: tribob 1.6s ease-in-out infinite; } .hero svg { width: 100%; display: block; } .h0 { left: 8%; top: 47%; } .h1 { left: 40%; top: 57%; animation-delay: -.5s; } .h2 { right: 5%; top: 73%; animation-delay: -1s; }
 @keyframes tribob { 50% { transform: translate(8px, -7px); } }
 .options { flex: none; background: #06263c; color: #fff; padding: 14px max(14px, calc(50% - 330px)) max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; } .options .btn { color: #06263c; }
@@ -63,7 +62,7 @@ a { text-decoration: none; }
 @media (max-width: 560px) { .where { margin-left: 100px; } .where .name { font-size: 20px; } .where .small { font-size: 14px; }  .deck { grid-template-columns: 1fr 1fr; } .hand { gap: 6px; } .tok .small, .held .small { font-size: 12px; } .tok .n, .held .n { font-size: 16px; } .tok.dk { flex-basis: 54px; padding: 4px; } .options { gap: 6px; } .leg { font-size: 17px; padding: 6px 8px; } .racer { width: 64px; } .r { padding: 6px 10px; gap: 8px; } .r .name { font-size: 20px; } .r .place { width: 42px; font-size: 28px; } .r .pic { width: 56px; }  .slot .big { font-size: 44px; } }
 /* sideways: the course on the left, the cards on the right */
 @media (orientation: landscape) and (min-width: 700px) {
-  .t-screen.menu { flex-direction: row; } .poster { flex: 1.1; } .options { flex: 1; justify-content: center; padding: 14px 20px; overflow-y: auto; touch-action: pan-y; } .logo { font-size: 7.4vw; } .tagline { top: calc(76px + 7.6vw); }
+  .t-screen.menu { flex-direction: row; } .poster { flex: 1.1; } .options { flex: 1; justify-content: center; padding: 14px 20px; overflow-y: auto; touch-action: pan-y; } .logo { font-size: 7.4vw; top: calc(max(8px, env(safe-area-inset-top)) + var(--menu) + 16px); } .tagline { top: calc(max(8px, env(safe-area-inset-top)) + var(--menu) + 24px + 7.6vw); }
   .race { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; } .race .t-bar { grid-area: 1 / 1; } .race .course { grid-area: 2 / 1 / 4 / 2; margin-right: 0; align-self: stretch; } .race .lanes { height: 100%; } .race .lane { flex: 1; height: auto; min-height: 0; } .race .tray { grid-area: 4 / 1; } .race .say { grid-area: 1 / 2; align-self: center; } .race .hand, .race .loot { grid-area: 2 / 2 / 5 / 3; } .s-big .n { font-size: clamp(48px, 8vw, 110px); } .podium { flex-basis: 30%; padding: 0 25%; }
 }
 @media (max-height: 480px) { .s-txt { font-size: 13px; padding: 3px 5px; } .hand .s-txt { min-height: 0; } .s-big .n { font-size: 44px; } .s-band { padding: 3px; } .s-band b { font-size: 15px; } .s-band .small, .s-stand { font-size: 11px; } .menu .options { justify-content: flex-start; } .r { min-height: 48px; } .podium { display: none; } .racer { width: 46px; } .tray { min-height: 56px; } .t-meter { display: none; } }

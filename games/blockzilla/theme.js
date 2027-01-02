@@ -4,13 +4,12 @@ const BlockzillaTheme = String.raw`
 .t-root { --menu-fill: #342d72; --menu-ink: #f5f2ff; --menu-line: #6a61b8; }
 .t-root { --night: #100e24; --line: #6a61b8; --gold: #ffd45e; --ink: #17142e; color: #f5f2ff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, "Segoe UI", Roboto, sans-serif; background: radial-gradient(ellipse 90% 60% at 50% 30%, #2f2870 0%, #1a1640 55%, #100e24 100%); }
 .t-screen { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
-.t-button { font-weight: 800; color: #f5f2ff; background: #342d72; border: 2px solid var(--line); }
+.t-button { color: #f5f2ff; background: #342d72; border: 2px solid var(--line); }
 .t-button:active { transform: translateY(2px); } .t-button.go { background: linear-gradient(#ffe48f, #f7be3a); color: var(--ink); border-color: #fff0b8; } .t-button.armed { background: linear-gradient(#ffb199, #ef6a4c); color: #200a06; border-color: #ffd9cc; }
  .t-button.chip.on { background: var(--gold); color: var(--ink); border-color: #fff0b8; }
 .t-row { display: flex; gap: 10px; align-items: center; } .t-col { display: flex; flex-direction: column; } .t-choice { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 /* the main menu */
 .t-screen.front { padding-top: 0; justify-content: flex-start; }
-.t-link.back { background: #17142e; border-color: var(--line); }
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -12px; flex: 1 1 240px; min-height: 150px; overflow: hidden; container-type: size; } @container (max-height: 250px) { .crowd { display: none; } } .t-art.city { position: absolute; inset: 0; } .t-art.city > svg { width: 100%; height: 100%; }
 .t-title.logo { position: absolute; left: 0; right: 0; top: max(12%, calc(max(10px, env(safe-area-inset-top)) + 40px)); text-align: center; font-size: clamp(44px, 11vw, 92px); font-weight: 900; letter-spacing: 1px; line-height: 1; color: #fff; -webkit-text-stroke: 9px #0f0c24; paint-order: stroke fill; } .t-title.logo b { color: var(--gold); }
 .t-text.tagline { font-size: 20px; font-weight: 700; } .t-row.line { gap: 8px 22px; flex-wrap: wrap; justify-content: center; }

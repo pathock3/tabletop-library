@@ -6,7 +6,7 @@ const GladiatorsTheme = String.raw`
 .t-title { font-family: "Trajan Pro", "Iowan Old Style", Georgia, serif; font-weight: 900; }
 .t-screen { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 .t-choice { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.t-button { font-weight: 800; color: #fff4dc; background: #7a2b1a; border: 2px solid var(--line); flex-direction: column; }
+.t-button { color: #fff4dc; background: #7a2b1a; border: 2px solid var(--line); flex-direction: column; }
 .t-button:active { transform: translateY(2px); } .t-button:disabled { opacity: .5; } .t-button.go { background: linear-gradient(#ffe69a, #f2b83c); color: var(--ink); border-color: #fff0c0; } .t-button.armed { background: linear-gradient(#ffb199, #ef6a4c); color: #200a06; border-color: #ffd9cc; }
  .t-button.chip.on { background: var(--gold); color: var(--ink); border-color: #fff0c0; }
 .t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; } .t-box.gap { width: var(--menu); } .t-title.say { flex: 1; text-align: center; font-size: 25px; line-height: 1.1; } .t-title.say small { display: block; font: 700 15px/1.3 -apple-system, system-ui, sans-serif; color: #ecd2a4; }
@@ -16,7 +16,7 @@ const GladiatorsTheme = String.raw`
 /* a rival: on a disc of sand, beside their name and on the card about them */
 .t-sheet.about { width: min(360px, calc(100% - 32px)); padding: 26px 24px 24px; align-items: center; gap: 8px; }  .t-portrait { border-radius: 50%; overflow: hidden; background: radial-gradient(circle, #edc487, #b9783c); }
 /* the main menu */
-.t-screen.front { padding-top: 0; justify-content: flex-start; gap: 8px; } .t-link.back { background: #2c180a; border-color: var(--line); }
+.t-screen.front { padding-top: 0; justify-content: flex-start; gap: 8px; } 
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -12px; flex: 1 1 280px; min-height: 180px; overflow: hidden; } .t-art.cover { position: absolute; inset: 0; } .t-art.cover > svg { width: 100%; height: 100%; }
 .t-title.logo { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: clamp(38px, 9vw, 78px); line-height: 1; color: #fff; -webkit-text-stroke: 9px #2a1608; paint-order: stroke fill; } .t-title.logo small { display: block; font-size: .38em; color: var(--gold); -webkit-text-stroke-width: 6px; margin-top: 4px; }
 .t-text.tagline { font-size: 19px; font-weight: 700; text-align: center; } .t-text.label { font-size: 15px; font-weight: 700; color: #ecd2a4; margin-top: 3px; }
@@ -38,7 +38,7 @@ const GladiatorsTheme = String.raw`
 .t-text.why { font-size: 16px; font-weight: 700; text-align: center; min-height: 1.3em; }
 .t-row.reveals { gap: 14px; flex-wrap: wrap; justify-content: center; } .t-box.hid { width: var(--next, 104px); height: calc(var(--next, 104px) * 1.3); border-radius: 10px; border: 3px dashed #7a4522; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 900; } .t-sides.shown { width: var(--next, 104px); height: calc(var(--next, 104px) * 1.3); } .t-box.hid.in { background: #5a1712; border-style: solid; color: var(--gold); }
 .t-row.rankrow { align-items: center; gap: 10px; }
-.t-screen.between { justify-content: center; } .t-screen.between .t-bar { margin-bottom: auto; } .t-title.big { font-size: 34px; text-align: center; } .t-col.ranks { width: min(760px, 100%); gap: 8px; } .t-row.rankrow { background: var(--panel); border: 2px solid transparent; border-radius: 14px; padding: 8px 12px; gap: 6px; } .t-row.rankrow.first { border-color: var(--gold); } .t-text.place { font-size: 22px; font-weight: 900; color: var(--gold); min-width: 24px; } .t-row.ends { gap: 10px; margin: 6px 0 auto; } .t-screen.between > .t-button.big { margin: 6px 0 auto; }
+.t-screen.between { justify-content: center; } .t-row.ends { justify-content: center; } .t-screen.between .t-bar { margin-bottom: auto; } .t-title.big { font-size: 34px; text-align: center; } .t-col.ranks { width: min(760px, 100%); gap: 8px; } .t-row.rankrow { background: var(--panel); border: 2px solid transparent; border-radius: 14px; padding: 8px 12px; gap: 6px; } .t-row.rankrow.first { border-color: var(--gold); } .t-text.place { font-size: 22px; font-weight: 900; color: var(--gold); min-width: 24px; } .t-row.ends { gap: 10px; margin: 6px 0 auto; } .t-screen.between > .t-button.big { margin: 6px 0 auto; }
 @media (max-width: 560px) { .t-card.mon.own { --w: 74px; } .t-row.many .t-card.mon.own { --w: 62px; } .t-text.talk { font-size: 16px; }  }
 .lotbk { display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; box-sizing: border-box; border: 3px solid #ffcf5c; border-radius: inherit; background: #5a1712; box-shadow: inset 0 0 0 4px #5a1712, inset 0 0 0 5px #ffcf5c; color: #ffcf5c; font-size: calc(var(--next, 104px) * .13); font-weight: 900; line-height: 1.1; overflow: hidden; }
 `;

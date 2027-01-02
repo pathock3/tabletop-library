@@ -29,6 +29,7 @@
                             All of these get only what the person at the screen may see, never the state, so no line and no face can give away what is hidden
        as: (view, seat) => ({ name, what })      a game whose opponents are no characters: who sits there goes by the game itself (the side they play: This Means WAR!). Then it has no campaign here,
                             only levels and dials, and your record is kept for each level
+       forfeit: true        Restart in the menu counts as a loss against them (and asks first when it ends a streak: app.js). Without it a game restarted counts for nothing
        skills: [{ name: 'Memory', of: (dials, rival) => 0 … 1 }]      the bars on the card about them, from the numbers they really play by, in words a player would use. bars: false turns them off
        beginner: { … }      dials that play like somebody's very first game, for `node tools/balance.js <game> --climb`: how often they beat each rival
      })
@@ -134,6 +135,10 @@
         store.setJSON(KEY(id), x);
       }
     };
+    // Restart, in a game where that is a loss (o.forfeit). leave: the same as keep, for a game nobody has won; running: the longest streak it would end, 0 for none
+    R.forfeit = !!o.forfeit;
+    R.leave = (store, s, x) => R.keep(store, s, Object.assign({}, x, { winners: Object.keys(x.bots).map(Number) }));
+    R.running = (store, s, bots, names) => Math.max(0, ...Object.keys(bots).map(i => streak(store, idOf(bots, i, s, names)).run));
     // a game lost before such a best was kept: the last finished one is still there (app.js: 'last'), so it counts
     R.recall = store => {
       const l = U && U.last && store.json('last'), who = l && typeof l.who === 'string' ? l.who.split('|') : [], r = (l && l.previous) || {}, W = [].concat(r.winner !== undefined ? r.winner : r.winners || []).filter(i => i !== null), seat = who.findIndex(p => /^human:/.test(p));

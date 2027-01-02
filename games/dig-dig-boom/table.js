@@ -1,6 +1,6 @@
 /* =====================================================================
    Dig Dig BOOM! on the engine's table (engine/scene.js; how to: spec/table-layouts.md): which parts stand where. The main menu with the
-   drill digging beside the title, New game, More (the cards, your best game, Playtest), the tally after a bank with the Escape Bonus die and
+   drill digging beside the title, New game, More (the cards, your best game, Practice), the tally after a bank with the Escape Bonus die and
    the thermometer, the Booster Pack torn open, the cards to keep and the Starter Kit (tap or drag), the Dig (Drill, cards in play, the Mine,
    the card you dug, the die, the Bank), the little Leaderboard and the big one that plays each round back, the end with a tab for each round,
    and two players across from each other. art.js draws, show.js tells the Leaderboard, theme.js is sizes and colours, game.js the rules.
@@ -121,7 +121,7 @@ const DigDigBoomTable = (() => {
   // ---------------- what a tap does ----------------
   const tap = (x, name, d) => ({ run: t => act(t, x.i, name, d || {}) });
   const UNDOABLE = ['dig', 'roll', 'face', 'triggerall', 'card', 'usecons', 'usedefeat', 'pickgo', 'dugchoose', 'usemod', 'reroll', 'gritspend'];
-  // one step of the game: a move of the engine's, or (Playtest, which stays on this device) straight on the Dig there
+  // one step of the game: a move of the engine's, or (Practice, which stays on this device) straight on the Dig there
   function step(x, move, args, own) { if (x.play) { own(); return true; } const r = x.t.play({ move, args }, x.both ? x.i : undefined); return !!(r && r.ok); }
   function findCard(x, uid) {
     const same = c => c && String(c.uid) === String(uid), run = x.run, st = x.st, pr = run && run.prep, own = run && run.owned.find(same); if (own) return own;
@@ -227,7 +227,7 @@ const DigDigBoomTable = (() => {
       c.type === 'Monster' && box('monhow', [box('h3', 'How Monsters work'), box('ol', ['Roll the die. Your roll, plus any Grit and card bonuses, powers up your cards.', 'Some cards defeat a Monster or put damage markers on it.', 'Then you face it: you take its damage, minus its markers. A defeated Monster deals none.',
         loot ? [`Survive it and take its Loot: ${loot} `, ic('gem'), '.'] : 'Monsters from beyond the Mine have no Loot.', steps && steps.length > 1 && `The next Monster in its set hits harder: ${steps.join(' → ')}.`].filter(Boolean).map(l => box('li', l)))]),
       terms.length > 0 && [box('gchips', terms.map(g => btn('gchip' + (on === g ? ' on' : ''), [g.icon && ic(g.icon), g.name], tap(x, 'gloss', { k: g.key })))), on ? box('gtext', `**${on.name}** ${on.text}`) : box('gtext dim', 'Tap a word or symbol to see what it means.')],
-      now && box('zdyn', ['Right now: ', b(words(now), 'in')]), !Dig.supported(c) && box('warn', "This card's effect is not built yet.")], Object.assign({ key: x.key('zoom') }, tap(x, 'unzoom')));
+      now && box('zdyn', ['Right now: ', b(words(now), 'in')]), !Dig.supported(c) && box('warn', "This card does nothing here.")], Object.assign({ key: x.key('zoom') }, tap(x, 'unzoom')));
   }
   // (the symbols on the large card can be tapped too)
   const glossed = (x, p) => (Array.isArray(p) ? p.map(q => glossed(x, q)) : !p || typeof p !== 'object' ? p : p.is === 'art' && p.name === 'ic' ? Object.assign({}, p, { look: 'gtap' }, tap(x, 'gloss', { k: p.args[0] })) : p.kids ? Object.assign({}, p, { kids: glossed(x, p.kids) }) : p);
@@ -285,7 +285,7 @@ const DigDigBoomTable = (() => {
       lbHelpPart(x), S.say && note('lbtip', box('para', S.say), { back: 'top', label: 'What this is', key: x.key('say'), shut: tap(x, 'unsay') }), finalPart(x),
       dig && S.dangerNote && note('', [box('h3', 'Careful!'), box('para', 'The next Monster could make you go **BOOM!**'), ok(x, 'danger')], { label: 'Careful', key: x.key('danger') }), tipPart(x), peekPart(x),
       dig && S.ffNote && note('', [box('h3', `${S.ffNote.name} took the lead!`), box('para', `Fast-forward has stopped. ${S.ffNote.name} ${S.ffNote.is} in the lead with **${S.ffNote.n}**. Keep digging to beat that.`), ok(x, 'ff')], { label: 'Fast-forward stopped', key: x.key('ffnote') }),
-      (who => who.length > 0 && note('', [box('h3', `${R.mostMonsters} Monsters: something is busted!`), who.map(q => box('para', `**${q.name}** reached ${q.st.survived} Monsters, as far as a Dig goes. That should never happen, so a card needs a fix. ${q.id === (x.run ? x.run.me : 'me') ? 'Your' : 'Their'} cards: ${q.own.map(c => c.name).join(', ') || 'none'}.`)), ok(x, 'bust')], { label: 'Something is busted', key: x.key('bust') }))(busted(x)),
+      (who => who.length > 0 && note('', [box('h3', `${R.mostMonsters} Monsters!`), who.map(q => box('para', `**${q.name}** reached ${q.st.survived} Monsters, as far as a Dig goes. That should not be possible. Please tell the designer: Menu, then Report a problem. ${q.id === (x.run ? x.run.me : 'me') ? 'Your' : 'Their'} cards: ${q.own.map(c => c.name).join(', ') || 'none'}.`)), ok(x, 'bust')], { label: 'As far as a Dig goes', key: x.key('bust') }))(busted(x)),
       lbFullPart(x), ownedPart(x), pickPart(x)];
   }
 
@@ -556,9 +556,9 @@ const DigDigBoomTable = (() => {
       box('mat', [mine, box('dugz', box('slot' + (st.discard.length ? ' stacked' : ''), dugCard(x, st))), box('dicez', a.kids), bankPile])], { key: x.key('ptable'), style: { '--ca': z.s, '--cb': z.s, '--ov': z.over } }));
   }
 
-  // ---------------- the main menu, New game, More, the cards, Playtest ----------------
+  // ---------------- the main menu, New game, More, the cards, Practice ----------------
   const field = (t, value, input, o) => t.field(value, input, Object.assign({ plain: true }, o));
-  const playOf = t => { const p = t.v.play; return p && p.st ? p : null; }, going = t => (t.saved && !t.v.dropped) || !!playOf(t);          // (a game in progress, or a Playtest you left)
+  const playOf = t => { const p = t.v.play; return p && p.st ? p : null; }, going = t => (t.saved && !t.v.dropped) || !!playOf(t);          // (a game in progress, or a practice Dig you left)
   const REPLACE = '**Tap again to replace your game**';
   const goTo = (t, at) => { t.v.at = at; Object.assign(t.v.s[0], { zoom: null, help: false, say: null }); };
   // the picture: the game in motion, reduced to its bones. A deck flips one card at a time into the same spot: gems go in the Bank, a Monster knocks Health down. One loop ends in a bank, the next in BOOM
@@ -598,7 +598,7 @@ const DigDigBoomTable = (() => {
         [btn('ghost', 'How to play', { run: t => { t.v.s[0].help = true; } }), btn('ghost', 'Settings', { do: 'settings' })],
         [t.achievements('ghost', { inline: true }), btn('ghost', 'The cards', { run: t => goTo(t, 'cards') })],
         [best && btn('ghost', 'Best game', { run: t => { try { t.v.best = Match.load(A.ALL, best.match); t.v.s[0] = blank(); t.v.at = 'done'; } catch (e) { t.v.best = null; } } }),          // (a card has changed since: it cannot be shown)
-          { is: 'button', look: 'ghost', key: 'playtest', text: 'Playtest', confirm: on ? REPLACE : undefined, run: t => { if (t.saved && !t.v.dropped) { t.store.del('game'); t.v.dropped = true; } t.v.play = Object.assign(newPlay(), t.v.play, { st: null, at: 'setup' }); savePlay(t); goTo(t, 'setup'); } }].filter(Boolean)]),
+          { is: 'button', look: 'ghost', key: 'practice', text: 'Practice', confirm: on ? REPLACE : undefined, run: t => { if (t.saved && !t.v.dropped) { t.store.del('game'); t.v.dropped = true; } t.v.play = Object.assign(newPlay(), t.v.play, { st: null, at: 'setup' }); savePlay(t); goTo(t, 'setup'); } }].filter(Boolean)]),
     ])]), t.credits()]);
   }
   const headed = (title, look, words) => box('shead', [btn('chip back', words, { run: t => goTo(t, look) }), box('h2', title)]);
@@ -622,7 +622,7 @@ const DigDigBoomTable = (() => {
       box('dir', box('cells', [...list, ...more].map(c => (c.type === 'Treasure' ? D.gems.map((g, i) => cell(c, { gem: i })) : cell(c)))))], { key: 'allcards' });
   }
 
-  // Playtest: one Dig with any cards, on this device only (it is not a game the engine keeps)
+  // Practice: one Dig with any cards, on this device only (it is not a game the engine keeps)
   const newPlay = () => ({ st: null, kit: [], kitSize: R.soloKit, start: Object.assign({}, R.start), seed: undefined, tab: 'Power', at: 'setup' }), KINDS = ['Power', 'Ongoing', 'Consumable', 'Immediate'], boosters = A.ALL.filter(c => c.deck === 'Booster' && KINDS.includes(c.type) && !c.cantStart && Dig.supported(c));
   const savePlay = t => { const p = t.v.play; t.save('ddb.solo.save.v1', p && p.st ? { v: 2, panel: p.at, match: null, run: null, st: Dig.save(p.st), opp: true, bests0: null, kit: p.kit, kitSize: p.kitSize, start: p.start, rounds: RN.rounds } : null); };
   function startPlay(t) { const p = t.v.play; p.st = Dig.start(A.ALL, p.kit.map(id => A.ALL.find(c => c.id === id)).filter(Boolean), { start: p.start, seed: p.seed }); p.undo = null; p.best = null; p.at = 'dig'; t.v.s[0] = Object.assign(blank(), { fx: seen(p.st) }); t.v.at = 'dig'; savePlay(t); }
@@ -643,16 +643,16 @@ const DigDigBoomTable = (() => {
     const p = t.v.play || (t.v.play = newPlay()), shown = boosters.filter(c => c.type === p.tab), inKit = k => p.kit.filter(id => (boosters.find(c => c.id === id) || {}).type === k).length, set = f => ({ run: f });
     const step = (v, f) => t.stepper(v, { run: () => f(-1) }, { run: () => f(1) }, 'steps'), stat = (k, name) => [ic(k === 'reroll' ? 'extraroll' : k), ` ${name} `, step(p.start[k], d => { p.start = Object.assign({}, p.start, { [k]: clamp(p.start[k] + d, k === 'heart' ? 1 : 0, R.caps[k]) }); })];
     const piece = c => { const ty = D.types[c.type], on = p.kit.includes(c.id); return btn('piece' + (on ? ' sel' : ''), [box('h', [pic('sym', ty.icon), box('', c.name), on && box('tg', '✓ in kit'), c.number !== null && box('n', String(c.number))]), box('tx', words(c.text))], { key: 'kit-' + c.id, style: { '--c': ty.color, '--on': ty.on }, run: () => { p.kit = on ? p.kit.filter(id => id !== c.id) : p.kit.length < p.kitSize ? [...p.kit, c.id] : p.kit; } }); };
-    return box('panel setup', [headed('Playtest: choose your Starter Kit', 'menu', '‹ Main menu'), box('scroll', [
+    return box('panel setup', [headed('Practice: choose your Starter Kit', 'menu', '‹ Main menu'), box('scroll', [
       box('para note', `Your Mine is the ${DECK} Starting cards. Pick Booster cards to start this Dig with: they are the first cards you dig, in the order you pick them.`),
       box('tabs', [KINDS.map(k => btn('chip', `${A.typeName(k)} (${boosters.filter(c => c.type === k).length})${inKit(k) ? ` · ${inKit(k)} in kit` : ''}`, Object.assign({ on: p.tab === k }, set(() => { p.tab = k; })))), box('note kitsize', ['Kit size ', step(p.kitSize, d => { p.kitSize = clamp(p.kitSize + d, 0, 8); p.kit = p.kit.slice(0, p.kitSize); })]),
         btn('chip', 'Random kit', set(() => { const pool = boosters, r = Dig.makeRng(); p.kit = []; while (p.kit.length < Math.min(p.kitSize, pool.length)) { const c = pool[Math.floor(r() * pool.length)]; if (!p.kit.includes(c.id)) p.kit.push(c.id); } })), btn('chip', 'Clear', set(() => { p.kit = []; }))]),
       box('grid', shown.map(piece)),
-      t.fold('Testing options — where your tracks start', [box('para note', `By the rules a Dig starts at Health ${R.start.heart}, Extra Rolls ${R.start.reroll}, Grit ${R.start.grit}. Change them here only to try things out.`), box('para bigicons', [stat('heart', 'Health'), ' \u00a0 ', stat('reroll', 'Extra Rolls'), ' \u00a0 ', stat('grit', 'Grit')]),
-        box('para note', ['Seed (a number; leave empty for a random Dig; the same seed gives the same Mine and dice): ', field(t, p.seed === undefined ? '' : String(p.seed), (t, w) => { p.seed = w.trim() === '' ? undefined : Number(w) >>> 0; }, { look: 'seed', digits: true, key: 'seed' })])], { look: 'testing', key: 'testing' })]),
+      t.fold('Where your tracks start', [box('para note', `A Dig starts at Health ${R.start.heart}, Extra Rolls ${R.start.reroll}, Grit ${R.start.grit}. Change them here for your practice Dig.`), box('para bigicons', [stat('heart', 'Health'), ' \u00a0 ', stat('reroll', 'Extra Rolls'), ' \u00a0 ', stat('grit', 'Grit')]),
+        box('para note', ['Seed: a number you choose. The same number gives the same Mine and dice. Leave it empty for a random Dig: ', field(t, p.seed === undefined ? '' : String(p.seed), (t, w) => { p.seed = w.trim() === '' ? undefined : Number(w) >>> 0; }, { look: 'seed', digits: true, key: 'seed' })])], { look: 'testing', key: 'testing' })]),
       box('foot', [btn('btn go', `Start the Dig${p.kit.length ? ` with ${plural(p.kit.length, 'kit card')}` : ''}`, set(t => startPlay(t))), box('note', `${p.kit.length} of ${p.kitSize} chosen`)])]);
   }
-  // the first drawing of the front: where you were. A Playtest you left comes back (a reload puts you straight back in it; a fresh visit shows Continue)
+  // the first drawing of the front: where you were. A practice Dig you left comes back (a reload puts you straight back in it; a fresh visit shows Continue)
   function arrive(t) {
     const old = t.saved ? null : t.keep('ddb.solo.save.v1', null), way = typeof performance !== 'undefined' && performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; let back = null;
     if (old && old.v === 2 && !old.match && !old.run && old.st) try { back = Object.assign(newPlay(), { st: Dig.load(A.ALL, old.st), kit: old.kit || [], kitSize: old.kitSize, start: old.start, at: old.panel === 'setup' ? 'setup' : 'dig' }); } catch (e) { back = null; }
@@ -716,7 +716,7 @@ const DigDigBoomTable = (() => {
     // a tap skips what still moves, a pack that is torn open too; not with two at one iPad, where the other one may be watching it. The sums after a Dig and the Leaderboard have their own way to skip (waits)
     rush: { when: t => here(t).length < 2, also: '.flypack, .tpack, .tpack *, .tear *, .pcard.deal, .flipcard, .tcard.arrive, .pop, .landing, .sweepcard' },
     // one table, everything in its own spot (Patrick, 2026-12-27): left to right the Booster Packs, your Starter Kit, your Mine, the Leaderboard; the next round sweeps all the way back left.
-    // The main menu and the end are the table from above; on the main menu New game is to the right, More to the left, Playtest beyond it
+    // The main menu and the end are the table from above; on the main menu New game is to the right, More to the left, Practice beyond it
     camera: { places: { pack: { x: 0, y: 0, name: 'Booster Packs' }, kit: { x: 1, y: 0, name: 'Starter Kit' }, dig: { x: 2, y: 0, name: 'Mine' }, board: { x: 3, y: 0, name: 'Leaderboard' }, done: { x: 0, y: -1 }, menu: { x: 0, y: -2 }, mode: { x: 1, y: -2 }, duelnames: { x: 2, y: -2 }, setup: { x: -2, y: -2 } }, above: true,
       moves: { 'board>done': 'rise', 'dig>done': 'rise', 'pack>done': 'rise', 'kit>done': 'rise', 'done>pack': 'land', 'done>kit': 'land', 'done>dig': 'land', 'done>board': 'land', 'setup>dig': 'zoom', 'dig>setup': 'zoom', 'dig>menu': 'zoom', 'menu>dig': 'zoom', 'more>done': 'zoom', 'done>more': 'zoom' },
       surface: () => 'radial-gradient(130% 75% at 50% -10%, #74401e 0%, #3a2211 36%, #1b120c 80%)', at: t => (t.front ? { 'view:0': t.v.at === 'cards' ? null : placeOf(seat(t, 0)) } : t.view.old ? Object.fromEntries(here(t).map(i => ['view:' + i, placeOf(seat(t, i))])) : null) },
@@ -737,7 +737,7 @@ const DigDigBoomTable = (() => {
     tips: false, autoMoves: false, split: false,
     settings: ctx => [{ use: 'again', note: 'And Teach me how to play is ticked for the next game', run: () => { const s = ctx.store || TL.store('dig-dig-boom'); s.setJSON(NS + 'tips.seen', {}); s.setJSON(NS + 'teach', 1); s.del(NS + 'played'); } }],
     resets: [
-      { id: 'game', note: 'And a Playtest you left', keys: [NS + 'solo.save.v1', NS + 'duel.save.v1'] }, { id: 'best', label: 'Your best game', note: 'And your best Playtest', keys: [NS + 'solo.best', NS + 'bestgame.v1'] },
+      { id: 'game', note: 'And a practice Dig you left', keys: [NS + 'solo.save.v1', NS + 'duel.save.v1'] }, { id: 'best', label: 'Your best game', note: 'And your best practice Dig', keys: [NS + 'solo.best', NS + 'bestgame.v1'] },
       { id: 'tips', keys: [NS + 'tips.seen', NS + 'teach', NS + 'played'] }, { id: 'choices', label: 'Player names', note: 'For the two-player game', keys: [NS + 'duel.names'] }],
   };
 })();

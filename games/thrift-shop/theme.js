@@ -8,17 +8,16 @@ const ThriftShopTheme = String.raw`
 .t-page p, .t-page h3 { margin: 0; }
 .t-root { --ink: #0f2a2b; --wine: #1c5558; --wine-d: #0f3a3c; --gold: #f2b63a; --gold-d: #a9741a; --paper: #f3e6c4; --paper-d: #d8c595; --steel: #2a2e38; --text: #f6ecd8; --dim: #c9b79a; --green: #5fb36b; --red: #e0585a; --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
 .t-screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
-.btn { font-weight: 800; background: linear-gradient(#ffffff22, #ffffff08), #1f6d70; border: 2px solid #ffffff3a; box-shadow: 0 5px 0 #0008; gap: 8px; }
-.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #0008; }
-.btn.gold { background: linear-gradient(#ffe6a0, #f2b63a 55%, #d19320); color: var(--ink); border: 0; box-shadow: 0 6px 0 #7a5410, 0 12px 22px #0008; }
-.btn.gold:active { transform: translateY(5px); box-shadow: 0 1px 0 #7a5410; }
+.btn { background: linear-gradient(#ffffff22, #ffffff08), #1f6d70; border: 2px solid #ffffff3a; gap: 8px; }
+.btn:active { transform: translateY(3px); }
+.btn.gold { background: linear-gradient(#ffe6a0, #f2b63a 55%, #d19320); color: var(--ink); border: 0; box-shadow: 0 12px 22px #0008; }
+.btn.gold:active { transform: translateY(5px); }
 .btn.alt { background: #ffffff14; }
 
 .btn[disabled] { opacity: .4; pointer-events: none; }
-.chip { font-weight: 700; background: #ffffff14; border: 2px solid #ffffff30; gap: 6px; }
+.chip { background: #ffffff14; border: 2px solid #ffffff30; gap: 6px; }
 .chip.on { background: linear-gradient(#ffe6a0, #f2b63a); color: var(--ink); border-color: #fff3; }
 .choices { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
-.libback { background: #12302fe6; border-color: var(--gold-d); }
 
 .scroll { flex: 1; min-height: 0; width: min(760px, 100%); overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; touch-action: pan-y; }
 .top { width: min(760px, 100%); display: flex; align-items: center; gap: 10px; min-height: 48px; }
@@ -168,7 +167,6 @@ const ThriftShopTheme = String.raw`
 .gart svg { width: 100%; height: auto; display: block; border-radius: 8px; max-height: 170px; }
 .rules { width: min(1000px, 100%); }
 .rrow { background: #ffffff10; border-radius: 10px; padding: 8px 10px; font-size: 14px; line-height: 1.3; }
-.rrow .code { display: block; font-size: 11px; color: #9fe3c8; user-select: text; -webkit-user-select: text; word-break: break-all; }
 .rrow .small { color: var(--gold); }
 .shopfront { padding: 0 0 0; gap: 0; justify-content: flex-start; background: radial-gradient(ellipse 80% 50% at 50% 38%, #3aa6a0 0%, #17595a 55%, #0f2a2b 100%); overflow: hidden; }
 .shopfront .t-link.libback { z-index: 8; }
@@ -192,11 +190,10 @@ const ThriftShopTheme = String.raw`
 .bubble { position: absolute; right: -34px; top: 6%; background: #fff6dc; color: var(--ink); font-weight: 900; font-size: 13px; padding: 4px 10px; border-radius: 12px; border: 2px solid var(--ink); transform: rotate(8deg); white-space: nowrap; }
 @keyframes bob { 50% { transform: translateY(-6px) rotate(-1deg); } }
 .tags { display: flex; gap: 12px; align-items: flex-end; justify-content: center; flex-wrap: wrap; padding: 10px 14px 6px; width: min(760px, 100%); flex: none; position: relative; z-index: 6; } .tags.four { width: min(1000px, 100%); }          /* (with Continue in it, still one row on a sideways iPad) */
-.tag { position: relative; background: linear-gradient(#fff6dc, #ecdcae); color: var(--ink); border: 3px solid #7a5410; font-weight: 900; box-shadow: 0 6px 0 #0008; flex-direction: column; }
+.tag { position: relative; background: linear-gradient(#fff6dc, #ecdcae); color: var(--ink); border: 3px solid #7a5410; flex-direction: column; }
 .t-row.asks { display: flex; gap: 12px; }
-.tag b, .tag .w { font-family: var(--serif); }
-.tag small { font-weight: 800; color: #7a5410; letter-spacing: .5px; }
-.tag:active { transform: translateY(4px); box-shadow: 0 2px 0 #0008; }
+.tag small { color: inherit; opacity: .8; }
+.tag:active { transform: translateY(4px); }
 .tag.go { background: linear-gradient(#ffe6a0, #f2b63a 60%, #d19320); border-color: #8a5f12; animation: wiggle 3.2s ease-in-out infinite; }
 @keyframes wiggle { 0%, 88%, 100% { transform: rotate(0); } 92% { transform: rotate(-2.5deg); } 96% { transform: rotate(2.5deg); } }
 .counter { width: 100%; flex: none; background: linear-gradient(#5c3a1e, #3a2412); border-top: 6px solid #2a180c; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); position: relative; }
@@ -300,8 +297,8 @@ const ThriftShopTheme = String.raw`
 .top .count { flex: none; color: var(--gold); font-weight: 800; } .top .count.bad { color: #ff8a8a; } 
 .im .v, .ln.me .n { font-weight: 900; } .row2 em { font-style: normal; } .flip .small { font-size: 11.67px; }
 .log { border-radius: 12px; border: 2px solid #ffffff30; background: #00000050; color: var(--text); padding: 10px 12px; }
-:is(.sheet, .t-menu) .btn.armed { background: linear-gradient(#ffe6a0, #f2b63a 55%, #d19320); color: var(--ink); border: 0; box-shadow: 0 6px 0 #7a5410, 0 12px 22px #0008; }
-.rrow .small { font-size: 11.67px; } .rrow .code { font-family: monospace; }
+:is(.sheet, .t-menu) .btn.armed { background: linear-gradient(#ffe6a0, #f2b63a 55%, #d19320); color: var(--ink); border: 0; box-shadow: 0 12px 22px #0008; }
+.rrow .small { font-size: 11.67px; }
 .howto h3:first-child { font-size: 28px; }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 @media (min-width: 700px) { .t-shade { align-items: center; } .t-sheet { border-radius: 24px; } }

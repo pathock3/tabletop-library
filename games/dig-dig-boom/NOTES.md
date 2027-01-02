@@ -24,7 +24,7 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
   as a bank would. It applies to you and the computer opponents alike (tests: seeds 16 and 66, and a lone Boomerang built on purpose).
 
 - **A Dig ends at 30 Monsters** (`rules.mostMonsters`; Patrick, January 1, 2027: "we can cap monsters at like 30 total monsters, including the ones that were in your deck. Just in case anything potentially is going on infinitely, and then if it ever hits 30,
-  that's alerting us. Whoa, there's something busted here that we need to fix."). In any round, it keeps its number, as a bank would. A note then says who got there, with which cards, for you and for the computer players (`busted` in `table.js`; once the Leaderboard has played its replay).
+  that's alerting us. Whoa, there's something busted here that we need to fix."). In any round, it keeps its number, as a bank would. A note then says who got there, with which cards, for you and for the computer players, and asks to tell the designer with Report a problem (`busted` in `table.js`; once the Leaderboard has played its replay).
   It replaces the 40 Gauntlet Monsters of the day before. It is an alarm, not a balance: a build that gets there is to be rebalanced.
 
 ## Its table
@@ -32,7 +32,7 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
 `table.js` lays Patrick's original screens out from the engine's parts (`engine/scene.js`), since December 26, 2026; `theme.js` holds their sizes and colours, `art.js` the drawings and `show.js` what the Leaderboard has to tell. Nothing in this game draws a page of its own. (The few hours it spent on another layout of the engine's table are in `docs/archive/first-v2-screens-2026-12.md`.)
 
 - As in the original: the main menu with the drill digging under the title, New game (the computer opponents or two players), Teach me how to
-  play, How to play, Settings, The cards, Best game (once there is one) and Playtest as buttons on the main menu, the tally after a bank (Treasure, Monsters, the Escape Bonus die, the
+  play, How to play, Settings, The cards, Best game (once there is one) and Practice (called Playtest until January 2, 2027, which speaks to the designer and not to a player) as buttons on the main menu, the tally after a bank (Treasure, Monsters, the Escape Bonus die, the
   thermometer), the pack torn open, the cards to keep and the Starter Kit (tap or drag onto a place), the table, the little Leaderboard at
   the top and the big one, the Leaderboard played back after each round, the final round's note, the end with a tab for each round, the original's
   tips and notes, and the two-player game (one seat on each side of the iPad, the Leaderboard and ☰ in the middle, one Escape Bonus die).
@@ -45,8 +45,8 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
 - Undo (in the ☰ menu, one step of your Dig) is the engine's. With two players the
   menu has an Undo for each (`undoRow: false`: the engine adds none).
 - Two players: each digs once they have read the final round's note (as in the original).
-- Playtest stays on the front screen, played there as in the original: it is not a game the engine keeps.
-- Kept on this device under the game's own keys (`tl2-dig-dig-boom-look-…`): your best game, your Playtest bests, the two players' names, the
+- Practice stays on the front screen, played there as in the original: it is not a game the engine keeps.
+- Kept on this device under the game's own keys (`tl2-dig-dig-boom-look-…`): your best game, your practice bests, the two players' names, the
   tips you have seen and Teach me how to play. The first time, the original's are copied over (the original's keys are only read).
 
 What differs from the screen before it (December 21 to 26):
@@ -55,7 +55,7 @@ What differs from the screen before it (December 21 to 26):
 - The first tip about packs points at the pack. A card that slides in the seat across the table comes from the right side.
 - Online, each player's own device shows one seat with ☰ and the Leaderboard.
 - After a note over the Leaderboard's replay is closed, the replay waits its full beat before it goes on.
-- A Playtest you left is still there after a look at New game.
+- A practice Dig you left is still there after a look at New game.
 - The cards: the cards fill the width (three across on an upright iPad, two on an iPhone), with no empty strip on the right (Claude's overnight review, December 31, 2026).
 
 **An iPhone held upright** (Claude's overnight review, December 31, 2026): the end of `theme.js` (`max-width: 520px`) lays the Drill's three tracks
@@ -76,16 +76,16 @@ On an iPhone the tally after a bank stands the sum on one line over the pack and
 
 - Two players: while the Escape Bonus die rolled after round 3, both Digs read "In the lead! Everyone else is out" (the round had already gone up to 4). A Dig's result is now read from that Dig (Claude's overnight review, December 31, 2026).
 
-## December 22: the table camera, Playtest kept, two players on a sideways iPad
+## December 22: the table camera, Practice kept, two players on a sideways iPad
 
 - One table, each thing always in its own spot (Patrick, December 27, 2026): from left to right the Booster Packs (the tally, the pack, the
   cards to keep), your Starter Kit, your Mine, the Leaderboard. Within a round every step is a slide to the right; the next round is one
   sweep all the way back left, past the Mine and the Starter Kit as you left them. The main menu and the end are the table from above:
   Start and Continue come down to where you are, Main menu and the last Leaderboard go up until all four are in view (a spot you
-  haven't been to yet shows its name). On the main menu, New game is to the right, Playtest to the left. In the
+  haven't been to yet shows its name). On the main menu, New game is to the right, Practice to the left. In the
   two-player game each seat has its own camera, on the same path.
-- A Playtest Dig is kept through a reload, as in the original: a reload puts you straight back in it, a fresh visit shows Continue. Starting a
-  Playtest replaces a game in progress, as its button says, and a new game replaces a Playtest you left.
+- A practice Dig is kept through a reload, as in the original: a reload puts you straight back in it, a fresh visit shows Continue. Starting a
+  practice Dig replaces a game in progress, as its button says, and a new game replaces a practice Dig you left.
 - Two players on a sideways iPad: the seats sit side by side, each turned to face its own short end, with the Leaderboard and ☰ in a
   strip between them (the original asked you to turn the iPad upright). Upright it is the original's layout.
 
@@ -230,7 +230,7 @@ Its world: dirt, rock and tools. A Monster comes up lower the more damage it doe
 
 ## Achievements (January 1, 2027)
 
-One gold, **The Crown is yours**: win a game against the AI opponents, of whom one is always on Master. When the best game kept on the device was won, it is given on the main menu. Suggested by Claude; he said "Yes, go ahead and build the rest now." Midnight and the extra one are Claude's ideas too; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there." The two-player game and Playtest count for none of them.
+One gold, **The Crown is yours**: win a game against the AI opponents, of whom one is always on Master. When the best game kept on the device was won, it is given on the main menu. Suggested by Claude; he said "Yes, go ahead and build the rest now." Midnight and the extra one are Claude's ideas too; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there." The two-player game and Practice count for none of them.
 
 | | What | How often in one game, for the computer on Master and on Skilled (104 and 93 games, after the Grit cards were rebalanced on January 1, 2027) |
 |---|---|---|

@@ -418,7 +418,7 @@ test('the Pokédex: a card\'s back is the place it has in the game now, wherever
   try {
     tap(p, button(p, /^Pokédex$/)); tap(p, $('.dexbox')); tap(p, [...p.d.querySelectorAll('.dxc')].find(e => /Vaporeon/.test(e.textContent)));
     assert.equal($('.dxplace').textContent, '📍 ' + now); assert.ok($('.dxv2 .dxsays .dxinfo')); assert.ok($('.dxturn .t-side.back').textContent.includes(now)); for (const k of ['width', 'height']) assert.equal($('.dxone').style[k], $('.dexbox').style[k], 'as big as the list');
-    const open = () => tap(p, [...p.d.querySelectorAll('.dxc')].find(e => /Vaporeon/.test(e.textContent))); tap(p, button(p, /^‹ All/)); assert.ok(!$('.dxone') && $('.dexbox')); open(); tap(p, [...p.d.querySelectorAll('.t-shade .sheet')].pop()); await later(900); assert.ok(!$('.dxone') && !$('.dexbox'), 'a touch beside it leaves the Pokédex'); assert.deepEqual(p.errors, []);
+    const open = () => tap(p, [...p.d.querySelectorAll('.dxc')].find(e => /Vaporeon/.test(e.textContent))); tap(p, button(p, /^All/)); assert.ok(!$('.dxone') && $('.dexbox')); open(); tap(p, [...p.d.querySelectorAll('.t-shade .sheet')].pop()); await later(900); assert.ok(!$('.dxone') && !$('.dexbox'), 'a touch beside it leaves the Pokédex'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 
@@ -594,10 +594,18 @@ test('a round in steps: healing first and only when there is any, your attacks, 
   const src = read('games/pokemon-roll/rules.js'), told = [...src.matchAll(/\babil\(b, (?:[^(),']|\([^()]*\))+, '(\w+)'/g)].map(m => m[1]); assert.ok(told.length > 35, told.length); for (const k of new Set([...told, ...kinds])) assert.ok(S.SAYS[k], k + ' has words'); for (const k in S.SAYS) assert.ok(src.includes(`'${k}'`), k + ' is told of');
 });
 test('a round in steps, on the real page: a tap plays your attacks, a tap in the middle makes it faster and a second one goes on to theirs, a finished step waits for a tap', { skip, timeout: 60000 }, async () => {
-  const p = await onPage(16), head = () => ((p.$('.status') || p.$('.rail') || {}).textContent || '') + p.d.querySelector('.rail').textContent, go = '.rail.rgo', nothing = () => tap(p, p.$('.board')); try {
-    assert.ok(await until(() => p.$(go))); tap(p, p.$(go)); assert.ok(await until(() => /attacks|Healing/.test(head())), head()); const seen = [];
-    for (let k = 0; k < 6 && /attacks|Healing/.test(head()); k++) { const h = /Your attacks|Their attacks|Healing|Before the attacks/.exec(head())[0]; seen.push(h); if (k % 2) { assert.ok(await until(() => /Tap to go on/.test(head()), 6000), 'it waits'); await later(1500); assert.ok(head().includes(h), 'and stays'); } else assert.ok(!/Tap to go on/.test(head()), 'it plays'); nothing(); assert.ok(head().includes(h), 'faster, and nothing left out'); nothing(); await later(30); }
-    assert.ok(seen.includes('Your attacks') || seen.includes('Their attacks'), seen.join()); assert.deepEqual(seen, [...new Set(seen)]); assert.ok(!p.$('.nett') && !p.$('.told'), 'and the table is clear again'); assert.deepEqual(p.errors, []);
+  // (what is on the table is looked at all the time, never after a set pause: the page may be slow, as when everything is tested at once)
+  const both = his(7), b = both.g.battle; b.dice[0][0] = 6; b.units.find(u => u.side === 1).hp = 9;          // (a round in which both of them strike, and both are left)
+  const p = await onPage(0, both), rail = () => ((p.d.querySelector('.rail') || {}).textContent || ''), go = '.rail.rgo', waits = () => /Tap to go on/.test(rail()), on = () => (/Your attacks|Their attacks|Healing|Before the attacks|The end of the round/.exec(rail()) || [''])[0];
+  const touch = () => { const e = p.$('.board'); e.dispatchEvent(Object.assign(new p.w.MouseEvent('pointerdown', { bubbles: true }), { pointerId: 1 })); tap(p, e); }, seen = []; try {
+    assert.ok(await until(() => p.$(go), 15000)); tap(p, p.$(go)); assert.ok(await until(on, 15000), rail());
+    for (let h = on(); h && seen.length < 6; h = on()) {
+      assert.ok(!seen.includes(h), 'each step once: ' + seen.concat(h)); seen.push(h);
+      if (seen.length % 2 === 0) { assert.ok(await until(waits, 15000), 'it waits'); await later(1500); assert.equal(on(), h, 'and stays'); }
+      else if (!waits()) { touch(); assert.equal(on(), h, 'faster, and nothing left out'); }          // (a page so slow that the step has been played already waits for the one touch)
+      touch(); assert.ok(await until(() => on() !== h, 15000), 'on to the next: ' + h);
+    }
+    assert.deepEqual(seen, ['Your attacks', 'Their attacks']); assert.ok(!p.$('.nett') && !p.$('.told'), 'and the table is clear again'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 

@@ -302,15 +302,15 @@ const TornTreasureTable = (() => {
   }
   function print(t) {
     const list = tokensOf(t.view), gem = gemValue(t.view);
-    return [`The board has ${list.reduce((n, x) => n + x.count, 0)} spaces, one tile on each. There are no pieces and no movement: you can peek at any tile.`,
+    return [`The board has ${list.reduce((n, x) => n + x.count, 0)} spaces, one tile on each. You can peek at any of them.`,
       'Your first tap is a private peek (the board shows you the number — hold the device toward yourself); your second tap is a public flip. Tiles that do not match flip back at the end of your turn.',
       'After a peek you must flip another tile: you cannot dig a map once you have peeked.',
       `Matches are pairs${gem ? ' (a gem map is torn in three pieces, so it takes three)' : ''}. Only the tile you peeked can be matched, against the one you flipped. A match puts a map back together: it flies to your maps by itself and your turn ends.`,
       `A map is worth nothing until it is dug. Digging takes one map of your choice, worth the number on it${gem ? ` (a gem map is ${gem})` : ''}. Maps you never dig are worth nothing.`,
-      'Digging is your whole turn, so it ends the moment the points are counted — there is no End turn tap afterwards.',
-      'Who goes first is decided at random, without a screen for it; a card names them. In Pass & Play the card comes again only when a peeked tile is still showing at the end of a turn.',
-      gem ? 'After you peek a gem piece and flip a gem piece, tapping a third tile is your consent to reveal your peeked piece too.' : null,
-      'An opponent\'s turn is shown one move at a time: a peek (the tile lifts, the number stays hidden), then the flip, right away. Its turn stays on the board until you tap a tile — that tap starts your turn, so there is no Continue. When it finds or digs a map, the line above the board says so.',
+      'Digging is your whole turn, so your turn ends as soon as the points are counted.',
+      'Who goes first is drawn at random.',
+      gem ? 'After you peek a gem piece and flip a gem piece, tapping a third tile shows everyone your peeked piece too.' : null,
+      'An opponent\'s turn is shown one move at a time: a peek (the tile lifts, the number stays hidden), then the flip. It stays on the board until you tap a tile, which starts your turn. When it finds or digs a map, the line above the board says so.',
       'Your found maps live in the scoreboard at the top, under your score — that is also where you tap one to dig it.',
       'Pass & Play: when it is your turn, the tiles the other players flipped publicly since your last turn show face up with a ring in their colour (never the tile they only peeked at).',
       'Rules reminders: the first time a match or a gem comes up, a short note says how it works. In Pass & Play they come once per game and can be switched off on the setup screen; in the Campaign each shows once on a device.',
@@ -338,8 +338,8 @@ const TornTreasureTable = (() => {
       t.stack([t.button('**Campaign**', Object.assign({ look: 'mode primary t-camp', kids: t.row(L.map(l => t.box(null, l.state === 'beaten' ? 'pip on' : 'pip')), { look: 'pips', label: `${beaten} of ${LV.length} opponents beaten` }) }, at('campaign'))), t.button('**Pass & Play**', Object.assign({ look: 'mode' }, at('pass'))),
         [t.button('How to play', { look: 'ghost', open: 'help' }), t.button('Settings', { look: 'ghost', do: 'settings' })], t.achievements('ghost')])], 'hero-menu')], 'sheet hero'), t.credits()], 'page home');
     const resume = () => { const s = kept.state, camp = campaign(s), other = camp !== (t.v.mode === 'campaign') ? (camp ? 'Campaign ' : 'Pass & Play ') : '', names = kept.players.map((p, i) => p.name || 'Player ' + (i + 1));
-      return [back(t), t.text(t.v.mode === 'campaign' ? 'Campaign' : 'Pass & Play', 'h1'), t.text(`You have a ${other}game in progress.`, 'sub'), t.button('Continue this game', { note: camp ? `${Cap(lvName(s.campaign))} · you ${s.players[0].points}, ${lvName(s.campaign)} ${s.players[1].points}` : `${s.players.map((p, i) => `${names[i]} ${p.points}`).join(' · ')} · ${s.cells.length} tiles`, look: 'mode resume', do: 'continue' }),
-        t.button('Start a new game', { note: 'It replaces the game in progress.', look: 'mode', set: { page: t.v.mode } })]; };
+      return [back(t), t.text(t.v.mode === 'campaign' ? 'Campaign' : 'Pass & Play', 'h1'), t.text(`You have a ${other}game in progress.`, 'sub'), t.stack([t.button('Continue this game', { note: camp ? `${Cap(lvName(s.campaign))} · you ${s.players[0].points}, ${lvName(s.campaign)} ${s.players[1].points}` : `${s.players.map((p, i) => `${names[i]} ${p.points}`).join(' · ')} · ${s.cells.length} tiles`, look: 'mode resume', do: 'continue' }),
+        t.button('Start a new game', { note: 'It replaces the game in progress.', look: 'mode', set: { page: t.v.mode } })])]; };
     const opponents = () => { const next = L.findIndex(l => l.state === 'open'); return [back(t), t.row(t.text('Campaign', 'h1'), 'camp-head'), t.col(LV.map((l, i) => { const s = L[i].state, open = s !== 'locked', ch = charOf(i), tops = t.front.campaign ? t.front.campaign.tops('level:' + l.id) : [];
       return t.button('', { look: ['lvl', open ? '' : 'locked', s === 'beaten' ? 'done' : '', i === next ? 'next' : ''].filter(Boolean).join(' '), key: 'level-' + i, go: open ? { players: against(i), level: l.id } : undefined, kids: [t.art('mini', i), t.col([t.text(Cap(lvName(i)), 'lv-name'), t.text(TL.rivals.name(l.level) + (ch ? ' · ' + ch.what : ''), 'lv-rank'), tops.length ? t.row(tops.map((x, n) => t.text(`**${n + 1}.** ${signed(x.diff)} *(${x.me}–${x.them})*`, 'lv-top')), 'lv-tops') : null], 'lv-text'), t.box(s === 'beaten' ? t.text('✓ Beaten', 'pill ok') : open ? null : t.text('🔒', { look: 'lockmsg', label: 'Locked' }), 'state')] }); }), 'levels')]; };
     const passing = () => { const p = pass(t), kept = t => t.save('passplay', p), to = (name, v) => ({ run: t => { p[name] = v; kept(t); } }), size = boardOf(p), big = LV[levelAt(size.level)];

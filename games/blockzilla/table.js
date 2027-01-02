@@ -85,7 +85,7 @@ const BlockzillaTable = (() => {
     // a tap on a monster gives it the next colour that nobody in the game has
     const recolour = i => { const L = c.colours.slice(), taken = L.slice(0, c.n); let x = L[i]; do { x = (x + 1) % D.colours.length; } while (taken.includes(x)); const other = L.indexOf(x); if (other >= 0) L[other] = L[i]; L[i] = x; put({ colours: L }); };
     const wins = w => (w === 1 ? 'One game' : c.n === 2 ? `Best of ${2 * w - 1}` : `First to ${w}`), cells = E.pieces(c, c.n), faces = E.faces(cast(c));
-    const kinds = LEVELS().slice(t.who === 'here' ? 0 : 1), called = k => kinds.find(x => x[0] === k)[1], open = t.v.seat === undefined ? t.who === 'here' ? 2 : 1 : t.v.seat;          // (one opponent's answers are open at a time: with all of them there were eighteen buttons)
+    const kinds = LEVELS().slice(t.who === 'here' ? 0 : 1), called = k => kinds.find(x => x[0] === k)[1], open = t.v.seat || 0;          // (one opponent's answers are open at a time, and none at first: with them the page was too long to hold still when you switch to People)
     const row = (s, i) => t.col([t.row([
       t.button('', { look: 'colour', sign: true, run: () => recolour(i), label: 'Another colour', kids: mon(t, { faces, colours: c.colours }, i), key: 'colour-' + i }),
       t.field(s.name, (_, x) => seatSet(i, { name: x.slice(0, 12) }), { max: 12, plain: true, hint: nameOf(Object.assign({}, c, { seats: c.seats.map(z => Object.assign({}, z, { name: '' })) }), i), label: 'Name of player ' + (i + 1), key: 'name-' + i }),

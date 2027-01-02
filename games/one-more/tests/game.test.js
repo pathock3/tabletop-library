@@ -66,7 +66,7 @@ test('computer players: The Dragon plays the best there is in the race for two',
 // Patrick, January 1, 2027: "If you have 20 gems, you instantly win the game. It should not give you the option to bank or keep going."
 test('the race is won the moment saved gems and the gems dug this turn reach the target: nothing to choose, for a person or a computer, and every gem counts', () => {
   const W = GAME_DATA.rules.race.target, items = (s, z) => TL.zones.items(s, z); let ends = 0, big = 0;
-  for (let seed = 1; seed <= 60; seed++) for (const options of [{}, { headStart: true }]) {          // (somebody who never banks until there is no other way)
+  for (let seed = 1; seed <= 60; seed++) for (const options of [{ evenStart: true }, {}]) {          // (somebody who never banks until there is no other way)
     let s = TL.newGame(G, { seats: 2, seed, options });
     for (let i = 0; !s.over; i++) {
       assert.ok(i < 5000); const v = G.viewFor(s, s.turn), sum = v.scores[s.turn] + v.counts.atRisk, mv = TL.legalMoves(G, s, s.turn);
@@ -150,13 +150,13 @@ test('a main menu of its own, and the computer at its own pace', () => {
   assert.ok(s.phase === 'boomed' ? w === GAME_DATA.pace.boomAutoMs : w >= GAME_DATA.pace.botDraw, 'then its draws and its bank, at its own pace');
 });
 
-test('the 1-gem start: only the second of two, only when the setting is on; it makes the race nearly even', () => {
+test('the 1-gem start: only the second of two; it makes the race nearly even', () => {
   for (let seed = 1; seed <= 20; seed++) for (const seats of [2, 3]) {
-    const off = TL.newGame(G, { seats, seed }), on = TL.newGame(G, { seats, seed, options: { headStart: true } }), n = s => s.order.map(x => TL.zones.items(s, 'saved@' + x).length);
+    const off = TL.newGame(G, { seats, seed, options: { evenStart: true } }), on = TL.newGame(G, { seats, seed }), n = s => s.order.map(x => TL.zones.items(s, 'saved@' + x).length);
     assert.deepEqual(n(off), Array(seats).fill(0)); assert.deepEqual(n(on), seats === 2 ? [0, 1] : [0, 0, 0]); assert.deepEqual(on.order, off.order); assert.equal(G.check(on), null);
   }
   const first = options => { const s = TL.newGame(G, { seats: 2, seed: 1, options }); return Math.round(100 * Bots.chances(G.viewFor(s, s.turn)).dig); };
-  assert.equal(first({}), 54, 'with the best play on both sides'); assert.equal(first({ headStart: true }), 51);
+  assert.equal(first({ evenStart: true }), 54, 'with the best play on both sides'); assert.equal(first({}), 51);
 });
 
 // Patrick, January 2, 2027: "if it's like a no-brainer for them to flip it, it should go pretty quickly. If the chances of them banking are starting to go up, then they can slow down"

@@ -60,12 +60,12 @@ const GAME_DATA = {
     ],
     ship: [
       'Each wizard secretly writes down two different numbers from 1 to 20. Those are your targets. A d20 roll decides who goes first; after that, whoever lost the last game goes first.',
-      'On your turn use radar or attack. Radar: roll two d20s, pick one, then choose narrow (±1) or wide (±3). If one or more of your opponent’s targets is in that range they must say so (they do not say which). Attack: say any number from 1 to 20 — if it is one of their targets, it is destroyed.',
+      'On your turn use radar or attack. Radar: roll two d20s, pick one, then choose narrow (±1) or wide (±3). If one or more of your opponent’s targets is in that range they must say so (they do not say which). Attack: say any number from 1 to 20 — if it is one of their targets, it is destroyed. Radar only finds targets that are still standing.',
       'Destroy both of their targets to win. A match is best of three games.',
     ],
     lie: [
       'Roll a d10 in secret and say you rolled any number from 1 to 10 — tell the truth or lie. The other player may accuse you of lying.',
-      'No accusation: you score the number you said. If you had really lied you may reveal your die for 1 extra point. Accused and caught: you score nothing and they score the size of the lie (the number you said minus what you rolled). Accused wrongly: you score your number and take another turn.',
+      'No accusation: you score the number you said. If you had really lied you may reveal your die for 1 extra point. Accused and caught: you score nothing and they score the size of the lie (the difference between what you said and what you rolled, whichever way it goes). Accused wrongly: you score your number and take another turn.',
       'The first player to 50 points wins. Whoever goes second starts on 4 points, because going first helps. A d10 roll decides who goes first.',
     ],
     tp: [
@@ -73,20 +73,12 @@ const GAME_DATA = {
       'On your turn roll both dice. If the total hits one of their targets you may stop and hit it. Or you may keep one die and roll the other again (or roll both again). Then check for a hit, and it is the next player’s turn. When either player has only one target left, you may re-roll up to two times a turn.',
     ],
     survivor: [
-      'Three contestants are on a journey, and each one decides alone. Playing is optional: win an advantage, or risk your vote.',
-      'Roll five dice. Each has two flames, two skulls and two blanks. Every flame you roll is +1 flame point. Flames and blanks can be rolled again for more. Skulls stay.',
+      'Three contestants are on a journey, and each one decides alone. Playing is optional: win an advantage, or risk your vote. You play one after another. There is no winner: each keeps what they earned.',
+      'Roll five dice. Each has two flames, two skulls and two blanks. Every flame you roll is a point, and the points add up. Go on, and every die that is not a skull is rolled again. Skulls stay.',
       'Stop at any time to take the advantage your flames are worth. If all five dice become skulls, you win nothing and lose your vote.',
-      '4 flames: Safety Without Power (1 Tribal). 6: an Idol (1 Tribal). 7: an Idol (2 Tribals). 8: an Idol until the merge. 9: until Final 9. 10: until Final 7. 11: until Final 5.',
+      '4 flames: Safety Without Power (1 Tribal). 6: an Idol (1 Tribal). 7: an Idol (2 Tribals). 8: an Idol until the merge. 9: until Final 9. 10: until Final 7. 11 or more: until Final 5. Anything in between earns the lower one. Fewer than 4 earn nothing, and you keep your vote.',
     ],
   },
-  judgments: [
-    'Where’s the Lie? — a lie’s size is the difference between what you said and what you rolled, whichever way it goes.',
-    'Wizard Darts — when the rounds are over and the score is level, extra rounds are played; the player with the advantage throws second when the score is tied.',
-    'Wizard Battleship — radar only reports targets that are still standing. Attack and radar are one action per turn.',
-    'Target Practice — after a re-roll the total is checked automatically; you may stop on a hit before re-rolling.',
-    'Survivor Dice Game — rolling again rolls every die that is not a skull. An amount between two rewards earns the lower one; fewer than 4 flames earn nothing, and you keep your vote. More than 11 earn the same as 11.',
-    'Survivor Dice Game — the contestants play one after another. There is no winner: each keeps what they earned.',
-  ],
   tips: {
     darts: 'Pick a difficulty on the wall, then throw the die. You need that number or higher, and you score the number you picked.',
     ship: 'Hide two numbers, then take turns: radar tells you if a target is near a number, attack tries to destroy one.',

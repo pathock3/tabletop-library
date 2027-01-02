@@ -7,7 +7,7 @@ const ShadowAcademyTheme = String.raw`
   background: radial-gradient(ellipse 90% 45% at 50% 34%, #5b2c93 0%, #2a1452 48%, #0d0720 100%); }
 .t-title, .t-head { font-family: var(--serif); font-weight: 900; }
 .t-screen { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
-.t-button { font-weight: 800; background: #3b2170; border: 2px solid #8a63d6; flex-direction: column; }
+.t-button { background: #3b2170; border: 2px solid #8a63d6; flex-direction: column; }
 .t-button small { font-size: 14px; font-weight: 700; opacity: .85; } .t-button:active { transform: translateY(2px); }
 .t-button.go { background: linear-gradient(#ffe193, #f6b93c); color: var(--ink); border-color: #fff0c0; } .t-button.armed { background: linear-gradient(#ffb199, #ef6a4c); color: #200a06; border-color: #ffd9cc; }
 .t-button:disabled { opacity: .45; }
@@ -16,7 +16,6 @@ const ShadowAcademyTheme = String.raw`
 .t-text.label { font-size: 15px; font-weight: 800; color: var(--dim); }
 /* the main menu */
 .t-screen.menu { gap: 12px; justify-content: flex-start; padding-top: 0; }
-.t-link.back { background: #1c1030; border-color: #8a63d6; }
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -10px; flex: 1 1 260px; min-height: 190px; overflow: hidden; } .t-art.cover { position: absolute; inset: 0; } .t-art.cover > svg { width: 100%; height: 100%; }
 .t-title.logo { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: clamp(40px, 9vw, 76px); line-height: .95; color: #fff; -webkit-text-stroke: 8px #140a28; paint-order: stroke fill; } .t-title.logo b { color: var(--gold); }
 .t-text.tagline { font-size: 18px; font-weight: 700; text-align: center; padding: 0 12px; } 

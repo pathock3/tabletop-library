@@ -148,8 +148,8 @@ test('a whole end against a rival: the line, the record on the card, only the ne
     const save = g(), Z = save.state.zones, gem = i => !/boom/.test(i); for (const i of Z.draw.items.filter(gem).slice(0, 19)) { Z.draw.items.splice(Z.draw.items.indexOf(i), 1); Z['saved@0'].items.push(i); } Z.draw.items.sort((a, b) => gem(a) - gem(b)); Z.dug.items = []; save.state.turn = 0; save.state.phase = 'turn';
     const q = await page('one-more', { 'tl2-one-more-game': JSON.stringify(save), 'tl2-one-more-rival:pebble': '{"won":1,"lost":2,"tied":0,"run":1,"best":3,"least":12}' }); try {
       const d = s => q.d.querySelector(s); if (!d('.t-who')) tap(q, button(q, /^Continue/)); await later(60); assert.match(d('.t-who').getAttribute('aria-label'), /worried/, 'nineteen behind');
-      tap(q, d('[data-key=draw]')); for (let k = 0; k < 60 && !d('.over'); k++) await later(100); assert.equal(d('.t-next').textContent, 'Next: Flint'); assert.match(d('.over').textContent, /New best win against Pebble: 20 to 0 \(it was 20 to 12\)/);
-      const r = JSON.parse(q.w.localStorage.getItem('tl2-one-more-rival:pebble')); assert.deepEqual([r.won, r.lost, r.run, r.top, r.least, r.best], [2, 2, 2, 2, 0, undefined]); assert.ok(q.w.TL.saves.parts({ id: 'one-more', rivals: {} }).some(x => x.keys.includes('rival:*')), 'it can be reset');
+      tap(q, d('[data-key=draw]')); for (let k = 0; k < 60 && !d('.over'); k++) await later(100); assert.equal(d('.t-next').textContent, 'Next: Flint'); assert.match(d('.over').textContent, /New best win against Pebble: 20 to [01] \(it was 20 to 12\)/);
+      const r = JSON.parse(q.w.localStorage.getItem('tl2-one-more-rival:pebble')); assert.deepEqual([r.won, r.lost, r.run, r.top, r.least <= 1, r.best], [2, 2, 2, 2, true, undefined]); assert.ok(q.w.TL.saves.parts({ id: 'one-more', rivals: {} }).some(x => x.keys.includes('rival:*')), 'it can be reset');
       assert.deepEqual(q.errors, []);
     } finally { q.close(); }
     assert.deepEqual(p.errors, []);

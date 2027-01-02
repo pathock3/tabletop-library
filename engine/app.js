@@ -332,12 +332,16 @@
     }
     // your record against each rival (modules/rivals.js): only one person here against the computer, in a game of their own
     const against = () => { const H = humans(), bots = {}; players().forEach((p, i) => { if (p.kind === 'bot') bots[i] = p.level; }); return G.rivals && !passive && !visiting() && H.length === 1 && nSeats() > 1 && Object.keys(bots).length === nSeats() - 1 ? { seat: H[0], bots, names: names() } : null; };
+    const keepRecord = () => { const A = against(), r = A && (G.result(state) || {}); if (A) G.rivals.keep(store, state, Object.assign({ game: save.game, winners: [].concat(r.winner !== undefined ? r.winner : r.winners || []).filter(i => i !== null), view: TL.view(G, state, A.seat) }, A)); };
+    // whether Restart is a loss here (a game's rivals say so: forfeit), and whether that ends a streak, so it asks first
+    const forfeits = () => { const A = state && G.rivals && G.rivals.forfeit ? against() : null; return A && !G.isOver(state) ? A : null; };
+    const endsStreak = () => { const A = forfeits(); return !!A && G.rivals.running(store, state, A.bots, A.names) > 0; };
     function finish() {
       const key = save.game + ':' + JSON.stringify(G.result(state));
       if (shownEnd === key || passive) return;
       shownEnd = key;
       for (const d of Object.values(drivers)) d.cancel();
-      const A = against(), res0 = A && (G.result(state) || {}); if (A) G.rivals.keep(store, state, Object.assign({ game: save.game, winners: [].concat(res0.winner !== undefined ? res0.winner : res0.winners || []).filter(i => i !== null), view: TL.view(G, state, A.seat) }, A));
+      keepRecord();
       const R = G.resultText ? G.resultText(state, names()) : defaultResult();
       const ownEnd = !!(OWN && (OWN.endSounds === false || OWN.won));          // (a table that holds the party has its sound with it: scene.js)
       if (C && G.campaignResult) { const news = C.apply(G.campaignResult(state, { level: save.opts && save.opts.level, progress: save.opts && save.opts.progress }) || {}, camp); if (news.length) { R.lines = (R.lines || []).concat(news); R.news = news; if (TL.sound && !ownEnd) setTimeout(() => TL.sound.play('win'), 900); } }
@@ -582,7 +586,7 @@
       const S = session(), n = S && S.role === 'host' ? S.conns.length : 1, items = [].concat(undo), here = screen === 'table';
       const U = here && !(state && G.isOver(state)) && TL.table && TL.table.can ? TL.table.can() : null;
       if (U && U.shown && !undo.length) items.push({ id: 'undo', label: 'Undo', off: U.undo ? '' : TL.table.why(), run: () => { TL.table.undo(); resume(); } });
-      if (here && state && !visiting() && (!S || S.role === 'host')) items.push({ id: 'restart', label: 'Restart', confirm: files ? 'Tap again to start over. This game stays saved' : 'Tap again to start over', run: () => { restart(); resume(); } });
+      if (here && state && !visiting() && (!S || S.role === 'host')) items.push({ id: 'restart', label: 'Restart', ...(endsStreak() ? { run: () => { shell.ask({ title: 'Are you sure?', text: 'This will end your streak.', yes: 'Restart', no: 'Keep playing' }).then(yes => { if (yes) restart(); resume(); }); } } : { confirm: files ? 'Tap again to start over. This game stays saved' : 'Tap again to start over', run: () => { restart(); resume(); } }) });
       items.push(...own);
       if (state && state.scoreHistory && state.scoreHistory.length) items.push({ id: 'scores', label: 'Scores', run: () => { const t = TL.scoring.totals(state); shell.sheet('Scores', state.scoreHistory.map(r => r.label + ': ' + Object.entries(r.scores).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')).concat(['Total: ' + Object.entries(t).map(([k, v]) => (names()[k] || k) + ' ' + v).join(' · ')])).then(resume); } });
       if (TL.csv && TL.csv.links && Object.keys(TL.csv.links()).length) items.push({ id: 'sheets', label: 'Reload the sheets from Google Sheets', off: root.navigator && root.navigator.onLine === false ? 'Needs the internet' : '', run: () => { if (root.navigator && root.navigator.onLine === false) { shell.toast('Reloading the sheets needs the internet. The sheets built into the game still work.'); return resume(); } shell.toast('Fetching the sheets\u2026'); TL.csv.reload().then(r => { shell.sheet('Sheets', r.concat(['The page starts again to use them.'])).then(() => root.location.reload()); }).catch(e => { shell.toast('The sheets did not load: ' + (e && e.message || e)); resume(); }); } });
@@ -595,8 +599,9 @@
       return items;
     }
     // the same players, level and choices; what the game itself drew for it (a random opponent) stays too, when the game says what that was: sameAgain(state, options)
-    // (a game left this way was never finished, so it counts nowhere: not as a loss, in a record or for an achievement)
+    // (a game left this way was never finished, so it counts nowhere: not as a loss, in a record or for an achievement; but for rivals with `forfeit` it is a loss. One just over, its end not shown yet, counts as it ended)
     function restart() {
+      const A = forfeits(); if (A) G.rivals.leave(store, state, Object.assign({ game: save.game, view: TL.view(G, state, A.seat) }, A)); else if (G.rivals && G.rivals.forfeit && G.isOver(state)) keepRecord();
       const o1 = (save.opts && save.opts.options) || undefined;
       newGame(players(), { options: G.sameAgain ? Object.assign({}, o1, G.sameAgain(state, o1 || {})) : o1, level: save.opts && save.opts.level, split: save.split });
     }

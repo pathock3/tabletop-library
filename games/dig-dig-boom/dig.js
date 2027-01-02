@@ -897,7 +897,7 @@ const Dig = (() => {
   // The most Monsters a Dig can have: it ends there with its number kept, in any round. Nobody should get that far, so the table says that something is busted.
   function finishFight(st, auto, dmg, within) {
     endFight(st, auto, dmg, within); if (over(st) || st.survived < R.mostMonsters) return;
-    const s = score(st); st.pending = null; st.over = { kind: 'bank', capped: true, ...s, seq: ++overSeq }; log(st, 'sys', `${s.survived} Monsters is as far as a Dig goes: you keep your number. Something in this build is busted.`);
+    const s = score(st); st.pending = null; st.over = { kind: 'bank', capped: true, ...s, seq: ++overSeq }; log(st, 'sys', `${s.survived} Monsters is as far as a Dig goes: you keep your number.`);
   }
   function endFight(st, auto, dmg = 0, within = false) {          // within: a Monster that Sneak Attack defeats in the middle of another battle (Magpie does Sneak Attack): that battle goes on, so the cards used in it stay down
     const f = st.fight, m = f.monster;

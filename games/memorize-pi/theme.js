@@ -4,8 +4,8 @@ const MemorizePiTheme = String.raw`
 .t-root { color: #fff; background: radial-gradient(circle at 50% 0, #2b3078, #10122e 75%); font-family: ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif; }
 .t-screen { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 .t-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; } .t-title { font-size: clamp(24px, 5vw, 42px); font-weight: 900; line-height: 1; white-space: nowrap; } .t-title small { font-size: .55em; font-weight: 700; opacity: .85; margin-left: .3em; }
-.lib { color: #fff; background: #ffffff1a; border-color: #ffffff66; } .t-bar.name { justify-content: center; }
-.t-button { background: #ffffff; color: #161629; font-weight: 800; box-shadow: 0 4px 0 #0006; flex-direction: column; }
+.t-bar.name { justify-content: center; }
+.t-button { background: #ffffff; color: #161629; flex-direction: column; }
 .t-button:active { transform: translateY(3px); box-shadow: none; } .t-button:disabled { opacity: .38; } .t-button small { font-size: 17px; font-weight: 700; } .t-button.go { background: #ffd43b; } .t-button.dare { background: #ff9f7a; } .t-button.miss { background: #ff5a6a; color: #26000a; } .t-button.back { background: #ffffff26; color: #fff; box-shadow: none; }
 .t-grid.two, .t-grid.run { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .t-grid.run { grid-template-columns: 1fr 2fr; } .t-grid.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .t-panel { flex: none; display: flex; flex-direction: column; gap: 12px; width: min(760px, 100%); margin: 0 auto; }
 .t-text.say { font-size: clamp(18px, 3vw, 26px); font-weight: 700; text-align: center; height: 48px; line-height: 1.1; display: grid; place-items: center; flex: none; }

@@ -13,7 +13,8 @@ const said = g => { if (!B[g]) { const s = code(g), i = s.search(/^\s*buttons: \
 const list = o => (Array.isArray(o) ? o : Object.keys(o || {}));
 // the looks its buttons have: the ones it names, and the ones it gives a t.button
 const NOT = new Set(['on', 'off', 'can', 'sel', 'done', 'open', 'next', 'lock', 'small', 'foe', 'me', 'mine', 'up', 'down', 'red', 'green', 'blue']);
-const looks = g => { const b = said(g), out = new Set([...list(b.main), ...list(b.small), ...list(b.cards)]); for (const m of code(g).matchAll(/\bt\.(?:button|link)\((?:[^\n]{0,120}?)look: (?:cls\()?'([^']+)'/g)) for (const w of m[1].split(' ')) if (w && !NOT.has(w)) out.add(w); for (const p of list(b.pieces)) out.delete(p); return out; };
+const COMMON = ['btn', 'tbtn', 'bigbtn'];          // (what the games call theirs, also where a helper of the game's own makes them)
+const looks = g => { const b = said(g), out = new Set([...COMMON, ...list(b.main), ...list(b.small), ...list(b.cards)]); for (const m of code(g).matchAll(/\bt\.(?:button|link)\((?:[^\n]{0,120}?)look: (?:cls\()?'([^']+)'/g)) for (const w of m[1].split(' ')) if (w && !NOT.has(w)) out.add(w); for (const p of list(b.pieces)) out.delete(p); return out; };
 
 const SIZE = /(?:^|;)\s*((?:min-|max-)?(?:height|width|block-size|inline-size)|padding(?:-\w+)*|border-radius|font-size|line-height|font|aspect-ratio|zoom)\s*:/;
 const plain = css => css.replace(/\/\*[\s\S]*?\*\//g, ''), rules = css => [...plain(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => [m[1].trim(), m[2]]);
@@ -25,6 +26,11 @@ const sized = (g, css, look, pieces) => { const bad = [];
      
       if (c.some(x => x === 't-button' || x === 't-btn' || look.has(x))) bad.push(`${g}: ${one} sets ${m[1]}`); } }
   return bad; };
+// what a theme may not give a button any more: a font, a weight, spaced or capital letters, a shadow on its words, a raised edge (0 5px 0). A rule that is for other things too is left alone
+const split = v => v.split(/,(?![^(]*\))/).map(x => x.trim()), HARD = /^(inset )?0 -?\d+px 0(px)?( -?\d+px)? (?!\d)/;
+const LOOK = /^(font-weight|font-family|font-style|letter-spacing|text-transform|text-shadow|border-width)$/;
+const isButton = (one, look, pieces) => { const l = last(one), c = [...l.matchAll(/\.([\w-]+)/g)].map(x => x[1]); return !/::|:(before|after)/.test(one) && c.length > 0 && !c.some(x => pieces.has(x) || x === 'hand' || (/^t-/.test(x) && x !== 't-button' && x !== 't-btn')) && c.some(x => x === 't-button' || x === 't-btn' || look.has(x)); };
+const dressed = (g, css, look, pieces) => rules(css).filter(([sel]) => split(sel).every(one => isButton(one, look, pieces))).flatMap(([sel, body]) => body.split(';').map(d => d.split(':').map(x => x.trim())).filter(([k, v]) => LOOK.test(k) || (k === 'box-shadow' && split(v || '').some(x => HARD.test(x)))).map(([k]) => `${g}: ${sel} sets ${k}`));
 const pieces = g => new Set([...list(said(g).pieces), ...TL_OWN]), TL_OWN = ['t-level', 't-who', 't-tip', 't-more-button', 't-menu-btn', 't-corner'];
 
 test('a theme never sizes a button: colours, border and font only', () => {
@@ -32,6 +38,12 @@ test('a theme never sizes a button: colours, border and font only', () => {
   const is = (css, n) => assert.equal(sized('x', css, new Set(['go']), new Set(['card'])).length, n, css);
   is('.go { padding: 4px; }', 1); is('.t-button { color: red; font-size: 12px; }', 1); is('.row > .go:active { min-height: 70px; }', 1); is('.a, .b .go { border-radius: 4px; }', 1); is('@media (max-width: 4px) { .go { height: 4px; } }', 1);
   is('.go { color: red; border-width: 2px; }', 0); is('.go b { font-size: 12px; }', 0); is('.t-button.card { height: 90px; }', 0); is('.foot:has(.go) { padding: 4px; }', 0); is('.go::before { height: 4px; }', 0);
+});
+
+test('a theme never gives a button a font or a raised edge: one look everywhere, flat like the menu button (Patrick, January 2, 2027: "Size, shape, formatting, font, coloring, all these things")', () => {
+  assert.deepEqual(games.flatMap(g => dressed(g, read(`games/${g}/theme.js`), looks(g), pieces(g))), [], 'the look is the engine’s (spec/buttons.md)');
+  const is = (css, n) => assert.equal(dressed('x', css, new Set(['go']), new Set(['card'])).length, n, css);
+  is('.go { font-weight: 400; }', 1); is('.go { box-shadow: 0 5px 0 #000, 0 9px 9px #000; }', 1); is('.go { color: red; box-shadow: 0 0 20px gold; }', 0); is('.go.card { box-shadow: 0 5px 0 #000; }', 0); is('.go, .other { font-weight: 400; }', 0);
 });
 
 test('a small button, a choice as a card and a piece that is pressed each say why', () => {

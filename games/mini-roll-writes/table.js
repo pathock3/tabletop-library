@@ -70,11 +70,11 @@ const MiniRollWritesTable = (() => {
         { pic: [paper(7), '→', '🔁', '🔁'], title: 'One target left?', text: 'As soon as either of you has only one, you may roll again twice.' }] },
       survivor: { goal: 'Win an advantage, or risk your vote.', steps: [
         { pic: [flame(), flame(), skull(), t.chit('', { shape: 'die' }), t.chit('', { shape: 'die' })], title: 'Roll five dice', text: 'Each has two flames, two skulls and two blanks.' },
-        { pic: [flame(), t.chit('', { shape: 'die' }), '🔁', skull({ off: true })], title: 'Go on for more', text: 'Flames and blanks can be rolled again. Every flame is a point. Skulls stay.' },
+        { pic: [flame(), t.chit('', { shape: 'die' }), '🔁', skull({ off: true })], title: 'Go on for more', text: 'Every die but the skulls is rolled again. Every flame is a point. Skulls stay.' },
         { pic: [t.bunch([flame()], '× 4 or more'), '→', '🗿'], title: 'Stop, and take it', text: 'The more flames, the better the advantage.' },
         { pic: [skull(), skull(), skull(), skull(), skull()], title: 'Five skulls', text: 'You win nothing, and lose your vote.' }] },
     }[k];
-    return t.howTo(Object.assign({ title: c.title, more: D.help[k].map(x => '- ' + x).join('\n') + '\n' + (J => (J.length ? '# My calls where the rules are silent\n' + J.map(j => '- ' + j).join('\n') : ''))(D.judgments.filter(j => j.startsWith(c.title))) }, S));
+    return t.howTo(Object.assign({ title: c.title, more: D.help[k].map(x => '- ' + x).join('\n') }, S));
   }
   function setup(t, k) {
     const c = G[k], level = E.Rivals.level(t.keep('level')), teach = t.tips.on(), change = x => () => { Object.assign(cfg, x); };

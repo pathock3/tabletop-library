@@ -12,7 +12,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), with its original s
 
 ## What is the same
 
-Everything you see and tap: the main menu with the wizard's hat and the games, each game's setup (the computer at one of three levels, or Pass & Play; how long; the match and Teach me as I play under More options), the four boards, the Tap to continue results, the pass-the-iPad screens, the tips, How to play with the judgment calls, and the menu. Your settings and the tips you have seen come along once.
+Everything you see and tap: the main menu with the wizard's hat and the games, each game's setup (the computer at one of three levels, or Pass & Play; how long; the match and Teach me as I play under More options), the four boards, the Tap to continue results, the pass-the-iPad screens, the tips, How to play, and the menu. Your settings and the tips you have seen come along once.
 
 ## What differs from the original
 
@@ -23,7 +23,7 @@ Everything you see and tap: the main menu with the wizard's hat and the games, e
 
 From his "Survivor dice game" doc (March 2025): five dice with flames, skulls and blanks, three contestants, seven rewards. `kind: 'survivor'`; the only one of the five with three seats (`Engine.seats`).
 
-Calls where the doc is silent (he may change any of them):
+Calls where the doc is silent, confirmed by Patrick on January 2, 2027 ("everything that you said were your calls were all accurate"). How to play states them as plain rules:
 - **Rolling again rolls every die that is not a skull.** The doc says flames and blanks "can be rerolled"; keeping some back would make it safer.
 - **No winner**: each contestant keeps what they earned, as in the doc. They play one after another, and see how the others did.
 - 5 flames earn what 4 do; more than 11 what 11 do; fewer than 4 nothing, and the vote is kept.

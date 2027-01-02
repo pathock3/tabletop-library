@@ -104,6 +104,10 @@ test('the menu button is the engine\'s in every game and the library: its look, 
     assert.doesNotMatch(file(t), /menuButton\('/, id + ': no look of its own'); if (!['fossil-frenzy', 'pokemon-roll', 'dig-dig-boom', 'thrift-shop'].includes(id)) for (const [q] of file(t).matchAll(/t\.(bar|row|col)\(\[[^[\]]*?t\.menuButton/g)) assert.match(q, /\(\[t\.menuButton$/, id + ': the first in its bar, at the left'); }
 });
 
+test('a way back is the menu button with an arrow: ‹ Library, ‹ Back and every other button that begins with ‹, with one short word and all of it for a screen reader (Patrick, January 2, 2027)', { skip }, async () => {
+  const p = await page('one-more', { 'tl2-one-more-look-tips': '{"second":true}' }); try { tap(p, button(p, /^Campaign/)); await later(30); const b = p.d.querySelector('.is-front .t-back'); assert.ok(b.classList.contains('t-corner') && !b.classList.contains('t-btn') && b.querySelector('.tl-back-sign')); assert.equal(b.textContent, 'Back'); assert.equal(b.getAttribute('aria-label'), 'Back'); tap(p, b); await later(30); assert.ok(button(p, /^Campaign/), 'it goes back'); } finally { p.close(); }
+  const M = world(null).TL.menuButton; assert.deepEqual(['‹ Library', '‹ All', '‹ Main menu', '‹ Torn Treasure'].map(M.short), ['Library', 'All', 'Back', 'Back']);
+});
 test('table layouts: every game has the same ☰ for its menu, the same ‹ Library on its main menu only, and Settings in words', () => {
   for (const id of GAMES) { const f = path.join(ROOT, 'games', id, 'table.js'); if (!fs.existsSync(f)) continue; const text = fs.readFileSync(f, 'utf8').replace(/tabletop-library-/g, '');
     assert.ok(!/[☰⚙]|'Pause'|'More'|Tabletop Library|‹ Library|'library'/.test(text), id + ': t.menuButton, t.library'); assert.match(text, /How to play|howToPlay/, id); if (id !== 'memorize-pi') assert.match(text, /t\.menuButton\(/, id); assert.equal((text.match(/t\.library\(/g) || []).length > 0, true, id); }
@@ -149,7 +153,7 @@ test('table layouts: a theme reaches the table only, and words that change on a 
   assert.equal(f('/* a */ .x, .y:is(.a, .b) > i { top: 0; } @media (max-width: 9px) { .z { left: 0; } }').replace(/\s+/g, ' ').trim(), ':where(.t-root) .x, :where(.t-root) .y:is(.a, .b) > i { top: 0; } @media (max-width: 9px) { :where(.t-root) .z { left: 0; } }');
   for (const q of [':root { --a: 1; }', '.t-root { color: red; }', 'h2 { top: 0; }', '@keyframes k { from { top: 0; } }']) assert.equal(f(q).trim(), q);
   const p = await page('mini-roll-writes', {});
-  try { tap(p, button(p, /Wizard Darts/)); await later(5); assert.ok(button(p, /^‹ Games/), 'the first button says Games now'); } finally { p.close(); }
+  try { tap(p, button(p, /Wizard Darts/)); await later(5); assert.ok(button(p, /^Games/), 'the first button says Games now'); } finally { p.close(); }
 });
 test('table layouts: the solid dice: every side once, opposite sides add up, and a die at rest shows its number to the front', () => {
   const { TL } = world(null), D = TL.scene.dice, dot = (a, b) => a.reduce((x, y, i) => x + y * b[i], 0);
@@ -288,7 +292,7 @@ test('table layouts: a game by the clock: it waits behind the menu, what is pick
   } finally { p.close(); }
 });
 test('table layouts: loose cards know their place, a score counts up, and after a computer\u2019s turn one tap on the pile digs (One More…)', { skip }, async () => {
-  const p = await page('one-more', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-one-more-game')).state, $ = q => p.d.querySelector(q), narr = () => $('.narr').textContent;
+  const p = await page('one-more', { 'tl2-one-more-look-tips': '{"second":true}' }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-one-more-game')).state, $ = q => p.d.querySelector(q), narr = () => $('.narr').textContent;
   try {
     tap(p, button(p, /^Custom game/)); tap(p, p.d.querySelectorAll('.t-levels > button')[3]); tap(p, button(p, /^Play$/)); await later(60); assert.equal(p.d.querySelectorAll('.t-loose .t-card').length, 44, 'every card is on the page');
     const card = $('.t-loose .t-card'); for (let k = 0; k < 400 && !/Sapphire banked \d+\..*Your turn!/.test(narr()); k++) { if (g().over) return; if (!g().turn) { const mine = button(p, /^Bank/); tap(p, mine && !mine.disabled ? mine : $('[data-key=draw]')); } await later(60); }
@@ -386,7 +390,7 @@ test('table layouts: a touch never waits (rush): what goes on by itself is there
   } finally { p.close(); }
 });
 test('table layouts: a touch may make another player\u2019s turn go faster instead (rush: theirs), for all of it or thing by thing, and never shorter than what has to be seen', { skip }, async () => {
-  const p = await page('one-more', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-one-more-game')).state, down = el => el.dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true, cancelable: true })), $ = q => p.d.querySelector(q);
+  const p = await page('one-more', { 'tl2-one-more-look-tips': '{"second":true}' }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-one-more-game')).state, down = el => el.dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true, cancelable: true })), $ = q => p.d.querySelector(q);
   try {
     const S = p.w.GAME.table, was = S.screen, asked = new Set(); let T = null; S.screen = t => { T = t; return was(t); };
     tap(p, button(p, /^Custom game/)); tap(p, button(p, /^Play$/)); await later(60); const root = $('.is-table'), until = async f => { for (let k = 0; k < 400 && !f(); k++) await later(20); assert.ok(f()); };
@@ -482,7 +486,7 @@ test('table layouts: a note goes with the screen it was said on (Thrift Shop)', 
   } finally { p.close(); }
 });
 test('table layouts: a page loaded again goes back to its table where the game asks for it; a fresh one shows the main menu (reload)', { skip }, async () => {
-  const p = await page('one-more', {}); let kept, tab; const at = () => p.w.sessionStorage.getItem('tl2-at-table');
+  const p = await page('one-more', { 'tl2-one-more-look-tips': '{"second":true}' }); let kept, tab; const at = () => p.w.sessionStorage.getItem('tl2-at-table');
   try { tap(p, button(p, /^Custom game/)); tap(p, button(p, /^(People|A person)$/)); tap(p, button(p, /^Pass and Play/)); tap(p, button(p, /^Play$/)); await later(60); tap(p, p.d.querySelector('[data-key=draw]')); kept = p.all(); tab = at(); assert.ok(tab); p.w.APP.toStart(); assert.equal(at(), null, 'left for the main menu'); } finally { p.close(); }
   for (const [session, table] of [[{ 'tl2-at-table': tab }, true], [{}, false], [{ 'tl2-at-table': 'another' }, false]]) {
     const q = await page('one-more', kept, session); try { assert.equal(!q.d.querySelector('.tl-front'), table); assert.equal(!!button(q, /^Continue/), !table); assert.deepEqual(q.errors, []); } finally { q.close(); }

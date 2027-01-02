@@ -204,16 +204,16 @@ const ThriftShopTable = (() => {
     ], { look: 'shopfront', key: 'front', whole: true });
   }
 
-  // ---------------- behind the scenes (Debug): the art gallery, and the rules of every invite ----------------
+  // ---------------- with everything face up: the art gallery, and the rules of every invite ----------------
   function own(t) {
     const top = (title, more) => t.row([t.button('‹ Back', { look: 'btn alt', set: { screen: '' } }), t.text(title, 'h2'), more], 'top');
-    if (t.v.screen === 'rules') return t.screen([top(`Invite rules (${SH.invites.length})`), t.scroll(SH.invites.map(v => t.box([t.box([`**${v.name}** `, t.text(v.shape, 'small')]), t.text(v.payout + (v.notes ? ` *${v.notes}*` : '')), t.text(JSON.stringify(SH.scoring[v.name]), 'code')], 'rrow')), 'scroll rules')], { look: 'page', key: 'rules' });
-    const type = t.v.type || 'Head', worn = !!t.v.worn, missing = CARDS.filter((_, i) => !Art.has(i)).length;
+    if (t.v.screen === 'rules') return t.screen([top(`Invite rules (${SH.invites.length})`), t.scroll(SH.invites.map(v => t.box([t.box([`**${v.name}** `, t.text(v.shape, 'small')]), t.text(v.payout + (v.notes ? ` *${v.notes}*` : ''))], 'rrow')), 'scroll rules')], { look: 'page', key: 'rules' });
+    const type = t.v.type || 'Head', worn = !!t.v.worn;
     return t.screen([
-      top('Art gallery', t.text(missing ? missing + ' cards have no art' : 'All 120 cards have art ✓', missing ? 'count bad' : 'count')),
+      top('Art gallery', t.text(CARDS.length + ' cards', 'count')),
       t.row([E.SLOTS.map(k => t.button(k, { look: 'chip', on: k === type, set: { type: k } })), t.button(worn ? 'On the figure' : 'Card art', { look: 'chip', on: worn, set: { worn: !worn } }), t.row(E.SLOTS.map(k => t.box(t.text(SLOT[k].icon, 'ic'), { look: 'tile down typed gback', style: BACK[k] })), 'gbacks')], 'choices tight'),
       t.scroll(CARDS.map((c, i) => (c.type !== type ? null : t.col([worn ? t.art('figure', [{ [type]: i }], 'gart') : t.art('card', i, { look: 'gart', crop: '.garment' }), t.text(c.name, 'n'),
-        t.text((c.power ? c.power + ' · ' : '') + (type === 'Accessory' ? c.abilityText : traits(c).map(([im, v]) => im.icon + v).join(' ')), 'small')], { look: Art.has(i) ? 'gcell' : 'gcell bad', key: 'g' + i }))), 'scroll gallery'),
+        t.text((type === 'Accessory' ? c.abilityText : traits(c).map(([im, v]) => im.icon + v).join(' ')), 'small')], { look: Art.has(i) ? 'gcell' : 'gcell bad', key: 'g' + i }))), 'scroll gallery'),
     ], { look: 'page', key: 'gallery' });
   }
 
@@ -286,7 +286,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
     return pick('wear', free, 1, { type: 'place' }).concat(p.hand.flatMap(c => spaces(p).map(k => Object.assign(wear(g, p, c, k), { ui: { drag: id(c), to: k } }))));
   }
 
-  // ---------------- Settings: the numbers a new game starts with, and Debug ----------------
+  // ---------------- Settings: the numbers a new game starts with, and everything face up ----------------
   const LABELS = { bots: 'Computer shoppers', rounds: 'Rounds per game', thriftSecs: 'Thrifting timer (seconds)', startHand: 'Starting hand (cards)', handLimit: 'Hand limit', maxPlayed: 'Most cards in a look' };
   const store = () => TL.store('thrift-shop'), now = () => E.cleanSettings(chosen(store().json('look-settings') || {}));
   const put = more => { const o = E.cleanSettings(Object.assign({}, now(), more)); for (const k of Object.keys(o)) if (o[k] === D.settings[k]) delete o[k]; store().setJSON('look-settings', Object.assign({ chosen: true }, o)); };
@@ -298,7 +298,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
     row('typeBacks', 'Colour-coded card backs', { note: 'Each back in the mess shows its type: Head, Top, Bottom or Accessory', toggle: true }),
     { id: 'defaults', label: 'Back to the usual numbers', done: 'Back to the usual numbers ✓', run: () => put(Object.assign({}, D.settings, { debug: now().debug })) },
     { heading: 'Everything else' },
-    row('debug', 'Debug', { note: 'Shows every face-down card and the computer shoppers’ hands, and opens the art gallery and the invite rules', toggle: true }),
+    row('debug', 'Everything face up', { note: 'You see every card in the mess and the computer shoppers’ hands, and can look through all the cards and Invites', toggle: true }),
     ...(now().debug ? [{ id: 'gallery', label: '🎨 Art gallery', go: { screen: 'gallery' } }, { id: 'rulesview', label: '📋 Invite rules', go: { screen: 'rules' } }] : []),
   ];
 
@@ -321,6 +321,6 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
     rush: { when: t => !!t.view.g && t.view.g.phase !== 'thrift' },          // (the scramble is a race: nothing in it waits, and what the others do is there to be seen)
     nothing: t => { if (['build', 'swap'].includes(t.view.g && t.view.g.phase) && t.picks('wear').length) t.unpick(); },
     settings: rows,
-    resets: [{ id: 'game' }, { id: 'choices', note: 'The numbers for the next game, and Debug', keys: ['look-settings'] }],
+    resets: [{ id: 'game' }, { id: 'choices', note: 'The numbers for the next game, and everything face up', keys: ['look-settings'] }],
   };
 })();

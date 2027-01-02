@@ -15,15 +15,13 @@ const AdvancedCountingTheme = String.raw`
 .t-screen { position: absolute; inset: 0; display: flex; flex-direction: column; animation: fadein .35s ease-out;
   padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
 @keyframes fadein { 0% { opacity: 0; } 100% { opacity: 1; } }
-.btn { font-weight: 700; letter-spacing: .3px; color: var(--cream); gap: 8px; background: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.02)), rgba(4,36,24,.62); border: 1.5px solid rgba(232,196,106,.55); box-shadow: 0 5px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14); transition: transform .08s, filter .1s; }
+.btn { color: var(--cream); gap: 8px; background: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.02)), rgba(4,36,24,.62); border: 1.5px solid rgba(232,196,106,.55); box-shadow: 0 5px 16px rgba(0,0,0,.35); transition: transform .08s, filter .1s; }
 .btn:active { transform: scale(.985); filter: brightness(1.25); }
-.gold { background: linear-gradient(180deg, #f8e3a0 0%, #e6bd5a 52%, #c4922f 100%); color: #173a27; border: 0; text-shadow: 0 1px 0 rgba(255,255,255,.4);
-  box-shadow: 0 6px 0 #86601a, 0 14px 26px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.55); }
-.gold:active { transform: translateY(5px); filter: none; box-shadow: 0 1px 0 #86601a, 0 5px 12px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.55); }
+.gold { background: linear-gradient(180deg, #f8e3a0 0%, #e6bd5a 52%, #c4922f 100%); color: #173a27; border: 0;
+  box-shadow: 0 14px 26px rgba(0,0,0,.5); }
+.gold:active { transform: translateY(5px); filter: none; box-shadow: 0 5px 12px rgba(0,0,0,.5); }
 
 /* ---------- main menu ---------- */
-.libback { background: rgba(8,42,28,.72); border-color: #ffd36a; color: #fff6d8; }
-.libback:active { transform: translateY(2px); }
 .head { flex: none; text-align: center; padding-top: 4px; }
 .haslib .head { padding-top: 58px; }                 /* the way-back chip sits above the title, never over it */
 .head .t-title { margin: 0; font-family: var(--serif); font-weight: 800; font-size: clamp(30px, min(9.2vw, 9vh), 76px); line-height: 1.22; padding-bottom: .06em;      /* tall enough that the tail of the g is not clipped by the gradient text */ letter-spacing: .5px; white-space: nowrap;
@@ -71,7 +69,7 @@ const AdvancedCountingTheme = String.raw`
 .boardwrap { position: relative; min-height: 0; min-width: 0; }
 .board { grid-template-columns: repeat(var(--cols), var(--w)); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: var(--g); justify-content: center; align-content: center; }
 .dock { display: flex; justify-content: center; align-items: center; padding-top: 8px; min-height: 12px; }
-.flip { font-family: var(--serif); font-weight: 800; letter-spacing: 2px; }
+
 .flip.none { visibility: hidden; }
 @media (max-width: 430px) {  .t-screen.play { padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); } }
 @media (min-aspect-ratio: 11/10) {
@@ -94,7 +92,7 @@ const AdvancedCountingTheme = String.raw`
 .record { display: inline-block; padding: 5px 9px; border-radius: 99px; font-size: clamp(9px, 2.5vw, 12px); font-weight: 800; letter-spacing: .7px; color: #3a2a05; background: linear-gradient(180deg, #fff0b8, #e9b947); animation: glow 1.8s ease-in-out infinite; white-space: nowrap; }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 6px rgba(255,214,102,.45), 0 0 14px rgba(255,214,102,.25); } 50% { box-shadow: 0 0 14px rgba(255,226,130,.95), 0 0 30px rgba(255,214,102,.6); } }
 .next { display: grid; grid-template-columns: 2fr 3fr; gap: 14px; width: min(100%, 460px); margin: 18px auto 0; }
-.ok { font-family: var(--serif); font-weight: 800; letter-spacing: 1px; }
+
 .t-shade.over { display: flex; align-items: center; justify-content: center; }
 .t-sheet.rules { max-height: 100%; width: min(100%, 640px); display: flex; flex-direction: column; padding: 20px 18px 16px; text-align: left; }
 .rules .t-title { margin: 0 0 10px; font-family: var(--serif); font-size: 28px; color: var(--gold); text-align: center; }
@@ -130,8 +128,7 @@ const AdvancedCountingTheme = String.raw`
 .lv:disabled { opacity: .35; box-shadow: none; }
 
 /* ---------- high scores ---------- */
-.shead { flex: none; display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; height: 52px; }
-.back-btn { color: var(--cream); background: rgba(4,36,24,.5); border: 1.5px solid rgba(232,196,106,.35); place-items: center; }
+.shead { flex: none; display: flex; align-items: center; justify-content: center; }
 .shead .t-title { margin: 0; text-align: center; font-family: var(--serif); font-size: 28px; color: var(--gold); }
 .sub { text-align: center; color: var(--dim); font-size: 15px; margin: 2px 0 8px; display: flex; justify-content: center; gap: 14px; }
 .sub .hi { color: var(--gold); font-weight: 700; }

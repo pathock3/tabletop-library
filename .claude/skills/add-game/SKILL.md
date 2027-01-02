@@ -64,7 +64,7 @@ Then rename, in the new folder:
 - `undoStops(before, after, usual)` says what Undo may not take back in Fair play (`spec/core.md`). Needed when the game keeps its cards, dice or computer players outside the engine's own modules.
 - **Levels and rivals: `spec/rivals.md`.** One best player, five levels (three where Patrick is unsure of the game), a campaign of rivals where it fits. `score(s, seat)` alone gives the engine's own players something to aim for, one move ahead; push-your-luck and other games of odds need a chooser of their own.
 - **Check it with `node tools/balance.js <id>`**, and `--climb` for a campaign: each level should beat the one below, in even steps. If one seat wins far more than its share, tell Patrick; don't change his rules to fix it.
-- How to play is pictures (`t.howTo`, `spec/how-to-play.md`), with every rule and judgment call in words under them, and numbers from the data. `tips` for what comes up the first time.
+- How to play is pictures (`t.howTo`, `spec/how-to-play.md`), with every rule in words under them, and numbers from the data. Your readings too. `tips` for what comes up the first time.
 - `banner` says whose turn it is and what they can do. `resultText` says who won and why.
 
 ## 6. Tests

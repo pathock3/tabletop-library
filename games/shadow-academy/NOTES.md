@@ -7,7 +7,7 @@ Sources, newest first; where they differ, the newer one counts: his chat of Octo
 ## How it is built
 
 - `creatures.csv` one row for each creature: cost, health, its two attacks, how many copies lie in its wild (0: the wild's weakest creature, always for sale). Change a number there and nothing else.
-- `data.js` every other number, the spells, the elements, the wilds, and `choices`, the rules to try on the main menu (the first of each is what a player gets).
+- `data.js` every other number, the spells, the elements, the wilds, and `choices`, his open questions, offered as Ways to play on the main menu (the first of each is what a player gets).
 - `rules.js` the rules, over the engine's modules `TL.decks`, `TL.market` (the wild as a conveyor belt), `TL.duel` (fighter, bench, shields) and `TL.marks` (magic, damage and stamina on cards). `TL.duel`, `TL.marks` and the belt were built for this game.
 - `bots.js` the computer players; they see only their own view. `pieces.js` the physical cards and the table for Tabletop Simulator.
 - `table.js` the screens, from the engine's parts; `theme.js` sizes and colours. A tap on a card shows it with what it can do now; a second tap does it; dragging works too.
@@ -27,7 +27,7 @@ Sources, newest first; where they differ, the newer one counts: his chat of Octo
 
 ## Where this version departs from what he agreed
 
-**A shield breaks on any defeat.** On October 31 he agreed that a shield breaks only when nobody is on guard. The computers (Hard on both sides) cannot finish that game: 37 of 37 were still going after 40 rounds each, with no shield broken, because whoever loses a fighter sends in the next one before the other side attacks again. When a defeat breaks a shield too, a game takes about 9 rounds. His own notes had the idea: "lose one when a creature is defeated or they attack directly" (August 5, 2022). His version is one tap away: Rules to try, Shields break.
+**A shield breaks on any defeat.** On October 31 he agreed that a shield breaks only when nobody is on guard. The computers (Hard on both sides) cannot finish that game: 37 of 37 were still going after 40 rounds each, with no shield broken, because whoever loses a fighter sends in the next one before the other side attacks again. When a defeat breaks a shield too, a game takes about 9 rounds. His own notes had the idea: "lose one when a creature is defeated or they attack directly" (August 5, 2022). His version is one tap away: Ways to play, Shields break.
 
 ## What the computers say (December 27, 2026)
 
