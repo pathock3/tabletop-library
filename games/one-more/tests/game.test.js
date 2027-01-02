@@ -89,7 +89,7 @@ test('the race is won the moment saved gems and the gems dug this turn reach the
 
 test('the five levels: one player in three moods, and none of them passes up a bank that wins', () => {
   const C = GAME_DATA.campaign; assert.deepEqual(C.map(c => c.level), LEVELS.map(l => l.id)); assert.deepEqual(G.levels, LEVELS);
-  assert.deepEqual(C.map(c => GAME_DATA.dials[c.level].right), [.1, .25, .5, .75, 1], 'Patrick\u2019s numbers'); assert.deepEqual(GAME_DATA.styles.map(x => x.bold), [.2, .5, .8]);
+  assert.deepEqual(C.map(c => GAME_DATA.dials[c.level].right), [.1, .5, .7, .85, 1], 'the middle three raised at his word, January 1, 2027'); assert.deepEqual(GAME_DATA.styles.map(x => x.bold), [.2, .5, .8]);
   assert.deepEqual(C.map(c => c.style), ['cautious', 'cautious', 'aggressive', 'balanced', undefined]);
   for (const c of C) for (const x of GAME_DATA.styles) {
     const L = styled(c.level, x.id), says = GAME_DATA.texts.judgments.join(' ');
@@ -113,7 +113,7 @@ test('a mood is given once a turn, as often as its level and style say, and stay
     s = TL.apply(G, s, s.turn, { move: mv }).state;
   } }
   const near = (got, want) => got.forEach((n, i) => assert.ok(Math.abs(n / all - want[i]) < .05, got + ' of ' + all));
-  near(seen.pebble, [.1, .72, .18]); near(seen.ruby, [.5, .1, .4]);
+  near(seen.pebble, [.1, .72, .18]); near(seen.ruby, [.7, .06, .24]);
 });
 
 test('the levels really differ: each loses to The Dragon more than the one above it', () => {

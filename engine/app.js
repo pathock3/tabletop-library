@@ -27,6 +27,7 @@
                                              left in the background) goes straight back to the table; opened afresh it shows the main menu,
                                              where Continue waits. Without it, always the main menu
      undoRow: false                          the menu's rows have no Undo (the game has none, or has its own there)
+     undo: false                             no Undo at all in this game: no row, and no Ctrl+Z either
      saves: 'many'                           as many saved games as its player likes (files.js); without it, one game in progress.
                                              saveInfo(state, players) -> { title, note, picture (an <svg> or an image address) } for the
                                              list the engine draws; slotsWere: { n, at(k) }: the save slots it had before (files.js)
@@ -680,7 +681,7 @@
         } : undefined,
         privateTurns: !!G.privateTurns,
         seat: { take: (seat, name) => handOver(seat, true, name), give: seat => handOver(seat, false) },
-        undoRow: G.undoRow,
+        undoRow: G.undoRow, noUndo: G.undo === false,
         versus: OWN && OWN.versus ? { names: !!OWN.versus.names, now: !!OWN.versus.now, start: startVersus } : !ownFront && G.seats.max > 1 ? { now: true, start: startVersus } : undefined,
       });
     }

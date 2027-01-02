@@ -39,7 +39,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 - A tap on the numbers, between the piles or just beside the deck digs: it never banks (`beside`).
 - On an iPhone held sideways the menu button stands beside the scores, which are smaller there than before.
 - **Bombs, not booms** (Patrick: "I think in this game they are bombs, not booms"; his rulebook says boom cards). Everything a player reads says bomb. BOOM! is still the big word when one goes off. In the code and in saves they stay `boom`, whose names never change.
-- **No Undo** ("I don't think undo should be in one more at all"): `undoRow: false`.
+- **No Undo** ("I don't think undo should be in one more at all"): `undo: false`, so Ctrl+Z does nothing either.
 
 ## What is the same
 

@@ -219,7 +219,7 @@
     endWait: s => D.pace.gemFly + Math.max(0, (s.banked || 1) - 1) * D.pace.countStep + D.pace.overDelay,
     botSays: (s, seat, level) => (s.phase === 'turn' && Z.count(s, 'dug') >= D.pace.botStakes && toGo(s, seat, level, 1) === 1 ? 'think' : ''),
     table: OneMoreTable,          // (its table in Patrick's original layout: table.js, theme.js)
-    reload: 'table', undoRow: false,          // (no Undo: "I don't think undo should be in one more at all", Patrick, January 1, 2027)
+    reload: 'table', undo: false,          // (no Undo: "I don't think undo should be in one more at all", Patrick, January 1, 2027)
     rematch: true,          // (against the same opponent, a new game from the main menu seats by the last result too)
     check(s) {
       const all = Z.all(s);

@@ -55,6 +55,7 @@
      hidePrivate(on)     on: draw this screen without the current player's private details (optional; without it a curtain covers the
                          screen while someone else takes a private turn)
      undoRow: false      no Undo among the menu's rows (a game that has none, or has its own in its menu). Undo is only ever in the menu, never on the table (Patrick, 2026-12-27)
+     noUndo: true        no Undo at all: no row, and no Ctrl+Z
      undo                the game's own Undo, used instead of the toolkit's when nobody is connected (optional):
                          { can(seat), run(seat), why(seat), seat() }
                          seat() says whose Undo this screen's is: a guest's is done on the host for that seat (seat is then given).
@@ -175,7 +176,7 @@
 
     const awayText = s => (s.away === 'host' ? 'Waiting for ' + (s.peerName || 'the host') + ' to come back\u2026' : 'Reconnecting\u2026');
     // Undo in the menu: shown (a watcher has none), undo (else its row says why not)
-    const able = () => { const s = S.session; return { shown: h.undoRow !== false && !(s && s.role === 'watcher'), undo: own() ? (s && s.role === 'guest' ? true : ownCan()) : !atOnce() && hist.undoTarget(mine) >= 0 }; };
+    const able = () => { const s = S.session; return { shown: h.undoRow !== false && !h.noUndo && !(s && s.role === 'watcher'), undo: own() ? (s && s.role === 'guest' ? true : ownCan()) : !atOnce() && hist.undoTarget(mine) >= 0 }; };
     function refresh() {
       const inGame = (() => { try { return !!h.inGame(); } catch (e) { return false; } })();
       const s = S.session, inf = curInfo();
@@ -227,7 +228,7 @@
     const whyNot = () => { if (atOnce()) return 'Not while everyone plays at the same time.'; let w = ''; try { w = own() ? (h.undo.why ? h.undo.why() : '') : hist.why(mine); } catch (e) { w = ''; } return w || 'Nothing to undo.'; };
     function doUndo() {
       const s = S.session;
-      if (s && s.role === 'watcher') return;
+      if (h.noUndo || (s && s.role === 'watcher')) return;
       if (own() && s && s.role === 'guest') { let seat; try { seat = h.undo.seat ? h.undo.seat() : undefined; } catch (e) { seat = undefined; } send({ t: 'undoAct', seat }); return; }          // (done on the host's game, for the guest's own seat)
       if (own()) {
         if (!ownCan()) { toast(whyNot()); return; }
