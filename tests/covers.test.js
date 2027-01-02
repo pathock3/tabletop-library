@@ -33,6 +33,15 @@ test('covers: each picture is what its drawing gives', t => {
   for (const id of files) assert.equal(read(`covers/${id}.js`), C.fileOf(id, require('../covers/drawings/' + id + '.js')), id);
 });
 
+test('card backs: each fills the card, a browser can show it, its game loads it, and it is what its drawing gives', () => {
+  assert.ok(C.backs().length); const deps = process.env.TL_NODE_DEPS && fs.existsSync(path.join(process.env.TL_NODE_DEPS, 'node_modules/opentype.js'));
+  for (const id of C.backs()) {
+    const svg = C.backOf(id); assert.deepEqual(C.faults(svg, '250 350'), [], id); assert.match(svg, /^<svg [^>]*xmlns=/, id);
+    assert.match(read(`games/${id}/index.html`), /back\.js[\s\S]*pieces\.js/, id);
+    if (deps) assert.equal(read(`games/${id}/back.js`), C.backFile(id, require('../covers/backs/' + id + '.js')), id);
+  }
+});
+
 test('the bookcase: its wood and its top come with the page, and the name is there for a screen reader', () => {
   const w = {}; new Function('window', read('engine/offline/bookcase.js'))(w); const B = w.TLBookcase;
   for (const k of ['grain', 'up']) assert.match(B[k], /^data:image\/webp;base64,/, k);

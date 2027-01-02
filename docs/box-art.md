@@ -61,4 +61,8 @@ The engine draws the box (`engine/box.js`, December 31, 2026): every one at the 
 4. Look at it in a real browser, on the shelf at the width of an iPhone and an iPad, among its neighbours.
 5. Show Patrick two ideas that really differ, side by side with the old box, before anything changes on the shelf. One commit for each box, so any can be put back.
 
+## Card backs
+
+A back that fills the card is drawn with the same kit, 250 × 350, in `covers/backs/<id>.js`; `TL_NODE_DEPS=/tmp/deps node tools/covers.js --backs <id>` writes `games/<id>/back.js`, which the game's page loads before its pieces. Table, How to play and physical pieces all show that one picture (`spec/table-layouts.md`, The theme). Show Patrick several ideas on the real table first. One More… has one: he picked "Dot, dot, boom" from six on January 1, 2027.
+
 `tests/covers.test.js` checks that every game has a box, that a browser can show it, and that the pictures match their drawings.

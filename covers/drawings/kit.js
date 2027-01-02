@@ -62,7 +62,9 @@ const lying = (P, u, v, w, h, r = .1, rot = 0) => { const c = Math.cos(rad(rot))
 // lettering lying on the table, its middle at (u, v), as high as h
 const wrote = (P, t, u, v, h, col, f, more = '', rot = 0) => { const c = Math.cos(rad(rot)), s = Math.sin(rad(rot)); return p(glyphs({ t: String(t), f, size: 100, x: 0, y: 35, warp: (x, y) => { const a = x / 100 * h, b = -y / 100 * h; return P(u + a * c - b * s, v + a * s + b * c); } }), col, more); };
 
-const cover = (id, label, draw) => {
+// (size: a picture of another shape, such as a card's back, which also has to stand on its own)
+const cover = (id, label, draw, size) => {
+  const [W, H] = size || [300, 380];
   let n = 0; const defs = [], uid = () => id + (n++).toString(36);
   const grad = (stops, tag, attrs) => { const i = uid(); defs.push(`<${tag} id="${i}" ${attrs}>${stops.map(s => `<stop offset="${s[0]}" stop-color="${s[1]}"${s[2] != null ? ` stop-opacity="${s[2]}"` : ''}/>`).join('')}</${tag}>`); return `url(#${i})`; };
   const c = {
@@ -71,7 +73,7 @@ const cover = (id, label, draw) => {
     linU: (stops, x1, y1, x2, y2) => grad(stops, 'linearGradient', `gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`),
     rad: (stops, cx = .5, cy = .5, r = .5) => grad(stops, 'radialGradient', `cx="${cx}" cy="${cy}" r="${r}"`),
     radU: (stops, cx, cy, r) => grad(stops, 'radialGradient', `gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${r}"`),
-    bg: f => `<rect width="300" height="380" fill="${f}"/>`,
+    bg: f => `<rect width="${W}" height="${H}" fill="${f}"/>`,
     glow: (x, y, r, col, o = .8, sy = 1) => { const f = grad([[0, col, o], [.45, col, o * .4], [1, col, 0]], 'radialGradient', 'cx=".5" cy=".5" r=".5"'); return `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r1(r * sy)}" fill="${f}"/>`; },
     clip: (d, s, more = '') => { const i = uid(); defs.push(`<clipPath id="${i}"><path d="${d}"${more}/></clipPath>`); return `<g clip-path="url(#${i})">${s}</g>`; },
     // an inked shape: flat fill, shading kept inside it, one outline on top
@@ -109,6 +111,6 @@ const cover = (id, label, draw) => {
       return at(x, y, rot, c.ink(S.poly(o), m, p(S.poly([o[0], o[1], [-.18 * w, o[0][1]]]), l) + p(S.poly([o[1], o[2], [.18 * w, o[0][1]], [-.18 * w, o[0][1]]]), '#fff', 'opacity=".55"') + p(S.poly([o[0], [-.18 * w, o[0][1]], o[4]]), l, 'opacity=".75"') + p(S.poly([[.18 * w, o[0][1]], o[3], o[4]]), dk) + p(S.poly([o[2], o[3], [.18 * w, o[0][1]]]), dk, 'opacity=".5"'), w2)); },
   };
   const body = draw(c);
-  return `<svg viewBox="0 0 300 380" role="img" aria-label="${label.replace(/&/g, '&amp;')}"><defs>${defs.join('')}</defs>${body}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}"${size ? ` xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" preserveAspectRatio="none"` : ''} role="img" aria-label="${label.replace(/&/g, '&amp;')}"><defs>${defs.join('')}</defs>${body}</svg>`;
 };
 module.exports = { S, g, at, p, st, cover, glyphs, arch, swell, pinch, slope, rng, rad, r1, INK, table, lying, wrote };

@@ -438,10 +438,10 @@ const BOX_ART = (() => {
   let drawn = '';
   const state = () => JSON.stringify([perRow(), side(), looks(), A.library(counted).map(g => g.done), S.choice(L, shown)]);
   const size = () => { const c = app.querySelector('.case'); if (c) { c.style.setProperty('--k', Math.min(1.25, room() / perRow() / 244).toFixed(4)); } };
-  const onShelves = () => S.arrange(L, shown, Object.assign({ played: playedNow() }, S.choice(L, shown)));
-  const shelves = gold => { const per = perRow(), look = looks(); return S.on(L, S.choice(L, shown)) + onShelves().map(s => {
+  const wanted = () => { const t = Object.fromEntries(shown.map(g => [g.id, A.tier(g.id)])); return Object.assign({ played: playedNow(), tier: id => t[id] }, S.choice(L, shown)); }, onShelves = () => S.arrange(L, shown, wanted());
+  const shelves = gold => { const per = perRow(), look = looks(), c = S.choice(L, shown); return S.on(L, c) + (onShelves().map(s => {
     const rows = []; for (let i = 0; i < s.games.length; i += per) rows.push(s.games.slice(i, i + per));
-    return `<section class="shelves"${s.title ? ` aria-labelledby="on-${s.id}"><h2 class="name board" id="on-${s.id}">${heading(s.title)}<i></i></h2>` : ' aria-label="Games">'}${rows.map(r => `<ul class="shelf">${r.map(g => boxHTML(g, look[g.id])).join('')}${gold ? '<li class="inlay" aria-hidden="true"></li>' : ''}</ul>`).join('')}</section>`; }).join(''); };
+    return `<section class="shelves"${s.title ? ` aria-labelledby="on-${s.id}"><h2 class="name board" id="on-${s.id}">${heading(s.title)}<i></i></h2>` : ' aria-label="Games">'}${rows.map(r => `<ul class="shelf">${r.map(g => boxHTML(g, look[g.id])).join('')}${gold ? '<li class="inlay" aria-hidden="true"></li>' : ''}</ul>`).join('')}</section>`; }).join('') || S.nobody(L, c)); };
   const draw = () => { const [gold, platinum] = A.library(counted); drawn = state();
   app.innerHTML = `
     <header><h1><span class="sr">${esc(L.name)}</span>${top(phone() ? W.phone : W.wide)}</h1></header>
@@ -449,9 +449,9 @@ const BOX_ART = (() => {
     <section class="about" aria-label="${esc(L.about.heading)}"><h2>${esc(L.about.heading)}</h2>${L.about.lines.map(t => `<p>${esc(t)}</p>`).join('')}<p>${esc(L.about.contact.lead)}<br><a href="mailto:${esc(L.about.contact.email)}">${esc(L.about.contact.email)}</a>.</p></section>
     <footer>Version ${esc(BUILD)}</footer>`;
   size(); TL.box.fit(app); sky(!!platinum.done); };
-  // another kind or another order: only the boxes change places (offline/sort-shelf.js has the button and its panel)
+  // other filters or another order: only the boxes change places (offline/sort-shelf.js has the button and its panel)
   const choose = c => { S.choose(c); const e = document.getElementById('shelves'); e.innerHTML = shelves(A.library(counted)[0].done); TL.box.fit(e); drawn = state(); };
-  app.addEventListener('click', e => { if (e.target.closest('.tls-off')) choose({ tag: '' }); });
+  app.addEventListener('click', e => { const b = e.target.closest('.tls-off'); if (!b) return; choose('all' in b.dataset ? S.NO_FILTER : S.toggle(S.choice(L, shown), b.dataset.tags ? 'tags' : 'boxes', b.dataset.tags || b.dataset.boxes)); (app.querySelector('.tls-off') || document.querySelector('.tls-btn')).focus({ preventScroll: true }); });
   // the night sky behind the shelves: a few dozen stars that come and go slowly
   function sky(on) {
     document.body.classList.toggle('night', on); const old = document.querySelector('.sky'); if (!on) { if (old) old.remove(); return; } if (old) return;
@@ -465,7 +465,7 @@ const BOX_ART = (() => {
   for (const n of ['pageshow', 'storage', 'tl-profile']) addEventListener(n, () => again(n !== 'storage'));          // (a game open in another tab says itself what was reached in it)
   document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
   window.TLShelf = { games: shown.map(g => ({ id: g.id, title: g.title, accent: g.accent, waiting: !!g.waiting })), counted, unfinished: L.shelves.find(s => s[0] === 'progress')[1], found, again,          // (offline/achievements-shelf.js)
-    find: { L, shown, choose, now: () => S.choice(L, shown), count: () => onShelves().reduce((n, s) => n + s.games.length, 0) } };          // (offline/sort-shelf.js)
+    find: { L, shown, choose, now: () => S.choice(L, shown), empty: () => S.empty(L, shown, wanted()), count: () => onShelves().reduce((n, s) => n + s.games.length, 0) } };          // (offline/sort-shelf.js)
 
   // a game still waiting for something (its cards): its box says so, and stays shut
   document.getElementById('app').addEventListener('click', e => {

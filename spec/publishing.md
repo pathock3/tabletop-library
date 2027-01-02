@@ -40,7 +40,17 @@ Why this way:
 
 **Kinds, tags and orders** (`engine/offline/shelves.js`). Two groups, as Patrick settled it on December 31, 2026, after trying Picks, More Games and Mini Games: the eight games he shows first, with **no heading**, and under a bold **Works in Progress** the rest. Each runs over as many wooden shelves as its games fill, and shows only when it has some.
 
-One button at the top left opens the order and the kinds of games together (`engine/offline/sort-shelf.js`; "I like the idea of having sort and filter in there in one place"): A to Z, Newest first or Not played first, and Dice, Cards, Bluffing, Memory, Push your luck or Campaign, one at a time. The shelves follow at once, and the last button says how many games are on them. While a kind is on, a board under the bookcase's top names it; a tap on it shows every game again. An order goes for each group by itself, so works in progress stay last. The order is kept for each profile (`tl2-library-sort`), the kind until the app is closed. In `LIBRARY`:
+One button at the top left opens the order and the filters together (`engine/offline/sort-shelf.js`; "I like the idea of having sort and filter in there in one place"): A to Z, Newest first or Not played first, the kinds of games (Dice, Cards, Bluffing, Memory, Push your luck, Campaign) and the box (Regular, Gold, Platinum). The shelves follow at once, and the last button says how many games are on them. An order goes for each group by itself, so works in progress stay last. The order is kept for each profile (`tl2-library-sort`), the filters until the app is closed.
+
+**Several filters at once** (Patrick, January 1, 2027: "So you can see which games are dice and a campaign, or you can see which games are gold and have cards"):
+
+- A game has to match every kind that is on. It has only one box, so with two boxes on it may have either. Regular is neither gold nor platinum yet, played or not.
+- The box is the one the profile in use has now, so a game comes and goes as its box is earned or lost.
+- A filter that would leave no game is pale in the panel, and can still be tapped. Clear filters is beside the last button while any is on.
+- While any is on, a board under the bookcase's top names each; a tap takes that one off, and with two or more there is Clear all.
+- When no game is left, one empty shelf says so, with Show every game. A heading shows only over games.
+
+In `LIBRARY`:
 
 - Each game has `shelf` ('main' or 'progress': **Patrick says which**), `tags` (three at most, or none; a tag is for three games or more, and Cards is for games that are about the cards) and `added`.
 - `shelves` is the groups, each with its heading ('' for none). `order` is for Patrick's own order: a list of game ids, still empty; once it is filled in, it is there to choose and is what everybody starts with.

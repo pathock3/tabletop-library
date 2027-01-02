@@ -22,10 +22,10 @@ const OneMoreTable = (() => {
   const art = {
     gem: c => svg(gemInner(TONES[c])), bomb: () => svg(bombInner + `<g class="fuse"><circle cx="79" cy="10" r="8" fill="#ffb347" opacity=".55"/>${STAR}</g>`),
     rival: (id, mood) => svg(OneMorePeople.draw(id, mood)),          // (people.js)
-    back: () => svg('<polygon points="25,28 75,28 92,48 50,92 8,48" fill="none" stroke="#a58bff" stroke-width="3.5" stroke-linejoin="round"/><path d="M8 48 H92 M25 28 L38 48 L50 92 L62 48 L75 28" fill="none" stroke="#a58bff" stroke-width="2" stroke-linejoin="round" opacity=".7"/><circle cx="50" cy="48" r="4" fill="#ffc24a"/>'),
+    back: () => svg('<polygon points="25,28 75,28 92,48 50,92 8,48" fill="none" stroke="#a58bff" stroke-width="3.5" stroke-linejoin="round"/><path d="M8 48 H92 M25 28 L38 48 L50 92 L62 48 L75 28" fill="none" stroke="#a58bff" stroke-width="2" stroke-linejoin="round" opacity=".7"/>'),          // (only the little sign beside how many cards are left: the back itself is back.js)
     teeth: () => wide('M0 0 ' + ridge(0, 50, [26, 46], [14, 70]) + 'L1000 0 Z'), floor: () => wide('M0 100 L0 60 ' + ridge(100, 70, [40, 80], [20, 40]) + 'L1000 100 Z'),
     step(n) {
-      const pile = '<rect x="14" y="14" width="40" height="56" rx="7" fill="#2c2178" stroke="#a58bff" stroke-width="3"/><rect x="20" y="8" width="40" height="56" rx="7" fill="#30237c" stroke="#a58bff" stroke-width="3"/>';
+      const pile = '<rect x="14" y="14" width="40" height="56" rx="5" fill="#2c2178" stroke="#a58bff" stroke-width="3"/>' + CARD_BACK.replace(/^<svg\b[^>]*>/, '<svg x="20" y="8" width="40" height="56" viewBox="0 0 250 350">') + '<rect x="20" y="8" width="40" height="56" rx="5" fill="none" stroke="#a58bff" stroke-width="3"/>';
       const arrow = x => `<path d="M${x} 42 H${x + 20} M${x + 13} 34 L${x + 21} 42 L${x + 13} 50" fill="none" stroke="#9d93c9" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
       const mini = (c, x, y) => `<g transform="translate(${x} ${y}) scale(1)"><rect width="44" height="60" rx="7" fill="#1c1450" stroke="${TONES[c][1]}" stroke-width="3"/><g transform="translate(5 10) scale(.34)">${gemInner(TONES[c])}</g></g>`;
       return svg([pile + arrow(70) + mini(0, 110, 8), mini(0, 14, 10) + mini(2, 40, 10) + mini(3, 66, 10) + arrow(118) + '<text x="172" y="50" text-anchor="middle" font-size="34" font-weight="900" fill="#3df2d0">+3</text>',
@@ -74,7 +74,7 @@ const OneMoreTable = (() => {
     ].concat(g.order.map((seat, k) => ({ name: 'saved@' + seat, on: 'pile-' + seat, up: true, items: g.safe[k], lay: (i, n, b, id) => Object.assign(heap(b.w * .18, b.h * .16, 26)(i, n, b, id), { s: Math.min(b.w / b.cw, b.h / b.ch) * .8, z: 100 + i }) }))),
     { look: 'cards', key: 'cards', pace: (id, from, to, k) => (to === 'draw' ? { ms: 700, delay: chance(id, 5) * 320, hop: false } : to[0] === 's' ? { ms: D.pace.gemFly, delay: k * step } : to === 'booms' || to === 'lost' ? { ms: 500, delay: k * 35 } : { ms: 420, hop: !g.boom || id !== g.boom.card }) });
   }
-  const pieces = { '*': (p, t) => { const b = t.view.phase === 'boomed' && p.zone === 'table', boom = isBoom(p.id); return t.card(null, { front: face(t, p.id), back: { back: t.art('back') }, look: [colour(p.id), p.zone === 'draw' ? 'indeck' : '', b ? (boom ? 'bang' : 'lost') : p.zone === 'table' ? 'atrisk' : ''].filter(Boolean).join(' ') }); } };
+  const pieces = { '*': (p, t) => { const b = t.view.phase === 'boomed' && p.zone === 'table', boom = isBoom(p.id); return t.card(null, { front: face(t, p.id), back: {}, look: [colour(p.id), p.zone === 'draw' ? 'indeck' : '', b ? (boom ? 'bang' : 'lost') : p.zone === 'table' ? 'atrisk' : ''].filter(Boolean).join(' ') }); } };
 
   // ---------------- the table ----------------
   function seat(t, g, s, k) {
@@ -205,7 +205,7 @@ const OneMoreTable = (() => {
   return {
     who: { bot: true, people: 'A person', here: true, online: true, was: t => ((t.keep('choices', {}) || {}).who === 'two' ? 'here' : 'bot') },
     versus: { names: true, start: (t, names) => ({ players: names.map((n, i) => ({ kind: 'human', name: n || 'Player ' + (i + 1) })) }) },
-    css: OneMoreTheme, art, pieces, screen, front, sheets: { help }, rivals: { art: picture, moods: true, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
+    css: OneMoreTheme, pictures: { back: CARD_BACK }, art, pieces, screen, front, sheets: { help }, rivals: { art: picture, moods: true, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
     rush: { theirs: 'faster' },          // a tap in a rival's turn makes it go faster and leaves nothing out (Patrick, January 1, 2027: "tapping could speed up the animation for the other player's turn, but it doesn't skip it")
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
     sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--mini': d.mini.toFixed(3), '--odds': d.odds + 'px', '--on': d.on + 'px', '--sc': d.sc + 'px', '--bar': d.bar + 'px' }; },

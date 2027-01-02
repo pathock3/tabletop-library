@@ -1,8 +1,10 @@
 # Changelog
 
 - **An achievement is told on one device only (Patrick, Jan 1).** With Sync saves on, what you earned on another device counts on this one without an alert, and so does the notice about a box that lost its gold.
+- **One More…: a new card back (Patrick, Jan 1).** The name of the game, with two gems and a bomb as its three dots. It is on the deck, in How to play and on the physical cards. The orange dot is gone, also from the small gem beside the cards left.
 - **Every game: an achievement is an alert at the top (Patrick, Jan 1).** It goes away by itself after four seconds, also when you win, and no bar stays at the bottom. Several at once stand under each other. A tap still opens that achievement.
 - **Every game: Settings, the menu and the achievements no longer repeat the game's name (Patrick, Jan 1).**
+- **The library: several filters at once, and filters for the boxes (Patrick, Jan 1).** Dice and Campaign shows the games that are both, Gold and Cards the gold boxes with cards in them. Regular, Gold and Platinum are new; two of them show either. Each filter that is on has its own ✕ over the shelves, beside Clear all.
 - **Every game: the menu is short, with Restart (Patrick, Jan 1).** Restart deals the same game again: the same level, opponent and choices. How to play, the version and playing against each other are no longer in it: they are on the main menu. Play together and Let someone watch stay.
 - **Every game: a custom game asks first who you play (Patrick, Jan 1).** The computer or people. With people: pass and play, or online. Then only the questions that fit.
 - **One More…: scores up beside the menu button (Patrick, Jan 1).** The room that frees goes to the piles on the right. The deck looks like a real stack of cards, and the box with the cards and bombs left is whole.

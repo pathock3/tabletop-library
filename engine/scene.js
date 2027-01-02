@@ -8,6 +8,7 @@
        css                   the theme: sizes, colours and fonts for the engine's parts (their classes are t-<part> and the looks)
        defs: '<svg …>'       gradients and patterns the theme or the drawings fill with by name (url(#…)): kept once on the page. Never put them in a screen: the main menu's going away would take them from the table (Safari)
        art: { name: (...args) => '<svg…>' }     drawings the parts can show
+       pictures: { back: '<svg …>' }            drawings the theme puts on many things at once, such as the back of every card: each is there as var(--pic-<name>), a background; it is drawn once, and no name in it meets another
        pieces: { <component id>: (piece, t) => part }   how a piece in a zone looks (piece: { id, n, copy, zone, index, …what the zone says })
        zones(view, t)        for a game whose rules do not keep their pieces in the engine's zones yet: { name: { items: [id or { id, … }] } }
        ui(move, t)           the ui hint of a legal move that has none (tabletop.js lists them)
@@ -369,6 +370,7 @@
   }
 
   const shown = [];             // the screens there are now: the table, and the main menu above it
+  const picturesOf = P => (P ? `.t-root { ${Object.entries(P).map(([k, svg]) => `--pic-${k}: url("data:image/svg+xml,${encodeURIComponent(svg)}");`).join(' ')} }\n` : '');
   let landing = null;           // what the main menu is to start with (do: 'home', at)
   let arriving = null;          // where the main menu's pieces stood when a game was started from it: they glide to the table from there
   /* One screen: the table (opts from tabletop.js), or the main menu above it (opts.front: app.js's ctx).
@@ -376,7 +378,7 @@
   function create(el, o = {}) {
     const game = o.game, S = game.table, doc = el.ownerDocument, store = TL.store(game.id);
     if (!doc.getElementById('t-css')) { const st = doc.createElement('style'); st.id = 't-css'; st.textContent = BASE + (TL.scene.sides ? TL.scene.sides.css : '') + (TL.scene.cards ? TL.scene.cards.css : '') + (TL.scene.win ? TL.scene.win.css : '') + (TL.scene.loose ? TL.scene.loose.css : '') + (TL.scene.film ? TL.scene.film.css : '') + (TL.scene.pile ? TL.scene.pile.css : '') + (TL.scene.room ? TL.scene.room.css : '') + (TL.scene.rivals ? TL.scene.rivals.css : '') + (TL.scene.setup ? TL.scene.setup.css : '') + (TL.scene.how ? TL.scene.how.css : '') + (TL.scene.dice ? TL.scene.dice.css : '') + (TL.scene.drawn ? TL.scene.drawn.css : '') + (TL.scene.measured ? TL.scene.measured.css : ''); doc.head.appendChild(st); }
-    if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = pageOf(S.css, (S.rivals || {}).look) + scoped(S.css) + TOUCH; doc.head.appendChild(st); }
+    if (S.css && !doc.getElementById('t-theme')) { const st = doc.createElement('style'); st.id = 't-theme'; st.textContent = pageOf(S.css, (S.rivals || {}).look) + picturesOf(S.pictures) + scoped(S.css) + TOUCH; doc.head.appendChild(st); }
     if (S.defs && !doc.getElementById('t-defs')) { const e = doc.createElement('div'); e.id = 't-defs'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;'; e.innerHTML = S.defs; doc.body.appendChild(e); }
     if (S.carry && TL.saves) { TL.saves.carry(game.id, 'look-carried', S.carry); if (TL.profiles) TL.profiles.adopt(); }
     const marks = new Map(), loose = { pieces: new Map() }, tallies = new Map(), shows = new Map(), sprites = new Map(), flicks = new Map(), rolls = new Set(), cams = new Map();
