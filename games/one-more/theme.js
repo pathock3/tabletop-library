@@ -169,7 +169,7 @@ const OneMoreTheme = String.raw`
 .scrim { z-index: 20; } .t-shade.scrim { background: rgba(4,3,18,.74); z-index: 40; } .t-sheet.panel { display: block; max-height: 100%; }
 .back .arrow { display: inline; } .logo > .t-text { display: inline; } .fan .hc { z-index: 0; } .para, .hcard .line { font-size: 15px; line-height: 1.45; } .para { margin: 1em 0; } .panel .t-page ul { margin: 1em 0; }
 .why, .next { font-size: 15px; line-height: 1.45; } .cards > .t-card { width: var(--cw); height: var(--ch); }
-.t-face .t-art, .facecard .t-art { display: contents; } .mbtn { flex: none; width: 72px; height: 72px; font-size: 34px; } @media (max-width: 599px), (max-height: 599px) { .mbtn { width: 56px; height: 56px; font-size: 27px; } }
+.t-face .t-art, .facecard .t-art { display: contents; } .mbtn { flex: none; }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 .mode { min-height: 68px; font-size: 21px; } .bigbtn { display: block; width: 100%; max-width: 380px; margin-left: auto; margin-right: auto; min-height: 66px; } .back:not(.libback) { display: inline-flex; align-items: center; min-height: 52px; padding: 0 18px; margin: 0 0 12px; font-size: 18px; }
 @media (min-width: 700px) { .inner { min-height: 100%; display: flex; flex-direction: column; justify-content: center; } .inner > .back { align-self: flex-start; } .inner > .mode.two { min-height: 120px; font-size: 26px; } }
