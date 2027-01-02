@@ -16,7 +16,15 @@ SPEC 3.5j. The code is `engine/button.js` (the sizes and the shape), with the ta
 - **One shape:** a rectangle with the menu button's corners (.26 of its height). As wide as its words need, at least twice as wide as it is tall, the main one three times. Never a bar across the screen: at most 400 on an iPad, 320 on a phone. A button with only a sign on it (+, −, ✕) is a square.
 - **The writing belongs to the size** (about a third of the height). The sizes follow the shorter side of the screen, so they are the same upright and sideways.
 - They are real sizes on the glass: in a menu that is drawn bigger to fill the screen (`grow`), or a table a game scales itself (`--in`), the button undoes that. Only `t.stage`, a whole table drawn at one size (Thrift Shop), scales its buttons with it, as it does the menu button.
-- **A theme gives a button its colours, its border, its shadow and its font.** Never a height, a width, padding, corners or a text size: the engine's are `!important` and the test fails.
+- **One look** (Patrick, January 2, 2027: "Size, shape, formatting, font, coloring, all these things"): the system's font at weight 800, no capitals or spaced letters, a border of 2, flat like the menu button. A soft glow is fine, a raised edge (`0 5px 0`) is not.
+- **Colours by what it does.** The main button has the game's own bright colour. On a main menu and its pages every other button has the menu button's three colours (`--menu-fill`, `--menu-ink`, `--menu-line`), which the engine gives it. In a game its colours are the theme's.
+- **A theme gives a button colours only.** Never a height, a width, padding, corners, a font or an edge: the engine's are `!important` and the test fails.
+
+## The corner: Menu, Library, Back
+
+"Library is an icon in a word, but that button looks very different from our menu button, which is also an icon in a word" (Patrick, January 2, 2027). All three are one button now (`engine/menubutton.js`): a square with a sign and one short word under it, in the same place at the top left. Any button whose words begin with `‹ ` becomes it by itself, so a game writes `t.button('‹ Back', …)` and no more. A word longer than seven letters (`‹ Main menu`) shows as Back; a screen reader says all of it. In a pop-up it stands where it is put. A title on that screen begins under it or beside it: `var(--menu)` is its size.
+
+**Tabs are not buttons**: what switches the page is a tab with a line under the open one (`spec/setup-page.md`).
 
 ## Which button is which
 

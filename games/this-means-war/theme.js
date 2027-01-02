@@ -18,18 +18,17 @@ const ThisMeansWarTheme = String.raw`
 .h1 { margin: -6px 0 0; font-size: 104px; line-height: .95; font-weight: 1000; font-style: italic; color: #fff3c9; letter-spacing: 3px; -webkit-text-stroke: 3px #3b0d08; paint-order: stroke fill; text-shadow: 0 6px 0 #7a1d12, 0 14px 22px rgba(0,0,0,.6); text-align: center; }
 .cover .h1 { font-size: 64px; }
 .tag { margin: 6px 0 0; color: #f1dcc0; text-align: center; font-size: 19px; max-width: 460px; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
-.big { background: linear-gradient(#7a4e28, #4d2f16); border: 3px solid #e0b052; font-weight: 800; color: #fbefd0; box-shadow: 0 5px 0 #20110a, inset 0 2px 0 rgba(255,255,255,.2); }
-.big:active { transform: translateY(2px); box-shadow: 0 3px 0 #20110a; }
+.big { background: linear-gradient(#7a4e28, #4d2f16); border: 3px solid #e0b052; color: #fbefd0; }
+.big:active { transform: translateY(2px); }
 .big b { display: block; } .big small { display: block; font-weight: 600; font-size: 14px; color: #e9d2a6; margin-top: 2px; }
 .big.gold { background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; border-color: #fff1bd; }
 .big.go { background: linear-gradient(#e2503a, #a82114); border-color: #ffb09c; } .big.dull { opacity: .35; }
 .big.gold small { color: #5f3d10; }
 .big.ghost { background: rgba(0,0,0,.28); box-shadow: none; }
 
-.libback { background: rgba(20,12,6,.8); border-color: var(--gold); color: var(--text); }
 /* ---- the table ---- */
 .topbar { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; position: relative; flex: none; }
-.chip { background: linear-gradient(#7a4e28, #4d2f16); border: 2px solid #e0b052; font-weight: 800; box-shadow: 0 3px 0 #20110a; }
+.chip { background: linear-gradient(#7a4e28, #4d2f16); border: 2px solid #e0b052; }
 .main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .boardwrap { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .board { width: 100%; height: 100%; filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)); }
@@ -97,7 +96,7 @@ const ThisMeansWarTheme = String.raw`
 .chead { align-items: center; gap: 8px; min-width: 0; } .chead > .t-col { flex: 1; min-width: 0; align-items: flex-start; } .chead .n { font-size: 18px; font-weight: 800; line-height: 1.1; } .chead .small { color: #e3cfa9; font-size: 12px; line-height: 1.2; } .crest, .crest svg { width: 44px; height: 46px; flex: none; }
 .csteps { gap: 8px; } .csteps > .t-level { flex: 1 1 0; min-width: 0; } .csteps .t-level-name { font-size: 18px; }
 @media (max-width: 480px) { .cgrid { grid-template-columns: minmax(0, 1fr); gap: 8px; } .cfac { padding: 8px 10px; gap: 7px; border-radius: 14px; } .crest, .crest svg { width: 34px; height: 36px; } .chead .n { font-size: 18px; } .t-level { min-height: 46px; padding: 4px 12px; } .front { gap: 8px; } .tagline { font-size: 16px; } }
-.rivals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .rival { background: rgba(0,0,0,.28); border: 3px solid transparent; font-weight: 800; } .rival.on { border-color: #ffe08a; background: linear-gradient(#7a4e28, #4d2f16); } @media (max-width: 480px) { .rivals { gap: 4px; }  }
+.rivals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .rival { background: rgba(0,0,0,.28); border: 3px solid transparent; } .rival.on { border-color: #ffe08a; background: linear-gradient(#7a4e28, #4d2f16); } @media (max-width: 480px) { .rivals { gap: 4px; }  }
 .pickscroll > .big { margin: 4px auto 14px; }
 .foebox { align-items: center; gap: 8px; margin-right: auto; min-width: 0; --face: 46px; } .foebox .t-who { min-height: 46px; } .foebox .n { font-size: 16px; line-height: 1.15; } .foebox .small { font-size: 12.5px; color: var(--dim); }
 .cutx.safe { stroke: #1d4a2c; } .t-rival .t-tag { background: rgba(0,0,0,.35); }
@@ -120,7 +119,7 @@ const ThisMeansWarTheme = String.raw`
 @media (max-height: 560px) { .status { font-size: 15px; } .herosvg, .kicker { display: none; } .h1 { font-size: 64px; margin: 0; } .home { gap: 10px; }  }
 
 /* ---- abilities, faction cards, clashes and results ---- */
-.fwrap { display: flex; flex-direction: column; gap: 6px; } .fview { border: 2px solid #e0b052; background: rgba(0,0,0,.3); color: #f3dfae; font-weight: 800; }
+.fwrap { display: flex; flex-direction: column; gap: 6px; } .fview { border: 2px solid #e0b052; background: rgba(0,0,0,.3); color: #f3dfae; }
 .t-shade.wide { overflow: auto; } .t-sheet.wide, .sheetin.wide { width: min(1040px, 100%); max-width: 1040px; max-height: 94%; }
 .refgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 196px), 1fr)); gap: 12px; width: 100%; justify-items: center; } .refcard { display: flex; flex-direction: column; align-items: center; gap: 4px; } .refcard .small { color: var(--dim); font-size: 13px; }
 .refgrid .t-card { --w: min(44vw, 190px); }
@@ -168,7 +167,7 @@ const ThisMeansWarTheme = String.raw`
 .tunl { stroke: rgba(255,255,255,.35); stroke-width: .09; stroke-dasharray: .2 .2; } .tunl.mine { stroke: #ffd45e; stroke-width: .14; stroke-opacity: .95; }
 .tun > .hex { stroke: #ffd45e; stroke-width: .16; stroke-dasharray: .25 .15; } .cut > .hex { opacity: .55; filter: grayscale(.6); } .cutx { text-anchor: middle; font-size: .3px; font-weight: 900; fill: #fff; stroke: #4a1008; stroke-width: .06; paint-order: stroke; }
 .playrow { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; } .big.retreat { background: linear-gradient(#6b6b6b, #3a3a3a); border-color: #cfcfcf; }
-.deckline { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: center; font-size: 14px; color: var(--dim); } .fallenbtn { border: 3px solid; background: rgba(0,0,0,.35); color: #f3dfae; font-weight: 800; }
+.deckline { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: center; font-size: 14px; color: var(--dim); } .fallenbtn { border: 3px solid; background: rgba(0,0,0,.35); color: #f3dfae; }
 .hand.mini.larger { justify-content: center; } .hand.mini.larger .t-card { --w: 124px; }
 
 

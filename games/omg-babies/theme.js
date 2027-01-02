@@ -8,14 +8,13 @@ const OmgBabiesTheme = String.raw`
   background: radial-gradient(circle at 12% 10%, #fff 0 4%, transparent 4.2%), radial-gradient(circle at 88% 18%, #fff 0 3%, transparent 3.2%), radial-gradient(circle at 70% 92%, #fff8 0 5%, transparent 5.2%), linear-gradient(#ffe3ee, #d9f1ff); }
 .t-title, .t-head, .t-page h3 { font-family: var(--serif); }
 .t-screen { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
-.t-button { font-weight: 900; background: #fff; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); gap: 8px; text-decoration: none; }
-.t-button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.t-button { background: #fff; border: 3px solid var(--ink); gap: 8px; text-decoration: none; }
+.t-button:active { transform: translateY(3px); }
 .t-button.go { background: linear-gradient(#ffb3d0, #ff8fb8); }
 .t-button.sky { background: linear-gradient(#bfeaff, #8ad4f0); } .t-button.sun, .t-button.armed { background: linear-gradient(#ffe98a, #ffd23f); } .t-button.mint { background: linear-gradient(#c8f5e0, #8fe3c0); }
 .t-button:disabled { opacity: .4; pointer-events: none; }
-.t-button.chip { font-weight: 800; background: #fff; box-shadow: none; gap: 6px; } .t-button.chip:active { transform: none; } .t-button.chip.on { background: var(--sun); }
+.t-button.chip { background: #fff; box-shadow: none; gap: 6px; } .t-button.chip:active { transform: none; } .t-button.chip.on { background: var(--sun); }
 .t-row { gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; } .t-choice { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; } .t-row.chips { gap: 6px; } .t-row.chips .t-choice { display: contents; } .t-row.ends { margin-top: 10px; }
-.t-link.back { background: #fff; border-color: var(--ink); }
 /* the main menu */
 .t-screen.menu { justify-content: flex-start; padding-top: max(76px, env(safe-area-inset-top)); overflow: hidden; }
 .t-title.logo { font-size: clamp(46px, 11vw, 96px); font-weight: 400; line-height: .9; text-align: center; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink); letter-spacing: 1px; transform: rotate(-2deg); }
@@ -45,7 +44,7 @@ const OmgBabiesTheme = String.raw`
 .t-pip { font-size: 18px; } .t-pip.off { opacity: .2; }
 .t-scroll.panel { width: 100%; max-width: 860px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
 .t-grid.tiles { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; gap: 8px; }
-.t-button.tile { background: #fff; font-weight: 400; } .t-button.tile.sun { background: var(--sun); }
+.t-button.tile { background: #fff; } .t-button.tile.sun { background: var(--sun); }
 .t-button.tile b { font-family: var(--serif); } .t-button.tile small { font-weight: 700; }
 .t-text.say { width: 100%; text-align: center; font-size: 16px; font-weight: 800; background: #fff; border: 3px dashed var(--ink); border-radius: 14px; padding: 6px 10px; line-height: 1.25; }
 .t-zone[data-zone=dice] { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }

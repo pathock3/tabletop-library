@@ -104,6 +104,10 @@ test('the menu button is the engine\'s in every game and the library: its look, 
     assert.doesNotMatch(file(t), /menuButton\('/, id + ': no look of its own'); if (!['fossil-frenzy', 'pokemon-roll', 'dig-dig-boom', 'thrift-shop'].includes(id)) for (const [q] of file(t).matchAll(/t\.(bar|row|col)\(\[[^[\]]*?t\.menuButton/g)) assert.match(q, /\(\[t\.menuButton$/, id + ': the first in its bar, at the left'); }
 });
 
+test('a way back is the menu button with an arrow: ‹ Library, ‹ Back and every other button that begins with ‹, with one short word and all of it for a screen reader (Patrick, January 2, 2027)', { skip }, async () => {
+  const p = await page('one-more', { 'tl2-one-more-look-tips': '{"second":true}' }); try { tap(p, button(p, /^Campaign/)); await later(30); const b = p.d.querySelector('.is-front .t-back'); assert.ok(b.classList.contains('t-corner') && !b.classList.contains('t-btn') && b.querySelector('.tl-back-sign')); assert.equal(b.textContent, 'Back'); assert.equal(b.getAttribute('aria-label'), 'Back'); tap(p, b); await later(30); assert.ok(button(p, /^Campaign/), 'it goes back'); } finally { p.close(); }
+  const M = world(null).TL.menuButton; assert.deepEqual(['‹ Library', '‹ All', '‹ Main menu', '‹ Torn Treasure'].map(M.short), ['Library', 'All', 'Back', 'Back']);
+});
 test('table layouts: every game has the same ☰ for its menu, the same ‹ Library on its main menu only, and Settings in words', () => {
   for (const id of GAMES) { const f = path.join(ROOT, 'games', id, 'table.js'); if (!fs.existsSync(f)) continue; const text = fs.readFileSync(f, 'utf8').replace(/tabletop-library-/g, '');
     assert.ok(!/[☰⚙]|'Pause'|'More'|Tabletop Library|‹ Library|'library'/.test(text), id + ': t.menuButton, t.library'); assert.match(text, /How to play|howToPlay/, id); if (id !== 'memorize-pi') assert.match(text, /t\.menuButton\(/, id); assert.equal((text.match(/t\.library\(/g) || []).length > 0, true, id); }
@@ -149,7 +153,7 @@ test('table layouts: a theme reaches the table only, and words that change on a 
   assert.equal(f('/* a */ .x, .y:is(.a, .b) > i { top: 0; } @media (max-width: 9px) { .z { left: 0; } }').replace(/\s+/g, ' ').trim(), ':where(.t-root) .x, :where(.t-root) .y:is(.a, .b) > i { top: 0; } @media (max-width: 9px) { :where(.t-root) .z { left: 0; } }');
   for (const q of [':root { --a: 1; }', '.t-root { color: red; }', 'h2 { top: 0; }', '@keyframes k { from { top: 0; } }']) assert.equal(f(q).trim(), q);
   const p = await page('mini-roll-writes', {});
-  try { tap(p, button(p, /Wizard Darts/)); await later(5); assert.ok(button(p, /^‹ Games/), 'the first button says Games now'); } finally { p.close(); }
+  try { tap(p, button(p, /Wizard Darts/)); await later(5); assert.ok(button(p, /^Games/), 'the first button says Games now'); } finally { p.close(); }
 });
 test('table layouts: the solid dice: every side once, opposite sides add up, and a die at rest shows its number to the front', () => {
   const { TL } = world(null), D = TL.scene.dice, dot = (a, b) => a.reduce((x, y, i) => x + y * b[i], 0);

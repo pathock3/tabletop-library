@@ -82,13 +82,14 @@
 .tl-card h2 { margin: 0 0 4px; font-size: 20px; } .tl-card h3 { margin: 16px 0 6px; font-size: 15px; color: #c9c2dd; text-transform: uppercase; letter-spacing: .06em; }
 .tl-card p { margin: 6px 0; color: #ddd7ea; } .tl-card .tl-sub { color: #a9a2bd; font-size: 14px; }
 .tl-card button, .tl-card a.tl-btn { margin: 8px 0 0; border: 0; background: #3a3450; color: #fff; font: 600 16px -apple-system, system-ui, sans-serif; cursor: pointer; text-decoration: none; }
-${TL.button.css('.tl-card button, .tl-card a.tl-btn', 'std', { wide: true })} ${TL.button.css('.tl-card .tl-seg button', 'std', { opt: true })} ${TL.button.css('.tl-card .tl-seg button.tl-x', 'std', { sign: true })}
+${TL.menuButton.size} ${TL.menuButton.css('.tl-card button.tl-back')} .tl-card button.tl-back { position: relative; margin: 0 0 8px; }
+${TL.button.css('.tl-card button:not(.tl-back), .tl-card a.tl-btn', 'std', { wide: true })} ${TL.button.css('.tl-card .tl-seg button', 'std', { opt: true })} ${TL.button.css('.tl-card .tl-seg button.tl-x', 'std', { sign: true })}
 .tl-card button.tl-go { background: #6b4bd8; } .tl-card button:disabled { opacity: .45; }
 .tl-card label.tl-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin: 6px 0 0; border-radius: 12px; background: #2a2538; cursor: pointer; }
 .tl-card label.tl-opt input { margin-top: 3px; width: 20px; height: 20px; flex: none; }
 .tl-card label.tl-opt b { display: block; } .tl-card label.tl-opt span { color: #b9b2cc; font-size: 14px; }
 .tl-card textarea { width: 100%; box-sizing: border-box; min-height: 64px; margin-top: 8px; border-radius: 10px; border: 1px solid #4a4360; background: #14111c; color: #fff; font: 13px/1.3 ui-monospace, Menlo, monospace; padding: 8px; word-break: break-all; }
-.tl-card button.tl-back { width: auto !important; margin: -8px 0 0 -6px !important; padding: 0 12px 0 6px !important; min-width: 0 !important; background: none; color: #b9a4ff; }
+
 .tl-row { display: flex; gap: 8px; } .tl-row > * { flex: 1; }
 .tl-card input.tl-name { width: 100%; box-sizing: border-box; min-height: var(--btn); margin-top: 8px; border-radius: 10px; border: 1px solid #4a4360; background: #14111c; color: #fff; font: 16px -apple-system, system-ui, sans-serif; padding: 0 12px; }
 .tl-guest { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #2a2538; }
@@ -297,7 +298,7 @@ const nameBox = () => `<input class="tl-name" name="tl-myname" maxlength="24" au
         return `<h2>Play with others</h2>${online}<button data-tl="close">Close</button>`;
       }
       // every step has the way back to the choices (Patrick, 2026-12-26), and says only what its title doesn't
-      const back = '<button class="tl-back" data-tl="menu">\u2039 Back</button>', secret = label => (h.privateTurns ? `<label class="tl-opt"><input type="checkbox" name="tl-share"><div><b>${label}</b></div></label>` : '');
+      const back = `<button class="tl-back" data-tl="menu" aria-label="Back">${TL.menuButton.back('Back')}</button>`, secret = label => (h.privateTurns ? `<label class="tl-opt"><input type="checkbox" name="tl-share"><div><b>${label}</b></div></label>` : '');
       if (kind === 'online') {
         const bots = h.seat && inf ? inf.bots || [] : [], offer = humans.concat(bots).sort((a, b) => a - b);
         if (humans.length < 2 && !(bots.length && humans.length)) return `${back}<h2>Play against each other</h2><p>Start a game with two people in it first.</p>`;

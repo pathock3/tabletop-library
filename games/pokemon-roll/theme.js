@@ -8,8 +8,8 @@ const PokemonRollTheme = String.raw`
 /* words inside a line */
 .sm, .b, .ic, .gm, .ag, .orw, .hpn, .rollhint, .phl, .nb, .pb, .no, .words, .ital, .chev, .kw { display: inline; } .b { font-weight: bolder; } .sm, .no { font-size: smaller; } .h2 { font-weight: 700; } .ital { font-style: italic; }
 .t-root { --ink:#14110f;--navy:#0e1a33;--panel:#17264a;--gold:#ffd23f;--red:#e5383b;--green:#2fa35b;--blue:#2a6fdb;--card:#fffdf4; }
-.btn { font-weight:900; background:linear-gradient(#ffe066,#ffb703); color:#3a2600; border:3px solid #14110f; box-shadow:0 5px 0 #14110f; letter-spacing:.02em; }
-.btn:active { transform:translateY(3px);box-shadow:0 2px 0 #14110f; }
+.btn { background:linear-gradient(#ffe066,#ffb703); color:#3a2600; border:3px solid #14110f; }
+.btn:active { transform:translateY(3px); }
 
 .btn.alt { background:linear-gradient(#7fb2ff,#3d7be0);color:#06214d; }
 .btn.red { background:linear-gradient(#ff7b7e,#e5383b);color:#fff; }
@@ -188,7 +188,7 @@ const PokemonRollTheme = String.raw`
 .legface img { width:104px;height:104px;image-rendering:pixelated;display:block; }
 .legping { position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 7px #ffd23f,0 0 26px 10px #ffd23f;animation:legping 2.4s ease-out infinite; } @keyframes legping { 0% { transform:scale(.92);opacity:1; } 70%,100% { transform:scale(1.5);opacity:0; } } @media (prefers-reduced-motion:reduce) { .legping { animation:none;opacity:.7; } }
 .sheet .box.legbox { height:auto;max-height:94vh;width:fit-content;max-width:min(96vw,900px);overflow:auto;padding:14px 20px; } .legrow { display:flex;flex-wrap:wrap;gap:14px;justify-content:center;flex:none; } .legone { display:flex;flex-direction:column;align-items:center;gap:6px; }
-.legat { box-sizing:border-box; border:3px solid #14110f; color:#fff; font-weight: 900; font-family: system-ui; text-shadow:0 1px 2px #000a; } 
+.legat { box-sizing:border-box; border:3px solid #14110f; color:#fff; } 
 .mypile { position:absolute;right:20px;top:4px;width:46px;height:87px;z-index:30;background:none;border:0;padding:0;filter:drop-shadow(0 4px 4px #0008); }
 .mypile .layer { position:absolute;inset:0;border-radius:6px;background:#16233f;border:2px solid #ffffff55; }
 .mypile .m2 { transform:translate(2px,3px) rotate(3deg); }
@@ -240,7 +240,6 @@ const PokemonRollTheme = String.raw`
 .tip .t-button { margin-top:8px; }
 @media (max-height:600px) { .center { gap:8px; } }
 @media (max-height:760px) { .logo { font-size:42px; } .logo .small { font-size:20px; } .sprites img { width:64px;height:64px; } .center { gap:10px; }  }
-.libback { background:#0a1229d9;border-color:var(--gold);color:#fff; }
 .card .f.elm { background:var(--mb);box-shadow:inset 3px 0 0 var(--mc); }
 .card .f .me { flex:none;margin-left:auto;font-size:.85em;line-height:1; }
 .card .f.elm.hot { background:#ffe46b; }
@@ -259,15 +258,15 @@ const PokemonRollTheme = String.raw`
 .mm .logo .small { display:block;margin:0;font-size:clamp(30px,6.4vw,54px);letter-spacing:.34em;padding-left:.34em;color:#fff;text-shadow:0 4px 0 #14110f,0 0 26px #ffd23f88,2px 2px 0 #14110f,-2px 2px 0 #14110f,2px -2px 0 #14110f,-2px -2px 0 #14110f; }
 @keyframes spk { to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(220deg) scale(.2);opacity:0} }
 .mmenu { display:flex;flex-direction:column;gap:12px;width:min(var(--btn-wide),88vw);flex:none; }
-.tbtn { border:4px solid #14110f; font-weight: 900; font-family: system-ui; letter-spacing:.02em; color:#3a1d00; background:linear-gradient(#fff08a,#ffc21a 60%,#ff9d00); box-shadow:0 9px 0 #14110f,inset 0 3px 0 #fff9; transition:transform .06s,box-shadow .06s; -webkit-tap-highlight-color:transparent; }
-.tbtn:active { transform:translateY(7px);box-shadow:0 2px 0 #14110f,inset 0 3px 0 #fff9; }
+.tbtn { border:4px solid #14110f; color:#3a1d00; background:linear-gradient(#fff08a,#ffc21a 60%,#ff9d00); transition:transform .06s,box-shadow .06s; -webkit-tap-highlight-color:transparent; }
+.tbtn:active { transform:translateY(7px); }
 .tbtn.alt { background:linear-gradient(#d7ecff,#74b9ff 60%,#3d8fe8);color:#05234a; }
 .tbtn.red { background:linear-gradient(#ffb3a8,#ff5a4a 60%,#d4281a); color:#fff; }
-.tbtn.more { background:linear-gradient(#fafafa,#cdcdcd);color:#222;box-shadow:0 7px 0 #14110f,inset 0 3px 0 #fff; }
-.mextra { display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:4px; } .tbtn.more { border-width:3px; box-shadow:0 5px 0 #14110f,inset 0 2px 0 #fff; }
-.tbtn.more:active { box-shadow:0 2px 0 #14110f; }
+.tbtn.more { background:linear-gradient(#fafafa,#cdcdcd);color:#222; }
+.mextra { display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:4px; } 
+
 .mm .foot { flex:none;padding:4px 10px 0;font-size:12px; }
-@media (max-height:760px) { .tbtn { box-shadow:0 6px 0 #14110f; } .mm { padding-top:calc(env(safe-area-inset-top) + 44px);gap:8px; } .mm .logo .small { font-size:26px; } }
+@media (max-height:760px) {  .mm { padding-top:calc(env(safe-area-inset-top) + 44px);gap:8px; } .mm .logo .small { font-size:26px; } }
 .card .cbox { position:relative; flex:none; }
 .card .art { position:absolute; top:calc(var(--cw)*.085); bottom:0; height:auto; padding:0; display:flex; align-items:flex-end; justify-content:center; }
 .card .art img { width:100%;height:auto;max-height:100%;object-fit:contain;object-position:50% 100%;margin-bottom:calc(var(--cw)*.01); }

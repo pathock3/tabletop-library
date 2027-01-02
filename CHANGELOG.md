@@ -1,5 +1,6 @@
 # Changelog
 
+- **Every game: Library and Back look like the Menu button, and all buttons share one look (Patrick, Jan 2).** An arrow with its word under it, in the same square, in the same corner. Every button has the same font and thickness of line, and none is raised any more. On a main menu one button is bright, and the others have the Menu button's colours.
 - **Setting up a game: nothing jumps any more, and tabs look like tabs (Patrick, Jan 2).** In every game with such a page the title and Play stay where they are when you switch between The computer and A person. Those two are tabs now, with a bar under the open one; Pass and Play and Online are buttons inside, under "Where do you play?".
 - **Gold achievements match the Midnight ones (Patrick, Jan 2).** Bright gold with a black line, black star and black letters. Each heading says its reward: a gold game box, a Midnight game box, or none for Extra.
 - **One More…: the second player starts with 1 gem, and Restart counts as a loss (Patrick, Jan 2).** In a game for two whoever goes second always has 1 gem saved; the setting for it is gone, and your first game tells you. Restarting a game against a rival is a loss and ends your streak, so with a streak running it asks first.

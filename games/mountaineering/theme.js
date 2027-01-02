@@ -4,7 +4,7 @@ const MountaineeringTheme = String.raw`
 .t-root { --menu-fill: #27507f; --menu-ink: #f2f7ff; --menu-line: #6f93bd; }
 .t-root { --gold: #ffd45e; --line: #6f93bd; --ink: #0e2036; color: #f2f7ff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, "Segoe UI", Roboto, sans-serif; background: linear-gradient(#1c3c66, #0e2036 70%); }
 .t-screen { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
-.t-button { font-weight: 800; color: #f2f7ff; background: #27507f; border: 2px solid var(--line); }
+.t-button { color: #f2f7ff; background: #27507f; border: 2px solid var(--line); }
 .t-button:active { transform: translateY(2px); } .t-button.go { background: linear-gradient(#ffe48f, #f7be3a); color: var(--ink); border-color: #fff0b8; } .t-button.armed { background: linear-gradient(#ffb199, #ef6a4c); color: #200a06; border-color: #ffd9cc; } .t-button.off { opacity: .45; }
  .t-button.chip.on { background: var(--gold); color: var(--ink); border-color: #fff0b8; }
 .t-row { display: flex; gap: 10px; align-items: center; justify-content: center; } .t-col { display: flex; flex-direction: column; } .t-choice { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -12,9 +12,9 @@ const MountaineeringTheme = String.raw`
 /* the pop-ups */
 .t-sheet { box-sizing: border-box; width: min(720px, 94vw); background: #14304f; border: 3px solid var(--line); border-radius: 22px; padding: 18px; gap: 12px; box-shadow: 0 12px 40px #000a; } .t-page { font-size: 18px; line-height: 1.4; } .t-page ul { padding-left: 22px; } .t-button:disabled { opacity: .45; } .t-button.hill:disabled { opacity: .75; }
 /* the main menu */
-.t-screen.front { padding-top: 0; justify-content: flex-start; } .t-link.back { background: #0e2036; border-color: var(--line); }
+.t-screen.front { padding-top: 0; justify-content: flex-start; } 
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -12px; flex: 1 1 240px; min-height: 170px; overflow: hidden; } .t-art.peak { position: absolute; inset: 0; } .t-art.peak > svg { width: 100%; height: 100%; }
-.t-title.logo { position: absolute; left: 0; right: 0; top: max(9%, calc(max(10px, env(safe-area-inset-top)) + 40px)); text-align: center; font-size: clamp(34px, 9vw, 74px); font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: 8px #0e2036; paint-order: stroke fill; } .t-title.logo small { display: block; margin-top: 6px; font-size: .4em; color: var(--gold); -webkit-text-stroke-width: 6px; }
+.t-title.logo { position: absolute; left: 0; right: 0; top: max(9%, calc(max(8px, env(safe-area-inset-top)) + var(--menu) + 12px)); text-align: center; font-size: clamp(34px, 9vw, 74px); font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: 8px #0e2036; paint-order: stroke fill; } .t-title.logo small { display: block; margin-top: 6px; font-size: .4em; color: var(--gold); -webkit-text-stroke-width: 6px; }
 .t-text.tagline { font-size: 20px; font-weight: 700; text-align: center; } .t-text.best { font-size: 18px; } .t-row.hills { width: min(420px, 100%); } .t-button.hill { flex: 1; flex-direction: column; } .t-button.hill small { font-size: 14px; color: var(--gold); } .t-button.hill.off { opacity: .75; }
 
 /* the campaign */ .t-button.t-level { font-size: 21px; background: #1f4268; } .t-button.t-level.next { border-color: var(--gold); background: #2f5f94; box-shadow: 0 0 0 3px #ffd45e44; }  .t-button.big { flex-direction: column; } .t-button.big.t-camp { flex-direction: row; }
@@ -32,7 +32,7 @@ const MountaineeringTheme = String.raw`
 .t-text.told { font-size: 19px; font-weight: 700; min-height: 1.3em; text-align: center; }  .t-row.acts.wait { visibility: hidden; }
 .t-row.seats { flex-wrap: wrap; gap: 6px; flex: none; } .t-row.seat { gap: 8px; background: #0b1a2dcc; border: 2px solid transparent; border-radius: 14px; padding: 5px 12px 5px 6px; } .t-row.seat.turn { border-color: #fff; } .t-token.dot { width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #0e2036; font-weight: 900; display: grid; place-items: center; } .t-text.who { font-size: 17px; font-weight: 700; }
 @media (orientation: landscape) { .t-screen.front:not(.t-paged) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-content: stretch; justify-items: center; align-items: center; } .front .t-box.scene { grid-column: 1; grid-row: 1 / span 4; align-self: stretch; justify-self: stretch; margin: 0 0 -12px -12px; min-height: 560px; } .front .t-text.tagline { padding-top: 14px; } .front .t-title.logo { font-size: 5vw; } .t-box.halves { flex-direction: row; } .t-map.mountain { height: 100%; width: auto; min-width: 0; } .t-box.weather { flex: 0 0 43%; box-sizing: border-box; } .t-row.acts .t-button { flex: 1; } .t-row.acts { width: 100%; } }
-@media (orientation: landscape) { .front .t-title.logo { font-size: min(74px, 5.5vw); } }
+@media (orientation: landscape) { .front .t-title.logo { font-size: min(74px, 4.9vw); top: max(9%, calc(max(8px, env(safe-area-inset-top)) + var(--menu) + 14px)); } }
 /* many climbers on a phone: two rows of four, so the mountain keeps its size */
 /* (a phone: the name stands under ‹ Library, and on its side it fits its half) */
 @media (max-width: 560px), (max-height: 500px) { .t-title.logo { top: max(9%, calc(max(10px, env(safe-area-inset-top)) + 54px)); } } @media (orientation: landscape) and (max-height: 500px) { .front .t-title.logo { font-size: 3.1vw; } }

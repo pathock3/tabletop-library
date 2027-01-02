@@ -418,7 +418,7 @@ test('the Pokédex: a card\'s back is the place it has in the game now, wherever
   try {
     tap(p, button(p, /^Pokédex$/)); tap(p, $('.dexbox')); tap(p, [...p.d.querySelectorAll('.dxc')].find(e => /Vaporeon/.test(e.textContent)));
     assert.equal($('.dxplace').textContent, '📍 ' + now); assert.ok($('.dxv2 .dxsays .dxinfo')); assert.ok($('.dxturn .t-side.back').textContent.includes(now)); for (const k of ['width', 'height']) assert.equal($('.dxone').style[k], $('.dexbox').style[k], 'as big as the list');
-    const open = () => tap(p, [...p.d.querySelectorAll('.dxc')].find(e => /Vaporeon/.test(e.textContent))); tap(p, button(p, /^‹ All/)); assert.ok(!$('.dxone') && $('.dexbox')); open(); tap(p, [...p.d.querySelectorAll('.t-shade .sheet')].pop()); await later(900); assert.ok(!$('.dxone') && !$('.dexbox'), 'a touch beside it leaves the Pokédex'); assert.deepEqual(p.errors, []);
+    const open = () => tap(p, [...p.d.querySelectorAll('.dxc')].find(e => /Vaporeon/.test(e.textContent))); tap(p, button(p, /^All/)); assert.ok(!$('.dxone') && $('.dexbox')); open(); tap(p, [...p.d.querySelectorAll('.t-shade .sheet')].pop()); await later(900); assert.ok(!$('.dxone') && !$('.dexbox'), 'a touch beside it leaves the Pokédex'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 

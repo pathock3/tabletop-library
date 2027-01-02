@@ -6,7 +6,7 @@ const TreasuresTheme = String.raw`
 .t-title { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-weight: 900; }
 .t-screen { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 .t-choice { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.t-button { font-weight: 800; color: #fff4dc; background: #6b3f1a; border: 2px solid var(--line); flex-direction: column; }
+.t-button { color: #fff4dc; background: #6b3f1a; border: 2px solid var(--line); flex-direction: column; }
 .t-button:active { transform: translateY(2px); } .t-button:disabled { opacity: .5; } .t-button.go { background: linear-gradient(#ffe69a, #f2b83c); color: var(--ink); border-color: #fff0c0; } .t-button.armed { background: linear-gradient(#ffb199, #ef6a4c); color: #200a06; border-color: #ffd9cc; }
  .t-button.chip.on { background: var(--gold); color: var(--ink); border-color: #fff0c0; }
 .t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; } .t-box.gap { width: var(--menu); } .t-title.say { flex: 1; text-align: center; font-size: 25px; line-height: 1.1; } .t-title.say small { display: block; font: 700 15px/1.3 -apple-system, system-ui, sans-serif; color: #ecd2a4; }
@@ -16,7 +16,7 @@ const TreasuresTheme = String.raw`
 /* a rival: beside their name and on the card about them */
 .t-sheet.about { width: min(360px, calc(100% - 32px)); padding: 26px 24px 24px; align-items: center; gap: 8px; }  .t-portrait > .icon { display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 42% 34%, #fff7e2, #e3c48c); font-size: calc(var(--face) * .6); line-height: 1; }
 /* the main menu */
-.t-screen.front { padding-top: 0; justify-content: flex-start; gap: 8px; } .t-link.back { background: #2c180a; border-color: var(--line); }
+.t-screen.front { padding-top: 0; justify-content: flex-start; gap: 8px; } 
 .t-box.scene { position: relative; align-self: stretch; margin: 0 -12px; flex: 1 1 280px; min-height: 180px; overflow: hidden; } .t-art.cover { position: absolute; inset: 0; } .t-art.cover > svg { width: 100%; height: 100%; }
 .t-title.logo { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: clamp(38px, 9vw, 78px); line-height: 1; color: #fff; -webkit-text-stroke: 9px #2a1608; paint-order: stroke fill; } .t-title.logo b { color: var(--gold); }
 .t-text.tagline { font-size: 19px; font-weight: 700; text-align: center; } .t-text.label { font-size: 15px; font-weight: 700; color: #ecd2a4; margin-top: 3px; }
