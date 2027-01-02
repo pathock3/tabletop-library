@@ -593,10 +593,10 @@ test('a round in steps: healing first and only when there is any, your attacks, 
   // every ability the rules tell of has words, and there are none for what they never tell
   const src = read('games/pokemon-roll/rules.js'), told = [...src.matchAll(/\babil\(b, (?:[^(),']|\([^()]*\))+, '(\w+)'/g)].map(m => m[1]); assert.ok(told.length > 35, told.length); for (const k of new Set([...told, ...kinds])) assert.ok(S.SAYS[k], k + ' has words'); for (const k in S.SAYS) assert.ok(src.includes(`'${k}'`), k + ' is told of');
 });
-test('a round in steps, on the real page: a tap plays your attacks, a tap in the middle goes straight on to theirs, a finished step waits for a tap', { skip, timeout: 60000 }, async () => {
+test('a round in steps, on the real page: a tap plays your attacks, a tap in the middle makes it faster and a second one goes on to theirs, a finished step waits for a tap', { skip, timeout: 60000 }, async () => {
   const p = await onPage(16), head = () => ((p.$('.status') || p.$('.rail') || {}).textContent || '') + p.d.querySelector('.rail').textContent, go = '.rail.rgo', nothing = () => tap(p, p.$('.board')); try {
     assert.ok(await until(() => p.$(go))); tap(p, p.$(go)); assert.ok(await until(() => /attacks|Healing/.test(head())), head()); const seen = [];
-    for (let k = 0; k < 6 && /attacks|Healing/.test(head()); k++) { const h = /Your attacks|Their attacks|Healing|Before the attacks/.exec(head())[0]; seen.push(h); if (k % 2) { assert.ok(await until(() => /Tap to go on/.test(head()), 6000), 'it waits'); await later(1500); assert.ok(head().includes(h), 'and stays'); } else assert.ok(!/Tap to go on/.test(head()), 'it plays'); nothing(); await later(30); }
+    for (let k = 0; k < 6 && /attacks|Healing/.test(head()); k++) { const h = /Your attacks|Their attacks|Healing|Before the attacks/.exec(head())[0]; seen.push(h); if (k % 2) { assert.ok(await until(() => /Tap to go on/.test(head()), 6000), 'it waits'); await later(1500); assert.ok(head().includes(h), 'and stays'); } else assert.ok(!/Tap to go on/.test(head()), 'it plays'); nothing(); assert.ok(head().includes(h), 'faster, and nothing left out'); nothing(); await later(30); }
     assert.ok(seen.includes('Your attacks') || seen.includes('Their attacks'), seen.join()); assert.deepEqual(seen, [...new Set(seen)]); assert.ok(!p.$('.nett') && !p.$('.told'), 'and the table is clear again'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
