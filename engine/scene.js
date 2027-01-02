@@ -750,7 +750,8 @@
       frame = f; last = text; sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
       if (outside) { const others = game.atOnce === true && was && TL.table && TL.table.state && TL.table.state.session;          // (people who act at once: somebody else's move leaves what this one has picked, or is reading)
-        if (!others) { picks = {}; armed = null; if ((!first || !ending) && !reading()) sheet = null; } if (S.fresh) { telling++; try { S.fresh(t, was, !!was && f.n > so); } finally { telling--; } } if (was && f.n > so) gossip(was); }
+        const stays = !!sheet && !!was && f.n > so && /^(menu|how|help|helps)$/.test(sheet.name);          // (the menu and How to play are about no card on the table: a computer's move that was on its way doesn't shut them)
+        if (!others) { picks = {}; armed = null; if ((!first || !ending) && !reading() && !stays) sheet = null; } if (S.fresh) { telling++; try { S.fresh(t, was, !!was && f.n > so); } finally { telling--; } } if (was && f.n > so) gossip(was); }
       so = f.n || 0;
       first = false;
       if (!making) redraw();
