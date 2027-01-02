@@ -28,7 +28,7 @@ const OmgBabiesTheme = String.raw`
 
 /* the table */
 .t-bar { width: 100%; display: flex; gap: 8px; align-items: center; flex: none; max-width: 860px; }
-.t-button.menu { width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 16px; font-size: 24px; font-weight: 400; box-shadow: 0 4px 0 var(--ink); flex: none; } .t-button.menu:active { transform: none; box-shadow: 0 4px 0 var(--ink); }
+.t-button.menu { border-radius: 30%; font-weight: 400; box-shadow: 0 4px 0 var(--ink); } .t-button.menu:active { transform: none; box-shadow: 0 4px 0 var(--ink); }
 .t-title.round { flex: 1; text-align: center; font-size: 22px; font-weight: 900; line-height: 1.1; } .t-title.round small { display: block; font-size: 14px; font-weight: 800; opacity: .8; font-family: var(--sans); }
 .t-score { background: var(--sun); border: 3px solid var(--ink); border-radius: 16px; padding: 4px 12px; text-align: center; font-weight: 900; line-height: 1.05; box-shadow: 0 4px 0 var(--ink); } .t-score b { font-size: 26px; display: block; font-family: var(--serif); } .t-score small { font-size: 12px; font-weight: 800; }
 .t-row.rivals { width: 100%; max-width: 860px; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 6px; flex: none; overflow-x: auto; touch-action: pan-x; }

@@ -26,7 +26,7 @@ const ThriftShopTheme = String.raw`
 .t-stage > .topbar, .t-stage > .handwrap { flex: none; }
 .rotate { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 30; background: var(--gold); color: var(--ink); border-radius: 14px; padding: 8px 12px; font-weight: 800; font-size: 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .topbar { height: 106px; display: flex; align-items: stretch; }
-.corner { width: 56px; flex: none; gap: 6px; } .menubtn { flex: 1; min-height: 0; width: 56px; border-radius: 14px; background: #0008; border: 2px solid var(--gold-d); font-size: 28px; }
+.corner { --menu: 76px; width: var(--menu); flex: none; gap: 6px; justify-content: center; } .menubtn { border-radius: 27%; background: #0008; border: 2px solid var(--gold-d); } .t-button.menubtn::after { inset: -14px -10px; }          /* (the table is drawn at one size and scaled to the screen, so the size of ☰ is a fixed one) */
 .invitecard { flex: 1; border-radius: 14px; background: linear-gradient(170deg, #fff8e4, #ecdcae); color: var(--ink); border: 3px solid var(--gold-d); display: flex; flex-direction: column; justify-content: center; }
 .invitecard .h2 { align-items: baseline; gap: 10px; }
 .invitecard .h2 .small { font-family: var(--sans); font-weight: 800; text-transform: uppercase; color: #7a5410; }

@@ -40,7 +40,7 @@ h1, h2, h3 { font-family: var(--serif); }
 /* the table */
 .t-screen.game { padding-top: max(8px, env(safe-area-inset-top)); gap: 8px; }
 .t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; }
-.menubtn { width: 52px; height: 52px; border-radius: 14px; background: #0008; border: 2px solid var(--gold-d); font-size: 26px; flex: none; }
+.menubtn { border-radius: 27%; background: #0008; border: 2px solid var(--gold-d); }
 .status { flex: 1; text-align: center; line-height: 1.15; } .status .big { font-family: var(--serif); font-weight: 700; font-size: 22px; color: #fff1cc; } .status .sub { font-size: 15px; color: var(--dim); }
 .vault { flex: none; min-width: 84px; height: 52px; border-radius: 14px; background: linear-gradient(#ffe6a0, #e8b84a); color: var(--ink); font-weight: 900; font-size: 24px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; }
 .throne { width: 100%; gap: 8px; flex: none; } .throne > .t-box { flex: 1; border-radius: 14px; background: #00000050; border: 2px solid #ffffff20; padding: 6px 8px; text-align: center; line-height: 1.1; }

@@ -65,7 +65,7 @@ const AdvancedCountingTheme = String.raw`
 .t-screen.play { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; animation: fadein .3s ease-out;
   padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
 .top { height: 46px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; position: relative; }
-.mbtn { justify-self: start; height: 44px; padding: 0 16px; border-radius: 22px; font-size: 16px; font-weight: 600; color: var(--cream); background: rgba(4,36,24,.55); border: 1.5px solid rgba(232,196,106,.35); display: inline-flex; align-items: center; gap: 8px; opacity: .92; }
+.mbtn { justify-self: start; border-radius: 50%; font-weight: 600; color: var(--cream); background: rgba(4,36,24,.55); border: 1.5px solid rgba(232,196,106,.35); opacity: .92; }
 .mbtn:active { filter: brightness(1.3); }
 .lvl { display: flex; align-items: center; gap: 8px; font-family: var(--serif); color: var(--gold); opacity: .9; }
 .id { font-weight: 700; display: grid; place-items: center; height: 34px; padding: 0 13px; border-radius: 17px; border: 1.5px solid rgba(232,196,106,.7); font-size: 20px; white-space: nowrap; background: rgba(0,0,0,.18); }
@@ -156,9 +156,9 @@ const AdvancedCountingTheme = String.raw`
 .colh { flex: none; display: grid; grid-template-columns: minmax(88px, 1fr) minmax(84px, 1fr) minmax(78px, .8fr) 22px; gap: 6px; padding: 6px 14px 6px 10px; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: var(--gold); }
 /* the list is one readable column, never stretched across a wide screen, with its column headings always shown */
 .scores .shead, .scores .sub, .scores .colh, .scores .rows { width: min(100%, 560px); margin-left: auto; margin-right: auto; }
-.mbtn { font-size: 24px; min-width: 52px; justify-content: center; padding: 0; }
+
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
-.mbtn, .back-btn { width: 56px; min-width: 56px; height: 56px; border-radius: 28px; }
+.back-btn { width: 56px; min-width: 56px; height: 56px; border-radius: 28px; }
 @media (min-width: 600px) { .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(660px, 92%); max-width: none; } .buttons .btn { width: auto; max-width: none; min-height: 84px; margin: 0; font-size: 23px; } }
 .gmenu { min-width: 290px; } .t-sheet.gmenu { max-height: calc(100% - max(8px, env(safe-area-inset-top)) - 60px); }
 @media (max-height: 520px) { .gmenu { min-width: 440px; } }          /* (a phone on its side: two columns, or the last row falls off the bottom) */

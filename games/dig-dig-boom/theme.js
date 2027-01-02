@@ -47,7 +47,8 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .play { height: 100%; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: calc(env(safe-area-inset-top) / var(--k, 1)) calc(env(safe-area-inset-right) / var(--k, 1)) calc(env(safe-area-inset-bottom) / var(--k, 1)) calc(env(safe-area-inset-left) / var(--k, 1)); }
 .pbar { display: flex; align-items: center; padding: 6px 10px; flex: none; }
 .pbar .chip { padding: 6px 12px; font-size: 14px; }
-.pbar .pausebtn { font-size: 20px; font-weight: 900; border-radius: 16px; }
+.pbar { --menu: min(76px, calc(clamp(56px, 8.8vmin, 76px) / var(--k, 1))); }          /* (a seat is drawn smaller on a small screen; ☰ as little as it allows beside the Leaderboard) */
+.pbar .pausebtn { font-weight: 900; border-radius: 30%; }
 .pbar .back { min-height: 44px; padding: 6px 12px 6px 8px; font-size: 14px; }
 .pmain { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .ptable { min-height: 0; display: flex; flex-direction: column; position: relative; }
@@ -840,7 +841,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .duel .duelseat { position: absolute; inset: 0; height: auto; padding: 0; --top: 8px; }
 .duel .duelband { flex: none; height: auto; padding: 0; display: block; background: #120b07; border-top: 3px solid #6b4a27; border-bottom: 3px solid #6b4a27; z-index: 3; }
 :where(.duel .duelband .pbar) { padding: 6px 10px; }
-:where(.duel .duelband .pbar .pausebtn) { min-height: 52px; }
 .duel .duelroll { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 80; width: auto; height: auto; padding: 14px 28px 16px; border-radius: 28px; background: rgba(20,12,8,.94); border: 4px solid #ffd45e; box-shadow: 0 14px 40px rgba(0,0,0,.6); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .duel .duelroll .d10 { width: 150px; height: 150px; }
 .duel .duelroll .rolltxt { font-size: 22px; font-weight: 800; color: #fff3d6; text-align: center; max-width: 320px; }
@@ -852,7 +852,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .duel .play .pbar.slim { top: auto; bottom: 14px; right: 14px; }
 .duel .duelband.slim .pbar, .duel .duelband.full .pbar { padding: 6px 10px; }
 .duel .duelband .pbar.mid { justify-content: center; }
-.duel .duelband .pbar .pausebtn { min-height: 52px; }
 .duel .duelname { position: absolute; left: 12px; top: 6px; z-index: 6; display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; color: #fff3d6; opacity: .72; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 .duel .duelname .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); }
 .duel .digging .duelname { top: 1px; padding: 1px 9px 1px 6px; border-radius: 9px; background: #1d1712; opacity: 1; font-size: 13px; }          /* (over the edge of the Drill: whole, on a label of its own) */
@@ -921,7 +920,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .panel .foot .btn.t-button, .panel .lbhelpbtn.t-button, .lbfull .lbhelpbtn.t-button { min-height: 60px; height: 60px; padding: 0 26px; min-width: 0; font-size: 22px; font-weight: 800; border-radius: 16px; letter-spacing: 0; }
 .play.digging { padding-bottom: 0; }
 .pmain { margin: 0 4px 3px; padding: 8px; border-width: 9px; }
-.pbar .pausebtn { min-height: 48px; padding: 6px 22px; }
 .drill { gap: 14px; }
 .mpile { width: 176px; gap: 2px; }
 .mset .mb { width: 26px; height: 26px; font-size: 14px; }
@@ -991,7 +989,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .pcard.t-ghost:not([style*="--gr"]) { transform-origin: 0 0; }
 .chip.on { background: linear-gradient(180deg, #3d2c1f, #2a1e15); }
 .ol { counter-reset: list-item; } .ol > .li { list-style: decimal; }
-.pbar .pausebtn { font-size: 24px; padding: 0; min-width: 56px; }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 .chip { min-height: 52px; font-size: 17px; padding: 0 20px; } .less, .more { min-width: 52px; min-height: 52px; }
 .ghost { min-height: 62px; font-size: 19px; } .homemenu .mode { min-height: 86px; font-size: 26px; }

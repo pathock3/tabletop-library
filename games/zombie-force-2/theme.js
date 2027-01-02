@@ -22,7 +22,7 @@ const ZombieTheme = String.raw`
 /* cards */
 .t-playing { filter: drop-shadow(0 1px 1.5px #000a); } .t-playing.held { --card: 92px; } .t-playing.held.can { touch-action: none; box-shadow: 0 0 0 3px #ffd45e88; } .t-playing.held.t-lift { opacity: .3; } .t-playing.held.sel { box-shadow: 0 0 0 5px var(--gold); transform: translateY(-8px); } .t-playing.leader { --card: 44px; } .t-playing.prize { --card: 88px; } .t-playing.mini { --card: 46px; }
 /* the table */
-.t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; } .t-button.menu { width: 54px; padding: 0; font-size: 24px; } .t-button.heap { min-height: 52px; font-size: 17px; padding: 5px 12px; }
+.t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; } .t-button.heap { min-height: 52px; font-size: 17px; padding: 5px 12px; }
 .t-title.say { flex: 1; text-align: center; font-size: clamp(21px, 4vw, 30px); font-weight: 900; line-height: 1.1; } .t-title.say small { display: block; font-size: 15px; font-weight: 700; color: #b9d3ad; }
 .t-box.field { position: relative; flex: none; } .field > * { position: absolute; }
 .t-col.base { box-sizing: border-box; padding: 5px 7px; gap: 4px; align-items: center; justify-content: center; background: #1b2a20; border: 3px solid #5f7d57; border-radius: 16px; box-shadow: 0 4px 10px #0007; } .t-col.base.own { background: #2f4c38; } .t-col.base.turn { border-color: var(--c); box-shadow: 0 0 16px var(--c); } .t-col.base.out { opacity: .6; }

@@ -154,7 +154,7 @@ const StackjackTheme = String.raw`
 @media (prefers-reduced-motion: reduce) { .fc { animation: none; } }
 .pnl.turn { background: rgba(255,255,255,.07); box-shadow: 0 0 0 2px var(--pc, #888), 0 0 22px 4px color-mix(in srgb, var(--pc, #888) 55%, transparent); }
 .pnl.turn .phead .who::after { content: " · turn"; font-weight: 600; opacity: .8; }
-.topbar .chip { font-size: 24px; padding: 0; min-width: 54px; }
+.topbar .chip { border-radius: 50%; }
 /* the main menu's buttons: flat, dark and plain, so the words are easy to read */
 .choices .big { min-height: max(50px, calc(66px * var(--u, 1))); font-size: max(19px, calc(25px * var(--u, 1))); font-weight: 700; letter-spacing: 0; color: #fff; background: #43260f; box-shadow: 0 5px 0 #1e1006; padding: 6px 18px; }
 .choices .big.gold { background: #f4c04a; color: #241300; }

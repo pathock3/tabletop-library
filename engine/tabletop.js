@@ -140,7 +140,7 @@
 .tt[data-theme=sand] { background: radial-gradient(ellipse at 50% 40%, #e7cf9a, #c9a96a 70%, #a8864a); color: #2a1d0b; }
 .tt[data-theme=slate] { background: radial-gradient(ellipse at 50% 35%, #46505e, #262c35 70%, #171b21); }
 .tt[data-theme=night] { background: radial-gradient(ellipse at 50% 30%, #2a2350, #141029 70%, #09071a); }
-.tt-top { display: flex; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 70px 6px 140px; justify-content: center; flex-wrap: wrap; min-height: 54px; }
+.tt-top { display: flex; gap: 8px; padding: max(10px, env(safe-area-inset-top)) calc(var(--menu, 56px) + 18px) 6px 140px; justify-content: center; flex-wrap: wrap; min-height: 54px; }
 .tt-seat { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px 8px; border-radius: 14px; background: rgba(0,0,0,.28); border: 2px solid transparent; min-width: 120px; max-width: 46%; }
 .tt-seat.on { border-color: var(--c); box-shadow: 0 0 0 3px rgba(255,255,255,.12), 0 0 18px var(--c); }
 .tt-seat.out { opacity: .45; }

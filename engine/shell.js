@@ -41,8 +41,9 @@
   const CSS = `
 .sh { position: absolute; inset: 0; pointer-events: none; z-index: 100; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #f6f1e6; }
 .sh > * { pointer-events: auto; }
-.sh-menu-btn { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: 52px; height: 52px; border-radius: 26px; border: 1px solid rgba(255,255,255,.3); background: rgba(18,14,26,.72); color: #fff; font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
-.sh-menu-btn[hidden] { display: none; }
+:root { --menu: clamp(56px, 8.8vmin, 76px); }          /* how big ☰ is, here and on every game's own table (scene.js): 56 on a phone, 72 on an iPad */
+.sh-menu-btn { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: var(--menu); height: var(--menu); border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(18,14,26,.72); color: #fff; font-size: calc(var(--menu) * .46); line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.sh-menu-btn[hidden] { display: none; } .sh-menu-btn::after { content: ''; position: absolute; inset: -8px; }
 .sh-scrim { position: absolute; inset: 0; background: rgba(5,3,10,.62); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
 .sh-card { width: min(520px, 100%); max-height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: #1f1a2a; border-radius: 22px; padding: 22px; box-shadow: 0 18px 50px rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.1); }
 .sh-card h2 { margin: 0 0 8px; font-size: 24px; } .sh-card h3 { margin: 18px 0 6px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #c6bdd8; }

@@ -47,8 +47,8 @@ h1, h2, h3 { font-family: var(--serif); }
 
 /* game chrome */
 .t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; }
-.mbtn { width: 52px; height: 52px; border-radius: 16px; background: #ffffff18; border: 2px solid #ffffff44; font-size: 26px; flex: none; }
-.ttl { flex: 1; font-family: var(--serif); font-size: clamp(20px, 3.4vw, 28px); font-weight: 800; color: #fff6d8; text-align: center; } .ttls { flex: 1; text-align: center; line-height: 1.1; } .ttls .vs { font-size: 14px; font-weight: 700; color: var(--dim); } .side { width: 52px; }
+.mbtn { border-radius: 30%; background: #ffffff18; border: 2px solid #ffffff44; }
+.ttl { flex: 1; font-family: var(--serif); font-size: clamp(20px, 3.4vw, 28px); font-weight: 800; color: #fff6d8; text-align: center; } .ttls { flex: 1; text-align: center; line-height: 1.1; } .ttls .vs { font-size: 14px; font-weight: 700; color: var(--dim); } .side { width: var(--menu); }
 .scorebar { display: flex; gap: 10px; width: 100%; flex: none; }
 .head, .half { display: contents; } .aims { display: flex; flex-direction: column; gap: 8px; width: 100%; } .tp .own { order: 2; }
 .foot { width: 100%; min-height: 122px; display: flex; flex-direction: column; align-items: center; justify-content: center; } .mid { width: 100%; min-height: 210px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }

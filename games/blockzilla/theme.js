@@ -23,7 +23,7 @@ const BlockzillaTheme = String.raw`
 .t-button.t-level { font-size: 21px; background: #2a2460; } .t-button.t-level.next { border-color: var(--gold); background: #3b3380; box-shadow: 0 0 0 3px #ffd45e44; }
 /* (a monster fills its place on the ladder) */ .t-level-art > .t-art.face, .t-level-art > .t-art.face svg { width: 100%; height: 100%; }
 /* the table */
-.t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; } .t-button.menu { width: 54px; padding: 0; font-size: 24px; } .t-box.gap { width: 54px; }
+.t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; } .t-box.gap { width: var(--menu); }
 .t-title.say { flex: 1; text-align: center; font-size: clamp(22px, 4vw, 32px); font-weight: 900; line-height: 1.1; } .t-title.say small { display: block; font-size: 15px; font-weight: 700; color: #bdb5ea; }
 .t-grid.seats { width: 100%; max-width: 1000px; display: grid; gap: 8px; grid-template-columns: 1fr 1fr; flex: none; } .t-grid.n3 { grid-template-columns: repeat(3, 1fr); }
 .t-row.seat { background: #17142ecc; border: 3px solid transparent; border-radius: 16px; padding: 6px 12px 6px 6px; gap: 8px; min-width: 0; } .t-row.seat.turn { border-color: var(--c); background: #2a2460; }

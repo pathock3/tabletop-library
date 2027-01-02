@@ -17,6 +17,7 @@ The index to the engine's description. It says what is true now, not how it got 
 | 3.5e | touch a Custom game, New game or Pass & Play page | `spec/setup-page.md` |
 | 3.5f | write or change a game's How to play | `spec/how-to-play.md` |
 | 3.5g | decide what a tap does to an animation or a rival's turn: skip or speed up | `spec/taps.md` |
+| 3.5h | touch a game's ☰, or what its menu holds | `spec/menu.md` |
 | 3.6 | need a rules module (cards, dice, auctions, grids…) | `spec/rules-modules.md` |
 | 3.8 | declare a game's physical pieces, or export to Tabletop Simulator | `spec/tabletop-simulator.md` |
 | 3.9 | need a token, counter, track, card or card back | `spec/parts.md` |

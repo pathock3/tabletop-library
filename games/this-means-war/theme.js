@@ -189,9 +189,9 @@ const ThisMeansWarTheme = String.raw`
 .pt { text-transform: capitalize; } .popts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; width: 100%; } .popt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; min-height: 64px; border-radius: 14px; border: 3px solid #e0b052; background: linear-gradient(#7a4e28, #4d2f16); color: #fbefd0; font-weight: 800; font-size: 18px; } .popt.sel { outline: 4px solid var(--gold); background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; } .popt .t-card { --w: 84px; }
 .chip.pw { background: linear-gradient(#b48cf0, #6d45c0); border-color: #e6d4ff; min-height: 52px; font-size: 18px; } .known { border: 2px dashed #8fd3ff; border-radius: 12px; padding: 4px; } .t-card.stunned { outline: 4px dashed #ffd45e; } .t-card.stunned::after { content: '⚡'; position: absolute; right: 4px; top: 4px; font-size: 26px; } .t-card.flipped { box-shadow: 0 0 18px 4px #fff7c2; }
 .stamp.saved { font-size: 34px; letter-spacing: 0; padding: 2px 10px; }
-.topbar .chip[aria-label=Menu] { font-size: 24px; padding: 0; min-width: 54px; }
+.topbar .chip { border-radius: 50%; }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
-.chip { min-height: 52px; height: auto; font-size: 18px; } .topbar .chip { height: 54px; } .fview { min-height: 52px; font-size: 17px; } .home .big { min-height: 68px; }
+.chip { min-height: 52px; height: auto; font-size: 18px; } .fview { min-height: 52px; font-size: 17px; } .home .big { min-height: 68px; }
 /* an iPhone: the board gets the room. The other side's cards stand beside the menu button, the parts of a turn in one line, the buttons and the two decks beside each other, and
    seven cards take two rows (three rows of a full hand, or of a full unit you wanted to move, left no board at all) */
 @media (max-width: 560px) and (orientation: portrait) {

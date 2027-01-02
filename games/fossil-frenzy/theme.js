@@ -37,7 +37,7 @@ const TornTreasureTheme = String.raw`
 @keyframes ready { 0%, 100% { box-shadow: 0 0 0 3px var(--good), 0 0 8px rgba(62,207,142,.25); } 50% { box-shadow: 0 0 0 3px var(--good), 0 0 20px rgba(62,207,142,.7); } }
 @keyframes spot { 0%, 100% { box-shadow: 0 0 0 3px var(--accent), 0 0 6px rgba(245,165,36,.3); } 50% { box-shadow: 0 0 0 3px var(--accent), 0 0 20px rgba(245,165,36,.85); } }
 .bankcap { position: absolute; right: 10px; top: 9px; font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--good); line-height: 1.1; pointer-events: none; }
-.q { position: absolute; left: 6px; bottom: 6px; z-index: 3; width: 68px; height: 68px; border-radius: 18px; border: 2px solid var(--line); font-weight: 700; font-size: 38px; line-height: 1; opacity: .95; }
+.q { --menu: 68px/* (☰ is bigger than elsewhere, like Tiles beside it) */; position: absolute; left: 6px; bottom: 6px; z-index: 3; width: 68px; height: 68px; border-radius: 18px; border: 2px solid var(--line); font-weight: 700; font-size: 38px; line-height: 1; opacity: .95; }
 .legend { display: flex; gap: 14px; align-items: center; justify-content: center; font-size: 12px; color: var(--dim); padding: 0 6px; height: 56px; overflow: hidden; }
 .legend .hint { margin: 0 auto; font-size: 15px; line-height: 1.25; text-align: center; }
 .main { min-height: 0; display: flex; position: relative; }
@@ -48,7 +48,7 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .turncard .tc-who { font-size: clamp(34px, 8vw, 60px); font-weight: 800; color: var(--c); line-height: 1.05; }
 .turncard .tc-last { font-size: 19px; color: var(--accent); max-width: 30em; }
 .turncard .tc-tap { margin-top: 14px; padding: 22px 54px; min-height: 76px; border-radius: 18px; background: var(--c); color: #14100c; font-weight: 800; font-size: 28px; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
-@media (min-width: 700px) { .game { --set: 78px; gap: 10px; padding: 12px 16px 14px; } .chip .nm { font-size: 22px; } .legend { height: 62px; } .legend .hint, .legend .event { font-size: 20px; } .q { width: 80px; height: 80px; font-size: 44px; border-radius: 20px; } .end { padding: 24px 46px; min-height: 80px; font-size: 28px; } .turncard .tc-tap { padding: 26px 70px; min-height: 90px; font-size: 32px; } }
+@media (min-width: 700px) { .game { --set: 78px; gap: 10px; padding: 12px 16px 14px; } .chip .nm { font-size: 22px; } .legend { height: 62px; } .legend .hint, .legend .event { font-size: 20px; } .q { --menu: 80px; width: 80px; height: 80px; font-size: 44px; border-radius: 20px; } .end { padding: 24px 46px; min-height: 80px; font-size: 28px; } .turncard .tc-tap { padding: 26px 70px; min-height: 90px; font-size: 32px; } }
 .t-film .flyer { filter: drop-shadow(0 7px 5px rgba(0,0,0,.45)); }
 .t-film .flyer svg { position: absolute; inset: 0; }
 .t-film .flysq { display: block; filter: drop-shadow(0 8px 6px rgba(0,0,0,.5)); opacity: 0; }
@@ -340,7 +340,7 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
   .chip .sets { flex-wrap: wrap; align-content: flex-start; height: auto; gap: 8px; } .chip .sets > * + * { margin-left: 0; }
   .bankcap { position: static; margin-top: 10px; font-size: 14px; } .chip .say { top: auto; bottom: 10px; } .chip > .pic { top: auto; right: auto; bottom: 46px; left: 50%; transform: translateX(-50%); --face: clamp(44px, 12vh, 110px); }
   .legend { grid-area: 1 / 2; height: 54px; } .main { grid-area: 2 / 2; }
-  .q, .end { bottom: 0; width: var(--foot); height: var(--foot); min-height: 0; padding: 0; } .q { left: calc(-12px - var(--side)); } .q.tiles-btn { left: calc(-4px - var(--side) + var(--foot)); }
+  .q, .end { --menu: var(--foot); bottom: 0; width: var(--foot); height: var(--foot); min-height: 0; padding: 0; } .q { left: calc(-12px - var(--side)); } .q.tiles-btn { left: calc(-4px - var(--side) + var(--foot)); }
   .end { right: calc(-12px - var(--side)); width: var(--side); }
 }
 @media (min-aspect-ratio: 5/4) and (max-height: 520px) {

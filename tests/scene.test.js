@@ -91,6 +91,14 @@ test('table layouts: a thing with two sides turns over when `up` changes, and a 
   assert.match(draw({ key: 'b', up: true, front: 'F', back: 'B', turns: { delay: 200, ms: 500, from: ['-90px', '0px'] } }).inner, /--turn:500ms;--after:200ms;--from:-90px,0px/); assert.equal(draw({ key: 'c', front: null, back: 'B' }).inner.includes('front"></div>'), true, 'a secret is never on the page');
   c.map = {}; assert.equal(draw({ key: 'd', up: true, front: 'F', back: 'B' }).tag, 'g');
 });
+// ☰ was "pretty tiny for an iPad" (Patrick, January 1, 2027): the engine gives its size, and a game that holds it smaller says why beside it
+test("☰ has the engine's size in every game, or a reason", () => {
+  const { GAMES } = require('./pages'), fs = require('node:fs'), path = require('node:path'), file = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  assert.match(file('engine/shell.js'), /:root \{ --menu: clamp\(56px, 8\.8vmin, 76px\)/); assert.match(file('engine/scene.js'), /\.t-button\.t-corner \{[^}]*width: var\(--menu\); height: var\(--menu\)/);
+  for (const id of GAMES) { const f = `games/${id}/theme.js`; if (!fs.existsSync(path.join(__dirname, '..', f)) || id === 'one-more') continue;
+if (/--menu: ?(\d|min|clamp)/.test(file(f))) assert.match(file(f), /\/\*[^*]*☰[^*]*\*\//, `${id}: why is its ☰ another size?`); }
+});
+
 test('table layouts: every game has the same ☰ for its menu, the same ‹ Library on its main menu only, and Settings in words', () => {
   for (const id of GAMES) { const f = path.join(ROOT, 'games', id, 'table.js'); if (!fs.existsSync(f)) continue; const text = fs.readFileSync(f, 'utf8').replace(/tabletop-library-/g, '');
     assert.ok(!/[☰⚙]|'Pause'|'More'|Tabletop Library|‹ Library|'library'/.test(text), id + ': t.menuButton, t.library'); assert.match(text, /How to play|howToPlay/, id); if (id !== 'memorize-pi') assert.match(text, /t\.menuButton\(/, id); assert.equal((text.match(/t\.library\(/g) || []).length > 0, true, id); }

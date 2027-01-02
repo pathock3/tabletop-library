@@ -21,7 +21,7 @@ a { text-decoration: none; }
 .note { font-size: 15px; opacity: .85; padding-left: 72px; } .teach { min-height: 44px; color: #fff; font-size: 16px; font-weight: 700; opacity: .8; } .teach.on { opacity: 1; color: #ffe600; }
 .soon { background: #fff; color: #06263c; border-radius: 14px; padding: 12px 16px; font-size: 17px; text-align: center; } .soon b { display: block; font-size: 24px; font-weight: 900; font-style: italic; }
 /* the top bar */
-.t-bar { display: flex; gap: 8px; align-items: center; flex: none; min-height: 52px; color: #fff; } .menubtn { width: 52px; height: 52px; border-radius: 14px; background: #fff; font-size: 24px; flex: none; color: #06263c; }
+.t-bar { display: flex; gap: 8px; align-items: center; flex: none; min-height: 52px; color: #fff; } .menubtn { border-radius: 27%; background: #fff; color: #06263c; }
 .where { flex: 1; min-width: 0; text-align: right; line-height: 1.15; } .where .name { display: block; font-size: 24px; font-weight: 900; font-style: italic; } .where .times { color: #ffe600; } .where .small { font-size: 16px; opacity: .9; white-space: pre-wrap; }
 /* the course */
 .course { position: relative; flex: 0 0 auto; margin: 0 -12px; border-block: 4px solid #fff; padding-top: 38px; }
