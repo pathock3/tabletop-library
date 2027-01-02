@@ -54,7 +54,7 @@
     t.about = seat => (t.opponent(seat) || { label: '' }).label;
     t.face = (seat, look) => { const who = t.opponent(seat); return who && t.button('', { look: ('t-who ' + (look || '')).trim(), key: 'face-' + seat, label: `About ${who.name}: ${who.label}${who.mood ? ', ' + who.mood : ''}`, open: 'rival', arg: seat, kids: portrait(t, table, who, 't-portrait') }); };
     // for the end of a game: your high score against who sits there, won or not ('' in a game with others, or without points)
-    t.high = seat => { const who = alone(t) && t.opponent(seat), h = who && R.high(t.store, who.id), name = h && TL.campaign.said(who.name); return !h ? '' : h.fresh ? `New high score against ${name}: ${h.best} (it was ${h.before})` : `Your high score against ${name}: ${h.best}`; };
+    t.high = seat => { const who = alone(t) && t.opponent(seat), h = who && R.high(t.store, who.id), name = h && TL.campaign.said(who.name); return !h ? '' : h.fresh ? `New ${R.best.name} against ${name}: ${R.best.say(h.best)} (it was ${R.best.say(h.before)})` : `Your ${R.best.name} against ${name}: ${R.best.say(h.best)}`; };
   }
   const bar = k => box([text(k.name, 't-skill-name'), { is: 'box', look: 't-skill-bar', label: `${k.name}: ${Math.round(k.value * 10)} of 10`, kids: { is: 'box', look: 't-skill-fill', style: { width: Math.round(k.value * 100) + '%' } } }], 't-skill');
   const stat = (n, word) => box([text(String(n), 't-stat-n'), text(word, 't-stat-w')], 't-stat');
@@ -62,7 +62,7 @@
   const alone = t => t.bots && Object.keys(t.bots).length === t.seats - 1 && !(root.TL.table && root.TL.table.state && root.TL.table.state.session);
   function record(t, who) {
     const r = alone(t) && t.game.rivals.record(t.store, who.id); if (!r) return null; if (!(r.won + r.lost + r.tied)) return text('Your record starts with this game', 't-rival-first');
-    return box([stat(r.won, 'won'), stat(r.lost, 'lost'), r.tied ? stat(r.tied, 'tied') : null, r.run > 1 ? stat(r.run, 'in a row') : null, r.best === undefined || r.best === null ? null : stat(r.best, 'your best')], 't-record');
+    return box([stat(r.won, 'won'), stat(r.lost, 'lost'), r.tied ? stat(r.tied, 'tied') : null, r.run > 1 ? stat(r.run, 'in a row') : null, r.best === undefined || r.best === null ? null : t.game.rivals.best.own ? stat(t.game.rivals.best.say(r.best), t.game.rivals.best.name) : stat(r.best, 'your best')], 't-record');
   }
   // the card: a pop-up that a touch beside it puts away
   function card(t, seat, table) {

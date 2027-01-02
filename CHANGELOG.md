@@ -1,5 +1,9 @@
 # Changelog
 
+- **One More…: a new table (Patrick, Jan 1).** The deck is much bigger, with the cards and bombs left in it in big numbers on its edge. The discard pile is right above it and says how many gems and bombs it holds. The whole left side is for the gems you dug.
+- **One More…: best win (Patrick, Jan 1).** Your record against each rival is now how few gems they had when you won, like 20 to 3. It starts afresh. Booms are called bombs, and there is no Undo.
+- **One More…: Flint, Ruby and Sapphire play better (Patrick, Jan 1).** Out of the dark is now a win after being down by 10 gems or more.
+- **Every game: the party first, then the results (Patrick, Jan 1).** The results no longer flash up for a moment before the cup. The line from the next rival on the Next button is gone, and so is the one that said extra achievements are just for fun.
 - **One More…: one tap on the deck digs (Patrick, Jan 1).** After a rival banked, the first tap only cleared "Tap to go on". That is gone: the deck lights up when it is your turn, and a tap draws.
 - **One More…: you see every card a rival draws (Patrick, Jan 1).** It lands and lies there for more than half a second before it is banked. A tap in their turn makes it go faster, and no longer skips it.
 - **One More…: 20 gems wins on the spot (Patrick, Jan 1).** With two players, the moment your saved gems and this turn's gems make 20, you have won. No more choice to bank or dig again. The same for the rivals.

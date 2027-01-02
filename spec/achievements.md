@@ -31,7 +31,7 @@ Patrick, January 1, 2027: "They can be, playing through the campaign, they can b
 
 An `id` never changes. A goal that is dropped leaves its entry behind and holds nothing up. A goal that is added takes the box's colour from everyone who had it, until they reach that one too: add them together rather than one by one. An extra one takes nothing from anybody.
 
-**Extra** (Patrick, January 1, 2027, of Pokémon Roll!: "additional achievements … that are not required for Gold or Platinum"): `tier: 'extra'`, in green, for what is fun to go after and is neither beating the game nor its full challenge. No box, neither goal of the library and no "new content" note looks at them, so a game gets more of them at any time. They are listed under Platinum with their own count, and a game without any shows nothing of them. They are the place for what is rare or pure luck.
+**Extra** (Patrick, January 1, 2027, of Pokémon Roll!: "additional achievements … that are not required for Gold or Platinum"): `tier: 'extra'`, in green, for what is fun to go after and is neither beating the game nor its full challenge. No box, neither goal of the library and no "new content" note looks at them, so a game gets more of them at any time. They are listed under Platinum with their own count and nothing that explains them (Patrick, January 1, 2027: "I don't think you need to explain that extra achievements are just for fun and not for boxes"), and a game without any shows nothing of them. They are the place for what is rare or pure luck.
 
 ## Which games have their own (January 1, 2027)
 

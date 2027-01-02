@@ -118,7 +118,7 @@ test('its table: the computer at its own pace, its finished turn held for a tap'
 test('the characters and your top three (Patrick, Dec 24): each level is an opponent with a name and two lines, and every campaign game goes on that level\'s top three', () => {
   const CH = vm.runInThisContext('TornTreasureCharacters'), LVs = GAME_DATA.campaign.levels;
   assert.deepEqual(LVs.map(l => CH[l.id].name), ['Pip', 'Captain Barnaby Gull', 'Rosa', 'Professor Odessa Finch', 'the Sand Sphinx']);
-  for (const l of LVs) assert.ok(['score', 'yours', 'win', 'beaten', 'open'].every(k => CH[l.id].says[k]), l.id + ' has its lines');
+  for (const l of LVs) assert.ok(['score', 'yours', 'win', 'beaten'].every(k => CH[l.id].says[k]), l.id + ' has its lines');
   assert.deepEqual(G.campaign.levels.map(l => l.name), LVs.map(l => CH[l.id].name), 'the campaign screens name the characters');
   const s = { campaign: 1, players: [{ points: 18 }, { points: 23 }], result: { winners: [1] } };
   assert.deepEqual(G.campaignResult(s).tops, { 'level:novice': { entry: { diff: -5, me: 18, them: 23 }, o: { keep: 3, by: ['diff', 'me'] } } }, 'a loss goes on the list too, with its score');

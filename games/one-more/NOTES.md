@@ -15,7 +15,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 "If you have 20 gems, you instantly win the game. It should not give you the option to bank or keep going."
 
 - In the race for two the game is won the moment saved gems and the gems dug this turn make `race.target`. The last gem lands, lies there for `pace.reachMs`, and all of them are banked by themselves (`reached` in `game.js`; the only move then is that bank). So the score, records and achievements count them like any other bank. The same for computers, for the 1-gem start and online.
-- So nobody ends a race with more than the target: a win is always 20 gems, and 20 is the most a high score can reach (an older, higher one stays).
+- So nobody ends a race with more than the target: a win is always 20 gems. What tells wins apart is the rival's gems (Best win, below).
 - With three or more players there is no race and nothing changed: the game ends when all gems are saved. 19 to 19 is still a tie.
 - The computers' sums needed no change: they always banked at the target.
 
@@ -28,6 +28,18 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 - "Sometimes the AI is drawing and banking so fast that the card never hits the table … it needs to hit the table and pause for, at least half a second": a rival's last card lies there 0.77 seconds before it banks, a boom 0.67, never less than `restMs` (0.52) however often you tap (`botSave`, `botLeast`). The cards before it still come quickly, as he asked on January 2 (below): each one lands, and they all lie there until the end of the turn.
 - "Tapping could speed up the animation for the other player's turn, but it doesn't skip it": `rush: { theirs: 'faster' }` in `table.js`.
 - A rival starts 0.9 seconds after you bank, when your gems have landed, and the end screen waits for the last gem (`endWait`).
+
+## The table (Patrick, January 1, 2027)
+
+"The discard pile should be directly above the draw pile … That should all be on the right side of the screen, and then the whole rest of it is for the cards that you've drawn, the whole left side." And: "the deck should be bigger, so that you can tap it without thinking about it."
+
+- **Right:** one column at the bottom, the discard pile above the deck. **Left:** the gems dug, and Bank with the line that says what happened under them. The same upright, sideways and on an iPhone. `dims` in `table.js` works out every size from the screen; the cards are as big as the deck and drawn smaller everywhere else.
+- **On the deck's lower edge, two big numbers**: cards left, and how many of them are bombs, warmer as their share grows, red from a third. "The most important information you need to know when you're deciding whether or not to dig." Said there and nowhere else, without a percentage: working it out is the game.
+- **The discard pile** says how many gems and bombs lie in it ("you should be able to see how many gems are in the discard pile"), not what left the game.
+- A tap on the numbers, between the piles or just beside the deck digs: it never banks (`beside`).
+- On an iPhone held sideways the menu button stands beside the scores, which are smaller there than before.
+- **Bombs, not booms** (Patrick: "I think in this game they are bombs, not booms"; his rulebook says boom cards). Everything a player reads says bomb. BOOM! is still the big word when one goes off. In the code and in saves they stay `boom`, whose names never change.
+- **No Undo** ("I don't think undo should be in one more at all"): `undoRow: false`.
 
 ## What is the same
 
@@ -44,13 +56,13 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 
 ## Its table
 
-`table.js` lays Patrick's original screen out from the engine's parts (`engine/scene.js`), since December 26, 2026, and `theme.js` holds its sizes and colours: the cave, the seats along the top with their big scores, the draw pile, the gems dug this turn, the boom pile, the Bank bar, the main menu, How to play and the end with its confetti. Nothing in this game draws a page of its own. The 44 cards are the engine's loose pieces (`engine/scene-loose.js`), which fly between these places at the original's pace; the score that counts up with them is `t.count`. Compared with the original screen in play, moment by moment while cards fly, and in 197 saved moments with 2 to 6 players.
+`table.js` lays Patrick's original screen out from the engine's parts (`engine/scene.js`), since December 26, 2026, and `theme.js` holds its sizes and colours: the cave, the seats along the top with their big scores, the piles, the gems dug this turn, the Bank bar, the main menu, How to play and the end with its confetti. Nothing in this game draws a page of its own. The 44 cards are the engine's loose pieces (`engine/scene-loose.js`), which fly between these places at the original's pace; the score that counts up with them is `t.count`. Compared with the original screen in play, moment by moment while cards fly, and in 197 saved moments with 2 to 6 players, before the table changed on January 1, 2027.
 
 Banking is a tap on Bank, on the gems themselves, or on your own pile beside your score, which glows then (the pile answers since December 31, 2026, Claude's overnight review; it only glowed before).
 
 What differs from the original: no tap to go on after a rival's turn (see Whose turn it is); after Undo the score goes back too (it kept the old number until the next bank), and cards still landing lie in the order they will stay in.
 
-Since December 31, 2026 (Claude's overnight review) nothing lies over the Bank bar any more: on a sideways iPad eight or more gems covered the Bank button, so the gems keep above it; on an iPhone the line that says what happened ran over the counts of booms and cards, so it stands above Bank there. The iPad upright is as it was.
+Nothing lies over the Bank bar: the gems have a place of their own above it.
 
 A page that is loaded again goes back to its table, as in the original (`reload: 'table'`); a fresh visit shows Continue.
 
@@ -62,7 +74,7 @@ A page that is loaded again goes back to its table, as in the original (`reload:
 
 - The front screen, Campaign (to the right) and Custom game (to the left) are places side by side in the cave.
   Starting or continuing a game moves the camera down from the front screen to the table; Main menu moves it back up (the engine's camera, SPEC 3.5).
-- Beside the Bank bar: how many booms are still in the draw pile (Patrick's choice, Dec 22). It glows when a third or more of the pile is booms.
+- How many bombs are still in the draw pile is said (Patrick's choice, Dec 22), since January 1, 2027 on the deck itself.
 
 ## Bugs found in the original game
 
@@ -74,15 +86,17 @@ None so far.
 
 | The rival | Level's id | Right | Style | A player who goes by the plain odds wins | Perfect play wins |
 |---|---|---|---|---|---|
-| Pebble | `casual` | 10% of turns | Cautious | 73% | 81% |
-| Flint | `capable` | 25% | Cautious | 67% | 75% |
-| Ruby | `skilled` | 50% | Aggressive | 57% | 66% |
-| Sapphire | `expert` | 75% | Balanced | 54% | 58% |
-| The Dragon | `master` | always | none | 46% | 50% |
+| Pebble | `casual` | 10% of turns | Cautious | 72% | 73% |
+| Flint | `capable` | 50% | Cautious | 61% | 62% |
+| Ruby | `skilled` | 70% | Aggressive | 53% | 55% |
+| Sapphire | `expert` | 85% | Balanced | 50% | 52% |
+| The Dragon | `master` | always | none | 47% | 50% |
 
-(Taking turns to start, a tie counting half. The plain odds: 2,000 games each after the change to bold turns of January 2, 2027, before it 80, 74, 63, 54 and 46; perfect play: 60,000 games each, from before it.)
+(Taking turns to start, a tie counting half; 2,500 games each, January 1, 2027.)
 
-- **Styles** (Patrick, January 1, 2027, his yes to three): `styles` in `data.js` says how many of a computer's wrong turns are bold: Cautious 20%, Balanced 50%, Aggressive 80%. In a custom game you choose one, "but it defaults to random style", drawn once for each game. The style hardly changes how hard a level is, except that the first two levels are harder when Aggressive (you win 75% and 71%).
+**Flint, Ruby and Sapphire were made harder** that day, from 25, 50 and 75% (Patrick: "I've been breezing through them. I breezed through the first 4. … since games are so fast, and you definitely can get lucky … I think it's okay to have some challenge before the final level. So review it and possibly bump the difficulty levels of 2, 3, and or 4"). A good player, who plays three turns in four right, beat the five 69, 64, 54, 50 and 46 times in 100 before, and 69, 57, 51, 49 and 46 now. So a lucky run through the first four still comes about 1 time in 10. Luck is most of this game: a rival that plays perfectly loses nearly half its games, so better play alone cannot make one much harder than The Dragon; that would take a rule, such as gems saved from the start.
+
+- **Styles** (Patrick, January 1, 2027, his yes to three): `styles` in `data.js` says how many of a computer's wrong turns are bold: Cautious 20%, Balanced 50%, Aggressive 80%. In a custom game you choose one, "but it defaults to random style", drawn once for each game. The style hardly changes how hard a level is, except that the first two levels are harder when Aggressive (as measured before they were made harder).
 - **Level and style are said** on each rival of the campaign and under the computer's score ("when picking a campaign level, as well as inside a campaign or custom level, it should say the opponent's difficulty level and play style"). The best level never goes wrong, so it has no style.
 - **You see who you are playing**: the rival's picture stands across from their pile, where a touch banks nothing, and opens the card about them; on an iPhone it is small, in the corner. In a custom game the computer has the rival's name too, so a game against another rival is a game against somebody new (see Who goes first).
 - **Rivals with a voice and a face** (Patrick, January 1, 2027: "build all of it"): each one speaks when it banks or loses three gems or more (`talk` in `data.js`), when you bank three, and at the end; its face is happy, smug or worried by the gems saved; the card has the bars Judgment (turns played right) and Nerve (whether its other turns are too careful or too bold) and your record. The lines (`says`) and faces are Claude's drafts. All of it goes by what is on the table: the mood of a turn stays hidden. `spec/rivals.md` says how to take any of it away.
@@ -95,8 +109,8 @@ None so far.
 - **On the Custom game page Play the AI holds the styles, Random lit, and the five rivals, each of which starts the game.** So a game still starts with one tap. Upright they stand three and two, sideways in one row. - **Before this there were Easy, Medium and Hard** (December 31, 2026), and for a morning the levels went by the rivals' names. Hard is The Dragon, move for move. A game saved on Easy or Medium plays on at Ruby's or Sapphire's level, the ones about as strong, in that rival's style; a campaign game keeps its rival (`oldLevels` in `data.js`).
 - **Gem people** (Patrick, January 2, 2027: "I'm down for them to be like gem people or something, but not just a regular gem with a smiley face"): `people.js` draws the five as people cut from stone, each with four faces. Who they are is Claude's: Pebble with a hat, scarf and lantern, Flint with a miner's helmet and a beard, Ruby with goggles and a pickaxe, Sapphire with a crown, The Dragon with its hoard.
 - **No line about them** (Patrick, the same day: "I don't think the different characters in one more need a sentence fragment to explain their personality. It already says if they're cautious or aggressive"): no `what` in `campaign`. They still speak in bubbles.
-- **High scores** (Patrick, the same day): the most gems you have saved against each rival, won or not, on the Campaign page and at the end of a game (`high: true`, `t.high`; the record is the engine's).
-- **Out of the dark** was his to keep as an extra one, "and consider if that's really the best design for a comeback one". Five behind happened in 1 win of 4 without anybody noticing. Winning it in one great turn from behind came in 1 game of 100 to 300. A rival three gems from winning is a moment you see coming.
+- **Best win** (Patrick, January 1, 2027: "the actual high score is how few points the opponent had when you won the game"): the fewest gems a rival had when you beat them in the race for two, "20 to 3", lower is better. On the Campaign page, at the end of a game, on the card about the rival and on the library's Rivals page. `best` in `bots.js`; the record is the engine's, kept as `least`. It took the place of the most gems saved, which came on January 2; what was kept before held only your own gems, so it starts afresh.
+- **Out of the dark** was his to keep as an extra one; since January 1, 2027 it is a win "after being down by 10 or more", at any point of the game.
 
 ## Settings (2026-12-25)
 
@@ -134,7 +148,7 @@ How often in one game, for a good player (three turns in four played right) and 
 |---|---|---|
 | One more… one more… | bank 10 gems in a turn | 1 in 10, 1 in 7 |
 | The hoard is yours | The Dragon twice in a row, by the record kept of every rival | 1 in 6, 1 in 4 |
-| Out of the dark (extra) | win on Skilled or harder after your rival was ahead with 17 gems or more | 1 in 50 to 100: one to keep for good |
-| Quiet cave (extra) | win on Skilled or harder with no BOOM of your own | 1 in 60, 1 in 50: luck |
+| Out of the dark (extra) | win on Skilled or harder after being down by 10 gems or more | 1 in 50, 1 in 40 |
+| Quiet cave (extra) | win on Skilled or harder without ever drawing a bomb ("without ever busting" is the same here: every bomb ends the turn) | 1 in 60, 1 in 60: luck |
 
-In `achievements.js` (its `watch` remembers each player's best bank, whether a rival ahead of them was 3 gems from winning, and their BOOMs); how: `spec/achievements.md`.
+In `achievements.js` (its `watch` remembers each player's best bank, how far behind they have been, and their bombs); how: `spec/achievements.md`.

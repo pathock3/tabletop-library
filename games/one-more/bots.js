@@ -88,6 +88,8 @@ const OneMoreBots = (() => {
   // what the rivals go by when they talk and look happy or worried: the gems everybody has saved, and a boom on the table. Never the mood of a turn, which nobody sees
   const Rivals = TL.rivals.make({ dials: D.dials, styles: D.styles, campaign: D.campaign, old: D.oldLevels, beginner: D.beginner,
     points: (v, seat) => v.scores[seat], goal: D.rules.race.target, big: D.talk,
+    // "the actual high score is how few points the opponent had when you won the game" (Patrick, January 1, 2027)
+    best: { as: 'least', lower: true, wins: true, name: 'best win', say: GOAL + ' to #', of: (v, seat) => (v.race ? Math.max(...v.scores.filter((_, i) => i !== seat)) : null) },
     moment: (a, b, seat) => (b.phase === 'boomed' && a.phase !== 'boomed' && b.lastBoom && b.lastBoom.seat === seat && b.lastBoom.lost >= D.talk ? 'lose' : undefined),
     // the bars: how many of its turns it plays right, and whether its other turns are too careful or too bold
     skills: [{ name: 'Judgment', of: d => d.right }, { name: 'Nerve', of: d => .5 + (1 - d.right) * ((d.bold === undefined ? .5 : d.bold) - .5) }] });

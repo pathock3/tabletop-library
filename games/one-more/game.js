@@ -93,7 +93,7 @@
 
   // ---------------- the cards on screen ----------------
   const gemWord = n => n + (n === 1 ? ' gem' : ' gems');
-  const SHUFFLED = 'Every card nobody saved was shuffled back in, and a boom left the game.';
+  const SHUFFLED = 'Every card nobody saved was shuffled back in, and a bomb left the game.';
   const inner = svg => svg.replace(/^<svg[^>]*>|<\/svg>$/g, '');
 
   const Game = TL.defineGame({
@@ -119,15 +119,15 @@
     help: [
       'Tap the pile to dig: turn over the top card. A gem is yours… for now.',
       'Tap Bank (or your gems, or your own pile) to save every gem you dug this turn. They are yours for good, and your turn ends.',
-      'Dig a BOOM and you lose every gem you dug this turn: they go to the boom pile. Dig for just one more…?',
+      'Dig a bomb and you lose every gem you dug this turn: they go to the discard pile. Dig for just one more…?',
       `${D.players.min} players: the moment your saved gems and this turn\u2019s gems make ${R.race.target}, you win (${R.race.target - 1} each, with every gem saved, is a tie).\n${D.players.min + 1}–${D.players.max} players: when all ${D.deck.gems} gems are saved, the most gems wins.`,
-      `There are ${D.deck.gems} gems and ${D.deck.booms} booms. When the last boom is drawn, everything nobody has saved is shuffled back in, and one boom is taken out of the game (never the last one): the deck gets safer each time through.`,
+      `There are ${D.deck.gems} gems and ${D.deck.booms} bombs. When the last bomb is drawn, everything nobody has saved is shuffled back in, and one bomb is taken out of the game (never the last one): the deck gets safer each time through.`,
       'The fine print:\n' + D.texts.judgments.map(j => '• ' + j).join('\n'),
     ].join('\n\n'),
     tips: {
       start: D.texts.hintDig,
       more: D.texts.hintMore,
-      boom: 'A boom! Every gem dug this turn went to the boom pile. The turn passes by itself in a moment.',
+      boom: 'A bomb! Every gem dug this turn went to the discard pile. The turn passes by itself in a moment.',
       refresh: SHUFFLED,
     },
 
@@ -219,12 +219,12 @@
     endWait: s => D.pace.gemFly + Math.max(0, (s.banked || 1) - 1) * D.pace.countStep + D.pace.overDelay,
     botSays: (s, seat, level) => (s.phase === 'turn' && Z.count(s, 'dug') >= D.pace.botStakes && toGo(s, seat, level, 1) === 1 ? 'think' : ''),
     table: OneMoreTable,          // (its table in Patrick's original layout: table.js, theme.js)
-    reload: 'table',
+    reload: 'table', undoRow: false,          // (no Undo: "I don't think undo should be in one more at all", Patrick, January 1, 2027)
     rematch: true,          // (against the same opponent, a new game from the main menu seats by the last result too)
     check(s) {
       const all = Z.all(s);
       if (all.length !== TOTAL || new Set(all).size !== TOTAL) return 'a card is lost or doubled';
-      if (Z.count(s, 'out') > D.deck.booms - R.minBooms) return 'too many booms left the game';
+      if (Z.count(s, 'out') > D.deck.booms - R.minBooms) return 'too many bombs left the game';
       return null;
     },
 
@@ -233,7 +233,7 @@
       const goal = v.race ? ' · first to ' + v.target : '';
       if (v.over) return 'Game over';
       const name = info.names[v.turn] || 'Player ' + (v.turn + 1);
-      if (v.phase === 'boomed') { const l = v.lastBoom || {}; return 'BOOM! ' + (seat === v.turn ? 'You lost ' : name + ' lost ') + (l.lost ? gemWord(l.lost) : 'nothing') + (l.final ? ' · that was the last boom' : ''); }
+      if (v.phase === 'boomed') { const l = v.lastBoom || {}; return 'BOOM! ' + (seat === v.turn ? 'You lost ' : name + ' lost ') + (l.lost ? gemWord(l.lost) : 'nothing') + (l.final ? ' · that was the last bomb' : ''); }
       if (v.reached) return (seat === v.turn ? 'You have ' : name + ' has ') + gemWord(v.target) + '!';
       if (seat === v.turn) return (v.counts.atRisk ? 'Dig again, or Bank ' + v.counts.atRisk : 'Your turn: tap the pile to dig') + goal;
       return name + (v.counts.atRisk ? ' has ' + gemWord(v.counts.atRisk) + ' at risk' : '\u2019s turn') + goal;

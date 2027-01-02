@@ -29,11 +29,11 @@ const GAME_DATA = {
   // The campaign (Patrick, January 1, 2027, yes to five levels: "a short climb first, then the whole mountain", then more climbers). Who they are is Claude's. An id never changes: it is in people's
   // progress. who: your rivals; to: the camp where this climb ends (left out: the peak); ai: how well these climb
   campaign: [
-    { id: 'nap', name: 'Nap', what: 'Stops for a nap in every camp', who: ['Nap'], to: 'Shira Camp', level: 'casual', ai: { feel: 1, naps: .9, shy: .3 }, says: { open: 'Is it far? I’ll need a pillow.' } },
-    { id: 'clem', name: 'Clem', what: 'Takes the steep way up', who: ['Clem'], to: 'Karanga Camp', level: 'capable', ai: { feel: 1 }, says: { open: 'Paths are for sheep.' } },
-    { id: 'yuki', name: 'Yuki', what: 'Nobody hears Yuki coming', who: ['Yuki'], level: 'skilled', ai: { feel: .4 }, says: { open: 'I was behind you all along.' } },
-    { id: 'rope', name: 'The rope team', what: 'They go up together or not at all', who: ['Otto', 'Tilly', 'Pem'], level: 'expert', ai: { feel: .55 }, says: { open: 'Room for one more on our rope!' } },
-    { id: 'yeti', name: 'The Yeti', what: 'Lives at the top, with friends', who: ['The Yeti', 'Yuki', 'Clem'], level: 'master', ai: { feel: 0 }, says: { open: 'Who is on my mountain?' } },
+    { id: 'nap', name: 'Nap', what: 'Stops for a nap in every camp', who: ['Nap'], to: 'Shira Camp', level: 'casual', ai: { feel: 1, naps: .9, shy: .3 } },
+    { id: 'clem', name: 'Clem', what: 'Takes the steep way up', who: ['Clem'], to: 'Karanga Camp', level: 'capable', ai: { feel: 1 } },
+    { id: 'yuki', name: 'Yuki', what: 'Nobody hears Yuki coming', who: ['Yuki'], level: 'skilled', ai: { feel: .4 } },
+    { id: 'rope', name: 'The rope team', what: 'They go up together or not at all', who: ['Otto', 'Tilly', 'Pem'], level: 'expert', ai: { feel: .55 } },
+    { id: 'yeti', name: 'The Yeti', what: 'Lives at the top, with friends', who: ['The Yeti', 'Yuki', 'Clem'], level: 'master', ai: { feel: 0 } },
   ],
   // a line about each, what they say, and how they look: fur, hat and what kind of animal (table.js, beast)
   people: {

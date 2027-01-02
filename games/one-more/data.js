@@ -34,7 +34,7 @@ const GAME_DATA = {
   // The odds: with G gems and B booms left in the pile and g gems at risk, dig if G/(G+B) > g'/(g'+1), where g' = g / risk: a higher risk is
   // bolder (1 is what the odds say; on a new pile .2 banks at 2 gems). careful banks when the best move or the odds at its risk say so.
   // push: a bold turn goes on past the best moment to stop, with a chance to bank after every gem that grows with what it stands to lose: this much for each gem at risk (Patrick, January 2, 2027).
-  dials: { casual: { right: .1 }, capable: { right: .25 }, skilled: { right: .5 }, expert: { right: .75 }, master: { right: 1 } },
+  dials: { casual: { right: .1 }, capable: { right: .5 }, skilled: { right: .7 }, expert: { right: .85 }, master: { right: 1 } },
   styles: [
     { id: 'cautious', name: 'Cautious', bold: .2 },
     { id: 'balanced', name: 'Balanced', bold: .5 },
@@ -52,15 +52,15 @@ const GAME_DATA = {
   talk: 3,
   campaign: [
     { id: 'pebble', name: 'Pebble', level: 'casual', style: 'cautious',
-      says: { think: ['Um… one more?', 'Just one more…'], score: ['Phew! Out before dark.', 'Got them! Can we go now?', 'One, two… that is plenty.'], lose: ['Eek! My gems!', 'I knew it was too dark down here.'], yours: ['Ooh, you are brave.', 'Nice! Weren’t you scared?'], win: 'I won? Me?', beaten: 'You won! Will you walk me home?', open: 'Oh! Hello. Is it just us down here?' } },
+      says: { think: ['Um… one more?', 'Just one more…'], score: ['Phew! Out before dark.', 'Got them! Can we go now?', 'One, two… that is plenty.'], lose: ['Eek! My gems!', 'I knew it was too dark down here.'], yours: ['Ooh, you are brave.', 'Nice! Weren’t you scared?'], win: 'I won? Me?', beaten: 'You won! Will you walk me home?' } },
     { id: 'flint', name: 'Flint', level: 'capable', style: 'cautious',
-      says: { think: ['One more. Carefully.', 'One more, then I stop.'], score: ['Safe and sound.', 'Slow and steady.', 'That will do nicely.'], lose: ['I should have stopped sooner.', 'This is why I wear a helmet.'], yours: ['Sensible.', 'A tidy little pile.'], win: 'Careful pays.', beaten: 'I checked everything twice. You still won.', open: 'Mind your step down here.' } },
+      says: { think: ['One more. Carefully.', 'One more, then I stop.'], score: ['Safe and sound.', 'Slow and steady.', 'That will do nicely.'], lose: ['I should have stopped sooner.', 'This is why I wear a helmet.'], yours: ['Sensible.', 'A tidy little pile.'], win: 'Careful pays.', beaten: 'I checked everything twice. You still won.' } },
     { id: 'ruby', name: 'Ruby', level: 'skilled', style: 'aggressive',
-      says: { think: ['One more…', 'Ooh… one more!'], score: ['See? One more always works!', 'Ha! Look at that pile!', 'I could go again!'], lose: ['Worth it!', 'Okay. One more, then home.'], yours: ['You stopped? Already?', 'Nice! I would have kept going.'], win: 'One more, and I win!', beaten: 'One more game? Just one?', open: 'Finally, somebody fun!' } },
+      says: { think: ['One more…', 'Ooh… one more!'], score: ['See? One more always works!', 'Ha! Look at that pile!', 'I could go again!'], lose: ['Worth it!', 'Okay. One more, then home.'], yours: ['You stopped? Already?', 'Nice! I would have kept going.'], win: 'One more, and I win!', beaten: 'One more game? Just one?' } },
     { id: 'sapphire', name: 'Sapphire', level: 'expert', style: 'balanced',
-      says: { think: ['One more. Only one.', 'Hm… one more.'], score: ['And that is where I stop.', 'Enough is enough.', 'Just right.'], lose: ['Hm. One too many.', 'Even I misjudge it.'], yours: ['Well judged.', 'Good timing.'], win: 'It is all in the timing.', beaten: 'You knew exactly when to stop.', open: 'Do you know when to stop?' } },
+      says: { think: ['One more. Only one.', 'Hm… one more.'], score: ['And that is where I stop.', 'Enough is enough.', 'Just right.'], lose: ['Hm. One too many.', 'Even I misjudge it.'], yours: ['Well judged.', 'Good timing.'], win: 'It is all in the timing.', beaten: 'You knew exactly when to stop.' } },
     { id: 'dragon', name: 'The Dragon', level: 'master',
-      says: { think: ['One more…', 'One more for the hoard…'], score: ['Into the hoard.', 'Mine. All counted.', 'The pile grows.'], lose: ['The cave takes its share.', 'A fair risk. A poor card.'], yours: ['A small treasure. Enjoy it.', 'I saw you take those.'], win: 'Every gem finds its way to me.', beaten: 'Hm. I will have to count again.', open: 'So. You have come for my gems.' } },
+      says: { think: ['One more…', 'One more for the hoard…'], score: ['Into the hoard.', 'Mine. All counted.', 'The pile grows.'], lose: ['The cave takes its share.', 'A fair risk. A poor card.'], yours: ['A small treasure. Enjoy it.', 'I saw you take those.'], win: 'Every gem finds its way to me.', beaten: 'Hm. I will have to count again.' } },
   ],
 
   // ---- SEATS & PACE -----------------------------------------------------
@@ -96,16 +96,16 @@ const GAME_DATA = {
     get judgments() { const D = GAME_DATA, W = D.rules.race.target, N = TL.rivals.name, S = D.styles, L = D.campaign; return [
       'Who starts: the seat order is shuffled at random when a game begins (the rulebook says "randomly determine a turn order"). The next game against the same players uses the rulebook’s order instead: fewest gems first, then second fewest, and so on. With two players the winner goes second (after a tie, whoever went second goes first).',
       'Settings can give whoever goes second in a two-player game 1 gem already saved. It is off unless you switch it on, and counts from the next game.',
-      'Refresh when only booms remain: the rulebook lets you refresh when you notice every card left is a boom. Here it happens by itself at that moment, because declining is never better. The gems you have at risk stay on the table and are not shuffled in; it only happens if the shuffle brings at least one gem back.',
-      'Every refresh shuffles all cards nobody has saved (the boom pile, lost gems, the draw pile) but never the cards on the table in the current turn.',
-      'When the last boom is drawn, the refresh happens as the turn passes.',
-      'A boom clears itself after a moment, and a tap goes on sooner. Taps right after a boom are ignored, so a quick digger cannot skip it by accident.',
+      'Refresh when only bombs remain: the rulebook lets you refresh when you notice every card left is a bomb. Here it happens by itself at that moment, because declining is never better. The gems you have at risk stay on the table and are not shuffled in; it only happens if the shuffle brings at least one gem back.',
+      'Every refresh shuffles all cards nobody has saved (the discard pile, lost gems, the draw pile) but never the cards on the table in the current turn.',
+      'When the last bomb is drawn, the refresh happens as the turn passes.',
+      'A bomb clears itself after a moment, and a tap goes on sooner. Taps right after a bomb are ignored, so a quick digger cannot skip it by accident.',
       `A two-player game is won on the spot: the moment your saved gems and the gems you dug this turn make ${W}, they are all banked for you. There is no choice to bank or dig again. If all ${D.deck.gems} gems are saved at ${W - 1}–${W - 1}, it is a tie.`,
       `With 3–6 players the game ends when all ${D.deck.gems} gems are saved, checked after every bank.`,
       'Ties: a tie for the most gems with 3–6 players is a shared win.',
       'Three ways to bank: the Bank button, your gems on the table, or your own pile beside your score.',
       'You may draw as many cards in a turn as you like; there is no limit. You cannot bank with nothing drawn.',
-      `Computers see only what players at a table can: how many cards are in the draw pile, how many booms are out, the gems at risk and everyone’s saved gems. Every rival knows the best move. ${TL.rivals.and(L.map(l => D.dials[l.level].right < 1 ? `${l.name} (${N(l.level)}) plays ${D.dials[l.level].right * 100}% of its turns right` : `${l.name} (${N(l.level)}) every one`))}. On a wrong turn a computer banks too early or digs too long, and its style says which: ${TL.rivals.and(S.map(x => `${x.name} digs too long on ${x.bold * 100}% of them`))}. A computer that digs too long may still bank after every gem past the right moment, with a chance of ${D.push * 100}% for each gem it would lose. None of them ever passes up a bank that wins the game.`,
+      `Computers see only what players at a table can: how many cards are in the draw pile, how many bombs are out, the gems at risk and everyone’s saved gems. Every rival knows the best move. ${TL.rivals.and(L.map(l => D.dials[l.level].right < 1 ? `${l.name} (${N(l.level)}) plays ${Math.round(D.dials[l.level].right * 100)}% of its turns right` : `${l.name} (${N(l.level)}) every one`))}. On a wrong turn a computer banks too early or digs too long, and its style says which: ${TL.rivals.and(S.map(x => `${x.name} digs too long on ${x.bold * 100}% of them`))}. A computer that digs too long may still bank after every gem past the right moment, with a chance of ${D.push * 100}% for each gem it would lose. None of them ever passes up a bank that wins the game.`,
       'Not included: the drinking variant, and the Booby Prizes expansion (the rulebook does not list what its 16 cards do).',
     ]; },
   },

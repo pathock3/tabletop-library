@@ -23,15 +23,15 @@ const GAME_DATA = {
   // Blockzilla itself is not the best there is: with 900 endings a piece hardly anybody would ever beat it (Patrick, January 1, 2027: "the master difficulty level should still be worse than perfect")
   campaign: [
     { id: 'mini-square', name: 'Nibbles', what: 'New in town', board: 'square', size: 'mini', colour: 3, face: 4, level: 'casual', ai: { times: 1, wander: .7 },
-      says: { score: ['Look! I made a big one!', 'They fit together!'], yours: ['Wow, how did you do that?', 'That is a lot of blocks.'], win: 'I won? I only just moved here!', beaten: 'You won! Can we be neighbors?', open: 'Hello! I’m new in town.' } },
+      says: { score: ['Look! I made a big one!', 'They fit together!'], yours: ['Wow, how did you do that?', 'That is a lot of blocks.'], win: 'I won? I only just moved here!', beaten: 'You won! Can we be neighbors?' } },
     { id: 'basic-square', name: 'Chomper', what: 'Always hungry', board: 'square', size: 'basic', colour: 1, face: 1, level: 'capable', ai: { times: 3, own: .5 },
-      says: { score: ['Gulp! One big bite.', 'Mmm. More blocks.'], yours: ['Hey, I wanted to eat that!', 'Save some for me.'], win: 'Burp. All gone.', beaten: 'I think I lost my appetite.', open: 'Is it lunchtime yet?' } },
+      says: { score: ['Gulp! One big bite.', 'Mmm. More blocks.'], yours: ['Hey, I wanted to eat that!', 'Save some for me.'], win: 'Burp. All gone.', beaten: 'I think I lost my appetite.' } },
     { id: 'basic-hex', name: 'Stompy', what: 'Knows every corner', board: 'hex', size: 'basic', colour: 2, face: 2, level: 'skilled', ai: { times: 5, own: .3 },
-      says: { score: ['Stomp! That corner is mine.', 'I know a shortcut.'], yours: ['Hm. I forgot about that corner.', 'Mind my toes!'], win: 'Every corner, just as I planned.', beaten: 'You found a corner I didn’t know.', open: 'I know this town block by block.' } },
+      says: { score: ['Stomp! That corner is mine.', 'I know a shortcut.'], yours: ['Hm. I forgot about that corner.', 'Mind my toes!'], win: 'Every corner, just as I planned.', beaten: 'You found a corner I didn’t know.' } },
     { id: 'advanced-square', name: 'Rumbles', what: 'Has four eyes on you', board: 'square', size: 'advanced', colour: 5, face: 3, level: 'expert', ai: { times: 10, own: .15 },
-      says: { score: ['Grrrumble!', 'Saw it coming. Twice.'], yours: ['All four eyes saw that.', 'I am watching you.'], win: 'Four eyes are better than two.', beaten: 'How did I miss that? With four eyes!', open: 'I have been watching you play.' } },
+      says: { score: ['Grrrumble!', 'Saw it coming. Twice.'], yours: ['All four eyes saw that.', 'I am watching you.'], win: 'Four eyes are better than two.', beaten: 'How did I miss that? With four eyes!' } },
     { id: 'advanced-hex', name: 'Blockzilla', what: 'The biggest of them all', board: 'hex', size: 'advanced', colour: 4, face: 5, level: 'master', ai: { times: 16, own: .1 },
-      says: { score: ['ROAR!', 'The town shakes.'], yours: ['Tiny blocks. Nice try.', 'You dare build here?'], win: 'This town is mine!', beaten: 'ROAR? Nobody has ever beaten me.', open: 'Who is making all that noise?' } },
+      says: { score: ['ROAR!', 'The town shakes.'], yours: ['Tiny blocks. Nice try.', 'You dare build here?'], win: 'This town is mine!', beaten: 'ROAR? Nobody has ever beaten me.' } },
   ],
   talk: 2,          // a monster says something when a block grows by at least this much at once (what they say: `says` above, drafts of January 1, 2027, for Patrick to change)
   few: 3,          // with this many spaces left, every computer thinks properly: nobody misses a win that is plain to see

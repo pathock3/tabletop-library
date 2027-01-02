@@ -13,11 +13,11 @@ const GAME_DATA = {
   // The campaign (Patrick, January 1, 2027, yes to five levels: "more rivals and longer matches"). Who they are is Claude's. An id never changes: it is in people's progress.
   // who: your rivals; wins: how many matches win the game (3 in any other game); ai: how well these play. misses: how often Rex overlooks a bridge it could finish
   campaign: [
-    { id: 'rex', name: 'Rex', what: 'Forgets where the bridge was going', who: ['Rex'], wins: 1, level: 'casual', ai: { slip: 1, misses: .9 }, says: { open: 'Is this your base? Nice base.' } },
-    { id: 'vera', name: 'Vera', what: 'Never wastes a plank', who: ['Vera'], wins: 2, level: 'capable', ai: { slip: .8 }, says: { open: 'I brought my own hammer.' } },
-    { id: 'twins', name: 'Bolt and Mags', what: 'Two gangs, one appetite', who: ['Bolt', 'Mags'], wins: 2, level: 'skilled', ai: { slip: .65 }, says: { open: 'We don’t share. Ask anybody.' } },
-    { id: 'night', name: 'The night shift', what: 'They never sleep', who: ['Vera', 'Bolt', 'Mags'], wins: 2, level: 'expert', ai: { slip: .35 }, says: { open: 'It’s always night somewhere.' } },
-    { id: 'command', name: 'The high command', what: 'They planned the invasion', who: ['Grave', 'Mold'], wins: 3, level: 'master', ai: { slip: 0 }, says: { open: 'Stand up straight. You’re next.' } },
+    { id: 'rex', name: 'Rex', what: 'Forgets where the bridge was going', who: ['Rex'], wins: 1, level: 'casual', ai: { slip: 1, misses: .9 } },
+    { id: 'vera', name: 'Vera', what: 'Never wastes a plank', who: ['Vera'], wins: 2, level: 'capable', ai: { slip: .8 } },
+    { id: 'twins', name: 'Bolt and Mags', what: 'Two gangs, one appetite', who: ['Bolt', 'Mags'], wins: 2, level: 'skilled', ai: { slip: .65 } },
+    { id: 'night', name: 'The night shift', what: 'They never sleep', who: ['Vera', 'Bolt', 'Mags'], wins: 2, level: 'expert', ai: { slip: .35 } },
+    { id: 'command', name: 'The high command', what: 'They planned the invasion', who: ['Grave', 'Mold'], wins: 3, level: 'master', ai: { slip: 0 } },
   ],
   // a line about each, what they say, and how they look: shirt, skin, and what they wear (table.js, ghoul)
   people: {

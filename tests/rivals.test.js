@@ -61,6 +61,13 @@ test('rivals: your record against each: wins, losses, ties, how many in a row an
   assert.deepEqual(plain(Low.record(store, 'b')), { won: 2, lost: 0, tied: 0, run: 2, best: 20 }, 'two of them at one table are one rival; a game somebody else won is no loss to them'); assert.deepEqual(plain(Low.record(store, 'c')), { won: 2, lost: 1, tied: 0, run: 0, best: 20 });
 });
 
+test('rivals: a best score of another kind (best): the fewest your rival had when you won, and only then', () => {
+  const m = {}, store = { json: k => (k in m ? JSON.parse(m[k]) : null), setJSON: (k, v) => { m[k] = JSON.stringify(v); } }, Q = made({ points: (v, i) => v.p[i], best: { as: 'least', lower: true, wins: true, name: 'best win', say: '20 to #', of: (v, seat) => (v.race ? v.p[1 - seat] : null) } });
+  const end = (game, W, p, race = true) => Q.keep(store, { camp: 0 }, { game, bots: { 1: 'casual' }, seat: 0, winners: W, view: { p, race } }), at = () => plain(Q.high(store, 'a')); m['rival:a'] = '{"won":3,"lost":1,"tied":0,"run":2,"best":24}'; assert.equal(at(), null, 'the old kind is not read as the new one');
+  end(1, [1], [4, 20]); assert.equal(at(), null, 'lost'); end(2, [0], [20, 9]); assert.deepEqual(at(), { best: 9, before: null, fresh: false }); end(3, [0, 1], [19, 1]); end(4, [1], [3, 20]); end(5, [0], [20, 12]); assert.equal(at().best, 9); end(6, [0], [20, 0]); assert.deepEqual(at(), { best: 0, before: 9, fresh: true }, 'nothing is the best there is');
+  end(7, [0], [9, 2], false); assert.equal(at().best, 0); assert.equal(Q.record(store, 'a').best, 0); assert.equal(Q.best.say(0), '20 to 0'); assert.equal(m['rival:a'].includes('"best"'), false, 'it takes the place of the old one');
+});
+
 test('rivals: your high score against each, won or not, and whether the last game beat it', () => {
   const m = {}, store = { json: k => (k in m ? JSON.parse(m[k]) : null), setJSON: (k, v) => { m[k] = JSON.stringify(v); } }, Q = made({ points: (v, i) => v.p[i] }), end = (game, me) => Q.keep(store, { camp: 0 }, { game, bots: { 1: 'casual' }, seat: 0, winners: [1], view: { p: [me, 20] } }), at = () => plain(Q.high(store, 'a'));
   assert.equal(Q.high(store, 'a'), null); Q.meet(store, { camp: 0 }, { 1: 'casual' }); assert.equal(Q.high(store, 'a'), null, 'met, and no game finished');
@@ -73,7 +80,7 @@ test('rivals: opponents that are no characters: who sits there goes by the game 
 });
 test('every game with rivals: their lines are short, its bars have plain names and lie between nothing and all, and nothing they say or show goes by what is hidden', () => {
   for (const id of ON) {
-    const { TL: T, G } = world(id), Q = G.rivals; for (const L of Q.list) for (const [k, l] of Object.entries(L.says || {})) { assert.ok(['score', 'lose', 'yours', 'win', 'beaten', 'open', 'think'].includes(k), `${id} ${L.name}: says.${k}`); for (const x of [].concat(l)) assert.ok(x.length <= 60, `${id}: too long for a bubble: ${x}`); }
+    const { TL: T, G } = world(id), Q = G.rivals; for (const L of Q.list) for (const [k, l] of Object.entries(L.says || {})) { assert.ok(['score', 'lose', 'yours', 'win', 'beaten', 'think'].includes(k), `${id} ${L.name}: says.${k}`); for (const x of [].concat(l)) assert.ok(x.length <= 60, `${id}: too long for a bubble: ${x}`); }
     for (const l of Q.levels) for (const k of Q.skills(l.id, {})) { assert.match(k.name, /^[A-Z][a-z]+( [a-z]+)?$/, id); assert.ok(k.value >= 0 && k.value <= 1); }
     if (!Q.list.length) continue; const s = T.newGame(G, Object.assign({ seats: 2, seed: 4 }, { level: Q.list[0].id, players: [{ kind: 'human' }, { kind: 'bot', level: Q.list[0].level }] })), v = T.view(G, s, 0); assert.equal(typeof Q.mood(v, 1, 2), 'string'); assert.equal(Q.react(v, v, 2, { 1: Q.list[0].level }), null, id);
   }
@@ -109,16 +116,16 @@ test('who you are playing: renamed levels show on every screen; the picture open
   } finally { p.close(); }
 });
 
-test('a whole end against a rival: the line, the record on the card, the next one\u2019s words on its button, and a reset (One More\u2026)', { skip }, async () => {
+test('a whole end against a rival: the line, the record on the card, only the next one\u2019s name on its button, and a reset (One More\u2026)', { skip }, async () => {
   const won = { beaten: [] }, p = await page('one-more', { 'tl2-one-more-campaign': JSON.stringify(won) }), $ = q => p.d.querySelector(q), g = () => JSON.parse(p.w.localStorage.getItem('tl2-one-more-game'));
   try {
     tap(p, button(p, /^Campaign/)); await later(60); tap(p, $('.t-level')); await later(60); assert.deepEqual(plain(JSON.parse(p.w.localStorage.getItem('tl2-one-more-rival:pebble'))), { won: 0, lost: 0, tied: 0, run: 0 }, 'met');
     tap(p, $('.t-who')); await later(30); assert.match($('.t-rival').textContent, /Judgment.*Nerve.*Your record starts with this game/); assert.equal(p.d.querySelectorAll('.t-skill-fill').length, 2); tap(p, $('.t-shade')); await later(30);
     const save = g(), Z = save.state.zones, gem = i => !/boom/.test(i); for (const i of Z.draw.items.filter(gem).slice(0, 19)) { Z.draw.items.splice(Z.draw.items.indexOf(i), 1); Z['saved@0'].items.push(i); } Z.draw.items.sort((a, b) => gem(a) - gem(b)); Z.dug.items = []; save.state.turn = 0; save.state.phase = 'turn';
-    const q = await page('one-more', { 'tl2-one-more-game': JSON.stringify(save), 'tl2-one-more-rival:pebble': '{"won":1,"lost":2,"tied":0,"run":1,"best":3}' }); try {
+    const q = await page('one-more', { 'tl2-one-more-game': JSON.stringify(save), 'tl2-one-more-rival:pebble': '{"won":1,"lost":2,"tied":0,"run":1,"best":3,"least":12}' }); try {
       const d = s => q.d.querySelector(s); if (!d('.t-who')) tap(q, button(q, /^Continue/)); await later(60); assert.match(d('.t-who').getAttribute('aria-label'), /worried/, 'nineteen behind');
-      tap(q, d('[data-key=draw]')); await later(60); tap(q, button(q, /^Bank/)); for (let k = 0; k < 60 && !d('.over'); k++) await later(100); assert.match(q.d.body.textContent, /Next: Flint.*Mind your step/); assert.match(d('.over').textContent, /New high score against Pebble: 20 \(it was 3\)/);
-      const r = JSON.parse(q.w.localStorage.getItem('tl2-one-more-rival:pebble')); assert.deepEqual([r.won, r.lost, r.run, r.best], [2, 2, 2, 20]); assert.ok(q.w.TL.saves.parts({ id: 'one-more', rivals: {} }).some(x => x.keys.includes('rival:*')), 'it can be reset');
+      tap(q, d('[data-key=draw]')); for (let k = 0; k < 60 && !d('.over'); k++) await later(100); assert.equal(d('.t-next').textContent, 'Next: Flint'); assert.match(d('.over').textContent, /New best win against Pebble: 20 to 0 \(it was 20 to 12\)/);
+      const r = JSON.parse(q.w.localStorage.getItem('tl2-one-more-rival:pebble')); assert.deepEqual([r.won, r.lost, r.run, r.least, r.best], [2, 2, 2, 0, undefined]); assert.ok(q.w.TL.saves.parts({ id: 'one-more', rivals: {} }).some(x => x.keys.includes('rival:*')), 'it can be reset');
       assert.deepEqual(q.errors, []);
     } finally { q.close(); }
     assert.deepEqual(p.errors, []);

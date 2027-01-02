@@ -282,7 +282,7 @@ const TornTreasureTable = (() => {
       o && o.top ? t.text(o.top, 'sub top3') : null,
       t.grid(order(t, g).map(n => r.ranking.find(x => x.idx === n)).filter(Boolean).map(x => { const p = g.players[x.idx], win = W.includes(x.idx);
         return t.col([t.row([t.box(null, 'dot'), (win ? '🏆 ' : '') + name(t, x.idx)], 'pn'), t.text(String(x.score), 'total'), t.text('Dug', 'rowlab'), t.row(p.banked.length ? p.banked.map(b => small(t, b)) : none, 'tiles'), t.text('Found, not dug', 'rowlab'), t.row(p.sets.length ? p.sets.slice().sort((a, b) => b.value - a.value).map(s => small(t, s, true)) : none, 'tiles')], { look: win ? 'place win' : 'place', style: { '--c': COLORS[x.idx] } }); }), 'results'),
-      t.col([next ? t.button('Next: ' + Cap(lvName(i + 1)), { look: 'big', note: `“${charOf(i + 1).says.open}”`, go: { players: against(i + 1), level: LV[i + 1].id } }) : null, t.button(o ? `Play ${lvName(i)} again` : 'Play again', { look: next ? 'big alt' : 'big', do: 'again' }), t.button('Main menu', { look: 'big alt', do: 'home' })], 'over-buttons'),
+      t.col([next ? t.button('Next: ' + Cap(lvName(i + 1)), { look: 'big', go: { players: against(i + 1), level: LV[i + 1].id } }) : null, t.button(o ? `Play ${lvName(i)} again` : 'Play again', { look: next ? 'big alt' : 'big', do: 'again' }), t.button('Main menu', { look: 'big alt', do: 'home' })], 'over-buttons'),
     ], 'sheet over-sheet'), { look: 'page over', key: 'over' });
   }
 

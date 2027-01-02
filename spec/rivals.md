@@ -44,22 +44,21 @@ const Rivals = TL.rivals.make({ campaign: D.campaign, dials: D.dials, styles: D.
 | `t.about(seat)` | 'Skilled · Aggressive', where there is room for it |
 | `t.opponent(seat)` | all of it as data |
 | `t.campaignPage` | says level and style on each rival by itself; `high: true`: your high score against them too, won or not |
-| `t.high(seat)` | for the end of a game: 'New high score against Flint: 14 (it was 9)' |
+| `t.high(seat)` | for the end of a game: 'New high score against Flint: 14 (it was 9)'; with `best`: 'New best win against Flint: 20 to 3 (it was 20 to 7)' |
 | `t.levelPick(level, act, { names, art })` | the Custom game page's choice of a rival, all open, in one line (`spec/setup-page.md`) |
 
 Put the picture where a touch does nothing yet: in One More… a touch on a pile can bank, so it stands across from the pile.
 
 ## What makes a rival somebody
 
-Six things a game gets by filling in data; each one left out simply is not there. Patrick, January 1, 2027: "build all of it", and "if I don't like it, I'll just ask you to remove it from specific games."
+Five things a game gets by filling in data; each one left out simply is not there. Patrick, January 1, 2027: "build all of it", and "if I don't like it, I'll just ask you to remove it from specific games."
 
 | What | Comes from | To take it away |
 |---|---|---|
-| **What they say**: a bubble beside their picture when they score, lose a lot, when you score, and at the end | `says: { score, lose, yours, win, beaten, open, think }` of a rival (`think`: before a move, when the game's `botSays` says so), each a line or several (used in turn, 60 letters at most), and `points` or `moment` | leave the line out |
+| **What they say**: a bubble beside their picture when they score, lose a lot, when you score, and at the end | `says: { score, lose, yours, win, beaten, think }` of a rival (`think`: before a move, when the game's `botSays` says so), each a line or several (used in turn, 60 letters at most), and `points` or `moment` | leave the line out |
 | **Mood**: happy, smug or worried, by how far ahead they are | `points` with `goal`, or `standing`. A small face in the corner of the picture; with `moods: true` in the table's `rivals` the game's drawing shows it (`who.mood`, `TL.scene.rivals.expression`) | leave `points` and `standing` out |
 | **Bars** on the card: how they play | `skills: [{ name, of: dials => 0 … 1 }]`, in words a player would use, from the numbers they really play by | `bars: false` |
-| **Your record** on the card: won, lost, in a row, your best | by itself, in a game of one person against the computer; `points` for the best score (`lower: true` when few is good) | |
-| **A word from the next one**, on the Next button once they can be played | `says.open`; `t.onward` writes it, a game with its own button writes it itself | leave the line out |
+| **Your record** on the card: won, lost, in a row, your best | by itself, in a game of one person against the computer; `points` for the best score (`lower: true` when few is good), or `best` where it is something else: in One More… the fewest gems your rival had when you won, "20 to 3" | |
 | **A story** before and after a level | `story: { before, after, art }` of a rival, as in any campaign (`engine/shell.js`) | |
 
 **The Rivals page** in the library's menu (`engine/offline/rivals-shelf.js`) has everybody from every game with a campaign of rivals: picture, line, level, bars and your record, and a dark shape for who is still locked. It fills itself: `tools/rivals.js` asks the games as the library is built, and shows what it found when it is run. A picture has to be one drawing that needs nothing else from the game's page, or a `face`; otherwise the page shows the first letter.
@@ -68,7 +67,8 @@ Six things a game gets by filling in data; each one left out simply is not there
 - **Something to look at first** (a castle turned over, how a fight ended): `waits(t)` in the table holds the computer players while it is true, and in a game that has it every pop-up does (This Means WAR!).
 - **Nothing slows play or covers the table.** A bubble never waits, takes no touch, and lies where there are no words, pieces or buttons; where there is no such place near them it is not said (on a small phone that is often so at a full table). It waits until the pieces lie still; the last word waits while `wait(t)` of the table's `rivals` says the end is not on the screen yet. `clear: [looks]` in the table's `rivals` names places it keeps off because words come there later. `big` is the smallest change worth a word.
 - A record is kept as `rival:<id>`, one entry each, so two devices never undo each other's; Settings → Reset game data has it as a part of its own. A game counts once, also after Undo or a reload.
-- Several rivals at one table: `people: { Xena: { what, says } }` gives each a voice; the entry's own `says.open` speaks for all of them, and the record is the entry's in a campaign game.
+- Several rivals at one table: `people: { Xena: { what, says } }` gives each a voice, and the record is the entry's in a campaign game.
+- **No line from the next rival after a win** (Patrick, January 1, 2027: "it has a weird quote from them. Let's just remove those quotes"): the Next button says only who is next.
 - New lines are Claude's drafts in each one's voice. Torn Treasure's first two each are older and are not reworded.
 
 ## Is the climb right?

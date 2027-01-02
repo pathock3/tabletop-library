@@ -31,11 +31,11 @@ const GAME_DATA = {
   // the weaker each one may be for the same step up).
   // who: your rivals; card: the monster on its poster (people: on the picture of each rival, and a line about them). The most rivals come in the middle; the last one is a duel, so losing it does not cost a long evening
   campaign: [
-    { id: 'rookie', name: 'Spike', what: 'First day in the arena', who: ['Spike'], card: 'gears-2', level: 'casual', ai: { sharp: .15, bold: .6, rollouts: 0, slips: .6, eager: true }, says: { open: 'Is this the way in?' } },
-    { id: 'pair', name: 'Flamma and Maximus', what: 'Two at once', who: ['Flamma', 'Maximus'], card: 'magma-5', level: 'capable', ai: { sharp: .15, bold: .6, rollouts: 0, slips: .5, eager: true }, says: { open: 'Two of us. One of you.' } },
-    { id: 'crowd', name: 'The crowd', what: 'Everybody wants to fight', who: ['Spike', 'Flamma', 'Maximus', 'Titus'], card: 'electricity-7', level: 'skilled', ai: { sharp: .2, bold: .7, rollouts: 0, slips: .5, eager: true }, says: { open: 'Room for one more?' } },
-    { id: 'champions', name: 'Xena and Titus', what: 'They have done this before', who: ['Xena', 'Titus'], card: 'water-8', level: 'expert', ai: { sharp: .5, bold: .9, rollouts: 0, slips: .2 }, says: { open: 'We have done this before.' } },
-    { id: 'emperor', name: 'The Emperor', what: 'Has never lost a duel', who: ['The Emperor'], card: 'magma-10', level: 'master', ai: { sharp: .95, bold: 1.2, rollouts: 40, slips: 0 }, says: { open: 'Kneel, or fight.' } },
+    { id: 'rookie', name: 'Spike', what: 'First day in the arena', who: ['Spike'], card: 'gears-2', level: 'casual', ai: { sharp: .15, bold: .6, rollouts: 0, slips: .6, eager: true } },
+    { id: 'pair', name: 'Flamma and Maximus', what: 'Two at once', who: ['Flamma', 'Maximus'], card: 'magma-5', level: 'capable', ai: { sharp: .15, bold: .6, rollouts: 0, slips: .5, eager: true } },
+    { id: 'crowd', name: 'The crowd', what: 'Everybody wants to fight', who: ['Spike', 'Flamma', 'Maximus', 'Titus'], card: 'electricity-7', level: 'skilled', ai: { sharp: .2, bold: .7, rollouts: 0, slips: .5, eager: true } },
+    { id: 'champions', name: 'Xena and Titus', what: 'They have done this before', who: ['Xena', 'Titus'], card: 'water-8', level: 'expert', ai: { sharp: .5, bold: .9, rollouts: 0, slips: .2 } },
+    { id: 'emperor', name: 'The Emperor', what: 'Has never lost a duel', who: ['The Emperor'], card: 'magma-10', level: 'master', ai: { sharp: .95, bold: 1.2, rollouts: 40, slips: 0 } },
   ],
   people: {
     Spike: { what: 'First day in the arena', card: 'gears-2',

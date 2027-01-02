@@ -1,7 +1,7 @@
 /* =====================================================================
    TL SCENE, A WIN (how to: spec/table-layouts.md): the party every game has when somebody wins (Patrick, December 27, 2026: "ensure all
    games properly celebrate your victory"): rays, a cup that drops in, who won in dancing letters, fireworks and confetti, over the
-   game's own end screen, which is there when it has gone (by itself, or at a tap).
+   table as it was. The game's own end screen is there when it has gone (by itself, or at a tap), and not before: nothing of it shows behind the party.
 
      table.won(t) -> { key, words, … } or null       what has been won, at every drawing; the party is held once, when the key is new
        words: 'You win!'      who won, short         note: 'a line under it'
@@ -24,16 +24,24 @@
 .t-win > * { position: relative; } .t-win svg { width: min(300px, 46vw, 34vh); animation: t-win-drop .7s cubic-bezier(.2,1.6,.4,1) both, t-win-bob 1.6s .7s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0,0,0,.6)); }
 .t-win b { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .3em; font: 900 clamp(44px, 11vmin, 104px)/1.05 -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif; color: #ffe07a; text-shadow: 0 .05em 0 #8a5f12, 0 .1em .25em rgba(0,0,0,.6); }
 .t-win b span { white-space: nowrap; } .t-win i { display: inline-block; font-style: normal; animation: t-win-letter .5s cubic-bezier(.2,1.7,.4,1) backwards, t-win-wave 1.6s ease-in-out infinite; animation-delay: calc(.3s + var(--i) * .05s), calc(1.3s + var(--i) * .08s); }
-.t-win small { font: 700 clamp(18px, 3vmin, 28px)/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: #fff; max-width: 32em; } .t-win.gone { opacity: 0; transition: opacity .35s; pointer-events: none; }
+.t-win small { font: 700 clamp(18px, 3vmin, 28px)/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: #fff; max-width: 32em; } .t-win.gone { opacity: 0; transition: opacity .35s; }
+.t-before { position: absolute !important; inset: 0; z-index: 93; overflow: hidden; pointer-events: none; } .t-before * { animation: none !important; transition: none !important; }
 @keyframes t-win-in { from { opacity: 0; } } @keyframes t-win-turn { to { transform: rotate(360deg); } } @keyframes t-win-drop { from { transform: translateY(-70vh) rotate(-20deg); } } @keyframes t-win-bob { 50% { transform: translateY(-3%) rotate(2deg); } }
 @keyframes t-win-letter { from { transform: scale(0) rotate(-30deg); opacity: 0; } } @keyframes t-win-wave { 50% { transform: translateY(-9%); } }`;
-  // the words over the table R; it takes itself away
-  function show(R, w) {
+  // the table as it looks now, to stand in front of it while it is drawn anew
+  function before(R) {
+    const B = R.cloneNode(false); B.className += ' t-before'; B.dataset.fx = '1'; B.setAttribute('aria-hidden', 'true'); for (const k of ['id', 'role', 'tabindex', 'aria-label']) B.removeAttribute(k);
+    for (const e of R.children) if (!e.dataset.fx) B.appendChild(e.cloneNode(true));
+    for (const e of B.querySelectorAll('[data-n]')) e.removeAttribute('data-n');          // (nothing in it can be touched)
+    return B;
+  }
+  // the words over the table R; it takes itself away, and with it what stood in front of the end screen (veil). A touch in its last moments still touches nothing behind it
+  function show(R, w, veil) {
     const doc = R.ownerDocument, E = doc.createElement('div'); let n = 0; E.className = 't-win'; E.dataset.fx = '1'; E.setAttribute('role', 'status');
     E.innerHTML = `<style>${CSS}</style>${CUP}<b aria-label="${esc(w.words)}">${String(w.words).split(' ').map(x => `<span aria-hidden="true">${[...x].map(ch => `<i style="--i:${n++}">${esc(ch)}</i>`).join('')}</span>`).join('')}</b>${w.note ? `<small>${esc(w.note)}</small>` : ''}`;
-    let out = false; const leave = () => { if (out) return; out = true; E.classList.add('gone'); setTimeout(() => E.remove(), 380); };
+    let out = false; const leave = () => { if (out) return; out = true; if (veil) veil.remove(); E.classList.add('gone'); setTimeout(() => E.remove(), 380); };
     for (const k of ['pointerdown', 'pointerup', 'click']) E.addEventListener(k, e => { e.stopPropagation(); if (k === 'click') leave(); });          // (a tap ends the party, and touches nothing behind it)
-    R.appendChild(E); setTimeout(leave, w.ms || 3600); return E;
+    if (veil) R.appendChild(veil); R.appendChild(E); setTimeout(leave, w.ms || 3600); return E;
   }
   const party = (w, colours = w.colours || COLOURS) => (w.small ? [{ kind: 'confetti', high: true, n: 60, ms: 2600, colours }] : [{ kind: 'confetti', high: true, n: 130, ms: 5000, colours }, { kind: 'fireworks', high: true, n: 12, ms: 5200, colours }]);
   // what everybody has at the end
@@ -46,5 +54,5 @@
     const n = p.rows.length, at = i => Math.round((p.wait || 0) + (n - 1 - i) * 700 + (i ? 0 : 350)); return { inner: p.rows.map((r, i) => { const held = (r.kids || []).filter(Boolean);
       return `<div class="${r.win ? 'win' : ''}" style="--t:${at(i)}ms${r.colour ? ';--c:' + esc(r.colour) : ''}"><div><b>${S.rich(r.name)}</b>${r.note ? `<p>${S.rich(r.note)}</p>` : ''}</div>${r.value === undefined ? '' : `<em>${S.rich(String(r.value))}</em>`}${held.length ? `<div class="t-held">${held.map((k, j) => `<div style="--j:${j}">${c.draw(k)}</div>`).join('')}</div>` : r.none ? `<p class="t-none">${S.rich(r.none)}</p>` : ''}</div>`; }).join('') };
   }, (rows, o) => Object.assign({ rows }, o));
-  S.win = { show, party, CUP, css: HELD };
+  S.win = { show, before, party, CUP, css: HELD };
 })(typeof window !== 'undefined' ? window : globalThis);

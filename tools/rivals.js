@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Who there is to play against in the whole library, for its Rivals page (engine/offline/rivals-shelf.js). tools/build.js puts the answer into the page as it builds, so it is never
 // out of date: a game is on that page as soon as it has a campaign of rivals on the five levels (spec/rivals.md).   node tools/rivals.js   shows it
-//   list() -> [{ id, rivals: [{ id, name, what, tag: 'Skilled · Aggressive', face, colour, svg, bars: [[name, 0 … 100]], after: the rival to beat first, or '' }] }]
+//   list() -> [{ id, rivals: [{ id, name, what, tag: 'Skilled · Aggressive', face, colour, svg, bars: [[name, 0 … 100]], after: the rival to beat first, or '', best: how the best score reads, where it is not most points }] }]
 const fs = require('fs'), path = require('path');
 const { world } = require('../tests/pages');
 const Cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
@@ -21,7 +21,7 @@ function list(ids = fs.readdirSync(path.join(__dirname, '..', 'games')).filter(d
   return ids.filter(id => fs.readdirSync(path.join(__dirname, '..', 'games', id)).some(f => /\.js$/.test(f) && /TL\.rivals\.make\(/.test(fs.readFileSync(path.join(__dirname, '..', 'games', id, f), 'utf8')))).map(id => {
     const { TL, G } = world(id), R = G.rivals, free = !G.campaign || G.campaign.linear === false;
     return { id, rivals: !R || !G.campaign ? [] : R.list.map((L, i) => { const who = R.who(L.level, { camp: i }), pic = who.face || drawing(TL, G, L, Object.assign({ mood: '', seat: 1 }, who)); return { id: L.id, name: Cap(who.name), what: who.what || '', tag: who.label, face: /^</.test(pic) ? '' : pic, colour: who.colour || '', svg: /^</.test(pic) ? pic : '',
-      bars: R.skills(L.level, { camp: i }).map(k => [k.name, Math.round(k.value * 100)]), after: free || !i ? '' : R.list[i - 1].id }; }) };
+      bars: R.skills(L.level, { camp: i }).map(k => [k.name, Math.round(k.value * 100)]), after: free || !i ? '' : R.list[i - 1].id, best: R.best.own ? { as: R.best.as, name: R.best.name, say: R.best.pattern } : undefined }; }) };
   }).filter(g => g.rivals.length);
 }
 module.exports = { list };

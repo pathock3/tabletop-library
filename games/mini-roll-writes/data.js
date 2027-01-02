@@ -11,11 +11,11 @@ const GAME_DATA = {
   // id: the game, and a name in people's progress, so it never changes. One game each, no match.
   // clumsy: how often a hit in Target Practice goes unseen, and both dice are rolled again
   campaign: [
-    { id: 'tp', name: 'Tumble', what: 'First week at wizard school', who: ['Tumble'], level: 'casual', ai: { sharp: 0, clumsy: .35 }, says: { open: 'Which end of the wand goes up?' } },
-    { id: 'darts', name: 'Zing', what: 'Throws first, aims later', who: ['Zing'], level: 'capable', says: { open: 'Stand back. Further back.' } },
-    { id: 'lie', name: 'Madame Maybe', what: 'Never gives a straight answer', who: ['Madame Maybe'], level: 'skilled', says: { open: 'I always tell the truth. Or do I?' } },
-    { id: 'survivor', name: 'The ember twins', what: 'Two against one, by the fire', who: ['Cinder', 'Soot'], level: 'expert', says: { open: 'Only one of us leaves with the idol.' } },
-    { id: 'ship', name: 'Professor Ping', what: 'Hears whatever you hide', who: ['Professor Ping'], level: 'master', says: { open: 'Hide well. I am listening.' } },
+    { id: 'tp', name: 'Tumble', what: 'First week at wizard school', who: ['Tumble'], level: 'casual', ai: { sharp: 0, clumsy: .35 } },
+    { id: 'darts', name: 'Zing', what: 'Throws first, aims later', who: ['Zing'], level: 'capable' },
+    { id: 'lie', name: 'Madame Maybe', what: 'Never gives a straight answer', who: ['Madame Maybe'], level: 'skilled' },
+    { id: 'survivor', name: 'The ember twins', what: 'Two against one, by the fire', who: ['Cinder', 'Soot'], level: 'expert' },
+    { id: 'ship', name: 'Professor Ping', what: 'Hears whatever you hide', who: ['Professor Ping'], level: 'master' },
   ],
   // each wizard: a line about them, what they say, and how they look (table.js, wizard)
   people: {

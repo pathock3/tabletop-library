@@ -19,7 +19,7 @@ const OneMorePieces = (() => {
   // ---- the sheet (CSV, the required columns first) ----
   const csv = TL.csv.format([['id', 'deck', 'count', 'name', 'back', 'colour']]
     .concat(COLOURS.slice(0, D.colours).map((c, k) => ['gem-' + c.id, 'mine', gemsOf(k), c.name, 'back', c.id]))
-    .concat([['boom', 'mine', D.booms, 'Boom', 'back', '']]));
+    .concat([['boom', 'mine', D.booms, 'Bomb', 'back', '']]));
   const components = C.fromRows(TL.csv.components(csv, { name: 'one-more/pieces.csv', columns: { colour: 'text' } }), {
     kind: 'card', size: 'poker',
     extra: r => ({ face: r.colour ? 'gem' : 'boom', colour: r.colour || undefined }),
@@ -44,7 +44,7 @@ const OneMorePieces = (() => {
         frame('#1b1446', t[1], `<rect x="2" y="2" width="59" height="84" rx="4.5" fill="url(#g)"/>${inBox(7.5, 17, 48, gemArt(t))}`));
     },
     boom: c => C.svg(c, `<defs><radialGradient id="b" cx="50%" cy="46%" r="62%"><stop offset="0" stop-color="#ffd37a"/><stop offset=".34" stop-color="#ff7a1c"/><stop offset=".74" stop-color="#8f2200"/><stop offset="1" stop-color="#2b0700"/></radialGradient></defs>` +
-      frame('url(#b)', '#ffcf8a', `${inBox(5, 10, 53, bombArt)}<text x="31.5" y="80" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="9" letter-spacing="1" fill="#3a0d00">BOOM</text>`)),
+      frame('url(#b)', '#ffcf8a', `${inBox(5, 10, 53, bombArt)}<text x="31.5" y="80" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="9" letter-spacing="1" fill="#3a0d00">BOMB</text>`)),
     back: c => C.svg(c, `<defs><linearGradient id="k" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#30237c"/><stop offset=".75" stop-color="#130e3c"/></linearGradient></defs>` +
       frame('url(#k)', '#4a3a9e', `<rect x="5.5" y="5.5" width="52" height="77" rx="3.5" fill="none" stroke="#a58bff" stroke-opacity=".5" stroke-width=".6"/>` +
         inBox(14, 26, 35, `<polygon points="25,28 75,28 92,48 50,92 8,48" fill="none" stroke="#a58bff" stroke-width="3.5" stroke-linejoin="round"/><path d="M8 48 H92 M25 28 L38 48 L50 92 L62 48 L75 28" fill="none" stroke="#a58bff" stroke-width="2" opacity=".6"/>`))),
@@ -57,7 +57,7 @@ const OneMorePieces = (() => {
     zones: {
       draw: { kind: 'pile', at: [-45, 0], label: 'Dig' },                                   // the shuffled deck, face down
       dug: { kind: 'row', at: [0, 80], label: 'This turn', empty: 'Tap the pile to dig' }, // what the player whose turn it is has dug this turn, face up
-      'boom-pile': { kind: 'pile', at: [45, 0], face: 'up', label: 'Booms', count: true }, // booms drawn and the gems lost with them, face up
+      'boom-pile': { kind: 'pile', at: [45, 0], face: 'up', label: 'Discard pile', count: true }, // booms drawn and the gems lost with them, face up
       out: { kind: 'area', at: [200, 0], hidden: true },                                   // booms taken out of the game at a refresh
       saved: { kind: 'pile', owner: 'seat', at: [0, 60], face: 'up', label: 'Saved', count: true },   // each player's saved gems, face up
     },

@@ -29,11 +29,11 @@ const GAME_DATA = {
   // An id never changes: it is in people's progress. level: which of the five it is; ai: how well these rivals play (the more of them,
   // the weaker each one may be for the same step up). who: your rivals (people: a line about each, and their picture). The most rivals come in the middle; the last one is a duel of one round, so losing it does not cost a long evening
   campaign: [
-    { id: 'garage', name: 'Pixel', what: 'New to collecting', who: ['Pixel'], icon: '🎮', level: 'casual', ai: { sharp: .15, bold: .55 }, says: { open: 'Is this where the games are?' } },
-    { id: 'pair', name: 'Homer and Freya', what: 'Two sharp pairs of eyes', who: ['Homer', 'Freya'], icon: '🦉', level: 'capable', ai: { sharp: .1, bold: .45 }, says: { open: 'We’ve read the catalog. Both of us.' } },
-    { id: 'full-house', name: 'The full house', what: 'Every chair is taken', who: ['Pixel', 'Homer', 'Freya'], icon: '🏛️', level: 'skilled', ai: { sharp: .15, bold: .55 }, says: { open: 'Find a chair, if you can.' } },
-    { id: 'royals', name: 'Cleo and Ramses', what: 'Money is no object', who: ['Cleo', 'Ramses'], icon: '👑', level: 'expert', ai: { sharp: .35, bold: .75 }, says: { open: 'We’ll start the bidding high.' } },
-    { id: 'curator', name: 'The Curator', what: 'Knows what everything is worth', who: ['The Curator'], icon: '🧐', level: 'master', ai: { sharp: .95, bold: .85 }, says: { open: 'I know what everything is worth.' } },
+    { id: 'garage', name: 'Pixel', what: 'New to collecting', who: ['Pixel'], icon: '🎮', level: 'casual', ai: { sharp: .15, bold: .55 } },
+    { id: 'pair', name: 'Homer and Freya', what: 'Two sharp pairs of eyes', who: ['Homer', 'Freya'], icon: '🦉', level: 'capable', ai: { sharp: .1, bold: .45 } },
+    { id: 'full-house', name: 'The full house', what: 'Every chair is taken', who: ['Pixel', 'Homer', 'Freya'], icon: '🏛️', level: 'skilled', ai: { sharp: .15, bold: .55 } },
+    { id: 'royals', name: 'Cleo and Ramses', what: 'Money is no object', who: ['Cleo', 'Ramses'], icon: '👑', level: 'expert', ai: { sharp: .35, bold: .75 } },
+    { id: 'curator', name: 'The Curator', what: 'Knows what everything is worth', who: ['The Curator'], icon: '🧐', level: 'master', ai: { sharp: .95, bold: .85 } },
   ],
   talk: .6,          // a treasure worth at least this part of the highest one is worth a word (what they say: `says`, drafts of January 1, 2027, for Patrick to change)
   people: {
