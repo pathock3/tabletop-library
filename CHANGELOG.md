@@ -1,5 +1,6 @@
 # Changelog
 
+- **Stackjack: the three opponents are one player who makes mistakes (Patrick, Jan 2).** Each weighs every choice the same way, but Casual decides half of them in a hurry and Skilled now and then: hitting on 14 without counting its deck, or forgetting what its own cards can do. They win about as often as before.
 - **The menu in a game is the same in every game (Patrick, Jan 2).** The engine draws all of it now: Back to the game, Undo, Restart, the game's own rows, Play with others, Achievements, Settings, Report a problem, Main menu, in that order and those words, in the middle of the screen, without emoji but for the medal at Achievements. Games keep their colours. Mini Roll & Writes says Main menu instead of Other games, and every game's last screen says Main menu too.
 - **New game pages: More options only where it holds two things or more (Patrick, Jan 2).** Blockzilla's number of games, OMG Babies!'s rounds and Torn Treasure's reminders stand on the page itself now.
 - **One More…: 39 gems, so two players can never tie (Patrick, Jan 2).** It was 38, which could end 19 to 19. With 3 to 6 players a tie is now called a tie, not a shared win. A game you had already begun keeps its 38.

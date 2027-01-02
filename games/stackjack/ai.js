@@ -1,5 +1,8 @@
 /* Stackjack: the computer players. It started as the original game's script and is this game's own file now, so change it here. */
 // ---- THE COMPUTER PLAYERS: they answer the same pending decisions a person does, from `Engine.viewFor(s, who, true)` only (their own cards, what they have peeked at, and what everyone can see) ----
+// All three are one player, who weighs every choice ("the best player" below), and makes mistakes (Patrick, January 2, 2027; spec/levels.md). The mistakes are dials in data.js:
+//   hasty: how often it decides in a hurry (`inHurry`): hits up to a number without counting what its deck still holds, aims at whoever leads, and forgets half of what its cards could do;
+//   doubt: how unsure it is in the draft of what a card is worth.
 const AI = (() => {
   const E = Engine, D = GAME_DATA, A = D.ai, T = E.T, DEF = E.DEF;
   const hashOf = n => { let h = (n * 2654435761) >>> 0; h ^= h >>> 15; return (h >>> 0) / 4294967296; };
@@ -22,58 +25,41 @@ const AI = (() => {
   function bestWith(v, u, d) {          // my best total if card u counted d more
     const m = v.mod[u] || (v.mod[u] = { fd: 0, half: 0, side: false, chosen: null }); const old = m.fd; m.fd += d; const b = selfBest(v); m.fd = old; return b === null ? -1 : b;
   }
-  const level = (v, who) => E.Rivals.level(v.pl[who].level), dials = (v, who) => E.Rivals.dials(v.pl[who].level);          // (also a game saved when they were called something else)
-  const optional = (v, who, u) => dials(v, who).uses === undefined || hashOf(u * 31 + v.round) < dials(v, who).uses;
+  const dials = (v, who) => E.Rivals.dials(v.pl[who].level);          // (also a game saved when they were called something else)
+  const forgets = (v, u) => hashOf(u * 31 + v.round) < A.forgets;
 
-  // the two lower levels: stopping here, with the totals as they stand, would land me on exactly the points that win
+  // stopping here, with the totals as they stand, would land me on exactly the points that win: nobody misses that
   function landing(v) {
     const me = v.me, mine = selfBest(v), at = v.pl[me].arrivedAt; if (v.tiebreak || mine === null) return false;
     const place = E.others(v, me).filter(j => { const b = E.bestTotal(v, j); return b !== null && (b > mine || b === mine && v.pl[j].arrivedAt < at); }).length;
     return mine >= A.landingFrom && v.pl[me].pts + D.rules.POINTS_BY_PLACE[v.part.length][place] === v.winAt;
   }
 
+  // ---------- in a hurry ----------
   function turn(v, pd) {
-    const me = v.me, lv = level(v, me), ids = pd.opts.map(o => o.id), pl = v.pl[me];
+    const me = v.me, ids = pd.opts.map(o => o.id), pl = v.pl[me], best = selfBest(v);
     const useOf = id => { const o = pd.opts.find(x => x.id.startsWith('use') && v.pl[me].line.find(e => e.c.u === Number(x.id.slice(3)) && e.c.id === id)); return o ? o.id : null; };
-    const best = selfBest(v);
-    // 1. peeks and information before deciding
+    // what a card says it does, when it comes to mind
     let u;
-    if ((u = useOf('shiner')) && optional(v, me, 1) && !(pl.known.topIds && pl.known.topIds[0])) return u;
-    if ((u = useOf('spotter')) && optional(v, me, 2)) return u;
-    if ((u = useOf('heat')) && optional(v, me, 3)) return u;
-    if ((u = useOf('bribe')) && optional(v, me, 4)) return u;
-    if ((u = useOf('fixer')) && optional(v, me, 5)) { const cur = best === null ? -1 : best; let gain = false; for (const e of pl.line) if (e.c.id !== 'fixer') for (const d of [1, -1]) { const b = bestWith(v, e.c.u, d); if (b > cur) gain = true; } if (gain) return u; }
-    if ((u = useOf('split')) && optional(v, me, 6) && best !== null && best < T) { /* only when it helps: checked at the card choice */ if (pl.line.some(e => e.c.id !== 'split' && E.lineValuesFor(v, me, null))) { /* try */ } }
-    // 2. hit or pass
-    const hasDD = ids.includes('double');
-    const others = E.others(v, me), topOthers = others.length ? Math.max(...others.map(j => faceUpMax(v, j))) : 0;
-    const bc = bustChance(v);
-    if (hasDD && lv !== 'casual' && best !== null && best <= 9 && bc < .2 && optional(v, me, 7)) return 'double';
-    if (!ids.includes('hit')) return 'pass';
-    if (landing(v)) return 'pass';
-    const near = v.tiebreak || D.rules.POINTS_BY_PLACE[v.part.length].includes(v.winAt - pl.pts);          // (this round could win me the game: then casual thinks too)
-    if (lv === 'casual' && !near) return best !== null && best <= dials(v, me).hitAtMost ? 'hit' : 'pass';
-    const th = thinking(v, {}, p => Math.exp(p * (dials(v, me).pointWorth || D.ai.dials.skilled.pointWorth))), first = nextUp(v).map(id => adds(v, me, id));
-    return th.hit(th.m, th.deckOf(less(th.ids, nextUp(v))), th.trick, first) > th.stay(th.m) ? 'hit' : 'pass';
+    if ((u = useOf('shiner')) && !forgets(v, 1) && !(pl.known.topIds && pl.known.topIds[0])) return u;
+    if ((u = useOf('spotter')) && !forgets(v, 2)) return u;
+    if ((u = useOf('heat')) && !forgets(v, 3)) return u;
+    if ((u = useOf('bribe')) && !forgets(v, 4)) return u;
+    if ((u = useOf('fixer')) && !forgets(v, 5)) { const cur = best === null ? -1 : best; if (pl.line.some(e => e.c.id !== 'fixer' && [1, -1].some(d => bestWith(v, e.c.u, d) > cur))) return u; }
+    if (!ids.includes('hit') || landing(v)) return 'pass';
+    return best !== null && best <= A.hitAtMost ? 'hit' : 'pass';
   }
 
-  function choose(v, pd) {
-    const me = v.me, pl = v.pl[me], src = pd.srcId, ids = pd.opts.map(o => o.id), lv = level(v, me);
-    if (pd.kind === 'ack' || pd.kind === 'results') return pd.opts[0].id;
+  function inHurry(v, pd) {
+    const me = v.me, pl = v.pl[me], src = pd.srcId, ids = pd.opts.map(o => o.id);
+    if (pd.prompt && pd.prompt.startsWith('Fixer') && ids.includes('up')) return fixerDir(v, pd);
     if (pd.kind === 'turn') return turn(v, pd);
     if (pd.kind === 'window') {
       for (const id of ['palm', 'stacker', 'bribe', 'holdout', 'fall-guy', 'getaway-car']) if (ids.includes(id)) return id;
       return 'decline';
     }
-    if (pd.kind === 'pick') {
-      if (lv === 'casual') return ids[Math.floor(hashOf(v.round * 13 + ids.length * 7 + (pl.pts || 0)) * ids.length)];
-      const sure = o => A.draftWorth[o.id2] + (hashOf(o.u * 53 + v.round * 7 + me) - .5) * A.draftDoubt;
-      return pd.opts.slice().sort((a, b) => sure(b) - sure(a))[0].id;
-    }
     if (pd.kind === 'target') {
-      const t = pd.opts.map(o => o.p); const sid = src;
-      const helpful = false;
-      return 'p' + rival(v, t);
+      return 'p' + rival(v, pd.opts.map(o => o.p));
     }
     if (pd.kind === 'card') {
       const cs = pd.opts.map(o => ({ o, id: o.id2, u: o.u })), val = c => E.lineValuesFor(v, me, null)[pl.line.findIndex(e => e.c.u === c.u)] || 0;
@@ -93,7 +79,6 @@ const AI = (() => {
     if (pd.prompt.startsWith('Marked Card')) { const a = low(sh[0]), b = low(sh[1] || sh[0]); const bt = selfBest(v) || 0; return bt >= 14 ? (a <= b ? 'a' : 'b') : (a >= b ? 'a' : 'b'); }
     if (pd.prompt.startsWith('Card Counter')) { const bt = selfBest(v) || 0; let pick = null, pv = -1; for (const o of pd.opts) { const lo = low(o.id2); if (bt + lo <= T && lo > pv) { pv = lo; pick = o.id; } } return pick || pd.opts.slice().sort((a, b) => low(a.id2) - low(b.id2))[0].id; }
     if (pd.prompt.startsWith('Cold Deck')) { const bt = selfBest(v) || 0; let pick = null, pv = -1; for (const o of pd.opts) { const id = o.id2, lo = low(id); if (bt + lo <= T && lo > pv) { pv = lo; pick = o.id; } } return pick || pd.opts.slice().sort((a, b) => low(a.id2) - low(b.id2))[0].id; }
-    if (pd.prompt.startsWith('Fixer')) { const t = sh[0]; const u = Number(pd.opts[0].id); let up = -2, dn = -2; const cu = pd.fixU; return 'up'; }
     if (pd.prompt.startsWith('Sleight')) return pd.opts[0].id;
     return pd.opts[0].id;
   }
@@ -251,11 +236,15 @@ const AI = (() => {
     return ids[0];
   }
 
+  // the wildcard it takes in the draft: the one that is worth most, as far as it knows
+  const draft = (v, pd) => { const doubt = dials(v, v.me).doubt, sure = o => A.draftWorth[o.id2] + (hashOf(o.u * 53 + v.round * 7 + v.me) - .5) * doubt; return pd.opts.slice().sort((a, b) => sure(b) - sure(a))[0].id; };
+  // is this one decided in a hurry? From what everybody sees, so that it is another one in every game, and the same one when it is asked again
+  const hurries = (v, pd, often) => often >= 1 || (often > 0 && TL.random({ rng: TL.seedFrom(['hasty', v.round, v.tick, v.me, pd.kind, pd.prompt, v.pl.map(p => p.pts + ':' + p.line.map(e => (e.down ? '?' : e.c.id)).join()).join('/')].join('|')) }).next() < often);
   function answer(s, who) {
     const v = E.viewFor(s, who, true), pd = v.pending; if (!pd) return null;
-    if (level(v, who) === 'master' && !['ack', 'results', 'pick'].includes(pd.kind)) return hardAnswer(v, pd);
-    if (pd.prompt && pd.prompt.startsWith('Fixer') && pd.opts.some(o => o.id === 'up')) return fixerDir(v, pd);
-    return choose(v, pd);
+    if (pd.kind === 'ack' || pd.kind === 'results') return pd.opts[0].id;
+    if (pd.kind === 'pick') return draft(v, pd);
+    return hurries(v, pd, dials(v, who).hasty) ? inHurry(v, pd) : hardAnswer(v, pd);
   }
   return { answer };
 })();

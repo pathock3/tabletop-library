@@ -1,7 +1,7 @@
 /* Stackjack: the rules. It started as the original game's script and is this game's own file now, so change it here. */
 // ---- THE RULES ENGINE: pure, no DOM. State is plain JSON. The engine never goes past a pending decision: it stops with `s.pending`, and `answer(s, optionId)` carries on. ----
 const Engine = (() => {
-  const D = GAME_DATA, R = D.rules, T = R.target, Rivals = TL.rivals.make({ levels: 3, dials: D.ai.dials });
+  const D = GAME_DATA, R = D.rules, T = R.target, Rivals = TL.rivals.make({ levels: 3, dials: D.ai.dials, beginner: D.ai.beginner });
   const DEF = {}; D.numbers.concat(D.wild).forEach(c => { DEF[c.id] = c; });
   DEF['?'] = { id: '?', name: '?', val: { kind: 'fixed', v: 5 }, trig: 'none', text: '', cat: '' };          // a card you may not see (counted as an average card)
 
