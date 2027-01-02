@@ -44,7 +44,7 @@ const OneMoreTable = (() => {
   }
   const name = (t, seat) => (t.names || [])[seat] || D.defaultNames[seat] || 'Player ' + (seat + 1), isBot = (t, seat) => !!(t.bots && t.bots[seat]), colourOf = seat => D.seatColours[seat % D.seatColours.length];
   const who = (t, seat, you, them) => (!isBot(t, seat) && (/^you$/i.test(name(t, seat)) || t.view.order.filter(s => !isBot(t, s)).length === 1) ? you : `${name(t, seat)} ${them}`);
-  const mayPlay = t => !!t.frame && t.frame.moves.length > 0 && !t.v.hold && t.view.phase === 'turn' && !t.view.over;
+  const mayPlay = t => !!t.frame && t.frame.moves.length > 0 && !t.v.hold && t.view.phase === 'turn' && !t.view.over && !t.view.reached;
 
   // the sizes of everything, from the screen
   function dims(t) {
@@ -115,11 +115,12 @@ const OneMoreTable = (() => {
     }
     const k = b.safe.findIndex((x, i) => x.length > a.safe[i].length);
     if (k >= 0) {
-      const s = b.order[k], n = b.safe[k].length - a.safe[k].length; t.v.note = who(t, s, `You banked ${n}.`, `banked ${n}.`) + (again ? news : '');
+      const s = b.order[k], n = b.safe[k].length - a.safe[k].length; if (!(before.reached && b.over)) t.v.note = who(t, s, `You banked ${n}.`, `banked ${n}.`) + (again ? news : '');
       if (isBot(t, s) && !b.over) { t.v.hold = true; t.hold(true); }          // a computer has banked: the next player goes on after a tap
       if (again) shuffled(); return;
     }
     if (a.phase === 'boomed' && b.phase !== 'boomed') { if (again) { t.v.note = (t.v.note || '') + news; shuffled(); } return; }
+    if (v.reached) { t.v.note = `${who(t, v.turn, 'You have', 'has')} ${v.target} gems!`; return; }          // (the last gem lands, then all of them are banked by themselves)
     if (b.table.length > a.table.length) { if (!isBot(t, v.turn)) t.v.note = ''; if (again) { t.v.note = news.trim(); shuffled(); } }
   }
 
@@ -129,7 +130,7 @@ const OneMoreTable = (() => {
     const r = t.ending.result || {}, win = r.winners || [], nm = s => (t.ending.names || [])[s] || 'Player ' + (s + 1), you = s => /^you$/i.test(nm(s)), first = OneMoreRules.rematchOrder(r)[0];
     const camp = t.view && t.view.camp, on = D.campaign[camp] && t.onward(D.campaign, camp, { won: win.length === 1 && win[0] === 0, go: L => TL.campaign.start(L), look: 'bigbtn', gold: 'gold', plain: 'alt' });
     const [head, why] = r.tie && r.scores.length === 2 ? ['A tie!', `${r.scores[0]} gems each — every gem is saved.`] : r.tie ? ['Shared win', win.map(nm).join(' & ') + ' tie with ' + r.scores[win[0]] + '.']
-      : [you(win[0]) ? 'You win!' : nm(win[0]) + ' wins!', r.reason === 'target' ? `First to save ${D.rules.race.target} gems.` : `All ${D.deck.gems} gems are saved.`];
+      : [you(win[0]) ? 'You win!' : nm(win[0]) + ' wins!', r.reason === 'target' ? `First to ${D.rules.race.target} gems.` : `All ${D.deck.gems} gems are saved.`];
     const high = t.high((r.ranking.find(x => isBot(t, x.seat)) || {}).seat);
     return t.box([
       t.still() || lost(t, win) ? null : t.box(Array.from({ length: 26 }, (_, k) => t.box(null, { look: 'bit', style: { left: (chance(k, 1) * 100).toFixed(1) + '%', '--d': (chance(k, 2) * 2.5).toFixed(2) + 's', '--t': (3 + chance(k, 3) * 2.5).toFixed(2) + 's', '--rot': Math.round(180 + chance(k, 4) * 540) + 'deg', '--c': colourOf(win[k % win.length]) } })), 'confetti'),
@@ -173,7 +174,7 @@ const OneMoreTable = (() => {
   const help = t => ({ shade: 'scrim', look: 'panel help', kids: [
     t.text('How to play', 'h1'),
     t.grid([['1 · Dig', 'Tap the pile to turn over a card. A gem is yours… for now.'], ['2 · Bank', 'Tap Bank to keep your gems for good. Your turn ends.'], ['3 · Boom', 'Draw a boom and you lose this turn’s gems. Dig for just one more…?']].map(([h, l], i) => t.box([t.art('step', i), t.text(h, 'n'), t.text(l, 'line')], 'hcard')), 'how'),
-    t.text(`**${D.players.min} players:** first to save ${D.rules.race.target} gems wins (${D.rules.race.target - 1}–${D.rules.race.target - 1} is a tie).\n**${D.players.min + 1}–${D.players.max} players:** when all ${D.deck.gems} gems are saved, the most gems wins.`, 'para'),
+    t.text(`**${D.players.min} players:** the moment your saved gems and this turn’s gems make ${D.rules.race.target}, you win (${D.rules.race.target - 1}–${D.rules.race.target - 1} is a tie).\n**${D.players.min + 1}–${D.players.max} players:** when all ${D.deck.gems} gems are saved, the most gems wins.`, 'para'),
     t.text(`There are ${D.deck.gems} gems and ${D.deck.booms} booms. When the last boom is drawn, everything nobody has saved is shuffled back in, **and one boom is taken out of the game** (never the last one): the deck gets safer each time through.`, 'para dim'),
     t.fold('The fine print', t.page(T.judgments.map(j => '- ' + j).join('\n')), { look: 'fine' }), t.button('Close', { look: 'bigbtn', close: true })] });
 

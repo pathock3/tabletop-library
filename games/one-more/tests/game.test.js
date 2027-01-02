@@ -19,7 +19,7 @@ function playOn(s, seed, note, max = 4000) {
       const level = LEVELS[i % 5].id, want = Rules.decide(G.viewFor(s, s.turn), Rivals.dials(level, s));
       assert.equal(TL.bots.choose(G, s, s.turn, level, pick).move, want);
       note(s, want);
-      move = TL.zones.items(s, 'dug').length && pick.next() < 0.3 ? 'bank' : 'dig';
+      move = G.viewFor(s, s.turn).reached || TL.zones.items(s, 'dug').length && pick.next() < 0.3 ? 'bank' : 'dig';
     }
     const r = TL.apply(G, s, s.turn, { move }); assert.ok(r.ok, r.error); s = r.state; note(s);
   }
@@ -63,6 +63,30 @@ test('computer players: The Dragon plays the best there is in the race for two',
   for (const luck of [RIGHT, CAREFUL, BOLD]) { assert.equal(stop(BEST, luck), 6, 'always right'); assert.ok(stop(BEST, luck, 16, 3, 0, 22) > 10, 'far behind, it risks everything'); }
 });
 
+// Patrick, January 1, 2027: "If you have 20 gems, you instantly win the game. It should not give you the option to bank or keep going."
+test('the race is won the moment saved gems and the gems dug this turn reach the target: nothing to choose, for a person or a computer, and every gem counts', () => {
+  const W = GAME_DATA.rules.race.target, items = (s, z) => TL.zones.items(s, z); let ends = 0, big = 0;
+  for (let seed = 1; seed <= 60; seed++) for (const options of [{}, { headStart: true }]) {          // (somebody who never banks until there is no other way)
+    let s = TL.newGame(G, { seats: 2, seed, options });
+    for (let i = 0; !s.over; i++) {
+      assert.ok(i < 5000); const v = G.viewFor(s, s.turn), sum = v.scores[s.turn] + v.counts.atRisk, mv = TL.legalMoves(G, s, s.turn);
+      assert.equal(v.reached, s.phase === 'turn' && sum >= W); assert.ok(sum <= W, 'never past it');
+      if (!v.reached) { s = TL.apply(G, s, s.turn, { move: s.phase === 'boomed' ? 'next' : v.counts.atRisk > (seed % 4 ? 3 : 40) || !v.counts.gemsInDraw ? 'bank' : 'dig' }).state; continue; }
+      assert.deepEqual(mv.map(m => m.move), ['bank']); assert.equal(mv[0].ui.auto, GAME_DATA.pace.reachMs, 'it goes by itself'); assert.ok(!mv[0].ui.button); assert.ok(!TL.apply(G, s, s.turn, { move: 'dig' }).ok);
+      for (const l of LEVELS) assert.equal(TL.bots.choose(G, s, s.turn, l.id).move, 'bank'); assert.equal(G.botWait(s, s.turn, 'master'), GAME_DATA.pace.reachMs);
+      const who = s.turn, n = items(s, 'dug').length, kept = G.decode(JSON.parse(JSON.stringify(G.encode(s)))); assert.ok(G.viewFor(kept, who).reached, 'a game saved just then');
+      s = TL.apply(G, s, who, mv[0]).state; ends++; if (n >= 10) big++;
+      assert.ok(s.over); assert.equal(s.banked, n); assert.equal(s.result.winner, who); assert.equal(s.result.reason, 'target'); assert.equal(s.result.scores[who], W); assert.equal(G.viewFor(s, who).reached, false);
+    }
+  }
+  assert.ok(ends > 100 && big > 0, ends + ' ' + big);
+  // a game saved before this, with more than enough on the table, is won as soon as it is opened
+  let s = TL.newGame(G, { seats: 2, seed: 3 }); for (const c of items(s, 'draw').filter(x => !/^boom/.test(x)).slice(0, W + 2)) TL.zones.move(s, c, 'dug');
+  assert.deepEqual(TL.legalMoves(G, s, s.turn).map(m => m.move), ['bank']); s = TL.apply(G, s, s.turn, { move: 'bank' }).state; assert.equal(s.result.scores[s.result.winner], W + 2);
+  // three or more: no race, so nothing ends before every gem is saved
+  for (let seed = 1; seed <= 5; seed++) for (let s = TL.newGame(G, { seats: 3, seed }); !s.over;) { const v = G.viewFor(s, s.turn); assert.equal(v.reached, false); s = TL.apply(G, s, s.turn, { move: s.phase === 'boomed' ? 'next' : v.counts.atRisk > 5 || !v.counts.gemsInDraw ? 'bank' : 'dig' }).state; if (s.over) assert.equal(s.result.reason, 'all-saved'); }
+});
+
 test('the five levels: one player in three moods, and none of them passes up a bank that wins', () => {
   const C = GAME_DATA.campaign; assert.deepEqual(C.map(c => c.level), LEVELS.map(l => l.id)); assert.deepEqual(G.levels, LEVELS);
   assert.deepEqual(C.map(c => GAME_DATA.dials[c.level].right), [.1, .25, .5, .75, 1], 'Patrick\u2019s numbers'); assert.deepEqual(GAME_DATA.styles.map(x => x.bold), [.2, .5, .8]);
@@ -85,7 +109,7 @@ test('a mood is given once a turn, as often as its level and style say, and stay
     for (let k = 0; k < s.order.length; k++) if (k !== s.turn) assert.equal(G.viewFor(s, k).luck, undefined); assert.equal(G.viewFor(s, -1).luck, undefined); assert.equal(v.moods, undefined);
     if (was && was.turn === s.turnCount) assert.deepEqual(v.luck, was.luck); else { all++; for (const id in seen) seen[id][['right', 'careful', 'bold'].indexOf(Bots.moodOf(kinds[id], v.luck))]++; } was = { turn: s.turnCount, luck: v.luck };
     const kept = G.decode(JSON.parse(JSON.stringify(G.encode(s)))); assert.deepEqual(G.viewFor(kept, kept.turn).luck, v.luck); assert.equal(TL.bots.choose(G, kept, kept.turn, l).move, mv);
-    if (s.phase !== 'boomed' && v.counts.atRisk) assert.equal(G.botWait(s, s.turn, l) === GAME_DATA.pace.botSave, mv === 'bank', 'the pace knows the move');
+    if (s.phase !== 'boomed' && v.counts.atRisk) assert.equal(G.botWait(s, s.turn, l) === (v.reached ? GAME_DATA.pace.reachMs : GAME_DATA.pace.botSave), mv === 'bank', 'the pace knows the move');
     s = TL.apply(G, s, s.turn, { move: mv }).state;
   } }
   const near = (got, want) => got.forEach((n, i) => assert.ok(Math.abs(n / all - want[i]) < .05, got + ' of ' + all));

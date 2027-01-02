@@ -10,9 +10,18 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 - `bots.js`: the computer players.
 - `tests/game.test.js`: whole games that must play out exactly as recorded (`tests/golden.json`; `tests/golden.js` says how they work and how to record again after a rule change), a game in progress from before that must still open, the pieces, and this game's own checks.
 
+## Winning the race (Patrick, January 1, 2027)
+
+"If you have 20 gems, you instantly win the game. It should not give you the option to bank or keep going."
+
+- In the race for two the game is won the moment saved gems and the gems dug this turn make `race.target`. The last gem lands, lies there for `pace.reachMs`, and all of them are banked by themselves (`reached` in `game.js`; the only move then is that bank). So the score, records and achievements count them like any other bank. The same for computers, for the 1-gem start and online.
+- So nobody ends a race with more than the target: a win is always 20 gems, and 20 is the most a high score can reach (an older, higher one stays).
+- With three or more players there is no race and nothing changed: the game ends when all gems are saved. 19 to 19 is still a tie.
+- The computers' sums needed no change: they always banked at the target.
+
 ## What is the same
 
-- The rules, the deck, the shuffles and which boom leaves at each refresh: the same seed plays out exactly as before.
+- The deck, the shuffles and which boom leaves at each refresh: the same seed plays out exactly as before. The rules too, but for what Patrick changed since (Winning the race, above, and Who goes first).
 - How to play says what the game does (December 31, 2026, Claude's overnight review): step 2 is Bank, like the button; a boom clears itself; the last boom never leaves.
 - The boom that clears itself after a moment, and the guard against tapping a boom away too fast.
 - A game saved by the page this game had earlier in December 2026 is carried over the first time the new page opens (same cards, same seats, Careful, Steady and Daring as Ruby, Sapphire and The Dragon).

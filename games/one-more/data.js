@@ -11,7 +11,8 @@ const GAME_DATA = {
   deck: { gems: 38, booms: 6, colours: 4 },
 
   // ---- RULES ------------------------------------------------------------
-  // With exactly 'race.players' players the first to SAVE 'race.target' gems wins (all gems saved with neither there = a tie).
+  // With exactly 'race.players' players the first to 'race.target' gems wins, on the spot: the moment saved gems and the gems dug this turn make that many, they are
+  // banked by themselves and there is nothing to choose (Patrick, January 1, 2027). All gems saved with neither there = a tie.
   // With more players the game ends when every gem is saved; most gems wins. The refresh needs no number: it happens when
   // the last boom is drawn (every boom is out), or when only booms are left in the draw pile. Each refresh also takes boom cards out of the game for good.
   rules: {
@@ -77,6 +78,7 @@ const GAME_DATA = {
     botSave: 450,         // from its last draw to saving
     afterSave: 450,       // after a person saves, before a computer next to them starts
     boomAutoMs: 1100,     // after a boom shows (yours or a computer's), the table clears itself this long afterwards: nobody has to tap
+    reachMs: 750,         // the gem that wins the race lies there this long, then all of them are banked by themselves and the game is won
     boomGuardMs: 450,     // taps this soon after a boom are ignored, so a fast digger does not skip the boom by accident
     overDelay: 1100,      // from the last save to the game-over screen
     countStep: 85,        // between gems landing in a pile (the score counts up with them)
@@ -86,15 +88,16 @@ const GAME_DATA = {
   texts: {
     hintDig: 'Tap the pile to dig.',
     hintMore: 'Dig again, or tap Bank to save.',
-    get judgments() { const D = GAME_DATA, N = TL.rivals.name, S = D.styles, L = D.campaign; return [
+    get judgments() { const D = GAME_DATA, W = D.rules.race.target, N = TL.rivals.name, S = D.styles, L = D.campaign; return [
       'Who starts: the seat order is shuffled at random when a game begins (the rulebook says "randomly determine a turn order"). The next game against the same players uses the rulebook’s order instead: fewest gems first, then second fewest, and so on. With two players the winner goes second (after a tie, whoever went second goes first).',
       'Settings can give whoever goes second in a two-player game 1 gem already saved. It is off unless you switch it on, and counts from the next game.',
       'Refresh when only booms remain: the rulebook lets you refresh when you notice every card left is a boom. Here it happens by itself at that moment, because declining is never better. The gems you have at risk stay on the table and are not shuffled in; it only happens if the shuffle brings at least one gem back.',
       'Every refresh shuffles all cards nobody has saved (the boom pile, lost gems, the draw pile) but never the cards on the table in the current turn.',
       'When the last boom is drawn, the refresh happens as the turn passes.',
       'A boom clears itself after a moment, and a tap goes on sooner. Taps right after a boom are ignored, so a quick digger cannot skip it by accident.',
-      'The game end is checked after every save: in a two-player game when someone has saved 20 gems (or all 38 are saved at 19–19, a tie); with 3–6 players when all 38 gems are saved.',
-      'Ties: a tie for the most gems with 3–6 players is a shared win. In a two-player game 19–19 is a tie.',
+      `A two-player game is won on the spot: the moment your saved gems and the gems you dug this turn make ${W}, they are all banked for you. There is no choice to bank or dig again. If all ${D.deck.gems} gems are saved at ${W - 1}–${W - 1}, it is a tie.`,
+      `With 3–6 players the game ends when all ${D.deck.gems} gems are saved, checked after every bank.`,
+      'Ties: a tie for the most gems with 3–6 players is a shared win.',
       'Three ways to bank: the Bank button, your gems on the table, or your own pile beside your score.',
       'You may draw as many cards in a turn as you like; there is no limit. You cannot bank with nothing drawn.',
       `Computers see only what players at a table can: how many cards are in the draw pile, how many booms are out, the gems at risk and everyone’s saved gems. Every rival knows the best move. ${TL.rivals.and(L.map(l => D.dials[l.level].right < 1 ? `${l.name} (${N(l.level)}) plays ${D.dials[l.level].right * 100}% of its turns right` : `${l.name} (${N(l.level)}) every one`))}. On a wrong turn a computer banks too early or digs too long, and its style says which: ${TL.rivals.and(S.map(x => `${x.name} digs too long on ${x.bold * 100}% of them`))}. A computer that digs too long may still bank after every gem past the right moment, with a chance of ${D.push * 100}% for each gem it would lose. None of them ever passes up a bank that wins the game.`,

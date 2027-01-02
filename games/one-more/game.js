@@ -21,6 +21,8 @@
   const scores = s => s.order.map((x, i) => Z.count(s, saved(i)));          // by seat
   const savedTotal = s => scores(s).reduce((a, b) => a + b, 0);
   const race = s => !!R.race && nSeats(s) === R.race.players;
+  // in the race, the gems dug this turn make it: they are banked by themselves and the game is won, with nothing to choose (Patrick, January 1, 2027)
+  const reached = s => race(s) && !s.over && s.phase === 'turn' && Z.count(s, 'dug') > 0 && Z.count(s, saved(s.turn)) + Z.count(s, 'dug') >= R.race.target;
   function counts(s) {
     const draw = Z.items(s, 'draw'), boomsInDraw = draw.filter(isBoom).length;
     return { drawCount: draw.length, boomsInDraw, gemsInDraw: draw.length - boomsInDraw, boomsOut: boomsOut(s), boomTotal: boomTotal(s), atRisk: Z.count(s, 'dug'), saved: savedTotal(s) };
@@ -118,7 +120,7 @@
       'Tap the pile to dig: turn over the top card. A gem is yours… for now.',
       'Tap Bank (or your gems, or your own pile) to save every gem you dug this turn. They are yours for good, and your turn ends.',
       'Dig a BOOM and you lose every gem you dug this turn: they go to the boom pile. Dig for just one more…?',
-      `${D.players.min} players: the first to save ${R.race.target} gems wins (${R.race.target - 1} each, with every gem saved, is a tie).\n${D.players.min + 1}–${D.players.max} players: when all ${D.deck.gems} gems are saved, the most gems wins.`,
+      `${D.players.min} players: the moment your saved gems and this turn\u2019s gems make ${R.race.target}, you win (${R.race.target - 1} each, with every gem saved, is a tie).\n${D.players.min + 1}–${D.players.max} players: when all ${D.deck.gems} gems are saved, the most gems wins.`,
       `There are ${D.deck.gems} gems and ${D.deck.booms} booms. When the last boom is drawn, everything nobody has saved is shuffled back in, and one boom is taken out of the game (never the last one): the deck gets safer each time through.`,
       'The fine print:\n' + D.texts.judgments.map(j => '• ' + j).join('\n'),
     ].join('\n\n'),
@@ -149,12 +151,13 @@
     result: s => s.result,
     viewFor(s, seat) {
       const v = Z.view(s, seat, Game); delete v.moods;
-      return Object.assign(v, { me: seat, counts: counts(s), scores: scores(s), race: race(s), target: race(s) ? R.race.target : null, gemTotal: D.deck.gems }, seat === s.turn && !s.over ? { luck: luck(s), nerve: nerve(s) } : {});
+      return Object.assign(v, { me: seat, counts: counts(s), scores: scores(s), race: race(s), reached: reached(s), target: race(s) ? R.race.target : null, gemTotal: D.deck.gems }, seat === s.turn && !s.over ? { luck: luck(s), nerve: nerve(s) } : {});
     },
 
     moves: {
       dig(s) {
         if (s.phase !== 'turn') return 'you cannot dig now';
+        if (reached(s)) return 'the game is won';
         if (!Z.count(s, 'draw')) return 'the pile is empty';
         s.news = null;
         const card = Z.top(s, 'draw');
@@ -167,7 +170,7 @@
           return;
         }
         Z.move(s, card, 'dug');
-        if (autoRefresh(s)) s.news = 'refresh';
+        if (!reached(s) && autoRefresh(s)) s.news = 'refresh';
       },
       bank(s) {
         if (s.phase !== 'turn') return 'you cannot bank now';
@@ -190,6 +193,7 @@
     legalMoves(s, seat) {
       if (s.over || seat !== s.turn) return [];
       if (s.phase === 'boomed') return [{ move: 'next', ui: { button: 'OK', auto: D.pace.boomAutoMs, guard: D.pace.boomGuardMs } }];
+      if (reached(s)) return [{ move: 'bank', ui: { tap: saved(seat), auto: D.pace.reachMs } }];
       const out = [], n = Z.count(s, 'dug');
       if (Z.count(s, 'draw')) out.push({ move: 'dig', ui: { tap: 'draw' } });
       if (n) { out.push({ move: 'bank', ui: { button: 'Bank ' + n } }); out.push({ move: 'bank', ui: { tap: saved(seat) } }); }
@@ -200,7 +204,7 @@
     // and a boom clears itself after a moment
     botWait(s, seat, level) {
       const P = D.pace;
-      if (s.phase === 'boomed') return P.boomAutoMs;
+      if (s.phase === 'boomed') return P.boomAutoMs; if (reached(s)) return P.reachMs;
       const dug = Z.count(s, 'dug');
       if (!dug) return P.botStart;
       const k = toGo(s, seat, level, P.botNear.length); if (!k) return P.botSave;
@@ -223,13 +227,14 @@
       if (v.over) return 'Game over';
       const name = info.names[v.turn] || 'Player ' + (v.turn + 1);
       if (v.phase === 'boomed') { const l = v.lastBoom || {}; return 'BOOM! ' + (seat === v.turn ? 'You lost ' : name + ' lost ') + (l.lost ? gemWord(l.lost) : 'nothing') + (l.final ? ' · that was the last boom' : ''); }
+      if (v.reached) return (seat === v.turn ? 'You have ' : name + ' has ') + gemWord(v.target) + '!';
       if (seat === v.turn) return (v.counts.atRisk ? 'Dig again, or Bank ' + v.counts.atRisk : 'Your turn: tap the pile to dig') + goal;
       return name + (v.counts.atRisk ? ' has ' + gemWord(v.counts.atRisk) + ' at risk' : '\u2019s turn') + goal;
     },
     tipsFor(s, mv) {
       if (s.news === 'refresh') return ['refresh'];
       if (mv.move === 'dig' && s.phase === 'boomed') return ['boom'];
-      if (mv.move === 'dig' && Z.count(s, 'dug') === 1) return ['more'];
+      if (mv.move === 'dig' && Z.count(s, 'dug') === 1 && !reached(s)) return ['more'];
       return [];
     },
     soundFor(before, after, mv) {
@@ -251,7 +256,7 @@
       let title, why;
       if (r.tie && r.scores.length === 2) { title = 'A tie!'; why = r.scores[0] + ' gems each: every gem is saved.'; }
       else if (r.tie) { title = 'Shared win'; why = r.winners.map(nm).join(' & ') + ' tie with ' + r.scores[r.winners[0]] + '.'; }
-      else { title = nm(r.winners[0]) === 'You' ? 'You win!' : nm(r.winners[0]) + ' wins!'; why = r.reason === 'target' ? `First to save ${R.race.target} gems.` : `All ${D.deck.gems} gems are saved.`; }
+      else { title = nm(r.winners[0]) === 'You' ? 'You win!' : nm(r.winners[0]) + ' wins!'; why = r.reason === 'target' ? `First to ${R.race.target} gems.` : `All ${D.deck.gems} gems are saved.`; }
       const ord = p => ['', '1st', '2nd', '3rd'][p] || p + 'th';
       const first = nm(rematchOrder(r)[0]);
       return { title, lines: [why].concat(r.ranking.map(x => `${r.winners.includes(x.seat) ? '👑 ' : ord(x.place) + ': '}${nm(x.seat)}, ${gemWord(x.score)}`), [(first === 'You' ? 'You go' : first + ' goes') + ' first next time.']) };
