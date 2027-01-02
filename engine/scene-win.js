@@ -27,7 +27,7 @@
 .t-win > * { position: relative; } .t-win svg { width: min(300px, 46vw, 34vh); animation: t-win-drop .7s cubic-bezier(.2,1.6,.4,1) both, t-win-bob 1.6s .7s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0,0,0,.6)); }
 .t-win b { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .3em; font: 900 clamp(44px, 11vmin, 104px)/1.05 -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif; color: #ffe07a; text-shadow: 0 .05em 0 #8a5f12, 0 .1em .25em rgba(0,0,0,.6); }
 .t-win b span { white-space: nowrap; } .t-win i { display: inline-block; font-style: normal; animation: t-win-letter .5s cubic-bezier(.2,1.7,.4,1) backwards, t-win-wave 1.6s ease-in-out infinite; animation-delay: calc(.3s + var(--i) * .05s), calc(1.3s + var(--i) * .08s); }
-.t-win small { font: 700 clamp(18px, 3vmin, 28px)/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: #fff; max-width: 32em; } .t-win.gone > * { opacity: 0; transition: opacity .18s; } .t-win.gone > .t-win-back { opacity: 1; transform: translateY(-102%); transition: transform .42s .12s cubic-bezier(.6,0,.8,.4); }
+.t-win small { font: 700 clamp(18px, 3vmin, 28px)/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: #fff; max-width: 32em; } .t-win.t-leaving > * { opacity: 0; transition: opacity .18s; } .t-win.t-leaving > .t-win-back { opacity: 1; transform: translateY(-102%); transition: transform .42s .12s cubic-bezier(.6,0,.8,.4); }
 .t-before { position: absolute !important; inset: 0; z-index: 93; overflow: hidden; pointer-events: none; } .t-before * { animation: none !important; transition: none !important; }
 @keyframes t-win-in { from { opacity: 0; } } @keyframes t-win-turn { to { transform: rotate(360deg); } } @keyframes t-win-drop { from { transform: translateY(-70vh) rotate(-20deg); } } @keyframes t-win-bob { 50% { transform: translateY(-3%) rotate(2deg); } }
 @keyframes t-win-letter { from { transform: scale(0) rotate(-30deg); opacity: 0; } } @keyframes t-win-wave { 50% { transform: translateY(-9%); } }`;
@@ -49,7 +49,7 @@
   function show(R, w, veil) {
     const doc = R.ownerDocument, E = doc.createElement('div'); let n = 0; E.className = 't-win'; E.dataset.fx = '1'; E.setAttribute('role', 'status'); let c; try { c = shades(R, w.back); } catch (e) { c = ['#3b2a86', '#0c0822']; } E.style.setProperty('--w1', c[0]); E.style.setProperty('--w2', c[1]);
     E.innerHTML = `<style>${CSS}</style><div class="t-win-back"></div>${CUP}<b aria-label="${esc(w.words)}">${String(w.words).split(' ').map(x => `<span aria-hidden="true">${[...x].map(ch => `<i style="--i:${n++}">${esc(ch)}</i>`).join('')}</span>`).join('')}</b>${w.note ? `<small>${esc(w.note)}</small>` : ''}`;
-    let out = false; const leave = () => { if (out) return; out = true; E.classList.add('gone'); setTimeout(() => E.remove(), 560); };
+    let out = false; const leave = () => { if (out) return; out = true; E.classList.add('t-leaving'); setTimeout(() => E.remove(), 560); };
     for (const k of ['pointerdown', 'pointerup', 'click']) E.addEventListener(k, e => { e.stopPropagation(); if (k === 'click') leave(); });          // (a tap ends the party, and touches nothing behind it)
     R.appendChild(E); if (veil) veil.remove(); setTimeout(leave, w.ms || 3600); return E;
   }
