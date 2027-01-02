@@ -36,6 +36,10 @@ A game can have quite a few, of different kinds: steps of its campaign, ways of 
 
 The rules in full: `docs/OWNER-PREFERENCES.md`; how it works, and which game has what: `spec/achievements.md`.
 
+## The menu button
+
+Every game and the library have the same one: three bars with the word **Menu** under them, in the top left corner, 72 wide on an iPad and 56 on a phone. A game gives it its colours and nothing else. It is part of the engine, so a new game has it by itself. Why it looks like this, the sources, and the few games where it sits somewhere else: `spec/menu.md`.
+
 ## In this repository
 
 | Folder | What |
