@@ -307,11 +307,11 @@
 
   // a theme reaches the table and nothing else of the engine's (its looks may be any words): every selector is held inside .t-root,
   // at no cost in weight. Left as they are: the page's own (:root, html, h1 to h4) and the table's root itself
-  // a page of text in a pop-up (How to play) lies on a dark sheet with room around it, in a game whose theme says nothing of .t-sheet
+  // a page of text in a pop-up (How to play), and the menu, lie on a dark sheet with room around them, in a game whose theme says nothing of .t-sheet
   const PAGE = `
-.t-sheet:has(> .t-page) { width: min(660px, calc(100% - 24px)); max-height: 90%; padding: 20px 22px 18px; gap: 16px; background: #17141f; border: 2px solid #ffffff4d; border-radius: 22px; box-shadow: 0 12px 40px #000a; }
+.t-sheet:has(> :is(.t-page, .t-menu)) { width: min(660px, calc(100% - 24px)); max-height: 90%; padding: 20px 22px 18px; gap: 16px; background: #17141f; border: 2px solid #ffffff4d; border-radius: 22px; box-shadow: 0 12px 40px #000a; }
 .t-sheet > .t-page { font-size: 18px; line-height: 1.4; text-align: left; } .t-sheet > .t-page :is(h2, h3) { font-size: 26px; line-height: 1.15; margin-bottom: 8px; } .t-sheet > .t-page * + :is(h3, h4) { margin-top: 14px; } .t-sheet > .t-page :is(ul, ol) { margin: 8px 0 0; padding-left: 1.2em; } .t-sheet > .t-page li + li { margin-top: 7px; }
-@media (max-width: 560px) { .t-sheet:has(> .t-page) { padding: 16px 16px 14px; } .t-sheet > .t-page { font-size: 16px; } .t-sheet > .t-page :is(h2, h3) { font-size: 23px; } }
+@media (max-width: 560px) { .t-sheet:has(> :is(.t-page, .t-menu)) { padding: 16px 16px 14px; } .t-sheet > .t-page { font-size: 16px; } .t-sheet > .t-page :is(h2, h3) { font-size: 23px; } }
 `, pageOf = (css, card) => (/\.t-sheet\b/.test(css.split('.t-sheet.' + card).join('')) ? '' : PAGE);          // (card: the look of the card about a rival, which is no such word: table.rivals.look)
   // the sizes for a finger that are the same in every game, whatever its theme says (after it, so it counts)
   const TOUCH = `
