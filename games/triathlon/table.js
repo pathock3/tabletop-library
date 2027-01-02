@@ -76,7 +76,7 @@ const TriathlonTable = (() => {
   }
 
   // ---------------- the race ----------------
-  const bar = (t, title, sub) => t.bar([t.menuButton('menubtn'), t.box([t.box(title, 'name'), t.token(sub, 'small')], 'where')]);
+  const bar = (t, title, sub) => t.bar([t.menuButton(), t.box([t.box(title, 'name'), t.token(sub, 'small')], 'where')]);
   const raceNo = g => `Race ${g.race + 1} of ${g.cfg.races}`, distances = c => c.dist.map((d, i) => L[i].icon + ' ' + d).join('  ');
   const legName = (t, k) => t.token(L[k].name, { look: 'leg-name', style: { color: L[k].color } });
   // playing a card: some make you choose a rival to change places with

@@ -29,7 +29,7 @@ test('main menus: How to play, Settings and then Achievements are buttons, once 
   for (const id of GAMES) {
     const p = await page(id, {});
     try { const F = p.d.querySelector('.is-front'), words = [...F.querySelectorAll('.t-button')].map(e => e.textContent.replace(/^\W+/, '').trim()).filter(x => /^(How to play|Settings|Achievements|Menu)$/.test(x) || x === ''), asks = words.filter(Boolean);
-      assert.deepEqual(asks, ['How to play', 'Settings'].concat(p.w.TL.achievements.none(id) || p.w.GAME.table.goalsIn ? [] : 'Achievements'), id); assert.ok(!/[☰⚙]/.test(F.textContent), id + ': no ☰ on a main menu'); } finally { p.close(); }
+      assert.deepEqual(asks, ['How to play', 'Settings'].concat(p.w.TL.achievements.none(id) || p.w.GAME.table.goalsIn ? [] : 'Achievements'), id); assert.ok(!/[☰⚙]/.test(F.textContent) && !F.querySelector('.t-menu-btn'), id + ': no ☰ on a main menu'); } finally { p.close(); }
     const css = fs.readFileSync(path.join(ROOT, 'games', id, 'theme.js'), 'utf8'), own = [...css.matchAll(/(?:^|[}\s])(\.libback|\.lib|\.t-link\.back)\s*\{([^}]*)\}/g)].map(m => m[2]).join(';');
     assert.ok(!/(^|[;\s])(position|top|left|padding|font|font-size|font-weight|height|min-height|border-radius)\s*:/.test(own), id + ': its shape and place are the engine’s (.t-lib in scene.js); a game gives its colours');
   }
@@ -92,11 +92,16 @@ test('table layouts: a thing with two sides turns over when `up` changes, and a 
   c.map = {}; assert.equal(draw({ key: 'd', up: true, front: 'F', back: 'B' }).tag, 'g');
 });
 // ☰ was "pretty tiny for an iPad" (Patrick, January 1, 2027): the engine gives its size, and a game that holds it smaller says why beside it
-test("☰ has the engine's size in every game, or a reason", () => {
+// Patrick, January 1, 2027: "it's not the same everywhere … update all the menu buttons to be consistent" (spec/menu.md)
+test('the menu button is the engine\'s in every game and the library: its look, size and place, or a reason; a theme gives it three colours that read well', () => {
   const { GAMES } = require('./pages'), fs = require('node:fs'), path = require('node:path'), file = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  assert.match(file('engine/shell.js'), /:root \{ --menu: clamp\(56px, 8\.8vmin, 76px\)/); assert.match(file('engine/scene.js'), /\.t-button\.t-corner \{[^}]*width: var\(--menu\); height: var\(--menu\)/);
-  for (const id of GAMES) { const f = `games/${id}/theme.js`; if (!fs.existsSync(path.join(__dirname, '..', f)) || id === 'one-more') continue;
-if (/--menu: ?(\d|min|clamp)/.test(file(f))) assert.match(file(f), /\/\*[^*]*☰[^*]*\*\//, `${id}: why is its ☰ another size?`); }
+  assert.match(file('engine/menubutton.js'), /--menu: clamp\(56px, 8\.8vmin, 76px\)/); for (const f of ['engine/scene.js', 'engine/shell.js', 'engine/offline/menu.js']) assert.match(file(f), /TL\.menuButton\.css\(/, f);
+  const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }, contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+  for (const id of GAMES) { const f = `games/${id}/theme.js`, t = `games/${id}/table.js`; if (id === 'memorize-pi' || !fs.existsSync(path.join(__dirname, '..', f))) continue; const css = file(f);          // (Memorize Pi: its grid is the main menu, one button away)
+    const m = /--menu-fill: (#[0-9a-f]{6}); --menu-ink: (#[0-9a-f]{6}); --menu-line: #[0-9a-f]{6};/.exec(css); assert.ok(m, id + ': --menu-fill, --menu-ink, --menu-line on .t-root'); assert.ok(contrast(m[1], m[2]) >= 7, `${id}: ${m[1]} under ${m[2]}`);
+    for (const [, sel, body] of css.replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]*\.t-menu-btn[^{}]*)\{([^}]*)\}/g)) assert.doesNotMatch(body, /(^|[;\s])(width|height|min-height|border(-radius)?|background|color|font(-size)?|padding|opacity|box-shadow):/, `${id}: ${sel.trim()} changes the look of the menu button`);
+    if (/--menu: ?(\d|min|clamp|var)/.test(css)) assert.match(css, /\/\*[^*]*☰[^*]*\*\//, `${id}: why is its ☰ another size?`);
+    assert.doesNotMatch(file(t), /menuButton\('/, id + ': no look of its own'); if (!['fossil-frenzy', 'pokemon-roll', 'dig-dig-boom', 'thrift-shop'].includes(id)) for (const [q] of file(t).matchAll(/t\.(bar|row|col)\(\[[^[\]]*?t\.menuButton/g)) assert.match(q, /\(\[t\.menuButton$/, id + ': the first in its bar, at the left'); }
 });
 
 test('table layouts: every game has the same ☰ for its menu, the same ‹ Library on its main menu only, and Settings in words', () => {
@@ -277,7 +282,7 @@ test('table layouts: a game by the clock: it waits behind the menu, what is pick
     tap(p, button(p, /^Go thrifting/)); await later(60); assert.ok($('.is-table').style.getPropertyValue('--s') > 0, 'the stage is scaled'); tap(p, button(p, /^Start$/)); assert.equal(g().phase, 'thrift');
     tap(p, $('.handrow .hc')); assert.ok($('.hc.picked')); const n0 = left(); await later(2300); assert.ok(left() < n0, 'the others dig'); assert.ok($('.hc.picked'), 'what I picked stays picked'); assert.ok(+$('.secs').textContent < 90, 'the timer runs');
     touch([...p.d.querySelectorAll('.tile.down[data-n]')], [1, 2]); assert.equal(g().players[0].hand.length, 7, 'two fingers, two cards'); assert.ok($('.tile.gone'), 'they go up in smoke');
-    $('.menubtn').dispatchEvent(new p.w.Event('pointerdown', { bubbles: true })); tap(p, $('.menubtn')); await later(900); const n1 = left(), s1 = $('.secs').textContent; assert.ok(!$('.tile.gone')); await later(1300); assert.equal(left(), n1, 'nobody digs behind the menu'); assert.equal($('.secs').textContent, s1);
+    $('.t-menu-btn').dispatchEvent(new p.w.Event('pointerdown', { bubbles: true })); tap(p, $('.t-menu-btn')); await later(900); const n1 = left(), s1 = $('.secs').textContent; assert.ok(!$('.tile.gone')); await later(1300); assert.equal(left(), n1, 'nobody digs behind the menu'); assert.equal($('.secs').textContent, s1);
     tap(p, button(p, /^Back to the table/)); for (let k = 0; k < 30 && !(+$('.secs').textContent < +s1); k++) await later(200); assert.ok(+$('.secs').textContent < +s1, 'the timer runs on');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
@@ -372,12 +377,12 @@ test('table layouts: a touch never waits (rush): what goes on by itself is there
     const S = p.w.GAME.table, L = S.layout || S, root = $('.maptop').closest('.screen') || $('.maptop').parentElement; let T = null, step = 0, read = 0, nothing = 0;
     L.nothing = () => { nothing++; };
     L.cue = t => { T = t; return step < 3 ? { key: 'go' + step, ms: 60000, run: () => { step++; } } : read ? null : { key: 'read', ms: 60000, waits: true, run: () => { read++; } }; };
-    tap(p, button(p, /☰/) || $('.t-menubtn')); await later(60); tap(p, button(p, /Back to|Close|Resume/)); await later(60); assert.ok(T, 'the table asks what goes on');
+    tap(p, $('.t-menu-btn')); await later(60); tap(p, button(p, /Back to|Close|Resume/)); await later(60); assert.ok(T, 'the table asks what goes on');
     T.mark('x', 'glow', 60000); T.mark('did-x', 'glow', 60000); assert.equal(step, 0);
     down(root); tap(p, root); assert.equal(nothing, 0, 'the touch only skipped'); assert.equal(T.rushed, true); await later(120);
     assert.equal(step, 3, 'one after another, all at once'); assert.equal(read, 0, 'what is to be read stays'); assert.equal(T.marked('x'), null); assert.ok(T.marked('did-x'), 'this one is kept');
     down(root); tap(p, root); assert.equal(T.rushed, false); assert.equal(nothing, 1, 'nothing to skip: a touch on nothing as always'); await later(60); assert.equal(read, 0);
-    step = 1; T.redraw(); const menu = button(p, /☰/) || $('.t-menubtn'); down(menu); tap(p, menu); assert.ok($('.t-shade'), 'the touch still does what it was on'); assert.deepEqual(p.errors, []);
+    step = 1; T.redraw(); const menu = $('.t-menu-btn'); down(menu); tap(p, menu); assert.ok($('.t-shade'), 'the touch still does what it was on'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 test('table layouts: a touch may make another player\u2019s turn go faster instead (rush: theirs), for all of it or thing by thing, and never shorter than what has to be seen', { skip }, async () => {
@@ -505,7 +510,7 @@ test('two people at one iPad: Restart in either half deals the same game again, 
   const K = 'tl2-flip-wizard-look-choices', p = await page('flip-wizard', { [K]: JSON.stringify({ who: 'two', secs: 60 }) }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-flip-wizard-game')).state, half = re => [...p.d.querySelectorAll('.tl-pane:last-child button')].find(b => re.test(b.textContent));
   try {
     tap(p, button(p, /^Custom game/)); tap(p, button(p, /^Play$/)); await later(60); assert.equal(g().cfg.secs, 60); assert.equal(p.d.querySelectorAll('.tl-pane').length, 2);
-    const was = p.w.APP.save.game; p.w.localStorage.setItem(K, JSON.stringify({ who: 'two', secs: 90 })); tap(p, half(/☰/)); await later(30); tap(p, half(/^Restart$/)); tap(p, half(/^Tap again/)); await later(60);
+    const was = p.w.APP.save.game; p.w.localStorage.setItem(K, JSON.stringify({ who: 'two', secs: 90 })); tap(p, half(/^Menu/)); await later(30); tap(p, half(/^Restart$/)); tap(p, half(/^Tap again/)); await later(60);
     assert.equal(g().cfg.secs, 60); assert.notEqual(p.w.APP.save.game, was); assert.equal(p.d.querySelectorAll('.tl-pane').length, 2); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

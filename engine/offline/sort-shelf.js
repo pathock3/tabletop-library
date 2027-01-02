@@ -8,7 +8,7 @@
   var F = window.TLShelf && window.TLShelf.find, S = window.TL && window.TL.shelves, bar = document.querySelector('.tlm-bar'); if (!F || !S || !bar) return;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var css = document.createElement('style');
-  css.textContent = '.tls-btn{margin-right:auto}.tls-btn svg{flex:none;width:21px;height:21px}.tls-btn .short{display:none}'
+  css.textContent = '.tls-btn svg{flex:none;width:21px;height:21px}.tls-btn .short{display:none}'
     + '@media (max-width:600px){.tls-btn .long{display:none}.tls-btn .short{display:inline}.tlm-bar{gap:8px}.tlm-bar .tlm-btn{padding:0 13px;gap:8px}.tlm-bar .tlp-btn{min-width:0;padding:0 13px 0 9px;gap:8px}}'
     + '@media (min-width:600px){.tlm-back.at-left{justify-content:flex-start}}'
     + '.tls{display:block;padding:18px 18px 0}.tls h2{margin:0 0 10px 4px;font-size:24px}.tls h2+div{margin-bottom:22px}.tls-set{display:grid;gap:10px}.tls-set.two{grid-template-columns:1fr 1fr}.tls-set.three{grid-template-columns:repeat(3,1fr)}.tls-set.three .tls-pick{padding:6px 4px}'
@@ -17,7 +17,7 @@
   document.head.appendChild(css);
   var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tlm-btn tls-btn'; btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-label', 'Sort and filter');
   btn.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V3M2.5 6.5 6 3l3.5 3.5M14 3v14M10.5 13.5 14 17l3.5-3.5"/></svg><span class="long">Sort & filter</span><span class="short">Sort</span>'.replace(' & ', ' &amp; ');
-  bar.insertBefore(btn, bar.firstChild);
+  bar.insertBefore(btn, bar.querySelector('.tlp-btn'));          // (☰ alone at the left, this one and the profile at the right)
   var back = null;
   function set(kind, list, cols) { return '<div class="tls-set ' + (cols || '') + '" role="group" aria-labelledby="tls-' + kind + '">' + list.map(function (x) { return '<button type="button" class="tls-pick" data-' + kind + '="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>'; }
   function show() {
@@ -30,7 +30,7 @@
   }
   function open() {
     if (back) return;
-    back = document.createElement('div'); back.className = 'tlm-back at-left';
+    back = document.createElement('div'); back.className = 'tlm-back';
     back.innerHTML = '<div class="tlm tls" tabindex="-1" role="dialog" aria-modal="true" aria-label="Sort and filter"><h2 id="tls-sort">Sort</h2>' + set('sort', S.sortsOf(F.L)) + '<h2 id="tls-tags">Filter</h2>' + set('tags', S.tagsOf(F.L, F.shown), 'two') + '<h2 id="tls-boxes">Box</h2>' + set('boxes', S.BOXES, 'three')
       + '<div class="tls-end"><button type="button" class="tlm-b clear">Clear filters</button><button type="button" class="tlm-b go"></button></div></div>';
     document.body.appendChild(back); document.documentElement.style.overflow = 'hidden'; show(); back.firstChild.focus({ preventScroll: true });

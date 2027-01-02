@@ -104,7 +104,7 @@
                            { kind: 'hop', of: pieces, size, ms, delays }, { kind: 'no', of: pieces } (it shakes its head), { kind: 'shake', zone, by, ms }, { kind: 'light', of }
                            (it lights up), { kind: 'keys', of, keys, ms, delay, ease } (your own keyframes, or (at, me) => keyframes), { kind: 'say', text, who, face, pic, colour, clear } (somebody at the table says something: say.js), { kind: 'fly', from: key, to: piece, look, style, ms } (something with that look flies from one part to another), { kind: 'rise', of: piece or key, text: '−30', look, ms, delay } (a number that rises out of it and is gone: damage, points).
                            Asked for while a move is made (after, landed), they start once its new pieces are drawn. hop with appear: true: it comes out of nothing
-     t.menuButton(look, { … })  ☰, the way into the menu. The engine gives its size, --menu (shell.js): 56 on a phone, 72 on an iPad; the look gives its colours and corners. Another button with only a sign on it, in the same corner: look 't-corner', the same size     t.library(look)  ‹ Library, for the main menu only: a game's own menu goes to its main menu
+     t.menuButton({ … })  the way into the menu, the same in every game: the bars and the word Menu, at the top left (menubutton.js, spec/menu.md). A theme gives it three colours on .t-root: --menu-fill, --menu-ink, --menu-line. Another button with only a sign on it, in the same corner: look 't-corner', the same size     t.library(look)  ‹ Library, for the main menu only: a game's own menu goes to its main menu
      t.achievements(look, { inline, loose, words })   Achievements, the main menu's button after How to play and Settings, on a line of its own unless inline (beside them, but on a phone) or loose (achievements.js); words: a part to say it with
      t.levels()  the campaign's levels (game.campaign) as they stand: [{ id, name, blurb, index, state: 'locked' | 'open' | 'beaten', next: true for the first one still to beat }], on the main menu and at the end
      t.ladder({ start: l => ({ players, … }), art: l => part, note: l => words, confirm, look })   those levels as buttons, one under another, each with its picture, name, blurb and note; a locked one can't be started.
@@ -327,6 +327,7 @@
 .t-root .t-button { text-shadow: none; }
 .t-root .t-button.t-corner { box-sizing: border-box; flex: none; align-self: center; display: grid; place-items: center; width: var(--menu); height: var(--menu); min-width: 0; min-height: 0; max-width: none; padding: 0; font-size: calc(var(--menu) * .46); line-height: 1; }
 :where(.t-root) :where(.t-corner) { position: relative; } .t-root .t-corner::after { content: ''; position: absolute; inset: -8px; }          /* (a finger may land a little beside it) */
+${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
 .t-root :has(> .t-goals:not(.in)) { flex-wrap: wrap; } .t-root .t-goals:not(.in) { grid-column: 1 / -1; flex: 1 0 100%; max-width: none; white-space: nowrap; }
 @media (max-width: 560px) { .t-root :has(> .t-goals) { flex-wrap: wrap; } .t-root .t-goals { grid-column: 1 / -1; flex: 1 0 100%; max-width: none; white-space: nowrap; } }
 .t-root .t-credits { position: absolute; z-index: 4; left: 0; right: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) / var(--grow, 1)); width: calc(100% * var(--grow, 1)); transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 100%; box-sizing: border-box; margin: 0; padding: 0 12px; font: 600 13px/16px system-ui, sans-serif; letter-spacing: 0; text-align: center; text-transform: none; text-shadow: none; opacity: .8; pointer-events: none; }
@@ -428,7 +429,7 @@
     const tiles = rows => { const small = rows.filter(r => r.is === 'button' && r.close === undefined), odd = small.length % 2 ? small[small.length - 1] : null; return [{ is: 'box', look: 't-menu', kids: rows.map(r => (r === odd || !small.includes(r) ? Object.assign({}, r, { look: ((r.look || '') + ' t-wide').trim() }) : r)) }]; };
     for (const [name, make1] of Object.entries(BUILD)) t[name] = (...a) => Object.assign({ is: name }, make1(...a));
     // the same in every game: the way into the one menu, and from a game's main menu back to the library (only when it was opened from there)
-    t.menuButton = (look, x) => t.button('☰', Object.assign({ look: ((look || '') + ' t-corner').trim(), label: 'Menu' }, x || { open: 'menu' }));
+    t.menuButton = x => t.button('', Object.assign({ open: 'menu' }, x && (x.do || x.run) ? { open: undefined } : null, x, { look: 't-menu-btn t-corner', label: 'Menu', kids: [{ is: 'box', cls: 'tl-bars' }, { is: 'box', cls: 'tl-word', kids: 'Menu' }] }));
     t.library = look => (t.lib ? t.link('‹ Library', t.home, (look ? look + ' ' : '') + 't-lib') : null);
     // the way to the game's achievements from its main menu, beside How to play and Settings (in the one menu they are one of the engine's rows)
     // (a line of its own under them; inline: on a phone only, elsewhere it stands beside them; loose: wherever its row puts it)

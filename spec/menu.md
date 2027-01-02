@@ -4,13 +4,25 @@ Read this before you touch a game's ☰ or what its menu holds. Code: `t.menuBut
 
 ## The button
 
-Patrick, January 1, 2027: it was "pretty tiny for an iPad. There's plenty of room to make it a little bigger and easier to tap, especially because it's just a circle. It's not like it says the word menu. That makes it even smaller." And: "our default size should be larger."
+Patrick, January 1, 2027: it was "pretty tiny for an iPad … especially because it's just a circle. It's not like it says the word menu." And: "it's not the same everywhere … Is it a word, a symbol, both? What is best practice for user interface design? … And then update all the menu buttons to be consistent."
 
-- **Its size is the engine's**: `--menu`, set in `engine/shell.js`. 56 on a phone, 72 on an iPad, never over 76. The sign grows with it, and a finger may land 8 beside it.
-- **A theme gives it colours and corners, never a size.**
-- **Smaller only where play needs the room**, such as three buttons beside each other in Pokémon Roll!'s battles: set `--menu` on the part that holds them, with the reason in a comment that names ☰.
-- **Other buttons in that corner with only a sign on them** get the look `t-corner`, which is the same size. What balances ☰ at the other end of a bar is `var(--menu)` wide.
+**One button, in every game and in the library** (`engine/menubutton.js`): three bars with the word **Menu** under them, on a filled square with round corners, at the **top left**. 56 on a phone, 72 on an iPad (`--menu`), and a finger may land 8 beside it. VoiceOver says "Menu, button". In the library it opens the library's own menu (achievements, rivals, offline, sync), in a game the game's: the same promise, so the same look.
+
+Why (read on January 1, 2027):
+
+| | Source |
+|---|---|
+| Symbol and word together: an icon needs a word beside it that is always visible, and even this one is not understood by everybody | Nielsen Norman Group, "Icon Usability" and "The Hamburger-Menu Icon Today" (June 2025) |
+| The word does the work: the word Menu got 20% more taps than the three bars, among 240,000 visitors | "Hamburger vs Menu: The Final AB Test", dba.squarespace.com |
+| Three plain bars, top left, strong contrast, growing with the screen | Nielsen Norman Group, the same article |
+| At least 44 by 44, a shape filled in a contrasting colour | Apple, Human Interface Guidelines, "Buttons" |
+
+- **A game gives it three colours** on `.t-root`: `--menu-fill`, `--menu-ink`, `--menu-line`, as solid colours, the ink at 7 to 1 or more on the fill. Never a size, shape, font or sign. `t.menuButton()` takes no look.
+- **It is the first thing in its bar.** What balances it at the other end is `var(--menu)` wide.
+- **Another place or size only where play needs the room**, with the reason in a comment that names ☰. Today: Pokémon Roll!'s battles (in the side bar beside Leave, as big as the bar allows: 68 on an iPad, 60 sideways, 44 to 48 on a phone); Torn Treasure (bottom left, beside Tiles: the players' maps fill the top from side to side); Zombie Force 2 on a phone on its side (top left of the column beside the board); two people facing each other in Dig Dig BOOM! (between them).
 - A table drawn at one size and scaled to the screen (`stage`; Thrift Shop) gives a fixed size, and a seat drawn smaller (Dig Dig BOOM!) divides by its scale.
+- **Another button with only a sign on it in that corner** gets the look `t-corner`, which is the same size.
+- Memorize Pi has none: its grid is its main menu, one button away. A main menu has none either, but ‹ Library in that corner.
 
 ## What the menu holds
 

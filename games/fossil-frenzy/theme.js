@@ -1,6 +1,7 @@
 /* Torn Treasure: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const TornTreasureTheme = String.raw`
+.t-root { --menu-fill: #3e2c1e; --menu-ink: #f6e7b8; --menu-line: #8f7a52; }
 .t-root { color: var(--text); background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Segoe UI, Roboto, sans-serif; }
 .is-table > .t-screen { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); } .view { position: absolute; inset: 0; } .defs { position: absolute; }
 .h1, .h2, .n, .lv-name { font-weight: 700; }
@@ -37,7 +38,8 @@ const TornTreasureTheme = String.raw`
 @keyframes ready { 0%, 100% { box-shadow: 0 0 0 3px var(--good), 0 0 8px rgba(62,207,142,.25); } 50% { box-shadow: 0 0 0 3px var(--good), 0 0 20px rgba(62,207,142,.7); } }
 @keyframes spot { 0%, 100% { box-shadow: 0 0 0 3px var(--accent), 0 0 6px rgba(245,165,36,.3); } 50% { box-shadow: 0 0 0 3px var(--accent), 0 0 20px rgba(245,165,36,.85); } }
 .bankcap { position: absolute; right: 10px; top: 9px; font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--good); line-height: 1.1; pointer-events: none; }
-.q { --menu: 68px/* (☰ is bigger than elsewhere, like Tiles beside it) */; position: absolute; left: 6px; bottom: 6px; z-index: 3; width: 68px; height: 68px; border-radius: 18px; border: 2px solid var(--line); font-weight: 700; font-size: 38px; line-height: 1; opacity: .95; }
+/* (☰ is at the bottom left here, beside Tiles: the players' maps fill the top from side to side, and the board the rest) */
+.q, .main > .t-menu-btn { position: absolute; left: 6px; bottom: 6px; z-index: 3; } .q { width: var(--menu); height: var(--menu); border-radius: calc(var(--menu) * .26); border: 2px solid var(--line); font-weight: 700; font-size: 38px; line-height: 1; opacity: .95; }
 .legend { display: flex; gap: 14px; align-items: center; justify-content: center; font-size: 12px; color: var(--dim); padding: 0 6px; height: 56px; overflow: hidden; }
 .legend .hint { margin: 0 auto; font-size: 15px; line-height: 1.25; text-align: center; }
 .main { min-height: 0; display: flex; position: relative; }
@@ -48,7 +50,7 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .turncard .tc-who { font-size: clamp(34px, 8vw, 60px); font-weight: 800; color: var(--c); line-height: 1.05; }
 .turncard .tc-last { font-size: 19px; color: var(--accent); max-width: 30em; }
 .turncard .tc-tap { margin-top: 14px; padding: 22px 54px; min-height: 76px; border-radius: 18px; background: var(--c); color: #14100c; font-weight: 800; font-size: 28px; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
-@media (min-width: 700px) { .game { --set: 78px; gap: 10px; padding: 12px 16px 14px; } .chip .nm { font-size: 22px; } .legend { height: 62px; } .legend .hint, .legend .event { font-size: 20px; } .q { --menu: 80px; width: 80px; height: 80px; font-size: 44px; border-radius: 20px; } .end { padding: 24px 46px; min-height: 80px; font-size: 28px; } .turncard .tc-tap { padding: 26px 70px; min-height: 90px; font-size: 32px; } }
+@media (min-width: 700px) { .game { --set: 78px; gap: 10px; padding: 12px 16px 14px; } .chip .nm { font-size: 22px; } .legend { height: 62px; } .legend .hint, .legend .event { font-size: 20px; } .end { padding: 24px 46px; min-height: 80px; font-size: 28px; } .turncard .tc-tap { padding: 26px 70px; min-height: 90px; font-size: 32px; } }
 .t-film .flyer { filter: drop-shadow(0 7px 5px rgba(0,0,0,.45)); }
 .t-film .flyer svg { position: absolute; inset: 0; }
 .t-film .flysq { display: block; filter: drop-shadow(0 8px 6px rgba(0,0,0,.5)); opacity: 0; }
@@ -302,10 +304,10 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .hero-menu .sub { font-family: var(--serif); font-style: italic; color: #e9d9b4; }
 .page.home .ghost { background: rgba(236,217,168,.10); }
 .resultsbtn { font-family: var(--serif); background: linear-gradient(180deg, #ffd978, #e8a02c 60%, #d1851f); border: 2px solid #ffe3a0; }
-@media (orientation: portrait) { .game { padding-bottom: 2px; } .q, .end, .whatbtn:not(.top) { bottom: calc(2px - min(env(safe-area-inset-bottom), 22px)); } }
+@media (orientation: portrait) { .game { padding-bottom: 2px; } .q, .main > .t-menu-btn, .end, .whatbtn:not(.top) { bottom: calc(2px - min(env(safe-area-inset-bottom), 22px)); } }
 .chip > .pic { position: absolute; right: 8px; top: 34px; --face: clamp(40px, 7vw, 56px); } .t-portrait > .face { display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 32%, color-mix(in srgb, var(--c) 45%, #fff8de), var(--c)); box-shadow: inset 0 0 0 2px rgba(59,36,16,.45); font-size: calc(var(--face) * .6); line-height: 1; } .who { border-radius: 20px; }          /* (the opponent: beside their score; a touch opens the card about them) */
 @media (max-width: 480px), (max-height: 700px) { .legend { height: 52px; } .legend .hint { font-size: 14px; } .page:not(.home) { padding: 12px 16px; } .h1 { font-size: 30px; margin-bottom: 2px; } .h2 { margin: 12px 0 6px; font-size: 12px; } .sub { margin-bottom: 8px; font-size: 14px; } .back { min-height: 44px; margin: 0 0 8px; } .big { margin-top: 12px; padding: 14px; font-size: 18px; } .big.alt { margin-top: 8px; } .ghost { margin-top: 8px; padding: 10px 14px; } .seatrow { margin: 5px 0; } .seatrow input { padding: 8px 12px; } .seg > .t-button { padding: 8px 14px; } .seg.sizes > .t-button { padding: 8px 2px; font-size: 14px; } .dim { font-size: 12px; } .pass-note { display: none; } .help .hline { font-size: 14px; margin: 5px 0; } .how { grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 4px; } .hcard { padding: 6px 10px 8px; gap: 2px; } .hcard svg { max-height: 54px; } .hcard .n { font-size: 15px; } .hcard .line { font-size: 12.5px; line-height: 1.3; } .fine summary { padding: 6px 0; } .fine[open] { max-height: 26vh; overflow-y: auto; -webkit-overflow-scrolling: touch; } .fossils .frow { padding: 5px 0; gap: 10px; } .fossils .frow .mini { min-width: 38px; height: 38px; font-size: 20px; } .frow .n { font-size: 20px; } .frow .what { font-size: 13px; } .results { grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0; } .place { padding: 8px 10px; gap: 3px; } .place .pn { font-size: 16px; } .place .total { font-family: var(--serif); font-size: 48px; letter-spacing: -1px; } .place .tiles { min-height: 24px; } .rowlab { font-size: 11px; } .mini { min-width: 24px; height: 24px; font-size: 13px; } .over-sheet .h1 { font-size: 28px; margin-bottom: 6px; } .unlock { margin: 0 0 8px; font-size: 16px; } .lvl { min-height: 80px; padding: 8px 14px 8px 10px; gap: 12px; } .lvl .mini-board { width: 62px; height: 62px; } .levels { gap: 8px; } .camp-head { margin-bottom: 8px; } }
-.q.tiles-btn { left: 96px; font-size: 19px; letter-spacing: .02em; }
+.q.tiles-btn { left: calc(var(--menu) + 18px); font-size: 19px; letter-spacing: .02em; }
 .lv-rank { font-size: 14px; opacity: .75; }
 .lvl .lv-tops { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; margin-top: 2px; }
 .lv-top b { font-size: 14px; }
@@ -340,11 +342,11 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
   .chip .sets { flex-wrap: wrap; align-content: flex-start; height: auto; gap: 8px; } .chip .sets > * + * { margin-left: 0; }
   .bankcap { position: static; margin-top: 10px; font-size: 14px; } .chip .say { top: auto; bottom: 10px; } .chip > .pic { top: auto; right: auto; bottom: 46px; left: 50%; transform: translateX(-50%); --face: clamp(44px, 12vh, 110px); }
   .legend { grid-area: 1 / 2; height: 54px; } .main { grid-area: 2 / 2; }
-  .q, .end { --menu: var(--foot); bottom: 0; width: var(--foot); height: var(--foot); min-height: 0; padding: 0; } .q { left: calc(-12px - var(--side)); } .q.tiles-btn { left: calc(-4px - var(--side) + var(--foot)); }
+  .q, .main > .t-menu-btn, .end { bottom: 0; } .end { height: var(--foot); min-height: 0; padding: 0; } .main > .t-menu-btn { left: calc(-12px - var(--side)); } .q.tiles-btn { left: calc(-4px - var(--side) + var(--menu)); }
   .end { right: calc(-12px - var(--side)); width: var(--side); }
 }
 @media (min-aspect-ratio: 5/4) and (max-height: 520px) {
-  .game { --foot: 56px; padding-top: 6px; padding-bottom: 6px; } .q { font-size: 32px; } .q.tiles-btn { font-size: 17px; } .end { font-size: 22px; } .legend { height: 38px; } .legend .hint, .legend .event { font-size: 15px; }
+  .game { --foot: 56px; padding-top: 6px; padding-bottom: 6px; } .q.tiles-btn { font-size: 17px; } .end { font-size: 22px; } .legend { height: 38px; } .legend .hint, .legend .event { font-size: 15px; }
   .chip .pts { font-size: 46px; } .chips { --set: 50px; } .chips.n3, .chips.n4 { --set: 42px; } .chips.n3 .sets, .chips.n4 .sets { flex-wrap: nowrap; gap: 0; } .chips.n3 .sets > * + *, .chips.n4 .sets > * + * { margin-left: min(6px, calc((100% - var(--n) * var(--set)) / (var(--n) - 1))); } .chips.n3 .bankcap, .chips.n4 .bankcap { position: absolute; top: 9px; margin: 0; font-size: 12px; }
 }
 `;

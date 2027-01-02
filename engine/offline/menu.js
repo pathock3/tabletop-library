@@ -7,9 +7,8 @@
   var nav = navigator, $ = function (s) { return back && back.querySelector(s); };
   var font = '-apple-system,system-ui,sans-serif';
   var css = document.createElement('style');
-  css.textContent = '.tlm-bar{display:flex;justify-content:flex-end;max-width:1152px;margin:0 auto}'
+  css.textContent = '.tlm-bar{display:flex;justify-content:flex-end;align-items:center;max-width:1152px;margin:0 auto}'
     + '.tlm-btn{position:relative;z-index:6;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 20px;border:1.5px solid #6b4029;border-radius:16px;background:#2a130b;color:#f3e4cb;box-shadow:0 3px 7px rgba(0,0,0,.28);font:700 18px ' + font + ';text-decoration:none;cursor:pointer;touch-action:manipulation}'
-    + '.tlm-btn b{font-size:24px;line-height:1}'
     // a panel over the shelf: the menu, and the profiles
     + '.tlm-back{position:fixed;inset:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;padding:max(22px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(8,5,3,.6)}'
     + '@media (min-width:600px){.tlm-back{justify-content:flex-end}}'
@@ -24,10 +23,11 @@
     + '.tlm-do{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.tlm-b{flex:1 1 100%;min-height:54px;padding:8px 16px;border:0;border-radius:14px;background:#503826;color:#f1e6d2;font:700 18px/1.2 ' + font + ';cursor:pointer;touch-action:manipulation}.tlm-b.go{background:#f5a524;color:#1b130e}.tlm-b.small{flex:none}.tlm-b.quiet{flex-basis:100%;background:none;color:#f5a524}'
     + '@media (prefers-reduced-motion:reduce){.tlm-sw,.tlm-sw::after{transition:none}}'
     + '.tlm-btn:focus-visible,.tlm a:focus-visible,.tlm-menu :focus-visible{outline:3px solid #f5a524;outline-offset:2px}';
+  css.textContent += TL.menuButton.size + TL.menuButton.css('.tlm-open') + '.tlm-open{position:relative;z-index:6;margin-right:auto;--menu-fill:#2a130b;--menu-ink:#f3e4cb;--menu-line:#8a5a3c}.tlm-open:focus-visible{outline:3px solid #f5a524;outline-offset:2px}';          // (the same button as in every game: menubutton.js)
   document.head.appendChild(css);
   var bar = document.createElement('div'); bar.className = 'tlm-bar';
 
-  bar.innerHTML = '<button type="button" class="tlm-btn tlm-open" aria-haspopup="dialog"><b aria-hidden="true">\u2630</b>Menu</button>';
+  bar.innerHTML = '<button type="button" class="tlm-open" aria-haspopup="dialog" aria-label="Menu">' + TL.menuButton.inside + '</button>';
   document.body.insertBefore(bar, document.body.firstChild);
   var btn = bar.firstChild, back = null;
 
@@ -70,7 +70,7 @@
   // ---- the menu ----
   function open() {
     if (back) return;
-    back = document.createElement('div'); back.className = 'tlm-back';
+    back = document.createElement('div'); back.className = 'tlm-back at-left';
     back.innerHTML = '<div class="tlm tlm-menu" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tlm-h"><div class="tlm-top"><h2 id="tlm-h">Menu</h2></div>'
       + '<section class="tlm-card" id="goals" aria-label="Achievements"></section>'
       + '<section class="tlm-card" id="rivals" aria-label="Rivals"></section>'

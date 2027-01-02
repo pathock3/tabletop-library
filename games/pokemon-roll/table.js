@@ -209,7 +209,7 @@ const PokemonRollTable = (() => {
   const partner = g => g.coll.find(c => c.starter) || g.coll[0], mine = g => { const p = partner(g); return [p].concat(teamOf(g).filter(c => c !== p)); };          // (your starter lies first, so the card that flies out of the pile is always one you see land)
   const myPile = (t, g) => { const out = t.lent('coll'); return btn('', 'mypile' + out.look, { style: out.style, kids: [box('layer m3'), box('layer m2'), box('mtop t-ptop', card(partner(g), { cw: 46, held: false, key: 'mypile-top' })), box('pcount', String(g.coll.length))], key: 'mypile', label: 'Your cards', open: 'coll' }); };
   // the corner of the map and of the screens where you choose a card: your cards, and the menu
-  const corner = (t, g) => [box('topl'), box('topr', [myPile(t, g), t.menuButton('ib mbtn', { open: 'menu', key: 'menu' })])];
+  const corner = (t, g) => [box('topl', t.menuButton({ key: 'menu' })), box('topr', myPile(t, g))];
   // a legendary in the wild is on the map: its picture in a round pin, whose point is on the deck it hides in. You always know where it is. A touch shows them all, each with its place (the sheet `legends`; Patrick, January 1, 2027)
   const shinyOf = (g, id) => ((g.sh || {})[id] && (keep('dexshiny') || {})[id] ? 1 : 0), legPin = (g, id) => box('legpin', [box('legping'), box('legface', pic(mon(id, shinyOf(g, id)), 'pix'))], { open: 'legends', label: C[id].name + ': a legendary in the wild', key: 'legpin' + id });
   // do you know where a card lives? And why you do or don't: what every "location unknown" says when you touch it
@@ -480,7 +480,7 @@ const PokemonRollTable = (() => {
   // how many against how many: as many as there will be columns (against wild Pokémon you may stop sooner)
   const sizeOf = b => { const n = b.grow || b.cols.length, a = b.mode === 'wild' ? n : Math.min(n, b.need[0] || n), z = b.mode === 'wild' ? n : Math.min(n, b.need[1] || n); return (b.mode === 'wild' && b.grow > 1 ? 'Up to ' : '') + a + ' vs ' + z; };
   const rollAll = t => { if (!t.v.returning && !t.v.slide) { t.v.thrown = null; act(t, { t: 'rollseen' }); } };
-  const leaveButton = S => btn('🏃', 'ib', { key: 'leave', label: 'Leave', confirm: 'Flee?', within: 3000, run: t => act(t, S.next ? { t: 'next' } : { t: 'forfeit' }) }), menuButton = t => t.menuButton('ib', { key: 'menu', open: 'menu' });
+  const leaveButton = S => btn('🏃', 'ib', { key: 'leave', label: 'Leave', confirm: 'Flee?', within: 3000, run: t => act(t, S.next ? { t: 'next' } : { t: 'forfeit' }) }), menuButton = t => t.menuButton({ key: 'menu' });
   const stepIn = (from, key) => ({ keys: [{ transform: `translateX(${from * 135}%)` }, { transform: 'none' }], ms: 520, ease: 'steps(7, end)' });          // (trainers step in as they did in the old games)
   const face = n => (D.trainerArt[n.art || n.id] ? who(n.art || n.id) : null);
   function fight(t, g) {

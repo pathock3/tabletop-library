@@ -108,7 +108,7 @@ const ThisMeansWarTable = (() => {
     const did = (s.did || []).filter(d => d.p !== me && d.turn >= s.turns - 1 && v.step !== 'over').slice(-3);
     const phase = v.step === 'battle' ? 2 : 1, fallen = p => t.button(`Fallen ${v.fallen[p].length}`, { look: 'fallenbtn', style: { borderColor: col(p) }, open: 'fallen', arg: p });
     return t.screen([
-      t.bar([foe(t, x), t.menuButton('chip')], 'topbar'),
+      t.bar([t.menuButton(), foe(t, x)], 'topbar'),
       t.box([
         v.step === 'play' || v.step === 'flag' ? t.row(Array.from({ length: Math.min(v.oppHand, 9) }, (_, i) => t.box(null, { look: 'obk', key: i ? undefined : 'their-hand' })), { look: 'oppstrip', style: { '--fc': col(v.opp) }, label: `${nm(v.opp)}'s hand` }) : null,
         t.box(board(t, x, { unit: unit && unit.id, reach: ask ? ask.hexes : flee || (going ? E.reachable(v, unit) : []), tunnels: going && !ask ? E.tunnelTo(v, unit).concat(E.flyTo(v, unit)) : [], deploying: (turn && picked.length) || (v.step === 'flag' && mine), canMove, clash }), 'boardwrap'),
@@ -302,7 +302,7 @@ const ThisMeansWarTable = (() => {
   // online: the link is out, and each side now chooses its faction on its own device
   function choosing(t) {
     const me = t.own >= 0 ? t.own : 0, plays = t.viewer >= 0, mine = t.view.picking[me], f = typeof mine === 'string' && E.FAC[mine], word = !plays ? 'They are choosing their factions' : mine ? (f ? f.name : 'Your faction is chosen') : 'Choose your faction';
-    return t.screen([t.bar(t.menuButton('chip'), 'topbar'), t.title(word, { look: 'picktitle', style: { color: col(me) } }),
+    return t.screen([t.bar(t.menuButton(), 'topbar'), t.title(word, { look: 'picktitle', style: { color: col(me) } }),
       mine || !plays ? t.text(plays ? `Waiting for ${nm(1 - me)} to choose…` : 'The war begins when both have chosen.', 'tag') : t.scroll([t.text('The other side sees it when you have both chosen.', 'tag'), t.grid(E.offered.map(f => fside(t, f, { move: { move: 'faction', args: { id: f.id } }, seat: me })), 'fgrid')], 'pickscroll')], 'pick');
   }
   function pick(t) {

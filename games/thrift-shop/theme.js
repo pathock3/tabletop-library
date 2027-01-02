@@ -1,6 +1,7 @@
 /* Thrift Shop: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const ThriftShopTheme = String.raw`
+.t-root { --menu-fill: #0f3335; --menu-ink: #f6ecd8; --menu-line: #a9741a; }
 .t-root { color: var(--text); font-family: var(--sans); background: radial-gradient(ellipse 100% 60% at 50% 0%, #2d8a85 0%, #17595a 45%, #0f2a2b 80%); }
 /* headings and the like, as a page has them by itself */
 .h1, .h2, .h3, .h4, .crown, .nm, .n, .secs, .v { font-weight: 700; } .h1, .h2, .h3, .crown, .t-page h3 { font-family: var(--serif); } .small { font-size: 13.33px; } .h2 { font-size: 24px; } .h3 { font-size: 18.72px; }
@@ -26,7 +27,7 @@ const ThriftShopTheme = String.raw`
 .t-stage > .topbar, .t-stage > .handwrap { flex: none; }
 .rotate { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 30; background: var(--gold); color: var(--ink); border-radius: 14px; padding: 8px 12px; font-weight: 800; font-size: 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .topbar { height: 106px; display: flex; align-items: stretch; }
-.corner { --menu: 76px; width: var(--menu); flex: none; gap: 6px; justify-content: center; } .menubtn { border-radius: 27%; background: #0008; border: 2px solid var(--gold-d); } .t-button.menubtn::after { inset: -14px -10px; }          /* (the table is drawn at one size and scaled to the screen, so the size of ☰ is a fixed one) */
+.corner { --menu: 76px; width: var(--menu); flex: none; gap: 6px; justify-content: center; } .t-root .corner > .t-menu-btn::after { inset: -14px -10px; }          /* (the table is drawn at one size and scaled to the screen, so the size of ☰ is a fixed one) */
 .invitecard { flex: 1; border-radius: 14px; background: linear-gradient(170deg, #fff8e4, #ecdcae); color: var(--ink); border: 3px solid var(--gold-d); display: flex; flex-direction: column; justify-content: center; }
 .invitecard .h2 { align-items: baseline; gap: 10px; }
 .invitecard .h2 .small { font-family: var(--sans); font-weight: 800; text-transform: uppercase; color: #7a5410; }
@@ -290,7 +291,7 @@ const ThriftShopTheme = String.raw`
 /* the parts of the table that the old page wrote by hand */
 .middle { position: relative; flex: 1; min-height: 0; display: flex; }
 .tile .ic { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.keep .menubtn { flex: none; width: 64px; height: 52px; } .keep .s-imps { flex-flow: row; justify-content: center; }
+.keep { --menu: 64px/* (☰ in a row of this height) */; } .keep .s-imps { flex-flow: row; justify-content: center; }
 .keep .hc { font-size: 17px; padding: .4em; grid-template-columns: minmax(0, 1fr); grid-template-rows: 3.9em minmax(0, 1fr) auto; grid-template-areas: "hd" "art" "imps"; gap: .4em; }
 .keep .hc .s-hd { flex-direction: column; align-items: center; } .keep .hc .im { font-size: 1.2em; }
 .keep .hc.acc { grid-template-columns: minmax(0, 1fr); grid-template-rows: 3.9em minmax(0, 1fr) auto; grid-template-areas: "hd" "art" "ab"; } .keep .hc.acc .s-art { height: auto; align-self: stretch; } .keep .hc.acc .s-ab { font-size: 15px; min-height: 8em; } .keep .hc.long .s-ab { font-size: 12.5px; }

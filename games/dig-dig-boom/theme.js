@@ -1,6 +1,7 @@
 /* Dig Dig BOOM!: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const DigDigBoomTheme = String.raw`
+.t-root { --menu-fill: #33261c; --menu-ink: #f4ead8; --menu-line: #8a6d4e; }
 .t-root { color: var(--text); background: radial-gradient(130% 75% at 50% -10%, #74401e 0%, #3a2211 36%, #1b120c 80%); font-family: var(--font); }
 .camera { position: absolute; inset: 0; } .play { position: absolute; left: 0; top: 0; transform-origin: 0 0; } .t-art { display: contents; }
 .b { font-weight: bolder; } .h1, .h2, .h3, .h4 { font-weight: 700; } .para { margin: 1em 0; } .sm { font-size: smaller; } .in, .b, .sm, .nw { display: inline; unicode-bidi: normal; }
@@ -48,7 +49,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .pbar { display: flex; align-items: center; padding: 6px 10px; flex: none; }
 .pbar .chip { padding: 6px 12px; font-size: 14px; }
 .pbar { --menu: min(76px, calc(clamp(56px, 8.8vmin, 76px) / var(--k, 1))); }          /* (a seat is drawn smaller on a small screen; ☰ as little as it allows beside the Leaderboard) */
-.pbar .pausebtn { font-weight: 900; border-radius: 30%; }
 .pbar .back { min-height: 44px; padding: 6px 12px 6px 8px; font-size: 14px; }
 .pmain { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .ptable { min-height: 0; display: flex; flex-direction: column; position: relative; }
@@ -229,7 +229,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .enddone .foot .btn { min-height: 72px; font-size: 24px; min-width: 190px; padding: 14px 26px; }
 .enddone .foot { gap: 14px; }
 .gmenu-back { position: absolute; inset: 0; z-index: 18; background: rgba(0,0,0,.45); }
-.gmenu { position: absolute; z-index: 19; right: max(10px, env(safe-area-inset-right)); width: 240px; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 16px; background: linear-gradient(180deg, #3d2c1f, #2a1e15); border: 2px solid #6a4e34; box-shadow: 0 14px 30px rgba(0,0,0,.55); }
+.gmenu { position: absolute; z-index: 19; left: max(10px, env(safe-area-inset-left)); width: 240px; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 16px; background: linear-gradient(180deg, #3d2c1f, #2a1e15); border: 2px solid #6a4e34; box-shadow: 0 14px 30px rgba(0,0,0,.55); }
 .gmenu .t-button { min-height: 50px; border-radius: 12px; background: rgba(255,255,255,.07); font-weight: 800; font-size: 17px; text-align: left; padding: 0 14px; }
 .gmenu .t-button:disabled { opacity: .35; }
 .gmenu .t-button:active { background: rgba(255,255,255,.16); }
@@ -333,7 +333,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .play.scaled { --top: calc(max(env(safe-area-inset-top, 0px) / var(--k, 1), 4px) + 6px); }
 .play { padding-top: 0; }
 .home { padding-top: var(--top); }
-.gmenu { top: calc(var(--top) + 64px); }
+.gmenu { top: calc(var(--top) + var(--menu) + 10px); }
 .panel { padding-top: var(--top); }
 .panel.setup { padding-top: var(--top); }
 .logo { line-height: 1.02; }
@@ -399,7 +399,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .slot.stacked::after { transform: translate(10px, 12px); background: #cbbf9f; z-index: -2; }
 .slot.stacked { isolation: isolate; border-style: solid; border-color: transparent; background: transparent; }
 .tableau { align-items: center; }
-.pbar.slim { position: absolute; z-index: 12; top: calc(var(--top) + 10px); right: max(10px, env(safe-area-inset-right)); padding: 0; }
+.pbar.slim { position: absolute; z-index: 12; top: calc(var(--top) + 10px); left: max(10px, env(safe-area-inset-left)); padding: 0; }
 .pbar .pgrow { flex: 1; }
 .tcard.arrive { animation: arrive .5s cubic-bezier(.2,.8,.3,1) backwards; }
 @keyframes arrive { 0% { transform: translateY(170px) scale(.5); opacity: 0; } 100% { transform: none; opacity: 1; } }
@@ -848,7 +848,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .duelmenu { position: absolute; z-index: 91; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 300px; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: linear-gradient(180deg, #3d2c1f, #2a1e15); border: 2px solid #6a4e34; box-shadow: 0 14px 30px rgba(0,0,0,.55); }
 .duelmenu .t-button { min-height: 60px; border-radius: 14px; background: rgba(255,255,255,.08); font-weight: 800; font-size: 20px; color: #fff3d6; }
 .duelmenu .t-button.armed { background: #e0481c; }
-.duel .play .pbar.slim { top: auto; bottom: 14px; right: 14px; }
+.duel .play .pbar.slim { top: auto; bottom: 14px; left: 14px; }
 .duel .duelband.slim .pbar, .duel .duelband.full .pbar { padding: 6px 10px; }
 .duel .duelband .pbar.mid { justify-content: center; }
 .duel .duelname { position: absolute; left: 12px; top: 6px; z-index: 6; display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; color: #fff3d6; opacity: .72; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
@@ -902,8 +902,8 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .drill .mset .mb { width: 38px; height: 38px; font-size: 22px; }
 .drill .mset .lad { gap: 5px; }
 .drill .mset .lad > .t-box { min-width: 44px; height: 40px; font-size: 24px; border-radius: 9px; }
-.pbar:not(.slim) .pausebtn { position: relative; top: -4px; }
-.duel .play .pbar .pausebtn { top: 0; }
+.pbar:not(.slim) .t-menu-btn { position: relative; top: -4px; }
+.duel .play .pbar .t-menu-btn { top: 0; }
 .panel.setup { padding-bottom: 0; }
 .panel.setup .foot { padding: 12px 0; margin-bottom: calc(-1 * env(safe-area-inset-bottom, 0px) / var(--k, 1)); }
 .lbhelpbtn { bottom: calc(12px - env(safe-area-inset-bottom, 0px) / var(--k, 1)); }
@@ -978,7 +978,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .t-art > svg { display: inline; }
 .steps b { font-weight: 800; min-width: 34px; text-align: center; } .kitsize { margin-left: auto; } .testing { margin-top: 12px; } .testing .t-art > svg { width: 26px; height: 26px; vertical-align: middle; } .seed { width: 130px; min-height: 40px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--text); padding: 0 10px; font-size: 16px; font-family: inherit; }
 .hot { color: var(--accent); }
-.duel .pbar .pausebtn { top: 0; }
+.duel .pbar .t-menu-btn { top: 0; }
 .gemsbig .ic { width: 54px; height: 54px; vertical-align: -12px; }
 .gemsmid .ic { width: 30px; height: 30px; vertical-align: -6px; }
 .duel .duelroll .d10 { width: 100%; height: 100%; }

@@ -238,7 +238,7 @@ test('sync panel: opening a sync link asks, then confirms what came over; a link
   const ipad = device(net); ipad.ls.setItem('tl2-one-more-game', 'round 5'); ipad.ls.setItem('tl2-stackjack-game', 'x'); await ipad.S.start();
   const link = ipad.S.status().link, code = ipad.S.status().code;
   const src = f => '<script>' + fs.readFileSync(path.join(ROOT, 'engine', f), 'utf8').replace("'__ROOT__'", '"./"').replace('apply = __APPLY__', 'apply = true').replace('first = __FIRST__', 'first = false') + '</script>';
-  const html = '<!doctype html><body><script>const LIBRARY = { games: [{ id: "one-more", title: "One More…" }, { id: "stackjack", title: "Stackjack" }] };</script>' + ['profiles.js', 'sync/client.js', 'offline/menu.js', 'offline/sync-panel.js'].map(src).join('') + '</body>';
+  const html = '<!doctype html><body><script>const LIBRARY = { games: [{ id: "one-more", title: "One More…" }, { id: "stackjack", title: "Stackjack" }] };</script>' + ['profiles.js', 'sync/client.js', 'menubutton.js', 'offline/menu.js', 'offline/sync-panel.js'].map(src).join('') + '</body>';
   const open = async (hash, saves) => {
     const dom = new JSDOM(html, { url: ORIGIN + '/' + (hash || '#menu'), runScripts: 'dangerously', beforeParse(win) { win.fetch = (u, i) => net(u, i); win.Element.prototype.scrollIntoView = () => {}; for (const [k, v] of Object.entries(saves || {})) win.localStorage.setItem(k, v); } });
     const d = dom.window.document, tick = () => new Promise(r => setTimeout(r, 30));

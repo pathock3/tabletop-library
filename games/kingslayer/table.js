@@ -229,7 +229,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     const s = t.view.g, v = E.viewFor(s, t.me), me = v.houses[t.me], order = v.houses.map((_, i) => i).filter(i => i !== t.me).concat(t.me);
     const sub = { negotiate: `Argue · beat ${s.beat} of ${s.maxBeat}`, vote: 'Fly a banner', after: 'The banners are up' }[s.phase] || 'Round counted', small = (label, value, look) => t.box([t.text(label, 'small'), t.text(value, 'big')], look);
     return [t.screen([
-      t.bar([t.menuButton('menubtn'), t.box([t.text(`Round ${s.round} · ${s.dur.kind === 'sovereign' ? 'Sovereign vote' : 'Assassins'}`, 'big'), t.token(sub, 'sub')], 'status'), t.score(`🪙 ${me.coins}`, undefined, { look: 'vault', label: 'Your vault' })]),
+      t.bar([t.menuButton(), t.box([t.text(`Round ${s.round} · ${s.dur.kind === 'sovereign' ? 'Sovereign vote' : 'Assassins'}`, 'big'), t.token(sub, 'sub')], 'status'), t.score(`🪙 ${me.coins}`, undefined, { look: 'vault', label: 'Your vault' })]),
       t.row([small('Royal Treasury', `🪙 ${s.treasury}`), small('Next payout', String(E.payoutAmount(s, s.tracker))), small('Duration card', `${kindName(s.dur.kind)} · ${s.dur.secs}s`, 'dur ' + s.dur.kind)], 'throne'),
       t.grid(order.map(i => house(t, s, v, i)), { look: 'houses', style: { '--cols': t.W < 560 ? 2 : 3 } }),
       inbox(t, s, v),

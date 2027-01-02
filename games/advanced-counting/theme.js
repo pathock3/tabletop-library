@@ -1,6 +1,7 @@
 /* Advanced Counting: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const AdvancedCountingTheme = String.raw`
+.t-root { --menu-fill: #0c3a28; --menu-ink: #fff4d6; --menu-line: #b79b57; }
 .t-root {
   --felt: #0f5a3a; --felt-d: #08301f; --felt-dd: #041a11; --felt-l: #1c7a52;
   --cream: #f7efd8; --cream-d: #e3d6b0; --ink: #1d1a2e; --red: #c43a40;
@@ -65,13 +66,12 @@ const AdvancedCountingTheme = String.raw`
 .t-screen.play { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; animation: fadein .3s ease-out;
   padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
 .top { height: 46px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; position: relative; }
-.mbtn { justify-self: start; border-radius: 50%; font-weight: 600; color: var(--cream); background: rgba(4,36,24,.55); border: 1.5px solid rgba(232,196,106,.35); opacity: .92; }
-.mbtn:active { filter: brightness(1.3); }
+.t-menu-btn { justify-self: start; }
 .lvl { display: flex; align-items: center; gap: 8px; font-family: var(--serif); color: var(--gold); opacity: .9; }
 .id { font-weight: 700; display: grid; place-items: center; height: 34px; padding: 0 13px; border-radius: 17px; border: 1.5px solid rgba(232,196,106,.7); font-size: 20px; white-space: nowrap; background: rgba(0,0,0,.18); }
 .mode { font-size: 15px; font-style: italic; color: var(--dim); }
 .t-shade.drop { display: block; background: none; }
-.gmenu { display: block; position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 50px); left: max(10px, env(safe-area-inset-left)); min-width: 190px; background: linear-gradient(180deg, #0d3d28, #082a1b); border: 1.5px solid rgba(232,196,106,.55); border-radius: 14px; padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.6); animation: dropdown .16s ease-out; }
+.gmenu { display: block; position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + var(--menu) + 6px); left: max(10px, env(safe-area-inset-left)); min-width: 190px; background: linear-gradient(180deg, #0d3d28, #082a1b); border: 1.5px solid rgba(232,196,106,.55); border-radius: 14px; padding: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.6); animation: dropdown .16s ease-out; }
 @keyframes dropdown { 0% { opacity: 0; transform: translateY(-8px); } 100% { opacity: 1; transform: none; } }
 .gmenu .t-button { display: block; width: 100%; min-height: 48px; padding: 0 14px; border-radius: 10px; font-size: 18px; font-weight: 600; text-align: left; color: var(--cream); }
 .gmenu .t-button:active { background: rgba(255,255,255,.12); }
@@ -159,7 +159,7 @@ const AdvancedCountingTheme = String.raw`
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 .back-btn { width: 56px; min-width: 56px; height: 56px; border-radius: 28px; }
 @media (min-width: 600px) { .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(660px, 92%); max-width: none; } .buttons .btn { width: auto; max-width: none; min-height: 84px; margin: 0; font-size: 23px; } }
-.gmenu { min-width: 290px; } .t-sheet.gmenu { max-height: calc(100% - max(8px, env(safe-area-inset-top)) - 60px); }
+.gmenu { min-width: 290px; } .t-sheet.gmenu { max-height: calc(100% - max(8px, env(safe-area-inset-top)) - var(--menu) - 14px); }
 @media (max-height: 520px) { .gmenu { min-width: 440px; } }          /* (a phone on its side: two columns, or the last row falls off the bottom) */
  .gmenu .t-menu { gap: 4px; } .gmenu .t-menu > .t-button { min-height: 58px; font-size: 19px; justify-content: flex-start; text-align: left; }
 `;

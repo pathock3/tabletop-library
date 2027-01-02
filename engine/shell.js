@@ -41,9 +41,10 @@
   const CSS = `
 .sh { position: absolute; inset: 0; pointer-events: none; z-index: 100; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #f6f1e6; }
 .sh > * { pointer-events: auto; }
-:root { --menu: clamp(56px, 8.8vmin, 76px); }          /* how big ☰ is, here and on every game's own table (scene.js): 56 on a phone, 72 on an iPad */
-.sh-menu-btn { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); width: var(--menu); height: var(--menu); border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(18,14,26,.72); color: #fff; font-size: calc(var(--menu) * .46); line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
-.sh-menu-btn[hidden] { display: none; } .sh-menu-btn::after { content: ''; position: absolute; inset: -8px; }
+${TL.menuButton.size}
+${TL.menuButton.css('.sh-menu-btn')}
+.sh-menu-btn { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); }
+.sh-menu-btn[hidden] { display: none; }
 .sh-scrim { position: absolute; inset: 0; background: rgba(5,3,10,.62); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
 .sh-card { width: min(520px, 100%); max-height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: #1f1a2a; border-radius: 22px; padding: 22px; box-shadow: 0 18px 50px rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.1); }
 .sh-card h2 { margin: 0 0 8px; font-size: 24px; } .sh-card h3 { margin: 18px 0 6px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #c6bdd8; }
@@ -97,7 +98,7 @@
 .sh-turned > .sh-card, .sh-turned > .tla-page, .sh-far { rotate: 180deg; } .sh-full { position: absolute; inset: 0; }
 .sh-both { flex-direction: column; gap: 12px; } .sh-both .sh-card { max-height: 46vh; }
 .sh[data-split] .sh-menu-btn { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); }
-.sh[data-split] .sh-menu-btn.sh-menu-far { bottom: auto; right: auto; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); rotate: 180deg; }
+.sh[data-split] .sh-menu-btn.sh-menu-far { bottom: auto; left: auto; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); rotate: 180deg; }
 .sh-levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .sh-level { min-height: 56px; border-radius: 12px; border: 1px solid #4b4163; background: #2a2338; color: #f1ecfa; font: 600 15px -apple-system, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 6px; }
 .sh-level small { font-weight: 500; opacity: .75; font-size: 12px; }
@@ -124,13 +125,13 @@
     TL.settings.on(useSettings); useSettings();
     let open = 0, teach = !!(st && st.get('teach') === '1'), tipShown = null, toastT = null;
     const seen = new Set((st && st.json('tips-seen')) || []);
-    const menuBtn = doc.createElement('button'); menuBtn.className = 'sh-menu-btn'; menuBtn.setAttribute('aria-label', 'Menu'); menuBtn.innerHTML = '☰'; menuBtn.hidden = true; R.appendChild(menuBtn);
+    const menuBtn = doc.createElement('button'); menuBtn.className = 'sh-menu-btn'; menuBtn.setAttribute('aria-label', 'Menu'); menuBtn.innerHTML = TL.menuButton.inside; menuBtn.hidden = true; R.appendChild(menuBtn);
     // a button of the engine's own screens gives a tap, unless what it did made a sound (a game's own parts: scene.js)
     if (TL.sound) doc.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b || b.closest('.t-root')) return; const made = TL.sound.made(); setTimeout(() => { if (TL.sound.made() === made) TL.sound.play('tap'); }, 0); }, true);
     menuBtn.addEventListener('click', () => { if (o.onMenu) o.onMenu(); });
     // face to face: what opens next faces the person across the table (facing(true)), or both people at the end
     let facing = false, split = false;
-    const menuBtn2 = doc.createElement('button'); menuBtn2.className = 'sh-menu-btn sh-menu-far'; menuBtn2.setAttribute('aria-label', 'Menu'); menuBtn2.innerHTML = '☰'; menuBtn2.hidden = true; R.appendChild(menuBtn2);
+    const menuBtn2 = doc.createElement('button'); menuBtn2.className = 'sh-menu-btn sh-menu-far'; menuBtn2.setAttribute('aria-label', 'Menu'); menuBtn2.innerHTML = TL.menuButton.inside; menuBtn2.hidden = true; R.appendChild(menuBtn2);
     menuBtn2.addEventListener('click', () => { facing = true; if (o.onMenu) o.onMenu(); });
     menuBtn.addEventListener('click', () => { facing = false; });
     const layer = (cls, html) => { const d = doc.createElement('div'); d.className = cls + (facing ? ' sh-turned' : ''); d.innerHTML = html; R.appendChild(d); open++; d.addEventListener('touchmove', e => e.stopPropagation(), { passive: true }); return { el: d, close() { if (d.parentNode) { d.remove(); open--; } } }; };

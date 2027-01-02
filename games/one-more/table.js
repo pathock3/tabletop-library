@@ -96,7 +96,7 @@ const OneMoreTable = (() => {
     return t.screen([
       cave(t),
       t.box([
-        t.row([t.menuButton('mbtn', { do: 'menu' }), t.grid(g.order.map((s, k) => seat(t, g, s, k)), `seats n${g.order.length}${d.tight ? ' tight' : ''}`)], 'topbar'),
+        t.row([t.menuButton({ do: 'menu' }), t.grid(g.order.map((s, k) => seat(t, g, s, k)), `seats n${g.order.length}${d.tight ? ' tight' : ''}`)], 'topbar'),
         t.grid([
           t.col([
             t.box(g.boom ? t.box(t.text('BOOM!', 'big'), { look: 'banner', key: 'banner' }) : null, { look: 'zone ztable' + (n ? ' has' : ''), key: 'middle' }),

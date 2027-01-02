@@ -2,6 +2,7 @@
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const PokemonRollTheme = String.raw`
 /* the table: Patrick's wood under everything, and the type */
+.t-root { --menu-fill: #1c1815; --menu-ink: #ffffff; --menu-line: #a39a90; }
 .t-root { color: #fff; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --ink: #14110f; --gold: #ffd23f; background-attachment:fixed;background-color:#8c5d31;background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='380' height='380'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05 0.0035' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22  0 0 0 0 .10  0 0 0 0 .03  0 0 0 1.5 -.32'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23w%29'/%3E%3C/svg%3E");background-size:380px 380px }
 .app { position: absolute; inset: 0; padding: env(safe-area-inset-top) 0 0; display: flex; flex-direction: column; } .t-art { display: contents; }
 /* words inside a line */
@@ -16,7 +17,7 @@ const PokemonRollTheme = String.raw`
 .btn[disabled] { opacity:.4;pointer-events:none; }
 .top { display:flex; align-items:center; gap:10px; padding:4px 10px; min-height:60px; }
 .top { position:relative; }
-.top .t { position:absolute;left:64px;right:64px;pointer-events:none;font-weight:900;font-size:18px;text-align:center;letter-spacing:.04em; }
+.top .t { position:absolute;left:calc(var(--menu) + 12px);right:calc(var(--menu) + 12px);pointer-events:none;font-weight:900;font-size:18px;text-align:center;letter-spacing:.04em; }
 .ib { width:44px;height:44px;border-radius:12px;background:#ffffff20;border:2px solid #ffffff44;font-size:22px;display:grid;place-items:center; }
 .chip { display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;background:#ffffff1c;border:2px solid #ffffff33;font-weight:800;font-size:17px; }
 .chip.on { background:var(--gold);color:#3a2600;border-color:#14110f; }
@@ -189,13 +190,13 @@ const PokemonRollTheme = String.raw`
 .legping { position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 7px #ffd23f,0 0 26px 10px #ffd23f;animation:legping 2.4s ease-out infinite; } @keyframes legping { 0% { transform:scale(.92);opacity:1; } 70%,100% { transform:scale(1.5);opacity:0; } } @media (prefers-reduced-motion:reduce) { .legping { animation:none;opacity:.7; } }
 .sheet .box.legbox { height:auto;max-height:94vh;width:fit-content;max-width:min(96vw,900px);overflow:auto;padding:14px 20px; } .legrow { display:flex;flex-wrap:wrap;gap:14px;justify-content:center;flex:none; } .legone { display:flex;flex-direction:column;align-items:center;gap:6px; }
 .legat { box-sizing:border-box;width:100%;min-height:48px;padding:4px 6px;border:3px solid #14110f;border-radius:12px;color:#fff;font:900 17px/1.1 system-ui;text-shadow:0 1px 2px #000a; } @media (max-height:499px) { .legat { font-size:14px; } }
-.mypile { position:absolute;right:calc(var(--menu) + 24px);top:4px;width:46px;height:87px;z-index:30;background:none;border:0;padding:0;filter:drop-shadow(0 4px 4px #0008); }
+.mypile { position:absolute;right:20px;top:4px;width:46px;height:87px;z-index:30;background:none;border:0;padding:0;filter:drop-shadow(0 4px 4px #0008); }
 .mypile .layer { position:absolute;inset:0;border-radius:6px;background:#16233f;border:2px solid #ffffff55; }
 .mypile .m2 { transform:translate(2px,3px) rotate(3deg); }
 .mypile .m3 { transform:translate(4px,6px) rotate(-3deg); }
 .mypile .mtop { position:absolute;inset:0;pointer-events:none; }
 .mypile .pcount { right:-10px;bottom:-6px; }
-.top .mbtn { position:absolute;right:8px;top:4px;border-radius:26%;z-index:31; } .top { --menu:clamp(60px, 8.8vmin, 76px); }          /* (☰ on a phone: 60, as it was) */
+.top .t-menu-btn { position:absolute;left:8px;top:4px;z-index:31; }
 @media (max-width:560px) { .top .chip { font-size:15px;padding:5px 10px; } }
 .board { display:flex; position:relative; transform-origin:center; }
 .bay { flex:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;border-top:2px solid #ffffff22;background:#0a1229d9;overflow:hidden; }
@@ -326,7 +327,7 @@ const PokemonRollTheme = String.raw`
 .oak.pix > img { width:clamp(90px,18vw,150px);height:auto;aspect-ratio:1; }
 .maptop { display:flex;align-items:center; }
 .maptop .topl { flex:1; }
-.maptop .topr { flex:1;padding-right:calc(var(--menu) + 12px);display:flex;align-items:center;justify-content:flex-end;gap:10px; }
+.maptop .topr { flex:1;padding-right:8px;display:flex;align-items:center;justify-content:flex-end;gap:10px; }
 .maptop .t { flex:none; }
 .sheet .box.howto { max-width:min(820px,96vw); display:flex; flex-direction:column; gap:12px; } .howto > .btn { flex:none; position:sticky; bottom:0; align-self:center; z-index:2; } .howto .t-art { image-rendering:pixelated; } .howto .t-art.faint { opacity:.35; } .howto .vs { font-size:1.7em; }
 @media (max-width:560px) { .howto > .btn { align-self:stretch; } }
@@ -379,7 +380,6 @@ const PokemonRollTheme = String.raw`
 .scr>.center { margin:auto;max-width:100%;box-sizing:border-box; }
 .been { --bb:calc(var(--cw)*.135);position:absolute;left:calc(var(--cw)*.3775 - var(--bb)/2);top:calc(var(--cw)*.4995 - var(--bb)/2);z-index:3; } .been .pbi { display:block;width:var(--bb);height:var(--bb);margin:0;border-width:max(1.5px,calc(var(--cw)*.014)); } .been .pbi::after { width:34%;height:34%;margin:0;transform:translate(-50%,-50%);border-width:max(1px,calc(var(--cw)*.011)); }
 /* (on a phone held upright the title would lie under your cards: there they are in the other corner) */
-@media (max-width:560px) { .maptop.choosing .mypile { right:auto;left:14px; } }
 .gline { display:flex; flex-wrap:nowrap; justify-content:center; align-items:flex-start; padding:8px 0; }
 .gcell { flex:none; justify-content:center; }
 .gcell .card { flex:none; }

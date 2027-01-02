@@ -72,7 +72,7 @@ const AdvancedCountingTable = (() => {
   function screen(t) {
     const r = t.view.r, label = E.primaryLabel(r);
     return t.screen([
-      t.bar([t.menuButton('mbtn'), t.row([t.text(E.nameOf(r.def), 'id'), r.practice ? t.text(T.practice, 'mode') : null], 'lvl'), t.box()], 'top'),
+      t.bar([t.menuButton(), t.row([t.text(E.nameOf(r.def), 'id'), r.practice ? t.text(T.practice, 'mode') : null], 'lvl'), t.box()], 'top'),
       t.box(t.zone('board', { look: 'board', style: { '--cols': r.def.cols } }), { look: 'boardwrap', key: 'board ' + key(r), fit: fits(r.def.rows, r.def.cols, { pad: [2 * D.ui.boardPadding, 2 * D.ui.boardPadding] }) }),
       t.box(t.button(label || T.flip, { look: 'btn gold flip' + (label ? '' : ' none'), tap: 'flip' }), 'dock'),
       r.phase === 'done' ? results(t, r) : null,

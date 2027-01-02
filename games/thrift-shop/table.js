@@ -46,7 +46,7 @@ const ThriftShopTable = (() => {
   function bar(t, mode) {
     const g = t.view.g, round = t.text(`Round ${g.round}/${g.cfg.rounds}`, 'rd'), left = t => Math.max(0, Math.ceil(g.cfg.thriftSecs - t.v.elapsed));
     return t.bar([
-      t.col([t.menuButton('menubtn')], 'corner'),
+      t.col([t.menuButton()], 'corner'),
       E.invitesOf(g).map((v, k) => t.col([t.box([t.text(k ? 'Invite B' : 'Invite A', 'small'), t.text(v.name)], 'h2'), t.text(v.payout, 'pay'), chips(t, v)], 'invitecard')),
       mode === 'thrift' ? t.live(t => t.col([round, t.art('sand', [Math.max(0, 1 - t.v.elapsed / g.cfg.thriftSecs)]), t.text(String(left(t)), 'secs')], left(t) <= 10 ? 'timerbox low' : 'timerbox'))
         : t.col([round, t.text({ build: 'Build your look', swap: 'Key swap', invite: 'Get ready' }[mode] || 'Likes', 'small')], 'timerbox'),
@@ -58,7 +58,7 @@ const ThriftShopTable = (() => {
   function keeping(t) {
     const g = t.view.g, p = mine(t), c = t.picks('keep')[0], done = waiting(t);
     return t.col([
-      t.row([t.menuButton('menubtn'), t.text(`ROUND ${g.round} OF ${g.cfg.rounds} · TWO INVITES, BOTH SCORE`, 'over'), t.grid(g.players.map((q, i) => t.row([t.text(you(t, i)), t.text(String(E.totalLikes(g, i)), 'n')], i === t.me ? 'ln me' : 'ln')), 'board')], 'keeptop'),
+      t.row([t.menuButton(), t.text(`ROUND ${g.round} OF ${g.cfg.rounds} · TWO INVITES, BOTH SCORE`, 'over'), t.grid(g.players.map((q, i) => t.row([t.text(you(t, i)), t.text(String(E.totalLikes(g, i)), 'n')], i === t.me ? 'ln me' : 'ln')), 'board')], 'keeptop'),
       t.row(inviteCards(g, t), 'two'),
       t.text(!p.hand.length ? 'You have no cards to keep.' : done ? 'Your card is chosen.' : 'Keep one card. The rest go back into the mess.', 'say'),
       t.zone('hand', { look: 'handrow keephand', key: 'hand', style: { gridTemplateColumns: `repeat(${Math.max(5, g.cfg.handLimit, p.hand.length)},1fr)` } }),

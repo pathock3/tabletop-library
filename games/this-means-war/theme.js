@@ -1,6 +1,7 @@
 /* This Means WAR!: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const ThisMeansWarTheme = String.raw`
+.t-root { --menu-fill: #5f3b1c; --menu-ink: #f6ead2; --menu-line: #e0b052; }
 .t-root { --gold:#f2c14e; --text:#f6ead2; --dim:#c9b690; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Segoe UI, Roboto, sans-serif; background: radial-gradient(ellipse 90% 70% at 50% 40%, #24483a 0%, #14281f 60%, #0a1510 100%); }
 /* what the old page's own tags did by themselves */
 .t-title { font-size: 24px; font-weight: 700; } .n, .cab .n { font-weight: 700; } .small { font-size: 13.33px; } .t-card { text-shadow: none; } .t-title.plain { color: inherit; }
@@ -28,7 +29,7 @@ const ThisMeansWarTheme = String.raw`
 
 .libback { background: rgba(20,12,6,.8); border-color: var(--gold); color: var(--text); }
 /* ---- the table ---- */
-.topbar { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: flex-end; position: relative; flex: none; }
+.topbar { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; position: relative; flex: none; }
 .chip { min-width: 46px; height: 46px; padding: 0 16px; border-radius: 23px; background: linear-gradient(#7a4e28, #4d2f16); border: 2px solid #e0b052; font-size: 17px; font-weight: 800; box-shadow: 0 3px 0 #20110a; }
 .main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .boardwrap { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
@@ -189,13 +190,12 @@ const ThisMeansWarTheme = String.raw`
 .pt { text-transform: capitalize; } .popts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; width: 100%; } .popt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; min-height: 64px; border-radius: 14px; border: 3px solid #e0b052; background: linear-gradient(#7a4e28, #4d2f16); color: #fbefd0; font-weight: 800; font-size: 18px; } .popt.sel { outline: 4px solid var(--gold); background: linear-gradient(#ffe08a, #e0a82e); color: #3b230a; } .popt .t-card { --w: 84px; }
 .chip.pw { background: linear-gradient(#b48cf0, #6d45c0); border-color: #e6d4ff; min-height: 52px; font-size: 18px; } .known { border: 2px dashed #8fd3ff; border-radius: 12px; padding: 4px; } .t-card.stunned { outline: 4px dashed #ffd45e; } .t-card.stunned::after { content: '⚡'; position: absolute; right: 4px; top: 4px; font-size: 26px; } .t-card.flipped { box-shadow: 0 0 18px 4px #fff7c2; }
 .stamp.saved { font-size: 34px; letter-spacing: 0; padding: 2px 10px; }
-.topbar .chip { border-radius: 50%; }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 .chip { min-height: 52px; height: auto; font-size: 18px; } .fview { min-height: 52px; font-size: 17px; } .home .big { min-height: 68px; }
 /* an iPhone: the board gets the room. The other side's cards stand beside the menu button, the parts of a turn in one line, the buttons and the two decks beside each other, and
    seven cards take two rows (three rows of a full hand, or of a full unit you wanted to move, left no board at all) */
 @media (max-width: 560px) and (orientation: portrait) {
-  .oppstrip { margin-top: -54px; min-height: 48px; justify-content: flex-end; gap: 0; padding-right: 64px; } .obk { width: 24px; height: 36px; } .obk + .obk { margin-left: -9px; } .foebox .n { font-size: 15px; max-width: 120px; } .boardwrap { min-height: 130px; }
+  .oppstrip { margin-top: -54px; min-height: 48px; justify-content: flex-end; gap: 0; padding-right: 8px; } .obk { width: 24px; height: 36px; } .obk + .obk { margin-left: -9px; } .foebox .n { font-size: 15px; max-width: 120px; } .boardwrap { min-height: 130px; }
   .main > .side { flex-flow: row wrap; justify-content: center; gap: 6px; } .side > :is(.phases, .status, .unitinfo, .hand, .did, .deckline) { flex: 0 0 100%; max-width: none; }
   .phases { gap: 4px; } .phases .who, .ph { padding: 4px 6px; font-size: 12.5px; white-space: nowrap; } .status { font-size: 17px; line-height: 1.2; min-height: 21px; }
   .side > .hand .t-card, .unitinfo .hand .t-card { --w: clamp(84px, calc(100cqw / var(--n, 4) - 8px), 150px); } .side > .big { min-height: 54px; padding: 8px 20px; font-size: 21px; } .side > .big.armed { font-size: 17px; }

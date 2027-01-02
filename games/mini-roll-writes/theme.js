@@ -4,6 +4,7 @@ const MiniRollWritesTheme = String.raw`
 :root { --ink: #2a1f3d; --paper: #f6ecd0; --paper-d: #e2d3a4; --gold: #f2c14e; --gold-d: #b8862b; --purple: #5b3fd1; --night: #140f33; --teal: #3ec6b4; --red: #e0485a; --text: #f4eeff; --dim: #b9aee0;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
 h1, h2, h3 { font-family: var(--serif); }
+.t-root { --menu-fill: #33286f; --menu-ink: #f4eeff; --menu-line: #7d71c4; }
 .t-root { color: var(--text); font-family: var(--sans); background: radial-gradient(ellipse 90% 60% at 50% 0%, #3b2a96 0%, #231a63 38%, #140f33 75%, #0b0820 100%); }
 .t-screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); animation: fadein .3s ease-out; }
 @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
@@ -47,7 +48,6 @@ h1, h2, h3 { font-family: var(--serif); }
 
 /* game chrome */
 .t-bar { width: 100%; display: flex; align-items: center; gap: 10px; flex: none; }
-.mbtn { border-radius: 30%; background: #ffffff18; border: 2px solid #ffffff44; }
 .ttl { flex: 1; font-family: var(--serif); font-size: clamp(20px, 3.4vw, 28px); font-weight: 800; color: #fff6d8; text-align: center; } .ttls { flex: 1; text-align: center; line-height: 1.1; } .ttls .vs { font-size: 14px; font-weight: 700; color: var(--dim); } .side { width: var(--menu); }
 .scorebar { display: flex; gap: 10px; width: 100%; flex: none; }
 .head, .half { display: contents; } .aims { display: flex; flex-direction: column; gap: 8px; width: 100%; } .tp .own { order: 2; }
