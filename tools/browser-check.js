@@ -1,6 +1,6 @@
 // every game with rivals: a rival's turn, untouched and with one tap on nothing: how long it takes, how many moves of it are seen, whether any is skipped
 const fs=require('fs'),http=require('http'),path=require('path');const {webkit}=require('playwright');
-const S=path.resolve(process.argv[2]),only=process.argv[3];
+const S=path.resolve(process.argv[2]),only=null;
 eval(fs.readFileSync('tools/walkparts.txt','utf8').split('\n').filter(l=>/^const (TYPES|server|LEAVE|START|tappable|waiting)/.test(l)).join('\n').replace(/^const /gm,'var '));
 (async()=>{await new Promise(r=>server.listen(0,r));const port=server.address().port;
  const b=await webkit.launch();
