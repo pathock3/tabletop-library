@@ -22,7 +22,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - **Buttons are shaped for a finger on an iPad:** big, never long and thin, no shadow behind their words; where there is room, screens and buttons grow into it (December 27, 2026).
 - **Every game with room for somebody else can be played against the computer, on one iPad and online**, from its first version (December 27, 2026).
 - **A set-up page is calm**: the computer or people first, one question to a box, all about the computer together, the rest under More options (January 1, 2027; `spec/setup-page.md`). Online, each picks a side.
-- **Who plays is chosen at New game**; what can join a game that is going, like somebody watching, is in ☰.
+- **Who plays is chosen at New game**; joining a game that is going is in its menu.
 - **Every win is celebrated**, big (the engine's party); a loss to the computer stays calm (December 27, 2026).
 - **While one finger holds a card or die, a second one slides the table** (December 29, 2026).
 - **A tap skips an animation or, better, speeds it up**, never what is to be read (`spec/taps.md`). On your turn one tap acts.
